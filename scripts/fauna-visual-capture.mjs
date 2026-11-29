@@ -427,11 +427,21 @@ async function main() {
           const mesh=meshes.find(item=>item&&!item.isDisposed?.()&&item.isVisible!==false&&item.isEnabled?.()!==false)||null;
           let visual=null;
           if(mesh){try{mesh.computeWorldMatrix(true);const p=mesh.getAbsolutePosition?.();if(p)visual={x:p.x,y:p.y,z:p.z};}catch(_){}}
-          return {id:String(root.name),root:{x:position.x,y:position.y,z:position.z},visual};
+          const health=typeof window.getGameHealthDebug==='function'?window.getGameHealthDebug():null;
+          return {id:String(root.name),root:{x:position.x,y:position.y,z:position.z},visual,
+            worldUpdateCount:Number(health?.worldUpdateCount)||0};
         });
       });
       const before=await sampleGullWorldPositions();
-      await new Promise(resolve=>setTimeout(resolve,2200));
+      const baselineUpdates=Math.max(0,...before.map(item=>item.worldUpdateCount||0));
+      if(!baselineUpdates)throw new Error('No hay telemetría de worldUpdateCount para verificar el vuelo real.');
+      // En SwiftShader un intervalo de pared de 2,2 s puede contener solo uno o dos
+      // fotogramas. Medimos después de 40 ticks reales de simulación, no tras un reloj
+      // externo que puede avanzar aunque Babylon no actualice el mundo.
+      await page.waitForFunction(start=>{
+        const health=typeof window.getGameHealthDebug==='function'?window.getGameHealthDebug():null;
+        return Number(health?.worldUpdateCount)>=start+40;
+      },baselineUpdates,{timeout:30000,polling:100});
       const after=await sampleGullWorldPositions();
       const vectorDistance=(a,b)=>a&&b?Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z):null;
       const afterById=new Map(after.map(item=>[item.id,item]));
@@ -445,7 +455,7 @@ async function main() {
           manifest.failures.push({code:'gull-flight-translation-stalled',animal:motion.id,
             rootDisplacementMeters:motion.rootDisplacementMeters,
             visualMeshDisplacementMeters:motion.visualMeshDisplacementMeters,
-            requiredDisplacementMeters:.35,observationWindowMs:2200});
+            requiredDisplacementMeters:.35,observationWindowUpdates:40});
         }
       }
       if(manifest.gullFlightMotion.length!==birds.length)manifest.failures.push({
@@ -453,9 +463,13 @@ async function main() {
       });
       saveManifest();
     }
-    const expected=Number(manifest.readiness?.requested||initial.expectedWildlifeCount||landAnimals.length);
+    const expected=Number(initial.expectedWildlifeCount||manifest.readiness?.requested||landAnimals.length);
+    // The startup readiness snapshot is intentionally taken before optional fauna is
+    // imported. After worldReady, the live post-entry roster is the authoritative count.
+    const postEntryLoaded=Number(manifest.startup.deferredFauna?.terrestrial);
     const readinessLoaded=Number(manifest.readiness?.loaded);
-    const loaded=manifest.startup.worldReady&&Number.isFinite(readinessLoaded)?readinessLoaded:landAnimals.length;
+    const loaded=manifest.startup.worldReady&&Number.isFinite(postEntryLoaded)?postEntryLoaded:
+      (Number.isFinite(readinessLoaded)?readinessLoaded:landAnimals.length);
     if(expected!==landAnimals.length||(manifest.startup.worldReady&&expected!==loaded))manifest.warnings.push({
       code:'fauna-count-mismatch',requested:expected,loaded,sceneActors:landAnimals.length,
       source:manifest.startup.worldReady?'startup-resource-gate':'live-scene-inventory'
