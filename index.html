@@ -8948,6 +8948,18 @@ function createRealWeapon(type='axe'){
  const villages=[],worldColliders=[];
  let collisionGrid=null;
  const smokeEmitters=[],fireLights=[],ambientPeople=[],ambientBirds=[];
+ if(new URLSearchParams(location.search).get('test')==='1'){
+  // Herramienta exclusiva del inspector: inmoviliza temporalmente la trayectoria de una
+  // gaviota durante las capturas lentas, pero deja que Babylon siga animando su esqueleto.
+  window.__ELSN_FAUNA_CAPTURE_CONTROL__={
+   setPinned(actorId,pinned){
+    const bird=ambientBirds.find(entry=>entry?.real===true&&entry.root?.name===actorId);
+    if(!bird)return false;
+    bird.capturePinned=pinned===true;
+    return true;
+   }
+  };
+ }
  function registerWorldCollider(c){
   if(c.active===undefined)c.active=true;
   worldColliders.push(c);
@@ -12840,7 +12852,20 @@ function update(dt){
    animateViking(guard.parts,guard.walkPhase+(i===1?Math.PI:(i===2?Math.PI*.5:0)),walking,'idle',false);
   });
   // Coast gulls circle above the water, with a slow wing beat.
-  ambientBirds.forEach(b=>{if(!worldEntityVisualDue(b,b.root.position.x,b.root.position.z))return;const a=elapsed*b.speed+b.phase,bank=Math.sin(a*1.2)*.12;b.root.position.x=Math.cos(a)*b.radius-36;b.root.position.z=Math.sin(a)*b.radius-18;b.root.position.y=b.alt+Math.sin(a*2+b.phase)*.72+Math.sin(elapsed*.41+b.phase)*.12;b.root.rotation.y=-a+Math.PI/2;b.root.rotation.z=bank;if(b.procedural){b.left.rotation.z=-.10-Math.sin(elapsed*7+b.phase)*.34;b.right.rotation.z=.10+Math.sin(elapsed*7+b.phase)*.34;}else if(b.animation)b.animation.speedRatio=.90+.18*Math.sin(elapsed*1.5+b.phase);});
+  ambientBirds.forEach(b=>{
+   if(!worldEntityVisualDue(b,b.root.position.x,b.root.position.z))return;
+   const a=elapsed*b.speed+b.phase,bank=Math.sin(a*1.2)*.12;
+   // Las capturas de diagnóstico duran varios segundos en SwiftShader. Fijar solo la
+   // trayectoria evita que el sujeto abandone el encuadre; el clip esquelético continúa.
+   if(b.capturePinned!==true){
+    b.root.position.x=Math.cos(a)*b.radius-36;
+    b.root.position.z=Math.sin(a)*b.radius-18;
+    b.root.position.y=b.alt+Math.sin(a*2+b.phase)*.72+Math.sin(elapsed*.41+b.phase)*.12;
+    b.root.rotation.y=-a+Math.PI/2;b.root.rotation.z=bank;
+   }
+   if(b.procedural){b.left.rotation.z=-.10-Math.sin(elapsed*7+b.phase)*.34;b.right.rotation.z=.10+Math.sin(elapsed*7+b.phase)*.34;}
+   else if(b.animation)b.animation.speedRatio=.90+.18*Math.sin(elapsed*1.5+b.phase);
+  });
   }
   updateIslandInvasion(dt);
   contextRefresh+=dt;if(contextRefresh>=.12){updateContext();updateChapterQuest();contextRefresh=0;}
