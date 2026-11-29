@@ -120,7 +120,9 @@ assert.ok(builder.includes('habitableAuditAccumulator=0'), 'The periodic structu
 assert.ok(builder.includes("const initialHabitableAudit=auditHabitableStructures(true)"), 'The initial structure repair must complete while the loading screen is still active.');
 assert.ok(builder.includes("recordStartupTask('Auditoría inicial de asentamientos'"), 'The startup report must record the initial structure-integrity pass.');
 assert.ok(builder.includes('if(!source.puffs)createAmbientSmokePuffs(source,si);'), 'The ambient update may only create a late smoke pool as a fallback; prewarmed emitters must reuse it.');
-assert.ok(builder.includes('faunaFailures.push({name:\'Gaviotas 3D\''), 'Memory-sensitive startup must stage all birds after the full wildlife set instead of overlapping import peaks.');
+assert.ok(html.includes('await loadWildlifeModels();')&&html.includes('await loadRiggedCoastalGulls();')&&
+  html.indexOf('await loadWildlifeModels();')<html.indexOf('await loadRiggedCoastalGulls();'),
+  'Memory-sensitive startup must finish the full wildlife set before importing the gull container, without overlapping GLB peaks.');
 assert.ok(validator.includes('mobilePeakMemorySensitive:isMobilePeakMemorySensitive'), 'Packaged session reports must expose the memory scheduling policy.');
 assert.ok(validator.includes('wildlifeCompressedBytesReleased:startupWildlifeCompressedBytes'), 'Packaged reports must retain measured wildlife source-byte totals after releasing blobs.');
 assert.ok(!builder.includes('qualityDpr=isMobilePeakMemorySensitive'), 'Memory scheduling must never lower or replace the Quality render scale.');
