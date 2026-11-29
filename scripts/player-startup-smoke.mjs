@@ -1536,6 +1536,27 @@ async function main() {
       resources:manifest.postEntryAudit.resources.filter(item=>!isPlannedFaunaGlb(item.name))
     };
     manifest.postEntryAudit.unexpected=unexpectedPostEntry;
+    const entryAt=Number(manifest.postEntryAudit.entryAt);
+    assert.ok(Number.isFinite(entryAt)&&entryAt>0,'El auditor debe registrar el instante exacto de entrada a la partida.');
+    const earlyFaunaWork={
+      calls:manifest.postEntryAudit.calls.filter(item=>isPlannedFaunaGlb(item.value)&&Number.isFinite(item.at)&&item.at>=entryAt&&item.at-entryAt<30000),
+      network:manifest.postEntryAudit.network.filter(item=>isPlannedFaunaGlb(item.value)&&Number.isFinite(item.at)&&item.at>=entryAt&&item.at-entryAt<30000),
+      resources:manifest.postEntryAudit.resources.filter(item=>isPlannedFaunaGlb(item.name)&&Number.isFinite(item.startTime)&&item.startTime>=entryAt&&item.startTime-entryAt<30000)
+    };
+    manifest.postEntryAudit.earlyFaunaWork=earlyFaunaWork;
+    assert.deepEqual(earlyFaunaWork,{calls:[],network:[],resources:[]},
+      'La fauna ambiental no debe importar ni descargar GLB durante los primeros 30 segundos de partida: '+JSON.stringify(earlyFaunaWork));
+    const startupHudAfterEntry=await page.evaluate(()=>{
+      const panel=document.getElementById('elsnStartupProgressPanel');
+      return {
+        gameRunning:document.body.classList.contains('game-running'),
+        panelCount:panel?1:0,
+        panelVisible:!!panel&&getComputedStyle(panel).display!=='none'&&getComputedStyle(panel).visibility!=='hidden'&&Number(getComputedStyle(panel).opacity||1)>0
+      };
+    });
+    manifest.startupHudAfterEntry=startupHudAfterEntry;
+    assert.deepEqual(startupHudAfterEntry,{gameRunning:true,panelCount:0,panelVisible:false},
+      'La barra cinematográfica de arranque debe desaparecer por completo al entrar y no reaparecer en la partida.');
     assert.equal(unexpectedPostEntry.calls.length,0,
       'Se invocó un importador no perteneciente a la fauna ambiental después de entrar: ' + JSON.stringify(unexpectedPostEntry.calls));
     assert.equal(unexpectedPostEntry.network.length,0,
