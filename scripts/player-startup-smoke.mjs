@@ -552,21 +552,12 @@ async function main() {
 
     assert.equal(startupResources.world?.islands, 13, 'El mundo no expone las 13 islas.');
     assert.equal(startupResources.world?.profile, 'quality', 'El smoke debe verificar el perfil Calidad sin degradaciones.');
-    assert.equal(startupResources.fauna?.requested, 3, 'No se prepararon los tres animales de la isla inicial.');
-    assert.equal(startupResources.fauna?.loaded, 3, 'No se montaron los tres animales de la isla inicial.');
-    assert.equal(startupResources.fauna?.loadedGulls, 5, 'No se montaron las cinco gaviotas 3D.');
+    assert.equal(startupResources.fauna?.required, false,
+      'La fauna ambiental no debe bloquear worldReady.');
+    assert.ok(['queued-after-entry','loading-after-entry','ready-after-entry'].includes(startupResources.fauna?.state),
+      'La telemetría debe indicar que la fauna está diferida, cargándose o ya completada: '+JSON.stringify(startupResources.fauna));
     assert.ok(startupResources.world?.grassClumps > 0 && startupResources.world?.grassBatches > 0,
       'La hierba 3D de la zona inicial no se preparó antes de entrar.');
-    manifest.wildlifeCache = await page.evaluate(async () => {
-      const name = 'el-sin-nombre-models-wildlife-0128ca51-v1';
-      const cache = await caches.open(name);
-      const paths = (await cache.keys()).map(request => new URL(request.url).pathname);
-      return { name, paths: paths.filter(value => /\/(Deer|Stag|Wolf)\.glb$/i.test(value)) };
-    });
-    for (const species of ['Deer.glb', 'Stag.glb', 'Wolf.glb']) {
-      assert.ok(manifest.wildlifeCache.paths.some(value => value.endsWith('/' + species)),
-        'Falta la caché persistente del modelo ' + species + ': ' + JSON.stringify(manifest.wildlifeCache));
-    }
     manifest.memoryEstimate = await page.evaluate(() => window.__elSinNombreStartupMemoryEstimate || null);
     const npcRoster = await page.evaluate(() => window.__elSinNombreStartupNpcRoster || null);
     assert.ok(npcRoster && npcRoster.ready === true,
@@ -622,9 +613,25 @@ async function main() {
     }
 
     await page.evaluate(() => {
-      const audit = window.__startupPostEntryAudit = { calls: [], network: [], resources: [], entryAt: null };
+      const audit = window.__startupPostEntryAudit = { calls: [], network: [], resources: [], blobSources: {}, entryAt: null };
       const isAudioStream = value => /\.(?:mp3|ogg|wav|m4a)(?:$|[?#])/i.test(String(value || ''));
-      const isGlb = value => /\.glb(?:$|[?#])/i.test(String(value || ''));
+      const isPlannedFaunaGlb = value => /(?:Deer|Wolf|Stag|Seagull)\.glb(?:$|[?#])/i.test(String(value || ''));
+      const pendingFaunaSources = [];
+      const blobSourceByUrl = new Map();
+      const normalizeBlobSource = value => {
+        const text = String(value || '');
+        return text.replace(/blob:https?:\/\/[^\s]+/g, blobUrl => blobSourceByUrl.get(blobUrl) || blobUrl);
+      };
+      const originalCreateObjectURL = URL.createObjectURL.bind(URL);
+      URL.createObjectURL = function (blob, ...args) {
+        const objectUrl = originalCreateObjectURL(blob, ...args);
+        if (blob instanceof Blob && blob.size > 100000 && pendingFaunaSources.length) {
+          const source = pendingFaunaSources.shift();
+          blobSourceByUrl.set(objectUrl, source);
+          audit.blobSources[objectUrl] = source;
+        }
+        return objectUrl;
+      };
       const entryObserver = new MutationObserver(() => {
         if (!audit.entryAt && document.body.classList.contains('game-running')) audit.entryAt = performance.now();
       });
@@ -639,12 +646,12 @@ async function main() {
       resourceObserver.observe({ type: 'resource', buffered: true });
       const recordImport = (kind, value) => {
         if (document.body.classList.contains('game-running')) {
-          audit.calls.push({ kind, value: String(value).slice(0, 500), at: performance.now() });
+          audit.calls.push({ kind, value: normalizeBlobSource(value).slice(0, 500), rawValue: String(value).slice(0, 500), at: performance.now() });
         }
       };
       const recordNetwork = (kind, value) => {
         if (document.body.classList.contains('game-running') && !isAudioStream(value)) {
-          audit.network.push({ kind, value: String(value).slice(0, 500), at: performance.now() });
+          audit.network.push({ kind, value: normalizeBlobSource(value).slice(0, 500), rawValue: String(value).slice(0, 500), at: performance.now() });
         }
       };
       const loader = window.BABYLON && window.BABYLON.SceneLoader;
@@ -662,6 +669,7 @@ async function main() {
       window.fetch = function (input, ...args) {
         const url = typeof input === 'string' ? input : input && input.url;
         recordNetwork('fetch', url);
+        if (isPlannedFaunaGlb(url)) pendingFaunaSources.push(new URL(String(url), location.href).href);
         return originalFetch(input, ...args);
       };
       const originalOpen = XMLHttpRequest.prototype.open;
@@ -782,6 +790,42 @@ async function main() {
       document.querySelector('#intro')?.getAttribute('aria-hidden') === 'true',
       undefined, { timeout: 30000, polling: 100 });
 
+    // Ambient wildlife is intentionally loaded after worldReady. Wait for the complete
+    // roster here so this smoke validates gameplay without turning fauna into a boot gate.
+    const deferredFaunaStartedAt=performance.now();
+    await page.waitForFunction(()=>{
+      const state=window.__elSinNombreBackgroundModelTasks?.fauna;
+      return state==='ready-after-entry'||state==='optional-failed';
+    },undefined,{timeout:240000,polling:250});
+    manifest.deferredFaunaMs=Number((performance.now()-deferredFaunaStartedAt).toFixed(1));
+    manifest.deferredFauna=await page.evaluate(()=>{
+      const state=window.__elSinNombreBackgroundModelTasks?.fauna||null;
+      const B=window.BABYLON||null;
+      const scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||B?.EngineStore?.LastCreatedScene||null;
+      const roots=scene?.transformNodes||[];
+      const alive=root=>root&&!root.isDisposed?.();
+      return {
+        state,
+        terrestrial:roots.filter(root=>alive(root)&&/^WildlifeActor_(?:deer|stag|wolf)_\d+$/i.test(String(root.name||''))).length,
+        realGulls:roots.filter(root=>alive(root)&&/^RealSeagullActor_\d+$/.test(String(root.name||''))).length
+      };
+    });
+    assert.equal(manifest.deferredFauna.state,'ready-after-entry',
+      'La fauna ambiental diferida no terminó correctamente: '+JSON.stringify(manifest.deferredFauna));
+    assert.equal(manifest.deferredFauna.terrestrial,3,
+      'No se montaron las tres especies terrestres después de entrar: '+JSON.stringify(manifest.deferredFauna));
+    assert.equal(manifest.deferredFauna.realGulls,5,
+      'No se montaron las cinco gaviotas reales después de entrar: '+JSON.stringify(manifest.deferredFauna));
+    manifest.wildlifeCache = await page.evaluate(async () => {
+      const name = 'el-sin-nombre-models-wildlife-0128ca51-v1';
+      const cache = await caches.open(name);
+      const paths = (await cache.keys()).map(request => new URL(request.url).pathname);
+      return { name, paths: paths.filter(value => /\/(Deer|Stag|Wolf)\.glb$/i.test(value)) };
+    });
+    for (const species of ['Deer.glb', 'Stag.glb', 'Wolf.glb']) {
+      assert.ok(manifest.wildlifeCache.paths.some(value => value.endsWith('/' + species)),
+        'Falta la caché persistente del modelo ' + species + ': ' + JSON.stringify(manifest.wildlifeCache));
+    }
     // Snapshot only after an actual campaign has started and the world update loop has run.
     // game-running is set synchronously by beginSaga(); wait for at least one real update tick
     // so the capture cannot race the first render-loop callback.
@@ -831,6 +875,27 @@ async function main() {
     assert.equal(renderResolution.renderHeight,renderResolution.physicalPixelHeight,
       'El perfil Calidad debe dibujar al alto físico nativo: '+JSON.stringify(renderResolution));
     manifest.renderResolution=renderResolution;
+    const instancingDiagnostics=await page.evaluate(()=>{
+      const scene=window.BABYLON?.EngineStore?.LastCreatedScene||null;
+      const forest=typeof window.__ELSN_FOREST_INSTANCING_STATS__==='function'?window.__ELSN_FOREST_INSTANCING_STATS__():null;
+      const rocks=typeof window.__ELSN_ROCK_INSTANCING__==='function'?window.__ELSN_ROCK_INSTANCING__():null;
+      const meshes=scene?.meshes||[];
+      return {
+        forest,rocks,
+        visibleTreeInstances:meshes.filter(mesh=>/^NorseForestTree_/.test(String(mesh?.name||''))&&mesh.isVisible!==false&&Number(mesh.visibility??1)>.01).length,
+        parkedForestTemplateSources:meshes.filter(mesh=>mesh?.__elsnForestTemplateSource&&mesh.isVisible===true&&Number(mesh.visibility)>.99&&Number(mesh.getAbsolutePosition?.().y)<-1000).length,
+        forestInstanceVisibilitySamples:meshes.filter(mesh=>/^NorseForestTree_/.test(String(mesh?.name||''))).slice(0,4).map(mesh=>({name:mesh.name,isVisible:mesh.isVisible,visibility:Number(mesh.visibility??1),enabled:mesh.isEnabled?.(),absoluteY:Number(mesh.getAbsolutePosition?.().y)})),
+        visibleRockInstances:meshes.filter(mesh=>/^(?:graniteBoulder|rockFacet)_/.test(String(mesh?.name||''))&&mesh.isVisible!==false&&Number(mesh.visibility??1)>.01).length,
+        rockInstanceVisibilitySamples:meshes.filter(mesh=>/^(?:graniteBoulder|rockFacet)_/.test(String(mesh?.name||''))).slice(0,4).map(mesh=>({name:mesh.name,isVisible:mesh.isVisible,visibility:Number(mesh.visibility??1),enabled:mesh.isEnabled?.(),absoluteY:Number(mesh.getAbsolutePosition?.().y)}))
+      };
+    });
+    manifest.instancingDiagnostics=instancingDiagnostics;
+    assert.ok(instancingDiagnostics.forest&&instancingDiagnostics.forest.templates===3&&instancingDiagnostics.forest.treeInstances>0&&instancingDiagnostics.forest.instanceMeshes>0&&instancingDiagnostics.forest.sourceMeshes>0&&instancingDiagnostics.forest.templateMeshes>0&&instancingDiagnostics.forest.perTreeGlbClones===0,
+      'El bosque debe usar tres plantillas compartidas y árboles instanciados, sin clonar GLB por árbol: '+JSON.stringify(instancingDiagnostics));
+    assert.ok(instancingDiagnostics.parkedForestTemplateSources===instancingDiagnostics.forest.templateMeshes&&instancingDiagnostics.visibleTreeInstances===instancingDiagnostics.forest.instanceMeshes&&instancingDiagnostics.forest.sourceVisibilityStrategy==='offscreen-template-roots',
+      'Las fuentes deben conservar el batch activo con visibilidad propia cero y todas las instancias deben estar visibles: '+JSON.stringify(instancingDiagnostics));
+    assert.ok(instancingDiagnostics.rocks&&instancingDiagnostics.rocks.instances>0&&instancingDiagnostics.rocks.instanceMeshes===instancingDiagnostics.rocks.instances*2&&instancingDiagnostics.rocks.sourceGeometryMeshes===2&&instancingDiagnostics.visibleRockInstances===instancingDiagnostics.rocks.instanceMeshes&&instancingDiagnostics.rocks.sourceVisibilityStrategy==='offscreen-source-geometry',
+      'Las rocas minables deben compartir dos geometrías fuente y conservar visibles sus dos instancias por depósito: '+JSON.stringify(instancingDiagnostics));
     const visualActorsBefore=await page.evaluate(()=>window.getGameVisualActorDiagnostics?.()||null);
     assert.ok(visualActorsBefore,'Falta el diagnóstico visual del palo, los guerreros y las gaviotas.');
     assert.equal(visualActorsBefore.playerClub.equipped,'club','El arsenal no conserva el palo inicial equipado.');
@@ -844,7 +909,8 @@ async function main() {
     assert.ok(visualActorsBefore.gulls.every(bird=>bird.rootEnabled&&bird.hasFlightRig&&bird.flightPlaying&&/^Fly(?:_|$)/i.test(bird.flightName||'')),'Hay una gaviota sin su rig o clip nativo Fly activo: '+JSON.stringify(visualActorsBefore.gulls));
     assert.ok(visualActorsBefore.playerClub.holderParentIsModelPivot,'El palo debe anclarse al pivote del modelo y seguir la mano mediante una pose recalculada.');
     assert.ok(Number.isFinite(visualActorsBefore.playerClub.holderHandDistance)&&visualActorsBefore.playerClub.holderHandDistance<1.5,'El anclaje del palo se ha separado de la mano: '+JSON.stringify(visualActorsBefore.playerClub));
-    const gullPositions=new Set(visualActorsBefore.gulls.map(bird=>bird.visualPosition?Math.round(bird.visualPosition.x*10)+':'+Math.round(bird.visualPosition.z*10):'missing'));
+    assert.ok(visualActorsBefore.gulls.every(bird=>bird.meshCount>0&&bird.visibleMeshCount>0&&bird.renderedMeshPosition&&bird.visualParentIsActor),'Hay una gaviota con jerarquía importada incompleta o sin malla visible: '+JSON.stringify(visualActorsBefore.gulls));
+    const gullPositions=new Set(visualActorsBefore.gulls.map(bird=>bird.renderedMeshPosition?Math.round(bird.renderedMeshPosition.x*10)+':'+Math.round(bird.renderedMeshPosition.z*10):'missing'));
     assert.equal(gullPositions.size,5,'Las cinco gaviotas arrancaron superpuestas: '+JSON.stringify(visualActorsBefore.gulls));
     const gullRenderTicksBefore=await page.evaluate(()=>Number(window.__ELSN_GULL_FLIGHT_RENDER__?.frameTicks)||0);
     const gullFlightWaitStartedAt=performance.now();
@@ -859,11 +925,12 @@ async function main() {
           return Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.z-b.z);
         };
         return after.every((bird,index)=>{
-          const before=birds[index],a=before?.visualPosition,b=bird?.visualPosition;
-          const displacement=a&&b?Math.hypot(b.x-a.x,b.z-a.z):0;
+          const before=birds[index],rootA=before?.actorWorldPosition,rootB=bird?.actorWorldPosition,meshA=before?.renderedMeshPosition,meshB=bird?.renderedMeshPosition;
+          const actorDisplacement=rootA&&rootB?Math.hypot(rootB.x-rootA.x,rootB.z-rootA.z):0;
+          const meshDisplacement=meshA&&meshB?Math.hypot(meshB.x-meshA.x,meshB.z-meshA.z):0;
           const leftMotion=poseDelta(before?.leftWingPose,bird?.leftWingPose);
           const rightMotion=poseDelta(before?.rightWingPose,bird?.rightWingPose);
-          return Number(bird?.flightUpdateTicks)>Number(before?.flightUpdateTicks)&&displacement>1.0&&leftMotion>.025&&rightMotion>.025;
+          return Number(bird?.flightUpdateTicks)>Number(before?.flightUpdateTicks)&&actorDisplacement>1.0&&meshDisplacement>1.0&&Number(bird?.visibleMeshCount)>0&&bird?.visualParentIsActor===true&&leftMotion>.025&&rightMotion>.025;
         });
       },{beforeTicks:gullRenderTicksBefore,birds:visualActorsBefore.gulls},{timeout:60000,polling:250});
     }catch(error){
@@ -873,15 +940,18 @@ async function main() {
         return {
           beforeTicks,render,
           birds:after.map((bird,index)=>{
-            const before=birds[index],a=before?.visualPosition,b=bird?.visualPosition;
+            const before=birds[index],actorA=before?.actorWorldPosition,actorB=bird?.actorWorldPosition,meshA=before?.renderedMeshPosition,meshB=bird?.renderedMeshPosition;
             return {
               name:bird?.name||bird?.rootName||bird?.flightName||String(index),
-              beforePosition:a||null,afterPosition:b||null,
+              beforeActorPosition:actorA||null,afterActorPosition:actorB||null,
+              beforeRenderedMeshPosition:meshA||null,afterRenderedMeshPosition:meshB||null,
+              visibleMeshCount:Number(bird?.visibleMeshCount)||0,visualParentIsActor:bird?.visualParentIsActor===true,
               beforeFlightTicks:Number(before?.flightUpdateTicks)||0,
               afterFlightTicks:Number(bird?.flightUpdateTicks)||0,
               beforeFlightElapsed:Number(before?.flightElapsed)||0,
               afterFlightElapsed:Number(bird?.flightElapsed)||0,
-              displacement:a&&b?Math.hypot(b.x-a.x,b.z-a.z):0
+              actorDisplacement:actorA&&actorB?Math.hypot(actorB.x-actorA.x,actorB.z-actorA.z):0,
+              renderedMeshDisplacement:meshA&&meshB?Math.hypot(meshB.x-meshA.x,meshB.z-meshA.z):0
             };
           })
         };
@@ -898,10 +968,12 @@ async function main() {
     const visualActorsAfter=await page.evaluate(()=>window.getGameVisualActorDiagnostics?.()||null);
     assert.ok(visualActorsAfter&&visualActorsAfter.gulls.length===5,'Se perdió la bandada tras el primer segundo.');
     for(let index=0;index<5;index++){
-      const before=visualActorsBefore.gulls[index],after=visualActorsAfter.gulls[index],beforePosition=before?.position,afterPosition=after?.position;
-      const displacement=beforePosition&&afterPosition?Math.hypot(afterPosition.x-beforePosition.x,afterPosition.z-beforePosition.z):0;
+      const before=visualActorsBefore.gulls[index],after=visualActorsAfter.gulls[index],beforePosition=before?.actorWorldPosition,afterPosition=after?.actorWorldPosition;
+      const meshBefore=before?.renderedMeshPosition,meshAfter=after?.renderedMeshPosition;
+      const actorDisplacement=beforePosition&&afterPosition?Math.hypot(afterPosition.x-beforePosition.x,afterPosition.z-beforePosition.z):0;
+      const meshDisplacement=meshBefore&&meshAfter?Math.hypot(meshAfter.x-meshBefore.x,meshAfter.z-meshBefore.z):0;
       assert.ok(Number(after?.flightUpdateTicks)>Number(before?.flightUpdateTicks),'La actualización de vuelo no avanzó para la gaviota '+index+': '+JSON.stringify({before,after}));
-      assert.ok(displacement>.15,'La gaviota '+index+' no se desplazó durante la prueba de vuelo: '+JSON.stringify({before,after,displacement}));
+      assert.ok(actorDisplacement>.15&&meshDisplacement>.15,'La gaviota '+index+' no desplaza su malla GLB visible junto con el actor: '+JSON.stringify({before,after,actorDisplacement,meshDisplacement}));
     }
     manifest.visualActorAcceptance={before:visualActorsBefore,after:visualActorsAfter,gullRenderState:gullRenderStateAfter,gullRenderTicksBefore,allThreeSystemsVisible:true,gullsMoved:true};
     await page.waitForFunction(() => {
@@ -1151,12 +1223,47 @@ async function main() {
       JSON.stringify(manifest.spatialSelection));
     assert.equal(manifest.spatialSelection.dynamicFilterEnabled, true,
       'La integración con getActiveMeshCandidates debe estar activa en la escena real.');
+    assert.equal(manifest.spatialSelection.dynamicProviderSuppressed, true,
+      'Babylon debe consultar el octree estático sin concatenar automáticamente toda la lista dinámica.');
+    assert.ok(Number(manifest.spatialSelection.actorBoundsGroupCount) > 0 &&
+      Number(manifest.spatialSelection.actorBoundsGroupedMeshCount) >= 2,
+      'La escena real debe agrupar al menos un actor rígido y sus mallas bajo una sola prueba de límites.');
+    assert.ok(Number(manifest.spatialSelection.actorBoundsGroupsChecked) > 0,
+      'La selección real debe evaluar grupos de actores mediante sus límites conservadores.');
+    assert.ok(Number(manifest.spatialSelection.dynamicFilterLastUngroupedChecks) >= 0,
+      'La ruta de fallback debe contabilizar rigs, partículas y objetos dinámicos no agrupables.');
     assert.ok(Number(manifest.spatialSelection.dynamicFilterPasses) > 0 && Number(manifest.spatialSelection.dynamicFilterLastCandidates) > 0,
       'El filtro de candidatos dinámicos debe haberse ejecutado en el juego real.');
     assert.ok(Number(manifest.spatialSelection.dynamicFilterLastSelected) > 0,
       'El filtro debe conservar candidatos dinámicos visibles.');
     assert.ok(Number(manifest.spatialSelection.dynamicFilterLastCulled) >= 0 && Number(manifest.spatialSelection.dynamicFilterErrors) === 0,
       'El filtro debe registrar su trabajo sin errores; los objetos dudosos deben permanecer visibles.');
+    // Verify the built scene is actually using shared GPU geometry instances,
+    // not merely passing source-code checks while retaining per-object GLB clones.
+    const instancingState = await page.evaluate(() => ({
+      forest: typeof window.__ELSN_FOREST_INSTANCING_STATS__ === 'function'
+        ? window.__ELSN_FOREST_INSTANCING_STATS__() : null,
+      forestModels: window.__ELSN_FOREST_TREES__ || null,
+      rocks: typeof window.__ELSN_ROCK_INSTANCING__ === 'function'
+        ? window.__ELSN_ROCK_INSTANCING__() : null
+    }));
+    manifest.forestInstancing = instancingState.forest;
+    manifest.forestModels = instancingState.forestModels;
+    manifest.rockInstancing = instancingState.rocks;
+    assert.equal(instancingState.forestModels?.ready, true,
+      'Los tres modelos de bosque deben estar cargados antes de validar las instancias.');
+    assert.equal(Number(instancingState.forest?.templates), 3,
+      'Cada especie forestal debe tener una única plantilla fuente compartida.');
+    assert.ok(Number(instancingState.forest?.treeInstances) > 0 &&
+      Number(instancingState.forest?.instanceMeshes) > 0 &&
+      instancingState.forest?.sharedGeometry === true &&
+      Number(instancingState.forest?.perTreeGlbClones) === 0,
+      'La escena real debe representar árboles con InstancedMesh y geometría compartida, sin clonar GLB por ejemplar.');
+    assert.equal(Number(instancingState.rocks?.sourceGeometryMeshes), 2,
+      'Las rocas deben reutilizar exactamente dos geometrías fuente (cuerpo y faceta).');
+    assert.ok(Number(instancingState.rocks?.instanceMeshes) === Number(instancingState.rocks?.instances) * 2 &&
+      instancingState.rocks?.sharedGeometry === true,
+      'Cada depósito de roca debe usar dos instancias de las geometrías compartidas.');
     // Verify the inspector is connected to the real Babylon scene, not a mocked snapshot.
     manifest.worldInspection = await page.evaluate(() => {
       if (typeof window.getGameWorldInspectionSnapshot !== 'function') {
@@ -1418,12 +1525,22 @@ async function main() {
       }))
     };
     manifest.postEntryAudit = await page.evaluate(() => window.__startupPostEntryAudit);
-    assert.equal(manifest.postEntryAudit.calls.length, 0,
-      'Se invocó un importador GLB después de entrar: ' + JSON.stringify(manifest.postEntryAudit.calls));
-    assert.equal(manifest.postEntryAudit.network.length, 0,
-      'Se inició una petición de red no musical después de entrar: ' + JSON.stringify(manifest.postEntryAudit.network));
-    assert.equal(manifest.postEntryAudit.resources.length, 0,
-      'El navegador descargó un recurso no musical después de entrar: ' + JSON.stringify(manifest.postEntryAudit.resources));
+    const isPlannedFaunaGlb=value=>{
+      const text=String(value||'').toLowerCase();
+      return ['deer.glb','stag.glb','wolf.glb','seagull.glb'].some(name=>text.includes(name));
+    };
+    const unexpectedPostEntry={
+      calls:manifest.postEntryAudit.calls.filter(item=>!isPlannedFaunaGlb(item.value)),
+      network:manifest.postEntryAudit.network.filter(item=>!isPlannedFaunaGlb(item.value)),
+      resources:manifest.postEntryAudit.resources.filter(item=>!isPlannedFaunaGlb(item.name))
+    };
+    manifest.postEntryAudit.unexpected=unexpectedPostEntry;
+    assert.equal(unexpectedPostEntry.calls.length,0,
+      'Se invocó un importador no perteneciente a la fauna ambiental después de entrar: ' + JSON.stringify(unexpectedPostEntry.calls));
+    assert.equal(unexpectedPostEntry.network.length,0,
+      'Se inició una petición no musical ni perteneciente a fauna después de entrar: ' + JSON.stringify(unexpectedPostEntry.network));
+    assert.equal(unexpectedPostEntry.resources.length,0,
+      'El navegador descargó un recurso no musical ni perteneciente a fauna después de entrar: ' + JSON.stringify(unexpectedPostEntry.resources));
     const postEntryPlayer = await page.evaluate(() => window.__ELSN_PLAYER_STARTUP_SMOKE__?.state() || null);
     assert.ok(postEntryPlayer && postEntryPlayer.modelReady && !postEntryPlayer.fallbackVisible,
       'El personaje provisional sigue visible después de entrar: ' + JSON.stringify(postEntryPlayer));
