@@ -7,6 +7,7 @@ const releaseWorkflow = fs.readFileSync('.github/workflows/deploy-pages.yml', 'u
 const runner = fs.readFileSync('scripts/run-unified-inspector.mjs', 'utf8');
 const capture = fs.readFileSync('scripts/fauna-visual-capture.mjs', 'utf8');
 const game = fs.readFileSync('index.html', 'utf8');
+const builder = fs.readFileSync('scripts/build_site.py', 'utf8');
 const sheet = fs.readFileSync('scripts/create_fauna_contact_sheet.py', 'utf8');
 
 assert.match(workflow, /^  push:/m, 'Fauna visual inspection must run automatically after relevant main pushes.');
@@ -123,6 +124,19 @@ assert.ok(capture.includes("const skinned=!!mesh.skeleton&&Number(mesh.numBoneIn
 assert.ok(capture.includes('alwaysSelectAsActiveMesh') && capture.includes("code:'skinned-mesh-frustum-culling-enabled'"), 'Fauna acceptance must inspect the final Babylon frustum-protection flag and reject any skinned animal mesh that remains cullable against stale bind-pose bounds.');
 assert.ok(capture.includes('maxExtent>.1&&maxExtent<=1.0'), 'A real gull with a measured 0.834 m span must pass the realistic 1 m size ceiling while giant outliers remain rejected.');
 assert.ok(game.includes("m.alwaysSelectAsActiveMesh=!!(m.skeleton||Number(m.numBoneInfluencers)>0)"), 'The real coastal gull loader must protect imported skinned body meshes from frustum culling against stale bounds.');
+assert.ok(builder.includes('gull_motion_start_marker = """  // Coast gulls circle above the water, with a slow wing beat.') &&
+  builder.includes('gull_motion_end_marker = """') &&
+  builder.includes('gull_motion_source.rstrip().endswith("});")') &&
+  builder.includes('html = html[:gull_motion_start] + gull_motion_replacement + html[gull_motion_end:]'),
+  'El empaquetador debe retirar el bloque de vuelo heredado mediante límites multilínea estables, no mediante una cadena antigua de una sola línea.');
+const generatedFlightPin=builder.indexOf('if(b.capturePinned!==true){');
+const generatedFlightResume=builder.indexOf('const flight=b.flightRig&&b.flightRig.animationGroup||b.animation||null;',generatedFlightPin);
+const generatedFlightPinBlock=builder.slice(generatedFlightPin,generatedFlightResume);
+assert.ok(generatedFlightPin>=0&&generatedFlightResume>generatedFlightPin &&
+  generatedFlightPinBlock.includes('b.root.position.set(currentPoint.x,currentPoint.y,currentPoint.z)') &&
+  generatedFlightPinBlock.includes('b.root.rotation.set(pitch,heading,bank)') &&
+  !generatedFlightPinBlock.includes('flight.speedRatio='),
+  'El controlador Babylon generado debe fijar solo la trayectoria y la orientación durante la captura; el clip esquelético se actualiza fuera de la barrera.');
 assert.ok(game.includes("if(new URLSearchParams(location.search).get('test')==='1')") &&
   game.includes('window.__ELSN_FAUNA_CAPTURE_CONTROL__={') &&
   game.includes('setPinned(actorId,pinned)') &&
