@@ -160,7 +160,9 @@ assert.ok(builder.includes("function updateAmbientGullFlight(nowSeconds,updateSo
 assert.ok(builder.includes("gull_render_fallback_marker = \"const perfGpuQuery=beginPerfGpuQuery();const renderStarted=performance.now();scene.render();") &&
   builder.includes("flightAfterRender.lastUpdateRenderLoopTick!==flightAfterRender.renderLoopTicks") &&
   builder.includes("updateAmbientGullFlight(fallbackAt,'engine-render-loop-fallback')") &&
-  builder.includes("updateGullWingFlapPose(fallbackAt)") &&
-  builder.includes("flightAfterRender.renderLoopFallbackTicks++"),
+  builder.includes("updateGullWingFlapPoseSafe(fallbackAt,'engine-render-loop-fallback')") &&
+  builder.includes("try{scene.render();}finally{") &&
+  builder.includes("flightAfterRender.renderLoopFallbackTicks++") &&
+  builder.includes("flightAfterRender.updateErrors++"),
   'If the pre-render scene observer is skipped, the engine render loop must advance the same flight and wing controller exactly once and record that recovery.');
 
