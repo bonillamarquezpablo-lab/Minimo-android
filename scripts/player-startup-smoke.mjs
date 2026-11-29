@@ -789,8 +789,8 @@ async function main() {
       const alive=root=>root&&!root.isDisposed?.();
       return {
         state,
-        terrestrial:roots.filter(root=>alive(root)&&/^WildlifeActor_(?:deer|stag|wolf)_\\d+$/i.test(String(root.name||''))).length,
-        realGulls:roots.filter(root=>alive(root)&&/^RealSeagullActor_\\d+$/.test(String(root.name||''))).length
+        terrestrial:roots.filter(root=>alive(root)&&/^WildlifeActor_(?:deer|stag|wolf)_\d+$/i.test(String(root.name||''))).length,
+        realGulls:roots.filter(root=>alive(root)&&/^RealSeagullActor_\d+$/.test(String(root.name||''))).length
       };
     });
     assert.equal(manifest.deferredFauna.state,'ready-after-entry',
