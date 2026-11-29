@@ -554,8 +554,8 @@ async function main() {
     assert.equal(startupResources.world?.profile, 'quality', 'El smoke debe verificar el perfil Calidad sin degradaciones.');
     assert.equal(startupResources.fauna?.required, false,
       'La fauna ambiental no debe bloquear worldReady.');
-    assert.equal(startupResources.fauna?.state, 'queued-after-entry',
-      'La telemetría debe indicar que la fauna completa se cargará después de liberar la entrada.');
+    assert.ok(['queued-after-entry','loading-after-entry','ready-after-entry'].includes(startupResources.fauna?.state),
+      'La telemetría debe indicar que la fauna está diferida, cargándose o ya completada: '+JSON.stringify(startupResources.fauna));
     assert.ok(startupResources.world?.grassClumps > 0 && startupResources.world?.grassBatches > 0,
       'La hierba 3D de la zona inicial no se preparó antes de entrar.');
     manifest.memoryEstimate = await page.evaluate(() => window.__elSinNombreStartupMemoryEstimate || null);
