@@ -10,6 +10,21 @@ const ready=html.indexOf('startupAssetsReady=true;',start);
 assert.ok(start>=0&&ready>start,'La barrera de carga debe preceder a startupAssetsReady.');
 const barrier=html.slice(start,ready);
 
+// The full world is hidden behind the loading panel until mandatory assets and scene readiness resolve.
+// Keep the browser event loop available for sequential GLB imports and requestAnimationFrame yields;
+// do not run the expensive 5k-mesh scene render while the player cannot see it.
+const renderLoopStart=html.indexOf('engine.runRenderLoop(()=>{');
+const renderLoopEnd=html.indexOf('\\n });\\n function resizeGameViewport',renderLoopStart);
+assert.ok(renderLoopStart>=0&&renderLoopEnd>renderLoopStart,'El bucle de renderizado principal debe ser identificable.');
+const renderLoop=html.slice(renderLoopStart,renderLoopEnd);
+const bootRenderGate=renderLoop.indexOf('if(startupAssetsReady||gameStarted){');
+const sceneRender=renderLoop.indexOf('scene.render();');
+const qualityAdaptation=renderLoop.indexOf('adaptRenderQuality(dt);');
+assert.ok(bootRenderGate>=0&&sceneRender>bootRenderGate&&qualityAdaptation>bootRenderGate,
+  'El renderizado completo y la adaptación dinámica deben permanecer suspendidos hasta que termine el arranque, sin reducir calidad.');
+assert.ok(!renderLoop.slice(0,bootRenderGate).includes('scene.render();'),
+  'No se debe dibujar la escena cubierta por la pantalla de carga.');
+
 // Shared startup state must be initialized before diagnostic panels and GLB loaders can read it.
 const startupStateDeclaration='let onShip=false,gameStarted=false,startupAssetsReady=false;';
 const startupStatePosition=html.indexOf(startupStateDeclaration);
