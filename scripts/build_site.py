@@ -1553,7 +1553,7 @@ function setLoadingProgress(value,label){
     # Late optional loaders must never recreate or update the startup HUD during gameplay.
     progress_replacement = progress_replacement.replace(
         "function setLoadingProgress(value,label){\n trackStartupPerfStage(value,label);",
-        "function setLoadingProgress(value,label){\n if(gameStarted){\n  trackStartupPerfStage(value,label);\n  const panel=document.getElementById('elsnStartupProgressPanel');if(panel)panel.remove();\n  const timer=window.__ELSN_STARTUP_PROGRESS_TIMER__;if(timer){clearInterval(timer);window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}\n  return;\n }\n trackStartupPerfStage(value,label);",
+        "function setLoadingProgress(value,label){\n if(document.body.classList.contains('game-running')){\n  trackStartupPerfStage(value,label);\n  const panel=document.getElementById('elsnStartupProgressPanel');if(panel)panel.remove();\n  const timer=window.__ELSN_STARTUP_PROGRESS_TIMER__;if(timer){clearInterval(timer);window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}\n  return;\n }\n trackStartupPerfStage(value,label);",
         1,
     )
 
