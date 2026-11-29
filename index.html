@@ -13124,30 +13124,37 @@ function update(dt){
    try{updateHUD();}catch(hudErr){reportFrameError('recuperación del HUD',hudErr);}
   }
   lastWorldUpdateMs=performance.now()-worldUpdateStarted;
-  try{
-   if(!scene.activeCamera)scene.activeCamera=camera;
-   adaptRenderQuality(dt);
-   const perfGpuQuery=beginPerfGpuQuery();const renderStarted=performance.now();scene.render();lastRenderCpuMs=performance.now()-renderStarted;endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);
-   // DynamicTexture can be constructed before Babylon's first render target is active.
-   // Re-submit the already-painted sky canvas once after the first real frame if its
-   // internal GPU texture was not allocated by the startup update.
-   if(!skyTextureUploadRetried&&!skyTexture.getInternalTexture?.()){
-    skyTextureUploadRetried=true;
-    skyTexture.update(false);
-    if(!skyTexture.getInternalTexture?.())console.warn('NordicCloudSky has no internal GPU texture after its first render-loop upload retry.');
-   }
-   renderedFrames++;
-   if(!firstFrameRendered){
-    firstFrameRendered=true;startupTimeline.firstFrameAt=performance.now();startupTimeline.firstFrameElapsedMs=Number((startupTimeline.firstFrameAt-startupTimelineBootAt).toFixed(1));
-    console.info('EL SIN NOMBRE 0.6.274: primer fotograma 3D renderizado; comienza el registro de tareas posteriores.');
-   }
-   if(firstFrameRendered&&startupAssetsReady&&!startScreenShown){
-    const loading=document.getElementById('loading');if(loading)loading.style.display='none';
-    showStartScreen();trackStartupPerfStage(100,'Selector principal listo');finishStartupPerfStage();startScreenShown=true;
-    // Todos los modelos humanos previstos por el perfil se han preparado antes de mostrar este selector.
-    // No se inician descargas ni montajes pesados después de entrar en la campaña.
-   }
-  }catch(err){reportFrameError('renderizado 3D',err);}
+  // La portada de carga cubre por completo el canvas. Dibujar la escena de miles de mallas
+  // durante las importaciones GLB y la preparación de shaders solo consume CPU/GPU y
+  // bloquea los turnos de requestAnimationFrame usados por esas mismas tareas.
+  // Se reanuda el render íntegro, sin cambiar calidad ni contenido, al liberar el arranque.
+  if(startupAssetsReady||gameStarted){
+   try{
+    if(!scene.activeCamera)scene.activeCamera=camera;
+    adaptRenderQuality(dt);
+    const perfGpuQuery=beginPerfGpuQuery();const renderStarted=performance.now();scene.render();lastRenderCpuMs=performance.now()-renderStarted;endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);
+    // DynamicTexture can be constructed before Babylon's first render target is active.
+    // Re-submit the already-painted sky canvas once after the first real frame if its
+    // internal GPU texture was not allocated by the startup update.
+    if(!skyTextureUploadRetried&&!skyTexture.getInternalTexture?.()){
+     skyTextureUploadRetried=true;
+     skyTexture.update(false);
+     if(!skyTexture.getInternalTexture?.())console.warn('NordicCloudSky has no internal GPU texture after its first render-loop upload retry.');
+    }
+    renderedFrames++;
+    if(!firstFrameRendered){
+     firstFrameRendered=true;startupTimeline.firstFrameAt=performance.now();startupTimeline.firstFrameElapsedMs=Number((startupTimeline.firstFrameAt-startupTimelineBootAt).toFixed(1));
+     console.info('EL SIN NOMBRE 0.6.274: primer fotograma 3D renderizado; comienza el registro de tareas posteriores.');
+    }
+    if(firstFrameRendered&&startupAssetsReady&&!startScreenShown){
+     const loading=document.getElementById('loading');if(loading)loading.style.display='none';
+     showStartScreen();trackStartupPerfStage(100,'Selector principal listo');finishStartupPerfStage();startScreenShown=true;
+     // Todos los modelos humanos previstos por el perfil se han preparado antes de mostrar este selector.
+     // No se inician descargas ni montajes pesados después de entrar en la campaña.
+    }
+   }catch(err){reportFrameError('renderizado 3D',err);}
+  }
+
   fpsHudTime+=dt;
   if(groundDebugEnabled&&fpsHudTime>=.55&&window.__elSinNombreWaterDebugRefresh)window.__elSinNombreWaterDebugRefresh();
   if(fpsHudTime>=.55){try{
