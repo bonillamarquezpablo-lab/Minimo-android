@@ -17,11 +17,11 @@ const renderLoopStart=html.indexOf('engine.runRenderLoop(()=>{');
 const renderLoopEnd=html.indexOf('function resizeGameViewport',renderLoopStart);
 assert.ok(renderLoopStart>=0&&renderLoopEnd>renderLoopStart,'El bucle de renderizado principal debe ser identificable.');
 const renderLoop=html.slice(renderLoopStart,renderLoopEnd);
-const bootRenderGate=renderLoop.indexOf('if(startupAssetsReady||gameStarted){');
+const bootRenderGate=renderLoop.indexOf('if(!firstFrameRendered||startupAssetsReady||gameStarted){');
 const sceneRender=renderLoop.indexOf('scene.render();');
 const qualityAdaptation=renderLoop.indexOf('adaptRenderQuality(dt);');
 assert.ok(bootRenderGate>=0&&sceneRender>bootRenderGate&&qualityAdaptation>bootRenderGate,
-  'El renderizado completo y la adaptación dinámica deben permanecer suspendidos hasta que termine el arranque, sin reducir calidad.');
+  'El motor debe permitir un único fotograma de inicialización y después suspender el render completo hasta liberar el arranque, sin reducir calidad.');
 assert.ok(!renderLoop.slice(0,bootRenderGate).includes('scene.render();'),
   'No se debe dibujar la escena cubierta por la pantalla de carga.');
 
