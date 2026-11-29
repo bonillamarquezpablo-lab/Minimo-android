@@ -36,7 +36,7 @@ VISUAL_ACCEPTANCE_MARKERS = (
     "function ensureNpcOverlayAnchor(parts,force=false){",
     "parts.overlayHealthMeshes=[",
     "maintainNpcOverlayAnchors(now);",
-    "function updateAmbientGullFlight(nowSeconds){",
+    "function updateAmbientGullFlight(nowSeconds,updateSource='scene-observer'){",
     "gullWingFlapObserver=scene.onBeforeRenderObservable.add",
     "function maintainActiveEnemyVisuals(nowMs){",
     "maintainActiveEnemyVisuals(now);",
