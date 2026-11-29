@@ -430,21 +430,74 @@ async function main() {
           const flight=window.__ELSN_GULL_FLIGHT_RENDER__||null;
           return {id:String(root.name),root:{x:position.x,y:position.y,z:position.z},visual,
             flightFrameTicks:Number(flight?.frameTicks)||0,flightUpdatedBirds:Number(flight?.updatedBirds)||0,
-            flightUpdateErrors:Number(flight?.updateErrors)||0};
+            flightUpdateErrors:Number(flight?.updateErrors)||0,flightObserverTicks:Number(flight?.observerTicks)||0,
+            flightRenderLoopTicks:Number(flight?.renderLoopTicks)||0,flightRenderLoopFallbackTicks:Number(flight?.renderLoopFallbackTicks)||0,
+            flightRegisteredBirds:Number(flight?.registeredBirds)||0,
+            flightRegisteredBirdIds:Array.isArray(flight?.registeredBirdIds)?flight.registeredBirdIds:[],
+            flightLastUpdateSource:flight?.lastUpdateSource||null,flightLastSkipReason:flight?.lastSkipReason||null};
         });
       });
-      const before=await sampleGullWorldPositions();
-      const baselineFlightTicks=Math.max(0,...before.map(item=>item.flightFrameTicks||0));
-      if(!baselineFlightTicks)throw new Error('El controlador nativo de vuelo no ha registrado ningún fotograma.');
-      // El render SwiftShader puede caer por debajo de 1 FPS. Exigimos 2,2 s de vuelo
-      // real y al menos cuatro ticks del controlador para no confundir una muestra
-      // tomada entre dos renders con una gaviota inmóvil.
+      const readGullFlightDiagnostics=()=>page.evaluate(()=>{
+        const flight=window.__ELSN_GULL_FLIGHT_RENDER__||null;
+        const B=window.BABYLON||null,scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||B?.EngineStore?.LastCreatedScene||null;
+        const engine=scene?.getEngine?.()||null;
+        return {
+          controller:flight?{
+            active:flight.active===true,frameTicks:Number(flight.frameTicks)||0,
+            observerTicks:Number(flight.observerTicks)||0,renderLoopTicks:Number(flight.renderLoopTicks)||0,
+            renderLoopFallbackTicks:Number(flight.renderLoopFallbackTicks)||0,
+            registeredBirds:Number(flight.registeredBirds)||0,
+            registeredBirdIds:Array.isArray(flight.registeredBirdIds)?flight.registeredBirdIds:[],
+            updatedBirds:Number(flight.updatedBirds)||0,updateErrors:Number(flight.updateErrors)||0,
+            lastUpdateSource:flight.lastUpdateSource||null,lastSkipReason:flight.lastSkipReason||null,
+            lastError:flight.lastError||null,emptyFlockTicks:Number(flight.emptyFlockTicks)||0
+          }:null,
+          scene:scene?{
+            uid:scene.uid??null,renderId:scene.getRenderId?.()??null,
+            disposed:scene.isDisposed?.()??false,activeCamera:scene.activeCamera?.name||null,
+            beforeRenderObservers:Number(scene.onBeforeRenderObservable?.observers?.length)||0,
+            hasBeforeRenderObservers:scene.onBeforeRenderObservable?.hasObservers?.()??null,
+            transformNodes:scene.transformNodes?.length||0
+          }:null,
+          engine:engine?{
+            fps:engine.getFps?.()??null,renderingCanvas:!!engine.getRenderingCanvas?.(),
+            isDisposed:engine.isDisposed?.()??false
+          }:null,
+          page:{hidden:document.hidden,visibilityState:document.visibilityState,
+            gameRunning:document.body.classList.contains('game-running')}
+        };
+      });
+      let before=await sampleGullWorldPositions();
+      let baselineFlightTicks=Math.max(0,...before.map(item=>item.flightFrameTicks||0));
+      let controllerBefore=await readGullFlightDiagnostics();
+      // The flock can be mounted just after a frame. Distinguish that normal race
+      // from a dead render path by allowing a bounded first-frame grace period.
+      if(!baselineFlightTicks){
+        await page.waitForFunction(()=>Number(window.__ELSN_GULL_FLIGHT_RENDER__?.frameTicks)>0,
+          undefined,{timeout:15000,polling:100}).catch(()=>{});
+        controllerBefore=await readGullFlightDiagnostics();
+        baselineFlightTicks=Number(controllerBefore.controller?.frameTicks)||0;
+        if(!baselineFlightTicks){
+          manifest.gullFlightStartupDiagnostic=controllerBefore;
+          manifest.failures.push({code:'gull-flight-controller-no-frame',diagnostics:controllerBefore});
+          await page.screenshot({path:path.join(OUT,'gull-flight-controller-not-started.png'),fullPage:true}).catch(()=>{});
+          saveManifest();
+          throw new Error('El controlador de vuelo no recibió ningún fotograma. Diagnóstico de motor, escena y registro: '+JSON.stringify(controllerBefore));
+        }
+        // Re-take positions after first controller tick to avoid a stale baseline.
+        before=await sampleGullWorldPositions();
+      }
+      // SwiftShader may run below 1 FPS. Require four controller ticks, five registered
+      // birds, five updates and zero exceptions before accepting real world displacement.
       await Promise.all([
         new Promise(resolve=>setTimeout(resolve,2200)),
-        page.waitForFunction(start=>{
+        page.waitForFunction(({start,expectedBirds})=>{
           const flight=window.__ELSN_GULL_FLIGHT_RENDER__||null;
-          return Number(flight?.frameTicks)>=start+4;
-        },baselineFlightTicks,{timeout:30000,polling:100})
+          return Number(flight?.frameTicks)>=start+4&&
+            Number(flight?.registeredBirds)===expectedBirds&&
+            Number(flight?.updatedBirds)===expectedBirds&&
+            Number(flight?.updateErrors)===0;
+        },{start:baselineFlightTicks,expectedBirds:birds.length},{timeout:30000,polling:100})
       ]);
       const after=await sampleGullWorldPositions();
       const flightState=after[0]||{};
@@ -452,7 +505,15 @@ async function main() {
         frameTicksBefore:baselineFlightTicks,
         frameTicksAfter:Number(flightState.flightFrameTicks)||0,
         updatedBirds:Number(flightState.flightUpdatedBirds)||0,
-        updateErrors:Number(flightState.flightUpdateErrors)||0
+        updateErrors:Number(flightState.flightUpdateErrors)||0,
+        registeredBirds:Number(flightState.flightRegisteredBirds)||0,
+        registeredBirdIds:flightState.flightRegisteredBirdIds||[],
+        observerTicks:Number(flightState.flightObserverTicks)||0,
+        renderLoopTicks:Number(flightState.flightRenderLoopTicks)||0,
+        renderLoopFallbackTicks:Number(flightState.flightRenderLoopFallbackTicks)||0,
+        lastUpdateSource:flightState.flightLastUpdateSource||null,
+        lastSkipReason:flightState.flightLastSkipReason||null,
+        startupDiagnostics:controllerBefore
       };
       if(manifest.gullFlightController.updatedBirds!==birds.length||manifest.gullFlightController.updateErrors>0){
         manifest.failures.push({code:'gull-flight-controller-incomplete',expectedBirds:birds.length,
