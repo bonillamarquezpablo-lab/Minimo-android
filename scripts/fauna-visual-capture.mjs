@@ -218,8 +218,8 @@ async function main() {
         const roots=scene?.transformNodes||[];
         return {
           state,
-          terrestrial:roots.filter(root=>/^WildlifeActor_(?:deer|stag|wolf)_\\d+$/.test(String(root?.name||''))&&!root.isDisposed?.()).length,
-          gulls:roots.filter(root=>/^RealSeagullActor_\\d+$/.test(String(root?.name||''))&&!root.isDisposed?.()).length
+          terrestrial:roots.filter(root=>/^WildlifeActor_(?:deer|stag|wolf)_\d+$/.test(String(root?.name||''))&&!root.isDisposed?.()).length,
+          gulls:roots.filter(root=>/^RealSeagullActor_\d+$/.test(String(root?.name||''))&&!root.isDisposed?.()).length
         };
       });
       manifest.startup.deferredFauna=backgroundFauna;
