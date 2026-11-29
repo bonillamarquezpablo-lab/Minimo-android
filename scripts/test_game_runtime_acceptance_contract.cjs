@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const assert = require('node:assert/strict');
 
 const workflow = fs.readFileSync('.github/workflows/game-runtime-acceptance.yml', 'utf8');
+const game = fs.readFileSync('index.html', 'utf8');
 const smoke = fs.readFileSync('scripts/player-startup-smoke.mjs', 'utf8');
 const dialogueRuntime = fs.readFileSync('scripts/npc-dialogue-runtime.js', 'utf8');
 const startupReadiness = fs.readFileSync('scripts/startup-readiness-core.cjs', 'utf8');
@@ -49,6 +50,14 @@ assert.match(release, /offline: \$\{\{ steps\.scope\.outputs\.offline \}\}/,
   'The release classifier must expose the deep offline acceptance scope.');
 assert.match(release, /PLAYER_TEST_SKIP_OFFLINE_FULL_RESTART: \$\{\{ needs\.changes\.outputs\.offline != 'true' \}\}/,
   'Routine gameplay updates should use the fast offline cache smoke; SW/boot changes keep the full offline restart.');
+assert.ok(smoke.includes('manifest.instancingDiagnostics=instancingDiagnostics') &&
+  smoke.includes('visibleTreeInstances===instancingDiagnostics.forest.instanceMeshes') &&
+  smoke.includes('parkedForestTemplateSources===instancingDiagnostics.forest.templateMeshes') &&
+  smoke.includes("sourceVisibilityStrategy==='offscreen-template-roots'") &&
+  smoke.includes("sourceVisibilityStrategy==='offscreen-source-geometry'") &&
+  smoke.includes('visibleRockInstances===instancingDiagnostics.rocks.instanceMeshes') &&
+  smoke.includes('perTreeGlbClones===0'),
+  'Real gameplay acceptance must verify visible shared tree/rock instances and parked immutable source templates with source-owned visibility preserved.');
 assert.ok(smoke.includes("process.env.PLAYER_TEST_SKIP_OFFLINE_FULL_RESTART === 'true'") &&
   smoke.includes("mode: 'offline-service-worker-cache-smoke'") &&
   smoke.includes('const assetProbe = assetKeys.find') &&
@@ -90,9 +99,12 @@ for (const marker of [
   "worldReady === true",
   "npcRoster.ready === true",
   "performanceFirst20s",
-  "postEntryAudit.calls.length",
-  "postEntryAudit.network.length",
-  "postEntryAudit.resources.length",
+  "unexpectedPostEntry.calls.length",
+  "unexpectedPostEntry.network.length",
+  "unexpectedPostEntry.resources.length",
+  "manifest.deferredFauna.state",
+  "manifest.deferredFauna.terrestrial",
+  "manifest.deferredFauna.realGulls",
   "worldUpdateWaitDiagnostic",
   "npcDialogueSmoke",
   "window.__ELSN_GAME_DIALOGUE_BRIDGE__",
@@ -154,6 +166,14 @@ assert.match(smoke, /offlineReload\.startupWaitDiagnostic/);
 assert.match(startupReadiness, /recorder\.playerModelReady === true/);
 assert.match(startupReadiness, /player\.fallbackVisible === false/);
 assert.match(startupReadiness, /resourceGate\.ready === true/);
+assert.ok(game.includes("window.__elSinNombreBackgroundModelTasks.fauna=isPerformanceMode?'disabled-performance':'queued-after-entry'") &&
+  game.includes("window.__elSinNombreStartupSmoke.worldReady=true") &&
+  game.includes("requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna))") &&
+  game.includes("loading-after-entry") &&
+  game.includes("try{await loadWildlifeModels();}") &&
+  game.includes("try{await loadRiggedCoastalGulls();}") &&
+  game.indexOf("await loadWildlifeModels();")<game.indexOf("await loadRiggedCoastalGulls();"),
+  'Optional wildlife and gull GLBs must be scheduled after worldReady, loaded sequentially, and never awaited by the campaign-startup gate.');
 assert.match(smoke, /automatedVisualAcceptance: false/,
   'Visible NPC dialogue acceptance must remain with the player.'); 
 assert.doesNotMatch(smoke, /npcDialogueApproach|npcDialogueVisibilityWait|__ELSN_NPC_DIALOGUE_SMOKE_RESTORE__/,

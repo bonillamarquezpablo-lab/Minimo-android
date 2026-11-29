@@ -8948,6 +8948,18 @@ function createRealWeapon(type='axe'){
  const villages=[],worldColliders=[];
  let collisionGrid=null;
  const smokeEmitters=[],fireLights=[],ambientPeople=[],ambientBirds=[];
+ if(new URLSearchParams(location.search).get('test')==='1'){
+  // Herramienta exclusiva del inspector: inmoviliza temporalmente la trayectoria de una
+  // gaviota durante las capturas lentas, pero deja que Babylon siga animando su esqueleto.
+  window.__ELSN_FAUNA_CAPTURE_CONTROL__={
+   setPinned(actorId,pinned){
+    const bird=ambientBirds.find(entry=>entry?.real===true&&entry.root?.name===actorId);
+    if(!bird)return false;
+    bird.capturePinned=pinned===true;
+    return true;
+   }
+  };
+ }
  function registerWorldCollider(c){
   if(c.active===undefined)c.active=true;
   worldColliders.push(c);
@@ -10257,6 +10269,7 @@ function createRealWeapon(type='axe'){
  
  // No se crean gaviotas provisionales: la fauna GLB se prepara antes de entrar.
  async function loadRiggedCoastalGulls(){
+  // Fauna ambiental posterior a worldReady: montar cinco rigs completos y ceder un fotograma entre instancias.
   const gullUrl='./assets/models/Seagull.glb';
   try{
    const controller=new AbortController(),downloadTimer=setTimeout(()=>controller.abort(),45000);
@@ -10296,10 +10309,20 @@ function createRealWeapon(type='axe'){
     const groups=inst.animationGroups||[],fly=groups.find(g=>/walk|fly|flap/i.test(g.name))||groups.find(g=>/idle/i.test(g.name))||groups[0]||null;
     groups.forEach(g=>{try{g.stop();}catch(_){}});if(fly){fly.start(true,1.0);fly.speedRatio=.95+Math.random()*.12;}
     realBirds.push({root:actor,real:true,groups,animation:fly,phase:i*1.25,radius:18+i*2.5,alt:10+i%3*1.45,speed:.064+i*.006});
+    if(i<4)await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
    }
-   if(realBirds.length){ambientBirds.forEach(b=>{if(b.procedural)b.root.setEnabled(false);});ambientBirds.splice(0,ambientBirds.length,...realBirds);console.info('Gaviotas riggeadas cargadas',{count:realBirds.length,animation:realBirds.map(b=>b.animation&&b.animation.name),license:'CC0'});}
-   else throw new Error('El GLB se importó sin mallas instanciables');
-  }catch(err){console.warn('Fauna opcional: gaviotas GLB no disponibles antes de entrar:',err);if(/agotó el plazo/i.test(String(err&&err.message||err)))throw err;}
+   if(realBirds.length===5){
+    ambientBirds.forEach(b=>{if(b.procedural)b.root.setEnabled(false);});
+    ambientBirds.splice(0,ambientBirds.length,...realBirds);
+    console.info('Gaviotas riggeadas cargadas',{count:realBirds.length,animation:realBirds.map(b=>b.animation&&b.animation.name),license:'CC0'});
+   }else{
+    realBirds.forEach(b=>{try{b.root.dispose(false,true);}catch(_){}});
+    throw new Error('El GLB debe crear cinco gaviotas completas; se crearon '+realBirds.length+'/5.');
+   }
+  }catch(err){
+   console.warn('Fauna opcional: las gaviotas GLB no se pudieron completar después de la entrada:',err);
+   throw err;
+  }
  }
 
  // Partículas reutilizables: evita crear y destruir geometría en cada impacto.
@@ -12840,7 +12863,20 @@ function update(dt){
    animateViking(guard.parts,guard.walkPhase+(i===1?Math.PI:(i===2?Math.PI*.5:0)),walking,'idle',false);
   });
   // Coast gulls circle above the water, with a slow wing beat.
-  ambientBirds.forEach(b=>{if(!worldEntityVisualDue(b,b.root.position.x,b.root.position.z))return;const a=elapsed*b.speed+b.phase,bank=Math.sin(a*1.2)*.12;b.root.position.x=Math.cos(a)*b.radius-36;b.root.position.z=Math.sin(a)*b.radius-18;b.root.position.y=b.alt+Math.sin(a*2+b.phase)*.72+Math.sin(elapsed*.41+b.phase)*.12;b.root.rotation.y=-a+Math.PI/2;b.root.rotation.z=bank;if(b.procedural){b.left.rotation.z=-.10-Math.sin(elapsed*7+b.phase)*.34;b.right.rotation.z=.10+Math.sin(elapsed*7+b.phase)*.34;}else if(b.animation)b.animation.speedRatio=.90+.18*Math.sin(elapsed*1.5+b.phase);});
+  ambientBirds.forEach(b=>{
+   if(!worldEntityVisualDue(b,b.root.position.x,b.root.position.z))return;
+   const a=elapsed*b.speed+b.phase,bank=Math.sin(a*1.2)*.12;
+   // Las capturas de diagnóstico duran varios segundos en SwiftShader. Fijar solo la
+   // trayectoria evita que el sujeto abandone el encuadre; el clip esquelético continúa.
+   if(b.capturePinned!==true){
+    b.root.position.x=Math.cos(a)*b.radius-36;
+    b.root.position.z=Math.sin(a)*b.radius-18;
+    b.root.position.y=b.alt+Math.sin(a*2+b.phase)*.72+Math.sin(elapsed*.41+b.phase)*.12;
+    b.root.rotation.y=-a+Math.PI/2;b.root.rotation.z=bank;
+   }
+   if(b.procedural){b.left.rotation.z=-.10-Math.sin(elapsed*7+b.phase)*.34;b.right.rotation.z=.10+Math.sin(elapsed*7+b.phase)*.34;}
+   else if(b.animation)b.animation.speedRatio=.90+.18*Math.sin(elapsed*1.5+b.phase);
+  });
   }
   updateIslandInvasion(dt);
   contextRefresh+=dt;if(contextRefresh>=.12){updateContext();updateChapterQuest();contextRefresh=0;}
@@ -13124,30 +13160,37 @@ function update(dt){
    try{updateHUD();}catch(hudErr){reportFrameError('recuperación del HUD',hudErr);}
   }
   lastWorldUpdateMs=performance.now()-worldUpdateStarted;
-  try{
-   if(!scene.activeCamera)scene.activeCamera=camera;
-   adaptRenderQuality(dt);
-   const perfGpuQuery=beginPerfGpuQuery();const renderStarted=performance.now();scene.render();lastRenderCpuMs=performance.now()-renderStarted;endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);
-   // DynamicTexture can be constructed before Babylon's first render target is active.
-   // Re-submit the already-painted sky canvas once after the first real frame if its
-   // internal GPU texture was not allocated by the startup update.
-   if(!skyTextureUploadRetried&&!skyTexture.getInternalTexture?.()){
-    skyTextureUploadRetried=true;
-    skyTexture.update(false);
-    if(!skyTexture.getInternalTexture?.())console.warn('NordicCloudSky has no internal GPU texture after its first render-loop upload retry.');
-   }
-   renderedFrames++;
-   if(!firstFrameRendered){
-    firstFrameRendered=true;startupTimeline.firstFrameAt=performance.now();startupTimeline.firstFrameElapsedMs=Number((startupTimeline.firstFrameAt-startupTimelineBootAt).toFixed(1));
-    console.info('EL SIN NOMBRE 0.6.274: primer fotograma 3D renderizado; comienza el registro de tareas posteriores.');
-   }
-   if(firstFrameRendered&&startupAssetsReady&&!startScreenShown){
-    const loading=document.getElementById('loading');if(loading)loading.style.display='none';
-    showStartScreen();trackStartupPerfStage(100,'Selector principal listo');finishStartupPerfStage();startScreenShown=true;
-    // Todos los modelos humanos previstos por el perfil se han preparado antes de mostrar este selector.
-    // No se inician descargas ni montajes pesados después de entrar en la campaña.
-   }
-  }catch(err){reportFrameError('renderizado 3D',err);}
+  // El primer fotograma prepara la lista de render de la vista inicial que consulta la barrera Babylon.
+  // Después, mientras la portada cubre el canvas, evitamos rasterizar miles de mallas durante
+  // las importaciones GLB y las comprobaciones de readiness, dejando libres los turnos de RAF.
+  // El render íntegro se reanuda al liberar el arranque, sin cambiar calidad ni contenido.
+  if(!firstFrameRendered||startupAssetsReady||gameStarted){
+   try{
+    if(!scene.activeCamera)scene.activeCamera=camera;
+    adaptRenderQuality(dt);
+    const perfGpuQuery=beginPerfGpuQuery();const renderStarted=performance.now();scene.render();lastRenderCpuMs=performance.now()-renderStarted;endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);
+    // DynamicTexture can be constructed before Babylon's first render target is active.
+    // Re-submit the already-painted sky canvas once after the first real frame if its
+    // internal GPU texture was not allocated by the startup update.
+    if(!skyTextureUploadRetried&&!skyTexture.getInternalTexture?.()){
+     skyTextureUploadRetried=true;
+     skyTexture.update(false);
+     if(!skyTexture.getInternalTexture?.())console.warn('NordicCloudSky has no internal GPU texture after its first render-loop upload retry.');
+    }
+    renderedFrames++;
+    if(!firstFrameRendered){
+     firstFrameRendered=true;startupTimeline.firstFrameAt=performance.now();startupTimeline.firstFrameElapsedMs=Number((startupTimeline.firstFrameAt-startupTimelineBootAt).toFixed(1));
+     console.info('EL SIN NOMBRE 0.6.274: primer fotograma 3D renderizado; comienza el registro de tareas posteriores.');
+    }
+    if(firstFrameRendered&&startupAssetsReady&&!startScreenShown){
+     const loading=document.getElementById('loading');if(loading)loading.style.display='none';
+     showStartScreen();trackStartupPerfStage(100,'Selector principal listo');finishStartupPerfStage();startScreenShown=true;
+     // Todos los modelos humanos previstos por el perfil se han preparado antes de mostrar este selector.
+     // No se inician descargas ni montajes pesados después de entrar en la campaña.
+    }
+   }catch(err){reportFrameError('renderizado 3D',err);}
+  }
+
   fpsHudTime+=dt;
   if(groundDebugEnabled&&fpsHudTime>=.55&&window.__elSinNombreWaterDebugRefresh)window.__elSinNombreWaterDebugRefresh();
   if(fpsHudTime>=.55){try{
@@ -13259,7 +13302,7 @@ function update(dt){
  if(coastalReferenceMode){
   window.__elSinNombreBackgroundModelTasks={startedAt:new Date().toISOString(),completedAt:new Date().toISOString(),npc:'skipped-coastal-reference',fauna:'skipped-coastal-reference',order:'aislamiento de referencia; no representa el arranque normal'};
  }else{
-  window.__elSinNombreBackgroundModelTasks={startedAt:new Date().toISOString(),npc:'blocking-required',fauna:isPerformanceMode?'disabled-performance':'blocking-optional',order:'NPC obligatorios y fauna opcional antes de liberar la campaña'};
+  window.__elSinNombreBackgroundModelTasks={startedAt:new Date().toISOString(),npc:'blocking-required',fauna:isPerformanceMode?'disabled-performance':'queued-after-entry',order:'NPC obligatorios antes de liberar la campaña; fauna ambiental diferida tras worldReady'};
  }
  setLoadingProgress(97,coastalReferenceMode?'Preparando shaders y texturas de costa…':'Preparando shaders y texturas principales…');
 
@@ -13306,17 +13349,10 @@ function update(dt){
   throw new Error('RECURSO OBLIGATORIO: escena y shaders · '+String(warmupError&&warmupError.message||warmupError));
  }
 
- if(!coastalReferenceMode){
-  const faunaStartedAt=performance.now();
-  const faunaTasks=[{name:'Fauna terrestre',promise:loadWildlifeModels()}];
-  if(!isPerformanceMode)faunaTasks.push({name:'Gaviotas 3D',promise:loadRiggedCoastalGulls()});
-  // No liberar la entrada por el primer fallo: el resto de tareas opcionales debe
-  // terminar también, para que nada importe o aparezca detrás del jugador.
-  const faunaResults=await Promise.allSettled(faunaTasks.map(task=>task.promise));
-  const faunaFailures=faunaResults.flatMap((result,index)=>result.status==='rejected'?[{name:faunaTasks[index].name,message:String(result.reason&&result.reason.message||result.reason)}]:[]);
-  if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.fauna=isPerformanceMode?'disabled-performance':faunaFailures.length?'optional-failed':'ready-before-entry';
-  recordStartupTask('Fauna de la isla inicial',faunaStartedAt,performance.now(),faunaFailures.length?'optional-failed':'ready',{loaded:ambientFauna.length,gulls:ambientBirds.filter(b=>b.real).length,failures:faunaFailures});
-  if(faunaFailures.length)console.warn('La fauna opcional terminó con fallos antes de liberar la entrada; no quedan importaciones en segundo plano:',faunaFailures);
+ // La fauna es contenido ambiental opcional: no debe retener el arranque de la campaña.
+ // Su carga se programa después de publicar worldReady y de mostrar el selector.
+ if(window.__elSinNombreBackgroundModelTasks){
+  window.__elSinNombreBackgroundModelTasks.fauna=isPerformanceMode?'disabled-performance':'queued-after-entry';
  }
  const startupMemoryTextures=new Set(),startupMemoryGeometry=new Set();
  let startupTextureBytes=0,startupGeometryBytes=0;
@@ -13367,6 +13403,32 @@ function update(dt){
  const intro=document.getElementById('intro');if(intro)intro.setAttribute('aria-hidden','false');
  startupAssetsReady=true;
  window.__elSinNombreStartupSmoke.worldReady=true;
+ // Cargar fauna sin bloquear el primer acceso a la campaña. Se inicia tras dos
+ // fotogramas del selector y en un periodo ocioso; los modelos, rigs, animaciones
+ // y gaviotas se conservan íntegros y siguen usando sus validaciones actuales.
+ if(!coastalReferenceMode){
+  const startOptionalFauna=async()=>{
+   const faunaStartedAt=performance.now(),failures=[];
+   if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.fauna='loading-after-entry';
+   // One importer at a time: finish the complete terrestrial roster and release its
+   // compressed GLBs before opening the five-gull container, especially on mobile.
+   try{await loadWildlifeModels();}catch(error){failures.push({name:'Fauna terrestre',message:String(error&&error.message||error)});}
+   if(!isPerformanceMode){
+    try{await loadRiggedCoastalGulls();}catch(error){failures.push({name:'Gaviotas 3D',message:String(error&&error.message||error)});}
+   }
+   const state=failures.length?'optional-failed':'ready-after-entry';
+   if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.fauna=state;
+   recordStartupTask('Fauna ambiental diferida',faunaStartedAt,performance.now(),state,{loaded:ambientFauna.length,gulls:ambientBirds.filter(b=>b.real).length,failures});
+   if(failures.length)console.warn('La fauna ambiental diferida terminó con recursos de reserva:',failures);
+  };
+  const scheduleOptionalFauna=()=>{
+   if(document.hidden){setTimeout(scheduleOptionalFauna,1000);return;}
+   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(startOptionalFauna,{timeout:5000});
+   else setTimeout(startOptionalFauna,1200);
+  };
+  requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna));
+ }
+
  window.__elSinNombreStartupSmoke.completedAt=new Date().toISOString();
  window.__elSinNombreStartupSmoke.result={
   worldReady:true,playerModelReady:!!player.modelReady,

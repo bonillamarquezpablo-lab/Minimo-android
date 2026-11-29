@@ -80,7 +80,6 @@ assert.ok(html.includes("coastCompilePromise===attemptPromise")&&
   html.includes("coastReport.shaderCompile.status!=='deferred'"),
   'Late shader attempts must not overwrite a newer recovery and a deferred mirror must not be disabled again by the startup gate.');
 
-assert.ok(html.includes("startupResourceSnapshot.fauna.loaded!==3"));
 assert.ok(html.includes("glbTimings:glbTimingRecords.slice(-40)") &&
   html.includes("recordGlbTiming('Caballero ") &&
   html.includes("recordGlbTiming('Aldeano ") &&
@@ -97,16 +96,14 @@ for (const legacyWaterSymbol of [
   assert.ok(!html.includes(legacyWaterSymbol),
     'The generated GPU runtime must not retain stale CPU water cadence variable: ' + legacyWaterSymbol);
 }
-assert.ok(html.includes("startupResourceSnapshot.fauna.loadedGulls!==5"));
 assert.ok(html.includes("startupResourceSnapshot.world.grassClumps<=0"));
-assert.ok(html.includes("fauna:'blocking-required'"),
-  'Both Quality and Performance must wait for all three terrestrial animals before entry.');
-assert.ok(html.includes("fauna:{required:true,requested:wildlifeSpawnSpecs.length"),
-  'The startup report must mark terrestrial fauna as required in both profiles.');
-assert.ok(html.includes("startupResourceSnapshot.fauna.requested!==3||startupResourceSnapshot.fauna.loaded!==3"),
-  'The final readiness gate must verify all three terrestrial species in both profiles.');
-assert.ok(html.includes("npcBackgroundLoad:'blocking-before-entry',faunaBackgroundLoad:'blocking-before-entry'"),
-  'The session report must not describe required fauna as optional or deferred.');
+assert.ok(html.includes("scheduleOptionalFauna")&&
+  html.includes("window.__elSinNombreBackgroundModelTasks.fauna=isPerformanceMode?'disabled-performance':'queued-after-entry'"),
+  'All fauna remains in the full runtime roster but is scheduled after the playable world is ready.');
+assert.ok(html.includes("fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks")&&
+  !html.includes("startupResourceSnapshot.fauna.requested!==3")&&
+  !html.includes("startupResourceSnapshot.fauna.loadedGulls!==5"),
+  'The generated startup snapshot must mark fauna deferred and keep it outside the blocking resource gate.');
 assert.ok(html.includes("const animalCount=idx===0?3:0;"),
   'The runtime must spawn the same three terrestrial animal instances in both profiles.');
 assert.ok(html.includes('waitForPlayableAudio') &&
@@ -120,8 +117,8 @@ assert.doesNotMatch(html,/await startupAudioPreload|RECURSO OBLIGATORIO: efectos
   'Audio availability must not block a visually complete playable world.');
 assert.ok(html.includes('decodedToAudioBuffer:false'),
   'Menu and gameplay music must remain streamed, not decoded into WebAudio AudioBuffers.');
-assert.ok(html.indexOf("Preparando fauna de la isla inicial") < html.indexOf("Preparando texturas y shaders de la zona inicial"),
-  'Fauna must be imported before the final initial-view shader/material warm-up.');
+assert.ok(html.indexOf('startupAssetsReady=true;') < html.indexOf('requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna));'),
+  'Fauna must be scheduled only after the initial-view shader/material and world readiness barriers.');
 assert.ok(sw.includes('const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca51-v1";'));
 assert.ok(sw.includes('WILDLIFE_MODEL_CACHE].includes(key)'),
   'Service Worker activation must preserve the persistent wildlife model cache.');

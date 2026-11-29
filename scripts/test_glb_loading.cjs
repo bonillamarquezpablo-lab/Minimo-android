@@ -6,9 +6,12 @@ assert.match(html,/function loadWildlifeModels\(\)\s*\{\s*if\(!wildlifeModelsLoa
 assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromise\]\)/);
 assert.match(html,/const npcStartupPromise=coastalReferenceMode\?Promise\.resolve\(0\):startNpcHumanModels\(\)/);
 assert.match(html,/if\(!requiredReady\)throw new Error\('NPC obligatorios de la isla inicial incompletos/);
-assert.match(html,/const faunaTasks=\[\{name:'Fauna terrestre',promise:loadWildlifeModels\(\)\}\]/);
-assert.match(html,/faunaTasks\.push\(\{name:'Gaviotas 3D',promise:loadRiggedCoastalGulls\(\)\}\)/);
-assert.match(html,/await Promise\.allSettled\(faunaTasks\.map\(task=>task\.promise\)\)/);
+const readyFlag=html.indexOf('startupAssetsReady=true;');
+const faunaSchedule=html.indexOf('requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna));');
+assert.ok(readyFlag>=0&&faunaSchedule>readyFlag,'Ambient wildlife must be scheduled after the campaign readiness gate.');
+assert.ok(html.includes('try{await loadWildlifeModels();}')&&html.includes('try{await loadRiggedCoastalGulls();}')&&
+  html.indexOf('await loadWildlifeModels();')<html.indexOf('await loadRiggedCoastalGulls();'),
+  'The full terrestrial roster must load before the five gulls, sequentially, after entry.');
 assert.match(html,/const assetUrl=urls\[index\],controller=new AbortController\(\),timeout=setTimeout\(\(\)=>controller\.abort\(\),30000\)/);
 assert.doesNotMatch(html,/const warriorPartsToLoad=isPerformanceMode\s*\?\s*\[\]/);
 assert.doesNotMatch(html,/const civilianPartsToLoad=isPerformanceMode\s*\?\s*\[\]/);
@@ -23,4 +26,4 @@ assert.match(html,/timeoutMs=60000/);
 assert.match(html,/agotó el plazo de '\+timeoutMs\+' ms/);
 assert.match(html,/window\.__elSinNombreGlbTimings=glbTimingRecords/);
 assert.match(html,/originalFallback:true/);
-console.log('OK: timed GLB stages clean up late imports; required NPC block entry and fauna remains optional.');
+console.log('OK: timed GLB stages clean up late imports; required NPC block entry and complete fauna loads sequentially after worldReady.');
