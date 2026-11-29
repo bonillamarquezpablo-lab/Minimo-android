@@ -550,10 +550,14 @@ async function main() {
           const boundsMin=liveBounds.min,boundsMax=liveBounds.max;
           const radius=Math.max(isBird?1.15:2.8,width*1.8,depth*1.8,height*2.0);
           const yaw=Number(root.rotation?.y)||0;
-          const radians=yaw+angleDegrees*Math.PI/180;
+          // Una vista estrictamente axial puede reducir demasiado la silueta de un ala
+          // estrecha durante el aleteo. Mantener la vista trasera en tres cuartos y algo
+          // elevada expone superficie anatómica sin cambiar el actor ni su animación.
+          const rearBirdView=isBird&&angleDegrees===180;
+          const radians=yaw+angleDegrees*Math.PI/180+(rearBirdView?-.18:0);
           const camera={
             x:target.x+Math.sin(radians)*radius,
-            y:target.y+Math.max(.35,height*.36),
+            y:target.y+(rearBirdView?Math.max(.56,height*.85):Math.max(.35,height*.36)),
             z:target.z+Math.cos(radians)*radius,
             targetX:target.x,targetY:target.y,targetZ:target.z
           };
