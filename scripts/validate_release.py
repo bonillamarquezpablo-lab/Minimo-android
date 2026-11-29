@@ -1511,14 +1511,21 @@ def main() -> None:
         "guest/index.html": "guest-manifest.webmanifest",
         "invitado/index.html": "invitado-manifest.webmanifest",
     }
+    guest_runtime_markers = (
+        "const SHARE_NEW_GAME=!!document.querySelector('meta[name=\\\"el-sin-nombre-guest-entry\\\"][content=\\\"true\\\"]')",
+        "el-sin-nombre-campaign-guest-v8",
+        "el-sin-nombre-campaign-v1",
+        "const PLAYER_IDENTITY_KEY='el-sin-nombre-identity-'+(SHARE_NEW_GAME?'guest-v8':'main-v1');",
+    )
+    for marker in guest_runtime_markers:
+        if marker not in runtime_source:
+            fail("El runtime compartido no implementa el aislamiento de invitados: " + marker)
     for page, manifest_name in expected_guest.items():
         html = read_text(page)
         if 'name="el-sin-nombre-guest-entry" content="true"' not in html:
             fail(f"{page} no está marcado como entrada independiente de invitado.")
-        if "const SHARE_NEW_GAME=true;" not in html:
-            fail(f"{page} no fuerza una partida independiente de invitado.")
-        if "el-sin-nombre-campaign-guest-v8" not in html:
-            fail(f"{page} no usa el espacio de guardado independiente de invitados.")
+        if html.count(deferred_runtime_tag) != 1 or html.count(runtime_preload_tag) != 1:
+            fail(f"{page} no carga y precarga el runtime compartido de forma diferida.")
         if f'./{manifest_name}' not in html:
             fail(f"{page} no enlaza con su manifiesto PWA específico.")
 
