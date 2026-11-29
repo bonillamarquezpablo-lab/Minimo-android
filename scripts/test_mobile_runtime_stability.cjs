@@ -249,6 +249,11 @@ assert.ok(builder.includes('function maintainActiveEnemyVisuals(nowMs){')&&build
 assert.ok(builder.includes('gullWingFlapObserver=scene.onBeforeRenderObservable.add')&&builder.includes('lastMotionAt')&&builder.includes('state.fallback=true'), 'A stalled native gull wing track must trigger articulated fallback flap motion without replacing the native clip.');
 assert.ok(builder.includes("node.unfreezeWorldMatrix()") && builder.includes("mesh.computeWorldMatrix(true)") && builder.includes("b.root.computeWorldMatrix(true)") && builder.includes("flightLastVisualStepMeters"), 'The complete gull rig hierarchy and rendered mesh transforms must be actively refreshed and measured.');
 assert.ok(smoke.includes("/^Fly(?:_|$)/i.test(bird.flightName||'')"), 'The startup acceptance must accept the native Fly clip even when the GLB adds a per-bird suffix such as Fly_Gull_0.');
+assert.ok(smoke.includes('Number(render.registeredBirds)!==5') &&
+  smoke.includes('Number(render.updatedBirds)!==5') &&
+  smoke.includes('Number(render.updateErrors)!==0') &&
+  smoke.includes('Number(render.wingUpdateErrors)!==0'),
+  'The real-play startup smoke must reject partial flocks and either root-flight or wing-controller errors.');
 
 assert.ok(builder.includes("calibrated:String(realWeaponAnchorType||'')==='club-local-player-anchor'"), 'Visual diagnostics must report club calibration using the existing live weapon-anchor state.');
 const textureInventoryPauseBlock = `if(testModeEnabled&&renderLoopCountBeforeSnapshot>0){
