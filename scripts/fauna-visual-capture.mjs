@@ -447,6 +447,17 @@ async function main() {
         },baselineFlightTicks,{timeout:30000,polling:100})
       ]);
       const after=await sampleGullWorldPositions();
+      const flightState=after[0]||{};
+      manifest.gullFlightController={
+        frameTicksBefore:baselineFlightTicks,
+        frameTicksAfter:Number(flightState.flightFrameTicks)||0,
+        updatedBirds:Number(flightState.flightUpdatedBirds)||0,
+        updateErrors:Number(flightState.flightUpdateErrors)||0
+      };
+      if(manifest.gullFlightController.updatedBirds!==birds.length||manifest.gullFlightController.updateErrors>0){
+        manifest.failures.push({code:'gull-flight-controller-incomplete',expectedBirds:birds.length,
+          updatedBirds:manifest.gullFlightController.updatedBirds,updateErrors:manifest.gullFlightController.updateErrors});
+      }
       const vectorDistance=(a,b)=>a&&b?Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z):null;
       const afterById=new Map(after.map(item=>[item.id,item]));
       manifest.gullFlightMotion=before.map(start=>{
