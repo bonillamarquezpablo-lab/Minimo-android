@@ -5,11 +5,11 @@ const assert=require('node:assert/strict');
 
 const dist=path.join(process.cwd(),'dist');
 const indexHtml=fs.readFileSync(path.join(dist,'index.html'),'utf8');
-const runtimeMatch=indexHtml.match(/<script defer src="\\.\\/(assets\\/runtime\\/[^"]+)" fetchpriority="high"><\\/script>/);
+const runtimeMatch=indexHtml.match(/<script defer src="\.\/([^"]+)" fetchpriority="high"><\/script>/);
 assert.ok(runtimeMatch,'The built game page must expose its external deferred runtime.');
 const runtimeSource=fs.readFileSync(path.join(dist,runtimeMatch[1]),'utf8');
 assert.ok(runtimeSource.length>=900_000,'The deferred game runtime must be complete.');
-const html=indexHtml+'\\n'+runtimeSource;
+const html=indexHtml+'\n'+runtimeSource;
 const buildSource=fs.readFileSync(path.join(process.cwd(),'scripts','build_site.py'),'utf8');
 assert.match(html,/forestTreeAssetSpecs/);
 const animalTextureGateStart=html.indexOf('async function waitForAnimalTextures(meshes,kind,timeoutMs=30000){');
