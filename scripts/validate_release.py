@@ -162,6 +162,17 @@ def main() -> None:
         fail("El runtime principal debe cargarse una vez como script externo diferido y precargado.")
     if len(runtime_source) < 900_000:
         fail("El runtime externo principal está truncado o inesperadamente pequeño.")
+    inline_script_bodies = re.findall(r"<script[^>]*>(.*?)</script>", index_document, flags=re.IGNORECASE | re.DOTALL)
+    if not inline_script_bodies or max(map(len, inline_script_bodies)) > 100_000:
+        fail("El documento no debe volver a incrustar el megascript principal; los bloques inline deben seguir siendo ligeros.")
+    for page in HTML_PAGES:
+        page_document = read_text(page)
+        if page_document.count(deferred_runtime_tag) != 1 or page_document.count(runtime_preload_tag) != 1:
+            fail(f"La ruta {page} no carga y precarga una sola vez el runtime externo diferido.")
+    service_worker_document = read_text("sw.js")
+    if f'"./{runtime_relative}"' not in service_worker_document:
+        fail("El Service Worker no precachea el runtime principal diferido para el arranque offline.")
+
     # Keep source-level release checks over the complete runtime while validating the
     # document separately for its actual deferred-script/preload references.
     index_html = index_document + "\n" + runtime_source
