@@ -175,11 +175,17 @@ assert.ok(birdCapturePinStart>=0&&birdCapturePinEnd>birdCapturePinStart &&
   birdCapturePinBlock.includes("'restore-flight-path '+animal.id"),
   'Las cuatro vistas de cada gaviota deben usar una trayectoria estable y restaurarla incluso cuando una captura sea rechazada.');
 assert.ok(capture.includes("const sampleGullWorldPositions=()=>page.evaluate") &&
-  capture.includes("await new Promise(resolve=>setTimeout(resolve,2200))") &&
+  capture.includes("window.__ELSN_GULL_FLIGHT_RENDER__") &&
+  capture.includes("baselineFlightTicks+4") &&
+  capture.includes("await Promise.all([") &&
+  capture.includes("new Promise(resolve=>setTimeout(resolve,2200))") &&
   capture.includes("visualMeshDisplacementMeters") &&
   capture.includes("code:'gull-flight-translation-stalled'") &&
   capture.includes("requiredDisplacementMeters:.35"),
-  'Fauna acceptance must prove real world-space translation of both the gull actor and a rendered mesh; wing animation alone is insufficient.');
+  'Fauna acceptance must prove real world-space translation of both the gull actor and a rendered mesh over at least four native flight-render ticks and 2.2 seconds; wing animation alone is insufficient.');
+assert.ok(capture.includes("const postEntryLoaded=Number(manifest.startup.deferredFauna?.terrestrial)") &&
+  capture.includes("Number.isFinite(postEntryLoaded)?postEntryLoaded"),
+  'The post-worldReady fauna acceptance must count the live deferred roster, not the intentionally empty pre-entry snapshot.');
 assert.ok(capture.includes('animationGroups'));
 assert.ok(capture.includes('if(angleDegrees===0){') &&
   capture.includes("angle:'bindpose-no-skinning'") &&
