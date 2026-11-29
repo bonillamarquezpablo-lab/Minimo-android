@@ -501,6 +501,18 @@ async function main() {
     for(const animal of manifest.fauna){
       assertCaptureDeadline('before actor '+animal.id);
       logProgress('actor-capture-started',animal.id);
+      // Mantener estable la trayectoria del ave durante sus cuatro capturas costosas.
+      // Solo se pausa la traslación/orientación del actor; el clip esquelético de vuelo sigue activo.
+      const shouldPinBird=animal.role==='ambient-bird';
+      if(shouldPinBird){
+        const pinned=await evaluateWithTimeout(page,({animalId})=>{
+          const control=window.__ELSN_FAUNA_CAPTURE_CONTROL__;
+          if(!control?.setPinned)throw new Error('No existe el control aislado de captura para '+animalId);
+          return control.setPinned(animalId,true);
+        },{animalId:animal.id},'pin-flight-path '+animal.id);
+        assert.equal(pinned,true,'No se pudo inmovilizar temporalmente la trayectoria de '+animal.id);
+      }
+      try{
       for(const angle of ANGLES){
         assertCaptureDeadline('before view '+animal.id+'/'+angle.id);
         manifest.currentCapture={animalId:animal.id,angle:angle.id,startedAt:new Date().toISOString()};
@@ -758,6 +770,16 @@ async function main() {
         manifest.progress={stage:'view-complete',elapsedMs:Date.now()-captureStartedAt,updatedAt:new Date().toISOString()};
         saveManifest();
         logProgress('view-capture-complete',animal.id+'/'+angle.id+'; completed='+manifest.captures.length);
+      }
+      }finally{
+        if(shouldPinBird){
+          await evaluateWithTimeout(page,({animalId})=>{
+            const control=window.__ELSN_FAUNA_CAPTURE_CONTROL__;
+            if(!control?.setPinned||!control.setPinned(animalId,false))
+              throw new Error('No se pudo restaurar la trayectoria de vuelo de '+animalId);
+            return true;
+          },{animalId:animal.id},'restore-flight-path '+animal.id);
+        }
       }
       logProgress('actor-capture-complete',animal.id);
     }
