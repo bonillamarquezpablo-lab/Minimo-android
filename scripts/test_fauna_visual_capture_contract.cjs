@@ -176,7 +176,7 @@ assert.ok(birdCapturePinStart>=0&&birdCapturePinEnd>birdCapturePinStart &&
   'Las cuatro vistas de cada gaviota deben usar una trayectoria estable y restaurarla incluso cuando una captura sea rechazada.');
 assert.ok(capture.includes("const sampleGullWorldPositions=()=>page.evaluate") &&
   capture.includes("window.__ELSN_GULL_FLIGHT_RENDER__") &&
-  capture.includes("baselineFlightTicks+4") &&
+  capture.includes("return Number(flight?.frameTicks)>=start+4") &&
   capture.includes("await Promise.all([") &&
   capture.includes("new Promise(resolve=>setTimeout(resolve,2200))") &&
   capture.includes("visualMeshDisplacementMeters") &&
