@@ -917,8 +917,9 @@ async function main() {
     try{
       await page.waitForFunction(({beforeTicks,birds})=>{
         const render=window.__ELSN_GULL_FLIGHT_RENDER__,after=window.getGameVisualActorDiagnostics?.()?.gulls||[];
-        if(!render||Number(render.frameTicks)<=beforeTicks||Number(render.updatedBirds)<5||
-          Number(render.updateErrors)!==0||after.length!==5)return false;
+        if(!render||Number(render.frameTicks)<=beforeTicks||
+          Number(render.registeredBirds)!==5||Number(render.updatedBirds)!==5||
+          Number(render.updateErrors)!==0||Number(render.wingUpdateErrors)!==0||after.length!==5)return false;
         const poseDelta=(a,b)=>{
           if(!a||!b||a.kind!==b.kind)return 0;
           if(a.kind==='q')return Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.z-b.z)+Math.abs(a.w-b.w);
