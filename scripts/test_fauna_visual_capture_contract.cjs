@@ -36,11 +36,13 @@ assert.ok(capture.includes('const FAUNA_PAGE_EVALUATE_TIMEOUT_MS = 150000') &&
   capture.includes('entry.mesh.isVisible=entry.isVisible') && capture.includes('entry.mesh.visibility=entry.visibility'),
   'Each fauna view must render only the target animal and restore every original scene-mesh visibility flag afterwards.');
 assert.ok(capture.includes('const liveActorPosition=root.getAbsolutePosition?.()||root.position') &&
-  capture.includes('const flightEnvelope=isBird?Math.max(.34,Math.max(width,depth,height)*.60):0') &&
+  capture.includes('initialPosition:animal.position') &&
+  capture.includes('const horizontalEnvelope=Math.max(') &&
   capture.includes('const liveBounds=isBird?{') &&
+  capture.includes('liveActorPosition.x-horizontalEnvelope') &&
   capture.includes('const boundsMin=liveBounds.min,boundsMax=liveBounds.max;') &&
   capture.includes('for(const x of [boundsMin.x,boundsMax.x])for(const y of [boundsMin.y,boundsMax.y])for(const z of [boundsMin.z,boundsMax.z]){'),
-  'Every moving gull view must reframe and project its silhouette from a conservative envelope around the actor current world-space position, never the stale startup-time world bounds.');
+  'Every moving wildlife actor, including turning quadrupeds and flying gulls, must be reframed and projected from live world-space bounds rather than stale startup coordinates.');
 assert.ok(capture.includes('const rearBirdView=isBird&&angleDegrees===180;') &&
   capture.includes('rearBirdView?-.18:0') &&
   capture.includes('rearBirdView?Math.max(.56,height*.85):Math.max(.35,height*.36)') &&
