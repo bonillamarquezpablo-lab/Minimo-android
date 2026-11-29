@@ -6402,16 +6402,16 @@ function getWorldPhaseTimingSnapshot(){
         '<link rel="manifest" href="./guest-file-manifest.webmanifest">',
         1,
     )
-    guest_file_html, guest_file_mode_replacements = re.subn(
-        r"const SHARE_NEW_GAME=.*?;",
-        "const SHARE_NEW_GAME=true;",
-        guest_file_html,
-        count=1,
-    )
-    if guest_file_mode_replacements != 1 or "const SHARE_NEW_GAME=true;" not in guest_file_html:
-        raise SystemExit("La página guest.html no fija el modo invitado.")
-    if "el-sin-nombre-campaign-guest-v8" not in guest_file_html:
-        raise SystemExit("La página guest.html no usa el guardado guest-v8.")
+    guest_entry_marker = 'name="el-sin-nombre-guest-entry" content="true"'
+    guest_runtime_marker = f'./{runtime_asset_relative}'
+    if guest_entry_marker not in guest_file_html or guest_runtime_marker not in guest_file_html:
+        raise SystemExit("La página guest.html no conserva el marcador de invitado y el runtime compartido.")
+    if 'const SHARE_NEW_GAME=!!document.querySelector(\'meta[name="el-sin-nombre-guest-entry"][content="true"]\')' not in runtime_source:
+        raise SystemExit("El runtime compartido no detecta el modo invitado desde el marcador HTML.")
+    if "el-sin-nombre-campaign-guest-v8" not in runtime_source:
+        raise SystemExit("El runtime compartido no contiene el guardado guest-v8.")
+    if 'href="./guest-file-manifest.webmanifest"' not in guest_file_html:
+        raise SystemExit("La página guest.html no apunta a su manifiesto PWA independiente.")
     (DIST / "guest.html").write_text(guest_file_html, encoding="utf-8")
 
     # Dedicated invite route: the pathname survives PWA launch flows that may
@@ -6424,20 +6424,12 @@ function getWorldPhaseTimingSnapshot(){
         '<link rel="manifest" href="./guest-manifest.webmanifest">',
         1,
     )
-    guest_html, guest_mode_replacements = re.subn(
-        r"const SHARE_NEW_GAME=.*?;",
-        "const SHARE_NEW_GAME=true;",
-        guest_html,
-        count=1,
-    )
-    if guest_mode_replacements != 1 or "const SHARE_NEW_GAME=true;" not in guest_html:
-        raise SystemExit("La ruta /guest/ no fija el modo invitado en tiempo de compilación.")
-    if 'name="el-sin-nombre-guest-entry" content="true"' not in guest_html:
-        raise SystemExit("La ruta de invitado no lleva la marca de partida independiente.")
+    if guest_entry_marker not in guest_html or guest_runtime_marker not in guest_html:
+        raise SystemExit("La ruta /guest/ no conserva el marcador de invitado y el runtime compartido.")
     if 'href="./guest-manifest.webmanifest"' not in guest_html:
-        raise SystemExit("La ruta de invitado no apunta a su manifiesto PWA independiente.")
-    if "el-sin-nombre-campaign-guest-v8" not in guest_html:
-        raise SystemExit("La ruta /guest/ no usa el guardado nuevo de invitados.")
+        raise SystemExit("La ruta /guest/ no apunta a su manifiesto PWA independiente.")
+    if "el-sin-nombre-campaign-guest-v8" not in runtime_source:
+        raise SystemExit("El runtime compartido no usa el guardado guest-v8.")
     (guest_dir / "index.html").write_text(guest_html, encoding="utf-8")
 
     # Canonical invite URL with its own PWA scope and a new, empty guest save slot.
@@ -6449,20 +6441,12 @@ function getWorldPhaseTimingSnapshot(){
         '<link rel="manifest" href="./invitado-manifest.webmanifest">',
         1,
     )
-    invite_html, invite_mode_replacements = re.subn(
-        r"const SHARE_NEW_GAME=.*?;",
-        "const SHARE_NEW_GAME=true;",
-        invite_html,
-        count=1,
-    )
-    if invite_mode_replacements != 1 or "const SHARE_NEW_GAME=true;" not in invite_html:
-        raise SystemExit("La ruta /invitado/ no fija el modo invitado en tiempo de compilación.")
-    if 'name="el-sin-nombre-guest-entry" content="true"' not in invite_html:
-        raise SystemExit("La ruta /invitado/ no lleva la marca de partida independiente.")
+    if guest_entry_marker not in invite_html or guest_runtime_marker not in invite_html:
+        raise SystemExit("La ruta /invitado/ no conserva el marcador de invitado y el runtime compartido.")
     if 'href="./invitado-manifest.webmanifest"' not in invite_html:
         raise SystemExit("La ruta /invitado/ no apunta a su manifiesto PWA independiente.")
-    if "el-sin-nombre-campaign-guest-v8" not in invite_html:
-        raise SystemExit("La ruta /invitado/ no usa el nuevo guardado de invitados.")
+    if "el-sin-nombre-campaign-guest-v8" not in runtime_source:
+        raise SystemExit("El runtime compartido no usa el nuevo guardado de invitados.")
     (invite_dir / "index.html").write_text(invite_html, encoding="utf-8")
 
     # Both soundtrack tracks can be supplied either in their final paths or as one ZIP
