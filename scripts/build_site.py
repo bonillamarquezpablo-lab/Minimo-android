@@ -3344,25 +3344,25 @@ function updateWildlife(dt){
 
     # Release candidate 0.6.352: execute Babylon and its GLTF importer from native same-origin script URLs.
     if game_version != "0.6.274":
-        raise SystemExit(f"Se esperaba la base 0.6.274 para construir la candidata 0.6.367; se encontró {game_version}.")
+        raise SystemExit(f"Se esperaba la base 0.6.274 para construir la candidata 0.6.368; se encontró {game_version}.")
     version_meta_pattern = r'(<meta\s+name=["\']el-sin-nombre-build["\']\s+content=["\'])0\.6\.274(["\'])'
-    html, version_meta_count = re.subn(version_meta_pattern, r'\g<1>0.6.367\2', html, count=1, flags=re.IGNORECASE)
+    html, version_meta_count = re.subn(version_meta_pattern, r'\g<1>0.6.368\2', html, count=1, flags=re.IGNORECASE)
     if version_meta_count != 1:
-        raise SystemExit("No se pudo actualizar de forma única la versión del juego a 0.6.367.")
-    html = html.replace("0.6.274", "0.6.367")
+        raise SystemExit("No se pudo actualizar de forma única la versión del juego a 0.6.368.")
+    html = html.replace("0.6.274", "0.6.368")
     if "0.6.274" in html:
         raise SystemExit("Quedan referencias de versión 0.6.274 en el HTML generado.")
     # The source may already carry the new game version or a newer diagnostic
     # report version. Normalize the unique build marker instead of assuming the
     # inline diagnostics are still at reportVersion 11.
     diagnostic_build_pattern = r"reportVersion:'\d+',build:'[^']+'"
-    diagnostic_build_replacement = "reportVersion:'74',build:'0.6.367'"
+    diagnostic_build_replacement = "reportVersion:'74',build:'0.6.368'"
     html, diagnostic_build_count = re.subn(
         diagnostic_build_pattern, diagnostic_build_replacement, html, count=1
     )
     if diagnostic_build_count != 1:
-        raise SystemExit("No se encontró exactamente una identificación de compilación 0.6.367 para normalizar.")
-    game_version = "0.6.367"
+        raise SystemExit("No se encontró exactamente una identificación de compilación 0.6.368 para normalizar.")
+    game_version = "0.6.368"
     USER_AGENT = f"EL-SIN-NOMBRE-WebBuild/{game_version} (+https://github.com/bonillamarquezpablo-lab/Minimo-android)"
 
     # 0.6.300 unified graphics: native Babylon adaptive scaling, high-detail flagship assets and a stable Performance profile.
@@ -6358,6 +6358,37 @@ function getWorldPhaseTimingSnapshot(){
     html = html.replace("</head>", version_label_style + "\n</head>", 1)
     html = html.replace("</body>", version_label + "\n</body>", 1)
 
+    # 0.6.368: keep the 1 MB gameplay runtime out of the parser-blocking inline HTML.
+    # A same-origin deferred script can be streamed/compiled by the browser while the
+    # loading shell is already painted, and it can be cached independently by the SW.
+    inline_runtime_matches = list(re.finditer(r'(?is)<script\\b([^>]*)>([\\s\\S]*?)</script\\s*>', html))
+    if not inline_runtime_matches:
+        raise SystemExit("No se encontró el runtime inline para externalizarlo.")
+    runtime_match = max(inline_runtime_matches, key=lambda match: len(match.group(2)))
+    runtime_source = runtime_match.group(2)
+    runtime_attributes = runtime_match.group(1).strip()
+    if len(runtime_source) < 900_000 or runtime_attributes:
+        raise SystemExit(
+            f"El runtime inline principal cambió inesperadamente: {len(runtime_source):,} bytes; "
+            f"atributos={runtime_attributes!r}."
+        )
+    if re.search(r"</script", runtime_source, flags=re.IGNORECASE):
+        raise SystemExit("El runtime contiene un cierre </script> que no puede externalizarse de forma segura.")
+    runtime_asset_relative = f"assets/runtime/el-sin-nombre-runtime-{game_version}.js"
+    runtime_asset_target = DIST / runtime_asset_relative
+    runtime_asset_target.parent.mkdir(parents=True, exist_ok=True)
+    runtime_asset_target.write_text(runtime_source, encoding="utf-8")
+    deferred_runtime_tag = f'<script defer src="./{runtime_asset_relative}" fetchpriority="high"></script>'
+    html = html[:runtime_match.start()] + deferred_runtime_tag + html[runtime_match.end():]
+    runtime_preload_tag = f'<link rel="preload" as="script" href="./{runtime_asset_relative}" fetchpriority="high">'
+    if runtime_asset_relative not in html or html.count(deferred_runtime_tag) != 1:
+        raise SystemExit("No se pudo sustituir de forma única el runtime inline por su archivo diferido.")
+    if runtime_preload_tag not in html:
+        html = html.replace("</head>", runtime_preload_tag + "\\n</head>", 1)
+    if html.count(runtime_preload_tag) != 1:
+        raise SystemExit("No se pudo priorizar la descarga del runtime diferido.")
+    print(f"Runtime diferido: {runtime_asset_relative} ({len(runtime_source):,} bytes; script defer + preload).")
+
     (DIST / "index.html").write_text(html, encoding="utf-8")
 
     # Root-level invite entry. The guest mode is compiled as a constant, so
@@ -6636,6 +6667,13 @@ function getWorldPhaseTimingSnapshot(){
 
 
     # Meshopt desactivado en esta candidata: conservar los GLB originales sin transformar.
+    runtime_asset_bytes = runtime_asset_target.read_bytes()
+    results.append({
+        "path": runtime_asset_relative,
+        "bytes": len(runtime_asset_bytes),
+        "sha256": hashlib.sha256(runtime_asset_bytes).hexdigest(),
+        "source": "project-generated: deferred main game runtime",
+    })
     results.sort(key=lambda item: item["path"])
 
     # Keep large model/audio caches across code-only releases. The asset cache
