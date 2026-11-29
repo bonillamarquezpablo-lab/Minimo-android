@@ -8,6 +8,7 @@ const runner = fs.readFileSync('scripts/run-unified-inspector.mjs', 'utf8');
 const capture = fs.readFileSync('scripts/fauna-visual-capture.mjs', 'utf8');
 const game = fs.readFileSync('index.html', 'utf8');
 const builder = fs.readFileSync('scripts/build_site.py', 'utf8');
+const builder = fs.readFileSync('scripts/build_site.py', 'utf8');
 const sheet = fs.readFileSync('scripts/create_fauna_contact_sheet.py', 'utf8');
 
 assert.match(workflow, /^  push:/m, 'Fauna visual inspection must run automatically after relevant main pushes.');
@@ -185,6 +186,23 @@ assert.ok(capture.includes("const sampleGullWorldPositions=()=>page.evaluate") &
   capture.includes("manifest.gullFlightController={") &&
   capture.includes("code:'gull-flight-controller-incomplete'"),
   'Fauna acceptance must prove real world-space translation, four native flight-render ticks, and a healthy five-bird controller; wing animation alone is insufficient.');
+assert.ok(builder.includes("engine.onBeginFrameObservable.add(gullFlightFrameCallback)") &&
+  builder.includes("scene.onBeforeRenderObservable.add(gullFlightFrameCallback)") &&
+  builder.includes("source='engine.onBeginFrameObservable'") &&
+  builder.includes("observerTicks:0") &&
+  builder.includes("observerErrors:0") &&
+  builder.includes("lastEngineFrameId:null") &&
+  builder.includes("gullFlightObserverDiagnostics.registered=!!gullFlightFrameObserver"),
+  'Native gull flight must be driven by the Babylon engine frame boundary, retain a scene-observer fallback, and expose registration/frame/error telemetry.');
+assert.ok(builder.includes("window.__ELSN_GULL_FLIGHT_OBSERVER__") &&
+  builder.includes("engineObservableAvailable") &&
+  builder.includes("sceneObservableAvailable") &&
+  builder.includes("lastSceneRenderId"),
+  'A missing flight tick must be diagnosable as an observer registration, engine-frame, scene-render or callback failure.');
+assert.ok(capture.includes("manifest.gullFlightObserverDiagnostic=observerDiagnostic") &&
+  capture.includes("Diagnóstico de observador/motor:") &&
+  capture.includes("observer:await page.evaluate(()=>window.__ELSN_GULL_FLIGHT_OBSERVER__||null)"),
+  'A zero-frame flight failure must preserve observer, engine, scene and bird inventory evidence instead of stopping with an opaque error.');
 assert.ok(capture.includes("const postEntryLoaded=Number(manifest.startup.deferredFauna?.terrestrial)") &&
   capture.includes("Number.isFinite(postEntryLoaded)?postEntryLoaded"),
   'The post-worldReady fauna acceptance must count the live deferred roster, not the intentionally empty pre-entry snapshot.');
