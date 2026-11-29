@@ -1970,11 +1970,8 @@ function setLoadingProgress(value,label){
         raise SystemExit("No se encontró el punto único para validar los pivotes anatómicos de gaviota.")
     html = html.replace(gull_rig_marker, gull_rig_replacement, 1)
 
-    gull_partial = "else throw new Error('El GLB se importó sin mallas instanciables');"
-    gull_partial_required = "else throw new Error('El GLB solo permitió preparar '+realBirds.length+'/5 gaviotas completas.');"
-    if html.count(gull_partial) != 1:
-        raise SystemExit("No se encontró la comprobación de mallas del GLB de gaviota.")
-    html = html.replace(gull_partial, gull_partial_required, 1)
+    if html.count("throw new Error('El GLB debe crear cinco gaviotas completas; se crearon '+realBirds.length+'/5.');") != 1:
+        raise SystemExit("El cargador debe rechazar cualquier grupo de gaviotas incompleto.")
     # Normalize gulls by the largest 3D model extent so rotated GLB axes cannot inflate the flock.
     # The target wingspan is biological in-world scale, independent of the source model's up-axis.
     gull_scale_marker = "const bounds=boundsForMeshes(meshes),height=Math.max(.001,bounds.height),scale=1.65/height;actor.scaling.setAll(scale);actor.position=v(-36,10+i%3*1.4-bounds.min.y*scale,-18);"
