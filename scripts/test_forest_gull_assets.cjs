@@ -148,24 +148,24 @@ console.log(JSON.stringify({models,gullBytes:gullData.length,gullTriangles,gullM
 assert.ok(html.includes("actor.position=v(Math.cos(i*1.25)*(18+i*2.5)-36,10+i%3*1.45,Math.sin(i*1.25)*(18+i*2.5)-18)"), 'Each gull must start at its own orbital phase instead of stacking all five roots at the same X/Z coordinate.');
 assert.ok(html.includes("function updateAmbientGullFlight(nowSeconds,updateSource='scene-observer'){") && html.includes('window.__ELSN_GULL_FLIGHT_RENDER__={active:true,frameTicks:0,updatedBirds:0,updateErrors:0,worldMatrixRecoveries:0,stalledBirds:0,lastTimestamp:null,lastError:null};') && html.includes("updateAmbientGullFlight(now,'scene-observer');") && html.includes("gullFlightRenderState") && html.includes('b.flightUpdateTicks=(Number(b.flightUpdateTicks)||0)+1;') && html.includes('if(!Number.isFinite(b.flightClockOrigin))b.flightClockOrigin=nowSeconds;') && html.includes('flightElapsed=Math.max(0,nowSeconds-b.flightClockOrigin)') && html.includes('flightDistanceMeters') && html.includes('flightStallSeconds') && html.includes('flightVisualStallSeconds') && html.includes('centerX=homeCenterX+8*Math.sin(flightElapsed*.035+phase*.8)') && html.includes("if(typeof node.setEnabled==='function'&&!node.isEnabled())node.setEnabled(true);") && html.includes('if(!flight.isPlaying)flight.start(true,1,flight.from,flight.to);'), 'All live gulls must advance inside the actual engine render loop, recover disabled roots and restart their native Fly clip.');
 assert.ok(!html.includes('ambientBirds.forEach(b=>{if(!worldEntityVisualDue(b,b.root.position.x,b.root.position.z))return;'), 'The five-bird flock must not freeze behind the generic world-entity visual cadence.');
-assert.ok(builder.includes("observerTicks:0,renderLoopTicks:0,renderLoopFallbackTicks:0") &&
-  builder.includes("registeredBirds:0,registeredBirdIds:[],emptyFlockTicks:0") &&
-  builder.includes("lastSkipReason:'awaiting-first-frame'") &&
-  builder.includes('flightController:{') &&
-  builder.includes('renderLoopFallbackTicks:Number(gullFlightRenderState.renderLoopFallbackTicks)||0') &&
-  builder.includes('lastWingError:gullFlightRenderState.lastWingError||null'),
+assert.ok(buildSource.includes("observerTicks:0,renderLoopTicks:0,renderLoopFallbackTicks:0") &&
+  buildSource.includes("registeredBirds:0,registeredBirdIds:[],emptyFlockTicks:0") &&
+  buildSource.includes("lastSkipReason:'awaiting-first-frame'") &&
+  buildSource.includes('flightController:{') &&
+  buildSource.includes('renderLoopFallbackTicks:Number(gullFlightRenderState.renderLoopFallbackTicks)||0') &&
+  buildSource.includes('lastWingError:gullFlightRenderState.lastWingError||null'),
   'Flight telemetry must distinguish a missing render callback from an empty or unmounted flock and expose the same state in the on-demand actor inspector.');
-assert.ok(builder.includes("function updateAmbientGullFlight(nowSeconds,updateSource='scene-observer'){") &&
-  builder.includes("gullFlightRenderState.observerTicks++") &&
-  builder.includes("gullFlightRenderState.registeredBirdIds=birds.map") &&
-  builder.includes("lastSkipReason='empty-flock'"),
+assert.ok(buildSource.includes("function updateAmbientGullFlight(nowSeconds,updateSource='scene-observer'){") &&
+  buildSource.includes("gullFlightRenderState.observerTicks++") &&
+  buildSource.includes("gullFlightRenderState.registeredBirdIds=birds.map") &&
+  buildSource.includes("lastSkipReason='empty-flock'"),
   'The controller must count callbacks and publish the live five-bird roster even when a frame has no animals to update.');
-assert.ok(builder.includes("gull_render_fallback_marker = \"const performanceAuditActive=perfAuditScenario!=='sin seleccionar'") &&
-  builder.includes("flightAfterRender.lastUpdateRenderLoopTick!==flightAfterRender.renderLoopTicks") &&
-  builder.includes("updateAmbientGullFlight(fallbackAt,'engine-render-loop-fallback')") &&
-  builder.includes("updateGullWingFlapPoseSafe(fallbackAt,'engine-render-loop-fallback')") &&
-  builder.includes("try{scene.render();}finally{") &&
-  builder.includes("flightAfterRender.renderLoopFallbackTicks++") &&
-  builder.includes("flightAfterRender.updateErrors++"),
+assert.ok(buildSource.includes("gull_render_fallback_marker = \"const performanceAuditActive=perfAuditScenario!=='sin seleccionar'") &&
+  buildSource.includes("flightAfterRender.lastUpdateRenderLoopTick!==flightAfterRender.renderLoopTicks") &&
+  buildSource.includes("updateAmbientGullFlight(fallbackAt,'engine-render-loop-fallback')") &&
+  buildSource.includes("updateGullWingFlapPoseSafe(fallbackAt,'engine-render-loop-fallback')") &&
+  buildSource.includes("try{scene.render();}finally{") &&
+  buildSource.includes("flightAfterRender.renderLoopFallbackTicks++") &&
+  buildSource.includes("flightAfterRender.updateErrors++"),
   'If the pre-render scene observer is skipped, the engine render loop must advance the same flight and wing controller exactly once and record that recovery.');
 
