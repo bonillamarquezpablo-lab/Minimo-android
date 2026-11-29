@@ -13124,10 +13124,10 @@ function update(dt){
    try{updateHUD();}catch(hudErr){reportFrameError('recuperación del HUD',hudErr);}
   }
   lastWorldUpdateMs=performance.now()-worldUpdateStarted;
-  // La portada de carga cubre por completo el canvas. Dibujar la escena de miles de mallas
-  // durante las importaciones GLB y la preparación de shaders solo consume CPU/GPU y
-  // bloquea los turnos de requestAnimationFrame usados por esas mismas tareas.
-  // Se reanuda el render íntegro, sin cambiar calidad ni contenido, al liberar el arranque.
+  // El primer fotograma prepara la lista de render de la vista inicial que consulta la barrera Babylon.
+  // Después, mientras la portada cubre el canvas, evitamos rasterizar miles de mallas durante
+  // las importaciones GLB y las comprobaciones de readiness, dejando libres los turnos de RAF.
+  // El render íntegro se reanuda al liberar el arranque, sin cambiar calidad ni contenido.
   if(!firstFrameRendered||startupAssetsReady||gameStarted){
    try{
     if(!scene.activeCamera)scene.activeCamera=camera;
