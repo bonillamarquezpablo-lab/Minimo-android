@@ -98,8 +98,11 @@ assert.match(html,/const lowMemoryNpcBudget=!!\(isUltraLowEndMobile\|\|isGalaxyA
 assert.match(html,/await createRealGrass\(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ\)/);
 assert.match(html,/console\.info\('Hierba desactivada en modo Rendimiento\.'/);
 assert.match(html,/const animalCount=isPerformanceMode\?0:\(idx===0\?3:0\)/);
-assert.ok(deferredFaunaSchedule>readyFlag&&html.includes("name:'Gaviotas 3D',promise:loadRiggedCoastalGulls()"),
-  'The gull GLB must be scheduled only after the campaign becomes ready.');
+assert.ok(deferredFaunaSchedule>readyFlag&&
+  html.includes("try{await loadWildlifeModels();}")&&
+  html.includes("try{await loadRiggedCoastalGulls();}")&&
+  html.indexOf("await loadWildlifeModels();")<html.indexOf("await loadRiggedCoastalGulls();"),
+  'The complete terrestrial roster must load before the gull container, only after campaign readiness.');
 assert.ok(!html.includes('CoastalGull_'),'Procedural gull stand-ins must not be displayed.');
 
 // Music remains HTMLAudio; effects use the Web Audio context only after unlock.
