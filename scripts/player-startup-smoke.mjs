@@ -613,9 +613,25 @@ async function main() {
     }
 
     await page.evaluate(() => {
-      const audit = window.__startupPostEntryAudit = { calls: [], network: [], resources: [], entryAt: null };
+      const audit = window.__startupPostEntryAudit = { calls: [], network: [], resources: [], blobSources: {}, entryAt: null };
       const isAudioStream = value => /\.(?:mp3|ogg|wav|m4a)(?:$|[?#])/i.test(String(value || ''));
-      const isGlb = value => /\.glb(?:$|[?#])/i.test(String(value || ''));
+      const isPlannedFaunaGlb = value => /(?:Deer|Wolf|Stag|Seagull)\.glb(?:$|[?#])/i.test(String(value || ''));
+      const pendingFaunaSources = [];
+      const blobSourceByUrl = new Map();
+      const normalizeBlobSource = value => {
+        const text = String(value || '');
+        return text.replace(/blob:https?:\/\/[^\s]+/g, blobUrl => blobSourceByUrl.get(blobUrl) || blobUrl);
+      };
+      const originalCreateObjectURL = URL.createObjectURL.bind(URL);
+      URL.createObjectURL = function (blob, ...args) {
+        const objectUrl = originalCreateObjectURL(blob, ...args);
+        if (blob instanceof Blob && blob.size > 100000 && pendingFaunaSources.length) {
+          const source = pendingFaunaSources.shift();
+          blobSourceByUrl.set(objectUrl, source);
+          audit.blobSources[objectUrl] = source;
+        }
+        return objectUrl;
+      };
       const entryObserver = new MutationObserver(() => {
         if (!audit.entryAt && document.body.classList.contains('game-running')) audit.entryAt = performance.now();
       });
@@ -630,12 +646,12 @@ async function main() {
       resourceObserver.observe({ type: 'resource', buffered: true });
       const recordImport = (kind, value) => {
         if (document.body.classList.contains('game-running')) {
-          audit.calls.push({ kind, value: String(value).slice(0, 500), at: performance.now() });
+          audit.calls.push({ kind, value: normalizeBlobSource(value).slice(0, 500), rawValue: String(value).slice(0, 500), at: performance.now() });
         }
       };
       const recordNetwork = (kind, value) => {
         if (document.body.classList.contains('game-running') && !isAudioStream(value)) {
-          audit.network.push({ kind, value: String(value).slice(0, 500), at: performance.now() });
+          audit.network.push({ kind, value: normalizeBlobSource(value).slice(0, 500), rawValue: String(value).slice(0, 500), at: performance.now() });
         }
       };
       const loader = window.BABYLON && window.BABYLON.SceneLoader;
@@ -653,6 +669,7 @@ async function main() {
       window.fetch = function (input, ...args) {
         const url = typeof input === 'string' ? input : input && input.url;
         recordNetwork('fetch', url);
+        if (isPlannedFaunaGlb(url)) pendingFaunaSources.push(new URL(String(url), location.href).href);
         return originalFetch(input, ...args);
       };
       const originalOpen = XMLHttpRequest.prototype.open;
