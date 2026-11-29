@@ -136,6 +136,11 @@ assert.ok(builder.includes('wildlife_spawn_count_marker = "const animalCount=isP
   builder.includes('wildlife_spawn_count_replacement = "const animalCount=idx===0?3:0;"'),
   'The release builder must retain the three terrestrial animals in Performance without reducing their visual models.');
 assert.match(validator,/wildlife/i);
+assert.ok(html.includes("if(realBirds.length===5)")&&
+  html.includes("if(i<4)await new Promise(resolve=>requestAnimationFrame(()=>resolve()))")&&
+  html.includes("El GLB debe crear cinco gaviotas completas")&&
+  html.includes("Fauna opcional: las gaviotas GLB no se pudieron completar después de la entrada"),
+  'The five-gull loader must reject partial flocks, yield between instances, and surface optional post-entry failures.');
 assert.ok(html.includes("for(let i=0;i<5;i++)") &&
   html.includes("scheduleOptionalFauna") &&
   html.includes("loadWildlifeModels()") &&
