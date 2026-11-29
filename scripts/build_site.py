@@ -6436,6 +6436,15 @@ function getWorldPhaseTimingSnapshot(){
         )
     if re.search(r"</script", runtime_source, flags=re.IGNORECASE):
         raise SystemExit("El runtime contiene un cierre </script> que no puede externalizarse de forma segura.")
+    wildlife_local_root_guard = "const WILDLIFE_ASSET_ROOT=new URL('./assets/models/wildlife/',document.baseURI).href;"
+    if runtime_source.count(wildlife_local_root_guard) != 1 or "raw.githubusercontent.com/trebeljahr/quaternius-showcase" in runtime_source:
+        raise SystemExit(
+            "El runtime externo no contiene exactamente una raíz de fauna same-origin: "
+            f"local={runtime_source.count(wildlife_local_root_guard)}, "
+            f"remote={runtime_source.count('raw.githubusercontent.com/trebeljahr/quaternius-showcase')}"
+        )
+    print("OK: el runtime externo usa una única raíz same-origin para los tres GLB de fauna.")
+
     runtime_asset_relative = f"assets/runtime/el-sin-nombre-runtime-{game_version}.js"
     runtime_asset_target = DIST / runtime_asset_relative
     runtime_asset_target.parent.mkdir(parents=True, exist_ok=True)
