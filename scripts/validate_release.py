@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-EXPECTED_VERSION = "0.6.367"
+EXPECTED_VERSION = "0.6.368"
 
 VISUAL_ACCEPTANCE_MARKERS = (
     "window.__ELSN_RENDER_RESOLUTION=()=>{",
@@ -99,6 +99,7 @@ MANIFESTS = (
 )
 REQUIRED_FILES = (
     "index.html",
+    f"assets/runtime/el-sin-nombre-runtime-{EXPECTED_VERSION}.js",
     "guest.html",
     "guest/index.html",
     "invitado/index.html",
@@ -152,9 +153,20 @@ def read_text(relative: str) -> str:
         fail(f"No se pudo leer {relative}: {exc}")
 
 def main() -> None:
-
+    index_document = read_text("index.html")
+    runtime_relative = f"assets/runtime/el-sin-nombre-runtime-{EXPECTED_VERSION}.js"
+    runtime_source = read_text(runtime_relative)
+    deferred_runtime_tag = f'<script defer src="./{runtime_relative}" fetchpriority="high"></script>'
+    runtime_preload_tag = f'<link rel="preload" as="script" href="./{runtime_relative}" fetchpriority="high">'
+    if index_document.count(deferred_runtime_tag) != 1 or index_document.count(runtime_preload_tag) != 1:
+        fail("El runtime principal debe cargarse una vez como script externo diferido y precargado.")
+    if len(runtime_source) < 900_000:
+        fail("El runtime externo principal está truncado o inesperadamente pequeño.")
+    # Keep source-level release checks over the complete runtime while validating the
+    # document separately for its actual deferred-script/preload references.
+    index_html = index_document + "\n" + runtime_source
     for marker in VISUAL_ACCEPTANCE_MARKERS:
-        if marker not in (DIST / "index.html").read_text(encoding="utf-8"):
+        if marker not in index_html:
             fail("El paquete visual no contiene el arreglo obligatorio: " + marker)
 
     missing = [relative for relative in REQUIRED_FILES if not (DIST / relative).is_file()]
@@ -163,8 +175,6 @@ def main() -> None:
     empty = [relative for relative in REQUIRED_FILES if (DIST / relative).stat().st_size == 0]
     if empty:
         fail("Hay archivos requeridos vacíos: " + ", ".join(empty))
-
-    index_html = read_text("index.html")
     loading_markers = (
         "elsnStartupProgressPanel",
         "elsnStartupProgressElapsed",
@@ -212,7 +222,7 @@ def main() -> None:
     if missing_atmosphere_markers:
         fail("El sistema atmosférico unificado está incompleto: " + ", ".join(missing_atmosphere_markers))
     atmosphere_tag = '<script src="./scripts/nordic/atmosphere-system.js"></script>'
-    game_runtime_marker = '<script>\n(function(){\n"use strict";\nwindow.addEventListener(\'error\''
+    game_runtime_marker = deferred_runtime_tag
     if atmosphere_tag not in index_html:
         fail("La página principal no carga el sistema atmosférico unificado.")
     if index_html.count(game_runtime_marker) != 1 or index_html.index(atmosphere_tag) > index_html.index(game_runtime_marker):
