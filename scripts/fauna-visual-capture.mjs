@@ -518,9 +518,24 @@ async function main() {
           const min=measuredBounds?.min,max=measuredBounds?.max;
           if(!min||!max||![min.x,min.y,min.z,max.x,max.y,max.z].every(Number.isFinite))
             throw new Error('No hay límites anatómicos esqueletizados válidos para encuadrar '+animalId);
-          const target={x:(min.x+max.x)/2,y:(min.y+max.y)/2,z:(min.z+max.z)/2};
           const width=max.x-min.x,depth=max.z-min.z,height=max.y-min.y;
           const isBird=/^RealSeagullActor_\d+$/.test(animalId);
+          const liveActorPosition=root.getAbsolutePosition?.()||root.position;
+          if(!liveActorPosition||![liveActorPosition.x,liveActorPosition.y,liveActorPosition.z].every(Number.isFinite))
+            throw new Error('La posición mundial actual de '+animalId+' no es válida.');
+          // Wildlife keeps moving while the other animals are photographed. Never aim a
+          // later gull capture at the startup-time bounds: those coordinates can already
+          // be several metres behind the flying actor. Rebuild a conservative live envelope
+          // around the actor's current world-space pivot for every view.
+          const flightEnvelope=isBird?Math.max(.34,Math.max(width,depth,height)*.60):0;
+          const liveBounds=isBird?{
+            min:{x:liveActorPosition.x-flightEnvelope,y:liveActorPosition.y-flightEnvelope,z:liveActorPosition.z-flightEnvelope},
+            max:{x:liveActorPosition.x+flightEnvelope,y:liveActorPosition.y+flightEnvelope,z:liveActorPosition.z+flightEnvelope}
+          }:{min,max};
+          const target=isBird
+            ?{x:liveActorPosition.x,y:liveActorPosition.y,z:liveActorPosition.z}
+            :{x:(liveBounds.min.x+liveBounds.max.x)/2,y:(liveBounds.min.y+liveBounds.max.y)/2,z:(liveBounds.min.z+liveBounds.max.z)/2};
+          const boundsMin=liveBounds.min,boundsMax=liveBounds.max;
           const radius=Math.max(isBird?1.15:2.8,width*1.8,depth*1.8,height*2.0);
           const yaw=Number(root.rotation?.y)||0;
           const radians=yaw+angleDegrees*Math.PI/180;
