@@ -3,16 +3,16 @@
   "project": "EL SIN NOMBRE",
   "level": 1,
   "mode": "test-only-read-only-observer-patrol",
-  "startedAt": "2026-11-29T00:48:23.737Z",
-  "finishedAt": "2026-11-29T00:51:37.170Z",
+  "startedAt": "2026-11-29T04:02:52.139Z",
+  "finishedAt": "2026-11-29T04:05:00.248Z",
   "build": null,
   "renderer": "Chromium headless + ANGLE SwiftShader",
   "query": "?test=1",
   "run": {
-    "id": "46208103948",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/46208103948",
+    "id": "46223004691",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/46223004691",
     "branch": "268/merge",
-    "sha": "0eafdecb7de4c22d3815ab5915838e542b6b63a4"
+    "sha": "8ff58be3f27b2a65bac6c49d6360965169d9da13"
   },
   "world": {
     "expectedIslands": 13,
@@ -21,1209 +21,10 @@
   },
   "startup": {
     "worldReady": false,
-    "bootFailed": false,
-    "bodyClass": "booting",
-    "loadingText": "Preparando la costa y los reflejos de la isla inicial…",
-    "loadingHelp": null,
-    "wildlifeStartupTrace": {
-      "kind": "stag",
-      "stage": "rig-validation",
-      "startedAt": 171631.1,
-      "updatedAt": 171762.69999999998,
-      "lastError": null,
-      "history": [
-        {
-          "kind": "deer",
-          "stage": "cache-write-open-ready",
-          "atMs": 125529.1,
-          "detail": null
-        },
-        {
-          "kind": "deer",
-          "stage": "cache-write-start",
-          "atMs": 125529.1,
-          "detail": null
-        },
-        {
-          "kind": "wolf",
-          "stage": "cache-write-open-ready",
-          "atMs": 125529.4,
-          "detail": null
-        },
-        {
-          "kind": "wolf",
-          "stage": "cache-write-start",
-          "atMs": 125529.4,
-          "detail": null
-        },
-        {
-          "kind": "stag",
-          "stage": "cache-write-open-ready",
-          "atMs": 125529.5,
-          "detail": null
-        },
-        {
-          "kind": "stag",
-          "stage": "cache-write-start",
-          "atMs": 125529.5,
-          "detail": null
-        },
-        {
-          "kind": "deer",
-          "stage": "cache-write-ready",
-          "atMs": 125533.4,
-          "detail": null
-        },
-        {
-          "kind": "deer",
-          "stage": "blob-ready",
-          "atMs": 125533.5,
-          "detail": {
-            "bytes": 709100
-          }
-        },
-        {
-          "kind": "wolf",
-          "stage": "cache-write-ready",
-          "atMs": 125536.4,
-          "detail": null
-        },
-        {
-          "kind": "wolf",
-          "stage": "blob-ready",
-          "atMs": 125536.5,
-          "detail": {
-            "bytes": 652324
-          }
-        },
-        {
-          "kind": "stag",
-          "stage": "cache-write-ready",
-          "atMs": 125538.7,
-          "detail": null
-        },
-        {
-          "kind": "stag",
-          "stage": "blob-ready",
-          "atMs": 125538.8,
-          "detail": {
-            "bytes": 737492
-          }
-        },
-        {
-          "kind": "deer",
-          "stage": "glb-container-inspection",
-          "atMs": 125540.5,
-          "detail": null
-        },
-        {
-          "kind": "deer",
-          "stage": "babylon-import-ready",
-          "atMs": 125570.9,
-          "detail": null
-        },
-        {
-          "kind": "deer",
-          "stage": "texture-readiness",
-          "atMs": 125570.9,
-          "detail": null
-        },
-        {
-          "kind": "deer",
-          "stage": "rig-validation",
-          "atMs": 125571.3,
-          "detail": null
-        },
-        {
-          "kind": "wolf",
-          "stage": "glb-container-inspection",
-          "atMs": 155557.9,
-          "detail": null
-        },
-        {
-          "kind": "wolf",
-          "stage": "babylon-import-ready",
-          "atMs": 155762,
-          "detail": null
-        },
-        {
-          "kind": "wolf",
-          "stage": "texture-readiness",
-          "atMs": 155762.1,
-          "detail": null
-        },
-        {
-          "kind": "wolf",
-          "stage": "rig-validation",
-          "atMs": 155762.7,
-          "detail": null
-        },
-        {
-          "kind": "stag",
-          "stage": "glb-container-inspection",
-          "atMs": 171631.1,
-          "detail": null
-        },
-        {
-          "kind": "stag",
-          "stage": "babylon-import-ready",
-          "atMs": 171762.5,
-          "detail": null
-        },
-        {
-          "kind": "stag",
-          "stage": "texture-readiness",
-          "atMs": 171762.6,
-          "detail": null
-        },
-        {
-          "kind": "stag",
-          "stage": "rig-validation",
-          "atMs": 171762.7,
-          "detail": null
-        }
-      ]
-    },
-    "wildlifeReadiness": [
-      {
-        "kind": "deer",
-        "state": "ready",
-        "island": 0,
-        "meshes": 7,
-        "skinnedVertices": 4276,
-        "skinningMode": "cpu",
-        "bones": 47,
-        "textures": 0,
-        "textureWaitMs": 0.1
-      },
-      {
-        "kind": "wolf",
-        "state": "ready",
-        "island": 0,
-        "meshes": 4,
-        "skinnedVertices": 3994,
-        "skinningMode": "cpu",
-        "bones": 52,
-        "textures": 0,
-        "textureWaitMs": 0
-      },
-      {
-        "kind": "stag",
-        "state": "ready",
-        "island": 0,
-        "meshes": 6,
-        "skinnedVertices": 7435,
-        "skinningMode": "cpu",
-        "bones": 39,
-        "textures": 0,
-        "textureWaitMs": 0.1
-      }
-    ],
-    "glbStageTimings": [
-      {
-        "model": "Árbol 3D · Roble PBR 2K",
-        "stage": "importación Babylon",
-        "durationMs": 620,
-        "bytes": 1811640,
-        "ok": true,
-        "at": "2026-11-29T00:48:39.966Z"
-      },
-      {
-        "model": "Árbol 3D · Pícea de Noruega",
-        "stage": "importación Babylon",
-        "durationMs": 617,
-        "bytes": 2073360,
-        "ok": true,
-        "at": "2026-11-29T00:48:39.970Z"
-      },
-      {
-        "model": "Árbol 3D · Pino silvestre",
-        "stage": "importación Babylon",
-        "durationMs": 592,
-        "bytes": 2105648,
-        "ok": true,
-        "at": "2026-11-29T00:48:40.018Z"
-      },
-      {
-        "model": "Vikingo",
-        "stage": "importación Babylon",
-        "durationMs": 10936,
-        "bytes": 14068192,
-        "ok": true,
-        "at": "2026-11-29T00:49:05.073Z"
-      },
-      {
-        "model": "Vikingo",
-        "stage": "montaje y rig",
-        "durationMs": 51,
-        "bytes": 14068192,
-        "ok": true,
-        "at": "2026-11-29T00:49:05.124Z"
-      },
-      {
-        "model": "El caballero acorazado",
-        "stage": "importación Babylon",
-        "durationMs": 68844,
-        "bytes": 14617576,
-        "ok": true,
-        "at": "2026-11-29T00:50:21.703Z"
-      },
-      {
-        "model": "Caballero VillageGuard0_0",
-        "stage": "instanciación y montaje",
-        "durationMs": 562,
-        "bytes": 14617576,
-        "ok": true,
-        "at": "2026-11-29T00:50:22.266Z"
-      },
-      {
-        "model": "Caballero VillageGuard0_1",
-        "stage": "instanciación y montaje",
-        "durationMs": 416,
-        "bytes": 14617576,
-        "ok": true,
-        "at": "2026-11-29T00:50:25.796Z"
-      },
-      {
-        "model": "Caballero VillageGuard0_2",
-        "stage": "instanciación y montaje",
-        "durationMs": 202,
-        "bytes": 14617576,
-        "ok": true,
-        "at": "2026-11-29T00:50:26.081Z"
-      },
-      {
-        "model": "El modelo independiente de los aldeanos",
-        "stage": "importación Babylon",
-        "durationMs": 4010,
-        "bytes": 11354468,
-        "ok": true,
-        "at": "2026-11-29T00:50:30.179Z"
-      },
-      {
-        "model": "Aldeano Villager_0_0",
-        "stage": "instanciación y montaje",
-        "durationMs": 229,
-        "bytes": 11354468,
-        "ok": true,
-        "at": "2026-11-29T00:50:30.408Z"
-      },
-      {
-        "model": "Aldeano Villager_0_1",
-        "stage": "instanciación y montaje",
-        "durationMs": 241,
-        "bytes": 11354468,
-        "ok": true,
-        "at": "2026-11-29T00:50:30.762Z"
-      },
-      {
-        "model": "Vikingo",
-        "stage": "espera total de protagonista",
-        "durationMs": 101721,
-        "bytes": 14068192,
-        "ok": true,
-        "at": "2026-11-29T00:50:30.778Z"
-      },
-      {
-        "model": "Gaviotas",
-        "stage": "importación Babylon",
-        "durationMs": 85,
-        "bytes": 3547104,
-        "ok": true,
-        "at": "2026-11-29T00:50:30.905Z"
-      },
-      {
-        "model": "Fauna deer",
-        "stage": "importación Babylon",
-        "durationMs": 27,
-        "bytes": 709100,
-        "ok": true,
-        "at": "2026-11-29T00:50:31.077Z"
-      },
-      {
-        "model": "Fauna wolf",
-        "stage": "importación Babylon",
-        "durationMs": 44,
-        "bytes": 652324,
-        "ok": true,
-        "at": "2026-11-29T00:51:01.268Z"
-      },
-      {
-        "model": "Fauna stag",
-        "stage": "importación Babylon",
-        "durationMs": 125,
-        "bytes": 737492,
-        "ok": true,
-        "at": "2026-11-29T00:51:17.269Z"
-      }
-    ],
-    "glbResources": [
-      {
-        "name": "http://127.0.0.1:4175/assets/models/wildlife/Deer.glb",
-        "durationMs": 42.5,
-        "transferSize": 709400,
-        "encodedBodySize": 709100,
-        "responseStart": 125304.80000000002,
-        "responseEnd": 125326.69999999998
-      },
-      {
-        "name": "http://127.0.0.1:4175/assets/models/wildlife/Wolf.glb",
-        "durationMs": 41.1,
-        "transferSize": 652624,
-        "encodedBodySize": 652324,
-        "responseStart": 125306.6,
-        "responseEnd": 125325.49999999997
-      },
-      {
-        "name": "http://127.0.0.1:4175/assets/models/wildlife/Stag.glb",
-        "durationMs": 45,
-        "transferSize": 737792,
-        "encodedBodySize": 737492,
-        "responseStart": 125308.1,
-        "responseEnd": 125329.49999999997
-      }
-    ],
-    "startupErrors": {
-      "consoleErrors": [],
-      "runtimeErrors": [],
-      "unhandledRejections": []
-    },
-    "frameDiagnostics": {
-      "enabled": true,
-      "supportedTypes": [
-        "long-animation-frame",
-        "longtask"
-      ],
-      "unsupportedTypes": [],
-      "maxDurationMs": 30544.5,
-      "entries": [
-        {
-          "type": "longtask",
-          "startTimeMs": 28927.8,
-          "durationMs": 65,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 29047.9,
-          "durationMs": 65,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 29142.7,
-          "durationMs": 149,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 29303.3,
-          "durationMs": 9744,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 39048.1,
-          "durationMs": 79,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 39127.4,
-          "durationMs": 55,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 39183.3,
-          "durationMs": 436,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 39619.8,
-          "durationMs": 7732,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 47355.2,
-          "durationMs": 16889,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 64253.3,
-          "durationMs": 74,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 64399.6,
-          "durationMs": 114,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 64519.4,
-          "durationMs": 129,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 64649.5,
-          "durationMs": 23996,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 88645.6,
-          "durationMs": 178,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 88824.4,
-          "durationMs": 27069,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 115894.2,
-          "durationMs": 96,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 115990.5,
-          "durationMs": 768,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 116804,
-          "durationMs": 3069,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 119873.9,
-          "durationMs": 416,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 120290.2,
-          "durationMs": 80,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 120372.3,
-          "durationMs": 201,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 120574.1,
-          "durationMs": 85,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 120662.8,
-          "durationMs": 52,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 120717.4,
-          "durationMs": 60,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 120894.9,
-          "durationMs": 61,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 121005.3,
-          "durationMs": 54,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 121110.1,
-          "durationMs": 67,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 121179.3,
-          "durationMs": 3261,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 124440.4,
-          "durationMs": 60,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 124542.3,
-          "durationMs": 359,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 124952.5,
-          "durationMs": 61,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 125014,
-          "durationMs": 241,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 125346.2,
-          "durationMs": 176,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 140801.6,
-          "durationMs": 14760,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 155561.8,
-          "durationMs": 145,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 155720.9,
-          "durationMs": 74,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 155795.6,
-          "durationMs": 15836,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 171640.6,
-          "durationMs": 92,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 171955.7,
-          "durationMs": 14764,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 186720.6,
-          "durationMs": 4814,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        }
-      ]
-    },
-    "coastWarmup": {
-      "status": "ready",
-      "budgetMs": 8000,
-      "deadlineExceeded": false,
-      "islandIndex": 0,
-      "stages": [
-        {
-          "name": "syncActiveBeachIsland",
-          "status": "complete",
-          "durationMs": 0,
-          "error": null
-        },
-        {
-          "name": "syncActiveTidalFoamIsland",
-          "status": "complete",
-          "durationMs": 0.1,
-          "error": null
-        },
-        {
-          "name": "syncNordicWaterReflectionIsland",
-          "status": "complete",
-          "durationMs": 106.9,
-          "error": null
-        }
-      ],
-      "waits": [
-        {
-          "label": "después de syncActiveBeachIsland",
-          "durationMs": 90.2,
-          "reason": "90ms-fallback"
-        },
-        {
-          "label": "después de syncActiveTidalFoamIsland",
-          "durationMs": 90,
-          "reason": "90ms-fallback"
-        },
-        {
-          "label": "después de syncNordicWaterReflectionIsland",
-          "durationMs": 4908.5,
-          "reason": "animation-frame"
-        }
-      ],
-      "checks": {
-        "seabed": {
-          "label": "Fondo marino",
-          "ready": true,
-          "reason": null,
-          "type": "cf",
-          "enabled": true
-        },
-        "beach": {
-          "label": "Playa",
-          "ready": true,
-          "reason": null,
-          "type": "Object",
-          "enabled": null
-        },
-        "foam": {
-          "label": "Espuma",
-          "ready": true,
-          "reason": null,
-          "type": "cf",
-          "enabled": true
-        },
-        "reflection": {
-          "label": "Reflejo",
-          "ready": true,
-          "reason": null,
-          "meshCount": 183,
-          "shaderCompile": "ready"
-        },
-        "allReady": true
-      },
-      "errors": [],
-      "shaderCompile": {
-        "status": "ready",
-        "parallelExtensionSupported": false,
-        "materialCount": 30,
-        "compiledCount": 30,
-        "failedMaterials": [],
-        "durationMs": 14656.7,
-        "attempts": 1,
-        "maxAttempts": 2,
-        "timeoutMs": 4000
-      },
-      "reflectionTemporarilyDisabled": false
-    },
-    "sceneWarmup": null,
-    "resourceGate": null,
-    "startupHandoff": null,
-    "backgroundModels": {
-      "startedAt": "2026-11-29T00:50:30.779Z",
-      "npc": "blocking-required",
-      "fauna": "ready-before-entry",
-      "order": "NPC obligatorios y fauna opcional antes de liberar la campaña"
-    },
-    "sceneSnapshot": {
-      "meshCount": 5028,
-      "transformNodeCount": 2017,
-      "textureCount": 93,
-      "pendingTextures": 0,
-      "animationGroupCount": 70,
-      "waitingItems": 0
-    },
-    "captureTimeMs": 191638.7
+    "bootFailed": true,
+    "bodyClass": "booting boot-failed",
+    "loadingText": "No se ha podido preparar el mundo.",
+    "loadingHelp": "El arranque se ha detenido. Pulsa REINTENTAR para volver a cargar la partida guardada. Detalle técnico: Babylon.js se descargó, pero el juego falló al construir la escena: RECURSO OBLIGATORIO: escena y shaders · La vista inicial no completó tres muestras estables de 250 ms: {\"firstFrameRendered\":false,\"activeMeshCount\":0,\"notReadyMeshCount\":0,\"notReadyMeshes\":[],\"waitingItems\":0,\"stableReadySamples\":0,\"readinessSampleIntervalMs\":250,\"elapsedMs\":84992.9}. Puede"
   },
   "audioNetwork": {
     "requests": [
@@ -1450,17 +251,17 @@
         "statusText": "OK"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/mud02.ogg",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves02.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/mud02.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/mud02.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
@@ -1480,14 +281,19 @@
         "statusText": "OK"
       },
       {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/stone01.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
-        "status": 200,
-        "statusText": "OK"
+        "status": 206,
+        "statusText": "Partial Content"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood02.ogg",
@@ -1495,9 +301,14 @@
         "statusText": "OK"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood03.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
+        "status": 200,
+        "statusText": "OK"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood02.ogg",
@@ -1506,18 +317,8 @@
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood03.ogg",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood03.ogg",
         "status": 206,
         "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
-        "status": 200,
-        "statusText": "OK"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
@@ -1571,26 +372,6 @@
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
@@ -1601,6 +382,26 @@
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_000.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
@@ -1646,12 +447,16 @@
     "El catálogo de actividades por isla no está expuesto como contrato estructurado; no se inventan actividades ausentes.",
     "Chromium/SwiftShader no representa la GPU Adreno física del dispositivo."
   ],
-  "consoleErrors": [],
+  "consoleErrors": [
+    "EL SIN NOMBRE startGame failed Error: RECURSO OBLIGATORIO: escena y shaders · La vista inicial no completó tres muestras estables de 250 ms: {\"firstFrameRendered\":false,\"activeMeshCount\":0,\"notReadyMeshCount\":0,\"notReadyMeshes\":[],\"waitingItems\":0,\"stableReadySamples\":0,\"readinessSampleIntervalMs\":250,\"elapsedMs\":84992.9}\n    at startGame (http://127.0.0.1:4175/?test=1:15778:9)\n    at async bootEngine (http://127.0.0.1:4175/?test=1:1936:4)",
+    "EL SIN NOMBRE boot error Error: RECURSO OBLIGATORIO: escena y shaders · La vista inicial no completó tres muestras estables de 250 ms: {\"firstFrameRendered\":false,\"activeMeshCount\":0,\"notReadyMeshCount\":0,\"notReadyMeshes\":[],\"waitingItems\":0,\"stableReadySamples\":0,\"readinessSampleIntervalMs\":250,\"elapsedMs\":84992.9}\n    at startGame (http://127.0.0.1:4175/?test=1:15778:9)\n    at async bootEngine (http://127.0.0.1:4175/?test=1:1936:4)",
+    "EL SIN NOMBRE · detalle de arranque: Babylon.js se descargó, pero el juego falló al construir la escena: RECURSO OBLIGATORIO: escena y shaders · La vista inicial no completó tres muestras estables de 250 ms: {\"firstFrameRendered\":false,\"activeMeshCount\":0,\"notReadyMeshCount\":0,\"notReadyMeshes\":[],\"waitingItems\":0,\"stableReadySamples\":0,\"readinessSampleIntervalMs\":250,\"elapsedMs\":84992.9}. Puedes volver a intentarlo.Comprueba Internet y abre el juego con un navegador actualizado compatible con WebGL."
+  ],
   "pageErrors": [],
   "failures": [
     {
       "phase": "runner",
-      "error": "Error: El arranque no alcanzó worldReady: {\"worldReady\":false,\"bootFailed\":false,\"bodyClass\":\"booting\",\"loadingText\":\"Preparando la costa y los reflejos de la isla inicial…\",\"loadingHelp\":null,\"wildlifeStartupTrace\":{\"kind\":\"stag\",\"stage\":\"rig-validation\",\"startedAt\":171631.1,\"updatedAt\":171762.69999999998,\"lastError\":null,\"history\":[{\"kind\":\"deer\",\"stage\":\"cache-write-open-ready\",\"atMs\":125529.1,\"detail\":null},{\"kind\":\"deer\",\"stage\":\"cache-write-start\",\"atMs\":125529.1,\"detail\":null},{\"kind\":\"wolf\",\"stage\":\"cache-write-open-ready\",\"atMs\":125529.4,\"detail\":null},{\"kind\":\"wolf\",\"stage\":\"cache-write-start\",\"atMs\":125529.4,\"detail\":null},{\"kind\":\"stag\",\"stage\":\"cache-write-open-ready\",\"atMs\":125529.5,\"detail\":null},{\"kind\":\"stag\",\"stage\":\"cache-write-start\",\"atMs\":125529.5,\"detail\":null},{\"kind\":\"deer\",\"stage\":\"cache-write-ready\",\"atMs\":125533.4,\"detail\":null},{\"kind\":\"deer\",\"stage\":\"blob-ready\",\"atMs\":125533.5,\"detail\":{\"bytes\":709100}},{\"kind\":\"wolf\",\"stage\":\"cache-write-ready\",\"atMs\":125536.4,\"detail\":null},{\"kind\":\"wolf\",\"stage\":\"blob-ready\",\"atMs\":125536.5,\"detail\":{\"bytes\":652324}},{\"kind\":\"stag\",\"stage\":\"cache-write-ready\",\"atMs\":125538.7,\"detail\":null},{\"kind\":\"stag\",\"stage\":\"blob-ready\",\"atMs\":125538.8,\"detail\":{\"bytes\":737492}},{\"kind\":\"deer\",\"stage\":\"glb-container-inspection\",\"atMs\":125540.5,\"detail\":null},{\"kind\":\"deer\",\"stage\":\"babylon-import-ready\",\"atMs\":125570.9,\"detail\":null},{\"kind\":\"deer\",\"stage\":\"texture-readiness\",\"atMs\":125570.9,\"detail\":null},{\"kind\":\"deer\",\"stage\":\"rig-validation\",\"atMs\":125571.3,\"detail\":null},{\"kind\":\"wolf\",\"stage\":\"glb-container-inspection\",\"atMs\":155557.9,\"detail\":null},{\"kind\":\"wolf\",\"stage\":\"babylon-import-ready\",\"atMs\":155762,\"detail\":null},{\"kind\":\"wolf\",\"stage\":\"texture-readiness\",\"atMs\":155762.1,\"detail\":null},{\"kind\":\"wolf\",\"stage\":\"rig-validation\",\"atMs\":155762.7,\"detail\":null},{\"kind\":\"stag\",\"stage\":\"glb-container-inspection\",\"atMs\":171631.1,\"detail\":null},{\"kind\":\"stag\",\"stage\":\"babylon-import-ready\",\"atMs\":171762.5,\"detail\":null},{\"kind\":\"stag\",\"stage\":\"texture-readiness\",\"atMs\":171762.6,\"detail\":null},{\"kind\":\"stag\",\"stage\":\"rig-validation\",\"atMs\":171762.7,\"detail\":null}]},\"wildlifeReadiness\":[{\"kind\":\"deer\",\"state\":\"ready\",\"island\":0,\"meshes\":7,\"skinnedVertices\":4276,\"skinningMode\":\"cpu\",\"bones\":47,\"textures\":0,\"textureWaitMs\":0.1},{\"kind\":\"wolf\",\"state\":\"ready\",\"island\":0,\"meshes\":4,\"skinnedVertices\":3994,\"skinningMode\":\"cpu\",\"bones\":52,\"textures\":0,\"textureWaitMs\":0},{\"kind\":\"stag\",\"state\":\"ready\",\"island\":0,\"meshes\":6,\"skinnedVertices\":7435,\"skinningMode\":\"cpu\",\"bones\":39,\"textures\":0,\"textureWaitMs\":0.1}],\"glbStageTimings\":[{\"model\":\"Árbol 3D · Roble PBR 2K\",\"stage\":\"importación Babylon\",\"durationMs\":620,\"bytes\":1811640,\"ok\":true,\"at\":\"2026-11-29T00:48:39.966Z\"},{\"model\":\"Árbol 3D · Pícea de Noruega\",\"stage\":\"importación Babylon\",\"durationMs\":617,\"bytes\":2073360,\"ok\":true,\"at\":\"2026-11-29T00:48:39.970Z\"},{\"model\":\"Árbol 3D · Pino silvestre\",\"stage\":\"importación Babylon\",\"durationMs\":592,\"bytes\":2105648,\"ok\":true,\"at\":\"2026-11-29T00:48:40.018Z\"},{\"model\":\"Vikingo\",\"stage\":\"importación Babylon\",\"durationMs\":10936,\"bytes\":14068192,\"ok\":true,\"at\":\"2026-11-29T00:49:05.073Z\"},{\"model\":\"Vikingo\",\"stage\":\"montaje y rig\",\"durationMs\":51,\"bytes\":14068192,\"ok\":true,\"at\":\"2026-11-29T00:49:05.124Z\"},{\"model\":\"El caballero acorazado\",\"stage\":\"importación Babylon\",\"durationMs\":68844,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-11-29T00:50:21.703Z\"},{\"model\":\"Caballero VillageGuard0_0\",\"stage\":\"instanciación y montaje\",\"durationMs\":562,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-11-29T00:50:22.266Z\"},{\"model\":\"Caballero VillageGuard0_1\",\"stage\":\"instanciación y montaje\",\"durationMs\":416,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-11-29T00:50:25.796Z\"},{\"model\":\"Caballero VillageGuard0_2\",\"stage\":\"instanciación y montaje\",\"durationMs\":202,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-11-29T00:50:26.081Z\"},{\"model\":\"El modelo independiente de los aldeanos\",\"stage\":\"importación Babylon\",\"durationMs\":4010,\"bytes\":11354468,\"ok\":true,\"at\":\"2026-11-29T00:50:30.179Z\"},{\"model\":\"Aldeano Villager_0_0\",\"stage\":\"instanciación y montaje\",\"durationMs\":229,\"bytes\":11354468,\"ok\":true,\"at\":\"2026-11-29T00:50:30.408Z\"},{\"model\":\"Aldeano Villager_0_1\",\"stage\":\"instanciación y montaje\",\"durationMs\":241,\"bytes\":11354468,\"ok\":true,\"at\":\"2026-11-29T00:50:30.762Z\"},{\"model\":\"Vikingo\",\"stage\":\"espera total de protagonista\",\"durationMs\":101721,\"bytes\":14068192,\"ok\":true,\"at\":\"2026-11-29T00:50:30.778Z\"},{\"model\":\"Gaviotas\",\"stage\":\"importación Babylon\",\"durationMs\":85,\"bytes\":3547104,\"ok\":true,\"at\":\"2026-11-29T00:50:30.905Z\"},{\"model\":\"Fauna deer\",\"stage\":\"importación Babylon\",\"durationMs\":27,\"bytes\":709100,\"ok\":true,\"at\":\"2026-11-29T00:50:31.077Z\"},{\"model\":\"Fauna wolf\",\"stage\":\"importación Babylon\",\"durationMs\":44,\"bytes\":652324,\"ok\":true,\"at\":\"2026-11-29T00:51:01.268Z\"},{\"model\":\"Fauna stag\",\"stage\":\"importación Babylon\",\"durationMs\":125,\"bytes\":737492,\"ok\":true,\"at\":\"2026-11-29T00:51:17.269Z\"}],\"glbResources\":[{\"name\":\"http://127.0.0.1:4175/assets/models/wildlife/Deer.glb\",\"durationMs\":42.5,\"transferSize\":709400,\"encodedBodySize\":709100,\"responseStart\":125304.80000000002,\"responseEnd\":125326.69999999998},{\"name\":\"http://127.0.0.1:4175/assets/models/wildlife/Wolf.glb\",\"durationMs\":41.1,\"transferSize\":652624,\"encodedBodySize\":652324,\"responseStart\":125306.6,\"responseEnd\":125325.49999999997},{\"name\":\"http://127.0.0.1:4175/assets/models/wildlife/Stag.glb\",\"durationMs\":45,\"transferSize\":737792,\"encodedBodySize\":737492,\"responseStart\":125308.1,\"responseEnd\":125329.49999999997}],\"startupErrors\":{\"consoleErrors\":[],\"runtimeErrors\":[],\"unhandledRejections\":[]},\"frameDiagnostics\":{\"enabled\":true,\"supportedTypes\":[\"long-animation-frame\",\"longtask\"],\"unsupportedTypes\":[],\"maxDurationMs\":30544.5,\"entries\":[{\"type\":\"longtask\",\"startTimeMs\":28927.8,\"durationMs\":65,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":29047.9,\"durationMs\":65,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":29142.7,\"durationMs\":149,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":29303.3,\"durationMs\":9744,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":39048.1,\"durationMs\":79,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":39127.4,\"durationMs\":55,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":39183.3,\"durationMs\":436,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":39619.8,\"durationMs\":7732,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":47355.2,\"durationMs\":16889,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":64253.3,\"durationMs\":74,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":64399.6,\"durationMs\":114,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":64519.4,\"durationMs\":129,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":64649.5,\"durationMs\":23996,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":88645.6,\"durationMs\":178,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":88824.4,\"durationMs\":27069,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":115894.2,\"durationMs\":96,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":115990.5,\"durationMs\":768,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":116804,\"durationMs\":3069,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":119873.9,\"durationMs\":416,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":120290.2,\"durationMs\":80,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":120372.3,\"durationMs\":201,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":120574.1,\"durationMs\":85,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":120662.8,\"durationMs\":52,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":120717.4,\"durationMs\":60,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":120894.9,\"durationMs\":61,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":121005.3,\"durationMs\":54,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":121110.1,\"durationMs\":67,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":121179.3,\"durationMs\":3261,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":124440.4,\"durationMs\":60,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":124542.3,\"durationMs\":359,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":124952.5,\"durationMs\":61,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":125014,\"durationMs\":241,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":125346.2,\"durationMs\":176,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":140801.6,\"durationMs\":14760,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":155561.8,\"durationMs\":145,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":155720.9,\"durationMs\":74,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":155795.6,\"durationMs\":15836,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":171640.6,\"durationMs\":92,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":171955.7,\"durationMs\":14764,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":186720.6,\"durationMs\":4814,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]}]},\"coastWarmup\":{\"status\":\"ready\",\"budgetMs\":8000,\"deadlineExceeded\":false,\"islandIndex\":0,\"stages\":[{\"name\":\"syncActiveBeachIsland\",\"status\":\"complete\",\"durationMs\":0,\"error\":null},{\"name\":\"syncActiveTidalFoamIsland\",\"status\":\"complete\",\"durationMs\":0.1,\"error\":null},{\"name\":\"syncNordicWaterReflectionIsland\",\"status\":\"complete\",\"durationMs\":106.9,\"error\":null}],\"waits\":[{\"label\":\"después de syncActiveBeachIsland\",\"durationMs\":90.2,\"reason\":\"90ms-fallback\"},{\"label\":\"después de syncActiveTidalFoamIsland\",\"durationMs\":90,\"reason\":\"90ms-fallback\"},{\"label\":\"después de syncNordicWaterReflectionIsland\",\"durationMs\":4908.5,\"reason\":\"animation-frame\"}],\"checks\":{\"seabed\":{\"label\":\"Fondo marino\",\"ready\":true,\"reason\":null,\"type\":\"cf\",\"enabled\":true},\"beach\":{\"label\":\"Playa\",\"ready\":true,\"reason\":null,\"type\":\"Object\",\"enabled\":null},\"foam\":{\"label\":\"Espuma\",\"ready\":true,\"reason\":null,\"type\":\"cf\",\"enabled\":true},\"reflection\":{\"label\":\"Reflejo\",\"ready\":true,\"reason\":null,\"meshCount\":183,\"shaderCompile\":\"ready\"},\"allReady\":true},\"errors\":[],\"shaderCompile\":{\"status\":\"ready\",\"parallelExtensionSupported\":false,\"materialCount\":30,\"compiledCount\":30,\"failedMaterials\":[],\"durationMs\":14656.7,\"attempts\":1,\"maxAttempts\":2,\"timeoutMs\":4000},\"reflectionTemporarilyDisabled\":false},\"sceneWarmup\":null,\"resourceGate\":null,\"startupHandoff\":null,\"backgroundModels\":{\"startedAt\":\"2026-11-29T00:50:30.779Z\",\"npc\":\"blocking-required\",\"fauna\":\"ready-before-entry\",\"order\":\"NPC obligatorios y fauna opcional antes de liberar la campaña\"},\"sceneSnapshot\":{\"meshCount\":5028,\"transformNodeCount\":2017,\"textureCount\":93,\"pendingTextures\":0,\"animationGroupCount\":70,\"waitingItems\":0},\"captureTimeMs\":191638.7} · page.waitForFunction: Timeout 180000ms exceeded.\n    at startGame (file:///home/runner/work/Minimo-android/Minimo-android/scripts/explorer-patrol.mjs:250:11)\n    at async main (file:///home/runner/work/Minimo-android/Minimo-android/scripts/explorer-patrol.mjs:443:5)"
+      "error": "Error: El juego marcó boot-failed antes de la patrulla: {\"worldReady\":false,\"bootFailed\":true,\"bodyClass\":\"booting boot-failed\",\"loadingText\":\"No se ha podido preparar el mundo.\",\"loadingHelp\":\"El arranque se ha detenido. Pulsa REINTENTAR para volver a cargar la partida guardada. Detalle técnico: Babylon.js se descargó, pero el juego falló al construir la escena: RECURSO OBLIGATORIO: escena y shaders · La vista inicial no completó tres muestras estables de 250 ms: {\\\"firstFrameRendered\\\":false,\\\"activeMeshCount\\\":0,\\\"notReadyMeshCount\\\":0,\\\"notReadyMeshes\\\":[],\\\"waitingItems\\\":0,\\\"stableReadySamples\\\":0,\\\"readinessSampleIntervalMs\\\":250,\\\"elapsedMs\\\":84992.9}. Puede\"}\n    at startGame (file:///home/runner/work/Minimo-android/Minimo-android/scripts/explorer-patrol.mjs:260:11)\n    at async main (file:///home/runner/work/Minimo-android/Minimo-android/scripts/explorer-patrol.mjs:443:5)"
     }
   ],
   "verdict": "failed"
