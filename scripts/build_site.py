@@ -6361,12 +6361,14 @@ function getWorldPhaseTimingSnapshot(){
     # 0.6.368: keep the 1 MB gameplay runtime out of the parser-blocking inline HTML.
     # A same-origin deferred script can be streamed/compiled by the browser while the
     # loading shell is already painted, and it can be cached independently by the SW.
-    inline_runtime_matches = list(re.finditer(r'(?is)<script\\b([^>]*)>([\\s\\S]*?)</script\\s*>', html))
+    inline_runtime_matches = list(re.finditer(r"<script[^>]*>.*?</script>", html, flags=re.IGNORECASE | re.DOTALL))
     if not inline_runtime_matches:
         raise SystemExit("No se encontró el runtime inline para externalizarlo.")
-    runtime_match = max(inline_runtime_matches, key=lambda match: len(match.group(2)))
-    runtime_source = runtime_match.group(2)
-    runtime_attributes = runtime_match.group(1).strip()
+    runtime_match = max(inline_runtime_matches, key=lambda match: len(match.group(0)))
+    runtime_tag_source = runtime_match.group(0)
+    runtime_open_end = runtime_tag_source.find(">")
+    runtime_attributes = runtime_tag_source[len("<script"):runtime_open_end].strip()
+    runtime_source = runtime_tag_source[runtime_open_end + 1:-len("</script>")]
     if len(runtime_source) < 900_000 or runtime_attributes:
         raise SystemExit(
             f"El runtime inline principal cambió inesperadamente: {len(runtime_source):,} bytes; "
@@ -6384,7 +6386,7 @@ function getWorldPhaseTimingSnapshot(){
     if runtime_asset_relative not in html or html.count(deferred_runtime_tag) != 1:
         raise SystemExit("No se pudo sustituir de forma única el runtime inline por su archivo diferido.")
     if runtime_preload_tag not in html:
-        html = html.replace("</head>", runtime_preload_tag + "\\n</head>", 1)
+        html = html.replace("</head>", runtime_preload_tag + "\n</head>", 1)
     if html.count(runtime_preload_tag) != 1:
         raise SystemExit("No se pudo priorizar la descarga del runtime diferido.")
     print(f"Runtime diferido: {runtime_asset_relative} ({len(runtime_source):,} bytes; script defer + preload).")
