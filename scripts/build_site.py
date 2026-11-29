@@ -2075,8 +2075,11 @@ function setLoadingProgress(value,label){
     # The built page replaces the legacy source loop with the native Babylon flight controller below.
     # Do not patch wing speed in the source loop: its body is removed as one block and the
     # advanced controller owns trajectory, pitch, bank, glide and native wing animation.
-    gull_motion_start_marker = "  // Coast gulls circle above the water, with a slow wing beat.\\n  ambientBirds.forEach(b=>{"
-    gull_motion_end_marker = "\\n  }\\n  updateIslandInvasion(dt);"
+    gull_motion_start_marker = """  // Coast gulls circle above the water, with a slow wing beat.
+  ambientBirds.forEach(b=>{"""
+    gull_motion_end_marker = """
+  }
+  updateIslandInvasion(dt);"""
     if html.count(gull_motion_start_marker) != 1:
         raise SystemExit("No se encontró el inicio único del bucle original de vuelo de gaviotas.")
     gull_motion_start = html.index(gull_motion_start_marker)
