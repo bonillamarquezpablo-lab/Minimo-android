@@ -552,21 +552,12 @@ async function main() {
 
     assert.equal(startupResources.world?.islands, 13, 'El mundo no expone las 13 islas.');
     assert.equal(startupResources.world?.profile, 'quality', 'El smoke debe verificar el perfil Calidad sin degradaciones.');
-    assert.equal(startupResources.fauna?.requested, 3, 'No se prepararon los tres animales de la isla inicial.');
-    assert.equal(startupResources.fauna?.loaded, 3, 'No se montaron los tres animales de la isla inicial.');
-    assert.equal(startupResources.fauna?.loadedGulls, 5, 'No se montaron las cinco gaviotas 3D.');
+    assert.equal(startupResources.fauna?.required, false,
+      'La fauna ambiental no debe bloquear worldReady.');
+    assert.equal(startupResources.fauna?.state, 'queued-after-entry',
+      'La telemetría debe indicar que la fauna completa se cargará después de liberar la entrada.');
     assert.ok(startupResources.world?.grassClumps > 0 && startupResources.world?.grassBatches > 0,
       'La hierba 3D de la zona inicial no se preparó antes de entrar.');
-    manifest.wildlifeCache = await page.evaluate(async () => {
-      const name = 'el-sin-nombre-models-wildlife-0128ca51-v1';
-      const cache = await caches.open(name);
-      const paths = (await cache.keys()).map(request => new URL(request.url).pathname);
-      return { name, paths: paths.filter(value => /\/(Deer|Stag|Wolf)\.glb$/i.test(value)) };
-    });
-    for (const species of ['Deer.glb', 'Stag.glb', 'Wolf.glb']) {
-      assert.ok(manifest.wildlifeCache.paths.some(value => value.endsWith('/' + species)),
-        'Falta la caché persistente del modelo ' + species + ': ' + JSON.stringify(manifest.wildlifeCache));
-    }
     manifest.memoryEstimate = await page.evaluate(() => window.__elSinNombreStartupMemoryEstimate || null);
     const npcRoster = await page.evaluate(() => window.__elSinNombreStartupNpcRoster || null);
     assert.ok(npcRoster && npcRoster.ready === true,
@@ -782,6 +773,38 @@ async function main() {
       document.querySelector('#intro')?.getAttribute('aria-hidden') === 'true',
       undefined, { timeout: 30000, polling: 100 });
 
+    // Ambient wildlife is intentionally loaded after worldReady. Wait for the complete
+    // roster here so this smoke validates gameplay without turning fauna into a boot gate.
+    const deferredFaunaStartedAt=performance.now();
+    await page.waitForFunction(()=>{
+      const state=window.__elSinNombreBackgroundModelTasks?.fauna;
+      return state==='ready-after-entry'||state==='optional-failed';
+    },undefined,{timeout:240000,polling:250});
+    manifest.deferredFaunaMs=Number((performance.now()-deferredFaunaStartedAt).toFixed(1));
+    manifest.deferredFauna=await page.evaluate(()=>{
+      const state=window.__elSinNombreBackgroundModelTasks?.fauna||null;
+      const world=typeof window.getGameWorldInspectionSnapshot==='function'
+        ?window.getGameWorldInspectionSnapshot({includeMeshes:false,maxActors:100}):null;
+      const wildlife=world?.actors?.wildlife?.returned||[];
+      const birds=world?.actors?.ambientBirds?.returned||[];
+      return {state,terrestrial:wildlife.length,realGulls:birds.filter(b=>b.real===true).length};
+    });
+    assert.equal(manifest.deferredFauna.state,'ready-after-entry',
+      'La fauna ambiental diferida no terminó correctamente: '+JSON.stringify(manifest.deferredFauna));
+    assert.equal(manifest.deferredFauna.terrestrial,3,
+      'No se montaron las tres especies terrestres después de entrar: '+JSON.stringify(manifest.deferredFauna));
+    assert.equal(manifest.deferredFauna.realGulls,5,
+      'No se montaron las cinco gaviotas reales después de entrar: '+JSON.stringify(manifest.deferredFauna));
+    manifest.wildlifeCache = await page.evaluate(async () => {
+      const name = 'el-sin-nombre-models-wildlife-0128ca51-v1';
+      const cache = await caches.open(name);
+      const paths = (await cache.keys()).map(request => new URL(request.url).pathname);
+      return { name, paths: paths.filter(value => /\/(Deer|Stag|Wolf)\.glb$/i.test(value)) };
+    });
+    for (const species of ['Deer.glb', 'Stag.glb', 'Wolf.glb']) {
+      assert.ok(manifest.wildlifeCache.paths.some(value => value.endsWith('/' + species)),
+        'Falta la caché persistente del modelo ' + species + ': ' + JSON.stringify(manifest.wildlifeCache));
+    }
     // Snapshot only after an actual campaign has started and the world update loop has run.
     // game-running is set synchronously by beginSaga(); wait for at least one real update tick
     // so the capture cannot race the first render-loop callback.
@@ -1481,12 +1504,22 @@ async function main() {
       }))
     };
     manifest.postEntryAudit = await page.evaluate(() => window.__startupPostEntryAudit);
-    assert.equal(manifest.postEntryAudit.calls.length, 0,
-      'Se invocó un importador GLB después de entrar: ' + JSON.stringify(manifest.postEntryAudit.calls));
-    assert.equal(manifest.postEntryAudit.network.length, 0,
-      'Se inició una petición de red no musical después de entrar: ' + JSON.stringify(manifest.postEntryAudit.network));
-    assert.equal(manifest.postEntryAudit.resources.length, 0,
-      'El navegador descargó un recurso no musical después de entrar: ' + JSON.stringify(manifest.postEntryAudit.resources));
+    const isPlannedFaunaGlb=value=>{
+      const text=String(value||'').toLowerCase();
+      return ['deer.glb','stag.glb','wolf.glb','seagull.glb'].some(name=>text.includes(name));
+    };
+    const unexpectedPostEntry={
+      calls:manifest.postEntryAudit.calls.filter(item=>!isPlannedFaunaGlb(item.value)),
+      network:manifest.postEntryAudit.network.filter(item=>!isPlannedFaunaGlb(item.value)),
+      resources:manifest.postEntryAudit.resources.filter(item=>!isPlannedFaunaGlb(item.name))
+    };
+    manifest.postEntryAudit.unexpected=unexpectedPostEntry;
+    assert.equal(unexpectedPostEntry.calls.length,0,
+      'Se invocó un importador no perteneciente a la fauna ambiental después de entrar: ' + JSON.stringify(unexpectedPostEntry.calls));
+    assert.equal(unexpectedPostEntry.network.length,0,
+      'Se inició una petición no musical ni perteneciente a fauna después de entrar: ' + JSON.stringify(unexpectedPostEntry.network));
+    assert.equal(unexpectedPostEntry.resources.length,0,
+      'El navegador descargó un recurso no musical ni perteneciente a fauna después de entrar: ' + JSON.stringify(unexpectedPostEntry.resources));
     const postEntryPlayer = await page.evaluate(() => window.__ELSN_PLAYER_STARTUP_SMOKE__?.state() || null);
     assert.ok(postEntryPlayer && postEntryPlayer.modelReady && !postEntryPlayer.fallbackVisible,
       'El personaje provisional sigue visible después de entrar: ' + JSON.stringify(postEntryPlayer));
