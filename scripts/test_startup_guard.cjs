@@ -78,21 +78,19 @@ assert.ok(!builder.includes("startupResourceSnapshot.fauna.requested!==3")&&
   'The final resource gate must not turn optional fauna imports back into a blocking startup dependency.');
 assert.ok(builder.includes('wildlife_spawn_count_replacement = "const animalCount=idx===0?3:0;"'),
   'Performance must keep the same three terrestrial animal instances.');
-assert.ok(builder.includes('if(startupResourceSnapshot.fauna.requested!==3||startupResourceSnapshot.fauna.loaded!==3)'),
-  'The final readiness gate must reject entry unless all three terrestrial animals are loaded.');
-assert.ok(builder.includes('fauna_telemetry_marker = "npcBackgroundLoad:\'blocking-before-entry\',faunaBackgroundLoad:\'optional-before-entry\'"'),
-  'The builder must update the legacy optional fauna telemetry marker.');
-assert.ok(builder.includes('fauna_telemetry_required = "npcBackgroundLoad:\'blocking-before-entry\',faunaBackgroundLoad:\'blocking-before-entry\'"'),
-  'The generated session report must describe fauna as blocking before entry.');
+assert.ok(builder.includes("fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks")&&
+  !builder.includes("startupResourceSnapshot.fauna.requested!==3")&&
+  !builder.includes("startupResourceSnapshot.fauna.loadedGulls!==5"),
+  'The generated readiness report must expose deferred fauna without making it a startup requirement.');
 assert.match(html,/No se pudo identificar un roster obligatorio de guardianes y aldeanos/);
 assert.doesNotMatch(html,/cached=await readVikingFromBrowser\(\)/,'El GLB oficial del protagonista no debe duplicarse en IndexedDB.');
 assert.match(html,/async function saveCivilianHumanCache\(blob\)[\s\S]*?caches\.open\(VIKING_WEB_CACHE\)/,'El GLB civil debe usar Cache API y no duplicarse en IndexedDB.');
 assert.match(html,/RECURSO OBLIGATORIO: escena y shaders · agotado el plazo de 90 segundos/);
 assert.match(html,/timer=setTimeout\(\(\)=>controller\.abort\(\),45000\)/);
 
-// No deferred NPC/fauna task is allowed to be started after the playable screen is released.
+// NPC remain mandatory before entry; only ambient fauna may load after the playable screen is released.
 assert.doesNotMatch(html,/setTimeout\(startDeferredWorldModels/);
-assert.doesNotMatch(html,/function startDeferredWorldModels\(\)/,'No debe existir una ruta de carga diferida de NPC/fauna.');
+assert.doesNotMatch(html,/function startDeferredWorldModels\(\)/,'No debe existir una ruta de carga diferida de NPC obligatorios.');
 assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromise\]\)/);
 
 // Keep the constrained-device budgets and Quality grass behavior.
