@@ -89,6 +89,12 @@ assert.ok(capture.includes("if(!scene||!root)throw new Error("),
 assert.ok(capture.includes('window.__ELSN_FAUNA_CAPTURE_SCENE__||window.BABYLON?.EngineStore?.LastCreatedScene'),
   'The inspector must resolve the live scene even when the render hook has not captured it yet.');
 assert.ok(capture.includes('faunaWaitStarted') && capture.includes('actorRoots'));
+assert.ok(capture.includes("waiting-for-deferred-fauna-after-entry")&&
+  capture.includes("state==='ready-after-entry'||state==='optional-failed'")&&
+  capture.includes("backgroundFauna.terrestrial!==3||backgroundFauna.gulls!==5")&&
+  capture.includes("timeout:FAUNA_ROSTER_TIMEOUT_MS"),
+  'Visual acceptance must enter gameplay, wait for the deferred loader, and then require all three terrestrial species plus five real gulls before capturing.');
+
 assert.ok(capture.includes("return window.__elSinNombreStartupSmoke?.worldReady===true||") &&
   !capture.includes("document.body.classList.contains('boot-failed')||land>=3||birds>=1"),
   'The animal roots must never short-circuit the mandatory startup barrier before worldReady.');
