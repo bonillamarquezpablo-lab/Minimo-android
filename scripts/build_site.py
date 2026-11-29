@@ -2437,7 +2437,7 @@ function updateWildlife(dt){
     fauna_scene_marker = " let sceneWarmupStatus='unavailable';"
     if html.count(fauna_scene_marker) != 1:
         raise SystemExit("No se encontró exactamente una barrera de compilación de escena para precalentar la costa.")
-    html = html.replace(fauna_scene_marker, startup_coast_warmup_code + "\\n" + fauna_scene_marker, 1)
+    html = html.replace(fauna_scene_marker, startup_coast_warmup_code + "\n" + fauna_scene_marker, 1)
 
     # Soundtracks remain native HTMLAudio streams; audio readiness is measured asynchronously.
     # The first playable scene does not wait for media preload or decoding.
