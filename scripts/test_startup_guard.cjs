@@ -99,8 +99,10 @@ for(const marker of [
   'await createIslandTerrain(is,i);',
   'async function spawnNaturalVegetationAndFauna(){',
   'await spawnNaturalVegetationAndFauna();',
-  'let startupPropSliceStartedAt=performance.now();',
-  'if(performance.now()-startupPropSliceStartedAt>=5.5){await yieldStartupFrame();startupPropSliceStartedAt=performance.now();}'
+  'tree_plant_iteration_replacement = "  for(let i=0;i<count;i++){\\n   if((i&1)===0)await new Promise(resolve=>requestAnimationFrame(resolve));',
+  'tree_push_replacement = "const plantedTree=createTree(x,z,rand(.78,1.12));if(plantedTree)trees.push(plantedTree);await new Promise(resolve=>requestAnimationFrame(resolve));"',
+  'if((i&3)===3)await new Promise(resolve=>requestAnimationFrame(resolve));',
+  'await new Promise(resolve=>requestAnimationFrame(resolve));',
 ]) assert.ok(builder.includes(marker),'Missing frame-budgeted world-generation transform: '+marker);
 assert.ok(builder.includes('Fauna ambiental opcional: index.html ya la programa después de worldReady.')&&
   builder.includes("fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks"),
