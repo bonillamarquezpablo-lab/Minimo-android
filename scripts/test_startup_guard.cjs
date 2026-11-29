@@ -72,7 +72,7 @@ assert.ok(readyFlag>=0&&deferredFaunaSchedule>readyFlag&&
   'Complete wildlife and gull content must be queued after startupAssetsReady, never awaited by the playable-entry barrier.');
 
  
-// 0.6.367: test build-time transformations because the generated HUD/scheduler are injected by build_site.py.
+// 0.6.368: test build-time transformations because the generated HUD/scheduler are injected by build_site.py.
 assert.ok(builder.includes('progress_replacement = progress_replacement.replace(') &&
   builder.includes("if(document.body.classList.contains('game-running')){") &&
   builder.includes("const panel=document.getElementById('elsnStartupProgressPanel');if(panel)panel.remove();"),
