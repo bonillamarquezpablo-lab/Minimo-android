@@ -271,3 +271,14 @@ assert.ok(builder.includes('const spatialWorkSliceBudgetMs=isTouchDevice?3.25:5.
 assert.ok(builder.includes('meshSelectionBabylonOctreeBuildMs:spatialSelectionStats.babylonOctreeBuildMs') &&
   builder.includes('meshSelectionDynamicClassificationMs:spatialSelectionStats.dynamicClassificationMs'),
   'The report must separate native octree creation time from mesh classification time.');
+assert.ok(builder.includes("renderLoopFallbackTicks:0") &&
+  builder.includes("lastUpdateSource:null") &&
+  builder.includes("registeredBirds:0") &&
+  builder.includes("observerTicks:0"),
+  'Mobile telemetry must expose native scene observer activity, engine-loop fallback activity and live gull roster independently.');
+assert.ok(builder.includes("gull_render_fallback_marker") &&
+  builder.includes("lastUpdateRenderLoopTick!==flightAfterRender.renderLoopTicks") &&
+  builder.includes("engine-render-loop-fallback") &&
+  builder.includes("updateGullWingFlapPose(fallbackAt)"),
+  'A missing pre-render observer callback must not silently freeze flight when the engine still renders; the same controller must recover once per frame.');
+
