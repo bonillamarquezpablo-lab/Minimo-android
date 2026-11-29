@@ -3267,29 +3267,8 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
         raise SystemExit("No se encontró la espera única del protagonista y el roster NPC.")
     html = html.replace(npc_parallel_wait_marker, npc_serial_wait_replacement, 1)
 
-    fauna_parallel_marker = """  const faunaStartedAt=performance.now();
-  const faunaTasks=[{name:'Fauna terrestre',promise:loadWildlifeModels()}];
-  if(!isPerformanceMode)faunaTasks.push({name:'Gaviotas 3D',promise:loadRiggedCoastalGulls()});
-  // No liberar la entrada por el primer fallo: el resto de tareas opcionales debe
-  // terminar también, para que nada importe o aparezca detrás del jugador.
-  const faunaResults=await Promise.allSettled(faunaTasks.map(task=>task.promise));
-  const faunaFailures=faunaResults.flatMap((result,index)=>result.status==='rejected'?[{name:faunaTasks[index].name,message:String(result.reason&&result.reason.message||result.reason)}]:[]);"""
-    fauna_serial_replacement = """  const faunaStartedAt=performance.now();
-  const faunaFailures=[];
-  if(isMobilePeakMemorySensitive){
-   // Keep the complete wildlife and gull roster, but never retain several large GLBs/importers at once.
-   try{await loadWildlifeModels();}catch(error){faunaFailures.push({name:'Fauna terrestre',message:String(error&&error.message||error)});}
-   if(!isPerformanceMode){try{await loadRiggedCoastalGulls();}catch(error){faunaFailures.push({name:'Gaviotas 3D',message:String(error&&error.message||error)});}}
-  }else{
-   const faunaTasks=[{name:'Fauna terrestre',promise:loadWildlifeModels()}];
-   if(!isPerformanceMode)faunaTasks.push({name:'Gaviotas 3D',promise:loadRiggedCoastalGulls()});
-   // No liberar la entrada hasta resolver todas las dependencias obligatorias del perfil.
-   const faunaResults=await Promise.allSettled(faunaTasks.map(task=>task.promise));
-   faunaFailures.push(...faunaResults.flatMap((result,index)=>result.status==='rejected'?[{name:faunaTasks[index].name,message:String(result.reason&&result.reason.message||result.reason)}]:[]));
-  }"""
-    if html.count(fauna_parallel_marker) != 1:
-        raise SystemExit("No se encontró la preparación paralela única de fauna y gaviotas.")
-    html = html.replace(fauna_parallel_marker, fauna_serial_replacement, 1)
+    # Fauna ambiental ya está diferida en el HTML fuente hasta después de worldReady.
+    # No volver a introducir una barrera bloqueante ni serializarla dentro del arranque.
 
     retry_roster_marker = """ function hasMissingEnemyVikings(){
   // Los NPC procedurales son la representación provisional mientras se importan los GLB.
