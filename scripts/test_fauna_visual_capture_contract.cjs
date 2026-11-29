@@ -41,6 +41,11 @@ assert.ok(capture.includes('const liveActorPosition=root.getAbsolutePosition?.()
   capture.includes('const boundsMin=liveBounds.min,boundsMax=liveBounds.max;') &&
   capture.includes('for(const x of [boundsMin.x,boundsMax.x])for(const y of [boundsMin.y,boundsMax.y])for(const z of [boundsMin.z,boundsMax.z]){'),
   'Every moving gull view must reframe and project its silhouette from a conservative envelope around the actor current world-space position, never the stale startup-time world bounds.');
+assert.ok(capture.includes('const rearBirdView=isBird&&angleDegrees===180;') &&
+  capture.includes('rearBirdView?-.18:0') &&
+  capture.includes('rearBirdView?Math.max(.56,height*.85):Math.max(.35,height*.36)') &&
+  capture.includes('rasterFillRatio>=.015'),
+  'La vista trasera de la gaviota debe mejorar su ángulo anatómico sin relajar el umbral de silueta.');
 const cpuDiagnosticStart=releaseWorkflow.indexOf('- name: Diagnostic A/B capture with GPU skinning fallback');
 const cpuDiagnosticEnd=releaseWorkflow.indexOf('- name: Preserve GPU skinning fallback diagnostic evidence',cpuDiagnosticStart);
 assert.ok(releaseWorkflow.includes("id: playwright_install"), 'Playwright installation must be identifiable before optional diagnostic captures.');
