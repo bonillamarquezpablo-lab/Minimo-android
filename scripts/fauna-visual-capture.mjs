@@ -639,7 +639,7 @@ async function main() {
               if(!B?.Vector3?.Project||!B?.Matrix?.Identity||!viewport||!transform)
                 throw new Error('No se pudo proyectar el volumen anatómico a la imagen para verificar la silueta de '+animalId);
               const projected=[];
-              for(const x of [min.x,max.x])for(const y of [min.y,max.y])for(const z of [min.z,max.z]){
+              for(const x of [boundsMin.x,boundsMax.x])for(const y of [boundsMin.y,boundsMax.y])for(const z of [boundsMin.z,boundsMax.z]){
                 const point=B.Vector3.Project(new B.Vector3(x,y,z),B.Matrix.Identity(),transform,viewport);
                 if(Number.isFinite(point.x)&&Number.isFinite(point.y)&&Number.isFinite(point.z)&&point.z>=0&&point.z<=1)
                   projected.push({x:point.x,y:point.y});
