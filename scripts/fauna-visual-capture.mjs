@@ -207,6 +207,25 @@ async function main() {
       await page.locator('#newGameChoice').waitFor({state:'visible',timeout:30000});
       await page.locator('#newGameChoice').click();
       await page.waitForFunction(()=>document.body.classList.contains('game-running'),undefined,{timeout:30000,polling:100});
+      setStage('waiting-for-deferred-fauna-after-entry','full terrestrial roster and five real gulls; maximum 240 s');
+      await page.waitForFunction(()=>{
+        const state=window.__elSinNombreBackgroundModelTasks?.fauna;
+        return state==='ready-after-entry'||state==='optional-failed';
+      },undefined,{timeout:FAUNA_ROSTER_TIMEOUT_MS,polling:250});
+      const backgroundFauna=await page.evaluate(()=>{
+        const state=window.__elSinNombreBackgroundModelTasks?.fauna||null;
+        const B=window.BABYLON||null,scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||B?.EngineStore?.LastCreatedScene||null;
+        const roots=scene?.transformNodes||[];
+        return {
+          state,
+          terrestrial:roots.filter(root=>/^WildlifeActor_(?:deer|stag|wolf)_\\d+$/.test(String(root?.name||''))&&!root.isDisposed?.()).length,
+          gulls:roots.filter(root=>/^RealSeagullActor_\\d+$/.test(String(root?.name||''))&&!root.isDisposed?.()).length
+        };
+      });
+      manifest.startup.deferredFauna=backgroundFauna;
+      if(backgroundFauna.state!=='ready-after-entry'||backgroundFauna.terrestrial!==3||backgroundFauna.gulls!==5){
+        throw new Error('La carga ambiental posterior a worldReady no completó tres especies y cinco gaviotas: '+JSON.stringify(backgroundFauna));
+      }
     }
     setStage('measuring-live-fauna-rigs-and-bounds');
     const initial=await evaluateWithTimeout(page,()=>{
