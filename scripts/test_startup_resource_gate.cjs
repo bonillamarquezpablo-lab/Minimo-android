@@ -10,10 +10,15 @@ assert.ok(fs.existsSync(indexPath), 'dist/index.html is missing');
 assert.ok(fs.existsSync(manifestPath), 'dist/assets/asset-manifest.json is missing');
 assert.ok(fs.existsSync(swPath), 'dist/sw.js is missing');
 
-const html = fs.readFileSync(indexPath, 'utf8');
+const indexDocument = fs.readFileSync(indexPath, 'utf8');
 const sw = fs.readFileSync(swPath, 'utf8');
 const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
 const assetPaths = new Set((manifest.assets || []).map(asset => asset.path));
+const runtimeAsset = [...assetPaths].find(asset => /^assets\/runtime\/el-sin-nombre-runtime-0\.6\.\d+\.js$/.test(asset));
+assert.ok(runtimeAsset, 'Asset manifest is missing the externalized main runtime.');
+const runtimeSource = fs.readFileSync(path.resolve('dist', runtimeAsset), 'utf8');
+assert.ok(indexDocument.includes('./' + runtimeAsset), 'index.html must reference the externalized runtime.');
+const html = indexDocument + '\n' + runtimeSource;
 const requiredWildlife = [
   'assets/models/Seagull.glb',
   'assets/models/wildlife/Deer.glb',
