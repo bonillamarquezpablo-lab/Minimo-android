@@ -100,8 +100,10 @@ assert.ok(html.includes("startupResourceSnapshot.world.grassClumps<=0"));
 assert.ok(html.includes("scheduleOptionalFauna")&&
   html.includes("window.__elSinNombreBackgroundModelTasks.fauna=isPerformanceMode?'disabled-performance':'queued-after-entry'"),
   'All fauna remains in the full runtime roster but is scheduled after the playable world is ready.');
-assert.ok(html.includes("fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks")===false,
-  'The generated HTML must not embed the builder-only snapshot template verbatim.');
+assert.ok(html.includes("fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks")&&
+  !html.includes("startupResourceSnapshot.fauna.requested!==3")&&
+  !html.includes("startupResourceSnapshot.fauna.loadedGulls!==5"),
+  'The generated startup snapshot must mark fauna deferred and keep it outside the blocking resource gate.');
 assert.ok(html.includes("const animalCount=idx===0?3:0;"),
   'The runtime must spawn the same three terrestrial animal instances in both profiles.');
 assert.ok(html.includes('waitForPlayableAudio') &&
