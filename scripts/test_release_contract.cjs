@@ -57,10 +57,11 @@ assert.ok(startupCoastWarmup.includes("if(!coastalReferenceMode)")&&
   "Initial coastal stages and waits must be individually timed and diagnosed, with a bounded 8-second deadline and a fail-open recovery path.");
 assert.ok(buildSite.includes('html = html.replace(fauna_scene_marker, startup_coast_warmup_code + "\\n" + fauna_scene_marker, 1)'),
   "Initial coastal warm-up must be inserted before the complete scene/shader readiness barrier.");
-const faunaOrderAt=buildSite.indexOf("html = html[:scene_marker_index] + ordered_fauna + html[scene_marker_index:]");
 const coastInsertionAt=buildSite.indexOf("html = html.replace(fauna_scene_marker, startup_coast_warmup_code");
-assert.ok(faunaOrderAt>=0&&coastInsertionAt>faunaOrderAt,
-  "The coast and reflection prewarm must run after the required fauna has been added to the scene.");
+const worldReadyAt=indexHtml.indexOf("window.__elSinNombreStartupSmoke.worldReady=true;");
+const faunaScheduleAt=indexHtml.indexOf("requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna));");
+assert.ok(coastInsertionAt>=0&&worldReadyAt>=0&&faunaScheduleAt>worldReadyAt,
+  "The coast prewarm must remain before scene readiness, while ambient fauna is scheduled only after worldReady.");
 assert.ok(buildSite.includes("coast:window.__ELSN_INITIAL_COAST_WARMUP__||null")&&
   buildSite.includes("!['ready','degraded','degraded-timeout'].includes(startupResourceSnapshot.coast.status)"),
   "The startup gate must accept a reported degraded coast after the 8-second recovery deadline.");
