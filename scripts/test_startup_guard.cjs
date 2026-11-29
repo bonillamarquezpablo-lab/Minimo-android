@@ -65,9 +65,9 @@ const readyFlag=html.indexOf('startupAssetsReady=true;');
 const deferredFaunaSchedule=html.indexOf('requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna));');
 assert.ok(readyFlag>=0&&deferredFaunaSchedule>readyFlag&&
   html.includes("window.__elSinNombreBackgroundModelTasks.fauna=isPerformanceMode?'disabled-performance':'queued-after-entry'")&&
-  html.includes("const faunaTasks=[{name:'Fauna terrestre',promise:loadWildlifeModels()}]")&&
-  html.includes("faunaTasks.push({name:'Gaviotas 3D',promise:loadRiggedCoastalGulls()})")&&
-  html.includes("Promise.allSettled(faunaTasks.map(task=>task.promise))")&&
+  html.includes("try{await loadWildlifeModels();}")&&
+  html.includes("try{await loadRiggedCoastalGulls();}")&&
+  html.indexOf("await loadWildlifeModels();")<html.indexOf("await loadRiggedCoastalGulls();")&&
   !barrier.includes('loadWildlifeModels()')&&!barrier.includes('loadRiggedCoastalGulls()'),
   'Complete wildlife and gull content must be queued after startupAssetsReady, never awaited by the playable-entry barrier.');
 assert.ok(builder.includes('Fauna ambiental opcional: index.html ya la programa después de worldReady.')&&
