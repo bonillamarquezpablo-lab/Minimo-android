@@ -434,7 +434,9 @@ async function main() {
             flightRenderLoopTicks:Number(flight?.renderLoopTicks)||0,flightRenderLoopFallbackTicks:Number(flight?.renderLoopFallbackTicks)||0,
             flightRegisteredBirds:Number(flight?.registeredBirds)||0,
             flightRegisteredBirdIds:Array.isArray(flight?.registeredBirdIds)?flight.registeredBirdIds:[],
-            flightLastUpdateSource:flight?.lastUpdateSource||null,flightLastSkipReason:flight?.lastSkipReason||null};
+            flightLastUpdateSource:flight?.lastUpdateSource||null,flightLastSkipReason:flight?.lastSkipReason||null,
+            flightWingUpdateTicks:Number(flight?.wingUpdateTicks)||0,flightWingUpdateErrors:Number(flight?.wingUpdateErrors)||0,
+            flightLastWingError:flight?.lastWingError||null};
         });
       });
       const readGullFlightDiagnostics=()=>page.evaluate(()=>{
@@ -450,7 +452,8 @@ async function main() {
             registeredBirdIds:Array.isArray(flight.registeredBirdIds)?flight.registeredBirdIds:[],
             updatedBirds:Number(flight.updatedBirds)||0,updateErrors:Number(flight.updateErrors)||0,
             lastUpdateSource:flight.lastUpdateSource||null,lastSkipReason:flight.lastSkipReason||null,
-            lastError:flight.lastError||null,emptyFlockTicks:Number(flight.emptyFlockTicks)||0
+            wingUpdateTicks:Number(flight.wingUpdateTicks)||0,wingUpdateErrors:Number(flight.wingUpdateErrors)||0,
+            lastWingError:flight.lastWingError||null,lastError:flight.lastError||null,emptyFlockTicks:Number(flight.emptyFlockTicks)||0
           }:null,
           scene:scene?{
             uid:scene.uid??null,renderId:scene.getRenderId?.()??null,
@@ -513,6 +516,9 @@ async function main() {
         renderLoopFallbackTicks:Number(flightState.flightRenderLoopFallbackTicks)||0,
         lastUpdateSource:flightState.flightLastUpdateSource||null,
         lastSkipReason:flightState.flightLastSkipReason||null,
+        wingUpdateTicks:flightState.flightWingUpdateTicks||0,
+        wingUpdateErrors:flightState.flightWingUpdateErrors||0,
+        lastWingError:flightState.flightLastWingError||null,
         startupDiagnostics:controllerBefore
       };
       if(manifest.gullFlightController.updatedBirds!==birds.length||manifest.gullFlightController.updateErrors>0){
