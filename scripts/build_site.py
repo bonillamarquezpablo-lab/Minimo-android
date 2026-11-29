@@ -2170,11 +2170,9 @@ function updateWildlife(dt){
         raise SystemExit("El bloque original de fauna no termina con una llave de cierre válida.")
     html = html[:wildlife_start] + wildlife_update_replacement + "\n " + html[wildlife_end:]
 
-    gull_optional_catch = "}catch(err){console.warn('Fauna opcional: gaviotas GLB no disponibles antes de entrar:',err);if(/agotó el plazo/i.test(String(err&&err.message||err)))throw err;}"
-    gull_required_catch = "}catch(err){console.error('Falló la fauna alada obligatoria:',err);throw new Error('RECURSO OBLIGATORIO: gaviotas GLB · '+String(err&&err.message||err));}"
-    if html.count(gull_optional_catch) != 1:
-        raise SystemExit("No se encontró el fallback opcional de gaviotas.")
-    html = html.replace(gull_optional_catch, gull_required_catch, 1)
+    gull_failure_marker = "console.warn('Fauna opcional: las gaviotas GLB no se pudieron completar después de la entrada:',err);"
+    if html.count(gull_failure_marker) != 1 or html.count("throw err;") < 1:
+        raise SystemExit("El cargador ambiental debe propagar los fallos de las cinco gaviotas al informe diferido.")
 
     # Make loader percentages reflect the actual ordered stages rather than jumping backwards.
     for old, new, label in (
