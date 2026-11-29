@@ -13128,7 +13128,7 @@ function update(dt){
   // durante las importaciones GLB y la preparación de shaders solo consume CPU/GPU y
   // bloquea los turnos de requestAnimationFrame usados por esas mismas tareas.
   // Se reanuda el render íntegro, sin cambiar calidad ni contenido, al liberar el arranque.
-  if(startupAssetsReady||gameStarted){
+  if(!firstFrameRendered||startupAssetsReady||gameStarted){
    try{
     if(!scene.activeCamera)scene.activeCamera=camera;
     adaptRenderQuality(dt);
