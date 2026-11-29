@@ -185,6 +185,9 @@ assert.ok(capture.includes("const sampleGullWorldPositions=()=>page.evaluate") &
   capture.includes("manifest.gullFlightStartupDiagnostic=controllerBefore") &&
   capture.includes("gull-flight-controller-not-started.png") &&
   capture.includes("renderLoopFallbackTicks") &&
+  capture.includes("wingUpdateTicks") &&
+  capture.includes("wingUpdateErrors") &&
+  capture.includes("lastWingError") &&
   capture.includes("lastUpdateSource") &&
   capture.includes("lastSkipReason") &&
   capture.includes("await Promise.all([") &&
