@@ -70,6 +70,27 @@ assert.ok(readyFlag>=0&&deferredFaunaSchedule>readyFlag&&
   html.indexOf("await loadWildlifeModels();")<html.indexOf("await loadRiggedCoastalGulls();")&&
   !barrier.includes('loadWildlifeModels()')&&!barrier.includes('loadRiggedCoastalGulls()'),
   'Complete wildlife and gull content must be queued after startupAssetsReady, never awaited by the playable-entry barrier.');
+
+ 
+// 0.6.367: late optional imports must not steal the first gameplay seconds or revive the HUD.
+assert.ok(builder.includes('progress_replacement = progress_replacement.replace(') &&
+  builder.includes('if(gameStarted){\\\\n  trackStartupPerfStage(value,label);'),
+  'Late loader progress must be ignored after the game starts instead of recreating the startup HUD.');
+assert.match(html,/gameStarted=true;const startupProgressPanel=document\.getElementById\('elsnStartupProgressPanel'\);if\(startupProgressPanel\)startupProgressPanel\.remove\(\)/,
+  'The startup HUD must be removed synchronously when gameplay begins.');
+assert.ok(html.includes('body.game-running #elsnStartupProgressPanel{display:none!important;visibility:hidden!important;opacity:0!important}'),
+  'The startup HUD must remain hidden throughout gameplay.');
+assert.match(html,/const activeFor=performance\.now\(\)-startupTimeline\.gameStartedAt;/);
+assert.match(html,/if\(activeFor<30000\)/,
+  'Optional fauna must not begin importing during the first 30 seconds of play.');
+assert.match(html,/if\(fps>=52\)/,
+  'Optional fauna must wait for a sustained stable frame rate before importing.');
+assert.match(html,/now-optionalFaunaStableSince<8000/,
+  'A brief FPS spike must not trigger heavy background imports.');
+assert.match(html,/if\(fps<48\|\|\(deadline&&deadline\.didTimeout&&fps<52\)\)/,
+  'The idle callback must re-check live FPS before it starts the fauna imports.');
+assert.match(html,/const automatedStartup=params\.has\('test'\)\|\|params\.has\('playertest'\)/,
+  'Automated visual and startup acceptance must retain a deterministic path.');
 assert.ok(builder.includes('Fauna ambiental opcional: index.html ya la programa después de worldReady.')&&
   builder.includes("fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks"),
   'The release builder must preserve deferred fauna scheduling and report it as optional at entry.');
