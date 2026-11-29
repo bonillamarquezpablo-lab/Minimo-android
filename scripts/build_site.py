@@ -1936,12 +1936,9 @@ function setLoadingProgress(value,label){
         raise SystemExit("No se encontró el cierre de la cola de fauna.")
     html = html.replace(wildlife_completion, wildlife_complete_required, 1)
 
-    # Each of the five quality-profile gulls must be instantiated before the shader pass.
-    gull_success = "  if(realBirds.length){ambientBirds.forEach(b=>{if(b.procedural)b.root.setEnabled(false);});ambientBirds.splice(0,ambientBirds.length,...realBirds);"
-    gull_success_required = "  if(realBirds.length===5){ambientBirds.forEach(b=>{if(b.procedural)b.root.setEnabled(false);});ambientBirds.splice(0,ambientBirds.length,...realBirds);"
-    if html.count(gull_success) != 1:
-        raise SystemExit("No se encontró el reemplazo de gaviotas provisionales por GLB.")
-    html = html.replace(gull_success, gull_success_required, 1)
+    # The source loader already requires all five real gulls and yields between instances.
+    if html.count("if(realBirds.length===5){") != 1:
+        raise SystemExit("El cargador de gaviotas no valida exactamente cinco instancias riggeadas.")
     gull_size_marker = "if(!(blob&&blob.size>100000))throw new Error('GLB de gaviota vacío o incompleto');"
     if html.count(gull_size_marker) != 1:
         raise SystemExit("No se encontró el umbral mínimo del GLB de gaviota.")
