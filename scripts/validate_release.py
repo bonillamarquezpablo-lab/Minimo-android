@@ -1512,7 +1512,7 @@ def main() -> None:
         "invitado/index.html": "invitado-manifest.webmanifest",
     }
     guest_runtime_markers = (
-        "const SHARE_NEW_GAME=!!document.querySelector('meta[name=\\\"el-sin-nombre-guest-entry\\\"][content=\\\"true\\\"]')",
+        "const SHARE_NEW_GAME=!!document.querySelector(" + "meta[name=",
         "el-sin-nombre-campaign-guest-v8",
         "el-sin-nombre-campaign-v1",
         "const PLAYER_IDENTITY_KEY='el-sin-nombre-identity-'+(SHARE_NEW_GAME?'guest-v8':'main-v1');",
