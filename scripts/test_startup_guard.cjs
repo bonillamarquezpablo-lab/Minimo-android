@@ -90,6 +90,18 @@ for(const marker of [
   'if(fps<48||(deadline&&deadline.didTimeout&&fps<52))',
   "const automatedStartup=params.has('test')||params.has('playertest')"
 ]) assert.ok(builder.includes(marker),'Missing post-entry performance guard: '+marker);
+
+ 
+// 0.6.369: heavy world construction must yield instead of monopolizing the main thread.
+for(const marker of [
+  'async function createIslandTerrain(is,index){',
+  'if((i/3)%1024===0&&performance.now()-terrainSliceStartedAt>=5.5){await yieldStartupFrame();terrainSliceStartedAt=performance.now();}',
+  'await createIslandTerrain(is,i);',
+  'async function spawnNaturalVegetationAndFauna(){',
+  'await spawnNaturalVegetationAndFauna();',
+  'let startupPropSliceStartedAt=performance.now();',
+  'if(performance.now()-startupPropSliceStartedAt>=5.5){await yieldStartupFrame();startupPropSliceStartedAt=performance.now();}'
+]) assert.ok(builder.includes(marker),'Missing frame-budgeted world-generation transform: '+marker);
 assert.ok(builder.includes('Fauna ambiental opcional: index.html ya la programa después de worldReady.')&&
   builder.includes("fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks"),
   'The release builder must preserve deferred fauna scheduling and report it as optional at entry.');
