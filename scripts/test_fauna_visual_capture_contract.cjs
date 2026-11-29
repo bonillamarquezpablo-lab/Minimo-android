@@ -123,6 +123,30 @@ assert.ok(capture.includes("const skinned=!!mesh.skeleton&&Number(mesh.numBoneIn
 assert.ok(capture.includes('alwaysSelectAsActiveMesh') && capture.includes("code:'skinned-mesh-frustum-culling-enabled'"), 'Fauna acceptance must inspect the final Babylon frustum-protection flag and reject any skinned animal mesh that remains cullable against stale bind-pose bounds.');
 assert.ok(capture.includes('maxExtent>.1&&maxExtent<=1.0'), 'A real gull with a measured 0.834 m span must pass the realistic 1 m size ceiling while giant outliers remain rejected.');
 assert.ok(game.includes("m.alwaysSelectAsActiveMesh=!!(m.skeleton||Number(m.numBoneInfluencers)>0)"), 'The real coastal gull loader must protect imported skinned body meshes from frustum culling against stale bounds.');
+assert.ok(game.includes("if(new URLSearchParams(location.search).get('test')==='1')") &&
+  game.includes('window.__ELSN_FAUNA_CAPTURE_CONTROL__={') &&
+  game.includes('setPinned(actorId,pinned)') &&
+  game.includes('entry?.real===true&&entry.root?.name===actorId') &&
+  game.includes('bird.capturePinned=pinned===true'),
+  'La pinza temporal de trayectoria debe existir solo en el modo de inspección y localizar exclusivamente gaviotas GLB reales.');
+const birdMotionStart=game.indexOf('ambientBirds.forEach(b=>{');
+const birdMotionEnd=game.indexOf('updateIslandInvasion(dt);',birdMotionStart);
+const birdMotion=game.slice(birdMotionStart,birdMotionEnd);
+assert.ok(birdMotionStart>=0&&birdMotionEnd>birdMotionStart &&
+  birdMotion.includes('if(b.capturePinned!==true){') &&
+  birdMotion.includes('b.root.position.x=Math.cos(a)*b.radius-36;') &&
+  birdMotion.includes('else if(b.animation)b.animation.speedRatio=.90+.18*Math.sin(elapsed*1.5+b.phase);') &&
+  birdMotion.indexOf('else if(b.animation)')>birdMotion.indexOf('if(b.capturePinned!==true){'),
+  'Fijar la trayectoria no debe detener la animación esquelética nativa de las alas.');
+const birdCapturePinStart=capture.indexOf("const shouldPinBird=animal.role==='ambient-bird';");
+const birdCapturePinEnd=capture.indexOf("logProgress('actor-capture-complete',animal.id);",birdCapturePinStart);
+const birdCapturePinBlock=capture.slice(birdCapturePinStart,birdCapturePinEnd);
+assert.ok(birdCapturePinStart>=0&&birdCapturePinEnd>birdCapturePinStart &&
+  birdCapturePinBlock.includes("setPinned(animalId,true)") &&
+  birdCapturePinBlock.includes("}finally{") &&
+  birdCapturePinBlock.includes("setPinned(animalId,false)") &&
+  birdCapturePinBlock.includes("'restore-flight-path '+animal.id"),
+  'Las cuatro vistas de cada gaviota deben usar una trayectoria estable y restaurarla incluso cuando una captura sea rechazada.');
 assert.ok(capture.includes("const sampleGullWorldPositions=()=>page.evaluate") &&
   capture.includes("await new Promise(resolve=>setTimeout(resolve,2200))") &&
   capture.includes("visualMeshDisplacementMeters") &&
