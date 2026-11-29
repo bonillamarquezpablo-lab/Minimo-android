@@ -5240,7 +5240,7 @@ function getFrameMaintenanceTimingSnapshot(){
     world_snapshot_code = r"""
  // A single controller owns the coastal route, flight attitude and full GLB hierarchy.
  const gullFlightRenderState=window.__ELSN_GULL_FLIGHT_RENDER__={active:true,frameTicks:0,updatedBirds:0,updateErrors:0,worldMatrixRecoveries:0,stalledBirds:0,lastTimestamp:null,lastError:null};
- Object.assign(gullFlightRenderState,{parentRepairs:0,ancestorMatrixRecoveries:0,visibilityRecoveries:0,stalledVisualBirds:0,movingBirds:0,frameDeltaSeconds:0,observerTicks:0,renderLoopTicks:0,renderLoopFallbackTicks:0,lastUpdateRenderLoopTick:-1,lastUpdateSource:null,registeredBirds:0,registeredBirdIds:[],emptyFlockTicks:0,lastSkipReason:'awaiting-first-frame'});
+ Object.assign(gullFlightRenderState,{parentRepairs:0,ancestorMatrixRecoveries:0,visibilityRecoveries:0,stalledVisualBirds:0,movingBirds:0,frameDeltaSeconds:0,observerTicks:0,renderLoopTicks:0,renderLoopFallbackTicks:0,lastUpdateRenderLoopTick:-1,lastUpdateSource:null,registeredBirds:0,registeredBirdIds:[],emptyFlockTicks:0,lastSkipReason:'awaiting-first-frame',wingUpdateTicks:0,wingUpdateErrors:0,lastWingError:null});
  let gullFlightPreviousFrameSeconds=null;
  const clampGullFlight=(value,min,max)=>Math.max(min,Math.min(max,value));
  function evaluateCoastalGullFlightPoint(angle,phase,radius,altitude,centerX,centerZ){
@@ -5439,13 +5439,26 @@ function getFrameMaintenanceTimingSnapshot(){
    }
   }
  }
+ function updateGullWingFlapPoseSafe(now,source='scene-observer'){
+  try{
+   updateGullWingFlapPose(now);
+   gullFlightRenderState.wingUpdateTicks++;
+   return true;
+  }catch(error){
+   gullFlightRenderState.wingUpdateErrors++;
+   gullFlightRenderState.lastWingError=String(error&&error.message||error).slice(0,300);
+   return false;
+  }
+ }
  const gullWingFlapObserver=scene.onBeforeRenderObservable.add(()=>{
   const flightUpdateStartedAt=performance.now();
   const now=flightUpdateStartedAt*.001;
   gullFlightRenderState.observerTicks++;
   updateAmbientGullFlight(now,'scene-observer');
-  updateGullWingFlapPose(now);
-  recordFrameMaintenanceTiming('gullFlight',flightUpdateStartedAt);
+  updateGullWingFlapPoseSafe(now,'scene-observer');
+  try{recordFrameMaintenanceTiming('gullFlight',flightUpdateStartedAt);}catch(error){
+   gullFlightRenderState.lastWingError='frame-timing: '+String(error&&error.message||error).slice(0,240);
+  }
  });
  let enemyVisualRecoveryAt=0;
  window.__ELSN_ENEMY_VISUAL_REPAIR__={lastAt:0,scanned:0,repaired:0,fallbackBodies:0,nearbyHostiles:0,rootDetachRepairs:0,visualParentRepairs:0,importedRootRepairs:0,lastRepairActor:""};
@@ -5578,7 +5591,7 @@ function getFrameMaintenanceTimingSnapshot(){
     # controller once after the render. This avoids duplicate updates while retaining
     # a deterministic engine-loop fallback and a diagnostic trail for the missed hook.
     gull_render_fallback_marker = "const perfGpuQuery=beginPerfGpuQuery();const renderStarted=performance.now();scene.render();lastRenderCpuMs=performance.now()-renderStarted;endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);"
-    gull_render_fallback_replacement = "const flightWatch=window.__ELSN_GULL_FLIGHT_RENDER__;if(flightWatch)flightWatch.renderLoopTicks++;const perfGpuQuery=beginPerfGpuQuery();const renderStarted=performance.now();scene.render();const flightAfterRender=window.__ELSN_GULL_FLIGHT_RENDER__;if(flightAfterRender&&flightAfterRender.lastUpdateRenderLoopTick!==flightAfterRender.renderLoopTicks){const fallbackAt=performance.now()*.001;updateAmbientGullFlight(fallbackAt,'engine-render-loop-fallback');updateGullWingFlapPose(fallbackAt);flightAfterRender.renderLoopFallbackTicks++;}lastRenderCpuMs=performance.now()-renderStarted;endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);"
+    gull_render_fallback_replacement = "const flightWatch=window.__ELSN_GULL_FLIGHT_RENDER__;if(flightWatch)flightWatch.renderLoopTicks++;const perfGpuQuery=beginPerfGpuQuery();const renderStarted=performance.now();try{scene.render();}finally{const flightAfterRender=window.__ELSN_GULL_FLIGHT_RENDER__;if(flightAfterRender&&flightAfterRender.lastUpdateRenderLoopTick!==flightAfterRender.renderLoopTicks){const fallbackAt=performance.now()*.001;try{updateAmbientGullFlight(fallbackAt,'engine-render-loop-fallback');}catch(error){flightAfterRender.updateErrors++;flightAfterRender.lastError=String(error&&error.message||error).slice(0,300);}updateGullWingFlapPoseSafe(fallbackAt,'engine-render-loop-fallback');flightAfterRender.renderLoopFallbackTicks++;}}lastRenderCpuMs=performance.now()-renderStarted;endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);"
     if html.count(gull_render_fallback_marker) != 1:
         raise SystemExit("No se encontró exactamente el render principal donde instalar el watchdog de vuelo.")
     html = html.replace(gull_render_fallback_marker, gull_render_fallback_replacement, 1)
