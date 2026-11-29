@@ -74,7 +74,7 @@ assert.ok(readyFlag>=0&&deferredFaunaSchedule>readyFlag&&
  
 // 0.6.367: late optional imports must not steal the first gameplay seconds or revive the HUD.
 assert.ok(builder.includes('progress_replacement = progress_replacement.replace(') &&
-  builder.includes('if(gameStarted){\\\\n  trackStartupPerfStage(value,label);'),
+  builder.includes("const panel=document.getElementById('elsnStartupProgressPanel');if(panel)panel.remove();"),
   'Late loader progress must be ignored after the game starts instead of recreating the startup HUD.');
 assert.match(html,/gameStarted=true;const startupProgressPanel=document\.getElementById\('elsnStartupProgressPanel'\);if\(startupProgressPanel\)startupProgressPanel\.remove\(\)/,
   'The startup HUD must be removed synchronously when gameplay begins.');
