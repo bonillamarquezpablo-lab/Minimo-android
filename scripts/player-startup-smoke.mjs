@@ -1626,14 +1626,20 @@ async function main() {
           getComputedStyle(element).display !== 'none' &&
           getComputedStyle(element).visibility !== 'hidden';
         const identityVisible = visible(identity) && identity?.getAttribute('aria-hidden') !== 'true';
+        const intro = document.getElementById('intro');
+        const campaignOptions = document.getElementById('campaignOptions');
+        const campaignReady = document.body.classList.contains('intro-open') &&
+          visible(intro) && intro?.getAttribute('aria-hidden') !== 'true' && visible(campaignOptions);
         const booting = document.body.classList.contains('booting') ||
           (visible(loading) && !document.body.classList.contains('boot-failed'));
-        return identityVisible || booting || document.body.classList.contains('boot-failed');
+        return identityVisible || booting || campaignReady || document.body.classList.contains('boot-failed');
       }, undefined, { timeout: 30000, polling: 50 });
       const cachedPreflightState = await page.evaluate(() => {
         const identity = document.getElementById('identitySetup');
         const loading = document.getElementById('loading');
         const continueButton = document.getElementById('continueUnnamed');
+        const intro = document.getElementById('intro');
+        const campaignOptions = document.getElementById('campaignOptions');
         const visible = element => !!element &&
           getComputedStyle(element).display !== 'none' &&
           getComputedStyle(element).visibility !== 'hidden';
@@ -1641,6 +1647,8 @@ async function main() {
           bodyClass: document.body.className,
           identityVisible: visible(identity) && identity?.getAttribute('aria-hidden') !== 'true',
           continueUnnamedVisible: visible(continueButton),
+          campaignReady: document.body.classList.contains('intro-open') &&
+            visible(intro) && intro?.getAttribute('aria-hidden') !== 'true' && visible(campaignOptions),
           booting: document.body.classList.contains('booting') || visible(loading),
           bootFailed: document.body.classList.contains('boot-failed'),
           identityStored: localStorage.getItem('el-sin-nombre-identity-main-v1') !== null
@@ -1661,8 +1669,10 @@ async function main() {
         manifest.cachedIdentityFlow = 'first-run-anonymous';
       } else if (cachedPreflightState.booting) {
         manifest.cachedIdentityFlow = 'returning-player-auto-boot';
+      } else if (cachedPreflightState.campaignReady) {
+        manifest.cachedIdentityFlow = 'returning-player-campaign-ready';
       } else {
-        throw new Error('El segundo arranque no coincide con primera partida ni jugador guardado: ' +
+        throw new Error('El segundo arranque no coincide con identidad nueva, carga activa ni selector preparado: ' +
           JSON.stringify(cachedPreflightState));
       }
       const cachedBarrierStartedAt = performance.now();
@@ -1834,15 +1844,21 @@ async function main() {
           getComputedStyle(element).display !== 'none' &&
           getComputedStyle(element).visibility !== 'hidden';
         const identityVisible = visible(identity) && identity?.getAttribute('aria-hidden') !== 'true';
+        const intro = document.getElementById('intro');
+        const campaignOptions = document.getElementById('campaignOptions');
+        const campaignReady = document.body.classList.contains('intro-open') &&
+          visible(intro) && intro?.getAttribute('aria-hidden') !== 'true' && visible(campaignOptions);
         const booting = document.body.classList.contains('booting') ||
           (visible(loading) && !document.body.classList.contains('boot-failed'));
-        return identityVisible || booting || document.body.classList.contains('boot-failed');
+        return identityVisible || booting || campaignReady || document.body.classList.contains('boot-failed');
       }, undefined, { timeout: 30000, polling: 100 });
 
       const offlinePreflight = await page.evaluate(() => {
         const identity = document.getElementById('identitySetup');
         const loading = document.getElementById('loading');
         const continueButton = document.getElementById('continueUnnamed');
+        const intro = document.getElementById('intro');
+        const campaignOptions = document.getElementById('campaignOptions');
         const visible = element => !!element &&
           getComputedStyle(element).display !== 'none' &&
           getComputedStyle(element).visibility !== 'hidden';
@@ -1850,6 +1866,10 @@ async function main() {
           bodyClass: document.body.className,
           identityVisible: visible(identity) && identity?.getAttribute('aria-hidden') !== 'true',
           continueUnnamedVisible: visible(continueButton),
+          campaignReady: document.body.classList.contains('intro-open') &&
+            visible(intro) && intro?.getAttribute('aria-hidden') !== 'true' && visible(campaignOptions),
+          worldReady: window.__elSinNombreStartupSmoke?.worldReady === true,
+          playerModelReady: window.__ELSN_PLAYER_STARTUP_SMOKE__?.state?.().modelReady === true,
           booting: document.body.classList.contains('booting') || visible(loading),
           bootFailed: document.body.classList.contains('boot-failed'),
           identityStored: localStorage.getItem('el-sin-nombre-identity-main-v1') !== null
@@ -1864,8 +1884,8 @@ async function main() {
       }
       if (offlinePreflight.identityVisible && offlinePreflight.continueUnnamedVisible) {
         await page.locator('#continueUnnamed').click({ timeout: 15000 });
-      } else if (!offlinePreflight.booting) {
-        throw new Error('El arranque offline no coincide con identidad nueva ni jugador guardado: ' +
+      } else if (!offlinePreflight.booting && !offlinePreflight.campaignReady) {
+        throw new Error('El arranque offline no coincide con identidad nueva, carga activa ni selector de campaña preparado: ' +
           JSON.stringify(offlinePreflight));
       }
 
