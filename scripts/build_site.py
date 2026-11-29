@@ -2072,18 +2072,20 @@ function setLoadingProgress(value,label){
     html = html.replace(grass_lod_runtime_marker, grass_lod_runtime_replacement, 1)
 
 
-    gull_flight_marker = "if(b.procedural){b.left.rotation.z=-.10-Math.sin(elapsed*7+b.phase)*.34;b.right.rotation.z=.10+Math.sin(elapsed*7+b.phase)*.34;}else if(b.animation)b.animation.speedRatio=.90+.18*Math.sin(elapsed*1.5+b.phase);"
-    gull_flight_replacement = "if(b.procedural){b.left.rotation.z=-.10-Math.sin(elapsed*10.5+b.phase)*.38;b.right.rotation.z=.10+Math.sin(elapsed*10.5+b.phase)*.38;}else if(b.flightRig&&b.flightRig.animationGroup){b.flightRig.animationGroup.speedRatio=.96+.08*Math.sin(elapsed*.7+b.phase);}"
-    if html.count(gull_flight_marker) != 1:
-        raise SystemExit("No se encontró el bucle único de vuelo de las gaviotas.")
-    html = html.replace(gull_flight_marker, gull_flight_replacement, 1)
-
-    # Five birds are cheap to update every frame; generic entity LOD must not freeze the flock.
-    gull_motion_marker = "ambientBirds.forEach(b=>{if(!worldEntityVisualDue(b,b.root.position.x,b.root.position.z))return;const a=elapsed*b.speed+b.phase,bank=Math.sin(a*1.2)*.12;b.root.position.x=Math.cos(a)*b.radius-36;b.root.position.z=Math.sin(a)*b.radius-18;b.root.position.y=b.alt+Math.sin(a*2+b.phase)*.72+Math.sin(elapsed*.41+b.phase)*.12;b.root.rotation.y=-a+Math.PI/2;b.root.rotation.z=bank;if(b.procedural){b.left.rotation.z=-.10-Math.sin(elapsed*10.5+b.phase)*.38;b.right.rotation.z=.10+Math.sin(elapsed*10.5+b.phase)*.38;}else if(b.flightRig&&b.flightRig.animationGroup){b.flightRig.animationGroup.speedRatio=.96+.08*Math.sin(elapsed*.7+b.phase);}});"
-    gull_motion_replacement = ""  # 0.6.352: engine render-loop callback owns per-frame gull flight independently of entity LOD.
-    if html.count(gull_motion_marker) != 1:
-        raise SystemExit("No se encontró el bucle único de órbita de gaviotas.")
-    html = html.replace(gull_motion_marker,gull_motion_replacement,1)
+    # The built page replaces the legacy source loop with the native Babylon flight controller below.
+    # Do not patch wing speed in the source loop: its body is removed as one block and the
+    # advanced controller owns trajectory, pitch, bank, glide and native wing animation.
+    gull_motion_start_marker = "  // Coast gulls circle above the water, with a slow wing beat.\\n  ambientBirds.forEach(b=>{"
+    gull_motion_end_marker = "\\n  }\\n  updateIslandInvasion(dt);"
+    if html.count(gull_motion_start_marker) != 1:
+        raise SystemExit("No se encontró el inicio único del bucle original de vuelo de gaviotas.")
+    gull_motion_start = html.index(gull_motion_start_marker)
+    gull_motion_end = html.index(gull_motion_end_marker, gull_motion_start)
+    gull_motion_source = html[gull_motion_start:gull_motion_end]
+    if gull_motion_source.count("ambientBirds.forEach(b=>{") != 1 or not gull_motion_source.rstrip().endswith("});"):
+        raise SystemExit("El bloque original de vuelo de gaviotas no tiene límites seguros para sustituirlo.")
+    gull_motion_replacement = "  // 0.6.366: el controlador Babylon avanzado actualiza vuelo y animaciones nativas de gaviotas."
+    html = html[:gull_motion_start] + gull_motion_replacement + html[gull_motion_end:]
 
     # Move expensive terrestrial-fauna decisions and collision/terrain validation to
     # a distance-aware cadence. Root motion is still integrated on every frame, while
@@ -5414,6 +5416,9 @@ function getFrameMaintenanceTimingSnapshot(){
     b.flightSpeedMetersPerSecond=horizontalSpeed;
     b.flightHeadingRadians=heading;b.flightPitchRadians=pitch;b.flightBankRadians=bank;
     b.flightUpdateTicks=(Number(b.flightUpdateTicks)||0)+1;
+    // La inspección visual puede fijar temporalmente la trayectoria sin interrumpir
+    // el clip esquelético: la pausa solo existe mientras el harness mantiene capturePinned.
+    if(b.capturePinned!==true){
     const actorPrevious=b.flightLastPosition;
     b.root.position.set(currentPoint.x,currentPoint.y,currentPoint.z);
     b.root.rotationQuaternion=null;b.root.rotation.set(pitch,heading,bank);
@@ -5443,6 +5448,7 @@ function getFrameMaintenanceTimingSnapshot(){
       else b.flightVisualStallSeconds=0;
      }
      b.flightLastVisualPosition=renderedPosition;
+    }
     }
     const flight=b.flightRig&&b.flightRig.animationGroup||b.animation||null;
     if(flight){
