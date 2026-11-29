@@ -175,8 +175,18 @@ assert.ok(birdCapturePinStart>=0&&birdCapturePinEnd>birdCapturePinStart &&
   birdCapturePinBlock.includes("'restore-flight-path '+animal.id"),
   'Las cuatro vistas de cada gaviota deben usar una trayectoria estable y restaurarla incluso cuando una captura sea rechazada.');
 assert.ok(capture.includes("const sampleGullWorldPositions=()=>page.evaluate") &&
-  capture.includes("window.__ELSN_GULL_FLIGHT_RENDER__") &&
+  capture.includes("const readGullFlightDiagnostics=()=>page.evaluate") &&
   capture.includes("return Number(flight?.frameTicks)>=start+4") &&
+  capture.includes("Number(flight?.registeredBirds)===expectedBirds") &&
+  capture.includes("Number(flight?.updatedBirds)===expectedBirds") &&
+  capture.includes("Number(flight?.updateErrors)===0") &&
+  capture.includes("timeout:15000,polling:100") &&
+  capture.includes("code:'gull-flight-controller-no-frame'") &&
+  capture.includes("manifest.gullFlightStartupDiagnostic=controllerBefore") &&
+  capture.includes("gull-flight-controller-not-started.png") &&
+  capture.includes("renderLoopFallbackTicks") &&
+  capture.includes("lastUpdateSource") &&
+  capture.includes("lastSkipReason") &&
   capture.includes("await Promise.all([") &&
   capture.includes("new Promise(resolve=>setTimeout(resolve,2200))") &&
   capture.includes("visualMeshDisplacementMeters") &&
@@ -184,7 +194,7 @@ assert.ok(capture.includes("const sampleGullWorldPositions=()=>page.evaluate") &
   capture.includes("requiredDisplacementMeters:.35") &&
   capture.includes("manifest.gullFlightController={") &&
   capture.includes("code:'gull-flight-controller-incomplete'"),
-  'Fauna acceptance must prove real world-space translation, four native flight-render ticks, and a healthy five-bird controller; wing animation alone is insufficient.');
+  'Fauna acceptance must distinguish an empty roster from a stalled render loop, preserve engine/scene diagnostics when no first tick arrives, require all five registered and updated gulls, and still prove real world-space translation; wing animation alone is insufficient.');
 assert.ok(capture.includes("const postEntryLoaded=Number(manifest.startup.deferredFauna?.terrestrial)") &&
   capture.includes("Number.isFinite(postEntryLoaded)?postEntryLoaded"),
   'The post-worldReady fauna acceptance must count the live deferred roster, not the intentionally empty pre-entry snapshot.');
