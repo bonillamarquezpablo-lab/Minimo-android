@@ -6423,44 +6423,11 @@ function getWorldPhaseTimingSnapshot(){
         raise SystemExit("No se encontró la invocación única del generador de vegetación.")
     runtime_source = runtime_source.replace(" spawnNaturalVegetationAndFauna();", " await spawnNaturalVegetationAndFauna();", 1)
 
-    tree_rock_marker = """ land.forEach((is,idx)=>{
-  let count=idx===0?31:idx<4?10:idx<6?6:6;
-  for(let i=0;i<count;i++){
-   const p=sampleGroundPoint(is,4.4,.70,.22,.82);if(!p)continue;const x=p.x,z=p.z;
-   if(Math.hypot(x-(idx===0?32:is.x),z-(idx===0?-14:is.z))<13)continue;
-   if(idx===0&&Math.hypot(x+58,z-9)<13)continue;
-   trees.push(createTree(x,z,rand(.78,1.12)));
-  }
-  let rc=isPerformanceMode?(idx===0?8:(idx<6?3:3)):(idx===0?21:idx<6?8:9);
-  for(let i=0;i<rc;i++){
-   const p=sampleGroundPoint(is,3.6,.82,.16,.84);if(!p)continue;const x=p.x,z=p.z;
-   if(Math.hypot(x-(idx===0?32:is.x),z-(idx===0?-14:is.z))<10)continue;
-   rocks.push(createRock(x,z));
-  }
- });"""
-    tree_rock_replacement = """ let startupPropSliceStartedAt=performance.now();
- for(let idx=0;idx<land.length;idx++){
-  const is=land[idx];
-  let count=idx===0?31:idx<4?10:idx<6?6:6;
-  for(let i=0;i<count;i++){
-   const p=sampleGroundPoint(is,4.4,.70,.22,.82);if(!p)continue;const x=p.x,z=p.z;
-   if(Math.hypot(x-(idx===0?32:is.x),z-(idx===0?-14:is.z))<13)continue;
-   if(idx===0&&Math.hypot(x+58,z-9)<13)continue;
-   trees.push(createTree(x,z,rand(.78,1.12)));
-   if(performance.now()-startupPropSliceStartedAt>=5.5){await yieldStartupFrame();startupPropSliceStartedAt=performance.now();}
-  }
-  let rc=isPerformanceMode?(idx===0?8:(idx<6?3:3)):(idx===0?21:idx<6?8:9);
-  for(let i=0;i<rc;i++){
-   const p=sampleGroundPoint(is,3.6,.82,.16,.84);if(!p)continue;const x=p.x,z=p.z;
-   if(Math.hypot(x-(idx===0?32:is.x),z-(idx===0?-14:is.z))<10)continue;
-   rocks.push(createRock(x,z));
-   if(performance.now()-startupPropSliceStartedAt>=5.5){await yieldStartupFrame();startupPropSliceStartedAt=performance.now();}
-  }
-  await yieldStartupFrame();
- }"""
-    if runtime_source.count(tree_rock_marker) != 1:
-        raise SystemExit("No se encontró el bucle único de árboles y rocas para repartir su creación.")
-    runtime_source = runtime_source.replace(tree_rock_marker, tree_rock_replacement, 1)
+    # The earlier HTML-stage forest transform already yields between tree/rock batches.
+    # Do not apply a second transform to the extracted runtime; assert the sliced code survived.
+    if "startupPropSliceStartedAt=performance.now()" not in runtime_source or "await yieldStartupFrame();" not in runtime_source or "await new Promise(resolve=>requestAnimationFrame(resolve));" not in runtime_source:
+        raise SystemExit("El runtime externalizado ha perdido los yield de plantación de árboles/rocas.")
+
 
     if len(runtime_source) < 900_000 or runtime_attributes:
         raise SystemExit(
