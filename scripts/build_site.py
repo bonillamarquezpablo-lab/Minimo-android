@@ -2431,70 +2431,7 @@ function updateWildlife(dt){
    },1800);
   }
  }"""
-    if html.count(fauna_start_marker) != 1 or html.count(fauna_end_marker) != 1 or html.count(fauna_scene_marker) != 1:
-        raise SystemExit("No se encontró un único bloque de fauna/escena para ordenar el arranque.")
-    fauna_start = html.index(fauna_start_marker)
-    fauna_end = html.index(fauna_end_marker, fauna_start)
-    fauna_block = html[fauna_start:fauna_end]
-    html = html[:fauna_start] + html[fauna_end:]
-    scene_marker_index = html.index(fauna_scene_marker)
-    ordered_fauna = " setLoadingProgress(87,coastalReferenceMode?'Preparando la referencia costera…':'Preparando fauna de la isla inicial…');\n" + fauna_block + "\n setLoadingProgress(93,coastalReferenceMode?'Preparando shaders de costa…':'Preparando texturas y shaders de la zona inicial…');\n"
-    html = html[:scene_marker_index] + ordered_fauna + html[scene_marker_index:]
-    # Prepare the initial beach/foam/reflection after all fauna has joined the scene,
-    # before Babylon's full texture and shader readiness barrier unlocks gameplay.
-    if html.count(fauna_scene_marker) != 1:
-        raise SystemExit("No se encontró exactamente una barrera de compilación de escena para precalentar la costa.")
-    html = html.replace(fauna_scene_marker, startup_coast_warmup_code + "\n" + fauna_scene_marker, 1)
-
-    # All three terrestrial species are required in both profiles. Performance keeps its
-    # reduced movement/decision cadence; the five gulls remain Quality-only.
-    optional_fauna_state = "fauna:isPerformanceMode?'disabled-performance':'blocking-optional'"
-    required_fauna_state = "fauna:'blocking-required'"
-    if html.count(optional_fauna_state) != 1:
-        raise SystemExit("No se encontró el estado de fauna opcional en el registro de arranque.")
-    html = html.replace(optional_fauna_state, required_fauna_state, 1)
-    fauna_result = "recordStartupTask('Fauna de la isla inicial',faunaStartedAt,performance.now(),faunaFailures.length?'optional-failed':'ready',{loaded:ambientFauna.length,gulls:ambientBirds.filter(b=>b.real).length,failures:faunaFailures});"
-    fauna_result_required = "recordStartupTask('Fauna de la isla inicial',faunaStartedAt,performance.now(),faunaFailures.length?'required-failed':'ready',{loaded:ambientFauna.length,requested:wildlifeSpawnSpecs.length,gulls:ambientBirds.filter(b=>b.real).length,requiredGulls:isPerformanceMode?0:5,failures:faunaFailures});"
-    if html.count(fauna_result) != 1:
-        raise SystemExit("No se encontró el resumen de la carga de fauna.")
-    html = html.replace(fauna_result, fauna_result_required, 1)
-    fauna_warning = "if(faunaFailures.length)console.warn('La fauna opcional terminó con fallos antes de liberar la entrada; no quedan importaciones en segundo plano:',faunaFailures);"
-    fauna_blocking_failure = "if(faunaFailures.length){if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.fauna='required-failed';throw new Error('RECURSO OBLIGATORIO: fauna de la isla inicial · '+faunaFailures.map(item=>item.name+': '+item.message).join(' | '));}"
-    if html.count(fauna_warning) != 1:
-        raise SystemExit("No se encontró el punto donde se ignoraban los fallos de fauna.")
-    html = html.replace(fauna_warning, fauna_blocking_failure, 1)
-    late_shader_progress = " setLoadingProgress(97,coastalReferenceMode?'Preparando shaders y texturas de costa…':'Preparando shaders y texturas principales…');"
-    if html.count(late_shader_progress) != 1:
-        raise SystemExit("No se encontró la fase antigua de shaders anterior a la fauna.")
-    html = html.replace(late_shader_progress, "", 1)
-
-    # Runtime telemetry must reflect the blocking fauna barrier in both graphics profiles.
-    fauna_telemetry_marker = "npcBackgroundLoad:'blocking-before-entry',faunaBackgroundLoad:'optional-before-entry'"
-    fauna_telemetry_required = "npcBackgroundLoad:'blocking-before-entry',faunaBackgroundLoad:'blocking-before-entry'"
-    if html.count(fauna_telemetry_marker) != 1:
-        raise SystemExit("No se encontró el marcador único del estado de carga de fauna en el informe de arranque.")
-    html = html.replace(fauna_telemetry_marker, fauna_telemetry_required, 1)
- 
-    # Soundtracks remain native HTMLAudio streams; audio readiness is measured asynchronously.
-    # The first playable scene does not wait for media preload or decoding.
-    audio_helper_anchor = " const MenuMusic=(()=>{"
-    audio_helper = """ function waitForPlayableAudio(track,label,timeoutMs=45000){
-  if(!track||typeof track.load!=='function')return Promise.reject(new Error('No existe el reproductor de '+label+'.'));
-  track.preload='auto';
-  if(track.readyState>=2&&!track.error)return Promise.resolve({label,ready:true,readyState:track.readyState});
-  return new Promise((resolve,reject)=>{
-   let settled=false,timer=null;
-   const cleanup=()=>{if(timer!==null)clearTimeout(timer);track.removeEventListener('loadeddata',onReady);track.removeEventListener('canplay',onReady);track.removeEventListener('error',onError);};
-   const finish=error=>{if(settled)return;settled=true;cleanup();if(error)reject(error);else resolve({label,ready:true,readyState:track.readyState});};
-   const onReady=()=>{if(track.readyState>=2&&!track.error)finish(null);};
-   const onError=()=>finish(new Error('No se pudo preparar '+label+' desde el paquete local.'));
-   track.addEventListener('loadeddata',onReady);track.addEventListener('canplay',onReady);track.addEventListener('error',onError);
-   timer=setTimeout(()=>finish(new Error(label+' no alcanzó estado reproducible en '+timeoutMs+' ms.')),timeoutMs);
-   try{track.load();onReady();}catch(error){finish(error);}
-  });
- }
-"""
-
+    # Fauna stays optional and is scheduled by index.html after worldReady.
     # Fauna ambiental opcional: index.html ya la programa después de worldReady.
     # No moverla antes de la barrera de shaders ni convertirla en requisito de entrada.
     fauna_scene_marker = " let sceneWarmupStatus='unavailable';"
