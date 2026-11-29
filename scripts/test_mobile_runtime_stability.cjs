@@ -279,6 +279,8 @@ assert.ok(builder.includes("renderLoopFallbackTicks:0") &&
 assert.ok(builder.includes("gull_render_fallback_marker") &&
   builder.includes("lastUpdateRenderLoopTick!==flightAfterRender.renderLoopTicks") &&
   builder.includes("engine-render-loop-fallback") &&
-  builder.includes("updateGullWingFlapPose(fallbackAt)"),
+  builder.includes("updateGullWingFlapPoseSafe(fallbackAt,'engine-render-loop-fallback')") &&
+  builder.includes("try{scene.render();}finally{") &&
+  builder.includes("wingUpdateErrors:0"),
   'A missing pre-render observer callback must not silently freeze flight when the engine still renders; the same controller must recover once per frame.');
 
