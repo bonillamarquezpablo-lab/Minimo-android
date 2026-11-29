@@ -157,7 +157,7 @@ assert.ok(builder.includes("function updateAmbientGullFlight(nowSeconds,updateSo
   builder.includes("gullFlightRenderState.registeredBirdIds=birds.map") &&
   builder.includes("lastSkipReason='empty-flock'"),
   'The controller must count callbacks and publish the live five-bird roster even when a frame has no animals to update.');
-assert.ok(builder.includes("gull_render_fallback_marker = \"const perfGpuQuery=beginPerfGpuQuery();const renderStarted=performance.now();scene.render();") &&
+assert.ok(builder.includes("gull_render_fallback_marker = \"const performanceAuditActive=perfAuditScenario!=='sin seleccionar'") &&
   builder.includes("flightAfterRender.lastUpdateRenderLoopTick!==flightAfterRender.renderLoopTicks") &&
   builder.includes("updateAmbientGullFlight(fallbackAt,'engine-render-loop-fallback')") &&
   builder.includes("updateGullWingFlapPoseSafe(fallbackAt,'engine-render-loop-fallback')") &&
