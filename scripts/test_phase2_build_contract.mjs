@@ -21,7 +21,7 @@ for (const marker of [
   'World inspection runtime JavaScript syntax validation failed:'
 ]) assert.ok(build.includes(marker), 'Build step missing: ' + marker);
 
-assert.match(faunaCapture, /evaluateWithTimeout\(page,async\(\{animalId,angleDegrees(?:,measuredBounds)?\}\)=>\{\s*const api=window\.__ELSN_TEST__,scene=[\s\S]{0,260}const ancestorsContain=\(node,root\)=>/,
+assert.match(faunaCapture, /evaluateWithTimeout\(page,async\(\{animalId,angleDegrees,measuredBounds,initialPosition\}\)=>\{\s*const api=window\.__ELSN_TEST__,scene=[\s\S]{0,260}const ancestorsContain=\(node,root\)=>/,
 
   'The bounded fauna capture page context must define its own ancestry helper before inspecting animation tracks.');
 assert.ok(validator.includes('"scripts/nordic/world-inspection.js"'));
