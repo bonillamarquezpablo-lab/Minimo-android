@@ -13291,7 +13291,7 @@ function update(dt){
  if(coastalReferenceMode){
   window.__elSinNombreBackgroundModelTasks={startedAt:new Date().toISOString(),completedAt:new Date().toISOString(),npc:'skipped-coastal-reference',fauna:'skipped-coastal-reference',order:'aislamiento de referencia; no representa el arranque normal'};
  }else{
-  window.__elSinNombreBackgroundModelTasks={startedAt:new Date().toISOString(),npc:'blocking-required',fauna:isPerformanceMode?'disabled-performance':'blocking-optional',order:'NPC obligatorios y fauna opcional antes de liberar la campaña'};
+  window.__elSinNombreBackgroundModelTasks={startedAt:new Date().toISOString(),npc:'blocking-required',fauna:isPerformanceMode?'disabled-performance':'queued-after-entry',order:'NPC obligatorios antes de liberar la campaña; fauna ambiental diferida tras worldReady'};
  }
  setLoadingProgress(97,coastalReferenceMode?'Preparando shaders y texturas de costa…':'Preparando shaders y texturas principales…');
 
@@ -13338,17 +13338,10 @@ function update(dt){
   throw new Error('RECURSO OBLIGATORIO: escena y shaders · '+String(warmupError&&warmupError.message||warmupError));
  }
 
- if(!coastalReferenceMode){
-  const faunaStartedAt=performance.now();
-  const faunaTasks=[{name:'Fauna terrestre',promise:loadWildlifeModels()}];
-  if(!isPerformanceMode)faunaTasks.push({name:'Gaviotas 3D',promise:loadRiggedCoastalGulls()});
-  // No liberar la entrada por el primer fallo: el resto de tareas opcionales debe
-  // terminar también, para que nada importe o aparezca detrás del jugador.
-  const faunaResults=await Promise.allSettled(faunaTasks.map(task=>task.promise));
-  const faunaFailures=faunaResults.flatMap((result,index)=>result.status==='rejected'?[{name:faunaTasks[index].name,message:String(result.reason&&result.reason.message||result.reason)}]:[]);
-  if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.fauna=isPerformanceMode?'disabled-performance':faunaFailures.length?'optional-failed':'ready-before-entry';
-  recordStartupTask('Fauna de la isla inicial',faunaStartedAt,performance.now(),faunaFailures.length?'optional-failed':'ready',{loaded:ambientFauna.length,gulls:ambientBirds.filter(b=>b.real).length,failures:faunaFailures});
-  if(faunaFailures.length)console.warn('La fauna opcional terminó con fallos antes de liberar la entrada; no quedan importaciones en segundo plano:',faunaFailures);
+ // La fauna es contenido ambiental opcional: no debe retener el arranque de la campaña.
+ // Su carga se programa después de publicar worldReady y de mostrar el selector.
+ if(window.__elSinNombreBackgroundModelTasks){
+  window.__elSinNombreBackgroundModelTasks.fauna=isPerformanceMode?'disabled-performance':'queued-after-entry';
  }
  const startupMemoryTextures=new Set(),startupMemoryGeometry=new Set();
  let startupTextureBytes=0,startupGeometryBytes=0;
@@ -13398,6 +13391,34 @@ function update(dt){
  setLoadingProgress(100,'Mundo preparado.');
  const intro=document.getElementById('intro');if(intro)intro.setAttribute('aria-hidden','false');
  startupAssetsReady=true;
+ // Cargar fauna sin bloquear el primer acceso a la campaña. Se inicia tras dos
+ // fotogramas del selector y en un periodo ocioso; los modelos, rigs, animaciones
+ // y gaviotas se conservan íntegros y siguen usando sus validaciones actuales.
+ if(!coastalReferenceMode&&!isPerformanceMode){
+  const startOptionalFauna=()=>{
+   const faunaStartedAt=performance.now();
+   const faunaTasks=[{name:'Fauna terrestre',promise:loadWildlifeModels()}];
+   faunaTasks.push({name:'Gaviotas 3D',promise:loadRiggedCoastalGulls()});
+   if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.fauna='loading-after-entry';
+   Promise.allSettled(faunaTasks.map(task=>task.promise)).then(results=>{
+    const failures=results.flatMap((result,index)=>result.status==='rejected'?[{name:faunaTasks[index].name,message:String(result.reason&&result.reason.message||result.reason)}]:[]);
+    const state=failures.length?'optional-failed':'ready-after-entry';
+    if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.fauna=state;
+    recordStartupTask('Fauna ambiental diferida',faunaStartedAt,performance.now(),state,{loaded:ambientFauna.length,gulls:ambientBirds.filter(b=>b.real).length,failures});
+    if(failures.length)console.warn('La fauna ambiental diferida terminó con recursos de reserva:',failures);
+   }).catch(error=>{
+    if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.fauna='optional-failed';
+    recordStartupTask('Fauna ambiental diferida',faunaStartedAt,performance.now(),'optional-failed',{message:String(error&&error.message||error)});
+    console.warn('La carga ambiental opcional no pudo completarse:',error);
+   });
+  };
+  const scheduleOptionalFauna=()=>{
+   if(document.hidden){setTimeout(scheduleOptionalFauna,1000);return;}
+   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(startOptionalFauna,{timeout:5000});
+   else setTimeout(startOptionalFauna,1200);
+  };
+  requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna));
+ }
  window.__elSinNombreStartupSmoke.worldReady=true;
  window.__elSinNombreStartupSmoke.completedAt=new Date().toISOString();
  window.__elSinNombreStartupSmoke.result={
