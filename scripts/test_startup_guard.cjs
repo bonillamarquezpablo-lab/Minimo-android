@@ -74,6 +74,7 @@ assert.ok(readyFlag>=0&&deferredFaunaSchedule>readyFlag&&
  
 // 0.6.367: test build-time transformations because the generated HUD/scheduler are injected by build_site.py.
 assert.ok(builder.includes('progress_replacement = progress_replacement.replace(') &&
+  builder.includes("if(document.body.classList.contains('game-running')){") &&
   builder.includes("const panel=document.getElementById('elsnStartupProgressPanel');if(panel)panel.remove();"),
   'Late loader progress must be ignored after the game starts instead of recreating the startup HUD.');
 assert.ok(builder.includes("startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();") &&
