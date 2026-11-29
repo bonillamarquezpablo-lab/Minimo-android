@@ -9,7 +9,6 @@ const worldInspection=fs.readFileSync('scripts/nordic/world-inspection.js','utf8
 const worldInspectionCore=fs.readFileSync('scripts/phase2-world-inspection-core.mjs','utf8');
 for(const marker of [
   "if(wildlifeSpawnSpecs.length!==3)",
-  "required_fauna_state = \"fauna:'blocking-required'\"",
   "async function inspectGLBContainer(blob)",
   "async function waitForAnimalTextures(meshes,kind,timeoutMs=30000",
   "const beforeMeshes=new Set(scene.meshes||[])",
@@ -137,14 +136,15 @@ assert.ok(builder.includes('wildlife_spawn_count_marker = "const animalCount=isP
   builder.includes('wildlife_spawn_count_replacement = "const animalCount=idx===0?3:0;"'),
   'The release builder must retain the three terrestrial animals in Performance without reducing their visual models.');
 assert.match(validator,/wildlife/i);
-assert.ok(builder.includes("requiredGulls:isPerformanceMode?0:5"),
-  'The five physical gull instances must be validated before startup is released.');
-assert.ok(builder.includes("fauna:'blocking-required'"),
-  'Both graphics profiles must block until all three terrestrial animals are complete.');
-assert.ok(builder.includes("fauna:{required:true,requested:wildlifeSpawnSpecs.length"),
-  'The startup report must mark terrestrial fauna required in both graphics profiles.');
-assert.ok(builder.includes("if(startupResourceSnapshot.fauna.requested!==3||startupResourceSnapshot.fauna.loaded!==3)"),
-  'The final resource gate must verify all three terrestrial species in both profiles, not Quality only.');
+assert.ok(html.includes("for(let i=0;i<5;i++)") &&
+  html.includes("scheduleOptionalFauna") &&
+  html.includes("loadWildlifeModels()") &&
+  html.includes("loadRiggedCoastalGulls()"),
+  'All three terrestrial species and all five real gulls must remain in the full runtime roster and load after campaign readiness.');
+assert.ok(builder.includes("fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks") &&
+  !builder.includes("startupResourceSnapshot.fauna.requested!==3") &&
+  !builder.includes("startupResourceSnapshot.fauna.loadedGulls!==5"),
+  'The startup gate must report fauna as deferred optional content, without weakening the separate visual/asset acceptance.');
 assert.ok(builder.includes("const softwareSkinningRenderer=/SwiftShader|llvmpipe|software/i.test(graphicsRenderer)") && builder.includes("const forceCpuSkinning=window.__ELSN_FORCE_CPU_SKINNING__===true,forceGpuSkinning=window.__ELSN_FORCE_GPU_SKINNING__===true") && builder.includes("if(forceCpuSkinning&&forceGpuSkinning)throw new Error") && builder.includes("const useCpuSkinning=forceCpuSkinning") && builder.includes("mesh.computeBonesUsingShaders=!useCpuSkinning") && builder.includes("mesh.alwaysSelectAsActiveMesh=true") && builder.includes("skeleton.prepare()"), "GPU skinning is the runtime default on every renderer; CPU skinning is opt-in diagnostics only. Mutually exclusive CPU/GPU overrides exist and skinned meshes avoid stale-bounds frustum culling.");
 assert.ok(builder.includes("const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&softwareSkinningRenderer)") && !builder.includes("const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&(isTouchDevice||softwareSkinningRenderer))"), "Hardware mobile devices must use GPU skinning by default; CPU skinning remains an explicit diagnostic override and a software-renderer fallback only.");
 assert.ok(builder.includes('wildlife_clearance_marker =') && builder.includes('naturalShrubs.some(b=>Math.hypot(x-b.x,z-b.z)<(b.radius||.9)+3.0)') && builder.includes('rocks.some(r=>Math.hypot(x-r.x,z-r.z)<(r.radius||.8)+2.2)'), 'Animal spawn points must not be hidden inside broadleaf shrubs or resource rocks.');
@@ -162,4 +162,4 @@ assert.ok(builder.includes('def repair_terrestrial_animal_skin_roots(document: d
   'Wildlife GLBs must be normalized to their complete AnimalArmature hierarchy and invalidate stale pre-repair cache entries.');
 assert.ok(fs.readFileSync('scripts/fauna-visual-capture.mjs','utf8').includes("typeof mesh.setPositionsForCPUSkinning==='function'"),
   'The fauna capture diagnostic must use original CPU-skinning source vertices before applying bone matrices.');
-console.log('WILDLIFE RUNTIME CONTRACT: PASS (3 complete terrestrial species in both profiles, GLB integrity, skeletons, clips, textures, transactional cleanup and blocking readiness).');
+console.log('WILDLIFE RUNTIME CONTRACT: PASS (3 complete terrestrial species, 5 real gulls, GLB integrity, skeletons, clips, textures, transactional cleanup and post-entry loading).');
