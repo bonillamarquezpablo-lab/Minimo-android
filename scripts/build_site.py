@@ -1488,6 +1488,7 @@ function ensureStartupProgressPanel(){
   '#elsnStartupProgressPanel .elsn-sp-segment.is-done{background:rgba(207,171,111,.66)}',
   '#elsnStartupProgressPanel .elsn-sp-segment.is-active{background:#efd09b;box-shadow:0 0 9px rgba(239,208,155,.45)}',
   '#loading .loadBottom{display:none!important}',
+  'body.game-running #elsnStartupProgressPanel{display:none!important;visibility:hidden!important;opacity:0!important}',
   '@media(max-width:480px){#elsnStartupProgressPanel .elsn-sp-content{padding:14px 22px calc(15px + env(safe-area-inset-bottom,0px))}#elsnStartupProgressPanel .elsn-sp-brand{margin-bottom:8px;font-size:8px;letter-spacing:.19em}#elsnStartupProgressPanel .elsn-sp-heading{margin-bottom:8px}#elsnStartupProgressPanel .elsn-sp-stage{font-size:23px}#elsnStartupProgressPanel .elsn-sp-percent{font-size:18px}#elsnStartupProgressPanel .elsn-sp-footer{margin-top:8px;font-size:10px}#elsnStartupProgressPanel .elsn-sp-segments{margin-top:10px;gap:4px}}',
   '@media(prefers-reduced-motion:reduce){#elsnStartupProgressPanel .elsn-sp-fill,#elsnStartupProgressPanel .elsn-sp-segment{transition:none}}'
  ].join('');
@@ -1548,6 +1549,61 @@ function setLoadingProgress(value,label){
  if(loadProgressTrack)loadProgressTrack.setAttribute('aria-valuenow',String(Math.round(currentLoadProgress)));
  renderStartupProgress(currentLoadProgress,label);
 }"""
+
+    # Late optional loaders must never recreate or update the startup HUD during gameplay.
+    progress_replacement = progress_replacement.replace(
+        "function setLoadingProgress(value,label){\\n trackStartupPerfStage(value,label);",
+        "function setLoadingProgress(value,label){\\n if(gameStarted){\\n  trackStartupPerfStage(value,label);\\n  const panel=document.getElementById('elsnStartupProgressPanel');if(panel)panel.remove();\\n  const timer=window.__ELSN_STARTUP_PROGRESS_TIMER__;if(timer){clearInterval(timer);window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}\\n  return;\\n }\\n trackStartupPerfStage(value,label);",
+        1,
+    )
+
+    # Retire the startup panel synchronously at the gameplay handoff.
+    startup_handoff_marker = "gameStarted=true;startupTaskCurrent='inicio de la partida';"
+    startup_handoff_replacement = "gameStarted=true;const startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();const startupProgressTimer=window.__ELSN_STARTUP_PROGRESS_TIMER__;if(startupProgressTimer){clearInterval(startupProgressTimer);window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}startupTaskCurrent='inicio de la partida';"
+    if html.count(startup_handoff_marker) != 1:
+        raise SystemExit("No se encontró el traspaso único de portada a partida para retirar el HUD.")
+    html = html.replace(startup_handoff_marker, startup_handoff_replacement, 1)
+
+    # Keep optional imports out of the first playable seconds. On real devices,
+    # run them only after 30 s, eight seconds above 52 FPS, and an idle callback.
+    # If performance is below that threshold, preserve the frame budget and retry.
+    fauna_schedule_marker = """  const scheduleOptionalFauna=()=>{
+   if(document.hidden){setTimeout(scheduleOptionalFauna,1000);return;}
+   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(startOptionalFauna,{timeout:5000});
+   else setTimeout(startOptionalFauna,1200);
+  };"""
+    fauna_schedule_replacement = """  let optionalFaunaStableSince=0,optionalFaunaIdleScheduled=false;
+  const scheduleOptionalFauna=()=>{
+   const retry=delay=>setTimeout(scheduleOptionalFauna,delay);
+   if(document.hidden||!gameStarted||!startupTimeline.gameStartedAt){optionalFaunaStableSince=0;retry(1500);return;}
+   const activeFor=performance.now()-startupTimeline.gameStartedAt;
+   if(activeFor<30000){retry(Math.min(5000,Math.max(1000,30000-activeFor)));return;}
+   const params=new URLSearchParams(window.location.search);
+   const automatedStartup=params.has('test')||params.has('playertest');
+   const readFps=()=>{try{return Number(engine&&engine.getFps&&engine.getFps())||0;}catch(_){return 0;}};
+   if(!automatedStartup){
+    const fps=readFps(),now=performance.now();
+    if(fps>=52){if(!optionalFaunaStableSince)optionalFaunaStableSince=now;}
+    else optionalFaunaStableSince=0;
+    if(!optionalFaunaStableSince||now-optionalFaunaStableSince<8000){retry(2000);return;}
+   }
+   if(optionalFaunaIdleScheduled){retry(1500);return;}
+   const startWhenStable=deadline=>{
+    optionalFaunaIdleScheduled=false;
+    if(document.hidden||!gameStarted){optionalFaunaStableSince=0;retry(1500);return;}
+    if(!automatedStartup){
+     const fps=readFps();
+     if(fps<48||(deadline&&deadline.didTimeout&&fps<52)){optionalFaunaStableSince=0;retry(2500);return;}
+    }
+    startOptionalFauna();
+   };
+   optionalFaunaIdleScheduled=true;
+   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(startWhenStable,{timeout:10000});
+   else setTimeout(()=>startWhenStable({didTimeout:false}),1000);
+  };"""
+    if html.count(fauna_schedule_marker) != 1:
+        raise SystemExit("No se encontró el planificador único de fauna ambiental diferida.")
+    html = html.replace(fauna_schedule_marker, fauna_schedule_replacement, 1)
     if html.count(progress_marker) != 1:
         raise SystemExit("No se encontró la función única de progreso de carga.")
     html = html.replace(progress_marker, progress_replacement, 1)
