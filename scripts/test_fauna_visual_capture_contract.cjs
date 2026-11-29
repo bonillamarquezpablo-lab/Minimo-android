@@ -34,6 +34,12 @@ assert.ok(capture.includes('const FAUNA_PAGE_EVALUATE_TIMEOUT_MS = 150000') &&
   capture.includes('entry.mesh.isVisible=false') && capture.includes('entry.mesh.visibility=0') &&
   capture.includes('entry.mesh.isVisible=entry.isVisible') && capture.includes('entry.mesh.visibility=entry.visibility'),
   'Each fauna view must render only the target animal and restore every original scene-mesh visibility flag afterwards.');
+assert.ok(capture.includes('const liveActorPosition=root.getAbsolutePosition?.()||root.position') &&
+  capture.includes('const flightEnvelope=isBird?Math.max(.34,Math.max(width,depth,height)*.60):0') &&
+  capture.includes('const liveBounds=isBird?{') &&
+  capture.includes('const boundsMin=liveBounds.min,boundsMax=liveBounds.max;') &&
+  capture.includes('for(const x of [boundsMin.x,boundsMax.x])for(const y of [boundsMin.y,boundsMax.y])for(const z of [boundsMin.z,boundsMax.z]){'),
+  'Every moving gull view must reframe and project its silhouette from a conservative envelope around the actor current world-space position, never the stale startup-time world bounds.');
 const cpuDiagnosticStart=releaseWorkflow.indexOf('- name: Diagnostic A/B capture with GPU skinning fallback');
 const cpuDiagnosticEnd=releaseWorkflow.indexOf('- name: Preserve GPU skinning fallback diagnostic evidence',cpuDiagnosticStart);
 assert.ok(releaseWorkflow.includes("id: playwright_install"), 'Playwright installation must be identifiable before optional diagnostic captures.');
