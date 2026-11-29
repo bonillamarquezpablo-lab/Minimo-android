@@ -150,8 +150,11 @@ assert.ok(html.includes('function updateAmbientGullFlight(nowSeconds,updateSourc
 assert.ok(!html.includes('ambientBirds.forEach(b=>{if(!worldEntityVisualDue(b,b.root.position.x,b.root.position.z))return;'), 'The five-bird flock must not freeze behind the generic world-entity visual cadence.');
 assert.ok(builder.includes("observerTicks:0,renderLoopTicks:0,renderLoopFallbackTicks:0") &&
   builder.includes("registeredBirds:0,registeredBirdIds:[],emptyFlockTicks:0") &&
-  builder.includes("lastSkipReason:'awaiting-first-frame'"),
-  'Flight telemetry must distinguish a missing render callback from an empty or unmounted flock.');
+  builder.includes("lastSkipReason:'awaiting-first-frame'") &&
+  builder.includes('flightController:{') &&
+  builder.includes('renderLoopFallbackTicks:Number(gullFlightRenderState.renderLoopFallbackTicks)||0') &&
+  builder.includes('lastWingError:gullFlightRenderState.lastWingError||null'),
+  'Flight telemetry must distinguish a missing render callback from an empty or unmounted flock and expose the same state in the on-demand actor inspector.');
 assert.ok(builder.includes("function updateAmbientGullFlight(nowSeconds,updateSource='scene-observer'){") &&
   builder.includes("gullFlightRenderState.observerTicks++") &&
   builder.includes("gullFlightRenderState.registeredBirdIds=birds.map") &&
