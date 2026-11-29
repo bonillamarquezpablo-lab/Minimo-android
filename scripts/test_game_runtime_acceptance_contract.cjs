@@ -167,8 +167,10 @@ assert.ok(game.includes("window.__elSinNombreBackgroundModelTasks.fauna=isPerfor
   game.includes("window.__elSinNombreStartupSmoke.worldReady=true") &&
   game.includes("requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna))") &&
   game.includes("loading-after-entry") &&
-  !game.includes("await Promise.allSettled(faunaTasks.map(task=>task.promise))"),
-  'Optional wildlife and gull GLBs must be scheduled after worldReady, never awaited as a campaign-startup gate.');
+  game.includes("try{await loadWildlifeModels();}") &&
+  game.includes("try{await loadRiggedCoastalGulls();}") &&
+  game.indexOf("await loadWildlifeModels();")<game.indexOf("await loadRiggedCoastalGulls();"),
+  'Optional wildlife and gull GLBs must be scheduled after worldReady, loaded sequentially, and never awaited by the campaign-startup gate.');
 assert.match(smoke, /automatedVisualAcceptance: false/,
   'Visible NPC dialogue acceptance must remain with the player.'); 
 assert.doesNotMatch(smoke, /npcDialogueApproach|npcDialogueVisibilityWait|__ELSN_NPC_DIALOGUE_SMOKE_RESTORE__/,
