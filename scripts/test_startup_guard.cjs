@@ -44,10 +44,7 @@ for(const marker of [
   'scene.whenReadyAsync()',
   'scene.compileMaterialsAsync()',
   'sceneReadyTimeout',
-  'RECURSO OBLIGATORIO: efectos de sonido',
-  "loadWildlifeModels()",
-  "faunaTasks.push({name:\'Gaviotas 3D\',promise:loadRiggedCoastalGulls()})",
-  "await Promise.allSettled(faunaTasks.map(task=>task.promise))"
+  'RECURSO OBLIGATORIO: efectos de sonido'
 ]) assert.ok(barrier.includes(marker),'Falta una dependencia de arranque obligatorio/medido: '+marker);
 
 assert.match(html,/throw new Error\('RECURSO OBLIGATORIO: Vikingo protagonista/);
@@ -64,14 +61,21 @@ assert.doesNotMatch(html,/caches\.match\(VIKING_GLB_URL\)/,
 assert.match(html,/function disposeLateGlbResult\(result,model,stage\)/);
 assert.match(html,/pending\.then\(result=>\{if\(timedOut\)disposeLateGlbResult\(result,model,stage\);?\},\(\)=>\{\}\)/,
   'Timed-out SceneLoader imports must be disposed if Babylon resolves them late.');
-assert.ok(html.includes('const faunaResults=await Promise.allSettled(faunaTasks.map(task=>task.promise))'),
-  'Every fauna task must settle before player entry, whether it is terrestrial fauna or Quality gulls.');
-assert.ok(builder.includes('optional_fauna_state = "fauna:isPerformanceMode?\'disabled-performance\':\'blocking-optional\'"'),
-  'The release builder must recognize the unbuilt source marker before replacing it.');
-assert.ok(builder.includes('required_fauna_state = "fauna:\'blocking-required\'"'),
-  'The release builder must make terrestrial fauna mandatory in both profiles.');
-assert.ok(builder.includes('fauna_blocking_failure = "if(faunaFailures.length){'),
-  'Any failed required animal must stop entry with an actionable resource error.');
+const readyFlag=html.indexOf('startupAssetsReady=true;');
+const deferredFaunaSchedule=html.indexOf('requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna));');
+assert.ok(readyFlag>=0&&deferredFaunaSchedule>readyFlag&&
+  html.includes("window.__elSinNombreBackgroundModelTasks.fauna=isPerformanceMode?'disabled-performance':'queued-after-entry'")&&
+  html.includes("const faunaTasks=[{name:'Fauna terrestre',promise:loadWildlifeModels()}]")&&
+  html.includes("faunaTasks.push({name:'Gaviotas 3D',promise:loadRiggedCoastalGulls()})")&&
+  html.includes("Promise.allSettled(faunaTasks.map(task=>task.promise))")&&
+  !barrier.includes('loadWildlifeModels()')&&!barrier.includes('loadRiggedCoastalGulls()'),
+  'Complete wildlife and gull content must be queued after startupAssetsReady, never awaited by the playable-entry barrier.');
+assert.ok(builder.includes('Fauna ambiental opcional: index.html ya la programa después de worldReady.')&&
+  builder.includes("fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks"),
+  'The release builder must preserve deferred fauna scheduling and report it as optional at entry.');
+assert.ok(!builder.includes("startupResourceSnapshot.fauna.requested!==3")&&
+  !builder.includes("startupResourceSnapshot.fauna.loadedGulls!==5"),
+  'The final resource gate must not turn optional fauna imports back into a blocking startup dependency.');
 assert.ok(builder.includes('wildlife_spawn_count_replacement = "const animalCount=idx===0?3:0;"'),
   'Performance must keep the same three terrestrial animal instances.');
 assert.ok(builder.includes('if(startupResourceSnapshot.fauna.requested!==3||startupResourceSnapshot.fauna.loaded!==3)'),
@@ -96,7 +100,8 @@ assert.match(html,/const lowMemoryNpcBudget=!!\(isUltraLowEndMobile\|\|isGalaxyA
 assert.match(html,/await createRealGrass\(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ\)/);
 assert.match(html,/console\.info\('Hierba desactivada en modo Rendimiento\.'/);
 assert.match(html,/const animalCount=isPerformanceMode\?0:\(idx===0\?3:0\)/);
-assert.doesNotMatch(html,/loadRiggedCoastalGulls\(\);/,'The gull GLB must not be imported in a fire-and-forget task.');
+assert.ok(deferredFaunaSchedule>readyFlag&&html.includes("name:'Gaviotas 3D',promise:loadRiggedCoastalGulls()"),
+  'The gull GLB must be scheduled only after the campaign becomes ready.');
 assert.ok(!html.includes('CoastalGull_'),'Procedural gull stand-ins must not be displayed.');
 
 // Music remains HTMLAudio; effects use the Web Audio context only after unlock.
@@ -175,4 +180,4 @@ assert.match(sw,/contentType\.includes\("text\/html"\)/);
   sw.includes('url.pathname.endsWith("/scripts/npc-dialogue.css")'),
   'Los módulos ligeros precargados deben servirse desde SHELL_CACHE, no solo figurar en la lista de instalación.');
 
-console.log('OK: protagonist + initial-island NPC + scene/shaders block entry; fauna is bounded optional; no deferred import path.');
+console.log('OK: protagonist + initial-island NPC + scene/shaders block entry; complete fauna loads after worldReady without blocking campaign entry.');
