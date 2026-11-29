@@ -783,11 +783,15 @@ async function main() {
     manifest.deferredFaunaMs=Number((performance.now()-deferredFaunaStartedAt).toFixed(1));
     manifest.deferredFauna=await page.evaluate(()=>{
       const state=window.__elSinNombreBackgroundModelTasks?.fauna||null;
-      const world=typeof window.getGameWorldInspectionSnapshot==='function'
-        ?window.getGameWorldInspectionSnapshot({includeMeshes:false,maxActors:100}):null;
-      const wildlife=world?.actors?.wildlife?.returned||[];
-      const birds=world?.actors?.ambientBirds?.returned||[];
-      return {state,terrestrial:wildlife.length,realGulls:birds.filter(b=>b.real===true).length};
+      const B=window.BABYLON||null;
+      const scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||B?.EngineStore?.LastCreatedScene||null;
+      const roots=scene?.transformNodes||[];
+      const alive=root=>root&&!root.isDisposed?.();
+      return {
+        state,
+        terrestrial:roots.filter(root=>alive(root)&&/^WildlifeActor_(?:deer|stag|wolf)_\\d+$/i.test(String(root.name||''))).length,
+        realGulls:roots.filter(root=>alive(root)&&/^RealSeagullActor_\\d+$/.test(String(root.name||''))).length
+      };
     });
     assert.equal(manifest.deferredFauna.state,'ready-after-entry',
       'La fauna ambiental diferida no terminó correctamente: '+JSON.stringify(manifest.deferredFauna));
