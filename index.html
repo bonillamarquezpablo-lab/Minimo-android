@@ -10308,10 +10308,20 @@ function createRealWeapon(type='axe'){
     const groups=inst.animationGroups||[],fly=groups.find(g=>/walk|fly|flap/i.test(g.name))||groups.find(g=>/idle/i.test(g.name))||groups[0]||null;
     groups.forEach(g=>{try{g.stop();}catch(_){}});if(fly){fly.start(true,1.0);fly.speedRatio=.95+Math.random()*.12;}
     realBirds.push({root:actor,real:true,groups,animation:fly,phase:i*1.25,radius:18+i*2.5,alt:10+i%3*1.45,speed:.064+i*.006});
+    if(i<4)await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
    }
-   if(realBirds.length){ambientBirds.forEach(b=>{if(b.procedural)b.root.setEnabled(false);});ambientBirds.splice(0,ambientBirds.length,...realBirds);console.info('Gaviotas riggeadas cargadas',{count:realBirds.length,animation:realBirds.map(b=>b.animation&&b.animation.name),license:'CC0'});}
-   else throw new Error('El GLB se importó sin mallas instanciables');
-  }catch(err){console.warn('Fauna opcional: gaviotas GLB no disponibles antes de entrar:',err);if(/agotó el plazo/i.test(String(err&&err.message||err)))throw err;}
+   if(realBirds.length===5){
+    ambientBirds.forEach(b=>{if(b.procedural)b.root.setEnabled(false);});
+    ambientBirds.splice(0,ambientBirds.length,...realBirds);
+    console.info('Gaviotas riggeadas cargadas',{count:realBirds.length,animation:realBirds.map(b=>b.animation&&b.animation.name),license:'CC0'});
+   }else{
+    realBirds.forEach(b=>{try{b.root.dispose(false,true);}catch(_){}});
+    throw new Error('El GLB debe crear cinco gaviotas completas; se crearon '+realBirds.length+'/5.');
+   }
+  }catch(err){
+   console.warn('Fauna opcional: las gaviotas GLB no se pudieron completar después de la entrada:',err);
+   throw err;
+  }
  }
 
  // Partículas reutilizables: evita crear y destruir geometría en cada impacto.
