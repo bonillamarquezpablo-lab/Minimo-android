@@ -163,7 +163,7 @@ assert.match(smoke, /offlineReload\.startupWaitDiagnostic/);
 assert.match(startupReadiness, /recorder\.playerModelReady === true/);
 assert.match(startupReadiness, /player\.fallbackVisible === false/);
 assert.match(startupReadiness, /resourceGate\.ready === true/);
-assert.ok(game.includes("fauna:'queued-after-entry'") &&
+assert.ok(game.includes("window.__elSinNombreBackgroundModelTasks.fauna=isPerformanceMode?'disabled-performance':'queued-after-entry'") &&
   game.includes("window.__elSinNombreStartupSmoke.worldReady=true") &&
   game.includes("requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna))") &&
   game.includes("loading-after-entry") &&
