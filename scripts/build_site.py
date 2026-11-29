@@ -5612,7 +5612,7 @@ function getFrameMaintenanceTimingSnapshot(){
         raise SystemExit("No se encontró exactamente una API de copia del diagnóstico para exponer la inspección del mundo.")
     html = html.replace(world_snapshot_marker, world_snapshot_code + "\n" + world_snapshot_marker, 1)
 
-    # 0.6.367: if Babylon's scene observer is absent/stalled, advance the same gull
+    # Flight watchdog: if Babylon's scene observer is absent/stalled, advance the same gull
     # controller once after the render. This avoids duplicate updates while retaining
     # a deterministic engine-loop fallback and a diagnostic trail for the missed hook.
     gull_render_fallback_marker = "const performanceAuditActive=perfAuditScenario!=='sin seleccionar',perfGpuQuery=performanceAuditActive?beginPerfGpuQuery():null,renderStarted=performance.now();scene.render();lastRenderCpuMs=performance.now()-renderStarted;adaptRenderQuality(dt,rawFrameMs);if(performanceAuditActive){endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);}"
