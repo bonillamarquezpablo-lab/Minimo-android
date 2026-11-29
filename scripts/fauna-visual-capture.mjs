@@ -457,14 +457,14 @@ async function main() {
           }:null,
           scene:scene?{
             uid:scene.uid??null,renderId:scene.getRenderId?.()??null,
-            disposed:scene.isDisposed?.()??false,activeCamera:scene.activeCamera?.name||null,
+            disposed:typeof scene.isDisposed==='function'?scene.isDisposed():false,activeCamera:scene.activeCamera?.name||null,
             beforeRenderObservers:Number(scene.onBeforeRenderObservable?.observers?.length)||0,
             hasBeforeRenderObservers:scene.onBeforeRenderObservable?.hasObservers?.()??null,
             transformNodes:scene.transformNodes?.length||0
           }:null,
           engine:engine?{
             fps:engine.getFps?.()??null,renderingCanvas:!!engine.getRenderingCanvas?.(),
-            isDisposed:engine.isDisposed?.()??false
+            isDisposed:typeof engine.isDisposed==='function'?engine.isDisposed():false
           }:null,
           page:{hidden:document.hidden,visibilityState:document.visibilityState,
             gameRunning:document.body.classList.contains('game-running')}
