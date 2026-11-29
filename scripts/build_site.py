@@ -6425,8 +6425,14 @@ function getWorldPhaseTimingSnapshot(){
 
     # The earlier HTML-stage forest transform already yields between tree/rock batches.
     # Do not apply a second transform to the extracted runtime; assert the sliced code survived.
-    if "startupPropSliceStartedAt=performance.now()" not in runtime_source or "await yieldStartupFrame();" not in runtime_source or "await new Promise(resolve=>requestAnimationFrame(resolve));" not in runtime_source:
-        raise SystemExit("El runtime externalizado ha perdido los yield de plantación de árboles/rocas.")
+    for marker in (
+        "const plantedTree=createTree(x,z,rand(.78,1.12));if(plantedTree)trees.push(plantedTree);await new Promise(resolve=>requestAnimationFrame(resolve));",
+        "const placedRock=createRock(x,z);if(placedRock)rocks.push(placedRock);",
+        "if((i&3)===3)await new Promise(resolve=>requestAnimationFrame(resolve));",
+        "await new Promise(resolve=>requestAnimationFrame(resolve));",
+    ):
+        if marker not in runtime_source:
+            raise SystemExit("El runtime externalizado ha perdido el reparto por fotogramas de árboles/rocas: "+marker)
 
 
     if len(runtime_source) < 900_000 or runtime_attributes:
