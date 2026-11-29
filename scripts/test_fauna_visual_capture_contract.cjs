@@ -181,8 +181,10 @@ assert.ok(capture.includes("const sampleGullWorldPositions=()=>page.evaluate") &
   capture.includes("new Promise(resolve=>setTimeout(resolve,2200))") &&
   capture.includes("visualMeshDisplacementMeters") &&
   capture.includes("code:'gull-flight-translation-stalled'") &&
-  capture.includes("requiredDisplacementMeters:.35"),
-  'Fauna acceptance must prove real world-space translation of both the gull actor and a rendered mesh over at least four native flight-render ticks and 2.2 seconds; wing animation alone is insufficient.');
+  capture.includes("requiredDisplacementMeters:.35") &&
+  capture.includes("manifest.gullFlightController={") &&
+  capture.includes("code:'gull-flight-controller-incomplete'"),
+  'Fauna acceptance must prove real world-space translation, four native flight-render ticks, and a healthy five-bird controller; wing animation alone is insufficient.');
 assert.ok(capture.includes("const postEntryLoaded=Number(manifest.startup.deferredFauna?.terrestrial)") &&
   capture.includes("Number.isFinite(postEntryLoaded)?postEntryLoaded"),
   'The post-worldReady fauna acceptance must count the live deferred roster, not the intentionally empty pre-entry snapshot.');
