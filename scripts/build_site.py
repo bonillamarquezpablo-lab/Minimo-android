@@ -5398,32 +5398,67 @@ function getFrameMaintenanceTimingSnapshot(){
   gullFlightRenderState.movingBirds=moving;
  }
  const gullWingBindPose=new WeakMap();
- const gullWingFlapObserver=scene.onBeforeRenderObservable.add(()=>{
+ const gullFlightEngine=scene&&typeof scene.getEngine==='function'?scene.getEngine():null;
+ const gullFlightObserverDiagnostics=window.__ELSN_GULL_FLIGHT_OBSERVER__={
+  registered:false,source:null,observerTicks:0,observerErrors:0,lastError:null,
+  lastEngineFrameId:null,lastSceneRenderId:null,lastCallbackAt:null,
+  engineObservableAvailable:!!(gullFlightEngine&&gullFlightEngine.onBeginFrameObservable&&typeof gullFlightEngine.onBeginFrameObservable.add==='function'),
+  sceneObservableAvailable:!!(scene&&scene.onBeforeRenderObservable&&typeof scene.onBeforeRenderObservable.add==='function')
+ };
+ const gullFlightFrameCallback=()=>{
   const flightUpdateStartedAt=performance.now();
   const now=flightUpdateStartedAt*.001;
-  updateAmbientGullFlight(now);
-  recordFrameMaintenanceTiming('gullFlight',flightUpdateStartedAt);
-  for(const bird of ambientBirds||[]){
-   const rig=bird&&bird.flightRig,flight=rig&&rig.animationGroup;if(!rig)continue;
-   const targets=flight&&Array.isArray(flight.targetedAnimations)?flight.targetedAnimations:[];
-   for(const item of [{key:'leftWing',sign:1},{key:'rightWing',sign:-1}]){
-    const node=rig[item.key]&&rig[item.key].node;if(!node||node.isDisposed?.())continue;
-    let state=gullWingBindPose.get(node);
-    const rotation=node.rotationQuaternion?{kind:'q',x:node.rotationQuaternion.x,y:node.rotationQuaternion.y,z:node.rotationQuaternion.z,w:node.rotationQuaternion.w}:{kind:'e',x:node.rotation?.x||0,y:node.rotation?.y||0,z:node.rotation?.z||0};
-    if(!state){state={kind:rotation.kind,baseQuaternion:node.rotationQuaternion?node.rotationQuaternion.clone():null,baseRotation:node.rotation?node.rotation.clone():null,last:rotation,lastMotionAt:now,fallback:false};gullWingBindPose.set(node,state);}
-    if(!state.fallback){
-     const delta=rotation.kind==='q'?Math.abs(rotation.x-state.last.x)+Math.abs(rotation.y-state.last.y)+Math.abs(rotation.z-state.last.z)+Math.abs(rotation.w-state.last.w):Math.abs(rotation.x-state.last.x)+Math.abs(rotation.y-state.last.y)+Math.abs(rotation.z-state.last.z);
-     if(delta>.00035)state.lastMotionAt=now;state.last=rotation;
-     const nativeTarget=targets.some(track=>track&&track.target===node);
-     if(nativeTarget&&now-state.lastMotionAt<.85)continue;state.fallback=true;
+  try{
+   gullFlightObserverDiagnostics.observerTicks++;
+   gullFlightObserverDiagnostics.lastCallbackAt=now;
+   gullFlightObserverDiagnostics.lastEngineFrameId=Number.isFinite(Number(gullFlightEngine?.frameId))?Number(gullFlightEngine.frameId):null;
+   gullFlightObserverDiagnostics.lastSceneRenderId=Number.isFinite(Number(scene?._renderId))?Number(scene._renderId):null;
+   updateAmbientGullFlight(now);
+   recordFrameMaintenanceTiming('gullFlight',flightUpdateStartedAt);
+   for(const bird of ambientBirds||[]){
+    const rig=bird&&bird.flightRig,flight=rig&&rig.animationGroup;if(!rig)continue;
+    const targets=flight&&Array.isArray(flight.targetedAnimations)?flight.targetedAnimations:[];
+    for(const item of [{key:'leftWing',sign:1},{key:'rightWing',sign:-1}]){
+     const node=rig[item.key]&&rig[item.key].node;if(!node||node.isDisposed?.())continue;
+     let state=gullWingBindPose.get(node);
+     const rotation=node.rotationQuaternion?{kind:'q',x:node.rotationQuaternion.x,y:node.rotationQuaternion.y,z:node.rotationQuaternion.z,w:node.rotationQuaternion.w}:{kind:'e',x:node.rotation?.x||0,y:node.rotation?.y||0,z:node.rotation?.z||0};
+     if(!state){state={kind:rotation.kind,baseQuaternion:node.rotationQuaternion?node.rotationQuaternion.clone():null,baseRotation:node.rotation?node.rotation.clone():null,last:rotation,lastMotionAt:now,fallback:false};gullWingBindPose.set(node,state);}
+     if(!state.fallback){
+      const delta=rotation.kind==='q'?Math.abs(rotation.x-state.last.x)+Math.abs(rotation.y-state.last.y)+Math.abs(rotation.z-state.last.z)+Math.abs(rotation.w-state.last.w):Math.abs(rotation.x-state.last.x)+Math.abs(rotation.y-state.last.y)+Math.abs(rotation.z-state.last.z);
+      if(delta>.00035)state.lastMotionAt=now;state.last=rotation;
+      const nativeTarget=targets.some(track=>track&&track.target===node);
+      if(nativeTarget&&now-state.lastMotionAt<.85)continue;state.fallback=true;
+     }
+     const flap=Math.sin(now*7.1+(Number(bird.phase)||0))*.42*item.sign;
+     if(state.kind==='q'&&state.baseQuaternion){const d=B.Quaternion.RotationAxis(B.Axis.Z,flap);node.rotationQuaternion=state.baseQuaternion.multiply(d);}
+     else if(state.baseRotation){node.rotation.copyFrom(state.baseRotation);node.rotation.z=state.baseRotation.z+flap;}
+     try{node.computeWorldMatrix(true);}catch(_){}
     }
-    const flap=Math.sin(now*7.1+(Number(bird.phase)||0))*.42*item.sign;
-    if(state.kind==='q'&&state.baseQuaternion){const d=B.Quaternion.RotationAxis(B.Axis.Z,flap);node.rotationQuaternion=state.baseQuaternion.multiply(d);}
-    else if(state.baseRotation){node.rotation.copyFrom(state.baseRotation);node.rotation.z=state.baseRotation.z+flap;}
-    try{node.computeWorldMatrix(true);}catch(_){}
    }
+  }catch(error){
+   gullFlightObserverDiagnostics.observerErrors++;
+   gullFlightObserverDiagnostics.lastError=String(error&&error.message||error).slice(0,400);
   }
- });
+ };
+ let gullFlightFrameObserver=null;
+ try{
+  if(gullFlightEngine?.onBeginFrameObservable&&typeof gullFlightEngine.onBeginFrameObservable.add==='function'){
+   gullFlightFrameObserver=gullFlightEngine.onBeginFrameObservable.add(gullFlightFrameCallback);
+   gullFlightObserverDiagnostics.source='engine.onBeginFrameObservable';
+  }else if(scene?.onBeforeRenderObservable&&typeof scene.onBeforeRenderObservable.add==='function'){
+   gullFlightFrameObserver=scene.onBeforeRenderObservable.add(gullFlightFrameCallback);
+   gullFlightObserverDiagnostics.source='scene.onBeforeRenderObservable-fallback';
+  }else{
+   throw new Error('Babylon no expone un observable de fotograma del motor ni de escena.');
+  }
+  gullFlightObserverDiagnostics.registered=!!gullFlightFrameObserver;
+  if(!gullFlightObserverDiagnostics.registered)throw new Error('Babylon no devolvió un observador de vuelo válido.');
+ }catch(error){
+  gullFlightObserverDiagnostics.registered=false;
+  gullFlightObserverDiagnostics.lastError=String(error&&error.message||error).slice(0,400);
+  gullFlightRenderState.updateErrors++;
+  gullFlightRenderState.lastError=gullFlightObserverDiagnostics.lastError;
+ }
  let enemyVisualRecoveryAt=0;
  window.__ELSN_ENEMY_VISUAL_REPAIR__={lastAt:0,scanned:0,repaired:0,fallbackBodies:0,nearbyHostiles:0,rootDetachRepairs:0,visualParentRepairs:0,importedRootRepairs:0,lastRepairActor:""};
  function maintainActiveEnemyVisuals(nowMs){
