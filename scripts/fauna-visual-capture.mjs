@@ -435,7 +435,19 @@ async function main() {
       });
       const before=await sampleGullWorldPositions();
       const baselineFlightTicks=Math.max(0,...before.map(item=>item.flightFrameTicks||0));
-      if(!baselineFlightTicks)throw new Error('El controlador nativo de vuelo no ha registrado ningún fotograma.');
+      if(!baselineFlightTicks){
+        const observerDiagnostic=await page.evaluate(()=>{
+          const B=window.BABYLON||null,scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||B?.EngineStore?.LastCreatedScene||null;
+          const engine=scene?.getEngine?.()||null,observer=window.__ELSN_GULL_FLIGHT_OBSERVER__||null;
+          const flight=window.__ELSN_GULL_FLIGHT_RENDER__||null;
+          return {observer,flight,scene:{available:!!scene,renderId:scene?._renderId??null,activeCamera:scene?.activeCamera?.name||null},
+            engine:{available:!!engine,frameId:engine?.frameId??null,fps:engine?.getFps?.()??null,renderingCanvas:!!engine?.getRenderingCanvas?.()},
+            birds:(window.getGameWorldInspectionSnapshot?.({includeMeshes:false,maxActors:30})?.actors?.ambientBirds?.returned||[]).length};
+        }).catch(error=>({diagnosticError:String(error?.message||error)}));
+        manifest.gullFlightObserverDiagnostic=observerDiagnostic;
+        saveManifest();
+        throw new Error('El controlador nativo de vuelo no ha registrado ningún fotograma. Diagnóstico de observador/motor: '+JSON.stringify(observerDiagnostic));
+      }
       // El render SwiftShader puede caer por debajo de 1 FPS. Exigimos 2,2 s de vuelo
       // real y al menos cuatro ticks del controlador para no confundir una muestra
       // tomada entre dos renders con una gaviota inmóvil.
@@ -452,7 +464,8 @@ async function main() {
         frameTicksBefore:baselineFlightTicks,
         frameTicksAfter:Number(flightState.flightFrameTicks)||0,
         updatedBirds:Number(flightState.flightUpdatedBirds)||0,
-        updateErrors:Number(flightState.flightUpdateErrors)||0
+        updateErrors:Number(flightState.flightUpdateErrors)||0,
+        observer:await page.evaluate(()=>window.__ELSN_GULL_FLIGHT_OBSERVER__||null)
       };
       if(manifest.gullFlightController.updatedBirds!==birds.length||manifest.gullFlightController.updateErrors>0){
         manifest.failures.push({code:'gull-flight-controller-incomplete',expectedBirds:birds.length,
