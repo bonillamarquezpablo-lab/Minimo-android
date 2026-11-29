@@ -13395,22 +13395,19 @@ function update(dt){
  // fotogramas del selector y en un periodo ocioso; los modelos, rigs, animaciones
  // y gaviotas se conservan íntegros y siguen usando sus validaciones actuales.
  if(!coastalReferenceMode&&!isPerformanceMode){
-  const startOptionalFauna=()=>{
-   const faunaStartedAt=performance.now();
-   const faunaTasks=[{name:'Fauna terrestre',promise:loadWildlifeModels()}];
-   faunaTasks.push({name:'Gaviotas 3D',promise:loadRiggedCoastalGulls()});
+  const startOptionalFauna=async()=>{
+   const faunaStartedAt=performance.now(),failures=[];
    if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.fauna='loading-after-entry';
-   Promise.allSettled(faunaTasks.map(task=>task.promise)).then(results=>{
-    const failures=results.flatMap((result,index)=>result.status==='rejected'?[{name:faunaTasks[index].name,message:String(result.reason&&result.reason.message||result.reason)}]:[]);
-    const state=failures.length?'optional-failed':'ready-after-entry';
-    if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.fauna=state;
-    recordStartupTask('Fauna ambiental diferida',faunaStartedAt,performance.now(),state,{loaded:ambientFauna.length,gulls:ambientBirds.filter(b=>b.real).length,failures});
-    if(failures.length)console.warn('La fauna ambiental diferida terminó con recursos de reserva:',failures);
-   }).catch(error=>{
-    if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.fauna='optional-failed';
-    recordStartupTask('Fauna ambiental diferida',faunaStartedAt,performance.now(),'optional-failed',{message:String(error&&error.message||error)});
-    console.warn('La carga ambiental opcional no pudo completarse:',error);
-   });
+   // One importer at a time: finish the complete terrestrial roster and release its
+   // compressed GLBs before opening the five-gull container, especially on mobile.
+   try{await loadWildlifeModels();}catch(error){failures.push({name:'Fauna terrestre',message:String(error&&error.message||error)});}
+   if(!isPerformanceMode){
+    try{await loadRiggedCoastalGulls();}catch(error){failures.push({name:'Gaviotas 3D',message:String(error&&error.message||error)});}
+   }
+   const state=failures.length?'optional-failed':'ready-after-entry';
+   if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.fauna=state;
+   recordStartupTask('Fauna ambiental diferida',faunaStartedAt,performance.now(),state,{loaded:ambientFauna.length,gulls:ambientBirds.filter(b=>b.real).length,failures});
+   if(failures.length)console.warn('La fauna ambiental diferida terminó con recursos de reserva:',failures);
   };
   const scheduleOptionalFauna=()=>{
    if(document.hidden){setTimeout(scheduleOptionalFauna,1000);return;}
