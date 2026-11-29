@@ -5580,7 +5580,32 @@ function getFrameMaintenanceTimingSnapshot(){
    };
   });
    const hostiles=(enemies||[]).filter(e=>e&&e.parts&&e.alive!==false&&e.parts.faction!=='player'&&e.faction!=='player'&&!e.recruited&&!e.surrendered).map(e=>{const p=e.parts,root=p.root,real=p.realHuman,body=real?.visualBody||p.body,meshes=real?.meshes||(body&&body.getChildMeshes?body.getChildMeshes(false):[]),fallback=p.proceduralFallbackBody,fallbackMeshes=fallback&&fallback.getChildMeshes?fallback.getChildMeshes(false):[],visibleMeshCount=(meshes||[]).filter(visible).length+((fallback&&enabled(fallback))?fallbackMeshes.filter(visible).length:0);return {name:String(p.name||''),position:root&&root.position?{x:root.position.x,y:root.position.y,z:root.position.z}:null,rootEnabled:enabled(root),bodyEnabled:enabled(body)||enabled(fallback),visibleMeshCount,meshCount:(meshes||[]).length+((fallback&&enabled(fallback))?fallbackMeshes.length:0),hasRealHuman:!!real,proceduralFallbackVisible:!!(fallback&&enabled(fallback))};});
-  return {playerClub:{equipped:String(equippedWeapon||''),holderExists:!!realWeaponHolder,holderEnabled:enabled(realWeaponHolder),groupEnabled:enabled(realWeaponGroups&&realWeaponGroups.club),meshCount:clubMeshes.length,visibleMeshCount:clubMeshes.filter(visible).length,anchor:String(realWeaponAnchorType||''),calibrated:String(realWeaponAnchorType||'')==='club-local-player-anchor',holderParentIsModelPivot:!!(realWeaponHolder&&realWeaponHolder.parent===realPlayerModelPivot),holderHandDistance:clubHolderHandDistance,holderPosition:clubHolderPosition?{x:clubHolderPosition.x,y:clubHolderPosition.y,z:clubHolderPosition.z}:null,handPosition:clubHandPosition?{x:clubHandPosition.x,y:clubHandPosition.y,z:clubHandPosition.z}:null},homeWarriors,gulls,hostiles,playerPosition:player.root&&player.root.position?{x:player.root.position.x,y:player.root.position.y,z:player.root.position.z}:null};
+  return {playerClub:{equipped:String(equippedWeapon||''),holderExists:!!realWeaponHolder,holderEnabled:enabled(realWeaponHolder),groupEnabled:enabled(realWeaponGroups&&realWeaponGroups.club),meshCount:clubMeshes.length,visibleMeshCount:clubMeshes.filter(visible).length,anchor:String(realWeaponAnchorType||''),calibrated:String(realWeaponAnchorType||'')==='club-local-player-anchor',holderParentIsModelPivot:!!(realWeaponHolder&&realWeaponHolder.parent===realPlayerModelPivot),holderHandDistance:clubHolderHandDistance,holderPosition:clubHolderPosition?{x:clubHolderPosition.x,y:clubHolderPosition.y,z:clubHolderPosition.z}:null,handPosition:clubHandPosition?{x:clubHandPosition.x,y:clubHandPosition.y,z:clubHandPosition.z}:null},
+   flightController:{
+    active:gullFlightRenderState.active===true,
+    frameTicks:Number(gullFlightRenderState.frameTicks)||0,
+    observerTicks:Number(gullFlightRenderState.observerTicks)||0,
+    renderLoopTicks:Number(gullFlightRenderState.renderLoopTicks)||0,
+    renderLoopFallbackTicks:Number(gullFlightRenderState.renderLoopFallbackTicks)||0,
+    registeredBirds:Number(gullFlightRenderState.registeredBirds)||0,
+    registeredBirdIds:Array.isArray(gullFlightRenderState.registeredBirdIds)?gullFlightRenderState.registeredBirdIds.slice(0,8):[],
+    updatedBirds:Number(gullFlightRenderState.updatedBirds)||0,
+    updateErrors:Number(gullFlightRenderState.updateErrors)||0,
+    wingUpdateTicks:Number(gullFlightRenderState.wingUpdateTicks)||0,
+    wingUpdateErrors:Number(gullFlightRenderState.wingUpdateErrors)||0,
+    emptyFlockTicks:Number(gullFlightRenderState.emptyFlockTicks)||0,
+    stalledBirds:Number(gullFlightRenderState.stalledBirds)||0,
+    stalledVisualBirds:Number(gullFlightRenderState.stalledVisualBirds)||0,
+    movingBirds:Number(gullFlightRenderState.movingBirds)||0,
+    worldMatrixRecoveries:Number(gullFlightRenderState.worldMatrixRecoveries)||0,
+    ancestorMatrixRecoveries:Number(gullFlightRenderState.ancestorMatrixRecoveries)||0,
+    visibilityRecoveries:Number(gullFlightRenderState.visibilityRecoveries)||0,
+    lastUpdateSource:String(gullFlightRenderState.lastUpdateSource||''),
+    lastSkipReason:String(gullFlightRenderState.lastSkipReason||''),
+    lastError:gullFlightRenderState.lastError||null,
+    lastWingError:gullFlightRenderState.lastWingError||null
+   },
+   homeWarriors,gulls,hostiles,playerPosition:player.root&&player.root.position?{x:player.root.position.x,y:player.root.position.y,z:player.root.position.z}:null};
  };
 """
     if html.count(world_snapshot_marker) != 1:
