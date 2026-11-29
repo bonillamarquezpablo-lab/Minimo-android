@@ -13391,6 +13391,7 @@ function update(dt){
  setLoadingProgress(100,'Mundo preparado.');
  const intro=document.getElementById('intro');if(intro)intro.setAttribute('aria-hidden','false');
  startupAssetsReady=true;
+ window.__elSinNombreStartupSmoke.worldReady=true;
  // Cargar fauna sin bloquear el primer acceso a la campaña. Se inicia tras dos
  // fotogramas del selector y en un periodo ocioso; los modelos, rigs, animaciones
  // y gaviotas se conservan íntegros y siguen usando sus validaciones actuales.
@@ -13416,7 +13417,7 @@ function update(dt){
   };
   requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna));
  }
- window.__elSinNombreStartupSmoke.worldReady=true;
+
  window.__elSinNombreStartupSmoke.completedAt=new Date().toISOString();
  window.__elSinNombreStartupSmoke.result={
   worldReady:true,playerModelReady:!!player.modelReady,
