@@ -10269,6 +10269,7 @@ function createRealWeapon(type='axe'){
  
  // No se crean gaviotas provisionales: la fauna GLB se prepara antes de entrar.
  async function loadRiggedCoastalGulls(){
+  // Fauna ambiental posterior a worldReady: montar cinco rigs completos y ceder un fotograma entre instancias.
   const gullUrl='./assets/models/Seagull.glb';
   try{
    const controller=new AbortController(),downloadTimer=setTimeout(()=>controller.abort(),45000);
