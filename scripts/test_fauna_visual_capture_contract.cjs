@@ -184,6 +184,9 @@ assert.ok(capture.includes("const sampleGullWorldPositions=()=>page.evaluate") &
   capture.includes("code:'gull-flight-controller-no-frame'") &&
   capture.includes("manifest.gullFlightStartupDiagnostic=controllerBefore") &&
   capture.includes("gull-flight-controller-not-started.png") &&
+  capture.includes("gull-flight-controller-stalled-after-first-frame") &&
+  capture.includes("manifest.gullFlightStallDiagnostic=diagnostics") &&
+  capture.includes("gull-flight-controller-stalled.png") &&
   capture.includes("renderLoopFallbackTicks") &&
   capture.includes("wingUpdateTicks") &&
   capture.includes("wingUpdateErrors") &&
