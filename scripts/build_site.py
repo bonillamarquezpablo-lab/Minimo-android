@@ -5240,7 +5240,7 @@ function getFrameMaintenanceTimingSnapshot(){
     world_snapshot_code = r"""
  // A single controller owns the coastal route, flight attitude and full GLB hierarchy.
  const gullFlightRenderState=window.__ELSN_GULL_FLIGHT_RENDER__={active:true,frameTicks:0,updatedBirds:0,updateErrors:0,worldMatrixRecoveries:0,stalledBirds:0,lastTimestamp:null,lastError:null};
- Object.assign(gullFlightRenderState,{parentRepairs:0,ancestorMatrixRecoveries:0,visibilityRecoveries:0,stalledVisualBirds:0,movingBirds:0,frameDeltaSeconds:0});
+ Object.assign(gullFlightRenderState,{parentRepairs:0,ancestorMatrixRecoveries:0,visibilityRecoveries:0,stalledVisualBirds:0,movingBirds:0,frameDeltaSeconds:0,observerTicks:0,renderLoopTicks:0,renderLoopFallbackTicks:0,lastUpdateRenderLoopTick:-1,lastUpdateSource:null,registeredBirds:0,registeredBirdIds:[],emptyFlockTicks:0,lastSkipReason:'awaiting-first-frame'});
  let gullFlightPreviousFrameSeconds=null;
  const clampGullFlight=(value,min,max)=>Math.max(min,Math.min(max,value));
  function evaluateCoastalGullFlightPoint(angle,phase,radius,altitude,centerX,centerZ){
@@ -5299,11 +5299,30 @@ function getFrameMaintenanceTimingSnapshot(){
   try{root.computeWorldMatrix(true);visualRoot?.computeWorldMatrix?.(true);}catch(_){}
   return {root,visualRoot,meshes};
  }
- function updateAmbientGullFlight(nowSeconds){
-  const birds=ambientBirds;
-  if(!Number.isFinite(nowSeconds)||!Array.isArray(birds)||!birds.length)return;
+ function updateAmbientGullFlight(nowSeconds,updateSource='scene-observer'){
+  const birds=Array.isArray(ambientBirds)?ambientBirds:[];
+  // Count controller callbacks even when the flock is empty. A zero roster is a
+  // different defect from a render loop that never starts, and must be diagnosable.
   gullFlightRenderState.frameTicks++;
-  gullFlightRenderState.lastTimestamp=nowSeconds;
+  gullFlightRenderState.lastTimestamp=Number.isFinite(nowSeconds)?nowSeconds:null;
+  gullFlightRenderState.lastUpdateSource=String(updateSource||'unknown');
+  gullFlightRenderState.lastUpdateRenderLoopTick=Number(gullFlightRenderState.renderLoopTicks)||0;
+  gullFlightRenderState.registeredBirds=birds.length;
+  gullFlightRenderState.registeredBirdIds=birds.map(b=>String(b&&b.root&&b.root.name||'unmounted'));
+  if(!Number.isFinite(nowSeconds)){
+   gullFlightRenderState.lastSkipReason='invalid-timestamp';
+   gullFlightRenderState.updatedBirds=0;
+   return;
+  }
+  if(!birds.length){
+   gullFlightRenderState.emptyFlockTicks++;
+   gullFlightRenderState.lastSkipReason='empty-flock';
+   gullFlightRenderState.updatedBirds=0;
+   gullFlightRenderState.movingBirds=0;
+   return;
+  }
+  gullFlightRenderState.emptyFlockTicks=0;
+  gullFlightRenderState.lastSkipReason=null;
   const frameDelta=gullFlightPreviousFrameSeconds===null?1/60:clampGullFlight(nowSeconds-gullFlightPreviousFrameSeconds,0,.20);
   gullFlightPreviousFrameSeconds=nowSeconds;
   gullFlightRenderState.frameDeltaSeconds=frameDelta;
@@ -5398,11 +5417,7 @@ function getFrameMaintenanceTimingSnapshot(){
   gullFlightRenderState.movingBirds=moving;
  }
  const gullWingBindPose=new WeakMap();
- const gullWingFlapObserver=scene.onBeforeRenderObservable.add(()=>{
-  const flightUpdateStartedAt=performance.now();
-  const now=flightUpdateStartedAt*.001;
-  updateAmbientGullFlight(now);
-  recordFrameMaintenanceTiming('gullFlight',flightUpdateStartedAt);
+ function updateGullWingFlapPose(now){
   for(const bird of ambientBirds||[]){
    const rig=bird&&bird.flightRig,flight=rig&&rig.animationGroup;if(!rig)continue;
    const targets=flight&&Array.isArray(flight.targetedAnimations)?flight.targetedAnimations:[];
@@ -5423,6 +5438,14 @@ function getFrameMaintenanceTimingSnapshot(){
     try{node.computeWorldMatrix(true);}catch(_){}
    }
   }
+ }
+ const gullWingFlapObserver=scene.onBeforeRenderObservable.add(()=>{
+  const flightUpdateStartedAt=performance.now();
+  const now=flightUpdateStartedAt*.001;
+  gullFlightRenderState.observerTicks++;
+  updateAmbientGullFlight(now,'scene-observer');
+  updateGullWingFlapPose(now);
+  recordFrameMaintenanceTiming('gullFlight',flightUpdateStartedAt);
  });
  let enemyVisualRecoveryAt=0;
  window.__ELSN_ENEMY_VISUAL_REPAIR__={lastAt:0,scanned:0,repaired:0,fallbackBodies:0,nearbyHostiles:0,rootDetachRepairs:0,visualParentRepairs:0,importedRootRepairs:0,lastRepairActor:""};
@@ -5550,6 +5573,15 @@ function getFrameMaintenanceTimingSnapshot(){
     if html.count(world_snapshot_marker) != 1:
         raise SystemExit("No se encontró exactamente una API de copia del diagnóstico para exponer la inspección del mundo.")
     html = html.replace(world_snapshot_marker, world_snapshot_code + "\n" + world_snapshot_marker, 1)
+
+    # 0.6.367: if Babylon's scene observer is absent/stalled, advance the same gull
+    # controller once after the render. This avoids duplicate updates while retaining
+    # a deterministic engine-loop fallback and a diagnostic trail for the missed hook.
+    gull_render_fallback_marker = "const perfGpuQuery=beginPerfGpuQuery();const renderStarted=performance.now();scene.render();lastRenderCpuMs=performance.now()-renderStarted;endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);"
+    gull_render_fallback_replacement = "const flightWatch=window.__ELSN_GULL_FLIGHT_RENDER__;if(flightWatch)flightWatch.renderLoopTicks++;const perfGpuQuery=beginPerfGpuQuery();const renderStarted=performance.now();scene.render();const flightAfterRender=window.__ELSN_GULL_FLIGHT_RENDER__;if(flightAfterRender&&flightAfterRender.lastUpdateRenderLoopTick!==flightAfterRender.renderLoopTicks){const fallbackAt=performance.now()*.001;updateAmbientGullFlight(fallbackAt,'engine-render-loop-fallback');updateGullWingFlapPose(fallbackAt);flightAfterRender.renderLoopFallbackTicks++;}lastRenderCpuMs=performance.now()-renderStarted;endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);"
+    if html.count(gull_render_fallback_marker) != 1:
+        raise SystemExit("No se encontró exactamente el render principal donde instalar el watchdog de vuelo.")
+    html = html.replace(gull_render_fallback_marker, gull_render_fallback_replacement, 1)
 
 
 
