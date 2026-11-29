@@ -52,7 +52,7 @@ VISUAL_ACCEPTANCE_MARKERS = (
     "const holderParent=equippedWeapon==='club'?realPlayerModelPivot:(socket||realPlayerModelPivot);",
     "realWeaponHolder.parent=socket||realPlayerModelPivot;",
     "window.__ELSN_GULL_FLIGHT_RENDER__={active:true,frameTicks:0,updatedBirds:0,updateErrors:0,worldMatrixRecoveries:0,stalledBirds:0,lastTimestamp:null,lastError:null};",
-    "updateAmbientGullFlight(now);",
+    "updateAmbientGullFlight(now,'scene-observer');",
     "gullFlightRenderState=window.__ELSN_GULL_FLIGHT_RENDER__",
     "if(node._isWorldMatrixFrozen&&typeof node.unfreezeWorldMatrix==='function')",
     "node.unfreezeWorldMatrix();gullFlightRenderState.ancestorMatrixRecoveries++;",
