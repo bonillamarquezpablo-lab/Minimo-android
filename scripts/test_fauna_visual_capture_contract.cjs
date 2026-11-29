@@ -241,4 +241,18 @@ assert.ok(sheet.includes('raster_invalid') && sheet.includes('Capturas sin evide
   sheet.includes('rasterVerifiedCount'),
   'The contact sheet must preserve incomplete images and explicitly report their missing visual evidence rather than silently treating them as verified.');
 
+assert.ok(capture.includes("flightObserverTicks:Number(flight?.observerTicks)") &&
+  capture.includes("flightRenderLoopTicks:Number(flight?.renderLoopTicks)") &&
+  capture.includes("flightRenderLoopFallbackTicks:Number(flight?.renderLoopFallbackTicks)") &&
+  capture.includes("flightRegisteredBirdIds:Array.isArray(flight?.registeredBirdIds)") &&
+  capture.includes("flightLastSkipReason:flight?.lastSkipReason") &&
+  capture.includes("gullFlightStartupDiagnostic=controllerBefore") &&
+  capture.includes("gullFlightStallDiagnostic=diagnostics"),
+  'The visual gate must retain scene-observer and render-loop fallback counters, registered bird identities, skip reasons and both startup/stall snapshots so future flight regressions are attributable.');
+assert.ok(capture.includes("timeout:15000,polling:100") &&
+  capture.includes("gull-flight-controller-no-frame") &&
+  capture.includes("gull-flight-controller-stalled-after-first-frame") &&
+  capture.includes("minimumFlightFrameTicks:4") &&
+  capture.includes("requiredDisplacementMeters:.35"),
+  'The flight gate must distinguish delayed first frame from a later stall, preserve evidence for each and still require real displacement.');
 console.log('Fauna visual capture contract: PASS (live animal inventory, rig, texture and animation diagnostics, plus four camera-verified views per animal).');
