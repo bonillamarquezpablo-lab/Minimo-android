@@ -875,7 +875,7 @@ def main() -> None:
     if "const wildlifeDownloads=await Promise.all(kinds.map(async kind=>({kind,blob:await downloadWildlifeBlob(kind)})))" not in index_html or "RECURSO OBLIGATORIO: fauna " not in index_html:
         fail("La fauna de Calidad debe descargarse en paralelo y fallar de forma visible si algún GLB no se puede importar.")
     if "if(realBirds.length===5)" not in index_html or "RECURSO OBLIGATORIO: gaviotas GLB" not in index_html:
-        fail("Las cinco gaviotas GLB deben estar montadas antes de liberar la campaña.")
+        fail("El cargador ambiental debe validar las cinco gaviotas GLB al completar su importación posterior a worldReady.")
     if "startupResourceGate" in index_html or "window.__ELSN_STARTUP_RESOURCE_GATE__" not in index_html or "startupResourceFailures.length" not in index_html:
         fail("La barrera final debe publicar una lectura de recursos observados y bloquear la entrada si falta alguno.")
     startup_handoff = index_html.find("primer fotograma confirmado por la barrera de arranque")
@@ -885,18 +885,16 @@ def main() -> None:
         fail("La barrera de recursos debe asegurar el primer fotograma y el selector, y programar el índice espacial en segundo plano antes de declarar worldReady; el render loop no puede dejar el arranque offline atascado.")
     if "MenuMusic.preload()" not in index_html or "GameplayMusic.preload()" not in index_html or "waitForPlayableAudio" not in index_html or "decodedToAudioBuffer:false" not in index_html:
         fail("Las dos pistas de música deben estar listas mediante HTMLAudio streaming sin decodificar buffers.")
-    if "fauna:'blocking-required'" not in index_html:
-        fail("Calidad y Rendimiento deben esperar los tres animales terrestres completos; Rendimiento conserva su LOD y cadencia reducida.")
-    if "fauna:{required:true,requested:wildlifeSpawnSpecs.length" not in index_html:
-        fail("El informe de arranque debe marcar la fauna terrestre como obligatoria en ambos perfiles gráficos.")
-    if "startupResourceSnapshot.fauna.requested!==3||startupResourceSnapshot.fauna.loaded!==3" not in index_html:
-        fail("La barrera final debe comprobar las tres especies terrestres también en Rendimiento.")
+    if "window.__elSinNombreBackgroundModelTasks.fauna=isPerformanceMode?'disabled-performance':'queued-after-entry'" not in index_html:
+        fail("La fauna ambiental debe quedar programada después de worldReady, no dentro de la barrera de entrada.")
+    if "requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna))" not in index_html or "await loadWildlifeModels()" not in index_html or "await loadRiggedCoastalGulls()" not in index_html:
+        fail("La fauna terrestre completa y las cinco gaviotas deben cargarse después de la entrada, de forma secuencial.")
+    if "fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks" not in index_html:
+        fail("El informe inicial debe distinguir la fauna diferida de los recursos obligatorios de entrada.")
     if "window.__ELSN_STARTUP_RESOURCE_GATE__" not in index_html or "startupResourceFailures.length" not in index_html or "startupTimeline:getStartupTimelineSnapshot()" not in index_html:
         fail("La entrada requiere una barrera final basada en el estado real de los recursos, no en el porcentaje visual.")
     if "startupResourceSnapshot.world.islands!==13" not in index_html or "startupResourceSnapshot.world.grassClumps<=0" not in index_html:
         fail("La barrera debe validar las 13 islas y la vegetación inicial de Calidad.")
-    if "startupResourceSnapshot.fauna.loaded!==3" not in index_html or "startupResourceSnapshot.fauna.loadedGulls!==5" not in index_html:
-        fail("La barrera de Calidad debe validar los tres animales y las cinco gaviotas.")
     if "sceneReadyTasks=[waitForInitialViewReadiness()]" not in index_html or "scene.whenReadyAsync()" in index_html or "scene.compileMaterialsAsync()" in index_html or "getWaitingItemsCount" not in index_html or "mesh.isReady(true)" not in index_html or "stableReadySamples" not in index_html or "readinessSampleIntervalMs:250" not in index_html or "activeData[index]" not in index_html or "activeData.slice(0,active.length)" in index_html or "sceneReadyTimeout" not in index_html or "RECURSO OBLIGATORIO: escena y shaders" not in index_html or "requestAnimationFrame(()=>requestAnimationFrame(resolve))" not in index_html:
         fail("La escena y los shaders deben estar preparados con un plazo cerrado; un fallo obligatorio debe detener el arranque.")
     audio_gate_checks = {
@@ -1528,7 +1526,7 @@ def main() -> None:
     )
     if startup_guard.returncode:
         fail("Falló la barrera de carga completa previa a la partida:\\n" + startup_guard.stdout + startup_guard.stderr)
-    print("OK Startup: protagonista, NPC, fauna, audio y shaders preparados antes de abrir el juego.")
+    print("OK Startup: protagonista, NPC, shaders y mundo listos; fauna completa programada después de worldReady.")
     with tempfile.TemporaryDirectory(prefix="eln-release-check-") as temp_dir:
         temp = Path(temp_dir)
         sw_check = subprocess.run(
