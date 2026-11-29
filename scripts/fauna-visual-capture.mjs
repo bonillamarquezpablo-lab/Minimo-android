@@ -538,7 +538,7 @@ async function main() {
         manifest.progress={stage:'capturing-'+animal.id+'-'+angle.id,elapsedMs:Date.now()-captureStartedAt,updatedAt:new Date().toISOString()};
         saveManifest();
         logProgress('view-capture-started',animal.id+'/'+angle.id);
-        const view=await evaluateWithTimeout(page,async({animalId,angleDegrees,measuredBounds})=>{
+        const view=await evaluateWithTimeout(page,async({animalId,angleDegrees,measuredBounds,initialPosition})=>{
           const api=window.__ELSN_TEST__,scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||window.BABYLON?.EngineStore?.LastCreatedScene;
           const number=value=>Number.isFinite(Number(value))?Number(Number(value).toFixed(4)):null;
           const ancestorsContain=(node,root)=>{let current=node,depth=0;while(current&&depth++<48){if(current===root)return true;current=current.parent;}return false;};
@@ -554,18 +554,27 @@ async function main() {
           const liveActorPosition=root.getAbsolutePosition?.()||root.position;
           if(!liveActorPosition||![liveActorPosition.x,liveActorPosition.y,liveActorPosition.z].every(Number.isFinite))
             throw new Error('La posición mundial actual de '+animalId+' no es válida.');
-          // Wildlife keeps moving while the other animals are photographed. Never aim a
-          // later gull capture at the startup-time bounds: those coordinates can already
-          // be several metres behind the flying actor. Rebuild a conservative live envelope
-          // around the actor's current world-space pivot for every view.
-          const flightEnvelope=isBird?Math.max(.34,Math.max(width,depth,height)*.60):0;
+          // Every animal can move while the other actors are photographed. Rebase the
+          // measured anatomical bounds onto the actor's current world pivot for each view.
+          // Quadrupeds use a yaw-independent horizontal envelope so a turning wolf/deer
+          // cannot rotate its torso outside the stale startup AABB.
+          const initial=initialPosition&&[initialPosition.x,initialPosition.y,initialPosition.z].every(Number.isFinite)
+            ?initialPosition:liveActorPosition;
+          const flightEnvelope=Math.max(.34,Math.max(width,depth,height)*.60);
+          const horizontalEnvelope=Math.max(
+            Math.abs(min.x-initial.x),Math.abs(max.x-initial.x),
+            Math.abs(min.z-initial.z),Math.abs(max.z-initial.z)
+          )+Math.max(.12,Math.max(width,depth)*.10);
           const liveBounds=isBird?{
             min:{x:liveActorPosition.x-flightEnvelope,y:liveActorPosition.y-flightEnvelope,z:liveActorPosition.z-flightEnvelope},
             max:{x:liveActorPosition.x+flightEnvelope,y:liveActorPosition.y+flightEnvelope,z:liveActorPosition.z+flightEnvelope}
-          }:{min,max};
+          }:{
+            min:{x:liveActorPosition.x-horizontalEnvelope,y:liveActorPosition.y+(min.y-initial.y)-.10,z:liveActorPosition.z-horizontalEnvelope},
+            max:{x:liveActorPosition.x+horizontalEnvelope,y:liveActorPosition.y+(max.y-initial.y)+.10,z:liveActorPosition.z+horizontalEnvelope}
+          };
           const target=isBird
             ?{x:liveActorPosition.x,y:liveActorPosition.y,z:liveActorPosition.z}
-            :{x:(liveBounds.min.x+liveBounds.max.x)/2,y:(liveBounds.min.y+liveBounds.max.y)/2,z:(liveBounds.min.z+liveBounds.max.z)/2};
+            :{x:liveActorPosition.x,y:liveActorPosition.y+((min.y+max.y)/2-initial.y),z:liveActorPosition.z};
           const boundsMin=liveBounds.min,boundsMax=liveBounds.max;
           const radius=Math.max(isBird?1.15:2.8,width*1.8,depth*1.8,height*2.0);
           const yaw=Number(root.rotation?.y)||0;
@@ -762,7 +771,7 @@ async function main() {
             }
           }
           return {camera,readback,cameraVerified,target,position:(()=>{const p=root.getAbsolutePosition?.()||root.position;return p?{x:Number(p.x),y:Number(p.y),z:Number(p.z)}:null;})(),png,imageIntegrity,captureDiagnostics:window.__ELSN_FAUNA_FAILED_CAPTURE__?.animalId===animalId?window.__ELSN_FAUNA_FAILED_CAPTURE__:null,bindPosePng};
-        },{animalId:animal.id,angleDegrees:angle.degrees,measuredBounds:animal.bounds},
+        },{animalId:animal.id,angleDegrees:angle.degrees,measuredBounds:animal.bounds,initialPosition:animal.position},
         'view '+animal.id+'/'+angle.id,FAUNA_PAGE_EVALUATE_TIMEOUT_MS);
         const match=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(view.png||'');
         assert.ok(match,'No se obtuvo PNG válido para '+animal.id+' / '+angle.id);
