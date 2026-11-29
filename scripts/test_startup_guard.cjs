@@ -14,7 +14,7 @@ const barrier=html.slice(start,ready);
 // Keep the browser event loop available for sequential GLB imports and requestAnimationFrame yields;
 // do not run the expensive 5k-mesh scene render while the player cannot see it.
 const renderLoopStart=html.indexOf('engine.runRenderLoop(()=>{');
-const renderLoopEnd=html.indexOf('\\n });\\n function resizeGameViewport',renderLoopStart);
+const renderLoopEnd=html.indexOf('function resizeGameViewport',renderLoopStart);
 assert.ok(renderLoopStart>=0&&renderLoopEnd>renderLoopStart,'El bucle de renderizado principal debe ser identificable.');
 const renderLoop=html.slice(renderLoopStart,renderLoopEnd);
 const bootRenderGate=renderLoop.indexOf('if(startupAssetsReady||gameStarted){');
