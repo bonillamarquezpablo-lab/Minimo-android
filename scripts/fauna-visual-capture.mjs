@@ -492,16 +492,26 @@ async function main() {
       }
       // SwiftShader may run below 1 FPS. Require four controller ticks, five registered
       // birds, five updates and zero exceptions before accepting real world displacement.
-      await Promise.all([
-        new Promise(resolve=>setTimeout(resolve,2200)),
-        page.waitForFunction(({start,expectedBirds})=>{
-          const flight=window.__ELSN_GULL_FLIGHT_RENDER__||null;
-          return Number(flight?.frameTicks)>=start+4&&
-            Number(flight?.registeredBirds)===expectedBirds&&
-            Number(flight?.updatedBirds)===expectedBirds&&
-            Number(flight?.updateErrors)===0;
-        },{start:baselineFlightTicks,expectedBirds:birds.length},{timeout:30000,polling:100})
-      ]);
+      try{
+        await Promise.all([
+          new Promise(resolve=>setTimeout(resolve,2200)),
+          page.waitForFunction(({start,expectedBirds})=>{
+            const flight=window.__ELSN_GULL_FLIGHT_RENDER__||null;
+            return Number(flight?.frameTicks)>=start+4&&
+              Number(flight?.registeredBirds)===expectedBirds&&
+              Number(flight?.updatedBirds)===expectedBirds&&
+              Number(flight?.updateErrors)===0;
+          },{start:baselineFlightTicks,expectedBirds:birds.length},{timeout:30000,polling:100})
+        ]);
+      }catch(error){
+        const diagnostics=await readGullFlightDiagnostics().catch(readError=>({diagnosticsReadError:String(readError?.message||readError)}));
+        manifest.gullFlightStallDiagnostic=diagnostics;
+        manifest.failures.push({code:'gull-flight-controller-stalled-after-first-frame',diagnostics,
+          reason:String(error?.message||error)});
+        await page.screenshot({path:path.join(OUT,'gull-flight-controller-stalled.png'),fullPage:true}).catch(()=>{});
+        saveManifest();
+        throw new Error('El controlador arrancó, pero no mantuvo cuatro ticks con las cinco gaviotas actualizadas. Diagnóstico: '+JSON.stringify(diagnostics)+' · '+String(error?.message||error));
+      }
       const after=await sampleGullWorldPositions();
       const flightState=after[0]||{};
       manifest.gullFlightController={
@@ -509,6 +519,9 @@ async function main() {
         frameTicksAfter:Number(flightState.flightFrameTicks)||0,
         updatedBirds:Number(flightState.flightUpdatedBirds)||0,
         updateErrors:Number(flightState.flightUpdateErrors)||0,
+        wingUpdateTicks:Number(flightState.flightWingUpdateTicks)||0,
+        wingUpdateErrors:Number(flightState.flightWingUpdateErrors)||0,
+        lastWingError:flightState.flightLastWingError||null,
         registeredBirds:Number(flightState.flightRegisteredBirds)||0,
         registeredBirdIds:flightState.flightRegisteredBirdIds||[],
         observerTicks:Number(flightState.flightObserverTicks)||0,
