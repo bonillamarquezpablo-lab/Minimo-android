@@ -204,9 +204,10 @@ assert.match(html,/const show=batch\.islandIndex===visibleGrassIslandIndex/,"All
 assert.match(html,/grassStream:\{activeIslandIndex:grassStreamActiveIslandIndex,pending:!!grassStreamPromise,builds:grassStreamBuildCount,sameIslandSkips:grassSameIslandSkipCount\}/,"Runtime diagnostics must expose active-island grass builds and avoided same-island rebuilds.");
 assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromise\]\)/,"Protagonist and initial-island NPC GLBs must block entry.");
 assert.match(html,/requestAnimationFrame\(\(\)=>requestAnimationFrame\(scheduleOptionalFauna\)\)/,"Wildlife and gull imports must be deferred until after startup readiness.");
-assert.match(html,/const faunaTasks=\[\{name:\'Fauna terrestre\',promise:loadWildlifeModels\(\)\}\]/,"All terrestrial wildlife must remain scheduled after entry.");
-assert.match(html,/faunaTasks\.push\(\{name:\'Gaviotas 3D\',promise:loadRiggedCoastalGulls\(\)\}\)/,"All five real gulls must remain scheduled after entry.");
-assert.match(html,/Promise\.allSettled\(faunaTasks\.map\(task=>task\.promise\)\)/,"Deferred fauna tasks must report completion/fallback without holding campaign entry.");
+assert.match(html,/requestAnimationFrame\(\(\)=>requestAnimationFrame\(scheduleOptionalFauna\)\)/,"Wildlife and gull imports must be deferred until after startup readiness.");
+assert.match(html,/try\{await loadWildlifeModels\(\);\}catch\(error\)/,"All terrestrial wildlife must load after entry and report failures.");
+assert.match(html,/try\{await loadRiggedCoastalGulls\(\);\}catch\(error\)/,"All five real gulls must load after the terrestrial roster.");
+assert.ok(html.indexOf('await loadWildlifeModels();')<html.indexOf('await loadRiggedCoastalGulls();'),"The complete terrestrial roster must finish before importing the gull container.");
 assert.ok(html.indexOf('startupAssetsReady=true;')<html.indexOf('requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna));'),"Ambient fauna cannot delay worldReady.");
 assert.match(html,/startupAudioPreload\.then\(/,"Sound effects are prepared before entry while music remains streamed.");
 assert.ok(buildSite.includes('startupAudioPreload.then(async result=>{') &&
