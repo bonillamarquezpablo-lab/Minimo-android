@@ -6369,6 +6369,99 @@ function getWorldPhaseTimingSnapshot(){
     runtime_open_end = runtime_tag_source.find(">")
     runtime_attributes = runtime_tag_source[len("<script"):runtime_open_end].strip()
     runtime_source = runtime_tag_source[runtime_open_end + 1:-len("</script>")]
+
+    # 0.6.369: turn monolithic startup work into frame-budgeted slices without
+    # changing terrain resolution, geometry, materials or visual density.
+    terrain_start = "function createIslandTerrain(is,index){"
+    terrain_end = "\n land.forEach((is,i)=>{"
+    terrain_begin = runtime_source.find(terrain_start)
+    terrain_finish = runtime_source.find(terrain_end, terrain_begin)
+    if terrain_begin < 0 or terrain_finish < 0 or runtime_source.count(terrain_start) != 1:
+        raise SystemExit("No se pudo localizar de forma única el constructor del terreno para dividir su CPU.")
+    terrain_block = runtime_source[terrain_begin:terrain_finish]
+    terrain_block = terrain_block.replace(terrain_start, "async function createIslandTerrain(is,index){", 1)
+    terrain_color_marker = "   colors.push(Math.max(.30,Math.min(1,r)),Math.max(.30,Math.min(1,g)),Math.max(.27,Math.min(1,b)),1);\n  }"
+    terrain_color_replacement = "   colors.push(Math.max(.30,Math.min(1,r)),Math.max(.30,Math.min(1,g)),Math.max(.27,Math.min(1,b)),1);\n   if((i/3)%1024===0&&performance.now()-terrainSliceStartedAt>=5.5){await yieldStartupFrame();terrainSliceStartedAt=performance.now();}\n  }"
+    if terrain_block.count(terrain_color_marker) != 1:
+        raise SystemExit("No se encontró el final único del cálculo cromático del terreno.")
+    terrain_block = terrain_block.replace("  const colors=[];", "  const colors=[];let terrainSliceStartedAt=performance.now();", 1)
+    terrain_block = terrain_block.replace(terrain_color_marker, terrain_color_replacement, 1)
+    runtime_source = runtime_source[:terrain_begin] + terrain_block + runtime_source[terrain_finish:]
+
+    terrain_call_marker = """ land.forEach((is,i)=>{
+  // Lower the sandy shore foundation below the heightfield; it must never cover the grass.
+  let shore=B.MeshBuilder.CreateCylinder('shore'+i,{height:2.5,diameterTop:is.r*2,diameterBottom:(is.r+5)*2,tessellation:64},scene);
+  shore.position=v(is.x,-4.30,is.z);shore.material=M.sand;shore.isPickable=false;shore.receiveShadows=false;shore.castShadows=false;shoreFoundationMeshes[i]=shore;
+  createIslandTerrain(is,i);
+ });"""
+    terrain_call_replacement = """ for(let i=0;i<land.length;i++){
+  const is=land[i];
+  // Lower the sandy shore foundation below the heightfield; it must never cover the grass.
+  let shore=B.MeshBuilder.CreateCylinder('shore'+i,{height:2.5,diameterTop:is.r*2,diameterBottom:(is.r+5)*2,tessellation:64},scene);
+  shore.position=v(is.x,-4.30,is.z);shore.material=M.sand;shore.isPickable=false;shore.receiveShadows=false;shore.castShadows=false;shoreFoundationMeshes[i]=shore;
+  await createIslandTerrain(is,i);
+  await yieldStartupFrame();
+ }"""
+    if runtime_source.count(terrain_call_marker) != 1:
+        raise SystemExit("No se encontró el bucle único que crea los 13 terrenos.")
+    runtime_source = runtime_source.replace(terrain_call_marker, terrain_call_replacement, 1)
+
+    shrub_start = "function spawnNaturalVegetationAndFauna(){"
+    shrub_end = "function updateWildlife(dt){"
+    shrub_begin = runtime_source.find(shrub_start)
+    shrub_finish = runtime_source.find(shrub_end, shrub_begin)
+    if shrub_begin < 0 or shrub_finish < 0 or runtime_source.count(shrub_start) != 1:
+        raise SystemExit("No se pudo localizar el generador de arbustos y fauna natural.")
+    shrub_block = runtime_source[shrub_begin:shrub_finish]
+    shrub_block = shrub_block.replace(shrub_start, "async function spawnNaturalVegetationAndFauna(){", 1)
+    shrub_loop_end = "   }\n  }\n }\n "
+    if shrub_block.count(shrub_loop_end) != 1:
+        raise SystemExit("No se encontró el límite de isla del generador de arbustos.")
+    shrub_block = shrub_block.replace(shrub_loop_end, "   }\n   await yieldStartupFrame();\n  }\n }\n ", 1)
+    runtime_source = runtime_source[:shrub_begin] + shrub_block + runtime_source[shrub_finish:]
+    if runtime_source.count(" spawnNaturalVegetationAndFauna();") != 1:
+        raise SystemExit("No se encontró la invocación única del generador de vegetación.")
+    runtime_source = runtime_source.replace(" spawnNaturalVegetationAndFauna();", " await spawnNaturalVegetationAndFauna();", 1)
+
+    tree_rock_marker = """ land.forEach((is,idx)=>{
+  let count=idx===0?31:idx<4?10:idx<6?6:6;
+  for(let i=0;i<count;i++){
+   const p=sampleGroundPoint(is,4.4,.70,.22,.82);if(!p)continue;const x=p.x,z=p.z;
+   if(Math.hypot(x-(idx===0?32:is.x),z-(idx===0?-14:is.z))<13)continue;
+   if(idx===0&&Math.hypot(x+58,z-9)<13)continue;
+   trees.push(createTree(x,z,rand(.78,1.12)));
+  }
+  let rc=isPerformanceMode?(idx===0?8:(idx<6?3:3)):(idx===0?21:idx<6?8:9);
+  for(let i=0;i<rc;i++){
+   const p=sampleGroundPoint(is,3.6,.82,.16,.84);if(!p)continue;const x=p.x,z=p.z;
+   if(Math.hypot(x-(idx===0?32:is.x),z-(idx===0?-14:is.z))<10)continue;
+   rocks.push(createRock(x,z));
+  }
+ });"""
+    tree_rock_replacement = """ let startupPropSliceStartedAt=performance.now();
+ for(let idx=0;idx<land.length;idx++){
+  const is=land[idx];
+  let count=idx===0?31:idx<4?10:idx<6?6:6;
+  for(let i=0;i<count;i++){
+   const p=sampleGroundPoint(is,4.4,.70,.22,.82);if(!p)continue;const x=p.x,z=p.z;
+   if(Math.hypot(x-(idx===0?32:is.x),z-(idx===0?-14:is.z))<13)continue;
+   if(idx===0&&Math.hypot(x+58,z-9)<13)continue;
+   trees.push(createTree(x,z,rand(.78,1.12)));
+   if(performance.now()-startupPropSliceStartedAt>=5.5){await yieldStartupFrame();startupPropSliceStartedAt=performance.now();}
+  }
+  let rc=isPerformanceMode?(idx===0?8:(idx<6?3:3)):(idx===0?21:idx<6?8:9);
+  for(let i=0;i<rc;i++){
+   const p=sampleGroundPoint(is,3.6,.82,.16,.84);if(!p)continue;const x=p.x,z=p.z;
+   if(Math.hypot(x-(idx===0?32:is.x),z-(idx===0?-14:is.z))<10)continue;
+   rocks.push(createRock(x,z));
+   if(performance.now()-startupPropSliceStartedAt>=5.5){await yieldStartupFrame();startupPropSliceStartedAt=performance.now();}
+  }
+  await yieldStartupFrame();
+ }"""
+    if runtime_source.count(tree_rock_marker) != 1:
+        raise SystemExit("No se encontró el bucle único de árboles y rocas para repartir su creación.")
+    runtime_source = runtime_source.replace(tree_rock_marker, tree_rock_replacement, 1)
+
     if len(runtime_source) < 900_000 or runtime_attributes:
         raise SystemExit(
             f"El runtime inline principal cambió inesperadamente: {len(runtime_source):,} bytes; "
