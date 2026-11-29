@@ -427,21 +427,25 @@ async function main() {
           const mesh=meshes.find(item=>item&&!item.isDisposed?.()&&item.isVisible!==false&&item.isEnabled?.()!==false)||null;
           let visual=null;
           if(mesh){try{mesh.computeWorldMatrix(true);const p=mesh.getAbsolutePosition?.();if(p)visual={x:p.x,y:p.y,z:p.z};}catch(_){}}
-          const health=typeof window.getGameHealthDebug==='function'?window.getGameHealthDebug():null;
+          const flight=window.__ELSN_GULL_FLIGHT_RENDER__||null;
           return {id:String(root.name),root:{x:position.x,y:position.y,z:position.z},visual,
-            worldUpdateCount:Number(health?.worldUpdateCount)||0};
+            flightFrameTicks:Number(flight?.frameTicks)||0,flightUpdatedBirds:Number(flight?.updatedBirds)||0,
+            flightUpdateErrors:Number(flight?.updateErrors)||0};
         });
       });
       const before=await sampleGullWorldPositions();
-      const baselineUpdates=Math.max(0,...before.map(item=>item.worldUpdateCount||0));
-      if(!baselineUpdates)throw new Error('No hay telemetría de worldUpdateCount para verificar el vuelo real.');
-      // En SwiftShader un intervalo de pared de 2,2 s puede contener solo uno o dos
-      // fotogramas. Medimos después de 40 ticks reales de simulación, no tras un reloj
-      // externo que puede avanzar aunque Babylon no actualice el mundo.
-      await page.waitForFunction(start=>{
-        const health=typeof window.getGameHealthDebug==='function'?window.getGameHealthDebug():null;
-        return Number(health?.worldUpdateCount)>=start+40;
-      },baselineUpdates,{timeout:30000,polling:100});
+      const baselineFlightTicks=Math.max(0,...before.map(item=>item.flightFrameTicks||0));
+      if(!baselineFlightTicks)throw new Error('El controlador nativo de vuelo no ha registrado ningún fotograma.');
+      // El render SwiftShader puede caer por debajo de 1 FPS. Exigimos 2,2 s de vuelo
+      // real y al menos cuatro ticks del controlador para no confundir una muestra
+      // tomada entre dos renders con una gaviota inmóvil.
+      await Promise.all([
+        new Promise(resolve=>setTimeout(resolve,2200)),
+        page.waitForFunction(start=>{
+          const flight=window.__ELSN_GULL_FLIGHT_RENDER__||null;
+          return Number(flight?.frameTicks)>=start+4;
+        },baselineFlightTicks,{timeout:30000,polling:100})
+      ]);
       const after=await sampleGullWorldPositions();
       const vectorDistance=(a,b)=>a&&b?Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z):null;
       const afterById=new Map(after.map(item=>[item.id,item]));
@@ -455,7 +459,7 @@ async function main() {
           manifest.failures.push({code:'gull-flight-translation-stalled',animal:motion.id,
             rootDisplacementMeters:motion.rootDisplacementMeters,
             visualMeshDisplacementMeters:motion.visualMeshDisplacementMeters,
-            requiredDisplacementMeters:.35,observationWindowUpdates:40});
+            requiredDisplacementMeters:.35,observationWindowMs:2200,minimumFlightFrameTicks:4});
         }
       }
       if(manifest.gullFlightMotion.length!==birds.length)manifest.failures.push({
