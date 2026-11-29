@@ -12864,18 +12864,16 @@ function update(dt){
   });
   // Coast gulls circle above the water, with a slow wing beat.
   ambientBirds.forEach(b=>{
-   // La trayectoria física no se somete al presupuesto de LOD visual. Antes, el
-   // early-return de worldEntityVisualDue podía congelar la posición del ave cuando
-   // la escena estaba bajo carga; solo las poses/ajustes secundarios se pueden espaciar.
-   const visualDue=worldEntityVisualDue(b,b.root.position.x,b.root.position.z);
+   if(!worldEntityVisualDue(b,b.root.position.x,b.root.position.z))return;
    const a=elapsed*b.speed+b.phase,bank=Math.sin(a*1.2)*.12;
+   // Las capturas de diagnóstico duran varios segundos en SwiftShader. Fijar solo la
+   // trayectoria evita que el sujeto abandone el encuadre; el clip esquelético continúa.
    if(b.capturePinned!==true){
     b.root.position.x=Math.cos(a)*b.radius-36;
     b.root.position.z=Math.sin(a)*b.radius-18;
     b.root.position.y=b.alt+Math.sin(a*2+b.phase)*.72+Math.sin(elapsed*.41+b.phase)*.12;
     b.root.rotation.y=-a+Math.PI/2;b.root.rotation.z=bank;
    }
-   if(!visualDue)return;
    if(b.procedural){b.left.rotation.z=-.10-Math.sin(elapsed*7+b.phase)*.34;b.right.rotation.z=.10+Math.sin(elapsed*7+b.phase)*.34;}
    else if(b.animation)b.animation.speedRatio=.90+.18*Math.sin(elapsed*1.5+b.phase);
   });
