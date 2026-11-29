@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const assert = require('node:assert/strict');
 
 const workflow = fs.readFileSync('.github/workflows/game-runtime-acceptance.yml', 'utf8');
+const game = fs.readFileSync('index.html', 'utf8');
 const smoke = fs.readFileSync('scripts/player-startup-smoke.mjs', 'utf8');
 const dialogueRuntime = fs.readFileSync('scripts/npc-dialogue-runtime.js', 'utf8');
 const startupReadiness = fs.readFileSync('scripts/startup-readiness-core.cjs', 'utf8');
@@ -162,6 +163,12 @@ assert.match(smoke, /offlineReload\.startupWaitDiagnostic/);
 assert.match(startupReadiness, /recorder\.playerModelReady === true/);
 assert.match(startupReadiness, /player\.fallbackVisible === false/);
 assert.match(startupReadiness, /resourceGate\.ready === true/);
+assert.ok(game.includes("fauna:'queued-after-entry'") &&
+  game.includes("window.__elSinNombreStartupSmoke.worldReady=true") &&
+  game.includes("requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna))") &&
+  game.includes("loading-after-entry") &&
+  !game.includes("await Promise.allSettled(faunaTasks.map(task=>task.promise))"),
+  'Optional wildlife and gull GLBs must be scheduled after worldReady, never awaited as a campaign-startup gate.');
 assert.match(smoke, /automatedVisualAcceptance: false/,
   'Visible NPC dialogue acceptance must remain with the player.'); 
 assert.doesNotMatch(smoke, /npcDialogueApproach|npcDialogueVisibilityWait|__ELSN_NPC_DIALOGUE_SMOKE_RESTORE__/,
