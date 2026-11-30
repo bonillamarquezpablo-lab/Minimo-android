@@ -1046,7 +1046,7 @@
     ].join("");
     $("wbReportFindings").innerHTML = findings;
     renderPerformanceDiagnosis(report,summary);
-    renderWorldEvidence(report.finalWorldInspection || null);
+    renderWorldEvidence(report.finalWorldInspection && report.finalWorldInspection.mode !== "on-demand-only" ? report.finalWorldInspection : null);
     renderSpecialistIntelligence(intelligence);
     reportComparison(report,previousReport);
     renderCorrelations(report,{p95,renderCpu,worldCpu,gpuValues,grass,shadows,meshCounts,vertices});
