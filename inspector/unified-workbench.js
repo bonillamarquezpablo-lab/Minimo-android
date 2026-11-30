@@ -624,16 +624,17 @@
     const cautions = $("wbPatrolCautions");
     if (!meta || !summary || !host || !cautions) return;
     if (!patrol) {
-      meta.textContent = error || "Todavía no hay un recorrido publicado. Puedes iniciar uno desde el enlace inferior.";
+      meta.textContent = error || "Todavía no hay una observación publicada. Puedes iniciar una desde el enlace inferior.";
       summary.replaceChildren();
-      host.innerHTML = '<p>No hay datos independientes de patrulla disponibles. El informe de tus partidas sigue funcionando por separado.</p>';
+      host.innerHTML = '<p>No hay datos independientes de observación disponibles. El informe de tus partidas sigue funcionando por separado.</p>';
       cautions.replaceChildren();
       return;
     }
     meta.textContent = "Build " + patrol.build + " · " + (patrol.finishedAt ? niceDate(patrol.finishedAt) : "fecha no disponible") +
       " · " + patrol.renderer;
     summary.innerHTML =
-      '<span><strong>' + esc(patrol.world.visitedIslands ?? "—") + '/' + esc(patrol.world.expectedIslands ?? "—") + '</strong> islas recorridas</span>' +
+      '<span><strong>' + esc(patrol.world.observedIslands ?? patrol.world.visitedIslands ?? "—") + '/' + esc(patrol.world.expectedIslands ?? "—") + '</strong> puntos de cámara observados</span>' +
+      '<span><strong>' + esc(patrol.world.physicalRouteComplete === true ? "Verificada" : "Sin probar") + '</strong> ruta física de NPC</span>' +
       '<span><strong>' + esc(patrol.issueCount) + '</strong> avisos o fallos registrados</span>' +
       '<span><strong>' + esc(patrol.missingCount) + '</strong> comprobaciones pendientes</span>';
     host.innerHTML = patrol.agents.map(agent => {

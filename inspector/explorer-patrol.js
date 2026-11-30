@@ -19,9 +19,9 @@
     grassInstances: ['Matas/instancias de hierba', '', 0],
     grassBatches: ['Lotes de hierba', '', 0],
     drawCalls: ['Draw calls', '', 0],
-    worldUpdateMs: ['Actualización del mundo', ' ms', 2],
-    renderCpuMs: ['Preparación del render', ' ms', 2],
-    frameTimeP95Ms: ['Frame time p95', ' ms', 2],
+    worldUpdateMs: ['Actualización del mundo (CI)', ' ms', 2],
+    renderCpuMs: ['Preparación del render (CI)', ' ms', 2],
+    frameTimeP95Ms: ['Frame time p95 (SwiftShader)', ' ms', 2],
     structuresMeasured: ['Estructuras con medida', '', 0],
     activityCount: ['Actividades registradas', '', 0],
     inventoryCount: ['Objetos de inventario', '', 0],
@@ -65,14 +65,19 @@
   }
   function render(report) {
     const status = report.verdict || 'unknown';
-    const names = { passed: 'Patrulla completada', partial: 'Patrulla parcial', 'issues-found': 'Incidencias detectadas', failed: 'Ejecución fallida', 'not-run': 'Pendiente' };
+    const names = { passed: 'Observación completada', partial: 'Observación parcial', 'issues-found': 'Incidencias detectadas', failed: 'Ejecución fallida', 'not-run': 'Pendiente' };
     $('patrolState').textContent = names[status] || 'Estado desconocido';
     $('patrolState').className = 'patrol-overall-state ' + (status === 'issues-found' || status === 'failed' ? 'critical' : status === 'passed' ? 'ok' : 'warning');
+    const world = report.world || {};
+    const observed = world.observedIslands ?? world.visitedIslands ?? 0;
+    const physicalRoute = world.physicalRouteComplete === true ? ' · ruta física de NPC verificada' : ' · ruta física de NPC sin probar';
     $('patrolMeta').textContent = 'Informe: ' + (report.finishedAt ? new Date(report.finishedAt).toLocaleString('es-ES') : 'sin finalizar') +
-      ' · ' + (report.world?.visitedIslands ?? 0) + '/' + (report.world?.expectedIslands ?? 13) + ' islas recorridas' +
+      ' · ' + observed + '/' + (world.expectedIslands ?? 13) + ' puntos de cámara observados' + physicalRoute +
       (report.build ? ' · versión ' + report.build : '');
     $('patrolRenderer').textContent = report.renderer || 'Entorno no declarado';
-    $('patrolCaveat').textContent = (report.limitations || []).join(' ');
+    const limitations = Array.isArray(report.limitations) ? report.limitations.slice() : [];
+    if (world.physicalRouteComplete !== true) limitations.push('Locomoción física de NPCs: no probada en esta ejecución.');
+    $('patrolCaveat').textContent = limitations.join(' ');
     $('patrolAgents').innerHTML = (report.agents || []).map(renderAgent).join('') ||
       '<div class="patrol-empty">La ejecución todavía no ha publicado agentes.</div>';
     $('patrolReportJson').textContent = JSON.stringify(report, null, 2);
@@ -107,7 +112,7 @@
       $('patrolState').textContent = 'Sin informe disponible';
       $('patrolState').className = 'patrol-overall-state warning';
       $('patrolMeta').textContent = error.message;
-      $('patrolAgents').innerHTML = '<div class="patrol-empty">La primera patrulla aparecerá aquí cuando termine una ejecución de GitHub Actions.</div>';
+      $('patrolAgents').innerHTML = '<div class="patrol-empty">La primera observación aparecerá aquí cuando termine una ejecución de GitHub Actions.</div>';
     } finally {
       busy = false;
       $('patrolRefresh').disabled = false;

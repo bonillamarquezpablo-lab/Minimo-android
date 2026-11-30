@@ -19,8 +19,9 @@ const report = {
   renderer: 'Chromium headless + ANGLE SwiftShader',
   query: '?test=1',
   run: { id: RUN_ID, url: RUN_URL, branch: process.env.GITHUB_REF_NAME || null, sha: process.env.GITHUB_SHA || null },
-  world: { expectedIslands: 13, visitedIslands: 0, islands: [] },
+  world: { expectedIslands: 13, observedIslands: 0, visitedIslands: 0, observationMode: 'camera-observation', physicalRouteSupported: false, physicalRouteTested: false, physicalRouteComplete: false, islands: [] },
   startup: null,
+  gameplay: null,
   audioNetwork: { requests: [], responses: [], failures: [] },
   agents: [],
   limitations: [
@@ -143,7 +144,8 @@ async function observeIsland(page, island) {
     };
     api.setCamera(camera);
     if (typeof api.setWaterState === 'function') api.setWaterState({ time: 37, tide: 'natural' });
-    if (typeof api.render === 'function') api.render();
+    // setCamera changes the test camera synchronously. A forced Babylon render here
+    // would add 13 diagnostic-only full-scene renders and contaminate frame timings.
     const actual = typeof api.sceneViewSnapshot === 'function' ? api.sceneViewSnapshot() : null;
     const close = (a, b) => Number.isFinite(Number(a)) && Number.isFinite(Number(b)) && Math.abs(Number(a) - Number(b)) <= 0.25;
     const actualCamera = actual?.camera || null;
@@ -151,26 +153,12 @@ async function observeIsland(page, island) {
     const cameraVerified = !!actualCamera && !!actualTarget &&
       close(actualCamera.x, camera.x) && close(actualCamera.y, camera.y) && close(actualCamera.z, camera.z) &&
       close(actualTarget.x, camera.targetX) && close(actualTarget.y, camera.targetY) && close(actualTarget.z, camera.targetZ);
-    const health = typeof window.getGameHealthDebug === 'function' ? window.getGameHealthDebug() : null;
-    const runtime = health?.runtime || {};
     const diagnostics = typeof api.diagnostics === 'function' ? api.diagnostics() : null;
     const water = typeof window.__elSinNombreWaterDebugSnapshot === 'function' ? window.__elSinNombreWaterDebugSnapshot() : null;
     return {
       island: { index: island.index, name: island.name, x: island.x, z: island.z, radius },
       observationPoint: camera,
       cameraVerified,
-      runtime: {
-        fps: runtime.fps ?? null,
-        frameTimingMs: runtime.frameTimingMs ?? null,
-        drawCalls: runtime.drawCalls ?? null,
-        worldUpdateMs: runtime.worldUpdateMs ?? null,
-        renderCpuMs: runtime.renderCpuMs ?? null,
-        grassInstances: runtime.grassInstances ?? null,
-        grassBatches: runtime.grassBatches ?? null,
-        grassDebugClumpCount: runtime.grassDebugClumpCount ?? null,
-        grassDebugBatchCount: runtime.grassDebugBatchCount ?? null,
-        grassByIsland: runtime.grassByIsland ?? runtime.grassInstancesByIsland ?? null
-      },
       coast: diagnostics?.coast ?? null,
       water,
       sceneView: actual || null
@@ -443,15 +431,32 @@ async function main() {
     await startGame(page);
     const boot = await readGameBoot(page);
     report.build = boot.build;
+    report.gameplay = await page.evaluate(() => {
+      const health = window.getGameHealthDebug?.() || null;
+      const intro = document.querySelector('#intro');
+      return {
+        gameRunning: document.body.classList.contains('game-running'),
+        gameStarted: typeof health?.gameStarted === 'boolean' ? health.gameStarted : null,
+        introHidden: intro?.getAttribute('aria-hidden') === 'true',
+        bodyClass: document.body.className
+      };
+    });
+    if (!report.gameplay.gameRunning || report.gameplay.gameStarted === false) {
+      throw new Error('La observación comenzó fuera de una partida activa: ' + JSON.stringify(report.gameplay));
+    }
     const islands = boot.islands.filter(island => Number.isFinite(island.x) && Number.isFinite(island.z));
     if (islands.length !== 13) report.failures.push({ phase: 'island-roster', expected: 13, actual: islands.length });
     const global = await collectGlobalSensors(page);
+    report.world.physicalRouteSupported = global.movementSupported === true;
     for (const island of islands) {
       try {
         const observation = await observeIsland(page, island);
         if (!observation.cameraVerified) throw new Error('El motor no confirmó la cámara en las coordenadas solicitadas.');
         report.world.islands.push(observation);
-        report.world.visitedIslands++;
+        report.world.observedIslands++;
+        // Legacy alias retained for older Inspector consumers; it counts camera
+        // confirmations, not physical NPC visits.
+        report.world.visitedIslands = report.world.observedIslands;
       } catch (error) {
         report.failures.push({ phase: 'island-observation', islandIndex: island.index, error: String(error?.message || error) });
       }
@@ -462,7 +467,8 @@ async function main() {
     report.agents.forEach(agent => { agent.patrol = { type: 'camera-observation', visits: route.length, route }; });
     const confirmedIssues = report.agents.reduce((count, agent) => count + agent.issues.length, 0);
     const incompleteAgents = report.agents.filter(agent => agent.status === 'incomplete').length;
-    report.verdict = report.failures.length || confirmedIssues ? 'issues-found' : incompleteAgents ? 'partial' : 'passed';
+    const physicalRoutePending = report.world.physicalRouteTested !== true || report.world.physicalRouteComplete !== true;
+    report.verdict = report.failures.length || confirmedIssues ? 'issues-found' : incompleteAgents || physicalRoutePending ? 'partial' : 'passed';
     if (report.pageErrors.length || report.consoleErrors.length) {
       report.verdict = report.verdict === 'passed' ? 'partial' : report.verdict;
     }
@@ -474,7 +480,7 @@ async function main() {
     writeReport();
     if (browser) await browser.close().catch(() => {});
     console.log('[EXPLORER_PATROL_RESULT] ' + JSON.stringify({
-      verdict: report.verdict, visitedIslands: report.world.visitedIslands,
+      verdict: report.verdict, observedIslands: report.world.observedIslands, visitedIslands: report.world.visitedIslands,
       issues: report.agents.reduce((n, agent) => n + agent.issues.length, 0),
       incompleteAgents: report.agents.filter(agent => agent.status === 'incomplete').length,
       report: OUT

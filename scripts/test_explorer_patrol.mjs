@@ -6,12 +6,16 @@ const workflow = fs.readFileSync('.github/workflows/explorer-patrol.yml', 'utf8'
 const publisher = fs.readFileSync('scripts/publish-explorer-patrol.mjs', 'utf8');
 const dashboard = fs.readFileSync('inspector/explorer-patrol.js', 'utf8');
 const inspectorHtml = fs.readFileSync('inspector/index.html', 'utf8');
+const unifiedWorkbench = fs.readFileSync('inspector/unified-workbench.js', 'utf8');
 const gameHtml = fs.readFileSync('index.html', 'utf8');
 const startupGuard = fs.readFileSync('scripts/test_startup_guard.cjs', 'utf8');
 
 assert.match(patrol, /\?test=1/);
 assert.match(patrol, /window\.__ELSN_TEST__/);
 assert.match(patrol, /api\.setCamera\(camera\)/);
+assert.doesNotMatch(patrol, /api\.render\(\)/, 'Camera-only observations must not force full-scene renders that distort frame telemetry.');
+assert.match(patrol, /observedIslands/);
+assert.match(patrol, /physicalRouteTested: false/);
 assert.ok(patrol.includes("page.locator('#intro.open').waitFor("));
 assert.match(patrol, /await newGame\.waitFor\(\{ state: 'visible'/);
 assert.match(patrol, /sceneViewSnapshot/);
@@ -38,6 +42,12 @@ assert.match(patrol, /const movementSupported = \['walkRoute','moveNpcAlongPath'
 assert.match(patrol, /global\.movementSupported === true/);
 assert.doesNotMatch(patrol, /typeof window\.__ELSN_TEST__\?\.\[name\]/);
 assert.match(patrol, /camera-observation/);
+assert.match(inspectorHtml, /observan puntos de cámara/);
+assert.match(inspectorHtml, /no mueve personajes/);
+assert.match(dashboard, /puntos de cámara observados/);
+assert.match(dashboard, /Frame time p95 \(SwiftShader\)/);
+assert.match(unifiedWorkbench, /puntos de cámara observados/);
+assert.match(unifiedWorkbench, /ruta física de NPC/);
 assert.match(patrol, /grassByIsland/);
 assert.match(patrol, /No se observaron pisadas húmedas/);
 assert.match(patrol, /no se ha simulado locomoción/);

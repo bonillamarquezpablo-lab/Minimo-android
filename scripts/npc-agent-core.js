@@ -478,7 +478,13 @@
     const limitations = (Array.isArray(report.limitations) ? report.limitations : []).slice(0, 12)
       .map(value => bounded(value, 300));
     const expectedIslands = finiteMetric(report.world && report.world.expectedIslands);
-    const visitedIslands = finiteMetric(report.world && report.world.visitedIslands);
+    const observedIslands = finiteMetric(report.world && (report.world.observedIslands ?? report.world.visitedIslands));
+    const visitedIslands = observedIslands; // Legacy alias: verified camera observations only.
+    const observationCoverageComplete = expectedIslands !== null && observedIslands !== null &&
+      expectedIslands > 0 && observedIslands >= expectedIslands;
+    const physicalRouteSupported = report.world && report.world.physicalRouteSupported === true;
+    const physicalRouteTested = report.world && report.world.physicalRouteTested === true;
+    const physicalRouteComplete = report.world && report.world.physicalRouteComplete === true;
     const sameBuild = currentBuild && report.build ? String(currentBuild) === String(report.build) : null;
     const renderer = bounded(report.renderer || "Entorno no declarado", 160);
     const isSoftwareRenderer = /swiftshader|software|llvmpipe/i.test(renderer);
@@ -497,8 +503,11 @@
       startedAt: bounded(report.startedAt, 40) || null,
       finishedAt: bounded(report.finishedAt, 40) || null,
       world: {
-        expectedIslands, visitedIslands,
-        coverageComplete: expectedIslands !== null && visitedIslands !== null && expectedIslands > 0 && visitedIslands >= expectedIslands
+        expectedIslands, observedIslands, visitedIslands,
+        observationMode: bounded(report.world && report.world.observationMode || "camera-observation", 40),
+        observationCoverageComplete,
+        coverageComplete: observationCoverageComplete,
+        physicalRouteSupported, physicalRouteTested, physicalRouteComplete
       },
       sameBuild,
       softwareRenderer: isSoftwareRenderer,
@@ -509,8 +518,9 @@
       cautions: [
         sameBuild === false ? "Esta patrulla corresponde al build " + bounded(report.build, 40) + ", no al build actual " + bounded(currentBuild, 40) + ". Sus hallazgos se muestran como evidencia independiente." : "",
         sameBuild === null ? "No se conoce el build de la partida actual; no se puede confirmar que ambas mediciones correspondan a la misma versión." : "",
-        isSoftwareRenderer ? "La patrulla utilizó " + renderer + ". Sus tiempos de FPS y render no representan la GPU Adreno ni la fluidez real del móvil." : "",
-        "La patrulla mueve una cámara de prueba en un entorno aislado; no equivale a una partida normal ni a una ruta física recorrida por NPCs.",
+        isSoftwareRenderer ? "La observación utilizó " + renderer + ". Sus tiempos de FPS y render no representan la GPU Adreno ni la fluidez real del móvil." : "",
+        observationCoverageComplete ? "13/13 significa que se verificaron puntos de cámara; no demuestra desplazamiento físico de NPCs." : "",
+        "La observación mueve una cámara de prueba en un entorno aislado; no equivale a una ruta física recorrida por NPCs.",
         "Los nombres y especialidades de esta patrulla se conservan tal como fueron publicados; no se reasignan automáticamente a las especialidades del análisis de partida."
       ].filter(Boolean)
     };
