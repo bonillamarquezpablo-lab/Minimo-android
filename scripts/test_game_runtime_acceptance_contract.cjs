@@ -63,6 +63,10 @@ assert.ok(smoke.includes('manifest.instancingDiagnostics=instancingDiagnostics')
   smoke.includes('visibleRockInstances===instancingDiagnostics.rocks.instanceMeshes') &&
   smoke.includes('perTreeGlbClones===0'),
   'Real gameplay acceptance must verify visible shared tree/rock instances and parked immutable source templates with source-owned visibility preserved.');
+assert.ok(smoke.includes('manifest.requestFailures.push') &&
+  smoke.includes('const offlineFailureStart = manifest.requestFailures.length') &&
+  smoke.includes('manifest.offlineReload.offlineFailedRequests = manifest.requestFailures.slice(offlineFailureStart)'),
+  'Offline acceptance must preserve exact failed resource URLs and failure reasons, not only generic console messages.');
 assert.ok(smoke.includes("process.env.PLAYER_TEST_SKIP_OFFLINE_FULL_RESTART === 'true'") &&
   smoke.includes("mode: 'offline-service-worker-cache-smoke'") &&
   smoke.includes('const assetProbe = assetKeys.find') &&
