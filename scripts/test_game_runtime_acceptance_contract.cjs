@@ -15,6 +15,20 @@ assert.ok(serviceWorker.includes('"./assets/vendor/babylon.js"') &&
   serviceWorker.includes('"./assets/vendor/babylonjs.loaders.min.js"') &&
   serviceWorker.includes('"./assets/vendor/meshopt_decoder.js"'),
   'The offline shell must precache Babylon core, glTF loader and meshopt.');
+assert.ok(serviceWorker.includes('"./scripts/npc-dialogue-core.js"') &&
+  serviceWorker.includes('"./scripts/npc-dialogue-runtime.js"') &&
+  serviceWorker.includes('url.pathname.endsWith("/scripts/npc-dialogue-core.js")') &&
+  serviceWorker.includes('url.pathname.endsWith("/scripts/npc-dialogue-runtime.js")'),
+  'The offline shell must precache and serve both NPC dialogue modules.');
+assert.ok(serviceWorker.includes('"./assets/asset-manifest.json"') &&
+  serviceWorker.includes('"./assets/audio/menu/winter_s_final_toll.mp3"') &&
+  serviceWorker.includes('"./assets/audio/gameplay/the_weight_of_empire.mp3"'),
+  'The asset manifest and both soundtrack tracks must be available from the offline shell cache.');
+const soundtrackShellRoute=serviceWorker.indexOf('if (url.pathname.endsWith("/assets/asset-manifest.json")');
+const genericAssetsRoute=serviceWorker.indexOf('if (url.pathname.includes("/assets/"))');
+assert.ok(soundtrackShellRoute>=0&&genericAssetsRoute>soundtrackShellRoute&&
+  serviceWorker.slice(soundtrackShellRoute,genericAssetsRoute).includes('cacheFirst(request, SHELL_CACHE)'),
+  'The offline manifest and soundtrack route must use SHELL_CACHE before generic assets.');
 assert.ok(serviceWorker.includes('url.pathname.endsWith("/assets/vendor/babylon.js")') &&
   serviceWorker.includes('cacheFirst(request, SHELL_CACHE)'),
   'Offline startup must resolve the engine from the service worker shell cache.');
