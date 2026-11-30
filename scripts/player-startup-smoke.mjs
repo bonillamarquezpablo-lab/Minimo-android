@@ -1948,6 +1948,26 @@ async function main() {
         entry.name.startsWith('el-sin-nombre-assets-'));
       assert.ok(offlineAssetCache && offlineAssetCache.entries > 0,
         'La caché de recursos desapareció en el reinicio offline.');
+      const offlineRequiredResources = await page.evaluate(async () => {
+        const paths = [
+          './scripts/npc-dialogue-core.js',
+          './scripts/npc-dialogue-runtime.js',
+          './assets/asset-manifest.json',
+          './assets/audio/menu/winter_s_final_toll.mp3',
+          './assets/audio/gameplay/the_weight_of_empire.mp3'
+        ];
+        return Promise.all(paths.map(async path => {
+          try {
+            const response = await fetch(new URL(path, location.href).toString(), { cache: 'no-store' });
+            return { path, status: response.status, ok: response.ok, bytes: Number(response.headers.get('content-length')) || null };
+          } catch (error) {
+            return { path, status: 0, ok: false, error: String(error && error.message || error) };
+          }
+        }));
+      });
+      manifest.offlineReload.requiredResources = offlineRequiredResources;
+      assert.ok(offlineRequiredResources.every(item => item.ok && item.status === 200),
+        'Faltan recursos del diálogo NPC, manifiesto o bandas sonoras en la caché offline: ' + JSON.stringify(offlineRequiredResources));
       manifest.offlineReload.worldReady = true;
       manifest.offlineReload.durationMs = Number((performance.now() - offlineStartedAt).toFixed(1));
       manifest.offlineReload.bodyClass = await page.locator('body').getAttribute('class');
