@@ -14,6 +14,15 @@ const barrier=html.slice(start,ready);
 assert.ok(sw.includes('"./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7"') &&
   sw.includes('"./scripts/npc-village-brain-core.js"'),
   'The NPC brain module must be cached under both observed request URLs for offline boot.');
+assert.ok(sw.includes('"./scripts/npc-dialogue-core.js"') &&
+  sw.includes('"./scripts/npc-dialogue-runtime.js"') &&
+  sw.includes('url.pathname.endsWith("/scripts/npc-dialogue-core.js")') &&
+  sw.includes('url.pathname.endsWith("/scripts/npc-dialogue-runtime.js")'),
+  'NPC dialogue modules must be served from SHELL_CACHE after an offline restart.');
+assert.ok(sw.includes('"./assets/asset-manifest.json"') &&
+  sw.includes('"./assets/audio/menu/winter_s_final_toll.mp3"') &&
+  sw.includes('"./assets/audio/gameplay/the_weight_of_empire.mp3"'),
+  'The asset manifest and both soundtrack tracks must be precached for offline play.');
 
 // The generated game runtime is installed in SHELL_CACHE; its fetch route must win before generic /assets/ requests.
 const runtimeCacheRoute = sw.indexOf('if (url.pathname.includes("/assets/runtime/"))');
@@ -221,9 +230,14 @@ assert.match(sw,/contentType\.includes\("text\/html"\)/);
  for(const path of preloadPaths.filter(path=>path!=='./assets/asset-manifest.json')){
   assert.ok(sw.includes(path),'El recurso ligero debe formar parte de la caché compartida offline: '+path);
  }
- assert.ok(sw.includes('url.pathname.includes("/assets/")'),
-  'El manifiesto debe quedar atendido por la caché de recursos del service worker.');
+ const offlineShellAssetRoute=sw.indexOf('if (url.pathname.endsWith("/assets/asset-manifest.json")');
+ const genericAssetsRoute=sw.indexOf('if (url.pathname.includes("/assets/"))');
+ assert.ok(offlineShellAssetRoute>=0&&genericAssetsRoute>offlineShellAssetRoute&&
+  sw.slice(offlineShellAssetRoute,genericAssetsRoute).includes('cacheFirst(request, SHELL_CACHE)'),
+  'El manifiesto y las dos bandas sonoras deben servirse desde SHELL_CACHE antes de la ruta genérica de assets.');
  assert.ok(sw.includes('./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7')&&sw.includes('url.pathname.endsWith("/scripts/npc-village-brain-core.js")')&&
+  sw.includes('url.pathname.endsWith("/scripts/npc-dialogue-core.js")')&&
+  sw.includes('url.pathname.endsWith("/scripts/npc-dialogue-runtime.js")')&&
   sw.includes('url.pathname.endsWith("/scripts/npc-dialogue.css")'),
   'Los módulos ligeros precargados deben servirse desde SHELL_CACHE, no solo figurar en la lista de instalación.');
 
