@@ -23,6 +23,11 @@ assert.ok(sw.includes('"./assets/asset-manifest.json"') &&
   sw.includes('"./assets/audio/menu/winter_s_final_toll.mp3"') &&
   sw.includes('"./assets/audio/gameplay/the_weight_of_empire.mp3"'),
   'The asset manifest and both soundtrack tracks must be precached for offline play.');
+assert.ok(sw.includes('"./assets/textures/sand-color.jpg"') &&
+  sw.includes('"./assets/textures/sand-normal-gl.jpg"') &&
+  sw.includes('"./assets/textures/sand-roughness.jpg"') &&
+  sw.includes('"./assets/environmentSpecular.env"'),
+  'The terrain color, normal, roughness and environment textures must be precached for offline visual fidelity.');
 
 // The generated game runtime is installed in SHELL_CACHE; its fetch route must win before generic /assets/ requests.
 const runtimeCacheRoute = sw.indexOf('if (url.pathname.includes("/assets/runtime/"))');
@@ -233,7 +238,11 @@ assert.match(sw,/contentType\.includes\("text\/html"\)/);
  const offlineShellAssetRoute=sw.indexOf('if (url.pathname.endsWith("/assets/asset-manifest.json")');
  const genericAssetsRoute=sw.indexOf('if (url.pathname.includes("/assets/"))');
  assert.ok(offlineShellAssetRoute>=0&&genericAssetsRoute>offlineShellAssetRoute&&
-  sw.slice(offlineShellAssetRoute,genericAssetsRoute).includes('cacheFirst(request, SHELL_CACHE)'),
+  sw.slice(offlineShellAssetRoute,genericAssetsRoute).includes('cacheFirst(request, SHELL_CACHE)') &&
+  sw.slice(offlineShellAssetRoute,genericAssetsRoute).includes('url.pathname.endsWith("/assets/textures/sand-color.jpg")') &&
+  sw.slice(offlineShellAssetRoute,genericAssetsRoute).includes('url.pathname.endsWith("/assets/textures/sand-normal-gl.jpg")') &&
+  sw.slice(offlineShellAssetRoute,genericAssetsRoute).includes('url.pathname.endsWith("/assets/textures/sand-roughness.jpg")') &&
+  sw.slice(offlineShellAssetRoute,genericAssetsRoute).includes('url.pathname.endsWith("/assets/environmentSpecular.env")'),
   'El manifiesto y las dos bandas sonoras deben servirse desde SHELL_CACHE antes de la ruta genérica de assets.');
  assert.ok(sw.includes('./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7')&&sw.includes('url.pathname.endsWith("/scripts/npc-village-brain-core.js")')&&
   sw.includes('url.pathname.endsWith("/scripts/npc-dialogue-core.js")')&&
