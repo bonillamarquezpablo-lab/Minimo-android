@@ -15,9 +15,9 @@
   const MAX_STORED_SESSIONS = 20;
   const RECOVERY_STORAGE_KEY = "elsn-game-session-recovery-v1";
   const MAX_RECOVERY_SAMPLES = 24;
-  const IDLE_SAMPLE_MIN_BUDGET_MS = 8;
-  const IDLE_PERSIST_MIN_BUDGET_MS = 6;
-  const IDLE_FINALIZE_MIN_BUDGET_MS = 12;
+  const IDLE_SAMPLE_MIN_BUDGET_MS = 12;
+  const IDLE_PERSIST_MIN_BUDGET_MS = 8;
+  const IDLE_FINALIZE_MIN_BUDGET_MS = 16;
   const MAX_RECORDED_SAMPLE_READS = 240;
   const state = { db: null, opening: null, session: null, sampleTimer: null, persistTimer: null, monitorTimer: null, starting: false, saving: false, sampleQueued: false, sampleHandle: null, sampleHandleKind: null, persistQueued: false, persistHandle: null, persistHandleKind: null, finalizeQueued: false, finalizeHandle: null, finalizeHandleKind: null, sessionStartedPerformanceAt: 0, longTaskObserver: null };
 
@@ -920,7 +920,7 @@
     if (!recorder || duration === null) return;
     recorder.sampleReadTotalMs = Number((recorder.sampleReadTotalMs + duration).toFixed(2));
     recorder.sampleReadMaximumMs = Math.max(recorder.sampleReadMaximumMs, duration);
-    if (duration > 8) recorder.sampleReadOverBudgetCount++;
+    if (duration > IDLE_SAMPLE_MIN_BUDGET_MS) recorder.sampleReadOverBudgetCount++;
     recorder.sampleReadDurationsMs.push(Number(duration.toFixed(2)));
     if (recorder.sampleReadDurationsMs.length > MAX_RECORDED_SAMPLE_READS) recorder.sampleReadDurationsMs.shift();
   }
@@ -1783,7 +1783,7 @@
       if (!current || current.status !== "finalizing") return;
       const remaining = deadline && typeof deadline.timeRemaining === "function"
         ? number(deadline.timeRemaining()) : null;
-      if (remaining !== null && remaining < IDLE_FINALIZE_MIN_BUDGET_MS) {
+      if (remaining !== null && remaining < IDLE_FINALIZE_MIN_BUDGET_MS && !(deadline && deadline.didTimeout)) {
         current.recorder.skippedFinalizeWindows++;
         queueIdleFinalize();
         return;
@@ -1833,15 +1833,14 @@
         reason: "La captura completa de la escena se omite durante pagehide para evitar serialización síncrona pesada."
       };
       stopSessionDiagnostics();
-      // Emergency persistence is compact; the full diagnosis is not calculated while unloading.
-      writeRecoverySnapshot(current);
-      const saved = await saveSession();
-      if (!saved) writeRecoverySnapshot(current);
+      // Emergency persistence is compact and synchronous. Do not enqueue a full IndexedDB
+      // structured-clone while the page is unloading; the Inspector reconciles this snapshot later.
+      const recoverySnapshotWritten = writeRecoverySnapshot(current);
       if (state.session === current) {
         window.__ELSN_SESSION_RECORDER_STATUS__ = {
           active: false, finalizing: false, sessionId: current.sessionId,
           sampleCount: current.sampleCount, status: current.status, summary: null,
-          recoverySnapshotWritten: true
+          recoverySnapshotWritten
         };
         state.session = null;
         state.sessionStartedPerformanceAt = 0;
