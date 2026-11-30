@@ -1786,6 +1786,7 @@ async function main() {
       await context.setOffline(false);
     } else if (secureOrigin) {
       const offlineStartedAt = performance.now();
+      const offlineFailureStart = manifest.requestFailures.length;
       manifest.offlineReload = { enabled: true, navigation: 'pending', worldReady: false };
       await context.setOffline(true);
       // Do not reload the gameplay tab in place: its renderer may still be busy with the
