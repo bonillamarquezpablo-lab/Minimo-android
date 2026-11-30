@@ -15,6 +15,13 @@ assert.ok(sw.includes('"./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7"
   sw.includes('"./scripts/npc-village-brain-core.js"'),
   'The NPC brain module must be cached under both observed request URLs for offline boot.');
 
+// The generated game runtime is installed in SHELL_CACHE; its fetch route must win before generic /assets/ requests.
+const runtimeCacheRoute = sw.indexOf('if (url.pathname.includes("/assets/runtime/"))');
+const genericAssetCacheRoute = sw.indexOf('if (url.pathname.includes("/assets/"))');
+assert.ok(runtimeCacheRoute >= 0 && genericAssetCacheRoute > runtimeCacheRoute &&
+  sw.slice(runtimeCacheRoute, genericAssetCacheRoute).includes('cacheFirst(request, SHELL_CACHE)'),
+  'The versioned main game runtime must be served from SHELL_CACHE before the generic ASSET_CACHE route, or offline HTML will load without game code.');
+
 // The full world is hidden behind the loading panel until mandatory assets and scene readiness resolve.
 // Keep the browser event loop available for sequential GLB imports and requestAnimationFrame yields;
 // do not run the expensive 5k-mesh scene render while the player cannot see it.
