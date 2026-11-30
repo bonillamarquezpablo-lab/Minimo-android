@@ -86,7 +86,7 @@ const report = {
   persistIntervalMs: 10000,
   samples,
   longTaskObserverSupported: true,
-  recorder: { mode: "idle-only", minimumIdleBudgetMs: 8, sampleAttempts: 18, successfulSamples: 16, emptyReads: 2, skippedIdleWindows: 4, sampleReadDurationsMs: [1.2,1.5,1.8,2.1,2.4,3.0], sampleReadTotalMs: 12, sampleReadMaximumMs: 3, sampleReadOverBudgetCount: 0, persistenceMode: "indexeddb-idle", persistenceAttempts: 3, finalizationMode: "post-session-idle", finalizationBuildMs: 4.2, skippedFinalizeWindows: 1, automaticWorldInspection: false, perFrameHooks: 0 },
+  recorder: { mode: "idle-only", minimumIdleBudgetMs: 12, sampleAttempts: 18, successfulSamples: 16, emptyReads: 2, skippedIdleWindows: 4, sampleReadDurationsMs: [1.2,1.5,1.8,2.1,2.4,3.0], sampleReadTotalMs: 12, sampleReadMaximumMs: 3, sampleReadOverBudgetCount: 0, persistenceMode: "indexeddb-idle", persistenceAttempts: 3, finalizationMode: "post-session-idle", finalizationBuildMs: 4.2, skippedFinalizeWindows: 1, automaticWorldInspection: false, perFrameHooks: 0 },
   longTasks: [
     { capturedAt: samples[8].capturedAt, durationMs: 124.5, attribution: [{ name: "npc-dialogue-runtime.js" }] },
     { capturedAt: samples[11].capturedAt, durationMs: 24, attribution: [] }
@@ -105,7 +105,7 @@ const summary = sandbox.buildSessionSummaryForTest(report);
 const diagnosis = summary.performanceDiagnosis;
 assert.ok(diagnosis, "Every new post-match JSON must include a structured performance diagnosis.");
 assert.equal(summary.reportingImpact.captureMode, "idle-only");
-assert.equal(summary.reportingImpact.minimumIdleBudgetMs, 8);
+assert.equal(summary.reportingImpact.minimumIdleBudgetMs, 12);
 assert.equal(summary.reportingImpact.skippedIdleWindows, 4);
 assert.equal(summary.reportingImpact.perFrameHooks, 0);
 assert.equal(summary.reportingImpact.automaticWorldInspection, false);
