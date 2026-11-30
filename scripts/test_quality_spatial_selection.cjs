@@ -42,7 +42,7 @@ for(const marker of [
   'mesh.alwaysSelectAsActiveMesh',
   'mesh.skeleton||mesh.morphTargetManager||Number(mesh.billboardMode)>0',
   'mesh.computeWorldMatrix()',
-  'mesh.isInFrustum(scene.frustumPlanes)',
+  'mesh.isInFrustum(frustumPlanes)',
   'scene.skipFrustumClipping',
   'Promise.resolve().then(()=>buildSpatialSelectionOctree())',
   'meshSelectionDynamicFrustumEnabled:spatialSelectionStats.dynamicFilterEnabled',
@@ -144,7 +144,7 @@ assert.ok(builder.includes('mesh.skeleton||mesh.morphTargetManager||Number(mesh.
 assert.ok(dynamicFilterSource.includes('group.lastRenderId!==currentRenderId||group.lastCamera!==scene.activeCamera') &&
   dynamicFilterSource.includes('plane.normal.x*center.x') &&
   dynamicFilterSource.includes('if(!visible)continue;') &&
-  dynamicFilterSource.includes('mesh.isInFrustum(scene.frustumPlanes)') &&
+  dynamicFilterSource.includes('mesh.isInFrustum(frustumPlanes)') &&
   builder.includes('mesh.alwaysSelectAsActiveMesh=true') &&
   builder.includes('mesh.__elsnPreviousAlwaysSelectAsActiveMesh'),
   'Actor-level conservative sphere culling must run once per camera/render, skip whole out-of-frustum groups, and prevent redundant per-member frustum tests while preserving original flags.');
