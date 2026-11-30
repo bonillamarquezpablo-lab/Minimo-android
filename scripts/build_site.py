@@ -6394,7 +6394,7 @@ function getWorldPhaseTimingSnapshot(){
 
     # Offline media playback must never gate access to the game UI. Some browsers leave
     # HTMLAudioElement.play() pending while an uncached track is unavailable offline;
-    # the previous finally() hid the entry gate only after that promise settled.
+    # the previous finally() hid the entry gate only after that promise settled, blocking offline Service Worker restarts.
     offline_audio_gate_marker = """ // play() se invoca dentro del gesto real del usuario para cumplir las reglas de iOS/Android.
  startPreflightMenuMusic().finally(()=>{
   document.body.classList.remove('audio-gate');
