@@ -21,8 +21,8 @@ const finishSessionSource=source.slice(source.indexOf("async function finishSess
 const pagehideStart=finishSessionSource.indexOf('if (reason === "pagehide")');
 const pagehideEnd=finishSessionSource.indexOf('if (current.status !== "active")',pagehideStart);
 const pagehideSource=finishSessionSource.slice(pagehideStart,pagehideEnd);
-assert.match(pagehideSource,/writeRecoverySnapshot\\(current\\)/);
-assert.doesNotMatch(pagehideSource,/saveSession\\(\\)|openDatabase\\(\\)/,"Pagehide must not structured-clone or persist the full report synchronously.");
+assert.ok(pagehideSource.includes("writeRecoverySnapshot(current)"),"Pagehide must write the compact emergency snapshot.");
+assert.ok(!pagehideSource.includes("saveSession()") && !pagehideSource.includes("openDatabase()"),"Pagehide must not structured-clone or persist the full report synchronously.");
 assert.match(source,/const MAX_ANOMALIES_PER_SESSION = 120;/);
 assert.match(source,/function queueIdleSample\(\)/);
 assert.match(source,/window\.requestIdleCallback\(run, \{ timeout: 8000 \}\)/);
