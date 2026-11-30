@@ -41,6 +41,7 @@ const manifest = {
   finalState: null,
   glbResponses: [],
   glbFailures: [],
+  requestFailures: [],
   consoleErrors: [],
   pageErrors: [],
   failure: null
@@ -229,6 +230,7 @@ async function main() {
         }
       });
       target.on('requestfailed', request => {
+        manifest.requestFailures.push({url:request.url(),failure:request.failure()?.errorText||'unknown request failure',at:Number(performance.now().toFixed(1))});
         if (/\.glb(?:$|[?#])/i.test(request.url())) {
           manifest.glbFailures.push({
             url: request.url(),
@@ -1730,6 +1732,7 @@ async function main() {
 
     if (secureOrigin && process.env.PLAYER_TEST_SKIP_OFFLINE_FULL_RESTART === 'true') {
       const offlineStartedAt = performance.now();
+      const offlineFailureStart = manifest.requestFailures.length;
       await context.setOffline(true);
       const cacheCheck = await page.evaluate(async () => {
         const cacheNames = await caches.keys();
@@ -1948,6 +1951,7 @@ async function main() {
       manifest.offlineReload.durationMs = Number((performance.now() - offlineStartedAt).toFixed(1));
       manifest.offlineReload.bodyClass = await page.locator('body').getAttribute('class');
       manifest.offlineReload.offlineConsoleErrors = manifest.consoleErrors.slice();
+      manifest.offlineReload.offlineFailedRequests = manifest.requestFailures.slice(offlineFailureStart);
       manifest.offlineReload.pageErrors = manifest.pageErrors.slice();
       assert.equal(manifest.pageErrors.length, 0,
         'Errores JavaScript tras el reinicio offline: ' + manifest.pageErrors.join(' | '));
