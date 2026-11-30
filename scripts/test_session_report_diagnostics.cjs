@@ -43,7 +43,8 @@ function percentile(values, ratio) {
   const lower = Math.floor(index), upper = Math.ceil(index);
   return Number((valid[lower] + (valid[upper] - valid[lower]) * (index - lower)).toFixed(2));
 }
-const sandbox = { number, percentile, SAMPLE_INTERVAL_MS: 2500 };
+const text = (value, limit) => String(value == null ? "" : value).replace(/[\\u0000-\\u001F]/g, "").slice(0, limit || 1000000);
+const sandbox = { number, percentile, text, SAMPLE_INTERVAL_MS: 5000, IDLE_SAMPLE_MIN_BUDGET_MS: 12 };
 vm.runInNewContext(builder + "\nthis.buildSessionSummaryForTest = buildSessionSummary;", sandbox);
 
 const startedAt = Date.parse("2026-11-16T08:00:00.000Z");
