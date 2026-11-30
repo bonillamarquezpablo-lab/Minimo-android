@@ -147,7 +147,19 @@ assert.ok(html.includes("b.root.computeWorldMatrix(true)") && html.includes("nod
 assert.ok(html.includes("scene.onBeforeRenderObservable.add") && html.includes("updateAmbientGullFlight(now,'scene-observer')") && !html.includes("updateAmbientGullFlight(now*.001);"), 'Gull root movement must be applied after Babylon animation evaluation, immediately before rendering.');
 assert.ok(html.includes("holderParentIsModelPivot") && html.includes("holderHandDistance") && html.includes("equippedWeapon==='club'?realPlayerModelPivot"), 'The starting club must use a model-root anchor recalculated from the animated hand.');
 assert.ok(html.includes("renderedMeshPosition:renderedMeshWorld") && html.includes("visualPosition:visual"), 'Gull acceptance must inspect the rendered visual hierarchy world position, not only the actor local position.');
-console.log('OK: bosque y mapas PBR intactos; gaviota anatómica con pivotes de alas/cola y escala física máxima 0,55 m.');
+
+const gullFlightStart=html.indexOf("function updateAmbientGullFlight(nowSeconds,updateSource='scene-observer'){");
+const gullFlightEnd=html.indexOf('const gullWingBindPose',gullFlightStart);
+assert.ok(gullFlightStart>=0&&gullFlightEnd>gullFlightStart,'The optimized live flight controller must remain present.');
+const gullFlightSource=html.slice(gullFlightStart,gullFlightEnd);
+assert.ok(buildSource.includes('GULL_HIERARCHY_REPAIR_INTERVAL_SECONDS=3') && buildSource.includes('GULL_VISUAL_SAMPLE_INTERVAL_SECONDS=.25'), 'Gull hierarchy and visible-mesh diagnostics must use bounded maintenance/sample cadences.');
+assert.ok(gullFlightSource.includes('b.__elsnGullHierarchyCache') && gullFlightSource.includes('hierarchyRepairDue') && gullFlightSource.includes('b.__elsnGullHierarchyRepairAt'), 'The complete imported hierarchy must be cached between guarded repairs instead of rebuilt on every render.');
+assert.ok(gullFlightSource.includes('b.flightLastVisualSampleAt') && gullFlightSource.includes('visualSampleDue') && gullFlightSource.includes('visualSampleElapsed'), 'Rendered-mesh movement evidence must remain sampled at a bounded interval, with elapsed time measured correctly.');
+assert.ok(gullFlightSource.includes('const vxAngle=-major*Math.sin(angle)-major*.15*Math.sin(angle2)') && gullFlightSource.includes('const axAngle=-major*Math.cos(angle)-major*.3*Math.cos(angle2)'), 'Gull path tangent and curvature must use analytic derivatives instead of three finite-difference point evaluations per bird and frame.');
+assert.ok(!gullFlightSource.includes('evaluateCoastalGullFlightPoint(angle-epsilon') && !gullFlightSource.includes('evaluateCoastalGullFlightPoint(angle+epsilon'), 'The per-frame flight path must not allocate previous/next point objects for finite differences.');
+assert.ok(gullFlightSource.includes('b.root.computeWorldMatrix(true)') && gullFlightSource.includes('const actorPosition=b.root.position') && gullFlightSource.includes('mesh.computeWorldMatrix(true)'), 'Root movement and periodic visual verification must remain live after removing per-frame forced updates of every imported mesh.');
+
+console.log('OK: bosque PBR íntegro; vuelo de gaviotas optimizado con aceptación visual y muestreo acotado.');
 console.log(JSON.stringify({models,gullBytes:gullData.length,gullTriangles,gullMaterials:gullJson.materials.length},null,2));
 
 assert.ok(html.includes("actor.position=v(Math.cos(i*1.25)*(18+i*2.5)-36,10+i%3*1.45,Math.sin(i*1.25)*(18+i*2.5)-18)"), 'Each gull must start at its own orbital phase instead of stacking all five roots at the same X/Z coordinate.');
