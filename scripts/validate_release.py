@@ -775,7 +775,7 @@ def main() -> None:
         "dynamicFilterMode=dynamicProviderSuppressed?'static-octree-plus-actor-groups'",
         "meshSelectionDynamicProviderSuppressed:!!spatialSelectionStats.dynamicProviderSuppressed",
         "mesh.__elsnSpatialActorBoundsGroup=group;",
-        "group.lastRenderId!==currentRenderId||group.lastCamera!==scene.activeCamera",
+        "group.lastRenderId!==currentRenderId||group.lastCamera!==activeCamera",
         "plane.normal.x*center.x+plane.normal.y*center.y+plane.normal.z*center.z+plane.d",
         "delete mesh.__elsnSpatialActorBoundsGroup",
         "meshSelectionOctreeEnabled:spatialSelectionStats.enabled",
