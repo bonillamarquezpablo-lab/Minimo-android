@@ -27,7 +27,7 @@ assert.doesNotMatch(loadReportSource, /await\s+loadLatestObserverPatrol/, "Local
 assert.ok(loadReportSource.indexOf("renderReport(reports[0]") < loadReportSource.indexOf("void buildSpecialistIntelligence(reports[0]"), "The match summary must render before optional specialist memory work.");
 
 const start = source.indexOf("  function buildSessionSummary(session) {");
-const end = source.indexOf("\n  function captureFinalWorldInspection()", start);
+const end = source.indexOf("\n  function captureFinalWorldInspection(", start);
 assert.ok(start >= 0 && end > start, "The real post-match summary builder must remain available for testing.");
 const builder = source.slice(start, end);
 
