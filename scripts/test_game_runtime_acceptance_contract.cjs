@@ -18,6 +18,11 @@ assert.ok(serviceWorker.includes('"./assets/vendor/babylon.js"') &&
 assert.ok(serviceWorker.includes('url.pathname.endsWith("/assets/vendor/babylon.js")') &&
   serviceWorker.includes('cacheFirst(request, SHELL_CACHE)'),
   'Offline startup must resolve the engine from the service worker shell cache.');
+const runtimeShellRoute = serviceWorker.indexOf('if (url.pathname.includes("/assets/runtime/"))');
+const genericAssetRoute = serviceWorker.indexOf('if (url.pathname.includes("/assets/"))');
+assert.ok(runtimeShellRoute >= 0 && genericAssetRoute > runtimeShellRoute &&
+  serviceWorker.slice(runtimeShellRoute, genericAssetRoute).includes('cacheFirst(request, SHELL_CACHE)'),
+  'The generated main runtime is precached in SHELL_CACHE and must be served from there before generic /assets/ requests are routed to ASSET_CACHE.');
 assert.match(release, /Test runtime and offline Service Worker publication gate/);
 assert.match(release, /node scripts\/test_game_runtime_acceptance_contract\.cjs/);
 assert.match(release, /Validate the local HTTPS acceptance server/);
