@@ -6392,6 +6392,24 @@ function getWorldPhaseTimingSnapshot(){
     runtime_attributes = runtime_tag_source[len("<script"):runtime_open_end].strip()
     runtime_source = runtime_tag_source[runtime_open_end + 1:-len("</script>")]
 
+    # Offline media playback must never gate access to the game UI. Some browsers leave
+    # HTMLAudioElement.play() pending while an uncached track is unavailable offline;
+    # the previous finally() hid the entry gate only after that promise settled.
+    offline_audio_gate_marker = """ // play() se invoca dentro del gesto real del usuario para cumplir las reglas de iOS/Android.
+ startPreflightMenuMusic().finally(()=>{
+  document.body.classList.remove('audio-gate');
+  const profileDialog=document.getElementById('modeSelect');
+  if(profileDialog)profileDialog.setAttribute('aria-hidden','false');
+ });"""
+    offline_audio_gate_replacement = """ // play() se invoca dentro del gesto real del usuario, pero su carga nunca bloquea la interfaz.
+ startPreflightMenuMusic();
+ document.body.classList.remove('audio-gate');
+ const profileDialog=document.getElementById('modeSelect');
+ if(profileDialog)profileDialog.setAttribute('aria-hidden','false');"""
+    if runtime_source.count(offline_audio_gate_marker) != 1:
+        raise SystemExit("No se encontró el único gate de audio de entrada que bloqueaba la interfaz offline.")
+    runtime_source = runtime_source.replace(offline_audio_gate_marker, offline_audio_gate_replacement, 1)
+
     # 0.6.369: turn monolithic startup work into frame-budgeted slices without
     # changing terrain resolution, geometry, materials or visual density.
     terrain_start = "function createIslandTerrain(is,index){"
