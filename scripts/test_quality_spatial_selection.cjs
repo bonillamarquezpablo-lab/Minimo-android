@@ -149,6 +149,11 @@ assert.ok(dynamicFilterSource.includes('group.lastRenderId!==currentRenderId||gr
   builder.includes('mesh.__elsnPreviousAlwaysSelectAsActiveMesh'),
   'Actor-level conservative sphere culling must run once per camera/render, skip whole out-of-frustum groups, and prevent redundant per-member frustum tests while preserving original flags.');
 assert.ok(builder.includes('meshSelectionActorBoundsGroupCount:spatialSelectionStats.actorBoundsGroupCount') && builder.includes('meshSelectionActorBoundsGroupsCulled:spatialSelectionStats.actorBoundsGroupsCulled') && builder.includes('meshSelectionDynamicProviderSuppressed:!!spatialSelectionStats.dynamicProviderSuppressed') && builder.includes('meshSelectionDynamicFilterUngroupedChecks:spatialSelectionStats.dynamicFilterLastUngroupedChecks||0') && builder.includes('delete mesh.__elsnSpatialActorBoundsGroup'), 'Actor-group diagnostics and mesh removal cleanup must be included.');
+
+assert.ok(builder.includes('worldCenter:B.Vector3.Zero()') && builder.includes('const center=group.worldCenter;center.x=group.center.x*m[0]+group.center.y*m[4]+group.center.z*m[8]+m[12]'), 'Actor-bound frustum tests must reuse one world-space center per group instead of allocating a Vector3 on every render.');
+assert.ok(dynamicFilterSource.includes('let appendIndex=writeIndex') && dynamicFilterSource.includes('base.data[appendIndex++]=mesh') && dynamicFilterSource.includes('base.length=appendIndex') && !dynamicFilterSource.includes('base.push('), 'Dynamic candidate buffers must be compacted/appended in place without a per-candidate SmartArray push call.');
+assert.ok(dynamicFilterSource.includes('frustumPlanes=scene.frustumPlanes') && dynamicFilterSource.includes('mesh.isInFrustum(frustumPlanes)') && dynamicFilterSource.includes('group.lastCamera!==activeCamera'), 'Camera and frustum references must be snapshotted once per candidate pass.');
+
 console.log('OK Babylon spatial selection: safe static Octree, dynamic meshes tracked separately, no false dynamic-frustum claim, native Quality resolution and antialiasing retained.');
 
 
