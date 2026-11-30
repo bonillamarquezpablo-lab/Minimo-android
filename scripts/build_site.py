@@ -3338,25 +3338,25 @@ function updateWildlife(dt){
 
     # Release candidate 0.6.352: execute Babylon and its GLTF importer from native same-origin script URLs.
     if game_version != "0.6.274":
-        raise SystemExit(f"Se esperaba la base 0.6.274 para construir la candidata 0.6.368; se encontró {game_version}.")
+        raise SystemExit(f"Se esperaba la base 0.6.274 para construir la candidata 0.6.369; se encontró {game_version}.")
     version_meta_pattern = r'(<meta\s+name=["\']el-sin-nombre-build["\']\s+content=["\'])0\.6\.274(["\'])'
-    html, version_meta_count = re.subn(version_meta_pattern, r'\g<1>0.6.368\2', html, count=1, flags=re.IGNORECASE)
+    html, version_meta_count = re.subn(version_meta_pattern, r'\g<1>0.6.369\2', html, count=1, flags=re.IGNORECASE)
     if version_meta_count != 1:
-        raise SystemExit("No se pudo actualizar de forma única la versión del juego a 0.6.368.")
-    html = html.replace("0.6.274", "0.6.368")
+        raise SystemExit("No se pudo actualizar de forma única la versión del juego a 0.6.369.")
+    html = html.replace("0.6.274", "0.6.369")
     if "0.6.274" in html:
         raise SystemExit("Quedan referencias de versión 0.6.274 en el HTML generado.")
     # The source may already carry the new game version or a newer diagnostic
     # report version. Normalize the unique build marker instead of assuming the
     # inline diagnostics are still at reportVersion 11.
     diagnostic_build_pattern = r"reportVersion:'\d+',build:'[^']+'"
-    diagnostic_build_replacement = "reportVersion:'74',build:'0.6.368'"
+    diagnostic_build_replacement = "reportVersion:'75',build:'0.6.369'"
     html, diagnostic_build_count = re.subn(
         diagnostic_build_pattern, diagnostic_build_replacement, html, count=1
     )
     if diagnostic_build_count != 1:
-        raise SystemExit("No se encontró exactamente una identificación de compilación 0.6.368 para normalizar.")
-    game_version = "0.6.368"
+        raise SystemExit("No se encontró exactamente una identificación de compilación 0.6.369 para normalizar.")
+    game_version = "0.6.369"
     USER_AGENT = f"EL-SIN-NOMBRE-WebBuild/{game_version} (+https://github.com/bonillamarquezpablo-lab/Minimo-android)"
 
     # 0.6.300 unified graphics: native Babylon adaptive scaling, high-detail flagship assets and a stable Performance profile.
@@ -3763,7 +3763,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    }
    if(unsafeTransform){groupingExcludedUnsafe++;continue;}
    let group=groups.get(actorRoot);
-   if(!group){group={root:actorRoot,members:[],minX:Infinity,minY:Infinity,minZ:Infinity,maxX:-Infinity,maxY:-Infinity,maxZ:-Infinity,valid:true};groups.set(actorRoot,group);}
+   if(!group){group={root:actorRoot,members:[],worldCenter:B.Vector3.Zero(),minX:Infinity,minY:Infinity,minZ:Infinity,maxX:-Infinity,maxY:-Infinity,maxZ:-Infinity,valid:true};groups.set(actorRoot,group);}
    group.members.push(mesh);
    if(mesh.parent===actorRoot)directGroupedMeshes++;else nestedGroupedMeshes++;
    if(performance.now()-sliceStartedAt>=spatialWorkSliceBudgetMs){await yieldSpatialWorkFrame();sliceStartedAt=performance.now();}
@@ -4032,7 +4032,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
         !scene.activeCamera||!Array.isArray(scene.frustumPlanes)||scene.frustumPlanes.length<6){
       return baseGetActiveMeshCandidates.call(scene);
      }
-     const startedAt=performance.now(),currentRenderId=scene.getRenderId();
+     const startedAt=performance.now(),currentRenderId=scene.getRenderId(),activeCamera=scene.activeCamera,frustumPlanes=scene.frustumPlanes;
      let base=null,providerError=false,dynamicProviderSuppressed=false;
      // SelectionOctree.select appends the whole dynamicContent list. Temporarily
      // point it at a shared empty array so only the static octree blocks are returned.
@@ -4059,27 +4059,25 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
       base.data[writeIndex++]=mesh;staticCandidates++;
      }
      base.length=writeIndex;
-     const appendCandidate=mesh=>{
-      if(typeof base.push==='function')base.push(mesh);
-      else{base.data[base.length]=mesh;base.length++;}
-     };
+     let appendIndex=writeIndex;
+     const appendCandidate=mesh=>{base.data[appendIndex++]=mesh;};
      // One conservative root sphere test replaces N per-mesh frustum tests.
      for(const group of spatialActorBoundsGroups){
       if(!group||!group.members||!group.members.length)continue;
       let visible=group.visible!==false;
-      if(group.lastRenderId!==currentRenderId||group.lastCamera!==scene.activeCamera){
-       group.lastRenderId=currentRenderId;group.lastCamera=scene.activeCamera;actorGroupsChecked++;
+      if(group.lastRenderId!==currentRenderId||group.lastCamera!==activeCamera){
+       group.lastRenderId=currentRenderId;group.lastCamera=activeCamera;actorGroupsChecked++;
        try{
         if(!group.root||group.root.isDisposed?.()){visible=true;actorGroupErrors++;}
         else{
          group.root.computeWorldMatrix();
          const matrix=group.root.getWorldMatrix(),m=matrix.m;
-         const center=B.Vector3.TransformCoordinates(group.center,matrix);
+         const center=group.worldCenter;center.x=group.center.x*m[0]+group.center.y*m[4]+group.center.z*m[8]+m[12];center.y=group.center.x*m[1]+group.center.y*m[5]+group.center.z*m[9]+m[13];center.z=group.center.x*m[2]+group.center.y*m[6]+group.center.z*m[10]+m[14];
          const scale=Math.max(Math.hypot(m[0],m[1],m[2]),Math.hypot(m[4],m[5],m[6]),Math.hypot(m[8],m[9],m[10]));
          const radius=group.radius*Math.max(.001,scale);
          visible=true;
          for(let planeIndex=0;planeIndex<6;planeIndex++){
-          const plane=scene.frustumPlanes[planeIndex];
+          const plane=frustumPlanes[planeIndex];
           const distance=plane.normal.x*center.x+plane.normal.y*center.y+plane.normal.z*center.z+plane.d;
           if(distance < -radius){visible=false;break;}
          }
@@ -4102,11 +4100,12 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
       let keep=true;
       if(!mesh.alwaysSelectAsActiveMesh&&!(mesh.__elsnSpatialFreshUntilRenderId>=currentRenderId)&&
          typeof mesh.computeWorldMatrix==='function'&&typeof mesh.isInFrustum==='function'){
-       try{mesh.computeWorldMatrix();if(!mesh.isInFrustum(scene.frustumPlanes))keep=false;}
+       try{mesh.computeWorldMatrix();if(!mesh.isInFrustum(frustumPlanes))keep=false;}
        catch(_){errors++;}
       }
       if(keep){appendCandidate(mesh);selected++;}else culled++;
      }
+     base.length=appendIndex;
      culled=Math.max(0,dynamicCandidates-selected);
      const duration=Math.max(0,performance.now()-startedAt);
      spatialSelectionStats.dynamicProviderSuppressed=dynamicProviderSuppressed;
@@ -5290,8 +5289,10 @@ function getFrameMaintenanceTimingSnapshot(){
     world_snapshot_code = r"""
  // A single controller owns the coastal route, flight attitude and full GLB hierarchy.
  const gullFlightRenderState=window.__ELSN_GULL_FLIGHT_RENDER__={active:true,frameTicks:0,updatedBirds:0,updateErrors:0,worldMatrixRecoveries:0,stalledBirds:0,lastTimestamp:null,lastError:null};
- Object.assign(gullFlightRenderState,{parentRepairs:0,ancestorMatrixRecoveries:0,visibilityRecoveries:0,stalledVisualBirds:0,movingBirds:0,frameDeltaSeconds:0,observerTicks:0,renderLoopTicks:0,renderLoopFallbackTicks:0,lastUpdateRenderLoopTick:-1,lastUpdateSource:null,registeredBirds:0,registeredBirdIds:[],emptyFlockTicks:0,lastSkipReason:'awaiting-first-frame',wingUpdateTicks:0,wingUpdateErrors:0,lastWingError:null});
- let gullFlightPreviousFrameSeconds=null;
+ Object.assign(gullFlightRenderState,{parentRepairs:0,ancestorMatrixRecoveries:0,visibilityRecoveries:0,stalledVisualBirds:0,movingBirds:0,frameDeltaSeconds:0,hierarchyRepairs:0,visualSamples:0,visualSampleErrors:0,analyticKinematicsUpdates:0,observerTicks:0,renderLoopTicks:0,renderLoopFallbackTicks:0,lastUpdateRenderLoopTick:-1,lastUpdateSource:null,registeredBirds:0,registeredBirdIds:[],emptyFlockTicks:0,lastSkipReason:'awaiting-first-frame',wingUpdateTicks:0,wingUpdateErrors:0,lastWingError:null});
+ let gullFlightPreviousFrameSeconds=null,gullFlightLastRosterSnapshotAt=-Infinity;
+ const GULL_HIERARCHY_REPAIR_INTERVAL_SECONDS=3;
+ const GULL_VISUAL_SAMPLE_INTERVAL_SECONDS=.25;
  const clampGullFlight=(value,min,max)=>Math.max(min,Math.min(max,value));
  function evaluateCoastalGullFlightPoint(angle,phase,radius,altitude,centerX,centerZ){
   const major=Math.max(18,Number(radius)||18),minor=Math.max(12,major*.68),harmonic=phase*.19;
@@ -5357,8 +5358,11 @@ function getFrameMaintenanceTimingSnapshot(){
   gullFlightRenderState.lastTimestamp=Number.isFinite(nowSeconds)?nowSeconds:null;
   gullFlightRenderState.lastUpdateSource=String(updateSource||'unknown');
   gullFlightRenderState.lastUpdateRenderLoopTick=Number(gullFlightRenderState.renderLoopTicks)||0;
-  gullFlightRenderState.registeredBirds=birds.length;
-  gullFlightRenderState.registeredBirdIds=birds.map(b=>String(b&&b.root&&b.root.name||'unmounted'));
+  if(birds.length!==gullFlightRenderState.registeredBirds||!Number.isFinite(gullFlightLastRosterSnapshotAt)||(Number.isFinite(nowSeconds)&&nowSeconds-gullFlightLastRosterSnapshotAt>=1)){
+   gullFlightRenderState.registeredBirds=birds.length;
+   gullFlightRenderState.registeredBirdIds=birds.map(b=>String(b&&b.root&&b.root.name||'unmounted'));
+   gullFlightLastRosterSnapshotAt=Number.isFinite(nowSeconds)?nowSeconds:0;
+  }
   if(!Number.isFinite(nowSeconds)){
    gullFlightRenderState.lastSkipReason='invalid-timestamp';
    gullFlightRenderState.updatedBirds=0;
@@ -5380,7 +5384,19 @@ function getFrameMaintenanceTimingSnapshot(){
   for(const b of birds){
    try{
     if(!b||!b.root||b.root.isDisposed?.()||!b.root.position)continue;
-    const hierarchy=recoverGullWorldHierarchy(b);
+    const rig=b.flightRig;
+    let hierarchy=b.__elsnGullHierarchyCache||null;
+    const hierarchyRepairDue=!hierarchy||hierarchy.root!==b.root||!!b.root.parent||
+     (hierarchy.visualRoot&&hierarchy.visualRoot.parent!==b.root)||
+     !Number.isFinite(b.__elsnGullHierarchyRepairAt)||
+     nowSeconds-b.__elsnGullHierarchyRepairAt>=GULL_HIERARCHY_REPAIR_INTERVAL_SECONDS;
+    if(hierarchyRepairDue){
+     hierarchy=recoverGullWorldHierarchy(b);
+     b.__elsnGullHierarchyCache=hierarchy;
+     b.__elsnGullHierarchyRepairAt=nowSeconds;
+     b.__elsnGullFlightMesh=hierarchy?(rig.firstFlightMesh||hierarchy.meshes.find(mesh=>mesh&&!mesh.isDisposed?.()&&mesh.isVisible!==false)||null):null;
+     gullFlightRenderState.hierarchyRepairs++;
+    }
     if(!hierarchy)continue;
     const phase=Number.isFinite(Number(b.phase))?Number(b.phase):0;
     const radius=Number.isFinite(Number(b.radius))?Math.max(18,Number(b.radius)):18;
@@ -5396,14 +5412,15 @@ function getFrameMaintenanceTimingSnapshot(){
     const homeCenterZ=Number.isFinite(Number(b.flightCenterZ))?Number(b.flightCenterZ):-18;
     const centerX=homeCenterX+8*Math.sin(flightElapsed*.035+phase*.8);
     const centerZ=homeCenterZ+6*Math.sin(flightElapsed*.027+phase*1.3);
-    const epsilon=.012;
-    const currentPoint=evaluateCoastalGullFlightPoint(angle,phase,radius,altitude,centerX,centerZ);
-    const previousPoint=evaluateCoastalGullFlightPoint(angle-epsilon,phase,radius,altitude,centerX,centerZ);
-    const nextPoint=evaluateCoastalGullFlightPoint(angle+epsilon,phase,radius,altitude,centerX,centerZ);
-    const vxAngle=(nextPoint.x-previousPoint.x)/(2*epsilon),vzAngle=(nextPoint.z-previousPoint.z)/(2*epsilon);
-    const vyAngle=(nextPoint.y-previousPoint.y)/(2*epsilon);
-    const axAngle=(nextPoint.x-2*currentPoint.x+previousPoint.x)/(epsilon*epsilon);
-    const azAngle=(nextPoint.z-2*currentPoint.z+previousPoint.z)/(epsilon*epsilon);
+    const major=Math.max(18,radius),minor=Math.max(12,major*.68),angle2=angle*2+phase*.19,angleY1=angle*2+phase,angleY2=angle*.43+phase*.3,angleY3=angle*3.1+phase*.2,angleZ2=angle*2+phase*.17;
+    const cosA=Math.cos(angle),sinA=Math.sin(angle),cos2=Math.cos(angle2),sin2=Math.sin(angle2),cosZ2=Math.cos(angleZ2),sinZ2=Math.sin(angleZ2);
+    const currentX=centerX+major*cosA+major*.075*cos2;
+    const currentY=altitude+Math.sin(angleY1)*.84+Math.sin(angleY2)*.27+Math.sin(angleY3)*.12;
+    const currentZ=centerZ+minor*sinA+minor*.09*sinZ2;
+    const vxAngle=-major*sinA-major*.15*sin2,vzAngle=minor*cosA+minor*.18*cosZ2;
+    const vyAngle=1.68*Math.cos(angleY1)+.1161*Math.cos(angleY2)+.372*Math.cos(angleY3);
+    const axAngle=-major*cosA-major*.3*cos2,azAngle=-minor*sinA-minor*.36*sinZ2;
+    gullFlightRenderState.analyticKinematicsUpdates++;
     const horizontalDerivative=Math.max(.001,Math.hypot(vxAngle,vzAngle));
     const horizontalSpeed=horizontalDerivative*Math.abs(angularRate);
     const verticalSpeed=vyAngle*angularRate;
@@ -5421,34 +5438,45 @@ function getFrameMaintenanceTimingSnapshot(){
     // el clip esquelético: la pausa solo existe mientras el harness mantiene capturePinned.
     if(b.capturePinned!==true){
     const actorPrevious=b.flightLastPosition;
-    b.root.position.set(currentPoint.x,currentPoint.y,currentPoint.z);
+    b.root.position.set(currentX,currentY,currentZ);
     b.root.rotationQuaternion=null;b.root.rotation.set(pitch,heading,bank);
     if(typeof b.root.markAsDirty==='function')b.root.markAsDirty('position');
     b.root.computeWorldMatrix(true);
-    const actorPosition=b.root.getAbsolutePosition?.()||b.root.position;
+    const actorPosition=b.root.position;
     if(actorPrevious){
      const dx=actorPosition.x-actorPrevious.x,dy=actorPosition.y-actorPrevious.y,dz=actorPosition.z-actorPrevious.z;
      b.flightLastStepMeters=Math.sqrt(dx*dx+dy*dy+dz*dz);
      if(b.flightLastStepMeters<.0001){gullFlightRenderState.stalledBirds++;b.flightStallSeconds=(Number(b.flightStallSeconds)||0)+frameDelta;}
      else{moving++;b.flightDistanceMeters=(Number(b.flightDistanceMeters)||0)+b.flightLastStepMeters;b.flightStallSeconds=0;}
     }
-    b.flightLastPosition={x:actorPosition.x,y:actorPosition.y,z:actorPosition.z};
-    const visualRoot=hierarchy.visualRoot;
-    try{visualRoot?.computeWorldMatrix?.(true);}catch(_){}
-    const flightMesh=b.flightRig.firstFlightMesh||hierarchy.meshes.find(mesh=>mesh&&!mesh.isDisposed?.()&&mesh.isVisible!==false)||null;
-    let renderedPosition=null;
-    if(flightMesh){
-     try{flightMesh.computeWorldMatrix(true);const meshPosition=flightMesh.getAbsolutePosition?.();if(meshPosition)renderedPosition={x:meshPosition.x,y:meshPosition.y,z:meshPosition.z};}catch(_){}
-    }
-    if(renderedPosition){
-     const lastVisual=b.flightLastVisualPosition;
-     if(lastVisual){
-      const dx=renderedPosition.x-lastVisual.x,dy=renderedPosition.y-lastVisual.y,dz=renderedPosition.z-lastVisual.z;
-      b.flightLastVisualStepMeters=Math.sqrt(dx*dx+dy*dy+dz*dz);
-      if(b.flightLastVisualStepMeters<.0001){gullFlightRenderState.stalledVisualBirds++;b.flightVisualStallSeconds=(Number(b.flightVisualStallSeconds)||0)+frameDelta;}
-      else b.flightVisualStallSeconds=0;
+    if(actorPrevious){actorPrevious.x=actorPosition.x;actorPrevious.y=actorPosition.y;actorPrevious.z=actorPosition.z;}
+    else b.flightLastPosition={x:actorPosition.x,y:actorPosition.y,z:actorPosition.z};
+    const visualSampleDue=!Number.isFinite(b.flightLastVisualSampleAt)||nowSeconds-b.flightLastVisualSampleAt>=GULL_VISUAL_SAMPLE_INTERVAL_SECONDS;
+    if(visualSampleDue){
+     const visualSampleElapsed=Number.isFinite(b.flightLastVisualSampleAt)?Math.max(0,nowSeconds-b.flightLastVisualSampleAt):frameDelta;
+     b.flightLastVisualSampleAt=nowSeconds;gullFlightRenderState.visualSamples++;
+     const visualRoot=hierarchy.visualRoot;
+     try{visualRoot?.computeWorldMatrix?.(true);}catch(_){}
+     let flightMesh=b.__elsnGullFlightMesh;
+     if(!flightMesh||flightMesh.isDisposed?.()){
+      flightMesh=rig.firstFlightMesh||hierarchy.meshes.find(mesh=>mesh&&!mesh.isDisposed?.()&&mesh.isVisible!==false)||null;
+      b.__elsnGullFlightMesh=flightMesh;
      }
-     b.flightLastVisualPosition=renderedPosition;
+     let renderedPosition=null;
+     if(flightMesh){
+      try{flightMesh.computeWorldMatrix(true);const meshPosition=flightMesh.getAbsolutePosition?.();if(meshPosition)renderedPosition={x:meshPosition.x,y:meshPosition.y,z:meshPosition.z};}
+      catch(_){gullFlightRenderState.visualSampleErrors++;}
+     }
+     if(renderedPosition){
+      const lastVisual=b.flightLastVisualPosition;
+      if(lastVisual){
+       const dx=renderedPosition.x-lastVisual.x,dy=renderedPosition.y-lastVisual.y,dz=renderedPosition.z-lastVisual.z;
+       b.flightLastVisualStepMeters=Math.sqrt(dx*dx+dy*dy+dz*dz);
+       if(b.flightLastVisualStepMeters<.0001){gullFlightRenderState.stalledVisualBirds++;b.flightVisualStallSeconds=(Number(b.flightVisualStallSeconds)||0)+visualSampleElapsed;}
+       else b.flightVisualStallSeconds=0;
+      }
+      b.flightLastVisualPosition=renderedPosition;
+     }
     }
     }
     const flight=b.flightRig&&b.flightRig.animationGroup||b.animation||null;
@@ -6352,7 +6380,7 @@ function getWorldPhaseTimingSnapshot(){
     html = html.replace("</head>", version_label_style + "\n</head>", 1)
     html = html.replace("</body>", version_label + "\n</body>", 1)
 
-    # 0.6.368: keep the 1 MB gameplay runtime out of the parser-blocking inline HTML.
+    # 0.6.369: keep the 1 MB gameplay runtime out of the parser-blocking inline HTML.
     # A same-origin deferred script can be streamed/compiled by the browser while the
     # loading shell is already painted, and it can be cached independently by the SW.
     inline_runtime_matches = list(re.finditer(r"<script[^>]*>.*?</script>", html, flags=re.IGNORECASE | re.DOTALL))
