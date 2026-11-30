@@ -104,7 +104,7 @@ assert.doesNotMatch(source,/structuredClone\(inventory\)/,"Inventory capture mus
 assert.match(source,/delete sample\.scene\.meshSelectionDynamicSamplesByReason/);
 assert.match(source,/state\.sessionStartedPerformanceAt/);
 assert.match(source,/function captureStartupDiagnostics\(\)/,"The session report must retain startup coast readiness and debug frame evidence.");
-assert.match(source,/finalWorldInspection: \{[\s\S]*?mode: "on-demand-only"/);
+assert.match(source,/finalWorldInspection = \{[\s\S]*?mode: "on-demand-only"/);
 assert.doesNotMatch(finishSessionSource,/captureFinalWorldInspection\(\)/,"A full scene scan must never run automatically at match end.");
 assert.match(source,/window\.__ELSN_CAPTURE_SESSION_WORLD_INSPECTION__/);
 assert.match(source,/current\.startupDiagnostics = captureStartupDiagnostics\(\)/,"Startup diagnostics must be captured in the first eligible idle window.");
