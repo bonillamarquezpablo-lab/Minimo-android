@@ -1954,7 +1954,11 @@ async function main() {
           './scripts/npc-dialogue-runtime.js',
           './assets/asset-manifest.json',
           './assets/audio/menu/winter_s_final_toll.mp3',
-          './assets/audio/gameplay/the_weight_of_empire.mp3'
+          './assets/audio/gameplay/the_weight_of_empire.mp3',
+          './assets/textures/sand-color.jpg',
+          './assets/textures/sand-normal-gl.jpg',
+          './assets/textures/sand-roughness.jpg',
+          './assets/environmentSpecular.env'
         ];
         return Promise.all(paths.map(async path => {
           try {
