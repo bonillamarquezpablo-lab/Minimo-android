@@ -4,6 +4,16 @@ const assert = require('node:assert/strict');
 
 const smoke = fs.readFileSync('scripts/player-startup-smoke.mjs', 'utf8');
 
+const builder = fs.readFileSync('scripts/build_site.py', 'utf8');
+assert.ok(builder.includes('offline_audio_gate_marker =') &&
+  builder.includes('offline_audio_gate_replacement =') &&
+  builder.includes("runtime_source.count(offline_audio_gate_marker) != 1") &&
+  builder.includes('runtime_source = runtime_source.replace(offline_audio_gate_marker, offline_audio_gate_replacement, 1)'),
+  'The built game must release the audio entry gate immediately; offline media playback must not block profile selection.');
+assert.ok(builder.includes('startPreflightMenuMusic();\\n document.body.classList.remove(\\'audio-gate\\');') &&
+  !builder.includes('startPreflightMenuMusic().finally(()=>{\\n  document.body.classList.remove(\\'audio-gate\\');'),
+  'The audio gesture may start playback but cannot await an audio promise before revealing the game UI.');
+
 assert.match(smoke, /identityVisible \|\| booting \|\| document\.body\.classList\.contains\('boot-failed'\)/,
   'The startup smoke must detect both the first-run identity screen and returning-player boot path.');
 assert.match(smoke, /identityFlow = 'first-run-anonymous'/,
