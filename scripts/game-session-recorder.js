@@ -735,7 +735,7 @@
         deviceEvents: [],
         recorder: {
           mode: typeof window.requestIdleCallback === "function" ? "idle-only" : "low-frequency-timer-fallback",
-          persistenceMode: "indexeddb-idle",
+          persistenceMode: "localstorage-compact-during-game+indexeddb-after-finish",
           finalizationMode: "post-session-idle",
           minimumIdleBudgetMs: IDLE_SAMPLE_MIN_BUDGET_MS,
           sampleAttempts: 0,
@@ -749,6 +749,10 @@
           sampleReadOverBudgetCount: 0,
           startupDiagnosticsCaptureMs: null,
           persistenceAttempts: 0,
+          recoverySnapshotWrites: 0,
+          recoverySnapshotFailures: 0,
+          recoverySnapshotWriteTotalMs: 0,
+          recoverySnapshotWriteMaximumMs: 0,
           finalizationBuildMs: null,
           finalizationStartedAt: null,
           automaticWorldInspection: false,
@@ -1003,27 +1007,31 @@
   function queueIdlePersist() {
     if (!state.session || state.session.status !== "active" || state.persistQueued || state.saving) return;
     state.persistQueued = true;
-    const run = async deadline => {
+    const run = deadline => {
       state.persistHandle = null;
       state.persistHandleKind = null;
       state.persistQueued = false;
-      if (!state.session) return;
-      // Keep database opening, pruning and IndexedDB serialization inside idle periods.
-      // Hidden-tab suspension is handled by the compact synchronous pagehide recovery snapshot.
+      const current = state.session;
+      if (!current || current.status !== "active") return;
+      // During play, only a tiny bounded recovery snapshot is serialized. The full
+      // report/IndexedDB structured clone is deferred until the match has ended.
       if (deadline && typeof deadline.timeRemaining === "function" &&
           deadline.timeRemaining() < IDLE_PERSIST_MIN_BUDGET_MS) {
         queueIdlePersist();
         return;
       }
-      try {
-        await openDatabase();
-        if (!state.prunedForSession) {
-          await pruneOldSessions();
-          state.prunedForSession = true;
-        }
-        await saveSession();
-      } catch (error) {
-        if (state.session) state.session.storageError = text(error && error.message || error, 180);
+      const startedAt = window.performance && typeof window.performance.now === "function"
+        ? window.performance.now() : 0;
+      const written = writeRecoverySnapshot(current);
+      const elapsed = startedAt > 0 && window.performance
+        ? Math.max(0, window.performance.now() - startedAt) : null;
+      if (written) current.recorder.recoverySnapshotWrites++;
+      else current.recorder.recoverySnapshotFailures++;
+      if (elapsed !== null) {
+        current.recorder.recoverySnapshotWriteTotalMs =
+          Number((current.recorder.recoverySnapshotWriteTotalMs + elapsed).toFixed(2));
+        current.recorder.recoverySnapshotWriteMaximumMs =
+          Math.max(current.recorder.recoverySnapshotWriteMaximumMs, elapsed);
       }
     };
     if (typeof window.requestIdleCallback === "function") {
@@ -1476,8 +1484,13 @@
       totalSampleReadMs: Number((number(recorder.sampleReadTotalMs) || sampleReadDurations.reduce((sum, value) => sum + value, 0)).toFixed(2)),
       sampleReadOverBudgetCount: number(recorder.sampleReadOverBudgetCount),
       startupDiagnosticsCaptureMs: number(recorder.startupDiagnosticsCaptureMs),
-      persistenceMode: text(recorder.persistenceMode || "indexeddb-idle", 40),
-      persistenceAttempts: number(recorder.persistenceAttempts),
+      persistenceMode: text(recorder.persistenceMode || "legacy", 72),
+      recoverySnapshotWrites: number(recorder.recoverySnapshotWrites),
+      recoverySnapshotFailures: number(recorder.recoverySnapshotFailures),
+      recoverySnapshotWriteTotalMs: number(recorder.recoverySnapshotWriteTotalMs),
+      recoverySnapshotWriteMaximumMs: number(recorder.recoverySnapshotWriteMaximumMs),
+      fullIndexedDbWritesDuringGameplay: 0,
+      fullIndexedDbSaveMode: "post-session-idle",
       finalizationMode: text(recorder.finalizationMode || "post-session-idle", 40),
       finalizationBuildMs: number(recorder.finalizationBuildMs),
       skippedFinalizeWindows: number(recorder.skippedFinalizeWindows),
