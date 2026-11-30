@@ -16,7 +16,7 @@ for (const control of ["wbReportExport","wbReportExportFull","wbReportCopy","wbR
   assert.ok(workbench.includes(control), "An existing report or inspection feature was removed: " + control);
 for (const marker of [".wb-diagnosis-needs-attention",".wb-diagnosis-columns",".wb-diagnosis-moment",".wb-diagnosis-extra","@media(max-width:620px)"])
   assert.ok(workbenchCss.includes(marker), "Missing accessible responsive diagnosis styling: " + marker);
-assert.ok(inspectorHtml.includes("unified-workbench.css?v=8") && inspectorHtml.includes("unified-workbench.js?v=11"),
+assert.ok(inspectorHtml.includes("unified-workbench.css?v=8") && inspectorHtml.includes("unified-workbench.js?v=12"),
   "Inspector cache versions must point to the new diagnostic layout.");
 const loadReportStart = workbench.indexOf("  async function loadReport() {");
 const loadReportEnd = workbench.indexOf("\n  async function persistImportedReport", loadReportStart);
@@ -86,6 +86,7 @@ const report = {
   persistIntervalMs: 10000,
   samples,
   longTaskObserverSupported: true,
+  recorder: { mode: "idle-only", minimumIdleBudgetMs: 8, sampleAttempts: 18, successfulSamples: 16, emptyReads: 2, skippedIdleWindows: 4, sampleReadDurationsMs: [1.2,1.5,1.8,2.1,2.4,3.0], sampleReadTotalMs: 12, sampleReadMaximumMs: 3, sampleReadOverBudgetCount: 0, persistenceMode: "indexeddb-idle", persistenceAttempts: 3, finalizationMode: "post-session-idle", finalizationBuildMs: 4.2, skippedFinalizeWindows: 1, automaticWorldInspection: false, perFrameHooks: 0 },
   longTasks: [
     { capturedAt: samples[8].capturedAt, durationMs: 124.5, attribution: [{ name: "npc-dialogue-runtime.js" }] },
     { capturedAt: samples[11].capturedAt, durationMs: 24, attribution: [] }
@@ -103,6 +104,17 @@ const report = {
 const summary = sandbox.buildSessionSummaryForTest(report);
 const diagnosis = summary.performanceDiagnosis;
 assert.ok(diagnosis, "Every new post-match JSON must include a structured performance diagnosis.");
+assert.equal(summary.reportingImpact.captureMode, "idle-only");
+assert.equal(summary.reportingImpact.minimumIdleBudgetMs, 8);
+assert.equal(summary.reportingImpact.skippedIdleWindows, 4);
+assert.equal(summary.reportingImpact.perFrameHooks, 0);
+assert.equal(summary.reportingImpact.automaticWorldInspection, false);
+assert.equal(summary.reportingImpact.sampleReadMaximumMs, 3);
+assert.equal(summary.reportingImpact.finalizationBuildMs, 4.2);
+assert.equal(summary.framePacing.sampledWindows, 16);
+assert.equal(summary.framePacing.windowsOverBudget, 16);
+assert.ok(summary.framePacing.windowsOver150PercentBudget > 0);
+assert.ok(summary.reportingImpact.interpretation.includes("ventanas ociosas"));
 assert.equal(diagnosis.status, "needs-attention");
 assert.equal(diagnosis.primaryBottleneck.id, "world-update", "The measured longest stage must rank above smaller stages.");
 assert.ok(diagnosis.worstMoments.length > 0, "Slow periods must be pinpointed.");
