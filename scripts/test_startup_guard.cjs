@@ -10,6 +10,11 @@ const ready=html.indexOf('startupAssetsReady=true;',start);
 assert.ok(start>=0&&ready>start,'La barrera de carga debe preceder a startupAssetsReady.');
 const barrier=html.slice(start,ready);
 
+// Both the versioned HTML entry and the unversioned runtime request must survive an offline restart.
+assert.ok(sw.includes('"./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7"') &&
+  sw.includes('"./scripts/npc-village-brain-core.js"'),
+  'The NPC brain module must be cached under both observed request URLs for offline boot.');
+
 // The full world is hidden behind the loading panel until mandatory assets and scene readiness resolve.
 // Keep the browser event loop available for sequential GLB imports and requestAnimationFrame yields;
 // do not run the expensive 5k-mesh scene render while the player cannot see it.
