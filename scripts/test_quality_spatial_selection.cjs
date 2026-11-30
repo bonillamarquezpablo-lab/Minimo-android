@@ -141,7 +141,7 @@ assert.equal(dynamicFilterSource.split('scene.getRenderId()').length-1,1,'Do not
 assert.ok(builder.includes('const buildSpatialActorBoundsGroups=async()=>{') && builder.includes('for(let node=mesh;node&&node!==scene;node=node.parent)') && builder.includes('animatedTransformTargets.has(node)') && builder.includes('mesh.__elsnSpatialActorBoundsGroup=group;') && builder.includes('actorBoundsNestedGroupedMeshes'), 'Rigid actor components, including nested neutral GLB pivots, must be grouped once under their common moving root.');
 assert.ok(builder.includes('spatialActorIndependentMotionNodePattern=/(?:weapon|club|axe|sword|shield|bow|quiver|socket|grip|hand)/i') && builder.includes('spatialActorIndependentMotionNodePattern.test(String(node.name||\'\'))'), 'Procedural weapons, hands, sockets and grip attachments must stay out of rigid actor-bound groups.');
 assert.ok(builder.includes('mesh.skeleton||mesh.morphTargetManager||Number(mesh.billboardMode)>0') && builder.includes('animatedTransformTargets.has(node)') && builder.includes('(Array.isArray(node.animations)&&node.animations.length)'), 'Skinned, morph-driven, billboard and independently animated components must remain on the safe per-mesh path.');
-assert.ok(dynamicFilterSource.includes('group.lastRenderId!==currentRenderId||group.lastCamera!==scene.activeCamera') &&
+assert.ok(dynamicFilterSource.includes('group.lastRenderId!==currentRenderId||group.lastCamera!==activeCamera') &&
   dynamicFilterSource.includes('plane.normal.x*center.x') &&
   dynamicFilterSource.includes('if(!visible)continue;') &&
   dynamicFilterSource.includes('mesh.isInFrustum(frustumPlanes)') &&
