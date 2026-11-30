@@ -174,6 +174,13 @@ self.addEventListener("fetch", event => {
     return;
   }
 
+  // The build-generated main runtime is precached in SHELL_CACHE (not ASSET_CACHE).
+  // Route it before the generic /assets/ handler so an offline shell can execute its game code.
+  if (url.pathname.includes("/assets/runtime/")) {
+    event.respondWith(cacheFirst(request, SHELL_CACHE).catch(() => Response.error()));
+    return;
+  }
+
   if (url.pathname.includes("/assets/")) {
     event.respondWith(cacheFirst(request, ASSET_CACHE).catch(() => Response.error()));
     return;
