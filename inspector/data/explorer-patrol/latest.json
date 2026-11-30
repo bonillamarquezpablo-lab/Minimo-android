@@ -3,16 +3,16 @@
   "project": "EL SIN NOMBRE",
   "level": 1,
   "mode": "test-only-read-only-observer-patrol",
-  "startedAt": "2026-11-30T03:34:10.954Z",
-  "finishedAt": "2026-11-30T03:36:27.361Z",
+  "startedAt": "2026-11-30T04:11:15.203Z",
+  "finishedAt": "2026-11-30T04:14:15.198Z",
   "build": "0.6.369",
   "renderer": "Chromium headless + ANGLE SwiftShader",
   "query": "?test=1",
   "run": {
-    "id": "46347769214",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/46347769214",
+    "id": "46351541852",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/46351541852",
     "branch": "270/merge",
-    "sha": "d374bdd97aea15cbb53c5bf11ef651df8149cf9d"
+    "sha": "8dabe647d79baafaf0df85f706df3d24e4e8ce02"
   },
   "world": {
     "expectedIslands": 13,
@@ -36,18 +36,18 @@
         },
         "cameraVerified": true,
         "runtime": {
-          "fps": 4,
+          "fps": 15,
           "frameTimingMs": {
-            "samples": 95,
-            "average": 139.37,
-            "p50": 16.8,
-            "p95": 431.1,
-            "p99": 3044.6,
-            "max": 3534.9
+            "samples": 103,
+            "average": 194.08,
+            "p50": 16.7,
+            "p95": 507.6,
+            "p99": 1333.4,
+            "max": 8064.2
           },
           "drawCalls": null,
-          "worldUpdateMs": 7,
-          "renderCpuMs": 78.3,
+          "worldUpdateMs": 19.9,
+          "renderCpuMs": 77.5,
           "grassInstances": 57200,
           "grassBatches": 4,
           "grassDebugClumpCount": null,
@@ -74,60 +74,60 @@
           "foamValidIntersections": 1257,
           "foamIntersectionCapacity": 1257,
           "foamGeometryVerticesChecked": 32708,
-          "foamGeometryVerticesOutsideBand": 2973,
-          "foamVerticesChecked": 1543,
+          "foamGeometryVerticesOutsideBand": 3470,
+          "foamVerticesChecked": 802,
           "foamVerticesOutsideBand": 0,
           "foamMaxOffshoreDistanceMeters": 0.762,
-          "foamUpdateLastMs": 8,
-          "foamUpdateMaxMs": 8,
+          "foamUpdateLastMs": 8.4,
+          "foamUpdateMaxMs": 8.8,
           "foamBackwashSamples": 1257,
-          "foamBackwashActiveColumns": 272,
-          "foamBackwashMeanVelocityMetersPerSecond": 0.9,
+          "foamBackwashActiveColumns": 103,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.886,
           "foamBackwashPeakVelocityMetersPerSecond": 0.9,
-          "foamRetreatResidueColumns": 272,
+          "foamRetreatResidueColumns": 103,
           "coastSolver": {
-            "samples": 1625,
-            "bracketFailures": 71,
-            "finiteResiduals": 1554,
-            "converged": 366,
+            "samples": 1397,
+            "bracketFailures": 11,
+            "finiteResiduals": 1386,
+            "converged": 270,
             "lastResidualMeters": 0.0014755427959427525,
-            "maxResidualMeters": 0.404869142054747,
-            "totalMs": 20.100000000180444,
+            "maxResidualMeters": 0.44319127092770627,
+            "totalMs": 29.899999999877764,
             "lastMs": 0,
             "maxMs": 6.100000000005821,
             "initial": {
-              "samples": 1353,
+              "samples": 1293,
               "bracketFailures": 0,
-              "finiteResiduals": 1353,
+              "finiteResiduals": 1293,
               "converged": 203,
               "lastResidualMeters": 0.0014755427959427525,
-              "maxResidualMeters": 0.404869142054747,
-              "totalMs": 12.100000000209548,
+              "maxResidualMeters": 0.44319127092770627,
+              "totalMs": 21.499999999941792,
               "lastMs": 0,
-              "maxMs": 0.3000000000174623,
-              "meanMs": 0.008943089431049185
+              "maxMs": 1,
+              "meanMs": 0.016627996906374162
             },
             "animated": {
-              "samples": 272,
-              "bracketFailures": 71,
-              "finiteResiduals": 201,
-              "converged": 163,
-              "lastResidualMeters": 0.00823044218091723,
-              "maxResidualMeters": 0.014235040427372697,
-              "totalMs": 7.999999999970896,
-              "lastMs": 6.100000000005821,
+              "samples": 104,
+              "bracketFailures": 11,
+              "finiteResiduals": 93,
+              "converged": 67,
+              "lastResidualMeters": null,
+              "maxResidualMeters": 0.016820120048926662,
+              "totalMs": 8.399999999935972,
+              "lastMs": 0,
               "maxMs": 6.100000000005821,
-              "meanMs": 0.029411764705775355
+              "meanMs": 0.08076923076861511
             },
-            "meanMs": 0.012369230769341811,
+            "meanMs": 0.021403006442289024,
             "physicalBackwashVelocity": {
               "implemented": true,
               "unit": "m/s",
               "samples": 1257,
-              "activeColumns": 272,
-              "meanMetersPerSecond": 0.9,
+              "activeColumns": 103,
+              "meanMetersPerSecond": 0.886,
               "peakMetersPerSecond": 0.9,
-              "retreatResidueColumns": 272
+              "retreatResidueColumns": 103
             }
           },
           "renderedVertexAgreement": {
@@ -165,10 +165,10 @@
             "implemented": true,
             "unit": "m/s",
             "samples": 1257,
-            "activeColumns": 272,
-            "meanMetersPerSecond": 0.9,
+            "activeColumns": 103,
+            "meanMetersPerSecond": 0.886,
             "peakMetersPerSecond": 0.9,
-            "retreatResidueColumns": 272
+            "retreatResidueColumns": 103
           }
         },
         "water": null,
@@ -219,18 +219,18 @@
         },
         "cameraVerified": true,
         "runtime": {
-          "fps": 0,
+          "fps": 1,
           "frameTimingMs": {
-            "samples": 97,
-            "average": 301.07,
-            "p50": 16.8,
-            "p95": 432.4,
-            "p99": 3534.9,
-            "max": 15840.8
+            "samples": 105,
+            "average": 219.14,
+            "p50": 16.7,
+            "p95": 584.2,
+            "p99": 2941.1,
+            "max": 8064.2
           },
           "drawCalls": null,
-          "worldUpdateMs": 8.2,
-          "renderCpuMs": 63.2,
+          "worldUpdateMs": 18.6,
+          "renderCpuMs": 23530.8,
           "grassInstances": 57200,
           "grassBatches": 4,
           "grassDebugClumpCount": null,
@@ -257,60 +257,60 @@
           "foamValidIntersections": 1257,
           "foamIntersectionCapacity": 1257,
           "foamGeometryVerticesChecked": 32708,
-          "foamGeometryVerticesOutsideBand": 2533,
-          "foamVerticesChecked": 2058,
+          "foamGeometryVerticesOutsideBand": 3134,
+          "foamVerticesChecked": 1346,
           "foamVerticesOutsideBand": 0,
-          "foamMaxOffshoreDistanceMeters": 0.764,
-          "foamUpdateLastMs": 2.8,
-          "foamUpdateMaxMs": 8,
+          "foamMaxOffshoreDistanceMeters": 0.762,
+          "foamUpdateLastMs": 8.2,
+          "foamUpdateMaxMs": 8.8,
           "foamBackwashSamples": 1257,
-          "foamBackwashActiveColumns": 448,
-          "foamBackwashMeanVelocityMetersPerSecond": 0.9,
+          "foamBackwashActiveColumns": 215,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.893,
           "foamBackwashPeakVelocityMetersPerSecond": 0.9,
-          "foamRetreatResidueColumns": 448,
+          "foamRetreatResidueColumns": 215,
           "coastSolver": {
-            "samples": 1960,
-            "bracketFailures": 228,
-            "finiteResiduals": 1732,
-            "converged": 373,
+            "samples": 1544,
+            "bracketFailures": 44,
+            "finiteResiduals": 1500,
+            "converged": 333,
             "lastResidualMeters": 0.0017893752357626136,
-            "maxResidualMeters": 0.404869142054747,
-            "totalMs": 24.20000000021537,
+            "maxResidualMeters": 0.44319127092770627,
+            "totalMs": 30.89999999984866,
             "lastMs": 0.10000000000582077,
             "maxMs": 6.100000000005821,
             "initial": {
-              "samples": 1512,
+              "samples": 1328,
               "bracketFailures": 0,
-              "finiteResiduals": 1512,
+              "finiteResiduals": 1328,
               "converged": 205,
               "lastResidualMeters": 0.0017893752357626136,
-              "maxResidualMeters": 0.404869142054747,
-              "totalMs": 15.500000000261934,
+              "maxResidualMeters": 0.44319127092770627,
+              "totalMs": 22.099999999976717,
               "lastMs": 0.10000000000582077,
-              "maxMs": 0.6000000000058208,
-              "meanMs": 0.010251322751495989
+              "maxMs": 1,
+              "meanMs": 0.01664156626504271
             },
             "animated": {
-              "samples": 448,
-              "bracketFailures": 228,
-              "finiteResiduals": 220,
-              "converged": 168,
+              "samples": 216,
+              "bracketFailures": 44,
+              "finiteResiduals": 172,
+              "converged": 128,
               "lastResidualMeters": null,
-              "maxResidualMeters": 0.014235040427372697,
-              "totalMs": 8.699999999953434,
+              "maxResidualMeters": 0.016820120048926662,
+              "totalMs": 8.799999999871943,
               "lastMs": 0,
               "maxMs": 6.100000000005821,
-              "meanMs": 0.019419642857038916
+              "meanMs": 0.040740740740147885
             },
-            "meanMs": 0.012346938775620086,
+            "meanMs": 0.02001295336777763,
             "physicalBackwashVelocity": {
               "implemented": true,
               "unit": "m/s",
               "samples": 1257,
-              "activeColumns": 448,
-              "meanMetersPerSecond": 0.9,
+              "activeColumns": 215,
+              "meanMetersPerSecond": 0.893,
               "peakMetersPerSecond": 0.9,
-              "retreatResidueColumns": 448
+              "retreatResidueColumns": 215
             }
           },
           "renderedVertexAgreement": {
@@ -348,10 +348,10 @@
             "implemented": true,
             "unit": "m/s",
             "samples": 1257,
-            "activeColumns": 448,
-            "meanMetersPerSecond": 0.9,
+            "activeColumns": 215,
+            "meanMetersPerSecond": 0.893,
             "peakMetersPerSecond": 0.9,
-            "retreatResidueColumns": 448
+            "retreatResidueColumns": 215
           }
         },
         "water": null,
@@ -404,16 +404,16 @@
         "runtime": {
           "fps": 0,
           "frameTimingMs": {
-            "samples": 98,
-            "average": 518.77,
-            "p50": 16.8,
-            "p95": 516.6,
-            "p99": 15840.8,
-            "max": 21635.9
+            "samples": 106,
+            "average": 793.96,
+            "p50": 16.7,
+            "p95": 625.3,
+            "p99": 3958.7,
+            "max": 61149.9
           },
           "drawCalls": null,
-          "worldUpdateMs": 31.7,
-          "renderCpuMs": 3103.7,
+          "worldUpdateMs": 10.5,
+          "renderCpuMs": 5224.9,
           "grassInstances": 57200,
           "grassBatches": 4,
           "grassDebugClumpCount": null,
@@ -440,60 +440,60 @@
           "foamValidIntersections": 1257,
           "foamIntersectionCapacity": 1257,
           "foamGeometryVerticesChecked": 32708,
-          "foamGeometryVerticesOutsideBand": 1909,
-          "foamVerticesChecked": 3453,
+          "foamGeometryVerticesOutsideBand": 3014,
+          "foamVerticesChecked": 1567,
           "foamVerticesOutsideBand": 0,
-          "foamMaxOffshoreDistanceMeters": 0.772,
-          "foamUpdateLastMs": 2,
-          "foamUpdateMaxMs": 8,
+          "foamMaxOffshoreDistanceMeters": 0.762,
+          "foamUpdateLastMs": 3.6,
+          "foamUpdateMaxMs": 8.8,
           "foamBackwashSamples": 1257,
-          "foamBackwashActiveColumns": 744,
-          "foamBackwashMeanVelocityMetersPerSecond": 0.9,
+          "foamBackwashActiveColumns": 255,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.894,
           "foamBackwashPeakVelocityMetersPerSecond": 0.9,
-          "foamRetreatResidueColumns": 744,
+          "foamRetreatResidueColumns": 255,
           "coastSolver": {
-            "samples": 2261,
-            "bracketFailures": 231,
-            "finiteResiduals": 2030,
-            "converged": 548,
+            "samples": 1598,
+            "bracketFailures": 56,
+            "finiteResiduals": 1542,
+            "converged": 358,
             "lastResidualMeters": 0.0014755427959427525,
-            "maxResidualMeters": 0.404869142054747,
-            "totalMs": 25.600000000209548,
+            "maxResidualMeters": 0.44319127092770627,
+            "totalMs": 31.699999999807915,
             "lastMs": 0,
             "maxMs": 6.100000000005821,
             "initial": {
-              "samples": 1517,
+              "samples": 1342,
               "bracketFailures": 0,
-              "finiteResiduals": 1517,
+              "finiteResiduals": 1342,
               "converged": 207,
               "lastResidualMeters": 0.0014755427959427525,
-              "maxResidualMeters": 0.404869142054747,
-              "totalMs": 15.600000000238651,
+              "maxResidualMeters": 0.44319127092770627,
+              "totalMs": 22.399999999965075,
               "lastMs": 0,
-              "maxMs": 0.6000000000058208,
-              "meanMs": 0.010283454186050528
+              "maxMs": 1,
+              "meanMs": 0.016691505216069356
             },
             "animated": {
-              "samples": 744,
-              "bracketFailures": 231,
-              "finiteResiduals": 513,
-              "converged": 341,
-              "lastResidualMeters": 0.0002106969378128376,
-              "maxResidualMeters": 0.09735523302122838,
-              "totalMs": 9.999999999970896,
+              "samples": 256,
+              "bracketFailures": 56,
+              "finiteResiduals": 200,
+              "converged": 151,
+              "lastResidualMeters": 0.002184275003219438,
+              "maxResidualMeters": 0.016820120048926662,
+              "totalMs": 9.29999999984284,
               "lastMs": 0,
               "maxMs": 6.100000000005821,
-              "meanMs": 0.013440860215014646
+              "meanMs": 0.03632812499938609
             },
-            "meanMs": 0.011322423706417315,
+            "meanMs": 0.019837296620655767,
             "physicalBackwashVelocity": {
               "implemented": true,
               "unit": "m/s",
               "samples": 1257,
-              "activeColumns": 744,
-              "meanMetersPerSecond": 0.9,
+              "activeColumns": 255,
+              "meanMetersPerSecond": 0.894,
               "peakMetersPerSecond": 0.9,
-              "retreatResidueColumns": 744
+              "retreatResidueColumns": 255
             }
           },
           "renderedVertexAgreement": {
@@ -531,10 +531,10 @@
             "implemented": true,
             "unit": "m/s",
             "samples": 1257,
-            "activeColumns": 744,
-            "meanMetersPerSecond": 0.9,
+            "activeColumns": 255,
+            "meanMetersPerSecond": 0.894,
             "peakMetersPerSecond": 0.9,
-            "retreatResidueColumns": 744
+            "retreatResidueColumns": 255
           }
         },
         "water": null,
@@ -587,16 +587,16 @@
         "runtime": {
           "fps": 0,
           "frameTimingMs": {
-            "samples": 101,
-            "average": 583.87,
-            "p50": 16.9,
-            "p95": 1066.9,
-            "p99": 15840.8,
-            "max": 21635.9
+            "samples": 108,
+            "average": 976.08,
+            "p50": 16.7,
+            "p95": 757.2,
+            "p99": 8064.2,
+            "max": 61149.9
           },
           "drawCalls": null,
-          "worldUpdateMs": 19,
-          "renderCpuMs": 36.3,
+          "worldUpdateMs": 8.3,
+          "renderCpuMs": 43.5,
           "grassInstances": 57200,
           "grassBatches": 4,
           "grassDebugClumpCount": null,
@@ -623,60 +623,60 @@
           "foamValidIntersections": 1257,
           "foamIntersectionCapacity": 1257,
           "foamGeometryVerticesChecked": 32708,
-          "foamGeometryVerticesOutsideBand": 506,
-          "foamVerticesChecked": 5077,
+          "foamGeometryVerticesOutsideBand": 2508,
+          "foamVerticesChecked": 2154,
           "foamVerticesOutsideBand": 0,
-          "foamMaxOffshoreDistanceMeters": 0.772,
-          "foamUpdateLastMs": 0.8,
-          "foamUpdateMaxMs": 8,
+          "foamMaxOffshoreDistanceMeters": 0.763,
+          "foamUpdateLastMs": 2.3,
+          "foamUpdateMaxMs": 8.8,
           "foamBackwashSamples": 1257,
-          "foamBackwashActiveColumns": 985,
-          "foamBackwashMeanVelocityMetersPerSecond": 0.878,
+          "foamBackwashActiveColumns": 455,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.897,
           "foamBackwashPeakVelocityMetersPerSecond": 0.9,
-          "foamRetreatResidueColumns": 984,
+          "foamRetreatResidueColumns": 455,
           "coastSolver": {
-            "samples": 2787,
-            "bracketFailures": 241,
-            "finiteResiduals": 2546,
-            "converged": 863,
+            "samples": 1960,
+            "bracketFailures": 216,
+            "finiteResiduals": 1744,
+            "converged": 372,
             "lastResidualMeters": 0.0014755427959427525,
-            "maxResidualMeters": 0.404869142054747,
-            "totalMs": 27.900000000197906,
-            "lastMs": 0.10000000000582077,
+            "maxResidualMeters": 0.44319127092770627,
+            "totalMs": 33.79999999984284,
+            "lastMs": 0,
             "maxMs": 6.100000000005821,
             "initial": {
-              "samples": 1529,
+              "samples": 1504,
               "bracketFailures": 0,
-              "finiteResiduals": 1529,
+              "finiteResiduals": 1504,
               "converged": 209,
               "lastResidualMeters": 0.0014755427959427525,
-              "maxResidualMeters": 0.404869142054747,
-              "totalMs": 15.800000000250293,
-              "lastMs": 0.10000000000582077,
-              "maxMs": 0.6000000000058208,
-              "meanMs": 0.010333551340909283
+              "maxResidualMeters": 0.44319127092770627,
+              "totalMs": 23.699999999982538,
+              "lastMs": 0,
+              "maxMs": 1,
+              "meanMs": 0.015757978723392643
             },
             "animated": {
-              "samples": 1258,
-              "bracketFailures": 241,
-              "finiteResiduals": 1017,
-              "converged": 654,
-              "lastResidualMeters": null,
-              "maxResidualMeters": 0.13409176628486086,
-              "totalMs": 12.099999999947613,
+              "samples": 456,
+              "bracketFailures": 216,
+              "finiteResiduals": 240,
+              "converged": 163,
+              "lastResidualMeters": 0.0016007382384785745,
+              "maxResidualMeters": 0.016820120048926662,
+              "totalMs": 10.099999999860302,
               "lastMs": 0,
               "maxMs": 6.100000000005821,
-              "meanMs": 0.009618441971341506
+              "meanMs": 0.022149122806711188
             },
-            "meanMs": 0.010010764262719019,
+            "meanMs": 0.01724489795910349,
             "physicalBackwashVelocity": {
               "implemented": true,
               "unit": "m/s",
               "samples": 1257,
-              "activeColumns": 985,
-              "meanMetersPerSecond": 0.878,
+              "activeColumns": 455,
+              "meanMetersPerSecond": 0.897,
               "peakMetersPerSecond": 0.9,
-              "retreatResidueColumns": 984
+              "retreatResidueColumns": 455
             }
           },
           "renderedVertexAgreement": {
@@ -714,10 +714,10 @@
             "implemented": true,
             "unit": "m/s",
             "samples": 1257,
-            "activeColumns": 985,
-            "meanMetersPerSecond": 0.878,
+            "activeColumns": 455,
+            "meanMetersPerSecond": 0.897,
             "peakMetersPerSecond": 0.9,
-            "retreatResidueColumns": 984
+            "retreatResidueColumns": 455
           }
         },
         "water": null,
@@ -768,18 +768,18 @@
         },
         "cameraVerified": true,
         "runtime": {
-          "fps": 0,
+          "fps": 2,
           "frameTimingMs": {
-            "samples": 102,
-            "average": 733.17,
-            "p50": 16.9,
-            "p95": 1066.9,
-            "p99": 15812.3,
-            "max": 21635.9
+            "samples": 109,
+            "average": 977.41,
+            "p50": 16.7,
+            "p95": 1121.6,
+            "p99": 8064.2,
+            "max": 61149.9
           },
           "drawCalls": null,
-          "worldUpdateMs": 7.8,
-          "renderCpuMs": 323.7,
+          "worldUpdateMs": 8.7,
+          "renderCpuMs": 672.5,
           "grassInstances": 57200,
           "grassBatches": 4,
           "grassDebugClumpCount": null,
@@ -806,60 +806,60 @@
           "foamValidIntersections": 1257,
           "foamIntersectionCapacity": 1257,
           "foamGeometryVerticesChecked": 32708,
-          "foamGeometryVerticesOutsideBand": 491,
-          "foamVerticesChecked": 4993,
+          "foamGeometryVerticesOutsideBand": 2435,
+          "foamVerticesChecked": 2531,
           "foamVerticesOutsideBand": 0,
           "foamMaxOffshoreDistanceMeters": 0.772,
-          "foamUpdateLastMs": 4.4,
-          "foamUpdateMaxMs": 8,
+          "foamUpdateLastMs": 2.6,
+          "foamUpdateMaxMs": 8.8,
           "foamBackwashSamples": 1257,
-          "foamBackwashActiveColumns": 931,
-          "foamBackwashMeanVelocityMetersPerSecond": 0.873,
+          "foamBackwashActiveColumns": 559,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.897,
           "foamBackwashPeakVelocityMetersPerSecond": 0.9,
-          "foamRetreatResidueColumns": 984,
+          "foamRetreatResidueColumns": 559,
           "coastSolver": {
-            "samples": 2910,
-            "bracketFailures": 242,
-            "finiteResiduals": 2668,
-            "converged": 942,
+            "samples": 2066,
+            "bracketFailures": 216,
+            "finiteResiduals": 1850,
+            "converged": 385,
             "lastResidualMeters": 0.0018634829593957014,
-            "maxResidualMeters": 0.404869142054747,
-            "totalMs": 28.70000000021537,
+            "maxResidualMeters": 0.44319127092770627,
+            "totalMs": 36.899999999877764,
             "lastMs": 0,
             "maxMs": 6.100000000005821,
             "initial": {
-              "samples": 1532,
+              "samples": 1506,
               "bracketFailures": 0,
-              "finiteResiduals": 1532,
+              "finiteResiduals": 1506,
               "converged": 211,
               "lastResidualMeters": 0.0018634829593957014,
-              "maxResidualMeters": 0.404869142054747,
-              "totalMs": 15.800000000250293,
+              "maxResidualMeters": 0.44319127092770627,
+              "totalMs": 23.699999999982538,
               "lastMs": 0,
-              "maxMs": 0.6000000000058208,
-              "meanMs": 0.010313315927056328
+              "maxMs": 1,
+              "meanMs": 0.01573705179281709
             },
             "animated": {
-              "samples": 1378,
-              "bracketFailures": 242,
-              "finiteResiduals": 1136,
-              "converged": 731,
-              "lastResidualMeters": 0.04182424335181567,
-              "maxResidualMeters": 0.13409176628486086,
-              "totalMs": 12.899999999965075,
+              "samples": 560,
+              "bracketFailures": 216,
+              "finiteResiduals": 344,
+              "converged": 174,
+              "lastResidualMeters": 0.03141938963773111,
+              "maxResidualMeters": 0.10146727405563132,
+              "totalMs": 13.199999999895226,
               "lastMs": 0,
               "maxMs": 6.100000000005821,
-              "meanMs": 0.00936139332363213
+              "meanMs": 0.023571428571241476
             },
-            "meanMs": 0.00986254295540047,
+            "meanMs": 0.017860600193551675,
             "physicalBackwashVelocity": {
               "implemented": true,
               "unit": "m/s",
               "samples": 1257,
-              "activeColumns": 931,
-              "meanMetersPerSecond": 0.873,
+              "activeColumns": 559,
+              "meanMetersPerSecond": 0.897,
               "peakMetersPerSecond": 0.9,
-              "retreatResidueColumns": 984
+              "retreatResidueColumns": 559
             }
           },
           "renderedVertexAgreement": {
@@ -897,10 +897,10 @@
             "implemented": true,
             "unit": "m/s",
             "samples": 1257,
-            "activeColumns": 931,
-            "meanMetersPerSecond": 0.873,
+            "activeColumns": 559,
+            "meanMetersPerSecond": 0.897,
             "peakMetersPerSecond": 0.9,
-            "retreatResidueColumns": 984
+            "retreatResidueColumns": 559
           }
         },
         "water": null,
@@ -953,16 +953,16 @@
         "runtime": {
           "fps": 1,
           "frameTimingMs": {
-            "samples": 104,
-            "average": 729.83,
-            "p50": 16.9,
-            "p95": 1066.9,
-            "p99": 15812.3,
-            "max": 21635.9
+            "samples": 111,
+            "average": 969.26,
+            "p50": 16.8,
+            "p95": 1121.6,
+            "p99": 8064.2,
+            "max": 61149.9
           },
           "drawCalls": null,
-          "worldUpdateMs": 6.6,
-          "renderCpuMs": 53,
+          "worldUpdateMs": 7.8,
+          "renderCpuMs": 13095.5,
           "grassInstances": 57200,
           "grassBatches": 4,
           "grassDebugClumpCount": null,
@@ -989,60 +989,60 @@
           "foamValidIntersections": 1257,
           "foamIntersectionCapacity": 1257,
           "foamGeometryVerticesChecked": 32708,
-          "foamGeometryVerticesOutsideBand": 489,
-          "foamVerticesChecked": 5349,
+          "foamGeometryVerticesOutsideBand": 1481,
+          "foamVerticesChecked": 3964,
           "foamVerticesOutsideBand": 0,
           "foamMaxOffshoreDistanceMeters": 0.772,
-          "foamUpdateLastMs": 3,
-          "foamUpdateMaxMs": 8,
+          "foamUpdateLastMs": 2.1,
+          "foamUpdateMaxMs": 8.8,
           "foamBackwashSamples": 1257,
-          "foamBackwashActiveColumns": 845,
-          "foamBackwashMeanVelocityMetersPerSecond": 0.836,
+          "foamBackwashActiveColumns": 797,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.871,
           "foamBackwashPeakVelocityMetersPerSecond": 0.9,
-          "foamRetreatResidueColumns": 984,
+          "foamRetreatResidueColumns": 796,
           "coastSolver": {
-            "samples": 3216,
-            "bracketFailures": 242,
-            "finiteResiduals": 2974,
-            "converged": 1143,
+            "samples": 2388,
+            "bracketFailures": 216,
+            "finiteResiduals": 2172,
+            "converged": 665,
             "lastResidualMeters": 0.0014755427959427525,
-            "maxResidualMeters": 0.404869142054747,
-            "totalMs": 30.400000000168802,
-            "lastMs": 0,
+            "maxResidualMeters": 0.44319127092770627,
+            "totalMs": 38.399999999819556,
+            "lastMs": 0.09999999997671694,
             "maxMs": 6.100000000005821,
             "initial": {
-              "samples": 1534,
+              "samples": 1508,
               "bracketFailures": 0,
-              "finiteResiduals": 1534,
+              "finiteResiduals": 1508,
               "converged": 213,
               "lastResidualMeters": 0.0014755427959427525,
-              "maxResidualMeters": 0.404869142054747,
-              "totalMs": 15.800000000250293,
-              "lastMs": 0,
-              "maxMs": 0.6000000000058208,
-              "meanMs": 0.010299869622066684
+              "maxResidualMeters": 0.44319127092770627,
+              "totalMs": 23.89999999993597,
+              "lastMs": 0.09999999997671694,
+              "maxMs": 1,
+              "meanMs": 0.015848806366005285
             },
             "animated": {
-              "samples": 1682,
-              "bracketFailures": 242,
-              "finiteResiduals": 1440,
-              "converged": 930,
-              "lastResidualMeters": 0.0015549157566898952,
-              "maxResidualMeters": 0.18709816678011043,
-              "totalMs": 14.59999999991851,
-              "lastMs": 0.10000000000582077,
+              "samples": 880,
+              "bracketFailures": 216,
+              "finiteResiduals": 664,
+              "converged": 452,
+              "lastResidualMeters": 0.003132521206528155,
+              "maxResidualMeters": 0.10146727405563132,
+              "totalMs": 14.499999999883585,
+              "lastMs": 0,
               "maxMs": 6.100000000005821,
-              "meanMs": 0.008680142687228602
+              "meanMs": 0.016477272727140436
             },
-            "meanMs": 0.009452736318460449,
+            "meanMs": 0.01608040200997469,
             "physicalBackwashVelocity": {
               "implemented": true,
               "unit": "m/s",
               "samples": 1257,
-              "activeColumns": 845,
-              "meanMetersPerSecond": 0.836,
+              "activeColumns": 797,
+              "meanMetersPerSecond": 0.871,
               "peakMetersPerSecond": 0.9,
-              "retreatResidueColumns": 984
+              "retreatResidueColumns": 796
             }
           },
           "renderedVertexAgreement": {
@@ -1080,10 +1080,10 @@
             "implemented": true,
             "unit": "m/s",
             "samples": 1257,
-            "activeColumns": 845,
-            "meanMetersPerSecond": 0.836,
+            "activeColumns": 797,
+            "meanMetersPerSecond": 0.871,
             "peakMetersPerSecond": 0.9,
-            "retreatResidueColumns": 984
+            "retreatResidueColumns": 796
           }
         },
         "water": null,
@@ -1136,16 +1136,16 @@
         "runtime": {
           "fps": 1,
           "frameTimingMs": {
-            "samples": 104,
-            "average": 729.83,
-            "p50": 16.9,
-            "p95": 1066.9,
-            "p99": 15812.3,
-            "max": 21635.9
+            "samples": 111,
+            "average": 969.26,
+            "p50": 16.8,
+            "p95": 1121.6,
+            "p99": 8064.2,
+            "max": 61149.9
           },
           "drawCalls": null,
-          "worldUpdateMs": 6.6,
-          "renderCpuMs": 53,
+          "worldUpdateMs": 7.8,
+          "renderCpuMs": 13095.5,
           "grassInstances": 57200,
           "grassBatches": 4,
           "grassDebugClumpCount": null,
@@ -1172,60 +1172,60 @@
           "foamValidIntersections": 1257,
           "foamIntersectionCapacity": 1257,
           "foamGeometryVerticesChecked": 32708,
-          "foamGeometryVerticesOutsideBand": 482,
-          "foamVerticesChecked": 5412,
+          "foamGeometryVerticesOutsideBand": 1204,
+          "foamVerticesChecked": 4284,
           "foamVerticesOutsideBand": 0,
           "foamMaxOffshoreDistanceMeters": 0.772,
           "foamUpdateLastMs": 2,
-          "foamUpdateMaxMs": 8,
+          "foamUpdateMaxMs": 8.8,
           "foamBackwashSamples": 1257,
-          "foamBackwashActiveColumns": 845,
-          "foamBackwashMeanVelocityMetersPerSecond": 0.796,
+          "foamBackwashActiveColumns": 797,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.871,
           "foamBackwashPeakVelocityMetersPerSecond": 0.9,
-          "foamRetreatResidueColumns": 984,
+          "foamRetreatResidueColumns": 796,
           "coastSolver": {
-            "samples": 3362,
-            "bracketFailures": 242,
-            "finiteResiduals": 3120,
-            "converged": 1262,
+            "samples": 2518,
+            "bracketFailures": 216,
+            "finiteResiduals": 2302,
+            "converged": 758,
             "lastResidualMeters": 0.0015120169859133004,
-            "maxResidualMeters": 0.404869142054747,
-            "totalMs": 31.300000000192085,
-            "lastMs": 0.10000000000582077,
+            "maxResidualMeters": 0.44319127092770627,
+            "totalMs": 39.09999999977299,
+            "lastMs": 0,
             "maxMs": 6.100000000005821,
             "initial": {
-              "samples": 1536,
+              "samples": 1510,
               "bracketFailures": 0,
-              "finiteResiduals": 1536,
+              "finiteResiduals": 1510,
               "converged": 215,
               "lastResidualMeters": 0.0015120169859133004,
-              "maxResidualMeters": 0.404869142054747,
-              "totalMs": 16.100000000267755,
-              "lastMs": 0.10000000000582077,
-              "maxMs": 0.6000000000058208,
-              "meanMs": 0.010481770833507653
+              "maxResidualMeters": 0.44319127092770627,
+              "totalMs": 23.89999999993597,
+              "lastMs": 0,
+              "maxMs": 1,
+              "meanMs": 0.01582781456949402
             },
             "animated": {
-              "samples": 1826,
-              "bracketFailures": 242,
-              "finiteResiduals": 1584,
-              "converged": 1047,
-              "lastResidualMeters": 0.0026943271261586355,
-              "maxResidualMeters": 0.18709816678011043,
-              "totalMs": 15.19999999992433,
+              "samples": 1008,
+              "bracketFailures": 216,
+              "finiteResiduals": 792,
+              "converged": 543,
+              "lastResidualMeters": 0.0026646596586129,
+              "maxResidualMeters": 0.10146727405563132,
+              "totalMs": 15.199999999837019,
               "lastMs": 0,
               "maxMs": 6.100000000005821,
-              "meanMs": 0.00832420591452592
+              "meanMs": 0.015079365079203391
             },
-            "meanMs": 0.009309934562817396,
+            "meanMs": 0.015528196981641379,
             "physicalBackwashVelocity": {
               "implemented": true,
               "unit": "m/s",
               "samples": 1257,
-              "activeColumns": 845,
-              "meanMetersPerSecond": 0.796,
+              "activeColumns": 797,
+              "meanMetersPerSecond": 0.871,
               "peakMetersPerSecond": 0.9,
-              "retreatResidueColumns": 984
+              "retreatResidueColumns": 796
             }
           },
           "renderedVertexAgreement": {
@@ -1263,10 +1263,10 @@
             "implemented": true,
             "unit": "m/s",
             "samples": 1257,
-            "activeColumns": 845,
-            "meanMetersPerSecond": 0.796,
+            "activeColumns": 797,
+            "meanMetersPerSecond": 0.871,
             "peakMetersPerSecond": 0.9,
-            "retreatResidueColumns": 984
+            "retreatResidueColumns": 796
           }
         },
         "water": null,
@@ -1319,16 +1319,16 @@
         "runtime": {
           "fps": 0,
           "frameTimingMs": {
-            "samples": 106,
-            "average": 916.47,
-            "p50": 16.9,
-            "p95": 3044.6,
-            "p99": 15840.8,
-            "max": 21635.9
+            "samples": 113,
+            "average": 1188.22,
+            "p50": 16.8,
+            "p95": 1333.4,
+            "p99": 21069.1,
+            "max": 61149.9
           },
           "drawCalls": null,
-          "worldUpdateMs": 6.5,
-          "renderCpuMs": 93.7,
+          "worldUpdateMs": 8.1,
+          "renderCpuMs": 6895.3,
           "grassInstances": 57200,
           "grassBatches": 4,
           "grassDebugClumpCount": null,
@@ -1355,60 +1355,60 @@
           "foamValidIntersections": 1257,
           "foamIntersectionCapacity": 1257,
           "foamGeometryVerticesChecked": 32708,
-          "foamGeometryVerticesOutsideBand": 482,
-          "foamVerticesChecked": 5136,
+          "foamGeometryVerticesOutsideBand": 932,
+          "foamVerticesChecked": 4745,
           "foamVerticesOutsideBand": 0,
           "foamMaxOffshoreDistanceMeters": 0.772,
-          "foamUpdateLastMs": 2.1,
-          "foamUpdateMaxMs": 8,
+          "foamUpdateLastMs": 2,
+          "foamUpdateMaxMs": 8.8,
           "foamBackwashSamples": 1257,
-          "foamBackwashActiveColumns": 631,
-          "foamBackwashMeanVelocityMetersPerSecond": 0.781,
+          "foamBackwashActiveColumns": 835,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.87,
           "foamBackwashPeakVelocityMetersPerSecond": 0.9,
-          "foamRetreatResidueColumns": 994,
+          "foamRetreatResidueColumns": 834,
           "coastSolver": {
-            "samples": 3676,
-            "bracketFailures": 242,
-            "finiteResiduals": 3434,
-            "converged": 1515,
+            "samples": 2616,
+            "bracketFailures": 216,
+            "finiteResiduals": 2400,
+            "converged": 804,
             "lastResidualMeters": 0.0013950291872646403,
-            "maxResidualMeters": 0.404869142054747,
-            "totalMs": 32.300000000104774,
+            "maxResidualMeters": 0.44319127092770627,
+            "totalMs": 39.69999999974971,
             "lastMs": 0,
             "maxMs": 6.100000000005821,
             "initial": {
-              "samples": 1538,
+              "samples": 1512,
               "bracketFailures": 0,
-              "finiteResiduals": 1538,
+              "finiteResiduals": 1512,
               "converged": 217,
               "lastResidualMeters": 0.0013950291872646403,
-              "maxResidualMeters": 0.404869142054747,
-              "totalMs": 16.100000000267755,
+              "maxResidualMeters": 0.44319127092770627,
+              "totalMs": 23.89999999993597,
               "lastMs": 0,
-              "maxMs": 0.6000000000058208,
-              "meanMs": 0.010468140442306734
+              "maxMs": 1,
+              "meanMs": 0.01580687830683596
             },
             "animated": {
-              "samples": 2138,
-              "bracketFailures": 242,
-              "finiteResiduals": 1896,
-              "converged": 1298,
-              "lastResidualMeters": 0.001894079158047124,
-              "maxResidualMeters": 0.18709816678011043,
-              "totalMs": 16.19999999983702,
+              "samples": 1104,
+              "bracketFailures": 216,
+              "finiteResiduals": 888,
+              "converged": 587,
+              "lastResidualMeters": 0.0551190898543262,
+              "maxResidualMeters": 0.10950931751189126,
+              "totalMs": 15.799999999813735,
               "lastMs": 0,
               "maxMs": 6.100000000005821,
-              "meanMs": 0.007577174929764742
+              "meanMs": 0.014311594202729833
             },
-            "meanMs": 0.0087867247007902,
+            "meanMs": 0.015175840978497595,
             "physicalBackwashVelocity": {
               "implemented": true,
               "unit": "m/s",
               "samples": 1257,
-              "activeColumns": 631,
-              "meanMetersPerSecond": 0.781,
+              "activeColumns": 835,
+              "meanMetersPerSecond": 0.87,
               "peakMetersPerSecond": 0.9,
-              "retreatResidueColumns": 994
+              "retreatResidueColumns": 834
             }
           },
           "renderedVertexAgreement": {
@@ -1446,10 +1446,10 @@
             "implemented": true,
             "unit": "m/s",
             "samples": 1257,
-            "activeColumns": 631,
-            "meanMetersPerSecond": 0.781,
+            "activeColumns": 835,
+            "meanMetersPerSecond": 0.87,
             "peakMetersPerSecond": 0.9,
-            "retreatResidueColumns": 994
+            "retreatResidueColumns": 834
           }
         },
         "water": null,
@@ -1502,16 +1502,16 @@
         "runtime": {
           "fps": 0,
           "frameTimingMs": {
-            "samples": 107,
-            "average": 909.12,
-            "p50": 17,
-            "p95": 3044.6,
-            "p99": 15840.8,
-            "max": 21635.9
+            "samples": 114,
+            "average": 1238.69,
+            "p50": 16.8,
+            "p95": 2941.1,
+            "p99": 21069.1,
+            "max": 61149.9
           },
           "drawCalls": null,
-          "worldUpdateMs": 6.2,
-          "renderCpuMs": 20.5,
+          "worldUpdateMs": 14.9,
+          "renderCpuMs": 21,
           "grassInstances": 57200,
           "grassBatches": 4,
           "grassDebugClumpCount": null,
@@ -1538,60 +1538,60 @@
           "foamValidIntersections": 1257,
           "foamIntersectionCapacity": 1257,
           "foamGeometryVerticesChecked": 32708,
-          "foamGeometryVerticesOutsideBand": 479,
-          "foamVerticesChecked": 5473,
+          "foamGeometryVerticesOutsideBand": 620,
+          "foamVerticesChecked": 5114,
           "foamVerticesOutsideBand": 0,
           "foamMaxOffshoreDistanceMeters": 0.772,
           "foamUpdateLastMs": 2,
-          "foamUpdateMaxMs": 8,
+          "foamUpdateMaxMs": 8.8,
           "foamBackwashSamples": 1257,
-          "foamBackwashActiveColumns": 786,
-          "foamBackwashMeanVelocityMetersPerSecond": 0.595,
+          "foamBackwashActiveColumns": 939,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.874,
           "foamBackwashPeakVelocityMetersPerSecond": 0.9,
-          "foamRetreatResidueColumns": 1181,
+          "foamRetreatResidueColumns": 938,
           "coastSolver": {
-            "samples": 3990,
-            "bracketFailures": 242,
-            "finiteResiduals": 3748,
-            "converged": 1709,
+            "samples": 2722,
+            "bracketFailures": 216,
+            "finiteResiduals": 2506,
+            "converged": 864,
             "lastResidualMeters": 0.0015120169859133004,
-            "maxResidualMeters": 0.404869142054747,
-            "totalMs": 33.20000000006985,
-            "lastMs": 0,
+            "maxResidualMeters": 0.44319127092770627,
+            "totalMs": 40.699999999807915,
+            "lastMs": 0.1000000000349246,
             "maxMs": 6.100000000005821,
             "initial": {
-              "samples": 1540,
+              "samples": 1514,
               "bracketFailures": 0,
-              "finiteResiduals": 1540,
+              "finiteResiduals": 1514,
               "converged": 219,
               "lastResidualMeters": 0.0015120169859133004,
-              "maxResidualMeters": 0.404869142054747,
-              "totalMs": 16.100000000267755,
-              "lastMs": 0,
-              "maxMs": 0.6000000000058208,
-              "meanMs": 0.010454545454719322
+              "maxResidualMeters": 0.44319127092770627,
+              "totalMs": 24.10000000000582,
+              "lastMs": 0.1000000000349246,
+              "maxMs": 1,
+              "meanMs": 0.015918097754297107
             },
             "animated": {
-              "samples": 2450,
-              "bracketFailures": 242,
-              "finiteResiduals": 2208,
-              "converged": 1490,
-              "lastResidualMeters": 0.019790619753178293,
-              "maxResidualMeters": 0.18709816678011043,
-              "totalMs": 17.099999999802094,
-              "lastMs": 0.09999999997671694,
+              "samples": 1208,
+              "bracketFailures": 216,
+              "finiteResiduals": 992,
+              "converged": 645,
+              "lastResidualMeters": 0.0011931890202666051,
+              "maxResidualMeters": 0.10950931751189126,
+              "totalMs": 16.599999999802094,
+              "lastMs": 0,
               "maxMs": 6.100000000005821,
-              "meanMs": 0.006979591836653916
+              "meanMs": 0.013741721854140807
             },
-            "meanMs": 0.008320802005030038,
+            "meanMs": 0.014952240999194679,
             "physicalBackwashVelocity": {
               "implemented": true,
               "unit": "m/s",
               "samples": 1257,
-              "activeColumns": 786,
-              "meanMetersPerSecond": 0.595,
+              "activeColumns": 939,
+              "meanMetersPerSecond": 0.874,
               "peakMetersPerSecond": 0.9,
-              "retreatResidueColumns": 1181
+              "retreatResidueColumns": 938
             }
           },
           "renderedVertexAgreement": {
@@ -1629,10 +1629,10 @@
             "implemented": true,
             "unit": "m/s",
             "samples": 1257,
-            "activeColumns": 786,
-            "meanMetersPerSecond": 0.595,
+            "activeColumns": 939,
+            "meanMetersPerSecond": 0.874,
             "peakMetersPerSecond": 0.9,
-            "retreatResidueColumns": 1181
+            "retreatResidueColumns": 938
           }
         },
         "water": null,
@@ -1683,18 +1683,18 @@
         },
         "cameraVerified": true,
         "runtime": {
-          "fps": 1,
+          "fps": 0,
           "frameTimingMs": {
-            "samples": 109,
-            "average": 911.32,
-            "p50": 17,
-            "p95": 3044.6,
-            "p99": 15840.8,
-            "max": 21635.9
+            "samples": 117,
+            "average": 1256.03,
+            "p50": 16.8,
+            "p95": 3958.7,
+            "p99": 21069.1,
+            "max": 61149.9
           },
           "drawCalls": null,
-          "worldUpdateMs": 6.2,
-          "renderCpuMs": 45.4,
+          "worldUpdateMs": 7.2,
+          "renderCpuMs": 51.7,
           "grassInstances": 57200,
           "grassBatches": 4,
           "grassDebugClumpCount": null,
@@ -1721,25 +1721,25 @@
           "foamValidIntersections": 1257,
           "foamIntersectionCapacity": 1257,
           "foamGeometryVerticesChecked": 32708,
-          "foamGeometryVerticesOutsideBand": 480,
-          "foamVerticesChecked": 5767,
-          "foamVerticesOutsideBand": 1,
+          "foamGeometryVerticesOutsideBand": 462,
+          "foamVerticesChecked": 5120,
+          "foamVerticesOutsideBand": 0,
           "foamMaxOffshoreDistanceMeters": 0.772,
-          "foamUpdateLastMs": 3.1,
-          "foamUpdateMaxMs": 8,
+          "foamUpdateLastMs": 2.5,
+          "foamUpdateMaxMs": 8.8,
           "foamBackwashSamples": 1257,
-          "foamBackwashActiveColumns": 858,
-          "foamBackwashMeanVelocityMetersPerSecond": 0.596,
+          "foamBackwashActiveColumns": 950,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.868,
           "foamBackwashPeakVelocityMetersPerSecond": 0.9,
-          "foamRetreatResidueColumns": 1181,
+          "foamRetreatResidueColumns": 988,
           "coastSolver": {
-            "samples": 4210,
+            "samples": 2912,
             "bracketFailures": 242,
-            "finiteResiduals": 3968,
-            "converged": 1741,
+            "finiteResiduals": 2670,
+            "converged": 893,
             "lastResidualMeters": 0.0015120169859133004,
-            "maxResidualMeters": 0.404869142054747,
-            "totalMs": 36.90000000008149,
+            "maxResidualMeters": 0.44319127092770627,
+            "totalMs": 42.19999999992433,
             "lastMs": 0,
             "maxMs": 6.100000000005821,
             "initial": {
@@ -1748,33 +1748,33 @@
               "finiteResiduals": 1542,
               "converged": 221,
               "lastResidualMeters": 0.0015120169859133004,
-              "maxResidualMeters": 0.404869142054747,
-              "totalMs": 16.100000000267755,
+              "maxResidualMeters": 0.44319127092770627,
+              "totalMs": 24.400000000052387,
               "lastMs": 0,
-              "maxMs": 0.6000000000058208,
-              "meanMs": 0.010440985732988168
+              "maxMs": 1,
+              "meanMs": 0.01582360570690816
             },
             "animated": {
-              "samples": 2668,
+              "samples": 1370,
               "bracketFailures": 242,
-              "finiteResiduals": 2426,
-              "converged": 1520,
-              "lastResidualMeters": 0.010574533893820598,
-              "maxResidualMeters": 0.199478254188579,
-              "totalMs": 20.799999999813735,
+              "finiteResiduals": 1128,
+              "converged": 672,
+              "lastResidualMeters": 0.030110711314712824,
+              "maxResidualMeters": 0.2031898602163627,
+              "totalMs": 17.799999999871943,
               "lastMs": 0,
               "maxMs": 6.100000000005821,
-              "meanMs": 0.007796101948955673
+              "meanMs": 0.012992700729833535
             },
-            "meanMs": 0.00876484560572007,
+            "meanMs": 0.014491758241732256,
             "physicalBackwashVelocity": {
               "implemented": true,
               "unit": "m/s",
               "samples": 1257,
-              "activeColumns": 858,
-              "meanMetersPerSecond": 0.596,
+              "activeColumns": 950,
+              "meanMetersPerSecond": 0.868,
               "peakMetersPerSecond": 0.9,
-              "retreatResidueColumns": 1181
+              "retreatResidueColumns": 988
             }
           },
           "renderedVertexAgreement": {
@@ -1812,10 +1812,10 @@
             "implemented": true,
             "unit": "m/s",
             "samples": 1257,
-            "activeColumns": 858,
-            "meanMetersPerSecond": 0.596,
+            "activeColumns": 950,
+            "meanMetersPerSecond": 0.868,
             "peakMetersPerSecond": 0.9,
-            "retreatResidueColumns": 1181
+            "retreatResidueColumns": 988
           }
         },
         "water": null,
@@ -1868,16 +1868,16 @@
         "runtime": {
           "fps": 0,
           "frameTimingMs": {
-            "samples": 110,
-            "average": 978.94,
-            "p50": 17,
-            "p95": 3534.9,
-            "p99": 15840.8,
-            "max": 21635.9
+            "samples": 119,
+            "average": 1238.23,
+            "p50": 16.9,
+            "p95": 3958.7,
+            "p99": 21069.1,
+            "max": 61149.9
           },
           "drawCalls": null,
-          "worldUpdateMs": 5.9,
-          "renderCpuMs": 6648.7,
+          "worldUpdateMs": 6,
+          "renderCpuMs": 8843.8,
           "grassInstances": 57200,
           "grassBatches": 4,
           "grassDebugClumpCount": null,
@@ -1904,26 +1904,26 @@
           "foamValidIntersections": 1257,
           "foamIntersectionCapacity": 1257,
           "foamGeometryVerticesChecked": 32708,
-          "foamGeometryVerticesOutsideBand": 480,
-          "foamVerticesChecked": 5898,
-          "foamVerticesOutsideBand": 1,
+          "foamGeometryVerticesOutsideBand": 462,
+          "foamVerticesChecked": 5192,
+          "foamVerticesOutsideBand": 0,
           "foamMaxOffshoreDistanceMeters": 0.772,
           "foamUpdateLastMs": 2.1,
-          "foamUpdateMaxMs": 8,
+          "foamUpdateMaxMs": 8.8,
           "foamBackwashSamples": 1257,
-          "foamBackwashActiveColumns": 926,
-          "foamBackwashMeanVelocityMetersPerSecond": 0.579,
+          "foamBackwashActiveColumns": 950,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.861,
           "foamBackwashPeakVelocityMetersPerSecond": 0.9,
-          "foamRetreatResidueColumns": 1181,
+          "foamRetreatResidueColumns": 988,
           "coastSolver": {
-            "samples": 4420,
+            "samples": 3042,
             "bracketFailures": 242,
-            "finiteResiduals": 4178,
-            "converged": 1770,
+            "finiteResiduals": 2800,
+            "converged": 896,
             "lastResidualMeters": 0.0015120169859133004,
-            "maxResidualMeters": 0.404869142054747,
-            "totalMs": 37.800000000104774,
-            "lastMs": 0.09999999997671694,
+            "maxResidualMeters": 0.44319127092770627,
+            "totalMs": 43.99999999991269,
+            "lastMs": 0,
             "maxMs": 6.100000000005821,
             "initial": {
               "samples": 1544,
@@ -1931,33 +1931,33 @@
               "finiteResiduals": 1544,
               "converged": 223,
               "lastResidualMeters": 0.0015120169859133004,
-              "maxResidualMeters": 0.404869142054747,
-              "totalMs": 16.200000000244472,
-              "lastMs": 0.09999999997671694,
-              "maxMs": 0.6000000000058208,
-              "meanMs": 0.010492227979432948
+              "maxResidualMeters": 0.44319127092770627,
+              "totalMs": 24.400000000052387,
+              "lastMs": 0,
+              "maxMs": 1,
+              "meanMs": 0.015803108808324084
             },
             "animated": {
-              "samples": 2876,
+              "samples": 1498,
               "bracketFailures": 242,
-              "finiteResiduals": 2634,
-              "converged": 1547,
-              "lastResidualMeters": 0.007076264702396168,
-              "maxResidualMeters": 0.199478254188579,
-              "totalMs": 21.5999999998603,
+              "finiteResiduals": 1256,
+              "converged": 673,
+              "lastResidualMeters": 0.10379942165958081,
+              "maxResidualMeters": 0.2031898602163627,
+              "totalMs": 19.5999999998603,
               "lastMs": 0,
               "maxMs": 6.100000000005821,
-              "meanMs": 0.007510431154332511
+              "meanMs": 0.013084112149439454
             },
-            "meanMs": 0.008552036199118727,
+            "meanMs": 0.014464168310293455,
             "physicalBackwashVelocity": {
               "implemented": true,
               "unit": "m/s",
               "samples": 1257,
-              "activeColumns": 926,
-              "meanMetersPerSecond": 0.579,
+              "activeColumns": 950,
+              "meanMetersPerSecond": 0.861,
               "peakMetersPerSecond": 0.9,
-              "retreatResidueColumns": 1181
+              "retreatResidueColumns": 988
             }
           },
           "renderedVertexAgreement": {
@@ -1995,10 +1995,10 @@
             "implemented": true,
             "unit": "m/s",
             "samples": 1257,
-            "activeColumns": 926,
-            "meanMetersPerSecond": 0.579,
+            "activeColumns": 950,
+            "meanMetersPerSecond": 0.861,
             "peakMetersPerSecond": 0.9,
-            "retreatResidueColumns": 1181
+            "retreatResidueColumns": 988
           }
         },
         "water": null,
@@ -2049,18 +2049,18 @@
         },
         "cameraVerified": true,
         "runtime": {
-          "fps": 0,
+          "fps": 1,
           "frameTimingMs": {
-            "samples": 111,
-            "average": 1030.55,
-            "p50": 17,
-            "p95": 6707.8,
-            "p99": 15840.8,
-            "max": 21635.9
+            "samples": 120,
+            "average": 1301.89,
+            "p50": 16.9,
+            "p95": 5593.7,
+            "p99": 21069.1,
+            "max": 61149.9
           },
           "drawCalls": null,
-          "worldUpdateMs": 5.5,
-          "renderCpuMs": 16.6,
+          "worldUpdateMs": 6.9,
+          "renderCpuMs": 16.1,
           "grassInstances": 57200,
           "grassBatches": 4,
           "grassDebugClumpCount": null,
@@ -2087,26 +2087,26 @@
           "foamValidIntersections": 1257,
           "foamIntersectionCapacity": 1257,
           "foamGeometryVerticesChecked": 32708,
-          "foamGeometryVerticesOutsideBand": 469,
-          "foamVerticesChecked": 5709,
-          "foamVerticesOutsideBand": 1,
+          "foamGeometryVerticesOutsideBand": 462,
+          "foamVerticesChecked": 5196,
+          "foamVerticesOutsideBand": 0,
           "foamMaxOffshoreDistanceMeters": 0.772,
-          "foamUpdateLastMs": 2,
-          "foamUpdateMaxMs": 8,
+          "foamUpdateLastMs": 5.3,
+          "foamUpdateMaxMs": 8.8,
           "foamBackwashSamples": 1257,
-          "foamBackwashActiveColumns": 868,
-          "foamBackwashMeanVelocityMetersPerSecond": 0.475,
+          "foamBackwashActiveColumns": 950,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.86,
           "foamBackwashPeakVelocityMetersPerSecond": 0.9,
-          "foamRetreatResidueColumns": 1181,
+          "foamRetreatResidueColumns": 988,
           "coastSolver": {
-            "samples": 4654,
+            "samples": 3116,
             "bracketFailures": 242,
-            "finiteResiduals": 4412,
-            "converged": 1920,
+            "finiteResiduals": 2874,
+            "converged": 899,
             "lastResidualMeters": 0.0015120169859133004,
-            "maxResidualMeters": 0.404869142054747,
-            "totalMs": 39.100000000267755,
-            "lastMs": 0,
+            "maxResidualMeters": 0.44319127092770627,
+            "totalMs": 44.999999999970896,
+            "lastMs": 0.1000000000349246,
             "maxMs": 6.100000000005821,
             "initial": {
               "samples": 1546,
@@ -2114,33 +2114,33 @@
               "finiteResiduals": 1546,
               "converged": 225,
               "lastResidualMeters": 0.0015120169859133004,
-              "maxResidualMeters": 0.404869142054747,
-              "totalMs": 16.200000000244472,
-              "lastMs": 0,
-              "maxMs": 0.6000000000058208,
-              "meanMs": 0.010478654592654898
+              "maxResidualMeters": 0.44319127092770627,
+              "totalMs": 24.60000000006403,
+              "lastMs": 0.1000000000349246,
+              "maxMs": 1,
+              "meanMs": 0.015912031047906876
             },
             "animated": {
-              "samples": 3108,
+              "samples": 1570,
               "bracketFailures": 242,
-              "finiteResiduals": 2866,
-              "converged": 1695,
-              "lastResidualMeters": 0.0016951994943239512,
-              "maxResidualMeters": 0.199478254188579,
-              "totalMs": 22.900000000023283,
+              "finiteResiduals": 1328,
+              "converged": 674,
+              "lastResidualMeters": 0.13558844113861757,
+              "maxResidualMeters": 0.2031898602163627,
+              "totalMs": 20.399999999906868,
               "lastMs": 0,
               "maxMs": 6.100000000005821,
-              "meanMs": 0.0073680823680898596
+              "meanMs": 0.012993630573189087
             },
-            "meanMs": 0.008401375161209229,
+            "meanMs": 0.014441591784329556,
             "physicalBackwashVelocity": {
               "implemented": true,
               "unit": "m/s",
               "samples": 1257,
-              "activeColumns": 868,
-              "meanMetersPerSecond": 0.475,
+              "activeColumns": 950,
+              "meanMetersPerSecond": 0.86,
               "peakMetersPerSecond": 0.9,
-              "retreatResidueColumns": 1181
+              "retreatResidueColumns": 988
             }
           },
           "renderedVertexAgreement": {
@@ -2178,10 +2178,10 @@
             "implemented": true,
             "unit": "m/s",
             "samples": 1257,
-            "activeColumns": 868,
-            "meanMetersPerSecond": 0.475,
+            "activeColumns": 950,
+            "meanMetersPerSecond": 0.86,
             "peakMetersPerSecond": 0.9,
-            "retreatResidueColumns": 1181
+            "retreatResidueColumns": 988
           }
         },
         "water": null,
@@ -2234,16 +2234,16 @@
         "runtime": {
           "fps": 1,
           "frameTimingMs": {
-            "samples": 114,
-            "average": 1014.77,
-            "p50": 17.1,
-            "p95": 6707.8,
-            "p99": 15840.8,
-            "max": 21635.9
+            "samples": 120,
+            "average": 1301.89,
+            "p50": 16.9,
+            "p95": 5593.7,
+            "p99": 21069.1,
+            "max": 61149.9
           },
           "drawCalls": null,
-          "worldUpdateMs": 5.7,
-          "renderCpuMs": 24.8,
+          "worldUpdateMs": 6.9,
+          "renderCpuMs": 16.1,
           "grassInstances": 57200,
           "grassBatches": 4,
           "grassDebugClumpCount": null,
@@ -2270,25 +2270,25 @@
           "foamValidIntersections": 1257,
           "foamIntersectionCapacity": 1257,
           "foamGeometryVerticesChecked": 32708,
-          "foamGeometryVerticesOutsideBand": 481,
-          "foamVerticesChecked": 5478,
-          "foamVerticesOutsideBand": 1,
+          "foamGeometryVerticesOutsideBand": 462,
+          "foamVerticesChecked": 5442,
+          "foamVerticesOutsideBand": 0,
           "foamMaxOffshoreDistanceMeters": 0.772,
-          "foamUpdateLastMs": 1.5,
-          "foamUpdateMaxMs": 8,
+          "foamUpdateLastMs": 2.2,
+          "foamUpdateMaxMs": 8.8,
           "foamBackwashSamples": 1257,
-          "foamBackwashActiveColumns": 790,
-          "foamBackwashMeanVelocityMetersPerSecond": 0.419,
+          "foamBackwashActiveColumns": 937,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.835,
           "foamBackwashPeakVelocityMetersPerSecond": 0.9,
-          "foamRetreatResidueColumns": 1257,
+          "foamRetreatResidueColumns": 988,
           "coastSolver": {
-            "samples": 5322,
+            "samples": 3174,
             "bracketFailures": 242,
-            "finiteResiduals": 5080,
-            "converged": 2247,
+            "finiteResiduals": 2932,
+            "converged": 909,
             "lastResidualMeters": 0.0015120169859133004,
-            "maxResidualMeters": 0.404869142054747,
-            "totalMs": 41.800000000104774,
+            "maxResidualMeters": 0.44319127092770627,
+            "totalMs": 45.59999999994761,
             "lastMs": 0,
             "maxMs": 6.100000000005821,
             "initial": {
@@ -2297,33 +2297,33 @@
               "finiteResiduals": 1548,
               "converged": 227,
               "lastResidualMeters": 0.0015120169859133004,
-              "maxResidualMeters": 0.404869142054747,
-              "totalMs": 16.30000000022119,
+              "maxResidualMeters": 0.44319127092770627,
+              "totalMs": 24.60000000006403,
               "lastMs": 0,
-              "maxMs": 0.6000000000058208,
-              "meanMs": 0.01052971576241679
+              "maxMs": 1,
+              "meanMs": 0.015891472868258417
             },
             "animated": {
-              "samples": 3774,
+              "samples": 1626,
               "bracketFailures": 242,
-              "finiteResiduals": 3532,
-              "converged": 2020,
-              "lastResidualMeters": 0.009109240567197863,
-              "maxResidualMeters": 0.199478254188579,
-              "totalMs": 25.499999999883585,
-              "lastMs": 0.09999999997671694,
+              "finiteResiduals": 1384,
+              "converged": 682,
+              "lastResidualMeters": 0.009623319099337072,
+              "maxResidualMeters": 0.2031898602163627,
+              "totalMs": 20.999999999883585,
+              "lastMs": 0,
               "maxMs": 6.100000000005821,
-              "meanMs": 0.00675675675672591
+              "meanMs": 0.012915129151219916
             },
-            "meanMs": 0.007854190154097102,
+            "meanMs": 0.014366729678622436,
             "physicalBackwashVelocity": {
               "implemented": true,
               "unit": "m/s",
               "samples": 1257,
-              "activeColumns": 790,
-              "meanMetersPerSecond": 0.419,
+              "activeColumns": 937,
+              "meanMetersPerSecond": 0.835,
               "peakMetersPerSecond": 0.9,
-              "retreatResidueColumns": 1257
+              "retreatResidueColumns": 988
             }
           },
           "renderedVertexAgreement": {
@@ -2361,10 +2361,10 @@
             "implemented": true,
             "unit": "m/s",
             "samples": 1257,
-            "activeColumns": 790,
-            "meanMetersPerSecond": 0.419,
+            "activeColumns": 937,
+            "meanMetersPerSecond": 0.835,
             "peakMetersPerSecond": 0.9,
-            "retreatResidueColumns": 1257
+            "retreatResidueColumns": 988
           }
         },
         "water": null,
@@ -2621,24 +2621,14 @@
         "statusText": "OK"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves01.ogg",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves01.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves02.ogg",
         "status": 200,
         "statusText": "OK"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves02.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves01.ogg",
+        "status": 200,
+        "statusText": "OK"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/mud02.ogg",
@@ -2646,27 +2636,17 @@
         "statusText": "OK"
       },
       {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves02.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves01.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/mud02.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/stone01.ogg",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/stone01.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/gravel.ogg",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/gravel.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
@@ -2676,19 +2656,34 @@
         "statusText": "OK"
       },
       {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/stone01.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/gravel.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood02.ogg",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood02.ogg",
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/stone01.ogg",
         "status": 206,
         "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/gravel.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
+        "status": 200,
+        "statusText": "OK"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood03.ogg",
@@ -2696,14 +2691,24 @@
         "statusText": "OK"
       },
       {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood02.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood03.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
-        "status": 200,
-        "statusText": "OK"
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood02.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
@@ -2726,17 +2731,12 @@
         "statusText": "OK"
       },
       {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
         "status": 206,
         "statusText": "Partial Content"
       },
@@ -2777,16 +2777,6 @@
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_003.ogg",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_003.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
@@ -2797,16 +2787,6 @@
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_000.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_heavy_001.ogg",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_heavy_001.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
@@ -2814,6 +2794,26 @@
         "url": "http://127.0.0.1:4175/assets/audio/gameplay/the_weight_of_empire.mp3",
         "status": 200,
         "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_003.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_heavy_001.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_003.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_heavy_001.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/gameplay/the_weight_of_empire.mp3",
@@ -3035,9 +3035,9 @@
         "grassInstances": 57200,
         "grassBatches": 4,
         "drawCalls": null,
-        "worldUpdateMs": 8.1,
-        "renderCpuMs": 115.9,
-        "frameTimeP95Ms": 431.1,
+        "worldUpdateMs": 19.9,
+        "renderCpuMs": 77.5,
+        "frameTimeP95Ms": 507.6,
         "perIslandGrass": [
           {
             "islandIndex": 0,
@@ -3123,7 +3123,7 @@
       "missing": [
         "No hay contador de draw calls válido.",
         "La cobertura de hierba por isla no está expuesta; el contador global no demuestra las 13 zonas.",
-        "El p95 de 431.10 ms procede de Chromium/SwiftShader; no permite diagnosticar los FPS de la GPU física del móvil."
+        "El p95 de 507.60 ms procede de Chromium/SwiftShader; no permite diagnosticar los FPS de la GPU física del móvil."
       ],
       "patrol": {
         "type": "camera-observation",
@@ -3604,8 +3604,8 @@
             "islandIndex": 1,
             "name": "NorseWatchTower_1",
             "kind": "NorseWatchTower",
-            "x": 144.79,
-            "z": 11.04,
+            "x": 141.04,
+            "z": 5.79,
             "measurements": {
               "anchorErrorMeters": 0
             },
@@ -4722,7 +4722,7 @@
       "summary": "Týr consulta el inventario disponible. No etiqueta actividades como ausentes sin un catálogo oficial de actividades esperadas.",
       "readings": {
         "activityCount": null,
-        "inventoryCount": 2198,
+        "inventoryCount": 2174,
         "islandCount": 13
       },
       "issues": [],
