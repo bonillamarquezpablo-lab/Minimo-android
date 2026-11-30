@@ -87,6 +87,10 @@ assert.ok(smoke.includes("'./scripts/npc-dialogue-core.js'") &&
   smoke.includes("'./assets/asset-manifest.json'") &&
   smoke.includes("'./assets/audio/menu/winter_s_final_toll.mp3'") &&
   smoke.includes("'./assets/audio/gameplay/the_weight_of_empire.mp3'") &&
+  smoke.includes("'./assets/textures/sand-color.jpg'") &&
+  smoke.includes("'./assets/textures/sand-normal-gl.jpg'") &&
+  smoke.includes("'./assets/textures/sand-roughness.jpg'") &&
+  smoke.includes("'./assets/environmentSpecular.env'") &&
   smoke.includes('manifest.offlineReload.requiredResources = offlineRequiredResources') &&
   smoke.includes('offlineRequiredResources.every(item => item.ok && item.status === 200)'),
   'The full offline restart must prove the dialogue modules, generated manifest and both soundtrack files are served successfully.');
