@@ -82,6 +82,14 @@ assert.ok(smoke.includes('manifest.requestFailures.push') &&
   smoke.slice(smoke.indexOf("} else if (secureOrigin) {")).includes("const offlineFailureStart = manifest.requestFailures.length") &&
   smoke.includes('manifest.offlineReload.offlineFailedRequests = manifest.requestFailures.slice(offlineFailureStart)'),
   'Offline acceptance must preserve exact failed resource URLs and failure reasons, not only generic console messages.');
+assert.ok(smoke.includes("'./scripts/npc-dialogue-core.js'") &&
+  smoke.includes("'./scripts/npc-dialogue-runtime.js'") &&
+  smoke.includes("'./assets/asset-manifest.json'") &&
+  smoke.includes("'./assets/audio/menu/winter_s_final_toll.mp3'") &&
+  smoke.includes("'./assets/audio/gameplay/the_weight_of_empire.mp3'") &&
+  smoke.includes('manifest.offlineReload.requiredResources = offlineRequiredResources') &&
+  smoke.includes('offlineRequiredResources.every(item => item.ok && item.status === 200)'),
+  'The full offline restart must prove the dialogue modules, generated manifest and both soundtrack files are served successfully.');
 assert.ok(smoke.includes("process.env.PLAYER_TEST_SKIP_OFFLINE_FULL_RESTART === 'true'") &&
   smoke.includes("mode: 'offline-service-worker-cache-smoke'") &&
   smoke.includes('const assetProbe = assetKeys.find') &&
