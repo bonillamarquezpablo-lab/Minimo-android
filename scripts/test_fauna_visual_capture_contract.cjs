@@ -146,7 +146,7 @@ const generatedFlightPin=builder.indexOf('if(b.capturePinned!==true){');
 const generatedFlightResume=builder.indexOf('const flight=b.flightRig&&b.flightRig.animationGroup||b.animation||null;',generatedFlightPin);
 const generatedFlightPinBlock=builder.slice(generatedFlightPin,generatedFlightResume);
 assert.ok(generatedFlightPin>=0&&generatedFlightResume>generatedFlightPin &&
-  generatedFlightPinBlock.includes('b.root.position.set(currentPoint.x,currentPoint.y,currentPoint.z)') &&
+  generatedFlightPinBlock.includes('b.root.position.set(currentX,currentY,currentZ)') &&
   generatedFlightPinBlock.includes('b.root.rotation.set(pitch,heading,bank)') &&
   !generatedFlightPinBlock.includes('flight.speedRatio='),
   'El controlador Babylon generado debe fijar solo la trayectoria y la orientación durante la captura; el clip esquelético se actualiza fuera de la barrera.');
