@@ -91,11 +91,12 @@ assert.match(beginSessionSource,/queueIdlePersist\(\)/);
 assert.ok(beginSessionSource.indexOf("state.sampleTimer = window.setInterval") < beginSessionSource.indexOf("queueIdlePersist();"),"Sampling must begin before the first idle persistence task.");
 assert.match(beginSessionSource,/persistenceMode: "idle"/);
 const idlePersistenceSource=source.slice(source.indexOf("function queueIdlePersist"),source.indexOf("function persistSession"));
-assert.match(idlePersistenceSource,/await openDatabase\(\)/);
-assert.match(idlePersistenceSource,/await pruneOldSessions\(\)/);
+assert.match(idlePersistenceSource,/writeRecoverySnapshot\(current\)/);
+assert.doesNotMatch(idlePersistenceSource,/openDatabase\(\)|pruneOldSessions\(\)|saveSession\(\)/,"Active gameplay persistence must not open IndexedDB or clone the full report.");
 assert.match(idlePersistenceSource,/timeRemaining\(\) < IDLE_PERSIST_MIN_BUDGET_MS/);
 assert.doesNotMatch(idlePersistenceSource,/document\.visibilityState !== "visible"/);
-assert.match(idlePersistenceSource,/state\.prunedForSession/);
+assert.match(idlePersistenceSource,/recoverySnapshotWrites/);
+assert.match(idlePersistenceSource,/recoverySnapshotWriteMaximumMs/);
 assert.match(idlePersistenceSource,/requestIdleCallback\(run, \{ timeout: 8000 \}\)/);
 assert.match(idlePersistenceSource,/setTimeout\(\(\) => run\(null\), 2000\)/);
 
