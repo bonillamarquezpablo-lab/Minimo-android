@@ -1010,8 +1010,8 @@
       if (!state.session) return;
       // Keep database opening, pruning and IndexedDB serialization inside idle periods.
       // Hidden-tab suspension is handled by the compact synchronous pagehide recovery snapshot.
-      if (deadline && !deadline.didTimeout &&
-          typeof deadline.timeRemaining === "function" && deadline.timeRemaining() < IDLE_PERSIST_MIN_BUDGET_MS) {
+      if (deadline && typeof deadline.timeRemaining === "function" &&
+          deadline.timeRemaining() < IDLE_PERSIST_MIN_BUDGET_MS) {
         queueIdlePersist();
         return;
       }
