@@ -87,7 +87,7 @@ const report = {
   persistIntervalMs: 10000,
   samples,
   longTaskObserverSupported: true,
-  recorder: { mode: "idle-only", minimumIdleBudgetMs: 12, sampleAttempts: 18, successfulSamples: 16, emptyReads: 2, skippedIdleWindows: 4, sampleReadDurationsMs: [1.2,1.5,1.8,2.1,2.4,3.0], sampleReadTotalMs: 12, sampleReadMaximumMs: 3, sampleReadOverBudgetCount: 0, persistenceMode: "indexeddb-idle", persistenceAttempts: 3, finalizationMode: "post-session-idle", finalizationBuildMs: 4.2, skippedFinalizeWindows: 1, automaticWorldInspection: false, perFrameHooks: 0 },
+  recorder: { mode: "idle-only", minimumIdleBudgetMs: 12, sampleAttempts: 18, successfulSamples: 16, emptyReads: 2, skippedIdleWindows: 4, sampleReadDurationsMs: [1.2,1.5,1.8,2.1,2.4,3.0], sampleReadTotalMs: 12, sampleReadMaximumMs: 3, sampleReadOverBudgetCount: 0, persistenceMode: "localstorage-compact-during-game+indexeddb-after-finish", recoverySnapshotWrites: 3, recoverySnapshotFailures: 0, recoverySnapshotWriteTotalMs: 2.1, recoverySnapshotWriteMaximumMs: 0.9, persistenceAttempts: 0, finalizationMode: "post-session-idle", finalizationBuildMs: 4.2, skippedFinalizeWindows: 1, automaticWorldInspection: false, perFrameHooks: 0 },
   longTasks: [
     { capturedAt: samples[8].capturedAt, durationMs: 124.5, attribution: [{ name: "npc-dialogue-runtime.js" }] },
     { capturedAt: samples[11].capturedAt, durationMs: 24, attribution: [] }
@@ -112,6 +112,10 @@ assert.equal(summary.reportingImpact.perFrameHooks, 0);
 assert.equal(summary.reportingImpact.automaticWorldInspection, false);
 assert.equal(summary.reportingImpact.sampleReadMaximumMs, 3);
 assert.equal(summary.reportingImpact.finalizationBuildMs, 4.2);
+assert.equal(summary.reportingImpact.recoverySnapshotWrites, 3);
+assert.equal(summary.reportingImpact.recoverySnapshotWriteMaximumMs, 0.9);
+assert.equal(summary.reportingImpact.fullIndexedDbWritesDuringGameplay, 0);
+assert.equal(summary.reportingImpact.fullIndexedDbSaveMode, "post-session-idle");
 assert.equal(summary.framePacing.sampledWindows, 16);
 assert.equal(summary.framePacing.windowsOverBudget, 16);
 assert.ok(summary.framePacing.windowsOver150PercentBudget > 0);
