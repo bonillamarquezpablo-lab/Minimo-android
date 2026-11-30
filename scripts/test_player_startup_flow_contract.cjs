@@ -10,8 +10,10 @@ assert.ok(builder.includes('offline_audio_gate_marker =') &&
   builder.includes("runtime_source.count(offline_audio_gate_marker) != 1") &&
   builder.includes('runtime_source = runtime_source.replace(offline_audio_gate_marker, offline_audio_gate_replacement, 1)'),
   'The built game must release the audio entry gate immediately; offline media playback must not block profile selection.');
-assert.ok(builder.includes('startPreflightMenuMusic();\\n document.body.classList.remove(\\'audio-gate\\');') &&
-  !builder.includes('startPreflightMenuMusic().finally(()=>{\\n  document.body.classList.remove(\\'audio-gate\\');'),
+const audioReplacement = builder.match(/offline_audio_gate_replacement = """([\\s\\S]*?)"""/)?.[1] || '';
+assert.ok(audioReplacement.includes('startPreflightMenuMusic();') &&
+  audioReplacement.includes("document.body.classList.remove('audio-gate');") &&
+  !audioReplacement.includes('.finally('),
   'The audio gesture may start playback but cannot await an audio promise before revealing the game UI.');
 
 assert.match(smoke, /identityVisible \|\| booting \|\| document\.body\.classList\.contains\('boot-failed'\)/,
