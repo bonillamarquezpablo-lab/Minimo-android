@@ -2,7 +2,7 @@
 const SHELL_CACHE = "el-sin-nombre-shell-0.6.369-npcbrain7-report10";
 const ASSET_CACHE = "el-sin-nombre-assets-pending-build-0.6.369";
 const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca51-v1";
-const SHELL_FILES = ["./index.html", "./guest.html", "./guest/index.html", "./invitado/index.html", "./manifest.webmanifest", "./guest-manifest.webmanifest", "./invitado-manifest.webmanifest", "./guest-file-manifest.webmanifest", "./scripts/nordic/beach-state.js", "./scripts/nordic/coastal-interaction.js", "./scripts/nordic/navigation-suite.js", "./scripts/nordic/atmosphere-system.js", "./scripts/nordic/world-inspection.js", "./scripts/npc-agent-core.js", "./scripts/npc-agent-runtime.js", "./scripts/game-session-recorder.js", "./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7", "./scripts/npc-village-brain-core.js", "./scripts/npc-dialogue-core.js", "./scripts/npc-dialogue-runtime.js", "./scripts/npc-dialogue.css", "./assets/runtime/el-sin-nombre-runtime-0.6.369.js", "./assets/asset-manifest.json", "./assets/audio/menu/winter_s_final_toll.mp3", "./assets/audio/gameplay/the_weight_of_empire.mp3", "./assets/vendor/babylon.js", "./assets/vendor/babylonjs.loaders.min.js", "./assets/vendor/meshopt_decoder.js", "./icon.svg"];
+const SHELL_FILES = ["./index.html", "./guest.html", "./guest/index.html", "./invitado/index.html", "./manifest.webmanifest", "./guest-manifest.webmanifest", "./invitado-manifest.webmanifest", "./guest-file-manifest.webmanifest", "./scripts/nordic/beach-state.js", "./scripts/nordic/coastal-interaction.js", "./scripts/nordic/navigation-suite.js", "./scripts/nordic/atmosphere-system.js", "./scripts/nordic/world-inspection.js", "./scripts/npc-agent-core.js", "./scripts/npc-agent-runtime.js", "./scripts/game-session-recorder.js", "./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7", "./scripts/npc-village-brain-core.js", "./scripts/npc-dialogue-core.js", "./scripts/npc-dialogue-runtime.js", "./scripts/npc-dialogue.css", "./assets/runtime/el-sin-nombre-runtime-0.6.369.js", "./assets/asset-manifest.json", "./assets/audio/menu/winter_s_final_toll.mp3", "./assets/audio/gameplay/the_weight_of_empire.mp3", "./assets/textures/sand-color.jpg", "./assets/textures/sand-normal-gl.jpg", "./assets/textures/sand-roughness.jpg", "./assets/environmentSpecular.env", "./assets/vendor/babylon.js", "./assets/vendor/babylonjs.loaders.min.js", "./assets/vendor/meshopt_decoder.js", "./icon.svg"];
 
 self.addEventListener("install", event => {
   event.waitUntil(
@@ -185,7 +185,11 @@ self.addEventListener("fetch", event => {
   // They are precached with the shell so a first offline launch does not depend on a prior audio play.
   if (url.pathname.endsWith("/assets/asset-manifest.json") ||
       url.pathname.endsWith("/assets/audio/menu/winter_s_final_toll.mp3") ||
-      url.pathname.endsWith("/assets/audio/gameplay/the_weight_of_empire.mp3")) {
+      url.pathname.endsWith("/assets/audio/gameplay/the_weight_of_empire.mp3") ||
+      url.pathname.endsWith("/assets/textures/sand-color.jpg") ||
+      url.pathname.endsWith("/assets/textures/sand-normal-gl.jpg") ||
+      url.pathname.endsWith("/assets/textures/sand-roughness.jpg") ||
+      url.pathname.endsWith("/assets/environmentSpecular.env")) {
     event.respondWith(cacheFirst(request, SHELL_CACHE).catch(() => Response.error()));
     return;
   }
