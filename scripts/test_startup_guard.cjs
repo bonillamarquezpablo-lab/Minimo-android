@@ -133,12 +133,13 @@ for(const marker of [
   'if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await new Promise(resolve=>requestAnimationFrame(resolve));forestPlantSliceStartedAt.value=performance.now();}',
 ]) assert.ok(builder.includes(marker),'Missing frame-budgeted world-generation transform: '+marker);
 assert.ok(builder.includes('fauna_schedule_replacement = """  const scheduleOptionalFauna=()=>{};"""') &&
-  builder.includes("fauna:{required:!isPerformanceMode") &&
-  builder.includes("fauna y gaviotas incompletas antes de entrar") &&
+  builder.includes("id:'fauna',label:'Fauna terrestre y gaviotas',enabled:true") &&
+  builder.includes("fauna:{required:true,state:window.__elSinNombreBackgroundModelTasks") &&
   builder.includes("ready-before-entry") &&
   builder.includes("await loadWildlifeModels();") &&
+  builder.includes("if(!isPerformanceMode)await loadRiggedCoastalGulls();") &&
   builder.includes("await loadRiggedCoastalGulls();"),
-  'La barrera final debe exigir fauna terrestre y las cinco gaviotas antes de worldReady.');
+  'La barrera final debe exigir fauna terrestre en ambos perfiles y las cinco gaviotas antes de worldReady en Calidad.');
 assert.ok(builder.includes('wildlife_spawn_count_replacement = "const animalCount=idx===0?3:0;"'),
   'Performance must keep the same three terrestrial animal instances.');
 assert.ok(builder.includes("worldPreparationCoordinator.run([") &&
