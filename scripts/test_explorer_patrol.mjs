@@ -27,9 +27,10 @@ assert.match(patrol, /cancelNpcRoute/);
 assert.ok(patrol.includes("actualIslandIndex: started?.actualIslandIndex") && patrol.includes("startOnLand: started?.startOnLand"),
   "Unavailable NPC routes must preserve start coordinates and island/land diagnostics.");
 const physicalRouteLoop = patrol.slice(patrol.indexOf("if (global.movementSupported)"), patrol.indexOf("report.agents = classifyAgents"));
-assert.match(physicalRouteLoop, /for \(let offset = 0; offset < islands\.length; offset \+= 3\)/);
-assert.match(physicalRouteLoop, /Promise\.all\(batch\.map/);
-assert.match(physicalRouteLoop, /Three defenders at a time/);
+assert.match(physicalRouteLoop, /for \(let offset = 0; offset < islands\.length; offset \+= 1\)/);
+assert.match(physicalRouteLoop, /const island = islands\[offset\]/);
+assert.match(physicalRouteLoop, /await runPhysicalNpcRoute\(page, island\)/);
+assert.doesNotMatch(physicalRouteLoop, /Promise\.all\(batch\.map/, 'Physical patrol must serialize NPC routes to avoid artificial concurrent main-thread load.');
 assert.match(patrol, /function physicalNpcRoutePassed\(route\)/);
 assert.match(patrol, /Number\(route\.finalDisplacementMeters\) <= 0\.35/);
 assert.match(patrol, /Number\(route\.traveledMeters\) >= 2\.0/);
