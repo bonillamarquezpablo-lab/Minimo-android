@@ -1205,7 +1205,7 @@ def main() -> None:
     # Build the complete grass set once during startup. Runtime island changes only
     # switch visibility and LOD on resident batches; no geometry allocation after entry.
     stream_function_start = "async function streamActiveIslandGrass(index,focusX,focusZ){"
-    stream_function_end_marker = "\\n function updateActiveIslandGrass(dt){"
+    stream_function_end_marker = "\n function updateActiveIslandGrass(dt){"
     stream_start = html.find(stream_function_start)
     stream_end = html.find(stream_function_end_marker, stream_start)
     if stream_start < 0 or stream_end <= stream_start:
@@ -1222,7 +1222,7 @@ def main() -> None:
     html = html[:stream_start] + stream_replacement + html[stream_end:]
 
     update_start = html.find("function updateActiveIslandGrass(dt){")
-    update_end = html.find("\\n spawnNaturalVegetationAndFauna();", update_start)
+    update_end = html.find("\n spawnNaturalVegetationAndFauna();", update_start)
     if update_start < 0 or update_end <= update_start:
         raise SystemExit("No se encontró la actualización única de cobertura por isla.")
     update_replacement = """function updateActiveIslandGrass(dt){
