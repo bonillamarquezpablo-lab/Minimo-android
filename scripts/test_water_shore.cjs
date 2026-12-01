@@ -200,7 +200,8 @@ assert.ok(buildSite.includes("await createRealGrass();")&&buildSite.includes("pr
 assert.match(html,/function updateActiveIslandGrass\(dt\)/,"Quality-only active-area grass streaming must be available.");
 assert.match(html,/const sameIsland=currentIsland===grassStreamActiveIslandIndex/,"Grass reuse must detect whether the player remains on the same island.");
 assert.match(html,/if\(sameIsland\)\{grassSameIslandSkipCount\+\+;return;\}/,"Walking inside the same island must reuse its existing full-island grass batches.");
-assert.match(html,/const show=batch\.islandIndex===grassStreamActiveIslandIndex/,"Island changes must only toggle visibility of existing grass batches.");
+assert.match(html,/const show=batch\.islandIndex===visibleGrassIslandIndex/,"The source grass diagnostics must identify the already prepared active batch.");
+assert.ok(buildSite.includes("const show=batch.islandIndex===grassStreamActiveIslandIndex;"),"The generated runtime must only toggle the prebuilt island batch.");
 assert.match(html,/grassStream:\{activeIslandIndex:grassStreamActiveIslandIndex,pending:!!grassStreamPromise,builds:grassStreamBuildCount,sameIslandSkips:grassSameIslandSkipCount\}/,"Runtime diagnostics must expose active-island grass builds and avoided same-island rebuilds.");
 assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromise\]\)/,"Protagonist and initial-island NPC GLBs must block entry.");
 assert.ok(buildSite.includes("startup_fauna_code =")&&buildSite.includes("await loadWildlifeModels();")&&buildSite.includes("await loadRiggedCoastalGulls();")&&buildSite.includes("loadedAnimals!==3")&&buildSite.includes("loadedGulls!==5")&&buildSite.includes("deferred_fauna_start_at")&&buildSite.includes("html = html[:deferred_fauna_start_at]"),"The release must inject all fauna before scene readiness and delete the after-entry importer.");
