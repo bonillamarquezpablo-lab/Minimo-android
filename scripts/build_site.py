@@ -1202,10 +1202,15 @@ def main() -> None:
         raise SystemExit("No se encontró la decisión única de población de hierba por perfil.")
     html = html.replace(want_marker, want_replacement, 1)
 
-    stream_skip_marker = "async function streamActiveIslandGrass(index,focusX,focusZ){\n  if(isPerformanceMode)return;"
-    if html.count(stream_skip_marker) != 1:
-        raise SystemExit("No se encontró el guard de desactivación del streaming de hierba en Rendimiento.")
-    html = html.replace(stream_skip_marker, """function streamActiveIslandGrass(index,focusX,focusZ){
+    # Build the complete grass set once during startup. Runtime island changes only
+    # switch visibility and LOD on resident batches; no geometry allocation after entry.
+    stream_function_start = "async function streamActiveIslandGrass(index,focusX,focusZ){"
+    stream_function_end_marker = "\\n function updateActiveIslandGrass(dt){"
+    stream_start = html.find(stream_function_start)
+    stream_end = html.find(stream_function_end_marker, stream_start)
+    if stream_start < 0 or stream_end <= stream_start:
+        raise SystemExit("No se encontró el bloque único de streaming de hierba.")
+    stream_replacement = """function streamActiveIslandGrass(index,focusX,focusZ){
   if(window.__ELSN_PREBUILT_GRASS_ISLANDS__!==13)throw new Error('La cobertura de las 13 islas no se precargó; se cancela el acceso al mundo.');
   const validIsland=Number.isInteger(index)&&index>=0&&index<land.length;
   grassStreamActiveIslandIndex=validIsland?index:-1;
@@ -1213,13 +1218,11 @@ def main() -> None:
   grassStreamCenterZ=validIsland?Number(focusZ):NaN;
   grassStreamPromise=null;
   return {prebuilt:true,islandIndex:grassStreamActiveIslandIndex};
-}""", 1)
-    update_skip_marker = "function updateActiveIslandGrass(dt){\n  if(isPerformanceMode)return;"
-    if html.count(update_skip_marker) != 1:
-        raise SystemExit("No se encontró el guard de desactivación de actualización de hierba en Rendimiento.")
-    html = html.replace(update_skip_marker, "function updateActiveIslandGrass(dt){", 1)
+}"""
+    html = html[:stream_start] + stream_replacement + html[stream_end:]
+
     update_start = html.find("function updateActiveIslandGrass(dt){")
-    update_end = html.find("\n spawnNaturalVegetationAndFauna();", update_start)
+    update_end = html.find("\\n spawnNaturalVegetationAndFauna();", update_start)
     if update_start < 0 or update_end <= update_start:
         raise SystemExit("No se encontró la actualización única de cobertura por isla.")
     update_replacement = """function updateActiveIslandGrass(dt){
@@ -1235,9 +1238,19 @@ def main() -> None:
   if(onShip||bestRatio>1.09)currentIsland=-1;
   if(currentIsland===grassStreamActiveIslandIndex){grassSameIslandSkipCount++;return;}
   streamActiveIslandGrass(currentIsland,focus.x,focus.z);
+  const viewFocus=scene.activeCamera&&scene.activeCamera.position?scene.activeCamera.position:focus;
   let visible=0;
   for(const batch of qualityGrassLodBatches){
    const show=batch.islandIndex===grassStreamActiveIslandIndex;
+   if(show){
+    const nextLod=batch.selectLod(batch.x,batch.z,viewFocus.x,viewFocus.z,batch.lod);
+    if(nextLod!==batch.lod){
+     batch.lodVertexData[nextLod].applyToMesh(batch.mesh);
+     batch.mesh.thinInstanceRefreshBoundingInfo(true);
+     batch.lod=nextLod;
+     window.__ELSN_GRASS_LOD_TRANSITIONS__=(window.__ELSN_GRASS_LOD_TRANSITIONS__||0)+1;
+    }
+   }
    if(batch.mesh.isVisible!==show)batch.mesh.isVisible=show;
    if(show)visible++;
   }
@@ -2124,47 +2137,7 @@ function setLoadingProgress(value,label){
         raise SystemExit("No se encontró el umbral único de recentrado de hierba.")
     html = html.replace(grass_distance_marker, "const GRASS_STREAM_RECENTER_DISTANCE=Number.MAX_SAFE_INTEGER;", 1)
 
-    grass_swap_center_marker = "grassStreamActiveIslandIndex=index;grassStreamCenterX=focusX;grassStreamCenterZ=focusZ;"
-    grass_swap_center_replacement = "grassStreamActiveIslandIndex=index;grassStreamCenterX=land[index].x;grassStreamCenterZ=land[index].z;"
-    if html.count(grass_swap_center_marker) != 1:
-        raise SystemExit("No se encontró la actualización única del centro de hierba tras el cambio de isla.")
-    html = html.replace(grass_swap_center_marker, grass_swap_center_replacement, 1)
-
-    # The source now streams grass only when the active island changes.
-    # Never restore the old player-distance recenter path: it rebuilt all Quality
-    # grass batches while walking across the same island and caused frame spikes.
-    grass_recenter_marker = "const sameIsland=currentIsland===grassStreamActiveIslandIndex;\n  if(!sameIsland&&!grassStreamPromise){"
-    if html.count(grass_recenter_marker) != 1:
-        raise SystemExit("No se encontró el nuevo contrato de streaming de hierba por cambio de isla.")
-    html = html.replace(grass_recenter_marker, grass_recenter_marker, 1)
-
- 
-    grass_lod_runtime_marker = """  for(const batch of qualityGrassLodBatches){
-   const show=batch.islandIndex===visibleGrassIslandIndex;
-   if(batch.mesh.isVisible!==show)batch.mesh.isVisible=show;
-   if(show)visible++;
-  }"""
-    grass_lod_runtime_replacement = """  const viewFocus=scene.activeCamera&&scene.activeCamera.position?scene.activeCamera.position:focus;
-  for(const batch of qualityGrassLodBatches){
-   const show=batch.islandIndex===visibleGrassIslandIndex;
-   if(show){
-    const nextLod=batch.selectLod(batch.x,batch.z,viewFocus.x,viewFocus.z,batch.lod);
-    if(nextLod!==batch.lod){
-     batch.lodVertexData[nextLod].applyToMesh(batch.mesh);
-     batch.mesh.thinInstanceRefreshBoundingInfo(true);
-     batch.lod=nextLod;
-     window.__ELSN_GRASS_LOD_TRANSITIONS__=(window.__ELSN_GRASS_LOD_TRANSITIONS__||0)+1;
-    }
-   }
-   if(batch.mesh.isVisible!==show)batch.mesh.isVisible=show;
-   if(show)visible++;
-  }"""
-    if html.count(grass_lod_runtime_marker) != 1:
-        raise SystemExit("No se encontró el bucle de visibilidad de lotes para LOD por distancia.")
-    html = html.replace(grass_lod_runtime_marker, grass_lod_runtime_replacement, 1)
-
-
-    # The built page replaces the legacy source loop with the native Babylon flight controller below.
+    # Grass streaming and LOD are already compiled into the resident-batch update above.\n\n    # The built page replaces the legacy source loop with the native Babylon flight controller below.
     # Do not patch wing speed in the source loop: its body is removed as one block and the
     # advanced controller owns trajectory, pitch, bank, glide and native wing animation.
     gull_motion_start_marker = """  // Coast gulls circle above the water, with a slow wing beat.
