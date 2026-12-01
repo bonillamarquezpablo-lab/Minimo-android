@@ -1427,8 +1427,11 @@ def main() -> None:
         fail("La identidad de invitado debe permanecer aislada de la identidad de la campaña real.")
     if "function buildShoreFoam(" in index_html or "const shorelineWaves=[]" in index_html:
         fail("El helper buildShoreFoam sin uso debe desaparecer únicamente en el último hito.")
-    if "sceneReadyTasks=[waitForInitialViewReadiness()]" not in index_html or "scene.whenReadyAsync()" in index_html or "getWaitingItemsCount" not in index_html or "mesh.isReady(true)" not in index_html or "stableReadySamples" not in index_html or "readinessSampleIntervalMs:250" not in index_html or "activeData[index]" not in index_html or "activeData.slice(0,active.length)" in index_html or "sceneReadyTimeout" not in index_html or "requestAnimationFrame(()=>requestAnimationFrame(resolve))" not in index_html or "STARTUP_SCENE_WARMUP_TIMEOUT_MS=2200" in index_html:
-        fail("La preparación gráfica global debe estar acotada por timeout en ambos perfiles.")
+    scene_readiness_start = index_html.find("const waitForInitialViewReadiness=async()=>{")
+    scene_readiness_end = index_html.find("const sceneReadyTasks=[waitForInitialViewReadiness()];", scene_readiness_start)
+    scene_readiness_body = index_html[scene_readiness_start:scene_readiness_end] if scene_readiness_start >= 0 and scene_readiness_end > scene_readiness_start else ""
+    if not scene_readiness_body or "while(performance.now()-started<85000)" not in scene_readiness_body or "scene.whenReadyAsync()" in scene_readiness_body or "getWaitingItemsCount" not in scene_readiness_body or "mesh.isReady(true)" not in scene_readiness_body or "stableReadySamples" not in scene_readiness_body or "readinessSampleIntervalMs:250" not in scene_readiness_body or "activeData[index]" not in scene_readiness_body or "activeData.slice(0,active.length)" in scene_readiness_body or "sceneReadyTimeout" in scene_readiness_body or "requestAnimationFrame(()=>requestAnimationFrame(resolve))" in scene_readiness_body or "STARTUP_SCENE_WARMUP_TIMEOUT_MS=2200" in index_html:
+        fail("La preparación de la vista inicial debe estar acotada por timeout y revisar solo la lista activa; la barrera global de recursos conserva su espera explícita de Babylon.");
     if "const grassStartupSliceBudgetMs=isConstrainedMobile?8:12;" not in index_html or "const grassBuildSliceBudgetMs=staging?(isTouchDevice?3.5:6):grassStartupSliceBudgetMs;" not in index_html or "await yieldGrassStartupIfNeeded(islandIndex,placed,want);" not in index_html:
         fail("La generación de vegetación debe ceder el control según tiempo real de CPU.")
     if "const occupiedGridCells=new Uint8Array(gridSide*gridSide)" not in index_html or "const terrainHashCache=new Map()," not in index_html:
