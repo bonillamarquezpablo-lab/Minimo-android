@@ -2669,23 +2669,52 @@ function updateWildlife(dt){
    run:async()=>{
     if(!scene||typeof scene.whenReadyAsync!=='function')throw new Error('Babylon no expone scene.whenReadyAsync para la barrera integral.');
     await scene.whenReadyAsync();
-    let pendingMeshes=0,checkedMeshes=0;
-    const meshCount=scene.meshes.length;
+    let pendingMeshes=0,checkedMeshes=0,compiledMaterialVariants=0,alreadyReadyMeshes=0;
+    const pendingSamples=[],meshCount=scene.meshes.length,shaderCompileStarted=performance.now();
+    let workSliceStartedAt=performance.now();
     for(let index=0;index<meshCount;index++){
      const mesh=scene.meshes[index];
      if(mesh&&!mesh.isDisposed?.()){
       checkedMeshes++;
-      try{if(typeof mesh.isReady==='function'&&!mesh.isReady(true))pendingMeshes++;}
-      catch(_){pendingMeshes++;}
+      let ready=false;
+      try{ready=typeof mesh.isReady!=='function'||mesh.isReady(true);}
+      catch(_){ready=false;}
+      if(ready)alreadyReadyMeshes++;
+      else{
+       const assignedMaterial=mesh.material||null;
+       const materials=Array.isArray(assignedMaterial?.subMaterials)?assignedMaterial.subMaterials.filter(Boolean):(assignedMaterial?[assignedMaterial]:[]);
+       for(const material of materials){
+        if(!material||typeof material.forceCompilationAsync!=='function')continue;
+        // Compile the actual mesh/material variant now, while the loading overlay is still visible.
+        await material.forceCompilationAsync(mesh);
+        compiledMaterialVariants++;
+        if(performance.now()-workSliceStartedAt>=spatialWorkSliceBudgetMs){
+         await yieldSpatialWorkFrame();
+         workSliceStartedAt=performance.now();
+        }
+       }
+       try{ready=typeof mesh.isReady!=='function'||mesh.isReady(true);}
+       catch(_){ready=false;}
+       if(!ready){
+        pendingMeshes++;
+        if(pendingSamples.length<16)pendingSamples.push({mesh:String(mesh.name||mesh.id||'mesh').slice(0,100),material:String(assignedMaterial&&assignedMaterial.name||'none').slice(0,80)});
+       }
+      }
      }
-     if((index&95)===0)await yieldSpatialWorkFrame();
+     if((index&63)===0&&performance.now()-workSliceStartedAt>=spatialWorkSliceBudgetMs){
+      await yieldSpatialWorkFrame();
+      workSliceStartedAt=performance.now();
+     }
     }
+    const shaderCompileMs=Number((performance.now()-shaderCompileStarted).toFixed(2));
+    // Re-check scene-wide readiness after asynchronous shader work has completed.
+    await scene.whenReadyAsync();
     let waitingItems=null;
     try{waitingItems=typeof scene.getWaitingItemsCount==='function'?scene.getWaitingItemsCount():0;}catch(_){waitingItems=null;}
-    if(pendingMeshes>0||waitingItems!==0||(typeof scene.isReady==='function'&&!scene.isReady()))throw new Error('La escena global aún tiene recursos pendientes: '+JSON.stringify({pendingMeshes,waitingItems,checkedMeshes,meshCount}));
+    if(pendingMeshes>0||waitingItems!==0||(typeof scene.isReady==='function'&&!scene.isReady()))throw new Error('La escena global aún tiene recursos pendientes: '+JSON.stringify({pendingMeshes,pendingSamples,waitingItems,checkedMeshes,meshCount,compiledMaterialVariants,shaderCompileMs}));
     if(land.length!==13)throw new Error('El mundo no contiene las 13 islas antes de entrar: '+land.length+'/13.');
-    recordStartupTask('Escena completa y 13 islas listas',performance.now(),performance.now(),'ready',{checkedMeshes,meshCount,waitingItems,materials:scene.materials.length,textures:scene.textures.length,animationGroups:scene.animationGroups.length});
-    return {ready:true,checkedMeshes,meshCount,waitingItems,materials:scene.materials.length,textures:scene.textures.length,animationGroups:scene.animationGroups.length,islands:land.length};
+    recordStartupTask('Escena completa: materiales y shaders de las 13 islas',shaderCompileStarted,performance.now(),'ready',{checkedMeshes,alreadyReadyMeshes,compiledMaterialVariants,shaderCompileMs,meshCount,waitingItems,materials:scene.materials.length,textures:scene.textures.length,animationGroups:scene.animationGroups.length});
+    return {ready:true,checkedMeshes,alreadyReadyMeshes,compiledMaterialVariants,shaderCompileMs,meshCount,waitingItems,materials:scene.materials.length,textures:scene.textures.length,animationGroups:scene.animationGroups.length,islands:land.length};
    },
    validate:result=>!!result&&result.ready===true&&result.islands===13&&result.waitingItems===0
   }
