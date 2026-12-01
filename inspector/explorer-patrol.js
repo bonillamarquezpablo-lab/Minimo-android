@@ -70,13 +70,15 @@
     $('patrolState').className = 'patrol-overall-state ' + (status === 'issues-found' || status === 'failed' ? 'critical' : status === 'passed' ? 'ok' : 'warning');
     const world = report.world || {};
     const observed = world.observedIslands ?? world.visitedIslands ?? 0;
-    const physicalRoute = world.physicalRouteComplete === true ? ' · ruta física de NPC verificada' : ' · ruta física de NPC sin probar';
+    const physicalRoutes = Array.isArray(world.physicalRoutes) ? world.physicalRoutes : [];
+    const completedRoutes = physicalRoutes.filter(route => route.status === 'complete').length;
+    const physicalRoute = ' · rutas físicas NPC ' + completedRoutes + '/' + (world.expectedIslands ?? 13);
     $('patrolMeta').textContent = 'Informe: ' + (report.finishedAt ? new Date(report.finishedAt).toLocaleString('es-ES') : 'sin finalizar') +
       ' · ' + observed + '/' + (world.expectedIslands ?? 13) + ' puntos de cámara observados' + physicalRoute +
       (report.build ? ' · versión ' + report.build : '');
     $('patrolRenderer').textContent = report.renderer || 'Entorno no declarado';
     const limitations = Array.isArray(report.limitations) ? report.limitations.slice() : [];
-    if (world.physicalRouteComplete !== true) limitations.push('Locomoción física de NPCs: no probada en esta ejecución.');
+    if (world.physicalRouteComplete !== true) limitations.push('No se han completado todas las rutas físicas de NPCs en las islas.');
     $('patrolCaveat').textContent = limitations.join(' ');
     $('patrolAgents').innerHTML = (report.agents || []).map(renderAgent).join('') ||
       '<div class="patrol-empty">La ejecución todavía no ha publicado agentes.</div>';

@@ -12,21 +12,21 @@ const report = {
   schema: 1,
   project: 'EL SIN NOMBRE',
   level: 1,
-  mode: 'test-only-read-only-observer-patrol',
+  mode: 'test-only-camera-observation-and-physical-guard-routes',
   startedAt: now(),
   finishedAt: null,
   build: null,
   renderer: 'Chromium headless + ANGLE SwiftShader',
   query: '?test=1',
   run: { id: RUN_ID, url: RUN_URL, branch: process.env.GITHUB_REF_NAME || null, sha: process.env.GITHUB_SHA || null },
-  world: { expectedIslands: 13, observedIslands: 0, visitedIslands: 0, observationMode: 'camera-observation', physicalRouteSupported: false, physicalRouteTested: false, physicalRouteComplete: false, islands: [] },
+  world: { expectedIslands: 13, observedIslands: 0, visitedIslands: 0, observationMode: 'camera-observation', physicalRouteMode: 'real-guard-local-out-and-back', physicalRouteSupported: false, physicalRouteTested: false, physicalRouteComplete: false, physicalRoutes: [], islands: [] },
   startup: null,
   gameplay: null,
   audioNetwork: { requests: [], responses: [], failures: [] },
   agents: [],
   limitations: [
-    'La patrulla mueve únicamente la cámara de observación de la API de prueba; no mueve NPCs ni controla la partida normal.',
-    'El motor de juego no expone actualmente una orden de locomoción de NPC para recorrer rutas físicas.',
+    'La patrulla mueve defensores reales mediante el bucle de IA, la animación del rig y el validador nativo de terreno/colisiones; cada isla recibe una ruta local de ida y vuelta.',
+    'Los recorridos son locales a cada isla; no simulan caminar por el mar ni sustituyen la navegación del drakkar.',
     'Los contadores de pisadas y salpicaduras solo se consideran observados cuando el juego los publica; esta patrulla no inventa pasos.',
     'La cobertura de hierba por isla solo se declara si el motor publica un contador por isla; un contador global no demuestra cobertura individual.',
     'El catálogo de actividades por isla no está expuesto como contrato estructurado; no se inventan actividades ausentes.',
@@ -165,6 +165,39 @@ async function observeIsland(page, island) {
     };
   }, { island });
 }
+async function runPhysicalNpcRoute(page, island) {
+  const started = await page.evaluate((islandIndex) => {
+    const api = window.__ELSN_TEST__;
+    return typeof api?.walkRoute === 'function'
+      ? api.walkRoute(islandIndex)
+      : { accepted: false, reason: 'API de locomoción no disponible.' };
+  }, island.index);
+  if (!started?.accepted || !started.routeId) {
+    return { islandIndex: island.index, island: island.name, accepted: false, status: 'unavailable', reason: started?.reason || 'No se pudo iniciar la ruta física.' };
+  }
+  let waitError = null;
+  try {
+    await page.waitForFunction(routeId => {
+      const status = window.__ELSN_TEST__?.npcRouteStatus?.(routeId);
+      return !!status && status.status !== 'running';
+    }, started.routeId, { timeout: 30000, polling: 120 });
+  } catch (error) {
+    waitError = String(error?.message || error);
+  }
+  const status = await page.evaluate(routeId => window.__ELSN_TEST__?.npcRouteStatus?.(routeId) || null, started.routeId);
+  return {
+    islandIndex: island.index, island: island.name, accepted: true,
+    routeId: started.routeId, npcId: started.npcId || status?.npcId || null,
+    status: status?.status || 'unknown',
+    traveledMeters: status?.traveledMeters ?? null,
+    maxDisplacementMeters: status?.maxDisplacementMeters ?? null,
+    finalDisplacementMeters: status?.finalDisplacementMeters ?? null,
+    completedWaypoints: status?.completedWaypoints ?? 0,
+    totalWaypoints: status?.totalWaypoints ?? 0,
+    elapsedMs: status?.elapsedMs ?? null,
+    reason: status?.reason || waitError
+  };
+}
 async function startGame(page) {
   await page.goto(BASE_URL + '?test=1', { waitUntil: 'domcontentloaded', timeout: 90000 });
   const audioGate = page.locator('#audioGateStart');
@@ -258,7 +291,7 @@ async function startGame(page) {
   );
   await page.waitForFunction(() => !!window.__ELSN_TEST__?.islands?.length, undefined, { timeout: 30000 });
 }
-function classifyAgents(global, islandRows) {
+function classifyAgents(global, islandRows, physicalRouteComplete = false) {
   const runtime = global.health?.runtime || {};
   const diagnostic = global.diagnostics || {};
   const water = global.water || {};
@@ -366,7 +399,8 @@ function classifyAgents(global, islandRows) {
   }
   if (!uLfMeasured.length) ulfMissing.push('No se encontraron medidas de cimentación con resolución suficiente para aplicar la tolerancia de 2 cm.');
   const movementSupported = global.movementSupported === true;
-  if (!movementSupported) ulfMissing.push('La API de prueba no expone locomoción autónoma para recorrer rutas y detectar bloqueos físicos.');
+  if (!movementSupported) ulfMissing.push('La API de prueba no expone locomoción física de NPC.');
+  else if (!physicalRouteComplete) ulfMissing.push('La locomoción está expuesta, pero no se completó el recorrido físico de ida y vuelta en las 13 islas.');
 
   const activities = findMetric(global.inventory, ['activeActivities','activityCount','activitiesActive']);
   const tyrMissing = [];
@@ -392,8 +426,8 @@ function classifyAgents(global, islandRows) {
     {
       id: 'ulf', name: 'Ulf', specialization: 'Física y cimentación', severity: severityOf(ulfIssues, ulfMissing),
       status: ulfIssues.length ? 'issue-found' : ulfMissing.length ? 'incomplete' : 'measured',
-      summary: 'Ulf compara las medidas de apoyo disponibles con la tolerancia solicitada de 2 cm. La patrulla no finge recorrer rutas físicas si falta una API de locomoción.',
-      readings: { structuresMeasured: uLfMeasured.length, structures: uLfMeasured, movementSupported },
+      summary: 'Ulf compara las medidas de apoyo con la tolerancia de 2 cm y valida que los defensores recorren físicamente los tramos asignados a cada isla.',
+      readings: { structuresMeasured: uLfMeasured.length, structures: uLfMeasured, movementSupported, physicalRouteComplete },
       issues: ulfIssues, missing: ulfMissing
     },
     {
@@ -454,17 +488,25 @@ async function main() {
         if (!observation.cameraVerified) throw new Error('El motor no confirmó la cámara en las coordenadas solicitadas.');
         report.world.islands.push(observation);
         report.world.observedIslands++;
-        // Legacy alias retained for older Inspector consumers; it counts camera
-        // confirmations, not physical NPC visits.
+        // Legacy alias retained for older Inspector consumers; this value counts camera confirmations only.
         report.world.visitedIslands = report.world.observedIslands;
+        if (global.movementSupported) {
+          const physicalRoute = await runPhysicalNpcRoute(page, island);
+          report.world.physicalRoutes.push(physicalRoute);
+          if (physicalRoute.status !== 'complete' || Number(physicalRoute.traveledMeters) < 2.0 || Number(physicalRoute.maxDisplacementMeters) < 0.9) {
+            report.failures.push({ phase: 'physical-npc-route', islandIndex: island.index, route: physicalRoute });
+          }
+        }
       } catch (error) {
         report.failures.push({ phase: 'island-observation', islandIndex: island.index, error: String(error?.message || error) });
       }
       await delay(180);
     }
-    report.agents = classifyAgents(global, report.world.islands);
+    report.world.physicalRouteTested = report.world.physicalRoutes.length === islands.length && islands.length > 0;
+    report.world.physicalRouteComplete = report.world.physicalRoutes.length === 13 && report.world.physicalRoutes.every(route => route.status === 'complete' && Number(route.traveledMeters) >= 2.0 && Number(route.maxDisplacementMeters) >= 0.9);
+    report.agents = classifyAgents(global, report.world.islands, report.world.physicalRouteComplete);
     const route = report.world.islands.map(row => ({ islandIndex: row.island.index, island: row.island.name, cameraVerified: row.cameraVerified, observationPoint: row.observationPoint }));
-    report.agents.forEach(agent => { agent.patrol = { type: 'camera-observation', visits: route.length, route }; });
+    report.agents.forEach(agent => { agent.patrol = { type: 'camera-observation-plus-physical-guard-routes', cameraObservations: route.length, physicalRoutes: report.world.physicalRoutes.length, physicalRouteComplete: report.world.physicalRouteComplete, route }; });
     const confirmedIssues = report.agents.reduce((count, agent) => count + agent.issues.length, 0);
     const incompleteAgents = report.agents.filter(agent => agent.status === 'incomplete').length;
     const physicalRoutePending = report.world.physicalRouteTested !== true || report.world.physicalRouteComplete !== true;

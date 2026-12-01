@@ -634,7 +634,7 @@
       " · " + patrol.renderer;
     summary.innerHTML =
       '<span><strong>' + esc(patrol.world.observedIslands ?? patrol.world.visitedIslands ?? "—") + '/' + esc(patrol.world.expectedIslands ?? "—") + '</strong> puntos de cámara observados</span>' +
-      '<span><strong>' + esc(patrol.world.physicalRouteComplete === true ? "Verificada" : "Sin probar") + '</strong> ruta física de NPC</span>' +
+      '<span><strong>' + esc((patrol.world.physicalRoutes || []).filter(route => route.status === "complete").length) + '/' + esc(patrol.world.expectedIslands ?? "—") + '</strong> rutas físicas NPC</span>' +
       '<span><strong>' + esc(patrol.issueCount) + '</strong> avisos o fallos registrados</span>' +
       '<span><strong>' + esc(patrol.missingCount) + '</strong> comprobaciones pendientes</span>';
     host.innerHTML = patrol.agents.map(agent => {
