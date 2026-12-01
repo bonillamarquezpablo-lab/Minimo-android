@@ -930,7 +930,7 @@ def main() -> None:
         fail("Los GLB de ciervo, ciervo macho y lobo deben servirse desde el paquete local, no desde GitHub Raw.")
     if "const wildlifeDownloads=await Promise.all(kinds.map(async kind=>({kind,blob:await downloadWildlifeBlob(kind)})))" not in index_html or "RECURSO OBLIGATORIO: fauna " not in index_html:
         fail("La fauna de Calidad debe descargarse en paralelo y fallar de forma visible si algún GLB no se puede importar.")
-    if "if(realBirds.length===5)" not in index_html or "Fauna opcional: las gaviotas GLB no se pudieron completar después de la entrada" not in index_html or "throw err;" not in index_html:
+    if "if(realBirds.length===5)" not in index_html or "Fauna obligatoria: las gaviotas GLB no se pudieron completar antes de la entrada" not in index_html or "throw err;" not in index_html:
         fail("El cargador ambiental debe validar cinco gaviotas GLB y propagar cualquier fallo a la telemetría diferida.")
     if "startupResourceGate" in index_html or "window.__ELSN_STARTUP_RESOURCE_GATE__" not in index_html or "startupResourceFailures.length" not in index_html:
         fail("La barrera final debe publicar una lectura de recursos observados y bloquear la entrada si falta alguno.")
@@ -1226,7 +1226,7 @@ def main() -> None:
         fail("El alpha del agua debe usar profundidad vertical sobre el lecho y no producir óvalos por distancia radial.")
     if "foamActiveSegments" not in index_html or "foamValidIntersections" not in index_html or "foamMaxOffshoreDistanceMeters" not in index_html or "foamVerticesOutsideBand" not in index_html or "foamUpdateLastMs" not in index_html or "foamBackwashPeakVelocityMetersPerSecond" not in index_html:
         fail("El diagnóstico de resaca debe medir segmentos, cruces, distancia mar adentro, vértices fuera de banda y CPU.")
-    if "SAGA DEL NORTE · CAPÍTULO I" not in index_html or f"reportVersion:'75',build:'{EXPECTED_VERSION}'" not in index_html:
+    if "SAGA DEL NORTE · CAPÍTULO I" not in index_html or f"reportVersion:'76',build:'{EXPECTED_VERSION}'" not in index_html:
         fail("El HUD y los mensajes de runtime deben identificar la versión real del juego.")
     if "const segments=coastColumns" not in index_html or "rows=isPerformanceMode?13:(isTouchDevice?32:48)" not in index_html:
         fail("La malla costera debe compartir la resolución proporcional del estado intermareal.")
