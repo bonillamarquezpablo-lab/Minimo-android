@@ -42,7 +42,11 @@ for (const marker of [
   'baseGetActiveMeshCandidates.call(scene)',
   'mesh.isInFrustum(frustumPlanes)',
   'scene.skipFrustumClipping',
-  'Promise.resolve().then(()=>buildSpatialSelectionOctree())',
+  'await buildSpatialSelectionOctree()',
+  'await scene.whenReadyAsync()',
+  'worldPreparationCoordinator.run([',
+  'scheduleOptionalFauna=()=>{};',
+  'audioRequiredForEntry:true',
   'meshSelectionStaticIndexedMeshCount:spatialSelectionStats.staticIndexedMeshCount',
   'meshSelectionStaticWorldMatrixFreezeMs:spatialSelectionStats.staticWorldMatrixFreezeMs',
   'meshSelectionDynamicContentRatio:spatialSelectionStats.dynamicContentRatio',
@@ -92,8 +96,8 @@ assert.ok(!builder.includes('actor.computeWorldMatrix(true);const worldAxis=B.Ve
 assert.ok(builder.includes('mapDrawMaxMs') && builder.includes('window.__elSinNombreWaterTelemetrySnapshot=()=>({'), 'The release must measure minimap cost and keep water telemetry lightweight.');
 assert.ok(builder.includes('auditHabitableStructures.discoveryQueue') && builder.includes('evaluateHabitableStructureCached') && builder.includes('habitableAuditLastCacheHits'), 'The structure audit must discover new buildings incrementally and cache unchanged ground proofs.');
 assert.ok(validator.includes('enemyAiRateCapHz:isConstrainedMobile?20:(isTouchDevice?30:60)'), 'Release validation must check the mobile AI budget.');
-assert.ok(validator.includes('reportVersion:\'75\',build:\'{EXPECTED_VERSION}\''), 'Release must carry diagnostic report 74.');
-assert.ok(validator.includes('EXPECTED_VERSION = "0.6.369"'), 'Release validator must target version 0.6.368.');
+assert.ok(validator.includes('reportVersion:\'76\',build:\'{EXPECTED_VERSION}\''), 'Release must carry diagnostic report 76.');
+assert.ok(validator.includes('EXPECTED_VERSION = "0.6.370"'), 'Release validator must target version 0.6.370.');
 assert.ok(builder.includes("const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&softwareSkinningRenderer)") && builder.includes("skinningMode:useCpuSkinning?'cpu':'gpu'"),
   'Hardware mobile GPUs must use GPU skinning by default; CPU remains explicit diagnostics/software fallback, and the exact path is recorded per animal.');
 assert.ok(builder.includes("forestPlantingStartedAt") && builder.includes("Plantación inicial de bosque") && builder.includes("await new Promise(resolve=>requestAnimationFrame(resolve))"),
@@ -108,7 +112,11 @@ assert.ok(builder.includes('syncNordicWaterReflectionIsland();') && builder.incl
 assert.ok(builder.includes('identity_start_guard_marker') && builder.includes('identityStartupTriggered=false'), 'The preflight identity gate must be idempotent.');
 assert.ok(builder.includes('startup_handoff_marker') &&
   builder.includes("if(!startScreenShown){") && builder.includes("scene.render();") &&
-  builder.includes("Promise.resolve().then(()=>buildSpatialSelectionOctree())") && builder.includes("window.__ELSN_SPATIAL_BUILD_PROMISE__=spatialBuildPromise") && builder.includes("showStartScreen();") && builder.includes("window.__elSinNombreStartupSmoke.worldReady=true;"),
+  builder.includes("await buildSpatialSelectionOctree()") && builder.includes("await scene.whenReadyAsync()") &&
+  builder.includes("window.__ELSN_STARTUP_RESOURCE_GATE__.ready!==true") &&
+  builder.includes("window.__ELSN_WORLD_PREPARATION__.status!=='ready'") &&
+  !builder.includes("window.__ELSN_SPATIAL_BUILD_PROMISE__=spatialBuildPromise") &&
+  builder.includes("showStartScreen();") && builder.includes("window.__elSinNombreStartupSmoke.worldReady=true;"),
   'The startup resource gate must reveal the campaign selector after one verified frame even when the Babylon render-loop callback is throttled.');
 assert.ok(builder.includes("continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:true})"), 'The anonymous identity action must support touch pointer-up as well as click.');
 assert.ok(builder.includes("continueWithNameButton.addEventListener('pointerup',startNamedIdentity,{once:true})"), 'The named identity action must support touch pointer-up as well as click.');
