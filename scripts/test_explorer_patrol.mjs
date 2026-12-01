@@ -28,7 +28,8 @@ assert.ok(patrol.includes("Promise.all(islands.map(async island =>") &&
   patrol.includes("physical NPC routes are independent"),
   "Physical NPC routes must run concurrently after sequential camera observations to avoid 13 serial timeout windows.");
 assert.ok(gameHtml.includes('blockedTicks:route.blockedTicks,enemyAiTicks:update.enemyAiTicks'));
-assert.ok(gameHtml.includes("const radii=[0.85,1.0,1.15]") && gameHtml.includes("sample<16") && gameHtml.includes("sample*Math.PI*2/16"),
+assert.ok(gameHtml.includes("const radii=[0.85,1.0,1.15]") && gameHtml.includes("sample<16") && gameHtml.includes("sample*Math.PI*2/16") &&
+  gameHtml.includes("startOnLand=isLand(start.x,start.z)") && gameHtml.includes("tryLandSegment(start.x,start.z,target.x,target.z,.42"),
   "The test-only route planner must bound collision probes to 48 candidates per island, avoiding a large synchronous search.");
 assert.match(patrol, /physicalRoutes\.every\(route => route\.status === 'complete'/);
 assert.ok(patrol.includes("page.locator('#intro.open').waitFor("));

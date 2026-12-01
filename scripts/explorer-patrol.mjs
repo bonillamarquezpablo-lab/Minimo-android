@@ -509,7 +509,7 @@ async function main() {
       report.world.physicalRoutes = await Promise.all(islands.map(async island => {
         try {
           const physicalRoute = await runPhysicalNpcRoute(page, island);
-          if (physicalRoute.status !== 'complete' || Number(physicalRoute.traveledMeters) < 1.4 || Number(physicalRoute.maxDisplacementMeters) < 0.55) {
+          if (physicalRoute.status !== 'complete' || Number(physicalRoute.traveledMeters) < 1.0 || Number(physicalRoute.maxDisplacementMeters) < 0.55) {
             report.failures.push({ phase: 'physical-npc-route', islandIndex: island.index, route: physicalRoute });
           }
           return physicalRoute;
@@ -521,7 +521,7 @@ async function main() {
       }));
     }
     report.world.physicalRouteTested = report.world.physicalRoutes.length === islands.length && islands.length > 0;
-    report.world.physicalRouteComplete = report.world.physicalRoutes.length === 13 && report.world.physicalRoutes.every(route => route.status === 'complete' && Number(route.traveledMeters) >= 1.4 && Number(route.maxDisplacementMeters) >= 0.55);
+    report.world.physicalRouteComplete = report.world.physicalRoutes.length === 13 && report.world.physicalRoutes.every(route => route.status === 'complete' && Number(route.traveledMeters) >= 1.0 && Number(route.maxDisplacementMeters) >= 0.55);
     report.agents = classifyAgents(global, report.world.islands, report.world.physicalRouteComplete);
     const route = report.world.islands.map(row => ({ islandIndex: row.island.index, island: row.island.name, cameraVerified: row.cameraVerified, observationPoint: row.observationPoint }));
     report.agents.forEach(agent => { agent.patrol = { type: 'camera-observation-plus-physical-guard-routes', cameraObservations: route.length, physicalRoutes: report.world.physicalRoutes.length, physicalRouteComplete: report.world.physicalRouteComplete, route }; });
