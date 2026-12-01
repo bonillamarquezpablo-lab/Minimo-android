@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-EXPECTED_VERSION = "0.6.369"
+EXPECTED_VERSION = "0.6.370"
 
 VISUAL_ACCEPTANCE_MARKERS = (
     "window.__ELSN_RENDER_RESOLUTION=()=>{",
@@ -120,6 +120,7 @@ REQUIRED_FILES = (
     "scripts/nordic/navigation-suite.js",
     "scripts/nordic/atmosphere-system.js",
     "scripts/nordic/world-inspection.js",
+    "scripts/world-startup-coordinator.js",
     "scripts/npc-agent-core.js",
     "scripts/npc-agent-runtime.js",
     "scripts/game-session-recorder.js",
@@ -934,38 +935,41 @@ def main() -> None:
         fail("El cargador ambiental debe validar cinco gaviotas GLB y propagar cualquier fallo a la telemetría diferida.")
     if "startupResourceGate" in index_html or "window.__ELSN_STARTUP_RESOURCE_GATE__" not in index_html or "startupResourceFailures.length" not in index_html:
         fail("La barrera final debe publicar una lectura de recursos observados y bloquear la entrada si falta alguno.")
-    startup_handoff = index_html.find("primer fotograma confirmado por la barrera de arranque")
+    startup_handoff = index_html.find("primer fotograma confirmado después de la barrera integral del mundo")
     startup_world_ready = index_html.find("window.__elSinNombreStartupSmoke.worldReady=true;", startup_handoff)
     handoff_body = index_html[startup_handoff-900:startup_world_ready] if startup_handoff >= 0 and startup_world_ready >= startup_handoff else ""
-    if startup_handoff < 0 or startup_world_ready < startup_handoff or "scene.render();" not in handoff_body or "Promise.resolve().then(()=>buildSpatialSelectionOctree())" not in handoff_body or "window.__ELSN_SPATIAL_BUILD_PROMISE__=spatialBuildPromise" not in handoff_body:
-        fail("La barrera de recursos debe asegurar el primer fotograma y el selector, y programar el índice espacial en segundo plano antes de declarar worldReady; el render loop no puede dejar el arranque offline atascado.")
+    if startup_handoff < 0 or startup_world_ready < startup_handoff or "scene.render();" not in handoff_body or "window.__ELSN_STARTUP_RESOURCE_GATE__.ready!==true" not in handoff_body or "window.__ELSN_WORLD_PREPARATION__.status!=='ready'" not in handoff_body:
+        fail("No se puede mostrar el selector hasta que la barrera integral de recursos y la preparación del mundo estén completas.")
+    if "Promise.resolve().then(()=>buildSpatialSelectionOctree())" in handoff_body or "window.__ELSN_SPATIAL_BUILD_PROMISE__=spatialBuildPromise" in handoff_body:
+        fail("El índice espacial no puede seguir construyéndose después de declarar listo el mundo.")
     if "MenuMusic.preload()" not in index_html or "GameplayMusic.preload()" not in index_html or "waitForPlayableAudio" not in index_html or "decodedToAudioBuffer:false" not in index_html:
-        fail("Las dos pistas de música deben estar listas mediante HTMLAudio streaming sin decodificar buffers.")
-    if "window.__elSinNombreBackgroundModelTasks.fauna=isPerformanceMode?'disabled-performance':'queued-after-entry'" not in index_html:
-        fail("La fauna ambiental debe quedar programada después de worldReady, no dentro de la barrera de entrada.")
-    if "requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna))" not in index_html or "await loadWildlifeModels()" not in index_html or "await loadRiggedCoastalGulls()" not in index_html:
-        fail("La fauna terrestre completa y las cinco gaviotas deben cargarse después de la entrada, de forma secuencial.")
-    if "fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks" not in index_html:
-        fail("El informe inicial debe distinguir la fauna diferida de los recursos obligatorios de entrada.")
+        fail("Las dos pistas de música deben estar listas mediante HTMLAudio streaming sin decodificarse a buffers.")
+    if "const scheduleOptionalFauna=()=>{};" not in index_html or "await loadWildlifeModels()" not in index_html or "await loadRiggedCoastalGulls()" not in index_html:
+        fail("La fauna y las cinco gaviotas deben terminar de importarse durante la pantalla de carga, no después de entrar.")
+    if "fauna:{required:!isPerformanceMode" not in index_html or "ready-before-entry" not in index_html or "fauna y gaviotas incompletas antes de entrar" not in index_html:
+        fail("El informe inicial debe demostrar la carga completa de fauna antes de publicar worldReady.")
     if "window.__ELSN_STARTUP_RESOURCE_GATE__" not in index_html or "startupResourceFailures.length" not in index_html or "startupTimeline:getStartupTimelineSnapshot()" not in index_html:
-        fail("La entrada requiere una barrera final basada en el estado real de los recursos, no en el porcentaje visual.")
+        fail("La entrada requiere una barrera final basada en el estado real de todos los recursos.")
     if "startupResourceSnapshot.world.islands!==13" not in index_html or "startupResourceSnapshot.world.grassClumps<=0" not in index_html:
         fail("La barrera debe validar las 13 islas y la vegetación inicial de Calidad.")
-    if "sceneReadyTasks=[waitForInitialViewReadiness()]" not in index_html or "scene.whenReadyAsync()" in index_html or "scene.compileMaterialsAsync()" in index_html or "getWaitingItemsCount" not in index_html or "mesh.isReady(true)" not in index_html or "stableReadySamples" not in index_html or "readinessSampleIntervalMs:250" not in index_html or "activeData[index]" not in index_html or "activeData.slice(0,active.length)" in index_html or "sceneReadyTimeout" not in index_html or "RECURSO OBLIGATORIO: escena y shaders" not in index_html or "requestAnimationFrame(()=>requestAnimationFrame(resolve))" not in index_html:
-        fail("La escena y los shaders deben estar preparados con un plazo cerrado; un fallo obligatorio debe detener el arranque.")
+    if "await scene.whenReadyAsync()" not in index_html or "mesh.isReady(true)" not in index_html or "getWaitingItemsCount" not in index_html or "scene.isReady()" not in index_html or "await yieldSpatialWorkFrame()" not in index_html:
+        fail("La preparación debe esperar la escena completa, comprobar todos los recursos y repartir la inspección de mallas por lotes.")
+    if "sceneReadyTasks=[waitForInitialViewReadiness()]" not in index_html or "scene.compileMaterialsAsync()" in index_html or "stableReadySamples" not in index_html or "readinessSampleIntervalMs:250" not in index_html:
+        fail("La comprobación de la vista inicial debe seguir activa sin recompilar globalmente todos los materiales una segunda vez.")
+    if "await buildSpatialSelectionOctree()" not in index_html or "spatialOctreeExclusionComplete!==true" not in index_html or "spatialSelectionStats.dynamicOctreeExclusionComplete!==true" not in index_html:
+        fail("La entrada requiere el octree construido y la exclusión dinámica demostrablemente completa.")
     audio_gate_checks = {
         "readiness-publisher": "publishStartupAudioReadiness" in index_html,
-        "async-sfx": "startupAudioPreload.then(async result=>" in index_html,
-        "async-music": "startupMusicPreload.then(outcome=>" in index_html,
-        "entry-does-not-require-audio": "audioRequiredForEntry:false" in index_html,
-        "no-awaited-audio-promise": "await startupAudioPreload" not in index_html,
-        "no-audio-fatal-error": "RECURSO OBLIGATORIO: efectos de sonido" not in index_html,
-        "background-retry": "result=await NorseAudio.preloadAll(30000)" in index_html,
+        "awaited-sfx": "await startupAudioPreload" in index_html,
+        "awaited-music": "await startupMusicPreload" in index_html,
+        "entry-requires-audio": "audioRequiredForEntry:true" in index_html,
+        "audio-errors-block-entry": "startupResourceFailures.push('efectos de sonido')" in index_html and "startupResourceFailures.push('bandas sonoras')" in index_html,
+        "background-retry": "NorseAudio.preloadAll(30000)" in index_html,
         "global-audio-readiness": "window.__ELSN_AUDIO_READINESS__" in index_html,
     }
     if not all(audio_gate_checks.values()):
         missing_audio_checks = [name for name, passed in audio_gate_checks.items() if not passed]
-        fail("Precarga de audio no bloqueante incompleta; comprobaciones fallidas: " + ", ".join(missing_audio_checks))
+        fail("La barrera de audio no bloqueante antigua sigue activa o la nueva barrera no es verificable: " + ", ".join(missing_audio_checks))
 
     if "RECURSO OBLIGATORIO: Vikingo protagonista" not in index_html or "await Promise.all([playerHumanLoadPromise,npcStartupPromise])" not in index_html:
         fail("El GLB protagonista no puede sustituirse por un cuerpo provisional para entrar.")
