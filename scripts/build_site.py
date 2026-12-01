@@ -3996,14 +3996,18 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   scene.onNewMeshAddedObservable.add(mesh=>{
    const reason=spatialDynamicReasonForMesh(mesh);
    if(spatialSelectionOctree)addSpatialDynamicMesh(mesh,reason||'created-after-octree',true,false,true);
-   else if(spatialOctreePreclassificationActive)stageSpatialDynamicMeshForOctree(mesh,reason||'created-before-octree');
+   else if(spatialOctreePreclassificationActive&&reason)stageSpatialDynamicMeshForOctree(mesh,reason);
   });
  }
  if(scene.onMeshImportedObservable&&typeof scene.onMeshImportedObservable.add==='function'){
   // Babylon inserts imported meshes into the octree after onNewMeshAdded; remove
   // staged dynamics again after its native import handler has run.
   scene.onMeshImportedObservable.add(mesh=>{
-   if(!spatialSelectionOctree||!mesh)return;
+   if(!mesh)return;
+   if(!spatialSelectionOctree){
+    if(spatialOctreePreclassificationActive){const reason=spatialDynamicReasonForMesh(mesh);if(reason)stageSpatialDynamicMeshForOctree(mesh,reason);}
+    return;
+   }
    // This observer is registered before Babylon creates its octree component.
    // Defer one microtask so the native onMeshImported listener can add the mesh
    // first; then remove any dynamic mesh from the static blocks deterministically.
