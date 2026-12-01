@@ -3947,7 +3947,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   // Remove it from static cells once before registering it as dynamic.
   if(!alreadyExcludedFromOctree&&spatialSelectionOctree&&typeof spatialSelectionOctree.removeMesh==='function'){
    try{spatialSelectionOctree.removeMesh(mesh);}
-   catch(_){spatialOctreeExclusionComplete=false;spatialSelectionStats.dynamicOctreeRemovalErrors=(spatialSelectionStats.dynamicOctreeRemovalErrors||0)+1;}
+   catch(_){spatialOctreeExclusionComplete=false;spatialSelectionStats.dynamicOctreeExclusionComplete=false;spatialSelectionStats.dynamicOctreeRemovalErrors=(spatialSelectionStats.dynamicOctreeRemovalErrors||0)+1;}
   }
   try{if(typeof mesh.unfreezeWorldMatrix==='function')mesh.unfreezeWorldMatrix();}catch(_){}
   mesh.__elsnSpatialDynamic=true;
@@ -4004,13 +4004,20 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   // staged dynamics again after its native import handler has run.
   scene.onMeshImportedObservable.add(mesh=>{
    if(!spatialSelectionOctree||!mesh)return;
-   if(mesh.__elsnSpatialDynamic){
-    try{spatialSelectionOctree.removeMesh(mesh);}
-    catch(_){spatialOctreeExclusionComplete=false;spatialSelectionStats.dynamicOctreeRemovalErrors=(spatialSelectionStats.dynamicOctreeRemovalErrors||0)+1;}
-    return;
-   }
-   const reason=spatialDynamicReasonForMesh(mesh);
-   if(reason)addSpatialDynamicMesh(mesh,reason,true,false,false);
+   // This observer is registered before Babylon creates its octree component.
+   // Defer one microtask so the native onMeshImported listener can add the mesh
+   // first; then remove any dynamic mesh from the static blocks deterministically.
+   Promise.resolve().then(()=>{
+    if(!mesh||mesh.isDisposed?.()||!spatialSelectionOctree)return;
+    if(!mesh.__elsnSpatialDynamic){
+     const reason=spatialDynamicReasonForMesh(mesh);
+     if(reason)addSpatialDynamicMesh(mesh,reason,true,false,false);
+    }
+    if(mesh.__elsnSpatialDynamic){
+     try{spatialSelectionOctree.removeMesh(mesh);}
+     catch(_){spatialOctreeExclusionComplete=false;spatialSelectionStats.dynamicOctreeExclusionComplete=false;spatialSelectionStats.dynamicOctreeRemovalErrors=(spatialSelectionStats.dynamicOctreeRemovalErrors||0)+1;}
+    }
+   });
   });
  }
  if(scene.onMeshRemovedObservable&&typeof scene.onMeshRemovedObservable.add==='function'){
