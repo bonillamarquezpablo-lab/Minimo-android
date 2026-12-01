@@ -9009,6 +9009,18 @@ function createRealWeapon(type='axe'){
    :Array.from({length:8},(_,i)=>[Math.cos(i*Math.PI/4)*entry.footprintRadius,Math.sin(i*Math.PI/4)*entry.footprintRadius]));
   const hasClearance=(x,z)=>{
    // Keep repaired structures separated even when an older root had no collider.
+   // An island garrison outpost must also keep a walkable clearance ring around its
+   // physical guard; otherwise a relocated outpost can be placed over the guard spawn.
+   if(entry.kind==='IslandGarrisonOutpost'){
+    const village=villages.find(item=>(Number.isInteger(item.landIndex)?item.landIndex:item.index)===entry.islandIndex);
+    for(const guard of village?.guards||[]){
+     const guardRoot=guard?.parts?.root;
+     const guardPosition=guardRoot?.getAbsolutePosition?guardRoot.getAbsolutePosition():guardRoot?.position;
+     if(!guardPosition||!Number.isFinite(guardPosition.x)||!Number.isFinite(guardPosition.z))continue;
+     const guardClearance=Math.max(2.6,entry.footprintRadius+.42+.78);
+     if((x-guardPosition.x)**2+(z-guardPosition.z)**2<guardClearance*guardClearance)return false;
+    }
+   }
    for(const other of habitableStructureRegistry){
     if(other===entry||!other.root||other.root.isDisposed?.()||other.islandIndex!==entry.islandIndex)continue;
     let p;try{p=other.root.getAbsolutePosition?other.root.getAbsolutePosition():other.root.position;}catch(_){p=other.root.position;}
