@@ -1566,35 +1566,7 @@ function setLoadingProgress(value,label){
    if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(startOptionalFauna,{timeout:5000});
    else setTimeout(startOptionalFauna,1200);
   };"""
-    fauna_schedule_replacement = """  let optionalFaunaStableSince=0,optionalFaunaIdleScheduled=false;
-  const scheduleOptionalFauna=()=>{
-   const retry=delay=>setTimeout(scheduleOptionalFauna,delay);
-   if(document.hidden||!gameStarted||!startupTimeline.gameStartedAt){optionalFaunaStableSince=0;retry(1500);return;}
-   const activeFor=performance.now()-startupTimeline.gameStartedAt;
-   if(activeFor<30000){retry(Math.min(5000,Math.max(1000,30000-activeFor)));return;}
-   const params=new URLSearchParams(window.location.search);
-   const automatedStartup=params.has('test')||params.has('playertest');
-   const readFps=()=>{try{return Number(engine&&engine.getFps&&engine.getFps())||0;}catch(_){return 0;}};
-   if(!automatedStartup){
-    const fps=readFps(),now=performance.now();
-    if(fps>=52){if(!optionalFaunaStableSince)optionalFaunaStableSince=now;}
-    else optionalFaunaStableSince=0;
-    if(!optionalFaunaStableSince||now-optionalFaunaStableSince<8000){retry(2000);return;}
-   }
-   if(optionalFaunaIdleScheduled){retry(1500);return;}
-   const startWhenStable=deadline=>{
-    optionalFaunaIdleScheduled=false;
-    if(document.hidden||!gameStarted){optionalFaunaStableSince=0;retry(1500);return;}
-    if(!automatedStartup){
-     const fps=readFps();
-     if(fps<48||(deadline&&deadline.didTimeout&&fps<52)){optionalFaunaStableSince=0;retry(2500);return;}
-    }
-    startOptionalFauna();
-   };
-   optionalFaunaIdleScheduled=true;
-   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(startWhenStable,{timeout:10000});
-   else setTimeout(()=>startWhenStable({didTimeout:false}),1000);
-  };"""
+    fauna_schedule_replacement = """  const scheduleOptionalFauna=()=>{};"""
     if html.count(fauna_schedule_marker) != 1:
         raise SystemExit("No se encontró el planificador único de fauna ambiental diferida.")
     html = html.replace(fauna_schedule_marker, fauna_schedule_replacement, 1)
@@ -2606,18 +2578,108 @@ function updateWildlife(dt){
 """
     html = html[:audio_gate_start_at] + audio_gate_replacement + html[audio_gate_end_at:]
     startup_gate_marker = " setLoadingProgress(98,'Comprobando que todo está listo…');"
-    startup_gate_code = """ const startupResourceSnapshot={
+    startup_gate_code = """ const worldPreparationCoordinator=window.ELSNWorldStartupCoordinator;
+ if(!worldPreparationCoordinator||typeof worldPreparationCoordinator.run!=='function')throw new Error('Falta el coordinador de carga integral del mundo.');
+ const worldPreparation=await worldPreparationCoordinator.run([
+  {
+   id:'fauna',label:'Fauna terrestre y gaviotas',enabled:!isPerformanceMode,timeoutMs:180000,
+   run:async()=>{
+    const started=performance.now();
+    await loadWildlifeModels();
+    await loadRiggedCoastalGulls();
+    const loaded=ambientFauna.length,requested=wildlifeSpawnSpecs.length,loadedGulls=ambientBirds.filter(b=>b.real).length;
+    if(loaded!==requested)throw new Error('Fauna incompleta antes de entrar: '+loaded+'/'+requested+'.');
+    if(loadedGulls!==5)throw new Error('Gaviotas incompletas antes de entrar: '+loadedGulls+'/5.');
+    window.__elSinNombreBackgroundModelTasks=window.__elSinNombreBackgroundModelTasks||{};
+    window.__elSinNombreBackgroundModelTasks.fauna='ready-before-entry';
+    recordStartupTask('Fauna y gaviotas preparadas antes de entrar',started,performance.now(),'ready',{loaded,requested,loadedGulls});
+    return {complete:true,loaded,requested,loadedGulls};
+   },
+   validate:result=>!!result&&result.complete===true
+  },
+  {
+   id:'audio',label:'Audio de partida',timeoutMs:90000,
+   run:async()=>{
+    let effects=await startupAudioPreload;
+    if(!effects||Number(effects.pending)>0||Number(effects.failed)>0)effects=await NorseAudio.preloadAll(30000);
+    audioPreloadResult={...(effects||{}),status:effects&&Number(effects.pending)===0&&Number(effects.failed)===0?'ready':'incomplete'};
+    if(!audioPreloadResult||audioPreloadResult.failed||audioPreloadResult.pending||audioPreloadResult.ready!==audioPreloadResult.total)throw new Error('Los efectos de sonido siguen pendientes o fallidos.');
+    const musicOutcome=await startupMusicPreload;
+    if(musicOutcome&&musicOutcome.error)throw musicOutcome.error;
+    startupMusicPreloadResult=Array.isArray(musicOutcome&&musicOutcome.results)?musicOutcome.results:[];
+    if(startupMusicPreloadResult.length!==2||startupMusicPreloadResult.some(item=>!item||!item.ready||item.readyState<2))throw new Error('Las dos bandas sonoras no están listas para streaming.');
+    recordStartupTask('Audio y bandas sonoras listas',performance.now(),performance.now(),'ready',{effects:audioPreloadResult,musicReady:true,decodedToAudioBuffer:false});
+    return {soundEffectsReady:true,menuMusicReady:true,gameplayMusicReady:true};
+   },
+   validate:result=>!!result&&result.soundEffectsReady&&result.menuMusicReady&&result.gameplayMusicReady
+  },
+  {
+   id:'spatial-index',label:'Índice espacial y selección dinámica',timeoutMs:180000,
+   run:async()=>{
+    const built=await buildSpatialSelectionOctree();
+    if(!built||!spatialSelectionStats.enabled)throw new Error('El índice espacial de Babylon no terminó de construirse.');
+    if(spatialOctreeExclusionComplete!==true||spatialSelectionStats.dynamicOctreeExclusionComplete!==true)throw new Error('La exclusión de mallas dinámicas del octree está incompleta.');
+    if(!spatialSelectionStats.dynamicFilterEnabled)throw new Error('El filtro de candidatos dinámicos no quedó instalado.');
+    return {ready:true,meshCount:scene.meshes.length,dynamicMeshCount:spatialSelectionStats.dynamicMeshCount,staticIndexedMeshCount:spatialSelectionStats.staticIndexedMeshCount,excludedDynamicMeshCount:spatialSelectionStats.dynamicOctreeExcludedMeshCount,exclusionComplete:spatialSelectionStats.dynamicOctreeExclusionComplete,filterMode:spatialSelectionStats.dynamicFilterMode,buildMs:spatialSelectionStats.buildMs};
+   },
+   validate:result=>!!result&&result.ready===true&&result.exclusionComplete===true
+  },
+  {
+   id:'all-scene-readiness',label:'Materiales, texturas y shaders de las 13 islas',timeoutMs:180000,
+   run:async()=>{
+    if(!scene||typeof scene.whenReadyAsync!=='function')throw new Error('Babylon no expone scene.whenReadyAsync para la barrera integral.');
+    await scene.whenReadyAsync();
+    let pendingMeshes=0,checkedMeshes=0;
+    const meshCount=scene.meshes.length;
+    for(let index=0;index<meshCount;index++){
+     const mesh=scene.meshes[index];
+     if(mesh&&!mesh.isDisposed?.()){
+      checkedMeshes++;
+      try{if(typeof mesh.isReady==='function'&&!mesh.isReady(true))pendingMeshes++;}
+      catch(_){pendingMeshes++;}
+     }
+     if((index&95)===0)await yieldSpatialWorkFrame();
+    }
+    let waitingItems=null;
+    try{waitingItems=typeof scene.getWaitingItemsCount==='function'?scene.getWaitingItemsCount():0;}catch(_){waitingItems=null;}
+    if(pendingMeshes>0||waitingItems!==0||(typeof scene.isReady==='function'&&!scene.isReady()))throw new Error('La escena global aún tiene recursos pendientes: '+JSON.stringify({pendingMeshes,waitingItems,checkedMeshes,meshCount}));
+    if(land.length!==13)throw new Error('El mundo no contiene las 13 islas antes de entrar: '+land.length+'/13.');
+    recordStartupTask('Escena completa y 13 islas listas',performance.now(),performance.now(),'ready',{checkedMeshes,meshCount,waitingItems,materials:scene.materials.length,textures:scene.textures.length,animationGroups:scene.animationGroups.length});
+    return {ready:true,checkedMeshes,meshCount,waitingItems,materials:scene.materials.length,textures:scene.textures.length,animationGroups:scene.animationGroups.length,islands:land.length};
+   },
+   validate:result=>!!result&&result.ready===true&&result.islands===13&&result.waitingItems===0
+  }
+ ],{
+  stepTimeoutMs:180000,
+  onProgress:state=>{
+   const labels={'fauna':'Preparando fauna y gaviotas…','audio':'Preparando audio…','spatial-index':'Construyendo índice espacial…','all-scene-readiness':'Verificando materiales y shaders de las 13 islas…'};
+   const label=labels[state.currentStep];
+   if(label)setLoadingProgress(93,label);
+   window.__ELSN_WORLD_PREPARATION_PROGRESS__=state;
+  }
+ });
+ window.__ELSN_WORLD_PREPARATION__=worldPreparation;
+ const preparationResult=id=>worldPreparation.steps.find(item=>item.id===id)||null;
+ const faunaPreparation=preparationResult('fauna'),spatialPreparation=preparationResult('spatial-index'),scenePreparation=preparationResult('all-scene-readiness');
+ const faunaResult=faunaPreparation&&faunaPreparation.result||{complete:isPerformanceMode,loaded:ambientFauna.length,requested:wildlifeSpawnSpecs.length,loadedGulls:ambientBirds.filter(b=>b.real).length};
+ const spatialResult=spatialPreparation&&spatialPreparation.result||{ready:false};
+ const fullSceneResult=scenePreparation&&scenePreparation.result||{ready:false};
+ const audioReadiness=publishStartupAudioReadiness();
+ const startupResourceSnapshot={
   engineReady:!!(window.BABYLON&&window.BABYLON.Engine),
   gltfImporterReady:!!(window.BABYLON&&window.BABYLON.SceneLoader&&window.BABYLON.GLTFFileLoader),
   protagonistReady:!!realPlayerReady,
   npcRoster:window.__elSinNombreStartupNpcRoster||null,
-  fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'queued-after-entry',requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length,loadedGulls:ambientBirds.filter(b=>b.real).length},
-  soundEffects:audioPreloadResult,
-  music:{results:startupMusicPreloadResult,menuReady:!!(startupMusicPreloadResult&&startupMusicPreloadResult[0]&&startupMusicPreloadResult[0].ready),gameplayReady:!!(startupMusicPreloadResult&&startupMusicPreloadResult[1]&&startupMusicPreloadResult[1].ready),streaming:true,decodedToAudioBuffer:false},
-  scene:{status:sceneWarmupStatus,waitingItemsAfter:window.__elSinNombreStartupSceneWarmup&&window.__elSinNombreStartupSceneWarmup.waitingItemsAfter,meshes:scene&&scene.meshes?scene.meshes.length:0,firstFrameRendered:!!firstFrameRendered},
+  fauna:{required:!isPerformanceMode,state:isPerformanceMode?'disabled-performance':(window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'incomplete'),requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length,loadedGulls:ambientBirds.filter(b=>b.real).length,complete:!!faunaResult.complete},
+  soundEffects:audioReadiness.soundEffects,
+  music:audioReadiness.music,
+  scene:{status:fullSceneResult.ready?'ready':'incomplete',initialViewStatus:sceneWarmupStatus,waitingItemsAfter:fullSceneResult.waitingItems??null,meshes:fullSceneResult.meshCount??(scene&&scene.meshes?scene.meshes.length:0),checkedMeshes:fullSceneResult.checkedMeshes??0,allMeshesReady:!!fullSceneResult.ready,materials:fullSceneResult.materials??null,textures:fullSceneResult.textures??null,animationGroups:fullSceneResult.animationGroups??null,firstFrameRendered:!!firstFrameRendered},
   coast:window.__ELSN_INITIAL_COAST_WARMUP__||null,
   frameDiagnostics:window.__ELSN_FRAME_DIAGNOSTICS__&&window.__ELSN_FRAME_DIAGNOSTICS__.snapshot?window.__ELSN_FRAME_DIAGNOSTICS__.snapshot():null,
-  world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,profile:activeGraphicsProfile}
+  world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,profile:activeGraphicsProfile,fullSceneReady:!!fullSceneResult.ready},
+  spatialIndex:spatialResult,
+  worldPreparation,
+  audioRequiredForEntry:true
  };
  const startupResourceFailures=[];
  if(!coastalReferenceMode){
@@ -2627,55 +2689,19 @@ function updateWildlife(dt){
   if(!startupResourceSnapshot.npcRoster||startupResourceSnapshot.npcRoster.ready!==true)startupResourceFailures.push('roster NPC obligatorio');
   if(!startupResourceSnapshot.soundEffects||startupResourceSnapshot.soundEffects.failed||startupResourceSnapshot.soundEffects.pending||startupResourceSnapshot.soundEffects.ready!==startupResourceSnapshot.soundEffects.total)startupResourceFailures.push('efectos de sonido');
   if(!startupResourceSnapshot.music.menuReady||!startupResourceSnapshot.music.gameplayReady)startupResourceFailures.push('bandas sonoras');
-  if(startupResourceSnapshot.scene.status!=='ready'||startupResourceSnapshot.scene.meshes<=0||!startupResourceSnapshot.scene.firstFrameRendered)startupResourceFailures.push('escena, texturas y shaders de la vista inicial');
+  if(startupResourceSnapshot.scene.status!=='ready'||startupResourceSnapshot.scene.meshes<=0||!startupResourceSnapshot.scene.firstFrameRendered||!startupResourceSnapshot.scene.allMeshesReady||startupResourceSnapshot.scene.waitingItemsAfter!==0)startupResourceFailures.push('escena, texturas y shaders del mundo completo');
   if(!startupResourceSnapshot.coast||!['ready','degraded','degraded-timeout'].includes(startupResourceSnapshot.coast.status))startupResourceFailures.push('diagnóstico de costa inicial ausente o inválido');
   if(startupResourceSnapshot.world.islands!==13)startupResourceFailures.push('mundo de 13 islas');
-  // Fauna and gulls are complete ambient content, but their optional GLB imports
-  // must never hold the campaign readiness gate; vegetation remains a required world system.
-  if(!isPerformanceMode&&
-    (startupResourceSnapshot.world.grassClumps<=0||startupResourceSnapshot.world.grassBatches<=0))startupResourceFailures.push('vegetación 3D inicial');
+  if(!startupResourceSnapshot.fauna.complete)startupResourceFailures.push('fauna y gaviotas incompletas antes de entrar');
+  if(!startupResourceSnapshot.spatialIndex.ready||!startupResourceSnapshot.spatialIndex.exclusionComplete)startupResourceFailures.push('índice espacial incompleto o con duplicados dinámicos');
+  if(!startupResourceSnapshot.world.fullSceneReady)startupResourceFailures.push('preparación integral de las 13 islas incompleta');
+  if(!isPerformanceMode&&(startupResourceSnapshot.world.grassClumps<=0||startupResourceSnapshot.world.grassBatches<=0))startupResourceFailures.push('vegetación 3D inicial');
  }
- window.__ELSN_STARTUP_RESOURCE_GATE__={ready:startupResourceFailures.length===0,checkedAt:new Date().toISOString(),resources:startupResourceSnapshot,failures:startupResourceFailures,coastalReferenceMode:!!coastalReferenceMode};
+ window.__ELSN_STARTUP_RESOURCE_GATE__={ready:startupResourceFailures.length===0,checkedAt:new Date().toISOString(),resources:startupResourceSnapshot,failures:startupResourceFailures,coastalReferenceMode:!!coastalReferenceMode,startupTimeline:getStartupTimelineSnapshot()};
  if(startupResourceFailures.length)throw new Error('RECURSO OBLIGATORIO: barrera final de carga · '+startupResourceFailures.join(' · '));
  recordStartupTask('Barrera final de recursos',performance.now(),performance.now(),'ready',startupResourceSnapshot);
-"""
-    startup_gate_code = startup_gate_code.replace(
-        " const startupResourceSnapshot={",
-        " const audioReadiness=publishStartupAudioReadiness();\n const startupResourceSnapshot={",
-        1,
-    )
-    startup_gate_code = startup_gate_code.replace(
-        "  soundEffects:audioPreloadResult,",
-        "  soundEffects:audioReadiness.soundEffects,",
-        1,
-    )
-    startup_gate_code = startup_gate_code.replace(
-        "  music:{results:startupMusicPreloadResult,menuReady:!!(startupMusicPreloadResult&&startupMusicPreloadResult[0]&&startupMusicPreloadResult[0].ready),gameplayReady:!!(startupMusicPreloadResult&&startupMusicPreloadResult[1]&&startupMusicPreloadResult[1].ready),streaming:true,decodedToAudioBuffer:false},",
-        "  music:audioReadiness.music,",
-        1,
-    )
-    startup_gate_code = startup_gate_code.replace(
-        "  world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,profile:activeGraphicsProfile}\n };",
-        "  world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,profile:activeGraphicsProfile},\n  audioRequiredForEntry:false\n };",
-        1,
-    )
-    startup_gate_code = startup_gate_code.replace(
-        "  if(!startupResourceSnapshot.soundEffects||startupResourceSnapshot.soundEffects.failed||startupResourceSnapshot.soundEffects.pending||startupResourceSnapshot.soundEffects.ready!==startupResourceSnapshot.soundEffects.total)startupResourceFailures.push('efectos de sonido');\n",
-        "",
-        1,
-    )
-    startup_gate_code = startup_gate_code.replace(
-        "  if(!startupResourceSnapshot.music.menuReady||!startupResourceSnapshot.music.gameplayReady)startupResourceFailures.push('bandas sonoras');\n",
-        "",
-        1,
-    )
-    startup_gate_code = startup_gate_code.replace(
-        "window.__ELSN_STARTUP_RESOURCE_GATE__={ready:startupResourceFailures.length===0,checkedAt:new Date().toISOString(),resources:startupResourceSnapshot,failures:startupResourceFailures,coastalReferenceMode:!!coastalReferenceMode};",
-        "window.__ELSN_STARTUP_RESOURCE_GATE__={ready:startupResourceFailures.length===0,checkedAt:new Date().toISOString(),resources:startupResourceSnapshot,failures:startupResourceFailures,coastalReferenceMode:!!coastalReferenceMode,startupTimeline:getStartupTimelineSnapshot()};",
-        1,
-    )
-    if "audioRequiredForEntry:false" not in startup_gate_code or "startupTimeline:getStartupTimelineSnapshot()" not in startup_gate_code or "soundEffects:audioReadiness.soundEffects" not in startup_gate_code or "music:audioReadiness.music" not in startup_gate_code:
-        raise SystemExit("No se pudo preparar la telemetría de arranque y el audio no bloqueante.")
+"""    if "audioRequiredForEntry:true" not in startup_gate_code or "await buildSpatialSelectionOctree()" not in startup_gate_code or "await scene.whenReadyAsync()" not in startup_gate_code or "await loadWildlifeModels()" not in startup_gate_code or "await loadRiggedCoastalGulls()" not in startup_gate_code:
+        raise SystemExit("La barrera de arranque integral perdió la preparación de fauna, audio, octree o escena global.")
     if html.count(startup_gate_marker) != 1:
         raise SystemExit("No se encontró el punto único para la barrera final de recursos.")
     html = html.replace(startup_gate_marker, startup_gate_code+startup_gate_marker, 1)
@@ -3086,6 +3112,7 @@ function updateWildlife(dt){
     # the game constructs AtmosphereSystem while its inline runtime is evaluated.
     atmosphere_tag = '<script src="./scripts/nordic/atmosphere-system.js"></script>'
     world_inspection_tag = '<script src="./scripts/nordic/world-inspection.js"></script>'
+    startup_coordinator_tag = '<script src="./scripts/world-startup-coordinator.js"></script>'
     game_runtime_marker = '<script>\n(function(){\n"use strict";\nwindow.addEventListener(\'error\''
     if html.count(game_runtime_marker) != 1:
         raise SystemExit("No se encontró exactamente el inicio del runtime principal para instalar la atmósfera.")
@@ -3101,6 +3128,12 @@ function updateWildlife(dt){
         html = html.replace(game_runtime_marker, world_inspection_tag + "\n" + game_runtime_marker, 1)
     if html.index(world_inspection_tag) > html.index(game_runtime_marker):
         raise SystemExit("El inspector del mundo debe cargarse antes del runtime principal.")
+    if html.count(startup_coordinator_tag) > 1:
+        raise SystemExit("La etiqueta del coordinador de arranque aparece duplicada.")
+    if startup_coordinator_tag not in html:
+        html = html.replace(game_runtime_marker, startup_coordinator_tag + "\\n" + game_runtime_marker, 1)
+    if html.index(startup_coordinator_tag) > html.index(game_runtime_marker):
+        raise SystemExit("El coordinador de arranque debe cargarse antes del runtime principal.")
 
     required = [
         "assets/vendor/babylon.js",
@@ -3226,6 +3259,18 @@ function updateWildlife(dt){
         shutil.copy2(script_source, script_target)
         print(f"OK scripts/{script_name}: módulo del Inspector validado y empaquetado.")
 
+    startup_coordinator_source = ROOT / "scripts" / "world-startup-coordinator.js"
+    if not startup_coordinator_source.is_file():
+        raise SystemExit("Falta scripts/world-startup-coordinator.js.")
+    startup_coordinator_check = subprocess.run(
+        [node, "--check", str(startup_coordinator_source)], capture_output=True, text=True,
+    )
+    if startup_coordinator_check.returncode != 0:
+        raise SystemExit("World startup coordinator JavaScript syntax validation failed:\\n" + startup_coordinator_check.stderr)
+    startup_coordinator_target = DIST / "scripts" / "world-startup-coordinator.js"
+    startup_coordinator_target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(startup_coordinator_source, startup_coordinator_target)
+
     navigation_tag = '<script src="./scripts/nordic/navigation-suite.js" defer></script>'
     if navigation_tag not in html:
         if "</body>" not in html:
@@ -3344,25 +3389,25 @@ function updateWildlife(dt){
 
     # Release candidate 0.6.352: execute Babylon and its GLTF importer from native same-origin script URLs.
     if game_version != "0.6.274":
-        raise SystemExit(f"Se esperaba la base 0.6.274 para construir la candidata 0.6.369; se encontró {game_version}.")
+        raise SystemExit(f"Se esperaba la base 0.6.274 para construir la candidata 0.6.370; se encontró {game_version}.")
     version_meta_pattern = r'(<meta\s+name=["\']el-sin-nombre-build["\']\s+content=["\'])0\.6\.274(["\'])'
-    html, version_meta_count = re.subn(version_meta_pattern, r'\g<1>0.6.369\2', html, count=1, flags=re.IGNORECASE)
+    html, version_meta_count = re.subn(version_meta_pattern, r'\g<1>0.6.370\2', html, count=1, flags=re.IGNORECASE)
     if version_meta_count != 1:
-        raise SystemExit("No se pudo actualizar de forma única la versión del juego a 0.6.369.")
-    html = html.replace("0.6.274", "0.6.369")
+        raise SystemExit("No se pudo actualizar de forma única la versión del juego a 0.6.370.")
+    html = html.replace("0.6.274", "0.6.370")
     if "0.6.274" in html:
         raise SystemExit("Quedan referencias de versión 0.6.274 en el HTML generado.")
     # The source may already carry the new game version or a newer diagnostic
     # report version. Normalize the unique build marker instead of assuming the
     # inline diagnostics are still at reportVersion 11.
     diagnostic_build_pattern = r"reportVersion:'\d+',build:'[^']+'"
-    diagnostic_build_replacement = "reportVersion:'75',build:'0.6.369'"
+    diagnostic_build_replacement = "reportVersion:'76',build:'0.6.370'
     html, diagnostic_build_count = re.subn(
         diagnostic_build_pattern, diagnostic_build_replacement, html, count=1
     )
     if diagnostic_build_count != 1:
-        raise SystemExit("No se encontró exactamente una identificación de compilación 0.6.369 para normalizar.")
-    game_version = "0.6.369"
+        raise SystemExit("No se encontró exactamente una identificación de compilación 0.6.370 para normalizar.")
+    game_version = "0.6.370"
     USER_AGENT = f"EL-SIN-NOMBRE-WebBuild/{game_version} (+https://github.com/bonillamarquezpablo-lab/Minimo-android)"
 
     # 0.6.300 unified graphics: native Babylon adaptive scaling, high-detail flagship assets and a stable Performance profile.
@@ -4448,7 +4493,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     # then reveal the campaign selector from the startup task itself. The render-loop
     # path remains the normal path; this idempotent hand-off is only its safety net.
     startup_handoff_marker = " startupAssetsReady=true;\n window.__elSinNombreStartupSmoke.worldReady=true;"
-    startup_handoff_replacement = """ window.__ELSN_STARTUP_HANDOFF__={phase:'entered',startedAt:performance.now(),updatedAt:performance.now(),error:null};
+    startup_handoff_replacement = """ window.__ELSN_STARTUP_HANDOFF__={phase:'entered',startedAt:performance.now(),updatedAt:performance.now(),error:null,worldPreparation:window.__ELSN_WORLD_PREPARATION__||null};
  if(!startScreenShown){
   try{
    window.__ELSN_STARTUP_HANDOFF__.phase='first-frame-check';
@@ -4462,19 +4507,10 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     firstFrameRendered=true;
     startupTimeline.firstFrameAt=performance.now();
     startupTimeline.firstFrameElapsedMs=Number((startupTimeline.firstFrameAt-startupTimelineBootAt).toFixed(1));
-    console.info('EL SIN NOMBRE: primer fotograma confirmado por la barrera de arranque.');
+    console.info('EL SIN NOMBRE: primer fotograma confirmado después de la barrera integral del mundo.');
    }
-   // The campaign selector is not gameplay: never keep the player on a
-   // completed loading screen while the optional spatial acceleration index builds.
-   // Build it in the background; Babylon's normal scene selection remains valid
-   // until the octree is ready, and dynamic actors are registered by the observers.
-   window.__ELSN_STARTUP_HANDOFF__.phase='spatial-index-background';
-   window.__ELSN_STARTUP_HANDOFF__.updatedAt=performance.now();
-   const spatialBuildPromise=Promise.resolve().then(()=>buildSpatialSelectionOctree()).then(
-    result=>{window.__ELSN_STARTUP_HANDOFF__.spatialIndexReady=!!result;window.__ELSN_STARTUP_HANDOFF__.updatedAt=performance.now();return result;},
-    error=>{window.__ELSN_STARTUP_HANDOFF__.spatialIndexError=String(error&&error.message||error).slice(0,240);window.__ELSN_STARTUP_HANDOFF__.updatedAt=performance.now();console.warn('Índice espacial en segundo plano no disponible; Babylon mantiene la selección nativa:',error);return false;}
-   );
-   window.__ELSN_SPATIAL_BUILD_PROMISE__=spatialBuildPromise;
+   if(!window.__ELSN_STARTUP_RESOURCE_GATE__||window.__ELSN_STARTUP_RESOURCE_GATE__.ready!==true)throw new Error('La barrera integral del mundo no confirmó todos los recursos.');
+   if(!window.__ELSN_WORLD_PREPARATION__||window.__ELSN_WORLD_PREPARATION__.status!=='ready')throw new Error('La preparación del mundo no terminó correctamente.');
    window.__ELSN_STARTUP_HANDOFF__.phase='reveal-selector';
    window.__ELSN_STARTUP_HANDOFF__.updatedAt=performance.now();
    startupAssetsReady=true;
@@ -4483,7 +4519,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    showStartScreen();
    window.__ELSN_STARTUP_HANDOFF__.phase='selector-shown';
    window.__ELSN_STARTUP_HANDOFF__.updatedAt=performance.now();
-   trackStartupPerfStage(100,'Selector principal listo');
+   trackStartupPerfStage(100,'Mundo completo listo');
    finishStartupPerfStage();
    startScreenShown=true;
    window.__ELSN_STARTUP_HANDOFF__.phase='complete';
@@ -4492,8 +4528,8 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    window.__ELSN_STARTUP_HANDOFF__.phase='failed';
    window.__ELSN_STARTUP_HANDOFF__.error=String(startupHandoffError&&startupHandoffError.message||startupHandoffError).slice(0,240);
    window.__ELSN_STARTUP_HANDOFF__.updatedAt=performance.now();
-   reportFrameError('presentación del selector tras la barrera de recursos',startupHandoffError);
-   throw new Error('RECURSO OBLIGATORIO: primer fotograma y selector de campaña · '+String(startupHandoffError&&startupHandoffError.message||startupHandoffError));
+   reportFrameError('presentación del selector tras la barrera integral del mundo',startupHandoffError);
+   throw new Error('RECURSO OBLIGATORIO: mundo completo antes del selector de campaña · '+String(startupHandoffError&&startupHandoffError.message||startupHandoffError));
   }
  }
  window.__ELSN_STARTUP_HANDOFF__.phase='world-ready';
@@ -6504,7 +6540,7 @@ function getWorldPhaseTimingSnapshot(){
     html = html.replace("</head>", version_label_style + "\n</head>", 1)
     html = html.replace("</body>", version_label + "\n</body>", 1)
 
-    # 0.6.369: keep the 1 MB gameplay runtime out of the parser-blocking inline HTML.
+    # 0.6.370: keep the 1 MB gameplay runtime out of the parser-blocking inline HTML.
     # A same-origin deferred script can be streamed/compiled by the browser while the
     # loading shell is already painted, and it can be cached independently by the SW.
     inline_runtime_matches = list(re.finditer(r"<script[^>]*>.*?</script>", html, flags=re.IGNORECASE | re.DOTALL))
@@ -6534,7 +6570,7 @@ function getWorldPhaseTimingSnapshot(){
         raise SystemExit("No se encontró el único gate de audio de entrada que bloqueaba la interfaz offline.")
     runtime_source = runtime_source.replace(offline_audio_gate_marker, offline_audio_gate_replacement, 1)
 
-    # 0.6.369: turn monolithic startup work into frame-budgeted slices without
+    # 0.6.370: turn monolithic startup work into frame-budgeted slices without
     # changing terrain resolution, geometry, materials or visual density.
     terrain_start = "function createIslandTerrain(is,index){"
     terrain_end = "\n land.forEach((is,i)=>{"
