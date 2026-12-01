@@ -354,8 +354,9 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
   const diagnosticGrass = Array.isArray(diagnostic.grassByIsland) ? diagnostic.grassByIsland : null;
   const perIslandGrass = islandRows.map(row => {
     const index = row.island.index;
-    const source = diagnosticGrass?.find(item => Number(item?.islandIndex) === index) ?? row.runtime?.grassByIsland;
-    const entry = Array.isArray(source) ? source[index] : source?.[index] ?? source?.[String(index)];
+    const diagnosticEntry = diagnosticGrass?.find(item => Number(item?.islandIndex) === index) ?? null;
+    const source = row.runtime?.grassByIsland;
+    const entry = diagnosticEntry ?? (Array.isArray(source) ? source[index] : source?.[index] ?? source?.[String(index)]);
     return { islandIndex: index, name: row.island.name,
       instances: findMetric(entry, ['instances','grassInstances','clumps','placed']),
       batches: findMetric(entry, ['batches','grassBatches']) };
