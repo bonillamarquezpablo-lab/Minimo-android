@@ -214,8 +214,8 @@ assert.ok(buildSite.includes('audioPreloadResult=await startupAudioPreload') &&
 assert.ok(buildSite.includes('audioRequiredForEntry:true') &&
   buildSite.includes('RECURSO OBLIGATORIO: efectos de sonido y música'),
   "Audio readiness must be part of the final resource gate.");
-assert.match(html,/recordStartupTask\('Hierba 3D · archipiélago completo'/,"All-island grass build time must be measured.");
-assert.doesNotMatch(html,/createRealGrass\(index,focusX,focusZ,true\)/,"No grass geometry may be created after entry.");
+assert.ok(buildSite.includes("recordStartupTask('Hierba 3D · archipiélago completo'")&&buildSite.includes("prebuiltGrassIslands!==13"),"All-island grass build time and 13-island coverage must be measured in the generated startup replacement.");
+assert.ok(buildSite.includes("stream_replacement = \"\"\"function streamActiveIslandGrass(index,focusX,focusZ){")&&buildSite.includes("grassStreamActiveIslandIndex=validIsland?index:-1;")&&buildSite.includes("return {prebuilt:true,islandIndex:grassStreamActiveIslandIndex};")&&!buildSite.includes("createRealGrass(index,focusX,focusZ,true)"),"The published island streamer must only select prebuilt grass batches and must never regenerate geometry after entry.");
 assert.match(html,/grassMesh\.setEnabled\(!staging\)/,"New grass batches must stay hidden until their atomic activation.");
 assert.match(html,/grassBuildSliceBudgetMs=staging\?\(isTouchDevice\?3\.5:6\)/,"Runtime grass generation must yield in short frame slices.");
 assert.match(html,/const leavesPerClump=isPerformanceMode\?8:10/,"Quality grass blade detail must be preserved while island streaming changes.");
