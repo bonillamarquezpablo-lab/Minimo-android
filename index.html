@@ -12603,7 +12603,7 @@ function update(dt){
        turnAngle:Math.atan2(Math.sin(heading-root.rotation.y),Math.cos(heading-root.rotation.y))},route.locomotionState):{speed:1.05,gait:'walk'};
       const step=Math.min(distance,Math.max(.20,Number(locomotion.speed)||0)*dt);
       const planned=brain?brain.chooseStep({x:oldX,z:oldZ,targetX:waypoint.x,targetZ:waypoint.z,step,side:route.islandIndex%2===0?1:-1},
-       (x,z)=>tryLandMove(x,z,.62,oldX,oldZ)):null;
+       (x,z)=>tryLandSegment(oldX,oldZ,x,z,.62)):null;
       const resolved=planned?{x:planned.x,z:planned.z,moved:true}:resolveLandStep(oldX,oldZ,dxRoute/(distance||1)*step,dzRoute/(distance||1)*step,.62);
       if(resolved&&resolved.moved){
        root.position.x=resolved.x;root.position.z=resolved.z;

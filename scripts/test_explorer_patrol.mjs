@@ -72,6 +72,7 @@ assert.match(gameHtml, /function startNpcTestRoute\(islandIndex\)/);
 assert.match(gameHtml, /walkRoute:\(islandIndex\)=>startNpcTestRoute\(islandIndex\)/);
 assert.match(gameHtml, /npcRouteStatus:\(routeId\)=>getNpcTestRouteStatus\(routeId\)/);
 assert.match(gameHtml, /__npcTestRouteActive===true/);
+assert.match(gameHtml, /tryLandSegment\(oldX,oldZ,x,z,\.62\)/);
 assert.equal(villageBrain.apiVersion, 2);
 assert.equal(villageBrain.createState('ContractNPC', 1, 0).role, 'farmer');
 assert.ok(villageBrain.chooseGoal({mode:'work',variant:0,x:0,z:0,homeX:0,homeZ:0,seed:1},()=>true));
