@@ -6648,7 +6648,7 @@ function getWorldPhaseTimingSnapshot(){
     # spawned inside a tree/rock collider can remain permanently immobile on an otherwise
     # valid island; the 13-island patrol exposed this on island 5.
     village_guard_rescue_marker = "  for(const guard of campGuards)if(guard.alive)rescueParts(guard.parts,.62);"
-    village_guard_rescue_replacement = village_guard_rescue_marker + "\\n  for(const village of villages)for(const guard of village.guards||[])if(guard.alive&&!guard.recruited&&!guard.surrendered)rescueParts(guard.parts,.62);"
+    village_guard_rescue_replacement = village_guard_rescue_marker + "\n  for(const village of villages)for(const guard of village.guards||[])if(guard.alive&&!guard.recruited&&!guard.surrendered)rescueParts(guard.parts,.62);"
     if runtime_source.count(village_guard_rescue_marker) != 1:
         raise SystemExit("No se encontró exactamente el punto de recuperación de guardias para incluir las guarniciones de las 13 islas.")
     runtime_source = runtime_source.replace(village_guard_rescue_marker, village_guard_rescue_replacement, 1)
