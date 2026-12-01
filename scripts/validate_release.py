@@ -1442,10 +1442,17 @@ def main() -> None:
         fail("La hierba debe crear una cobertura completa, con viento por shader GPU en ambos perfiles.")
     if "function streamActiveIslandGrass(index,focusX,focusZ)" not in index_html or "window.__ELSN_PREBUILT_GRASS_ISLANDS__!==13" not in index_html or "createRealGrass(index,focusX,focusZ,true)" in index_html or "if(currentIsland===grassStreamActiveIslandIndex){grassSameIslandSkipCount++;return;}" not in index_html or "const show=batch.islandIndex===grassStreamActiveIslandIndex" not in index_html:
         fail("La hierba debe estar precargada en las 13 islas y cambiar de destino solo alternando visibilidad.")
-    if "leavesPerClump=isPerformanceMode?8:12" not in index_html or "const show=batch.islandIndex===visibleGrassIslandIndex;" not in index_html or "const chunkSize=56,grassBatches=new Map();" not in index_html or "const areaFraction=1;" not in index_html:
-        fail("La hierba completa de Calidad debe mantener las 12 hojas por mata, los lotes y la densidad por superficie originales.")
-    if "await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);" not in index_html or "recordStartupTask('Hierba 3D inicial'" not in index_html or "await Promise.all([playerHumanLoadPromise,npcStartupPromise])" not in index_html:
-        fail("La hierba inicial de Calidad y los GLB de la isla inicial deben estar listos antes de entrar.")
+    if ("leavesPerClump=isPerformanceMode?8:12" not in index_html
+            or "const show=batch.islandIndex===grassStreamActiveIslandIndex;" not in index_html
+            or "const chunkSize=56,grassBatches=new Map();" not in index_html
+            or "const areaFraction=1;" not in index_html):
+        fail("La hierba completa debe mantener las 12 hojas por mata, los lotes y la densidad por superficie originales.")
+    if ("await createRealGrass();" not in index_html
+            or "recordStartupTask('Hierba 3D · archipiélago completo'" not in index_html
+            or "prebuiltGrassIslands!==13" not in index_html
+            or "await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);" in index_html
+            or "await Promise.all([playerHumanLoadPromise,npcStartupPromise])" not in index_html):
+        fail("La hierba completa de las trece islas y los GLB de la isla inicial deben estar listos antes de entrar.")
     if "publishStartupAudioReadiness" not in index_html or "audioRequiredForEntry:true" not in index_html or "await startupAudioPreload" not in index_html:
         fail("Los efectos de sonido y ambas bandas sonoras deben estar listos antes de la barrera de entrada.")
     if "antialias:activeGraphicsProfile!=='performance'" not in index_html or "(isTouchDevice?2048:" not in index_html:
