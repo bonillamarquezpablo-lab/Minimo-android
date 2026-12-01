@@ -71,6 +71,8 @@ assert.ok(buildSite.includes("prebuildAllIslandCoast=async()=>")&&buildSite.incl
 assert.ok(buildSite.includes("coast:window.__ELSN_INITIAL_COAST_WARMUP__||null")&&
   buildSite.includes("startupResourceSnapshot.coast.checks.allReady!==true")&&buildSite.includes("startupResourceSnapshot.coast.prebuiltIslands!==13"),
   "The startup gate must reject incomplete coast geometry and reflection shaders on hardware.");
+assert.ok(buildSite.includes("startupResourceSnapshot.noDeferredWorldContent=!!(")&&buildSite.includes("if(!startupResourceSnapshot.noDeferredWorldContent)"),
+  "The final gate must calculate, not hardcode, the absence of deferred world resources.");
 
 
 const sourceVersion="0.6.274";
