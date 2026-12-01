@@ -482,8 +482,8 @@ async function main() {
     assert.equal(startupResources.gltfImporterReady, true, 'El importador GLB no figura como listo.');
     assert.equal(startupResources.protagonistReady, true, 'El protagonista GLB no figura como listo.');
     assert.equal(startupResources.npcRoster?.ready, true, 'El roster NPC obligatorio no figura como listo.');
-    assert.equal(startupResources.audioRequiredForEntry, false,
-      'La escena no debe esperar la precarga de audio para poder entrar.');
+    assert.equal(startupResources.audioRequiredForEntry, true,
+      'La barrera de arranque debe esperar los efectos y las dos pistas de audio.');
     assert.equal(startupResources.music?.decodedToAudioBuffer, false,
       'La música debe conservar el streaming HTMLAudio, sin decodificarse a AudioBuffer.');
     manifest.startupTimeline = manifest.startupResourceGate.startupTimeline || null;
