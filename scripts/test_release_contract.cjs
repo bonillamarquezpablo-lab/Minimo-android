@@ -43,7 +43,7 @@ const startupCoastStages=[
 assert.ok(startupCoastWarmup.includes("if(!coastalReferenceMode)")&&
   startupCoastStages.every(index=>index>=0)&&
   startupCoastStages[0]<startupCoastStages[1]&&startupCoastStages[1]<startupCoastStages[2]&&
-  startupCoastWarmup.includes("budgetMs:coastBudgetMs")&&startupCoastWarmup.includes("coastBudgetMs=8000")&&
+  startupCoastWarmup.includes("budgetMs:coastBudgetMs")&&startupCoastWarmup.includes("coastBudgetMs=60000")&&
   startupCoastWarmup.includes("runCoastStage")&&startupCoastWarmup.includes("yieldStartupCoastFrame('después de syncActiveBeachIsland')")&&
   startupCoastWarmup.includes("yieldStartupCoastFrame('después de syncActiveTidalFoamIsland')")&&
   startupCoastWarmup.includes("yieldStartupCoastFrame('después de syncNordicWaterReflectionIsland')")&&
@@ -55,15 +55,19 @@ assert.ok(startupCoastWarmup.includes("if(!coastalReferenceMode)")&&
   startupCoastWarmup.includes("runtimeFallback:'Babylon native compilation'")&&
   startupCoastWarmup.includes("recordStartupTask('Costa, rompiente y reflejos de la isla inicial'"),
   "Initial coastal stages and waits must be timed and diagnosed, with no deferred post-entry recovery.");
-assert.ok(buildSite.includes('html = html.replace(fauna_scene_marker, startup_coast_warmup_code + "\\n" + fauna_scene_marker, 1)'),
+assert.ok(buildSite.includes('html = html.replace(fauna_scene_marker, startup_coast_warmup_code + "\\n" + startup_fauna_code + fauna_scene_marker, 1)'),
   "Initial coastal warm-up must be inserted before the complete scene/shader readiness barrier.");
 const coastInsertionAt=buildSite.indexOf("html = html.replace(fauna_scene_marker, startup_coast_warmup_code");
 const worldReadyAt=indexHtml.indexOf("window.__elSinNombreStartupSmoke.worldReady=true;");
-const wildlifeLoadAt=indexHtml.indexOf("await loadWildlifeModels();");
-const gullLoadAt=indexHtml.indexOf("await loadRiggedCoastalGulls();");
-assert.ok(coastInsertionAt>=0&&worldReadyAt>=0&&wildlifeLoadAt>=0&&gullLoadAt>wildlifeLoadAt&&
-  !indexHtml.includes("scheduleOptionalFauna"),
-  "Coast, fauna and gull assets must be prepared before worldReady, with no deferred animal loader.");
+assert.ok(coastInsertionAt>=0&&worldReadyAt>=0&&
+  buildSite.includes("startup_fauna_code =")&&buildSite.includes("await loadWildlifeModels();")&&buildSite.includes("await loadRiggedCoastalGulls();")&&
+  buildSite.includes("deferred_fauna_start_at")&&buildSite.includes("html = html[:deferred_fauna_start_at]"),
+  "Coast and full fauna must be injected before worldReady and no after-entry importer may remain in the release artifact.");
+assert.ok(buildSite.includes("prebuildAllIslandCoast=async()=>")&&buildSite.includes("coastReport.prebuiltIslands=prepared")&&
+  buildSite.includes("coastReport.status=coastChecks.allReady&&coastReport.prebuiltIslands===13")&&
+  buildSite.includes("if(foam.index!==activeTidalFoamIslandIndex)continue;")&&
+  buildSite.includes("if(!allIslandCoastPrebuilt)return;"),
+  "All 13 coastal systems and their shader variants must be compiled before entry; changing islands must only toggle visibility and simulate the active foam.");
 assert.ok(buildSite.includes("coast:window.__ELSN_INITIAL_COAST_WARMUP__||null")&&
   buildSite.includes("!['ready','degraded','degraded-timeout'].includes(startupResourceSnapshot.coast.status)"),
   "The startup gate must reject incomplete coast geometry and reflection shaders on hardware.");
