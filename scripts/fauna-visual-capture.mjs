@@ -639,8 +639,8 @@ async function main() {
     for(const animal of manifest.fauna){
       assertCaptureDeadline('before actor '+animal.id);
       logProgress('actor-capture-started',animal.id);
-      // Mantener estable la trayectoria del ave durante sus cuatro capturas costosas.
-      // Solo se pausa la traslación/orientación del actor; el clip esquelético de vuelo sigue activo.
+      // Mantener estable la posición de cada animal durante sus cuatro capturas costosas.
+      // Solo se pausa la traslación/IA del actor; el clip esquelético de cada animal sigue activo.
       const shouldPinActor=true;
       if(shouldPinActor){
         const pinned=await evaluateWithTimeout(page,({animalId})=>{
