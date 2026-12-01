@@ -1620,45 +1620,31 @@ function setLoadingProgress(value,label){
    if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(startOptionalFauna,{timeout:5000});
    else setTimeout(startOptionalFauna,1200);
   };"""
-    fauna_schedule_replacement = """  let optionalFaunaStableSince=0,optionalFaunaIdleScheduled=false;
-  const scheduleOptionalFauna=()=>{
-   const retry=delay=>setTimeout(scheduleOptionalFauna,delay);
-   if(document.hidden||!gameStarted||!startupTimeline.gameStartedAt){optionalFaunaStableSince=0;retry(1500);return;}
-   const activeFor=performance.now()-startupTimeline.gameStartedAt;
-   if(activeFor<30000){retry(Math.min(5000,Math.max(1000,30000-activeFor)));return;}
-   const params=new URLSearchParams(window.location.search);
-   const automatedStartup=params.has('test')||params.has('playertest');
-   const readFps=()=>{try{return Number(engine&&engine.getFps&&engine.getFps())||0;}catch(_){return 0;}};
-   if(!automatedStartup){
-    const fps=readFps(),now=performance.now();
-    if(fps>=52){if(!optionalFaunaStableSince)optionalFaunaStableSince=now;}
-    else optionalFaunaStableSince=0;
-    if(!optionalFaunaStableSince||now-optionalFaunaStableSince<8000){retry(2000);return;}
-   }
-   if(optionalFaunaIdleScheduled){retry(1500);return;}
-   const startWhenStable=deadline=>{
-    optionalFaunaIdleScheduled=false;
-    if(document.hidden||!gameStarted){optionalFaunaStableSince=0;retry(1500);return;}
-    if(!automatedStartup){
-     const fps=readFps();
-     if(fps<48||(deadline&&deadline.didTimeout&&fps<52)){optionalFaunaStableSince=0;retry(2500);return;}
-    }
-    startOptionalFauna();
-   };
-   optionalFaunaIdleScheduled=true;
-   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(startWhenStable,{timeout:10000});
-   else setTimeout(()=>startWhenStable({didTimeout:false}),1000);
-  };"""
+    fauna_schedule_replacement = """  // No se programan importaciones de fauna después de worldReady: el catálogo se completa durante la carga inicial."""
     if html.count(fauna_schedule_marker) != 1:
         raise SystemExit("No se encontró el planificador único de fauna ambiental diferida.")
     html = html.replace(fauna_schedule_marker, fauna_schedule_replacement, 1)
-    deferred_fauna_start = "  const startOptionalFauna=async()=>{"
+    fauna_initial_state_marker = "fauna:isPerformanceMode?'disabled-performance':'queued-after-entry'"
+    if html.count(fauna_initial_state_marker) != 1:
+        raise SystemExit("No se encontró el estado inicial único de fauna para convertirlo en carga obligatoria.")
+    html = html.replace(fauna_initial_state_marker, "fauna:'loading-before-entry'", 1)
+    fauna_late_state_marker = "window.__elSinNombreBackgroundModelTasks.fauna=isPerformanceMode?'disabled-performance':'queued-after-entry';"
+    if html.count(fauna_late_state_marker) != 1:
+        raise SystemExit("No se encontró la reasignación tardía única que sobrescribe el estado de fauna.")
+    html = html.replace(
+        fauna_late_state_marker,
+        "if(window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry')throw new Error('RECURSO OBLIGATORIO: la fauna no terminó antes de worldReady.');",
+        1,
+    )
+    deferred_fauna_start = "  const startOptionalFauna=async()=>"
     deferred_fauna_call = "  requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna));"
     deferred_fauna_start_at = html.find(deferred_fauna_start)
     deferred_fauna_end_at = html.find(deferred_fauna_call, deferred_fauna_start_at)
     if deferred_fauna_start_at < 0 or deferred_fauna_end_at <= deferred_fauna_start_at:
         raise SystemExit("No se encontró el bloque único de fauna diferida que debe eliminarse.")
     html = html[:deferred_fauna_start_at] + "  // La fauna ya quedó completa y validada antes de retirar la pantalla de carga.\n" + html[deferred_fauna_end_at+len(deferred_fauna_call):]
+    if any(token in html for token in ("queued-after-entry","loading-after-entry","scheduleOptionalFauna","startOptionalFauna")):
+        raise SystemExit("El artefacto conserva una ruta de fauna posterior a worldReady o un estado de cola diferida.")
     if html.count(progress_marker) != 1:
         raise SystemExit("No se encontró la función única de progreso de carga.")
     html = html.replace(progress_marker, progress_replacement, 1)
