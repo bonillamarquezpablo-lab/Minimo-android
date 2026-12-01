@@ -5875,7 +5875,7 @@ function getWorldPhaseTimingSnapshot(){
 
 
     # Deterministic, low-frequency civilian AI: existing actors, terrain and collision grid only.
-    npc_behavior_pattern = r"(?ms)^[ \t]*// Villagers walk between short work points.*?^[ \t]*const playerLookAt=playerPos\(\);"
+    npc_behavior_pattern = r"(?ms)^[ \\t]*// (?:Villagers walk between short work points|The village brain chooses roles, safe work points and steering; existing Babylon rigs and terrain physics remain authoritative\\.).*?^[ \\t]*const playerLookAt=playerPos\\(\\);"
     npc_behavior_replacement = r"""
    // Village NPCs use role schedules, local obstacle steering and bounded social reactions.
    // This reuses the existing actor roots, collision grid, animation clips and LOD cadence.
@@ -6049,11 +6049,10 @@ function getWorldPhaseTimingSnapshot(){
         )
         if npc_behavior_count != 1:
             raise SystemExit(f"Se esperaba una sustitución de comportamiento NPC; se realizaron {npc_behavior_count}.")
-    elif ("const villageBrain=window.ELSN_NPC_VILLAGE_BRAIN||null;" in html
-          and "villageBrain.chooseMode" in html and "villageBrain.chooseStep" in html):
-        # The source already contains the integrated village-brain runtime. Do not
-        # try to patch the retired random-wander block a second time.
-        print("OK: el cerebro de aldeanos ya está integrado en el código fuente.")
+    elif ("npcVillageBrain.chooseMode" in html and "npcVillageBrain.chooseStep" in html
+          and "npcVillageBrain.computeLocomotion" in html):
+        # A previously transformed build may already contain the complete NPC brain.
+        print("OK: el cerebro avanzado de aldeanos ya está integrado en el código fuente.")
     else:
         raise SystemExit("No se encontró un bloque NPC conocido: ni el movimiento anterior ni el cerebro de aldeanos integrado.")
 
