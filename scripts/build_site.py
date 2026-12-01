@@ -3710,6 +3710,12 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
  const spatialDynamicUngroupedMeshSet=new Set();
  const spatialActorBoundsGroups=[];
  const spatialEmptyDynamicContent=[];
+ const spatialPreclassifiedDynamicMeshes=new Map();
+ const spatialPreclassifiedDynamicSet=new Set();
+ const spatialOctreeBlockedOverrides=[];
+ let spatialOctreePreclassificationActive=false;
+ let spatialOctreeExclusionComplete=true;
+ let spatialOctreeBlockedOverrideErrors=0;
  const publishSpatialSelectionStats=()=>{
   try{
    // Expose an on-demand live snapshot. The getter copies only when the Inspector
@@ -3736,6 +3742,36 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    if(Number(node.billboardMode)>0)return 'billboard';
   }
   return null;
+ };
+ const stageSpatialDynamicMeshForOctree=(mesh,reason=null)=>{
+  if(!mesh||spatialPreclassifiedDynamicSet.has(mesh))return false;
+  const classification=reason||spatialDynamicReasonForMesh(mesh);
+  if(!classification)return false;
+  spatialPreclassifiedDynamicSet.add(mesh);
+  spatialPreclassifiedDynamicMeshes.set(mesh,classification);
+  // Babylon 9.35's Octree.CreationFuncForMeshes skips entries whose isBlocked getter is true.
+  // Shadow the inherited getter only during the synchronous static-octree build.
+  if(mesh.isBlocked===true)return true;
+  const previous=Object.getOwnPropertyDescriptor(mesh,'isBlocked');
+  try{
+   Object.defineProperty(mesh,'isBlocked',{configurable:true,enumerable:false,writable:false,value:true});
+   spatialOctreeBlockedOverrides.push({mesh,previous});
+  }catch(_){spatialOctreeExclusionComplete=false;spatialOctreeBlockedOverrideErrors++;}
+  return true;
+ };
+ const restoreSpatialOctreeBlockedOverrides=()=>{
+  let restored=0,errors=0;
+  for(const entry of spatialOctreeBlockedOverrides){
+   if(!entry||!entry.mesh)continue;
+   try{
+    if(entry.previous)Object.defineProperty(entry.mesh,'isBlocked',entry.previous);
+    else delete entry.mesh.isBlocked;
+    restored++;
+   }catch(_){errors++;spatialOctreeExclusionComplete=false;}
+  }
+  spatialOctreeBlockedOverrides.length=0;
+  spatialOctreeBlockedOverrideErrors+=errors;
+  return {restored,errors};
  };
  const buildSpatialActorBoundsGroups=async()=>{
   const startedAt=performance.now(),groups=new Map(),animatedTransformTargets=new Set();
@@ -3902,13 +3938,17 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   spatialSelectionStats.dynamicContentRatio=sceneCount?Number((dynamicCount/sceneCount).toFixed(4)):null;
   publishSpatialSelectionStats();
  };
- const addSpatialDynamicMesh=(mesh,reason=null,force=false,deferStats=false)=>{
+ const addSpatialDynamicMesh=(mesh,reason=null,force=false,deferStats=false,alreadyExcludedFromOctree=false)=>{
   const dynamic=spatialSelectionOctree&&spatialSelectionOctree.dynamicContent;
   if(!mesh||!dynamic||typeof dynamic.push!=='function'||mesh.__elsnSpatialDynamic)return;
   const classification=reason||spatialDynamicReasonForMesh(mesh);
   if(!classification&&!force)return;
   // A formerly static object may become interactive (for example, a felled tree).
-  // Unfreeze it before registering it in Babylon's live dynamic-content list.
+  // Remove it from static cells once before registering it as dynamic.
+  if(!alreadyExcludedFromOctree&&spatialSelectionOctree&&typeof spatialSelectionOctree.removeMesh==='function'){
+   try{spatialSelectionOctree.removeMesh(mesh);}
+   catch(_){spatialOctreeExclusionComplete=false;spatialSelectionStats.dynamicOctreeRemovalErrors=(spatialSelectionStats.dynamicOctreeRemovalErrors||0)+1;}
+  }
   try{if(typeof mesh.unfreezeWorldMatrix==='function')mesh.unfreezeWorldMatrix();}catch(_){}
   mesh.__elsnSpatialDynamic=true;
   mesh.__elsnSpatialDynamicReason=classification;
@@ -3951,9 +3991,27 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   updateSpatialSelectionCounts();
  };
  if(scene.onNewMeshAddedObservable&&typeof scene.onNewMeshAddedObservable.add==='function'){
-  // Meshes born after the index is built cannot be assumed static: constructions,
-  // actors, equipment, effects and streamed objects stay in Babylon's dynamic list.
-  scene.onNewMeshAddedObservable.add(mesh=>{if(spatialSelectionOctree)addSpatialDynamicMesh(mesh,spatialDynamicReasonForMesh(mesh)||'created-after-octree',true);});
+  // Stage objects created during frame-sliced preparation; after the tree exists,
+  // new objects are dynamic-only and bypass static-block removal.
+  scene.onNewMeshAddedObservable.add(mesh=>{
+   const reason=spatialDynamicReasonForMesh(mesh);
+   if(spatialSelectionOctree)addSpatialDynamicMesh(mesh,reason||'created-after-octree',true,false,true);
+   else if(spatialOctreePreclassificationActive)stageSpatialDynamicMeshForOctree(mesh,reason||'created-before-octree');
+  });
+ }
+ if(scene.onMeshImportedObservable&&typeof scene.onMeshImportedObservable.add==='function'){
+  // Babylon inserts imported meshes into the octree after onNewMeshAdded; remove
+  // staged dynamics again after its native import handler has run.
+  scene.onMeshImportedObservable.add(mesh=>{
+   if(!spatialSelectionOctree||!mesh)return;
+   if(mesh.__elsnSpatialDynamic){
+    try{spatialSelectionOctree.removeMesh(mesh);}
+    catch(_){spatialOctreeExclusionComplete=false;spatialSelectionStats.dynamicOctreeRemovalErrors=(spatialSelectionStats.dynamicOctreeRemovalErrors||0)+1;}
+    return;
+   }
+   const reason=spatialDynamicReasonForMesh(mesh);
+   if(reason)addSpatialDynamicMesh(mesh,reason,true,false,false);
+  });
  }
  if(scene.onMeshRemovedObservable&&typeof scene.onMeshRemovedObservable.add==='function'){
   scene.onMeshRemovedObservable.add(removeSpatialDynamicMesh);
@@ -3963,18 +4021,37 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   if(scene.meshes.length<512||typeof scene.createOrUpdateSelectionOctree!=='function')return false;
   if(!scene.onNewMeshAddedObservable||typeof scene.onNewMeshAddedObservable.add!=='function')return false;
   const startedAt=performance.now(),meshCount=scene.meshes.length;
-  spatialBuildProgress.phase='waiting-first-yield';
+  spatialOctreePreclassificationActive=true;
+  spatialBuildProgress.phase='preclassifying-dynamic-meshes';
   spatialBuildProgress.startedAt=startedAt;
   spatialBuildProgress.updatedAt=startedAt;
   spatialBuildProgress.meshCount=meshCount;
   spatialBuildProgress.error=null;
   try{
-   // Let the final loading frame paint before Babylon performs its native octree build.
+   // Yield once so the scene can paint, then classify moving objects before
+   // Babylon's own synchronous octree builder indexes the static block entries.
    await yieldSpatialWorkFrame();
-   const octreeBuildStartedAt=performance.now();
+   let workSliceStartedAt=performance.now();
+   for(let index=0;index<meshCount;index++){
+    const mesh=scene.meshes[index];
+    if(mesh){const reason=spatialDynamicReasonForMesh(mesh);if(reason)stageSpatialDynamicMeshForOctree(mesh,reason);}
+    spatialBuildProgress.classificationProcessed=index+1;
+    if((index&127)===0)spatialBuildProgress.updatedAt=performance.now();
+    if(performance.now()-workSliceStartedAt>=spatialWorkSliceBudgetMs){await yieldSpatialWorkFrame();workSliceStartedAt=performance.now();}
+   }
+   spatialSelectionStats.dynamicOctreeExcludedMeshCount=spatialPreclassifiedDynamicMeshes.size;
    spatialBuildProgress.phase='native-octree-build';
    spatialBuildProgress.updatedAt=performance.now();
-   const octree=scene.createOrUpdateSelectionOctree(64,3);
+   const octreeBuildStartedAt=performance.now();
+   let octree=null;
+   try{octree=scene.createOrUpdateSelectionOctree(64,3);}
+   finally{
+    const restored=restoreSpatialOctreeBlockedOverrides();
+    spatialOctreePreclassificationActive=false;
+    spatialSelectionStats.dynamicOctreeBlockedOverridesRestored=restored.restored;
+    spatialSelectionStats.dynamicOctreeBlockedOverrideErrors=spatialOctreeBlockedOverrideErrors;
+    spatialSelectionStats.dynamicOctreeExclusionComplete=spatialOctreeExclusionComplete&&restored.errors===0;
+   }
    // Babylon 9.35's candidate provider selects Scene._selectionOctree and
    // Octree.select appends dynamicContent. Install our grouped path only when
    // the created octree is exactly the one used by the live scene provider.
@@ -3990,7 +4067,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    spatialSelectionOctree=octree;
    // Keep Babylon's own overflow/out-of-bounds dynamic entries tracked for safe removal.
    // Iterate the live collections directly: no full-size temporary arrays on memory-sensitive phones.
-   let workSliceStartedAt=performance.now();
+   workSliceStartedAt=performance.now();
    const initialDynamicCount=octree.dynamicContent.length;
    spatialBuildProgress.phase='tracking-initial-dynamic';
    spatialBuildProgress.initialDynamicCount=initialDynamicCount;
@@ -4000,22 +4077,24 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     if((index&127)===0)spatialBuildProgress.updatedAt=performance.now();
     const mesh=octree.dynamicContent[index];
     if(mesh&&!mesh.__elsnSpatialDynamic){
-    spatialDynamicMeshSet.add(mesh);
-    spatialDynamicUngroupedMeshSet.add(mesh);
-    mesh.__elsnSpatialDynamic=true;mesh.__elsnSpatialDynamicReason=spatialDynamicReasonForMesh(mesh)||'octree-initial-dynamic';
-    mesh.__elsnSpatialFreshUntilRenderId=(typeof scene.getRenderId==='function'?scene.getRenderId():0)+2;
-    spatialSelectionStats.dynamicReasons['octree-initial-dynamic']=(spatialSelectionStats.dynamicReasons['octree-initial-dynamic']||0)+1;
+     try{if(typeof octree.removeMesh==='function')octree.removeMesh(mesh);}
+     catch(_){spatialOctreeExclusionComplete=false;spatialSelectionStats.dynamicOctreeRemovalErrors=(spatialSelectionStats.dynamicOctreeRemovalErrors||0)+1;}
+     spatialDynamicMeshSet.add(mesh);
+     spatialDynamicUngroupedMeshSet.add(mesh);
+     mesh.__elsnSpatialDynamic=true;mesh.__elsnSpatialDynamicReason=spatialDynamicReasonForMesh(mesh)||'octree-initial-dynamic';
+     mesh.__elsnSpatialFreshUntilRenderId=(typeof scene.getRenderId==='function'?scene.getRenderId():0)+2;
+     spatialSelectionStats.dynamicReasons['octree-initial-dynamic']=(spatialSelectionStats.dynamicReasons['octree-initial-dynamic']||0)+1;
     }
     if(performance.now()-workSliceStartedAt>=spatialWorkSliceBudgetMs){await yieldSpatialWorkFrame();workSliceStartedAt=performance.now();}
    }
    const classificationStartedAt=performance.now();
    spatialBuildProgress.phase='classifying-dynamic-meshes';
    spatialBuildProgress.classificationProcessed=0;
-   for(let index=0;index<meshCount;index++){
-    spatialBuildProgress.classificationProcessed=index+1;
-    if((index&127)===0)spatialBuildProgress.updatedAt=performance.now();
-    const mesh=scene.meshes[index];
-    if(mesh&&isSpatialDynamicMesh(mesh))addSpatialDynamicMesh(mesh,null,false,true);
+   let classifiedIndex=0;
+   for(const [mesh,reason] of spatialPreclassifiedDynamicMeshes){
+    if(mesh&&!mesh.isDisposed?.())addSpatialDynamicMesh(mesh,reason,false,true,true);
+    spatialBuildProgress.classificationProcessed=++classifiedIndex;
+    if((classifiedIndex&127)===0)spatialBuildProgress.updatedAt=performance.now();
     if(performance.now()-workSliceStartedAt>=spatialWorkSliceBudgetMs){await yieldSpatialWorkFrame();workSliceStartedAt=performance.now();}
    }
    spatialSelectionStats.dynamicClassificationMs=Number((performance.now()-classificationStartedAt).toFixed(2));
@@ -4055,16 +4134,19 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
      }
      let staticCandidates=0,dynamicCandidates=spatialDynamicMeshSet.size,selected=0,culled=0,errors=0,writeIndex=0,deduplicatedStaticDynamic=0;
      let actorGroupsChecked=0,actorGroupsCulled=0,actorGroupErrors=0,ungroupedChecked=0;
-     // Dynamic actor meshes can still appear in an octree block when they were
-     // promoted after its first build. Remove them from the static result; each is
-     // reintroduced exactly once by its group or ungrouped fallback below.
-     for(let index=0;index<base.length;index++){
-      const mesh=base.data[index];
-      if(!mesh)continue;
-      if(spatialDynamicMeshSet.has(mesh)){deduplicatedStaticDynamic++;continue;}
-      base.data[writeIndex++]=mesh;staticCandidates++;
+     // The normal path indexes only static objects. Avoid a full candidate-buffer
+     // duplicate scan on every frame; keep it only as a fail-safe compatibility path.
+     if(dynamicProviderSuppressed&&spatialOctreeExclusionComplete){
+      staticCandidates=base.length;writeIndex=base.length;
+     }else{
+      for(let index=0;index<base.length;index++){
+       const mesh=base.data[index];
+       if(!mesh)continue;
+       if(spatialDynamicMeshSet.has(mesh)){deduplicatedStaticDynamic++;continue;}
+       base.data[writeIndex++]=mesh;staticCandidates++;
+      }
+      base.length=writeIndex;
      }
-     base.length=writeIndex;
      let appendIndex=writeIndex;
      const appendCandidate=mesh=>{base.data[appendIndex++]=mesh;};
      // One conservative root sphere test replaces N per-mesh frustum tests.
@@ -4117,7 +4199,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
      spatialSelectionStats.dynamicProviderSuppressed=dynamicProviderSuppressed;
      spatialSelectionStats.dynamicFilterLastStaticDynamicDuplicates=deduplicatedStaticDynamic;
      spatialSelectionStats.dynamicFilterEnabled=true;
-     spatialSelectionStats.dynamicFilterMode=dynamicProviderSuppressed?'static-octree-plus-actor-groups':'compatibility-static-dedup-plus-actor-groups';
+     spatialSelectionStats.dynamicFilterMode=dynamicProviderSuppressed?(spatialOctreeExclusionComplete?'static-octree-excluded-dynamics-plus-actor-groups':'compatibility-static-dedup-plus-actor-groups'):'compatibility-static-dedup-plus-actor-groups';
      spatialSelectionStats.dynamicFilterPasses++;
      spatialSelectionStats.dynamicFilterLastCandidates=dynamicCandidates;
      spatialSelectionStats.dynamicFilterLastStaticCandidates=staticCandidates;
@@ -4314,7 +4396,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     html = html.replace(perf_render_loop_marker, perf_render_loop_replacement, 1)
 
     runtime_diagnostics_marker = "webglVersion:graphicsVersion,constrainedMobileProfile:isConstrainedMobile,"
-    runtime_diagnostics_replacement = "webglVersion:graphicsVersion,babylonEngineVersion:String(B.Engine.Version||'unknown'),forestInstancing:typeof window.__ELSN_FOREST_INSTANCING_STATS__==='function'?window.__ELSN_FOREST_INSTANCING_STATS__():null,rockInstancing:typeof window.__ELSN_ROCK_INSTANCING__==='function'?window.__ELSN_ROCK_INSTANCING__():null,engineBackend:graphicsContext&&(typeof WebGL2RenderingContext!=='undefined'&&graphicsContext instanceof WebGL2RenderingContext)?'WebGL2':'WebGL',webGpuApiAvailable:typeof navigator.gpu!=='undefined',profileDiagnosticsEnabled,meshSelectionOctreeEnabled:spatialSelectionStats.enabled,meshSelectionBabylonOctreeBuildMs:spatialSelectionStats.babylonOctreeBuildMs,meshSelectionDynamicClassificationMs:spatialSelectionStats.dynamicClassificationMs,meshSelectionSceneMeshCount:spatialSelectionStats.sceneMeshCount,meshSelectionDynamicMeshCount:spatialSelectionStats.dynamicMeshCount,meshSelectionStaticIndexedMeshCount:spatialSelectionStats.staticIndexedMeshCount,meshSelectionStaticWorldMatricesFrozen:spatialSelectionStats.staticWorldMatricesFrozen,meshSelectionStaticWorldMatrixFreezeMs:spatialSelectionStats.staticWorldMatrixFreezeMs,meshSelectionStaticWorldMatrixFreezeErrors:spatialSelectionStats.staticWorldMatrixFreezeErrors,meshSelectionStaticWorldMatrixFreezeSkipped:spatialSelectionStats.staticWorldMatrixFreezeSkipped,meshSelectionDynamicContentRatio:spatialSelectionStats.dynamicContentRatio,meshSelectionInitialDynamicCount:spatialSelectionStats.babylonInitialDynamicCount,meshSelectionDynamicReasons:spatialSelectionStats.dynamicReasons,meshSelectionDynamicSamplesByReason:spatialSelectionStats.dynamicSampleNamesByReason,meshSelectionDynamicFrustumEnabled:spatialSelectionStats.dynamicFilterEnabled,meshSelectionDynamicFilterPasses:spatialSelectionStats.dynamicFilterPasses,meshSelectionDynamicFilterCandidates:spatialSelectionStats.dynamicFilterLastCandidates,meshSelectionDynamicFilterSelected:spatialSelectionStats.dynamicFilterLastSelected,meshSelectionDynamicFilterCulled:spatialSelectionStats.dynamicFilterLastCulled,meshSelectionDynamicFilterCulledPeak:spatialSelectionStats.dynamicFilterCulledPeak,meshSelectionDynamicFilterTotalCandidates:spatialSelectionStats.dynamicFilterTotalCandidates,meshSelectionDynamicFilterTotalCulled:spatialSelectionStats.dynamicFilterTotalCulled,meshSelectionDynamicFilterTotalMs:spatialSelectionStats.dynamicFilterTotalMs,meshSelectionDynamicFilterAverageMs:spatialSelectionStats.dynamicFilterPasses?Number((spatialSelectionStats.dynamicFilterTotalMs/spatialSelectionStats.dynamicFilterPasses).toFixed(3)):null,meshSelectionDynamicFilterCullRatio:spatialSelectionStats.dynamicFilterTotalCandidates?Number((spatialSelectionStats.dynamicFilterTotalCulled/spatialSelectionStats.dynamicFilterTotalCandidates).toFixed(4)):null,meshSelectionDynamicFilterLastMs:spatialSelectionStats.dynamicFilterLastMs,meshSelectionDynamicFilterMaxMs:spatialSelectionStats.dynamicFilterMaxMs,meshSelectionDynamicFilterErrors:spatialSelectionStats.dynamicFilterErrors,meshSelectionActorBoundsGroupCount:spatialSelectionStats.actorBoundsGroupCount,meshSelectionActorBoundsGroupedMeshCount:spatialSelectionStats.actorBoundsGroupedMeshCount,meshSelectionActorBoundsGroupBuildMs:spatialSelectionStats.actorBoundsGroupBuildMs,meshSelectionActorBoundsGroupBuildErrors:spatialSelectionStats.actorBoundsGroupBuildErrors,meshSelectionActorBoundsGroupsChecked:spatialSelectionStats.actorBoundsGroupsChecked,meshSelectionActorBoundsGroupsCulled:spatialSelectionStats.actorBoundsGroupsCulled,meshSelectionActorBoundsGroupCheckErrors:spatialSelectionStats.actorBoundsGroupCheckErrors,meshSelectionActorBoundsGroupingExcludedUnsafe:spatialSelectionStats.actorBoundsGroupingExcludedUnsafe||0,meshSelectionActorBoundsDirectGroupedMeshes:spatialSelectionStats.actorBoundsDirectGroupedMeshes||0,meshSelectionActorBoundsNestedGroupedMeshes:spatialSelectionStats.actorBoundsNestedGroupedMeshes||0,meshSelectionDynamicFilterMode:spatialSelectionStats.dynamicFilterMode||null,meshSelectionDynamicProviderSuppressed:!!spatialSelectionStats.dynamicProviderSuppressed,meshSelectionDynamicFilterStaticCandidates:spatialSelectionStats.dynamicFilterLastStaticCandidates||0,meshSelectionDynamicFilterStaticDynamicDuplicates:spatialSelectionStats.dynamicFilterLastStaticDynamicDuplicates||0,meshSelectionDynamicFilterGroupChecks:spatialSelectionStats.dynamicFilterLastGroupChecks||0,meshSelectionDynamicFilterUngroupedChecks:spatialSelectionStats.dynamicFilterLastUngroupedChecks||0,meshSelectionDynamicUngroupedMeshCount:spatialSelectionStats.dynamicUngroupedMeshCount||0,meshSelectionBuildMs:spatialSelectionStats.buildMs,meshSelectionStaticWorldMatricesFrozen:spatialSelectionStats.staticWorldMatricesFrozen,meshSelectionStaticWorldMatrixFreezeErrors:spatialSelectionStats.staticWorldMatrixFreezeErrors,meshSelectionStaticWorldMatrixFreezeSkipped:spatialSelectionStats.staticWorldMatrixFreezeSkipped,engineGpuFrameMs:gpuTimerQueryAutoEnabled?safePerfCounterValue(engineInstrumentation&&engineInstrumentation.gpuFrameTimeCounter,1e6):null,gpuTimerQueryStatus:!profileDiagnosticsEnabled?'disabled':(!gpuTimerQueryExtensionName?'unsupported':(engineInstrumentation&&engineInstrumentation.gpuFrameTimeCounter?'supported':'extension-present-counter-unavailable')),gpuTimerQueryExtension:gpuTimerQueryExtensionName,gpuDeviceTelemetry,gpuContextLifecycle,renderPipelineDiagnostics:(()=>{try{const pipeline=renderPipeline||null;const map=shadowGen&&typeof shadowGen.getShadowMap==='function'?shadowGen.getShadowMap():null;const size=map&&typeof map.getSize==='function'?map.getSize():null;const image=scene&&scene.imageProcessingConfiguration||null;const resolution=window.__ELSN_RENDER_RESOLUTION?window.__ELSN_RENDER_RESOLUTION():null;return {backend:graphicsContext&&(typeof WebGL2RenderingContext!=='undefined'&&graphicsContext instanceof WebGL2RenderingContext)?'WebGL2':'WebGL',resolution,msaaSamples:pipeline&&Number.isFinite(Number(pipeline.samples))?Number(pipeline.samples):null,fxaaEnabled:pipeline?!!pipeline.fxaaEnabled:null,bloomEnabled:pipeline?!!pipeline.bloomEnabled:null,bloomWeight:pipeline&&Number.isFinite(Number(pipeline.bloomWeight))?Number(pipeline.bloomWeight):null,bloomKernel:pipeline&&Number.isFinite(Number(pipeline.bloomKernel))?Number(pipeline.bloomKernel):null,sharpenEnabled:pipeline?!!pipeline.sharpenEnabled:null,sharpenEdgeAmount:pipeline&&pipeline.sharpen&&Number.isFinite(Number(pipeline.sharpen.edgeAmount))?Number(pipeline.sharpen.edgeAmount):null,imageProcessingEnabled:pipeline?!!pipeline.imageProcessingEnabled:null,toneMappingEnabled:image?!!image.toneMappingEnabled:null,toneMappingType:image&&Number.isFinite(Number(image.toneMappingType))?Number(image.toneMappingType):null,exposure:image&&Number.isFinite(Number(image.exposure))?Number(image.exposure):null,contrast:image&&Number.isFinite(Number(image.contrast))?Number(image.contrast):null,shadowGeneratorEnabled:!!shadowGen,shadowMapWidth:size&&Number.isFinite(Number(size.width))?Number(size.width):null,shadowMapHeight:size&&Number.isFinite(Number(size.height))?Number(size.height):null,shadowMapRefreshRate:map&&Number.isFinite(Number(map.refreshRate))?Number(map.refreshRate):null,shadowCasterCount:map&&Array.isArray(map.renderList)?map.renderList.length:null,managedShadowCasterCount:Number.isFinite(Number(managedActiveWorldShadowCount))?managedActiveWorldShadowCount:null,meshCount:scene&&Array.isArray(scene.meshes)?scene.meshes.length:null,materialCount:scene&&Array.isArray(scene.materials)?scene.materials.length:null,lightCount:scene&&Array.isArray(scene.lights)?scene.lights.length:null,textureCount:scene&&Array.isArray(scene.textures)?scene.textures.length:null,customRenderTargetCount:scene&&Array.isArray(scene.customRenderTargets)?scene.customRenderTargets.length:null};}catch(error){return {error:String(error&&error.message||error).slice(0,180)};}})(),shaderCompilationMs:safePerfCounterValue(engineInstrumentation&&engineInstrumentation.shaderCompilationTimeCounter),sceneFrameMs:safePerfCounterValue(sceneInstrumentation&&sceneInstrumentation.frameTimeCounter),sceneRenderMs:safePerfCounterValue(sceneInstrumentation&&sceneInstrumentation.renderTimeCounter),activeMeshesEvaluationMs:safePerfCounterValue(sceneInstrumentation&&sceneInstrumentation.activeMeshesEvaluationTimeCounter),renderTargetsMs:safePerfCounterValue(sceneInstrumentation&&sceneInstrumentation.renderTargetsRenderTimeCounter),cameraRenderMs:safePerfCounterValue(sceneInstrumentation&&sceneInstrumentation.cameraRenderTimeCounter),sceneDrawCalls:safePerfCounterValue(sceneInstrumentation&&sceneInstrumentation.drawCallsCounter),constrainedMobileProfile:isConstrainedMobile,"
+    runtime_diagnostics_replacement = "webglVersion:graphicsVersion,babylonEngineVersion:String(B.Engine.Version||'unknown'),forestInstancing:typeof window.__ELSN_FOREST_INSTANCING_STATS__==='function'?window.__ELSN_FOREST_INSTANCING_STATS__():null,rockInstancing:typeof window.__ELSN_ROCK_INSTANCING__==='function'?window.__ELSN_ROCK_INSTANCING__():null,engineBackend:graphicsContext&&(typeof WebGL2RenderingContext!=='undefined'&&graphicsContext instanceof WebGL2RenderingContext)?'WebGL2':'WebGL',webGpuApiAvailable:typeof navigator.gpu!=='undefined',profileDiagnosticsEnabled,meshSelectionOctreeEnabled:spatialSelectionStats.enabled,meshSelectionDynamicOctreeExcludedMeshCount:spatialSelectionStats.dynamicOctreeExcludedMeshCount||0,meshSelectionDynamicOctreeExclusionComplete:spatialSelectionStats.dynamicOctreeExclusionComplete===true,meshSelectionDynamicOctreeBlockedOverrideErrors:spatialSelectionStats.dynamicOctreeBlockedOverrideErrors||0,meshSelectionDynamicOctreeRemovalErrors:spatialSelectionStats.dynamicOctreeRemovalErrors||0,meshSelectionBabylonOctreeBuildMs:spatialSelectionStats.babylonOctreeBuildMs,meshSelectionDynamicClassificationMs:spatialSelectionStats.dynamicClassificationMs,meshSelectionSceneMeshCount:spatialSelectionStats.sceneMeshCount,meshSelectionDynamicMeshCount:spatialSelectionStats.dynamicMeshCount,meshSelectionStaticIndexedMeshCount:spatialSelectionStats.staticIndexedMeshCount,meshSelectionStaticWorldMatricesFrozen:spatialSelectionStats.staticWorldMatricesFrozen,meshSelectionStaticWorldMatrixFreezeMs:spatialSelectionStats.staticWorldMatrixFreezeMs,meshSelectionStaticWorldMatrixFreezeErrors:spatialSelectionStats.staticWorldMatrixFreezeErrors,meshSelectionStaticWorldMatrixFreezeSkipped:spatialSelectionStats.staticWorldMatrixFreezeSkipped,meshSelectionDynamicContentRatio:spatialSelectionStats.dynamicContentRatio,meshSelectionInitialDynamicCount:spatialSelectionStats.babylonInitialDynamicCount,meshSelectionDynamicReasons:spatialSelectionStats.dynamicReasons,meshSelectionDynamicSamplesByReason:spatialSelectionStats.dynamicSampleNamesByReason,meshSelectionDynamicFrustumEnabled:spatialSelectionStats.dynamicFilterEnabled,meshSelectionDynamicFilterPasses:spatialSelectionStats.dynamicFilterPasses,meshSelectionDynamicFilterCandidates:spatialSelectionStats.dynamicFilterLastCandidates,meshSelectionDynamicFilterSelected:spatialSelectionStats.dynamicFilterLastSelected,meshSelectionDynamicFilterCulled:spatialSelectionStats.dynamicFilterLastCulled,meshSelectionDynamicFilterCulledPeak:spatialSelectionStats.dynamicFilterCulledPeak,meshSelectionDynamicFilterTotalCandidates:spatialSelectionStats.dynamicFilterTotalCandidates,meshSelectionDynamicFilterTotalCulled:spatialSelectionStats.dynamicFilterTotalCulled,meshSelectionDynamicFilterTotalMs:spatialSelectionStats.dynamicFilterTotalMs,meshSelectionDynamicFilterAverageMs:spatialSelectionStats.dynamicFilterPasses?Number((spatialSelectionStats.dynamicFilterTotalMs/spatialSelectionStats.dynamicFilterPasses).toFixed(3)):null,meshSelectionDynamicFilterCullRatio:spatialSelectionStats.dynamicFilterTotalCandidates?Number((spatialSelectionStats.dynamicFilterTotalCulled/spatialSelectionStats.dynamicFilterTotalCandidates).toFixed(4)):null,meshSelectionDynamicFilterLastMs:spatialSelectionStats.dynamicFilterLastMs,meshSelectionDynamicFilterMaxMs:spatialSelectionStats.dynamicFilterMaxMs,meshSelectionDynamicFilterErrors:spatialSelectionStats.dynamicFilterErrors,meshSelectionActorBoundsGroupCount:spatialSelectionStats.actorBoundsGroupCount,meshSelectionActorBoundsGroupedMeshCount:spatialSelectionStats.actorBoundsGroupedMeshCount,meshSelectionActorBoundsGroupBuildMs:spatialSelectionStats.actorBoundsGroupBuildMs,meshSelectionActorBoundsGroupBuildErrors:spatialSelectionStats.actorBoundsGroupBuildErrors,meshSelectionActorBoundsGroupsChecked:spatialSelectionStats.actorBoundsGroupsChecked,meshSelectionActorBoundsGroupsCulled:spatialSelectionStats.actorBoundsGroupsCulled,meshSelectionActorBoundsGroupCheckErrors:spatialSelectionStats.actorBoundsGroupCheckErrors,meshSelectionActorBoundsGroupingExcludedUnsafe:spatialSelectionStats.actorBoundsGroupingExcludedUnsafe||0,meshSelectionActorBoundsDirectGroupedMeshes:spatialSelectionStats.actorBoundsDirectGroupedMeshes||0,meshSelectionActorBoundsNestedGroupedMeshes:spatialSelectionStats.actorBoundsNestedGroupedMeshes||0,meshSelectionDynamicFilterMode:spatialSelectionStats.dynamicFilterMode||null,meshSelectionDynamicProviderSuppressed:!!spatialSelectionStats.dynamicProviderSuppressed,meshSelectionDynamicFilterStaticCandidates:spatialSelectionStats.dynamicFilterLastStaticCandidates||0,meshSelectionDynamicFilterStaticDynamicDuplicates:spatialSelectionStats.dynamicFilterLastStaticDynamicDuplicates||0,meshSelectionDynamicFilterGroupChecks:spatialSelectionStats.dynamicFilterLastGroupChecks||0,meshSelectionDynamicFilterUngroupedChecks:spatialSelectionStats.dynamicFilterLastUngroupedChecks||0,meshSelectionDynamicUngroupedMeshCount:spatialSelectionStats.dynamicUngroupedMeshCount||0,meshSelectionBuildMs:spatialSelectionStats.buildMs,meshSelectionStaticWorldMatricesFrozen:spatialSelectionStats.staticWorldMatricesFrozen,meshSelectionStaticWorldMatrixFreezeErrors:spatialSelectionStats.staticWorldMatrixFreezeErrors,meshSelectionStaticWorldMatrixFreezeSkipped:spatialSelectionStats.staticWorldMatrixFreezeSkipped,engineGpuFrameMs:gpuTimerQueryAutoEnabled?safePerfCounterValue(engineInstrumentation&&engineInstrumentation.gpuFrameTimeCounter,1e6):null,gpuTimerQueryStatus:!profileDiagnosticsEnabled?'disabled':(!gpuTimerQueryExtensionName?'unsupported':(engineInstrumentation&&engineInstrumentation.gpuFrameTimeCounter?'supported':'extension-present-counter-unavailable')),gpuTimerQueryExtension:gpuTimerQueryExtensionName,gpuDeviceTelemetry,gpuContextLifecycle,renderPipelineDiagnostics:(()=>{try{const pipeline=renderPipeline||null;const map=shadowGen&&typeof shadowGen.getShadowMap==='function'?shadowGen.getShadowMap():null;const size=map&&typeof map.getSize==='function'?map.getSize():null;const image=scene&&scene.imageProcessingConfiguration||null;const resolution=window.__ELSN_RENDER_RESOLUTION?window.__ELSN_RENDER_RESOLUTION():null;return {backend:graphicsContext&&(typeof WebGL2RenderingContext!=='undefined'&&graphicsContext instanceof WebGL2RenderingContext)?'WebGL2':'WebGL',resolution,msaaSamples:pipeline&&Number.isFinite(Number(pipeline.samples))?Number(pipeline.samples):null,fxaaEnabled:pipeline?!!pipeline.fxaaEnabled:null,bloomEnabled:pipeline?!!pipeline.bloomEnabled:null,bloomWeight:pipeline&&Number.isFinite(Number(pipeline.bloomWeight))?Number(pipeline.bloomWeight):null,bloomKernel:pipeline&&Number.isFinite(Number(pipeline.bloomKernel))?Number(pipeline.bloomKernel):null,sharpenEnabled:pipeline?!!pipeline.sharpenEnabled:null,sharpenEdgeAmount:pipeline&&pipeline.sharpen&&Number.isFinite(Number(pipeline.sharpen.edgeAmount))?Number(pipeline.sharpen.edgeAmount):null,imageProcessingEnabled:pipeline?!!pipeline.imageProcessingEnabled:null,toneMappingEnabled:image?!!image.toneMappingEnabled:null,toneMappingType:image&&Number.isFinite(Number(image.toneMappingType))?Number(image.toneMappingType):null,exposure:image&&Number.isFinite(Number(image.exposure))?Number(image.exposure):null,contrast:image&&Number.isFinite(Number(image.contrast))?Number(image.contrast):null,shadowGeneratorEnabled:!!shadowGen,shadowMapWidth:size&&Number.isFinite(Number(size.width))?Number(size.width):null,shadowMapHeight:size&&Number.isFinite(Number(size.height))?Number(size.height):null,shadowMapRefreshRate:map&&Number.isFinite(Number(map.refreshRate))?Number(map.refreshRate):null,shadowCasterCount:map&&Array.isArray(map.renderList)?map.renderList.length:null,managedShadowCasterCount:Number.isFinite(Number(managedActiveWorldShadowCount))?managedActiveWorldShadowCount:null,meshCount:scene&&Array.isArray(scene.meshes)?scene.meshes.length:null,materialCount:scene&&Array.isArray(scene.materials)?scene.materials.length:null,lightCount:scene&&Array.isArray(scene.lights)?scene.lights.length:null,textureCount:scene&&Array.isArray(scene.textures)?scene.textures.length:null,customRenderTargetCount:scene&&Array.isArray(scene.customRenderTargets)?scene.customRenderTargets.length:null};}catch(error){return {error:String(error&&error.message||error).slice(0,180)};}})(),shaderCompilationMs:safePerfCounterValue(engineInstrumentation&&engineInstrumentation.shaderCompilationTimeCounter),sceneFrameMs:safePerfCounterValue(sceneInstrumentation&&sceneInstrumentation.frameTimeCounter),sceneRenderMs:safePerfCounterValue(sceneInstrumentation&&sceneInstrumentation.renderTimeCounter),activeMeshesEvaluationMs:safePerfCounterValue(sceneInstrumentation&&sceneInstrumentation.activeMeshesEvaluationTimeCounter),renderTargetsMs:safePerfCounterValue(sceneInstrumentation&&sceneInstrumentation.renderTargetsRenderTimeCounter),cameraRenderMs:safePerfCounterValue(sceneInstrumentation&&sceneInstrumentation.cameraRenderTimeCounter),sceneDrawCalls:safePerfCounterValue(sceneInstrumentation&&sceneInstrumentation.drawCallsCounter),constrainedMobileProfile:isConstrainedMobile,"
     if html.count(runtime_diagnostics_marker) != 1:
         raise SystemExit("No se encontró exactamente un bloque runtime para el diagnóstico.")
     html = html.replace(runtime_diagnostics_marker,runtime_diagnostics_replacement,1)
