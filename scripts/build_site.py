@@ -2261,7 +2261,7 @@ function updateWildlife(dt){
   const startupCoastWarmupStartedAt=performance.now();
   const coastParams=new URLSearchParams(window.location.search);
   const coastDiagnosticsEnabled=coastParams.get('debug')==='1'||coastParams.get('test')==='1'||coastParams.get('profile')==='1';
-  const coastBudgetMs=30000;
+  const coastBudgetMs=60000;
   let coastDeadlineExceeded=false;
   let coastAborted=false;
   let coastCompilePromise=null;
@@ -2453,7 +2453,59 @@ function updateWildlife(dt){
    frameState.snapshot=()=>({enabled:frameState.enabled,supportedTypes:frameState.supportedTypes,unsupportedTypes:frameState.unsupportedTypes,maxDurationMs:frameState.maxDurationMs,entries:frameState.entries.slice()});
    window.__ELSN_FRAME_DIAGNOSTICS__=frameState;
   }
+  const prebuildAllIslandCoast=async()=>{
+   const startedAt=performance.now();
+   let prepared=0;
+   const materialTargets=new Map();
+   for(let index=0;index<land.length;index++){
+    ensureActiveCoastalIslandSystems(index);
+    let foam=tidalFoamMeshes.find(item=>item&&item.index===index);
+    if(!foam){
+     buildTidalFoam(land[index],index);
+     foam=tidalFoamMeshes.find(item=>item&&item.index===index);
+    }
+    const beach=livingBeachLayers[index],seabed=coastalSeabedMeshes[index];
+    if(!beach||!beach.mesh||!seabed||!foam||!foam.mesh||!foam.waveBodyMesh||!foam.washMesh)throw new Error('Costa incompleta en isla '+(index+1)+'/13.');
+    beach.mesh.isVisible=false;
+    seabed.isVisible=false;
+    foam.mesh.isVisible=false;
+    foam.waveBodyMesh.isVisible=false;
+    foam.washMesh.isVisible=false;
+    for(const mesh of [beach.mesh,seabed,foam.mesh,foam.waveBodyMesh,foam.washMesh]){
+     const material=mesh&&mesh.material;
+     if(material&&typeof material.forceCompilationAsync==='function'&&!materialTargets.has(material))materialTargets.set(material,mesh);
+    }
+    prepared++;
+    await yieldStartupCoastFrame('costa y rompiente '+prepared+'/13');
+   }
+   if(prepared!==13)throw new Error('Solo se precargaron '+prepared+'/13 costas.');
+   const compileStartedAt=performance.now();
+   const materialEntries=Array.from(materialTargets.entries());
+   let compiled=0;
+   for(let offset=0;offset<materialEntries.length;offset+=3){
+    const batch=materialEntries.slice(offset,offset+3);
+    const outcomes=await Promise.all(batch.map(async([material,mesh])=>{
+     try{await material.forceCompilationAsync(mesh);return {ok:true};}
+     catch(error){return {ok:false,name:String(material.name||material.id||'material').slice(0,100),message:String(error&&error.message||error).slice(0,180)};}
+    }));
+    compiled+=outcomes.filter(item=>item.ok).length;
+    const failed=outcomes.filter(item=>!item.ok);
+    if(failed.length)throw new Error('Shaders costeros incompletos: '+JSON.stringify(failed));
+    if(offset+3<materialEntries.length)await yieldStartupCoastFrame('shaders costeros '+compiled+'/'+materialEntries.length);
+   }
+   coastReport.prebuiltIslands=prepared;
+   coastReport.coastalMaterialCount=materialEntries.length;
+   coastReport.coastalMaterialsCompiled=compiled;
+   coastReport.coastalShaderWarmupMs=Number((performance.now()-compileStartedAt).toFixed(2));
+   coastReport.prebuildDurationMs=Number((performance.now()-startedAt).toFixed(2));
+   allIslandCoastPrebuilt=true;
+   activeBeachIslandIndex=-2;
+   activeTidalFoamIslandIndex=-2;
+   return prepared;
+  };
   const runCoastPreparation=async()=>{
+   await prebuildAllIslandCoast();
+   if(coastAborted)return;
    setLoadingProgress(94,'Preparando la costa y los reflejos de la isla inicial…');
    runCoastStage('syncActiveBeachIsland',()=>syncActiveBeachIsland());
    await yieldStartupCoastFrame('después de syncActiveBeachIsland');
@@ -2478,8 +2530,8 @@ function updateWildlife(dt){
   coastReport.elapsedMs=Number((performance.now()-startupCoastWarmupStartedAt).toFixed(2));
   coastReport.islandIndex=Number.isInteger(coastReport.islandIndex)?coastReport.islandIndex:activeBeachIslandIndex;
   const coastChecks=updateCoastChecks();
-  coastReport.status=coastChecks.allReady?'ready':(coastDeadlineExceeded?'degraded-timeout':'degraded');
-  coastReport.timeoutReason=coastDeadlineExceeded?'La fase de costa superó el límite de 30000 ms; se detiene el arranque si no queda preparada.':null;
+  coastReport.status=coastChecks.allReady&&coastReport.prebuiltIslands===13?'ready':(coastDeadlineExceeded?'degraded-timeout':'degraded');
+  coastReport.timeoutReason=coastDeadlineExceeded?'La preparación completa de las 13 costas superó el límite de 60000 ms.':null;
   if(!coastChecks.reflection.ready&&coastReport.shaderCompile.status!=='deferred')setCoastReflectionEnabled(false);
   coastReport.diagnosticSummary=Object.values(coastChecks).filter(item=>item&&typeof item==='object'&&'ready'in item&&!item.ready).map(item=>item.label+': '+item.reason);
   recordStartupTask('Costa, rompiente y reflejos de la isla inicial',startupCoastWarmupStartedAt,performance.now(),coastReport.status,coastReport);
@@ -2658,6 +2710,7 @@ function updateWildlife(dt){
   if(!startupResourceSnapshot.music.menuReady||!startupResourceSnapshot.music.gameplayReady)startupResourceFailures.push('bandas sonoras');
   if(startupResourceSnapshot.scene.status!=='ready'||startupResourceSnapshot.scene.meshes<=0||!startupResourceSnapshot.scene.firstFrameRendered)startupResourceFailures.push('escena, texturas y shaders de la vista inicial');
   const startupSoftwareRenderer=/SwiftShader|llvmpipe|software/i.test(String(graphicsRenderer||''));\n  if(!startupResourceSnapshot.coast||!startupResourceSnapshot.coast.checks||startupResourceSnapshot.coast.checks.allReady!==true||(!startupSoftwareRenderer&&(startupResourceSnapshot.coast.status!=='ready'||startupResourceSnapshot.coast.shaderCompile.status!=='ready')))startupResourceFailures.push('costa y shaders de reflexión sin compilar');
+  if(!startupResourceSnapshot.coast||startupResourceSnapshot.coast.prebuiltIslands!==13)startupResourceFailures.push('costa, playa y rompiente de las 13 islas precargadas');
   if(startupResourceSnapshot.world.islands!==13)startupResourceFailures.push('mundo de 13 islas');
   if(startupResourceSnapshot.world.grassIslandsPrebuilt!==13||startupResourceSnapshot.world.grassClumps<=0||startupResourceSnapshot.world.grassBatches<=0)startupResourceFailures.push('vegetación 3D de las 13 islas');
  }
@@ -6622,6 +6675,72 @@ function getWorldPhaseTimingSnapshot(){
         if marker not in runtime_source:
             raise SystemExit("El runtime externalizado ha perdido el reparto por fotogramas de árboles/rocas: "+marker)
 
+
+    # Coastal meshes and shader variants are all built before worldReady. Island switches only toggle prebuilt visibility.
+    tidal_mesh_anchor = " const tidalFoamMeshes=[];"
+    if runtime_source.count(tidal_mesh_anchor) != 1:
+        raise SystemExit("No se encontró el registro único de rompientes para activar la precarga persistente.")
+    runtime_source = runtime_source.replace(tidal_mesh_anchor, " const tidalFoamMeshes=[];let allIslandCoastPrebuilt=false;", 1)
+
+    tidal_sync_start = runtime_source.find(" let activeTidalFoamIslandIndex=-2;")
+    beach_sync_start = runtime_source.find(" let activeBeachIslandIndex=-2;", tidal_sync_start)
+    beach_sync_end = runtime_source.find(" const isLand=", beach_sync_start)
+    if tidal_sync_start < 0 or beach_sync_start <= tidal_sync_start or beach_sync_end <= beach_sync_start:
+        raise SystemExit("No se localizaron los sincronizadores de costa para convertirlos en visibilidad persistente.")
+    persistent_coast_sync = """ let activeTidalFoamIslandIndex=-2;
+ function syncActiveTidalFoamIsland(){
+  if(!allIslandCoastPrebuilt)return;
+  const nextIndex=activeBeachIslandIndex;
+  if(nextIndex===activeTidalFoamIslandIndex)return;
+  activeTidalFoamIslandIndex=nextIndex;
+  for(const foam of tidalFoamMeshes){
+   const visible=foam.index===nextIndex;
+   if(foam.mesh)foam.mesh.isVisible=visible;
+   if(foam.waveBodyMesh)foam.waveBodyMesh.isVisible=visible;
+   if(foam.washMesh)foam.washMesh.isVisible=visible;
+   if(visible)foam._norseUpdateColumn=0;
+  }
+ }
+
+ let activeBeachIslandIndex=-2;
+ function syncActiveBeachIsland(){
+  if(!allIslandCoastPrebuilt)return;
+  const focus=onShip?ship.position:player.root.position;
+  if(!focus||!Number.isFinite(focus.x)||!Number.isFinite(focus.z))return;
+  let nextIndex=-1,bestRatio=Infinity;
+  for(let i=0;i<land.length;i++){
+   const island=land[i],ratio=Math.hypot(focus.x-island.x,focus.z-island.z)/island.r;
+   if(ratio<bestRatio){bestRatio=ratio;nextIndex=i;}
+  }
+  if(bestRatio>(onShip?1.16:1.09))nextIndex=-1;
+  if(nextIndex===activeBeachIslandIndex)return;
+  activeBeachIslandIndex=nextIndex;
+  for(let i=0;i<land.length;i++){
+   const visible=i===nextIndex;
+   const beach=livingBeachLayers[i],seabed=coastalSeabedMeshes[i];
+   if(beach&&beach.mesh)beach.mesh.isVisible=visible;
+   if(seabed)seabed.isVisible=visible;
+  }
+ }
+ """
+    runtime_source = runtime_source[:tidal_sync_start] + persistent_coast_sync + runtime_source[beach_sync_end:]
+
+    # A dormant island's foam buffers must never be traversed during normal frames.
+    water_update_start = runtime_source.find(" function animateWater(dt){")
+    water_update_end = runtime_source.find(" function rand(a,b)", water_update_start)
+    if water_update_start < 0 or water_update_end <= water_update_start:
+        raise SystemExit("No se encontró animateWater para limitar la simulación de rompiente a la isla activa.")
+    water_update_source = runtime_source[water_update_start:water_update_end]
+    old_foam_reset = "for(const foam of tidalFoamMeshes)foam._norseUpdateColumn=0;"
+    new_foam_reset = "for(const foam of tidalFoamMeshes)if(foam.index===activeTidalFoamIslandIndex)foam._norseUpdateColumn=0;"
+    if water_update_source.count(old_foam_reset) != 1:
+        raise SystemExit("No se encontró el reinicio único del cursor de rompiente.")
+    water_update_source = water_update_source.replace(old_foam_reset, new_foam_reset, 1)
+    foam_update_anchor = "  for(const foam of tidalFoamMeshes){\n   const {island,segments,rows,cols,radialOffsets,positions,colors"
+    if water_update_source.count(foam_update_anchor) != 1:
+        raise SystemExit("No se encontró el bucle principal único de actualización de rompiente.")
+    water_update_source = water_update_source.replace(foam_update_anchor, "  for(const foam of tidalFoamMeshes){\n   if(foam.index!==activeTidalFoamIslandIndex)continue;\n   const {island,segments,rows,cols,radialOffsets,positions,colors", 1)
+    runtime_source = runtime_source[:water_update_start] + water_update_source + runtime_source[water_update_end:]
 
     if len(runtime_source) < 900_000 or runtime_attributes:
         raise SystemExit(
