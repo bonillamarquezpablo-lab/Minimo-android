@@ -27,7 +27,7 @@ for(const marker of [
   'scene.onNewMeshAddedObservable.add',
   'scene.onMeshRemovedObservable.add',
   "scene.onNewMeshAddedObservable.add(mesh=>{",
-  "else if(spatialOctreePreclassificationActive)stageSpatialDynamicMeshForOctree(mesh,reason||'created-before-octree');",
+  "else if(spatialOctreePreclassificationActive&&reason)stageSpatialDynamicMeshForOctree(mesh,reason);",
   "scene.onMeshImportedObservable.add(mesh=>{",
   "Promise.resolve().then(()=>{",
   "spatialSelectionOctree.removeMesh(mesh)",
