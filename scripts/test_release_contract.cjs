@@ -69,7 +69,7 @@ assert.ok(buildSite.includes("prebuildAllIslandCoast=async()=>")&&buildSite.incl
   buildSite.includes("if(!allIslandCoastPrebuilt)return;"),
   "All 13 coastal systems and their shader variants must be compiled before entry; changing islands must only toggle visibility and simulate the active foam.");
 assert.ok(buildSite.includes("coast:window.__ELSN_INITIAL_COAST_WARMUP__||null")&&
-  buildSite.includes("!['ready','degraded','degraded-timeout'].includes(startupResourceSnapshot.coast.status)"),
+  buildSite.includes("startupResourceSnapshot.coast.checks.allReady!==true")&&buildSite.includes("startupResourceSnapshot.coast.prebuiltIslands!==13"),
   "The startup gate must reject incomplete coast geometry and reflection shaders on hardware.");
 
 
