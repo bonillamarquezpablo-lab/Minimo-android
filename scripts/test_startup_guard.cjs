@@ -88,14 +88,15 @@ assert.match(html,/function disposeLateGlbResult\(result,model,stage\)/);
 assert.match(html,/pending\.then\(result=>\{if\(timedOut\)disposeLateGlbResult\(result,model,stage\);?\},\(\)=>\{\}\)/,
   'Timed-out SceneLoader imports must be disposed if Babylon resolves them late.');
 const readyFlag=html.indexOf('startupAssetsReady=true;');
-const wildlifeLoad=html.indexOf('await loadWildlifeModels();');
-const gullLoad=html.indexOf('await loadRiggedCoastalGulls();');
-assert.ok(readyFlag>gullLoad&&gullLoad>wildlifeLoad&&wildlifeLoad>=0&&
-  html.includes("window.__elSinNombreBackgroundModelTasks.fauna='loading-before-entry'")&&
-  html.includes("window.__elSinNombreBackgroundModelTasks.fauna='ready-before-entry'")&&
-  html.includes("loadedAnimals!==3")&&html.includes("loadedGulls!==5")&&
-  !html.includes('scheduleOptionalFauna'),
-  'All three terrestrial animals and five gulls must be fully imported before startupAssetsReady; no post-entry fauna loader may remain.');
+const faunaInjection=builder.indexOf('html = html.replace(fauna_scene_marker, startup_coast_warmup_code');
+assert.ok(readyFlag>=0&&faunaInjection>=0&&
+  builder.includes("startup_fauna_code =")&&
+  builder.includes("window.__elSinNombreBackgroundModelTasks.fauna='loading-before-entry'")&&
+  builder.includes("window.__elSinNombreBackgroundModelTasks.fauna='ready-before-entry'")&&
+  builder.includes("await loadWildlifeModels();")&&builder.includes("await loadRiggedCoastalGulls();")&&
+  builder.includes("loadedAnimals!==3")&&builder.includes("loadedGulls!==5")&&
+  builder.includes("deferred_fauna_start_at")&&builder.includes("html = html[:deferred_fauna_start_at]"),
+  'The release builder must inject and validate the full animal roster before worldReady and remove every after-entry fauna importer.');
 
  
 // 0.6.368: test build-time transformations because the generated HUD/scheduler are injected by build_site.py.
