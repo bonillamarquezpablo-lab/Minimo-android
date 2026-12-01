@@ -641,13 +641,13 @@ async function main() {
       logProgress('actor-capture-started',animal.id);
       // Mantener estable la trayectoria del ave durante sus cuatro capturas costosas.
       // Solo se pausa la traslación/orientación del actor; el clip esquelético de vuelo sigue activo.
-      const shouldPinBird=animal.role==='ambient-bird';
-      if(shouldPinBird){
+      const shouldPinActor=true;
+      if(shouldPinActor){
         const pinned=await evaluateWithTimeout(page,({animalId})=>{
           const control=window.__ELSN_FAUNA_CAPTURE_CONTROL__;
           if(!control?.setPinned)throw new Error('No existe el control aislado de captura para '+animalId);
           return control.setPinned(animalId,true);
-        },{animalId:animal.id},'pin-flight-path '+animal.id);
+        },{animalId:animal.id},'pin-fauna-motion '+animal.id);
         assert.equal(pinned,true,'No se pudo inmovilizar temporalmente la trayectoria de '+animal.id);
       }
       try{
@@ -923,13 +923,13 @@ async function main() {
         logProgress('view-capture-complete',animal.id+'/'+angle.id+'; completed='+manifest.captures.length);
       }
       }finally{
-        if(shouldPinBird){
+        if(shouldPinActor){
           await evaluateWithTimeout(page,({animalId})=>{
             const control=window.__ELSN_FAUNA_CAPTURE_CONTROL__;
             if(!control?.setPinned||!control.setPinned(animalId,false))
-              throw new Error('No se pudo restaurar la trayectoria de vuelo de '+animalId);
+              throw new Error('No se pudo restaurar la movimiento de fauna de '+animalId);
             return true;
-          },{animalId:animal.id},'restore-flight-path '+animal.id);
+          },{animalId:animal.id},'restore-fauna-motion '+animal.id);
         }
       }
       logProgress('actor-capture-complete',animal.id);
