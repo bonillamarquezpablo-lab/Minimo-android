@@ -207,6 +207,10 @@ async function runPhysicalNpcRoute(page, island) {
     plannedPathLengthMeters: status?.plannedPathLengthMeters ?? null,
     plannedMaxDisplacementMeters: status?.plannedMaxDisplacementMeters ?? null,
     plannerDiagnostics: status?.plannerDiagnostics ?? null,
+    simulationSubsteps: status?.simulationSubsteps ?? null,
+    wallElapsedSeconds: status?.wallElapsedSeconds ?? null,
+    lastWallDeltaSeconds: status?.lastWallDeltaSeconds ?? null,
+    timeDebt: status?.timeDebt ?? null,
     reason: status?.reason || waitError
   };
 }

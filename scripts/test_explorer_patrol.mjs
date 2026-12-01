@@ -43,8 +43,11 @@ assert.ok(gameHtml.includes("function planNpcTestLandLoop(start,islandIndex,radi
   gameHtml.includes("tryLandSegment(current.x,current.z,x,z,radius)") &&
   gameHtml.includes("tryLandSegment(x,z,current.x,current.z,radius)") &&
   gameHtml.includes("for(const guard of guards)") &&
-  gameHtml.includes("plannedPathLengthMeters:plan.pathLengthMeters"),
-  "Physical NPC routes must use bounded bidirectional terrain/collision pathfinding and try every live defender on an island.");
+  gameHtml.includes("plannedPathLengthMeters:plan.pathLengthMeters") &&
+  gameHtml.includes("route.timeDebt=Math.min(3") &&
+  gameHtml.includes("while(route.status==='running'&&route.timeDebt>=.005&&substeps<60)") &&
+  gameHtml.includes("route.simulationSubsteps+=substeps"),
+  "Physical NPC routes must use bounded bidirectional terrain/collision pathfinding, try every live defender, and reconcile slow CI frames in bounded physics substeps.");
 assert.match(patrol, /physicalRoutes\.every\(physicalNpcRoutePassed\)/);
 assert.ok(patrol.includes("page.locator('#intro.open').waitFor("));
 assert.match(patrol, /await newGame\.waitFor\(\{ state: 'visible'/);

@@ -12324,7 +12324,8 @@ function rescueGroundActors(){
     previousDistanceVisible:real?real.distanceVisible:undefined,
     locomotionState:{speed:0},stepDistance:0,finishedAt:null,reason:null,
     plannedPathLengthMeters:plan.pathLengthMeters,plannedMaxDisplacementMeters:plan.maxDisplacementMeters,
-    plannerDiagnostics:plan.diagnostics,lastProgressAt:performance.now()};
+    plannerDiagnostics:plan.diagnostics,lastProgressAt:performance.now(),lastTickAt:performance.now(),timeDebt:0,
+    simulationSubsteps:0,wallElapsedSeconds:0,lastWallDeltaSeconds:0};
    guard.__npcTestRoute=route;guard.__npcTestRouteActive=true;guard.parts.__npcTestRouteActive=true;
    if(real)real.distanceVisible=true;
    if(typeof root.setEnabled==='function')root.setEnabled(true);
@@ -12350,6 +12351,8 @@ function rescueGroundActors(){
    currentWaypoint:waypoint,distanceToWaypoint:waypoint?Number(Math.hypot(waypoint.x-p.x,waypoint.z-p.z).toFixed(3)):null,
    plannedPathLengthMeters:route.plannedPathLengthMeters,plannedMaxDisplacementMeters:route.plannedMaxDisplacementMeters,
    plannerDiagnostics:route.plannerDiagnostics,blockedTicks:route.blockedTicks,enemyAiTicks:update.enemyAiTicks||0,
+   simulationSubsteps:route.simulationSubsteps,wallElapsedSeconds:Number(route.wallElapsedSeconds.toFixed(3)),
+   lastWallDeltaSeconds:route.lastWallDeltaSeconds,timeDebt:Number(route.timeDebt.toFixed(3)),
    gameStarted:!!gameStarted,onShip:!!onShip,routeActive:guard.__npcTestRouteActive===true,
    elapsedMs:Number(((route.finishedAt||performance.now())-route.startedAt).toFixed(1)),reason:route.reason};
  }
@@ -12635,24 +12638,32 @@ function update(dt){
    const root=e.parts.root,pp=enemyPlayerPosition,dx=pp.x-root.position.x,dz=pp.z-root.position.z,dist=Math.hypot(dx,dz);
    if(e.__npcTestRouteActive===true&&e.__npcTestRoute?.status==='running'){
     const route=e.__npcTestRoute,brain=window.ELSN_NPC_VILLAGE_BRAIN||null;
-    let waypoint=route.waypoints[route.waypointIndex]||null,distance=waypoint?Math.hypot(waypoint.x-root.position.x,waypoint.z-root.position.z):0;
-    if(waypoint&&distance<.17){
-     route.waypointIndex++;route.completedWaypoints=route.waypointIndex;
-     waypoint=route.waypoints[route.waypointIndex]||null;
+    // In CPU-only/low-FPS test browsers, reconcile elapsed time in bounded 50 ms physics
+    // substeps. Every substep still validates terrain and collision; no NPC is teleported.
+    // This catch-up is restricted to the isolated ?test=1 route and never runs in normal play.
+    const wallNow=performance.now(),wallDelta=Math.max(0,(wallNow-(route.lastTickAt||wallNow))/1000);
+    route.lastTickAt=wallNow;route.lastWallDeltaSeconds=Number(wallDelta.toFixed(3));
+    route.wallElapsedSeconds+=wallDelta;route.timeDebt=Math.min(3,Math.max(0,Number(route.timeDebt)||0)+wallDelta);
+    let travelled=0,walking=false,substeps=0;
+    while(route.status==='running'&&route.timeDebt>=.005&&substeps<60){
+     let waypoint=route.waypoints[route.waypointIndex]||null;
      if(!waypoint){
       const valid=route.traveledMeters>=2.0&&route.maxDisplacementMeters>=.9&&
        Math.hypot(root.position.x-route.start.x,root.position.z-route.start.z)<=.35;
       finishNpcTestRoute(e,route,valid?'complete':'failed',valid?null:'El defensor no completó la ida y vuelta dentro de la tolerancia de retorno.');
+      break;
      }
-     distance=waypoint?Math.hypot(waypoint.x-root.position.x,waypoint.z-root.position.z):0;
-    }
-    let travelled=0,walking=false;
-    if(route.status==='running'&&waypoint&&distance>.01){
-     const oldX=root.position.x,oldZ=root.position.z,dxRoute=waypoint.x-oldX,dzRoute=waypoint.z-oldZ;
+     const oldX=root.position.x,oldZ=root.position.z,dxRoute=waypoint.x-oldX,dzRoute=waypoint.z-oldZ,distance=Math.hypot(dxRoute,dzRoute);
+     if(distance<.17){
+      route.waypointIndex++;route.completedWaypoints=route.waypointIndex;
+      substeps++;continue;
+     }
+     const stepDt=Math.min(.05,route.timeDebt);
+     route.timeDebt-=stepDt;
      const heading=Math.atan2(dxRoute,dzRoute);
-     const locomotion=brain?brain.computeLocomotion({dt,mode:'work',distance,baseSpeed:1.05,moving:true,
+     const locomotion=brain?brain.computeLocomotion({dt:stepDt,mode:'work',distance,baseSpeed:1.05,moving:true,
       turnAngle:Math.atan2(Math.sin(heading-root.rotation.y),Math.cos(heading-root.rotation.y))},route.locomotionState):{speed:1.05,gait:'walk'};
-     const step=Math.min(distance,Math.max(.06,Number(locomotion.speed)||.6)*dt);
+     const step=Math.min(distance,Math.max(.20,Number(locomotion.speed)||0)*stepDt);
      const direct={x:oldX+dxRoute/(distance||1)*step,z:oldZ+dzRoute/(distance||1)*step};
      let resolved=null;
      if(step>.001&&tryLandSegment(oldX,oldZ,direct.x,direct.z,.42))resolved={x:direct.x,z:direct.z,moved:true};
@@ -12669,22 +12680,24 @@ function update(dt){
       const nextDistance=Math.hypot(waypoint.x-resolved.x,waypoint.z-resolved.z);
       if(nextDistance<distance-.001){
        root.position.x=resolved.x;root.position.z=resolved.z;
-       travelled=Math.hypot(resolved.x-oldX,resolved.z-oldZ);
-       route.traveledMeters+=travelled;
+       const delta=Math.hypot(resolved.x-oldX,resolved.z-oldZ);
+       travelled+=delta;route.traveledMeters+=delta;
        route.maxDisplacementMeters=Math.max(route.maxDisplacementMeters,Math.hypot(resolved.x-route.start.x,resolved.z-route.start.z));
-       route.blockedTicks=0;route.lastProgressAt=performance.now();walking=travelled>.003;
-       if(walking){
+       route.blockedTicks=0;route.lastProgressAt=wallNow;walking=walking||delta>.003;
+       if(delta>.003){
         const wantedYaw=Math.atan2(resolved.x-oldX,resolved.z-oldZ);
-        root.rotation.y=brain?brain.smoothAngle(root.rotation.y,wantedYaw,dt,8.5):wantedYaw;
-        route.stepDistance+=travelled;
-        if(route.stepDistance>=1.20){route.stepDistance-=1.20;NorseAudio.marchStep();}
+        root.rotation.y=brain?brain.smoothAngle(root.rotation.y,wantedYaw,stepDt,8.5):wantedYaw;
+        route.stepDistance+=delta;
+        while(route.stepDistance>=1.20){route.stepDistance-=1.20;NorseAudio.marchStep();}
        }else route.blockedTicks++;
       }else route.blockedTicks++;
      }else route.blockedTicks++;
      if(route.blockedTicks>90)finishNpcTestRoute(e,route,'failed','El defensor no pudo progresar hacia el siguiente punto de ruta.');
+     substeps++;
     }
+    route.simulationSubsteps+=substeps;
     root.position.y=terrainSurfaceAt(root.position.x,root.position.z)+actorGroundOffset(e.parts);
-    e.state='npc-test-route';e.parts.actualMoveSpeed=dt>0?travelled/dt:0;
+    e.state='npc-test-route';e.parts.actualMoveSpeed=wallDelta>0?travelled/wallDelta:0;
     e.walkPhase=(e.walkPhase||0)+travelled*(Math.PI*2/2.40);
     animateViking(e.parts,e.walkPhase,walking,walking?'walk':'idle',false);
     continue;
