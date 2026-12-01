@@ -102,6 +102,8 @@ for (const legacyWaterSymbol of [
     'The generated GPU runtime must not retain stale CPU water cadence variable: ' + legacyWaterSymbol);
 }
 assert.ok(html.includes("startupResourceSnapshot.world.grassClumps<=0"));
+assert.ok(html.includes("startupResourceSnapshot.coast.prebuiltIslands!==13"),
+  'The final startup gate must require coast, beach and breaker assets for all thirteen islands.');
 assert.ok(html.includes("window.__elSinNombreBackgroundModelTasks.fauna='loading-before-entry'")&&
   html.includes("window.__elSinNombreBackgroundModelTasks.fauna='ready-before-entry'")&&
   html.includes("await loadWildlifeModels()")&&html.includes("await loadRiggedCoastalGulls()")&&
