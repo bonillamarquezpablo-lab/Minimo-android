@@ -6703,8 +6703,14 @@ function getWorldPhaseTimingSnapshot(){
    if(!island||!guard)continue;
    const root=guard.parts.root,start={x:Number(root.position.x),z:Number(root.position.z)};
    result.checked++;
-   const currentPlan=planNpcTestLandLoop(start,islandIndex,.42);
-   if(currentPlan.accepted)continue;
+   const startDirections=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+   const hasLocalExit=startDirections.some(([dx,dz])=>{
+    const target={x:start.x+dx*.42,z:start.z+dz*.42};
+    return landIslandIndex(target.x,target.z)===islandIndex&&
+     tryLandSegment(start.x,start.z,target.x,target.z,.42)&&
+     tryLandSegment(target.x,target.z,start.x,start.z,.42);
+   });
+   if(hasLocalExit)continue;
    const startAngle=Math.atan2(start.z-island.z,start.x-island.x),candidates=[];
    for(const fraction of radialFractions){
     for(let step=0;step<angleCount;step++){
