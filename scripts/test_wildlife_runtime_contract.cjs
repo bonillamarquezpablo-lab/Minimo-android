@@ -147,7 +147,7 @@ assert.ok(html.includes("if(realBirds.length===5)")&&
 assert.ok(html.includes("for(let i=0;i<5;i++)") &&
   html.includes("loadWildlifeModels()") &&
   html.includes("loadRiggedCoastalGulls()") &&
-  html.includes("loadedGulls!==5") &&
+  builder.includes("loadedGulls!==5") &&
   builder.includes("deferred_fauna_start_at") && builder.includes("html = html[:deferred_fauna_start_at]"),
   'All three terrestrial species and all five real gulls must be fully imported before campaign readiness.');
 assert.ok(builder.includes("fauna:{required:true,state:window.__elSinNombreBackgroundModelTasks") &&
