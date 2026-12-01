@@ -304,7 +304,12 @@ async function startGame(page) {
     bootFailed: document.body.classList.contains('boot-failed'),
     bodyClass: document.body.className,
     loadingText: document.querySelector('#loadText')?.textContent || null,
-    loadingHelp: document.querySelector('#loadHelp')?.textContent || null
+    loadingHelp: document.querySelector('#loadHelp')?.textContent || null,
+    resourceGate: window.__ELSN_STARTUP_RESOURCE_GATE__ || null,
+    backgroundModels: window.__elSinNombreBackgroundModelTasks || null,
+    startupHandoff: window.__ELSN_STARTUP_HANDOFF__ || null,
+    coastWarmup: window.__ELSN_INITIAL_COAST_WARMUP__ || null,
+    sceneWarmup: window.__elSinNombreStartupSceneWarmup || null
   }));
   if (!report.startup.worldReady || report.startup.bootFailed) {
     throw new Error('El juego marcó boot-failed antes de la patrulla: ' + JSON.stringify(report.startup));
