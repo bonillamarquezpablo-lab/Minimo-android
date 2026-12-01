@@ -3,16 +3,16 @@
   "project": "EL SIN NOMBRE",
   "level": 1,
   "mode": "test-only-camera-observation-and-physical-guard-routes",
-  "startedAt": "2026-12-01T19:55:49.431Z",
-  "finishedAt": "2026-12-01T19:58:18.647Z",
+  "startedAt": "2026-12-01T19:57:34.474Z",
+  "finishedAt": "2026-12-01T19:58:51.952Z",
   "build": "0.6.370",
   "renderer": "Chromium headless + ANGLE SwiftShader",
   "query": "?test=1",
   "run": {
-    "id": "46731738912",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/46731738912",
-    "branch": "271/merge",
-    "sha": "0340463b544594a203ad4dfde148308e9b266e47"
+    "id": "46732032297",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/46732032297",
+    "branch": "272/merge",
+    "sha": "37fbc05f6c6b2e38bc5f6c25e75a1c45276803a6"
   },
   "world": {
     "expectedIslands": 13,
@@ -21,8 +21,8 @@
     "observationMode": "camera-observation",
     "physicalRouteMode": "real-guard-local-out-and-back-sequential",
     "physicalRouteSupported": true,
-    "physicalRouteTested": true,
-    "physicalRouteComplete": true,
+    "physicalRouteTested": false,
+    "physicalRouteComplete": false,
     "physicalRoutes": [
       {
         "islandIndex": 0,
@@ -31,14 +31,14 @@
         "routeId": "npc-land-route-0-1",
         "npcId": "VillageGuard0_1",
         "status": "complete",
-        "traveledMeters": 2.241,
-        "maxDisplacementMeters": 1.13,
-        "finalDisplacementMeters": 0.02,
+        "traveledMeters": 2.342,
+        "maxDisplacementMeters": 1.179,
+        "finalDisplacementMeters": 0.015,
         "completedWaypoints": 4,
         "totalWaypoints": 4,
-        "elapsedMs": 3536.9,
+        "elapsedMs": 4977.6,
         "blockedTicks": 0,
-        "enemyAiTicks": 1,
+        "enemyAiTicks": 3,
         "gameStarted": true,
         "onShip": false,
         "routeActive": false,
@@ -51,10 +51,10 @@
           "blockedEdges": 5,
           "offIslandCandidates": 0
         },
-        "simulationSubsteps": 53,
-        "wallElapsedSeconds": 3.535,
-        "lastWallDeltaSeconds": 3.535,
-        "timeDebt": 0.55,
+        "simulationSubsteps": 55,
+        "wallElapsedSeconds": 4.976,
+        "lastWallDeltaSeconds": 4.976,
+        "timeDebt": 0.45,
         "reason": null
       },
       {
@@ -64,14 +64,14 @@
         "routeId": "npc-land-route-1-2",
         "npcId": "VillageGuard1_2",
         "status": "complete",
-        "traveledMeters": 2.245,
-        "maxDisplacementMeters": 1.135,
-        "finalDisplacementMeters": 0.024,
+        "traveledMeters": 2.246,
+        "maxDisplacementMeters": 1.136,
+        "finalDisplacementMeters": 0.025,
         "completedWaypoints": 4,
         "totalWaypoints": 4,
-        "elapsedMs": 2752.6,
+        "elapsedMs": 4976.1,
         "blockedTicks": 0,
-        "enemyAiTicks": 2,
+        "enemyAiTicks": 3,
         "gameStarted": true,
         "onShip": false,
         "routeActive": false,
@@ -85,9 +85,9 @@
           "offIslandCandidates": 0
         },
         "simulationSubsteps": 53,
-        "wallElapsedSeconds": 2.752,
-        "lastWallDeltaSeconds": 2.752,
-        "timeDebt": 0.302,
+        "wallElapsedSeconds": 4.976,
+        "lastWallDeltaSeconds": 4.976,
+        "timeDebt": 0.55,
         "reason": null
       },
       {
@@ -97,12 +97,12 @@
         "routeId": "npc-land-route-2-3",
         "npcId": "VillageGuard2_2",
         "status": "complete",
-        "traveledMeters": 2.343,
-        "maxDisplacementMeters": 1.18,
+        "traveledMeters": 2.342,
+        "maxDisplacementMeters": 1.179,
         "finalDisplacementMeters": 0.016,
         "completedWaypoints": 4,
         "totalWaypoints": 4,
-        "elapsedMs": 3131.9,
+        "elapsedMs": 4974.1,
         "blockedTicks": 0,
         "enemyAiTicks": 3,
         "gameStarted": true,
@@ -118,8 +118,8 @@
           "offIslandCandidates": 0
         },
         "simulationSubsteps": 55,
-        "wallElapsedSeconds": 3.131,
-        "lastWallDeltaSeconds": 3.131,
+        "wallElapsedSeconds": 4.974,
+        "lastWallDeltaSeconds": 4.974,
         "timeDebt": 0.45,
         "reason": null
       },
@@ -130,12 +130,12 @@
         "routeId": "npc-land-route-3-4",
         "npcId": "VillageGuard3_2",
         "status": "complete",
-        "traveledMeters": 2.243,
+        "traveledMeters": 2.244,
         "maxDisplacementMeters": 1.133,
-        "finalDisplacementMeters": 0.022,
+        "finalDisplacementMeters": 0.023,
         "completedWaypoints": 4,
         "totalWaypoints": 4,
-        "elapsedMs": 4006.8,
+        "elapsedMs": 5149.4,
         "blockedTicks": 0,
         "enemyAiTicks": 4,
         "gameStarted": true,
@@ -151,8 +151,8 @@
           "offIslandCandidates": 0
         },
         "simulationSubsteps": 53,
-        "wallElapsedSeconds": 4.006,
-        "lastWallDeltaSeconds": 4.006,
+        "wallElapsedSeconds": 5.146,
+        "lastWallDeltaSeconds": 5.146,
         "timeDebt": 0.55,
         "reason": null
       },
@@ -163,14 +163,14 @@
         "routeId": "npc-land-route-4-5",
         "npcId": "VillageGuardIsland_4",
         "status": "complete",
-        "traveledMeters": 2.246,
-        "maxDisplacementMeters": 1.136,
-        "finalDisplacementMeters": 0.025,
+        "traveledMeters": 2.242,
+        "maxDisplacementMeters": 1.132,
+        "finalDisplacementMeters": 0.021,
         "completedWaypoints": 4,
         "totalWaypoints": 4,
-        "elapsedMs": 10396.7,
+        "elapsedMs": 5092.4,
         "blockedTicks": 0,
-        "enemyAiTicks": 5,
+        "enemyAiTicks": 4,
         "gameStarted": true,
         "onShip": false,
         "routeActive": false,
@@ -178,30 +178,58 @@
         "plannedPathLengthMeters": 1.188,
         "plannedMaxDisplacementMeters": 1.188,
         "plannerDiagnostics": {
-          "exploredNodes": 42,
-          "edgeChecks": 47,
-          "blockedEdges": 6,
+          "exploredNodes": 28,
+          "edgeChecks": 41,
+          "blockedEdges": 14,
           "offIslandCandidates": 0
         },
         "simulationSubsteps": 53,
-        "wallElapsedSeconds": 10.396,
-        "lastWallDeltaSeconds": 10.396,
+        "wallElapsedSeconds": 5.092,
+        "lastWallDeltaSeconds": 5.092,
         "timeDebt": 0.55,
         "reason": null
       },
       {
         "islandIndex": 5,
         "island": "Isla de las Cenizas",
+        "accepted": false,
+        "status": "unavailable",
+        "actualIslandIndex": null,
+        "start": null,
+        "startOnLand": null,
+        "attempts": [
+          {
+            "npcId": "VillageGuardIsland_5",
+            "start": {
+              "x": -140.26646716485607,
+              "z": -124.89851604704637
+            },
+            "actualIslandIndex": 5,
+            "startOnLand": true,
+            "reason": "No hay una ruta local transitable desde esta posición.",
+            "planner": {
+              "exploredNodes": 1,
+              "edgeChecks": 8,
+              "blockedEdges": 8,
+              "offIslandCandidates": 0
+            }
+          }
+        ],
+        "reason": "Ningún defensor de esta isla tiene una ruta de ida y vuelta transitable."
+      },
+      {
+        "islandIndex": 6,
+        "island": "Cabo de Bruma",
         "accepted": true,
-        "routeId": "npc-land-route-5-6",
-        "npcId": "VillageGuardIsland_5",
+        "routeId": "npc-land-route-6-6",
+        "npcId": "VillageGuardIsland_6",
         "status": "complete",
-        "traveledMeters": 2.238,
-        "maxDisplacementMeters": 1.128,
-        "finalDisplacementMeters": 0.018,
+        "traveledMeters": 2.281,
+        "maxDisplacementMeters": 1.17,
+        "finalDisplacementMeters": 0.06,
         "completedWaypoints": 4,
         "totalWaypoints": 4,
-        "elapsedMs": 4308,
+        "elapsedMs": 4268,
         "blockedTicks": 0,
         "enemyAiTicks": 6,
         "gameStarted": true,
@@ -216,25 +244,147 @@
           "blockedEdges": 0,
           "offIslandCandidates": 0
         },
-        "simulationSubsteps": 53,
-        "wallElapsedSeconds": 4.305,
-        "lastWallDeltaSeconds": 4.305,
+        "simulationSubsteps": 54,
+        "wallElapsedSeconds": 4.267,
+        "lastWallDeltaSeconds": 4.23,
         "timeDebt": 0.55,
         "reason": null
       },
       {
-        "islandIndex": 6,
-        "island": "Cabo de Bruma",
+        "islandIndex": 7,
+        "island": "Isla del Cuerno",
         "accepted": true,
-        "routeId": "npc-land-route-6-7",
-        "npcId": "VillageGuardIsland_6",
+        "routeId": "npc-land-route-7-7",
+        "npcId": "VillageGuardIsland_7",
         "status": "complete",
-        "traveledMeters": 2.242,
-        "maxDisplacementMeters": 1.132,
-        "finalDisplacementMeters": 0.022,
+        "traveledMeters": 2.275,
+        "maxDisplacementMeters": 1.164,
+        "finalDisplacementMeters": 0.054,
         "completedWaypoints": 4,
         "totalWaypoints": 4,
-        "elapsedMs": 3980.4,
+        "elapsedMs": 4262.4,
+        "blockedTicks": 0,
+        "enemyAiTicks": 6,
+        "gameStarted": true,
+        "onShip": false,
+        "routeActive": false,
+        "distanceToWaypoint": null,
+        "plannedPathLengthMeters": 1.188,
+        "plannedMaxDisplacementMeters": 1.188,
+        "plannerDiagnostics": {
+          "exploredNodes": 45,
+          "edgeChecks": 44,
+          "blockedEdges": 0,
+          "offIslandCandidates": 0
+        },
+        "simulationSubsteps": 54,
+        "wallElapsedSeconds": 4.262,
+        "lastWallDeltaSeconds": 4.23,
+        "timeDebt": 0.55,
+        "reason": null
+      },
+      {
+        "islandIndex": 8,
+        "island": "Costa de las Tormentas",
+        "accepted": true,
+        "routeId": "npc-land-route-8-8",
+        "npcId": "VillageGuardIsland_8",
+        "status": "complete",
+        "traveledMeters": 2.267,
+        "maxDisplacementMeters": 1.156,
+        "finalDisplacementMeters": 0.046,
+        "completedWaypoints": 4,
+        "totalWaypoints": 4,
+        "elapsedMs": 4260.9,
+        "blockedTicks": 0,
+        "enemyAiTicks": 6,
+        "gameStarted": true,
+        "onShip": false,
+        "routeActive": false,
+        "distanceToWaypoint": null,
+        "plannedPathLengthMeters": 1.188,
+        "plannedMaxDisplacementMeters": 1.188,
+        "plannerDiagnostics": {
+          "exploredNodes": 45,
+          "edgeChecks": 44,
+          "blockedEdges": 0,
+          "offIslandCandidates": 0
+        },
+        "simulationSubsteps": 54,
+        "wallElapsedSeconds": 4.26,
+        "lastWallDeltaSeconds": 4.231,
+        "timeDebt": 0.55,
+        "reason": null
+      },
+      {
+        "islandIndex": 9,
+        "island": "Skjoldheim",
+        "accepted": false,
+        "status": "unavailable",
+        "actualIslandIndex": null,
+        "start": null,
+        "startOnLand": null,
+        "attempts": [
+          {
+            "npcId": "VillageGuardIsland_9",
+            "start": {
+              "x": 464.8601568632195,
+              "z": 97.82780927879462
+            },
+            "actualIslandIndex": 9,
+            "startOnLand": true,
+            "reason": "No hay una ruta local transitable desde esta posición.",
+            "planner": {
+              "exploredNodes": 1,
+              "edgeChecks": 8,
+              "blockedEdges": 8,
+              "offIslandCandidates": 0
+            }
+          }
+        ],
+        "reason": "Ningún defensor de esta isla tiene una ruta de ida y vuelta transitable."
+      },
+      {
+        "islandIndex": 10,
+        "island": "Isla de los Juramentos",
+        "accepted": false,
+        "status": "unavailable",
+        "actualIslandIndex": null,
+        "start": null,
+        "startOnLand": null,
+        "attempts": [
+          {
+            "npcId": "VillageGuardIsland_10",
+            "start": {
+              "x": -464.2359578036118,
+              "z": -312.05674926966236
+            },
+            "actualIslandIndex": 10,
+            "startOnLand": true,
+            "reason": "No hay una ruta local transitable desde esta posición.",
+            "planner": {
+              "exploredNodes": 1,
+              "edgeChecks": 8,
+              "blockedEdges": 8,
+              "offIslandCandidates": 0
+            }
+          }
+        ],
+        "reason": "Ningún defensor de esta isla tiene una ruta de ida y vuelta transitable."
+      },
+      {
+        "islandIndex": 11,
+        "island": "Isla del Altar",
+        "accepted": true,
+        "routeId": "npc-land-route-11-9",
+        "npcId": "VillageGuardIsland_11",
+        "status": "complete",
+        "traveledMeters": 2.241,
+        "maxDisplacementMeters": 1.13,
+        "finalDisplacementMeters": 0.02,
+        "completedWaypoints": 4,
+        "totalWaypoints": 4,
+        "elapsedMs": 4930,
         "blockedTicks": 0,
         "enemyAiTicks": 7,
         "gameStarted": true,
@@ -250,173 +400,8 @@
           "offIslandCandidates": 0
         },
         "simulationSubsteps": 53,
-        "wallElapsedSeconds": 3.98,
-        "lastWallDeltaSeconds": 3.98,
-        "timeDebt": 0.55,
-        "reason": null
-      },
-      {
-        "islandIndex": 7,
-        "island": "Isla del Cuerno",
-        "accepted": true,
-        "routeId": "npc-land-route-7-8",
-        "npcId": "VillageGuardIsland_7",
-        "status": "complete",
-        "traveledMeters": 2.226,
-        "maxDisplacementMeters": 1.133,
-        "finalDisplacementMeters": 0.039,
-        "completedWaypoints": 4,
-        "totalWaypoints": 4,
-        "elapsedMs": 6580.4,
-        "blockedTicks": 0,
-        "enemyAiTicks": 9,
-        "gameStarted": true,
-        "onShip": false,
-        "routeActive": false,
-        "distanceToWaypoint": null,
-        "plannedPathLengthMeters": 1.188,
-        "plannedMaxDisplacementMeters": 1.188,
-        "plannerDiagnostics": {
-          "exploredNodes": 45,
-          "edgeChecks": 44,
-          "blockedEdges": 0,
-          "offIslandCandidates": 0
-        },
-        "simulationSubsteps": 53,
-        "wallElapsedSeconds": 6.58,
-        "lastWallDeltaSeconds": 4.646,
-        "timeDebt": 2.5,
-        "reason": null
-      },
-      {
-        "islandIndex": 8,
-        "island": "Costa de las Tormentas",
-        "accepted": true,
-        "routeId": "npc-land-route-8-9",
-        "npcId": "VillageGuardIsland_8",
-        "status": "complete",
-        "traveledMeters": 2.343,
-        "maxDisplacementMeters": 1.179,
-        "finalDisplacementMeters": 0.016,
-        "completedWaypoints": 4,
-        "totalWaypoints": 4,
-        "elapsedMs": 10992.9,
-        "blockedTicks": 0,
-        "enemyAiTicks": 10,
-        "gameStarted": true,
-        "onShip": false,
-        "routeActive": false,
-        "distanceToWaypoint": null,
-        "plannedPathLengthMeters": 1.188,
-        "plannedMaxDisplacementMeters": 1.188,
-        "plannerDiagnostics": {
-          "exploredNodes": 45,
-          "edgeChecks": 44,
-          "blockedEdges": 0,
-          "offIslandCandidates": 0
-        },
-        "simulationSubsteps": 55,
-        "wallElapsedSeconds": 10.992,
-        "lastWallDeltaSeconds": 10.992,
-        "timeDebt": 0.45,
-        "reason": null
-      },
-      {
-        "islandIndex": 9,
-        "island": "Skjoldheim",
-        "accepted": true,
-        "routeId": "npc-land-route-9-10",
-        "npcId": "VillageGuardIsland_9",
-        "status": "complete",
-        "traveledMeters": 2.245,
-        "maxDisplacementMeters": 1.135,
-        "finalDisplacementMeters": 0.025,
-        "completedWaypoints": 4,
-        "totalWaypoints": 4,
-        "elapsedMs": 5920.8,
-        "blockedTicks": 0,
-        "enemyAiTicks": 11,
-        "gameStarted": true,
-        "onShip": false,
-        "routeActive": false,
-        "distanceToWaypoint": null,
-        "plannedPathLengthMeters": 1.188,
-        "plannedMaxDisplacementMeters": 1.188,
-        "plannerDiagnostics": {
-          "exploredNodes": 45,
-          "edgeChecks": 44,
-          "blockedEdges": 0,
-          "offIslandCandidates": 0
-        },
-        "simulationSubsteps": 53,
-        "wallElapsedSeconds": 5.917,
-        "lastWallDeltaSeconds": 5.917,
-        "timeDebt": 0.55,
-        "reason": null
-      },
-      {
-        "islandIndex": 10,
-        "island": "Isla de los Juramentos",
-        "accepted": true,
-        "routeId": "npc-land-route-10-11",
-        "npcId": "VillageGuardIsland_10",
-        "status": "complete",
-        "traveledMeters": 2.24,
-        "maxDisplacementMeters": 1.13,
-        "finalDisplacementMeters": 0.019,
-        "completedWaypoints": 4,
-        "totalWaypoints": 4,
-        "elapsedMs": 10464.9,
-        "blockedTicks": 0,
-        "enemyAiTicks": 13,
-        "gameStarted": true,
-        "onShip": false,
-        "routeActive": false,
-        "distanceToWaypoint": null,
-        "plannedPathLengthMeters": 1.188,
-        "plannedMaxDisplacementMeters": 1.188,
-        "plannerDiagnostics": {
-          "exploredNodes": 45,
-          "edgeChecks": 44,
-          "blockedEdges": 0,
-          "offIslandCandidates": 0
-        },
-        "simulationSubsteps": 53,
-        "wallElapsedSeconds": 10.462,
-        "lastWallDeltaSeconds": 10.408,
-        "timeDebt": 0.6,
-        "reason": null
-      },
-      {
-        "islandIndex": 11,
-        "island": "Isla del Altar",
-        "accepted": true,
-        "routeId": "npc-land-route-11-12",
-        "npcId": "VillageGuardIsland_11",
-        "status": "complete",
-        "traveledMeters": 2.241,
-        "maxDisplacementMeters": 1.13,
-        "finalDisplacementMeters": 0.02,
-        "completedWaypoints": 4,
-        "totalWaypoints": 4,
-        "elapsedMs": 4457.7,
-        "blockedTicks": 0,
-        "enemyAiTicks": 14,
-        "gameStarted": true,
-        "onShip": false,
-        "routeActive": false,
-        "distanceToWaypoint": null,
-        "plannedPathLengthMeters": 1.188,
-        "plannedMaxDisplacementMeters": 1.188,
-        "plannerDiagnostics": {
-          "exploredNodes": 45,
-          "edgeChecks": 44,
-          "blockedEdges": 0,
-          "offIslandCandidates": 0
-        },
-        "simulationSubsteps": 53,
-        "wallElapsedSeconds": 4.456,
-        "lastWallDeltaSeconds": 4.456,
+        "wallElapsedSeconds": 4.929,
+        "lastWallDeltaSeconds": 4.929,
         "timeDebt": 0.55,
         "reason": null
       },
@@ -424,7 +409,7 @@
         "islandIndex": 12,
         "island": "Cabo del Vigía",
         "accepted": true,
-        "routeId": "npc-land-route-12-13",
+        "routeId": "npc-land-route-12-10",
         "npcId": "VillageGuardIsland_12",
         "status": "complete",
         "traveledMeters": 2.245,
@@ -432,9 +417,9 @@
         "finalDisplacementMeters": 0.024,
         "completedWaypoints": 4,
         "totalWaypoints": 4,
-        "elapsedMs": 5855.1,
+        "elapsedMs": 3830.1,
         "blockedTicks": 0,
-        "enemyAiTicks": 15,
+        "enemyAiTicks": 8,
         "gameStarted": true,
         "onShip": false,
         "routeActive": false,
@@ -448,8 +433,8 @@
           "offIslandCandidates": 0
         },
         "simulationSubsteps": 53,
-        "wallElapsedSeconds": 5.855,
-        "lastWallDeltaSeconds": 5.855,
+        "wallElapsedSeconds": 3.828,
+        "lastWallDeltaSeconds": 3.828,
         "timeDebt": 0.55,
         "reason": null
       }
@@ -485,67 +470,67 @@
           "wetBandDistanceMeters": null,
           "activeIsland": "Isla del Cuervo",
           "activeBeachIslandIndex": 0,
-          "foamActiveMeshes": 13,
+          "foamActiveMeshes": 1,
           "foamFallbackIntersections": 0,
-          "foamActiveSegments": 9224,
-          "foamSegmentCapacity": 9224,
-          "foamValidIntersections": 9224,
-          "foamIntersectionCapacity": 9224,
-          "foamGeometryVerticesChecked": 240162,
-          "foamGeometryVerticesOutsideBand": 27687,
-          "foamVerticesChecked": 27,
+          "foamActiveSegments": 1257,
+          "foamSegmentCapacity": 1257,
+          "foamValidIntersections": 1257,
+          "foamIntersectionCapacity": 1257,
+          "foamGeometryVerticesChecked": 32708,
+          "foamGeometryVerticesOutsideBand": 3654,
+          "foamVerticesChecked": 295,
           "foamVerticesOutsideBand": 0,
-          "foamMaxOffshoreDistanceMeters": 0.196,
-          "foamUpdateLastMs": 2.7,
-          "foamUpdateMaxMs": 2.7,
-          "foamBackwashSamples": 9224,
-          "foamBackwashActiveColumns": 8,
+          "foamMaxOffshoreDistanceMeters": 0.426,
+          "foamUpdateLastMs": 2.2,
+          "foamUpdateMaxMs": 2.2,
+          "foamBackwashSamples": 1257,
+          "foamBackwashActiveColumns": 40,
           "foamBackwashMeanVelocityMetersPerSecond": 0.9,
           "foamBackwashPeakVelocityMetersPerSecond": 0.9,
-          "foamRetreatResidueColumns": 8,
+          "foamRetreatResidueColumns": 40,
           "coastSolver": {
-            "samples": 9277,
-            "bracketFailures": 8,
-            "finiteResiduals": 9269,
-            "converged": 736,
+            "samples": 1332,
+            "bracketFailures": 10,
+            "finiteResiduals": 1322,
+            "converged": 225,
             "lastResidualMeters": 0.0014755427959427525,
-            "maxResidualMeters": 0.4465437140021381,
-            "totalMs": 92.99999999985448,
-            "lastMs": 0,
-            "maxMs": 1.1999999999825377,
+            "maxResidualMeters": 0.37293577310507164,
+            "totalMs": 25.600000000020373,
+            "lastMs": 0.09999999999126885,
+            "maxMs": 3.1999999999970896,
             "initial": {
-              "samples": 9269,
+              "samples": 1292,
               "bracketFailures": 0,
-              "finiteResiduals": 9269,
-              "converged": 736,
+              "finiteResiduals": 1292,
+              "converged": 202,
               "lastResidualMeters": 0.0014755427959427525,
-              "maxResidualMeters": 0.4465437140021381,
-              "totalMs": 92.69999999983702,
-              "lastMs": 0,
-              "maxMs": 1.1999999999825377,
-              "meanMs": 0.0100010788650164
+              "maxResidualMeters": 0.37293577310507164,
+              "totalMs": 25.30000000000291,
+              "lastMs": 0.09999999999126885,
+              "maxMs": 3.1999999999970896,
+              "meanMs": 0.019582043343655504
             },
             "animated": {
-              "samples": 8,
-              "bracketFailures": 8,
-              "finiteResiduals": 0,
-              "converged": 0,
-              "lastResidualMeters": null,
-              "maxResidualMeters": 0,
+              "samples": 40,
+              "bracketFailures": 10,
+              "finiteResiduals": 30,
+              "converged": 23,
+              "lastResidualMeters": 0.003467734385266541,
+              "maxResidualMeters": 0.014500803701637727,
               "totalMs": 0.3000000000174623,
               "lastMs": 0.10000000000582077,
-              "maxMs": 0.20000000001164153,
-              "meanMs": 0.03750000000218279
+              "maxMs": 0.10000000000582077,
+              "meanMs": 0.007500000000436558
             },
-            "meanMs": 0.01002479249755896,
+            "meanMs": 0.019219219219234515,
             "physicalBackwashVelocity": {
               "implemented": true,
               "unit": "m/s",
-              "samples": 9224,
-              "activeColumns": 8,
+              "samples": 1257,
+              "activeColumns": 40,
               "meanMetersPerSecond": 0.9,
               "peakMetersPerSecond": 0.9,
-              "retreatResidueColumns": 8
+              "retreatResidueColumns": 40
             }
           },
           "renderedVertexAgreement": {
@@ -582,11 +567,11 @@
           "physicalBackwashVelocity": {
             "implemented": true,
             "unit": "m/s",
-            "samples": 9224,
-            "activeColumns": 8,
+            "samples": 1257,
+            "activeColumns": 40,
             "meanMetersPerSecond": 0.9,
             "peakMetersPerSecond": 0.9,
-            "retreatResidueColumns": 8
+            "retreatResidueColumns": 40
           }
         },
         "water": null,
@@ -649,67 +634,67 @@
           "wetBandDistanceMeters": null,
           "activeIsland": "Isla del Cuervo",
           "activeBeachIslandIndex": 0,
-          "foamActiveMeshes": 13,
+          "foamActiveMeshes": 1,
           "foamFallbackIntersections": 0,
-          "foamActiveSegments": 9224,
-          "foamSegmentCapacity": 9224,
-          "foamValidIntersections": 9224,
-          "foamIntersectionCapacity": 9224,
-          "foamGeometryVerticesChecked": 240162,
-          "foamGeometryVerticesOutsideBand": 27591,
-          "foamVerticesChecked": 295,
+          "foamActiveSegments": 1257,
+          "foamSegmentCapacity": 1257,
+          "foamValidIntersections": 1257,
+          "foamIntersectionCapacity": 1257,
+          "foamGeometryVerticesChecked": 32708,
+          "foamGeometryVerticesOutsideBand": 3462,
+          "foamVerticesChecked": 536,
           "foamVerticesOutsideBand": 0,
-          "foamMaxOffshoreDistanceMeters": 0.426,
-          "foamUpdateLastMs": 2.2,
-          "foamUpdateMaxMs": 2.7,
-          "foamBackwashSamples": 9224,
-          "foamBackwashActiveColumns": 40,
-          "foamBackwashMeanVelocityMetersPerSecond": 0.9,
+          "foamMaxOffshoreDistanceMeters": 0.427,
+          "foamUpdateLastMs": 2,
+          "foamUpdateMaxMs": 2.2,
+          "foamBackwashSamples": 1257,
+          "foamBackwashActiveColumns": 81,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.877,
           "foamBackwashPeakVelocityMetersPerSecond": 0.9,
-          "foamRetreatResidueColumns": 40,
+          "foamRetreatResidueColumns": 81,
           "coastSolver": {
-            "samples": 9312,
-            "bracketFailures": 10,
-            "finiteResiduals": 9302,
-            "converged": 760,
+            "samples": 1408,
+            "bracketFailures": 21,
+            "finiteResiduals": 1387,
+            "converged": 271,
             "lastResidualMeters": 0.0017893752357626136,
-            "maxResidualMeters": 0.4465437140021381,
-            "totalMs": 93.69999999980791,
+            "maxResidualMeters": 0.37293577310507164,
+            "totalMs": 26.200000000026193,
             "lastMs": 0,
-            "maxMs": 1.1999999999825377,
+            "maxMs": 3.1999999999970896,
             "initial": {
-              "samples": 9272,
+              "samples": 1304,
               "bracketFailures": 0,
-              "finiteResiduals": 9272,
-              "converged": 737,
+              "finiteResiduals": 1304,
+              "converged": 203,
               "lastResidualMeters": 0.0017893752357626136,
-              "maxResidualMeters": 0.4465437140021381,
-              "totalMs": 92.79999999984284,
+              "maxResidualMeters": 0.37293577310507164,
+              "totalMs": 25.60000000000582,
               "lastMs": 0,
-              "maxMs": 1.1999999999825377,
-              "meanMs": 0.01000862812767934
+              "maxMs": 3.1999999999970896,
+              "meanMs": 0.01963190184049526
             },
             "animated": {
-              "samples": 40,
-              "bracketFailures": 10,
-              "finiteResiduals": 30,
-              "converged": 23,
-              "lastResidualMeters": 0.003467734385266541,
+              "samples": 104,
+              "bracketFailures": 21,
+              "finiteResiduals": 83,
+              "converged": 68,
+              "lastResidualMeters": null,
               "maxResidualMeters": 0.014500803701637727,
-              "totalMs": 0.8999999999650754,
+              "totalMs": 0.6000000000203727,
               "lastMs": 0,
-              "maxMs": 0.20000000001164153,
-              "meanMs": 0.022499999999126885
+              "maxMs": 0.10000000000582077,
+              "meanMs": 0.005769230769426661
             },
-            "meanMs": 0.01006228522334707,
+            "meanMs": 0.01860795454547315,
             "physicalBackwashVelocity": {
               "implemented": true,
               "unit": "m/s",
-              "samples": 9224,
-              "activeColumns": 40,
-              "meanMetersPerSecond": 0.9,
+              "samples": 1257,
+              "activeColumns": 81,
+              "meanMetersPerSecond": 0.877,
               "peakMetersPerSecond": 0.9,
-              "retreatResidueColumns": 40
+              "retreatResidueColumns": 81
             }
           },
           "renderedVertexAgreement": {
@@ -746,11 +731,11 @@
           "physicalBackwashVelocity": {
             "implemented": true,
             "unit": "m/s",
-            "samples": 9224,
-            "activeColumns": 40,
-            "meanMetersPerSecond": 0.9,
+            "samples": 1257,
+            "activeColumns": 81,
+            "meanMetersPerSecond": 0.877,
             "peakMetersPerSecond": 0.9,
-            "retreatResidueColumns": 40
+            "retreatResidueColumns": 81
           }
         },
         "water": null,
@@ -813,67 +798,67 @@
           "wetBandDistanceMeters": null,
           "activeIsland": "Isla del Cuervo",
           "activeBeachIslandIndex": 0,
-          "foamActiveMeshes": 13,
+          "foamActiveMeshes": 1,
           "foamFallbackIntersections": 0,
-          "foamActiveSegments": 9224,
-          "foamSegmentCapacity": 9224,
-          "foamValidIntersections": 9224,
-          "foamIntersectionCapacity": 9224,
-          "foamGeometryVerticesChecked": 240162,
-          "foamGeometryVerticesOutsideBand": 27495,
-          "foamVerticesChecked": 375,
+          "foamActiveSegments": 1257,
+          "foamSegmentCapacity": 1257,
+          "foamValidIntersections": 1257,
+          "foamIntersectionCapacity": 1257,
+          "foamGeometryVerticesChecked": 32708,
+          "foamGeometryVerticesOutsideBand": 3270,
+          "foamVerticesChecked": 844,
           "foamVerticesOutsideBand": 0,
           "foamMaxOffshoreDistanceMeters": 0.427,
-          "foamUpdateLastMs": 2.5,
-          "foamUpdateMaxMs": 2.7,
-          "foamBackwashSamples": 9224,
-          "foamBackwashActiveColumns": 49,
-          "foamBackwashMeanVelocityMetersPerSecond": 0.862,
+          "foamUpdateLastMs": 2,
+          "foamUpdateMaxMs": 2.2,
+          "foamBackwashSamples": 1257,
+          "foamBackwashActiveColumns": 145,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.887,
           "foamBackwashPeakVelocityMetersPerSecond": 0.9,
-          "foamRetreatResidueColumns": 49,
+          "foamRetreatResidueColumns": 145,
           "coastSolver": {
-            "samples": 9345,
-            "bracketFailures": 10,
-            "finiteResiduals": 9335,
-            "converged": 793,
+            "samples": 1494,
+            "bracketFailures": 42,
+            "finiteResiduals": 1452,
+            "converged": 295,
             "lastResidualMeters": 0.0014755427959427525,
-            "maxResidualMeters": 0.4465437140021381,
-            "totalMs": 94.0999999998021,
-            "lastMs": 0,
-            "maxMs": 1.1999999999825377,
+            "maxResidualMeters": 0.37293577310507164,
+            "totalMs": 26.500000000014552,
+            "lastMs": 0.10000000000582077,
+            "maxMs": 3.1999999999970896,
             "initial": {
-              "samples": 9273,
+              "samples": 1326,
               "bracketFailures": 0,
-              "finiteResiduals": 9273,
-              "converged": 738,
+              "finiteResiduals": 1326,
+              "converged": 204,
               "lastResidualMeters": 0.0014755427959427525,
-              "maxResidualMeters": 0.4465437140021381,
-              "totalMs": 92.79999999984284,
-              "lastMs": 0,
-              "maxMs": 1.1999999999825377,
-              "meanMs": 0.010007548797567437
+              "maxResidualMeters": 0.37293577310507164,
+              "totalMs": 25.80000000000291,
+              "lastMs": 0.10000000000582077,
+              "maxMs": 3.1999999999970896,
+              "meanMs": 0.01945701357466283
             },
             "animated": {
-              "samples": 72,
-              "bracketFailures": 10,
-              "finiteResiduals": 62,
-              "converged": 55,
-              "lastResidualMeters": 0.002760896609853958,
-              "maxResidualMeters": 0.014500803701637727,
-              "totalMs": 1.2999999999592546,
+              "samples": 168,
+              "bracketFailures": 42,
+              "finiteResiduals": 126,
+              "converged": 91,
+              "lastResidualMeters": 0.0014861244798232698,
+              "maxResidualMeters": 0.01516561690155488,
+              "totalMs": 0.7000000000116415,
               "lastMs": 0,
-              "maxMs": 0.20000000001164153,
-              "meanMs": 0.01805555555498965
+              "maxMs": 0.10000000000582077,
+              "meanMs": 0.004166666666735962
             },
-            "meanMs": 0.010069555912231364,
+            "meanMs": 0.017737617135217237,
             "physicalBackwashVelocity": {
               "implemented": true,
               "unit": "m/s",
-              "samples": 9224,
-              "activeColumns": 49,
-              "meanMetersPerSecond": 0.862,
+              "samples": 1257,
+              "activeColumns": 145,
+              "meanMetersPerSecond": 0.887,
               "peakMetersPerSecond": 0.9,
-              "retreatResidueColumns": 49
+              "retreatResidueColumns": 145
             }
           },
           "renderedVertexAgreement": {
@@ -910,11 +895,11 @@
           "physicalBackwashVelocity": {
             "implemented": true,
             "unit": "m/s",
-            "samples": 9224,
-            "activeColumns": 49,
-            "meanMetersPerSecond": 0.862,
+            "samples": 1257,
+            "activeColumns": 145,
+            "meanMetersPerSecond": 0.887,
             "peakMetersPerSecond": 0.9,
-            "retreatResidueColumns": 49
+            "retreatResidueColumns": 145
           }
         },
         "water": null,
@@ -977,67 +962,67 @@
           "wetBandDistanceMeters": null,
           "activeIsland": "Isla del Cuervo",
           "activeBeachIslandIndex": 0,
-          "foamActiveMeshes": 13,
+          "foamActiveMeshes": 1,
           "foamFallbackIntersections": 0,
-          "foamActiveSegments": 9224,
-          "foamSegmentCapacity": 9224,
-          "foamValidIntersections": 9224,
-          "foamIntersectionCapacity": 9224,
-          "foamGeometryVerticesChecked": 240162,
-          "foamGeometryVerticesOutsideBand": 27351,
-          "foamVerticesChecked": 610,
+          "foamActiveSegments": 1257,
+          "foamSegmentCapacity": 1257,
+          "foamValidIntersections": 1257,
+          "foamIntersectionCapacity": 1257,
+          "foamGeometryVerticesChecked": 32708,
+          "foamGeometryVerticesOutsideBand": 3174,
+          "foamVerticesChecked": 995,
           "foamVerticesOutsideBand": 0,
           "foamMaxOffshoreDistanceMeters": 0.427,
-          "foamUpdateLastMs": 2.2,
-          "foamUpdateMaxMs": 2.7,
-          "foamBackwashSamples": 9224,
-          "foamBackwashActiveColumns": 97,
-          "foamBackwashMeanVelocityMetersPerSecond": 0.881,
+          "foamUpdateLastMs": 2.1,
+          "foamUpdateMaxMs": 2.2,
+          "foamBackwashSamples": 1257,
+          "foamBackwashActiveColumns": 177,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.889,
           "foamBackwashPeakVelocityMetersPerSecond": 0.9,
-          "foamRetreatResidueColumns": 97,
+          "foamRetreatResidueColumns": 177,
           "coastSolver": {
-            "samples": 9421,
-            "bracketFailures": 37,
-            "finiteResiduals": 9384,
-            "converged": 807,
+            "samples": 1533,
+            "bracketFailures": 48,
+            "finiteResiduals": 1485,
+            "converged": 322,
             "lastResidualMeters": 0.0014755427959427525,
-            "maxResidualMeters": 0.4465437140021381,
-            "totalMs": 94.5999999998021,
+            "maxResidualMeters": 0.37293577310507164,
+            "totalMs": 26.90000000000873,
             "lastMs": 0,
-            "maxMs": 1.1999999999825377,
+            "maxMs": 3.1999999999970896,
             "initial": {
-              "samples": 9301,
+              "samples": 1333,
               "bracketFailures": 0,
-              "finiteResiduals": 9301,
-              "converged": 739,
+              "finiteResiduals": 1333,
+              "converged": 205,
               "lastResidualMeters": 0.0014755427959427525,
-              "maxResidualMeters": 0.4465437140021381,
-              "totalMs": 93.19999999983702,
+              "maxResidualMeters": 0.37293577310507164,
+              "totalMs": 26,
               "lastMs": 0,
-              "maxMs": 1.1999999999825377,
-              "meanMs": 0.010020427910959792
+              "maxMs": 3.1999999999970896,
+              "meanMs": 0.019504876219054765
             },
             "animated": {
-              "samples": 120,
-              "bracketFailures": 37,
-              "finiteResiduals": 83,
-              "converged": 68,
+              "samples": 200,
+              "bracketFailures": 48,
+              "finiteResiduals": 152,
+              "converged": 117,
               "lastResidualMeters": null,
-              "maxResidualMeters": 0.014500803701637727,
-              "totalMs": 1.3999999999650754,
+              "maxResidualMeters": 0.01516561690155488,
+              "totalMs": 0.9000000000087311,
               "lastMs": 0,
-              "maxMs": 0.20000000001164153,
-              "meanMs": 0.01166666666637563
+              "maxMs": 0.10000000000582077,
+              "meanMs": 0.004500000000043656
             },
-            "meanMs": 0.010041396879291169,
+            "meanMs": 0.017547292889764338,
             "physicalBackwashVelocity": {
               "implemented": true,
               "unit": "m/s",
-              "samples": 9224,
-              "activeColumns": 97,
-              "meanMetersPerSecond": 0.881,
+              "samples": 1257,
+              "activeColumns": 177,
+              "meanMetersPerSecond": 0.889,
               "peakMetersPerSecond": 0.9,
-              "retreatResidueColumns": 97
+              "retreatResidueColumns": 177
             }
           },
           "renderedVertexAgreement": {
@@ -1074,11 +1059,11 @@
           "physicalBackwashVelocity": {
             "implemented": true,
             "unit": "m/s",
-            "samples": 9224,
-            "activeColumns": 97,
-            "meanMetersPerSecond": 0.881,
+            "samples": 1257,
+            "activeColumns": 177,
+            "meanMetersPerSecond": 0.889,
             "peakMetersPerSecond": 0.9,
-            "retreatResidueColumns": 97
+            "retreatResidueColumns": 177
           }
         },
         "water": null,
@@ -1141,67 +1126,67 @@
           "wetBandDistanceMeters": null,
           "activeIsland": "Isla del Cuervo",
           "activeBeachIslandIndex": 0,
-          "foamActiveMeshes": 13,
+          "foamActiveMeshes": 1,
           "foamFallbackIntersections": 0,
-          "foamActiveSegments": 9224,
-          "foamSegmentCapacity": 9224,
-          "foamValidIntersections": 9224,
-          "foamIntersectionCapacity": 9224,
-          "foamGeometryVerticesChecked": 240162,
-          "foamGeometryVerticesOutsideBand": 27255,
-          "foamVerticesChecked": 735,
+          "foamActiveSegments": 1257,
+          "foamSegmentCapacity": 1257,
+          "foamValidIntersections": 1257,
+          "foamIntersectionCapacity": 1257,
+          "foamGeometryVerticesChecked": 32708,
+          "foamGeometryVerticesOutsideBand": 2982,
+          "foamVerticesChecked": 1316,
           "foamVerticesOutsideBand": 0,
           "foamMaxOffshoreDistanceMeters": 0.427,
           "foamUpdateLastMs": 2,
-          "foamUpdateMaxMs": 2.7,
-          "foamBackwashSamples": 9224,
-          "foamBackwashActiveColumns": 129,
-          "foamBackwashMeanVelocityMetersPerSecond": 0.886,
+          "foamUpdateMaxMs": 2.2,
+          "foamBackwashSamples": 1257,
+          "foamBackwashActiveColumns": 241,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.892,
           "foamBackwashPeakVelocityMetersPerSecond": 0.9,
-          "foamRetreatResidueColumns": 129,
+          "foamRetreatResidueColumns": 241,
           "coastSolver": {
-            "samples": 9459,
-            "bracketFailures": 42,
-            "finiteResiduals": 9417,
-            "converged": 820,
+            "samples": 1634,
+            "bracketFailures": 84,
+            "finiteResiduals": 1550,
+            "converged": 351,
             "lastResidualMeters": 0.0018634829593957014,
-            "maxResidualMeters": 0.4465437140021381,
-            "totalMs": 94.99999999982538,
+            "maxResidualMeters": 0.37293577310507164,
+            "totalMs": 27.70000000001164,
             "lastMs": 0,
-            "maxMs": 1.1999999999825377,
+            "maxMs": 3.1999999999970896,
             "initial": {
-              "samples": 9307,
+              "samples": 1370,
               "bracketFailures": 0,
-              "finiteResiduals": 9307,
-              "converged": 740,
+              "finiteResiduals": 1370,
+              "converged": 206,
               "lastResidualMeters": 0.0018634829593957014,
-              "maxResidualMeters": 0.4465437140021381,
-              "totalMs": 93.39999999984866,
+              "maxResidualMeters": 0.37293577310507164,
+              "totalMs": 26.500000000014552,
               "lastMs": 0,
-              "maxMs": 1.1999999999825377,
-              "meanMs": 0.0100354571827494
+              "maxMs": 3.1999999999970896,
+              "meanMs": 0.01934306569344128
             },
             "animated": {
-              "samples": 152,
-              "bracketFailures": 42,
-              "finiteResiduals": 110,
-              "converged": 80,
-              "lastResidualMeters": 0.002654916419883968,
+              "samples": 264,
+              "bracketFailures": 84,
+              "finiteResiduals": 180,
+              "converged": 145,
+              "lastResidualMeters": 0.0024715910481316605,
               "maxResidualMeters": 0.01516561690155488,
-              "totalMs": 1.599999999976717,
-              "lastMs": 0,
-              "maxMs": 0.20000000001164153,
-              "meanMs": 0.010526315789320506
+              "totalMs": 1.1999999999970896,
+              "lastMs": 0.10000000000582077,
+              "maxMs": 0.10000000000582077,
+              "meanMs": 0.004545454545443521
             },
-            "meanMs": 0.010043344962451144,
+            "meanMs": 0.016952264381892068,
             "physicalBackwashVelocity": {
               "implemented": true,
               "unit": "m/s",
-              "samples": 9224,
-              "activeColumns": 129,
-              "meanMetersPerSecond": 0.886,
+              "samples": 1257,
+              "activeColumns": 241,
+              "meanMetersPerSecond": 0.892,
               "peakMetersPerSecond": 0.9,
-              "retreatResidueColumns": 129
+              "retreatResidueColumns": 241
             }
           },
           "renderedVertexAgreement": {
@@ -1238,11 +1223,11 @@
           "physicalBackwashVelocity": {
             "implemented": true,
             "unit": "m/s",
-            "samples": 9224,
-            "activeColumns": 129,
-            "meanMetersPerSecond": 0.886,
+            "samples": 1257,
+            "activeColumns": 241,
+            "meanMetersPerSecond": 0.892,
             "peakMetersPerSecond": 0.9,
-            "retreatResidueColumns": 129
+            "retreatResidueColumns": 241
           }
         },
         "water": null,
@@ -1305,67 +1290,67 @@
           "wetBandDistanceMeters": null,
           "activeIsland": "Isla del Cuervo",
           "activeBeachIslandIndex": 0,
-          "foamActiveMeshes": 13,
+          "foamActiveMeshes": 1,
           "foamFallbackIntersections": 0,
-          "foamActiveSegments": 9224,
-          "foamSegmentCapacity": 9224,
-          "foamValidIntersections": 9224,
-          "foamIntersectionCapacity": 9224,
-          "foamGeometryVerticesChecked": 240162,
-          "foamGeometryVerticesOutsideBand": 27039,
-          "foamVerticesChecked": 1172,
+          "foamActiveSegments": 1257,
+          "foamSegmentCapacity": 1257,
+          "foamValidIntersections": 1257,
+          "foamIntersectionCapacity": 1257,
+          "foamGeometryVerticesChecked": 32708,
+          "foamGeometryVerticesOutsideBand": 2886,
+          "foamVerticesChecked": 1358,
           "foamVerticesOutsideBand": 0,
           "foamMaxOffshoreDistanceMeters": 0.427,
-          "foamUpdateLastMs": 2,
-          "foamUpdateMaxMs": 2.7,
-          "foamBackwashSamples": 9224,
-          "foamBackwashActiveColumns": 201,
-          "foamBackwashMeanVelocityMetersPerSecond": 0.891,
+          "foamUpdateLastMs": 2.2,
+          "foamUpdateMaxMs": 2.2,
+          "foamBackwashSamples": 1257,
+          "foamBackwashActiveColumns": 273,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.893,
           "foamBackwashPeakVelocityMetersPerSecond": 0.9,
-          "foamRetreatResidueColumns": 201,
+          "foamRetreatResidueColumns": 273,
           "coastSolver": {
-            "samples": 9562,
-            "bracketFailures": 72,
-            "finiteResiduals": 9490,
-            "converged": 858,
+            "samples": 1674,
+            "bracketFailures": 91,
+            "finiteResiduals": 1583,
+            "converged": 358,
             "lastResidualMeters": 0.0014755427959427525,
-            "maxResidualMeters": 0.4465437140021381,
-            "totalMs": 96.19999999980791,
-            "lastMs": 0,
-            "maxMs": 1.1999999999825377,
+            "maxResidualMeters": 0.37293577310507164,
+            "totalMs": 28.300000000017462,
+            "lastMs": 0.10000000000582077,
+            "maxMs": 3.1999999999970896,
             "initial": {
-              "samples": 9338,
+              "samples": 1378,
               "bracketFailures": 0,
-              "finiteResiduals": 9338,
-              "converged": 741,
+              "finiteResiduals": 1378,
+              "converged": 207,
               "lastResidualMeters": 0.0014755427959427525,
-              "maxResidualMeters": 0.4465437140021381,
-              "totalMs": 93.99999999982538,
-              "lastMs": 0,
-              "maxMs": 1.1999999999825377,
-              "meanMs": 0.010066395373723001
+              "maxResidualMeters": 0.37293577310507164,
+              "totalMs": 26.800000000017462,
+              "lastMs": 0.10000000000582077,
+              "maxMs": 3.1999999999970896,
+              "meanMs": 0.01944847605226231
             },
             "animated": {
-              "samples": 224,
-              "bracketFailures": 72,
-              "finiteResiduals": 152,
-              "converged": 117,
+              "samples": 296,
+              "bracketFailures": 91,
+              "finiteResiduals": 205,
+              "converged": 151,
               "lastResidualMeters": null,
               "maxResidualMeters": 0.01516561690155488,
-              "totalMs": 2.1999999999825377,
+              "totalMs": 1.5,
               "lastMs": 0,
-              "maxMs": 0.20000000001164153,
-              "meanMs": 0.009821428571350614
+              "maxMs": 0.10000000000582077,
+              "meanMs": 0.005067567567567568
             },
-            "meanMs": 0.01006065676634678,
+            "meanMs": 0.016905615292722498,
             "physicalBackwashVelocity": {
               "implemented": true,
               "unit": "m/s",
-              "samples": 9224,
-              "activeColumns": 201,
-              "meanMetersPerSecond": 0.891,
+              "samples": 1257,
+              "activeColumns": 273,
+              "meanMetersPerSecond": 0.893,
               "peakMetersPerSecond": 0.9,
-              "retreatResidueColumns": 201
+              "retreatResidueColumns": 273
             }
           },
           "renderedVertexAgreement": {
@@ -1402,11 +1387,11 @@
           "physicalBackwashVelocity": {
             "implemented": true,
             "unit": "m/s",
-            "samples": 9224,
-            "activeColumns": 201,
-            "meanMetersPerSecond": 0.891,
+            "samples": 1257,
+            "activeColumns": 273,
+            "meanMetersPerSecond": 0.893,
             "peakMetersPerSecond": 0.9,
-            "retreatResidueColumns": 201
+            "retreatResidueColumns": 273
           }
         },
         "water": null,
@@ -1469,67 +1454,67 @@
           "wetBandDistanceMeters": null,
           "activeIsland": "Isla del Cuervo",
           "activeBeachIslandIndex": 0,
-          "foamActiveMeshes": 13,
+          "foamActiveMeshes": 1,
           "foamFallbackIntersections": 0,
-          "foamActiveSegments": 9224,
-          "foamSegmentCapacity": 9224,
-          "foamValidIntersections": 9224,
-          "foamIntersectionCapacity": 9224,
-          "foamGeometryVerticesChecked": 240162,
-          "foamGeometryVerticesOutsideBand": 26895,
-          "foamVerticesChecked": 1297,
+          "foamActiveSegments": 1257,
+          "foamSegmentCapacity": 1257,
+          "foamValidIntersections": 1257,
+          "foamIntersectionCapacity": 1257,
+          "foamGeometryVerticesChecked": 32708,
+          "foamGeometryVerticesOutsideBand": 2742,
+          "foamVerticesChecked": 1428,
           "foamVerticesOutsideBand": 0,
           "foamMaxOffshoreDistanceMeters": 0.427,
-          "foamUpdateLastMs": 4.8,
-          "foamUpdateMaxMs": 4.8,
-          "foamBackwashSamples": 9224,
-          "foamBackwashActiveColumns": 249,
-          "foamBackwashMeanVelocityMetersPerSecond": 0.893,
+          "foamUpdateLastMs": 5.5,
+          "foamUpdateMaxMs": 5.5,
+          "foamBackwashSamples": 1257,
+          "foamBackwashActiveColumns": 321,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.894,
           "foamBackwashPeakVelocityMetersPerSecond": 0.9,
-          "foamRetreatResidueColumns": 249,
+          "foamRetreatResidueColumns": 321,
           "coastSolver": {
-            "samples": 9659,
-            "bracketFailures": 120,
-            "finiteResiduals": 9539,
-            "converged": 859,
+            "samples": 1771,
+            "bracketFailures": 139,
+            "finiteResiduals": 1632,
+            "converged": 359,
             "lastResidualMeters": 0.0015120169859133004,
-            "maxResidualMeters": 0.4465437140021381,
-            "totalMs": 97.19999999980791,
-            "lastMs": 0,
-            "maxMs": 1.1999999999825377,
+            "maxResidualMeters": 0.37293577310507164,
+            "totalMs": 29.20000000001164,
+            "lastMs": 0.09999999999126885,
+            "maxMs": 3.1999999999970896,
             "initial": {
-              "samples": 9387,
+              "samples": 1427,
               "bracketFailures": 0,
-              "finiteResiduals": 9387,
-              "converged": 742,
+              "finiteResiduals": 1427,
+              "converged": 208,
               "lastResidualMeters": 0.0015120169859133004,
-              "maxResidualMeters": 0.4465437140021381,
-              "totalMs": 94.89999999981956,
-              "lastMs": 0,
-              "maxMs": 1.1999999999825377,
-              "meanMs": 0.010109726217089545
+              "maxResidualMeters": 0.37293577310507164,
+              "totalMs": 27.39999999999418,
+              "lastMs": 0.09999999999126885,
+              "maxMs": 3.1999999999970896,
+              "meanMs": 0.019201121233352613
             },
             "animated": {
-              "samples": 272,
-              "bracketFailures": 120,
-              "finiteResiduals": 152,
-              "converged": 117,
+              "samples": 344,
+              "bracketFailures": 139,
+              "finiteResiduals": 205,
+              "converged": 151,
               "lastResidualMeters": null,
               "maxResidualMeters": 0.01516561690155488,
-              "totalMs": 2.2999999999883585,
-              "lastMs": 0.10000000000582077,
-              "maxMs": 0.20000000001164153,
-              "meanMs": 0.008455882352898377
+              "totalMs": 1.8000000000174623,
+              "lastMs": 0,
+              "maxMs": 0.10000000000582077,
+              "meanMs": 0.005232558139585646
             },
-            "meanMs": 0.010063153535542801,
+            "meanMs": 0.016487859966127408,
             "physicalBackwashVelocity": {
               "implemented": true,
               "unit": "m/s",
-              "samples": 9224,
-              "activeColumns": 249,
-              "meanMetersPerSecond": 0.893,
+              "samples": 1257,
+              "activeColumns": 321,
+              "meanMetersPerSecond": 0.894,
               "peakMetersPerSecond": 0.9,
-              "retreatResidueColumns": 249
+              "retreatResidueColumns": 321
             }
           },
           "renderedVertexAgreement": {
@@ -1566,11 +1551,11 @@
           "physicalBackwashVelocity": {
             "implemented": true,
             "unit": "m/s",
-            "samples": 9224,
-            "activeColumns": 249,
-            "meanMetersPerSecond": 0.893,
+            "samples": 1257,
+            "activeColumns": 321,
+            "meanMetersPerSecond": 0.894,
             "peakMetersPerSecond": 0.9,
-            "retreatResidueColumns": 249
+            "retreatResidueColumns": 321
           }
         },
         "water": null,
@@ -1633,67 +1618,67 @@
           "wetBandDistanceMeters": null,
           "activeIsland": "Isla del Cuervo",
           "activeBeachIslandIndex": 0,
-          "foamActiveMeshes": 13,
+          "foamActiveMeshes": 1,
           "foamFallbackIntersections": 0,
-          "foamActiveSegments": 9224,
-          "foamSegmentCapacity": 9224,
-          "foamValidIntersections": 9224,
-          "foamIntersectionCapacity": 9224,
-          "foamGeometryVerticesChecked": 240162,
-          "foamGeometryVerticesOutsideBand": 26679,
-          "foamVerticesChecked": 1369,
+          "foamActiveSegments": 1257,
+          "foamSegmentCapacity": 1257,
+          "foamValidIntersections": 1257,
+          "foamIntersectionCapacity": 1257,
+          "foamGeometryVerticesChecked": 32708,
+          "foamGeometryVerticesOutsideBand": 2542,
+          "foamVerticesChecked": 1661,
           "foamVerticesOutsideBand": 0,
-          "foamMaxOffshoreDistanceMeters": 0.427,
+          "foamMaxOffshoreDistanceMeters": 0.581,
           "foamUpdateLastMs": 2.3,
-          "foamUpdateMaxMs": 4.8,
-          "foamBackwashSamples": 9224,
-          "foamBackwashActiveColumns": 321,
-          "foamBackwashMeanVelocityMetersPerSecond": 0.894,
+          "foamUpdateMaxMs": 5.5,
+          "foamBackwashSamples": 1257,
+          "foamBackwashActiveColumns": 401,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.895,
           "foamBackwashPeakVelocityMetersPerSecond": 0.9,
-          "foamRetreatResidueColumns": 321,
+          "foamRetreatResidueColumns": 401,
           "coastSolver": {
-            "samples": 9804,
-            "bracketFailures": 192,
-            "finiteResiduals": 9612,
-            "converged": 860,
+            "samples": 1932,
+            "bracketFailures": 219,
+            "finiteResiduals": 1713,
+            "converged": 360,
             "lastResidualMeters": 0.0013950291872646403,
-            "maxResidualMeters": 0.4465437140021381,
-            "totalMs": 98.19999999977881,
+            "maxResidualMeters": 0.37293577310507164,
+            "totalMs": 30.79999999998836,
             "lastMs": 0,
-            "maxMs": 1.1999999999825377,
+            "maxMs": 3.1999999999970896,
             "initial": {
-              "samples": 9460,
+              "samples": 1508,
               "bracketFailures": 0,
-              "finiteResiduals": 9460,
-              "converged": 743,
+              "finiteResiduals": 1508,
+              "converged": 209,
               "lastResidualMeters": 0.0013950291872646403,
-              "maxResidualMeters": 0.4465437140021381,
-              "totalMs": 95.69999999980791,
+              "maxResidualMeters": 0.37293577310507164,
+              "totalMs": 28.699999999967986,
               "lastMs": 0,
-              "maxMs": 1.1999999999825377,
-              "meanMs": 0.010116279069747137
+              "maxMs": 3.1999999999970896,
+              "meanMs": 0.019031830238705562
             },
             "animated": {
-              "samples": 344,
-              "bracketFailures": 192,
-              "finiteResiduals": 152,
-              "converged": 117,
+              "samples": 424,
+              "bracketFailures": 219,
+              "finiteResiduals": 205,
+              "converged": 151,
               "lastResidualMeters": null,
               "maxResidualMeters": 0.01516561690155488,
-              "totalMs": 2.499999999970896,
+              "totalMs": 2.1000000000203727,
               "lastMs": 0,
-              "maxMs": 0.20000000001164153,
-              "meanMs": 0.007267441860380512
+              "maxMs": 0.10000000000582077,
+              "meanMs": 0.004952830188727294
             },
-            "meanMs": 0.010016319869418483,
+            "meanMs": 0.01594202898550122,
             "physicalBackwashVelocity": {
               "implemented": true,
               "unit": "m/s",
-              "samples": 9224,
-              "activeColumns": 321,
-              "meanMetersPerSecond": 0.894,
+              "samples": 1257,
+              "activeColumns": 401,
+              "meanMetersPerSecond": 0.895,
               "peakMetersPerSecond": 0.9,
-              "retreatResidueColumns": 321
+              "retreatResidueColumns": 401
             }
           },
           "renderedVertexAgreement": {
@@ -1730,11 +1715,11 @@
           "physicalBackwashVelocity": {
             "implemented": true,
             "unit": "m/s",
-            "samples": 9224,
-            "activeColumns": 321,
-            "meanMetersPerSecond": 0.894,
+            "samples": 1257,
+            "activeColumns": 401,
+            "meanMetersPerSecond": 0.895,
             "peakMetersPerSecond": 0.9,
-            "retreatResidueColumns": 321
+            "retreatResidueColumns": 401
           }
         },
         "water": null,
@@ -1797,67 +1782,67 @@
           "wetBandDistanceMeters": null,
           "activeIsland": "Isla del Cuervo",
           "activeBeachIslandIndex": 0,
-          "foamActiveMeshes": 13,
+          "foamActiveMeshes": 1,
           "foamFallbackIntersections": 0,
-          "foamActiveSegments": 9224,
-          "foamSegmentCapacity": 9224,
-          "foamValidIntersections": 9224,
-          "foamIntersectionCapacity": 9224,
-          "foamGeometryVerticesChecked": 240162,
-          "foamGeometryVerticesOutsideBand": 26535,
-          "foamVerticesChecked": 1393,
+          "foamActiveSegments": 1257,
+          "foamSegmentCapacity": 1257,
+          "foamValidIntersections": 1257,
+          "foamIntersectionCapacity": 1257,
+          "foamGeometryVerticesChecked": 32708,
+          "foamGeometryVerticesOutsideBand": 2514,
+          "foamVerticesChecked": 1822,
           "foamVerticesOutsideBand": 0,
-          "foamMaxOffshoreDistanceMeters": 0.427,
+          "foamMaxOffshoreDistanceMeters": 0.711,
           "foamUpdateLastMs": 2.2,
-          "foamUpdateMaxMs": 4.8,
-          "foamBackwashSamples": 9224,
-          "foamBackwashActiveColumns": 369,
-          "foamBackwashMeanVelocityMetersPerSecond": 0.895,
+          "foamUpdateMaxMs": 7.4,
+          "foamBackwashSamples": 1257,
+          "foamBackwashActiveColumns": 457,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.896,
           "foamBackwashPeakVelocityMetersPerSecond": 0.9,
-          "foamRetreatResidueColumns": 369,
+          "foamRetreatResidueColumns": 457,
           "coastSolver": {
-            "samples": 9901,
-            "bracketFailures": 240,
-            "finiteResiduals": 9661,
-            "converged": 861,
+            "samples": 2021,
+            "bracketFailures": 251,
+            "finiteResiduals": 1770,
+            "converged": 372,
             "lastResidualMeters": 0.0015120169859133004,
-            "maxResidualMeters": 0.4465437140021381,
-            "totalMs": 98.69999999977881,
-            "lastMs": 0,
-            "maxMs": 1.1999999999825377,
+            "maxResidualMeters": 0.37293577310507164,
+            "totalMs": 31.80000000000291,
+            "lastMs": 0.09999999999126885,
+            "maxMs": 3.1999999999970896,
             "initial": {
-              "samples": 9509,
+              "samples": 1541,
               "bracketFailures": 0,
-              "finiteResiduals": 9509,
-              "converged": 744,
+              "finiteResiduals": 1541,
+              "converged": 210,
               "lastResidualMeters": 0.0015120169859133004,
-              "maxResidualMeters": 0.4465437140021381,
-              "totalMs": 96.0999999998021,
-              "lastMs": 0,
-              "maxMs": 1.1999999999825377,
-              "meanMs": 0.01010621516456011
+              "maxResidualMeters": 0.37293577310507164,
+              "totalMs": 29.099999999976717,
+              "lastMs": 0.09999999999126885,
+              "maxMs": 3.1999999999970896,
+              "meanMs": 0.018883841661243815
             },
             "animated": {
-              "samples": 392,
-              "bracketFailures": 240,
-              "finiteResiduals": 152,
-              "converged": 117,
-              "lastResidualMeters": null,
-              "maxResidualMeters": 0.01516561690155488,
-              "totalMs": 2.599999999976717,
+              "samples": 480,
+              "bracketFailures": 251,
+              "finiteResiduals": 229,
+              "converged": 162,
+              "lastResidualMeters": 0.03892405224874662,
+              "maxResidualMeters": 0.03892405224874662,
+              "totalMs": 2.7000000000261934,
               "lastMs": 0,
-              "maxMs": 0.20000000001164153,
-              "meanMs": 0.006632653061165094
+              "maxMs": 0.10000000000582077,
+              "meanMs": 0.00562500000005457
             },
-            "meanMs": 0.00996869003128763,
+            "meanMs": 0.01573478476002123,
             "physicalBackwashVelocity": {
               "implemented": true,
               "unit": "m/s",
-              "samples": 9224,
-              "activeColumns": 369,
-              "meanMetersPerSecond": 0.895,
+              "samples": 1257,
+              "activeColumns": 457,
+              "meanMetersPerSecond": 0.896,
               "peakMetersPerSecond": 0.9,
-              "retreatResidueColumns": 369
+              "retreatResidueColumns": 457
             }
           },
           "renderedVertexAgreement": {
@@ -1894,11 +1879,11 @@
           "physicalBackwashVelocity": {
             "implemented": true,
             "unit": "m/s",
-            "samples": 9224,
-            "activeColumns": 369,
-            "meanMetersPerSecond": 0.895,
+            "samples": 1257,
+            "activeColumns": 457,
+            "meanMetersPerSecond": 0.896,
             "peakMetersPerSecond": 0.9,
-            "retreatResidueColumns": 369
+            "retreatResidueColumns": 457
           }
         },
         "water": null,
@@ -1961,67 +1946,67 @@
           "wetBandDistanceMeters": null,
           "activeIsland": "Isla del Cuervo",
           "activeBeachIslandIndex": 0,
-          "foamActiveMeshes": 13,
+          "foamActiveMeshes": 1,
           "foamFallbackIntersections": 0,
-          "foamActiveSegments": 9224,
-          "foamSegmentCapacity": 9224,
-          "foamValidIntersections": 9224,
-          "foamIntersectionCapacity": 9224,
-          "foamGeometryVerticesChecked": 240162,
-          "foamGeometryVerticesOutsideBand": 26502,
-          "foamVerticesChecked": 1465,
+          "foamActiveSegments": 1257,
+          "foamSegmentCapacity": 1257,
+          "foamValidIntersections": 1257,
+          "foamIntersectionCapacity": 1257,
+          "foamGeometryVerticesChecked": 32708,
+          "foamGeometryVerticesOutsideBand": 2496,
+          "foamVerticesChecked": 1963,
           "foamVerticesOutsideBand": 0,
-          "foamMaxOffshoreDistanceMeters": 0.427,
-          "foamUpdateLastMs": 2.4,
-          "foamUpdateMaxMs": 4.8,
-          "foamBackwashSamples": 9224,
-          "foamBackwashActiveColumns": 385,
-          "foamBackwashMeanVelocityMetersPerSecond": 0.895,
+          "foamMaxOffshoreDistanceMeters": 0.772,
+          "foamUpdateLastMs": 2.2,
+          "foamUpdateMaxMs": 7.4,
+          "foamBackwashSamples": 1257,
+          "foamBackwashActiveColumns": 505,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.896,
           "foamBackwashPeakVelocityMetersPerSecond": 0.9,
-          "foamRetreatResidueColumns": 385,
+          "foamRetreatResidueColumns": 505,
           "coastSolver": {
-            "samples": 9934,
-            "bracketFailures": 256,
-            "finiteResiduals": 9678,
-            "converged": 862,
+            "samples": 2070,
+            "bracketFailures": 251,
+            "finiteResiduals": 1819,
+            "converged": 385,
             "lastResidualMeters": 0.0015120169859133004,
-            "maxResidualMeters": 0.4465437140021381,
-            "totalMs": 98.89999999979045,
-            "lastMs": 0,
-            "maxMs": 1.1999999999825377,
+            "maxResidualMeters": 0.37293577310507164,
+            "totalMs": 32.29999999998836,
+            "lastMs": 0.10000000000582077,
+            "maxMs": 3.1999999999970896,
             "initial": {
-              "samples": 9526,
+              "samples": 1542,
               "bracketFailures": 0,
-              "finiteResiduals": 9526,
-              "converged": 745,
+              "finiteResiduals": 1542,
+              "converged": 211,
               "lastResidualMeters": 0.0015120169859133004,
-              "maxResidualMeters": 0.4465437140021381,
-              "totalMs": 96.29999999981374,
-              "lastMs": 0,
-              "maxMs": 1.1999999999825377,
-              "meanMs": 0.010109174889755799
+              "maxResidualMeters": 0.37293577310507164,
+              "totalMs": 29.199999999982538,
+              "lastMs": 0.10000000000582077,
+              "maxMs": 3.1999999999970896,
+              "meanMs": 0.018936446173788934
             },
             "animated": {
-              "samples": 408,
-              "bracketFailures": 256,
-              "finiteResiduals": 152,
-              "converged": 117,
-              "lastResidualMeters": null,
-              "maxResidualMeters": 0.01516561690155488,
-              "totalMs": 2.599999999976717,
+              "samples": 528,
+              "bracketFailures": 251,
+              "finiteResiduals": 277,
+              "converged": 174,
+              "lastResidualMeters": 0.006353890062214873,
+              "maxResidualMeters": 0.03892405224874662,
+              "totalMs": 3.1000000000058208,
               "lastMs": 0,
-              "maxMs": 0.20000000001164153,
-              "meanMs": 0.006372549019550777
+              "maxMs": 0.10000000000582077,
+              "meanMs": 0.005871212121223145
             },
-            "meanMs": 0.009955707670605038,
+            "meanMs": 0.015603864734293893,
             "physicalBackwashVelocity": {
               "implemented": true,
               "unit": "m/s",
-              "samples": 9224,
-              "activeColumns": 385,
-              "meanMetersPerSecond": 0.895,
+              "samples": 1257,
+              "activeColumns": 505,
+              "meanMetersPerSecond": 0.896,
               "peakMetersPerSecond": 0.9,
-              "retreatResidueColumns": 385
+              "retreatResidueColumns": 505
             }
           },
           "renderedVertexAgreement": {
@@ -2058,11 +2043,11 @@
           "physicalBackwashVelocity": {
             "implemented": true,
             "unit": "m/s",
-            "samples": 9224,
-            "activeColumns": 385,
-            "meanMetersPerSecond": 0.895,
+            "samples": 1257,
+            "activeColumns": 505,
+            "meanMetersPerSecond": 0.896,
             "peakMetersPerSecond": 0.9,
-            "retreatResidueColumns": 385
+            "retreatResidueColumns": 505
           }
         },
         "water": null,
@@ -2125,67 +2110,67 @@
           "wetBandDistanceMeters": null,
           "activeIsland": "Isla del Cuervo",
           "activeBeachIslandIndex": 0,
-          "foamActiveMeshes": 13,
+          "foamActiveMeshes": 1,
           "foamFallbackIntersections": 0,
-          "foamActiveSegments": 9224,
-          "foamSegmentCapacity": 9224,
-          "foamValidIntersections": 9224,
-          "foamIntersectionCapacity": 9224,
-          "foamGeometryVerticesChecked": 240162,
-          "foamGeometryVerticesOutsideBand": 26471,
-          "foamVerticesChecked": 1572,
+          "foamActiveSegments": 1257,
+          "foamSegmentCapacity": 1257,
+          "foamValidIntersections": 1257,
+          "foamIntersectionCapacity": 1257,
+          "foamGeometryVerticesChecked": 32708,
+          "foamGeometryVerticesOutsideBand": 2391,
+          "foamVerticesChecked": 2190,
           "foamVerticesOutsideBand": 0,
-          "foamMaxOffshoreDistanceMeters": 0.427,
+          "foamMaxOffshoreDistanceMeters": 0.772,
           "foamUpdateLastMs": 2.2,
-          "foamUpdateMaxMs": 4.8,
-          "foamBackwashSamples": 9224,
-          "foamBackwashActiveColumns": 409,
-          "foamBackwashMeanVelocityMetersPerSecond": 0.895,
+          "foamUpdateMaxMs": 7.4,
+          "foamBackwashSamples": 1257,
+          "foamBackwashActiveColumns": 553,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.897,
           "foamBackwashPeakVelocityMetersPerSecond": 0.9,
-          "foamRetreatResidueColumns": 409,
+          "foamRetreatResidueColumns": 553,
           "coastSolver": {
-            "samples": 9983,
-            "bracketFailures": 280,
-            "finiteResiduals": 9703,
-            "converged": 863,
+            "samples": 2119,
+            "bracketFailures": 251,
+            "finiteResiduals": 1868,
+            "converged": 391,
             "lastResidualMeters": 0.0015120169859133004,
-            "maxResidualMeters": 0.4465437140021381,
-            "totalMs": 99.59999999977299,
-            "lastMs": 0.10000000000582077,
-            "maxMs": 1.1999999999825377,
+            "maxResidualMeters": 0.37293577310507164,
+            "totalMs": 32.49999999998545,
+            "lastMs": 0,
+            "maxMs": 3.1999999999970896,
             "initial": {
-              "samples": 9551,
+              "samples": 1543,
               "bracketFailures": 0,
-              "finiteResiduals": 9551,
-              "converged": 746,
+              "finiteResiduals": 1543,
+              "converged": 212,
               "lastResidualMeters": 0.0015120169859133004,
-              "maxResidualMeters": 0.4465437140021381,
-              "totalMs": 96.69999999980791,
-              "lastMs": 0.10000000000582077,
-              "maxMs": 1.1999999999825377,
-              "meanMs": 0.010124594283301007
+              "maxResidualMeters": 0.37293577310507164,
+              "totalMs": 29.199999999982538,
+              "lastMs": 0,
+              "maxMs": 3.1999999999970896,
+              "meanMs": 0.0189241736876102
             },
             "animated": {
-              "samples": 432,
-              "bracketFailures": 280,
-              "finiteResiduals": 152,
-              "converged": 117,
-              "lastResidualMeters": null,
-              "maxResidualMeters": 0.01516561690155488,
-              "totalMs": 2.8999999999650754,
-              "lastMs": 0.09999999997671694,
-              "maxMs": 0.20000000001164153,
-              "meanMs": 0.006712962962882119
+              "samples": 576,
+              "bracketFailures": 251,
+              "finiteResiduals": 325,
+              "converged": 179,
+              "lastResidualMeters": 0.02136995609881781,
+              "maxResidualMeters": 0.048095320618865234,
+              "totalMs": 3.3000000000029104,
+              "lastMs": 0,
+              "maxMs": 0.10000000000582077,
+              "meanMs": 0.0057291666666717195
             },
-            "meanMs": 0.009976960833394069,
+            "meanMs": 0.015337423312876568,
             "physicalBackwashVelocity": {
               "implemented": true,
               "unit": "m/s",
-              "samples": 9224,
-              "activeColumns": 409,
-              "meanMetersPerSecond": 0.895,
+              "samples": 1257,
+              "activeColumns": 553,
+              "meanMetersPerSecond": 0.897,
               "peakMetersPerSecond": 0.9,
-              "retreatResidueColumns": 409
+              "retreatResidueColumns": 553
             }
           },
           "renderedVertexAgreement": {
@@ -2222,11 +2207,11 @@
           "physicalBackwashVelocity": {
             "implemented": true,
             "unit": "m/s",
-            "samples": 9224,
-            "activeColumns": 409,
-            "meanMetersPerSecond": 0.895,
+            "samples": 1257,
+            "activeColumns": 553,
+            "meanMetersPerSecond": 0.897,
             "peakMetersPerSecond": 0.9,
-            "retreatResidueColumns": 409
+            "retreatResidueColumns": 553
           }
         },
         "water": null,
@@ -2289,67 +2274,67 @@
           "wetBandDistanceMeters": null,
           "activeIsland": "Isla del Cuervo",
           "activeBeachIslandIndex": 0,
-          "foamActiveMeshes": 13,
+          "foamActiveMeshes": 1,
           "foamFallbackIntersections": 0,
-          "foamActiveSegments": 9224,
-          "foamSegmentCapacity": 9224,
-          "foamValidIntersections": 9224,
-          "foamIntersectionCapacity": 9224,
-          "foamGeometryVerticesChecked": 240162,
-          "foamGeometryVerticesOutsideBand": 26451,
-          "foamVerticesChecked": 1661,
+          "foamActiveSegments": 1257,
+          "foamSegmentCapacity": 1257,
+          "foamValidIntersections": 1257,
+          "foamIntersectionCapacity": 1257,
+          "foamGeometryVerticesChecked": 32708,
+          "foamGeometryVerticesOutsideBand": 1959,
+          "foamVerticesChecked": 3000,
           "foamVerticesOutsideBand": 0,
-          "foamMaxOffshoreDistanceMeters": 0.698,
-          "foamUpdateLastMs": 2.2,
-          "foamUpdateMaxMs": 4.8,
-          "foamBackwashSamples": 9224,
-          "foamBackwashActiveColumns": 441,
-          "foamBackwashMeanVelocityMetersPerSecond": 0.896,
+          "foamMaxOffshoreDistanceMeters": 0.772,
+          "foamUpdateLastMs": 2,
+          "foamUpdateMaxMs": 7.4,
+          "foamBackwashSamples": 1257,
+          "foamBackwashActiveColumns": 697,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.897,
           "foamBackwashPeakVelocityMetersPerSecond": 0.9,
-          "foamRetreatResidueColumns": 441,
+          "foamRetreatResidueColumns": 697,
           "coastSolver": {
-            "samples": 10040,
-            "bracketFailures": 304,
-            "finiteResiduals": 9736,
-            "converged": 872,
+            "samples": 2264,
+            "bracketFailures": 251,
+            "finiteResiduals": 2013,
+            "converged": 516,
             "lastResidualMeters": 0.0015120169859133004,
-            "maxResidualMeters": 0.4465437140021381,
-            "totalMs": 100.49999999973807,
+            "maxResidualMeters": 0.37293577310507164,
+            "totalMs": 33.10000000002037,
             "lastMs": 0.10000000000582077,
-            "maxMs": 1.1999999999825377,
+            "maxMs": 3.1999999999970896,
             "initial": {
-              "samples": 9576,
+              "samples": 1544,
               "bracketFailures": 0,
-              "finiteResiduals": 9576,
-              "converged": 747,
+              "finiteResiduals": 1544,
+              "converged": 213,
               "lastResidualMeters": 0.0015120169859133004,
-              "maxResidualMeters": 0.4465437140021381,
-              "totalMs": 97.29999999978463,
+              "maxResidualMeters": 0.37293577310507164,
+              "totalMs": 29.29999999998836,
               "lastMs": 0.10000000000582077,
-              "maxMs": 1.1999999999825377,
-              "meanMs": 0.010160818713427801
+              "maxMs": 3.1999999999970896,
+              "meanMs": 0.018976683937816295
             },
             "animated": {
-              "samples": 464,
-              "bracketFailures": 304,
-              "finiteResiduals": 160,
-              "converged": 125,
-              "lastResidualMeters": 0.0006425696213792076,
-              "maxResidualMeters": 0.01516561690155488,
-              "totalMs": 3.199999999953434,
-              "lastMs": 0.09999999997671694,
-              "maxMs": 0.20000000001164153,
-              "meanMs": 0.006896551724037573
+              "samples": 720,
+              "bracketFailures": 251,
+              "finiteResiduals": 469,
+              "converged": 303,
+              "lastResidualMeters": 0.0024931326358937356,
+              "maxResidualMeters": 0.048095320618865234,
+              "totalMs": 3.800000000032014,
+              "lastMs": 0,
+              "maxMs": 0.10000000000582077,
+              "meanMs": 0.005277777777822242
             },
-            "meanMs": 0.01000996015933646,
+            "meanMs": 0.014620141342765182,
             "physicalBackwashVelocity": {
               "implemented": true,
               "unit": "m/s",
-              "samples": 9224,
-              "activeColumns": 441,
-              "meanMetersPerSecond": 0.896,
+              "samples": 1257,
+              "activeColumns": 697,
+              "meanMetersPerSecond": 0.897,
               "peakMetersPerSecond": 0.9,
-              "retreatResidueColumns": 441
+              "retreatResidueColumns": 697
             }
           },
           "renderedVertexAgreement": {
@@ -2386,11 +2371,11 @@
           "physicalBackwashVelocity": {
             "implemented": true,
             "unit": "m/s",
-            "samples": 9224,
-            "activeColumns": 441,
-            "meanMetersPerSecond": 0.896,
+            "samples": 1257,
+            "activeColumns": 697,
+            "meanMetersPerSecond": 0.897,
             "peakMetersPerSecond": 0.9,
-            "retreatResidueColumns": 441
+            "retreatResidueColumns": 697
           }
         },
         "water": null,
@@ -2453,67 +2438,67 @@
           "wetBandDistanceMeters": null,
           "activeIsland": "Isla del Cuervo",
           "activeBeachIslandIndex": 0,
-          "foamActiveMeshes": 13,
+          "foamActiveMeshes": 1,
           "foamFallbackIntersections": 0,
-          "foamActiveSegments": 9224,
-          "foamSegmentCapacity": 9224,
-          "foamValidIntersections": 9224,
-          "foamIntersectionCapacity": 9224,
-          "foamGeometryVerticesChecked": 240162,
-          "foamGeometryVerticesOutsideBand": 26392,
-          "foamVerticesChecked": 1977,
+          "foamActiveSegments": 1257,
+          "foamSegmentCapacity": 1257,
+          "foamValidIntersections": 1257,
+          "foamIntersectionCapacity": 1257,
+          "foamGeometryVerticesChecked": 32708,
+          "foamGeometryVerticesOutsideBand": 1503,
+          "foamVerticesChecked": 3249,
           "foamVerticesOutsideBand": 0,
           "foamMaxOffshoreDistanceMeters": 0.772,
           "foamUpdateLastMs": 2,
-          "foamUpdateMaxMs": 4.8,
-          "foamBackwashSamples": 9224,
-          "foamBackwashActiveColumns": 529,
-          "foamBackwashMeanVelocityMetersPerSecond": 0.896,
+          "foamUpdateMaxMs": 7.4,
+          "foamBackwashSamples": 1257,
+          "foamBackwashActiveColumns": 722,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.886,
           "foamBackwashPeakVelocityMetersPerSecond": 0.9,
-          "foamRetreatResidueColumns": 529,
+          "foamRetreatResidueColumns": 721,
           "coastSolver": {
-            "samples": 10129,
-            "bracketFailures": 304,
-            "finiteResiduals": 9825,
-            "converged": 893,
+            "samples": 2417,
+            "bracketFailures": 251,
+            "finiteResiduals": 2166,
+            "converged": 644,
             "lastResidualMeters": 0.0015120169859133004,
-            "maxResidualMeters": 0.4465437140021381,
-            "totalMs": 101.49999999967986,
-            "lastMs": 0.09999999997671694,
-            "maxMs": 1.1999999999825377,
+            "maxResidualMeters": 0.37293577310507164,
+            "totalMs": 33.70000000001164,
+            "lastMs": 0,
+            "maxMs": 3.1999999999970896,
             "initial": {
-              "samples": 9577,
+              "samples": 1545,
               "bracketFailures": 0,
-              "finiteResiduals": 9577,
-              "converged": 748,
+              "finiteResiduals": 1545,
+              "converged": 214,
               "lastResidualMeters": 0.0015120169859133004,
-              "maxResidualMeters": 0.4465437140021381,
-              "totalMs": 97.39999999976135,
-              "lastMs": 0.09999999997671694,
-              "maxMs": 1.1999999999825377,
-              "meanMs": 0.010170199436124188
+              "maxResidualMeters": 0.37293577310507164,
+              "totalMs": 29.29999999998836,
+              "lastMs": 0,
+              "maxMs": 3.1999999999970896,
+              "meanMs": 0.018964401294490847
             },
             "animated": {
-              "samples": 552,
-              "bracketFailures": 304,
-              "finiteResiduals": 248,
-              "converged": 145,
-              "lastResidualMeters": 0.023827765913275678,
+              "samples": 872,
+              "bracketFailures": 251,
+              "finiteResiduals": 621,
+              "converged": 430,
+              "lastResidualMeters": 0.002532772917435283,
               "maxResidualMeters": 0.048095320618865234,
-              "totalMs": 4.099999999918509,
+              "totalMs": 4.400000000023283,
               "lastMs": 0,
-              "maxMs": 0.20000000001164153,
-              "meanMs": 0.00742753623173643
+              "maxMs": 0.10000000000582077,
+              "meanMs": 0.005045871559659729
             },
-            "meanMs": 0.010020732550072057,
+            "meanMs": 0.013942904426980407,
             "physicalBackwashVelocity": {
               "implemented": true,
               "unit": "m/s",
-              "samples": 9224,
-              "activeColumns": 529,
-              "meanMetersPerSecond": 0.896,
+              "samples": 1257,
+              "activeColumns": 722,
+              "meanMetersPerSecond": 0.886,
               "peakMetersPerSecond": 0.9,
-              "retreatResidueColumns": 529
+              "retreatResidueColumns": 721
             }
           },
           "renderedVertexAgreement": {
@@ -2550,11 +2535,11 @@
           "physicalBackwashVelocity": {
             "implemented": true,
             "unit": "m/s",
-            "samples": 9224,
-            "activeColumns": 529,
-            "meanMetersPerSecond": 0.896,
+            "samples": 1257,
+            "activeColumns": 722,
+            "meanMetersPerSecond": 0.886,
             "peakMetersPerSecond": 0.9,
-            "retreatResidueColumns": 529
+            "retreatResidueColumns": 721
           }
         },
         "water": null,
@@ -2594,2125 +2579,7 @@
     "bootFailed": false,
     "bodyClass": "intro-open",
     "loadingText": "Mundo preparado.",
-    "loadingHelp": null,
-    "resourceGate": {
-      "ready": true,
-      "checkedAt": "2026-12-01T19:56:53.668Z",
-      "resources": {
-        "engineReady": true,
-        "gltfImporterReady": true,
-        "protagonistReady": true,
-        "npcRoster": {
-          "requiredWarriors": 3,
-          "readyWarriors": 3,
-          "requiredCivilians": 2,
-          "readyCivilians": 2,
-          "lowMemoryNpcBudget": false,
-          "ready": true
-        },
-        "fauna": {
-          "required": true,
-          "state": "ready-before-entry",
-          "requested": 3,
-          "loaded": 3,
-          "loadedGulls": 5
-        },
-        "soundEffects": {
-          "total": 38,
-          "ready": 38,
-          "failed": 0,
-          "pending": 0,
-          "status": "ready",
-          "requiredForEntry": true
-        },
-        "music": {
-          "results": [
-            {
-              "label": "música del menú",
-              "ready": true,
-              "readyState": 4
-            },
-            {
-              "label": "música de partida",
-              "ready": true,
-              "readyState": 4
-            }
-          ],
-          "menuReady": true,
-          "gameplayReady": true,
-          "status": "ready",
-          "streaming": true,
-          "decodedToAudioBuffer": false,
-          "requiredForEntry": true
-        },
-        "scene": {
-          "status": "ready",
-          "waitingItemsAfter": 0,
-          "meshes": 5102,
-          "firstFrameRendered": true
-        },
-        "coast": {
-          "schema": 2,
-          "status": "ready",
-          "budgetMs": 60000,
-          "islandIndex": 0,
-          "stages": [
-            {
-              "name": "syncActiveBeachIsland",
-              "status": "complete",
-              "durationMs": 0.1,
-              "error": null
-            },
-            {
-              "name": "syncActiveTidalFoamIsland",
-              "status": "complete",
-              "durationMs": 0.2,
-              "error": null
-            },
-            {
-              "name": "syncNordicWaterReflectionIsland",
-              "status": "complete",
-              "durationMs": 61.9,
-              "error": null
-            }
-          ],
-          "waits": [
-            {
-              "label": "costa y rompiente 1/13",
-              "durationMs": 0.3,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "costa y rompiente 2/13",
-              "durationMs": 2.7,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "costa y rompiente 3/13",
-              "durationMs": 5.7,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "costa y rompiente 4/13",
-              "durationMs": 6,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "costa y rompiente 5/13",
-              "durationMs": 4,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "costa y rompiente 6/13",
-              "durationMs": 0.9,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "costa y rompiente 7/13",
-              "durationMs": 1.3,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "costa y rompiente 8/13",
-              "durationMs": 2.7,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "costa y rompiente 9/13",
-              "durationMs": 0.4,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "costa y rompiente 10/13",
-              "durationMs": 0.4,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "costa y rompiente 11/13",
-              "durationMs": 0.5,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "costa y rompiente 12/13",
-              "durationMs": 1,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "costa y rompiente 13/13",
-              "durationMs": 0.7,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "shaders costeros 3/53",
-              "durationMs": 2.5,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "shaders costeros 6/53",
-              "durationMs": 0.5,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "shaders costeros 9/53",
-              "durationMs": 4.4,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "shaders costeros 12/53",
-              "durationMs": 12.7,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "shaders costeros 15/53",
-              "durationMs": 13.9,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "shaders costeros 18/53",
-              "durationMs": 15.8,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "shaders costeros 21/53",
-              "durationMs": 16.2,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "shaders costeros 24/53",
-              "durationMs": 16.3,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "shaders costeros 27/53",
-              "durationMs": 16.3,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "shaders costeros 30/53",
-              "durationMs": 16.2,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "shaders costeros 33/53",
-              "durationMs": 16.2,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "shaders costeros 36/53",
-              "durationMs": 16.3,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "shaders costeros 39/53",
-              "durationMs": 16,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "shaders costeros 42/53",
-              "durationMs": 16.2,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "shaders costeros 45/53",
-              "durationMs": 16.3,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "shaders costeros 48/53",
-              "durationMs": 16.3,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "shaders costeros 51/53",
-              "durationMs": 16.4,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "después de syncActiveBeachIsland",
-              "durationMs": 15.9,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "después de syncActiveTidalFoamIsland",
-              "durationMs": 16.5,
-              "reason": "animation-frame"
-            },
-            {
-              "label": "después de syncNordicWaterReflectionIsland",
-              "durationMs": 283.6,
-              "reason": "animation-frame"
-            }
-          ],
-          "checks": {
-            "seabed": {
-              "label": "Fondo marino",
-              "ready": true,
-              "reason": null,
-              "type": "cf",
-              "enabled": true
-            },
-            "beach": {
-              "label": "Playa",
-              "ready": true,
-              "reason": null,
-              "type": "Object",
-              "enabled": null
-            },
-            "foam": {
-              "label": "Espuma",
-              "ready": true,
-              "reason": null,
-              "type": "cf",
-              "enabled": true
-            },
-            "reflection": {
-              "label": "Reflejo",
-              "ready": true,
-              "reason": null,
-              "meshCount": 183,
-              "shaderCompile": "ready"
-            },
-            "allReady": true
-          },
-          "errors": [],
-          "deadlineExceeded": false,
-          "shaderCompile": {
-            "status": "ready",
-            "parallelExtensionSupported": false,
-            "materialCount": 30,
-            "compiledCount": 30,
-            "failedMaterials": [],
-            "durationMs": 391.8,
-            "attempts": 1,
-            "maxAttempts": 3,
-            "timeoutMs": 9000
-          },
-          "startedAt": 56704.399999999994,
-          "updatedAt": 60031.100000000006,
-          "prebuiltIslands": 13,
-          "coastalMaterialCount": 53,
-          "coastalMaterialsCompiled": 53,
-          "coastalShaderWarmupMs": 409.9,
-          "prebuildDurationMs": 2837.7,
-          "reflectionOriginalLevel": 0.78,
-          "reflectionOriginalRefreshRate": 8,
-          "reflectionTemporarilyDisabled": false,
-          "elapsedMs": 3326.7,
-          "timeoutReason": null,
-          "diagnosticSummary": []
-        },
-        "frameDiagnostics": {
-          "enabled": true,
-          "supportedTypes": [
-            "long-animation-frame",
-            "longtask"
-          ],
-          "unsupportedTypes": [],
-          "maxDurationMs": 22003.9,
-          "entries": [
-            {
-              "type": "longtask",
-              "startTimeMs": 55649.5,
-              "durationMs": 93,
-              "blockingDurationMs": 0,
-              "renderStartMs": 0,
-              "styleAndLayoutStartMs": 0,
-              "scripts": [],
-              "attribution": [
-                {
-                  "name": "unknown",
-                  "containerType": "window",
-                  "containerName": "",
-                  "containerId": "",
-                  "containerSrc": ""
-                }
-              ]
-            },
-            {
-              "type": "longtask",
-              "startTimeMs": 55743.3,
-              "durationMs": 721,
-              "blockingDurationMs": 0,
-              "renderStartMs": 0,
-              "styleAndLayoutStartMs": 0,
-              "scripts": [],
-              "attribution": [
-                {
-                  "name": "unknown",
-                  "containerType": "window",
-                  "containerName": "",
-                  "containerId": "",
-                  "containerSrc": ""
-                }
-              ]
-            },
-            {
-              "type": "longtask",
-              "startTimeMs": 56481.2,
-              "durationMs": 195,
-              "blockingDurationMs": 0,
-              "renderStartMs": 0,
-              "styleAndLayoutStartMs": 0,
-              "scripts": [],
-              "attribution": [
-                {
-                  "name": "unknown",
-                  "containerType": "window",
-                  "containerName": "",
-                  "containerId": "",
-                  "containerSrc": ""
-                }
-              ]
-            },
-            {
-              "type": "longtask",
-              "startTimeMs": 56701.4,
-              "durationMs": 317,
-              "blockingDurationMs": 0,
-              "renderStartMs": 0,
-              "styleAndLayoutStartMs": 0,
-              "scripts": [],
-              "attribution": [
-                {
-                  "name": "unknown",
-                  "containerType": "window",
-                  "containerName": "",
-                  "containerId": "",
-                  "containerSrc": ""
-                }
-              ]
-            },
-            {
-              "type": "longtask",
-              "startTimeMs": 57019.2,
-              "durationMs": 208,
-              "blockingDurationMs": 0,
-              "renderStartMs": 0,
-              "styleAndLayoutStartMs": 0,
-              "scripts": [],
-              "attribution": [
-                {
-                  "name": "unknown",
-                  "containerType": "window",
-                  "containerName": "",
-                  "containerId": "",
-                  "containerSrc": ""
-                }
-              ]
-            },
-            {
-              "type": "longtask",
-              "startTimeMs": 57229.1,
-              "durationMs": 174,
-              "blockingDurationMs": 0,
-              "renderStartMs": 0,
-              "styleAndLayoutStartMs": 0,
-              "scripts": [],
-              "attribution": [
-                {
-                  "name": "unknown",
-                  "containerType": "window",
-                  "containerName": "",
-                  "containerId": "",
-                  "containerSrc": ""
-                }
-              ]
-            },
-            {
-              "type": "long-animation-frame",
-              "startTimeMs": 56701.4,
-              "durationMs": 525.9,
-              "blockingDurationMs": 475.8,
-              "renderStartMs": 57019.2,
-              "styleAndLayoutStartMs": 57226.6,
-              "scripts": [
-                {
-                  "sourceURL": "",
-                  "sourceFunctionName": "",
-                  "invoker": "TimerHandler:setTimeout",
-                  "invokerType": "user-callback",
-                  "durationMs": 317.7,
-                  "forcedStyleAndLayoutDurationMs": 0
-                },
-                {
-                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
-                  "sourceFunctionName": "",
-                  "invoker": "FrameRequestCallback",
-                  "invokerType": "user-callback",
-                  "durationMs": 207.2,
-                  "forcedStyleAndLayoutDurationMs": 0
-                }
-              ],
-              "attribution": []
-            },
-            {
-              "type": "longtask",
-              "startTimeMs": 57409.1,
-              "durationMs": 212,
-              "blockingDurationMs": 0,
-              "renderStartMs": 0,
-              "styleAndLayoutStartMs": 0,
-              "scripts": [],
-              "attribution": [
-                {
-                  "name": "unknown",
-                  "containerType": "window",
-                  "containerName": "",
-                  "containerId": "",
-                  "containerSrc": ""
-                }
-              ]
-            },
-            {
-              "type": "long-animation-frame",
-              "startTimeMs": 57227.7,
-              "durationMs": 176.1,
-              "blockingDurationMs": 125.9,
-              "renderStartMs": 57229.1,
-              "styleAndLayoutStartMs": 57403.8,
-              "scripts": [
-                {
-                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
-                  "sourceFunctionName": "",
-                  "invoker": "FrameRequestCallback",
-                  "invokerType": "user-callback",
-                  "durationMs": 174.4,
-                  "forcedStyleAndLayoutDurationMs": 0
-                }
-              ],
-              "attribution": []
-            },
-            {
-              "type": "longtask",
-              "startTimeMs": 57625.9,
-              "durationMs": 197,
-              "blockingDurationMs": 0,
-              "renderStartMs": 0,
-              "styleAndLayoutStartMs": 0,
-              "scripts": [],
-              "attribution": [
-                {
-                  "name": "unknown",
-                  "containerType": "window",
-                  "containerName": "",
-                  "containerId": "",
-                  "containerSrc": ""
-                }
-              ]
-            },
-            {
-              "type": "long-animation-frame",
-              "startTimeMs": 57403.9,
-              "durationMs": 216.7,
-              "blockingDurationMs": 161.7,
-              "renderStartMs": 57409.1,
-              "styleAndLayoutStartMs": 57620.2,
-              "scripts": [
-                {
-                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
-                  "sourceFunctionName": "",
-                  "invoker": "FrameRequestCallback",
-                  "invokerType": "user-callback",
-                  "durationMs": 210.9,
-                  "forcedStyleAndLayoutDurationMs": 0
-                }
-              ],
-              "attribution": []
-            },
-            {
-              "type": "longtask",
-              "startTimeMs": 57826.6,
-              "durationMs": 219,
-              "blockingDurationMs": 0,
-              "renderStartMs": 0,
-              "styleAndLayoutStartMs": 0,
-              "scripts": [],
-              "attribution": [
-                {
-                  "name": "unknown",
-                  "containerType": "window",
-                  "containerName": "",
-                  "containerId": "",
-                  "containerSrc": ""
-                }
-              ]
-            },
-            {
-              "type": "long-animation-frame",
-              "startTimeMs": 57621.2,
-              "durationMs": 202.2,
-              "blockingDurationMs": 147.5,
-              "renderStartMs": 57625.9,
-              "styleAndLayoutStartMs": 57822.8,
-              "scripts": [
-                {
-                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
-                  "sourceFunctionName": "",
-                  "invoker": "FrameRequestCallback",
-                  "invokerType": "user-callback",
-                  "durationMs": 196.6,
-                  "forcedStyleAndLayoutDurationMs": 0
-                }
-              ],
-              "attribution": []
-            },
-            {
-              "type": "longtask",
-              "startTimeMs": 58046.9,
-              "durationMs": 219,
-              "blockingDurationMs": 0,
-              "renderStartMs": 0,
-              "styleAndLayoutStartMs": 0,
-              "scripts": [],
-              "attribution": [
-                {
-                  "name": "unknown",
-                  "containerType": "window",
-                  "containerName": "",
-                  "containerId": "",
-                  "containerSrc": ""
-                }
-              ]
-            },
-            {
-              "type": "long-animation-frame",
-              "startTimeMs": 57823.8,
-              "durationMs": 222.6,
-              "blockingDurationMs": 169.8,
-              "renderStartMs": 57826.6,
-              "styleAndLayoutStartMs": 58046.3,
-              "scripts": [
-                {
-                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
-                  "sourceFunctionName": "",
-                  "invoker": "FrameRequestCallback",
-                  "invokerType": "user-callback",
-                  "durationMs": 219.5,
-                  "forcedStyleAndLayoutDurationMs": 0
-                }
-              ],
-              "attribution": []
-            },
-            {
-              "type": "longtask",
-              "startTimeMs": 58266.9,
-              "durationMs": 233,
-              "blockingDurationMs": 0,
-              "renderStartMs": 0,
-              "styleAndLayoutStartMs": 0,
-              "scripts": [],
-              "attribution": [
-                {
-                  "name": "unknown",
-                  "containerType": "window",
-                  "containerName": "",
-                  "containerId": "",
-                  "containerSrc": ""
-                }
-              ]
-            },
-            {
-              "type": "long-animation-frame",
-              "startTimeMs": 58046.5,
-              "durationMs": 219.7,
-              "blockingDurationMs": 169.4,
-              "renderStartMs": 58047,
-              "styleAndLayoutStartMs": 58265.9,
-              "scripts": [
-                {
-                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
-                  "sourceFunctionName": "",
-                  "invoker": "FrameRequestCallback",
-                  "invokerType": "user-callback",
-                  "durationMs": 218.8,
-                  "forcedStyleAndLayoutDurationMs": 0
-                }
-              ],
-              "attribution": []
-            },
-            {
-              "type": "longtask",
-              "startTimeMs": 58502,
-              "durationMs": 136,
-              "blockingDurationMs": 0,
-              "renderStartMs": 0,
-              "styleAndLayoutStartMs": 0,
-              "scripts": [],
-              "attribution": [
-                {
-                  "name": "unknown",
-                  "containerType": "window",
-                  "containerName": "",
-                  "containerId": "",
-                  "containerSrc": ""
-                }
-              ]
-            },
-            {
-              "type": "long-animation-frame",
-              "startTimeMs": 58266.6,
-              "durationMs": 233.3,
-              "blockingDurationMs": 183,
-              "renderStartMs": 58266.9,
-              "styleAndLayoutStartMs": 58499.5,
-              "scripts": [
-                {
-                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
-                  "sourceFunctionName": "",
-                  "invoker": "FrameRequestCallback",
-                  "invokerType": "user-callback",
-                  "durationMs": 232.3,
-                  "forcedStyleAndLayoutDurationMs": 0
-                }
-              ],
-              "attribution": []
-            },
-            {
-              "type": "longtask",
-              "startTimeMs": 58639,
-              "durationMs": 119,
-              "blockingDurationMs": 0,
-              "renderStartMs": 0,
-              "styleAndLayoutStartMs": 0,
-              "scripts": [],
-              "attribution": [
-                {
-                  "name": "unknown",
-                  "containerType": "window",
-                  "containerName": "",
-                  "containerId": "",
-                  "containerSrc": ""
-                }
-              ]
-            },
-            {
-              "type": "long-animation-frame",
-              "startTimeMs": 58500.1,
-              "durationMs": 138.5,
-              "blockingDurationMs": 86.8,
-              "renderStartMs": 58502,
-              "styleAndLayoutStartMs": 58638.6,
-              "scripts": [
-                {
-                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
-                  "sourceFunctionName": "",
-                  "invoker": "FrameRequestCallback",
-                  "invokerType": "user-callback",
-                  "durationMs": 136.5,
-                  "forcedStyleAndLayoutDurationMs": 0
-                }
-              ],
-              "attribution": []
-            },
-            {
-              "type": "longtask",
-              "startTimeMs": 58758.6,
-              "durationMs": 129,
-              "blockingDurationMs": 0,
-              "renderStartMs": 0,
-              "styleAndLayoutStartMs": 0,
-              "scripts": [],
-              "attribution": [
-                {
-                  "name": "unknown",
-                  "containerType": "window",
-                  "containerName": "",
-                  "containerId": "",
-                  "containerSrc": ""
-                }
-              ]
-            },
-            {
-              "type": "long-animation-frame",
-              "startTimeMs": 58638.8,
-              "durationMs": 119.5,
-              "blockingDurationMs": 69.5,
-              "renderStartMs": 58639,
-              "styleAndLayoutStartMs": 58758.3,
-              "scripts": [
-                {
-                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
-                  "sourceFunctionName": "",
-                  "invoker": "FrameRequestCallback",
-                  "invokerType": "user-callback",
-                  "durationMs": 119.3,
-                  "forcedStyleAndLayoutDurationMs": 0
-                }
-              ],
-              "attribution": []
-            },
-            {
-              "type": "longtask",
-              "startTimeMs": 58888.3,
-              "durationMs": 124,
-              "blockingDurationMs": 0,
-              "renderStartMs": 0,
-              "styleAndLayoutStartMs": 0,
-              "scripts": [],
-              "attribution": [
-                {
-                  "name": "unknown",
-                  "containerType": "window",
-                  "containerName": "",
-                  "containerId": "",
-                  "containerSrc": ""
-                }
-              ]
-            },
-            {
-              "type": "long-animation-frame",
-              "startTimeMs": 58758.5,
-              "durationMs": 129.4,
-              "blockingDurationMs": 79.3,
-              "renderStartMs": 58758.6,
-              "styleAndLayoutStartMs": 58887.9,
-              "scripts": [
-                {
-                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
-                  "sourceFunctionName": "",
-                  "invoker": "FrameRequestCallback",
-                  "invokerType": "user-callback",
-                  "durationMs": 129.2,
-                  "forcedStyleAndLayoutDurationMs": 0
-                }
-              ],
-              "attribution": []
-            },
-            {
-              "type": "longtask",
-              "startTimeMs": 59013.1,
-              "durationMs": 119,
-              "blockingDurationMs": 0,
-              "renderStartMs": 0,
-              "styleAndLayoutStartMs": 0,
-              "scripts": [],
-              "attribution": [
-                {
-                  "name": "unknown",
-                  "containerType": "window",
-                  "containerName": "",
-                  "containerId": "",
-                  "containerSrc": ""
-                }
-              ]
-            },
-            {
-              "type": "longtask",
-              "startTimeMs": 59132.6,
-              "durationMs": 127,
-              "blockingDurationMs": 0,
-              "renderStartMs": 0,
-              "styleAndLayoutStartMs": 0,
-              "scripts": [],
-              "attribution": [
-                {
-                  "name": "unknown",
-                  "containerType": "window",
-                  "containerName": "",
-                  "containerId": "",
-                  "containerSrc": ""
-                }
-              ]
-            },
-            {
-              "type": "long-animation-frame",
-              "startTimeMs": 58888.1,
-              "durationMs": 124.7,
-              "blockingDurationMs": 74.6,
-              "renderStartMs": 58888.3,
-              "styleAndLayoutStartMs": 59012.4,
-              "scripts": [
-                {
-                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
-                  "sourceFunctionName": "",
-                  "invoker": "FrameRequestCallback",
-                  "invokerType": "user-callback",
-                  "durationMs": 124,
-                  "forcedStyleAndLayoutDurationMs": 0
-                }
-              ],
-              "attribution": []
-            },
-            {
-              "type": "long-animation-frame",
-              "startTimeMs": 59013,
-              "durationMs": 119.3,
-              "blockingDurationMs": 69.1,
-              "renderStartMs": 59013.1,
-              "styleAndLayoutStartMs": 59132.3,
-              "scripts": [
-                {
-                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
-                  "sourceFunctionName": "",
-                  "invoker": "FrameRequestCallback",
-                  "invokerType": "user-callback",
-                  "durationMs": 118.8,
-                  "forcedStyleAndLayoutDurationMs": 0
-                }
-              ],
-              "attribution": []
-            },
-            {
-              "type": "long-animation-frame",
-              "startTimeMs": 59132.6,
-              "durationMs": 127.9,
-              "blockingDurationMs": 77.9,
-              "renderStartMs": 59132.6,
-              "styleAndLayoutStartMs": 59260.5,
-              "scripts": [
-                {
-                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
-                  "sourceFunctionName": "",
-                  "invoker": "FrameRequestCallback",
-                  "invokerType": "user-callback",
-                  "durationMs": 127.7,
-                  "forcedStyleAndLayoutDurationMs": 0
-                }
-              ],
-              "attribution": []
-            },
-            {
-              "type": "longtask",
-              "startTimeMs": 59575.6,
-              "durationMs": 455,
-              "blockingDurationMs": 0,
-              "renderStartMs": 0,
-              "styleAndLayoutStartMs": 0,
-              "scripts": [],
-              "attribution": [
-                {
-                  "name": "unknown",
-                  "containerType": "window",
-                  "containerName": "",
-                  "containerId": "",
-                  "containerSrc": ""
-                }
-              ]
-            },
-            {
-              "type": "long-animation-frame",
-              "startTimeMs": 59559.3,
-              "durationMs": 471.2,
-              "blockingDurationMs": 404.9,
-              "renderStartMs": 59575.6,
-              "styleAndLayoutStartMs": 60030.5,
-              "scripts": [
-                {
-                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
-                  "sourceFunctionName": "",
-                  "invoker": "FrameRequestCallback",
-                  "invokerType": "user-callback",
-                  "durationMs": 454.8,
-                  "forcedStyleAndLayoutDurationMs": 0
-                }
-              ],
-              "attribution": []
-            },
-            {
-              "type": "longtask",
-              "startTimeMs": 60151,
-              "durationMs": 118,
-              "blockingDurationMs": 0,
-              "renderStartMs": 0,
-              "styleAndLayoutStartMs": 0,
-              "scripts": [],
-              "attribution": [
-                {
-                  "name": "unknown",
-                  "containerType": "window",
-                  "containerName": "",
-                  "containerId": "",
-                  "containerSrc": ""
-                }
-              ]
-            },
-            {
-              "type": "long-animation-frame",
-              "startTimeMs": 60142.7,
-              "durationMs": 128.6,
-              "blockingDurationMs": 70.2,
-              "renderStartMs": 60269.1,
-              "styleAndLayoutStartMs": 60271.3,
-              "scripts": [
-                {
-                  "sourceURL": "http://127.0.0.1:4175/assets/vendor/babylon.js",
-                  "sourceFunctionName": "e",
-                  "invoker": "XMLHttpRequest.onreadystatechange",
-                  "invokerType": "event-listener",
-                  "durationMs": 116.6,
-                  "forcedStyleAndLayoutDurationMs": 0
-                }
-              ],
-              "attribution": []
-            },
-            {
-              "type": "longtask",
-              "startTimeMs": 60284.2,
-              "durationMs": 337,
-              "blockingDurationMs": 0,
-              "renderStartMs": 0,
-              "styleAndLayoutStartMs": 0,
-              "scripts": [],
-              "attribution": [
-                {
-                  "name": "unknown",
-                  "containerType": "window",
-                  "containerName": "",
-                  "containerId": "",
-                  "containerSrc": ""
-                }
-              ]
-            },
-            {
-              "type": "long-animation-frame",
-              "startTimeMs": 60278.4,
-              "durationMs": 344.9,
-              "blockingDurationMs": 289.1,
-              "renderStartMs": 60621.5,
-              "styleAndLayoutStartMs": 60622.8,
-              "scripts": [
-                {
-                  "sourceURL": "http://127.0.0.1:4175/assets/vendor/babylon.js",
-                  "sourceFunctionName": "e",
-                  "invoker": "XMLHttpRequest.onreadystatechange",
-                  "invokerType": "event-listener",
-                  "durationMs": 335.2,
-                  "forcedStyleAndLayoutDurationMs": 0
-                }
-              ],
-              "attribution": []
-            },
-            {
-              "type": "longtask",
-              "startTimeMs": 60750.7,
-              "durationMs": 96,
-              "blockingDurationMs": 0,
-              "renderStartMs": 0,
-              "styleAndLayoutStartMs": 0,
-              "scripts": [],
-              "attribution": [
-                {
-                  "name": "unknown",
-                  "containerType": "window",
-                  "containerName": "",
-                  "containerId": "",
-                  "containerSrc": ""
-                }
-              ]
-            },
-            {
-              "type": "long-animation-frame",
-              "startTimeMs": 60744.2,
-              "durationMs": 121.8,
-              "blockingDurationMs": 64.5,
-              "renderStartMs": 60847.9,
-              "styleAndLayoutStartMs": 60866,
-              "scripts": [
-                {
-                  "sourceURL": "http://127.0.0.1:4175/assets/vendor/babylon.js",
-                  "sourceFunctionName": "e",
-                  "invoker": "XMLHttpRequest.onreadystatechange",
-                  "invokerType": "event-listener",
-                  "durationMs": 85,
-                  "forcedStyleAndLayoutDurationMs": 0
-                },
-                {
-                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
-                  "sourceFunctionName": "",
-                  "invoker": "FrameRequestCallback",
-                  "invokerType": "user-callback",
-                  "durationMs": 17.9,
-                  "forcedStyleAndLayoutDurationMs": 0
-                }
-              ],
-              "attribution": []
-            },
-            {
-              "type": "longtask",
-              "startTimeMs": 61061,
-              "durationMs": 1334,
-              "blockingDurationMs": 0,
-              "renderStartMs": 0,
-              "styleAndLayoutStartMs": 0,
-              "scripts": [],
-              "attribution": [
-                {
-                  "name": "unknown",
-                  "containerType": "window",
-                  "containerName": "",
-                  "containerId": "",
-                  "containerSrc": ""
-                }
-              ]
-            },
-            {
-              "type": "long-animation-frame",
-              "startTimeMs": 61054.7,
-              "durationMs": 1340.8,
-              "blockingDurationMs": 1284.5,
-              "renderStartMs": 61061,
-              "styleAndLayoutStartMs": 62395.4,
-              "scripts": [
-                {
-                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
-                  "sourceFunctionName": "",
-                  "invoker": "FrameRequestCallback",
-                  "invokerType": "user-callback",
-                  "durationMs": 1334.4,
-                  "forcedStyleAndLayoutDurationMs": 0
-                }
-              ],
-              "attribution": []
-            }
-          ]
-        },
-        "world": {
-          "islands": 13,
-          "grassClumps": 102502,
-          "grassBatches": 16,
-          "grassIslandsPrebuilt": 13,
-          "profile": "quality"
-        },
-        "audioRequiredForEntry": true,
-        "noDeferredWorldContentChecks": {
-          "npcRoster": true,
-          "fauna": true,
-          "coast": true,
-          "grass": true,
-          "soundEffects": true,
-          "music": true,
-          "scene": true
-        },
-        "noDeferredWorldContent": true
-      },
-      "failures": [],
-      "coastalReferenceMode": false,
-      "startupTimeline": {
-        "firstFrameAt": "2026-12-01T19:56:19.957Z",
-        "firstFrameElapsedMs": 25500.9,
-        "gameStartedAt": null,
-        "gameStartElapsedMs": null,
-        "maxFrameMs": 3956.4,
-        "postFirstFrameSamples": 29,
-        "tasks": [
-          {
-            "name": "Modelo forestal · Roble PBR 2K",
-            "durationMs": 268.7,
-            "status": "ready",
-            "detail": {
-              "bytes": 1811640,
-              "materials": 1,
-              "textures": 3,
-              "sourceMeshes": 1,
-              "templateMeshes": 1,
-              "source": "Innerscene CC0 shared-instancing"
-            },
-            "at": "2026-12-01T19:56:08.638Z"
-          },
-          {
-            "name": "Modelo forestal · Pino silvestre",
-            "durationMs": 326.3,
-            "status": "ready",
-            "detail": {
-              "bytes": 2105648,
-              "materials": 2,
-              "textures": 2,
-              "sourceMeshes": 18,
-              "templateMeshes": 2,
-              "source": "Innerscene CC0 shared-instancing"
-            },
-            "at": "2026-12-01T19:56:08.694Z"
-          },
-          {
-            "name": "Modelo forestal · Pícea de Noruega",
-            "durationMs": 336.7,
-            "status": "ready",
-            "detail": {
-              "bytes": 2073360,
-              "materials": 2,
-              "textures": 2,
-              "sourceMeshes": 94,
-              "templateMeshes": 2,
-              "source": "Innerscene CC0 shared-instancing"
-            },
-            "at": "2026-12-01T19:56:08.705Z"
-          },
-          {
-            "name": "Modelos completos del bosque",
-            "durationMs": 337.9,
-            "status": "ready",
-            "detail": {
-              "species": [
-                "pine",
-                "spruce",
-                "oak"
-              ],
-              "loaded": 3,
-              "source": "Innerscene CC0"
-            },
-            "at": "2026-12-01T19:56:08.705Z"
-          },
-          {
-            "name": "Plantación inicial de bosque",
-            "durationMs": 262.2,
-            "status": "ready",
-            "detail": {
-              "placed": 73,
-              "relocated": 14,
-              "skipped": 0,
-              "minGapMeters": 6.5,
-              "treeCount": 73,
-              "rockPlacement": {
-                "placed": 59,
-                "relocated": 38,
-                "skipped": 47
-              }
-            },
-            "at": "2026-12-01T19:56:08.968Z"
-          },
-          {
-            "name": "Hierba 3D · archipiélago completo",
-            "durationMs": 3805.2,
-            "status": "ready",
-            "detail": {
-              "clumps": 102502,
-              "batches": 16,
-              "islands": 13,
-              "visibleBatches": 4,
-              "profile": "quality",
-              "wind": "gpu-vertex-displacement"
-            },
-            "at": "2026-12-01T19:56:15.557Z"
-          },
-          {
-            "name": "Geometría de costa inicial",
-            "durationMs": 4108.1,
-            "status": "ready",
-            "detail": {
-              "islandIndex": -2,
-              "beachReady": false,
-              "foamMeshes": 0
-            },
-            "at": "2026-12-01T19:56:21.152Z"
-          },
-          {
-            "name": "GLB caballeros y aldeanos",
-            "durationMs": 26002.8,
-            "status": "ready",
-            "detail": {
-              "requiredWarriors": 3,
-              "readyWarriors": 3,
-              "requiredCivilians": 2,
-              "readyCivilians": 2,
-              "lowMemoryNpcBudget": false,
-              "ready": true
-            },
-            "at": "2026-12-01T19:56:47.158Z"
-          },
-          {
-            "name": "GLB protagonista",
-            "durationMs": 30114.3,
-            "status": "finished",
-            "detail": {
-              "modelReady": true
-            },
-            "at": "2026-12-01T19:56:47.158Z"
-          },
-          {
-            "name": "Efectos de sonido",
-            "durationMs": 0,
-            "status": "ready",
-            "detail": {
-              "total": 38,
-              "ready": 38,
-              "failed": 0,
-              "pending": 0,
-              "status": "ready"
-            },
-            "at": "2026-12-01T19:56:47.159Z"
-          },
-          {
-            "name": "Bandas sonoras streaming",
-            "durationMs": 0.1,
-            "status": "ready",
-            "detail": {
-              "menu": {
-                "label": "música del menú",
-                "ready": true,
-                "readyState": 4
-              },
-              "gameplay": {
-                "label": "música de partida",
-                "ready": true,
-                "readyState": 4
-              },
-              "decodedToAudioBuffer": false
-            },
-            "at": "2026-12-01T19:56:47.159Z"
-          },
-          {
-            "name": "Costa, rompiente y reflejos de la isla inicial",
-            "durationMs": 3326.8,
-            "status": "ready",
-            "detail": {
-              "schema": 2,
-              "status": "ready",
-              "budgetMs": 60000,
-              "islandIndex": 0,
-              "stages": [
-                {
-                  "name": "syncActiveBeachIsland",
-                  "status": "complete",
-                  "durationMs": 0.1,
-                  "error": null
-                },
-                {
-                  "name": "syncActiveTidalFoamIsland",
-                  "status": "complete",
-                  "durationMs": 0.2,
-                  "error": null
-                },
-                {
-                  "name": "syncNordicWaterReflectionIsland",
-                  "status": "complete",
-                  "durationMs": 61.9,
-                  "error": null
-                }
-              ],
-              "waits": [
-                {
-                  "label": "costa y rompiente 1/13",
-                  "durationMs": 0.3,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "costa y rompiente 2/13",
-                  "durationMs": 2.7,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "costa y rompiente 3/13",
-                  "durationMs": 5.7,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "costa y rompiente 4/13",
-                  "durationMs": 6,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "costa y rompiente 5/13",
-                  "durationMs": 4,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "costa y rompiente 6/13",
-                  "durationMs": 0.9,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "costa y rompiente 7/13",
-                  "durationMs": 1.3,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "costa y rompiente 8/13",
-                  "durationMs": 2.7,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "costa y rompiente 9/13",
-                  "durationMs": 0.4,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "costa y rompiente 10/13",
-                  "durationMs": 0.4,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "costa y rompiente 11/13",
-                  "durationMs": 0.5,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "costa y rompiente 12/13",
-                  "durationMs": 1,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "costa y rompiente 13/13",
-                  "durationMs": 0.7,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "shaders costeros 3/53",
-                  "durationMs": 2.5,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "shaders costeros 6/53",
-                  "durationMs": 0.5,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "shaders costeros 9/53",
-                  "durationMs": 4.4,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "shaders costeros 12/53",
-                  "durationMs": 12.7,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "shaders costeros 15/53",
-                  "durationMs": 13.9,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "shaders costeros 18/53",
-                  "durationMs": 15.8,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "shaders costeros 21/53",
-                  "durationMs": 16.2,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "shaders costeros 24/53",
-                  "durationMs": 16.3,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "shaders costeros 27/53",
-                  "durationMs": 16.3,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "shaders costeros 30/53",
-                  "durationMs": 16.2,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "shaders costeros 33/53",
-                  "durationMs": 16.2,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "shaders costeros 36/53",
-                  "durationMs": 16.3,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "shaders costeros 39/53",
-                  "durationMs": 16,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "shaders costeros 42/53",
-                  "durationMs": 16.2,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "shaders costeros 45/53",
-                  "durationMs": 16.3,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "shaders costeros 48/53",
-                  "durationMs": 16.3,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "shaders costeros 51/53",
-                  "durationMs": 16.4,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "después de syncActiveBeachIsland",
-                  "durationMs": 15.9,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "después de syncActiveTidalFoamIsland",
-                  "durationMs": 16.5,
-                  "reason": "animation-frame"
-                },
-                {
-                  "label": "después de syncNordicWaterReflectionIsland",
-                  "durationMs": 283.6,
-                  "reason": "animation-frame"
-                }
-              ],
-              "checks": {
-                "seabed": {
-                  "label": "Fondo marino",
-                  "ready": true,
-                  "reason": null,
-                  "type": "cf",
-                  "enabled": true
-                },
-                "beach": {
-                  "label": "Playa",
-                  "ready": true,
-                  "reason": null,
-                  "type": "Object",
-                  "enabled": null
-                },
-                "foam": {
-                  "label": "Espuma",
-                  "ready": true,
-                  "reason": null,
-                  "type": "cf",
-                  "enabled": true
-                },
-                "reflection": {
-                  "label": "Reflejo",
-                  "ready": true,
-                  "reason": null,
-                  "meshCount": 183,
-                  "shaderCompile": "ready"
-                },
-                "allReady": true
-              },
-              "errors": [],
-              "deadlineExceeded": false,
-              "shaderCompile": {
-                "status": "ready",
-                "parallelExtensionSupported": false,
-                "materialCount": 30,
-                "compiledCount": 30,
-                "failedMaterials": [],
-                "durationMs": 391.8,
-                "attempts": 1,
-                "maxAttempts": 3,
-                "timeoutMs": 9000
-              },
-              "startedAt": 56704.399999999994,
-              "updatedAt": 60031.100000000006,
-              "prebuiltIslands": 13,
-              "coastalMaterialCount": 53,
-              "coastalMaterialsCompiled": 53,
-              "coastalShaderWarmupMs": 409.9,
-              "prebuildDurationMs": 2837.7,
-              "reflectionOriginalLevel": 0.78,
-              "reflectionOriginalRefreshRate": 8,
-              "reflectionTemporarilyDisabled": false,
-              "elapsedMs": 3326.7,
-              "timeoutReason": null,
-              "diagnosticSummary": []
-            },
-            "at": "2026-12-01T19:56:50.486Z"
-          },
-          {
-            "name": "Fauna GLB deer #0",
-            "durationMs": 133.4,
-            "status": "ready",
-            "detail": {
-              "island": 0
-            },
-            "at": "2026-12-01T19:56:50.723Z"
-          },
-          {
-            "name": "Fauna GLB wolf #1",
-            "durationMs": 350.8,
-            "status": "ready",
-            "detail": {
-              "island": 0
-            },
-            "at": "2026-12-01T19:56:51.075Z"
-          },
-          {
-            "name": "Fauna GLB stag #2",
-            "durationMs": 62.8,
-            "status": "ready",
-            "detail": {
-              "island": 0
-            },
-            "at": "2026-12-01T19:56:51.140Z"
-          },
-          {
-            "name": "Fauna GLB · cola completa",
-            "durationMs": 652.9,
-            "status": "complete",
-            "detail": {
-              "loaded": 3,
-              "requested": 3,
-              "compressedBytes": 2098916
-            },
-            "at": "2026-12-01T19:56:51.140Z"
-          },
-          {
-            "name": "Fauna terrestre y gaviotas",
-            "durationMs": 918.5,
-            "status": "ready",
-            "detail": {
-              "requested": 3,
-              "loaded": 3,
-              "loadedGulls": 5
-            },
-            "at": "2026-12-01T19:56:51.405Z"
-          },
-          {
-            "name": "Piscinas de humo ambiental",
-            "durationMs": 104.4,
-            "status": "ready",
-            "detail": {
-              "emitters": 13,
-              "puffs": 31,
-              "batchEmitters": 2
-            },
-            "at": "2026-12-01T19:56:51.510Z"
-          },
-          {
-            "name": "Auditoría inicial de asentamientos",
-            "durationMs": 215.5,
-            "status": "ready",
-            "detail": {
-              "structures": 39,
-              "repaired": 9,
-              "hiddenUnsafe": 0,
-              "autoRegistered": 0
-            },
-            "at": "2026-12-01T19:56:51.732Z"
-          },
-          {
-            "name": "Lista inicial de reflejos nórdicos",
-            "durationMs": 0.1,
-            "status": "ready",
-            "detail": {
-              "islandIndex": 0,
-              "reflectedMeshes": 183
-            },
-            "at": "2026-12-01T19:56:51.732Z"
-          },
-          {
-            "name": "Shaders, texturas y escena",
-            "durationMs": 1927.4,
-            "status": "ready",
-            "detail": {
-              "waitingItemsBefore": 0,
-              "waitingItemsAfter": 0
-            },
-            "at": "2026-12-01T19:56:53.664Z"
-          }
-        ],
-        "longFrames": [
-          {
-            "elapsedMs": 1251.3,
-            "anchor": "first-frame",
-            "frameMs": 3956.4,
-            "task": "GLB caballeros y aldeanos",
-            "phase": "not started"
-          },
-          {
-            "elapsedMs": 1350.9,
-            "anchor": "first-frame",
-            "frameMs": 43.7,
-            "task": "GLB caballeros y aldeanos",
-            "phase": "not started"
-          },
-          {
-            "elapsedMs": 1426.7,
-            "anchor": "first-frame",
-            "frameMs": 75.8,
-            "task": "GLB caballeros y aldeanos",
-            "phase": "not started"
-          },
-          {
-            "elapsedMs": 1458.8,
-            "anchor": "first-frame",
-            "frameMs": 32.1,
-            "task": "GLB caballeros y aldeanos",
-            "phase": "not started"
-          },
-          {
-            "elapsedMs": 1560.8,
-            "anchor": "first-frame",
-            "frameMs": 26.1,
-            "task": "GLB caballeros y aldeanos",
-            "phase": "not started"
-          },
-          {
-            "elapsedMs": 1665.8,
-            "anchor": "first-frame",
-            "frameMs": 105,
-            "task": "GLB caballeros y aldeanos",
-            "phase": "not started"
-          },
-          {
-            "elapsedMs": 1730.3,
-            "anchor": "first-frame",
-            "frameMs": 64.5,
-            "task": "GLB caballeros y aldeanos",
-            "phase": "not started"
-          },
-          {
-            "elapsedMs": 1759.3,
-            "anchor": "first-frame",
-            "frameMs": 29,
-            "task": "GLB caballeros y aldeanos",
-            "phase": "not started"
-          },
-          {
-            "elapsedMs": 1935.7,
-            "anchor": "first-frame",
-            "frameMs": 123,
-            "task": "GLB caballeros y aldeanos",
-            "phase": "not started"
-          },
-          {
-            "elapsedMs": 2054.6,
-            "anchor": "first-frame",
-            "frameMs": 118.9,
-            "task": "GLB caballeros y aldeanos",
-            "phase": "not started"
-          },
-          {
-            "elapsedMs": 2636.9,
-            "anchor": "first-frame",
-            "frameMs": 582.3,
-            "task": "GLB caballeros y aldeanos",
-            "phase": "not started"
-          },
-          {
-            "elapsedMs": 2837.6,
-            "anchor": "first-frame",
-            "frameMs": 195,
-            "task": "GLB caballeros y aldeanos",
-            "phase": "not started"
-          },
-          {
-            "elapsedMs": 3458.2,
-            "anchor": "first-frame",
-            "frameMs": 620.6,
-            "task": "GLB caballeros y aldeanos",
-            "phase": "not started"
-          },
-          {
-            "elapsedMs": 4130.8,
-            "anchor": "first-frame",
-            "frameMs": 672.6,
-            "task": "GLB caballeros y aldeanos",
-            "phase": "not started"
-          }
-        ],
-        "glbTimings": [
-          {
-            "model": "Árbol 3D · Roble PBR 2K",
-            "stage": "importación Babylon",
-            "durationMs": 235,
-            "bytes": 1811640,
-            "ok": true,
-            "at": "2026-12-01T19:56:08.634Z"
-          },
-          {
-            "model": "Árbol 3D · Pino silvestre",
-            "stage": "importación Babylon",
-            "durationMs": 277,
-            "bytes": 2105648,
-            "ok": true,
-            "at": "2026-12-01T19:56:08.684Z"
-          },
-          {
-            "model": "Árbol 3D · Pícea de Noruega",
-            "stage": "importación Babylon",
-            "durationMs": 262,
-            "bytes": 2073360,
-            "ok": true,
-            "at": "2026-12-01T19:56:08.696Z"
-          },
-          {
-            "model": "Vikingo",
-            "stage": "importación Babylon",
-            "durationMs": 826,
-            "bytes": 14068192,
-            "ok": true,
-            "at": "2026-12-01T19:56:22.540Z"
-          },
-          {
-            "model": "Vikingo",
-            "stage": "montaje y rig",
-            "durationMs": 52,
-            "bytes": 14068192,
-            "ok": true,
-            "at": "2026-12-01T19:56:22.593Z"
-          },
-          {
-            "model": "El caballero acorazado",
-            "stage": "importación Babylon",
-            "durationMs": 1897,
-            "bytes": 14617576,
-            "ok": true,
-            "at": "2026-12-01T19:56:23.645Z"
-          },
-          {
-            "model": "Caballero VillageGuard0_0",
-            "stage": "instanciación y montaje",
-            "durationMs": 440,
-            "bytes": 14617576,
-            "ok": true,
-            "at": "2026-12-01T19:56:24.086Z"
-          },
-          {
-            "model": "Caballero VillageGuard0_1",
-            "stage": "instanciación y montaje",
-            "durationMs": 280,
-            "bytes": 14617576,
-            "ok": true,
-            "at": "2026-12-01T19:56:24.381Z"
-          },
-          {
-            "model": "Caballero VillageGuard0_2",
-            "stage": "instanciación y montaje",
-            "durationMs": 294,
-            "bytes": 14617576,
-            "ok": true,
-            "at": "2026-12-01T19:56:24.688Z"
-          },
-          {
-            "model": "El modelo independiente de los aldeanos",
-            "stage": "importación Babylon",
-            "durationMs": 21630,
-            "bytes": 11354468,
-            "ok": true,
-            "at": "2026-12-01T19:56:46.348Z"
-          },
-          {
-            "model": "Aldeano Villager_0_0",
-            "stage": "instanciación y montaje",
-            "durationMs": 569,
-            "bytes": 11354468,
-            "ok": true,
-            "at": "2026-12-01T19:56:46.917Z"
-          },
-          {
-            "model": "Aldeano Villager_0_1",
-            "stage": "instanciación y montaje",
-            "durationMs": 195,
-            "bytes": 11354468,
-            "ok": true,
-            "at": "2026-12-01T19:56:47.132Z"
-          },
-          {
-            "model": "Vikingo",
-            "stage": "espera total de protagonista",
-            "durationMs": 30114,
-            "bytes": 14068192,
-            "ok": true,
-            "at": "2026-12-01T19:56:47.158Z"
-          },
-          {
-            "model": "Fauna deer",
-            "stage": "importación Babylon",
-            "durationMs": 103,
-            "bytes": 709100,
-            "ok": true,
-            "at": "2026-12-01T19:56:50.702Z"
-          },
-          {
-            "model": "Fauna wolf",
-            "stage": "importación Babylon",
-            "durationMs": 279,
-            "bytes": 652324,
-            "ok": true,
-            "at": "2026-12-01T19:56:51.013Z"
-          },
-          {
-            "model": "Fauna stag",
-            "stage": "importación Babylon",
-            "durationMs": 29,
-            "bytes": 737492,
-            "ok": true,
-            "at": "2026-12-01T19:56:51.127Z"
-          },
-          {
-            "model": "Gaviotas",
-            "stage": "importación Babylon",
-            "durationMs": 56,
-            "bytes": 3547104,
-            "ok": true,
-            "at": "2026-12-01T19:56:51.247Z"
-          }
-        ],
-        "activeTask": "idle"
-      }
-    },
-    "backgroundModels": {
-      "startedAt": "2026-12-01T19:56:47.159Z",
-      "npc": "blocking-required",
-      "fauna": "ready-before-entry",
-      "order": "NPC obligatorios antes de liberar la campaña; fauna ambiental diferida tras worldReady"
-    },
-    "startupHandoff": {
-      "phase": "world-ready",
-      "startedAt": 63225.79999999999,
-      "updatedAt": 64041.899999999994,
-      "error": null,
-      "spatialIndexReady": true,
-      "spatialIndexDurationMs": 804.3
-    },
-    "coastWarmup": {
-      "schema": 2,
-      "status": "ready",
-      "budgetMs": 60000,
-      "islandIndex": 0,
-      "stages": [
-        {
-          "name": "syncActiveBeachIsland",
-          "status": "complete",
-          "durationMs": 0.1,
-          "error": null
-        },
-        {
-          "name": "syncActiveTidalFoamIsland",
-          "status": "complete",
-          "durationMs": 0.2,
-          "error": null
-        },
-        {
-          "name": "syncNordicWaterReflectionIsland",
-          "status": "complete",
-          "durationMs": 61.9,
-          "error": null
-        }
-      ],
-      "waits": [
-        {
-          "label": "costa y rompiente 1/13",
-          "durationMs": 0.3,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "costa y rompiente 2/13",
-          "durationMs": 2.7,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "costa y rompiente 3/13",
-          "durationMs": 5.7,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "costa y rompiente 4/13",
-          "durationMs": 6,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "costa y rompiente 5/13",
-          "durationMs": 4,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "costa y rompiente 6/13",
-          "durationMs": 0.9,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "costa y rompiente 7/13",
-          "durationMs": 1.3,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "costa y rompiente 8/13",
-          "durationMs": 2.7,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "costa y rompiente 9/13",
-          "durationMs": 0.4,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "costa y rompiente 10/13",
-          "durationMs": 0.4,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "costa y rompiente 11/13",
-          "durationMs": 0.5,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "costa y rompiente 12/13",
-          "durationMs": 1,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "costa y rompiente 13/13",
-          "durationMs": 0.7,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "shaders costeros 3/53",
-          "durationMs": 2.5,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "shaders costeros 6/53",
-          "durationMs": 0.5,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "shaders costeros 9/53",
-          "durationMs": 4.4,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "shaders costeros 12/53",
-          "durationMs": 12.7,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "shaders costeros 15/53",
-          "durationMs": 13.9,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "shaders costeros 18/53",
-          "durationMs": 15.8,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "shaders costeros 21/53",
-          "durationMs": 16.2,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "shaders costeros 24/53",
-          "durationMs": 16.3,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "shaders costeros 27/53",
-          "durationMs": 16.3,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "shaders costeros 30/53",
-          "durationMs": 16.2,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "shaders costeros 33/53",
-          "durationMs": 16.2,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "shaders costeros 36/53",
-          "durationMs": 16.3,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "shaders costeros 39/53",
-          "durationMs": 16,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "shaders costeros 42/53",
-          "durationMs": 16.2,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "shaders costeros 45/53",
-          "durationMs": 16.3,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "shaders costeros 48/53",
-          "durationMs": 16.3,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "shaders costeros 51/53",
-          "durationMs": 16.4,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "después de syncActiveBeachIsland",
-          "durationMs": 15.9,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "después de syncActiveTidalFoamIsland",
-          "durationMs": 16.5,
-          "reason": "animation-frame"
-        },
-        {
-          "label": "después de syncNordicWaterReflectionIsland",
-          "durationMs": 283.6,
-          "reason": "animation-frame"
-        }
-      ],
-      "checks": {
-        "seabed": {
-          "label": "Fondo marino",
-          "ready": true,
-          "reason": null,
-          "type": "cf",
-          "enabled": true
-        },
-        "beach": {
-          "label": "Playa",
-          "ready": true,
-          "reason": null,
-          "type": "Object",
-          "enabled": null
-        },
-        "foam": {
-          "label": "Espuma",
-          "ready": true,
-          "reason": null,
-          "type": "cf",
-          "enabled": true
-        },
-        "reflection": {
-          "label": "Reflejo",
-          "ready": true,
-          "reason": null,
-          "meshCount": 183,
-          "shaderCompile": "ready"
-        },
-        "allReady": true
-      },
-      "errors": [],
-      "deadlineExceeded": false,
-      "shaderCompile": {
-        "status": "ready",
-        "parallelExtensionSupported": false,
-        "materialCount": 30,
-        "compiledCount": 30,
-        "failedMaterials": [],
-        "durationMs": 391.8,
-        "attempts": 1,
-        "maxAttempts": 3,
-        "timeoutMs": 9000
-      },
-      "startedAt": 56704.399999999994,
-      "updatedAt": 60031.100000000006,
-      "prebuiltIslands": 13,
-      "coastalMaterialCount": 53,
-      "coastalMaterialsCompiled": 53,
-      "coastalShaderWarmupMs": 409.9,
-      "prebuildDurationMs": 2837.7,
-      "reflectionOriginalLevel": 0.78,
-      "reflectionOriginalRefreshRate": 8,
-      "reflectionTemporarilyDisabled": false,
-      "elapsedMs": 3326.7,
-      "timeoutReason": null,
-      "diagnosticSummary": []
-    },
-    "sceneWarmup": {
-      "profile": "quality",
-      "status": "ready",
-      "durationMs": 1927.4,
-      "waitingItemsBefore": 0,
-      "waitingItemsAfter": 0,
-      "blocking": true,
-      "warmupFrames": 2
-    }
+    "loadingHelp": null
   },
   "gameplay": {
     "gameRunning": true,
@@ -4923,46 +2790,6 @@
         "resourceType": "media"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
-        "method": "GET",
-        "resourceType": "media"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
-        "method": "GET",
-        "resourceType": "media"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
-        "method": "GET",
-        "resourceType": "media"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
-        "method": "GET",
-        "resourceType": "media"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
-        "method": "GET",
-        "resourceType": "media"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
-        "method": "GET",
-        "resourceType": "media"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
-        "method": "GET",
-        "resourceType": "media"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
-        "method": "GET",
-        "resourceType": "media"
-      },
-      {
         "url": "http://127.0.0.1:4175/assets/audio/gameplay/the_weight_of_empire.mp3",
         "method": "GET",
         "resourceType": "media"
@@ -4980,17 +2807,17 @@
         "statusText": "OK"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves02.ogg",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves01.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves02.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves02.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
@@ -5005,19 +2832,9 @@
         "statusText": "Partial Content"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/stone01.ogg",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/gravel.ogg",
         "status": 200,
         "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/stone01.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/gravel.ogg",
@@ -5025,22 +2842,22 @@
         "statusText": "Partial Content"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/stone01.ogg",
         "status": 200,
         "statusText": "OK"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/stone01.ogg",
         "status": 206,
         "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
+        "status": 200,
+        "statusText": "OK"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood02.ogg",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood03.ogg",
         "status": 200,
         "statusText": "OK"
       },
@@ -5051,6 +2868,16 @@
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood03.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood03.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
@@ -5058,16 +2885,6 @@
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
         "status": 200,
         "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
-        "status": 206,
-        "statusText": "Partial Content"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
@@ -5085,7 +2902,17 @@
         "statusText": "OK"
       },
       {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
         "status": 206,
         "statusText": "Partial Content"
       },
@@ -5111,26 +2938,6 @@
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
@@ -5141,6 +2948,26 @@
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_000.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
@@ -5168,46 +2995,6 @@
         "url": "http://127.0.0.1:4175/assets/audio/gameplay/the_weight_of_empire.mp3",
         "status": 200,
         "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
-        "status": 206,
-        "statusText": "Partial Content"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/gameplay/the_weight_of_empire.mp3",
@@ -5246,7 +3033,7 @@
         "type": "camera-observation-plus-physical-guard-routes",
         "cameraObservations": 13,
         "physicalRoutes": 13,
-        "physicalRouteComplete": true,
+        "physicalRouteComplete": false,
         "route": [
           {
             "islandIndex": 0,
@@ -5428,12 +3215,12 @@
       "status": "incomplete",
       "summary": "Sól registra hierba, draw calls y tiempos de actualización/render. No declara cobertura por isla si el motor solo entrega totales globales.",
       "readings": {
-        "grassInstances": 102502,
+        "grassInstances": 102584,
         "grassBatches": 16,
         "drawCalls": null,
         "worldUpdateMs": 0,
-        "renderCpuMs": 48.5,
-        "frameTimeP95Ms": 83.4,
+        "renderCpuMs": 44.2,
+        "frameTimeP95Ms": 365,
         "perIslandGrass": [
           {
             "islandIndex": 0,
@@ -5519,13 +3306,13 @@
       "missing": [
         "No hay contador de draw calls válido.",
         "La cobertura de hierba por isla no está expuesta; el contador global no demuestra las 13 zonas.",
-        "El p95 de 83.40 ms procede de Chromium/SwiftShader; no permite diagnosticar los FPS de la GPU física del móvil."
+        "El p95 de 365.00 ms procede de Chromium/SwiftShader; no permite diagnosticar los FPS de la GPU física del móvil."
       ],
       "patrol": {
         "type": "camera-observation-plus-physical-guard-routes",
         "cameraObservations": 13,
         "physicalRoutes": 13,
-        "physicalRouteComplete": true,
+        "physicalRouteComplete": false,
         "route": [
           {
             "islandIndex": 0,
@@ -5703,8 +3490,8 @@
       "id": "ulf",
       "name": "Ulf",
       "specialization": "Física y cimentación",
-      "severity": "ok",
-      "status": "measured",
+      "severity": "unknown",
+      "status": "incomplete",
       "summary": "Ulf compara las medidas de apoyo con la tolerancia de 2 cm y valida que los defensores recorren físicamente los tramos asignados a cada isla.",
       "readings": {
         "structuresMeasured": 68,
@@ -5858,8 +3645,8 @@
             "islandIndex": 4,
             "name": "IslandGarrisonOutpost_4",
             "kind": "IslandGarrisonOutpost",
-            "x": 146.15,
-            "z": -134.85,
+            "x": 144.65,
+            "z": -134.1,
             "measurements": {
               "anchorErrorMeters": 0
             },
@@ -5870,8 +3657,8 @@
             "islandIndex": 5,
             "name": "IslandGarrisonOutpost_5",
             "kind": "IslandGarrisonOutpost",
-            "x": -144.12,
-            "z": -129.62,
+            "x": -141.87,
+            "z": -125.12,
             "measurements": {
               "anchorErrorMeters": 0
             },
@@ -6930,15 +4717,17 @@
           }
         ],
         "movementSupported": true,
-        "physicalRouteComplete": true
+        "physicalRouteComplete": false
       },
       "issues": [],
-      "missing": [],
+      "missing": [
+        "La locomoción está expuesta, pero no se completó el recorrido físico de ida y vuelta en las 13 islas."
+      ],
       "patrol": {
         "type": "camera-observation-plus-physical-guard-routes",
         "cameraObservations": 13,
         "physicalRoutes": 13,
-        "physicalRouteComplete": true,
+        "physicalRouteComplete": false,
         "route": [
           {
             "islandIndex": 0,
@@ -7121,7 +4910,7 @@
       "summary": "Týr consulta el inventario disponible. No etiqueta actividades como ausentes sin un catálogo oficial de actividades esperadas.",
       "readings": {
         "activityCount": null,
-        "inventoryCount": 2637,
+        "inventoryCount": 2583,
         "islandCount": 13
       },
       "issues": [],
@@ -7132,7 +4921,7 @@
         "type": "camera-observation-plus-physical-guard-routes",
         "cameraObservations": 13,
         "physicalRoutes": 13,
-        "physicalRouteComplete": true,
+        "physicalRouteComplete": false,
         "route": [
           {
             "islandIndex": 0,
@@ -7317,6 +5106,103 @@
   ],
   "consoleErrors": [],
   "pageErrors": [],
-  "failures": [],
-  "verdict": "partial"
+  "failures": [
+    {
+      "phase": "physical-npc-route",
+      "islandIndex": 5,
+      "route": {
+        "islandIndex": 5,
+        "island": "Isla de las Cenizas",
+        "accepted": false,
+        "status": "unavailable",
+        "actualIslandIndex": null,
+        "start": null,
+        "startOnLand": null,
+        "attempts": [
+          {
+            "npcId": "VillageGuardIsland_5",
+            "start": {
+              "x": -140.26646716485607,
+              "z": -124.89851604704637
+            },
+            "actualIslandIndex": 5,
+            "startOnLand": true,
+            "reason": "No hay una ruta local transitable desde esta posición.",
+            "planner": {
+              "exploredNodes": 1,
+              "edgeChecks": 8,
+              "blockedEdges": 8,
+              "offIslandCandidates": 0
+            }
+          }
+        ],
+        "reason": "Ningún defensor de esta isla tiene una ruta de ida y vuelta transitable."
+      }
+    },
+    {
+      "phase": "physical-npc-route",
+      "islandIndex": 9,
+      "route": {
+        "islandIndex": 9,
+        "island": "Skjoldheim",
+        "accepted": false,
+        "status": "unavailable",
+        "actualIslandIndex": null,
+        "start": null,
+        "startOnLand": null,
+        "attempts": [
+          {
+            "npcId": "VillageGuardIsland_9",
+            "start": {
+              "x": 464.8601568632195,
+              "z": 97.82780927879462
+            },
+            "actualIslandIndex": 9,
+            "startOnLand": true,
+            "reason": "No hay una ruta local transitable desde esta posición.",
+            "planner": {
+              "exploredNodes": 1,
+              "edgeChecks": 8,
+              "blockedEdges": 8,
+              "offIslandCandidates": 0
+            }
+          }
+        ],
+        "reason": "Ningún defensor de esta isla tiene una ruta de ida y vuelta transitable."
+      }
+    },
+    {
+      "phase": "physical-npc-route",
+      "islandIndex": 10,
+      "route": {
+        "islandIndex": 10,
+        "island": "Isla de los Juramentos",
+        "accepted": false,
+        "status": "unavailable",
+        "actualIslandIndex": null,
+        "start": null,
+        "startOnLand": null,
+        "attempts": [
+          {
+            "npcId": "VillageGuardIsland_10",
+            "start": {
+              "x": -464.2359578036118,
+              "z": -312.05674926966236
+            },
+            "actualIslandIndex": 10,
+            "startOnLand": true,
+            "reason": "No hay una ruta local transitable desde esta posición.",
+            "planner": {
+              "exploredNodes": 1,
+              "edgeChecks": 8,
+              "blockedEdges": 8,
+              "offIslandCandidates": 0
+            }
+          }
+        ],
+        "reason": "Ningún defensor de esta isla tiene una ruta de ida y vuelta transitable."
+      }
+    }
+  ],
+  "verdict": "issues-found"
 }
