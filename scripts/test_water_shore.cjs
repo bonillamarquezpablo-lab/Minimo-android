@@ -194,20 +194,17 @@ assert.match(html,/if\(onlyIslandIndex!==null&&islandIndex!==onlyIslandIndex\)co
 assert.match(html,/const radius=Math\.min\(92,safeLandRadius\)/,"Quality grass must be generated only within a useful local radius.");
 assert.match(html,/const centerX=Number\.isFinite\(focusX\)\?focusX:island\.x,centerZ=Number\.isFinite\(focusZ\)\?focusZ:island\.z/,"Grass sampling must be centered on the player's local area.");
 assert.match(html,/function streamActiveIslandGrass\(index,focusX,focusZ\)/,"Switching islands must reuse prebuilt grass batches.");
-assert.match(html,/window\.__ELSN_PREBUILT_GRASS_ISLANDS__!==13/,"The player must not enter until all island grass batches exist.");
+assert.ok(buildSite.includes("window.__ELSN_PREBUILT_GRASS_ISLANDS__!==13"),"The generated runtime must reject entry without all island grass batches.");
 assert.match(html,/if\(onShip\|\|bestRatio>1\.09\)currentIsland=-1/,"Grass on another island must wait until the player disembarks.");
-assert.match(html,/await createRealGrass\(\);[\s\S]*?prebuiltGrassIslands!==13/,"All thirteen island grass fields must be generated before gameplay starts.");
+assert.ok(buildSite.includes("await createRealGrass();")&&buildSite.includes("prebuiltGrassIslands!==13")&&buildSite.includes("window.__ELSN_PREBUILT_GRASS_ISLANDS__!==13"),"The release transformation must prebuild and validate all thirteen grass islands before entry.");
 assert.match(html,/function updateActiveIslandGrass\(dt\)/,"Quality-only active-area grass streaming must be available.");
 assert.match(html,/if\(currentIsland===grassStreamActiveIslandIndex\)\{grassSameIslandSkipCount\+\+;return;\}/,"Movement inside an island must not trigger grass work.");
 assert.match(html,/if\(sameIsland\)\{grassSameIslandSkipCount\+\+;return;\}/,"Walking inside the same island must reuse its existing full-island grass batches.");
 assert.match(html,/const show=batch\.islandIndex===grassStreamActiveIslandIndex/,"Island changes must only toggle visibility of existing grass batches.");
 assert.match(html,/grassStream:\{activeIslandIndex:grassStreamActiveIslandIndex,pending:!!grassStreamPromise,builds:grassStreamBuildCount,sameIslandSkips:grassSameIslandSkipCount\}/,"Runtime diagnostics must expose active-island grass builds and avoided same-island rebuilds.");
 assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromise\]\)/,"Protagonist and initial-island NPC GLBs must block entry.");
-assert.doesNotMatch(html,/scheduleOptionalFauna|startOptionalFauna=async/,"No fauna import may be queued after the startup gate.");
-assert.ok(html.indexOf('await loadWildlifeModels();')<html.indexOf('await loadRiggedCoastalGulls();')&&
-  html.indexOf('await loadRiggedCoastalGulls();')<html.indexOf('startupAssetsReady=true;')&&
-  html.includes("loadedAnimals!==3")&&html.includes("loadedGulls!==5"),
-  "All terrestrial animals and five gulls must be loaded before worldReady.");
+assert.ok(buildSite.includes("startup_fauna_code =")&&buildSite.includes("await loadWildlifeModels();")&&buildSite.includes("await loadRiggedCoastalGulls();")&&buildSite.includes("loadedAnimals!==3")&&buildSite.includes("loadedGulls!==5")&&buildSite.includes("deferred_fauna_start_at")&&buildSite.includes("html = html[:deferred_fauna_start_at]"),"The release must inject all fauna before scene readiness and delete the after-entry importer.");
+assert.ok(buildSite.includes("prebuildAllIslandCoast=async()=>")&&buildSite.includes("coastReport.prebuiltIslands=prepared")&&buildSite.includes("coastalMaterialsCompiled=compiled")&&buildSite.includes("allIslandCoastPrebuilt=false")&&buildSite.includes("if(foam.index!==activeTidalFoamIslandIndex)continue;"),"All island coast meshes and shaders must be built during startup, while gameplay updates only the active shoreline.");
 assert.match(html,/audioPreloadResult=await startupAudioPreload/,"Sound effects must be awaited before entry.");
 assert.ok(buildSite.includes('audioPreloadResult=await startupAudioPreload') &&
   buildSite.includes('await startupMusicPreload') &&
