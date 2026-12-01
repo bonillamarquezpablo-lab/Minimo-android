@@ -78,7 +78,7 @@ assert.ok(html.includes("window.__ELSN_INITIAL_COAST_WARMUP__=coastReport")&&
   'All three initial coastal preparation routines must run and be measured before world entry, with the coast-specific fallback handled separately.');
 
 assert.ok(html.includes("coastCompileGeneration=0")&&
-  html.includes("attempts:0,maxAttempts:2,timeoutMs:4000")&&
+  html.includes("attempts:0,maxAttempts:3,timeoutMs:9000")&&
   html.includes("Promise.race([compileWork,timeoutWork])")&&
   html.includes("coastCompilePromise=null")&&
   html.includes("compileState.status='deferred'")&&
