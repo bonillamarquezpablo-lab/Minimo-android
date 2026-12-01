@@ -1,0 +1,2548 @@
+{
+  "schema": 1,
+  "project": "EL SIN NOMBRE",
+  "level": 1,
+  "mode": "test-only-camera-observation-and-physical-guard-routes",
+  "startedAt": "2026-12-01T19:34:55.740Z",
+  "finishedAt": "2026-12-01T19:36:05.327Z",
+  "build": null,
+  "renderer": "Chromium headless + ANGLE SwiftShader",
+  "query": "?test=1",
+  "run": {
+    "id": "46727796114",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/46727796114",
+    "branch": "271/merge",
+    "sha": "e74c0947753ca89028c61d1bc171bd097b3910bd"
+  },
+  "world": {
+    "expectedIslands": 13,
+    "observedIslands": 0,
+    "visitedIslands": 0,
+    "observationMode": "camera-observation",
+    "physicalRouteMode": "real-guard-local-out-and-back-sequential",
+    "physicalRouteSupported": false,
+    "physicalRouteTested": false,
+    "physicalRouteComplete": false,
+    "physicalRoutes": [],
+    "islands": []
+  },
+  "startup": {
+    "worldReady": false,
+    "bootFailed": true,
+    "bodyClass": "booting boot-failed",
+    "loadingText": "No se ha podido preparar el mundo.",
+    "loadingHelp": "El arranque se ha detenido. Pulsa REINTENTAR para volver a cargar la partida guardada. Detalle técnico: Babylon.js se descargó, pero el juego falló al construir la escena: RECURSO OBLIGATORIO: barrera final de carga · hay recursos del mundo diferidos o incompletos tras la carga inicial. Puedes volver a intentarlo.Comprueba Internet y abre el juego con un navegador actualizado compatible con WebGL.",
+    "resourceGate": {
+      "ready": false,
+      "checkedAt": "2026-12-01T19:36:04.800Z",
+      "resources": {
+        "engineReady": true,
+        "gltfImporterReady": true,
+        "protagonistReady": true,
+        "npcRoster": {
+          "requiredWarriors": 3,
+          "readyWarriors": 3,
+          "requiredCivilians": 2,
+          "readyCivilians": 2,
+          "lowMemoryNpcBudget": false,
+          "ready": true
+        },
+        "fauna": {
+          "required": true,
+          "state": "ready-before-entry",
+          "requested": 3,
+          "loaded": 3,
+          "loadedGulls": 5
+        },
+        "soundEffects": {
+          "total": 38,
+          "ready": 38,
+          "failed": 0,
+          "pending": 0,
+          "status": "ready",
+          "requiredForEntry": true
+        },
+        "music": {
+          "results": [
+            {
+              "label": "música del menú",
+              "ready": true,
+              "readyState": 4
+            },
+            {
+              "label": "música de partida",
+              "ready": true,
+              "readyState": 4
+            }
+          ],
+          "menuReady": true,
+          "gameplayReady": true,
+          "status": "ready",
+          "streaming": true,
+          "decodedToAudioBuffer": false,
+          "requiredForEntry": true
+        },
+        "scene": {
+          "status": "ready",
+          "waitingItemsAfter": 0,
+          "meshes": 5126,
+          "firstFrameRendered": true
+        },
+        "coast": {
+          "schema": 2,
+          "status": "ready",
+          "budgetMs": 60000,
+          "islandIndex": 0,
+          "stages": [
+            {
+              "name": "syncActiveBeachIsland",
+              "status": "complete",
+              "durationMs": 0.2,
+              "error": null
+            },
+            {
+              "name": "syncActiveTidalFoamIsland",
+              "status": "complete",
+              "durationMs": 0.2,
+              "error": null
+            },
+            {
+              "name": "syncNordicWaterReflectionIsland",
+              "status": "complete",
+              "durationMs": 102,
+              "error": null
+            }
+          ],
+          "waits": [
+            {
+              "label": "costa y rompiente 1/13",
+              "durationMs": 0.3,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "costa y rompiente 2/13",
+              "durationMs": 8,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "costa y rompiente 3/13",
+              "durationMs": 14,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "costa y rompiente 4/13",
+              "durationMs": 10.6,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "costa y rompiente 5/13",
+              "durationMs": 1.2,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "costa y rompiente 6/13",
+              "durationMs": 0.6,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "costa y rompiente 7/13",
+              "durationMs": 0.6,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "costa y rompiente 8/13",
+              "durationMs": 1.2,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "costa y rompiente 9/13",
+              "durationMs": 0.7,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "costa y rompiente 10/13",
+              "durationMs": 2.5,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "costa y rompiente 11/13",
+              "durationMs": 0.4,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "costa y rompiente 12/13",
+              "durationMs": 0.7,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "costa y rompiente 13/13",
+              "durationMs": 0.5,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "shaders costeros 3/53",
+              "durationMs": 0.4,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "shaders costeros 6/53",
+              "durationMs": 0.2,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "shaders costeros 9/53",
+              "durationMs": 0.3,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "shaders costeros 12/53",
+              "durationMs": 15.6,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "shaders costeros 15/53",
+              "durationMs": 16.1,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "shaders costeros 18/53",
+              "durationMs": 16.2,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "shaders costeros 21/53",
+              "durationMs": 16,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "shaders costeros 24/53",
+              "durationMs": 16.2,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "shaders costeros 27/53",
+              "durationMs": 16.4,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "shaders costeros 30/53",
+              "durationMs": 16.3,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "shaders costeros 33/53",
+              "durationMs": 16.1,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "shaders costeros 36/53",
+              "durationMs": 16.2,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "shaders costeros 39/53",
+              "durationMs": 16.3,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "shaders costeros 42/53",
+              "durationMs": 18.4,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "shaders costeros 45/53",
+              "durationMs": 15.4,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "shaders costeros 48/53",
+              "durationMs": 14.5,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "shaders costeros 51/53",
+              "durationMs": 16.7,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "después de syncActiveBeachIsland",
+              "durationMs": 17.2,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "después de syncActiveTidalFoamIsland",
+              "durationMs": 14.9,
+              "reason": "animation-frame"
+            },
+            {
+              "label": "después de syncNordicWaterReflectionIsland",
+              "durationMs": 338.3,
+              "reason": "animation-frame"
+            }
+          ],
+          "checks": {
+            "seabed": {
+              "label": "Fondo marino",
+              "ready": true,
+              "reason": null,
+              "type": "cf",
+              "enabled": true
+            },
+            "beach": {
+              "label": "Playa",
+              "ready": true,
+              "reason": null,
+              "type": "Object",
+              "enabled": null
+            },
+            "foam": {
+              "label": "Espuma",
+              "ready": true,
+              "reason": null,
+              "type": "cf",
+              "enabled": true
+            },
+            "reflection": {
+              "label": "Reflejo",
+              "ready": true,
+              "reason": null,
+              "meshCount": 183,
+              "shaderCompile": "ready"
+            },
+            "allReady": true
+          },
+          "errors": [],
+          "deadlineExceeded": false,
+          "shaderCompile": {
+            "status": "ready",
+            "parallelExtensionSupported": false,
+            "materialCount": 30,
+            "compiledCount": 30,
+            "failedMaterials": [],
+            "durationMs": 452.4,
+            "attempts": 1,
+            "maxAttempts": 3,
+            "timeoutMs": 9000
+          },
+          "startedAt": 62185.399999999994,
+          "updatedAt": 65631.5,
+          "prebuiltIslands": 13,
+          "coastalMaterialCount": 53,
+          "coastalMaterialsCompiled": 53,
+          "coastalShaderWarmupMs": 309.3,
+          "prebuildDurationMs": 2856.7,
+          "reflectionOriginalLevel": 0.78,
+          "reflectionOriginalRefreshRate": 8,
+          "reflectionTemporarilyDisabled": false,
+          "elapsedMs": 3446.1,
+          "timeoutReason": null,
+          "diagnosticSummary": []
+        },
+        "frameDiagnostics": {
+          "enabled": true,
+          "supportedTypes": [
+            "long-animation-frame",
+            "longtask"
+          ],
+          "unsupportedTypes": [],
+          "maxDurationMs": 21396.1,
+          "entries": [
+            {
+              "type": "longtask",
+              "startTimeMs": 61237.7,
+              "durationMs": 763,
+              "blockingDurationMs": 0,
+              "renderStartMs": 0,
+              "styleAndLayoutStartMs": 0,
+              "scripts": [],
+              "attribution": [
+                {
+                  "name": "unknown",
+                  "containerType": "window",
+                  "containerName": "",
+                  "containerId": "",
+                  "containerSrc": ""
+                }
+              ]
+            },
+            {
+              "type": "longtask",
+              "startTimeMs": 62016.2,
+              "durationMs": 138,
+              "blockingDurationMs": 0,
+              "renderStartMs": 0,
+              "styleAndLayoutStartMs": 0,
+              "scripts": [],
+              "attribution": [
+                {
+                  "name": "unknown",
+                  "containerType": "window",
+                  "containerName": "",
+                  "containerId": "",
+                  "containerSrc": ""
+                }
+              ]
+            },
+            {
+              "type": "longtask",
+              "startTimeMs": 62183,
+              "durationMs": 412,
+              "blockingDurationMs": 0,
+              "renderStartMs": 0,
+              "styleAndLayoutStartMs": 0,
+              "scripts": [],
+              "attribution": [
+                {
+                  "name": "unknown",
+                  "containerType": "window",
+                  "containerName": "",
+                  "containerId": "",
+                  "containerSrc": ""
+                }
+              ]
+            },
+            {
+              "type": "longtask",
+              "startTimeMs": 62595.4,
+              "durationMs": 165,
+              "blockingDurationMs": 0,
+              "renderStartMs": 0,
+              "styleAndLayoutStartMs": 0,
+              "scripts": [],
+              "attribution": [
+                {
+                  "name": "unknown",
+                  "containerType": "window",
+                  "containerName": "",
+                  "containerId": "",
+                  "containerSrc": ""
+                }
+              ]
+            },
+            {
+              "type": "longtask",
+              "startTimeMs": 62767.4,
+              "durationMs": 244,
+              "blockingDurationMs": 0,
+              "renderStartMs": 0,
+              "styleAndLayoutStartMs": 0,
+              "scripts": [],
+              "attribution": [
+                {
+                  "name": "unknown",
+                  "containerType": "window",
+                  "containerName": "",
+                  "containerId": "",
+                  "containerSrc": ""
+                }
+              ]
+            },
+            {
+              "type": "long-animation-frame",
+              "startTimeMs": 62183,
+              "durationMs": 577.7,
+              "blockingDurationMs": 527.7,
+              "renderStartMs": 62595.4,
+              "styleAndLayoutStartMs": 62759.7,
+              "scripts": [
+                {
+                  "sourceURL": "",
+                  "sourceFunctionName": "",
+                  "invoker": "TimerHandler:setTimeout",
+                  "invokerType": "user-callback",
+                  "durationMs": 412.3,
+                  "forcedStyleAndLayoutDurationMs": 0
+                },
+                {
+                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
+                  "sourceFunctionName": "",
+                  "invoker": "FrameRequestCallback",
+                  "invokerType": "user-callback",
+                  "durationMs": 164.1,
+                  "forcedStyleAndLayoutDurationMs": 0
+                }
+              ],
+              "attribution": []
+            },
+            {
+              "type": "longtask",
+              "startTimeMs": 63025,
+              "durationMs": 208,
+              "blockingDurationMs": 0,
+              "renderStartMs": 0,
+              "styleAndLayoutStartMs": 0,
+              "scripts": [],
+              "attribution": [
+                {
+                  "name": "unknown",
+                  "containerType": "window",
+                  "containerName": "",
+                  "containerId": "",
+                  "containerSrc": ""
+                }
+              ]
+            },
+            {
+              "type": "long-animation-frame",
+              "startTimeMs": 62761.1,
+              "durationMs": 250.2,
+              "blockingDurationMs": 195.2,
+              "renderStartMs": 62767.4,
+              "styleAndLayoutStartMs": 63011.3,
+              "scripts": [
+                {
+                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
+                  "sourceFunctionName": "",
+                  "invoker": "FrameRequestCallback",
+                  "invokerType": "user-callback",
+                  "durationMs": 243.6,
+                  "forcedStyleAndLayoutDurationMs": 0
+                }
+              ],
+              "attribution": []
+            },
+            {
+              "type": "longtask",
+              "startTimeMs": 63241.8,
+              "durationMs": 204,
+              "blockingDurationMs": 0,
+              "renderStartMs": 0,
+              "styleAndLayoutStartMs": 0,
+              "scripts": [],
+              "attribution": [
+                {
+                  "name": "unknown",
+                  "containerType": "window",
+                  "containerName": "",
+                  "containerId": "",
+                  "containerSrc": ""
+                }
+              ]
+            },
+            {
+              "type": "longtask",
+              "startTimeMs": 63446.1,
+              "durationMs": 168,
+              "blockingDurationMs": 0,
+              "renderStartMs": 0,
+              "styleAndLayoutStartMs": 0,
+              "scripts": [],
+              "attribution": [
+                {
+                  "name": "unknown",
+                  "containerType": "window",
+                  "containerName": "",
+                  "containerId": "",
+                  "containerSrc": ""
+                }
+              ]
+            },
+            {
+              "type": "long-animation-frame",
+              "startTimeMs": 63011.5,
+              "durationMs": 220.5,
+              "blockingDurationMs": 156.9,
+              "renderStartMs": 63025.1,
+              "styleAndLayoutStartMs": 63231.6,
+              "scripts": [
+                {
+                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
+                  "sourceFunctionName": "",
+                  "invoker": "FrameRequestCallback",
+                  "invokerType": "user-callback",
+                  "durationMs": 206.4,
+                  "forcedStyleAndLayoutDurationMs": 0
+                }
+              ],
+              "attribution": []
+            },
+            {
+              "type": "longtask",
+              "startTimeMs": 63615.2,
+              "durationMs": 209,
+              "blockingDurationMs": 0,
+              "renderStartMs": 0,
+              "styleAndLayoutStartMs": 0,
+              "scripts": [],
+              "attribution": [
+                {
+                  "name": "unknown",
+                  "containerType": "window",
+                  "containerName": "",
+                  "containerId": "",
+                  "containerSrc": ""
+                }
+              ]
+            },
+            {
+              "type": "long-animation-frame",
+              "startTimeMs": 63233,
+              "durationMs": 212.6,
+              "blockingDurationMs": 153.8,
+              "renderStartMs": 63241.8,
+              "styleAndLayoutStartMs": 63445.1,
+              "scripts": [
+                {
+                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
+                  "sourceFunctionName": "",
+                  "invoker": "FrameRequestCallback",
+                  "invokerType": "user-callback",
+                  "durationMs": 203,
+                  "forcedStyleAndLayoutDurationMs": 0
+                }
+              ],
+              "attribution": []
+            },
+            {
+              "type": "long-animation-frame",
+              "startTimeMs": 63446.1,
+              "durationMs": 168.6,
+              "blockingDurationMs": 118.6,
+              "renderStartMs": 63446.1,
+              "styleAndLayoutStartMs": 63614.7,
+              "scripts": [
+                {
+                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
+                  "sourceFunctionName": "",
+                  "invoker": "FrameRequestCallback",
+                  "invokerType": "user-callback",
+                  "durationMs": 168.4,
+                  "forcedStyleAndLayoutDurationMs": 0
+                }
+              ],
+              "attribution": []
+            },
+            {
+              "type": "longtask",
+              "startTimeMs": 63824.5,
+              "durationMs": 181,
+              "blockingDurationMs": 0,
+              "renderStartMs": 0,
+              "styleAndLayoutStartMs": 0,
+              "scripts": [],
+              "attribution": [
+                {
+                  "name": "unknown",
+                  "containerType": "window",
+                  "containerName": "",
+                  "containerId": "",
+                  "containerSrc": ""
+                }
+              ]
+            },
+            {
+              "type": "long-animation-frame",
+              "startTimeMs": 63614.8,
+              "durationMs": 209.4,
+              "blockingDurationMs": 159.1,
+              "renderStartMs": 63615.2,
+              "styleAndLayoutStartMs": 63824.2,
+              "scripts": [
+                {
+                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
+                  "sourceFunctionName": "",
+                  "invoker": "FrameRequestCallback",
+                  "invokerType": "user-callback",
+                  "durationMs": 208.8,
+                  "forcedStyleAndLayoutDurationMs": 0
+                }
+              ],
+              "attribution": []
+            },
+            {
+              "type": "longtask",
+              "startTimeMs": 64006.3,
+              "durationMs": 166,
+              "blockingDurationMs": 0,
+              "renderStartMs": 0,
+              "styleAndLayoutStartMs": 0,
+              "scripts": [],
+              "attribution": [
+                {
+                  "name": "unknown",
+                  "containerType": "window",
+                  "containerName": "",
+                  "containerId": "",
+                  "containerSrc": ""
+                }
+              ]
+            },
+            {
+              "type": "longtask",
+              "startTimeMs": 64172.6,
+              "durationMs": 174,
+              "blockingDurationMs": 0,
+              "renderStartMs": 0,
+              "styleAndLayoutStartMs": 0,
+              "scripts": [],
+              "attribution": [
+                {
+                  "name": "unknown",
+                  "containerType": "window",
+                  "containerName": "",
+                  "containerId": "",
+                  "containerSrc": ""
+                }
+              ]
+            },
+            {
+              "type": "long-animation-frame",
+              "startTimeMs": 63824.5,
+              "durationMs": 181.2,
+              "blockingDurationMs": 131.2,
+              "renderStartMs": 63824.5,
+              "styleAndLayoutStartMs": 64005.3,
+              "scripts": [
+                {
+                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
+                  "sourceFunctionName": "",
+                  "invoker": "FrameRequestCallback",
+                  "invokerType": "user-callback",
+                  "durationMs": 180.6,
+                  "forcedStyleAndLayoutDurationMs": 0
+                }
+              ],
+              "attribution": []
+            },
+            {
+              "type": "long-animation-frame",
+              "startTimeMs": 64005.9,
+              "durationMs": 166.2,
+              "blockingDurationMs": 116,
+              "renderStartMs": 64006.3,
+              "styleAndLayoutStartMs": 64172.1,
+              "scripts": [
+                {
+                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
+                  "sourceFunctionName": "",
+                  "invoker": "FrameRequestCallback",
+                  "invokerType": "user-callback",
+                  "durationMs": 165.6,
+                  "forcedStyleAndLayoutDurationMs": 0
+                }
+              ],
+              "attribution": []
+            },
+            {
+              "type": "longtask",
+              "startTimeMs": 64349.2,
+              "durationMs": 153,
+              "blockingDurationMs": 0,
+              "renderStartMs": 0,
+              "styleAndLayoutStartMs": 0,
+              "scripts": [],
+              "attribution": [
+                {
+                  "name": "unknown",
+                  "containerType": "window",
+                  "containerName": "",
+                  "containerId": "",
+                  "containerSrc": ""
+                }
+              ]
+            },
+            {
+              "type": "long-animation-frame",
+              "startTimeMs": 64172.5,
+              "durationMs": 174.3,
+              "blockingDurationMs": 124.3,
+              "renderStartMs": 64172.6,
+              "styleAndLayoutStartMs": 64346.8,
+              "scripts": [
+                {
+                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
+                  "sourceFunctionName": "",
+                  "invoker": "FrameRequestCallback",
+                  "invokerType": "user-callback",
+                  "durationMs": 174.1,
+                  "forcedStyleAndLayoutDurationMs": 0
+                }
+              ],
+              "attribution": []
+            },
+            {
+              "type": "longtask",
+              "startTimeMs": 64503,
+              "durationMs": 120,
+              "blockingDurationMs": 0,
+              "renderStartMs": 0,
+              "styleAndLayoutStartMs": 0,
+              "scripts": [],
+              "attribution": [
+                {
+                  "name": "unknown",
+                  "containerType": "window",
+                  "containerName": "",
+                  "containerId": "",
+                  "containerSrc": ""
+                }
+              ]
+            },
+            {
+              "type": "long-animation-frame",
+              "startTimeMs": 64347,
+              "durationMs": 155.8,
+              "blockingDurationMs": 103.7,
+              "renderStartMs": 64349.2,
+              "styleAndLayoutStartMs": 64502.8,
+              "scripts": [
+                {
+                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
+                  "sourceFunctionName": "",
+                  "invoker": "FrameRequestCallback",
+                  "invokerType": "user-callback",
+                  "durationMs": 153.5,
+                  "forcedStyleAndLayoutDurationMs": 0
+                }
+              ],
+              "attribution": []
+            },
+            {
+              "type": "longtask",
+              "startTimeMs": 64623.3,
+              "durationMs": 109,
+              "blockingDurationMs": 0,
+              "renderStartMs": 0,
+              "styleAndLayoutStartMs": 0,
+              "scripts": [],
+              "attribution": [
+                {
+                  "name": "unknown",
+                  "containerType": "window",
+                  "containerName": "",
+                  "containerId": "",
+                  "containerSrc": ""
+                }
+              ]
+            },
+            {
+              "type": "long-animation-frame",
+              "startTimeMs": 64502.9,
+              "durationMs": 120.1,
+              "blockingDurationMs": 70,
+              "renderStartMs": 64503,
+              "styleAndLayoutStartMs": 64622.7,
+              "scripts": [
+                {
+                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
+                  "sourceFunctionName": "",
+                  "invoker": "FrameRequestCallback",
+                  "invokerType": "user-callback",
+                  "durationMs": 119.5,
+                  "forcedStyleAndLayoutDurationMs": 0
+                }
+              ],
+              "attribution": []
+            },
+            {
+              "type": "longtask",
+              "startTimeMs": 64733.1,
+              "durationMs": 54,
+              "blockingDurationMs": 0,
+              "renderStartMs": 0,
+              "styleAndLayoutStartMs": 0,
+              "scripts": [],
+              "attribution": [
+                {
+                  "name": "unknown",
+                  "containerType": "window",
+                  "containerName": "",
+                  "containerId": "",
+                  "containerSrc": ""
+                }
+              ]
+            },
+            {
+              "type": "long-animation-frame",
+              "startTimeMs": 64623.1,
+              "durationMs": 109.7,
+              "blockingDurationMs": 59.4,
+              "renderStartMs": 64623.3,
+              "styleAndLayoutStartMs": 64732.7,
+              "scripts": [
+                {
+                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
+                  "sourceFunctionName": "",
+                  "invoker": "FrameRequestCallback",
+                  "invokerType": "user-callback",
+                  "durationMs": 109.3,
+                  "forcedStyleAndLayoutDurationMs": 0
+                }
+              ],
+              "attribution": []
+            },
+            {
+              "type": "long-animation-frame",
+              "startTimeMs": 64732.8,
+              "durationMs": 55,
+              "blockingDurationMs": 4.7,
+              "renderStartMs": 64733.1,
+              "styleAndLayoutStartMs": 64787.8,
+              "scripts": [
+                {
+                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
+                  "sourceFunctionName": "",
+                  "invoker": "FrameRequestCallback",
+                  "invokerType": "user-callback",
+                  "durationMs": 54.6,
+                  "forcedStyleAndLayoutDurationMs": 0
+                }
+              ],
+              "attribution": []
+            },
+            {
+              "type": "longtask",
+              "startTimeMs": 65075.1,
+              "durationMs": 556,
+              "blockingDurationMs": 0,
+              "renderStartMs": 0,
+              "styleAndLayoutStartMs": 0,
+              "scripts": [],
+              "attribution": [
+                {
+                  "name": "unknown",
+                  "containerType": "window",
+                  "containerName": "",
+                  "containerId": "",
+                  "containerSrc": ""
+                }
+              ]
+            },
+            {
+              "type": "long-animation-frame",
+              "startTimeMs": 65060.7,
+              "durationMs": 570.2,
+              "blockingDurationMs": 505.8,
+              "renderStartMs": 65075.1,
+              "styleAndLayoutStartMs": 65630.9,
+              "scripts": [
+                {
+                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
+                  "sourceFunctionName": "",
+                  "invoker": "FrameRequestCallback",
+                  "invokerType": "user-callback",
+                  "durationMs": 555.6,
+                  "forcedStyleAndLayoutDurationMs": 0
+                }
+              ],
+              "attribution": []
+            },
+            {
+              "type": "longtask",
+              "startTimeMs": 65675.3,
+              "durationMs": 87,
+              "blockingDurationMs": 0,
+              "renderStartMs": 0,
+              "styleAndLayoutStartMs": 0,
+              "scripts": [],
+              "attribution": [
+                {
+                  "name": "unknown",
+                  "containerType": "window",
+                  "containerName": "",
+                  "containerId": "",
+                  "containerSrc": ""
+                }
+              ]
+            },
+            {
+              "type": "long-animation-frame",
+              "startTimeMs": 65659.6,
+              "durationMs": 104.2,
+              "blockingDurationMs": 38.4,
+              "renderStartMs": 65762.5,
+              "styleAndLayoutStartMs": 65763.8,
+              "scripts": [
+                {
+                  "sourceURL": "http://127.0.0.1:4175/assets/vendor/babylon.js",
+                  "sourceFunctionName": "e",
+                  "invoker": "XMLHttpRequest.onreadystatechange",
+                  "invokerType": "event-listener",
+                  "durationMs": 84.8,
+                  "forcedStyleAndLayoutDurationMs": 0
+                }
+              ],
+              "attribution": []
+            },
+            {
+              "type": "long-animation-frame",
+              "startTimeMs": 65826,
+              "durationMs": 50.9,
+              "blockingDurationMs": 0,
+              "renderStartMs": 65876.4,
+              "styleAndLayoutStartMs": 65876.5,
+              "scripts": [
+                {
+                  "sourceURL": "http://127.0.0.1:4175/assets/vendor/babylon.js",
+                  "sourceFunctionName": "e",
+                  "invoker": "XMLHttpRequest.onreadystatechange",
+                  "invokerType": "event-listener",
+                  "durationMs": 38,
+                  "forcedStyleAndLayoutDurationMs": 0
+                }
+              ],
+              "attribution": []
+            },
+            {
+              "type": "longtask",
+              "startTimeMs": 65947.9,
+              "durationMs": 95,
+              "blockingDurationMs": 0,
+              "renderStartMs": 0,
+              "styleAndLayoutStartMs": 0,
+              "scripts": [],
+              "attribution": [
+                {
+                  "name": "unknown",
+                  "containerType": "window",
+                  "containerName": "",
+                  "containerId": "",
+                  "containerSrc": ""
+                }
+              ]
+            },
+            {
+              "type": "long-animation-frame",
+              "startTimeMs": 65942.3,
+              "durationMs": 119.9,
+              "blockingDurationMs": 64,
+              "renderStartMs": 66043.4,
+              "styleAndLayoutStartMs": 66062.1,
+              "scripts": [
+                {
+                  "sourceURL": "http://127.0.0.1:4175/assets/vendor/babylon.js",
+                  "sourceFunctionName": "e",
+                  "invoker": "XMLHttpRequest.onreadystatechange",
+                  "invokerType": "event-listener",
+                  "durationMs": 84.1,
+                  "forcedStyleAndLayoutDurationMs": 0
+                },
+                {
+                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
+                  "sourceFunctionName": "",
+                  "invoker": "FrameRequestCallback",
+                  "invokerType": "user-callback",
+                  "durationMs": 18.6,
+                  "forcedStyleAndLayoutDurationMs": 0
+                }
+              ],
+              "attribution": []
+            },
+            {
+              "type": "longtask",
+              "startTimeMs": 66138.1,
+              "durationMs": 56,
+              "blockingDurationMs": 0,
+              "renderStartMs": 0,
+              "styleAndLayoutStartMs": 0,
+              "scripts": [],
+              "attribution": [
+                {
+                  "name": "unknown",
+                  "containerType": "window",
+                  "containerName": "",
+                  "containerId": "",
+                  "containerSrc": ""
+                }
+              ]
+            },
+            {
+              "type": "long-animation-frame",
+              "startTimeMs": 66138,
+              "durationMs": 56,
+              "blockingDurationMs": 6,
+              "renderStartMs": 66138.1,
+              "styleAndLayoutStartMs": 66194,
+              "scripts": [
+                {
+                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
+                  "sourceFunctionName": "",
+                  "invoker": "FrameRequestCallback",
+                  "invokerType": "user-callback",
+                  "durationMs": 55.8,
+                  "forcedStyleAndLayoutDurationMs": 0
+                }
+              ],
+              "attribution": []
+            },
+            {
+              "type": "longtask",
+              "startTimeMs": 66295.1,
+              "durationMs": 1598,
+              "blockingDurationMs": 0,
+              "renderStartMs": 0,
+              "styleAndLayoutStartMs": 0,
+              "scripts": [],
+              "attribution": [
+                {
+                  "name": "unknown",
+                  "containerType": "window",
+                  "containerName": "",
+                  "containerId": "",
+                  "containerSrc": ""
+                }
+              ]
+            },
+            {
+              "type": "long-animation-frame",
+              "startTimeMs": 66295,
+              "durationMs": 1598.2,
+              "blockingDurationMs": 1548.2,
+              "renderStartMs": 66295.1,
+              "styleAndLayoutStartMs": 67893.2,
+              "scripts": [
+                {
+                  "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js",
+                  "sourceFunctionName": "",
+                  "invoker": "FrameRequestCallback",
+                  "invokerType": "user-callback",
+                  "durationMs": 1598.1,
+                  "forcedStyleAndLayoutDurationMs": 0
+                }
+              ],
+              "attribution": []
+            }
+          ]
+        },
+        "world": {
+          "islands": 13,
+          "grassClumps": 102414,
+          "grassBatches": 16,
+          "grassIslandsPrebuilt": 13,
+          "profile": "quality"
+        },
+        "audioRequiredForEntry": true,
+        "noDeferredWorldContent": false
+      },
+      "failures": [
+        "hay recursos del mundo diferidos o incompletos tras la carga inicial"
+      ],
+      "coastalReferenceMode": false,
+      "startupTimeline": {
+        "firstFrameAt": "2026-12-01T19:35:25.903Z",
+        "firstFrameElapsedMs": 25908.5,
+        "gameStartedAt": null,
+        "gameStartElapsedMs": null,
+        "maxFrameMs": 5209.5,
+        "postFirstFrameSamples": 21,
+        "tasks": [
+          {
+            "name": "Modelo forestal · Pícea de Noruega",
+            "durationMs": 93.8,
+            "status": "ready",
+            "detail": {
+              "bytes": 2073360,
+              "materials": 2,
+              "textures": 2,
+              "sourceMeshes": 94,
+              "templateMeshes": 2,
+              "source": "Innerscene CC0 shared-instancing"
+            },
+            "at": "2026-12-01T19:35:14.926Z"
+          },
+          {
+            "name": "Modelo forestal · Roble PBR 2K",
+            "durationMs": 260,
+            "status": "ready",
+            "detail": {
+              "bytes": 1811640,
+              "materials": 1,
+              "textures": 3,
+              "sourceMeshes": 1,
+              "templateMeshes": 1,
+              "source": "Innerscene CC0 shared-instancing"
+            },
+            "at": "2026-12-01T19:35:15.092Z"
+          },
+          {
+            "name": "Modelo forestal · Pino silvestre",
+            "durationMs": 283.5,
+            "status": "ready",
+            "detail": {
+              "bytes": 2105648,
+              "materials": 2,
+              "textures": 2,
+              "sourceMeshes": 18,
+              "templateMeshes": 2,
+              "source": "Innerscene CC0 shared-instancing"
+            },
+            "at": "2026-12-01T19:35:15.115Z"
+          },
+          {
+            "name": "Modelos completos del bosque",
+            "durationMs": 283.8,
+            "status": "ready",
+            "detail": {
+              "species": [
+                "pine",
+                "spruce",
+                "oak"
+              ],
+              "loaded": 3,
+              "source": "Innerscene CC0"
+            },
+            "at": "2026-12-01T19:35:15.115Z"
+          },
+          {
+            "name": "Plantación inicial de bosque",
+            "durationMs": 316.2,
+            "status": "ready",
+            "detail": {
+              "placed": 77,
+              "relocated": 26,
+              "skipped": 0,
+              "minGapMeters": 6.5,
+              "treeCount": 77,
+              "rockPlacement": {
+                "placed": 68,
+                "relocated": 45,
+                "skipped": 43
+              }
+            },
+            "at": "2026-12-01T19:35:15.431Z"
+          },
+          {
+            "name": "Hierba 3D · archipiélago completo",
+            "durationMs": 4094.5,
+            "status": "ready",
+            "detail": {
+              "clumps": 102414,
+              "batches": 16,
+              "islands": 13,
+              "visibleBatches": 4,
+              "profile": "quality",
+              "wind": "gpu-vertex-displacement"
+            },
+            "at": "2026-12-01T19:35:22.412Z"
+          },
+          {
+            "name": "Geometría de costa inicial",
+            "durationMs": 3384.1,
+            "status": "ready",
+            "detail": {
+              "islandIndex": -2,
+              "beachReady": false,
+              "foamMeshes": 0
+            },
+            "at": "2026-12-01T19:35:27.125Z"
+          },
+          {
+            "name": "GLB caballeros y aldeanos",
+            "durationMs": 31161.4,
+            "status": "ready",
+            "detail": {
+              "requiredWarriors": 3,
+              "readyWarriors": 3,
+              "requiredCivilians": 2,
+              "readyCivilians": 2,
+              "lowMemoryNpcBudget": false,
+              "ready": true
+            },
+            "at": "2026-12-01T19:35:58.288Z"
+          },
+          {
+            "name": "GLB protagonista",
+            "durationMs": 34547.6,
+            "status": "finished",
+            "detail": {
+              "modelReady": true
+            },
+            "at": "2026-12-01T19:35:58.288Z"
+          },
+          {
+            "name": "Efectos de sonido",
+            "durationMs": 0.1,
+            "status": "ready",
+            "detail": {
+              "total": 38,
+              "ready": 38,
+              "failed": 0,
+              "pending": 0,
+              "status": "ready"
+            },
+            "at": "2026-12-01T19:35:58.289Z"
+          },
+          {
+            "name": "Bandas sonoras streaming",
+            "durationMs": 0.1,
+            "status": "ready",
+            "detail": {
+              "menu": {
+                "label": "música del menú",
+                "ready": true,
+                "readyState": 4
+              },
+              "gameplay": {
+                "label": "música de partida",
+                "ready": true,
+                "readyState": 4
+              },
+              "decodedToAudioBuffer": false
+            },
+            "at": "2026-12-01T19:35:58.289Z"
+          },
+          {
+            "name": "Costa, rompiente y reflejos de la isla inicial",
+            "durationMs": 3446.1,
+            "status": "ready",
+            "detail": {
+              "schema": 2,
+              "status": "ready",
+              "budgetMs": 60000,
+              "islandIndex": 0,
+              "stages": [
+                {
+                  "name": "syncActiveBeachIsland",
+                  "status": "complete",
+                  "durationMs": 0.2,
+                  "error": null
+                },
+                {
+                  "name": "syncActiveTidalFoamIsland",
+                  "status": "complete",
+                  "durationMs": 0.2,
+                  "error": null
+                },
+                {
+                  "name": "syncNordicWaterReflectionIsland",
+                  "status": "complete",
+                  "durationMs": 102,
+                  "error": null
+                }
+              ],
+              "waits": [
+                {
+                  "label": "costa y rompiente 1/13",
+                  "durationMs": 0.3,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "costa y rompiente 2/13",
+                  "durationMs": 8,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "costa y rompiente 3/13",
+                  "durationMs": 14,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "costa y rompiente 4/13",
+                  "durationMs": 10.6,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "costa y rompiente 5/13",
+                  "durationMs": 1.2,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "costa y rompiente 6/13",
+                  "durationMs": 0.6,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "costa y rompiente 7/13",
+                  "durationMs": 0.6,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "costa y rompiente 8/13",
+                  "durationMs": 1.2,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "costa y rompiente 9/13",
+                  "durationMs": 0.7,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "costa y rompiente 10/13",
+                  "durationMs": 2.5,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "costa y rompiente 11/13",
+                  "durationMs": 0.4,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "costa y rompiente 12/13",
+                  "durationMs": 0.7,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "costa y rompiente 13/13",
+                  "durationMs": 0.5,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "shaders costeros 3/53",
+                  "durationMs": 0.4,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "shaders costeros 6/53",
+                  "durationMs": 0.2,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "shaders costeros 9/53",
+                  "durationMs": 0.3,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "shaders costeros 12/53",
+                  "durationMs": 15.6,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "shaders costeros 15/53",
+                  "durationMs": 16.1,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "shaders costeros 18/53",
+                  "durationMs": 16.2,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "shaders costeros 21/53",
+                  "durationMs": 16,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "shaders costeros 24/53",
+                  "durationMs": 16.2,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "shaders costeros 27/53",
+                  "durationMs": 16.4,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "shaders costeros 30/53",
+                  "durationMs": 16.3,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "shaders costeros 33/53",
+                  "durationMs": 16.1,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "shaders costeros 36/53",
+                  "durationMs": 16.2,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "shaders costeros 39/53",
+                  "durationMs": 16.3,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "shaders costeros 42/53",
+                  "durationMs": 18.4,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "shaders costeros 45/53",
+                  "durationMs": 15.4,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "shaders costeros 48/53",
+                  "durationMs": 14.5,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "shaders costeros 51/53",
+                  "durationMs": 16.7,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "después de syncActiveBeachIsland",
+                  "durationMs": 17.2,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "después de syncActiveTidalFoamIsland",
+                  "durationMs": 14.9,
+                  "reason": "animation-frame"
+                },
+                {
+                  "label": "después de syncNordicWaterReflectionIsland",
+                  "durationMs": 338.3,
+                  "reason": "animation-frame"
+                }
+              ],
+              "checks": {
+                "seabed": {
+                  "label": "Fondo marino",
+                  "ready": true,
+                  "reason": null,
+                  "type": "cf",
+                  "enabled": true
+                },
+                "beach": {
+                  "label": "Playa",
+                  "ready": true,
+                  "reason": null,
+                  "type": "Object",
+                  "enabled": null
+                },
+                "foam": {
+                  "label": "Espuma",
+                  "ready": true,
+                  "reason": null,
+                  "type": "cf",
+                  "enabled": true
+                },
+                "reflection": {
+                  "label": "Reflejo",
+                  "ready": true,
+                  "reason": null,
+                  "meshCount": 183,
+                  "shaderCompile": "ready"
+                },
+                "allReady": true
+              },
+              "errors": [],
+              "deadlineExceeded": false,
+              "shaderCompile": {
+                "status": "ready",
+                "parallelExtensionSupported": false,
+                "materialCount": 30,
+                "compiledCount": 30,
+                "failedMaterials": [],
+                "durationMs": 452.4,
+                "attempts": 1,
+                "maxAttempts": 3,
+                "timeoutMs": 9000
+              },
+              "startedAt": 62185.399999999994,
+              "updatedAt": 65631.5,
+              "prebuiltIslands": 13,
+              "coastalMaterialCount": 53,
+              "coastalMaterialsCompiled": 53,
+              "coastalShaderWarmupMs": 309.3,
+              "prebuildDurationMs": 2856.7,
+              "reflectionOriginalLevel": 0.78,
+              "reflectionOriginalRefreshRate": 8,
+              "reflectionTemporarilyDisabled": false,
+              "elapsedMs": 3446.1,
+              "timeoutReason": null,
+              "diagnosticSummary": []
+            },
+            "at": "2026-12-01T19:36:01.735Z"
+          },
+          {
+            "name": "Fauna GLB deer #0",
+            "durationMs": 90.8,
+            "status": "ready",
+            "detail": {
+              "island": 0
+            },
+            "at": "2026-12-01T19:36:01.865Z"
+          },
+          {
+            "name": "Fauna GLB wolf #1",
+            "durationMs": 53.8,
+            "status": "ready",
+            "detail": {
+              "island": 0
+            },
+            "at": "2026-12-01T19:36:01.920Z"
+          },
+          {
+            "name": "Fauna GLB stag #2",
+            "durationMs": 52.4,
+            "status": "ready",
+            "detail": {
+              "island": 0
+            },
+            "at": "2026-12-01T19:36:01.974Z"
+          },
+          {
+            "name": "Fauna GLB · cola completa",
+            "durationMs": 238.3,
+            "status": "complete",
+            "detail": {
+              "loaded": 3,
+              "requested": 3,
+              "compressedBytes": 2098916
+            },
+            "at": "2026-12-01T19:36:01.974Z"
+          },
+          {
+            "name": "Fauna terrestre y gaviotas",
+            "durationMs": 541.6,
+            "status": "ready",
+            "detail": {
+              "requested": 3,
+              "loaded": 3,
+              "loadedGulls": 5
+            },
+            "at": "2026-12-01T19:36:02.277Z"
+          },
+          {
+            "name": "Piscinas de humo ambiental",
+            "durationMs": 121.3,
+            "status": "ready",
+            "detail": {
+              "emitters": 13,
+              "puffs": 31,
+              "batchEmitters": 2
+            },
+            "at": "2026-12-01T19:36:02.399Z"
+          },
+          {
+            "name": "Auditoría inicial de asentamientos",
+            "durationMs": 164.7,
+            "status": "ready",
+            "detail": {
+              "structures": 39,
+              "repaired": 9,
+              "hiddenUnsafe": 0,
+              "autoRegistered": 0
+            },
+            "at": "2026-12-01T19:36:02.564Z"
+          },
+          {
+            "name": "Lista inicial de reflejos nórdicos",
+            "durationMs": 0,
+            "status": "ready",
+            "detail": {
+              "islandIndex": 0,
+              "reflectedMeshes": 183
+            },
+            "at": "2026-12-01T19:36:02.564Z"
+          },
+          {
+            "name": "Shaders, texturas y escena",
+            "durationMs": 2229.2,
+            "status": "ready",
+            "detail": {
+              "waitingItemsBefore": 0,
+              "waitingItemsAfter": 0
+            },
+            "at": "2026-12-01T19:36:04.796Z"
+          }
+        ],
+        "longFrames": [
+          {
+            "elapsedMs": 1281.7,
+            "anchor": "first-frame",
+            "frameMs": 3281.3,
+            "task": "GLB caballeros y aldeanos",
+            "phase": "not started"
+          },
+          {
+            "elapsedMs": 1324.6,
+            "anchor": "first-frame",
+            "frameMs": 30.5,
+            "task": "GLB caballeros y aldeanos",
+            "phase": "not started"
+          },
+          {
+            "elapsedMs": 1370.1,
+            "anchor": "first-frame",
+            "frameMs": 28.4,
+            "task": "GLB caballeros y aldeanos",
+            "phase": "not started"
+          },
+          {
+            "elapsedMs": 1497.3,
+            "anchor": "first-frame",
+            "frameMs": 127.2,
+            "task": "GLB caballeros y aldeanos",
+            "phase": "not started"
+          },
+          {
+            "elapsedMs": 2885.2,
+            "anchor": "first-frame",
+            "frameMs": 1372.3,
+            "task": "GLB caballeros y aldeanos",
+            "phase": "not started"
+          },
+          {
+            "elapsedMs": 3431.9,
+            "anchor": "first-frame",
+            "frameMs": 546.7,
+            "task": "GLB caballeros y aldeanos",
+            "phase": "not started"
+          },
+          {
+            "elapsedMs": 8654.1,
+            "anchor": "first-frame",
+            "frameMs": 5209.5,
+            "task": "GLB caballeros y aldeanos",
+            "phase": "not started"
+          },
+          {
+            "elapsedMs": 9251,
+            "anchor": "first-frame",
+            "frameMs": 596.9,
+            "task": "GLB caballeros y aldeanos",
+            "phase": "not started"
+          },
+          {
+            "elapsedMs": 9865.8,
+            "anchor": "first-frame",
+            "frameMs": 604.7,
+            "task": "GLB caballeros y aldeanos",
+            "phase": "not started"
+          },
+          {
+            "elapsedMs": 9979.6,
+            "anchor": "first-frame",
+            "frameMs": 84,
+            "task": "GLB caballeros y aldeanos",
+            "phase": "not started"
+          }
+        ],
+        "glbTimings": [
+          {
+            "model": "Árbol 3D · Pícea de Noruega",
+            "stage": "importación Babylon",
+            "durationMs": 51,
+            "bytes": 2073360,
+            "ok": true,
+            "at": "2026-12-01T19:35:14.903Z"
+          },
+          {
+            "model": "Árbol 3D · Roble PBR 2K",
+            "stage": "importación Babylon",
+            "durationMs": 165,
+            "bytes": 1811640,
+            "ok": true,
+            "at": "2026-12-01T19:35:15.092Z"
+          },
+          {
+            "model": "Árbol 3D · Pino silvestre",
+            "stage": "importación Babylon",
+            "durationMs": 178,
+            "bytes": 2105648,
+            "ok": true,
+            "at": "2026-12-01T19:35:15.108Z"
+          },
+          {
+            "model": "Vikingo",
+            "stage": "importación Babylon",
+            "durationMs": 1827,
+            "bytes": 14068192,
+            "ok": true,
+            "at": "2026-12-01T19:35:29.293Z"
+          },
+          {
+            "model": "Vikingo",
+            "stage": "montaje y rig",
+            "durationMs": 38,
+            "bytes": 14068192,
+            "ok": true,
+            "at": "2026-12-01T19:35:29.331Z"
+          },
+          {
+            "model": "El caballero acorazado",
+            "stage": "importación Babylon",
+            "durationMs": 5436,
+            "bytes": 14617576,
+            "ok": true,
+            "at": "2026-12-01T19:35:34.804Z"
+          },
+          {
+            "model": "Caballero VillageGuard0_0",
+            "stage": "instanciación y montaje",
+            "durationMs": 348,
+            "bytes": 14617576,
+            "ok": true,
+            "at": "2026-12-01T19:35:35.153Z"
+          },
+          {
+            "model": "Caballero VillageGuard0_1",
+            "stage": "instanciación y montaje",
+            "durationMs": 294,
+            "bytes": 14617576,
+            "ok": true,
+            "at": "2026-12-01T19:35:35.461Z"
+          },
+          {
+            "model": "Caballero VillageGuard0_2",
+            "stage": "instanciación y montaje",
+            "durationMs": 278,
+            "bytes": 14617576,
+            "ok": true,
+            "at": "2026-12-01T19:35:35.768Z"
+          },
+          {
+            "model": "El modelo independiente de los aldeanos",
+            "stage": "importación Babylon",
+            "durationMs": 22085,
+            "bytes": 11354468,
+            "ok": true,
+            "at": "2026-12-01T19:35:57.869Z"
+          },
+          {
+            "model": "Aldeano Villager_0_0",
+            "stage": "instanciación y montaje",
+            "durationMs": 225,
+            "bytes": 11354468,
+            "ok": true,
+            "at": "2026-12-01T19:35:58.102Z"
+          },
+          {
+            "model": "Aldeano Villager_0_1",
+            "stage": "instanciación y montaje",
+            "durationMs": 138,
+            "bytes": 11354468,
+            "ok": true,
+            "at": "2026-12-01T19:35:58.258Z"
+          },
+          {
+            "model": "Vikingo",
+            "stage": "espera total de protagonista",
+            "durationMs": 34547,
+            "bytes": 14068192,
+            "ok": true,
+            "at": "2026-12-01T19:35:58.288Z"
+          },
+          {
+            "model": "Fauna deer",
+            "stage": "importación Babylon",
+            "durationMs": 71,
+            "bytes": 709100,
+            "ok": true,
+            "at": "2026-12-01T19:36:01.849Z"
+          },
+          {
+            "model": "Fauna wolf",
+            "stage": "importación Babylon",
+            "durationMs": 33,
+            "bytes": 652324,
+            "ok": true,
+            "at": "2026-12-01T19:36:01.912Z"
+          },
+          {
+            "model": "Fauna stag",
+            "stage": "importación Babylon",
+            "durationMs": 31,
+            "bytes": 737492,
+            "ok": true,
+            "at": "2026-12-01T19:36:01.965Z"
+          },
+          {
+            "model": "Gaviotas",
+            "stage": "importación Babylon",
+            "durationMs": 70,
+            "bytes": 3547104,
+            "ok": true,
+            "at": "2026-12-01T19:36:02.113Z"
+          }
+        ],
+        "activeTask": "idle"
+      }
+    },
+    "backgroundModels": {
+      "startedAt": "2026-12-01T19:35:58.289Z",
+      "npc": "blocking-required",
+      "fauna": "ready-before-entry",
+      "order": "NPC obligatorios antes de liberar la campaña; fauna ambiental diferida tras worldReady"
+    },
+    "startupHandoff": null,
+    "coastWarmup": {
+      "schema": 2,
+      "status": "ready",
+      "budgetMs": 60000,
+      "islandIndex": 0,
+      "stages": [
+        {
+          "name": "syncActiveBeachIsland",
+          "status": "complete",
+          "durationMs": 0.2,
+          "error": null
+        },
+        {
+          "name": "syncActiveTidalFoamIsland",
+          "status": "complete",
+          "durationMs": 0.2,
+          "error": null
+        },
+        {
+          "name": "syncNordicWaterReflectionIsland",
+          "status": "complete",
+          "durationMs": 102,
+          "error": null
+        }
+      ],
+      "waits": [
+        {
+          "label": "costa y rompiente 1/13",
+          "durationMs": 0.3,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "costa y rompiente 2/13",
+          "durationMs": 8,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "costa y rompiente 3/13",
+          "durationMs": 14,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "costa y rompiente 4/13",
+          "durationMs": 10.6,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "costa y rompiente 5/13",
+          "durationMs": 1.2,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "costa y rompiente 6/13",
+          "durationMs": 0.6,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "costa y rompiente 7/13",
+          "durationMs": 0.6,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "costa y rompiente 8/13",
+          "durationMs": 1.2,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "costa y rompiente 9/13",
+          "durationMs": 0.7,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "costa y rompiente 10/13",
+          "durationMs": 2.5,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "costa y rompiente 11/13",
+          "durationMs": 0.4,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "costa y rompiente 12/13",
+          "durationMs": 0.7,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "costa y rompiente 13/13",
+          "durationMs": 0.5,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "shaders costeros 3/53",
+          "durationMs": 0.4,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "shaders costeros 6/53",
+          "durationMs": 0.2,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "shaders costeros 9/53",
+          "durationMs": 0.3,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "shaders costeros 12/53",
+          "durationMs": 15.6,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "shaders costeros 15/53",
+          "durationMs": 16.1,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "shaders costeros 18/53",
+          "durationMs": 16.2,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "shaders costeros 21/53",
+          "durationMs": 16,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "shaders costeros 24/53",
+          "durationMs": 16.2,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "shaders costeros 27/53",
+          "durationMs": 16.4,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "shaders costeros 30/53",
+          "durationMs": 16.3,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "shaders costeros 33/53",
+          "durationMs": 16.1,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "shaders costeros 36/53",
+          "durationMs": 16.2,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "shaders costeros 39/53",
+          "durationMs": 16.3,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "shaders costeros 42/53",
+          "durationMs": 18.4,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "shaders costeros 45/53",
+          "durationMs": 15.4,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "shaders costeros 48/53",
+          "durationMs": 14.5,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "shaders costeros 51/53",
+          "durationMs": 16.7,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "después de syncActiveBeachIsland",
+          "durationMs": 17.2,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "después de syncActiveTidalFoamIsland",
+          "durationMs": 14.9,
+          "reason": "animation-frame"
+        },
+        {
+          "label": "después de syncNordicWaterReflectionIsland",
+          "durationMs": 338.3,
+          "reason": "animation-frame"
+        }
+      ],
+      "checks": {
+        "seabed": {
+          "label": "Fondo marino",
+          "ready": true,
+          "reason": null,
+          "type": "cf",
+          "enabled": true
+        },
+        "beach": {
+          "label": "Playa",
+          "ready": true,
+          "reason": null,
+          "type": "Object",
+          "enabled": null
+        },
+        "foam": {
+          "label": "Espuma",
+          "ready": true,
+          "reason": null,
+          "type": "cf",
+          "enabled": true
+        },
+        "reflection": {
+          "label": "Reflejo",
+          "ready": true,
+          "reason": null,
+          "meshCount": 183,
+          "shaderCompile": "ready"
+        },
+        "allReady": true
+      },
+      "errors": [],
+      "deadlineExceeded": false,
+      "shaderCompile": {
+        "status": "ready",
+        "parallelExtensionSupported": false,
+        "materialCount": 30,
+        "compiledCount": 30,
+        "failedMaterials": [],
+        "durationMs": 452.4,
+        "attempts": 1,
+        "maxAttempts": 3,
+        "timeoutMs": 9000
+      },
+      "startedAt": 62185.399999999994,
+      "updatedAt": 65631.5,
+      "prebuiltIslands": 13,
+      "coastalMaterialCount": 53,
+      "coastalMaterialsCompiled": 53,
+      "coastalShaderWarmupMs": 309.3,
+      "prebuildDurationMs": 2856.7,
+      "reflectionOriginalLevel": 0.78,
+      "reflectionOriginalRefreshRate": 8,
+      "reflectionTemporarilyDisabled": false,
+      "elapsedMs": 3446.1,
+      "timeoutReason": null,
+      "diagnosticSummary": []
+    },
+    "sceneWarmup": {
+      "profile": "quality",
+      "status": "ready",
+      "durationMs": 2229.1,
+      "waitingItemsBefore": 0,
+      "waitingItemsAfter": 0,
+      "blocking": true,
+      "warmupFrames": 2
+    }
+  },
+  "gameplay": null,
+  "audioNetwork": {
+    "requests": [
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/menu/winter_s_final_toll.mp3",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves01.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves01.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves02.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves02.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/mud02.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/mud02.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/gravel.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/gravel.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/stone01.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/stone01.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood02.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood02.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood03.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood03.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_000.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_000.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_003.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_003.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_heavy_001.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_heavy_001.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/gameplay/the_weight_of_empire.mp3",
+        "method": "GET",
+        "resourceType": "media"
+      }
+    ],
+    "responses": [
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/menu/winter_s_final_toll.mp3",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves01.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves01.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves02.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/mud02.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves02.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/mud02.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/gravel.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/gravel.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/stone01.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/stone01.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood02.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood02.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood03.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood03.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_000.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_000.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_heavy_001.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_heavy_001.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_003.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_003.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/gameplay/the_weight_of_empire.mp3",
+        "status": 200,
+        "statusText": "OK"
+      }
+    ],
+    "failures": [
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/gameplay/the_weight_of_empire.mp3",
+        "error": "net::ERR_ABORTED"
+      }
+    ]
+  },
+  "agents": [],
+  "limitations": [
+    "La patrulla mueve defensores reales mediante el bucle de IA, la animación del rig y el validador nativo de terreno/colisiones; cada isla recibe una ruta local de ida y vuelta.",
+    "Los recorridos son locales a cada isla; no simulan caminar por el mar ni sustituyen la navegación del drakkar.",
+    "Los contadores de pisadas y salpicaduras solo se consideran observados cuando el juego los publica; esta patrulla no inventa pasos.",
+    "La cobertura de hierba por isla solo se declara si el motor publica un contador por isla; un contador global no demuestra cobertura individual.",
+    "El catálogo de actividades por isla no está expuesto como contrato estructurado; no se inventan actividades ausentes.",
+    "Chromium/SwiftShader no representa la GPU Adreno física del dispositivo."
+  ],
+  "consoleErrors": [
+    "EL SIN NOMBRE startGame failed Error: RECURSO OBLIGATORIO: barrera final de carga · hay recursos del mundo diferidos o incompletos tras la carga inicial\n    at startGame (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js:14722:42)\n    at async bootEngine (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js:368:4)",
+    "EL SIN NOMBRE boot error Error: RECURSO OBLIGATORIO: barrera final de carga · hay recursos del mundo diferidos o incompletos tras la carga inicial\n    at startGame (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js:14722:42)\n    at async bootEngine (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js:368:4)",
+    "EL SIN NOMBRE · detalle de arranque: Babylon.js se descargó, pero el juego falló al construir la escena: RECURSO OBLIGATORIO: barrera final de carga · hay recursos del mundo diferidos o incompletos tras la carga inicial. Puedes volver a intentarlo.Comprueba Internet y abre el juego con un navegador actualizado compatible con WebGL."
+  ],
+  "pageErrors": [],
+  "failures": [
+    {
+      "phase": "runner",
+      "error": "Error: El juego marcó boot-failed antes de la patrulla: {\"worldReady\":false,\"bootFailed\":true,\"bodyClass\":\"booting boot-failed\",\"loadingText\":\"No se ha podido preparar el mundo.\",\"loadingHelp\":\"El arranque se ha detenido. Pulsa REINTENTAR para volver a cargar la partida guardada. Detalle técnico: Babylon.js se descargó, pero el juego falló al construir la escena: RECURSO OBLIGATORIO: barrera final de carga · hay recursos del mundo diferidos o incompletos tras la carga inicial. Puedes volver a intentarlo.Comprueba Internet y abre el juego con un navegador actualizado compatible con WebGL.\",\"resourceGate\":{\"ready\":false,\"checkedAt\":\"2026-12-01T19:36:04.800Z\",\"resources\":{\"engineReady\":true,\"gltfImporterReady\":true,\"protagonistReady\":true,\"npcRoster\":{\"requiredWarriors\":3,\"readyWarriors\":3,\"requiredCivilians\":2,\"readyCivilians\":2,\"lowMemoryNpcBudget\":false,\"ready\":true},\"fauna\":{\"required\":true,\"state\":\"ready-before-entry\",\"requested\":3,\"loaded\":3,\"loadedGulls\":5},\"soundEffects\":{\"total\":38,\"ready\":38,\"failed\":0,\"pending\":0,\"status\":\"ready\",\"requiredForEntry\":true},\"music\":{\"results\":[{\"label\":\"música del menú\",\"ready\":true,\"readyState\":4},{\"label\":\"música de partida\",\"ready\":true,\"readyState\":4}],\"menuReady\":true,\"gameplayReady\":true,\"status\":\"ready\",\"streaming\":true,\"decodedToAudioBuffer\":false,\"requiredForEntry\":true},\"scene\":{\"status\":\"ready\",\"waitingItemsAfter\":0,\"meshes\":5126,\"firstFrameRendered\":true},\"coast\":{\"schema\":2,\"status\":\"ready\",\"budgetMs\":60000,\"islandIndex\":0,\"stages\":[{\"name\":\"syncActiveBeachIsland\",\"status\":\"complete\",\"durationMs\":0.2,\"error\":null},{\"name\":\"syncActiveTidalFoamIsland\",\"status\":\"complete\",\"durationMs\":0.2,\"error\":null},{\"name\":\"syncNordicWaterReflectionIsland\",\"status\":\"complete\",\"durationMs\":102,\"error\":null}],\"waits\":[{\"label\":\"costa y rompiente 1/13\",\"durationMs\":0.3,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 2/13\",\"durationMs\":8,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 3/13\",\"durationMs\":14,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 4/13\",\"durationMs\":10.6,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 5/13\",\"durationMs\":1.2,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 6/13\",\"durationMs\":0.6,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 7/13\",\"durationMs\":0.6,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 8/13\",\"durationMs\":1.2,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 9/13\",\"durationMs\":0.7,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 10/13\",\"durationMs\":2.5,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 11/13\",\"durationMs\":0.4,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 12/13\",\"durationMs\":0.7,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 13/13\",\"durationMs\":0.5,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 3/53\",\"durationMs\":0.4,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 6/53\",\"durationMs\":0.2,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 9/53\",\"durationMs\":0.3,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 12/53\",\"durationMs\":15.6,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 15/53\",\"durationMs\":16.1,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 18/53\",\"durationMs\":16.2,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 21/53\",\"durationMs\":16,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 24/53\",\"durationMs\":16.2,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 27/53\",\"durationMs\":16.4,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 30/53\",\"durationMs\":16.3,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 33/53\",\"durationMs\":16.1,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 36/53\",\"durationMs\":16.2,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 39/53\",\"durationMs\":16.3,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 42/53\",\"durationMs\":18.4,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 45/53\",\"durationMs\":15.4,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 48/53\",\"durationMs\":14.5,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 51/53\",\"durationMs\":16.7,\"reason\":\"animation-frame\"},{\"label\":\"después de syncActiveBeachIsland\",\"durationMs\":17.2,\"reason\":\"animation-frame\"},{\"label\":\"después de syncActiveTidalFoamIsland\",\"durationMs\":14.9,\"reason\":\"animation-frame\"},{\"label\":\"después de syncNordicWaterReflectionIsland\",\"durationMs\":338.3,\"reason\":\"animation-frame\"}],\"checks\":{\"seabed\":{\"label\":\"Fondo marino\",\"ready\":true,\"reason\":null,\"type\":\"cf\",\"enabled\":true},\"beach\":{\"label\":\"Playa\",\"ready\":true,\"reason\":null,\"type\":\"Object\",\"enabled\":null},\"foam\":{\"label\":\"Espuma\",\"ready\":true,\"reason\":null,\"type\":\"cf\",\"enabled\":true},\"reflection\":{\"label\":\"Reflejo\",\"ready\":true,\"reason\":null,\"meshCount\":183,\"shaderCompile\":\"ready\"},\"allReady\":true},\"errors\":[],\"deadlineExceeded\":false,\"shaderCompile\":{\"status\":\"ready\",\"parallelExtensionSupported\":false,\"materialCount\":30,\"compiledCount\":30,\"failedMaterials\":[],\"durationMs\":452.4,\"attempts\":1,\"maxAttempts\":3,\"timeoutMs\":9000},\"startedAt\":62185.399999999994,\"updatedAt\":65631.5,\"prebuiltIslands\":13,\"coastalMaterialCount\":53,\"coastalMaterialsCompiled\":53,\"coastalShaderWarmupMs\":309.3,\"prebuildDurationMs\":2856.7,\"reflectionOriginalLevel\":0.78,\"reflectionOriginalRefreshRate\":8,\"reflectionTemporarilyDisabled\":false,\"elapsedMs\":3446.1,\"timeoutReason\":null,\"diagnosticSummary\":[]},\"frameDiagnostics\":{\"enabled\":true,\"supportedTypes\":[\"long-animation-frame\",\"longtask\"],\"unsupportedTypes\":[],\"maxDurationMs\":21396.1,\"entries\":[{\"type\":\"longtask\",\"startTimeMs\":61237.7,\"durationMs\":763,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":62016.2,\"durationMs\":138,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":62183,\"durationMs\":412,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":62595.4,\"durationMs\":165,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":62767.4,\"durationMs\":244,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"long-animation-frame\",\"startTimeMs\":62183,\"durationMs\":577.7,\"blockingDurationMs\":527.7,\"renderStartMs\":62595.4,\"styleAndLayoutStartMs\":62759.7,\"scripts\":[{\"sourceURL\":\"\",\"sourceFunctionName\":\"\",\"invoker\":\"TimerHandler:setTimeout\",\"invokerType\":\"user-callback\",\"durationMs\":412.3,\"forcedStyleAndLayoutDurationMs\":0},{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":164.1,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"longtask\",\"startTimeMs\":63025,\"durationMs\":208,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"long-animation-frame\",\"startTimeMs\":62761.1,\"durationMs\":250.2,\"blockingDurationMs\":195.2,\"renderStartMs\":62767.4,\"styleAndLayoutStartMs\":63011.3,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":243.6,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"longtask\",\"startTimeMs\":63241.8,\"durationMs\":204,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":63446.1,\"durationMs\":168,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"long-animation-frame\",\"startTimeMs\":63011.5,\"durationMs\":220.5,\"blockingDurationMs\":156.9,\"renderStartMs\":63025.1,\"styleAndLayoutStartMs\":63231.6,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":206.4,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"longtask\",\"startTimeMs\":63615.2,\"durationMs\":209,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"long-animation-frame\",\"startTimeMs\":63233,\"durationMs\":212.6,\"blockingDurationMs\":153.8,\"renderStartMs\":63241.8,\"styleAndLayoutStartMs\":63445.1,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":203,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"long-animation-frame\",\"startTimeMs\":63446.1,\"durationMs\":168.6,\"blockingDurationMs\":118.6,\"renderStartMs\":63446.1,\"styleAndLayoutStartMs\":63614.7,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":168.4,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"longtask\",\"startTimeMs\":63824.5,\"durationMs\":181,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"long-animation-frame\",\"startTimeMs\":63614.8,\"durationMs\":209.4,\"blockingDurationMs\":159.1,\"renderStartMs\":63615.2,\"styleAndLayoutStartMs\":63824.2,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":208.8,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"longtask\",\"startTimeMs\":64006.3,\"durationMs\":166,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":64172.6,\"durationMs\":174,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"long-animation-frame\",\"startTimeMs\":63824.5,\"durationMs\":181.2,\"blockingDurationMs\":131.2,\"renderStartMs\":63824.5,\"styleAndLayoutStartMs\":64005.3,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":180.6,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"long-animation-frame\",\"startTimeMs\":64005.9,\"durationMs\":166.2,\"blockingDurationMs\":116,\"renderStartMs\":64006.3,\"styleAndLayoutStartMs\":64172.1,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":165.6,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"longtask\",\"startTimeMs\":64349.2,\"durationMs\":153,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"long-animation-frame\",\"startTimeMs\":64172.5,\"durationMs\":174.3,\"blockingDurationMs\":124.3,\"renderStartMs\":64172.6,\"styleAndLayoutStartMs\":64346.8,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":174.1,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"longtask\",\"startTimeMs\":64503,\"durationMs\":120,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"long-animation-frame\",\"startTimeMs\":64347,\"durationMs\":155.8,\"blockingDurationMs\":103.7,\"renderStartMs\":64349.2,\"styleAndLayoutStartMs\":64502.8,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":153.5,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"longtask\",\"startTimeMs\":64623.3,\"durationMs\":109,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"long-animation-frame\",\"startTimeMs\":64502.9,\"durationMs\":120.1,\"blockingDurationMs\":70,\"renderStartMs\":64503,\"styleAndLayoutStartMs\":64622.7,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":119.5,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"longtask\",\"startTimeMs\":64733.1,\"durationMs\":54,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"long-animation-frame\",\"startTimeMs\":64623.1,\"durationMs\":109.7,\"blockingDurationMs\":59.4,\"renderStartMs\":64623.3,\"styleAndLayoutStartMs\":64732.7,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":109.3,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"long-animation-frame\",\"startTimeMs\":64732.8,\"durationMs\":55,\"blockingDurationMs\":4.7,\"renderStartMs\":64733.1,\"styleAndLayoutStartMs\":64787.8,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":54.6,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"longtask\",\"startTimeMs\":65075.1,\"durationMs\":556,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"long-animation-frame\",\"startTimeMs\":65060.7,\"durationMs\":570.2,\"blockingDurationMs\":505.8,\"renderStartMs\":65075.1,\"styleAndLayoutStartMs\":65630.9,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":555.6,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"longtask\",\"startTimeMs\":65675.3,\"durationMs\":87,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"long-animation-frame\",\"startTimeMs\":65659.6,\"durationMs\":104.2,\"blockingDurationMs\":38.4,\"renderStartMs\":65762.5,\"styleAndLayoutStartMs\":65763.8,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/vendor/babylon.js\",\"sourceFunctionName\":\"e\",\"invoker\":\"XMLHttpRequest.onreadystatechange\",\"invokerType\":\"event-listener\",\"durationMs\":84.8,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"long-animation-frame\",\"startTimeMs\":65826,\"durationMs\":50.9,\"blockingDurationMs\":0,\"renderStartMs\":65876.4,\"styleAndLayoutStartMs\":65876.5,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/vendor/babylon.js\",\"sourceFunctionName\":\"e\",\"invoker\":\"XMLHttpRequest.onreadystatechange\",\"invokerType\":\"event-listener\",\"durationMs\":38,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"longtask\",\"startTimeMs\":65947.9,\"durationMs\":95,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"long-animation-frame\",\"startTimeMs\":65942.3,\"durationMs\":119.9,\"blockingDurationMs\":64,\"renderStartMs\":66043.4,\"styleAndLayoutStartMs\":66062.1,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/vendor/babylon.js\",\"sourceFunctionName\":\"e\",\"invoker\":\"XMLHttpRequest.onreadystatechange\",\"invokerType\":\"event-listener\",\"durationMs\":84.1,\"forcedStyleAndLayoutDurationMs\":0},{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":18.6,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"longtask\",\"startTimeMs\":66138.1,\"durationMs\":56,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"long-animation-frame\",\"startTimeMs\":66138,\"durationMs\":56,\"blockingDurationMs\":6,\"renderStartMs\":66138.1,\"styleAndLayoutStartMs\":66194,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":55.8,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"longtask\",\"startTimeMs\":66295.1,\"durationMs\":1598,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"long-animation-frame\",\"startTimeMs\":66295,\"durationMs\":1598.2,\"blockingDurationMs\":1548.2,\"renderStartMs\":66295.1,\"styleAndLayoutStartMs\":67893.2,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.370.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":1598.1,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]}]},\"world\":{\"islands\":13,\"grassClumps\":102414,\"grassBatches\":16,\"grassIslandsPrebuilt\":13,\"profile\":\"quality\"},\"audioRequiredForEntry\":true,\"noDeferredWorldContent\":false},\"failures\":[\"hay recursos del mundo diferidos o incompletos tras la carga inicial\"],\"coastalReferenceMode\":false,\"startupTimeline\":{\"firstFrameAt\":\"2026-12-01T19:35:25.903Z\",\"firstFrameElapsedMs\":25908.5,\"gameStartedAt\":null,\"gameStartElapsedMs\":null,\"maxFrameMs\":5209.5,\"postFirstFrameSamples\":21,\"tasks\":[{\"name\":\"Modelo forestal · Pícea de Noruega\",\"durationMs\":93.8,\"status\":\"ready\",\"detail\":{\"bytes\":2073360,\"materials\":2,\"textures\":2,\"sourceMeshes\":94,\"templateMeshes\":2,\"source\":\"Innerscene CC0 shared-instancing\"},\"at\":\"2026-12-01T19:35:14.926Z\"},{\"name\":\"Modelo forestal · Roble PBR 2K\",\"durationMs\":260,\"status\":\"ready\",\"detail\":{\"bytes\":1811640,\"materials\":1,\"textures\":3,\"sourceMeshes\":1,\"templateMeshes\":1,\"source\":\"Innerscene CC0 shared-instancing\"},\"at\":\"2026-12-01T19:35:15.092Z\"},{\"name\":\"Modelo forestal · Pino silvestre\",\"durationMs\":283.5,\"status\":\"ready\",\"detail\":{\"bytes\":2105648,\"materials\":2,\"textures\":2,\"sourceMeshes\":18,\"templateMeshes\":2,\"source\":\"Innerscene CC0 shared-instancing\"},\"at\":\"2026-12-01T19:35:15.115Z\"},{\"name\":\"Modelos completos del bosque\",\"durationMs\":283.8,\"status\":\"ready\",\"detail\":{\"species\":[\"pine\",\"spruce\",\"oak\"],\"loaded\":3,\"source\":\"Innerscene CC0\"},\"at\":\"2026-12-01T19:35:15.115Z\"},{\"name\":\"Plantación inicial de bosque\",\"durationMs\":316.2,\"status\":\"ready\",\"detail\":{\"placed\":77,\"relocated\":26,\"skipped\":0,\"minGapMeters\":6.5,\"treeCount\":77,\"rockPlacement\":{\"placed\":68,\"relocated\":45,\"skipped\":43}},\"at\":\"2026-12-01T19:35:15.431Z\"},{\"name\":\"Hierba 3D · archipiélago completo\",\"durationMs\":4094.5,\"status\":\"ready\",\"detail\":{\"clumps\":102414,\"batches\":16,\"islands\":13,\"visibleBatches\":4,\"profile\":\"quality\",\"wind\":\"gpu-vertex-displacement\"},\"at\":\"2026-12-01T19:35:22.412Z\"},{\"name\":\"Geometría de costa inicial\",\"durationMs\":3384.1,\"status\":\"ready\",\"detail\":{\"islandIndex\":-2,\"beachReady\":false,\"foamMeshes\":0},\"at\":\"2026-12-01T19:35:27.125Z\"},{\"name\":\"GLB caballeros y aldeanos\",\"durationMs\":31161.4,\"status\":\"ready\",\"detail\":{\"requiredWarriors\":3,\"readyWarriors\":3,\"requiredCivilians\":2,\"readyCivilians\":2,\"lowMemoryNpcBudget\":false,\"ready\":true},\"at\":\"2026-12-01T19:35:58.288Z\"},{\"name\":\"GLB protagonista\",\"durationMs\":34547.6,\"status\":\"finished\",\"detail\":{\"modelReady\":true},\"at\":\"2026-12-01T19:35:58.288Z\"},{\"name\":\"Efectos de sonido\",\"durationMs\":0.1,\"status\":\"ready\",\"detail\":{\"total\":38,\"ready\":38,\"failed\":0,\"pending\":0,\"status\":\"ready\"},\"at\":\"2026-12-01T19:35:58.289Z\"},{\"name\":\"Bandas sonoras streaming\",\"durationMs\":0.1,\"status\":\"ready\",\"detail\":{\"menu\":{\"label\":\"música del menú\",\"ready\":true,\"readyState\":4},\"gameplay\":{\"label\":\"música de partida\",\"ready\":true,\"readyState\":4},\"decodedToAudioBuffer\":false},\"at\":\"2026-12-01T19:35:58.289Z\"},{\"name\":\"Costa, rompiente y reflejos de la isla inicial\",\"durationMs\":3446.1,\"status\":\"ready\",\"detail\":{\"schema\":2,\"status\":\"ready\",\"budgetMs\":60000,\"islandIndex\":0,\"stages\":[{\"name\":\"syncActiveBeachIsland\",\"status\":\"complete\",\"durationMs\":0.2,\"error\":null},{\"name\":\"syncActiveTidalFoamIsland\",\"status\":\"complete\",\"durationMs\":0.2,\"error\":null},{\"name\":\"syncNordicWaterReflectionIsland\",\"status\":\"complete\",\"durationMs\":102,\"error\":null}],\"waits\":[{\"label\":\"costa y rompiente 1/13\",\"durationMs\":0.3,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 2/13\",\"durationMs\":8,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 3/13\",\"durationMs\":14,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 4/13\",\"durationMs\":10.6,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 5/13\",\"durationMs\":1.2,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 6/13\",\"durationMs\":0.6,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 7/13\",\"durationMs\":0.6,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 8/13\",\"durationMs\":1.2,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 9/13\",\"durationMs\":0.7,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 10/13\",\"durationMs\":2.5,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 11/13\",\"durationMs\":0.4,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 12/13\",\"durationMs\":0.7,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 13/13\",\"durationMs\":0.5,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 3/53\",\"durationMs\":0.4,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 6/53\",\"durationMs\":0.2,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 9/53\",\"durationMs\":0.3,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 12/53\",\"durationMs\":15.6,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 15/53\",\"durationMs\":16.1,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 18/53\",\"durationMs\":16.2,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 21/53\",\"durationMs\":16,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 24/53\",\"durationMs\":16.2,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 27/53\",\"durationMs\":16.4,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 30/53\",\"durationMs\":16.3,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 33/53\",\"durationMs\":16.1,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 36/53\",\"durationMs\":16.2,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 39/53\",\"durationMs\":16.3,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 42/53\",\"durationMs\":18.4,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 45/53\",\"durationMs\":15.4,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 48/53\",\"durationMs\":14.5,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 51/53\",\"durationMs\":16.7,\"reason\":\"animation-frame\"},{\"label\":\"después de syncActiveBeachIsland\",\"durationMs\":17.2,\"reason\":\"animation-frame\"},{\"label\":\"después de syncActiveTidalFoamIsland\",\"durationMs\":14.9,\"reason\":\"animation-frame\"},{\"label\":\"después de syncNordicWaterReflectionIsland\",\"durationMs\":338.3,\"reason\":\"animation-frame\"}],\"checks\":{\"seabed\":{\"label\":\"Fondo marino\",\"ready\":true,\"reason\":null,\"type\":\"cf\",\"enabled\":true},\"beach\":{\"label\":\"Playa\",\"ready\":true,\"reason\":null,\"type\":\"Object\",\"enabled\":null},\"foam\":{\"label\":\"Espuma\",\"ready\":true,\"reason\":null,\"type\":\"cf\",\"enabled\":true},\"reflection\":{\"label\":\"Reflejo\",\"ready\":true,\"reason\":null,\"meshCount\":183,\"shaderCompile\":\"ready\"},\"allReady\":true},\"errors\":[],\"deadlineExceeded\":false,\"shaderCompile\":{\"status\":\"ready\",\"parallelExtensionSupported\":false,\"materialCount\":30,\"compiledCount\":30,\"failedMaterials\":[],\"durationMs\":452.4,\"attempts\":1,\"maxAttempts\":3,\"timeoutMs\":9000},\"startedAt\":62185.399999999994,\"updatedAt\":65631.5,\"prebuiltIslands\":13,\"coastalMaterialCount\":53,\"coastalMaterialsCompiled\":53,\"coastalShaderWarmupMs\":309.3,\"prebuildDurationMs\":2856.7,\"reflectionOriginalLevel\":0.78,\"reflectionOriginalRefreshRate\":8,\"reflectionTemporarilyDisabled\":false,\"elapsedMs\":3446.1,\"timeoutReason\":null,\"diagnosticSummary\":[]},\"at\":\"2026-12-01T19:36:01.735Z\"},{\"name\":\"Fauna GLB deer #0\",\"durationMs\":90.8,\"status\":\"ready\",\"detail\":{\"island\":0},\"at\":\"2026-12-01T19:36:01.865Z\"},{\"name\":\"Fauna GLB wolf #1\",\"durationMs\":53.8,\"status\":\"ready\",\"detail\":{\"island\":0},\"at\":\"2026-12-01T19:36:01.920Z\"},{\"name\":\"Fauna GLB stag #2\",\"durationMs\":52.4,\"status\":\"ready\",\"detail\":{\"island\":0},\"at\":\"2026-12-01T19:36:01.974Z\"},{\"name\":\"Fauna GLB · cola completa\",\"durationMs\":238.3,\"status\":\"complete\",\"detail\":{\"loaded\":3,\"requested\":3,\"compressedBytes\":2098916},\"at\":\"2026-12-01T19:36:01.974Z\"},{\"name\":\"Fauna terrestre y gaviotas\",\"durationMs\":541.6,\"status\":\"ready\",\"detail\":{\"requested\":3,\"loaded\":3,\"loadedGulls\":5},\"at\":\"2026-12-01T19:36:02.277Z\"},{\"name\":\"Piscinas de humo ambiental\",\"durationMs\":121.3,\"status\":\"ready\",\"detail\":{\"emitters\":13,\"puffs\":31,\"batchEmitters\":2},\"at\":\"2026-12-01T19:36:02.399Z\"},{\"name\":\"Auditoría inicial de asentamientos\",\"durationMs\":164.7,\"status\":\"ready\",\"detail\":{\"structures\":39,\"repaired\":9,\"hiddenUnsafe\":0,\"autoRegistered\":0},\"at\":\"2026-12-01T19:36:02.564Z\"},{\"name\":\"Lista inicial de reflejos nórdicos\",\"durationMs\":0,\"status\":\"ready\",\"detail\":{\"islandIndex\":0,\"reflectedMeshes\":183},\"at\":\"2026-12-01T19:36:02.564Z\"},{\"name\":\"Shaders, texturas y escena\",\"durationMs\":2229.2,\"status\":\"ready\",\"detail\":{\"waitingItemsBefore\":0,\"waitingItemsAfter\":0},\"at\":\"2026-12-01T19:36:04.796Z\"}],\"longFrames\":[{\"elapsedMs\":1281.7,\"anchor\":\"first-frame\",\"frameMs\":3281.3,\"task\":\"GLB caballeros y aldeanos\",\"phase\":\"not started\"},{\"elapsedMs\":1324.6,\"anchor\":\"first-frame\",\"frameMs\":30.5,\"task\":\"GLB caballeros y aldeanos\",\"phase\":\"not started\"},{\"elapsedMs\":1370.1,\"anchor\":\"first-frame\",\"frameMs\":28.4,\"task\":\"GLB caballeros y aldeanos\",\"phase\":\"not started\"},{\"elapsedMs\":1497.3,\"anchor\":\"first-frame\",\"frameMs\":127.2,\"task\":\"GLB caballeros y aldeanos\",\"phase\":\"not started\"},{\"elapsedMs\":2885.2,\"anchor\":\"first-frame\",\"frameMs\":1372.3,\"task\":\"GLB caballeros y aldeanos\",\"phase\":\"not started\"},{\"elapsedMs\":3431.9,\"anchor\":\"first-frame\",\"frameMs\":546.7,\"task\":\"GLB caballeros y aldeanos\",\"phase\":\"not started\"},{\"elapsedMs\":8654.1,\"anchor\":\"first-frame\",\"frameMs\":5209.5,\"task\":\"GLB caballeros y aldeanos\",\"phase\":\"not started\"},{\"elapsedMs\":9251,\"anchor\":\"first-frame\",\"frameMs\":596.9,\"task\":\"GLB caballeros y aldeanos\",\"phase\":\"not started\"},{\"elapsedMs\":9865.8,\"anchor\":\"first-frame\",\"frameMs\":604.7,\"task\":\"GLB caballeros y aldeanos\",\"phase\":\"not started\"},{\"elapsedMs\":9979.6,\"anchor\":\"first-frame\",\"frameMs\":84,\"task\":\"GLB caballeros y aldeanos\",\"phase\":\"not started\"}],\"glbTimings\":[{\"model\":\"Árbol 3D · Pícea de Noruega\",\"stage\":\"importación Babylon\",\"durationMs\":51,\"bytes\":2073360,\"ok\":true,\"at\":\"2026-12-01T19:35:14.903Z\"},{\"model\":\"Árbol 3D · Roble PBR 2K\",\"stage\":\"importación Babylon\",\"durationMs\":165,\"bytes\":1811640,\"ok\":true,\"at\":\"2026-12-01T19:35:15.092Z\"},{\"model\":\"Árbol 3D · Pino silvestre\",\"stage\":\"importación Babylon\",\"durationMs\":178,\"bytes\":2105648,\"ok\":true,\"at\":\"2026-12-01T19:35:15.108Z\"},{\"model\":\"Vikingo\",\"stage\":\"importación Babylon\",\"durationMs\":1827,\"bytes\":14068192,\"ok\":true,\"at\":\"2026-12-01T19:35:29.293Z\"},{\"model\":\"Vikingo\",\"stage\":\"montaje y rig\",\"durationMs\":38,\"bytes\":14068192,\"ok\":true,\"at\":\"2026-12-01T19:35:29.331Z\"},{\"model\":\"El caballero acorazado\",\"stage\":\"importación Babylon\",\"durationMs\":5436,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-12-01T19:35:34.804Z\"},{\"model\":\"Caballero VillageGuard0_0\",\"stage\":\"instanciación y montaje\",\"durationMs\":348,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-12-01T19:35:35.153Z\"},{\"model\":\"Caballero VillageGuard0_1\",\"stage\":\"instanciación y montaje\",\"durationMs\":294,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-12-01T19:35:35.461Z\"},{\"model\":\"Caballero VillageGuard0_2\",\"stage\":\"instanciación y montaje\",\"durationMs\":278,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-12-01T19:35:35.768Z\"},{\"model\":\"El modelo independiente de los aldeanos\",\"stage\":\"importación Babylon\",\"durationMs\":22085,\"bytes\":11354468,\"ok\":true,\"at\":\"2026-12-01T19:35:57.869Z\"},{\"model\":\"Aldeano Villager_0_0\",\"stage\":\"instanciación y montaje\",\"durationMs\":225,\"bytes\":11354468,\"ok\":true,\"at\":\"2026-12-01T19:35:58.102Z\"},{\"model\":\"Aldeano Villager_0_1\",\"stage\":\"instanciación y montaje\",\"durationMs\":138,\"bytes\":11354468,\"ok\":true,\"at\":\"2026-12-01T19:35:58.258Z\"},{\"model\":\"Vikingo\",\"stage\":\"espera total de protagonista\",\"durationMs\":34547,\"bytes\":14068192,\"ok\":true,\"at\":\"2026-12-01T19:35:58.288Z\"},{\"model\":\"Fauna deer\",\"stage\":\"importación Babylon\",\"durationMs\":71,\"bytes\":709100,\"ok\":true,\"at\":\"2026-12-01T19:36:01.849Z\"},{\"model\":\"Fauna wolf\",\"stage\":\"importación Babylon\",\"durationMs\":33,\"bytes\":652324,\"ok\":true,\"at\":\"2026-12-01T19:36:01.912Z\"},{\"model\":\"Fauna stag\",\"stage\":\"importación Babylon\",\"durationMs\":31,\"bytes\":737492,\"ok\":true,\"at\":\"2026-12-01T19:36:01.965Z\"},{\"model\":\"Gaviotas\",\"stage\":\"importación Babylon\",\"durationMs\":70,\"bytes\":3547104,\"ok\":true,\"at\":\"2026-12-01T19:36:02.113Z\"}],\"activeTask\":\"idle\"}},\"backgroundModels\":{\"startedAt\":\"2026-12-01T19:35:58.289Z\",\"npc\":\"blocking-required\",\"fauna\":\"ready-before-entry\",\"order\":\"NPC obligatorios antes de liberar la campaña; fauna ambiental diferida tras worldReady\"},\"startupHandoff\":null,\"coastWarmup\":{\"schema\":2,\"status\":\"ready\",\"budgetMs\":60000,\"islandIndex\":0,\"stages\":[{\"name\":\"syncActiveBeachIsland\",\"status\":\"complete\",\"durationMs\":0.2,\"error\":null},{\"name\":\"syncActiveTidalFoamIsland\",\"status\":\"complete\",\"durationMs\":0.2,\"error\":null},{\"name\":\"syncNordicWaterReflectionIsland\",\"status\":\"complete\",\"durationMs\":102,\"error\":null}],\"waits\":[{\"label\":\"costa y rompiente 1/13\",\"durationMs\":0.3,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 2/13\",\"durationMs\":8,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 3/13\",\"durationMs\":14,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 4/13\",\"durationMs\":10.6,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 5/13\",\"durationMs\":1.2,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 6/13\",\"durationMs\":0.6,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 7/13\",\"durationMs\":0.6,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 8/13\",\"durationMs\":1.2,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 9/13\",\"durationMs\":0.7,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 10/13\",\"durationMs\":2.5,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 11/13\",\"durationMs\":0.4,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 12/13\",\"durationMs\":0.7,\"reason\":\"animation-frame\"},{\"label\":\"costa y rompiente 13/13\",\"durationMs\":0.5,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 3/53\",\"durationMs\":0.4,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 6/53\",\"durationMs\":0.2,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 9/53\",\"durationMs\":0.3,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 12/53\",\"durationMs\":15.6,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 15/53\",\"durationMs\":16.1,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 18/53\",\"durationMs\":16.2,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 21/53\",\"durationMs\":16,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 24/53\",\"durationMs\":16.2,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 27/53\",\"durationMs\":16.4,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 30/53\",\"durationMs\":16.3,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 33/53\",\"durationMs\":16.1,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 36/53\",\"durationMs\":16.2,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 39/53\",\"durationMs\":16.3,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 42/53\",\"durationMs\":18.4,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 45/53\",\"durationMs\":15.4,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 48/53\",\"durationMs\":14.5,\"reason\":\"animation-frame\"},{\"label\":\"shaders costeros 51/53\",\"durationMs\":16.7,\"reason\":\"animation-frame\"},{\"label\":\"después de syncActiveBeachIsland\",\"durationMs\":17.2,\"reason\":\"animation-frame\"},{\"label\":\"después de syncActiveTidalFoamIsland\",\"durationMs\":14.9,\"reason\":\"animation-frame\"},{\"label\":\"después de syncNordicWaterReflectionIsland\",\"durationMs\":338.3,\"reason\":\"animation-frame\"}],\"checks\":{\"seabed\":{\"label\":\"Fondo marino\",\"ready\":true,\"reason\":null,\"type\":\"cf\",\"enabled\":true},\"beach\":{\"label\":\"Playa\",\"ready\":true,\"reason\":null,\"type\":\"Object\",\"enabled\":null},\"foam\":{\"label\":\"Espuma\",\"ready\":true,\"reason\":null,\"type\":\"cf\",\"enabled\":true},\"reflection\":{\"label\":\"Reflejo\",\"ready\":true,\"reason\":null,\"meshCount\":183,\"shaderCompile\":\"ready\"},\"allReady\":true},\"errors\":[],\"deadlineExceeded\":false,\"shaderCompile\":{\"status\":\"ready\",\"parallelExtensionSupported\":false,\"materialCount\":30,\"compiledCount\":30,\"failedMaterials\":[],\"durationMs\":452.4,\"attempts\":1,\"maxAttempts\":3,\"timeoutMs\":9000},\"startedAt\":62185.399999999994,\"updatedAt\":65631.5,\"prebuiltIslands\":13,\"coastalMaterialCount\":53,\"coastalMaterialsCompiled\":53,\"coastalShaderWarmupMs\":309.3,\"prebuildDurationMs\":2856.7,\"reflectionOriginalLevel\":0.78,\"reflectionOriginalRefreshRate\":8,\"reflectionTemporarilyDisabled\":false,\"elapsedMs\":3446.1,\"timeoutReason\":null,\"diagnosticSummary\":[]},\"sceneWarmup\":{\"profile\":\"quality\",\"status\":\"ready\",\"durationMs\":2229.1,\"waitingItemsBefore\":0,\"waitingItemsAfter\":0,\"blocking\":true,\"warmupFrames\":2}}\n    at startGame (file:///home/runner/work/Minimo-android/Minimo-android/scripts/explorer-patrol.mjs:315:11)\n    at async main (file:///home/runner/work/Minimo-android/Minimo-android/scripts/explorer-patrol.mjs:499:5)"
+    }
+  ],
+  "verdict": "failed"
+}
