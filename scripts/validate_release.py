@@ -953,7 +953,7 @@ def main() -> None:
         fail("Las dos pistas de música deben estar listas mediante HTMLAudio streaming sin decodificarse a buffers.")
     if "const scheduleOptionalFauna=()=>{};" not in index_html or "await loadWildlifeModels()" not in index_html or "await loadRiggedCoastalGulls()" not in index_html:
         fail("La fauna y las cinco gaviotas deben terminar de importarse durante la pantalla de carga, no después de entrar.")
-    if "fauna:{required:!isPerformanceMode" not in index_html or "ready-before-entry" not in index_html or "fauna y gaviotas incompletas antes de entrar" not in index_html:
+    if "fauna:{required:true" not in index_html or "ready-before-entry" not in index_html or "fauna y gaviotas incompletas antes de entrar" not in index_html:
         fail("El informe inicial debe demostrar la carga completa de fauna antes de publicar worldReady.")
     if "window.__ELSN_STARTUP_RESOURCE_GATE__" not in index_html or "startupResourceFailures.length" not in index_html or "startupTimeline:getStartupTimelineSnapshot()" not in index_html:
         fail("La entrada requiere una barrera final basada en el estado real de todos los recursos.")
@@ -1604,7 +1604,7 @@ def main() -> None:
     )
     if startup_guard.returncode:
         fail("Falló la barrera de carga completa previa a la partida:\\n" + startup_guard.stdout + startup_guard.stderr)
-    print("OK Startup: protagonista, NPC, shaders y mundo listos; fauna completa programada después de worldReady.")
+    print("OK Startup: protagonista, NPC, fauna, shaders y mundo completo listos antes de worldReady.")
     with tempfile.TemporaryDirectory(prefix="eln-release-check-") as temp_dir:
         temp = Path(temp_dir)
         sw_check = subprocess.run(
