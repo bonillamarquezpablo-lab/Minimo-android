@@ -1205,11 +1205,45 @@ def main() -> None:
     stream_skip_marker = "async function streamActiveIslandGrass(index,focusX,focusZ){\n  if(isPerformanceMode)return;"
     if html.count(stream_skip_marker) != 1:
         raise SystemExit("No se encontró el guard de desactivación del streaming de hierba en Rendimiento.")
-    html = html.replace(stream_skip_marker, "async function streamActiveIslandGrass(index,focusX,focusZ){", 1)
+    html = html.replace(stream_skip_marker, """function streamActiveIslandGrass(index,focusX,focusZ){
+  if(window.__ELSN_PREBUILT_GRASS_ISLANDS__!==13)throw new Error('La cobertura de las 13 islas no se precargó; se cancela el acceso al mundo.');
+  const validIsland=Number.isInteger(index)&&index>=0&&index<land.length;
+  grassStreamActiveIslandIndex=validIsland?index:-1;
+  grassStreamCenterX=validIsland?Number(focusX):NaN;
+  grassStreamCenterZ=validIsland?Number(focusZ):NaN;
+  grassStreamPromise=null;
+  return {prebuilt:true,islandIndex:grassStreamActiveIslandIndex};
+}""", 1)
     update_skip_marker = "function updateActiveIslandGrass(dt){\n  if(isPerformanceMode)return;"
     if html.count(update_skip_marker) != 1:
         raise SystemExit("No se encontró el guard de desactivación de actualización de hierba en Rendimiento.")
     html = html.replace(update_skip_marker, "function updateActiveIslandGrass(dt){", 1)
+    update_start = html.find("function updateActiveIslandGrass(dt){")
+    update_end = html.find("\n spawnNaturalVegetationAndFauna();", update_start)
+    if update_start < 0 or update_end <= update_start:
+        raise SystemExit("No se encontró la actualización única de cobertura por isla.")
+    update_replacement = """function updateActiveIslandGrass(dt){
+  qualityGrassLodAccumulator+=Math.max(0,Math.min(.10,dt||0));
+  if(qualityGrassLodAccumulator<.22)return;
+  qualityGrassLodAccumulator%=.22;
+  const focus=player.root.position;
+  let currentIsland=-1,bestRatio=Infinity;
+  for(let i=0;i<land.length;i++){
+   const island=land[i],ratio=Math.hypot(focus.x-island.x,focus.z-island.z)/island.r;
+   if(ratio<bestRatio){bestRatio=ratio;currentIsland=i;}
+  }
+  if(onShip||bestRatio>1.09)currentIsland=-1;
+  if(currentIsland===grassStreamActiveIslandIndex){grassSameIslandSkipCount++;return;}
+  streamActiveIslandGrass(currentIsland,focus.x,focus.z);
+  let visible=0;
+  for(const batch of qualityGrassLodBatches){
+   const show=batch.islandIndex===grassStreamActiveIslandIndex;
+   if(batch.mesh.isVisible!==show)batch.mesh.isVisible=show;
+   if(show)visible++;
+  }
+  qualityGrassVisibleBatchCount=visible;
+ }"""
+    html = html[:update_start] + update_replacement + html[update_end:]
 
     initial_grass_marker = """ // La hierba existe únicamente en Calidad y solo en un radio local alrededor del jugador.
  // Rendimiento no crea geometría, buffers ni materiales de hierba.
@@ -1225,14 +1259,21 @@ def main() -> None:
   grassStreamActiveIslandIndex=-1;grassDebugClumpCount=0;grassDebugBatchCount=0;grassDebugIslandStats.length=0;
   console.info('Hierba desactivada en modo Rendimiento.');
  }"""
-    initial_grass_replacement = """ // Both profiles retain a full-island grass field; Performance changes density and tuft complexity, not grass availability.
+    initial_grass_replacement = """ // Generate every island's vegetation before entry; runtime island changes only toggle visibility.
  const initialGrassIslandIndex=landIslandIndex(player.root.position.x,player.root.position.z);
- grassStreamActiveIslandIndex=initialGrassIslandIndex;
+ grassStreamActiveIslandIndex=-2;
  grassStreamCenterX=player.root.position.x;grassStreamCenterZ=player.root.position.z;
  const initialGrassStartedAt=performance.now();
- await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);
- recordStartupTask('Hierba 3D inicial',initialGrassStartedAt,performance.now(),'ready',{clumps:grassInstanceCount,batches:grassBatchCount,island:initialGrassIslandIndex,profile:isPerformanceMode?'performance':'quality',wind:'gpu-vertex-displacement'});
- console.info('Cobertura 3D de hierba inicial preparada.',{profile:activeGraphicsProfile,island:land[initialGrassIslandIndex]&&land[initialGrassIslandIndex].name,clumps:grassInstanceCount,batches:grassBatchCount,radiusMeters:land[initialGrassIslandIndex].r*.70,wind:'gpu-vertex-displacement'});"""
+ await createRealGrass();
+ const prebuiltGrassIslands=new Set(qualityGrassLodBatches.map(batch=>batch.islandIndex)).size;
+ if(prebuiltGrassIslands!==13||grassInstanceCount<=0||grassBatchCount<=0)throw new Error('Cobertura vegetal incompleta: '+prebuiltGrassIslands+'/13 islas.');
+ window.__ELSN_PREBUILT_GRASS_ISLANDS__=prebuiltGrassIslands;
+ grassStreamActiveIslandIndex=initialGrassIslandIndex;
+ let initialGrassVisibleBatches=0;
+ for(const batch of qualityGrassLodBatches){const show=batch.islandIndex===initialGrassIslandIndex;batch.mesh.isVisible=show;if(show)initialGrassVisibleBatches++;}
+ qualityGrassVisibleBatchCount=initialGrassVisibleBatches;
+ recordStartupTask('Hierba 3D · archipiélago completo',initialGrassStartedAt,performance.now(),'ready',{clumps:grassInstanceCount,batches:grassBatchCount,islands:prebuiltGrassIslands,visibleBatches:initialGrassVisibleBatches,profile:isPerformanceMode?'performance':'quality',wind:'gpu-vertex-displacement'});
+ console.info('Vegetación de las 13 islas precargada; el cambio de isla solo alterna visibilidad.',{profile:activeGraphicsProfile,islands:prebuiltGrassIslands,clumps:grassInstanceCount,batches:grassBatchCount,visibleBatches:initialGrassVisibleBatches,wind:'gpu-vertex-displacement'});"""
 
     if html.count(initial_grass_marker) != 1:
         raise SystemExit("No se encontró el bloque único de hierba inicial que desactivaba Rendimiento.")
@@ -3349,7 +3390,7 @@ function updateWildlife(dt){
     html, version_meta_count = re.subn(version_meta_pattern, r'\g<1>0.6.369\2', html, count=1, flags=re.IGNORECASE)
     if version_meta_count != 1:
         raise SystemExit("No se pudo actualizar de forma única la versión del juego a 0.6.369.")
-    html = html.replace("0.6.274", "0.6.369")
+    html = html.replace("0.6.274", "0.6.370")
     if "0.6.274" in html:
         raise SystemExit("Quedan referencias de versión 0.6.274 en el HTML generado.")
     # The source may already carry the new game version or a newer diagnostic
