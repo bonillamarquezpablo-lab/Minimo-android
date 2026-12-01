@@ -198,7 +198,7 @@ assert.ok(buildSite.includes("window.__ELSN_PREBUILT_GRASS_ISLANDS__!==13"),"The
 assert.match(html,/if\(onShip\|\|bestRatio>1\.09\)currentIsland=-1/,"Grass on another island must wait until the player disembarks.");
 assert.ok(buildSite.includes("await createRealGrass();")&&buildSite.includes("prebuiltGrassIslands!==13")&&buildSite.includes("window.__ELSN_PREBUILT_GRASS_ISLANDS__!==13"),"The release transformation must prebuild and validate all thirteen grass islands before entry.");
 assert.match(html,/function updateActiveIslandGrass\(dt\)/,"Quality-only active-area grass streaming must be available.");
-assert.match(html,/if\(currentIsland===grassStreamActiveIslandIndex\)\{grassSameIslandSkipCount\+\+;return;\}/,"Movement inside an island must not trigger grass work.");
+assert.match(html,/const sameIsland=currentIsland===grassStreamActiveIslandIndex/,"Grass reuse must detect whether the player remains on the same island.");
 assert.match(html,/if\(sameIsland\)\{grassSameIslandSkipCount\+\+;return;\}/,"Walking inside the same island must reuse its existing full-island grass batches.");
 assert.match(html,/const show=batch\.islandIndex===grassStreamActiveIslandIndex/,"Island changes must only toggle visibility of existing grass batches.");
 assert.match(html,/grassStream:\{activeIslandIndex:grassStreamActiveIslandIndex,pending:!!grassStreamPromise,builds:grassStreamBuildCount,sameIslandSkips:grassSameIslandSkipCount\}/,"Runtime diagnostics must expose active-island grass builds and avoided same-island rebuilds.");
