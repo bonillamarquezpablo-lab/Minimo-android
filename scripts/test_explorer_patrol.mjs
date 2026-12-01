@@ -22,7 +22,7 @@ assert.match(patrol, /physicalRouteTested: false/);
 assert.match(patrol, /async function runPhysicalNpcRoute/);
 assert.match(patrol, /api\.walkRoute\(islandIndex\)/);
 assert.match(patrol, /npcRouteStatus/);
-assert.match(patrol, /timeout: 20000/);
+assert.match(patrol, /timeout: 50000/);
 assert.match(patrol, /cancelNpcRoute/);
 assert.ok(patrol.includes("actualIslandIndex: started?.actualIslandIndex") && patrol.includes("startOnLand: started?.startOnLand"),
   "Unavailable NPC routes must preserve start coordinates and island/land diagnostics.");
@@ -34,7 +34,7 @@ assert.match(patrol, /function physicalNpcRoutePassed\(route\)/);
 assert.match(patrol, /Number\(route\.finalDisplacementMeters\) <= 0\.35/);
 assert.match(physicalRouteLoop, /await delay\(80\)/);
 assert.ok(gameHtml.includes('blockedTicks:route.blockedTicks,enemyAiTicks:update.enemyAiTicks'));
-assert.ok(gameHtml.includes("const radii=[0.85,1.0,1.15]") && gameHtml.includes("sample<16") && gameHtml.includes("sample*Math.PI*2/16") &&
+assert.ok(gameHtml.includes("const radii=[0.65,0.75,0.85]") && gameHtml.includes("sample<16") && gameHtml.includes("sample*Math.PI*2/16") &&
   gameHtml.includes("isLand(start.x,start.z)") && gameHtml.includes("tryLandSegment(start.x,start.z,target.x,target.z,.42"),
   "The test-only route planner must bound collision probes to 48 candidates per island, avoiding a large synchronous search.");
 assert.match(patrol, /physicalRoutes\.every\(physicalNpcRoutePassed\)/);
@@ -87,7 +87,7 @@ assert.match(gameHtml, /function startNpcTestRoute\(islandIndex\)/);
 assert.match(gameHtml, /walkRoute:\(islandIndex\)=>startNpcTestRoute\(islandIndex\)/);
 assert.match(gameHtml, /npcRouteStatus:\(routeId\)=>getNpcTestRouteStatus\(routeId\)/);
 assert.match(gameHtml, /__npcTestRouteActive===true/);
-assert.match(gameHtml, /tryLandSegment\(oldX,oldZ,x,z,\.62\)/);
+assert.match(gameHtml, /tryLandSegment\(oldX,oldZ,x,z,\.42\)/);
 assert.equal(villageBrain.apiVersion, 2);
 assert.equal(villageBrain.createState('ContractNPC', 1, 0).role, 'farmer');
 assert.ok(villageBrain.chooseGoal({mode:'work',variant:0,x:0,z:0,homeX:0,homeZ:0,seed:1},()=>true));

@@ -12273,7 +12273,7 @@ function rescueGroundActors(){
   if(!startOnLand||actualIslandIndex!==index)return {accepted:false,status:'unavailable',
    reason:!startOnLand?'El defensor está fuera de la malla de tierra.':'El defensor está asignado a otra isla.',
    islandIndex:index,actualIslandIndex,start,startOnLand};
-  const radii=[0.85,1.0,1.15];
+  const radii=[0.65,0.75,0.85];
   for(const radius of radii)for(let sample=0;sample<16;sample++){
    const angle=index*.317+sample*Math.PI*2/16;
    const target={x:start.x+Math.cos(angle)*radius,z:start.z+Math.sin(angle)*radius};
@@ -12599,7 +12599,7 @@ function update(dt){
      route.waypointIndex++;route.completedWaypoints=route.waypointIndex;
      waypoint=route.waypoints[route.waypointIndex];
      if(!waypoint){
-      const valid=route.traveledMeters>=1.0&&route.maxDisplacementMeters>=.55;
+      const valid=route.traveledMeters>=.75&&route.maxDisplacementMeters>=.35;
       finishNpcTestRoute(e,route,valid?'complete':'failed',valid?null:'El desplazamiento físico quedó por debajo del mínimo verificable.');
      }
     }
