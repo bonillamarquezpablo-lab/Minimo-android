@@ -109,14 +109,13 @@ assert.ok(builder.includes("startupProgressPanel=document.getElementById('elsnSt
   'The startup HUD must be removed synchronously when gameplay begins.');
 assert.ok(builder.includes("body.game-running #elsnStartupProgressPanel{display:none!important;visibility:hidden!important;opacity:0!important}"),
   'The startup HUD must remain hidden throughout gameplay.');
-for(const marker of [
-  'const activeFor=performance.now()-startupTimeline.gameStartedAt;',
-  'if(activeFor<30000)',
-  'if(fps>=52)',
-  'now-optionalFaunaStableSince<8000',
-  'if(fps<48||(deadline&&deadline.didTimeout&&fps<52))',
-  "const automatedStartup=params.has('test')||params.has('playertest')"
-]) assert.ok(builder.includes(marker),'Missing post-entry performance guard: '+marker);
+assert.ok(builder.includes('fauna_schedule_replacement = """  // No se programan importaciones de fauna') &&
+  builder.includes('fauna_initial_state_marker = "fauna:isPerformanceMode') &&
+  builder.includes('fauna_late_state_marker = "window.__elSinNombreBackgroundModelTasks.fauna=isPerformanceMode') &&
+  builder.includes("if(window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry')") &&
+  builder.includes('El artefacto conserva una ruta de fauna posterior a worldReady') &&
+  !builder.includes('let optionalFaunaStableSince=0'),
+  'Fauna must be fully loaded before entry, with the old post-entry FPS scheduler removed instead of retained.');
 
  
 // 0.6.369: heavy world construction must yield instead of monopolizing the main thread.
