@@ -114,8 +114,10 @@ assert.ok(html.includes("startupResourceSnapshot.noDeferredWorldContent=!!(")&&
 assert.ok(html.includes("window.__elSinNombreBackgroundModelTasks.fauna='loading-before-entry'")&&
   html.includes("window.__elSinNombreBackgroundModelTasks.fauna='ready-before-entry'")&&
   html.includes("await loadWildlifeModels()")&&html.includes("await loadRiggedCoastalGulls()")&&
-  !html.includes("scheduleOptionalFauna"),
-  'The complete fauna and gull roster must be loaded before releasing the loading screen.');
+  !html.includes("scheduleOptionalFauna")&&!html.includes("startOptionalFauna")&&
+  !html.includes("queued-after-entry")&&!html.includes("loading-after-entry")&&
+  html.includes("window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry'"),
+  'The complete fauna must be loaded before entry, and no later assignment or scheduler may revert it to a deferred state.');
 assert.ok(html.includes("fauna:{required:true,state:window.__elSinNombreBackgroundModelTasks")&&
   html.includes("startupResourceSnapshot.fauna.requested!==3")&&
   html.includes("startupResourceSnapshot.fauna.loadedGulls!==5"),
