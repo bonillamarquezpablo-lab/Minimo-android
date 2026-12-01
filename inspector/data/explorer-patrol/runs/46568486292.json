@@ -1,0 +1,5002 @@
+{
+  "schema": 1,
+  "project": "EL SIN NOMBRE",
+  "level": 1,
+  "mode": "test-only-camera-observation-and-physical-guard-routes",
+  "startedAt": "2026-12-01T03:26:51.177Z",
+  "finishedAt": "2026-12-01T03:29:37.127Z",
+  "build": "0.6.369",
+  "renderer": "Chromium headless + ANGLE SwiftShader",
+  "query": "?test=1",
+  "run": {
+    "id": "46568486292",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/46568486292",
+    "branch": "270/merge",
+    "sha": "8b70ebd1fe659854619fdb4fc3275a633f8c0ada"
+  },
+  "world": {
+    "expectedIslands": 13,
+    "observedIslands": 13,
+    "visitedIslands": 13,
+    "observationMode": "camera-observation",
+    "physicalRouteMode": "real-guard-local-out-and-back-sequential",
+    "physicalRouteSupported": true,
+    "physicalRouteTested": false,
+    "physicalRouteComplete": false,
+    "physicalRoutes": [
+      {
+        "islandIndex": 0,
+        "island": "Isla del Cuervo",
+        "accepted": false,
+        "status": "unavailable",
+        "actualIslandIndex": null,
+        "start": null,
+        "startOnLand": null,
+        "reason": "No se encontró un tramo de ida y vuelta libre de agua, pendiente y obstáculos."
+      },
+      {
+        "islandIndex": 1,
+        "island": "Costa de Skall",
+        "accepted": false,
+        "status": "unavailable",
+        "actualIslandIndex": null,
+        "start": null,
+        "startOnLand": null,
+        "reason": "No se encontró un tramo de ida y vuelta libre de agua, pendiente y obstáculos."
+      },
+      {
+        "islandIndex": 2,
+        "island": "Isla de los Pinos",
+        "accepted": false,
+        "status": "unavailable",
+        "actualIslandIndex": null,
+        "start": null,
+        "startOnLand": null,
+        "reason": "No se encontró un tramo de ida y vuelta libre de agua, pendiente y obstáculos."
+      },
+      {
+        "islandIndex": 3,
+        "island": "Bahía de Hrafn",
+        "accepted": false,
+        "status": "unavailable",
+        "actualIslandIndex": null,
+        "start": null,
+        "startOnLand": null,
+        "reason": "No se encontró un tramo de ida y vuelta libre de agua, pendiente y obstáculos."
+      },
+      {
+        "islandIndex": 4,
+        "island": "Islote del Hielo",
+        "accepted": true,
+        "routeId": "npc-land-route-4-1",
+        "npcId": "VillageGuardIsland_4",
+        "status": "failed",
+        "traveledMeters": 1.656,
+        "maxDisplacementMeters": 2.343,
+        "finalDisplacementMeters": 2.03,
+        "completedWaypoints": 0,
+        "totalWaypoints": 2,
+        "elapsedMs": 50028.1,
+        "blockedTicks": 0,
+        "enemyAiTicks": 25,
+        "gameStarted": true,
+        "onShip": false,
+        "routeActive": false,
+        "reason": "Timeout de la patrulla: page.waitForFunction: Timeout 50000ms exceeded."
+      },
+      {
+        "islandIndex": 5,
+        "island": "Isla de las Cenizas",
+        "accepted": false,
+        "status": "unavailable",
+        "actualIslandIndex": null,
+        "start": null,
+        "startOnLand": null,
+        "reason": "No se encontró un tramo de ida y vuelta libre de agua, pendiente y obstáculos."
+      },
+      {
+        "islandIndex": 6,
+        "island": "Cabo de Bruma",
+        "accepted": true,
+        "routeId": "npc-land-route-6-2",
+        "npcId": "VillageGuardIsland_6",
+        "status": "complete",
+        "traveledMeters": 0.884,
+        "maxDisplacementMeters": 0.518,
+        "finalDisplacementMeters": 0.151,
+        "completedWaypoints": 2,
+        "totalWaypoints": 2,
+        "elapsedMs": 20473.8,
+        "blockedTicks": 0,
+        "enemyAiTicks": 37,
+        "gameStarted": true,
+        "onShip": false,
+        "routeActive": false,
+        "reason": null
+      },
+      {
+        "islandIndex": 7,
+        "island": "Isla del Cuerno",
+        "accepted": true,
+        "routeId": "npc-land-route-7-3",
+        "npcId": "VillageGuardIsland_7",
+        "status": "complete",
+        "traveledMeters": 0.874,
+        "maxDisplacementMeters": 0.507,
+        "finalDisplacementMeters": 0.14,
+        "completedWaypoints": 2,
+        "totalWaypoints": 2,
+        "elapsedMs": 20473.4,
+        "blockedTicks": 0,
+        "enemyAiTicks": 37,
+        "gameStarted": true,
+        "onShip": false,
+        "routeActive": false,
+        "reason": null
+      },
+      {
+        "islandIndex": 8,
+        "island": "Costa de las Tormentas",
+        "accepted": true,
+        "routeId": "npc-land-route-8-4",
+        "npcId": "VillageGuardIsland_8",
+        "status": "complete",
+        "traveledMeters": 0.881,
+        "maxDisplacementMeters": 0.514,
+        "finalDisplacementMeters": 0.147,
+        "completedWaypoints": 2,
+        "totalWaypoints": 2,
+        "elapsedMs": 20473.1,
+        "blockedTicks": 0,
+        "enemyAiTicks": 37,
+        "gameStarted": true,
+        "onShip": false,
+        "routeActive": false,
+        "reason": null
+      },
+      {
+        "islandIndex": 9,
+        "island": "Skjoldheim",
+        "accepted": true,
+        "routeId": "npc-land-route-9-5",
+        "npcId": "VillageGuardIsland_9",
+        "status": "complete",
+        "traveledMeters": 0.878,
+        "maxDisplacementMeters": 0.511,
+        "finalDisplacementMeters": 0.144,
+        "completedWaypoints": 2,
+        "totalWaypoints": 2,
+        "elapsedMs": 24451.7,
+        "blockedTicks": 0,
+        "enemyAiTicks": 49,
+        "gameStarted": true,
+        "onShip": false,
+        "routeActive": false,
+        "reason": null
+      },
+      {
+        "islandIndex": 10,
+        "island": "Isla de los Juramentos",
+        "accepted": true,
+        "routeId": "npc-land-route-10-6",
+        "npcId": "VillageGuardIsland_10",
+        "status": "complete",
+        "traveledMeters": 0.877,
+        "maxDisplacementMeters": 0.51,
+        "finalDisplacementMeters": 0.143,
+        "completedWaypoints": 2,
+        "totalWaypoints": 2,
+        "elapsedMs": 24451.4,
+        "blockedTicks": 0,
+        "enemyAiTicks": 49,
+        "gameStarted": true,
+        "onShip": false,
+        "routeActive": false,
+        "reason": null
+      },
+      {
+        "islandIndex": 11,
+        "island": "Isla del Altar",
+        "accepted": true,
+        "routeId": "npc-land-route-11-7",
+        "npcId": "VillageGuardIsland_11",
+        "status": "complete",
+        "traveledMeters": 0.881,
+        "maxDisplacementMeters": 0.515,
+        "finalDisplacementMeters": 0.148,
+        "completedWaypoints": 2,
+        "totalWaypoints": 2,
+        "elapsedMs": 24451.3,
+        "blockedTicks": 0,
+        "enemyAiTicks": 49,
+        "gameStarted": true,
+        "onShip": false,
+        "routeActive": false,
+        "reason": null
+      },
+      {
+        "islandIndex": 12,
+        "island": "Cabo del Vigía",
+        "accepted": true,
+        "routeId": "npc-land-route-12-8",
+        "npcId": "VillageGuardIsland_12",
+        "status": "complete",
+        "traveledMeters": 0.801,
+        "maxDisplacementMeters": 0.506,
+        "finalDisplacementMeters": 0.211,
+        "completedWaypoints": 2,
+        "totalWaypoints": 2,
+        "elapsedMs": 18441.2,
+        "blockedTicks": 0,
+        "enemyAiTicks": 62,
+        "gameStarted": true,
+        "onShip": false,
+        "routeActive": false,
+        "reason": null
+      }
+    ],
+    "islands": [
+      {
+        "island": {
+          "index": 0,
+          "name": "Isla del Cuervo",
+          "x": 0,
+          "z": 0,
+          "radius": 60
+        },
+        "observationPoint": {
+          "x": 78,
+          "y": 14,
+          "z": 0,
+          "targetX": 0,
+          "targetY": 0,
+          "targetZ": 0
+        },
+        "cameraVerified": true,
+        "coast": {
+          "baseSeaLevel": 0,
+          "tideOffset": 0.082,
+          "tidePhaseDegrees": 55.5,
+          "tideMode": "natural",
+          "seaSurfaceAtPlayer": -0.395,
+          "localWaveDisplacement": -0.478,
+          "waveAmplitudeBoundMeters": 0.977,
+          "shorelineRadius": 60.53,
+          "wetBandPeak": 0,
+          "wetBandDistanceMeters": null,
+          "activeIsland": "Isla del Cuervo",
+          "activeBeachIslandIndex": 0,
+          "foamActiveMeshes": 1,
+          "foamFallbackIntersections": 0,
+          "foamActiveSegments": 1257,
+          "foamSegmentCapacity": 1257,
+          "foamValidIntersections": 1257,
+          "foamIntersectionCapacity": 1257,
+          "foamGeometryVerticesChecked": 32708,
+          "foamGeometryVerticesOutsideBand": 3478,
+          "foamVerticesChecked": 766,
+          "foamVerticesOutsideBand": 0,
+          "foamMaxOffshoreDistanceMeters": 0.763,
+          "foamUpdateLastMs": 3.6,
+          "foamUpdateMaxMs": 3.6,
+          "foamBackwashSamples": 1257,
+          "foamBackwashActiveColumns": 104,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.9,
+          "foamBackwashPeakVelocityMetersPerSecond": 0.9,
+          "foamRetreatResidueColumns": 104,
+          "coastSolver": {
+            "samples": 1416,
+            "bracketFailures": 30,
+            "finiteResiduals": 1386,
+            "converged": 260,
+            "lastResidualMeters": 0.0014755427959427525,
+            "maxResidualMeters": 0.401383641841804,
+            "totalMs": 18.299999999959255,
+            "lastMs": 0.10000000000582077,
+            "maxMs": 3.1000000000058208,
+            "initial": {
+              "samples": 1312,
+              "bracketFailures": 0,
+              "finiteResiduals": 1312,
+              "converged": 202,
+              "lastResidualMeters": 0.0014755427959427525,
+              "maxResidualMeters": 0.401383641841804,
+              "totalMs": 14.099999999962165,
+              "lastMs": 0.10000000000582077,
+              "maxMs": 0.19999999999708962,
+              "meanMs": 0.010746951219483358
+            },
+            "animated": {
+              "samples": 104,
+              "bracketFailures": 30,
+              "finiteResiduals": 74,
+              "converged": 58,
+              "lastResidualMeters": null,
+              "maxResidualMeters": 0.016133813760593613,
+              "totalMs": 4.19999999999709,
+              "lastMs": 0,
+              "maxMs": 3.1000000000058208,
+              "meanMs": 0.0403846153845874
+            },
+            "meanMs": 0.012923728813530547,
+            "physicalBackwashVelocity": {
+              "implemented": true,
+              "unit": "m/s",
+              "samples": 1257,
+              "activeColumns": 104,
+              "meanMetersPerSecond": 0.9,
+              "peakMetersPerSecond": 0.9,
+              "retreatResidueColumns": 104
+            }
+          },
+          "renderedVertexAgreement": {
+            "implemented": true,
+            "mode": "gpu-vertex-displacement",
+            "requested": 0,
+            "sampled": 0,
+            "meanAbsErrorMeters": null,
+            "p95AbsErrorMeters": null,
+            "maxAbsErrorMeters": null,
+            "gpuReadback": false,
+            "meshVertexCount": 103041,
+            "cpuMeshVertexEvaluations": 0,
+            "dynamicPositionUploads": 0,
+            "dynamicNormalUploads": 0,
+            "comparison": "El vertex shader evalúa las mismas siete ondas y la envolvente analítica. No se fuerza una lectura GPU-CPU que sincronice y bloquee la canalización."
+          },
+          "waterLodBoundary": {
+            "implemented": true,
+            "radiusMeters": 300,
+            "samples": 36,
+            "maxHeightContinuityErrorMeters": 0.00001172762115164705,
+            "maxRadialSlopeDifference": 0.0000938209692131764,
+            "maxNormalDiscontinuityDegrees": 0.01491440405988407
+          },
+          "waterLodBoundary90": {
+            "implemented": true,
+            "radiusMeters": 90,
+            "samples": 36,
+            "maxHeightContinuityErrorMeters": 0.00011791838316782544,
+            "maxRadialSlopeDifference": 0.0009433470653426035,
+            "maxNormalDiscontinuityDegrees": 0.10719845479839321
+          },
+          "physicalBackwashVelocity": {
+            "implemented": true,
+            "unit": "m/s",
+            "samples": 1257,
+            "activeColumns": 104,
+            "meanMetersPerSecond": 0.9,
+            "peakMetersPerSecond": 0.9,
+            "retreatResidueColumns": 104
+          }
+        },
+        "water": null,
+        "sceneView": {
+          "player": {
+            "x": -47,
+            "y": 1.99,
+            "z": 8
+          },
+          "camera": {
+            "x": 78,
+            "y": 14,
+            "z": 0.001,
+            "yaw": 0,
+            "pitch": 0.48,
+            "distance": 10.35,
+            "fov": 0.78
+          },
+          "target": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "viewport": {
+            "width": 1280,
+            "height": 800,
+            "cssWidth": 1280,
+            "cssHeight": 800
+          },
+          "onShip": false
+        }
+      },
+      {
+        "island": {
+          "index": 1,
+          "name": "Costa de Skall",
+          "x": 135,
+          "z": 14,
+          "radius": 31
+        },
+        "observationPoint": {
+          "x": 184,
+          "y": 14,
+          "z": 14,
+          "targetX": 135,
+          "targetY": 0,
+          "targetZ": 14
+        },
+        "cameraVerified": true,
+        "coast": {
+          "baseSeaLevel": 0,
+          "tideOffset": 0.082,
+          "tidePhaseDegrees": 55.5,
+          "tideMode": "natural",
+          "seaSurfaceAtPlayer": -0.4,
+          "localWaveDisplacement": -0.482,
+          "waveAmplitudeBoundMeters": 0.977,
+          "shorelineRadius": 60.497,
+          "wetBandPeak": 0,
+          "wetBandDistanceMeters": null,
+          "activeIsland": "Isla del Cuervo",
+          "activeBeachIslandIndex": 0,
+          "foamActiveMeshes": 1,
+          "foamFallbackIntersections": 0,
+          "foamActiveSegments": 1257,
+          "foamSegmentCapacity": 1257,
+          "foamValidIntersections": 1257,
+          "foamIntersectionCapacity": 1257,
+          "foamGeometryVerticesChecked": 32708,
+          "foamGeometryVerticesOutsideBand": 3238,
+          "foamVerticesChecked": 1160,
+          "foamVerticesOutsideBand": 0,
+          "foamMaxOffshoreDistanceMeters": 0.763,
+          "foamUpdateLastMs": 3.6,
+          "foamUpdateMaxMs": 7,
+          "foamBackwashSamples": 1257,
+          "foamBackwashActiveColumns": 184,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.9,
+          "foamBackwashPeakVelocityMetersPerSecond": 0.9,
+          "foamRetreatResidueColumns": 184,
+          "coastSolver": {
+            "samples": 1515,
+            "bracketFailures": 48,
+            "finiteResiduals": 1467,
+            "converged": 299,
+            "lastResidualMeters": 0.0017893752357626136,
+            "maxResidualMeters": 0.401383641841804,
+            "totalMs": 20.09999999999127,
+            "lastMs": 0,
+            "maxMs": 3.1000000000058208,
+            "initial": {
+              "samples": 1331,
+              "bracketFailures": 0,
+              "finiteResiduals": 1331,
+              "converged": 203,
+              "lastResidualMeters": 0.0017893752357626136,
+              "maxResidualMeters": 0.401383641841804,
+              "totalMs": 14.299999999973807,
+              "lastMs": 0,
+              "maxMs": 0.19999999999708962,
+              "meanMs": 0.010743801652872883
+            },
+            "animated": {
+              "samples": 184,
+              "bracketFailures": 48,
+              "finiteResiduals": 136,
+              "converged": 96,
+              "lastResidualMeters": 0.00352131586470128,
+              "maxResidualMeters": 0.016133813760593613,
+              "totalMs": 5.800000000017462,
+              "lastMs": 0,
+              "maxMs": 3.1000000000058208,
+              "meanMs": 0.031521739130529684
+            },
+            "meanMs": 0.013267326732667504,
+            "physicalBackwashVelocity": {
+              "implemented": true,
+              "unit": "m/s",
+              "samples": 1257,
+              "activeColumns": 184,
+              "meanMetersPerSecond": 0.9,
+              "peakMetersPerSecond": 0.9,
+              "retreatResidueColumns": 184
+            }
+          },
+          "renderedVertexAgreement": {
+            "implemented": true,
+            "mode": "gpu-vertex-displacement",
+            "requested": 0,
+            "sampled": 0,
+            "meanAbsErrorMeters": null,
+            "p95AbsErrorMeters": null,
+            "maxAbsErrorMeters": null,
+            "gpuReadback": false,
+            "meshVertexCount": 103041,
+            "cpuMeshVertexEvaluations": 0,
+            "dynamicPositionUploads": 0,
+            "dynamicNormalUploads": 0,
+            "comparison": "El vertex shader evalúa las mismas siete ondas y la envolvente analítica. No se fuerza una lectura GPU-CPU que sincronice y bloquee la canalización."
+          },
+          "waterLodBoundary": {
+            "implemented": true,
+            "radiusMeters": 300,
+            "samples": 36,
+            "maxHeightContinuityErrorMeters": 0.000016782863013375948,
+            "maxRadialSlopeDifference": 0.0001342629041071186,
+            "maxNormalDiscontinuityDegrees": 0.015431968456678899
+          },
+          "waterLodBoundary90": {
+            "implemented": true,
+            "radiusMeters": 90,
+            "samples": 36,
+            "maxHeightContinuityErrorMeters": 0.00011018344724755824,
+            "maxRadialSlopeDifference": 0.0008814675779804659,
+            "maxNormalDiscontinuityDegrees": 0.10050734685685948
+          },
+          "physicalBackwashVelocity": {
+            "implemented": true,
+            "unit": "m/s",
+            "samples": 1257,
+            "activeColumns": 184,
+            "meanMetersPerSecond": 0.9,
+            "peakMetersPerSecond": 0.9,
+            "retreatResidueColumns": 184
+          }
+        },
+        "water": null,
+        "sceneView": {
+          "player": {
+            "x": -47,
+            "y": 1.99,
+            "z": 8
+          },
+          "camera": {
+            "x": 184,
+            "y": 14,
+            "z": 14.001,
+            "yaw": 0,
+            "pitch": 0.48,
+            "distance": 10.35,
+            "fov": 0.78
+          },
+          "target": {
+            "x": 135,
+            "y": 0,
+            "z": 14
+          },
+          "viewport": {
+            "width": 1280,
+            "height": 800,
+            "cssWidth": 1280,
+            "cssHeight": 800
+          },
+          "onShip": false
+        }
+      },
+      {
+        "island": {
+          "index": 2,
+          "name": "Isla de los Pinos",
+          "x": -132,
+          "z": 45,
+          "radius": 33
+        },
+        "observationPoint": {
+          "x": -81,
+          "y": 14,
+          "z": 45,
+          "targetX": -132,
+          "targetY": 0,
+          "targetZ": 45
+        },
+        "cameraVerified": true,
+        "coast": {
+          "baseSeaLevel": 0,
+          "tideOffset": 0.082,
+          "tidePhaseDegrees": 55.5,
+          "tideMode": "natural",
+          "seaSurfaceAtPlayer": -0.395,
+          "localWaveDisplacement": -0.478,
+          "waveAmplitudeBoundMeters": 0.977,
+          "shorelineRadius": 60.53,
+          "wetBandPeak": 0,
+          "wetBandDistanceMeters": null,
+          "activeIsland": "Isla del Cuervo",
+          "activeBeachIslandIndex": 0,
+          "foamActiveMeshes": 1,
+          "foamFallbackIntersections": 0,
+          "foamActiveSegments": 1257,
+          "foamSegmentCapacity": 1257,
+          "foamValidIntersections": 1257,
+          "foamIntersectionCapacity": 1257,
+          "foamGeometryVerticesChecked": 32708,
+          "foamGeometryVerticesOutsideBand": 2734,
+          "foamVerticesChecked": 1639,
+          "foamVerticesOutsideBand": 0,
+          "foamMaxOffshoreDistanceMeters": 0.763,
+          "foamUpdateLastMs": 2.1,
+          "foamUpdateMaxMs": 7,
+          "foamBackwashSamples": 1257,
+          "foamBackwashActiveColumns": 352,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.9,
+          "foamBackwashPeakVelocityMetersPerSecond": 0.9,
+          "foamRetreatResidueColumns": 352,
+          "coastSolver": {
+            "samples": 1777,
+            "bracketFailures": 141,
+            "finiteResiduals": 1636,
+            "converged": 343,
+            "lastResidualMeters": 0.0014755427959427525,
+            "maxResidualMeters": 0.401383641841804,
+            "totalMs": 22.199999999967986,
+            "lastMs": 0,
+            "maxMs": 3.1000000000058208,
+            "initial": {
+              "samples": 1425,
+              "bracketFailures": 0,
+              "finiteResiduals": 1425,
+              "converged": 204,
+              "lastResidualMeters": 0.0014755427959427525,
+              "maxResidualMeters": 0.401383641841804,
+              "totalMs": 15.499999999985448,
+              "lastMs": 0,
+              "maxMs": 0.19999999999708962,
+              "meanMs": 0.01087719298244593
+            },
+            "animated": {
+              "samples": 352,
+              "bracketFailures": 141,
+              "finiteResiduals": 211,
+              "converged": 139,
+              "lastResidualMeters": null,
+              "maxResidualMeters": 0.016133813760593613,
+              "totalMs": 6.699999999982538,
+              "lastMs": 0,
+              "maxMs": 3.1000000000058208,
+              "meanMs": 0.0190340909090413
+            },
+            "meanMs": 0.012492965672463694,
+            "physicalBackwashVelocity": {
+              "implemented": true,
+              "unit": "m/s",
+              "samples": 1257,
+              "activeColumns": 352,
+              "meanMetersPerSecond": 0.9,
+              "peakMetersPerSecond": 0.9,
+              "retreatResidueColumns": 352
+            }
+          },
+          "renderedVertexAgreement": {
+            "implemented": true,
+            "mode": "gpu-vertex-displacement",
+            "requested": 0,
+            "sampled": 0,
+            "meanAbsErrorMeters": null,
+            "p95AbsErrorMeters": null,
+            "maxAbsErrorMeters": null,
+            "gpuReadback": false,
+            "meshVertexCount": 103041,
+            "cpuMeshVertexEvaluations": 0,
+            "dynamicPositionUploads": 0,
+            "dynamicNormalUploads": 0,
+            "comparison": "El vertex shader evalúa las mismas siete ondas y la envolvente analítica. No se fuerza una lectura GPU-CPU que sincronice y bloquee la canalización."
+          },
+          "waterLodBoundary": {
+            "implemented": true,
+            "radiusMeters": 300,
+            "samples": 36,
+            "maxHeightContinuityErrorMeters": 0.000019022656712053276,
+            "maxRadialSlopeDifference": 0.0001521812536968703,
+            "maxNormalDiscontinuityDegrees": 0.01747277274969742
+          },
+          "waterLodBoundary90": {
+            "implemented": true,
+            "radiusMeters": 90,
+            "samples": 36,
+            "maxHeightContinuityErrorMeters": 0.00007649455975772268,
+            "maxRadialSlopeDifference": 0.0006119564780618925,
+            "maxNormalDiscontinuityDegrees": 0.06993638998705448
+          },
+          "physicalBackwashVelocity": {
+            "implemented": true,
+            "unit": "m/s",
+            "samples": 1257,
+            "activeColumns": 352,
+            "meanMetersPerSecond": 0.9,
+            "peakMetersPerSecond": 0.9,
+            "retreatResidueColumns": 352
+          }
+        },
+        "water": null,
+        "sceneView": {
+          "player": {
+            "x": -47,
+            "y": 1.99,
+            "z": 8
+          },
+          "camera": {
+            "x": -81,
+            "y": 14,
+            "z": 45.001,
+            "yaw": 0,
+            "pitch": 0.48,
+            "distance": 10.35,
+            "fov": 0.78
+          },
+          "target": {
+            "x": -132,
+            "y": 0,
+            "z": 45
+          },
+          "viewport": {
+            "width": 1280,
+            "height": 800,
+            "cssWidth": 1280,
+            "cssHeight": 800
+          },
+          "onShip": false
+        }
+      },
+      {
+        "island": {
+          "index": 3,
+          "name": "Bahía de Hrafn",
+          "x": 28,
+          "z": 143,
+          "radius": 33
+        },
+        "observationPoint": {
+          "x": 79,
+          "y": 14,
+          "z": 143,
+          "targetX": 28,
+          "targetY": 0,
+          "targetZ": 143
+        },
+        "cameraVerified": true,
+        "coast": {
+          "baseSeaLevel": 0,
+          "tideOffset": 0.082,
+          "tidePhaseDegrees": 55.5,
+          "tideMode": "natural",
+          "seaSurfaceAtPlayer": -0.395,
+          "localWaveDisplacement": -0.478,
+          "waveAmplitudeBoundMeters": 0.977,
+          "shorelineRadius": 60.53,
+          "wetBandPeak": 0,
+          "wetBandDistanceMeters": null,
+          "activeIsland": "Isla del Cuervo",
+          "activeBeachIslandIndex": 0,
+          "foamActiveMeshes": 1,
+          "foamFallbackIntersections": 0,
+          "foamActiveSegments": 1257,
+          "foamSegmentCapacity": 1257,
+          "foamValidIntersections": 1257,
+          "foamIntersectionCapacity": 1257,
+          "foamGeometryVerticesChecked": 32708,
+          "foamGeometryVerticesOutsideBand": 2529,
+          "foamVerticesChecked": 2129,
+          "foamVerticesOutsideBand": 0,
+          "foamMaxOffshoreDistanceMeters": 0.766,
+          "foamUpdateLastMs": 3.5,
+          "foamUpdateMaxMs": 7,
+          "foamBackwashSamples": 1257,
+          "foamBackwashActiveColumns": 440,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.9,
+          "foamBackwashPeakVelocityMetersPerSecond": 0.9,
+          "foamRetreatResidueColumns": 440,
+          "coastSolver": {
+            "samples": 1954,
+            "bracketFailures": 229,
+            "finiteResiduals": 1725,
+            "converged": 344,
+            "lastResidualMeters": 0.0014755427959427525,
+            "maxResidualMeters": 0.401383641841804,
+            "totalMs": 26.29999999998836,
+            "lastMs": 0.09999999999126885,
+            "maxMs": 3.1000000000058208,
+            "initial": {
+              "samples": 1514,
+              "bracketFailures": 0,
+              "finiteResiduals": 1514,
+              "converged": 205,
+              "lastResidualMeters": 0.0014755427959427525,
+              "maxResidualMeters": 0.401383641841804,
+              "totalMs": 19.30000000000291,
+              "lastMs": 0.09999999999126885,
+              "maxMs": 2.8000000000029104,
+              "meanMs": 0.012747688243066652
+            },
+            "animated": {
+              "samples": 440,
+              "bracketFailures": 229,
+              "finiteResiduals": 211,
+              "converged": 139,
+              "lastResidualMeters": null,
+              "maxResidualMeters": 0.016133813760593613,
+              "totalMs": 6.999999999985448,
+              "lastMs": 0,
+              "maxMs": 3.1000000000058208,
+              "meanMs": 0.015909090909057837
+            },
+            "meanMs": 0.013459570112583603,
+            "physicalBackwashVelocity": {
+              "implemented": true,
+              "unit": "m/s",
+              "samples": 1257,
+              "activeColumns": 440,
+              "meanMetersPerSecond": 0.9,
+              "peakMetersPerSecond": 0.9,
+              "retreatResidueColumns": 440
+            }
+          },
+          "renderedVertexAgreement": {
+            "implemented": true,
+            "mode": "gpu-vertex-displacement",
+            "requested": 0,
+            "sampled": 0,
+            "meanAbsErrorMeters": null,
+            "p95AbsErrorMeters": null,
+            "maxAbsErrorMeters": null,
+            "gpuReadback": false,
+            "meshVertexCount": 103041,
+            "cpuMeshVertexEvaluations": 0,
+            "dynamicPositionUploads": 0,
+            "dynamicNormalUploads": 0,
+            "comparison": "El vertex shader evalúa las mismas siete ondas y la envolvente analítica. No se fuerza una lectura GPU-CPU que sincronice y bloquee la canalización."
+          },
+          "waterLodBoundary": {
+            "implemented": true,
+            "radiusMeters": 300,
+            "samples": 36,
+            "maxHeightContinuityErrorMeters": 0.000017886103464981318,
+            "maxRadialSlopeDifference": 0.00014308882771985054,
+            "maxNormalDiscontinuityDegrees": 0.016528497925152482
+          },
+          "waterLodBoundary90": {
+            "implemented": true,
+            "radiusMeters": 90,
+            "samples": 36,
+            "maxHeightContinuityErrorMeters": 0.00010697331494680107,
+            "maxRadialSlopeDifference": 0.0008557865195744085,
+            "maxNormalDiscontinuityDegrees": 0.09621554540028361
+          },
+          "physicalBackwashVelocity": {
+            "implemented": true,
+            "unit": "m/s",
+            "samples": 1257,
+            "activeColumns": 440,
+            "meanMetersPerSecond": 0.9,
+            "peakMetersPerSecond": 0.9,
+            "retreatResidueColumns": 440
+          }
+        },
+        "water": null,
+        "sceneView": {
+          "player": {
+            "x": -47,
+            "y": 1.99,
+            "z": 8
+          },
+          "camera": {
+            "x": 79,
+            "y": 14,
+            "z": 143.001,
+            "yaw": 0,
+            "pitch": 0.48,
+            "distance": 10.35,
+            "fov": 0.78
+          },
+          "target": {
+            "x": 28,
+            "y": 0,
+            "z": 143
+          },
+          "viewport": {
+            "width": 1280,
+            "height": 800,
+            "cssWidth": 1280,
+            "cssHeight": 800
+          },
+          "onShip": false
+        }
+      },
+      {
+        "island": {
+          "index": 4,
+          "name": "Islote del Hielo",
+          "x": 146,
+          "z": -132,
+          "radius": 25
+        },
+        "observationPoint": {
+          "x": 189,
+          "y": 14,
+          "z": -132,
+          "targetX": 146,
+          "targetY": 0,
+          "targetZ": -132
+        },
+        "cameraVerified": true,
+        "coast": {
+          "baseSeaLevel": 0,
+          "tideOffset": 0.082,
+          "tidePhaseDegrees": 55.5,
+          "tideMode": "natural",
+          "seaSurfaceAtPlayer": -0.518,
+          "localWaveDisplacement": -0.601,
+          "waveAmplitudeBoundMeters": 0.977,
+          "shorelineRadius": 60.333,
+          "wetBandPeak": 0,
+          "wetBandDistanceMeters": null,
+          "activeIsland": "Isla del Cuervo",
+          "activeBeachIslandIndex": 0,
+          "foamActiveMeshes": 1,
+          "foamFallbackIntersections": 0,
+          "foamActiveSegments": 1257,
+          "foamSegmentCapacity": 1257,
+          "foamValidIntersections": 1257,
+          "foamIntersectionCapacity": 1257,
+          "foamGeometryVerticesChecked": 32708,
+          "foamGeometryVerticesOutsideBand": 2517,
+          "foamVerticesChecked": 2218,
+          "foamVerticesOutsideBand": 0,
+          "foamMaxOffshoreDistanceMeters": 0.766,
+          "foamUpdateLastMs": 3.9,
+          "foamUpdateMaxMs": 7,
+          "foamBackwashSamples": 1257,
+          "foamBackwashActiveColumns": 464,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.9,
+          "foamBackwashPeakVelocityMetersPerSecond": 0.9,
+          "foamRetreatResidueColumns": 464,
+          "coastSolver": {
+            "samples": 1995,
+            "bracketFailures": 245,
+            "finiteResiduals": 1750,
+            "converged": 353,
+            "lastResidualMeters": 0.0018634829593957014,
+            "maxResidualMeters": 0.401383641841804,
+            "totalMs": 29.699999999967986,
+            "lastMs": 0,
+            "maxMs": 3.1000000000058208,
+            "initial": {
+              "samples": 1531,
+              "bracketFailures": 0,
+              "finiteResiduals": 1531,
+              "converged": 206,
+              "lastResidualMeters": 0.0018634829593957014,
+              "maxResidualMeters": 0.401383641841804,
+              "totalMs": 19.699999999982538,
+              "lastMs": 0,
+              "maxMs": 2.8000000000029104,
+              "meanMs": 0.012867406923567954
+            },
+            "animated": {
+              "samples": 464,
+              "bracketFailures": 245,
+              "finiteResiduals": 219,
+              "converged": 147,
+              "lastResidualMeters": 0.0013844715232757543,
+              "maxResidualMeters": 0.016133813760593613,
+              "totalMs": 9.999999999985448,
+              "lastMs": 0,
+              "maxMs": 3.1000000000058208,
+              "meanMs": 0.021551724137899672
+            },
+            "meanMs": 0.014887218045096734,
+            "physicalBackwashVelocity": {
+              "implemented": true,
+              "unit": "m/s",
+              "samples": 1257,
+              "activeColumns": 464,
+              "meanMetersPerSecond": 0.9,
+              "peakMetersPerSecond": 0.9,
+              "retreatResidueColumns": 464
+            }
+          },
+          "renderedVertexAgreement": {
+            "implemented": true,
+            "mode": "gpu-vertex-displacement",
+            "requested": 0,
+            "sampled": 0,
+            "meanAbsErrorMeters": null,
+            "p95AbsErrorMeters": null,
+            "maxAbsErrorMeters": null,
+            "gpuReadback": false,
+            "meshVertexCount": 103041,
+            "cpuMeshVertexEvaluations": 0,
+            "dynamicPositionUploads": 0,
+            "dynamicNormalUploads": 0,
+            "comparison": "El vertex shader evalúa las mismas siete ondas y la envolvente analítica. No se fuerza una lectura GPU-CPU que sincronice y bloquee la canalización."
+          },
+          "waterLodBoundary": {
+            "implemented": true,
+            "radiusMeters": 300,
+            "samples": 36,
+            "maxHeightContinuityErrorMeters": 0.0000194080498796545,
+            "maxRadialSlopeDifference": 0.000155264399037236,
+            "maxNormalDiscontinuityDegrees": 0.01777609594301501
+          },
+          "waterLodBoundary90": {
+            "implemented": true,
+            "radiusMeters": 90,
+            "samples": 36,
+            "maxHeightContinuityErrorMeters": 0.00009805822191977231,
+            "maxRadialSlopeDifference": 0.0007844657753580675,
+            "maxNormalDiscontinuityDegrees": 0.0894467469646533
+          },
+          "physicalBackwashVelocity": {
+            "implemented": true,
+            "unit": "m/s",
+            "samples": 1257,
+            "activeColumns": 464,
+            "meanMetersPerSecond": 0.9,
+            "peakMetersPerSecond": 0.9,
+            "retreatResidueColumns": 464
+          }
+        },
+        "water": null,
+        "sceneView": {
+          "player": {
+            "x": -47,
+            "y": 1.99,
+            "z": 8
+          },
+          "camera": {
+            "x": 189,
+            "y": 14,
+            "z": -131.999,
+            "yaw": 0,
+            "pitch": 0.48,
+            "distance": 10.35,
+            "fov": 0.78
+          },
+          "target": {
+            "x": 146,
+            "y": 0,
+            "z": -132
+          },
+          "viewport": {
+            "width": 1280,
+            "height": 800,
+            "cssWidth": 1280,
+            "cssHeight": 800
+          },
+          "onShip": false
+        }
+      },
+      {
+        "island": {
+          "index": 5,
+          "name": "Isla de las Cenizas",
+          "x": -145,
+          "z": -126,
+          "radius": 27
+        },
+        "observationPoint": {
+          "x": -100,
+          "y": 14,
+          "z": -126,
+          "targetX": -145,
+          "targetY": 0,
+          "targetZ": -126
+        },
+        "cameraVerified": true,
+        "coast": {
+          "baseSeaLevel": 0,
+          "tideOffset": 0.082,
+          "tidePhaseDegrees": 55.5,
+          "tideMode": "natural",
+          "seaSurfaceAtPlayer": -0.395,
+          "localWaveDisplacement": -0.478,
+          "waveAmplitudeBoundMeters": 0.977,
+          "shorelineRadius": 60.53,
+          "wetBandPeak": 0,
+          "wetBandDistanceMeters": null,
+          "activeIsland": "Isla del Cuervo",
+          "activeBeachIslandIndex": 0,
+          "foamActiveMeshes": 1,
+          "foamFallbackIntersections": 0,
+          "foamActiveSegments": 1257,
+          "foamSegmentCapacity": 1257,
+          "foamValidIntersections": 1257,
+          "foamIntersectionCapacity": 1257,
+          "foamGeometryVerticesChecked": 32708,
+          "foamGeometryVerticesOutsideBand": 2443,
+          "foamVerticesChecked": 2532,
+          "foamVerticesOutsideBand": 0,
+          "foamMaxOffshoreDistanceMeters": 0.773,
+          "foamUpdateLastMs": 2,
+          "foamUpdateMaxMs": 7,
+          "foamBackwashSamples": 1257,
+          "foamBackwashActiveColumns": 560,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.9,
+          "foamBackwashPeakVelocityMetersPerSecond": 0.9,
+          "foamRetreatResidueColumns": 560,
+          "coastSolver": {
+            "samples": 2092,
+            "bracketFailures": 245,
+            "finiteResiduals": 1847,
+            "converged": 372,
+            "lastResidualMeters": 0.0014755427959427525,
+            "maxResidualMeters": 0.401383641841804,
+            "totalMs": 30.399999999979627,
+            "lastMs": 0,
+            "maxMs": 3.1000000000058208,
+            "initial": {
+              "samples": 1532,
+              "bracketFailures": 0,
+              "finiteResiduals": 1532,
+              "converged": 207,
+              "lastResidualMeters": 0.0014755427959427525,
+              "maxResidualMeters": 0.401383641841804,
+              "totalMs": 19.699999999982538,
+              "lastMs": 0,
+              "maxMs": 2.8000000000029104,
+              "meanMs": 0.012859007832886774
+            },
+            "animated": {
+              "samples": 560,
+              "bracketFailures": 245,
+              "finiteResiduals": 315,
+              "converged": 165,
+              "lastResidualMeters": 0.050734457304838554,
+              "maxResidualMeters": 0.11585984198717214,
+              "totalMs": 10.69999999999709,
+              "lastMs": 0,
+              "maxMs": 3.1000000000058208,
+              "meanMs": 0.01910714285713766
+            },
+            "meanMs": 0.014531548757160433,
+            "physicalBackwashVelocity": {
+              "implemented": true,
+              "unit": "m/s",
+              "samples": 1257,
+              "activeColumns": 560,
+              "meanMetersPerSecond": 0.9,
+              "peakMetersPerSecond": 0.9,
+              "retreatResidueColumns": 560
+            }
+          },
+          "renderedVertexAgreement": {
+            "implemented": true,
+            "mode": "gpu-vertex-displacement",
+            "requested": 0,
+            "sampled": 0,
+            "meanAbsErrorMeters": null,
+            "p95AbsErrorMeters": null,
+            "maxAbsErrorMeters": null,
+            "gpuReadback": false,
+            "meshVertexCount": 103041,
+            "cpuMeshVertexEvaluations": 0,
+            "dynamicPositionUploads": 0,
+            "dynamicNormalUploads": 0,
+            "comparison": "El vertex shader evalúa las mismas siete ondas y la envolvente analítica. No se fuerza una lectura GPU-CPU que sincronice y bloquee la canalización."
+          },
+          "waterLodBoundary": {
+            "implemented": true,
+            "radiusMeters": 300,
+            "samples": 36,
+            "maxHeightContinuityErrorMeters": 0.000017497261685095467,
+            "maxRadialSlopeDifference": 0.00013997809348076373,
+            "maxNormalDiscontinuityDegrees": 0.016346840510112863
+          },
+          "waterLodBoundary90": {
+            "implemented": true,
+            "radiusMeters": 90,
+            "samples": 36,
+            "maxHeightContinuityErrorMeters": 0.0000888281968927096,
+            "maxRadialSlopeDifference": 0.0007106255751416768,
+            "maxNormalDiscontinuityDegrees": 0.08091437381529573
+          },
+          "physicalBackwashVelocity": {
+            "implemented": true,
+            "unit": "m/s",
+            "samples": 1257,
+            "activeColumns": 560,
+            "meanMetersPerSecond": 0.9,
+            "peakMetersPerSecond": 0.9,
+            "retreatResidueColumns": 560
+          }
+        },
+        "water": null,
+        "sceneView": {
+          "player": {
+            "x": -47,
+            "y": 1.99,
+            "z": 8
+          },
+          "camera": {
+            "x": -100,
+            "y": 14,
+            "z": -125.999,
+            "yaw": 0,
+            "pitch": 0.48,
+            "distance": 10.35,
+            "fov": 0.78
+          },
+          "target": {
+            "x": -145,
+            "y": 0,
+            "z": -126
+          },
+          "viewport": {
+            "width": 1280,
+            "height": 800,
+            "cssWidth": 1280,
+            "cssHeight": 800
+          },
+          "onShip": false
+        }
+      },
+      {
+        "island": {
+          "index": 6,
+          "name": "Cabo de Bruma",
+          "x": 286,
+          "z": 154,
+          "radius": 33
+        },
+        "observationPoint": {
+          "x": 337,
+          "y": 14,
+          "z": 154,
+          "targetX": 286,
+          "targetY": 0,
+          "targetZ": 154
+        },
+        "cameraVerified": true,
+        "coast": {
+          "baseSeaLevel": 0,
+          "tideOffset": 0.082,
+          "tidePhaseDegrees": 55.5,
+          "tideMode": "natural",
+          "seaSurfaceAtPlayer": -0.571,
+          "localWaveDisplacement": -0.653,
+          "waveAmplitudeBoundMeters": 0.977,
+          "shorelineRadius": 60.311,
+          "wetBandPeak": 0,
+          "wetBandDistanceMeters": null,
+          "activeIsland": "Isla del Cuervo",
+          "activeBeachIslandIndex": 0,
+          "foamActiveMeshes": 1,
+          "foamFallbackIntersections": 0,
+          "foamActiveSegments": 1257,
+          "foamSegmentCapacity": 1257,
+          "foamValidIntersections": 1257,
+          "foamIntersectionCapacity": 1257,
+          "foamGeometryVerticesChecked": 32708,
+          "foamGeometryVerticesOutsideBand": 2011,
+          "foamVerticesChecked": 3327,
+          "foamVerticesOutsideBand": 0,
+          "foamMaxOffshoreDistanceMeters": 0.773,
+          "foamUpdateLastMs": 2,
+          "foamUpdateMaxMs": 7,
+          "foamBackwashSamples": 1257,
+          "foamBackwashActiveColumns": 704,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.9,
+          "foamBackwashPeakVelocityMetersPerSecond": 0.9,
+          "foamRetreatResidueColumns": 704,
+          "coastSolver": {
+            "samples": 2237,
+            "bracketFailures": 245,
+            "finiteResiduals": 1992,
+            "converged": 481,
+            "lastResidualMeters": 0.0015120169859133004,
+            "maxResidualMeters": 0.401383641841804,
+            "totalMs": 31.69999999999709,
+            "lastMs": 0.10000000000582077,
+            "maxMs": 3.1000000000058208,
+            "initial": {
+              "samples": 1533,
+              "bracketFailures": 0,
+              "finiteResiduals": 1533,
+              "converged": 208,
+              "lastResidualMeters": 0.0015120169859133004,
+              "maxResidualMeters": 0.401383641841804,
+              "totalMs": 19.79999999998836,
+              "lastMs": 0.10000000000582077,
+              "maxMs": 2.8000000000029104,
+              "meanMs": 0.012915851272008061
+            },
+            "animated": {
+              "samples": 704,
+              "bracketFailures": 245,
+              "finiteResiduals": 459,
+              "converged": 273,
+              "lastResidualMeters": 0.0007025660461044136,
+              "maxResidualMeters": 0.11585984198717214,
+              "totalMs": 11.900000000008731,
+              "lastMs": 0,
+              "maxMs": 3.1000000000058208,
+              "meanMs": 0.016903409090921494
+            },
+            "meanMs": 0.014170764416628113,
+            "physicalBackwashVelocity": {
+              "implemented": true,
+              "unit": "m/s",
+              "samples": 1257,
+              "activeColumns": 704,
+              "meanMetersPerSecond": 0.9,
+              "peakMetersPerSecond": 0.9,
+              "retreatResidueColumns": 704
+            }
+          },
+          "renderedVertexAgreement": {
+            "implemented": true,
+            "mode": "gpu-vertex-displacement",
+            "requested": 0,
+            "sampled": 0,
+            "meanAbsErrorMeters": null,
+            "p95AbsErrorMeters": null,
+            "maxAbsErrorMeters": null,
+            "gpuReadback": false,
+            "meshVertexCount": 103041,
+            "cpuMeshVertexEvaluations": 0,
+            "dynamicPositionUploads": 0,
+            "dynamicNormalUploads": 0,
+            "comparison": "El vertex shader evalúa las mismas siete ondas y la envolvente analítica. No se fuerza una lectura GPU-CPU que sincronice y bloquee la canalización."
+          },
+          "waterLodBoundary": {
+            "implemented": true,
+            "radiusMeters": 300,
+            "samples": 36,
+            "maxHeightContinuityErrorMeters": 0.000019014647005238805,
+            "maxRadialSlopeDifference": 0.00015211717604191044,
+            "maxNormalDiscontinuityDegrees": 0.017908495172356067
+          },
+          "waterLodBoundary90": {
+            "implemented": true,
+            "radiusMeters": 90,
+            "samples": 36,
+            "maxHeightContinuityErrorMeters": 0.0000934920418582813,
+            "maxRadialSlopeDifference": 0.0007479363348662504,
+            "maxNormalDiscontinuityDegrees": 0.08541676102197229
+          },
+          "physicalBackwashVelocity": {
+            "implemented": true,
+            "unit": "m/s",
+            "samples": 1257,
+            "activeColumns": 704,
+            "meanMetersPerSecond": 0.9,
+            "peakMetersPerSecond": 0.9,
+            "retreatResidueColumns": 704
+          }
+        },
+        "water": null,
+        "sceneView": {
+          "player": {
+            "x": -47,
+            "y": 1.99,
+            "z": 8
+          },
+          "camera": {
+            "x": 337,
+            "y": 14,
+            "z": 154.001,
+            "yaw": 0,
+            "pitch": 0.48,
+            "distance": 10.35,
+            "fov": 0.78
+          },
+          "target": {
+            "x": 286,
+            "y": 0,
+            "z": 154
+          },
+          "viewport": {
+            "width": 1280,
+            "height": 800,
+            "cssWidth": 1280,
+            "cssHeight": 800
+          },
+          "onShip": false
+        }
+      },
+      {
+        "island": {
+          "index": 7,
+          "name": "Isla del Cuerno",
+          "x": -286,
+          "z": 232,
+          "radius": 31
+        },
+        "observationPoint": {
+          "x": -237,
+          "y": 14,
+          "z": 232,
+          "targetX": -286,
+          "targetY": 0,
+          "targetZ": 232
+        },
+        "cameraVerified": true,
+        "coast": {
+          "baseSeaLevel": 0,
+          "tideOffset": 0.082,
+          "tidePhaseDegrees": 55.5,
+          "tideMode": "natural",
+          "seaSurfaceAtPlayer": -0.567,
+          "localWaveDisplacement": -0.649,
+          "waveAmplitudeBoundMeters": 0.977,
+          "shorelineRadius": 60.341,
+          "wetBandPeak": 0,
+          "wetBandDistanceMeters": null,
+          "activeIsland": "Isla del Cuervo",
+          "activeBeachIslandIndex": 0,
+          "foamActiveMeshes": 1,
+          "foamFallbackIntersections": 0,
+          "foamActiveSegments": 1257,
+          "foamSegmentCapacity": 1257,
+          "foamValidIntersections": 1257,
+          "foamIntersectionCapacity": 1257,
+          "foamGeometryVerticesChecked": 32708,
+          "foamGeometryVerticesOutsideBand": 1459,
+          "foamVerticesChecked": 3762,
+          "foamVerticesOutsideBand": 0,
+          "foamMaxOffshoreDistanceMeters": 0.773,
+          "foamUpdateLastMs": 2,
+          "foamUpdateMaxMs": 7,
+          "foamBackwashSamples": 1257,
+          "foamBackwashActiveColumns": 745,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.888,
+          "foamBackwashPeakVelocityMetersPerSecond": 0.9,
+          "foamRetreatResidueColumns": 744,
+          "coastSolver": {
+            "samples": 2422,
+            "bracketFailures": 245,
+            "finiteResiduals": 2177,
+            "converged": 632,
+            "lastResidualMeters": 0.0013950291872646403,
+            "maxResidualMeters": 0.401383641841804,
+            "totalMs": 32.19999999998254,
+            "lastMs": 0,
+            "maxMs": 3.1000000000058208,
+            "initial": {
+              "samples": 1534,
+              "bracketFailures": 0,
+              "finiteResiduals": 1534,
+              "converged": 209,
+              "lastResidualMeters": 0.0013950291872646403,
+              "maxResidualMeters": 0.401383641841804,
+              "totalMs": 19.79999999998836,
+              "lastMs": 0,
+              "maxMs": 2.8000000000029104,
+              "meanMs": 0.012907431551491759
+            },
+            "animated": {
+              "samples": 888,
+              "bracketFailures": 245,
+              "finiteResiduals": 643,
+              "converged": 423,
+              "lastResidualMeters": 0.012079206219654082,
+              "maxResidualMeters": 0.11585984198717214,
+              "totalMs": 12.39999999999418,
+              "lastMs": 0,
+              "maxMs": 3.1000000000058208,
+              "meanMs": 0.01396396396395741
+            },
+            "meanMs": 0.013294797687854062,
+            "physicalBackwashVelocity": {
+              "implemented": true,
+              "unit": "m/s",
+              "samples": 1257,
+              "activeColumns": 745,
+              "meanMetersPerSecond": 0.888,
+              "peakMetersPerSecond": 0.9,
+              "retreatResidueColumns": 744
+            }
+          },
+          "renderedVertexAgreement": {
+            "implemented": true,
+            "mode": "gpu-vertex-displacement",
+            "requested": 0,
+            "sampled": 0,
+            "meanAbsErrorMeters": null,
+            "p95AbsErrorMeters": null,
+            "maxAbsErrorMeters": null,
+            "gpuReadback": false,
+            "meshVertexCount": 103041,
+            "cpuMeshVertexEvaluations": 0,
+            "dynamicPositionUploads": 0,
+            "dynamicNormalUploads": 0,
+            "comparison": "El vertex shader evalúa las mismas siete ondas y la envolvente analítica. No se fuerza una lectura GPU-CPU que sincronice y bloquee la canalización."
+          },
+          "waterLodBoundary": {
+            "implemented": true,
+            "radiusMeters": 300,
+            "samples": 36,
+            "maxHeightContinuityErrorMeters": 0.000015137067560067052,
+            "maxRadialSlopeDifference": 0.00012109654048009233,
+            "maxNormalDiscontinuityDegrees": 0.014093504462524942
+          },
+          "waterLodBoundary90": {
+            "implemented": true,
+            "radiusMeters": 90,
+            "samples": 36,
+            "maxHeightContinuityErrorMeters": 0.00009881638977948803,
+            "maxRadialSlopeDifference": 0.0007905311182363484,
+            "maxNormalDiscontinuityDegrees": 0.08968005708749409
+          },
+          "physicalBackwashVelocity": {
+            "implemented": true,
+            "unit": "m/s",
+            "samples": 1257,
+            "activeColumns": 745,
+            "meanMetersPerSecond": 0.888,
+            "peakMetersPerSecond": 0.9,
+            "retreatResidueColumns": 744
+          }
+        },
+        "water": null,
+        "sceneView": {
+          "player": {
+            "x": -47,
+            "y": 1.99,
+            "z": 8
+          },
+          "camera": {
+            "x": -237,
+            "y": 14,
+            "z": 232.001,
+            "yaw": 0,
+            "pitch": 0.48,
+            "distance": 10.35,
+            "fov": 0.78
+          },
+          "target": {
+            "x": -286,
+            "y": 0,
+            "z": 232
+          },
+          "viewport": {
+            "width": 1280,
+            "height": 800,
+            "cssWidth": 1280,
+            "cssHeight": 800
+          },
+          "onShip": false
+        }
+      },
+      {
+        "island": {
+          "index": 8,
+          "name": "Costa de las Tormentas",
+          "x": 292,
+          "z": -264,
+          "radius": 36
+        },
+        "observationPoint": {
+          "x": 346,
+          "y": 14,
+          "z": -264,
+          "targetX": 292,
+          "targetY": 0,
+          "targetZ": -264
+        },
+        "cameraVerified": true,
+        "coast": {
+          "baseSeaLevel": 0,
+          "tideOffset": 0.082,
+          "tidePhaseDegrees": 55.5,
+          "tideMode": "natural",
+          "seaSurfaceAtPlayer": -0.571,
+          "localWaveDisplacement": -0.653,
+          "waveAmplitudeBoundMeters": 0.977,
+          "shorelineRadius": 60.311,
+          "wetBandPeak": 0,
+          "wetBandDistanceMeters": null,
+          "activeIsland": "Isla del Cuervo",
+          "activeBeachIslandIndex": 0,
+          "foamActiveMeshes": 1,
+          "foamFallbackIntersections": 0,
+          "foamActiveSegments": 1257,
+          "foamSegmentCapacity": 1257,
+          "foamValidIntersections": 1257,
+          "foamIntersectionCapacity": 1257,
+          "foamGeometryVerticesChecked": 32708,
+          "foamGeometryVerticesOutsideBand": 1174,
+          "foamVerticesChecked": 4064,
+          "foamVerticesOutsideBand": 0,
+          "foamMaxOffshoreDistanceMeters": 0.773,
+          "foamUpdateLastMs": 2,
+          "foamUpdateMaxMs": 7,
+          "foamBackwashSamples": 1257,
+          "foamBackwashActiveColumns": 745,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.888,
+          "foamBackwashPeakVelocityMetersPerSecond": 0.9,
+          "foamRetreatResidueColumns": 744,
+          "coastSolver": {
+            "samples": 2559,
+            "bracketFailures": 245,
+            "finiteResiduals": 2314,
+            "converged": 740,
+            "lastResidualMeters": 0.0015120169859133004,
+            "maxResidualMeters": 0.401383641841804,
+            "totalMs": 32.39999999997963,
+            "lastMs": 0,
+            "maxMs": 3.1000000000058208,
+            "initial": {
+              "samples": 1535,
+              "bracketFailures": 0,
+              "finiteResiduals": 1535,
+              "converged": 210,
+              "lastResidualMeters": 0.0015120169859133004,
+              "maxResidualMeters": 0.401383641841804,
+              "totalMs": 19.79999999998836,
+              "lastMs": 0,
+              "maxMs": 2.8000000000029104,
+              "meanMs": 0.012899022801295347
+            },
+            "animated": {
+              "samples": 1024,
+              "bracketFailures": 245,
+              "finiteResiduals": 779,
+              "converged": 530,
+              "lastResidualMeters": 0.002615718437155967,
+              "maxResidualMeters": 0.11585984198717214,
+              "totalMs": 12.599999999991269,
+              "lastMs": 0,
+              "maxMs": 3.1000000000058208,
+              "meanMs": 0.012304687499991473
+            },
+            "meanMs": 0.012661195779593445,
+            "physicalBackwashVelocity": {
+              "implemented": true,
+              "unit": "m/s",
+              "samples": 1257,
+              "activeColumns": 745,
+              "meanMetersPerSecond": 0.888,
+              "peakMetersPerSecond": 0.9,
+              "retreatResidueColumns": 744
+            }
+          },
+          "renderedVertexAgreement": {
+            "implemented": true,
+            "mode": "gpu-vertex-displacement",
+            "requested": 0,
+            "sampled": 0,
+            "meanAbsErrorMeters": null,
+            "p95AbsErrorMeters": null,
+            "maxAbsErrorMeters": null,
+            "gpuReadback": false,
+            "meshVertexCount": 103041,
+            "cpuMeshVertexEvaluations": 0,
+            "dynamicPositionUploads": 0,
+            "dynamicNormalUploads": 0,
+            "comparison": "El vertex shader evalúa las mismas siete ondas y la envolvente analítica. No se fuerza una lectura GPU-CPU que sincronice y bloquee la canalización."
+          },
+          "waterLodBoundary": {
+            "implemented": true,
+            "radiusMeters": 300,
+            "samples": 36,
+            "maxHeightContinuityErrorMeters": 0.000015220801597548572,
+            "maxRadialSlopeDifference": 0.00012176641278083267,
+            "maxNormalDiscontinuityDegrees": 0.01400427155911944
+          },
+          "waterLodBoundary90": {
+            "implemented": true,
+            "radiusMeters": 90,
+            "samples": 36,
+            "maxHeightContinuityErrorMeters": 0.00009826404789436971,
+            "maxRadialSlopeDifference": 0.0007861123831549577,
+            "maxNormalDiscontinuityDegrees": 0.08991632785032065
+          },
+          "physicalBackwashVelocity": {
+            "implemented": true,
+            "unit": "m/s",
+            "samples": 1257,
+            "activeColumns": 745,
+            "meanMetersPerSecond": 0.888,
+            "peakMetersPerSecond": 0.9,
+            "retreatResidueColumns": 744
+          }
+        },
+        "water": null,
+        "sceneView": {
+          "player": {
+            "x": -47,
+            "y": 1.99,
+            "z": 8
+          },
+          "camera": {
+            "x": 346,
+            "y": 14,
+            "z": -263.999,
+            "yaw": 0,
+            "pitch": 0.48,
+            "distance": 10.35,
+            "fov": 0.78
+          },
+          "target": {
+            "x": 292,
+            "y": 0,
+            "z": -264
+          },
+          "viewport": {
+            "width": 1280,
+            "height": 800,
+            "cssWidth": 1280,
+            "cssHeight": 800
+          },
+          "onShip": false
+        }
+      },
+      {
+        "island": {
+          "index": 9,
+          "name": "Skjoldheim",
+          "x": 470,
+          "z": 100,
+          "radius": 31
+        },
+        "observationPoint": {
+          "x": 519,
+          "y": 14,
+          "z": 100,
+          "targetX": 470,
+          "targetY": 0,
+          "targetZ": 100
+        },
+        "cameraVerified": true,
+        "coast": {
+          "baseSeaLevel": 0,
+          "tideOffset": 0.082,
+          "tidePhaseDegrees": 55.5,
+          "tideMode": "natural",
+          "seaSurfaceAtPlayer": -0.571,
+          "localWaveDisplacement": -0.653,
+          "waveAmplitudeBoundMeters": 0.977,
+          "shorelineRadius": 60.311,
+          "wetBandPeak": 0,
+          "wetBandDistanceMeters": null,
+          "activeIsland": "Isla del Cuervo",
+          "activeBeachIslandIndex": 0,
+          "foamActiveMeshes": 1,
+          "foamFallbackIntersections": 0,
+          "foamActiveSegments": 1257,
+          "foamSegmentCapacity": 1257,
+          "foamValidIntersections": 1257,
+          "foamIntersectionCapacity": 1257,
+          "foamGeometryVerticesChecked": 32708,
+          "foamGeometryVerticesOutsideBand": 726,
+          "foamVerticesChecked": 4748,
+          "foamVerticesOutsideBand": 0,
+          "foamMaxOffshoreDistanceMeters": 0.773,
+          "foamUpdateLastMs": 3.9,
+          "foamUpdateMaxMs": 7,
+          "foamBackwashSamples": 1257,
+          "foamBackwashActiveColumns": 855,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.888,
+          "foamBackwashPeakVelocityMetersPerSecond": 0.9,
+          "foamRetreatResidueColumns": 854,
+          "coastSolver": {
+            "samples": 2712,
+            "bracketFailures": 245,
+            "finiteResiduals": 2467,
+            "converged": 805,
+            "lastResidualMeters": 0.0015120169859133004,
+            "maxResidualMeters": 0.401383641841804,
+            "totalMs": 32.89999999997963,
+            "lastMs": 0.10000000000582077,
+            "maxMs": 3.1000000000058208,
+            "initial": {
+              "samples": 1536,
+              "bracketFailures": 0,
+              "finiteResiduals": 1536,
+              "converged": 211,
+              "lastResidualMeters": 0.0015120169859133004,
+              "maxResidualMeters": 0.401383641841804,
+              "totalMs": 19.89999999999418,
+              "lastMs": 0.10000000000582077,
+              "maxMs": 2.8000000000029104,
+              "meanMs": 0.012955729166662877
+            },
+            "animated": {
+              "samples": 1176,
+              "bracketFailures": 245,
+              "finiteResiduals": 931,
+              "converged": 594,
+              "lastResidualMeters": 0.001011052945347382,
+              "maxResidualMeters": 0.11585984198717214,
+              "totalMs": 12.999999999985448,
+              "lastMs": 0,
+              "maxMs": 3.1000000000058208,
+              "meanMs": 0.01105442176869511
+            },
+            "meanMs": 0.012131268436570659,
+            "physicalBackwashVelocity": {
+              "implemented": true,
+              "unit": "m/s",
+              "samples": 1257,
+              "activeColumns": 855,
+              "meanMetersPerSecond": 0.888,
+              "peakMetersPerSecond": 0.9,
+              "retreatResidueColumns": 854
+            }
+          },
+          "renderedVertexAgreement": {
+            "implemented": true,
+            "mode": "gpu-vertex-displacement",
+            "requested": 0,
+            "sampled": 0,
+            "meanAbsErrorMeters": null,
+            "p95AbsErrorMeters": null,
+            "maxAbsErrorMeters": null,
+            "gpuReadback": false,
+            "meshVertexCount": 103041,
+            "cpuMeshVertexEvaluations": 0,
+            "dynamicPositionUploads": 0,
+            "dynamicNormalUploads": 0,
+            "comparison": "El vertex shader evalúa las mismas siete ondas y la envolvente analítica. No se fuerza una lectura GPU-CPU que sincronice y bloquee la canalización."
+          },
+          "waterLodBoundary": {
+            "implemented": true,
+            "radiusMeters": 300,
+            "samples": 36,
+            "maxHeightContinuityErrorMeters": 0.000020460044262704535,
+            "maxRadialSlopeDifference": 0.00016368035410163628,
+            "maxNormalDiscontinuityDegrees": 0.01867162877614873
+          },
+          "waterLodBoundary90": {
+            "implemented": true,
+            "radiusMeters": 90,
+            "samples": 36,
+            "maxHeightContinuityErrorMeters": 0.00007619835462729929,
+            "maxRadialSlopeDifference": 0.0006095868370183943,
+            "maxNormalDiscontinuityDegrees": 0.07017312226294309
+          },
+          "physicalBackwashVelocity": {
+            "implemented": true,
+            "unit": "m/s",
+            "samples": 1257,
+            "activeColumns": 855,
+            "meanMetersPerSecond": 0.888,
+            "peakMetersPerSecond": 0.9,
+            "retreatResidueColumns": 854
+          }
+        },
+        "water": null,
+        "sceneView": {
+          "player": {
+            "x": -47,
+            "y": 1.99,
+            "z": 8
+          },
+          "camera": {
+            "x": 519,
+            "y": 14,
+            "z": 100.001,
+            "yaw": 0,
+            "pitch": 0.48,
+            "distance": 10.35,
+            "fov": 0.78
+          },
+          "target": {
+            "x": 470,
+            "y": 0,
+            "z": 100
+          },
+          "viewport": {
+            "width": 1280,
+            "height": 800,
+            "cssWidth": 1280,
+            "cssHeight": 800
+          },
+          "onShip": false
+        }
+      },
+      {
+        "island": {
+          "index": 10,
+          "name": "Isla de los Juramentos",
+          "x": -470,
+          "z": -310,
+          "radius": 34
+        },
+        "observationPoint": {
+          "x": -418,
+          "y": 14,
+          "z": -310,
+          "targetX": -470,
+          "targetY": 0,
+          "targetZ": -310
+        },
+        "cameraVerified": true,
+        "coast": {
+          "baseSeaLevel": 0,
+          "tideOffset": 0.082,
+          "tidePhaseDegrees": 55.5,
+          "tideMode": "natural",
+          "seaSurfaceAtPlayer": -0.571,
+          "localWaveDisplacement": -0.653,
+          "waveAmplitudeBoundMeters": 0.977,
+          "shorelineRadius": 60.311,
+          "wetBandPeak": 0,
+          "wetBandDistanceMeters": null,
+          "activeIsland": "Isla del Cuervo",
+          "activeBeachIslandIndex": 0,
+          "foamActiveMeshes": 1,
+          "foamFallbackIntersections": 0,
+          "foamActiveSegments": 1257,
+          "foamSegmentCapacity": 1257,
+          "foamValidIntersections": 1257,
+          "foamIntersectionCapacity": 1257,
+          "foamGeometryVerticesChecked": 32708,
+          "foamGeometryVerticesOutsideBand": 480,
+          "foamVerticesChecked": 4909,
+          "foamVerticesOutsideBand": 0,
+          "foamMaxOffshoreDistanceMeters": 0.773,
+          "foamUpdateLastMs": 1.9,
+          "foamUpdateMaxMs": 7,
+          "foamBackwashSamples": 1257,
+          "foamBackwashActiveColumns": 936,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.889,
+          "foamBackwashPeakVelocityMetersPerSecond": 0.9,
+          "foamRetreatResidueColumns": 935,
+          "coastSolver": {
+            "samples": 2826,
+            "bracketFailures": 276,
+            "finiteResiduals": 2550,
+            "converged": 857,
+            "lastResidualMeters": 0.0015120169859133004,
+            "maxResidualMeters": 0.401383641841804,
+            "totalMs": 33.49999999998545,
+            "lastMs": 0,
+            "maxMs": 3.1000000000058208,
+            "initial": {
+              "samples": 1568,
+              "bracketFailures": 0,
+              "finiteResiduals": 1568,
+              "converged": 212,
+              "lastResidualMeters": 0.0015120169859133004,
+              "maxResidualMeters": 0.401383641841804,
+              "totalMs": 20.09999999999127,
+              "lastMs": 0,
+              "maxMs": 2.8000000000029104,
+              "meanMs": 0.012818877551014839
+            },
+            "animated": {
+              "samples": 1258,
+              "bracketFailures": 276,
+              "finiteResiduals": 982,
+              "converged": 645,
+              "lastResidualMeters": null,
+              "maxResidualMeters": 0.11585984198717214,
+              "totalMs": 13.39999999999418,
+              "lastMs": 0,
+              "maxMs": 3.1000000000058208,
+              "meanMs": 0.010651828298882495
+            },
+            "meanMs": 0.011854210898791736,
+            "physicalBackwashVelocity": {
+              "implemented": true,
+              "unit": "m/s",
+              "samples": 1257,
+              "activeColumns": 936,
+              "meanMetersPerSecond": 0.889,
+              "peakMetersPerSecond": 0.9,
+              "retreatResidueColumns": 935
+            }
+          },
+          "renderedVertexAgreement": {
+            "implemented": true,
+            "mode": "gpu-vertex-displacement",
+            "requested": 0,
+            "sampled": 0,
+            "meanAbsErrorMeters": null,
+            "p95AbsErrorMeters": null,
+            "maxAbsErrorMeters": null,
+            "gpuReadback": false,
+            "meshVertexCount": 103041,
+            "cpuMeshVertexEvaluations": 0,
+            "dynamicPositionUploads": 0,
+            "dynamicNormalUploads": 0,
+            "comparison": "El vertex shader evalúa las mismas siete ondas y la envolvente analítica. No se fuerza una lectura GPU-CPU que sincronice y bloquee la canalización."
+          },
+          "waterLodBoundary": {
+            "implemented": true,
+            "radiusMeters": 300,
+            "samples": 36,
+            "maxHeightContinuityErrorMeters": 0.000016964885558579113,
+            "maxRadialSlopeDifference": 0.0001357190844686329,
+            "maxNormalDiscontinuityDegrees": 0.015612343737921143
+          },
+          "waterLodBoundary90": {
+            "implemented": true,
+            "radiusMeters": 90,
+            "samples": 36,
+            "maxHeightContinuityErrorMeters": 0.00011176720162279705,
+            "maxRadialSlopeDifference": 0.0008941376129823764,
+            "maxNormalDiscontinuityDegrees": 0.10293382816059897
+          },
+          "physicalBackwashVelocity": {
+            "implemented": true,
+            "unit": "m/s",
+            "samples": 1257,
+            "activeColumns": 936,
+            "meanMetersPerSecond": 0.889,
+            "peakMetersPerSecond": 0.9,
+            "retreatResidueColumns": 935
+          }
+        },
+        "water": null,
+        "sceneView": {
+          "player": {
+            "x": -47,
+            "y": 1.99,
+            "z": 8
+          },
+          "camera": {
+            "x": -418,
+            "y": 14,
+            "z": -309.999,
+            "yaw": 0,
+            "pitch": 0.48,
+            "distance": 10.35,
+            "fov": 0.78
+          },
+          "target": {
+            "x": -470,
+            "y": 0,
+            "z": -310
+          },
+          "viewport": {
+            "width": 1280,
+            "height": 800,
+            "cssWidth": 1280,
+            "cssHeight": 800
+          },
+          "onShip": false
+        }
+      },
+      {
+        "island": {
+          "index": 11,
+          "name": "Isla del Altar",
+          "x": 60,
+          "z": 465,
+          "radius": 34
+        },
+        "observationPoint": {
+          "x": 112,
+          "y": 14,
+          "z": 465,
+          "targetX": 60,
+          "targetY": 0,
+          "targetZ": 465
+        },
+        "cameraVerified": true,
+        "coast": {
+          "baseSeaLevel": 0,
+          "tideOffset": 0.082,
+          "tidePhaseDegrees": 55.5,
+          "tideMode": "natural",
+          "seaSurfaceAtPlayer": -0.571,
+          "localWaveDisplacement": -0.653,
+          "waveAmplitudeBoundMeters": 0.977,
+          "shorelineRadius": 60.311,
+          "wetBandPeak": 0,
+          "wetBandDistanceMeters": null,
+          "activeIsland": "Isla del Cuervo",
+          "activeBeachIslandIndex": 0,
+          "foamActiveMeshes": 1,
+          "foamFallbackIntersections": 0,
+          "foamActiveSegments": 1257,
+          "foamSegmentCapacity": 1257,
+          "foamValidIntersections": 1257,
+          "foamIntersectionCapacity": 1257,
+          "foamGeometryVerticesChecked": 32708,
+          "foamGeometryVerticesOutsideBand": 464,
+          "foamVerticesChecked": 4949,
+          "foamVerticesOutsideBand": 0,
+          "foamMaxOffshoreDistanceMeters": 0.773,
+          "foamUpdateLastMs": 2.9,
+          "foamUpdateMaxMs": 7,
+          "foamBackwashSamples": 1257,
+          "foamBackwashActiveColumns": 936,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.882,
+          "foamBackwashPeakVelocityMetersPerSecond": 0.9,
+          "foamRetreatResidueColumns": 935,
+          "coastSolver": {
+            "samples": 2867,
+            "bracketFailures": 276,
+            "finiteResiduals": 2591,
+            "converged": 861,
+            "lastResidualMeters": 0.0015120169859133004,
+            "maxResidualMeters": 0.401383641841804,
+            "totalMs": 33.79999999998836,
+            "lastMs": 0.10000000000582077,
+            "maxMs": 3.1000000000058208,
+            "initial": {
+              "samples": 1569,
+              "bracketFailures": 0,
+              "finiteResiduals": 1569,
+              "converged": 213,
+              "lastResidualMeters": 0.0015120169859133004,
+              "maxResidualMeters": 0.401383641841804,
+              "totalMs": 20.19999999999709,
+              "lastMs": 0.10000000000582077,
+              "maxMs": 2.8000000000029104,
+              "meanMs": 0.012874442319947157
+            },
+            "animated": {
+              "samples": 1298,
+              "bracketFailures": 276,
+              "finiteResiduals": 1022,
+              "converged": 648,
+              "lastResidualMeters": 0.024537117237004136,
+              "maxResidualMeters": 0.1772226188079858,
+              "totalMs": 13.599999999991269,
+              "lastMs": 0,
+              "maxMs": 3.1000000000058208,
+              "meanMs": 0.010477657935278327
+            },
+            "meanMs": 0.011789326822458444,
+            "physicalBackwashVelocity": {
+              "implemented": true,
+              "unit": "m/s",
+              "samples": 1257,
+              "activeColumns": 936,
+              "meanMetersPerSecond": 0.882,
+              "peakMetersPerSecond": 0.9,
+              "retreatResidueColumns": 935
+            }
+          },
+          "renderedVertexAgreement": {
+            "implemented": true,
+            "mode": "gpu-vertex-displacement",
+            "requested": 0,
+            "sampled": 0,
+            "meanAbsErrorMeters": null,
+            "p95AbsErrorMeters": null,
+            "maxAbsErrorMeters": null,
+            "gpuReadback": false,
+            "meshVertexCount": 103041,
+            "cpuMeshVertexEvaluations": 0,
+            "dynamicPositionUploads": 0,
+            "dynamicNormalUploads": 0,
+            "comparison": "El vertex shader evalúa las mismas siete ondas y la envolvente analítica. No se fuerza una lectura GPU-CPU que sincronice y bloquee la canalización."
+          },
+          "waterLodBoundary": {
+            "implemented": true,
+            "radiusMeters": 300,
+            "samples": 36,
+            "maxHeightContinuityErrorMeters": 0.000015312783666621144,
+            "maxRadialSlopeDifference": 0.00012250226933296915,
+            "maxNormalDiscontinuityDegrees": 0.013969580050444299
+          },
+          "waterLodBoundary90": {
+            "implemented": true,
+            "radiusMeters": 90,
+            "samples": 36,
+            "maxHeightContinuityErrorMeters": 0.00009389906547252469,
+            "maxRadialSlopeDifference": 0.0007511925237801975,
+            "maxNormalDiscontinuityDegrees": 0.08462758548842879
+          },
+          "physicalBackwashVelocity": {
+            "implemented": true,
+            "unit": "m/s",
+            "samples": 1257,
+            "activeColumns": 936,
+            "meanMetersPerSecond": 0.882,
+            "peakMetersPerSecond": 0.9,
+            "retreatResidueColumns": 935
+          }
+        },
+        "water": null,
+        "sceneView": {
+          "player": {
+            "x": -47,
+            "y": 1.99,
+            "z": 8
+          },
+          "camera": {
+            "x": 112,
+            "y": 14,
+            "z": 465.001,
+            "yaw": 0,
+            "pitch": 0.48,
+            "distance": 10.35,
+            "fov": 0.78
+          },
+          "target": {
+            "x": 60,
+            "y": 0,
+            "z": 465
+          },
+          "viewport": {
+            "width": 1280,
+            "height": 800,
+            "cssWidth": 1280,
+            "cssHeight": 800
+          },
+          "onShip": false
+        }
+      },
+      {
+        "island": {
+          "index": 12,
+          "name": "Cabo del Vigía",
+          "x": -45,
+          "z": -465,
+          "radius": 32
+        },
+        "observationPoint": {
+          "x": 5,
+          "y": 14,
+          "z": -465,
+          "targetX": -45,
+          "targetY": 0,
+          "targetZ": -465
+        },
+        "cameraVerified": true,
+        "coast": {
+          "baseSeaLevel": 0,
+          "tideOffset": 0.082,
+          "tidePhaseDegrees": 55.5,
+          "tideMode": "natural",
+          "seaSurfaceAtPlayer": -0.571,
+          "localWaveDisplacement": -0.653,
+          "waveAmplitudeBoundMeters": 0.977,
+          "shorelineRadius": 60.311,
+          "wetBandPeak": 0,
+          "wetBandDistanceMeters": null,
+          "activeIsland": "Isla del Cuervo",
+          "activeBeachIslandIndex": 0,
+          "foamActiveMeshes": 1,
+          "foamFallbackIntersections": 0,
+          "foamActiveSegments": 1257,
+          "foamSegmentCapacity": 1257,
+          "foamValidIntersections": 1257,
+          "foamIntersectionCapacity": 1257,
+          "foamGeometryVerticesChecked": 32708,
+          "foamGeometryVerticesOutsideBand": 464,
+          "foamVerticesChecked": 4921,
+          "foamVerticesOutsideBand": 0,
+          "foamMaxOffshoreDistanceMeters": 0.773,
+          "foamUpdateLastMs": 2.3,
+          "foamUpdateMaxMs": 7,
+          "foamBackwashSamples": 1257,
+          "foamBackwashActiveColumns": 936,
+          "foamBackwashMeanVelocityMetersPerSecond": 0.868,
+          "foamBackwashPeakVelocityMetersPerSecond": 0.9,
+          "foamRetreatResidueColumns": 935,
+          "coastSolver": {
+            "samples": 2884,
+            "bracketFailures": 276,
+            "finiteResiduals": 2608,
+            "converged": 862,
+            "lastResidualMeters": 0.0015120169859133004,
+            "maxResidualMeters": 0.401383641841804,
+            "totalMs": 33.89999999999418,
+            "lastMs": 0,
+            "maxMs": 3.1000000000058208,
+            "initial": {
+              "samples": 1570,
+              "bracketFailures": 0,
+              "finiteResiduals": 1570,
+              "converged": 214,
+              "lastResidualMeters": 0.0015120169859133004,
+              "maxResidualMeters": 0.401383641841804,
+              "totalMs": 20.19999999999709,
+              "lastMs": 0,
+              "maxMs": 2.8000000000029104,
+              "meanMs": 0.012866242038214707
+            },
+            "animated": {
+              "samples": 1314,
+              "bracketFailures": 276,
+              "finiteResiduals": 1038,
+              "converged": 648,
+              "lastResidualMeters": 0.02591020571468472,
+              "maxResidualMeters": 0.1772226188079858,
+              "totalMs": 13.69999999999709,
+              "lastMs": 0,
+              "maxMs": 3.1000000000058208,
+              "meanMs": 0.01042617960425958
+            },
+            "meanMs": 0.011754507628292018,
+            "physicalBackwashVelocity": {
+              "implemented": true,
+              "unit": "m/s",
+              "samples": 1257,
+              "activeColumns": 936,
+              "meanMetersPerSecond": 0.868,
+              "peakMetersPerSecond": 0.9,
+              "retreatResidueColumns": 935
+            }
+          },
+          "renderedVertexAgreement": {
+            "implemented": true,
+            "mode": "gpu-vertex-displacement",
+            "requested": 0,
+            "sampled": 0,
+            "meanAbsErrorMeters": null,
+            "p95AbsErrorMeters": null,
+            "maxAbsErrorMeters": null,
+            "gpuReadback": false,
+            "meshVertexCount": 103041,
+            "cpuMeshVertexEvaluations": 0,
+            "dynamicPositionUploads": 0,
+            "dynamicNormalUploads": 0,
+            "comparison": "El vertex shader evalúa las mismas siete ondas y la envolvente analítica. No se fuerza una lectura GPU-CPU que sincronice y bloquee la canalización."
+          },
+          "waterLodBoundary": {
+            "implemented": true,
+            "radiusMeters": 300,
+            "samples": 36,
+            "maxHeightContinuityErrorMeters": 0.00001740606182699944,
+            "maxRadialSlopeDifference": 0.00013924849461599553,
+            "maxNormalDiscontinuityDegrees": 0.01711504119518671
+          },
+          "waterLodBoundary90": {
+            "implemented": true,
+            "radiusMeters": 90,
+            "samples": 36,
+            "maxHeightContinuityErrorMeters": 0.0001024079740397088,
+            "maxRadialSlopeDifference": 0.0008192637923176704,
+            "maxNormalDiscontinuityDegrees": 0.09273237169456833
+          },
+          "physicalBackwashVelocity": {
+            "implemented": true,
+            "unit": "m/s",
+            "samples": 1257,
+            "activeColumns": 936,
+            "meanMetersPerSecond": 0.868,
+            "peakMetersPerSecond": 0.9,
+            "retreatResidueColumns": 935
+          }
+        },
+        "water": null,
+        "sceneView": {
+          "player": {
+            "x": -47,
+            "y": 1.99,
+            "z": 8
+          },
+          "camera": {
+            "x": 5,
+            "y": 14,
+            "z": -464.999,
+            "yaw": 0,
+            "pitch": 0.48,
+            "distance": 10.35,
+            "fov": 0.78
+          },
+          "target": {
+            "x": -45,
+            "y": 0,
+            "z": -465
+          },
+          "viewport": {
+            "width": 1280,
+            "height": 800,
+            "cssWidth": 1280,
+            "cssHeight": 800
+          },
+          "onShip": false
+        }
+      }
+    ]
+  },
+  "startup": {
+    "worldReady": true,
+    "bootFailed": false,
+    "bodyClass": "intro-open",
+    "loadingText": "Mundo preparado.",
+    "loadingHelp": null
+  },
+  "gameplay": {
+    "gameRunning": true,
+    "gameStarted": true,
+    "introHidden": true,
+    "bodyClass": "game-running"
+  },
+  "audioNetwork": {
+    "requests": [
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/menu/winter_s_final_toll.mp3",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves01.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves01.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves02.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves02.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/mud02.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/mud02.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/gravel.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/gravel.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/stone01.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/stone01.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood02.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood02.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood03.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood03.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_000.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_000.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_003.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_003.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_heavy_001.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_heavy_001.ogg",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/gameplay/the_weight_of_empire.mp3",
+        "method": "GET",
+        "resourceType": "media"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/gameplay/the_weight_of_empire.mp3",
+        "method": "GET",
+        "resourceType": "media"
+      }
+    ],
+    "responses": [
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/menu/winter_s_final_toll.mp3",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves02.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves02.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves01.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves01.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/mud02.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/mud02.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/gravel.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/gravel.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/stone01.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/stone01.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood02.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood02.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood03.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood03.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_000.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_heavy_001.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_000.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_003.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_heavy_001.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_003.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/gameplay/the_weight_of_empire.mp3",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/gameplay/the_weight_of_empire.mp3",
+        "status": 206,
+        "statusText": "Partial Content"
+      }
+    ],
+    "failures": [
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/gameplay/the_weight_of_empire.mp3",
+        "error": "net::ERR_ABORTED"
+      }
+    ]
+  },
+  "agents": [
+    {
+      "id": "eira",
+      "name": "Eira",
+      "specialization": "Costa y pisadas",
+      "severity": "unknown",
+      "status": "incomplete",
+      "summary": "Eira ha comprobado los contadores reales de pisadas, salpicaduras y perfil de la orilla. No simula pasos que el personaje no haya dado.",
+      "readings": {
+        "wetSteps": null,
+        "waterParticlesEmitted": null,
+        "activeSplashParticles": null,
+        "maxShoreStepMeters": null
+      },
+      "issues": [],
+      "missing": [
+        "El motor no expone un contador válido de pisadas húmedas.",
+        "El motor no expone cuántas partículas de salpicadura siguen vivas.",
+        "No existe una medición explícita del escalón arena-agua en esta ejecución."
+      ],
+      "patrol": {
+        "type": "camera-observation-plus-physical-guard-routes",
+        "cameraObservations": 13,
+        "physicalRoutes": 13,
+        "physicalRouteComplete": false,
+        "route": [
+          {
+            "islandIndex": 0,
+            "island": "Isla del Cuervo",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 78,
+              "y": 14,
+              "z": 0,
+              "targetX": 0,
+              "targetY": 0,
+              "targetZ": 0
+            }
+          },
+          {
+            "islandIndex": 1,
+            "island": "Costa de Skall",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 184,
+              "y": 14,
+              "z": 14,
+              "targetX": 135,
+              "targetY": 0,
+              "targetZ": 14
+            }
+          },
+          {
+            "islandIndex": 2,
+            "island": "Isla de los Pinos",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": -81,
+              "y": 14,
+              "z": 45,
+              "targetX": -132,
+              "targetY": 0,
+              "targetZ": 45
+            }
+          },
+          {
+            "islandIndex": 3,
+            "island": "Bahía de Hrafn",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 79,
+              "y": 14,
+              "z": 143,
+              "targetX": 28,
+              "targetY": 0,
+              "targetZ": 143
+            }
+          },
+          {
+            "islandIndex": 4,
+            "island": "Islote del Hielo",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 189,
+              "y": 14,
+              "z": -132,
+              "targetX": 146,
+              "targetY": 0,
+              "targetZ": -132
+            }
+          },
+          {
+            "islandIndex": 5,
+            "island": "Isla de las Cenizas",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": -100,
+              "y": 14,
+              "z": -126,
+              "targetX": -145,
+              "targetY": 0,
+              "targetZ": -126
+            }
+          },
+          {
+            "islandIndex": 6,
+            "island": "Cabo de Bruma",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 337,
+              "y": 14,
+              "z": 154,
+              "targetX": 286,
+              "targetY": 0,
+              "targetZ": 154
+            }
+          },
+          {
+            "islandIndex": 7,
+            "island": "Isla del Cuerno",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": -237,
+              "y": 14,
+              "z": 232,
+              "targetX": -286,
+              "targetY": 0,
+              "targetZ": 232
+            }
+          },
+          {
+            "islandIndex": 8,
+            "island": "Costa de las Tormentas",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 346,
+              "y": 14,
+              "z": -264,
+              "targetX": 292,
+              "targetY": 0,
+              "targetZ": -264
+            }
+          },
+          {
+            "islandIndex": 9,
+            "island": "Skjoldheim",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 519,
+              "y": 14,
+              "z": 100,
+              "targetX": 470,
+              "targetY": 0,
+              "targetZ": 100
+            }
+          },
+          {
+            "islandIndex": 10,
+            "island": "Isla de los Juramentos",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": -418,
+              "y": 14,
+              "z": -310,
+              "targetX": -470,
+              "targetY": 0,
+              "targetZ": -310
+            }
+          },
+          {
+            "islandIndex": 11,
+            "island": "Isla del Altar",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 112,
+              "y": 14,
+              "z": 465,
+              "targetX": 60,
+              "targetY": 0,
+              "targetZ": 465
+            }
+          },
+          {
+            "islandIndex": 12,
+            "island": "Cabo del Vigía",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 5,
+              "y": 14,
+              "z": -465,
+              "targetX": -45,
+              "targetY": 0,
+              "targetZ": -465
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "sol",
+      "name": "Sól",
+      "specialization": "Vegetación y fluidez",
+      "severity": "unknown",
+      "status": "incomplete",
+      "summary": "Sól registra hierba, draw calls y tiempos de actualización/render. No declara cobertura por isla si el motor solo entrega totales globales.",
+      "readings": {
+        "grassInstances": 57200,
+        "grassBatches": 4,
+        "drawCalls": null,
+        "worldUpdateMs": 11.3,
+        "renderCpuMs": 120.1,
+        "frameTimeP95Ms": 449,
+        "perIslandGrass": [
+          {
+            "islandIndex": 0,
+            "name": "Isla del Cuervo",
+            "instances": null,
+            "batches": null
+          },
+          {
+            "islandIndex": 1,
+            "name": "Costa de Skall",
+            "instances": null,
+            "batches": null
+          },
+          {
+            "islandIndex": 2,
+            "name": "Isla de los Pinos",
+            "instances": null,
+            "batches": null
+          },
+          {
+            "islandIndex": 3,
+            "name": "Bahía de Hrafn",
+            "instances": null,
+            "batches": null
+          },
+          {
+            "islandIndex": 4,
+            "name": "Islote del Hielo",
+            "instances": null,
+            "batches": null
+          },
+          {
+            "islandIndex": 5,
+            "name": "Isla de las Cenizas",
+            "instances": null,
+            "batches": null
+          },
+          {
+            "islandIndex": 6,
+            "name": "Cabo de Bruma",
+            "instances": null,
+            "batches": null
+          },
+          {
+            "islandIndex": 7,
+            "name": "Isla del Cuerno",
+            "instances": null,
+            "batches": null
+          },
+          {
+            "islandIndex": 8,
+            "name": "Costa de las Tormentas",
+            "instances": null,
+            "batches": null
+          },
+          {
+            "islandIndex": 9,
+            "name": "Skjoldheim",
+            "instances": null,
+            "batches": null
+          },
+          {
+            "islandIndex": 10,
+            "name": "Isla de los Juramentos",
+            "instances": null,
+            "batches": null
+          },
+          {
+            "islandIndex": 11,
+            "name": "Isla del Altar",
+            "instances": null,
+            "batches": null
+          },
+          {
+            "islandIndex": 12,
+            "name": "Cabo del Vigía",
+            "instances": null,
+            "batches": null
+          }
+        ]
+      },
+      "issues": [],
+      "missing": [
+        "No hay contador de draw calls válido.",
+        "La cobertura de hierba por isla no está expuesta; el contador global no demuestra las 13 zonas.",
+        "El p95 de 449.00 ms procede de Chromium/SwiftShader; no permite diagnosticar los FPS de la GPU física del móvil."
+      ],
+      "patrol": {
+        "type": "camera-observation-plus-physical-guard-routes",
+        "cameraObservations": 13,
+        "physicalRoutes": 13,
+        "physicalRouteComplete": false,
+        "route": [
+          {
+            "islandIndex": 0,
+            "island": "Isla del Cuervo",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 78,
+              "y": 14,
+              "z": 0,
+              "targetX": 0,
+              "targetY": 0,
+              "targetZ": 0
+            }
+          },
+          {
+            "islandIndex": 1,
+            "island": "Costa de Skall",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 184,
+              "y": 14,
+              "z": 14,
+              "targetX": 135,
+              "targetY": 0,
+              "targetZ": 14
+            }
+          },
+          {
+            "islandIndex": 2,
+            "island": "Isla de los Pinos",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": -81,
+              "y": 14,
+              "z": 45,
+              "targetX": -132,
+              "targetY": 0,
+              "targetZ": 45
+            }
+          },
+          {
+            "islandIndex": 3,
+            "island": "Bahía de Hrafn",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 79,
+              "y": 14,
+              "z": 143,
+              "targetX": 28,
+              "targetY": 0,
+              "targetZ": 143
+            }
+          },
+          {
+            "islandIndex": 4,
+            "island": "Islote del Hielo",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 189,
+              "y": 14,
+              "z": -132,
+              "targetX": 146,
+              "targetY": 0,
+              "targetZ": -132
+            }
+          },
+          {
+            "islandIndex": 5,
+            "island": "Isla de las Cenizas",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": -100,
+              "y": 14,
+              "z": -126,
+              "targetX": -145,
+              "targetY": 0,
+              "targetZ": -126
+            }
+          },
+          {
+            "islandIndex": 6,
+            "island": "Cabo de Bruma",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 337,
+              "y": 14,
+              "z": 154,
+              "targetX": 286,
+              "targetY": 0,
+              "targetZ": 154
+            }
+          },
+          {
+            "islandIndex": 7,
+            "island": "Isla del Cuerno",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": -237,
+              "y": 14,
+              "z": 232,
+              "targetX": -286,
+              "targetY": 0,
+              "targetZ": 232
+            }
+          },
+          {
+            "islandIndex": 8,
+            "island": "Costa de las Tormentas",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 346,
+              "y": 14,
+              "z": -264,
+              "targetX": 292,
+              "targetY": 0,
+              "targetZ": -264
+            }
+          },
+          {
+            "islandIndex": 9,
+            "island": "Skjoldheim",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 519,
+              "y": 14,
+              "z": 100,
+              "targetX": 470,
+              "targetY": 0,
+              "targetZ": 100
+            }
+          },
+          {
+            "islandIndex": 10,
+            "island": "Isla de los Juramentos",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": -418,
+              "y": 14,
+              "z": -310,
+              "targetX": -470,
+              "targetY": 0,
+              "targetZ": -310
+            }
+          },
+          {
+            "islandIndex": 11,
+            "island": "Isla del Altar",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 112,
+              "y": 14,
+              "z": 465,
+              "targetX": 60,
+              "targetY": 0,
+              "targetZ": 465
+            }
+          },
+          {
+            "islandIndex": 12,
+            "island": "Cabo del Vigía",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 5,
+              "y": 14,
+              "z": -465,
+              "targetX": -45,
+              "targetY": 0,
+              "targetZ": -465
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ulf",
+      "name": "Ulf",
+      "specialization": "Física y cimentación",
+      "severity": "unknown",
+      "status": "incomplete",
+      "summary": "Ulf compara las medidas de apoyo con la tolerancia de 2 cm y valida que los defensores recorren físicamente los tramos asignados a cada isla.",
+      "readings": {
+        "structuresMeasured": 68,
+        "structures": [
+          {
+            "source": "habitable",
+            "islandIndex": 0,
+            "name": "WeatheredNorseHut",
+            "kind": "NorseHut",
+            "x": 24.69,
+            "z": -13.35,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 0,
+            "name": "WeatheredNorseHut",
+            "kind": "NorseHut",
+            "x": 21.59,
+            "z": -17.41,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 0,
+            "name": "WeatheredNorseHut",
+            "kind": "NorseHut",
+            "x": 28.69,
+            "z": -16.35,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 1,
+            "name": "WeatheredNorseHut",
+            "kind": "NorseHut",
+            "x": 135,
+            "z": 14,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 1,
+            "name": "WeatheredNorseHut",
+            "kind": "NorseHut",
+            "x": 129,
+            "z": 19.5,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 1,
+            "name": "WeatheredNorseHut",
+            "kind": "NorseHut",
+            "x": 142,
+            "z": 9.5,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 2,
+            "name": "WeatheredNorseHut",
+            "kind": "NorseHut",
+            "x": -132,
+            "z": 45,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 2,
+            "name": "WeatheredNorseHut",
+            "kind": "NorseHut",
+            "x": -138.5,
+            "z": 50,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 2,
+            "name": "WeatheredNorseHut",
+            "kind": "NorseHut",
+            "x": -125,
+            "z": 40.5,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 3,
+            "name": "WeatheredNorseHut",
+            "kind": "NorseHut",
+            "x": 28,
+            "z": 143,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 3,
+            "name": "WeatheredNorseHut",
+            "kind": "NorseHut",
+            "x": 21.5,
+            "z": 148,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 3,
+            "name": "WeatheredNorseHut",
+            "kind": "NorseHut",
+            "x": 35,
+            "z": 138.5,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 4,
+            "name": "IslandGarrisonOutpost_4",
+            "kind": "IslandGarrisonOutpost",
+            "x": 144.65,
+            "z": -134.1,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 5,
+            "name": "IslandGarrisonOutpost_5",
+            "kind": "IslandGarrisonOutpost",
+            "x": -141.87,
+            "z": -125.12,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 6,
+            "name": "IslandGarrisonOutpost_6",
+            "kind": "IslandGarrisonOutpost",
+            "x": 285.32,
+            "z": 154.82,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 7,
+            "name": "IslandGarrisonOutpost_7",
+            "kind": "IslandGarrisonOutpost",
+            "x": -286.66,
+            "z": 229.84,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 8,
+            "name": "IslandGarrisonOutpost_8",
+            "kind": "IslandGarrisonOutpost",
+            "x": 292.04,
+            "z": -264.71,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 9,
+            "name": "IslandGarrisonOutpost_9",
+            "kind": "IslandGarrisonOutpost",
+            "x": 470,
+            "z": 100,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 10,
+            "name": "IslandGarrisonOutpost_10",
+            "kind": "IslandGarrisonOutpost",
+            "x": -470,
+            "z": -310,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 11,
+            "name": "IslandGarrisonOutpost_11",
+            "kind": "IslandGarrisonOutpost",
+            "x": 60,
+            "z": 465,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 12,
+            "name": "IslandGarrisonOutpost_12",
+            "kind": "IslandGarrisonOutpost",
+            "x": -41.92,
+            "z": -466.42,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 0,
+            "name": "NorseBlacksmithForge_0",
+            "kind": "NorseBlacksmithForge",
+            "x": 11.65,
+            "z": -14.6,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 0,
+            "name": "NorseWatchTower_0",
+            "kind": "NorseWatchTower",
+            "x": 31.19,
+            "z": -18.95,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 1,
+            "name": "NorseBlacksmithForge_1",
+            "kind": "NorseBlacksmithForge",
+            "x": 128.2,
+            "z": 12.1,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 1,
+            "name": "NorseWatchTower_1",
+            "kind": "NorseWatchTower",
+            "x": 141.04,
+            "z": 5.79,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 2,
+            "name": "NorseBlacksmithForge_2",
+            "kind": "NorseBlacksmithForge",
+            "x": -138.8,
+            "z": 43.1,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 2,
+            "name": "NorseWatchTower_2",
+            "kind": "NorseWatchTower",
+            "x": -121.5,
+            "z": 37.4,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 3,
+            "name": "NorseBlacksmithForge_3",
+            "kind": "NorseBlacksmithForge",
+            "x": 21.2,
+            "z": 141.1,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 3,
+            "name": "NorseWatchTower_3",
+            "kind": "NorseWatchTower",
+            "x": 38.5,
+            "z": 135.4,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 0,
+            "name": "IslandOutpost_0",
+            "kind": "IslandOutpostCamp",
+            "x": 33.05,
+            "z": 6.05,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 0,
+            "name": "IslandScoutCamp_0",
+            "kind": "IslandScoutCamp",
+            "x": 10.15,
+            "z": 7.9,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 1,
+            "name": "IslandOutpost_1",
+            "kind": "IslandOutpostCamp",
+            "x": 134.59,
+            "z": 29.34,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 1,
+            "name": "IslandScoutCamp_1",
+            "kind": "IslandScoutCamp",
+            "x": 126.69,
+            "z": 31.94,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 2,
+            "name": "IslandOutpost_2",
+            "kind": "IslandOutpostCamp",
+            "x": -129.43,
+            "z": 51.32,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 2,
+            "name": "IslandScoutCamp_2",
+            "kind": "IslandScoutCamp",
+            "x": -133.58,
+            "z": 66.67,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 3,
+            "name": "IslandOutpost_3",
+            "kind": "IslandOutpostCamp",
+            "x": 14.82,
+            "z": 147.82,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 3,
+            "name": "IslandScoutCamp_3",
+            "kind": "IslandScoutCamp",
+            "x": 19.67,
+            "z": 162.42,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 9,
+            "name": "NorseGreatMeadHall_9",
+            "kind": "NorseGreatHall",
+            "x": 468.2,
+            "z": 98.6,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "habitable",
+            "islandIndex": 0,
+            "name": "PoorNorseCastawayCamp",
+            "kind": "StarterCastawayCamp",
+            "x": -40,
+            "z": 15.5,
+            "measurements": {
+              "anchorErrorMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "houses",
+            "islandIndex": 0,
+            "name": "Estructura",
+            "kind": null,
+            "x": 24.69,
+            "z": -13.35,
+            "measurements": {
+              "groundingErrorMeters": 0,
+              "maximumFootingGapMeters": 0,
+              "maximumStructuralBaseGapMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "houses",
+            "islandIndex": 0,
+            "name": "Estructura",
+            "kind": null,
+            "x": 21.59,
+            "z": -17.41,
+            "measurements": {
+              "groundingErrorMeters": 0,
+              "maximumFootingGapMeters": 0.0163,
+              "maximumStructuralBaseGapMeters": 0.0164
+            },
+            "gapMeters": 0.0164
+          },
+          {
+            "source": "houses",
+            "islandIndex": 0,
+            "name": "Estructura",
+            "kind": null,
+            "x": 28.69,
+            "z": -16.35,
+            "measurements": {
+              "groundingErrorMeters": 0,
+              "maximumFootingGapMeters": 0,
+              "maximumStructuralBaseGapMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "houses",
+            "islandIndex": 1,
+            "name": "Estructura",
+            "kind": null,
+            "x": 135,
+            "z": 14,
+            "measurements": {
+              "groundingErrorMeters": 0,
+              "maximumFootingGapMeters": 0,
+              "maximumStructuralBaseGapMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "houses",
+            "islandIndex": 1,
+            "name": "Estructura",
+            "kind": null,
+            "x": 129,
+            "z": 19.5,
+            "measurements": {
+              "groundingErrorMeters": 0,
+              "maximumFootingGapMeters": 0,
+              "maximumStructuralBaseGapMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "houses",
+            "islandIndex": 1,
+            "name": "Estructura",
+            "kind": null,
+            "x": 142,
+            "z": 9.5,
+            "measurements": {
+              "groundingErrorMeters": 0,
+              "maximumFootingGapMeters": 0,
+              "maximumStructuralBaseGapMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "houses",
+            "islandIndex": 2,
+            "name": "Estructura",
+            "kind": null,
+            "x": -132,
+            "z": 45,
+            "measurements": {
+              "groundingErrorMeters": 0,
+              "maximumFootingGapMeters": 0,
+              "maximumStructuralBaseGapMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "houses",
+            "islandIndex": 2,
+            "name": "Estructura",
+            "kind": null,
+            "x": -138.5,
+            "z": 50,
+            "measurements": {
+              "groundingErrorMeters": 0,
+              "maximumFootingGapMeters": 0,
+              "maximumStructuralBaseGapMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "houses",
+            "islandIndex": 2,
+            "name": "Estructura",
+            "kind": null,
+            "x": -125,
+            "z": 40.5,
+            "measurements": {
+              "groundingErrorMeters": 0,
+              "maximumFootingGapMeters": 0,
+              "maximumStructuralBaseGapMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "houses",
+            "islandIndex": 3,
+            "name": "Estructura",
+            "kind": null,
+            "x": 28,
+            "z": 143,
+            "measurements": {
+              "groundingErrorMeters": 0,
+              "maximumFootingGapMeters": 0,
+              "maximumStructuralBaseGapMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "houses",
+            "islandIndex": 3,
+            "name": "Estructura",
+            "kind": null,
+            "x": 21.5,
+            "z": 148,
+            "measurements": {
+              "groundingErrorMeters": 0,
+              "maximumFootingGapMeters": 0,
+              "maximumStructuralBaseGapMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "houses",
+            "islandIndex": 3,
+            "name": "Estructura",
+            "kind": null,
+            "x": 35,
+            "z": 138.5,
+            "measurements": {
+              "groundingErrorMeters": 0,
+              "maximumFootingGapMeters": 0,
+              "maximumStructuralBaseGapMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "camps",
+            "islandIndex": 0,
+            "name": "IslandOutpost",
+            "kind": "IslandOutpost",
+            "x": 33.04999923706055,
+            "z": 6.050000190734863,
+            "measurements": {
+              "anchorErrorMeters": 0,
+              "maximumBaseGapMeters": 0.0194,
+              "supportPointGaps": [
+                {
+                  "index": 0,
+                  "name": "OutpostTentPoleA_0_0",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 1,
+                  "name": "OutpostTentPoleB_0_0",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 2,
+                  "name": "OutpostBedroll_0_0",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 3,
+                  "name": "OutpostBedroll_0_0",
+                  "baseGapMeters": 0.0193
+                },
+                {
+                  "index": 4,
+                  "name": "OutpostBedroll_0_0",
+                  "baseGapMeters": 0.0194
+                },
+                {
+                  "index": 5,
+                  "name": "OutpostBedroll_0_0",
+                  "baseGapMeters": 0.0003
+                },
+                {
+                  "index": 6,
+                  "name": "OutpostTentPoleA_0_1",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 7,
+                  "name": "OutpostTentPoleB_0_1",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 8,
+                  "name": "OutpostBedroll_0_1",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 9,
+                  "name": "OutpostBedroll_0_1",
+                  "baseGapMeters": 0.009
+                },
+                {
+                  "index": 10,
+                  "name": "OutpostBedroll_0_1",
+                  "baseGapMeters": 0.0091
+                },
+                {
+                  "index": 11,
+                  "name": "OutpostBedroll_0_1",
+                  "baseGapMeters": 0.0001
+                },
+                {
+                  "index": 12,
+                  "name": "OutpostSupplyCrate_0",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 13,
+                  "name": "OutpostHearthGlow_0",
+                  "baseGapMeters": 0
+                }
+              ],
+              "maximumSupportPointGapMeters": 0.0194
+            },
+            "gapMeters": 0.0194
+          },
+          {
+            "source": "camps",
+            "islandIndex": 0,
+            "name": "IslandScoutCamp",
+            "kind": "IslandScoutCamp",
+            "x": 10.149999618530273,
+            "z": 7.900000095367432,
+            "measurements": {
+              "anchorErrorMeters": 0,
+              "maximumBaseGapMeters": 0,
+              "supportPointGaps": [
+                {
+                  "index": 0,
+                  "name": "ScoutCampSupplies_0",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 1,
+                  "name": "ScoutCampEmbers_0",
+                  "baseGapMeters": 0
+                }
+              ],
+              "maximumSupportPointGapMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "camps",
+            "islandIndex": 1,
+            "name": "IslandOutpost",
+            "kind": "IslandOutpost",
+            "x": 134.58999633789062,
+            "z": 29.34000015258789,
+            "measurements": {
+              "anchorErrorMeters": 0,
+              "maximumBaseGapMeters": 0.014,
+              "supportPointGaps": [
+                {
+                  "index": 0,
+                  "name": "OutpostTentPoleA_1_0",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 1,
+                  "name": "OutpostTentPoleB_1_0",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 2,
+                  "name": "OutpostBedroll_1_0",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 3,
+                  "name": "OutpostBedroll_1_0",
+                  "baseGapMeters": 0.0138
+                },
+                {
+                  "index": 4,
+                  "name": "OutpostBedroll_1_0",
+                  "baseGapMeters": 0.014
+                },
+                {
+                  "index": 5,
+                  "name": "OutpostBedroll_1_0",
+                  "baseGapMeters": 0.0001
+                },
+                {
+                  "index": 6,
+                  "name": "OutpostTentPoleA_1_1",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 7,
+                  "name": "OutpostTentPoleB_1_1",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 8,
+                  "name": "OutpostBedroll_1_1",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 9,
+                  "name": "OutpostBedroll_1_1",
+                  "baseGapMeters": 0.008
+                },
+                {
+                  "index": 10,
+                  "name": "OutpostBedroll_1_1",
+                  "baseGapMeters": 0.0083
+                },
+                {
+                  "index": 11,
+                  "name": "OutpostBedroll_1_1",
+                  "baseGapMeters": 0.0001
+                },
+                {
+                  "index": 12,
+                  "name": "OutpostSupplyCrate_1",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 13,
+                  "name": "OutpostHearthGlow_1",
+                  "baseGapMeters": 0
+                }
+              ],
+              "maximumSupportPointGapMeters": 0.014
+            },
+            "gapMeters": 0.014
+          },
+          {
+            "source": "camps",
+            "islandIndex": 1,
+            "name": "IslandScoutCamp",
+            "kind": "IslandScoutCamp",
+            "x": 126.69000244140625,
+            "z": 31.940000534057617,
+            "measurements": {
+              "anchorErrorMeters": 0,
+              "maximumBaseGapMeters": 0,
+              "supportPointGaps": [
+                {
+                  "index": 0,
+                  "name": "ScoutCampSupplies_1",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 1,
+                  "name": "ScoutCampEmbers_1",
+                  "baseGapMeters": 0
+                }
+              ],
+              "maximumSupportPointGapMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "camps",
+            "islandIndex": 2,
+            "name": "IslandOutpost",
+            "kind": "IslandOutpost",
+            "x": -129.42999267578125,
+            "z": 51.31999969482422,
+            "measurements": {
+              "anchorErrorMeters": 0,
+              "maximumBaseGapMeters": 0,
+              "supportPointGaps": [
+                {
+                  "index": 0,
+                  "name": "OutpostTentPoleA_2_0",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 1,
+                  "name": "OutpostTentPoleB_2_0",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 2,
+                  "name": "OutpostBedroll_2_0",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 3,
+                  "name": "OutpostBedroll_2_0",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 4,
+                  "name": "OutpostBedroll_2_0",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 5,
+                  "name": "OutpostBedroll_2_0",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 6,
+                  "name": "OutpostTentPoleA_2_1",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 7,
+                  "name": "OutpostTentPoleB_2_1",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 8,
+                  "name": "OutpostBedroll_2_1",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 9,
+                  "name": "OutpostBedroll_2_1",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 10,
+                  "name": "OutpostBedroll_2_1",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 11,
+                  "name": "OutpostBedroll_2_1",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 12,
+                  "name": "OutpostSupplyCrate_2",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 13,
+                  "name": "OutpostHearthGlow_2",
+                  "baseGapMeters": 0
+                }
+              ],
+              "maximumSupportPointGapMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "camps",
+            "islandIndex": 2,
+            "name": "IslandScoutCamp",
+            "kind": "IslandScoutCamp",
+            "x": -133.5800018310547,
+            "z": 66.66999816894531,
+            "measurements": {
+              "anchorErrorMeters": 0,
+              "maximumBaseGapMeters": 0,
+              "supportPointGaps": [
+                {
+                  "index": 0,
+                  "name": "ScoutCampSupplies_2",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 1,
+                  "name": "ScoutCampEmbers_2",
+                  "baseGapMeters": 0
+                }
+              ],
+              "maximumSupportPointGapMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "camps",
+            "islandIndex": 3,
+            "name": "IslandOutpost",
+            "kind": "IslandOutpost",
+            "x": 14.819999694824219,
+            "z": 147.82000732421875,
+            "measurements": {
+              "anchorErrorMeters": 0,
+              "maximumBaseGapMeters": 0.0006,
+              "supportPointGaps": [
+                {
+                  "index": 0,
+                  "name": "OutpostTentPoleA_3_0",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 1,
+                  "name": "OutpostTentPoleB_3_0",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 2,
+                  "name": "OutpostBedroll_3_0",
+                  "baseGapMeters": 0.0006
+                },
+                {
+                  "index": 3,
+                  "name": "OutpostBedroll_3_0",
+                  "baseGapMeters": 0.0001
+                },
+                {
+                  "index": 4,
+                  "name": "OutpostBedroll_3_0",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 5,
+                  "name": "OutpostBedroll_3_0",
+                  "baseGapMeters": 0.0005
+                },
+                {
+                  "index": 6,
+                  "name": "OutpostTentPoleA_3_1",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 7,
+                  "name": "OutpostTentPoleB_3_1",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 8,
+                  "name": "OutpostBedroll_3_1",
+                  "baseGapMeters": 0.0004
+                },
+                {
+                  "index": 9,
+                  "name": "OutpostBedroll_3_1",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 10,
+                  "name": "OutpostBedroll_3_1",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 11,
+                  "name": "OutpostBedroll_3_1",
+                  "baseGapMeters": 0.0004
+                },
+                {
+                  "index": 12,
+                  "name": "OutpostSupplyCrate_3",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 13,
+                  "name": "OutpostHearthGlow_3",
+                  "baseGapMeters": 0
+                }
+              ],
+              "maximumSupportPointGapMeters": 0.0006
+            },
+            "gapMeters": 0.0006
+          },
+          {
+            "source": "camps",
+            "islandIndex": 3,
+            "name": "IslandScoutCamp",
+            "kind": "IslandScoutCamp",
+            "x": 19.670000076293945,
+            "z": 162.4199981689453,
+            "measurements": {
+              "anchorErrorMeters": 0,
+              "maximumBaseGapMeters": 0,
+              "supportPointGaps": [
+                {
+                  "index": 0,
+                  "name": "ScoutCampSupplies_3",
+                  "baseGapMeters": 0
+                },
+                {
+                  "index": 1,
+                  "name": "ScoutCampEmbers_3",
+                  "baseGapMeters": 0
+                }
+              ],
+              "maximumSupportPointGapMeters": 0
+            },
+            "gapMeters": 0
+          },
+          {
+            "source": "garrisons",
+            "islandIndex": 4,
+            "name": "Estructura",
+            "kind": null,
+            "x": null,
+            "z": null,
+            "measurements": {
+              "outpostErrorMeters": 0,
+              "guardErrorMeters": 0.0043,
+              "flagErrorMeters": 0,
+              "maximumAnchorErrorMeters": 0.0043
+            },
+            "gapMeters": 0.0043
+          },
+          {
+            "source": "garrisons",
+            "islandIndex": 5,
+            "name": "Estructura",
+            "kind": null,
+            "x": null,
+            "z": null,
+            "measurements": {
+              "outpostErrorMeters": 0,
+              "guardErrorMeters": 0.0013,
+              "flagErrorMeters": 0,
+              "maximumAnchorErrorMeters": 0.0013
+            },
+            "gapMeters": 0.0013
+          },
+          {
+            "source": "garrisons",
+            "islandIndex": 6,
+            "name": "Estructura",
+            "kind": null,
+            "x": null,
+            "z": null,
+            "measurements": {
+              "outpostErrorMeters": 0,
+              "guardErrorMeters": 0.0013,
+              "flagErrorMeters": 0,
+              "maximumAnchorErrorMeters": 0.0013
+            },
+            "gapMeters": 0.0013
+          },
+          {
+            "source": "garrisons",
+            "islandIndex": 7,
+            "name": "Estructura",
+            "kind": null,
+            "x": null,
+            "z": null,
+            "measurements": {
+              "outpostErrorMeters": 0,
+              "guardErrorMeters": 0.0032,
+              "flagErrorMeters": 0,
+              "maximumAnchorErrorMeters": 0.0032
+            },
+            "gapMeters": 0.0032
+          },
+          {
+            "source": "garrisons",
+            "islandIndex": 8,
+            "name": "Estructura",
+            "kind": null,
+            "x": null,
+            "z": null,
+            "measurements": {
+              "outpostErrorMeters": 0,
+              "guardErrorMeters": 0.0026,
+              "flagErrorMeters": 0,
+              "maximumAnchorErrorMeters": 0.0026
+            },
+            "gapMeters": 0.0026
+          },
+          {
+            "source": "garrisons",
+            "islandIndex": 9,
+            "name": "Estructura",
+            "kind": null,
+            "x": null,
+            "z": null,
+            "measurements": {
+              "outpostErrorMeters": 0,
+              "guardErrorMeters": 0.0016,
+              "flagErrorMeters": 0,
+              "maximumAnchorErrorMeters": 0.0016
+            },
+            "gapMeters": 0.0016
+          },
+          {
+            "source": "garrisons",
+            "islandIndex": 10,
+            "name": "Estructura",
+            "kind": null,
+            "x": null,
+            "z": null,
+            "measurements": {
+              "outpostErrorMeters": 0,
+              "guardErrorMeters": 0.0065,
+              "flagErrorMeters": 0,
+              "maximumAnchorErrorMeters": 0.0065
+            },
+            "gapMeters": 0.0065
+          },
+          {
+            "source": "garrisons",
+            "islandIndex": 11,
+            "name": "Estructura",
+            "kind": null,
+            "x": null,
+            "z": null,
+            "measurements": {
+              "outpostErrorMeters": 0,
+              "guardErrorMeters": 0.0014,
+              "flagErrorMeters": 0,
+              "maximumAnchorErrorMeters": 0.0014
+            },
+            "gapMeters": 0.0014
+          },
+          {
+            "source": "garrisons",
+            "islandIndex": 12,
+            "name": "Estructura",
+            "kind": null,
+            "x": null,
+            "z": null,
+            "measurements": {
+              "outpostErrorMeters": 0,
+              "guardErrorMeters": 0.0003,
+              "flagErrorMeters": 0,
+              "maximumAnchorErrorMeters": 0.0003
+            },
+            "gapMeters": 0.0003
+          }
+        ],
+        "movementSupported": true,
+        "physicalRouteComplete": false
+      },
+      "issues": [],
+      "missing": [
+        "La locomoción está expuesta, pero no se completó el recorrido físico de ida y vuelta en las 13 islas."
+      ],
+      "patrol": {
+        "type": "camera-observation-plus-physical-guard-routes",
+        "cameraObservations": 13,
+        "physicalRoutes": 13,
+        "physicalRouteComplete": false,
+        "route": [
+          {
+            "islandIndex": 0,
+            "island": "Isla del Cuervo",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 78,
+              "y": 14,
+              "z": 0,
+              "targetX": 0,
+              "targetY": 0,
+              "targetZ": 0
+            }
+          },
+          {
+            "islandIndex": 1,
+            "island": "Costa de Skall",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 184,
+              "y": 14,
+              "z": 14,
+              "targetX": 135,
+              "targetY": 0,
+              "targetZ": 14
+            }
+          },
+          {
+            "islandIndex": 2,
+            "island": "Isla de los Pinos",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": -81,
+              "y": 14,
+              "z": 45,
+              "targetX": -132,
+              "targetY": 0,
+              "targetZ": 45
+            }
+          },
+          {
+            "islandIndex": 3,
+            "island": "Bahía de Hrafn",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 79,
+              "y": 14,
+              "z": 143,
+              "targetX": 28,
+              "targetY": 0,
+              "targetZ": 143
+            }
+          },
+          {
+            "islandIndex": 4,
+            "island": "Islote del Hielo",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 189,
+              "y": 14,
+              "z": -132,
+              "targetX": 146,
+              "targetY": 0,
+              "targetZ": -132
+            }
+          },
+          {
+            "islandIndex": 5,
+            "island": "Isla de las Cenizas",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": -100,
+              "y": 14,
+              "z": -126,
+              "targetX": -145,
+              "targetY": 0,
+              "targetZ": -126
+            }
+          },
+          {
+            "islandIndex": 6,
+            "island": "Cabo de Bruma",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 337,
+              "y": 14,
+              "z": 154,
+              "targetX": 286,
+              "targetY": 0,
+              "targetZ": 154
+            }
+          },
+          {
+            "islandIndex": 7,
+            "island": "Isla del Cuerno",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": -237,
+              "y": 14,
+              "z": 232,
+              "targetX": -286,
+              "targetY": 0,
+              "targetZ": 232
+            }
+          },
+          {
+            "islandIndex": 8,
+            "island": "Costa de las Tormentas",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 346,
+              "y": 14,
+              "z": -264,
+              "targetX": 292,
+              "targetY": 0,
+              "targetZ": -264
+            }
+          },
+          {
+            "islandIndex": 9,
+            "island": "Skjoldheim",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 519,
+              "y": 14,
+              "z": 100,
+              "targetX": 470,
+              "targetY": 0,
+              "targetZ": 100
+            }
+          },
+          {
+            "islandIndex": 10,
+            "island": "Isla de los Juramentos",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": -418,
+              "y": 14,
+              "z": -310,
+              "targetX": -470,
+              "targetY": 0,
+              "targetZ": -310
+            }
+          },
+          {
+            "islandIndex": 11,
+            "island": "Isla del Altar",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 112,
+              "y": 14,
+              "z": 465,
+              "targetX": 60,
+              "targetY": 0,
+              "targetZ": 465
+            }
+          },
+          {
+            "islandIndex": 12,
+            "island": "Cabo del Vigía",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 5,
+              "y": 14,
+              "z": -465,
+              "targetX": -45,
+              "targetY": 0,
+              "targetZ": -465
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "tyr",
+      "name": "Týr",
+      "specialization": "Actividades por isla",
+      "severity": "unknown",
+      "status": "incomplete",
+      "summary": "Týr consulta el inventario disponible. No etiqueta actividades como ausentes sin un catálogo oficial de actividades esperadas.",
+      "readings": {
+        "activityCount": null,
+        "inventoryCount": 2169,
+        "islandCount": 13
+      },
+      "issues": [],
+      "missing": [
+        "No existe un catálogo/contador de actividades jugables por isla en la API de prueba."
+      ],
+      "patrol": {
+        "type": "camera-observation-plus-physical-guard-routes",
+        "cameraObservations": 13,
+        "physicalRoutes": 13,
+        "physicalRouteComplete": false,
+        "route": [
+          {
+            "islandIndex": 0,
+            "island": "Isla del Cuervo",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 78,
+              "y": 14,
+              "z": 0,
+              "targetX": 0,
+              "targetY": 0,
+              "targetZ": 0
+            }
+          },
+          {
+            "islandIndex": 1,
+            "island": "Costa de Skall",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 184,
+              "y": 14,
+              "z": 14,
+              "targetX": 135,
+              "targetY": 0,
+              "targetZ": 14
+            }
+          },
+          {
+            "islandIndex": 2,
+            "island": "Isla de los Pinos",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": -81,
+              "y": 14,
+              "z": 45,
+              "targetX": -132,
+              "targetY": 0,
+              "targetZ": 45
+            }
+          },
+          {
+            "islandIndex": 3,
+            "island": "Bahía de Hrafn",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 79,
+              "y": 14,
+              "z": 143,
+              "targetX": 28,
+              "targetY": 0,
+              "targetZ": 143
+            }
+          },
+          {
+            "islandIndex": 4,
+            "island": "Islote del Hielo",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 189,
+              "y": 14,
+              "z": -132,
+              "targetX": 146,
+              "targetY": 0,
+              "targetZ": -132
+            }
+          },
+          {
+            "islandIndex": 5,
+            "island": "Isla de las Cenizas",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": -100,
+              "y": 14,
+              "z": -126,
+              "targetX": -145,
+              "targetY": 0,
+              "targetZ": -126
+            }
+          },
+          {
+            "islandIndex": 6,
+            "island": "Cabo de Bruma",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 337,
+              "y": 14,
+              "z": 154,
+              "targetX": 286,
+              "targetY": 0,
+              "targetZ": 154
+            }
+          },
+          {
+            "islandIndex": 7,
+            "island": "Isla del Cuerno",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": -237,
+              "y": 14,
+              "z": 232,
+              "targetX": -286,
+              "targetY": 0,
+              "targetZ": 232
+            }
+          },
+          {
+            "islandIndex": 8,
+            "island": "Costa de las Tormentas",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 346,
+              "y": 14,
+              "z": -264,
+              "targetX": 292,
+              "targetY": 0,
+              "targetZ": -264
+            }
+          },
+          {
+            "islandIndex": 9,
+            "island": "Skjoldheim",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 519,
+              "y": 14,
+              "z": 100,
+              "targetX": 470,
+              "targetY": 0,
+              "targetZ": 100
+            }
+          },
+          {
+            "islandIndex": 10,
+            "island": "Isla de los Juramentos",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": -418,
+              "y": 14,
+              "z": -310,
+              "targetX": -470,
+              "targetY": 0,
+              "targetZ": -310
+            }
+          },
+          {
+            "islandIndex": 11,
+            "island": "Isla del Altar",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 112,
+              "y": 14,
+              "z": 465,
+              "targetX": 60,
+              "targetY": 0,
+              "targetZ": 465
+            }
+          },
+          {
+            "islandIndex": 12,
+            "island": "Cabo del Vigía",
+            "cameraVerified": true,
+            "observationPoint": {
+              "x": 5,
+              "y": 14,
+              "z": -465,
+              "targetX": -45,
+              "targetY": 0,
+              "targetZ": -465
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "limitations": [
+    "La patrulla mueve defensores reales mediante el bucle de IA, la animación del rig y el validador nativo de terreno/colisiones; cada isla recibe una ruta local de ida y vuelta.",
+    "Los recorridos son locales a cada isla; no simulan caminar por el mar ni sustituyen la navegación del drakkar.",
+    "Los contadores de pisadas y salpicaduras solo se consideran observados cuando el juego los publica; esta patrulla no inventa pasos.",
+    "La cobertura de hierba por isla solo se declara si el motor publica un contador por isla; un contador global no demuestra cobertura individual.",
+    "El catálogo de actividades por isla no está expuesto como contrato estructurado; no se inventan actividades ausentes.",
+    "Chromium/SwiftShader no representa la GPU Adreno física del dispositivo."
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failures": [
+    {
+      "phase": "physical-npc-route",
+      "islandIndex": 0,
+      "route": {
+        "islandIndex": 0,
+        "island": "Isla del Cuervo",
+        "accepted": false,
+        "status": "unavailable",
+        "actualIslandIndex": null,
+        "start": null,
+        "startOnLand": null,
+        "reason": "No se encontró un tramo de ida y vuelta libre de agua, pendiente y obstáculos."
+      }
+    },
+    {
+      "phase": "physical-npc-route",
+      "islandIndex": 1,
+      "route": {
+        "islandIndex": 1,
+        "island": "Costa de Skall",
+        "accepted": false,
+        "status": "unavailable",
+        "actualIslandIndex": null,
+        "start": null,
+        "startOnLand": null,
+        "reason": "No se encontró un tramo de ida y vuelta libre de agua, pendiente y obstáculos."
+      }
+    },
+    {
+      "phase": "physical-npc-route",
+      "islandIndex": 2,
+      "route": {
+        "islandIndex": 2,
+        "island": "Isla de los Pinos",
+        "accepted": false,
+        "status": "unavailable",
+        "actualIslandIndex": null,
+        "start": null,
+        "startOnLand": null,
+        "reason": "No se encontró un tramo de ida y vuelta libre de agua, pendiente y obstáculos."
+      }
+    },
+    {
+      "phase": "physical-npc-route",
+      "islandIndex": 3,
+      "route": {
+        "islandIndex": 3,
+        "island": "Bahía de Hrafn",
+        "accepted": false,
+        "status": "unavailable",
+        "actualIslandIndex": null,
+        "start": null,
+        "startOnLand": null,
+        "reason": "No se encontró un tramo de ida y vuelta libre de agua, pendiente y obstáculos."
+      }
+    },
+    {
+      "phase": "physical-npc-route",
+      "islandIndex": 5,
+      "route": {
+        "islandIndex": 5,
+        "island": "Isla de las Cenizas",
+        "accepted": false,
+        "status": "unavailable",
+        "actualIslandIndex": null,
+        "start": null,
+        "startOnLand": null,
+        "reason": "No se encontró un tramo de ida y vuelta libre de agua, pendiente y obstáculos."
+      }
+    },
+    {
+      "phase": "physical-npc-route",
+      "islandIndex": 4,
+      "route": {
+        "islandIndex": 4,
+        "island": "Islote del Hielo",
+        "accepted": true,
+        "routeId": "npc-land-route-4-1",
+        "npcId": "VillageGuardIsland_4",
+        "status": "failed",
+        "traveledMeters": 1.656,
+        "maxDisplacementMeters": 2.343,
+        "finalDisplacementMeters": 2.03,
+        "completedWaypoints": 0,
+        "totalWaypoints": 2,
+        "elapsedMs": 50028.1,
+        "blockedTicks": 0,
+        "enemyAiTicks": 25,
+        "gameStarted": true,
+        "onShip": false,
+        "routeActive": false,
+        "reason": "Timeout de la patrulla: page.waitForFunction: Timeout 50000ms exceeded."
+      }
+    }
+  ],
+  "verdict": "issues-found"
+}
