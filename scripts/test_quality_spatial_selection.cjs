@@ -29,7 +29,9 @@ for(const marker of [
   "scene.onNewMeshAddedObservable.add(mesh=>{",
   "else if(spatialOctreePreclassificationActive)stageSpatialDynamicMeshForOctree(mesh,reason||'created-before-octree');",
   "scene.onMeshImportedObservable.add(mesh=>{",
+  "Promise.resolve().then(()=>{",
   "spatialSelectionOctree.removeMesh(mesh)",
+  "meshSelectionDynamicOctreeExclusionComplete"
   "mesh.__elsnSpatialDynamicReason=spatialDynamicReasonForMesh(mesh)||'octree-initial-dynamic'",
   'async function buildSpatialSelectionOctree()',
   'const freezeSpatialStaticWorldMatrices=async()=>{',
