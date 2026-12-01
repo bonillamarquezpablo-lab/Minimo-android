@@ -202,14 +202,15 @@ assert.match(smoke, /offlineReload\.startupWaitDiagnostic/);
 assert.match(startupReadiness, /recorder\.playerModelReady === true/);
 assert.match(startupReadiness, /player\.fallbackVisible === false/);
 assert.match(startupReadiness, /resourceGate\.ready === true/);
-assert.ok(game.includes("window.__elSinNombreBackgroundModelTasks.fauna=isPerformanceMode?'disabled-performance':'queued-after-entry'") &&
+assert.ok(game.includes("window.__elSinNombreBackgroundModelTasks.fauna='ready-before-entry'") &&
   game.includes("window.__elSinNombreStartupSmoke.worldReady=true") &&
-  game.includes("requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna))") &&
-  game.includes("loading-after-entry") &&
-  game.includes("try{await loadWildlifeModels();}") &&
-  game.includes("try{await loadRiggedCoastalGulls();}") &&
-  game.indexOf("await loadWildlifeModels();")<game.indexOf("await loadRiggedCoastalGulls();"),
-  'Optional wildlife and gull GLBs must be scheduled after worldReady, loaded sequentially, and never awaited by the campaign-startup gate.');
+  game.includes("await loadWildlifeModels();") &&
+  game.includes("await loadRiggedCoastalGulls();") &&
+  game.includes("loadedAnimals!==3") && game.includes("loadedGulls!==5") &&
+  game.indexOf("await loadWildlifeModels();")<game.indexOf("await loadRiggedCoastalGulls();") &&
+  game.indexOf("await loadRiggedCoastalGulls();")<game.indexOf("startupAssetsReady=true;") &&
+  !game.includes("scheduleOptionalFauna"),
+  'All terrestrial and gull GLBs must be imported and counted before startupAssetsReady and worldReady.');
 assert.match(smoke, /automatedVisualAcceptance: false/,
   'Visible NPC dialogue acceptance must remain with the player.'); 
 assert.doesNotMatch(smoke, /npcDialogueApproach|npcDialogueVisibilityWait|__ELSN_NPC_DIALOGUE_SMOKE_RESTORE__/,
