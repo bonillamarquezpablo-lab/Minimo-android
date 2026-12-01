@@ -529,27 +529,23 @@ async function main() {
       }
       await delay(180);
     }
-    // Camera checks are cheap and stay sequential; physical NPC routes are independent
-    // per island, so start them together instead of serializing up to 13 timeout windows.
+    // Camera observations are sequential. Physical routes are also serialized so this
+    // acceptance harness never drives several real NPCs at once on the same main thread;
+    // otherwise the test itself creates artificial frame debt and masks gameplay results.
     if (global.movementSupported) {
-      // Three defenders at a time: enough parallelism to avoid 13 serial timeouts,
-      // without turning the acceptance test into a full-world NPC stress test.
-      for (let offset = 0; offset < islands.length; offset += 3) {
-        const batch = islands.slice(offset, offset + 3);
-        const batchRoutes = await Promise.all(batch.map(async island => {
-          try {
-            const physicalRoute = await runPhysicalNpcRoute(page, island);
-            if (!physicalNpcRoutePassed(physicalRoute)) {
-              report.failures.push({ phase: 'physical-npc-route', islandIndex: island.index, route: physicalRoute });
-            }
-            return physicalRoute;
-          } catch (error) {
-            const failure = { islandIndex: island.index, island: island.name, accepted: false, status: 'error', reason: String(error?.message || error) };
-            report.failures.push({ phase: 'physical-npc-route', islandIndex: island.index, route: failure });
-            return failure;
+      for (let offset = 0; offset < islands.length; offset += 1) {
+        const island = islands[offset];
+        try {
+          const physicalRoute = await runPhysicalNpcRoute(page, island);
+          report.world.physicalRoutes.push(physicalRoute);
+          if (!physicalNpcRoutePassed(physicalRoute)) {
+            report.failures.push({ phase: 'physical-npc-route', islandIndex: island.index, route: physicalRoute });
           }
-        }));
-        report.world.physicalRoutes.push(...batchRoutes);
+        } catch (error) {
+          const failure = { islandIndex: island.index, island: island.name, accepted: false, status: 'error', reason: String(error?.message || error) };
+          report.world.physicalRoutes.push(failure);
+          report.failures.push({ phase: 'physical-npc-route', islandIndex: island.index, route: failure });
+        }
         await delay(80);
       }
     }
