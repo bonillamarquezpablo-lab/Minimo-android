@@ -168,11 +168,10 @@ assert.ok(builder.includes("await createRealGrass(null,null,null)") &&
   'El paquete generado debe precargar toda la hierba y fauna antes de mostrar el mundo, sin reconstrucción de hierba después de entrar.');
 assert.match(html,/console\.info\('Hierba desactivada en modo Rendimiento\.'/);
 assert.match(html,/const animalCount=isPerformanceMode\?0:\(idx===0\?3:0\)/);
-assert.ok(deferredFaunaSchedule>readyFlag&&
-  html.includes("try{await loadWildlifeModels();}")&&
-  html.includes("try{await loadRiggedCoastalGulls();}")&&
-  html.indexOf("await loadWildlifeModels();")<html.indexOf("await loadRiggedCoastalGulls();"),
-  'The complete terrestrial roster must load before the gull container, only after campaign readiness.');
+assert.ok(builder.includes('fauna_schedule_replacement = """  const scheduleOptionalFauna=()=>{};"""') &&
+  builder.indexOf("await loadWildlifeModels();")<builder.indexOf("await loadRiggedCoastalGulls();") &&
+  builder.indexOf("await loadRiggedCoastalGulls();")<builder.indexOf("startupAssetsReady=true;"),
+  'La fauna terrestre y las cinco gaviotas deben terminar de cargarse durante la pantalla de carga, antes de worldReady.');
 assert.ok(!html.includes('CoastalGull_'),'Procedural gull stand-ins must not be displayed.');
 
 // Music remains HTMLAudio; effects use the Web Audio context only after unlock.
