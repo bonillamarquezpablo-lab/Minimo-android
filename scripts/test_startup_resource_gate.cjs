@@ -111,10 +111,11 @@ assert.ok(html.includes("const scheduleOptionalFauna=()=>{};")&&
   html.includes("await loadWildlifeModels();")&&
   html.includes("await loadRiggedCoastalGulls();"),
   'The packaged runtime must not launch fauna imports after worldReady; it must await both loaders during startup.');
-assert.ok(html.includes("fauna:{required:!isPerformanceMode")&&
+assert.ok(html.includes("fauna:{required:true")&&
   html.includes("startupResourceSnapshot.fauna.complete")&&
-  html.includes("fauna y gaviotas incompletas antes de entrar"),
-  'The startup resource gate must require the complete fauna roster before exposing the campaign selector.');
+  html.includes("fauna y gaviotas incompletas antes de entrar")&&
+  html.includes("if(!isPerformanceMode)await loadRiggedCoastalGulls();"),
+  'The startup resource gate must require the complete terrestrial fauna roster in both profiles and the five rigged gulls in Quality before exposing the campaign selector.');
 assert.ok(html.includes("await buildSpatialSelectionOctree()")&&html.includes("await scene.whenReadyAsync()")&&
   html.includes("worldPreparationCoordinator.run(["),
   'The startup gate must complete spatial selection and full-scene material readiness before entry.');
