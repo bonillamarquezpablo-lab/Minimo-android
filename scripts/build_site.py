@@ -2684,16 +2684,13 @@ function updateWildlife(dt){
   if(!startupResourceSnapshot.engineReady)startupResourceFailures.push('motor Babylon');
   if(!startupResourceSnapshot.gltfImporterReady)startupResourceFailures.push('importador GLB');
   if(!startupResourceSnapshot.protagonistReady)startupResourceFailures.push('vikingo protagonista');
-  if(!startupResourceSnapshot.npcRoster||startupResourceSnapshot.npcRoster.ready!==true)startupResourceFailures.push('roster NPC obligatorio');
+  if(!startupResourceSnapshot.npcRoster||startupResourceSnapshot.npcRoster.ready!==true)startupResourceFailures.push('roster NPC obligatorio');\n  if(!startupResourceSnapshot.fauna||startupResourceSnapshot.fauna.state!=='ready-before-entry'||startupResourceSnapshot.fauna.requested!==3||startupResourceSnapshot.fauna.loaded!==3||startupResourceSnapshot.fauna.loadedGulls!==5)startupResourceFailures.push('fauna completa y cinco gaviotas');
   if(!startupResourceSnapshot.soundEffects||startupResourceSnapshot.soundEffects.failed||startupResourceSnapshot.soundEffects.pending||startupResourceSnapshot.soundEffects.ready!==startupResourceSnapshot.soundEffects.total)startupResourceFailures.push('efectos de sonido');
   if(!startupResourceSnapshot.music.menuReady||!startupResourceSnapshot.music.gameplayReady)startupResourceFailures.push('bandas sonoras');
   if(startupResourceSnapshot.scene.status!=='ready'||startupResourceSnapshot.scene.meshes<=0||!startupResourceSnapshot.scene.firstFrameRendered)startupResourceFailures.push('escena, texturas y shaders de la vista inicial');
-  if(!startupResourceSnapshot.coast||!['ready','degraded','degraded-timeout'].includes(startupResourceSnapshot.coast.status))startupResourceFailures.push('diagnóstico de costa inicial ausente o inválido');
+  const startupSoftwareRenderer=/SwiftShader|llvmpipe|software/i.test(String(graphicsRenderer||''));\n  if(!startupResourceSnapshot.coast||!startupResourceSnapshot.coast.checks||startupResourceSnapshot.coast.checks.allReady!==true||(!startupSoftwareRenderer&&(startupResourceSnapshot.coast.status!=='ready'||startupResourceSnapshot.coast.shaderCompile.status!=='ready')))startupResourceFailures.push('costa y shaders de reflexión sin compilar');
   if(startupResourceSnapshot.world.islands!==13)startupResourceFailures.push('mundo de 13 islas');
-  // Fauna and gulls are complete ambient content, but their optional GLB imports
-  // must never hold the campaign readiness gate; vegetation remains a required world system.
-  if(!isPerformanceMode&&
-    (startupResourceSnapshot.world.grassClumps<=0||startupResourceSnapshot.world.grassBatches<=0))startupResourceFailures.push('vegetación 3D inicial');
+  if(startupResourceSnapshot.world.grassIslandsPrebuilt!==13||startupResourceSnapshot.world.grassClumps<=0||startupResourceSnapshot.world.grassBatches<=0)startupResourceFailures.push('vegetación 3D de las 13 islas');
  }
  window.__ELSN_STARTUP_RESOURCE_GATE__={ready:startupResourceFailures.length===0,checkedAt:new Date().toISOString(),resources:startupResourceSnapshot,failures:startupResourceFailures,coastalReferenceMode:!!coastalReferenceMode};
  if(startupResourceFailures.length)throw new Error('RECURSO OBLIGATORIO: barrera final de carga · '+startupResourceFailures.join(' · '));
@@ -2717,16 +2714,6 @@ function updateWildlife(dt){
     startup_gate_code = startup_gate_code.replace(
         "  world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,profile:activeGraphicsProfile}\n };",
         "  world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,profile:activeGraphicsProfile},\n  audioRequiredForEntry:true,\n  noDeferredWorldContent:true\n };",
-        1,
-    )
-    startup_gate_code = startup_gate_code.replace(
-        "  if(!startupResourceSnapshot.soundEffects||startupResourceSnapshot.soundEffects.failed||startupResourceSnapshot.soundEffects.pending||startupResourceSnapshot.soundEffects.ready!==startupResourceSnapshot.soundEffects.total)startupResourceFailures.push('efectos de sonido');\n",
-        "",
-        1,
-    )
-    startup_gate_code = startup_gate_code.replace(
-        "  if(!startupResourceSnapshot.music.menuReady||!startupResourceSnapshot.music.gameplayReady)startupResourceFailures.push('bandas sonoras');\n",
-        "",
         1,
     )
     startup_gate_code = startup_gate_code.replace(
@@ -4524,17 +4511,24 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     startupTimeline.firstFrameElapsedMs=Number((startupTimeline.firstFrameAt-startupTimelineBootAt).toFixed(1));
     console.info('EL SIN NOMBRE: primer fotograma confirmado por la barrera de arranque.');
    }
-   // The campaign selector is not gameplay: never keep the player on a
-   // completed loading screen while the optional spatial acceleration index builds.
-   // Build it in the background; Babylon's normal scene selection remains valid
-   // until the octree is ready, and dynamic actors are registered by the observers.
-   window.__ELSN_STARTUP_HANDOFF__.phase='spatial-index-background';
+   // Keep the entire world behind the loading screen until spatial indexing is complete.
+   window.__ELSN_STARTUP_HANDOFF__.phase='spatial-index-building';
    window.__ELSN_STARTUP_HANDOFF__.updatedAt=performance.now();
-   const spatialBuildPromise=Promise.resolve().then(()=>buildSpatialSelectionOctree()).then(
-    result=>{window.__ELSN_STARTUP_HANDOFF__.spatialIndexReady=!!result;window.__ELSN_STARTUP_HANDOFF__.updatedAt=performance.now();return result;},
-    error=>{window.__ELSN_STARTUP_HANDOFF__.spatialIndexError=String(error&&error.message||error).slice(0,240);window.__ELSN_STARTUP_HANDOFF__.updatedAt=performance.now();console.warn('Índice espacial en segundo plano no disponible; Babylon mantiene la selección nativa:',error);return false;}
-   );
+   const spatialBuildStartedAt=performance.now();
+   const spatialBuildPromise=Promise.resolve().then(()=>buildSpatialSelectionOctree());
    window.__ELSN_SPATIAL_BUILD_PROMISE__=spatialBuildPromise;
+   const spatialBuildReady=await spatialBuildPromise;
+   const spatialStats=spatialSelectionStats||{};
+   if(spatialBuildReady!==true||spatialStats.enabled!==true||
+      spatialStats.dynamicOctreeExclusionComplete!==true||
+      Number(spatialStats.dynamicOctreeBlockedOverrideErrors||0)>0||
+      Number(spatialStats.dynamicOctreeRemovalErrors||0)>0){
+    throw new Error('Índice espacial incompleto; worldReady bloqueado: '+JSON.stringify(spatialStats));
+   }
+   window.__ELSN_STARTUP_HANDOFF__.spatialIndexReady=true;
+   window.__ELSN_STARTUP_HANDOFF__.spatialIndexDurationMs=Number((performance.now()-spatialBuildStartedAt).toFixed(1));
+   window.__ELSN_STARTUP_HANDOFF__.phase='spatial-index-ready';
+   window.__ELSN_STARTUP_HANDOFF__.updatedAt=performance.now();
    window.__ELSN_STARTUP_HANDOFF__.phase='reveal-selector';
    window.__ELSN_STARTUP_HANDOFF__.updatedAt=performance.now();
    startupAssetsReady=true;
