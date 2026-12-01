@@ -24,6 +24,8 @@ assert.match(patrol, /api\.walkRoute\(islandIndex\)/);
 assert.match(patrol, /npcRouteStatus/);
 assert.match(patrol, /timeout: 75000/);
 assert.match(patrol, /cancelNpcRoute/);
+assert.ok(patrol.includes("actualIslandIndex: started?.actualIslandIndex") && patrol.includes("startOnLand: started?.startOnLand"),
+  "Unavailable NPC routes must preserve start coordinates and island/land diagnostics.");
 assert.ok(patrol.includes("Promise.all(islands.map(async island =>") &&
   patrol.includes("physical NPC routes are independent"),
   "Physical NPC routes must run concurrently after sequential camera observations to avoid 13 serial timeout windows.");

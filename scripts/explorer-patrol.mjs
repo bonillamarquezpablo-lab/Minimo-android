@@ -173,7 +173,7 @@ async function runPhysicalNpcRoute(page, island) {
       : { accepted: false, reason: 'API de locomoción no disponible.' };
   }, island.index);
   if (!started?.accepted || !started.routeId) {
-    return { islandIndex: island.index, island: island.name, accepted: false, status: 'unavailable', reason: started?.reason || 'No se pudo iniciar la ruta física.' };
+    return { islandIndex: island.index, island: island.name, accepted: false, status: 'unavailable', actualIslandIndex: started?.actualIslandIndex ?? null, start: started?.start ?? null, startOnLand: started?.startOnLand ?? null, reason: started?.reason || 'No se pudo iniciar la ruta física.' };
   }
   let waitError = null;
   try {
