@@ -6643,6 +6643,40 @@ function getWorldPhaseTimingSnapshot(){
         raise SystemExit("No se encontró el único gate de audio de entrada que bloqueaba la interfaz offline.")
     runtime_source = runtime_source.replace(offline_audio_gate_marker, offline_audio_gate_replacement, 1)
 
+    # The visual inspector captures four views per animal on slow software-rendered CI.
+    # Pin only the selected wildlife root while those images are taken: keep its current
+    # skeletal animation running, but stop AI decisions and translation until the camera
+    # sequence is complete. The API is available only in the explicit ?test=1 harness.
+    fauna_pin_api_marker = """  window.__ELSN_FAUNA_CAPTURE_CONTROL__={
+   setPinned(actorId,pinned){
+    const bird=ambientBirds.find(entry=>entry?.real===true&&entry.root?.name===actorId);
+    if(!bird)return false;
+    bird.capturePinned=pinned===true;
+    return true;
+   }
+  };"""
+    fauna_pin_api_replacement = """  window.__ELSN_FAUNA_CAPTURE_CONTROL__={
+   setPinned(actorId,pinned){
+    const bird=ambientBirds.find(entry=>entry?.real===true&&entry.root?.name===actorId);
+    if(bird){bird.capturePinned=pinned===true;return true;}
+    const animal=ambientFauna.find(entry=>entry?.root?.name===actorId);
+    if(!animal)return false;
+    animal.capturePinned=pinned===true;
+    if(animal.capturePinned){animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;animal._wildlifeNextDecisionAt=Infinity;}
+    else animal._wildlifeNextDecisionAt=0;
+    return true;
+   }
+  };"""
+    if runtime_source.count(fauna_pin_api_marker) != 1:
+        raise SystemExit("No se encontró exactamente la API de captura aislada de fauna para ampliar el pinning terrestre.")
+    runtime_source = runtime_source.replace(fauna_pin_api_marker, fauna_pin_api_replacement, 1)
+
+    wildlife_capture_pin_marker = "    if(!homeIsland||!root)continue;"
+    wildlife_capture_pin_replacement = wildlife_capture_pin_marker + "\\n    if(animal.capturePinned===true)continue;"
+    if runtime_source.count(wildlife_capture_pin_marker) != 1:
+        raise SystemExit("No se encontró exactamente el bucle de actualización de fauna para inmovilizar temporalmente el movimiento durante la inspección.")
+    runtime_source = runtime_source.replace(wildlife_capture_pin_marker, wildlife_capture_pin_replacement, 1)
+
     # Recover village and island-garrison defenders with the same bounded terrain/collision
     # recovery already used by enemies, camp guards and civilians. Without this, a guard
     # spawned inside a tree/rock collider can remain permanently immobile on an otherwise
