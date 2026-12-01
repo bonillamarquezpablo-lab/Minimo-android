@@ -87,7 +87,11 @@ async function readGameBoot(page) {
       index, name: island.name || 'Isla ' + (index + 1),
       x: Number(island.x), z: Number(island.z), radius: Number(island.r)
     })) : [];
-    return { build: api.build || document.querySelector('meta[name="el-sin-nombre-build"]')?.content || null, islands };
+    return {
+      build: api.build || document.querySelector('meta[name="el-sin-nombre-build"]')?.content || null,
+      islands,
+      garrisonRouteRecovery: window.__ELSN_GARRISON_ROUTE_RECOVERY__ || null
+    };
   });
 }
 async function collectGlobalSensors(page) {
@@ -497,6 +501,7 @@ async function main() {
     await startGame(page);
     const boot = await readGameBoot(page);
     report.build = boot.build;
+    report.world.garrisonRouteRecovery = boot.garrisonRouteRecovery;
     report.gameplay = await page.evaluate(() => {
       const health = window.getGameHealthDebug?.() || null;
       const intro = document.querySelector('#intro');
