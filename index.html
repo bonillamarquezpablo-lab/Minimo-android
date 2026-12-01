@@ -3252,7 +3252,27 @@ async function removeStrayDebugGeometry(targetScene){
    physicalBackwashVelocity:{implemented:true,unit:'m/s',samples:foamBackwashSamples,activeColumns:foamBackwashActiveColumns,meanMetersPerSecond:Number((foamBackwashActiveColumns?foamBackwashVelocitySum/foamBackwashActiveColumns:0).toFixed(3)),peakMetersPerSecond:Number(foamBackwashPeakVelocity.toFixed(3)),retreatResidueColumns:foamRetreatResidueColumns}
   };
  }
- function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_RADIUS){
+ function getMaxShoreStepMetrics(sampleCount=36){
+ const active=livingBeachLayers[activeBeachIslandIndex]||null;
+ if(!active)return {maxShoreStepMeters:null,samples:0,method:'rendered-terrain-vs-water-surface-at-foam-shoreline'};
+ let maxShoreStepMeters=0,samples=0,peakSample=null;
+ const count=Math.max(12,Math.min(96,Math.floor(sampleCount)||36));
+ for(let sample=0;sample<count;sample++){
+  const angle=(sample/count)*Math.PI*2;
+  const radius=shorelineFoamRadius(active.island,angle,oceanTime);
+  if(!Number.isFinite(radius))continue;
+  const x=active.island.x+Math.cos(angle)*radius,z=active.island.z+Math.sin(angle)*radius;
+  const terrainY=renderedTerrainSurfaceAt(x,z);
+  const waterY=(Number(ground.position.y)||0)+waterHeight(x,z,oceanTime);
+  if(!Number.isFinite(terrainY)||!Number.isFinite(waterY))continue;
+  const step=Math.abs(terrainY-waterY);
+  if(step>maxShoreStepMeters){maxShoreStepMeters=step;peakSample={angleRadians:Number(angle.toFixed(3)),x:Number(x.toFixed(2)),z:Number(z.toFixed(2)),terrainY:Number(terrainY.toFixed(3)),waterY:Number(waterY.toFixed(3))};}
+  samples++;
+ }
+ return {maxShoreStepMeters:samples?Number(maxShoreStepMeters.toFixed(3)):null,samples,peakSample,
+  method:'maximum absolute vertical difference between rendered terrain and animated water at 36 shoreline samples'};
+}
+function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_RADIUS){
   const dx=(waterHeight(x+step,z,t,waterDetailFadeAt(x+step,z,fadeRadius))-waterHeight(x-step,z,t,waterDetailFadeAt(x-step,z,fadeRadius)))/(2*step);
   const dz=(waterHeight(x,z+step,t,waterDetailFadeAt(x,z+step,fadeRadius))-waterHeight(x,z-step,t,waterDetailFadeAt(x,z-step,fadeRadius)))/(2*step);
   const inverse=1/Math.sqrt(dx*dx+1+dz*dz);
@@ -7240,7 +7260,20 @@ function createGroundPhaseAPanel(){
 }
 createGroundPhaseAPanel();
 function createWaterShoreDebugPanel(){
- if(!groundDebugEnabled)return;
+ if(!groundDebugEnabled){
+  if(testModeEnabled)window.__elSinNombreWaterDebugSnapshot=()=>{
+   const health=typeof window.getGameHealthDebug==='function'?window.getGameHealthDebug():null;
+   return {
+    build:document.querySelector('meta[name="el-sin-nombre-build"]')?.content||null,
+    groundDynamics:GroundDynamics.counts(),
+    shoreline:getMaxShoreStepMetrics(),
+    performance:health&&health.runtime?health.runtime:null,
+    playerFootDiagnostics:health&&health.player?health.player:null,
+    fps:health&&health.runtime?health.runtime.fps:engine.getFps()
+   };
+  };
+  return;
+ }
  const settings={drySand:1,wetSand:1,shoreline:1,waterSheet:.72,shallowWater:.94,waves:1,foam:1,footprints:1,transitionMeters:18,shoreOpacity:.94,foamStrength:1,sheetStrength:.72,exaggerated:false};
  const panel=document.createElement('div');
  panel.id='waterShoreDebugPanel';
@@ -7340,7 +7373,7 @@ function createWaterShoreDebugPanel(){
    tide:{mode:Number.isFinite(debugForcedTideOffset)?(debugForcedTideOffset>0?'forced-high':'forced-low'):'natural',offset:Number(tideOffsetAt(oceanTime).toFixed(4)),phaseDegrees:Number((((oceanTime%TIDE_PERIOD_SECONDS)/TIDE_PERIOD_SECONDS)*360).toFixed(2))},
    camera:position?{position:{x:position.x,y:position.y,z:position.z},rotation:activeCamera.rotation?{x:activeCamera.rotation.x,y:activeCamera.rotation.y,z:activeCamera.rotation.z}:null,target:target?{x:target.x,y:target.y,z:target.z}:null}:null,
    player:{x:player.root.position.x,y:player.root.position.y,z:player.root.position.z},
-   settings:{...settings},coast:getWaterCoastDiagnostics(),renderedVertexAgreement:getWaterVertexAgreementDiagnostics(),groundDynamics:GroundDynamics.counts(),
+   settings:{...settings},coast:getWaterCoastDiagnostics(),shoreline:getMaxShoreStepMetrics(),renderedVertexAgreement:getWaterVertexAgreementDiagnostics(),groundDynamics:GroundDynamics.counts(),
    coastSolver:waterDebugSolverStats?{...waterDebugSolverStats}:null,
    timings:{waterLastUpdateMs,waterLastNormalMs,tidalFoamLastUpdateMs,beachUpdateLastMs,groundDynamicsLastUpdateMs},
    performance:health&&health.runtime?health.runtime:null,playerFootDiagnostics:health&&health.player?health.player:null,
@@ -12261,14 +12294,33 @@ function rescueGroundActors(){
     const x=start.x+ix*cell,z=start.z+iz*cell;
     if(landIslandIndex(x,z)!==islandIndex){offIsland++;continue;}
     edgeChecks++;
-    if(!tryLandSegment(current.x,current.z,x,z,radius)||!tryLandSegment(x,z,current.x,current.z,radius)){
+    // A strict straight-line probe can reject a defender whose first step is beside
+    // a rock, tree or garrison footprint even though the normal locomotion resolver
+    // can slide around that obstacle. Use the same collision-aware sliding resolver
+    // as gameplay to discover a viable neighbour; never skip terrain or collision tests.
+    const directClear=tryLandSegment(current.x,current.z,x,z,radius)&&
+      tryLandSegment(x,z,current.x,current.z,radius);
+    let nextPoint=directClear?{x,z,moved:true}:
+      resolveLandStep(current.x,current.z,direction[0]*cell,direction[1]*cell,radius);
+    if(!nextPoint?.moved||landIslandIndex(nextPoint.x,nextPoint.z)!==islandIndex||
+       Math.hypot(nextPoint.x-current.x,nextPoint.z-current.z)<.08){
      blockedEdges++;continue;
     }
-    visited.add(key);queue.push({ix,iz,x,z,parent:cursor});
+    const backClear=tryLandSegment(nextPoint.x,nextPoint.z,current.x,current.z,radius);
+    let reversePoint=backClear?{x:current.x,z:current.z,moved:true}:
+      resolveLandStep(nextPoint.x,nextPoint.z,current.x-nextPoint.x,current.z-nextPoint.z,radius);
+    if(!reversePoint?.moved||
+       Math.hypot(reversePoint.x-current.x,reversePoint.z-current.z)>=
+       Math.hypot(nextPoint.x-current.x,nextPoint.z-current.z)-.001){
+     blockedEdges++;continue;
+    }
+    visited.add(key);
+    queue.push({ix,iz,x:nextPoint.x,z:nextPoint.z,parent:cursor});
     if(queue.length>=maxNodes)break;
    }
   }
-  const diagnostics={exploredNodes:queue.length,edgeChecks,blockedEdges,offIslandCandidates:offIsland};
+  const diagnostics={exploredNodes:queue.length,edgeChecks,blockedEdges,offIslandCandidates:offIsland,
+   collisionAwareSliding:true,cellSizeMeters:cell,searchRadiusMeters:maxRadius};
   if(goal<0)return {accepted:false,diagnostics};
   const path=[];for(let cursor=goal;cursor>=0;cursor=queue[cursor].parent){
    const node=queue[cursor];path.push({x:node.x,z:node.z});
@@ -14318,7 +14370,23 @@ function update(dt){
      interpretation:'Single consolidated read-only inspection. No structure is moved, hidden, deleted or repaired. Temporary audit geometry is cleaned up; newly discovered habitable roots may be registered internally for diagnosis.'
     };
    },
-   diagnostics:()=>({coast:getWaterCoastDiagnostics(),waterDebugSnapshot:window.__elSinNombreWaterDebugSnapshot?.()||null,startup:window.__elSinNombreStartupSmoke.result,playerModelReady:!!player.modelReady,realPlayerMeshCount:realPlayerModel&&realPlayerModel.getChildMeshes?realPlayerModel.getChildMeshes(false).filter(mesh=>mesh.getTotalVertices&&mesh.getTotalVertices()>0).length:0,fallbackVisible:!!(player.body&&player.body.isEnabled()),meshCount:scene.meshes.length,activeBeachIslandIndex,activeTidalFoamIslandIndex,waterTime:oceanTime,forcedTideOffset:debugForcedTideOffset})
+   diagnostics:()=>({
+    coast:getWaterCoastDiagnostics(),
+    waterDebugSnapshot:window.__elSinNombreWaterDebugSnapshot?.()||null,
+    groundDynamics:GroundDynamics.counts(),
+    drawCalls:Number(engine&&engine._drawCalls&&engine._drawCalls.current)||0,
+    grassInstances:grassInstanceCount,
+    grassBatches:grassBatchCount,
+    grassByIsland:land.map((island,index)=>{
+     const stat=grassDebugIslandStats[index]||null;
+     return {islandIndex:index,name:island.name,instances:stat?stat.placed:null,target:stat?stat.target:null,
+      batches:qualityGrassLodBatches.filter(batch=>batch.islandIndex===index).length};
+    }),
+    startup:window.__elSinNombreStartupSmoke.result,playerModelReady:!!player.modelReady,
+    realPlayerMeshCount:realPlayerModel&&realPlayerModel.getChildMeshes?realPlayerModel.getChildMeshes(false).filter(mesh=>mesh.getTotalVertices&&mesh.getTotalVertices()>0).length:0,
+    fallbackVisible:!!(player.body&&player.body.isEnabled()),meshCount:scene.meshes.length,
+    activeBeachIslandIndex,activeTidalFoamIslandIndex,waterTime:oceanTime,forcedTideOffset:debugForcedTideOffset
+   })
   };
  }
  console.info('EL SIN NOMBRE startup smoke result',window.__elSinNombreStartupSmoke.result);
