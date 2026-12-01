@@ -6687,6 +6687,68 @@ function getWorldPhaseTimingSnapshot(){
         raise SystemExit("No se encontró exactamente el punto de recuperación de guardias para incluir las guarniciones de las 13 islas.")
     runtime_source = runtime_source.replace(village_guard_rescue_marker, village_guard_rescue_replacement, 1)
 
+    # Ensure every island garrison begins on traversable ground. Some generated hill
+    # profiles/forest layouts leave a guard technically on land but with all immediate
+    # exits blocked; relocate only those affected guards to the nearest tested point on
+    # the same island, using the exact terrain/collision pathfinder used by gameplay.
+    garrison_route_relocation_marker = " const npcTestRouteRegistry=new Map();let npcTestRouteSequence=0;"
+    garrison_route_relocation_replacement = """ function repairBlockedIslandGarrisonStarts(){
+  const result={checked:0,relocated:0,failed:[],moves:[]};
+  const radialFractions=[.18,.22,.26,.30,.34,.38,.42,.46,.50];
+  const angleCount=24,maxPlanCandidates=24;
+  for(const village of villages){
+   if(village?.islandGarrison!==true)continue;
+   const islandIndex=Number.isInteger(village.landIndex)?village.landIndex:village.index;
+   const island=land[islandIndex],guard=(village.guards||[]).find(candidate=>candidate.alive&&!candidate.recruited&&!candidate.surrendered&&candidate.parts?.root?.parent===null);
+   if(!island||!guard)continue;
+   const root=guard.parts.root,start={x:Number(root.position.x),z:Number(root.position.z)};
+   result.checked++;
+   const currentPlan=planNpcTestLandLoop(start,islandIndex,.42);
+   if(currentPlan.accepted)continue;
+   const startAngle=Math.atan2(start.z-island.z,start.x-island.x),candidates=[];
+   for(const fraction of radialFractions){
+    for(let step=0;step<angleCount;step++){
+     const angle=startAngle+(step-Math.floor(angleCount/2))*(Math.PI*2/angleCount);
+     const x=island.x+Math.cos(angle)*island.r*fraction,z=island.z+Math.sin(angle)*island.r*fraction;
+     const dx=x-start.x,dz=z-start.z;
+     if(dx*dx+dz*dz<.36)continue;
+     if(landIslandIndex(x,z)!==islandIndex)continue;
+     candidates.push({x,z,score:dx*dx+dz*dz});
+    }
+   }
+   candidates.sort((a,b)=>a.score-b.score);
+   let selected=null,plansTried=0;
+   for(const candidate of candidates){
+    if(!tryLandMove(candidate.x,candidate.z,.42))continue;
+    if(plansTried>=maxPlanCandidates)break;
+    plansTried++;
+    const plan=planNpcTestLandLoop(candidate,islandIndex,.42);
+    if(!plan.accepted)continue;
+    selected={...candidate,plan};
+    break;
+   }
+   if(!selected){
+    result.failed.push({islandIndex,npcId:String(guard.parts.name||''),start,plansTried,reason:'No se encontró un punto de aparición con una ruta física local transitable.'});
+    continue;
+   }
+   root.position.x=selected.x;
+   root.position.z=selected.z;
+   root.position.y=terrainSurfaceAt(selected.x,selected.z)+actorGroundOffset(guard.parts);
+   if(guard.home){guard.home.x=selected.x;guard.home.z=selected.z;guard.home.y=0;}
+   result.relocated++;
+   result.moves.push({islandIndex,npcId:String(guard.parts.name||''),from:start,to:{x:selected.x,z:selected.z},distanceMeters:Number(Math.sqrt(selected.score).toFixed(2)),planner:selected.plan.diagnostics});
+  }
+  result.completedAt=performance.now();
+  return result;
+ }
+ const garrisonRouteStartRecovery=repairBlockedIslandGarrisonStarts();
+ if(new URLSearchParams(location.search).get('test')==='1')window.__ELSN_GARRISON_ROUTE_RECOVERY__=garrisonRouteStartRecovery;
+ const npcTestRouteRegistry=new Map();let npcTestRouteSequence=0;""";
+    if runtime_source.count(garrison_route_relocation_marker) != 1:
+        raise SystemExit("No se encontró exactamente el anclaje del registro de rutas para ubicar las reparaciones de guarnición.")
+    runtime_source = runtime_source.replace(garrison_route_relocation_marker, garrison_route_relocation_replacement, 1)
+
+
     # 0.6.370: turn monolithic startup work into frame-budgeted slices without
     # changing terrain resolution, geometry, materials or visual density.
     terrain_start = "function createIslandTerrain(is,index){"
