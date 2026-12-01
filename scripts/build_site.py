@@ -4108,6 +4108,9 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     if((classifiedIndex&127)===0)spatialBuildProgress.updatedAt=performance.now();
     if(performance.now()-workSliceStartedAt>=spatialWorkSliceBudgetMs){await yieldSpatialWorkFrame();workSliceStartedAt=performance.now();}
    }
+   // The dynamic Set/array now own all live references; release the temporary
+   // preclassification map so it does not retain an extra scene-sized graph.
+   spatialPreclassifiedDynamicMeshes.clear();spatialPreclassifiedDynamicSet.clear();
    spatialSelectionStats.dynamicClassificationMs=Number((performance.now()-classificationStartedAt).toFixed(2));
    const actorBoundsGroupedMeshes=await buildSpatialActorBoundsGroups();
    spatialBuildProgress.phase='freezing-static-matrices';
