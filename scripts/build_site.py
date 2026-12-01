@@ -2510,15 +2510,9 @@ function updateWildlife(dt){
   coastReport.diagnosticSummary=Object.values(coastChecks).filter(item=>item&&typeof item==='object'&&'ready'in item&&!item.ready).map(item=>item.label+': '+item.reason);
   recordStartupTask('Costa, rompiente y reflejos de la isla inicial',startupCoastWarmupStartedAt,performance.now(),coastReport.status,coastReport);
   if(coastReport.status!=='ready')console.warn('EL SIN NOMBRE: costa inicial degradada, se continúa el arranque:',coastReport.diagnosticSummary,coastReport);
-  if(!coastChecks.reflection.ready&&!isPerformanceMode){
-   coastReport.recovery={scheduled:true,attempts:0};
-   setTimeout(()=>{
-    if(!scene||scene.isDisposed&&scene.isDisposed())return;
-    coastReport.recovery.attempts++;
-    runCoastStage('recovery.syncNordicWaterReflectionIsland',()=>syncNordicWaterReflectionIsland());
-    const recoveryCompile=startReflectionShaderWarmup();
-    if(recoveryCompile)recoveryCompile.then(()=>{updateCoastChecks();coastReport.updatedAt=performance.now();}).catch(()=>{});
-   },1800);
+  const coastSoftwareRenderer=/SwiftShader|llvmpipe|software/i.test(String(graphicsRenderer||''));
+  if(!coastSoftwareRenderer&&!isPerformanceMode&&(coastReport.status!=='ready'||coastReport.shaderCompile.status!=='ready'||!coastChecks.reflection.ready)){
+   throw new Error('RECURSO OBLIGATORIO: costa y shaders de reflexión · '+coastReport.diagnosticSummary.join(' · '));
   }
  }"""
     # Fauna stays optional and is scheduled by index.html after worldReady.
@@ -2746,7 +2740,7 @@ function updateWildlife(dt){
         raise SystemExit("No se encontró la única compilación redundante de todos los materiales.")
     html = html.replace(
         full_scene_compile_marker,
-        "// The initial camera render now checks its own mesh/material readiness; avoid a duplicate all-island compile pass."
+        "if(!softwareRendererForStartup&&typeof scene.compileMaterialsAsync==='function')sceneReadyTasks.push(scene.compileMaterialsAsync());"
     , 1)
 
     # Wait for resources used by the initial camera view, not every off-screen island mesh.
@@ -2755,7 +2749,8 @@ function updateWildlife(dt){
     # variants, and wait until scene texture requests have settled for three stable frames.
     # Off-screen island shaders are compiled by Babylon when that island becomes visible.
     initial_view_marker = "const sceneReadyTasks=[scene.whenReadyAsync()];"
-    initial_view_replacement = r"""const waitForInitialViewReadiness=async()=>{
+    initial_view_replacement = r"""const softwareRendererForStartup=/SwiftShader|llvmpipe|software/i.test(String(graphicsRenderer||''));
+   const waitForInitialViewReadiness=async()=>{
     let readySamples=0,lastDiagnostic=null;
     const started=performance.now();
     let lastSampleAt=started;
@@ -2795,7 +2790,7 @@ function updateWildlife(dt){
     }
     throw new Error('La vista inicial no completó tres muestras estables de 250 ms: '+JSON.stringify(lastDiagnostic));
    };
-   const sceneReadyTasks=[waitForInitialViewReadiness()];"""
+   const sceneReadyTasks=[scene.whenReadyAsync(),waitForInitialViewReadiness()];"""
     if html.count(initial_view_marker) != 1:
         raise SystemExit("No se encontró la única barrera global de disponibilidad de escena para sustituirla por la comprobación de vista inicial.")
     html = html.replace(initial_view_marker, initial_view_replacement, 1)
