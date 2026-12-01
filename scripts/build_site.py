@@ -3329,6 +3329,11 @@ function updateWildlife(dt){
         '<script src="./scripts/npc-dialogue-core.js" defer></script>',
         '<script src="./scripts/npc-dialogue-runtime.js" defer></script>',
     ):
+        # The game source may load the village brain synchronously before its
+        # inline world bootstrap. Reuse that script instead of appending a second copy.
+        if ("npc-village-brain-core.js" in dialogue_tag
+                and '<script src="./scripts/npc-village-brain-core.js"' in html):
+            continue
         if html.count(dialogue_tag) > 1:
             raise SystemExit("Una etiqueta del runtime de diálogos NPC aparece duplicada.")
         if dialogue_tag not in html:
@@ -6036,14 +6041,20 @@ function getWorldPhaseTimingSnapshot(){
     animateViking(npc.parts,npc.walkPhase||0,walking,'walk',false);
    });
 """
-    if not re.search(npc_behavior_pattern, html):
-        raise SystemExit("No se encontró el bloque único de movimiento aleatorio de los aldeanos.")
-    html, npc_behavior_count = re.subn(
-        npc_behavior_pattern, lambda _match: npc_behavior_replacement + "   const playerLookAt=playerPos();",
-        html, count=1
-    )
-    if npc_behavior_count != 1:
-        raise SystemExit(f"Se esperaba una sustitución de comportamiento NPC; se realizaron {npc_behavior_count}.")
+    if re.search(npc_behavior_pattern, html):
+        html, npc_behavior_count = re.subn(
+            npc_behavior_pattern, lambda _match: npc_behavior_replacement + "   const playerLookAt=playerPos();",
+            html, count=1
+        )
+        if npc_behavior_count != 1:
+            raise SystemExit(f"Se esperaba una sustitución de comportamiento NPC; se realizaron {npc_behavior_count}.")
+    elif ("const villageBrain=window.ELSN_NPC_VILLAGE_BRAIN||null;" in html
+          and "villageBrain.chooseMode" in html and "villageBrain.chooseStep" in html):
+        # The source already contains the integrated village-brain runtime. Do not
+        # try to patch the retired random-wander block a second time.
+        print("OK: el cerebro de aldeanos ya está integrado en el código fuente.")
+    else:
+        raise SystemExit("No se encontró un bloque NPC conocido: ni el movimiento anterior ni el cerebro de aldeanos integrado.")
 
     # Render the ocean surface and its analytical normals in the vertex shader.
     # The CPU waterHeight() function remains the authoritative sampler for ships,
