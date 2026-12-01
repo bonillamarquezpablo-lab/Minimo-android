@@ -1230,9 +1230,9 @@ def main() -> None:
  grassStreamActiveIslandIndex=initialGrassIslandIndex;
  grassStreamCenterX=player.root.position.x;grassStreamCenterZ=player.root.position.z;
  const initialGrassStartedAt=performance.now();
- await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);
- recordStartupTask('Hierba 3D inicial',initialGrassStartedAt,performance.now(),'ready',{clumps:grassInstanceCount,batches:grassBatchCount,island:initialGrassIslandIndex,profile:isPerformanceMode?'performance':'quality',wind:'gpu-vertex-displacement'});
- console.info('Cobertura 3D de hierba inicial preparada.',{profile:activeGraphicsProfile,island:land[initialGrassIslandIndex]&&land[initialGrassIslandIndex].name,clumps:grassInstanceCount,batches:grassBatchCount,radiusMeters:land[initialGrassIslandIndex].r*.70,wind:'gpu-vertex-displacement'});"""
+ await createRealGrass(null,null,null);
+ recordStartupTask('Hierba 3D completa de las 13 islas',initialGrassStartedAt,performance.now(),'ready',{clumps:grassInstanceCount,batches:grassBatchCount,islands:grassDebugIslandStats.length,profile:activeGraphicsProfile,wind:'gpu-vertex-displacement'});
+ console.info('Cobertura 3D de hierba de las 13 islas preparada antes de la entrada.',{profile:activeGraphicsProfile,islands:grassDebugIslandStats.length,clumps:grassInstanceCount,batches:grassBatchCount,wind:'gpu-vertex-displacement'});"""
 
     if html.count(initial_grass_marker) != 1:
         raise SystemExit("No se encontró el bloque único de hierba inicial que desactivaba Rendimiento.")
@@ -2063,13 +2063,47 @@ function setLoadingProgress(value,label){
     html = html.replace(grass_recenter_marker, grass_recenter_marker, 1)
 
  
+    grass_visibility_cache_marker = "const qualityGrassLodBatches=[];let qualityGrassLodAccumulator=0,qualityGrassVisibleBatchCount=0;"
+    grass_visibility_cache_replacement = "const qualityGrassLodBatches=[];const qualityGrassBatchesByIsland=new Map();let grassLastVisibilityIslandIndex=-2;let qualityGrassLodAccumulator=0,qualityGrassVisibleBatchCount=0;"
+    if html.count(grass_visibility_cache_marker) != 1:
+        raise SystemExit("No se encontró el registro único de lotes de hierba para agrupar por isla.")
+    html = html.replace(grass_visibility_cache_marker, grass_visibility_cache_replacement, 1)
+
+    grass_batch_publish_marker = "qualityGrassLodBatches.push(...buildGrassBatches);"
+    grass_batch_publish_replacement = """qualityGrassLodBatches.push(...buildGrassBatches);
+  for(const batch of buildGrassBatches){
+   let islandBatches=qualityGrassBatchesByIsland.get(batch.islandIndex);
+   if(!islandBatches){islandBatches=[];qualityGrassBatchesByIsland.set(batch.islandIndex,islandBatches);}
+   islandBatches.push(batch);
+  }"""
+    if html.count(grass_batch_publish_marker) != 1:
+        raise SystemExit("No se encontró la publicación única de lotes de hierba para agrupar por isla.")
+    html = html.replace(grass_batch_publish_marker, grass_batch_publish_replacement, 1)
+
+    grass_recenter_marker = """  const sameIsland=currentIsland===grassStreamActiveIslandIndex;
+  if(!sameIsland&&!grassStreamPromise){
+   grassStreamPromise=streamActiveIslandGrass(currentIsland,focus.x,focus.z).catch(error=>{console.error('No se pudo cargar la hierba cercana de la isla activa:',error);}).finally(()=>{grassStreamPromise=null;});
+  }
+  let visible=0;
+  const visibleGrassIslandIndex=grassStreamPromise?grassStreamActiveIslandIndex:currentIsland;"""
+    grass_recenter_replacement = """  // All 13 island grass fields were built under the loading screen. Gameplay only changes the active island's visibility; it never creates or uploads a new grass field.
+  if(currentIsland!==grassLastVisibilityIslandIndex){
+   grassLastVisibilityIslandIndex=currentIsland;
+   grassStreamActiveIslandIndex=currentIsland;
+  }
+  let visible=0;
+  const visibleGrassIslandIndex=currentIsland;"""
+    if html.count(grass_recenter_marker) != 1:
+        raise SystemExit("No se encontró el único punto de streaming de hierba que debía quedar libre de cargas durante la partida.")
+    html = html.replace(grass_recenter_marker, grass_recenter_replacement, 1)
+
     grass_lod_runtime_marker = """  for(const batch of qualityGrassLodBatches){
    const show=batch.islandIndex===visibleGrassIslandIndex;
    if(batch.mesh.isVisible!==show)batch.mesh.isVisible=show;
    if(show)visible++;
   }"""
     grass_lod_runtime_replacement = """  const viewFocus=scene.activeCamera&&scene.activeCamera.position?scene.activeCamera.position:focus;
-  for(const batch of qualityGrassLodBatches){
+  for(const batch of (qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)||[])){
    const show=batch.islandIndex===visibleGrassIslandIndex;
    if(show){
     const nextLod=batch.selectLod(batch.x,batch.z,viewFocus.x,viewFocus.z,batch.lod);
@@ -2676,7 +2710,7 @@ function updateWildlife(dt){
   scene:{status:fullSceneResult.ready?'ready':'incomplete',initialViewStatus:sceneWarmupStatus,waitingItemsAfter:fullSceneResult.waitingItems??null,meshes:fullSceneResult.meshCount??(scene&&scene.meshes?scene.meshes.length:0),checkedMeshes:fullSceneResult.checkedMeshes??0,allMeshesReady:!!fullSceneResult.ready,materials:fullSceneResult.materials??null,textures:fullSceneResult.textures??null,animationGroups:fullSceneResult.animationGroups??null,firstFrameRendered:!!firstFrameRendered},
   coast:window.__ELSN_INITIAL_COAST_WARMUP__||null,
   frameDiagnostics:window.__ELSN_FRAME_DIAGNOSTICS__&&window.__ELSN_FRAME_DIAGNOSTICS__.snapshot?window.__ELSN_FRAME_DIAGNOSTICS__.snapshot():null,
-  world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,profile:activeGraphicsProfile,fullSceneReady:!!fullSceneResult.ready},
+  world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,grassIslandCount:grassDebugIslandStats.length,grassReadyForAllIslands:isPerformanceMode?null:grassDebugIslandStats.length===13,profile:activeGraphicsProfile,fullSceneReady:!!fullSceneResult.ready},
   spatialIndex:spatialResult,
   worldPreparation,
   audioRequiredForEntry:true
@@ -2696,12 +2730,15 @@ function updateWildlife(dt){
   if(!startupResourceSnapshot.spatialIndex.ready||!startupResourceSnapshot.spatialIndex.exclusionComplete)startupResourceFailures.push('índice espacial incompleto o con duplicados dinámicos');
   if(!startupResourceSnapshot.world.fullSceneReady)startupResourceFailures.push('preparación integral de las 13 islas incompleta');
   if(!isPerformanceMode&&(startupResourceSnapshot.world.grassClumps<=0||startupResourceSnapshot.world.grassBatches<=0))startupResourceFailures.push('vegetación 3D inicial');
+  if(!isPerformanceMode&&(!startupResourceSnapshot.world.grassReadyForAllIslands||startupResourceSnapshot.world.grassIslandCount!==13))startupResourceFailures.push('vegetación 3D sin preparar en las 13 islas antes de entrar');
  }
  window.__ELSN_STARTUP_RESOURCE_GATE__={ready:startupResourceFailures.length===0,checkedAt:new Date().toISOString(),resources:startupResourceSnapshot,failures:startupResourceFailures,coastalReferenceMode:!!coastalReferenceMode,startupTimeline:getStartupTimelineSnapshot()};
  if(startupResourceFailures.length)throw new Error('RECURSO OBLIGATORIO: barrera final de carga · '+startupResourceFailures.join(' · '));
  recordStartupTask('Barrera final de recursos',performance.now(),performance.now(),'ready',startupResourceSnapshot);
-"""    if "audioRequiredForEntry:true" not in startup_gate_code or "await buildSpatialSelectionOctree()" not in startup_gate_code or "await scene.whenReadyAsync()" not in startup_gate_code or "await loadWildlifeModels()" not in startup_gate_code or "await loadRiggedCoastalGulls()" not in startup_gate_code:
+"""    if "audioRequiredForEntry:true" not in startup_gate_code or "await buildSpatialSelectionOctree()" not in startup_gate_code or "await scene.whenReadyAsync()" not in startup_gate_code or "await loadWildlifeModels()" not in startup_gate_code or "await loadRiggedCoastalGulls()" not in startup_gate_code or "grassReadyForAllIslands" not in startup_gate_code or "grassIslandCount!==13" not in startup_gate_code:
         raise SystemExit("La barrera de arranque integral perdió la preparación de fauna, audio, octree o escena global.")
+    if "await createRealGrass(null,null,null)" not in html or "grassLastVisibilityIslandIndex" not in html or "qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)" not in html:
+        raise SystemExit("La hierba de las 13 islas debe estar preparada en carga y el runtime solo puede cambiar la visibilidad por isla.")
     if html.count(startup_gate_marker) != 1:
         raise SystemExit("No se encontró el punto único para la barrera final de recursos.")
     html = html.replace(startup_gate_marker, startup_gate_code+startup_gate_marker, 1)
