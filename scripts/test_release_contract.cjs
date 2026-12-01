@@ -319,6 +319,8 @@ assert.ok(serviceWorker.includes('"./assets/vendor/babylon.js"') && serviceWorke
   "The shell install must pre-cache Babylon, the glTF loader and meshopt so offline reload can boot.");
 assert.ok(serviceWorker.includes('url.pathname.endsWith("/assets/vendor/babylon.js")') && serviceWorker.includes('cacheFirst(request, SHELL_CACHE)'),
   "Core Babylon assets must be served from the shell cache on offline reload.");
+assert.ok(serviceWorker.includes('url.pathname.endsWith("/scripts/world-startup-coordinator.js")') && serviceWorker.includes('cacheFirst(request, SHELL_CACHE)'),
+  "The world startup coordinator must be served from the shell cache so offline reload can pass the required resource gate.");
 
 
 assert.ok(buildSite.includes('async function buildSpatialSelectionOctree()') &&
