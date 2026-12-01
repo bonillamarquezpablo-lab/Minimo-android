@@ -2579,7 +2579,7 @@ function updateWildlife(dt){
  function publishStartupAudioReadiness(){
   const effects=audioPreloadResult&&typeof audioPreloadResult==='object'?audioPreloadResult:{total:0,ready:0,failed:0,pending:0};
   const effectsReady=Number(effects.total)>0&&Number(effects.pending)===0&&Number(effects.failed)===0&&Number(effects.ready)===Number(effects.total);
-  const soundEffects={...effects,status:effectsReady?'ready':(effects.status==='pending'||effects.status==='loading'?'loading':'incomplete'),requiredForEntry:false};
+  const soundEffects={...effects,status:effectsReady?'ready':(effects.status==='pending'||effects.status==='loading'?'loading':'incomplete'),requiredForEntry:true};
   const musicResults=Array.isArray(startupMusicPreloadResult)?startupMusicPreloadResult:[];
   const menuReady=!!(musicResults[0]&&musicResults[0].ready&&musicResults[0].readyState>=2);
   const gameplayReady=!!(musicResults[1]&&musicResults[1].ready&&musicResults[1].readyState>=2);
@@ -2614,51 +2614,41 @@ function updateWildlife(dt){
     audio_gate_end_at = html.find(audio_gate_end, audio_gate_start_at)
     if audio_gate_start_at < 0 or audio_gate_end_at <= audio_gate_start_at:
         raise SystemExit("No se encontró el bloque único de audio que debe pasar a segundo plano.")
-    audio_gate_replacement = """ setLoadingProgress(85,'Preparando el audio en segundo plano…');
- startupAudioPreload.then(async result=>{
-  if(result&&result.pending&&!result.failed){
-   console.info('La precarga inicial de sonido continúa; se reintenta sin bloquear la entrada.',result);
-   result=await NorseAudio.preloadAll(30000);
-  }
-  audioPreloadResult={...(result||{}),status:result&&result.pending>0?'incomplete':(result&&result.failed>0?'incomplete':'ready')};
-  recordStartupTask('Efectos de sonido',audioLoadStarted,performance.now(),audioPreloadResult.status==='ready'?'ready':'partial',audioPreloadResult);
+    audio_gate_replacement = """ setLoadingProgress(85,'Preparando efectos de sonido y bandas sonoras…');
+ try{
+  audioPreloadResult=await startupAudioPreload;
+  if(audioPreloadResult.pending&&!audioPreloadResult.failed)audioPreloadResult=await NorseAudio.preloadAll(30000);
+  if(!audioPreloadResult.total||audioPreloadResult.failed||audioPreloadResult.pending||audioPreloadResult.ready!==audioPreloadResult.total)throw new Error('Efectos de sonido incompletos: '+JSON.stringify(audioPreloadResult));
+  audioPreloadResult={...audioPreloadResult,status:'ready'};
+  recordStartupTask('Efectos de sonido',audioLoadStarted,performance.now(),'ready',audioPreloadResult);
+  const startupMusicStartedAt=performance.now();
+  const musicPreloadOutcome=await startupMusicPreload;
+  if(musicPreloadOutcome&&musicPreloadOutcome.error)throw musicPreloadOutcome.error;
+  startupMusicPreloadResult=Array.isArray(musicPreloadOutcome&&musicPreloadOutcome.results)?musicPreloadOutcome.results:[];
+  if(startupMusicPreloadResult.length!==2||startupMusicPreloadResult.some(item=>!item||!item.ready||item.readyState<2))throw new Error('Las dos bandas sonoras no están listas para reproducirse.');
+  recordStartupTask('Bandas sonoras streaming',startupMusicStartedAt,performance.now(),'ready',{menu:startupMusicPreloadResult[0],gameplay:startupMusicPreloadResult[1],decodedToAudioBuffer:false});
   publishStartupAudioReadiness();
-  console.info('Estado de efectos de sonido:',audioPreloadResult);
- }).catch(audioError=>{
-  audioPreloadResult={total:0,ready:0,failed:1,pending:0,status:'incomplete',message:String(audioError&&audioError.message||audioError)};
-  recordStartupTask('Efectos de sonido',audioLoadStarted,performance.now(),'partial',{message:audioPreloadResult.message});
+  console.info('Audio completo preparado antes de mostrar el mundo.',audioPreloadResult);
+ }catch(audioRequiredError){
+  audioPreloadResult={...(audioPreloadResult||{}),failed:Math.max(1,Number(audioPreloadResult&&audioPreloadResult.failed)||0),pending:0,status:'incomplete',message:String(audioRequiredError&&audioRequiredError.message||audioRequiredError)};
   publishStartupAudioReadiness();
-  console.warn('La precarga de audio continúa no disponible; la escena seguirá operativa:',audioError);
- });
- const startupMusicStartedAt=performance.now();
- startupMusicPreload.then(outcome=>{
-  if(outcome&&outcome.error){
-   const message=String(outcome.error&&outcome.error.message||outcome.error);
-   startupMusicPreloadResult=[
-    {label:'música del menú',ready:false,readyState:0,error:message},
-    {label:'música de partida',ready:false,readyState:0,error:message}
-   ];
-  }else startupMusicPreloadResult=Array.isArray(outcome&&outcome.results)?outcome.results:[];
-  const musicReady=startupMusicPreloadResult.length===2&&startupMusicPreloadResult.every(item=>item&&item.ready&&item.readyState>=2);
-  recordStartupTask('Bandas sonoras streaming',startupMusicStartedAt,performance.now(),musicReady?'ready':'partial',{results:startupMusicPreloadResult,decodedToAudioBuffer:false});
-  publishStartupAudioReadiness();
- });
- publishStartupAudioReadiness();
+  recordStartupTask('Audio obligatorio',audioLoadStarted,performance.now(),'failed',{message:audioPreloadResult.message});
+  throw new Error('RECURSO OBLIGATORIO: efectos de sonido y música · '+audioPreloadResult.message);
+ }
 """
-    html = html[:audio_gate_start_at] + audio_gate_replacement + html[audio_gate_end_at:]
     startup_gate_marker = " setLoadingProgress(98,'Comprobando que todo está listo…');"
     startup_gate_code = """ const startupResourceSnapshot={
   engineReady:!!(window.BABYLON&&window.BABYLON.Engine),
   gltfImporterReady:!!(window.BABYLON&&window.BABYLON.SceneLoader&&window.BABYLON.GLTFFileLoader),
   protagonistReady:!!realPlayerReady,
   npcRoster:window.__elSinNombreStartupNpcRoster||null,
-  fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'queued-after-entry',requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length,loadedGulls:ambientBirds.filter(b=>b.real).length},
+  fauna:{required:true,state:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'missing',requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length,loadedGulls:ambientBirds.filter(b=>b.real).length},
   soundEffects:audioPreloadResult,
   music:{results:startupMusicPreloadResult,menuReady:!!(startupMusicPreloadResult&&startupMusicPreloadResult[0]&&startupMusicPreloadResult[0].ready),gameplayReady:!!(startupMusicPreloadResult&&startupMusicPreloadResult[1]&&startupMusicPreloadResult[1].ready),streaming:true,decodedToAudioBuffer:false},
   scene:{status:sceneWarmupStatus,waitingItemsAfter:window.__elSinNombreStartupSceneWarmup&&window.__elSinNombreStartupSceneWarmup.waitingItemsAfter,meshes:scene&&scene.meshes?scene.meshes.length:0,firstFrameRendered:!!firstFrameRendered},
   coast:window.__ELSN_INITIAL_COAST_WARMUP__||null,
   frameDiagnostics:window.__ELSN_FRAME_DIAGNOSTICS__&&window.__ELSN_FRAME_DIAGNOSTICS__.snapshot?window.__ELSN_FRAME_DIAGNOSTICS__.snapshot():null,
-  world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,profile:activeGraphicsProfile}
+  world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,grassIslandsPrebuilt:window.__ELSN_PREBUILT_GRASS_ISLANDS__||0,profile:activeGraphicsProfile}
  };
  const startupResourceFailures=[];
  if(!coastalReferenceMode){
@@ -2697,7 +2687,7 @@ function updateWildlife(dt){
     )
     startup_gate_code = startup_gate_code.replace(
         "  world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,profile:activeGraphicsProfile}\n };",
-        "  world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,profile:activeGraphicsProfile},\n  audioRequiredForEntry:false\n };",
+        "  world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,profile:activeGraphicsProfile},\n  audioRequiredForEntry:true,\n  noDeferredWorldContent:true\n };",
         1,
     )
     startup_gate_code = startup_gate_code.replace(
@@ -2715,8 +2705,8 @@ function updateWildlife(dt){
         "window.__ELSN_STARTUP_RESOURCE_GATE__={ready:startupResourceFailures.length===0,checkedAt:new Date().toISOString(),resources:startupResourceSnapshot,failures:startupResourceFailures,coastalReferenceMode:!!coastalReferenceMode,startupTimeline:getStartupTimelineSnapshot()};",
         1,
     )
-    if "audioRequiredForEntry:false" not in startup_gate_code or "startupTimeline:getStartupTimelineSnapshot()" not in startup_gate_code or "soundEffects:audioReadiness.soundEffects" not in startup_gate_code or "music:audioReadiness.music" not in startup_gate_code:
-        raise SystemExit("No se pudo preparar la telemetría de arranque y el audio no bloqueante.")
+    if "audioRequiredForEntry:true" not in startup_gate_code or "startupTimeline:getStartupTimelineSnapshot()" not in startup_gate_code or "soundEffects:audioReadiness.soundEffects" not in startup_gate_code or "music:audioReadiness.music" not in startup_gate_code:
+        raise SystemExit("No se pudo preparar la telemetría de arranque y el audio obligatorio.")
     if html.count(startup_gate_marker) != 1:
         raise SystemExit("No se encontró el punto único para la barrera final de recursos.")
     html = html.replace(startup_gate_marker, startup_gate_code+startup_gate_marker, 1)
