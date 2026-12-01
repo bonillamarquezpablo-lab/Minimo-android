@@ -15,9 +15,28 @@ assert.ok(serviceWorker.includes('"./assets/vendor/babylon.js"') &&
   serviceWorker.includes('"./assets/vendor/babylonjs.loaders.min.js"') &&
   serviceWorker.includes('"./assets/vendor/meshopt_decoder.js"'),
   'The offline shell must precache Babylon core, glTF loader and meshopt.');
+assert.ok(serviceWorker.includes('"./scripts/npc-dialogue-core.js"') &&
+  serviceWorker.includes('"./scripts/npc-dialogue-runtime.js"') &&
+  serviceWorker.includes('url.pathname.endsWith("/scripts/npc-dialogue-core.js")') &&
+  serviceWorker.includes('url.pathname.endsWith("/scripts/npc-dialogue-runtime.js")'),
+  'The offline shell must precache and serve both NPC dialogue modules.');
+assert.ok(serviceWorker.includes('"./assets/asset-manifest.json"') &&
+  serviceWorker.includes('"./assets/audio/menu/winter_s_final_toll.mp3"') &&
+  serviceWorker.includes('"./assets/audio/gameplay/the_weight_of_empire.mp3"'),
+  'The asset manifest and both soundtrack tracks must be available from the offline shell cache.');
+const soundtrackShellRoute=serviceWorker.indexOf('if (url.pathname.endsWith("/assets/asset-manifest.json")');
+const genericAssetsRoute=serviceWorker.indexOf('if (url.pathname.includes("/assets/"))');
+assert.ok(soundtrackShellRoute>=0&&genericAssetsRoute>soundtrackShellRoute&&
+  serviceWorker.slice(soundtrackShellRoute,genericAssetsRoute).includes('cacheFirst(request, SHELL_CACHE)'),
+  'The offline manifest and soundtrack route must use SHELL_CACHE before generic assets.');
 assert.ok(serviceWorker.includes('url.pathname.endsWith("/assets/vendor/babylon.js")') &&
   serviceWorker.includes('cacheFirst(request, SHELL_CACHE)'),
   'Offline startup must resolve the engine from the service worker shell cache.');
+const runtimeShellRoute = serviceWorker.indexOf('if (url.pathname.includes("/assets/runtime/"))');
+const genericAssetRoute = serviceWorker.indexOf('if (url.pathname.includes("/assets/"))');
+assert.ok(runtimeShellRoute >= 0 && genericAssetRoute > runtimeShellRoute &&
+  serviceWorker.slice(runtimeShellRoute, genericAssetRoute).includes('cacheFirst(request, SHELL_CACHE)'),
+  'The generated main runtime is precached in SHELL_CACHE and must be served from there before generic /assets/ requests are routed to ASSET_CACHE.');
 assert.match(release, /Test runtime and offline Service Worker publication gate/);
 assert.match(release, /node scripts\/test_game_runtime_acceptance_contract\.cjs/);
 assert.match(release, /Validate the local HTTPS acceptance server/);
@@ -58,6 +77,23 @@ assert.ok(smoke.includes('manifest.instancingDiagnostics=instancingDiagnostics')
   smoke.includes('visibleRockInstances===instancingDiagnostics.rocks.instanceMeshes') &&
   smoke.includes('perTreeGlbClones===0'),
   'Real gameplay acceptance must verify visible shared tree/rock instances and parked immutable source templates with source-owned visibility preserved.');
+assert.ok(smoke.includes('manifest.requestFailures.push') &&
+  smoke.includes('const offlineFailureStart = manifest.requestFailures.length') &&
+  smoke.slice(smoke.indexOf("} else if (secureOrigin) {")).includes("const offlineFailureStart = manifest.requestFailures.length") &&
+  smoke.includes('manifest.offlineReload.offlineFailedRequests = manifest.requestFailures.slice(offlineFailureStart)'),
+  'Offline acceptance must preserve exact failed resource URLs and failure reasons, not only generic console messages.');
+assert.ok(smoke.includes("'./scripts/npc-dialogue-core.js'") &&
+  smoke.includes("'./scripts/npc-dialogue-runtime.js'") &&
+  smoke.includes("'./assets/asset-manifest.json'") &&
+  smoke.includes("'./assets/audio/menu/winter_s_final_toll.mp3'") &&
+  smoke.includes("'./assets/audio/gameplay/the_weight_of_empire.mp3'") &&
+  smoke.includes("'./assets/textures/sand-color.jpg'") &&
+  smoke.includes("'./assets/textures/sand-normal-gl.jpg'") &&
+  smoke.includes("'./assets/textures/sand-roughness.jpg'") &&
+  smoke.includes("'./assets/environmentSpecular.env'") &&
+  smoke.includes('manifest.offlineReload.requiredResources = offlineRequiredResources') &&
+  smoke.includes('offlineRequiredResources.every(item => item.ok && item.status === 200)'),
+  'The full offline restart must prove the dialogue modules, generated manifest and both soundtrack files are served successfully.');
 assert.ok(smoke.includes("process.env.PLAYER_TEST_SKIP_OFFLINE_FULL_RESTART === 'true'") &&
   smoke.includes("mode: 'offline-service-worker-cache-smoke'") &&
   smoke.includes('const assetProbe = assetKeys.find') &&

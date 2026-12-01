@@ -73,7 +73,7 @@ const titleVersion=indexHtml.split('Capítulo I: Un hombre sin tierra · ')[1]?.
 const buildVersion=buildSite.split('USER_AGENT = "EL-SIN-NOMBRE-WebBuild/')[1]?.split(' ')[0];
 const shellVersion=serviceWorker.split('const SHELL_CACHE = "el-sin-nombre-shell-')[1]?.split('"')[0];
 
-assert.equal(expectedVersion,"0.6.366","The release validator must target the packaged 0.6.366 release.");
+assert.equal(expectedVersion,"0.6.369","The release validator must target the packaged 0.6.369 release.");
 assert.ok(indexHtml.includes("meshes.forEach(mesh=>{mesh.isPickable=false;mesh.receiveShadows=true;mesh.alwaysSelectAsActiveMesh=!!(mesh.skeleton||Number(mesh.numBoneInfluencers)>0);});"),
   "The published HTML must preserve frustum bypass on skinned fauna meshes after all setup passes.");
 assert.ok(buildSite.includes("mature-scots-pine-tree.glb") &&
@@ -144,8 +144,15 @@ assert.ok(shellVersion===expectedVersion||shellVersion.startsWith(expectedVersio
 assert.ok(serviceWorker.includes('"./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7"') &&
   buildSite.includes('npc-village-brain-core.js?v=0.6.356-npcbrain7'),
   "The NPC brain must use the same versioned URL in the generated page and the service-worker shell cache.");
+assert.ok(indexHtml.includes('<script src="./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7"></script>'),
+  "The village brain must load synchronously before the inline game bootstrap and use the service-worker cache URL.");
+assert.ok(indexHtml.includes("brainState:window.ELSN_NPC_VILLAGE_BRAIN?.createState(parts.name,n,0)||null") &&
+  !indexHtml.includes("createState(parts.name,n,elapsed)"),
+  "Civilian brain state must initialize without reading the game clock before its lexical initialization.");
+assert.ok(validator.includes("brain_script_tags") && validator.includes("cargar una sola copia versionada del cerebro NPC"),
+  "Release validation must accept the early synchronous brain script without requiring a duplicate deferred tag.");
 assert.match(buildSite,/if game_version != "0\.6\.274"/,"The build must only promote the known 0.6.274 source.");
-assert.match(buildSite,/html = html\.replace\("0\.6\.274", "0\.6\.366"\)/,"The build must promote every visible source version to 0.6.366.");
+assert.match(buildSite,/html = html\.replace\("0\.6\.274", "0\.6\.369"\)/,"The build must promote every visible source version to 0.6.369.");
 assert.ok(buildSite.includes("qualityDprCurrent=qualityDpr") && buildSite.includes("qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)") && buildSite.includes("qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)") && buildSite.includes("physicalPixelCoveragePct") && buildSite.includes("window.__ELSN_RENDER_RESOLUTION=()=>{"),"Quality must retain native panel DPR with no automatic downscale during gameplay.");
 const qualityAdaptiveCode=buildSite.split('quality_adaptive_code = r"""')[1]?.split('"""')[0]||"";
 assert.ok(qualityAdaptiveCode.includes("qualityRuntimeAdaptiveActive=false") && qualityAdaptiveCode.includes("const qualityDprAdaptiveFloor=qualityDpr;") && qualityAdaptiveCode.includes("gpu-pressure-native-resolution-preserved") && qualityAdaptiveCode.includes("cpu-bound-native-resolution-preserved") && qualityAdaptiveCode.includes("headroom-recovery"),"Normal gameplay must preserve native resolution and classify CPU/GPU pressure without automatic quality reduction.");
@@ -182,7 +189,7 @@ assert.ok(buildSite.includes("reflectionFilteredMeshCount") && buildSite.include
 assert.ok(buildSite.includes("renderPipeline.sharpen.edgeAmount=.34") && buildSite.includes("renderPipeline.samples=Math.max(1,Math.min(qualityLabEnabled?qualityLabRequestedMsaa:(isTouchDevice?(highHeadroomQualityMobile?2:1):4),maxSamples))"),"Mobile quality uses native 2x MSAA and restrained sharpening.");
 assert.ok(buildSite.includes("nordicWaterMirror.refreshRate=isTouchDevice?12:8"),"Mobile water reflections must be throttled to protect frame time.");
 assert.ok(buildSite.includes("highHeadroomQualityMobile,reportedMemory"),"The atmosphere system must receive the detected flagship GPU tier.");
-assert.ok(buildSite.includes('game_version = version_match.group(1).strip()') && buildSite.includes('html = html.replace("0.6.274", "0.6.366")'),"After validating the source build marker, the builder must promote the packaged release version to 0.6.366.");
+assert.ok(buildSite.includes('game_version = version_match.group(1).strip()') && buildSite.includes('html = html.replace("0.6.274", "0.6.369")'),"After validating the source build marker, the builder must promote the packaged release version to 0.6.369.");
 assert.match(deployWorkflow,/group: github-pages-\$\{\{ github\.ref \}\}/,"Pages deployments must be serialized per branch.");
 assert.match(deployWorkflow,/uses: actions\/deploy-pages@v5/,"The release must publish through native GitHub Pages.");
 assert.ok(!indexHtml.includes('0.6.256'),"Visible HUD and runtime logs must not report an obsolete build.");
@@ -214,7 +221,7 @@ const sessionRecorder=fs.readFileSync('scripts/game-session-recorder.js','utf8')
 assert.ok(buildSite.includes('meshSelectionDynamicFrustumEnabled:spatialSelectionStats.dynamicFilterEnabled') && sessionRecorder.includes('meshSelectionDynamicFrustumEnabled: runtime.meshSelectionDynamicFrustumEnabled === true'),"The published match report must state whether dynamic frustum filtering is genuinely enabled.");
 assert.ok(buildSite.includes('meshSelectionDynamicSamplesByReason:spatialSelectionStats.dynamicSampleNamesByReason') && sessionRecorder.includes('meshSelectionDynamicSamplesByReason: runtime.meshSelectionDynamicSamplesByReason || null'),"Reports must preserve the reason and parent-chain evidence for dynamic selection.");
 assert.ok(buildSite.includes('meshSelectionDynamicFrustumEnabled:spatialSelectionStats.dynamicFilterEnabled') && buildSite.includes('scene.getActiveMeshCandidates=()=>{') && buildSite.includes('spatialSelectionStats.dynamicFilterEnabled=installSpatialDynamicCandidateFilter();'),"The release must publish the supported scene candidate-provider integration and its live status.");
-assert.ok(buildSite.includes('mesh.computeWorldMatrix()') && buildSite.includes('mesh.isInFrustum(scene.frustumPlanes)') && buildSite.includes('mesh.alwaysSelectAsActiveMesh'),"Dynamic culling must update world bounds, honor forced-active meshes and retain fail-open safeguards.");
+assert.ok(buildSite.includes('mesh.computeWorldMatrix()') && buildSite.includes('mesh.isInFrustum(frustumPlanes)') && buildSite.includes('mesh.alwaysSelectAsActiveMesh'),"Dynamic culling must update world bounds, honor forced-active meshes and retain fail-open safeguards.");
 assert.ok(sessionRecorder.includes('meshSelectionDynamicFilterCulledPeak: number(runtime.meshSelectionDynamicFilterCulledPeak)') && sessionRecorder.includes('meshSelectionDynamicFilterMaxMs: number(runtime.meshSelectionDynamicFilterMaxMs)'),"Saved match reports must expose filter effectiveness and CPU cost.");
 const sessionIdleTest=fs.readFileSync('scripts/test_session_recorder_idle_contract.cjs','utf8');
 assert.ok(sessionRecorder.includes('elsn-game-session-recovery-v1') && sessionRecorder.includes('writeRecoverySnapshot(current)'),"Mobile sessions must have a synchronous emergency report before asynchronous pagehide persistence.");
@@ -232,8 +239,9 @@ assert.ok(sessionRecorder.includes("window.top !== window.self"),"Embedded Inspe
 assert.ok(sessionRecorder.includes("buildSessionSummary") && sessionRecorder.includes("probableBottleneck"),"Completed match reports must summarize FPS, frame-time and CPU/GPU bottleneck evidence.");
 assert.ok(sessionRecorder.includes("queueIdleSample") && sessionRecorder.includes("requestIdleCallback") && sessionRecorder.includes("longtask"),"Telemetry must defer heavy reads until idle and capture browser long tasks.");
 assert.ok(sessionRecorder.includes("drawCallsObservedDelta") && sessionRecorder.includes("semantics-unverified") && sessionRecorder.includes("diagnosticsReadMs") && sessionRecorder.includes("longTaskObserverSupported") && sessionRecorder.includes("recordPerformanceAnomaly") && sessionRecorder.includes("runtimeErrors") && sessionIdleTest.includes("session recorder idle-performance contract"),"Reports must capture anomaly windows and runtime/resource failures while preserving telemetry safeguards.");
-assert.ok(sessionRecorder.includes("captureFinalWorldInspection") && sessionRecorder.includes("terrainObjects"),"Completed match reports must retain the final terrain-object audit and coordinates.");
-assert.ok(sessionRecorder.includes("maxMeshes: 10000"),"The final world audit must request the complete bounded scene inventory.");
+assert.ok(sessionRecorder.includes("captureFinalWorldInspection") && sessionRecorder.includes("terrainObjects") && sessionRecorder.includes("__ELSN_CAPTURE_SESSION_WORLD_INSPECTION__"),"The detailed terrain-object audit and coordinates must remain available through an explicit Inspector action.");
+assert.ok(sessionRecorder.includes("Math.min(3000") && sessionRecorder.includes("Math.min(250") && sessionRecorder.includes("mode: \"on-demand-only\""),"The manual world audit must be bounded and must not run automatically at match end.");
+assert.ok(sessionRecorder.includes("reportingImpact") && sessionRecorder.includes("framePacing") && sessionRecorder.includes("perFrameHooks: 0"),"The saved report must describe frame-budget compliance and prove that the recorder has no per-frame sampling hook.");
 const inspectorReports=fs.readFileSync('inspector/npc-agents.js','utf8');
 assert.ok(inspectorReports.includes("Ver informe técnico y coordenadas"),"Inspector Center must expose the saved report and terrain-coordinate evidence.");
 assert.ok(inspectorReports.includes("incidentList") && inspectorReports.includes("worstSamples") && inspectorReports.includes("anomalyEvents"),"Inspector Center must expose grouped performance incidents, worst windows and diagnostic context.");
@@ -248,7 +256,7 @@ assert.ok(unifiedRecorder.includes('largestVisibleMeshes') && unifiedRecorder.in
 assert.ok(unifiedRecorder.includes('compactActors') && unifiedRecorder.includes('pendingCount: number(textures.pendingCount)'),"Completed match reports must retain compact NPC, animation and texture-readiness evidence.");
 assert.ok(unifiedInspector.includes('function renderWorldEvidence(world)') && unifiedInspector.includes('function renderCorrelations(report, values)'),"The unified report must explain world geometry and cross-correlate performance evidence.");
 assert.ok(unifiedInspector.includes('function reportComparison(current, previous)') && unifiedInspector.includes('reports[1]||null'),"The unified report must compare the latest session with the previous saved session.");
-assert.ok(unifiedInspectorHtml.includes('unified-workbench.css?v=8') && unifiedInspectorHtml.includes('unified-workbench.js?v=11'),"The Inspector Center must load the updated integrated workbench assets.");
+assert.ok(unifiedInspectorHtml.includes('unified-workbench.css?v=8') && unifiedInspectorHtml.includes('unified-workbench.js?v=12'),"The Inspector Center must load the updated integrated workbench assets.");
 assert.ok(unifiedInspectorCss.includes('.wb-evidence-list') && unifiedInspectorCss.includes('.wb-evidence-row'),"World evidence and session comparisons must use readable compact layouts.");
 
 const npcCoreWithIntelligence=fs.readFileSync('scripts/npc-agent-core.js','utf8');
@@ -262,7 +270,7 @@ assert.ok(unifiedInspector.includes('La patrulla utilizó') || npcCoreWithIntell
 assert.ok(unifiedInspector.includes('function buildSpecialistIntelligence(report, rememberResults, historicalReports)') && unifiedInspector.includes('api.remember'),"Session diagnoses must be connected to persistent specialist memory.");
 assert.ok(unifiedInspector.includes('renderSpecialistIntelligence(intelligence)') && unifiedInspector.includes('wbSpecialistCards'),"The unified session report must show the four specialists in a plain-language panel.");
 assert.ok(npcCoreWithIntelligence.includes('automaticWorldChanges: false') && npcCoreWithIntelligence.includes('automaticCodeChanges: false'),"Local autonomy must remain read-only until a repair is explicitly approved.");
-assert.ok(unifiedInspectorHtml.includes('unified-workbench.css?v=8') && unifiedInspectorHtml.includes('unified-workbench.js?v=11'),"The specialist report must load the current uncached workbench assets.");
+assert.ok(unifiedInspectorHtml.includes('unified-workbench.css?v=8') && unifiedInspectorHtml.includes('unified-workbench.js?v=12'),"The specialist report must load the current uncached workbench assets.");
 assert.ok(unifiedInspectorCss.includes('.wb-specialist-grid') && unifiedInspectorCss.includes('.wb-specialist-location'),"Specialist findings and measured world coordinates must be readable on mobile.");
 
 new (require('node:vm').Script)(unifiedInspector,{filename:'inspector/unified-workbench.js'});
@@ -274,7 +282,7 @@ assert.ok(buildSite.includes('visualBodyLocalPosition:visualBody.position.clone(
 assert.ok(buildSite.includes('combat_damage_replacement') && buildSite.includes('enemy_ai_alive_replacement'), 'Dead logical combat entities cannot retain damage authority.');
 console.log('OK: release validator, HUD, service worker, build and deployment use one synchronized version.');
 
-assert.ok(expectedVersion==="0.6.366" && buildSite.includes('html = html.replace("0.6.274", "0.6.366")'), "The correction package must be release 0.6.366.");
+assert.ok(expectedVersion==="0.6.369" && buildSite.includes('html = html.replace("0.6.274", "0.6.369")'), "The correction package must be release 0.6.369.");
 assert.ok(buildSite.includes("updateAmbientGullFlight(now,'scene-observer');") &&
   buildSite.includes('scene.onBeforeRenderObservable.add') &&
   buildSite.includes("gull_render_fallback_marker = \"const performanceAuditActive=perfAuditScenario!=='sin seleccionar'") &&
@@ -284,7 +292,14 @@ assert.ok(buildSite.includes("updateAmbientGullFlight(now,'scene-observer');") &
   buildSite.includes('wingUpdateErrors:Number(gullFlightRenderState.wingUpdateErrors)||0'),
   "The flock must update after Babylon animation evaluation and recover through the transformed engine render loop if the observer is skipped.");
 assert.ok(buildSite.includes('warrior_attach_replacement') && buildSite.includes('RealCastawayStickBranch') && buildSite.includes("function updateAmbientGullFlight(nowSeconds,updateSource='scene-observer'){") && buildSite.includes('window.__ELSN_GULL_FLIGHT_RENDER__') && buildSite.includes("recoverGullWorldHierarchy(b)") && buildSite.includes("if(typeof node.setEnabled==='function'&&!node.isEnabled())node.setEnabled(true);") && buildSite.includes('b.flightUpdateTicks=(Number(b.flightUpdateTicks)||0)+1;') && buildSite.includes('window.getGameVisualActorDiagnostics'), "The release must include the club, warrior and gull fixes, continuous gull visibility recovery, and read-only acceptance diagnostics.");
-assert.ok(serviceWorker.includes("el-sin-nombre-shell-0.6.366-npcbrain7-diag8") && serviceWorker.includes("npc-village-brain-core.js?v=0.6.356-npcbrain7"), "The new shell cache must not reuse the previous NPC brain module entry.");
+assert.ok(serviceWorker.includes("el-sin-nombre-shell-0.6.369-npcbrain7-report10") && serviceWorker.includes("npc-village-brain-core.js?v=0.6.356-npcbrain7"), "The new shell cache must not reuse the previous NPC brain module entry.");
+assert.ok(buildSite.includes('runtime_asset_relative = f"assets/runtime/el-sin-nombre-runtime-{game_version}.js"') &&
+  buildSite.includes('<script defer src="./{runtime_asset_relative}" fetchpriority="high"></script>') &&
+  buildSite.includes('<link rel="preload" as="script" href="./{runtime_asset_relative}" fetchpriority="high">'),
+  "The main game runtime must be externalized as a preloaded deferred script, not left as a parser-blocking inline megascript.");
+assert.ok(serviceWorker.includes("./assets/runtime/el-sin-nombre-runtime-0.6.369.js"),
+  "The offline shell must cache the separately versioned main game runtime.");
+
 assert.ok(serviceWorker.includes('"./assets/vendor/babylon.js"') && serviceWorker.includes('"./assets/vendor/babylonjs.loaders.min.js"') && serviceWorker.includes('"./assets/vendor/meshopt_decoder.js"'),
   "The shell install must pre-cache Babylon, the glTF loader and meshopt so offline reload can boot.");
 assert.ok(serviceWorker.includes('url.pathname.endsWith("/assets/vendor/babylon.js")') && serviceWorker.includes('cacheFirst(request, SHELL_CACHE)'),

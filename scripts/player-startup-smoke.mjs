@@ -41,6 +41,7 @@ const manifest = {
   finalState: null,
   glbResponses: [],
   glbFailures: [],
+  requestFailures: [],
   consoleErrors: [],
   pageErrors: [],
   failure: null
@@ -229,6 +230,7 @@ async function main() {
         }
       });
       target.on('requestfailed', request => {
+        manifest.requestFailures.push({url:request.url(),failure:request.failure()?.errorText||'unknown request failure',at:Number(performance.now().toFixed(1))});
         if (/\.glb(?:$|[?#])/i.test(request.url())) {
           manifest.glbFailures.push({
             url: request.url(),
@@ -1536,6 +1538,27 @@ async function main() {
       resources:manifest.postEntryAudit.resources.filter(item=>!isPlannedFaunaGlb(item.name))
     };
     manifest.postEntryAudit.unexpected=unexpectedPostEntry;
+    const entryAt=Number(manifest.postEntryAudit.entryAt);
+    assert.ok(Number.isFinite(entryAt)&&entryAt>0,'El auditor debe registrar el instante exacto de entrada a la partida.');
+    const earlyFaunaWork={
+      calls:manifest.postEntryAudit.calls.filter(item=>isPlannedFaunaGlb(item.value)&&Number.isFinite(item.at)&&item.at>=entryAt&&item.at-entryAt<30000),
+      network:manifest.postEntryAudit.network.filter(item=>isPlannedFaunaGlb(item.value)&&Number.isFinite(item.at)&&item.at>=entryAt&&item.at-entryAt<30000),
+      resources:manifest.postEntryAudit.resources.filter(item=>isPlannedFaunaGlb(item.name)&&Number.isFinite(item.startTime)&&item.startTime>=entryAt&&item.startTime-entryAt<30000)
+    };
+    manifest.postEntryAudit.earlyFaunaWork=earlyFaunaWork;
+    assert.deepEqual(earlyFaunaWork,{calls:[],network:[],resources:[]},
+      'La fauna ambiental no debe importar ni descargar GLB durante los primeros 30 segundos de partida: '+JSON.stringify(earlyFaunaWork));
+    const startupHudAfterEntry=await page.evaluate(()=>{
+      const panel=document.getElementById('elsnStartupProgressPanel');
+      return {
+        gameRunning:document.body.classList.contains('game-running'),
+        panelCount:panel?1:0,
+        panelVisible:!!panel&&getComputedStyle(panel).display!=='none'&&getComputedStyle(panel).visibility!=='hidden'&&Number(getComputedStyle(panel).opacity||1)>0
+      };
+    });
+    manifest.startupHudAfterEntry=startupHudAfterEntry;
+    assert.deepEqual(startupHudAfterEntry,{gameRunning:true,panelCount:0,panelVisible:false},
+      'La barra cinematográfica de arranque debe desaparecer por completo al entrar y no reaparecer en la partida.');
     assert.equal(unexpectedPostEntry.calls.length,0,
       'Se invocó un importador no perteneciente a la fauna ambiental después de entrar: ' + JSON.stringify(unexpectedPostEntry.calls));
     assert.equal(unexpectedPostEntry.network.length,0,
@@ -1605,14 +1628,20 @@ async function main() {
           getComputedStyle(element).display !== 'none' &&
           getComputedStyle(element).visibility !== 'hidden';
         const identityVisible = visible(identity) && identity?.getAttribute('aria-hidden') !== 'true';
+        const intro = document.getElementById('intro');
+        const campaignOptions = document.getElementById('campaignOptions');
+        const campaignReady = document.body.classList.contains('intro-open') &&
+          visible(intro) && intro?.getAttribute('aria-hidden') !== 'true' && visible(campaignOptions);
         const booting = document.body.classList.contains('booting') ||
           (visible(loading) && !document.body.classList.contains('boot-failed'));
-        return identityVisible || booting || document.body.classList.contains('boot-failed');
+        return identityVisible || booting || campaignReady || document.body.classList.contains('boot-failed');
       }, undefined, { timeout: 30000, polling: 50 });
       const cachedPreflightState = await page.evaluate(() => {
         const identity = document.getElementById('identitySetup');
         const loading = document.getElementById('loading');
         const continueButton = document.getElementById('continueUnnamed');
+        const intro = document.getElementById('intro');
+        const campaignOptions = document.getElementById('campaignOptions');
         const visible = element => !!element &&
           getComputedStyle(element).display !== 'none' &&
           getComputedStyle(element).visibility !== 'hidden';
@@ -1620,6 +1649,8 @@ async function main() {
           bodyClass: document.body.className,
           identityVisible: visible(identity) && identity?.getAttribute('aria-hidden') !== 'true',
           continueUnnamedVisible: visible(continueButton),
+          campaignReady: document.body.classList.contains('intro-open') &&
+            visible(intro) && intro?.getAttribute('aria-hidden') !== 'true' && visible(campaignOptions),
           booting: document.body.classList.contains('booting') || visible(loading),
           bootFailed: document.body.classList.contains('boot-failed'),
           identityStored: localStorage.getItem('el-sin-nombre-identity-main-v1') !== null
@@ -1640,8 +1671,10 @@ async function main() {
         manifest.cachedIdentityFlow = 'first-run-anonymous';
       } else if (cachedPreflightState.booting) {
         manifest.cachedIdentityFlow = 'returning-player-auto-boot';
+      } else if (cachedPreflightState.campaignReady) {
+        manifest.cachedIdentityFlow = 'returning-player-campaign-ready';
       } else {
-        throw new Error('El segundo arranque no coincide con primera partida ni jugador guardado: ' +
+        throw new Error('El segundo arranque no coincide con identidad nueva, carga activa ni selector preparado: ' +
           JSON.stringify(cachedPreflightState));
       }
       const cachedBarrierStartedAt = performance.now();
@@ -1699,6 +1732,7 @@ async function main() {
 
     if (secureOrigin && process.env.PLAYER_TEST_SKIP_OFFLINE_FULL_RESTART === 'true') {
       const offlineStartedAt = performance.now();
+      const offlineFailureStart = manifest.requestFailures.length;
       await context.setOffline(true);
       const cacheCheck = await page.evaluate(async () => {
         const cacheNames = await caches.keys();
@@ -1752,6 +1786,7 @@ async function main() {
       await context.setOffline(false);
     } else if (secureOrigin) {
       const offlineStartedAt = performance.now();
+      const offlineFailureStart = manifest.requestFailures.length;
       manifest.offlineReload = { enabled: true, navigation: 'pending', worldReady: false };
       await context.setOffline(true);
       // Do not reload the gameplay tab in place: its renderer may still be busy with the
@@ -1813,15 +1848,21 @@ async function main() {
           getComputedStyle(element).display !== 'none' &&
           getComputedStyle(element).visibility !== 'hidden';
         const identityVisible = visible(identity) && identity?.getAttribute('aria-hidden') !== 'true';
+        const intro = document.getElementById('intro');
+        const campaignOptions = document.getElementById('campaignOptions');
+        const campaignReady = document.body.classList.contains('intro-open') &&
+          visible(intro) && intro?.getAttribute('aria-hidden') !== 'true' && visible(campaignOptions);
         const booting = document.body.classList.contains('booting') ||
           (visible(loading) && !document.body.classList.contains('boot-failed'));
-        return identityVisible || booting || document.body.classList.contains('boot-failed');
+        return identityVisible || booting || campaignReady || document.body.classList.contains('boot-failed');
       }, undefined, { timeout: 30000, polling: 100 });
 
       const offlinePreflight = await page.evaluate(() => {
         const identity = document.getElementById('identitySetup');
         const loading = document.getElementById('loading');
         const continueButton = document.getElementById('continueUnnamed');
+        const intro = document.getElementById('intro');
+        const campaignOptions = document.getElementById('campaignOptions');
         const visible = element => !!element &&
           getComputedStyle(element).display !== 'none' &&
           getComputedStyle(element).visibility !== 'hidden';
@@ -1829,6 +1870,10 @@ async function main() {
           bodyClass: document.body.className,
           identityVisible: visible(identity) && identity?.getAttribute('aria-hidden') !== 'true',
           continueUnnamedVisible: visible(continueButton),
+          campaignReady: document.body.classList.contains('intro-open') &&
+            visible(intro) && intro?.getAttribute('aria-hidden') !== 'true' && visible(campaignOptions),
+          worldReady: window.__elSinNombreStartupSmoke?.worldReady === true,
+          playerModelReady: window.__ELSN_PLAYER_STARTUP_SMOKE__?.state?.().modelReady === true,
           booting: document.body.classList.contains('booting') || visible(loading),
           bootFailed: document.body.classList.contains('boot-failed'),
           identityStored: localStorage.getItem('el-sin-nombre-identity-main-v1') !== null
@@ -1843,8 +1888,8 @@ async function main() {
       }
       if (offlinePreflight.identityVisible && offlinePreflight.continueUnnamedVisible) {
         await page.locator('#continueUnnamed').click({ timeout: 15000 });
-      } else if (!offlinePreflight.booting) {
-        throw new Error('El arranque offline no coincide con identidad nueva ni jugador guardado: ' +
+      } else if (!offlinePreflight.booting && !offlinePreflight.campaignReady) {
+        throw new Error('El arranque offline no coincide con identidad nueva, carga activa ni selector de campaña preparado: ' +
           JSON.stringify(offlinePreflight));
       }
 
@@ -1903,10 +1948,35 @@ async function main() {
         entry.name.startsWith('el-sin-nombre-assets-'));
       assert.ok(offlineAssetCache && offlineAssetCache.entries > 0,
         'La caché de recursos desapareció en el reinicio offline.');
+      const offlineRequiredResources = await page.evaluate(async () => {
+        const paths = [
+          './scripts/npc-dialogue-core.js',
+          './scripts/npc-dialogue-runtime.js',
+          './assets/asset-manifest.json',
+          './assets/audio/menu/winter_s_final_toll.mp3',
+          './assets/audio/gameplay/the_weight_of_empire.mp3',
+          './assets/textures/sand-color.jpg',
+          './assets/textures/sand-normal-gl.jpg',
+          './assets/textures/sand-roughness.jpg',
+          './assets/environmentSpecular.env'
+        ];
+        return Promise.all(paths.map(async path => {
+          try {
+            const response = await fetch(new URL(path, location.href).toString(), { cache: 'no-store' });
+            return { path, status: response.status, ok: response.ok, bytes: Number(response.headers.get('content-length')) || null };
+          } catch (error) {
+            return { path, status: 0, ok: false, error: String(error && error.message || error) };
+          }
+        }));
+      });
+      manifest.offlineReload.requiredResources = offlineRequiredResources;
+      assert.ok(offlineRequiredResources.every(item => item.ok && item.status === 200),
+        'Faltan recursos del diálogo NPC, manifiesto o bandas sonoras en la caché offline: ' + JSON.stringify(offlineRequiredResources));
       manifest.offlineReload.worldReady = true;
       manifest.offlineReload.durationMs = Number((performance.now() - offlineStartedAt).toFixed(1));
       manifest.offlineReload.bodyClass = await page.locator('body').getAttribute('class');
       manifest.offlineReload.offlineConsoleErrors = manifest.consoleErrors.slice();
+      manifest.offlineReload.offlineFailedRequests = manifest.requestFailures.slice(offlineFailureStart);
       manifest.offlineReload.pageErrors = manifest.pageErrors.slice();
       assert.equal(manifest.pageErrors.length, 0,
         'Errores JavaScript tras el reinicio offline: ' + manifest.pageErrors.join(' | '));

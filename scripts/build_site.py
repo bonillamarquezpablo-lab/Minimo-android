@@ -1413,21 +1413,15 @@ def main() -> None:
     forest_planting_marker = " land.forEach((is,idx)=>{"
     if html.count(forest_planting_marker) != 1:
         raise SystemExit("No se encontró el único bloque de plantación de árboles del archipiélago.")
-    html = html.replace(forest_planting_marker, " await loadForestTreeTemplates();\n const forestPlantingStartedAt=performance.now();\n for(let idx=0;idx<land.length;idx++){const is=land[idx];", 1)
+    html = html.replace(forest_planting_marker, " await loadForestTreeTemplates();\n const forestPlantingStartedAt=performance.now(),forestPlantSliceStartedAt={value:performance.now()};\n for(let idx=0;idx<land.length;idx++){const is=land[idx];", 1)
     tree_push_marker = "trees.push(createTree(x,z,rand(.78,1.12)));"
-    tree_plant_iteration_marker = "  for(let i=0;i<count;i++){\n   const p=sampleGroundPoint(is,4.4,.70,.22,.82);"
-    tree_plant_iteration_replacement = "  for(let i=0;i<count;i++){\n   if((i&1)===0)await new Promise(resolve=>requestAnimationFrame(resolve));\n   const p=sampleGroundPoint(is,4.4,.70,.22,.82);"
-    if html.count(tree_plant_iteration_marker) != 1:
-        raise SystemExit("No se encontró el único bucle de plantación de árboles.")
-    html = html.replace(tree_plant_iteration_marker,tree_plant_iteration_replacement,1)
-
-    tree_push_replacement = "const plantedTree=createTree(x,z,rand(.78,1.12));if(plantedTree)trees.push(plantedTree);await new Promise(resolve=>requestAnimationFrame(resolve));"
+    tree_push_replacement = "const plantedTree=createTree(x,z,rand(.78,1.12));if(plantedTree)trees.push(plantedTree);if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await new Promise(resolve=>requestAnimationFrame(resolve));forestPlantSliceStartedAt.value=performance.now();}"
     if html.count(tree_push_marker) != 1:
         raise SystemExit("No se encontró el único punto de inserción de árboles del archipiélago.")
     html = html.replace(tree_push_marker,tree_push_replacement,1)
 
     forest_loop_end_marker = "   rocks.push(createRock(x,z));\n  }\n });\n // A recognisable longship"
-    forest_loop_end_replacement = "   const placedRock=createRock(x,z);if(placedRock)rocks.push(placedRock);\n   if((i&3)===3)await new Promise(resolve=>requestAnimationFrame(resolve));\n  }\n  await new Promise(resolve=>requestAnimationFrame(resolve));\n }\n recordStartupTask('Plantación inicial de bosque',forestPlantingStartedAt,performance.now(),'ready',{...forestTreeSpacingStats,treeCount:trees.length,rockPlacement:mineableRockPlacementStats});\n // A recognisable longship"
+    forest_loop_end_replacement = "   const placedRock=createRock(x,z);if(placedRock)rocks.push(placedRock);\n   if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await new Promise(resolve=>requestAnimationFrame(resolve));forestPlantSliceStartedAt.value=performance.now();}\n  }\n  if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await new Promise(resolve=>requestAnimationFrame(resolve));forestPlantSliceStartedAt.value=performance.now();}\n }\n recordStartupTask('Plantación inicial de bosque',forestPlantingStartedAt,performance.now(),'ready',{...forestTreeSpacingStats,treeCount:trees.length,rockPlacement:mineableRockPlacementStats});\n // A recognisable longship"
     if html.count(forest_loop_end_marker) != 1:
         raise SystemExit("No se encontró el cierre único de la generación forestal.")
     html = html.replace(forest_loop_end_marker,forest_loop_end_replacement,1)
@@ -1488,6 +1482,7 @@ function ensureStartupProgressPanel(){
   '#elsnStartupProgressPanel .elsn-sp-segment.is-done{background:rgba(207,171,111,.66)}',
   '#elsnStartupProgressPanel .elsn-sp-segment.is-active{background:#efd09b;box-shadow:0 0 9px rgba(239,208,155,.45)}',
   '#loading .loadBottom{display:none!important}',
+  'body.game-running #elsnStartupProgressPanel{display:none!important;visibility:hidden!important;opacity:0!important}',
   '@media(max-width:480px){#elsnStartupProgressPanel .elsn-sp-content{padding:14px 22px calc(15px + env(safe-area-inset-bottom,0px))}#elsnStartupProgressPanel .elsn-sp-brand{margin-bottom:8px;font-size:8px;letter-spacing:.19em}#elsnStartupProgressPanel .elsn-sp-heading{margin-bottom:8px}#elsnStartupProgressPanel .elsn-sp-stage{font-size:23px}#elsnStartupProgressPanel .elsn-sp-percent{font-size:18px}#elsnStartupProgressPanel .elsn-sp-footer{margin-top:8px;font-size:10px}#elsnStartupProgressPanel .elsn-sp-segments{margin-top:10px;gap:4px}}',
   '@media(prefers-reduced-motion:reduce){#elsnStartupProgressPanel .elsn-sp-fill,#elsnStartupProgressPanel .elsn-sp-segment{transition:none}}'
  ].join('');
@@ -1548,6 +1543,61 @@ function setLoadingProgress(value,label){
  if(loadProgressTrack)loadProgressTrack.setAttribute('aria-valuenow',String(Math.round(currentLoadProgress)));
  renderStartupProgress(currentLoadProgress,label);
 }"""
+
+    # Late optional loaders must never recreate or update the startup HUD during gameplay.
+    progress_replacement = progress_replacement.replace(
+        "function setLoadingProgress(value,label){\n trackStartupPerfStage(value,label);",
+        "function setLoadingProgress(value,label){\n if(document.body.classList.contains('game-running')){\n  trackStartupPerfStage(value,label);\n  const panel=document.getElementById('elsnStartupProgressPanel');if(panel)panel.remove();\n  const timer=window.__ELSN_STARTUP_PROGRESS_TIMER__;if(timer){clearInterval(timer);window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}\n  return;\n }\n trackStartupPerfStage(value,label);",
+        1,
+    )
+
+    # Retire the startup panel synchronously at the gameplay handoff.
+    startup_handoff_marker = "gameStarted=true;startupTaskCurrent='inicio de la partida';"
+    startup_handoff_replacement = "gameStarted=true;const startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();const startupProgressTimer=window.__ELSN_STARTUP_PROGRESS_TIMER__;if(startupProgressTimer){clearInterval(startupProgressTimer);window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}startupTaskCurrent='inicio de la partida';"
+    if html.count(startup_handoff_marker) != 1:
+        raise SystemExit("No se encontró el traspaso único de portada a partida para retirar el HUD.")
+    html = html.replace(startup_handoff_marker, startup_handoff_replacement, 1)
+
+    # Keep optional imports out of the first playable seconds. On real devices,
+    # run them only after 30 s, eight seconds above 52 FPS, and an idle callback.
+    # If performance is below that threshold, preserve the frame budget and retry.
+    fauna_schedule_marker = """  const scheduleOptionalFauna=()=>{
+   if(document.hidden){setTimeout(scheduleOptionalFauna,1000);return;}
+   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(startOptionalFauna,{timeout:5000});
+   else setTimeout(startOptionalFauna,1200);
+  };"""
+    fauna_schedule_replacement = """  let optionalFaunaStableSince=0,optionalFaunaIdleScheduled=false;
+  const scheduleOptionalFauna=()=>{
+   const retry=delay=>setTimeout(scheduleOptionalFauna,delay);
+   if(document.hidden||!gameStarted||!startupTimeline.gameStartedAt){optionalFaunaStableSince=0;retry(1500);return;}
+   const activeFor=performance.now()-startupTimeline.gameStartedAt;
+   if(activeFor<30000){retry(Math.min(5000,Math.max(1000,30000-activeFor)));return;}
+   const params=new URLSearchParams(window.location.search);
+   const automatedStartup=params.has('test')||params.has('playertest');
+   const readFps=()=>{try{return Number(engine&&engine.getFps&&engine.getFps())||0;}catch(_){return 0;}};
+   if(!automatedStartup){
+    const fps=readFps(),now=performance.now();
+    if(fps>=52){if(!optionalFaunaStableSince)optionalFaunaStableSince=now;}
+    else optionalFaunaStableSince=0;
+    if(!optionalFaunaStableSince||now-optionalFaunaStableSince<8000){retry(2000);return;}
+   }
+   if(optionalFaunaIdleScheduled){retry(1500);return;}
+   const startWhenStable=deadline=>{
+    optionalFaunaIdleScheduled=false;
+    if(document.hidden||!gameStarted){optionalFaunaStableSince=0;retry(1500);return;}
+    if(!automatedStartup){
+     const fps=readFps();
+     if(fps<48||(deadline&&deadline.didTimeout&&fps<52)){optionalFaunaStableSince=0;retry(2500);return;}
+    }
+    startOptionalFauna();
+   };
+   optionalFaunaIdleScheduled=true;
+   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(startWhenStable,{timeout:10000});
+   else setTimeout(()=>startWhenStable({didTimeout:false}),1000);
+  };"""
+    if html.count(fauna_schedule_marker) != 1:
+        raise SystemExit("No se encontró el planificador único de fauna ambiental diferida.")
+    html = html.replace(fauna_schedule_marker, fauna_schedule_replacement, 1)
     if html.count(progress_marker) != 1:
         raise SystemExit("No se encontró la función única de progreso de carga.")
     html = html.replace(progress_marker, progress_replacement, 1)
@@ -3279,6 +3329,12 @@ function updateWildlife(dt){
         '<script src="./scripts/npc-dialogue-core.js" defer></script>',
         '<script src="./scripts/npc-dialogue-runtime.js" defer></script>',
     ):
+        # The game source may load the village brain synchronously before its
+        # inline world bootstrap. Reuse that script instead of appending a second copy.
+        if ("npc-village-brain-core.js" in dialogue_tag
+                and ('<script src="./scripts/npc-village-brain-core.js"' in html
+                     or '<script src="./scripts/npc-village-brain-core.js?' in html)):
+            continue
         if html.count(dialogue_tag) > 1:
             raise SystemExit("Una etiqueta del runtime de diálogos NPC aparece duplicada.")
         if dialogue_tag not in html:
@@ -3288,25 +3344,25 @@ function updateWildlife(dt){
 
     # Release candidate 0.6.352: execute Babylon and its GLTF importer from native same-origin script URLs.
     if game_version != "0.6.274":
-        raise SystemExit(f"Se esperaba la base 0.6.274 para construir la candidata 0.6.366; se encontró {game_version}.")
+        raise SystemExit(f"Se esperaba la base 0.6.274 para construir la candidata 0.6.369; se encontró {game_version}.")
     version_meta_pattern = r'(<meta\s+name=["\']el-sin-nombre-build["\']\s+content=["\'])0\.6\.274(["\'])'
-    html, version_meta_count = re.subn(version_meta_pattern, r'\g<1>0.6.366\2', html, count=1, flags=re.IGNORECASE)
+    html, version_meta_count = re.subn(version_meta_pattern, r'\g<1>0.6.369\2', html, count=1, flags=re.IGNORECASE)
     if version_meta_count != 1:
-        raise SystemExit("No se pudo actualizar de forma única la versión del juego a 0.6.366.")
-    html = html.replace("0.6.274", "0.6.366")
+        raise SystemExit("No se pudo actualizar de forma única la versión del juego a 0.6.369.")
+    html = html.replace("0.6.274", "0.6.369")
     if "0.6.274" in html:
         raise SystemExit("Quedan referencias de versión 0.6.274 en el HTML generado.")
     # The source may already carry the new game version or a newer diagnostic
     # report version. Normalize the unique build marker instead of assuming the
     # inline diagnostics are still at reportVersion 11.
     diagnostic_build_pattern = r"reportVersion:'\d+',build:'[^']+'"
-    diagnostic_build_replacement = "reportVersion:'74',build:'0.6.366'"
+    diagnostic_build_replacement = "reportVersion:'75',build:'0.6.369'"
     html, diagnostic_build_count = re.subn(
         diagnostic_build_pattern, diagnostic_build_replacement, html, count=1
     )
     if diagnostic_build_count != 1:
-        raise SystemExit("No se encontró exactamente una identificación de compilación 0.6.366 para normalizar.")
-    game_version = "0.6.366"
+        raise SystemExit("No se encontró exactamente una identificación de compilación 0.6.369 para normalizar.")
+    game_version = "0.6.369"
     USER_AGENT = f"EL-SIN-NOMBRE-WebBuild/{game_version} (+https://github.com/bonillamarquezpablo-lab/Minimo-android)"
 
     # 0.6.300 unified graphics: native Babylon adaptive scaling, high-detail flagship assets and a stable Performance profile.
@@ -3713,7 +3769,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    }
    if(unsafeTransform){groupingExcludedUnsafe++;continue;}
    let group=groups.get(actorRoot);
-   if(!group){group={root:actorRoot,members:[],minX:Infinity,minY:Infinity,minZ:Infinity,maxX:-Infinity,maxY:-Infinity,maxZ:-Infinity,valid:true};groups.set(actorRoot,group);}
+   if(!group){group={root:actorRoot,members:[],worldCenter:B.Vector3.Zero(),minX:Infinity,minY:Infinity,minZ:Infinity,maxX:-Infinity,maxY:-Infinity,maxZ:-Infinity,valid:true};groups.set(actorRoot,group);}
    group.members.push(mesh);
    if(mesh.parent===actorRoot)directGroupedMeshes++;else nestedGroupedMeshes++;
    if(performance.now()-sliceStartedAt>=spatialWorkSliceBudgetMs){await yieldSpatialWorkFrame();sliceStartedAt=performance.now();}
@@ -3982,7 +4038,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
         !scene.activeCamera||!Array.isArray(scene.frustumPlanes)||scene.frustumPlanes.length<6){
       return baseGetActiveMeshCandidates.call(scene);
      }
-     const startedAt=performance.now(),currentRenderId=scene.getRenderId();
+     const startedAt=performance.now(),currentRenderId=scene.getRenderId(),activeCamera=scene.activeCamera,frustumPlanes=scene.frustumPlanes;
      let base=null,providerError=false,dynamicProviderSuppressed=false;
      // SelectionOctree.select appends the whole dynamicContent list. Temporarily
      // point it at a shared empty array so only the static octree blocks are returned.
@@ -4009,27 +4065,25 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
       base.data[writeIndex++]=mesh;staticCandidates++;
      }
      base.length=writeIndex;
-     const appendCandidate=mesh=>{
-      if(typeof base.push==='function')base.push(mesh);
-      else{base.data[base.length]=mesh;base.length++;}
-     };
+     let appendIndex=writeIndex;
+     const appendCandidate=mesh=>{base.data[appendIndex++]=mesh;};
      // One conservative root sphere test replaces N per-mesh frustum tests.
      for(const group of spatialActorBoundsGroups){
       if(!group||!group.members||!group.members.length)continue;
       let visible=group.visible!==false;
-      if(group.lastRenderId!==currentRenderId||group.lastCamera!==scene.activeCamera){
-       group.lastRenderId=currentRenderId;group.lastCamera=scene.activeCamera;actorGroupsChecked++;
+      if(group.lastRenderId!==currentRenderId||group.lastCamera!==activeCamera){
+       group.lastRenderId=currentRenderId;group.lastCamera=activeCamera;actorGroupsChecked++;
        try{
         if(!group.root||group.root.isDisposed?.()){visible=true;actorGroupErrors++;}
         else{
          group.root.computeWorldMatrix();
          const matrix=group.root.getWorldMatrix(),m=matrix.m;
-         const center=B.Vector3.TransformCoordinates(group.center,matrix);
+         const center=group.worldCenter;center.x=group.center.x*m[0]+group.center.y*m[4]+group.center.z*m[8]+m[12];center.y=group.center.x*m[1]+group.center.y*m[5]+group.center.z*m[9]+m[13];center.z=group.center.x*m[2]+group.center.y*m[6]+group.center.z*m[10]+m[14];
          const scale=Math.max(Math.hypot(m[0],m[1],m[2]),Math.hypot(m[4],m[5],m[6]),Math.hypot(m[8],m[9],m[10]));
          const radius=group.radius*Math.max(.001,scale);
          visible=true;
          for(let planeIndex=0;planeIndex<6;planeIndex++){
-          const plane=scene.frustumPlanes[planeIndex];
+          const plane=frustumPlanes[planeIndex];
           const distance=plane.normal.x*center.x+plane.normal.y*center.y+plane.normal.z*center.z+plane.d;
           if(distance < -radius){visible=false;break;}
          }
@@ -4052,11 +4106,12 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
       let keep=true;
       if(!mesh.alwaysSelectAsActiveMesh&&!(mesh.__elsnSpatialFreshUntilRenderId>=currentRenderId)&&
          typeof mesh.computeWorldMatrix==='function'&&typeof mesh.isInFrustum==='function'){
-       try{mesh.computeWorldMatrix();if(!mesh.isInFrustum(scene.frustumPlanes))keep=false;}
+       try{mesh.computeWorldMatrix();if(!mesh.isInFrustum(frustumPlanes))keep=false;}
        catch(_){errors++;}
       }
       if(keep){appendCandidate(mesh);selected++;}else culled++;
      }
+     base.length=appendIndex;
      culled=Math.max(0,dynamicCandidates-selected);
      const duration=Math.max(0,performance.now()-startedAt);
      spatialSelectionStats.dynamicProviderSuppressed=dynamicProviderSuppressed;
@@ -5240,8 +5295,10 @@ function getFrameMaintenanceTimingSnapshot(){
     world_snapshot_code = r"""
  // A single controller owns the coastal route, flight attitude and full GLB hierarchy.
  const gullFlightRenderState=window.__ELSN_GULL_FLIGHT_RENDER__={active:true,frameTicks:0,updatedBirds:0,updateErrors:0,worldMatrixRecoveries:0,stalledBirds:0,lastTimestamp:null,lastError:null};
- Object.assign(gullFlightRenderState,{parentRepairs:0,ancestorMatrixRecoveries:0,visibilityRecoveries:0,stalledVisualBirds:0,movingBirds:0,frameDeltaSeconds:0,observerTicks:0,renderLoopTicks:0,renderLoopFallbackTicks:0,lastUpdateRenderLoopTick:-1,lastUpdateSource:null,registeredBirds:0,registeredBirdIds:[],emptyFlockTicks:0,lastSkipReason:'awaiting-first-frame',wingUpdateTicks:0,wingUpdateErrors:0,lastWingError:null});
- let gullFlightPreviousFrameSeconds=null;
+ Object.assign(gullFlightRenderState,{parentRepairs:0,ancestorMatrixRecoveries:0,visibilityRecoveries:0,stalledVisualBirds:0,movingBirds:0,frameDeltaSeconds:0,hierarchyRepairs:0,visualSamples:0,visualSampleErrors:0,analyticKinematicsUpdates:0,observerTicks:0,renderLoopTicks:0,renderLoopFallbackTicks:0,lastUpdateRenderLoopTick:-1,lastUpdateSource:null,registeredBirds:0,registeredBirdIds:[],emptyFlockTicks:0,lastSkipReason:'awaiting-first-frame',wingUpdateTicks:0,wingUpdateErrors:0,lastWingError:null});
+ let gullFlightPreviousFrameSeconds=null,gullFlightLastRosterSnapshotAt=-Infinity;
+ const GULL_HIERARCHY_REPAIR_INTERVAL_SECONDS=3;
+ const GULL_VISUAL_SAMPLE_INTERVAL_SECONDS=.25;
  const clampGullFlight=(value,min,max)=>Math.max(min,Math.min(max,value));
  function evaluateCoastalGullFlightPoint(angle,phase,radius,altitude,centerX,centerZ){
   const major=Math.max(18,Number(radius)||18),minor=Math.max(12,major*.68),harmonic=phase*.19;
@@ -5307,8 +5364,11 @@ function getFrameMaintenanceTimingSnapshot(){
   gullFlightRenderState.lastTimestamp=Number.isFinite(nowSeconds)?nowSeconds:null;
   gullFlightRenderState.lastUpdateSource=String(updateSource||'unknown');
   gullFlightRenderState.lastUpdateRenderLoopTick=Number(gullFlightRenderState.renderLoopTicks)||0;
-  gullFlightRenderState.registeredBirds=birds.length;
-  gullFlightRenderState.registeredBirdIds=birds.map(b=>String(b&&b.root&&b.root.name||'unmounted'));
+  if(birds.length!==gullFlightRenderState.registeredBirds||!Number.isFinite(gullFlightLastRosterSnapshotAt)||(Number.isFinite(nowSeconds)&&nowSeconds-gullFlightLastRosterSnapshotAt>=1)){
+   gullFlightRenderState.registeredBirds=birds.length;
+   gullFlightRenderState.registeredBirdIds=birds.map(b=>String(b&&b.root&&b.root.name||'unmounted'));
+   gullFlightLastRosterSnapshotAt=Number.isFinite(nowSeconds)?nowSeconds:0;
+  }
   if(!Number.isFinite(nowSeconds)){
    gullFlightRenderState.lastSkipReason='invalid-timestamp';
    gullFlightRenderState.updatedBirds=0;
@@ -5330,7 +5390,19 @@ function getFrameMaintenanceTimingSnapshot(){
   for(const b of birds){
    try{
     if(!b||!b.root||b.root.isDisposed?.()||!b.root.position)continue;
-    const hierarchy=recoverGullWorldHierarchy(b);
+    const rig=b.flightRig;
+    let hierarchy=b.__elsnGullHierarchyCache||null;
+    const hierarchyRepairDue=!hierarchy||hierarchy.root!==b.root||!!b.root.parent||
+     (hierarchy.visualRoot&&hierarchy.visualRoot.parent!==b.root)||
+     !Number.isFinite(b.__elsnGullHierarchyRepairAt)||
+     nowSeconds-b.__elsnGullHierarchyRepairAt>=GULL_HIERARCHY_REPAIR_INTERVAL_SECONDS;
+    if(hierarchyRepairDue){
+     hierarchy=recoverGullWorldHierarchy(b);
+     b.__elsnGullHierarchyCache=hierarchy;
+     b.__elsnGullHierarchyRepairAt=nowSeconds;
+     b.__elsnGullFlightMesh=hierarchy?(rig.firstFlightMesh||hierarchy.meshes.find(mesh=>mesh&&!mesh.isDisposed?.()&&mesh.isVisible!==false)||null):null;
+     gullFlightRenderState.hierarchyRepairs++;
+    }
     if(!hierarchy)continue;
     const phase=Number.isFinite(Number(b.phase))?Number(b.phase):0;
     const radius=Number.isFinite(Number(b.radius))?Math.max(18,Number(b.radius)):18;
@@ -5346,14 +5418,15 @@ function getFrameMaintenanceTimingSnapshot(){
     const homeCenterZ=Number.isFinite(Number(b.flightCenterZ))?Number(b.flightCenterZ):-18;
     const centerX=homeCenterX+8*Math.sin(flightElapsed*.035+phase*.8);
     const centerZ=homeCenterZ+6*Math.sin(flightElapsed*.027+phase*1.3);
-    const epsilon=.012;
-    const currentPoint=evaluateCoastalGullFlightPoint(angle,phase,radius,altitude,centerX,centerZ);
-    const previousPoint=evaluateCoastalGullFlightPoint(angle-epsilon,phase,radius,altitude,centerX,centerZ);
-    const nextPoint=evaluateCoastalGullFlightPoint(angle+epsilon,phase,radius,altitude,centerX,centerZ);
-    const vxAngle=(nextPoint.x-previousPoint.x)/(2*epsilon),vzAngle=(nextPoint.z-previousPoint.z)/(2*epsilon);
-    const vyAngle=(nextPoint.y-previousPoint.y)/(2*epsilon);
-    const axAngle=(nextPoint.x-2*currentPoint.x+previousPoint.x)/(epsilon*epsilon);
-    const azAngle=(nextPoint.z-2*currentPoint.z+previousPoint.z)/(epsilon*epsilon);
+    const major=Math.max(18,radius),minor=Math.max(12,major*.68),angle2=angle*2+phase*.19,angleY1=angle*2+phase,angleY2=angle*.43+phase*.3,angleY3=angle*3.1+phase*.2,angleZ2=angle*2+phase*.17;
+    const cosA=Math.cos(angle),sinA=Math.sin(angle),cos2=Math.cos(angle2),sin2=Math.sin(angle2),cosZ2=Math.cos(angleZ2),sinZ2=Math.sin(angleZ2);
+    const currentX=centerX+major*cosA+major*.075*cos2;
+    const currentY=altitude+Math.sin(angleY1)*.84+Math.sin(angleY2)*.27+Math.sin(angleY3)*.12;
+    const currentZ=centerZ+minor*sinA+minor*.09*sinZ2;
+    const vxAngle=-major*sinA-major*.15*sin2,vzAngle=minor*cosA+minor*.18*cosZ2;
+    const vyAngle=1.68*Math.cos(angleY1)+.1161*Math.cos(angleY2)+.372*Math.cos(angleY3);
+    const axAngle=-major*cosA-major*.3*cos2,azAngle=-minor*sinA-minor*.36*sinZ2;
+    gullFlightRenderState.analyticKinematicsUpdates++;
     const horizontalDerivative=Math.max(.001,Math.hypot(vxAngle,vzAngle));
     const horizontalSpeed=horizontalDerivative*Math.abs(angularRate);
     const verticalSpeed=vyAngle*angularRate;
@@ -5371,34 +5444,45 @@ function getFrameMaintenanceTimingSnapshot(){
     // el clip esquelético: la pausa solo existe mientras el harness mantiene capturePinned.
     if(b.capturePinned!==true){
     const actorPrevious=b.flightLastPosition;
-    b.root.position.set(currentPoint.x,currentPoint.y,currentPoint.z);
+    b.root.position.set(currentX,currentY,currentZ);
     b.root.rotationQuaternion=null;b.root.rotation.set(pitch,heading,bank);
     if(typeof b.root.markAsDirty==='function')b.root.markAsDirty('position');
     b.root.computeWorldMatrix(true);
-    const actorPosition=b.root.getAbsolutePosition?.()||b.root.position;
+    const actorPosition=b.root.position;
     if(actorPrevious){
      const dx=actorPosition.x-actorPrevious.x,dy=actorPosition.y-actorPrevious.y,dz=actorPosition.z-actorPrevious.z;
      b.flightLastStepMeters=Math.sqrt(dx*dx+dy*dy+dz*dz);
      if(b.flightLastStepMeters<.0001){gullFlightRenderState.stalledBirds++;b.flightStallSeconds=(Number(b.flightStallSeconds)||0)+frameDelta;}
      else{moving++;b.flightDistanceMeters=(Number(b.flightDistanceMeters)||0)+b.flightLastStepMeters;b.flightStallSeconds=0;}
     }
-    b.flightLastPosition={x:actorPosition.x,y:actorPosition.y,z:actorPosition.z};
-    const visualRoot=hierarchy.visualRoot;
-    try{visualRoot?.computeWorldMatrix?.(true);}catch(_){}
-    const flightMesh=b.flightRig.firstFlightMesh||hierarchy.meshes.find(mesh=>mesh&&!mesh.isDisposed?.()&&mesh.isVisible!==false)||null;
-    let renderedPosition=null;
-    if(flightMesh){
-     try{flightMesh.computeWorldMatrix(true);const meshPosition=flightMesh.getAbsolutePosition?.();if(meshPosition)renderedPosition={x:meshPosition.x,y:meshPosition.y,z:meshPosition.z};}catch(_){}
-    }
-    if(renderedPosition){
-     const lastVisual=b.flightLastVisualPosition;
-     if(lastVisual){
-      const dx=renderedPosition.x-lastVisual.x,dy=renderedPosition.y-lastVisual.y,dz=renderedPosition.z-lastVisual.z;
-      b.flightLastVisualStepMeters=Math.sqrt(dx*dx+dy*dy+dz*dz);
-      if(b.flightLastVisualStepMeters<.0001){gullFlightRenderState.stalledVisualBirds++;b.flightVisualStallSeconds=(Number(b.flightVisualStallSeconds)||0)+frameDelta;}
-      else b.flightVisualStallSeconds=0;
+    if(actorPrevious){actorPrevious.x=actorPosition.x;actorPrevious.y=actorPosition.y;actorPrevious.z=actorPosition.z;}
+    else b.flightLastPosition={x:actorPosition.x,y:actorPosition.y,z:actorPosition.z};
+    const visualSampleDue=!Number.isFinite(b.flightLastVisualSampleAt)||nowSeconds-b.flightLastVisualSampleAt>=GULL_VISUAL_SAMPLE_INTERVAL_SECONDS;
+    if(visualSampleDue){
+     const visualSampleElapsed=Number.isFinite(b.flightLastVisualSampleAt)?Math.max(0,nowSeconds-b.flightLastVisualSampleAt):frameDelta;
+     b.flightLastVisualSampleAt=nowSeconds;gullFlightRenderState.visualSamples++;
+     const visualRoot=hierarchy.visualRoot;
+     try{visualRoot?.computeWorldMatrix?.(true);}catch(_){}
+     let flightMesh=b.__elsnGullFlightMesh;
+     if(!flightMesh||flightMesh.isDisposed?.()){
+      flightMesh=rig.firstFlightMesh||hierarchy.meshes.find(mesh=>mesh&&!mesh.isDisposed?.()&&mesh.isVisible!==false)||null;
+      b.__elsnGullFlightMesh=flightMesh;
      }
-     b.flightLastVisualPosition=renderedPosition;
+     let renderedPosition=null;
+     if(flightMesh){
+      try{flightMesh.computeWorldMatrix(true);const meshPosition=flightMesh.getAbsolutePosition?.();if(meshPosition)renderedPosition={x:meshPosition.x,y:meshPosition.y,z:meshPosition.z};}
+      catch(_){gullFlightRenderState.visualSampleErrors++;}
+     }
+     if(renderedPosition){
+      const lastVisual=b.flightLastVisualPosition;
+      if(lastVisual){
+       const dx=renderedPosition.x-lastVisual.x,dy=renderedPosition.y-lastVisual.y,dz=renderedPosition.z-lastVisual.z;
+       b.flightLastVisualStepMeters=Math.sqrt(dx*dx+dy*dy+dz*dz);
+       if(b.flightLastVisualStepMeters<.0001){gullFlightRenderState.stalledVisualBirds++;b.flightVisualStallSeconds=(Number(b.flightVisualStallSeconds)||0)+visualSampleElapsed;}
+       else b.flightVisualStallSeconds=0;
+      }
+      b.flightLastVisualPosition=renderedPosition;
+     }
     }
     }
     const flight=b.flightRig&&b.flightRig.animationGroup||b.animation||null;
@@ -5791,7 +5875,7 @@ function getWorldPhaseTimingSnapshot(){
 
 
     # Deterministic, low-frequency civilian AI: existing actors, terrain and collision grid only.
-    npc_behavior_pattern = r"(?ms)^[ \t]*// Villagers walk between short work points.*?^[ \t]*const playerLookAt=playerPos\(\);"
+    npc_behavior_pattern = r"(?ms)^[ \t]*// (?:Villagers walk between short work points|The village brain chooses roles, safe work points and steering; existing Babylon rigs and terrain physics remain authoritative\.).*?^[ \t]*const playerLookAt=playerPos\(\);"
     npc_behavior_replacement = r"""
    // Village NPCs use role schedules, local obstacle steering and bounded social reactions.
    // This reuses the existing actor roots, collision grid, animation clips and LOD cadence.
@@ -5958,14 +6042,19 @@ function getWorldPhaseTimingSnapshot(){
     animateViking(npc.parts,npc.walkPhase||0,walking,'walk',false);
    });
 """
-    if not re.search(npc_behavior_pattern, html):
-        raise SystemExit("No se encontró el bloque único de movimiento aleatorio de los aldeanos.")
-    html, npc_behavior_count = re.subn(
-        npc_behavior_pattern, lambda _match: npc_behavior_replacement + "   const playerLookAt=playerPos();",
-        html, count=1
-    )
-    if npc_behavior_count != 1:
-        raise SystemExit(f"Se esperaba una sustitución de comportamiento NPC; se realizaron {npc_behavior_count}.")
+    if re.search(npc_behavior_pattern, html):
+        html, npc_behavior_count = re.subn(
+            npc_behavior_pattern, lambda _match: npc_behavior_replacement + "   const playerLookAt=playerPos();",
+            html, count=1
+        )
+        if npc_behavior_count != 1:
+            raise SystemExit(f"Se esperaba una sustitución de comportamiento NPC; se realizaron {npc_behavior_count}.")
+    elif ("npcVillageBrain.chooseMode" in html and "npcVillageBrain.chooseStep" in html
+          and "npcVillageBrain.computeLocomotion" in html):
+        # A previously transformed build may already contain the complete NPC brain.
+        print("OK: el cerebro avanzado de aldeanos ya está integrado en el código fuente.")
+    else:
+        raise SystemExit("No se encontró un bloque NPC conocido: ni el movimiento anterior ni el cerebro de aldeanos integrado.")
 
     # Render the ocean surface and its analytical normals in the vertex shader.
     # The CPU waterHeight() function remains the authoritative sampler for ships,
@@ -6302,6 +6391,132 @@ function getWorldPhaseTimingSnapshot(){
     html = html.replace("</head>", version_label_style + "\n</head>", 1)
     html = html.replace("</body>", version_label + "\n</body>", 1)
 
+    # 0.6.369: keep the 1 MB gameplay runtime out of the parser-blocking inline HTML.
+    # A same-origin deferred script can be streamed/compiled by the browser while the
+    # loading shell is already painted, and it can be cached independently by the SW.
+    inline_runtime_matches = list(re.finditer(r"<script[^>]*>.*?</script>", html, flags=re.IGNORECASE | re.DOTALL))
+    if not inline_runtime_matches:
+        raise SystemExit("No se encontró el runtime inline para externalizarlo.")
+    runtime_match = max(inline_runtime_matches, key=lambda match: len(match.group(0)))
+    runtime_tag_source = runtime_match.group(0)
+    runtime_open_end = runtime_tag_source.find(">")
+    runtime_attributes = runtime_tag_source[len("<script"):runtime_open_end].strip()
+    runtime_source = runtime_tag_source[runtime_open_end + 1:-len("</script>")]
+
+    # Offline media playback must never gate access to the game UI. Some browsers leave
+    # HTMLAudioElement.play() pending while an uncached track is unavailable offline;
+    # the previous finally() hid the entry gate only after that promise settled, blocking offline Service Worker restarts.
+    offline_audio_gate_marker = """ // play() se invoca dentro del gesto real del usuario para cumplir las reglas de iOS/Android.
+ startPreflightMenuMusic().finally(()=>{
+  document.body.classList.remove('audio-gate');
+  const profileDialog=document.getElementById('modeSelect');
+  if(profileDialog)profileDialog.setAttribute('aria-hidden','false');
+ });"""
+    offline_audio_gate_replacement = """ // play() se invoca dentro del gesto real del usuario, pero su carga nunca bloquea la interfaz.
+ startPreflightMenuMusic();
+ document.body.classList.remove('audio-gate');
+ const profileDialog=document.getElementById('modeSelect');
+ if(profileDialog)profileDialog.setAttribute('aria-hidden','false');"""
+    if runtime_source.count(offline_audio_gate_marker) != 1:
+        raise SystemExit("No se encontró el único gate de audio de entrada que bloqueaba la interfaz offline.")
+    runtime_source = runtime_source.replace(offline_audio_gate_marker, offline_audio_gate_replacement, 1)
+
+    # 0.6.369: turn monolithic startup work into frame-budgeted slices without
+    # changing terrain resolution, geometry, materials or visual density.
+    terrain_start = "function createIslandTerrain(is,index){"
+    terrain_end = "\n land.forEach((is,i)=>{"
+    terrain_begin = runtime_source.find(terrain_start)
+    terrain_finish = runtime_source.find(terrain_end, terrain_begin)
+    if terrain_begin < 0 or terrain_finish < 0 or runtime_source.count(terrain_start) != 1:
+        raise SystemExit("No se pudo localizar de forma única el constructor del terreno para dividir su CPU.")
+    terrain_block = runtime_source[terrain_begin:terrain_finish]
+    terrain_block = terrain_block.replace(terrain_start, "async function createIslandTerrain(is,index){", 1)
+    terrain_color_marker = "   colors.push(Math.max(.30,Math.min(1,r)),Math.max(.30,Math.min(1,g)),Math.max(.27,Math.min(1,b)),1);\n  }"
+    terrain_color_replacement = "   colors.push(Math.max(.30,Math.min(1,r)),Math.max(.30,Math.min(1,g)),Math.max(.27,Math.min(1,b)),1);\n   if((i/3)%1024===0&&performance.now()-terrainSliceStartedAt>=5.5){await yieldStartupFrame();terrainSliceStartedAt=performance.now();}\n  }"
+    if terrain_block.count(terrain_color_marker) != 1:
+        raise SystemExit("No se encontró el final único del cálculo cromático del terreno.")
+    terrain_block = terrain_block.replace("  const colors=[];", "  const colors=[];let terrainSliceStartedAt=performance.now();", 1)
+    terrain_block = terrain_block.replace(terrain_color_marker, terrain_color_replacement, 1)
+    runtime_source = runtime_source[:terrain_begin] + terrain_block + runtime_source[terrain_finish:]
+
+    terrain_call_marker = """ land.forEach((is,i)=>{
+  // Lower the sandy shore foundation below the heightfield; it must never cover the grass.
+  let shore=B.MeshBuilder.CreateCylinder('shore'+i,{height:2.5,diameterTop:is.r*2,diameterBottom:(is.r+5)*2,tessellation:64},scene);
+  shore.position=v(is.x,-4.30,is.z);shore.material=M.sand;shore.isPickable=false;shore.receiveShadows=false;shore.castShadows=false;shoreFoundationMeshes[i]=shore;
+  createIslandTerrain(is,i);
+ });"""
+    terrain_call_replacement = """ for(let i=0;i<land.length;i++){
+  const is=land[i];
+  // Lower the sandy shore foundation below the heightfield; it must never cover the grass.
+  let shore=B.MeshBuilder.CreateCylinder('shore'+i,{height:2.5,diameterTop:is.r*2,diameterBottom:(is.r+5)*2,tessellation:64},scene);
+  shore.position=v(is.x,-4.30,is.z);shore.material=M.sand;shore.isPickable=false;shore.receiveShadows=false;shore.castShadows=false;shoreFoundationMeshes[i]=shore;
+  await createIslandTerrain(is,i);
+  await yieldStartupFrame();
+ }"""
+    if runtime_source.count(terrain_call_marker) != 1:
+        raise SystemExit("No se encontró el bucle único que crea los 13 terrenos.")
+    runtime_source = runtime_source.replace(terrain_call_marker, terrain_call_replacement, 1)
+
+    shrub_start = "function spawnNaturalVegetationAndFauna(){"
+    shrub_end = "function updateWildlife(dt){"
+    shrub_begin = runtime_source.find(shrub_start)
+    shrub_finish = runtime_source.find(shrub_end, shrub_begin)
+    if shrub_begin < 0 or shrub_finish < 0 or runtime_source.count(shrub_start) != 1:
+        raise SystemExit("No se pudo localizar el generador de arbustos y fauna natural.")
+    shrub_block = runtime_source[shrub_begin:shrub_finish]
+    shrub_block = shrub_block.replace(shrub_start, "async function spawnNaturalVegetationAndFauna(){", 1)
+    shrub_loop_end = "   }\n  }\n }\n "
+    if shrub_block.count(shrub_loop_end) != 1:
+        raise SystemExit("No se encontró el límite de isla del generador de arbustos.")
+    shrub_block = shrub_block.replace(shrub_loop_end, "   }\n   await yieldStartupFrame();\n  }\n }\n ", 1)
+    runtime_source = runtime_source[:shrub_begin] + shrub_block + runtime_source[shrub_finish:]
+    if runtime_source.count(" spawnNaturalVegetationAndFauna();") != 1:
+        raise SystemExit("No se encontró la invocación única del generador de vegetación.")
+    runtime_source = runtime_source.replace(" spawnNaturalVegetationAndFauna();", " await spawnNaturalVegetationAndFauna();", 1)
+
+    # The earlier HTML-stage forest transform already yields between tree/rock batches.
+    # Do not apply a second transform to the extracted runtime; assert the sliced code survived.
+    for marker in (
+        "forestPlantSliceStartedAt={value:performance.now()}",
+        "const plantedTree=createTree(x,z,rand(.78,1.12));if(plantedTree)trees.push(plantedTree);if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await new Promise(resolve=>requestAnimationFrame(resolve));forestPlantSliceStartedAt.value=performance.now();}",
+        "const placedRock=createRock(x,z);if(placedRock)rocks.push(placedRock);",
+        "if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await new Promise(resolve=>requestAnimationFrame(resolve));forestPlantSliceStartedAt.value=performance.now();}",
+    ):
+        if marker not in runtime_source:
+            raise SystemExit("El runtime externalizado ha perdido el reparto por fotogramas de árboles/rocas: "+marker)
+
+
+    if len(runtime_source) < 900_000 or runtime_attributes:
+        raise SystemExit(
+            f"El runtime inline principal cambió inesperadamente: {len(runtime_source):,} bytes; "
+            f"atributos={runtime_attributes!r}."
+        )
+    if re.search(r"</script", runtime_source, flags=re.IGNORECASE):
+        raise SystemExit("El runtime contiene un cierre </script> que no puede externalizarse de forma segura.")
+    wildlife_local_root_guard = "const WILDLIFE_ASSET_ROOT=new URL('./assets/models/wildlife/',document.baseURI).href;"
+    if runtime_source.count(wildlife_local_root_guard) != 1 or "raw.githubusercontent.com/trebeljahr/quaternius-showcase" in runtime_source:
+        raise SystemExit(
+            "El runtime externo no contiene exactamente una raíz de fauna same-origin: "
+            f"local={runtime_source.count(wildlife_local_root_guard)}, "
+            f"remote={runtime_source.count('raw.githubusercontent.com/trebeljahr/quaternius-showcase')}"
+        )
+    print("OK: el runtime externo usa una única raíz same-origin para los tres GLB de fauna.")
+
+    runtime_asset_relative = f"assets/runtime/el-sin-nombre-runtime-{game_version}.js"
+    runtime_asset_target = DIST / runtime_asset_relative
+    runtime_asset_target.parent.mkdir(parents=True, exist_ok=True)
+    runtime_asset_target.write_text(runtime_source, encoding="utf-8")
+    deferred_runtime_tag = f'<script defer src="./{runtime_asset_relative}" fetchpriority="high"></script>'
+    html = html[:runtime_match.start()] + deferred_runtime_tag + html[runtime_match.end():]
+    runtime_preload_tag = f'<link rel="preload" as="script" href="./{runtime_asset_relative}" fetchpriority="high">'
+    if runtime_asset_relative not in html or html.count(deferred_runtime_tag) != 1:
+        raise SystemExit("No se pudo sustituir de forma única el runtime inline por su archivo diferido.")
+    if runtime_preload_tag not in html:
+        html = html.replace("</head>", runtime_preload_tag + "\n</head>", 1)
+    if html.count(runtime_preload_tag) != 1:
+        raise SystemExit("No se pudo priorizar la descarga del runtime diferido.")
+    print(f"Runtime diferido: {runtime_asset_relative} ({len(runtime_source):,} bytes; script defer + preload).")
+
     (DIST / "index.html").write_text(html, encoding="utf-8")
 
     # Root-level invite entry. The guest mode is compiled as a constant, so
@@ -6313,16 +6528,16 @@ function getWorldPhaseTimingSnapshot(){
         '<link rel="manifest" href="./guest-file-manifest.webmanifest">',
         1,
     )
-    guest_file_html, guest_file_mode_replacements = re.subn(
-        r"const SHARE_NEW_GAME=.*?;",
-        "const SHARE_NEW_GAME=true;",
-        guest_file_html,
-        count=1,
-    )
-    if guest_file_mode_replacements != 1 or "const SHARE_NEW_GAME=true;" not in guest_file_html:
-        raise SystemExit("La página guest.html no fija el modo invitado.")
-    if "el-sin-nombre-campaign-guest-v8" not in guest_file_html:
-        raise SystemExit("La página guest.html no usa el guardado guest-v8.")
+    guest_entry_marker = 'name="el-sin-nombre-guest-entry" content="true"'
+    guest_runtime_marker = f'./{runtime_asset_relative}'
+    if guest_entry_marker not in guest_file_html or guest_runtime_marker not in guest_file_html:
+        raise SystemExit("La página guest.html no conserva el marcador de invitado y el runtime compartido.")
+    if 'const SHARE_NEW_GAME=!!document.querySelector(\'meta[name="el-sin-nombre-guest-entry"][content="true"]\')' not in runtime_source:
+        raise SystemExit("El runtime compartido no detecta el modo invitado desde el marcador HTML.")
+    if "el-sin-nombre-campaign-guest-v8" not in runtime_source:
+        raise SystemExit("El runtime compartido no contiene el guardado guest-v8.")
+    if 'href="./guest-file-manifest.webmanifest"' not in guest_file_html:
+        raise SystemExit("La página guest.html no apunta a su manifiesto PWA independiente.")
     (DIST / "guest.html").write_text(guest_file_html, encoding="utf-8")
 
     # Dedicated invite route: the pathname survives PWA launch flows that may
@@ -6335,20 +6550,12 @@ function getWorldPhaseTimingSnapshot(){
         '<link rel="manifest" href="./guest-manifest.webmanifest">',
         1,
     )
-    guest_html, guest_mode_replacements = re.subn(
-        r"const SHARE_NEW_GAME=.*?;",
-        "const SHARE_NEW_GAME=true;",
-        guest_html,
-        count=1,
-    )
-    if guest_mode_replacements != 1 or "const SHARE_NEW_GAME=true;" not in guest_html:
-        raise SystemExit("La ruta /guest/ no fija el modo invitado en tiempo de compilación.")
-    if 'name="el-sin-nombre-guest-entry" content="true"' not in guest_html:
-        raise SystemExit("La ruta de invitado no lleva la marca de partida independiente.")
+    if guest_entry_marker not in guest_html or guest_runtime_marker not in guest_html:
+        raise SystemExit("La ruta /guest/ no conserva el marcador de invitado y el runtime compartido.")
     if 'href="./guest-manifest.webmanifest"' not in guest_html:
-        raise SystemExit("La ruta de invitado no apunta a su manifiesto PWA independiente.")
-    if "el-sin-nombre-campaign-guest-v8" not in guest_html:
-        raise SystemExit("La ruta /guest/ no usa el guardado nuevo de invitados.")
+        raise SystemExit("La ruta /guest/ no apunta a su manifiesto PWA independiente.")
+    if "el-sin-nombre-campaign-guest-v8" not in runtime_source:
+        raise SystemExit("El runtime compartido no usa el guardado guest-v8.")
     (guest_dir / "index.html").write_text(guest_html, encoding="utf-8")
 
     # Canonical invite URL with its own PWA scope and a new, empty guest save slot.
@@ -6360,20 +6567,12 @@ function getWorldPhaseTimingSnapshot(){
         '<link rel="manifest" href="./invitado-manifest.webmanifest">',
         1,
     )
-    invite_html, invite_mode_replacements = re.subn(
-        r"const SHARE_NEW_GAME=.*?;",
-        "const SHARE_NEW_GAME=true;",
-        invite_html,
-        count=1,
-    )
-    if invite_mode_replacements != 1 or "const SHARE_NEW_GAME=true;" not in invite_html:
-        raise SystemExit("La ruta /invitado/ no fija el modo invitado en tiempo de compilación.")
-    if 'name="el-sin-nombre-guest-entry" content="true"' not in invite_html:
-        raise SystemExit("La ruta /invitado/ no lleva la marca de partida independiente.")
+    if guest_entry_marker not in invite_html or guest_runtime_marker not in invite_html:
+        raise SystemExit("La ruta /invitado/ no conserva el marcador de invitado y el runtime compartido.")
     if 'href="./invitado-manifest.webmanifest"' not in invite_html:
         raise SystemExit("La ruta /invitado/ no apunta a su manifiesto PWA independiente.")
-    if "el-sin-nombre-campaign-guest-v8" not in invite_html:
-        raise SystemExit("La ruta /invitado/ no usa el nuevo guardado de invitados.")
+    if "el-sin-nombre-campaign-guest-v8" not in runtime_source:
+        raise SystemExit("El runtime compartido no usa el nuevo guardado de invitados.")
     (invite_dir / "index.html").write_text(invite_html, encoding="utf-8")
 
     # Both soundtrack tracks can be supplied either in their final paths or as one ZIP
@@ -6580,6 +6779,13 @@ function getWorldPhaseTimingSnapshot(){
 
 
     # Meshopt desactivado en esta candidata: conservar los GLB originales sin transformar.
+    runtime_asset_bytes = runtime_asset_target.read_bytes()
+    results.append({
+        "path": runtime_asset_relative,
+        "bytes": len(runtime_asset_bytes),
+        "sha256": hashlib.sha256(runtime_asset_bytes).hexdigest(),
+        "source": "project-generated: deferred main game runtime",
+    })
     results.sort(key=lambda item: item["path"])
 
     # Keep large model/audio caches across code-only releases. The asset cache

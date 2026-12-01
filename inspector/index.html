@@ -51,17 +51,17 @@
 
     <section class="section" id="patrulla-exploradores">
       <div class="section-heading">
-        <div><div class="section-kicker">REVISIÓN DEL ARCHIPIÉLAGO</div><h2>Patrulla de exploradores</h2><p>Eira, Sól, Ulf y Týr revisan las 13 islas y anotan lo que encuentran. Aquí verás su último recorrido y qué zonas necesitan atención.</p></div>
+        <div><div class="section-kicker">REVISIÓN DEL ARCHIPIÉLAGO</div><h2>Observación del archipiélago</h2><p>Eira, Sól, Ulf y Týr revisan sensores y 13 puntos de cámara; además, la prueba mueve un defensor real en cada isla por un tramo de ida y vuelta sobre terreno y colisiones validados. No simula travesías a pie entre islas.</p></div>
         <span class="section-index">LECTURAS REALES</span>
       </div>
       <article class="panel patrol-dashboard">
         <div class="patrol-dashboard-head">
-          <div><div class="step-label">ÚLTIMO RECORRIDO</div><h3>¿Qué han encontrado?</h3><p id="patrolMeta">Esperando el primer informe de GitHub Actions.</p></div>
-          <div class="patrol-actions"><button class="small-button" id="patrolRefresh" type="button">Actualizar patrulla</button><button class="primary" id="patrolRunWorkflow" type="button">Ver ejecución completa ↗</button></div>
+          <div><div class="step-label">ÚLTIMA OBSERVACIÓN</div><h3>¿Qué han encontrado?</h3><p id="patrolMeta">Esperando el primer informe de GitHub Actions.</p></div>
+          <div class="patrol-actions"><button class="small-button" id="patrolRefresh" type="button">Actualizar observación</button><button class="primary" id="patrolRunWorkflow" type="button">Ver ejecución completa ↗</button></div>
         </div>
         <div class="patrol-status-row"><strong class="patrol-overall-state warning" id="patrolState">Sin informe disponible</strong><span id="patrolRenderer">Entorno pendiente</span><span id="patrolUpdated">—</span></div>
         <div class="patrol-agent-grid" id="patrolAgents">
-          <div class="patrol-empty">La primera patrulla aparecerá aquí cuando termine una ejecución de GitHub Actions.</div>
+          <div class="patrol-empty">La primera observación aparecerá aquí cuando termine una ejecución de GitHub Actions.</div>
         </div>
         <p class="patrol-caveat" id="patrolCaveat">Los datos que todavía no se pudieron medir aparecen como pendientes. El informe no inventa resultados.</p>
         <details class="technical"><summary>Ver informe JSON completo</summary><pre id="patrolReportJson">Sin informe todavía.</pre></details>
@@ -383,10 +383,10 @@
 </div>
 <script src="app.js?v=20261126.12" defer></script>
 <script type="module" src="phase1-live.js?v=6"></script>
-<script src="explorer-patrol.js?v=1" defer></script>
+<script src="explorer-patrol.js?v=2" defer></script>
 <script src="../scripts/npc-agent-core.js" defer></script>
 <script src="../scripts/npc-agent-runtime.js" defer></script>
 <script src="npc-agents.js?v=3" defer></script>
-<script src="unified-workbench.js?v=11" defer></script>
+<script src="unified-workbench.js?v=12" defer></script>
 </body>
 </html>

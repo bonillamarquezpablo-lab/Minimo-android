@@ -7,15 +7,19 @@
   const DB_NAME = "elsn-game-session-reports";
   const DB_VERSION = 1;
   const STORE = "sessions";
-  const SAMPLE_INTERVAL_MS = 2500;
-  const PERSIST_INTERVAL_MS = 10000;
+  const SAMPLE_INTERVAL_MS = 5000;
+  const PERSIST_INTERVAL_MS = 15000;
   const MAX_SAMPLES_PER_SESSION = 1440;
   const MAX_ANOMALIES_PER_SESSION = 120;
   const MAX_RUNTIME_ERRORS_PER_SESSION = 80;
   const MAX_STORED_SESSIONS = 20;
   const RECOVERY_STORAGE_KEY = "elsn-game-session-recovery-v1";
-  const MAX_RECOVERY_SAMPLES = 360;
-  const state = { db: null, opening: null, session: null, sampleTimer: null, persistTimer: null, monitorTimer: null, starting: false, saving: false, sampleQueued: false, sampleHandle: null, sampleHandleKind: null, persistQueued: false, persistHandle: null, persistHandleKind: null, sessionStartedPerformanceAt: 0, longTaskObserver: null };
+  const MAX_RECOVERY_SAMPLES = 24;
+  const IDLE_SAMPLE_MIN_BUDGET_MS = 12;
+  const IDLE_PERSIST_MIN_BUDGET_MS = 8;
+  const IDLE_FINALIZE_MIN_BUDGET_MS = 16;
+  const MAX_RECORDED_SAMPLE_READS = 240;
+  const state = { db: null, opening: null, session: null, sampleTimer: null, persistTimer: null, monitorTimer: null, starting: false, saving: false, sampleQueued: false, sampleHandle: null, sampleHandleKind: null, persistQueued: false, persistHandle: null, persistHandleKind: null, finalizeQueued: false, finalizeHandle: null, finalizeHandleKind: null, sessionStartedPerformanceAt: 0, longTaskObserver: null };
 
   function number(value) {
     if (value === null || value === undefined || typeof value === "boolean" || value === "") return null;
@@ -27,46 +31,99 @@
     return String(value == null ? "" : value).replace(/[\u0000-\u001F]/g, "").slice(0, limit);
   }
 
+  function compactRecoverySample(sample) {
+    if (!sample || typeof sample !== "object") return null;
+    const frame = sample.frameTiming || {}, cpu = sample.cpu || {}, gpu = sample.gpu || {};
+    const scene = sample.scene || {}, memory = sample.memory || {};
+    return {
+      capturedAt: sample.capturedAt || null,
+      fps: number(sample.fps),
+      targetFps: number(sample.targetFps),
+      frameTiming: {
+        p50Ms: number(frame.p50Ms), p95Ms: number(frame.p95Ms),
+        p99Ms: number(frame.p99Ms), maxMs: number(frame.maxMs)
+      },
+      cpu: {
+        preWorldMaintenanceMs: number(cpu.preWorldMaintenanceMs),
+        worldUpdateMs: number(cpu.worldUpdateMs),
+        renderCpuMs: number(cpu.renderCpuMs)
+      },
+      gpu: { frameMs: number(gpu.frameMs), timerQueryStatus: text(gpu.timerQueryStatus, 32) },
+      scene: {
+        drawCalls: number(scene.drawCalls), activeMeshes: number(scene.activeMeshes),
+        meshCount: number(scene.meshCount), totalVertices: number(scene.totalVertices),
+        renderWidth: number(scene.renderWidth), renderHeight: number(scene.renderHeight)
+      },
+      memory: { usedJSHeapSizeBytes: number(memory.usedJSHeapSizeBytes) },
+      playerPosition: sample.playerPosition || null
+    };
+  }
+
   function writeRecoverySnapshot(report) {
     if (!report || !report.sessionId) return false;
     try {
       const storage = window.localStorage;
       if (!storage) return false;
-      const snapshot = typeof window.structuredClone === "function"
-        ? window.structuredClone(report) : JSON.parse(JSON.stringify(report));
-      const samples = Array.isArray(snapshot.samples) ? snapshot.samples : [];
-      const originalSampleCount = Number(snapshot.sampleCount || samples.length);
-      const keepOptions = Array.from(new Set([
-        Math.min(MAX_RECOVERY_SAMPLES, samples.length),
-        Math.min(180, samples.length),
-        Math.min(90, samples.length),
-        Math.min(30, samples.length),
-        0
-      ]));
-      let lastError = null;
-      for (const keepCount of keepOptions) {
-        const omittedSamples = Math.max(0, samples.length - keepCount);
-        snapshot.samples = keepCount ? samples.slice(-keepCount) : [];
-        snapshot.recovery = {
-          source: "pagehide-local-storage",
+      const samples = Array.isArray(report.samples) ? report.samples : [];
+      const retained = samples.slice(-MAX_RECOVERY_SAMPLES).map(compactRecoverySample).filter(Boolean);
+      const diagnosis = report.summary && report.summary.performanceDiagnosis || {};
+      const envelopeReport = {
+        schemaVersion: 2,
+        sessionId: text(report.sessionId, 96),
+        startedAt: report.startedAt || null,
+        finishedAt: report.finishedAt || null,
+        lastUpdatedAt: report.lastUpdatedAt || null,
+        status: report.status || "interrupted",
+        endReason: report.endReason || "pagehide",
+        gameBuild: text(report.gameBuild, 40),
+        sampleIntervalMs: number(report.sampleIntervalMs),
+        persistIntervalMs: number(report.persistIntervalMs),
+        sampleCount: number(report.sampleCount) || samples.length,
+        truncatedSamples: number(report.truncatedSamples) || 0,
+        samples: retained,
+        summary: report.summary ? {
+          sampleCount: number(report.summary.sampleCount),
+          durationSeconds: number(report.summary.durationSeconds),
+          targetFps: number(report.summary.targetFps),
+          fps: report.summary.fps || null,
+          frameTimeMs: report.summary.frameTimeMs || null,
+          performanceDiagnosis: {
+            status: text(diagnosis.status, 32),
+            headline: text(diagnosis.headline, 180),
+            primaryBottleneck: diagnosis.primaryBottleneck || null,
+            firstAction: text(diagnosis.firstAction, 240)
+          },
+          reportingImpact: report.summary.reportingImpact || null
+        } : null,
+        recorder: report.recorder ? {
+          mode: text(report.recorder.mode, 40),
+          skippedIdleWindows: number(report.recorder.skippedIdleWindows),
+          sampleReadMaximumMs: number(report.recorder.sampleReadMaximumMs),
+          sampleReadOverBudgetCount: number(report.recorder.sampleReadOverBudgetCount)
+        } : null,
+        recovery: {
+          source: "pagehide-compact-local-storage",
           capturedAt: new Date().toISOString(),
-          originalSampleCount,
-          retainedSampleCount: keepCount,
-          sampleHistoryTruncated: omittedSamples
-        };
-        try {
-          storage.setItem(RECOVERY_STORAGE_KEY, JSON.stringify({
-            schemaVersion: 1,
-            savedAt: snapshot.recovery.capturedAt,
-            report: snapshot
-          }));
-          return true;
-        } catch (error) {
-          lastError = error;
+          originalSampleCount: number(report.sampleCount) || samples.length,
+          retainedSampleCount: retained.length,
+          sampleHistoryTruncated: Math.max(0, samples.length - retained.length),
+          fullSceneInventoryOmitted: true
         }
+      };
+      const write = candidate => storage.setItem(RECOVERY_STORAGE_KEY, JSON.stringify({
+        schemaVersion: 2, savedAt: candidate.recovery.capturedAt, report: candidate
+      }));
+      try {
+        write(envelopeReport);
+        return true;
+      } catch (firstError) {
+        envelopeReport.samples = [];
+        envelopeReport.recovery.retainedSampleCount = 0;
+        envelopeReport.recovery.sampleHistoryTruncated = number(report.sampleCount) || samples.length;
+        envelopeReport.recovery.storageFallback = text(firstError && firstError.message || firstError, 120);
+        write(envelopeReport);
+        return true;
       }
-      report.recoveryStorageError = text(lastError && lastError.message || lastError || "No se pudo guardar una copia de emergencia.", 180);
-      return false;
     } catch (error) {
       report.recoveryStorageError = text(error && error.message || error, 180);
       return false;
@@ -287,6 +344,7 @@
     const current = state.session;
     const job = (async () => {
       const db = await openDatabase();
+      if (current.recorder) current.recorder.persistenceAttempts++;
       const transaction = db.transaction(STORE, "readwrite");
       const done = transactionDone(transaction);
       // IndexedDB takes its own structured-clone snapshot at put(); avoid an additional full-report clone on the game thread.
@@ -631,28 +689,24 @@
     if (state.session || state.starting || !document.body || !document.body.classList.contains("game-running")) return;
     state.starting = true;
     try {
-      const initial = readSample();
-      if (!initial) {
-        if (!state.monitorTimer) state.monitorTimer = window.setInterval(monitorGameState, 2500);
-        return;
-      }
+      const startedAt = new Date().toISOString();
       if (state.monitorTimer) window.clearInterval(state.monitorTimer);
       state.monitorTimer = null;
-      // Start the report immediately; IndexedDB open and history pruning run in idle time.
       state.prunedForSession = false;
       const build = document.querySelector('meta[name="el-sin-nombre-build"]');
       state.session = {
-        schemaVersion: 1,
+        schemaVersion: 2,
         sessionId: window.crypto && typeof window.crypto.randomUUID === "function"
           ? window.crypto.randomUUID()
           : "session-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2),
-        startedAt: initial.capturedAt,
-        lastUpdatedAt: initial.capturedAt,
+        startedAt,
+        lastUpdatedAt: startedAt,
         finishedAt: null,
         status: "active",
         gameBuild: build ? text(build.content, 40) : null,
         startupScriptLoads: captureStartupScriptLoads(),
-        startupDiagnostics: captureStartupDiagnostics(),
+        startupDiagnostics: null,
+        startupDiagnosticsCaptured: false,
         device: {
           userAgent: text(window.navigator && window.navigator.userAgent, 220),
           devicePixelRatio: number(window.devicePixelRatio),
@@ -678,13 +732,37 @@
         runtimeErrors: [],
         longTasks: [],
         longTaskObserverSupported: false,
-        deviceEvents: []
+        deviceEvents: [],
+        recorder: {
+          mode: typeof window.requestIdleCallback === "function" ? "idle-only" : "low-frequency-timer-fallback",
+          persistenceMode: "localstorage-compact-during-game+indexeddb-after-finish",
+          finalizationMode: "post-session-idle",
+          minimumIdleBudgetMs: IDLE_SAMPLE_MIN_BUDGET_MS,
+          sampleAttempts: 0,
+          successfulSamples: 0,
+          emptyReads: 0,
+          skippedIdleWindows: 0,
+          skippedFinalizeWindows: 0,
+          sampleReadDurationsMs: [],
+          sampleReadTotalMs: 0,
+          sampleReadMaximumMs: 0,
+          sampleReadOverBudgetCount: 0,
+          startupDiagnosticsCaptureMs: null,
+          persistenceAttempts: 0,
+          recoverySnapshotWrites: 0,
+          recoverySnapshotFailures: 0,
+          recoverySnapshotWriteTotalMs: 0,
+          recoverySnapshotWriteMaximumMs: 0,
+          finalizationBuildMs: null,
+          finalizationStartedAt: null,
+          automaticWorldInspection: false,
+          perFrameHooks: 0
+        }
       };
       state.sessionStartedPerformanceAt = window.performance && typeof window.performance.now === "function"
         ? window.performance.now() : 0;
       installLongTaskObserver();
-      appendSample(initial);
-      // Sampling starts before persistence; no IndexedDB work blocks session startup.
+      // No scene/health read or frame-loop callback is installed on game entry.
       state.sampleTimer = window.setInterval(queueIdleSample, SAMPLE_INTERVAL_MS);
       state.persistTimer = window.setInterval(persistSession, PERSIST_INTERVAL_MS);
       window.__ELSN_SESSION_RECORDER_STATUS__ = {
@@ -693,8 +771,11 @@
         sampleIntervalMs: SAMPLE_INTERVAL_MS,
         persistIntervalMs: PERSIST_INTERVAL_MS,
         persistenceMode: "idle",
+        captureMode: state.session.recorder.mode,
+        initialReadDeferred: true,
         backgroundDatabaseMaintenance: true
       };
+      queueIdleSample();
       queueIdlePersist();
     } catch (error) {
       window.__ELSN_SESSION_RECORDER_STATUS__ = { active: false, error: text(error && error.message || error, 180) };
@@ -781,9 +862,19 @@
     // This bounded mesh-name inventory is descriptive, not a per-frame metric. Keep it once per session instead of duplicating ~10 KB in every sample.
     const inventory = sample.scene && sample.scene.meshSelectionDynamicSamplesByReason;
     if (inventory && !state.session.sceneInventory) {
-      const inventorySnapshot = typeof window.structuredClone === "function"
-        ? window.structuredClone(inventory) : JSON.parse(JSON.stringify(inventory));
-      state.session.sceneInventory = { capturedAt: sample.capturedAt, dynamicMeshSamplesByReason: inventorySnapshot };
+      const inventorySnapshot = {};
+      if (inventory && typeof inventory === "object") {
+        for (const [reason, value] of Object.entries(inventory).slice(0, 16)) {
+          inventorySnapshot[text(reason, 48)] = Array.isArray(value)
+            ? value.slice(0, 12).map(item => text(item, 96))
+            : number(value) !== null ? number(value) : text(value, 120);
+        }
+      }
+      state.session.sceneInventory = {
+        capturedAt: sample.capturedAt,
+        dynamicMeshSamplesByReason: inventorySnapshot,
+        truncated: Object.keys(inventory || {}).length > 16
+      };
     }
     if (sample.scene && Object.prototype.hasOwnProperty.call(sample.scene, "meshSelectionDynamicSamplesByReason")) {
       delete sample.scene.meshSelectionDynamicSamplesByReason;
@@ -827,17 +918,30 @@
     state.sampleQueued = false;
   }
 
+  function recordSampleReadCost(durationMs) {
+    const recorder = state.session && state.session.recorder;
+    const duration = number(durationMs);
+    if (!recorder || duration === null) return;
+    recorder.sampleReadTotalMs = Number((recorder.sampleReadTotalMs + duration).toFixed(2));
+    recorder.sampleReadMaximumMs = Math.max(recorder.sampleReadMaximumMs, duration);
+    if (duration > IDLE_SAMPLE_MIN_BUDGET_MS) recorder.sampleReadOverBudgetCount++;
+    recorder.sampleReadDurationsMs.push(Number(duration.toFixed(2)));
+    if (recorder.sampleReadDurationsMs.length > MAX_RECORDED_SAMPLE_READS) recorder.sampleReadDurationsMs.shift();
+  }
+
   function queueIdleSample() {
-    if (!state.session || state.sampleQueued || document.visibilityState !== "visible") return;
+    if (!state.session || state.session.status !== "active" || state.sampleQueued ||
+        document.visibilityState !== "visible") return;
     state.sampleQueued = true;
     const run = deadline => {
       state.sampleHandle = null;
       state.sampleHandleKind = null;
       state.sampleQueued = false;
-      if (!state.session || document.visibilityState !== "visible") return;
-      // Do not run a diagnostic read when Chrome has no idle budget available.
-      if (deadline && !deadline.didTimeout &&
-          typeof deadline.timeRemaining === "function" && deadline.timeRemaining() < 2) {
+      if (!state.session || state.session.status !== "active" || document.visibilityState !== "visible") return;
+      const remaining = deadline && typeof deadline.timeRemaining === "function"
+        ? number(deadline.timeRemaining()) : null;
+      if (remaining !== null && remaining < IDLE_SAMPLE_MIN_BUDGET_MS) {
+        state.session.recorder.skippedIdleWindows++;
         queueIdleSample();
         return;
       }
@@ -847,21 +951,41 @@
     };
     if (typeof window.requestIdleCallback === "function") {
       state.sampleHandleKind = "idle";
-      state.sampleHandle = window.requestIdleCallback(run, { timeout: 1600 });
+      state.sampleHandle = window.requestIdleCallback(run, { timeout: 8000 });
     } else {
       state.sampleHandleKind = "timeout";
-      state.sampleHandle = window.setTimeout(() => run(null), 1000);
+      state.sampleHandle = window.setTimeout(() => run(null), 3000);
     }
   }
 
   async function sampleAndAppend() {
-    if (!state.session) return;
+    if (!state.session || state.session.status !== "active") return;
     if (!document.body || !document.body.classList.contains("game-running")) {
       await finishSession("game-stopped");
       return;
     }
+    const current = state.session;
+    current.recorder.sampleAttempts++;
+    const readStartedAt = window.performance && typeof window.performance.now === "function"
+      ? window.performance.now() : 0;
     const sample = readSample();
-    if (!sample) return;
+    const readDuration = readStartedAt > 0 && window.performance
+      ? Math.max(0, window.performance.now() - readStartedAt)
+      : number(sample && sample.diagnosticsReadMs);
+    if (readDuration !== null) recordSampleReadCost(readDuration);
+    if (!sample) {
+      current.recorder.emptyReads++;
+      return;
+    }
+    current.recorder.successfulSamples++;
+    if (!current.startupDiagnosticsCaptured) {
+      const startupStartedAt = window.performance && typeof window.performance.now === "function"
+        ? window.performance.now() : 0;
+      current.startupDiagnostics = captureStartupDiagnostics();
+      current.startupDiagnosticsCaptured = true;
+      current.recorder.startupDiagnosticsCaptureMs = startupStartedAt > 0 && window.performance
+        ? Number(Math.max(0, window.performance.now() - startupStartedAt).toFixed(2)) : null;
+    }
     appendSample(sample);
   }
 
@@ -881,34 +1005,38 @@
   }
 
   function queueIdlePersist() {
-    if (!state.session || state.persistQueued || state.saving) return;
+    if (!state.session || state.session.status !== "active" || state.persistQueued || state.saving) return;
     state.persistQueued = true;
-    const run = async deadline => {
+    const run = deadline => {
       state.persistHandle = null;
       state.persistHandleKind = null;
       state.persistQueued = false;
-      if (!state.session) return;
-      // Keep database opening, pruning and IndexedDB serialization inside idle periods.
-      // Hidden-tab suspension is handled by the compact synchronous pagehide recovery snapshot.
-      if (deadline && !deadline.didTimeout &&
-          typeof deadline.timeRemaining === "function" && deadline.timeRemaining() < 2) {
+      const current = state.session;
+      if (!current || current.status !== "active") return;
+      // During play, only a tiny bounded recovery snapshot is serialized. The full
+      // report/IndexedDB structured clone is deferred until the match has ended.
+      if (deadline && typeof deadline.timeRemaining === "function" &&
+          deadline.timeRemaining() < IDLE_PERSIST_MIN_BUDGET_MS) {
         queueIdlePersist();
         return;
       }
-      try {
-        await openDatabase();
-        if (!state.prunedForSession) {
-          await pruneOldSessions();
-          state.prunedForSession = true;
-        }
-        await saveSession();
-      } catch (error) {
-        if (state.session) state.session.storageError = text(error && error.message || error, 180);
+      const startedAt = window.performance && typeof window.performance.now === "function"
+        ? window.performance.now() : 0;
+      const written = writeRecoverySnapshot(current);
+      const elapsed = startedAt > 0 && window.performance
+        ? Math.max(0, window.performance.now() - startedAt) : null;
+      if (written) current.recorder.recoverySnapshotWrites++;
+      else current.recorder.recoverySnapshotFailures++;
+      if (elapsed !== null) {
+        current.recorder.recoverySnapshotWriteTotalMs =
+          Number((current.recorder.recoverySnapshotWriteTotalMs + elapsed).toFixed(2));
+        current.recorder.recoverySnapshotWriteMaximumMs =
+          Math.max(current.recorder.recoverySnapshotWriteMaximumMs, elapsed);
       }
     };
     if (typeof window.requestIdleCallback === "function") {
       state.persistHandleKind = "idle";
-      state.persistHandle = window.requestIdleCallback(run, { timeout: 4000 });
+      state.persistHandle = window.requestIdleCallback(run, { timeout: 8000 });
     } else {
       state.persistHandleKind = "timeout";
       state.persistHandle = window.setTimeout(() => run(null), 2000);
@@ -916,7 +1044,7 @@
   }
 
   function persistSession() {
-    if (!state.session || state.saving) return;
+    if (!state.session || state.session.status !== "active" || state.saving) return;
     queueIdlePersist();
   }
 
@@ -1318,7 +1446,61 @@
       limitations: diagnosisLimitations,
       interpretationNote: "Los tiempos de CPU y de cada subsistema pueden solaparse; no deben sumarse. La CPU muestra duración de tareas, no el porcentaje total del procesador. Los datos ausentes no equivalen a cero."
     };
+    const recorder = session.recorder && typeof session.recorder === "object" ? session.recorder : {};
+    const sampleReadDurations = (Array.isArray(recorder.sampleReadDurationsMs) ? recorder.sampleReadDurationsMs : telemetryRead)
+      .map(number).filter(value => value !== null);
+    const windowsWithinBudget = frameBudgetMs === null ? [] : p95.filter(value => value <= frameBudgetMs);
+    const windowsOverBudget = frameBudgetMs === null ? [] : p95.filter(value => value > frameBudgetMs);
+    const windowsOver150Percent = frameBudgetMs === null ? [] : p95.filter(value => value > frameBudgetMs * 1.5);
+    const windowsOver300Percent = frameBudgetMs === null ? [] : p95.filter(value => value > frameBudgetMs * 3);
+    const framePacing = {
+      targetFps,
+      frameBudgetMs: frameBudgetMs === null ? null : Number(frameBudgetMs.toFixed(2)),
+      sampledWindows: p95.length,
+      p50WindowP95Ms: percentile(p95, .5),
+      p90WindowP95Ms: percentile(p95, .9),
+      p95WindowP95Ms: percentile(p95, .95),
+      p99WindowP95Ms: percentile(p95, .99),
+      maximumWindowP95Ms: p95.length ? Math.max(...p95) : null,
+      windowsWithinBudget: windowsWithinBudget.length,
+      windowsOverBudget: windowsOverBudget.length,
+      windowsOver150PercentBudget: windowsOver150Percent.length,
+      windowsOver300PercentBudget: windowsOver300Percent.length,
+      compliancePercent: p95.length ? Number((windowsWithinBudget.length / p95.length * 100).toFixed(1)) : null,
+      note: "Cada ventana resume el percentil 95 de los fotogramas observados; no equivale a un recuento exacto de fotogramas individuales."
+    };
+    const reportingImpact = {
+      captureMode: text(recorder.mode || "legacy", 40),
+      samplingPolicy: "solo-ventanas-ociosas",
+      minimumIdleBudgetMs: number(recorder.minimumIdleBudgetMs) || IDLE_SAMPLE_MIN_BUDGET_MS,
+      sampleIntervalMs: number(session.sampleIntervalMs),
+      sampleAttempts: number(recorder.sampleAttempts),
+      successfulSamples: number(recorder.successfulSamples) || sampleReadDurations.length,
+      emptyReads: number(recorder.emptyReads),
+      skippedIdleWindows: number(recorder.skippedIdleWindows),
+      sampleReadMedianMs: percentile(sampleReadDurations, .5),
+      sampleReadP95Ms: percentile(sampleReadDurations, .95),
+      sampleReadMaximumMs: sampleReadDurations.length ? Math.max(...sampleReadDurations) : null,
+      totalSampleReadMs: Number((number(recorder.sampleReadTotalMs) || sampleReadDurations.reduce((sum, value) => sum + value, 0)).toFixed(2)),
+      sampleReadOverBudgetCount: number(recorder.sampleReadOverBudgetCount),
+      startupDiagnosticsCaptureMs: number(recorder.startupDiagnosticsCaptureMs),
+      persistenceMode: text(recorder.persistenceMode || "legacy", 72),
+      recoverySnapshotWrites: number(recorder.recoverySnapshotWrites),
+      recoverySnapshotFailures: number(recorder.recoverySnapshotFailures),
+      recoverySnapshotWriteTotalMs: number(recorder.recoverySnapshotWriteTotalMs),
+      recoverySnapshotWriteMaximumMs: number(recorder.recoverySnapshotWriteMaximumMs),
+      fullIndexedDbWritesDuringGameplay: 0,
+      fullIndexedDbSaveMode: "post-session-idle",
+      finalizationMode: text(recorder.finalizationMode || "post-session-idle", 40),
+      finalizationBuildMs: number(recorder.finalizationBuildMs),
+      skippedFinalizeWindows: number(recorder.skippedFinalizeWindows),
+      automaticWorldInspection: recorder.automaticWorldInspection === true,
+      perFrameHooks: number(recorder.perFrameHooks) || 0,
+      interpretation: "El grabador no registra fotogramas individualmente ni instala un callback por frame. Las lecturas de estado, el guardado y la generación del resumen se difieren a ventanas ociosas; las duraciones se miden para auditar el coste del propio informe."
+    };
     return {
+      framePacing,
+      reportingImpact,
       sampleCount: samples.length,
       durationSeconds: session.startedAt && session.finishedAt
         ? Math.max(0, Math.round((Date.parse(session.finishedAt) - Date.parse(session.startedAt)) / 1000)) : null,
@@ -1474,10 +1656,13 @@
     };
   }
 
-  function captureFinalWorldInspection() {
+  function captureFinalWorldInspection(options) {
     if (typeof window.getGameWorldInspectionSnapshot !== "function") return null;
     try {
-      const snapshot = window.getGameWorldInspectionSnapshot({ maxMeshes: 10000, maxActors: 500, includeMeshes: true });
+      const requested = options && typeof options === "object" ? options : {};
+      const maxMeshes = Math.max(100, Math.min(3000, Math.round(number(requested.maxMeshes) || 1500)));
+      const maxActors = Math.max(20, Math.min(250, Math.round(number(requested.maxActors) || 120)));
+      const snapshot = window.getGameWorldInspectionSnapshot({ maxMeshes, maxActors, includeMeshes: true });
       const terrain = snapshot && snapshot.terrainObjects;
       const meshInventory = snapshot && snapshot.meshes;
       const meshItems = Array.isArray(meshInventory && meshInventory.items) ? meshInventory.items : [];
@@ -1556,6 +1741,88 @@
     }
   }
 
+  function cancelQueuedIdleFinalize() {
+    if (state.finalizeHandle !== null && state.finalizeHandle !== undefined) {
+      try {
+        if (state.finalizeHandleKind === "idle" && typeof window.cancelIdleCallback === "function") {
+          window.cancelIdleCallback(state.finalizeHandle);
+        } else if (state.finalizeHandleKind === "timeout") {
+          window.clearTimeout(state.finalizeHandle);
+        }
+      } catch (_) {}
+    }
+    state.finalizeHandle = null;
+    state.finalizeHandleKind = null;
+    state.finalizeQueued = false;
+  }
+
+  async function persistFinalizedSession(current) {
+    if (!current || state.session !== current) return;
+    try {
+      await openDatabase();
+      if (!state.prunedForSession) {
+        await pruneOldSessions();
+        state.prunedForSession = true;
+      }
+      const saved = await saveSession();
+      if (!saved) writeRecoverySnapshot(current);
+    } catch (error) {
+      current.storageError = text(error && error.message || error, 180);
+      writeRecoverySnapshot(current);
+    }
+    if (state.session === current) {
+      window.__ELSN_SESSION_RECORDER_STATUS__ = {
+        active: false,
+        finalizing: false,
+        sessionId: current.sessionId,
+        sampleCount: current.sampleCount,
+        status: current.status,
+        summary: current.summary,
+        finalWorldInspection: current.finalWorldInspection || null
+      };
+      state.session = null;
+      state.sessionStartedPerformanceAt = 0;
+    }
+  }
+
+  function queueIdleFinalize() {
+    if (!state.session || state.session.status !== "finalizing" || state.finalizeQueued) return;
+    state.finalizeQueued = true;
+    const run = deadline => {
+      state.finalizeHandle = null;
+      state.finalizeHandleKind = null;
+      state.finalizeQueued = false;
+      const current = state.session;
+      if (!current || current.status !== "finalizing") return;
+      const remaining = deadline && typeof deadline.timeRemaining === "function"
+        ? number(deadline.timeRemaining()) : null;
+      if (remaining !== null && remaining < IDLE_FINALIZE_MIN_BUDGET_MS && !(deadline && deadline.didTimeout)) {
+        current.recorder.skippedFinalizeWindows++;
+        queueIdleFinalize();
+        return;
+      }
+      const startedAt = window.performance && typeof window.performance.now === "function"
+        ? window.performance.now() : 0;
+      current.summary = buildSessionSummary(current);
+      current.recorder.finalizationBuildMs = startedAt > 0 && window.performance
+        ? Number(Math.max(0, window.performance.now() - startedAt).toFixed(2)) : null;
+      if (current.summary && current.summary.reportingImpact) {
+        current.summary.reportingImpact.finalizationBuildMs = current.recorder.finalizationBuildMs;
+        current.summary.reportingImpact.skippedFinalizeWindows = current.recorder.skippedFinalizeWindows;
+      }
+      current.status = "completed";
+      current.lastUpdatedAt = new Date().toISOString();
+      void persistFinalizedSession(current);
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      state.finalizeHandleKind = "idle";
+      state.finalizeHandle = window.requestIdleCallback(run, { timeout: 10000 });
+    } else {
+      state.finalizeHandleKind = "timeout";
+      state.finalizeHandle = window.setTimeout(() => run(null), 1500);
+    }
+  }
+
   async function finishSession(reason) {
     if (state.sampleTimer) window.clearInterval(state.sampleTimer);
     if (state.persistTimer) window.clearInterval(state.persistTimer);
@@ -1565,28 +1832,63 @@
     cancelQueuedIdlePersist();
     if (!state.session) return;
     const current = state.session;
-    current.finishedAt = new Date().toISOString();
+    if (current.status === "finalizing" && reason !== "pagehide") return;
+    current.finishedAt = current.finishedAt || new Date().toISOString();
     current.lastUpdatedAt = current.finishedAt;
-    current.status = reason === "pagehide" ? "interrupted" : "completed";
     current.endReason = reason;
-    if (reason !== "pagehide") current.finalWorldInspection = captureFinalWorldInspection();
+
+    if (reason === "pagehide") {
+      cancelQueuedIdleFinalize();
+      current.status = "interrupted";
+      current.finalWorldInspection = {
+        status: "not-captured",
+        mode: "on-demand-only",
+        reason: "La captura completa de la escena se omite durante pagehide para evitar serialización síncrona pesada."
+      };
+      stopSessionDiagnostics();
+      // Emergency persistence is compact and synchronous. Do not enqueue a full IndexedDB
+      // structured-clone while the page is unloading; the Inspector reconciles this snapshot later.
+      const recoverySnapshotWritten = writeRecoverySnapshot(current);
+      if (state.session === current) {
+        window.__ELSN_SESSION_RECORDER_STATUS__ = {
+          active: false, finalizing: false, sessionId: current.sessionId,
+          sampleCount: current.sampleCount, status: current.status, summary: null,
+          recoverySnapshotWritten
+        };
+        state.session = null;
+        state.sessionStartedPerformanceAt = 0;
+      }
+      return;
+    }
+
+    if (current.status !== "active") return;
+    current.status = "finalizing";
+    current.finalWorldInspection = {
+      status: "not-captured",
+      mode: "on-demand-only",
+      reason: "El inventario completo de mallas, materiales y colisionadores requiere una inspección manual; no se ejecuta al cerrar una partida."
+    };
     stopSessionDiagnostics();
-    current.summary = buildSessionSummary(current);
-    writeRecoverySnapshot(current);
-    const saved = await saveSession();
-    if (!saved) writeRecoverySnapshot(current);
     window.__ELSN_SESSION_RECORDER_STATUS__ = {
       active: false,
+      finalizing: true,
       sessionId: current.sessionId,
       sampleCount: current.sampleCount,
-      status: current.status,
-      summary: current.summary,
-      terrainObjectCandidates: current.finalWorldInspection && current.finalWorldInspection.terrainObjects
-        ? current.finalWorldInspection.terrainObjects.candidateCount : null
+      status: "finalizing",
+      summaryPending: true,
+      captureMode: current.recorder && current.recorder.mode || "unknown"
     };
-    state.session = null;
-    state.sessionStartedPerformanceAt = 0;
+    queueIdleFinalize();
   }
+
+  window.__ELSN_CAPTURE_SESSION_WORLD_INSPECTION__ = function (options) {
+    const result = captureFinalWorldInspection(options || {});
+    if (state.session) {
+      state.session.finalWorldInspection = result;
+      if (state.session.status === "active") queueIdlePersist();
+    }
+    return result;
+  };
 
   function monitorGameState() {
     if (document.body && document.body.classList.contains("game-running")) {

@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-EXPECTED_VERSION = "0.6.366"
+EXPECTED_VERSION = "0.6.369"
 
 VISUAL_ACCEPTANCE_MARKERS = (
     "window.__ELSN_RENDER_RESOLUTION=()=>{",
@@ -76,10 +76,22 @@ VISUAL_ACCEPTANCE_MARKERS = (
     "flightElapsed=Math.max(0,nowSeconds-b.flightClockOrigin)",
     "flightDistanceMeters",
     "flightVisualStallSeconds",
-    "b.root.position.set(currentPoint.x,currentPoint.y,currentPoint.z);",
+    "b.root.position.set(currentX,currentY,currentZ);",
     "b.root.rotation.set(pitch,heading,bank);",
     "recoverGullWorldHierarchy(b)",
     "flightLastVisualStepMeters",
+    "GULL_HIERARCHY_REPAIR_INTERVAL_SECONDS=3",
+    "GULL_VISUAL_SAMPLE_INTERVAL_SECONDS=.25",
+    "b.__elsnGullHierarchyCache",
+    "visualSampleDue",
+    "const vxAngle=-major*sinA-major*.15*sin2",
+    "const axAngle=-major*cosA-major*.3*cos2",
+    "worldCenter:B.Vector3.Zero()",
+    "const center=group.worldCenter;center.x=group.center.x*m[0]+group.center.y*m[4]+group.center.z*m[8]+m[12];",
+    "frustumPlanes=scene.frustumPlanes",
+    "activeCamera=scene.activeCamera",
+    "base.data[appendIndex++]=mesh",
+    "base.length=appendIndex",
     "renderedMeshPosition",
     "b.flightUpdateTicks=(Number(b.flightUpdateTicks)||0)+1;",
     "if(!flight.isPlaying)flight.start(true,1,flight.from,flight.to);",
@@ -99,6 +111,7 @@ MANIFESTS = (
 )
 REQUIRED_FILES = (
     "index.html",
+    f"assets/runtime/el-sin-nombre-runtime-{EXPECTED_VERSION}.js",
     "guest.html",
     "guest/index.html",
     "invitado/index.html",
@@ -152,9 +165,31 @@ def read_text(relative: str) -> str:
         fail(f"No se pudo leer {relative}: {exc}")
 
 def main() -> None:
+    index_document = read_text("index.html")
+    runtime_relative = f"assets/runtime/el-sin-nombre-runtime-{EXPECTED_VERSION}.js"
+    runtime_source = read_text(runtime_relative)
+    deferred_runtime_tag = f'<script defer src="./{runtime_relative}" fetchpriority="high"></script>'
+    runtime_preload_tag = f'<link rel="preload" as="script" href="./{runtime_relative}" fetchpriority="high">'
+    if index_document.count(deferred_runtime_tag) != 1 or index_document.count(runtime_preload_tag) != 1:
+        fail("El runtime principal debe cargarse una vez como script externo diferido y precargado.")
+    if len(runtime_source) < 900_000:
+        fail("El runtime externo principal está truncado o inesperadamente pequeño.")
+    inline_script_bodies = re.findall(r"<script[^>]*>(.*?)</script>", index_document, flags=re.IGNORECASE | re.DOTALL)
+    if not inline_script_bodies or max(map(len, inline_script_bodies)) > 100_000:
+        fail("El documento no debe volver a incrustar el megascript principal; los bloques inline deben seguir siendo ligeros.")
+    for page in HTML_PAGES:
+        page_document = read_text(page)
+        if page_document.count(deferred_runtime_tag) != 1 or page_document.count(runtime_preload_tag) != 1:
+            fail(f"La ruta {page} no carga y precarga una sola vez el runtime externo diferido.")
+    service_worker_document = read_text("sw.js")
+    if f'"./{runtime_relative}"' not in service_worker_document:
+        fail("El Service Worker no precachea el runtime principal diferido para el arranque offline.")
 
+    # Keep source-level release checks over the complete runtime while validating the
+    # document separately for its actual deferred-script/preload references.
+    index_html = index_document + "\n" + runtime_source
     for marker in VISUAL_ACCEPTANCE_MARKERS:
-        if marker not in (DIST / "index.html").read_text(encoding="utf-8"):
+        if marker not in index_html:
             fail("El paquete visual no contiene el arreglo obligatorio: " + marker)
 
     missing = [relative for relative in REQUIRED_FILES if not (DIST / relative).is_file()]
@@ -163,8 +198,6 @@ def main() -> None:
     empty = [relative for relative in REQUIRED_FILES if (DIST / relative).stat().st_size == 0]
     if empty:
         fail("Hay archivos requeridos vacíos: " + ", ".join(empty))
-
-    index_html = read_text("index.html")
     loading_markers = (
         "elsnStartupProgressPanel",
         "elsnStartupProgressElapsed",
@@ -212,7 +245,7 @@ def main() -> None:
     if missing_atmosphere_markers:
         fail("El sistema atmosférico unificado está incompleto: " + ", ".join(missing_atmosphere_markers))
     atmosphere_tag = '<script src="./scripts/nordic/atmosphere-system.js"></script>'
-    game_runtime_marker = '<script>\n(function(){\n"use strict";\nwindow.addEventListener(\'error\''
+    game_runtime_marker = deferred_runtime_tag
     if atmosphere_tag not in index_html:
         fail("La página principal no carga el sistema atmosférico unificado.")
     if index_html.count(game_runtime_marker) != 1 or index_html.index(atmosphere_tag) > index_html.index(game_runtime_marker):
@@ -229,7 +262,7 @@ def main() -> None:
         fail("El runtime de especialistas debe quedar aislado del modo juego y ejecutarse solo en Inspector Center.")
     if "const SPECIALISTS = Object.freeze([" not in read_text("scripts/npc-agent-core.js") or "function analyzeSessionReports(reports)" not in read_text("scripts/npc-agent-core.js"):
         fail("Falta el catálogo de especialistas o el análisis conservador de informes.")
-    for marker in ("elsn-game-session-reports", "SAMPLE_INTERVAL_MS = 2500", "PERSIST_INTERVAL_MS = 10000", "MAX_SAMPLES_PER_SESSION = 1440", "MAX_ANOMALIES_PER_SESSION = 120", "MAX_STORED_SESSIONS = 20", 'classList.contains("game-running")', "window.top !== window.self"):
+    for marker in ("elsn-game-session-reports", "SAMPLE_INTERVAL_MS = 5000", "PERSIST_INTERVAL_MS = 15000", "MAX_SAMPLES_PER_SESSION = 1440", "MAX_ANOMALIES_PER_SESSION = 120", "MAX_STORED_SESSIONS = 20", "IDLE_SAMPLE_MIN_BUDGET_MS = 12", "IDLE_PERSIST_MIN_BUDGET_MS = 8", "IDLE_FINALIZE_MIN_BUDGET_MS = 16", "perFrameHooks: 0", "localstorage-compact-during-game+indexeddb-after-finish", 'classList.contains("game-running")', "window.top !== window.self"):
         if marker not in session_recorder_source:
             fail("El registrador de sesiones no conserva su contrato de almacenamiento acotado y modo juego: " + marker)
     for marker in ("function queueIdleSample()", "function queueIdlePersist()", "function cancelQueuedIdlePersist()", 'persistenceMode: "idle"', "state.prunedForSession", "sceneInventory", "state.sessionStartedPerformanceAt", "transaction.objectStore(STORE).put(current)", "requestIdleCallback", "new window.PerformanceObserver", '"longtask"', "drawCallsObservedDelta", "semantics-unverified", "longTaskObserverSupported", "diagnosticsReadMs", "recordPerformanceAnomaly", "runtimeErrors", "persistSession", "sampleCoverage", "relatedLongTasks", "relatedRuntimeErrors", "usedJSHeapSizeBytes"):
@@ -243,7 +276,6 @@ def main() -> None:
     dialogue_style_source = read_text("scripts/npc-dialogue.css")
     for marker in (
         '<link rel="stylesheet" href="./scripts/npc-dialogue.css">',
-        '<script src="./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7" defer></script>',
         '<script src="./scripts/npc-dialogue-core.js" defer></script>',
         '<script src="./scripts/npc-dialogue-runtime.js" defer></script>',
         "window.__ELSN_GAME_DIALOGUE_BRIDGE__",
@@ -251,6 +283,12 @@ def main() -> None:
     ):
         if marker not in index_html:
             fail("El juego no integra correctamente los diálogos ambientales: " + marker)
+    brain_script_tags = (
+        '<script src="./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7"></script>',
+        '<script src="./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7" defer></script>',
+    )
+    if not any(tag in index_html for tag in brain_script_tags):
+        fail("El juego debe cargar una sola copia versionada del cerebro NPC antes del runtime de campaña.")
     if "const MAX_VISIBLE_BUBBLES=4" not in dialogue_core_source or "MAX_RANGE_METERS=26" not in dialogue_core_source:
         fail("El núcleo de diálogos debe mantener cuatro bocadillos como máximo y un radio de 18 metros.")
     if "slot.texture.update(true);slot.lastUploadInvertY=true;" not in dialogue_runtime_source or "uploadInvertY:slot.lastUploadInvertY===true" not in dialogue_runtime_source:
@@ -728,7 +766,7 @@ def main() -> None:
         "const installSpatialDynamicCandidateFilter=()=>{",
         "scene.getActiveMeshCandidates=()=>{",
         "spatialSelectionStats.dynamicFilterEnabled=installSpatialDynamicCandidateFilter();",
-        "mesh.isInFrustum(scene.frustumPlanes)",
+        "mesh.isInFrustum(frustumPlanes)",
         "mesh.alwaysSelectAsActiveMesh",
         "const buildSpatialActorBoundsGroups=async()=>{",
         "for(let node=mesh;node&&node!==scene;node=node.parent)",
@@ -742,7 +780,7 @@ def main() -> None:
         "dynamicFilterMode=dynamicProviderSuppressed?'static-octree-plus-actor-groups'",
         "meshSelectionDynamicProviderSuppressed:!!spatialSelectionStats.dynamicProviderSuppressed",
         "mesh.__elsnSpatialActorBoundsGroup=group;",
-        "group.lastRenderId!==currentRenderId||group.lastCamera!==scene.activeCamera",
+        "group.lastRenderId!==currentRenderId||group.lastCamera!==activeCamera",
         "plane.normal.x*center.x+plane.normal.y*center.y+plane.normal.z*center.z+plane.d",
         "delete mesh.__elsnSpatialActorBoundsGroup",
         "meshSelectionOctreeEnabled:spatialSelectionStats.enabled",
@@ -780,7 +818,7 @@ def main() -> None:
         fail("El perfil Calidad no puede limitar el bucle de renderizado a 60 Hz; debe seguir la frecuencia real de la pantalla.")
     if "meshSelectionStaticWorldMatrixFreezeMs:spatialSelectionStats.staticWorldMatrixFreezeMs" not in index_html or "meshSelectionStaticWorldMatrixFreezeErrors:spatialSelectionStats.staticWorldMatrixFreezeErrors" not in index_html or "meshSelectionActorBoundsGroupCount:spatialSelectionStats.actorBoundsGroupCount" not in index_html or "meshSelectionActorBoundsGroupsCulled:spatialSelectionStats.actorBoundsGroupsCulled" not in index_html:
         fail("La telemetría de congelación de matrices estáticas debe registrar coste y errores.")
-    if "reportVersion:'74',build:'0.6.366'" not in index_html or "enemyAiRateCapHz:isConstrainedMobile?20:(isTouchDevice?30:60)" not in index_html or "performanceAssessment:{targetFps:targetFrameRate" not in index_html or "preWorldMaintenanceMs:Number(lastPreWorldMaintenanceMs.toFixed(3))" not in index_html or "preWorldMaintenanceTimings:getFrameMaintenanceTimingSnapshot()" not in index_html or "worldPhaseTimings:getWorldPhaseTimingSnapshot()" not in index_html or "finishWorldPhaseTiming();" not in index_html or "mapDrawMaxMs" not in index_html or "window.__elSinNombreWaterTelemetrySnapshot=()=>({" not in index_html or "auditHabitableStructures.discoveryQueue" not in index_html or "evaluateHabitableStructureCached" not in index_html or "habitableAuditLastMs" not in index_html or "habitableAuditLastCacheHits" not in index_html or "gpuTimerQuery:'not measured; scene.render duration is CPU wall-clock only'" not in index_html:
+    if "reportVersion:'75',build:'0.6.369'" not in index_html or "enemyAiRateCapHz:isConstrainedMobile?20:(isTouchDevice?30:60)" not in index_html or "performanceAssessment:{targetFps:targetFrameRate" not in index_html or "preWorldMaintenanceMs:Number(lastPreWorldMaintenanceMs.toFixed(3))" not in index_html or "preWorldMaintenanceTimings:getFrameMaintenanceTimingSnapshot()" not in index_html or "worldPhaseTimings:getWorldPhaseTimingSnapshot()" not in index_html or "finishWorldPhaseTiming();" not in index_html or "mapDrawMaxMs" not in index_html or "window.__elSinNombreWaterTelemetrySnapshot=()=>({" not in index_html or "auditHabitableStructures.discoveryQueue" not in index_html or "evaluateHabitableStructureCached" not in index_html or "habitableAuditLastMs" not in index_html or "habitableAuditLastCacheHits" not in index_html or "gpuTimerQuery:'not measured; scene.render duration is CPU wall-clock only'" not in index_html:
         fail("El diagnóstico de rendimiento debe exponer el nuevo build, caché y límites de frecuencia.")
     beach_diagnostic_markers = (
         "cpuUpdateLastMs:Number(beachUpdateCpuMs.toFixed(3))",
@@ -1182,7 +1220,7 @@ def main() -> None:
         fail("El alpha del agua debe usar profundidad vertical sobre el lecho y no producir óvalos por distancia radial.")
     if "foamActiveSegments" not in index_html or "foamValidIntersections" not in index_html or "foamMaxOffshoreDistanceMeters" not in index_html or "foamVerticesOutsideBand" not in index_html or "foamUpdateLastMs" not in index_html or "foamBackwashPeakVelocityMetersPerSecond" not in index_html:
         fail("El diagnóstico de resaca debe medir segmentos, cruces, distancia mar adentro, vértices fuera de banda y CPU.")
-    if "SAGA DEL NORTE · CAPÍTULO I" not in index_html or f"reportVersion:'74',build:'{EXPECTED_VERSION}'" not in index_html:
+    if "SAGA DEL NORTE · CAPÍTULO I" not in index_html or f"reportVersion:'75',build:'{EXPECTED_VERSION}'" not in index_html:
         fail("El HUD y los mensajes de runtime deben identificar la versión real del juego.")
     if "const segments=coastColumns" not in index_html or "rows=isPerformanceMode?13:(isTouchDevice?32:48)" not in index_html:
         fail("La malla costera debe compartir la resolución proporcional del estado intermareal.")
@@ -1490,14 +1528,21 @@ def main() -> None:
         "guest/index.html": "guest-manifest.webmanifest",
         "invitado/index.html": "invitado-manifest.webmanifest",
     }
+    guest_runtime_markers = (
+        "const SHARE_NEW_GAME=!!document.querySelector",
+        "el-sin-nombre-campaign-guest-v8",
+        "el-sin-nombre-campaign-v1",
+        "const PLAYER_IDENTITY_KEY='el-sin-nombre-identity-'+(SHARE_NEW_GAME?'guest-v8':'main-v1');",
+    )
+    for marker in guest_runtime_markers:
+        if marker not in runtime_source:
+            fail("El runtime compartido no implementa el aislamiento de invitados: " + marker)
     for page, manifest_name in expected_guest.items():
         html = read_text(page)
         if 'name="el-sin-nombre-guest-entry" content="true"' not in html:
             fail(f"{page} no está marcado como entrada independiente de invitado.")
-        if "const SHARE_NEW_GAME=true;" not in html:
-            fail(f"{page} no fuerza una partida independiente de invitado.")
-        if "el-sin-nombre-campaign-guest-v8" not in html:
-            fail(f"{page} no usa el espacio de guardado independiente de invitados.")
+        if html.count(deferred_runtime_tag) != 1 or html.count(runtime_preload_tag) != 1:
+            fail(f"{page} no carga y precarga el runtime compartido de forma diferida.")
         if f'./{manifest_name}' not in html:
             fail(f"{page} no enlaza con su manifiesto PWA específico.")
 

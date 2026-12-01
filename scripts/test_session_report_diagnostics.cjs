@@ -16,7 +16,7 @@ for (const control of ["wbReportExport","wbReportExportFull","wbReportCopy","wbR
   assert.ok(workbench.includes(control), "An existing report or inspection feature was removed: " + control);
 for (const marker of [".wb-diagnosis-needs-attention",".wb-diagnosis-columns",".wb-diagnosis-moment",".wb-diagnosis-extra","@media(max-width:620px)"])
   assert.ok(workbenchCss.includes(marker), "Missing accessible responsive diagnosis styling: " + marker);
-assert.ok(inspectorHtml.includes("unified-workbench.css?v=8") && inspectorHtml.includes("unified-workbench.js?v=11"),
+assert.ok(inspectorHtml.includes("unified-workbench.css?v=8") && inspectorHtml.includes("unified-workbench.js?v=12"),
   "Inspector cache versions must point to the new diagnostic layout.");
 const loadReportStart = workbench.indexOf("  async function loadReport() {");
 const loadReportEnd = workbench.indexOf("\n  async function persistImportedReport", loadReportStart);
@@ -27,7 +27,7 @@ assert.doesNotMatch(loadReportSource, /await\s+loadLatestObserverPatrol/, "Local
 assert.ok(loadReportSource.indexOf("renderReport(reports[0]") < loadReportSource.indexOf("void buildSpecialistIntelligence(reports[0]"), "The match summary must render before optional specialist memory work.");
 
 const start = source.indexOf("  function buildSessionSummary(session) {");
-const end = source.indexOf("\n  function captureFinalWorldInspection()", start);
+const end = source.indexOf("\n  function captureFinalWorldInspection(", start);
 assert.ok(start >= 0 && end > start, "The real post-match summary builder must remain available for testing.");
 const builder = source.slice(start, end);
 
@@ -43,7 +43,8 @@ function percentile(values, ratio) {
   const lower = Math.floor(index), upper = Math.ceil(index);
   return Number((valid[lower] + (valid[upper] - valid[lower]) * (index - lower)).toFixed(2));
 }
-const sandbox = { number, percentile, SAMPLE_INTERVAL_MS: 2500 };
+const text = (value, limit) => String(value == null ? "" : value).replace(/[\\u0000-\\u001F]/g, "").slice(0, limit || 1000000);
+const sandbox = { number, percentile, text, SAMPLE_INTERVAL_MS: 5000, IDLE_SAMPLE_MIN_BUDGET_MS: 12 };
 vm.runInNewContext(builder + "\nthis.buildSessionSummaryForTest = buildSessionSummary;", sandbox);
 
 const startedAt = Date.parse("2026-11-16T08:00:00.000Z");
@@ -86,6 +87,7 @@ const report = {
   persistIntervalMs: 10000,
   samples,
   longTaskObserverSupported: true,
+  recorder: { mode: "idle-only", minimumIdleBudgetMs: 12, sampleAttempts: 18, successfulSamples: 16, emptyReads: 2, skippedIdleWindows: 4, sampleReadDurationsMs: [1.2,1.5,1.8,2.1,2.4,3.0], sampleReadTotalMs: 12, sampleReadMaximumMs: 3, sampleReadOverBudgetCount: 0, persistenceMode: "localstorage-compact-during-game+indexeddb-after-finish", recoverySnapshotWrites: 3, recoverySnapshotFailures: 0, recoverySnapshotWriteTotalMs: 2.1, recoverySnapshotWriteMaximumMs: 0.9, persistenceAttempts: 0, finalizationMode: "post-session-idle", finalizationBuildMs: 4.2, skippedFinalizeWindows: 1, automaticWorldInspection: false, perFrameHooks: 0 },
   longTasks: [
     { capturedAt: samples[8].capturedAt, durationMs: 124.5, attribution: [{ name: "npc-dialogue-runtime.js" }] },
     { capturedAt: samples[11].capturedAt, durationMs: 24, attribution: [] }
@@ -103,6 +105,21 @@ const report = {
 const summary = sandbox.buildSessionSummaryForTest(report);
 const diagnosis = summary.performanceDiagnosis;
 assert.ok(diagnosis, "Every new post-match JSON must include a structured performance diagnosis.");
+assert.equal(summary.reportingImpact.captureMode, "idle-only");
+assert.equal(summary.reportingImpact.minimumIdleBudgetMs, 12);
+assert.equal(summary.reportingImpact.skippedIdleWindows, 4);
+assert.equal(summary.reportingImpact.perFrameHooks, 0);
+assert.equal(summary.reportingImpact.automaticWorldInspection, false);
+assert.equal(summary.reportingImpact.sampleReadMaximumMs, 3);
+assert.equal(summary.reportingImpact.finalizationBuildMs, 4.2);
+assert.equal(summary.reportingImpact.recoverySnapshotWrites, 3);
+assert.equal(summary.reportingImpact.recoverySnapshotWriteMaximumMs, 0.9);
+assert.equal(summary.reportingImpact.fullIndexedDbWritesDuringGameplay, 0);
+assert.equal(summary.reportingImpact.fullIndexedDbSaveMode, "post-session-idle");
+assert.equal(summary.framePacing.sampledWindows, 16);
+assert.equal(summary.framePacing.windowsOverBudget, 16);
+assert.ok(summary.framePacing.windowsOver150PercentBudget > 0);
+assert.ok(summary.reportingImpact.interpretation.includes("ventanas ociosas"));
 assert.equal(diagnosis.status, "needs-attention");
 assert.equal(diagnosis.primaryBottleneck.id, "world-update", "The measured longest stage must rank above smaller stages.");
 assert.ok(diagnosis.worstMoments.length > 0, "Slow periods must be pinpointed.");

@@ -624,16 +624,17 @@
     const cautions = $("wbPatrolCautions");
     if (!meta || !summary || !host || !cautions) return;
     if (!patrol) {
-      meta.textContent = error || "Todavía no hay un recorrido publicado. Puedes iniciar uno desde el enlace inferior.";
+      meta.textContent = error || "Todavía no hay una observación publicada. Puedes iniciar una desde el enlace inferior.";
       summary.replaceChildren();
-      host.innerHTML = '<p>No hay datos independientes de patrulla disponibles. El informe de tus partidas sigue funcionando por separado.</p>';
+      host.innerHTML = '<p>No hay datos independientes de observación disponibles. El informe de tus partidas sigue funcionando por separado.</p>';
       cautions.replaceChildren();
       return;
     }
     meta.textContent = "Build " + patrol.build + " · " + (patrol.finishedAt ? niceDate(patrol.finishedAt) : "fecha no disponible") +
       " · " + patrol.renderer;
     summary.innerHTML =
-      '<span><strong>' + esc(patrol.world.visitedIslands ?? "—") + '/' + esc(patrol.world.expectedIslands ?? "—") + '</strong> islas recorridas</span>' +
+      '<span><strong>' + esc(patrol.world.observedIslands ?? patrol.world.visitedIslands ?? "—") + '/' + esc(patrol.world.expectedIslands ?? "—") + '</strong> puntos de cámara observados</span>' +
+      '<span><strong>' + esc((patrol.world.physicalRoutes || []).filter(route => route.status === "complete").length) + '/' + esc(patrol.world.expectedIslands ?? "—") + '</strong> rutas físicas NPC</span>' +
       '<span><strong>' + esc(patrol.issueCount) + '</strong> avisos o fallos registrados</span>' +
       '<span><strong>' + esc(patrol.missingCount) + '</strong> comprobaciones pendientes</span>';
     host.innerHTML = patrol.agents.map(agent => {
@@ -966,7 +967,9 @@
     const vertexMax = vertices.length ? Math.max(...vertices) : null;
     const shadowMax = shadows.length ? Math.max(...shadows) : null;
     const waterMax = water.length ? Math.max(...water) : null;
-    const noWorldSnapshot = !report.finalWorldInspection;
+    const noWorldSnapshot = !report.finalWorldInspection || report.finalWorldInspection.mode === "on-demand-only";
+    const reportingImpact = summary.reportingImpact || {};
+    const framePacing = summary.framePacing || {};
     const noGpu = gpuValues.length===0 || !gpuProfiler;
     const targetMin = targetValues.length ? Math.min(...targetValues) : null;
     const targetMax = targetValues.length ? Math.max(...targetValues) : null;
@@ -1011,6 +1014,7 @@
       quickLines.push("Diálogos: sin mediciones en esta partida.");
     }
     if(runtimeErrors>0)quickLines.push(fmt(runtimeErrors,0)+" errores registrados.");
+    if(reportingImpact.captureMode)quickLines.push("Grabador: "+reportingImpact.captureMode+" · lectura P95 "+fmtMs(reportingImpact.sampleReadP95Ms)+" · "+fmt(reportingImpact.skippedIdleWindows,0)+" ventanas ociosas omitidas para proteger la fluidez.");
     if(anomalies.length>0)quickLines.push(fmt(anomalies.length,0)+" avisos de rendimiento.");
     if(report.recoveredFromEmergency)quickLines.push("Informe recuperado automáticamente al cerrar el juego.");
     $("wbQuickReadTitle").textContent = quickTitle;
@@ -1020,7 +1024,7 @@
       preStartTasks.length ? reportFinding("critical","Separar el bloqueo de arranque","Antes de empezar a medir hubo "+preStartTasks.length+" tareas largas que suman "+fmt(preStartDuration,0)+" ms; la mayor duró "+fmt(preStartMax,0)+" ms. Auditar carga inicial, texturas, GLB y compilación de shaders.") : "",
       grassGrowth!==null ? reportFinding("warning","Revisar la creación de hierba y vegetación","Las instancias registradas pasaron de "+fmt(grassMin,0)+" a "+fmt(grassMax,0)+" (+"+fmt(grassGrowth,0)+"%). Comprobar generación repetida por zonas y liberación de lotes; el aumento no demuestra por sí solo duplicados.") : "",
       renderCpu!==null||worldCpu!==null ? reportFinding("warning","Perfilar la preparación del fotograma en CPU","Medianas: preparación de render "+fmtMs(renderCpu)+" y actualización del mundo "+fmtMs(worldCpu)+". Separar lógica, selección de mallas, sombras y preparación de render.") : "",
-      noWorldSnapshot ? reportFinding("warning","Completar el inventario del mundo 3D","La sesión no guarda una captura final por malla. Ejecutar la inspección del mundo para identificar objetos, materiales, texturas, transformaciones y colisionadores concretos.") : "",
+      noWorldSnapshot ? reportFinding("info","Inventario de escena bajo demanda","El informe no realiza un barrido de todas las mallas al terminar la partida. La inspección detallada queda reservada para una acción manual en el Inspector, evitando un pico de CPU al cerrar.") : "",
       report.status==="interrupted" ? reportFinding("warning","Repetir una sesión completa","El informe terminó interrumpido y su cobertura es "+(coverageRate===null?"desconocida":fmt(coverageRate*100,1)+"%")+". Para comparar optimizaciones, completar la misma ruta y no cambiar de aplicación.") : ""
     ].filter(Boolean).join("") || '<p>No hay una acción urgente derivada de estos datos.</p>';
     const findings = [
@@ -1029,11 +1033,21 @@
       reportFinding("info","Hierba y sombras","Hierba: "+fmt(grassMin,0)+"–"+fmt(grassMax,0)+" instancias; emisores de sombra: hasta "+fmt(shadowMax,0)+". Agua: pico de actualización "+fmtMs(waterMax)+"."),
       reportFinding("info","Selección de mallas dinámicas","El sistema clasifica unas "+fmt(dynamicMeshCount,0)+" mallas como dinámicas. Motivos registrados: "+Object.entries(dynamicReasons).map(([key,value])=>key+" "+fmt(value,0)).slice(0,4).join(" · ")+". Coste máximo del filtro: "+fmtMs(dynamicFilterMaxMs)+"."),
       reportFinding("info","Tareas largas durante el juego","Antes de iniciar: "+fmt(preStartTasks.length,0)+" tareas / "+fmt(preStartDuration,0)+" ms. Durante la sesión: "+fmt(inGameTasks.length,0)+" tareas / "+fmt(inGameDuration,0)+" ms."),
-      reportFinding(drawCallsUnverified?"warning":"info","Contador de llamadas de dibujo",drawCallsUnverified?"El campo drawCallsCounterSemantics indica que su significado no está clasificado o verificado. No se usa para decidir qué optimizar hasta calibrar el contador.":"El informe incluye una clasificación del contador; aun así se debe contrastar con el perfilador de Babylon.")
+      reportFinding(drawCallsUnverified?"warning":"info","Contador de llamadas de dibujo",drawCallsUnverified?"El campo drawCallsCounterSemantics indica que su significado no está clasificado o verificado. No se usa para decidir qué optimizar hasta calibrar el contador.":"El informe incluye una clasificación del contador; aun así se debe contrastar con el perfilador de Babylon."),
+      reportFinding(Number(framePacing.windowsOverBudget)>0?"warning":"info","Cumplimiento del presupuesto de fotograma",
+        fmt(framePacing.windowsWithinBudget,0)+" de "+fmt(framePacing.sampledWindows,0)+" ventanas cumplieron "+fmtMs(framePacing.frameBudgetMs)+
+        " ("+fmt(framePacing.compliancePercent,1)+"%). Ventanas >150%: "+fmt(framePacing.windowsOver150PercentBudget,0)+
+        "; >300%: "+fmt(framePacing.windowsOver300PercentBudget,0)+"."),
+      reportFinding("info","Coste del propio informe",
+        "Captura "+(reportingImpact.captureMode||"legacy")+"; lectura P50/P95/máxima: "+
+        fmtMs(reportingImpact.sampleReadMedianMs)+" / "+fmtMs(reportingImpact.sampleReadP95Ms)+" / "+
+        fmtMs(reportingImpact.sampleReadMaximumMs)+". Tiempo total leyendo diagnósticos: "+
+        fmtMs(reportingImpact.totalSampleReadMs)+"; ventanas ociosas omitidas: "+
+        fmt(reportingImpact.skippedIdleWindows,0)+". El grabador no instala callbacks por fotograma.")
     ].join("");
     $("wbReportFindings").innerHTML = findings;
     renderPerformanceDiagnosis(report,summary);
-    renderWorldEvidence(report.finalWorldInspection || null);
+    renderWorldEvidence(report.finalWorldInspection && report.finalWorldInspection.mode !== "on-demand-only" ? report.finalWorldInspection : null);
     renderSpecialistIntelligence(intelligence);
     reportComparison(report,previousReport);
     renderCorrelations(report,{p95,renderCpu,worldCpu,gpuValues,grass,shadows,meshCounts,vertices});

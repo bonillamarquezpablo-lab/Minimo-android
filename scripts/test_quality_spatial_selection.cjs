@@ -42,7 +42,7 @@ for(const marker of [
   'mesh.alwaysSelectAsActiveMesh',
   'mesh.skeleton||mesh.morphTargetManager||Number(mesh.billboardMode)>0',
   'mesh.computeWorldMatrix()',
-  'mesh.isInFrustum(scene.frustumPlanes)',
+  'mesh.isInFrustum(frustumPlanes)',
   'scene.skipFrustumClipping',
   'Promise.resolve().then(()=>buildSpatialSelectionOctree())',
   'meshSelectionDynamicFrustumEnabled:spatialSelectionStats.dynamicFilterEnabled',
@@ -131,7 +131,7 @@ const dynamicFilterStart=builder.indexOf('const installSpatialDynamicCandidateFi
 const dynamicFilterEnd=builder.indexOf('spatialSelectionStats.dynamicFilterEnabled=installSpatialDynamicCandidateFilter();',dynamicFilterStart);
 assert.ok(dynamicFilterStart>=0&&dynamicFilterEnd>dynamicFilterStart,'The live dynamic candidate filter must remain inspectable.');
 const dynamicFilterSource=builder.slice(dynamicFilterStart,dynamicFilterEnd);
-assert.ok(dynamicFilterSource.includes('currentRenderId=scene.getRenderId();')&&dynamicFilterSource.includes('mesh.__elsnSpatialFreshUntilRenderId>=currentRenderId'),'The render id must be read once per filter pass and reused for freshness checks.');
+assert.ok(dynamicFilterSource.includes('currentRenderId=scene.getRenderId()')&&dynamicFilterSource.includes('mesh.__elsnSpatialFreshUntilRenderId>=currentRenderId'),'The render id must be read once per filter pass and reused for freshness checks.');
 assert.ok(dynamicFilterSource.includes('octree.dynamicContent=spatialEmptyDynamicContent') &&
   dynamicFilterSource.includes('for(const group of spatialActorBoundsGroups)') &&
   dynamicFilterSource.includes('for(const mesh of spatialDynamicUngroupedMeshSet)') &&
@@ -141,14 +141,19 @@ assert.equal(dynamicFilterSource.split('scene.getRenderId()').length-1,1,'Do not
 assert.ok(builder.includes('const buildSpatialActorBoundsGroups=async()=>{') && builder.includes('for(let node=mesh;node&&node!==scene;node=node.parent)') && builder.includes('animatedTransformTargets.has(node)') && builder.includes('mesh.__elsnSpatialActorBoundsGroup=group;') && builder.includes('actorBoundsNestedGroupedMeshes'), 'Rigid actor components, including nested neutral GLB pivots, must be grouped once under their common moving root.');
 assert.ok(builder.includes('spatialActorIndependentMotionNodePattern=/(?:weapon|club|axe|sword|shield|bow|quiver|socket|grip|hand)/i') && builder.includes('spatialActorIndependentMotionNodePattern.test(String(node.name||\'\'))'), 'Procedural weapons, hands, sockets and grip attachments must stay out of rigid actor-bound groups.');
 assert.ok(builder.includes('mesh.skeleton||mesh.morphTargetManager||Number(mesh.billboardMode)>0') && builder.includes('animatedTransformTargets.has(node)') && builder.includes('(Array.isArray(node.animations)&&node.animations.length)'), 'Skinned, morph-driven, billboard and independently animated components must remain on the safe per-mesh path.');
-assert.ok(dynamicFilterSource.includes('group.lastRenderId!==currentRenderId||group.lastCamera!==scene.activeCamera') &&
+assert.ok(dynamicFilterSource.includes('group.lastRenderId!==currentRenderId||group.lastCamera!==activeCamera') &&
   dynamicFilterSource.includes('plane.normal.x*center.x') &&
   dynamicFilterSource.includes('if(!visible)continue;') &&
-  dynamicFilterSource.includes('mesh.isInFrustum(scene.frustumPlanes)') &&
+  dynamicFilterSource.includes('mesh.isInFrustum(frustumPlanes)') &&
   builder.includes('mesh.alwaysSelectAsActiveMesh=true') &&
   builder.includes('mesh.__elsnPreviousAlwaysSelectAsActiveMesh'),
   'Actor-level conservative sphere culling must run once per camera/render, skip whole out-of-frustum groups, and prevent redundant per-member frustum tests while preserving original flags.');
 assert.ok(builder.includes('meshSelectionActorBoundsGroupCount:spatialSelectionStats.actorBoundsGroupCount') && builder.includes('meshSelectionActorBoundsGroupsCulled:spatialSelectionStats.actorBoundsGroupsCulled') && builder.includes('meshSelectionDynamicProviderSuppressed:!!spatialSelectionStats.dynamicProviderSuppressed') && builder.includes('meshSelectionDynamicFilterUngroupedChecks:spatialSelectionStats.dynamicFilterLastUngroupedChecks||0') && builder.includes('delete mesh.__elsnSpatialActorBoundsGroup'), 'Actor-group diagnostics and mesh removal cleanup must be included.');
+
+assert.ok(builder.includes('worldCenter:B.Vector3.Zero()') && builder.includes('const center=group.worldCenter;center.x=group.center.x*m[0]+group.center.y*m[4]+group.center.z*m[8]+m[12]'), 'Actor-bound frustum tests must reuse one world-space center per group instead of allocating a Vector3 on every render.');
+assert.ok(dynamicFilterSource.includes('let appendIndex=writeIndex') && dynamicFilterSource.includes('base.data[appendIndex++]=mesh') && dynamicFilterSource.includes('base.length=appendIndex') && !dynamicFilterSource.includes('base.push('), 'Dynamic candidate buffers must be compacted/appended in place without a per-candidate SmartArray push call.');
+assert.ok(dynamicFilterSource.includes('frustumPlanes=scene.frustumPlanes') && dynamicFilterSource.includes('mesh.isInFrustum(frustumPlanes)') && dynamicFilterSource.includes('group.lastCamera!==activeCamera'), 'Camera and frustum references must be snapshotted once per candidate pass.');
+
 console.log('OK Babylon spatial selection: safe static Octree, dynamic meshes tracked separately, no false dynamic-frustum claim, native Quality resolution and antialiasing retained.');
 
 

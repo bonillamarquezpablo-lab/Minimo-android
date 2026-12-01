@@ -1,17 +1,55 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const villageBrain = require('./npc-village-brain-core.js');
 
 const patrol = fs.readFileSync('scripts/explorer-patrol.mjs', 'utf8');
 const workflow = fs.readFileSync('.github/workflows/explorer-patrol.yml', 'utf8');
 const publisher = fs.readFileSync('scripts/publish-explorer-patrol.mjs', 'utf8');
 const dashboard = fs.readFileSync('inspector/explorer-patrol.js', 'utf8');
 const inspectorHtml = fs.readFileSync('inspector/index.html', 'utf8');
+const unifiedWorkbench = fs.readFileSync('inspector/unified-workbench.js', 'utf8');
 const gameHtml = fs.readFileSync('index.html', 'utf8');
 const startupGuard = fs.readFileSync('scripts/test_startup_guard.cjs', 'utf8');
 
 assert.match(patrol, /\?test=1/);
 assert.match(patrol, /window\.__ELSN_TEST__/);
 assert.match(patrol, /api\.setCamera\(camera\)/);
+assert.doesNotMatch(patrol, /api\.render\(\)/, 'Camera-only observations must not force full-scene renders that distort frame telemetry.');
+assert.match(patrol, /observedIslands/);
+assert.match(patrol, /physicalRouteTested: false/);
+assert.match(patrol, /async function runPhysicalNpcRoute/);
+assert.match(patrol, /api\.walkRoute\(islandIndex\)/);
+assert.match(patrol, /npcRouteStatus/);
+assert.match(patrol, /timeout: 50000/);
+assert.match(patrol, /cancelNpcRoute/);
+assert.ok(patrol.includes("actualIslandIndex: started?.actualIslandIndex") && patrol.includes("startOnLand: started?.startOnLand"),
+  "Unavailable NPC routes must preserve start coordinates and island/land diagnostics.");
+const physicalRouteLoop = patrol.slice(patrol.indexOf("if (global.movementSupported)"), patrol.indexOf("report.agents = classifyAgents"));
+assert.match(physicalRouteLoop, /for \(let offset = 0; offset < islands\.length; offset \+= 3\)/);
+assert.match(physicalRouteLoop, /Promise\.all\(batch\.map/);
+assert.match(physicalRouteLoop, /Three defenders at a time/);
+assert.match(patrol, /function physicalNpcRoutePassed\(route\)/);
+assert.match(patrol, /Number\(route\.finalDisplacementMeters\) <= 0\.35/);
+assert.match(patrol, /Number\(route\.traveledMeters\) >= 2\.0/);
+assert.match(patrol, /Number\(route\.maxDisplacementMeters\) >= 0\.9/);
+assert.match(patrol, /Number\(route\.completedWaypoints\) >= 4/);
+assert.match(patrol, /route\?\.accepted === true/);
+assert.match(physicalRouteLoop, /await delay\(80\)/);
+assert.ok(gameHtml.includes('blockedTicks:route.blockedTicks,enemyAiTicks:update.enemyAiTicks'));
+assert.ok(gameHtml.includes("function planNpcTestLandLoop(start,islandIndex,radius=.42)") &&
+  gameHtml.includes("const cell=.42,maxRadius=2.94,maxNodes=260,minDistance=1.05;") &&
+  gameHtml.includes("tryLandSegment(current.x,current.z,x,z,radius)") &&
+  gameHtml.includes("tryLandSegment(x,z,current.x,current.z,radius)") &&
+  gameHtml.includes("for(const guard of guards)") &&
+  gameHtml.includes("plannedPathLengthMeters:plan.pathLengthMeters") &&
+  gameHtml.includes("route.timeDebt=Math.min(3") &&
+  gameHtml.includes("while(route.status==='running'&&route.timeDebt>=.005&&substeps<60)") &&
+  gameHtml.includes("route.simulationSubsteps+=substeps") &&
+  gameHtml.includes("if(distance<.06){") && gameHtml.includes("Math.hypot(root.position.x-route.start.x,root.position.z-route.start.z)<=.10"),
+  "Physical NPC routes must use bounded bidirectional terrain/collision pathfinding, try every live defender, and reconcile slow CI frames in bounded physics substeps.");
+assert.match(patrol, /physicalRoutes\.every\(physicalNpcRoutePassed\)/);
 assert.ok(patrol.includes("page.locator('#intro.open').waitFor("));
 assert.match(patrol, /await newGame\.waitFor\(\{ state: 'visible'/);
 assert.match(patrol, /sceneViewSnapshot/);
@@ -38,6 +76,13 @@ assert.match(patrol, /const movementSupported = \['walkRoute','moveNpcAlongPath'
 assert.match(patrol, /global\.movementSupported === true/);
 assert.doesNotMatch(patrol, /typeof window\.__ELSN_TEST__\?\.\[name\]/);
 assert.match(patrol, /camera-observation/);
+assert.match(inspectorHtml, /13 puntos de cámara/);
+assert.match(inspectorHtml, /mueve un defensor real en cada isla/);
+assert.match(dashboard, /puntos de cámara observados/);
+assert.match(dashboard, /rutas físicas NPC/);
+assert.match(dashboard, /Frame time p95 \(SwiftShader\)/);
+assert.match(unifiedWorkbench, /puntos de cámara observados/);
+assert.match(unifiedWorkbench, /rutas físicas NPC/);
 assert.match(patrol, /grassByIsland/);
 assert.match(patrol, /No se observaron pisadas húmedas/);
 assert.match(patrol, /no se ha simulado locomoción/);
@@ -46,6 +91,20 @@ assert.match(patrol, /audioNetwork/);
 assert.match(patrol, /requestfailed/);
 assert.match(patrol, /report\.startup/);
 assert.match(gameHtml, /NorseAudio\.preloadAll\(new URLSearchParams\(window\.location\.search\)\.get\('test'\)==='1'\?30000:6500\)/);
+assert.match(gameHtml, /npc-village-brain-core\.js/);
+assert.match(gameHtml, /ELSN_NPC_VILLAGE_BRAIN\?\.createState/);
+assert.match(gameHtml, /villageBrain\.chooseGoal/);
+assert.match(gameHtml, /villageBrain\.computeLocomotion/);
+assert.match(gameHtml, /function startNpcTestRoute\(islandIndex\)/);
+assert.match(gameHtml, /walkRoute:\(islandIndex\)=>startNpcTestRoute\(islandIndex\)/);
+assert.match(gameHtml, /npcRouteStatus:\(routeId\)=>getNpcTestRouteStatus\(routeId\)/);
+assert.match(gameHtml, /__npcTestRouteActive===true/);
+assert.match(gameHtml, /tryLandSegment\(oldX,oldZ,x,z,\.42\)/);
+assert.equal(villageBrain.apiVersion, 2);
+assert.equal(villageBrain.createState('ContractNPC', 1, 0).role, 'farmer');
+assert.ok(villageBrain.chooseGoal({mode:'work',variant:0,x:0,z:0,homeX:0,homeZ:0,seed:1},()=>true));
+assert.ok(villageBrain.chooseStep({x:0,z:0,targetX:2,targetZ:0,step:.1},()=>true));
+assert.ok(villageBrain.computeLocomotion({dt:.05,mode:'work',distance:2,baseSpeed:.7,moving:true},{speed:0}).speed>0);
 assert.match(gameHtml, /Math\.min\(30000,Number\(maxWaitMs\)\|\|6000\)/);
 assert.match(startupGuard, /NorseAudio\\.preloadAll/);
 assert.match(startupGuard, /6500 ms argument/);

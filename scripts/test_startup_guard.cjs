@@ -10,6 +10,32 @@ const ready=html.indexOf('startupAssetsReady=true;',start);
 assert.ok(start>=0&&ready>start,'La barrera de carga debe preceder a startupAssetsReady.');
 const barrier=html.slice(start,ready);
 
+// Both the versioned HTML entry and the unversioned runtime request must survive an offline restart.
+assert.ok(sw.includes('"./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7"') &&
+  sw.includes('"./scripts/npc-village-brain-core.js"'),
+  'The NPC brain module must be cached under both observed request URLs for offline boot.');
+assert.ok(sw.includes('"./scripts/npc-dialogue-core.js"') &&
+  sw.includes('"./scripts/npc-dialogue-runtime.js"') &&
+  sw.includes('url.pathname.endsWith("/scripts/npc-dialogue-core.js")') &&
+  sw.includes('url.pathname.endsWith("/scripts/npc-dialogue-runtime.js")'),
+  'NPC dialogue modules must be served from SHELL_CACHE after an offline restart.');
+assert.ok(sw.includes('"./assets/asset-manifest.json"') &&
+  sw.includes('"./assets/audio/menu/winter_s_final_toll.mp3"') &&
+  sw.includes('"./assets/audio/gameplay/the_weight_of_empire.mp3"'),
+  'The asset manifest and both soundtrack tracks must be precached for offline play.');
+assert.ok(sw.includes('"./assets/textures/sand-color.jpg"') &&
+  sw.includes('"./assets/textures/sand-normal-gl.jpg"') &&
+  sw.includes('"./assets/textures/sand-roughness.jpg"') &&
+  sw.includes('"./assets/environmentSpecular.env"'),
+  'The terrain color, normal, roughness and environment textures must be precached for offline visual fidelity.');
+
+// The generated game runtime is installed in SHELL_CACHE; its fetch route must win before generic /assets/ requests.
+const runtimeCacheRoute = sw.indexOf('if (url.pathname.includes("/assets/runtime/"))');
+const genericAssetCacheRoute = sw.indexOf('if (url.pathname.includes("/assets/"))');
+assert.ok(runtimeCacheRoute >= 0 && genericAssetCacheRoute > runtimeCacheRoute &&
+  sw.slice(runtimeCacheRoute, genericAssetCacheRoute).includes('cacheFirst(request, SHELL_CACHE)'),
+  'The versioned main game runtime must be served from SHELL_CACHE before the generic ASSET_CACHE route, or offline HTML will load without game code.');
+
 // The full world is hidden behind the loading panel until mandatory assets and scene readiness resolve.
 // Keep the browser event loop available for sequential GLB imports and requestAnimationFrame yields;
 // do not run the expensive 5k-mesh scene render while the player cannot see it.
@@ -70,6 +96,40 @@ assert.ok(readyFlag>=0&&deferredFaunaSchedule>readyFlag&&
   html.indexOf("await loadWildlifeModels();")<html.indexOf("await loadRiggedCoastalGulls();")&&
   !barrier.includes('loadWildlifeModels()')&&!barrier.includes('loadRiggedCoastalGulls()'),
   'Complete wildlife and gull content must be queued after startupAssetsReady, never awaited by the playable-entry barrier.');
+
+ 
+// 0.6.368: test build-time transformations because the generated HUD/scheduler are injected by build_site.py.
+assert.ok(builder.includes('progress_replacement = progress_replacement.replace(') &&
+  builder.includes("if(document.body.classList.contains('game-running')){") &&
+  builder.includes("const panel=document.getElementById('elsnStartupProgressPanel');if(panel)panel.remove();"),
+  'Late loader progress must be ignored after the game starts instead of recreating the startup HUD.');
+assert.ok(builder.includes("startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();") &&
+  builder.includes("window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}startupTaskCurrent='inicio de la partida';"),
+  'The startup HUD must be removed synchronously when gameplay begins.');
+assert.ok(builder.includes("body.game-running #elsnStartupProgressPanel{display:none!important;visibility:hidden!important;opacity:0!important}"),
+  'The startup HUD must remain hidden throughout gameplay.');
+for(const marker of [
+  'const activeFor=performance.now()-startupTimeline.gameStartedAt;',
+  'if(activeFor<30000)',
+  'if(fps>=52)',
+  'now-optionalFaunaStableSince<8000',
+  'if(fps<48||(deadline&&deadline.didTimeout&&fps<52))',
+  "const automatedStartup=params.has('test')||params.has('playertest')"
+]) assert.ok(builder.includes(marker),'Missing post-entry performance guard: '+marker);
+
+ 
+// 0.6.369: heavy world construction must yield instead of monopolizing the main thread.
+for(const marker of [
+  'async function createIslandTerrain(is,index){',
+  'if((i/3)%1024===0&&performance.now()-terrainSliceStartedAt>=5.5){await yieldStartupFrame();terrainSliceStartedAt=performance.now();}',
+  'await createIslandTerrain(is,i);',
+  'async function spawnNaturalVegetationAndFauna(){',
+  'await spawnNaturalVegetationAndFauna();',
+  'forestPlantSliceStartedAt={value:performance.now()}',
+  'if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await new Promise(resolve=>requestAnimationFrame(resolve));forestPlantSliceStartedAt.value=performance.now();}',
+  'tree_push_replacement = "const plantedTree=createTree(x,z,rand(.78,1.12));if(plantedTree)trees.push(plantedTree);if(performance.now()-forestPlantSliceStartedAt.value>=5.5)',
+  'if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await new Promise(resolve=>requestAnimationFrame(resolve));forestPlantSliceStartedAt.value=performance.now();}',
+]) assert.ok(builder.includes(marker),'Missing frame-budgeted world-generation transform: '+marker);
 assert.ok(builder.includes('Fauna ambiental opcional: index.html ya la programa después de worldReady.')&&
   builder.includes("fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks"),
   'The release builder must preserve deferred fauna scheduling and report it as optional at entry.');
@@ -175,9 +235,18 @@ assert.match(sw,/contentType\.includes\("text\/html"\)/);
  for(const path of preloadPaths.filter(path=>path!=='./assets/asset-manifest.json')){
   assert.ok(sw.includes(path),'El recurso ligero debe formar parte de la caché compartida offline: '+path);
  }
- assert.ok(sw.includes('url.pathname.includes("/assets/")'),
-  'El manifiesto debe quedar atendido por la caché de recursos del service worker.');
+ const offlineShellAssetRoute=sw.indexOf('if (url.pathname.endsWith("/assets/asset-manifest.json")');
+ const genericAssetsRoute=sw.indexOf('if (url.pathname.includes("/assets/"))');
+ assert.ok(offlineShellAssetRoute>=0&&genericAssetsRoute>offlineShellAssetRoute&&
+  sw.slice(offlineShellAssetRoute,genericAssetsRoute).includes('cacheFirst(request, SHELL_CACHE)') &&
+  sw.slice(offlineShellAssetRoute,genericAssetsRoute).includes('url.pathname.endsWith("/assets/textures/sand-color.jpg")') &&
+  sw.slice(offlineShellAssetRoute,genericAssetsRoute).includes('url.pathname.endsWith("/assets/textures/sand-normal-gl.jpg")') &&
+  sw.slice(offlineShellAssetRoute,genericAssetsRoute).includes('url.pathname.endsWith("/assets/textures/sand-roughness.jpg")') &&
+  sw.slice(offlineShellAssetRoute,genericAssetsRoute).includes('url.pathname.endsWith("/assets/environmentSpecular.env")'),
+  'El manifiesto y las dos bandas sonoras deben servirse desde SHELL_CACHE antes de la ruta genérica de assets.');
  assert.ok(sw.includes('./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7')&&sw.includes('url.pathname.endsWith("/scripts/npc-village-brain-core.js")')&&
+  sw.includes('url.pathname.endsWith("/scripts/npc-dialogue-core.js")')&&
+  sw.includes('url.pathname.endsWith("/scripts/npc-dialogue-runtime.js")')&&
   sw.includes('url.pathname.endsWith("/scripts/npc-dialogue.css")'),
   'Los módulos ligeros precargados deben servirse desde SHELL_CACHE, no solo figurar en la lista de instalación.');
 

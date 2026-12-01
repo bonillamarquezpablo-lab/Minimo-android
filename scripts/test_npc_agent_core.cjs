@@ -187,7 +187,7 @@ const patrolFixture = {
   startedAt: "2026-11-15T04:07:46.716Z",
   finishedAt: "2026-11-15T04:11:13.325Z",
   run: { id: "43675326364", url: "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/43675326364", branch: "main", sha: "abc123" },
-  world: { expectedIslands: 13, visitedIslands: 13 },
+  world: { expectedIslands: 13, observedIslands: 13, visitedIslands: 13, observationMode: "camera-observation", physicalRouteSupported: false, physicalRouteTested: false, physicalRouteComplete: false },
   limitations: ["La patrulla es de prueba y lectura."],
   agents: [{
     name: "Ulf", specialization: "Física y cimentación", severity: "critical",
@@ -218,7 +218,17 @@ const patrolFixture = {
 const patrolAnalysis = Core.analyzeObserverPatrol(patrolFixture, "0.6.302");
 assert.equal(patrolAnalysis.runId, "43675326364");
 assert.equal(patrolAnalysis.world.coverageComplete, true);
+assert.equal(patrolAnalysis.world.observationCoverageComplete, true);
+assert.equal(patrolAnalysis.world.physicalRouteTested, false);
+assert.equal(patrolAnalysis.world.physicalRouteComplete, false, "13 camera observations must never certify physical NPC locomotion.");
 assert.equal(patrolAnalysis.sameBuild, false, "An older patrol must be kept separate from the current game build.");
+const legacyCameraCoverage = Core.analyzeObserverPatrol(Object.assign({}, patrolFixture, {
+  world: { expectedIslands: 13, visitedIslands: 13 }
+}), "0.6.302");
+assert.equal(legacyCameraCoverage.world.observationCoverageComplete, true,
+  "Legacy visitedIslands reports must be interpreted only as camera observations.");
+assert.equal(legacyCameraCoverage.world.physicalRouteComplete, false,
+  "Legacy camera-only reports must never imply a completed physical NPC route.");
 assert.equal(patrolAnalysis.softwareRenderer, true, "SwiftShader test results must be marked as software-rendered.");
 const patrolUlf = patrolAnalysis.agents.find(agent => agent.name === "Ulf");
 assert.equal(patrolUlf.issues[0].position.x, 146);
