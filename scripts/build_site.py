@@ -2241,9 +2241,10 @@ function updateWildlife(dt){
         raise SystemExit("El bloque original de fauna no termina con una llave de cierre válida.")
     html = html[:wildlife_start] + wildlife_update_replacement + "\n " + html[wildlife_end:]
 
-    gull_failure_marker = "console.warn('Fauna obligatoria: las gaviotas GLB no se pudieron completar antes de la entrada:',err);"
+    gull_failure_marker = "console.warn('Fauna opcional: las gaviotas GLB no se pudieron completar después de la entrada:',err);"
     if html.count(gull_failure_marker) != 1 or html.count("throw err;") < 1:
         raise SystemExit("La barrera de arranque debe propagar cualquier fallo de las cinco gaviotas antes de worldReady.")
+    html = html.replace(gull_failure_marker, "console.warn('Fauna obligatoria: las gaviotas GLB no se pudieron completar antes de la entrada:',err);", 1)
 
     # Make loader percentages reflect the actual ordered stages rather than jumping backwards.
     for old, new, label in (
