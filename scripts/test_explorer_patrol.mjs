@@ -35,6 +35,8 @@ assert.ok(buildSite.includes('garrison_route_relocation_marker') &&
   buildSite.includes('guard.home.x=selected.x') &&
   buildSite.includes('window.__ELSN_GARRISON_ROUTE_RECOVERY__=garrisonRouteStartRecovery'),
   'Blocked island garrisons must be moved before worldReady only to a same-island spawn whose real bidirectional collision/terrain path is proven by the gameplay planner.');
+assert.match(patrol, /garrisonRouteRecovery: window\\.__ELSN_GARRISON_ROUTE_RECOVERY__ \\|\\| null/);
+assert.match(patrol, /report\\.world\\.garrisonRouteRecovery = boot\\.garrisonRouteRecovery/);
 assert.match(patrol, /timeout: 50000/);
 assert.match(patrol, /cancelNpcRoute/);
 assert.ok(patrol.includes("actualIslandIndex: started?.actualIslandIndex") && patrol.includes("startOnLand: started?.startOnLand"),
