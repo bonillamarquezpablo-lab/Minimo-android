@@ -24,6 +24,9 @@ assert.match(patrol, /api\.walkRoute\(islandIndex\)/);
 assert.match(patrol, /npcRouteStatus/);
 assert.match(patrol, /timeout: 20000/);
 assert.match(patrol, /cancelNpcRoute/);
+assert.ok(patrol.includes("Promise.all(islands.map(async island =>") &&
+  patrol.includes("physical NPC routes are independent"),
+  "Physical NPC routes must run concurrently after sequential camera observations to avoid 13 serial timeout windows.");
 assert.match(gameHtml, /blockedTicks:route\.blockedTicks,enemyAiTicks:update\.enemyAiTicks/);
 assert.match(patrol, /physicalRoutes\.every\(route => route\.status === 'complete'/);
 assert.ok(patrol.includes("page.locator('#intro.open').waitFor("));

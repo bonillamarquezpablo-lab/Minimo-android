@@ -498,17 +498,27 @@ async function main() {
         report.world.observedIslands++;
         // Legacy alias retained for older Inspector consumers; this value counts camera confirmations only.
         report.world.visitedIslands = report.world.observedIslands;
-        if (global.movementSupported) {
-          const physicalRoute = await runPhysicalNpcRoute(page, island);
-          report.world.physicalRoutes.push(physicalRoute);
-          if (physicalRoute.status !== 'complete' || Number(physicalRoute.traveledMeters) < 2.0 || Number(physicalRoute.maxDisplacementMeters) < 0.9) {
-            report.failures.push({ phase: 'physical-npc-route', islandIndex: island.index, route: physicalRoute });
-          }
-        }
       } catch (error) {
         report.failures.push({ phase: 'island-observation', islandIndex: island.index, error: String(error?.message || error) });
       }
       await delay(180);
+    }
+    // Camera checks are cheap and stay sequential; physical NPC routes are independent
+    // per island, so start them together instead of serializing up to 13 timeout windows.
+    if (global.movementSupported) {
+      report.world.physicalRoutes = await Promise.all(islands.map(async island => {
+        try {
+          const physicalRoute = await runPhysicalNpcRoute(page, island);
+          if (physicalRoute.status !== 'complete' || Number(physicalRoute.traveledMeters) < 2.0 || Number(physicalRoute.maxDisplacementMeters) < 0.9) {
+            report.failures.push({ phase: 'physical-npc-route', islandIndex: island.index, route: physicalRoute });
+          }
+          return physicalRoute;
+        } catch (error) {
+          const failure = { islandIndex: island.index, island: island.name, accepted: false, status: 'error', reason: String(error?.message || error) };
+          report.failures.push({ phase: 'physical-npc-route', islandIndex: island.index, route: failure });
+          return failure;
+        }
+      }));
     }
     report.world.physicalRouteTested = report.world.physicalRoutes.length === islands.length && islands.length > 0;
     report.world.physicalRouteComplete = report.world.physicalRoutes.length === 13 && report.world.physicalRoutes.every(route => route.status === 'complete' && Number(route.traveledMeters) >= 2.0 && Number(route.maxDisplacementMeters) >= 0.9);
