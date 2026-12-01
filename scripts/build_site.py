@@ -2616,14 +2616,15 @@ function updateWildlife(dt){
  if(!worldPreparationCoordinator||typeof worldPreparationCoordinator.run!=='function')throw new Error('Falta el coordinador de carga integral del mundo.');
  const worldPreparation=await worldPreparationCoordinator.run([
   {
-   id:'fauna',label:'Fauna terrestre y gaviotas',enabled:!isPerformanceMode,timeoutMs:180000,
+   id:'fauna',label:'Fauna terrestre y gaviotas',enabled:true,timeoutMs:180000,
    run:async()=>{
     const started=performance.now();
     await loadWildlifeModels();
-    await loadRiggedCoastalGulls();
+    if(!isPerformanceMode)await loadRiggedCoastalGulls();
     const loaded=ambientFauna.length,requested=wildlifeSpawnSpecs.length,loadedGulls=ambientBirds.filter(b=>b.real).length;
-    if(loaded!==requested)throw new Error('Fauna incompleta antes de entrar: '+loaded+'/'+requested+'.');
-    if(loadedGulls!==5)throw new Error('Gaviotas incompletas antes de entrar: '+loadedGulls+'/5.');
+    if(loaded!==requested)throw new Error('Fauna terrestre incompleta antes de entrar: '+loaded+'/'+requested+'.');
+    if(!isPerformanceMode&&loadedGulls!==5)throw new Error('Gaviotas incompletas antes de entrar: '+loadedGulls+'/5.');
+    if(isPerformanceMode&&loadedGulls!==0)throw new Error('El perfil Rendimiento no debe importar las cinco gaviotas de alta calidad.');
     window.__elSinNombreBackgroundModelTasks=window.__elSinNombreBackgroundModelTasks||{};
     window.__elSinNombreBackgroundModelTasks.fauna='ready-before-entry';
     recordStartupTask('Fauna y gaviotas preparadas antes de entrar',started,performance.now(),'ready',{loaded,requested,loadedGulls});
@@ -2704,7 +2705,7 @@ function updateWildlife(dt){
   gltfImporterReady:!!(window.BABYLON&&window.BABYLON.SceneLoader&&window.BABYLON.GLTFFileLoader),
   protagonistReady:!!realPlayerReady,
   npcRoster:window.__elSinNombreStartupNpcRoster||null,
-  fauna:{required:!isPerformanceMode,state:isPerformanceMode?'disabled-performance':(window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'incomplete'),requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length,loadedGulls:ambientBirds.filter(b=>b.real).length,complete:!!faunaResult.complete},
+  fauna:{required:true,state:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'incomplete',requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length,loadedGulls:ambientBirds.filter(b=>b.real).length,complete:!!faunaResult.complete},
   soundEffects:audioReadiness.soundEffects,
   music:audioReadiness.music,
   scene:{status:fullSceneResult.ready?'ready':'incomplete',initialViewStatus:sceneWarmupStatus,waitingItemsAfter:fullSceneResult.waitingItems??null,meshes:fullSceneResult.meshCount??(scene&&scene.meshes?scene.meshes.length:0),checkedMeshes:fullSceneResult.checkedMeshes??0,allMeshesReady:!!fullSceneResult.ready,materials:fullSceneResult.materials??null,textures:fullSceneResult.textures??null,animationGroups:fullSceneResult.animationGroups??null,firstFrameRendered:!!firstFrameRendered},
