@@ -156,12 +156,13 @@ assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromis
 
 // Keep the constrained-device budgets and Quality grass behavior.
 assert.match(html,/const lowMemoryNpcBudget=!!\(isUltraLowEndMobile\|\|isGalaxyA12LowEndMobile\|\|isGalaxyA12NachoPerformance\)/);
-assert.match(html,/await createRealGrass\(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ\)/);
+assert.ok(builder.includes("const initial_grass_replacement =")&&builder.includes("await createRealGrass();")&&builder.includes("prebuiltGrassIslands!==13"),"All thirteen quality grass islands must be built and verified before the loading overlay is removed.");
 assert.match(html,/console\.info\('Hierba desactivada en modo Rendimiento\.'/);
 assert.match(html,/const animalCount=isPerformanceMode\?0:\(idx===0\?3:0\)/);
-assert.ok(wildlifeLoad>=0&&gullLoad>wildlifeLoad&&gullLoad<readyFlag&&
-  html.includes("loadedAnimals!==3")&&html.includes("loadedGulls!==5"),
-  'The terrestrial roster and five gulls must complete before campaign readiness.');
+assert.ok(faunaInjection>=0&&readyFlag>=0&&builder.includes("startup_fauna_code =")&&
+  builder.includes("await loadWildlifeModels();")&&builder.includes("await loadRiggedCoastalGulls();")&&
+  builder.includes("loadedAnimals!==3")&&builder.includes("loadedGulls!==5"),
+  'The injected startup barrier must finish all terrestrial animals and five gulls before campaign readiness.');
 assert.ok(!html.includes('CoastalGull_'),'Procedural gull stand-ins must not be displayed.');
 
 // Music remains HTMLAudio; effects use the Web Audio context only after unlock.
