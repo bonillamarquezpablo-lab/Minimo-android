@@ -3712,6 +3712,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
  const spatialEmptyDynamicContent=[];
  const spatialPreclassifiedDynamicMeshes=new Map();
  const spatialPreclassifiedDynamicSet=new Set();
+ const spatialPreclassificationNewMeshSet=new Set();
  const spatialOctreeBlockedOverrides=[];
  let spatialOctreePreclassificationActive=false;
  let spatialOctreeExclusionComplete=true;
@@ -3996,7 +3997,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   scene.onNewMeshAddedObservable.add(mesh=>{
    const reason=spatialDynamicReasonForMesh(mesh);
    if(spatialSelectionOctree)addSpatialDynamicMesh(mesh,reason||'created-after-octree',true,false,true);
-   else if(spatialOctreePreclassificationActive&&reason)stageSpatialDynamicMeshForOctree(mesh,reason);
+   else if(spatialOctreePreclassificationActive)spatialPreclassificationNewMeshSet.add(mesh);
   });
  }
  if(scene.onMeshImportedObservable&&typeof scene.onMeshImportedObservable.add==='function'){
@@ -4050,6 +4051,16 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     if((index&127)===0)spatialBuildProgress.updatedAt=performance.now();
     if(performance.now()-workSliceStartedAt>=spatialWorkSliceBudgetMs){await yieldSpatialWorkFrame();workSliceStartedAt=performance.now();}
    }
+   // Meshes created during a yield may only receive their actor parent afterwards.
+   // Reclassify those few additions now, once their final hierarchy is available.
+   let newMeshIndex=0;
+   for(const mesh of spatialPreclassificationNewMeshSet){
+    const reason=spatialDynamicReasonForMesh(mesh);
+    if(reason)stageSpatialDynamicMeshForOctree(mesh,reason);
+    newMeshIndex++;
+    if((newMeshIndex&63)===0&&performance.now()-workSliceStartedAt>=spatialWorkSliceBudgetMs){await yieldSpatialWorkFrame();workSliceStartedAt=performance.now();}
+   }
+   spatialPreclassificationNewMeshSet.clear();
    spatialSelectionStats.dynamicOctreeExcludedMeshCount=spatialPreclassifiedDynamicMeshes.size;
    spatialBuildProgress.phase='native-octree-build';
    spatialBuildProgress.updatedAt=performance.now();
@@ -4267,7 +4278,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    // isBlocked overrides or the preclassification observer active.
    restoreSpatialOctreeBlockedOverrides();
    spatialOctreePreclassificationActive=false;
-   spatialPreclassifiedDynamicMeshes.clear();spatialPreclassifiedDynamicSet.clear();
+   spatialPreclassifiedDynamicMeshes.clear();spatialPreclassifiedDynamicSet.clear();spatialPreclassificationNewMeshSet.clear();
    spatialSelectionStats.dynamicOctreeExclusionComplete=false;
    spatialSelectionOctree=null;
    spatialBuildProgress.phase='failed';
