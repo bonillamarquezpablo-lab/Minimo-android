@@ -203,7 +203,7 @@ assert.match(validator,/La defensa naval debe estar conectada al bucle/);
 assert.match(validator,/STARTUP_SCENE_WARMUP_TIMEOUT_MS=2200/);
 assert.ok(indexHtml.includes("audioPreloadResult=await NorseAudio.preloadAll(30000)"),"The required audio barrier must retry a still-pending first preload without skipping any sound effect.");
 assert.match(validator,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromise\]\)/);
-assert.match(validator,/sceneReadyTasks=\[waitForInitialViewReadiness\(\)\]/);
+assert.match(buildSite,/sceneReadyTasks=\[waitForInitialViewReadiness\(\)\]/);
 assert.ok(buildSite.includes("initial_view_marker") && buildSite.includes("stableReadySamples") && buildSite.includes("readinessSampleIntervalMs:250") && buildSite.includes("activeData[index]") && !buildSite.includes("activeData.slice(0,active.length)") && buildSite.includes("mesh.isReady(true)"),"The startup barrier must sample actual camera-visible mesh readiness without allocating a full active-mesh copy every frame.");
 assert.ok(buildSite.includes("full_scene_compile_marker") && buildSite.includes("avoid a duplicate all-island compile pass"),"The release builder must remove the redundant full-scene material compilation while retaining the blocking readiness barrier.");
 assert.ok(buildSite.includes("const mineableGraniteMaterial=M.stone;") && buildSite.includes("mineableRockGeometryTemplate.material=mineableGraniteMaterial;mineableRockCapGeometryTemplate.material=M.stoneLight;") && !buildSite.includes("M.stone.clone('MineableGraniteMaterial')"),"Mineable granite instances must reuse the preloaded scene materials from their shared source geometries.");
