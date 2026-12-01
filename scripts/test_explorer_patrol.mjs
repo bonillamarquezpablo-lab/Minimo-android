@@ -27,6 +27,14 @@ assert.ok(buildSite.includes('village_guard_rescue_marker') &&
   buildSite.includes('for(const village of villages)for(const guard of village.guards||[])') &&
   buildSite.includes('!guard.recruited&&!guard.surrendered)rescueParts(guard.parts,.62)'),
   'Village and island-garrison defenders must receive bounded collision recovery like other live ground NPCs.');
+assert.ok(buildSite.includes('garrison_route_relocation_marker') &&
+  buildSite.includes('function repairBlockedIslandGarrisonStarts()') &&
+  buildSite.includes('const hasLocalExit=startDirections.some') &&
+  buildSite.includes('planNpcTestLandLoop(candidate,islandIndex,.42)') &&
+  buildSite.includes('root.position.x=selected.x') &&
+  buildSite.includes('guard.home.x=selected.x') &&
+  buildSite.includes('window.__ELSN_GARRISON_ROUTE_RECOVERY__=garrisonRouteStartRecovery'),
+  'Blocked island garrisons must be moved before worldReady only to a same-island spawn whose real bidirectional collision/terrain path is proven by the gameplay planner.');
 assert.match(patrol, /timeout: 50000/);
 assert.match(patrol, /cancelNpcRoute/);
 assert.ok(patrol.includes("actualIslandIndex: started?.actualIslandIndex") && patrol.includes("startOnLand: started?.startOnLand"),
