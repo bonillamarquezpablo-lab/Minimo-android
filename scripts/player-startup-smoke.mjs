@@ -583,7 +583,11 @@ async function main() {
     assert.ok(startupResources.scene?.checkedMeshes > 0,
       'Falta evidencia de la inspección de disponibilidad de meshes.');
     assert.ok(startupResources.world?.grassClumps > 0 && startupResources.world?.grassBatches > 0,
-      'La hierba 3D de la zona inicial no se preparó antes de entrar.');
+      'La hierba 3D no se preparó antes de entrar.');
+    assert.equal(startupResources.world?.grassIslandCount, 13,
+      'La carga inicial no preparó las 13 islas de hierba: '+JSON.stringify(startupResources.world));
+    assert.equal(startupResources.world?.grassReadyForAllIslands, true,
+      'Todavía falta vegetación 3D en alguna isla al declarar worldReady.');
     manifest.memoryEstimate = await page.evaluate(() => window.__elSinNombreStartupMemoryEstimate || null);
     const npcRoster = await page.evaluate(() => window.__elSinNombreStartupNpcRoster || null);
     assert.ok(npcRoster && npcRoster.ready === true,
