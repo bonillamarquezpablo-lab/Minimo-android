@@ -816,15 +816,8 @@ async function main() {
       document.querySelector('#intro')?.getAttribute('aria-hidden') === 'true',
       undefined, { timeout: 30000, polling: 100 });
 
-    // Ambient wildlife is intentionally loaded after worldReady. Wait for the complete
-    // roster here so this smoke validates gameplay without turning fauna into a boot gate.
-    const deferredFaunaStartedAt=performance.now();
-    await page.waitForFunction(()=>{
-      const state=window.__elSinNombreBackgroundModelTasks?.fauna;
-      return state==='ready-after-entry'||state==='optional-failed';
-    },undefined,{timeout:240000,polling:250});
-    manifest.deferredFaunaMs=Number((performance.now()-deferredFaunaStartedAt).toFixed(1));
-    manifest.deferredFauna=await page.evaluate(()=>{
+    // Fauna must already exist before the first playable frame; this must not trigger imports after entry.
+    manifest.preEntryFauna = await page.evaluate(()=>{
       const state=window.__elSinNombreBackgroundModelTasks?.fauna||null;
       const B=window.BABYLON||null;
       const scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||B?.EngineStore?.LastCreatedScene||null;
@@ -833,15 +826,19 @@ async function main() {
       return {
         state,
         terrestrial:roots.filter(root=>alive(root)&&/^WildlifeActor_(?:deer|stag|wolf)_\d+$/i.test(String(root.name||''))).length,
-        realGulls:roots.filter(root=>alive(root)&&/^RealSeagullActor_\d+$/.test(String(root.name||''))).length
+        realGulls:roots.filter(root=>alive(root)&&/^RealSeagullActor_\d+$/.test(String(root.name||''))).length,
+        resourceGate:window.__ELSN_STARTUP_RESOURCE_GATE__?.resources?.fauna||null,
+        pendingTasks:window.__ELSN_WORLD_PREPARATION__?.status||null
       };
     });
-    assert.equal(manifest.deferredFauna.state,'ready-after-entry',
-      'La fauna ambiental diferida no terminó correctamente: '+JSON.stringify(manifest.deferredFauna));
-    assert.equal(manifest.deferredFauna.terrestrial,3,
-      'No se montaron las tres especies terrestres después de entrar: '+JSON.stringify(manifest.deferredFauna));
-    assert.equal(manifest.deferredFauna.realGulls,5,
-      'No se montaron las cinco gaviotas reales después de entrar: '+JSON.stringify(manifest.deferredFauna));
+    assert.equal(manifest.preEntryFauna.state,'ready-before-entry',
+      'La fauna no quedó lista durante la pantalla de carga: '+JSON.stringify(manifest.preEntryFauna));
+    assert.equal(manifest.preEntryFauna.terrestrial,3,
+      'No se prepararon las tres especies terrestres antes de entrar: '+JSON.stringify(manifest.preEntryFauna));
+    assert.equal(manifest.preEntryFauna.realGulls,5,
+      'No se prepararon las cinco gaviotas reales antes de entrar: '+JSON.stringify(manifest.preEntryFauna));
+    assert.equal(manifest.preEntryFauna.pendingTasks,'ready',
+      'Quedan tareas de preparación del mundo tras la entrada: '+JSON.stringify(manifest.preEntryFauna));
     manifest.wildlifeCache = await page.evaluate(async () => {
       const name = 'el-sin-nombre-models-wildlife-0128ca51-v1';
       const cache = await caches.open(name);
