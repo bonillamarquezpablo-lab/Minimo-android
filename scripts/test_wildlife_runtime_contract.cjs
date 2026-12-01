@@ -141,17 +141,21 @@ assert.ok(html.includes("if(!coastalReferenceMode){")&&!html.includes("if(!coast
 assert.ok(html.includes("if(realBirds.length===5)")&&
   html.includes("if(i<4)await new Promise(resolve=>requestAnimationFrame(()=>resolve()))")&&
   html.includes("El GLB debe crear cinco gaviotas completas")&&
-  html.includes("Fauna opcional: las gaviotas GLB no se pudieron completar después de la entrada"),
-  'The five-gull loader must reject partial flocks, yield between instances, and surface optional post-entry failures.');
+  html.includes("Fauna opcional: las gaviotas GLB no se pudieron completar después de la entrada")&&
+  builder.includes("RECURSO OBLIGATORIO: las cinco gaviotas GLB no se pudieron completar durante la pantalla de carga"),
+  'The five-gull loader must reject partial flocks, yield between instances, and make any missing gull a startup-blocking error.');
 assert.ok(html.includes("for(let i=0;i<5;i++)") &&
   html.includes("scheduleOptionalFauna") &&
   html.includes("loadWildlifeModels()") &&
   html.includes("loadRiggedCoastalGulls()"),
-  'All three terrestrial species and all five real gulls must remain in the full runtime roster and load after campaign readiness.');
-assert.ok(builder.includes("fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks") &&
-  !builder.includes("startupResourceSnapshot.fauna.requested!==3") &&
-  !builder.includes("startupResourceSnapshot.fauna.loadedGulls!==5"),
-  'The startup gate must report fauna as deferred optional content, without weakening the separate visual/asset acceptance.');
+  'All three terrestrial species and all five real gulls must remain in the runtime roster and be ready before worldReady.');
+assert.ok(builder.includes("fauna:{required:true,state:window.__elSinNombreBackgroundModelTasks") &&
+  builder.includes("id:'fauna',label:'Fauna terrestre y gaviotas',enabled:true") &&
+  builder.includes("await loadWildlifeModels();") &&
+  builder.includes("if(!isPerformanceMode)await loadRiggedCoastalGulls();") &&
+  builder.includes("fauna y gaviotas incompletas antes de entrar") &&
+  builder.includes("await loadRiggedCoastalGulls();") ,
+  'The startup gate must require all three terrestrial species in both profiles and the five high-detail gulls in Quality before entry.');
 assert.ok(builder.includes("const softwareSkinningRenderer=/SwiftShader|llvmpipe|software/i.test(graphicsRenderer)") && builder.includes("const forceCpuSkinning=window.__ELSN_FORCE_CPU_SKINNING__===true,forceGpuSkinning=window.__ELSN_FORCE_GPU_SKINNING__===true") && builder.includes("if(forceCpuSkinning&&forceGpuSkinning)throw new Error") && builder.includes("const useCpuSkinning=forceCpuSkinning") && builder.includes("mesh.computeBonesUsingShaders=!useCpuSkinning") && builder.includes("mesh.alwaysSelectAsActiveMesh=true") && builder.includes("skeleton.prepare()"), "GPU skinning is the runtime default on every renderer; CPU skinning is opt-in diagnostics only. Mutually exclusive CPU/GPU overrides exist and skinned meshes avoid stale-bounds frustum culling.");
 assert.ok(builder.includes("const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&softwareSkinningRenderer)") && !builder.includes("const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&(isTouchDevice||softwareSkinningRenderer))"), "Hardware mobile devices must use GPU skinning by default; CPU skinning remains an explicit diagnostic override and a software-renderer fallback only.");
 assert.ok(builder.includes('wildlife_clearance_marker =') && builder.includes('naturalShrubs.some(b=>Math.hypot(x-b.x,z-b.z)<(b.radius||.9)+3.0)') && builder.includes('rocks.some(r=>Math.hypot(x-r.x,z-r.z)<(r.radius||.8)+2.2)'), 'Animal spawn points must not be hidden inside broadleaf shrubs or resource rocks.');
