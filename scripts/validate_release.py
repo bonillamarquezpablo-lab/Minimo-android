@@ -1243,10 +1243,26 @@ def main() -> None:
     # buildTidalFoam is the restored moving breaker mesh; its legacy mesh label is retained intentionally.
     if "function buildTidalFoam(" not in index_html or "for(const foam of tidalFoamMeshes)" not in index_html:
         fail("La rompiente costera debe mantener su malla activa y su ciclo de actualización.")
-    if "const livingBeachLayers=new Array(land.length)" not in index_html or "land.forEach(buildLivingBeachLayer)" in index_html or "buildCoastalSeabed(is,i);" in index_html:
-        fail("Las capas de playa y el fondo submarino no deben reservar mallas/texturas de las trece islas al arrancar.")
-    if "function ensureActiveCoastalIslandSystems(index)" not in index_html or "function disposeActiveCoastalIslandSystems(index)" not in index_html or "if(nextIndex>=0)ensureActiveCoastalIslandSystems(nextIndex)" not in index_html or "disposeActiveCoastalIslandSystems(previousIndex)" not in index_html:
-        fail("La costa dinámica debe crearse únicamente para la isla ocupada y liberar la anterior al cambiar de isla.")
+    if "const livingBeachLayers=new Array(land.length)" not in index_html or "const coastalSeabedMeshes=new Array(land.length)" not in index_html:
+        fail("El registro persistente de capas costeras debe reservar una ranura estable para cada isla.")
+    if ("function ensureActiveCoastalIslandSystems(index)" not in index_html
+            or "prebuildAllIslandCoast=async()=>" not in index_html
+            or "ensureActiveCoastalIslandSystems(index);" not in index_html
+            or "buildTidalFoam(land[index],index);" not in index_html
+            or "coastReport.prebuiltIslands=prepared" not in index_html
+            or "coastReport.coastalMaterialsCompiled=compiled" not in index_html
+            or "allIslandCoastPrebuilt=false" not in index_html
+            or "if(!allIslandCoastPrebuilt)return;" not in index_html
+            or "disposeActiveCoastalIslandSystems(previousIndex)" in index_html
+            or "if(nextIndex>=0)ensureActiveCoastalIslandSystems(nextIndex)" in index_html):
+        fail("Las trece costas, fondos, rompientes y shaders deben estar preparados durante el arranque; el cambio de isla no puede crear ni destruir recursos.")
+    if ("if(foam.index!==activeTidalFoamIslandIndex)continue;" not in index_html
+            or "const visible=foam.index===nextIndex;" not in index_html
+            or "if(foam.mesh)foam.mesh.isVisible=visible;" not in index_html
+            or "if(foam.waveBodyMesh)foam.waveBodyMesh.isVisible=visible;" not in index_html
+            or "if(foam.washMesh)foam.washMesh.isVisible=visible;"
+            not in index_html):
+        fail("La simulación de rompiente debe actualizar únicamente la isla activa y cambiar las demás mediante visibilidad.")
     if "const nextIndex=activeBeachIslandIndex;" not in index_html or "const waterDepth=water-terrainY,waterContact=smooth01((waterDepth-.015)/.22)" not in index_html or "waveBodyPositions[offset+1]=waterDepth>0?water+.018+lift:terrainY-.045;" not in index_html or "const dryFoamResidue=terrainY<=(Number(ground.position.y)||0)+.42?" not in index_html or "foamTerrainContact" not in index_html:
         fail("La rompiente debe seguir una única isla activa y quedar oculta bajo terreno seco o elevado.")
     if "function coastalWaterHeight(x,z,t=oceanTime)" not in index_html or "meanSeaLevel+.38" not in index_html or "waveBodyMesh.renderingGroupId=0;" not in index_html or "washMesh.hasVertexAlpha=true;washMesh.renderingGroupId=0;" not in index_html:
