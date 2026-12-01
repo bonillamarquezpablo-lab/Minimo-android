@@ -12270,8 +12270,8 @@ function rescueGroundActors(){
   const root=guard.parts.root,start={x:Number(root.position.x),z:Number(root.position.z)};
   if(!Number.isFinite(start.x)||!Number.isFinite(start.z)||landIslandIndex(start.x,start.z)!==index||
      !tryLandMove(start.x,start.z,.62))return {accepted:false,reason:'El defensor no está anclado en terreno transitable.',islandIndex:index};
-  const radii=[1.25,1.55,1.9,2.25,2.65,3.0];
-  for(const radius of radii)for(let sample=0;sample<32;sample++){
+  const radii=[1.35,2.1,2.85];
+  for(const radius of radii)for(let sample=0;sample<16;sample++){
    const angle=index*.317+sample*Math.PI*2/32;
    const target={x:start.x+Math.cos(angle)*radius,z:start.z+Math.sin(angle)*radius};
    if(landIslandIndex(target.x,target.z)!==index)continue;
