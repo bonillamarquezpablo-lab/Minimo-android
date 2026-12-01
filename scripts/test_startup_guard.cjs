@@ -108,14 +108,15 @@ assert.ok(builder.includes("startupProgressPanel=document.getElementById('elsnSt
   'The startup HUD must be removed synchronously when gameplay begins.');
 assert.ok(builder.includes("body.game-running #elsnStartupProgressPanel{display:none!important;visibility:hidden!important;opacity:0!important}"),
   'The startup HUD must remain hidden throughout gameplay.');
-for(const marker of [
-  'const activeFor=performance.now()-startupTimeline.gameStartedAt;',
-  'if(activeFor<30000)',
-  'if(fps>=52)',
-  'now-optionalFaunaStableSince<8000',
-  'if(fps<48||(deadline&&deadline.didTimeout&&fps<52))',
-  "const automatedStartup=params.has('test')||params.has('playertest')"
-]) assert.ok(builder.includes(marker),'Missing post-entry performance guard: '+marker);
+assert.ok(builder.includes('fauna_schedule_replacement = """  const scheduleOptionalFauna=()=>{};"""') &&
+  builder.includes("await loadWildlifeModels();") &&
+  builder.includes("await loadRiggedCoastalGulls();") &&
+  builder.includes("await startupAudioPreload") &&
+  builder.includes("await startupMusicPreload") &&
+  builder.includes("await buildSpatialSelectionOctree()") &&
+  builder.includes("await scene.whenReadyAsync()") &&
+  !builder.includes("optionalFaunaStableSince"),
+  'La candidata debe completar fauna, audio, índice espacial y shaders durante la pantalla de carga, y no programar importaciones después de worldReady.');
 
  
 // 0.6.369: heavy world construction must yield instead of monopolizing the main thread.
@@ -130,18 +131,22 @@ for(const marker of [
   'tree_push_replacement = "const plantedTree=createTree(x,z,rand(.78,1.12));if(plantedTree)trees.push(plantedTree);if(performance.now()-forestPlantSliceStartedAt.value>=5.5)',
   'if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await new Promise(resolve=>requestAnimationFrame(resolve));forestPlantSliceStartedAt.value=performance.now();}',
 ]) assert.ok(builder.includes(marker),'Missing frame-budgeted world-generation transform: '+marker);
-assert.ok(builder.includes('Fauna ambiental opcional: index.html ya la programa después de worldReady.')&&
-  builder.includes("fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks"),
-  'The release builder must preserve deferred fauna scheduling and report it as optional at entry.');
-assert.ok(!builder.includes("startupResourceSnapshot.fauna.requested!==3")&&
-  !builder.includes("startupResourceSnapshot.fauna.loadedGulls!==5"),
-  'The final resource gate must not turn optional fauna imports back into a blocking startup dependency.');
+assert.ok(builder.includes('fauna_schedule_replacement = """  const scheduleOptionalFauna=()=>{};"""') &&
+  builder.includes("fauna:{required:!isPerformanceMode") &&
+  builder.includes("fauna y gaviotas incompletas antes de entrar") &&
+  builder.includes("ready-before-entry") &&
+  builder.includes("await loadWildlifeModels();") &&
+  builder.includes("await loadRiggedCoastalGulls();"),
+  'La barrera final debe exigir fauna terrestre y las cinco gaviotas antes de worldReady.');
 assert.ok(builder.includes('wildlife_spawn_count_replacement = "const animalCount=idx===0?3:0;"'),
   'Performance must keep the same three terrestrial animal instances.');
-assert.ok(builder.includes("fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks")&&
-  !builder.includes("startupResourceSnapshot.fauna.requested!==3")&&
-  !builder.includes("startupResourceSnapshot.fauna.loadedGulls!==5"),
-  'The generated readiness report must expose deferred fauna without making it a startup requirement.');
+assert.ok(builder.includes("worldPreparationCoordinator.run([") &&
+  builder.includes("id:'fauna'") &&
+  builder.includes("id:'spatial-index'") &&
+  builder.includes("id:'all-scene-readiness'") &&
+  builder.includes("audioRequiredForEntry:true") &&
+  builder.includes("spatialOctreeExclusionComplete!==true"),
+  'El informe y los pasos secuenciales deben exponer la evidencia de preparación integral, octree y audio obligatorio.');
 assert.match(html,/No se pudo identificar un roster obligatorio de guardianes y aldeanos/);
 assert.doesNotMatch(html,/cached=await readVikingFromBrowser\(\)/,'El GLB oficial del protagonista no debe duplicarse en IndexedDB.');
 assert.match(html,/async function saveCivilianHumanCache\(blob\)[\s\S]*?caches\.open\(VIKING_WEB_CACHE\)/,'El GLB civil debe usar Cache API y no duplicarse en IndexedDB.');
@@ -173,11 +178,12 @@ assert.doesNotMatch(html,/rel="preload" as="audio"/,'Music must not be preloaded
 assert.match(html,/let startupAudioPreload=NorseAudio\.preloadAll\(new URLSearchParams\(window\.location\.search\)\.get\('test'\)==='1'\?30000:6500\)/);
 assert.ok(builder.includes('startupAudioPreload.then(async result=>{') &&
   builder.includes('result=await NorseAudio.preloadAll(30000)') &&
-  builder.includes('publishStartupAudioReadiness()'),
-  'Sound effects must retry asynchronously and publish their eventual readiness.');
-assert.ok(builder.includes('audioRequiredForEntry:false') &&
-  !builder.includes('audioPreloadResult=await startupAudioPreload'),
-  'Sound effects and music must not block the playable scene.');
+  builder.includes('publishStartupAudioReadiness()') &&
+  builder.includes('await startupAudioPreload') &&
+  builder.includes('await startupMusicPreload') &&
+  builder.includes('audioRequiredForEntry:true') &&
+  builder.includes("startupResourceFailures.push('efectos de sonido')"),
+  'La disponibilidad real de efectos y música debe bloquear el handoff y fallar de forma visible si no se completa.');
 assert.match(html,/Math\.min\(30000,Number\(maxWaitMs\)\|\|6000\)/,
   'The patrol-only audio preload budget may increase, but normal gameplay must retain its 6500 ms argument.');
 assert.doesNotMatch(html,/decodeAudioData\([^)]*menu|decodeAudioData\([^)]*gameplay/i);
