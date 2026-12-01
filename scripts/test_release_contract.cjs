@@ -167,7 +167,7 @@ assert.ok(indexHtml.includes("brainState:window.ELSN_NPC_VILLAGE_BRAIN?.createSt
 assert.ok(validator.includes("brain_script_tags") && validator.includes("cargar una sola copia versionada del cerebro NPC"),
   "Release validation must accept the early synchronous brain script without requiring a duplicate deferred tag.");
 assert.match(buildSite,/if game_version != "0\.6\.274"/,"The build must only promote the known 0.6.274 source.");
-assert.match(buildSite,/html = html\.replace\("0\.6\.274", "0\.6\.369"\)/,"The build must promote every visible source version to 0.6.370.");
+assert.match(buildSite,/html = html\.replace\("0\.6\.274", "0\.6\.370"\)/,"The build must promote every visible source version to 0.6.370.");
 assert.ok(buildSite.includes("qualityDprCurrent=qualityDpr") && buildSite.includes("qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)") && buildSite.includes("qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)") && buildSite.includes("physicalPixelCoveragePct") && buildSite.includes("window.__ELSN_RENDER_RESOLUTION=()=>{"),"Quality must retain native panel DPR with no automatic downscale during gameplay.");
 const qualityAdaptiveCode=buildSite.split('quality_adaptive_code = r"""')[1]?.split('"""')[0]||"";
 assert.ok(qualityAdaptiveCode.includes("qualityRuntimeAdaptiveActive=false") && qualityAdaptiveCode.includes("const qualityDprAdaptiveFloor=qualityDpr;") && qualityAdaptiveCode.includes("gpu-pressure-native-resolution-preserved") && qualityAdaptiveCode.includes("cpu-bound-native-resolution-preserved") && qualityAdaptiveCode.includes("headroom-recovery"),"Normal gameplay must preserve native resolution and classify CPU/GPU pressure without automatic quality reduction.");
