@@ -1570,6 +1570,11 @@ function setLoadingProgress(value,label){
     if html.count(fauna_schedule_marker) != 1:
         raise SystemExit("No se encontró el planificador único de fauna ambiental diferida.")
     html = html.replace(fauna_schedule_marker, fauna_schedule_replacement, 1)
+    deferred_gull_failure = "Fauna opcional: las gaviotas GLB no se pudieron completar después de la entrada"
+    required_gull_failure = "RECURSO OBLIGATORIO: las cinco gaviotas GLB no se pudieron completar durante la pantalla de carga"
+    if html.count(deferred_gull_failure) != 1:
+        raise SystemExit("No se encontró el único mensaje de fallo de gaviotas que debe convertirse en un error de arranque obligatorio.")
+    html = html.replace(deferred_gull_failure, required_gull_failure, 1)
     if html.count(progress_marker) != 1:
         raise SystemExit("No se encontró la función única de progreso de carga.")
     html = html.replace(progress_marker, progress_replacement, 1)
