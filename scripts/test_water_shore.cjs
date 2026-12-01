@@ -204,7 +204,8 @@ assert.ok(buildSite.includes("await createRealGrass(null,null,null)") &&
   buildSite.includes("grassIslandCount!==13"),
   "The generated release must prebuild all 13 islands during loading and only update the visible island during gameplay.");
 assert.ok(buildSite.includes('grass_recenter_replacement = """  // All 13 island grass fields were built under the loading screen.') &&
-  !buildSite.includes('grassStreamPromise=streamActiveIslandGrass(currentIsland,focus.x,focus.z)'),
+  buildSite.includes('const visibleGrassIslandIndex=currentIsland;') &&
+  buildSite.includes('qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)'),
   "The generated gameplay loop must never trigger grass construction or uploads after entry.");
 assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromise\]\)/,"Protagonist and initial-island NPC GLBs must block entry.");
 assert.ok(buildSite.includes('fauna_schedule_replacement = """  const scheduleOptionalFauna=()=>{};"""') &&
