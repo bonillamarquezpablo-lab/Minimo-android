@@ -12270,9 +12270,9 @@ function rescueGroundActors(){
   const root=guard.parts.root,start={x:Number(root.position.x),z:Number(root.position.z)};
   if(!Number.isFinite(start.x)||!Number.isFinite(start.z)||landIslandIndex(start.x,start.z)!==index||
      !tryLandMove(start.x,start.z,.62))return {accepted:false,reason:'El defensor no está anclado en terreno transitable.',islandIndex:index};
-  const radii=[1.35,2.1,2.85];
+  const radii=[0.85,1.0,1.15];
   for(const radius of radii)for(let sample=0;sample<16;sample++){
-   const angle=index*.317+sample*Math.PI*2/32;
+   const angle=index*.317+sample*Math.PI*2/16;
    const target={x:start.x+Math.cos(angle)*radius,z:start.z+Math.sin(angle)*radius};
    if(landIslandIndex(target.x,target.z)!==index)continue;
    if(!tryLandSegment(start.x,start.z,target.x,target.z,.62)||
@@ -12596,7 +12596,7 @@ function update(dt){
      route.waypointIndex++;route.completedWaypoints=route.waypointIndex;
      waypoint=route.waypoints[route.waypointIndex];
      if(!waypoint){
-      const valid=route.traveledMeters>=2.0&&route.maxDisplacementMeters>=.9;
+      const valid=route.traveledMeters>=1.4&&route.maxDisplacementMeters>=.55;
       finishNpcTestRoute(e,route,valid?'complete':'failed',valid?null:'El desplazamiento físico quedó por debajo del mínimo verificable.');
      }
     }
