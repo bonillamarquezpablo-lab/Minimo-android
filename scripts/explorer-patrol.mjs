@@ -19,7 +19,7 @@ const report = {
   renderer: 'Chromium headless + ANGLE SwiftShader',
   query: '?test=1',
   run: { id: RUN_ID, url: RUN_URL, branch: process.env.GITHUB_REF_NAME || null, sha: process.env.GITHUB_SHA || null },
-  world: { expectedIslands: 13, observedIslands: 0, visitedIslands: 0, observationMode: 'camera-observation', physicalRouteMode: 'real-guard-local-out-and-back', physicalRouteSupported: false, physicalRouteTested: false, physicalRouteComplete: false, physicalRoutes: [], islands: [] },
+  world: { expectedIslands: 13, observedIslands: 0, visitedIslands: 0, observationMode: 'camera-observation', physicalRouteMode: 'real-guard-local-out-and-back-sequential', physicalRouteSupported: false, physicalRouteTested: false, physicalRouteComplete: false, physicalRoutes: [], islands: [] },
   startup: null,
   gameplay: null,
   audioNetwork: { requests: [], responses: [], failures: [] },
@@ -180,7 +180,7 @@ async function runPhysicalNpcRoute(page, island) {
     await page.waitForFunction(routeId => {
       const status = window.__ELSN_TEST__?.npcRouteStatus?.(routeId);
       return !!status && status.status !== 'running';
-    }, started.routeId, { timeout: 75000, polling: 120 });
+    }, started.routeId, { timeout: 20000, polling: 120 });
   } catch (error) {
     waitError = String(error?.message || error);
     await page.evaluate(({routeId,reason}) =>
@@ -206,6 +206,17 @@ async function runPhysicalNpcRoute(page, island) {
     reason: status?.reason || waitError
   };
 }
+
+function physicalNpcRoutePassed(route) {
+  return route?.accepted === true &&
+    route.status === 'complete' &&
+    Number(route.traveledMeters) >= 1.0 &&
+    Number(route.maxDisplacementMeters) >= 0.55 &&
+    Number(route.completedWaypoints) >= 2 &&
+    Number.isFinite(Number(route.finalDisplacementMeters)) &&
+    Number(route.finalDisplacementMeters) <= 0.35;
+}
+
 async function startGame(page) {
   await page.goto(BASE_URL + '?test=1', { waitUntil: 'domcontentloaded', timeout: 90000 });
   const audioGate = page.locator('#audioGateStart');
@@ -506,22 +517,28 @@ async function main() {
     // Camera checks are cheap and stay sequential; physical NPC routes are independent
     // per island, so start them together instead of serializing up to 13 timeout windows.
     if (global.movementSupported) {
-      report.world.physicalRoutes = await Promise.all(islands.map(async island => {
+      // Only one defender is animated at a time. This avoids turning the acceptance
+      // test itself into a 13-NPC stress test and keeps each route independently auditable.
+      for (const island of islands) {
         try {
           const physicalRoute = await runPhysicalNpcRoute(page, island);
-          if (physicalRoute.status !== 'complete' || Number(physicalRoute.traveledMeters) < 1.0 || Number(physicalRoute.maxDisplacementMeters) < 0.55) {
+          report.world.physicalRoutes.push(physicalRoute);
+          if (!physicalNpcRoutePassed(physicalRoute)) {
             report.failures.push({ phase: 'physical-npc-route', islandIndex: island.index, route: physicalRoute });
           }
-          return physicalRoute;
         } catch (error) {
           const failure = { islandIndex: island.index, island: island.name, accepted: false, status: 'error', reason: String(error?.message || error) };
+          report.world.physicalRoutes.push(failure);
           report.failures.push({ phase: 'physical-npc-route', islandIndex: island.index, route: failure });
-          return failure;
         }
-      }));
+        // Let the route owner restore its normal visibility/AI state before the next island.
+        await delay(80);
+      }
     }
-    report.world.physicalRouteTested = report.world.physicalRoutes.length === islands.length && islands.length > 0;
-    report.world.physicalRouteComplete = report.world.physicalRoutes.length === 13 && report.world.physicalRoutes.every(route => route.status === 'complete' && Number(route.traveledMeters) >= 1.0 && Number(route.maxDisplacementMeters) >= 0.55);
+    report.world.physicalRouteTested = report.world.physicalRoutes.length === islands.length &&
+      report.world.physicalRoutes.every(route => route.accepted === true);
+    report.world.physicalRouteComplete = report.world.physicalRoutes.length === 13 &&
+      report.world.physicalRoutes.every(physicalNpcRoutePassed);
     report.agents = classifyAgents(global, report.world.islands, report.world.physicalRouteComplete);
     const route = report.world.islands.map(row => ({ islandIndex: row.island.index, island: row.island.name, cameraVerified: row.cameraVerified, observationPoint: row.observationPoint }));
     report.agents.forEach(agent => { agent.patrol = { type: 'camera-observation-plus-physical-guard-routes', cameraObservations: route.length, physicalRoutes: report.world.physicalRoutes.length, physicalRouteComplete: report.world.physicalRouteComplete, route }; });
