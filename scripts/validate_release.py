@@ -947,8 +947,10 @@ def main() -> None:
         fail("La fauna debe importarse y validarse mientras continúa visible la pantalla de carga.")
     if "await loadWildlifeModels()" not in index_html or "await loadRiggedCoastalGulls()" not in index_html or "loadedGulls!==5" not in index_html:
         fail("Los tres animales y cinco gaviotas deben estar cargados antes de permitir la entrada.")
-    if "requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna))" in index_html or "startOptionalFauna=async" in index_html:
-        fail("No debe existir ninguna importación de fauna después de worldReady.")
+    if any(marker in index_html for marker in ("queued-after-entry","loading-after-entry","scheduleOptionalFauna","startOptionalFauna","fauna:isPerformanceMode?'disabled-performance'")):
+        fail("El HTML publicado no puede contener estados ni planificadores de fauna después de worldReady.")
+    if "window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry'" not in index_html:
+        fail("La fase final debe conservar y comprobar el estado de fauna completada antes de la entrada.")
     if "fauna:{required:true,state:window.__elSinNombreBackgroundModelTasks" not in index_html:
         fail("El informe de arranque debe marcar la fauna completa como recurso obligatorio.")
     if "window.__ELSN_STARTUP_RESOURCE_GATE__" not in index_html or "startupResourceFailures.length" not in index_html or "startupTimeline:getStartupTimelineSnapshot()" not in index_html:
