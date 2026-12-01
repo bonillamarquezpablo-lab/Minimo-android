@@ -54,6 +54,10 @@ assert.ok(gameHtml.includes("function planNpcTestLandLoop(start,islandIndex,radi
   gameHtml.includes("route.simulationSubsteps+=substeps") &&
   gameHtml.includes("if(distance<.06){") && gameHtml.includes("Math.hypot(root.position.x-route.start.x,root.position.z-route.start.z)<=.10"),
   "Physical NPC routes must use bounded bidirectional terrain/collision pathfinding, try every live defender, and reconcile slow CI frames in bounded physics substeps.");
+assert.ok(gameHtml.includes("const directClear=tryLandSegment(current.x,current.z,x,z,radius)&&") &&
+  gameHtml.includes("resolveLandStep(current.x,current.z,direction[0]*cell,direction[1]*cell,radius)") &&
+  gameHtml.includes("collisionAwareSliding:true"),
+  "Patrol pathfinding must use the same collision-aware sliding resolver as live NPC movement when a straight edge is blocked.");
 assert.match(patrol, /physicalRoutes\.every\(physicalNpcRoutePassed\)/);
 assert.ok(patrol.includes("page.locator('#intro.open').waitFor("));
 assert.match(patrol, /await newGame\.waitFor\(\{ state: 'visible'/);
@@ -61,6 +65,7 @@ assert.match(patrol, /sceneViewSnapshot/);
 assert.match(patrol, /expectedIslands: 13/);
 assert.match(patrol, /wetSteps/);
 assert.match(patrol, /activeSplashParticles/);
+assert.match(patrol, /wetParticlesAlive/);
 assert.match(patrol, /maxShoreStepMeters/);
 assert.match(patrol, /grassInstances/);
 assert.match(patrol, /drawCalls/);
@@ -89,6 +94,11 @@ assert.match(dashboard, /Frame time p95 \(SwiftShader\)/);
 assert.match(unifiedWorkbench, /puntos de cámara observados/);
 assert.match(unifiedWorkbench, /rutas físicas NPC/);
 assert.match(patrol, /grassByIsland/);
+assert.ok(gameHtml.includes("groundDynamics:GroundDynamics.counts()") &&
+  gameHtml.includes("getMaxShoreStepMetrics()") &&
+  gameHtml.includes("grassByIsland:land.map") &&
+  gameHtml.includes("drawCalls:Number(engine&&engine._drawCalls&&engine._drawCalls.current)||0"),
+  "Test-only diagnostics must expose read-only wet-footstep, shoreline-step, draw-call and per-island grass measurements without creating Inspector UI.");
 assert.match(patrol, /No se observaron pisadas húmedas/);
 assert.match(patrol, /no se ha simulado locomoción/);
 assert.match(patrol, /document\.body\.classList\.contains\('boot-failed'\)/);
