@@ -1639,6 +1639,13 @@ function setLoadingProgress(value,label){
     if html.count(fauna_schedule_marker) != 1:
         raise SystemExit("No se encontró el planificador único de fauna ambiental diferida.")
     html = html.replace(fauna_schedule_marker, fauna_schedule_replacement, 1)
+    deferred_fauna_start = "  const startOptionalFauna=async()=>{"
+    deferred_fauna_call = "  requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna));"
+    deferred_fauna_start_at = html.find(deferred_fauna_start)
+    deferred_fauna_end_at = html.find(deferred_fauna_call, deferred_fauna_start_at)
+    if deferred_fauna_start_at < 0 or deferred_fauna_end_at <= deferred_fauna_start_at:
+        raise SystemExit("No se encontró el bloque único de fauna diferida que debe eliminarse.")
+    html = html[:deferred_fauna_start_at] + "  // La fauna ya quedó completa y validada antes de retirar la pantalla de carga.\n" + html[deferred_fauna_end_at+len(deferred_fauna_call):]
     if html.count(progress_marker) != 1:
         raise SystemExit("No se encontró la función única de progreso de carga.")
     html = html.replace(progress_marker, progress_replacement, 1)
@@ -2280,7 +2287,7 @@ function updateWildlife(dt){
   const startupCoastWarmupStartedAt=performance.now();
   const coastParams=new URLSearchParams(window.location.search);
   const coastDiagnosticsEnabled=coastParams.get('debug')==='1'||coastParams.get('test')==='1'||coastParams.get('profile')==='1';
-  const coastBudgetMs=8000;
+  const coastBudgetMs=30000;
   let coastDeadlineExceeded=false;
   let coastAborted=false;
   let coastCompilePromise=null;
@@ -2289,7 +2296,7 @@ function updateWildlife(dt){
   const coastReport={
    schema:2,status:'pending',budgetMs:coastBudgetMs,islandIndex:null,
    stages:[],waits:[],checks:null,errors:[],deadlineExceeded:false,
-   shaderCompile:{status:'not-started',parallelExtensionSupported:false,materialCount:0,compiledCount:0,failedMaterials:[],durationMs:null,attempts:0,maxAttempts:2,timeoutMs:4000},
+   shaderCompile:{status:'not-started',parallelExtensionSupported:false,materialCount:0,compiledCount:0,failedMaterials:[],durationMs:null,attempts:0,maxAttempts:3,timeoutMs:9000},
    startedAt:startupCoastWarmupStartedAt,updatedAt:startupCoastWarmupStartedAt
   };
   window.__ELSN_INITIAL_COAST_WARMUP__=coastReport;
@@ -2520,7 +2527,29 @@ function updateWildlife(dt){
     fauna_scene_marker = " let sceneWarmupStatus='unavailable';"
     if html.count(fauna_scene_marker) != 1:
         raise SystemExit("No se encontró exactamente una barrera de compilación de escena para precalentar la costa.")
-    html = html.replace(fauna_scene_marker, startup_coast_warmup_code + "\n" + fauna_scene_marker, 1)
+    startup_fauna_code = """ 
+ if(!coastalReferenceMode){
+  const startupFaunaStartedAt=performance.now();
+  if(!window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks={};
+  window.__elSinNombreBackgroundModelTasks.fauna='loading-before-entry';
+  setLoadingProgress(91,'Cargando fauna terrestre y gaviotas…');
+  try{
+   const loadedAnimals=await loadWildlifeModels();
+   if(wildlifeSpawnSpecs.length!==3||loadedAnimals!==3||ambientFauna.length!==3)throw new Error('Fauna terrestre incompleta: '+ambientFauna.length+'/3.');
+   await loadRiggedCoastalGulls();
+   const loadedGulls=ambientBirds.filter(b=>b&&b.real).length;
+   if(loadedGulls!==5)throw new Error('Gaviotas 3D incompletas: '+loadedGulls+'/5.');
+   window.__elSinNombreBackgroundModelTasks.fauna='ready-before-entry';
+   recordStartupTask('Fauna terrestre y gaviotas',startupFaunaStartedAt,performance.now(),'ready',{requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length,loadedGulls});
+   console.info('Fauna completa lista antes de mostrar el mundo.',{animals:ambientFauna.length,gulls:loadedGulls});
+  }catch(faunaError){
+   window.__elSinNombreBackgroundModelTasks.fauna='required-failed';
+   recordStartupTask('Fauna terrestre y gaviotas',startupFaunaStartedAt,performance.now(),'failed',{message:String(faunaError&&faunaError.message||faunaError)});
+   throw new Error('RECURSO OBLIGATORIO: fauna completa antes de worldReady · '+String(faunaError&&faunaError.message||faunaError));
+  }
+ }
+ """
+    html = html.replace(fauna_scene_marker, startup_coast_warmup_code + "\n" + startup_fauna_code + fauna_scene_marker, 1)
 
     # Soundtracks remain native HTMLAudio streams; audio readiness is measured asynchronously.
     # The first playable scene does not wait for media preload or decoding.
