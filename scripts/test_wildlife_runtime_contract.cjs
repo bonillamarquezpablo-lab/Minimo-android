@@ -148,7 +148,10 @@ assert.ok(html.includes("for(let i=0;i<5;i++)") &&
   html.includes("loadWildlifeModels()") &&
   html.includes("loadRiggedCoastalGulls()") &&
   builder.includes("loadedGulls!==5") &&
-  builder.includes("deferred_fauna_start_at") && builder.includes("html = html[:deferred_fauna_start_at]"),
+  builder.includes("deferred_fauna_start_at") && builder.includes("html = html[:deferred_fauna_start_at]") &&
+  builder.includes("fauna_initial_state_marker") && builder.includes("fauna_late_state_marker") &&
+  builder.includes("fauna_schedule_replacement = \"\"\"  // No se programan importaciones de fauna") &&
+  builder.includes("El artefacto conserva una ruta de fauna posterior a worldReady"),
   'All three terrestrial species and all five real gulls must be fully imported before campaign readiness.');
 assert.ok(builder.includes("fauna:{required:true,state:window.__elSinNombreBackgroundModelTasks") &&
   builder.includes("startupResourceSnapshot.fauna.requested!==3") &&
