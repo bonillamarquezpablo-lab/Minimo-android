@@ -180,9 +180,12 @@ async function runPhysicalNpcRoute(page, island) {
     await page.waitForFunction(routeId => {
       const status = window.__ELSN_TEST__?.npcRouteStatus?.(routeId);
       return !!status && status.status !== 'running';
-    }, started.routeId, { timeout: 30000, polling: 120 });
+    }, started.routeId, { timeout: 20000, polling: 120 });
   } catch (error) {
     waitError = String(error?.message || error);
+    await page.evaluate(({routeId,reason}) =>
+      window.__ELSN_TEST__?.cancelNpcRoute?.(routeId,reason),
+      { routeId: started.routeId, reason: 'Timeout de la patrulla: ' + waitError });
   }
   const status = await page.evaluate(routeId => window.__ELSN_TEST__?.npcRouteStatus?.(routeId) || null, started.routeId);
   return {
@@ -195,6 +198,11 @@ async function runPhysicalNpcRoute(page, island) {
     completedWaypoints: status?.completedWaypoints ?? 0,
     totalWaypoints: status?.totalWaypoints ?? 0,
     elapsedMs: status?.elapsedMs ?? null,
+    blockedTicks: status?.blockedTicks ?? null,
+    enemyAiTicks: status?.enemyAiTicks ?? null,
+    gameStarted: status?.gameStarted ?? null,
+    onShip: status?.onShip ?? null,
+    routeActive: status?.routeActive ?? null,
     reason: status?.reason || waitError
   };
 }

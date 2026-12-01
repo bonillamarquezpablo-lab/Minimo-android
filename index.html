@@ -12293,6 +12293,10 @@ function rescueGroundActors(){
   }
   return {accepted:false,reason:'No se encontró un tramo de ida y vuelta libre de agua, pendiente y obstáculos.',islandIndex:index};
  }
+ function cancelNpcTestRoute(routeId,reason='La prueba canceló una ruta que no progresó dentro del plazo.'){
+  const entry=npcTestRouteRegistry.get(String(routeId||''));if(!entry)return false;
+  finishNpcTestRoute(entry.guard,entry.route,'failed',reason);return true;
+ }
  function getNpcTestRouteStatus(routeId){
   const entry=npcTestRouteRegistry.get(String(routeId||''));if(!entry)return null;
   const {route,guard}=entry,p=guard.parts.root.position;
@@ -12301,6 +12305,8 @@ function rescueGroundActors(){
    finalDisplacementMeters:Number(Math.hypot(p.x-route.start.x,p.z-route.start.z).toFixed(3)),
    completedWaypoints:route.completedWaypoints,totalWaypoints:route.waypoints.length,
    currentPosition:{x:Number(p.x.toFixed(3)),z:Number(p.z.toFixed(3))},startPosition:route.start,
+   blockedTicks:route.blockedTicks,enemyAiTicks:update.enemyAiTicks||0,gameStarted:!!gameStarted,onShip:!!onShip,
+   routeActive:guard.__npcTestRouteActive===true,
    elapsedMs:Number(((route.finishedAt||performance.now())-route.startedAt).toFixed(1)),reason:route.reason};
  }
  function resolveLandStep(fromX,fromZ,dx,dz,radius=.72){
@@ -13974,6 +13980,7 @@ function update(dt){
    build:document.querySelector('meta[name="el-sin-nombre-build"]')?.content||'unknown',
    walkRoute:(islandIndex)=>startNpcTestRoute(islandIndex),
    npcRouteStatus:(routeId)=>getNpcTestRouteStatus(routeId),
+   cancelNpcRoute:(routeId,reason)=>cancelNpcTestRoute(routeId,reason),
    npcRoster:()=>villages.map(village=>({islandIndex:Number.isInteger(village.landIndex)?village.landIndex:village.index,guards:village.guards.filter(guard=>guard.alive&&!guard.recruited&&!guard.surrendered).length})),
    mapTarget:()=>mapTargetWorld?{x:mapTargetWorld.x,z:mapTargetWorld.z}:null,
    measureRenderedFootprint:({islandIndex,x,z,baseY,offsets=[]}={})=>measureRenderedFootprint(islandIndex,Number(x),Number(z),Number(baseY),offsets),
