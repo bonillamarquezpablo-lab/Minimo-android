@@ -89,13 +89,14 @@ assert.match(html,/pending\.then\(result=>\{if\(timedOut\)disposeLateGlbResult\(
   'Timed-out SceneLoader imports must be disposed if Babylon resolves them late.');
 const readyFlag=html.indexOf('startupAssetsReady=true;');
 const deferredFaunaSchedule=html.indexOf('requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna));');
-assert.ok(readyFlag>=0&&deferredFaunaSchedule>readyFlag&&
-  html.includes("window.__elSinNombreBackgroundModelTasks.fauna=isPerformanceMode?'disabled-performance':'queued-after-entry'")&&
-  html.includes("try{await loadWildlifeModels();}")&&
-  html.includes("try{await loadRiggedCoastalGulls();}")&&
-  html.indexOf("await loadWildlifeModels();")<html.indexOf("await loadRiggedCoastalGulls();")&&
-  !barrier.includes('loadWildlifeModels()')&&!barrier.includes('loadRiggedCoastalGulls()'),
-  'Complete wildlife and gull content must be queued after startupAssetsReady, never awaited by the playable-entry barrier.');
+assert.ok(builder.includes("id:'fauna',label:'Fauna terrestre y gaviotas',enabled:true") &&
+  builder.includes("await loadWildlifeModels();") &&
+  builder.includes("if(!isPerformanceMode)await loadRiggedCoastalGulls();") &&
+  builder.includes("fauna:{required:true,state:window.__elSinNombreBackgroundModelTasks") &&
+  builder.includes("fauna_schedule_replacement = \"\"\"  const scheduleOptionalFauna=()=>{};\"\"\"") &&
+  builder.indexOf("await loadWildlifeModels();")<builder.indexOf("await loadRiggedCoastalGulls();") &&
+  builder.indexOf("await loadRiggedCoastalGulls();")<builder.indexOf("startupAssetsReady=true;"),
+  'La fauna terrestre debe estar cargada en ambos perfiles y las cinco gaviotas en Calidad, siempre antes de worldReady.');
 
  
 // 0.6.368: test build-time transformations because the generated HUD/scheduler are injected by build_site.py.
