@@ -173,7 +173,7 @@ async function runPhysicalNpcRoute(page, island) {
       : { accepted: false, reason: 'API de locomoción no disponible.' };
   }, island.index);
   if (!started?.accepted || !started.routeId) {
-    return { islandIndex: island.index, island: island.name, accepted: false, status: 'unavailable', actualIslandIndex: started?.actualIslandIndex ?? null, start: started?.start ?? null, startOnLand: started?.startOnLand ?? null, reason: started?.reason || 'No se pudo iniciar la ruta física.' };
+    return { islandIndex: island.index, island: island.name, accepted: false, status: 'unavailable', actualIslandIndex: started?.actualIslandIndex ?? null, start: started?.start ?? null, startOnLand: started?.startOnLand ?? null, attempts: Array.isArray(started?.attempts) ? started.attempts : [], reason: started?.reason || 'No se pudo iniciar la ruta física.' };
   }
   let waitError = null;
   try {
@@ -203,6 +203,10 @@ async function runPhysicalNpcRoute(page, island) {
     gameStarted: status?.gameStarted ?? null,
     onShip: status?.onShip ?? null,
     routeActive: status?.routeActive ?? null,
+    distanceToWaypoint: status?.distanceToWaypoint ?? null,
+    plannedPathLengthMeters: status?.plannedPathLengthMeters ?? null,
+    plannedMaxDisplacementMeters: status?.plannedMaxDisplacementMeters ?? null,
+    plannerDiagnostics: status?.plannerDiagnostics ?? null,
     reason: status?.reason || waitError
   };
 }
@@ -210,9 +214,11 @@ async function runPhysicalNpcRoute(page, island) {
 function physicalNpcRoutePassed(route) {
   return route?.accepted === true &&
     route.status === 'complete' &&
-    Number(route.traveledMeters) >= 0.75 &&
-    Number(route.maxDisplacementMeters) >= 0.35 &&
-    Number(route.completedWaypoints) >= 2 &&
+    Number(route.plannedPathLengthMeters) >= 1.05 &&
+    Number(route.traveledMeters) >= 2.0 &&
+    Number(route.maxDisplacementMeters) >= 0.9 &&
+    Number(route.completedWaypoints) >= 4 &&
+    Number(route.totalWaypoints) >= 4 &&
     Number.isFinite(Number(route.finalDisplacementMeters)) &&
     Number(route.finalDisplacementMeters) <= 0.35;
 }

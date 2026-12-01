@@ -32,15 +32,19 @@ assert.match(physicalRouteLoop, /Promise\.all\(batch\.map/);
 assert.match(physicalRouteLoop, /Three defenders at a time/);
 assert.match(patrol, /function physicalNpcRoutePassed\(route\)/);
 assert.match(patrol, /Number\(route\.finalDisplacementMeters\) <= 0\.35/);
-assert.match(patrol, /Number\(route\.traveledMeters\) >= 0\.75/);
-assert.match(patrol, /Number\(route\.maxDisplacementMeters\) >= 0\.35/);
-assert.match(patrol, /Number\(route\.completedWaypoints\) >= 2/);
+assert.match(patrol, /Number\(route\.traveledMeters\) >= 2\.0/);
+assert.match(patrol, /Number\(route\.maxDisplacementMeters\) >= 0\.9/);
+assert.match(patrol, /Number\(route\.completedWaypoints\) >= 4/);
 assert.match(patrol, /route\?\.accepted === true/);
 assert.match(physicalRouteLoop, /await delay\(80\)/);
 assert.ok(gameHtml.includes('blockedTicks:route.blockedTicks,enemyAiTicks:update.enemyAiTicks'));
-assert.ok(gameHtml.includes("const radii=[0.65,0.75,0.85]") && gameHtml.includes("sample<16") && gameHtml.includes("sample*Math.PI*2/16") &&
-  gameHtml.includes("isLand(start.x,start.z)") && gameHtml.includes("tryLandSegment(start.x,start.z,target.x,target.z,.42"),
-  "The test-only route planner must bound collision probes to 48 candidates per island, avoiding a large synchronous search.");
+assert.ok(gameHtml.includes("function planNpcTestLandLoop(start,islandIndex,radius=.42)") &&
+  gameHtml.includes("const cell=.42,maxRadius=2.94,maxNodes=260,minDistance=1.05;") &&
+  gameHtml.includes("tryLandSegment(current.x,current.z,x,z,radius)") &&
+  gameHtml.includes("tryLandSegment(x,z,current.x,current.z,radius)") &&
+  gameHtml.includes("for(const guard of guards)") &&
+  gameHtml.includes("plannedPathLengthMeters:plan.pathLengthMeters"),
+  "Physical NPC routes must use bounded bidirectional terrain/collision pathfinding and try every live defender on an island.");
 assert.match(patrol, /physicalRoutes\.every\(physicalNpcRoutePassed\)/);
 assert.ok(patrol.includes("page.locator('#intro.open').waitFor("));
 assert.match(patrol, /await newGame\.waitFor\(\{ state: 'visible'/);
