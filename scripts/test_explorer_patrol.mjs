@@ -32,10 +32,10 @@ assert.match(physicalRouteLoop, /Promise\.all\(batch\.map/);
 assert.match(physicalRouteLoop, /Three defenders at a time/);
 assert.match(patrol, /function physicalNpcRoutePassed\(route\)/);
 assert.match(patrol, /Number\(route\.finalDisplacementMeters\) <= 0\.35/);
-assert.match(patrol, /Number\\(route\\.traveledMeters\\) >= 0\\.75/);
-assert.match(patrol, /Number\\(route\\.maxDisplacementMeters\\) >= 0\\.35/);
-assert.match(patrol, /Number\\(route\\.completedWaypoints\\) >= 2/);
-assert.match(patrol, /route\\?\.accepted === true/);
+assert.match(patrol, /Number\(route\.traveledMeters\) >= 0\.75/);
+assert.match(patrol, /Number\(route\.maxDisplacementMeters\) >= 0\.35/);
+assert.match(patrol, /Number\(route\.completedWaypoints\) >= 2/);
+assert.match(patrol, /route\?\.accepted === true/);
 assert.match(physicalRouteLoop, /await delay\(80\)/);
 assert.ok(gameHtml.includes('blockedTicks:route.blockedTicks,enemyAiTicks:update.enemyAiTicks'));
 assert.ok(gameHtml.includes("const radii=[0.65,0.75,0.85]") && gameHtml.includes("sample<16") && gameHtml.includes("sample*Math.PI*2/16") &&
