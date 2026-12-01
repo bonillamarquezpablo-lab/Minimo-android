@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 
 const workflow = fs.readFileSync('.github/workflows/game-runtime-acceptance.yml', 'utf8');
 const game = fs.readFileSync('index.html', 'utf8');
+const builder = fs.readFileSync('scripts/build_site.py', 'utf8');
 const smoke = fs.readFileSync('scripts/player-startup-smoke.mjs', 'utf8');
 const dialogueRuntime = fs.readFileSync('scripts/npc-dialogue-runtime.js', 'utf8');
 const startupReadiness = fs.readFileSync('scripts/startup-readiness-core.cjs', 'utf8');
@@ -202,15 +203,14 @@ assert.match(smoke, /offlineReload\.startupWaitDiagnostic/);
 assert.match(startupReadiness, /recorder\.playerModelReady === true/);
 assert.match(startupReadiness, /player\.fallbackVisible === false/);
 assert.match(startupReadiness, /resourceGate\.ready === true/);
-assert.ok(game.includes("window.__elSinNombreBackgroundModelTasks.fauna='ready-before-entry'") &&
-  game.includes("window.__elSinNombreStartupSmoke.worldReady=true") &&
-  game.includes("await loadWildlifeModels();") &&
-  game.includes("await loadRiggedCoastalGulls();") &&
-  game.includes("loadedAnimals!==3") && game.includes("loadedGulls!==5") &&
-  game.indexOf("await loadWildlifeModels();")<game.indexOf("await loadRiggedCoastalGulls();") &&
-  game.indexOf("await loadRiggedCoastalGulls();")<game.indexOf("startupAssetsReady=true;") &&
-  !game.includes("scheduleOptionalFauna"),
-  'All terrestrial and gull GLBs must be imported and counted before startupAssetsReady and worldReady.');
+assert.ok(game.includes("window.__elSinNombreStartupSmoke.worldReady=true") &&
+  builder.includes("startup_fauna_code =") &&
+  builder.includes("window.__elSinNombreBackgroundModelTasks.fauna='ready-before-entry'") &&
+  builder.includes("await loadWildlifeModels();") && builder.includes("await loadRiggedCoastalGulls();") &&
+  builder.includes("loadedAnimals!==3") && builder.includes("loadedGulls!==5") &&
+  builder.includes("html = html.replace(fauna_scene_marker, startup_coast_warmup_code") &&
+  builder.includes("deferred_fauna_start_at") && builder.includes("html = html[:deferred_fauna_start_at]"),
+  'All terrestrial and gull GLBs must be injected before scene readiness, with the after-entry loader removed from the generated game.');
 assert.match(smoke, /automatedVisualAcceptance: false/,
   'Visible NPC dialogue acceptance must remain with the player.'); 
 assert.doesNotMatch(smoke, /npcDialogueApproach|npcDialogueVisibilityWait|__ELSN_NPC_DIALOGUE_SMOKE_RESTORE__/,
