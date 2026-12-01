@@ -207,24 +207,34 @@ async function main() {
       await page.locator('#newGameChoice').waitFor({state:'visible',timeout:30000});
       await page.locator('#newGameChoice').click();
       await page.waitForFunction(()=>document.body.classList.contains('game-running'),undefined,{timeout:30000,polling:100});
-      setStage('waiting-for-deferred-fauna-after-entry','full terrestrial roster and five real gulls; maximum 240 s');
-      await page.waitForFunction(()=>{
+      const preloadedFaunaReady=await page.evaluate(()=>{
         const state=window.__elSinNombreBackgroundModelTasks?.fauna;
-        return state==='ready-after-entry'||state==='optional-failed';
-      },undefined,{timeout:FAUNA_ROSTER_TIMEOUT_MS,polling:250});
+        const gate=window.__ELSN_STARTUP_RESOURCE_GATE__?.resources?.fauna;
+        return state==='ready-before-entry'||gate?.complete===true;
+      });
+      if(!preloadedFaunaReady){
+        setStage('waiting-for-required-fauna-readiness','fauna must be ready before worldReady; maximum 240 s');
+        await page.waitForFunction(()=>{
+          const state=window.__elSinNombreBackgroundModelTasks?.fauna;
+          const gate=window.__ELSN_STARTUP_RESOURCE_GATE__?.resources?.fauna;
+          return state==='ready-before-entry'||state==='ready-after-entry'||state==='optional-failed'||gate?.complete===true;
+        },undefined,{timeout:FAUNA_ROSTER_TIMEOUT_MS,polling:250});
+      }
       const backgroundFauna=await page.evaluate(()=>{
-        const state=window.__elSinNombreBackgroundModelTasks?.fauna||null;
+        const taskState=window.__elSinNombreBackgroundModelTasks?.fauna||null;
+        const gate=window.__ELSN_STARTUP_RESOURCE_GATE__?.resources?.fauna||null;
         const B=window.BABYLON||null,scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||B?.EngineStore?.LastCreatedScene||null;
         const roots=scene?.transformNodes||[];
         return {
-          state,
+          state:taskState||(gate?.complete===true?'ready-before-entry':null),
+          gateComplete:gate?.complete===true,
           terrestrial:roots.filter(root=>/^WildlifeActor_(?:deer|stag|wolf)_\d+$/.test(String(root?.name||''))&&!root.isDisposed?.()).length,
           gulls:roots.filter(root=>/^RealSeagullActor_\d+$/.test(String(root?.name||''))&&!root.isDisposed?.()).length
         };
       });
       manifest.startup.deferredFauna=backgroundFauna;
-      if(backgroundFauna.state!=='ready-after-entry'||backgroundFauna.terrestrial!==3||backgroundFauna.gulls!==5){
-        throw new Error('La carga ambiental posterior a worldReady no completó tres especies y cinco gaviotas: '+JSON.stringify(backgroundFauna));
+      if(!['ready-before-entry','ready-after-entry'].includes(backgroundFauna.state)||backgroundFauna.gateComplete!==true||backgroundFauna.terrestrial!==3||backgroundFauna.gulls!==5){
+        throw new Error('La fauna exigida por worldReady debe seguir presente tras entrar: se esperaban tres especies terrestres y cinco gaviotas: '+JSON.stringify(backgroundFauna));
       }
     }
     setStage('measuring-live-fauna-rigs-and-bounds');
@@ -559,8 +569,8 @@ async function main() {
       saveManifest();
     }
     const expected=Number(initial.expectedWildlifeCount||manifest.readiness?.requested||landAnimals.length);
-    // The startup readiness snapshot is intentionally taken before optional fauna is
-    // imported. After worldReady, the live post-entry roster is the authoritative count.
+    // Fauna is mandatory before worldReady; the live post-entry roster verifies that
+    // every preloaded animal and gull remains present after entering the world.
     const postEntryLoaded=Number(manifest.startup.deferredFauna?.terrestrial);
     const readinessLoaded=Number(manifest.readiness?.loaded);
     const loaded=manifest.startup.worldReady&&Number.isFinite(postEntryLoaded)?postEntryLoaded:
