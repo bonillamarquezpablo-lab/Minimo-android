@@ -2741,7 +2741,8 @@ function updateWildlife(dt){
  window.__ELSN_STARTUP_RESOURCE_GATE__={ready:startupResourceFailures.length===0,checkedAt:new Date().toISOString(),resources:startupResourceSnapshot,failures:startupResourceFailures,coastalReferenceMode:!!coastalReferenceMode,startupTimeline:getStartupTimelineSnapshot()};
  if(startupResourceFailures.length)throw new Error('RECURSO OBLIGATORIO: barrera final de carga · '+startupResourceFailures.join(' · '));
  recordStartupTask('Barrera final de recursos',performance.now(),performance.now(),'ready',startupResourceSnapshot);
-"""    if "audioRequiredForEntry:true" not in startup_gate_code or "await buildSpatialSelectionOctree()" not in startup_gate_code or "await scene.whenReadyAsync()" not in startup_gate_code or "await loadWildlifeModels()" not in startup_gate_code or "await loadRiggedCoastalGulls()" not in startup_gate_code or "grassReadyForAllIslands" not in startup_gate_code or "grassIslandCount!==13" not in startup_gate_code:
+"""
+    if "audioRequiredForEntry:true" not in startup_gate_code or "await buildSpatialSelectionOctree()" not in startup_gate_code or "await scene.whenReadyAsync()" not in startup_gate_code or "await loadWildlifeModels()" not in startup_gate_code or "await loadRiggedCoastalGulls()" not in startup_gate_code or "grassReadyForAllIslands" not in startup_gate_code or "grassIslandCount!==13" not in startup_gate_code:
         raise SystemExit("La barrera de arranque integral perdió la preparación de fauna, audio, octree o escena global.")
     if "await createRealGrass(null,null,null)" not in html or "grassLastVisibilityIslandIndex" not in html or "qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)" not in html:
         raise SystemExit("La hierba de las 13 islas debe estar preparada en carga y el runtime solo puede cambiar la visibilidad por isla.")
