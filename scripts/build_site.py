@@ -2479,7 +2479,7 @@ function updateWildlife(dt){
   coastReport.islandIndex=Number.isInteger(coastReport.islandIndex)?coastReport.islandIndex:activeBeachIslandIndex;
   const coastChecks=updateCoastChecks();
   coastReport.status=coastChecks.allReady?'ready':(coastDeadlineExceeded?'degraded-timeout':'degraded');
-  coastReport.timeoutReason=coastDeadlineExceeded?'La fase de costa superó el límite de 8000 ms; el arranque continúa sin esperar a la costa completa.':null;
+  coastReport.timeoutReason=coastDeadlineExceeded?'La fase de costa superó el límite de 30000 ms; se detiene el arranque si no queda preparada.':null;
   if(!coastChecks.reflection.ready&&coastReport.shaderCompile.status!=='deferred')setCoastReflectionEnabled(false);
   coastReport.diagnosticSummary=Object.values(coastChecks).filter(item=>item&&typeof item==='object'&&'ready'in item&&!item.ready).map(item=>item.label+': '+item.reason);
   recordStartupTask('Costa, rompiente y reflejos de la isla inicial',startupCoastWarmupStartedAt,performance.now(),coastReport.status,coastReport);
@@ -2489,9 +2489,8 @@ function updateWildlife(dt){
    throw new Error('RECURSO OBLIGATORIO: costa y shaders de reflexión · '+coastReport.diagnosticSummary.join(' · '));
   }
  }"""
-    # Fauna stays optional and is scheduled by index.html after worldReady.
-    # Fauna ambiental opcional: index.html ya la programa después de worldReady.
-    # No moverla antes de la barrera de shaders ni convertirla en requisito de entrada.
+    # The complete fauna roster is injected before the scene/shader handoff.
+    # The legacy after-worldReady importer is removed below; no GLB import may start in gameplay.
     fauna_scene_marker = " let sceneWarmupStatus='unavailable';"
     if html.count(fauna_scene_marker) != 1:
         raise SystemExit("No se encontró exactamente una barrera de compilación de escena para precalentar la costa.")
@@ -2580,8 +2579,8 @@ function updateWildlife(dt){
   const musicResults=Array.isArray(startupMusicPreloadResult)?startupMusicPreloadResult:[];
   const menuReady=!!(musicResults[0]&&musicResults[0].ready&&musicResults[0].readyState>=2);
   const gameplayReady=!!(musicResults[1]&&musicResults[1].ready&&musicResults[1].readyState>=2);
-  const music={results:musicResults,menuReady,gameplayReady,status:menuReady&&gameplayReady?'ready':musicResults.length?'incomplete':'loading',streaming:true,decodedToAudioBuffer:false,requiredForEntry:false};
-  const readiness={soundEffects,music,updatedAt:new Date().toISOString()};
+  const music={results:musicResults,menuReady,gameplayReady,status:menuReady&&gameplayReady?'ready':musicResults.length?'incomplete':'loading',streaming:true,decodedToAudioBuffer:false,requiredForEntry:true};
+  const readiness={soundEffects,music,audioRequiredForEntry:true,updatedAt:new Date().toISOString()};
   window.__ELSN_AUDIO_READINESS__=readiness;
   const gate=window.__ELSN_STARTUP_RESOURCE_GATE__;
   if(gate&&gate.resources){gate.resources.soundEffects=soundEffects;gate.resources.music=music;gate.startupTimeline=getStartupTimelineSnapshot();}
@@ -2604,7 +2603,7 @@ function updateWildlife(dt){
         raise SystemExit("No se encontró el error de audio obligatorio.")
     html = html.replace(old_audio_error, new_audio_error, 1)
 
-    # Audio is prepared in parallel with the world, but it must never hold the first playable scene.
+    # Effects and both streamed soundtracks are mandatory startup resources; worldReady stays closed until they are playable.
     audio_gate_start = " startupAudioPreload.then(result=>{"
     audio_gate_end = " // Protagonista y NPC obligatorios ya han sido validados."
     audio_gate_start_at = html.find(audio_gate_start)
@@ -2633,6 +2632,8 @@ function updateWildlife(dt){
   throw new Error('RECURSO OBLIGATORIO: efectos de sonido y música · '+audioPreloadResult.message);
  }
 """
+    html = html[:audio_gate_start_at] + audio_gate_replacement + html[audio_gate_end_at:]
+
     startup_gate_marker = " setLoadingProgress(98,'Comprobando que todo está listo…');"
     startup_gate_code = """ const startupResourceSnapshot={
   engineReady:!!(window.BABYLON&&window.BABYLON.Engine),
