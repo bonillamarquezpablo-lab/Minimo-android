@@ -46,7 +46,8 @@ assert.ok(gameHtml.includes("function planNpcTestLandLoop(start,islandIndex,radi
   gameHtml.includes("plannedPathLengthMeters:plan.pathLengthMeters") &&
   gameHtml.includes("route.timeDebt=Math.min(3") &&
   gameHtml.includes("while(route.status==='running'&&route.timeDebt>=.005&&substeps<60)") &&
-  gameHtml.includes("route.simulationSubsteps+=substeps"),
+  gameHtml.includes("route.simulationSubsteps+=substeps") &&
+  gameHtml.includes("if(distance<.06){") && gameHtml.includes("Math.hypot(root.position.x-route.start.x,root.position.z-route.start.z)<=.10"),
   "Physical NPC routes must use bounded bidirectional terrain/collision pathfinding, try every live defender, and reconcile slow CI frames in bounded physics substeps.");
 assert.match(patrol, /physicalRoutes\.every\(physicalNpcRoutePassed\)/);
 assert.ok(patrol.includes("page.locator('#intro.open').waitFor("));
