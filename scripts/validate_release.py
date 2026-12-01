@@ -895,7 +895,7 @@ def main() -> None:
     if "frameTimingMs:{samples:frameTimes.length,average:frameAverage,p50:frameAt(.50),p95:frameAt(.95),p99:frameAt(.99)" not in index_html:
         fail("El diagnóstico debe exponer percentiles de tiempo de fotograma.")
     grass_update_section = index_html[index_html.find("function updateActiveIslandGrass(dt)"):index_html.find("spawnNaturalVegetationAndFauna();")]
-    if "function updateActiveIslandGrass(dt)" not in index_html or "if(isPerformanceMode)return;" in grass_update_section or "qualityGrassLodBatches.push" not in index_html or "updateActiveIslandGrass(dt);" not in index_html or "const show=batch.islandIndex===visibleGrassIslandIndex;" not in index_html:
+    if "function updateActiveIslandGrass(dt)" not in index_html or "if(isPerformanceMode)return;" in grass_update_section or "qualityGrassLodBatches.push" not in index_html or "updateActiveIslandGrass(dt);" not in index_html or "const show=batch.islandIndex===grassStreamActiveIslandIndex;" not in index_html:
         fail("La hierba instanciada debe actualizarse en ambos perfiles y limitarse a la isla activa.")
     if "function syncNordicWaterReflectionIsland()" not in index_html or "syncNordicWaterReflectionIsland();" not in index_html or "activeWaterReflectionIslandIndex" not in index_html:
         fail("El espejo del agua debe actualizarse solo con la isla activa.")
@@ -1416,7 +1416,7 @@ def main() -> None:
         fail("La identidad de invitado debe permanecer aislada de la identidad de la campaña real.")
     if "function buildShoreFoam(" in index_html or "const shorelineWaves=[]" in index_html:
         fail("El helper buildShoreFoam sin uso debe desaparecer únicamente en el último hito.")
-    if "sceneReadyTasks=[waitForInitialViewReadiness()]" not in index_html or "scene.whenReadyAsync()" in index_html or "getWaitingItemsCount" not in index_html or "mesh.isReady(true)" not in index_html or "stableReadySamples" not in index_html or "readinessSampleIntervalMs:250" not in index_html or "activeData[index]" not in index_html or "activeData.slice(0,active.length)" in index_html or "sceneReadyTimeout" not in index_html or "requestAnimationFrame(()=>requestAnimationFrame(resolve))" not in index_html or "STARTUP_SCENE_WARMUP_TIMEOUT_MS=2200" in index_html:
+    if "sceneReadyTasks=[scene.whenReadyAsync(),waitForInitialViewReadiness()]" not in index_html or "scene.compileMaterialsAsync()" not in index_html or "softwareRendererForStartup" not in index_html or "getWaitingItemsCount" not in index_html or "mesh.isReady(true)" not in index_html or "stableReadySamples" not in index_html or "readinessSampleIntervalMs:250" not in index_html or "activeData[index]" not in index_html or "activeData.slice(0,active.length)" in index_html or "sceneReadyTimeout" not in index_html or "requestAnimationFrame(()=>requestAnimationFrame(resolve))" not in index_html or "STARTUP_SCENE_WARMUP_TIMEOUT_MS=2200" in index_html:
         fail("La preparación gráfica global debe estar acotada por timeout en ambos perfiles.")
     if "const grassStartupSliceBudgetMs=isConstrainedMobile?8:12;" not in index_html or "const grassBuildSliceBudgetMs=staging?(isTouchDevice?3.5:6):grassStartupSliceBudgetMs;" not in index_html or "await yieldGrassStartupIfNeeded(islandIndex,placed,want);" not in index_html:
         fail("La generación de vegetación debe ceder el control según tiempo real de CPU.")
