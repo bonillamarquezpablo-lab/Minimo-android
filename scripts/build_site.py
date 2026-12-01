@@ -4263,6 +4263,12 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    });
    return true;
   }catch(error){
+   // A failure in any sliced preparation phase must never leave temporary
+   // isBlocked overrides or the preclassification observer active.
+   restoreSpatialOctreeBlockedOverrides();
+   spatialOctreePreclassificationActive=false;
+   spatialPreclassifiedDynamicMeshes.clear();spatialPreclassifiedDynamicSet.clear();
+   spatialSelectionStats.dynamicOctreeExclusionComplete=false;
    spatialSelectionOctree=null;
    spatialBuildProgress.phase='failed';
    spatialBuildProgress.error=String(error&&error.message||error).slice(0,220);
