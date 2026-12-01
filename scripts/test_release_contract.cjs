@@ -54,7 +54,7 @@ assert.ok(startupCoastWarmup.includes("if(!coastalReferenceMode)")&&
   startupCoastWarmup.includes("shaderWarmupComplete:false")&&
   startupCoastWarmup.includes("runtimeFallback:'Babylon native compilation'")&&
   startupCoastWarmup.includes("recordStartupTask('Costa, rompiente y reflejos de la isla inicial'"),
-  "Initial coastal stages and waits must be individually timed and diagnosed, with a bounded 8-second deadline and a fail-open recovery path.");
+  "Initial coastal stages and waits must be timed and diagnosed, with no deferred post-entry recovery.");
 assert.ok(buildSite.includes('html = html.replace(fauna_scene_marker, startup_coast_warmup_code + "\\n" + fauna_scene_marker, 1)'),
   "Initial coastal warm-up must be inserted before the complete scene/shader readiness barrier.");
 const coastInsertionAt=buildSite.indexOf("html = html.replace(fauna_scene_marker, startup_coast_warmup_code");
@@ -154,7 +154,7 @@ assert.ok(indexHtml.includes("brainState:window.ELSN_NPC_VILLAGE_BRAIN?.createSt
 assert.ok(validator.includes("brain_script_tags") && validator.includes("cargar una sola copia versionada del cerebro NPC"),
   "Release validation must accept the early synchronous brain script without requiring a duplicate deferred tag.");
 assert.match(buildSite,/if game_version != "0\.6\.274"/,"The build must only promote the known 0.6.274 source.");
-assert.match(buildSite,/html = html\.replace\("0\.6\.274", "0\.6\.370"\)/,"The build must promote every visible source version to 0.6.369.");
+assert.match(buildSite,/html = html\.replace\("0\.6\.274", "0\.6\.370"\)/,"The build must promote every visible source version to 0.6.370.");
 assert.ok(buildSite.includes("qualityDprCurrent=qualityDpr") && buildSite.includes("qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)") && buildSite.includes("qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)") && buildSite.includes("physicalPixelCoveragePct") && buildSite.includes("window.__ELSN_RENDER_RESOLUTION=()=>{"),"Quality must retain native panel DPR with no automatic downscale during gameplay.");
 const qualityAdaptiveCode=buildSite.split('quality_adaptive_code = r"""')[1]?.split('"""')[0]||"";
 assert.ok(qualityAdaptiveCode.includes("qualityRuntimeAdaptiveActive=false") && qualityAdaptiveCode.includes("const qualityDprAdaptiveFloor=qualityDpr;") && qualityAdaptiveCode.includes("gpu-pressure-native-resolution-preserved") && qualityAdaptiveCode.includes("cpu-bound-native-resolution-preserved") && qualityAdaptiveCode.includes("headroom-recovery"),"Normal gameplay must preserve native resolution and classify CPU/GPU pressure without automatic quality reduction.");
@@ -191,7 +191,7 @@ assert.ok(buildSite.includes("reflectionFilteredMeshCount") && buildSite.include
 assert.ok(buildSite.includes("renderPipeline.sharpen.edgeAmount=.34") && buildSite.includes("renderPipeline.samples=Math.max(1,Math.min(qualityLabEnabled?qualityLabRequestedMsaa:(isTouchDevice?(highHeadroomQualityMobile?2:1):4),maxSamples))"),"Mobile quality uses native 2x MSAA and restrained sharpening.");
 assert.ok(buildSite.includes("nordicWaterMirror.refreshRate=isTouchDevice?12:8"),"Mobile water reflections must be throttled to protect frame time.");
 assert.ok(buildSite.includes("highHeadroomQualityMobile,reportedMemory"),"The atmosphere system must receive the detected flagship GPU tier.");
-assert.ok(buildSite.includes('game_version = version_match.group(1).strip()') && buildSite.includes('html = html.replace("0.6.274", "0.6.370")'),"After validating the source build marker, the builder must promote the packaged release version to 0.6.369.");
+assert.ok(buildSite.includes('game_version = version_match.group(1).strip()') && buildSite.includes('html = html.replace("0.6.274", "0.6.370")'),"After validating the source build marker, the builder must promote the packaged release version to 0.6.370.");
 assert.match(deployWorkflow,/group: github-pages-\$\{\{ github\.ref \}\}/,"Pages deployments must be serialized per branch.");
 assert.match(deployWorkflow,/uses: actions\/deploy-pages@v5/,"The release must publish through native GitHub Pages.");
 assert.ok(!indexHtml.includes('0.6.256'),"Visible HUD and runtime logs must not report an obsolete build.");
@@ -284,7 +284,7 @@ assert.ok(buildSite.includes('visualBodyLocalPosition:visualBody.position.clone(
 assert.ok(buildSite.includes('combat_damage_replacement') && buildSite.includes('enemy_ai_alive_replacement'), 'Dead logical combat entities cannot retain damage authority.');
 console.log('OK: release validator, HUD, service worker, build and deployment use one synchronized version.');
 
-assert.ok(expectedVersion==="0.6.370" && buildSite.includes('html = html.replace("0.6.274", "0.6.370")'), "The correction package must be release 0.6.369.");
+assert.ok(expectedVersion==="0.6.370" && buildSite.includes('html = html.replace("0.6.274", "0.6.370")'), "The correction package must be release 0.6.370.");
 assert.ok(buildSite.includes("updateAmbientGullFlight(now,'scene-observer');") &&
   buildSite.includes('scene.onBeforeRenderObservable.add') &&
   buildSite.includes("gull_render_fallback_marker = \"const performanceAuditActive=perfAuditScenario!=='sin seleccionar'") &&
