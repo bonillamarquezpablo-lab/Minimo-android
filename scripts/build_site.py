@@ -2721,7 +2721,16 @@ function updateWildlife(dt){
     )
     startup_gate_code = startup_gate_code.replace(
         "  world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,grassIslandsPrebuilt:window.__ELSN_PREBUILT_GRASS_ISLANDS__||0,profile:activeGraphicsProfile}\n };",
-        "  world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,grassIslandsPrebuilt:window.__ELSN_PREBUILT_GRASS_ISLANDS__||0,profile:activeGraphicsProfile},\n  audioRequiredForEntry:true\n };\n startupResourceSnapshot.noDeferredWorldContent=!!(window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.npc==='ready-before-entry'&&window.__elSinNombreBackgroundModelTasks.fauna==='ready-before-entry'&&startupResourceSnapshot.npcRoster&&startupResourceSnapshot.npcRoster.ready===true&&startupResourceSnapshot.fauna.requested===3&&startupResourceSnapshot.fauna.loaded===3&&startupResourceSnapshot.fauna.loadedGulls===5&&startupResourceSnapshot.coast&&startupResourceSnapshot.coast.prebuiltIslands===13&&startupResourceSnapshot.world.grassIslandsPrebuilt===13&&startupResourceSnapshot.soundEffects&&startupResourceSnapshot.soundEffects.total>0&&startupResourceSnapshot.soundEffects.ready===startupResourceSnapshot.soundEffects.total&&!startupResourceSnapshot.soundEffects.failed&&!startupResourceSnapshot.soundEffects.pending&&startupResourceSnapshot.music.menuReady&&startupResourceSnapshot.music.gameplayReady&&startupResourceSnapshot.scene.status==='ready'&&startupResourceSnapshot.scene.firstFrameRendered);",
+        "  world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,grassIslandsPrebuilt:window.__ELSN_PREBUILT_GRASS_ISLANDS__||0,profile:activeGraphicsProfile},\n  audioRequiredForEntry:true\n };\n startupResourceSnapshot.noDeferredWorldContentChecks={
+  npcRoster:!!(startupResourceSnapshot.npcRoster&&startupResourceSnapshot.npcRoster.ready===true),
+  fauna:!!(startupResourceSnapshot.fauna&&startupResourceSnapshot.fauna.state==='ready-before-entry'&&startupResourceSnapshot.fauna.requested===3&&startupResourceSnapshot.fauna.loaded===3&&startupResourceSnapshot.fauna.loadedGulls===5),
+  coast:!!(startupResourceSnapshot.coast&&startupResourceSnapshot.coast.prebuiltIslands===13&&startupResourceSnapshot.coast.checks&&startupResourceSnapshot.coast.checks.allReady===true),
+  grass:!!(startupResourceSnapshot.world&&startupResourceSnapshot.world.grassIslandsPrebuilt===13&&startupResourceSnapshot.world.grassClumps>0&&startupResourceSnapshot.world.grassBatches>0),
+  soundEffects:!!(startupResourceSnapshot.soundEffects&&startupResourceSnapshot.soundEffects.total>0&&startupResourceSnapshot.soundEffects.ready===startupResourceSnapshot.soundEffects.total&&!startupResourceSnapshot.soundEffects.failed&&!startupResourceSnapshot.soundEffects.pending),
+  music:!!(startupResourceSnapshot.music&&startupResourceSnapshot.music.menuReady&&startupResourceSnapshot.music.gameplayReady),
+  scene:!!(startupResourceSnapshot.scene&&startupResourceSnapshot.scene.status==='ready'&&startupResourceSnapshot.scene.firstFrameRendered===true&&startupResourceSnapshot.scene.waitingItemsAfter===0)
+ };
+ startupResourceSnapshot.noDeferredWorldContent=Object.keys(startupResourceSnapshot.noDeferredWorldContentChecks).every(key=>startupResourceSnapshot.noDeferredWorldContentChecks[key]===true);",
         1,
     )
     startup_gate_code = startup_gate_code.replace(
