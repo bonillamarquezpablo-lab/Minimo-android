@@ -2680,8 +2680,8 @@ function updateWildlife(dt){
         1,
     )
     startup_gate_code = startup_gate_code.replace(
-        "  world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,profile:activeGraphicsProfile}\n };",
-        "  world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,profile:activeGraphicsProfile},\n  audioRequiredForEntry:true,\n  noDeferredWorldContent:true\n };",
+        "  world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,grassIslandsPrebuilt:window.__ELSN_PREBUILT_GRASS_ISLANDS__||0,profile:activeGraphicsProfile}\n };",
+        "  world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,grassIslandsPrebuilt:window.__ELSN_PREBUILT_GRASS_ISLANDS__||0,profile:activeGraphicsProfile},\n  audioRequiredForEntry:true,\n  noDeferredWorldContent:true\n };",
         1,
     )
     startup_gate_code = startup_gate_code.replace(
