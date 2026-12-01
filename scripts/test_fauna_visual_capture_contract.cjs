@@ -155,8 +155,12 @@ assert.ok(game.includes("if(new URLSearchParams(location.search).get('test')==='
   game.includes('window.__ELSN_FAUNA_CAPTURE_CONTROL__={') &&
   game.includes('setPinned(actorId,pinned)') &&
   game.includes('entry?.real===true&&entry.root?.name===actorId') &&
-  game.includes('bird.capturePinned=pinned===true'),
-  'La pinza temporal de trayectoria debe existir solo en el modo de inspección y localizar exclusivamente gaviotas GLB reales.');
+  game.includes('bird.capturePinned=pinned===true') &&
+  builder.includes('fauna_pin_api_marker') &&
+  builder.includes('ambientFauna.find(entry=>entry?.root?.name===actorId)') &&
+  builder.includes('animal.capturePinned=pinned===true') &&
+  builder.includes('if(animal.capturePinned===true)continue;'),
+  'El pin temporal, disponible solo en ?test=1, debe fijar también la fauna terrestre sin detener sus clips esqueléticos ni alterar el runtime normal.');
 const birdMotionStart=game.indexOf('ambientBirds.forEach(b=>{');
 const birdMotionEnd=game.indexOf('updateIslandInvasion(dt);',birdMotionStart);
 const birdMotion=game.slice(birdMotionStart,birdMotionEnd);
@@ -166,15 +170,15 @@ assert.ok(birdMotionStart>=0&&birdMotionEnd>birdMotionStart &&
   birdMotion.includes('else if(b.animation)b.animation.speedRatio=.90+.18*Math.sin(elapsed*1.5+b.phase);') &&
   birdMotion.indexOf('else if(b.animation)')>birdMotion.indexOf('if(b.capturePinned!==true){'),
   'Fijar la trayectoria no debe detener la animación esquelética nativa de las alas.');
-const birdCapturePinStart=capture.indexOf("const shouldPinBird=animal.role==='ambient-bird';");
-const birdCapturePinEnd=capture.indexOf("logProgress('actor-capture-complete',animal.id);",birdCapturePinStart);
-const birdCapturePinBlock=capture.slice(birdCapturePinStart,birdCapturePinEnd);
-assert.ok(birdCapturePinStart>=0&&birdCapturePinEnd>birdCapturePinStart &&
-  birdCapturePinBlock.includes("setPinned(animalId,true)") &&
-  birdCapturePinBlock.includes("}finally{") &&
-  birdCapturePinBlock.includes("setPinned(animalId,false)") &&
-  birdCapturePinBlock.includes("'restore-flight-path '+animal.id"),
-  'Las cuatro vistas de cada gaviota deben usar una trayectoria estable y restaurarla incluso cuando una captura sea rechazada.');
+const faunaCapturePinStart=capture.indexOf("const shouldPinActor=true;");
+const faunaCapturePinEnd=capture.indexOf("logProgress('actor-capture-complete',animal.id);",faunaCapturePinStart);
+const faunaCapturePinBlock=capture.slice(faunaCapturePinStart,faunaCapturePinEnd);
+assert.ok(faunaCapturePinStart>=0&&faunaCapturePinEnd>faunaCapturePinStart &&
+  faunaCapturePinBlock.includes("setPinned(animalId,true)") &&
+  faunaCapturePinBlock.includes("}finally{") &&
+  faunaCapturePinBlock.includes("setPinned(animalId,false)") &&
+  faunaCapturePinBlock.includes("'restore-fauna-motion '+animal.id"),
+  'Las cuatro vistas de cada animal deben mantener estable su trayectoria y restaurar el movimiento incluso cuando una captura sea rechazada.');
 assert.ok(capture.includes("const sampleGullWorldPositions=()=>page.evaluate") &&
   capture.includes("const readGullFlightDiagnostics=()=>page.evaluate") &&
   capture.includes("return Number(flight?.frameTicks)>=start+4") &&
