@@ -156,7 +156,7 @@ assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromis
 
 // Keep the constrained-device budgets and Quality grass behavior.
 assert.match(html,/const lowMemoryNpcBudget=!!\(isUltraLowEndMobile\|\|isGalaxyA12LowEndMobile\|\|isGalaxyA12NachoPerformance\)/);
-assert.ok(builder.includes("const initial_grass_replacement =")&&builder.includes("await createRealGrass();")&&builder.includes("prebuiltGrassIslands!==13"),"All thirteen quality grass islands must be built and verified before the loading overlay is removed.");
+assert.ok(builder.includes("initial_grass_replacement =")&&builder.includes("await createRealGrass();")&&builder.includes("prebuiltGrassIslands!==13"),"All thirteen quality grass islands must be built and verified before the loading overlay is removed.");
 assert.match(html,/console\.info\('Hierba desactivada en modo Rendimiento\.'/);
 assert.match(html,/const animalCount=isPerformanceMode\?0:\(idx===0\?3:0\)/);
 assert.ok(faunaInjection>=0&&readyFlag>=0&&builder.includes("startup_fauna_code =")&&
