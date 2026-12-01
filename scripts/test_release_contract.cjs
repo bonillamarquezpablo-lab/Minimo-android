@@ -146,6 +146,9 @@ assert.ok(serviceWorker.includes('"./scripts/npc-village-brain-core.js?v=0.6.356
   "The NPC brain must use the same versioned URL in the generated page and the service-worker shell cache.");
 assert.ok(indexHtml.includes('<script src="./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7"></script>'),
   "The village brain must load synchronously before the inline game bootstrap and use the service-worker cache URL.");
+assert.ok(indexHtml.includes("brainState:window.ELSN_NPC_VILLAGE_BRAIN?.createState(parts.name,n,0)||null") &&
+  !indexHtml.includes("createState(parts.name,n,elapsed)"),
+  "Civilian brain state must initialize without reading the game clock before its lexical initialization.");
 assert.ok(validator.includes("brain_script_tags") && validator.includes("cargar una sola copia versionada del cerebro NPC"),
   "Release validation must accept the early synchronous brain script without requiring a duplicate deferred tag.");
 assert.match(buildSite,/if game_version != "0\.6\.274"/,"The build must only promote the known 0.6.274 source.");

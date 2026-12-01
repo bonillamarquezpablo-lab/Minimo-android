@@ -9924,7 +9924,7 @@ function createRealWeapon(type='axe'){
    box('CivilianScarf_'+vi+'_'+n,parts.body,[0,1.78,.19],[.56,.18,.12],civilianCloth,[.12,0,0]);
    const startX=vl.x+(n===0?-3.6:3.9),startZ=vl.z+(n===0?4.3:-3.2);
    parts.root.position=v(startX,terrainSurfaceAt(startX,startZ)+.08,startZ);parts.root.scaling=v(.82,.82,.82);attachContactShadow(parts.root,'VillagerShadow_'+vi+'_'+n,.64);addModelShadow(parts.root,3);
-   ambientPeople.push({parts,homeX:vl.x,homeZ:vl.z,targetX:startX,targetZ:startZ,pause:rand(.2,2.4),phase:rand(0,8),speed:rand(.55,.78),villageIndex:vi,recruited:false,brainState:window.ELSN_NPC_VILLAGE_BRAIN?.createState(parts.name,n,elapsed)||null,brainMode:'work'});
+   ambientPeople.push({parts,homeX:vl.x,homeZ:vl.z,targetX:startX,targetZ:startZ,pause:rand(.2,2.4),phase:rand(0,8),speed:rand(.55,.78),villageIndex:vi,recruited:false,brainState:window.ELSN_NPC_VILLAGE_BRAIN?.createState(parts.name,n,0)||null,brainMode:'work'});
   }
  });
 
