@@ -554,10 +554,34 @@ async function main() {
 
     assert.equal(startupResources.world?.islands, 13, 'El mundo no expone las 13 islas.');
     assert.equal(startupResources.world?.profile, 'quality', 'El smoke debe verificar el perfil Calidad sin degradaciones.');
-    assert.equal(startupResources.fauna?.required, false,
-      'La fauna ambiental no debe bloquear worldReady.');
-    assert.ok(['queued-after-entry','loading-after-entry','ready-after-entry'].includes(startupResources.fauna?.state),
-      'La telemetría debe indicar que la fauna está diferida, cargándose o ya completada: '+JSON.stringify(startupResources.fauna));
+    assert.equal(startupResources.fauna?.required, true,
+      'La fauna completa debe formar parte de la barrera que declara worldReady.');
+    assert.equal(startupResources.fauna?.complete, true,
+      'No se puede entrar mientras falte fauna terrestre o alguna gaviota.');
+    assert.equal(startupResources.fauna?.loaded, startupResources.fauna?.requested,
+      'El roster terrestre no se importó por completo antes de entrar.');
+    assert.equal(startupResources.fauna?.loadedGulls, 5,
+      'Las cinco gaviotas rigged deben estar preparadas antes de entrar.');
+    assert.equal(startupResources.fauna?.state, 'ready-before-entry',
+      'La telemetría debe demostrar que la fauna terminó antes de worldReady.');
+    assert.equal(startupResources.audioRequiredForEntry, true,
+      'La barrera de arranque debe esperar los efectos y las dos pistas de audio.');
+    assert.equal(startupResources.soundEffects?.status, 'ready',
+      'Los efectos de sonido deben quedar listos antes de entrar.');
+    assert.equal(startupResources.music?.menuReady, true);
+    assert.equal(startupResources.music?.gameplayReady, true);
+    assert.equal(startupResources.worldPreparation?.status, 'ready',
+      'El coordinador secuencial del mundo no terminó.');
+    assert.equal(startupResources.spatialIndex?.ready, true,
+      'El índice espacial debe estar construido antes de entrar.');
+    assert.equal(startupResources.spatialIndex?.exclusionComplete, true,
+      'No se permite entrar con fallos de exclusión dinámica del octree.');
+    assert.equal(startupResources.scene?.allMeshesReady, true,
+      'Todos los meshes del mundo deben superar la barrera global de disponibilidad.');
+    assert.equal(startupResources.scene?.waitingItemsAfter, 0,
+      'Quedan recursos pendientes después de la barrera de escena completa.');
+    assert.ok(startupResources.scene?.checkedMeshes > 0,
+      'Falta evidencia de la inspección de disponibilidad de meshes.');
     assert.ok(startupResources.world?.grassClumps > 0 && startupResources.world?.grassBatches > 0,
       'La hierba 3D de la zona inicial no se preparó antes de entrar.');
     manifest.memoryEstimate = await page.evaluate(() => window.__elSinNombreStartupMemoryEstimate || null);
