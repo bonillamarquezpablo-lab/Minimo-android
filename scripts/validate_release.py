@@ -276,7 +276,6 @@ def main() -> None:
     dialogue_style_source = read_text("scripts/npc-dialogue.css")
     for marker in (
         '<link rel="stylesheet" href="./scripts/npc-dialogue.css">',
-        '<script src="./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7" defer></script>',
         '<script src="./scripts/npc-dialogue-core.js" defer></script>',
         '<script src="./scripts/npc-dialogue-runtime.js" defer></script>',
         "window.__ELSN_GAME_DIALOGUE_BRIDGE__",
@@ -284,6 +283,12 @@ def main() -> None:
     ):
         if marker not in index_html:
             fail("El juego no integra correctamente los diálogos ambientales: " + marker)
+    brain_script_tags = (
+        '<script src="./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7"></script>',
+        '<script src="./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7" defer></script>',
+    )
+    if not any(tag in index_html for tag in brain_script_tags):
+        fail("El juego debe cargar una sola copia versionada del cerebro NPC antes del runtime de campaña.")
     if "const MAX_VISIBLE_BUBBLES=4" not in dialogue_core_source or "MAX_RANGE_METERS=26" not in dialogue_core_source:
         fail("El núcleo de diálogos debe mantener cuatro bocadillos como máximo y un radio de 18 metros.")
     if "slot.texture.update(true);slot.lastUploadInvertY=true;" not in dialogue_runtime_source or "uploadInvertY:slot.lastUploadInvertY===true" not in dialogue_runtime_source:

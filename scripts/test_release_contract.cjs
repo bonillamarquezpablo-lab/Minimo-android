@@ -144,6 +144,10 @@ assert.ok(shellVersion===expectedVersion||shellVersion.startsWith(expectedVersio
 assert.ok(serviceWorker.includes('"./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7"') &&
   buildSite.includes('npc-village-brain-core.js?v=0.6.356-npcbrain7'),
   "The NPC brain must use the same versioned URL in the generated page and the service-worker shell cache.");
+assert.ok(indexHtml.includes('<script src="./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7"></script>'),
+  "The village brain must load synchronously before the inline game bootstrap and use the service-worker cache URL.");
+assert.ok(validator.includes("brain_script_tags") && validator.includes("cargar una sola copia versionada del cerebro NPC"),
+  "Release validation must accept the early synchronous brain script without requiring a duplicate deferred tag.");
 assert.match(buildSite,/if game_version != "0\.6\.274"/,"The build must only promote the known 0.6.274 source.");
 assert.match(buildSite,/html = html\.replace\("0\.6\.274", "0\.6\.369"\)/,"The build must promote every visible source version to 0.6.369.");
 assert.ok(buildSite.includes("qualityDprCurrent=qualityDpr") && buildSite.includes("qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)") && buildSite.includes("qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)") && buildSite.includes("physicalPixelCoveragePct") && buildSite.includes("window.__ELSN_RENDER_RESOLUTION=()=>{"),"Quality must retain native panel DPR with no automatic downscale during gameplay.");

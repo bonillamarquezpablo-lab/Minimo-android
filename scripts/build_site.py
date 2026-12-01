@@ -3332,7 +3332,8 @@ function updateWildlife(dt){
         # The game source may load the village brain synchronously before its
         # inline world bootstrap. Reuse that script instead of appending a second copy.
         if ("npc-village-brain-core.js" in dialogue_tag
-                and '<script src="./scripts/npc-village-brain-core.js"' in html):
+                and ('<script src="./scripts/npc-village-brain-core.js"' in html
+                     or '<script src="./scripts/npc-village-brain-core.js?' in html)):
             continue
         if html.count(dialogue_tag) > 1:
             raise SystemExit("Una etiqueta del runtime de diálogos NPC aparece duplicada.")
