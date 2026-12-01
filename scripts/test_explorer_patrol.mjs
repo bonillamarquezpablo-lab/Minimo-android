@@ -55,7 +55,7 @@ assert.match(dashboard, /puntos de cámara observados/);
 assert.match(dashboard, /rutas físicas NPC/);
 assert.match(dashboard, /Frame time p95 \(SwiftShader\)/);
 assert.match(unifiedWorkbench, /puntos de cámara observados/);
-assert.match(unifiedWorkbench, /ruta física de NPC/);
+assert.match(unifiedWorkbench, /rutas físicas NPC/);
 assert.match(patrol, /grassByIsland/);
 assert.match(patrol, /No se observaron pisadas húmedas/);
 assert.match(patrol, /no se ha simulado locomoción/);
