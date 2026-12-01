@@ -326,7 +326,7 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
   const water = global.water || {};
   const wetSteps = findMetric([water, diagnostic], ['wetSteps']);
   const emitted = findMetric([water, diagnostic], ['waterParticlesEmitted']);
-  const activeSplash = findMetric([water, diagnostic], ['activeSplashParticles','aliveSplashParticles','waterParticlesActive','splashParticlesAlive']);
+  const activeSplash = findMetric([water, diagnostic], ['activeSplashParticles','aliveSplashParticles','waterParticlesActive','splashParticlesAlive','wetParticlesAlive']);
   const maxShoreStep = findMetric([water, diagnostic], ['maxShoreStepMeters','maximumShoreStepMeters','shorelineStepMeters','maxCoastalStepMeters']);
   const eiraMissing = [];
   const eiraIssues = [];
@@ -342,7 +342,7 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
     batches: findMetric(runtime, ['grassBatches','grassDebugBatchCount'])
   };
   const p95 = findMetric(runtime.frameTimingMs, ['p95','p95Ms','p95FrameTimeMs','frameTimeP95Ms']);
-  const drawCalls = finite(runtime.drawCalls);
+  const drawCalls = finite(runtime.drawCalls ?? diagnostic.drawCalls);
   const worldCpu = finite(runtime.worldUpdateMs);
   const renderCpu = finite(runtime.renderCpuMs);
   const solMissing = [];
@@ -351,11 +351,13 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
   if (globalGrass.batches === null) solMissing.push('El motor no publica el número de lotes de hierba.');
   if (drawCalls === null) solMissing.push('No hay contador de draw calls válido.');
   if (worldCpu === null || renderCpu === null) solMissing.push('Falta tiempo de CPU/JavaScript de una o ambas etapas.');
+  const diagnosticGrass = Array.isArray(diagnostic.grassByIsland) ? diagnostic.grassByIsland : null;
   const perIslandGrass = islandRows.map(row => {
-    const source = row.runtime?.grassByIsland;
-    const entry = Array.isArray(source) ? source[row.island.index] : source?.[row.island.index] ?? source?.[String(row.island.index)];
-    return { islandIndex: row.island.index, name: row.island.name,
-      instances: findMetric(entry, ['instances','grassInstances','clumps']),
+    const index = row.island.index;
+    const source = diagnosticGrass?.find(item => Number(item?.islandIndex) === index) ?? row.runtime?.grassByIsland;
+    const entry = Array.isArray(source) ? source[index] : source?.[index] ?? source?.[String(index)];
+    return { islandIndex: index, name: row.island.name,
+      instances: findMetric(entry, ['instances','grassInstances','clumps','placed']),
       batches: findMetric(entry, ['batches','grassBatches']) };
   });
   if (perIslandGrass.some(row => row.instances === null)) solMissing.push('La cobertura de hierba por isla no está expuesta; el contador global no demuestra las 13 zonas.');
