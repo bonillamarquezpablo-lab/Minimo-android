@@ -11,6 +11,7 @@ const dashboard = fs.readFileSync('inspector/explorer-patrol.js', 'utf8');
 const inspectorHtml = fs.readFileSync('inspector/index.html', 'utf8');
 const unifiedWorkbench = fs.readFileSync('inspector/unified-workbench.js', 'utf8');
 const gameHtml = fs.readFileSync('index.html', 'utf8');
+const buildSite = fs.readFileSync('scripts/build_site.py', 'utf8');
 const startupGuard = fs.readFileSync('scripts/test_startup_guard.cjs', 'utf8');
 
 assert.match(patrol, /\?test=1/);
@@ -22,6 +23,10 @@ assert.match(patrol, /physicalRouteTested: false/);
 assert.match(patrol, /async function runPhysicalNpcRoute/);
 assert.match(patrol, /api\.walkRoute\(islandIndex\)/);
 assert.match(patrol, /npcRouteStatus/);
+assert.ok(buildSite.includes('village_guard_rescue_marker') &&
+  buildSite.includes('for(const village of villages)for(const guard of village.guards||[])') &&
+  buildSite.includes('!guard.recruited&&!guard.surrendered)rescueParts(guard.parts,.62)'),
+  'Village and island-garrison defenders must receive bounded collision recovery like other live ground NPCs.');
 assert.match(patrol, /timeout: 50000/);
 assert.match(patrol, /cancelNpcRoute/);
 assert.ok(patrol.includes("actualIslandIndex: started?.actualIslandIndex") && patrol.includes("startOnLand: started?.startOnLand"),
