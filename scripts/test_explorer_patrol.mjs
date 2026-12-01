@@ -22,18 +22,22 @@ assert.match(patrol, /physicalRouteTested: false/);
 assert.match(patrol, /async function runPhysicalNpcRoute/);
 assert.match(patrol, /api\.walkRoute\(islandIndex\)/);
 assert.match(patrol, /npcRouteStatus/);
-assert.match(patrol, /timeout: 75000/);
+assert.match(patrol, /timeout: 20000/);
 assert.match(patrol, /cancelNpcRoute/);
 assert.ok(patrol.includes("actualIslandIndex: started?.actualIslandIndex") && patrol.includes("startOnLand: started?.startOnLand"),
   "Unavailable NPC routes must preserve start coordinates and island/land diagnostics.");
-assert.ok(patrol.includes("Promise.all(islands.map(async island =>") &&
-  patrol.includes("physical NPC routes are independent"),
-  "Physical NPC routes must run concurrently after sequential camera observations to avoid 13 serial timeout windows.");
+const physicalRouteLoop = patrol.slice(patrol.indexOf("if (global.movementSupported)"), patrol.indexOf("report.agents = classifyAgents"));
+assert.match(physicalRouteLoop, /for \(const island of islands\)/);
+assert.doesNotMatch(physicalRouteLoop, /Promise\.all/,
+  "Physical NPC routes must run one at a time so the test does not animate all 13 islands simultaneously.");
+assert.match(patrol, /function physicalNpcRoutePassed\(route\)/);
+assert.match(patrol, /Number\(route\.finalDisplacementMeters\) <= 0\.35/);
+assert.match(physicalRouteLoop, /await delay\(80\)/);
 assert.ok(gameHtml.includes('blockedTicks:route.blockedTicks,enemyAiTicks:update.enemyAiTicks'));
 assert.ok(gameHtml.includes("const radii=[0.85,1.0,1.15]") && gameHtml.includes("sample<16") && gameHtml.includes("sample*Math.PI*2/16") &&
   gameHtml.includes("isLand(start.x,start.z)") && gameHtml.includes("tryLandSegment(start.x,start.z,target.x,target.z,.42"),
   "The test-only route planner must bound collision probes to 48 candidates per island, avoiding a large synchronous search.");
-assert.match(patrol, /physicalRoutes\.every\(route => route\.status === 'complete'/);
+assert.match(patrol, /physicalRoutes\.every\(physicalNpcRoutePassed\)/);
 assert.ok(patrol.includes("page.locator('#intro.open').waitFor("));
 assert.match(patrol, /await newGame\.waitFor\(\{ state: 'visible'/);
 assert.match(patrol, /sceneViewSnapshot/);
