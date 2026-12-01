@@ -109,13 +109,10 @@ assert.ok(html.includes("startupResourceSnapshot.world.grassClumps<=0"));
 assert.ok(html.includes("startupResourceSnapshot.coast.prebuiltIslands!==13"),
   'The final startup gate must require coast, beach and breaker assets for all thirteen islands.');
 assert.ok(html.includes("startupResourceSnapshot.noDeferredWorldContentChecks={")&&
-  html.includes("noDeferredWorldContentChecks.npcRoster")&&
-  html.includes("noDeferredWorldContentChecks.fauna")&&
-  html.includes("noDeferredWorldContentChecks.coast")&&
-  html.includes("noDeferredWorldContentChecks.grass")&&
-  html.includes("noDeferredWorldContentChecks.soundEffects")&&
-  html.includes("noDeferredWorldContentChecks.music")&&
-  html.includes("noDeferredWorldContentChecks.scene")&&
+  html.includes("npcRoster:!!(")&&html.includes("fauna:!!(")&&
+  html.includes("coast:!!(")&&html.includes("grass:!!(")&&
+  html.includes("soundEffects:!!(")&&html.includes("music:!!(")&&
+  html.includes("scene:!!(")&&
   html.includes("if(!startupResourceSnapshot.noDeferredWorldContent)"),
   'No deferred world content may be reported as ready unless the NPCs, fauna, grass, coast, audio and initial scene are all complete.');
 assert.ok(html.includes("window.__elSinNombreBackgroundModelTasks.fauna='loading-before-entry'")&&
