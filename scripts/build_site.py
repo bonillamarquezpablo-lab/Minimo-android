@@ -2241,9 +2241,9 @@ function updateWildlife(dt){
         raise SystemExit("El bloque original de fauna no termina con una llave de cierre válida.")
     html = html[:wildlife_start] + wildlife_update_replacement + "\n " + html[wildlife_end:]
 
-    gull_failure_marker = "console.warn('Fauna opcional: las gaviotas GLB no se pudieron completar después de la entrada:',err);"
+    gull_failure_marker = "console.warn('Fauna obligatoria: las gaviotas GLB no se pudieron completar antes de la entrada:',err);"
     if html.count(gull_failure_marker) != 1 or html.count("throw err;") < 1:
-        raise SystemExit("El cargador ambiental debe propagar los fallos de las cinco gaviotas al informe diferido.")
+        raise SystemExit("La barrera de arranque debe propagar cualquier fallo de las cinco gaviotas antes de worldReady.")
 
     # Make loader percentages reflect the actual ordered stages rather than jumping backwards.
     for old, new, label in (
@@ -3359,11 +3359,11 @@ function updateWildlife(dt){
 
     # Release candidate 0.6.352: execute Babylon and its GLTF importer from native same-origin script URLs.
     if game_version != "0.6.274":
-        raise SystemExit(f"Se esperaba la base 0.6.274 para construir la candidata 0.6.369; se encontró {game_version}.")
+        raise SystemExit(f"Se esperaba la base 0.6.274 para construir la candidata 0.6.370; se encontró {game_version}.")
     version_meta_pattern = r'(<meta\s+name=["\']el-sin-nombre-build["\']\s+content=["\'])0\.6\.274(["\'])'
-    html, version_meta_count = re.subn(version_meta_pattern, r'\g<1>0.6.369\2', html, count=1, flags=re.IGNORECASE)
+    html, version_meta_count = re.subn(version_meta_pattern, r'\g<1>0.6.370\2', html, count=1, flags=re.IGNORECASE)
     if version_meta_count != 1:
-        raise SystemExit("No se pudo actualizar de forma única la versión del juego a 0.6.369.")
+        raise SystemExit("No se pudo actualizar de forma única la versión del juego a 0.6.370.")
     html = html.replace("0.6.274", "0.6.370")
     if "0.6.274" in html:
         raise SystemExit("Quedan referencias de versión 0.6.274 en el HTML generado.")
@@ -3376,8 +3376,8 @@ function updateWildlife(dt){
         diagnostic_build_pattern, diagnostic_build_replacement, html, count=1
     )
     if diagnostic_build_count != 1:
-        raise SystemExit("No se encontró exactamente una identificación de compilación 0.6.369 para normalizar.")
-    game_version = "0.6.369"
+        raise SystemExit("No se encontró exactamente una identificación de compilación 0.6.370 para normalizar.")
+    game_version = "0.6.370"
     USER_AGENT = f"EL-SIN-NOMBRE-WebBuild/{game_version} (+https://github.com/bonillamarquezpablo-lab/Minimo-android)"
 
     # 0.6.300 unified graphics: native Babylon adaptive scaling, high-detail flagship assets and a stable Performance profile.
@@ -6526,7 +6526,7 @@ function getWorldPhaseTimingSnapshot(){
     html = html.replace("</head>", version_label_style + "\n</head>", 1)
     html = html.replace("</body>", version_label + "\n</body>", 1)
 
-    # 0.6.369: keep the 1 MB gameplay runtime out of the parser-blocking inline HTML.
+    # 0.6.370: keep the 1 MB gameplay runtime out of the parser-blocking inline HTML.
     # A same-origin deferred script can be streamed/compiled by the browser while the
     # loading shell is already painted, and it can be cached independently by the SW.
     inline_runtime_matches = list(re.finditer(r"<script[^>]*>.*?</script>", html, flags=re.IGNORECASE | re.DOTALL))
@@ -6556,7 +6556,7 @@ function getWorldPhaseTimingSnapshot(){
         raise SystemExit("No se encontró el único gate de audio de entrada que bloqueaba la interfaz offline.")
     runtime_source = runtime_source.replace(offline_audio_gate_marker, offline_audio_gate_replacement, 1)
 
-    # 0.6.369: turn monolithic startup work into frame-budgeted slices without
+    # 0.6.370: turn monolithic startup work into frame-budgeted slices without
     # changing terrain resolution, geometry, materials or visual density.
     terrain_start = "function createIslandTerrain(is,index){"
     terrain_end = "\n land.forEach((is,i)=>{"
