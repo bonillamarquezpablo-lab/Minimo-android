@@ -482,8 +482,8 @@ async function main() {
     assert.equal(startupResources.gltfImporterReady, true, 'El importador GLB no figura como listo.');
     assert.equal(startupResources.protagonistReady, true, 'El protagonista GLB no figura como listo.');
     assert.equal(startupResources.npcRoster?.ready, true, 'El roster NPC obligatorio no figura como listo.');
-    assert.equal(startupResources.audioRequiredForEntry, false,
-      'La escena no debe esperar la precarga de audio para poder entrar.');
+    assert.equal(startupResources.audioRequiredForEntry, true,
+      'El mundo no debe mostrarse hasta que estén listos los efectos y las dos pistas de música.');
     assert.equal(startupResources.music?.decodedToAudioBuffer, false,
       'La música debe conservar el streaming HTMLAudio, sin decodificarse a AudioBuffer.');
     manifest.startupTimeline = manifest.startupResourceGate.startupTimeline || null;
@@ -555,9 +555,13 @@ async function main() {
     assert.equal(startupResources.world?.islands, 13, 'El mundo no expone las 13 islas.');
     assert.equal(startupResources.world?.profile, 'quality', 'El smoke debe verificar el perfil Calidad sin degradaciones.');
     assert.equal(startupResources.fauna?.required, true,
-      'La fauna ambiental no debe bloquear worldReady.');
-    assert.ok(['queued-after-entry','loading-after-entry','ready-after-entry'].includes(startupResources.fauna?.state),
-      'La telemetría debe indicar que la fauna está diferida, cargándose o ya completada: '+JSON.stringify(startupResources.fauna));
+      'La fauna completa debe ser obligatoria antes de worldReady.');
+    assert.equal(startupResources.fauna?.state, 'ready-before-entry',
+      'La fauna no debe quedar diferida después de entrar: '+JSON.stringify(startupResources.fauna));
+    assert.equal(startupResources.fauna?.loaded, 3, 'Deben estar cargados los tres animales terrestres.');
+    assert.equal(startupResources.fauna?.loadedGulls, 5, 'Deben estar cargadas las cinco gaviotas.');
+    assert.equal(startupResources.coast?.prebuiltIslands, 13, 'Las costas de las trece islas deben estar preparadas.');
+    assert.equal(startupResources.noDeferredWorldContent, true, 'No puede quedar contenido del mundo pendiente después de la carga.');
     assert.ok(startupResources.world?.grassClumps > 0 && startupResources.world?.grassBatches > 0,
       'La hierba 3D de la zona inicial no se preparó antes de entrar.');
     manifest.memoryEstimate = await page.evaluate(() => window.__elSinNombreStartupMemoryEstimate || null);
