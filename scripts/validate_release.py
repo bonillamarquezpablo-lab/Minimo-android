@@ -934,7 +934,7 @@ def main() -> None:
         fail("El cargador ambiental debe validar cinco gaviotas GLB y propagar cualquier fallo a la telemetría diferida.")
     if "startupResourceGate" in index_html or "window.__ELSN_STARTUP_RESOURCE_GATE__" not in index_html or "startupResourceFailures.length" not in index_html:
         fail("La barrera final debe publicar una lectura de recursos observados y bloquear la entrada si falta alguno.")
-    if "startupResourceSnapshot.noDeferredWorldContent=!!(" not in index_html or "if(!startupResourceSnapshot.noDeferredWorldContent)" not in index_html:
+    if "startupResourceSnapshot.noDeferredWorldContentChecks={" not in index_html or "noDeferredWorldContentChecks.npcRoster" not in index_html or "noDeferredWorldContentChecks.fauna" not in index_html or "noDeferredWorldContentChecks.coast" not in index_html or "noDeferredWorldContentChecks.grass" not in index_html or "noDeferredWorldContentChecks.soundEffects" not in index_html or "noDeferredWorldContentChecks.music" not in index_html or "noDeferredWorldContentChecks.scene" not in index_html or "if(!startupResourceSnapshot.noDeferredWorldContent)" not in index_html:
         fail("La barrera final debe calcular la ausencia de contenido diferido a partir del estado real de NPC, fauna, hierba, costa, audio y escena.")
     startup_handoff = index_html.find("primer fotograma confirmado por la barrera de arranque")
     startup_world_ready = index_html.find("window.__elSinNombreStartupSmoke.worldReady=true;", startup_handoff)
