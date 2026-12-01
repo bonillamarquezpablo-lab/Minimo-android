@@ -27,9 +27,9 @@ assert.match(patrol, /cancelNpcRoute/);
 assert.ok(patrol.includes("actualIslandIndex: started?.actualIslandIndex") && patrol.includes("startOnLand: started?.startOnLand"),
   "Unavailable NPC routes must preserve start coordinates and island/land diagnostics.");
 const physicalRouteLoop = patrol.slice(patrol.indexOf("if (global.movementSupported)"), patrol.indexOf("report.agents = classifyAgents"));
-assert.match(physicalRouteLoop, /for \(const island of islands\)/);
-assert.doesNotMatch(physicalRouteLoop, /Promise\.all/,
-  "Physical NPC routes must run one at a time so the test does not animate all 13 islands simultaneously.");
+assert.match(physicalRouteLoop, /for \(let offset = 0; offset < islands\.length; offset \+= 3\)/);
+assert.match(physicalRouteLoop, /Promise\.all\(batch\.map/);
+assert.match(physicalRouteLoop, /Three defenders at a time/);
 assert.match(patrol, /function physicalNpcRoutePassed\(route\)/);
 assert.match(patrol, /Number\(route\.finalDisplacementMeters\) <= 0\.35/);
 assert.match(physicalRouteLoop, /await delay\(80\)/);
