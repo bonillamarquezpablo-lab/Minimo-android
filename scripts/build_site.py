@@ -6672,7 +6672,7 @@ function getWorldPhaseTimingSnapshot(){
     runtime_source = runtime_source.replace(fauna_pin_api_marker, fauna_pin_api_replacement, 1)
 
     wildlife_capture_pin_marker = "    if(!homeIsland||!root)continue;"
-    wildlife_capture_pin_replacement = wildlife_capture_pin_marker + "\\n    if(animal.capturePinned===true)continue;"
+    wildlife_capture_pin_replacement = wildlife_capture_pin_marker + "\n    if(animal.capturePinned===true)continue;"
     if runtime_source.count(wildlife_capture_pin_marker) != 1:
         raise SystemExit("No se encontró exactamente el bucle de actualización de fauna para inmovilizar temporalmente el movimiento durante la inspección.")
     runtime_source = runtime_source.replace(wildlife_capture_pin_marker, wildlife_capture_pin_replacement, 1)
