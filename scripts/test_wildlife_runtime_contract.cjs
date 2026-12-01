@@ -142,8 +142,8 @@ assert.ok(html.includes("if(!coastalReferenceMode){")&&!html.includes("if(!coast
 assert.ok(html.includes("if(realBirds.length===5)")&&
   html.includes("if(i<4)await new Promise(resolve=>requestAnimationFrame(()=>resolve()))")&&
   html.includes("El GLB debe crear cinco gaviotas completas")&&
-  html.includes("Fauna obligatoria: las gaviotas GLB no se pudieron completar antes de la entrada"),
-  'The five-gull loader must reject partial flocks, yield between instances, and surface optional post-entry failures.');
+  builder.includes("Fauna obligatoria: las gaviotas GLB no se pudieron completar antes de la entrada"),
+  'The five-gull loader must reject partial flocks, yield between instances, and surface a fatal pre-entry failure.');
 assert.ok(html.includes("for(let i=0;i<5;i++)") &&
   html.includes("loadWildlifeModels()") &&
   html.includes("loadRiggedCoastalGulls()") &&
