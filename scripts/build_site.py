@@ -6677,6 +6677,10 @@ function getWorldPhaseTimingSnapshot(){
 
 
     # Coastal meshes and shader variants are all built before worldReady. Island switches only toggle prebuilt visibility.
+    seabed_registry_anchor = " const coastalSeabedMeshes=[];"
+    if runtime_source.count(seabed_registry_anchor) != 1:
+        raise SystemExit("No se encontró el registro único del fondo submarino para reservar las trece islas.")
+    runtime_source = runtime_source.replace(seabed_registry_anchor, " const coastalSeabedMeshes=new Array(land.length);", 1)
     tidal_mesh_anchor = " const tidalFoamMeshes=[];"
     if runtime_source.count(tidal_mesh_anchor) != 1:
         raise SystemExit("No se encontró el registro único de rompientes para activar la precarga persistente.")
