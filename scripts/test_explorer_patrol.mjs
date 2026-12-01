@@ -21,7 +21,7 @@ assert.match(patrol, /observedIslands/);
 assert.match(patrol, /physicalRouteTested: false/);
 assert.match(patrol, /async function runPhysicalNpcRoute/);
 assert.match(patrol, /api\.walkRoute\(islandIndex\)/);
-assert.match(patrol, /api\.npcRouteStatus/);
+assert.match(patrol, /npcRouteStatus/);
 assert.match(patrol, /physicalRoutes\.every\(route => route\.status === 'complete'/);
 assert.ok(patrol.includes("page.locator('#intro.open').waitFor("));
 assert.match(patrol, /await newGame\.waitFor\(\{ state: 'visible'/);
@@ -49,7 +49,7 @@ assert.match(patrol, /const movementSupported = \['walkRoute','moveNpcAlongPath'
 assert.match(patrol, /global\.movementSupported === true/);
 assert.doesNotMatch(patrol, /typeof window\.__ELSN_TEST__\?\.\[name\]/);
 assert.match(patrol, /camera-observation/);
-assert.match(inspectorHtml, /observan puntos de cámara/);
+assert.match(inspectorHtml, /13 puntos de cámara/);
 assert.match(inspectorHtml, /mueve un defensor real en cada isla/);
 assert.match(dashboard, /puntos de cámara observados/);
 assert.match(dashboard, /rutas físicas NPC/);

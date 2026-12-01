@@ -12251,6 +12251,7 @@ function rescueGroundActors(){
   route.status=status;route.reason=reason;route.finishedAt=performance.now();
   if(guard){
    guard.__npcTestRouteActive=false;
+   if(guard.parts)guard.parts.__npcTestRouteActive=false;
    const real=guard.parts&&guard.parts.realHuman;
    if(real&&route.previousDistanceVisible!==undefined)real.distanceVisible=route.previousDistanceVisible;
    const root=guard.parts&&guard.parts.root;
@@ -12284,7 +12285,7 @@ function rescueGroundActors(){
     previousEnabled:typeof root.isEnabled==='function'?root.isEnabled():root.isVisible!==false,
     previousDistanceVisible:real?real.distanceVisible:undefined,
     locomotionState:{speed:0},stepDistance:0,finishedAt:null,reason:null};
-   guard.__npcTestRoute=route;guard.__npcTestRouteActive=true;
+   guard.__npcTestRoute=route;guard.__npcTestRouteActive=true;guard.parts.__npcTestRouteActive=true;
    if(real)real.distanceVisible=true;
    if(typeof root.setEnabled==='function')root.setEnabled(true);
    npcTestRouteRegistry.set(routeId,{route,guard});
