@@ -2691,11 +2691,13 @@ function updateWildlife(dt){
   if(!startupResourceSnapshot.engineReady)startupResourceFailures.push('motor Babylon');
   if(!startupResourceSnapshot.gltfImporterReady)startupResourceFailures.push('importador GLB');
   if(!startupResourceSnapshot.protagonistReady)startupResourceFailures.push('vikingo protagonista');
-  if(!startupResourceSnapshot.npcRoster||startupResourceSnapshot.npcRoster.ready!==true)startupResourceFailures.push('roster NPC obligatorio');\n  if(!startupResourceSnapshot.noDeferredWorldContent)startupResourceFailures.push('hay recursos del mundo diferidos o incompletos tras la carga inicial');\n  if(!startupResourceSnapshot.fauna||startupResourceSnapshot.fauna.state!=='ready-before-entry'||startupResourceSnapshot.fauna.requested!==3||startupResourceSnapshot.fauna.loaded!==3||startupResourceSnapshot.fauna.loadedGulls!==5)startupResourceFailures.push('fauna completa y cinco gaviotas');
+  if(!startupResourceSnapshot.npcRoster||startupResourceSnapshot.npcRoster.ready!==true)startupResourceFailures.push('roster NPC obligatorio');
+  if(!startupResourceSnapshot.noDeferredWorldContent)startupResourceFailures.push('hay recursos del mundo diferidos o incompletos tras la carga inicial');\n  if(!startupResourceSnapshot.fauna||startupResourceSnapshot.fauna.state!=='ready-before-entry'||startupResourceSnapshot.fauna.requested!==3||startupResourceSnapshot.fauna.loaded!==3||startupResourceSnapshot.fauna.loadedGulls!==5)startupResourceFailures.push('fauna completa y cinco gaviotas');
   if(!startupResourceSnapshot.soundEffects||startupResourceSnapshot.soundEffects.failed||startupResourceSnapshot.soundEffects.pending||startupResourceSnapshot.soundEffects.ready!==startupResourceSnapshot.soundEffects.total)startupResourceFailures.push('efectos de sonido');
   if(!startupResourceSnapshot.music.menuReady||!startupResourceSnapshot.music.gameplayReady)startupResourceFailures.push('bandas sonoras');
   if(startupResourceSnapshot.scene.status!=='ready'||startupResourceSnapshot.scene.meshes<=0||!startupResourceSnapshot.scene.firstFrameRendered)startupResourceFailures.push('escena, texturas y shaders de la vista inicial');
-  const startupSoftwareRenderer=/SwiftShader|llvmpipe|software/i.test(String(graphicsRenderer||''));\n  if(!startupResourceSnapshot.coast||!startupResourceSnapshot.coast.checks||startupResourceSnapshot.coast.checks.allReady!==true||(!startupSoftwareRenderer&&(startupResourceSnapshot.coast.status!=='ready'||startupResourceSnapshot.coast.shaderCompile.status!=='ready')))startupResourceFailures.push('costa y shaders de reflexión sin compilar');
+  const startupSoftwareRenderer=/SwiftShader|llvmpipe|software/i.test(String(graphicsRenderer||''));
+  if(!startupResourceSnapshot.coast||!startupResourceSnapshot.coast.checks||startupResourceSnapshot.coast.checks.allReady!==true||(!startupSoftwareRenderer&&(startupResourceSnapshot.coast.status!=='ready'||startupResourceSnapshot.coast.shaderCompile.status!=='ready')))startupResourceFailures.push('costa y shaders de reflexión sin compilar');
   if(!startupResourceSnapshot.coast||startupResourceSnapshot.coast.prebuiltIslands!==13)startupResourceFailures.push('costa, playa y rompiente de las 13 islas precargadas');
   if(startupResourceSnapshot.world.islands!==13)startupResourceFailures.push('mundo de 13 islas');
   if(startupResourceSnapshot.world.grassIslandsPrebuilt!==13||startupResourceSnapshot.world.grassClumps<=0||startupResourceSnapshot.world.grassBatches<=0)startupResourceFailures.push('vegetación 3D de las 13 islas');
@@ -2712,6 +2714,11 @@ function updateWildlife(dt){
     startup_gate_code = startup_gate_code.replace(
         "  soundEffects:audioPreloadResult,",
         "  soundEffects:audioReadiness.soundEffects,",
+        1,
+    )
+    startup_gate_code = startup_gate_code.replace(
+        "  music:{results:startupMusicPreloadResult,menuReady:!!(startupMusicPreloadResult&&startupMusicPreloadResult[0]&&startupMusicPreloadResult[0].ready),gameplayReady:!!(startupMusicPreloadResult&&startupMusicPreloadResult[1]&&startupMusicPreloadResult[1].ready),streaming:true,decodedToAudioBuffer:false},",
+        "  music:audioReadiness.music,",
         1,
     )
     startup_gate_code = startup_gate_code.replace(
