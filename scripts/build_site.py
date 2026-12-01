@@ -6718,6 +6718,8 @@ function getWorldPhaseTimingSnapshot(){
   }
   if(bestRatio>(onShip?1.16:1.09))nextIndex=-1;
   if(nextIndex===activeBeachIslandIndex)return;
+  const previousIndex=activeBeachIslandIndex;
+  if(previousIndex>=0&&previousIndex!==nextIndex&&GroundDynamics&&typeof GroundDynamics.cancelBeachWorkForIsland==='function')GroundDynamics.cancelBeachWorkForIsland(previousIndex);
   activeBeachIslandIndex=nextIndex;
   for(let i=0;i<land.length;i++){
    const visible=i===nextIndex;
