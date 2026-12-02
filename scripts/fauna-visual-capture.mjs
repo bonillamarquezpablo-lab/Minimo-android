@@ -720,6 +720,20 @@ async function main() {
           const sceneMeshVisibility=(scene.meshes||[]).map(mesh=>({
             mesh,isVisible:mesh.isVisible,visibility:mesh.visibility
           }));
+          // Diagnostic A/B for the Quaternius wolf: verify whether its side-view
+          // silhouette is being lost to one-sided material culling. Restore every
+          // material flag after this isolated capture; runtime is not changed here.
+          const subjectMaterials=[...new Set(meshes.flatMap(mesh=>{
+            const material=mesh.material;
+            return material?(Array.isArray(material.subMaterials)?material.subMaterials.filter(Boolean):[material]):[];
+          }))];
+          const subjectMaterialStates=subjectMaterials.map(material=>({
+            material,backFaceCulling:material.backFaceCulling,twoSidedLighting:material.twoSidedLighting
+          }));
+          if(/wolf/i.test(animalId))for(const state of subjectMaterialStates){
+            state.material.backFaceCulling=false;
+            state.material.twoSidedLighting=true;
+          }
           for(const entry of sceneMeshVisibility){
             if(!subjectMeshes.has(entry.mesh)){
               entry.mesh.isVisible=false;
@@ -883,6 +897,12 @@ async function main() {
               if(!entry.mesh.isDisposed?.()){
                 entry.mesh.isVisible=entry.isVisible;
                 entry.mesh.visibility=entry.visibility;
+              }
+            }
+            for(const state of subjectMaterialStates){
+              if(!state.material.isDisposed?.()){
+                state.material.backFaceCulling=state.backFaceCulling;
+                state.material.twoSidedLighting=state.twoSidedLighting;
               }
             }
             if(temporaryCamera){
