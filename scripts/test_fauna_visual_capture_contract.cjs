@@ -118,6 +118,12 @@ assert.ok(capture.includes("previousActiveCameras=scene.activeCameras") &&
 assert.ok(capture.includes('const FAUNA_ROSTER_TIMEOUT_MS = 240000') && capture.includes('timeout:FAUNA_ROSTER_TIMEOUT_MS'),
   'Fauna inspection must allow the complete blocking startup window before declaring the roster missing.');
 assert.ok(capture.includes('getChildMeshes'));
+assert.ok(capture.includes('const subjectMaterials=[...new Set(meshes.flatMap(mesh=>') &&
+  capture.includes('state.material.backFaceCulling=false') &&
+  capture.includes('state.material.twoSidedLighting=true') &&
+  capture.includes('state.material.backFaceCulling=state.backFaceCulling') &&
+  capture.includes('state.material.twoSidedLighting=state.twoSidedLighting'),
+  'Wolf side-view diagnosis must test two-sided rendering and restore all material flags without changing the game runtime.');
 assert.ok(capture.includes('const subjectMeshes=new Set(meshes)') &&
   capture.includes('const sceneMeshVisibility=(scene.meshes||[]).map(mesh=>({') &&
   capture.includes('if(!subjectMeshes.has(entry.mesh))') &&
