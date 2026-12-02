@@ -10,6 +10,7 @@ const validator=fs.readFileSync('scripts/validate_release.py','utf8');
 const gameHtml=fs.readFileSync('index.html','utf8');
 const serviceWorker=fs.readFileSync('sw.js','utf8');
 const populationSource=fs.readFileSync('scripts/npc-population-manager.js','utf8');
+const worldLayoutSource=fs.readFileSync('scripts/world-layout-config.js','utf8');
 const diagnosticsCore=fs.readFileSync('scripts/phase1-diagnostics-core.mjs','utf8');
 
 assert.ok(builder.includes('map_clock_pattern = r"let last=performance\\.now\\(\\),mapClock=0,progressClock=0,fpsHudTime=0,fpsHudFrames=0;"') &&
@@ -255,10 +256,21 @@ assert.ok(populationSource.includes('function createPopulationManager') &&
   populationSource.includes('function shouldRun') &&
   populationSource.includes('cellSizeMeters:cellSize'),
   'The NPC population manager must provide stable zones, spatial-cell queries and independent scheduling lanes.');
+assert.ok(worldLayoutSource.includes("expanded:Object.freeze({spacingScale:1.6,islandRadiusScale:1.45,oceanWidth:1900") &&
+  worldLayoutSource.includes('minShorelineGap') &&
+  worldLayoutSource.includes('oceanBorderMeters') &&
+  gameHtml.includes("createWorldLayout(WORLD_LAYOUT_PROFILE)") &&
+  gameHtml.includes("const WORLD_LAYOUT_PROFILE='base'") &&
+  gameHtml.includes('width:WORLD_LAYOUT.oceanWidth,height:WORLD_LAYOUT.oceanWidth') &&
+  gameHtml.includes('WORLD_LAYOUT.navigationBounds') &&
+  gameHtml.includes('WORLD_LAYOUT.islandRadiusScale') &&
+  gameHtml.includes('maxMapX=Math.max(...land.map'),
+  'The 13-island layout must be centralized, expose a tested expanded profile and drive ocean size, vessel bounds, village anchors and overview-map scaling without activating expansion prematurely.');
 assert.ok(builder.includes('npc-population-manager.js') &&
   gameHtml.includes('./scripts/npc-population-manager.js?v=0.7.0-population1') &&
   serviceWorker.includes('./scripts/npc-population-manager.js?v=0.7.0-population1') &&
-  serviceWorker.includes('el-sin-nombre-shell-0.6.370-worldprep2'),
+  serviceWorker.includes('./scripts/world-layout-config.js?v=0.7.0-layout1') &&
+  serviceWorker.includes('el-sin-nombre-shell-0.6.370-worldprep3'),
   'The NPC population runtime must be validated, packaged, loaded before the game and available to offline shell caching.');
 assert.ok(gameHtml.includes("npcPopulationManager.queryRadius(oldX,oldZ,8,{kind:'enemy',islandIndex})") &&
   gameHtml.includes("npcPopulationManager.shouldRun(entity,'visual',now,interval,tier<previousTier)") &&
