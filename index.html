@@ -4559,7 +4559,7 @@ void main(void){
  }
  
 
- let activeBeachIslandIndex=-2,activeBeachGrassIslandIndex=-2;
+ let activeBeachIslandIndex=-2;
  let activeBeachIslandNearestIndex=-1,activeBeachIslandNearestRatioSquared=Infinity;
  let activeBeachIslandScanAt=-Infinity,activeBeachIslandScanX=NaN,activeBeachIslandScanZ=NaN,activeBeachIslandScanOnShip=null;
  function syncActiveBeachIsland(){
@@ -4576,8 +4576,6 @@ void main(void){
   }
   activeBeachIslandNearestIndex=nextIndex;
   activeBeachIslandNearestRatioSquared=bestRatioSquared;
-  const grassBoundary=onShip?2.0:1.09;
-  activeBeachGrassIslandIndex=bestRatioSquared>grassBoundary*grassBoundary?-1:nextIndex;
   const boundary=onShip?1.16:1.09;
   if(bestRatioSquared>boundary*boundary)nextIndex=-1;
   activeBeachIslandScanAt=now;activeBeachIslandScanX=focus.x;activeBeachIslandScanZ=focus.z;activeBeachIslandScanOnShip=onShip;
