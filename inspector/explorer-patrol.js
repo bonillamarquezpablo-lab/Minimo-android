@@ -23,7 +23,6 @@
     renderCpuMs: ['Preparación del render (CI)', ' ms', 2],
     frameTimeP95Ms: ['Frame time p95 (SwiftShader)', ' ms', 2],
     structuresMeasured: ['Estructuras con medida', '', 0],
-    activityCount: ['Actividades registradas', '', 0],
     inventoryCount: ['Objetos de inventario', '', 0],
     movementSupported: ['API de rutas físicas', '', 0]
   };
@@ -47,6 +46,7 @@
   function renderAgent(agent) {
     const issues = Array.isArray(agent.issues) ? agent.issues : [];
     const missing = Array.isArray(agent.missing) ? agent.missing : [];
+    const notes = Array.isArray(agent.notes) ? agent.notes : [];
     const issueHtml = issues.length
       ? '<ul class="patrol-issues">' + issues.map((issue, index) => {
           const copyText = [agent.name + ' · ' + issue.title, issue.detail, issue.islandIndex == null ? '' : 'Isla: ' + (Number(issue.islandIndex) + 1)].filter(Boolean).join('\n');
@@ -56,12 +56,13 @@
     const missingHtml = missing.length
       ? '<details class="patrol-pending"><summary>Pendiente de medir (' + missing.length + ')</summary><ul>' + missing.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></details>'
       : '';
+    const notesHtml = notes.length ? '<ul class="patrol-muted">' + notes.map(note => '<li>' + esc(note) + '</li>').join('') + '</ul>' : '';
     const state = agent.severity || 'unknown';
     return '<article class="patrol-agent patrol-state-' + esc(state) + '">' +
       '<div class="patrol-agent-head"><div><span class="patrol-agent-name">' + esc(agent.name) + '</span><span class="patrol-agent-role">' + esc(agent.specialization || '') + '</span></div>' +
       '<span class="patrol-severity ' + esc(state) + '">' + esc(severityLabel(state)) + '</span></div>' +
       '<p class="patrol-agent-summary">' + esc(agent.summary || '') + '</p>' +
-      readingsHtml(agent) + issueHtml + missingHtml + '</article>';
+      readingsHtml(agent) + issueHtml + notesHtml + missingHtml + '</article>';
   }
   function render(report) {
     const status = report.verdict || 'unknown';
