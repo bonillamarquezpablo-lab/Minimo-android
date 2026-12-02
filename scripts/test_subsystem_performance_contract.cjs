@@ -34,8 +34,9 @@ assert.ok(gameHtml.includes('activeBeachIslandNearestIndex=-1,activeBeachIslandN
   gameHtml.includes('activeBeachIslandNearestIndex=nextIndex;') &&
   builder.includes('grass_current_island_marker') &&
   builder.includes('syncActiveBeachIsland();') &&
-  builder.includes('const currentIsland=onShip?-1:(activeBeachIslandIndex>=0?activeBeachIslandIndex:-1);') &&
-  builder.includes('activeBeachIslandNearestRatioSquared<=grassIslandLimitSquared?activeBeachIslandNearestIndex:-1'),
+  builder.includes('const grassIslandLimitSquared=onShip?4:1.1881;') &&
+  builder.includes('activeBeachIslandNearestRatioSquared<=grassIslandLimitSquared?activeBeachIslandNearestIndex:-1') &&
+  !builder.includes('grass_stream_marker ='),
   'Grass visibility must reuse the cached nearest island while preserving the 2-radius ship approach preload without a second full island scan.');
 
 for(const marker of [
