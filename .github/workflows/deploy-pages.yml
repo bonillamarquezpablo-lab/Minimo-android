@@ -378,6 +378,7 @@ jobs:
       - name: Verify startup, required NPCs, gameplay and offline Service Worker restart before publish
         env:
           PLAYER_TEST_URL: https://localhost:4175/
+          PLAYER_TEST_WORLD: expanded
           # Keep cold-start and offline reload gates; skip one duplicate full-world boot.
           PLAYER_TEST_SKIP_WARM_ONLINE_RESTART: '1'
           # A complete offline world reboot is reserved for SW/boot-path changes; routine gameplay changes still verify cached delivery while offline.
