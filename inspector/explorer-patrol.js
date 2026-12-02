@@ -15,7 +15,7 @@
     wetSteps: ['Pisadas húmedas', '', 0],
     waterParticlesEmitted: ['Salpicaduras emitidas', '', 0],
     activeSplashParticles: ['Salpicaduras vivas', '', 0],
-    maxShoreStepMeters: ['Escalón máximo arena/agua', ' m', 3],
+    maxShoreStepMeters: ['Separación vertical terreno/agua (diagnóstico)', ' m', 3],
     grassInstances: ['Matas/instancias de hierba', '', 0],
     grassBatches: ['Lotes de hierba', '', 0],
     drawCalls: ['Draw calls', '', 0],
