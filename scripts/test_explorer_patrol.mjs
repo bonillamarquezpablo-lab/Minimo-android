@@ -38,6 +38,10 @@ assert.ok(buildSite.includes('garrison_route_relocation_marker') &&
   buildSite.includes('function repairBlockedIslandGarrisonStarts()') &&
   buildSite.includes('for(const village of villages){') &&
   buildSite.includes('function npcTestRouteStartCanMove(start,plan)') &&
+  buildSite.includes('const radialFractions=[.18,.27,.36,.45];') &&
+  buildSite.includes('const angleCount=24,angleSamplesPerRing=6,maxPlanCandidates=24;') &&
+  buildSite.includes('const sector=(sample*Math.floor(angleCount/angleSamplesPerRing)+ringIndex*2)%angleCount;') &&
+  buildSite.includes('sampledRings:radialFractions') &&
   buildSite.includes('tryLandMove(start.x,start.z,.42)') &&
   buildSite.includes('const probe=Math.min(.0525,distance)') &&
   buildSite.includes('npcTestRouteStartCanMove(start,planNpcTestLandLoop(start,islandIndex,.42))') &&
