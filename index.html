@@ -12914,7 +12914,7 @@ function update(dt){
     continue;
    }
 // On constrained Performance devices, distant idle/chasing enemies do not need a full AI + collision tick every rendered frame.
-   if(isConstrainedMobile&&dist>18&&e.state!=='attack'&&e.stun<=0){
+   if(isConstrainedMobile&&enemyIslandIndex===enemyPlayerIslandIndex&&dist>18&&e.state!=='attack'&&e.stun<=0){
     const mobileAiInterval=dist>70?.90:(dist>36?.42:.18);
     const due=npcPopulationManager
      ?npcPopulationManager.shouldRun(e,'ai',npcAiNow,mobileAiInterval*1000,false)
