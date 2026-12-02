@@ -5031,8 +5031,8 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
 
     # Babylon's raw draw-call counter is cumulative in this runtime. Report the
     # per-rendered-frame delta rather than a growing session total.
-    enemy_ai_lod_marker = "if(isConstrainedMobile&&dist>18&&e.state!=='attack'&&e.stun<=0){"
-    enemy_ai_lod_replacement = "if(isTouchDevice&&dist>18&&e.state!=='attack'&&e.stun<=0){"
+    enemy_ai_lod_marker = "if(isConstrainedMobile&&enemyIslandIndex===enemyPlayerIslandIndex&&dist>18&&e.state!=='attack'&&e.stun<=0){"
+    enemy_ai_lod_replacement = "if(isTouchDevice&&enemyIslandIndex===enemyPlayerIslandIndex&&dist>18&&e.state!=='attack'&&e.stun<=0){"
     if html.count(enemy_ai_lod_marker) != 1:
         raise SystemExit("No se encontró el límite de IA de enemigos a distancia.")
     html = html.replace(enemy_ai_lod_marker, enemy_ai_lod_replacement, 1)
