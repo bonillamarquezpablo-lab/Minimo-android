@@ -11,6 +11,7 @@ const gameHtml=fs.readFileSync('index.html','utf8');
 const serviceWorker=fs.readFileSync('sw.js','utf8');
 const populationSource=fs.readFileSync('scripts/npc-population-manager.js','utf8');
 const worldLayoutSource=fs.readFileSync('scripts/world-layout-config.js','utf8');
+const worldSaveMigrator=fs.readFileSync('scripts/world-save-migrator.js','utf8');
 const diagnosticsCore=fs.readFileSync('scripts/phase1-diagnostics-core.mjs','utf8');
 
 assert.ok(builder.includes('map_clock_pattern = r"let last=performance\\.now\\(\\),mapClock=0,progressClock=0,fpsHudTime=0,fpsHudFrames=0;"') &&
@@ -267,11 +268,21 @@ assert.ok(worldLayoutSource.includes("expanded:Object.freeze({spacingScale:1.6,i
   gameHtml.includes('WORLD_LAYOUT.islandRadiusScale') &&
   gameHtml.includes('maxMapX=Math.max(...land.map'),
   'The 13-island layout must be centralized, expose a tested expanded profile and drive ocean size, vessel bounds, village anchors and overview-map scaling without activating expansion prematurely.');
+assert.ok(worldSaveMigrator.includes('function migrateCampaignSave(input,sourceProfile,targetProfile,layoutApi)') &&
+  worldSaveMigrator.includes('function nearestIslandIndex') &&
+  worldSaveMigrator.includes('data.worldProfile=targetName') &&
+  gameHtml.includes('./scripts/world-save-migrator.js?v=0.7.0-savemig1') &&
+  gameHtml.includes('worldProfile:WORLD_LAYOUT_PROFILE') &&
+  gameHtml.includes('migrateCampaignSave(d,sourceWorldProfile,WORLD_LAYOUT_PROFILE,window.ELSN_WORLD_LAYOUT)') &&
+  gameHtml.includes('if(worldSaveMigration.changed&&!saveGame(true))') &&
+  gameHtml.includes('-WORLD_LAYOUT.navigationBounds,WORLD_LAYOUT.navigationBounds'),
+  'Campaign saves must migrate island-local coordinates and sea-lane positions between world profiles, persist the selected profile, and obey dynamic navigation bounds.');
 assert.ok(builder.includes('npc-population-manager.js') &&
   gameHtml.includes('./scripts/npc-population-manager.js?v=0.7.0-population1') &&
   serviceWorker.includes('./scripts/npc-population-manager.js?v=0.7.0-population1') &&
   serviceWorker.includes('./scripts/world-layout-config.js?v=0.7.0-layout1') &&
-  serviceWorker.includes('el-sin-nombre-shell-0.6.370-worldprep3'),
+  serviceWorker.includes('./scripts/world-save-migrator.js?v=0.7.0-savemig1') &&
+  serviceWorker.includes('el-sin-nombre-shell-0.6.370-worldprep4'),
   'The NPC population runtime must be validated, packaged, loaded before the game and available to offline shell caching.');
 assert.ok(gameHtml.includes("npcPopulationManager.queryRadius(oldX,oldZ,8,{kind:'enemy',islandIndex})") &&
   gameHtml.includes("npcPopulationManager.shouldRun(entity,'visual',now,interval,tier<previousTier)") &&
