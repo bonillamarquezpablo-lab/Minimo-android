@@ -12336,6 +12336,14 @@ function rescueGroundActors(){
  function finishNpcTestRoute(guard,route,status,reason=null){
   if(!route||route.status!=='running')return;
   route.status=status;route.reason=reason;route.finishedAt=performance.now();
+  // Capture the route endpoint before normal NPC AI resumes. Otherwise the guard can
+  // legitimately resume its idle/defence behaviour before the observer reads the result,
+  // making a completed return look like a failed route.
+  const finishPosition=guard?.parts?.root?.position;
+  if(finishPosition&&Number.isFinite(finishPosition.x)&&Number.isFinite(finishPosition.z)){
+   route.finalPosition={x:Number(finishPosition.x),z:Number(finishPosition.z)};
+   route.finalDisplacementMeters=Number(Math.hypot(finishPosition.x-route.start.x,finishPosition.z-route.start.z).toFixed(3));
+  }
   if(guard){
    guard.__npcTestRouteActive=false;
    if(guard.parts)guard.parts.__npcTestRouteActive=false;
@@ -12395,11 +12403,15 @@ function rescueGroundActors(){
  function getNpcTestRouteStatus(routeId){
   const entry=npcTestRouteRegistry.get(String(routeId||''));if(!entry)return null;
   const {route,guard}=entry,p=guard.parts.root.position,waypoint=route.waypoints[route.waypointIndex]||null;
+  const observedPosition={x:Number(p.x.toFixed(3)),z:Number(p.z.toFixed(3))};
+  const finalPosition=route.finalPosition||observedPosition;
   return {routeId:route.id,status:route.status,npcId:route.npcId,islandIndex:route.islandIndex,
    traveledMeters:Number(route.traveledMeters.toFixed(3)),maxDisplacementMeters:Number(route.maxDisplacementMeters.toFixed(3)),
-   finalDisplacementMeters:Number(Math.hypot(p.x-route.start.x,p.z-route.start.z).toFixed(3)),
+   finalDisplacementMeters:route.finalDisplacementMeters??Number(Math.hypot(finalPosition.x-route.start.x,finalPosition.z-route.start.z).toFixed(3)),
+   finalPosition,currentPosition:observedPosition,
+   currentDisplacementMeters:Number(Math.hypot(p.x-route.start.x,p.z-route.start.z).toFixed(3)),
    completedWaypoints:route.completedWaypoints,totalWaypoints:route.waypoints.length,
-   currentPosition:{x:Number(p.x.toFixed(3)),z:Number(p.z.toFixed(3))},startPosition:route.start,
+   startPosition:route.start,
    currentWaypoint:waypoint,distanceToWaypoint:waypoint?Number(Math.hypot(waypoint.x-p.x,waypoint.z-p.z).toFixed(3)):null,
    plannedPathLengthMeters:route.plannedPathLengthMeters,plannedMaxDisplacementMeters:route.plannedMaxDisplacementMeters,
    plannerDiagnostics:route.plannerDiagnostics,blockedTicks:route.blockedTicks,enemyAiTicks:update.enemyAiTicks||0,
