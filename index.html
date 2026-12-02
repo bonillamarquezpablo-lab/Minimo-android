@@ -12706,7 +12706,7 @@ function update(dt){
       break;
      }
      const oldX=root.position.x,oldZ=root.position.z,dxRoute=waypoint.x-oldX,dzRoute=waypoint.z-oldZ,distance=Math.hypot(dxRoute,dzRoute);
-     if(distance<.06){
+     if(distance<.12){
       route.waypointIndex++;route.completedWaypoints=route.waypointIndex;
       substeps++;continue;
      }
