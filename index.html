@@ -10051,15 +10051,40 @@ function createRealWeapon(type='axe'){
   for(const tree of trees){const r=(tree.radius||.6)+.48;addGrassPlacement('tree',tree,tree.x-r,tree.z-r,tree.x+r,tree.z+r);}
   for(const rock of rocks){const r=(rock.radius||.75)+.30;addGrassPlacement('rock',rock,rock.x-r,rock.z-r,rock.x+r,rock.z+r);}
   for(const collider of worldColliders){if(collider.active===false)continue;const ex=(collider.type==='circle'?collider.r:collider.hx)+.25,ez=(collider.type==='circle'?collider.r:collider.hz)+.25;addGrassPlacement('world',collider,collider.x-ex,collider.z-ez,collider.x+ex,collider.z+ez);}
+  // Index trail segments and settlement clearances once. Each candidate queries only its 12 m cell;
+  // expanded segment/settlement bounds preserve the exact previous distance tests.
+  for(const path of vegetationTrailPaths){
+   const limit=path.width*.5+1.35,limitSquared=limit*limit;
+   for(let segmentIndex=0;segmentIndex<path.points.length-1;segmentIndex++){
+    const a=path.points[segmentIndex],b=path.points[segmentIndex+1],dx=b[0]-a[0],dz=b[1]-a[1];
+    const segment={aX:a[0],aZ:a[1],dx,dz,lengthSquared:dx*dx+dz*dz,limitSquared};
+    addGrassPlacement('trail',segment,Math.min(a[0],b[0])-limit,Math.min(a[1],b[1])-limit,Math.max(a[0],b[0])+limit,Math.max(a[1],b[1])+limit);
+   }
+  }
+  const settlementClearance=12.6,settlementClearanceSquared=settlementClearance*settlementClearance;
+  for(const settlement of settlements){
+   const point={x:settlement[0],z:settlement[1],limitSquared:settlementClearanceSquared};
+   addGrassPlacement('settlement',point,point.x-settlementClearance,point.z-settlementClearance,point.x+settlementClearance,point.z+settlementClearance);
+  }
   function grassPlacementBlocked(x,z){
-   if(isVegetationTrailClearance(x,z,1.35))return true;
-   if(settlements.some(q=>Math.hypot(x-q[0],z-q[1])<12.6))return true;
    const bucket=grassPlacementGrid.get(grassPlacementKey(Math.floor(x/grassPlacementCellSize),Math.floor(z/grassPlacementCellSize)));if(!bucket)return false;
-   for(const entry of bucket){const ref=entry.ref;if(ref&&ref.active===false)continue;const dx=x-ref.x,dz=z-ref.z;
-    if(entry.kind==='tree'){if(ref.alive&&Math.hypot(dx,dz)<(ref.radius||.6)+.48)return true;}
-    else if(entry.kind==='rock'){if(ref.alive&&Math.hypot(dx,dz)<(ref.radius||.75)+.30)return true;}
-    else if(ref.type==='circle'){if(Math.hypot(dx,dz)<ref.r+.25)return true;}
-    else if(Math.abs(dx)<ref.hx+.25&&Math.abs(dz)<ref.hz+.25)return true;
+   for(const entry of bucket){
+    const ref=entry.ref;if(ref&&ref.active===false)continue;
+    if(entry.kind==='tree'||entry.kind==='rock'){
+     if(!ref.alive)continue;const dx=x-ref.x,dz=z-ref.z;
+     if(entry.kind==='tree'?Math.hypot(dx,dz)<(ref.radius||.6)+.48:Math.hypot(dx,dz)<(ref.radius||.75)+.30)return true;
+    }else if(entry.kind==='trail'){
+     const relX=x-ref.aX,relZ=z-ref.aZ;
+     const t=ref.lengthSquared>1e-8?Math.max(0,Math.min(1,(relX*ref.dx+relZ*ref.dz)/ref.lengthSquared)):0;
+     const dx=relX-ref.dx*t,dz=relZ-ref.dz*t;
+     if(dx*dx+dz*dz<ref.limitSquared)return true;
+    }else if(entry.kind==='settlement'){
+     const dx=x-ref.x,dz=z-ref.z;if(dx*dx+dz*dz<ref.limitSquared)return true;
+    }else{
+     const dx=x-ref.x,dz=z-ref.z;
+     if(ref.type==='circle'){if(Math.hypot(dx,dz)<ref.r+.25)return true;}
+     else if(Math.abs(dx)<ref.hx+.25&&Math.abs(dz)<ref.hz+.25)return true;
+    }
    }
    return false;
   }
