@@ -1,0 +1,49 @@
+'use strict';
+const assert=require('node:assert/strict');
+const population=require('./npc-population-manager.js');
+
+assert.equal(typeof population.createPopulationManager,'function');
+const manager=population.createPopulationManager({
+ cellSize:16,nearRadius:10,middleRadius:30,farRadius:60
+});
+manager.setFocus(0,0);
+const near={id:'guard-near',position:{x:2,z:3}};
+const mid={id:'villager-mid',position:{x:20,z:0}};
+const far={id:'guard-far',position:{x:80,z:0}};
+manager.register(near,{kind:'enemy',islandIndex:0,zoneKey:'island:0:garrison',now:0});
+manager.register(mid,{kind:'civilian',islandIndex:1,zoneKey:'island:1:village',now:0});
+manager.register(far,{kind:'enemy',islandIndex:12,zoneKey:'island:12:garrison',now:0});
+assert.equal(manager.getState(near).tier,0);
+assert.equal(manager.getState(mid).tier,1);
+assert.equal(manager.getState(far).tier,3);
+assert.deepEqual(manager.queryRadius(0,0,8,{kind:'enemy'}),[near]);
+assert.deepEqual(manager.queryRadius(20,0,10,{islandIndex:1}),[mid]);
+
+far.position.x=12;
+manager.track(far,12,0,25,{kind:'enemy',islandIndex:12,zoneKey:'island:12:garrison'});
+assert.equal(manager.getState(far).cell,manager.getState(mid).cell);
+assert.deepEqual(manager.queryRadius(12,0,1,{kind:'enemy'}),[far]);
+
+const stagger=population.createPopulationManager({
+ cellSize:32,nearRadius:8,middleRadius:40,farRadius:90
+});
+stagger.setFocus(0,0);
+const agents=Array.from({length:120},(_,i)=>({id:'resident-'+i,position:{x:18,z:0}}));
+agents.forEach((agent,i)=>stagger.register(agent,{id:agent.id,kind:'civilian',islandIndex:i%13,zoneKey:'island:'+(i%13),now:0}));
+const dueByFrame=[];
+for(let time=0;time<=110;time+=10){
+ let due=0;
+ for(const agent of agents){if(stagger.shouldRun(agent,'visual',time,100))due++;}
+ dueByFrame.push(due);
+}
+assert.ok(dueByFrame.some(count=>count>0),'The scheduler must execute visual updates.');
+assert.ok(Math.max(...dueByFrame)<50,'The initial visual work must be distributed instead of released in one burst.');
+assert.ok(dueByFrame.reduce((sum,count)=>sum+count,0)>=agents.length,'Every resident must receive an initial visual update without starvation.');
+assert.equal(stagger.queryRadius(18,0,2).length,agents.length);
+assert.equal(stagger.getSnapshot().zoneCount,13);
+const immediate=stagger.shouldRun(agents[0],'ai',200,0);
+assert.equal(immediate,true,'Near or zero-interval logic must remain immediately available.');
+assert.equal(stagger.aiIntervalMs(agents[0]),0);
+assert.equal(stagger.unregister(agents[0]),true);
+assert.equal(stagger.has(agents[0]),false);
+console.log('NPC POPULATION MANAGER: PASS (stable zones, spatial queries, cell reindexing and staggered scheduling).');
