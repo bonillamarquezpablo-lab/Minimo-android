@@ -19,8 +19,8 @@ assert.equal(manager.getState(far).tier,3);
 assert.deepEqual(manager.queryRadius(0,0,8,{kind:'enemy'}),[near]);
 assert.deepEqual(manager.queryRadius(20,0,10,{islandIndex:1}),[mid]);
 
-far.position.x=12;
-manager.track(far,12,0,25,{kind:'enemy',islandIndex:12,zoneKey:'island:12:garrison'});
+far.position.x=24;
+manager.track(far,24,0,25,{kind:'enemy',islandIndex:12,zoneKey:'island:12:garrison'});
 assert.equal(manager.getState(far).cell,manager.getState(mid).cell);
 assert.deepEqual(manager.queryRadius(24,0,1,{kind:'enemy'}),[far]);
 
