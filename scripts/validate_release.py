@@ -1466,6 +1466,11 @@ def main() -> None:
     grass_placement_body=index_html[grass_placement_start:grass_placement_end] if grass_placement_start>=0 and grass_placement_end>grass_placement_start else ""
     if "addGrassPlacement('trail',segment," not in index_html or "addGrassPlacement('settlement',point," not in index_html or "entry.kind==='trail'" not in grass_placement_body or "entry.kind==='settlement'" not in grass_placement_body or "isVegetationTrailClearance(x,z,1.35)" in grass_placement_body or "settlements.some(" in grass_placement_body:
         fail("La colocación de hierba debe resolver senderos y asentamientos mediante la rejilla espacial, no con recorridos completos por candidato.")
+    grass_ground_start=index_html.find("const grassGroundSample=(x,z)=>{")
+    grass_ground_end=index_html.find("const tryPlaceGrass=",grass_ground_start)
+    grass_ground_body=index_html[grass_ground_start:grass_ground_end] if grass_ground_start>=0 and grass_ground_end>grass_ground_start else ""
+    if "slopeX*slopeX+slopeZ*slopeZ>.82*.82" not in grass_ground_body or "surfaceSlopeX*surfaceSlopeX+surfaceSlopeZ*surfaceSlopeZ>.82*.82" not in grass_ground_body or "Math.hypot(" in grass_ground_body or "Math.hypot(" in grass_placement_body:
+        fail("La aceptación de hierba debe comprobar pendiente y radios mediante distancias al cuadrado, sin raíces repetidas.")
     if "leavesPerClump=isPerformanceMode?8:12" not in index_html or "const show=batch.islandIndex===visibleGrassIslandIndex;" not in index_html or "const chunkSize=56,grassBatches=new Map();" not in index_html or "const areaFraction=1;" not in index_html:
         fail("La hierba completa de Calidad debe mantener las 12 hojas por mata, los lotes y la densidad por superficie originales.")
     if "await createRealGrass(null,null,null);" not in index_html or "recordStartupTask('Hierba 3D completa de las 13 islas'" not in index_html or "await Promise.all([playerHumanLoadPromise,npcStartupPromise])" not in index_html:
