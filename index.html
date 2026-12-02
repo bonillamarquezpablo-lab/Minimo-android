@@ -1571,6 +1571,7 @@ body.game-running #loading{display:none!important;visibility:hidden!important;op
 </script>
 <script src="./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7"></script>
 <script src="./scripts/npc-population-manager.js?v=0.7.0-population1"></script>
+<script src="./scripts/world-layout-config.js?v=0.7.0-layout1"></script>
 <script>
 (function(){
 "use strict";
@@ -2934,9 +2935,12 @@ async function removeStrayDebugGeometry(targetScene){
  const shadowGrad=shadowCtx.createRadialGradient(64,64,5,64,64,62);shadowGrad.addColorStop(0,'rgba(3,7,8,.34)');shadowGrad.addColorStop(.45,'rgba(3,7,8,.21)');shadowGrad.addColorStop(1,'rgba(3,7,8,0)');shadowCtx.clearRect(0,0,128,128);shadowCtx.fillStyle=shadowGrad;shadowCtx.fillRect(0,0,128,128);shadowTexture.update(false);shadowTexture.hasAlpha=true;
  const shadowMaterial=new B.StandardMaterial('SoftShadowMaterial',scene);shadowMaterial.diffuseTexture=shadowTexture;shadowMaterial.opacityTexture=shadowTexture;shadowMaterial.useAlphaFromDiffuseTexture=true;shadowMaterial.disableLighting=true;shadowMaterial.backFaceCulling=false;shadowMaterial.specularColor=new B.Color3(0,0,0);shadowMaterial.transparencyMode=B.Material.MATERIAL_ALPHABLEND;shadowMaterial.disableDepthWrite=true;
  function attachContactShadow(root,name,radius=.9){const disc=B.MeshBuilder.CreateDisc(name,{radius,tessellation:28},scene);disc.parent=root;disc.rotation.x=-Math.PI/2;disc.position=v(0,.025,0);disc.material=shadowMaterial;disc.isPickable=false;return disc;}
- const land=[{x:0,z:0,r:60,name:'Isla del Cuervo'},{x:135,z:14,r:31,name:'Costa de Skall'},{x:-132,z:45,r:33,name:'Isla de los Pinos'},{x:28,z:143,r:33,name:'Bahía de Hrafn'},{x:146,z:-132,r:25,name:'Islote del Hielo'},{x:-145,z:-126,r:27,name:'Isla de las Cenizas'},{x:286,z:154,r:33,name:'Cabo de Bruma'},{x:-286,z:232,r:31,name:'Isla del Cuerno'},{x:292,z:-264,r:36,name:'Costa de las Tormentas'},{x:470,z:100,r:31,name:'Skjoldheim'},{x:-470,z:-310,r:34,name:'Isla de los Juramentos'},{x:60,z:465,r:34,name:'Isla del Altar'},{x:-45,z:-465,r:32,name:'Cabo del Vigía'}];
+ // El perfil base conserva exactamente el mapa actual; el perfil expandido está validado por contratos antes de activarse.
+ const WORLD_LAYOUT_PROFILE='base';
+ const WORLD_LAYOUT=window.ELSN_WORLD_LAYOUT.createWorldLayout(WORLD_LAYOUT_PROFILE);
+ const land=WORLD_LAYOUT.islands;
  const waterSubdivisions=isPerformanceMode?(isGalaxyA12NachoPerformance?32:(isConstrainedMobile?40:(isTouchDevice?160:112))):(isTouchDevice?(isConstrainedMobile?192:256):320);
- const ground=B.MeshBuilder.CreateGround('ocean',{width:1050,height:1050,subdivisions:waterSubdivisions,updatable:true},scene);ground.position.y=0;ground.material=M.water;ground.isPickable=false;ground.receiveShadows=false;
+ const ground=B.MeshBuilder.CreateGround('ocean',{width:WORLD_LAYOUT.oceanWidth,height:WORLD_LAYOUT.oceanWidth,subdivisions:waterSubdivisions,updatable:true},scene);ground.position.y=0;ground.material=M.water;ground.isPickable=false;ground.receiveShadows=false;
  const waterBase=ground.getVerticesData(B.VertexBuffer.PositionKind).slice(),waterPositions=waterBase.slice(),waterIndices=ground.getIndices(),waterNormals=new Float32Array(waterBase.length);
  const oceanDepthSettings={transitionMeters:18,shoreOpacity:.94,foamStrength:1,sheetStrength:.72,waveCrestStrength:1,exaggerated:false};
  const oceanDepthVertexColors=new Float32Array((waterBase.length/3)*4),oceanDepthBaseColors=new Float32Array((waterBase.length/3)*4);
@@ -9511,8 +9515,8 @@ function createRealWeapon(type='axe'){
   }
   villages.push({index,x,z,name,guards,claimed:false,flag,flagGroup,flagEmblem,flagpole,houseGroups,houseOriginalMaterials:houseGroups.map(group=>group.getChildMeshes(false).map(mesh=>({mesh,material:mesh.material}))),territoryFill:null,territoryRing:null,captureAnimation:null});
  }
- for(const [index,x,z,name] of [[0,31,-17,'Aldea de Cuervo'],[1,135,14,'Skall'],[2,-132,45,'Pinos'],[3,28,143,'Hrafn']]){
-  const placement=settlementVillagePosition(land[index],x,z);
+ for(const [index,offsetX,offsetZ,name] of [[0,31,-17,'Aldea de Cuervo'],[1,0,0,'Skall'],[2,0,0,'Pinos'],[3,0,0,'Hrafn']]){
+  const island=land[index],placement=settlementVillagePosition(island,island.x+offsetX*WORLD_LAYOUT.islandRadiusScale,island.z+offsetZ*WORLD_LAYOUT.islandRadiusScale);
   makeVillage(index,placement.x,placement.z,name);
  }
  // Nine additional island garrisons complete the archipelago's 13-island conquest layer.
@@ -12090,7 +12094,7 @@ function updateHUD(){
   // Carta nórdica 2x: el índice lateral evita amontonar trece nombres en la costa.
   mg.setTransform(1,0,0,1,0,0);mg.clearRect(0,0,map.width,map.height);mg.setTransform(2,0,0,2,0,0);
   const w=480,h=344,plot={x:12,y:40,w:342,h:264},side={x:362,y:40,w:106,h:264};
-  const cx=184,cy=174,scale=.235,pt=(x,z)=>[cx+x*scale,cy+z*scale];
+  const cx=184,cy=174,maxMapX=Math.max(...land.map(island=>Math.abs(island.x)+island.r)),maxMapZ=Math.max(...land.map(island=>Math.abs(island.z)+island.r)),scale=Math.min((plot.w*.46)/maxMapX,(plot.h*.46)/maxMapZ),pt=(x,z)=>[cx+x*scale,cy+z*scale];
   const sea=mg.createLinearGradient(0,0,w,h);sea.addColorStop(0,'#183e49');sea.addColorStop(.46,'#245565');sea.addColorStop(1,'#102c37');
   mg.fillStyle=sea;mg.fillRect(0,0,w,h);
   mg.save();mg.beginPath();mg.rect(plot.x,plot.y,plot.w,plot.h);mg.clip();
@@ -12551,7 +12555,7 @@ function rescueGroundActors(){
   return best||{x:fromX,z:fromZ,moved:false};
  }
  function vesselCanMove(vessel,x,z,halfLength=5.25,halfWidth=1.2){
-  if(Math.abs(x)>455||Math.abs(z)>455)return false;
+  if(Math.abs(x)>WORLD_LAYOUT.navigationBounds||Math.abs(z)>WORLD_LAYOUT.navigationBounds)return false;
   const fx=Math.sin(vessel.rotation.y),fz=Math.cos(vessel.rotation.y),sx=Math.cos(vessel.rotation.y),sz=-Math.sin(vessel.rotation.y);
   return land.every(a=>{const dx=x-a.x,dz=z-a.z,d=Math.max(.001,Math.hypot(dx,dz)),nx=dx/d,nz=dz/d;const hullReach=halfLength*Math.abs(fx*nx+fz*nz)+halfWidth*Math.abs(sx*nx+sz*nz);return d>a.r+hullReach-.8;});
  }
