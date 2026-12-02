@@ -86,7 +86,7 @@ assert.ok(validator.includes('"const PLAYER_GROUND_NORMAL_REFRESH_INTERVAL_MS=75
   'The release validator must accept the bounded player-ground sampling scheduler and reject the previous per-frame forced refresh.');
 assert.ok(source.includes('const PLAYER_GROUND_NORMAL_REFRESH_INTERVAL_MS=75;') &&
   source.includes('const PLAYER_GROUND_NORMAL_REFRESH_DISTANCE_SQ=.32*.32;') &&
-  source.includes('function getPlayerGroundNormal(x,z){') &&
+  source.includes('function getPlayerGroundNormal(x,z){') && source.includes('playerGroundNormalRequestCount++') && source.includes('reuseRequests:playerGroundNormalReuseCount') &&
   source.includes('else getPlayerGroundNormal(player.root.position.x,player.root.position.z);') &&
   source.includes('const normal=getPlayerGroundNormal(player.root.position.x,player.root.position.z);') &&
   source.includes('playerGroundNormalSampleFrame!==playerGroundNormalUpdateFrame'),
