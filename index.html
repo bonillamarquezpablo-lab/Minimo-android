@@ -5777,10 +5777,13 @@ void main(void){
   for(let p=0,v=0;p+2<positions.length;p+=3,v+=1){
    const x=Number(positions[p]),y=Number(positions[p+1]),z=Number(positions[p+2]);
    if(![x,y,z].every(Number.isFinite))throw new Error('La geometría original contiene vértices no finitos.');
-   let sx=0,sy=0,sz=0,sw=0,active=0;
+   let sx=0,sy=0,sz=0,sw=0,active=0,weightSum=0;
    for(let slot=0;slot<influences;slot++){
-    const idx=slot<4?indices:extraIndices,wt=slot<4?weights:extraWeights,at=v*4+(slot%4),weight=Number(wt&&wt[at]||0);
-    if(!(weight>0))continue;
+    const idx=slot<4?indices:extraIndices,wt=slot<4?weights:extraWeights,at=v*4+(slot%4);
+    const rawWeight=wt&&wt[at]!=null?Number(wt[at]):0;
+    if(!Number.isFinite(rawWeight)||rawWeight<0)throw new Error('Peso de skinning no finito o negativo en '+(mesh.name||mesh.id||'malla sin nombre')+'.');
+    if(rawWeight===0)continue;
+    const weight=rawWeight;weightSum+=weight;
     const boneIndex=Math.floor(Number(idx&&idx[at]));
     const offset=boneIndex*16;
     if(!Number.isFinite(boneIndex)||boneIndex<0||offset+15>=boneMatrices.length)throw new Error('Índice de hueso fuera de las matrices disponibles.');
@@ -5791,9 +5794,10 @@ void main(void){
     sw+=weight*(m[offset+3]*x+m[offset+7]*y+m[offset+11]*z+m[offset+15]);
     active++;
    }
-   if(!active)continue;
-   if(!Number.isFinite(sw)||Math.abs(sw)<1e-10)throw new Error('La matriz ponderada de huesos produce una coordenada homogénea inválida.');
-   const px=sx/sw,py=sy/sw,pz=sz/sw;
+   if(!active)throw new Error('Un vértice de '+(mesh.name||mesh.id||'malla sin nombre')+' no tiene ninguna influencia ósea válida.');
+   if(!Number.isFinite(weightSum)||Math.abs(weightSum-1)>.015)throw new Error('La suma de pesos óseos de '+(mesh.name||mesh.id||'malla sin nombre')+' no es 1 (vértice '+v+': '+weightSum.toFixed(5)+').');
+   if(!Number.isFinite(sw)||Math.abs(sw-1)>.015)throw new Error('La matriz ponderada de huesos produce una coordenada homogénea inválida.');
+   const px=sx,py=sy,pz=sz;
    const ww=wm[3]*px+wm[7]*py+wm[11]*pz+wm[15],iw=Math.abs(ww)>1e-10?1/ww:1;
    const wx=(wm[0]*px+wm[4]*py+wm[8]*pz+wm[12])*iw;
    const wy=(wm[1]*px+wm[5]*py+wm[9]*pz+wm[13])*iw;
