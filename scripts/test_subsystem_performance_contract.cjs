@@ -30,10 +30,13 @@ assert.ok(gameHtml.includes('activeBeachIslandScanAt=-Infinity') &&
   gameHtml.includes('now-activeBeachIslandScanAt<100&&moveX*moveX+moveZ*moveZ<4') &&
   gameHtml.includes('bestRatioSquared>boundary*boundary'),
   'Active coast selection must reuse its spatial result between nearby frames and still rescan on movement, time or ship/land transitions.');
-assert.ok(builder.includes('grass_current_island_marker') &&
+assert.ok(gameHtml.includes('activeBeachIslandNearestIndex=-1,activeBeachIslandNearestRatioSquared=Infinity') &&
+  gameHtml.includes('activeBeachIslandNearestIndex=nextIndex;') &&
+  builder.includes('grass_current_island_marker') &&
   builder.includes('syncActiveBeachIsland();') &&
-  builder.includes('const currentIsland=onShip?-1:(activeBeachIslandIndex>=0?activeBeachIslandIndex:-1);'),
-  'Grass visibility must reuse the active-island cache instead of performing a second full island scan.');
+  builder.includes('const currentIsland=onShip?-1:(activeBeachIslandIndex>=0?activeBeachIslandIndex:-1);') &&
+  builder.includes('activeBeachIslandNearestRatioSquared<=grassIslandLimitSquared?activeBeachIslandNearestIndex:-1'),
+  'Grass visibility must reuse the cached nearest island while preserving the 2-radius ship approach preload without a second full island scan.');
 
 for(const marker of [
   'worldPhaseTimingStats=Object.create(null)',
