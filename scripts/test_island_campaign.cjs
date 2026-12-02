@@ -93,8 +93,8 @@ assert.ok(Math.hypot(movedRavenVillage.x,movedRavenVillage.z)+14.0<=60*.76-8.0+1
   "The entire Raven village footprint must retain an eight-metre dry-land buffer.");
 assert.ok(Math.abs((movedRavenVillage.x-originalRavenVillage.x)/(movedRavenVillage.z-originalRavenVillage.z)-31/-17)<1e-8,
   "Moving the village must preserve its orientation and spacing by using one shared translation.");
-assert.match(html,/settlementVillagePosition\(land\[index\],x,z\)/,
-  "All four villages must pass through the shared inland placement helper.");
+assert.match(html,/settlementVillagePosition\(island,island\.x\+offsetX\*WORLD_LAYOUT\.islandRadiusScale,island\.z\+offsetZ\*WORLD_LAYOUT\.islandRadiusScale\)/,
+  "All four villages must pass through the shared inland placement helper with scale-aware island-local offsets.");
 assert.doesNotMatch(html,/safeVillageRadius=/,'Only individual huts may move; the village center and shared props must stay in place.');
 assert.match(html,/g\.position=v\(houseX,footing\.centerY-\.02\*scale,houseZ\)/);
 assert.match(html,/type:'rect',x:houseX,z:houseZ/,'The hut collision footprint must follow its corrected rendered position.');
