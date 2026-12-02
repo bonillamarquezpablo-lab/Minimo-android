@@ -1220,7 +1220,7 @@ def main() -> None:
   if(onShip||bestRatio>1.09)currentIsland=-1;"""
     grass_current_island_replacement = """  const focus=player.root.position;
   syncActiveBeachIsland();
-  const currentIsland=onShip?-1:(activeBeachIslandIndex>=0?activeBeachIslandIndex:-1);"""
+  const currentIsland=activeBeachGrassIslandIndex>=0?activeBeachGrassIslandIndex:-1;"""
     if html.count(grass_current_island_marker) != 1:
         raise SystemExit("No se encontró el escaneo único de islas de hierba antes de aplicar sus transformaciones.")
     html = html.replace(grass_current_island_marker, grass_current_island_replacement, 1)
@@ -2046,14 +2046,10 @@ function setLoadingProgress(value,label){
         raise SystemExit("No se encontró el registro único de las articulaciones de gaviota.")
     html = html.replace(gull_wing_push_marker, gull_wing_push_replacement, 1)
 
-    # Prepare the destination island's grass while the player is still approaching by ship.
-    # The previous condition forcibly unloaded every grass batch on boarding, then started
-    # procedural generation only after disembarkation; that produced an obvious bare-ground delay.
-    grass_stream_marker = "const currentIsland=onShip?-1:(activeBeachIslandIndex>=0?activeBeachIslandIndex:-1);"
-    grass_stream_replacement = "const grassIslandLimitSquared=onShip?4:1.09*1.09;const currentIsland=activeBeachIslandNearestRatioSquared<=grassIslandLimitSquared?activeBeachIslandNearestIndex:-1;"
-    if html.count(grass_stream_marker) != 1:
-        raise SystemExit("No se encontró el selector de hierba basado en la isla costera cacheada.")
-    html = html.replace(grass_stream_marker, grass_stream_replacement, 1)
+    # Destination-island grass preloading is now calculated inside the cached
+    # active-island scan (2.0 island radii while aboard a ship). Avoid rewriting
+    # the old grass scan here, because it is replaced by the shared cache below.
+
     # 0.6.352: Quality grass is a persistent full-island field, not a 92 m player-centred patch.
     # Build each island around its stable centre and keep its original per-area density.
     grass_coverage_marker = "const safeLandRadius=island.r*.70;\n   const centerX=Number.isFinite(focusX)?focusX:island.x,centerZ=Number.isFinite(focusZ)?focusZ:island.z;\n   const radius=Math.min(92,safeLandRadius);\n   const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));"
