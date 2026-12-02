@@ -35,6 +35,14 @@ assert.ok(gameHtml.includes("addGrassPlacement('trail',segment,") &&
   !grassPlacementSource.includes('isVegetationTrailClearance(x,z,1.35)') &&
   !grassPlacementSource.includes('settlements.some('),
   'Grass placement must use the existing spatial grid for trail and settlement clearances without rescanning every path or settlement for each candidate.');
+const grassGroundStart=gameHtml.indexOf('const grassGroundSample=(x,z)=>{');
+const grassGroundEnd=gameHtml.indexOf('const tryPlaceGrass=',grassGroundStart);
+const grassGroundSource=grassGroundStart>=0&&grassGroundEnd>grassGroundStart?gameHtml.slice(grassGroundStart,grassGroundEnd):'';
+assert.ok(grassGroundSource.includes('slopeX*slopeX+slopeZ*slopeZ>.82*.82') &&
+  grassGroundSource.includes('surfaceSlopeX*surfaceSlopeX+surfaceSlopeZ*surfaceSlopeZ>.82*.82') &&
+  !grassGroundSource.includes('Math.hypot(') &&
+  !grassPlacementSource.includes('Math.hypot('),
+  'Grass candidate validation must use squared distances for slope and obstacle radii instead of repeated square roots.');
 
 assert.ok(gameHtml.includes('activeBeachIslandScanAt=-Infinity') &&
   gameHtml.includes('now-activeBeachIslandScanAt<100&&moveX*moveX+moveZ*moveZ<4') &&
