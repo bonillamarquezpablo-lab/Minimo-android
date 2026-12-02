@@ -260,7 +260,8 @@ assert.ok(worldLayoutSource.includes("expanded:Object.freeze({spacingScale:1.6,i
   worldLayoutSource.includes('minShorelineGap') &&
   worldLayoutSource.includes('oceanBorderMeters') &&
   gameHtml.includes("createWorldLayout(WORLD_LAYOUT_PROFILE)") &&
-  gameHtml.includes("const WORLD_LAYOUT_PROFILE='base'") &&
+  gameHtml.includes("const WORLD_LAYOUT_PROFILE=requestedWorldProfile==='expanded'?'expanded':'base'") &&
+  gameHtml.includes('window.__ELSN_WORLD_LAYOUT_SNAPSHOT__') &&
   gameHtml.includes('width:WORLD_LAYOUT.oceanWidth,height:WORLD_LAYOUT.oceanWidth') &&
   gameHtml.includes('WORLD_LAYOUT.navigationBounds') &&
   gameHtml.includes('WORLD_LAYOUT.islandRadiusScale') &&
