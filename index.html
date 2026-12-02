@@ -10072,7 +10072,8 @@ function createRealWeapon(type='axe'){
     const ref=entry.ref;if(ref&&ref.active===false)continue;
     if(entry.kind==='tree'||entry.kind==='rock'){
      if(!ref.alive)continue;const dx=x-ref.x,dz=z-ref.z;
-     if(entry.kind==='tree'?Math.hypot(dx,dz)<(ref.radius||.6)+.48:Math.hypot(dx,dz)<(ref.radius||.75)+.30)return true;
+     const radius=entry.kind==='tree'?(ref.radius||.6)+.48:(ref.radius||.75)+.30;
+     if(dx*dx+dz*dz<radius*radius)return true;
     }else if(entry.kind==='trail'){
      const relX=x-ref.aX,relZ=z-ref.aZ;
      const t=ref.lengthSquared>1e-8?Math.max(0,Math.min(1,(relX*ref.dx+relZ*ref.dz)/ref.lengthSquared)):0;
@@ -10082,7 +10083,7 @@ function createRealWeapon(type='axe'){
      const dx=x-ref.x,dz=z-ref.z;if(dx*dx+dz*dz<ref.limitSquared)return true;
     }else{
      const dx=x-ref.x,dz=z-ref.z;
-     if(ref.type==='circle'){if(Math.hypot(dx,dz)<ref.r+.25)return true;}
+     if(ref.type==='circle'){const radius=ref.r+.25;if(dx*dx+dz*dz<radius*radius)return true;}
      else if(Math.abs(dx)<ref.hx+.25&&Math.abs(dz)<ref.hz+.25)return true;
     }
    }
@@ -10117,13 +10118,13 @@ function createRealWeapon(type='axe'){
     const hZP=terrainHeightOnIsland(island,x,zP),hZM=terrainHeightOnIsland(island,x,zM);
     if(hXP<.70||hXM<.70||hZP<.70||hZM<.70)return null;
     const slopeX=(hXP-hXM)/(2*groundStep),slopeZ=(hZP-hZM)/(2*groundStep);
-    if(!Number.isFinite(slopeX)||!Number.isFinite(slopeZ)||Math.hypot(slopeX,slopeZ)>.82)return null;
+    if(!Number.isFinite(slopeX)||!Number.isFinite(slopeZ)||slopeX*slopeX+slopeZ*slopeZ>.82*.82)return null;
     // Mantiene también la comprobación de pendiente sobre el terreno deformable,
     // pero consulta el campo de la isla directamente y evita el barrido global.
     const surfaceXP=hXP+terrainDeformationAt(islandIndex,xP,z),surfaceXM=hXM+terrainDeformationAt(islandIndex,xM,z);
     const surfaceZP=hZP+terrainDeformationAt(islandIndex,x,zP),surfaceZM=hZM+terrainDeformationAt(islandIndex,x,zM);
     const surfaceSlopeX=(surfaceXP-surfaceXM)/(2*groundStep),surfaceSlopeZ=(surfaceZP-surfaceZM)/(2*groundStep);
-    if(!Number.isFinite(surfaceSlopeX)||!Number.isFinite(surfaceSlopeZ)||Math.hypot(surfaceSlopeX,surfaceSlopeZ)>.82)return null;
+    if(!Number.isFinite(surfaceSlopeX)||!Number.isFinite(surfaceSlopeZ)||surfaceSlopeX*surfaceSlopeX+surfaceSlopeZ*surfaceSlopeZ>.82*.82)return null;
     return groundY+terrainDeformationAt(islandIndex,x,z);
    };
    const tryPlaceGrass=(x,z)=>{
