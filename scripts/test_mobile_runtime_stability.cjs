@@ -80,6 +80,14 @@ assert.ok(source.includes('function updateWildlife(dt)'), 'Wildlife behavior mus
 assert.ok(source.includes('function update(dt){'), 'The full game world update must remain present.');
 assert.ok(source.includes('if(!sameIsland&&!grassStreamPromise)') && source.includes('if(sameIsland){grassSameIslandSkipCount++;return;}') && source.includes('grassStreamBuildCount++'), 'Full-island Quality ground cover must only rebuild when the active island changes, not when the player walks across it.');
 assert.ok(builder.includes('qualityGrassDensity'), 'The release must keep its full-density Quality grass field.');
+assert.ok(builder.includes('grassRandomState=0x6d2b79f5') &&
+  builder.includes('const grassRandom=()=>{') &&
+  builder.includes('const grassRand=(min,max)=>min+grassRandom()*(max-min);') &&
+  builder.includes('grassIslandSeed=2166136261') &&
+  builder.includes('grassRandomState=(grassIslandSeed^Math.imul(islandIndex+1,0x9e3779b1))>>>0;') &&
+  builder.includes('grass_function.replace("Math.random()", "grassRandom()")') &&
+  builder.includes('grass_function.replace("rand(", "grassRand(")'),
+  'Vegetation placement must use a stable, versioned per-island PRNG so patrols and before/after captures are reproducible.');
 assert.ok(builder.includes('phase_timing_helpers') && builder.includes('setWorldUpdatePhase(') && builder.includes('getWorldPhaseTimingSnapshot()'), 'The release must time each existing world-update phase.');
 for(const phase of ['environment / island streaming','environment / grass streaming','environment / shadow caster maintenance','environment / settlement integrity','environment / atmosphere','environment / water simulation','environment / wildlife simulation']) assert.ok(builder.includes(phase),'Environment profiling must retain separate measurements: '+phase);
 assert.ok(builder.includes('enemy_ai_lod_marker =') && builder.includes("if(isTouchDevice&&dist>18&&e.state!=='attack'&&e.stun<=0){") && builder.includes('const mobileAiInterval=dist>70?1.0:(dist>36?.45:.20);'), 'Distant touch-device enemies must use distance-based AI cadence while nearby combat remains full-rate.');
