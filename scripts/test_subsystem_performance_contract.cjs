@@ -16,6 +16,16 @@ assert.ok(builder.includes('map_clock_pattern = r"let last=performance\\.now\\(\
   'Minimap profiling must initialize its timing telemetry without inserting a frame limiter.');
 assert.match(gameHtml,/const mapRefreshInterval=document\.body\.classList\.contains\('map-open'\)\s*\?\s*\.42\s*:\s*\(isTouchDevice\s*\?\s*\.10\s*:\s*\.066\);/,
   'Collapsed minimap redraw must run at 10 Hz on touch and 15 Hz on desktop rather than rebuilding the canvas at 20 Hz.');
+const nearestResourceStart=gameHtml.indexOf('function nearestResource(){');
+const nearestResourceEnd=gameHtml.indexOf('\n function nearEnemies()',nearestResourceStart);
+const nearestResourceSource=nearestResourceStart>=0&&nearestResourceEnd>nearestResourceStart?gameHtml.slice(nearestResourceStart,nearestResourceEnd):'';
+assert.ok(nearestResourceSource.includes("if(collisionGrid&&typeof collisionCellKey==='function'") &&
+  nearestResourceSource.includes('const stamp=++collisionQueryStamp;') &&
+  nearestResourceSource.includes("if(entry.kind!=='tree'&&entry.kind!=='rock')continue;") &&
+  nearestResourceSource.includes('const x0=Math.floor((px-5)/COLLISION_CELL_SIZE)') &&
+  nearestResourceSource.includes('distanceSquared<bestDistanceSquared'),
+  'Resource interaction must query only nearby spatial-hash cells, preserve the 5 m radius and use squared distances.');
+
 for(const marker of [
   'worldPhaseTimingStats=Object.create(null)',
   'samplesMs:new Float32Array(120)',
