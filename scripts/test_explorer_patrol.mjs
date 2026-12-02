@@ -29,12 +29,19 @@ assert.ok(buildSite.includes('village_guard_rescue_marker') &&
   'Village and island-garrison defenders must receive bounded collision recovery like other live ground NPCs.');
 assert.ok(buildSite.includes('garrison_route_relocation_marker') &&
   buildSite.includes('function repairBlockedIslandGarrisonStarts()') &&
-  buildSite.includes('const hasLocalExit=startDirections.some') &&
+  buildSite.includes('for(const village of villages){') &&
+  buildSite.includes('const routeableGuard=guards.find(candidate=>') &&
+  buildSite.includes('planNpcTestLandLoop({x:Number(p.x),z:Number(p.z)},islandIndex,.42).accepted') &&
+  buildSite.includes('result.alreadyNavigable++') &&
   buildSite.includes('planNpcTestLandLoop(candidate,islandIndex,.42)') &&
   buildSite.includes('root.position.x=selected.x') &&
   buildSite.includes('guard.home.x=selected.x') &&
   buildSite.includes('window.__ELSN_GARRISON_ROUTE_RECOVERY__=garrisonRouteStartRecovery'),
-  'Blocked island garrisons must be moved before worldReady only to a same-island spawn whose real bidirectional collision/terrain path is proven by the gameplay planner.');
+  'All 13 settlements must be checked with the exact out-and-back planner; only a same-island spawn with a proven bidirectional path may be used for recovery.');
+assert.ok(patrol.includes('boot.garrisonRouteRecovery.checked !== 13') &&
+  patrol.includes("phase: 'guard-route-start-recovery'") &&
+  patrol.includes('alreadyNavigable: boot.garrisonRouteRecovery?.alreadyNavigable ?? null'),
+  'The patrol acceptance must fail closed unless guard-start recovery has checked all 13 settlements without unresolved candidates.');
 assert.ok(patrol.includes('garrisonRouteRecovery: window.__ELSN_GARRISON_ROUTE_RECOVERY__ || null') &&
   patrol.includes('report.world.garrisonRouteRecovery = boot.garrisonRouteRecovery'),
   'The patrol report must retain the exact diagnostics from any repaired garrison start.');
