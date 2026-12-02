@@ -26,6 +26,15 @@ assert.ok(nearestResourceSource.includes("if(collisionGrid&&typeof collisionCell
   nearestResourceSource.includes('distanceSquared<bestDistanceSquared'),
   'Resource interaction must query only nearby spatial-hash cells, preserve the 5 m radius and use squared distances.');
 
+assert.ok(gameHtml.includes('activeBeachIslandScanAt=-Infinity') &&
+  gameHtml.includes('now-activeBeachIslandScanAt<100&&moveX*moveX+moveZ*moveZ<4') &&
+  gameHtml.includes('bestRatioSquared>boundary*boundary'),
+  'Active coast selection must reuse its spatial result between nearby frames and still rescan on movement, time or ship/land transitions.');
+assert.ok(builder.includes('grass_current_island_marker') &&
+  builder.includes('syncActiveBeachIsland();') &&
+  builder.includes('const currentIsland=onShip?-1:(activeBeachIslandIndex>=0?activeBeachIslandIndex:-1);'),
+  'Grass visibility must reuse the active-island cache instead of performing a second full island scan.');
+
 for(const marker of [
   'worldPhaseTimingStats=Object.create(null)',
   'samplesMs:new Float32Array(120)',
