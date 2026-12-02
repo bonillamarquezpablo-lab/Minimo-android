@@ -22,7 +22,7 @@ assert.deepEqual(manager.queryRadius(20,0,10,{islandIndex:1}),[mid]);
 far.position.x=12;
 manager.track(far,12,0,25,{kind:'enemy',islandIndex:12,zoneKey:'island:12:garrison'});
 assert.equal(manager.getState(far).cell,manager.getState(mid).cell);
-assert.deepEqual(manager.queryRadius(12,0,1,{kind:'enemy'}),[far]);
+assert.deepEqual(manager.queryRadius(24,0,1,{kind:'enemy'}),[far]);
 
 const stagger=population.createPopulationManager({
  cellSize:32,nearRadius:8,middleRadius:40,farRadius:90
