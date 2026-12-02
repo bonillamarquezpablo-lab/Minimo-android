@@ -101,7 +101,7 @@ assert.match(patrol, /global\.movementSupported === true/);
 assert.doesNotMatch(patrol, /typeof window\.__ELSN_TEST__\?\.\[name\]/);
 assert.match(patrol, /camera-observation/);
 assert.match(inspectorHtml, /13 puntos de cámara/);
-assert.match(inspectorHtml, /agent\.notes/);
+assert.match(dashboard, /agent\.notes/);
 assert.match(inspectorHtml, /mueve un defensor real en cada isla/);
 assert.match(dashboard, /puntos de cámara observados/);
 assert.match(dashboard, /rutas físicas NPC/);
