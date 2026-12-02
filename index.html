@@ -2940,6 +2940,13 @@ async function removeStrayDebugGeometry(targetScene){
  const WORLD_LAYOUT_PROFILE=requestedWorldProfile==='expanded'?'expanded':'base';
  const WORLD_LAYOUT=window.ELSN_WORLD_LAYOUT.createWorldLayout(WORLD_LAYOUT_PROFILE);
  const land=WORLD_LAYOUT.islands;
+ window.__ELSN_WORLD_LAYOUT_SNAPSHOT__=()=>({
+  profile:WORLD_LAYOUT.name,islandCount:land.length,oceanWidth:WORLD_LAYOUT.oceanWidth,
+  navigationBounds:WORLD_LAYOUT.navigationBounds,navigationContainsArchipelago:WORLD_LAYOUT.navigationContainsArchipelago,
+  oceanBorderMeters:Number(WORLD_LAYOUT.oceanBorderMeters.toFixed(2)),
+  minimumShorelineGap:Number(WORLD_LAYOUT.minShorelineGap.toFixed(2)),
+  maximumExtent:{x:Number(WORLD_LAYOUT.maxExtentX.toFixed(2)),z:Number(WORLD_LAYOUT.maxExtentZ.toFixed(2))}
+ });
  const waterSubdivisions=isPerformanceMode?(isGalaxyA12NachoPerformance?32:(isConstrainedMobile?40:(isTouchDevice?160:112))):(isTouchDevice?(isConstrainedMobile?192:256):320);
  const ground=B.MeshBuilder.CreateGround('ocean',{width:WORLD_LAYOUT.oceanWidth,height:WORLD_LAYOUT.oceanWidth,subdivisions:waterSubdivisions,updatable:true},scene);ground.position.y=0;ground.material=M.water;ground.isPickable=false;ground.receiveShadows=false;
  const waterBase=ground.getVerticesData(B.VertexBuffer.PositionKind).slice(),waterPositions=waterBase.slice(),waterIndices=ground.getIndices(),waterNormals=new Float32Array(waterBase.length);
@@ -6653,13 +6660,6 @@ void main(void){
   registerRoster(ambientBirds,'bird');
  }
  window.__ELSN_NPC_POPULATION_SNAPSHOT__=()=>npcPopulationManager?npcPopulationManager.getSnapshot():null;
- window.__ELSN_WORLD_LAYOUT_SNAPSHOT__=()=>({
-  profile:WORLD_LAYOUT.name,islandCount:land.length,oceanWidth:WORLD_LAYOUT.oceanWidth,
-  navigationBounds:WORLD_LAYOUT.navigationBounds,navigationContainsArchipelago:WORLD_LAYOUT.navigationContainsArchipelago,
-  oceanBorderMeters:Number(WORLD_LAYOUT.oceanBorderMeters.toFixed(2)),
-  minimumShorelineGap:Number(WORLD_LAYOUT.minShorelineGap.toFixed(2)),
-  maximumExtent:{x:Number(WORLD_LAYOUT.maxExtentX.toFixed(2)),z:Number(WORLD_LAYOUT.maxExtentZ.toFixed(2))}
- });
  function worldEntityVisualDue(entity,x,z){
   if(!entity)return true;
   const now=elapsed*1000;
