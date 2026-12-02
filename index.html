@@ -12460,7 +12460,7 @@ const RAIDER_BOAT_FLOAT_OPTIONS=Object.freeze({length:9.6,beam:2.15,draft:.37});
 const playerGroundNormalCache=new B.Vector3(0,1,0);let playerGroundNormalCacheValid=false;
 const PLAYER_GROUND_NORMAL_REFRESH_INTERVAL_MS=75;
 const PLAYER_GROUND_NORMAL_REFRESH_DISTANCE_SQ=.32*.32;
-let playerGroundNormalSampleX=NaN,playerGroundNormalSampleZ=NaN,playerGroundNormalSampleAt=0,playerGroundNormalSampleFrame=-1;
+let playerGroundNormalSampleX=NaN,playerGroundNormalSampleZ=NaN,playerGroundNormalSampleAt=0,playerGroundNormalSampleFrame=-1,playerGroundNormalUpdateFrame=0;
 let playerGroundNormalRefreshCount=0,playerGroundNormalReuseCount=0;
 function refreshPlayerGroundNormal(x,z){
  const step=.34,invStep=1/(step*2);
@@ -12469,14 +12469,14 @@ function refreshPlayerGroundNormal(x,z){
  const nx=-slopeX,nz=-slopeZ,invLength=1/Math.sqrt(nx*nx+1+nz*nz);
  playerGroundNormalCache.set(nx*invLength,invLength,nz*invLength);playerGroundNormalCacheValid=true;
  playerGroundNormalSampleX=x;playerGroundNormalSampleZ=z;playerGroundNormalSampleAt=performance.now();
- playerGroundNormalSampleFrame=worldUpdateCount;playerGroundNormalRefreshCount++;
+ playerGroundNormalSampleFrame=playerGroundNormalUpdateFrame;playerGroundNormalRefreshCount++;
  return playerGroundNormalCache;
 }
 function getPlayerGroundNormal(x,z){
  const dx=x-playerGroundNormalSampleX,dz=z-playerGroundNormalSampleZ;
  const moved=!Number.isFinite(dx)||!Number.isFinite(dz)||dx*dx+dz*dz>=PLAYER_GROUND_NORMAL_REFRESH_DISTANCE_SQ;
  const expired=performance.now()-playerGroundNormalSampleAt>=PLAYER_GROUND_NORMAL_REFRESH_INTERVAL_MS;
- if((!playerGroundNormalCacheValid||moved||expired)&&playerGroundNormalSampleFrame!==worldUpdateCount){
+ if((!playerGroundNormalCacheValid||moved||expired)&&playerGroundNormalSampleFrame!==playerGroundNormalUpdateFrame){
   return refreshPlayerGroundNormal(x,z);
  }
  playerGroundNormalReuseCount++;
@@ -12487,11 +12487,11 @@ window.__ELSN_PLAYER_GROUND_NORMAL_DIAGNOSTICS__=()=>({
  refreshIntervalMs:PLAYER_GROUND_NORMAL_REFRESH_INTERVAL_MS,refreshDistanceMeters:Math.sqrt(PLAYER_GROUND_NORMAL_REFRESH_DISTANCE_SQ)
 });
 function update(dt){
-  worldUpdateCount++;
+  playerGroundNormalUpdateFrame++;
   if(onShip)playerGroundNormalCacheValid=false;
   else getPlayerGroundNormal(player.root.position.x,player.root.position.z);
   const playerGroundNormalForMovement=playerGroundNormalCache;
-  worldUpdatePhase='environment / water';
+  worldUpdateCount++;worldUpdatePhase='environment / water';
   updatePerformanceIslandStreaming(dt);
   updateActiveIslandGrass(dt);
   updateManagedWorldShadowCasters();
