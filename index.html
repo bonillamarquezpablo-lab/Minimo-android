@@ -12825,6 +12825,7 @@ function update(dt){
    // Player world position/matrix and protected-territory state are invariant throughout this AI pass.
    // Calculate them once instead of once per enemy.
    const enemyPlayerPosition=onShip?null:playerPos();
+   const enemyPlayerIslandIndex=enemyPlayerPosition?landIslandIndex(enemyPlayerPosition.x,enemyPlayerPosition.z):-1;
    const enemyPlayerProtected=enemyPlayerPosition?isPlayerTerritoryAt(enemyPlayerPosition.x,enemyPlayerPosition.z):false;
    if(npcPopulationManager&&enemyPlayerPosition){
     npcPopulationManager.setFocus(enemyPlayerPosition.x,enemyPlayerPosition.z);
@@ -12836,8 +12837,16 @@ function update(dt){
    if(e.surrendered){e.state='surrendered';continue;}
    if(onShip){e.state='idle';if(worldEntityVisualDue(e,e.parts.root.position.x,e.parts.root.position.z))animateViking(e.parts,elapsed*.7,false,'idle',false);continue;}
    const root=e.parts.root,pp=enemyPlayerPosition,dx=pp.x-root.position.x,dz=pp.z-root.position.z,dist=Math.hypot(dx,dz);
-   const npcAiNow=performance.now();
+   const npcAiNow=performance.now(),enemyIslandIndex=landIslandIndex(root.position.x,root.position.z);
    if(npcPopulationManager)trackNpcPopulation(e,root.position.x,root.position.z,npcAiNow,'enemy');
+   // A defender on another island cannot participate in the player's local encounter.
+   // Keep its island residency and idle height updates, but spread that maintenance across
+   // all hardware tiers. Combat, hit reactions, live patrol routes and same-island AI bypass it.
+   if(npcPopulationManager&&enemyIslandIndex!==enemyPlayerIslandIndex&&dist>18&&
+      e.state!=='attack'&&e.stun<=0&&e.__npcTestRouteActive!==true){
+    const interval=npcPopulationManager.aiIntervalMs(e);
+    if(interval>0&&!npcPopulationManager.shouldRun(e,'remote-island-ai',npcAiNow,interval,false))continue;
+   }
    if(e.__npcTestRouteActive===true&&e.__npcTestRoute?.status==='running'){
     const route=e.__npcTestRoute,brain=window.ELSN_NPC_VILLAGE_BRAIN||null;
     // In CPU-only/low-FPS test browsers, reconcile elapsed time in bounded 50 ms physics
@@ -12913,7 +12922,7 @@ function update(dt){
     if(!due)continue;
     if(!npcPopulationManager)e.mobileAiNextAt=elapsed+mobileAiInterval;
    }else if(isConstrainedMobile){e.mobileAiNextAt=0;}
-   if(landIslandIndex(root.position.x,root.position.z)!==landIslandIndex(pp.x,pp.z)){
+   if(enemyIslandIndex!==enemyPlayerIslandIndex){
     // En esta salida temprana no habrá una actualización de altura al final del ciclo.
     root.position.y=terrainSurfaceAt(root.position.x,root.position.z)+actorGroundOffset(e.parts);
     e.state='idle';e.attackT=0;if(worldEntityVisualDue(e,root.position.x,root.position.z))animateViking(e.parts,elapsed*.7,false,'idle',false);continue;
