@@ -59,7 +59,11 @@
    if(state){
     if(metadata.kind)state.kind=String(metadata.kind);
     if(metadata.islandIndex!==undefined&&Number.isInteger(metadata.islandIndex))state.islandIndex=metadata.islandIndex;
-    if(metadata.zoneKey)state.zoneKey=String(metadata.zoneKey);
+    if(metadata.zoneKey&&String(metadata.zoneKey)!==state.zoneKey){
+     removeFromSetMap(zones,state.zoneKey,entity);
+     state.zoneKey=String(metadata.zoneKey);
+     addToSetMap(zones,state.zoneKey,entity);
+    }
     return state;
    }
    const position=metadata.position||resolvePosition(entity)||{x:Number(metadata.x)||0,z:Number(metadata.z)||0};
