@@ -41,6 +41,8 @@ assert.ok(Math.max(...dueByFrame)<50,'The initial visual work must be distribute
 assert.ok(dueByFrame.reduce((sum,count)=>sum+count,0)>=agents.length,'Every resident must receive an initial visual update without starvation.');
 assert.equal(stagger.queryRadius(18,0,2).length,agents.length);
 assert.equal(stagger.getSnapshot().zoneCount,13);
+stagger.setFocus(18,0);
+stagger.track(agents[0],18,0,200);
 const immediate=stagger.shouldRun(agents[0],'ai',200,0);
 assert.equal(immediate,true,'Near or zero-interval logic must remain immediately available.');
 assert.equal(stagger.aiIntervalMs(agents[0]),0);
