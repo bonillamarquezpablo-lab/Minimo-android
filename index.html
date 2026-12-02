@@ -10392,10 +10392,28 @@ function createRealWeapon(type='axe'){
  let activeTree=null,activeRock=null,activeResourceDistance=Infinity,nearVillage=null,nearBoat=false,actionResource=null,chopStyle=0;
   const CHOP_DURATION=1.12,CHOP_IMPACT_REMAINING=.36,MINING_DURATION=1.28,MINING_IMPACT_REMAINING=.34;
  function nearestResource(){
-  let best=null,dist=5;const pp=playerPos(),px=pp.x,pz=pp.z;
-  trees.forEach(t=>{if(!t.alive)return;const d=Math.hypot(t.x-px,t.z-pz);if(d<dist){dist=d;best={type:'tree',obj:t,dist:d}}});
-  rocks.forEach(r=>{if(!r.alive)return;const d=Math.hypot(r.x-px,r.z-pz);if(d<dist){dist=d;best={type:'rock',obj:r,dist:d}}});
-  return best;
+  const pp=playerPos(),px=pp.x,pz=pp.z;
+  let best=null,bestDistanceSquared=25;
+  if(collisionGrid&&typeof collisionCellKey==='function'&&Number.isFinite(px)&&Number.isFinite(pz)){
+   const stamp=++collisionQueryStamp;
+   const x0=Math.floor((px-5)/COLLISION_CELL_SIZE),x1=Math.floor((px+5)/COLLISION_CELL_SIZE);
+   const z0=Math.floor((pz-5)/COLLISION_CELL_SIZE),z1=Math.floor((pz+5)/COLLISION_CELL_SIZE);
+   for(let cx=x0;cx<=x1;cx++)for(let cz=z0;cz<=z1;cz++){
+    const bucket=collisionGrid.get(collisionCellKey(cx,cz));if(!bucket)continue;
+    for(const entry of bucket){
+     if(entry.kind!=='tree'&&entry.kind!=='rock')continue;
+     if(entry.stamp===stamp)continue;entry.stamp=stamp;
+     const resource=entry.ref;if(!resource||!resource.alive)continue;
+     const dx=resource.x-px,dz=resource.z-pz,distanceSquared=dx*dx+dz*dz;
+     if(distanceSquared<bestDistanceSquared){bestDistanceSquared=distanceSquared;best={type:entry.kind,obj:resource};}
+    }
+   }
+   return best?{...best,dist:Math.sqrt(bestDistanceSquared)}:null;
+  }
+  // Safe startup fallback; normal gameplay uses the spatial hash above.
+  trees.forEach(tree=>{if(!tree.alive)return;const dx=tree.x-px,dz=tree.z-pz,distanceSquared=dx*dx+dz*dz;if(distanceSquared<bestDistanceSquared){bestDistanceSquared=distanceSquared;best={type:'tree',obj:tree};}});
+  rocks.forEach(rock=>{if(!rock.alive)return;const dx=rock.x-px,dz=rock.z-pz,distanceSquared=dx*dx+dz*dz;if(distanceSquared<bestDistanceSquared){bestDistanceSquared=distanceSquared;best={type:'rock',obj:rock};}});
+  return best?{...best,dist:Math.sqrt(bestDistanceSquared)}:null;
  }
  function nearEnemies(){const p=playerPos();return enemies.some(e=>e.alive&&canAttackPlayer(e,p.x,p.z)&&Math.hypot(e.parts.root.position.x-p.x,e.parts.root.position.z-p.z)<13)}
  // El náufrago empieza solo: no hay escolta gratuita ni guerreros amistosos en el campamento.
