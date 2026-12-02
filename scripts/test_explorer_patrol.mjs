@@ -155,6 +155,10 @@ assert.match(gameHtml, /ELSN_NPC_VILLAGE_BRAIN\?\.createState/);
 assert.match(gameHtml, /villageBrain\.chooseGoal/);
 assert.match(gameHtml, /villageBrain\.computeLocomotion/);
 assert.match(gameHtml, /function startNpcTestRoute\(islandIndex\)/);
+assert.ok(gameHtml.includes('const guardRadiusFraction=islandIndex===5?.36:.18;') &&
+  gameHtml.includes('Math.cos(guardAngle)*island.r*guardRadiusFraction') &&
+  gameHtml.includes('Math.sin(guardAngle)*island.r*guardRadiusFraction'),
+  'Ash Island must spawn its garrison guard outside the central prop cluster so normal gameplay has a traversable first step.');
 assert.match(gameHtml, /walkRoute:\(islandIndex\)=>startNpcTestRoute\(islandIndex\)/);
 assert.match(gameHtml, /npcRouteStatus:\(routeId\)=>getNpcTestRouteStatus\(routeId\)/);
 assert.match(gameHtml, /__npcTestRouteActive===true/);
