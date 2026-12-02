@@ -436,12 +436,6 @@ async function main() {
     }
 
     manifest.finalState = await page.evaluate(() => window.__ELSN_PLAYER_STARTUP_SMOKE__.state());
-    manifest.worldLayout = await page.evaluate(() => window.__ELSN_WORLD_LAYOUT_SNAPSHOT__?.() || null);
-    assert.ok(manifest.worldLayout, 'La configuración territorial activa no está disponible en el runtime.');
-    assert.equal(manifest.worldLayout.profile, PLAYER_TEST_WORLD, 'El runtime no activó el perfil territorial solicitado.');
-    assert.equal(manifest.worldLayout.islandCount, 13, 'El archipiélago debe conservar las trece islas.');
-    assert.ok(manifest.worldLayout.oceanBorderMeters >= (PLAYER_TEST_WORLD === 'expanded' ? 60 : 15),
-      'El océano no conserva el margen mínimo alrededor de las costas.');
     assert.equal(manifest.finalState.modelReady, true,
       'El GLB real del vikingo no quedó listo después de un reintento. Estado: ' +
       JSON.stringify(manifest.finalState));
@@ -473,6 +467,12 @@ async function main() {
         JSON.stringify(manifest.startupTimeoutDiagnostics)+' · '+String(error?.message||error));
     }
     manifest.startupPresentation=await waitForStartupPresentation(page,'Primer arranque');
+    manifest.worldLayout = await page.evaluate(() => window.__ELSN_WORLD_LAYOUT_SNAPSHOT__?.() || null);
+    assert.ok(manifest.worldLayout, 'La configuración territorial activa no está disponible en el runtime.');
+    assert.equal(manifest.worldLayout.profile, PLAYER_TEST_WORLD, 'El runtime no activó el perfil territorial solicitado.');
+    assert.equal(manifest.worldLayout.islandCount, 13, 'El archipiélago debe conservar las trece islas.');
+    assert.ok(manifest.worldLayout.oceanBorderMeters >= (PLAYER_TEST_WORLD === 'expanded' ? 60 : 15),
+      'El océano no conserva el margen mínimo alrededor de las costas.');
     manifest.blockingStartupMs = Number((performance.now() - blockingBarrierStartedAt).toFixed(1));
     manifest.startupBarrierState = await page.evaluate(() => ({
       bootFailed: document.body.classList.contains('boot-failed'),
