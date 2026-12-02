@@ -9534,7 +9534,10 @@ function createRealWeapon(type='axe'){
  // civilians and extra campfires to keep the mobile world budget bounded.
  function makeIslandGarrison(islandIndex){
   const island=land[islandIndex],phase=islandIndex*2.399,guardAngle=phase+.8;
-  const gx=island.x+Math.cos(guardAngle)*island.r*.18,gz=island.z+Math.sin(guardAngle)*island.r*.18;
+  // Isla de las Cenizas tiene obstáculos muy concentrados junto al puesto central;
+  // colocar su defensor en la banda interior despejada evita un spawn sin primer paso físico.
+  const guardRadiusFraction=islandIndex===5?.36:.18;
+  const gx=island.x+Math.cos(guardAngle)*island.r*guardRadiusFraction,gz=island.z+Math.sin(guardAngle)*island.r*guardRadiusFraction;
   // Anchor every garrison part to the rendered heightfield at its own world position.
   // The old root reused the guard's off-centre height while sitting at island centre,
   // which lifted or buried the supply platform on uneven ground.
