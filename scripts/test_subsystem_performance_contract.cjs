@@ -14,7 +14,7 @@ assert.ok(builder.includes('map_clock_pattern = r"let last=performance\\.now\\(\
   builder.includes('map_clock_replacement = "let last=performance.now(),mapClock=0,progressClock=0,fpsHudTime=0,fpsHudFrames=0;') &&
   builder.includes('lastMapDrawMs=0,mapDrawMaxMs=0,mapDrawSampleCount=0'),
   'Minimap profiling must initialize its timing telemetry without inserting a frame limiter.');
-
+assert.match(gameHtml,/const mapRefreshInterval=document\\.body\\.classList\\.contains\\('map-open'\\)\\s*\\?\\s*\\.42\\s*:\\s*\\(isTouchDevice\\s*\\?\\s*\\.10\\s*:\\s*\\.066\\);/,\n  'Collapsed minimap redraw must run at 10 Hz on touch and 15 Hz on desktop rather than rebuilding the canvas at 20 Hz.');\n
 for(const marker of [
   'worldPhaseTimingStats=Object.create(null)',
   'samplesMs:new Float32Array(120)',
