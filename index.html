@@ -1570,6 +1570,7 @@ body.game-running #loading{display:none!important;visibility:hidden!important;op
 })(window);
 </script>
 <script src="./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7"></script>
+<script src="./scripts/npc-population-manager.js?v=0.7.0-population1"></script>
 <script>
 (function(){
 "use strict";
@@ -6605,6 +6606,48 @@ void main(void){
    }
   }
  }
+ const npcPopulationManager=window.ELSN_NPC_POPULATION?.createPopulationManager({
+  cellSize:64,nearRadius:48,middleRadius:150,farRadius:300
+ })||null;
+ let npcPopulationRosterSyncAt=-Infinity;
+ function npcPopulationMetadata(entity,x,z,kind){
+  const validIsland=value=>Number.isInteger(value)&&value>=0&&value<land.length;
+  const explicitIsland=[entity.homeIslandIndex,entity.targetVillageIndex,entity.villageIndex].find(validIsland);
+  const islandIndex=explicitIsland!==undefined?explicitIsland:landIslandIndex(x,z);
+  const siteIndex=validIsland(entity.villageIndex)?entity.villageIndex:
+   (validIsland(entity.targetVillageIndex)?entity.targetVillageIndex:-1);
+  const root=entity.parts?.root||entity.root||null;
+  const id=String(entity.id||entity.parts?.name||root?.name||entity.name||kind||'npc');
+  const zoneKey=islandIndex>=0?'island:'+islandIndex+(siteIndex>=0?':settlement:'+siteIndex:''):'ocean-or-unassigned';
+  return {id,kind:kind||'npc',islandIndex,zoneKey};
+ }
+ function trackNpcPopulation(entity,x,z,now,kind){
+  if(!npcPopulationManager||!entity)return null;
+  const metadata=npcPopulationMetadata(entity,x,z,kind);
+  // Preserve the more precise roster classification once an entity has been registered.
+  if(npcPopulationManager.has(entity))delete metadata.kind;
+  return npcPopulationManager.track(entity,x,z,now,metadata);
+ }
+ function syncNpcPopulationRosters(nowMs){
+  if(!npcPopulationManager||nowMs-npcPopulationRosterSyncAt<1500)return;
+  npcPopulationRosterSyncAt=nowMs;
+  const registerRoster=(roster,kind)=>{
+   if(!Array.isArray(roster))return;
+   for(const entity of roster){
+    const root=entity?.parts?.root||(entity?.root&&entity.root.position?entity.root:null);
+    const position=root?.position||(entity?.position||null);
+    if(!position||!Number.isFinite(position.x)||!Number.isFinite(position.z))continue;
+    trackNpcPopulation(entity,position.x,position.z,nowMs,kind);
+   }
+  };
+  registerRoster(enemies,'enemy');
+  registerRoster(ambientPeople,'civilian');
+  registerRoster(companions,'ally');
+  registerRoster(campGuards,'ally');
+  registerRoster(ambientFauna,'wildlife');
+  registerRoster(ambientBirds,'bird');
+ }
+ window.__ELSN_NPC_POPULATION_SNAPSHOT__=()=>npcPopulationManager?npcPopulationManager.getSnapshot():null;
  function worldEntityVisualDue(entity,x,z){
   if(!entity)return true;
   const now=elapsed*1000;
@@ -6613,6 +6656,11 @@ void main(void){
   if(tier<previousTier)entity._worldVisualNextAt=0;
   entity._worldVisualTier=tier;
   const interval=isPerformanceMode?(isConstrainedMobile?(tier===0?120:(tier===1?360:800)):(tier===0?42:(tier===1?145:300))):(tier===0?33:(tier===1?90:180));
+  const root=entity.parts?.root||(entity.root&&entity.root.position?entity.root:null);
+  if(npcPopulationManager&&root){
+   trackNpcPopulation(entity,Number(x)||0,Number(z)||0,now);
+   return npcPopulationManager.shouldRun(entity,'visual',now,interval,tier<previousTier);
+  }
   if(now<(entity._worldVisualNextAt||0))return false;
   entity._worldVisualNextAt=now+interval;return true;
  }
@@ -12774,12 +12822,18 @@ function update(dt){
    // Calculate them once instead of once per enemy.
    const enemyPlayerPosition=onShip?null:playerPos();
    const enemyPlayerProtected=enemyPlayerPosition?isPlayerTerritoryAt(enemyPlayerPosition.x,enemyPlayerPosition.z):false;
+   if(npcPopulationManager&&enemyPlayerPosition){
+    npcPopulationManager.setFocus(enemyPlayerPosition.x,enemyPlayerPosition.z);
+    syncNpcPopulationRosters(performance.now());
+   }
    for(const e of enemies){
-   const dt=enemyAiDt;
+   let dt=enemyAiDt;
    if(!e.alive||e.recruited)continue;
    if(e.surrendered){e.state='surrendered';continue;}
    if(onShip){e.state='idle';if(worldEntityVisualDue(e,e.parts.root.position.x,e.parts.root.position.z))animateViking(e.parts,elapsed*.7,false,'idle',false);continue;}
    const root=e.parts.root,pp=enemyPlayerPosition,dx=pp.x-root.position.x,dz=pp.z-root.position.z,dist=Math.hypot(dx,dz);
+   const npcAiNow=performance.now();
+   if(npcPopulationManager)trackNpcPopulation(e,root.position.x,root.position.z,npcAiNow,'enemy');
    if(e.__npcTestRouteActive===true&&e.__npcTestRoute?.status==='running'){
     const route=e.__npcTestRoute,brain=window.ELSN_NPC_VILLAGE_BRAIN||null;
     // In CPU-only/low-FPS test browsers, reconcile elapsed time in bounded 50 ms physics
@@ -12849,8 +12903,11 @@ function update(dt){
 // On constrained Performance devices, distant idle/chasing enemies do not need a full AI + collision tick every rendered frame.
    if(isConstrainedMobile&&dist>18&&e.state!=='attack'&&e.stun<=0){
     const mobileAiInterval=dist>70?.90:(dist>36?.42:.18);
-    if(elapsed<(e.mobileAiNextAt||0))continue;
-    e.mobileAiNextAt=elapsed+mobileAiInterval;
+    const due=npcPopulationManager
+     ?npcPopulationManager.shouldRun(e,'ai',npcAiNow,mobileAiInterval*1000,false)
+     :elapsed>=(e.mobileAiNextAt||0);
+    if(!due)continue;
+    if(!npcPopulationManager)e.mobileAiNextAt=elapsed+mobileAiInterval;
    }else if(isConstrainedMobile){e.mobileAiNextAt=0;}
    if(landIslandIndex(root.position.x,root.position.z)!==landIslandIndex(pp.x,pp.z)){
     // En esta salida temprana no habrá una actualización de altura al final del ciclo.
@@ -13094,7 +13151,10 @@ function update(dt){
      let brainGoal=null;
      if(villageBrain&&npc.brainState){
       const player=playerPos(),playerDistance=Math.hypot(player.x-oldX,player.z-oldZ),islandIndex=landIslandIndex(oldX,oldZ);
-      const threat=enemies.find(enemy=>enemy.alive&&!enemy.recruited&&enemy.parts&&
+      const localThreatCandidates=npcPopulationManager
+       ?npcPopulationManager.queryRadius(oldX,oldZ,8,{kind:'enemy',islandIndex})
+       :enemies;
+      const threat=localThreatCandidates.find(enemy=>enemy.alive&&!enemy.recruited&&enemy.parts&&
        landIslandIndex(enemy.parts.root.position.x,enemy.parts.root.position.z)===islandIndex&&
        Math.hypot(enemy.parts.root.position.x-oldX,enemy.parts.root.position.z-oldZ)<8)||null;
       npc.brainMode=villageBrain.chooseMode({now:elapsed,playerNearby:playerDistance<9,claimed:false,
