@@ -2098,6 +2098,20 @@ function setLoadingProgress(value,label){
         raise SystemExit("No se encontró la actualización única del centro de hierba tras el cambio de isla.")
     html = html.replace(grass_swap_center_marker, grass_swap_center_replacement, 1)
 
+    grass_current_island_marker = """  const focus=player.root.position;
+  let currentIsland=-1,bestRatio=Infinity;
+  for(let i=0;i<land.length;i++){
+   const island=land[i],ratio=Math.hypot(focus.x-island.x,focus.z-island.z)/island.r;
+   if(ratio<bestRatio){bestRatio=ratio;currentIsland=i;}
+  }
+  if(onShip||bestRatio>1.09)currentIsland=-1;"""
+    grass_current_island_replacement = """  const focus=player.root.position;
+  syncActiveBeachIsland();
+  const currentIsland=onShip?-1:(activeBeachIslandIndex>=0?activeBeachIslandIndex:-1);"""
+    if html.count(grass_current_island_marker) != 1:
+        raise SystemExit("No se encontró el escaneo único de islas que compartía la hierba con la costa.")
+    html = html.replace(grass_current_island_marker, grass_current_island_replacement, 1)
+
     # The source now streams grass only when the active island changes.
     # Never restore the old player-distance recenter path: it rebuilt all Quality
     # grass batches while walking across the same island and caused frame spikes.
