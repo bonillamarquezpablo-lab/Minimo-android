@@ -894,8 +894,20 @@ def main() -> None:
         fail("Falta el laboratorio gráfico con la prueba de 15 segundos.")
     if "const PLAYER_MOVEMENT_LOCKED_ACTIONS=new Set(" not in index_html or "PLAYER_MOVEMENT_LOCKED_ACTIONS.has(playerAction)" not in index_html:
         fail("El bucle de movimiento debe reutilizar el conjunto de acciones bloqueadas.")
-    if "function refreshPlayerGroundNormal(x,z)" not in index_html or "const normal=refreshPlayerGroundNormal(player.root.position.x,player.root.position.z);" not in index_html or "playerGroundNormalForMovement=playerGroundNormalCache" not in index_html:
-        fail("La normal del terreno debe muestrearse una vez por fotograma y reutilizarse entre movimiento e inclinación.")
+    if (
+        "function refreshPlayerGroundNormal(x,z)" not in index_html
+        or "const PLAYER_GROUND_NORMAL_REFRESH_INTERVAL_MS=75;" not in index_html
+        or "const PLAYER_GROUND_NORMAL_REFRESH_DISTANCE_SQ=.32*.32;" not in index_html
+        or "function getPlayerGroundNormal(x,z)" not in index_html
+        or "playerGroundNormalSampleFrame!==playerGroundNormalUpdateFrame" not in index_html
+        or "playerGroundNormalUpdateFrame++;" not in index_html
+        or "else getPlayerGroundNormal(player.root.position.x,player.root.position.z);" not in index_html
+        or "const normal=getPlayerGroundNormal(player.root.position.x,player.root.position.z);" not in index_html
+        or "playerGroundNormalForMovement=playerGroundNormalCache" not in index_html
+        or "refreshPlayerGroundNormal(player.root.position.x,player.root.position.z);" not in index_html
+        or "const normal=refreshPlayerGroundNormal(player.root.position.x,player.root.position.z);" in index_html
+    ):
+        fail("La normal del terreno debe reutilizarse y muestrearse con límites de tiempo/distancia, una vez por fotograma como máximo; las colisiones y la altura del suelo siguen independientes.")
     if "const focus=onShip?player.root.getAbsolutePosition():player.root.position;" not in index_html or "cameraTargetSmoothed.x+=(targetX-cameraTargetSmoothed.x)*targetAlpha;" not in index_html:
         fail("La cámara debe evitar vectores temporales sin perder el foco absoluto al navegar.")
     if "scale.x=.025+(target.x-.025)*k" not in index_html or "PLAYER_BOAT_FLOAT_OPTIONS" not in index_html:
