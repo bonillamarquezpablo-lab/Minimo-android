@@ -275,7 +275,11 @@ assert.ok(builder.includes('npc-population-manager.js') &&
 assert.ok(gameHtml.includes("npcPopulationManager.queryRadius(oldX,oldZ,8,{kind:'enemy',islandIndex})") &&
   gameHtml.includes("npcPopulationManager.shouldRun(entity,'visual',now,interval,tier<previousTier)") &&
   gameHtml.includes("npcPopulationManager.shouldRun(e,'ai',npcAiNow,mobileAiInterval*1000,false)") &&
+  gameHtml.includes("npcPopulationManager.aiIntervalMs(e)") &&
+  gameHtml.includes("npcPopulationManager.shouldRun(e,'remote-island-ai',npcAiNow,interval,false)") &&
+  gameHtml.includes("enemyIslandIndex!==enemyPlayerIslandIndex") &&
+  gameHtml.includes("e.__npcTestRouteActive!==true") &&
   gameHtml.includes('window.__ELSN_NPC_POPULATION_SNAPSHOT__'),
-  'The game runtime must use local threat queries, staggered visual work and staggered constrained-device NPC updates with on-demand diagnostics.');
+  'The game runtime must use local threat queries, staggered visuals, staggered constrained-device AI and low-cost remote-island maintenance while preserving combat and active test routes.');
 assert.ok(diagnosticsCore.includes('preWorldMaintenanceMs'),'Phase 1 diagnostics must retain pre-world maintenance CPU cost.');
 console.log('SUBSYSTEM PERFORMANCE CONTRACT: PASS (world phases, pre-world maintenance, atmosphere, hearths, wildlife, NPC dialogue, CPU and GPU timing).');
