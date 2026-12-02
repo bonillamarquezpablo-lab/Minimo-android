@@ -55,6 +55,7 @@ jobs:
           node scripts/test_atmosphere_system.cjs
           node scripts/test_npc_dialogue_core.cjs
           node scripts/test_wildlife_runtime_contract.cjs
+          node scripts/test_npc_population_manager.cjs
           node scripts/test_subsystem_performance_contract.cjs
           node scripts/test_beach_state.cjs
           node scripts/test_island_campaign.cjs
