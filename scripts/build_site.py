@@ -6753,8 +6753,11 @@ function getWorldPhaseTimingSnapshot(){
  }
  function repairBlockedIslandGarrisonStarts(){
   const result={checked:0,alreadyNavigable:0,relocated:0,failed:[],moves:[]};
-  const radialFractions=[.18,.22,.26,.30,.34,.38,.42,.46,.50];
-  const angleCount=24,maxPlanCandidates=24;
+  // Diversified spiral sampling: the previous nearest-24 sort exhausted every
+  // candidate on the innermost ring, so a rocky/colliding center could never reach
+  // the clear outer land band. Probe six evenly-spaced bearings on four radii.
+  const radialFractions=[.18,.27,.36,.45];
+  const angleCount=24,angleSamplesPerRing=6,maxPlanCandidates=24;
   for(const village of villages){
    const islandIndex=Number.isInteger(village.landIndex)?village.landIndex:village.index;
    const island=land[islandIndex],guards=(village.guards||[]).filter(candidate=>
@@ -6774,20 +6777,24 @@ function getWorldPhaseTimingSnapshot(){
    // pass the full bidirectional planner before its spawn/home coordinates change.
    const guard=guards[0],root=guard.parts.root,start={x:Number(root.position.x),z:Number(root.position.z)};
    const startAngle=Math.atan2(start.z-island.z,start.x-island.x),candidates=[];
-   for(const fraction of radialFractions){
-    for(let step=0;step<angleCount;step++){
-     const angle=startAngle+(step-Math.floor(angleCount/2))*(Math.PI*2/angleCount);
+   for(let ringIndex=0;ringIndex<radialFractions.length;ringIndex++){
+    const fraction=radialFractions[ringIndex];
+    for(let sample=0;sample<angleSamplesPerRing;sample++){
+     // Rotate each successive ring by two sectors so repeated obstruction angles
+     // do not line up across radii. Keep every candidate tied to the same island.
+     const sector=(sample*Math.floor(angleCount/angleSamplesPerRing)+ringIndex*2)%angleCount;
+     const angle=startAngle+(sector-Math.floor(angleCount/2))*(Math.PI*2/angleCount);
      const x=island.x+Math.cos(angle)*island.r*fraction,z=island.z+Math.sin(angle)*island.r*fraction;
      const dx=x-start.x,dz=z-start.z;
      if(dx*dx+dz*dz<.36)continue;
      if(landIslandIndex(x,z)!==islandIndex)continue;
-     candidates.push({x,z,score:dx*dx+dz*dz});
+     candidates.push({x,z,score:dx*dx+dz*dz,ringIndex,sector});
     }
    }
-   candidates.sort((a,b)=>a.score-b.score);
-   let selected=null,plansTried=0;
+   let selected=null,plansTried=0,landPointCandidates=0;
    for(const candidate of candidates){
     if(!tryLandMove(candidate.x,candidate.z,.42))continue;
+    landPointCandidates++;
     if(plansTried>=maxPlanCandidates)break;
     plansTried++;
     const plan=planNpcTestLandLoop(candidate,islandIndex,.42);
@@ -6796,7 +6803,8 @@ function getWorldPhaseTimingSnapshot(){
     break;
    }
    if(!selected){
-    result.failed.push({islandIndex,npcId:String(guard.parts.name||''),start,plansTried,reason:'No se encontró un punto de aparición con una ruta física local transitable.'});
+    result.failed.push({islandIndex,npcId:String(guard.parts.name||''),start,plansTried,landPointCandidates,
+     sampledRings:radialFractions,reason:'No se encontró un punto de aparición con una ruta física local transitable.'});
     continue;
    }
    root.position.x=selected.x;
