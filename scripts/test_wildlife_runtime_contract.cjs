@@ -81,6 +81,22 @@ assert.equal(originalPositionsRequested,true,'Bounds must use Babylon\'s dedicat
 assert.equal(Number(boundsSandbox.__measured.height.toFixed(3)),1.42,'The CPU and GPU path must apply the current bone transform exactly once.');
 assert.equal(Number(boundsSandbox.__measured.width.toFixed(3)),.8);
 assert.equal(Number(boundsSandbox.__measured.depth.toFixed(3)),.72);
+const invalidZeroWeights=[...jointWeights];invalidZeroWeights.splice(0,4,0,0,0,0);
+const malformedZeroWeightSandbox={...boundsSandbox,mesh:{...boundsSandbox.mesh,getVerticesData(kind){
+ if(kind==='position')return new Array(24).fill(.001);
+ if(kind==='matricesIndices')return jointIndices;
+ if(kind==='matricesWeights')return invalidZeroWeights;
+ return null;
+}}};
+assert.throws(()=>vm.runInNewContext(html.slice(boundsStart,boundsEnd)+String.fromCharCode(10)+'this.__measured=boundsForMeshes([mesh]);',malformedZeroWeightSandbox),/no tiene ninguna influencia ósea válida/,'A skinned vertex with no bone weights must not be silently omitted from anatomical bounds.');
+const nonUnitWeights=jointWeights.map(weight=>weight*.5);
+const malformedSumSandbox={...boundsSandbox,mesh:{...boundsSandbox.mesh,getVerticesData(kind){
+ if(kind==='position')return new Array(24).fill(.001);
+ if(kind==='matricesIndices')return jointIndices;
+ if(kind==='matricesWeights')return nonUnitWeights;
+ return null;
+}}};
+assert.throws(()=>vm.runInNewContext(html.slice(boundsStart,boundsEnd)+String.fromCharCode(10)+'this.__measured=boundsForMeshes([mesh]);',malformedSumSandbox),/La suma de pesos óseos .* no es 1/,'Non-normalized bone weights must not be hidden by dividing the vertex position by their sum.');
 assert.equal(Number(boundsSandbox.__measured.min.y.toFixed(3)),1.25);
 const emptySkinnedNode={name:'SkinRootWithoutGeometry',skeleton:{name:'Rig'},numBoneInfluencers:4,
  setPositionsForCPUSkinning(){return null;},getVerticesData(){return null;},getBoundingInfo(){return {boundingBox:null};}};
@@ -171,6 +187,10 @@ assert.ok(builder.includes('def repair_terrestrial_animal_skin_roots(document: d
   builder.includes('"algorithm": "animal-armature-root-v1"') &&
   builder.includes('ASSET_CACHE_TRANSFORM_VERSION = "procedural-vertex-coat-v3-skeleton-root-v1"'),
   'Wildlife GLBs must be normalized to their complete AnimalArmature hierarchy and invalidate stale pre-repair cache entries.');
-assert.ok(fs.readFileSync('scripts/fauna-visual-capture.mjs','utf8').includes("typeof mesh.setPositionsForCPUSkinning==='function'"),
-  'The fauna capture diagnostic must use original CPU-skinning source vertices before applying bone matrices.');
+assert.ok(fs.readFileSync('scripts/fauna-visual-capture.mjs','utf8').includes("typeof mesh.setPositionsForCPUSkinning==='function'") && fs.readFileSync('scripts/fauna-visual-capture.mjs','utf8').includes('weightSum') && fs.readFileSync('scripts/fauna-visual-capture.mjs','utf8').includes('Math.abs(weightSum-1)>.015'),
+  'The fauna capture diagnostic must use original vertices and reject missing/non-normalized skin weights.');
+assert.ok(worldInspection.includes('weightSum') && worldInspection.includes('Math.abs(weightSum - 1) > 0.015'),
+  'Inspector bounds must reject malformed skin weights rather than silently omit or normalize vertices.');
+assert.ok(html.slice(boundsStart,boundsEnd).includes('weightSum') && html.slice(boundsStart,boundsEnd).includes('Math.abs(weightSum-1)>.015'),
+  'Runtime animal scaling must reject malformed skin weights instead of producing misleading physical bounds.');
 console.log('WILDLIFE RUNTIME CONTRACT: PASS (3 complete terrestrial species, 5 real gulls, GLB integrity, skeletons, clips, textures, transactional cleanup and post-entry loading).');
