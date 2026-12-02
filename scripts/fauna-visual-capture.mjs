@@ -303,10 +303,13 @@ async function main() {
               if(![x,y,z].every(Number.isFinite))throw new Error('Vértice original no finito en '+String(mesh.name||mesh.id||'malla esqueletizada')+'.');
               localMin.x=Math.min(localMin.x,x);localMin.y=Math.min(localMin.y,y);localMin.z=Math.min(localMin.z,z);
               localMax.x=Math.max(localMax.x,x);localMax.y=Math.max(localMax.y,y);localMax.z=Math.max(localMax.z,z);
-              let sx=0,sy=0,sz=0,sw=0,active=0;
+              let sx=0,sy=0,sz=0,sw=0,active=0,weightSum=0;
               for(let slot=0;slot<influences;slot++){
                 const idata=slot<4?indices:indicesExtra,wdata=slot<4?weights:weightsExtra,at=vertex*4+(slot%4);
-                const weight=Number(wdata?.[at]||0);if(!(weight>0))continue;
+                const rawWeight=wdata?.[at]==null?0:Number(wdata[at]);
+                if(!Number.isFinite(rawWeight)||rawWeight<0)throw new Error('Peso de skinning no finito o negativo en '+String(mesh.name||mesh.id||'malla esqueletizada')+'.');
+                if(rawWeight===0)continue;
+                const weight=rawWeight;weightSum+=weight;
                 const joint=Math.floor(Number(idata?.[at])),offset=joint*16;
                 if(!Number.isFinite(joint)||joint<0||offset+15>=bones.length)throw new Error('Índice de hueso inválido en '+String(mesh.name||mesh.id||'malla esqueletizada')+'.');
                 sx+=weight*(bones[offset]*x+bones[offset+4]*y+bones[offset+8]*z+bones[offset+12]);
@@ -314,9 +317,10 @@ async function main() {
                 sz+=weight*(bones[offset+2]*x+bones[offset+6]*y+bones[offset+10]*z+bones[offset+14]);
                 sw+=weight*(bones[offset+3]*x+bones[offset+7]*y+bones[offset+11]*z+bones[offset+15]);active++;
               }
-              if(!active)continue;
-              if(!Number.isFinite(sw)||Math.abs(sw)<1e-10)throw new Error('Pesos de skinning inválidos en '+String(mesh.name||mesh.id||'malla esqueletizada')+'.');
-              const x1=sx/sw,y1=sy/sw,z1=sz/sw,ww=wm[3]*x1+wm[7]*y1+wm[11]*z1+wm[15];
+              if(!active)throw new Error('Vértice sin influencias óseas válidas en '+String(mesh.name||mesh.id||'malla esqueletizada')+'.');
+              if(!Number.isFinite(weightSum)||Math.abs(weightSum-1)>.015)throw new Error('La suma de pesos óseos no es 1 en '+String(mesh.name||mesh.id||'malla esqueletizada')+' (vértice '+vertex+': '+weightSum.toFixed(5)+').');
+              if(!Number.isFinite(sw)||Math.abs(sw-1)>.015)throw new Error('Pesos de skinning inválidos en '+String(mesh.name||mesh.id||'malla esqueletizada')+'.');
+              const x1=sx,y1=sy,z1=sz,ww=wm[3]*x1+wm[7]*y1+wm[11]*z1+wm[15];
               if(!Number.isFinite(ww)||Math.abs(ww)<1e-10)throw new Error('Matriz mundial inválida en '+String(mesh.name||mesh.id||'malla esqueletizada')+'.');
               const iw=1/ww,point={x:(wm[0]*x1+wm[4]*y1+wm[8]*z1+wm[12])*iw,y:(wm[1]*x1+wm[5]*y1+wm[9]*z1+wm[13])*iw,z:(wm[2]*x1+wm[6]*y1+wm[10]*z1+wm[14])*iw};
               if(![point.x,point.y,point.z].every(Number.isFinite))throw new Error('Transformación no finita en '+String(mesh.name||mesh.id||'malla esqueletizada')+'.');
