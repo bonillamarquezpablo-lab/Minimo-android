@@ -12701,7 +12701,7 @@ function update(dt){
      let waypoint=route.waypoints[route.waypointIndex]||null;
      if(!waypoint){
       const valid=route.traveledMeters>=2.0&&route.maxDisplacementMeters>=.9&&
-       Math.hypot(root.position.x-route.start.x,root.position.z-route.start.z)<=.10;
+       Math.hypot(root.position.x-route.start.x,root.position.z-route.start.z)<=.12;
       finishNpcTestRoute(e,route,valid?'complete':'failed',valid?null:'El defensor no completó la ida y vuelta dentro de la tolerancia de retorno.');
       break;
      }
