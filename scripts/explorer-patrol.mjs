@@ -501,6 +501,17 @@ async function main() {
     const boot = await readGameBoot(page);
     report.build = boot.build;
     report.world.garrisonRouteRecovery = boot.garrisonRouteRecovery;
+    if (!boot.garrisonRouteRecovery || boot.garrisonRouteRecovery.checked !== 13 ||
+        (boot.garrisonRouteRecovery.failed || []).length !== 0) {
+      report.failures.push({
+        phase: 'guard-route-start-recovery',
+        expectedSettlements: 13,
+        checkedSettlements: boot.garrisonRouteRecovery?.checked ?? null,
+        alreadyNavigable: boot.garrisonRouteRecovery?.alreadyNavigable ?? null,
+        relocated: boot.garrisonRouteRecovery?.relocated ?? null,
+        failed: boot.garrisonRouteRecovery?.failed ?? null
+      });
+    }
     report.gameplay = await page.evaluate(() => {
       const health = window.getGameHealthDebug?.() || null;
       const intro = document.querySelector('#intro');
