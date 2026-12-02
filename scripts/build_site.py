@@ -1220,7 +1220,8 @@ def main() -> None:
   if(onShip||bestRatio>1.09)currentIsland=-1;"""
     grass_current_island_replacement = """  const focus=player.root.position;
   syncActiveBeachIsland();
-  const currentIsland=activeBeachGrassIslandIndex>=0?activeBeachGrassIslandIndex:-1;"""
+  const grassIslandLimitSquared=onShip?4:1.1881;
+  const currentIsland=activeBeachIslandNearestRatioSquared<=grassIslandLimitSquared?activeBeachIslandNearestIndex:-1;"""
     if html.count(grass_current_island_marker) != 1:
         raise SystemExit("No se encontró el escaneo único de islas de hierba antes de aplicar sus transformaciones.")
     html = html.replace(grass_current_island_marker, grass_current_island_replacement, 1)
