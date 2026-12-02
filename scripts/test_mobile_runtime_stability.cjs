@@ -78,6 +78,12 @@ assert.ok(source.includes('if(!onShip&&!playerAirborne&&recoverGroundActor(playe
 assert.ok(source.includes('groundRecovery:{...groundRecoveryDiagnostics'), 'Ground recovery search cost and retry counters must be included in runtime diagnostics.');
 assert.ok(source.includes('function updateWildlife(dt)'), 'Wildlife behavior must remain present.');
 assert.ok(source.includes('function update(dt){'), 'The full game world update must remain present.');
+assert.ok(validator.includes('"const PLAYER_GROUND_NORMAL_REFRESH_INTERVAL_MS=75;"') &&
+  validator.includes('"const PLAYER_GROUND_NORMAL_REFRESH_DISTANCE_SQ=.32*.32;"') &&
+  validator.includes('"playerGroundNormalSampleFrame!==playerGroundNormalUpdateFrame"') &&
+  validator.includes('"const normal=getPlayerGroundNormal(player.root.position.x,player.root.position.z);"') &&
+  !validator.includes('"const normal=refreshPlayerGroundNormal(player.root.position.x,player.root.position.z);"'),
+  'The release validator must accept the bounded player-ground sampling scheduler and reject the previous per-frame forced refresh.');
 assert.ok(source.includes('const PLAYER_GROUND_NORMAL_REFRESH_INTERVAL_MS=75;') &&
   source.includes('const PLAYER_GROUND_NORMAL_REFRESH_DISTANCE_SQ=.32*.32;') &&
   source.includes('function getPlayerGroundNormal(x,z){') &&
