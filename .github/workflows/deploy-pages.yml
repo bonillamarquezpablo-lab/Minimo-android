@@ -275,6 +275,8 @@ jobs:
         run: node scripts/test_npc_population_manager.cjs
       - name: Verify base and expanded archipelago layout profiles
         run: node scripts/test_world_layout_config.cjs
+      - name: Verify reversible saved-campaign coordinate migration
+        run: node scripts/test_world_save_migrator.cjs
       - name: Verify night-effect CPU budgets without reducing Quality
         run: node scripts/test_subsystem_performance_contract.cjs
       - name: Verify every mandatory resource is packaged and startup gate is wired
