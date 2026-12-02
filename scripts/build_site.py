@@ -2048,6 +2048,45 @@ function setLoadingProgress(value,label){
         raise SystemExit("No se encontró exactamente una generación local de hierba para convertirla en cobertura completa.")
     html = html.replace(grass_coverage_marker, grass_coverage_replacement, 1)
 
+    # Make the complete archipelago vegetation reproducible. A stable per-island
+    # PRNG keeps patrols and before/after captures comparable; Math.random() in
+    # the previous implementation changed the grass layout on every restart.
+    grass_function_start_marker = "async function createRealGrass(onlyIslandIndex=null,focusX=null,focusZ=null,staging=false){"
+    grass_function_end_marker = "\\n async function streamActiveIslandGrass(index,focusX,focusZ){"
+    grass_function_start = html.find(grass_function_start_marker)
+    grass_function_end = html.find(grass_function_end_marker, grass_function_start)
+    if grass_function_start < 0 or grass_function_end <= grass_function_start:
+        raise SystemExit("No se encontró el constructor único de hierba para fijar su semilla.")
+    grass_function = html[grass_function_start:grass_function_end]
+    grass_random_anchor = "  const buildGrassBatches=[],buildGrassMeshes=[],buildGrassIslandStats=[];"
+    grass_random_code = """  let grassRandomState=0x6d2b79f5;
+  const grassRandom=()=>{
+   let t=grassRandomState+=0x6D2B79F5;
+   t=Math.imul(t^(t>>>15),t|1);
+   t^=t+Math.imul(t^(t>>>7),t|61);
+   return ((t^(t>>>14))>>>0)/4294967296;
+  };
+  const grassRand=(min,max)=>min+grassRandom()*(max-min);
+  const buildGrassBatches=[],buildGrassMeshes=[],buildGrassIslandStats=[];"""
+    if grass_function.count(grass_random_anchor) != 1:
+        raise SystemExit("No se encontró el inicializador único del constructor de hierba.")
+    grass_function = grass_function.replace(grass_random_anchor, grass_random_code, 1)
+    grass_island_seed_marker = "const island=land[islandIndex],baseWant=islandIndex===0?6500:(islandIndex<4?1050:520);"
+    grass_island_seed_replacement = """const island=land[islandIndex];
+   let grassIslandSeed=2166136261;const grassIslandName=String(island.name||islandIndex);
+   for(let seedIndex=0;seedIndex<grassIslandName.length;seedIndex++)grassIslandSeed=Math.imul(grassIslandSeed^grassIslandName.charCodeAt(seedIndex),16777619);
+   grassRandomState=(grassIslandSeed^Math.imul(islandIndex+1,0x9e3779b1))>>>0;
+   if(!grassRandomState)grassRandomState=0x6d2b79f5;
+   const baseWant=islandIndex===0?6500:(islandIndex<4?1050:520);"""
+    if grass_function.count(grass_island_seed_marker) != 1:
+        raise SystemExit("No se encontró el objetivo único de población de hierba por isla.")
+    grass_function = grass_function.replace(grass_island_seed_marker, grass_island_seed_replacement, 1)
+    grass_function = grass_function.replace("rand(", "grassRand(")
+    grass_function = grass_function.replace("Math.random()", "grassRandom()")
+    if "Math.random(" in grass_function or "rand(" in grass_function:
+        raise SystemExit("El constructor de hierba conserva una fuente de aleatoriedad no determinista.")
+    html = html[:grass_function_start] + grass_function + html[grass_function_end:]
+    
     grass_distance_marker = "const GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;"
     if html.count(grass_distance_marker) != 1:
         raise SystemExit("No se encontró el umbral único de recentrado de hierba.")
