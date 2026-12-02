@@ -30,8 +30,13 @@ assert.ok(buildSite.includes('village_guard_rescue_marker') &&
 assert.ok(buildSite.includes('garrison_route_relocation_marker') &&
   buildSite.includes('function repairBlockedIslandGarrisonStarts()') &&
   buildSite.includes('for(const village of villages){') &&
-  buildSite.includes('const routeableGuard=guards.find(candidate=>') &&
-  buildSite.includes('planNpcTestLandLoop({x:Number(p.x),z:Number(p.z)},islandIndex,.42).accepted') &&
+  buildSite.includes('function npcTestRouteStartCanMove(start,plan)') &&
+  buildSite.includes('tryLandMove(start.x,start.z,.42)') &&
+  buildSite.includes('const probe=Math.min(.0525,distance)') &&
+  buildSite.includes('npcTestRouteStartCanMove(start,planNpcTestLandLoop(start,islandIndex,.42))') &&
+  buildSite.includes('if(!npcTestRouteStartCanMove(candidate,plan))continue;') &&
+  buildSite.includes('const garrisonRouteStartRecovery=testModeEnabled?repairBlockedIslandGarrisonStarts():') &&
+  buildSite.includes('if(!npcTestRouteStartCanMove(start,plan)){') &&
   buildSite.includes('result.alreadyNavigable++') &&
   buildSite.includes('planNpcTestLandLoop(candidate,islandIndex,.42)') &&
   buildSite.includes('root.position.x=selected.x') &&
