@@ -4560,15 +4560,22 @@ void main(void){
  
 
  let activeBeachIslandIndex=-2;
+ let activeBeachIslandScanAt=-Infinity,activeBeachIslandScanX=NaN,activeBeachIslandScanZ=NaN,activeBeachIslandScanOnShip=null;
  function syncActiveBeachIsland(){
   const focus=onShip?ship.position:player.root.position;
   if(!focus||!Number.isFinite(focus.x)||!Number.isFinite(focus.z))return;
-  let nextIndex=-1,bestRatio=Infinity;
+  const now=performance.now(),moveX=focus.x-activeBeachIslandScanX,moveZ=focus.z-activeBeachIslandScanZ;
+  // Island selection drives coastal rebuilds, foam and reflections; a 10 Hz spatial check is enough.
+  // Large movement and ship/land transitions bypass the timer so coast changes are never missed.
+  if(activeBeachIslandIndex!==-2&&activeBeachIslandScanOnShip===onShip&&now-activeBeachIslandScanAt<100&&moveX*moveX+moveZ*moveZ<4)return;
+  let nextIndex=-1,bestRatioSquared=Infinity;
   for(let i=0;i<land.length;i++){
-   const island=land[i],ratio=Math.hypot(focus.x-island.x,focus.z-island.z)/island.r;
-   if(ratio<bestRatio){bestRatio=ratio;nextIndex=i;}
+   const island=land[i],dx=focus.x-island.x,dz=focus.z-island.z,ratioSquared=(dx*dx+dz*dz)/(island.r*island.r);
+   if(ratioSquared<bestRatioSquared){bestRatioSquared=ratioSquared;nextIndex=i;}
   }
-  if(bestRatio>(onShip?1.16:1.09))nextIndex=-1;
+  const boundary=onShip?1.16:1.09;
+  if(bestRatioSquared>boundary*boundary)nextIndex=-1;
+  activeBeachIslandScanAt=now;activeBeachIslandScanX=focus.x;activeBeachIslandScanZ=focus.z;activeBeachIslandScanOnShip=onShip;
   if(nextIndex===activeBeachIslandIndex)return;
   const previousIndex=activeBeachIslandIndex;
   activeBeachIslandIndex=nextIndex;
