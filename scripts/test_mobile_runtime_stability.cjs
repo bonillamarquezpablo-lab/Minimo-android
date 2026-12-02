@@ -78,6 +78,13 @@ assert.ok(source.includes('if(!onShip&&!playerAirborne&&recoverGroundActor(playe
 assert.ok(source.includes('groundRecovery:{...groundRecoveryDiagnostics'), 'Ground recovery search cost and retry counters must be included in runtime diagnostics.');
 assert.ok(source.includes('function updateWildlife(dt)'), 'Wildlife behavior must remain present.');
 assert.ok(source.includes('function update(dt){'), 'The full game world update must remain present.');
+assert.ok(source.includes('const PLAYER_GROUND_NORMAL_REFRESH_INTERVAL_MS=75;') &&
+  source.includes('const PLAYER_GROUND_NORMAL_REFRESH_DISTANCE_SQ=.32*.32;') &&
+  source.includes('function getPlayerGroundNormal(x,z){') &&
+  source.includes('else getPlayerGroundNormal(player.root.position.x,player.root.position.z);') &&
+  source.includes('const normal=getPlayerGroundNormal(player.root.position.x,player.root.position.z);') &&
+  source.includes('playerGroundNormalSampleFrame!==worldUpdateCount'),
+  'Player slope sampling must be time/distance bounded and reused between refreshes without changing per-frame grounding or collision.');
 assert.ok(source.includes('if(!sameIsland&&!grassStreamPromise)') && source.includes('if(sameIsland){grassSameIslandSkipCount++;return;}') && source.includes('grassStreamBuildCount++'), 'Full-island Quality ground cover must only rebuild when the active island changes, not when the player walks across it.');
 assert.ok(builder.includes('qualityGrassDensity'), 'The release must keep its full-density Quality grass field.');
 assert.ok(builder.includes('grassRandomState=0x6d2b79f5') &&
