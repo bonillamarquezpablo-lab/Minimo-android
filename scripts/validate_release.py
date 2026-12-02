@@ -1174,6 +1174,11 @@ def main() -> None:
         fail("La nueva mata de hierba debe conservar hojas adicionales y puntas afiladas con viento ponderado por altura.")
     if "const want=Math.max(1,Math.round(baseWant*(isPerformanceMode?performanceDensity:qualityGrassDensity)*areaFraction));" not in index_html:
         fail("El perfil Rendimiento debe conservar hierba instanciada con un presupuesto reducido, no desactivar el sistema.")
+    grass_start = index_html.find("async function createRealGrass(")
+    grass_end = index_html.find("async function streamActiveIslandGrass(", grass_start)
+    grass_runtime = index_html[grass_start:grass_end] if grass_start >= 0 and grass_end > grass_start else ""
+    if not grass_runtime or "const grassRandom=()=>{" not in grass_runtime or "grassRandomState=(grassIslandSeed^Math.imul(islandIndex+1,0x9e3779b1))>>>0;" not in grass_runtime or "Math.random(" in grass_runtime or "rand(" in grass_runtime:
+        fail("La distribución de hierba debe usar una semilla reproducible por isla; no se aceptan posiciones aleatorias distintas en cada arranque.")
     if "const grassLodLeafCounts=[leavesPerClump,Math.max(4,Math.floor(leavesPerClump*.42)),Math.max(2,Math.floor(leavesPerClump*.20))];" not in index_html or "const selectGrassLod=" not in index_html:
         fail("La hierba debe usar tres geometrías LOD por distancia sin eliminar posiciones.")
     if "batch.selectLod(batch.x,batch.z,viewFocus.x,viewFocus.z,batch.lod)" not in index_html or "batch.lodVertexData[nextLod].applyToMesh(batch.mesh)" not in index_html:
