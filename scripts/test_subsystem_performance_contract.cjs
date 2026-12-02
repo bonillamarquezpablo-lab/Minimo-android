@@ -8,6 +8,8 @@ const dialogue=fs.readFileSync('scripts/npc-dialogue-runtime.js','utf8');
 const recorder=fs.readFileSync('scripts/game-session-recorder.js','utf8');
 const validator=fs.readFileSync('scripts/validate_release.py','utf8');
 const gameHtml=fs.readFileSync('index.html','utf8');
+const serviceWorker=fs.readFileSync('sw.js','utf8');
+const populationSource=fs.readFileSync('scripts/npc-population-manager.js','utf8');
 const diagnosticsCore=fs.readFileSync('scripts/phase1-diagnostics-core.mjs','utf8');
 
 assert.ok(builder.includes('map_clock_pattern = r"let last=performance\\.now\\(\\),mapClock=0,progressClock=0,fpsHudTime=0,fpsHudFrames=0;"') &&
@@ -248,5 +250,20 @@ assert.ok(waterGpuShaderBlock.includes('nwS3Squared')&&waterGpuShaderBlock.inclu
   'Water crest powers must be reused for height, normal derivatives and vertex-color crest highlights.');
 
 
+assert.ok(populationSource.includes('function createPopulationManager') &&
+  populationSource.includes('queryRadius(x,z,radius,filter={})') &&
+  populationSource.includes('function shouldRun') &&
+  populationSource.includes('cellSizeMeters:cellSize'),
+  'The NPC population manager must provide stable zones, spatial-cell queries and independent scheduling lanes.');
+assert.ok(builder.includes('npc-population-manager.js') &&
+  gameHtml.includes('./scripts/npc-population-manager.js?v=0.7.0-population1') &&
+  serviceWorker.includes('./scripts/npc-population-manager.js?v=0.7.0-population1') &&
+  serviceWorker.includes('el-sin-nombre-shell-0.6.370-worldprep2'),
+  'The NPC population runtime must be validated, packaged, loaded before the game and available to offline shell caching.');
+assert.ok(gameHtml.includes("npcPopulationManager.queryRadius(oldX,oldZ,8,{kind:'enemy',islandIndex})") &&
+  gameHtml.includes("npcPopulationManager.shouldRun(entity,'visual',now,interval,tier<previousTier)") &&
+  gameHtml.includes("npcPopulationManager.shouldRun(e,'ai',npcAiNow,mobileAiInterval*1000,false)") &&
+  gameHtml.includes('window.__ELSN_NPC_POPULATION_SNAPSHOT__'),
+  'The game runtime must use local threat queries, staggered visual work and staggered constrained-device NPC updates with on-demand diagnostics.');
 assert.ok(diagnosticsCore.includes('preWorldMaintenanceMs'),'Phase 1 diagnostics must retain pre-world maintenance CPU cost.');
 console.log('SUBSYSTEM PERFORMANCE CONTRACT: PASS (world phases, pre-world maintenance, atmosphere, hearths, wildlife, NPC dialogue, CPU and GPU timing).');
