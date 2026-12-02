@@ -6677,40 +6677,42 @@ function getWorldPhaseTimingSnapshot(){
         raise SystemExit("No se encontró exactamente el bucle de actualización de fauna para inmovilizar temporalmente el movimiento durante la inspección.")
     runtime_source = runtime_source.replace(wildlife_capture_pin_marker, wildlife_capture_pin_replacement, 1)
 
-    # Recover village and island-garrison defenders with the same bounded terrain/collision
-    # recovery already used by enemies, camp guards and civilians. Without this, a guard
-    # spawned inside a tree/rock collider can remain permanently immobile on an otherwise
-    # valid island; the 13-island patrol exposed this on island 5.
+    # Validate every settlement defender (the four original villages plus nine island
+    # garrisons) with the exact same bidirectional terrain/collision path planner used by
+    # the patrol. A one-step "local exit" probe is insufficient: it can say the spawn is
+    # recoverable even when the real loop planner rejects all eight first edges.
     village_guard_rescue_marker = "  for(const guard of campGuards)if(guard.alive)rescueParts(guard.parts,.62);"
     village_guard_rescue_replacement = village_guard_rescue_marker + "\n  for(const village of villages)for(const guard of village.guards||[])if(guard.alive&&!guard.recruited&&!guard.surrendered)rescueParts(guard.parts,.62);"
     if runtime_source.count(village_guard_rescue_marker) != 1:
         raise SystemExit("No se encontró exactamente el punto de recuperación de guardias para incluir las guarniciones de las 13 islas.")
     runtime_source = runtime_source.replace(village_guard_rescue_marker, village_guard_rescue_replacement, 1)
 
-    # Ensure every island garrison begins on traversable ground. Some generated hill
-    # profiles/forest layouts leave a guard technically on land but with all immediate
-    # exits blocked; relocate only those affected guards to the nearest tested point on
-    # the same island, using the exact terrain/collision pathfinder used by gameplay.
+    # Cover all 13 settlements, not only the nine objects flagged islandGarrison.
+    # This counter is consumed by the patrol acceptance job and prevents a partial
+    # recovery pass from being mistaken for full 13-island coverage.
     garrison_route_relocation_marker = " const npcTestRouteRegistry=new Map();let npcTestRouteSequence=0;"
     garrison_route_relocation_replacement = """ function repairBlockedIslandGarrisonStarts(){
-  const result={checked:0,relocated:0,failed:[],moves:[]};
+  const result={checked:0,alreadyNavigable:0,relocated:0,failed:[],moves:[]};
   const radialFractions=[.18,.22,.26,.30,.34,.38,.42,.46,.50];
   const angleCount=24,maxPlanCandidates=24;
   for(const village of villages){
-   if(village?.islandGarrison!==true)continue;
    const islandIndex=Number.isInteger(village.landIndex)?village.landIndex:village.index;
-   const island=land[islandIndex],guard=(village.guards||[]).find(candidate=>candidate.alive&&!candidate.recruited&&!candidate.surrendered&&candidate.parts?.root?.parent===null);
-   if(!island||!guard)continue;
-   const root=guard.parts.root,start={x:Number(root.position.x),z:Number(root.position.z)};
+   const island=land[islandIndex],guards=(village.guards||[]).filter(candidate=>
+    candidate.alive&&!candidate.recruited&&!candidate.surrendered&&candidate.parts?.root?.parent===null&&
+    Number.isFinite(candidate.parts.root.position?.x)&&Number.isFinite(candidate.parts.root.position?.z));
+   if(!island||!guards.length)continue;
    result.checked++;
-   const startDirections=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
-   const hasLocalExit=startDirections.some(([dx,dz])=>{
-    const target={x:start.x+dx*.42,z:start.z+dz*.42};
-    return landIslandIndex(target.x,target.z)===islandIndex&&
-     tryLandSegment(start.x,start.z,target.x,target.z,.42)&&
-     tryLandSegment(target.x,target.z,start.x,start.z,.42);
+   // Match startNpcTestRoute: if any live defender already has a valid physical
+   // out-and-back route, preserve the original spawn and do not move the NPC.
+   const routeableGuard=guards.find(candidate=>{
+    const p=candidate.parts.root.position;
+    return planNpcTestLandLoop({x:Number(p.x),z:Number(p.z)},islandIndex,.42).accepted;
    });
-   if(hasLocalExit)continue;
+   if(routeableGuard){result.alreadyNavigable++;continue;}
+   // No defender in this settlement can complete the exact route contract.
+   // Repair only the first eligible guard; the same-island candidate itself must
+   // pass the full bidirectional planner before its spawn/home coordinates change.
+   const guard=guards[0],root=guard.parts.root,start={x:Number(root.position.x),z:Number(root.position.z)};
    const startAngle=Math.atan2(start.z-island.z,start.x-island.x),candidates=[];
    for(const fraction of radialFractions){
     for(let step=0;step<angleCount;step++){
