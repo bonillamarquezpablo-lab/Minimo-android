@@ -12461,7 +12461,7 @@ const playerGroundNormalCache=new B.Vector3(0,1,0);let playerGroundNormalCacheVa
 const PLAYER_GROUND_NORMAL_REFRESH_INTERVAL_MS=75;
 const PLAYER_GROUND_NORMAL_REFRESH_DISTANCE_SQ=.32*.32;
 let playerGroundNormalSampleX=NaN,playerGroundNormalSampleZ=NaN,playerGroundNormalSampleAt=0,playerGroundNormalSampleFrame=-1,playerGroundNormalUpdateFrame=0;
-let playerGroundNormalRefreshCount=0,playerGroundNormalReuseCount=0;
+let playerGroundNormalRefreshCount=0,playerGroundNormalRequestCount=0,playerGroundNormalReuseCount=0;
 function refreshPlayerGroundNormal(x,z){
  const step=.34,invStep=1/(step*2);
  const slopeX=(terrainSurfaceAt(x+step,z)-terrainSurfaceAt(x-step,z))*invStep;
@@ -12473,6 +12473,7 @@ function refreshPlayerGroundNormal(x,z){
  return playerGroundNormalCache;
 }
 function getPlayerGroundNormal(x,z){
+ playerGroundNormalRequestCount++;
  const dx=x-playerGroundNormalSampleX,dz=z-playerGroundNormalSampleZ;
  const moved=!Number.isFinite(dx)||!Number.isFinite(dz)||dx*dx+dz*dz>=PLAYER_GROUND_NORMAL_REFRESH_DISTANCE_SQ;
  const expired=performance.now()-playerGroundNormalSampleAt>=PLAYER_GROUND_NORMAL_REFRESH_INTERVAL_MS;
@@ -12483,7 +12484,7 @@ function getPlayerGroundNormal(x,z){
  return playerGroundNormalCache;
 }
 window.__ELSN_PLAYER_GROUND_NORMAL_DIAGNOSTICS__=()=>({
- refreshes:playerGroundNormalRefreshCount,reusedFrames:playerGroundNormalReuseCount,
+ requests:playerGroundNormalRequestCount,refreshes:playerGroundNormalRefreshCount,reuseRequests:playerGroundNormalReuseCount,
  refreshIntervalMs:PLAYER_GROUND_NORMAL_REFRESH_INTERVAL_MS,refreshDistanceMeters:Math.sqrt(PLAYER_GROUND_NORMAL_REFRESH_DISTANCE_SQ)
 });
 function update(dt){
