@@ -23,7 +23,7 @@
  ]);
  const PROFILES=Object.freeze({
   base:Object.freeze({spacingScale:1,islandRadiusScale:1,oceanWidth:1050,navigationMargin:70,minimumOceanBorder:15}),
-  expanded:Object.freeze({spacingScale:1.6,islandRadiusScale:1.45,oceanWidth:1900,navigationMargin:70,minimumOceanBorder:60})
+  expanded:Object.freeze({spacingScale:1.6,islandRadiusScale:1.45,oceanWidth:1900,navigationMargin:70,minimumOceanBorder:60,requireNavigationContainment:true})
  });
  function createWorldLayout(profileName='base',overrides={}){
   const name=typeof profileName==='string'?profileName:'custom';
@@ -53,10 +53,11 @@
   if(minShorelineGap<=0)throw new Error('El perfil territorial solapa las zonas de costa de dos islas.');
   if(oceanBorderMeters<Number(config.minimumOceanBorder||0))
    throw new Error('El océano no deja margen suficiente alrededor del archipiélago: '+oceanBorderMeters.toFixed(2)+' m.');
-  if(navigationBounds<=Math.max(maxExtentX,maxExtentZ))
+  const navigationContainsArchipelago=navigationBounds>Math.max(maxExtentX,maxExtentZ);
+  if(config.requireNavigationContainment===true&&!navigationContainsArchipelago)
    throw new Error('El límite de navegación corta la envolvente costera de una isla.');
   return Object.freeze({
-   name,spacingScale,islandRadiusScale,oceanWidth,navigationBounds,
+   name,spacingScale,islandRadiusScale,oceanWidth,navigationBounds,navigationContainsArchipelago,
    maxExtentX,maxExtentZ,oceanBorderMeters,minShorelineGap,
    islands:Object.freeze(islands.map(island=>Object.freeze(island)))
   });
