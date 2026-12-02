@@ -165,8 +165,10 @@ assert.ok(builder.includes('beachRenderDiagnostics'), 'Beach reports must inspec
 assert.ok(validator.includes('renderDiagnostics:beachRenderDiagnostics'), 'The packaged report must include beach render diagnostics.');
 assert.ok(validator.includes('elapsedUpdateLastMs:Number(beachUpdateLastMs.toFixed(3))'), 'The packaged report must label wall-clock beach duration separately.');
 
-assert.ok(builder.includes('grass_stream_replacement = "const grassIslandLimitSquared=onShip?4:1.09*1.09;const currentIsland=activeBeachIslandNearestRatioSquared<=grassIslandLimitSquared?activeBeachIslandNearestIndex:-1;"') &&
-  html.includes('activeBeachIslandNearestRatioSquared=bestRatioSquared;'),
+assert.ok(builder.includes('const grassIslandLimitSquared=onShip?4:1.1881;') &&
+  builder.includes('activeBeachIslandNearestRatioSquared<=grassIslandLimitSquared?activeBeachIslandNearestIndex:-1;') &&
+  html.includes('activeBeachIslandNearestRatioSquared=bestRatioSquared;') &&
+  !builder.includes('grass_stream_marker ='),
   'Destination-island grass prewarm must reuse the cached nearest island during a longer ship approach.');
 assert.ok(builder.includes('const centerX=island.x,centerZ=island.z;') && builder.includes('const radius=safeLandRadius;') && builder.includes('const areaFraction=1;'), 'Quality grass must cover the complete dry-land radius at the original per-area density.');
 const grassReplacementStart=builder.indexOf('grass_recenter_replacement = """');
