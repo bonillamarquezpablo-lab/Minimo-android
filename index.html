@@ -2935,8 +2935,9 @@ async function removeStrayDebugGeometry(targetScene){
  const shadowGrad=shadowCtx.createRadialGradient(64,64,5,64,64,62);shadowGrad.addColorStop(0,'rgba(3,7,8,.34)');shadowGrad.addColorStop(.45,'rgba(3,7,8,.21)');shadowGrad.addColorStop(1,'rgba(3,7,8,0)');shadowCtx.clearRect(0,0,128,128);shadowCtx.fillStyle=shadowGrad;shadowCtx.fillRect(0,0,128,128);shadowTexture.update(false);shadowTexture.hasAlpha=true;
  const shadowMaterial=new B.StandardMaterial('SoftShadowMaterial',scene);shadowMaterial.diffuseTexture=shadowTexture;shadowMaterial.opacityTexture=shadowTexture;shadowMaterial.useAlphaFromDiffuseTexture=true;shadowMaterial.disableLighting=true;shadowMaterial.backFaceCulling=false;shadowMaterial.specularColor=new B.Color3(0,0,0);shadowMaterial.transparencyMode=B.Material.MATERIAL_ALPHABLEND;shadowMaterial.disableDepthWrite=true;
  function attachContactShadow(root,name,radius=.9){const disc=B.MeshBuilder.CreateDisc(name,{radius,tessellation:28},scene);disc.parent=root;disc.rotation.x=-Math.PI/2;disc.position=v(0,.025,0);disc.material=shadowMaterial;disc.isPickable=false;return disc;}
- // El perfil base conserva exactamente el mapa actual; el perfil expandido está validado por contratos antes de activarse.
- const WORLD_LAYOUT_PROFILE='base';
+ // El perfil base mantiene compatibilidad; el ampliado se puede validar con ?world=expanded antes de convertirse en predeterminado.
+ const requestedWorldProfile=new URLSearchParams(location.search).get('world');
+ const WORLD_LAYOUT_PROFILE=requestedWorldProfile==='expanded'?'expanded':'base';
  const WORLD_LAYOUT=window.ELSN_WORLD_LAYOUT.createWorldLayout(WORLD_LAYOUT_PROFILE);
  const land=WORLD_LAYOUT.islands;
  const waterSubdivisions=isPerformanceMode?(isGalaxyA12NachoPerformance?32:(isConstrainedMobile?40:(isTouchDevice?160:112))):(isTouchDevice?(isConstrainedMobile?192:256):320);
@@ -6652,6 +6653,13 @@ void main(void){
   registerRoster(ambientBirds,'bird');
  }
  window.__ELSN_NPC_POPULATION_SNAPSHOT__=()=>npcPopulationManager?npcPopulationManager.getSnapshot():null;
+ window.__ELSN_WORLD_LAYOUT_SNAPSHOT__=()=>({
+  profile:WORLD_LAYOUT.name,islandCount:land.length,oceanWidth:WORLD_LAYOUT.oceanWidth,
+  navigationBounds:WORLD_LAYOUT.navigationBounds,navigationContainsArchipelago:WORLD_LAYOUT.navigationContainsArchipelago,
+  oceanBorderMeters:Number(WORLD_LAYOUT.oceanBorderMeters.toFixed(2)),
+  minimumShorelineGap:Number(WORLD_LAYOUT.minShorelineGap.toFixed(2)),
+  maximumExtent:{x:Number(WORLD_LAYOUT.maxExtentX.toFixed(2)),z:Number(WORLD_LAYOUT.maxExtentZ.toFixed(2))}
+ });
  function worldEntityVisualDue(entity,x,z){
   if(!entity)return true;
   const now=elapsed*1000;
