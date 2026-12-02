@@ -25,6 +25,16 @@ assert.ok(nearestResourceSource.includes("if(collisionGrid&&typeof collisionCell
   nearestResourceSource.includes('const x0=Math.floor((px-5)/COLLISION_CELL_SIZE)') &&
   nearestResourceSource.includes('distanceSquared<bestDistanceSquared'),
   'Resource interaction must query only nearby spatial-hash cells, preserve the 5 m radius and use squared distances.');
+const grassPlacementStart=gameHtml.indexOf('function grassPlacementBlocked(x,z){');
+const grassPlacementEnd=gameHtml.indexOf('for(let islandIndex=0;islandIndex<land.length;islandIndex++){',grassPlacementStart);
+const grassPlacementSource=grassPlacementStart>=0&&grassPlacementEnd>grassPlacementStart?gameHtml.slice(grassPlacementStart,grassPlacementEnd):'';
+assert.ok(gameHtml.includes("addGrassPlacement('trail',segment,") &&
+  gameHtml.includes("addGrassPlacement('settlement',point,") &&
+  grassPlacementSource.includes("entry.kind==='trail'") &&
+  grassPlacementSource.includes("entry.kind==='settlement'") &&
+  !grassPlacementSource.includes('isVegetationTrailClearance(x,z,1.35)') &&
+  !grassPlacementSource.includes('settlements.some('),
+  'Grass placement must use the existing spatial grid for trail and settlement clearances without rescanning every path or settlement for each candidate.');
 
 assert.ok(gameHtml.includes('activeBeachIslandScanAt=-Infinity') &&
   gameHtml.includes('now-activeBeachIslandScanAt<100&&moveX*moveX+moveZ*moveZ<4') &&
