@@ -285,8 +285,8 @@ def main() -> None:
         if marker not in index_html:
             fail("El juego no integra correctamente los diálogos ambientales: " + marker)
     brain_script_tags = (
-        '<script src="./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7"></script>',
-        '<script src="./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7" defer></script>',
+        '<script src="./scripts/npc-village-brain-core.js?v=0.7.0-villagebrain8"></script>',
+        '<script src="./scripts/npc-village-brain-core.js?v=0.7.0-villagebrain8" defer></script>',
     )
     if not any(tag in index_html for tag in brain_script_tags):
         fail("El juego debe cargar una sola copia versionada del cerebro NPC antes del runtime de campaña.")
