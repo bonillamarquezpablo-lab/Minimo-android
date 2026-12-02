@@ -8,6 +8,11 @@ import startupReadiness from './startup-readiness-core.cjs';
 const { isCompletedStartupSnapshot } = startupReadiness;
 
 const BASE_URL = process.env.PLAYER_TEST_URL || 'http://127.0.0.1:4174/';
+const PLAYER_TEST_WORLD = process.env.PLAYER_TEST_WORLD === 'expanded' ? 'expanded' : 'base';
+const TEST_URL = new URL(BASE_URL);
+TEST_URL.searchParams.set('playertest','1');
+TEST_URL.searchParams.set('debug','1');
+if(PLAYER_TEST_WORLD==='expanded')TEST_URL.searchParams.set('world','expanded');
 const MOBILE_PROFILE = process.env.PLAYER_TEST_MOBILE === '1';
 const SKIP_WARM_ONLINE_RESTART = process.env.PLAYER_TEST_SKIP_WARM_ONLINE_RESTART === '1';
 const OUT = path.resolve(process.env.PLAYER_TEST_ARTIFACT_DIR || 'artifacts/player-startup');
@@ -22,8 +27,9 @@ const STARTUP_PRESENTATION_TIMEOUT_MS = 60000;
 const manifest = {
   schema: 1,
   capturedAt: new Date().toISOString(),
-  url: BASE_URL + '?playertest=1&debug=1',
+  url: TEST_URL.href,
   renderer: null,
+  worldLayout: null,
   navigationMs: null,
   helperReadyMs: null,
   firstAttemptMs: null,
@@ -246,7 +252,7 @@ async function main() {
     attachPageDiagnostics(page);
 
     let stepStartedAt = performance.now();
-    await page.goto(BASE_URL + '?playertest=1&debug=1', {
+    await page.goto(TEST_URL.href, {
       waitUntil: 'domcontentloaded',
       timeout: 90000
     });
@@ -430,6 +436,12 @@ async function main() {
     }
 
     manifest.finalState = await page.evaluate(() => window.__ELSN_PLAYER_STARTUP_SMOKE__.state());
+    manifest.worldLayout = await page.evaluate(() => window.__ELSN_WORLD_LAYOUT_SNAPSHOT__?.() || null);
+    assert.ok(manifest.worldLayout, 'La configuración territorial activa no está disponible en el runtime.');
+    assert.equal(manifest.worldLayout.profile, PLAYER_TEST_WORLD, 'El runtime no activó el perfil territorial solicitado.');
+    assert.equal(manifest.worldLayout.islandCount, 13, 'El archipiélago debe conservar las trece islas.');
+    assert.ok(manifest.worldLayout.oceanBorderMeters >= (PLAYER_TEST_WORLD === 'expanded' ? 60 : 15),
+      'El océano no conserva el margen mínimo alrededor de las costas.');
     assert.equal(manifest.finalState.modelReady, true,
       'El GLB real del vikingo no quedó listo después de un reintento. Estado: ' +
       JSON.stringify(manifest.finalState));
@@ -1632,7 +1644,7 @@ async function main() {
       page.setDefaultTimeout(60000);
       page.setDefaultNavigationTimeout(90000);
       attachPageDiagnostics(page);
-      const warmNavigationResponse = await page.goto(BASE_URL + '?playertest=1&debug=1', {
+      const warmNavigationResponse = await page.goto(TEST_URL.href, {
         waitUntil: 'domcontentloaded',
         timeout: 90000
       });
@@ -1823,7 +1835,7 @@ async function main() {
       page.setDefaultTimeout(60000);
       page.setDefaultNavigationTimeout(90000);
       attachPageDiagnostics(page);
-      const offlineNavigationResponse = await page.goto(BASE_URL + '?playertest=1&debug=1', {
+      const offlineNavigationResponse = await page.goto(TEST_URL.href, {
         waitUntil: 'commit',
         timeout: 60000
       });
