@@ -6741,7 +6741,17 @@ function getWorldPhaseTimingSnapshot(){
     # This counter is consumed by the patrol acceptance job and prevents a partial
     # recovery pass from being mistaken for full 13-island coverage.
     garrison_route_relocation_marker = " const npcTestRouteRegistry=new Map();let npcTestRouteSequence=0;"
-    garrison_route_relocation_replacement = """ function repairBlockedIslandGarrisonStarts(){
+    garrison_route_relocation_replacement = """ function npcTestRouteStartCanMove(start,plan){
+  if(!start||!plan?.accepted||!Array.isArray(plan.waypoints)||!plan.waypoints.length)return false;
+  // Reject starts embedded in a prop collider and verify the first real 50 ms
+  // locomotion-sized step, not merely a longer planner edge.
+  if(!tryLandMove(start.x,start.z,.42))return false;
+  const first=plan.waypoints[0],dx=first.x-start.x,dz=first.z-start.z,distance=Math.hypot(dx,dz);
+  if(!Number.isFinite(distance)||distance<.02)return false;
+  const probe=Math.min(.0525,distance);
+  return tryLandMove(start.x+dx/distance*probe,start.z+dz/distance*probe,.42,start.x,start.z);
+ }
+ function repairBlockedIslandGarrisonStarts(){
   const result={checked:0,alreadyNavigable:0,relocated:0,failed:[],moves:[]};
   const radialFractions=[.18,.22,.26,.30,.34,.38,.42,.46,.50];
   const angleCount=24,maxPlanCandidates=24;
@@ -6755,8 +6765,8 @@ function getWorldPhaseTimingSnapshot(){
    // Match startNpcTestRoute: if any live defender already has a valid physical
    // out-and-back route, preserve the original spawn and do not move the NPC.
    const routeableGuard=guards.find(candidate=>{
-    const p=candidate.parts.root.position;
-    return planNpcTestLandLoop({x:Number(p.x),z:Number(p.z)},islandIndex,.42).accepted;
+    const p=candidate.parts.root.position,start={x:Number(p.x),z:Number(p.z)};
+    return npcTestRouteStartCanMove(start,planNpcTestLandLoop(start,islandIndex,.42));
    });
    if(routeableGuard){result.alreadyNavigable++;continue;}
    // No defender in this settlement can complete the exact route contract.
@@ -6781,7 +6791,7 @@ function getWorldPhaseTimingSnapshot(){
     if(plansTried>=maxPlanCandidates)break;
     plansTried++;
     const plan=planNpcTestLandLoop(candidate,islandIndex,.42);
-    if(!plan.accepted)continue;
+    if(!npcTestRouteStartCanMove(candidate,plan))continue;
     selected={...candidate,plan};
     break;
    }
@@ -6799,12 +6809,27 @@ function getWorldPhaseTimingSnapshot(){
   result.completedAt=performance.now();
   return result;
  }
- const garrisonRouteStartRecovery=repairBlockedIslandGarrisonStarts();
- if(new URLSearchParams(location.search).get('test')==='1')window.__ELSN_GARRISON_ROUTE_RECOVERY__=garrisonRouteStartRecovery;
+ const garrisonRouteStartRecovery=testModeEnabled?repairBlockedIslandGarrisonStarts():
+  {checked:0,alreadyNavigable:0,relocated:0,failed:[],moves:[],skipped:true,completedAt:performance.now()};
+ if(testModeEnabled)window.__ELSN_GARRISON_ROUTE_RECOVERY__=garrisonRouteStartRecovery;
  const npcTestRouteRegistry=new Map();let npcTestRouteSequence=0;""";
     if runtime_source.count(garrison_route_relocation_marker) != 1:
         raise SystemExit("No se encontró exactamente el anclaje del registro de rutas para ubicar las reparaciones de guarnición.")
     runtime_source = runtime_source.replace(garrison_route_relocation_marker, garrison_route_relocation_replacement, 1)
+
+    # A route is only accepted when the exact first physical step is executable.
+    route_start_marker = """   const plan=planNpcTestLandLoop(start,index,.42);
+   if(!plan.accepted){"""
+    route_start_replacement = """   const plan=planNpcTestLandLoop(start,index,.42);
+   if(!npcTestRouteStartCanMove(start,plan)){
+    attempts.push({npcId:String(guard.parts.name||''),start,actualIslandIndex,startOnLand,
+     reason:'El inicio no permite ejecutar el primer paso físico de la ruta.',planner:plan.diagnostics});
+    continue;
+   }
+   if(!plan.accepted){"""
+    if runtime_source.count(route_start_marker) != 1:
+        raise SystemExit("No se encontró exactamente el punto de validación de la ruta NPC.")
+    runtime_source = runtime_source.replace(route_start_marker, route_start_replacement, 1)
 
 
     # 0.6.370: turn monolithic startup work into frame-budgeted slices without
