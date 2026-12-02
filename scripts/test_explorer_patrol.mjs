@@ -61,6 +61,12 @@ assert.match(patrol, /Number\(route\.completedWaypoints\) >= 4/);
 assert.match(patrol, /route\?\.accepted === true/);
 assert.match(physicalRouteLoop, /await delay\(80\)/);
 assert.ok(gameHtml.includes('blockedTicks:route.blockedTicks,enemyAiTicks:update.enemyAiTicks'));
+assert.ok(gameHtml.includes("function finishNpcTestRoute(guard,route,status,reason=null)") &&
+  gameHtml.includes("route.finalPosition={x:Number(finishPosition.x),z:Number(finishPosition.z)};") &&
+  gameHtml.includes("route.finalDisplacementMeters=Number(Math.hypot(finishPosition.x-route.start.x,finishPosition.z-route.start.z).toFixed(3));") &&
+  gameHtml.includes("finalDisplacementMeters:route.finalDisplacementMeters??Number(Math.hypot(finalPosition.x-route.start.x,finalPosition.z-route.start.z).toFixed(3))") &&
+  gameHtml.includes("currentDisplacementMeters:Number(Math.hypot(p.x-route.start.x,p.z-route.start.z).toFixed(3))"),
+  "Patrol acceptance must snapshot the endpoint before restoring normal NPC AI and report live post-finish drift separately.");
 assert.ok(gameHtml.includes("function planNpcTestLandLoop(start,islandIndex,radius=.42)") &&
   gameHtml.includes("const cell=.42,maxRadius=2.94,maxNodes=260,minDistance=1.05;") &&
   gameHtml.includes("tryLandSegment(current.x,current.z,x,z,radius)") &&
