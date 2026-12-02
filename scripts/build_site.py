@@ -2049,10 +2049,10 @@ function setLoadingProgress(value,label){
     # Prepare the destination island's grass while the player is still approaching by ship.
     # The previous condition forcibly unloaded every grass batch on boarding, then started
     # procedural generation only after disembarkation; that produced an obvious bare-ground delay.
-    grass_stream_marker = "if(onShip||bestRatio>1.09)currentIsland=-1;"
-    grass_stream_replacement = "if(bestRatio>(onShip?2.0:1.09))currentIsland=-1;"
+    grass_stream_marker = "const currentIsland=onShip?-1:(activeBeachIslandIndex>=0?activeBeachIslandIndex:-1);"
+    grass_stream_replacement = "const grassIslandLimitSquared=onShip?4:1.09*1.09;const currentIsland=activeBeachIslandNearestRatioSquared<=grassIslandLimitSquared?activeBeachIslandNearestIndex:-1;"
     if html.count(grass_stream_marker) != 1:
-        raise SystemExit("No se encontró la condición única de descarga de hierba al embarcar.")
+        raise SystemExit("No se encontró el selector de hierba basado en la isla costera cacheada.")
     html = html.replace(grass_stream_marker, grass_stream_replacement, 1)
     # 0.6.352: Quality grass is a persistent full-island field, not a 92 m player-centred patch.
     # Build each island around its stable centre and keep its original per-area density.
