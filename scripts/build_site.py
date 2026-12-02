@@ -3347,7 +3347,7 @@ function updateWildlife(dt){
     shutil.copy2(session_recorder_source, session_recorder_target)
 
     # Player-facing ambient dialogue is isolated from Inspector specialist identities.
-    for script_name in ("npc-village-brain-core.js", "npc-dialogue-core.js", "npc-dialogue-runtime.js"):
+    for script_name in ("npc-population-manager.js", "npc-village-brain-core.js", "npc-dialogue-core.js", "npc-dialogue-runtime.js"):
         script_source = ROOT / "scripts" / script_name
         if not script_source.is_file():
             raise SystemExit(f"Falta el módulo de diálogos NPC: {script_name}")
