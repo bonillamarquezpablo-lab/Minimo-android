@@ -278,6 +278,7 @@ assert.ok(gameHtml.includes("npcPopulationManager.queryRadius(oldX,oldZ,8,{kind:
   gameHtml.includes("npcPopulationManager.shouldRun(e,'ai',npcAiNow,mobileAiInterval*1000,false)") &&
   gameHtml.includes("npcPopulationManager.aiIntervalMs(e)") &&
   gameHtml.includes("npcPopulationManager.shouldRun(e,'remote-island-ai',npcAiNow,interval,false)") &&
+  gameHtml.includes('window.__ELSN_WORLD_LAYOUT_SNAPSHOT__') &&
   gameHtml.includes("enemyIslandIndex!==enemyPlayerIslandIndex") &&
   gameHtml.includes("e.__npcTestRouteActive!==true") &&
   gameHtml.includes('window.__ELSN_NPC_POPULATION_SNAPSHOT__'),
