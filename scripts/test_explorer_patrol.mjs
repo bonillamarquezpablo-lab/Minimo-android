@@ -15,6 +15,13 @@ const buildSite = fs.readFileSync('scripts/build_site.py', 'utf8');
 const startupGuard = fs.readFileSync('scripts/test_startup_guard.cjs', 'utf8');
 
 assert.match(patrol, /\?test=1/);
+assert.match(patrol,/PATROL_TEST_WORLD/,'The patrol must select the exact requested world profile.');
+assert.match(patrol,/TEST_URL\.search/,'The report must preserve the world-profile query used by the patrol.');
+assert.match(patrol,/world: \{ layout: null/,'The patrol report must reserve a field for the exact world-layout snapshot.');
+assert.ok(patrol.includes('report.world.layout = await page.evaluate(() => window.__ELSN_WORLD_LAYOUT_SNAPSHOT__?.() || null)') &&
+  patrol.includes("report.world.layout.profile!==PATROL_TEST_WORLD") &&
+  patrol.includes("report.world.layout.islandCount!==13"),
+  'The patrol must verify the live expanded profile and all 13 islands before starting route acceptance.');
 assert.match(patrol, /window\.__ELSN_TEST__/);
 assert.match(patrol, /api\.setCamera\(camera\)/);
 assert.doesNotMatch(patrol, /api\.render\(\)/, 'Camera-only observations must not force full-scene renders that distort frame telemetry.');
