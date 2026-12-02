@@ -2052,7 +2052,7 @@ function setLoadingProgress(value,label){
     # PRNG keeps patrols and before/after captures comparable; Math.random() in
     # the previous implementation changed the grass layout on every restart.
     grass_function_start_marker = "async function createRealGrass(onlyIslandIndex=null,focusX=null,focusZ=null,staging=false){"
-    grass_function_end_marker = "\\n async function streamActiveIslandGrass(index,focusX,focusZ){"
+    grass_function_end_marker = "\n async function streamActiveIslandGrass(index,focusX,focusZ){"
     grass_function_start = html.find(grass_function_start_marker)
     grass_function_end = html.find(grass_function_end_marker, grass_function_start)
     if grass_function_start < 0 or grass_function_end <= grass_function_start:
