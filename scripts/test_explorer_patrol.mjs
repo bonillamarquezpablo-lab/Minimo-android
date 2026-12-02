@@ -113,8 +113,8 @@ assert.ok(gameHtml.includes("groundDynamics:GroundDynamics.counts()") &&
   gameHtml.includes("grassByIsland:land.map") &&
   gameHtml.includes("drawCalls:Number(engine&&engine._drawCalls&&engine._drawCalls.current)||0"),
   "Test-only diagnostics must expose read-only wet-footstep, shoreline-step, draw-call and per-island grass measurements without creating Inspector UI.");
-assert.match(patrol, /No se observaron pisadas húmedas/);
-assert.match(patrol, /no se ha simulado locomoción/);
+assert.match(patrol, /La patrulla no mueve al jugador/);
+assert.match(patrol, /const eiraNotes = wetSteps === 0/);
 assert.match(patrol, /document\.body\.classList\.contains\('boot-failed'\)/);
 assert.match(patrol, /audioNetwork/);
 assert.match(patrol, /requestfailed/);
