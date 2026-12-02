@@ -7,6 +7,7 @@ on:
   # are caught before a candidate can be merged or published.
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'index.html'
       - 'scripts/build_site.py'
