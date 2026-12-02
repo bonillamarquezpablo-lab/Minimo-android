@@ -15,6 +15,11 @@ assert.ok(serviceWorker.includes('"./assets/vendor/babylon.js"') &&
   serviceWorker.includes('"./assets/vendor/babylonjs.loaders.min.js"') &&
   serviceWorker.includes('"./assets/vendor/meshopt_decoder.js"'),
   'The offline shell must precache Babylon core, glTF loader and meshopt.');
+assert.ok(serviceWorker.includes('"./scripts/world-layout-config.js?v=0.7.0-layout1"') &&
+  serviceWorker.includes('"./scripts/npc-population-manager.js?v=0.7.0-population1"') &&
+  serviceWorker.includes('url.pathname.endsWith("/scripts/world-layout-config.js")') &&
+  serviceWorker.includes('url.pathname.endsWith("/scripts/npc-population-manager.js")'),
+  'The offline shell must precache and serve the world layout and NPC population runtime modules from the shell cache.');
 assert.ok(serviceWorker.includes('"./scripts/npc-dialogue-core.js"') &&
   serviceWorker.includes('"./scripts/npc-dialogue-runtime.js"') &&
   serviceWorker.includes('url.pathname.endsWith("/scripts/npc-dialogue-core.js")') &&
