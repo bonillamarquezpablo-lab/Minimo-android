@@ -3,6 +3,10 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 
 const BASE_URL = process.env.PATROL_TEST_URL || 'http://127.0.0.1:4175/';
+const PATROL_TEST_WORLD = process.env.PATROL_TEST_WORLD === 'expanded' ? 'expanded' : 'base';
+const TEST_URL = new URL(BASE_URL);
+TEST_URL.searchParams.set('test','1');
+if(PATROL_TEST_WORLD==='expanded')TEST_URL.searchParams.set('world','expanded');
 const OUT = path.resolve('artifacts/explorer-patrol/report.json');
 const RUN_ID = process.env.GITHUB_RUN_ID || null;
 const RUN_URL = RUN_ID && process.env.GITHUB_SERVER_URL && process.env.GITHUB_REPOSITORY
@@ -17,9 +21,9 @@ const report = {
   finishedAt: null,
   build: null,
   renderer: 'Chromium headless + ANGLE SwiftShader',
-  query: '?test=1',
+  query: TEST_URL.search,
   run: { id: RUN_ID, url: RUN_URL, branch: process.env.GITHUB_REF_NAME || null, sha: process.env.GITHUB_SHA || null },
-  world: { expectedIslands: 13, observedIslands: 0, visitedIslands: 0, observationMode: 'camera-observation', physicalRouteMode: 'real-guard-local-out-and-back-sequential', physicalRouteSupported: false, physicalRouteTested: false, physicalRouteComplete: false, physicalRoutes: [], islands: [] },
+  world: { layout: null, expectedIslands: 13, observedIslands: 0, visitedIslands: 0, observationMode: 'camera-observation', physicalRouteMode: 'real-guard-local-out-and-back-sequential', physicalRouteSupported: false, physicalRouteTested: false, physicalRouteComplete: false, physicalRoutes: [], islands: [] },
   startup: null,
   gameplay: null,
   audioNetwork: { requests: [], responses: [], failures: [] },
@@ -232,7 +236,7 @@ function physicalNpcRoutePassed(route) {
 }
 
 async function startGame(page) {
-  await page.goto(BASE_URL + '?test=1', { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await page.goto(TEST_URL.href, { waitUntil: 'domcontentloaded', timeout: 90000 });
   const audioGate = page.locator('#audioGateStart');
   if (await audioGate.isVisible().catch(() => false)) await audioGate.click({ timeout: 30000 });
   await page.locator('#chooseQuality').waitFor({ state: 'visible', timeout: 60000 });
@@ -498,6 +502,13 @@ async function main() {
     page.on('pageerror', error => report.pageErrors.push(String(error?.stack || error)));
     page.on('console', message => { if (message.type() === 'error') report.consoleErrors.push(message.text()); });
     await startGame(page);
+    report.world.layout = await page.evaluate(() => window.__ELSN_WORLD_LAYOUT_SNAPSHOT__?.() || null);
+    if(!report.world.layout ||
+       report.world.layout.profile!==PATROL_TEST_WORLD ||
+       report.world.layout.islandCount!==13 ||
+       report.world.layout.oceanBorderMeters<(PATROL_TEST_WORLD==='expanded'?60:15)){
+      throw new Error('La configuración territorial activa no cumple el perfil y los márgenes solicitados: '+JSON.stringify(report.world.layout));
+    }
     const boot = await readGameBoot(page);
     report.build = boot.build;
     report.world.garrisonRouteRecovery = boot.garrisonRouteRecovery;
