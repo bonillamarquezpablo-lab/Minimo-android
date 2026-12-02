@@ -1572,6 +1572,7 @@ body.game-running #loading{display:none!important;visibility:hidden!important;op
 <script src="./scripts/npc-village-brain-core.js?v=0.7.0-villagebrain8"></script>
 <script src="./scripts/npc-population-manager.js?v=0.7.0-population1"></script>
 <script src="./scripts/world-layout-config.js?v=0.7.0-layout1"></script>
+<script src="./scripts/world-save-migrator.js?v=0.7.0-savemig1"></script>
 <script>
 (function(){
 "use strict";
@@ -11939,7 +11940,7 @@ function updateHUD(){
  function saveGame(silent=false){
   try{
    const pos=playerPos();
-   const data={version:1,saveSlot:activeSaveKey,guestMode:SHARE_NEW_GAME,savedAt:Date.now(),playerName,chapterStage,sprintMissionMeters,sprintMissionDone,health,stamina,healCooldown,woodCount,stoneCount,kills,captured,weaponLevel,equippedWeapon,unlockedWeapons:[...unlockedWeapons],islandInvasion:snapshotIslandInvasion(),
+   const data={version:1,worldProfile:WORLD_LAYOUT_PROFILE,saveSlot:activeSaveKey,guestMode:SHARE_NEW_GAME,savedAt:Date.now(),playerName,chapterStage,sprintMissionMeters,sprintMissionDone,health,stamina,healCooldown,woodCount,stoneCount,kills,captured,weaponLevel,equippedWeapon,unlockedWeapons:[...unlockedWeapons],islandInvasion:snapshotIslandInvasion(),
     player:{x:pos.x,z:pos.z,yaw},checkpoint:{x:lastSafePosition.x,z:lastSafePosition.z},onShip,ship:{x:ship.position.x,z:ship.position.z,yaw:ship.rotation.y,hp:boatHp,max:boatMax,level:boatLevel},
     history:sagaHistory.slice(-30),discoveredIslands:discoveredIslands.slice(),navalDefensePhaseUnlocked,villages:villages.map(vl=>({claimed:vl.claimed,guards:vl.guards.map(g=>({alive:g.alive,hp:g.hp,surrendered:!!g.surrendered,recruited:!!g.recruited}))})),
     survivorRecruits:companions.map(a=>a.villageIndex),
@@ -11957,7 +11958,12 @@ function updateHUD(){
   let raw;try{raw=localStorage.getItem(activeSaveKey);}catch(err){console.warn('No se puede leer el guardado',err);return false;}
   if(!raw)return false;
   try{
-   const d=JSON.parse(raw);if(!d||d.version!==1)throw new Error('Versión de partida no compatible.');if(d.saveSlot&&d.saveSlot!==activeSaveKey){console.warn('Guardado de otro perfil descartado:',{expected:activeSaveKey,received:d.saveSlot});return false;}if(SHARE_NEW_GAME&&d.guestMode===false){console.warn('Guardado de campaña principal rechazado en modo invitado.');return false;}if(!playerIdentityChosen&&typeof d.playerName==='string')playerName=d.playerName;updatePlayerIdentityHud();
+   let d=JSON.parse(raw);if(!d||d.version!==1)throw new Error('Versión de partida no compatible.');if(d.saveSlot&&d.saveSlot!==activeSaveKey){console.warn('Guardado de otro perfil descartado:',{expected:activeSaveKey,received:d.saveSlot});return false;}if(SHARE_NEW_GAME&&d.guestMode===false){console.warn('Guardado de campaña principal rechazado en modo invitado.');return false;}
+   const sourceWorldProfile=d.worldProfile==='expanded'?'expanded':'base';
+   const worldSaveMigration=window.ELSN_WORLD_SAVE_MIGRATOR.migrateCampaignSave(d,sourceWorldProfile,WORLD_LAYOUT_PROFILE,window.ELSN_WORLD_LAYOUT);
+   d=worldSaveMigration.data;
+   if(worldSaveMigration.changed)console.info('Partida migrada al perfil territorial activo',{from:worldSaveMigration.sourceProfile,to:worldSaveMigration.targetProfile,globalScale:worldSaveMigration.globalScale,localIslandMigrations:worldSaveMigration.localIslandMigrations});
+   if(!playerIdentityChosen&&typeof d.playerName==='string')playerName=d.playerName;updatePlayerIdentityHud();
    // Los guardados anteriores no se reinician ni se obligan a repetir el capítulo inicial.
    chapterStage=Number.isFinite(Number(d.chapterStage))?Math.max(0,Math.min(4,Number(d.chapterStage))):4;
    const num=(x,fallback,min,max)=>Number.isFinite(Number(x))?Math.max(min,Math.min(max,Number(x))):fallback;
@@ -11973,8 +11979,8 @@ function updateHUD(){
     ['club','axe','sword','spear','pickaxe'].forEach(type=>unlockedWeapons.add(type));
    }
    equippedWeapon=validWeapon.includes(d.equippedWeapon)&&unlockedWeapons.has(d.equippedWeapon)?d.equippedWeapon:'club';
-   if(d.ship){ship.position.x=num(d.ship.x,-70.5,-450,450);ship.position.z=num(d.ship.z,9.5,-450,450);ship.rotation.y=num(d.ship.yaw,0,-Math.PI*20,Math.PI*20);boatHp=num(d.ship.hp,100,0,250);boatMax=num(d.ship.max,100,100,250);boatLevel=num(d.ship.level,0,0,3);}
-   if(d.player){const x=num(d.player.x,-47,-450,450),z=num(d.player.z,8,-450,450);yaw=num(d.player.yaw,0,-Math.PI*20,Math.PI*20);cameraYaw=yaw;playerAirborne=false;playerVerticalVelocity=0;player.root.parent=null;onShip=false;if(d.onShip===true){player.root.parent=ship;player.root.position=v(0,1.005,-2.75);player.root.rotation.set(0,0,0);if(realPlayerModelPivot)realPlayerModelPivot.position.y=0;onShip=true;}else{
+   if(d.ship){ship.position.x=num(d.ship.x,-70.5,-WORLD_LAYOUT.navigationBounds,WORLD_LAYOUT.navigationBounds);ship.position.z=num(d.ship.z,9.5,-WORLD_LAYOUT.navigationBounds,WORLD_LAYOUT.navigationBounds);ship.rotation.y=num(d.ship.yaw,0,-Math.PI*20,Math.PI*20);boatHp=num(d.ship.hp,100,0,250);boatMax=num(d.ship.max,100,100,250);boatLevel=num(d.ship.level,0,0,3);}
+   if(d.player){const x=num(d.player.x,-47,-WORLD_LAYOUT.navigationBounds,WORLD_LAYOUT.navigationBounds),z=num(d.player.z,8,-WORLD_LAYOUT.navigationBounds,WORLD_LAYOUT.navigationBounds);yaw=num(d.player.yaw,0,-Math.PI*20,Math.PI*20);cameraYaw=yaw;playerAirborne=false;playerVerticalVelocity=0;player.root.parent=null;onShip=false;if(d.onShip===true){player.root.parent=ship;player.root.position=v(0,1.005,-2.75);player.root.rotation.set(0,0,0);if(realPlayerModelPivot)realPlayerModelPivot.position.y=0;onShip=true;}else{
     let safe=null;
     if(tryLandMove(x,z,.70))safe={x,z};
     else safe=nearestSafeLandPoint(x,z,.70);
@@ -11983,7 +11989,7 @@ function updateHUD(){
      playerGroundYFiltered=player.root.position.y;cameraTargetSmoothed=null;
     }
    }}
-   if(d.checkpoint){const cx=num(d.checkpoint.x,player.root.position.x,-450,450),cz=num(d.checkpoint.z,player.root.position.z,-450,450);if(tryLandMove(cx,cz,.70))lastSafePosition=v(cx,terrainSurfaceAt(cx,cz)+(realPlayerReady?REAL_PLAYER_ROOT_GROUND_OFFSET:.08),cz);else{const safeCheckpoint=nearestSafeLandPoint(cx,cz,.70);lastSafePosition=safeCheckpoint?v(safeCheckpoint.x,terrainSurfaceAt(safeCheckpoint.x,safeCheckpoint.z)+(realPlayerReady?REAL_PLAYER_ROOT_GROUND_OFFSET:.08),safeCheckpoint.z):player.root.position.clone();}}else lastSafePosition=player.root.position.clone();
+   if(d.checkpoint){const cx=num(d.checkpoint.x,player.root.position.x,-WORLD_LAYOUT.navigationBounds,WORLD_LAYOUT.navigationBounds),cz=num(d.checkpoint.z,player.root.position.z,-WORLD_LAYOUT.navigationBounds,WORLD_LAYOUT.navigationBounds);if(tryLandMove(cx,cz,.70))lastSafePosition=v(cx,terrainSurfaceAt(cx,cz)+(realPlayerReady?REAL_PLAYER_ROOT_GROUND_OFFSET:.08),cz);else{const safeCheckpoint=nearestSafeLandPoint(cx,cz,.70);lastSafePosition=safeCheckpoint?v(safeCheckpoint.x,terrainSurfaceAt(safeCheckpoint.x,safeCheckpoint.z)+(realPlayerReady?REAL_PLAYER_ROOT_GROUND_OFFSET:.08),safeCheckpoint.z):player.root.position.clone();}}else lastSafePosition=player.root.position.clone();
    discoveredIslands.fill(false);discoveredIslands[0]=true;
    if(Array.isArray(d.discoveredIslands))d.discoveredIslands.forEach((seen,i)=>{if(i<discoveredIslands.length)discoveredIslands[i]=!!seen;});
    navalDefensePhaseUnlocked=!!d.navalDefensePhaseUnlocked;
@@ -11992,13 +11998,14 @@ function updateHUD(){
    if(Array.isArray(d.villages))d.villages.forEach((saved,i)=>{const vl=villages[i];if(!vl||!saved)return;if(Array.isArray(saved.guards))saved.guards.forEach((g,j)=>{const guard=vl.guards[j];if(!guard||!g)return;guard.hp=num(g.hp,100,0,100);if(g.alive===false||guard.hp<=0){guard.alive=false;guard.parts.alive=false;guard.state='dead';guard.parts.root.setEnabled(false);guard.healthBack.setEnabled(false);guard.healthMesh.setEnabled(false);}else if(g.surrendered||g.recruited)surrenderGuard(guard,true);});if(saved.claimed){claimVillage(vl,true);discoveredIslands[Number.isInteger(vl.landIndex)?vl.landIndex:i]=true;}});
    if(Array.isArray(d.survivorRecruits))d.survivorRecruits.forEach(i=>{const vl=villages.find(v=>v.index===Number(i));if(vl&&vl.claimed)recruitGuard(vl,true);});
    if(d.structures&&d.structures.starterShelter&&d.structures.starterShelter.built)buildPlayerShelter(true,d.structures.starterShelter);
-   if(Array.isArray(d.ships))d.ships.forEach((saved,i)=>{const e=enemyShips[i];if(!e||!saved)return;e.hp=num(saved.hp,e.maxHp,0,e.maxHp);e.sunk=!!saved.sunk;e.root.position.x=num(saved.x,e.root.position.x,-450,450);e.root.position.z=num(saved.z,e.root.position.z,-450,450);e.root.rotation.y=num(saved.yaw,e.root.rotation.y,-Math.PI*20,Math.PI*20);e.root.setEnabled(!e.sunk);e.bar.setEnabled(!e.sunk);e.back.setEnabled(!e.sunk);e.bar.scaling.x=Math.max(.01,e.hp/e.maxHp);});
+   if(Array.isArray(d.ships))d.ships.forEach((saved,i)=>{const e=enemyShips[i];if(!e||!saved)return;e.hp=num(saved.hp,e.maxHp,0,e.maxHp);e.sunk=!!saved.sunk;e.root.position.x=num(saved.x,e.root.position.x,-WORLD_LAYOUT.navigationBounds,WORLD_LAYOUT.navigationBounds);e.root.position.z=num(saved.z,e.root.position.z,-WORLD_LAYOUT.navigationBounds,WORLD_LAYOUT.navigationBounds);e.root.rotation.y=num(saved.yaw,e.root.rotation.y,-Math.PI*20,Math.PI*20);e.root.setEnabled(!e.sunk);e.bar.setEnabled(!e.sunk);e.back.setEnabled(!e.sunk);e.bar.scaling.x=Math.max(.01,e.hp/e.maxHp);});
     restoreIslandInvasion(d.islandInvasion);
    if(Array.isArray(d.trees))d.trees.forEach((alive,i)=>{const tree=trees[i];if(!tree)return;tree.hp=Array.isArray(d.treeHp)?num(d.treeHp[i],alive===false?0:tree.hp,0,3):(alive===false?0:tree.hp);if(alive===false||tree.hp<=0){tree.alive=false;tree.root.setEnabled(false);createTreeStump(tree,i);}});
    if(Array.isArray(d.rocks))d.rocks.forEach((alive,i)=>{const rock=rocks[i];if(!rock)return;rock.hp=Array.isArray(d.rockHp)?num(d.rockHp[i],alive===false?0:rock.hp,0,3):(alive===false?0:rock.hp);if(alive===false||rock.hp<=0){rock.alive=false;rock.meshes.forEach(m=>m.setEnabled(false));}});
    updateHUD();updateWeaponPanel();updateProgressPanel();
    const when=new Date(Number(d.savedAt)||Date.now()).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
    document.getElementById('saveTimeLabel').textContent='Partida recuperada: '+when+'.';
+   if(worldSaveMigration.changed&&!saveGame(true))console.warn('La partida se migró en memoria, pero no se pudo persistir el nuevo perfil territorial.');
    msg('Partida recuperada. Tu conquista y tu tripulación siguen donde las dejaste.');return true;
   }catch(err){console.error('El guardado no se pudo restaurar',err);msg('El guardado está dañado o no es compatible. Se inicia una partida nueva.');return false;}
  }
