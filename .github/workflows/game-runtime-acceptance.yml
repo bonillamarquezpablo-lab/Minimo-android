@@ -98,6 +98,7 @@ jobs:
       - name: Launch the game, enter a real session and test Service Worker offline restart
         env:
           PLAYER_TEST_URL: https://localhost:4175/
+          PLAYER_TEST_WORLD: expanded
         run: node scripts/player-startup-smoke.mjs
 
       - name: Upload runtime evidence, screenshots and server logs
