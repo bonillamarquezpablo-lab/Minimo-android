@@ -63,7 +63,7 @@ assert.ok(gameHtml.includes("function planNpcTestLandLoop(start,islandIndex,radi
   gameHtml.includes("route.timeDebt=Math.min(3") &&
   gameHtml.includes("while(route.status==='running'&&route.timeDebt>=.005&&substeps<60)") &&
   gameHtml.includes("route.simulationSubsteps+=substeps") &&
-  gameHtml.includes("if(distance<.06){") && gameHtml.includes("Math.hypot(root.position.x-route.start.x,root.position.z-route.start.z)<=.10"),
+  gameHtml.includes("if(distance<.12){") && gameHtml.includes("Math.hypot(root.position.x-route.start.x,root.position.z-route.start.z)<=.10"),
   "Physical NPC routes must use bounded bidirectional terrain/collision pathfinding, try every live defender, and reconcile slow CI frames in bounded physics substeps.");
 assert.ok(gameHtml.includes("const directClear=tryLandSegment(current.x,current.z,x,z,radius)&&") &&
   gameHtml.includes("resolveLandStep(current.x,current.z,direction[0]*cell,direction[1]*cell,radius)") &&
@@ -89,7 +89,7 @@ assert.match(patrol, /maximumFootingGapMeters/);
 assert.match(patrol, /maximumSupportPointGapMeters/);
 assert.match(patrol, /supportPoints\.map\(\(point, index\)/);
 assert.doesNotMatch(patrol, /findMetric\(row, \['maximumBaseGapMeters'/, 'An arbitrary nested gapMeters value must never be promoted to a structural failure.');
-assert.match(patrol, /El p95 de .*SwiftShader/);
+assert.match(patrol, /SwiftShader p95 as labelled CI evidence/);
 assert.doesNotMatch(patrol, /p95 !== null && p95 > \(1000 \/ 60\)/, 'SwiftShader timing must not be reported as physical mobile GPU performance.');
 
 assert.match(patrol, /movementSupported/);
