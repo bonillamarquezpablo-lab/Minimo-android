@@ -126,7 +126,7 @@
    }
    if(immediate){
     schedule.intervalMs=interval;schedule.tier=state.tier;schedule.nextAt=current+interval;
-    if(name==="visual")counters.visualRuns++;if(name==="ai")counters.aiRuns++;
+    if(name==="visual")counters.visualRuns++;if(name==="ai"||name==="remote-island-ai")counters.aiRuns++;
     return true;
    }
    if(schedule.intervalMs!==interval||schedule.tier!==state.tier||schedule.nextAt===null){
@@ -136,7 +136,7 @@
    }
    if(interval<=0||current+0.001>=schedule.nextAt){
     schedule.nextAt=current+interval;
-    if(name==="visual")counters.visualRuns++;if(name==="ai")counters.aiRuns++;
+    if(name==="visual")counters.visualRuns++;if(name==="ai"||name==="remote-island-ai")counters.aiRuns++;
     return true;
    }
    return false;
