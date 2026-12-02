@@ -156,10 +156,10 @@ for(const [source,version] of Object.entries({sourceHtml:htmlVersion,sourceTitle
   assert.equal(version,sourceVersion,`The source ${source} must remain the 0.6.274 input that build_site upgrades deterministically.`);
 }
 assert.ok(shellVersion===expectedVersion||shellVersion.startsWith(expectedVersion+"-"),"The service-worker cache must be synchronized with the packaged release while allowing cache-only revisions.");
-assert.ok(serviceWorker.includes('"./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7"') &&
-  buildSite.includes('npc-village-brain-core.js?v=0.6.356-npcbrain7'),
+assert.ok(serviceWorker.includes('"./scripts/npc-village-brain-core.js?v=0.7.0-villagebrain8"') &&
+  buildSite.includes('npc-village-brain-core.js?v=0.7.0-villagebrain8'),
   "The NPC brain must use the same versioned URL in the generated page and the service-worker shell cache.");
-assert.ok(indexHtml.includes('<script src="./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7"></script>'),
+assert.ok(indexHtml.includes('<script src="./scripts/npc-village-brain-core.js?v=0.7.0-villagebrain8"></script>'),
   "The village brain must load synchronously before the inline game bootstrap and use the service-worker cache URL.");
 assert.ok(indexHtml.includes("brainState:window.ELSN_NPC_VILLAGE_BRAIN?.createState(parts.name,n,0)||null") &&
   !indexHtml.includes("createState(parts.name,n,elapsed)"),
