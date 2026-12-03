@@ -994,8 +994,8 @@ def main() -> None:
         fail("Los GLB de ciervo, ciervo macho y lobo deben servirse desde el paquete local, no desde GitHub Raw.")
     if "const wildlifeDownloads=await Promise.all(kinds.map(async kind=>({kind,blob:await downloadWildlifeBlob(kind)})))" not in index_html or "RECURSO OBLIGATORIO: fauna " not in index_html:
         fail("La fauna de Calidad debe descargarse en paralelo y fallar de forma visible si algún GLB no se puede importar.")
-    if "if(realBirds.length===5)" not in index_html or "RECURSO OBLIGATORIO: las cinco gaviotas GLB no se pudieron completar durante la pantalla de carga" not in index_html or "throw err;" not in index_html:
-        fail("El cargador de Calidad debe validar cinco gaviotas y bloquear la entrada si alguna importación falla durante la carga.")
+    if "if(realBirds.length===5)" not in index_html or "Fauna opcional: las gaviotas GLB no se pudieron completar después de la entrada" not in index_html or "throw err;" not in index_html:
+        fail("El cargador diferido de Calidad debe validar las cinco gaviotas y registrar fallos sin bloquear worldReady.")
     if "startupResourceGate" in index_html or "window.__ELSN_STARTUP_RESOURCE_GATE__" not in index_html or "startupResourceFailures.length" not in index_html:
         fail("La barrera final debe publicar una lectura de recursos observados y bloquear la entrada si falta alguno.")
     startup_handoff = index_html.find("primer fotograma confirmado después de la barrera integral del mundo")
@@ -1007,10 +1007,10 @@ def main() -> None:
         fail("El índice espacial no puede seguir construyéndose después de declarar listo el mundo.")
     if "MenuMusic.preload()" not in index_html or "GameplayMusic.preload()" not in index_html or "waitForPlayableAudio" not in index_html or "decodedToAudioBuffer:false" not in index_html:
         fail("Las dos pistas de música deben estar listas mediante HTMLAudio streaming sin decodificarse a buffers.")
-    if "const scheduleOptionalFauna=()=>{};" not in index_html or "await loadWildlifeModels()" not in index_html or "await loadRiggedCoastalGulls()" not in index_html:
-        fail("La fauna y las cinco gaviotas deben terminar de importarse durante la pantalla de carga, no después de entrar.")
-    if "fauna:{required:true" not in index_html or "ready-before-entry" not in index_html or "fauna y gaviotas incompletas antes de entrar" not in index_html:
-        fail("El informe inicial debe demostrar la carga completa de fauna antes de publicar worldReady.")
+    if "faunaNotBefore=performance.now()+30000" not in index_html or "window.__ELSN_FRAME_BUDGET__" not in index_html or "budget.frameMs<=19.23&&budget.renderCpuMs<=14" not in index_html or "now-faunaStableSince<8000" not in index_html or "await loadWildlifeModels()" not in index_html or "await loadRiggedCoastalGulls()" not in index_html or "scheduleOptionalFauna" not in index_html:
+        fail("La fauna debe conservarse, pero importarse después de 30 s y 8 s de presupuesto de fotogramas estable, nunca durante el arranque.")
+    if "fauna:{required:false" not in index_html or "deferred:true" not in index_html or "ready-before-entry" in index_html or "fauna y gaviotas incompletas antes de entrar" in index_html:
+        fail("El informe inicial debe declarar la fauna como carga diferida y no bloquear worldReady por su ausencia.")
     if "window.__ELSN_STARTUP_RESOURCE_GATE__" not in index_html or "startupResourceFailures.length" not in index_html or "startupTimeline:getStartupTimelineSnapshot()" not in index_html:
         fail("La entrada requiere una barrera final basada en el estado real de todos los recursos.")
     if "startupResourceSnapshot.world.islands!==13" not in index_html or "startupResourceSnapshot.world.grassClumps<=0" not in index_html or "startupResourceSnapshot.world.grassIslandCount!==1" not in index_html or "startupResourceSnapshot.world.grassReadyForActiveIsland" not in index_html:
