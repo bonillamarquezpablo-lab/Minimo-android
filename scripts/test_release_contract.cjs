@@ -89,6 +89,7 @@ const buildVersion=buildSite.split('USER_AGENT = "EL-SIN-NOMBRE-WebBuild/')[1]?.
 const shellVersion=serviceWorker.split('const SHELL_CACHE = "el-sin-nombre-shell-')[1]?.split('"')[0];
 
 assert.equal(expectedVersion,"0.6.370","The release validator must target the packaged 0.6.370 release.");
+assert.ok(serviceWorker.includes("const GAME_RELEASE_VERSION = SHELL_CACHE.match") && serviceWorker.includes("buildVersion === GAME_RELEASE_VERSION") && serviceWorker.includes("footerVersion === GAME_RELEASE_VERSION") && serviceWorker.includes("runtimeVersion === GAME_RELEASE_VERSION"), "The PWA must reject stale or mixed-version HTML/runtime shells.");
 assert.ok(indexHtml.includes("meshes.forEach(mesh=>{mesh.isPickable=false;mesh.receiveShadows=true;mesh.alwaysSelectAsActiveMesh=!!(mesh.skeleton||Number(mesh.numBoneInfluencers)>0);});"),
   "The published HTML must preserve frustum bypass on skinned fauna meshes after all setup passes.");
 assert.ok(buildSite.includes("mature-scots-pine-tree.glb") &&
@@ -307,7 +308,7 @@ assert.ok(buildSite.includes("updateAmbientGullFlight(now,'scene-observer');") &
   buildSite.includes('wingUpdateErrors:Number(gullFlightRenderState.wingUpdateErrors)||0'),
   "The flock must update after Babylon animation evaluation and recover through the transformed engine render loop if the observer is skipped.");
 assert.ok(buildSite.includes('warrior_attach_replacement') && buildSite.includes('RealCastawayStickBranch') && buildSite.includes("function updateAmbientGullFlight(nowSeconds,updateSource='scene-observer'){") && buildSite.includes('window.__ELSN_GULL_FLIGHT_RENDER__') && buildSite.includes("recoverGullWorldHierarchy(b)") && buildSite.includes("if(typeof node.setEnabled==='function'&&!node.isEnabled())node.setEnabled(true);") && buildSite.includes('b.flightUpdateTicks=(Number(b.flightUpdateTicks)||0)+1;') && buildSite.includes('window.getGameVisualActorDiagnostics'), "The release must include the club, warrior and gull fixes, continuous gull visibility recovery, and read-only acceptance diagnostics.");
-assert.ok(serviceWorker.includes("el-sin-nombre-shell-0.6.370-worldprep4") && serviceWorker.includes("npc-village-brain-core.js?v=0.7.0-villagebrain8"), "The new shell cache and village brain URL must not reuse the previous runtime entries.");
+assert.ok(serviceWorker.includes("el-sin-nombre-shell-0.6.370-worldprep5") && serviceWorker.includes("npc-village-brain-core.js?v=0.7.0-villagebrain8"), "The new shell cache and village brain URL must not reuse the previous runtime entries.");
 assert.ok(buildSite.includes('runtime_asset_relative = f"assets/runtime/el-sin-nombre-runtime-{game_version}.js"') &&
   buildSite.includes('<script defer src="./{runtime_asset_relative}" fetchpriority="high"></script>') &&
   buildSite.includes('<link rel="preload" as="script" href="./{runtime_asset_relative}" fetchpriority="high">'),
