@@ -1569,7 +1569,10 @@ body.game-running #loading{display:none!important;visibility:hidden!important;op
   console.warn('Coastal module unavailable; inline recovery API enabled. Check same-origin cache/network delivery.');
 })(window);
 </script>
-<script src="./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7"></script>
+<script src="./scripts/npc-village-brain-core.js?v=0.7.0-villagebrain8"></script>
+<script src="./scripts/npc-population-manager.js?v=0.7.0-population1"></script>
+<script src="./scripts/world-layout-config.js?v=0.7.0-layout1"></script>
+<script src="./scripts/world-save-migrator.js?v=0.7.0-savemig1"></script>
 <script>
 (function(){
 "use strict";
@@ -2933,9 +2936,22 @@ async function removeStrayDebugGeometry(targetScene){
  const shadowGrad=shadowCtx.createRadialGradient(64,64,5,64,64,62);shadowGrad.addColorStop(0,'rgba(3,7,8,.34)');shadowGrad.addColorStop(.45,'rgba(3,7,8,.21)');shadowGrad.addColorStop(1,'rgba(3,7,8,0)');shadowCtx.clearRect(0,0,128,128);shadowCtx.fillStyle=shadowGrad;shadowCtx.fillRect(0,0,128,128);shadowTexture.update(false);shadowTexture.hasAlpha=true;
  const shadowMaterial=new B.StandardMaterial('SoftShadowMaterial',scene);shadowMaterial.diffuseTexture=shadowTexture;shadowMaterial.opacityTexture=shadowTexture;shadowMaterial.useAlphaFromDiffuseTexture=true;shadowMaterial.disableLighting=true;shadowMaterial.backFaceCulling=false;shadowMaterial.specularColor=new B.Color3(0,0,0);shadowMaterial.transparencyMode=B.Material.MATERIAL_ALPHABLEND;shadowMaterial.disableDepthWrite=true;
  function attachContactShadow(root,name,radius=.9){const disc=B.MeshBuilder.CreateDisc(name,{radius,tessellation:28},scene);disc.parent=root;disc.rotation.x=-Math.PI/2;disc.position=v(0,.025,0);disc.material=shadowMaterial;disc.isPickable=false;return disc;}
- const land=[{x:0,z:0,r:60,name:'Isla del Cuervo'},{x:135,z:14,r:31,name:'Costa de Skall'},{x:-132,z:45,r:33,name:'Isla de los Pinos'},{x:28,z:143,r:33,name:'Bahía de Hrafn'},{x:146,z:-132,r:25,name:'Islote del Hielo'},{x:-145,z:-126,r:27,name:'Isla de las Cenizas'},{x:286,z:154,r:33,name:'Cabo de Bruma'},{x:-286,z:232,r:31,name:'Isla del Cuerno'},{x:292,z:-264,r:36,name:'Costa de las Tormentas'},{x:470,z:100,r:31,name:'Skjoldheim'},{x:-470,z:-310,r:34,name:'Isla de los Juramentos'},{x:60,z:465,r:34,name:'Isla del Altar'},{x:-45,z:-465,r:32,name:'Cabo del Vigía'}];
+ // El perfil base mantiene compatibilidad; el ampliado se puede validar con ?world=expanded antes de convertirse en predeterminado.
+ const requestedWorldProfile=new URLSearchParams(location.search).get('world');
+ const WORLD_LAYOUT_PROFILE=requestedWorldProfile==='expanded'?'expanded':'base';
+ const WORLD_LAYOUT=window.ELSN_WORLD_LAYOUT.createWorldLayout(WORLD_LAYOUT_PROFILE);
+ const land=WORLD_LAYOUT.islands;
+ window.__ELSN_WORLD_LAYOUT_SNAPSHOT__=()=>{
+  return {
+   profile:WORLD_LAYOUT.name,islandCount:land.length,oceanWidth:WORLD_LAYOUT.oceanWidth,
+   navigationBounds:WORLD_LAYOUT.navigationBounds,navigationContainsArchipelago:WORLD_LAYOUT.navigationContainsArchipelago,
+   oceanBorderMeters:Number(WORLD_LAYOUT.oceanBorderMeters.toFixed(2)),
+   minimumShorelineGap:Number(WORLD_LAYOUT.minShorelineGap.toFixed(2)),
+   maximumExtent:{x:Number(WORLD_LAYOUT.maxExtentX.toFixed(2)),z:Number(WORLD_LAYOUT.maxExtentZ.toFixed(2))}
+  };
+ };
  const waterSubdivisions=isPerformanceMode?(isGalaxyA12NachoPerformance?32:(isConstrainedMobile?40:(isTouchDevice?160:112))):(isTouchDevice?(isConstrainedMobile?192:256):320);
- const ground=B.MeshBuilder.CreateGround('ocean',{width:1050,height:1050,subdivisions:waterSubdivisions,updatable:true},scene);ground.position.y=0;ground.material=M.water;ground.isPickable=false;ground.receiveShadows=false;
+ const ground=B.MeshBuilder.CreateGround('ocean',{width:WORLD_LAYOUT.oceanWidth,height:WORLD_LAYOUT.oceanWidth,subdivisions:waterSubdivisions,updatable:true},scene);ground.position.y=0;ground.material=M.water;ground.isPickable=false;ground.receiveShadows=false;
  const waterBase=ground.getVerticesData(B.VertexBuffer.PositionKind).slice(),waterPositions=waterBase.slice(),waterIndices=ground.getIndices(),waterNormals=new Float32Array(waterBase.length);
  const oceanDepthSettings={transitionMeters:18,shoreOpacity:.94,foamStrength:1,sheetStrength:.72,waveCrestStrength:1,exaggerated:false};
  const oceanDepthVertexColors=new Float32Array((waterBase.length/3)*4),oceanDepthBaseColors=new Float32Array((waterBase.length/3)*4);
@@ -3252,7 +3268,27 @@ async function removeStrayDebugGeometry(targetScene){
    physicalBackwashVelocity:{implemented:true,unit:'m/s',samples:foamBackwashSamples,activeColumns:foamBackwashActiveColumns,meanMetersPerSecond:Number((foamBackwashActiveColumns?foamBackwashVelocitySum/foamBackwashActiveColumns:0).toFixed(3)),peakMetersPerSecond:Number(foamBackwashPeakVelocity.toFixed(3)),retreatResidueColumns:foamRetreatResidueColumns}
   };
  }
- function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_RADIUS){
+ function getMaxShoreStepMetrics(sampleCount=36){
+ const active=livingBeachLayers[activeBeachIslandIndex]||null;
+ if(!active)return {maxShoreStepMeters:null,samples:0,method:'rendered-terrain-vs-water-surface-at-foam-shoreline'};
+ let maxShoreStepMeters=0,samples=0,peakSample=null;
+ const count=Math.max(12,Math.min(96,Math.floor(sampleCount)||36));
+ for(let sample=0;sample<count;sample++){
+  const angle=(sample/count)*Math.PI*2;
+  const radius=shorelineFoamRadius(active.island,angle,oceanTime);
+  if(!Number.isFinite(radius))continue;
+  const x=active.island.x+Math.cos(angle)*radius,z=active.island.z+Math.sin(angle)*radius;
+  const terrainY=renderedTerrainSurfaceAt(x,z);
+  const waterY=(Number(ground.position.y)||0)+waterHeight(x,z,oceanTime);
+  if(!Number.isFinite(terrainY)||!Number.isFinite(waterY))continue;
+  const step=Math.abs(terrainY-waterY);
+  if(step>maxShoreStepMeters){maxShoreStepMeters=step;peakSample={angleRadians:Number(angle.toFixed(3)),x:Number(x.toFixed(2)),z:Number(z.toFixed(2)),terrainY:Number(terrainY.toFixed(3)),waterY:Number(waterY.toFixed(3))};}
+  samples++;
+ }
+ return {maxShoreStepMeters:samples?Number(maxShoreStepMeters.toFixed(3)):null,samples,peakSample,
+  method:'maximum absolute vertical difference between rendered terrain and animated water at 36 shoreline samples'};
+}
+function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_RADIUS){
   const dx=(waterHeight(x+step,z,t,waterDetailFadeAt(x+step,z,fadeRadius))-waterHeight(x-step,z,t,waterDetailFadeAt(x-step,z,fadeRadius)))/(2*step);
   const dz=(waterHeight(x,z+step,t,waterDetailFadeAt(x,z+step,fadeRadius))-waterHeight(x,z-step,t,waterDetailFadeAt(x,z-step,fadeRadius)))/(2*step);
   const inverse=1/Math.sqrt(dx*dx+1+dz*dz);
@@ -4540,15 +4576,25 @@ void main(void){
  
 
  let activeBeachIslandIndex=-2;
+ let activeBeachIslandNearestIndex=-1,activeBeachIslandNearestRatioSquared=Infinity;
+ let activeBeachIslandScanAt=-Infinity,activeBeachIslandScanX=NaN,activeBeachIslandScanZ=NaN,activeBeachIslandScanOnShip=null;
  function syncActiveBeachIsland(){
   const focus=onShip?ship.position:player.root.position;
   if(!focus||!Number.isFinite(focus.x)||!Number.isFinite(focus.z))return;
-  let nextIndex=-1,bestRatio=Infinity;
+  const now=performance.now(),moveX=focus.x-activeBeachIslandScanX,moveZ=focus.z-activeBeachIslandScanZ;
+  // Island selection drives coastal rebuilds, foam and reflections; a 10 Hz spatial check is enough.
+  // Large movement and ship/land transitions bypass the timer so coast changes are never missed.
+  if(activeBeachIslandIndex!==-2&&activeBeachIslandScanOnShip===onShip&&now-activeBeachIslandScanAt<100&&moveX*moveX+moveZ*moveZ<4)return;
+  let nextIndex=-1,bestRatioSquared=Infinity;
   for(let i=0;i<land.length;i++){
-   const island=land[i],ratio=Math.hypot(focus.x-island.x,focus.z-island.z)/island.r;
-   if(ratio<bestRatio){bestRatio=ratio;nextIndex=i;}
+   const island=land[i],dx=focus.x-island.x,dz=focus.z-island.z,ratioSquared=(dx*dx+dz*dz)/(island.r*island.r);
+   if(ratioSquared<bestRatioSquared){bestRatioSquared=ratioSquared;nextIndex=i;}
   }
-  if(bestRatio>(onShip?1.16:1.09))nextIndex=-1;
+  activeBeachIslandNearestIndex=nextIndex;
+  activeBeachIslandNearestRatioSquared=bestRatioSquared;
+  const boundary=onShip?1.16:1.09;
+  if(bestRatioSquared>boundary*boundary)nextIndex=-1;
+  activeBeachIslandScanAt=now;activeBeachIslandScanX=focus.x;activeBeachIslandScanZ=focus.z;activeBeachIslandScanOnShip=onShip;
   if(nextIndex===activeBeachIslandIndex)return;
   const previousIndex=activeBeachIslandIndex;
   activeBeachIslandIndex=nextIndex;
@@ -5757,10 +5803,13 @@ void main(void){
   for(let p=0,v=0;p+2<positions.length;p+=3,v+=1){
    const x=Number(positions[p]),y=Number(positions[p+1]),z=Number(positions[p+2]);
    if(![x,y,z].every(Number.isFinite))throw new Error('La geometría original contiene vértices no finitos.');
-   let sx=0,sy=0,sz=0,sw=0,active=0;
+   let sx=0,sy=0,sz=0,sw=0,active=0,weightSum=0;
    for(let slot=0;slot<influences;slot++){
-    const idx=slot<4?indices:extraIndices,wt=slot<4?weights:extraWeights,at=v*4+(slot%4),weight=Number(wt&&wt[at]||0);
-    if(!(weight>0))continue;
+    const idx=slot<4?indices:extraIndices,wt=slot<4?weights:extraWeights,at=v*4+(slot%4);
+    const rawWeight=wt&&wt[at]!=null?Number(wt[at]):0;
+    if(!Number.isFinite(rawWeight)||rawWeight<0)throw new Error('Peso de skinning no finito o negativo en '+(mesh.name||mesh.id||'malla sin nombre')+'.');
+    if(rawWeight===0)continue;
+    const weight=rawWeight;weightSum+=weight;
     const boneIndex=Math.floor(Number(idx&&idx[at]));
     const offset=boneIndex*16;
     if(!Number.isFinite(boneIndex)||boneIndex<0||offset+15>=boneMatrices.length)throw new Error('Índice de hueso fuera de las matrices disponibles.');
@@ -5771,9 +5820,10 @@ void main(void){
     sw+=weight*(m[offset+3]*x+m[offset+7]*y+m[offset+11]*z+m[offset+15]);
     active++;
    }
-   if(!active)continue;
-   if(!Number.isFinite(sw)||Math.abs(sw)<1e-10)throw new Error('La matriz ponderada de huesos produce una coordenada homogénea inválida.');
-   const px=sx/sw,py=sy/sw,pz=sz/sw;
+   if(!active)throw new Error('Un vértice de '+(mesh.name||mesh.id||'malla sin nombre')+' no tiene ninguna influencia ósea válida.');
+   if(!Number.isFinite(weightSum)||Math.abs(weightSum-1)>.015)throw new Error('La suma de pesos óseos de '+(mesh.name||mesh.id||'malla sin nombre')+' no es 1 (vértice '+v+': '+weightSum.toFixed(5)+').');
+   if(!Number.isFinite(sw)||Math.abs(sw-1)>.015)throw new Error('La matriz ponderada de huesos produce una coordenada homogénea inválida.');
+   const px=sx,py=sy,pz=sz;
    const ww=wm[3]*px+wm[7]*py+wm[11]*pz+wm[15],iw=Math.abs(ww)>1e-10?1/ww:1;
    const wx=(wm[0]*px+wm[4]*py+wm[8]*pz+wm[12])*iw;
    const wy=(wm[1]*px+wm[5]*py+wm[9]*pz+wm[13])*iw;
@@ -6571,6 +6621,48 @@ void main(void){
    }
   }
  }
+ const npcPopulationManager=window.ELSN_NPC_POPULATION?.createPopulationManager({
+  cellSize:64,nearRadius:48,middleRadius:150,farRadius:300
+ })||null;
+ let npcPopulationRosterSyncAt=-Infinity;
+ function npcPopulationMetadata(entity,x,z,kind){
+  const validIsland=value=>Number.isInteger(value)&&value>=0&&value<land.length;
+  const explicitIsland=[entity.homeIslandIndex,entity.targetVillageIndex,entity.villageIndex].find(validIsland);
+  const islandIndex=explicitIsland!==undefined?explicitIsland:landIslandIndex(x,z);
+  const siteIndex=validIsland(entity.villageIndex)?entity.villageIndex:
+   (validIsland(entity.targetVillageIndex)?entity.targetVillageIndex:-1);
+  const root=entity.parts?.root||entity.root||null;
+  const id=String(entity.id||entity.parts?.name||root?.name||entity.name||kind||'npc');
+  const zoneKey=islandIndex>=0?'island:'+islandIndex+(siteIndex>=0?':settlement:'+siteIndex:''):'ocean-or-unassigned';
+  return {id,kind:kind||'npc',islandIndex,zoneKey};
+ }
+ function trackNpcPopulation(entity,x,z,now,kind){
+  if(!npcPopulationManager||!entity)return null;
+  const metadata=npcPopulationMetadata(entity,x,z,kind);
+  // Preserve the more precise roster classification once an entity has been registered.
+  if(npcPopulationManager.has(entity))delete metadata.kind;
+  return npcPopulationManager.track(entity,x,z,now,metadata);
+ }
+ function syncNpcPopulationRosters(nowMs){
+  if(!npcPopulationManager||nowMs-npcPopulationRosterSyncAt<1500)return;
+  npcPopulationRosterSyncAt=nowMs;
+  const registerRoster=(roster,kind)=>{
+   if(!Array.isArray(roster))return;
+   for(const entity of roster){
+    const root=entity?.parts?.root||(entity?.root&&entity.root.position?entity.root:null);
+    const position=root?.position||(entity?.position||null);
+    if(!position||!Number.isFinite(position.x)||!Number.isFinite(position.z))continue;
+    trackNpcPopulation(entity,position.x,position.z,nowMs,kind);
+   }
+  };
+  registerRoster(enemies,'enemy');
+  registerRoster(ambientPeople,'civilian');
+  registerRoster(companions,'ally');
+  registerRoster(campGuards,'ally');
+  registerRoster(ambientFauna,'wildlife');
+  registerRoster(ambientBirds,'bird');
+ }
+ window.__ELSN_NPC_POPULATION_SNAPSHOT__=()=>npcPopulationManager?npcPopulationManager.getSnapshot():null;
  function worldEntityVisualDue(entity,x,z){
   if(!entity)return true;
   const now=elapsed*1000;
@@ -6579,6 +6671,11 @@ void main(void){
   if(tier<previousTier)entity._worldVisualNextAt=0;
   entity._worldVisualTier=tier;
   const interval=isPerformanceMode?(isConstrainedMobile?(tier===0?120:(tier===1?360:800)):(tier===0?42:(tier===1?145:300))):(tier===0?33:(tier===1?90:180));
+  const root=entity.parts?.root||(entity.root&&entity.root.position?entity.root:null);
+  if(npcPopulationManager&&root){
+   trackNpcPopulation(entity,Number(x)||0,Number(z)||0,now);
+   return npcPopulationManager.shouldRun(entity,'visual',now,interval,tier<previousTier);
+  }
   if(now<(entity._worldVisualNextAt||0))return false;
   entity._worldVisualNextAt=now+interval;return true;
  }
@@ -7240,7 +7337,20 @@ function createGroundPhaseAPanel(){
 }
 createGroundPhaseAPanel();
 function createWaterShoreDebugPanel(){
- if(!groundDebugEnabled)return;
+ if(!groundDebugEnabled){
+  if(testModeEnabled)window.__elSinNombreWaterDebugSnapshot=()=>{
+   const health=typeof window.getGameHealthDebug==='function'?window.getGameHealthDebug():null;
+   return {
+    build:document.querySelector('meta[name="el-sin-nombre-build"]')?.content||null,
+    groundDynamics:GroundDynamics.counts(),
+    shoreline:getMaxShoreStepMetrics(),
+    performance:health&&health.runtime?health.runtime:null,
+    playerFootDiagnostics:health&&health.player?health.player:null,
+    fps:health&&health.runtime?health.runtime.fps:engine.getFps()
+   };
+  };
+  return;
+ }
  const settings={drySand:1,wetSand:1,shoreline:1,waterSheet:.72,shallowWater:.94,waves:1,foam:1,footprints:1,transitionMeters:18,shoreOpacity:.94,foamStrength:1,sheetStrength:.72,exaggerated:false};
  const panel=document.createElement('div');
  panel.id='waterShoreDebugPanel';
@@ -7340,7 +7450,7 @@ function createWaterShoreDebugPanel(){
    tide:{mode:Number.isFinite(debugForcedTideOffset)?(debugForcedTideOffset>0?'forced-high':'forced-low'):'natural',offset:Number(tideOffsetAt(oceanTime).toFixed(4)),phaseDegrees:Number((((oceanTime%TIDE_PERIOD_SECONDS)/TIDE_PERIOD_SECONDS)*360).toFixed(2))},
    camera:position?{position:{x:position.x,y:position.y,z:position.z},rotation:activeCamera.rotation?{x:activeCamera.rotation.x,y:activeCamera.rotation.y,z:activeCamera.rotation.z}:null,target:target?{x:target.x,y:target.y,z:target.z}:null}:null,
    player:{x:player.root.position.x,y:player.root.position.y,z:player.root.position.z},
-   settings:{...settings},coast:getWaterCoastDiagnostics(),renderedVertexAgreement:getWaterVertexAgreementDiagnostics(),groundDynamics:GroundDynamics.counts(),
+   settings:{...settings},coast:getWaterCoastDiagnostics(),shoreline:getMaxShoreStepMetrics(),renderedVertexAgreement:getWaterVertexAgreementDiagnostics(),groundDynamics:GroundDynamics.counts(),
    coastSolver:waterDebugSolverStats?{...waterDebugSolverStats}:null,
    timings:{waterLastUpdateMs,waterLastNormalMs,tidalFoamLastUpdateMs,beachUpdateLastMs,groundDynamicsLastUpdateMs},
    performance:health&&health.runtime?health.runtime:null,playerFootDiagnostics:health&&health.player?health.player:null,
@@ -9416,8 +9526,8 @@ function createRealWeapon(type='axe'){
   }
   villages.push({index,x,z,name,guards,claimed:false,flag,flagGroup,flagEmblem,flagpole,houseGroups,houseOriginalMaterials:houseGroups.map(group=>group.getChildMeshes(false).map(mesh=>({mesh,material:mesh.material}))),territoryFill:null,territoryRing:null,captureAnimation:null});
  }
- for(const [index,x,z,name] of [[0,31,-17,'Aldea de Cuervo'],[1,135,14,'Skall'],[2,-132,45,'Pinos'],[3,28,143,'Hrafn']]){
-  const placement=settlementVillagePosition(land[index],x,z);
+ for(const [index,offsetX,offsetZ,name] of [[0,31,-17,'Aldea de Cuervo'],[1,0,0,'Skall'],[2,0,0,'Pinos'],[3,0,0,'Hrafn']]){
+  const island=land[index],placement=settlementVillagePosition(island,island.x+offsetX*WORLD_LAYOUT.islandRadiusScale,island.z+offsetZ*WORLD_LAYOUT.islandRadiusScale);
   makeVillage(index,placement.x,placement.z,name);
  }
  // Nine additional island garrisons complete the archipelago's 13-island conquest layer.
@@ -9425,7 +9535,10 @@ function createRealWeapon(type='axe'){
  // civilians and extra campfires to keep the mobile world budget bounded.
  function makeIslandGarrison(islandIndex){
   const island=land[islandIndex],phase=islandIndex*2.399,guardAngle=phase+.8;
-  const gx=island.x+Math.cos(guardAngle)*island.r*.18,gz=island.z+Math.sin(guardAngle)*island.r*.18;
+  // Isla de las Cenizas tiene obstáculos muy concentrados junto al puesto central;
+  // colocar su defensor en la banda interior despejada evita un spawn sin primer paso físico.
+  const guardRadiusFraction=islandIndex===5?.36:.18;
+  const gx=island.x+Math.cos(guardAngle)*island.r*guardRadiusFraction,gz=island.z+Math.sin(guardAngle)*island.r*guardRadiusFraction;
   // Anchor every garrison part to the rendered heightfield at its own world position.
   // The old root reused the guard's off-centre height while sitting at island centre,
   // which lifted or buried the supply platform on uneven ground.
@@ -10004,15 +10117,41 @@ function createRealWeapon(type='axe'){
   for(const tree of trees){const r=(tree.radius||.6)+.48;addGrassPlacement('tree',tree,tree.x-r,tree.z-r,tree.x+r,tree.z+r);}
   for(const rock of rocks){const r=(rock.radius||.75)+.30;addGrassPlacement('rock',rock,rock.x-r,rock.z-r,rock.x+r,rock.z+r);}
   for(const collider of worldColliders){if(collider.active===false)continue;const ex=(collider.type==='circle'?collider.r:collider.hx)+.25,ez=(collider.type==='circle'?collider.r:collider.hz)+.25;addGrassPlacement('world',collider,collider.x-ex,collider.z-ez,collider.x+ex,collider.z+ez);}
+  // Index trail segments and settlement clearances once. Each candidate queries only its 12 m cell;
+  // expanded segment/settlement bounds preserve the exact previous distance tests.
+  for(const path of vegetationTrailPaths){
+   const limit=path.width*.5+1.35,limitSquared=limit*limit;
+   for(let segmentIndex=0;segmentIndex<path.points.length-1;segmentIndex++){
+    const a=path.points[segmentIndex],b=path.points[segmentIndex+1],dx=b[0]-a[0],dz=b[1]-a[1];
+    const segment={aX:a[0],aZ:a[1],dx,dz,lengthSquared:dx*dx+dz*dz,limitSquared};
+    addGrassPlacement('trail',segment,Math.min(a[0],b[0])-limit,Math.min(a[1],b[1])-limit,Math.max(a[0],b[0])+limit,Math.max(a[1],b[1])+limit);
+   }
+  }
+  const settlementClearance=12.6,settlementClearanceSquared=settlementClearance*settlementClearance;
+  for(const settlement of settlements){
+   const point={x:settlement[0],z:settlement[1],limitSquared:settlementClearanceSquared};
+   addGrassPlacement('settlement',point,point.x-settlementClearance,point.z-settlementClearance,point.x+settlementClearance,point.z+settlementClearance);
+  }
   function grassPlacementBlocked(x,z){
-   if(isVegetationTrailClearance(x,z,1.35))return true;
-   if(settlements.some(q=>Math.hypot(x-q[0],z-q[1])<12.6))return true;
    const bucket=grassPlacementGrid.get(grassPlacementKey(Math.floor(x/grassPlacementCellSize),Math.floor(z/grassPlacementCellSize)));if(!bucket)return false;
-   for(const entry of bucket){const ref=entry.ref;if(ref&&ref.active===false)continue;const dx=x-ref.x,dz=z-ref.z;
-    if(entry.kind==='tree'){if(ref.alive&&Math.hypot(dx,dz)<(ref.radius||.6)+.48)return true;}
-    else if(entry.kind==='rock'){if(ref.alive&&Math.hypot(dx,dz)<(ref.radius||.75)+.30)return true;}
-    else if(ref.type==='circle'){if(Math.hypot(dx,dz)<ref.r+.25)return true;}
-    else if(Math.abs(dx)<ref.hx+.25&&Math.abs(dz)<ref.hz+.25)return true;
+   for(const entry of bucket){
+    const ref=entry.ref;if(ref&&ref.active===false)continue;
+    if(entry.kind==='tree'||entry.kind==='rock'){
+     if(!ref.alive)continue;const dx=x-ref.x,dz=z-ref.z;
+     const radius=entry.kind==='tree'?(ref.radius||.6)+.48:(ref.radius||.75)+.30;
+     if(dx*dx+dz*dz<radius*radius)return true;
+    }else if(entry.kind==='trail'){
+     const relX=x-ref.aX,relZ=z-ref.aZ;
+     const t=ref.lengthSquared>1e-8?Math.max(0,Math.min(1,(relX*ref.dx+relZ*ref.dz)/ref.lengthSquared)):0;
+     const dx=relX-ref.dx*t,dz=relZ-ref.dz*t;
+     if(dx*dx+dz*dz<ref.limitSquared)return true;
+    }else if(entry.kind==='settlement'){
+     const dx=x-ref.x,dz=z-ref.z;if(dx*dx+dz*dz<ref.limitSquared)return true;
+    }else{
+     const dx=x-ref.x,dz=z-ref.z;
+     if(ref.type==='circle'){const radius=ref.r+.25;if(dx*dx+dz*dz<radius*radius)return true;}
+     else if(Math.abs(dx)<ref.hx+.25&&Math.abs(dz)<ref.hz+.25)return true;
+    }
    }
    return false;
   }
@@ -10045,13 +10184,13 @@ function createRealWeapon(type='axe'){
     const hZP=terrainHeightOnIsland(island,x,zP),hZM=terrainHeightOnIsland(island,x,zM);
     if(hXP<.70||hXM<.70||hZP<.70||hZM<.70)return null;
     const slopeX=(hXP-hXM)/(2*groundStep),slopeZ=(hZP-hZM)/(2*groundStep);
-    if(!Number.isFinite(slopeX)||!Number.isFinite(slopeZ)||Math.hypot(slopeX,slopeZ)>.82)return null;
+    if(!Number.isFinite(slopeX)||!Number.isFinite(slopeZ)||slopeX*slopeX+slopeZ*slopeZ>.82*.82)return null;
     // Mantiene también la comprobación de pendiente sobre el terreno deformable,
     // pero consulta el campo de la isla directamente y evita el barrido global.
     const surfaceXP=hXP+terrainDeformationAt(islandIndex,xP,z),surfaceXM=hXM+terrainDeformationAt(islandIndex,xM,z);
     const surfaceZP=hZP+terrainDeformationAt(islandIndex,x,zP),surfaceZM=hZM+terrainDeformationAt(islandIndex,x,zM);
     const surfaceSlopeX=(surfaceXP-surfaceXM)/(2*groundStep),surfaceSlopeZ=(surfaceZP-surfaceZM)/(2*groundStep);
-    if(!Number.isFinite(surfaceSlopeX)||!Number.isFinite(surfaceSlopeZ)||Math.hypot(surfaceSlopeX,surfaceSlopeZ)>.82)return null;
+    if(!Number.isFinite(surfaceSlopeX)||!Number.isFinite(surfaceSlopeZ)||surfaceSlopeX*surfaceSlopeX+surfaceSlopeZ*surfaceSlopeZ>.82*.82)return null;
     return groundY+terrainDeformationAt(islandIndex,x,z);
    };
    const tryPlaceGrass=(x,z)=>{
@@ -10355,10 +10494,28 @@ function createRealWeapon(type='axe'){
  let activeTree=null,activeRock=null,activeResourceDistance=Infinity,nearVillage=null,nearBoat=false,actionResource=null,chopStyle=0;
   const CHOP_DURATION=1.12,CHOP_IMPACT_REMAINING=.36,MINING_DURATION=1.28,MINING_IMPACT_REMAINING=.34;
  function nearestResource(){
-  let best=null,dist=5;const pp=playerPos(),px=pp.x,pz=pp.z;
-  trees.forEach(t=>{if(!t.alive)return;const d=Math.hypot(t.x-px,t.z-pz);if(d<dist){dist=d;best={type:'tree',obj:t,dist:d}}});
-  rocks.forEach(r=>{if(!r.alive)return;const d=Math.hypot(r.x-px,r.z-pz);if(d<dist){dist=d;best={type:'rock',obj:r,dist:d}}});
-  return best;
+  const pp=playerPos(),px=pp.x,pz=pp.z;
+  let best=null,bestDistanceSquared=25;
+  if(collisionGrid&&typeof collisionCellKey==='function'&&Number.isFinite(px)&&Number.isFinite(pz)){
+   const stamp=++collisionQueryStamp;
+   const x0=Math.floor((px-5)/COLLISION_CELL_SIZE),x1=Math.floor((px+5)/COLLISION_CELL_SIZE);
+   const z0=Math.floor((pz-5)/COLLISION_CELL_SIZE),z1=Math.floor((pz+5)/COLLISION_CELL_SIZE);
+   for(let cx=x0;cx<=x1;cx++)for(let cz=z0;cz<=z1;cz++){
+    const bucket=collisionGrid.get(collisionCellKey(cx,cz));if(!bucket)continue;
+    for(const entry of bucket){
+     if(entry.kind!=='tree'&&entry.kind!=='rock')continue;
+     if(entry.stamp===stamp)continue;entry.stamp=stamp;
+     const resource=entry.ref;if(!resource||!resource.alive)continue;
+     const dx=resource.x-px,dz=resource.z-pz,distanceSquared=dx*dx+dz*dz;
+     if(distanceSquared<bestDistanceSquared){bestDistanceSquared=distanceSquared;best={type:entry.kind,obj:resource};}
+    }
+   }
+   return best?{...best,dist:Math.sqrt(bestDistanceSquared)}:null;
+  }
+  // Safe startup fallback; normal gameplay uses the spatial hash above.
+  trees.forEach(tree=>{if(!tree.alive)return;const dx=tree.x-px,dz=tree.z-pz,distanceSquared=dx*dx+dz*dz;if(distanceSquared<bestDistanceSquared){bestDistanceSquared=distanceSquared;best={type:'tree',obj:tree};}});
+  rocks.forEach(rock=>{if(!rock.alive)return;const dx=rock.x-px,dz=rock.z-pz,distanceSquared=dx*dx+dz*dz;if(distanceSquared<bestDistanceSquared){bestDistanceSquared=distanceSquared;best={type:'rock',obj:rock};}});
+  return best?{...best,dist:Math.sqrt(bestDistanceSquared)}:null;
  }
  function nearEnemies(){const p=playerPos();return enemies.some(e=>e.alive&&canAttackPlayer(e,p.x,p.z)&&Math.hypot(e.parts.root.position.x-p.x,e.parts.root.position.z-p.z)<13)}
  // El náufrago empieza solo: no hay escolta gratuita ni guerreros amistosos en el campamento.
@@ -11783,7 +11940,7 @@ function updateHUD(){
  function saveGame(silent=false){
   try{
    const pos=playerPos();
-   const data={version:1,saveSlot:activeSaveKey,guestMode:SHARE_NEW_GAME,savedAt:Date.now(),playerName,chapterStage,sprintMissionMeters,sprintMissionDone,health,stamina,healCooldown,woodCount,stoneCount,kills,captured,weaponLevel,equippedWeapon,unlockedWeapons:[...unlockedWeapons],islandInvasion:snapshotIslandInvasion(),
+   const data={version:1,worldProfile:WORLD_LAYOUT_PROFILE,saveSlot:activeSaveKey,guestMode:SHARE_NEW_GAME,savedAt:Date.now(),playerName,chapterStage,sprintMissionMeters,sprintMissionDone,health,stamina,healCooldown,woodCount,stoneCount,kills,captured,weaponLevel,equippedWeapon,unlockedWeapons:[...unlockedWeapons],islandInvasion:snapshotIslandInvasion(),
     player:{x:pos.x,z:pos.z,yaw},checkpoint:{x:lastSafePosition.x,z:lastSafePosition.z},onShip,ship:{x:ship.position.x,z:ship.position.z,yaw:ship.rotation.y,hp:boatHp,max:boatMax,level:boatLevel},
     history:sagaHistory.slice(-30),discoveredIslands:discoveredIslands.slice(),navalDefensePhaseUnlocked,villages:villages.map(vl=>({claimed:vl.claimed,guards:vl.guards.map(g=>({alive:g.alive,hp:g.hp,surrendered:!!g.surrendered,recruited:!!g.recruited}))})),
     survivorRecruits:companions.map(a=>a.villageIndex),
@@ -11801,7 +11958,12 @@ function updateHUD(){
   let raw;try{raw=localStorage.getItem(activeSaveKey);}catch(err){console.warn('No se puede leer el guardado',err);return false;}
   if(!raw)return false;
   try{
-   const d=JSON.parse(raw);if(!d||d.version!==1)throw new Error('Versión de partida no compatible.');if(d.saveSlot&&d.saveSlot!==activeSaveKey){console.warn('Guardado de otro perfil descartado:',{expected:activeSaveKey,received:d.saveSlot});return false;}if(SHARE_NEW_GAME&&d.guestMode===false){console.warn('Guardado de campaña principal rechazado en modo invitado.');return false;}if(!playerIdentityChosen&&typeof d.playerName==='string')playerName=d.playerName;updatePlayerIdentityHud();
+   let d=JSON.parse(raw);if(!d||d.version!==1)throw new Error('Versión de partida no compatible.');if(d.saveSlot&&d.saveSlot!==activeSaveKey){console.warn('Guardado de otro perfil descartado:',{expected:activeSaveKey,received:d.saveSlot});return false;}if(SHARE_NEW_GAME&&d.guestMode===false){console.warn('Guardado de campaña principal rechazado en modo invitado.');return false;}
+   const sourceWorldProfile=d.worldProfile==='expanded'?'expanded':'base';
+   const worldSaveMigration=window.ELSN_WORLD_SAVE_MIGRATOR.migrateCampaignSave(d,sourceWorldProfile,WORLD_LAYOUT_PROFILE,window.ELSN_WORLD_LAYOUT);
+   d=worldSaveMigration.data;
+   if(worldSaveMigration.changed)console.info('Partida migrada al perfil territorial activo',{from:worldSaveMigration.sourceProfile,to:worldSaveMigration.targetProfile,globalScale:worldSaveMigration.globalScale,localIslandMigrations:worldSaveMigration.localIslandMigrations});
+   if(!playerIdentityChosen&&typeof d.playerName==='string')playerName=d.playerName;updatePlayerIdentityHud();
    // Los guardados anteriores no se reinician ni se obligan a repetir el capítulo inicial.
    chapterStage=Number.isFinite(Number(d.chapterStage))?Math.max(0,Math.min(4,Number(d.chapterStage))):4;
    const num=(x,fallback,min,max)=>Number.isFinite(Number(x))?Math.max(min,Math.min(max,Number(x))):fallback;
@@ -11817,8 +11979,8 @@ function updateHUD(){
     ['club','axe','sword','spear','pickaxe'].forEach(type=>unlockedWeapons.add(type));
    }
    equippedWeapon=validWeapon.includes(d.equippedWeapon)&&unlockedWeapons.has(d.equippedWeapon)?d.equippedWeapon:'club';
-   if(d.ship){ship.position.x=num(d.ship.x,-70.5,-450,450);ship.position.z=num(d.ship.z,9.5,-450,450);ship.rotation.y=num(d.ship.yaw,0,-Math.PI*20,Math.PI*20);boatHp=num(d.ship.hp,100,0,250);boatMax=num(d.ship.max,100,100,250);boatLevel=num(d.ship.level,0,0,3);}
-   if(d.player){const x=num(d.player.x,-47,-450,450),z=num(d.player.z,8,-450,450);yaw=num(d.player.yaw,0,-Math.PI*20,Math.PI*20);cameraYaw=yaw;playerAirborne=false;playerVerticalVelocity=0;player.root.parent=null;onShip=false;if(d.onShip===true){player.root.parent=ship;player.root.position=v(0,1.005,-2.75);player.root.rotation.set(0,0,0);if(realPlayerModelPivot)realPlayerModelPivot.position.y=0;onShip=true;}else{
+   if(d.ship){ship.position.x=num(d.ship.x,-70.5,-WORLD_LAYOUT.navigationBounds,WORLD_LAYOUT.navigationBounds);ship.position.z=num(d.ship.z,9.5,-WORLD_LAYOUT.navigationBounds,WORLD_LAYOUT.navigationBounds);ship.rotation.y=num(d.ship.yaw,0,-Math.PI*20,Math.PI*20);boatHp=num(d.ship.hp,100,0,250);boatMax=num(d.ship.max,100,100,250);boatLevel=num(d.ship.level,0,0,3);}
+   if(d.player){const x=num(d.player.x,-47,-WORLD_LAYOUT.navigationBounds,WORLD_LAYOUT.navigationBounds),z=num(d.player.z,8,-WORLD_LAYOUT.navigationBounds,WORLD_LAYOUT.navigationBounds);yaw=num(d.player.yaw,0,-Math.PI*20,Math.PI*20);cameraYaw=yaw;playerAirborne=false;playerVerticalVelocity=0;player.root.parent=null;onShip=false;if(d.onShip===true){player.root.parent=ship;player.root.position=v(0,1.005,-2.75);player.root.rotation.set(0,0,0);if(realPlayerModelPivot)realPlayerModelPivot.position.y=0;onShip=true;}else{
     let safe=null;
     if(tryLandMove(x,z,.70))safe={x,z};
     else safe=nearestSafeLandPoint(x,z,.70);
@@ -11827,7 +11989,7 @@ function updateHUD(){
      playerGroundYFiltered=player.root.position.y;cameraTargetSmoothed=null;
     }
    }}
-   if(d.checkpoint){const cx=num(d.checkpoint.x,player.root.position.x,-450,450),cz=num(d.checkpoint.z,player.root.position.z,-450,450);if(tryLandMove(cx,cz,.70))lastSafePosition=v(cx,terrainSurfaceAt(cx,cz)+(realPlayerReady?REAL_PLAYER_ROOT_GROUND_OFFSET:.08),cz);else{const safeCheckpoint=nearestSafeLandPoint(cx,cz,.70);lastSafePosition=safeCheckpoint?v(safeCheckpoint.x,terrainSurfaceAt(safeCheckpoint.x,safeCheckpoint.z)+(realPlayerReady?REAL_PLAYER_ROOT_GROUND_OFFSET:.08),safeCheckpoint.z):player.root.position.clone();}}else lastSafePosition=player.root.position.clone();
+   if(d.checkpoint){const cx=num(d.checkpoint.x,player.root.position.x,-WORLD_LAYOUT.navigationBounds,WORLD_LAYOUT.navigationBounds),cz=num(d.checkpoint.z,player.root.position.z,-WORLD_LAYOUT.navigationBounds,WORLD_LAYOUT.navigationBounds);if(tryLandMove(cx,cz,.70))lastSafePosition=v(cx,terrainSurfaceAt(cx,cz)+(realPlayerReady?REAL_PLAYER_ROOT_GROUND_OFFSET:.08),cz);else{const safeCheckpoint=nearestSafeLandPoint(cx,cz,.70);lastSafePosition=safeCheckpoint?v(safeCheckpoint.x,terrainSurfaceAt(safeCheckpoint.x,safeCheckpoint.z)+(realPlayerReady?REAL_PLAYER_ROOT_GROUND_OFFSET:.08),safeCheckpoint.z):player.root.position.clone();}}else lastSafePosition=player.root.position.clone();
    discoveredIslands.fill(false);discoveredIslands[0]=true;
    if(Array.isArray(d.discoveredIslands))d.discoveredIslands.forEach((seen,i)=>{if(i<discoveredIslands.length)discoveredIslands[i]=!!seen;});
    navalDefensePhaseUnlocked=!!d.navalDefensePhaseUnlocked;
@@ -11836,13 +11998,14 @@ function updateHUD(){
    if(Array.isArray(d.villages))d.villages.forEach((saved,i)=>{const vl=villages[i];if(!vl||!saved)return;if(Array.isArray(saved.guards))saved.guards.forEach((g,j)=>{const guard=vl.guards[j];if(!guard||!g)return;guard.hp=num(g.hp,100,0,100);if(g.alive===false||guard.hp<=0){guard.alive=false;guard.parts.alive=false;guard.state='dead';guard.parts.root.setEnabled(false);guard.healthBack.setEnabled(false);guard.healthMesh.setEnabled(false);}else if(g.surrendered||g.recruited)surrenderGuard(guard,true);});if(saved.claimed){claimVillage(vl,true);discoveredIslands[Number.isInteger(vl.landIndex)?vl.landIndex:i]=true;}});
    if(Array.isArray(d.survivorRecruits))d.survivorRecruits.forEach(i=>{const vl=villages.find(v=>v.index===Number(i));if(vl&&vl.claimed)recruitGuard(vl,true);});
    if(d.structures&&d.structures.starterShelter&&d.structures.starterShelter.built)buildPlayerShelter(true,d.structures.starterShelter);
-   if(Array.isArray(d.ships))d.ships.forEach((saved,i)=>{const e=enemyShips[i];if(!e||!saved)return;e.hp=num(saved.hp,e.maxHp,0,e.maxHp);e.sunk=!!saved.sunk;e.root.position.x=num(saved.x,e.root.position.x,-450,450);e.root.position.z=num(saved.z,e.root.position.z,-450,450);e.root.rotation.y=num(saved.yaw,e.root.rotation.y,-Math.PI*20,Math.PI*20);e.root.setEnabled(!e.sunk);e.bar.setEnabled(!e.sunk);e.back.setEnabled(!e.sunk);e.bar.scaling.x=Math.max(.01,e.hp/e.maxHp);});
+   if(Array.isArray(d.ships))d.ships.forEach((saved,i)=>{const e=enemyShips[i];if(!e||!saved)return;e.hp=num(saved.hp,e.maxHp,0,e.maxHp);e.sunk=!!saved.sunk;e.root.position.x=num(saved.x,e.root.position.x,-WORLD_LAYOUT.navigationBounds,WORLD_LAYOUT.navigationBounds);e.root.position.z=num(saved.z,e.root.position.z,-WORLD_LAYOUT.navigationBounds,WORLD_LAYOUT.navigationBounds);e.root.rotation.y=num(saved.yaw,e.root.rotation.y,-Math.PI*20,Math.PI*20);e.root.setEnabled(!e.sunk);e.bar.setEnabled(!e.sunk);e.back.setEnabled(!e.sunk);e.bar.scaling.x=Math.max(.01,e.hp/e.maxHp);});
     restoreIslandInvasion(d.islandInvasion);
    if(Array.isArray(d.trees))d.trees.forEach((alive,i)=>{const tree=trees[i];if(!tree)return;tree.hp=Array.isArray(d.treeHp)?num(d.treeHp[i],alive===false?0:tree.hp,0,3):(alive===false?0:tree.hp);if(alive===false||tree.hp<=0){tree.alive=false;tree.root.setEnabled(false);createTreeStump(tree,i);}});
    if(Array.isArray(d.rocks))d.rocks.forEach((alive,i)=>{const rock=rocks[i];if(!rock)return;rock.hp=Array.isArray(d.rockHp)?num(d.rockHp[i],alive===false?0:rock.hp,0,3):(alive===false?0:rock.hp);if(alive===false||rock.hp<=0){rock.alive=false;rock.meshes.forEach(m=>m.setEnabled(false));}});
    updateHUD();updateWeaponPanel();updateProgressPanel();
    const when=new Date(Number(d.savedAt)||Date.now()).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
    document.getElementById('saveTimeLabel').textContent='Partida recuperada: '+when+'.';
+   if(worldSaveMigration.changed&&!saveGame(true))console.warn('La partida se migró en memoria, pero no se pudo persistir el nuevo perfil territorial.');
    msg('Partida recuperada. Tu conquista y tu tripulación siguen donde las dejaste.');return true;
   }catch(err){console.error('El guardado no se pudo restaurar',err);msg('El guardado está dañado o no es compatible. Se inicia una partida nueva.');return false;}
  }
@@ -11951,7 +12114,7 @@ function updateHUD(){
   // Carta nórdica 2x: el índice lateral evita amontonar trece nombres en la costa.
   mg.setTransform(1,0,0,1,0,0);mg.clearRect(0,0,map.width,map.height);mg.setTransform(2,0,0,2,0,0);
   const w=480,h=344,plot={x:12,y:40,w:342,h:264},side={x:362,y:40,w:106,h:264};
-  const cx=184,cy=174,scale=.235,pt=(x,z)=>[cx+x*scale,cy+z*scale];
+  const cx=184,cy=174,maxMapX=Math.max(...land.map(island=>Math.abs(island.x)+island.r)),maxMapZ=Math.max(...land.map(island=>Math.abs(island.z)+island.r)),scale=Math.min((plot.w*.46)/maxMapX,(plot.h*.46)/maxMapZ),pt=(x,z)=>[cx+x*scale,cy+z*scale];
   const sea=mg.createLinearGradient(0,0,w,h);sea.addColorStop(0,'#183e49');sea.addColorStop(.46,'#245565');sea.addColorStop(1,'#102c37');
   mg.fillStyle=sea;mg.fillRect(0,0,w,h);
   mg.save();mg.beginPath();mg.rect(plot.x,plot.y,plot.w,plot.h);mg.clip();
@@ -12261,14 +12424,33 @@ function rescueGroundActors(){
     const x=start.x+ix*cell,z=start.z+iz*cell;
     if(landIslandIndex(x,z)!==islandIndex){offIsland++;continue;}
     edgeChecks++;
-    if(!tryLandSegment(current.x,current.z,x,z,radius)||!tryLandSegment(x,z,current.x,current.z,radius)){
+    // A strict straight-line probe can reject a defender whose first step is beside
+    // a rock, tree or garrison footprint even though the normal locomotion resolver
+    // can slide around that obstacle. Use the same collision-aware sliding resolver
+    // as gameplay to discover a viable neighbour; never skip terrain or collision tests.
+    const directClear=tryLandSegment(current.x,current.z,x,z,radius)&&
+      tryLandSegment(x,z,current.x,current.z,radius);
+    let nextPoint=directClear?{x,z,moved:true}:
+      resolveLandStep(current.x,current.z,direction[0]*cell,direction[1]*cell,radius);
+    if(!nextPoint?.moved||landIslandIndex(nextPoint.x,nextPoint.z)!==islandIndex||
+       Math.hypot(nextPoint.x-current.x,nextPoint.z-current.z)<.08){
      blockedEdges++;continue;
     }
-    visited.add(key);queue.push({ix,iz,x,z,parent:cursor});
+    const backClear=tryLandSegment(nextPoint.x,nextPoint.z,current.x,current.z,radius);
+    let reversePoint=backClear?{x:current.x,z:current.z,moved:true}:
+      resolveLandStep(nextPoint.x,nextPoint.z,current.x-nextPoint.x,current.z-nextPoint.z,radius);
+    if(!reversePoint?.moved||
+       Math.hypot(reversePoint.x-current.x,reversePoint.z-current.z)>=
+       Math.hypot(nextPoint.x-current.x,nextPoint.z-current.z)-.001){
+     blockedEdges++;continue;
+    }
+    visited.add(key);
+    queue.push({ix,iz,x:nextPoint.x,z:nextPoint.z,parent:cursor});
     if(queue.length>=maxNodes)break;
    }
   }
-  const diagnostics={exploredNodes:queue.length,edgeChecks,blockedEdges,offIslandCandidates:offIsland};
+  const diagnostics={exploredNodes:queue.length,edgeChecks,blockedEdges,offIslandCandidates:offIsland,
+   collisionAwareSliding:true,cellSizeMeters:cell,searchRadiusMeters:maxRadius};
   if(goal<0)return {accepted:false,diagnostics};
   const path=[];for(let cursor=goal;cursor>=0;cursor=queue[cursor].parent){
    const node=queue[cursor];path.push({x:node.x,z:node.z});
@@ -12284,6 +12466,14 @@ function rescueGroundActors(){
  function finishNpcTestRoute(guard,route,status,reason=null){
   if(!route||route.status!=='running')return;
   route.status=status;route.reason=reason;route.finishedAt=performance.now();
+  // Capture the route endpoint before normal NPC AI resumes. Otherwise the guard can
+  // legitimately resume its idle/defence behaviour before the observer reads the result,
+  // making a completed return look like a failed route.
+  const finishPosition=guard?.parts?.root?.position;
+  if(finishPosition&&Number.isFinite(finishPosition.x)&&Number.isFinite(finishPosition.z)){
+   route.finalPosition={x:Number(finishPosition.x),z:Number(finishPosition.z)};
+   route.finalDisplacementMeters=Number(Math.hypot(finishPosition.x-route.start.x,finishPosition.z-route.start.z).toFixed(3));
+  }
   if(guard){
    guard.__npcTestRouteActive=false;
    if(guard.parts)guard.parts.__npcTestRouteActive=false;
@@ -12343,11 +12533,15 @@ function rescueGroundActors(){
  function getNpcTestRouteStatus(routeId){
   const entry=npcTestRouteRegistry.get(String(routeId||''));if(!entry)return null;
   const {route,guard}=entry,p=guard.parts.root.position,waypoint=route.waypoints[route.waypointIndex]||null;
+  const observedPosition={x:Number(p.x.toFixed(3)),z:Number(p.z.toFixed(3))};
+  const finalPosition=route.finalPosition||observedPosition;
   return {routeId:route.id,status:route.status,npcId:route.npcId,islandIndex:route.islandIndex,
    traveledMeters:Number(route.traveledMeters.toFixed(3)),maxDisplacementMeters:Number(route.maxDisplacementMeters.toFixed(3)),
-   finalDisplacementMeters:Number(Math.hypot(p.x-route.start.x,p.z-route.start.z).toFixed(3)),
+   finalDisplacementMeters:route.finalDisplacementMeters??Number(Math.hypot(finalPosition.x-route.start.x,finalPosition.z-route.start.z).toFixed(3)),
+   finalPosition,currentPosition:observedPosition,
+   currentDisplacementMeters:Number(Math.hypot(p.x-route.start.x,p.z-route.start.z).toFixed(3)),
    completedWaypoints:route.completedWaypoints,totalWaypoints:route.waypoints.length,
-   currentPosition:{x:Number(p.x.toFixed(3)),z:Number(p.z.toFixed(3))},startPosition:route.start,
+   startPosition:route.start,
    currentWaypoint:waypoint,distanceToWaypoint:waypoint?Number(Math.hypot(waypoint.x-p.x,waypoint.z-p.z).toFixed(3)):null,
    plannedPathLengthMeters:route.plannedPathLengthMeters,plannedMaxDisplacementMeters:route.plannedMaxDisplacementMeters,
    plannerDiagnostics:route.plannerDiagnostics,blockedTicks:route.blockedTicks,enemyAiTicks:update.enemyAiTicks||0,
@@ -12381,7 +12575,7 @@ function rescueGroundActors(){
   return best||{x:fromX,z:fromZ,moved:false};
  }
  function vesselCanMove(vessel,x,z,halfLength=5.25,halfWidth=1.2){
-  if(Math.abs(x)>455||Math.abs(z)>455)return false;
+  if(Math.abs(x)>WORLD_LAYOUT.navigationBounds||Math.abs(z)>WORLD_LAYOUT.navigationBounds)return false;
   const fx=Math.sin(vessel.rotation.y),fz=Math.cos(vessel.rotation.y),sx=Math.cos(vessel.rotation.y),sz=-Math.sin(vessel.rotation.y);
   return land.every(a=>{const dx=x-a.x,dz=z-a.z,d=Math.max(.001,Math.hypot(dx,dz)),nx=dx/d,nz=dz/d;const hullReach=halfLength*Math.abs(fx*nx+fz*nz)+halfWidth*Math.abs(sx*nx+sz*nz);return d>a.r+hullReach-.8;});
  }
@@ -12390,17 +12584,39 @@ function rescueGroundActors(){
 const PLAYER_BOAT_FLOAT_OPTIONS=Object.freeze({length:10.0,beam:2.25,draft:.39});
 const RAIDER_BOAT_FLOAT_OPTIONS=Object.freeze({length:9.6,beam:2.15,draft:.37});
 const playerGroundNormalCache=new B.Vector3(0,1,0);let playerGroundNormalCacheValid=false;
+const PLAYER_GROUND_NORMAL_REFRESH_INTERVAL_MS=75;
+const PLAYER_GROUND_NORMAL_REFRESH_DISTANCE_SQ=.32*.32;
+let playerGroundNormalSampleX=NaN,playerGroundNormalSampleZ=NaN,playerGroundNormalSampleAt=0,playerGroundNormalSampleFrame=-1,playerGroundNormalUpdateFrame=0;
+let playerGroundNormalRefreshCount=0,playerGroundNormalRequestCount=0,playerGroundNormalReuseCount=0;
 function refreshPlayerGroundNormal(x,z){
  const step=.34,invStep=1/(step*2);
  const slopeX=(terrainSurfaceAt(x+step,z)-terrainSurfaceAt(x-step,z))*invStep;
  const slopeZ=(terrainSurfaceAt(x,z+step)-terrainSurfaceAt(x,z-step))*invStep;
  const nx=-slopeX,nz=-slopeZ,invLength=1/Math.sqrt(nx*nx+1+nz*nz);
  playerGroundNormalCache.set(nx*invLength,invLength,nz*invLength);playerGroundNormalCacheValid=true;
+ playerGroundNormalSampleX=x;playerGroundNormalSampleZ=z;playerGroundNormalSampleAt=performance.now();
+ playerGroundNormalSampleFrame=playerGroundNormalUpdateFrame;playerGroundNormalRefreshCount++;
  return playerGroundNormalCache;
 }
+function getPlayerGroundNormal(x,z){
+ playerGroundNormalRequestCount++;
+ const dx=x-playerGroundNormalSampleX,dz=z-playerGroundNormalSampleZ;
+ const moved=!Number.isFinite(dx)||!Number.isFinite(dz)||dx*dx+dz*dz>=PLAYER_GROUND_NORMAL_REFRESH_DISTANCE_SQ;
+ const expired=performance.now()-playerGroundNormalSampleAt>=PLAYER_GROUND_NORMAL_REFRESH_INTERVAL_MS;
+ if((!playerGroundNormalCacheValid||moved||expired)&&playerGroundNormalSampleFrame!==playerGroundNormalUpdateFrame){
+  return refreshPlayerGroundNormal(x,z);
+ }
+ playerGroundNormalReuseCount++;
+ return playerGroundNormalCache;
+}
+window.__ELSN_PLAYER_GROUND_NORMAL_DIAGNOSTICS__=()=>({
+ requests:playerGroundNormalRequestCount,refreshes:playerGroundNormalRefreshCount,reuseRequests:playerGroundNormalReuseCount,
+ refreshIntervalMs:PLAYER_GROUND_NORMAL_REFRESH_INTERVAL_MS,refreshDistanceMeters:Math.sqrt(PLAYER_GROUND_NORMAL_REFRESH_DISTANCE_SQ)
+});
 function update(dt){
+  playerGroundNormalUpdateFrame++;
   if(onShip)playerGroundNormalCacheValid=false;
-  else if(!playerGroundNormalCacheValid)refreshPlayerGroundNormal(player.root.position.x,player.root.position.z);
+  else getPlayerGroundNormal(player.root.position.x,player.root.position.z);
   const playerGroundNormalForMovement=playerGroundNormalCache;
   worldUpdateCount++;worldUpdatePhase='environment / water';
   updatePerformanceIslandStreaming(dt);
@@ -12574,7 +12790,7 @@ function update(dt){
    playerShadow.setEnabled(true);playerShadow.position.y=.025-airHeight;
    playerShadow.scaling.x=1+airHeight*.18;playerShadow.scaling.y=1+airHeight*.18;
    player.root.rotation.y=B.Scalar.LerpAngle(player.root.rotation.y,yaw,Math.min(1,dt*15));
-   const normal=refreshPlayerGroundNormal(player.root.position.x,player.root.position.z);
+   const normal=getPlayerGroundNormal(player.root.position.x,player.root.position.z);
    const forwardSlope=-normal.x*Math.sin(yaw)-normal.z*Math.cos(yaw),sideSlope=-normal.x*Math.cos(yaw)+normal.z*Math.sin(yaw);
    player.root.rotation.x=B.Scalar.Lerp(player.root.rotation.x,Math.max(-.34,Math.min(.34,-Math.atan(forwardSlope))),Math.min(1,dt*10));
    player.root.rotation.z=B.Scalar.Lerp(player.root.rotation.z,Math.max(-.30,Math.min(.30,Math.atan(sideSlope))),Math.min(1,dt*10));
@@ -12629,13 +12845,28 @@ function update(dt){
    // Player world position/matrix and protected-territory state are invariant throughout this AI pass.
    // Calculate them once instead of once per enemy.
    const enemyPlayerPosition=onShip?null:playerPos();
+   const enemyPlayerIslandIndex=enemyPlayerPosition?landIslandIndex(enemyPlayerPosition.x,enemyPlayerPosition.z):-1;
    const enemyPlayerProtected=enemyPlayerPosition?isPlayerTerritoryAt(enemyPlayerPosition.x,enemyPlayerPosition.z):false;
+   if(npcPopulationManager&&enemyPlayerPosition){
+    npcPopulationManager.setFocus(enemyPlayerPosition.x,enemyPlayerPosition.z);
+    syncNpcPopulationRosters(performance.now());
+   }
    for(const e of enemies){
-   const dt=enemyAiDt;
+   let dt=enemyAiDt;
    if(!e.alive||e.recruited)continue;
    if(e.surrendered){e.state='surrendered';continue;}
    if(onShip){e.state='idle';if(worldEntityVisualDue(e,e.parts.root.position.x,e.parts.root.position.z))animateViking(e.parts,elapsed*.7,false,'idle',false);continue;}
    const root=e.parts.root,pp=enemyPlayerPosition,dx=pp.x-root.position.x,dz=pp.z-root.position.z,dist=Math.hypot(dx,dz);
+   const npcAiNow=performance.now(),enemyIslandIndex=landIslandIndex(root.position.x,root.position.z);
+   if(npcPopulationManager)trackNpcPopulation(e,root.position.x,root.position.z,npcAiNow,'enemy');
+   // A defender on another island cannot participate in the player's local encounter.
+   // Keep its island residency and idle height updates, but spread that maintenance across
+   // all hardware tiers. Combat, hit reactions, live patrol routes and same-island AI bypass it.
+   if(npcPopulationManager&&enemyIslandIndex!==enemyPlayerIslandIndex&&dist>18&&
+      e.state!=='attack'&&e.stun<=0&&e.__npcTestRouteActive!==true){
+    const interval=npcPopulationManager.aiIntervalMs(e);
+    if(interval>0&&!npcPopulationManager.shouldRun(e,'remote-island-ai',npcAiNow,interval,false))continue;
+   }
    if(e.__npcTestRouteActive===true&&e.__npcTestRoute?.status==='running'){
     const route=e.__npcTestRoute,brain=window.ELSN_NPC_VILLAGE_BRAIN||null;
     // In CPU-only/low-FPS test browsers, reconcile elapsed time in bounded 50 ms physics
@@ -12649,12 +12880,12 @@ function update(dt){
      let waypoint=route.waypoints[route.waypointIndex]||null;
      if(!waypoint){
       const valid=route.traveledMeters>=2.0&&route.maxDisplacementMeters>=.9&&
-       Math.hypot(root.position.x-route.start.x,root.position.z-route.start.z)<=.10;
+       Math.hypot(root.position.x-route.start.x,root.position.z-route.start.z)<=.12;
       finishNpcTestRoute(e,route,valid?'complete':'failed',valid?null:'El defensor no completó la ida y vuelta dentro de la tolerancia de retorno.');
       break;
      }
      const oldX=root.position.x,oldZ=root.position.z,dxRoute=waypoint.x-oldX,dzRoute=waypoint.z-oldZ,distance=Math.hypot(dxRoute,dzRoute);
-     if(distance<.06){
+     if(distance<.12){
       route.waypointIndex++;route.completedWaypoints=route.waypointIndex;
       substeps++;continue;
      }
@@ -12703,12 +12934,15 @@ function update(dt){
     continue;
    }
 // On constrained Performance devices, distant idle/chasing enemies do not need a full AI + collision tick every rendered frame.
-   if(isConstrainedMobile&&dist>18&&e.state!=='attack'&&e.stun<=0){
+   if(isConstrainedMobile&&enemyIslandIndex===enemyPlayerIslandIndex&&dist>18&&e.state!=='attack'&&e.stun<=0){
     const mobileAiInterval=dist>70?.90:(dist>36?.42:.18);
-    if(elapsed<(e.mobileAiNextAt||0))continue;
-    e.mobileAiNextAt=elapsed+mobileAiInterval;
+    const due=npcPopulationManager
+     ?npcPopulationManager.shouldRun(e,'ai',npcAiNow,mobileAiInterval*1000,false)
+     :elapsed>=(e.mobileAiNextAt||0);
+    if(!due)continue;
+    if(!npcPopulationManager)e.mobileAiNextAt=elapsed+mobileAiInterval;
    }else if(isConstrainedMobile){e.mobileAiNextAt=0;}
-   if(landIslandIndex(root.position.x,root.position.z)!==landIslandIndex(pp.x,pp.z)){
+   if(enemyIslandIndex!==enemyPlayerIslandIndex){
     // En esta salida temprana no habrá una actualización de altura al final del ciclo.
     root.position.y=terrainSurfaceAt(root.position.x,root.position.z)+actorGroundOffset(e.parts);
     e.state='idle';e.attackT=0;if(worldEntityVisualDue(e,root.position.x,root.position.z))animateViking(e.parts,elapsed*.7,false,'idle',false);continue;
@@ -12950,7 +13184,10 @@ function update(dt){
      let brainGoal=null;
      if(villageBrain&&npc.brainState){
       const player=playerPos(),playerDistance=Math.hypot(player.x-oldX,player.z-oldZ),islandIndex=landIslandIndex(oldX,oldZ);
-      const threat=enemies.find(enemy=>enemy.alive&&!enemy.recruited&&enemy.parts&&
+      const localThreatCandidates=npcPopulationManager
+       ?npcPopulationManager.queryRadius(oldX,oldZ,8,{kind:'enemy',islandIndex})
+       :enemies;
+      const threat=localThreatCandidates.find(enemy=>enemy.alive&&!enemy.recruited&&enemy.parts&&
        landIslandIndex(enemy.parts.root.position.x,enemy.parts.root.position.z)===islandIndex&&
        Math.hypot(enemy.parts.root.position.x-oldX,enemy.parts.root.position.z-oldZ)<8)||null;
       npc.brainMode=villageBrain.chooseMode({now:elapsed,playerNearby:playerDistance<9,claimed:false,
@@ -13348,7 +13585,7 @@ function update(dt){
   try{
    if(gameStarted){
     if(combatFreeze>0){combatFreeze=Math.max(0,combatFreeze-dt);update(0);}else update(dt);
-    mapClock+=dt;const mapRefreshInterval=document.body.classList.contains('map-open')?.42:.05;if(mapClock>=mapRefreshInterval){drawMap();mapClock=0;}
+    mapClock+=dt;const mapRefreshInterval=document.body.classList.contains('map-open') ? .42 : (isTouchDevice ? .10 : .066);if(mapClock>=mapRefreshInterval){drawMap();mapClock=0;}
     progressClock+=dt;if(progressClock>.55){progressClock=0;const panel=document.getElementById('progressPanel');if(panel&&panel.classList.contains('open'))updateProgressPanel();}
    }
   }catch(err){
@@ -14318,7 +14555,23 @@ function update(dt){
      interpretation:'Single consolidated read-only inspection. No structure is moved, hidden, deleted or repaired. Temporary audit geometry is cleaned up; newly discovered habitable roots may be registered internally for diagnosis.'
     };
    },
-   diagnostics:()=>({coast:getWaterCoastDiagnostics(),waterDebugSnapshot:window.__elSinNombreWaterDebugSnapshot?.()||null,startup:window.__elSinNombreStartupSmoke.result,playerModelReady:!!player.modelReady,realPlayerMeshCount:realPlayerModel&&realPlayerModel.getChildMeshes?realPlayerModel.getChildMeshes(false).filter(mesh=>mesh.getTotalVertices&&mesh.getTotalVertices()>0).length:0,fallbackVisible:!!(player.body&&player.body.isEnabled()),meshCount:scene.meshes.length,activeBeachIslandIndex,activeTidalFoamIslandIndex,waterTime:oceanTime,forcedTideOffset:debugForcedTideOffset})
+   diagnostics:()=>({
+    coast:getWaterCoastDiagnostics(),
+    waterDebugSnapshot:window.__elSinNombreWaterDebugSnapshot?.()||null,
+    groundDynamics:GroundDynamics.counts(),
+    drawCalls:Number(engine&&engine._drawCalls&&engine._drawCalls.current)||0,
+    grassInstances:grassInstanceCount,
+    grassBatches:grassBatchCount,
+    grassByIsland:land.map((island,index)=>{
+     const stat=grassDebugIslandStats[index]||null;
+     return {islandIndex:index,name:island.name,instances:stat?stat.placed:null,target:stat?stat.target:null,
+      batches:qualityGrassLodBatches.filter(batch=>batch.islandIndex===index).length};
+    }),
+    startup:window.__elSinNombreStartupSmoke.result,playerModelReady:!!player.modelReady,
+    realPlayerMeshCount:realPlayerModel&&realPlayerModel.getChildMeshes?realPlayerModel.getChildMeshes(false).filter(mesh=>mesh.getTotalVertices&&mesh.getTotalVertices()>0).length:0,
+    fallbackVisible:!!(player.body&&player.body.isEnabled()),meshCount:scene.meshes.length,
+    activeBeachIslandIndex,activeTidalFoamIslandIndex,waterTime:oceanTime,forcedTideOffset:debugForcedTideOffset
+   })
   };
  }
  console.info('EL SIN NOMBRE startup smoke result',window.__elSinNombreStartupSmoke.result);

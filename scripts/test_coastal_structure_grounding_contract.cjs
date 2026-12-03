@@ -190,7 +190,7 @@ assert.match(html,/focus=playerPos\(\),heading=smoothLocalMapHeading\(onShip\?sh
 assert.match(html,/mapHeading=onShip\?ship\.rotation\.y:yaw/);
 assert.match(html,/id="mapCoords"/);
 assert.match(html,/mapCoords\.textContent=coordinates/);
-assert.match(html,/mapRefreshInterval=document\.body\.classList\.contains\('map-open'\)\?\.42:\.05/);
+assert.match(html,/mapRefreshInterval=document\.body\.classList\.contains\('map-open'\)\s*\?\s*\.42\s*:\s*\(isTouchDevice\s*\?\s*\.10\s*:\s*\.066\);/);
 
 // Ship camera follows the vessel with a wider default framing; camera mode selection is wired to gameplay.
 assert.match(html,/cameraMode='follow'/);
