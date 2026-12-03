@@ -4896,13 +4896,14 @@ void main(void){
    const originals=batch.meshes.slice();
    originals.forEach(mesh=>{mesh.parent=null;try{mesh.computeWorldMatrix(true);}catch(_){ }});
    let merged=null;
-   try{merged=B.Mesh.MergeMeshes(originals,true,true,undefined,false,false);}
+   try{merged=B.Mesh.MergeMeshes(originals,false,true,undefined,false,false);}
    catch(error){originals.forEach(mesh=>{try{if(mesh&&!mesh.isDisposed()){mesh.parent=root;mesh.computeWorldMatrix(true);}}catch(_){ }});console.warn('Se conserva el subgrupo de '+prefix+' porque no se pudo agrupar:',error);return;}
    if(!merged){originals.forEach(mesh=>{try{if(mesh&&!mesh.isDisposed()){mesh.parent=root;mesh.computeWorldMatrix(true);}}catch(_){ }});return;}
    merged.name=prefix+'_RigidBatch_'+(++batchIndex);merged.parent=root;merged.material=batch.material;
    merged.renderingGroupId=batch.renderingGroupId;merged.layerMask=batch.layerMask;merged.visibility=batch.visibility;merged.alphaIndex=batch.alphaIndex;
    merged.receiveShadows=batch.receiveShadows;merged.isPickable=batch.isPickable;merged.alwaysSelectAsActiveMesh=batch.alwaysSelectAsActiveMesh;
    merged.isVisible=true;merged.computeWorldMatrix(true);
+   originals.forEach(mesh=>{try{if(mesh&&!mesh.isDisposed())mesh.dispose(false,false);}catch(_){ }});
    mergedCount++;proceduralActorMergeStats.sourceMeshes+=originals.length;proceduralActorMergeStats.mergedBatches++;
    proceduralActorMergeStats.estimatedDrawCallsSaved+=originals.length-1;
   });
