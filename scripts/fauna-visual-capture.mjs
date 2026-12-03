@@ -207,25 +207,34 @@ async function main() {
       await page.locator('#newGameChoice').waitFor({state:'visible',timeout:30000});
       await page.locator('#newGameChoice').click();
       await page.waitForFunction(()=>document.body.classList.contains('game-running'),undefined,{timeout:30000,polling:100});
-      setStage('waiting-for-deferred-fauna-after-entry','full terrestrial roster and five real gulls; maximum 240 s');
-      await page.waitForFunction(()=>{
+      const preloadedFaunaReady=await page.evaluate(()=>{
         const state=window.__elSinNombreBackgroundModelTasks?.fauna;
-        return state==='ready-after-entry'||state==='optional-failed';
-      },undefined,{timeout:FAUNA_ROSTER_TIMEOUT_MS,polling:250});
+        return state==='ready-after-entry';
+      });
+      if(!preloadedFaunaReady){
+        setStage('waiting-for-required-fauna-readiness','fauna must be ready before worldReady; maximum 240 s');
+        await page.waitForFunction(()=>{
+          const state=window.__elSinNombreBackgroundModelTasks?.fauna;
+          const gate=window.__ELSN_STARTUP_RESOURCE_GATE__?.resources?.fauna;
+          return state==='ready-before-entry'||state==='ready-after-entry'||state==='optional-failed'||gate?.complete===true;
+        },undefined,{timeout:FAUNA_ROSTER_TIMEOUT_MS,polling:250});
+      }
       const backgroundFauna=await page.evaluate(()=>{
-        const state=window.__elSinNombreBackgroundModelTasks?.fauna||null;
+        const taskState=window.__elSinNombreBackgroundModelTasks?.fauna||null;
+        const gate=window.__ELSN_STARTUP_RESOURCE_GATE__?.resources?.fauna||null;
         const B=window.BABYLON||null,scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||B?.EngineStore?.LastCreatedScene||null;
         const roots=scene?.transformNodes||[];
         return {
-          state,
+          state:taskState||(gate?.complete===true?'ready-before-entry':null),
+          gateDeferred:gate?.deferred===true,
           terrestrial:roots.filter(root=>/^WildlifeActor_(?:deer|stag|wolf)_\d+$/.test(String(root?.name||''))&&!root.isDisposed?.()).length,
           gulls:roots.filter(root=>/^RealSeagullActor_\d+$/.test(String(root?.name||''))&&!root.isDisposed?.()).length
         };
       });
       manifest.startup.deferredFauna=backgroundFauna;
-      if(backgroundFauna.state!=='ready-after-entry'||backgroundFauna.terrestrial!==3||backgroundFauna.gulls!==5){
-        throw new Error('La carga ambiental posterior a worldReady no completó tres especies y cinco gaviotas: '+JSON.stringify(backgroundFauna));
-      }
+      if(backgroundFauna.state!=='ready-after-entry'||backgroundFauna.gateDeferred!==true||backgroundFauna.terrestrial!==3||backgroundFauna.gulls!==5){
+         throw new Error('La fauna diferida debe completar sus tres especies terrestres y cinco gaviotas sin bloquear worldReady: '+JSON.stringify(backgroundFauna));
+       }
     }
     setStage('measuring-live-fauna-rigs-and-bounds');
     const initial=await evaluateWithTimeout(page,()=>{
@@ -293,10 +302,13 @@ async function main() {
               if(![x,y,z].every(Number.isFinite))throw new Error('Vértice original no finito en '+String(mesh.name||mesh.id||'malla esqueletizada')+'.');
               localMin.x=Math.min(localMin.x,x);localMin.y=Math.min(localMin.y,y);localMin.z=Math.min(localMin.z,z);
               localMax.x=Math.max(localMax.x,x);localMax.y=Math.max(localMax.y,y);localMax.z=Math.max(localMax.z,z);
-              let sx=0,sy=0,sz=0,sw=0,active=0;
+              let sx=0,sy=0,sz=0,sw=0,active=0,weightSum=0;
               for(let slot=0;slot<influences;slot++){
                 const idata=slot<4?indices:indicesExtra,wdata=slot<4?weights:weightsExtra,at=vertex*4+(slot%4);
-                const weight=Number(wdata?.[at]||0);if(!(weight>0))continue;
+                const rawWeight=wdata?.[at]==null?0:Number(wdata[at]);
+                if(!Number.isFinite(rawWeight)||rawWeight<0)throw new Error('Peso de skinning no finito o negativo en '+String(mesh.name||mesh.id||'malla esqueletizada')+'.');
+                if(rawWeight===0)continue;
+                const weight=rawWeight;weightSum+=weight;
                 const joint=Math.floor(Number(idata?.[at])),offset=joint*16;
                 if(!Number.isFinite(joint)||joint<0||offset+15>=bones.length)throw new Error('Índice de hueso inválido en '+String(mesh.name||mesh.id||'malla esqueletizada')+'.');
                 sx+=weight*(bones[offset]*x+bones[offset+4]*y+bones[offset+8]*z+bones[offset+12]);
@@ -304,9 +316,10 @@ async function main() {
                 sz+=weight*(bones[offset+2]*x+bones[offset+6]*y+bones[offset+10]*z+bones[offset+14]);
                 sw+=weight*(bones[offset+3]*x+bones[offset+7]*y+bones[offset+11]*z+bones[offset+15]);active++;
               }
-              if(!active)continue;
-              if(!Number.isFinite(sw)||Math.abs(sw)<1e-10)throw new Error('Pesos de skinning inválidos en '+String(mesh.name||mesh.id||'malla esqueletizada')+'.');
-              const x1=sx/sw,y1=sy/sw,z1=sz/sw,ww=wm[3]*x1+wm[7]*y1+wm[11]*z1+wm[15];
+              if(!active)throw new Error('Vértice sin influencias óseas válidas en '+String(mesh.name||mesh.id||'malla esqueletizada')+'.');
+              if(!Number.isFinite(weightSum)||Math.abs(weightSum-1)>.015)throw new Error('La suma de pesos óseos no es 1 en '+String(mesh.name||mesh.id||'malla esqueletizada')+' (vértice '+vertex+': '+weightSum.toFixed(5)+').');
+              if(!Number.isFinite(sw)||Math.abs(sw-1)>.015)throw new Error('Pesos de skinning inválidos en '+String(mesh.name||mesh.id||'malla esqueletizada')+'.');
+              const x1=sx,y1=sy,z1=sz,ww=wm[3]*x1+wm[7]*y1+wm[11]*z1+wm[15];
               if(!Number.isFinite(ww)||Math.abs(ww)<1e-10)throw new Error('Matriz mundial inválida en '+String(mesh.name||mesh.id||'malla esqueletizada')+'.');
               const iw=1/ww,point={x:(wm[0]*x1+wm[4]*y1+wm[8]*z1+wm[12])*iw,y:(wm[1]*x1+wm[5]*y1+wm[9]*z1+wm[13])*iw,z:(wm[2]*x1+wm[6]*y1+wm[10]*z1+wm[14])*iw};
               if(![point.x,point.y,point.z].every(Number.isFinite))throw new Error('Transformación no finita en '+String(mesh.name||mesh.id||'malla esqueletizada')+'.');
@@ -559,8 +572,8 @@ async function main() {
       saveManifest();
     }
     const expected=Number(initial.expectedWildlifeCount||manifest.readiness?.requested||landAnimals.length);
-    // The startup readiness snapshot is intentionally taken before optional fauna is
-    // imported. After worldReady, the live post-entry roster is the authoritative count.
+    // Fauna is mandatory before worldReady; the live post-entry roster verifies that
+    // every preloaded animal and gull remains present after entering the world.
     const postEntryLoaded=Number(manifest.startup.deferredFauna?.terrestrial);
     const readinessLoaded=Number(manifest.readiness?.loaded);
     const loaded=manifest.startup.worldReady&&Number.isFinite(postEntryLoaded)?postEntryLoaded:
@@ -629,16 +642,32 @@ async function main() {
     for(const animal of manifest.fauna){
       assertCaptureDeadline('before actor '+animal.id);
       logProgress('actor-capture-started',animal.id);
-      // Mantener estable la trayectoria del ave durante sus cuatro capturas costosas.
-      // Solo se pausa la traslación/orientación del actor; el clip esquelético de vuelo sigue activo.
-      const shouldPinBird=animal.role==='ambient-bird';
-      if(shouldPinBird){
+      // Mantener estable la posición de cada animal durante sus cuatro capturas costosas.
+      // Solo se pausa la traslación/IA del actor; el clip esquelético de cada animal sigue activo.
+      const shouldPinActor=true;
+      let frozenAnimationGroups=[];
+      if(shouldPinActor){
         const pinned=await evaluateWithTimeout(page,({animalId})=>{
           const control=window.__ELSN_FAUNA_CAPTURE_CONTROL__;
           if(!control?.setPinned)throw new Error('No existe el control aislado de captura para '+animalId);
           return control.setPinned(animalId,true);
-        },{animalId:animal.id},'pin-flight-path '+animal.id);
+        },{animalId:animal.id},'pin-fauna-motion '+animal.id);
         assert.equal(pinned,true,'No se pudo inmovilizar temporalmente la trayectoria de '+animal.id);
+        frozenAnimationGroups=await evaluateWithTimeout(page,({animalId})=>{
+          const scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||window.BABYLON?.EngineStore?.LastCreatedScene;
+          const root=scene?.getTransformNodeByName?.(animalId);
+          if(!scene||!root)throw new Error('No se puede fijar la pose de captura de '+animalId);
+          const contains=node=>{let current=node,depth=0;while(current&&depth++<48){if(current===root)return true;current=current.parent;}return false;};
+          const states=[];
+          (scene.animationGroups||[]).forEach((group,index)=>{
+            const linked=(group.targetedAnimations||[]).some(entry=>contains(entry.target?.getTransformNode?.()||entry.target));
+            if(!linked)return;
+            const wasPlaying=!!group.isPlaying,wasPaused=!!group.isPaused;
+            states.push({index,name:String(group.name||''),wasPlaying,wasPaused,speedRatio:Number(group.speedRatio)||1});
+            if(wasPlaying)group.pause();
+          });
+          return states;
+        },{animalId:animal.id},'freeze-fauna-silhouette-pose '+animal.id);
       }
       try{
       for(const angle of ANGLES){
@@ -706,6 +735,20 @@ async function main() {
           const sceneMeshVisibility=(scene.meshes||[]).map(mesh=>({
             mesh,isVisible:mesh.isVisible,visibility:mesh.visibility
           }));
+          // Diagnostic A/B for the Quaternius wolf: verify whether its side-view
+          // silhouette is being lost to one-sided material culling. Restore every
+          // material flag after this isolated capture; runtime is not changed here.
+          const subjectMaterials=[...new Set(meshes.flatMap(mesh=>{
+            const material=mesh.material;
+            return material?(Array.isArray(material.subMaterials)?material.subMaterials.filter(Boolean):[material]):[];
+          }))];
+          const subjectMaterialStates=subjectMaterials.map(material=>({
+            material,backFaceCulling:material.backFaceCulling,twoSidedLighting:material.twoSidedLighting
+          }));
+          if(/wolf/i.test(animalId))for(const state of subjectMaterialStates){
+            state.material.backFaceCulling=false;
+            state.material.twoSidedLighting=true;
+          }
           for(const entry of sceneMeshVisibility){
             if(!subjectMeshes.has(entry.mesh)){
               entry.mesh.isVisible=false;
@@ -871,6 +914,12 @@ async function main() {
                 entry.mesh.visibility=entry.visibility;
               }
             }
+            for(const state of subjectMaterialStates){
+              if(!state.material.isDisposed?.()){
+                state.material.backFaceCulling=state.backFaceCulling;
+                state.material.twoSidedLighting=state.twoSidedLighting;
+              }
+            }
             if(temporaryCamera){
               scene.activeCamera=previousCamera;
               if(previousActiveCameras!==null&&previousActiveCameras!==undefined)scene.activeCameras=previousActiveCameras;
@@ -913,13 +962,24 @@ async function main() {
         logProgress('view-capture-complete',animal.id+'/'+angle.id+'; completed='+manifest.captures.length);
       }
       }finally{
-        if(shouldPinBird){
+        if(frozenAnimationGroups.length){
+          await evaluateWithTimeout(page,({animalId,states})=>{
+            const scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||window.BABYLON?.EngineStore?.LastCreatedScene;
+            for(const state of states){
+              const group=scene?.animationGroups?.[state.index];
+              if(group&&String(group.name||'')===state.name&&state.wasPlaying&&!state.wasPaused&&!group.isPlaying)
+                group.play(true,state.speedRatio);
+            }
+            return true;
+          },{animalId:animal.id,states:frozenAnimationGroups},'restore-fauna-animation '+animal.id);
+        }
+        if(shouldPinActor){
           await evaluateWithTimeout(page,({animalId})=>{
             const control=window.__ELSN_FAUNA_CAPTURE_CONTROL__;
             if(!control?.setPinned||!control.setPinned(animalId,false))
-              throw new Error('No se pudo restaurar la trayectoria de vuelo de '+animalId);
+              throw new Error('No se pudo restaurar la movimiento de fauna de '+animalId);
             return true;
-          },{animalId:animal.id},'restore-flight-path '+animal.id);
+          },{animalId:animal.id},'restore-fauna-motion '+animal.id);
         }
       }
       logProgress('actor-capture-complete',animal.id);

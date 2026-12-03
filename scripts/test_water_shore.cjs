@@ -189,38 +189,41 @@ assert.match(html,/disableNearWaterDetail:false/,"Test-only LOD isolation must d
 assert.match(html,/if\(coastalDiagnosticOverrides\.disableNearWaterDetail\)return 0/,"Near/far LOD A/B must force one shared far-wave endpoint without changing normal gameplay.");
 assert.match(html,/diagnosticOceanDepthTintColors=oceanDepthVertexColors\.slice\(\)/,"Ocean depth tint diagnostics must preserve and restore the original RGB buffer independently from alpha.");
 assert.match(html,/const waterFarStep=isPerformanceMode\?[^;]*isTouchDevice\?\.22/,"Far-ocean geometry updates should be throttled on touch devices while local waves retain detail.");
-assert.match(html,/async function createRealGrass\(onlyIslandIndex=null,focusX=null,focusZ=null,staging=false\)/,"Quality vegetation must accept one selected island and a local focus point.");
-assert.match(html,/if\(onlyIslandIndex!==null&&islandIndex!==onlyIslandIndex\)continue;/,"Grass placement must skip all inactive islands.");
-assert.match(html,/const radius=Math\.min\(92,safeLandRadius\)/,"Quality grass must be generated only within a useful local radius.");
-assert.match(html,/const centerX=Number\.isFinite\(focusX\)\?focusX:island\.x,centerZ=Number\.isFinite\(focusZ\)\?focusZ:island\.z/,"Grass sampling must be centered on the player's local area.");
-assert.match(html,/async function streamActiveIslandGrass\(index,focusX,focusZ\)/,"The detailed grass set must stream around the player after disembarking.");
-assert.match(html,/if\(isPerformanceMode\)return;/,"Performance must skip grass generation and updates.");
-assert.match(html,/if\(onShip\|\|bestRatio>1\.09\)currentIsland=-1/,"Grass on another island must wait until the player disembarks.");
-assert.match(html,/if\(!isPerformanceMode\)\{[\s\S]*?await createRealGrass\(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ\)/,"Only Quality prepares nearby grass before gameplay starts.");
-assert.match(html,/function updateActiveIslandGrass\(dt\)/,"Quality-only active-area grass streaming must be available.");
-assert.match(html,/const sameIsland=currentIsland===grassStreamActiveIslandIndex;\s*if\(!sameIsland&&!grassStreamPromise\)/,"Full-island Quality grass must rebuild only when the active island changes.");
-assert.match(html,/if\(sameIsland\)\{grassSameIslandSkipCount\+\+;return;\}/,"Walking inside the same island must reuse its existing full-island grass batches.");
-assert.match(html,/const show=batch\.islandIndex===visibleGrassIslandIndex/,"All grass batches belonging to the occupied island must remain visible.");
-assert.match(html,/grassStream:\{activeIslandIndex:grassStreamActiveIslandIndex,pending:!!grassStreamPromise,builds:grassStreamBuildCount,sameIslandSkips:grassSameIslandSkipCount\}/,"Runtime diagnostics must expose active-island grass builds and avoided same-island rebuilds.");
+assert.match(html,/async function createRealGrass\(onlyIslandIndex=null,focusX=null,focusZ=null,staging=false\)/,"The deterministic grass generator must remain shared by all island builds.");
+assert.match(html,/const radius=Math\.min\(92,safeLandRadius\)/,"Grass placement must stay inside the island's safe land radius.");
+assert.match(html,/const centerX=Number\.isFinite\(focusX\)\?focusX:island\.x,centerZ=Number\.isFinite\(focusZ\)\?focusZ:island\.z/,"The full-world build must use stable island-centered placement.");
+assert.match(html,/const grassStartupSliceBudgetMs=isConstrainedMobile\?8:12/,"The loading screen must yield grass generation to the browser's frame scheduler.");
+assert.match(html,/if\(isPerformanceMode\)return;/,"Performance must retain its existing grass-generation policy.");
+assert.match(html,/function updateActiveIslandGrass\(dt\)/,"Active-island grass visibility and LOD control must remain available.");
+assert.match(html,/const show=batch\.islandIndex===visibleGrassIslandIndex/,"Only the occupied island's prebuilt batches may be visible.");
+assert.match(html,/grassStream:\{activeIslandIndex:grassStreamActiveIslandIndex,pending:!!grassStreamPromise,builds:grassStreamBuildCount,sameIslandSkips:grassSameIslandSkipCount\}/,"Grass diagnostics must continue to report the prebuilt island index.");
+assert.ok(buildSite.includes("await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ)") &&
+  buildSite.includes("grassReadyForActiveIsland") &&
+  buildSite.includes("grassIslandCount!==1") &&
+  buildSite.includes("GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46") &&
+  buildSite.includes("streamActiveIslandGrass(currentIsland,focus.x,focus.z)") &&
+  buildSite.includes("qualityGrassBatchesByIsland.set(index,stagedGrass.batches)") &&
+  buildSite.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)"),
+  "The generated release must keep only the active 92 m grass patch resident, then stream and recenter full-detail cover as the player travels.");
+assert.ok(buildSite.includes('grass_recenter_replacement = """  const sameIsland=currentIsland===grassStreamActiveIslandIndex;') &&
+  buildSite.includes('needsRecenter=sameIsland&&currentIsland>=0') &&
+  buildSite.includes('const visibleGrassIslandIndex=grassStreamPromise?grassStreamActiveIslandIndex:currentIsland;') &&
+  buildSite.includes('qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)'),
+  "The generated gameplay loop must never trigger grass construction or uploads after entry.");
 assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromise\]\)/,"Protagonist and initial-island NPC GLBs must block entry.");
-assert.match(html,/requestAnimationFrame\(\(\)=>requestAnimationFrame\(scheduleOptionalFauna\)\)/,"Wildlife and gull imports must be deferred until after startup readiness.");
-assert.match(html,/requestAnimationFrame\(\(\)=>requestAnimationFrame\(scheduleOptionalFauna\)\)/,"Wildlife and gull imports must be deferred until after startup readiness.");
-assert.match(html,/try\{await loadWildlifeModels\(\);\}catch\(error\)/,"All terrestrial wildlife must load after entry and report failures.");
-assert.match(html,/try\{await loadRiggedCoastalGulls\(\);\}catch\(error\)/,"All five real gulls must load after the terrestrial roster.");
-assert.ok(html.indexOf('await loadWildlifeModels();')<html.indexOf('await loadRiggedCoastalGulls();'),"The complete terrestrial roster must finish before importing the gull container.");
-assert.ok(html.indexOf('startupAssetsReady=true;')<html.indexOf('requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna));'),"Ambient fauna cannot delay worldReady.");
-assert.match(html,/startupAudioPreload\.then\(/,"Sound effects are prepared before entry while music remains streamed.");
-assert.ok(buildSite.includes('startupAudioPreload.then(async result=>{') &&
-  buildSite.includes('publishStartupAudioReadiness()'),
-  "Sound effects must keep loading and publishing their readiness in the background.");
-assert.ok(buildSite.includes('audioRequiredForEntry:false') &&
-  !buildSite.includes('audioPreloadResult=await startupAudioPreload'),
-  "Sound readiness must not hold the world-ready gate.");
-assert.match(html,/recordStartupTask\('Hierba 3D inicial de Calidad'/,"Initial Quality grass build time should be measured.");
-assert.match(html,/Visible Nordic ground cover swapped atomically/,"Grass must swap only after the staged replacement is ready.");
-assert.match(html,/grassMesh\.setEnabled\(!staging\)/,"New grass batches must stay hidden until their atomic activation.");
-assert.match(html,/grassBuildSliceBudgetMs=staging\?\(isTouchDevice\?3\.5:6\)/,"Runtime grass generation must yield in short frame slices.");
-assert.match(html,/const leavesPerClump=isPerformanceMode\?8:10/,"Quality grass blade detail must be preserved while island streaming changes.");
+assert.ok(buildSite.includes('fauna_schedule_replacement = """  const faunaNotBefore=performance.now()+30000;') &&
+  html.includes("await loadWildlifeModels();") &&
+  html.includes("await loadRiggedCoastalGulls();") &&
+  html.includes("window.__ELSN_FRAME_BUDGET__"),
+  "Fauna and the five gulls remain in the game but are imported after worldReady when the frame budget is stable.");
+assert.ok(buildSite.includes("audioRequiredForEntry:true") &&
+  buildSite.includes("await startupAudioPreload") &&
+  buildSite.includes("await startupMusicPreload"),
+  "Sound effects and both music tracks must be ready before entry.");
+assert.match(html,/startupAudioPreload\.then\(/,"Audio preload progress must continue to be observable.");
+assert.match(html,/recordStartupTask\('Hierba 3D inicial de Calidad'/,"The source grass builder must remain measured; the build promotes it to all 13 islands.");
+assert.match(html,/grassMesh\.setEnabled\(!staging\)/,"Staging batches must remain disabled until a complete set is prepared.");
+assert.match(html,/grassBuildSliceBudgetMs=staging\?\(isTouchDevice\?3\.5:6\)/,"Staging CPU work must remain bounded.");
 console.log('OK: separate seabed, translucent moving water film, white foam, wet sand and detailed multi-scale ocean surface.');
 
 assert.match(html,/function footstepShorelineRadius\(island,angle,t=oceanTime\)/,"Footstep splashes must use the legacy uncapped ocean-line solver independently of the rendered foam solver.");
@@ -250,7 +253,7 @@ assert.match(html,/waterHeight\(x,z,oceanTime\)>groundY-\.48/,"Wet contact must 
 assert.match(html,/wetness>\.035/,"The wetness atlas must trigger footstep splashes on damp sand.");
 assert.match(html,/RENDIMIENTO: .*assessment\.bottleneckHint/,"The live panel must identify CPU versus GPU/driver bottlenecks.");
 assert.match(html,/runtime\.gpuRenderer/,"The live panel must expose the actual mobile GPU renderer.");
-assert.match(html,/reportVersion:'12',build:'0\.6\.274'/,"The source health report must keep the literal build marker required by build_site.py normalization.");
+assert.match(html,/reportVersion:'__DIAGNOSTIC_REPORT_VERSION__',build:'__GAME_VERSION__'/,"The source health report must use the canonical game/report version tokens.");
 
 assert.match(html,/function getGroundDebugDrawer\(\)/,"All debug sections must share one drawer instead of overlapping independent windows.");
 assert.match(html,/id='groundDebugDrawer'/,"The diagnostics must render inside one compact drawer.");

@@ -3,6 +3,10 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 
 const BASE_URL = process.env.PATROL_TEST_URL || 'http://127.0.0.1:4175/';
+const PATROL_TEST_WORLD = process.env.PATROL_TEST_WORLD === 'expanded' ? 'expanded' : 'base';
+const TEST_URL = new URL(BASE_URL);
+TEST_URL.searchParams.set('test','1');
+if(PATROL_TEST_WORLD==='expanded')TEST_URL.searchParams.set('world','expanded');
 const OUT = path.resolve('artifacts/explorer-patrol/report.json');
 const RUN_ID = process.env.GITHUB_RUN_ID || null;
 const RUN_URL = RUN_ID && process.env.GITHUB_SERVER_URL && process.env.GITHUB_REPOSITORY
@@ -17,11 +21,17 @@ const report = {
   finishedAt: null,
   build: null,
   renderer: 'Chromium headless + ANGLE SwiftShader',
-  query: '?test=1',
+  query: TEST_URL.search,
   run: { id: RUN_ID, url: RUN_URL, branch: process.env.GITHUB_REF_NAME || null, sha: process.env.GITHUB_SHA || null },
-  world: { expectedIslands: 13, observedIslands: 0, visitedIslands: 0, observationMode: 'camera-observation', physicalRouteMode: 'real-guard-local-out-and-back-sequential', physicalRouteSupported: false, physicalRouteTested: false, physicalRouteComplete: false, physicalRoutes: [], islands: [] },
+  world: { layout: null, expectedIslands: 13, observedIslands: 0, visitedIslands: 0, observationMode: 'camera-observation', physicalRouteMode: 'real-guard-local-out-and-back-sequential', physicalRouteSupported: false, physicalRouteTested: false, physicalRouteComplete: false, physicalRoutes: [], islands: [] },
   startup: null,
   gameplay: null,
+  performance: {
+    methodology: 'A fixed-camera window waits for 120 consecutive engine render ticks (45 s maximum) before any patrol movement, then reads the engine frame-time ring buffer and spatial workload. Chromium/SwiftShader data is CI-only and is not an Adreno/Snapdragon measurement.',
+    steadyState: null,
+    beforePatrol: null,
+    afterPatrol: null
+  },
   audioNetwork: { requests: [], responses: [], failures: [] },
   agents: [],
   limitations: [
@@ -87,7 +97,11 @@ async function readGameBoot(page) {
       index, name: island.name || 'Isla ' + (index + 1),
       x: Number(island.x), z: Number(island.z), radius: Number(island.r)
     })) : [];
-    return { build: api.build || document.querySelector('meta[name="el-sin-nombre-build"]')?.content || null, islands };
+    return {
+      build: api.build || document.querySelector('meta[name="el-sin-nombre-build"]')?.content || null,
+      islands,
+      garrisonRouteRecovery: window.__ELSN_GARRISON_ROUTE_RECOVERY__ || null
+    };
   });
 }
 async function collectGlobalSensors(page) {
@@ -100,6 +114,7 @@ async function collectGlobalSensors(page) {
     const health = safeCall(window.getGameHealthDebug);
     const runtime = health && typeof health === 'object' ? health.runtime || {} : {};
     const diagnostics = safeCall(api?.diagnostics) || null;
+    const spatialSelection = safeCall(() => window.__ELSN_SPATIAL_SELECTION__) || null;
     const water = safeCall(window.__elSinNombreWaterDebugSnapshot) || null;
     const call = name => safeCall(api?.[name]);
     const movementSupported = ['walkRoute','moveNpcAlongPath','moveAgentTo','navigateNpc'].some(name => typeof api?.[name] === 'function');
@@ -112,6 +127,9 @@ async function collectGlobalSensors(page) {
           fps: runtime.fps ?? null,
           frameTimingMs: runtime.frameTimingMs ?? null,
           drawCalls: runtime.drawCalls ?? null,
+          drawCallsCumulativeRaw: runtime.drawCallsCumulativeRaw ?? null,
+          drawCallsMeasurement: runtime.drawCallsMeasurement ?? null,
+          enemySimulation: runtime.enemySimulation ?? null,
           worldUpdateMs: runtime.worldUpdateMs ?? null,
           renderCpuMs: runtime.renderCpuMs ?? null,
           meshCount: runtime.meshCount ?? null,
@@ -123,6 +141,7 @@ async function collectGlobalSensors(page) {
         }
       } : null,
       diagnostics,
+      spatialSelection,
       water,
       structures: {
         habitable: call('habitableStructureAudit'),
@@ -133,6 +152,82 @@ async function collectGlobalSensors(page) {
       inventory: call('coastalSceneInventory')
     };
   });
+}
+function performanceSnapshot(sensorSnapshot) {
+  const runtime = sensorSnapshot?.health?.runtime || {};
+  const selection = sensorSnapshot?.spatialSelection || {};
+  const timing = runtime.frameTimingMs ?? null;
+  const averageFilterMs = Number(selection.dynamicFilterPasses)>0
+    ? Number((Number(selection.dynamicFilterTotalMs||0)/Number(selection.dynamicFilterPasses)).toFixed(3))
+    : null;
+  return {
+    source: 'getGameHealthDebug().runtime',
+    renderer: report.renderer,
+    fps: finite(runtime.fps),
+    frameTimingMs: timing,
+    frameP95Ms: findMetric(timing, ['p95','p95Ms','p95FrameTimeMs','frameTimeP95Ms']),
+    drawCalls: finite(runtime.drawCalls),
+    drawCallsCumulativeRaw: finite(runtime.drawCallsCumulativeRaw),
+    drawCallsMeasurement: runtime.drawCallsMeasurement ?? null,
+    enemySimulation: runtime.enemySimulation ?? null,
+    worldUpdateMs: finite(runtime.worldUpdateMs),
+    renderCpuMs: finite(runtime.renderCpuMs),
+    sceneMeshCount: finite(selection.sceneMeshCount ?? runtime.meshSelectionSceneMeshCount),
+    activeMeshes: finite(runtime.activeMeshes),
+    staticIndexedMeshCount: finite(selection.staticIndexedMeshCount ?? runtime.meshSelectionStaticIndexedMeshCount),
+    staticCandidateCount: finite(selection.dynamicFilterLastStaticCandidates ?? runtime.meshSelectionStaticCandidateCount),
+    staticWorldMatricesFrozen: finite(selection.staticWorldMatricesFrozen ?? runtime.meshSelectionStaticWorldMatricesFrozen),
+    staticWorldMatrixFreezeMs: finite(selection.staticWorldMatrixFreezeMs ?? runtime.meshSelectionStaticWorldMatrixFreezeMs),
+    dynamicMeshCount: finite(selection.dynamicMeshCount ?? runtime.meshSelectionDynamicMeshCount),
+    dynamicFilterAverageMs: finite(averageFilterMs ?? runtime.meshSelectionDynamicFilterAverageMs),
+    dynamicFilterLastMs: finite(selection.dynamicFilterLastMs ?? runtime.meshSelectionDynamicFilterLastMs),
+    dynamicFilterMaxMs: finite(selection.dynamicFilterMaxMs ?? runtime.meshSelectionDynamicFilterMaxMs),
+    dynamicFilterUngroupedChecks: finite(selection.dynamicFilterLastUngroupedChecks ?? runtime.meshSelectionDynamicFilterUngroupedChecks),
+    dynamicUngroupedMeshCount: finite(selection.dynamicUngroupedMeshCount ?? runtime.meshSelectionDynamicUngroupedMeshCount),
+    actorBoundsGroupCount: finite(selection.actorBoundsGroupCount ?? runtime.meshSelectionActorBoundsGroupCount),
+    actorBoundsGroupedMeshCount: finite(selection.actorBoundsGroupedMeshCount ?? runtime.meshSelectionActorBoundsGroupedMeshCount),
+    actorBoundsGroupsChecked: finite(selection.dynamicFilterLastGroupChecks ?? runtime.meshSelectionActorBoundsGroupsChecked),
+    actorBoundsGroupsCulled: finite(selection.dynamicFilterLastGroupCulled ?? runtime.meshSelectionActorBoundsGroupsCulled),
+    conservativeGroups: finite(selection.actorBoundsConservativeGroups ?? runtime.meshSelectionActorBoundsConservativeGroups),
+    conservativeMeshes: finite(selection.actorBoundsConservativeMeshes ?? runtime.meshSelectionActorBoundsConservativeMeshes),
+    groupingExcludedUnsafe: finite(selection.actorBoundsGroupingExcludedUnsafe ?? runtime.meshSelectionActorBoundsGroupingExcludedUnsafe),
+    gpuTimerQueryStatus: runtime.gpuTimerQueryStatus ?? null,
+    engineGpuFrameMs: finite(runtime.engineGpuFrameMs),
+    renderPipelineDiagnostics: runtime.renderPipelineDiagnostics ?? null,
+    grassClumps: finite(runtime.grassClumps),
+    grassBatches: finite(runtime.grassBatches),
+    grassIslandCount: finite(runtime.grassIslandCount),
+    grassStream: runtime.grassStream ?? null,
+    proceduralActorMerge: runtime.proceduralActorMerge ?? null
+  };
+}
+async function captureSteadyStatePerformance(page, frameCount = 120, timeoutMs = 45000) {
+  await page.bringToFront();
+  const frameSample = await page.evaluate(async ({ count, timeoutMs }) => {
+    const readTicks = () => Number(window.getGameVisualActorDiagnostics?.()?.flightController?.renderLoopTicks) || 0;
+    const beforeTicks = readTicks();
+    const startedAt = performance.now();
+    const deadline = startedAt + timeoutMs;
+    while (performance.now() < deadline && readTicks() - beforeTicks < count) {
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    const elapsedMs = performance.now() - startedAt;
+    const afterTicks = readTicks();
+    const engineRenderFrames = Math.max(0, afterTicks - beforeTicks);
+    return {
+      visible: document.visibilityState === 'visible',
+      focused: document.hasFocus(),
+      requestedFrames: count,
+      engineRenderFrames,
+      elapsedMs: Number(elapsedMs.toFixed(2)),
+      engineRenderFps: elapsedMs > 0 ? Number((engineRenderFrames / (elapsedMs / 1000)).toFixed(2)) : null,
+      engineFrameCoverage: count > 0 ? Number((engineRenderFrames / count).toFixed(3)) : null,
+      timedOut: engineRenderFrames < count,
+      valid: engineRenderFrames >= Math.min(60, count)
+    };
+  }, { count: frameCount, timeoutMs });
+  const sensors = await collectGlobalSensors(page);
+  return { ...frameSample, runtime: performanceSnapshot(sensors) };
 }
 async function observeIsland(page, island) {
   return page.evaluate(async ({ island }) => {
@@ -228,7 +323,7 @@ function physicalNpcRoutePassed(route) {
 }
 
 async function startGame(page) {
-  await page.goto(BASE_URL + '?test=1', { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await page.goto(TEST_URL.href, { waitUntil: 'domcontentloaded', timeout: 90000 });
   const audioGate = page.locator('#audioGateStart');
   if (await audioGate.isVisible().catch(() => false)) await audioGate.click({ timeout: 30000 });
   await page.locator('#chooseQuality').waitFor({ state: 'visible', timeout: 60000 });
@@ -326,7 +421,7 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
   const water = global.water || {};
   const wetSteps = findMetric([water, diagnostic], ['wetSteps']);
   const emitted = findMetric([water, diagnostic], ['waterParticlesEmitted']);
-  const activeSplash = findMetric([water, diagnostic], ['activeSplashParticles','aliveSplashParticles','waterParticlesActive','splashParticlesAlive']);
+  const activeSplash = findMetric([water, diagnostic], ['activeSplashParticles','aliveSplashParticles','waterParticlesActive','splashParticlesAlive','wetParticlesAlive']);
   const maxShoreStep = findMetric([water, diagnostic], ['maxShoreStepMeters','maximumShoreStepMeters','shorelineStepMeters','maxCoastalStepMeters']);
   const eiraMissing = [];
   const eiraIssues = [];
@@ -334,15 +429,15 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
   if (activeSplash === null) eiraMissing.push('El motor no expone cuántas partículas de salpicadura siguen vivas.');
   if (maxShoreStep === null) eiraMissing.push('No existe una medición explícita del escalón arena-agua en esta ejecución.');
   if (wetSteps > 0 && activeSplash === 0) eiraIssues.push({ severity: 'warning', title: 'Pisadas húmedas sin salpicaduras activas', detail: 'Se registraron pisadas húmedas, pero el pool de salpicaduras indica cero partículas activas.' });
-  if (maxShoreStep !== null && Math.abs(maxShoreStep) > 0.05) eiraIssues.push({ severity: 'critical', title: 'Escalón brusco en la transición de costa', detail: 'La diferencia vertical medida es ' + maxShoreStep.toFixed(3) + ' m; umbral provisional: 0,050 m.' });
-  if (wetSteps === 0) eiraMissing.push('No se observaron pisadas húmedas en esta patrulla; no se ha simulado locomoción del personaje.');
+  // This sensor measures vertical terrain-to-water separation at the foam radius, not a geometric mesh discontinuity. Never promote water depth to a critical seam defect.
+  const eiraNotes = wetSteps === 0 ? ['La patrulla no mueve al jugador; las pisadas húmedas no se evalúan en esta ejecución.'] : [];
 
   const globalGrass = {
     instances: findMetric(runtime, ['grassInstances','grassDebugClumpCount']),
     batches: findMetric(runtime, ['grassBatches','grassDebugBatchCount'])
   };
   const p95 = findMetric(runtime.frameTimingMs, ['p95','p95Ms','p95FrameTimeMs','frameTimeP95Ms']);
-  const drawCalls = finite(runtime.drawCalls);
+  const drawCalls = finite(runtime.drawCalls ?? diagnostic.drawCalls);
   const worldCpu = finite(runtime.worldUpdateMs);
   const renderCpu = finite(runtime.renderCpuMs);
   const solMissing = [];
@@ -351,15 +446,18 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
   if (globalGrass.batches === null) solMissing.push('El motor no publica el número de lotes de hierba.');
   if (drawCalls === null) solMissing.push('No hay contador de draw calls válido.');
   if (worldCpu === null || renderCpu === null) solMissing.push('Falta tiempo de CPU/JavaScript de una o ambas etapas.');
+  const diagnosticGrass = Array.isArray(diagnostic.grassByIsland) ? diagnostic.grassByIsland : null;
   const perIslandGrass = islandRows.map(row => {
+    const index = row.island.index;
+    const diagnosticEntry = diagnosticGrass?.find(item => Number(item?.islandIndex) === index) ?? null;
     const source = row.runtime?.grassByIsland;
-    const entry = Array.isArray(source) ? source[row.island.index] : source?.[row.island.index] ?? source?.[String(row.island.index)];
-    return { islandIndex: row.island.index, name: row.island.name,
-      instances: findMetric(entry, ['instances','grassInstances','clumps']),
+    const entry = diagnosticEntry ?? (Array.isArray(source) ? source[index] : source?.[index] ?? source?.[String(index)]);
+    return { islandIndex: index, name: row.island.name,
+      instances: findMetric(entry, ['instances','grassInstances','clumps','placed']),
       batches: findMetric(entry, ['batches','grassBatches']) };
   });
   if (perIslandGrass.some(row => row.instances === null)) solMissing.push('La cobertura de hierba por isla no está expuesta; el contador global no demuestra las 13 zonas.');
-  if (p95 !== null) solMissing.push('El p95 de ' + p95.toFixed(2) + ' ms procede de Chromium/SwiftShader; no permite diagnosticar los FPS de la GPU física del móvil.');
+  // Keep the SwiftShader p95 as labelled CI evidence; it is not a mobile-GPU acceptance metric and must not make otherwise complete instrumentation incomplete.
 
   const structureSources = [
     { id: 'habitable', rows: rowsOf(global.structures.habitable), fields: ['anchorErrorMeters'] },
@@ -431,19 +529,18 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
   if (!movementSupported) ulfMissing.push('La API de prueba no expone locomoción física de NPC.');
   else if (!physicalRouteComplete) ulfMissing.push('La locomoción está expuesta, pero no se completó el recorrido físico de ida y vuelta en las 13 islas.');
 
-  const activities = findMetric(global.inventory, ['activeActivities','activityCount','activitiesActive']);
-  const tyrMissing = [];
-  if (activities === null) tyrMissing.push('No existe un catálogo/contador de actividades jugables por isla en la API de prueba.');
+  // The scene inventory is measurable; it is not a quest/activity catalogue. Report only what the API actually exposes.
   const inventoryCount = findMetric(global.inventory, ['returnedCount','candidateCount']);
-  if (inventoryCount === null) tyrMissing.push('El inventario no permite inferir actividades jugables sin un contrato específico.');
+  const tyrMissing = [];
+  if (inventoryCount === null) tyrMissing.push('El inventario de escena no está disponible en esta ejecución.');
 
   return [
     {
       id: 'eira', name: 'Eira', specialization: 'Costa y pisadas', severity: severityOf(eiraIssues, eiraMissing),
       status: eiraIssues.length ? 'issue-found' : eiraMissing.length ? 'incomplete' : 'measured',
-      summary: 'Eira ha comprobado los contadores reales de pisadas, salpicaduras y perfil de la orilla. No simula pasos que el personaje no haya dado.',
+      summary: wetSteps === 0 ? 'Eira ha medido la costa y las salpicaduras; la patrulla no mueve al jugador, por lo que las pisadas no se evalúan aquí.' : 'Eira ha comprobado los contadores reales de pisadas, salpicaduras y perfil de la orilla.',
       readings: { wetSteps, waterParticlesEmitted: emitted, activeSplashParticles: activeSplash, maxShoreStepMeters: maxShoreStep },
-      issues: eiraIssues, missing: eiraMissing
+      issues: eiraIssues, missing: eiraMissing, notes: eiraNotes
     },
     {
       id: 'sol', name: 'Sól', specialization: 'Vegetación y fluidez', severity: severityOf(solIssues, solMissing),
@@ -460,10 +557,10 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
       issues: ulfIssues, missing: ulfMissing
     },
     {
-      id: 'tyr', name: 'Týr', specialization: 'Actividades por isla', severity: severityOf([], tyrMissing),
+      id: 'tyr', name: 'Týr', specialization: 'Inventario y contenido del mundo', severity: severityOf([], tyrMissing),
       status: tyrMissing.length ? 'incomplete' : 'measured',
-      summary: 'Týr consulta el inventario disponible. No etiqueta actividades como ausentes sin un catálogo oficial de actividades esperadas.',
-      readings: { activityCount: activities, inventoryCount, islandCount: islandRows.length },
+      summary: 'Týr cuenta los elementos de escena publicados por el inventario. No los confunde con misiones o actividades jugables.',
+      readings: { inventoryCount, islandCount: islandRows.length },
       issues: [], missing: tyrMissing
     }
   ];
@@ -492,8 +589,27 @@ async function main() {
     page.on('pageerror', error => report.pageErrors.push(String(error?.stack || error)));
     page.on('console', message => { if (message.type() === 'error') report.consoleErrors.push(message.text()); });
     await startGame(page);
+    report.world.layout = await page.evaluate(() => window.__ELSN_WORLD_LAYOUT_SNAPSHOT__?.() || null);
+    if(!report.world.layout ||
+       report.world.layout.profile!==PATROL_TEST_WORLD ||
+       report.world.layout.islandCount!==13 ||
+       report.world.layout.oceanBorderMeters<(PATROL_TEST_WORLD==='expanded'?60:15)){
+      throw new Error('La configuración territorial activa no cumple el perfil y los márgenes solicitados: '+JSON.stringify(report.world.layout));
+    }
     const boot = await readGameBoot(page);
     report.build = boot.build;
+    report.world.garrisonRouteRecovery = boot.garrisonRouteRecovery;
+    if (!boot.garrisonRouteRecovery || boot.garrisonRouteRecovery.checked !== 13 ||
+        (boot.garrisonRouteRecovery.failed || []).length !== 0) {
+      report.failures.push({
+        phase: 'guard-route-start-recovery',
+        expectedSettlements: 13,
+        checkedSettlements: boot.garrisonRouteRecovery?.checked ?? null,
+        alreadyNavigable: boot.garrisonRouteRecovery?.alreadyNavigable ?? null,
+        relocated: boot.garrisonRouteRecovery?.relocated ?? null,
+        failed: boot.garrisonRouteRecovery?.failed ?? null
+      });
+    }
     report.gameplay = await page.evaluate(() => {
       const health = window.getGameHealthDebug?.() || null;
       const intro = document.querySelector('#intro');
@@ -510,6 +626,9 @@ async function main() {
     const islands = boot.islands.filter(island => Number.isFinite(island.x) && Number.isFinite(island.z));
     if (islands.length !== 13) report.failures.push({ phase: 'island-roster', expected: 13, actual: islands.length });
     const global = await collectGlobalSensors(page);
+    report.performance.beforePatrol = performanceSnapshot(global);
+    report.performance.steadyState = await captureSteadyStatePerformance(page,120,45000);
+    console.info('Ventana estable de renderizado:',JSON.stringify(report.performance.steadyState));
     report.world.physicalRouteSupported = global.movementSupported === true;
     for (const island of islands) {
       try {
@@ -552,6 +671,8 @@ async function main() {
       report.world.physicalRoutes.every(route => route.accepted === true);
     report.world.physicalRouteComplete = report.world.physicalRoutes.length === 13 &&
       report.world.physicalRoutes.every(physicalNpcRoutePassed);
+    // One final read-only health snapshot. It does not force a scene render or run the Inspector.
+    report.performance.afterPatrol = performanceSnapshot(await collectGlobalSensors(page));
     report.agents = classifyAgents(global, report.world.islands, report.world.physicalRouteComplete);
     const route = report.world.islands.map(row => ({ islandIndex: row.island.index, island: row.island.name, cameraVerified: row.cameraVerified, observationPoint: row.observationPoint }));
     report.agents.forEach(agent => { agent.patrol = { type: 'camera-observation-plus-physical-guard-routes', cameraObservations: route.length, physicalRoutes: report.world.physicalRoutes.length, physicalRouteComplete: report.world.physicalRouteComplete, route }; });

@@ -7,7 +7,9 @@ on:
   # are caught before a candidate can be merged or published.
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
+      - 'release-version.json'
       - 'index.html'
       - 'scripts/build_site.py'
       - 'scripts/explorer-patrol.mjs'
@@ -77,6 +79,7 @@ jobs:
       - name: Run Level 1 observer patrol in ?test=1
         env:
           PATROL_TEST_URL: http://127.0.0.1:4175/
+          PATROL_TEST_WORLD: expanded
         run: node scripts/explorer-patrol.mjs
 
       - name: Stop isolated game server

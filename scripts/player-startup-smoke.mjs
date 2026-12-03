@@ -8,6 +8,11 @@ import startupReadiness from './startup-readiness-core.cjs';
 const { isCompletedStartupSnapshot } = startupReadiness;
 
 const BASE_URL = process.env.PLAYER_TEST_URL || 'http://127.0.0.1:4174/';
+const PLAYER_TEST_WORLD = process.env.PLAYER_TEST_WORLD === 'expanded' ? 'expanded' : 'base';
+const TEST_URL = new URL(BASE_URL);
+TEST_URL.searchParams.set('playertest','1');
+TEST_URL.searchParams.set('debug','1');
+if(PLAYER_TEST_WORLD==='expanded')TEST_URL.searchParams.set('world','expanded');
 const MOBILE_PROFILE = process.env.PLAYER_TEST_MOBILE === '1';
 const SKIP_WARM_ONLINE_RESTART = process.env.PLAYER_TEST_SKIP_WARM_ONLINE_RESTART === '1';
 const OUT = path.resolve(process.env.PLAYER_TEST_ARTIFACT_DIR || 'artifacts/player-startup');
@@ -22,8 +27,9 @@ const STARTUP_PRESENTATION_TIMEOUT_MS = 60000;
 const manifest = {
   schema: 1,
   capturedAt: new Date().toISOString(),
-  url: BASE_URL + '?playertest=1&debug=1',
+  url: TEST_URL.href,
   renderer: null,
+  worldLayout: null,
   navigationMs: null,
   helperReadyMs: null,
   firstAttemptMs: null,
@@ -246,7 +252,7 @@ async function main() {
     attachPageDiagnostics(page);
 
     let stepStartedAt = performance.now();
-    await page.goto(BASE_URL + '?playertest=1&debug=1', {
+    await page.goto(TEST_URL.href, {
       waitUntil: 'domcontentloaded',
       timeout: 90000
     });
@@ -461,6 +467,12 @@ async function main() {
         JSON.stringify(manifest.startupTimeoutDiagnostics)+' · '+String(error?.message||error));
     }
     manifest.startupPresentation=await waitForStartupPresentation(page,'Primer arranque');
+    manifest.worldLayout = await page.evaluate(() => window.__ELSN_WORLD_LAYOUT_SNAPSHOT__?.() || null);
+    assert.ok(manifest.worldLayout, 'La configuración territorial activa no está disponible en el runtime.');
+    assert.equal(manifest.worldLayout.profile, PLAYER_TEST_WORLD, 'El runtime no activó el perfil territorial solicitado.');
+    assert.equal(manifest.worldLayout.islandCount, 13, 'El archipiélago debe conservar las trece islas.');
+    assert.ok(manifest.worldLayout.oceanBorderMeters >= (PLAYER_TEST_WORLD === 'expanded' ? 60 : 15),
+      'El océano no conserva el margen mínimo alrededor de las costas.');
     manifest.blockingStartupMs = Number((performance.now() - blockingBarrierStartedAt).toFixed(1));
     manifest.startupBarrierState = await page.evaluate(() => ({
       bootFailed: document.body.classList.contains('boot-failed'),
@@ -482,8 +494,8 @@ async function main() {
     assert.equal(startupResources.gltfImporterReady, true, 'El importador GLB no figura como listo.');
     assert.equal(startupResources.protagonistReady, true, 'El protagonista GLB no figura como listo.');
     assert.equal(startupResources.npcRoster?.ready, true, 'El roster NPC obligatorio no figura como listo.');
-    assert.equal(startupResources.audioRequiredForEntry, false,
-      'La escena no debe esperar la precarga de audio para poder entrar.');
+    assert.equal(startupResources.audioRequiredForEntry, true,
+      'La barrera de arranque debe esperar los efectos y las dos pistas de audio.');
     assert.equal(startupResources.music?.decodedToAudioBuffer, false,
       'La música debe conservar el streaming HTMLAudio, sin decodificarse a AudioBuffer.');
     manifest.startupTimeline = manifest.startupResourceGate.startupTimeline || null;
@@ -555,11 +567,41 @@ async function main() {
     assert.equal(startupResources.world?.islands, 13, 'El mundo no expone las 13 islas.');
     assert.equal(startupResources.world?.profile, 'quality', 'El smoke debe verificar el perfil Calidad sin degradaciones.');
     assert.equal(startupResources.fauna?.required, false,
-      'La fauna ambiental no debe bloquear worldReady.');
-    assert.ok(['queued-after-entry','loading-after-entry','ready-after-entry'].includes(startupResources.fauna?.state),
-      'La telemetría debe indicar que la fauna está diferida, cargándose o ya completada: '+JSON.stringify(startupResources.fauna));
+      'La fauna ambiental no debe bloquear la entrada a la campaña.');
+    assert.equal(startupResources.fauna?.deferred, true,
+      'La telemetría debe identificar la fauna como carga diferida.');
+    assert.equal(startupResources.fauna?.loaded, 0,
+      'La importación de fauna debe permanecer aplazada al declarar worldReady.');
+    assert.equal(startupResources.fauna?.loadedGulls, 0,
+      'Las cinco gaviotas no deben importarse durante la pantalla de carga.');
+    assert.equal(startupResources.fauna?.state, 'deferred-after-entry',
+      'La fauna debe figurar como diferida hasta disponer de presupuesto estable.');
+    assert.equal(startupResources.audioRequiredForEntry, true,
+      'La barrera de arranque debe esperar los efectos y las dos pistas de audio.');
+    assert.equal(startupResources.soundEffects?.status, 'ready',
+      'Los efectos de sonido deben quedar listos antes de entrar.');
+    assert.equal(startupResources.music?.menuReady, true);
+    assert.equal(startupResources.music?.gameplayReady, true);
+    assert.equal(startupResources.worldPreparation?.status, 'ready',
+      'El coordinador secuencial del mundo no terminó.');
+    assert.equal(startupResources.spatialIndex?.ready, true,
+      'El índice espacial debe estar construido antes de entrar.');
+    assert.equal(startupResources.spatialIndex?.exclusionComplete, true,
+      'No se permite entrar con fallos de exclusión dinámica del octree.');
+    assert.equal(startupResources.scene?.allMeshesReady, true,
+      'Todos los meshes del mundo deben superar la barrera global de disponibilidad.');
+    assert.equal(startupResources.scene?.waitingItemsAfter, 0,
+      'Quedan recursos pendientes después de la barrera de escena completa.');
+    assert.ok(startupResources.scene?.checkedMeshes > 0,
+      'Falta evidencia de la inspección de disponibilidad de meshes.');
     assert.ok(startupResources.world?.grassClumps > 0 && startupResources.world?.grassBatches > 0,
-      'La hierba 3D de la zona inicial no se preparó antes de entrar.');
+      'La hierba 3D no se preparó antes de entrar.');
+    assert.equal(startupResources.world?.islands, 13,
+      'El mundo debe conservar las 13 islas: '+JSON.stringify(startupResources.world));
+    assert.equal(startupResources.world?.grassIslandCount, 1,
+      'Solo el parche de hierba de la isla activa debe residir al entrar: '+JSON.stringify(startupResources.world));
+    assert.equal(startupResources.world?.grassReadyForActiveIsland, true,
+      'El parche de hierba de máxima densidad de la isla inicial no está preparado: '+JSON.stringify(startupResources.world));
     manifest.memoryEstimate = await page.evaluate(() => window.__elSinNombreStartupMemoryEstimate || null);
     const npcRoster = await page.evaluate(() => window.__elSinNombreStartupNpcRoster || null);
     assert.ok(npcRoster && npcRoster.ready === true,
@@ -792,15 +834,16 @@ async function main() {
       document.querySelector('#intro')?.getAttribute('aria-hidden') === 'true',
       undefined, { timeout: 30000, polling: 100 });
 
-    // Ambient wildlife is intentionally loaded after worldReady. Wait for the complete
-    // roster here so this smoke validates gameplay without turning fauna into a boot gate.
-    const deferredFaunaStartedAt=performance.now();
+    // Keep every animal and rig, but wait until the game has a stable frame budget before importing them.
     await page.waitForFunction(()=>{
-      const state=window.__elSinNombreBackgroundModelTasks?.fauna;
-      return state==='ready-after-entry'||state==='optional-failed';
-    },undefined,{timeout:240000,polling:250});
-    manifest.deferredFaunaMs=Number((performance.now()-deferredFaunaStartedAt).toFixed(1));
-    manifest.deferredFauna=await page.evaluate(()=>{
+      const state=window.__elSinNombreBackgroundModelTasks?.fauna||null;
+      const scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||window.BABYLON?.EngineStore?.LastCreatedScene||null;
+      const roots=scene?.transformNodes||[];
+      const terrestrial=roots.filter(root=>root&&!root.isDisposed?.()&&/^WildlifeActor_(?:deer|stag|wolf)_\d+$/i.test(String(root.name||''))).length;
+      const gulls=roots.filter(root=>root&&!root.isDisposed?.()&&/^RealSeagullActor_\d+$/.test(String(root.name||''))).length;
+      return state==='ready-after-entry'&&terrestrial===3&&gulls===5;
+    },undefined,{timeout:120000,polling:250});
+    manifest.preEntryFauna = await page.evaluate(()=>{
       const state=window.__elSinNombreBackgroundModelTasks?.fauna||null;
       const B=window.BABYLON||null;
       const scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||B?.EngineStore?.LastCreatedScene||null;
@@ -809,15 +852,19 @@ async function main() {
       return {
         state,
         terrestrial:roots.filter(root=>alive(root)&&/^WildlifeActor_(?:deer|stag|wolf)_\d+$/i.test(String(root.name||''))).length,
-        realGulls:roots.filter(root=>alive(root)&&/^RealSeagullActor_\d+$/.test(String(root.name||''))).length
+        realGulls:roots.filter(root=>alive(root)&&/^RealSeagullActor_\d+$/.test(String(root.name||''))).length,
+        resourceGate:window.__ELSN_STARTUP_RESOURCE_GATE__?.resources?.fauna||null,
+        pendingTasks:window.__ELSN_WORLD_PREPARATION__?.status||null
       };
     });
-    assert.equal(manifest.deferredFauna.state,'ready-after-entry',
-      'La fauna ambiental diferida no terminó correctamente: '+JSON.stringify(manifest.deferredFauna));
-    assert.equal(manifest.deferredFauna.terrestrial,3,
-      'No se montaron las tres especies terrestres después de entrar: '+JSON.stringify(manifest.deferredFauna));
-    assert.equal(manifest.deferredFauna.realGulls,5,
-      'No se montaron las cinco gaviotas reales después de entrar: '+JSON.stringify(manifest.deferredFauna));
+    assert.equal(manifest.preEntryFauna.state,'ready-after-entry',
+      'La fauna diferida no terminó tras disponer de presupuesto estable: '+JSON.stringify(manifest.preEntryFauna));
+    assert.equal(manifest.preEntryFauna.terrestrial,3,
+      'No se prepararon las tres especies terrestres antes de entrar: '+JSON.stringify(manifest.preEntryFauna));
+    assert.equal(manifest.preEntryFauna.realGulls,5,
+      'No se prepararon las cinco gaviotas reales antes de entrar: '+JSON.stringify(manifest.preEntryFauna));
+    assert.equal(manifest.preEntryFauna.pendingTasks,'ready',
+      'El coordinador de preparación inicial no terminó tras la entrada: '+JSON.stringify(manifest.preEntryFauna));
     manifest.wildlifeCache = await page.evaluate(async () => {
       const name = 'el-sin-nombre-models-wildlife-0128ca51-v1';
       const cache = await caches.open(name);
@@ -828,6 +875,21 @@ async function main() {
       assert.ok(manifest.wildlifeCache.paths.some(value => value.endsWith('/' + species)),
         'Falta la caché persistente del modelo ' + species + ': ' + JSON.stringify(manifest.wildlifeCache));
     }
+    manifest.grassStreaming = await page.evaluate(() => {
+      const health = typeof window.getGameHealthDebug === 'function' ? window.getGameHealthDebug() : null;
+      return health?.runtime?.grassStream || null;
+    });
+    assert.ok(manifest.grassStreaming && Number.isInteger(manifest.grassStreaming.activeIslandIndex) &&
+      manifest.grassStreaming.activeIslandIndex >= 0 && manifest.grassStreaming.pending === false,
+      'El streaming de hierba no confirmó un único parche activo estable: ' + JSON.stringify(manifest.grassStreaming));
+    manifest.proceduralActorMerge = await page.evaluate(() => {
+      const health = typeof window.getGameHealthDebug === 'function' ? window.getGameHealthDebug() : null;
+      return health?.runtime?.proceduralActorMerge || null;
+    });
+    assert.ok(manifest.proceduralActorMerge && manifest.proceduralActorMerge.actors >= 20 &&
+      manifest.proceduralActorMerge.mergedBatches > 0 && manifest.proceduralActorMerge.estimatedDrawCallsSaved > 0,
+      'La compactación de actores procedurales no acredita reducción de mallas/llamadas de dibujo: ' + JSON.stringify(manifest.proceduralActorMerge));
+
     // Snapshot only after an actual campaign has started and the world update loop has run.
     // game-running is set synchronously by beginSaga(); wait for at least one real update tick
     // so the capture cannot race the first render-loop callback.
@@ -1448,6 +1510,12 @@ async function main() {
             worldUpdateMs: runtime.worldUpdateMs ?? null,
             renderCpuMs: runtime.renderCpuMs ?? null
           },
+          maintenance: {
+            totalMs: runtime.preWorldMaintenanceMs ?? null,
+            phases: runtime.preWorldMaintenanceTimings ?? null
+          },
+          worldPhases: runtime.worldPhaseTimings ?? null,
+          enemySimulation: runtime.enemySimulation ?? null,
           sceneTimings: {
             frameMs: runtime.sceneFrameMs ?? null,
             activeMeshesEvaluationMs: runtime.activeMeshesEvaluationMs ?? null,
@@ -1459,8 +1527,23 @@ async function main() {
             frameMs: runtime.engineGpuFrameMs ?? null,
             sceneRenderMs: runtime.sceneRenderMs ?? null
           },
+          spatialSelection: {
+            octreeMaxBlockCapacity: runtime.meshSelectionOctreeMaxBlockCapacity ?? null,
+            octreeMaxDepth: runtime.meshSelectionOctreeMaxDepth ?? null,
+            staticIndexedMeshes: runtime.meshSelectionStaticIndexedMeshCount ?? null,
+            staticCandidates: runtime.meshSelectionDynamicFilterStaticCandidates ?? null,
+            dynamicCandidates: runtime.meshSelectionDynamicFilterCandidates ?? null,
+            dynamicFilterLastMs: runtime.meshSelectionDynamicFilterLastMs ?? null,
+            dynamicFilterAverageMs: runtime.meshSelectionDynamicFilterAverageMs ?? null,
+            dynamicFilterCulled: runtime.meshSelectionDynamicFilterCulled ?? null,
+            actorBoundsGroupsChecked: runtime.meshSelectionActorBoundsGroupsChecked ?? null,
+            actorBoundsGroupsCulled: runtime.meshSelectionActorBoundsGroupsCulled ?? null,
+            actorBoundsUngroupedChecks: runtime.meshSelectionDynamicFilterUngroupedChecks ?? null
+          },
           scene: {
             drawCalls: runtime.drawCalls ?? runtime.sceneDrawCalls ?? null,
+            drawCallsCumulativeRaw: runtime.drawCallsCumulativeRaw ?? null,
+            drawCallsMeasurement: runtime.drawCallsMeasurement ?? null,
             activeMeshes: runtime.activeMeshes ?? null,
             meshCount: runtime.meshCount ?? null,
             totalVertices: runtime.totalVertices ?? null,
@@ -1607,7 +1690,7 @@ async function main() {
       page.setDefaultTimeout(60000);
       page.setDefaultNavigationTimeout(90000);
       attachPageDiagnostics(page);
-      const warmNavigationResponse = await page.goto(BASE_URL + '?playertest=1&debug=1', {
+      const warmNavigationResponse = await page.goto(TEST_URL.href, {
         waitUntil: 'domcontentloaded',
         timeout: 90000
       });
@@ -1798,7 +1881,7 @@ async function main() {
       page.setDefaultTimeout(60000);
       page.setDefaultNavigationTimeout(90000);
       attachPageDiagnostics(page);
-      const offlineNavigationResponse = await page.goto(BASE_URL + '?playertest=1&debug=1', {
+      const offlineNavigationResponse = await page.goto(TEST_URL.href, {
         waitUntil: 'commit',
         timeout: 60000
       });

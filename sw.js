@@ -1,8 +1,9 @@
 /* EL SIN NOMBRE — same-origin asset cache for GitHub Pages. */
-const SHELL_CACHE = "el-sin-nombre-shell-0.6.369-npcbrain7-report10";
-const ASSET_CACHE = "el-sin-nombre-assets-pending-build-0.6.369";
+const SHELL_CACHE = "el-sin-nombre-shell-__GAME_VERSION__-__SHELL_CACHE_REVISION__";
+const ASSET_CACHE = "el-sin-nombre-assets-pending-build-__GAME_VERSION__";
 const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca51-v1";
-const SHELL_FILES = ["./index.html", "./guest.html", "./guest/index.html", "./invitado/index.html", "./manifest.webmanifest", "./guest-manifest.webmanifest", "./invitado-manifest.webmanifest", "./guest-file-manifest.webmanifest", "./scripts/nordic/beach-state.js", "./scripts/nordic/coastal-interaction.js", "./scripts/nordic/navigation-suite.js", "./scripts/nordic/atmosphere-system.js", "./scripts/nordic/world-inspection.js", "./scripts/npc-agent-core.js", "./scripts/npc-agent-runtime.js", "./scripts/game-session-recorder.js", "./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7", "./scripts/npc-village-brain-core.js", "./scripts/npc-dialogue-core.js", "./scripts/npc-dialogue-runtime.js", "./scripts/npc-dialogue.css", "./assets/runtime/el-sin-nombre-runtime-0.6.369.js", "./assets/asset-manifest.json", "./assets/audio/menu/winter_s_final_toll.mp3", "./assets/audio/gameplay/the_weight_of_empire.mp3", "./assets/textures/sand-color.jpg", "./assets/textures/sand-normal-gl.jpg", "./assets/textures/sand-roughness.jpg", "./assets/environmentSpecular.env", "./assets/vendor/babylon.js", "./assets/vendor/babylonjs.loaders.min.js", "./assets/vendor/meshopt_decoder.js", "./icon.svg"];
+const GAME_RELEASE_VERSION = SHELL_CACHE.match(/^el-sin-nombre-shell-(\d+\.\d+\.\d+)/)?.[1] || null;
+const SHELL_FILES = ["./index.html", "./guest.html", "./guest/index.html", "./invitado/index.html", "./manifest.webmanifest", "./guest-manifest.webmanifest", "./invitado-manifest.webmanifest", "./guest-file-manifest.webmanifest", "./scripts/nordic/beach-state.js", "./scripts/nordic/coastal-interaction.js", "./scripts/nordic/navigation-suite.js", "./scripts/nordic/atmosphere-system.js", "./scripts/nordic/world-inspection.js", "./scripts/world-startup-coordinator.js", "./scripts/npc-agent-core.js", "./scripts/npc-agent-runtime.js", "./scripts/game-session-recorder.js", "./scripts/world-layout-config.js?v=__GAME_VERSION__", "./scripts/world-layout-config.js", "./scripts/npc-population-manager.js?v=__GAME_VERSION__", "./scripts/npc-population-manager.js", "./scripts/npc-village-brain-core.js?v=__GAME_VERSION__", "./scripts/npc-village-brain-core.js", "./scripts/npc-dialogue-core.js", "./scripts/npc-dialogue-runtime.js", "./scripts/npc-dialogue.css", "./assets/runtime/el-sin-nombre-runtime-__GAME_VERSION__.js", "./assets/asset-manifest.json", "./assets/audio/menu/winter_s_final_toll.mp3", "./assets/audio/gameplay/the_weight_of_empire.mp3", "./assets/textures/sand-color.jpg", "./assets/textures/sand-normal-gl.jpg", "./assets/textures/sand-roughness.jpg", "./assets/environmentSpecular.env", "./assets/vendor/babylon.js", "./assets/vendor/babylonjs.loaders.min.js", "./assets/vendor/meshopt_decoder.js", "./icon.svg"];
 
 self.addEventListener("install", event => {
   event.waitUntil(
@@ -87,7 +88,13 @@ async function isValidGameNavigation(response) {
   if (!contentType.includes("text/html")) return false;
   try {
     const html = await response.clone().text();
-    return /<meta\s+name=["']el-sin-nombre-build["']\s+content=["']\d+\.\d+\.\d+["']/i.test(html) &&
+    const buildVersion = html.match(/<meta\s+name=["']el-sin-nombre-build["']\s+content=["'](\d+\.\d+\.\d+)["']/i)?.[1] || null;
+    const footerVersion = html.match(/id=["']game-build-version["'][^>]*>v(\d+\.\d+\.\d+)<\/span>/i)?.[1] || null;
+    const runtimeVersion = html.match(/assets\/runtime\/el-sin-nombre-runtime-(\d+\.\d+\.\d+)\.js/i)?.[1] || null;
+    return Boolean(GAME_RELEASE_VERSION) &&
+      buildVersion === GAME_RELEASE_VERSION &&
+      footerVersion === GAME_RELEASE_VERSION &&
+      runtimeVersion === GAME_RELEASE_VERSION &&
       /id=["']renderCanvas["']/i.test(html) &&
       /id=["']loading["']/i.test(html);
   } catch (_) {
@@ -162,7 +169,7 @@ self.addEventListener("fetch", event => {
 
   // The Nordic simulation modules are part of the offline game shell, not generic media assets.
   // Serve them from the shell cache first so a cached game never boots without its runtime APIs.
-  if (url.pathname.includes("/scripts/nordic/") || url.pathname.endsWith("/scripts/npc-agent-core.js") || url.pathname.endsWith("/scripts/npc-agent-runtime.js") || url.pathname.endsWith("/scripts/game-session-recorder.js") || url.pathname.endsWith("/scripts/npc-village-brain-core.js") || url.pathname.endsWith("/scripts/npc-dialogue-core.js") || url.pathname.endsWith("/scripts/npc-dialogue-runtime.js") || url.pathname.endsWith("/scripts/npc-dialogue.css")) {
+  if (url.pathname.includes("/scripts/nordic/") || url.pathname.endsWith("/scripts/world-startup-coordinator.js") || url.pathname.endsWith("/scripts/npc-agent-core.js") || url.pathname.endsWith("/scripts/npc-agent-runtime.js") || url.pathname.endsWith("/scripts/game-session-recorder.js") || url.pathname.endsWith("/scripts/world-layout-config.js") || url.pathname.endsWith("/scripts/npc-population-manager.js") || url.pathname.endsWith("/scripts/npc-village-brain-core.js") || url.pathname.endsWith("/scripts/npc-dialogue-core.js") || url.pathname.endsWith("/scripts/npc-dialogue-runtime.js") || url.pathname.endsWith("/scripts/npc-dialogue.css")) {
     event.respondWith(cacheFirst(request, SHELL_CACHE).catch(() => Response.error()));
     return;
   }

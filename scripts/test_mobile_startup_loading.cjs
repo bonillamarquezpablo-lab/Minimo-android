@@ -7,6 +7,7 @@ const workflow=fs.readFileSync('.github/workflows/game-startup-validation.yml','
 const index=fs.readFileSync('index.html','utf8');
 const recorder=fs.readFileSync('scripts/game-session-recorder.js','utf8');
 const inspector=fs.readFileSync('inspector/unified-workbench.js','utf8');
+const releaseConfig=JSON.parse(fs.readFileSync('release-version.json','utf8'));
 
 assert.ok(build.includes('fetchpriority="high"'),'Babylon engine and GLTF loader must be preloaded at high priority.');
 assert.ok(build.includes("progress_replacement =") && build.includes("currentLoadProgress=targetLoadProgress;") &&
@@ -26,8 +27,16 @@ assert.ok(build.includes("await new Promise(resolve=>requestAnimationFrame(()=>r
   build.includes("Yield once before synchronous world construction"),
   'The browser must paint the 40% world-building milestone before synchronous scene generation starts.');
 
-assert.ok(build.includes('BABYLON_VERSION = "9.35.0"'));
-assert.ok(build.includes('r"7\\.54\\.3"'),'Fallback mirrors must be normalized to the bundled Babylon version.');
+assert.ok(build.includes('BABYLON_VERSION = str(RELEASE_VERSION_CONFIG.get("babylonVersion", "")).strip()') &&
+  build.includes('html.replace("__BABYLON_VERSION__", BABYLON_VERSION)') &&
+  typeof releaseConfig.babylonVersion==='string' && releaseConfig.babylonVersion.split('.').length===3 &&
+  index.includes("version:'__BABYLON_VERSION__'") &&
+  index.includes('https://cdn.babylonjs.com/v__BABYLON_VERSION__/babylon.js') &&
+  index.includes('https://cdn.jsdelivr.net/npm/babylonjs@__BABYLON_VERSION__/babylon.js') &&
+  index.includes('https://cdn.babylonjs.com/v__BABYLON_VERSION__/loaders/babylonjs.loaders.min.js') &&
+  index.includes('https://cdn.jsdelivr.net/npm/babylonjs-loaders@__BABYLON_VERSION__/babylonjs.loaders.min.js') &&
+  !index.includes('7.54.3'),
+  'Bundled Babylon, loader mirrors and IndexedDB cache metadata must share the central Babylon version.');
 assert.ok(build.includes('same-origin-native-script'),'Same-origin Babylon must use the browser native script loader.');
 assert.ok(build.includes("script.async=false;script.fetchPriority='high';script.src=url;"),'Critical Babylon scripts must execute in insertion order and retain high fetch priority.');
 assert.ok(build.includes('function loadEngine(url,timeoutMs=30000,check=null)'), 'Native engine script loading must use a bounded 30-second default timeout.');

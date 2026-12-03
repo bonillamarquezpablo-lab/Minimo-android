@@ -20,8 +20,24 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-USER_AGENT = "EL-SIN-NOMBRE-WebBuild/0.6.274 (+https://github.com/bonillamarquezpablo-lab/Minimo-android)"
-BABYLON_VERSION = "9.35.0"
+RELEASE_VERSION_FILE = ROOT / "release-version.json"
+try:
+    RELEASE_VERSION_CONFIG = json.loads(RELEASE_VERSION_FILE.read_text(encoding="utf-8"))
+except (OSError, json.JSONDecodeError) as error:
+    raise SystemExit(f"No se pudo leer el registro único de versión {RELEASE_VERSION_FILE}: {error}")
+GAME_VERSION = str(RELEASE_VERSION_CONFIG.get("gameVersion", "")).strip()
+DIAGNOSTIC_REPORT_VERSION = str(RELEASE_VERSION_CONFIG.get("diagnosticReportVersion", "")).strip()
+SHELL_CACHE_REVISION = str(RELEASE_VERSION_CONFIG.get("shellCacheRevision", "")).strip()
+if not re.fullmatch(r"\d+\.\d+\.\d+", GAME_VERSION):
+    raise SystemExit(f"gameVersion no es semver válido en release-version.json: {GAME_VERSION!r}")
+if not DIAGNOSTIC_REPORT_VERSION.isdigit():
+    raise SystemExit("diagnosticReportVersion debe ser un entero positivo en release-version.json.")
+if not re.fullmatch(r"[a-z0-9-]+", SHELL_CACHE_REVISION):
+    raise SystemExit(f"shellCacheRevision no es válido en release-version.json: {SHELL_CACHE_REVISION!r}")
+USER_AGENT = f"EL-SIN-NOMBRE-WebBuild/{GAME_VERSION} (+https://github.com/bonillamarquezpablo-lab/Minimo-android)"
+BABYLON_VERSION = str(RELEASE_VERSION_CONFIG.get("babylonVersion", "")).strip()
+if not re.fullmatch(r"\d+\.\d+\.\d+", BABYLON_VERSION):
+    raise SystemExit(f"babylonVersion no es semver válido en release-version.json: {BABYLON_VERSION!r}")
 TIMEOUT = 90
 
 # Public redistributable dependencies: Babylon.js (Apache-2.0), models/audio (CC0).
@@ -875,6 +891,9 @@ def main() -> None:
     if not source_html.exists():
         raise SystemExit("Falta index.html en el repositorio.")
     html = source_html.read_text(encoding="utf-8")
+    if html.count("__BABYLON_VERSION__") != 5:
+        raise SystemExit("index.html debe resolver sus cinco referencias de motor/cargador desde release-version.json.")
+    html = html.replace("__BABYLON_VERSION__", BABYLON_VERSION)
     # 0.6.360: only live combat entities may own damage authority.
     combat_damage_marker = "if(!attacker||!attacker.alive||attacker.recruited||attacker.surrendered)return false;"
     combat_damage_replacement = "if(!attacker||!attacker.alive||attacker.parts&&attacker.parts.alive===false||attacker.recruited||attacker.surrendered)return false;"
@@ -1211,6 +1230,27 @@ def main() -> None:
         raise SystemExit("No se encontró el guard de desactivación de actualización de hierba en Rendimiento.")
     html = html.replace(update_skip_marker, "function updateActiveIslandGrass(dt){", 1)
 
+    grass_stream_same_island_marker = "const sameIsland=index===grassStreamActiveIslandIndex;\n  if(sameIsland){grassSameIslandSkipCount++;return;}";
+    grass_stream_same_island_replacement = "const sameIsland=index===grassStreamActiveIslandIndex;\n  const centerDx=Number.isFinite(focusX)&&Number.isFinite(grassStreamCenterX)?focusX-grassStreamCenterX:Infinity,centerDz=Number.isFinite(focusZ)&&Number.isFinite(grassStreamCenterZ)?focusZ-grassStreamCenterZ:Infinity;\n  const recenterDistanceSquared=GRASS_STREAM_RECENTER_DISTANCE*GRASS_STREAM_RECENTER_DISTANCE;\n  if(sameIsland&&(index<0||centerDx*centerDx+centerDz*centerDz<recenterDistanceSquared)){grassSameIslandSkipCount++;return;}";
+    if html.count(grass_stream_same_island_marker) != 1:
+        raise SystemExit("No se encontró el guard único para recentrar el parche de hierba en la misma isla.");
+    html = html.replace(grass_stream_same_island_marker,grass_stream_same_island_replacement,1);
+
+    grass_current_island_marker = """  const focus=player.root.position;
+  let currentIsland=-1,bestRatio=Infinity;
+  for(let i=0;i<land.length;i++){
+   const island=land[i],ratio=Math.hypot(focus.x-island.x,focus.z-island.z)/island.r;
+   if(ratio<bestRatio){bestRatio=ratio;currentIsland=i;}
+  }
+  if(onShip||bestRatio>1.09)currentIsland=-1;"""
+    grass_current_island_replacement = """  const focus=player.root.position;
+  syncActiveBeachIsland();
+  const grassIslandLimitSquared=onShip?4:1.1881;
+  const currentIsland=activeBeachIslandNearestRatioSquared<=grassIslandLimitSquared?activeBeachIslandNearestIndex:-1;"""
+    if html.count(grass_current_island_marker) != 1:
+        raise SystemExit("No se encontró el escaneo único de islas de hierba antes de aplicar sus transformaciones.")
+    html = html.replace(grass_current_island_marker, grass_current_island_replacement, 1)
+
     initial_grass_marker = """ // La hierba existe únicamente en Calidad y solo en un radio local alrededor del jugador.
  // Rendimiento no crea geometría, buffers ni materiales de hierba.
  if(!isPerformanceMode){
@@ -1225,14 +1265,15 @@ def main() -> None:
   grassStreamActiveIslandIndex=-1;grassDebugClumpCount=0;grassDebugBatchCount=0;grassDebugIslandStats.length=0;
   console.info('Hierba desactivada en modo Rendimiento.');
  }"""
-    initial_grass_replacement = """ // Both profiles retain a full-island grass field; Performance changes density and tuft complexity, not grass availability.
+    initial_grass_replacement = """ // Full-density ground cover is resident only around the active player/island.
+ // The same 92 m patch is streamed and rebuilt in measured slices as the player travels.
  const initialGrassIslandIndex=landIslandIndex(player.root.position.x,player.root.position.z);
  grassStreamActiveIslandIndex=initialGrassIslandIndex;
  grassStreamCenterX=player.root.position.x;grassStreamCenterZ=player.root.position.z;
  const initialGrassStartedAt=performance.now();
  await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);
- recordStartupTask('Hierba 3D inicial',initialGrassStartedAt,performance.now(),'ready',{clumps:grassInstanceCount,batches:grassBatchCount,island:initialGrassIslandIndex,profile:isPerformanceMode?'performance':'quality',wind:'gpu-vertex-displacement'});
- console.info('Cobertura 3D de hierba inicial preparada.',{profile:activeGraphicsProfile,island:land[initialGrassIslandIndex]&&land[initialGrassIslandIndex].name,clumps:grassInstanceCount,batches:grassBatchCount,radiusMeters:land[initialGrassIslandIndex].r*.70,wind:'gpu-vertex-displacement'});"""
+ recordStartupTask('Hierba 3D inicial de isla activa',initialGrassStartedAt,performance.now(),'ready',{clumps:grassInstanceCount,batches:grassBatchCount,island:initialGrassIslandIndex,residentIslands:grassDebugIslandStats.length,radiusMeters:92,profile:activeGraphicsProfile,wind:'gpu-vertex-displacement'});
+ console.info('Hierba de máxima densidad preparada alrededor de la isla activa; las demás se transmitirán al viajar.',{profile:activeGraphicsProfile,island:land[initialGrassIslandIndex]&&land[initialGrassIslandIndex].name,residentIslands:grassDebugIslandStats.length,clumps:grassInstanceCount,batches:grassBatchCount,radiusMeters:92,wind:'gpu-vertex-displacement'});"""
 
     if html.count(initial_grass_marker) != 1:
         raise SystemExit("No se encontró el bloque único de hierba inicial que desactivaba Rendimiento.")
@@ -1566,38 +1607,33 @@ function setLoadingProgress(value,label){
    if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(startOptionalFauna,{timeout:5000});
    else setTimeout(startOptionalFauna,1200);
   };"""
-    fauna_schedule_replacement = """  let optionalFaunaStableSince=0,optionalFaunaIdleScheduled=false;
+    fauna_schedule_replacement = """  const faunaNotBefore=performance.now()+30000;
+  let faunaStableSince=0,faunaScheduled=false;
   const scheduleOptionalFauna=()=>{
-   const retry=delay=>setTimeout(scheduleOptionalFauna,delay);
-   if(document.hidden||!gameStarted||!startupTimeline.gameStartedAt){optionalFaunaStableSince=0;retry(1500);return;}
-   const activeFor=performance.now()-startupTimeline.gameStartedAt;
-   if(activeFor<30000){retry(Math.min(5000,Math.max(1000,30000-activeFor)));return;}
-   const params=new URLSearchParams(window.location.search);
-   const automatedStartup=params.has('test')||params.has('playertest');
-   const readFps=()=>{try{return Number(engine&&engine.getFps&&engine.getFps())||0;}catch(_){return 0;}};
-   if(!automatedStartup){
-    const fps=readFps(),now=performance.now();
-    if(fps>=52){if(!optionalFaunaStableSince)optionalFaunaStableSince=now;}
-    else optionalFaunaStableSince=0;
-    if(!optionalFaunaStableSince||now-optionalFaunaStableSince<8000){retry(2000);return;}
-   }
-   if(optionalFaunaIdleScheduled){retry(1500);return;}
-   const startWhenStable=deadline=>{
-    optionalFaunaIdleScheduled=false;
-    if(document.hidden||!gameStarted){optionalFaunaStableSince=0;retry(1500);return;}
-    if(!automatedStartup){
-     const fps=readFps();
-     if(fps<48||(deadline&&deadline.didTimeout&&fps<52)){optionalFaunaStableSince=0;retry(2500);return;}
-    }
+   if(faunaScheduled)return;
+   if(document.hidden){faunaStableSince=0;setTimeout(scheduleOptionalFauna,1000);return;}
+   const now=performance.now(),budget=window.__ELSN_FRAME_BUDGET__;
+   const faunaInspectorMode=new URLSearchParams(location.search).get('fauna-inspector')==='1';
+   const stable=faunaInspectorMode||(!!budget&&Number.isFinite(budget.frameMs)&&budget.frameMs<=19.23&&budget.renderCpuMs<=14);
+   if((now<faunaNotBefore&&!faunaInspectorMode)||!stable){faunaStableSince=0;setTimeout(scheduleOptionalFauna,500);return;}
+   if(!faunaInspectorMode&&!faunaStableSince)faunaStableSince=now;
+   if(!faunaInspectorMode&&now-faunaStableSince<8000){setTimeout(scheduleOptionalFauna,500);return;}
+   faunaScheduled=true;
+   const start=()=>{
+    if(document.hidden){faunaScheduled=false;faunaStableSince=0;setTimeout(scheduleOptionalFauna,1000);return;}
     startOptionalFauna();
    };
-   optionalFaunaIdleScheduled=true;
-   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(startWhenStable,{timeout:10000});
-   else setTimeout(()=>startWhenStable({didTimeout:false}),1000);
+   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(start,{timeout:3000});
+   else setTimeout(start,1000);
   };"""
     if html.count(fauna_schedule_marker) != 1:
         raise SystemExit("No se encontró el planificador único de fauna ambiental diferida.")
     html = html.replace(fauna_schedule_marker, fauna_schedule_replacement, 1)
+    deferred_gull_failure = "Fauna opcional: las gaviotas GLB no se pudieron completar después de la entrada"
+    required_gull_failure = deferred_gull_failure
+    if html.count(deferred_gull_failure) != 1:
+        raise SystemExit("No se encontró el único mensaje de fallo de gaviotas que debe convertirse en un error de arranque obligatorio.")
+    html = html.replace(deferred_gull_failure, required_gull_failure, 1)
     if html.count(progress_marker) != 1:
         raise SystemExit("No se encontró la función única de progreso de carga.")
     html = html.replace(progress_marker, progress_replacement, 1)
@@ -1625,10 +1661,17 @@ function setLoadingProgress(value,label){
             raise SystemExit("No se encontraron los dos preloads del motor Babylon.")
         html = html.replace(old_priority, new_priority, 2)
 
-    # All fallback engine/GLTF loader mirrors must match the bundled Babylon version.
-    html, fallback_version_count = re.subn(r"7\.54\.3", BABYLON_VERSION, html)
-    if fallback_version_count < 4:
-        raise SystemExit("No se pudieron sincronizar los mirrors de Babylon y GLTF loader.")
+    # The fallback engine and GLTF loader URLs have already been rendered from
+    # the same pinned dependency version as the bundled scripts above.
+    expected_fallback_markers = (
+        f"https://cdn.babylonjs.com/v{BABYLON_VERSION}/babylon.js",
+        f"https://cdn.jsdelivr.net/npm/babylonjs@{BABYLON_VERSION}/babylon.js",
+        f"https://cdn.babylonjs.com/v{BABYLON_VERSION}/loaders/babylonjs.loaders.min.js",
+        f"https://cdn.jsdelivr.net/npm/babylonjs-loaders@{BABYLON_VERSION}/babylonjs.loaders.min.js",
+    )
+    if any(marker not in html for marker in expected_fallback_markers):
+        raise SystemExit("Los mirrors externos de Babylon y GLTF loader no coinciden con babylonVersion.")
+
 
     native_script_marker = "script.async=true;script.src=url;script.referrerPolicy='strict-origin-when-cross-origin';"
     if html.count(native_script_marker) != 1:
@@ -2055,29 +2098,64 @@ function setLoadingProgress(value,label){
         raise SystemExit("No se encontró el registro único de las articulaciones de gaviota.")
     html = html.replace(gull_wing_push_marker, gull_wing_push_replacement, 1)
 
-    # Prepare the destination island's grass while the player is still approaching by ship.
-    # The previous condition forcibly unloaded every grass batch on boarding, then started
-    # procedural generation only after disembarkation; that produced an obvious bare-ground delay.
-    grass_stream_marker = "if(onShip||bestRatio>1.09)currentIsland=-1;"
-    grass_stream_replacement = "if(bestRatio>(onShip?2.0:1.09))currentIsland=-1;"
-    if html.count(grass_stream_marker) != 1:
-        raise SystemExit("No se encontró la condición única de descarga de hierba al embarcar.")
-    html = html.replace(grass_stream_marker, grass_stream_replacement, 1)
+    # Destination-island grass preloading is now calculated inside the cached
+    # active-island scan (2.0 island radii while aboard a ship). Avoid rewriting
+    # the old grass scan here, because it is replaced by the shared cache below.
+
     # 0.6.352: Quality grass is a persistent full-island field, not a 92 m player-centred patch.
     # Build each island around its stable centre and keep its original per-area density.
     grass_coverage_marker = "const safeLandRadius=island.r*.70;\n   const centerX=Number.isFinite(focusX)?focusX:island.x,centerZ=Number.isFinite(focusZ)?focusZ:island.z;\n   const radius=Math.min(92,safeLandRadius);\n   const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));"
-    grass_coverage_replacement = "const safeLandRadius=island.r*.70;\n   const centerX=island.x,centerZ=island.z;\n   const radius=safeLandRadius;\n   const areaFraction=1;"
+    grass_coverage_replacement = grass_coverage_marker
     if html.count(grass_coverage_marker) != 1:
         raise SystemExit("No se encontró exactamente una generación local de hierba para convertirla en cobertura completa.")
     html = html.replace(grass_coverage_marker, grass_coverage_replacement, 1)
 
+    # Make the complete archipelago vegetation reproducible. A stable per-island
+    # PRNG keeps patrols and before/after captures comparable; Math.random() in
+    # the previous implementation changed the grass layout on every restart.
+    grass_function_start_marker = "async function createRealGrass(onlyIslandIndex=null,focusX=null,focusZ=null,staging=false){"
+    grass_function_end_marker = "\n async function streamActiveIslandGrass(index,focusX,focusZ){"
+    grass_function_start = html.find(grass_function_start_marker)
+    grass_function_end = html.find(grass_function_end_marker, grass_function_start)
+    if grass_function_start < 0 or grass_function_end <= grass_function_start:
+        raise SystemExit("No se encontró el constructor único de hierba para fijar su semilla.")
+    grass_function = html[grass_function_start:grass_function_end]
+    grass_random_anchor = "  const buildGrassBatches=[],buildGrassMeshes=[],buildGrassIslandStats=[];"
+    grass_random_code = """  let grassRandomState=0x6d2b79f5;
+  const grassRandom=()=>{
+   let t=grassRandomState+=0x6D2B79F5;
+   t=Math.imul(t^(t>>>15),t|1);
+   t^=t+Math.imul(t^(t>>>7),t|61);
+   return ((t^(t>>>14))>>>0)/4294967296;
+  };
+  const grassRand=(min,max)=>min+grassRandom()*(max-min);
+  const buildGrassBatches=[],buildGrassMeshes=[],buildGrassIslandStats=[];"""
+    if grass_function.count(grass_random_anchor) != 1:
+        raise SystemExit("No se encontró el inicializador único del constructor de hierba.")
+    grass_function = grass_function.replace(grass_random_anchor, grass_random_code, 1)
+    grass_island_seed_marker = "const island=land[islandIndex],baseWant=islandIndex===0?6500:(islandIndex<4?1050:520);"
+    grass_island_seed_replacement = """const island=land[islandIndex];
+   let grassIslandSeed=2166136261;const grassIslandName=String(island.name||islandIndex);
+   for(let seedIndex=0;seedIndex<grassIslandName.length;seedIndex++)grassIslandSeed=Math.imul(grassIslandSeed^grassIslandName.charCodeAt(seedIndex),16777619);
+   grassRandomState=(grassIslandSeed^Math.imul(islandIndex+1,0x9e3779b1))>>>0;
+   if(!grassRandomState)grassRandomState=0x6d2b79f5;
+   const baseWant=islandIndex===0?6500:(islandIndex<4?1050:520);"""
+    if grass_function.count(grass_island_seed_marker) != 1:
+        raise SystemExit("No se encontró el objetivo único de población de hierba por isla.")
+    grass_function = grass_function.replace(grass_island_seed_marker, grass_island_seed_replacement, 1)
+    grass_function = grass_function.replace("rand(", "grassRand(")
+    grass_function = grass_function.replace("Math.random()", "grassRandom()")
+    if "Math.random(" in grass_function or "rand(" in grass_function:
+        raise SystemExit("El constructor de hierba conserva una fuente de aleatoriedad no determinista.")
+    html = html[:grass_function_start] + grass_function + html[grass_function_end:]
+    
     grass_distance_marker = "const GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;"
     if html.count(grass_distance_marker) != 1:
         raise SystemExit("No se encontró el umbral único de recentrado de hierba.")
-    html = html.replace(grass_distance_marker, "const GRASS_STREAM_RECENTER_DISTANCE=Number.MAX_SAFE_INTEGER;", 1)
+    html = html.replace(grass_distance_marker, "const GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;", 1)
 
     grass_swap_center_marker = "grassStreamActiveIslandIndex=index;grassStreamCenterX=focusX;grassStreamCenterZ=focusZ;"
-    grass_swap_center_replacement = "grassStreamActiveIslandIndex=index;grassStreamCenterX=land[index].x;grassStreamCenterZ=land[index].z;"
+    grass_swap_center_replacement = "grassStreamActiveIslandIndex=index;grassStreamCenterX=focusX;grassStreamCenterZ=focusZ;"
     if html.count(grass_swap_center_marker) != 1:
         raise SystemExit("No se encontró la actualización única del centro de hierba tras el cambio de isla.")
     html = html.replace(grass_swap_center_marker, grass_swap_center_replacement, 1)
@@ -2091,13 +2169,60 @@ function setLoadingProgress(value,label){
     html = html.replace(grass_recenter_marker, grass_recenter_marker, 1)
 
  
+    grass_visibility_cache_marker = "const qualityGrassLodBatches=[];let qualityGrassLodAccumulator=0,qualityGrassVisibleBatchCount=0;"
+    grass_visibility_cache_replacement = "const qualityGrassLodBatches=[];const qualityGrassBatchesByIsland=new Map();let grassLastVisibilityIslandIndex=-2;let qualityGrassLodAccumulator=0,qualityGrassVisibleBatchCount=0;"
+    if html.count(grass_visibility_cache_marker) != 1:
+        raise SystemExit("No se encontró el registro único de lotes de hierba para agrupar por isla.")
+    html = html.replace(grass_visibility_cache_marker, grass_visibility_cache_replacement, 1)
+
+    grass_batch_publish_marker = "qualityGrassLodBatches.push(...buildGrassBatches);"
+    grass_batch_publish_replacement = """qualityGrassLodBatches.push(...buildGrassBatches);
+  for(const batch of buildGrassBatches){
+   let islandBatches=qualityGrassBatchesByIsland.get(batch.islandIndex);
+   if(!islandBatches){islandBatches=[];qualityGrassBatchesByIsland.set(batch.islandIndex,islandBatches);}
+   islandBatches.push(batch);
+  }"""
+    if html.count(grass_batch_publish_marker) != 1:
+        raise SystemExit("No se encontró la publicación única de lotes de hierba para agrupar por isla.")
+    html = html.replace(grass_batch_publish_marker, grass_batch_publish_replacement, 1)
+
+    grass_stream_empty_marker = "if(!validIsland){\n   const retiredGrassBatches=qualityGrassLodBatches.splice(0,qualityGrassLodBatches.length);";
+    grass_stream_empty_replacement = "if(!validIsland){\n   const retiredGrassBatches=qualityGrassLodBatches.splice(0,qualityGrassLodBatches.length);qualityGrassBatchesByIsland.clear();";
+    if html.count(grass_stream_empty_marker) != 1:
+        raise SystemExit("No se encontró la rama única de descarga de hierba al salir de una isla.");
+    html = html.replace(grass_stream_empty_marker,grass_stream_empty_replacement,1);
+    grass_stream_swap_marker = "   const retiredGrassBatches=qualityGrassLodBatches.splice(0,qualityGrassLodBatches.length);\n   qualityGrassLodBatches.push(...stagedGrass.batches);";
+    grass_stream_swap_replacement = "   const retiredGrassBatches=qualityGrassLodBatches.splice(0,qualityGrassLodBatches.length);\n   qualityGrassBatchesByIsland.clear();\n   qualityGrassLodBatches.push(...stagedGrass.batches);\n   qualityGrassBatchesByIsland.set(index,stagedGrass.batches);";
+    if html.count(grass_stream_swap_marker) != 1:
+        raise SystemExit("No se encontró el intercambio atómico único de los lotes de hierba.");
+    html = html.replace(grass_stream_swap_marker,grass_stream_swap_replacement,1);
+
+    grass_recenter_marker = """  const sameIsland=currentIsland===grassStreamActiveIslandIndex;
+  if(!sameIsland&&!grassStreamPromise){
+   grassStreamPromise=streamActiveIslandGrass(currentIsland,focus.x,focus.z).catch(error=>{console.error('No se pudo cargar la hierba cercana de la isla activa:',error);}).finally(()=>{grassStreamPromise=null;});
+  }
+  let visible=0;
+  const visibleGrassIslandIndex=grassStreamPromise?grassStreamActiveIslandIndex:currentIsland;"""
+    grass_recenter_replacement = """  const sameIsland=currentIsland===grassStreamActiveIslandIndex;
+  const centerDx=focus.x-grassStreamCenterX,centerDz=focus.z-grassStreamCenterZ;
+  const recenterDistanceSquared=GRASS_STREAM_RECENTER_DISTANCE*GRASS_STREAM_RECENTER_DISTANCE;
+  const needsRecenter=sameIsland&&currentIsland>=0&&Number.isFinite(centerDx)&&Number.isFinite(centerDz)&&centerDx*centerDx+centerDz*centerDz>=recenterDistanceSquared;
+  if((!sameIsland||needsRecenter)&&!grassStreamPromise){
+   grassStreamPromise=streamActiveIslandGrass(currentIsland,focus.x,focus.z).catch(error=>{console.error('No se pudo transmitir la hierba de la isla activa:',error);}).finally(()=>{grassStreamPromise=null;});
+  }
+  let visible=0;
+  const visibleGrassIslandIndex=grassStreamPromise?grassStreamActiveIslandIndex:currentIsland;"""
+    if html.count(grass_recenter_marker) != 1:
+        raise SystemExit("No se encontró el único punto de streaming de hierba que debía quedar libre de cargas durante la partida.")
+    html = html.replace(grass_recenter_marker, grass_recenter_replacement, 1)
+
     grass_lod_runtime_marker = """  for(const batch of qualityGrassLodBatches){
    const show=batch.islandIndex===visibleGrassIslandIndex;
    if(batch.mesh.isVisible!==show)batch.mesh.isVisible=show;
    if(show)visible++;
   }"""
     grass_lod_runtime_replacement = """  const viewFocus=scene.activeCamera&&scene.activeCamera.position?scene.activeCamera.position:focus;
-  for(const batch of qualityGrassLodBatches){
+  for(const batch of (qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)||[])){
    const show=batch.islandIndex===visibleGrassIslandIndex;
    if(show){
     const nextLod=batch.selectLod(batch.x,batch.z,viewFocus.x,viewFocus.z,batch.lod);
@@ -2222,7 +2347,7 @@ function updateWildlife(dt){
 
     gull_failure_marker = "console.warn('Fauna opcional: las gaviotas GLB no se pudieron completar después de la entrada:',err);"
     if html.count(gull_failure_marker) != 1 or html.count("throw err;") < 1:
-        raise SystemExit("El cargador ambiental debe propagar los fallos de las cinco gaviotas al informe diferido.")
+        raise SystemExit("El arranque debe bloquear la entrada y propagar los fallos de las cinco gaviotas durante la pantalla de carga.")
 
     # Make loader percentages reflect the actual ordered stages rather than jumping backwards.
     for old, new, label in (
@@ -2606,18 +2731,121 @@ function updateWildlife(dt){
 """
     html = html[:audio_gate_start_at] + audio_gate_replacement + html[audio_gate_end_at:]
     startup_gate_marker = " setLoadingProgress(98,'Comprobando que todo está listo…');"
-    startup_gate_code = """ const startupResourceSnapshot={
+    startup_gate_code = """ const worldPreparationCoordinator=window.ELSNWorldStartupCoordinator;
+ if(!worldPreparationCoordinator||typeof worldPreparationCoordinator.run!=='function')throw new Error('Falta el coordinador de carga integral del mundo.');
+ const worldPreparation=await worldPreparationCoordinator.run([
+  {
+   id:'audio',label:'Audio de partida',timeoutMs:90000,
+   run:async()=>{
+    let effects=await startupAudioPreload;
+    if(!effects||Number(effects.pending)>0||Number(effects.failed)>0)effects=await NorseAudio.preloadAll(30000);
+    audioPreloadResult={...(effects||{}),status:effects&&Number(effects.pending)===0&&Number(effects.failed)===0?'ready':'incomplete'};
+    if(!audioPreloadResult||audioPreloadResult.failed||audioPreloadResult.pending||audioPreloadResult.ready!==audioPreloadResult.total)throw new Error('Los efectos de sonido siguen pendientes o fallidos.');
+    const musicOutcome=await startupMusicPreload;
+    if(musicOutcome&&musicOutcome.error)throw musicOutcome.error;
+    startupMusicPreloadResult=Array.isArray(musicOutcome&&musicOutcome.results)?musicOutcome.results:[];
+    if(startupMusicPreloadResult.length!==2||startupMusicPreloadResult.some(item=>!item||!item.ready||item.readyState<2))throw new Error('Las dos bandas sonoras no están listas para streaming.');
+    recordStartupTask('Audio y bandas sonoras listas',performance.now(),performance.now(),'ready',{effects:audioPreloadResult,musicReady:true,decodedToAudioBuffer:false});
+    return {soundEffectsReady:true,menuMusicReady:true,gameplayMusicReady:true};
+   },
+   validate:result=>!!result&&result.soundEffectsReady&&result.menuMusicReady&&result.gameplayMusicReady
+  },
+  {
+   id:'spatial-index',label:'Índice espacial y selección dinámica',timeoutMs:180000,
+   run:async()=>{
+    const built=await buildSpatialSelectionOctree();
+    if(!built||!spatialSelectionStats.enabled)throw new Error('El índice espacial de Babylon no terminó de construirse.');
+    if(spatialOctreeExclusionComplete!==true||spatialSelectionStats.dynamicOctreeExclusionComplete!==true)throw new Error('La exclusión de mallas dinámicas del octree está incompleta.');
+    if(!spatialSelectionStats.dynamicFilterEnabled)throw new Error('El filtro de candidatos dinámicos no quedó instalado.');
+    return {ready:true,meshCount:scene.meshes.length,dynamicMeshCount:spatialSelectionStats.dynamicMeshCount,staticIndexedMeshCount:spatialSelectionStats.staticIndexedMeshCount,excludedDynamicMeshCount:spatialSelectionStats.dynamicOctreeExcludedMeshCount,exclusionComplete:spatialSelectionStats.dynamicOctreeExclusionComplete,filterMode:spatialSelectionStats.dynamicFilterMode,buildMs:spatialSelectionStats.buildMs};
+   },
+   validate:result=>!!result&&result.ready===true&&result.exclusionComplete===true
+  },
+  {
+   id:'all-scene-readiness',label:'Materiales, texturas y shaders de las 13 islas',timeoutMs:180000,
+   run:async()=>{
+    if(!scene||typeof scene.whenReadyAsync!=='function')throw new Error('Babylon no expone scene.whenReadyAsync para la barrera integral.');
+    await scene.whenReadyAsync();
+    let pendingMeshes=0,checkedMeshes=0,compiledMaterialVariants=0,alreadyReadyMeshes=0;
+    const pendingSamples=[],meshCount=scene.meshes.length,shaderCompileStarted=performance.now();
+    let workSliceStartedAt=performance.now();
+    for(let index=0;index<meshCount;index++){
+     const mesh=scene.meshes[index];
+     if(mesh&&!mesh.isDisposed?.()){
+      checkedMeshes++;
+      let ready=false;
+      try{ready=typeof mesh.isReady!=='function'||mesh.isReady(true);}
+      catch(_){ready=false;}
+      if(ready)alreadyReadyMeshes++;
+      else{
+       const assignedMaterial=mesh.material||null;
+       const materials=Array.isArray(assignedMaterial?.subMaterials)?assignedMaterial.subMaterials.filter(Boolean):(assignedMaterial?[assignedMaterial]:[]);
+       for(const material of materials){
+        if(!material||typeof material.forceCompilationAsync!=='function')continue;
+        // Compile the actual mesh/material variant now, while the loading overlay is still visible.
+        await material.forceCompilationAsync(mesh);
+        compiledMaterialVariants++;
+        if(performance.now()-workSliceStartedAt>=spatialWorkSliceBudgetMs){
+         await yieldSpatialWorkFrame();
+         workSliceStartedAt=performance.now();
+        }
+       }
+       try{ready=typeof mesh.isReady!=='function'||mesh.isReady(true);}
+       catch(_){ready=false;}
+       if(!ready){
+        pendingMeshes++;
+        if(pendingSamples.length<16)pendingSamples.push({mesh:String(mesh.name||mesh.id||'mesh').slice(0,100),material:String(assignedMaterial&&assignedMaterial.name||'none').slice(0,80)});
+       }
+      }
+     }
+     if((index&63)===0&&performance.now()-workSliceStartedAt>=spatialWorkSliceBudgetMs){
+      await yieldSpatialWorkFrame();
+      workSliceStartedAt=performance.now();
+     }
+    }
+    const shaderCompileMs=Number((performance.now()-shaderCompileStarted).toFixed(2));
+    // Re-check scene-wide readiness after asynchronous shader work has completed.
+    await scene.whenReadyAsync();
+    let waitingItems=null;
+    try{waitingItems=typeof scene.getWaitingItemsCount==='function'?scene.getWaitingItemsCount():0;}catch(_){waitingItems=null;}
+    if(pendingMeshes>0||waitingItems!==0||(typeof scene.isReady==='function'&&!scene.isReady()))throw new Error('La escena global aún tiene recursos pendientes: '+JSON.stringify({pendingMeshes,pendingSamples,waitingItems,checkedMeshes,meshCount,compiledMaterialVariants,shaderCompileMs}));
+    if(land.length!==13)throw new Error('El mundo no contiene las 13 islas antes de entrar: '+land.length+'/13.');
+    recordStartupTask('Escena completa: materiales y shaders de las 13 islas',shaderCompileStarted,performance.now(),'ready',{checkedMeshes,alreadyReadyMeshes,compiledMaterialVariants,shaderCompileMs,meshCount,waitingItems,materials:scene.materials.length,textures:scene.textures.length,animationGroups:scene.animationGroups.length});
+    return {ready:true,checkedMeshes,alreadyReadyMeshes,compiledMaterialVariants,shaderCompileMs,meshCount,waitingItems,materials:scene.materials.length,textures:scene.textures.length,animationGroups:scene.animationGroups.length,islands:land.length};
+   },
+   validate:result=>!!result&&result.ready===true&&result.islands===13&&result.waitingItems===0
+  }
+ ],{
+  stepTimeoutMs:180000,
+  onProgress:state=>{
+   const labels={'fauna':'Preparando fauna y gaviotas…','audio':'Preparando audio…','spatial-index':'Construyendo índice espacial…','all-scene-readiness':'Verificando materiales y shaders de las 13 islas…'};
+   const label=labels[state.currentStep];
+   if(label)setLoadingProgress(93,label);
+   window.__ELSN_WORLD_PREPARATION_PROGRESS__=state;
+  }
+ });
+ window.__ELSN_WORLD_PREPARATION__=worldPreparation;
+ const preparationResult=id=>worldPreparation.steps.find(item=>item.id===id)||null;
+ const spatialPreparation=preparationResult('spatial-index'),scenePreparation=preparationResult('all-scene-readiness');
+ const faunaResult={complete:ambientFauna.length===wildlifeSpawnSpecs.length,deferred:true,loaded:ambientFauna.length,requested:wildlifeSpawnSpecs.length,loadedGulls:ambientBirds.filter(b=>b.real).length};
+ const spatialResult=spatialPreparation&&spatialPreparation.result||{ready:false};
+ const fullSceneResult=scenePreparation&&scenePreparation.result||{ready:false};
+ const audioReadiness=publishStartupAudioReadiness();
+ const startupResourceSnapshot={
   engineReady:!!(window.BABYLON&&window.BABYLON.Engine),
   gltfImporterReady:!!(window.BABYLON&&window.BABYLON.SceneLoader&&window.BABYLON.GLTFFileLoader),
   protagonistReady:!!realPlayerReady,
   npcRoster:window.__elSinNombreStartupNpcRoster||null,
-  fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'queued-after-entry',requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length,loadedGulls:ambientBirds.filter(b=>b.real).length},
-  soundEffects:audioPreloadResult,
-  music:{results:startupMusicPreloadResult,menuReady:!!(startupMusicPreloadResult&&startupMusicPreloadResult[0]&&startupMusicPreloadResult[0].ready),gameplayReady:!!(startupMusicPreloadResult&&startupMusicPreloadResult[1]&&startupMusicPreloadResult[1].ready),streaming:true,decodedToAudioBuffer:false},
-  scene:{status:sceneWarmupStatus,waitingItemsAfter:window.__elSinNombreStartupSceneWarmup&&window.__elSinNombreStartupSceneWarmup.waitingItemsAfter,meshes:scene&&scene.meshes?scene.meshes.length:0,firstFrameRendered:!!firstFrameRendered},
+  fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'deferred-after-entry',requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length,loadedGulls:ambientBirds.filter(b=>b.real).length,complete:!!faunaResult.complete,deferred:true},
+  soundEffects:audioReadiness.soundEffects,
+  music:audioReadiness.music,
+  scene:{status:fullSceneResult.ready?'ready':'incomplete',initialViewStatus:sceneWarmupStatus,waitingItemsAfter:fullSceneResult.waitingItems??null,meshes:fullSceneResult.meshCount??(scene&&scene.meshes?scene.meshes.length:0),checkedMeshes:fullSceneResult.checkedMeshes??0,allMeshesReady:!!fullSceneResult.ready,materials:fullSceneResult.materials??null,textures:fullSceneResult.textures??null,animationGroups:fullSceneResult.animationGroups??null,firstFrameRendered:!!firstFrameRendered},
   coast:window.__ELSN_INITIAL_COAST_WARMUP__||null,
   frameDiagnostics:window.__ELSN_FRAME_DIAGNOSTICS__&&window.__ELSN_FRAME_DIAGNOSTICS__.snapshot?window.__ELSN_FRAME_DIAGNOSTICS__.snapshot():null,
-  world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,profile:activeGraphicsProfile}
+  world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,grassIslandCount:grassDebugIslandStats.length,grassReadyForActiveIsland:grassDebugIslandStats.length===1&&grassStreamActiveIslandIndex===landIslandIndex(player.root.position.x,player.root.position.z),profile:activeGraphicsProfile,fullSceneReady:!!fullSceneResult.ready},
+  spatialIndex:spatialResult,
+  worldPreparation,
+  audioRequiredForEntry:true
  };
  const startupResourceFailures=[];
  if(!coastalReferenceMode){
@@ -2627,55 +2855,22 @@ function updateWildlife(dt){
   if(!startupResourceSnapshot.npcRoster||startupResourceSnapshot.npcRoster.ready!==true)startupResourceFailures.push('roster NPC obligatorio');
   if(!startupResourceSnapshot.soundEffects||startupResourceSnapshot.soundEffects.failed||startupResourceSnapshot.soundEffects.pending||startupResourceSnapshot.soundEffects.ready!==startupResourceSnapshot.soundEffects.total)startupResourceFailures.push('efectos de sonido');
   if(!startupResourceSnapshot.music.menuReady||!startupResourceSnapshot.music.gameplayReady)startupResourceFailures.push('bandas sonoras');
-  if(startupResourceSnapshot.scene.status!=='ready'||startupResourceSnapshot.scene.meshes<=0||!startupResourceSnapshot.scene.firstFrameRendered)startupResourceFailures.push('escena, texturas y shaders de la vista inicial');
+  if(startupResourceSnapshot.scene.status!=='ready'||startupResourceSnapshot.scene.meshes<=0||!startupResourceSnapshot.scene.firstFrameRendered||!startupResourceSnapshot.scene.allMeshesReady||startupResourceSnapshot.scene.waitingItemsAfter!==0)startupResourceFailures.push('escena, texturas y shaders del mundo completo');
   if(!startupResourceSnapshot.coast||!['ready','degraded','degraded-timeout'].includes(startupResourceSnapshot.coast.status))startupResourceFailures.push('diagnóstico de costa inicial ausente o inválido');
   if(startupResourceSnapshot.world.islands!==13)startupResourceFailures.push('mundo de 13 islas');
-  // Fauna and gulls are complete ambient content, but their optional GLB imports
-  // must never hold the campaign readiness gate; vegetation remains a required world system.
-  if(!isPerformanceMode&&
-    (startupResourceSnapshot.world.grassClumps<=0||startupResourceSnapshot.world.grassBatches<=0))startupResourceFailures.push('vegetación 3D inicial');
+  if(!startupResourceSnapshot.spatialIndex.ready||!startupResourceSnapshot.spatialIndex.exclusionComplete)startupResourceFailures.push('índice espacial incompleto o con duplicados dinámicos');
+  if(!startupResourceSnapshot.world.fullSceneReady)startupResourceFailures.push('preparación integral de las 13 islas incompleta');
+  if(startupResourceSnapshot.world.grassClumps<=0||startupResourceSnapshot.world.grassBatches<=0)startupResourceFailures.push('vegetación 3D inicial de isla activa');
+  if(!startupResourceSnapshot.world.grassReadyForActiveIsland||startupResourceSnapshot.world.grassIslandCount!==1)startupResourceFailures.push('parche de hierba de la isla activa incompleto');
  }
- window.__ELSN_STARTUP_RESOURCE_GATE__={ready:startupResourceFailures.length===0,checkedAt:new Date().toISOString(),resources:startupResourceSnapshot,failures:startupResourceFailures,coastalReferenceMode:!!coastalReferenceMode};
+ window.__ELSN_STARTUP_RESOURCE_GATE__={ready:startupResourceFailures.length===0,checkedAt:new Date().toISOString(),resources:startupResourceSnapshot,failures:startupResourceFailures,coastalReferenceMode:!!coastalReferenceMode,startupTimeline:getStartupTimelineSnapshot()};
  if(startupResourceFailures.length)throw new Error('RECURSO OBLIGATORIO: barrera final de carga · '+startupResourceFailures.join(' · '));
  recordStartupTask('Barrera final de recursos',performance.now(),performance.now(),'ready',startupResourceSnapshot);
 """
-    startup_gate_code = startup_gate_code.replace(
-        " const startupResourceSnapshot={",
-        " const audioReadiness=publishStartupAudioReadiness();\n const startupResourceSnapshot={",
-        1,
-    )
-    startup_gate_code = startup_gate_code.replace(
-        "  soundEffects:audioPreloadResult,",
-        "  soundEffects:audioReadiness.soundEffects,",
-        1,
-    )
-    startup_gate_code = startup_gate_code.replace(
-        "  music:{results:startupMusicPreloadResult,menuReady:!!(startupMusicPreloadResult&&startupMusicPreloadResult[0]&&startupMusicPreloadResult[0].ready),gameplayReady:!!(startupMusicPreloadResult&&startupMusicPreloadResult[1]&&startupMusicPreloadResult[1].ready),streaming:true,decodedToAudioBuffer:false},",
-        "  music:audioReadiness.music,",
-        1,
-    )
-    startup_gate_code = startup_gate_code.replace(
-        "  world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,profile:activeGraphicsProfile}\n };",
-        "  world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,profile:activeGraphicsProfile},\n  audioRequiredForEntry:false\n };",
-        1,
-    )
-    startup_gate_code = startup_gate_code.replace(
-        "  if(!startupResourceSnapshot.soundEffects||startupResourceSnapshot.soundEffects.failed||startupResourceSnapshot.soundEffects.pending||startupResourceSnapshot.soundEffects.ready!==startupResourceSnapshot.soundEffects.total)startupResourceFailures.push('efectos de sonido');\n",
-        "",
-        1,
-    )
-    startup_gate_code = startup_gate_code.replace(
-        "  if(!startupResourceSnapshot.music.menuReady||!startupResourceSnapshot.music.gameplayReady)startupResourceFailures.push('bandas sonoras');\n",
-        "",
-        1,
-    )
-    startup_gate_code = startup_gate_code.replace(
-        "window.__ELSN_STARTUP_RESOURCE_GATE__={ready:startupResourceFailures.length===0,checkedAt:new Date().toISOString(),resources:startupResourceSnapshot,failures:startupResourceFailures,coastalReferenceMode:!!coastalReferenceMode};",
-        "window.__ELSN_STARTUP_RESOURCE_GATE__={ready:startupResourceFailures.length===0,checkedAt:new Date().toISOString(),resources:startupResourceSnapshot,failures:startupResourceFailures,coastalReferenceMode:!!coastalReferenceMode,startupTimeline:getStartupTimelineSnapshot()};",
-        1,
-    )
-    if "audioRequiredForEntry:false" not in startup_gate_code or "startupTimeline:getStartupTimelineSnapshot()" not in startup_gate_code or "soundEffects:audioReadiness.soundEffects" not in startup_gate_code or "music:audioReadiness.music" not in startup_gate_code:
-        raise SystemExit("No se pudo preparar la telemetría de arranque y el audio no bloqueante.")
+    if "audioRequiredForEntry:true" not in startup_gate_code or "await buildSpatialSelectionOctree()" not in startup_gate_code or "await scene.whenReadyAsync()" not in startup_gate_code or "fauna:{required:false" not in startup_gate_code or "grassReadyForActiveIsland" not in startup_gate_code or "grassIslandCount!==1" not in startup_gate_code:
+        raise SystemExit("La barrera de arranque integral perdió la preparación de fauna, audio, octree o escena global.")
+    if "await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ)" not in html or "streamActiveIslandGrass(currentIsland,focus.x,focus.z)" not in html or "GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46" not in html or "qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)" not in html or "qualityGrassBatchesByIsland.set(index,stagedGrass.batches)" not in html:
+        raise SystemExit("La hierba de máxima densidad debe cargarse por parche de isla activa y transmitirse/recentrarse en lotes medidos al viajar.")
     if html.count(startup_gate_marker) != 1:
         raise SystemExit("No se encontró el punto único para la barrera final de recursos.")
     html = html.replace(startup_gate_marker, startup_gate_code+startup_gate_marker, 1)
@@ -2686,9 +2881,18 @@ function updateWildlife(dt){
     )
     if not version_match:
         raise SystemExit("index.html no declara el número de versión el-sin-nombre-build.")
-    game_version = version_match.group(1).strip()
-    if not re.fullmatch(r"\d+\.\d+\.\d+", game_version):
-        raise SystemExit(f"Versión del juego no válida en index.html: {game_version!r}")
+    source_version_token = version_match.group(1).strip()
+    if source_version_token != "__GAME_VERSION__":
+        raise SystemExit("index.html debe usar __GAME_VERSION__; la versión se mantiene en release-version.json.")
+    game_version = GAME_VERSION
+    if html.count("__GAME_VERSION__") < 2:
+        raise SystemExit("No hay suficientes marcadores de versión para sincronizar HTML y runtime.")
+    html = html.replace("__GAME_VERSION__", game_version)
+    if html.count("__DIAGNOSTIC_REPORT_VERSION__") != 1:
+        raise SystemExit("El informe de partida debe tener exactamente un marcador de versión de esquema.")
+    html = html.replace("__DIAGNOSTIC_REPORT_VERSION__", DIAGNOSTIC_REPORT_VERSION)
+    if "__GAME_VERSION__" in html or "__DIAGNOSTIC_REPORT_VERSION__" in html:
+        raise SystemExit("Quedaron marcadores de versión sin resolver en el HTML generado.")
     # Babylon's scene.whenReadyAsync() already waits for textures and shader readiness.
     # Calling scene.compileMaterialsAsync() as a second, full-scene pass recompiles every
     # material across all 13 islands, including off-screen variants, and can stall for
@@ -3086,6 +3290,7 @@ function updateWildlife(dt){
     # the game constructs AtmosphereSystem while its inline runtime is evaluated.
     atmosphere_tag = '<script src="./scripts/nordic/atmosphere-system.js"></script>'
     world_inspection_tag = '<script src="./scripts/nordic/world-inspection.js"></script>'
+    startup_coordinator_tag = '<script src="./scripts/world-startup-coordinator.js"></script>'
     game_runtime_marker = '<script>\n(function(){\n"use strict";\nwindow.addEventListener(\'error\''
     if html.count(game_runtime_marker) != 1:
         raise SystemExit("No se encontró exactamente el inicio del runtime principal para instalar la atmósfera.")
@@ -3101,6 +3306,12 @@ function updateWildlife(dt){
         html = html.replace(game_runtime_marker, world_inspection_tag + "\n" + game_runtime_marker, 1)
     if html.index(world_inspection_tag) > html.index(game_runtime_marker):
         raise SystemExit("El inspector del mundo debe cargarse antes del runtime principal.")
+    if html.count(startup_coordinator_tag) > 1:
+        raise SystemExit("La etiqueta del coordinador de arranque aparece duplicada.")
+    if startup_coordinator_tag not in html:
+        html = html.replace(game_runtime_marker, startup_coordinator_tag + "\\n" + game_runtime_marker, 1)
+    if html.index(startup_coordinator_tag) > html.index(game_runtime_marker):
+        raise SystemExit("El coordinador de arranque debe cargarse antes del runtime principal.")
 
     required = [
         "assets/vendor/babylon.js",
@@ -3191,7 +3402,7 @@ function updateWildlife(dt){
     shutil.copy2(session_recorder_source, session_recorder_target)
 
     # Player-facing ambient dialogue is isolated from Inspector specialist identities.
-    for script_name in ("npc-village-brain-core.js", "npc-dialogue-core.js", "npc-dialogue-runtime.js"):
+    for script_name in ("world-layout-config.js", "npc-population-manager.js", "npc-village-brain-core.js", "npc-dialogue-core.js", "npc-dialogue-runtime.js"):
         script_source = ROOT / "scripts" / script_name
         if not script_source.is_file():
             raise SystemExit(f"Falta el módulo de diálogos NPC: {script_name}")
@@ -3225,6 +3436,18 @@ function updateWildlife(dt){
         script_target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(script_source, script_target)
         print(f"OK scripts/{script_name}: módulo del Inspector validado y empaquetado.")
+
+    startup_coordinator_source = ROOT / "scripts" / "world-startup-coordinator.js"
+    if not startup_coordinator_source.is_file():
+        raise SystemExit("Falta scripts/world-startup-coordinator.js.")
+    startup_coordinator_check = subprocess.run(
+        [node, "--check", str(startup_coordinator_source)], capture_output=True, text=True,
+    )
+    if startup_coordinator_check.returncode != 0:
+        raise SystemExit("World startup coordinator JavaScript syntax validation failed:\\n" + startup_coordinator_check.stderr)
+    startup_coordinator_target = DIST / "scripts" / "world-startup-coordinator.js"
+    startup_coordinator_target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(startup_coordinator_source, startup_coordinator_target)
 
     navigation_tag = '<script src="./scripts/nordic/navigation-suite.js" defer></script>'
     if navigation_tag not in html:
@@ -3325,7 +3548,7 @@ function updateWildlife(dt){
             raise SystemExit("No se encontró </head> para instalar los estilos de diálogos NPC.")
         html = html.replace("</head>", dialogue_style_tag + chr(10) + "</head>", 1)
     for dialogue_tag in (
-        '<script src="./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7" defer></script>',
+        '<script src="./scripts/npc-village-brain-core.js?v=0.7.0-villagebrain8" defer></script>',
         '<script src="./scripts/npc-dialogue-core.js" defer></script>',
         '<script src="./scripts/npc-dialogue-runtime.js" defer></script>',
     ):
@@ -3342,27 +3565,12 @@ function updateWildlife(dt){
                 raise SystemExit("No se encontró </body> para instalar los diálogos NPC.")
             html = html.replace("</body>", dialogue_tag + chr(10) + "</body>", 1)
 
-    # Release candidate 0.6.352: execute Babylon and its GLTF importer from native same-origin script URLs.
-    if game_version != "0.6.274":
-        raise SystemExit(f"Se esperaba la base 0.6.274 para construir la candidata 0.6.369; se encontró {game_version}.")
-    version_meta_pattern = r'(<meta\s+name=["\']el-sin-nombre-build["\']\s+content=["\'])0\.6\.274(["\'])'
-    html, version_meta_count = re.subn(version_meta_pattern, r'\g<1>0.6.369\2', html, count=1, flags=re.IGNORECASE)
-    if version_meta_count != 1:
-        raise SystemExit("No se pudo actualizar de forma única la versión del juego a 0.6.369.")
-    html = html.replace("0.6.274", "0.6.369")
-    if "0.6.274" in html:
-        raise SystemExit("Quedan referencias de versión 0.6.274 en el HTML generado.")
-    # The source may already carry the new game version or a newer diagnostic
-    # report version. Normalize the unique build marker instead of assuming the
-    # inline diagnostics are still at reportVersion 11.
-    diagnostic_build_pattern = r"reportVersion:'\d+',build:'[^']+'"
-    diagnostic_build_replacement = "reportVersion:'75',build:'0.6.369'"
-    html, diagnostic_build_count = re.subn(
-        diagnostic_build_pattern, diagnostic_build_replacement, html, count=1
-    )
-    if diagnostic_build_count != 1:
-        raise SystemExit("No se encontró exactamente una identificación de compilación 0.6.369 para normalizar.")
-    game_version = "0.6.369"
+    # Every published surface derives from release-version.json, never from per-file literals.
+    if game_version != GAME_VERSION:
+        raise SystemExit(f"El HTML y release-version.json no coinciden: {game_version} != {GAME_VERSION}.")
+    expected_report_marker = f"reportVersion:'{DIAGNOSTIC_REPORT_VERSION}',build:'{game_version}'"
+    if html.count(expected_report_marker) != 1:
+        raise SystemExit("El informe de partida no declara exactamente la versión canónica de juego y esquema.")
     USER_AGENT = f"EL-SIN-NOMBRE-WebBuild/{game_version} (+https://github.com/bonillamarquezpablo-lab/Minimo-android)"
 
     # 0.6.300 unified graphics: native Babylon adaptive scaling, high-detail flagship assets and a stable Performance profile.
@@ -3698,18 +3906,25 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
  // Static scene meshes stay indexed; moving actors/effects and every later-created mesh
  // are registered as dynamic content so movement, animation and gameplay remain intact.
  // Only known moving roots, animated rigs and live water/effect meshes stay dynamic; static foliage, rocks and structures remain in the octree.
- const spatialActorRootPattern=/^(?:PabloTheNameless|RealHumanVikingRoot|EnemyHumanFallPivot_\d+|VillageGuard\d+_\d+|Villager_\d+_\d+|RaiderLongship_\d+|Drakkar|Wildlife(?:Root)?_?\d*|Deer(?:Root)?_?\d*|Wolf(?:Root)?_?\d*|Stag(?:Root)?_?\d*|AmbientPerson_?\d*|AmbientBird_?\d*)$/i;
+ const spatialActorRootPattern=/^(?:PabloTheNameless|RealHumanVikingRoot|EnemyHumanFallPivot_\d+|VillageGuard\d+_\d+|Villager_\d+_\d+|RaiderLongship_\d+|Drakkar|mixedForestTree|NorseForestTree_(?:spruce|pine|oak)(?:_\d+)*|Wildlife(?:Root)?_?\d*|Deer(?:Root)?_?\d*|Wolf(?:Root)?_?\d*|Stag(?:Root)?_?\d*|AmbientPerson_?\d*|AmbientBird_?\d*)$/i;
  const spatialVegetationMotionPattern=/^(?:mixedForestTree|treeCanopyWindPivot|fallingTree|fallingForestTree)/i;
  const spatialWaterMotionPattern=/^(?:ocean|water|nordicWater|coastalWater|coastalWave|waterFilm|tidalFoam|shoreBreakerWash|beachState|activeBeach|activeShore)/i;
  const spatialEffectMotionPattern=/^(?:GroundSplashParticleBatch|NorseMovingFootprints|SunHalo|SunDisc|NordicSkyDome|WindborneLeaf|HearthFlame|HearthSpark|flame|ember|smoke|particle|vesselWaterSpray|drakkarWake|spray|foam|wake|splash|wreck)/i;
  const spatialDynamicStatsPattern=/^(?:vesselWaterSpray|drakkarWake|tidalFoam|particle|projectile|arrow)/i;
  const spatialActorIndependentMotionNodePattern=/(?:weapon|club|axe|sword|shield|bow|quiver|socket|grip|hand)/i;
  let spatialSelectionOctree=null;
- const spatialSelectionStats={enabled:false,sceneMeshCount:0,dynamicMeshCount:0,staticIndexedMeshCount:0,dynamicContentRatio:null,babylonInitialDynamicCount:0,dynamicReasons:{},dynamicSampleNames:[],dynamicSampleNamesByReason:{},dynamicFilterEnabled:false,dynamicFilterPasses:0,dynamicFilterLastCandidates:0,dynamicFilterLastSelected:0,dynamicFilterLastCulled:0,dynamicFilterCulledPeak:0,dynamicFilterTotalCandidates:0,dynamicFilterTotalCulled:0,dynamicFilterTotalMs:0,dynamicFilterLastMs:0,dynamicFilterMaxMs:0,dynamicFilterErrors:0,babylonOctreeBuildMs:null,dynamicClassificationMs:null,staticWorldMatricesFrozen:0,staticWorldMatrixFreezeMs:0,staticWorldMatrixFreezeErrors:0,staticWorldMatrixFreezeSkipped:0,actorBoundsGroupCount:0,actorBoundsGroupedMeshCount:0,actorBoundsGroupBuildMs:0,actorBoundsGroupBuildErrors:0,actorBoundsGroupsChecked:0,actorBoundsGroupsCulled:0,actorBoundsGroupCheckErrors:0,buildMs:null,error:null};
+ const spatialSelectionStats={enabled:false,sceneMeshCount:0,dynamicMeshCount:0,staticIndexedMeshCount:0,dynamicContentRatio:null,babylonInitialDynamicCount:0,dynamicReasons:{},dynamicSampleNames:[],dynamicSampleNamesByReason:{},dynamicFilterEnabled:false,dynamicFilterPasses:0,dynamicFilterLastCandidates:0,dynamicFilterLastSelected:0,dynamicFilterLastCulled:0,dynamicFilterCulledPeak:0,dynamicFilterTotalCandidates:0,dynamicFilterTotalCulled:0,dynamicFilterTotalMs:0,dynamicFilterLastMs:0,dynamicFilterMaxMs:0,dynamicFilterErrors:0,babylonOctreeBuildMs:null,dynamicClassificationMs:null,staticWorldMatricesFrozen:0,staticWorldMatrixFreezeMs:0,staticWorldMatrixFreezeErrors:0,staticWorldMatrixFreezeSkipped:0,actorBoundsGroupCount:0,actorBoundsGroupedMeshCount:0,actorBoundsConservativeGroups:0,actorBoundsConservativeMeshes:0,actorBoundsGroupBuildMs:0,actorBoundsGroupBuildErrors:0,actorBoundsGroupsChecked:0,actorBoundsGroupsCulled:0,actorBoundsGroupCheckErrors:0,buildMs:null,error:null};
  const spatialDynamicMeshSet=new Set();
  const spatialDynamicUngroupedMeshSet=new Set();
  const spatialActorBoundsGroups=[];
  const spatialEmptyDynamicContent=[];
+ const spatialPreclassifiedDynamicMeshes=new Map();
+ const spatialPreclassifiedDynamicSet=new Set();
+ const spatialPreclassificationNewMeshSet=new Set();
+ const spatialOctreeBlockedOverrides=[];
+ let spatialOctreePreclassificationActive=false;
+ let spatialOctreeExclusionComplete=true;
+ let spatialOctreeBlockedOverrideErrors=0;
  const publishSpatialSelectionStats=()=>{
   try{
    // Expose an on-demand live snapshot. The getter copies only when the Inspector
@@ -3724,11 +3939,19 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   }catch(_){}
  };
  const spatialDynamicReasonForMesh=mesh=>{
+  // Resolve the owning moving root before generic skeleton/animation classification.
+  // Otherwise Babylon's skinned GLB mesh is labelled only "animated-rig" and never
+  // reaches the per-actor conservative bounds path.
+  for(let node=mesh;node&&node!==scene;node=node.parent){
+   const name=String(node.name||'');
+   if(spatialActorRootPattern.test(name)){
+    return /^(?:NorseForestTree_|mixedForestTree$)/i.test(name)?'vegetation-motion':'actor-or-vehicle';
+   }
+  }
   for(let node=mesh;node&&node!==scene;node=node.parent){
    const name=String(node.name||'');
    if(/^GroundSplashParticleBatch(?:$|[_-])/i.test(name)){if(mesh)mesh.alwaysSelectAsActiveMesh=true;return 'particle-or-effect';}
    if(node.skeleton||node.morphTargetManager||(Array.isArray(node.animations)&&node.animations.length))return 'animated-rig';
-   if(spatialActorRootPattern.test(name))return 'actor-or-vehicle';
    if(spatialVegetationMotionPattern.test(name))return 'vegetation-motion';
    if(spatialWaterMotionPattern.test(name))return 'water-or-coast';
    if(spatialEffectMotionPattern.test(name))return 'particle-or-effect';
@@ -3737,9 +3960,39 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   }
   return null;
  };
+ const stageSpatialDynamicMeshForOctree=(mesh,reason=null)=>{
+  if(!mesh||spatialPreclassifiedDynamicSet.has(mesh))return false;
+  const classification=reason||spatialDynamicReasonForMesh(mesh);
+  if(!classification)return false;
+  spatialPreclassifiedDynamicSet.add(mesh);
+  spatialPreclassifiedDynamicMeshes.set(mesh,classification);
+  // Babylon 9.35's Octree.CreationFuncForMeshes skips entries whose isBlocked getter is true.
+  // Shadow the inherited getter only during the synchronous static-octree build.
+  if(mesh.isBlocked===true)return true;
+  const previous=Object.getOwnPropertyDescriptor(mesh,'isBlocked');
+  try{
+   Object.defineProperty(mesh,'isBlocked',{configurable:true,enumerable:false,writable:false,value:true});
+   spatialOctreeBlockedOverrides.push({mesh,previous});
+  }catch(_){spatialOctreeExclusionComplete=false;spatialOctreeBlockedOverrideErrors++;}
+  return true;
+ };
+ const restoreSpatialOctreeBlockedOverrides=()=>{
+  let restored=0,errors=0;
+  for(const entry of spatialOctreeBlockedOverrides){
+   if(!entry||!entry.mesh)continue;
+   try{
+    if(entry.previous)Object.defineProperty(entry.mesh,'isBlocked',entry.previous);
+    else delete entry.mesh.isBlocked;
+    restored++;
+   }catch(_){errors++;spatialOctreeExclusionComplete=false;}
+  }
+  spatialOctreeBlockedOverrides.length=0;
+  spatialOctreeBlockedOverrideErrors+=errors;
+  return {restored,errors};
+ };
  const buildSpatialActorBoundsGroups=async()=>{
   const startedAt=performance.now(),groups=new Map(),animatedTransformTargets=new Set();
-  let groupedMeshes=0,groupCount=0,groupErrors=0,groupingExcludedUnsafe=0,nestedGroupedMeshes=0,directGroupedMeshes=0,sliceStartedAt=startedAt;
+  let groupedMeshes=0,groupCount=0,groupErrors=0,groupingExcludedUnsafe=0,nestedGroupedMeshes=0,directGroupedMeshes=0,conservativeGroups=0,conservativeGroupedMeshes=0,sliceStartedAt=startedAt;
   // AnimationGroup targets are not guaranteed to appear in node.animations.
   // Snapshot transform targets once, outside the render path, so nested pivots
   // animated independently never get hidden by a parent actor's coarse bound.
@@ -3753,24 +4006,23 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   // the GLB hierarchy contains neutral TransformNode pivots between root and mesh.
   // Exclude every independently animated/interpolated node on the path to the root.
   for(const mesh of spatialDynamicMeshSet){
-   if(!mesh||mesh.__elsnSpatialDynamicReason!=='actor-or-vehicle'||mesh.skeleton||mesh.morphTargetManager||Number(mesh.billboardMode)>0||mesh.alwaysSelectAsActiveMesh)continue;
+   if(!mesh||!['actor-or-vehicle','vegetation-motion'].includes(mesh.__elsnSpatialDynamicReason)||Number(mesh.billboardMode)>0||mesh.alwaysSelectAsActiveMesh)continue;
    let actorRoot=null;
    for(let node=mesh;node&&node!==scene;node=node.parent){
     if(spatialActorRootPattern.test(String(node.name||''))){actorRoot=node;break;}
    }
    if(!actorRoot||actorRoot===scene||typeof actorRoot.computeWorldMatrix!=='function'||typeof actorRoot.getWorldMatrix!=='function')continue;
-   let unsafeTransform=false;
+   let conservativeBounds=mesh.__elsnSpatialDynamicReason==='vegetation-motion'||!!mesh.skeleton||!!mesh.morphTargetManager,containsBillboard=false;
    for(let node=mesh;node&&node!==actorRoot;node=node.parent){
-    if(node.skeleton||node.morphTargetManager||Number(node.billboardMode)>0||
+    if(Number(node.billboardMode)>0){containsBillboard=true;break;}
+    if(node.skeleton||node.morphTargetManager||
        spatialActorIndependentMotionNodePattern.test(String(node.name||''))||
-       (Array.isArray(node.animations)&&node.animations.length)||animatedTransformTargets.has(node)){
-     unsafeTransform=true;break;
-    }
+       (Array.isArray(node.animations)&&node.animations.length)||animatedTransformTargets.has(node))conservativeBounds=true;
    }
-   if(unsafeTransform){groupingExcludedUnsafe++;continue;}
+   if(containsBillboard){groupingExcludedUnsafe++;continue;}
    let group=groups.get(actorRoot);
-   if(!group){group={root:actorRoot,members:[],worldCenter:B.Vector3.Zero(),minX:Infinity,minY:Infinity,minZ:Infinity,maxX:-Infinity,maxY:-Infinity,maxZ:-Infinity,valid:true};groups.set(actorRoot,group);}
-   group.members.push(mesh);
+   if(!group){group={root:actorRoot,members:[],worldCenter:B.Vector3.Zero(),minX:Infinity,minY:Infinity,minZ:Infinity,maxX:-Infinity,maxY:-Infinity,maxZ:-Infinity,valid:true,conservativeBounds:false,conservativeMargin:0};groups.set(actorRoot,group);}
+   group.conservativeBounds=group.conservativeBounds||conservativeBounds;group.conservativeMargin=Math.max(group.conservativeMargin,mesh.__elsnSpatialDynamicReason==='vegetation-motion'?1.6:2.6);group.members.push(mesh);
    if(mesh.parent===actorRoot)directGroupedMeshes++;else nestedGroupedMeshes++;
    if(performance.now()-sliceStartedAt>=spatialWorkSliceBudgetMs){await yieldSpatialWorkFrame();sliceStartedAt=performance.now();}
   }
@@ -3798,7 +4050,9 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     }
     if(!group.valid||!Number.isFinite(group.minX)||!Number.isFinite(group.maxX)){groupErrors++;continue;}
     group.center=new B.Vector3((group.minX+group.maxX)*.5,(group.minY+group.maxY)*.5,(group.minZ+group.maxZ)*.5);
-    group.radius=Math.max(.2,Math.sqrt((group.maxX-group.center.x)**2+(group.maxY-group.center.y)**2+(group.maxZ-group.center.z)**2)*1.18+.18);
+    const baseRadius=Math.sqrt((group.maxX-group.center.x)**2+(group.maxY-group.center.y)**2+(group.maxZ-group.center.z)**2);
+    const motionMargin=group.conservativeBounds?Math.max(group.conservativeMargin,baseRadius*.42):.18;
+    group.radius=Math.max(.2,baseRadius*1.18+motionMargin);
     group.lastRenderId=-1;group.lastCamera=null;group.visible=true;group.meshCount=group.members.length;
     for(const mesh of group.members){
      mesh.__elsnSpatialActorBoundsGroup=group;
@@ -3807,6 +4061,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
      spatialDynamicUngroupedMeshSet.delete(mesh);
      groupedMeshes++;
     }
+    if(group.conservativeBounds){conservativeGroups++;conservativeGroupedMeshes+=group.members.length;}
     spatialActorBoundsGroups.push(group);
     groupCount++;
    }catch(_){groupErrors++;}
@@ -3814,6 +4069,8 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   groups.clear();
   spatialSelectionStats.actorBoundsGroupCount=groupCount;
   spatialSelectionStats.actorBoundsGroupedMeshCount=groupedMeshes;
+  spatialSelectionStats.actorBoundsConservativeGroups=conservativeGroups;
+  spatialSelectionStats.actorBoundsConservativeMeshes=conservativeGroupedMeshes;
   spatialSelectionStats.actorBoundsGroupingExcludedUnsafe=groupingExcludedUnsafe;
   spatialSelectionStats.actorBoundsDirectGroupedMeshes=directGroupedMeshes;
   spatialSelectionStats.actorBoundsNestedGroupedMeshes=nestedGroupedMeshes;
@@ -3902,13 +4159,17 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   spatialSelectionStats.dynamicContentRatio=sceneCount?Number((dynamicCount/sceneCount).toFixed(4)):null;
   publishSpatialSelectionStats();
  };
- const addSpatialDynamicMesh=(mesh,reason=null,force=false,deferStats=false)=>{
+ const addSpatialDynamicMesh=(mesh,reason=null,force=false,deferStats=false,alreadyExcludedFromOctree=false)=>{
   const dynamic=spatialSelectionOctree&&spatialSelectionOctree.dynamicContent;
   if(!mesh||!dynamic||typeof dynamic.push!=='function'||mesh.__elsnSpatialDynamic)return;
   const classification=reason||spatialDynamicReasonForMesh(mesh);
   if(!classification&&!force)return;
   // A formerly static object may become interactive (for example, a felled tree).
-  // Unfreeze it before registering it in Babylon's live dynamic-content list.
+  // Remove it from static cells once before registering it as dynamic.
+  if(!alreadyExcludedFromOctree&&spatialSelectionOctree&&typeof spatialSelectionOctree.removeMesh==='function'){
+   try{spatialSelectionOctree.removeMesh(mesh);}
+   catch(_){spatialOctreeExclusionComplete=false;spatialSelectionStats.dynamicOctreeExclusionComplete=false;spatialSelectionStats.dynamicOctreeRemovalErrors=(spatialSelectionStats.dynamicOctreeRemovalErrors||0)+1;}
+  }
   try{if(typeof mesh.unfreezeWorldMatrix==='function')mesh.unfreezeWorldMatrix();}catch(_){}
   mesh.__elsnSpatialDynamic=true;
   mesh.__elsnSpatialDynamicReason=classification;
@@ -3951,9 +4212,38 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   updateSpatialSelectionCounts();
  };
  if(scene.onNewMeshAddedObservable&&typeof scene.onNewMeshAddedObservable.add==='function'){
-  // Meshes born after the index is built cannot be assumed static: constructions,
-  // actors, equipment, effects and streamed objects stay in Babylon's dynamic list.
-  scene.onNewMeshAddedObservable.add(mesh=>{if(spatialSelectionOctree)addSpatialDynamicMesh(mesh,spatialDynamicReasonForMesh(mesh)||'created-after-octree',true);});
+  // Stage objects created during frame-sliced preparation; after the tree exists,
+  // new objects are dynamic-only and bypass static-block removal.
+  scene.onNewMeshAddedObservable.add(mesh=>{
+   const reason=spatialDynamicReasonForMesh(mesh);
+   if(spatialSelectionOctree)addSpatialDynamicMesh(mesh,reason||'created-after-octree',true,false,true);
+   else if(spatialOctreePreclassificationActive)spatialPreclassificationNewMeshSet.add(mesh);
+  });
+ }
+ if(scene.onMeshImportedObservable&&typeof scene.onMeshImportedObservable.add==='function'){
+  // Babylon inserts imported meshes into the octree after onNewMeshAdded; remove
+  // staged dynamics again after its native import handler has run.
+  scene.onMeshImportedObservable.add(mesh=>{
+   if(!mesh)return;
+   if(!spatialSelectionOctree){
+    if(spatialOctreePreclassificationActive){const reason=spatialDynamicReasonForMesh(mesh);if(reason)stageSpatialDynamicMeshForOctree(mesh,reason);}
+    return;
+   }
+   // This observer is registered before Babylon creates its octree component.
+   // Defer one microtask so the native onMeshImported listener can add the mesh
+   // first; then remove any dynamic mesh from the static blocks deterministically.
+   Promise.resolve().then(()=>{
+    if(!mesh||mesh.isDisposed?.()||!spatialSelectionOctree)return;
+    if(!mesh.__elsnSpatialDynamic){
+     const reason=spatialDynamicReasonForMesh(mesh);
+     if(reason)addSpatialDynamicMesh(mesh,reason,true,false,false);
+    }
+    if(mesh.__elsnSpatialDynamic){
+     try{spatialSelectionOctree.removeMesh(mesh);}
+     catch(_){spatialOctreeExclusionComplete=false;spatialSelectionStats.dynamicOctreeExclusionComplete=false;spatialSelectionStats.dynamicOctreeRemovalErrors=(spatialSelectionStats.dynamicOctreeRemovalErrors||0)+1;}
+    }
+   });
+  });
  }
  if(scene.onMeshRemovedObservable&&typeof scene.onMeshRemovedObservable.add==='function'){
   scene.onMeshRemovedObservable.add(removeSpatialDynamicMesh);
@@ -3963,18 +4253,50 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   if(scene.meshes.length<512||typeof scene.createOrUpdateSelectionOctree!=='function')return false;
   if(!scene.onNewMeshAddedObservable||typeof scene.onNewMeshAddedObservable.add!=='function')return false;
   const startedAt=performance.now(),meshCount=scene.meshes.length;
-  spatialBuildProgress.phase='waiting-first-yield';
+  spatialOctreePreclassificationActive=true;
+  spatialBuildProgress.phase='preclassifying-dynamic-meshes';
   spatialBuildProgress.startedAt=startedAt;
   spatialBuildProgress.updatedAt=startedAt;
   spatialBuildProgress.meshCount=meshCount;
   spatialBuildProgress.error=null;
   try{
-   // Let the final loading frame paint before Babylon performs its native octree build.
+   // Yield once so the scene can paint, then classify moving objects before
+   // Babylon's own synchronous octree builder indexes the static block entries.
    await yieldSpatialWorkFrame();
-   const octreeBuildStartedAt=performance.now();
+   let workSliceStartedAt=performance.now();
+   for(let index=0;index<meshCount;index++){
+    const mesh=scene.meshes[index];
+    if(mesh){const reason=spatialDynamicReasonForMesh(mesh);if(reason)stageSpatialDynamicMeshForOctree(mesh,reason);}
+    spatialBuildProgress.classificationProcessed=index+1;
+    if((index&127)===0)spatialBuildProgress.updatedAt=performance.now();
+    if(performance.now()-workSliceStartedAt>=spatialWorkSliceBudgetMs){await yieldSpatialWorkFrame();workSliceStartedAt=performance.now();}
+   }
+   // Meshes created during a yield may only receive their actor parent afterwards.
+   // Reclassify those few additions now, once their final hierarchy is available.
+   let newMeshIndex=0;
+   for(const mesh of spatialPreclassificationNewMeshSet){
+    const reason=spatialDynamicReasonForMesh(mesh);
+    if(reason)stageSpatialDynamicMeshForOctree(mesh,reason);
+    newMeshIndex++;
+    if((newMeshIndex&63)===0&&performance.now()-workSliceStartedAt>=spatialWorkSliceBudgetMs){await yieldSpatialWorkFrame();workSliceStartedAt=performance.now();}
+   }
+   spatialPreclassificationNewMeshSet.clear();
+   spatialSelectionStats.dynamicOctreeExcludedMeshCount=spatialPreclassifiedDynamicMeshes.size;
    spatialBuildProgress.phase='native-octree-build';
    spatialBuildProgress.updatedAt=performance.now();
-   const octree=scene.createOrUpdateSelectionOctree(64,3);
+   const octreeBuildStartedAt=performance.now();
+   const spatialOctreeMaxBlockCapacity=32,spatialOctreeMaxDepth=5;
+   spatialSelectionStats.octreeMaxBlockCapacity=spatialOctreeMaxBlockCapacity;
+   spatialSelectionStats.octreeMaxDepth=spatialOctreeMaxDepth;
+   let octree=null;
+   try{octree=scene.createOrUpdateSelectionOctree(spatialOctreeMaxBlockCapacity,spatialOctreeMaxDepth);}
+   finally{
+    const restored=restoreSpatialOctreeBlockedOverrides();
+    spatialOctreePreclassificationActive=false;
+    spatialSelectionStats.dynamicOctreeBlockedOverridesRestored=restored.restored;
+    spatialSelectionStats.dynamicOctreeBlockedOverrideErrors=spatialOctreeBlockedOverrideErrors;
+    spatialSelectionStats.dynamicOctreeExclusionComplete=spatialOctreeExclusionComplete&&restored.errors===0;
+   }
    // Babylon 9.35's candidate provider selects Scene._selectionOctree and
    // Octree.select appends dynamicContent. Install our grouped path only when
    // the created octree is exactly the one used by the live scene provider.
@@ -3990,7 +4312,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    spatialSelectionOctree=octree;
    // Keep Babylon's own overflow/out-of-bounds dynamic entries tracked for safe removal.
    // Iterate the live collections directly: no full-size temporary arrays on memory-sensitive phones.
-   let workSliceStartedAt=performance.now();
+   workSliceStartedAt=performance.now();
    const initialDynamicCount=octree.dynamicContent.length;
    spatialBuildProgress.phase='tracking-initial-dynamic';
    spatialBuildProgress.initialDynamicCount=initialDynamicCount;
@@ -4000,24 +4322,29 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     if((index&127)===0)spatialBuildProgress.updatedAt=performance.now();
     const mesh=octree.dynamicContent[index];
     if(mesh&&!mesh.__elsnSpatialDynamic){
-    spatialDynamicMeshSet.add(mesh);
-    spatialDynamicUngroupedMeshSet.add(mesh);
-    mesh.__elsnSpatialDynamic=true;mesh.__elsnSpatialDynamicReason=spatialDynamicReasonForMesh(mesh)||'octree-initial-dynamic';
-    mesh.__elsnSpatialFreshUntilRenderId=(typeof scene.getRenderId==='function'?scene.getRenderId():0)+2;
-    spatialSelectionStats.dynamicReasons['octree-initial-dynamic']=(spatialSelectionStats.dynamicReasons['octree-initial-dynamic']||0)+1;
+     try{if(typeof octree.removeMesh==='function')octree.removeMesh(mesh);}
+     catch(_){spatialOctreeExclusionComplete=false;spatialSelectionStats.dynamicOctreeExclusionComplete=false;spatialSelectionStats.dynamicOctreeRemovalErrors=(spatialSelectionStats.dynamicOctreeRemovalErrors||0)+1;}
+     spatialDynamicMeshSet.add(mesh);
+     spatialDynamicUngroupedMeshSet.add(mesh);
+     mesh.__elsnSpatialDynamic=true;mesh.__elsnSpatialDynamicReason=spatialDynamicReasonForMesh(mesh)||'octree-initial-dynamic';
+     mesh.__elsnSpatialFreshUntilRenderId=(typeof scene.getRenderId==='function'?scene.getRenderId():0)+2;
+     spatialSelectionStats.dynamicReasons['octree-initial-dynamic']=(spatialSelectionStats.dynamicReasons['octree-initial-dynamic']||0)+1;
     }
     if(performance.now()-workSliceStartedAt>=spatialWorkSliceBudgetMs){await yieldSpatialWorkFrame();workSliceStartedAt=performance.now();}
    }
    const classificationStartedAt=performance.now();
    spatialBuildProgress.phase='classifying-dynamic-meshes';
    spatialBuildProgress.classificationProcessed=0;
-   for(let index=0;index<meshCount;index++){
-    spatialBuildProgress.classificationProcessed=index+1;
-    if((index&127)===0)spatialBuildProgress.updatedAt=performance.now();
-    const mesh=scene.meshes[index];
-    if(mesh&&isSpatialDynamicMesh(mesh))addSpatialDynamicMesh(mesh,null,false,true);
+   let classifiedIndex=0;
+   for(const [mesh,reason] of spatialPreclassifiedDynamicMeshes){
+    if(mesh&&!mesh.isDisposed?.())addSpatialDynamicMesh(mesh,reason,false,true,true);
+    spatialBuildProgress.classificationProcessed=++classifiedIndex;
+    if((classifiedIndex&127)===0)spatialBuildProgress.updatedAt=performance.now();
     if(performance.now()-workSliceStartedAt>=spatialWorkSliceBudgetMs){await yieldSpatialWorkFrame();workSliceStartedAt=performance.now();}
    }
+   // The dynamic Set/array now own all live references; release the temporary
+   // preclassification map so it does not retain an extra scene-sized graph.
+   spatialPreclassifiedDynamicMeshes.clear();spatialPreclassifiedDynamicSet.clear();
    spatialSelectionStats.dynamicClassificationMs=Number((performance.now()-classificationStartedAt).toFixed(2));
    const actorBoundsGroupedMeshes=await buildSpatialActorBoundsGroups();
    spatialBuildProgress.phase='freezing-static-matrices';
@@ -4055,16 +4382,19 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
      }
      let staticCandidates=0,dynamicCandidates=spatialDynamicMeshSet.size,selected=0,culled=0,errors=0,writeIndex=0,deduplicatedStaticDynamic=0;
      let actorGroupsChecked=0,actorGroupsCulled=0,actorGroupErrors=0,ungroupedChecked=0;
-     // Dynamic actor meshes can still appear in an octree block when they were
-     // promoted after its first build. Remove them from the static result; each is
-     // reintroduced exactly once by its group or ungrouped fallback below.
-     for(let index=0;index<base.length;index++){
-      const mesh=base.data[index];
-      if(!mesh)continue;
-      if(spatialDynamicMeshSet.has(mesh)){deduplicatedStaticDynamic++;continue;}
-      base.data[writeIndex++]=mesh;staticCandidates++;
+     // The normal path indexes only static objects. Avoid a full candidate-buffer
+     // duplicate scan on every frame; keep it only as a fail-safe compatibility path.
+     if(dynamicProviderSuppressed&&spatialOctreeExclusionComplete){
+      staticCandidates=base.length;writeIndex=base.length;
+     }else{
+      for(let index=0;index<base.length;index++){
+       const mesh=base.data[index];
+       if(!mesh)continue;
+       if(spatialDynamicMeshSet.has(mesh)){deduplicatedStaticDynamic++;continue;}
+       base.data[writeIndex++]=mesh;staticCandidates++;
+      }
+      base.length=writeIndex;
      }
-     base.length=writeIndex;
      let appendIndex=writeIndex;
      const appendCandidate=mesh=>{base.data[appendIndex++]=mesh;};
      // One conservative root sphere test replaces N per-mesh frustum tests.
@@ -4117,7 +4447,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
      spatialSelectionStats.dynamicProviderSuppressed=dynamicProviderSuppressed;
      spatialSelectionStats.dynamicFilterLastStaticDynamicDuplicates=deduplicatedStaticDynamic;
      spatialSelectionStats.dynamicFilterEnabled=true;
-     spatialSelectionStats.dynamicFilterMode=dynamicProviderSuppressed?'static-octree-plus-actor-groups':'compatibility-static-dedup-plus-actor-groups';
+     spatialSelectionStats.dynamicFilterMode=dynamicProviderSuppressed?(spatialOctreeExclusionComplete?'static-octree-excluded-dynamics-plus-actor-groups':'compatibility-static-dedup-plus-actor-groups'):'compatibility-static-dedup-plus-actor-groups';
      spatialSelectionStats.dynamicFilterPasses++;
      spatialSelectionStats.dynamicFilterLastCandidates=dynamicCandidates;
      spatialSelectionStats.dynamicFilterLastStaticCandidates=staticCandidates;
@@ -4167,6 +4497,12 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    });
    return true;
   }catch(error){
+   // A failure in any sliced preparation phase must never leave temporary
+   // isBlocked overrides or the preclassification observer active.
+   restoreSpatialOctreeBlockedOverrides();
+   spatialOctreePreclassificationActive=false;
+   spatialPreclassifiedDynamicMeshes.clear();spatialPreclassifiedDynamicSet.clear();spatialPreclassificationNewMeshSet.clear();
+   spatialSelectionStats.dynamicOctreeExclusionComplete=false;
    spatialSelectionOctree=null;
    spatialBuildProgress.phase='failed';
    spatialBuildProgress.error=String(error&&error.message||error).slice(0,220);
@@ -4308,13 +4644,22 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     # Keep the regular render loop free of audit function calls until a scenario
     # is explicitly selected in the diagnostic drawer.
     perf_render_loop_marker = "const perfGpuQuery=beginPerfGpuQuery();const renderStarted=performance.now();scene.render();lastRenderCpuMs=performance.now()-renderStarted;endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);"
-    perf_render_loop_replacement = "const performanceAuditActive=perfAuditScenario!=='sin seleccionar',perfGpuQuery=performanceAuditActive?beginPerfGpuQuery():null,renderStarted=performance.now();scene.render();lastRenderCpuMs=performance.now()-renderStarted;adaptRenderQuality(dt,rawFrameMs);if(performanceAuditActive){endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);}"
+    perf_render_loop_replacement = """const performanceAuditActive=perfAuditScenario!=='sin seleccionar',perfGpuQuery=performanceAuditActive?beginPerfGpuQuery():null,renderStarted=performance.now();scene.render();
+  // Draw-call telemetry is sampled once per rendered frame, independently of the opt-in performance lab.
+  const currentDrawTotal=Number(engine&&engine._drawCalls&&engine._drawCalls.current);
+  if(Number.isFinite(currentDrawTotal)&&currentDrawTotal>=0){
+   const drawCallsDelta=lastObservedDrawCallsTotal!==null&&currentDrawTotal>=lastObservedDrawCallsTotal
+    ?currentDrawTotal-lastObservedDrawCallsTotal:-1;
+   lastObservedDrawCallsTotal=currentDrawTotal;
+   if(drawCallsDelta>=0)lastObservedDrawCallsPerFrame=drawCallsDelta;
+  }
+  lastRenderCpuMs=performance.now()-renderStarted;adaptRenderQuality(dt,rawFrameMs);if(performanceAuditActive){endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);}"""
     if html.count(perf_render_loop_marker) != 1:
         raise SystemExit("No se encontró exactamente una llamada al perfilador GPU dentro del bucle de renderizado.")
     html = html.replace(perf_render_loop_marker, perf_render_loop_replacement, 1)
 
     runtime_diagnostics_marker = "webglVersion:graphicsVersion,constrainedMobileProfile:isConstrainedMobile,"
-    runtime_diagnostics_replacement = "webglVersion:graphicsVersion,babylonEngineVersion:String(B.Engine.Version||'unknown'),forestInstancing:typeof window.__ELSN_FOREST_INSTANCING_STATS__==='function'?window.__ELSN_FOREST_INSTANCING_STATS__():null,rockInstancing:typeof window.__ELSN_ROCK_INSTANCING__==='function'?window.__ELSN_ROCK_INSTANCING__():null,engineBackend:graphicsContext&&(typeof WebGL2RenderingContext!=='undefined'&&graphicsContext instanceof WebGL2RenderingContext)?'WebGL2':'WebGL',webGpuApiAvailable:typeof navigator.gpu!=='undefined',profileDiagnosticsEnabled,meshSelectionOctreeEnabled:spatialSelectionStats.enabled,meshSelectionBabylonOctreeBuildMs:spatialSelectionStats.babylonOctreeBuildMs,meshSelectionDynamicClassificationMs:spatialSelectionStats.dynamicClassificationMs,meshSelectionSceneMeshCount:spatialSelectionStats.sceneMeshCount,meshSelectionDynamicMeshCount:spatialSelectionStats.dynamicMeshCount,meshSelectionStaticIndexedMeshCount:spatialSelectionStats.staticIndexedMeshCount,meshSelectionStaticWorldMatricesFrozen:spatialSelectionStats.staticWorldMatricesFrozen,meshSelectionStaticWorldMatrixFreezeMs:spatialSelectionStats.staticWorldMatrixFreezeMs,meshSelectionStaticWorldMatrixFreezeErrors:spatialSelectionStats.staticWorldMatrixFreezeErrors,meshSelectionStaticWorldMatrixFreezeSkipped:spatialSelectionStats.staticWorldMatrixFreezeSkipped,meshSelectionDynamicContentRatio:spatialSelectionStats.dynamicContentRatio,meshSelectionInitialDynamicCount:spatialSelectionStats.babylonInitialDynamicCount,meshSelectionDynamicReasons:spatialSelectionStats.dynamicReasons,meshSelectionDynamicSamplesByReason:spatialSelectionStats.dynamicSampleNamesByReason,meshSelectionDynamicFrustumEnabled:spatialSelectionStats.dynamicFilterEnabled,meshSelectionDynamicFilterPasses:spatialSelectionStats.dynamicFilterPasses,meshSelectionDynamicFilterCandidates:spatialSelectionStats.dynamicFilterLastCandidates,meshSelectionDynamicFilterSelected:spatialSelectionStats.dynamicFilterLastSelected,meshSelectionDynamicFilterCulled:spatialSelectionStats.dynamicFilterLastCulled,meshSelectionDynamicFilterCulledPeak:spatialSelectionStats.dynamicFilterCulledPeak,meshSelectionDynamicFilterTotalCandidates:spatialSelectionStats.dynamicFilterTotalCandidates,meshSelectionDynamicFilterTotalCulled:spatialSelectionStats.dynamicFilterTotalCulled,meshSelectionDynamicFilterTotalMs:spatialSelectionStats.dynamicFilterTotalMs,meshSelectionDynamicFilterAverageMs:spatialSelectionStats.dynamicFilterPasses?Number((spatialSelectionStats.dynamicFilterTotalMs/spatialSelectionStats.dynamicFilterPasses).toFixed(3)):null,meshSelectionDynamicFilterCullRatio:spatialSelectionStats.dynamicFilterTotalCandidates?Number((spatialSelectionStats.dynamicFilterTotalCulled/spatialSelectionStats.dynamicFilterTotalCandidates).toFixed(4)):null,meshSelectionDynamicFilterLastMs:spatialSelectionStats.dynamicFilterLastMs,meshSelectionDynamicFilterMaxMs:spatialSelectionStats.dynamicFilterMaxMs,meshSelectionDynamicFilterErrors:spatialSelectionStats.dynamicFilterErrors,meshSelectionActorBoundsGroupCount:spatialSelectionStats.actorBoundsGroupCount,meshSelectionActorBoundsGroupedMeshCount:spatialSelectionStats.actorBoundsGroupedMeshCount,meshSelectionActorBoundsGroupBuildMs:spatialSelectionStats.actorBoundsGroupBuildMs,meshSelectionActorBoundsGroupBuildErrors:spatialSelectionStats.actorBoundsGroupBuildErrors,meshSelectionActorBoundsGroupsChecked:spatialSelectionStats.actorBoundsGroupsChecked,meshSelectionActorBoundsGroupsCulled:spatialSelectionStats.actorBoundsGroupsCulled,meshSelectionActorBoundsGroupCheckErrors:spatialSelectionStats.actorBoundsGroupCheckErrors,meshSelectionActorBoundsGroupingExcludedUnsafe:spatialSelectionStats.actorBoundsGroupingExcludedUnsafe||0,meshSelectionActorBoundsDirectGroupedMeshes:spatialSelectionStats.actorBoundsDirectGroupedMeshes||0,meshSelectionActorBoundsNestedGroupedMeshes:spatialSelectionStats.actorBoundsNestedGroupedMeshes||0,meshSelectionDynamicFilterMode:spatialSelectionStats.dynamicFilterMode||null,meshSelectionDynamicProviderSuppressed:!!spatialSelectionStats.dynamicProviderSuppressed,meshSelectionDynamicFilterStaticCandidates:spatialSelectionStats.dynamicFilterLastStaticCandidates||0,meshSelectionDynamicFilterStaticDynamicDuplicates:spatialSelectionStats.dynamicFilterLastStaticDynamicDuplicates||0,meshSelectionDynamicFilterGroupChecks:spatialSelectionStats.dynamicFilterLastGroupChecks||0,meshSelectionDynamicFilterUngroupedChecks:spatialSelectionStats.dynamicFilterLastUngroupedChecks||0,meshSelectionDynamicUngroupedMeshCount:spatialSelectionStats.dynamicUngroupedMeshCount||0,meshSelectionBuildMs:spatialSelectionStats.buildMs,meshSelectionStaticWorldMatricesFrozen:spatialSelectionStats.staticWorldMatricesFrozen,meshSelectionStaticWorldMatrixFreezeErrors:spatialSelectionStats.staticWorldMatrixFreezeErrors,meshSelectionStaticWorldMatrixFreezeSkipped:spatialSelectionStats.staticWorldMatrixFreezeSkipped,engineGpuFrameMs:gpuTimerQueryAutoEnabled?safePerfCounterValue(engineInstrumentation&&engineInstrumentation.gpuFrameTimeCounter,1e6):null,gpuTimerQueryStatus:!profileDiagnosticsEnabled?'disabled':(!gpuTimerQueryExtensionName?'unsupported':(engineInstrumentation&&engineInstrumentation.gpuFrameTimeCounter?'supported':'extension-present-counter-unavailable')),gpuTimerQueryExtension:gpuTimerQueryExtensionName,gpuDeviceTelemetry,gpuContextLifecycle,renderPipelineDiagnostics:(()=>{try{const pipeline=renderPipeline||null;const map=shadowGen&&typeof shadowGen.getShadowMap==='function'?shadowGen.getShadowMap():null;const size=map&&typeof map.getSize==='function'?map.getSize():null;const image=scene&&scene.imageProcessingConfiguration||null;const resolution=window.__ELSN_RENDER_RESOLUTION?window.__ELSN_RENDER_RESOLUTION():null;return {backend:graphicsContext&&(typeof WebGL2RenderingContext!=='undefined'&&graphicsContext instanceof WebGL2RenderingContext)?'WebGL2':'WebGL',resolution,msaaSamples:pipeline&&Number.isFinite(Number(pipeline.samples))?Number(pipeline.samples):null,fxaaEnabled:pipeline?!!pipeline.fxaaEnabled:null,bloomEnabled:pipeline?!!pipeline.bloomEnabled:null,bloomWeight:pipeline&&Number.isFinite(Number(pipeline.bloomWeight))?Number(pipeline.bloomWeight):null,bloomKernel:pipeline&&Number.isFinite(Number(pipeline.bloomKernel))?Number(pipeline.bloomKernel):null,sharpenEnabled:pipeline?!!pipeline.sharpenEnabled:null,sharpenEdgeAmount:pipeline&&pipeline.sharpen&&Number.isFinite(Number(pipeline.sharpen.edgeAmount))?Number(pipeline.sharpen.edgeAmount):null,imageProcessingEnabled:pipeline?!!pipeline.imageProcessingEnabled:null,toneMappingEnabled:image?!!image.toneMappingEnabled:null,toneMappingType:image&&Number.isFinite(Number(image.toneMappingType))?Number(image.toneMappingType):null,exposure:image&&Number.isFinite(Number(image.exposure))?Number(image.exposure):null,contrast:image&&Number.isFinite(Number(image.contrast))?Number(image.contrast):null,shadowGeneratorEnabled:!!shadowGen,shadowMapWidth:size&&Number.isFinite(Number(size.width))?Number(size.width):null,shadowMapHeight:size&&Number.isFinite(Number(size.height))?Number(size.height):null,shadowMapRefreshRate:map&&Number.isFinite(Number(map.refreshRate))?Number(map.refreshRate):null,shadowCasterCount:map&&Array.isArray(map.renderList)?map.renderList.length:null,managedShadowCasterCount:Number.isFinite(Number(managedActiveWorldShadowCount))?managedActiveWorldShadowCount:null,meshCount:scene&&Array.isArray(scene.meshes)?scene.meshes.length:null,materialCount:scene&&Array.isArray(scene.materials)?scene.materials.length:null,lightCount:scene&&Array.isArray(scene.lights)?scene.lights.length:null,textureCount:scene&&Array.isArray(scene.textures)?scene.textures.length:null,customRenderTargetCount:scene&&Array.isArray(scene.customRenderTargets)?scene.customRenderTargets.length:null};}catch(error){return {error:String(error&&error.message||error).slice(0,180)};}})(),shaderCompilationMs:safePerfCounterValue(engineInstrumentation&&engineInstrumentation.shaderCompilationTimeCounter),sceneFrameMs:safePerfCounterValue(sceneInstrumentation&&sceneInstrumentation.frameTimeCounter),sceneRenderMs:safePerfCounterValue(sceneInstrumentation&&sceneInstrumentation.renderTimeCounter),activeMeshesEvaluationMs:safePerfCounterValue(sceneInstrumentation&&sceneInstrumentation.activeMeshesEvaluationTimeCounter),renderTargetsMs:safePerfCounterValue(sceneInstrumentation&&sceneInstrumentation.renderTargetsRenderTimeCounter),cameraRenderMs:safePerfCounterValue(sceneInstrumentation&&sceneInstrumentation.cameraRenderTimeCounter),sceneDrawCalls:safePerfCounterValue(sceneInstrumentation&&sceneInstrumentation.drawCallsCounter),constrainedMobileProfile:isConstrainedMobile,"
+    runtime_diagnostics_replacement = "webglVersion:graphicsVersion,babylonEngineVersion:String(B.Engine.Version||'unknown'),forestInstancing:typeof window.__ELSN_FOREST_INSTANCING_STATS__==='function'?window.__ELSN_FOREST_INSTANCING_STATS__():null,rockInstancing:typeof window.__ELSN_ROCK_INSTANCING__==='function'?window.__ELSN_ROCK_INSTANCING__():null,engineBackend:graphicsContext&&(typeof WebGL2RenderingContext!=='undefined'&&graphicsContext instanceof WebGL2RenderingContext)?'WebGL2':'WebGL',webGpuApiAvailable:typeof navigator.gpu!=='undefined',profileDiagnosticsEnabled,meshSelectionOctreeEnabled:spatialSelectionStats.enabled,meshSelectionOctreeMaxBlockCapacity:spatialSelectionStats.octreeMaxBlockCapacity||null,meshSelectionOctreeMaxDepth:spatialSelectionStats.octreeMaxDepth||null,meshSelectionDynamicOctreeExcludedMeshCount:spatialSelectionStats.dynamicOctreeExcludedMeshCount||0,meshSelectionDynamicOctreeExclusionComplete:spatialSelectionStats.dynamicOctreeExclusionComplete===true,meshSelectionDynamicOctreeBlockedOverrideErrors:spatialSelectionStats.dynamicOctreeBlockedOverrideErrors||0,meshSelectionDynamicOctreeRemovalErrors:spatialSelectionStats.dynamicOctreeRemovalErrors||0,meshSelectionBabylonOctreeBuildMs:spatialSelectionStats.babylonOctreeBuildMs,meshSelectionDynamicClassificationMs:spatialSelectionStats.dynamicClassificationMs,meshSelectionSceneMeshCount:spatialSelectionStats.sceneMeshCount,meshSelectionDynamicMeshCount:spatialSelectionStats.dynamicMeshCount,meshSelectionStaticIndexedMeshCount:spatialSelectionStats.staticIndexedMeshCount,meshSelectionStaticWorldMatricesFrozen:spatialSelectionStats.staticWorldMatricesFrozen,meshSelectionStaticWorldMatrixFreezeMs:spatialSelectionStats.staticWorldMatrixFreezeMs,meshSelectionStaticWorldMatrixFreezeErrors:spatialSelectionStats.staticWorldMatrixFreezeErrors,meshSelectionStaticWorldMatrixFreezeSkipped:spatialSelectionStats.staticWorldMatrixFreezeSkipped,meshSelectionDynamicContentRatio:spatialSelectionStats.dynamicContentRatio,meshSelectionInitialDynamicCount:spatialSelectionStats.babylonInitialDynamicCount,meshSelectionDynamicReasons:spatialSelectionStats.dynamicReasons,meshSelectionDynamicSamplesByReason:spatialSelectionStats.dynamicSampleNamesByReason,meshSelectionDynamicFrustumEnabled:spatialSelectionStats.dynamicFilterEnabled,meshSelectionDynamicFilterPasses:spatialSelectionStats.dynamicFilterPasses,meshSelectionDynamicFilterCandidates:spatialSelectionStats.dynamicFilterLastCandidates,meshSelectionDynamicFilterSelected:spatialSelectionStats.dynamicFilterLastSelected,meshSelectionDynamicFilterCulled:spatialSelectionStats.dynamicFilterLastCulled,meshSelectionDynamicFilterCulledPeak:spatialSelectionStats.dynamicFilterCulledPeak,meshSelectionDynamicFilterTotalCandidates:spatialSelectionStats.dynamicFilterTotalCandidates,meshSelectionDynamicFilterTotalCulled:spatialSelectionStats.dynamicFilterTotalCulled,meshSelectionDynamicFilterTotalMs:spatialSelectionStats.dynamicFilterTotalMs,meshSelectionDynamicFilterAverageMs:spatialSelectionStats.dynamicFilterPasses?Number((spatialSelectionStats.dynamicFilterTotalMs/spatialSelectionStats.dynamicFilterPasses).toFixed(3)):null,meshSelectionDynamicFilterCullRatio:spatialSelectionStats.dynamicFilterTotalCandidates?Number((spatialSelectionStats.dynamicFilterTotalCulled/spatialSelectionStats.dynamicFilterTotalCandidates).toFixed(4)):null,meshSelectionDynamicFilterLastMs:spatialSelectionStats.dynamicFilterLastMs,meshSelectionDynamicFilterMaxMs:spatialSelectionStats.dynamicFilterMaxMs,meshSelectionDynamicFilterErrors:spatialSelectionStats.dynamicFilterErrors,meshSelectionActorBoundsGroupCount:spatialSelectionStats.actorBoundsGroupCount,meshSelectionActorBoundsGroupedMeshCount:spatialSelectionStats.actorBoundsGroupedMeshCount,meshSelectionActorBoundsConservativeGroups:spatialSelectionStats.actorBoundsConservativeGroups,meshSelectionActorBoundsConservativeMeshes:spatialSelectionStats.actorBoundsConservativeMeshes,meshSelectionActorBoundsGroupBuildMs:spatialSelectionStats.actorBoundsGroupBuildMs,meshSelectionActorBoundsGroupBuildErrors:spatialSelectionStats.actorBoundsGroupBuildErrors,meshSelectionActorBoundsGroupsChecked:spatialSelectionStats.actorBoundsGroupsChecked,meshSelectionActorBoundsGroupsCulled:spatialSelectionStats.actorBoundsGroupsCulled,meshSelectionActorBoundsGroupCheckErrors:spatialSelectionStats.actorBoundsGroupCheckErrors,meshSelectionActorBoundsGroupingExcludedUnsafe:spatialSelectionStats.actorBoundsGroupingExcludedUnsafe||0,meshSelectionActorBoundsDirectGroupedMeshes:spatialSelectionStats.actorBoundsDirectGroupedMeshes||0,meshSelectionActorBoundsNestedGroupedMeshes:spatialSelectionStats.actorBoundsNestedGroupedMeshes||0,meshSelectionDynamicFilterMode:spatialSelectionStats.dynamicFilterMode||null,meshSelectionDynamicProviderSuppressed:!!spatialSelectionStats.dynamicProviderSuppressed,meshSelectionDynamicFilterStaticCandidates:spatialSelectionStats.dynamicFilterLastStaticCandidates||0,meshSelectionDynamicFilterStaticDynamicDuplicates:spatialSelectionStats.dynamicFilterLastStaticDynamicDuplicates||0,meshSelectionDynamicFilterGroupChecks:spatialSelectionStats.dynamicFilterLastGroupChecks||0,meshSelectionDynamicFilterUngroupedChecks:spatialSelectionStats.dynamicFilterLastUngroupedChecks||0,meshSelectionDynamicUngroupedMeshCount:spatialSelectionStats.dynamicUngroupedMeshCount||0,meshSelectionBuildMs:spatialSelectionStats.buildMs,meshSelectionStaticWorldMatricesFrozen:spatialSelectionStats.staticWorldMatricesFrozen,meshSelectionStaticWorldMatrixFreezeErrors:spatialSelectionStats.staticWorldMatrixFreezeErrors,meshSelectionStaticWorldMatrixFreezeSkipped:spatialSelectionStats.staticWorldMatrixFreezeSkipped,engineGpuFrameMs:gpuTimerQueryAutoEnabled?safePerfCounterValue(engineInstrumentation&&engineInstrumentation.gpuFrameTimeCounter,1e6):null,gpuTimerQueryStatus:!profileDiagnosticsEnabled?'disabled':(!gpuTimerQueryExtensionName?'unsupported':(engineInstrumentation&&engineInstrumentation.gpuFrameTimeCounter?'supported':'extension-present-counter-unavailable')),gpuTimerQueryExtension:gpuTimerQueryExtensionName,gpuDeviceTelemetry,gpuContextLifecycle,renderPipelineDiagnostics:(()=>{try{const pipeline=renderPipeline||null;const map=shadowGen&&typeof shadowGen.getShadowMap==='function'?shadowGen.getShadowMap():null;const size=map&&typeof map.getSize==='function'?map.getSize():null;const image=scene&&scene.imageProcessingConfiguration||null;const resolution=window.__ELSN_RENDER_RESOLUTION?window.__ELSN_RENDER_RESOLUTION():null;return {backend:graphicsContext&&(typeof WebGL2RenderingContext!=='undefined'&&graphicsContext instanceof WebGL2RenderingContext)?'WebGL2':'WebGL',resolution,msaaSamples:pipeline&&Number.isFinite(Number(pipeline.samples))?Number(pipeline.samples):null,fxaaEnabled:pipeline?!!pipeline.fxaaEnabled:null,bloomEnabled:pipeline?!!pipeline.bloomEnabled:null,bloomWeight:pipeline&&Number.isFinite(Number(pipeline.bloomWeight))?Number(pipeline.bloomWeight):null,bloomKernel:pipeline&&Number.isFinite(Number(pipeline.bloomKernel))?Number(pipeline.bloomKernel):null,sharpenEnabled:pipeline?!!pipeline.sharpenEnabled:null,sharpenEdgeAmount:pipeline&&pipeline.sharpen&&Number.isFinite(Number(pipeline.sharpen.edgeAmount))?Number(pipeline.sharpen.edgeAmount):null,imageProcessingEnabled:pipeline?!!pipeline.imageProcessingEnabled:null,toneMappingEnabled:image?!!image.toneMappingEnabled:null,toneMappingType:image&&Number.isFinite(Number(image.toneMappingType))?Number(image.toneMappingType):null,exposure:image&&Number.isFinite(Number(image.exposure))?Number(image.exposure):null,contrast:image&&Number.isFinite(Number(image.contrast))?Number(image.contrast):null,shadowGeneratorEnabled:!!shadowGen,shadowMapWidth:size&&Number.isFinite(Number(size.width))?Number(size.width):null,shadowMapHeight:size&&Number.isFinite(Number(size.height))?Number(size.height):null,shadowMapRefreshRate:map&&Number.isFinite(Number(map.refreshRate))?Number(map.refreshRate):null,shadowCasterCount:map&&Array.isArray(map.renderList)?map.renderList.length:null,managedShadowCasterCount:Number.isFinite(Number(managedActiveWorldShadowCount))?managedActiveWorldShadowCount:null,meshCount:scene&&Array.isArray(scene.meshes)?scene.meshes.length:null,materialCount:scene&&Array.isArray(scene.materials)?scene.materials.length:null,lightCount:scene&&Array.isArray(scene.lights)?scene.lights.length:null,textureCount:scene&&Array.isArray(scene.textures)?scene.textures.length:null,customRenderTargetCount:scene&&Array.isArray(scene.customRenderTargets)?scene.customRenderTargets.length:null};}catch(error){return {error:String(error&&error.message||error).slice(0,180)};}})(),shaderCompilationMs:safePerfCounterValue(engineInstrumentation&&engineInstrumentation.shaderCompilationTimeCounter),sceneFrameMs:safePerfCounterValue(sceneInstrumentation&&sceneInstrumentation.frameTimeCounter),sceneRenderMs:safePerfCounterValue(sceneInstrumentation&&sceneInstrumentation.renderTimeCounter),activeMeshesEvaluationMs:safePerfCounterValue(sceneInstrumentation&&sceneInstrumentation.activeMeshesEvaluationTimeCounter),renderTargetsMs:safePerfCounterValue(sceneInstrumentation&&sceneInstrumentation.renderTargetsRenderTimeCounter),cameraRenderMs:safePerfCounterValue(sceneInstrumentation&&sceneInstrumentation.cameraRenderTimeCounter),sceneDrawCalls:safePerfCounterValue(sceneInstrumentation&&sceneInstrumentation.drawCallsCounter),constrainedMobileProfile:isConstrainedMobile,"
     if html.count(runtime_diagnostics_marker) != 1:
         raise SystemExit("No se encontró exactamente un bloque runtime para el diagnóstico.")
     html = html.replace(runtime_diagnostics_marker,runtime_diagnostics_replacement,1)
@@ -4335,7 +4680,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     # then reveal the campaign selector from the startup task itself. The render-loop
     # path remains the normal path; this idempotent hand-off is only its safety net.
     startup_handoff_marker = " startupAssetsReady=true;\n window.__elSinNombreStartupSmoke.worldReady=true;"
-    startup_handoff_replacement = """ window.__ELSN_STARTUP_HANDOFF__={phase:'entered',startedAt:performance.now(),updatedAt:performance.now(),error:null};
+    startup_handoff_replacement = """ window.__ELSN_STARTUP_HANDOFF__={phase:'entered',startedAt:performance.now(),updatedAt:performance.now(),error:null,worldPreparation:window.__ELSN_WORLD_PREPARATION__||null};
  if(!startScreenShown){
   try{
    window.__ELSN_STARTUP_HANDOFF__.phase='first-frame-check';
@@ -4349,19 +4694,10 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     firstFrameRendered=true;
     startupTimeline.firstFrameAt=performance.now();
     startupTimeline.firstFrameElapsedMs=Number((startupTimeline.firstFrameAt-startupTimelineBootAt).toFixed(1));
-    console.info('EL SIN NOMBRE: primer fotograma confirmado por la barrera de arranque.');
+    console.info('EL SIN NOMBRE: primer fotograma confirmado después de la barrera integral del mundo.');
    }
-   // The campaign selector is not gameplay: never keep the player on a
-   // completed loading screen while the optional spatial acceleration index builds.
-   // Build it in the background; Babylon's normal scene selection remains valid
-   // until the octree is ready, and dynamic actors are registered by the observers.
-   window.__ELSN_STARTUP_HANDOFF__.phase='spatial-index-background';
-   window.__ELSN_STARTUP_HANDOFF__.updatedAt=performance.now();
-   const spatialBuildPromise=Promise.resolve().then(()=>buildSpatialSelectionOctree()).then(
-    result=>{window.__ELSN_STARTUP_HANDOFF__.spatialIndexReady=!!result;window.__ELSN_STARTUP_HANDOFF__.updatedAt=performance.now();return result;},
-    error=>{window.__ELSN_STARTUP_HANDOFF__.spatialIndexError=String(error&&error.message||error).slice(0,240);window.__ELSN_STARTUP_HANDOFF__.updatedAt=performance.now();console.warn('Índice espacial en segundo plano no disponible; Babylon mantiene la selección nativa:',error);return false;}
-   );
-   window.__ELSN_SPATIAL_BUILD_PROMISE__=spatialBuildPromise;
+   if(!window.__ELSN_STARTUP_RESOURCE_GATE__||window.__ELSN_STARTUP_RESOURCE_GATE__.ready!==true)throw new Error('La barrera integral del mundo no confirmó todos los recursos.');
+   if(!window.__ELSN_WORLD_PREPARATION__||window.__ELSN_WORLD_PREPARATION__.status!=='ready')throw new Error('La preparación del mundo no terminó correctamente.');
    window.__ELSN_STARTUP_HANDOFF__.phase='reveal-selector';
    window.__ELSN_STARTUP_HANDOFF__.updatedAt=performance.now();
    startupAssetsReady=true;
@@ -4370,7 +4706,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    showStartScreen();
    window.__ELSN_STARTUP_HANDOFF__.phase='selector-shown';
    window.__ELSN_STARTUP_HANDOFF__.updatedAt=performance.now();
-   trackStartupPerfStage(100,'Selector principal listo');
+   trackStartupPerfStage(100,'Mundo completo listo');
    finishStartupPerfStage();
    startScreenShown=true;
    window.__ELSN_STARTUP_HANDOFF__.phase='complete';
@@ -4379,8 +4715,8 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    window.__ELSN_STARTUP_HANDOFF__.phase='failed';
    window.__ELSN_STARTUP_HANDOFF__.error=String(startupHandoffError&&startupHandoffError.message||startupHandoffError).slice(0,240);
    window.__ELSN_STARTUP_HANDOFF__.updatedAt=performance.now();
-   reportFrameError('presentación del selector tras la barrera de recursos',startupHandoffError);
-   throw new Error('RECURSO OBLIGATORIO: primer fotograma y selector de campaña · '+String(startupHandoffError&&startupHandoffError.message||startupHandoffError));
+   reportFrameError('presentación del selector tras la barrera integral del mundo',startupHandoffError);
+   throw new Error('RECURSO OBLIGATORIO: mundo completo antes del selector de campaña · '+String(startupHandoffError&&startupHandoffError.message||startupHandoffError));
   }
  }
  window.__ELSN_STARTUP_HANDOFF__.phase='world-ready';
@@ -4759,20 +5095,16 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
 
     # Babylon's raw draw-call counter is cumulative in this runtime. Report the
     # per-rendered-frame delta rather than a growing session total.
-    enemy_ai_lod_marker = "if(isConstrainedMobile&&dist>18&&e.state!=='attack'&&e.stun<=0){"
-    enemy_ai_lod_replacement = "if(isTouchDevice&&dist>18&&e.state!=='attack'&&e.stun<=0){"
+    enemy_ai_lod_marker = "if(isTouchDevice&&enemyIslandIndex===enemyPlayerIslandIndex&&dist>18&&e.state!=='attack'&&e.stun<=0){"
     if html.count(enemy_ai_lod_marker) != 1:
-        raise SystemExit("No se encontró el límite de IA de enemigos a distancia.")
-    html = html.replace(enemy_ai_lod_marker, enemy_ai_lod_replacement, 1)
-    enemy_ai_lod_reset = "}else if(isConstrainedMobile){e.mobileAiNextAt=0;}"
-    enemy_ai_lod_reset_replacement = "}else if(isTouchDevice){e.mobileAiNextAt=0;}"
+        raise SystemExit("No se encontró el límite de IA de enemigos a distancia en móviles táctiles.")
+    enemy_ai_lod_reset = "}else if(isTouchDevice){e.mobileAiNextAt=0;}"
     if html.count(enemy_ai_lod_reset) != 1:
         raise SystemExit("No se encontró el reinicio de cadencia de IA de enemigos.")
-    html = html.replace(enemy_ai_lod_reset, enemy_ai_lod_reset_replacement, 1)
-    enemy_ai_far_cadence = "const mobileAiInterval=dist>70?.90:(dist>36?.42:.18);"
+    enemy_ai_far_cadence = "const mobileAiInterval=dist>70?.25:(dist>36?.12:.0667);"
     if html.count(enemy_ai_far_cadence) != 1:
-        raise SystemExit("No se encontró la cadencia escalonada de IA distante.")
-    html = html.replace(enemy_ai_far_cadence, "const mobileAiInterval=dist>70?1.0:(dist>36?.45:.20);", 1)
+        raise SystemExit("No se encontró la nueva cadencia equilibrada de IA distante.")
+    # Keep the source-authored near/mid/far budgets; packaging must not silently slow them further.
 
     draw_state_marker = "let perfAuditCount=0,perfAuditCursor=0,perfAuditScenario='sin seleccionar',perfAuditScenarioStartedAt=performance.now(),perfAuditFrameCounter=0;"
     draw_state_replacement = draw_state_marker + "\n let lastObservedDrawCallsTotal=null,lastObservedDrawCallsPerFrame=null;"
@@ -4781,13 +5113,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     html = html.replace(draw_state_marker, draw_state_replacement, 1)
 
     draw_read_marker = "const c=perfAuditCursor,draw=Number(engine&&engine._drawCalls&&engine._drawCalls.current);"
-    draw_read_replacement = """const c=perfAuditCursor,currentDrawTotal=Number(engine&&engine._drawCalls&&engine._drawCalls.current);
-  let draw=-1;
-  if(Number.isFinite(currentDrawTotal)&&currentDrawTotal>=0){
-   if(lastObservedDrawCallsTotal!==null&&currentDrawTotal>=lastObservedDrawCallsTotal)draw=currentDrawTotal-lastObservedDrawCallsTotal;
-   lastObservedDrawCallsTotal=currentDrawTotal;
-   if(draw>=0)lastObservedDrawCallsPerFrame=draw;
-  }"""
+    draw_read_replacement = "const c=perfAuditCursor,draw=Number.isFinite(lastObservedDrawCallsPerFrame)?lastObservedDrawCallsPerFrame:-1;"
     if html.count(draw_read_marker) != 1:
         raise SystemExit("No se encontró el contador acumulativo de draw calls.")
     html = html.replace(draw_read_marker, draw_read_replacement, 1)
@@ -5699,11 +6025,36 @@ function getFrameMaintenanceTimingSnapshot(){
     # Flight watchdog: if Babylon's scene observer is absent/stalled, advance the same gull
     # controller once after the render. This avoids duplicate updates while retaining
     # a deterministic engine-loop fallback and a diagnostic trail for the missed hook.
-    gull_render_fallback_marker = "const performanceAuditActive=perfAuditScenario!=='sin seleccionar',perfGpuQuery=performanceAuditActive?beginPerfGpuQuery():null,renderStarted=performance.now();scene.render();lastRenderCpuMs=performance.now()-renderStarted;adaptRenderQuality(dt,rawFrameMs);if(performanceAuditActive){endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);}"
-    gull_render_fallback_replacement = "const performanceAuditActive=perfAuditScenario!=='sin seleccionar',perfGpuQuery=performanceAuditActive?beginPerfGpuQuery():null,renderStarted=performance.now(),flightWatch=window.__ELSN_GULL_FLIGHT_RENDER__;if(flightWatch)flightWatch.renderLoopTicks++;try{scene.render();}finally{const flightAfterRender=window.__ELSN_GULL_FLIGHT_RENDER__;if(flightAfterRender&&flightAfterRender.lastUpdateRenderLoopTick!==flightAfterRender.renderLoopTicks){const fallbackAt=performance.now()*.001;try{updateAmbientGullFlight(fallbackAt,'engine-render-loop-fallback');}catch(error){flightAfterRender.updateErrors++;flightAfterRender.lastError=String(error&&error.message||error).slice(0,300);}updateGullWingFlapPoseSafe(fallbackAt,'engine-render-loop-fallback');flightAfterRender.renderLoopFallbackTicks++;}}lastRenderCpuMs=performance.now()-renderStarted;adaptRenderQuality(dt,rawFrameMs);if(performanceAuditActive){endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);}"
-    if html.count(gull_render_fallback_marker) != 1:
-        raise SystemExit("No se encontró exactamente el render principal donde instalar el watchdog de vuelo.")
-    html = html.replace(gull_render_fallback_marker, gull_render_fallback_replacement, 1)
+    # The draw-call sampler is part of the final render transform. Wrap that exact
+    # transformed loop with the gull fallback so the watchdog cannot be lost when
+    # telemetry is added to the main renderer.
+    gull_render_fallback_marker = "const performanceAuditActive=perfAuditScenario!=='sin seleccionar'"
+    if not perf_render_loop_replacement.startswith(gull_render_fallback_marker):
+        raise SystemExit("El watchdog de vuelo debe envolver el render instrumentado de la candidata actual.")
+    gull_render_fallback_source = perf_render_loop_replacement
+    gull_render_fallback_replacement = """const performanceAuditActive=perfAuditScenario!=='sin seleccionar',perfGpuQuery=performanceAuditActive?beginPerfGpuQuery():null,renderStarted=performance.now(),flightWatch=window.__ELSN_GULL_FLIGHT_RENDER__;if(flightWatch)flightWatch.renderLoopTicks++;
+  try{scene.render();}finally{
+   const flightAfterRender=window.__ELSN_GULL_FLIGHT_RENDER__;
+   if(flightAfterRender&&flightAfterRender.lastUpdateRenderLoopTick!==flightAfterRender.renderLoopTicks){
+    const fallbackAt=performance.now()*.001;
+    try{updateAmbientGullFlight(fallbackAt,'engine-render-loop-fallback');}
+    catch(error){flightAfterRender.updateErrors++;flightAfterRender.lastError=String(error&&error.message||error).slice(0,300);}
+    updateGullWingFlapPoseSafe(fallbackAt,'engine-render-loop-fallback');
+    flightAfterRender.renderLoopFallbackTicks++;
+   }
+  }
+  // Draw-call telemetry is sampled once per rendered frame, independently of the opt-in performance lab.
+  const currentDrawTotal=Number(engine&&engine._drawCalls&&engine._drawCalls.current);
+  if(Number.isFinite(currentDrawTotal)&&currentDrawTotal>=0){
+   const drawCallsDelta=lastObservedDrawCallsTotal!==null&&currentDrawTotal>=lastObservedDrawCallsTotal
+    ?currentDrawTotal-lastObservedDrawCallsTotal:-1;
+   lastObservedDrawCallsTotal=currentDrawTotal;
+   if(drawCallsDelta>=0)lastObservedDrawCallsPerFrame=drawCallsDelta;
+  }
+  lastRenderCpuMs=performance.now()-renderStarted;window.__ELSN_FRAME_BUDGET__={frameMs:rawFrameMs,renderCpuMs:lastRenderCpuMs,at:performance.now()};adaptRenderQuality(dt,rawFrameMs);if(performanceAuditActive){endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);}"""
+    if html.count(gull_render_fallback_source) != 1:
+        raise SystemExit("No se encontró exactamente el render principal instrumentado donde instalar el watchdog de vuelo.")
+    html = html.replace(gull_render_fallback_source, gull_render_fallback_replacement, 1)
 
 
 
@@ -5779,7 +6130,7 @@ function getWorldPhaseTimingSnapshot(){
         html = html.replace(old_phase_code, new_phase_code, 1)
 
     performance_report_marker = "waterVertices:waterPositions.length/3}};"
-    performance_report_replacement = "waterVertices:waterPositions.length/3},subsystems:{worldPhases:getWorldPhaseTimingSnapshot(),forestInstancing:typeof window.__ELSN_FOREST_INSTANCING_STATS__==='function'?window.__ELSN_FOREST_INSTANCING_STATS__():null,rockInstancing:typeof window.__ELSN_ROCK_INSTANCING__==='function'?window.__ELSN_ROCK_INSTANCING__():null,preWorldMaintenance:getFrameMaintenanceTimingSnapshot(),atmosphere:window.__ELSN_ATMOSPHERE&&typeof window.__ELSN_ATMOSPHERE.getPerformanceSnapshot==='function'?window.__ELSN_ATMOSPHERE.getPerformanceSnapshot():null,npcDialogue:window.__ELSN_NPC_DIALOGUES__&&typeof window.__ELSN_NPC_DIALOGUES__.getSnapshot==='function'?window.__ELSN_NPC_DIALOGUES__.getSnapshot():null,wildlife:window.__ELSN_WILDLIFE_DIAGNOSTICS__&&typeof window.__ELSN_WILDLIFE_DIAGNOSTICS__.getSnapshot==='function'?window.__ELSN_WILDLIFE_DIAGNOSTICS__.getSnapshot():{requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length}}};"
+    performance_report_replacement = "waterVertices:waterPositions.length/3},subsystems:{worldPhases:getWorldPhaseTimingSnapshot(),playerGroundNormalSampling:window.__ELSN_PLAYER_GROUND_NORMAL_DIAGNOSTICS__&&typeof window.__ELSN_PLAYER_GROUND_NORMAL_DIAGNOSTICS__==='function'?window.__ELSN_PLAYER_GROUND_NORMAL_DIAGNOSTICS__():null,forestInstancing:typeof window.__ELSN_FOREST_INSTANCING_STATS__==='function'?window.__ELSN_FOREST_INSTANCING_STATS__():null,rockInstancing:typeof window.__ELSN_ROCK_INSTANCING__==='function'?window.__ELSN_ROCK_INSTANCING__():null,preWorldMaintenance:getFrameMaintenanceTimingSnapshot(),atmosphere:window.__ELSN_ATMOSPHERE&&typeof window.__ELSN_ATMOSPHERE.getPerformanceSnapshot==='function'?window.__ELSN_ATMOSPHERE.getPerformanceSnapshot():null,npcDialogue:window.__ELSN_NPC_DIALOGUES__&&typeof window.__ELSN_NPC_DIALOGUES__.getSnapshot==='function'?window.__ELSN_NPC_DIALOGUES__.getSnapshot():null,wildlife:window.__ELSN_WILDLIFE_DIAGNOSTICS__&&typeof window.__ELSN_WILDLIFE_DIAGNOSTICS__.getSnapshot==='function'?window.__ELSN_WILDLIFE_DIAGNOSTICS__.getSnapshot():{requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length}}};"
     if html.count(performance_report_marker) != 1:
         raise SystemExit("No se encontró el objeto único del informe de rendimiento para añadir métricas por subsistema.")
     html = html.replace(performance_report_marker, performance_report_replacement, 1)
@@ -6391,7 +6742,7 @@ function getWorldPhaseTimingSnapshot(){
     html = html.replace("</head>", version_label_style + "\n</head>", 1)
     html = html.replace("</body>", version_label + "\n</body>", 1)
 
-    # 0.6.369: keep the 1 MB gameplay runtime out of the parser-blocking inline HTML.
+    # Keep the 1 MB gameplay runtime out of the parser-blocking inline HTML.
     # A same-origin deferred script can be streamed/compiled by the browser while the
     # loading shell is already painted, and it can be cached independently by the SW.
     inline_runtime_matches = list(re.finditer(r"<script[^>]*>.*?</script>", html, flags=re.IGNORECASE | re.DOTALL))
@@ -6402,6 +6753,133 @@ function getWorldPhaseTimingSnapshot(){
     runtime_open_end = runtime_tag_source.find(">")
     runtime_attributes = runtime_tag_source[len("<script"):runtime_open_end].strip()
     runtime_source = runtime_tag_source[runtime_open_end + 1:-len("</script>")]
+
+    # Partition enemy simulation by island. Combat and responsive AI remain full-rate
+    # for the player's island; remote garrisons retain residency/idle maintenance in
+    # rotating batches, avoiding a full global enemy-array pass on every AI tick.
+    enemy_roster_marker = "const enemies=[...villages.flatMap(q=>q.guards)];"
+    enemy_roster_code = """const enemies=[...villages.flatMap(q=>q.guards)];
+ const enemySimulationActiveRoster=[],enemySimulationRemoteRoster=[],enemySimulationIslandScratch=[];
+ let enemySimulationPlayerIslandIndex=-2,enemySimulationRosterAt=0,enemySimulationEnemyCount=-1;
+ let enemySimulationRemoteCursor=0,enemySimulationRemoteAt=0;
+ let enemySimulationRosterRefreshes=0,enemySimulationRemotePasses=0,enemySimulationRemoteProcessed=0;
+ const ENEMY_SIMULATION_ROSTER_REFRESH_MS=360;
+ const ENEMY_SIMULATION_REMOTE_INTERVAL_MS=isConstrainedMobile?150:120;
+ const ENEMY_SIMULATION_REMOTE_BATCH_SIZE=isConstrainedMobile?4:8;
+ function refreshEnemySimulationRosters(playerIslandIndex,nowMs,force=false){
+  if(!force&&playerIslandIndex===enemySimulationPlayerIslandIndex&&
+     enemies.length===enemySimulationEnemyCount&&nowMs-enemySimulationRosterAt<ENEMY_SIMULATION_ROSTER_REFRESH_MS)return false;
+  enemySimulationActiveRoster.length=0;enemySimulationRemoteRoster.length=0;
+  if(npcPopulationManager){
+   for(let islandIndex=0;islandIndex<land.length;islandIndex++){
+    const members=npcPopulationManager.queryIsland(islandIndex,{kind:'enemy',output:enemySimulationIslandScratch});
+    const destination=islandIndex===playerIslandIndex?enemySimulationActiveRoster:enemySimulationRemoteRoster;
+    for(const entity of members){
+     if(!entity||!entity.parts?.root)continue;
+     entity.__elsnSimulationIslandIndex=islandIndex;
+     if(entity.__npcTestRouteActive===true&&entity.__npcTestRoute?.status==='running'){
+      enemySimulationActiveRoster.push(entity);continue;
+     }
+     destination.push(entity);
+    }
+   }
+   // Only scan the global roster when its length changes; register newly spawned
+   // invasion defenders once, then return to island-indexed queries on later refreshes.
+   for(const entity of enemies){
+    if(!entity||!entity.parts?.root||npcPopulationManager.has(entity))continue;
+    const root=entity.parts.root,islandIndex=npcCurrentIslandIndex(entity,root.position.x,root.position.z);
+    trackNpcPopulation(entity,root.position.x,root.position.z,nowMs,'enemy',islandIndex);
+    entity.__elsnSimulationIslandIndex=islandIndex;
+    const destination=islandIndex===playerIslandIndex||
+     (entity.__npcTestRouteActive===true&&entity.__npcTestRoute?.status==='running')
+      ?enemySimulationActiveRoster:enemySimulationRemoteRoster;
+    destination.push(entity);
+   }
+  }else{
+   for(const entity of enemies){
+    if(!entity||!entity.parts?.root)continue;
+    const root=entity.parts.root,islandIndex=npcCurrentIslandIndex(entity,root.position.x,root.position.z);
+    entity.__elsnSimulationIslandIndex=islandIndex;
+    const destination=islandIndex===playerIslandIndex||
+     (entity.__npcTestRouteActive===true&&entity.__npcTestRoute?.status==='running')
+      ?enemySimulationActiveRoster:enemySimulationRemoteRoster;
+    destination.push(entity);
+   }
+  }
+  enemySimulationPlayerIslandIndex=playerIslandIndex;
+  enemySimulationRosterAt=nowMs;
+  enemySimulationEnemyCount=enemies.length;
+  if(enemySimulationRemoteRoster.length)enemySimulationRemoteCursor%=enemySimulationRemoteRoster.length;
+  else enemySimulationRemoteCursor=0;
+  enemySimulationRosterRefreshes++;
+  return true;
+ }
+ function serviceRemoteEnemySimulation(nowMs){
+  const count=enemySimulationRemoteRoster.length;
+  if(!count||nowMs-enemySimulationRemoteAt<ENEMY_SIMULATION_REMOTE_INTERVAL_MS)return 0;
+  enemySimulationRemoteAt=nowMs;enemySimulationRemotePasses++;
+  const limit=Math.min(ENEMY_SIMULATION_REMOTE_BATCH_SIZE,count);
+  let processed=0;
+  for(let index=0;index<limit;index++){
+   const entity=enemySimulationRemoteRoster[enemySimulationRemoteCursor];
+   enemySimulationRemoteCursor=(enemySimulationRemoteCursor+1)%count;
+   if(!entity||!entity.alive||entity.recruited||entity.surrendered)continue;
+   if(entity.__npcTestRouteActive===true&&entity.__npcTestRoute?.status==='running')continue;
+   const root=entity.parts.root;
+   root.position.y=terrainSurfaceAt(root.position.x,root.position.z)+actorGroundOffset(entity.parts);
+   entity.state='idle';entity.attackT=0;
+   if(worldEntityVisualDue(entity,root.position.x,root.position.z))
+    animateViking(entity.parts,elapsed*.7,false,'idle',false);
+   processed++;enemySimulationRemoteProcessed++;
+  }
+  return processed;
+ }
+ window.__ELSN_ENEMY_SIMULATION_DIAGNOSTICS__=()=>({
+  schema:'elsn-enemy-island-simulation-v1',
+  totalEnemies:enemies.length,
+  activeIslandIndex:enemySimulationPlayerIslandIndex,
+  activeIslandEnemies:enemySimulationActiveRoster.length,
+  remoteIslandEnemies:enemySimulationRemoteRoster.length,
+  rosterAgeMs:Number(Math.max(0,performance.now()-enemySimulationRosterAt).toFixed(1)),
+  rosterRefreshIntervalMs:ENEMY_SIMULATION_ROSTER_REFRESH_MS,
+  rosterRefreshes:enemySimulationRosterRefreshes,
+  remoteBatchSize:ENEMY_SIMULATION_REMOTE_BATCH_SIZE,
+  remoteIntervalMs:ENEMY_SIMULATION_REMOTE_INTERVAL_MS,
+  remotePasses:enemySimulationRemotePasses,
+  remoteProcessed:enemySimulationRemoteProcessed
+ });
+"""
+    if runtime_source.count(enemy_roster_marker) != 1:
+        raise SystemExit("No se encontró el array único de enemigos para crear las cohortes por isla.")
+    runtime_source = runtime_source.replace(enemy_roster_marker, enemy_roster_code, 1)
+
+    enemy_ai_loop_marker = """   if(npcPopulationManager&&enemyPlayerPosition){
+    npcPopulationManager.setFocus(enemyPlayerPosition.x,enemyPlayerPosition.z);
+    syncNpcPopulationRosters(npcAiNow);
+   }
+   for(const e of enemies){"""
+    enemy_ai_loop_replacement = """   if(npcPopulationManager&&enemyPlayerPosition){
+    npcPopulationManager.setFocus(enemyPlayerPosition.x,enemyPlayerPosition.z);
+    syncNpcPopulationRosters(npcAiNow);
+   }
+   refreshEnemySimulationRosters(enemyPlayerIslandIndex,npcAiNow);
+   serviceRemoteEnemySimulation(npcAiNow);
+   for(const e of enemySimulationActiveRoster){"""
+    if runtime_source.count(enemy_ai_loop_marker) != 1:
+        raise SystemExit("No se encontró el bucle principal único de IA enemiga para particionar por isla.")
+    runtime_source = runtime_source.replace(enemy_ai_loop_marker, enemy_ai_loop_replacement, 1)
+
+    enemy_island_marker = "const enemyIslandIndex=npcCurrentIslandIndex(e,root.position.x,root.position.z);"
+    enemy_island_replacement = "const enemyIslandIndex=Number.isInteger(e.__elsnSimulationIslandIndex)?e.__elsnSimulationIslandIndex:npcCurrentIslandIndex(e,root.position.x,root.position.z);"
+    if runtime_source.count(enemy_island_marker) != 1:
+        raise SystemExit("No se encontró la resolución única de isla dentro del bucle de IA enemiga.")
+    runtime_source = runtime_source.replace(enemy_island_marker, enemy_island_replacement, 1)
+
+    enemy_diagnostics_marker = "worldUpdateMs:Number(lastWorldUpdateMs.toFixed(2)),renderCpuMs:Number(lastRenderCpuMs.toFixed(2)),"
+    enemy_diagnostics_replacement = enemy_diagnostics_marker + "enemySimulation:typeof window.__ELSN_ENEMY_SIMULATION_DIAGNOSTICS__==='function'?window.__ELSN_ENEMY_SIMULATION_DIAGNOSTICS__():null,"
+    if runtime_source.count(enemy_diagnostics_marker) != 1:
+        raise SystemExit("No se encontró el objeto de telemetría runtime para publicar el coste de IA regional.")
+    runtime_source = runtime_source.replace(enemy_diagnostics_marker, enemy_diagnostics_replacement, 1)
 
     # Offline media playback must never gate access to the game UI. Some browsers leave
     # HTMLAudioElement.play() pending while an uncached track is unavailable offline;
@@ -6421,7 +6899,154 @@ function getWorldPhaseTimingSnapshot(){
         raise SystemExit("No se encontró el único gate de audio de entrada que bloqueaba la interfaz offline.")
     runtime_source = runtime_source.replace(offline_audio_gate_marker, offline_audio_gate_replacement, 1)
 
-    # 0.6.369: turn monolithic startup work into frame-budgeted slices without
+    # The visual inspector captures four views per animal on slow software-rendered CI.
+    # Pin only the selected wildlife root while those images are taken: keep its current
+    # skeletal animation running, but stop AI decisions and translation until the camera
+    # sequence is complete. The API is available only in the explicit ?test=1 harness.
+    fauna_pin_api_marker = """  window.__ELSN_FAUNA_CAPTURE_CONTROL__={
+   setPinned(actorId,pinned){
+    const bird=ambientBirds.find(entry=>entry?.real===true&&entry.root?.name===actorId);
+    if(!bird)return false;
+    bird.capturePinned=pinned===true;
+    return true;
+   }
+  };"""
+    fauna_pin_api_replacement = """  window.__ELSN_FAUNA_CAPTURE_CONTROL__={
+   setPinned(actorId,pinned){
+    const bird=ambientBirds.find(entry=>entry?.real===true&&entry.root?.name===actorId);
+    if(bird){bird.capturePinned=pinned===true;return true;}
+    const animal=ambientFauna.find(entry=>entry?.root?.name===actorId);
+    if(!animal)return false;
+    animal.capturePinned=pinned===true;
+    if(animal.capturePinned){animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;animal._wildlifeNextDecisionAt=Infinity;}
+    else animal._wildlifeNextDecisionAt=0;
+    return true;
+   }
+  };"""
+    if runtime_source.count(fauna_pin_api_marker) != 1:
+        raise SystemExit("No se encontró exactamente la API de captura aislada de fauna para ampliar el pinning terrestre.")
+    runtime_source = runtime_source.replace(fauna_pin_api_marker, fauna_pin_api_replacement, 1)
+
+    wildlife_capture_pin_marker = "    if(!homeIsland||!root)continue;"
+    wildlife_capture_pin_replacement = wildlife_capture_pin_marker + "\n    if(animal.capturePinned===true)continue;"
+    if runtime_source.count(wildlife_capture_pin_marker) != 1:
+        raise SystemExit("No se encontró exactamente el bucle de actualización de fauna para inmovilizar temporalmente el movimiento durante la inspección.")
+    runtime_source = runtime_source.replace(wildlife_capture_pin_marker, wildlife_capture_pin_replacement, 1)
+
+    # Validate every settlement defender (the four original villages plus nine island
+    # garrisons) with the exact same bidirectional terrain/collision path planner used by
+    # the patrol. A one-step "local exit" probe is insufficient: it can say the spawn is
+    # recoverable even when the real loop planner rejects all eight first edges.
+    village_guard_rescue_marker = "  for(const guard of campGuards)if(guard.alive)rescueParts(guard.parts,.62);"
+    village_guard_rescue_replacement = village_guard_rescue_marker + "\n  for(const village of villages)for(const guard of village.guards||[])if(guard.alive&&!guard.recruited&&!guard.surrendered)rescueParts(guard.parts,.62);"
+    if runtime_source.count(village_guard_rescue_marker) != 1:
+        raise SystemExit("No se encontró exactamente el punto de recuperación de guardias para incluir las guarniciones de las 13 islas.")
+    runtime_source = runtime_source.replace(village_guard_rescue_marker, village_guard_rescue_replacement, 1)
+
+    # Cover all 13 settlements, not only the nine objects flagged islandGarrison.
+    # This counter is consumed by the patrol acceptance job and prevents a partial
+    # recovery pass from being mistaken for full 13-island coverage.
+    garrison_route_relocation_marker = " const npcTestRouteRegistry=new Map();let npcTestRouteSequence=0;"
+    garrison_route_relocation_replacement = """ function npcTestRouteStartCanMove(start,plan){
+  if(!start||!plan?.accepted||!Array.isArray(plan.waypoints)||!plan.waypoints.length)return false;
+  // Reject starts embedded in a prop collider and verify the first real 50 ms
+  // locomotion-sized step, not merely a longer planner edge.
+  if(!tryLandMove(start.x,start.z,.42))return false;
+  const first=plan.waypoints[0],dx=first.x-start.x,dz=first.z-start.z,distance=Math.hypot(dx,dz);
+  if(!Number.isFinite(distance)||distance<.02)return false;
+  const probe=Math.min(.0525,distance);
+  return tryLandMove(start.x+dx/distance*probe,start.z+dz/distance*probe,.42,start.x,start.z);
+ }
+ function repairBlockedIslandGarrisonStarts(){
+  const result={checked:0,alreadyNavigable:0,relocated:0,failed:[],moves:[]};
+  // Diversified spiral sampling: the previous nearest-24 sort exhausted every
+  // candidate on the innermost ring, so a rocky/colliding center could never reach
+  // the clear outer land band. Probe six evenly-spaced bearings on four radii.
+  const radialFractions=[.18,.27,.36,.45];
+  const angleCount=24,angleSamplesPerRing=6,maxPlanCandidates=24;
+  for(const village of villages){
+   const islandIndex=Number.isInteger(village.landIndex)?village.landIndex:village.index;
+   const island=land[islandIndex],guards=(village.guards||[]).filter(candidate=>
+    candidate.alive&&!candidate.recruited&&!candidate.surrendered&&candidate.parts?.root?.parent===null&&
+    Number.isFinite(candidate.parts.root.position?.x)&&Number.isFinite(candidate.parts.root.position?.z));
+   if(!island||!guards.length)continue;
+   result.checked++;
+   // Match startNpcTestRoute: if any live defender already has a valid physical
+   // out-and-back route, preserve the original spawn and do not move the NPC.
+   const routeableGuard=guards.find(candidate=>{
+    const p=candidate.parts.root.position,start={x:Number(p.x),z:Number(p.z)};
+    return npcTestRouteStartCanMove(start,planNpcTestLandLoop(start,islandIndex,.42));
+   });
+   if(routeableGuard){result.alreadyNavigable++;continue;}
+   // No defender in this settlement can complete the exact route contract.
+   // Repair only the first eligible guard; the same-island candidate itself must
+   // pass the full bidirectional planner before its spawn/home coordinates change.
+   const guard=guards[0],root=guard.parts.root,start={x:Number(root.position.x),z:Number(root.position.z)};
+   const startAngle=Math.atan2(start.z-island.z,start.x-island.x),candidates=[];
+   for(let ringIndex=0;ringIndex<radialFractions.length;ringIndex++){
+    const fraction=radialFractions[ringIndex];
+    for(let sample=0;sample<angleSamplesPerRing;sample++){
+     // Rotate each successive ring by two sectors so repeated obstruction angles
+     // do not line up across radii. Keep every candidate tied to the same island.
+     const sector=(sample*Math.floor(angleCount/angleSamplesPerRing)+ringIndex*2)%angleCount;
+     const angle=startAngle+(sector-Math.floor(angleCount/2))*(Math.PI*2/angleCount);
+     const x=island.x+Math.cos(angle)*island.r*fraction,z=island.z+Math.sin(angle)*island.r*fraction;
+     const dx=x-start.x,dz=z-start.z;
+     if(dx*dx+dz*dz<.36)continue;
+     if(landIslandIndex(x,z)!==islandIndex)continue;
+     candidates.push({x,z,score:dx*dx+dz*dz,ringIndex,sector});
+    }
+   }
+   let selected=null,plansTried=0,landPointCandidates=0;
+   for(const candidate of candidates){
+    if(!tryLandMove(candidate.x,candidate.z,.42))continue;
+    landPointCandidates++;
+    if(plansTried>=maxPlanCandidates)break;
+    plansTried++;
+    const plan=planNpcTestLandLoop(candidate,islandIndex,.42);
+    if(!npcTestRouteStartCanMove(candidate,plan))continue;
+    selected={...candidate,plan};
+    break;
+   }
+   if(!selected){
+    result.failed.push({islandIndex,npcId:String(guard.parts.name||''),start,plansTried,landPointCandidates,
+     sampledRings:radialFractions,reason:'No se encontró un punto de aparición con una ruta física local transitable.'});
+    continue;
+   }
+   root.position.x=selected.x;
+   root.position.z=selected.z;
+   root.position.y=terrainSurfaceAt(selected.x,selected.z)+actorGroundOffset(guard.parts);
+   if(guard.home){guard.home.x=selected.x;guard.home.z=selected.z;guard.home.y=0;}
+   result.relocated++;
+   result.moves.push({islandIndex,npcId:String(guard.parts.name||''),from:start,to:{x:selected.x,z:selected.z},distanceMeters:Number(Math.sqrt(selected.score).toFixed(2)),planner:selected.plan.diagnostics});
+  }
+  result.completedAt=performance.now();
+  return result;
+ }
+ const garrisonRouteStartRecovery=testModeEnabled?repairBlockedIslandGarrisonStarts():
+  {checked:0,alreadyNavigable:0,relocated:0,failed:[],moves:[],skipped:true,completedAt:performance.now()};
+ if(testModeEnabled)window.__ELSN_GARRISON_ROUTE_RECOVERY__=garrisonRouteStartRecovery;
+ const npcTestRouteRegistry=new Map();let npcTestRouteSequence=0;""";
+    if runtime_source.count(garrison_route_relocation_marker) != 1:
+        raise SystemExit("No se encontró exactamente el anclaje del registro de rutas para ubicar las reparaciones de guarnición.")
+    runtime_source = runtime_source.replace(garrison_route_relocation_marker, garrison_route_relocation_replacement, 1)
+
+    # A route is only accepted when the exact first physical step is executable.
+    route_start_marker = """   const plan=planNpcTestLandLoop(start,index,.42);
+   if(!plan.accepted){"""
+    route_start_replacement = """   const plan=planNpcTestLandLoop(start,index,.42);
+   if(!npcTestRouteStartCanMove(start,plan)){
+    attempts.push({npcId:String(guard.parts.name||''),start,actualIslandIndex,startOnLand,
+     reason:'El inicio no permite ejecutar el primer paso físico de la ruta.',planner:plan.diagnostics});
+    continue;
+   }
+   if(!plan.accepted){"""
+    if runtime_source.count(route_start_marker) != 1:
+        raise SystemExit("No se encontró exactamente el punto de validación de la ruta NPC.")
+    runtime_source = runtime_source.replace(route_start_marker, route_start_replacement, 1)
+
+
+    # Turn monolithic startup work into frame-budgeted slices without
     # changing terrain resolution, geometry, materials or visual density.
     terrain_start = "function createIslandTerrain(is,index){"
     terrain_end = "\n land.forEach((is,i)=>{"
@@ -6799,12 +7424,18 @@ function getWorldPhaseTimingSnapshot(){
     ).hexdigest()[:16]
     sw_path = DIST / "sw.js"
     sw_source = sw_path.read_text(encoding="utf-8")
+    if sw_source.count("__GAME_VERSION__") < 2 or sw_source.count("__SHELL_CACHE_REVISION__") != 1:
+        raise SystemExit("sw.js debe derivar su shell, runtime y caché de assets del registro único de versión.")
+    sw_source = sw_source.replace("__GAME_VERSION__", game_version)
+    sw_source = sw_source.replace("__SHELL_CACHE_REVISION__", SHELL_CACHE_REVISION)
+    if "__GAME_VERSION__" in sw_source or "__SHELL_CACHE_REVISION__" in sw_source:
+        raise SystemExit("Quedaron marcadores de versión sin resolver en sw.js.")
     shell_match = re.search(r'const SHELL_CACHE = "el-sin-nombre-shell-([^"]+)";', sw_source)
-    if not shell_match or not (shell_match.group(1) == game_version or shell_match.group(1).startswith(game_version + "-")):
+    if not shell_match or shell_match.group(1) != game_version + "-" + SHELL_CACHE_REVISION:
         actual = shell_match.group(1) if shell_match else "no declarada"
         raise SystemExit(
             f"Versión de caché del service worker desincronizada: "
-            f"index.html={game_version}, sw.js={actual}"
+            f"esperado={game_version}-{SHELL_CACHE_REVISION}, sw.js={actual}"
         )
     sw_source, replacements = re.subn(
         r'const ASSET_CACHE = "[^"]+";',

@@ -28,24 +28,40 @@ for (const marker of [
   'const companionAiInterval=isTouchDevice?(isConstrainedMobile?.0667:(1/30)):(1/60);',
   'lastObservedDrawCallsPerFrame',
   'currentDrawTotal-lastObservedDrawCallsTotal',
+  'const currentDrawTotal=Number(engine&&engine._drawCalls&&engine._drawCalls.current);',
+  'if(drawCallsDelta>=0)lastObservedDrawCallsPerFrame=drawCallsDelta;',
+  'const c=perfAuditCursor,draw=Number.isFinite(lastObservedDrawCallsPerFrame)?lastObservedDrawCallsPerFrame:-1;',
   'drawCallsCumulativeRaw',
   'diagnostic_ai_budget_marker',
   'diagnostic_ai_budget_replacement',
   'qualityDprCurrent=qualityDpr',
-  'scene.createOrUpdateSelectionOctree(64,3)',
+  'const spatialOctreeMaxBlockCapacity=32,spatialOctreeMaxDepth=5;',
+  'scene.createOrUpdateSelectionOctree(spatialOctreeMaxBlockCapacity,spatialOctreeMaxDepth)',
+  'meshSelectionOctreeMaxBlockCapacity:spatialSelectionStats.octreeMaxBlockCapacity||null',
+  'meshSelectionOctreeMaxDepth:spatialSelectionStats.octreeMaxDepth||null',
   'scene.onNewMeshAddedObservable.add',
   'scene.onMeshRemovedObservable.add',
   'function buildSpatialSelectionOctree()',
   'const installSpatialDynamicCandidateFilter=()=>{',
   'scene.getActiveMeshCandidates=()=>{',
+  "['actor-or-vehicle','vegetation-motion'].includes(mesh.__elsnSpatialDynamicReason)",
+  'group.conservativeBounds=group.conservativeBounds||conservativeBounds;',
+  'const motionMargin=group.conservativeBounds?Math.max(group.conservativeMargin,baseRadius*.42):.18;',
+  'NorseForestTree_(?:spruce|pine|oak)(?:_\\d+)*',
+  'actorBoundsConservativeMeshes=conservativeGroupedMeshes',
   'spatialSelectionStats.dynamicFilterEnabled=installSpatialDynamicCandidateFilter();',
   'baseGetActiveMeshCandidates.call(scene)',
   'mesh.isInFrustum(frustumPlanes)',
   'scene.skipFrustumClipping',
-  'Promise.resolve().then(()=>buildSpatialSelectionOctree())',
+  'await buildSpatialSelectionOctree()',
+  'await scene.whenReadyAsync()',
+  'worldPreparationCoordinator.run([',
+  'faunaNotBefore=performance.now()+30000',
+  'audioRequiredForEntry:true',
   'meshSelectionStaticIndexedMeshCount:spatialSelectionStats.staticIndexedMeshCount',
   'meshSelectionStaticWorldMatrixFreezeMs:spatialSelectionStats.staticWorldMatrixFreezeMs',
   'meshSelectionDynamicContentRatio:spatialSelectionStats.dynamicContentRatio',
+  'meshSelectionActorBoundsConservativeMeshes:spatialSelectionStats.actorBoundsConservativeMeshes',
   'meshSelectionDynamicSamplesByReason:spatialSelectionStats.dynamicSampleNamesByReason',
   'spatialVegetationMotionPattern=/^(?:mixedForestTree|treeCanopyWindPivot|fallingTree|fallingForestTree)/i',
   'created-after-octree',
@@ -74,11 +90,45 @@ assert.ok(source.includes('if(!onShip&&!playerAirborne&&recoverGroundActor(playe
 assert.ok(source.includes('groundRecovery:{...groundRecoveryDiagnostics'), 'Ground recovery search cost and retry counters must be included in runtime diagnostics.');
 assert.ok(source.includes('function updateWildlife(dt)'), 'Wildlife behavior must remain present.');
 assert.ok(source.includes('function update(dt){'), 'The full game world update must remain present.');
+assert.ok(validator.includes('"const PLAYER_GROUND_NORMAL_REFRESH_INTERVAL_MS=75;"') &&
+  validator.includes('"const PLAYER_GROUND_NORMAL_REFRESH_DISTANCE_SQ=.32*.32;"') &&
+  validator.includes('"playerGroundNormalSampleFrame!==playerGroundNormalUpdateFrame"') &&
+  validator.includes('"const normal=getPlayerGroundNormal(player.root.position.x,player.root.position.z);"') &&
+  validator.includes('or "const normal=refreshPlayerGroundNormal(player.root.position.x,player.root.position.z);" in index_html'),
+  'The release validator must accept the bounded player-ground sampling scheduler and reject the previous per-frame forced refresh.');
+assert.ok(source.includes('const PLAYER_GROUND_NORMAL_REFRESH_INTERVAL_MS=75;') &&
+  source.includes('const PLAYER_GROUND_NORMAL_REFRESH_DISTANCE_SQ=.32*.32;') &&
+  source.includes('function getPlayerGroundNormal(x,z){') && source.includes('playerGroundNormalRequestCount++') && source.includes('reuseRequests:playerGroundNormalReuseCount') &&
+  source.includes('else getPlayerGroundNormal(player.root.position.x,player.root.position.z);') &&
+  source.includes('const normal=getPlayerGroundNormal(player.root.position.x,player.root.position.z);') &&
+  source.includes('playerGroundNormalSampleFrame!==playerGroundNormalUpdateFrame'),
+  'Player slope sampling must be time/distance bounded and reused between refreshes without changing per-frame grounding or collision.');
 assert.ok(source.includes('if(!sameIsland&&!grassStreamPromise)') && source.includes('if(sameIsland){grassSameIslandSkipCount++;return;}') && source.includes('grassStreamBuildCount++'), 'Full-island Quality ground cover must only rebuild when the active island changes, not when the player walks across it.');
+assert.ok(builder.includes("playerGroundNormalSampling:window.__ELSN_PLAYER_GROUND_NORMAL_DIAGNOSTICS__") &&
+  validator.includes('"playerGroundNormalSampling:window.__ELSN_PLAYER_GROUND_NORMAL_DIAGNOSTICS__"'),
+  'The runtime report must expose the bounded ground-normal sampler counters without running a diagnostic scan every frame.');
 assert.ok(builder.includes('qualityGrassDensity'), 'The release must keep its full-density Quality grass field.');
+assert.ok(builder.includes('grassRandomState=0x6d2b79f5') &&
+  builder.includes('const grassRandom=()=>{') &&
+  builder.includes('const grassRand=(min,max)=>min+grassRandom()*(max-min);') &&
+  builder.includes('grassIslandSeed=2166136261') &&
+  builder.includes('grassRandomState=(grassIslandSeed^Math.imul(islandIndex+1,0x9e3779b1))>>>0;') &&
+  builder.includes('grass_function.replace("Math.random()", "grassRandom()")') &&
+  builder.includes('grass_function.replace("rand(", "grassRand(")'),
+  'Vegetation placement must use a stable, versioned per-island PRNG so patrols and before/after captures are reproducible.');
 assert.ok(builder.includes('phase_timing_helpers') && builder.includes('setWorldUpdatePhase(') && builder.includes('getWorldPhaseTimingSnapshot()'), 'The release must time each existing world-update phase.');
 for(const phase of ['environment / island streaming','environment / grass streaming','environment / shadow caster maintenance','environment / settlement integrity','environment / atmosphere','environment / water simulation','environment / wildlife simulation']) assert.ok(builder.includes(phase),'Environment profiling must retain separate measurements: '+phase);
-assert.ok(builder.includes('enemy_ai_lod_marker =') && builder.includes("if(isTouchDevice&&dist>18&&e.state!=='attack'&&e.stun<=0){") && builder.includes('const mobileAiInterval=dist>70?1.0:(dist>36?.45:.20);'), 'Distant touch-device enemies must use distance-based AI cadence while nearby combat remains full-rate.');
+assert.ok(builder.includes('enemy_ai_lod_marker =') &&
+  builder.includes("if(isTouchDevice&&enemyIslandIndex===enemyPlayerIslandIndex&&dist>18&&e.state!=='attack'&&e.stun<=0){") &&
+  builder.includes('enemy_ai_far_cadence = "const mobileAiInterval=dist>70?.25:(dist>36?.12:.0667);"') &&
+  html.includes("const npcAiNow=performance.now();") &&
+  html.includes("const previousAiAt=Number(e.__npcLastAiAt);") &&
+  html.includes("dt=Number.isFinite(previousAiAt)?Math.min(.25,Math.max(enemyAiDt,(npcAiNow-previousAiAt)/1000)):enemyAiDt;") &&
+  html.includes("const mobileAiInterval=dist>70?.25:(dist>36?.12:.0667);") &&
+  html.includes("if(isTouchDevice&&enemyIslandIndex===enemyPlayerIslandIndex&&dist>18&&e.state!=='attack'&&e.stun<=0)") &&
+  html.includes("const ambientUpdateInterval=isTouchDevice?(isConstrainedMobile?1/10:1/30):(isPerformanceMode?1/30:1/60);") &&
+  html.includes("if(ambientUpdateAccumulator>=ambientUpdateInterval){"),
+  'Touch-device enemies on all mobile tiers must use the distance-based 4/8/15 Hz AI schedule, preserve nearby combat and integrate elapsed simulation time.');
 assert.ok(builder.includes("nativeFlightClip.goToFrame(nativeFlightClip.from+(nativeFlightClip.to-nativeFlightClip.from)*.5)") &&
   builder.includes("alignment:{source:'native-Fly-midpoint'") &&
   builder.includes("alignmentDot<.995"), 'Gull orientation must be corrected from the evaluated Fly pose and reject a tilted residual body axis.');
@@ -92,8 +142,8 @@ assert.ok(!builder.includes('actor.computeWorldMatrix(true);const worldAxis=B.Ve
 assert.ok(builder.includes('mapDrawMaxMs') && builder.includes('window.__elSinNombreWaterTelemetrySnapshot=()=>({'), 'The release must measure minimap cost and keep water telemetry lightweight.');
 assert.ok(builder.includes('auditHabitableStructures.discoveryQueue') && builder.includes('evaluateHabitableStructureCached') && builder.includes('habitableAuditLastCacheHits'), 'The structure audit must discover new buildings incrementally and cache unchanged ground proofs.');
 assert.ok(validator.includes('enemyAiRateCapHz:isConstrainedMobile?20:(isTouchDevice?30:60)'), 'Release validation must check the mobile AI budget.');
-assert.ok(validator.includes('reportVersion:\'75\',build:\'{EXPECTED_VERSION}\''), 'Release must carry diagnostic report 74.');
-assert.ok(validator.includes('EXPECTED_VERSION = "0.6.369"'), 'Release validator must target version 0.6.368.');
+assert.ok(validator.includes("EXPECTED_REPORT_VERSION = str(RELEASE_VERSION_CONFIG.get(\"diagnosticReportVersion\", \"\")).strip()"), "Release validator must read the diagnostic schema from release-version.json.");
+assert.ok(validator.includes('EXPECTED_VERSION = str(RELEASE_VERSION_CONFIG.get("gameVersion", "")).strip()'), "Release validator must read the game version from release-version.json.");
 assert.ok(builder.includes("const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&softwareSkinningRenderer)") && builder.includes("skinningMode:useCpuSkinning?'cpu':'gpu'"),
   'Hardware mobile GPUs must use GPU skinning by default; CPU remains explicit diagnostics/software fallback, and the exact path is recorded per animal.');
 assert.ok(builder.includes("forestPlantingStartedAt") && builder.includes("Plantación inicial de bosque") && builder.includes("await new Promise(resolve=>requestAnimationFrame(resolve))"),
@@ -108,7 +158,11 @@ assert.ok(builder.includes('syncNordicWaterReflectionIsland();') && builder.incl
 assert.ok(builder.includes('identity_start_guard_marker') && builder.includes('identityStartupTriggered=false'), 'The preflight identity gate must be idempotent.');
 assert.ok(builder.includes('startup_handoff_marker') &&
   builder.includes("if(!startScreenShown){") && builder.includes("scene.render();") &&
-  builder.includes("Promise.resolve().then(()=>buildSpatialSelectionOctree())") && builder.includes("window.__ELSN_SPATIAL_BUILD_PROMISE__=spatialBuildPromise") && builder.includes("showStartScreen();") && builder.includes("window.__elSinNombreStartupSmoke.worldReady=true;"),
+  builder.includes("await buildSpatialSelectionOctree()") && builder.includes("await scene.whenReadyAsync()") &&
+  builder.includes("window.__ELSN_STARTUP_RESOURCE_GATE__.ready!==true") &&
+  builder.includes("window.__ELSN_WORLD_PREPARATION__.status!=='ready'") &&
+  !builder.includes("window.__ELSN_SPATIAL_BUILD_PROMISE__=spatialBuildPromise") &&
+  builder.includes("showStartScreen();") && builder.includes("window.__elSinNombreStartupSmoke.worldReady=true;"),
   'The startup resource gate must reveal the campaign selector after one verified frame even when the Babylon render-loop callback is throttled.');
 assert.ok(builder.includes("continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:true})"), 'The anonymous identity action must support touch pointer-up as well as click.');
 assert.ok(builder.includes("continueWithNameButton.addEventListener('pointerup',startNamedIdentity,{once:true})"), 'The named identity action must support touch pointer-up as well as click.');
@@ -133,9 +187,22 @@ assert.ok(builder.includes('beachRenderDiagnostics'), 'Beach reports must inspec
 assert.ok(validator.includes('renderDiagnostics:beachRenderDiagnostics'), 'The packaged report must include beach render diagnostics.');
 assert.ok(validator.includes('elapsedUpdateLastMs:Number(beachUpdateLastMs.toFixed(3))'), 'The packaged report must label wall-clock beach duration separately.');
 
-assert.ok(builder.includes('grass_stream_replacement = "if(bestRatio>(onShip?2.0:1.09))currentIsland=-1;"'), 'Destination-island grass prewarm must retain the island during a longer ship approach.');
-assert.ok(builder.includes('const centerX=island.x,centerZ=island.z;') && builder.includes('const radius=safeLandRadius;') && builder.includes('const areaFraction=1;'), 'Quality grass must cover the complete dry-land radius at the original per-area density.');
-assert.ok(builder.includes('grass_recenter_marker = "const sameIsland=currentIsland===grassStreamActiveIslandIndex;\\n  if(!sameIsland&&!grassStreamPromise){') && !builder.includes('grass_recenter_replacement = "const moved=false;"'), 'The builder must preserve island-change-only grass streaming and never restore player-distance regeneration.');
+assert.ok(builder.includes('const grassIslandLimitSquared=onShip?4:1.1881;') &&
+  builder.includes('activeBeachIslandNearestRatioSquared<=grassIslandLimitSquared?activeBeachIslandNearestIndex:-1;') &&
+  html.includes('activeBeachIslandNearestRatioSquared=bestRatioSquared;') &&
+  !builder.includes('grass_stream_marker ='),
+  'Destination-island grass prewarm must reuse the cached nearest island during a longer ship approach.');
+assert.ok(builder.includes('const centerX=Number.isFinite(focusX)?focusX:island.x,centerZ=Number.isFinite(focusZ)?focusZ:island.z;') && builder.includes('const radius=Math.min(92,safeLandRadius);') && builder.includes('const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));'), 'Grass must retain full per-area density and geometry inside a 92 m player-centred patch, streamed instead of loading every island at once.');
+const grassReplacementStart=builder.indexOf('grass_recenter_replacement = """');
+const grassReplacementEnd=builder.indexOf('"""',grassReplacementStart+'grass_recenter_replacement = """'.length);
+const grassReplacementBody=grassReplacementStart>=0&&grassReplacementEnd>grassReplacementStart?builder.slice(grassReplacementStart,grassReplacementEnd):'';
+assert.ok(builder.includes('await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ)') &&
+  grassReplacementBody.includes('needsRecenter=sameIsland&&currentIsland>=0') &&
+  grassReplacementBody.includes('streamActiveIslandGrass(currentIsland,focus.x,focus.z)') &&
+  grassReplacementBody.includes('GRASS_STREAM_RECENTER_DISTANCE*GRASS_STREAM_RECENTER_DISTANCE') &&
+  builder.includes('qualityGrassBatchesByIsland.set(index,stagedGrass.batches)') &&
+  builder.includes('qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)'),
+  'The runtime must keep one detailed active-island patch resident and stage movement/island streaming outside the critical frame path.');
 assert.ok(builder.includes('grass_density_marker = "const qualityGrassDensity=isTouchDevice?(islandIndex===0?8.8:5.8):(islandIndex===0?8.2:5.8);"') && builder.includes('grass_density_replacement = "const qualityGrassDensity=isTouchDevice?(isConstrainedMobile?(islandIndex===0?8.8:5.8):(islandIndex===0?10.4:7.0)):(islandIndex===0?8.8:6.2);"'), 'Flagship Quality must exceed the former grass population while constrained mobile devices retain their prior density.');
 assert.ok(builder.includes('mineableRockPlacementStats') && builder.includes('window.__ELSN_ROCK_PLACEMENT__') && builder.includes('const acceptable=(px,pz)=>') && builder.includes('const placedRock=createRock(x,z);if(placedRock)rocks.push(placedRock);'), 'Mineable rocks must be placed only where trunk and rock clearance tests pass.');
 assert.ok(builder.includes('MineableRockGeometryTemplate') && builder.includes('MineableRockCapGeometryTemplate') && builder.includes('mineableRockGeometryTemplate.createInstance(') && builder.includes('mineableRockCapGeometryTemplate.createInstance(') && builder.includes('window.__ELSN_ROCK_INSTANCING__'), 'Mineable rocks must share two immutable geometry templates and use per-rock instances rather than duplicate vertex buffers.');
@@ -275,6 +342,18 @@ assert.ok(builder.includes('const spatialWorkSliceBudgetMs=isTouchDevice?3.25:5.
   !builder.includes('Array.from(octree.dynamicContent)') &&
   !builder.includes('scene.meshes.slice()'),
   'Spatial classification and static-matrix freezing must be frame-budgeted without large temporary scene-array copies.');
+assert.ok(smoke.includes('maintenance: {') &&
+  smoke.includes('totalMs: runtime.preWorldMaintenanceMs ?? null') &&
+  smoke.includes('phases: runtime.preWorldMaintenanceTimings ?? null') &&
+  smoke.includes('worldPhases: runtime.worldPhaseTimings ?? null'),
+  'The 20-second runtime trace must separate pre-render maintenance and named world phases from Babylon render cost.');
+assert.ok(smoke.includes('spatialSelection: {') &&
+  smoke.includes('octreeMaxBlockCapacity: runtime.meshSelectionOctreeMaxBlockCapacity ?? null') &&
+  smoke.includes('octreeMaxDepth: runtime.meshSelectionOctreeMaxDepth ?? null') &&
+  smoke.includes('staticCandidates: runtime.meshSelectionDynamicFilterStaticCandidates ?? null') &&
+  smoke.includes('dynamicFilterAverageMs: runtime.meshSelectionDynamicFilterAverageMs ?? null') &&
+  smoke.includes('actorBoundsGroupsCulled: runtime.meshSelectionActorBoundsGroupsCulled ?? null'),
+  'The 20-second runtime performance trace must include static-octree candidates, depth, and actor-group culling metrics.');
 assert.ok(builder.includes('meshSelectionBabylonOctreeBuildMs:spatialSelectionStats.babylonOctreeBuildMs') &&
   builder.includes('meshSelectionDynamicClassificationMs:spatialSelectionStats.dynamicClassificationMs'),
   'The report must separate native octree creation time from mesh classification time.');
@@ -283,6 +362,12 @@ assert.ok(builder.includes("renderLoopFallbackTicks:0") &&
   builder.includes("registeredBirds:0") &&
   builder.includes("observerTicks:0"),
   'Mobile telemetry must expose native scene observer activity, engine-loop fallback activity and live gull roster independently.');
+assert.ok(builder.includes("gull_render_fallback_marker = \"const performanceAuditActive=perfAuditScenario!=='sin seleccionar'\"") &&
+  builder.includes('gull_render_fallback_source = perf_render_loop_replacement') &&
+  builder.includes('html.count(gull_render_fallback_source) != 1') &&
+  builder.includes('gull_render_fallback_replacement = """') &&
+  builder.includes('const currentDrawTotal=Number(engine&&engine._drawCalls&&engine._drawCalls.current);'),
+  'The gull watchdog must wrap the exact final instrumented render loop so draw-call sampling and flight recovery both survive release transformation.');
 assert.ok(builder.includes("gull_render_fallback_marker") &&
   builder.includes("lastUpdateRenderLoopTick!==flightAfterRender.renderLoopTicks") &&
   builder.includes("engine-render-loop-fallback") &&
@@ -291,3 +376,31 @@ assert.ok(builder.includes("gull_render_fallback_marker") &&
   builder.includes("wingUpdateErrors:0"),
   'A missing pre-render observer callback must not silently freeze flight when the engine still renders; the same controller must recover once per frame.');
 
+
+
+assert.ok(source.includes('function mergeStaticActorDirectChildrenByMaterial(root,prefix){') &&
+  source.includes('root.getChildMeshes(true)') &&
+  source.includes('mesh.skeleton||mesh.morphTargetManager') &&
+  source.includes('mesh.parent=null') &&
+  source.includes('B.Mesh.MergeMeshes(originals,false,true,undefined,false,false)') &&
+  source.includes('mesh.dispose(false,false)') &&
+  source.includes('merged.parent=root') &&
+  source.includes('merged.material=batch.material'),
+  'Procedural actors must batch rigid direct-child geometry by material while preserving each animated transform hierarchy.');
+assert.ok(source.includes('compactProceduralActorHierarchy(parts.root,\'FallbackViking_\'+name)') &&
+  source.includes('compactProceduralActorHierarchy(root,\'FallbackCivilian_\'+name)') &&
+  source.includes('proceduralActorMerge:{actors:proceduralActorMergeStats.actors') &&
+  source.includes('estimatedDrawCallsSaved:proceduralActorMergeStats.estimatedDrawCallsSaved'),
+  'Both fallback NPC factories must compact their static meshes and expose auditable draw-call savings without merging skinned or animated geometry.');
+
+const patrol = fs.readFileSync('scripts/explorer-patrol.mjs', 'utf8');
+assert.ok(patrol.includes('async function captureSteadyStatePerformance(page, frameCount = 120, timeoutMs = 45000)') &&
+  patrol.includes('engineRenderFrames') && patrol.includes('engineRenderFps') &&
+  patrol.includes('setTimeout(resolve, 50)') && patrol.includes('timedOut: engineRenderFrames < count') &&
+  patrol.includes('report.performance.steadyState = await captureSteadyStatePerformance(page,120,45000)'),
+  'La patrulla debe medir ticks reales del motor con cámara fija y un límite temporal para que la telemetría nunca bloquee la prueba.');
+assert.ok(patrol.includes('staticCandidateCount: finite(selection.dynamicFilterLastStaticCandidates') &&
+  patrol.includes('staticWorldMatricesFrozen: finite(selection.staticWorldMatricesFrozen') &&
+  patrol.includes('actorBoundsGroupsChecked: finite(selection.dynamicFilterLastGroupChecks') &&
+  patrol.includes('actorBoundsGroupsCulled: finite(selection.dynamicFilterLastGroupCulled'),
+  'El informe de rendimiento debe separar el coste del octree estático y la selección por grupos de actores.');

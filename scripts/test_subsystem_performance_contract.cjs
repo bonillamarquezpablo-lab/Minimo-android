@@ -8,12 +8,58 @@ const dialogue=fs.readFileSync('scripts/npc-dialogue-runtime.js','utf8');
 const recorder=fs.readFileSync('scripts/game-session-recorder.js','utf8');
 const validator=fs.readFileSync('scripts/validate_release.py','utf8');
 const gameHtml=fs.readFileSync('index.html','utf8');
+const serviceWorker=fs.readFileSync('sw.js','utf8');
+const populationSource=fs.readFileSync('scripts/npc-population-manager.js','utf8');
+const worldLayoutSource=fs.readFileSync('scripts/world-layout-config.js','utf8');
 const diagnosticsCore=fs.readFileSync('scripts/phase1-diagnostics-core.mjs','utf8');
+const releaseConfig=JSON.parse(fs.readFileSync('release-version.json','utf8'));
 
 assert.ok(builder.includes('map_clock_pattern = r"let last=performance\\.now\\(\\),mapClock=0,progressClock=0,fpsHudTime=0,fpsHudFrames=0;"') &&
   builder.includes('map_clock_replacement = "let last=performance.now(),mapClock=0,progressClock=0,fpsHudTime=0,fpsHudFrames=0;') &&
   builder.includes('lastMapDrawMs=0,mapDrawMaxMs=0,mapDrawSampleCount=0'),
   'Minimap profiling must initialize its timing telemetry without inserting a frame limiter.');
+assert.match(gameHtml,/const mapRefreshInterval=document\.body\.classList\.contains\('map-open'\)\s*\?\s*\.42\s*:\s*\(isTouchDevice\s*\?\s*\.10\s*:\s*\.066\);/,
+  'Collapsed minimap redraw must run at 10 Hz on touch and 15 Hz on desktop rather than rebuilding the canvas at 20 Hz.');
+const nearestResourceStart=gameHtml.indexOf('function nearestResource(){');
+const nearestResourceEnd=gameHtml.indexOf('\n function nearEnemies()',nearestResourceStart);
+const nearestResourceSource=nearestResourceStart>=0&&nearestResourceEnd>nearestResourceStart?gameHtml.slice(nearestResourceStart,nearestResourceEnd):'';
+assert.ok(nearestResourceSource.includes("if(collisionGrid&&typeof collisionCellKey==='function'") &&
+  nearestResourceSource.includes('const stamp=++collisionQueryStamp;') &&
+  nearestResourceSource.includes("if(entry.kind!=='tree'&&entry.kind!=='rock')continue;") &&
+  nearestResourceSource.includes('const x0=Math.floor((px-5)/COLLISION_CELL_SIZE)') &&
+  nearestResourceSource.includes('distanceSquared<bestDistanceSquared'),
+  'Resource interaction must query only nearby spatial-hash cells, preserve the 5 m radius and use squared distances.');
+const grassPlacementStart=gameHtml.indexOf('function grassPlacementBlocked(x,z){');
+const grassPlacementEnd=gameHtml.indexOf('for(let islandIndex=0;islandIndex<land.length;islandIndex++){',grassPlacementStart);
+const grassPlacementSource=grassPlacementStart>=0&&grassPlacementEnd>grassPlacementStart?gameHtml.slice(grassPlacementStart,grassPlacementEnd):'';
+assert.ok(gameHtml.includes("addGrassPlacement('trail',segment,") &&
+  gameHtml.includes("addGrassPlacement('settlement',point,") &&
+  grassPlacementSource.includes("entry.kind==='trail'") &&
+  grassPlacementSource.includes("entry.kind==='settlement'") &&
+  !grassPlacementSource.includes('isVegetationTrailClearance(x,z,1.35)') &&
+  !grassPlacementSource.includes('settlements.some('),
+  'Grass placement must use the existing spatial grid for trail and settlement clearances without rescanning every path or settlement for each candidate.');
+const grassGroundStart=gameHtml.indexOf('const grassGroundSample=(x,z)=>{');
+const grassGroundEnd=gameHtml.indexOf('const tryPlaceGrass=',grassGroundStart);
+const grassGroundSource=grassGroundStart>=0&&grassGroundEnd>grassGroundStart?gameHtml.slice(grassGroundStart,grassGroundEnd):'';
+assert.ok(grassGroundSource.includes('slopeX*slopeX+slopeZ*slopeZ>.82*.82') &&
+  grassGroundSource.includes('surfaceSlopeX*surfaceSlopeX+surfaceSlopeZ*surfaceSlopeZ>.82*.82') &&
+  !grassGroundSource.includes('Math.hypot(') &&
+  !grassPlacementSource.includes('Math.hypot('),
+  'Grass candidate validation must use squared distances for slope and obstacle radii instead of repeated square roots.');
+
+assert.ok(gameHtml.includes('activeBeachIslandScanAt=-Infinity') &&
+  gameHtml.includes('now-activeBeachIslandScanAt<100&&moveX*moveX+moveZ*moveZ<4') &&
+  gameHtml.includes('bestRatioSquared>boundary*boundary'),
+  'Active coast selection must reuse its spatial result between nearby frames and still rescan on movement, time or ship/land transitions.');
+assert.ok(gameHtml.includes('activeBeachIslandNearestIndex=-1,activeBeachIslandNearestRatioSquared=Infinity') &&
+  gameHtml.includes('activeBeachIslandNearestIndex=nextIndex;') &&
+  builder.includes('grass_current_island_marker') &&
+  builder.includes('syncActiveBeachIsland();') &&
+  builder.includes('const grassIslandLimitSquared=onShip?4:1.1881;') &&
+  builder.includes('activeBeachIslandNearestRatioSquared<=grassIslandLimitSquared?activeBeachIslandNearestIndex:-1') &&
+  !builder.includes('grass_stream_marker ='),
+  'Grass visibility must reuse the cached nearest island while preserving the 2-radius ship approach preload without a second full island scan.');
 
 for(const marker of [
   'worldPhaseTimingStats=Object.create(null)',
@@ -206,5 +252,62 @@ assert.ok(waterGpuShaderBlock.includes('nwS3Squared')&&waterGpuShaderBlock.inclu
   'Water crest powers must be reused for height, normal derivatives and vertex-color crest highlights.');
 
 
+assert.ok(populationSource.includes('function createPopulationManager') &&
+  populationSource.includes('queryRadius(x,z,radius,filter={})') &&
+  populationSource.includes('function shouldRun') &&
+  populationSource.includes('cellSizeMeters:cellSize'),
+  'The NPC population manager must provide stable zones, spatial-cell queries and independent scheduling lanes.');
+assert.ok(worldLayoutSource.includes("expanded:Object.freeze({spacingScale:1.6,islandRadiusScale:1.45,oceanWidth:1900") &&
+  worldLayoutSource.includes('minShorelineGap') &&
+  worldLayoutSource.includes('oceanBorderMeters') &&
+  gameHtml.includes("createWorldLayout(WORLD_LAYOUT_PROFILE)") &&
+  gameHtml.includes("const WORLD_LAYOUT_PROFILE=requestedWorldProfile==='expanded'?'expanded':'base'") &&
+  gameHtml.includes('window.__ELSN_WORLD_LAYOUT_SNAPSHOT__') &&
+  gameHtml.includes('width:WORLD_LAYOUT.oceanWidth,height:WORLD_LAYOUT.oceanWidth') &&
+  gameHtml.includes('WORLD_LAYOUT.navigationBounds') &&
+  gameHtml.includes('WORLD_LAYOUT.islandRadiusScale') &&
+  gameHtml.includes('maxMapX=Math.max(...land.map'),
+  'The 13-island layout must be centralized, expose a tested expanded profile and drive ocean size, vessel bounds, village anchors and overview-map scaling without activating expansion prematurely.');
+assert.ok(builder.includes('npc-population-manager.js') &&
+  gameHtml.includes('./scripts/npc-population-manager.js?v=__GAME_VERSION__') &&
+  serviceWorker.includes('./scripts/npc-population-manager.js?v=__GAME_VERSION__') &&
+  gameHtml.includes('./scripts/world-layout-config.js?v=__GAME_VERSION__') &&
+  serviceWorker.includes('./scripts/world-layout-config.js?v=__GAME_VERSION__') &&
+  serviceWorker.includes('./scripts/npc-village-brain-core.js?v=__GAME_VERSION__') &&
+  serviceWorker.includes('el-sin-nombre-shell-__GAME_VERSION__-__SHELL_CACHE_REVISION__') &&
+  typeof releaseConfig.gameVersion==='string' && releaseConfig.gameVersion.split('.').length===3 && releaseConfig.gameVersion.split('.').every(part=>Number.isInteger(Number(part))),
+  'The NPC population runtime must be loaded and cached under the single canonical game version from release-version.json.');
+assert.ok(gameHtml.includes("const npcAiNow=performance.now();") &&
+  gameHtml.includes("syncNpcPopulationRosters(npcAiNow)") &&
+  gameHtml.includes("if(isTouchDevice&&enemyIslandIndex===enemyPlayerIslandIndex&&dist>18&&e.state!=='attack'&&e.stun<=0)") &&
+  gameHtml.includes("const mobileAiInterval=dist>70?.25:(dist>36?.12:.0667);") &&
+  gameHtml.includes("const previousAiAt=Number(e.__npcLastAiAt);") &&
+  gameHtml.includes("dt=Number.isFinite(previousAiAt)?Math.min(.25,Math.max(enemyAiDt,(npcAiNow-previousAiAt)/1000)):enemyAiDt;"),
+  'Touch-device enemy AI must be staggered by distance on flagship and constrained phones, share one timing sample per pass, preserve immediate nearby combat, and integrate elapsed simulation time.');
+assert.ok(builder.includes('enemy_ai_far_cadence = "const mobileAiInterval=dist>70?.25:(dist>36?.12:.0667);"') &&
+  builder.includes('enemy_ai_lod_marker = "if(isTouchDevice&&enemyIslandIndex===enemyPlayerIslandIndex&&dist>18'),
+  'The production packager must preserve the touch-device enemy AI budgets instead of restoring the constrained-only gate or slower legacy cadence.');
+
+assert.ok(builder.includes("meshSelectionActorBoundsConservativeGroups:spatialSelectionStats.actorBoundsConservativeGroups") &&
+  builder.includes("meshSelectionActorBoundsConservativeMeshes:spatialSelectionStats.actorBoundsConservativeMeshes") &&
+  recorder.includes("meshSelectionActorBoundsConservativeMeshes: number(runtime.meshSelectionActorBoundsConservativeMeshes)") &&
+  validator.includes('"meshSelectionActorBoundsConservativeMeshes:spatialSelectionStats.actorBoundsConservativeMeshes"'),
+  'The performance report must preserve measured conservative actor and vegetation culling group counts.');
+assert.ok(gameHtml.includes("const ambientUpdateInterval=isTouchDevice?(isConstrainedMobile?1/10:1/30):(isPerformanceMode?1/30:1/60);") &&
+  gameHtml.includes("if(ambientUpdateAccumulator>=ambientUpdateInterval){"),
+  'Ambient NPC, companion and bird maintenance must use a bounded 30 Hz schedule on touch devices while desktop cadence and native scene rendering remain unchanged.');
+assert.ok(validator.includes('"const ambientUpdateInterval=isTouchDevice?(isConstrainedMobile?1/10:1/30):(isPerformanceMode?1/30:1/60);"') &&
+  validator.includes('"if(ambientUpdateAccumulator>=ambientUpdateInterval){"'),
+  'The release validator must enforce the same ambient 30 Hz mobile schedule as the runtime source.');
+assert.ok(gameHtml.includes("npcPopulationManager.queryRadius(oldX,oldZ,8,{kind:'enemy',islandIndex})") &&
+  gameHtml.includes("npcPopulationManager.shouldRun(entity,'visual',now,interval,tier<previousTier)") &&
+  gameHtml.includes("npcPopulationManager.shouldRun(e,'ai',npcAiNow,mobileAiInterval*1000,false)") &&
+  gameHtml.includes("npcPopulationManager.aiIntervalMs(e)") &&
+  gameHtml.includes("npcPopulationManager.shouldRun(e,'remote-island-ai',npcAiNow,interval,false)") &&
+  gameHtml.includes('window.__ELSN_WORLD_LAYOUT_SNAPSHOT__') &&
+  gameHtml.includes("enemyIslandIndex!==enemyPlayerIslandIndex") &&
+  gameHtml.includes("e.__npcTestRouteActive!==true") &&
+  gameHtml.includes('window.__ELSN_NPC_POPULATION_SNAPSHOT__'),
+  'The game runtime must use local threat queries, staggered visuals, staggered constrained-device AI and low-cost remote-island maintenance while preserving combat and active test routes.');
 assert.ok(diagnosticsCore.includes('preWorldMaintenanceMs'),'Phase 1 diagnostics must retain pre-world maintenance CPU cost.');
 console.log('SUBSYSTEM PERFORMANCE CONTRACT: PASS (world phases, pre-world maintenance, atmosphere, hearths, wildlife, NPC dialogue, CPU and GPU timing).');

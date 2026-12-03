@@ -11,7 +11,7 @@ assert.ok(start>=0&&ready>start,'La barrera de carga debe preceder a startupAsse
 const barrier=html.slice(start,ready);
 
 // Both the versioned HTML entry and the unversioned runtime request must survive an offline restart.
-assert.ok(sw.includes('"./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7"') &&
+assert.ok(sw.includes('"./scripts/npc-village-brain-core.js?v=__GAME_VERSION__"') &&
   sw.includes('"./scripts/npc-village-brain-core.js"'),
   'The NPC brain module must be cached under both observed request URLs for offline boot.');
 assert.ok(sw.includes('"./scripts/npc-dialogue-core.js"') &&
@@ -89,13 +89,13 @@ assert.match(html,/pending\.then\(result=>\{if\(timedOut\)disposeLateGlbResult\(
   'Timed-out SceneLoader imports must be disposed if Babylon resolves them late.');
 const readyFlag=html.indexOf('startupAssetsReady=true;');
 const deferredFaunaSchedule=html.indexOf('requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna));');
-assert.ok(readyFlag>=0&&deferredFaunaSchedule>readyFlag&&
-  html.includes("window.__elSinNombreBackgroundModelTasks.fauna=isPerformanceMode?'disabled-performance':'queued-after-entry'")&&
-  html.includes("try{await loadWildlifeModels();}")&&
-  html.includes("try{await loadRiggedCoastalGulls();}")&&
-  html.indexOf("await loadWildlifeModels();")<html.indexOf("await loadRiggedCoastalGulls();")&&
-  !barrier.includes('loadWildlifeModels()')&&!barrier.includes('loadRiggedCoastalGulls()'),
-  'Complete wildlife and gull content must be queued after startupAssetsReady, never awaited by the playable-entry barrier.');
+assert.ok(builder.includes('fauna_schedule_replacement = """  const faunaNotBefore=performance.now()+30000;') &&
+  builder.includes("fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks") &&
+  builder.includes("budget.frameMs<=19.23&&budget.renderCpuMs<=14") &&
+  builder.includes("now-faunaStableSince<8000") &&
+  !builder.includes("id:'fauna',label:'Fauna terrestre y gaviotas',enabled:true") &&
+  readyFlag>=0&&deferredFaunaSchedule>readyFlag,
+  'La fauna y las cinco gaviotas deben conservarse, pero cargarse después de worldReady, con 30 s de espera y 8 s de presupuesto estable.');
 
  
 // 0.6.368: test build-time transformations because the generated HUD/scheduler are injected by build_site.py.
@@ -108,14 +108,13 @@ assert.ok(builder.includes("startupProgressPanel=document.getElementById('elsnSt
   'The startup HUD must be removed synchronously when gameplay begins.');
 assert.ok(builder.includes("body.game-running #elsnStartupProgressPanel{display:none!important;visibility:hidden!important;opacity:0!important}"),
   'The startup HUD must remain hidden throughout gameplay.');
-for(const marker of [
-  'const activeFor=performance.now()-startupTimeline.gameStartedAt;',
-  'if(activeFor<30000)',
-  'if(fps>=52)',
-  'now-optionalFaunaStableSince<8000',
-  'if(fps<48||(deadline&&deadline.didTimeout&&fps<52))',
-  "const automatedStartup=params.has('test')||params.has('playertest')"
-]) assert.ok(builder.includes(marker),'Missing post-entry performance guard: '+marker);
+assert.ok(builder.includes('fauna_schedule_replacement = """  const faunaNotBefore=performance.now()+30000;') &&
+  builder.includes("await startupAudioPreload") &&
+  builder.includes("await startupMusicPreload") &&
+  builder.includes("await buildSpatialSelectionOctree()") &&
+  builder.includes("await scene.whenReadyAsync()") &&
+  !builder.includes("id:'fauna',label:'Fauna terrestre y gaviotas',enabled:true"),
+  'La fauna se difiere para proteger los FPS; audio, índice espacial y shaders conservan sus validaciones actuales.');
 
  
 // 0.6.369: heavy world construction must yield instead of monopolizing the main thread.
@@ -130,18 +129,21 @@ for(const marker of [
   'tree_push_replacement = "const plantedTree=createTree(x,z,rand(.78,1.12));if(plantedTree)trees.push(plantedTree);if(performance.now()-forestPlantSliceStartedAt.value>=5.5)',
   'if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await new Promise(resolve=>requestAnimationFrame(resolve));forestPlantSliceStartedAt.value=performance.now();}',
 ]) assert.ok(builder.includes(marker),'Missing frame-budgeted world-generation transform: '+marker);
-assert.ok(builder.includes('Fauna ambiental opcional: index.html ya la programa después de worldReady.')&&
-  builder.includes("fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks"),
-  'The release builder must preserve deferred fauna scheduling and report it as optional at entry.');
-assert.ok(!builder.includes("startupResourceSnapshot.fauna.requested!==3")&&
-  !builder.includes("startupResourceSnapshot.fauna.loadedGulls!==5"),
-  'The final resource gate must not turn optional fauna imports back into a blocking startup dependency.');
+assert.ok(builder.includes("fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks") &&
+  builder.includes("faunaNotBefore=performance.now()+30000") &&
+  builder.includes("window.__ELSN_FRAME_BUDGET__") &&
+  !builder.includes("fauna y gaviotas incompletas antes de entrar") &&
+  !builder.includes("id:'fauna',label:'Fauna terrestre y gaviotas',enabled:true"),
+  'La barrera final no debe bloquear worldReady por fauna; los tres animales y cinco gaviotas se cargan después con presupuesto estable.');
 assert.ok(builder.includes('wildlife_spawn_count_replacement = "const animalCount=idx===0?3:0;"'),
   'Performance must keep the same three terrestrial animal instances.');
-assert.ok(builder.includes("fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks")&&
-  !builder.includes("startupResourceSnapshot.fauna.requested!==3")&&
-  !builder.includes("startupResourceSnapshot.fauna.loadedGulls!==5"),
-  'The generated readiness report must expose deferred fauna without making it a startup requirement.');
+assert.ok(builder.includes("worldPreparationCoordinator.run([") &&
+  !builder.includes("id:'fauna',label:'Fauna terrestre y gaviotas',enabled:true") &&
+  builder.includes("id:'spatial-index'") &&
+  builder.includes("id:'all-scene-readiness'") &&
+  builder.includes("audioRequiredForEntry:true") &&
+  builder.includes("spatialOctreeExclusionComplete!==true"),
+  'El informe y los pasos secuenciales deben exponer la evidencia de preparación integral, octree y audio obligatorio.');
 assert.match(html,/No se pudo identificar un roster obligatorio de guardianes y aldeanos/);
 assert.doesNotMatch(html,/cached=await readVikingFromBrowser\(\)/,'El GLB oficial del protagonista no debe duplicarse en IndexedDB.');
 assert.match(html,/async function saveCivilianHumanCache\(blob\)[\s\S]*?caches\.open\(VIKING_WEB_CACHE\)/,'El GLB civil debe usar Cache API y no duplicarse en IndexedDB.');
@@ -156,13 +158,20 @@ assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromis
 // Keep the constrained-device budgets and Quality grass behavior.
 assert.match(html,/const lowMemoryNpcBudget=!!\(isUltraLowEndMobile\|\|isGalaxyA12LowEndMobile\|\|isGalaxyA12NachoPerformance\)/);
 assert.match(html,/await createRealGrass\(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ\)/);
+assert.ok(builder.includes("await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ)") &&
+  builder.includes("grassReadyForActiveIsland") &&
+  builder.includes("streamActiveIslandGrass(currentIsland,focus.x,focus.z)") &&
+  builder.includes("GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46") &&
+  builder.includes("qualityGrassBatchesByIsland.set(index,stagedGrass.batches)") &&
+  builder.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)") &&
+  builder.includes("faunaNotBefore=performance.now()+30000") && builder.includes("window.__ELSN_FRAME_BUDGET__"),
+  'El paquete conserva hierba de máxima densidad en el parche activo y transmite/recentra el resto por lotes; fauna y NPC siguen validados.');
 assert.match(html,/console\.info\('Hierba desactivada en modo Rendimiento\.'/);
 assert.match(html,/const animalCount=isPerformanceMode\?0:\(idx===0\?3:0\)/);
-assert.ok(deferredFaunaSchedule>readyFlag&&
-  html.includes("try{await loadWildlifeModels();}")&&
-  html.includes("try{await loadRiggedCoastalGulls();}")&&
-  html.indexOf("await loadWildlifeModels();")<html.indexOf("await loadRiggedCoastalGulls();"),
-  'The complete terrestrial roster must load before the gull container, only after campaign readiness.');
+assert.ok(builder.includes('fauna_schedule_replacement = """  const scheduleOptionalFauna=()=>{};"""') &&
+  builder.indexOf("await loadWildlifeModels();")<builder.indexOf("await loadRiggedCoastalGulls();") &&
+  builder.indexOf("await loadRiggedCoastalGulls();")<builder.indexOf("startupAssetsReady=true;"),
+  'La fauna terrestre y las cinco gaviotas deben terminar de cargarse durante la pantalla de carga, antes de worldReady.');
 assert.ok(!html.includes('CoastalGull_'),'Procedural gull stand-ins must not be displayed.');
 
 // Music remains HTMLAudio; effects use the Web Audio context only after unlock.
@@ -173,11 +182,12 @@ assert.doesNotMatch(html,/rel="preload" as="audio"/,'Music must not be preloaded
 assert.match(html,/let startupAudioPreload=NorseAudio\.preloadAll\(new URLSearchParams\(window\.location\.search\)\.get\('test'\)==='1'\?30000:6500\)/);
 assert.ok(builder.includes('startupAudioPreload.then(async result=>{') &&
   builder.includes('result=await NorseAudio.preloadAll(30000)') &&
-  builder.includes('publishStartupAudioReadiness()'),
-  'Sound effects must retry asynchronously and publish their eventual readiness.');
-assert.ok(builder.includes('audioRequiredForEntry:false') &&
-  !builder.includes('audioPreloadResult=await startupAudioPreload'),
-  'Sound effects and music must not block the playable scene.');
+  builder.includes('publishStartupAudioReadiness()') &&
+  builder.includes('await startupAudioPreload') &&
+  builder.includes('await startupMusicPreload') &&
+  builder.includes('audioRequiredForEntry:true') &&
+  builder.includes("startupResourceFailures.push('efectos de sonido')"),
+  'La disponibilidad real de efectos y música debe bloquear el handoff y fallar de forma visible si no se completa.');
 assert.match(html,/Math\.min\(30000,Number\(maxWaitMs\)\|\|6000\)/,
   'The patrol-only audio preload budget may increase, but normal gameplay must retain its 6500 ms argument.');
 assert.doesNotMatch(html,/decodeAudioData\([^)]*menu|decodeAudioData\([^)]*gameplay/i);
@@ -244,7 +254,7 @@ assert.match(sw,/contentType\.includes\("text\/html"\)/);
   sw.slice(offlineShellAssetRoute,genericAssetsRoute).includes('url.pathname.endsWith("/assets/textures/sand-roughness.jpg")') &&
   sw.slice(offlineShellAssetRoute,genericAssetsRoute).includes('url.pathname.endsWith("/assets/environmentSpecular.env")'),
   'El manifiesto y las dos bandas sonoras deben servirse desde SHELL_CACHE antes de la ruta genérica de assets.');
- assert.ok(sw.includes('./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7')&&sw.includes('url.pathname.endsWith("/scripts/npc-village-brain-core.js")')&&
+ assert.ok(sw.includes('./scripts/npc-village-brain-core.js?v=__GAME_VERSION__')&&sw.includes('url.pathname.endsWith("/scripts/npc-village-brain-core.js")')&&
   sw.includes('url.pathname.endsWith("/scripts/npc-dialogue-core.js")')&&
   sw.includes('url.pathname.endsWith("/scripts/npc-dialogue-runtime.js")')&&
   sw.includes('url.pathname.endsWith("/scripts/npc-dialogue.css")'),

@@ -12,8 +12,22 @@ const npcRuntime=fs.readFileSync('scripts/npc-agent-runtime.js','utf8');
 const dialogueRuntime=fs.readFileSync('scripts/npc-dialogue-runtime.js','utf8');
 const deployWorkflow=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8');
 
-const expectedVersion=validator.split('EXPECTED_VERSION = "')[1]?.split('"')[0];
-assert.ok(buildSite.includes('scene.createOrUpdateSelectionOctree(64,3)'),"The Quality build must use Babylon spatial selection for the high-mesh-count scene.");
+const releaseConfig=JSON.parse(fs.readFileSync('release-version.json','utf8'));
+const expectedVersion=releaseConfig.gameVersion;
+const expectedReportVersion=String(releaseConfig.diagnosticReportVersion);
+const expectedBabylonVersion=releaseConfig.babylonVersion;
+assert.ok(typeof expectedBabylonVersion==='string' && expectedBabylonVersion.split('.').length===3 && expectedBabylonVersion.split('.').every(part=>Number.isInteger(Number(part))) &&
+  buildSite.includes('BABYLON_VERSION = str(RELEASE_VERSION_CONFIG.get("babylonVersion", "")).strip()') &&
+  indexHtml.includes("version:'__BABYLON_VERSION__'") &&
+  indexHtml.includes('https://cdn.babylonjs.com/v__BABYLON_VERSION__/babylon.js') &&
+  indexHtml.includes('https://cdn.jsdelivr.net/npm/babylonjs@__BABYLON_VERSION__/babylon.js') &&
+  indexHtml.includes('https://cdn.babylonjs.com/v__BABYLON_VERSION__/loaders/babylonjs.loaders.min.js') &&
+  indexHtml.includes('https://cdn.jsdelivr.net/npm/babylonjs-loaders@__BABYLON_VERSION__/babylonjs.loaders.min.js') &&
+  !indexHtml.includes('7.54.3') &&
+  validator.includes('EXPECTED_BABYLON_VERSION') &&
+  validator.includes('engine_manifest.get("version") != EXPECTED_BABYLON_VERSION'),
+  "All runtime fallback mirrors, persistent engine-cache metadata and generated engine manifest must derive the matching Babylon version from the release registry.");
+assert.ok(buildSite.includes('const spatialOctreeMaxBlockCapacity=32,spatialOctreeMaxDepth=5;') && buildSite.includes('scene.createOrUpdateSelectionOctree(spatialOctreeMaxBlockCapacity,spatialOctreeMaxDepth)'),"The Quality build must use Babylon spatial selection for the high-mesh-count scene.");
 assert.ok(buildSite.includes('scene.onNewMeshAddedObservable.add') && buildSite.includes('scene.onMeshRemovedObservable.add'),"Meshes created or disposed after the octree build must stay correctly tracked.");
 assert.ok(buildSite.includes("GroundSplashParticleBatch")&&buildSite.includes("mesh.alwaysSelectAsActiveMesh=true"),"The thin-instance splash pool must be classified as a dynamic effect and retained in the render list.");
 assert.ok(buildSite.includes("particle.size=wet?rand(.12,.18)")&&buildSite.includes("particle.life=particle.maxLife=wet?rand(.72,1.02)"),"The existing splash particles must become visible without increasing their count.");
@@ -23,12 +37,24 @@ assert.ok(buildSite.includes('meshSelectionDynamicContentRatio:spatialSelectionS
 assert.ok(buildSite.includes("spatialVegetationMotionPattern=/^(?:mixedForestTree|treeCanopyWindPivot|fallingTree|fallingForestTree)/i"),"The complete wind-animated forest root, canopy and felled trees must remain dynamic; static foliage and scenery remain spatially indexed.");
 assert.ok(buildSite.includes("created-after-octree") && buildSite.includes("octree-initial-dynamic"),"New meshes and Babylon initial dynamic entries must be tracked.");
 assert.ok(indexHtml.includes("addSpatialDynamicMesh(mesh,'falling-tree',true)"),"Felled trees must be transferred to dynamic octree selection before falling.");
-assert.ok(buildSite.includes('Promise.resolve().then(()=>buildSpatialSelectionOctree())') && buildSite.includes('window.__ELSN_SPATIAL_BUILD_PROMISE__=spatialBuildPromise'),"The spatial index must be scheduled in the background before the campaign selector is shown, without blocking it.");
+assert.ok(buildSite.includes("worldPreparationCoordinator.run([") &&
+  !buildSite.includes("id:'fauna'") && buildSite.includes("id:'spatial-index'") &&
+  buildSite.includes("id:'all-scene-readiness'") &&
+  buildSite.includes("await startupAudioPreload") &&
+  buildSite.includes("await startupMusicPreload") &&
+  buildSite.includes("await buildSpatialSelectionOctree()") &&
+  buildSite.includes("await scene.whenReadyAsync()") &&
+  buildSite.includes("audioRequiredForEntry:true") &&
+  buildSite.includes("fauna:{required:false") &&
+  !buildSite.includes("Promise.resolve().then(()=>buildSpatialSelectionOctree())") &&
+  !buildSite.includes("window.__ELSN_SPATIAL_BUILD_PROMISE__=spatialBuildPromise"),
+  "The startup coordinator must finish audio, spatial indexing and scene readiness; ambient fauna is frame-budgeted after worldReady.");
 assert.ok(buildSite.includes("window.__ELSN_STARTUP_HANDOFF__={phase:'entered'") &&
-  buildSite.includes("phase='spatial-index-background'") && buildSite.includes("phase='reveal-selector'") &&
-  buildSite.includes("phase='world-ready'") &&
+  buildSite.includes("phase='reveal-selector'") && buildSite.includes("phase='world-ready'") &&
+  buildSite.includes("window.__ELSN_STARTUP_RESOURCE_GATE__.ready!==true") &&
+  buildSite.includes("window.__ELSN_WORLD_PREPARATION__.status!=='ready'") &&
   buildSite.includes("window.__ELSN_SPATIAL_BUILD_PROGRESS__"),
-  "Startup diagnostics must distinguish resource completion, spatial indexing and selector handoff.");
+  "Startup diagnostics and the handoff must be guarded by completed world preparation.");
 
 const startupCoastWarmupStart=buildSite.indexOf('startup_coast_warmup_code = """');
 const startupCoastWarmupEnd=buildSite.indexOf('if html.count(fauna_scene_marker)',startupCoastWarmupStart);
@@ -60,20 +86,26 @@ assert.ok(buildSite.includes('html = html.replace(fauna_scene_marker, startup_co
 const coastInsertionAt=buildSite.indexOf("html = html.replace(fauna_scene_marker, startup_coast_warmup_code");
 const worldReadyAt=indexHtml.indexOf("window.__elSinNombreStartupSmoke.worldReady=true;");
 const faunaScheduleAt=indexHtml.indexOf("requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna));");
-assert.ok(coastInsertionAt>=0&&worldReadyAt>=0&&faunaScheduleAt>worldReadyAt,
-  "The coast prewarm must remain before scene readiness, while ambient fauna is scheduled only after worldReady.");
+assert.ok(coastInsertionAt>=0&&worldReadyAt>=0&&faunaScheduleAt>worldReadyAt &&
+  buildSite.includes('fauna_schedule_replacement = """  const faunaNotBefore=performance.now()+30000;') &&
+  indexHtml.includes("await loadWildlifeModels();") && indexHtml.includes("await loadRiggedCoastalGulls();") &&
+  indexHtml.includes("window.__ELSN_FRAME_BUDGET__"),
+  "Fauna and gull GLBs must remain intact but load only after worldReady and stable frame headroom.");
 assert.ok(buildSite.includes("coast:window.__ELSN_INITIAL_COAST_WARMUP__||null")&&
   buildSite.includes("!['ready','degraded','degraded-timeout'].includes(startupResourceSnapshot.coast.status)"),
   "The startup gate must accept a reported degraded coast after the 8-second recovery deadline.");
 
 
-const sourceVersion="0.6.274";
+const sourceVersion="__GAME_VERSION__";
 const htmlVersion=indexHtml.split('name="el-sin-nombre-build" content="')[1]?.split('"')[0];
 const titleVersion=indexHtml.split('Capítulo I: Un hombre sin tierra · ')[1]?.split('<')[0];
-const buildVersion=buildSite.split('USER_AGENT = "EL-SIN-NOMBRE-WebBuild/')[1]?.split(' ')[0];
 const shellVersion=serviceWorker.split('const SHELL_CACHE = "el-sin-nombre-shell-')[1]?.split('"')[0];
 
-assert.equal(expectedVersion,"0.6.369","The release validator must target the packaged 0.6.369 release.");
+assert.equal(expectedVersion,releaseConfig.gameVersion,"The release validator must use the canonical release registry.");
+assert.equal(expectedReportVersion,String(releaseConfig.diagnosticReportVersion),"The report schema must use the canonical release registry.");
+assert.ok(buildSite.includes('USER_AGENT = f"EL-SIN-NOMBRE-WebBuild/{GAME_VERSION}'),"Build downloads must identify the canonical version.");
+assert.ok(indexHtml.includes("reportVersion:'__DIAGNOSTIC_REPORT_VERSION__',build:'__GAME_VERSION__'"),"The game report must use both canonical version tokens.");
+assert.ok(serviceWorker.includes("const GAME_RELEASE_VERSION = SHELL_CACHE.match") && serviceWorker.includes("buildVersion === GAME_RELEASE_VERSION") && serviceWorker.includes("footerVersion === GAME_RELEASE_VERSION") && serviceWorker.includes("runtimeVersion === GAME_RELEASE_VERSION"), "The PWA must reject stale or mixed-version HTML/runtime shells.");
 assert.ok(indexHtml.includes("meshes.forEach(mesh=>{mesh.isPickable=false;mesh.receiveShadows=true;mesh.alwaysSelectAsActiveMesh=!!(mesh.skeleton||Number(mesh.numBoneInfluencers)>0);});"),
   "The published HTML must preserve frustum bypass on skinned fauna meshes after all setup passes.");
 assert.ok(buildSite.includes("mature-scots-pine-tree.glb") &&
@@ -117,8 +149,14 @@ assert.ok(buildSite.includes('weapon_parent_marker') && buildSite.includes('real
   'The equipped club must stay under the moving player model hierarchy rather than a detached world-space anchor.');
 assert.ok(indexHtml.includes('function hideFactionBadge(parts)') && indexHtml.includes('hideFactionBadge(e.parts)') && indexHtml.includes('hideFactionBadge(fallen.parts)'),
   'Faction markers and health overlays must be cleaned when a guard dies or its corpse is retired.');
-assert.ok(indexHtml.includes('if(!sameIsland&&!grassStreamPromise)') && indexHtml.includes('if(sameIsland){grassSameIslandSkipCount++;return;}') && indexHtml.includes('grassStreamBuildCount++'),
-  'Full-island Quality grass must not rebuild on same-island player movement.');
+assert.ok(indexHtml.includes('if(!sameIsland&&!grassStreamPromise)') &&
+  indexHtml.includes('if(sameIsland){grassSameIslandSkipCount++;return;}') &&
+  indexHtml.includes('grassStreamBuildCount++') &&
+  buildSite.includes('needsRecenter=sameIsland&&currentIsland>=0') &&
+  buildSite.includes('if(sameIsland&&(index<0||centerDx*centerDx+centerDz*centerDz<recenterDistanceSquared))') &&
+  buildSite.includes('GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;') &&
+  buildSite.includes('qualityGrassBatchesByIsland.set(index,stagedGrass.batches)'),
+  'Grass must preserve the original source hooks and compile them into a staged active-island streaming/recentering system.');
 const npcDialogueRuntime=fs.readFileSync('scripts/npc-dialogue-runtime.js','utf8');
 assert.ok(buildSite.includes('occluders:trees,naturalOccluders:naturalShrubs'),"The dialogue bridge must supply tree and shrub occluders.");
 assert.ok(npcDialogueRuntime.includes('BABYLON.MeshBuilder.CreatePlane') &&
@@ -137,22 +175,26 @@ assert.ok(npcDialogueRuntime.includes('function positionTick()') &&
   npcDialogueRuntime.includes('if(!lastActive||!slots.some(slot=>slot.current)'),
   "Dialogue maintenance must run on a bounded timer only while a conversation is active.");
 
-for(const [source,version] of Object.entries({sourceHtml:htmlVersion,sourceTitle:titleVersion,sourceBuildUserAgent:buildVersion})) {
-  assert.equal(version,sourceVersion,`The source ${source} must remain the 0.6.274 input that build_site upgrades deterministically.`);
+for(const [source,version] of Object.entries({sourceHtml:htmlVersion,sourceTitle:titleVersion})) {
+  assert.equal(version,sourceVersion,`The source ${source} must use the canonical version token rather than a duplicated literal.`);
 }
-assert.ok(shellVersion===expectedVersion||shellVersion.startsWith(expectedVersion+"-"),"The service-worker cache must be synchronized with the packaged release while allowing cache-only revisions.");
-assert.ok(serviceWorker.includes('"./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7"') &&
-  buildSite.includes('npc-village-brain-core.js?v=0.6.356-npcbrain7'),
-  "The NPC brain must use the same versioned URL in the generated page and the service-worker shell cache.");
-assert.ok(indexHtml.includes('<script src="./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7"></script>'),
-  "The village brain must load synchronously before the inline game bootstrap and use the service-worker cache URL.");
+assert.equal(shellVersion,"__GAME_VERSION__-__SHELL_CACHE_REVISION__","The source service worker must use canonical version tokens.");
+for(const moduleName of ['npc-village-brain-core.js','npc-population-manager.js','world-layout-config.js']){
+  const versionedUrl='./scripts/'+moduleName+'?v=__GAME_VERSION__';
+  assert.ok(indexHtml.includes(versionedUrl)&&serviceWorker.includes('"'+versionedUrl+'"'),
+    'The '+moduleName+' module URL must use the canonical game version in both HTML and offline precache.');
+}
+assert.ok(indexHtml.includes('<script src="./scripts/npc-village-brain-core.js?v=__GAME_VERSION__"></script>'),
+  "The village brain must load synchronously before the inline game bootstrap and use the canonical-version cache URL.");
+assert.ok(!indexHtml.includes('v=0.7.0-') && !serviceWorker.includes('v=0.7.0-') &&
+  !serviceWorker.includes('v=0.6.356-npcbrain7'),
+  "No internal module URL may advertise a separate or obsolete game version.");
 assert.ok(indexHtml.includes("brainState:window.ELSN_NPC_VILLAGE_BRAIN?.createState(parts.name,n,0)||null") &&
   !indexHtml.includes("createState(parts.name,n,elapsed)"),
   "Civilian brain state must initialize without reading the game clock before its lexical initialization.");
 assert.ok(validator.includes("brain_script_tags") && validator.includes("cargar una sola copia versionada del cerebro NPC"),
   "Release validation must accept the early synchronous brain script without requiring a duplicate deferred tag.");
-assert.match(buildSite,/if game_version != "0\.6\.274"/,"The build must only promote the known 0.6.274 source.");
-assert.match(buildSite,/html = html\.replace\("0\.6\.274", "0\.6\.369"\)/,"The build must promote every visible source version to 0.6.369.");
+assert.ok(buildSite.includes('source_version_token != "__GAME_VERSION__"') && buildSite.includes('html = html.replace("__GAME_VERSION__", game_version)'),"The build must render the visible version from the canonical registry.");
 assert.ok(buildSite.includes("qualityDprCurrent=qualityDpr") && buildSite.includes("qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)") && buildSite.includes("qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)") && buildSite.includes("physicalPixelCoveragePct") && buildSite.includes("window.__ELSN_RENDER_RESOLUTION=()=>{"),"Quality must retain native panel DPR with no automatic downscale during gameplay.");
 const qualityAdaptiveCode=buildSite.split('quality_adaptive_code = r"""')[1]?.split('"""')[0]||"";
 assert.ok(qualityAdaptiveCode.includes("qualityRuntimeAdaptiveActive=false") && qualityAdaptiveCode.includes("const qualityDprAdaptiveFloor=qualityDpr;") && qualityAdaptiveCode.includes("gpu-pressure-native-resolution-preserved") && qualityAdaptiveCode.includes("cpu-bound-native-resolution-preserved") && qualityAdaptiveCode.includes("headroom-recovery"),"Normal gameplay must preserve native resolution and classify CPU/GPU pressure without automatic quality reduction.");
@@ -167,7 +209,7 @@ assert.ok(buildSite.includes('legacy_fsr_guard = "if(" + "fsr1" + "Candidate){"'
 assert.ok(buildSite.includes('"loaderVersion": BABYLON_VERSION') && buildSite.includes('"defaultBackend": "WebGL2-preferred"'),"The asset manifest must record the exact Babylon/glTF loader pair and validated backend.");
 assert.ok(buildSite.includes("new B.EngineInstrumentation(engine)") && buildSite.includes("new B.SceneInstrumentation(scene)"),"The build must expose Babylon-native profiling only to diagnostics.");
 assert.ok(buildSite.includes("qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)") && buildSite.includes("qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)") && buildSite.includes("window.__ELSN_RENDER_RESOLUTION=()=>{") && buildSite.includes("physicalPixelCoveragePct") && buildSite.includes("window.__ELSN_ADAPTIVE_RESOLUTION__"),"The Quality profile must expose fixed native render scale and physical-pixel coverage.");
-assert.match(buildSite,/BABYLON_VERSION = "9\.35\.0"/,"The packaged engine must include the DynamicTexture null-update fix.");
+assert.ok(buildSite.includes('BABYLON_VERSION = str(RELEASE_VERSION_CONFIG.get("babylonVersion", "")).strip()'),"The packaged engine version must be sourced from the canonical release registry.");
 assert.ok(buildSite.includes('f"https://cdn.babylonjs.com/v{BABYLON_VERSION}/babylon.js"'),"The engine URL must use the pinned Babylon version.");
 assert.ok(buildSite.includes('f"https://cdn.babylonjs.com/v{BABYLON_VERSION}/loaders/babylonjs.loaders.min.js"'),"The glTF loader must match the engine version.");
 const riggedModelDownloads = {
@@ -189,7 +231,7 @@ assert.ok(buildSite.includes("reflectionFilteredMeshCount") && buildSite.include
 assert.ok(buildSite.includes("renderPipeline.sharpen.edgeAmount=.34") && buildSite.includes("renderPipeline.samples=Math.max(1,Math.min(qualityLabEnabled?qualityLabRequestedMsaa:(isTouchDevice?(highHeadroomQualityMobile?2:1):4),maxSamples))"),"Mobile quality uses native 2x MSAA and restrained sharpening.");
 assert.ok(buildSite.includes("nordicWaterMirror.refreshRate=isTouchDevice?12:8"),"Mobile water reflections must be throttled to protect frame time.");
 assert.ok(buildSite.includes("highHeadroomQualityMobile,reportedMemory"),"The atmosphere system must receive the detected flagship GPU tier.");
-assert.ok(buildSite.includes('game_version = version_match.group(1).strip()') && buildSite.includes('html = html.replace("0.6.274", "0.6.369")'),"After validating the source build marker, the builder must promote the packaged release version to 0.6.369.");
+assert.ok(buildSite.includes('game_version = GAME_VERSION') && buildSite.includes('html = html.replace("__GAME_VERSION__", game_version)') && buildSite.includes('html = html.replace("__DIAGNOSTIC_REPORT_VERSION__", DIAGNOSTIC_REPORT_VERSION)'),"The builder must render game and report versions only from release-version.json.");
 assert.match(deployWorkflow,/group: github-pages-\$\{\{ github\.ref \}\}/,"Pages deployments must be serialized per branch.");
 assert.match(deployWorkflow,/uses: actions\/deploy-pages@v5/,"The release must publish through native GitHub Pages.");
 assert.ok(!indexHtml.includes('0.6.256'),"Visible HUD and runtime logs must not report an obsolete build.");
@@ -282,7 +324,7 @@ assert.ok(buildSite.includes('visualBodyLocalPosition:visualBody.position.clone(
 assert.ok(buildSite.includes('combat_damage_replacement') && buildSite.includes('enemy_ai_alive_replacement'), 'Dead logical combat entities cannot retain damage authority.');
 console.log('OK: release validator, HUD, service worker, build and deployment use one synchronized version.');
 
-assert.ok(expectedVersion==="0.6.369" && buildSite.includes('html = html.replace("0.6.274", "0.6.369")'), "The correction package must be release 0.6.369.");
+assert.ok(expectedVersion===releaseConfig.gameVersion && buildSite.includes('GAME_VERSION = str(RELEASE_VERSION_CONFIG.get("gameVersion", "")).strip()'), "The correction package must use the one release version registry.");
 assert.ok(buildSite.includes("updateAmbientGullFlight(now,'scene-observer');") &&
   buildSite.includes('scene.onBeforeRenderObservable.add') &&
   buildSite.includes("gull_render_fallback_marker = \"const performanceAuditActive=perfAuditScenario!=='sin seleccionar'") &&
@@ -292,30 +334,33 @@ assert.ok(buildSite.includes("updateAmbientGullFlight(now,'scene-observer');") &
   buildSite.includes('wingUpdateErrors:Number(gullFlightRenderState.wingUpdateErrors)||0'),
   "The flock must update after Babylon animation evaluation and recover through the transformed engine render loop if the observer is skipped.");
 assert.ok(buildSite.includes('warrior_attach_replacement') && buildSite.includes('RealCastawayStickBranch') && buildSite.includes("function updateAmbientGullFlight(nowSeconds,updateSource='scene-observer'){") && buildSite.includes('window.__ELSN_GULL_FLIGHT_RENDER__') && buildSite.includes("recoverGullWorldHierarchy(b)") && buildSite.includes("if(typeof node.setEnabled==='function'&&!node.isEnabled())node.setEnabled(true);") && buildSite.includes('b.flightUpdateTicks=(Number(b.flightUpdateTicks)||0)+1;') && buildSite.includes('window.getGameVisualActorDiagnostics'), "The release must include the club, warrior and gull fixes, continuous gull visibility recovery, and read-only acceptance diagnostics.");
-assert.ok(serviceWorker.includes("el-sin-nombre-shell-0.6.369-npcbrain7-report10") && serviceWorker.includes("npc-village-brain-core.js?v=0.6.356-npcbrain7"), "The new shell cache must not reuse the previous NPC brain module entry.");
+assert.ok(serviceWorker.includes("el-sin-nombre-shell-__GAME_VERSION__-__SHELL_CACHE_REVISION__") && serviceWorker.includes("npc-village-brain-core.js?v=__GAME_VERSION__"), "The shell cache must derive its game version from the release registry.");
 assert.ok(buildSite.includes('runtime_asset_relative = f"assets/runtime/el-sin-nombre-runtime-{game_version}.js"') &&
   buildSite.includes('<script defer src="./{runtime_asset_relative}" fetchpriority="high"></script>') &&
   buildSite.includes('<link rel="preload" as="script" href="./{runtime_asset_relative}" fetchpriority="high">'),
   "The main game runtime must be externalized as a preloaded deferred script, not left as a parser-blocking inline megascript.");
-assert.ok(serviceWorker.includes("./assets/runtime/el-sin-nombre-runtime-0.6.369.js"),
+assert.ok(serviceWorker.includes("./assets/runtime/el-sin-nombre-runtime-__GAME_VERSION__.js"),
   "The offline shell must cache the separately versioned main game runtime.");
 
 assert.ok(serviceWorker.includes('"./assets/vendor/babylon.js"') && serviceWorker.includes('"./assets/vendor/babylonjs.loaders.min.js"') && serviceWorker.includes('"./assets/vendor/meshopt_decoder.js"'),
   "The shell install must pre-cache Babylon, the glTF loader and meshopt so offline reload can boot.");
 assert.ok(serviceWorker.includes('url.pathname.endsWith("/assets/vendor/babylon.js")') && serviceWorker.includes('cacheFirst(request, SHELL_CACHE)'),
   "Core Babylon assets must be served from the shell cache on offline reload.");
+assert.ok(serviceWorker.includes('url.pathname.endsWith("/scripts/world-startup-coordinator.js")') && serviceWorker.includes('cacheFirst(request, SHELL_CACHE)'),
+  "The world startup coordinator must be served from the shell cache so offline reload can pass the required resource gate.");
 
 
 assert.ok(buildSite.includes('async function buildSpatialSelectionOctree()') &&
-  buildSite.includes('Promise.resolve().then(()=>buildSpatialSelectionOctree())') &&
+  buildSite.includes('await buildSpatialSelectionOctree()') &&
+  buildSite.includes('await scene.whenReadyAsync()') &&
   buildSite.includes('await freezeSpatialStaticWorldMatrices()') &&
   buildSite.includes('meshSelectionBabylonOctreeBuildMs:spatialSelectionStats.babylonOctreeBuildMs') &&
-  buildSite.includes('meshSelectionDynamicClassificationMs:spatialSelectionStats.dynamicClassificationMs'),
-  "The startup handoff must publish the selector without blocking on the time-sliced spatial build, and retain separate octree/classification timings.");
+  buildSite.includes('meshSelectionDynamicClassificationMs:spatialSelectionStats.dynamicClassificationMs') &&
+  !buildSite.includes('Promise.resolve().then(()=>buildSpatialSelectionOctree())'),
+  "The full time-sliced spatial build must complete before entry, retaining octree/classification timings.");
 
 
-const backgroundSpatialIndex=buildSite.indexOf("Promise.resolve().then(()=>buildSpatialSelectionOctree())");
-const readinessPublished=buildSite.indexOf("startupAssetsReady=true;",backgroundSpatialIndex);
-assert.ok(backgroundSpatialIndex>0&&readinessPublished>backgroundSpatialIndex &&
-  buildSite.includes("window.__ELSN_SPATIAL_BUILD_PROMISE__=spatialBuildPromise"),
-  "The selector must be revealed while the spatial index continues safely in the background.");
+assert.ok(buildSite.indexOf("await buildSpatialSelectionOctree()")>0 &&
+  buildSite.indexOf("await buildSpatialSelectionOctree()")<buildSite.indexOf("startupAssetsReady=true;") &&
+  buildSite.indexOf("await scene.whenReadyAsync()")<buildSite.indexOf("startupAssetsReady=true;"),
+  "The world-ready flag must only be published after the spatial index and full scene readiness steps finish.");

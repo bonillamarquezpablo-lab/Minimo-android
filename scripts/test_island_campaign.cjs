@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 
 const html=fs.readFileSync('index.html','utf8');
 const build=fs.readFileSync('scripts/build_site.py','utf8');
+const worldLayout=fs.readFileSync('scripts/world-layout-config.js','utf8');
 assert.ok(build.includes("const gy=renderedTerrainSurfaceAt(x,z),sx="),"Boulders must use the rendered terrain mesh height.");
 assert.ok(build.includes("root.position=v(x,renderedTerrainSurfaceAt(x,z),z);"),"Tree trunks must begin at the rendered ground surface.");
 assert.ok(build.includes("const groundY=renderedTerrainSurfaceAt(x,z),normal=terrainNormalAt(x,z,.42);"),"Shrubs must sit on the rendered terrain surface.");
@@ -26,9 +27,10 @@ assert.ok(build.includes("garrison.flagBaseY=garrisonFlagGroup.position.y"),"A r
 assert.ok(build.includes("NorseThingstead"),"The build must anchor the outer settlement hall to the rendered terrain.");
 assert.ok(build.includes("NorseCoastalPier"),"The build must anchor the outer coastal pier to the rendered terrain.");
 assert.ok(build.includes("NorseCoastalBeacon"),"The build must anchor the outer coastal beacon to the rendered terrain.");
-const land=html.match(/const land=\[([\s\S]*?)\];/);
-assert.ok(land,'No se encuentra la definición del archipiélago.');
+const land=worldLayout.match(/const BASE_ISLANDS=Object\.freeze\(\[([\s\S]*?)\]\);/);
+assert.ok(land,'No se encuentra la configuración territorial centralizada del archipiélago.');
 assert.equal((land[1].match(/\{x:/g)||[]).length,13,'El mapa debe contener exactamente trece islas.');
+assert.ok(html.includes('const land=WORLD_LAYOUT.islands;'),'The game runtime must consume the centralized 13-island layout.');
 assert.match(html,/<b id="captured">0\/13<\/b>/,'El HUD debe mostrar 0/13 desde el primer fotograma.');
 assert.doesNotMatch(html,/<b id="captured">0\/4<\/b>/,'No debe quedar el contador antiguo 0/4.');
 assert.match(html,/for\(let islandIndex=4;islandIndex<land\.length;islandIndex\+\+\)makeIslandGarrison\(islandIndex\);/);
@@ -91,8 +93,8 @@ assert.ok(Math.hypot(movedRavenVillage.x,movedRavenVillage.z)+14.0<=60*.76-8.0+1
   "The entire Raven village footprint must retain an eight-metre dry-land buffer.");
 assert.ok(Math.abs((movedRavenVillage.x-originalRavenVillage.x)/(movedRavenVillage.z-originalRavenVillage.z)-31/-17)<1e-8,
   "Moving the village must preserve its orientation and spacing by using one shared translation.");
-assert.match(html,/settlementVillagePosition\(land\[index\],x,z\)/,
-  "All four villages must pass through the shared inland placement helper.");
+assert.match(html,/settlementVillagePosition\(island,island\.x\+offsetX\*WORLD_LAYOUT\.islandRadiusScale,island\.z\+offsetZ\*WORLD_LAYOUT\.islandRadiusScale\)/,
+  "All four villages must pass through the shared inland placement helper with scale-aware island-local offsets.");
 assert.doesNotMatch(html,/safeVillageRadius=/,'Only individual huts may move; the village center and shared props must stay in place.');
 assert.match(html,/g\.position=v\(houseX,footing\.centerY-\.02\*scale,houseZ\)/);
 assert.match(html,/type:'rect',x:houseX,z:houseZ/,'The hut collision footprint must follow its corrected rendered position.');

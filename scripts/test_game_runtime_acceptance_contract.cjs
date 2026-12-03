@@ -15,6 +15,13 @@ assert.ok(serviceWorker.includes('"./assets/vendor/babylon.js"') &&
   serviceWorker.includes('"./assets/vendor/babylonjs.loaders.min.js"') &&
   serviceWorker.includes('"./assets/vendor/meshopt_decoder.js"'),
   'The offline shell must precache Babylon core, glTF loader and meshopt.');
+assert.ok(serviceWorker.includes('"./scripts/world-layout-config.js?v=__GAME_VERSION__"') &&
+  serviceWorker.includes('"./scripts/npc-population-manager.js?v=__GAME_VERSION__"') &&
+  serviceWorker.includes('url.pathname.endsWith("/scripts/world-layout-config.js")') &&
+  serviceWorker.includes('url.pathname.endsWith("/scripts/npc-population-manager.js")') &&
+  game.includes('./scripts/world-layout-config.js?v=__GAME_VERSION__') &&
+  game.includes('./scripts/npc-population-manager.js?v=__GAME_VERSION__'),
+  'The offline shell must precache and serve world layout and NPC population under the canonical game version.');
 assert.ok(serviceWorker.includes('"./scripts/npc-dialogue-core.js"') &&
   serviceWorker.includes('"./scripts/npc-dialogue-runtime.js"') &&
   serviceWorker.includes('url.pathname.endsWith("/scripts/npc-dialogue-core.js")') &&
@@ -134,13 +141,22 @@ for (const marker of [
   "#newGameChoice",
   "worldReady === true",
   "npcRoster.ready === true",
+  "assert.equal(startupResources.worldPreparation?.status, 'ready'",
+  "assert.equal(startupResources.spatialIndex?.ready, true",
+  "assert.equal(startupResources.scene?.allMeshesReady, true",
+  "assert.equal(startupResources.audioRequiredForEntry, true",
+  "startupResources.fauna?.required, false",
+  "startupResources.fauna?.deferred, true",
+  "manifest.preEntryFauna.state",
+  "manifest.preEntryFauna.terrestrial",
+  "manifest.preEntryFauna.realGulls",
   "performanceFirst20s",
   "unexpectedPostEntry.calls.length",
   "unexpectedPostEntry.network.length",
   "unexpectedPostEntry.resources.length",
-  "manifest.deferredFauna.state",
-  "manifest.deferredFauna.terrestrial",
-  "manifest.deferredFauna.realGulls",
+  "manifest.preEntryFauna.state",
+  "manifest.preEntryFauna.terrestrial",
+  "manifest.preEntryFauna.realGulls",
   "worldUpdateWaitDiagnostic",
   "npcDialogueSmoke",
   "window.__ELSN_GAME_DIALOGUE_BRIDGE__",
@@ -202,7 +218,7 @@ assert.match(smoke, /offlineReload\.startupWaitDiagnostic/);
 assert.match(startupReadiness, /recorder\.playerModelReady === true/);
 assert.match(startupReadiness, /player\.fallbackVisible === false/);
 assert.match(startupReadiness, /resourceGate\.ready === true/);
-assert.ok(game.includes("window.__elSinNombreBackgroundModelTasks.fauna=isPerformanceMode?'disabled-performance':'queued-after-entry'") &&
+assert.ok(game.includes("window.__elSinNombreBackgroundModelTasks.fauna='deferred-after-entry'") &&
   game.includes("window.__elSinNombreStartupSmoke.worldReady=true") &&
   game.includes("requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna))") &&
   game.includes("loading-after-entry") &&
