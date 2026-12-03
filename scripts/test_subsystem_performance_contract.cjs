@@ -271,7 +271,7 @@ assert.ok(builder.includes('npc-population-manager.js') &&
   gameHtml.includes('./scripts/npc-population-manager.js?v=0.7.0-population1') &&
   serviceWorker.includes('./scripts/npc-population-manager.js?v=0.7.0-population1') &&
   serviceWorker.includes('./scripts/world-layout-config.js?v=0.7.0-layout1') &&
-  serviceWorker.includes('el-sin-nombre-shell-0.6.370-worldprep4'),
+  serviceWorker.includes('el-sin-nombre-shell-0.6.370-worldprep5'),
   'The NPC population runtime must be validated, packaged, loaded before the game and available to offline shell caching.');
 assert.ok(gameHtml.includes("npcPopulationManager.queryRadius(oldX,oldZ,8,{kind:'enemy',islandIndex})") &&
   gameHtml.includes("npcPopulationManager.shouldRun(entity,'visual',now,interval,tier<previousTier)") &&
