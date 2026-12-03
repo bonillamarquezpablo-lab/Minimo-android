@@ -1602,10 +1602,23 @@ function setLoadingProgress(value,label){
     # Keep optional imports out of the first playable seconds. On real devices,
     # run them only after 30 s, eight seconds above 52 FPS, and an idle callback.
     # If performance is below that threshold, preserve the frame budget and retry.
-    fauna_schedule_marker = """  const scheduleOptionalFauna=()=>{
-   if(document.hidden){setTimeout(scheduleOptionalFauna,1000);return;}
-   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(startOptionalFauna,{timeout:5000});
-   else setTimeout(startOptionalFauna,1200);
+    fauna_schedule_marker = """  const faunaNotBefore=performance.now()+30000;
+  let faunaStableSince=0,faunaScheduled=false;
+  const scheduleOptionalFauna=()=>{
+   if(faunaScheduled)return;
+   if(document.hidden){faunaStableSince=0;setTimeout(scheduleOptionalFauna,1000);return;}
+   const now=performance.now(),budget=window.__ELSN_FRAME_BUDGET__;
+   const stable=!!budget&&Number.isFinite(budget.frameMs)&&budget.frameMs<=19.23&&budget.renderCpuMs<=14;
+   if(now<faunaNotBefore||!stable){faunaStableSince=0;setTimeout(scheduleOptionalFauna,500);return;}
+   if(!faunaStableSince)faunaStableSince=now;
+   if(now-faunaStableSince<8000){setTimeout(scheduleOptionalFauna,500);return;}
+   faunaScheduled=true;
+   const start=()=>{
+    if(document.hidden){faunaScheduled=false;faunaStableSince=0;setTimeout(scheduleOptionalFauna,1000);return;}
+    startOptionalFauna();
+   };
+   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(start,{timeout:3000});
+   else setTimeout(start,1000);
   };"""
     fauna_schedule_replacement = """  const scheduleOptionalFauna=()=>{};"""
     if html.count(fauna_schedule_marker) != 1:
@@ -2717,23 +2730,6 @@ function updateWildlife(dt){
  if(!worldPreparationCoordinator||typeof worldPreparationCoordinator.run!=='function')throw new Error('Falta el coordinador de carga integral del mundo.');
  const worldPreparation=await worldPreparationCoordinator.run([
   {
-   id:'fauna',label:'Fauna terrestre y gaviotas',enabled:true,timeoutMs:180000,
-   run:async()=>{
-    const started=performance.now();
-    await loadWildlifeModels();
-    if(!isPerformanceMode)await loadRiggedCoastalGulls();
-    const loaded=ambientFauna.length,requested=wildlifeSpawnSpecs.length,loadedGulls=ambientBirds.filter(b=>b.real).length;
-    if(loaded!==requested)throw new Error('Fauna terrestre incompleta antes de entrar: '+loaded+'/'+requested+'.');
-    if(!isPerformanceMode&&loadedGulls!==5)throw new Error('Gaviotas incompletas antes de entrar: '+loadedGulls+'/5.');
-    if(isPerformanceMode&&loadedGulls!==0)throw new Error('El perfil Rendimiento no debe importar las cinco gaviotas de alta calidad.');
-    window.__elSinNombreBackgroundModelTasks=window.__elSinNombreBackgroundModelTasks||{};
-    window.__elSinNombreBackgroundModelTasks.fauna='ready-before-entry';
-    recordStartupTask('Fauna y gaviotas preparadas antes de entrar',started,performance.now(),'ready',{loaded,requested,loadedGulls});
-    return {complete:true,loaded,requested,loadedGulls};
-   },
-   validate:result=>!!result&&result.complete===true
-  },
-  {
    id:'audio',label:'Audio de partida',timeoutMs:90000,
    run:async()=>{
     let effects=await startupAudioPreload;
@@ -2825,8 +2821,8 @@ function updateWildlife(dt){
  });
  window.__ELSN_WORLD_PREPARATION__=worldPreparation;
  const preparationResult=id=>worldPreparation.steps.find(item=>item.id===id)||null;
- const faunaPreparation=preparationResult('fauna'),spatialPreparation=preparationResult('spatial-index'),scenePreparation=preparationResult('all-scene-readiness');
- const faunaResult=faunaPreparation&&faunaPreparation.result||{complete:isPerformanceMode,loaded:ambientFauna.length,requested:wildlifeSpawnSpecs.length,loadedGulls:ambientBirds.filter(b=>b.real).length};
+ const spatialPreparation=preparationResult('spatial-index'),scenePreparation=preparationResult('all-scene-readiness');
+ const faunaResult={complete:ambientFauna.length===wildlifeSpawnSpecs.length,deferred:true,loaded:ambientFauna.length,requested:wildlifeSpawnSpecs.length,loadedGulls:ambientBirds.filter(b=>b.real).length};
  const spatialResult=spatialPreparation&&spatialPreparation.result||{ready:false};
  const fullSceneResult=scenePreparation&&scenePreparation.result||{ready:false};
  const audioReadiness=publishStartupAudioReadiness();
@@ -2835,7 +2831,7 @@ function updateWildlife(dt){
   gltfImporterReady:!!(window.BABYLON&&window.BABYLON.SceneLoader&&window.BABYLON.GLTFFileLoader),
   protagonistReady:!!realPlayerReady,
   npcRoster:window.__elSinNombreStartupNpcRoster||null,
-  fauna:{required:true,state:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'incomplete',requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length,loadedGulls:ambientBirds.filter(b=>b.real).length,complete:!!faunaResult.complete},
+  fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'deferred-after-entry',requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length,loadedGulls:ambientBirds.filter(b=>b.real).length,complete:!!faunaResult.complete,deferred:true},
   soundEffects:audioReadiness.soundEffects,
   music:audioReadiness.music,
   scene:{status:fullSceneResult.ready?'ready':'incomplete',initialViewStatus:sceneWarmupStatus,waitingItemsAfter:fullSceneResult.waitingItems??null,meshes:fullSceneResult.meshCount??(scene&&scene.meshes?scene.meshes.length:0),checkedMeshes:fullSceneResult.checkedMeshes??0,allMeshesReady:!!fullSceneResult.ready,materials:fullSceneResult.materials??null,textures:fullSceneResult.textures??null,animationGroups:fullSceneResult.animationGroups??null,firstFrameRendered:!!firstFrameRendered},
@@ -2857,7 +2853,6 @@ function updateWildlife(dt){
   if(startupResourceSnapshot.scene.status!=='ready'||startupResourceSnapshot.scene.meshes<=0||!startupResourceSnapshot.scene.firstFrameRendered||!startupResourceSnapshot.scene.allMeshesReady||startupResourceSnapshot.scene.waitingItemsAfter!==0)startupResourceFailures.push('escena, texturas y shaders del mundo completo');
   if(!startupResourceSnapshot.coast||!['ready','degraded','degraded-timeout'].includes(startupResourceSnapshot.coast.status))startupResourceFailures.push('diagnóstico de costa inicial ausente o inválido');
   if(startupResourceSnapshot.world.islands!==13)startupResourceFailures.push('mundo de 13 islas');
-  if(!startupResourceSnapshot.fauna.complete)startupResourceFailures.push('fauna y gaviotas incompletas antes de entrar');
   if(!startupResourceSnapshot.spatialIndex.ready||!startupResourceSnapshot.spatialIndex.exclusionComplete)startupResourceFailures.push('índice espacial incompleto o con duplicados dinámicos');
   if(!startupResourceSnapshot.world.fullSceneReady)startupResourceFailures.push('preparación integral de las 13 islas incompleta');
   if(startupResourceSnapshot.world.grassClumps<=0||startupResourceSnapshot.world.grassBatches<=0)startupResourceFailures.push('vegetación 3D inicial de isla activa');
@@ -2867,7 +2862,7 @@ function updateWildlife(dt){
  if(startupResourceFailures.length)throw new Error('RECURSO OBLIGATORIO: barrera final de carga · '+startupResourceFailures.join(' · '));
  recordStartupTask('Barrera final de recursos',performance.now(),performance.now(),'ready',startupResourceSnapshot);
 """
-    if "audioRequiredForEntry:true" not in startup_gate_code or "await buildSpatialSelectionOctree()" not in startup_gate_code or "await scene.whenReadyAsync()" not in startup_gate_code or "await loadWildlifeModels()" not in startup_gate_code or "await loadRiggedCoastalGulls()" not in startup_gate_code or "grassReadyForActiveIsland" not in startup_gate_code or "grassIslandCount!==1" not in startup_gate_code:
+    if "audioRequiredForEntry:true" not in startup_gate_code or "await buildSpatialSelectionOctree()" not in startup_gate_code or "await scene.whenReadyAsync()" not in startup_gate_code or "fauna:{required:false" not in startup_gate_code or "grassReadyForActiveIsland" not in startup_gate_code or "grassIslandCount!==1" not in startup_gate_code:
         raise SystemExit("La barrera de arranque integral perdió la preparación de fauna, audio, octree o escena global.")
     if "await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ)" not in html or "streamActiveIslandGrass(currentIsland,focus.x,focus.z)" not in html or "GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46" not in html or "qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)" not in html or "qualityGrassBatchesByIsland.set(index,stagedGrass.batches)" not in html:
         raise SystemExit("La hierba de máxima densidad debe cargarse por parche de isla activa y transmitirse/recentrarse en lotes medidos al viajar.")
@@ -6051,7 +6046,7 @@ function getFrameMaintenanceTimingSnapshot(){
    lastObservedDrawCallsTotal=currentDrawTotal;
    if(drawCallsDelta>=0)lastObservedDrawCallsPerFrame=drawCallsDelta;
   }
-  lastRenderCpuMs=performance.now()-renderStarted;adaptRenderQuality(dt,rawFrameMs);if(performanceAuditActive){endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);}"""
+  lastRenderCpuMs=performance.now()-renderStarted;window.__ELSN_FRAME_BUDGET__={frameMs:rawFrameMs,renderCpuMs:lastRenderCpuMs,at:performance.now()};adaptRenderQuality(dt,rawFrameMs);if(performanceAuditActive){endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);}"""
     if html.count(gull_render_fallback_source) != 1:
         raise SystemExit("No se encontró exactamente el render principal instrumentado donde instalar el watchdog de vuelo.")
     html = html.replace(gull_render_fallback_source, gull_render_fallback_replacement, 1)
