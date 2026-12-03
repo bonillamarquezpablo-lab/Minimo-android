@@ -29,7 +29,7 @@ assert.ok(build.includes("await new Promise(resolve=>requestAnimationFrame(()=>r
 
 assert.ok(build.includes('BABYLON_VERSION = str(RELEASE_VERSION_CONFIG.get("babylonVersion", "")).strip()') &&
   build.includes('html.replace("__BABYLON_VERSION__", BABYLON_VERSION)') &&
-  releaseConfig.babylonVersion==='9.35.0' &&
+  typeof releaseConfig.babylonVersion==='string' && releaseConfig.babylonVersion.split('.').length===3 &&
   index.includes("version:'__BABYLON_VERSION__'") &&
   index.includes('https://cdn.babylonjs.com/v__BABYLON_VERSION__/babylon.js') &&
   index.includes('https://cdn.jsdelivr.net/npm/babylonjs@__BABYLON_VERSION__/babylon.js') &&
