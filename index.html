@@ -12837,9 +12837,10 @@ function update(dt){
    const enemyPlayerPosition=onShip?null:playerPos();
    const enemyPlayerIslandIndex=enemyPlayerPosition?landIslandIndex(enemyPlayerPosition.x,enemyPlayerPosition.z):-1;
    const enemyPlayerProtected=enemyPlayerPosition?isPlayerTerritoryAt(enemyPlayerPosition.x,enemyPlayerPosition.z):false;
+   const npcAiNow=performance.now();
    if(npcPopulationManager&&enemyPlayerPosition){
     npcPopulationManager.setFocus(enemyPlayerPosition.x,enemyPlayerPosition.z);
-    syncNpcPopulationRosters(performance.now());
+    syncNpcPopulationRosters(npcAiNow);
    }
    for(const e of enemies){
    let dt=enemyAiDt;
@@ -12847,7 +12848,7 @@ function update(dt){
    if(e.surrendered){e.state='surrendered';continue;}
    if(onShip){e.state='idle';if(worldEntityVisualDue(e,e.parts.root.position.x,e.parts.root.position.z))animateViking(e.parts,elapsed*.7,false,'idle',false);continue;}
    const root=e.parts.root,pp=enemyPlayerPosition,dx=pp.x-root.position.x,dz=pp.z-root.position.z,dist=Math.hypot(dx,dz);
-   const npcAiNow=performance.now(),enemyIslandIndex=landIslandIndex(root.position.x,root.position.z);
+   const enemyIslandIndex=landIslandIndex(root.position.x,root.position.z);
    if(npcPopulationManager)trackNpcPopulation(e,root.position.x,root.position.z,npcAiNow,'enemy');
    // A defender on another island cannot participate in the player's local encounter.
    // Keep its island residency and idle height updates, but spread that maintenance across
@@ -12923,15 +12924,21 @@ function update(dt){
     animateViking(e.parts,e.walkPhase,walking,walking?'walk':'idle',false);
     continue;
    }
-// On constrained Performance devices, distant idle/chasing enemies do not need a full AI + collision tick every rendered frame.
-   if(isConstrainedMobile&&enemyIslandIndex===enemyPlayerIslandIndex&&dist>18&&e.state!=='attack'&&e.stun<=0){
-    const mobileAiInterval=dist>70?.90:(dist>36?.42:.18);
+// On touch devices, distant non-combat enemies use staggered AI ticks even on flagship GPUs.
+   // Close threats and active combat remain on the full simulation cadence.
+   if(isTouchDevice&&enemyIslandIndex===enemyPlayerIslandIndex&&dist>18&&e.state!=='attack'&&e.stun<=0){
+    const mobileAiInterval=dist>70?.25:(dist>36?.12:.0667);
     const due=npcPopulationManager
      ?npcPopulationManager.shouldRun(e,'ai',npcAiNow,mobileAiInterval*1000,false)
      :elapsed>=(e.mobileAiNextAt||0);
     if(!due)continue;
     if(!npcPopulationManager)e.mobileAiNextAt=elapsed+mobileAiInterval;
-   }else if(isConstrainedMobile){e.mobileAiNextAt=0;}
+   }else if(isTouchDevice){e.mobileAiNextAt=0;}
+   // Integrate the actual time since this enemy's previous AI tick. Staggering must
+   // reduce CPU work without making distant patrols or movement run slower.
+   const previousAiAt=Number(e.__npcLastAiAt);
+   dt=Number.isFinite(previousAiAt)?Math.min(.25,Math.max(enemyAiDt,(npcAiNow-previousAiAt)/1000)):enemyAiDt;
+   e.__npcLastAiAt=npcAiNow;
    if(enemyIslandIndex!==enemyPlayerIslandIndex){
     // En esta salida temprana no habrá una actualización de altura al final del ciclo.
     root.position.y=terrainSurfaceAt(root.position.x,root.position.z)+actorGroundOffset(e.parts);
