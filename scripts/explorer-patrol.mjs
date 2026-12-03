@@ -113,6 +113,7 @@ async function collectGlobalSensors(page) {
     const health = safeCall(window.getGameHealthDebug);
     const runtime = health && typeof health === 'object' ? health.runtime || {} : {};
     const diagnostics = safeCall(api?.diagnostics) || null;
+    const spatialSelection = safeCall(() => window.__ELSN_SPATIAL_SELECTION__) || null;
     const water = safeCall(window.__elSinNombreWaterDebugSnapshot) || null;
     const call = name => safeCall(api?.[name]);
     const movementSupported = ['walkRoute','moveNpcAlongPath','moveAgentTo','navigateNpc'].some(name => typeof api?.[name] === 'function');
@@ -136,6 +137,7 @@ async function collectGlobalSensors(page) {
         }
       } : null,
       diagnostics,
+      spatialSelection,
       water,
       structures: {
         habitable: call('habitableStructureAudit'),
@@ -149,7 +151,11 @@ async function collectGlobalSensors(page) {
 }
 function performanceSnapshot(sensorSnapshot) {
   const runtime = sensorSnapshot?.health?.runtime || {};
+  const selection = sensorSnapshot?.spatialSelection || {};
   const timing = runtime.frameTimingMs ?? null;
+  const averageFilterMs = Number(selection.dynamicFilterPasses)>0
+    ? Number((Number(selection.dynamicFilterTotalMs||0)/Number(selection.dynamicFilterPasses)).toFixed(3))
+    : null;
   return {
     source: 'getGameHealthDebug().runtime',
     renderer: report.renderer,
@@ -159,19 +165,19 @@ function performanceSnapshot(sensorSnapshot) {
     drawCalls: finite(runtime.drawCalls),
     worldUpdateMs: finite(runtime.worldUpdateMs),
     renderCpuMs: finite(runtime.renderCpuMs),
-    sceneMeshCount: finite(runtime.meshSelectionSceneMeshCount),
+    sceneMeshCount: finite(selection.sceneMeshCount ?? runtime.meshSelectionSceneMeshCount),
     activeMeshes: finite(runtime.activeMeshes),
-    dynamicMeshCount: finite(runtime.meshSelectionDynamicMeshCount),
-    dynamicFilterAverageMs: finite(runtime.meshSelectionDynamicFilterAverageMs),
-    dynamicFilterLastMs: finite(runtime.meshSelectionDynamicFilterLastMs),
-    dynamicFilterMaxMs: finite(runtime.meshSelectionDynamicFilterMaxMs),
-    dynamicFilterUngroupedChecks: finite(runtime.meshSelectionDynamicFilterUngroupedChecks),
-    dynamicUngroupedMeshCount: finite(runtime.meshSelectionDynamicUngroupedMeshCount),
-    actorBoundsGroupCount: finite(runtime.meshSelectionActorBoundsGroupCount),
-    actorBoundsGroupedMeshCount: finite(runtime.meshSelectionActorBoundsGroupedMeshCount),
-    conservativeGroups: finite(runtime.meshSelectionActorBoundsConservativeGroups),
-    conservativeMeshes: finite(runtime.meshSelectionActorBoundsConservativeMeshes),
-    groupingExcludedUnsafe: finite(runtime.meshSelectionActorBoundsGroupingExcludedUnsafe),
+    dynamicMeshCount: finite(selection.dynamicMeshCount ?? runtime.meshSelectionDynamicMeshCount),
+    dynamicFilterAverageMs: finite(averageFilterMs ?? runtime.meshSelectionDynamicFilterAverageMs),
+    dynamicFilterLastMs: finite(selection.dynamicFilterLastMs ?? runtime.meshSelectionDynamicFilterLastMs),
+    dynamicFilterMaxMs: finite(selection.dynamicFilterMaxMs ?? runtime.meshSelectionDynamicFilterMaxMs),
+    dynamicFilterUngroupedChecks: finite(selection.dynamicFilterLastUngroupedChecks ?? runtime.meshSelectionDynamicFilterUngroupedChecks),
+    dynamicUngroupedMeshCount: finite(selection.dynamicUngroupedMeshCount ?? runtime.meshSelectionDynamicUngroupedMeshCount),
+    actorBoundsGroupCount: finite(selection.actorBoundsGroupCount ?? runtime.meshSelectionActorBoundsGroupCount),
+    actorBoundsGroupedMeshCount: finite(selection.actorBoundsGroupedMeshCount ?? runtime.meshSelectionActorBoundsGroupedMeshCount),
+    conservativeGroups: finite(selection.actorBoundsConservativeGroups ?? runtime.meshSelectionActorBoundsConservativeGroups),
+    conservativeMeshes: finite(selection.actorBoundsConservativeMeshes ?? runtime.meshSelectionActorBoundsConservativeMeshes),
+    groupingExcludedUnsafe: finite(selection.actorBoundsGroupingExcludedUnsafe ?? runtime.meshSelectionActorBoundsGroupingExcludedUnsafe),
     gpuTimerQueryStatus: runtime.gpuTimerQueryStatus ?? null,
     engineGpuFrameMs: finite(runtime.engineGpuFrameMs),
     renderPipelineDiagnostics: runtime.renderPipelineDiagnostics ?? null
