@@ -4840,6 +4840,7 @@ void main(void){
   }
   for(let side of [-1,1]){sphere(name+'elbowJoint'+side,arms[side===-1?0:1],[0,-.48,.035],[.14,.14,.14],st.skin,18);capsule(name+'bootCuff'+side,legs[side===-1?0:1],[0,-.78,.02],.18,.16,M.leather);}
   const parts={name,root,body,head:headGroup,arms,elbows,legs,knees,weapon,clubWeapon,cloak,enemy,variant,weaponKind:st.weapon};
+  compactProceduralActorHierarchy(parts.root,'FallbackViking_'+name);
   // The village defenders are replaced after scene construction with a skinned, textured GLB.
   // Keep their gameplay roots/controllers intact so AI, health, village logic and saves are preserved.
   if(enemy && /^(VillageGuard|RaiderCrew)/.test(name)) humanEnemyParts.push(parts);
@@ -4849,6 +4850,7 @@ void main(void){
  const trees=[],rocks=[];
  function organicLeaf(name,parent,pos,scale,material,subdivisions=1){const m=B.MeshBuilder.CreateIcoSphere(name,{radius:1,subdivisions},scene);m.parent=parent;m.position=v(...pos);m.scaling=v(...scale);m.material=material;m.isPickable=false;return m;}
  const staticMergeStats={sourceMeshes:0,mergedBatches:0,estimatedDrawCallsSaved:0};
+ const proceduralActorMergeStats={actors:0,sourceMeshes:0,mergedBatches:0,estimatedDrawCallsSaved:0};
  function mergeStaticDecorByMaterial(root,prefix,excludeNames=[]){
   if(!B.Mesh||typeof B.Mesh.MergeMeshes!=='function'||!root||!root.getChildMeshes)return 0;
   const excluded=new Set(Array.isArray(excludeNames)?excludeNames:[]);
@@ -4866,6 +4868,58 @@ void main(void){
    }catch(err){console.warn('Se conserva la geometría original de '+prefix+' porque no se pudo agrupar:',err);}
   });
   return mergedCount;
+ }
+ // Batch only rigid, direct-child geometry inside each existing animated transform node.
+ // Parent pivots, skeletal meshes, morph targets, cloth and animated callbacks stay untouched.
+ function mergeStaticActorDirectChildrenByMaterial(root,prefix){
+  if(!B.Mesh||typeof B.Mesh.MergeMeshes!=='function'||!root||!root.getChildMeshes)return 0;
+  const batches=new Map();
+  const source=root.getChildMeshes(true).filter(mesh=>{
+   if(!mesh||mesh.parent!==root||!(mesh instanceof B.Mesh)||!mesh.getTotalVertices||mesh.getTotalVertices()<=0)return false;
+   if(!mesh.material||mesh.material.subMaterials||mesh.skeleton||mesh.morphTargetManager||mesh.isAnInstance)return false;
+   if(mesh.isVisible===false||mesh.visibility<=0||typeof mesh.isEnabled==='function'&&!mesh.isEnabled(false))return false;
+   if(mesh.checkCollisions||mesh.actionManager||mesh.animations&&mesh.animations.length)return false;
+   if(mesh.onBeforeRenderObservable&&mesh.onBeforeRenderObservable.observers&&mesh.onBeforeRenderObservable.observers.length)return false;
+   if(mesh.onAfterRenderObservable&&mesh.onAfterRenderObservable.observers&&mesh.onAfterRenderObservable.observers.length)return false;
+   if(mesh.metadata&&mesh.metadata.preserveSeparate===true)return false;
+   if(/cape|cloak|mantle|drape|clothsim/i.test(String(mesh.name||'')))return false;
+   return true;
+  });
+  source.forEach(mesh=>{
+   const key=[mesh.material.uniqueId||mesh.material.name||'material',mesh.renderingGroupId||0,mesh.layerMask||0,mesh.visibility??1,mesh.alphaIndex||0,mesh.receiveShadows?1:0,mesh.isPickable?1:0,mesh.alwaysSelectAsActiveMesh?1:0].join('|');
+   if(!batches.has(key))batches.set(key,{material:mesh.material,meshes:[],renderingGroupId:mesh.renderingGroupId||0,layerMask:mesh.layerMask||0,visibility:mesh.visibility??1,alphaIndex:mesh.alphaIndex||0,receiveShadows:!!mesh.receiveShadows,isPickable:!!mesh.isPickable,alwaysSelectAsActiveMesh:!!mesh.alwaysSelectAsActiveMesh});
+   batches.get(key).meshes.push(mesh);
+  });
+  let mergedCount=0,batchIndex=0;
+  batches.forEach(batch=>{
+   if(batch.meshes.length<2)return;
+   const originals=batch.meshes.slice();
+   originals.forEach(mesh=>{mesh.parent=null;try{mesh.computeWorldMatrix(true);}catch(_){ }});
+   let merged=null;
+   try{merged=B.Mesh.MergeMeshes(originals,true,true,undefined,false,false);}
+   catch(error){originals.forEach(mesh=>{try{if(mesh&&!mesh.isDisposed()){mesh.parent=root;mesh.computeWorldMatrix(true);}}catch(_){ }});console.warn('Se conserva el subgrupo de '+prefix+' porque no se pudo agrupar:',error);return;}
+   if(!merged){originals.forEach(mesh=>{try{if(mesh&&!mesh.isDisposed()){mesh.parent=root;mesh.computeWorldMatrix(true);}}catch(_){ }});return;}
+   merged.name=prefix+'_RigidBatch_'+(++batchIndex);merged.parent=root;merged.material=batch.material;
+   merged.renderingGroupId=batch.renderingGroupId;merged.layerMask=batch.layerMask;merged.visibility=batch.visibility;merged.alphaIndex=batch.alphaIndex;
+   merged.receiveShadows=batch.receiveShadows;merged.isPickable=batch.isPickable;merged.alwaysSelectAsActiveMesh=batch.alwaysSelectAsActiveMesh;
+   merged.isVisible=true;merged.computeWorldMatrix(true);
+   mergedCount++;proceduralActorMergeStats.sourceMeshes+=originals.length;proceduralActorMergeStats.mergedBatches++;
+   proceduralActorMergeStats.estimatedDrawCallsSaved+=originals.length-1;
+  });
+  return mergedCount;
+ }
+ function compactProceduralActorHierarchy(root,prefix){
+  if(!root||typeof root.getChildren!=='function')return 0;
+  const stack=[root],seen=new Set();let merged=0;
+  while(stack.length){
+   const node=stack.pop();if(!node||seen.has(node))continue;seen.add(node);
+   if(node instanceof B.TransformNode&&!(node instanceof B.Mesh)&&!/cape|cloak|mantle|drape/i.test(String(node.name||'')))
+    merged+=mergeStaticActorDirectChildrenByMaterial(node,String(prefix||'FallbackActor')+'_'+String(node.name||'part'));
+   let children=[];try{children=node.getChildren?node.getChildren():[];}catch(_){children=[];}
+   children.forEach(child=>{if(child instanceof B.TransformNode&&!(child instanceof B.Mesh))stack.push(child);});
+  }
+  proceduralActorMergeStats.actors++;
+  return merged;
  }
   function createTree(x,z,scale=1){
   // Árboles nórdicos: tronco con taper, ramas visibles y copas construidas con hojas lanceoladas.
@@ -10034,7 +10088,9 @@ function createRealWeapon(type='axe'){
    box(name+'_MerchantFlap',body,[.39,1.29,-.09],[.27,.12,.035],M.woodLight);
   }
   const weapon=newGroup(name+'_ToolHidden',elbows[1]);weapon.setEnabled(false);
-  return {name,root,body,head:headGroup,arms,elbows,legs,knees,weapon,cloak:null,enemy:false,variant:index%4,weaponKind:'none',civilian:true,role:'civilian',phaseOffset:index*1.17};
+  const parts={name,root,body,head:headGroup,arms,elbows,legs,knees,weapon,cloak:null,enemy:false,variant:index%4,weaponKind:'none',civilian:true,role:'civilian',phaseOffset:index*1.17};
+  compactProceduralActorHierarchy(root,'FallbackCivilian_'+name);
+  return parts;
  }
  // Two civilians per settlement follow short daily routes and make the villages feel inhabited.
  villages.forEach((vl,vi)=>{
@@ -11095,7 +11151,7 @@ function villageHostileDefenders(vl){
    animationFailureLog:animationFailureLog.slice(-30),
    player:{x:Number(player.root.position.x.toFixed(2)),y:Number(player.root.position.y.toFixed(2)),z:Number(player.root.position.z.toFixed(2)),ground:Number(terrainSurfaceAt(player.root.position.x,player.root.position.z).toFixed(3)),speed:Number((playerActualSpeed||0).toFixed(2)),footY,modelReady:realPlayerReady,manualLocomotion:realPlayerManualLocomotion,action:playerAction,actionTimer:Number(actionTimer.toFixed(3)),mode:realPlayerMode,currentGroup:realPlayerCurrentGroup&&realPlayerCurrentGroup.name||null,currentGroupPlaying:!!(realPlayerCurrentGroup&&realPlayerCurrentGroup.isPlaying),walkGroup:playerWalk&&playerWalk.name||null,walkPlaying:!!(playerWalk&&playerWalk.isPlaying),runGroup:playerRun&&playerRun.name||null,runPlaying:!!(playerRun&&playerRun.isPlaying)},
    boat:{onShip,velocity:Number(boatVelocity.toFixed(3)),position:{x:Number(ship.position.x.toFixed(2)),y:Number(ship.position.y.toFixed(2)),z:Number(ship.position.z.toFixed(2))},rotation:{x:Number(ship.rotation.x.toFixed(3)),y:Number(ship.rotation.y.toFixed(3)),z:Number(ship.rotation.z.toFixed(3))},flatWakeStrips:shipWake.map(w=>({name:w.name,enabled:w.isEnabled()})),activeSprayParticles:activeSpray,sprayCapacity:VESSEL_SPRAY_COUNT},
-   runtime:{performanceAudit:window.__elSinNombrePerformanceAudit?window.__elSinNombrePerformanceAudit.snapshot():null,performanceAssessment:{targetFps:targetFrameRate,frameBudget60Ms:Number(frameBudget60Ms.toFixed(2)),frameBudget90Ms:Number(frameBudget90Ms.toFixed(2)),frameBudget30Ms:Number(frameBudget30Ms.toFixed(2)),framesOver60Budget:framesOver60,framesOver60BudgetPct:frameTimes.length?Number((framesOver60/frameTimes.length*100).toFixed(1)):null,framesOver90Budget:framesOver90,framesOver90BudgetPct:frameTimes.length?Number((framesOver90/frameTimes.length*100).toFixed(1)):null,framesOver30Budget:framesOver30,framesOver30BudgetPct:frameTimes.length?Number((framesOver30/frameTimes.length*100).toFixed(1)):null,worldUpdateCpuMs:worldCpuMs,sceneRenderSubmissionCpuMs:renderSubmitCpuMs,combinedMeasuredCpuMs:Number(measuredCpuMs.toFixed(2)),bottleneckHint:performanceBottleneck,gpuTimerQuery:'not measured; scene.render duration is CPU wall-clock only'},frameTimingMs:{samples:frameTimes.length,average:frameAverage,p50:frameAt(.50),p95:frameAt(.95),p99:frameAt(.99),max:frameTimes.length?Number(frameTimes[frameTimes.length-1].toFixed(2)):null},graphicsProfile:activeGraphicsProfile,ultraLowEndProfile:isUltraLowEndMobile,galaxyA12PerformanceProfile:isGalaxyA12LowEndMobile,galaxyA12NachoPerformanceProfile:isGalaxyA12NachoPerformance,guestMode:SHARE_NEW_GAME,saveSlot:activeSaveKey,fps:Math.round(engine.getFps()),enemyAiTicks:update.enemyAiTicks||0,companionAiTicks:update.companionAiTicks||0,elapsed:Number(elapsed.toFixed(2)),meshCount:scene.meshes.length,activeMeshes:(scene.getActiveMeshes&&scene.getActiveMeshes().length)||0,totalVertices:(scene.getTotalVertices&&scene.getTotalVertices())||0,activeIndices:(scene.getActiveIndices&&scene.getActiveIndices())||0,activeBones:(scene.getActiveBones&&scene.getActiveBones())||0,drawCalls:Number(engine._drawCalls&&engine._drawCalls.current)||0,animationGroupCount:scene.animationGroups.length,worldUpdateMs:Number(lastWorldUpdateMs.toFixed(2)),renderCpuMs:Number(lastRenderCpuMs.toFixed(2)),renderDpr:Number(qualityDprCurrent.toFixed(2)),renderWidth:engine.getRenderWidth(),renderHeight:engine.getRenderHeight(),gpuRenderer:graphicsRenderer,gpuVendor:graphicsVendor,webglVersion:graphicsVersion,constrainedMobileProfile:isConstrainedMobile,shadowCasterGroups:managedWorldShadowGroups.length,activeWorldShadowCasters:managedActiveWorldShadowCount,habitableColliderBackfillCount,activeFoamIsland:activeBeachIslandIndex,waterReflectionIsland:activeWaterReflectionIslandIndex,waterReflectionMeshes:nordicWaterMirror&&nordicWaterMirror.renderList?nordicWaterMirror.renderList.length:0,waterReflectionRefreshRate:nordicWaterMirror&&nordicWaterMirror.refreshRate||0,waterTotalVertices:waterPositions.length/3,waterPhaseCacheVertices:waterWaveBasis.length/WATER_WAVE_STRIDE,waterAnimatedVertices:waterLastUpdatedVertices,waterUploadedVertices:waterLastUploadedVertices,waterUploadKB:Number((waterLastUploadBytes/1024).toFixed(1)),waterUpdateMs:Number(waterLastUpdateMs.toFixed(2)),waterNormalMs:Number(waterLastNormalMs.toFixed(2)),groundRecovery:{...groundRecoveryDiagnostics,lastSearchMs:Number(groundRecoveryDiagnostics.lastSearchMs.toFixed(3)),maxSearchMs:Number(groundRecoveryDiagnostics.maxSearchMs.toFixed(3)),retryCooldownMs:GROUND_RECOVERY_RETRY_MS},terrainHashCacheEntries:terrainHashCache.size,terrainHashCacheLimit:TERRAIN_HASH_CACHE_LIMIT,groundRelaxHz:30,enemyAiRateCapHz:isConstrainedMobile?20:60,companionAiRateCapHz:isConstrainedMobile?15:60,grassInstances:grassInstanceCount,grassBatches:grassBatchCount,grassVisibleBatches:qualityGrassVisibleBatchCount,grassTotalBatches:qualityGrassLodBatches.length,grassStream:{activeIslandIndex:grassStreamActiveIslandIndex,pending:!!grassStreamPromise,builds:grassStreamBuildCount,sameIslandSkips:grassSameIslandSkipCount},grassLeavesPerClump:grassDebugLeavesPerClump,grassDistribution:grassDebugIslandStats,deviceMemory:navigator.deviceMemory||null,hardwareConcurrency:navigator.hardwareConcurrency||null,devicePixelRatio:deviceDpr,screen:{width:screen.width||null,height:screen.height||null,innerWidth:window.innerWidth||null,innerHeight:window.innerHeight||null,visibilityState:document.visibilityState},isTouchDevice,textureCount:scene.textures.length,materialCount:scene.materials.length,hardwareMaxTextureSize:engine.getCaps().maxTextureSize||null,hardwareMaxRenderbufferSize:engine.getCaps().maxRenderbufferSize||null,userAgent:navigator.userAgent},
+   runtime:{performanceAudit:window.__elSinNombrePerformanceAudit?window.__elSinNombrePerformanceAudit.snapshot():null,performanceAssessment:{targetFps:targetFrameRate,frameBudget60Ms:Number(frameBudget60Ms.toFixed(2)),frameBudget90Ms:Number(frameBudget90Ms.toFixed(2)),frameBudget30Ms:Number(frameBudget30Ms.toFixed(2)),framesOver60Budget:framesOver60,framesOver60BudgetPct:frameTimes.length?Number((framesOver60/frameTimes.length*100).toFixed(1)):null,framesOver90Budget:framesOver90,framesOver90BudgetPct:frameTimes.length?Number((framesOver90/frameTimes.length*100).toFixed(1)):null,framesOver30Budget:framesOver30,framesOver30BudgetPct:frameTimes.length?Number((framesOver30/frameTimes.length*100).toFixed(1)):null,worldUpdateCpuMs:worldCpuMs,sceneRenderSubmissionCpuMs:renderSubmitCpuMs,combinedMeasuredCpuMs:Number(measuredCpuMs.toFixed(2)),bottleneckHint:performanceBottleneck,gpuTimerQuery:'not measured; scene.render duration is CPU wall-clock only'},frameTimingMs:{samples:frameTimes.length,average:frameAverage,p50:frameAt(.50),p95:frameAt(.95),p99:frameAt(.99),max:frameTimes.length?Number(frameTimes[frameTimes.length-1].toFixed(2)):null},graphicsProfile:activeGraphicsProfile,ultraLowEndProfile:isUltraLowEndMobile,galaxyA12PerformanceProfile:isGalaxyA12LowEndMobile,galaxyA12NachoPerformanceProfile:isGalaxyA12NachoPerformance,guestMode:SHARE_NEW_GAME,saveSlot:activeSaveKey,fps:Math.round(engine.getFps()),enemyAiTicks:update.enemyAiTicks||0,companionAiTicks:update.companionAiTicks||0,elapsed:Number(elapsed.toFixed(2)),meshCount:scene.meshes.length,activeMeshes:(scene.getActiveMeshes&&scene.getActiveMeshes().length)||0,totalVertices:(scene.getTotalVertices&&scene.getTotalVertices())||0,activeIndices:(scene.getActiveIndices&&scene.getActiveIndices())||0,activeBones:(scene.getActiveBones&&scene.getActiveBones())||0,drawCalls:Number(engine._drawCalls&&engine._drawCalls.current)||0,animationGroupCount:scene.animationGroups.length,worldUpdateMs:Number(lastWorldUpdateMs.toFixed(2)),renderCpuMs:Number(lastRenderCpuMs.toFixed(2)),renderDpr:Number(qualityDprCurrent.toFixed(2)),renderWidth:engine.getRenderWidth(),renderHeight:engine.getRenderHeight(),gpuRenderer:graphicsRenderer,gpuVendor:graphicsVendor,webglVersion:graphicsVersion,constrainedMobileProfile:isConstrainedMobile,shadowCasterGroups:managedWorldShadowGroups.length,activeWorldShadowCasters:managedActiveWorldShadowCount,habitableColliderBackfillCount,activeFoamIsland:activeBeachIslandIndex,waterReflectionIsland:activeWaterReflectionIslandIndex,waterReflectionMeshes:nordicWaterMirror&&nordicWaterMirror.renderList?nordicWaterMirror.renderList.length:0,waterReflectionRefreshRate:nordicWaterMirror&&nordicWaterMirror.refreshRate||0,waterTotalVertices:waterPositions.length/3,waterPhaseCacheVertices:waterWaveBasis.length/WATER_WAVE_STRIDE,waterAnimatedVertices:waterLastUpdatedVertices,waterUploadedVertices:waterLastUploadedVertices,waterUploadKB:Number((waterLastUploadBytes/1024).toFixed(1)),waterUpdateMs:Number(waterLastUpdateMs.toFixed(2)),waterNormalMs:Number(waterLastNormalMs.toFixed(2)),groundRecovery:{...groundRecoveryDiagnostics,lastSearchMs:Number(groundRecoveryDiagnostics.lastSearchMs.toFixed(3)),maxSearchMs:Number(groundRecoveryDiagnostics.maxSearchMs.toFixed(3)),retryCooldownMs:GROUND_RECOVERY_RETRY_MS},terrainHashCacheEntries:terrainHashCache.size,terrainHashCacheLimit:TERRAIN_HASH_CACHE_LIMIT,groundRelaxHz:30,enemyAiRateCapHz:isConstrainedMobile?20:60,companionAiRateCapHz:isConstrainedMobile?15:60,grassInstances:grassInstanceCount,grassBatches:grassBatchCount,grassVisibleBatches:qualityGrassVisibleBatchCount,grassTotalBatches:qualityGrassLodBatches.length,grassStream:{activeIslandIndex:grassStreamActiveIslandIndex,pending:!!grassStreamPromise,builds:grassStreamBuildCount,sameIslandSkips:grassSameIslandSkipCount},proceduralActorMerge:{actors:proceduralActorMergeStats.actors,sourceMeshes:proceduralActorMergeStats.sourceMeshes,mergedBatches:proceduralActorMergeStats.mergedBatches,estimatedDrawCallsSaved:proceduralActorMergeStats.estimatedDrawCallsSaved},grassLeavesPerClump:grassDebugLeavesPerClump,grassDistribution:grassDebugIslandStats,deviceMemory:navigator.deviceMemory||null,hardwareConcurrency:navigator.hardwareConcurrency||null,devicePixelRatio:deviceDpr,screen:{width:screen.width||null,height:screen.height||null,innerWidth:window.innerWidth||null,innerHeight:window.innerHeight||null,visibilityState:document.visibilityState},isTouchDevice,textureCount:scene.textures.length,materialCount:scene.materials.length,hardwareMaxTextureSize:engine.getCaps().maxTextureSize||null,hardwareMaxRenderbufferSize:engine.getCaps().maxRenderbufferSize||null,userAgent:navigator.userAgent},
    wildlife:ambientFauna.map(animal=>({kind:animal.kind,island:animal.homeIslandIndex,meshes:animal.meshCount,bones:animal.skeletonBoneCount,skinnedVertices:animal.skinnedVertexCount,dimensions:animal.dimensions,animation:animal.activeAnimation&&animal.activeAnimation.name||null,meshNames:animal.meshNames})),
    npcs:{enemies:enemies.length,companions:companions.length,campGuards:campGuards.length,ambientPeople:ambientPeople.length,ambientMoving:ambientPeople.filter(n=>Number(n.parts.actualMoveSpeed)>.1).length,loadedWarriorGLB:humanEnemyParts.filter(p=>p.realHuman&&p.realHuman.role==='knight').length,totalWarriors:humanEnemyParts.length,loadedCivilianGLB:humanCivilianParts.filter(p=>p.realHuman&&p.realHuman.role==='civilian').length,npcClips:humanEnemyParts.filter(p=>p.realHuman).slice(0,8).map(p=>({name:p.name,walk:p.realHuman.walk&&p.realHuman.walk.name,walkPlaying:!!(p.realHuman.walk&&p.realHuman.walk.isPlaying),current:p.realHuman.current&&p.realHuman.current.name,enabled:p.root.isEnabled()}))}
   };
