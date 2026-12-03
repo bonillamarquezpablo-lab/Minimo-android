@@ -341,6 +341,13 @@ assert.ok(builder.includes('const spatialWorkSliceBudgetMs=isTouchDevice?3.25:5.
   !builder.includes('Array.from(octree.dynamicContent)') &&
   !builder.includes('scene.meshes.slice()'),
   'Spatial classification and static-matrix freezing must be frame-budgeted without large temporary scene-array copies.');
+assert.ok(smoke.includes('spatialSelection: {') &&
+  smoke.includes('octreeMaxBlockCapacity: runtime.meshSelectionOctreeMaxBlockCapacity ?? null') &&
+  smoke.includes('octreeMaxDepth: runtime.meshSelectionOctreeMaxDepth ?? null') &&
+  smoke.includes('staticCandidates: runtime.meshSelectionDynamicFilterStaticCandidates ?? null') &&
+  smoke.includes('dynamicFilterAverageMs: runtime.meshSelectionDynamicFilterAverageMs ?? null') &&
+  smoke.includes('actorBoundsGroupsCulled: runtime.meshSelectionActorBoundsGroupsCulled ?? null'),
+  'The 20-second runtime performance trace must include static-octree candidates, depth, and actor-group culling metrics.');
 assert.ok(builder.includes('meshSelectionBabylonOctreeBuildMs:spatialSelectionStats.babylonOctreeBuildMs') &&
   builder.includes('meshSelectionDynamicClassificationMs:spatialSelectionStats.dynamicClassificationMs'),
   'The report must separate native octree creation time from mesh classification time.');
