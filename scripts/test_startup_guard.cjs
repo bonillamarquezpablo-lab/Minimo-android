@@ -89,14 +89,13 @@ assert.match(html,/pending\.then\(result=>\{if\(timedOut\)disposeLateGlbResult\(
   'Timed-out SceneLoader imports must be disposed if Babylon resolves them late.');
 const readyFlag=html.indexOf('startupAssetsReady=true;');
 const deferredFaunaSchedule=html.indexOf('requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna));');
-assert.ok(builder.includes("id:'fauna',label:'Fauna terrestre y gaviotas',enabled:true") &&
-  builder.includes("await loadWildlifeModels();") &&
-  builder.includes("if(!isPerformanceMode)await loadRiggedCoastalGulls();") &&
-  builder.includes("fauna:{required:true,state:window.__elSinNombreBackgroundModelTasks") &&
-  builder.includes("fauna_schedule_replacement = \"\"\"  const scheduleOptionalFauna=()=>{};\"\"\"") &&
-  builder.indexOf("await loadWildlifeModels();")<builder.indexOf("await loadRiggedCoastalGulls();") &&
-  builder.indexOf("await loadRiggedCoastalGulls();")<builder.indexOf("startupAssetsReady=true;"),
-  'La fauna terrestre debe estar cargada en ambos perfiles y las cinco gaviotas en Calidad, siempre antes de worldReady.');
+assert.ok(builder.includes('fauna_schedule_replacement = """  const faunaNotBefore=performance.now()+30000;') &&
+  builder.includes("fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks") &&
+  builder.includes("budget.frameMs<=19.23&&budget.renderCpuMs<=14") &&
+  builder.includes("now-faunaStableSince<8000") &&
+  !builder.includes("id:'fauna',label:'Fauna terrestre y gaviotas',enabled:true") &&
+  readyFlag>=0&&deferredFaunaSchedule>readyFlag,
+  'La fauna y las cinco gaviotas deben conservarse, pero cargarse después de worldReady, con 30 s de espera y 8 s de presupuesto estable.');
 
  
 // 0.6.368: test build-time transformations because the generated HUD/scheduler are injected by build_site.py.
@@ -109,15 +108,13 @@ assert.ok(builder.includes("startupProgressPanel=document.getElementById('elsnSt
   'The startup HUD must be removed synchronously when gameplay begins.');
 assert.ok(builder.includes("body.game-running #elsnStartupProgressPanel{display:none!important;visibility:hidden!important;opacity:0!important}"),
   'The startup HUD must remain hidden throughout gameplay.');
-assert.ok(builder.includes('fauna_schedule_replacement = """  const scheduleOptionalFauna=()=>{};"""') &&
-  builder.includes("await loadWildlifeModels();") &&
-  builder.includes("await loadRiggedCoastalGulls();") &&
+assert.ok(builder.includes('fauna_schedule_replacement = """  const faunaNotBefore=performance.now()+30000;') &&
   builder.includes("await startupAudioPreload") &&
   builder.includes("await startupMusicPreload") &&
   builder.includes("await buildSpatialSelectionOctree()") &&
   builder.includes("await scene.whenReadyAsync()") &&
-  !builder.includes("optionalFaunaStableSince"),
-  'La candidata debe completar fauna, audio, índice espacial y shaders durante la pantalla de carga, y no programar importaciones después de worldReady.');
+  !builder.includes("id:'fauna',label:'Fauna terrestre y gaviotas',enabled:true"),
+  'La fauna se difiere para proteger los FPS; audio, índice espacial y shaders conservan sus validaciones actuales.');
 
  
 // 0.6.369: heavy world construction must yield instead of monopolizing the main thread.
@@ -132,14 +129,12 @@ for(const marker of [
   'tree_push_replacement = "const plantedTree=createTree(x,z,rand(.78,1.12));if(plantedTree)trees.push(plantedTree);if(performance.now()-forestPlantSliceStartedAt.value>=5.5)',
   'if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await new Promise(resolve=>requestAnimationFrame(resolve));forestPlantSliceStartedAt.value=performance.now();}',
 ]) assert.ok(builder.includes(marker),'Missing frame-budgeted world-generation transform: '+marker);
-assert.ok(builder.includes('fauna_schedule_replacement = """  const scheduleOptionalFauna=()=>{};"""') &&
-  builder.includes("id:'fauna',label:'Fauna terrestre y gaviotas',enabled:true") &&
-  builder.includes("fauna:{required:true,state:window.__elSinNombreBackgroundModelTasks") &&
-  builder.includes("ready-before-entry") &&
-  builder.includes("await loadWildlifeModels();") &&
-  builder.includes("if(!isPerformanceMode)await loadRiggedCoastalGulls();") &&
-  builder.includes("await loadRiggedCoastalGulls();"),
-  'La barrera final debe exigir fauna terrestre en ambos perfiles y las cinco gaviotas antes de worldReady en Calidad.');
+assert.ok(builder.includes("fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks") &&
+  builder.includes("faunaNotBefore=performance.now()+30000") &&
+  builder.includes("window.__ELSN_FRAME_BUDGET__") &&
+  !builder.includes("fauna y gaviotas incompletas antes de entrar") &&
+  !builder.includes("id:'fauna',label:'Fauna terrestre y gaviotas',enabled:true"),
+  'La barrera final no debe bloquear worldReady por fauna; los tres animales y cinco gaviotas se cargan después con presupuesto estable.');
 assert.ok(builder.includes('wildlife_spawn_count_replacement = "const animalCount=idx===0?3:0;"'),
   'Performance must keep the same three terrestrial animal instances.');
 assert.ok(builder.includes("worldPreparationCoordinator.run([") &&
