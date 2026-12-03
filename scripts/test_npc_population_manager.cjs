@@ -8,10 +8,16 @@ assert.equal(typeof population.createPopulationManager,'function');
 const gameSource=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 
 const builderSource=fs.readFileSync(path.join(__dirname,'..','scripts','build_site.py'),'utf8');
+const populationSource=fs.readFileSync(path.join(__dirname,'npc-population-manager.js'),'utf8');
 for(const marker of [
  'queryIsland(islandIndex,filter={})',
- 'const islands=new Map()',
+ 'islands=new Map()',
  'islandQueryResultReuses',
+ 'function setIslandIndex(state,entity,nextIslandIndex)',
+]) {
+ assert.ok(populationSource.includes(marker),'NPC manager must maintain a direct index for every island: '+marker);
+}
+for(const marker of [
  'enemy_roster_marker = "const enemies=[...villages.flatMap(q=>q.guards)];"',
  "npcPopulationManager.queryIsland(islandIndex,{kind:'enemy',output:enemySimulationIslandScratch})",
  'refreshEnemySimulationRosters(enemyPlayerIslandIndex,npcAiNow);',
