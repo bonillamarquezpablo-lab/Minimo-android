@@ -646,6 +646,7 @@ async function main() {
       // Mantener estable la posición de cada animal durante sus cuatro capturas costosas.
       // Solo se pausa la traslación/IA del actor; el clip esquelético de cada animal sigue activo.
       const shouldPinActor=true;
+      let frozenAnimationGroups=[];
       if(shouldPinActor){
         const pinned=await evaluateWithTimeout(page,({animalId})=>{
           const control=window.__ELSN_FAUNA_CAPTURE_CONTROL__;
@@ -653,6 +654,21 @@ async function main() {
           return control.setPinned(animalId,true);
         },{animalId:animal.id},'pin-fauna-motion '+animal.id);
         assert.equal(pinned,true,'No se pudo inmovilizar temporalmente la trayectoria de '+animal.id);
+        frozenAnimationGroups=await evaluateWithTimeout(page,({animalId})=>{
+          const scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||window.BABYLON?.EngineStore?.LastCreatedScene;
+          const root=scene?.getTransformNodeByName?.(animalId);
+          if(!scene||!root)throw new Error('No se puede fijar la pose de captura de '+animalId);
+          const contains=node=>{let current=node,depth=0;while(current&&depth++<48){if(current===root)return true;current=current.parent;}return false;};
+          const states=[];
+          (scene.animationGroups||[]).forEach((group,index)=>{
+            const linked=(group.targetedAnimations||[]).some(entry=>contains(entry.target?.getTransformNode?.()||entry.target));
+            if(!linked)return;
+            const wasPlaying=!!group.isPlaying,wasPaused=!!group.isPaused;
+            states.push({index,name:String(group.name||''),wasPlaying,wasPaused,speedRatio:Number(group.speedRatio)||1});
+            if(wasPlaying)group.pause();
+          });
+          return states;
+        },{animalId:animal.id},'freeze-fauna-silhouette-pose '+animal.id);
       }
       try{
       for(const angle of ANGLES){
@@ -947,6 +963,17 @@ async function main() {
         logProgress('view-capture-complete',animal.id+'/'+angle.id+'; completed='+manifest.captures.length);
       }
       }finally{
+        if(frozenAnimationGroups.length){
+          await evaluateWithTimeout(page,({animalId,states})=>{
+            const scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||window.BABYLON?.EngineStore?.LastCreatedScene;
+            for(const state of states){
+              const group=scene?.animationGroups?.[state.index];
+              if(group&&String(group.name||'')===state.name&&state.wasPlaying&&!state.wasPaused&&!group.isPlaying)
+                group.play(true,state.speedRatio);
+            }
+            return true;
+          },{animalId:animal.id,states:frozenAnimationGroups},'restore-fauna-animation '+animal.id);
+        }
         if(shouldPinActor){
           await evaluateWithTimeout(page,({animalId})=>{
             const control=window.__ELSN_FAUNA_CAPTURE_CONTROL__;
