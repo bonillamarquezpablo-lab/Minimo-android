@@ -50,9 +50,10 @@ for(const marker of [
   'const baseGetActiveMeshCandidates=scene.getActiveMeshCandidates;',
   'scene.getActiveMeshCandidates=()=>{',
   'spatialSelectionStats.dynamicFilterEnabled=installSpatialDynamicCandidateFilter();',
-  "mesh.__elsnSpatialDynamicReason!=='actor-or-vehicle'",
+  "['actor-or-vehicle','vegetation-motion'].includes(mesh.__elsnSpatialDynamicReason)",
   'mesh.alwaysSelectAsActiveMesh',
-  'mesh.skeleton||mesh.morphTargetManager||Number(mesh.billboardMode)>0',
+  'Number(mesh.billboardMode)>0',
+  'containsBillboard=true;break;',
   'mesh.computeWorldMatrix()',
   'mesh.isInFrustum(frustumPlanes)',
   'scene.skipFrustumClipping',
@@ -73,6 +74,13 @@ for(const marker of [
   'meshSelectionBuildMs:spatialSelectionStats.buildMs',
   'meshSelectionStaticWorldMatrixFreezeMs:spatialSelectionStats.staticWorldMatrixFreezeMs'
 ]) assert.ok(builder.includes(marker),'Missing dynamic-safe spatial selection guard: '+marker);
+
+assert.ok(builder.includes("let conservativeBounds=mesh.__elsnSpatialDynamicReason==='vegetation-motion'||!!mesh.skeleton||!!mesh.morphTargetManager,containsBillboard=false;") &&
+  builder.includes("group.conservativeBounds=group.conservativeBounds||conservativeBounds;") &&
+  builder.includes("group.conservativeMargin=Math.max(group.conservativeMargin,mesh.__elsnSpatialDynamicReason==='vegetation-motion'?1.6:2.6)") &&
+  builder.includes("const motionMargin=group.conservativeBounds?Math.max(group.conservativeMargin,baseRadius*.42):.18") &&
+  builder.includes("spatialSelectionStats.actorBoundsConservativeMeshes=conservativeGroupedMeshes"),
+  'Animated rigs, held equipment and wind-driven forest meshes must share conservative root bounds while billboards remain individually culled.');
 
 assert.ok(builder.includes("EnemyHumanFallPivot_\\d+|VillageGuard\\d+_\\d+|Villager_\\d+_\\d+|RaiderLongship_\\d+"),
   'Numeric NPC, guard and ship root names must be classified with working regular expressions.');
