@@ -158,13 +158,13 @@ assert.ok(html.includes("if(realBirds.length===5)")&&
   html.includes("if(i<4)await new Promise(resolve=>requestAnimationFrame(()=>resolve()))")&&
   html.includes("El GLB debe crear cinco gaviotas completas")&&
   html.includes("Fauna opcional: las gaviotas GLB no se pudieron completar después de la entrada")&&
-  builder.includes("RECURSO OBLIGATORIO: las cinco gaviotas GLB no se pudieron completar durante la pantalla de carga"),
-  'The five-gull loader must reject partial flocks, yield between instances, and make any missing gull a startup-blocking error.');
+  builder.includes("gull_failure_marker = \"console.warn('Fauna opcional: las gaviotas GLB no se pudieron completar después de la entrada:',err);\""),
+  'The five-gull loader must reject partial flocks and yield between instances; failures remain optional after entry and are recorded without blocking worldReady.');
 assert.ok(html.includes("for(let i=0;i<5;i++)") &&
   html.includes("scheduleOptionalFauna") &&
   html.includes("loadWildlifeModels()") &&
   html.includes("loadRiggedCoastalGulls()"),
-  'All three terrestrial species and all five real gulls must remain in the runtime roster and be ready before worldReady.');
+  'All three terrestrial species and all five real gulls remain in the runtime roster and are loaded after entry only when frame-time headroom is stable.');
 assert.ok(builder.includes("fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks") &&
   builder.includes("faunaNotBefore=performance.now()+30000") &&
   builder.includes("budget.frameMs<=19.23&&budget.renderCpuMs<=14") &&
