@@ -774,7 +774,10 @@ def main() -> None:
         if dynamic_texture_guard not in index_html:
             fail("La actualización de DynamicTexture debe recuperar el motor vivo o descartar de forma segura una textura huérfana: " + dynamic_texture_guard)
     spatial_selection_markers = (
-        "scene.createOrUpdateSelectionOctree(64,3)",
+        "const spatialOctreeMaxBlockCapacity=32,spatialOctreeMaxDepth=5;",
+        "scene.createOrUpdateSelectionOctree(spatialOctreeMaxBlockCapacity,spatialOctreeMaxDepth)",
+        "meshSelectionOctreeMaxBlockCapacity:spatialSelectionStats.octreeMaxBlockCapacity||null",
+        "meshSelectionOctreeMaxDepth:spatialSelectionStats.octreeMaxDepth||null",
         "scene.selectionOctree!==octree",
         "typeof octree.select!=='function'",
         "await yieldSpatialWorkFrame()",
