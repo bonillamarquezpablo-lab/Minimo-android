@@ -295,7 +295,7 @@ def main() -> None:
         flags=re.IGNORECASE,
     )
     if len(brain_script_tags) != 1 or len(brain_script_paths) != 1:
-        fail("El juego debe cargar exactamente una copia versionada del cerebro NPC antes del runtime de campaña.")
+        fail("El juego debe cargar una sola copia versionada del cerebro NPC antes del runtime de campaña.")
     if "const MAX_VISIBLE_BUBBLES=4" not in dialogue_core_source or "MAX_RANGE_METERS=26" not in dialogue_core_source:
         fail("El núcleo de diálogos debe mantener cuatro bocadillos como máximo y un radio de 18 metros.")
     if "slot.texture.update(true);slot.lastUploadInvertY=true;" not in dialogue_runtime_source or "uploadInvertY:slot.lastUploadInvertY===true" not in dialogue_runtime_source:
