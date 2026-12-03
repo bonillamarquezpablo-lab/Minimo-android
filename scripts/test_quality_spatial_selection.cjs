@@ -75,6 +75,10 @@ for(const marker of [
   'meshSelectionStaticWorldMatrixFreezeMs:spatialSelectionStats.staticWorldMatrixFreezeMs'
 ]) assert.ok(builder.includes(marker),'Missing dynamic-safe spatial selection guard: '+marker);
 
+assert.ok(builder.includes("if(spatialActorRootPattern.test(name)){") &&
+  builder.includes("return /^NorseForestTree_/i.test(name)?'vegetation-motion':'actor-or-vehicle';") &&
+  builder.indexOf("if(spatialActorRootPattern.test(name)){")<builder.indexOf("if(node.skeleton||node.morphTargetManager||(Array.isArray(node.animations)&&node.animations.length))return 'animated-rig';"),
+  'Skinned GLB meshes must first resolve their owning actor root so the conservative rig bounds can group them instead of leaving them in the generic animated-rig set.');
 assert.ok(builder.includes("let conservativeBounds=mesh.__elsnSpatialDynamicReason==='vegetation-motion'||!!mesh.skeleton||!!mesh.morphTargetManager,containsBillboard=false;") &&
   builder.includes("group.conservativeBounds=group.conservativeBounds||conservativeBounds;") &&
   builder.includes("group.conservativeMargin=Math.max(group.conservativeMargin,mesh.__elsnSpatialDynamicReason==='vegetation-motion'?1.6:2.6)") &&
