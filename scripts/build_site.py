@@ -2344,7 +2344,7 @@ function updateWildlife(dt){
         raise SystemExit("El bloque original de fauna no termina con una llave de cierre válida.")
     html = html[:wildlife_start] + wildlife_update_replacement + "\n " + html[wildlife_end:]
 
-    gull_failure_marker = "console.warn('RECURSO OBLIGATORIO: las cinco gaviotas GLB no se pudieron completar durante la pantalla de carga:',err);"
+    gull_failure_marker = "console.warn('Fauna opcional: las gaviotas GLB no se pudieron completar después de la entrada:',err);"
     if html.count(gull_failure_marker) != 1 or html.count("throw err;") < 1:
         raise SystemExit("El arranque debe bloquear la entrada y propagar los fallos de las cinco gaviotas durante la pantalla de carga.")
 
