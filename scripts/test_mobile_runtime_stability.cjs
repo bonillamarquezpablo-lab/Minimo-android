@@ -56,7 +56,7 @@ for (const marker of [
   'await buildSpatialSelectionOctree()',
   'await scene.whenReadyAsync()',
   'worldPreparationCoordinator.run([',
-  'scheduleOptionalFauna=()=>{};',
+  'faunaNotBefore=performance.now()+30000',
   'audioRequiredForEntry:true',
   'meshSelectionStaticIndexedMeshCount:spatialSelectionStats.staticIndexedMeshCount',
   'meshSelectionStaticWorldMatrixFreezeMs:spatialSelectionStats.staticWorldMatrixFreezeMs',
