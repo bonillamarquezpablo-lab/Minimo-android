@@ -3866,14 +3866,14 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
  // Static scene meshes stay indexed; moving actors/effects and every later-created mesh
  // are registered as dynamic content so movement, animation and gameplay remain intact.
  // Only known moving roots, animated rigs and live water/effect meshes stay dynamic; static foliage, rocks and structures remain in the octree.
- const spatialActorRootPattern=/^(?:PabloTheNameless|RealHumanVikingRoot|EnemyHumanFallPivot_\d+|VillageGuard\d+_\d+|Villager_\d+_\d+|RaiderLongship_\d+|Drakkar|Wildlife(?:Root)?_?\d*|Deer(?:Root)?_?\d*|Wolf(?:Root)?_?\d*|Stag(?:Root)?_?\d*|AmbientPerson_?\d*|AmbientBird_?\d*)$/i;
+ const spatialActorRootPattern=/^(?:PabloTheNameless|RealHumanVikingRoot|EnemyHumanFallPivot_\d+|VillageGuard\d+_\d+|Villager_\d+_\d+|RaiderLongship_\d+|Drakkar|NorseForestTree_(?:spruce|pine|oak)|Wildlife(?:Root)?_?\d*|Deer(?:Root)?_?\d*|Wolf(?:Root)?_?\d*|Stag(?:Root)?_?\d*|AmbientPerson_?\d*|AmbientBird_?\d*)$/i;
  const spatialVegetationMotionPattern=/^(?:mixedForestTree|treeCanopyWindPivot|fallingTree|fallingForestTree)/i;
  const spatialWaterMotionPattern=/^(?:ocean|water|nordicWater|coastalWater|coastalWave|waterFilm|tidalFoam|shoreBreakerWash|beachState|activeBeach|activeShore)/i;
  const spatialEffectMotionPattern=/^(?:GroundSplashParticleBatch|NorseMovingFootprints|SunHalo|SunDisc|NordicSkyDome|WindborneLeaf|HearthFlame|HearthSpark|flame|ember|smoke|particle|vesselWaterSpray|drakkarWake|spray|foam|wake|splash|wreck)/i;
  const spatialDynamicStatsPattern=/^(?:vesselWaterSpray|drakkarWake|tidalFoam|particle|projectile|arrow)/i;
  const spatialActorIndependentMotionNodePattern=/(?:weapon|club|axe|sword|shield|bow|quiver|socket|grip|hand)/i;
  let spatialSelectionOctree=null;
- const spatialSelectionStats={enabled:false,sceneMeshCount:0,dynamicMeshCount:0,staticIndexedMeshCount:0,dynamicContentRatio:null,babylonInitialDynamicCount:0,dynamicReasons:{},dynamicSampleNames:[],dynamicSampleNamesByReason:{},dynamicFilterEnabled:false,dynamicFilterPasses:0,dynamicFilterLastCandidates:0,dynamicFilterLastSelected:0,dynamicFilterLastCulled:0,dynamicFilterCulledPeak:0,dynamicFilterTotalCandidates:0,dynamicFilterTotalCulled:0,dynamicFilterTotalMs:0,dynamicFilterLastMs:0,dynamicFilterMaxMs:0,dynamicFilterErrors:0,babylonOctreeBuildMs:null,dynamicClassificationMs:null,staticWorldMatricesFrozen:0,staticWorldMatrixFreezeMs:0,staticWorldMatrixFreezeErrors:0,staticWorldMatrixFreezeSkipped:0,actorBoundsGroupCount:0,actorBoundsGroupedMeshCount:0,actorBoundsGroupBuildMs:0,actorBoundsGroupBuildErrors:0,actorBoundsGroupsChecked:0,actorBoundsGroupsCulled:0,actorBoundsGroupCheckErrors:0,buildMs:null,error:null};
+ const spatialSelectionStats={enabled:false,sceneMeshCount:0,dynamicMeshCount:0,staticIndexedMeshCount:0,dynamicContentRatio:null,babylonInitialDynamicCount:0,dynamicReasons:{},dynamicSampleNames:[],dynamicSampleNamesByReason:{},dynamicFilterEnabled:false,dynamicFilterPasses:0,dynamicFilterLastCandidates:0,dynamicFilterLastSelected:0,dynamicFilterLastCulled:0,dynamicFilterCulledPeak:0,dynamicFilterTotalCandidates:0,dynamicFilterTotalCulled:0,dynamicFilterTotalMs:0,dynamicFilterLastMs:0,dynamicFilterMaxMs:0,dynamicFilterErrors:0,babylonOctreeBuildMs:null,dynamicClassificationMs:null,staticWorldMatricesFrozen:0,staticWorldMatrixFreezeMs:0,staticWorldMatrixFreezeErrors:0,staticWorldMatrixFreezeSkipped:0,actorBoundsGroupCount:0,actorBoundsGroupedMeshCount:0,actorBoundsConservativeGroups:0,actorBoundsConservativeMeshes:0,actorBoundsGroupBuildMs:0,actorBoundsGroupBuildErrors:0,actorBoundsGroupsChecked:0,actorBoundsGroupsCulled:0,actorBoundsGroupCheckErrors:0,buildMs:null,error:null};
  const spatialDynamicMeshSet=new Set();
  const spatialDynamicUngroupedMeshSet=new Set();
  const spatialActorBoundsGroups=[];
@@ -3944,7 +3944,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
  };
  const buildSpatialActorBoundsGroups=async()=>{
   const startedAt=performance.now(),groups=new Map(),animatedTransformTargets=new Set();
-  let groupedMeshes=0,groupCount=0,groupErrors=0,groupingExcludedUnsafe=0,nestedGroupedMeshes=0,directGroupedMeshes=0,sliceStartedAt=startedAt;
+  let groupedMeshes=0,groupCount=0,groupErrors=0,groupingExcludedUnsafe=0,nestedGroupedMeshes=0,directGroupedMeshes=0,conservativeGroups=0,conservativeGroupedMeshes=0,sliceStartedAt=startedAt;
   // AnimationGroup targets are not guaranteed to appear in node.animations.
   // Snapshot transform targets once, outside the render path, so nested pivots
   // animated independently never get hidden by a parent actor's coarse bound.
@@ -3958,24 +3958,23 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   // the GLB hierarchy contains neutral TransformNode pivots between root and mesh.
   // Exclude every independently animated/interpolated node on the path to the root.
   for(const mesh of spatialDynamicMeshSet){
-   if(!mesh||mesh.__elsnSpatialDynamicReason!=='actor-or-vehicle'||mesh.skeleton||mesh.morphTargetManager||Number(mesh.billboardMode)>0||mesh.alwaysSelectAsActiveMesh)continue;
+   if(!mesh||!['actor-or-vehicle','vegetation-motion'].includes(mesh.__elsnSpatialDynamicReason)||Number(mesh.billboardMode)>0||mesh.alwaysSelectAsActiveMesh)continue;
    let actorRoot=null;
    for(let node=mesh;node&&node!==scene;node=node.parent){
     if(spatialActorRootPattern.test(String(node.name||''))){actorRoot=node;break;}
    }
    if(!actorRoot||actorRoot===scene||typeof actorRoot.computeWorldMatrix!=='function'||typeof actorRoot.getWorldMatrix!=='function')continue;
-   let unsafeTransform=false;
+   let conservativeBounds=mesh.__elsnSpatialDynamicReason==='vegetation-motion'||!!mesh.skeleton||!!mesh.morphTargetManager,containsBillboard=false;
    for(let node=mesh;node&&node!==actorRoot;node=node.parent){
-    if(node.skeleton||node.morphTargetManager||Number(node.billboardMode)>0||
+    if(Number(node.billboardMode)>0){containsBillboard=true;break;}
+    if(node.skeleton||node.morphTargetManager||
        spatialActorIndependentMotionNodePattern.test(String(node.name||''))||
-       (Array.isArray(node.animations)&&node.animations.length)||animatedTransformTargets.has(node)){
-     unsafeTransform=true;break;
-    }
+       (Array.isArray(node.animations)&&node.animations.length)||animatedTransformTargets.has(node))conservativeBounds=true;
    }
-   if(unsafeTransform){groupingExcludedUnsafe++;continue;}
+   if(containsBillboard){groupingExcludedUnsafe++;continue;}
    let group=groups.get(actorRoot);
-   if(!group){group={root:actorRoot,members:[],worldCenter:B.Vector3.Zero(),minX:Infinity,minY:Infinity,minZ:Infinity,maxX:-Infinity,maxY:-Infinity,maxZ:-Infinity,valid:true};groups.set(actorRoot,group);}
-   group.members.push(mesh);
+   if(!group){group={root:actorRoot,members:[],worldCenter:B.Vector3.Zero(),minX:Infinity,minY:Infinity,minZ:Infinity,maxX:-Infinity,maxY:-Infinity,maxZ:-Infinity,valid:true,conservativeBounds:false,conservativeMargin:0};groups.set(actorRoot,group);}
+   group.conservativeBounds=group.conservativeBounds||conservativeBounds;group.conservativeMargin=Math.max(group.conservativeMargin,mesh.__elsnSpatialDynamicReason==='vegetation-motion'?1.6:2.6);group.members.push(mesh);
    if(mesh.parent===actorRoot)directGroupedMeshes++;else nestedGroupedMeshes++;
    if(performance.now()-sliceStartedAt>=spatialWorkSliceBudgetMs){await yieldSpatialWorkFrame();sliceStartedAt=performance.now();}
   }
@@ -4003,7 +4002,9 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     }
     if(!group.valid||!Number.isFinite(group.minX)||!Number.isFinite(group.maxX)){groupErrors++;continue;}
     group.center=new B.Vector3((group.minX+group.maxX)*.5,(group.minY+group.maxY)*.5,(group.minZ+group.maxZ)*.5);
-    group.radius=Math.max(.2,Math.sqrt((group.maxX-group.center.x)**2+(group.maxY-group.center.y)**2+(group.maxZ-group.center.z)**2)*1.18+.18);
+    const baseRadius=Math.sqrt((group.maxX-group.center.x)**2+(group.maxY-group.center.y)**2+(group.maxZ-group.center.z)**2);
+    const motionMargin=group.conservativeBounds?Math.max(group.conservativeMargin,baseRadius*.42):.18;
+    group.radius=Math.max(.2,baseRadius*1.18+motionMargin);
     group.lastRenderId=-1;group.lastCamera=null;group.visible=true;group.meshCount=group.members.length;
     for(const mesh of group.members){
      mesh.__elsnSpatialActorBoundsGroup=group;
@@ -4012,6 +4013,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
      spatialDynamicUngroupedMeshSet.delete(mesh);
      groupedMeshes++;
     }
+    if(group.conservativeBounds){conservativeGroups++;conservativeGroupedMeshes+=group.members.length;}
     spatialActorBoundsGroups.push(group);
     groupCount++;
    }catch(_){groupErrors++;}
@@ -4019,6 +4021,8 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   groups.clear();
   spatialSelectionStats.actorBoundsGroupCount=groupCount;
   spatialSelectionStats.actorBoundsGroupedMeshCount=groupedMeshes;
+  spatialSelectionStats.actorBoundsConservativeGroups=conservativeGroups;
+  spatialSelectionStats.actorBoundsConservativeMeshes=conservativeGroupedMeshes;
   spatialSelectionStats.actorBoundsGroupingExcludedUnsafe=groupingExcludedUnsafe;
   spatialSelectionStats.actorBoundsDirectGroupedMeshes=directGroupedMeshes;
   spatialSelectionStats.actorBoundsNestedGroupedMeshes=nestedGroupedMeshes;
