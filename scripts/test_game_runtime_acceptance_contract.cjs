@@ -19,8 +19,8 @@ assert.ok(serviceWorker.includes('"./scripts/world-layout-config.js?v=__GAME_VER
   serviceWorker.includes('"./scripts/npc-population-manager.js?v=__GAME_VERSION__"') &&
   serviceWorker.includes('url.pathname.endsWith("/scripts/world-layout-config.js")') &&
   serviceWorker.includes('url.pathname.endsWith("/scripts/npc-population-manager.js")') &&
-  gameHtml.includes('./scripts/world-layout-config.js?v=__GAME_VERSION__') &&
-  gameHtml.includes('./scripts/npc-population-manager.js?v=__GAME_VERSION__'),
+  game.includes('./scripts/world-layout-config.js?v=__GAME_VERSION__') &&
+  game.includes('./scripts/npc-population-manager.js?v=__GAME_VERSION__'),
   'The offline shell must precache and serve world layout and NPC population under the canonical game version.');
 assert.ok(serviceWorker.includes('"./scripts/npc-dialogue-core.js"') &&
   serviceWorker.includes('"./scripts/npc-dialogue-runtime.js"') &&
