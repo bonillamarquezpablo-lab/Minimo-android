@@ -1,8 +1,15 @@
 'use strict';
 const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
 const population=require('./npc-population-manager.js');
 
 assert.equal(typeof population.createPopulationManager,'function');
+const gameSource=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+assert.ok(gameSource.includes('const homeVillage=villages.find(village=>village.index===npc.villageIndex)||null;'),
+ 'Civilian NPCs must resolve their own village before choosing social behaviour.');
+assert.ok(gameSource.includes('claimed:!!homeVillage?.claimed'),
+ 'Claimed village residents must receive the real ownership state so social routines can activate.');
 const manager=population.createPopulationManager({
  cellSize:16,nearRadius:10,middleRadius:30,farRadius:60
 });
