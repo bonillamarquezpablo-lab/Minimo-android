@@ -284,6 +284,11 @@ assert.ok(builder.includes('enemy_ai_far_cadence = "const mobileAiInterval=dist>
   builder.includes('enemy_ai_lod_marker = "if(isTouchDevice&&enemyIslandIndex===enemyPlayerIslandIndex&&dist>18'),
   'The production packager must preserve the touch-device enemy AI budgets instead of restoring the constrained-only gate or slower legacy cadence.');
 
+assert.ok(builder.includes("meshSelectionActorBoundsConservativeGroups:spatialSelectionStats.actorBoundsConservativeGroups") &&
+  builder.includes("meshSelectionActorBoundsConservativeMeshes:spatialSelectionStats.actorBoundsConservativeMeshes") &&
+  recorder.includes("meshSelectionActorBoundsConservativeMeshes: number(runtime.meshSelectionActorBoundsConservativeMeshes)") &&
+  validator.includes('"meshSelectionActorBoundsConservativeMeshes:spatialSelectionStats.actorBoundsConservativeMeshes"'),
+  'The performance report must preserve measured conservative actor and vegetation culling group counts.');
 assert.ok(gameHtml.includes("const ambientUpdateInterval=isTouchDevice?(isConstrainedMobile?1/10:1/30):(isPerformanceMode?1/30:1/60);") &&
   gameHtml.includes("if(ambientUpdateAccumulator>=ambientUpdateInterval){"),
   'Ambient NPC, companion and bird maintenance must use a bounded 30 Hz schedule on touch devices while desktop cadence and native scene rendering remain unchanged.');
