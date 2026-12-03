@@ -275,7 +275,7 @@ assert.ok(builder.includes('npc-population-manager.js') &&
   serviceWorker.includes('./scripts/world-layout-config.js?v=__GAME_VERSION__') &&
   serviceWorker.includes('./scripts/npc-village-brain-core.js?v=__GAME_VERSION__') &&
   serviceWorker.includes('el-sin-nombre-shell-__GAME_VERSION__-__SHELL_CACHE_REVISION__') &&
-  /^\\d+\\.\\d+\\.\\d+$/.test(releaseConfig.gameVersion),
+  typeof releaseConfig.gameVersion==='string' && releaseConfig.gameVersion.split('.').length===3 && releaseConfig.gameVersion.split('.').every(part=>Number.isInteger(Number(part))),
   'The NPC population runtime must be loaded and cached under the single canonical game version from release-version.json.');
 assert.ok(gameHtml.includes("const npcAiNow=performance.now();") &&
   gameHtml.includes("syncNpcPopulationRosters(npcAiNow)") &&

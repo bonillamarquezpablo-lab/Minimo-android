@@ -663,8 +663,8 @@ def main() -> None:
         versioned_url = f"./scripts/{module_name}?v={version}"
         if versioned_url not in index_html or versioned_url not in sw:
             fail(f"El módulo {module_name} no usa la versión pública {version} en HTML y caché offline.")
-    if re.search(r"(?:npc-village-brain-core|npc-population-manager|world-layout-config)\\.js\\?v=0\\.7\\.0-", index_html + sw):
-        fail("Hay módulos del juego con una versión interna distinta de la versión pública.")
+    if "v=0.7.0-" in index_html + sw or "v=0.6.356-npcbrain7" in index_html + sw:
+        fail("Hay módulos del juego con una versión interna distinta u obsoleta de la versión pública.")
     if not re.search(r'const ASSET_CACHE = "el-sin-nombre-assets-[0-9a-f]{16}";', sw):
         fail("La caché de recursos no contiene la huella SHA-256 generada en build.")
     if "const WILDLIFE_MODEL_CACHE='el-sin-nombre-models-wildlife-0128ca51-v1';" not in index_html or 'const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca51-v1";' not in sw:

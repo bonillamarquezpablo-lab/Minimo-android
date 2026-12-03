@@ -168,8 +168,9 @@ for(const moduleName of ['npc-village-brain-core.js','npc-population-manager.js'
 }
 assert.ok(indexHtml.includes('<script src="./scripts/npc-village-brain-core.js?v=__GAME_VERSION__"></script>'),
   "The village brain must load synchronously before the inline game bootstrap and use the canonical-version cache URL.");
-assert.doesNotMatch(indexHtml,/\\.js\\?v=0\\.7\\.0-/,
-  "No internal module URL may advertise a separate 0.7.0 game version.");
+assert.ok(!indexHtml.includes('v=0.7.0-') && !serviceWorker.includes('v=0.7.0-') &&
+  !serviceWorker.includes('v=0.6.356-npcbrain7'),
+  "No internal module URL may advertise a separate or obsolete game version.");
 assert.ok(indexHtml.includes("brainState:window.ELSN_NPC_VILLAGE_BRAIN?.createState(parts.name,n,0)||null") &&
   !indexHtml.includes("createState(parts.name,n,elapsed)"),
   "Civilian brain state must initialize without reading the game clock before its lexical initialization.");
