@@ -29,9 +29,9 @@
    return position&&finite(Number(position.x))&&finite(Number(position.z))
     ?{x:Number(position.x),z:Number(position.z)}:null;
   };
-  const entities=new Map(),cells=new Map(),zones=new Map(),idUse=new Map();
+  const entities=new Map(),cells=new Map(),zones=new Map(),islands=new Map(),idUse=new Map();
   let focusX=0,focusZ=0,nextSequence=0;
-  const counters={registered:0,unregistered:0,cellMoves:0,tracked:0,visualRuns:0,aiRuns:0,queries:0,queryCandidates:0,queryResultReuses:0};
+  const counters={registered:0,unregistered:0,cellMoves:0,tracked:0,visualRuns:0,aiRuns:0,queries:0,queryCandidates:0,queryResultReuses:0,islandQueries:0,islandQueryCandidates:0,islandQueryResultReuses:0};
   const cellKey=(x,z)=>Math.floor(x/cellSize)+":"+Math.floor(z/cellSize);
   const tierAt=(x,z)=>{
    const dx=x-focusX,dz=z-focusZ,d2=dx*dx+dz*dz;
@@ -47,6 +47,12 @@
    const set=map.get(key);if(!set)return;
    set.delete(entity);if(!set.size)map.delete(key);
   }
+  function setIslandIndex(state,entity,nextIslandIndex){
+   if(!Number.isInteger(nextIslandIndex)||nextIslandIndex===state.islandIndex)return;
+   if(state.islandIndex>=0)removeFromSetMap(islands,state.islandIndex,entity);
+   state.islandIndex=nextIslandIndex;
+   if(state.islandIndex>=0)addToSetMap(islands,state.islandIndex,entity);
+  }
   function uniqueId(entity,metadata){
    const raw=metadata.id||entity.id||(entity.parts&&entity.parts.name)||(entity.root&&entity.root.name)||entity.name;
    const base=String(raw||("npc-"+(++nextSequence)));
@@ -58,7 +64,7 @@
    let state=entities.get(entity);
    if(state){
     if(metadata.kind)state.kind=String(metadata.kind);
-    if(metadata.islandIndex!==undefined&&Number.isInteger(metadata.islandIndex))state.islandIndex=metadata.islandIndex;
+    if(metadata.islandIndex!==undefined&&Number.isInteger(metadata.islandIndex))setIslandIndex(state,entity,metadata.islandIndex);
     if(metadata.zoneKey&&String(metadata.zoneKey)!==state.zoneKey){
      removeFromSetMap(zones,state.zoneKey,entity);
      state.zoneKey=String(metadata.zoneKey);
@@ -77,7 +83,7 @@
     x,z,cell,lastTrackedAt:now,tier:tierAt(x,z),tierChanges:0,
     schedules:new Map(),lastAiAt:null,trackedCount:0
    };
-   entities.set(entity,state);addToSetMap(cells,cell,entity);addToSetMap(zones,zoneKey,entity);
+   entities.set(entity,state);addToSetMap(cells,cell,entity);addToSetMap(zones,zoneKey,entity);if(islandIndex>=0)addToSetMap(islands,islandIndex,entity);
    counters.registered++;
    return state;
   }
@@ -87,7 +93,7 @@
    if(!state)state=register(entity,{...metadata,x:Number(x),z:Number(z),now});
    if(!state)return null;
    if(metadata.kind)state.kind=String(metadata.kind);
-   if(Number.isInteger(metadata.islandIndex))state.islandIndex=metadata.islandIndex;
+   if(Number.isInteger(metadata.islandIndex))setIslandIndex(state,entity,metadata.islandIndex);
    if(metadata.zoneKey&&String(metadata.zoneKey)!==state.zoneKey){
     removeFromSetMap(zones,state.zoneKey,entity);state.zoneKey=String(metadata.zoneKey);addToSetMap(zones,state.zoneKey,entity);
    }
@@ -172,9 +178,29 @@
    }
    return results;
   }
+  function queryIsland(islandIndex,filter={}){
+   if(!Number.isInteger(islandIndex)||islandIndex<0)return [];
+   counters.islandQueries++;
+   const options=typeof filter==="function"?null:(filter&&typeof filter==="object"?filter:{});
+   const results=options&&Array.isArray(options.output)?options.output:[];
+   if(options&&Array.isArray(options.output))counters.islandQueryResultReuses++;
+   results.length=0;
+   const predicate=typeof filter==="function"?filter:options&&options.predicate;
+   const bucket=islands.get(islandIndex);
+   if(!bucket)return results;
+   for(const entity of bucket){
+    const state=entities.get(entity);if(!state)continue;
+    counters.islandQueryCandidates++;
+    if(options&&options.kind&&state.kind!==options.kind)continue;
+    if(options&&options.zoneKey&&state.zoneKey!==options.zoneKey)continue;
+    if(predicate&&!predicate(entity,state))continue;
+    results.push(entity);
+   }
+   return results;
+  }
   function unregister(entity){
    const state=entities.get(entity);if(!state)return false;
-   removeFromSetMap(cells,state.cell,entity);removeFromSetMap(zones,state.zoneKey,entity);
+   removeFromSetMap(cells,state.cell,entity);removeFromSetMap(zones,state.zoneKey,entity);if(state.islandIndex>=0)removeFromSetMap(islands,state.islandIndex,entity);
    entities.delete(entity);counters.unregistered++;return true;
   }
   function getState(entity){
@@ -191,12 +217,12 @@
     byZone[state.zoneKey]=(byZone[state.zoneKey]||0)+1;
    }
    return {
-    schema:"elsn-npc-population-v1",total:entities.size,cellCount:cells.size,zoneCount:zones.size,
+    schema:"elsn-npc-population-v2",total:entities.size,cellCount:cells.size,zoneCount:zones.size,islandCount:islands.size,
     cellSizeMeters:cellSize,focus:{x:focusX,z:focusZ},byKind,byTier,byZone,counters:{...counters}
    };
   }
   return {
-   register,track,setFocus,shouldRun,aiIntervalMs,queryRadius,unregister,getState,getSnapshot,
+   register,track,setFocus,shouldRun,aiIntervalMs,queryRadius,queryIsland,unregister,getState,getSnapshot,
    has:entity=>entities.has(entity),
    get size(){return entities.size;}
   };
