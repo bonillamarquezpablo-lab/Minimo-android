@@ -138,7 +138,7 @@ assert.ok(builder.includes("fauna:{required:false,state:window.__elSinNombreBack
 assert.ok(builder.includes('wildlife_spawn_count_replacement = "const animalCount=idx===0?3:0;"'),
   'Performance must keep the same three terrestrial animal instances.');
 assert.ok(builder.includes("worldPreparationCoordinator.run([") &&
-  builder.includes("id:'fauna'") &&
+  !builder.includes("id:'fauna',label:'Fauna terrestre y gaviotas',enabled:true") &&
   builder.includes("id:'spatial-index'") &&
   builder.includes("id:'all-scene-readiness'") &&
   builder.includes("audioRequiredForEntry:true") &&
