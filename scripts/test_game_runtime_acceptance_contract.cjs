@@ -15,11 +15,13 @@ assert.ok(serviceWorker.includes('"./assets/vendor/babylon.js"') &&
   serviceWorker.includes('"./assets/vendor/babylonjs.loaders.min.js"') &&
   serviceWorker.includes('"./assets/vendor/meshopt_decoder.js"'),
   'The offline shell must precache Babylon core, glTF loader and meshopt.');
-assert.ok(serviceWorker.includes('"./scripts/world-layout-config.js?v=0.7.0-layout1"') &&
-  serviceWorker.includes('"./scripts/npc-population-manager.js?v=0.7.0-population1"') &&
+assert.ok(serviceWorker.includes('"./scripts/world-layout-config.js?v=__GAME_VERSION__"') &&
+  serviceWorker.includes('"./scripts/npc-population-manager.js?v=__GAME_VERSION__"') &&
   serviceWorker.includes('url.pathname.endsWith("/scripts/world-layout-config.js")') &&
-  serviceWorker.includes('url.pathname.endsWith("/scripts/npc-population-manager.js")'),
-  'The offline shell must precache and serve the world layout and NPC population runtime modules from the shell cache.');
+  serviceWorker.includes('url.pathname.endsWith("/scripts/npc-population-manager.js")') &&
+  gameHtml.includes('./scripts/world-layout-config.js?v=__GAME_VERSION__') &&
+  gameHtml.includes('./scripts/npc-population-manager.js?v=__GAME_VERSION__'),
+  'The offline shell must precache and serve world layout and NPC population under the canonical game version.');
 assert.ok(serviceWorker.includes('"./scripts/npc-dialogue-core.js"') &&
   serviceWorker.includes('"./scripts/npc-dialogue-runtime.js"') &&
   serviceWorker.includes('url.pathname.endsWith("/scripts/npc-dialogue-core.js")') &&

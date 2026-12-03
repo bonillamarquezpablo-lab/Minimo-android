@@ -161,11 +161,15 @@ for(const [source,version] of Object.entries({sourceHtml:htmlVersion,sourceTitle
   assert.equal(version,sourceVersion,`The source ${source} must use the canonical version token rather than a duplicated literal.`);
 }
 assert.equal(shellVersion,"__GAME_VERSION__-__SHELL_CACHE_REVISION__","The source service worker must use canonical version tokens.");
-assert.ok(serviceWorker.includes('"./scripts/npc-village-brain-core.js?v=0.7.0-villagebrain8"') &&
-  buildSite.includes('npc-village-brain-core.js?v=0.7.0-villagebrain8'),
-  "The NPC brain must use the same versioned URL in the generated page and the service-worker shell cache.");
-assert.ok(indexHtml.includes('<script src="./scripts/npc-village-brain-core.js?v=0.7.0-villagebrain8"></script>'),
-  "The village brain must load synchronously before the inline game bootstrap and use the service-worker cache URL.");
+for(const moduleName of ['npc-village-brain-core.js','npc-population-manager.js','world-layout-config.js']){
+  const versionedUrl='./scripts/'+moduleName+'?v=__GAME_VERSION__';
+  assert.ok(indexHtml.includes(versionedUrl)&&serviceWorker.includes('"'+versionedUrl+'"'),
+    'The '+moduleName+' module URL must use the canonical game version in both HTML and offline precache.');
+}
+assert.ok(indexHtml.includes('<script src="./scripts/npc-village-brain-core.js?v=__GAME_VERSION__"></script>'),
+  "The village brain must load synchronously before the inline game bootstrap and use the canonical-version cache URL.");
+assert.doesNotMatch(indexHtml,/\\.js\\?v=0\\.7\\.0-/,
+  "No internal module URL may advertise a separate 0.7.0 game version.");
 assert.ok(indexHtml.includes("brainState:window.ELSN_NPC_VILLAGE_BRAIN?.createState(parts.name,n,0)||null") &&
   !indexHtml.includes("createState(parts.name,n,elapsed)"),
   "Civilian brain state must initialize without reading the game clock before its lexical initialization.");

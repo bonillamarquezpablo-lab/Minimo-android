@@ -12,6 +12,7 @@ const serviceWorker=fs.readFileSync('sw.js','utf8');
 const populationSource=fs.readFileSync('scripts/npc-population-manager.js','utf8');
 const worldLayoutSource=fs.readFileSync('scripts/world-layout-config.js','utf8');
 const diagnosticsCore=fs.readFileSync('scripts/phase1-diagnostics-core.mjs','utf8');
+const releaseConfig=JSON.parse(fs.readFileSync('release-version.json','utf8'));
 
 assert.ok(builder.includes('map_clock_pattern = r"let last=performance\\.now\\(\\),mapClock=0,progressClock=0,fpsHudTime=0,fpsHudFrames=0;"') &&
   builder.includes('map_clock_replacement = "let last=performance.now(),mapClock=0,progressClock=0,fpsHudTime=0,fpsHudFrames=0;') &&
@@ -268,11 +269,14 @@ assert.ok(worldLayoutSource.includes("expanded:Object.freeze({spacingScale:1.6,i
   gameHtml.includes('maxMapX=Math.max(...land.map'),
   'The 13-island layout must be centralized, expose a tested expanded profile and drive ocean size, vessel bounds, village anchors and overview-map scaling without activating expansion prematurely.');
 assert.ok(builder.includes('npc-population-manager.js') &&
-  gameHtml.includes('./scripts/npc-population-manager.js?v=0.7.0-population1') &&
-  serviceWorker.includes('./scripts/npc-population-manager.js?v=0.7.0-population1') &&
-  serviceWorker.includes('./scripts/world-layout-config.js?v=0.7.0-layout1') &&
-  serviceWorker.includes('el-sin-nombre-shell-0.6.370-worldprep5'),
-  'The NPC population runtime must be validated, packaged, loaded before the game and available to offline shell caching.');
+  gameHtml.includes('./scripts/npc-population-manager.js?v=__GAME_VERSION__') &&
+  serviceWorker.includes('./scripts/npc-population-manager.js?v=__GAME_VERSION__') &&
+  gameHtml.includes('./scripts/world-layout-config.js?v=__GAME_VERSION__') &&
+  serviceWorker.includes('./scripts/world-layout-config.js?v=__GAME_VERSION__') &&
+  serviceWorker.includes('./scripts/npc-village-brain-core.js?v=__GAME_VERSION__') &&
+  serviceWorker.includes('el-sin-nombre-shell-__GAME_VERSION__-__SHELL_CACHE_REVISION__') &&
+  /^\\d+\\.\\d+\\.\\d+$/.test(releaseConfig.gameVersion),
+  'The NPC population runtime must be loaded and cached under the single canonical game version from release-version.json.');
 assert.ok(gameHtml.includes("const npcAiNow=performance.now();") &&
   gameHtml.includes("syncNpcPopulationRosters(npcAiNow)") &&
   gameHtml.includes("if(isTouchDevice&&enemyIslandIndex===enemyPlayerIslandIndex&&dist>18&&e.state!=='attack'&&e.stun<=0)") &&

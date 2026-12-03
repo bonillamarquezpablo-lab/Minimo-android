@@ -659,6 +659,12 @@ def main() -> None:
         fail("Los recursos centrales de Babylon deben servirse desde la caché de shell en el reinicio offline.")
     if f'el-sin-nombre-shell-{version}-{SHELL_CACHE_REVISION}' not in sw:
         fail("La caché de shell del service worker no coincide con la versión canónica y su revisión.")
+    for module_name in ("npc-village-brain-core.js", "npc-population-manager.js", "world-layout-config.js"):
+        versioned_url = f"./scripts/{module_name}?v={version}"
+        if versioned_url not in index_html or versioned_url not in sw:
+            fail(f"El módulo {module_name} no usa la versión pública {version} en HTML y caché offline.")
+    if re.search(r"(?:npc-village-brain-core|npc-population-manager|world-layout-config)\\.js\\?v=0\\.7\\.0-", index_html + sw):
+        fail("Hay módulos del juego con una versión interna distinta de la versión pública.")
     if not re.search(r'const ASSET_CACHE = "el-sin-nombre-assets-[0-9a-f]{16}";', sw):
         fail("La caché de recursos no contiene la huella SHA-256 generada en build.")
     if "const WILDLIFE_MODEL_CACHE='el-sin-nombre-models-wildlife-0128ca51-v1';" not in index_html or 'const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca51-v1";' not in sw:
