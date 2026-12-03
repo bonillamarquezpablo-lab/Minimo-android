@@ -37,7 +37,7 @@ assert.ok(islandCacheSource.includes('npcIslandCache.get(entity)') &&
  islandCacheSource.includes('npcIslandCacheMisses++'),
  'NPC island ownership must be cached while the actor remains inside the same island, with a precise boundary recheck.');
 const enemyAiStart=gameSource.indexOf('worldUpdatePhase=\'enemy AI and combat\'');
-const enemyAiEnd=gameSource.indexOf('worldUpdatePhase=\'companions',enemyAiStart);
+const enemyAiEnd=gameSource.indexOf('worldUpdatePhase=\'ambient NPCs, guards and companions\'',enemyAiStart);
 const enemyAiSource=enemyAiStart>=0&&enemyAiEnd>enemyAiStart?gameSource.slice(enemyAiStart,enemyAiEnd):'';
 assert.ok(enemyAiSource.includes('npcCurrentIslandIndex(e,root.position.x,root.position.z)') &&
  enemyAiSource.includes("trackNpcPopulation(e,root.position.x,root.position.z,npcAiNow,'enemy',enemyIslandIndex)") &&
