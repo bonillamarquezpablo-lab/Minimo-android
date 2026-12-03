@@ -13180,7 +13180,8 @@ function update(dt){
       const threat=localThreatCandidates.find(enemy=>enemy.alive&&!enemy.recruited&&enemy.parts&&
        landIslandIndex(enemy.parts.root.position.x,enemy.parts.root.position.z)===islandIndex&&
        Math.hypot(enemy.parts.root.position.x-oldX,enemy.parts.root.position.z-oldZ)<8)||null;
-      npc.brainMode=villageBrain.chooseMode({now:elapsed,playerNearby:playerDistance<9,claimed:false,
+      const homeVillage=villages.find(village=>village.index===npc.villageIndex)||null;
+      npc.brainMode=villageBrain.chooseMode({now:elapsed,playerNearby:playerDistance<9,claimed:!!homeVillage?.claimed,
        threatNearby:!!threat,threatX:threat?.parts.root.position.x,threatZ:threat?.parts.root.position.z},npc.brainState);
       brainGoal=villageBrain.chooseGoal({mode:npc.brainMode,variant:i,seed:npc.brainState.seed,x:oldX,z:oldZ,
        homeX:npc.homeX,homeZ:npc.homeZ,homeAngle:0,playerX:player.x,playerZ:player.z,
