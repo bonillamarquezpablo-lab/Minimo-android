@@ -399,7 +399,7 @@ assert.ok(patrol.includes('async function captureSteadyStatePerformance(page, fr
   patrol.includes('frameP95Ms: percentile(0.95)') &&
   patrol.includes('report.performance.steadyState = await captureSteadyStatePerformance(page,180)'),
   'La patrulla debe medir 180 fotogramas consecutivos con cámara fija, sin mezclar pausas de teletransporte/automatización con la cadencia del motor.');
-assert.ok(patrol.includes('staticCandidateCount: finite(selection.dynamicFilterLastStaticCandidates)') &&
+assert.ok(patrol.includes('staticCandidateCount: finite(selection.dynamicFilterLastStaticCandidates') &&
   patrol.includes('staticWorldMatricesFrozen: finite(selection.staticWorldMatricesFrozen') &&
   patrol.includes('actorBoundsGroupsChecked: finite(selection.dynamicFilterLastGroupChecks') &&
   patrol.includes('actorBoundsGroupsCulled: finite(selection.dynamicFilterLastGroupCulled'),
