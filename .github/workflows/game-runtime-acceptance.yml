@@ -43,6 +43,7 @@ jobs:
           node scripts/test_coastal_structure_grounding_contract.cjs
           node scripts/test_coastal_reference_contract.cjs
           node scripts/test_startup_guard.cjs
+          node scripts/test_world_startup_coordinator.cjs
           node scripts/test_glb_loading.cjs
           node scripts/test_mobile_runtime_stability.cjs
           node scripts/test_coastal_mesh_continuity.cjs

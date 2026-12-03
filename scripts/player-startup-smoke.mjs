@@ -482,8 +482,8 @@ async function main() {
     assert.equal(startupResources.gltfImporterReady, true, 'El importador GLB no figura como listo.');
     assert.equal(startupResources.protagonistReady, true, 'El protagonista GLB no figura como listo.');
     assert.equal(startupResources.npcRoster?.ready, true, 'El roster NPC obligatorio no figura como listo.');
-    assert.equal(startupResources.audioRequiredForEntry, false,
-      'La escena no debe esperar la precarga de audio para poder entrar.');
+    assert.equal(startupResources.audioRequiredForEntry, true,
+      'La barrera de arranque debe esperar los efectos y las dos pistas de audio.');
     assert.equal(startupResources.music?.decodedToAudioBuffer, false,
       'La música debe conservar el streaming HTMLAudio, sin decodificarse a AudioBuffer.');
     manifest.startupTimeline = manifest.startupResourceGate.startupTimeline || null;
@@ -554,12 +554,40 @@ async function main() {
 
     assert.equal(startupResources.world?.islands, 13, 'El mundo no expone las 13 islas.');
     assert.equal(startupResources.world?.profile, 'quality', 'El smoke debe verificar el perfil Calidad sin degradaciones.');
-    assert.equal(startupResources.fauna?.required, false,
-      'La fauna ambiental no debe bloquear worldReady.');
-    assert.ok(['queued-after-entry','loading-after-entry','ready-after-entry'].includes(startupResources.fauna?.state),
-      'La telemetría debe indicar que la fauna está diferida, cargándose o ya completada: '+JSON.stringify(startupResources.fauna));
+    assert.equal(startupResources.fauna?.required, true,
+      'La fauna completa debe formar parte de la barrera que declara worldReady.');
+    assert.equal(startupResources.fauna?.complete, true,
+      'No se puede entrar mientras falte fauna terrestre o alguna gaviota.');
+    assert.equal(startupResources.fauna?.loaded, startupResources.fauna?.requested,
+      'El roster terrestre no se importó por completo antes de entrar.');
+    assert.equal(startupResources.fauna?.loadedGulls, 5,
+      'Las cinco gaviotas rigged deben estar preparadas antes de entrar.');
+    assert.equal(startupResources.fauna?.state, 'ready-before-entry',
+      'La telemetría debe demostrar que la fauna terminó antes de worldReady.');
+    assert.equal(startupResources.audioRequiredForEntry, true,
+      'La barrera de arranque debe esperar los efectos y las dos pistas de audio.');
+    assert.equal(startupResources.soundEffects?.status, 'ready',
+      'Los efectos de sonido deben quedar listos antes de entrar.');
+    assert.equal(startupResources.music?.menuReady, true);
+    assert.equal(startupResources.music?.gameplayReady, true);
+    assert.equal(startupResources.worldPreparation?.status, 'ready',
+      'El coordinador secuencial del mundo no terminó.');
+    assert.equal(startupResources.spatialIndex?.ready, true,
+      'El índice espacial debe estar construido antes de entrar.');
+    assert.equal(startupResources.spatialIndex?.exclusionComplete, true,
+      'No se permite entrar con fallos de exclusión dinámica del octree.');
+    assert.equal(startupResources.scene?.allMeshesReady, true,
+      'Todos los meshes del mundo deben superar la barrera global de disponibilidad.');
+    assert.equal(startupResources.scene?.waitingItemsAfter, 0,
+      'Quedan recursos pendientes después de la barrera de escena completa.');
+    assert.ok(startupResources.scene?.checkedMeshes > 0,
+      'Falta evidencia de la inspección de disponibilidad de meshes.');
     assert.ok(startupResources.world?.grassClumps > 0 && startupResources.world?.grassBatches > 0,
-      'La hierba 3D de la zona inicial no se preparó antes de entrar.');
+      'La hierba 3D no se preparó antes de entrar.');
+    assert.equal(startupResources.world?.grassIslandCount, 13,
+      'La carga inicial no preparó las 13 islas de hierba: '+JSON.stringify(startupResources.world));
+    assert.equal(startupResources.world?.grassReadyForAllIslands, true,
+      'Todavía falta vegetación 3D en alguna isla al declarar worldReady.');
     manifest.memoryEstimate = await page.evaluate(() => window.__elSinNombreStartupMemoryEstimate || null);
     const npcRoster = await page.evaluate(() => window.__elSinNombreStartupNpcRoster || null);
     assert.ok(npcRoster && npcRoster.ready === true,
@@ -792,15 +820,8 @@ async function main() {
       document.querySelector('#intro')?.getAttribute('aria-hidden') === 'true',
       undefined, { timeout: 30000, polling: 100 });
 
-    // Ambient wildlife is intentionally loaded after worldReady. Wait for the complete
-    // roster here so this smoke validates gameplay without turning fauna into a boot gate.
-    const deferredFaunaStartedAt=performance.now();
-    await page.waitForFunction(()=>{
-      const state=window.__elSinNombreBackgroundModelTasks?.fauna;
-      return state==='ready-after-entry'||state==='optional-failed';
-    },undefined,{timeout:240000,polling:250});
-    manifest.deferredFaunaMs=Number((performance.now()-deferredFaunaStartedAt).toFixed(1));
-    manifest.deferredFauna=await page.evaluate(()=>{
+    // Fauna must already exist before the first playable frame; this must not trigger imports after entry.
+    manifest.preEntryFauna = await page.evaluate(()=>{
       const state=window.__elSinNombreBackgroundModelTasks?.fauna||null;
       const B=window.BABYLON||null;
       const scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||B?.EngineStore?.LastCreatedScene||null;
@@ -809,15 +830,19 @@ async function main() {
       return {
         state,
         terrestrial:roots.filter(root=>alive(root)&&/^WildlifeActor_(?:deer|stag|wolf)_\d+$/i.test(String(root.name||''))).length,
-        realGulls:roots.filter(root=>alive(root)&&/^RealSeagullActor_\d+$/.test(String(root.name||''))).length
+        realGulls:roots.filter(root=>alive(root)&&/^RealSeagullActor_\d+$/.test(String(root.name||''))).length,
+        resourceGate:window.__ELSN_STARTUP_RESOURCE_GATE__?.resources?.fauna||null,
+        pendingTasks:window.__ELSN_WORLD_PREPARATION__?.status||null
       };
     });
-    assert.equal(manifest.deferredFauna.state,'ready-after-entry',
-      'La fauna ambiental diferida no terminó correctamente: '+JSON.stringify(manifest.deferredFauna));
-    assert.equal(manifest.deferredFauna.terrestrial,3,
-      'No se montaron las tres especies terrestres después de entrar: '+JSON.stringify(manifest.deferredFauna));
-    assert.equal(manifest.deferredFauna.realGulls,5,
-      'No se montaron las cinco gaviotas reales después de entrar: '+JSON.stringify(manifest.deferredFauna));
+    assert.equal(manifest.preEntryFauna.state,'ready-before-entry',
+      'La fauna no quedó lista durante la pantalla de carga: '+JSON.stringify(manifest.preEntryFauna));
+    assert.equal(manifest.preEntryFauna.terrestrial,3,
+      'No se prepararon las tres especies terrestres antes de entrar: '+JSON.stringify(manifest.preEntryFauna));
+    assert.equal(manifest.preEntryFauna.realGulls,5,
+      'No se prepararon las cinco gaviotas reales antes de entrar: '+JSON.stringify(manifest.preEntryFauna));
+    assert.equal(manifest.preEntryFauna.pendingTasks,'ready',
+      'Quedan tareas de preparación del mundo tras la entrada: '+JSON.stringify(manifest.preEntryFauna));
     manifest.wildlifeCache = await page.evaluate(async () => {
       const name = 'el-sin-nombre-models-wildlife-0128ca51-v1';
       const cache = await caches.open(name);
