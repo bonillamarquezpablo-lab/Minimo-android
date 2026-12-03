@@ -1636,10 +1636,17 @@ function setLoadingProgress(value,label){
             raise SystemExit("No se encontraron los dos preloads del motor Babylon.")
         html = html.replace(old_priority, new_priority, 2)
 
-    # All fallback engine/GLTF loader mirrors must match the bundled Babylon version.
-    html, fallback_version_count = re.subn(r"7\.54\.3", BABYLON_VERSION, html)
-    if fallback_version_count < 4:
-        raise SystemExit("No se pudieron sincronizar los mirrors de Babylon y GLTF loader.")
+    # The fallback engine and GLTF loader URLs have already been rendered from
+    # the same pinned dependency version as the bundled scripts above.
+    expected_fallback_markers = (
+        f"https://cdn.babylonjs.com/v{BABYLON_VERSION}/babylon.js",
+        f"https://cdn.jsdelivr.net/npm/babylonjs@{BABYLON_VERSION}/babylon.js",
+        f"https://cdn.babylonjs.com/v{BABYLON_VERSION}/loaders/babylonjs.loaders.min.js",
+        f"https://cdn.jsdelivr.net/npm/babylonjs-loaders@{BABYLON_VERSION}/babylonjs.loaders.min.js",
+    )
+    if any(marker not in html for marker in expected_fallback_markers):
+        raise SystemExit("Los mirrors externos de Babylon y GLTF loader no coinciden con babylonVersion.")
+
 
     native_script_marker = "script.async=true;script.src=url;script.referrerPolicy='strict-origin-when-cross-origin';"
     if html.count(native_script_marker) != 1:
