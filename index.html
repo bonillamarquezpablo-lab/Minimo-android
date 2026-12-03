@@ -6626,20 +6626,41 @@ void main(void){
  // Buffer único reutilizable: las consultas de combate son síncronas y se consumen antes de la siguiente.
  const npcEnemyQueryScratch=[];
  let npcPopulationRosterSyncAt=-Infinity;
- function npcPopulationMetadata(entity,x,z,kind){
-  const validIsland=value=>Number.isInteger(value)&&value>=0&&value<land.length;
-  const explicitIsland=[entity.homeIslandIndex,entity.targetVillageIndex,entity.villageIndex].find(validIsland);
-  const islandIndex=explicitIsland!==undefined?explicitIsland:landIslandIndex(x,z);
-  const siteIndex=validIsland(entity.villageIndex)?entity.villageIndex:
-   (validIsland(entity.targetVillageIndex)?entity.targetVillageIndex:-1);
+ const validNpcIslandIndex=value=>Number.isInteger(value)&&value>=0&&value<land.length;
+ const npcIslandCache=new WeakMap();
+ let npcIslandCacheHits=0,npcIslandCacheMisses=0;
+ function npcCurrentIslandIndex(entity,x,z){
+  if(validNpcIslandIndex(entity.homeIslandIndex))return entity.homeIslandIndex;
+  if(validNpcIslandIndex(entity.targetVillageIndex))return entity.targetVillageIndex;
+  if(validNpcIslandIndex(entity.villageIndex))return entity.villageIndex;
+  const cached=npcIslandCache.get(entity);
+  if(cached&&cached.index>=0){
+   const island=land[cached.index],dx=Number(x)-island.x,dz=Number(z)-island.z,r=island.r*.975;
+   if(dx*dx+dz*dz<r*r){npcIslandCacheHits++;return cached.index;}
+  }
+  npcIslandCacheMisses++;
+  const index=landIslandIndex(x,z);
+  if(index>=0)npcIslandCache.set(entity,{index});
+  else npcIslandCache.delete(entity);
+  return index;
+ }
+ function npcPopulationMetadata(entity,x,z,kind,knownIslandIndex){
+  let explicitIslandIndex=-1;
+  if(validNpcIslandIndex(entity.homeIslandIndex))explicitIslandIndex=entity.homeIslandIndex;
+  else if(validNpcIslandIndex(entity.targetVillageIndex))explicitIslandIndex=entity.targetVillageIndex;
+  else if(validNpcIslandIndex(entity.villageIndex))explicitIslandIndex=entity.villageIndex;
+  const islandIndex=explicitIslandIndex>=0?explicitIslandIndex:
+   (Number.isInteger(knownIslandIndex)?knownIslandIndex:npcCurrentIslandIndex(entity,x,z));
+  const siteIndex=validNpcIslandIndex(entity.villageIndex)?entity.villageIndex:
+   (validNpcIslandIndex(entity.targetVillageIndex)?entity.targetVillageIndex:-1);
   const root=entity.parts?.root||entity.root||null;
   const id=String(entity.id||entity.parts?.name||root?.name||entity.name||kind||'npc');
   const zoneKey=islandIndex>=0?'island:'+islandIndex+(siteIndex>=0?':settlement:'+siteIndex:''):'ocean-or-unassigned';
   return {id,kind:kind||'npc',islandIndex,zoneKey};
  }
- function trackNpcPopulation(entity,x,z,now,kind){
+ function trackNpcPopulation(entity,x,z,now,kind,knownIslandIndex){
   if(!npcPopulationManager||!entity)return null;
-  const metadata=npcPopulationMetadata(entity,x,z,kind);
+  const metadata=npcPopulationMetadata(entity,x,z,kind,knownIslandIndex);
   // Preserve the more precise roster classification once an entity has been registered.
   if(npcPopulationManager.has(entity))delete metadata.kind;
   return npcPopulationManager.track(entity,x,z,now,metadata);
@@ -6661,7 +6682,7 @@ void main(void){
   registerRoster(companions,'ally');
   registerRoster(campGuards,'ally');
  }
- window.__ELSN_NPC_POPULATION_SNAPSHOT__=()=>npcPopulationManager?npcPopulationManager.getSnapshot():null;
+ window.__ELSN_NPC_POPULATION_SNAPSHOT__=()=>npcPopulationManager?{...npcPopulationManager.getSnapshot(),islandIndexCache:{hits:npcIslandCacheHits,misses:npcIslandCacheMisses}}:null;
  function worldEntityVisualDue(entity,x,z){
   if(!entity)return true;
   const now=elapsed*1000;
@@ -12848,8 +12869,8 @@ function update(dt){
    if(e.surrendered){e.state='surrendered';continue;}
    if(onShip){e.state='idle';if(worldEntityVisualDue(e,e.parts.root.position.x,e.parts.root.position.z))animateViking(e.parts,elapsed*.7,false,'idle',false);continue;}
    const root=e.parts.root,pp=enemyPlayerPosition,dx=pp.x-root.position.x,dz=pp.z-root.position.z,dist=Math.hypot(dx,dz);
-   const enemyIslandIndex=landIslandIndex(root.position.x,root.position.z);
-   if(npcPopulationManager)trackNpcPopulation(e,root.position.x,root.position.z,npcAiNow,'enemy');
+   const enemyIslandIndex=npcCurrentIslandIndex(e,root.position.x,root.position.z);
+   if(npcPopulationManager)trackNpcPopulation(e,root.position.x,root.position.z,npcAiNow,'enemy',enemyIslandIndex);
    // A defender on another island cannot participate in the player's local encounter.
    // Keep its island residency and idle height updates, but spread that maintenance across
    // all hardware tiers. Combat, hit reactions, live patrol routes and same-island AI bypass it.

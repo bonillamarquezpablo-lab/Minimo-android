@@ -27,6 +27,22 @@ assert.ok(companionQuerySource.includes("queryRadius(allyPosition.x,allyPosition
  companionQuerySource.includes('distanceSquared<foeDistanceSquared') &&
  companionQuerySource.includes('foeDistanceSquared=16'),
  'Companions must use a reusable 4 m spatial query while preserving the strict melee radius.');
+const islandCacheStart=gameSource.indexOf('function npcCurrentIslandIndex(');
+const islandCacheEnd=gameSource.indexOf('function npcPopulationMetadata(',islandCacheStart);
+const islandCacheSource=islandCacheStart>=0&&islandCacheEnd>islandCacheStart?gameSource.slice(islandCacheStart,islandCacheEnd):'';
+assert.ok(islandCacheSource.includes('npcIslandCache.get(entity)') &&
+ islandCacheSource.includes('island.r*.975') &&
+ islandCacheSource.includes('landIslandIndex(x,z)') &&
+ islandCacheSource.includes('npcIslandCacheHits++') &&
+ islandCacheSource.includes('npcIslandCacheMisses++'),
+ 'NPC island ownership must be cached while the actor remains inside the same island, with a precise boundary recheck.');
+const enemyAiStart=gameSource.indexOf('worldUpdatePhase=\'enemy AI and combat\'');
+const enemyAiEnd=gameSource.indexOf('worldUpdatePhase=\'companions',enemyAiStart);
+const enemyAiSource=enemyAiStart>=0&&enemyAiEnd>enemyAiStart?gameSource.slice(enemyAiStart,enemyAiEnd):'';
+assert.ok(enemyAiSource.includes('npcCurrentIslandIndex(e,root.position.x,root.position.z)') &&
+ enemyAiSource.includes("trackNpcPopulation(e,root.position.x,root.position.z,npcAiNow,'enemy',enemyIslandIndex)") &&
+ !enemyAiSource.includes('landIslandIndex(root.position.x,root.position.z)'),
+ 'Enemy AI and the NPC index must share one island lookup instead of scanning the 13-island layout twice.');
 assert.doesNotMatch(companionQuerySource,/for\(const enemy of enemies\)/,
  'Companion combat must not rescan the complete enemy roster for every ally.');
 
