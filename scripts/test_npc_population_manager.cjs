@@ -9,6 +9,13 @@ const gameSource=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 
 const builderSource=fs.readFileSync(path.join(__dirname,'..','scripts','build_site.py'),'utf8');
 const populationSource=fs.readFileSync(path.join(__dirname,'npc-population-manager.js'),'utf8');
+const patrolSource=fs.readFileSync(path.join(__dirname,'explorer-patrol.mjs'),'utf8');
+const startupSmokeSource=fs.readFileSync(path.join(__dirname,'player-startup-smoke.mjs'),'utf8');
+for(const marker of ['enemySimulation: runtime.enemySimulation ?? null','enemySimulation: runtime.enemySimulation ?? null,','drawCallsCumulativeRaw: runtime.drawCallsCumulativeRaw ?? null']) {
+ assert.ok(patrolSource.includes(marker),'13-island patrol report must retain regional NPC and draw-call telemetry: '+marker);
+}
+assert.ok(startupSmokeSource.includes('enemySimulation: runtime.enemySimulation ?? null') && startupSmokeSource.includes('drawCallsCumulativeRaw: runtime.drawCallsCumulativeRaw ?? null'),
+ 'The 20-second runtime performance report must preserve regional NPC and draw-call telemetry.');
 for(const marker of [
  'queryIsland(islandIndex,filter={})',
  'islands=new Map()',
