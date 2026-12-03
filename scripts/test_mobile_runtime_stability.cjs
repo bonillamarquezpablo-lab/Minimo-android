@@ -341,6 +341,11 @@ assert.ok(builder.includes('const spatialWorkSliceBudgetMs=isTouchDevice?3.25:5.
   !builder.includes('Array.from(octree.dynamicContent)') &&
   !builder.includes('scene.meshes.slice()'),
   'Spatial classification and static-matrix freezing must be frame-budgeted without large temporary scene-array copies.');
+assert.ok(smoke.includes('maintenance: {') &&
+  smoke.includes('totalMs: runtime.preWorldMaintenanceMs ?? null') &&
+  smoke.includes('phases: runtime.preWorldMaintenanceTimings ?? null') &&
+  smoke.includes('worldPhases: runtime.worldPhaseTimings ?? null'),
+  'The 20-second runtime trace must separate pre-render maintenance and named world phases from Babylon render cost.');
 assert.ok(smoke.includes('spatialSelection: {') &&
   smoke.includes('octreeMaxBlockCapacity: runtime.meshSelectionOctreeMaxBlockCapacity ?? null') &&
   smoke.includes('octreeMaxDepth: runtime.meshSelectionOctreeMaxDepth ?? null') &&
