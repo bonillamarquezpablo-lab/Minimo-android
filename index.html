@@ -13149,10 +13149,11 @@ function update(dt){
   }
   for(let i=effects.length-1;i>=0;i--){const e=effects[i];e.life-=dt;const position=e.mesh.position,velocity=e.vel;position.x+=velocity.x*dt;position.y+=velocity.y*dt;position.z+=velocity.z*dt;velocity.y-=8*dt;if(e.spin){e.mesh.rotation.x+=e.spin.x*dt;e.mesh.rotation.y+=e.spin.y*dt;e.mesh.rotation.z+=e.spin.z*dt;}if(e.life<=0){e.mesh.setEnabled(false);effectPool.push(e.mesh);effects.splice(i,1);}}
   driftingLeaves.forEach(l=>{if(!worldEntityVisualDue(l,l.mesh.position.x,l.mesh.position.z))return;l.mesh.position.x+=Math.sin(elapsed*.38+l.phase)*l.speed*dt;l.mesh.position.z+=Math.cos(elapsed*.31+l.phase)*l.speed*dt;l.mesh.position.y+=Math.sin(elapsed*.75+l.phase)*.08*dt;l.mesh.rotation.y+=dt*l.speed; if(l.mesh.position.x>46)l.mesh.position.x=-46;if(l.mesh.position.x< -46)l.mesh.position.x=46;if(l.mesh.position.z>46)l.mesh.position.z=-46;if(l.mesh.position.z< -46)l.mesh.position.z=46;});
-  // Vida ambiental a 30 Hz; el render y el combate se mantienen a la frecuencia de pantalla.
+  // Ambient actors use a 30 Hz maintenance cadence on touch devices; rendering, player movement and water remain unchanged.
   worldUpdatePhase='ambient NPCs, guards and companions';
+  const ambientUpdateInterval=isTouchDevice?(isConstrainedMobile?1/10:1/30):(isPerformanceMode?1/30:1/60);
   ambientUpdateAccumulator+=dt;
-  if(ambientUpdateAccumulator>=(isConstrainedMobile?1/10:(isPerformanceMode?1/30:1/60))){
+  if(ambientUpdateAccumulator>=ambientUpdateInterval){
    const ambientDt=Math.min(isConstrainedMobile?.10:.05,ambientUpdateAccumulator);ambientUpdateAccumulator=Math.max(0,ambientUpdateAccumulator-ambientDt);
   // Los efectos de fuego/humo se actualizan a 20 Hz; locomoción y combate conservan su cadencia.
   ambientVfxAccumulator+=ambientDt;
