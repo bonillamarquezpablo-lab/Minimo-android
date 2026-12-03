@@ -285,12 +285,12 @@ def main() -> None:
         if marker not in index_html:
             fail("El juego no integra correctamente los diálogos ambientales: " + marker)
     brain_script_tags = re.findall(
-        r'<script\\b[^>]*src=["\\']\\./scripts/npc-village-brain-core\\.js\\?v=[^"\\']+["\\'][^>]*>\\s*</script>',
+        r'<script\b[^>]*src=["\']\./scripts/npc-village-brain-core\.js\?v=[^"\']+["\'][^>]*>\s*</script>',
         index_html,
         flags=re.IGNORECASE,
     )
     brain_script_paths = re.findall(
-        r'<script\\b[^>]*src=["\\']\\./scripts/npc-village-brain-core\\.js(?:\\?[^"\\']*)?["\\'][^>]*>',
+        r'<script\b[^>]*src=["\']\./scripts/npc-village-brain-core\.js(?:\?[^"\']*)?["\'][^>]*>',
         index_html,
         flags=re.IGNORECASE,
     )
