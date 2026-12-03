@@ -7,6 +7,23 @@ const population=require('./npc-population-manager.js');
 assert.equal(typeof population.createPopulationManager,'function');
 const gameSource=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 
+const builderSource=fs.readFileSync(path.join(__dirname,'..','scripts','build_site.py'),'utf8');
+for(const marker of [
+ 'queryIsland(islandIndex,filter={})',
+ 'const islands=new Map()',
+ 'islandQueryResultReuses',
+ 'enemy_roster_marker = "const enemies=[...villages.flatMap(q=>q.guards)];"',
+ "npcPopulationManager.queryIsland(islandIndex,{kind:'enemy',output:enemySimulationIslandScratch})",
+ 'refreshEnemySimulationRosters(enemyPlayerIslandIndex,npcAiNow);',
+ 'serviceRemoteEnemySimulation(npcAiNow);',
+ 'for(const e of enemySimulationActiveRoster){',
+ 'const ENEMY_SIMULATION_ROSTER_REFRESH_MS=360;',
+ 'const ENEMY_SIMULATION_REMOTE_BATCH_SIZE=isConstrainedMobile?4:8;',
+ 'enemySimulation:typeof window.__ELSN_ENEMY_SIMULATION_DIAGNOSTICS__',
+]) {
+ assert.ok(builderSource.includes(marker),'Release builder must preserve the indexed regional enemy simulation path: '+marker);
+}
+
 const visualDueStart=gameSource.indexOf('function worldEntityVisualDue(');
 const visualDueEnd=gameSource.indexOf('function updateManagedWorldShadowCasters()',visualDueStart);
 const visualDueSource=visualDueStart>=0&&visualDueEnd>visualDueStart?gameSource.slice(visualDueStart,visualDueEnd):'';
