@@ -165,13 +165,13 @@ assert.ok(html.includes("for(let i=0;i<5;i++)") &&
   html.includes("loadWildlifeModels()") &&
   html.includes("loadRiggedCoastalGulls()"),
   'All three terrestrial species and all five real gulls must remain in the runtime roster and be ready before worldReady.');
-assert.ok(builder.includes("fauna:{required:true,state:window.__elSinNombreBackgroundModelTasks") &&
-  builder.includes("id:'fauna',label:'Fauna terrestre y gaviotas',enabled:true") &&
-  builder.includes("await loadWildlifeModels();") &&
-  builder.includes("if(!isPerformanceMode)await loadRiggedCoastalGulls();") &&
-  builder.includes("fauna y gaviotas incompletas antes de entrar") &&
-  builder.includes("await loadRiggedCoastalGulls();") ,
-  'The startup gate must require all three terrestrial species in both profiles and the five high-detail gulls in Quality before entry.');
+assert.ok(builder.includes("fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks") &&
+  builder.includes("faunaNotBefore=performance.now()+30000") &&
+  builder.includes("budget.frameMs<=19.23&&budget.renderCpuMs<=14") &&
+  builder.includes("now-faunaStableSince<8000") &&
+  builder.includes("window.__ELSN_FRAME_BUDGET__") &&
+  !builder.includes("id:'fauna',label:'Fauna terrestre y gaviotas',enabled:true"),
+  'Terrestrial fauna and full-quality gulls must be preserved but imported only after 30 seconds and 8 seconds of stable frame budget; they must never block worldReady.');
 assert.ok(builder.includes("const softwareSkinningRenderer=/SwiftShader|llvmpipe|software/i.test(graphicsRenderer)") && builder.includes("const forceCpuSkinning=window.__ELSN_FORCE_CPU_SKINNING__===true,forceGpuSkinning=window.__ELSN_FORCE_GPU_SKINNING__===true") && builder.includes("if(forceCpuSkinning&&forceGpuSkinning)throw new Error") && builder.includes("const useCpuSkinning=forceCpuSkinning") && builder.includes("mesh.computeBonesUsingShaders=!useCpuSkinning") && builder.includes("mesh.alwaysSelectAsActiveMesh=true") && builder.includes("skeleton.prepare()"), "GPU skinning is the runtime default on every renderer; CPU skinning is opt-in diagnostics only. Mutually exclusive CPU/GPU overrides exist and skinned meshes avoid stale-bounds frustum culling.");
 assert.ok(builder.includes("const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&softwareSkinningRenderer)") && !builder.includes("const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&(isTouchDevice||softwareSkinningRenderer))"), "Hardware mobile devices must use GPU skinning by default; CPU skinning remains an explicit diagnostic override and a software-renderer fallback only.");
 assert.ok(builder.includes('wildlife_clearance_marker =') && builder.includes('naturalShrubs.some(b=>Math.hypot(x-b.x,z-b.z)<(b.radius||.9)+3.0)') && builder.includes('rocks.some(r=>Math.hypot(x-r.x,z-r.z)<(r.radius||.8)+2.2)'), 'Animal spawn points must not be hidden inside broadleaf shrubs or resource rocks.');
@@ -193,4 +193,4 @@ assert.ok(worldInspection.includes('weightSum') && worldInspection.includes('Mat
   'Inspector bounds must reject malformed skin weights rather than silently omit or normalize vertices.');
 assert.ok(html.slice(boundsStart,boundsEnd).includes('weightSum') && html.slice(boundsStart,boundsEnd).includes('Math.abs(weightSum-1)>.015'),
   'Runtime animal scaling must reject malformed skin weights instead of producing misleading physical bounds.');
-console.log('WILDLIFE RUNTIME CONTRACT: PASS (3 complete terrestrial species, 5 real gulls, GLB integrity, skeletons, clips, textures, transactional cleanup and post-entry loading).');
+console.log('WILDLIFE RUNTIME CONTRACT: PASS (3 terrestrial species and 5 real gulls preserved; post-entry, frame-budget-gated loading; GLB integrity, skeletons, clips, textures and transactional cleanup).');
