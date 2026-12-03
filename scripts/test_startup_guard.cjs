@@ -164,7 +164,7 @@ assert.ok(builder.includes("await createRealGrass(initialGrassIslandIndex,grassS
   builder.includes("GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46") &&
   builder.includes("qualityGrassBatchesByIsland.set(index,stagedGrass.batches)") &&
   builder.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)") &&
-  builder.includes("const scheduleOptionalFauna=()=>{};"),
+  builder.includes("faunaNotBefore=performance.now()+30000") && builder.includes("window.__ELSN_FRAME_BUDGET__"),
   'El paquete conserva hierba de máxima densidad en el parche activo y transmite/recentra el resto por lotes; fauna y NPC siguen validados.');
 assert.match(html,/console\.info\('Hierba desactivada en modo Rendimiento\.'/);
 assert.match(html,/const animalCount=isPerformanceMode\?0:\(idx===0\?3:0\)/);
