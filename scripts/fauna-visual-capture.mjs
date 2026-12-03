@@ -209,8 +209,7 @@ async function main() {
       await page.waitForFunction(()=>document.body.classList.contains('game-running'),undefined,{timeout:30000,polling:100});
       const preloadedFaunaReady=await page.evaluate(()=>{
         const state=window.__elSinNombreBackgroundModelTasks?.fauna;
-        const gate=window.__ELSN_STARTUP_RESOURCE_GATE__?.resources?.fauna;
-        return state==='ready-before-entry'||gate?.complete===true;
+        return state==='ready-after-entry';
       });
       if(!preloadedFaunaReady){
         setStage('waiting-for-required-fauna-readiness','fauna must be ready before worldReady; maximum 240 s');
@@ -227,15 +226,15 @@ async function main() {
         const roots=scene?.transformNodes||[];
         return {
           state:taskState||(gate?.complete===true?'ready-before-entry':null),
-          gateComplete:gate?.complete===true,
+          gateDeferred:gate?.deferred===true,
           terrestrial:roots.filter(root=>/^WildlifeActor_(?:deer|stag|wolf)_\d+$/.test(String(root?.name||''))&&!root.isDisposed?.()).length,
           gulls:roots.filter(root=>/^RealSeagullActor_\d+$/.test(String(root?.name||''))&&!root.isDisposed?.()).length
         };
       });
       manifest.startup.deferredFauna=backgroundFauna;
-      if(!['ready-before-entry','ready-after-entry'].includes(backgroundFauna.state)||backgroundFauna.gateComplete!==true||backgroundFauna.terrestrial!==3||backgroundFauna.gulls!==5){
-        throw new Error('La fauna exigida por worldReady debe seguir presente tras entrar: se esperaban tres especies terrestres y cinco gaviotas: '+JSON.stringify(backgroundFauna));
-      }
+      if(backgroundFauna.state!=='ready-after-entry'||backgroundFauna.gateDeferred!==true||backgroundFauna.terrestrial!==3||backgroundFauna.gulls!==5){
+         throw new Error('La fauna diferida debe completar sus tres especies terrestres y cinco gaviotas sin bloquear worldReady: '+JSON.stringify(backgroundFauna));
+       }
     }
     setStage('measuring-live-fauna-rigs-and-bounds');
     const initial=await evaluateWithTimeout(page,()=>{
