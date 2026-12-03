@@ -6732,6 +6732,18 @@ function getWorldPhaseTimingSnapshot(){
      destination.push(entity);
     }
    }
+   // Only scan the global roster when its length changes; register newly spawned
+   // invasion defenders once, then return to island-indexed queries on later refreshes.
+   for(const entity of enemies){
+    if(!entity||!entity.parts?.root||npcPopulationManager.has(entity))continue;
+    const root=entity.parts.root,islandIndex=npcCurrentIslandIndex(entity,root.position.x,root.position.z);
+    trackNpcPopulation(entity,root.position.x,root.position.z,nowMs,'enemy',islandIndex);
+    entity.__elsnSimulationIslandIndex=islandIndex;
+    const destination=islandIndex===playerIslandIndex||
+     (entity.__npcTestRouteActive===true&&entity.__npcTestRoute?.status==='running')
+      ?enemySimulationActiveRoster:enemySimulationRemoteRoster;
+    destination.push(entity);
+   }
   }else{
    for(const entity of enemies){
     if(!entity||!entity.parts?.root)continue;
