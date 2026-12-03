@@ -22,7 +22,7 @@ for(const marker of [
   "Object.defineProperty(mesh,'isBlocked'",
   'const restoreSpatialOctreeBlockedOverrides=',
   'const isSpatialDynamicMesh=mesh=>',
-  'scene.createOrUpdateSelectionOctree(64,3)',
+  'scene.createOrUpdateSelectionOctree(spatialOctreeMaxBlockCapacity,spatialOctreeMaxDepth)',
   'scene.selectionOctree!==octree',
   "typeof octree.select!=='function'",
   'scene.onNewMeshAddedObservable.add',
@@ -118,13 +118,13 @@ assert.ok(dynamicAddSource.includes('deferStats=false') && dynamicAddSource.incl
   builder.includes('const classificationStartedAt=performance.now();') &&
   builder.includes('for(const [mesh,reason] of spatialPreclassifiedDynamicMeshes){') &&
   builder.includes('spatialOctreePreclassificationActive=true;') &&
-  builder.indexOf('spatialOctreePreclassificationActive=true;')<builder.indexOf('scene.createOrUpdateSelectionOctree(64,3)') &&
+  builder.indexOf('spatialOctreePreclassificationActive=true;')<builder.indexOf('scene.createOrUpdateSelectionOctree(spatialOctreeMaxBlockCapacity,spatialOctreeMaxDepth)') &&
   builder.includes('const staticWorldMatricesFrozen=await freezeSpatialStaticWorldMatrices();') &&
   builder.includes('updateSpatialSelectionCounts();'),
   'Initial dynamic mesh registration must batch global statistics once after the sliced scene scan; live objects must still update stats immediately.');
 
 for(const marker of [
-  'scene.createOrUpdateSelectionOctree(64,3)',
+  'scene.createOrUpdateSelectionOctree(spatialOctreeMaxBlockCapacity,spatialOctreeMaxDepth)',
   'scene.onNewMeshAddedObservable.add',
   'scene.onMeshRemovedObservable.add',
   'meshSelectionOctreeEnabled:spatialSelectionStats.enabled'
