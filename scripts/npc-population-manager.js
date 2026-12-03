@@ -31,7 +31,7 @@
   };
   const entities=new Map(),cells=new Map(),zones=new Map(),idUse=new Map();
   let focusX=0,focusZ=0,nextSequence=0;
-  const counters={registered:0,unregistered:0,cellMoves:0,tracked:0,visualRuns:0,aiRuns:0,queries:0,queryCandidates:0};
+  const counters={registered:0,unregistered:0,cellMoves:0,tracked:0,visualRuns:0,aiRuns:0,queries:0,queryCandidates:0,queryResultReuses:0};
   const cellKey=(x,z)=>Math.floor(x/cellSize)+":"+Math.floor(z/cellSize);
   const tierAt=(x,z)=>{
    const dx=x-focusX,dz=z-focusZ,d2=dx*dx+dz*dz;
@@ -149,17 +149,21 @@
    counters.queries++;
    const cx0=Math.floor((Number(x)-radius)/cellSize),cx1=Math.floor((Number(x)+radius)/cellSize);
    const cz0=Math.floor((Number(z)-radius)/cellSize),cz1=Math.floor((Number(z)+radius)/cellSize);
-   const radiusSq=Number(radius)*Number(radius),results=[];
-   const seen=new Set(),predicate=typeof filter==="function"?filter:filter.predicate;
+   const options=typeof filter==="function"?null:(filter&&typeof filter==="object"?filter:{});
+   const radiusSq=Number(radius)*Number(radius);
+   const results=options&&Array.isArray(options.output)?options.output:[];
+   if(options&&Array.isArray(options.output))counters.queryResultReuses++;
+   results.length=0;
+   const predicate=typeof filter==="function"?filter:options&&options.predicate;
    for(let cx=cx0;cx<=cx1;cx++)for(let cz=cz0;cz<=cz1;cz++){
     const bucket=cells.get(cx+":"+cz);if(!bucket)continue;
     for(const entity of bucket){
-     if(seen.has(entity))continue;seen.add(entity);
+     // Cada entidad solo puede pertenecer a una celda; no hace falta crear un Set por consulta.
      const state=entities.get(entity);if(!state)continue;
      counters.queryCandidates++;
-     if(filter.kind&&state.kind!==filter.kind)continue;
-     if(Number.isInteger(filter.islandIndex)&&state.islandIndex!==filter.islandIndex)continue;
-     if(filter.zoneKey&&state.zoneKey!==filter.zoneKey)continue;
+     if(options&&options.kind&&state.kind!==options.kind)continue;
+     if(options&&Number.isInteger(options.islandIndex)&&state.islandIndex!==options.islandIndex)continue;
+     if(options&&options.zoneKey&&state.zoneKey!==options.zoneKey)continue;
      const p=resolvePosition(entity),px=p?p.x:state.x,pz=p?p.z:state.z,dx=px-Number(x),dz=pz-Number(z);
      if(dx*dx+dz*dz>radiusSq)continue;
      if(predicate&&!predicate(entity,state))continue;

@@ -6,6 +6,30 @@ const population=require('./npc-population-manager.js');
 
 assert.equal(typeof population.createPopulationManager,'function');
 const gameSource=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+
+const visualDueStart=gameSource.indexOf('function worldEntityVisualDue(');
+const visualDueEnd=gameSource.indexOf('function updateManagedWorldShadowCasters()',visualDueStart);
+const visualDueSource=visualDueStart>=0&&visualDueEnd>visualDueStart?gameSource.slice(visualDueStart,visualDueEnd):'';
+assert.ok(visualDueSource.includes('if(npcPopulationManager&&entity.parts?.root===root)'),
+ 'The NPC population scheduler must only index character entities, never trees or arbitrary world meshes.');
+const rosterStart=gameSource.indexOf('function syncNpcPopulationRosters(');
+const rosterEnd=gameSource.indexOf('window.__ELSN_NPC_POPULATION_SNAPSHOT__',rosterStart);
+const rosterSource=rosterStart>=0&&rosterEnd>rosterStart?gameSource.slice(rosterStart,rosterEnd):'';
+for(const marker of ["registerRoster(enemies,'enemy')","registerRoster(ambientPeople,'civilian')","registerRoster(companions,'ally')","registerRoster(campGuards,'ally')"]) {
+ assert.ok(rosterSource.includes(marker),'NPC spatial index must retain character roster: '+marker);
+}
+assert.doesNotMatch(rosterSource,/registerRoster\(ambient(?:Fauna|Birds)/,
+ 'Wildlife and gulls must not pollute the character population index.');
+const companionQueryStart=gameSource.indexOf('const nearbyEnemyCandidates=npcPopulationManager');
+const companionQueryEnd=gameSource.indexOf('if(foe&&ally.followCooldown<=0)',companionQueryStart);
+const companionQuerySource=companionQueryStart>=0&&companionQueryEnd>companionQueryStart?gameSource.slice(companionQueryStart,companionQueryEnd):'';
+assert.ok(companionQuerySource.includes("queryRadius(allyPosition.x,allyPosition.z,4,{kind:'enemy',output:npcEnemyQueryScratch})") &&
+ companionQuerySource.includes('distanceSquared<foeDistanceSquared') &&
+ companionQuerySource.includes('foeDistanceSquared=16'),
+ 'Companions must use a reusable 4 m spatial query while preserving the strict melee radius.');
+assert.doesNotMatch(companionQuerySource,/for\(const enemy of enemies\)/,
+ 'Companion combat must not rescan the complete enemy roster for every ally.');
+
 assert.ok(gameSource.includes('const homeVillage=villages.find(village=>village.index===npc.villageIndex)||null;'),
  'Civilian NPCs must resolve their own village before choosing social behaviour.');
 assert.ok(gameSource.includes('claimed:!!homeVillage?.claimed'),
@@ -47,6 +71,14 @@ assert.ok(dueByFrame.some(count=>count>0),'The scheduler must execute visual upd
 assert.ok(Math.max(...dueByFrame)<50,'The initial visual work must be distributed instead of released in one burst.');
 assert.ok(dueByFrame.reduce((sum,count)=>sum+count,0)>=agents.length,'Every resident must receive an initial visual update without starvation.');
 assert.equal(stagger.queryRadius(18,0,2).length,agents.length);
+const reusableQueryResults=['stale-result'];
+const reusableQueryReturn=stagger.queryRadius(18,0,2,{kind:'civilian',output:reusableQueryResults});
+assert.equal(reusableQueryReturn,reusableQueryResults,'Spatial queries must reuse the caller-owned candidate buffer.');
+assert.equal(reusableQueryResults.length,agents.length,'A reused buffer must be fully repopulated.');
+const emptyQueryReturn=stagger.queryRadius(18,0,2,{kind:'bird',output:reusableQueryResults});
+assert.equal(emptyQueryReturn,reusableQueryResults);
+assert.equal(reusableQueryResults.length,0,'A reused buffer must be cleared even when no candidates match.');
+assert.equal(stagger.getSnapshot().counters.queryResultReuses,2,'Buffer reuse must be visible in spatial-query telemetry.');
 assert.equal(stagger.getSnapshot().zoneCount,13);
 stagger.setFocus(18,0);
 stagger.track(agents[0],18,0,200);

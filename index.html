@@ -6623,6 +6623,8 @@ void main(void){
  const npcPopulationManager=window.ELSN_NPC_POPULATION?.createPopulationManager({
   cellSize:64,nearRadius:48,middleRadius:150,farRadius:300
  })||null;
+ // Buffer único reutilizable: las consultas de combate son síncronas y se consumen antes de la siguiente.
+ const npcEnemyQueryScratch=[];
  let npcPopulationRosterSyncAt=-Infinity;
  function npcPopulationMetadata(entity,x,z,kind){
   const validIsland=value=>Number.isInteger(value)&&value>=0&&value<land.length;
@@ -6658,8 +6660,6 @@ void main(void){
   registerRoster(ambientPeople,'civilian');
   registerRoster(companions,'ally');
   registerRoster(campGuards,'ally');
-  registerRoster(ambientFauna,'wildlife');
-  registerRoster(ambientBirds,'bird');
  }
  window.__ELSN_NPC_POPULATION_SNAPSHOT__=()=>npcPopulationManager?npcPopulationManager.getSnapshot():null;
  function worldEntityVisualDue(entity,x,z){
@@ -6671,7 +6671,7 @@ void main(void){
   entity._worldVisualTier=tier;
   const interval=isPerformanceMode?(isConstrainedMobile?(tier===0?120:(tier===1?360:800)):(tier===0?42:(tier===1?145:300))):(tier===0?33:(tier===1?90:180));
   const root=entity.parts?.root||(entity.root&&entity.root.position?entity.root:null);
-  if(npcPopulationManager&&root){
+  if(npcPopulationManager&&entity.parts?.root===root){
    trackNpcPopulation(entity,Number(x)||0,Number(z)||0,now);
    return npcPopulationManager.shouldRun(entity,'visual',now,interval,tier<previousTier);
   }
@@ -13093,8 +13093,16 @@ function update(dt){
    ally.parts.actualMoveSpeed=dt>0?allyStep/dt:0;
    ally.parts.root.position.y=terrainSurfaceAt(ally.parts.root.position.x,ally.parts.root.position.z)+actorGroundOffset(ally.parts);
    ally.followCooldown=Math.max(0,(ally.followCooldown||0)-dt);
-   let foe=null,foeDist=4;
-   for(const enemy of enemies){if(!enemy.alive||isFriendlyGuard(enemy))continue;const d=Math.hypot(enemy.parts.root.position.x-ally.parts.root.position.x,enemy.parts.root.position.z-ally.parts.root.position.z);if(d<foeDist){foeDist=d;foe=enemy;}}
+   const allyPosition=ally.parts.root.position;
+   const nearbyEnemyCandidates=npcPopulationManager
+    ?npcPopulationManager.queryRadius(allyPosition.x,allyPosition.z,4,{kind:'enemy',output:npcEnemyQueryScratch})
+    :enemies;
+   let foe=null,foeDistanceSquared=16;
+   for(const enemy of nearbyEnemyCandidates){
+    if(!enemy.alive||isFriendlyGuard(enemy)||!enemy.parts?.root?.position)continue;
+    const dx=enemy.parts.root.position.x-allyPosition.x,dz=enemy.parts.root.position.z-allyPosition.z,distanceSquared=dx*dx+dz*dz;
+    if(distanceSquared<foeDistanceSquared){foeDistanceSquared=distanceSquared;foe=enemy;}
+   }
    if(foe&&ally.followCooldown<=0){ally.followCooldown=1.35;ally.attackAnim=.42;ally.parts.root.rotation.y=Math.atan2(foe.parts.root.position.x-ally.parts.root.position.x,foe.parts.root.position.z-ally.parts.root.position.z);foe.hp-=16;foe.stun=.22;foe.hitReact=.22;foe.hitDir=v(foe.parts.root.position.x-ally.parts.root.position.x,0,foe.parts.root.position.z-ally.parts.root.position.z).normalize();foe.knockback=Math.max(foe.knockback||0,1.2);burst(foe.parts.root.position.add(v(0,1.2,0)),M.gold,4);if(foe.hp<=0){if(Number.isInteger(foe.villageIndex))surrenderGuard(foe);else defeatGuard(foe,'clan');}}
    ally.attackAnim=Math.max(0,(ally.attackAnim||0)-dt);
    ally.walkPhase=(ally.walkPhase||0)+allyStep*(Math.PI*2/(ally.parts.actualMoveSpeed>2.45?3.05:2.40));ally.stepDistance=(ally.stepDistance||0)+allyStep;const allyStepStride=ally.parts.actualMoveSpeed>2.45?1.52:1.20;if(ally.stepDistance>=allyStepStride){ally.stepDistance-=allyStepStride;NorseAudio.marchStep();}animateViking(ally.parts,ally.walkPhase+(index%2?Math.PI:0),walkingAlly,'idle',false);
