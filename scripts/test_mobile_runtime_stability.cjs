@@ -376,3 +376,17 @@ assert.ok(builder.includes("gull_render_fallback_marker") &&
   builder.includes("wingUpdateErrors:0"),
   'A missing pre-render observer callback must not silently freeze flight when the engine still renders; the same controller must recover once per frame.');
 
+
+
+assert.ok(source.includes('function mergeStaticActorDirectChildrenByMaterial(root,prefix){') &&
+  source.includes('root.getChildMeshes(true)') &&
+  source.includes('mesh.skeleton||mesh.morphTargetManager') &&
+  source.includes('mesh.parent=null') &&
+  source.includes('merged.parent=root') &&
+  source.includes('merged.material=batch.material'),
+  'Procedural actors must batch rigid direct-child geometry by material while preserving each animated transform hierarchy.');
+assert.ok(source.includes('compactProceduralActorHierarchy(parts.root,\'FallbackViking_\'+name)') &&
+  source.includes('compactProceduralActorHierarchy(root,\'FallbackCivilian_\'+name)') &&
+  source.includes('proceduralActorMerge:{actors:proceduralActorMergeStats.actors') &&
+  source.includes('estimatedDrawCallsSaved:proceduralActorMergeStats.estimatedDrawCallsSaved'),
+  'Both fallback NPC factories must compact their static meshes and expose auditable draw-call savings without merging skinned or animated geometry.');
