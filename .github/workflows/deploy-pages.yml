@@ -81,7 +81,7 @@ jobs:
           else
             echo "site=false" >> "$GITHUB_OUTPUT"
           fi
-          if grep -Eq '^(index\.html|sw\.js|assets/|scripts/(build_site\.py|validate_release\.py|test_forest_gull_assets\.cjs|start_https_static_server\.py|player-startup-smoke\.mjs|startup-readiness-core\.cjs|game-session-recorder\.js|npc-(agent|dialogue|village)|nordic/))' <<<"$changed"; then
+          if grep -Eq '^(index\.html|sw\.js|assets/|scripts/(build_site\.py|validate_release\.py|test_forest_gull_assets\.cjs|start_https_static_server\.py|player-startup-smoke\.mjs|startup-readiness-core\.cjs|game-session-recorder\.js|world-startup-coordinator\.js|test_world_startup_coordinator\.cjs|npc-(agent|dialogue|village)|nordic/))' <<<"$changed"; then
             echo "game=true" >> "$GITHUB_OUTPUT"
           else
             echo "game=false" >> "$GITHUB_OUTPUT"
@@ -97,7 +97,7 @@ jobs:
           fi
           echo "fauna=$fauna_runtime_change" >> "$GITHUB_OUTPUT"
           offline_runtime_change=false
-          if grep -Eq '^(sw\.js|index\.html|scripts/(player-startup-smoke\.mjs|startup-readiness-core\.cjs|start_https_static_server\.py|asset_cache_fingerprint\.py|validate_release\.py))' <<<"$changed"; then
+          if grep -Eq '^(sw\.js|index\.html|scripts/(player-startup-smoke\.mjs|startup-readiness-core\.cjs|world-startup-coordinator\.js|start_https_static_server\.py|asset_cache_fingerprint\.py|validate_release\.py))' <<<"$changed"; then
             offline_runtime_change=true
           elif grep -Fxq 'scripts/build_site.py' <<<"$changed"; then
             offline_diff="$(git diff --unified=0 "$base" "$HEAD_SHA" -- scripts/build_site.py)"
@@ -271,6 +271,12 @@ jobs:
           key: el-sin-nombre-assets-${{ runner.os }}-${{ runner.arch }}-${{ steps.asset_cache_fingerprint.outputs.fingerprint }}-${{ github.run_id }}
       - name: Verify realistic forest spacing and gull flight clips
         run: node scripts/test_forest_gull_assets.cjs
+      - name: Verify regional NPC population, spatial queries and staggered scheduling
+        run: node scripts/test_npc_population_manager.cjs
+      - name: Verify base and expanded archipelago layout profiles
+        run: node scripts/test_world_layout_config.cjs
+      - name: Verify reversible saved-campaign coordinate migration
+        run: node scripts/test_world_save_migrator.cjs
       - name: Verify night-effect CPU budgets without reducing Quality
         run: node scripts/test_subsystem_performance_contract.cjs
       - name: Verify every mandatory resource is packaged and startup gate is wired
@@ -374,6 +380,7 @@ jobs:
       - name: Verify startup, required NPCs, gameplay and offline Service Worker restart before publish
         env:
           PLAYER_TEST_URL: https://localhost:4175/
+          PLAYER_TEST_WORLD: expanded
           # Keep cold-start and offline reload gates; skip one duplicate full-world boot.
           PLAYER_TEST_SKIP_WARM_ONLINE_RESTART: '1'
           # A complete offline world reboot is reserved for SW/boot-path changes; routine gameplay changes still verify cached delivery while offline.

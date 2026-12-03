@@ -43,6 +43,7 @@ jobs:
           node scripts/test_coastal_structure_grounding_contract.cjs
           node scripts/test_coastal_reference_contract.cjs
           node scripts/test_startup_guard.cjs
+          node scripts/test_world_startup_coordinator.cjs
           node scripts/test_glb_loading.cjs
           node scripts/test_mobile_runtime_stability.cjs
           node scripts/test_coastal_mesh_continuity.cjs
@@ -54,6 +55,9 @@ jobs:
           node scripts/test_atmosphere_system.cjs
           node scripts/test_npc_dialogue_core.cjs
           node scripts/test_wildlife_runtime_contract.cjs
+          node scripts/test_npc_population_manager.cjs
+          node scripts/test_world_layout_config.cjs
+          node scripts/test_world_save_migrator.cjs
           node scripts/test_subsystem_performance_contract.cjs
           node scripts/test_beach_state.cjs
           node scripts/test_island_campaign.cjs
@@ -95,6 +99,7 @@ jobs:
       - name: Launch the game, enter a real session and test Service Worker offline restart
         env:
           PLAYER_TEST_URL: https://localhost:4175/
+          PLAYER_TEST_WORLD: expanded
         run: node scripts/player-startup-smoke.mjs
 
       - name: Upload runtime evidence, screenshots and server logs
