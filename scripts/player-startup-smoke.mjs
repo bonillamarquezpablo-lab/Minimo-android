@@ -1485,6 +1485,11 @@ async function main() {
             worldUpdateMs: runtime.worldUpdateMs ?? null,
             renderCpuMs: runtime.renderCpuMs ?? null
           },
+          maintenance: {
+            totalMs: runtime.preWorldMaintenanceMs ?? null,
+            phases: runtime.preWorldMaintenanceTimings ?? null
+          },
+          worldPhases: runtime.worldPhaseTimings ?? null,
           enemySimulation: runtime.enemySimulation ?? null,
           sceneTimings: {
             frameMs: runtime.sceneFrameMs ?? null,
