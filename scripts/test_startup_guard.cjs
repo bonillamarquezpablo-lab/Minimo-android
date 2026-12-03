@@ -163,11 +163,14 @@ assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromis
 // Keep the constrained-device budgets and Quality grass behavior.
 assert.match(html,/const lowMemoryNpcBudget=!!\(isUltraLowEndMobile\|\|isGalaxyA12LowEndMobile\|\|isGalaxyA12NachoPerformance\)/);
 assert.match(html,/await createRealGrass\(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ\)/);
-assert.ok(builder.includes("await createRealGrass(null,null,null)") &&
-  builder.includes("grassReadyForAllIslands") &&
+assert.ok(builder.includes("await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ)") &&
+  builder.includes("grassReadyForActiveIsland") &&
+  builder.includes("streamActiveIslandGrass(currentIsland,focus.x,focus.z)") &&
+  builder.includes("GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46") &&
+  builder.includes("qualityGrassBatchesByIsland.set(index,stagedGrass.batches)") &&
   builder.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)") &&
   builder.includes("const scheduleOptionalFauna=()=>{};"),
-  'El paquete generado debe precargar toda la hierba y fauna antes de mostrar el mundo, sin reconstrucción de hierba después de entrar.');
+  'El paquete conserva hierba de máxima densidad en el parche activo y transmite/recentra el resto por lotes; fauna y NPC siguen validados.');
 assert.match(html,/console\.info\('Hierba desactivada en modo Rendimiento\.'/);
 assert.match(html,/const animalCount=isPerformanceMode\?0:\(idx===0\?3:0\)/);
 assert.ok(builder.includes('fauna_schedule_replacement = """  const scheduleOptionalFauna=()=>{};"""') &&
