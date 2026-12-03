@@ -596,10 +596,12 @@ async function main() {
       'Falta evidencia de la inspección de disponibilidad de meshes.');
     assert.ok(startupResources.world?.grassClumps > 0 && startupResources.world?.grassBatches > 0,
       'La hierba 3D no se preparó antes de entrar.');
-    assert.equal(startupResources.world?.grassIslandCount, 13,
-      'La carga inicial no preparó las 13 islas de hierba: '+JSON.stringify(startupResources.world));
-    assert.equal(startupResources.world?.grassReadyForAllIslands, true,
-      'Todavía falta vegetación 3D en alguna isla al declarar worldReady.');
+    assert.equal(startupResources.world?.islands, 13,
+      'El mundo debe conservar las 13 islas: '+JSON.stringify(startupResources.world));
+    assert.equal(startupResources.world?.grassIslandCount, 1,
+      'Solo el parche de hierba de la isla activa debe residir al entrar: '+JSON.stringify(startupResources.world));
+    assert.equal(startupResources.world?.grassReadyForActiveIsland, true,
+      'El parche de hierba de máxima densidad de la isla inicial no está preparado: '+JSON.stringify(startupResources.world));
     manifest.memoryEstimate = await page.evaluate(() => window.__elSinNombreStartupMemoryEstimate || null);
     const npcRoster = await page.evaluate(() => window.__elSinNombreStartupNpcRoster || null);
     assert.ok(npcRoster && npcRoster.ready === true,
@@ -865,6 +867,14 @@ async function main() {
       assert.ok(manifest.wildlifeCache.paths.some(value => value.endsWith('/' + species)),
         'Falta la caché persistente del modelo ' + species + ': ' + JSON.stringify(manifest.wildlifeCache));
     }
+    manifest.grassStreaming = await page.evaluate(() => {
+      const health = typeof window.getGameHealthDebug === 'function' ? window.getGameHealthDebug() : null;
+      return health?.runtime?.grassStream || null;
+    });
+    assert.ok(manifest.grassStreaming && Number.isInteger(manifest.grassStreaming.activeIslandIndex) &&
+      manifest.grassStreaming.activeIslandIndex >= 0 && manifest.grassStreaming.pending === false,
+      'El streaming de hierba no confirmó un único parche activo estable: ' + JSON.stringify(manifest.grassStreaming));
+
     // Snapshot only after an actual campaign has started and the world update loop has run.
     // game-running is set synchronously by beginSaga(); wait for at least one real update tick
     // so the capture cannot race the first render-loop callback.
