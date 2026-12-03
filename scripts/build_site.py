@@ -6008,7 +6008,10 @@ function getFrameMaintenanceTimingSnapshot(){
     # The draw-call sampler is part of the final render transform. Wrap that exact
     # transformed loop with the gull fallback so the watchdog cannot be lost when
     # telemetry is added to the main renderer.
-    gull_render_fallback_marker = perf_render_loop_replacement
+    gull_render_fallback_marker = "const performanceAuditActive=perfAuditScenario!=='sin seleccionar'"
+    if not perf_render_loop_replacement.startswith(gull_render_fallback_marker):
+        raise SystemExit("El watchdog de vuelo debe envolver el render instrumentado de la candidata actual.")
+    gull_render_fallback_source = perf_render_loop_replacement
     gull_render_fallback_replacement = """const performanceAuditActive=perfAuditScenario!=='sin seleccionar',perfGpuQuery=performanceAuditActive?beginPerfGpuQuery():null,renderStarted=performance.now(),flightWatch=window.__ELSN_GULL_FLIGHT_RENDER__;if(flightWatch)flightWatch.renderLoopTicks++;
   try{scene.render();}finally{
    const flightAfterRender=window.__ELSN_GULL_FLIGHT_RENDER__;
@@ -6029,9 +6032,9 @@ function getFrameMaintenanceTimingSnapshot(){
    if(drawCallsDelta>=0)lastObservedDrawCallsPerFrame=drawCallsDelta;
   }
   lastRenderCpuMs=performance.now()-renderStarted;adaptRenderQuality(dt,rawFrameMs);if(performanceAuditActive){endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);}"""
-    if html.count(gull_render_fallback_marker) != 1:
-        raise SystemExit("No se encontró exactamente el render principal donde instalar el watchdog de vuelo.")
-    html = html.replace(gull_render_fallback_marker, gull_render_fallback_replacement, 1)
+    if html.count(gull_render_fallback_source) != 1:
+        raise SystemExit("No se encontró exactamente el render principal instrumentado donde instalar el watchdog de vuelo.")
+    html = html.replace(gull_render_fallback_source, gull_render_fallback_replacement, 1)
 
 
 
