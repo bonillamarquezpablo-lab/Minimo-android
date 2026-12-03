@@ -211,10 +211,11 @@ assert.ok(buildSite.includes('grass_recenter_replacement = """  const sameIsland
   buildSite.includes('qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)'),
   "The generated gameplay loop must never trigger grass construction or uploads after entry.");
 assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromise\]\)/,"Protagonist and initial-island NPC GLBs must block entry.");
-assert.ok(buildSite.includes('fauna_schedule_replacement = """  const scheduleOptionalFauna=()=>{};"""') &&
-  buildSite.includes("await loadWildlifeModels();") &&
-  buildSite.includes("await loadRiggedCoastalGulls();"),
-  "Fauna and the five gulls must finish during the loading screen, never after worldReady.");
+assert.ok(buildSite.includes('fauna_schedule_replacement = """  const faunaNotBefore=performance.now()+30000;') &&
+  html.includes("await loadWildlifeModels();") &&
+  html.includes("await loadRiggedCoastalGulls();") &&
+  html.includes("window.__ELSN_FRAME_BUDGET__"),
+  "Fauna and the five gulls remain in the game but are imported after worldReady when the frame budget is stable.");
 assert.ok(buildSite.includes("audioRequiredForEntry:true") &&
   buildSite.includes("await startupAudioPreload") &&
   buildSite.includes("await startupMusicPreload"),
