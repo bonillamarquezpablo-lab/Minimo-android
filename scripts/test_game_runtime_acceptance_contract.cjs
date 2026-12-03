@@ -145,8 +145,8 @@ for (const marker of [
   "assert.equal(startupResources.spatialIndex?.ready, true",
   "assert.equal(startupResources.scene?.allMeshesReady, true",
   "assert.equal(startupResources.audioRequiredForEntry, true",
-  "startupResources.fauna?.complete, true",
-  "startupResources.fauna?.loadedGulls, 5",
+  "startupResources.fauna?.required, false",
+  "startupResources.fauna?.deferred, true",
   "manifest.preEntryFauna.state",
   "manifest.preEntryFauna.terrestrial",
   "manifest.preEntryFauna.realGulls",
@@ -218,7 +218,7 @@ assert.match(smoke, /offlineReload\.startupWaitDiagnostic/);
 assert.match(startupReadiness, /recorder\.playerModelReady === true/);
 assert.match(startupReadiness, /player\.fallbackVisible === false/);
 assert.match(startupReadiness, /resourceGate\.ready === true/);
-assert.ok(game.includes("window.__elSinNombreBackgroundModelTasks.fauna=isPerformanceMode?'disabled-performance':'queued-after-entry'") &&
+assert.ok(game.includes("window.__elSinNombreBackgroundModelTasks.fauna='deferred-after-entry'") &&
   game.includes("window.__elSinNombreStartupSmoke.worldReady=true") &&
   game.includes("requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna))") &&
   game.includes("loading-after-entry") &&
