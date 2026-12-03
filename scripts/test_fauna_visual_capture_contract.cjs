@@ -267,3 +267,5 @@ assert.ok(capture.includes("timeout:15000,polling:100") &&
   capture.includes("requiredDisplacementMeters:.35"),
   'The flight gate must distinguish delayed first frame from a later stall, preserve evidence for each and still require real displacement.');
 console.log('Fauna visual capture contract: PASS (live animal inventory, rig, texture and animation diagnostics, plus four camera-verified views per animal).');
+assert.ok(capture.includes('freeze-fauna-silhouette-pose') && capture.includes('group.pause()') && capture.includes('restore-fauna-animation') && capture.includes('group.play(true,state.speedRatio)'),
+  'Cardinal fauna silhouettes must use a pinned, deterministic skeletal pose and restore animation after the isolated capture.');
