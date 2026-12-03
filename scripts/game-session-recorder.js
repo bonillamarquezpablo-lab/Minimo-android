@@ -618,6 +618,8 @@
         meshSelectionDynamicUngroupedMeshCount: number(runtime.meshSelectionDynamicUngroupedMeshCount),
         meshSelectionActorBoundsGroupCount: number(runtime.meshSelectionActorBoundsGroupCount),
         meshSelectionActorBoundsGroupedMeshCount: number(runtime.meshSelectionActorBoundsGroupedMeshCount),
+        meshSelectionActorBoundsConservativeGroups: number(runtime.meshSelectionActorBoundsConservativeGroups),
+        meshSelectionActorBoundsConservativeMeshes: number(runtime.meshSelectionActorBoundsConservativeMeshes),
         meshSelectionActorBoundsGroupBuildMs: number(runtime.meshSelectionActorBoundsGroupBuildMs),
         meshSelectionActorBoundsGroupBuildErrors: number(runtime.meshSelectionActorBoundsGroupBuildErrors),
         meshSelectionActorBoundsGroupsChecked: number(runtime.meshSelectionActorBoundsGroupsChecked),
