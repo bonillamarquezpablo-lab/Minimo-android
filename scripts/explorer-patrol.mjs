@@ -26,6 +26,11 @@ const report = {
   world: { layout: null, expectedIslands: 13, observedIslands: 0, visitedIslands: 0, observationMode: 'camera-observation', physicalRouteMode: 'real-guard-local-out-and-back-sequential', physicalRouteSupported: false, physicalRouteTested: false, physicalRouteComplete: false, physicalRoutes: [], islands: [] },
   startup: null,
   gameplay: null,
+  performance: {
+    methodology: 'Runtime health snapshot before and after the patrol. Chromium/SwiftShader data is CI-only and is not an Adreno/Snapdragon measurement.',
+    beforePatrol: null,
+    afterPatrol: null
+  },
   audioNetwork: { requests: [], responses: [], failures: [] },
   agents: [],
   limitations: [
@@ -141,6 +146,36 @@ async function collectGlobalSensors(page) {
       inventory: call('coastalSceneInventory')
     };
   });
+}
+function performanceSnapshot(sensorSnapshot) {
+  const runtime = sensorSnapshot?.health?.runtime || {};
+  const timing = runtime.frameTimingMs ?? null;
+  return {
+    source: 'getGameHealthDebug().runtime',
+    renderer: report.renderer,
+    fps: finite(runtime.fps),
+    frameTimingMs: timing,
+    frameP95Ms: findMetric(timing, ['p95','p95Ms','p95FrameTimeMs','frameTimeP95Ms']),
+    drawCalls: finite(runtime.drawCalls),
+    worldUpdateMs: finite(runtime.worldUpdateMs),
+    renderCpuMs: finite(runtime.renderCpuMs),
+    sceneMeshCount: finite(runtime.meshSelectionSceneMeshCount),
+    activeMeshes: finite(runtime.activeMeshes),
+    dynamicMeshCount: finite(runtime.meshSelectionDynamicMeshCount),
+    dynamicFilterAverageMs: finite(runtime.meshSelectionDynamicFilterAverageMs),
+    dynamicFilterLastMs: finite(runtime.meshSelectionDynamicFilterLastMs),
+    dynamicFilterMaxMs: finite(runtime.meshSelectionDynamicFilterMaxMs),
+    dynamicFilterUngroupedChecks: finite(runtime.meshSelectionDynamicFilterUngroupedChecks),
+    dynamicUngroupedMeshCount: finite(runtime.meshSelectionDynamicUngroupedMeshCount),
+    actorBoundsGroupCount: finite(runtime.meshSelectionActorBoundsGroupCount),
+    actorBoundsGroupedMeshCount: finite(runtime.meshSelectionActorBoundsGroupedMeshCount),
+    conservativeGroups: finite(runtime.meshSelectionActorBoundsConservativeGroups),
+    conservativeMeshes: finite(runtime.meshSelectionActorBoundsConservativeMeshes),
+    groupingExcludedUnsafe: finite(runtime.meshSelectionActorBoundsGroupingExcludedUnsafe),
+    gpuTimerQueryStatus: runtime.gpuTimerQueryStatus ?? null,
+    engineGpuFrameMs: finite(runtime.engineGpuFrameMs),
+    renderPipelineDiagnostics: runtime.renderPipelineDiagnostics ?? null
+  };
 }
 async function observeIsland(page, island) {
   return page.evaluate(async ({ island }) => {
@@ -539,6 +574,7 @@ async function main() {
     const islands = boot.islands.filter(island => Number.isFinite(island.x) && Number.isFinite(island.z));
     if (islands.length !== 13) report.failures.push({ phase: 'island-roster', expected: 13, actual: islands.length });
     const global = await collectGlobalSensors(page);
+    report.performance.beforePatrol = performanceSnapshot(global);
     report.world.physicalRouteSupported = global.movementSupported === true;
     for (const island of islands) {
       try {
@@ -581,6 +617,8 @@ async function main() {
       report.world.physicalRoutes.every(route => route.accepted === true);
     report.world.physicalRouteComplete = report.world.physicalRoutes.length === 13 &&
       report.world.physicalRoutes.every(physicalNpcRoutePassed);
+    // One final read-only health snapshot. It does not force a scene render or run the Inspector.
+    report.performance.afterPatrol = performanceSnapshot(await collectGlobalSensors(page));
     report.agents = classifyAgents(global, report.world.islands, report.world.physicalRouteComplete);
     const route = report.world.islands.map(row => ({ islandIndex: row.island.index, island: row.island.name, cameraVerified: row.cameraVerified, observationPoint: row.observationPoint }));
     report.agents.forEach(agent => { agent.patrol = { type: 'camera-observation-plus-physical-guard-routes', cameraObservations: route.length, physicalRoutes: report.world.physicalRoutes.length, physicalRouteComplete: report.world.physicalRouteComplete, route }; });
