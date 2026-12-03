@@ -273,6 +273,17 @@ assert.ok(builder.includes('npc-population-manager.js') &&
   serviceWorker.includes('./scripts/world-layout-config.js?v=0.7.0-layout1') &&
   serviceWorker.includes('el-sin-nombre-shell-0.6.370-worldprep5'),
   'The NPC population runtime must be validated, packaged, loaded before the game and available to offline shell caching.');
+assert.ok(gameHtml.includes("const npcAiNow=performance.now();") &&
+  gameHtml.includes("syncNpcPopulationRosters(npcAiNow)") &&
+  gameHtml.includes("if(isTouchDevice&&enemyIslandIndex===enemyPlayerIslandIndex&&dist>18&&e.state!=='attack'&&e.stun<=0)") &&
+  gameHtml.includes("const mobileAiInterval=dist>70?.25:(dist>36?.12:.0667);") &&
+  gameHtml.includes("const previousAiAt=Number(e.__npcLastAiAt);") &&
+  gameHtml.includes("dt=Number.isFinite(previousAiAt)?Math.min(.25,Math.max(enemyAiDt,(npcAiNow-previousAiAt)/1000)):enemyAiDt;"),
+  'Touch-device enemy AI must be staggered by distance on flagship and constrained phones, share one timing sample per pass, preserve immediate nearby combat, and integrate elapsed simulation time.');
+assert.ok(builder.includes('enemy_ai_far_cadence = "const mobileAiInterval=dist>70?.25:(dist>36?.12:.0667);"') &&
+  builder.includes('enemy_ai_lod_marker = "if(isTouchDevice&&enemyIslandIndex===enemyPlayerIslandIndex&&dist>18'),
+  'The production packager must preserve the touch-device enemy AI budgets instead of restoring the constrained-only gate or slower legacy cadence.');
+
 assert.ok(gameHtml.includes("npcPopulationManager.queryRadius(oldX,oldZ,8,{kind:'enemy',islandIndex})") &&
   gameHtml.includes("npcPopulationManager.shouldRun(entity,'visual',now,interval,tier<previousTier)") &&
   gameHtml.includes("npcPopulationManager.shouldRun(e,'ai',npcAiNow,mobileAiInterval*1000,false)") &&
