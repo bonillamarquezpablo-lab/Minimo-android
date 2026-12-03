@@ -27,7 +27,8 @@ const report = {
   startup: null,
   gameplay: null,
   performance: {
-    methodology: 'Runtime health snapshot before and after the patrol. Chromium/SwiftShader data is CI-only and is not an Adreno/Snapdragon measurement.',
+    methodology: 'A fixed-camera window of 180 consecutive browser/engine render frames is sampled before any patrol movement, alongside health snapshots before and after the patrol. Chromium/SwiftShader data is CI-only and is not an Adreno/Snapdragon measurement.',
+    steadyState: null,
     beforePatrol: null,
     afterPatrol: null
   },
@@ -186,8 +187,56 @@ function performanceSnapshot(sensorSnapshot) {
     groupingExcludedUnsafe: finite(selection.actorBoundsGroupingExcludedUnsafe ?? runtime.meshSelectionActorBoundsGroupingExcludedUnsafe),
     gpuTimerQueryStatus: runtime.gpuTimerQueryStatus ?? null,
     engineGpuFrameMs: finite(runtime.engineGpuFrameMs),
-    renderPipelineDiagnostics: runtime.renderPipelineDiagnostics ?? null
+    renderPipelineDiagnostics: runtime.renderPipelineDiagnostics ?? null,
+    grassClumps: finite(runtime.grassClumps),
+    grassBatches: finite(runtime.grassBatches),
+    grassIslandCount: finite(runtime.grassIslandCount),
+    grassStream: runtime.grassStream ?? null,
+    proceduralActorMerge: runtime.proceduralActorMerge ?? null
   };
+}
+async function captureSteadyStatePerformance(page, frameCount = 180) {
+  await page.bringToFront();
+  const frameSample = await page.evaluate(async (count) => {
+    const visualBefore = window.getGameVisualActorDiagnostics?.() || null;
+    const beforeTicks = Number(visualBefore?.flightController?.renderLoopTicks) || 0;
+    const frameTimes = [];
+    let previous = null;
+    const startedAt = performance.now();
+    await new Promise(resolve => {
+      const sample = now => {
+        if (previous !== null) frameTimes.push(now - previous);
+        previous = now;
+        if (frameTimes.length >= count) resolve();
+        else requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    });
+    const elapsedMs = performance.now() - startedAt;
+    const visualAfter = window.getGameVisualActorDiagnostics?.() || null;
+    const afterTicks = Number(visualAfter?.flightController?.renderLoopTicks) || 0;
+    const sorted = frameTimes.filter(Number.isFinite).sort((a, b) => a - b);
+    const percentile = p => sorted.length
+      ? Number(sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(sorted.length * p) - 1))].toFixed(2))
+      : null;
+    const engineRenderFrames = Math.max(0, afterTicks - beforeTicks);
+    return {
+      visible: document.visibilityState === 'visible',
+      focused: document.hasFocus(),
+      frames: frameTimes.length,
+      elapsedMs: Number(elapsedMs.toFixed(2)),
+      browserRafFps: elapsedMs > 0 ? Number((frameTimes.length / (elapsedMs / 1000)).toFixed(2)) : null,
+      engineRenderFrames,
+      engineRenderFps: elapsedMs > 0 ? Number((engineRenderFrames / (elapsedMs / 1000)).toFixed(2)) : null,
+      engineFrameCoverage: frameTimes.length > 0 ? Number((engineRenderFrames / frameTimes.length).toFixed(3)) : null,
+      frameP50Ms: percentile(0.50),
+      frameP95Ms: percentile(0.95),
+      frameP99Ms: percentile(0.99),
+      frameMaxMs: sorted.length ? Number(sorted[sorted.length - 1].toFixed(2)) : null
+    };
+  }, frameCount);
+  const sensors = await collectGlobalSensors(page);
+  return { ...frameSample, runtime: performanceSnapshot(sensors) };
 }
 async function observeIsland(page, island) {
   return page.evaluate(async ({ island }) => {
@@ -587,6 +636,8 @@ async function main() {
     if (islands.length !== 13) report.failures.push({ phase: 'island-roster', expected: 13, actual: islands.length });
     const global = await collectGlobalSensors(page);
     report.performance.beforePatrol = performanceSnapshot(global);
+    report.performance.steadyState = await captureSteadyStatePerformance(page,180);
+    console.info('Ventana estable de renderizado:',JSON.stringify(report.performance.steadyState));
     report.world.physicalRouteSupported = global.movementSupported === true;
     for (const island of islands) {
       try {
