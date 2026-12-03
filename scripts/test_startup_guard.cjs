@@ -11,7 +11,7 @@ assert.ok(start>=0&&ready>start,'La barrera de carga debe preceder a startupAsse
 const barrier=html.slice(start,ready);
 
 // Both the versioned HTML entry and the unversioned runtime request must survive an offline restart.
-assert.ok(sw.includes('"./scripts/npc-village-brain-core.js?v=0.7.0-villagebrain8"') &&
+assert.ok(sw.includes('"./scripts/npc-village-brain-core.js?v=__GAME_VERSION__"') &&
   sw.includes('"./scripts/npc-village-brain-core.js"'),
   'The NPC brain module must be cached under both observed request URLs for offline boot.');
 assert.ok(sw.includes('"./scripts/npc-dialogue-core.js"') &&
@@ -256,7 +256,7 @@ assert.match(sw,/contentType\.includes\("text\/html"\)/);
   sw.slice(offlineShellAssetRoute,genericAssetsRoute).includes('url.pathname.endsWith("/assets/textures/sand-roughness.jpg")') &&
   sw.slice(offlineShellAssetRoute,genericAssetsRoute).includes('url.pathname.endsWith("/assets/environmentSpecular.env")'),
   'El manifiesto y las dos bandas sonoras deben servirse desde SHELL_CACHE antes de la ruta genérica de assets.');
- assert.ok(sw.includes('./scripts/npc-village-brain-core.js?v=0.7.0-villagebrain8')&&sw.includes('url.pathname.endsWith("/scripts/npc-village-brain-core.js")')&&
+ assert.ok(sw.includes('./scripts/npc-village-brain-core.js?v=__GAME_VERSION__')&&sw.includes('url.pathname.endsWith("/scripts/npc-village-brain-core.js")')&&
   sw.includes('url.pathname.endsWith("/scripts/npc-dialogue-core.js")')&&
   sw.includes('url.pathname.endsWith("/scripts/npc-dialogue-runtime.js")')&&
   sw.includes('url.pathname.endsWith("/scripts/npc-dialogue.css")'),
