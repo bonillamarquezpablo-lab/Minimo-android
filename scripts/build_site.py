@@ -36,7 +36,7 @@ if not re.fullmatch(r"[a-z0-9-]+", SHELL_CACHE_REVISION):
     raise SystemExit(f"shellCacheRevision no es válido en release-version.json: {SHELL_CACHE_REVISION!r}")
 USER_AGENT = f"EL-SIN-NOMBRE-WebBuild/{GAME_VERSION} (+https://github.com/bonillamarquezpablo-lab/Minimo-android)"
 BABYLON_VERSION = str(RELEASE_VERSION_CONFIG.get("babylonVersion", "")).strip()
-if not re.fullmatch(r"\\d+\\.\\d+\\.\\d+", BABYLON_VERSION):
+if not re.fullmatch(r"\d+\.\d+\.\d+", BABYLON_VERSION):
     raise SystemExit(f"babylonVersion no es semver válido en release-version.json: {BABYLON_VERSION!r}")
 TIMEOUT = 90
 

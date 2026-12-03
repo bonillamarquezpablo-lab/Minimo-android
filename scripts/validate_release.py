@@ -27,7 +27,7 @@ if not EXPECTED_REPORT_VERSION.isdigit():
     raise SystemExit("diagnosticReportVersion debe ser un entero en release-version.json.")
 if not re.fullmatch(r"[a-z0-9-]+", SHELL_CACHE_REVISION):
     raise SystemExit(f"shellCacheRevision no es válido en release-version.json: {SHELL_CACHE_REVISION!r}")
-if not re.fullmatch(r"\\d+\\.\\d+\\.\\d+", EXPECTED_BABYLON_VERSION):
+if not re.fullmatch(r"\d+\.\d+\.\d+", EXPECTED_BABYLON_VERSION):
     raise SystemExit(f"babylonVersion no es semver válido en release-version.json: {EXPECTED_BABYLON_VERSION!r}")
 
 VISUAL_ACCEPTANCE_MARKERS = (

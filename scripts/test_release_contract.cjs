@@ -16,7 +16,7 @@ const releaseConfig=JSON.parse(fs.readFileSync('release-version.json','utf8'));
 const expectedVersion=releaseConfig.gameVersion;
 const expectedReportVersion=String(releaseConfig.diagnosticReportVersion);
 const expectedBabylonVersion=releaseConfig.babylonVersion;
-assert.ok(/^\\d+\\.\\d+\\.\\d+$/.test(expectedBabylonVersion) &&
+assert.ok(typeof expectedBabylonVersion==='string' && expectedBabylonVersion.split('.').length===3 && expectedBabylonVersion.split('.').every(part=>Number.isInteger(Number(part))) &&
   buildSite.includes('BABYLON_VERSION = str(RELEASE_VERSION_CONFIG.get("babylonVersion", "")).strip()') &&
   indexHtml.includes("version:'__BABYLON_VERSION__'") &&
   indexHtml.includes('https://cdn.babylonjs.com/v__BABYLON_VERSION__/babylon.js') &&
