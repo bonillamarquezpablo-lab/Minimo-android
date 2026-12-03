@@ -197,14 +197,17 @@ assert.match(html,/if\(isPerformanceMode\)return;/,"Performance must retain its 
 assert.match(html,/function updateActiveIslandGrass\(dt\)/,"Active-island grass visibility and LOD control must remain available.");
 assert.match(html,/const show=batch\.islandIndex===visibleGrassIslandIndex/,"Only the occupied island's prebuilt batches may be visible.");
 assert.match(html,/grassStream:\{activeIslandIndex:grassStreamActiveIslandIndex,pending:!!grassStreamPromise,builds:grassStreamBuildCount,sameIslandSkips:grassSameIslandSkipCount\}/,"Grass diagnostics must continue to report the prebuilt island index.");
-assert.ok(buildSite.includes("await createRealGrass(null,null,null)") &&
-  buildSite.includes("grassLastVisibilityIslandIndex") &&
-  buildSite.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)") &&
-  buildSite.includes("grassReadyForAllIslands") &&
-  buildSite.includes("grassIslandCount!==13"),
-  "The generated release must prebuild all 13 islands during loading and only update the visible island during gameplay.");
-assert.ok(buildSite.includes('grass_recenter_replacement = """  // All 13 island grass fields were built under the loading screen.') &&
-  buildSite.includes('const visibleGrassIslandIndex=currentIsland;') &&
+assert.ok(buildSite.includes("await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ)") &&
+  buildSite.includes("grassReadyForActiveIsland") &&
+  buildSite.includes("grassIslandCount!==1") &&
+  buildSite.includes("GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46") &&
+  buildSite.includes("streamActiveIslandGrass(currentIsland,focus.x,focus.z)") &&
+  buildSite.includes("qualityGrassBatchesByIsland.set(index,stagedGrass.batches)") &&
+  buildSite.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)"),
+  "The generated release must keep only the active 92 m grass patch resident, then stream and recenter full-detail cover as the player travels.");
+assert.ok(buildSite.includes('grass_recenter_replacement = """  const sameIsland=currentIsland===grassStreamActiveIslandIndex;') &&
+  buildSite.includes('needsRecenter=sameIsland&&currentIsland>=0') &&
+  buildSite.includes('const visibleGrassIslandIndex=grassStreamPromise?grassStreamActiveIslandIndex:currentIsland;') &&
   buildSite.includes('qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)'),
   "The generated gameplay loop must never trigger grass construction or uploads after entry.");
 assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromise\]\)/,"Protagonist and initial-island NPC GLBs must block entry.");
