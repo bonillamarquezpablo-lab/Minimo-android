@@ -298,10 +298,12 @@ def main() -> None:
         fail("El cerebro NPC debe incluir locomoción avanzada, percepción de amenazas, intención táctica, formaciones y telegráficos de ataque.")
     if any(marker not in index_html for marker in ("npcVillageBrain.chooseMode(", "npcVillageBrain.chooseGoal(", "npcVillageBrain.chooseStep(", "npcVillageBrain.computeLocomotion(", "tryLandMove(x,z,.43)", "worldEntityVisualDue(npc,npcPosition.x,npcPosition.z)")):
         fail("La IA NPC debe integrar locomoción con aceleración y giro, LOD existente y colisión del mundo.")
-    if "ambientUpdateAccumulator>=(isConstrainedMobile?1/10:(isPerformanceMode?1/30:1/60))" not in index_html:
-        fail("La IA de aldeanos no puede aumentar la frecuencia de actualización ni alterar el presupuesto móvil.")
-    if "ambientUpdateAccumulator>=(isConstrainedMobile?1/10:(isPerformanceMode?1/30:1/60))" not in index_html:
-        fail("La IA de aldeanos no puede aumentar la frecuencia de actualización ni alterar el presupuesto móvil.")
+    if ("const ambientUpdateInterval=isTouchDevice?(isConstrainedMobile?1/10:1/30):(isPerformanceMode?1/30:1/60);" not in index_html
+            or "if(ambientUpdateAccumulator>=ambientUpdateInterval){" not in index_html):
+        fail("La IA ambiental debe respetar 30 Hz en móviles táctiles y no aumentar el presupuesto de trabajo.")
+    if ("const ambientUpdateInterval=isTouchDevice?(isConstrainedMobile?1/10:1/30):(isPerformanceMode?1/30:1/60);" not in index_html
+            or "if(ambientUpdateAccumulator>=ambientUpdateInterval){" not in index_html):
+        fail("La IA ambiental debe respetar 30 Hz en móviles táctiles y no aumentar el presupuesto de trabajo.")
     if "dialogueAmbientByRoot=new Map()" not in index_html or "actualParts=ambientActor&&ambientActor.parts" not in index_html:
         fail("Los diálogos deben reutilizar la identidad y profesión reales del aldeano, no inventar variantes.")
     for marker in ("function liveHeadNode(parts,scene)", "function positionBubbleAtLiveAnchor(slot,npc,scene)", "slot.mesh.parent=null", "positionBubbleAtLiveAnchor(slot,npc,s.scene)", "scene.onBeforeRenderObservable.add", "slot.mesh.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL", "Core.POSITION_UPDATE_MS", "Core.SCHEDULER_INTERVAL_MS", "for(let i=0;i<MAX_BUBBLES;i++)slots.push(makeSlot(i))"):
