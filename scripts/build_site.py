@@ -20,7 +20,21 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-USER_AGENT = "EL-SIN-NOMBRE-WebBuild/0.6.274 (+https://github.com/bonillamarquezpablo-lab/Minimo-android)"
+RELEASE_VERSION_FILE = ROOT / "release-version.json"
+try:
+    RELEASE_VERSION_CONFIG = json.loads(RELEASE_VERSION_FILE.read_text(encoding="utf-8"))
+except (OSError, json.JSONDecodeError) as error:
+    raise SystemExit(f"No se pudo leer el registro único de versión {RELEASE_VERSION_FILE}: {error}")
+GAME_VERSION = str(RELEASE_VERSION_CONFIG.get("gameVersion", "")).strip()
+DIAGNOSTIC_REPORT_VERSION = str(RELEASE_VERSION_CONFIG.get("diagnosticReportVersion", "")).strip()
+SHELL_CACHE_REVISION = str(RELEASE_VERSION_CONFIG.get("shellCacheRevision", "")).strip()
+if not re.fullmatch(r"\d+\.\d+\.\d+", GAME_VERSION):
+    raise SystemExit(f"gameVersion no es semver válido en release-version.json: {GAME_VERSION!r}")
+if not DIAGNOSTIC_REPORT_VERSION.isdigit():
+    raise SystemExit("diagnosticReportVersion debe ser un entero positivo en release-version.json.")
+if not re.fullmatch(r"[a-z0-9-]+", SHELL_CACHE_REVISION):
+    raise SystemExit(f"shellCacheRevision no es válido en release-version.json: {SHELL_CACHE_REVISION!r}")
+USER_AGENT = f"EL-SIN-NOMBRE-WebBuild/{GAME_VERSION} (+https://github.com/bonillamarquezpablo-lab/Minimo-android)"
 BABYLON_VERSION = "9.35.0"
 TIMEOUT = 90
 
@@ -2835,9 +2849,18 @@ function updateWildlife(dt){
     )
     if not version_match:
         raise SystemExit("index.html no declara el número de versión el-sin-nombre-build.")
-    game_version = version_match.group(1).strip()
-    if not re.fullmatch(r"\d+\.\d+\.\d+", game_version):
-        raise SystemExit(f"Versión del juego no válida en index.html: {game_version!r}")
+    source_version_token = version_match.group(1).strip()
+    if source_version_token != "__GAME_VERSION__":
+        raise SystemExit("index.html debe usar __GAME_VERSION__; la versión se mantiene en release-version.json.")
+    game_version = GAME_VERSION
+    if html.count("__GAME_VERSION__") < 2:
+        raise SystemExit("No hay suficientes marcadores de versión para sincronizar HTML y runtime.")
+    html = html.replace("__GAME_VERSION__", game_version)
+    if html.count("__DIAGNOSTIC_REPORT_VERSION__") != 1:
+        raise SystemExit("El informe de partida debe tener exactamente un marcador de versión de esquema.")
+    html = html.replace("__DIAGNOSTIC_REPORT_VERSION__", DIAGNOSTIC_REPORT_VERSION)
+    if "__GAME_VERSION__" in html or "__DIAGNOSTIC_REPORT_VERSION__" in html:
+        raise SystemExit("Quedaron marcadores de versión sin resolver en el HTML generado.")
     # Babylon's scene.whenReadyAsync() already waits for textures and shader readiness.
     # Calling scene.compileMaterialsAsync() as a second, full-scene pass recompiles every
     # material across all 13 islands, including off-screen variants, and can stall for
@@ -3510,27 +3533,12 @@ function updateWildlife(dt){
                 raise SystemExit("No se encontró </body> para instalar los diálogos NPC.")
             html = html.replace("</body>", dialogue_tag + chr(10) + "</body>", 1)
 
-    # Release candidate 0.6.352: execute Babylon and its GLTF importer from native same-origin script URLs.
-    if game_version != "0.6.274":
-        raise SystemExit(f"Se esperaba la base 0.6.274 para construir la candidata 0.6.370; se encontró {game_version}.")
-    version_meta_pattern = r'(<meta\s+name=["\']el-sin-nombre-build["\']\s+content=["\'])0\.6\.274(["\'])'
-    html, version_meta_count = re.subn(version_meta_pattern, r'\g<1>0.6.370\2', html, count=1, flags=re.IGNORECASE)
-    if version_meta_count != 1:
-        raise SystemExit("No se pudo actualizar de forma única la versión del juego a 0.6.370.")
-    html = html.replace("0.6.274", "0.6.370")
-    if "0.6.274" in html:
-        raise SystemExit("Quedan referencias de versión 0.6.274 en el HTML generado.")
-    # The source may already carry the new game version or a newer diagnostic
-    # report version. Normalize the unique build marker instead of assuming the
-    # inline diagnostics are still at reportVersion 11.
-    diagnostic_build_pattern = r"reportVersion:'\d+',build:'[^']+'"
-    diagnostic_build_replacement = "reportVersion:'76',build:'0.6.370'"
-    html, diagnostic_build_count = re.subn(
-        diagnostic_build_pattern, diagnostic_build_replacement, html, count=1
-    )
-    if diagnostic_build_count != 1:
-        raise SystemExit("No se encontró exactamente una identificación de compilación 0.6.370 para normalizar.")
-    game_version = "0.6.370"
+    # Every published surface derives from release-version.json, never from per-file literals.
+    if game_version != GAME_VERSION:
+        raise SystemExit(f"El HTML y release-version.json no coinciden: {game_version} != {GAME_VERSION}.")
+    expected_report_marker = f"reportVersion:'{DIAGNOSTIC_REPORT_VERSION}',build:'{game_version}'"
+    if html.count(expected_report_marker) != 1:
+        raise SystemExit("El informe de partida no declara exactamente la versión canónica de juego y esquema.")
     USER_AGENT = f"EL-SIN-NOMBRE-WebBuild/{game_version} (+https://github.com/bonillamarquezpablo-lab/Minimo-android)"
 
     # 0.6.300 unified graphics: native Babylon adaptive scaling, high-detail flagship assets and a stable Performance profile.
@@ -6671,7 +6679,7 @@ function getWorldPhaseTimingSnapshot(){
     html = html.replace("</head>", version_label_style + "\n</head>", 1)
     html = html.replace("</body>", version_label + "\n</body>", 1)
 
-    # 0.6.370: keep the 1 MB gameplay runtime out of the parser-blocking inline HTML.
+    # Keep the 1 MB gameplay runtime out of the parser-blocking inline HTML.
     # A same-origin deferred script can be streamed/compiled by the browser while the
     # loading shell is already painted, and it can be cached independently by the SW.
     inline_runtime_matches = list(re.finditer(r"<script[^>]*>.*?</script>", html, flags=re.IGNORECASE | re.DOTALL))
@@ -6848,7 +6856,7 @@ function getWorldPhaseTimingSnapshot(){
     runtime_source = runtime_source.replace(route_start_marker, route_start_replacement, 1)
 
 
-    # 0.6.370: turn monolithic startup work into frame-budgeted slices without
+    # Turn monolithic startup work into frame-budgeted slices without
     # changing terrain resolution, geometry, materials or visual density.
     terrain_start = "function createIslandTerrain(is,index){"
     terrain_end = "\n land.forEach((is,i)=>{"
@@ -7226,12 +7234,18 @@ function getWorldPhaseTimingSnapshot(){
     ).hexdigest()[:16]
     sw_path = DIST / "sw.js"
     sw_source = sw_path.read_text(encoding="utf-8")
+    if sw_source.count("__GAME_VERSION__") < 2 or sw_source.count("__SHELL_CACHE_REVISION__") != 1:
+        raise SystemExit("sw.js debe derivar su shell, runtime y caché de assets del registro único de versión.")
+    sw_source = sw_source.replace("__GAME_VERSION__", game_version)
+    sw_source = sw_source.replace("__SHELL_CACHE_REVISION__", SHELL_CACHE_REVISION)
+    if "__GAME_VERSION__" in sw_source or "__SHELL_CACHE_REVISION__" in sw_source:
+        raise SystemExit("Quedaron marcadores de versión sin resolver en sw.js.")
     shell_match = re.search(r'const SHELL_CACHE = "el-sin-nombre-shell-([^"]+)";', sw_source)
-    if not shell_match or not (shell_match.group(1) == game_version or shell_match.group(1).startswith(game_version + "-")):
+    if not shell_match or shell_match.group(1) != game_version + "-" + SHELL_CACHE_REVISION:
         actual = shell_match.group(1) if shell_match else "no declarada"
         raise SystemExit(
             f"Versión de caché del service worker desincronizada: "
-            f"index.html={game_version}, sw.js={actual}"
+            f"esperado={game_version}-{SHELL_CACHE_REVISION}, sw.js={actual}"
         )
     sw_source, replacements = re.subn(
         r'const ASSET_CACHE = "[^"]+";',
