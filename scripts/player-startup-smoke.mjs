@@ -1497,6 +1497,19 @@ async function main() {
             frameMs: runtime.engineGpuFrameMs ?? null,
             sceneRenderMs: runtime.sceneRenderMs ?? null
           },
+          spatialSelection: {
+            octreeMaxBlockCapacity: runtime.meshSelectionOctreeMaxBlockCapacity ?? null,
+            octreeMaxDepth: runtime.meshSelectionOctreeMaxDepth ?? null,
+            staticIndexedMeshes: runtime.meshSelectionStaticIndexedMeshCount ?? null,
+            staticCandidates: runtime.meshSelectionDynamicFilterStaticCandidates ?? null,
+            dynamicCandidates: runtime.meshSelectionDynamicFilterCandidates ?? null,
+            dynamicFilterLastMs: runtime.meshSelectionDynamicFilterLastMs ?? null,
+            dynamicFilterAverageMs: runtime.meshSelectionDynamicFilterAverageMs ?? null,
+            dynamicFilterCulled: runtime.meshSelectionDynamicFilterCulled ?? null,
+            actorBoundsGroupsChecked: runtime.meshSelectionActorBoundsGroupsChecked ?? null,
+            actorBoundsGroupsCulled: runtime.meshSelectionActorBoundsGroupsCulled ?? null,
+            actorBoundsUngroupedChecks: runtime.meshSelectionDynamicFilterUngroupedChecks ?? null
+          },
           scene: {
             drawCalls: runtime.drawCalls ?? runtime.sceneDrawCalls ?? null,
             drawCallsCumulativeRaw: runtime.drawCallsCumulativeRaw ?? null,
