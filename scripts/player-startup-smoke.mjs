@@ -874,6 +874,13 @@ async function main() {
     assert.ok(manifest.grassStreaming && Number.isInteger(manifest.grassStreaming.activeIslandIndex) &&
       manifest.grassStreaming.activeIslandIndex >= 0 && manifest.grassStreaming.pending === false,
       'El streaming de hierba no confirmó un único parche activo estable: ' + JSON.stringify(manifest.grassStreaming));
+    manifest.proceduralActorMerge = await page.evaluate(() => {
+      const health = typeof window.getGameHealthDebug === 'function' ? window.getGameHealthDebug() : null;
+      return health?.runtime?.proceduralActorMerge || null;
+    });
+    assert.ok(manifest.proceduralActorMerge && manifest.proceduralActorMerge.actors >= 20 &&
+      manifest.proceduralActorMerge.mergedBatches > 0 && manifest.proceduralActorMerge.estimatedDrawCallsSaved > 0,
+      'La compactación de actores procedurales no acredita reducción de mallas/llamadas de dibujo: ' + JSON.stringify(manifest.proceduralActorMerge));
 
     // Snapshot only after an actual campaign has started and the world update loop has run.
     // game-running is set synchronously by beginSaga(); wait for at least one real update tick
