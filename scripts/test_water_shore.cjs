@@ -249,7 +249,7 @@ assert.match(html,/waterHeight\(x,z,oceanTime\)>groundY-\.48/,"Wet contact must 
 assert.match(html,/wetness>\.035/,"The wetness atlas must trigger footstep splashes on damp sand.");
 assert.match(html,/RENDIMIENTO: .*assessment\.bottleneckHint/,"The live panel must identify CPU versus GPU/driver bottlenecks.");
 assert.match(html,/runtime\.gpuRenderer/,"The live panel must expose the actual mobile GPU renderer.");
-assert.match(html,/reportVersion:'12',build:'0\.6\.274'/,"The source health report must keep the literal build marker required by build_site.py normalization.");
+assert.match(html,/reportVersion:'__DIAGNOSTIC_REPORT_VERSION__',build:'__GAME_VERSION__'/,"The source health report must use the canonical game/report version tokens.");
 
 assert.match(html,/function getGroundDebugDrawer\(\)/,"All debug sections must share one drawer instead of overlapping independent windows.");
 assert.match(html,/id='groundDebugDrawer'/,"The diagnostics must render inside one compact drawer.");
