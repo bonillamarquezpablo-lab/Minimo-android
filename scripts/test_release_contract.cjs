@@ -38,18 +38,17 @@ assert.ok(buildSite.includes("spatialVegetationMotionPattern=/^(?:mixedForestTre
 assert.ok(buildSite.includes("created-after-octree") && buildSite.includes("octree-initial-dynamic"),"New meshes and Babylon initial dynamic entries must be tracked.");
 assert.ok(indexHtml.includes("addSpatialDynamicMesh(mesh,'falling-tree',true)"),"Felled trees must be transferred to dynamic octree selection before falling.");
 assert.ok(buildSite.includes("worldPreparationCoordinator.run([") &&
-  buildSite.includes("id:'fauna'") && buildSite.includes("id:'spatial-index'") &&
+  !buildSite.includes("id:'fauna'") && buildSite.includes("id:'spatial-index'") &&
   buildSite.includes("id:'all-scene-readiness'") &&
-  buildSite.includes("await loadWildlifeModels();") &&
-  buildSite.includes("await loadRiggedCoastalGulls();") &&
   buildSite.includes("await startupAudioPreload") &&
   buildSite.includes("await startupMusicPreload") &&
   buildSite.includes("await buildSpatialSelectionOctree()") &&
   buildSite.includes("await scene.whenReadyAsync()") &&
   buildSite.includes("audioRequiredForEntry:true") &&
+  buildSite.includes("fauna:{required:false") &&
   !buildSite.includes("Promise.resolve().then(()=>buildSpatialSelectionOctree())") &&
   !buildSite.includes("window.__ELSN_SPATIAL_BUILD_PROMISE__=spatialBuildPromise"),
-  "The startup coordinator must finish fauna, audio, spatial indexing and all-scene readiness before the selector is shown.");
+  "The startup coordinator must finish audio, spatial indexing and scene readiness; ambient fauna is frame-budgeted after worldReady.");
 assert.ok(buildSite.includes("window.__ELSN_STARTUP_HANDOFF__={phase:'entered'") &&
   buildSite.includes("phase='reveal-selector'") && buildSite.includes("phase='world-ready'") &&
   buildSite.includes("window.__ELSN_STARTUP_RESOURCE_GATE__.ready!==true") &&
@@ -87,10 +86,11 @@ assert.ok(buildSite.includes('html = html.replace(fauna_scene_marker, startup_co
 const coastInsertionAt=buildSite.indexOf("html = html.replace(fauna_scene_marker, startup_coast_warmup_code");
 const worldReadyAt=indexHtml.indexOf("window.__elSinNombreStartupSmoke.worldReady=true;");
 const faunaScheduleAt=indexHtml.indexOf("requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna));");
-assert.ok(coastInsertionAt>=0&&worldReadyAt>=0 &&
-  buildSite.includes('fauna_schedule_replacement = """  const scheduleOptionalFauna=()=>{};"""') &&
-  buildSite.includes("await loadWildlifeModels();") && buildSite.includes("await loadRiggedCoastalGulls();"),
-  "Fauna must finish before worldReady; no GLB imports may be scheduled after the world is playable.");
+assert.ok(coastInsertionAt>=0&&worldReadyAt>=0&&faunaScheduleAt>worldReadyAt &&
+  buildSite.includes('fauna_schedule_replacement = """  const faunaNotBefore=performance.now()+30000;') &&
+  indexHtml.includes("await loadWildlifeModels();") && indexHtml.includes("await loadRiggedCoastalGulls();") &&
+  indexHtml.includes("window.__ELSN_FRAME_BUDGET__"),
+  "Fauna and gull GLBs must remain intact but load only after worldReady and stable frame headroom.");
 assert.ok(buildSite.includes("coast:window.__ELSN_INITIAL_COAST_WARMUP__||null")&&
   buildSite.includes("!['ready','degraded','degraded-timeout'].includes(startupResourceSnapshot.coast.status)"),
   "The startup gate must accept a reported degraded coast after the 8-second recovery deadline.");
