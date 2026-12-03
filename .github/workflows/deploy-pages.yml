@@ -137,6 +137,8 @@ jobs:
           node scripts/test_graphics_quality_contract.cjs
           echo "Test mobile runtime stability without reducing visual quality"
           node scripts/test_mobile_runtime_stability.cjs
+          echo "Test island-indexed NPC roster and regional enemy scheduling"
+          node scripts/test_npc_population_manager.cjs
           echo "Test mobile startup telemetry and retry affordance"
           node scripts/test_mobile_startup_loading.cjs
           echo "Test civilian NPC specialists and shared-memory contract"
