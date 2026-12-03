@@ -91,12 +91,8 @@ assert.ok(capture.includes("if(!scene||!root)throw new Error("),
 assert.ok(capture.includes('window.__ELSN_FAUNA_CAPTURE_SCENE__||window.BABYLON?.EngineStore?.LastCreatedScene'),
   'The inspector must resolve the live scene even when the render hook has not captured it yet.');
 assert.ok(capture.includes('faunaWaitStarted') && capture.includes('actorRoots'));
-assert.ok(capture.includes("state==='ready-before-entry'")&&
-  capture.includes("gate?.complete===true")&&
-  capture.includes("backgroundFauna.gateComplete!==true")&&
-  capture.includes("backgroundFauna.terrestrial!==3||backgroundFauna.gulls!==5")&&
-  capture.includes("timeout:FAUNA_ROSTER_TIMEOUT_MS"),
-  'Visual acceptance must verify that the three terrestrial species and five real gulls passed the mandatory pre-entry resource gate and remain mounted after entering.');
+assert.ok(capture.includes("state==='ready-after-entry'")&&capture.includes("gate?.deferred===true")&&capture.includes("backgroundFauna.gateDeferred!==true")&&capture.includes("backgroundFauna.terrestrial!==3||backgroundFauna.gulls!==5")&&capture.includes("timeout:FAUNA_ROSTER_TIMEOUT_MS"),
+  'Visual acceptance must verify that all three terrestrial species and five real gulls load after worldReady without blocking the startup gate.');
 
 assert.ok(capture.includes("return window.__elSinNombreStartupSmoke?.worldReady===true||") &&
   !capture.includes("document.body.classList.contains('boot-failed')||land>=3||birds>=1"),
