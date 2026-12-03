@@ -6703,6 +6703,121 @@ function getWorldPhaseTimingSnapshot(){
     runtime_attributes = runtime_tag_source[len("<script"):runtime_open_end].strip()
     runtime_source = runtime_tag_source[runtime_open_end + 1:-len("</script>")]
 
+    # Partition enemy simulation by island. Combat and responsive AI remain full-rate
+    # for the player's island; remote garrisons retain residency/idle maintenance in
+    # rotating batches, avoiding a full global enemy-array pass on every AI tick.
+    enemy_roster_marker = "const enemies=[...villages.flatMap(q=>q.guards)];"
+    enemy_roster_code = """const enemies=[...villages.flatMap(q=>q.guards)];
+ const enemySimulationActiveRoster=[],enemySimulationRemoteRoster=[],enemySimulationIslandScratch=[];
+ let enemySimulationPlayerIslandIndex=-2,enemySimulationRosterAt=0,enemySimulationEnemyCount=-1;
+ let enemySimulationRemoteCursor=0,enemySimulationRemoteAt=0;
+ let enemySimulationRosterRefreshes=0,enemySimulationRemotePasses=0,enemySimulationRemoteProcessed=0;
+ const ENEMY_SIMULATION_ROSTER_REFRESH_MS=360;
+ const ENEMY_SIMULATION_REMOTE_INTERVAL_MS=isConstrainedMobile?150:120;
+ const ENEMY_SIMULATION_REMOTE_BATCH_SIZE=isConstrainedMobile?4:8;
+ function refreshEnemySimulationRosters(playerIslandIndex,nowMs,force=false){
+  if(!force&&playerIslandIndex===enemySimulationPlayerIslandIndex&&
+     enemies.length===enemySimulationEnemyCount&&nowMs-enemySimulationRosterAt<ENEMY_SIMULATION_ROSTER_REFRESH_MS)return false;
+  enemySimulationActiveRoster.length=0;enemySimulationRemoteRoster.length=0;
+  if(npcPopulationManager){
+   for(let islandIndex=0;islandIndex<land.length;islandIndex++){
+    const members=npcPopulationManager.queryIsland(islandIndex,{kind:'enemy',output:enemySimulationIslandScratch});
+    const destination=islandIndex===playerIslandIndex?enemySimulationActiveRoster:enemySimulationRemoteRoster;
+    for(const entity of members){
+     if(!entity||!entity.parts?.root)continue;
+     entity.__elsnSimulationIslandIndex=islandIndex;
+     if(entity.__npcTestRouteActive===true&&entity.__npcTestRoute?.status==='running'){
+      enemySimulationActiveRoster.push(entity);continue;
+     }
+     destination.push(entity);
+    }
+   }
+  }else{
+   for(const entity of enemies){
+    if(!entity||!entity.parts?.root)continue;
+    const root=entity.parts.root,islandIndex=npcCurrentIslandIndex(entity,root.position.x,root.position.z);
+    entity.__elsnSimulationIslandIndex=islandIndex;
+    const destination=islandIndex===playerIslandIndex||
+     (entity.__npcTestRouteActive===true&&entity.__npcTestRoute?.status==='running')
+      ?enemySimulationActiveRoster:enemySimulationRemoteRoster;
+    destination.push(entity);
+   }
+  }
+  enemySimulationPlayerIslandIndex=playerIslandIndex;
+  enemySimulationRosterAt=nowMs;
+  enemySimulationEnemyCount=enemies.length;
+  if(enemySimulationRemoteRoster.length)enemySimulationRemoteCursor%=enemySimulationRemoteRoster.length;
+  else enemySimulationRemoteCursor=0;
+  enemySimulationRosterRefreshes++;
+  return true;
+ }
+ function serviceRemoteEnemySimulation(nowMs){
+  const count=enemySimulationRemoteRoster.length;
+  if(!count||nowMs-enemySimulationRemoteAt<ENEMY_SIMULATION_REMOTE_INTERVAL_MS)return 0;
+  enemySimulationRemoteAt=nowMs;enemySimulationRemotePasses++;
+  const limit=Math.min(ENEMY_SIMULATION_REMOTE_BATCH_SIZE,count);
+  let processed=0;
+  for(let index=0;index<limit;index++){
+   const entity=enemySimulationRemoteRoster[enemySimulationRemoteCursor];
+   enemySimulationRemoteCursor=(enemySimulationRemoteCursor+1)%count;
+   if(!entity||!entity.alive||entity.recruited||entity.surrendered)continue;
+   if(entity.__npcTestRouteActive===true&&entity.__npcTestRoute?.status==='running')continue;
+   const root=entity.parts.root;
+   root.position.y=terrainSurfaceAt(root.position.x,root.position.z)+actorGroundOffset(entity.parts);
+   entity.state='idle';entity.attackT=0;
+   if(worldEntityVisualDue(entity,root.position.x,root.position.z))
+    animateViking(entity.parts,elapsed*.7,false,'idle',false);
+   processed++;enemySimulationRemoteProcessed++;
+  }
+  return processed;
+ }
+ window.__ELSN_ENEMY_SIMULATION_DIAGNOSTICS__=()=>({
+  schema:'elsn-enemy-island-simulation-v1',
+  totalEnemies:enemies.length,
+  activeIslandIndex:enemySimulationPlayerIslandIndex,
+  activeIslandEnemies:enemySimulationActiveRoster.length,
+  remoteIslandEnemies:enemySimulationRemoteRoster.length,
+  rosterAgeMs:Number(Math.max(0,performance.now()-enemySimulationRosterAt).toFixed(1)),
+  rosterRefreshIntervalMs:ENEMY_SIMULATION_ROSTER_REFRESH_MS,
+  rosterRefreshes:enemySimulationRosterRefreshes,
+  remoteBatchSize:ENEMY_SIMULATION_REMOTE_BATCH_SIZE,
+  remoteIntervalMs:ENEMY_SIMULATION_REMOTE_INTERVAL_MS,
+  remotePasses:enemySimulationRemotePasses,
+  remoteProcessed:enemySimulationRemoteProcessed
+ });
+"""
+    if runtime_source.count(enemy_roster_marker) != 1:
+        raise SystemExit("No se encontró el array único de enemigos para crear las cohortes por isla.")
+    runtime_source = runtime_source.replace(enemy_roster_marker, enemy_roster_code, 1)
+
+    enemy_ai_loop_marker = """   if(npcPopulationManager&&enemyPlayerPosition){
+    npcPopulationManager.setFocus(enemyPlayerPosition.x,enemyPlayerPosition.z);
+    syncNpcPopulationRosters(npcAiNow);
+   }
+   for(const e of enemies){"""
+    enemy_ai_loop_replacement = """   if(npcPopulationManager&&enemyPlayerPosition){
+    npcPopulationManager.setFocus(enemyPlayerPosition.x,enemyPlayerPosition.z);
+    syncNpcPopulationRosters(npcAiNow);
+   }
+   refreshEnemySimulationRosters(enemyPlayerIslandIndex,npcAiNow);
+   serviceRemoteEnemySimulation(npcAiNow);
+   for(const e of enemySimulationActiveRoster){"""
+    if runtime_source.count(enemy_ai_loop_marker) != 1:
+        raise SystemExit("No se encontró el bucle principal único de IA enemiga para particionar por isla.")
+    runtime_source = runtime_source.replace(enemy_ai_loop_marker, enemy_ai_loop_replacement, 1)
+
+    enemy_island_marker = "const enemyIslandIndex=npcCurrentIslandIndex(e,root.position.x,root.position.z);"
+    enemy_island_replacement = "const enemyIslandIndex=Number.isInteger(e.__elsnSimulationIslandIndex)?e.__elsnSimulationIslandIndex:npcCurrentIslandIndex(e,root.position.x,root.position.z);"
+    if runtime_source.count(enemy_island_marker) != 1:
+        raise SystemExit("No se encontró la resolución única de isla dentro del bucle de IA enemiga.")
+    runtime_source = runtime_source.replace(enemy_island_marker, enemy_island_replacement, 1)
+
+    enemy_diagnostics_marker = "worldUpdateMs:Number(lastWorldUpdateMs.toFixed(2)),renderCpuMs:Number(lastRenderCpuMs.toFixed(2)),"
+    enemy_diagnostics_replacement = enemy_diagnostics_marker + "enemySimulation:typeof window.__ELSN_ENEMY_SIMULATION_DIAGNOSTICS__==='function'?window.__ELSN_ENEMY_SIMULATION_DIAGNOSTICS__():null,"
+    if runtime_source.count(enemy_diagnostics_marker) != 1:
+        raise SystemExit("No se encontró el objeto de telemetría runtime para publicar el coste de IA regional.")
+    runtime_source = runtime_source.replace(enemy_diagnostics_marker, enemy_diagnostics_replacement, 1)
+
     # Offline media playback must never gate access to the game UI. Some browsers leave
     # HTMLAudioElement.play() pending while an uncached track is unavailable offline;
     # the previous finally() hid the entry gate only after that promise settled, blocking offline Service Worker restarts.
