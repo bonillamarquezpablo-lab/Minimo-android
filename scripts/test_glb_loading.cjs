@@ -7,13 +7,8 @@ assert.match(html,/function loadWildlifeModels\(\)\s*\{\s*if\(!wildlifeModelsLoa
 assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromise\]\)/);
 assert.match(html,/const npcStartupPromise=coastalReferenceMode\?Promise\.resolve\(0\):startNpcHumanModels\(\)/);
 assert.match(html,/if\(!requiredReady\)throw new Error\('NPC obligatorios de la isla inicial incompletos/);
-assert.ok(builder.includes('fauna_schedule_replacement = """  const scheduleOptionalFauna=()=>{};"""') &&
-  builder.includes("id:'fauna',label:'Fauna terrestre y gaviotas',enabled:true") &&
-  builder.includes('await loadWildlifeModels();') &&
-  builder.includes('if(!isPerformanceMode)await loadRiggedCoastalGulls();') &&
-  builder.indexOf('await loadWildlifeModels();')<builder.indexOf('await loadRiggedCoastalGulls();') &&
-  builder.indexOf('await loadRiggedCoastalGulls();')<builder.indexOf('startupAssetsReady=true;'),
-  'La carga de fauna debe acabar bajo la pantalla de carga y nunca después de worldReady.');
+assert.ok(builder.includes('fauna_schedule_replacement = """  const faunaNotBefore=performance.now()+30000;') && builder.includes('budget.frameMs<=19.23&&budget.renderCpuMs<=14') && builder.includes('faunaInspectorMode') && !builder.includes("id:'fauna',label:'Fauna terrestre y gaviotas',enabled:true") && html.includes('await loadWildlifeModels();') && html.includes('await loadRiggedCoastalGulls();') && html.indexOf('window.__elSinNombreStartupSmoke.worldReady=true;')<html.indexOf('requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna));'),
+  'La fauna debe conservarse y cargarse después de worldReady solo cuando el presupuesto de fotogramas sea estable.');
 assert.ok(builder.includes('wildlife_spawn_count_replacement = "const animalCount=idx===0?3:0;"'),
   'Los tres animales terrestres deben mantenerse preparados en ambos perfiles.');
 assert.match(html,/const assetUrl=urls\[index\],controller=new AbortController\(\),timeout=setTimeout\(\(\)=>controller\.abort\(\),30000\)/);
@@ -32,4 +27,4 @@ assert.match(html,/timeoutMs=60000/);
 assert.match(html,/agotó el plazo de '\+timeoutMs\+' ms/);
 assert.match(html,/window\.__elSinNombreGlbTimings=glbTimingRecords/);
 assert.match(html,/originalFallback:true/);
-console.log('OK: timed GLB stages clean up late imports; NPC, fauna and gulls are validated before worldReady.');
+console.log('OK: timed GLB stages clean up late imports; NPCs block worldReady, fauna and gulls load after stable frame budget.');
