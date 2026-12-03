@@ -361,7 +361,9 @@ assert.ok(builder.includes("renderLoopFallbackTicks:0") &&
   builder.includes("registeredBirds:0") &&
   builder.includes("observerTicks:0"),
   'Mobile telemetry must expose native scene observer activity, engine-loop fallback activity and live gull roster independently.');
-assert.ok(builder.includes('gull_render_fallback_marker = perf_render_loop_replacement') &&
+assert.ok(builder.includes("gull_render_fallback_marker = \"const performanceAuditActive=perfAuditScenario!=='sin seleccionar'\"") &&
+  builder.includes('gull_render_fallback_source = perf_render_loop_replacement') &&
+  builder.includes('html.count(gull_render_fallback_source) != 1') &&
   builder.includes('gull_render_fallback_replacement = """') &&
   builder.includes('const currentDrawTotal=Number(engine&&engine._drawCalls&&engine._drawCalls.current);'),
   'The gull watchdog must wrap the exact final instrumented render loop so draw-call sampling and flight recovery both survive release transformation.');
