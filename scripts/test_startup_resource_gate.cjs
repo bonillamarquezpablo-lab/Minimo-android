@@ -109,15 +109,10 @@ assert.ok(html.includes("startupResourceSnapshot.world.grassIslandCount!==1") &&
   html.includes("qualityGrassBatchesByIsland.set(index,stagedGrass.batches)") &&
   html.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)"),
   'La hierba conserva densidad y geometría en el parche de isla activa; el resto se transmite y recentra en lotes medidos al viajar.');
-assert.ok(html.includes("const scheduleOptionalFauna=()=>{};")&&
-  html.includes("await loadWildlifeModels();")&&
-  html.includes("await loadRiggedCoastalGulls();"),
-  'The packaged runtime must not launch fauna imports after worldReady; it must await both loaders during startup.');
-assert.ok(html.includes("fauna:{required:true")&&
-  html.includes("startupResourceSnapshot.fauna.complete")&&
-  html.includes("fauna y gaviotas incompletas antes de entrar")&&
-  html.includes("if(!isPerformanceMode)await loadRiggedCoastalGulls();"),
-  'The startup resource gate must require the complete terrestrial fauna roster in both profiles and the five rigged gulls in Quality before exposing the campaign selector.');
+assert.ok(html.includes("const startOptionalFauna=async()=>{")&&html.includes("await loadWildlifeModels();")&&html.includes("await loadRiggedCoastalGulls();")&&html.includes("requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna));"),
+  'The full terrestrial roster and five Quality gulls must remain available through the post-entry loader.');
+assert.ok(html.includes("fauna:{required:false")&&html.includes("deferred:true")&&!html.includes("fauna y gaviotas incompletas antes de entrar")&&html.includes("if(!isPerformanceMode)await loadRiggedCoastalGulls();"),
+  'The startup resource gate must declare ambient fauna deferred without removing the full Quality gull roster.');
 assert.ok(html.includes("await buildSpatialSelectionOctree()")&&html.includes("await scene.whenReadyAsync()")&&
   html.includes("worldPreparationCoordinator.run(["),
   'The startup gate must complete spatial selection and full-scene material readiness before entry.');
@@ -136,9 +131,8 @@ assert.ok(html.includes('publishStartupAudioReadiness') &&
   'Both streamed soundtracks and required sound effects must be fully ready before entry.');
 assert.ok(html.includes('decodedToAudioBuffer:false'),
   'Menu and gameplay music must remain streamed, not decoded into WebAudio AudioBuffers.');
-assert.ok(html.indexOf('await loadWildlifeModels();') < html.indexOf('startupAssetsReady=true;') &&
-  html.indexOf('await loadRiggedCoastalGulls();') < html.indexOf('startupAssetsReady=true;'),
-  'All wildlife imports must finish before the world-ready flag is set.');
+assert.ok(html.indexOf('window.__elSinNombreStartupSmoke.worldReady=true;') < html.indexOf('requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna));') && html.includes('await loadWildlifeModels();')&&html.includes('await loadRiggedCoastalGulls();'),
+  'The complete fauna loader must remain intact but start only after the world-ready flag.');
 assert.ok(sw.includes('const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca51-v1";'));
 assert.ok(sw.includes('WILDLIFE_MODEL_CACHE].includes(key)'),
   'Service Worker activation must preserve the persistent wildlife model cache.');
