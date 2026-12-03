@@ -1,7 +1,8 @@
 /* EL SIN NOMBRE — same-origin asset cache for GitHub Pages. */
-const SHELL_CACHE = "el-sin-nombre-shell-0.6.370-worldprep4";
+const SHELL_CACHE = "el-sin-nombre-shell-0.6.370-worldprep5";
 const ASSET_CACHE = "el-sin-nombre-assets-pending-build-0.6.370";
 const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca51-v1";
+const GAME_RELEASE_VERSION = SHELL_CACHE.match(/^el-sin-nombre-shell-(\d+\.\d+\.\d+)/)?.[1] || null;
 const SHELL_FILES = ["./index.html", "./guest.html", "./guest/index.html", "./invitado/index.html", "./manifest.webmanifest", "./guest-manifest.webmanifest", "./invitado-manifest.webmanifest", "./guest-file-manifest.webmanifest", "./scripts/nordic/beach-state.js", "./scripts/nordic/coastal-interaction.js", "./scripts/nordic/navigation-suite.js", "./scripts/nordic/atmosphere-system.js", "./scripts/nordic/world-inspection.js", "./scripts/world-startup-coordinator.js", "./scripts/npc-agent-core.js", "./scripts/npc-agent-runtime.js", "./scripts/game-session-recorder.js", "./scripts/world-layout-config.js?v=0.7.0-layout1", "./scripts/world-layout-config.js", "./scripts/npc-population-manager.js?v=0.7.0-population1", "./scripts/npc-population-manager.js", "./scripts/npc-village-brain-core.js?v=0.7.0-villagebrain8", "./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7", "./scripts/npc-village-brain-core.js", "./scripts/npc-dialogue-core.js", "./scripts/npc-dialogue-runtime.js", "./scripts/npc-dialogue.css", "./assets/runtime/el-sin-nombre-runtime-0.6.370.js", "./assets/asset-manifest.json", "./assets/audio/menu/winter_s_final_toll.mp3", "./assets/audio/gameplay/the_weight_of_empire.mp3", "./assets/textures/sand-color.jpg", "./assets/textures/sand-normal-gl.jpg", "./assets/textures/sand-roughness.jpg", "./assets/environmentSpecular.env", "./assets/vendor/babylon.js", "./assets/vendor/babylonjs.loaders.min.js", "./assets/vendor/meshopt_decoder.js", "./icon.svg"];
 
 self.addEventListener("install", event => {
@@ -87,7 +88,13 @@ async function isValidGameNavigation(response) {
   if (!contentType.includes("text/html")) return false;
   try {
     const html = await response.clone().text();
-    return /<meta\s+name=["']el-sin-nombre-build["']\s+content=["']\d+\.\d+\.\d+["']/i.test(html) &&
+    const buildVersion = html.match(/<meta\s+name=["']el-sin-nombre-build["']\s+content=["'](\d+\.\d+\.\d+)["']/i)?.[1] || null;
+    const footerVersion = html.match(/id=["']game-build-version["'][^>]*>v(\d+\.\d+\.\d+)<\/span>/i)?.[1] || null;
+    const runtimeVersion = html.match(/assets\/runtime\/el-sin-nombre-runtime-(\d+\.\d+\.\d+)\.js/i)?.[1] || null;
+    return Boolean(GAME_RELEASE_VERSION) &&
+      buildVersion === GAME_RELEASE_VERSION &&
+      footerVersion === GAME_RELEASE_VERSION &&
+      runtimeVersion === GAME_RELEASE_VERSION &&
       /id=["']renderCanvas["']/i.test(html) &&
       /id=["']loading["']/i.test(html);
   } catch (_) {
