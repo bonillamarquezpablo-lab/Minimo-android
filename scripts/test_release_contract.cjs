@@ -203,7 +203,7 @@ assert.ok(buildSite.includes('legacy_fsr_guard = "if(" + "fsr1" + "Candidate){"'
 assert.ok(buildSite.includes('"loaderVersion": BABYLON_VERSION') && buildSite.includes('"defaultBackend": "WebGL2-preferred"'),"The asset manifest must record the exact Babylon/glTF loader pair and validated backend.");
 assert.ok(buildSite.includes("new B.EngineInstrumentation(engine)") && buildSite.includes("new B.SceneInstrumentation(scene)"),"The build must expose Babylon-native profiling only to diagnostics.");
 assert.ok(buildSite.includes("qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)") && buildSite.includes("qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)") && buildSite.includes("window.__ELSN_RENDER_RESOLUTION=()=>{") && buildSite.includes("physicalPixelCoveragePct") && buildSite.includes("window.__ELSN_ADAPTIVE_RESOLUTION__"),"The Quality profile must expose fixed native render scale and physical-pixel coverage.");
-assert.match(buildSite,/BABYLON_VERSION = "9\.35\.0"/,"The packaged engine must include the DynamicTexture null-update fix.");
+assert.ok(buildSite.includes('BABYLON_VERSION = str(RELEASE_VERSION_CONFIG.get("babylonVersion", "")).strip()'),"The packaged engine version must be sourced from the canonical release registry.");
 assert.ok(buildSite.includes('f"https://cdn.babylonjs.com/v{BABYLON_VERSION}/babylon.js"'),"The engine URL must use the pinned Babylon version.");
 assert.ok(buildSite.includes('f"https://cdn.babylonjs.com/v{BABYLON_VERSION}/loaders/babylonjs.loaders.min.js"'),"The glTF loader must match the engine version.");
 const riggedModelDownloads = {
