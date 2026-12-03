@@ -63,13 +63,22 @@ manager.register(far,{kind:'enemy',islandIndex:12,zoneKey:'island:12:garrison',n
 assert.equal(manager.getState(near).tier,0);
 assert.equal(manager.getState(mid).tier,1);
 assert.equal(manager.getState(far).tier,3);
+assert.deepEqual(manager.queryIsland(0,{kind:'enemy'}),[near]);
+assert.deepEqual(manager.queryIsland(1,{kind:'civilian'}),[mid]);
+assert.deepEqual(manager.queryIsland(12,{kind:'enemy'}),[far]);
 assert.deepEqual(manager.queryRadius(0,0,8,{kind:'enemy'}),[near]);
 assert.deepEqual(manager.queryRadius(20,0,10,{islandIndex:1}),[mid]);
 
 far.position.x=24;
-manager.track(far,24,0,25,{kind:'enemy',islandIndex:12,zoneKey:'island:12:garrison'});
+manager.track(far,24,0,25,{kind:'enemy',islandIndex:1,zoneKey:'island:1:garrison'});
 assert.equal(manager.getState(far).cell,manager.getState(mid).cell);
 assert.deepEqual(manager.queryRadius(24,0,1,{kind:'enemy'}),[far]);
+assert.deepEqual(manager.queryIsland(12,{kind:'enemy'}),[],'Moving an actor must remove it from its previous island index.');
+assert.deepEqual(manager.queryIsland(1,{kind:'enemy'}),[far],'Moving an actor must insert it in the new island index.');
+const reusableIslandQuery=['stale-island-member'];
+const islandQueryReturn=manager.queryIsland(1,{kind:'enemy',output:reusableIslandQuery});
+assert.equal(islandQueryReturn,reusableIslandQuery,'Island queries must reuse the caller-owned roster buffer.');
+assert.deepEqual(reusableIslandQuery,[far]);
 
 const stagger=population.createPopulationManager({
  cellSize:32,nearRadius:8,middleRadius:40,farRadius:90
@@ -96,6 +105,11 @@ assert.equal(emptyQueryReturn,reusableQueryResults);
 assert.equal(reusableQueryResults.length,0,'A reused buffer must be cleared even when no candidates match.');
 assert.equal(stagger.getSnapshot().counters.queryResultReuses,2,'Buffer reuse must be visible in spatial-query telemetry.');
 assert.equal(stagger.getSnapshot().zoneCount,13);
+const islandRosterScratch=[];
+assert.equal(stagger.queryIsland(0,{kind:'civilian',output:islandRosterScratch}),islandRosterScratch);
+assert.equal(islandRosterScratch.length,Math.ceil(agents.length/13),'Island ownership queries must return only the selected island roster.');
+assert.equal(stagger.getSnapshot().islandCount,13,'The island index must retain all represented islands.');
+assert.equal(stagger.getSnapshot().counters.islandQueryResultReuses,1,'Reusable island queries must be visible in telemetry.');
 stagger.setFocus(18,0);
 stagger.track(agents[0],18,0,200);
 const immediate=stagger.shouldRun(agents[0],'ai',200,0);
@@ -106,4 +120,4 @@ assert.equal(stagger.shouldRun(agents[0],'remote-island-ai',210,50),true);
 assert.equal(stagger.getSnapshot().counters.aiRuns,2,'Remote-island simulation must be included in AI telemetry.');
 assert.equal(stagger.unregister(agents[0]),true);
 assert.equal(stagger.has(agents[0]),false);
-console.log('NPC POPULATION MANAGER: PASS (stable zones, spatial queries, cell reindexing and staggered scheduling).');
+console.log('NPC POPULATION MANAGER: PASS (island index, regional rosters, spatial queries, cell reindexing and staggered scheduling).');
