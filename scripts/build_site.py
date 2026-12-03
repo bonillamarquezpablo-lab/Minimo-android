@@ -4621,7 +4621,16 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     # Keep the regular render loop free of audit function calls until a scenario
     # is explicitly selected in the diagnostic drawer.
     perf_render_loop_marker = "const perfGpuQuery=beginPerfGpuQuery();const renderStarted=performance.now();scene.render();lastRenderCpuMs=performance.now()-renderStarted;endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);"
-    perf_render_loop_replacement = "const performanceAuditActive=perfAuditScenario!=='sin seleccionar',perfGpuQuery=performanceAuditActive?beginPerfGpuQuery():null,renderStarted=performance.now();scene.render();lastRenderCpuMs=performance.now()-renderStarted;adaptRenderQuality(dt,rawFrameMs);if(performanceAuditActive){endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);}"
+    perf_render_loop_replacement = """const performanceAuditActive=perfAuditScenario!=='sin seleccionar',perfGpuQuery=performanceAuditActive?beginPerfGpuQuery():null,renderStarted=performance.now();scene.render();
+  // Draw-call telemetry is sampled once per rendered frame, independently of the opt-in performance lab.
+  const currentDrawTotal=Number(engine&&engine._drawCalls&&engine._drawCalls.current);
+  if(Number.isFinite(currentDrawTotal)&&currentDrawTotal>=0){
+   const drawCallsDelta=lastObservedDrawCallsTotal!==null&&currentDrawTotal>=lastObservedDrawCallsTotal
+    ?currentDrawTotal-lastObservedDrawCallsTotal:-1;
+   lastObservedDrawCallsTotal=currentDrawTotal;
+   if(drawCallsDelta>=0)lastObservedDrawCallsPerFrame=drawCallsDelta;
+  }
+  lastRenderCpuMs=performance.now()-renderStarted;adaptRenderQuality(dt,rawFrameMs);if(performanceAuditActive){endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);}"""
     if html.count(perf_render_loop_marker) != 1:
         raise SystemExit("No se encontró exactamente una llamada al perfilador GPU dentro del bucle de renderizado.")
     html = html.replace(perf_render_loop_marker, perf_render_loop_replacement, 1)
@@ -5081,13 +5090,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     html = html.replace(draw_state_marker, draw_state_replacement, 1)
 
     draw_read_marker = "const c=perfAuditCursor,draw=Number(engine&&engine._drawCalls&&engine._drawCalls.current);"
-    draw_read_replacement = """const c=perfAuditCursor,currentDrawTotal=Number(engine&&engine._drawCalls&&engine._drawCalls.current);
-  let draw=-1;
-  if(Number.isFinite(currentDrawTotal)&&currentDrawTotal>=0){
-   if(lastObservedDrawCallsTotal!==null&&currentDrawTotal>=lastObservedDrawCallsTotal)draw=currentDrawTotal-lastObservedDrawCallsTotal;
-   lastObservedDrawCallsTotal=currentDrawTotal;
-   if(draw>=0)lastObservedDrawCallsPerFrame=draw;
-  }"""
+    draw_read_replacement = "const c=perfAuditCursor,draw=Number.isFinite(lastObservedDrawCallsPerFrame)?lastObservedDrawCallsPerFrame:-1;"
     if html.count(draw_read_marker) != 1:
         raise SystemExit("No se encontró el contador acumulativo de draw calls.")
     html = html.replace(draw_read_marker, draw_read_replacement, 1)
