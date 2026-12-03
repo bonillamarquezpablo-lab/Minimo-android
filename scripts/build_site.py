@@ -5031,20 +5031,16 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
 
     # Babylon's raw draw-call counter is cumulative in this runtime. Report the
     # per-rendered-frame delta rather than a growing session total.
-    enemy_ai_lod_marker = "if(isConstrainedMobile&&enemyIslandIndex===enemyPlayerIslandIndex&&dist>18&&e.state!=='attack'&&e.stun<=0){"
-    enemy_ai_lod_replacement = "if(isTouchDevice&&enemyIslandIndex===enemyPlayerIslandIndex&&dist>18&&e.state!=='attack'&&e.stun<=0){"
+    enemy_ai_lod_marker = "if(isTouchDevice&&enemyIslandIndex===enemyPlayerIslandIndex&&dist>18&&e.state!=='attack'&&e.stun<=0){"
     if html.count(enemy_ai_lod_marker) != 1:
-        raise SystemExit("No se encontró el límite de IA de enemigos a distancia.")
-    html = html.replace(enemy_ai_lod_marker, enemy_ai_lod_replacement, 1)
-    enemy_ai_lod_reset = "}else if(isConstrainedMobile){e.mobileAiNextAt=0;}"
-    enemy_ai_lod_reset_replacement = "}else if(isTouchDevice){e.mobileAiNextAt=0;}"
+        raise SystemExit("No se encontró el límite de IA de enemigos a distancia en móviles táctiles.")
+    enemy_ai_lod_reset = "}else if(isTouchDevice){e.mobileAiNextAt=0;}"
     if html.count(enemy_ai_lod_reset) != 1:
         raise SystemExit("No se encontró el reinicio de cadencia de IA de enemigos.")
-    html = html.replace(enemy_ai_lod_reset, enemy_ai_lod_reset_replacement, 1)
-    enemy_ai_far_cadence = "const mobileAiInterval=dist>70?.90:(dist>36?.42:.18);"
+    enemy_ai_far_cadence = "const mobileAiInterval=dist>70?.25:(dist>36?.12:.0667);"
     if html.count(enemy_ai_far_cadence) != 1:
-        raise SystemExit("No se encontró la cadencia escalonada de IA distante.")
-    html = html.replace(enemy_ai_far_cadence, "const mobileAiInterval=dist>70?1.0:(dist>36?.45:.20);", 1)
+        raise SystemExit("No se encontró la nueva cadencia equilibrada de IA distante.")
+    # Keep the source-authored near/mid/far budgets; packaging must not silently slow them further.
 
     draw_state_marker = "let perfAuditCount=0,perfAuditCursor=0,perfAuditScenario='sin seleccionar',perfAuditScenarioStartedAt=performance.now(),perfAuditFrameCounter=0;"
     draw_state_replacement = draw_state_marker + "\n let lastObservedDrawCallsTotal=null,lastObservedDrawCallsPerFrame=null;"
