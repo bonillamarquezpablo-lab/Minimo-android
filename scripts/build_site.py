@@ -3899,11 +3899,19 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   }catch(_){}
  };
  const spatialDynamicReasonForMesh=mesh=>{
+  // Resolve the owning moving root before generic skeleton/animation classification.
+  // Otherwise Babylon's skinned GLB mesh is labelled only "animated-rig" and never
+  // reaches the per-actor conservative bounds path.
+  for(let node=mesh;node&&node!==scene;node=node.parent){
+   const name=String(node.name||'');
+   if(spatialActorRootPattern.test(name)){
+    return /^NorseForestTree_/i.test(name)?'vegetation-motion':'actor-or-vehicle';
+   }
+  }
   for(let node=mesh;node&&node!==scene;node=node.parent){
    const name=String(node.name||'');
    if(/^GroundSplashParticleBatch(?:$|[_-])/i.test(name)){if(mesh)mesh.alwaysSelectAsActiveMesh=true;return 'particle-or-effect';}
    if(node.skeleton||node.morphTargetManager||(Array.isArray(node.animations)&&node.animations.length))return 'animated-rig';
-   if(spatialActorRootPattern.test(name))return 'actor-or-vehicle';
    if(spatialVegetationMotionPattern.test(name))return 'vegetation-motion';
    if(spatialWaterMotionPattern.test(name))return 'water-or-coast';
    if(spatialEffectMotionPattern.test(name))return 'particle-or-effect';
