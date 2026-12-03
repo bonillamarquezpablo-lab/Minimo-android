@@ -287,6 +287,9 @@ assert.ok(builder.includes('enemy_ai_far_cadence = "const mobileAiInterval=dist>
 assert.ok(gameHtml.includes("const ambientUpdateInterval=isTouchDevice?(isConstrainedMobile?1/10:1/30):(isPerformanceMode?1/30:1/60);") &&
   gameHtml.includes("if(ambientUpdateAccumulator>=ambientUpdateInterval){"),
   'Ambient NPC, companion and bird maintenance must use a bounded 30 Hz schedule on touch devices while desktop cadence and native scene rendering remain unchanged.');
+assert.ok(validator.includes('"const ambientUpdateInterval=isTouchDevice?(isConstrainedMobile?1/10:1/30):(isPerformanceMode?1/30:1/60);"') &&
+  validator.includes('"if(ambientUpdateAccumulator>=ambientUpdateInterval){"'),
+  'The release validator must enforce the same ambient 30 Hz mobile schedule as the runtime source.');
 assert.ok(gameHtml.includes("npcPopulationManager.queryRadius(oldX,oldZ,8,{kind:'enemy',islandIndex})") &&
   gameHtml.includes("npcPopulationManager.shouldRun(entity,'visual',now,interval,tier<previousTier)") &&
   gameHtml.includes("npcPopulationManager.shouldRun(e,'ai',npcAiNow,mobileAiInterval*1000,false)") &&
