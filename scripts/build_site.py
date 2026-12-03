@@ -6005,8 +6005,30 @@ function getFrameMaintenanceTimingSnapshot(){
     # Flight watchdog: if Babylon's scene observer is absent/stalled, advance the same gull
     # controller once after the render. This avoids duplicate updates while retaining
     # a deterministic engine-loop fallback and a diagnostic trail for the missed hook.
-    gull_render_fallback_marker = "const performanceAuditActive=perfAuditScenario!=='sin seleccionar',perfGpuQuery=performanceAuditActive?beginPerfGpuQuery():null,renderStarted=performance.now();scene.render();lastRenderCpuMs=performance.now()-renderStarted;adaptRenderQuality(dt,rawFrameMs);if(performanceAuditActive){endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);}"
-    gull_render_fallback_replacement = "const performanceAuditActive=perfAuditScenario!=='sin seleccionar',perfGpuQuery=performanceAuditActive?beginPerfGpuQuery():null,renderStarted=performance.now(),flightWatch=window.__ELSN_GULL_FLIGHT_RENDER__;if(flightWatch)flightWatch.renderLoopTicks++;try{scene.render();}finally{const flightAfterRender=window.__ELSN_GULL_FLIGHT_RENDER__;if(flightAfterRender&&flightAfterRender.lastUpdateRenderLoopTick!==flightAfterRender.renderLoopTicks){const fallbackAt=performance.now()*.001;try{updateAmbientGullFlight(fallbackAt,'engine-render-loop-fallback');}catch(error){flightAfterRender.updateErrors++;flightAfterRender.lastError=String(error&&error.message||error).slice(0,300);}updateGullWingFlapPoseSafe(fallbackAt,'engine-render-loop-fallback');flightAfterRender.renderLoopFallbackTicks++;}}lastRenderCpuMs=performance.now()-renderStarted;adaptRenderQuality(dt,rawFrameMs);if(performanceAuditActive){endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);}"
+    # The draw-call sampler is part of the final render transform. Wrap that exact
+    # transformed loop with the gull fallback so the watchdog cannot be lost when
+    # telemetry is added to the main renderer.
+    gull_render_fallback_marker = perf_render_loop_replacement
+    gull_render_fallback_replacement = """const performanceAuditActive=perfAuditScenario!=='sin seleccionar',perfGpuQuery=performanceAuditActive?beginPerfGpuQuery():null,renderStarted=performance.now(),flightWatch=window.__ELSN_GULL_FLIGHT_RENDER__;if(flightWatch)flightWatch.renderLoopTicks++;
+  try{scene.render();}finally{
+   const flightAfterRender=window.__ELSN_GULL_FLIGHT_RENDER__;
+   if(flightAfterRender&&flightAfterRender.lastUpdateRenderLoopTick!==flightAfterRender.renderLoopTicks){
+    const fallbackAt=performance.now()*.001;
+    try{updateAmbientGullFlight(fallbackAt,'engine-render-loop-fallback');}
+    catch(error){flightAfterRender.updateErrors++;flightAfterRender.lastError=String(error&&error.message||error).slice(0,300);}
+    updateGullWingFlapPoseSafe(fallbackAt,'engine-render-loop-fallback');
+    flightAfterRender.renderLoopFallbackTicks++;
+   }
+  }
+  // Draw-call telemetry is sampled once per rendered frame, independently of the opt-in performance lab.
+  const currentDrawTotal=Number(engine&&engine._drawCalls&&engine._drawCalls.current);
+  if(Number.isFinite(currentDrawTotal)&&currentDrawTotal>=0){
+   const drawCallsDelta=lastObservedDrawCallsTotal!==null&&currentDrawTotal>=lastObservedDrawCallsTotal
+    ?currentDrawTotal-lastObservedDrawCallsTotal:-1;
+   lastObservedDrawCallsTotal=currentDrawTotal;
+   if(drawCallsDelta>=0)lastObservedDrawCallsPerFrame=drawCallsDelta;
+  }
+  lastRenderCpuMs=performance.now()-renderStarted;adaptRenderQuality(dt,rawFrameMs);if(performanceAuditActive){endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);}"""
     if html.count(gull_render_fallback_marker) != 1:
         raise SystemExit("No se encontró exactamente el render principal donde instalar el watchdog de vuelo.")
     html = html.replace(gull_render_fallback_marker, gull_render_fallback_replacement, 1)
