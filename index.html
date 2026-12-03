@@ -1682,7 +1682,7 @@ async function readRuntimeScript(url){
  finally{if(db)db.close();}
 }
 async function saveRuntimeScript(url,code){
- let db;try{if(typeof code!=='string'||code.length<5000)return false;db=await openRuntimeCache();await new Promise((resolve,reject)=>{const tx=db.transaction(RUNTIME_CACHE_STORE,'readwrite');tx.objectStore(RUNTIME_CACHE_STORE).put({code,savedAt:Date.now(),version:'7.54.3'},url);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('No se pudo guardar el motor.'));tx.onabort=()=>reject(tx.error||new Error('Se canceló el guardado del motor.'));});return true;}
+ let db;try{if(typeof code!=='string'||code.length<5000)return false;db=await openRuntimeCache();await new Promise((resolve,reject)=>{const tx=db.transaction(RUNTIME_CACHE_STORE,'readwrite');tx.objectStore(RUNTIME_CACHE_STORE).put({code,savedAt:Date.now(),version:'__BABYLON_VERSION__'},url);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('No se pudo guardar el motor.'));tx.onabort=()=>reject(tx.error||new Error('Se canceló el guardado del motor.'));});return true;}
  catch(err){console.info('No se pudo guardar el motor para el próximo inicio:',err);return false;}
  finally{if(db)db.close();}
 }
@@ -1813,8 +1813,8 @@ async function bootEngine(){
   if(!ok){
    const engineSources=[
     new URL('./assets/vendor/babylon.js',document.baseURI).href,
-    'https://cdn.babylonjs.com/v7.54.3/babylon.js',
-    'https://cdnjs.cloudflare.com/ajax/libs/babylonjs/7.54.3/babylon.js'
+    'https://cdn.babylonjs.com/v__BABYLON_VERSION__/babylon.js',
+    'https://cdn.jsdelivr.net/npm/babylonjs@__BABYLON_VERSION__/babylon.js'
    ];
    if(isEmbeddedBrowser){
     const checkEngine=()=>!!(window.BABYLON&&window.BABYLON.Engine);
@@ -1840,8 +1840,8 @@ async function bootEngine(){
   if(!gltfReady){
    const loaderSources=[
     new URL('./assets/vendor/babylonjs.loaders.min.js',document.baseURI).href,
-    'https://cdn.babylonjs.com/v7.54.3/loaders/babylonjs.loaders.min.js',
-    'https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.3/babylonjs.loaders.min.js'
+    'https://cdn.babylonjs.com/v__BABYLON_VERSION__/loaders/babylonjs.loaders.min.js',
+    'https://cdn.jsdelivr.net/npm/babylonjs-loaders@__BABYLON_VERSION__/babylonjs.loaders.min.js'
    ];
    if(isEmbeddedBrowser){
     const cached=await installCachedRuntime(loaderSources,gltfCheck);

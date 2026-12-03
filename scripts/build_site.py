@@ -35,7 +35,9 @@ if not DIAGNOSTIC_REPORT_VERSION.isdigit():
 if not re.fullmatch(r"[a-z0-9-]+", SHELL_CACHE_REVISION):
     raise SystemExit(f"shellCacheRevision no es válido en release-version.json: {SHELL_CACHE_REVISION!r}")
 USER_AGENT = f"EL-SIN-NOMBRE-WebBuild/{GAME_VERSION} (+https://github.com/bonillamarquezpablo-lab/Minimo-android)"
-BABYLON_VERSION = "9.35.0"
+BABYLON_VERSION = str(RELEASE_VERSION_CONFIG.get("babylonVersion", "")).strip()
+if not re.fullmatch(r"\\d+\\.\\d+\\.\\d+", BABYLON_VERSION):
+    raise SystemExit(f"babylonVersion no es semver válido en release-version.json: {BABYLON_VERSION!r}")
 TIMEOUT = 90
 
 # Public redistributable dependencies: Babylon.js (Apache-2.0), models/audio (CC0).
@@ -889,6 +891,9 @@ def main() -> None:
     if not source_html.exists():
         raise SystemExit("Falta index.html en el repositorio.")
     html = source_html.read_text(encoding="utf-8")
+    if html.count("__BABYLON_VERSION__") != 5:
+        raise SystemExit("index.html debe resolver sus cinco referencias de motor/cargador desde release-version.json.")
+    html = html.replace("__BABYLON_VERSION__", BABYLON_VERSION)
     # 0.6.360: only live combat entities may own damage authority.
     combat_damage_marker = "if(!attacker||!attacker.alive||attacker.recruited||attacker.surrendered)return false;"
     combat_damage_replacement = "if(!attacker||!attacker.alive||attacker.parts&&attacker.parts.alive===false||attacker.recruited||attacker.surrendered)return false;"

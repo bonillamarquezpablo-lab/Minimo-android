@@ -20,12 +20,15 @@ except (OSError, json.JSONDecodeError) as error:
 EXPECTED_VERSION = str(RELEASE_VERSION_CONFIG.get("gameVersion", "")).strip()
 EXPECTED_REPORT_VERSION = str(RELEASE_VERSION_CONFIG.get("diagnosticReportVersion", "")).strip()
 SHELL_CACHE_REVISION = str(RELEASE_VERSION_CONFIG.get("shellCacheRevision", "")).strip()
+EXPECTED_BABYLON_VERSION = str(RELEASE_VERSION_CONFIG.get("babylonVersion", "")).strip()
 if not re.fullmatch(r"\d+\.\d+\.\d+", EXPECTED_VERSION):
     raise SystemExit(f"gameVersion no es semver válido en release-version.json: {EXPECTED_VERSION!r}")
 if not EXPECTED_REPORT_VERSION.isdigit():
     raise SystemExit("diagnosticReportVersion debe ser un entero en release-version.json.")
 if not re.fullmatch(r"[a-z0-9-]+", SHELL_CACHE_REVISION):
     raise SystemExit(f"shellCacheRevision no es válido en release-version.json: {SHELL_CACHE_REVISION!r}")
+if not re.fullmatch(r"\\d+\\.\\d+\\.\\d+", EXPECTED_BABYLON_VERSION):
+    raise SystemExit(f"babylonVersion no es semver válido en release-version.json: {EXPECTED_BABYLON_VERSION!r}")
 
 VISUAL_ACCEPTANCE_MARKERS = (
     "window.__ELSN_RENDER_RESOLUTION=()=>{",
@@ -682,8 +685,16 @@ def main() -> None:
     engine_manifest = asset_manifest.get("engine")
     if not isinstance(engine_manifest, dict):
         fail("El manifiesto no declara el motor gráfico.")
-    if engine_manifest.get("name") != "Babylon.js" or engine_manifest.get("version") != "9.35.0" or engine_manifest.get("loaderVersion") != "9.35.0":
-        fail("El motor Babylon y el cargador glTF no están fijados a la misma versión 9.35.0.")
+    if engine_manifest.get("name") != "Babylon.js" or engine_manifest.get("version") != EXPECTED_BABYLON_VERSION or engine_manifest.get("loaderVersion") != EXPECTED_BABYLON_VERSION:
+        fail("El motor Babylon y el cargador glTF no coinciden con babylonVersion en release-version.json.")
+    expected_engine_fallbacks = (
+        f"https://cdn.babylonjs.com/v{EXPECTED_BABYLON_VERSION}/babylon.js",
+        f"https://cdn.jsdelivr.net/npm/babylonjs@{EXPECTED_BABYLON_VERSION}/babylon.js",
+        f"https://cdn.babylonjs.com/v{EXPECTED_BABYLON_VERSION}/loaders/babylonjs.loaders.min.js",
+        f"https://cdn.jsdelivr.net/npm/babylonjs-loaders@{EXPECTED_BABYLON_VERSION}/babylonjs.loaders.min.js",
+    )
+    if any(url not in index_html for url in expected_engine_fallbacks) or "__BABYLON_VERSION__" in index_html:
+        fail("Los motores y cargadores de respaldo no usan la misma versión fijada en release-version.json.")
     if engine_manifest.get("distribution") != "UMD" or engine_manifest.get("defaultBackend") != "WebGL2-preferred":
         fail("La distribución Babylon o el backend validado no corresponden a producción.")
     entries = asset_manifest.get("assets")
