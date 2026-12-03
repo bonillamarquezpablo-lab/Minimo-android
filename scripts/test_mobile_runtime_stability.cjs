@@ -382,6 +382,8 @@ assert.ok(source.includes('function mergeStaticActorDirectChildrenByMaterial(roo
   source.includes('root.getChildMeshes(true)') &&
   source.includes('mesh.skeleton||mesh.morphTargetManager') &&
   source.includes('mesh.parent=null') &&
+  source.includes('B.Mesh.MergeMeshes(originals,false,true,undefined,false,false)') &&
+  source.includes('mesh.dispose(false,false)') &&
   source.includes('merged.parent=root') &&
   source.includes('merged.material=batch.material'),
   'Procedural actors must batch rigid direct-child geometry by material while preserving each animated transform hierarchy.');
