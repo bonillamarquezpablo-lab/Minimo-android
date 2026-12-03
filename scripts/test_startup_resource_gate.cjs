@@ -102,11 +102,13 @@ for (const legacyWaterSymbol of [
     'The generated GPU runtime must not retain stale CPU water cadence variable: ' + legacyWaterSymbol);
 }
 assert.ok(html.includes("startupResourceSnapshot.world.grassClumps<=0"));
-assert.ok(html.includes("startupResourceSnapshot.world.grassIslandCount!==13") &&
-  html.includes("startupResourceSnapshot.world.grassReadyForAllIslands") &&
-  html.includes("await createRealGrass(null,null,null)") &&
+assert.ok(html.includes("startupResourceSnapshot.world.grassIslandCount!==1") &&
+  html.includes("startupResourceSnapshot.world.grassReadyForActiveIsland") &&
+  html.includes("await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ)") &&
+  html.includes("streamActiveIslandGrass(currentIsland,focus.x,focus.z)") &&
+  html.includes("qualityGrassBatchesByIsland.set(index,stagedGrass.batches)") &&
   html.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)"),
-  'La hierba de las 13 islas debe estar precargada y el runtime debe limitarse a cambiar visibilidad/LOD.');
+  'La hierba conserva densidad y geometría en el parche de isla activa; el resto se transmite y recentra en lotes medidos al viajar.');
 assert.ok(html.includes("const scheduleOptionalFauna=()=>{};")&&
   html.includes("await loadWildlifeModels();")&&
   html.includes("await loadRiggedCoastalGulls();"),
