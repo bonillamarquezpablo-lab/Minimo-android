@@ -140,4 +140,24 @@ assert.ok(html.indexOf('await loadWildlifeModels();') < html.indexOf('startupAss
 assert.ok(sw.includes('const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca51-v1";'));
 assert.ok(sw.includes('WILDLIFE_MODEL_CACHE].includes(key)'),
   'Service Worker activation must preserve the persistent wildlife model cache.');
+assert.ok(html.includes("id:'thirteen-island-coasts'") &&
+  html.includes("coastalReadyForAllIslands") &&
+  html.includes("coastalLoadConcurrency!==1") &&
+  html.includes("concurrency:1") &&
+  html.includes("for(let islandIndex=0;islandIndex<land.length;islandIndex++)") &&
+  html.includes("await yieldSpatialWorkFrame();"),
+  'The startup gate must prepare all 13 island coasts sequentially before entry and report its concurrency.');
+assert.ok(html.includes("function setCoastalIslandSystemsVisible(index,visible)") &&
+  html.includes("coastalSeabedMeshes[index]") &&
+  html.includes("livingBeachLayers[index]") &&
+  html.includes("foam.waveBodyMesh") &&
+  html.includes("foam.washMesh") &&
+  !html.includes("while(tidalFoamMeshes.length)"),
+  'Coastal meshes must remain cached across island transitions instead of being disposed and rebuilt.');
+assert.ok(html.includes("if(foam.index!==activeTidalFoamIslandIndex)continue;") &&
+  html.includes("const activeFoam=tidalFoamMeshes.find(foam=>foam.index===activeTidalFoamIslandIndex)"),
+  'Only the active island foam may be updated each water tick.');
+assert.ok(html.includes("for(let kindIndex=0;kindIndex<kinds.length;kindIndex++)") &&
+  !html.includes("await Promise.all(kinds.map(async kind=>"),
+  'Wildlife GLB downloads must be serial rather than concurrent.');
 console.log('STARTUP RESOURCE GATE OK: same-origin fauna, persistent cache, HTMLAudio streaming and bounded coastal readiness fallback.');
