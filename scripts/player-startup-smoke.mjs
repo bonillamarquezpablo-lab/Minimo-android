@@ -1485,6 +1485,7 @@ async function main() {
             worldUpdateMs: runtime.worldUpdateMs ?? null,
             renderCpuMs: runtime.renderCpuMs ?? null
           },
+          enemySimulation: runtime.enemySimulation ?? null,
           sceneTimings: {
             frameMs: runtime.sceneFrameMs ?? null,
             activeMeshesEvaluationMs: runtime.activeMeshesEvaluationMs ?? null,
@@ -1498,6 +1499,8 @@ async function main() {
           },
           scene: {
             drawCalls: runtime.drawCalls ?? runtime.sceneDrawCalls ?? null,
+            drawCallsCumulativeRaw: runtime.drawCallsCumulativeRaw ?? null,
+            drawCallsMeasurement: runtime.drawCallsMeasurement ?? null,
             activeMeshes: runtime.activeMeshes ?? null,
             meshCount: runtime.meshCount ?? null,
             totalVertices: runtime.totalVertices ?? null,
