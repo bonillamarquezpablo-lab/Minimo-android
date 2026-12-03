@@ -32,6 +32,8 @@ assert.equal((land[1].match(/\{x:/g)||[]).length,13,'El mapa debe contener exact
 assert.match(html,/<b id="captured">0\/13<\/b>/,'El HUD debe mostrar 0/13 desde el primer fotograma.');
 assert.doesNotMatch(html,/<b id="captured">0\/4<\/b>/,'No debe quedar el contador antiguo 0/4.');
 assert.match(html,/for\(let islandIndex=4;islandIndex<land\.length;islandIndex\+\+\)makeIslandGarrison\(islandIndex\);/);
+assert.ok(html.includes("if(entry.kind==='IslandGarrisonOutpost')")&&html.includes("const guardClearance=Math.max(2.6,entry.footprintRadius+.42+.78)"),
+  "Relocated garrisons must keep their actual guard at least 2.6m clear, so a valid structure repair cannot bury the guard spawn in its collider.");
 assert.match(html,/function makeIslandGarrison\(islandIndex\)/);
 assert.match(html,/function findLevelHutFooting\(cx,cz,scale,preferredIslandIndex=-1\)/,'Each hut must search locally for a naturally level four-corner footing within its owning island without modifying terrain.');
 assert.match(html,/valid:false/,'A failed local footing search must be represented as invalid, never as a usable fallback.');

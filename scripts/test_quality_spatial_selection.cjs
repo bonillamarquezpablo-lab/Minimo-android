@@ -17,13 +17,25 @@ for(const marker of [
   "if(/^GroundSplashParticleBatch(?:$|[_-])/i.test(name)){if(mesh)mesh.alwaysSelectAsActiveMesh=true;return 'particle-or-effect';}",
   'const spatialEffectMotionPattern=',
   'const spatialDynamicReasonForMesh=',
+  'const stageSpatialDynamicMeshForOctree=',
+  'const spatialPreclassificationNewMeshSet=new Set();',
+  "Object.defineProperty(mesh,'isBlocked'",
+  'const restoreSpatialOctreeBlockedOverrides=',
   'const isSpatialDynamicMesh=mesh=>',
   'scene.createOrUpdateSelectionOctree(64,3)',
   'scene.selectionOctree!==octree',
   "typeof octree.select!=='function'",
   'scene.onNewMeshAddedObservable.add',
   'scene.onMeshRemovedObservable.add',
-  "scene.onNewMeshAddedObservable.add(mesh=>{if(spatialSelectionOctree)addSpatialDynamicMesh(mesh,spatialDynamicReasonForMesh(mesh)||'created-after-octree',true);});",
+  "scene.onNewMeshAddedObservable.add(mesh=>{",
+  "else if(spatialOctreePreclassificationActive)spatialPreclassificationNewMeshSet.add(mesh);",
+  "for(const mesh of spatialPreclassificationNewMeshSet){",
+  "spatialPreclassificationNewMeshSet.clear();",
+  "scene.onMeshImportedObservable.add(mesh=>{",
+  "Promise.resolve().then(()=>{",
+  "spatialSelectionOctree.removeMesh(mesh)",
+  "meshSelectionDynamicOctreeExclusionComplete",
+  "if(spatialOctreePreclassificationActive){const reason=spatialDynamicReasonForMesh(mesh);if(reason)stageSpatialDynamicMeshForOctree(mesh,reason);}",
   "mesh.__elsnSpatialDynamicReason=spatialDynamicReasonForMesh(mesh)||'octree-initial-dynamic'",
   'async function buildSpatialSelectionOctree()',
   'const freezeSpatialStaticWorldMatrices=async()=>{',
@@ -65,7 +77,8 @@ assert.ok(builder.includes('const spatialDynamicUngroupedMeshSet=new Set()') &&
   builder.includes('const spatialActorBoundsGroups=[]') &&
   builder.includes('scene.selectionOctree!==octree') && builder.includes('octree.dynamicContent=spatialEmptyDynamicContent') &&
   builder.includes('dynamicProviderSuppressed=octree.dynamicContent===spatialEmptyDynamicContent') &&
-  builder.includes('base.data[writeIndex++]=mesh') && builder.includes('base.length=writeIndex'),
+  builder.includes('base.data[writeIndex++]=mesh') && builder.includes('base.length=writeIndex') &&
+  builder.includes('if(dynamicProviderSuppressed&&spatialOctreeExclusionComplete)'),
   'The candidate provider must isolate the static octree, maintain explicit grouped/ungrouped dynamic sets and compact only static candidates in place.');
 const freezeStart=builder.indexOf('const freezeSpatialStaticWorldMatrices=async()=>{');
 const freezeEnd=builder.indexOf('const updateSpatialSelectionCounts=',freezeStart);
@@ -86,9 +99,11 @@ assert.ok(dynamicAddStart>=0&&dynamicAddEnd>dynamicAddStart,'Dynamic mesh regist
 const dynamicAddSource=builder.slice(dynamicAddStart,dynamicAddEnd);
 assert.ok(dynamicAddSource.includes('mesh.__elsnSpatialDynamic')&&dynamicAddSource.includes('dynamic.push(mesh)')&&!dynamicAddSource.includes('dynamic.indexOf(mesh)'),'Dynamic mesh registration must use the existing per-mesh O(1) duplicate flag instead of a repeated linear search.');
 assert.ok(dynamicAddSource.includes('deferStats=false') && dynamicAddSource.includes('if(!deferStats)updateSpatialSelectionCounts();') &&
-  builder.includes('addSpatialDynamicMesh(mesh,null,false,true);') &&
+  builder.includes('addSpatialDynamicMesh(mesh,reason,false,true,true)') &&
   builder.includes('const classificationStartedAt=performance.now();') &&
-  builder.includes('for(let index=0;index<meshCount;index++){') &&
+  builder.includes('for(const [mesh,reason] of spatialPreclassifiedDynamicMeshes){') &&
+  builder.includes('spatialOctreePreclassificationActive=true;') &&
+  builder.indexOf('spatialOctreePreclassificationActive=true;')<builder.indexOf('scene.createOrUpdateSelectionOctree(64,3)') &&
   builder.includes('const staticWorldMatricesFrozen=await freezeSpatialStaticWorldMatrices();') &&
   builder.includes('updateSpatialSelectionCounts();'),
   'Initial dynamic mesh registration must batch global statistics once after the sliced scene scan; live objects must still update stats immediately.');
@@ -124,7 +139,7 @@ assert.ok(!builder.includes('scene.skipFrustumClipping=true'),'The optimization 
 
 assert.ok(recorder.includes('meshSelectionStaticWorldMatrixFreezeMs: number(runtime.meshSelectionStaticWorldMatrixFreezeMs)'), 'Session reports must preserve static-matrix freeze cost.');
 assert.ok(recorder.includes('forestInstancing: typeof window.__ELSN_FOREST_INSTANCING_STATS__') && recorder.includes('rockInstancing: typeof window.__ELSN_ROCK_INSTANCING__'), 'Session reports must persist actual shared forest and rock geometry instance counters.');
-for (const field of ['meshSelectionDynamicFilterMode','meshSelectionDynamicProviderSuppressed','meshSelectionDynamicFilterStaticCandidates','meshSelectionDynamicFilterStaticDynamicDuplicates','meshSelectionDynamicFilterGroupChecks','meshSelectionDynamicFilterUngroupedChecks','meshSelectionDynamicUngroupedMeshCount']) {
+for (const field of ['meshSelectionDynamicFilterMode','meshSelectionDynamicProviderSuppressed','meshSelectionDynamicFilterStaticCandidates','meshSelectionDynamicFilterStaticDynamicDuplicates','meshSelectionDynamicFilterGroupChecks','meshSelectionDynamicFilterUngroupedChecks','meshSelectionDynamicUngroupedMeshCount','meshSelectionDynamicOctreeExcludedMeshCount','meshSelectionDynamicOctreeExclusionComplete','meshSelectionDynamicOctreeBlockedOverrideErrors','meshSelectionDynamicOctreeRemovalErrors']) {
   assert.ok(recorder.includes(field + ':'), 'Session reports must preserve structural selection evidence: ' + field);
 }
 const dynamicFilterStart=builder.indexOf('const installSpatialDynamicCandidateFilter=()=>{');
@@ -179,3 +194,6 @@ assert.ok(builder.includes('await yieldSpatialWorkFrame()') &&
   !builder.includes('Array.from(octree.dynamicContent)') &&
   !builder.includes('scene.meshes.slice()'),
   'The spatial builder must use frame-budgeted live-collection passes instead of copying the complete scene arrays.');
+
+assert.ok(builder.includes('spatialSelectionStats.dynamicOctreeExcludedMeshCount=spatialPreclassifiedDynamicMeshes.size') && builder.includes('spatialSelectionStats.dynamicOctreeExclusionComplete=spatialOctreeExclusionComplete&&restored.errors===0'), 'The report must expose whether every dynamic object was removed from Babylon native static octree blocks.');
+assert.ok(builder.includes("static-octree-excluded-dynamics-plus-actor-groups"), 'The renderer must label the no-duplicate fast path separately from its compatibility fallback.');
