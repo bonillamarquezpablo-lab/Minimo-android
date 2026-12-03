@@ -25,10 +25,13 @@ assert.ok(build.includes('thresholdMeters=.05'),
   'Cross-mesh seam tolerance must be fixed at 5 cm.');
 assert.ok(build.includes('auditCoastalMeshContinuity:(islandIndex=null)=>auditCoastalMeshContinuity(islandIndex)'),
   'The browser test API must expose the cross-mesh audit.');
-assert.ok(release.includes('EXPECTED_VERSION = "0.6.370"'));
+const releaseConfig=JSON.parse(fs.readFileSync('release-version.json','utf8'));
+assert.equal(releaseConfig.gameVersion,'0.6.370','The canonical release registry must identify the current candidate.');
+assert.ok(release.includes('RELEASE_VERSION_FILE = ROOT / "release-version.json"'));
+assert.ok(release.includes('EXPECTED_VERSION = str(RELEASE_VERSION_CONFIG.get("gameVersion", "")).strip()'));
 assert.ok(release.includes('rows=isPerformanceMode?13:(isTouchDevice?32:48)'),
   'Release validation must require the high-detail coast resolution while retaining the low-memory profile.');
-assert.ok(build.includes('html = html.replace("0.6.274", "0.6.370")'));
+assert.ok(build.includes('html = html.replace("__GAME_VERSION__", game_version)'), 'The build must render the source version token from release-version.json.');
 assert.ok(release.includes('SAGA DEL NORTE · CAPÍTULO I'));
 assert.ok(release.includes('if f"<title>EL SIN NOMBRE · Capítulo I: Un hombre sin tierra · {EXPECTED_VERSION}</title>" not in index_html:'));
 
