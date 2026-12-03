@@ -392,3 +392,10 @@ assert.ok(source.includes('compactProceduralActorHierarchy(parts.root,\'Fallback
   source.includes('proceduralActorMerge:{actors:proceduralActorMergeStats.actors') &&
   source.includes('estimatedDrawCallsSaved:proceduralActorMergeStats.estimatedDrawCallsSaved'),
   'Both fallback NPC factories must compact their static meshes and expose auditable draw-call savings without merging skinned or animated geometry.');
+
+const patrol = fs.readFileSync('scripts/explorer-patrol.mjs', 'utf8');
+assert.ok(patrol.includes('async function captureSteadyStatePerformance(page, frameCount = 180)') &&
+  patrol.includes('engineRenderFrames') && patrol.includes('engineRenderFps') &&
+  patrol.includes('frameP95Ms: percentile(0.95)') &&
+  patrol.includes('report.performance.steadyState = await captureSteadyStatePerformance(page,180)'),
+  'La patrulla debe medir 180 fotogramas consecutivos con cámara fija, sin mezclar pausas de teletransporte/automatización con la cadencia del motor.');
