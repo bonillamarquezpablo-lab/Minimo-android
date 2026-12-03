@@ -113,7 +113,9 @@ assert.ok(builder.includes('enemy_ai_lod_marker =') &&
   html.includes("const previousAiAt=Number(e.__npcLastAiAt);") &&
   html.includes("dt=Number.isFinite(previousAiAt)?Math.min(.25,Math.max(enemyAiDt,(npcAiNow-previousAiAt)/1000)):enemyAiDt;") &&
   html.includes("const mobileAiInterval=dist>70?.25:(dist>36?.12:.0667);") &&
-  html.includes("if(isTouchDevice&&enemyIslandIndex===enemyPlayerIslandIndex&&dist>18&&e.state!=='attack'&&e.stun<=0)"),
+  html.includes("if(isTouchDevice&&enemyIslandIndex===enemyPlayerIslandIndex&&dist>18&&e.state!=='attack'&&e.stun<=0)") &&
+  html.includes("const ambientUpdateInterval=isTouchDevice?(isConstrainedMobile?1/10:1/30):(isPerformanceMode?1/30:1/60);") &&
+  html.includes("if(ambientUpdateAccumulator>=ambientUpdateInterval){"),
   'Touch-device enemies on all mobile tiers must use the distance-based 4/8/15 Hz AI schedule, preserve nearby combat and integrate elapsed simulation time.');
 assert.ok(builder.includes("nativeFlightClip.goToFrame(nativeFlightClip.from+(nativeFlightClip.to-nativeFlightClip.from)*.5)") &&
   builder.includes("alignment:{source:'native-Fly-midpoint'") &&
