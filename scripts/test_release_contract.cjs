@@ -149,12 +149,14 @@ assert.ok(buildSite.includes('weapon_parent_marker') && buildSite.includes('real
   'The equipped club must stay under the moving player model hierarchy rather than a detached world-space anchor.');
 assert.ok(indexHtml.includes('function hideFactionBadge(parts)') && indexHtml.includes('hideFactionBadge(e.parts)') && indexHtml.includes('hideFactionBadge(fallen.parts)'),
   'Faction markers and health overlays must be cleaned when a guard dies or its corpse is retired.');
-assert.ok(indexHtml.includes('if((!sameIsland||needsRecenter)&&!grassStreamPromise)') &&
-  indexHtml.includes('if(sameIsland&&(index<0||centerDx*centerDx+centerDz*centerDz<recenterDistanceSquared))') &&
-  indexHtml.includes('GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;') &&
-  indexHtml.includes('qualityGrassBatchesByIsland.set(index,stagedGrass.batches)') &&
-  indexHtml.includes('grassStreamBuildCount++'),
-  'Grass must keep one full-density active-island patch resident and stage same-island recentering only beyond its movement threshold.');
+assert.ok(indexHtml.includes('if(!sameIsland&&!grassStreamPromise)') &&
+  indexHtml.includes('if(sameIsland){grassSameIslandSkipCount++;return;}') &&
+  indexHtml.includes('grassStreamBuildCount++') &&
+  buildSite.includes('needsRecenter=sameIsland&&currentIsland>=0') &&
+  buildSite.includes('if(sameIsland&&(index<0||centerDx*centerDx+centerDz*centerDz<recenterDistanceSquared))') &&
+  buildSite.includes('GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;') &&
+  buildSite.includes('qualityGrassBatchesByIsland.set(index,stagedGrass.batches)'),
+  'Grass must preserve the original source hooks and compile them into a staged active-island streaming/recentering system.');
 const npcDialogueRuntime=fs.readFileSync('scripts/npc-dialogue-runtime.js','utf8');
 assert.ok(buildSite.includes('occluders:trees,naturalOccluders:naturalShrubs'),"The dialogue bridge must supply tree and shrub occluders.");
 assert.ok(npcDialogueRuntime.includes('BABYLON.MeshBuilder.CreatePlane') &&
