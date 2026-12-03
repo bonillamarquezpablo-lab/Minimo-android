@@ -106,7 +106,15 @@ assert.ok(builder.includes('grassRandomState=0x6d2b79f5') &&
   'Vegetation placement must use a stable, versioned per-island PRNG so patrols and before/after captures are reproducible.');
 assert.ok(builder.includes('phase_timing_helpers') && builder.includes('setWorldUpdatePhase(') && builder.includes('getWorldPhaseTimingSnapshot()'), 'The release must time each existing world-update phase.');
 for(const phase of ['environment / island streaming','environment / grass streaming','environment / shadow caster maintenance','environment / settlement integrity','environment / atmosphere','environment / water simulation','environment / wildlife simulation']) assert.ok(builder.includes(phase),'Environment profiling must retain separate measurements: '+phase);
-assert.ok(builder.includes('enemy_ai_lod_marker =') && builder.includes("if(isTouchDevice&&enemyIslandIndex===enemyPlayerIslandIndex&&dist>18&&e.state!=='attack'&&e.stun<=0){") && builder.includes('const mobileAiInterval=dist>70?1.0:(dist>36?.45:.20);'), 'Distant touch-device enemies must use distance-based AI cadence while nearby combat remains full-rate.');
+assert.ok(builder.includes('enemy_ai_lod_marker =') &&
+  builder.includes("if(isTouchDevice&&enemyIslandIndex===enemyPlayerIslandIndex&&dist>18&&e.state!=='attack'&&e.stun<=0){") &&
+  builder.includes('enemy_ai_far_cadence = "const mobileAiInterval=dist>70?.25:(dist>36?.12:.0667);"') &&
+  html.includes("const npcAiNow=performance.now();") &&
+  html.includes("const previousAiAt=Number(e.__npcLastAiAt);") &&
+  html.includes("dt=Number.isFinite(previousAiAt)?Math.min(.25,Math.max(enemyAiDt,(npcAiNow-previousAiAt)/1000)):enemyAiDt;") &&
+  html.includes("const mobileAiInterval=dist>70?.25:(dist>36?.12:.0667);") &&
+  html.includes("if(isTouchDevice&&enemyIslandIndex===enemyPlayerIslandIndex&&dist>18&&e.state!=='attack'&&e.stun<=0)"),
+  'Touch-device enemies on all mobile tiers must use the distance-based 4/8/15 Hz AI schedule, preserve nearby combat and integrate elapsed simulation time.');
 assert.ok(builder.includes("nativeFlightClip.goToFrame(nativeFlightClip.from+(nativeFlightClip.to-nativeFlightClip.from)*.5)") &&
   builder.includes("alignment:{source:'native-Fly-midpoint'") &&
   builder.includes("alignmentDot<.995"), 'Gull orientation must be corrected from the evaluated Fly pose and reject a tilted residual body axis.');
