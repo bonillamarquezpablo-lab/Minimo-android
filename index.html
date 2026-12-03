@@ -13872,7 +13872,7 @@ function update(dt){
  // La fauna es contenido ambiental opcional: no debe retener el arranque de la campaña.
  // Su carga se programa después de publicar worldReady y de mostrar el selector.
  if(window.__elSinNombreBackgroundModelTasks){
-  window.__elSinNombreBackgroundModelTasks.fauna=isPerformanceMode?'disabled-performance':'queued-after-entry';
+  window.__elSinNombreBackgroundModelTasks.fauna='deferred-after-entry';
  }
  const startupMemoryTextures=new Set(),startupMemoryGeometry=new Set();
  let startupTextureBytes=0,startupGeometryBytes=0;
