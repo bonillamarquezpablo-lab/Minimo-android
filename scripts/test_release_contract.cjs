@@ -27,7 +27,7 @@ assert.ok(typeof expectedBabylonVersion==='string' && expectedBabylonVersion.spl
   validator.includes('EXPECTED_BABYLON_VERSION') &&
   validator.includes('engine_manifest.get("version") != EXPECTED_BABYLON_VERSION'),
   "All runtime fallback mirrors, persistent engine-cache metadata and generated engine manifest must derive the matching Babylon version from the release registry.");
-assert.ok(buildSite.includes('scene.createOrUpdateSelectionOctree(64,3)'),"The Quality build must use Babylon spatial selection for the high-mesh-count scene.");
+assert.ok(buildSite.includes('const spatialOctreeMaxBlockCapacity=32,spatialOctreeMaxDepth=5;') && buildSite.includes('scene.createOrUpdateSelectionOctree(spatialOctreeMaxBlockCapacity,spatialOctreeMaxDepth)'),"The Quality build must use Babylon spatial selection for the high-mesh-count scene.");
 assert.ok(buildSite.includes('scene.onNewMeshAddedObservable.add') && buildSite.includes('scene.onMeshRemovedObservable.add'),"Meshes created or disposed after the octree build must stay correctly tracked.");
 assert.ok(buildSite.includes("GroundSplashParticleBatch")&&buildSite.includes("mesh.alwaysSelectAsActiveMesh=true"),"The thin-instance splash pool must be classified as a dynamic effect and retained in the render list.");
 assert.ok(buildSite.includes("particle.size=wet?rand(.12,.18)")&&buildSite.includes("particle.life=particle.maxLife=wet?rand(.72,1.02)"),"The existing splash particles must become visible without increasing their count.");
