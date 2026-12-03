@@ -1613,10 +1613,11 @@ function setLoadingProgress(value,label){
    if(faunaScheduled)return;
    if(document.hidden){faunaStableSince=0;setTimeout(scheduleOptionalFauna,1000);return;}
    const now=performance.now(),budget=window.__ELSN_FRAME_BUDGET__;
-   const stable=!!budget&&Number.isFinite(budget.frameMs)&&budget.frameMs<=19.23&&budget.renderCpuMs<=14;
-   if(now<faunaNotBefore||!stable){faunaStableSince=0;setTimeout(scheduleOptionalFauna,500);return;}
-   if(!faunaStableSince)faunaStableSince=now;
-   if(now-faunaStableSince<8000){setTimeout(scheduleOptionalFauna,500);return;}
+   const faunaInspectorMode=new URLSearchParams(location.search).get('fauna-inspector')==='1';
+   const stable=faunaInspectorMode||(!!budget&&Number.isFinite(budget.frameMs)&&budget.frameMs<=19.23&&budget.renderCpuMs<=14);
+   if((now<faunaNotBefore&&!faunaInspectorMode)||!stable){faunaStableSince=0;setTimeout(scheduleOptionalFauna,500);return;}
+   if(!faunaInspectorMode&&!faunaStableSince)faunaStableSince=now;
+   if(!faunaInspectorMode&&now-faunaStableSince<8000){setTimeout(scheduleOptionalFauna,500);return;}
    faunaScheduled=true;
    const start=()=>{
     if(document.hidden){faunaScheduled=false;faunaStableSince=0;setTimeout(scheduleOptionalFauna,1000);return;}
