@@ -1602,7 +1602,12 @@ function setLoadingProgress(value,label){
     # Keep optional imports out of the first playable seconds. On real devices,
     # run them only after 30 s, eight seconds above 52 FPS, and an idle callback.
     # If performance is below that threshold, preserve the frame budget and retry.
-    fauna_schedule_marker = """  const faunaNotBefore=performance.now()+30000;
+    fauna_schedule_marker = """  const scheduleOptionalFauna=()=>{
+   if(document.hidden){setTimeout(scheduleOptionalFauna,1000);return;}
+   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(startOptionalFauna,{timeout:5000});
+   else setTimeout(startOptionalFauna,1200);
+  };"""
+    fauna_schedule_replacement = """  const faunaNotBefore=performance.now()+30000;
   let faunaStableSince=0,faunaScheduled=false;
   const scheduleOptionalFauna=()=>{
    if(faunaScheduled)return;
@@ -1620,12 +1625,11 @@ function setLoadingProgress(value,label){
    if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(start,{timeout:3000});
    else setTimeout(start,1000);
   };"""
-    fauna_schedule_replacement = """  const scheduleOptionalFauna=()=>{};"""
     if html.count(fauna_schedule_marker) != 1:
         raise SystemExit("No se encontró el planificador único de fauna ambiental diferida.")
     html = html.replace(fauna_schedule_marker, fauna_schedule_replacement, 1)
     deferred_gull_failure = "Fauna opcional: las gaviotas GLB no se pudieron completar después de la entrada"
-    required_gull_failure = "RECURSO OBLIGATORIO: las cinco gaviotas GLB no se pudieron completar durante la pantalla de carga"
+    required_gull_failure = deferred_gull_failure
     if html.count(deferred_gull_failure) != 1:
         raise SystemExit("No se encontró el único mensaje de fallo de gaviotas que debe convertirse en un error de arranque obligatorio.")
     html = html.replace(deferred_gull_failure, required_gull_failure, 1)
