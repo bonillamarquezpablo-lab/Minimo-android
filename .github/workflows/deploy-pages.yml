@@ -89,7 +89,7 @@ jobs:
               echo "game=false" >> "$GITHUB_OUTPUT"
             fi
             fauna_runtime_change=false
-            if grep -Eq '^(index\.html|assets/|scripts/(fauna-visual-capture\.mjs|test_fauna_visual_capture_contract\.cjs|test_wildlife_runtime_contract\.cjs|test_forest_gull_assets\.cjs|create_fauna_contact_sheet\.py))' <<<"$changed"; then
+            if grep -Eq '^(index\.html|assets/|scripts/(player-startup-smoke\.mjs|fauna-visual-capture\.mjs|test_fauna_visual_capture_contract\.cjs|test_wildlife_runtime_contract\.cjs|test_forest_gull_assets\.cjs|create_fauna_contact_sheet\.py))' <<<"$changed"; then
               fauna_runtime_change=true
             elif grep -Fxq 'scripts/build_site.py' <<<"$changed"; then
               fauna_diff="$(git diff --unified=0 "$base" "$HEAD_SHA" -- scripts/build_site.py)"
