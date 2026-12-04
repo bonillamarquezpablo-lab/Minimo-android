@@ -58,6 +58,12 @@ assert.match(release, /  changes:\n[\s\S]*?outputs:\n[\s\S]*?site: \$\{\{ steps\
 const faunaScope = release.split('fauna_runtime_change=false')[1]?.split('elif grep')[0] || '';
 assert.ok(faunaScope.includes('scripts/(player-startup-smoke\\.mjs|fauna-visual-capture'),
   'Changes to the runtime acceptance harness must rerun the full fauna visual gate.');
+const performanceBuilder = require('node:fs').readFileSync('scripts/build_site.py', 'utf8');
+assert.ok(performanceBuilder.includes('window.getGamePerformanceSnapshot=(options={})=>{') &&
+  performanceBuilder.includes('options.resetFrameSamples===true') &&
+  performanceBuilder.includes('fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;') &&
+  smoke.includes('window.getGamePerformanceSnapshot({ resetFrameSamples: true });'),
+  'The 20-second gameplay benchmark must reset the 120-frame startup history before collecting P95/P99.');
 assert.ok(smoke.includes('window.getGamePerformanceSnapshot !== "function"') &&
   smoke.includes('window.getGamePerformanceSnapshot();') &&
   smoke.includes('sampleSource: "getGamePerformanceSnapshot"'),
