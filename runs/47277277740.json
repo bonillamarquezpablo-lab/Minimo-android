@@ -52,6 +52,15 @@
       "exitCode": null,
       "error": "Exceeded phase timeout of 1200000 ms. The child did not close after SIGKILL.",
       "finishedAt": "2026-12-04T06:23:35.963Z"
+    },
+    {
+      "name": "Capturas visuales y diagnóstico de fauna terrestre",
+      "script": "scripts/fauna-visual-capture.mjs",
+      "startedAt": "2026-12-04T06:23:35.965Z",
+      "status": "running",
+      "durationMs": null,
+      "exitCode": null,
+      "error": null
     }
   ],
   "finishedAt": null
