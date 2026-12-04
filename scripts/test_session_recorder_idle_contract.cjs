@@ -36,6 +36,8 @@ assert.match(source,/gpuRenderer: text\(scene\.gpuRenderer, 180\)/,"Recovery mus
 assert.match(source,/device: compactGpuDevice\(gpu\.device\)/,"Recovery must retain bounded GPU vendor and hardware-limit evidence.");
 assert.match(source,/renderPipeline: compactRenderPipeline\(gpu\.renderPipeline\)/,"Recovery must preserve effective MSAA, post-processing and shadow configuration.");
 assert.match(source,/contextLifecycle: compactGpuContextLifecycle\(gpu\.contextLifecycle\)/,"Recovery must retain WebGL context loss and restoration counts.");
+assert.match(source,/forestInstancing = compactFlatTelemetry\(subsystems\.forestInstancing, 16\)/,"Recovery must retain bounded forest instance counters.");
+assert.match(source,/rockInstancing = compactFlatTelemetry\(subsystems\.rockInstancing, 16\)/,"Recovery must retain bounded rock instance counters.");
 assert.match(source,/timerQuerySupported: gpu\.timerQuerySupported === true/,"Recovery must distinguish missing GPU timers from measured zero.");
 
 
