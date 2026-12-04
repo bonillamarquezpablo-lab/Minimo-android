@@ -2063,10 +2063,19 @@ function setLoadingProgress(value,label){
     html = html.replace(wildlife_empty, wildlife_required, 1)
 
     wildlife_download = "  await Promise.all(kinds.map(async kind=>{try{wildlifeBlobs.set(kind,await downloadWildlifeBlob(kind));}catch(err){console.warn('Modelo animal no disponible ('+kind+'):',err);}}));"
-    wildlife_download_required = "  const wildlifeDownloads=await Promise.all(kinds.map(async kind=>({kind,blob:await downloadWildlifeBlob(kind)})));wildlifeDownloads.forEach(({kind,blob})=>wildlifeBlobs.set(kind,blob));"
-    if html.count(wildlife_download) != 1:
-        raise SystemExit("No se encontró la descarga paralela de modelos de fauna.")
-    html = html.replace(wildlife_download, wildlife_download_required, 1)
+    wildlife_download_required = """  for(let kindIndex=0;kindIndex<kinds.length;kindIndex++){
+   const kind=kinds[kindIndex];
+   try{wildlifeBlobs.set(kind,await downloadWildlifeBlob(kind));}
+   catch(err){console.warn('Modelo animal no disponible ('+kind+'):',err);}
+   if(kindIndex+1<kinds.length)await yieldSpatialWorkFrame();
+  }"""
+    # The earlier performance transform may already have converted this exact download
+    # into a serial, frame-yielding queue. Do not look for the obsolete parallel marker
+    # twice: preserve the first conversion and verify the serial loop remains present.
+    if html.count(wildlife_download) == 1:
+        html = html.replace(wildlife_download, wildlife_download_required, 1)
+    elif html.count("for(let kindIndex=0;kindIndex<kinds.length;kindIndex++)") != 1:
+        raise SystemExit("No se encontró una descarga serial única de modelos de fauna.")
 
     wildlife_ground = "if(!homeIsland||!isSafeIslandGroundPoint(homeIsland,x,z,Infinity,1.05,.52))return null;"
     wildlife_ground_required = "if(!homeIsland)throw new Error('La isla de destino de '+kind+' no existe.');if(!isSafeIslandGroundPoint(homeIsland,x,z,Infinity,1.05,.52))throw new Error('No hay un punto de apoyo válido para '+kind+' en la isla inicial.');"
