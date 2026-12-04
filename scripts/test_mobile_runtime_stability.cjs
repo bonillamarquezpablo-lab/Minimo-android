@@ -238,7 +238,7 @@ assert.ok(builder.includes('tree_rebuild_start =') &&
   'The procedural triangle foliage must be replaced by three required, locally packaged CC0 tree models with texture maps.');
 assert.ok(builder.includes('gull_material_registry_replacement = "    const realBirds=[];const gullGeometryBounds=[];"') &&
   builder.includes('gull_material_style_start = "const subduedMaterials=new Set();"') &&
-  builder.includes('gull_material_style_end = "nativeFlightClip.stop();nativeFlightClip.goToFrame(nativeFlightClip.from);const sourceBounds=boundsForMeshes(meshes)"') &&
+  builder.includes('gull_material_style_end = gull_scale_marker') &&
   builder.includes('html = html[:style_start] + html[style_end:]'),
   'The five gull instances must retain the native source material and colour while preserving the deterministic Fly-pose reset and shared geometry registry.');
 assert.ok(builder.includes('for(const kind of kinds)await instantiateKind(kind);') &&
