@@ -55,6 +55,18 @@ assert.match(release, /node scripts\/fauna-visual-capture\.mjs/);
 assert.match(release, /Preserve fauna visual acceptance evidence/);
 assert.match(release, /artifacts\/fauna-visual-captures\//);
 assert.match(release, /  changes:\n[\s\S]*?outputs:\n[\s\S]*?site: \$\{\{ steps\.scope\.outputs\.site \}\}[\s\S]*?game: \$\{\{ steps\.scope\.outputs\.game \}\}[\s\S]*?fauna: \$\{\{ steps\.scope\.outputs\.fauna \}\}/, 'The pipeline must classify site, game and fauna changes.');
+assert.ok(release.includes('player-startup-smoke') && release.includes('fauna-visual-capture'),
+  'Changes to the runtime acceptance harness must rerun the full fauna visual gate.');
+assert.ok(smoke.includes("?playertest=1&debug=1&profile=1"),
+  'The runtime acceptance browser must explicitly enable Babylon GPU/profile diagnostics.');
+assert.ok(smoke.includes('gpuTimerQueryStatus: runtime.gpuTimerQueryStatus ?? null') &&
+  smoke.includes('gpuTimerQueryExtension: runtime.gpuTimerQueryExtension ?? null') &&
+  smoke.includes('device: runtime.gpuDeviceTelemetry ?? null'),
+  'Performance evidence must preserve GPU timer support and graphics adapter telemetry.');
+assert.ok(smoke.includes("'non-representative-software-renderer'") &&
+  smoke.includes('hardwarePerformanceAcceptance: false') &&
+  smoke.includes('rafCoveragePct'),
+  'Software-renderer and RAF-starved runs must be labelled diagnostic-only, never handset performance acceptance.');
 assert.match(release, /force_workflow_release=false/);
 assert.match(release, /if grep -Fxq '\.github\/workflows\/deploy-pages\.yml'[\s\S]*?force_workflow_release=true[\s\S]*?if \[\[ "\$force_workflow_release" == "true" \]\][\s\S]*?echo "site=true"[\s\S]*?echo "game=true"[\s\S]*?echo "fauna=true"[\s\S]*?echo "offline=true"/,
   'A production workflow change must still force the full build, gameplay and fauna acceptance.');
