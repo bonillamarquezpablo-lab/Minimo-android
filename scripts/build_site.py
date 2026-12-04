@@ -3811,7 +3811,12 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     html = html.replace(civilian_warmup_marker, civilian_warmup_replacement, 1)
 
     wildlife_batch_marker = """  const kinds=[...new Set(wildlifeSpawnSpecs.map(spec=>spec.kind))];
-  const wildlifeDownloads=await Promise.all(kinds.map(async kind=>({kind,blob:await downloadWildlifeBlob(kind)})));wildlifeDownloads.forEach(({kind,blob})=>wildlifeBlobs.set(kind,blob));
+  for(let kindIndex=0;kindIndex<kinds.length;kindIndex++){
+   const kind=kinds[kindIndex];
+   try{wildlifeBlobs.set(kind,await downloadWildlifeBlob(kind));}
+   catch(err){console.warn('Modelo animal no disponible ('+kind+'):',err);}
+   if(kindIndex+1<kinds.length)await yieldSpatialWorkFrame();
+  }
   let loaded=0;
   for(let index=0;index<wildlifeSpawnSpecs.length;index++){
    const spec=wildlifeSpawnSpecs[index],modelStarted=performance.now(),animal=await instantiateWildlifeAnimal(spec.kind,spec.x,spec.z,spec.size,index,spec.homeIslandIndex);
