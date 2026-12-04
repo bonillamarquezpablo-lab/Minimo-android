@@ -2346,7 +2346,20 @@ function updateWildlife(dt){
     const homeIsland=land[animal.homeIslandIndex],root=animal.root;
     if(!homeIsland||!root)continue;
     const nextDecision=Number(animal._wildlifeNextDecisionAt)||0;
-    if(now>=nextDecision){
+    if(animal.captureWalkTest===true){
+     // Deterministic, collision-checked walk corridor used only by the read-only ?test=1 capture.
+     // It uses the same world update, per-frame root integration and real Walk AnimationGroup as gameplay.
+     const heading=Number(animal.heading)||0,speed=WILDLIFE_MODEL_DEFS[animal.kind].walkSpeed;
+     playWildlifeAnimation(animal,'walk');
+     const nx=root.position.x+Math.sin(heading)*speed*frameDt,nz=root.position.z+Math.cos(heading)*speed*frameDt;
+     if(isSafeIslandGroundPoint(homeIsland,nx,nz,Infinity,1.05,.52)&&canWildlifeMove(nx,nz,animal.collisionRadius)){
+      animal._wildlifeVelocityX=Math.sin(heading)*speed;animal._wildlifeVelocityZ=Math.cos(heading)*speed;
+     }else{
+      animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;
+     }
+     root.rotation.y=heading;
+     root.position.y=terrainHeightOnIsland(homeIsland,root.position.x,root.position.z)+animal.groundOffset;
+    }else if(now>=nextDecision){
      const lastDecision=Number(animal._wildlifeLastDecisionAt);
      const decisionDt=Number.isFinite(lastDecision)?Math.max(.016,Math.min(.25,now-lastDecision)):.05;
      const dx=focus.x-root.position.x,dz=focus.z-root.position.z,distanceSquared=dx*dx+dz*dz;
