@@ -209,6 +209,10 @@
       const value = number(subsystems[key]);
       if (value !== null) compactSubsystems[key] = value;
     }
+    const forestInstancing = compactFlatTelemetry(subsystems.forestInstancing, 16);
+    const rockInstancing = compactFlatTelemetry(subsystems.rockInstancing, 16);
+    if (forestInstancing) compactSubsystems.forestInstancing = forestInstancing;
+    if (rockInstancing) compactSubsystems.rockInstancing = rockInstancing;
     for (const key of [
       "atmosphereVisualUpdateCpu", "atmosphereDirectLightingCpu", "atmosphereSkyCloudCpu",
       "atmosphereWaterMaterialCpu", "atmospherePostProcessingCpu", "atmosphereHearthSelectionCpu",
