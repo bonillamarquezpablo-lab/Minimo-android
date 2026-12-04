@@ -238,6 +238,59 @@ async function main() {
       }
     }
     setStage('measuring-live-fauna-rigs-and-bounds');
+    // Prove terrestrial wildlife really walks before pinning it for visual captures.
+    // The test-only API selects a collision-free 2.1 m corridor on each animal's home island.
+    const wildlifeMotionBaseline=await evaluateWithTimeout(page,()=>{
+      const B=window.BABYLON||null,scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||B?.EngineStore?.LastCreatedScene||null;
+      const control=window.__ELSN_FAUNA_CAPTURE_CONTROL__;
+      if(!scene||!control?.setWalking)throw new Error('No existe el control de movimiento terrestre del Inspector.');
+      const actors=(scene.transformNodes||[]).filter(root=>
+        /^WildlifeActor_(?:deer|stag|wolf)_\d+$/.test(String(root?.name||''))&&!root.isDisposed?.()
+      );
+      if(actors.length!==3)throw new Error('El movimiento terrestre requiere tres actores reales; encontrados '+actors.length+'.');
+      return actors.map(root=>{
+        const started=control.setWalking(String(root.name),true);
+        if(!started||started.ok!==true)throw new Error('No se pudo asignar un corredor caminable a '+root.name+': '+JSON.stringify(started));
+        const p=root.getAbsolutePosition?.()||root.position;
+        return {id:String(root.name),kind:String(started.kind||''),start:{x:Number(p.x),y:Number(p.y),z:Number(p.z)},heading:Number(started.heading),probeDistance:Number(started.probeDistance)};
+      });
+    },undefined,'start controlled terrestrial wildlife motion');
+    await page.waitForTimeout(3000);
+    const wildlifeMotionFinal=await evaluateWithTimeout(page,()=>{
+      const B=window.BABYLON||null,scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||B?.EngineStore?.LastCreatedScene||null;
+      const control=window.__ELSN_FAUNA_CAPTURE_CONTROL__;
+      if(!scene||!control?.setWalking)return [];
+      const rows=(scene.transformNodes||[]).filter(root=>
+        /^WildlifeActor_(?:deer|stag|wolf)_\d+$/.test(String(root?.name||''))&&!root.isDisposed?.()
+      );
+      return rows.map(root=>{
+        const p=root.getAbsolutePosition?.()||root.position;
+        const ownGroups=(scene.animationGroups||[]).filter(group=>(group.targetedAnimations||[]).some(entry=>{
+          let node=entry.target?.getTransformNode?.()||entry.target,depth=0;
+          while(node&&depth++<48){if(node===root)return true;node=node.parent;}
+          return false;
+        }));
+        const playingWalk=ownGroups.filter(group=>group.isPlaying&&/walk/i.test(String(group.name||''))).map(group=>String(group.name));
+        const row={id:String(root.name),end:{x:Number(p.x),y:Number(p.y),z:Number(p.z)},playingWalk,animationGroups:ownGroups.map(group=>({name:String(group.name||''),isPlaying:!!group.isPlaying}))};
+        const restored=control.setWalking(String(root.name),false);
+        if(!restored)throw new Error('No se pudo restaurar el modo de movimiento de '+root.name);
+        return row;
+      });
+    },undefined,'measure controlled terrestrial wildlife motion');
+    const motionById=new Map(wildlifeMotionFinal.map(row=>[row.id,row]));
+    manifest.wildlifeMotion=wildlifeMotionBaseline.map(start=>{
+      const end=motionById.get(start.id);
+      const displacement=end?Math.hypot(end.end.x-start.start.x,end.end.y-start.start.y,end.end.z-start.start.z):0;
+      return {id:start.id,kind:start.kind,probeDistanceMeters:start.probeDistance,displacementMeters:round(displacement,3),playingWalk:end?.playingWalk||[],animationGroups:end?.animationGroups||[]};
+    });
+    const stalledWildlife=manifest.wildlifeMotion.filter(row=>row.displacementMeters<.20||!row.playingWalk.length);
+    if(wildlifeMotionBaseline.length!==3||wildlifeMotionFinal.length!==3||stalledWildlife.length){
+      manifest.verdict='terrestrial-wildlife-motion-rejected';
+      manifest.failures.push({code:'terrestrial-wildlife-motion-or-walk-clip-failed',expected:3,baseline:wildlifeMotionBaseline.length,final:wildlifeMotionFinal.length,stalled:stalledWildlife,observationWindowMs:3000,minimumDisplacementMeters:.20});
+      saveManifest();
+      throw new Error('La fauna terrestre no ha demostrado desplazamiento real y clip Walk activo en los tres animales: '+JSON.stringify(manifest.wildlifeMotion));
+    }
+    saveManifest();
     const initial=await evaluateWithTimeout(page,()=>{
       const scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||window.__ELSN_FAUNA_CAPTURE_BABYLON__?.EngineStore?.LastCreatedScene||window.BABYLON?.EngineStore?.LastCreatedScene;
       const api=window.__ELSN_TEST__;
