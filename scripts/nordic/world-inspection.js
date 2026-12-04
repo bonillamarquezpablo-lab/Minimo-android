@@ -42,11 +42,14 @@
     for (let p = 0, vertex = 0; p + 2 < positions.length; p += 3, vertex++) {
       const x = Number(positions[p]), y = Number(positions[p + 1]), z = Number(positions[p + 2]);
       if (![x, y, z].every(finite)) return null;
-      let sx = 0, sy = 0, sz = 0, sw = 0, active = 0;
+      let sx = 0, sy = 0, sz = 0, sw = 0, active = 0, weightSum = 0;
       for (let slot = 0; slot < influences; slot++) {
         const jointData = slot < 4 ? indices : extraIndices, weightData = slot < 4 ? weights : extraWeights;
-        const at = vertex * 4 + (slot % 4), weight = Number(weightData && weightData[at] || 0);
-        if (!(weight > 0)) continue;
+        const at = vertex * 4 + (slot % 4);
+        const rawWeight = weightData && weightData[at] != null ? Number(weightData[at]) : 0;
+        if (!finite(rawWeight) || rawWeight < 0) return null;
+        if (rawWeight === 0) continue;
+        const weight = rawWeight; weightSum += weight;
         const joint = Math.floor(Number(jointData && jointData[at])), offset = joint * 16;
         if (!finite(joint) || joint < 0 || offset + 15 >= bones.length) return null;
         sx += weight * (bones[offset] * x + bones[offset + 4] * y + bones[offset + 8] * z + bones[offset + 12]);
@@ -55,9 +58,9 @@
         sw += weight * (bones[offset + 3] * x + bones[offset + 7] * y + bones[offset + 11] * z + bones[offset + 15]);
         active++;
       }
-      if (!active) continue;
-      if (!finite(sw) || Math.abs(sw) < 1e-10) return null;
-      const px = sx / sw, py = sy / sw, pz = sz / sw;
+      if (!active || !finite(weightSum) || Math.abs(weightSum - 1) > 0.015) return null;
+      if (!finite(sw) || Math.abs(sw - 1) > 0.015) return null;
+      const px = sx, py = sy, pz = sz;
       const worldW = wm[3] * px + wm[7] * py + wm[11] * pz + wm[15];
       const invW = finite(worldW) && Math.abs(worldW) > 1e-10 ? 1 / worldW : 1;
       const point = {
@@ -225,7 +228,7 @@
         hasFlightRig:isBird?!!(flightRig&&flightRig.complete):null,
         hasFinitePosition:!!position&&[position.x,position.y,position.z].every(finite),
         hasVisibleGeometry:visibleMeshes.length>0,hasFiniteBounds:!!aggregateBounds,
-        plausibleBounds:isBird?!!size&&size.y>=.08&&maxExtent>=.1&&maxExtent<=1.0:!!size&&size.y>=.2&&maxExtent<=8
+        plausibleBounds:isBird?!!size&&size.y>=.08&&maxExtent>=.1&&maxExtent<=1.35:!!size&&size.y>=.2&&maxExtent<=8
       };
       result.meshes=meshBounds.slice(0,80).map(({mesh,bounds})=>({
         name:String(mesh.name||mesh.id||'unnamed-mesh'),

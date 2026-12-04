@@ -19,8 +19,8 @@ assert.ok(html.includes("Math.atan2(Math.sin(target-localMapHeading),Math.cos(ta
   "Heading smoothing must interpolate across the shortest angular path at the yaw wrap boundary.");
 assert.ok(html.includes("const blend=1-Math.exp(-elapsed/.075)"),
   "Heading smoothing must use frame-rate-independent exponential interpolation.");
-assert.ok(html.includes("mapClock+=dt;const mapRefreshInterval=document.body.classList.contains('map-open')?.42:.05"),
-  "The local minimap must refresh at 20 Hz while the expanded world map keeps its lower refresh rate.");
+assert.ok(html.includes("mapClock+=dt;const mapRefreshInterval=document.body.classList.contains('map-open') ? .42 : (isTouchDevice ? .10 : .066)"),
+  "The local minimap must use a bounded 10 Hz touch / 15 Hz desktop refresh while the expanded world map keeps its lower refresh rate.");
 assert.ok(html.includes("mg.translate(cx,cy);mg.rotate(heading-Math.PI);mg.translate(-cx,-cy);"),
   "The local minimap must rotate its world around a fixed player marker.");
 assert.ok(html.includes("mg.save();mg.translate(cx,cy);mg.shadowColor="),

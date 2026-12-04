@@ -22,9 +22,11 @@ assert.ok(!build.includes("En esta fase:") && !build.includes(".elsn-sp-grid") &
   'The loading screen must not reintroduce overlapping text or boxed phase cards.');
 assert.ok(smoke.includes("loading-screen-layout.png") && smoke.includes("#elsnStartupProgressPanel .elsn-sp-content") && smoke.includes("loadingScreenLayoutCapture"),
   'The real-player startup smoke must preserve a rendered screenshot of the loading HUD for visual review.');
-assert.ok(build.includes("await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));") &&
+assert.ok(build.includes("await yieldStartupFrame();await yieldStartupFrame();") &&
+  build.includes("const yieldStartupFrame=()=>new Promise(resolve=>{") &&
+  build.includes("timer=setTimeout(()=>{if(rafId&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(rafId);finish();},50)") &&
   build.includes("Yield once before synchronous world construction"),
-  'The browser must paint the 40% world-building milestone before synchronous scene generation starts.');
+  'The browser must paint the 40% world-building milestone and use bounded frame yields before synchronous scene generation starts.');
 
 assert.ok(build.includes('BABYLON_VERSION = "9.35.0"'));
 assert.ok(build.includes('r"7\\.54\\.3"'),'Fallback mirrors must be normalized to the bundled Babylon version.');
@@ -69,7 +71,7 @@ assert.ok(build.includes('npcStartupPromise=startNpcHumanModels();'),'Protagonis
 assert.ok(build.includes('async function prepareAmbientSmokePuffs()') && build.includes("await prepareAmbientSmokePuffs();"),'All existing ambient smoke pools must be prepared before releasing the loading screen.');
 assert.ok(build.includes('habitableAuditAccumulator=0') && build.includes('const initialHabitableAuditStartedAt=performance.now();'), 'The initial building integrity audit must run before the loading screen closes.');
 assert.ok(build.includes("recordStartupTask('Auditoría inicial de asentamientos'"), 'The initial audit work must be included in startup timing and diagnostics.');
-assert.ok(build.includes('await new Promise(resolve=>requestAnimationFrame(()=>resolve()))'),'Ambient smoke pool creation must yield between small batches to avoid a long task.');
+assert.ok(build.includes('if((index+1)%2===0&&index+1<smokeEmitters.length)await yieldStartupFrame();'),'Ambient smoke pool creation must yield between small batches with a bounded frame wait to avoid a long task.');
 assert.ok(build.includes('isMobilePeakMemorySensitive=!!(isIOSDevice'),'Memory-sensitive scheduling must be selected independently of the Quality/Performance profile.');
 assert.ok(!build.includes('qualityDpr=isMobilePeakMemorySensitive'),'The memory policy must not lower the selected graphics profile or render scale.');
 

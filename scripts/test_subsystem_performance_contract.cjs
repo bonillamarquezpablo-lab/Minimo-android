@@ -14,6 +14,48 @@ assert.ok(builder.includes('map_clock_pattern = r"let last=performance\\.now\\(\
   builder.includes('map_clock_replacement = "let last=performance.now(),mapClock=0,progressClock=0,fpsHudTime=0,fpsHudFrames=0;') &&
   builder.includes('lastMapDrawMs=0,mapDrawMaxMs=0,mapDrawSampleCount=0'),
   'Minimap profiling must initialize its timing telemetry without inserting a frame limiter.');
+assert.match(gameHtml,/const mapRefreshInterval=document\.body\.classList\.contains\('map-open'\)\s*\?\s*\.42\s*:\s*\(isTouchDevice\s*\?\s*\.10\s*:\s*\.066\);/,
+  'Collapsed minimap redraw must run at 10 Hz on touch and 15 Hz on desktop rather than rebuilding the canvas at 20 Hz.');
+const nearestResourceStart=gameHtml.indexOf('function nearestResource(){');
+const nearestResourceEnd=gameHtml.indexOf('\n function nearEnemies()',nearestResourceStart);
+const nearestResourceSource=nearestResourceStart>=0&&nearestResourceEnd>nearestResourceStart?gameHtml.slice(nearestResourceStart,nearestResourceEnd):'';
+assert.ok(nearestResourceSource.includes("if(collisionGrid&&typeof collisionCellKey==='function'") &&
+  nearestResourceSource.includes('const stamp=++collisionQueryStamp;') &&
+  nearestResourceSource.includes("if(entry.kind!=='tree'&&entry.kind!=='rock')continue;") &&
+  nearestResourceSource.includes('const x0=Math.floor((px-5)/COLLISION_CELL_SIZE)') &&
+  nearestResourceSource.includes('distanceSquared<bestDistanceSquared'),
+  'Resource interaction must query only nearby spatial-hash cells, preserve the 5 m radius and use squared distances.');
+const grassPlacementStart=gameHtml.indexOf('function grassPlacementBlocked(x,z){');
+const grassPlacementEnd=gameHtml.indexOf('for(let islandIndex=0;islandIndex<land.length;islandIndex++){',grassPlacementStart);
+const grassPlacementSource=grassPlacementStart>=0&&grassPlacementEnd>grassPlacementStart?gameHtml.slice(grassPlacementStart,grassPlacementEnd):'';
+assert.ok(gameHtml.includes("addGrassPlacement('trail',segment,") &&
+  gameHtml.includes("addGrassPlacement('settlement',point,") &&
+  grassPlacementSource.includes("entry.kind==='trail'") &&
+  grassPlacementSource.includes("entry.kind==='settlement'") &&
+  !grassPlacementSource.includes('isVegetationTrailClearance(x,z,1.35)') &&
+  !grassPlacementSource.includes('settlements.some('),
+  'Grass placement must use the existing spatial grid for trail and settlement clearances without rescanning every path or settlement for each candidate.');
+const grassGroundStart=gameHtml.indexOf('const grassGroundSample=(x,z)=>{');
+const grassGroundEnd=gameHtml.indexOf('const tryPlaceGrass=',grassGroundStart);
+const grassGroundSource=grassGroundStart>=0&&grassGroundEnd>grassGroundStart?gameHtml.slice(grassGroundStart,grassGroundEnd):'';
+assert.ok(grassGroundSource.includes('slopeX*slopeX+slopeZ*slopeZ>.82*.82') &&
+  grassGroundSource.includes('surfaceSlopeX*surfaceSlopeX+surfaceSlopeZ*surfaceSlopeZ>.82*.82') &&
+  !grassGroundSource.includes('Math.hypot(') &&
+  !grassPlacementSource.includes('Math.hypot('),
+  'Grass candidate validation must use squared distances for slope and obstacle radii instead of repeated square roots.');
+
+assert.ok(gameHtml.includes('activeBeachIslandScanAt=-Infinity') &&
+  gameHtml.includes('now-activeBeachIslandScanAt<100&&moveX*moveX+moveZ*moveZ<4') &&
+  gameHtml.includes('bestRatioSquared>boundary*boundary'),
+  'Active coast selection must reuse its spatial result between nearby frames and still rescan on movement, time or ship/land transitions.');
+assert.ok(gameHtml.includes('activeBeachIslandNearestIndex=-1,activeBeachIslandNearestRatioSquared=Infinity') &&
+  gameHtml.includes('activeBeachIslandNearestIndex=nextIndex;') &&
+  builder.includes('grass_current_island_marker') &&
+  builder.includes('syncActiveBeachIsland();') &&
+  builder.includes('const grassIslandLimitSquared=onShip?4:1.1881;') &&
+  builder.includes('activeBeachIslandNearestRatioSquared<=grassIslandLimitSquared?activeBeachIslandNearestIndex:-1') &&
+  !builder.includes('grass_stream_marker ='),
+  'Grass visibility must reuse the cached nearest island while preserving the 2-radius ship approach preload without a second full island scan.');
 
 for(const marker of [
   'worldPhaseTimingStats=Object.create(null)',
