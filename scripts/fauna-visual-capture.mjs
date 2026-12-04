@@ -255,6 +255,12 @@ async function main() {
       const actors=(scene.transformNodes||[]).filter(node=>
         (/^WildlifeActor_(?:deer|stag|wolf)_\d+$/.test(String(node?.name||''))||/^RealSeagullActor_\d+$/.test(String(node?.name||'')))&&!node.isDisposed?.()
       );
+      // Pin every faunal root before measuring bounds. The pin freezes translation/yaw,
+      // not the AnimationGroups, so the same running skeletal clips remain observable.
+      const captureControl=window.__ELSN_FAUNA_CAPTURE_CONTROL__;
+      const capturePinResults=actors.map(root=>({id:String(root.name||''),pinned:!!captureControl?.setPinned?.(String(root.name||''),true)}));
+      const failedPins=capturePinResults.filter(item=>!item.pinned);
+      if(failedPins.length)throw new Error('No se pudieron fijar los actores de fauna para medir/capturar: '+JSON.stringify(failedPins));
       const fauna=actors.map(root=>{
         const isBird=/^RealSeagullActor_\d+$/.test(String(root?.name||''));
         root.computeWorldMatrix?.(true);
@@ -376,6 +382,13 @@ async function main() {
           };
         });
         const position=root.getAbsolutePosition?.()||root.position;
+        // Las cinco gaviotas comparten una AABB local calculada sobre nueve fases del
+        // clip Fly; no se usan cajas dependientes del instante en que se inspeccionó cada rig.
+        const canonicalLocalBounds=isBird?captureControl?.getBounds?.(String(root.name||'')):null;
+        if(canonicalLocalBounds&&position){
+          min={x:position.x+canonicalLocalBounds.min.x,y:position.y+canonicalLocalBounds.min.y,z:position.z+canonicalLocalBounds.min.z};
+          max={x:position.x+canonicalLocalBounds.max.x,y:position.y+canonicalLocalBounds.max.y,z:position.z+canonicalLocalBounds.max.z};
+        }
         const validBounds=Number.isFinite(min.x)&&Number.isFinite(max.x);
         const dimensions=validBounds?{width:number(max.x-min.x),height:number(max.y-min.y),depth:number(max.z-min.z)}:null;
         const kind=isBird?'gull':(String(root.name).split('_')[1]||'unknown');
@@ -665,6 +678,25 @@ async function main() {
         const view=await evaluateWithTimeout(page,async({animalId,angleDegrees,measuredBounds,initialPosition})=>{
           const api=window.__ELSN_TEST__,scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||window.BABYLON?.EngineStore?.LastCreatedScene;
           const number=value=>Number.isFinite(Number(value))?Number(Number(value).toFixed(4)):null;
+          const renderFrameWaits=[];
+          const waitForRenderFrames=(requiredFrames=2,timeoutMs=900)=>new Promise(resolve=>{
+            let frames=0,settled=false,rafId=0,timerId=0;
+            const finish=reason=>{
+              if(settled)return;settled=true;
+              if(timerId)clearTimeout(timerId);
+              if(rafId&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(rafId);
+              resolve({frames,requiredFrames,reason});
+            };
+            const next=()=>{
+              rafId=0;frames++;
+              if(frames>=requiredFrames){finish('animation-frame');return;}
+              if(typeof requestAnimationFrame==='function')rafId=requestAnimationFrame(next);
+              else finish('raf-unavailable');
+            };
+            if(typeof requestAnimationFrame==='function')rafId=requestAnimationFrame(next);
+            else {timerId=setTimeout(()=>finish('timer-fallback-no-raf'),0);return;}
+            timerId=setTimeout(()=>finish('timer-fallback'),timeoutMs);
+          });
           const ancestorsContain=(node,root)=>{let current=node,depth=0;while(current&&depth++<48){if(current===root)return true;current=current.parent;}return false;};
           const root=scene?.getTransformNodeByName?.(animalId);
           if(!scene||!root)throw new Error('No se encuentra la escena o el actor de fauna para capturar: '+animalId+' · api='+!!api);
@@ -684,21 +716,19 @@ async function main() {
           // cannot rotate its torso outside the stale startup AABB.
           const initial=initialPosition&&[initialPosition.x,initialPosition.y,initialPosition.z].every(Number.isFinite)
             ?initialPosition:liveActorPosition;
-          const flightEnvelope=Math.max(.34,Math.max(width,depth,height)*.60);
-          const horizontalEnvelope=Math.max(
-            Math.abs(min.x-initial.x),Math.abs(max.x-initial.x),
-            Math.abs(min.z-initial.z),Math.abs(max.z-initial.z)
-          )+Math.max(.12,Math.max(width,depth)*.10);
-          const liveBounds=isBird?{
-            min:{x:liveActorPosition.x-flightEnvelope,y:liveActorPosition.y-flightEnvelope,z:liveActorPosition.z-flightEnvelope},
-            max:{x:liveActorPosition.x+flightEnvelope,y:liveActorPosition.y+flightEnvelope,z:liveActorPosition.z+flightEnvelope}
-          }:{
-            min:{x:liveActorPosition.x-horizontalEnvelope,y:liveActorPosition.y+(min.y-initial.y)-.10,z:liveActorPosition.z-horizontalEnvelope},
-            max:{x:liveActorPosition.x+horizontalEnvelope,y:liveActorPosition.y+(max.y-initial.y)+.10,z:liveActorPosition.z+horizontalEnvelope}
+          // El actor está inmovilizado durante la captura. Trasladamos su AABB medida
+          // por el desplazamiento real del pivote, sin sustituirla por una esfera/cubo
+          // arbitrario ni sobredimensionar el volumen de las cinco gaviotas.
+          const actorDelta={x:liveActorPosition.x-initial.x,y:liveActorPosition.y-initial.y,z:liveActorPosition.z-initial.z};
+          const liveBounds={
+            min:{x:min.x+actorDelta.x,y:min.y+actorDelta.y,z:min.z+actorDelta.z},
+            max:{x:max.x+actorDelta.x,y:max.y+actorDelta.y,z:max.z+actorDelta.z}
           };
-          const target=isBird
-            ?{x:liveActorPosition.x,y:liveActorPosition.y,z:liveActorPosition.z}
-            :{x:liveActorPosition.x,y:liveActorPosition.y+((min.y+max.y)/2-initial.y),z:liveActorPosition.z};
+          const target={
+            x:(liveBounds.min.x+liveBounds.max.x)*.5,
+            y:(liveBounds.min.y+liveBounds.max.y)*.5,
+            z:(liveBounds.min.z+liveBounds.max.z)*.5
+          };
           const boundsMin=liveBounds.min,boundsMax=liveBounds.max;
           const radius=Math.max(isBird?1.15:2.8,width*1.8,depth*1.8,height*2.0);
           const yaw=Number(root.rotation?.y)||0;
@@ -760,7 +790,7 @@ async function main() {
             // show the player's camera while a readback of the unused temporary camera passes.
             scene.activeCameras=[];
             scene.activeCamera=temporaryCamera;
-            await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+            renderFrameWaits.push(await waitForRenderFrames(2,900));
             const cameraOwnsRender=()=>scene.activeCamera===temporaryCamera&&
               (!Array.isArray(scene.activeCameras)||scene.activeCameras.length===0);
             if(!cameraOwnsRender())throw new Error('Babylon no está renderizando con la cámara temporal del animal: '+JSON.stringify({
@@ -885,7 +915,7 @@ async function main() {
                 playing.forEach(entry=>entry.group.stop());
                 savedMeshes.forEach(entry=>{entry.mesh.skeleton=null;entry.mesh.numBoneInfluencers=0;entry.mesh.computeBonesUsingShaders=false;});
                 scene.render();
-                await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+                renderFrameWaits.push(await waitForRenderFrames(2,900));
                 bindPosePng=api?.captureCanvas?api.captureCanvas():canvas?.toDataURL('image/png')||null;
               }finally{
                 savedMeshes.forEach(entry=>{entry.mesh.skeleton=entry.skeleton;entry.mesh.numBoneInfluencers=entry.influencers;entry.mesh.computeBonesUsingShaders=entry.shader;});
@@ -914,7 +944,7 @@ async function main() {
               // additional full SwiftShader frame solely for cleanup on every one of four views.
             }
           }
-          return {camera,readback,cameraVerified,target,position:(()=>{const p=root.getAbsolutePosition?.()||root.position;return p?{x:Number(p.x),y:Number(p.y),z:Number(p.z)}:null;})(),png,imageIntegrity,captureDiagnostics:window.__ELSN_FAUNA_FAILED_CAPTURE__?.animalId===animalId?window.__ELSN_FAUNA_FAILED_CAPTURE__:null,bindPosePng};
+          return {camera,readback,cameraVerified,target,position:(()=>{const p=root.getAbsolutePosition?.()||root.position;return p?{x:Number(p.x),y:Number(p.y),z:Number(p.z)}:null;})(),png,imageIntegrity,renderFrameWaits,captureDiagnostics:window.__ELSN_FAUNA_FAILED_CAPTURE__?.animalId===animalId?window.__ELSN_FAUNA_FAILED_CAPTURE__:null,bindPosePng};
         },{animalId:animal.id,angleDegrees:angle.degrees,measuredBounds:animal.bounds,initialPosition:animal.position},
         'view '+animal.id+'/'+angle.id,FAUNA_PAGE_EVALUATE_TIMEOUT_MS);
         const match=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(view.png||'');
