@@ -382,12 +382,12 @@ async function main() {
           };
         });
         const position=root.getAbsolutePosition?.()||root.position;
-        // Las cinco gaviotas comparten una AABB local calculada sobre nueve fases del
-        // clip Fly; no se usan cajas dependientes del instante en que se inspeccionó cada rig.
-        const canonicalLocalBounds=isBird?captureControl?.getBounds?.(String(root.name||'')):null;
-        if(canonicalLocalBounds&&position){
-          min={x:position.x+canonicalLocalBounds.min.x,y:position.y+canonicalLocalBounds.min.y,z:position.z+canonicalLocalBounds.min.z};
-          max={x:position.x+canonicalLocalBounds.max.x,y:position.y+canonicalLocalBounds.max.y,z:position.z+canonicalLocalBounds.max.z};
+        // Las cinco gaviotas comparten una AABB mundial transformada desde la
+        // envolvente de nueve fases del clip Fly, incluida la orientación real del pivote.
+        const canonicalWorldBounds=isBird?captureControl?.getBounds?.(String(root.name||'')):null;
+        if(canonicalWorldBounds){
+          min={...canonicalWorldBounds.min};
+          max={...canonicalWorldBounds.max};
         }
         const validBounds=Number.isFinite(min.x)&&Number.isFinite(max.x);
         const dimensions=validBounds?{width:number(max.x-min.x),height:number(max.y-min.y),depth:number(max.z-min.z)}:null;
@@ -678,6 +678,7 @@ async function main() {
         const view=await evaluateWithTimeout(page,async({animalId,angleDegrees,measuredBounds,initialPosition})=>{
           const api=window.__ELSN_TEST__,scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||window.BABYLON?.EngineStore?.LastCreatedScene;
           const number=value=>Number.isFinite(Number(value))?Number(Number(value).toFixed(4)):null;
+          const ancestorsContain=(node,root)=>{let current=node,depth=0;while(current&&depth++<48){if(current===root)return true;current=current.parent;}return false;};
           const renderFrameWaits=[];
           const waitForRenderFrames=(requiredFrames=2,timeoutMs=900)=>new Promise(resolve=>{
             let frames=0,settled=false,rafId=0,timerId=0;
@@ -697,7 +698,6 @@ async function main() {
             else {timerId=setTimeout(()=>finish('timer-fallback-no-raf'),0);return;}
             timerId=setTimeout(()=>finish('timer-fallback'),timeoutMs);
           });
-          const ancestorsContain=(node,root)=>{let current=node,depth=0;while(current&&depth++<48){if(current===root)return true;current=current.parent;}return false;};
           const root=scene?.getTransformNodeByName?.(animalId);
           if(!scene||!root)throw new Error('No se encuentra la escena o el actor de fauna para capturar: '+animalId+' · api='+!!api);
           root.computeWorldMatrix?.(true);
