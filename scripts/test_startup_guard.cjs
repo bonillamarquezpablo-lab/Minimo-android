@@ -6,6 +6,9 @@ const builder=fs.readFileSync('scripts/build_site.py','utf8');
 const sw=fs.readFileSync('sw.js','utf8');
 const qualityLab=fs.readFileSync('scripts/quality-render-lab.js','utf8');
 const startupSmoke=fs.readFileSync('scripts/player-startup-smoke.mjs','utf8');
+assert.ok(builder.includes("const yieldStartupFrame=()=>new Promise(resolve=>{") &&
+  builder.includes("timer=setTimeout(()=>{if(rafId&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(rafId);finish();},50);try{if(typeof requestAnimationFrame==='function')rafId=requestAnimationFrame(finish);}catch(_){finish();}"),
+  'Cada cesión del hilo durante el arranque debe resolver por RAF o por watchdog de 50 ms, incluso si programar RAF lanza una excepción.');
 
 assert.ok(qualityLab.includes('const FRAME_WATCHDOG_MS=BENCHMARK_MS+2000') &&
   qualityLab.includes("finish('raf-timeout')") &&
