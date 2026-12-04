@@ -6903,9 +6903,13 @@ function getWorldPhaseTimingSnapshot(){
     return true;
    }
   };"""
-    if runtime_source.count(fauna_pin_api_marker) != 1:
-        raise SystemExit("No se encontró exactamente la API de captura aislada de fauna para ampliar el pinning terrestre.")
-    runtime_source = runtime_source.replace(fauna_pin_api_marker, fauna_pin_api_replacement, 1)
+    if runtime_source.count(fauna_pin_api_marker) == 1:
+        runtime_source = runtime_source.replace(fauna_pin_api_marker, fauna_pin_api_replacement, 1)
+    elif not (
+        "const findCaptureActor=actorId=>[...ambientFauna,...ambientBirds].find(entry=>" in runtime_source and
+        "actor.capturePinned=pinned===true;return true;" in runtime_source
+    ):
+        raise SystemExit("El runtime no contiene ni la API heredada ni la API nueva de captura aislada para fauna terrestre y gaviotas.")
 
     wildlife_capture_pin_marker = "    if(!homeIsland||!root)continue;"
     wildlife_capture_pin_replacement = wildlife_capture_pin_marker + "\n    if(animal.capturePinned===true)continue;"
