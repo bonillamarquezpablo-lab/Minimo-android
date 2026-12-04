@@ -38,7 +38,9 @@ assert.ok(buildSite.includes('garrison_route_relocation_marker') &&
   buildSite.includes('if(!npcTestRouteStartCanMove(candidate,plan))continue;') &&
   buildSite.includes('const garrisonRouteStartRecovery=testModeEnabled?repairBlockedIslandGarrisonStarts():') &&
   buildSite.includes('repairBlockedIslandGarrisonStarts(index)') &&
+  buildSite.includes('route_prepare_marker =') &&
   buildSite.includes('const routeStartRecovery=repairBlockedIslandGarrisonStarts(index)') &&
+  buildSite.includes('startRecovery:routeStartRecovery') &&
   buildSite.includes('maxPlanCandidates=Number.isInteger(targetIslandIndex)?192:24') &&
   buildSite.includes('if(!npcTestRouteStartCanMove(start,plan)){') &&
   buildSite.includes('result.alreadyNavigable++') &&
