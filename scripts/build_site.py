@@ -3665,6 +3665,80 @@ function updateWildlife(dt){
         raise SystemExit("No se encontró exactamente una salida del runtime para conectar los diálogos NPC.")
     html = html.replace(dialogue_bridge_marker, dialogue_bridge_code + chr(10) + dialogue_bridge_marker, 1)
 
+    performance_snapshot_marker = " window.copyGameHealthDebug=()=>{"
+    performance_snapshot_code = r"""
+ // Lightweight performance telemetry: skips the expensive world/NPC/animation health scan.
+ window.getGamePerformanceSnapshot=()=>{
+  const values=Array.from(fpsFrameSamples.subarray(0,Math.min(fpsFrameSampleCount,fpsFrameSamples.length))).filter(Number.isFinite).sort((a,b)=>a-b);
+  const at=p=>values.length?Number(values[Math.min(values.length-1,Math.floor((values.length-1)*p))].toFixed(2)):null;
+  const average=values.length?Number((values.reduce((sum,value)=>sum+value,0)/values.length).toFixed(2)):null;
+  const activeMeshes=scene&&scene._activeMeshes?Number(scene._activeMeshes.length)||0:null;
+  const gpuFrame=typeof gpuTimerQueryAutoEnabled!=='undefined'&&gpuTimerQueryAutoEnabled&&typeof safePerfCounterValue==='function'
+   ?safePerfCounterValue(engineInstrumentation&&engineInstrumentation.gpuFrameTimeCounter,1e6):null;
+  const gpuStatus=typeof profileDiagnosticsEnabled==='undefined'?'unavailable':
+   (!profileDiagnosticsEnabled?'disabled':(!gpuTimerQueryExtensionName?'unsupported':
+    (engineInstrumentation&&engineInstrumentation.gpuFrameTimeCounter?'supported':'extension-present-counter-unavailable')));
+  const playerPosition=player&&player.root&&player.root.position;
+  const runtime={
+   fps:Math.round(engine&&typeof engine.getFps==='function'?engine.getFps():0),
+   performanceAssessment:{targetFps:Number(targetFrameRate)||60},
+   frameTimingMs:{samples:values.length,average,p50:at(.50),p95:at(.95),p99:at(.99),max:values.length?Number(values[values.length-1].toFixed(2)):null},
+   preWorldMaintenanceMs:typeof lastPreWorldMaintenanceMs==='number'?Number(lastPreWorldMaintenanceMs.toFixed(3)):null,
+   preWorldMaintenanceTimings:typeof getFrameMaintenanceTimingSnapshot==='function'?getFrameMaintenanceTimingSnapshot():null,
+   worldPhaseTimings:typeof getWorldPhaseTimingSnapshot==='function'?getWorldPhaseTimingSnapshot():null,
+   worldUpdateMs:typeof lastWorldUpdateMs==='number'?Number(lastWorldUpdateMs.toFixed(2)):null,
+   renderCpuMs:typeof lastRenderCpuMs==='number'?Number(lastRenderCpuMs.toFixed(2)):null,
+   engineGpuFrameMs:gpuFrame,gpuTimerQueryStatus:gpuStatus,
+   gpuTimerQueryExtension:typeof gpuTimerQueryExtensionName!=='undefined'?gpuTimerQueryExtensionName:null,
+   profileDiagnosticsEnabled:typeof profileDiagnosticsEnabled!=='undefined'&&profileDiagnosticsEnabled===true,
+   gpuDeviceTelemetry:typeof gpuDeviceTelemetry!=='undefined'?gpuDeviceTelemetry:null,
+   gpuContextLifecycle:typeof gpuContextLifecycle!=='undefined'?gpuContextLifecycle:null,
+   sceneFrameMs:typeof sceneInstrumentation!=='undefined'?safePerfCounterValue(sceneInstrumentation&&sceneInstrumentation.frameTimeCounter):null,
+   sceneRenderMs:typeof sceneInstrumentation!=='undefined'?safePerfCounterValue(sceneInstrumentation&&sceneInstrumentation.renderTimeCounter):null,
+   activeMeshesEvaluationMs:typeof sceneInstrumentation!=='undefined'?safePerfCounterValue(sceneInstrumentation&&sceneInstrumentation.activeMeshesEvaluationTimeCounter):null,
+   renderTargetsMs:typeof sceneInstrumentation!=='undefined'?safePerfCounterValue(sceneInstrumentation&&sceneInstrumentation.renderTargetsRenderTimeCounter):null,
+   cameraRenderMs:typeof sceneInstrumentation!=='undefined'?safePerfCounterValue(sceneInstrumentation&&sceneInstrumentation.cameraRenderTimeCounter):null,
+   shaderCompilationMs:typeof engineInstrumentation!=='undefined'?safePerfCounterValue(engineInstrumentation&&engineInstrumentation.shaderCompilationTimeCounter):null,
+   drawCalls:Number(engine&&engine._drawCalls&&engine._drawCalls.current)||0,
+   activeMeshes,meshCount:scene&&Array.isArray(scene.meshes)?scene.meshes.length:null,
+   totalVertices:null,activeIndices:null,activeBones:null,
+   renderWidth:engine&&typeof engine.getRenderWidth==='function'?engine.getRenderWidth():null,
+   renderHeight:engine&&typeof engine.getRenderHeight==='function'?engine.getRenderHeight():null,
+   renderDpr:typeof qualityDprCurrent==='number'?Number(qualityDprCurrent.toFixed(2)):null,
+   graphicsProfile:typeof activeGraphicsProfile==='string'?activeGraphicsProfile:null,
+   engineBackend:typeof graphicsVersion==='string'&&graphicsVersion.includes('WebGL 2')?'WebGL2':'WebGL',
+   gpuRenderer:typeof graphicsRenderer==='string'?graphicsRenderer:null,
+   gpuVendor:typeof graphicsVendor==='string'?graphicsVendor:null,
+   waterUpdateMs:typeof waterLastUpdateMs==='number'?Number(waterLastUpdateMs.toFixed(2)):null,
+   waterNormalMs:typeof waterLastNormalMs==='number'?Number(waterLastNormalMs.toFixed(2)):null,
+   waterReflectionMeshes:typeof nordicWaterMirror!=='undefined'&&nordicWaterMirror&&Array.isArray(nordicWaterMirror.renderList)?nordicWaterMirror.renderList.length:null,
+   waterReflectionRefreshRate:typeof nordicWaterMirror!=='undefined'&&nordicWaterMirror?Number(nordicWaterMirror.refreshRate)||null:null,
+   grassInstances:typeof grassInstanceCount==='number'?grassInstanceCount:null,
+   grassBatches:typeof grassBatchCount==='number'?grassBatchCount:null,
+   activeWorldShadowCasters:typeof managedActiveWorldShadowCount==='number'?managedActiveWorldShadowCount:null,
+   mapDrawMs:typeof lastMapDrawMs==='number'?Number(lastMapDrawMs.toFixed(3)):null,
+   mapDrawMaxMs:typeof mapDrawMaxMs==='number'?Number(mapDrawMaxMs.toFixed(3)):null,
+   mapDrawSampleCount:typeof mapDrawSampleCount==='number'?mapDrawSampleCount:null,
+   habitableAuditMs:typeof habitableAuditLastMs==='number'?Number(habitableAuditLastMs.toFixed(3)):null,
+   habitableAuditMaxMs:typeof habitableAuditMaxMs==='number'?Number(habitableAuditMaxMs.toFixed(3)):null,
+   habitableAuditCount:typeof habitableAuditCount==='number'?habitableAuditCount:null
+  };
+  return {
+   gameStarted:!!gameStarted,
+   worldUpdatePhase:typeof worldUpdatePhase==='string'?worldUpdatePhase:null,
+   worldUpdateCount:Number(worldUpdateCount)||0,
+   lastWorldUpdateFailure:typeof lastWorldUpdateFailure==='string'?lastWorldUpdateFailure:null,
+   player:playerPosition?{position:{x:playerPosition.x,y:playerPosition.y,z:playerPosition.z}}:null,
+   fps:runtime.fps,runtime
+  };
+ };
+"""
+    if html.count(performance_snapshot_marker) != 1:
+        raise SystemExit("No se encontró exactamente una salida para instalar la telemetría ligera de rendimiento.")
+    if "window.getGamePerformanceSnapshot=()=>" in html:
+        raise SystemExit("La API ligera de rendimiento ya está instalada en el HTML fuente.")
+    html = html.replace(performance_snapshot_marker, performance_snapshot_code + chr(10) + performance_snapshot_marker, 1)
+
     dialogue_style_tag = '<link rel="stylesheet" href="./scripts/npc-dialogue.css">'
     if dialogue_style_tag not in html:
         if "</head>" not in html:
@@ -3690,25 +3764,25 @@ function updateWildlife(dt){
 
     # Release candidate 0.6.352: execute Babylon and its GLTF importer from native same-origin script URLs.
     if game_version != "0.6.274":
-        raise SystemExit(f"Se esperaba la base 0.6.274 para construir la candidata 0.6.372; se encontró {game_version}.")
+        raise SystemExit(f"Se esperaba la base 0.6.274 para construir la candidata 0.6.373; se encontró {game_version}.")
     version_meta_pattern = r'(<meta\s+name=["\']el-sin-nombre-build["\']\s+content=["\'])0\.6\.274(["\'])'
-    html, version_meta_count = re.subn(version_meta_pattern, r'\g<1>0.6.372\2', html, count=1, flags=re.IGNORECASE)
+    html, version_meta_count = re.subn(version_meta_pattern, r'\g<1>0.6.373\2', html, count=1, flags=re.IGNORECASE)
     if version_meta_count != 1:
-        raise SystemExit("No se pudo actualizar de forma única la versión del juego a 0.6.372.")
-    html = html.replace("0.6.274", "0.6.372")
+        raise SystemExit("No se pudo actualizar de forma única la versión del juego a 0.6.373.")
+    html = html.replace("0.6.274", "0.6.373")
     if "0.6.274" in html:
         raise SystemExit("Quedan referencias de versión 0.6.274 en el HTML generado.")
     # The source may already carry the new game version or a newer diagnostic
     # report version. Normalize the unique build marker instead of assuming the
     # inline diagnostics are still at reportVersion 11.
     diagnostic_build_pattern = r"reportVersion:'\d+',build:'[^']+'"
-    diagnostic_build_replacement = "reportVersion:'76',build:'0.6.372'"
+    diagnostic_build_replacement = "reportVersion:'77',build:'0.6.373'"
     html, diagnostic_build_count = re.subn(
         diagnostic_build_pattern, diagnostic_build_replacement, html, count=1
     )
     if diagnostic_build_count != 1:
-        raise SystemExit("No se encontró exactamente una identificación de compilación 0.6.372 para normalizar.")
-    game_version = "0.6.372"
+        raise SystemExit("No se encontró exactamente una identificación de compilación 0.6.373 para normalizar.")
+    game_version = "0.6.373"
     USER_AGENT = f"EL-SIN-NOMBRE-WebBuild/{game_version} (+https://github.com/bonillamarquezpablo-lab/Minimo-android)"
 
     # 0.6.300 unified graphics: native Babylon adaptive scaling, high-detail flagship assets and a stable Performance profile.
