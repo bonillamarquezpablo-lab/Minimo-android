@@ -177,7 +177,7 @@ async function runPhysicalNpcRoute(page, island) {
       : { accepted: false, reason: 'API de locomoción no disponible.' };
   }, island.index);
   if (!started?.accepted || !started.routeId) {
-    return { islandIndex: island.index, island: island.name, accepted: false, status: 'unavailable', actualIslandIndex: started?.actualIslandIndex ?? null, start: started?.start ?? null, startOnLand: started?.startOnLand ?? null, attempts: Array.isArray(started?.attempts) ? started.attempts : [], reason: started?.reason || 'No se pudo iniciar la ruta física.' };
+    return { islandIndex: island.index, island: island.name, accepted: false, status: 'unavailable', actualIslandIndex: started?.actualIslandIndex ?? null, start: started?.start ?? null, startOnLand: started?.startOnLand ?? null, attempts: Array.isArray(started?.attempts) ? started.attempts : [], startRecovery: started?.startRecovery ?? null, reason: started?.reason || 'No se pudo iniciar la ruta física.' };
   }
   let waitError = null;
   try {
@@ -195,6 +195,7 @@ async function runPhysicalNpcRoute(page, island) {
   return {
     islandIndex: island.index, island: island.name, accepted: true,
     routeId: started.routeId, npcId: started.npcId || status?.npcId || null,
+    startRecovery: started?.startRecovery ?? null,
     status: status?.status || 'unknown',
     traveledMeters: status?.traveledMeters ?? null,
     maxDisplacementMeters: status?.maxDisplacementMeters ?? null,
