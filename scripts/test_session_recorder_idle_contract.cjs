@@ -21,6 +21,14 @@ assert.match(source,/jsHeapGrowthMBPerMinute/,"The report must estimate JavaScri
 assert.match(source,/function queueIdleFinalize\(\)/);
 assert.match(source,/IDLE_FINALIZE_MIN_BUDGET_MS = 16/);
 assert.match(source,/function compactRecoverySample\(sample\)/);
+assert.match(source,/function compactMetricMap\(source, limit\)/,"Emergency reports must retain bounded per-subsystem timing breakdowns.");
+assert.match(source,/preWorldMaintenanceTimings: compactMetricMap\(cpu\.preWorldMaintenanceTimings, 12\)/,"Recovery must retain CPU maintenance hotspot timings.");
+assert.match(source,/worldPhaseTimings: compactMetricMap\(subsystems\.worldPhaseTimings, 16\)/,"Recovery must retain per-phase world timings.");
+assert.match(source,/activeMeshesEvaluationMs: number\(timings\.activeMeshesEvaluationMs\)/,"Recovery must retain Babylon scene evaluation timings.");
+assert.match(source,/timerQueryExtension: text\(gpu\.timerQueryExtension, 48\)/,"Recovery must preserve GPU timer capability details.");
+assert.match(source,/jsHeapLimitBytes: number\(memory\.jsHeapLimitBytes\)/,"Recovery must retain JavaScript heap capacity context.");
+assert.match(source,/npcDialoguePositioningCpu/,"Recovery must retain bounded NPC dialogue performance metrics.");
+
 assert.doesNotMatch(source,/window\.structuredClone\(report\)/);
 assert.match(source,/const MAX_RECOVERY_SAMPLES = 24/);
 assert.match(source,/function writeRecoverySnapshot\(report\)/);
