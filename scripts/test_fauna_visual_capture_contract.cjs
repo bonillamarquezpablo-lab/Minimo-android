@@ -166,9 +166,11 @@ assert.ok(generatedFlightPin>=0&&generatedFlightResume>generatedFlightPin &&
   'El controlador Babylon generado debe fijar solo la trayectoria y la orientación durante la captura; el clip esquelético se actualiza fuera de la barrera.');
 assert.ok(game.includes("if(new URLSearchParams(location.search).get('test')==='1')") &&
   game.includes('window.__ELSN_FAUNA_CAPTURE_CONTROL__={') &&
+  game.includes('const findCaptureActor=actorId=>[...ambientFauna,...ambientBirds].find(entry=>') &&
   game.includes('setPinned(actorId,pinned)') &&
-  game.includes('entry?.real===true&&entry.root?.name===actorId') &&
-  game.includes('bird.capturePinned=pinned===true') &&
+  game.includes('actor.capturePinned=pinned===true;return true;') &&
+  game.includes("if(animal.capturePinned===true){") &&
+  game.includes("playWildlifeAnimation(animal,animal.activeMode||'idle');") &&
   builder.includes('fauna_pin_api_marker') &&
   builder.includes('ambientFauna.find(entry=>entry?.root?.name===actorId)') &&
   builder.includes('animal.capturePinned=pinned===true') &&
