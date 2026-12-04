@@ -6937,12 +6937,13 @@ function getWorldPhaseTimingSnapshot(){
   const probe=Math.min(.0525,distance);
   return tryLandMove(start.x+dx/distance*probe,start.z+dz/distance*probe,.42,start.x,start.z);
  }
- function repairBlockedIslandGarrisonStarts(){
-  const result={checked:0,alreadyNavigable:0,relocated:0,failed:[],moves:[]};
-  const radialFractions=[.18,.22,.26,.30,.34,.38,.42,.46,.50];
-  const angleCount=24,maxPlanCandidates=24;
+ function repairBlockedIslandGarrisonStarts(targetIslandIndex=null){
+  const result={checked:0,alreadyNavigable:0,relocated:0,failed:[],moves:[],targetIslandIndex:Number.isInteger(targetIslandIndex)?targetIslandIndex:null};
+  const radialFractions=[.18,.22,.26,.30,.34,.38,.42,.46,.50,.54,.58,.62,.66];
+  const angleCount=32,maxPlanCandidates=Number.isInteger(targetIslandIndex)?192:24;
   for(const village of villages){
    const islandIndex=Number.isInteger(village.landIndex)?village.landIndex:village.index;
+   if(Number.isInteger(targetIslandIndex)&&islandIndex!==targetIslandIndex)continue;
    const island=land[islandIndex],guards=(village.guards||[]).filter(candidate=>
     candidate.alive&&!candidate.recruited&&!candidate.surrendered&&candidate.parts?.root?.parent===null&&
     Number.isFinite(candidate.parts.root.position?.x)&&Number.isFinite(candidate.parts.root.position?.z));
@@ -6993,6 +6994,10 @@ function getWorldPhaseTimingSnapshot(){
    result.moves.push({islandIndex,npcId:String(guard.parts.name||''),from:start,to:{x:selected.x,z:selected.z},distanceMeters:Number(Math.sqrt(selected.score).toFixed(2)),planner:selected.plan.diagnostics});
   }
   result.completedAt=performance.now();
+  if(Number.isInteger(targetIslandIndex)){
+   const history=window.__ELSN_GARRISON_ROUTE_RECOVERY_HISTORY__||(window.__ELSN_GARRISON_ROUTE_RECOVERY_HISTORY__=[]);
+   history.push(result);
+  }
   return result;
  }
  const garrisonRouteStartRecovery=testModeEnabled?repairBlockedIslandGarrisonStarts():
@@ -7016,6 +7021,32 @@ function getWorldPhaseTimingSnapshot(){
     if runtime_source.count(route_start_marker) != 1:
         raise SystemExit("No se encontró exactamente el punto de validación de la ruta NPC.")
     runtime_source = runtime_source.replace(route_start_marker, route_start_replacement, 1)
+
+    # Revalidate/repair the exact live defender immediately before each island route.
+    # Initial placement checks alone are insufficient: normal guard AI may walk a
+    # defender into a collider during the loading handoff or before patrol observation.
+    route_prepare_marker = """  const village=villages.find(entry=>(Number.isInteger(entry.landIndex)?entry.landIndex:entry.index)===index);
+  const guards=village&&Array.isArray(village.guards)?village.guards.filter(candidate=>candidate.alive&&!candidate.recruited&&!candidate.surrendered&&
+   candidate.parts&&candidate.parts.root&&candidate.parts.root.parent===null):[];"""
+    route_prepare_replacement = """  const village=villages.find(entry=>(Number.isInteger(entry.landIndex)?entry.landIndex:entry.index)===index);
+  const routeStartRecovery=repairBlockedIslandGarrisonStarts(index);
+  const guards=village&&Array.isArray(village.guards)?village.guards.filter(candidate=>candidate.alive&&!candidate.recruited&&!candidate.surrendered&&
+   candidate.parts&&candidate.parts.root&&candidate.parts.root.parent===null):[];"""
+    if runtime_source.count(route_prepare_marker) != 1:
+        raise SystemExit("No se encontró el inicio único de las rutas NPC para revalidar la guarnición en tiempo real.")
+    runtime_source = runtime_source.replace(route_prepare_marker, route_prepare_replacement, 1)
+
+    route_success_marker = """   return {accepted:true,routeId,npcId:route.npcId,islandIndex:index,start,waypoints:route.waypoints,"""
+    route_success_replacement = """   return {accepted:true,routeId,npcId:route.npcId,islandIndex:index,start,waypoints:route.waypoints,startRecovery:routeStartRecovery,"""
+    if runtime_source.count(route_success_marker) != 1:
+        raise SystemExit("No se encontró el resultado único de inicio de la ruta para adjuntar la recuperación.")
+    runtime_source = runtime_source.replace(route_success_marker, route_success_replacement, 1)
+
+    route_failure_marker = """  return {accepted:false,reason:'Ningún defensor de esta isla tiene una ruta de ida y vuelta transitable.',islandIndex:index,attempts};"""
+    route_failure_replacement = """  return {accepted:false,reason:'Ningún defensor de esta isla tiene una ruta de ida y vuelta transitable.',islandIndex:index,attempts,startRecovery:routeStartRecovery};"""
+    if runtime_source.count(route_failure_marker) != 1:
+        raise SystemExit("No se encontró el resultado fallido único de la ruta para adjuntar la recuperación.")
+    runtime_source = runtime_source.replace(route_failure_marker, route_failure_replacement, 1)
 
 
     # 0.6.372: turn monolithic startup work into frame-budgeted slices without
