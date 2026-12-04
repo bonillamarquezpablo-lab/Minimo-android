@@ -55,7 +55,8 @@ assert.match(release, /node scripts\/fauna-visual-capture\.mjs/);
 assert.match(release, /Preserve fauna visual acceptance evidence/);
 assert.match(release, /artifacts\/fauna-visual-captures\//);
 assert.match(release, /  changes:\n[\s\S]*?outputs:\n[\s\S]*?site: \$\{\{ steps\.scope\.outputs\.site \}\}[\s\S]*?game: \$\{\{ steps\.scope\.outputs\.game \}\}[\s\S]*?fauna: \$\{\{ steps\.scope\.outputs\.fauna \}\}/, 'The pipeline must classify site, game and fauna changes.');
-assert.ok(release.includes('player-startup-smoke') && release.includes('fauna-visual-capture'),
+const faunaScope = release.split('fauna_runtime_change=false')[1]?.split('elif grep')[0] || '';
+assert.ok(faunaScope.includes('scripts/(player-startup-smoke\\.mjs|fauna-visual-capture'),
   'Changes to the runtime acceptance harness must rerun the full fauna visual gate.');
 assert.ok(smoke.includes("?playertest=1&debug=1&profile=1"),
   'The runtime acceptance browser must explicitly enable Babylon GPU/profile diagnostics.');
