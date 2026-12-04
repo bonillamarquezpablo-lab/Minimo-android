@@ -246,7 +246,7 @@ async function main() {
     attachPageDiagnostics(page);
 
     let stepStartedAt = performance.now();
-    await page.goto(BASE_URL + '?playertest=1&debug=1', {
+    await page.goto(BASE_URL + '?playertest=1&debug=1&profile=1', {
       waitUntil: 'domcontentloaded',
       timeout: 90000
     });
@@ -1516,7 +1516,10 @@ async function main() {
           },
           gpu: {
             frameMs: runtime.engineGpuFrameMs ?? null,
-            sceneRenderMs: runtime.sceneRenderMs ?? null
+            sceneRenderMs: runtime.sceneRenderMs ?? null,
+            timerQueryStatus: runtime.gpuTimerQueryStatus ?? null,
+            timerQueryExtension: runtime.gpuTimerQueryExtension ?? null,
+            device: runtime.gpuDeviceTelemetry ?? null
           },
           scene: {
             drawCalls: runtime.drawCalls ?? runtime.sceneDrawCalls ?? null,
@@ -1587,6 +1590,36 @@ async function main() {
       };
     });
     manifest.performanceFirst20s = perf20s;
+    // Software rendering is useful for functional regression, but it is not a valid
+    // proxy for Adreno/desktop GPU performance. Preserve raw timings without reporting
+    // them as handset FPS acceptance.
+    const performanceRuntimeSample = perf20s.runtimeSamples[perf20s.runtimeSamples.length - 1] || null;
+    const performanceRenderer = String(manifest.renderer || performanceRuntimeSample?.scene?.gpuRenderer || '');
+    const softwarePerformanceRenderer = /SwiftShader|llvmpipe|software renderer|software raster/i.test(performanceRenderer);
+    const performanceProfileEnabled = perf20s.runtimeSamples.some(sample => sample.scene?.profileDiagnosticsEnabled === true);
+    const rafAttempts = perf20s.frames + perf20s.rafWaitTimeouts + perf20s.rafErrors;
+    const rafCoveragePct = rafAttempts > 0 ? Number((perf20s.frames / rafAttempts * 100).toFixed(1)) : 0;
+    const hardwarePerformanceEvidenceValid = !softwarePerformanceRenderer && perf20s.frames >= 60 && rafCoveragePct >= 80;
+    perf20s.performanceEvidence = {
+      status: softwarePerformanceRenderer ? 'non-representative-software-renderer'
+        : (hardwarePerformanceEvidenceValid ? 'hardware-renderer-observed' : 'inconclusive-frame-capture'),
+      renderer: performanceRenderer || null,
+      profileDiagnosticsEnabled: performanceProfileEnabled,
+      gpuTimerQueryStatus: performanceRuntimeSample?.gpu?.timerQueryStatus ?? null,
+      gpuTimerQueryExtension: performanceRuntimeSample?.gpu?.timerQueryExtension ?? null,
+      rafFramesObserved: perf20s.frames,
+      rafWaitTimeouts: perf20s.rafWaitTimeouts,
+      rafErrors: perf20s.rafErrors,
+      rafCoveragePct,
+      hardwarePerformanceAcceptance: false,
+      interpretation: softwarePerformanceRenderer
+        ? 'Los FPS y tiempos de este navegador software no representan el rendimiento de una GPU Adreno; se conservan como diagnóstico funcional.'
+        : (hardwarePerformanceEvidenceValid
+          ? 'Se observó un renderizador hardware; estas métricas son evidencia de diagnóstico y no sustituyen una prueba sostenida en el dispositivo objetivo.'
+          : 'La captura de fotogramas sufrió demasiadas esperas RAF; no se deben usar estos FPS como aceptación de rendimiento.')
+    };
+    assert.ok(performanceProfileEnabled, 'La prueba de rendimiento debe iniciar el perfil Babylon explícito y registrar la telemetría GPU.');
+    assert.ok(performanceRuntimeSample?.gpu?.timerQueryStatus, 'La telemetría debe indicar explícitamente si el temporizador GPU está soportado, desactivado o no disponible.');
     // NPC dialogue visibility is deliberately not a CI acceptance criterion:
     // do not teleport the player or steer the camera to force a bubble. The player checks this in-game.
     manifest.npcDialoguePlayerValidation = {
