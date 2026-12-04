@@ -6692,6 +6692,18 @@ function getWorldPhaseTimingSnapshot(){
     if water_texture_start < 0:
         raise SystemExit("No se encontró la animación de texturas del agua.")
     water_foam_update = water_animation_tail[:water_texture_start]
+    # The final GPU-water replacement is assembled from a captured slice. Reapply the
+    # active-island guard to that exact emitted slice, so later code generation cannot
+    # accidentally restore a per-frame loop over all 13 cached foam meshes.
+    active_foam_update_marker = """for(const foam of tidalFoamMeshes){
+   const {island,segments,rows,cols,radialOffsets,positions,colors,foamPattern,angleValues,angleCos,angleSin,index,waveBodyMesh"""
+    active_foam_update_replacement = """for(const foam of tidalFoamMeshes){
+   if(foam.index!==activeTidalFoamIslandIndex)continue;
+   const {island,segments,rows,cols,radialOffsets,positions,colors,foamPattern,angleValues,angleCos,angleSin,index,waveBodyMesh"""
+    if "if(foam.index!==activeTidalFoamIslandIndex)continue;" not in water_foam_update:
+        if water_foam_update.count(active_foam_update_marker) != 1:
+            raise SystemExit("No se encontró el bucle único de espuma activa dentro del bloque GPU final.")
+        water_foam_update = water_foam_update.replace(active_foam_update_marker,active_foam_update_replacement,1)
     water_animation_replacement = r""" function animateWater(dt){
   const frameStep=Math.max(0,Number(dt)||0);
   oceanTime+=frameStep;
@@ -6703,7 +6715,7 @@ function getWorldPhaseTimingSnapshot(){
   syncNordicWaterReflectionIsland();
   tidalFoamAccumulator+=frameStep;
   const foamDue=!tidalFoamWorkPending&&tidalFoamAccumulator>=TIDAL_FOAM_UPDATE_STEP;
-  if(foamDue){tidalFoamWorkElapsed=tidalFoamAccumulator;tidalFoamAccumulator=0;tidalFoamWorkPending=true;for(const foam of tidalFoamMeshes)foam._norseUpdateColumn=0;}
+  if(foamDue){tidalFoamWorkElapsed=tidalFoamAccumulator;tidalFoamAccumulator=0;tidalFoamWorkPending=true;const activeFoam=tidalFoamMeshes.find(foam=>foam.index===activeTidalFoamIslandIndex);if(activeFoam)activeFoam._norseUpdateColumn=0;}
   const foamWorkDue=tidalFoamWorkPending,foamElapsed=foamWorkDue?tidalFoamWorkElapsed:0;
   waterLastUpdatedVertices=0;waterLastUploadedVertices=0;waterLastUploadBytes=0;waterLastNormalMs=0;
   const workStart=performance.now();
