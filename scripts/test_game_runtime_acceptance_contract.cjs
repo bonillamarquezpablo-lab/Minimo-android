@@ -213,7 +213,9 @@ assert.match(startupReadiness, /player\.fallbackVisible === false/);
 assert.match(startupReadiness, /resourceGate\.ready === true/);
 assert.ok(game.includes("window.__elSinNombreBackgroundModelTasks.fauna=isPerformanceMode?'disabled-performance':'queued-after-entry'") &&
   game.includes("window.__elSinNombreStartupSmoke.worldReady=true") &&
-  game.includes("requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna))") &&
+  game.includes("optionalFaunaScheduleFallback=setTimeout(dispatchOptionalFaunaSchedule,250)") &&
+  game.includes("requestAnimationFrame(()=>requestAnimationFrame(dispatchOptionalFaunaSchedule))") &&
+  game.includes("if(optionalFaunaScheduleDispatched)return;") &&
   game.includes("loading-after-entry") &&
   game.includes("try{await loadWildlifeModels();}") &&
   game.includes("try{await loadRiggedCoastalGulls();}") &&
