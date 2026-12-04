@@ -134,13 +134,22 @@ for (const marker of [
   "#newGameChoice",
   "worldReady === true",
   "npcRoster.ready === true",
+  "assert.equal(startupResources.worldPreparation?.status, 'ready'",
+  "assert.equal(startupResources.spatialIndex?.ready, true",
+  "assert.equal(startupResources.scene?.allMeshesReady, true",
+  "assert.equal(startupResources.audioRequiredForEntry, true",
+  "startupResources.fauna?.complete, true",
+  "startupResources.fauna?.loadedGulls, 5",
+  "manifest.preEntryFauna.state",
+  "manifest.preEntryFauna.terrestrial",
+  "manifest.preEntryFauna.realGulls",
   "performanceFirst20s",
   "unexpectedPostEntry.calls.length",
   "unexpectedPostEntry.network.length",
   "unexpectedPostEntry.resources.length",
-  "manifest.deferredFauna.state",
-  "manifest.deferredFauna.terrestrial",
-  "manifest.deferredFauna.realGulls",
+  "manifest.preEntryFauna.state",
+  "manifest.preEntryFauna.terrestrial",
+  "manifest.preEntryFauna.realGulls",
   "worldUpdateWaitDiagnostic",
   "npcDialogueSmoke",
   "window.__ELSN_GAME_DIALOGUE_BRIDGE__",
@@ -204,7 +213,9 @@ assert.match(startupReadiness, /player\.fallbackVisible === false/);
 assert.match(startupReadiness, /resourceGate\.ready === true/);
 assert.ok(game.includes("window.__elSinNombreBackgroundModelTasks.fauna=isPerformanceMode?'disabled-performance':'queued-after-entry'") &&
   game.includes("window.__elSinNombreStartupSmoke.worldReady=true") &&
-  game.includes("requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna))") &&
+  game.includes("optionalFaunaScheduleFallback=setTimeout(dispatchOptionalFaunaSchedule,250)") &&
+  game.includes("requestAnimationFrame(()=>requestAnimationFrame(dispatchOptionalFaunaSchedule))") &&
+  game.includes("if(optionalFaunaScheduleDispatched)return;") &&
   game.includes("loading-after-entry") &&
   game.includes("try{await loadWildlifeModels();}") &&
   game.includes("try{await loadRiggedCoastalGulls();}") &&

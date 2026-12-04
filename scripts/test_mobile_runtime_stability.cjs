@@ -42,7 +42,11 @@ for (const marker of [
   'baseGetActiveMeshCandidates.call(scene)',
   'mesh.isInFrustum(frustumPlanes)',
   'scene.skipFrustumClipping',
-  'Promise.resolve().then(()=>buildSpatialSelectionOctree())',
+  'await buildSpatialSelectionOctree()',
+  'await scene.whenReadyAsync()',
+  'worldPreparationCoordinator.run([',
+  'scheduleOptionalFauna=()=>{};',
+  'audioRequiredForEntry:true',
   'meshSelectionStaticIndexedMeshCount:spatialSelectionStats.staticIndexedMeshCount',
   'meshSelectionStaticWorldMatrixFreezeMs:spatialSelectionStats.staticWorldMatrixFreezeMs',
   'meshSelectionDynamicContentRatio:spatialSelectionStats.dynamicContentRatio',
@@ -74,8 +78,32 @@ assert.ok(source.includes('if(!onShip&&!playerAirborne&&recoverGroundActor(playe
 assert.ok(source.includes('groundRecovery:{...groundRecoveryDiagnostics'), 'Ground recovery search cost and retry counters must be included in runtime diagnostics.');
 assert.ok(source.includes('function updateWildlife(dt)'), 'Wildlife behavior must remain present.');
 assert.ok(source.includes('function update(dt){'), 'The full game world update must remain present.');
+assert.ok(validator.includes('"const PLAYER_GROUND_NORMAL_REFRESH_INTERVAL_MS=75;"') &&
+  validator.includes('"const PLAYER_GROUND_NORMAL_REFRESH_DISTANCE_SQ=.32*.32;"') &&
+  validator.includes('"playerGroundNormalSampleFrame!==playerGroundNormalUpdateFrame"') &&
+  validator.includes('"const normal=getPlayerGroundNormal(player.root.position.x,player.root.position.z);"') &&
+  validator.includes('or "const normal=refreshPlayerGroundNormal(player.root.position.x,player.root.position.z);" in index_html'),
+  'The release validator must accept the bounded player-ground sampling scheduler and reject the previous per-frame forced refresh.');
+assert.ok(source.includes('const PLAYER_GROUND_NORMAL_REFRESH_INTERVAL_MS=75;') &&
+  source.includes('const PLAYER_GROUND_NORMAL_REFRESH_DISTANCE_SQ=.32*.32;') &&
+  source.includes('function getPlayerGroundNormal(x,z){') && source.includes('playerGroundNormalRequestCount++') && source.includes('reuseRequests:playerGroundNormalReuseCount') &&
+  source.includes('else getPlayerGroundNormal(player.root.position.x,player.root.position.z);') &&
+  source.includes('const normal=getPlayerGroundNormal(player.root.position.x,player.root.position.z);') &&
+  source.includes('playerGroundNormalSampleFrame!==playerGroundNormalUpdateFrame'),
+  'Player slope sampling must be time/distance bounded and reused between refreshes without changing per-frame grounding or collision.');
 assert.ok(source.includes('if(!sameIsland&&!grassStreamPromise)') && source.includes('if(sameIsland){grassSameIslandSkipCount++;return;}') && source.includes('grassStreamBuildCount++'), 'Full-island Quality ground cover must only rebuild when the active island changes, not when the player walks across it.');
+assert.ok(builder.includes("playerGroundNormalSampling:window.__ELSN_PLAYER_GROUND_NORMAL_DIAGNOSTICS__") &&
+  validator.includes('"playerGroundNormalSampling:window.__ELSN_PLAYER_GROUND_NORMAL_DIAGNOSTICS__"'),
+  'The runtime report must expose the bounded ground-normal sampler counters without running a diagnostic scan every frame.');
 assert.ok(builder.includes('qualityGrassDensity'), 'The release must keep its full-density Quality grass field.');
+assert.ok(builder.includes('grassRandomState=0x6d2b79f5') &&
+  builder.includes('const grassRandom=()=>{') &&
+  builder.includes('const grassRand=(min,max)=>min+grassRandom()*(max-min);') &&
+  builder.includes('grassIslandSeed=2166136261') &&
+  builder.includes('grassRandomState=(grassIslandSeed^Math.imul(islandIndex+1,0x9e3779b1))>>>0;') &&
+  builder.includes('grass_function.replace("Math.random()", "grassRandom()")') &&
+  builder.includes('grass_function.replace("rand(", "grassRand(")'),
+  'Vegetation placement must use a stable, versioned per-island PRNG so patrols and before/after captures are reproducible.');
 assert.ok(builder.includes('phase_timing_helpers') && builder.includes('setWorldUpdatePhase(') && builder.includes('getWorldPhaseTimingSnapshot()'), 'The release must time each existing world-update phase.');
 for(const phase of ['environment / island streaming','environment / grass streaming','environment / shadow caster maintenance','environment / settlement integrity','environment / atmosphere','environment / water simulation','environment / wildlife simulation']) assert.ok(builder.includes(phase),'Environment profiling must retain separate measurements: '+phase);
 assert.ok(builder.includes('enemy_ai_lod_marker =') && builder.includes("if(isTouchDevice&&dist>18&&e.state!=='attack'&&e.stun<=0){") && builder.includes('const mobileAiInterval=dist>70?1.0:(dist>36?.45:.20);'), 'Distant touch-device enemies must use distance-based AI cadence while nearby combat remains full-rate.');
@@ -92,12 +120,14 @@ assert.ok(!builder.includes('actor.computeWorldMatrix(true);const worldAxis=B.Ve
 assert.ok(builder.includes('mapDrawMaxMs') && builder.includes('window.__elSinNombreWaterTelemetrySnapshot=()=>({'), 'The release must measure minimap cost and keep water telemetry lightweight.');
 assert.ok(builder.includes('auditHabitableStructures.discoveryQueue') && builder.includes('evaluateHabitableStructureCached') && builder.includes('habitableAuditLastCacheHits'), 'The structure audit must discover new buildings incrementally and cache unchanged ground proofs.');
 assert.ok(validator.includes('enemyAiRateCapHz:isConstrainedMobile?20:(isTouchDevice?30:60)'), 'Release validation must check the mobile AI budget.');
-assert.ok(validator.includes('reportVersion:\'75\',build:\'{EXPECTED_VERSION}\''), 'Release must carry diagnostic report 74.');
-assert.ok(validator.includes('EXPECTED_VERSION = "0.6.369"'), 'Release validator must target version 0.6.368.');
+assert.ok(validator.includes('reportVersion:\'76\',build:\'{EXPECTED_VERSION}\''), 'Release must carry diagnostic report 76.');
+assert.ok(validator.includes('EXPECTED_VERSION = "0.6.372"'), 'Release validator must target version 0.6.372.');
 assert.ok(builder.includes("const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&softwareSkinningRenderer)") && builder.includes("skinningMode:useCpuSkinning?'cpu':'gpu'"),
   'Hardware mobile GPUs must use GPU skinning by default; CPU remains explicit diagnostics/software fallback, and the exact path is recorded per animal.');
-assert.ok(builder.includes("forestPlantingStartedAt") && builder.includes("Plantación inicial de bosque") && builder.includes("await new Promise(resolve=>requestAnimationFrame(resolve))"),
+assert.ok(builder.includes("forestPlantingStartedAt") && builder.includes("Plantación inicial de bosque") && builder.includes("await yieldStartupFrame()") && builder.includes("tree_push_replacement"),
   'The initial forest must be planted in bounded frame slices and expose a startup timing task.');
+assert.ok(builder.includes("timer=setTimeout(()=>{if(rafId&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(rafId);finish();},50)"),
+  'Startup work slices must fall back after 50 ms when requestAnimationFrame is throttled.');
 assert.ok(builder.includes('mobile_memory_policy_marker') && builder.includes('isMobilePeakMemorySensitive'), 'Memory-sensitive scheduling must be independent from the selected graphics profile.');
 assert.ok(builder.includes('GLB_IDENTITY_COMPARE_CHUNK_BYTES=256*1024'), 'GLB identity checks must compare bounded chunks instead of duplicating full files into ArrayBuffers.');
 assert.ok(builder.includes('player_import_start_marker') && builder.includes('let playerHumanLoadPromise=Promise.resolve(null);'), 'The protagonist GLB import must be deferred until static world construction has finished.');
@@ -108,7 +138,11 @@ assert.ok(builder.includes('syncNordicWaterReflectionIsland();') && builder.incl
 assert.ok(builder.includes('identity_start_guard_marker') && builder.includes('identityStartupTriggered=false'), 'The preflight identity gate must be idempotent.');
 assert.ok(builder.includes('startup_handoff_marker') &&
   builder.includes("if(!startScreenShown){") && builder.includes("scene.render();") &&
-  builder.includes("Promise.resolve().then(()=>buildSpatialSelectionOctree())") && builder.includes("window.__ELSN_SPATIAL_BUILD_PROMISE__=spatialBuildPromise") && builder.includes("showStartScreen();") && builder.includes("window.__elSinNombreStartupSmoke.worldReady=true;"),
+  builder.includes("await buildSpatialSelectionOctree()") && builder.includes("await scene.whenReadyAsync()") &&
+  builder.includes("window.__ELSN_STARTUP_RESOURCE_GATE__.ready!==true") &&
+  builder.includes("window.__ELSN_WORLD_PREPARATION__.status!=='ready'") &&
+  !builder.includes("window.__ELSN_SPATIAL_BUILD_PROMISE__=spatialBuildPromise") &&
+  builder.includes("showStartScreen();") && builder.includes("window.__elSinNombreStartupSmoke.worldReady=true;"),
   'The startup resource gate must reveal the campaign selector after one verified frame even when the Babylon render-loop callback is throttled.');
 assert.ok(builder.includes("continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:true})"), 'The anonymous identity action must support touch pointer-up as well as click.');
 assert.ok(builder.includes("continueWithNameButton.addEventListener('pointerup',startNamedIdentity,{once:true})"), 'The named identity action must support touch pointer-up as well as click.');
@@ -133,9 +167,21 @@ assert.ok(builder.includes('beachRenderDiagnostics'), 'Beach reports must inspec
 assert.ok(validator.includes('renderDiagnostics:beachRenderDiagnostics'), 'The packaged report must include beach render diagnostics.');
 assert.ok(validator.includes('elapsedUpdateLastMs:Number(beachUpdateLastMs.toFixed(3))'), 'The packaged report must label wall-clock beach duration separately.');
 
-assert.ok(builder.includes('grass_stream_replacement = "if(bestRatio>(onShip?2.0:1.09))currentIsland=-1;"'), 'Destination-island grass prewarm must retain the island during a longer ship approach.');
+assert.ok(builder.includes('const grassIslandLimitSquared=onShip?4:1.1881;') &&
+  builder.includes('activeBeachIslandNearestRatioSquared<=grassIslandLimitSquared?activeBeachIslandNearestIndex:-1;') &&
+  html.includes('activeBeachIslandNearestRatioSquared=bestRatioSquared;') &&
+  !builder.includes('grass_stream_marker ='),
+  'Destination-island grass prewarm must reuse the cached nearest island during a longer ship approach.');
 assert.ok(builder.includes('const centerX=island.x,centerZ=island.z;') && builder.includes('const radius=safeLandRadius;') && builder.includes('const areaFraction=1;'), 'Quality grass must cover the complete dry-land radius at the original per-area density.');
-assert.ok(builder.includes('grass_recenter_marker = "const sameIsland=currentIsland===grassStreamActiveIslandIndex;\\n  if(!sameIsland&&!grassStreamPromise){') && !builder.includes('grass_recenter_replacement = "const moved=false;"'), 'The builder must preserve island-change-only grass streaming and never restore player-distance regeneration.');
+const grassReplacementStart=builder.indexOf('grass_recenter_replacement = """');
+const grassReplacementEnd=builder.indexOf('"""',grassReplacementStart+'grass_recenter_replacement = """'.length);
+const grassReplacementBody=grassReplacementStart>=0&&grassReplacementEnd>grassReplacementStart?builder.slice(grassReplacementStart,grassReplacementEnd):'';
+assert.ok(builder.includes('await createRealGrass(null,null,null)') &&
+  grassReplacementBody.includes('All 13 island grass fields were built under the loading screen.') &&
+  grassReplacementBody.includes('const visibleGrassIslandIndex=currentIsland;') &&
+  !grassReplacementBody.includes('streamActiveIslandGrass(') &&
+  builder.includes('qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)'),
+  'All 13 island grass fields must be generated before entry; gameplay must not rebuild grass on island changes.');
 assert.ok(builder.includes('grass_density_marker = "const qualityGrassDensity=isTouchDevice?(islandIndex===0?8.8:5.8):(islandIndex===0?8.2:5.8);"') && builder.includes('grass_density_replacement = "const qualityGrassDensity=isTouchDevice?(isConstrainedMobile?(islandIndex===0?8.8:5.8):(islandIndex===0?10.4:7.0)):(islandIndex===0?8.8:6.2);"'), 'Flagship Quality must exceed the former grass population while constrained mobile devices retain their prior density.');
 assert.ok(builder.includes('mineableRockPlacementStats') && builder.includes('window.__ELSN_ROCK_PLACEMENT__') && builder.includes('const acceptable=(px,pz)=>') && builder.includes('const placedRock=createRock(x,z);if(placedRock)rocks.push(placedRock);'), 'Mineable rocks must be placed only where trunk and rock clearance tests pass.');
 assert.ok(builder.includes('MineableRockGeometryTemplate') && builder.includes('MineableRockCapGeometryTemplate') && builder.includes('mineableRockGeometryTemplate.createInstance(') && builder.includes('mineableRockCapGeometryTemplate.createInstance(') && builder.includes('window.__ELSN_ROCK_INSTANCING__'), 'Mineable rocks must share two immutable geometry templates and use per-rock instances rather than duplicate vertex buffers.');
@@ -169,10 +215,13 @@ assert.ok(builder.includes('visualBodyLocalPosition:visualBody.position.clone()'
 assert.ok(builder.includes('rootDetachRepairs') && builder.includes('visualParentRepairs') && builder.includes('importedRootRepairs') && builder.includes('combat_damage_replacement') && builder.includes('enemy_ai_alive_replacement'), 'Enemy diagnostics count broken hierarchy repairs and dead logical entities lose damage authority.');
 console.log('OK mobile runtime stability: stale texture protection, incremental structure discovery, mobile AI cadence, per-frame draw-call telemetry, all visual systems and Quality profile retained.');
 assert.ok(builder.includes('gull_scale_marker =') && builder.includes('targetGullMaxExtentMeters=.55') &&
-  builder.includes('sourceMaxExtent=Math.max(sourceWidth,sourceHeight,sourceDepth)') &&
+  builder.includes('const sampleCount=9') &&
+  builder.includes('sourceMaxExtent=Math.max(envelopeWidth,envelopeHeight,envelopeDepth)') &&
+  builder.includes('let flightEnvelope=null') &&
   builder.includes('visualRoot.position.copyFrom(sourceCenter.scale(-1))') &&
+  builder.includes('geometryBoundsLocal') &&
   builder.includes('fittedMaxExtent>.57'),
-  'Gulls must be centered and normalized by all three measured model bounds, then checked after scaling.');
+  'Gulls must share a deterministic nine-frame Fly envelope, be centered and normalized by all three measured axes, then be checked after scaling.');
 assert.ok(builder.includes('smith_hammer_marker') && builder.includes('SmithHammer_') &&
   builder.includes('Keep the smith\'s hands clear'),
   'Rigid civilian hammer geometry must be removed from animated hand/forearm bones.');
@@ -187,11 +236,18 @@ assert.ok(builder.includes('tree_rebuild_start =') &&
   !builder.includes("spec.container.instantiateModelsToScene(name=>name+'_Forest_'+serial,false)") &&
   builder.includes('requiresTexture:true'),
   'The procedural triangle foliage must be replaced by three required, locally packaged CC0 tree models with texture maps.');
-assert.ok(builder.includes('gull_material_registry_replacement = "    const realBirds=[];"') &&
+assert.ok(builder.includes('gull_material_registry_replacement = "    const realBirds=[];const gullGeometryBounds=[];"') &&
   builder.includes('gull_material_style_start = "const subduedMaterials=new Set();"') &&
-  builder.includes('gull_material_style_end = "const sourceBounds=boundsForMeshes(meshes)"') &&
+  builder.includes('gull_material_style_end = gull_scale_marker') &&
   builder.includes('html = html[:style_start] + html[style_end:]'),
-  'The five gull instances must retain the native source material and colour without legacy per-instance tinting.');
+  'The five gull instances must retain the native source material and colour while preserving the deterministic Fly-pose reset and shared geometry registry.');
+assert.ok(builder.includes('for(const kind of kinds)await instantiateKind(kind);') &&
+  !builder.includes('const wildlifeDownloads=await Promise.all(kinds.map(async kind=>({kind,blob:await downloadWildlifeBlob(kind)})))'),
+  'All three terrestrial wildlife species must download and import sequentially in both graphics profiles.');
+assert.ok(builder.includes('const referenceFlightRig=realBirds.length?realBirds[0].flightRig:null;') &&
+  builder.includes('visualRoot.rotationQuaternion=referenceQuaternion.clone();') &&
+  builder.includes('bodyAxis=referenceFlightRig.bodyAxis.clone();'),
+  'Only the first gull performs the expensive native-Fly skeleton preparation and anatomical alignment; subsequent gulls reuse that validated alignment.');
 assert.ok(builder.includes('wildlife_update_marker = "function updateWildlife(dt){"') &&
   builder.includes('_wildlifeNextDecisionAt') && builder.includes('_wildlifeVelocityX'),
   'Wildlife pathfinding/collision decisions must be throttled while root motion remains frame-integrated.');

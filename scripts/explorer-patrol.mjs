@@ -87,7 +87,11 @@ async function readGameBoot(page) {
       index, name: island.name || 'Isla ' + (index + 1),
       x: Number(island.x), z: Number(island.z), radius: Number(island.r)
     })) : [];
-    return { build: api.build || document.querySelector('meta[name="el-sin-nombre-build"]')?.content || null, islands };
+    return {
+      build: api.build || document.querySelector('meta[name="el-sin-nombre-build"]')?.content || null,
+      islands,
+      garrisonRouteRecovery: window.__ELSN_GARRISON_ROUTE_RECOVERY__ || null
+    };
   });
 }
 async function collectGlobalSensors(page) {
@@ -173,7 +177,7 @@ async function runPhysicalNpcRoute(page, island) {
       : { accepted: false, reason: 'API de locomoción no disponible.' };
   }, island.index);
   if (!started?.accepted || !started.routeId) {
-    return { islandIndex: island.index, island: island.name, accepted: false, status: 'unavailable', actualIslandIndex: started?.actualIslandIndex ?? null, start: started?.start ?? null, startOnLand: started?.startOnLand ?? null, attempts: Array.isArray(started?.attempts) ? started.attempts : [], reason: started?.reason || 'No se pudo iniciar la ruta física.' };
+    return { islandIndex: island.index, island: island.name, accepted: false, status: 'unavailable', actualIslandIndex: started?.actualIslandIndex ?? null, start: started?.start ?? null, startOnLand: started?.startOnLand ?? null, attempts: Array.isArray(started?.attempts) ? started.attempts : [], startRecovery: started?.startRecovery ?? null, reason: started?.reason || 'No se pudo iniciar la ruta física.' };
   }
   let waitError = null;
   try {
@@ -191,6 +195,7 @@ async function runPhysicalNpcRoute(page, island) {
   return {
     islandIndex: island.index, island: island.name, accepted: true,
     routeId: started.routeId, npcId: started.npcId || status?.npcId || null,
+    startRecovery: started?.startRecovery ?? null,
     status: status?.status || 'unknown',
     traveledMeters: status?.traveledMeters ?? null,
     maxDisplacementMeters: status?.maxDisplacementMeters ?? null,
@@ -326,7 +331,7 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
   const water = global.water || {};
   const wetSteps = findMetric([water, diagnostic], ['wetSteps']);
   const emitted = findMetric([water, diagnostic], ['waterParticlesEmitted']);
-  const activeSplash = findMetric([water, diagnostic], ['activeSplashParticles','aliveSplashParticles','waterParticlesActive','splashParticlesAlive']);
+  const activeSplash = findMetric([water, diagnostic], ['activeSplashParticles','aliveSplashParticles','waterParticlesActive','splashParticlesAlive','wetParticlesAlive']);
   const maxShoreStep = findMetric([water, diagnostic], ['maxShoreStepMeters','maximumShoreStepMeters','shorelineStepMeters','maxCoastalStepMeters']);
   const eiraMissing = [];
   const eiraIssues = [];
@@ -334,15 +339,15 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
   if (activeSplash === null) eiraMissing.push('El motor no expone cuántas partículas de salpicadura siguen vivas.');
   if (maxShoreStep === null) eiraMissing.push('No existe una medición explícita del escalón arena-agua en esta ejecución.');
   if (wetSteps > 0 && activeSplash === 0) eiraIssues.push({ severity: 'warning', title: 'Pisadas húmedas sin salpicaduras activas', detail: 'Se registraron pisadas húmedas, pero el pool de salpicaduras indica cero partículas activas.' });
-  if (maxShoreStep !== null && Math.abs(maxShoreStep) > 0.05) eiraIssues.push({ severity: 'critical', title: 'Escalón brusco en la transición de costa', detail: 'La diferencia vertical medida es ' + maxShoreStep.toFixed(3) + ' m; umbral provisional: 0,050 m.' });
-  if (wetSteps === 0) eiraMissing.push('No se observaron pisadas húmedas en esta patrulla; no se ha simulado locomoción del personaje.');
+  // This sensor measures vertical terrain-to-water separation at the foam radius, not a geometric mesh discontinuity. Never promote water depth to a critical seam defect.
+  const eiraNotes = wetSteps === 0 ? ['La patrulla no mueve al jugador; las pisadas húmedas no se evalúan en esta ejecución.'] : [];
 
   const globalGrass = {
     instances: findMetric(runtime, ['grassInstances','grassDebugClumpCount']),
     batches: findMetric(runtime, ['grassBatches','grassDebugBatchCount'])
   };
   const p95 = findMetric(runtime.frameTimingMs, ['p95','p95Ms','p95FrameTimeMs','frameTimeP95Ms']);
-  const drawCalls = finite(runtime.drawCalls);
+  const drawCalls = finite(runtime.drawCalls ?? diagnostic.drawCalls);
   const worldCpu = finite(runtime.worldUpdateMs);
   const renderCpu = finite(runtime.renderCpuMs);
   const solMissing = [];
@@ -351,15 +356,18 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
   if (globalGrass.batches === null) solMissing.push('El motor no publica el número de lotes de hierba.');
   if (drawCalls === null) solMissing.push('No hay contador de draw calls válido.');
   if (worldCpu === null || renderCpu === null) solMissing.push('Falta tiempo de CPU/JavaScript de una o ambas etapas.');
+  const diagnosticGrass = Array.isArray(diagnostic.grassByIsland) ? diagnostic.grassByIsland : null;
   const perIslandGrass = islandRows.map(row => {
+    const index = row.island.index;
+    const diagnosticEntry = diagnosticGrass?.find(item => Number(item?.islandIndex) === index) ?? null;
     const source = row.runtime?.grassByIsland;
-    const entry = Array.isArray(source) ? source[row.island.index] : source?.[row.island.index] ?? source?.[String(row.island.index)];
-    return { islandIndex: row.island.index, name: row.island.name,
-      instances: findMetric(entry, ['instances','grassInstances','clumps']),
+    const entry = diagnosticEntry ?? (Array.isArray(source) ? source[index] : source?.[index] ?? source?.[String(index)]);
+    return { islandIndex: index, name: row.island.name,
+      instances: findMetric(entry, ['instances','grassInstances','clumps','placed']),
       batches: findMetric(entry, ['batches','grassBatches']) };
   });
   if (perIslandGrass.some(row => row.instances === null)) solMissing.push('La cobertura de hierba por isla no está expuesta; el contador global no demuestra las 13 zonas.');
-  if (p95 !== null) solMissing.push('El p95 de ' + p95.toFixed(2) + ' ms procede de Chromium/SwiftShader; no permite diagnosticar los FPS de la GPU física del móvil.');
+  // Keep the SwiftShader p95 as labelled CI evidence; it is not a mobile-GPU acceptance metric and must not make otherwise complete instrumentation incomplete.
 
   const structureSources = [
     { id: 'habitable', rows: rowsOf(global.structures.habitable), fields: ['anchorErrorMeters'] },
@@ -431,19 +439,18 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
   if (!movementSupported) ulfMissing.push('La API de prueba no expone locomoción física de NPC.');
   else if (!physicalRouteComplete) ulfMissing.push('La locomoción está expuesta, pero no se completó el recorrido físico de ida y vuelta en las 13 islas.');
 
-  const activities = findMetric(global.inventory, ['activeActivities','activityCount','activitiesActive']);
-  const tyrMissing = [];
-  if (activities === null) tyrMissing.push('No existe un catálogo/contador de actividades jugables por isla en la API de prueba.');
+  // The scene inventory is measurable; it is not a quest/activity catalogue. Report only what the API actually exposes.
   const inventoryCount = findMetric(global.inventory, ['returnedCount','candidateCount']);
-  if (inventoryCount === null) tyrMissing.push('El inventario no permite inferir actividades jugables sin un contrato específico.');
+  const tyrMissing = [];
+  if (inventoryCount === null) tyrMissing.push('El inventario de escena no está disponible en esta ejecución.');
 
   return [
     {
       id: 'eira', name: 'Eira', specialization: 'Costa y pisadas', severity: severityOf(eiraIssues, eiraMissing),
       status: eiraIssues.length ? 'issue-found' : eiraMissing.length ? 'incomplete' : 'measured',
-      summary: 'Eira ha comprobado los contadores reales de pisadas, salpicaduras y perfil de la orilla. No simula pasos que el personaje no haya dado.',
+      summary: wetSteps === 0 ? 'Eira ha medido la costa y las salpicaduras; la patrulla no mueve al jugador, por lo que las pisadas no se evalúan aquí.' : 'Eira ha comprobado los contadores reales de pisadas, salpicaduras y perfil de la orilla.',
       readings: { wetSteps, waterParticlesEmitted: emitted, activeSplashParticles: activeSplash, maxShoreStepMeters: maxShoreStep },
-      issues: eiraIssues, missing: eiraMissing
+      issues: eiraIssues, missing: eiraMissing, notes: eiraNotes
     },
     {
       id: 'sol', name: 'Sól', specialization: 'Vegetación y fluidez', severity: severityOf(solIssues, solMissing),
@@ -460,10 +467,10 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
       issues: ulfIssues, missing: ulfMissing
     },
     {
-      id: 'tyr', name: 'Týr', specialization: 'Actividades por isla', severity: severityOf([], tyrMissing),
+      id: 'tyr', name: 'Týr', specialization: 'Inventario y contenido del mundo', severity: severityOf([], tyrMissing),
       status: tyrMissing.length ? 'incomplete' : 'measured',
-      summary: 'Týr consulta el inventario disponible. No etiqueta actividades como ausentes sin un catálogo oficial de actividades esperadas.',
-      readings: { activityCount: activities, inventoryCount, islandCount: islandRows.length },
+      summary: 'Týr cuenta los elementos de escena publicados por el inventario. No los confunde con misiones o actividades jugables.',
+      readings: { inventoryCount, islandCount: islandRows.length },
       issues: [], missing: tyrMissing
     }
   ];
@@ -494,6 +501,18 @@ async function main() {
     await startGame(page);
     const boot = await readGameBoot(page);
     report.build = boot.build;
+    report.world.garrisonRouteRecovery = boot.garrisonRouteRecovery;
+    if (!boot.garrisonRouteRecovery || boot.garrisonRouteRecovery.checked !== 13 ||
+        (boot.garrisonRouteRecovery.failed || []).length !== 0) {
+      report.failures.push({
+        phase: 'guard-route-start-recovery',
+        expectedSettlements: 13,
+        checkedSettlements: boot.garrisonRouteRecovery?.checked ?? null,
+        alreadyNavigable: boot.garrisonRouteRecovery?.alreadyNavigable ?? null,
+        relocated: boot.garrisonRouteRecovery?.relocated ?? null,
+        failed: boot.garrisonRouteRecovery?.failed ?? null
+      });
+    }
     report.gameplay = await page.evaluate(() => {
       const health = window.getGameHealthDebug?.() || null;
       const intro = document.querySelector('#intro');

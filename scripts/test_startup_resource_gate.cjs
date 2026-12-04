@@ -19,6 +19,13 @@ assert.ok(runtimeAsset, 'Asset manifest is missing the externalized main runtime
 const runtimeSource = fs.readFileSync(path.resolve('dist', runtimeAsset), 'utf8');
 assert.ok(indexDocument.includes('./' + runtimeAsset), 'index.html must reference the externalized runtime.');
 const html = indexDocument + '\n' + runtimeSource;
+assert.ok(html.includes("const yieldStartupFrame=()=>new Promise(resolve=>{") &&
+  html.includes("timer=setTimeout(()=>{if(rafId&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(rafId);finish();},50)") &&
+  html.includes("requestAnimationFrame(finish)"),
+  'Startup frame yields must prefer the next rendered frame but fall back after 50 ms, cancelling a delayed RAF callback.');
+assert.ok(!html.includes("await new Promise(resolve=>requestAnimationFrame(") &&
+  (html.match(/await yieldStartupFrame\(\)/g)||[]).length>=10,
+  'Fauna, gull and scene startup must use bounded frame yields; no blocking RAF-only await may remain.');
 const requiredWildlife = [
   'assets/models/Seagull.glb',
   'assets/models/wildlife/Deer.glb',
@@ -102,29 +109,65 @@ for (const legacyWaterSymbol of [
     'The generated GPU runtime must not retain stale CPU water cadence variable: ' + legacyWaterSymbol);
 }
 assert.ok(html.includes("startupResourceSnapshot.world.grassClumps<=0"));
-assert.ok(html.includes("scheduleOptionalFauna")&&
-  html.includes("window.__elSinNombreBackgroundModelTasks.fauna=isPerformanceMode?'disabled-performance':'queued-after-entry'"),
-  'All fauna remains in the full runtime roster but is scheduled after the playable world is ready.');
-assert.ok(html.includes("fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks")&&
-  !html.includes("startupResourceSnapshot.fauna.requested!==3")&&
-  !html.includes("startupResourceSnapshot.fauna.loadedGulls!==5"),
-  'The generated startup snapshot must mark fauna deferred and keep it outside the blocking resource gate.');
+assert.ok(html.includes("startupResourceSnapshot.world.grassIslandCount!==13") &&
+  html.includes("startupResourceSnapshot.world.grassReadyForAllIslands") &&
+  html.includes("await createRealGrass(null,null,null)") &&
+  html.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)"),
+  'La hierba de las 13 islas debe estar precargada y el runtime debe limitarse a cambiar visibilidad/LOD.');
+assert.ok(html.includes("const scheduleOptionalFauna=()=>{};")&&
+  html.includes("await loadWildlifeModels();")&&
+  html.includes("await loadRiggedCoastalGulls();"),
+  'The packaged runtime must not launch fauna imports after worldReady; it must await both loaders during startup.');
+assert.ok(html.includes("fauna:{required:true")&&
+  html.includes("startupResourceSnapshot.fauna.complete")&&
+  html.includes("fauna y gaviotas incompletas antes de entrar")&&
+  html.includes("if(!isPerformanceMode)await loadRiggedCoastalGulls();"),
+  'The startup resource gate must require the complete terrestrial fauna roster in both profiles and the five rigged gulls in Quality before exposing the campaign selector.');
+assert.ok(html.includes("await buildSpatialSelectionOctree()")&&html.includes("await scene.whenReadyAsync()")&&
+  html.includes("worldPreparationCoordinator.run(["),
+  'The startup gate must complete spatial selection and full-scene material readiness before entry.');
 assert.ok(html.includes("const animalCount=idx===0?3:0;"),
   'The runtime must spawn the same three terrestrial animal instances in both profiles.');
 assert.ok(html.includes('waitForPlayableAudio') &&
   html.includes('MenuMusic.preload()') && html.includes('GameplayMusic.preload()'),
   'Both native HTMLAudio soundtracks must remain scheduled for asynchronous preload.');
 assert.ok(html.includes('publishStartupAudioReadiness') &&
-  html.includes('audioRequiredForEntry:false') &&
+  html.includes('audioRequiredForEntry:true') &&
+  html.includes('await startupAudioPreload') &&
+  html.includes('await startupMusicPreload') &&
+  html.includes("startupResourceFailures.push('efectos de sonido')") &&
+  html.includes("startupResourceFailures.push('bandas sonoras')") &&
   html.includes('startupTimeline:getStartupTimelineSnapshot()'),
-  'Audio readiness must be reported after entry and startup phase timings must remain inspectable.');
-assert.doesNotMatch(html,/await startupAudioPreload|RECURSO OBLIGATORIO: efectos de sonido/,
-  'Audio availability must not block a visually complete playable world.');
+  'Both streamed soundtracks and required sound effects must be fully ready before entry.');
 assert.ok(html.includes('decodedToAudioBuffer:false'),
   'Menu and gameplay music must remain streamed, not decoded into WebAudio AudioBuffers.');
-assert.ok(html.indexOf('startupAssetsReady=true;') < html.indexOf('requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna));'),
-  'Fauna must be scheduled only after the initial-view shader/material and world readiness barriers.');
+assert.ok(html.indexOf('await loadWildlifeModels();') < html.indexOf('startupAssetsReady=true;') &&
+  html.indexOf('await loadRiggedCoastalGulls();') < html.indexOf('startupAssetsReady=true;'),
+  'All wildlife imports must finish before the world-ready flag is set.');
 assert.ok(sw.includes('const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca51-v1";'));
 assert.ok(sw.includes('WILDLIFE_MODEL_CACHE].includes(key)'),
   'Service Worker activation must preserve the persistent wildlife model cache.');
+assert.ok(html.includes("id:'thirteen-island-coasts'") &&
+  html.includes("coastalReadyForAllIslands") &&
+  html.includes("coastalLoadConcurrency!==1") &&
+  html.includes("concurrency:1") &&
+  html.includes("for(let islandIndex=0;islandIndex<land.length;islandIndex++)") &&
+  html.includes("await yieldSpatialWorkFrame();"),
+  'The startup gate must prepare all 13 island coasts sequentially before entry and report its concurrency.');
+assert.ok(html.includes("function setCoastalIslandSystemsVisible(index,visible)") &&
+  html.includes("coastalSeabedMeshes[index]") &&
+  html.includes("livingBeachLayers[index]") &&
+  html.includes("foam.waveBodyMesh") &&
+  html.includes("foam.washMesh") &&
+  !html.includes("while(tidalFoamMeshes.length)"),
+  'Coastal meshes must remain cached across island transitions instead of being disposed and rebuilt.');
+assert.ok(html.includes("if(foam.index!==activeTidalFoamIslandIndex)continue;") &&
+  html.includes("const activeFoam=tidalFoamMeshes.find(foam=>foam.index===activeTidalFoamIslandIndex)"),
+  'Only the active island foam may be updated each water tick.');
+assert.ok(html.includes("const instantiateKind=async kind=>{") &&
+  html.includes("const blob=await downloadWildlifeBlob(kind);") &&
+  html.includes("for(const kind of kinds)await instantiateKind(kind);") &&
+  html.includes("wildlifeBlobs.delete(kind);") &&
+  !html.includes("await Promise.all(kinds.map(async kind=>"),
+  'Wildlife GLBs must download, import, and release one species at a time in both graphics profiles.');
 console.log('STARTUP RESOURCE GATE OK: same-origin fauna, persistent cache, HTMLAudio streaming and bounded coastal readiness fallback.');

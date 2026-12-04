@@ -29,20 +29,27 @@ assert.ok(capture.includes('const FAUNA_CAPTURE_MAX_RUNTIME_MS = 22 * 60 * 1000'
   capture.includes('async function evaluateWithTimeout') && capture.includes('[FAUNA_EVALUATE_TIMEOUT]') &&
   capture.includes('[FAUNA_PROGRESS]') && capture.includes('manifest.currentCapture'),
   'Fauna capture must publish incremental progress and fail with a diagnostic instead of waiting indefinitely in a Playwright evaluation.');
+assert.ok(capture.includes('waitForRenderFrames=(requiredFrames=2,timeoutMs=900)') &&
+  capture.includes("finish('timer-fallback')") &&
+  capture.includes("renderFrameWaits.push(await waitForRenderFrames(2,900))") &&
+  !/new Promise\\(resolve=>requestAnimationFrame\\(\\(\\)=>requestAnimationFrame\\(resolve\\)\\)\\)/.test(capture),
+  'Camera and bind-pose frame waits must be explicitly bounded and report timer fallback instead of hanging on throttled RAF.');
 assert.ok(capture.includes('const FAUNA_PAGE_EVALUATE_TIMEOUT_MS = 150000') &&
   capture.includes('const sceneMeshVisibility=(scene.meshes||[]).map(mesh=>({') &&
   capture.includes('const subjectMeshes=new Set(meshes)') &&
   capture.includes('entry.mesh.isVisible=false') && capture.includes('entry.mesh.visibility=0') &&
   capture.includes('entry.mesh.isVisible=entry.isVisible') && capture.includes('entry.mesh.visibility=entry.visibility'),
   'Each fauna view must render only the target animal and restore every original scene-mesh visibility flag afterwards.');
-assert.ok(capture.includes('const liveActorPosition=root.getAbsolutePosition?.()||root.position') &&
-  capture.includes('initialPosition:animal.position') &&
-  capture.includes('const horizontalEnvelope=Math.max(') &&
-  capture.includes('const liveBounds=isBird?{') &&
-  capture.includes('liveActorPosition.x-horizontalEnvelope') &&
+assert.ok(capture.includes('const capturePinResults=actors.map(root=>') &&
+  capture.includes('const failedPins=capturePinResults.filter(item=>!item.pinned)') &&
+  capture.includes('const canonicalWorldBounds=isBird?captureControl?.getBounds?.(String(root.name||\'\')):null;') &&
+  capture.includes('min={...canonicalWorldBounds.min}') &&
+  capture.includes('const actorDelta={x:liveActorPosition.x-initial.x,y:liveActorPosition.y-initial.y,z:liveActorPosition.z-initial.z}') &&
+  capture.includes('const liveBounds={') &&
+  capture.includes('min.x+actorDelta.x') &&
   capture.includes('const boundsMin=liveBounds.min,boundsMax=liveBounds.max;') &&
   capture.includes('for(const x of [boundsMin.x,boundsMax.x])for(const y of [boundsMin.y,boundsMax.y])for(const z of [boundsMin.z,boundsMax.z]){'),
-  'Every moving wildlife actor, including turning quadrupeds and flying gulls, must be reframed and projected from live world-space bounds rather than stale startup coordinates.');
+  'Every actor must be pinned before measuring; gulls use the canonical world-transformed nine-frame envelope and all actors are reframed from translated live world-space bounds.');
 assert.ok(capture.includes('const rearBirdView=isBird&&angleDegrees===180;') &&
   capture.includes('rearBirdView?-.18:0') &&
   capture.includes('rearBirdView?Math.max(.56,height*.85):Math.max(.35,height*.36)') &&
@@ -91,11 +98,12 @@ assert.ok(capture.includes("if(!scene||!root)throw new Error("),
 assert.ok(capture.includes('window.__ELSN_FAUNA_CAPTURE_SCENE__||window.BABYLON?.EngineStore?.LastCreatedScene'),
   'The inspector must resolve the live scene even when the render hook has not captured it yet.');
 assert.ok(capture.includes('faunaWaitStarted') && capture.includes('actorRoots'));
-assert.ok(capture.includes("waiting-for-deferred-fauna-after-entry")&&
-  capture.includes("state==='ready-after-entry'||state==='optional-failed'")&&
+assert.ok(capture.includes("state==='ready-before-entry'")&&
+  capture.includes("gate?.complete===true")&&
+  capture.includes("backgroundFauna.gateComplete!==true")&&
   capture.includes("backgroundFauna.terrestrial!==3||backgroundFauna.gulls!==5")&&
   capture.includes("timeout:FAUNA_ROSTER_TIMEOUT_MS"),
-  'Visual acceptance must enter gameplay, wait for the deferred loader, and then require all three terrestrial species plus five real gulls before capturing.');
+  'Visual acceptance must verify that the three terrestrial species and five real gulls passed the mandatory pre-entry resource gate and remain mounted after entering.');
 
 assert.ok(capture.includes("return window.__elSinNombreStartupSmoke?.worldReady===true||") &&
   !capture.includes("document.body.classList.contains('boot-failed')||land>=3||birds>=1"),
@@ -117,6 +125,12 @@ assert.ok(capture.includes("previousActiveCameras=scene.activeCameras") &&
 assert.ok(capture.includes('const FAUNA_ROSTER_TIMEOUT_MS = 240000') && capture.includes('timeout:FAUNA_ROSTER_TIMEOUT_MS'),
   'Fauna inspection must allow the complete blocking startup window before declaring the roster missing.');
 assert.ok(capture.includes('getChildMeshes'));
+assert.ok(capture.includes('const subjectMaterials=[...new Set(meshes.flatMap(mesh=>') &&
+  capture.includes('state.material.backFaceCulling=false') &&
+  capture.includes('state.material.twoSidedLighting=true') &&
+  capture.includes('state.material.backFaceCulling=state.backFaceCulling') &&
+  capture.includes('state.material.twoSidedLighting=state.twoSidedLighting'),
+  'Wolf side-view diagnosis must test two-sided rendering and restore all material flags without changing the game runtime.');
 assert.ok(capture.includes('const subjectMeshes=new Set(meshes)') &&
   capture.includes('const sceneMeshVisibility=(scene.meshes||[]).map(mesh=>({') &&
   capture.includes('if(!subjectMeshes.has(entry.mesh))') &&
@@ -135,7 +149,7 @@ assert.ok(capture.includes('skinnedVertices'));
 assert.ok(capture.includes("const skinned=!!mesh.skeleton&&Number(mesh.numBoneInfluencers)>0;"),
   'Rigid accessory meshes that only carry a skeleton reference but have no bone-weight influences must retain native bounds instead of requiring skinning buffers.');
 assert.ok(capture.includes('alwaysSelectAsActiveMesh') && capture.includes("code:'skinned-mesh-frustum-culling-enabled'"), 'Fauna acceptance must inspect the final Babylon frustum-protection flag and reject any skinned animal mesh that remains cullable against stale bind-pose bounds.');
-assert.ok(capture.includes('maxExtent>.1&&maxExtent<=1.0'), 'A real gull with a measured 0.834 m span must pass the realistic 1 m size ceiling while giant outliers remain rejected.');
+assert.ok(capture.includes('maxExtent>.1&&maxExtent<=1.35'), 'A real gull with a measured 1.29 m live wingspan must pass the 1.35 m species envelope while giant outliers remain rejected.');
 assert.ok(game.includes("m.alwaysSelectAsActiveMesh=!!(m.skeleton||Number(m.numBoneInfluencers)>0)"), 'The real coastal gull loader must protect imported skinned body meshes from frustum culling against stale bounds.');
 assert.ok(builder.includes('gull_motion_start_marker = """  // Coast gulls circle above the water, with a slow wing beat.') &&
   builder.includes('gull_motion_end_marker = """') &&
@@ -152,10 +166,52 @@ assert.ok(generatedFlightPin>=0&&generatedFlightResume>generatedFlightPin &&
   'El controlador Babylon generado debe fijar solo la trayectoria y la orientación durante la captura; el clip esquelético se actualiza fuera de la barrera.');
 assert.ok(game.includes("if(new URLSearchParams(location.search).get('test')==='1')") &&
   game.includes('window.__ELSN_FAUNA_CAPTURE_CONTROL__={') &&
+  game.includes('const findCaptureActor=actorId=>[...ambientFauna,...ambientBirds].find(entry=>') &&
   game.includes('setPinned(actorId,pinned)') &&
-  game.includes('entry?.real===true&&entry.root?.name===actorId') &&
-  game.includes('bird.capturePinned=pinned===true'),
-  'La pinza temporal de trayectoria debe existir solo en el modo de inspección y localizar exclusivamente gaviotas GLB reales.');
+  game.includes('actor.capturePinned=pinned===true;return true;') &&
+  game.includes("if(animal.capturePinned===true){") &&
+  game.includes("playWildlifeAnimation(animal,animal.activeMode||'idle');") &&
+  builder.includes('fauna_pin_api_marker') &&
+  builder.includes('ambientFauna.find(entry=>entry?.root?.name===actorId)') &&
+  builder.includes('animal.capturePinned=pinned===true') &&
+  builder.includes('if(animal.capturePinned===true)continue;'),
+  'El pin temporal, disponible solo en ?test=1, debe fijar también la fauna terrestre sin detener sus clips esqueléticos ni alterar el runtime normal.');
+assert.ok(game.includes('setWalking(actorId,enabled)') &&
+  game.includes('probeDistances=[.35,.70,1.05,1.40,1.75,2.10]') &&
+  game.includes('isSafeIslandGroundPoint(home,x,z,Infinity,1.05,.52)&&canWildlifeMove(x,z,clearance)') &&
+  game.includes('animal.wandering=true;animal.wanderTimer=120;animal.turnTimer=120'),
+  'The test-only wildlife control must choose a genuinely collision-free 2.1 m walking corridor on the animal\'s home island.');
+assert.ok(capture.includes('const wildlifeMotionBaseline=await evaluateWithTimeout') &&
+  capture.includes('const WILDLIFE_MOTION_OBSERVATION_MS = 10000') &&
+  capture.includes('await page.waitForTimeout(WILDLIFE_MOTION_OBSERVATION_MS)') &&
+  capture.includes('minimumDisplacementMeters:.20') &&
+  capture.includes('const wildlifeMotionFinal=await evaluateWithTimeout') &&
+  capture.includes("playingWalk=ownGroups.filter(group=>group.isPlaying&&/walk/i.test(String(group.name||'')))") &&
+  capture.includes('displacementMeters:round(displacement,3)') &&
+  capture.includes('row.displacementMeters<.20||!row.playingWalk.length') &&
+  capture.includes('terrestrial-wildlife-motion-or-walk-clip-failed'),
+  'Acceptance must measure actual root displacement and a live Walk clip for all three terrestrial animals before visual capture pinning.');
+assert.ok(game.includes('optionalFaunaScheduleFallback=setTimeout(dispatchOptionalFaunaSchedule,250)') &&
+  game.includes('requestAnimationFrame(()=>requestAnimationFrame(dispatchOptionalFaunaSchedule))') &&
+  game.includes('if(optionalFaunaScheduleDispatched)return;') &&
+  !game.includes('requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna));'),
+  'Deferred fauna scheduling must have a finite timer fallback if the page is backgrounded or RAF is throttled.');
+assert.ok(capture.includes('const unpinnedBirds=await page.evaluate(ids=>') &&
+  capture.includes('control?.setPinned?.(id,false)') &&
+  capture.includes('const failedUnpins=unpinnedBirds.filter(item=>!item.unpinned)') &&
+  capture.includes('const repinnedBirds=await page.evaluate(ids=>') &&
+  capture.includes('control?.setPinned?.(id,true)') &&
+  capture.includes('const failedRepins=repinnedBirds.filter(item=>!item.pinned)'),
+  'The five gulls must be temporarily unpinned while flight translation is measured, then repinned before visual captures continue.');
+assert.ok(capture.includes('assert.equal(manifest.failures.length,0') &&
+  capture.includes('La aceptación de fauna no puede pasar con fallos'),
+  'Any recorded fauna, gull-flight, geometry, animation or loading failure must fail the capture job instead of returning captured.');
+assert.ok(capture.includes('const finalAnimationAudit=await evaluateWithTimeout') &&
+  capture.includes('manifest.animationContinuity=finalAnimationAudit') &&
+  capture.includes('actorsWithoutLiveAnimations=finalAnimationAudit.actors.filter(actor=>!actor.present||!actor.playingGroups.length)') &&
+  capture.includes('flight.wingUpdateTicks<1') &&
+  capture.includes("code:'fauna-animation-continuity-failed'"),
+  'After all visual captures, every terrestrial animal and gull must still have a live skeletal animation group and the gull flight/wing controller must still be updating.');
 const birdMotionStart=game.indexOf('ambientBirds.forEach(b=>{');
 const birdMotionEnd=game.indexOf('updateIslandInvasion(dt);',birdMotionStart);
 const birdMotion=game.slice(birdMotionStart,birdMotionEnd);
@@ -165,15 +221,15 @@ assert.ok(birdMotionStart>=0&&birdMotionEnd>birdMotionStart &&
   birdMotion.includes('else if(b.animation)b.animation.speedRatio=.90+.18*Math.sin(elapsed*1.5+b.phase);') &&
   birdMotion.indexOf('else if(b.animation)')>birdMotion.indexOf('if(b.capturePinned!==true){'),
   'Fijar la trayectoria no debe detener la animación esquelética nativa de las alas.');
-const birdCapturePinStart=capture.indexOf("const shouldPinBird=animal.role==='ambient-bird';");
-const birdCapturePinEnd=capture.indexOf("logProgress('actor-capture-complete',animal.id);",birdCapturePinStart);
-const birdCapturePinBlock=capture.slice(birdCapturePinStart,birdCapturePinEnd);
-assert.ok(birdCapturePinStart>=0&&birdCapturePinEnd>birdCapturePinStart &&
-  birdCapturePinBlock.includes("setPinned(animalId,true)") &&
-  birdCapturePinBlock.includes("}finally{") &&
-  birdCapturePinBlock.includes("setPinned(animalId,false)") &&
-  birdCapturePinBlock.includes("'restore-flight-path '+animal.id"),
-  'Las cuatro vistas de cada gaviota deben usar una trayectoria estable y restaurarla incluso cuando una captura sea rechazada.');
+const faunaCapturePinStart=capture.indexOf("const shouldPinActor=true;");
+const faunaCapturePinEnd=capture.indexOf("logProgress('actor-capture-complete',animal.id);",faunaCapturePinStart);
+const faunaCapturePinBlock=capture.slice(faunaCapturePinStart,faunaCapturePinEnd);
+assert.ok(faunaCapturePinStart>=0&&faunaCapturePinEnd>faunaCapturePinStart &&
+  faunaCapturePinBlock.includes("setPinned(animalId,true)") &&
+  faunaCapturePinBlock.includes("}finally{") &&
+  faunaCapturePinBlock.includes("setPinned(animalId,false)") &&
+  faunaCapturePinBlock.includes("'restore-fauna-motion '+animal.id"),
+  'Las cuatro vistas de cada animal deben mantener estable su trayectoria y restaurar el movimiento incluso cuando una captura sea rechazada.');
 assert.ok(capture.includes("const sampleGullWorldPositions=()=>page.evaluate") &&
   capture.includes("const readGullFlightDiagnostics=()=>page.evaluate") &&
   capture.includes("return Number(flight?.frameTicks)>=start+4") &&

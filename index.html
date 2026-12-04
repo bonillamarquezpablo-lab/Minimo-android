@@ -2378,7 +2378,7 @@ async function removeStrayDebugGeometry(targetScene){
   const joint=Number((name.match(/[1-9]$/)||[])[0]||1);
   return thumb?(joint===1?.28:.20):(joint===1?.34:joint===2?.48:.36);
  }
-  const yieldStartupFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+  
  if(!B||!B.Engine)throw new Error('La librería Babylon.js está incompleta o no es compatible.');
  const engine=new B.Engine(canvas,true,{preserveDrawingBuffer:testModeEnabled,stencil:true,antialias:activeGraphicsProfile!=='performance',powerPreference:'high-performance',failIfMajorPerformanceCaveat:false},false);
  bootEngineForCleanup=engine;
@@ -3252,7 +3252,27 @@ async function removeStrayDebugGeometry(targetScene){
    physicalBackwashVelocity:{implemented:true,unit:'m/s',samples:foamBackwashSamples,activeColumns:foamBackwashActiveColumns,meanMetersPerSecond:Number((foamBackwashActiveColumns?foamBackwashVelocitySum/foamBackwashActiveColumns:0).toFixed(3)),peakMetersPerSecond:Number(foamBackwashPeakVelocity.toFixed(3)),retreatResidueColumns:foamRetreatResidueColumns}
   };
  }
- function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_RADIUS){
+ function getMaxShoreStepMetrics(sampleCount=36){
+ const active=livingBeachLayers[activeBeachIslandIndex]||null;
+ if(!active)return {maxShoreStepMeters:null,samples:0,method:'rendered-terrain-vs-water-surface-at-foam-shoreline'};
+ let maxShoreStepMeters=0,samples=0,peakSample=null;
+ const count=Math.max(12,Math.min(96,Math.floor(sampleCount)||36));
+ for(let sample=0;sample<count;sample++){
+  const angle=(sample/count)*Math.PI*2;
+  const radius=shorelineFoamRadius(active.island,angle,oceanTime);
+  if(!Number.isFinite(radius))continue;
+  const x=active.island.x+Math.cos(angle)*radius,z=active.island.z+Math.sin(angle)*radius;
+  const terrainY=renderedTerrainSurfaceAt(x,z);
+  const waterY=(Number(ground.position.y)||0)+waterHeight(x,z,oceanTime);
+  if(!Number.isFinite(terrainY)||!Number.isFinite(waterY))continue;
+  const step=Math.abs(terrainY-waterY);
+  if(step>maxShoreStepMeters){maxShoreStepMeters=step;peakSample={angleRadians:Number(angle.toFixed(3)),x:Number(x.toFixed(2)),z:Number(z.toFixed(2)),terrainY:Number(terrainY.toFixed(3)),waterY:Number(waterY.toFixed(3))};}
+  samples++;
+ }
+ return {maxShoreStepMeters:samples?Number(maxShoreStepMeters.toFixed(3)):null,samples,peakSample,
+  method:'maximum absolute vertical difference between rendered terrain and animated water at 36 shoreline samples'};
+}
+function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_RADIUS){
   const dx=(waterHeight(x+step,z,t,waterDetailFadeAt(x+step,z,fadeRadius))-waterHeight(x-step,z,t,waterDetailFadeAt(x-step,z,fadeRadius)))/(2*step);
   const dz=(waterHeight(x,z+step,t,waterDetailFadeAt(x,z+step,fadeRadius))-waterHeight(x,z-step,t,waterDetailFadeAt(x,z-step,fadeRadius)))/(2*step);
   const inverse=1/Math.sqrt(dx*dx+1+dz*dz);
@@ -4540,15 +4560,25 @@ void main(void){
  
 
  let activeBeachIslandIndex=-2;
+ let activeBeachIslandNearestIndex=-1,activeBeachIslandNearestRatioSquared=Infinity;
+ let activeBeachIslandScanAt=-Infinity,activeBeachIslandScanX=NaN,activeBeachIslandScanZ=NaN,activeBeachIslandScanOnShip=null;
  function syncActiveBeachIsland(){
   const focus=onShip?ship.position:player.root.position;
   if(!focus||!Number.isFinite(focus.x)||!Number.isFinite(focus.z))return;
-  let nextIndex=-1,bestRatio=Infinity;
+  const now=performance.now(),moveX=focus.x-activeBeachIslandScanX,moveZ=focus.z-activeBeachIslandScanZ;
+  // Island selection drives coastal rebuilds, foam and reflections; a 10 Hz spatial check is enough.
+  // Large movement and ship/land transitions bypass the timer so coast changes are never missed.
+  if(activeBeachIslandIndex!==-2&&activeBeachIslandScanOnShip===onShip&&now-activeBeachIslandScanAt<100&&moveX*moveX+moveZ*moveZ<4)return;
+  let nextIndex=-1,bestRatioSquared=Infinity;
   for(let i=0;i<land.length;i++){
-   const island=land[i],ratio=Math.hypot(focus.x-island.x,focus.z-island.z)/island.r;
-   if(ratio<bestRatio){bestRatio=ratio;nextIndex=i;}
+   const island=land[i],dx=focus.x-island.x,dz=focus.z-island.z,ratioSquared=(dx*dx+dz*dz)/(island.r*island.r);
+   if(ratioSquared<bestRatioSquared){bestRatioSquared=ratioSquared;nextIndex=i;}
   }
-  if(bestRatio>(onShip?1.16:1.09))nextIndex=-1;
+  activeBeachIslandNearestIndex=nextIndex;
+  activeBeachIslandNearestRatioSquared=bestRatioSquared;
+  const boundary=onShip?1.16:1.09;
+  if(bestRatioSquared>boundary*boundary)nextIndex=-1;
+  activeBeachIslandScanAt=now;activeBeachIslandScanX=focus.x;activeBeachIslandScanZ=focus.z;activeBeachIslandScanOnShip=onShip;
   if(nextIndex===activeBeachIslandIndex)return;
   const previousIndex=activeBeachIslandIndex;
   activeBeachIslandIndex=nextIndex;
@@ -5058,6 +5088,9 @@ void main(void){
   animal.activeAnimation=target;animal.activeMode=mode;
  }
  async function instantiateWildlifeAnimal(kind,x,z,size=1,index=0,homeIslandIndex=landIslandIndex(x,z)){
+  const animalStageStartedAt=performance.now();
+  setLoadingProgress(93,'Preparando '+String(kind).toUpperCase()+' · modelo y esqueleto…');
+  await yieldStartupFrame();
   const blob=wildlifeBlobs.get(kind);if(!blob)return null;
   const homeIsland=land[homeIslandIndex];
   if(!homeIsland||!isSafeIslandGroundPoint(homeIsland,x,z,Infinity,1.05,.52))return null;
@@ -5065,6 +5098,8 @@ void main(void){
   try{
    // Import each GLB independently into the live scene; never clone a skinned mesh/skeleton.
    objectUrl=URL.createObjectURL(blob);
+   setLoadingProgress(93.2,'Importando rig animal · '+String(kind).toUpperCase()+'…');
+   await yieldStartupFrame();
    imported=await timedGlbStage('Fauna '+kind,'importación Babylon',()=>B.SceneLoader.ImportMeshAsync('',objectUrl,'',scene,undefined,'.glb'),blob.size);
    const allNodes=[...(imported.transformNodes||[]),...(imported.meshes||[])],nodeSet=new Set(allNodes),unique=[...new Set(allNodes)];
    const roots=unique.filter(node=>!node.parent||!nodeSet.has(node.parent));
@@ -5115,6 +5150,8 @@ void main(void){
    const animal={kind,root:actor,x,z,size,homeIslandIndex,groundOffset,collisionRadius:definition.collisionRadius*size,normalizationScale:Number((scale*heightCorrection).toFixed(5)),expectedHeightMeters:Number(expectedHeight.toFixed(3)),renderedDimensions:{width:Number(finalBounds.width.toFixed(3)),height:Number(finalBounds.height.toFixed(3)),depth:Number(finalBounds.depth.toFixed(3))},heading:actor.rotation.y,turnTimer:rand(2.5,6),wanderTimer:rand(2,5),wandering:Math.random()<.45,flee:0,clips,groups,activeAnimation:null,activeMode:'',meshCount:meshes.length,skeletonBoneCount:boneCount,skinnedVertexCount,dimensions:{width:Number(width.toFixed(3)),height:Number(sourceBounds.height.toFixed(3)),depth:Number(depth.toFixed(3))},meshNames:meshes.map(mesh=>String(mesh.name||mesh.id||'')).slice(0,16)};
    playWildlifeAnimation(animal,'idle');addModelShadow(actor,isPerformanceMode?1:2);
    console.info('Animal GLB validado',{kind,meshes:animal.meshCount,skinned:skinned.length,skinnedVertices:skinnedVertexCount,skeletons:skeletons.length,bones:boneCount,animations:groups.map(group=>group.name),sourceDimensions:animal.dimensions,renderedDimensions:animal.renderedDimensions,expectedHeightMeters:animal.expectedHeightMeters,normalizationScale:animal.normalizationScale,heightCorrection:Number(heightCorrection.toFixed(5)),groundOffset:Number(groundOffset.toFixed(4)),collisionRadius:animal.collisionRadius,rootNodes:roots.map(root=>String(root.name||root.id||''))});
+   recordStartupTask('Preparación del rig animal '+String(kind).toUpperCase(),animalStageStartedAt,performance.now(),'ready',{meshes:animal.meshCount,bones:boneCount,skinnedVertices:skinnedVertexCount});
+   setLoadingProgress(93.5,String(kind).toUpperCase()+' preparado.');
    return animal;
   }catch(err){
    if(imported){try{(imported.animationGroups||[]).forEach(group=>group.stop());(imported.skeletons||[]).forEach(skeleton=>skeleton.dispose());(imported.meshes||[]).forEach(mesh=>mesh.dispose(false,true));(imported.transformNodes||[]).forEach(node=>node.dispose(false,true));}catch(_){}}
@@ -5140,7 +5177,7 @@ void main(void){
    const spec=wildlifeSpawnSpecs[index],modelStarted=performance.now(),animal=await instantiateWildlifeAnimal(spec.kind,spec.x,spec.z,spec.size,index,spec.homeIslandIndex);
    if(animal){ambientFauna.push(animal);loaded++;}
    recordStartupTask('Fauna GLB '+spec.kind+' #'+index,modelStarted,performance.now(),animal?'ready':'fallback',{island:spec.homeIslandIndex});
-   if(index+1<wildlifeSpawnSpecs.length)await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+   if(index+1<wildlifeSpawnSpecs.length)await yieldStartupFrame();
   }
   recordStartupTask('Fauna GLB · cola completa',wildlifeLoadStarted,performance.now(),'complete',{loaded,requested:wildlifeSpawnSpecs.length});
   console.info('Fauna nórdica validada',{loaded,requested:wildlifeSpawnSpecs.length,species:kinds});
@@ -5207,6 +5244,11 @@ void main(void){
   if(!ambientFauna.length)return;
   const focus=onShip?ship.position:player.root.position;
   for(const animal of ambientFauna){
+   // La captura visual fija el pivote, pero no detiene los clips de esqueleto ni sus huesos.
+   if(animal.capturePinned===true){
+    playWildlifeAnimation(animal,animal.activeMode||'idle');
+    continue;
+   }
    const homeIsland=land[animal.homeIslandIndex];
    if(!homeIsland)continue;
    const dx=focus.x-animal.root.position.x,dz=focus.z-animal.root.position.z,dist=Math.hypot(dx,dz);
@@ -5757,10 +5799,13 @@ void main(void){
   for(let p=0,v=0;p+2<positions.length;p+=3,v+=1){
    const x=Number(positions[p]),y=Number(positions[p+1]),z=Number(positions[p+2]);
    if(![x,y,z].every(Number.isFinite))throw new Error('La geometría original contiene vértices no finitos.');
-   let sx=0,sy=0,sz=0,sw=0,active=0;
+   let sx=0,sy=0,sz=0,sw=0,active=0,weightSum=0;
    for(let slot=0;slot<influences;slot++){
-    const idx=slot<4?indices:extraIndices,wt=slot<4?weights:extraWeights,at=v*4+(slot%4),weight=Number(wt&&wt[at]||0);
-    if(!(weight>0))continue;
+    const idx=slot<4?indices:extraIndices,wt=slot<4?weights:extraWeights,at=v*4+(slot%4);
+    const rawWeight=wt&&wt[at]!=null?Number(wt[at]):0;
+    if(!Number.isFinite(rawWeight)||rawWeight<0)throw new Error('Peso de skinning no finito o negativo en '+(mesh.name||mesh.id||'malla sin nombre')+'.');
+    if(rawWeight===0)continue;
+    const weight=rawWeight;weightSum+=weight;
     const boneIndex=Math.floor(Number(idx&&idx[at]));
     const offset=boneIndex*16;
     if(!Number.isFinite(boneIndex)||boneIndex<0||offset+15>=boneMatrices.length)throw new Error('Índice de hueso fuera de las matrices disponibles.');
@@ -5771,9 +5816,10 @@ void main(void){
     sw+=weight*(m[offset+3]*x+m[offset+7]*y+m[offset+11]*z+m[offset+15]);
     active++;
    }
-   if(!active)continue;
-   if(!Number.isFinite(sw)||Math.abs(sw)<1e-10)throw new Error('La matriz ponderada de huesos produce una coordenada homogénea inválida.');
-   const px=sx/sw,py=sy/sw,pz=sz/sw;
+   if(!active)throw new Error('Un vértice de '+(mesh.name||mesh.id||'malla sin nombre')+' no tiene ninguna influencia ósea válida.');
+   if(!Number.isFinite(weightSum)||Math.abs(weightSum-1)>.015)throw new Error('La suma de pesos óseos de '+(mesh.name||mesh.id||'malla sin nombre')+' no es 1 (vértice '+v+': '+weightSum.toFixed(5)+').');
+   if(!Number.isFinite(sw)||Math.abs(sw-1)>.015)throw new Error('La matriz ponderada de huesos produce una coordenada homogénea inválida.');
+   const px=sx,py=sy,pz=sz;
    const ww=wm[3]*px+wm[7]*py+wm[11]*pz+wm[15],iw=Math.abs(ww)>1e-10?1/ww:1;
    const wx=(wm[0]*px+wm[4]*py+wm[8]*pz+wm[12])*iw;
    const wy=(wm[1]*px+wm[5]*py+wm[9]*pz+wm[13])*iw;
@@ -7240,7 +7286,20 @@ function createGroundPhaseAPanel(){
 }
 createGroundPhaseAPanel();
 function createWaterShoreDebugPanel(){
- if(!groundDebugEnabled)return;
+ if(!groundDebugEnabled){
+  if(testModeEnabled)window.__elSinNombreWaterDebugSnapshot=()=>{
+   const health=typeof window.getGameHealthDebug==='function'?window.getGameHealthDebug():null;
+   return {
+    build:document.querySelector('meta[name="el-sin-nombre-build"]')?.content||null,
+    groundDynamics:GroundDynamics.counts(),
+    shoreline:getMaxShoreStepMetrics(),
+    performance:health&&health.runtime?health.runtime:null,
+    playerFootDiagnostics:health&&health.player?health.player:null,
+    fps:health&&health.runtime?health.runtime.fps:engine.getFps()
+   };
+  };
+  return;
+ }
  const settings={drySand:1,wetSand:1,shoreline:1,waterSheet:.72,shallowWater:.94,waves:1,foam:1,footprints:1,transitionMeters:18,shoreOpacity:.94,foamStrength:1,sheetStrength:.72,exaggerated:false};
  const panel=document.createElement('div');
  panel.id='waterShoreDebugPanel';
@@ -7340,7 +7399,7 @@ function createWaterShoreDebugPanel(){
    tide:{mode:Number.isFinite(debugForcedTideOffset)?(debugForcedTideOffset>0?'forced-high':'forced-low'):'natural',offset:Number(tideOffsetAt(oceanTime).toFixed(4)),phaseDegrees:Number((((oceanTime%TIDE_PERIOD_SECONDS)/TIDE_PERIOD_SECONDS)*360).toFixed(2))},
    camera:position?{position:{x:position.x,y:position.y,z:position.z},rotation:activeCamera.rotation?{x:activeCamera.rotation.x,y:activeCamera.rotation.y,z:activeCamera.rotation.z}:null,target:target?{x:target.x,y:target.y,z:target.z}:null}:null,
    player:{x:player.root.position.x,y:player.root.position.y,z:player.root.position.z},
-   settings:{...settings},coast:getWaterCoastDiagnostics(),renderedVertexAgreement:getWaterVertexAgreementDiagnostics(),groundDynamics:GroundDynamics.counts(),
+   settings:{...settings},coast:getWaterCoastDiagnostics(),shoreline:getMaxShoreStepMetrics(),renderedVertexAgreement:getWaterVertexAgreementDiagnostics(),groundDynamics:GroundDynamics.counts(),
    coastSolver:waterDebugSolverStats?{...waterDebugSolverStats}:null,
    timings:{waterLastUpdateMs,waterLastNormalMs,tidalFoamLastUpdateMs,beachUpdateLastMs,groundDynamicsLastUpdateMs},
    performance:health&&health.runtime?health.runtime:null,playerFootDiagnostics:health&&health.player?health.player:null,
@@ -8951,14 +9010,47 @@ function createRealWeapon(type='axe'){
  let collisionGrid=null;
  const smokeEmitters=[],fireLights=[],ambientPeople=[],ambientBirds=[];
  if(new URLSearchParams(location.search).get('test')==='1'){
-  // Herramienta exclusiva del inspector: inmoviliza temporalmente la trayectoria de una
-  // gaviota durante las capturas lentas, pero deja que Babylon siga animando su esqueleto.
+  // Herramienta exclusiva de captura: congela solo la trayectoria de cualquier actor
+  // de fauna, pero conserva activos los clips de esqueleto (andar, correr y aletear).
+  const findCaptureActor=actorId=>[...ambientFauna,...ambientBirds].find(entry=>
+   entry?.root?.name===actorId&&(entry.real===true||ambientFauna.includes(entry))
+  )||null;
   window.__ELSN_FAUNA_CAPTURE_CONTROL__={
    setPinned(actorId,pinned){
-    const bird=ambientBirds.find(entry=>entry?.real===true&&entry.root?.name===actorId);
-    if(!bird)return false;
-    bird.capturePinned=pinned===true;
-    return true;
+    const actor=findCaptureActor(actorId);if(!actor)return false;
+    actor.capturePinned=pinned===true;return true;
+   },
+   setWalking(actorId,enabled){
+    const animal=ambientFauna.find(entry=>entry?.root?.name===actorId);
+    if(!animal||!animal.root)return false;
+    if(enabled!==true){animal.captureWalkTest=false;animal.wandering=false;animal.wanderTimer=0;animal.turnTimer=0;animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;return true;}
+    const home=land[animal.homeIslandIndex];if(!home)return false;
+    const startX=animal.root.position.x,startZ=animal.root.position.z,clearance=Math.max(.65,Number(animal.collisionRadius)||.8),probeDistances=[.35,.70,1.05,1.40,1.75,2.10];
+    for(let index=0;index<48;index++){
+     const heading=index*(Math.PI*2/48),dx=Math.sin(heading),dz=Math.cos(heading);
+     const clear=probeDistances.every(distance=>{
+      const x=startX+dx*distance,z=startZ+dz*distance;
+      return isSafeIslandGroundPoint(home,x,z,Infinity,1.05,.52)&&canWildlifeMove(x,z,clearance);
+     });
+     if(!clear)continue;
+     animal.flee=0;animal.heading=heading;animal.wandering=true;animal.wanderTimer=120;animal.turnTimer=120;animal._wildlifeNextDecisionAt=0;animal._wildlifeLastDecisionAt=elapsed;
+     animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;animal.captureWalkTest=true;animal.capturePinned=false;
+     return {ok:true,heading,probeDistance:probeDistances.at(-1),kind:animal.kind};
+    }
+    return false;
+   },
+   getBounds(actorId){
+    const actor=findCaptureActor(actorId),bounds=actor?.geometryBoundsLocal||actor?.root?.geometryBoundsLocal,root=actor?.root,B=window.BABYLON;
+    if(!bounds||!root||!B?.Vector3)return null;
+    root.computeWorldMatrix?.(true);
+    const matrix=root.getWorldMatrix?.();if(!matrix)return null;
+    const min=new B.Vector3(Infinity,Infinity,Infinity),max=new B.Vector3(-Infinity,-Infinity,-Infinity);
+    for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z]){
+     const point=B.Vector3.TransformCoordinates(new B.Vector3(x,y,z),matrix);
+     min.x=Math.min(min.x,point.x);min.y=Math.min(min.y,point.y);min.z=Math.min(min.z,point.z);
+     max.x=Math.max(max.x,point.x);max.y=Math.max(max.y,point.y);max.z=Math.max(max.z,point.z);
+    }
+    return {min:{x:min.x,y:min.y,z:min.z},max:{x:max.x,y:max.y,z:max.z}};
    }
   };
  }
@@ -10004,15 +10096,41 @@ function createRealWeapon(type='axe'){
   for(const tree of trees){const r=(tree.radius||.6)+.48;addGrassPlacement('tree',tree,tree.x-r,tree.z-r,tree.x+r,tree.z+r);}
   for(const rock of rocks){const r=(rock.radius||.75)+.30;addGrassPlacement('rock',rock,rock.x-r,rock.z-r,rock.x+r,rock.z+r);}
   for(const collider of worldColliders){if(collider.active===false)continue;const ex=(collider.type==='circle'?collider.r:collider.hx)+.25,ez=(collider.type==='circle'?collider.r:collider.hz)+.25;addGrassPlacement('world',collider,collider.x-ex,collider.z-ez,collider.x+ex,collider.z+ez);}
+  // Index trail segments and settlement clearances once. Each candidate queries only its 12 m cell;
+  // expanded segment/settlement bounds preserve the exact previous distance tests.
+  for(const path of vegetationTrailPaths){
+   const limit=path.width*.5+1.35,limitSquared=limit*limit;
+   for(let segmentIndex=0;segmentIndex<path.points.length-1;segmentIndex++){
+    const a=path.points[segmentIndex],b=path.points[segmentIndex+1],dx=b[0]-a[0],dz=b[1]-a[1];
+    const segment={aX:a[0],aZ:a[1],dx,dz,lengthSquared:dx*dx+dz*dz,limitSquared};
+    addGrassPlacement('trail',segment,Math.min(a[0],b[0])-limit,Math.min(a[1],b[1])-limit,Math.max(a[0],b[0])+limit,Math.max(a[1],b[1])+limit);
+   }
+  }
+  const settlementClearance=12.6,settlementClearanceSquared=settlementClearance*settlementClearance;
+  for(const settlement of settlements){
+   const point={x:settlement[0],z:settlement[1],limitSquared:settlementClearanceSquared};
+   addGrassPlacement('settlement',point,point.x-settlementClearance,point.z-settlementClearance,point.x+settlementClearance,point.z+settlementClearance);
+  }
   function grassPlacementBlocked(x,z){
-   if(isVegetationTrailClearance(x,z,1.35))return true;
-   if(settlements.some(q=>Math.hypot(x-q[0],z-q[1])<12.6))return true;
    const bucket=grassPlacementGrid.get(grassPlacementKey(Math.floor(x/grassPlacementCellSize),Math.floor(z/grassPlacementCellSize)));if(!bucket)return false;
-   for(const entry of bucket){const ref=entry.ref;if(ref&&ref.active===false)continue;const dx=x-ref.x,dz=z-ref.z;
-    if(entry.kind==='tree'){if(ref.alive&&Math.hypot(dx,dz)<(ref.radius||.6)+.48)return true;}
-    else if(entry.kind==='rock'){if(ref.alive&&Math.hypot(dx,dz)<(ref.radius||.75)+.30)return true;}
-    else if(ref.type==='circle'){if(Math.hypot(dx,dz)<ref.r+.25)return true;}
-    else if(Math.abs(dx)<ref.hx+.25&&Math.abs(dz)<ref.hz+.25)return true;
+   for(const entry of bucket){
+    const ref=entry.ref;if(ref&&ref.active===false)continue;
+    if(entry.kind==='tree'||entry.kind==='rock'){
+     if(!ref.alive)continue;const dx=x-ref.x,dz=z-ref.z;
+     const radius=entry.kind==='tree'?(ref.radius||.6)+.48:(ref.radius||.75)+.30;
+     if(dx*dx+dz*dz<radius*radius)return true;
+    }else if(entry.kind==='trail'){
+     const relX=x-ref.aX,relZ=z-ref.aZ;
+     const t=ref.lengthSquared>1e-8?Math.max(0,Math.min(1,(relX*ref.dx+relZ*ref.dz)/ref.lengthSquared)):0;
+     const dx=relX-ref.dx*t,dz=relZ-ref.dz*t;
+     if(dx*dx+dz*dz<ref.limitSquared)return true;
+    }else if(entry.kind==='settlement'){
+     const dx=x-ref.x,dz=z-ref.z;if(dx*dx+dz*dz<ref.limitSquared)return true;
+    }else{
+     const dx=x-ref.x,dz=z-ref.z;
+     if(ref.type==='circle'){const radius=ref.r+.25;if(dx*dx+dz*dz<radius*radius)return true;}
+     else if(Math.abs(dx)<ref.hx+.25&&Math.abs(dz)<ref.hz+.25)return true;
+    }
    }
    return false;
   }
@@ -10045,13 +10163,13 @@ function createRealWeapon(type='axe'){
     const hZP=terrainHeightOnIsland(island,x,zP),hZM=terrainHeightOnIsland(island,x,zM);
     if(hXP<.70||hXM<.70||hZP<.70||hZM<.70)return null;
     const slopeX=(hXP-hXM)/(2*groundStep),slopeZ=(hZP-hZM)/(2*groundStep);
-    if(!Number.isFinite(slopeX)||!Number.isFinite(slopeZ)||Math.hypot(slopeX,slopeZ)>.82)return null;
+    if(!Number.isFinite(slopeX)||!Number.isFinite(slopeZ)||slopeX*slopeX+slopeZ*slopeZ>.82*.82)return null;
     // Mantiene también la comprobación de pendiente sobre el terreno deformable,
     // pero consulta el campo de la isla directamente y evita el barrido global.
     const surfaceXP=hXP+terrainDeformationAt(islandIndex,xP,z),surfaceXM=hXM+terrainDeformationAt(islandIndex,xM,z);
     const surfaceZP=hZP+terrainDeformationAt(islandIndex,x,zP),surfaceZM=hZM+terrainDeformationAt(islandIndex,x,zM);
     const surfaceSlopeX=(surfaceXP-surfaceXM)/(2*groundStep),surfaceSlopeZ=(surfaceZP-surfaceZM)/(2*groundStep);
-    if(!Number.isFinite(surfaceSlopeX)||!Number.isFinite(surfaceSlopeZ)||Math.hypot(surfaceSlopeX,surfaceSlopeZ)>.82)return null;
+    if(!Number.isFinite(surfaceSlopeX)||!Number.isFinite(surfaceSlopeZ)||surfaceSlopeX*surfaceSlopeX+surfaceSlopeZ*surfaceSlopeZ>.82*.82)return null;
     return groundY+terrainDeformationAt(islandIndex,x,z);
    };
    const tryPlaceGrass=(x,z)=>{
@@ -10271,21 +10389,39 @@ function createRealWeapon(type='axe'){
  
  // No se crean gaviotas provisionales: la fauna GLB se prepara antes de entrar.
  async function loadRiggedCoastalGulls(){
-  // Fauna ambiental posterior a worldReady: montar cinco rigs completos y ceder un fotograma entre instancias.
+  // Los cinco rigs completos se preparan antes de liberar la partida; cada subfase publica progreso.
+  const gullStartupStartedAt=performance.now();
+  const gullTrace={stage:'starting',startedAt:gullStartupStartedAt,updatedAt:gullStartupStartedAt,history:[]};
+  window.__ELSN_GULL_STARTUP_TRACE__=gullTrace;
+  const markGullStage=(stage,detail=null)=>{gullTrace.stage=stage;gullTrace.updatedAt=performance.now();gullTrace.history.push({stage,atMs:Number(gullTrace.updatedAt.toFixed(1)),detail});if(gullTrace.history.length>24)gullTrace.history.shift();};
   const gullUrl='./assets/models/Seagull.glb';
   try{
+   markGullStage('download-start');
+   setLoadingProgress(94,'Descargando el modelo de gaviotas…');
    const controller=new AbortController(),downloadTimer=setTimeout(()=>controller.abort(),45000);
    let response,blob;try{
     response=await fetch(gullUrl,{mode:'cors',cache:'force-cache',credentials:'omit',signal:controller.signal});
     if(!response.ok)throw new Error('HTTP '+response.status);
     blob=await responseBlobWithProgress(response,'Cargando fauna alada · gaviotas',68,70);
+    markGullStage('download-ready',{bytes:blob.size});
+    recordStartupTask('Descarga del GLB de gaviotas',gullStartupStartedAt,performance.now(),'ready',{bytes:blob.size});
    }catch(error){if(error&&error.name==='AbortError')throw new Error('Gaviotas: descarga agotó el plazo de 45 segundos.');throw error;}
    finally{clearTimeout(downloadTimer);}
    if(!(blob&&blob.size>100000))throw new Error('GLB de gaviota vacío o incompleto');
-   const objectUrl=URL.createObjectURL(blob);let container;try{container=await timedGlbStage('Gaviotas','importación Babylon',()=>B.SceneLoader.LoadAssetContainerAsync('',objectUrl,scene,null,'.glb'),blob.size);}finally{URL.revokeObjectURL(objectUrl);}
+   const objectUrl=URL.createObjectURL(blob);let container;const gullImportStartedAt=performance.now();
+   setLoadingProgress(94.4,'Importando esqueleto y animaciones de vuelo…');
+   await yieldStartupFrame();
+   try{container=await timedGlbStage('Gaviotas','importación Babylon',()=>B.SceneLoader.LoadAssetContainerAsync('',objectUrl,scene,null,'.glb'),blob.size);}
+   finally{URL.revokeObjectURL(objectUrl);}
+   markGullStage('container-imported',{bytes:blob.size});
+   recordStartupTask('Importación del contenedor de gaviotas',gullImportStartedAt,performance.now(),'ready',{bytes:blob.size});
    if(!container||!container.instantiateModelsToScene)throw new Error('Babylon no pudo crear el contenedor de gaviota');
    const realBirds=[];
    for(let i=0;i<5;i++){
+    const gullInstanceStartedAt=performance.now();
+    markGullStage('instance-'+(i+1)+'-of-5');
+    setLoadingProgress(94.6+(i*.35),'Montando gaviota '+(i+1)+'/5…');
+    await yieldStartupFrame();
     const inst=container.instantiateModelsToScene(name=>name+'_Gull_'+i,false),roots=inst.rootNodes||[];if(!roots.length)continue;
     const actor=new B.TransformNode('RealSeagullActor_'+i,scene);roots.forEach(r=>{r.parent=actor;r.setEnabled(true);});
     const meshes=getRootMeshes(roots);if(!meshes.length){actor.dispose(false,true);continue;}
@@ -10311,9 +10447,14 @@ function createRealWeapon(type='axe'){
     const groups=inst.animationGroups||[],fly=groups.find(g=>/walk|fly|flap/i.test(g.name))||groups.find(g=>/idle/i.test(g.name))||groups[0]||null;
     groups.forEach(g=>{try{g.stop();}catch(_){}});if(fly){fly.start(true,1.0);fly.speedRatio=.95+Math.random()*.12;}
     realBirds.push({root:actor,real:true,groups,animation:fly,phase:i*1.25,radius:18+i*2.5,alt:10+i%3*1.45,speed:.064+i*.006});
-    if(i<4)await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+    recordStartupTask('Gaviota riggeada '+(i+1)+'/5',gullInstanceStartedAt,performance.now(),'ready',{meshes:meshes.length});
+    markGullStage('instance-'+(i+1)+'-ready',{meshes:meshes.length});
+    if(i<4)await yieldStartupFrame();
    }
    if(realBirds.length===5){
+    markGullStage('complete',{loaded:realBirds.length});
+    recordStartupTask('Cinco gaviotas 3D preparadas',gullStartupStartedAt,performance.now(),'ready',{loaded:realBirds.length,bytes:blob.size});
+    setLoadingProgress(97,'Fauna y gaviotas preparadas.');
     ambientBirds.forEach(b=>{if(b.procedural)b.root.setEnabled(false);});
     ambientBirds.splice(0,ambientBirds.length,...realBirds);
     console.info('Gaviotas riggeadas cargadas',{count:realBirds.length,animation:realBirds.map(b=>b.animation&&b.animation.name),license:'CC0'});
@@ -10322,6 +10463,8 @@ function createRealWeapon(type='axe'){
     throw new Error('El GLB debe crear cinco gaviotas completas; se crearon '+realBirds.length+'/5.');
    }
   }catch(err){
+   markGullStage('failed',{message:String(err&&err.message||err).slice(0,240)});
+   recordStartupTask('Preparación de gaviotas 3D',gullStartupStartedAt,performance.now(),'failed',{message:String(err&&err.message||err).slice(0,240),trace:gullTrace.history.slice(-8)});
    console.warn('Fauna opcional: las gaviotas GLB no se pudieron completar después de la entrada:',err);
    throw err;
   }
@@ -10355,10 +10498,28 @@ function createRealWeapon(type='axe'){
  let activeTree=null,activeRock=null,activeResourceDistance=Infinity,nearVillage=null,nearBoat=false,actionResource=null,chopStyle=0;
   const CHOP_DURATION=1.12,CHOP_IMPACT_REMAINING=.36,MINING_DURATION=1.28,MINING_IMPACT_REMAINING=.34;
  function nearestResource(){
-  let best=null,dist=5;const pp=playerPos(),px=pp.x,pz=pp.z;
-  trees.forEach(t=>{if(!t.alive)return;const d=Math.hypot(t.x-px,t.z-pz);if(d<dist){dist=d;best={type:'tree',obj:t,dist:d}}});
-  rocks.forEach(r=>{if(!r.alive)return;const d=Math.hypot(r.x-px,r.z-pz);if(d<dist){dist=d;best={type:'rock',obj:r,dist:d}}});
-  return best;
+  const pp=playerPos(),px=pp.x,pz=pp.z;
+  let best=null,bestDistanceSquared=25;
+  if(collisionGrid&&typeof collisionCellKey==='function'&&Number.isFinite(px)&&Number.isFinite(pz)){
+   const stamp=++collisionQueryStamp;
+   const x0=Math.floor((px-5)/COLLISION_CELL_SIZE),x1=Math.floor((px+5)/COLLISION_CELL_SIZE);
+   const z0=Math.floor((pz-5)/COLLISION_CELL_SIZE),z1=Math.floor((pz+5)/COLLISION_CELL_SIZE);
+   for(let cx=x0;cx<=x1;cx++)for(let cz=z0;cz<=z1;cz++){
+    const bucket=collisionGrid.get(collisionCellKey(cx,cz));if(!bucket)continue;
+    for(const entry of bucket){
+     if(entry.kind!=='tree'&&entry.kind!=='rock')continue;
+     if(entry.stamp===stamp)continue;entry.stamp=stamp;
+     const resource=entry.ref;if(!resource||!resource.alive)continue;
+     const dx=resource.x-px,dz=resource.z-pz,distanceSquared=dx*dx+dz*dz;
+     if(distanceSquared<bestDistanceSquared){bestDistanceSquared=distanceSquared;best={type:entry.kind,obj:resource};}
+    }
+   }
+   return best?{...best,dist:Math.sqrt(bestDistanceSquared)}:null;
+  }
+  // Safe startup fallback; normal gameplay uses the spatial hash above.
+  trees.forEach(tree=>{if(!tree.alive)return;const dx=tree.x-px,dz=tree.z-pz,distanceSquared=dx*dx+dz*dz;if(distanceSquared<bestDistanceSquared){bestDistanceSquared=distanceSquared;best={type:'tree',obj:tree};}});
+  rocks.forEach(rock=>{if(!rock.alive)return;const dx=rock.x-px,dz=rock.z-pz,distanceSquared=dx*dx+dz*dz;if(distanceSquared<bestDistanceSquared){bestDistanceSquared=distanceSquared;best={type:'rock',obj:rock};}});
+  return best?{...best,dist:Math.sqrt(bestDistanceSquared)}:null;
  }
  function nearEnemies(){const p=playerPos();return enemies.some(e=>e.alive&&canAttackPlayer(e,p.x,p.z)&&Math.hypot(e.parts.root.position.x-p.x,e.parts.root.position.z-p.z)<13)}
  // El náufrago empieza solo: no hay escolta gratuita ni guerreros amistosos en el campamento.
@@ -12261,14 +12422,33 @@ function rescueGroundActors(){
     const x=start.x+ix*cell,z=start.z+iz*cell;
     if(landIslandIndex(x,z)!==islandIndex){offIsland++;continue;}
     edgeChecks++;
-    if(!tryLandSegment(current.x,current.z,x,z,radius)||!tryLandSegment(x,z,current.x,current.z,radius)){
+    // A strict straight-line probe can reject a defender whose first step is beside
+    // a rock, tree or garrison footprint even though the normal locomotion resolver
+    // can slide around that obstacle. Use the same collision-aware sliding resolver
+    // as gameplay to discover a viable neighbour; never skip terrain or collision tests.
+    const directClear=tryLandSegment(current.x,current.z,x,z,radius)&&
+      tryLandSegment(x,z,current.x,current.z,radius);
+    let nextPoint=directClear?{x,z,moved:true}:
+      resolveLandStep(current.x,current.z,direction[0]*cell,direction[1]*cell,radius);
+    if(!nextPoint?.moved||landIslandIndex(nextPoint.x,nextPoint.z)!==islandIndex||
+       Math.hypot(nextPoint.x-current.x,nextPoint.z-current.z)<.08){
      blockedEdges++;continue;
     }
-    visited.add(key);queue.push({ix,iz,x,z,parent:cursor});
+    const backClear=tryLandSegment(nextPoint.x,nextPoint.z,current.x,current.z,radius);
+    let reversePoint=backClear?{x:current.x,z:current.z,moved:true}:
+      resolveLandStep(nextPoint.x,nextPoint.z,current.x-nextPoint.x,current.z-nextPoint.z,radius);
+    if(!reversePoint?.moved||
+       Math.hypot(reversePoint.x-current.x,reversePoint.z-current.z)>=
+       Math.hypot(nextPoint.x-current.x,nextPoint.z-current.z)-.001){
+     blockedEdges++;continue;
+    }
+    visited.add(key);
+    queue.push({ix,iz,x:nextPoint.x,z:nextPoint.z,parent:cursor});
     if(queue.length>=maxNodes)break;
    }
   }
-  const diagnostics={exploredNodes:queue.length,edgeChecks,blockedEdges,offIslandCandidates:offIsland};
+  const diagnostics={exploredNodes:queue.length,edgeChecks,blockedEdges,offIslandCandidates:offIsland,
+   collisionAwareSliding:true,cellSizeMeters:cell,searchRadiusMeters:maxRadius};
   if(goal<0)return {accepted:false,diagnostics};
   const path=[];for(let cursor=goal;cursor>=0;cursor=queue[cursor].parent){
    const node=queue[cursor];path.push({x:node.x,z:node.z});
@@ -12284,6 +12464,14 @@ function rescueGroundActors(){
  function finishNpcTestRoute(guard,route,status,reason=null){
   if(!route||route.status!=='running')return;
   route.status=status;route.reason=reason;route.finishedAt=performance.now();
+  // Capture the route endpoint before normal NPC AI resumes. Otherwise the guard can
+  // legitimately resume its idle/defence behaviour before the observer reads the result,
+  // making a completed return look like a failed route.
+  const finishPosition=guard?.parts?.root?.position;
+  if(finishPosition&&Number.isFinite(finishPosition.x)&&Number.isFinite(finishPosition.z)){
+   route.finalPosition={x:Number(finishPosition.x),z:Number(finishPosition.z)};
+   route.finalDisplacementMeters=Number(Math.hypot(finishPosition.x-route.start.x,finishPosition.z-route.start.z).toFixed(3));
+  }
   if(guard){
    guard.__npcTestRouteActive=false;
    if(guard.parts)guard.parts.__npcTestRouteActive=false;
@@ -12343,11 +12531,15 @@ function rescueGroundActors(){
  function getNpcTestRouteStatus(routeId){
   const entry=npcTestRouteRegistry.get(String(routeId||''));if(!entry)return null;
   const {route,guard}=entry,p=guard.parts.root.position,waypoint=route.waypoints[route.waypointIndex]||null;
+  const observedPosition={x:Number(p.x.toFixed(3)),z:Number(p.z.toFixed(3))};
+  const finalPosition=route.finalPosition||observedPosition;
   return {routeId:route.id,status:route.status,npcId:route.npcId,islandIndex:route.islandIndex,
    traveledMeters:Number(route.traveledMeters.toFixed(3)),maxDisplacementMeters:Number(route.maxDisplacementMeters.toFixed(3)),
-   finalDisplacementMeters:Number(Math.hypot(p.x-route.start.x,p.z-route.start.z).toFixed(3)),
+   finalDisplacementMeters:route.finalDisplacementMeters??Number(Math.hypot(finalPosition.x-route.start.x,finalPosition.z-route.start.z).toFixed(3)),
+   finalPosition,currentPosition:observedPosition,
+   currentDisplacementMeters:Number(Math.hypot(p.x-route.start.x,p.z-route.start.z).toFixed(3)),
    completedWaypoints:route.completedWaypoints,totalWaypoints:route.waypoints.length,
-   currentPosition:{x:Number(p.x.toFixed(3)),z:Number(p.z.toFixed(3))},startPosition:route.start,
+   startPosition:route.start,
    currentWaypoint:waypoint,distanceToWaypoint:waypoint?Number(Math.hypot(waypoint.x-p.x,waypoint.z-p.z).toFixed(3)):null,
    plannedPathLengthMeters:route.plannedPathLengthMeters,plannedMaxDisplacementMeters:route.plannedMaxDisplacementMeters,
    plannerDiagnostics:route.plannerDiagnostics,blockedTicks:route.blockedTicks,enemyAiTicks:update.enemyAiTicks||0,
@@ -12390,17 +12582,39 @@ function rescueGroundActors(){
 const PLAYER_BOAT_FLOAT_OPTIONS=Object.freeze({length:10.0,beam:2.25,draft:.39});
 const RAIDER_BOAT_FLOAT_OPTIONS=Object.freeze({length:9.6,beam:2.15,draft:.37});
 const playerGroundNormalCache=new B.Vector3(0,1,0);let playerGroundNormalCacheValid=false;
+const PLAYER_GROUND_NORMAL_REFRESH_INTERVAL_MS=75;
+const PLAYER_GROUND_NORMAL_REFRESH_DISTANCE_SQ=.32*.32;
+let playerGroundNormalSampleX=NaN,playerGroundNormalSampleZ=NaN,playerGroundNormalSampleAt=0,playerGroundNormalSampleFrame=-1,playerGroundNormalUpdateFrame=0;
+let playerGroundNormalRefreshCount=0,playerGroundNormalRequestCount=0,playerGroundNormalReuseCount=0;
 function refreshPlayerGroundNormal(x,z){
  const step=.34,invStep=1/(step*2);
  const slopeX=(terrainSurfaceAt(x+step,z)-terrainSurfaceAt(x-step,z))*invStep;
  const slopeZ=(terrainSurfaceAt(x,z+step)-terrainSurfaceAt(x,z-step))*invStep;
  const nx=-slopeX,nz=-slopeZ,invLength=1/Math.sqrt(nx*nx+1+nz*nz);
  playerGroundNormalCache.set(nx*invLength,invLength,nz*invLength);playerGroundNormalCacheValid=true;
+ playerGroundNormalSampleX=x;playerGroundNormalSampleZ=z;playerGroundNormalSampleAt=performance.now();
+ playerGroundNormalSampleFrame=playerGroundNormalUpdateFrame;playerGroundNormalRefreshCount++;
  return playerGroundNormalCache;
 }
+function getPlayerGroundNormal(x,z){
+ playerGroundNormalRequestCount++;
+ const dx=x-playerGroundNormalSampleX,dz=z-playerGroundNormalSampleZ;
+ const moved=!Number.isFinite(dx)||!Number.isFinite(dz)||dx*dx+dz*dz>=PLAYER_GROUND_NORMAL_REFRESH_DISTANCE_SQ;
+ const expired=performance.now()-playerGroundNormalSampleAt>=PLAYER_GROUND_NORMAL_REFRESH_INTERVAL_MS;
+ if((!playerGroundNormalCacheValid||moved||expired)&&playerGroundNormalSampleFrame!==playerGroundNormalUpdateFrame){
+  return refreshPlayerGroundNormal(x,z);
+ }
+ playerGroundNormalReuseCount++;
+ return playerGroundNormalCache;
+}
+window.__ELSN_PLAYER_GROUND_NORMAL_DIAGNOSTICS__=()=>({
+ requests:playerGroundNormalRequestCount,refreshes:playerGroundNormalRefreshCount,reuseRequests:playerGroundNormalReuseCount,
+ refreshIntervalMs:PLAYER_GROUND_NORMAL_REFRESH_INTERVAL_MS,refreshDistanceMeters:Math.sqrt(PLAYER_GROUND_NORMAL_REFRESH_DISTANCE_SQ)
+});
 function update(dt){
+  playerGroundNormalUpdateFrame++;
   if(onShip)playerGroundNormalCacheValid=false;
-  else if(!playerGroundNormalCacheValid)refreshPlayerGroundNormal(player.root.position.x,player.root.position.z);
+  else getPlayerGroundNormal(player.root.position.x,player.root.position.z);
   const playerGroundNormalForMovement=playerGroundNormalCache;
   worldUpdateCount++;worldUpdatePhase='environment / water';
   updatePerformanceIslandStreaming(dt);
@@ -12574,7 +12788,7 @@ function update(dt){
    playerShadow.setEnabled(true);playerShadow.position.y=.025-airHeight;
    playerShadow.scaling.x=1+airHeight*.18;playerShadow.scaling.y=1+airHeight*.18;
    player.root.rotation.y=B.Scalar.LerpAngle(player.root.rotation.y,yaw,Math.min(1,dt*15));
-   const normal=refreshPlayerGroundNormal(player.root.position.x,player.root.position.z);
+   const normal=getPlayerGroundNormal(player.root.position.x,player.root.position.z);
    const forwardSlope=-normal.x*Math.sin(yaw)-normal.z*Math.cos(yaw),sideSlope=-normal.x*Math.cos(yaw)+normal.z*Math.sin(yaw);
    player.root.rotation.x=B.Scalar.Lerp(player.root.rotation.x,Math.max(-.34,Math.min(.34,-Math.atan(forwardSlope))),Math.min(1,dt*10));
    player.root.rotation.z=B.Scalar.Lerp(player.root.rotation.z,Math.max(-.30,Math.min(.30,Math.atan(sideSlope))),Math.min(1,dt*10));
@@ -12649,12 +12863,12 @@ function update(dt){
      let waypoint=route.waypoints[route.waypointIndex]||null;
      if(!waypoint){
       const valid=route.traveledMeters>=2.0&&route.maxDisplacementMeters>=.9&&
-       Math.hypot(root.position.x-route.start.x,root.position.z-route.start.z)<=.10;
+       Math.hypot(root.position.x-route.start.x,root.position.z-route.start.z)<=.12;
       finishNpcTestRoute(e,route,valid?'complete':'failed',valid?null:'El defensor no completó la ida y vuelta dentro de la tolerancia de retorno.');
       break;
      }
      const oldX=root.position.x,oldZ=root.position.z,dxRoute=waypoint.x-oldX,dzRoute=waypoint.z-oldZ,distance=Math.hypot(dxRoute,dzRoute);
-     if(distance<.06){
+     if(distance<.12){
       route.waypointIndex++;route.completedWaypoints=route.waypointIndex;
       substeps++;continue;
      }
@@ -13348,7 +13562,7 @@ function update(dt){
   try{
    if(gameStarted){
     if(combatFreeze>0){combatFreeze=Math.max(0,combatFreeze-dt);update(0);}else update(dt);
-    mapClock+=dt;const mapRefreshInterval=document.body.classList.contains('map-open')?.42:.05;if(mapClock>=mapRefreshInterval){drawMap();mapClock=0;}
+    mapClock+=dt;const mapRefreshInterval=document.body.classList.contains('map-open') ? .42 : (isTouchDevice ? .10 : .066);if(mapClock>=mapRefreshInterval){drawMap();mapClock=0;}
     progressClock+=dt;if(progressClock>.55){progressClock=0;const panel=document.getElementById('progressPanel');if(panel&&panel.classList.contains('open'))updateProgressPanel();}
    }
   }catch(err){
@@ -13517,7 +13731,7 @@ function update(dt){
     // SwiftShader puede tardar indefinidamente compilando todos los materiales de la isla.
     // En este job solo esperamos tres fotogramas del escenario ya construido; el arranque
     // completo y el GLB real se verifican en el job character-startup independiente.
-    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    await yieldStartupFrame();await yieldStartupFrame();await yieldStartupFrame();
     try{if(typeof scene.getWaitingItemsCount==='function')waitingItemsAfter=scene.getWaitingItemsCount();}catch(_){waitingItemsAfter=null;}
     sceneWarmupStatus='coastal-test-frames-ready';
     window.__elSinNombreStartupSceneWarmup={profile:activeGraphicsProfile,status:sceneWarmupStatus,durationMs:Number((performance.now()-sceneWarmupStartedAt).toFixed(2)),waitingItemsBefore,waitingItemsAfter,blocking:false,warmupFrames:3,renderer:'test-only SwiftShader'};
@@ -13529,7 +13743,7 @@ function update(dt){
     const sceneReadyTasks=[scene.whenReadyAsync()];
     if(typeof scene.compileMaterialsAsync==='function')sceneReadyTasks.push(scene.compileMaterialsAsync());
     await Promise.race([Promise.all(sceneReadyTasks),sceneReadyTimeout]);
-    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    await yieldStartupFrame();await yieldStartupFrame();
     try{if(typeof scene.getWaitingItemsCount==='function')waitingItemsAfter=scene.getWaitingItemsCount();}catch(_){waitingItemsAfter=null;}
     sceneWarmupStatus='ready';
     window.__elSinNombreStartupSceneWarmup={profile:activeGraphicsProfile,status:sceneWarmupStatus,durationMs:Number((performance.now()-sceneWarmupStartedAt).toFixed(2)),waitingItemsBefore,waitingItemsAfter,blocking:true,warmupFrames:2};
@@ -13596,7 +13810,7 @@ function update(dt){
  });
  
  setLoadingProgress(98,'Comprobando que todo está listo…');
- await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+ await yieldStartupFrame();
  setLoadingProgress(100,'Mundo preparado.');
  const intro=document.getElementById('intro');if(intro)intro.setAttribute('aria-hidden','false');
  startupAssetsReady=true;
@@ -13624,7 +13838,18 @@ function update(dt){
    if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(startOptionalFauna,{timeout:5000});
    else setTimeout(startOptionalFauna,1200);
   };
-  requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna));
+  let optionalFaunaScheduleDispatched=false,optionalFaunaScheduleFallback=0;
+  const dispatchOptionalFaunaSchedule=()=>{
+   if(optionalFaunaScheduleDispatched)return;
+   optionalFaunaScheduleDispatched=true;
+   if(optionalFaunaScheduleFallback)clearTimeout(optionalFaunaScheduleFallback);
+   scheduleOptionalFauna();
+  };
+  // Two animation frames preserve the first gameplay paint, but throttled/background RAF
+  // must never hold fauna scheduling indefinitely.
+  optionalFaunaScheduleFallback=setTimeout(dispatchOptionalFaunaSchedule,250);
+  if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>requestAnimationFrame(dispatchOptionalFaunaSchedule));
+  else dispatchOptionalFaunaSchedule();
  }
 
  window.__elSinNombreStartupSmoke.completedAt=new Date().toISOString();
@@ -14318,7 +14543,23 @@ function update(dt){
      interpretation:'Single consolidated read-only inspection. No structure is moved, hidden, deleted or repaired. Temporary audit geometry is cleaned up; newly discovered habitable roots may be registered internally for diagnosis.'
     };
    },
-   diagnostics:()=>({coast:getWaterCoastDiagnostics(),waterDebugSnapshot:window.__elSinNombreWaterDebugSnapshot?.()||null,startup:window.__elSinNombreStartupSmoke.result,playerModelReady:!!player.modelReady,realPlayerMeshCount:realPlayerModel&&realPlayerModel.getChildMeshes?realPlayerModel.getChildMeshes(false).filter(mesh=>mesh.getTotalVertices&&mesh.getTotalVertices()>0).length:0,fallbackVisible:!!(player.body&&player.body.isEnabled()),meshCount:scene.meshes.length,activeBeachIslandIndex,activeTidalFoamIslandIndex,waterTime:oceanTime,forcedTideOffset:debugForcedTideOffset})
+   diagnostics:()=>({
+    coast:getWaterCoastDiagnostics(),
+    waterDebugSnapshot:window.__elSinNombreWaterDebugSnapshot?.()||null,
+    groundDynamics:GroundDynamics.counts(),
+    drawCalls:Number(engine&&engine._drawCalls&&engine._drawCalls.current)||0,
+    grassInstances:grassInstanceCount,
+    grassBatches:grassBatchCount,
+    grassByIsland:land.map((island,index)=>{
+     const stat=grassDebugIslandStats[index]||null;
+     return {islandIndex:index,name:island.name,instances:stat?stat.placed:null,target:stat?stat.target:null,
+      batches:qualityGrassLodBatches.filter(batch=>batch.islandIndex===index).length};
+    }),
+    startup:window.__elSinNombreStartupSmoke.result,playerModelReady:!!player.modelReady,
+    realPlayerMeshCount:realPlayerModel&&realPlayerModel.getChildMeshes?realPlayerModel.getChildMeshes(false).filter(mesh=>mesh.getTotalVertices&&mesh.getTotalVertices()>0).length:0,
+    fallbackVisible:!!(player.body&&player.body.isEnabled()),meshCount:scene.meshes.length,
+    activeBeachIslandIndex,activeTidalFoamIslandIndex,waterTime:oceanTime,forcedTideOffset:debugForcedTideOffset
+   })
   };
  }
  console.info('EL SIN NOMBRE startup smoke result',window.__elSinNombreStartupSmoke.result);

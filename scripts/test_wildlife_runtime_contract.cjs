@@ -26,8 +26,15 @@ for(const marker of [
   "readiness:wildlifeReadinessRecords.slice()",
   "wildlifeReadinessRecords.push({kind:spec.kind,state:'ready'",
   "loadWildlifeModelsOnce().catch(error=>",
-  "complete:ambientFauna.length===wildlifeSpawnSpecs.length"
-]) assert.ok(builder.includes(marker),'Builder is missing animal-integrity requirement: '+marker);
+  "complete:ambientFauna.length===wildlifeSpawnSpecs.length",
+  "if(animal.captureWalkTest===true){",
+  "playWildlifeAnimation(animal,'walk');",
+  "const nx=root.position.x+Math.sin(heading)*speed*frameDt,nz=root.position.z+Math.cos(heading)*speed*frameDt;",
+  "animal._wildlifeVelocityX=Math.sin(heading)*speed;animal._wildlifeVelocityZ=Math.cos(heading)*speed;",
+ ]) assert.ok(builder.includes(marker),'Builder is missing animal-integrity requirement: '+marker);
+assert.ok(html.includes("animal._wildlifeNextDecisionAt=0;animal._wildlifeLastDecisionAt=elapsed") &&
+  html.includes("animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;"),
+  "The read-only capture control must start on the next AI tick and clear residual root velocity when restoring the actor.");
 assert.ok(builder.includes('def bake_procedural_animal_vertex_colors(path: Path, label: str) -> int:') &&
   builder.includes('primitive.setdefault("attributes", {})["COLOR_0"] = accessor_index') &&
   builder.includes('coat.get("algorithm") != ASSET_CACHE_TRANSFORM_VERSION') &&
@@ -81,6 +88,22 @@ assert.equal(originalPositionsRequested,true,'Bounds must use Babylon\'s dedicat
 assert.equal(Number(boundsSandbox.__measured.height.toFixed(3)),1.42,'The CPU and GPU path must apply the current bone transform exactly once.');
 assert.equal(Number(boundsSandbox.__measured.width.toFixed(3)),.8);
 assert.equal(Number(boundsSandbox.__measured.depth.toFixed(3)),.72);
+const invalidZeroWeights=[...jointWeights];invalidZeroWeights.splice(0,4,0,0,0,0);
+const malformedZeroWeightSandbox={...boundsSandbox,mesh:{...boundsSandbox.mesh,getVerticesData(kind){
+ if(kind==='position')return new Array(24).fill(.001);
+ if(kind==='matricesIndices')return jointIndices;
+ if(kind==='matricesWeights')return invalidZeroWeights;
+ return null;
+}}};
+assert.throws(()=>vm.runInNewContext(html.slice(boundsStart,boundsEnd)+String.fromCharCode(10)+'this.__measured=boundsForMeshes([mesh]);',malformedZeroWeightSandbox),/no tiene ninguna influencia ósea válida/,'A skinned vertex with no bone weights must not be silently omitted from anatomical bounds.');
+const nonUnitWeights=jointWeights.map(weight=>weight*.5);
+const malformedSumSandbox={...boundsSandbox,mesh:{...boundsSandbox.mesh,getVerticesData(kind){
+ if(kind==='position')return new Array(24).fill(.001);
+ if(kind==='matricesIndices')return jointIndices;
+ if(kind==='matricesWeights')return nonUnitWeights;
+ return null;
+}}};
+assert.throws(()=>vm.runInNewContext(html.slice(boundsStart,boundsEnd)+String.fromCharCode(10)+'this.__measured=boundsForMeshes([mesh]);',malformedSumSandbox),/La suma de pesos óseos .* no es 1/,'Non-normalized bone weights must not be hidden by dividing the vertex position by their sum.');
 assert.equal(Number(boundsSandbox.__measured.min.y.toFixed(3)),1.25);
 const emptySkinnedNode={name:'SkinRootWithoutGeometry',skeleton:{name:'Rig'},numBoneInfluencers:4,
  setPositionsForCPUSkinning(){return null;},getVerticesData(){return null;},getBoundingInfo(){return {boundingBox:null};}};
@@ -139,19 +162,23 @@ assert.match(validator,/wildlife/i);
 assert.ok(html.includes("if(!coastalReferenceMode){")&&!html.includes("if(!coastalReferenceMode&&!isPerformanceMode){"),
   'Terrestrial fauna must load in both Quality and Performance; only the five high-detail gulls are Quality-only.');
 assert.ok(html.includes("if(realBirds.length===5)")&&
-  html.includes("if(i<4)await new Promise(resolve=>requestAnimationFrame(()=>resolve()))")&&
+  html.includes("if(i<4)await yieldStartupFrame()")&&
   html.includes("El GLB debe crear cinco gaviotas completas")&&
-  html.includes("Fauna opcional: las gaviotas GLB no se pudieron completar después de la entrada"),
-  'The five-gull loader must reject partial flocks, yield between instances, and surface optional post-entry failures.');
+  html.includes("Fauna opcional: las gaviotas GLB no se pudieron completar después de la entrada")&&
+  builder.includes("RECURSO OBLIGATORIO: las cinco gaviotas GLB no se pudieron completar durante la pantalla de carga"),
+  'The five-gull loader must reject partial flocks, yield between instances, and make any missing gull a startup-blocking error.');
 assert.ok(html.includes("for(let i=0;i<5;i++)") &&
   html.includes("scheduleOptionalFauna") &&
   html.includes("loadWildlifeModels()") &&
   html.includes("loadRiggedCoastalGulls()"),
-  'All three terrestrial species and all five real gulls must remain in the full runtime roster and load after campaign readiness.');
-assert.ok(builder.includes("fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks") &&
-  !builder.includes("startupResourceSnapshot.fauna.requested!==3") &&
-  !builder.includes("startupResourceSnapshot.fauna.loadedGulls!==5"),
-  'The startup gate must report fauna as deferred optional content, without weakening the separate visual/asset acceptance.');
+  'All three terrestrial species and all five real gulls must remain in the runtime roster and be ready before worldReady.');
+assert.ok(builder.includes("fauna:{required:true,state:window.__elSinNombreBackgroundModelTasks") &&
+  builder.includes("id:'fauna',label:'Fauna terrestre y gaviotas',enabled:true") &&
+  builder.includes("await loadWildlifeModels();") &&
+  builder.includes("if(!isPerformanceMode)await loadRiggedCoastalGulls();") &&
+  builder.includes("fauna y gaviotas incompletas antes de entrar") &&
+  builder.includes("await loadRiggedCoastalGulls();") ,
+  'The startup gate must require all three terrestrial species in both profiles and the five high-detail gulls in Quality before entry.');
 assert.ok(builder.includes("const softwareSkinningRenderer=/SwiftShader|llvmpipe|software/i.test(graphicsRenderer)") && builder.includes("const forceCpuSkinning=window.__ELSN_FORCE_CPU_SKINNING__===true,forceGpuSkinning=window.__ELSN_FORCE_GPU_SKINNING__===true") && builder.includes("if(forceCpuSkinning&&forceGpuSkinning)throw new Error") && builder.includes("const useCpuSkinning=forceCpuSkinning") && builder.includes("mesh.computeBonesUsingShaders=!useCpuSkinning") && builder.includes("mesh.alwaysSelectAsActiveMesh=true") && builder.includes("skeleton.prepare()"), "GPU skinning is the runtime default on every renderer; CPU skinning is opt-in diagnostics only. Mutually exclusive CPU/GPU overrides exist and skinned meshes avoid stale-bounds frustum culling.");
 assert.ok(builder.includes("const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&softwareSkinningRenderer)") && !builder.includes("const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&(isTouchDevice||softwareSkinningRenderer))"), "Hardware mobile devices must use GPU skinning by default; CPU skinning remains an explicit diagnostic override and a software-renderer fallback only.");
 assert.ok(builder.includes('wildlife_clearance_marker =') && builder.includes('naturalShrubs.some(b=>Math.hypot(x-b.x,z-b.z)<(b.radius||.9)+3.0)') && builder.includes('rocks.some(r=>Math.hypot(x-r.x,z-r.z)<(r.radius||.8)+2.2)'), 'Animal spawn points must not be hidden inside broadleaf shrubs or resource rocks.');
@@ -167,6 +194,10 @@ assert.ok(builder.includes('def repair_terrestrial_animal_skin_roots(document: d
   builder.includes('"algorithm": "animal-armature-root-v1"') &&
   builder.includes('ASSET_CACHE_TRANSFORM_VERSION = "procedural-vertex-coat-v3-skeleton-root-v1"'),
   'Wildlife GLBs must be normalized to their complete AnimalArmature hierarchy and invalidate stale pre-repair cache entries.');
-assert.ok(fs.readFileSync('scripts/fauna-visual-capture.mjs','utf8').includes("typeof mesh.setPositionsForCPUSkinning==='function'"),
-  'The fauna capture diagnostic must use original CPU-skinning source vertices before applying bone matrices.');
+assert.ok(fs.readFileSync('scripts/fauna-visual-capture.mjs','utf8').includes("typeof mesh.setPositionsForCPUSkinning==='function'") && fs.readFileSync('scripts/fauna-visual-capture.mjs','utf8').includes('weightSum') && fs.readFileSync('scripts/fauna-visual-capture.mjs','utf8').includes('Math.abs(weightSum-1)>.015'),
+  'The fauna capture diagnostic must use original vertices and reject missing/non-normalized skin weights.');
+assert.ok(worldInspection.includes('weightSum') && worldInspection.includes('Math.abs(weightSum - 1) > 0.015'),
+  'Inspector bounds must reject malformed skin weights rather than silently omit or normalize vertices.');
+assert.ok(html.slice(boundsStart,boundsEnd).includes('weightSum') && html.slice(boundsStart,boundsEnd).includes('Math.abs(weightSum-1)>.015'),
+  'Runtime animal scaling must reject malformed skin weights instead of producing misleading physical bounds.');
 console.log('WILDLIFE RUNTIME CONTRACT: PASS (3 complete terrestrial species, 5 real gulls, GLB integrity, skeletons, clips, textures, transactional cleanup and post-entry loading).');
