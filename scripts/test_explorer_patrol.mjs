@@ -13,6 +13,7 @@ const unifiedWorkbench = fs.readFileSync('inspector/unified-workbench.js', 'utf8
 const gameHtml = fs.readFileSync('index.html', 'utf8');
 const buildSite = fs.readFileSync('scripts/build_site.py', 'utf8');
 const startupGuard = fs.readFileSync('scripts/test_startup_guard.cjs', 'utf8');
+const faunaCapture = fs.readFileSync('scripts/fauna-visual-capture.mjs', 'utf8');
 
 assert.match(patrol, /\?test=1/);
 assert.match(patrol, /window\.__ELSN_TEST__/);
@@ -28,7 +29,7 @@ assert.ok(buildSite.includes('village_guard_rescue_marker') &&
   buildSite.includes('!guard.recruited&&!guard.surrendered)rescueParts(guard.parts,.62)'),
   'Village and island-garrison defenders must receive bounded collision recovery like other live ground NPCs.');
 assert.ok(buildSite.includes('garrison_route_relocation_marker') &&
-  buildSite.includes('function repairBlockedIslandGarrisonStarts()') &&
+  buildSite.includes('function repairBlockedIslandGarrisonStarts(targetIslandIndex=null)') &&
   buildSite.includes('for(const village of villages){') &&
   buildSite.includes('function npcTestRouteStartCanMove(start,plan)') &&
   buildSite.includes('tryLandMove(start.x,start.z,.42)') &&
@@ -36,6 +37,9 @@ assert.ok(buildSite.includes('garrison_route_relocation_marker') &&
   buildSite.includes('npcTestRouteStartCanMove(start,planNpcTestLandLoop(start,islandIndex,.42))') &&
   buildSite.includes('if(!npcTestRouteStartCanMove(candidate,plan))continue;') &&
   buildSite.includes('const garrisonRouteStartRecovery=testModeEnabled?repairBlockedIslandGarrisonStarts():') &&
+  buildSite.includes('repairBlockedIslandGarrisonStarts(index)') &&
+  buildSite.includes('const routeStartRecovery=repairBlockedIslandGarrisonStarts(index)') &&
+  buildSite.includes('maxPlanCandidates=Number.isInteger(targetIslandIndex)?192:24') &&
   buildSite.includes('if(!npcTestRouteStartCanMove(start,plan)){') &&
   buildSite.includes('result.alreadyNavigable++') &&
   buildSite.includes('planNpcTestLandLoop(candidate,islandIndex,.42)') &&
@@ -51,6 +55,17 @@ assert.ok(patrol.includes('garrisonRouteRecovery: window.__ELSN_GARRISON_ROUTE_R
   patrol.includes('report.world.garrisonRouteRecovery = boot.garrisonRouteRecovery'),
   'The patrol report must retain the exact diagnostics from any repaired garrison start.');
 assert.match(patrol, /timeout: 50000/);
+assert.match(patrol, /startRecovery: started\?\.startRecovery \?\? null/);
+assert.ok(faunaCapture.includes('waitForRenderFrames') &&
+  faunaCapture.includes('timer-fallback') &&
+  !/new Promise\(resolve=>requestAnimationFrame\(\(\)=>requestAnimationFrame\(resolve\)\)\)/.test(faunaCapture),
+  'Every diagnostic render-frame wait must have a finite timer fallback; RAF throttling cannot stall fauna acceptance indefinitely.');
+assert.ok(gameHtml.includes('animal.capturePinned===true') &&
+  gameHtml.includes('geometryBoundsLocal') &&
+  gameHtml.includes('nine-frame-Fly-animation-envelope') &&
+  gameHtml.includes('window.__ELSN_GULL_GEOMETRY_BOUNDS__') &&
+  gameHtml.includes('getBounds(actorId)'),
+  'Wildlife capture must freeze actor translation without stopping skeletal clips and all five gulls must use a stable, sampled animation envelope.');
 assert.match(patrol, /cancelNpcRoute/);
 assert.ok(patrol.includes("actualIslandIndex: started?.actualIslandIndex") && patrol.includes("startOnLand: started?.startOnLand"),
   "Unavailable NPC routes must preserve start coordinates and island/land diagnostics.");
