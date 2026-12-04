@@ -12,6 +12,7 @@ const FAUNA_ROSTER_TIMEOUT_MS = 240000;
 const FAUNA_CAPTURE_MAX_RUNTIME_MS = 22 * 60 * 1000;
 const FAUNA_PAGE_EVALUATE_TIMEOUT_MS = 150000;
 const FAUNA_HEAVY_EVALUATION_TIMEOUT_MS = 150000;
+const WILDLIFE_MOTION_OBSERVATION_MS = 10000;
 const captureStartedAt = Date.now();
 const ANGLES = [
   { id: 'front', degrees: 0 },
@@ -239,6 +240,8 @@ async function main() {
     }
     setStage('measuring-live-fauna-rigs-and-bounds');
     // Prove terrestrial wildlife really walks before pinning it for visual captures.
+    // Ten wall-clock seconds accommodate the very low RAF cadence of headless SwiftShader;
+    // movement is still measured from live game updates and the 0.20 m acceptance floor is unchanged.
     // The test-only API selects a collision-free 2.1 m corridor on each animal's home island.
     const wildlifeMotionBaseline=await evaluateWithTimeout(page,()=>{
       const B=window.BABYLON||null,scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||B?.EngineStore?.LastCreatedScene||null;
@@ -255,7 +258,7 @@ async function main() {
         return {id:String(root.name),kind:String(started.kind||''),start:{x:Number(p.x),y:Number(p.y),z:Number(p.z)},heading:Number(started.heading),probeDistance:Number(started.probeDistance)};
       });
     },undefined,'start controlled terrestrial wildlife motion');
-    await page.waitForTimeout(3000);
+    await page.waitForTimeout(WILDLIFE_MOTION_OBSERVATION_MS);
     const wildlifeMotionFinal=await evaluateWithTimeout(page,()=>{
       const B=window.BABYLON||null,scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||B?.EngineStore?.LastCreatedScene||null;
       const control=window.__ELSN_FAUNA_CAPTURE_CONTROL__;
@@ -286,7 +289,7 @@ async function main() {
     const stalledWildlife=manifest.wildlifeMotion.filter(row=>row.displacementMeters<.20||!row.playingWalk.length);
     if(wildlifeMotionBaseline.length!==3||wildlifeMotionFinal.length!==3||stalledWildlife.length){
       manifest.verdict='terrestrial-wildlife-motion-rejected';
-      manifest.failures.push({code:'terrestrial-wildlife-motion-or-walk-clip-failed',expected:3,baseline:wildlifeMotionBaseline.length,final:wildlifeMotionFinal.length,stalled:stalledWildlife,observationWindowMs:3000,minimumDisplacementMeters:.20});
+      manifest.failures.push({code:'terrestrial-wildlife-motion-or-walk-clip-failed',expected:3,baseline:wildlifeMotionBaseline.length,final:wildlifeMotionFinal.length,stalled:stalledWildlife,observationWindowMs:WILDLIFE_MOTION_OBSERVATION_MS,minimumDisplacementMeters:.20});
       saveManifest();
       throw new Error('La fauna terrestre no ha demostrado desplazamiento real y clip Walk activo en los tres animales: '+JSON.stringify(manifest.wildlifeMotion));
     }
