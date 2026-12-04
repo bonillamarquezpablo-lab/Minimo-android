@@ -16,7 +16,7 @@ EXPECTED_VERSION = "0.6.373"
 
 VISUAL_ACCEPTANCE_MARKERS = (
     "window.__ELSN_RENDER_RESOLUTION=()=>{",
-    "window.getGamePerformanceSnapshot=()=>{",
+    "window.getGamePerformanceSnapshot=(options={})=>{",
     "gpuTimerQueryStatus",
     "const gpuTimerQueryExtensionName=profileDiagnosticsEnabled?",
     "gpuContextCanvas.addEventListener('webglcontextlost'",
