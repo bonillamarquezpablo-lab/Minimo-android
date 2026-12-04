@@ -948,8 +948,8 @@ def main() -> None:
         fail("El protagonista y los NPC GLB obligatorios de la isla inicial deben estar listos antes de entrar.")
     if "const WILDLIFE_ASSET_ROOT=new URL('./assets/models/wildlife/',document.baseURI).href;" not in index_html or "https://raw.githubusercontent.com/nishit47/Blender-Pre-vis-Pipeline" in index_html:
         fail("Los GLB de ciervo, ciervo macho y lobo deben servirse desde el paquete local, no desde GitHub Raw.")
-    if "const wildlifeDownloads=await Promise.all(kinds.map(async kind=>({kind,blob:await downloadWildlifeBlob(kind)})))" not in index_html or "RECURSO OBLIGATORIO: fauna " not in index_html:
-        fail("La fauna de Calidad debe descargarse en paralelo y fallar de forma visible si algún GLB no se puede importar.")
+    if "for(const kind of kinds)await instantiateKind(kind);" not in index_html or "RECURSO OBLIGATORIO: fauna " not in index_html or "wildlifeBlobs.delete(kind);" not in index_html:
+        fail("La fauna debe descargarse, importarse y liberar cada GLB de forma secuencial en ambos perfiles, sin solapar especies.")
     if "if(realBirds.length===5)" not in index_html or "RECURSO OBLIGATORIO: las cinco gaviotas GLB no se pudieron completar durante la pantalla de carga" not in index_html or "throw err;" not in index_html:
         fail("El cargador de Calidad debe validar cinco gaviotas y bloquear la entrada si alguna importación falla durante la carga.")
     if "startupResourceGate" in index_html or "window.__ELSN_STARTUP_RESOURCE_GATE__" not in index_html or "startupResourceFailures.length" not in index_html:
