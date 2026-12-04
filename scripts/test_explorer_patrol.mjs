@@ -64,10 +64,12 @@ assert.ok(faunaCapture.includes('waitForRenderFrames') &&
   'Every diagnostic render-frame wait must have a finite timer fallback; RAF throttling cannot stall fauna acceptance indefinitely.');
 assert.ok(gameHtml.includes('animal.capturePinned===true') &&
   gameHtml.includes('geometryBoundsLocal') &&
-  gameHtml.includes('nine-frame-Fly-animation-envelope') &&
-  gameHtml.includes('window.__ELSN_GULL_GEOMETRY_BOUNDS__') &&
-  gameHtml.includes('getBounds(actorId)'),
-  'Wildlife capture must freeze actor translation without stopping skeletal clips and all five gulls must use a stable, sampled animation envelope.');
+  buildSite.includes('nine-frame-Fly-animation-envelope') &&
+  buildSite.includes('window.__ELSN_GULL_GEOMETRY_BOUNDS__') &&
+  gameHtml.includes('getBounds(actorId)') &&
+  buildSite.includes('targetGullMaxExtentMeters=.55') &&
+  buildSite.includes('sampleCount=9'),
+  'Wildlife capture must freeze actor translation without stopping skeletal clips and all five gulls must use a stable, sampled animation envelope at biological scale.');
 assert.match(patrol, /cancelNpcRoute/);
 assert.ok(patrol.includes("actualIslandIndex: started?.actualIslandIndex") && patrol.includes("startOnLand: started?.startOnLand"),
   "Unavailable NPC routes must preserve start coordinates and island/land diagnostics.");
