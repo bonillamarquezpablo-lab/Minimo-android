@@ -791,7 +791,7 @@
         longTaskObserverSupported: false,
         deviceEvents: [],
         recorder: {
-          mode: typeof window.requestIdleCallback === "function" ? "idle-only" : "low-frequency-timer-fallback",
+          mode: typeof window.requestIdleCallback === "function" ? "idle-preferred-timeout-guaranteed" : "low-frequency-timer-fallback",
           persistenceMode: "localstorage-compact-during-game+indexeddb-after-finish",
           finalizationMode: "post-session-idle",
           minimumIdleBudgetMs: IDLE_SAMPLE_MIN_BUDGET_MS,
