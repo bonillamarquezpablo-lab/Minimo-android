@@ -2378,7 +2378,7 @@ async function removeStrayDebugGeometry(targetScene){
   const joint=Number((name.match(/[1-9]$/)||[])[0]||1);
   return thumb?(joint===1?.28:.20):(joint===1?.34:joint===2?.48:.36);
  }
-  const yieldStartupFrame=()=>new Promise(resolve=>{let settled=false,rafId=0,timer=0;const finish=()=>{if(settled)return;settled=true;if(timer)clearTimeout(timer);resolve();};if(typeof requestAnimationFrame==='function')rafId=requestAnimationFrame(finish);timer=setTimeout(()=>{if(rafId&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(rafId);finish();},50);});
+  
  if(!B||!B.Engine)throw new Error('La librería Babylon.js está incompleta o no es compatible.');
  const engine=new B.Engine(canvas,true,{preserveDrawingBuffer:testModeEnabled,stencil:true,antialias:activeGraphicsProfile!=='performance',powerPreference:'high-performance',failIfMajorPerformanceCaveat:false},false);
  bootEngineForCleanup=engine;
