@@ -4,6 +4,16 @@ const assert=require('node:assert/strict');
 const html=fs.readFileSync('index.html','utf8');
 const builder=fs.readFileSync('scripts/build_site.py','utf8');
 const sw=fs.readFileSync('sw.js','utf8');
+const qualityLab=fs.readFileSync('scripts/quality-render-lab.js','utf8');
+
+assert.ok(qualityLab.includes('const FRAME_WATCHDOG_MS=BENCHMARK_MS+2000') &&
+  qualityLab.includes("finish('raf-timeout')") &&
+  qualityLab.includes("finish('raf-unavailable')") &&
+  qualityLab.includes("finish('raf-error')") &&
+  qualityLab.includes("typeof cancelAnimationFrame==='function'") &&
+  qualityLab.includes("frameWaitStatus==='completed'") &&
+  qualityLab.includes("frameWaitStatus,frames:"),
+  'El benchmark de render debe tener watchdog, cancelar el RAF pendiente y marcar como incompleta cualquier medición que no complete sus 15 segundos.');
 
 const start=html.indexOf("setLoadingProgress(82,'Preparando protagonista y NPC de la isla inicial…');");
 const ready=html.indexOf('startupAssetsReady=true;',start);
