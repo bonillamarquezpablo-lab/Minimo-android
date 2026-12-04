@@ -1542,8 +1542,8 @@ async function main() {
       };
       const scheduleNextFrame = label => {
         try {
-          rafScheduled++;
           rafId = requestAnimationFrame(observeFrame);
+          rafScheduled++;
         } catch (error) {
           rafErrors++;
           sampleErrors.push(label + ": " + String(error?.message || error));
