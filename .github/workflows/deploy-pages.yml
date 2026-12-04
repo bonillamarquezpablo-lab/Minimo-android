@@ -69,13 +69,14 @@ jobs:
           # A production push that changes this workflow must exercise the full release build and gameplay acceptance.
           # Keep the fast offline-cache path only when the same push contains no boot or Service Worker runtime changes.
           force_workflow_release=false
-          if [[ "$EVENT_NAME" == "push" ]] && grep -Fxq '.github/workflows/deploy-pages.yml' <<<"$changed"; then
+          if grep -Fxq '.github/workflows/deploy-pages.yml' <<<"$changed"; then
             force_workflow_release=true
           fi
           if [[ "$force_workflow_release" == "true" ]]; then
             echo "site=true" >> "$GITHUB_OUTPUT"
             echo "game=true" >> "$GITHUB_OUTPUT"
             echo "fauna=true" >> "$GITHUB_OUTPUT"
+            echo "offline=true" >> "$GITHUB_OUTPUT"
           else
             if grep -Eq '^(index\.html|sw\.js|assets/|inspector/|manifest\.webmanifest|guest-manifest\.webmanifest|guest-file-manifest\.webmanifest|invitado-manifest\.webmanifest|scripts/(build_site\.py|validate_release\.py|game-session-recorder\.js|npc-(agent|dialogue|village)|fauna-visual-capture\.mjs|test_fauna_visual_capture_contract\.cjs|test_forest_gull_assets\.cjs|test_phase2_build_contract\.mjs|nordic/))' <<<"$changed"; then
               echo "site=true" >> "$GITHUB_OUTPUT"
@@ -106,6 +107,9 @@ jobs:
             if grep -Eiq '^[+-].*(navigator\.serviceWorker|serviceWorker|ServiceWorker|service worker|SHELL_CACHE|ASSET_CACHE|cacheFirst|cacheStorage|precache)' <<<"$offline_diff"; then
               offline_runtime_change=true
             fi
+          fi
+          if [[ "$force_workflow_release" == "true" ]]; then
+            offline_runtime_change=true
           fi
           echo "offline=$offline_runtime_change" >> "$GITHUB_OUTPUT"
 

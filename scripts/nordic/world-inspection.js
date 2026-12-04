@@ -222,13 +222,15 @@
         result.heading=finite(actor.heading)?round(actor.heading,3):null;
         result.homeIslandIndex=finite(actor.homeIslandIndex)?actor.homeIslandIndex:null;
       }
+      // A live wing pose can extend the bird's world AABB slightly beyond its sampled flight envelope.
+      // Keep a 1.40 m ceiling for motion tolerance while still rejecting oversized outliers.
       result.visualIntegrity={
         hasMeshes:childMeshes.length>0,hasSkinnedMesh:skinnedMeshes.length>0,hasSkinnedMeshFrustumProtection,
         hasSkeleton:skeletons.length>0&&totalBoneCount>=12,
         hasFlightRig:isBird?!!(flightRig&&flightRig.complete):null,
         hasFinitePosition:!!position&&[position.x,position.y,position.z].every(finite),
         hasVisibleGeometry:visibleMeshes.length>0,hasFiniteBounds:!!aggregateBounds,
-        plausibleBounds:isBird?!!size&&size.y>=.08&&maxExtent>=.1&&maxExtent<=1.35:!!size&&size.y>=.2&&maxExtent<=8
+        plausibleBounds:isBird?!!size&&size.y>=.08&&maxExtent>=.1&&maxExtent<=1.4:!!size&&size.y>=.2&&maxExtent<=8
       };
       result.meshes=meshBounds.slice(0,80).map(({mesh,bounds})=>({
         name:String(mesh.name||mesh.id||'unnamed-mesh'),

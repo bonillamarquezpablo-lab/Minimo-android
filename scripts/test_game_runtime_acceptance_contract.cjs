@@ -56,13 +56,13 @@ assert.match(release, /Preserve fauna visual acceptance evidence/);
 assert.match(release, /artifacts\/fauna-visual-captures\//);
 assert.match(release, /  changes:\n[\s\S]*?outputs:\n[\s\S]*?site: \$\{\{ steps\.scope\.outputs\.site \}\}[\s\S]*?game: \$\{\{ steps\.scope\.outputs\.game \}\}[\s\S]*?fauna: \$\{\{ steps\.scope\.outputs\.fauna \}\}/, 'The pipeline must classify site, game and fauna changes.');
 assert.match(release, /force_workflow_release=false/);
-assert.match(release, /if \[\[ "\$force_workflow_release" == "true" \]\][\s\S]*?echo "site=true"[\s\S]*?echo "game=true"[\s\S]*?echo "fauna=true"/,
+assert.match(release, /if grep -Fxq '\.github\/workflows\/deploy-pages\.yml'[\s\S]*?force_workflow_release=true[\s\S]*?if \[\[ "\$force_workflow_release" == "true" \]\][\s\S]*?echo "site=true"[\s\S]*?echo "game=true"[\s\S]*?echo "fauna=true"[\s\S]*?echo "offline=true"/,
   'A production workflow change must still force the full build, gameplay and fauna acceptance.');
-assert.ok(release.includes('offline_runtime_change=false') &&
-  release.includes('echo "offline=$offline_runtime_change"') &&
-  release.indexOf('echo "offline=$offline_runtime_change"') > release.indexOf('offline_runtime_change=false') &&
-  !release.includes('echo "offline=false"'),
-  'A workflow-only push may use the fast offline cache check, but accompanying index, boot or Service Worker changes must still trigger the full cold-tab offline restart.');assert.match(release, /  build:\n[\s\S]*?if: needs\.changes\.outputs\.site == 'true'[\s\S]*?needs: \[changes\]/, 'The complete build is required only when published site files change.');
+const forcedOfflineGate = '          if [[ "$force_workflow_release" == "true" ]]; then\n            offline_runtime_change=true\n          fi\n          echo "offline=$offline_runtime_change"';
+assert.ok(release.indexOf(forcedOfflineGate) > release.indexOf('          offline_runtime_change=false'),
+  'Changing the release workflow must force the full cold-tab offline restart after the offline scope calculation.');
+assert.ok(!release.includes('echo "offline=false"'), 'The workflow must not hard-code the offline gate off.');
+assert.match(release, /  build:\n[\s\S]*?if: needs\.changes\.outputs\.site == 'true'[\s\S]*?needs: \[changes\]/, 'The complete build is required only when published site files change.');
 assert.match(release, /Resolve the exact Playwright version for browser-cache compatibility\n        if: needs\.changes\.outputs\.game == 'true' \|\| needs\.changes\.outputs\.fauna == 'true'/, 'Browser dependencies must not be installed for documentation or Inspector-only updates.');
 assert.match(release, /  startup:\n[\s\S]*?if: needs\.changes\.outputs\.game == 'true'[\s\S]*?needs: \[build, changes\]/, 'The gameplay/offline smoke must run whenever game runtime files change.');
 assert.match(release, /  fauna:\n[\s\S]*?if: needs\.changes\.outputs\.fauna == 'true'[\s\S]*?needs: \[build, changes\]/, 'The full CPU fauna visual acceptance must run whenever fauna or packaged assets change.');
