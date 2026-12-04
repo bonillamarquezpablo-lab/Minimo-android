@@ -26,7 +26,12 @@ for(const marker of [
   "readiness:wildlifeReadinessRecords.slice()",
   "wildlifeReadinessRecords.push({kind:spec.kind,state:'ready'",
   "loadWildlifeModelsOnce().catch(error=>",
-  "complete:ambientFauna.length===wildlifeSpawnSpecs.length"
+  "complete:ambientFauna.length===wildlifeSpawnSpecs.length",
+  "if(animal.captureWalkTest===true){",
+  "playWildlifeAnimation(animal,'walk');",
+  "const nx=root.position.x+Math.sin(heading)*speed*frameDt,nz=root.position.z+Math.cos(heading)*speed*frameDt;",
+  "animal._wildlifeVelocityX=Math.sin(heading)*speed;animal._wildlifeVelocityZ=Math.cos(heading)*speed;",
+  "animal._wildlifeNextDecisionAt=0;animal._wildlifeLastDecisionAt=elapsed"
 ]) assert.ok(builder.includes(marker),'Builder is missing animal-integrity requirement: '+marker);
 assert.ok(builder.includes('def bake_procedural_animal_vertex_colors(path: Path, label: str) -> int:') &&
   builder.includes('primitive.setdefault("attributes", {})["COLOR_0"] = accessor_index') &&
