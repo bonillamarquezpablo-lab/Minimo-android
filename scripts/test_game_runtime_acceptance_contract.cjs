@@ -58,6 +58,17 @@ assert.match(release, /  changes:\n[\s\S]*?outputs:\n[\s\S]*?site: \$\{\{ steps\
 const faunaScope = release.split('fauna_runtime_change=false')[1]?.split('elif grep')[0] || '';
 assert.ok(faunaScope.includes('scripts/(player-startup-smoke\\.mjs|fauna-visual-capture'),
   'Changes to the runtime acceptance harness must rerun the full fauna visual gate.');
+assert.ok(smoke.includes('window.getGamePerformanceSnapshot !== "function"') &&
+  smoke.includes('window.getGamePerformanceSnapshot();') &&
+  smoke.includes('sampleSource: "getGamePerformanceSnapshot"'),
+  'The performance loop must read the lightweight performance snapshot, not the full game-health/scene scan.');
+assert.ok(smoke.includes('const observeFrame = now =>') &&
+  smoke.includes('rafId = requestAnimationFrame(observeFrame)') &&
+  smoke.includes('await new Promise(resolve => setTimeout(resolve, 20000))') &&
+  !smoke.includes('waitForFrameWithTimeout'),
+  'The test must keep one continuous RAF observer alive and must not cancel frames on an arbitrary 250 ms timeout.');
+assert.ok(smoke.includes('rafScheduled') && smoke.includes('const rafAttempts = perf20s.rafScheduled + perf20s.rafErrors;'),
+  'RAF coverage must be based on actually scheduled callbacks, not synthetic timeout polling.');
 assert.ok(smoke.includes("?playertest=1&debug=1&profile=1"),
   'The runtime acceptance browser must explicitly enable Babylon GPU/profile diagnostics.');
 assert.ok(smoke.includes('timerQueryStatus: runtime.gpuTimerQueryStatus ?? null') &&
