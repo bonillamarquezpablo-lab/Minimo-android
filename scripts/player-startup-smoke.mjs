@@ -1471,7 +1471,7 @@ async function main() {
     const perf20s = await page.evaluate(async () => {
       const start = performance.now();
       let frames = 0, frameIntervals = 0, totalFrameMs = 0, maxFrameMs = 0, lastFrameAt = null;
-      let rafErrors = 0, rafId = 0, stopFrameObserver = false;
+      let rafErrors = 0, rafId = 0, rafScheduled = 0, stopFrameObserver = false;
       const runtimeSamples = [];
       const sampleErrors = [];
       if (typeof window.getGamePerformanceSnapshot !== "function") {
@@ -1540,6 +1540,16 @@ async function main() {
           sampleErrors.push(String(error?.stack || error).slice(0, 1200));
         }
       };
+      const scheduleNextFrame = label => {
+        try {
+          rafScheduled++;
+          rafId = requestAnimationFrame(observeFrame);
+        } catch (error) {
+          rafErrors++;
+          sampleErrors.push(label + ": " + String(error?.message || error));
+          stopFrameObserver = true;
+        }
+      };
       const observeFrame = now => {
         if (stopFrameObserver) return;
         if (lastFrameAt !== null) {
@@ -1552,22 +1562,11 @@ async function main() {
         }
         lastFrameAt = now;
         frames++;
-        try {
-          rafId = requestAnimationFrame(observeFrame);
-        } catch (error) {
-          rafErrors++;
-          sampleErrors.push("requestAnimationFrame: " + String(error?.message || error));
-          stopFrameObserver = true;
-        }
+        scheduleNextFrame("requestAnimationFrame");
       };
       const rafSupported = typeof requestAnimationFrame === "function";
-      if (rafSupported) {
-        try { rafId = requestAnimationFrame(observeFrame); }
-        catch (error) {
-          rafErrors++;
-          sampleErrors.push("requestAnimationFrame inicial: " + String(error?.message || error));
-        }
-      } else {
+      if (rafSupported) scheduleNextFrame("requestAnimationFrame inicial");
+      else {
         rafErrors++;
         sampleErrors.push("requestAnimationFrame no está disponible.");
       }
@@ -1601,6 +1600,7 @@ async function main() {
         rafWaitTimeouts: 0,
         rafErrors,
         rafSupported,
+        rafScheduled,
         frameWaitTimeoutMs: null,
         averageFps: Number((frames / (durationMs / 1000)).toFixed(1)),
         averageFrameMs: frameIntervals ? Number((totalFrameMs / frameIntervals).toFixed(2)) : null,
@@ -1633,9 +1633,9 @@ async function main() {
     const performanceRenderer = String(manifest.renderer || performanceRuntimeSample?.scene?.gpuRenderer || '');
     const softwarePerformanceRenderer = /SwiftShader|llvmpipe|software renderer|software raster/i.test(performanceRenderer);
     const performanceProfileEnabled = perf20s.runtimeSamples.some(sample => sample.scene?.profileDiagnosticsEnabled === true);
-    const rafAttempts = perf20s.frames + perf20s.rafErrors;
+    const rafAttempts = perf20s.rafScheduled + perf20s.rafErrors;
     const rafCoveragePct = rafAttempts > 0 ? Number((perf20s.frames / rafAttempts * 100).toFixed(1)) : 0;
-    const hardwarePerformanceEvidenceValid = !softwarePerformanceRenderer && perf20s.frames >= 60 && rafCoveragePct >= 80;
+    const hardwarePerformanceEvidenceValid = !softwarePerformanceRenderer && perf20s.frames >= 60 && perf20s.averageFps >= 20 && rafCoveragePct >= 80;
     perf20s.performanceEvidence = {
       status: softwarePerformanceRenderer ? 'non-representative-software-renderer'
         : (hardwarePerformanceEvidenceValid ? 'hardware-renderer-observed' : 'inconclusive-frame-capture'),
