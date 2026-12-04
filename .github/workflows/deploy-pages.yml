@@ -108,6 +108,9 @@ jobs:
               offline_runtime_change=true
             fi
           fi
+          if [[ "$force_workflow_release" == "true" ]]; then
+            offline_runtime_change=true
+          fi
           echo "offline=$offline_runtime_change" >> "$GITHUB_OUTPUT"
 
   # Fast source contracts run beside the single release build. Inspector UI checks are path-scoped in their own workflow.
