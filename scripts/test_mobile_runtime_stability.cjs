@@ -236,11 +236,11 @@ assert.ok(builder.includes('tree_rebuild_start =') &&
   !builder.includes("spec.container.instantiateModelsToScene(name=>name+'_Forest_'+serial,false)") &&
   builder.includes('requiresTexture:true'),
   'The procedural triangle foliage must be replaced by three required, locally packaged CC0 tree models with texture maps.');
-assert.ok(builder.includes('gull_material_registry_replacement = "    const realBirds=[];"') &&
+assert.ok(builder.includes('gull_material_registry_replacement = "    const realBirds=[];let canonicalGullFlightEnvelope=null,canonicalGullBindBounds=null;const gullGeometryBounds=[];"') &&
   builder.includes('gull_material_style_start = "const subduedMaterials=new Set();"') &&
-  builder.includes('gull_material_style_end = "const sourceBounds=boundsForMeshes(meshes)"') &&
+  builder.includes('gull_material_style_end = "nativeFlightClip.stop();nativeFlightClip.goToFrame(nativeFlightClip.from);const sourceBounds=boundsForMeshes(meshes)"') &&
   builder.includes('html = html[:style_start] + html[style_end:]'),
-  'The five gull instances must retain the native source material and colour without legacy per-instance tinting.');
+  'The five gull instances must retain the native source material and colour while preserving the deterministic Fly-pose reset and shared geometry registry.');
 assert.ok(builder.includes('for(const kind of kinds)await instantiateKind(kind);') &&
   !builder.includes('const wildlifeDownloads=await Promise.all(kinds.map(async kind=>({kind,blob:await downloadWildlifeBlob(kind)})))'),
   'All three terrestrial wildlife species must download and import sequentially in both graphics profiles.');
