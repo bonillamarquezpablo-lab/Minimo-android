@@ -5,6 +5,7 @@ const html=fs.readFileSync('index.html','utf8');
 const builder=fs.readFileSync('scripts/build_site.py','utf8');
 const sw=fs.readFileSync('sw.js','utf8');
 const qualityLab=fs.readFileSync('scripts/quality-render-lab.js','utf8');
+const startupSmoke=fs.readFileSync('scripts/player-startup-smoke.mjs','utf8');
 
 assert.ok(qualityLab.includes('const FRAME_WATCHDOG_MS=BENCHMARK_MS+2000') &&
   qualityLab.includes("finish('raf-timeout')") &&
@@ -14,6 +15,15 @@ assert.ok(qualityLab.includes('const FRAME_WATCHDOG_MS=BENCHMARK_MS+2000') &&
   qualityLab.includes("frameWaitStatus==='completed'") &&
   qualityLab.includes("frameWaitStatus,frames:"),
   'El benchmark de render debe tener watchdog, cancelar el RAF pendiente y marcar como incompleta cualquier medición que no complete sus 15 segundos.');
+
+assert.ok(startupSmoke.includes('const waitForFrameWithTimeout = (timeoutMs = 250) => new Promise(resolve => {') &&
+  startupSmoke.includes("finish('raf-timeout')") &&
+  startupSmoke.includes("finish('raf-unavailable')") &&
+  startupSmoke.includes("typeof cancelAnimationFrame === 'function'") &&
+  startupSmoke.includes('rafWaitTimeouts') &&
+  !startupSmoke.includes('await new Promise(resolve => requestAnimationFrame(resolve))'),
+  'El benchmark de arranque de 20 s debe limitar cada espera RAF, cancelar el callback pendiente y registrar los fallos sin quedarse bloqueado.');
+
 
 const start=html.indexOf("setLoadingProgress(82,'Preparando protagonista y NPC de la isla inicial…');");
 const ready=html.indexOf('startupAssetsReady=true;',start);
