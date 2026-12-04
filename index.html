@@ -2378,7 +2378,7 @@ async function removeStrayDebugGeometry(targetScene){
   const joint=Number((name.match(/[1-9]$/)||[])[0]||1);
   return thumb?(joint===1?.28:.20):(joint===1?.34:joint===2?.48:.36);
  }
-  const yieldStartupFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+  const yieldStartupFrame=()=>new Promise(resolve=>{let settled=false,rafId=0,timer=0;const finish=()=>{if(settled)return;settled=true;if(timer)clearTimeout(timer);resolve();};if(typeof requestAnimationFrame==='function')rafId=requestAnimationFrame(finish);timer=setTimeout(()=>{if(rafId&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(rafId);finish();},50);});
  if(!B||!B.Engine)throw new Error('La librería Babylon.js está incompleta o no es compatible.');
  const engine=new B.Engine(canvas,true,{preserveDrawingBuffer:testModeEnabled,stencil:true,antialias:activeGraphicsProfile!=='performance',powerPreference:'high-performance',failIfMajorPerformanceCaveat:false},false);
  bootEngineForCleanup=engine;
@@ -5090,7 +5090,7 @@ void main(void){
  async function instantiateWildlifeAnimal(kind,x,z,size=1,index=0,homeIslandIndex=landIslandIndex(x,z)){
   const animalStageStartedAt=performance.now();
   setLoadingProgress(93,'Preparando '+String(kind).toUpperCase()+' · modelo y esqueleto…');
-  await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+  await yieldStartupFrame();
   const blob=wildlifeBlobs.get(kind);if(!blob)return null;
   const homeIsland=land[homeIslandIndex];
   if(!homeIsland||!isSafeIslandGroundPoint(homeIsland,x,z,Infinity,1.05,.52))return null;
@@ -5099,7 +5099,7 @@ void main(void){
    // Import each GLB independently into the live scene; never clone a skinned mesh/skeleton.
    objectUrl=URL.createObjectURL(blob);
    setLoadingProgress(93.2,'Importando rig animal · '+String(kind).toUpperCase()+'…');
-   await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+   await yieldStartupFrame();
    imported=await timedGlbStage('Fauna '+kind,'importación Babylon',()=>B.SceneLoader.ImportMeshAsync('',objectUrl,'',scene,undefined,'.glb'),blob.size);
    const allNodes=[...(imported.transformNodes||[]),...(imported.meshes||[])],nodeSet=new Set(allNodes),unique=[...new Set(allNodes)];
    const roots=unique.filter(node=>!node.parent||!nodeSet.has(node.parent));
@@ -5177,7 +5177,7 @@ void main(void){
    const spec=wildlifeSpawnSpecs[index],modelStarted=performance.now(),animal=await instantiateWildlifeAnimal(spec.kind,spec.x,spec.z,spec.size,index,spec.homeIslandIndex);
    if(animal){ambientFauna.push(animal);loaded++;}
    recordStartupTask('Fauna GLB '+spec.kind+' #'+index,modelStarted,performance.now(),animal?'ready':'fallback',{island:spec.homeIslandIndex});
-   if(index+1<wildlifeSpawnSpecs.length)await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+   if(index+1<wildlifeSpawnSpecs.length)await yieldStartupFrame();
   }
   recordStartupTask('Fauna GLB · cola completa',wildlifeLoadStarted,performance.now(),'complete',{loaded,requested:wildlifeSpawnSpecs.length});
   console.info('Fauna nórdica validada',{loaded,requested:wildlifeSpawnSpecs.length,species:kinds});
@@ -10372,7 +10372,7 @@ function createRealWeapon(type='axe'){
    if(!(blob&&blob.size>100000))throw new Error('GLB de gaviota vacío o incompleto');
    const objectUrl=URL.createObjectURL(blob);let container;const gullImportStartedAt=performance.now();
    setLoadingProgress(94.4,'Importando esqueleto y animaciones de vuelo…');
-   await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+   await yieldStartupFrame();
    try{container=await timedGlbStage('Gaviotas','importación Babylon',()=>B.SceneLoader.LoadAssetContainerAsync('',objectUrl,scene,null,'.glb'),blob.size);}
    finally{URL.revokeObjectURL(objectUrl);}
    markGullStage('container-imported',{bytes:blob.size});
@@ -10383,7 +10383,7 @@ function createRealWeapon(type='axe'){
     const gullInstanceStartedAt=performance.now();
     markGullStage('instance-'+(i+1)+'-of-5');
     setLoadingProgress(94.6+(i*.35),'Montando gaviota '+(i+1)+'/5…');
-    await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+    await yieldStartupFrame();
     const inst=container.instantiateModelsToScene(name=>name+'_Gull_'+i,false),roots=inst.rootNodes||[];if(!roots.length)continue;
     const actor=new B.TransformNode('RealSeagullActor_'+i,scene);roots.forEach(r=>{r.parent=actor;r.setEnabled(true);});
     const meshes=getRootMeshes(roots);if(!meshes.length){actor.dispose(false,true);continue;}
@@ -10411,7 +10411,7 @@ function createRealWeapon(type='axe'){
     realBirds.push({root:actor,real:true,groups,animation:fly,phase:i*1.25,radius:18+i*2.5,alt:10+i%3*1.45,speed:.064+i*.006});
     recordStartupTask('Gaviota riggeada '+(i+1)+'/5',gullInstanceStartedAt,performance.now(),'ready',{meshes:meshes.length});
     markGullStage('instance-'+(i+1)+'-ready',{meshes:meshes.length});
-    if(i<4)await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+    if(i<4)await yieldStartupFrame();
    }
    if(realBirds.length===5){
     markGullStage('complete',{loaded:realBirds.length});
@@ -13693,7 +13693,7 @@ function update(dt){
     // SwiftShader puede tardar indefinidamente compilando todos los materiales de la isla.
     // En este job solo esperamos tres fotogramas del escenario ya construido; el arranque
     // completo y el GLB real se verifican en el job character-startup independiente.
-    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    await yieldStartupFrame();await yieldStartupFrame();await yieldStartupFrame();
     try{if(typeof scene.getWaitingItemsCount==='function')waitingItemsAfter=scene.getWaitingItemsCount();}catch(_){waitingItemsAfter=null;}
     sceneWarmupStatus='coastal-test-frames-ready';
     window.__elSinNombreStartupSceneWarmup={profile:activeGraphicsProfile,status:sceneWarmupStatus,durationMs:Number((performance.now()-sceneWarmupStartedAt).toFixed(2)),waitingItemsBefore,waitingItemsAfter,blocking:false,warmupFrames:3,renderer:'test-only SwiftShader'};
@@ -13705,7 +13705,7 @@ function update(dt){
     const sceneReadyTasks=[scene.whenReadyAsync()];
     if(typeof scene.compileMaterialsAsync==='function')sceneReadyTasks.push(scene.compileMaterialsAsync());
     await Promise.race([Promise.all(sceneReadyTasks),sceneReadyTimeout]);
-    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    await yieldStartupFrame();await yieldStartupFrame();
     try{if(typeof scene.getWaitingItemsCount==='function')waitingItemsAfter=scene.getWaitingItemsCount();}catch(_){waitingItemsAfter=null;}
     sceneWarmupStatus='ready';
     window.__elSinNombreStartupSceneWarmup={profile:activeGraphicsProfile,status:sceneWarmupStatus,durationMs:Number((performance.now()-sceneWarmupStartedAt).toFixed(2)),waitingItemsBefore,waitingItemsAfter,blocking:true,warmupFrames:2};
@@ -13772,7 +13772,7 @@ function update(dt){
  });
  
  setLoadingProgress(98,'Comprobando que todo está listo…');
- await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+ await yieldStartupFrame();
  setLoadingProgress(100,'Mundo preparado.');
  const intro=document.getElementById('intro');if(intro)intro.setAttribute('aria-hidden','false');
  startupAssetsReady=true;
