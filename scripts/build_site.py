@@ -6843,6 +6843,23 @@ function getWorldPhaseTimingSnapshot(){
     runtime_attributes = runtime_tag_source[len("<script"):runtime_open_end].strip()
     runtime_source = runtime_tag_source[runtime_open_end + 1:-len("</script>")]
 
+    # Final safety gate after all HTML transforms: the externalized runtime must not
+    # retain any legacy parallel wildlife download path. Serialize each species source
+    # blob and yield between them; the subsequent GLB instantiation queue stays serial too.
+    wildlife_parallel_download = "  await Promise.all(kinds.map(async kind=>{try{wildlifeBlobs.set(kind,await downloadWildlifeBlob(kind));}catch(err){console.warn('Modelo animal no disponible ('+kind+'):',err);}}));"
+    wildlife_serial_download = """  for(let kindIndex=0;kindIndex<kinds.length;kindIndex++){
+   const kind=kinds[kindIndex];
+   try{wildlifeBlobs.set(kind,await downloadWildlifeBlob(kind));}
+   catch(err){console.warn('Modelo animal no disponible ('+kind+'):',err);}
+   if(kindIndex+1<kinds.length)await yieldSpatialWorkFrame();
+  }"""
+    if wildlife_parallel_download in runtime_source:
+        runtime_source = runtime_source.replace(wildlife_parallel_download,wildlife_serial_download,1)
+    if "await Promise.all(kinds.map(async kind=>" in runtime_source:
+        raise SystemExit("El runtime externalizado aún conserva una descarga paralela de fauna.")
+    if "window.__ELSN_WILDLIFE_STARTUP_TRACE__" not in runtime_source:
+        raise SystemExit("El runtime externalizado perdió la telemetría de subfases de fauna.")
+
     # Offline media playback must never gate access to the game UI. Some browsers leave
     # HTMLAudioElement.play() pending while an uncached track is unavailable offline;
     # the previous finally() hid the entry gate only after that promise settled, blocking offline Service Worker restarts.
