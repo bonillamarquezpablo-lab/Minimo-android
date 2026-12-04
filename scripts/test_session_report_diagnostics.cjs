@@ -18,7 +18,7 @@ for (const marker of [".wb-diagnosis-needs-attention",".wb-diagnosis-columns",".
   assert.ok(workbenchCss.includes(marker), "Missing accessible responsive diagnosis styling: " + marker);
 assert.ok(workbench.includes("timeoutFallbackSamples") && workbench.includes("healthSnapshotReadP95Ms") && workbench.includes("subsystemSnapshotReadP95Ms"),
   "The Inspector must show timeout-fallback coverage and separate health-snapshot/subsystem read costs.");
-assert.ok(inspectorHtml.includes("unified-workbench.css?v=8") && inspectorHtml.includes("unified-workbench.js?v=12"),
+assert.ok(inspectorHtml.includes("unified-workbench.css?v=8") && inspectorHtml.includes("unified-workbench.js?v=13"),
   "Inspector cache versions must point to the new diagnostic layout.");
 const loadReportStart = workbench.indexOf("  async function loadReport() {");
 const loadReportEnd = workbench.indexOf("\n  async function persistImportedReport", loadReportStart);
