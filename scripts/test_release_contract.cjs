@@ -13,10 +13,12 @@ const dialogueRuntime=fs.readFileSync('scripts/npc-dialogue-runtime.js','utf8');
 const deployWorkflow=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8');
 
 const expectedVersion=validator.split('EXPECTED_VERSION = "')[1]?.split('"')[0];
-assert.ok(buildSite.includes("window.getGamePerformanceSnapshot=()=>{") &&
+assert.ok(buildSite.includes("window.getGamePerformanceSnapshot=(options={})=>{") &&
   buildSite.includes("preWorldMaintenanceTimings:typeof getFrameMaintenanceTimingSnapshot") &&
   buildSite.includes("worldPhaseTimings:typeof getWorldPhaseTimingSnapshot") &&
-  !buildSite.slice(buildSite.indexOf("window.getGamePerformanceSnapshot=()=>{"),buildSite.indexOf("window.getGamePerformanceSnapshot=()=>{")+10000).includes("scene.getTotalVertices"),
+  buildSite.includes("options.resetFrameSamples===true") &&
+  buildSite.includes("fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;") &&
+  !buildSite.slice(buildSite.indexOf("window.getGamePerformanceSnapshot=(options={})=>{"),buildSite.indexOf("window.getGamePerformanceSnapshot=(options={})=>{")+10000).includes("scene.getTotalVertices"),
   "The performance snapshot must expose bounded CPU/GPU timings without invoking expensive full-scene health scans.");
 assert.ok(buildSite.includes('scene.createOrUpdateSelectionOctree(64,3)'),"The Quality build must use Babylon spatial selection for the high-mesh-count scene.");
 assert.ok(buildSite.includes('scene.onNewMeshAddedObservable.add') && buildSite.includes('scene.onMeshRemovedObservable.add'),"Meshes created or disposed after the octree build must stay correctly tracked.");
