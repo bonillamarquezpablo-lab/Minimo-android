@@ -2063,11 +2063,19 @@ function setLoadingProgress(value,label){
     html = html.replace(wildlife_empty, wildlife_required, 1)
 
     wildlife_download = "  await Promise.all(kinds.map(async kind=>{try{wildlifeBlobs.set(kind,await downloadWildlifeBlob(kind));}catch(err){console.warn('Modelo animal no disponible ('+kind+'):',err);}}));"
-    # Preserve this source marker until the final memory-policy transform below.
-    # That transform intentionally keeps parallel species downloads in Quality mode,
-    # while using a sequential download/import queue on peak-memory-sensitive devices.
-    if html.count(wildlife_download) != 1:
-        raise SystemExit("No se encontró la descarga inicial de fauna antes de aplicar la política de memoria.")
+    wildlife_download_required = """  for(let kindIndex=0;kindIndex<kinds.length;kindIndex++){
+   const kind=kinds[kindIndex];
+   try{wildlifeBlobs.set(kind,await downloadWildlifeBlob(kind));}
+   catch(err){console.warn('Modelo animal no disponible ('+kind+'):',err);}
+   if(kindIndex+1<kinds.length)await yieldSpatialWorkFrame();
+  }"""
+    # The earlier spatial transform may already have converted this exact download.
+    # Preserve that serial stage; the final memory-policy transform below keeps
+    # sequential downloads on peak-memory devices and the parallel Quality preload.
+    if html.count(wildlife_download) == 1:
+        html = html.replace(wildlife_download, wildlife_download_required, 1)
+    elif html.count("for(let kindIndex=0;kindIndex<kinds.length;kindIndex++)") != 1:
+        raise SystemExit("No se encontró una descarga serial única de modelos de fauna.")
 
     wildlife_ground = "if(!homeIsland||!isSafeIslandGroundPoint(homeIsland,x,z,Infinity,1.05,.52))return null;"
     wildlife_ground_required = "if(!homeIsland)throw new Error('La isla de destino de '+kind+' no existe.');if(!isSafeIslandGroundPoint(homeIsland,x,z,Infinity,1.05,.52))throw new Error('No hay un punto de apoyo válido para '+kind+' en la isla inicial.');"
