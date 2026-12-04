@@ -1070,6 +1070,37 @@ async function main() {
       }
       logProgress('actor-capture-complete',animal.id);
     }
+    const finalAnimationAudit=await evaluateWithTimeout(page,({actorIds})=>{
+      const B=window.BABYLON||null,scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||B?.EngineStore?.LastCreatedScene||null;
+      if(!scene)return {actors:[],controller:null};
+      const isDescendant=(node,root)=>{let current=node,depth=0;while(current&&depth++<48){if(current===root)return true;current=current.parent;}return false;};
+      const actors=actorIds.map(id=>{
+        const root=(scene.transformNodes||[]).find(node=>String(node?.name||'')===id&&!node.isDisposed?.())||null;
+        if(!root)return {id,present:false,playingGroups:[]};
+        const groups=(scene.animationGroups||[]).filter(group=>(group.targetedAnimations||[]).some(entry=>{
+          const target=entry.target?.getTransformNode?.()||entry.target;
+          return isDescendant(target,root);
+        }));
+        return {id,present:true,playingGroups:groups.filter(group=>group.isPlaying).map(group=>String(group.name||'')),
+          allGroups:groups.map(group=>({name:String(group.name||''),isPlaying:!!group.isPlaying}))};
+      });
+      const flight=window.__ELSN_GULL_FLIGHT_RENDER__||null;
+      return {actors,controller:flight?{
+        frameTicks:Number(flight.frameTicks)||0,updatedBirds:Number(flight.updatedBirds)||0,
+        updateErrors:Number(flight.updateErrors)||0,wingUpdateTicks:Number(flight.wingUpdateTicks)||0,
+        wingUpdateErrors:Number(flight.wingUpdateErrors)||0,registeredBirds:Number(flight.registeredBirds)||0
+      }:null};
+    },{actorIds:manifest.fauna.map(animal=>animal.id)},'final fauna animation continuity audit');
+    manifest.animationContinuity=finalAnimationAudit;
+    const actorsWithoutLiveAnimations=finalAnimationAudit.actors.filter(actor=>!actor.present||!actor.playingGroups.length);
+    const flight=finalAnimationAudit.controller;
+    const flightFailed=!flight||flight.registeredBirds!==birds.length||flight.updatedBirds!==birds.length||
+      flight.updateErrors!==0||flight.wingUpdateErrors!==0||flight.wingUpdateTicks<1;
+    if(actorsWithoutLiveAnimations.length||flightFailed){
+      manifest.failures.push({code:'fauna-animation-continuity-failed',actorsWithoutLiveAnimations,flight,expectedBirds:birds.length});
+      saveManifest();
+      throw new Error('Algún animal o gaviota ha perdido su animación después de las capturas: '+JSON.stringify({actorsWithoutLiveAnimations,flight}));
+    }
     manifest.verdict=manifest.warnings.length?'captured-with-review-warnings':'captured';
     const visualCaptureCount=manifest.captures.filter(capture=>ANGLES.some(angle=>angle.id===capture.angle)).length;
     const bindPoseCaptureCount=manifest.captures.filter(capture=>capture.angle==='bindpose-no-skinning').length;
