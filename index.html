@@ -9020,6 +9020,25 @@ function createRealWeapon(type='axe'){
     const actor=findCaptureActor(actorId);if(!actor)return false;
     actor.capturePinned=pinned===true;return true;
    },
+   setWalking(actorId,enabled){
+    const animal=ambientFauna.find(entry=>entry?.root?.name===actorId);
+    if(!animal||!animal.root)return false;
+    if(enabled!==true){animal.captureWalkTest=false;animal.wandering=false;animal.wanderTimer=0;animal.turnTimer=0;return true;}
+    const home=land[animal.homeIslandIndex];if(!home)return false;
+    const startX=animal.root.position.x,startZ=animal.root.position.z,clearance=Math.max(.65,Number(animal.collisionRadius)||.8),probeDistances=[.35,.70,1.05,1.40,1.75,2.10];
+    for(let index=0;index<48;index++){
+     const heading=index*(Math.PI*2/48),dx=Math.sin(heading),dz=Math.cos(heading);
+     const clear=probeDistances.every(distance=>{
+      const x=startX+dx*distance,z=startZ+dz*distance;
+      return isSafeIslandGroundPoint(home,x,z,Infinity,1.05,.52)&&canWildlifeMove(x,z,clearance);
+     });
+     if(!clear)continue;
+     animal.flee=0;animal.heading=heading;animal.wandering=true;animal.wanderTimer=120;animal.turnTimer=120;
+     animal.captureWalkTest=true;animal.capturePinned=false;
+     return {ok:true,heading,probeDistance:probeDistances.at(-1),kind:animal.kind};
+    }
+    return false;
+   },
    getBounds(actorId){
     const actor=findCaptureActor(actorId),bounds=actor?.geometryBoundsLocal||actor?.root?.geometryBoundsLocal,root=actor?.root,B=window.BABYLON;
     if(!bounds||!root||!B?.Vector3)return null;
