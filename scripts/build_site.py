@@ -2657,9 +2657,9 @@ function updateWildlife(dt){
    },1800);
   }
  }"""
-    # Fauna stays optional and is scheduled by index.html after worldReady.
-    # Fauna ambiental opcional: index.html ya la programa después de worldReady.
-    # No moverla antes de la barrera de shaders ni convertirla en requisito de entrada.
+    # The source page also schedules fauna after worldReady; the release coordinator adds
+    # a separate serial pre-entry readiness gate below. Keep the loader idempotent so
+    # the post-entry scheduler reuses the already-prepared assets instead of loading twice.
     fauna_scene_marker = " let sceneWarmupStatus='unavailable';"
     if html.count(fauna_scene_marker) != 1:
         raise SystemExit("No se encontró exactamente una barrera de compilación de escena para precalentar la costa.")

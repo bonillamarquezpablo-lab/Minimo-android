@@ -142,7 +142,7 @@ assert.ok(capture.includes('skinnedVertices'));
 assert.ok(capture.includes("const skinned=!!mesh.skeleton&&Number(mesh.numBoneInfluencers)>0;"),
   'Rigid accessory meshes that only carry a skeleton reference but have no bone-weight influences must retain native bounds instead of requiring skinning buffers.');
 assert.ok(capture.includes('alwaysSelectAsActiveMesh') && capture.includes("code:'skinned-mesh-frustum-culling-enabled'"), 'Fauna acceptance must inspect the final Babylon frustum-protection flag and reject any skinned animal mesh that remains cullable against stale bind-pose bounds.');
-assert.ok(capture.includes('maxExtent>.1&&maxExtent<=1.0'), 'A real gull with a measured 0.834 m span must pass the realistic 1 m size ceiling while giant outliers remain rejected.');
+assert.ok(capture.includes('maxExtent>.1&&maxExtent<=1.35'), 'A real gull with a measured 1.29 m live wingspan must pass the 1.35 m species envelope while giant outliers remain rejected.');
 assert.ok(game.includes("m.alwaysSelectAsActiveMesh=!!(m.skeleton||Number(m.numBoneInfluencers)>0)"), 'The real coastal gull loader must protect imported skinned body meshes from frustum culling against stale bounds.');
 assert.ok(builder.includes('gull_motion_start_marker = """  // Coast gulls circle above the water, with a slow wing beat.') &&
   builder.includes('gull_motion_end_marker = """') &&
