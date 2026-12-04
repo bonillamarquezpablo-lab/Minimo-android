@@ -10427,7 +10427,7 @@ function createRealWeapon(type='axe'){
   }catch(err){
    markGullStage('failed',{message:String(err&&err.message||err).slice(0,240)});
    recordStartupTask('Preparación de gaviotas 3D',gullStartupStartedAt,performance.now(),'failed',{message:String(err&&err.message||err).slice(0,240),trace:gullTrace.history.slice(-8)});
-   console.warn('RECURSO OBLIGATORIO: las cinco gaviotas GLB no se pudieron completar antes de la entrada:',err);
+   console.warn('Fauna opcional: las gaviotas GLB no se pudieron completar después de la entrada:',err);
    throw err;
   }
  }
