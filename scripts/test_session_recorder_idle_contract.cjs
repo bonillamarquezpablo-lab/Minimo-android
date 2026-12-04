@@ -28,6 +28,18 @@ assert.match(source,/activeMeshesEvaluationMs: number\(timings\.activeMeshesEval
 assert.match(source,/timerQueryExtension: text\(gpu\.timerQueryExtension, 48\)/,"Recovery must preserve GPU timer capability details.");
 assert.match(source,/jsHeapLimitBytes: number\(memory\.jsHeapLimitBytes\)/,"Recovery must retain JavaScript heap capacity context.");
 assert.match(source,/npcDialoguePositioningCpu/,"Recovery must retain bounded NPC dialogue performance metrics.");
+assert.match(source,/function compactMeshSelection\(scene\)/,"Emergency reports must retain Babylon spatial-selection counters.");
+assert.match(source,/meshSelectionDynamicFilterAverageMs/,"Recovery must preserve the dynamic candidate filter CPU cost.");
+assert.match(source,/meshSelectionDynamicFilterCulledPeak/,"Recovery must preserve the peak number of culled dynamic meshes.");
+assert.match(source,/meshSelectionStaticIndexedMeshCount/,"Recovery must preserve static octree coverage.");
+assert.match(source,/gpuRenderer: text\(scene\.gpuRenderer, 180\)/,"Recovery must retain the adapter renderer label when available.");
+assert.match(source,/device: compactGpuDevice\(gpu\.device\)/,"Recovery must retain bounded GPU vendor and hardware-limit evidence.");
+assert.match(source,/renderPipeline: compactRenderPipeline\(gpu\.renderPipeline\)/,"Recovery must preserve effective MSAA, post-processing and shadow configuration.");
+assert.match(source,/contextLifecycle: compactGpuContextLifecycle\(gpu\.contextLifecycle\)/,"Recovery must retain WebGL context loss and restoration counts.");
+assert.match(source,/forestInstancing = compactFlatTelemetry\(subsystems\.forestInstancing, 16\)/,"Recovery must retain bounded forest instance counters.");
+assert.match(source,/rockInstancing = compactFlatTelemetry\(subsystems\.rockInstancing, 16\)/,"Recovery must retain bounded rock instance counters.");
+assert.match(source,/timerQuerySupported: gpu\.timerQuerySupported === true/,"Recovery must distinguish missing GPU timers from measured zero.");
+
 
 assert.doesNotMatch(source,/window\.structuredClone\(report\)/);
 assert.match(source,/const MAX_RECOVERY_SAMPLES = 24/);

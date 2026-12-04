@@ -220,6 +220,12 @@ assert.match(smoke, /cachedStartupWaitRecoveredAfterRendererStall/);
 assert.match(smoke, /offlineReload\.startupWaitRecoveredAfterRendererStall/);
 assert.match(smoke, /cachedStartupWaitDiagnostic/);
 assert.match(smoke, /offlineReload\.startupWaitDiagnostic/);
+assert.match(smoke,/visualScreenshotIsOptionalUnderSoftwareRenderer:true|visualScreenshotIsOptionalUnderSoftwareRenderer: softwareRenderer/,
+  'Supplemental wildlife screenshots must not be a required browser-compositor gate.');
+assert.match(smoke,/timeout: 3000,\s*animations: 'disabled'/,
+  'Supplemental wildlife screenshot capture must fail fast under software rendering.');
+assert.match(smoke,/catch \(captureError\)[\s\S]{0,180}wildlifeVisualCapture\.warning/,
+  'Screenshot compositor failures must be recorded as warnings, not fail a valid world acceptance.');
 assert.match(startupReadiness, /recorder\.playerModelReady === true/);
 assert.match(startupReadiness, /player\.fallbackVisible === false/);
 assert.match(startupReadiness, /resourceGate\.ready === true/);

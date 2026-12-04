@@ -1421,12 +1421,28 @@ async function main() {
       assert.equal(Number(textureState.unknown??0),0,
         'La disponibilidad de texturas de la gaviota no se puede verificar: '+JSON.stringify(bird));
     }
+    const softwareRenderer=/SwiftShader|llvmpipe|software/i.test(String(manifest.renderer||''));
     manifest.wildlifeVisualCapture = {
       file: 'wildlife-world-capture.png',
       capturedAt: new Date().toISOString(),
-      viewport: await page.evaluate(() => ({ width: innerWidth, height: innerHeight, devicePixelRatio }))
+      viewport: await page.evaluate(() => ({ width: innerWidth, height: innerHeight, devicePixelRatio })),
+      visualScreenshotIsOptionalUnderSoftwareRenderer: softwareRenderer,
+      captured: false
     };
-    await page.screenshot({ path: path.join(OUT, 'wildlife-world-capture.png'), fullPage: false });
+    // Browser compositor screenshots are supporting evidence only. Under SwiftShader
+    // a fully validated Babylon scene can still time out while Playwright waits for a
+    // compositor frame; never turn that optional image into a gameplay/SW acceptance failure.
+    try {
+      await page.screenshot({
+        path: path.join(OUT, 'wildlife-world-capture.png'),
+        fullPage: false,
+        timeout: 3000,
+        animations: 'disabled'
+      });
+      manifest.wildlifeVisualCapture.captured = true;
+    } catch (captureError) {
+      manifest.wildlifeVisualCapture.warning = String(captureError?.message || captureError).slice(0, 320);
+    }
     assert.equal(manifest.worldInspection.islands.count, 13,
       'La captura del mundo no contiene las 13 islas.');
     assert.equal(manifest.worldInspection.islands.complete, true);

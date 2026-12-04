@@ -46,6 +46,153 @@
     return Object.keys(result).length ? result : null;
   }
 
+  function compactNumberMap(source, limit) {
+    if (!source || typeof source !== "object") return null;
+    const result = {};
+    for (const [key, value] of Object.entries(source).slice(0, limit || 12)) {
+      const metric = number(value);
+      if (metric !== null) result[text(key, 64)] = metric;
+    }
+    return Object.keys(result).length ? result : null;
+  }
+
+  function compactFlatTelemetry(source, limit) {
+    if (!source || typeof source !== "object") return null;
+    const result = {};
+    for (const [key, value] of Object.entries(source).slice(0, limit || 20)) {
+      if (typeof value === "boolean") result[text(key, 64)] = value;
+      else if (typeof value === "string") result[text(key, 64)] = text(value, 120);
+      else {
+        const metric = number(value);
+        if (metric !== null) result[text(key, 64)] = metric;
+      }
+    }
+    return Object.keys(result).length ? result : null;
+  }
+
+  function compactGpuDevice(source) {
+    if (!source || typeof source !== "object") return null;
+    const strings = [
+      "vendor", "renderer", "webglVendor", "webglRenderer", "webglVersion",
+      "shadingLanguageVersion", "timerQueryExtension"
+    ];
+    const numbers = [
+      "maxTextureSize", "maxCubeMapSize", "maxRenderbufferSize", "maxSamples",
+      "maxVertexAttributes", "maxVertexUniformVectors", "maxFragmentUniformVectors",
+      "maxVaryingVectors", "maxTextureImageUnits", "maxVertexTextureImageUnits",
+      "maxCombinedTextureImageUnits"
+    ];
+    const result = {};
+    for (const key of strings) if (source[key] != null) result[key] = text(source[key], 180);
+    for (const key of numbers) {
+      const value = source[key];
+      if (Array.isArray(value)) result[key] = value.slice(0, 4).map(number);
+      else {
+        const metric = number(value);
+        if (metric !== null) result[key] = metric;
+      }
+    }
+    for (const key of ["profilingEnabled", "timerQuerySupported", "debugRendererInfoAvailable"]) {
+      if (typeof source[key] === "boolean") result[key] = source[key];
+    }
+    return Object.keys(result).length ? result : null;
+  }
+
+  function compactRenderPipeline(source) {
+    if (!source || typeof source !== "object") return null;
+    const strings = ["backend", "error"];
+    const numbers = [
+      "msaaSamples", "bloomWeight", "bloomKernel", "sharpenEdgeAmount",
+      "toneMappingType", "exposure", "contrast", "shadowMapWidth",
+      "shadowMapHeight", "shadowMapRefreshRate", "shadowCasterCount",
+      "managedShadowCasterCount", "meshCount", "materialCount", "lightCount",
+      "textureCount", "customRenderTargetCount"
+    ];
+    const booleans = [
+      "fxaaEnabled", "bloomEnabled", "sharpenEnabled", "imageProcessingEnabled",
+      "toneMappingEnabled", "shadowGeneratorEnabled"
+    ];
+    const result = {};
+    for (const key of strings) if (source[key] != null) result[key] = text(source[key], 180);
+    for (const key of numbers) {
+      const metric = number(source[key]);
+      if (metric !== null) result[key] = metric;
+    }
+    for (const key of booleans) if (typeof source[key] === "boolean") result[key] = source[key];
+    return Object.keys(result).length ? result : null;
+  }
+
+  function compactGpuContextLifecycle(source) {
+    if (!source || typeof source !== "object") return null;
+    const result = {};
+    for (const key of ["state", "lastEvent", "lastLossAt", "lastRestoreAt",
+      "lastCreationErrorAt", "lastStatusMessage", "observerError"]) {
+      if (source[key] != null) result[key] = text(source[key], 180);
+    }
+    for (const key of ["lossCount", "restoreCount", "creationErrorCount"]) {
+      const metric = number(source[key]);
+      if (metric !== null) result[key] = metric;
+    }
+    for (const key of ["restorePending"]) if (typeof source[key] === "boolean") result[key] = source[key];
+    return Object.keys(result).length ? result : null;
+  }
+
+  function compactMeshSelection(scene) {
+    if (!scene || typeof scene !== "object") return null;
+    const numberKeys = [
+      "meshSelectionSceneMeshCount", "meshSelectionDynamicMeshCount",
+      "meshSelectionStaticIndexedMeshCount", "meshSelectionDynamicContentRatio",
+      "meshSelectionInitialDynamicCount", "meshSelectionDynamicFilterPasses",
+      "meshSelectionDynamicFilterCandidates", "meshSelectionDynamicFilterSelected",
+      "meshSelectionDynamicFilterCulled", "meshSelectionDynamicFilterCulledPeak",
+      "meshSelectionDynamicFilterTotalCandidates", "meshSelectionDynamicFilterTotalCulled",
+      "meshSelectionDynamicFilterTotalMs", "meshSelectionDynamicFilterAverageMs",
+      "meshSelectionDynamicFilterCullRatio", "meshSelectionDynamicFilterLastMs",
+      "meshSelectionDynamicFilterMaxMs", "meshSelectionDynamicFilterErrors",
+      "meshSelectionDynamicOctreeExcludedMeshCount",
+      "meshSelectionDynamicOctreeBlockedOverrideErrors",
+      "meshSelectionDynamicOctreeRemovalErrors",
+      "meshSelectionDynamicFilterStaticCandidates",
+      "meshSelectionDynamicFilterStaticDynamicDuplicates",
+      "meshSelectionDynamicFilterGroupChecks",
+      "meshSelectionDynamicFilterUngroupedChecks",
+      "meshSelectionDynamicUngroupedMeshCount",
+      "meshSelectionActorBoundsGroupCount",
+      "meshSelectionActorBoundsGroupedMeshCount",
+      "meshSelectionActorBoundsGroupBuildMs",
+      "meshSelectionActorBoundsGroupBuildErrors",
+      "meshSelectionActorBoundsGroupsChecked",
+      "meshSelectionActorBoundsGroupsCulled",
+      "meshSelectionActorBoundsGroupCheckErrors",
+      "meshSelectionActorBoundsGroupingExcludedUnsafe",
+      "meshSelectionActorBoundsDirectGroupedMeshes",
+      "meshSelectionActorBoundsNestedGroupedMeshes",
+      "meshSelectionBuildMs", "meshSelectionBabylonOctreeBuildMs",
+      "meshSelectionDynamicClassificationMs",
+      "meshSelectionStaticWorldMatrixFreezeMs",
+      "meshSelectionStaticWorldMatricesFrozen",
+      "meshSelectionStaticWorldMatrixFreezeErrors",
+      "meshSelectionStaticWorldMatrixFreezeSkipped"
+    ];
+    const booleanKeys = [
+      "meshSelectionOctreeEnabled", "meshSelectionDynamicFrustumEnabled",
+      "meshSelectionDynamicOctreeExclusionComplete",
+      "meshSelectionDynamicProviderSuppressed"
+    ];
+    const result = {};
+    for (const key of numberKeys) {
+      const metric = number(scene[key]);
+      if (metric !== null) result[key] = metric;
+    }
+    for (const key of booleanKeys) if (typeof scene[key] === "boolean") result[key] = scene[key];
+    if (scene.meshSelectionDynamicFilterMode != null) {
+      result.meshSelectionDynamicFilterMode = text(scene.meshSelectionDynamicFilterMode, 72);
+    }
+    const reasons = compactNumberMap(scene.meshSelectionDynamicReasons, 16);
+    if (reasons) result.meshSelectionDynamicReasons = reasons;
+    return Object.keys(result).length ? result : null;
+  }
+
   function compactRecoverySample(sample) {
     if (!sample || typeof sample !== "object") return null;
     const frame = sample.frameTiming || {}, cpu = sample.cpu || {}, gpu = sample.gpu || {};
@@ -62,6 +209,10 @@
       const value = number(subsystems[key]);
       if (value !== null) compactSubsystems[key] = value;
     }
+    const forestInstancing = compactFlatTelemetry(subsystems.forestInstancing, 16);
+    const rockInstancing = compactFlatTelemetry(subsystems.rockInstancing, 16);
+    if (forestInstancing) compactSubsystems.forestInstancing = forestInstancing;
+    if (rockInstancing) compactSubsystems.rockInstancing = rockInstancing;
     for (const key of [
       "atmosphereVisualUpdateCpu", "atmosphereDirectLightingCpu", "atmosphereSkyCloudCpu",
       "atmosphereWaterMaterialCpu", "atmospherePostProcessingCpu", "atmosphereHearthSelectionCpu",
@@ -90,7 +241,11 @@
         frameMs: number(gpu.frameMs), sceneRenderMs: number(gpu.sceneRenderMs),
         timerQueryStatus: text(gpu.timerQueryStatus, 32),
         timerQueryExtension: text(gpu.timerQueryExtension, 48),
-        detailedProfileEnabled: gpu.detailedProfileEnabled === true
+        timerQuerySupported: gpu.timerQuerySupported === true,
+        detailedProfileEnabled: gpu.detailedProfileEnabled === true,
+        device: compactGpuDevice(gpu.device),
+        renderPipeline: compactRenderPipeline(gpu.renderPipeline),
+        contextLifecycle: compactGpuContextLifecycle(gpu.contextLifecycle)
       },
       sceneTimings: {
         frameMs: number(timings.frameMs),
@@ -108,7 +263,9 @@
         renderWidth: number(scene.renderWidth), renderHeight: number(scene.renderHeight),
         renderDpr: number(scene.renderDpr),
         graphicsProfile: text(scene.graphicsProfile, 32),
-        engineBackend: text(scene.engineBackend, 24)
+        engineBackend: text(scene.engineBackend, 24),
+        gpuRenderer: text(scene.gpuRenderer, 180),
+        meshSelection: compactMeshSelection(scene)
       },
       memory: {
         usedJSHeapSizeBytes: number(memory.usedJSHeapSizeBytes),
