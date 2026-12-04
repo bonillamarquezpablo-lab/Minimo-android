@@ -189,6 +189,17 @@ assert.ok(capture.includes('const wildlifeMotionBaseline=await evaluateWithTimeo
   capture.includes('row.displacementMeters<.20||!row.playingWalk.length') &&
   capture.includes('terrestrial-wildlife-motion-or-walk-clip-failed'),
   'Acceptance must measure actual root displacement and a live Walk clip for all three terrestrial animals before visual capture pinning.');
+assert.ok(game.includes('optionalFaunaScheduleFallback=setTimeout(dispatchOptionalFaunaSchedule,250)') &&
+  game.includes('requestAnimationFrame(()=>requestAnimationFrame(dispatchOptionalFaunaSchedule))') &&
+  game.includes('if(optionalFaunaScheduleDispatched)return;') &&
+  !game.includes('requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna));'),
+  'Deferred fauna scheduling must have a finite timer fallback if the page is backgrounded or RAF is throttled.');
+assert.ok(capture.includes('const finalAnimationAudit=await evaluateWithTimeout') &&
+  capture.includes('manifest.animationContinuity=finalAnimationAudit') &&
+  capture.includes('actorsWithoutLiveAnimations=finalAnimationAudit.actors.filter(actor=>!actor.present||!actor.playingGroups.length)') &&
+  capture.includes('flight.wingUpdateTicks<1') &&
+  capture.includes("code:'fauna-animation-continuity-failed'"),
+  'After all visual captures, every terrestrial animal and gull must still have a live skeletal animation group and the gull flight/wing controller must still be updating.');
 const birdMotionStart=game.indexOf('ambientBirds.forEach(b=>{');
 const birdMotionEnd=game.indexOf('updateIslandInvasion(dt);',birdMotionStart);
 const birdMotion=game.slice(birdMotionStart,birdMotionEnd);
