@@ -31,30 +31,90 @@
     return String(value == null ? "" : value).replace(/[\u0000-\u001F]/g, "").slice(0, limit);
   }
 
+  function compactMetricMap(source, limit) {
+    if (!source || typeof source !== "object") return null;
+    const result = {};
+    for (const [key, value] of Object.entries(source).slice(0, limit || 12)) {
+      if (!value || typeof value !== "object") continue;
+      result[text(key, 64)] = {
+        samples: number(value.samples), lastMs: number(value.lastMs),
+        meanMs: number(value.meanMs), p50Ms: number(value.p50Ms),
+        p95Ms: number(value.p95Ms), p99Ms: number(value.p99Ms),
+        maxMs: number(value.maxMs)
+      };
+    }
+    return Object.keys(result).length ? result : null;
+  }
+
   function compactRecoverySample(sample) {
     if (!sample || typeof sample !== "object") return null;
     const frame = sample.frameTiming || {}, cpu = sample.cpu || {}, gpu = sample.gpu || {};
     const scene = sample.scene || {}, memory = sample.memory || {};
+    const timings = sample.sceneTimings || {}, subsystems = sample.subsystems || {};
+    const subsystemKeys = [
+      "waterUpdateMs", "waterNormalMs", "waterReflectionMeshes", "waterReflectionRefreshRate",
+      "grassInstances", "grassBatches", "activeWorldShadowCasters", "mapDrawMs", "mapDrawMaxMs",
+      "mapDrawSampleCount", "habitableAuditMs", "habitableAuditMaxMs", "habitableAuditCount",
+      "habitableAuditLastCacheHits", "habitableAuditLastCacheMisses"
+    ];
+    const compactSubsystems = {};
+    for (const key of subsystemKeys) {
+      const value = number(subsystems[key]);
+      if (value !== null) compactSubsystems[key] = value;
+    }
+    for (const key of [
+      "atmosphereVisualUpdateCpu", "atmosphereDirectLightingCpu", "atmosphereSkyCloudCpu",
+      "atmosphereWaterMaterialCpu", "atmospherePostProcessingCpu", "atmosphereHearthSelectionCpu",
+      "npcDialoguePositioningCpu", "wildlifeUpdateCpu"
+    ]) {
+      const value = compactMetricMap({ [key]: subsystems[key] }, 1);
+      if (value) compactSubsystems[key] = value[key];
+    }
     return {
       capturedAt: sample.capturedAt || null,
       fps: number(sample.fps),
       targetFps: number(sample.targetFps),
+      worldUpdateCount: number(sample.worldUpdateCount),
+      worldUpdatePhase: text(sample.worldUpdatePhase, 64),
       frameTiming: {
         p50Ms: number(frame.p50Ms), p95Ms: number(frame.p95Ms),
         p99Ms: number(frame.p99Ms), maxMs: number(frame.maxMs)
       },
       cpu: {
         preWorldMaintenanceMs: number(cpu.preWorldMaintenanceMs),
+        preWorldMaintenanceTimings: compactMetricMap(cpu.preWorldMaintenanceTimings, 12),
         worldUpdateMs: number(cpu.worldUpdateMs),
         renderCpuMs: number(cpu.renderCpuMs)
       },
-      gpu: { frameMs: number(gpu.frameMs), timerQueryStatus: text(gpu.timerQueryStatus, 32) },
+      gpu: {
+        frameMs: number(gpu.frameMs), sceneRenderMs: number(gpu.sceneRenderMs),
+        timerQueryStatus: text(gpu.timerQueryStatus, 32),
+        timerQueryExtension: text(gpu.timerQueryExtension, 48),
+        detailedProfileEnabled: gpu.detailedProfileEnabled === true
+      },
+      sceneTimings: {
+        frameMs: number(timings.frameMs),
+        activeMeshesEvaluationMs: number(timings.activeMeshesEvaluationMs),
+        renderTargetsMs: number(timings.renderTargetsMs),
+        cameraRenderMs: number(timings.cameraRenderMs),
+        shaderCompilationMs: number(timings.shaderCompilationMs)
+      },
+      subsystems: compactSubsystems,
+      worldPhaseTimings: compactMetricMap(subsystems.worldPhaseTimings, 16),
       scene: {
         drawCalls: number(scene.drawCalls), activeMeshes: number(scene.activeMeshes),
         meshCount: number(scene.meshCount), totalVertices: number(scene.totalVertices),
-        renderWidth: number(scene.renderWidth), renderHeight: number(scene.renderHeight)
+        activeIndices: number(scene.activeIndices), activeBones: number(scene.activeBones),
+        renderWidth: number(scene.renderWidth), renderHeight: number(scene.renderHeight),
+        renderDpr: number(scene.renderDpr),
+        graphicsProfile: text(scene.graphicsProfile, 32),
+        engineBackend: text(scene.engineBackend, 24)
       },
-      memory: { usedJSHeapSizeBytes: number(memory.usedJSHeapSizeBytes) },
+      memory: {
+        usedJSHeapSizeBytes: number(memory.usedJSHeapSizeBytes),
+        totalJSHeapSizeBytes: number(memory.totalJSHeapSizeBytes),
+        jsHeapLimitBytes: number(memory.jsHeapLimitBytes)
+      },
       sampling: sample.sampling || null,
       diagnosticsBreakdown: sample.diagnosticsBreakdown || null,
       playerPosition: sample.playerPosition || null
