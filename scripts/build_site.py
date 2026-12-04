@@ -3668,7 +3668,8 @@ function updateWildlife(dt){
     performance_snapshot_marker = " window.copyGameHealthDebug=()=>{"
     performance_snapshot_code = r"""
  // Lightweight performance telemetry: skips the expensive world/NPC/animation health scan.
- window.getGamePerformanceSnapshot=()=>{
+ window.getGamePerformanceSnapshot=(options={})=>{
+  if(options&&options.resetFrameSamples===true){fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;}
   const values=Array.from(fpsFrameSamples.subarray(0,Math.min(fpsFrameSampleCount,fpsFrameSamples.length))).filter(Number.isFinite).sort((a,b)=>a-b);
   const at=p=>values.length?Number(values[Math.min(values.length-1,Math.floor((values.length-1)*p))].toFixed(2)):null;
   const average=values.length?Number((values.reduce((sum,value)=>sum+value,0)/values.length).toFixed(2)):null;
