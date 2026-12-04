@@ -568,6 +568,15 @@ async function main() {
             gameRunning:document.body.classList.contains('game-running')}
         };
       });
+      // Release only the five gull roots for the flight test. The initial scene inventory
+      // pins all wildlife so the camera can inspect it, but a pinned bird cannot translate.
+      // Keep the wings/AnimationGroups running and restore the pin immediately after sampling.
+      const unpinnedBirds=await page.evaluate(ids=>{
+        const control=window.__ELSN_FAUNA_CAPTURE_CONTROL__;
+        return ids.map(id=>({id,unpinned:!!control?.setPinned?.(id,false)}));
+      },birds.map(bird=>bird.id));
+      const failedUnpins=unpinnedBirds.filter(item=>!item.unpinned);
+      if(failedUnpins.length)throw new Error('No se pudieron liberar las cinco gaviotas para medir su vuelo real: '+JSON.stringify(failedUnpins));
       let before=await sampleGullWorldPositions();
       let baselineFlightTicks=Math.max(0,...before.map(item=>item.flightFrameTicks||0));
       let controllerBefore=await readGullFlightDiagnostics();
@@ -611,6 +620,12 @@ async function main() {
         throw new Error('El controlador arrancó, pero no mantuvo cuatro ticks con las cinco gaviotas actualizadas. Diagnóstico: '+JSON.stringify(diagnostics)+' · '+String(error?.message||error));
       }
       const after=await sampleGullWorldPositions();
+      const repinnedBirds=await page.evaluate(ids=>{
+        const control=window.__ELSN_FAUNA_CAPTURE_CONTROL__;
+        return ids.map(id=>({id,pinned:!!control?.setPinned?.(id,true)}));
+      },birds.map(bird=>bird.id));
+      const failedRepins=repinnedBirds.filter(item=>!item.pinned);
+      if(failedRepins.length)throw new Error('No se pudieron volver a fijar las gaviotas tras medir su vuelo: '+JSON.stringify(failedRepins));
       const flightState=after[0]||{};
       manifest.gullFlightController={
         frameTicksBefore:baselineFlightTicks,
@@ -1091,6 +1106,10 @@ async function main() {
       saveManifest();
       throw new Error('Algún animal o gaviota ha perdido su animación después de las capturas: '+JSON.stringify({actorsWithoutLiveAnimations,flight}));
     }
+    // A report with recorded failures must never be labelled captured or return exit code 0.
+    // CI previously accepted five stalled gulls because only warnings were asserted below.
+    assert.equal(manifest.failures.length,0,
+      'La aceptación de fauna no puede pasar con fallos de carga, movimiento, geometría o animación: '+JSON.stringify(manifest.failures));
     manifest.verdict=manifest.warnings.length?'captured-with-review-warnings':'captured';
     const visualCaptureCount=manifest.captures.filter(capture=>ANGLES.some(angle=>angle.id===capture.angle)).length;
     const bindPoseCaptureCount=manifest.captures.filter(capture=>capture.angle==='bindpose-no-skinning').length;
