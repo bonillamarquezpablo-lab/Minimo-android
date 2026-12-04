@@ -5088,6 +5088,9 @@ void main(void){
   animal.activeAnimation=target;animal.activeMode=mode;
  }
  async function instantiateWildlifeAnimal(kind,x,z,size=1,index=0,homeIslandIndex=landIslandIndex(x,z)){
+  const animalStageStartedAt=performance.now();
+  setLoadingProgress(93,'Preparando '+String(kind).toUpperCase()+' · modelo y esqueleto…');
+  await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
   const blob=wildlifeBlobs.get(kind);if(!blob)return null;
   const homeIsland=land[homeIslandIndex];
   if(!homeIsland||!isSafeIslandGroundPoint(homeIsland,x,z,Infinity,1.05,.52))return null;
@@ -5095,6 +5098,8 @@ void main(void){
   try{
    // Import each GLB independently into the live scene; never clone a skinned mesh/skeleton.
    objectUrl=URL.createObjectURL(blob);
+   setLoadingProgress(93.2,'Importando rig animal · '+String(kind).toUpperCase()+'…');
+   await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
    imported=await timedGlbStage('Fauna '+kind,'importación Babylon',()=>B.SceneLoader.ImportMeshAsync('',objectUrl,'',scene,undefined,'.glb'),blob.size);
    const allNodes=[...(imported.transformNodes||[]),...(imported.meshes||[])],nodeSet=new Set(allNodes),unique=[...new Set(allNodes)];
    const roots=unique.filter(node=>!node.parent||!nodeSet.has(node.parent));
@@ -5145,6 +5150,8 @@ void main(void){
    const animal={kind,root:actor,x,z,size,homeIslandIndex,groundOffset,collisionRadius:definition.collisionRadius*size,normalizationScale:Number((scale*heightCorrection).toFixed(5)),expectedHeightMeters:Number(expectedHeight.toFixed(3)),renderedDimensions:{width:Number(finalBounds.width.toFixed(3)),height:Number(finalBounds.height.toFixed(3)),depth:Number(finalBounds.depth.toFixed(3))},heading:actor.rotation.y,turnTimer:rand(2.5,6),wanderTimer:rand(2,5),wandering:Math.random()<.45,flee:0,clips,groups,activeAnimation:null,activeMode:'',meshCount:meshes.length,skeletonBoneCount:boneCount,skinnedVertexCount,dimensions:{width:Number(width.toFixed(3)),height:Number(sourceBounds.height.toFixed(3)),depth:Number(depth.toFixed(3))},meshNames:meshes.map(mesh=>String(mesh.name||mesh.id||'')).slice(0,16)};
    playWildlifeAnimation(animal,'idle');addModelShadow(actor,isPerformanceMode?1:2);
    console.info('Animal GLB validado',{kind,meshes:animal.meshCount,skinned:skinned.length,skinnedVertices:skinnedVertexCount,skeletons:skeletons.length,bones:boneCount,animations:groups.map(group=>group.name),sourceDimensions:animal.dimensions,renderedDimensions:animal.renderedDimensions,expectedHeightMeters:animal.expectedHeightMeters,normalizationScale:animal.normalizationScale,heightCorrection:Number(heightCorrection.toFixed(5)),groundOffset:Number(groundOffset.toFixed(4)),collisionRadius:animal.collisionRadius,rootNodes:roots.map(root=>String(root.name||root.id||''))});
+   recordStartupTask('Preparación del rig animal '+String(kind).toUpperCase(),animalStageStartedAt,performance.now(),'ready',{meshes:animal.meshCount,bones:boneCount,skinnedVertices:skinnedVertexCount});
+   setLoadingProgress(93.5,String(kind).toUpperCase()+' preparado.');
    return animal;
   }catch(err){
    if(imported){try{(imported.animationGroups||[]).forEach(group=>group.stop());(imported.skeletons||[]).forEach(skeleton=>skeleton.dispose());(imported.meshes||[]).forEach(mesh=>mesh.dispose(false,true));(imported.transformNodes||[]).forEach(node=>node.dispose(false,true));}catch(_){}}
@@ -10344,21 +10351,39 @@ function createRealWeapon(type='axe'){
  
  // No se crean gaviotas provisionales: la fauna GLB se prepara antes de entrar.
  async function loadRiggedCoastalGulls(){
-  // Fauna ambiental posterior a worldReady: montar cinco rigs completos y ceder un fotograma entre instancias.
+  // Los cinco rigs completos se preparan antes de liberar la partida; cada subfase publica progreso.
+  const gullStartupStartedAt=performance.now();
+  const gullTrace={stage:'starting',startedAt:gullStartupStartedAt,updatedAt:gullStartupStartedAt,history:[]};
+  window.__ELSN_GULL_STARTUP_TRACE__=gullTrace;
+  const markGullStage=(stage,detail=null)=>{gullTrace.stage=stage;gullTrace.updatedAt=performance.now();gullTrace.history.push({stage,atMs:Number(gullTrace.updatedAt.toFixed(1)),detail});if(gullTrace.history.length>24)gullTrace.history.shift();};
   const gullUrl='./assets/models/Seagull.glb';
   try{
+   markGullStage('download-start');
+   setLoadingProgress(94,'Descargando el modelo de gaviotas…');
    const controller=new AbortController(),downloadTimer=setTimeout(()=>controller.abort(),45000);
    let response,blob;try{
     response=await fetch(gullUrl,{mode:'cors',cache:'force-cache',credentials:'omit',signal:controller.signal});
     if(!response.ok)throw new Error('HTTP '+response.status);
-    blob=await responseBlobWithProgress(response,'Cargando fauna alada · gaviotas',68,70);
+    blob=await responseBlobWithProgress(response,'Descargando gaviotas 3D',94,94.3);
+    markGullStage('download-ready',{bytes:blob.size});
+    recordStartupTask('Descarga del GLB de gaviotas',gullStartupStartedAt,performance.now(),'ready',{bytes:blob.size});
    }catch(error){if(error&&error.name==='AbortError')throw new Error('Gaviotas: descarga agotó el plazo de 45 segundos.');throw error;}
    finally{clearTimeout(downloadTimer);}
    if(!(blob&&blob.size>100000))throw new Error('GLB de gaviota vacío o incompleto');
-   const objectUrl=URL.createObjectURL(blob);let container;try{container=await timedGlbStage('Gaviotas','importación Babylon',()=>B.SceneLoader.LoadAssetContainerAsync('',objectUrl,scene,null,'.glb'),blob.size);}finally{URL.revokeObjectURL(objectUrl);}
+   const objectUrl=URL.createObjectURL(blob);let container;const gullImportStartedAt=performance.now();
+   setLoadingProgress(94.4,'Importando esqueleto y animaciones de vuelo…');
+   await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+   try{container=await timedGlbStage('Gaviotas','importación Babylon',()=>B.SceneLoader.LoadAssetContainerAsync('',objectUrl,scene,null,'.glb'),blob.size);}
+   finally{URL.revokeObjectURL(objectUrl);}
+   markGullStage('container-imported',{bytes:blob.size});
+   recordStartupTask('Importación del contenedor de gaviotas',gullImportStartedAt,performance.now(),'ready',{bytes:blob.size});
    if(!container||!container.instantiateModelsToScene)throw new Error('Babylon no pudo crear el contenedor de gaviota');
    const realBirds=[];
    for(let i=0;i<5;i++){
+    const gullInstanceStartedAt=performance.now();
+    markGullStage('instance-'+(i+1)+'-of-5');
+    setLoadingProgress(94.6+(i*.35),'Montando gaviota '+(i+1)+'/5…');
+    await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
     const inst=container.instantiateModelsToScene(name=>name+'_Gull_'+i,false),roots=inst.rootNodes||[];if(!roots.length)continue;
     const actor=new B.TransformNode('RealSeagullActor_'+i,scene);roots.forEach(r=>{r.parent=actor;r.setEnabled(true);});
     const meshes=getRootMeshes(roots);if(!meshes.length){actor.dispose(false,true);continue;}
@@ -10384,9 +10409,14 @@ function createRealWeapon(type='axe'){
     const groups=inst.animationGroups||[],fly=groups.find(g=>/walk|fly|flap/i.test(g.name))||groups.find(g=>/idle/i.test(g.name))||groups[0]||null;
     groups.forEach(g=>{try{g.stop();}catch(_){}});if(fly){fly.start(true,1.0);fly.speedRatio=.95+Math.random()*.12;}
     realBirds.push({root:actor,real:true,groups,animation:fly,phase:i*1.25,radius:18+i*2.5,alt:10+i%3*1.45,speed:.064+i*.006});
+    recordStartupTask('Gaviota riggeada '+(i+1)+'/5',gullInstanceStartedAt,performance.now(),'ready',{meshes:meshes.length});
+    markGullStage('instance-'+(i+1)+'-ready',{meshes:meshes.length});
     if(i<4)await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
    }
    if(realBirds.length===5){
+    markGullStage('complete',{loaded:realBirds.length});
+    recordStartupTask('Cinco gaviotas 3D preparadas',gullStartupStartedAt,performance.now(),'ready',{loaded:realBirds.length,bytes:blob.size});
+    setLoadingProgress(97,'Fauna y gaviotas preparadas.');
     ambientBirds.forEach(b=>{if(b.procedural)b.root.setEnabled(false);});
     ambientBirds.splice(0,ambientBirds.length,...realBirds);
     console.info('Gaviotas riggeadas cargadas',{count:realBirds.length,animation:realBirds.map(b=>b.animation&&b.animation.name),license:'CC0'});
@@ -10395,7 +10425,9 @@ function createRealWeapon(type='axe'){
     throw new Error('El GLB debe crear cinco gaviotas completas; se crearon '+realBirds.length+'/5.');
    }
   }catch(err){
-   console.warn('Fauna opcional: las gaviotas GLB no se pudieron completar después de la entrada:',err);
+   markGullStage('failed',{message:String(err&&err.message||err).slice(0,240)});
+   recordStartupTask('Preparación de gaviotas 3D',gullStartupStartedAt,performance.now(),'failed',{message:String(err&&err.message||err).slice(0,240),trace:gullTrace.history.slice(-8)});
+   console.warn('RECURSO OBLIGATORIO: las cinco gaviotas GLB no se pudieron completar antes de la entrada:',err);
    throw err;
   }
  }
