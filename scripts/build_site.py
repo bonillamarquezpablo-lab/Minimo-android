@@ -2063,19 +2063,11 @@ function setLoadingProgress(value,label){
     html = html.replace(wildlife_empty, wildlife_required, 1)
 
     wildlife_download = "  await Promise.all(kinds.map(async kind=>{try{wildlifeBlobs.set(kind,await downloadWildlifeBlob(kind));}catch(err){console.warn('Modelo animal no disponible ('+kind+'):',err);}}));"
-    wildlife_download_required = """  for(let kindIndex=0;kindIndex<kinds.length;kindIndex++){
-   const kind=kinds[kindIndex];
-   try{wildlifeBlobs.set(kind,await downloadWildlifeBlob(kind));}
-   catch(err){console.warn('Modelo animal no disponible ('+kind+'):',err);}
-   if(kindIndex+1<kinds.length)await yieldSpatialWorkFrame();
-  }"""
-    # The earlier performance transform may already have converted this exact download
-    # into a serial, frame-yielding queue. Do not look for the obsolete parallel marker
-    # twice: preserve the first conversion and verify the serial loop remains present.
-    if html.count(wildlife_download) == 1:
-        html = html.replace(wildlife_download, wildlife_download_required, 1)
-    elif html.count("for(let kindIndex=0;kindIndex<kinds.length;kindIndex++)") != 1:
-        raise SystemExit("No se encontró una descarga serial única de modelos de fauna.")
+    # Preserve this source marker until the final memory-policy transform below.
+    # That transform intentionally keeps parallel species downloads in Quality mode,
+    # while using a sequential download/import queue on peak-memory-sensitive devices.
+    if html.count(wildlife_download) != 1:
+        raise SystemExit("No se encontró la descarga inicial de fauna antes de aplicar la política de memoria.")
 
     wildlife_ground = "if(!homeIsland||!isSafeIslandGroundPoint(homeIsland,x,z,Infinity,1.05,.52))return null;"
     wildlife_ground_required = "if(!homeIsland)throw new Error('La isla de destino de '+kind+' no existe.');if(!isSafeIslandGroundPoint(homeIsland,x,z,Infinity,1.05,.52))throw new Error('No hay un punto de apoyo válido para '+kind+' en la isla inicial.');"
@@ -3811,12 +3803,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     html = html.replace(civilian_warmup_marker, civilian_warmup_replacement, 1)
 
     wildlife_batch_marker = """  const kinds=[...new Set(wildlifeSpawnSpecs.map(spec=>spec.kind))];
-  for(let kindIndex=0;kindIndex<kinds.length;kindIndex++){
-   const kind=kinds[kindIndex];
-   try{wildlifeBlobs.set(kind,await downloadWildlifeBlob(kind));}
-   catch(err){console.warn('Modelo animal no disponible ('+kind+'):',err);}
-   if(kindIndex+1<kinds.length)await yieldSpatialWorkFrame();
-  }
+  const wildlifeDownloads=await Promise.all(kinds.map(async kind=>({kind,blob:await downloadWildlifeBlob(kind)})));wildlifeDownloads.forEach(({kind,blob})=>wildlifeBlobs.set(kind,blob));
   let loaded=0;
   for(let index=0;index<wildlifeSpawnSpecs.length;index++){
    const spec=wildlifeSpawnSpecs[index],modelStarted=performance.now(),animal=await instantiateWildlifeAnimal(spec.kind,spec.x,spec.z,spec.size,index,spec.homeIslandIndex);
@@ -3844,8 +3831,20 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    // All actors for this species now own their scene resources; drop the compressed source Blob.
    wildlifeBlobs.delete(kind);
   };
-  // Keep the same bounded download/import queue on every device; only active-island simulation differs.
-  for(const kind of kinds)await instantiateKind(kind);
+  if(isMobilePeakMemorySensitive){
+   for(const kind of kinds)await instantiateKind(kind);
+  }else{
+   const wildlifeDownloads=await Promise.all(kinds.map(async kind=>({kind,blob:await downloadWildlifeBlob(kind)})));
+   wildlifeDownloads.forEach(({kind,blob})=>{wildlifeBlobs.set(kind,blob);startupWildlifeCompressedBytes+=blob.size;});
+   for(let index=0;index<wildlifeSpawnSpecs.length;index++){
+    const spec=wildlifeSpawnSpecs[index],modelStarted=performance.now(),animal=await instantiateWildlifeAnimal(spec.kind,spec.x,spec.z,spec.size,index,spec.homeIslandIndex);
+    if(!animal)throw new Error('RECURSO OBLIGATORIO: no se pudo montar '+spec.kind+' en la isla '+spec.homeIslandIndex+'.');\n   wildlifeReadinessRecords.push({kind:spec.kind,state:'ready',island:spec.homeIslandIndex,meshes:animal.meshCount,skinnedVertices:animal.skinnedVertexCount,skinningMode:animal.skinningMode||'unknown',bones:animal.skeletonBoneCount,textures:animal.textureReadiness.count,textureWaitMs:animal.textureReadiness.waitedMs});
+    ambientFauna.push(animal);loaded++;
+    recordStartupTask('Fauna GLB '+spec.kind+' #'+index,modelStarted,performance.now(),'ready',{island:spec.homeIslandIndex});
+    if(index+1<wildlifeSpawnSpecs.length)await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+   }
+   wildlifeBlobs.clear();
+  }
   if(loaded!==wildlifeSpawnSpecs.length)throw new Error('RECURSO OBLIGATORIO: fauna incompleta '+loaded+'/'+wildlifeSpawnSpecs.length+'.');
   recordStartupTask('Fauna GLB · cola completa',wildlifeLoadStarted,performance.now(),'complete',{loaded,requested:wildlifeSpawnSpecs.length,compressedBytes:startupWildlifeCompressedBytes});"""
     if html.count(wildlife_batch_marker) != 1:
