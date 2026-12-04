@@ -186,8 +186,27 @@ assert.equal(inspectedWolf.textureReadiness.ready,1);
 assert.equal(inspectedWolf.textureReadiness.pending,1);
 assert.equal(inspectedWolf.bounds.size.y,.86);
 assert.equal(inspectedWolf.visualIntegrity.plausibleBounds,true);
-assert.ok(runtimeSource.includes('maxExtent<=1.35'),
-  'The Inspector must accept the measured 1.29 m live gull wingspan while still rejecting oversized outliers.');
+assert.ok(runtimeSource.includes('maxExtent<=1.4'),
+  'The Inspector must allow the live gull wing envelope up to 1.40 m while still rejecting oversized outliers.');
+const oversizedBirdMatrix={m:[1.1,0,0,0,0,1.1,0,0,0,0,1.1,0,0,0,0,1]};
+const oversizedBirdMesh={...wolfMesh,uniqueId:71,name:'GullBodyOversized',getWorldMatrix:()=>oversizedBirdMatrix};
+const oversizedBirdRoot={name:'RealSeagullActor_oversized',position:{x:0,y:0,z:0},getChildMeshes:()=>[oversizedBirdMesh],isEnabled:()=>true};
+const oversizedBirdClip={name:'Fly',isPlaying:true,targetedAnimations:[{}],from:0,to:18,speedRatio:1};
+const flightPart={node:{}};
+const oversizedBird={root:oversizedBirdRoot,groups:[oversizedBirdClip],flightRig:{
+  animationGroup:oversizedBirdClip,leftWing:flightPart,rightWing:flightPart,tail:flightPart,head:flightPart,neck:flightPart,
+  leftHindUpLeg:flightPart,rightHindUpLeg:flightPart,leftHindLeg:flightPart,rightHindLeg:flightPart
+}};
+const oversizedBirdSnapshot=capture({
+  scene:{meshes:[oversizedBirdMesh],transformNodes:[oversizedBirdRoot],materials:[],textures:[],animationGroups:[oversizedBirdClip],
+    collisionsEnabled:false,getActiveMeshes:()=>({length:1}),getTotalVertices:()=>920},
+  land:[],player:null,villages:[],enemies:[],campGuards:[],companions:[],ambientFauna:[],ambientPeople:[],
+  ambientBirds:[oversizedBird],enemyShips:[],worldColliders:[],habitableStructureRegistry:[],lastHabitableStructureAudit:null
+});
+const inspectedOversizedBird=oversizedBirdSnapshot.actors.ambientBirds.returned[0];
+assert.ok(inspectedOversizedBird.maxExtentMeters>1.4);
+assert.equal(inspectedOversizedBird.visualIntegrity.plausibleBounds,false,
+  'The Inspector must still reject live gull bounds above the 1.40 m motion-tolerant ceiling.');
 assert.ok(inspectedWolf.meshes[0].bounds.finite);
 assert.ok(runtimeSource.includes('skinIndices && skinWeights'),
   'Vegetation without actual JOINTS/WEIGHTS buffers must retain Babylon native bounds.');
