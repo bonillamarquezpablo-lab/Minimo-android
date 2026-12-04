@@ -157,7 +157,10 @@ assert.ok(html.includes("function setCoastalIslandSystemsVisible(index,visible)"
 assert.ok(html.includes("if(foam.index!==activeTidalFoamIslandIndex)continue;") &&
   html.includes("const activeFoam=tidalFoamMeshes.find(foam=>foam.index===activeTidalFoamIslandIndex)"),
   'Only the active island foam may be updated each water tick.');
-assert.ok(html.includes("for(let kindIndex=0;kindIndex<kinds.length;kindIndex++)") &&
+assert.ok(html.includes("const instantiateKind=async kind=>{") &&
+  html.includes("const blob=await downloadWildlifeBlob(kind);") &&
+  html.includes("for(const kind of kinds)await instantiateKind(kind);") &&
+  html.includes("wildlifeBlobs.delete(kind);") &&
   !html.includes("await Promise.all(kinds.map(async kind=>"),
-  'Wildlife GLB downloads must be serial rather than concurrent.');
+  'Wildlife GLBs must download, import, and release one species at a time in both graphics profiles.');
 console.log('STARTUP RESOURCE GATE OK: same-origin fauna, persistent cache, HTMLAudio streaming and bounded coastal readiness fallback.');
