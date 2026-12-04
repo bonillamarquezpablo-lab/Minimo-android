@@ -59,8 +59,8 @@ assert.match(release, /force_workflow_release=false/);
 assert.match(release, /if grep -Fxq '\.github\/workflows\/deploy-pages\.yml'[\s\S]*?force_workflow_release=true[\s\S]*?if \[\[ "\$force_workflow_release" == "true" \]\][\s\S]*?echo "site=true"[\s\S]*?echo "game=true"[\s\S]*?echo "fauna=true"[\s\S]*?echo "offline=true"/,
   'A production workflow change must still force the full build, gameplay and fauna acceptance.');
 assert.ok(release.includes('offline_runtime_change=false') &&
-  release.includes('echo "offline=$offline_runtime_change"') &&
-  release.indexOf('echo "offline=$offline_runtime_change"') > release.indexOf('offline_runtime_change=false') &&
+  release.includes('if [[ "$force_workflow_release" == "true" ]]; then\\n            offline_runtime_change=true\\n          fi\\n          echo "offline=$offline_runtime_change"') &&
+  release.indexOf('offline_runtime_change=true', release.indexOf('offline_runtime_change=false')) < release.indexOf('echo "offline=$offline_runtime_change"') &&
   !release.includes('echo "offline=false"'),
   'Routine gameplay changes may use the fast offline cache smoke; changing the release workflow itself must force the full cold-tab offline restart.');assert.match(release, /  build:\n[\s\S]*?if: needs\.changes\.outputs\.site == 'true'[\s\S]*?needs: \[changes\]/, 'The complete build is required only when published site files change.');
 assert.match(release, /Resolve the exact Playwright version for browser-cache compatibility\n        if: needs\.changes\.outputs\.game == 'true' \|\| needs\.changes\.outputs\.fauna == 'true'/, 'Browser dependencies must not be installed for documentation or Inspector-only updates.');
