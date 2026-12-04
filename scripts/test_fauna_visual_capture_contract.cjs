@@ -194,6 +194,16 @@ assert.ok(game.includes('optionalFaunaScheduleFallback=setTimeout(dispatchOption
   game.includes('if(optionalFaunaScheduleDispatched)return;') &&
   !game.includes('requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna));'),
   'Deferred fauna scheduling must have a finite timer fallback if the page is backgrounded or RAF is throttled.');
+assert.ok(capture.includes('const unpinnedBirds=await page.evaluate(ids=>') &&
+  capture.includes('control?.setPinned?.(id,false)') &&
+  capture.includes('const failedUnpins=unpinnedBirds.filter(item=>!item.unpinned)') &&
+  capture.includes('const repinnedBirds=await page.evaluate(ids=>') &&
+  capture.includes('control?.setPinned?.(id,true)') &&
+  capture.includes('const failedRepins=repinnedBirds.filter(item=>!item.pinned)'),
+  'The five gulls must be temporarily unpinned while flight translation is measured, then repinned before visual captures continue.');
+assert.ok(capture.includes('assert.equal(manifest.failures.length,0') &&
+  capture.includes('La aceptación de fauna no puede pasar con fallos'),
+  'Any recorded fauna, gull-flight, geometry, animation or loading failure must fail the capture job instead of returning captured.');
 assert.ok(capture.includes('const finalAnimationAudit=await evaluateWithTimeout') &&
   capture.includes('manifest.animationContinuity=finalAnimationAudit') &&
   capture.includes('actorsWithoutLiveAnimations=finalAnimationAudit.actors.filter(actor=>!actor.present||!actor.playingGroups.length)') &&
