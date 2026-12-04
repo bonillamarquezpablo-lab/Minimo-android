@@ -58,7 +58,8 @@ assert.match(release, /  changes:\n[\s\S]*?outputs:\n[\s\S]*?site: \$\{\{ steps\
 assert.match(release, /force_workflow_release=false/);
 assert.match(release, /if grep -Fxq '\.github\/workflows\/deploy-pages\.yml'[\s\S]*?force_workflow_release=true[\s\S]*?if \[\[ "\$force_workflow_release" == "true" \]\][\s\S]*?echo "site=true"[\s\S]*?echo "game=true"[\s\S]*?echo "fauna=true"[\s\S]*?echo "offline=true"/,
   'A production workflow change must still force the full build, gameplay and fauna acceptance.');
-assert.match(release, /offline_runtime_change=false[\\s\\S]*?if \\[\\[ "\\$force_workflow_release" == "true" \\]\\]; then\\s+offline_runtime_change=true\\s+fi\\s+echo "offline=\\$offline_runtime_change"/,
+const forcedOfflineGate = '          if [[ "$force_workflow_release" == "true" ]]; then\n            offline_runtime_change=true\n          fi\n          echo "offline=$offline_runtime_change"';
+assert.ok(release.indexOf(forcedOfflineGate) > release.indexOf('          offline_runtime_change=false'),
   'Changing the release workflow must force the full cold-tab offline restart after the offline scope calculation.');
 assert.ok(!release.includes('echo "offline=false"'), 'The workflow must not hard-code the offline gate off.');
 assert.match(release, /  build:\n[\s\S]*?if: needs\.changes\.outputs\.site == 'true'[\s\S]*?needs: \[changes\]/, 'The complete build is required only when published site files change.');
