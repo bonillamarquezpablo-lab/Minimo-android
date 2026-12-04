@@ -19,6 +19,13 @@ assert.ok(runtimeAsset, 'Asset manifest is missing the externalized main runtime
 const runtimeSource = fs.readFileSync(path.resolve('dist', runtimeAsset), 'utf8');
 assert.ok(indexDocument.includes('./' + runtimeAsset), 'index.html must reference the externalized runtime.');
 const html = indexDocument + '\n' + runtimeSource;
+assert.ok(html.includes("const yieldStartupFrame=()=>new Promise(resolve=>{") &&
+  html.includes("timer=setTimeout(()=>{if(rafId&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(rafId);finish();},50)") &&
+  html.includes("requestAnimationFrame(finish)"),
+  'Startup frame yields must prefer the next rendered frame but fall back after 50 ms, cancelling a delayed RAF callback.');
+assert.ok(!html.includes("await new Promise(resolve=>requestAnimationFrame(") &&
+  (html.match(/await yieldStartupFrame\(\)/g)||[]).length>=10,
+  'Fauna, gull and scene startup must use bounded frame yields; no blocking RAF-only await may remain.');
 const requiredWildlife = [
   'assets/models/Seagull.glb',
   'assets/models/wildlife/Deer.glb',
