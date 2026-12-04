@@ -3,16 +3,16 @@
   "project": "EL SIN NOMBRE",
   "level": 1,
   "mode": "test-only-camera-observation-and-physical-guard-routes",
-  "startedAt": "2026-12-04T03:00:43.924Z",
-  "finishedAt": "2026-12-04T03:01:30.280Z",
+  "startedAt": "2026-12-04T03:07:10.610Z",
+  "finishedAt": "2026-12-04T03:07:56.827Z",
   "build": null,
   "renderer": "Chromium headless + ANGLE SwiftShader",
   "query": "?test=1",
   "run": {
-    "id": "47255834766",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/47255834766",
+    "id": "47256579103",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/47256579103",
     "branch": "279/merge",
-    "sha": "03d346a7129f0e5d81c44308b6cb0d07bb9e9e77"
+    "sha": "0aed3ee7194100f10412842c16ed8f0a02c4d5c8"
   },
   "world": {
     "expectedIslands": 13,
@@ -254,11 +254,6 @@
         "statusText": "OK"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/mud02.ogg",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves01.ogg",
         "status": 206,
         "statusText": "Partial Content"
@@ -270,16 +265,11 @@
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/mud02.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
         "status": 200,
         "statusText": "OK"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/mud02.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
@@ -294,14 +284,24 @@
         "statusText": "Partial Content"
       },
       {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/gravel.ogg",
         "status": 200,
         "statusText": "OK"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood03.ogg",
-        "status": 200,
-        "statusText": "OK"
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/gravel.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood02.ogg",
@@ -309,9 +309,14 @@
         "statusText": "OK"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/gravel.ogg",
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood02.ogg",
         "status": 206,
         "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood03.ogg",
+        "status": 200,
+        "statusText": "OK"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood03.ogg",
@@ -319,7 +324,12 @@
         "statusText": "Partial Content"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood02.ogg",
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
         "status": 206,
         "statusText": "Partial Content"
       },
@@ -329,52 +339,42 @@
         "statusText": "OK"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
         "status": 200,
         "statusText": "OK"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
         "status": 206,
         "statusText": "Partial Content"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
         "status": 206,
         "statusText": "Partial Content"
       },
@@ -414,29 +414,29 @@
         "statusText": "Partial Content"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_003.ogg",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_heavy_001.ogg",
         "status": 200,
         "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_003.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_heavy_001.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/gameplay/the_weight_of_empire.mp3",
         "status": 200,
         "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_003.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_heavy_001.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_003.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
       }
     ],
     "failures": [
@@ -456,8 +456,8 @@
     "Chromium/SwiftShader no representa la GPU Adreno física del dispositivo."
   ],
   "consoleErrors": [
-    "EL SIN NOMBRE startGame failed Error: Las cinco gaviotas no comparten el mismo bind pose geométrico: {\"differences\":[0.6959217122742446,0.21745700352865083,0.10361035377153205],\"tolerances\":[0.02322359872095845,0.015,0.017217553797297686],\"index\":1}\n    at loadRiggedCoastalGulls (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.372.js:10459:2089)\n    at async Object.run (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.372.js:14975:27)\n    at async Object.run (http://127.0.0.1:4175/scripts/world-startup-coordinator.js:66:25)\n    at async startGame (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.372.js:14938:25)\n    at async bootEngine (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.372.js:368:4)",
-    "EL SIN NOMBRE boot error Error: Las cinco gaviotas no comparten el mismo bind pose geométrico: {\"differences\":[0.6959217122742446,0.21745700352865083,0.10361035377153205],\"tolerances\":[0.02322359872095845,0.015,0.017217553797297686],\"index\":1}\n    at loadRiggedCoastalGulls (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.372.js:10459:2089)\n    at async Object.run (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.372.js:14975:27)\n    at async Object.run (http://127.0.0.1:4175/scripts/world-startup-coordinator.js:66:25)\n    at async startGame (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.372.js:14938:25)\n    at async bootEngine (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.372.js:368:4)",
+    "EL SIN NOMBRE startGame failed Error: Las cinco gaviotas no comparten el mismo bind pose geométrico: {\"differences\":[0.6959217122742446,0.21745700352865083,0.10361035377153205],\"tolerances\":[0.02322359872095845,0.015,0.017217553797297686],\"index\":1}\n    at loadRiggedCoastalGulls (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.372.js:10478:2089)\n    at async Object.run (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.372.js:14994:27)\n    at async Object.run (http://127.0.0.1:4175/scripts/world-startup-coordinator.js:66:25)\n    at async startGame (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.372.js:14957:25)\n    at async bootEngine (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.372.js:368:4)",
+    "EL SIN NOMBRE boot error Error: Las cinco gaviotas no comparten el mismo bind pose geométrico: {\"differences\":[0.6959217122742446,0.21745700352865083,0.10361035377153205],\"tolerances\":[0.02322359872095845,0.015,0.017217553797297686],\"index\":1}\n    at loadRiggedCoastalGulls (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.372.js:10478:2089)\n    at async Object.run (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.372.js:14994:27)\n    at async Object.run (http://127.0.0.1:4175/scripts/world-startup-coordinator.js:66:25)\n    at async startGame (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.372.js:14957:25)\n    at async bootEngine (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.372.js:368:4)",
     "EL SIN NOMBRE · detalle de arranque: Babylon.js se descargó, pero el juego falló al construir la escena: Las cinco gaviotas no comparten el mismo bind pose geométrico: {\"differences\":[0.6959217122742446,0.21745700352865083,0.10361035377153205],\"tolerances\":[0.02322359872095845,0.015,0.017217553797297686],\"index\":1}. Puedes volver a intentarlo.Comprueba Internet y abre el juego con un navegador actualizado compatible con WebGL."
   ],
   "pageErrors": [],
