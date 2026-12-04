@@ -26,6 +26,10 @@ assert.ok(!pagehideSource.includes("saveSession()") && !pagehideSource.includes(
 assert.match(source,/const MAX_ANOMALIES_PER_SESSION = 120;/);
 assert.match(source,/function queueIdleSample\(\)/);
 assert.match(source,/window\.requestIdleCallback\(run, \{ timeout: 8000 \}\)/);
+assert.match(source,/const didTimeout = !!\(deadline && deadline\.didTimeout\)/,"Idle timeout must force a bounded sample instead of rescheduling forever.");
+assert.match(source,/remaining < IDLE_SAMPLE_MIN_BUDGET_MS && !didTimeout/,"Only non-timeout callbacks may be skipped for insufficient idle budget.");
+assert.match(source,/timedOutIdleSamples/,"Reports must expose how often the bounded timeout fallback was needed.");
+assert.match(source,/completedIdleSamples/,"Reports must distinguish normal idle samples from timeout fallbacks.");
 assert.match(source,/window\.setInterval\(queueIdleSample, SAMPLE_INTERVAL_MS\)/);
 assert.match(source,/window\.setInterval\(persistSession, PERSIST_INTERVAL_MS\)/);
 assert.match(source,/function recordPerformanceAnomaly\(sample\)/);
