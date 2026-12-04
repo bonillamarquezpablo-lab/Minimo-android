@@ -16,6 +16,8 @@ for (const control of ["wbReportExport","wbReportExportFull","wbReportCopy","wbR
   assert.ok(workbench.includes(control), "An existing report or inspection feature was removed: " + control);
 for (const marker of [".wb-diagnosis-needs-attention",".wb-diagnosis-columns",".wb-diagnosis-moment",".wb-diagnosis-extra","@media(max-width:620px)"])
   assert.ok(workbenchCss.includes(marker), "Missing accessible responsive diagnosis styling: " + marker);
+assert.ok(workbench.includes("Long Animation Frames") && workbench.includes("jsHeapGrowthMBPerMinute"),
+  "The Inspector must surface browser long-animation-frame attribution and the JavaScript heap growth trend.");
 assert.ok(workbench.includes("timeoutFallbackSamples") && workbench.includes("healthSnapshotReadP95Ms") && workbench.includes("subsystemSnapshotReadP95Ms"),
   "The Inspector must show timeout-fallback coverage and separate health-snapshot/subsystem read costs.");
 assert.ok(inspectorHtml.includes("unified-workbench.css?v=8") && inspectorHtml.includes("unified-workbench.js?v=13"),
