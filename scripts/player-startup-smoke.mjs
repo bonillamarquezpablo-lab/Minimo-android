@@ -1454,7 +1454,25 @@ async function main() {
 
     const perf20s = await page.evaluate(async () => {
       const start = performance.now();
-      let frames = 0, totalFrameMs = 0, maxFrameMs = 0, last = start, lastDiagnostic = start;
+      let frames = 0, totalFrameMs = 0, maxFrameMs = 0, lastFrameAt = start, lastDiagnostic = start;
+      let rafWaitTimeouts = 0, rafErrors = 0;
+      const waitForFrameWithTimeout = (timeoutMs = 250) => new Promise(resolve => {
+        let settled = false, rafId = 0, timer = 0;
+        const finish = reason => {
+          if (settled) return;
+          settled = true;
+          if (timer) clearTimeout(timer);
+          if (reason !== 'animation-frame' && rafId && typeof cancelAnimationFrame === 'function') {
+            try { cancelAnimationFrame(rafId); } catch (_) {}
+          }
+          resolve({ reason, at: performance.now() });
+        };
+        if (typeof requestAnimationFrame === 'function') {
+          try { rafId = requestAnimationFrame(() => finish('animation-frame')); }
+          catch (_) { finish('raf-error'); }
+        } else finish('raf-unavailable');
+        if (!settled) timer = setTimeout(() => finish('raf-timeout'), timeoutMs);
+      });
       const runtimeSamples = [];
       const captureRuntime = () => {
         if (typeof window.getGameHealthDebug !== "function") return;
@@ -1497,9 +1515,17 @@ async function main() {
         });
       };
       while (performance.now() - start < 20000) {
-        await new Promise(resolve => requestAnimationFrame(resolve));
-        const now = performance.now(), frameMs = now - last;
-        last = now; frames++; totalFrameMs += frameMs; maxFrameMs = Math.max(maxFrameMs, frameMs);
+        const frameWait = await waitForFrameWithTimeout(250);
+        const now = frameWait.at;
+        if (frameWait.reason === 'animation-frame') {
+          const frameMs = now - lastFrameAt;
+          lastFrameAt = now;
+          frames++; totalFrameMs += frameMs; maxFrameMs = Math.max(maxFrameMs, frameMs);
+        } else if (frameWait.reason === 'raf-timeout' || frameWait.reason === 'raf-unavailable') {
+          rafWaitTimeouts++;
+        } else {
+          rafErrors++;
+        }
         if (now - lastDiagnostic >= 1000) {
           captureRuntime();
           lastDiagnostic = now;
@@ -1520,8 +1546,11 @@ async function main() {
       return {
         durationMs: Number((performance.now() - start).toFixed(1)),
         frames,
+        rafWaitTimeouts,
+        rafErrors,
+        frameWaitTimeoutMs: 250,
         averageFps: Number((frames / ((performance.now() - start) / 1000)).toFixed(1)),
-        averageFrameMs: Number((totalFrameMs / Math.max(1, frames)).toFixed(2)),
+        averageFrameMs: frames ? Number((totalFrameMs / frames).toFixed(2)) : null,
         maxFrameMs: Number(maxFrameMs.toFixed(2)),
         runtimeSampleCount: runtimeSamples.length,
         runtimeSamples,
