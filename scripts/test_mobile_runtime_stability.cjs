@@ -217,7 +217,7 @@ console.log('OK mobile runtime stability: stale texture protection, incremental 
 assert.ok(builder.includes('gull_scale_marker =') && builder.includes('targetGullMaxExtentMeters=.55') &&
   builder.includes('const sampleCount=9') &&
   builder.includes('sourceMaxExtent=Math.max(envelopeWidth,envelopeHeight,envelopeDepth)') &&
-  builder.includes('canonicalGullFlightEnvelope') &&
+  builder.includes('let flightEnvelope=null') &&
   builder.includes('visualRoot.position.copyFrom(sourceCenter.scale(-1))') &&
   builder.includes('geometryBoundsLocal') &&
   builder.includes('fittedMaxExtent>.57'),
@@ -236,7 +236,7 @@ assert.ok(builder.includes('tree_rebuild_start =') &&
   !builder.includes("spec.container.instantiateModelsToScene(name=>name+'_Forest_'+serial,false)") &&
   builder.includes('requiresTexture:true'),
   'The procedural triangle foliage must be replaced by three required, locally packaged CC0 tree models with texture maps.');
-assert.ok(builder.includes('gull_material_registry_replacement = "    const realBirds=[];let canonicalGullFlightEnvelope=null,canonicalGullBindBounds=null;const gullGeometryBounds=[];"') &&
+assert.ok(builder.includes('gull_material_registry_replacement = "    const realBirds=[];const gullGeometryBounds=[];"') &&
   builder.includes('gull_material_style_start = "const subduedMaterials=new Set();"') &&
   builder.includes('gull_material_style_end = "nativeFlightClip.stop();nativeFlightClip.goToFrame(nativeFlightClip.from);const sourceBounds=boundsForMeshes(meshes)"') &&
   builder.includes('html = html[:style_start] + html[style_end:]'),
