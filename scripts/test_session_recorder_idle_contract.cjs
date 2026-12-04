@@ -11,6 +11,11 @@ assert.match(source,/deadline\.timeRemaining\(\)[\s\S]*?IDLE_SAMPLE_MIN_BUDGET_M
 assert.match(source,/function queueIdleFinalize\(\)/);
 assert.match(source,/IDLE_FINALIZE_MIN_BUDGET_MS = 16/);
 assert.match(source,/function compactRecoverySample\(sample\)/);
+assert.match(source,/function compactTimingMap\(source, limit\)/,"Emergency recovery must retain bounded per-subsystem timing evidence.");
+assert.match(source,/diagnosticsReadMs: number\(sample\.diagnosticsReadMs\)/,"Recovery reports must preserve the cost of the telemetry read itself.");
+assert.match(source,/worldPhaseTimings: compactTimingMap\(subsystems\.worldPhaseTimings, 16\)/,"Recovery reports must preserve bounded world-phase hotspots.");
+assert.match(source,/activeMeshesEvaluationMs: number\(sample\.sceneTimings/,"Recovery reports must retain Babylon scene-stage timings.");
+assert.match(source,/timedOutIdleSamples: number\(report\.recorder\.timedOutIdleSamples\)/,"Recovery snapshots must preserve timeout fallback counts.");
 assert.doesNotMatch(source,/window\.structuredClone\(report\)/);
 assert.match(source,/const MAX_RECOVERY_SAMPLES = 24/);
 assert.match(source,/function writeRecoverySnapshot\(report\)/);
