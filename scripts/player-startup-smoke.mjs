@@ -1841,7 +1841,7 @@ async function main() {
     } else if (secureOrigin) {
       const offlineStartedAt = performance.now();
       const offlineFailureStart = manifest.requestFailures.length;
-      manifest.offlineReload = { enabled: true, navigation: 'pending', worldReady: false };
+      manifest.offlineReload = { enabled: true, coldTabRestart: true, mode: 'offline-cold-tab-restart', navigation: 'pending', worldReady: false };
       await context.setOffline(true);
       // Do not reload the gameplay tab in place: its renderer may still be busy with the
       // just-finished 5,000+ mesh scene (especially under SwiftShader). Close that client
