@@ -215,10 +215,13 @@ assert.ok(builder.includes('visualBodyLocalPosition:visualBody.position.clone()'
 assert.ok(builder.includes('rootDetachRepairs') && builder.includes('visualParentRepairs') && builder.includes('importedRootRepairs') && builder.includes('combat_damage_replacement') && builder.includes('enemy_ai_alive_replacement'), 'Enemy diagnostics count broken hierarchy repairs and dead logical entities lose damage authority.');
 console.log('OK mobile runtime stability: stale texture protection, incremental structure discovery, mobile AI cadence, per-frame draw-call telemetry, all visual systems and Quality profile retained.');
 assert.ok(builder.includes('gull_scale_marker =') && builder.includes('targetGullMaxExtentMeters=.55') &&
-  builder.includes('sourceMaxExtent=Math.max(sourceWidth,sourceHeight,sourceDepth)') &&
+  builder.includes('const sampleCount=9') &&
+  builder.includes('sourceMaxExtent=Math.max(envelopeWidth,envelopeHeight,envelopeDepth)') &&
+  builder.includes('canonicalGullFlightEnvelope') &&
   builder.includes('visualRoot.position.copyFrom(sourceCenter.scale(-1))') &&
+  builder.includes('geometryBoundsLocal') &&
   builder.includes('fittedMaxExtent>.57'),
-  'Gulls must be centered and normalized by all three measured model bounds, then checked after scaling.');
+  'Gulls must share a deterministic nine-frame Fly envelope, be centered and normalized by all three measured axes, then be checked after scaling.');
 assert.ok(builder.includes('smith_hammer_marker') && builder.includes('SmithHammer_') &&
   builder.includes('Keep the smith\'s hands clear'),
   'Rigid civilian hammer geometry must be removed from animated hand/forearm bones.');
