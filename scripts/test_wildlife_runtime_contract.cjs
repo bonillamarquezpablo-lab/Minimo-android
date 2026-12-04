@@ -155,7 +155,7 @@ assert.match(validator,/wildlife/i);
 assert.ok(html.includes("if(!coastalReferenceMode){")&&!html.includes("if(!coastalReferenceMode&&!isPerformanceMode){"),
   'Terrestrial fauna must load in both Quality and Performance; only the five high-detail gulls are Quality-only.');
 assert.ok(html.includes("if(realBirds.length===5)")&&
-  html.includes("if(i<4)await new Promise(resolve=>requestAnimationFrame(()=>resolve()))")&&
+  html.includes("if(i<4)await yieldStartupFrame()")&&
   html.includes("El GLB debe crear cinco gaviotas completas")&&
   html.includes("Fauna opcional: las gaviotas GLB no se pudieron completar después de la entrada")&&
   builder.includes("RECURSO OBLIGATORIO: las cinco gaviotas GLB no se pudieron completar durante la pantalla de carga"),
