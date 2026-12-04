@@ -13838,7 +13838,18 @@ function update(dt){
    if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(startOptionalFauna,{timeout:5000});
    else setTimeout(startOptionalFauna,1200);
   };
-  requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna));
+  let optionalFaunaScheduleDispatched=false,optionalFaunaScheduleFallback=0;
+  const dispatchOptionalFaunaSchedule=()=>{
+   if(optionalFaunaScheduleDispatched)return;
+   optionalFaunaScheduleDispatched=true;
+   if(optionalFaunaScheduleFallback)clearTimeout(optionalFaunaScheduleFallback);
+   scheduleOptionalFauna();
+  };
+  // Two animation frames preserve the first gameplay paint, but throttled/background RAF
+  // must never hold fauna scheduling indefinitely.
+  optionalFaunaScheduleFallback=setTimeout(dispatchOptionalFaunaSchedule,250);
+  if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>requestAnimationFrame(dispatchOptionalFaunaSchedule));
+  else dispatchOptionalFaunaSchedule();
  }
 
  window.__elSinNombreStartupSmoke.completedAt=new Date().toISOString();
