@@ -1570,6 +1570,9 @@ async function main() {
         rafErrors++;
         sampleErrors.push("requestAnimationFrame no está disponible.");
       }
+      // Drop loading-screen history so old startup stalls cannot pollute the
+      // measured in-game P95/P99 window.
+      window.getGamePerformanceSnapshot({ resetFrameSamples: true });
       captureRuntime();
       const sampleTimer = setInterval(captureRuntime, 1000);
       // Keep exactly one RAF chain alive for the entire observation window. Never
