@@ -99,7 +99,10 @@
           mode: text(report.recorder.mode, 40),
           skippedIdleWindows: number(report.recorder.skippedIdleWindows),
           sampleReadMaximumMs: number(report.recorder.sampleReadMaximumMs),
-          sampleReadOverBudgetCount: number(report.recorder.sampleReadOverBudgetCount)
+          sampleReadOverBudgetCount: number(report.recorder.sampleReadOverBudgetCount),
+          timedOutIdleSamples: number(report.recorder.timedOutIdleSamples),
+          completedIdleSamples: number(report.recorder.completedIdleSamples),
+          lastSampleWasIdleTimeout: report.recorder.lastSampleWasIdleTimeout === true
         } : null,
         recovery: {
           source: "pagehide-compact-local-storage",
@@ -751,6 +754,9 @@
           sampleReadTotalMs: 0,
           sampleReadMaximumMs: 0,
           sampleReadOverBudgetCount: 0,
+          timedOutIdleSamples: 0,
+          completedIdleSamples: 0,
+          lastSampleWasIdleTimeout: false,
           startupDiagnosticsCaptureMs: null,
           persistenceAttempts: 0,
           recoverySnapshotWrites: 0,
@@ -944,11 +950,18 @@
       if (!state.session || state.session.status !== "active" || document.visibilityState !== "visible") return;
       const remaining = deadline && typeof deadline.timeRemaining === "function"
         ? number(deadline.timeRemaining()) : null;
-      if (remaining !== null && remaining < IDLE_SAMPLE_MIN_BUDGET_MS) {
+      const didTimeout = !!(deadline && deadline.didTimeout);
+      // requestIdleCallback reports timeRemaining() === 0 when its timeout expires.
+      // Treating that as another missed idle window starves telemetry indefinitely on busy mobile devices.
+      // The timeout is the bounded fallback: take one scheduled sample rather than silently losing the session.
+      if (remaining !== null && remaining < IDLE_SAMPLE_MIN_BUDGET_MS && !didTimeout) {
         state.session.recorder.skippedIdleWindows++;
         queueIdleSample();
         return;
       }
+      if (didTimeout) state.session.recorder.timedOutIdleSamples++;
+      else state.session.recorder.completedIdleSamples++;
+      state.session.recorder.lastSampleWasIdleTimeout = didTimeout;
       sampleAndAppend().catch(error => {
         if (state.session) state.session.storageError = text(error && error.message || error, 180);
       });
@@ -1475,7 +1488,10 @@
     };
     const reportingImpact = {
       captureMode: text(recorder.mode || "legacy", 40),
-      samplingPolicy: "solo-ventanas-ociosas",
+      samplingPolicy: "ventanas-ociosas-con-respaldo-por-timeout",
+      timedOutIdleSamples: number(recorder.timedOutIdleSamples),
+      completedIdleSamples: number(recorder.completedIdleSamples),
+      lastSampleWasIdleTimeout: recorder.lastSampleWasIdleTimeout === true,
       minimumIdleBudgetMs: number(recorder.minimumIdleBudgetMs) || IDLE_SAMPLE_MIN_BUDGET_MS,
       sampleIntervalMs: number(session.sampleIntervalMs),
       sampleAttempts: number(recorder.sampleAttempts),
@@ -1500,7 +1516,7 @@
       skippedFinalizeWindows: number(recorder.skippedFinalizeWindows),
       automaticWorldInspection: recorder.automaticWorldInspection === true,
       perFrameHooks: number(recorder.perFrameHooks) || 0,
-      interpretation: "El grabador no registra fotogramas individualmente ni instala un callback por frame. Las lecturas de estado, el guardado y la generación del resumen se difieren a ventanas ociosas; las duraciones se miden para auditar el coste del propio informe."
+      interpretation: "El grabador no registra fotogramas individualmente ni instala un callback por frame. Prefiere ventanas ociosas y usa el timeout de requestIdleCallback como respaldo acotado para evitar perder toda la telemetría en dispositivos ocupados; las duraciones miden el coste del propio informe."
     };
     return {
       framePacing,
