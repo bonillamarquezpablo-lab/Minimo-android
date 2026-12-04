@@ -9021,8 +9021,17 @@ function createRealWeapon(type='axe'){
     actor.capturePinned=pinned===true;return true;
    },
    getBounds(actorId){
-    const actor=findCaptureActor(actorId),bounds=actor?.geometryBoundsLocal;
-    return bounds?{min:{...bounds.min},max:{...bounds.max}}:null;
+    const actor=findCaptureActor(actorId),bounds=actor?.geometryBoundsLocal||actor?.root?.geometryBoundsLocal,root=actor?.root,B=window.BABYLON;
+    if(!bounds||!root||!B?.Vector3)return null;
+    root.computeWorldMatrix?.(true);
+    const matrix=root.getWorldMatrix?.();if(!matrix)return null;
+    const min=new B.Vector3(Infinity,Infinity,Infinity),max=new B.Vector3(-Infinity,-Infinity,-Infinity);
+    for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z]){
+     const point=B.Vector3.TransformCoordinates(new B.Vector3(x,y,z),matrix);
+     min.x=Math.min(min.x,point.x);min.y=Math.min(min.y,point.y);min.z=Math.min(min.z,point.z);
+     max.x=Math.max(max.x,point.x);max.y=Math.max(max.y,point.y);max.z=Math.max(max.z,point.z);
+    }
+    return {min:{x:min.x,y:min.y,z:min.z},max:{x:max.x,y:max.y,z:max.z}};
    }
   };
  }
@@ -10388,23 +10397,7 @@ function createRealWeapon(type='axe'){
    markGullStage('container-imported',{bytes:blob.size});
    recordStartupTask('Importación del contenedor de gaviotas',gullImportStartedAt,performance.now(),'ready',{bytes:blob.size});
    if(!container||!container.instantiateModelsToScene)throw new Error('Babylon no pudo crear el contenedor de gaviota');
-   const realBirds=[];let canonicalFlightEnvelope=null,canonicalBindBounds=null;
-   const gullGeometryBounds=[];
-   const mergeGullBounds=(target,bounds)=>{
-    if(!target)return {min:bounds.min.clone(),max:bounds.max.clone()};
-    target.min.x=Math.min(target.min.x,bounds.min.x);target.min.y=Math.min(target.min.y,bounds.min.y);target.min.z=Math.min(target.min.z,bounds.min.z);
-    target.max.x=Math.max(target.max.x,bounds.max.x);target.max.y=Math.max(target.max.y,bounds.max.y);target.max.z=Math.max(target.max.z,bounds.max.z);
-    return target;
-   };
-   const updateGullWorldMatrices=meshes=>{
-    scene.incrementRenderId();
-    for(const mesh of meshes){
-     let parent=mesh.parent,depth=0,chain=[];
-     while(parent&&depth++<48){chain.unshift(parent);parent=parent.parent;}
-     chain.forEach(node=>node.computeWorldMatrix?.(true));
-     mesh.computeWorldMatrix?.(true);mesh.skeleton?.prepare?.(true);
-    }
-   };
+   const realBirds=[];
    for(let i=0;i<5;i++){
     const gullInstanceStartedAt=performance.now();
     markGullStage('instance-'+(i+1)+'-of-5');
@@ -10430,44 +10423,11 @@ function createRealWeapon(type='axe'){
       if(material.emissiveColor)material.emissiveColor.scaleInPlace(.18);
      });
     });
-    const groups=inst.animationGroups||[],fly=groups.find(g=>/^fly/i.test(g.name))||groups.find(g=>/walk|flap/i.test(g.name))||groups.find(g=>/idle/i.test(g.name))||groups[0]||null;
-    if(!fly||typeof fly.goToFrame!=='function')throw new Error('La gaviota '+(i+1)+' no expone un clip Fly que pueda medirse de forma determinista.');
-    groups.forEach(g=>{try{g.stop();}catch(_){}});fly.goToFrame(fly.from);
-    updateGullWorldMatrices(meshes);
-    const bindBounds=boundsForMeshes(meshes);
-    if(!canonicalFlightEnvelope){
-     // El mismo GLB puede tener cinco fases de animación diferentes al montar los rigs.
-     // Medimos una envolvente común muestreando nueve puntos del clip Fly, siempre en los
-     // mismos fotogramas, y usamos esa geometría para escalar y encuadrar las cinco aves.
-     let envelope=null;
-     const sampleCount=9,from=Number(fly.from)||0,to=Number(fly.to)||from;
-     for(let sample=0;sample<sampleCount;sample++){
-      const frame=from+(to-from)*(sample/(sampleCount-1));
-      fly.goToFrame(frame);updateGullWorldMatrices(meshes);
-      envelope=mergeGullBounds(envelope,boundsForMeshes(meshes));
-     }
-     if(!envelope||!Number.isFinite(envelope.height)||envelope.height<.25)throw new Error('La envolvente animada de la gaviota no tiene una altura válida.');
-     canonicalFlightEnvelope=envelope;canonicalBindBounds=bindBounds;
-    }else{
-     const dimensions=['width','height','depth'].map(key=>Math.abs(Number(bindBounds[key])-Number(canonicalBindBounds[key])));
-     const tolerances=['width','height','depth'].map(key=>Math.max(.015,Number(canonicalBindBounds[key])*.025));
-     if(dimensions.some((difference,index)=>difference>tolerances[index])){
-      throw new Error('El rig '+(i+1)+'/5 no comparte los límites de bind pose del GLB canónico: '+JSON.stringify({dimensions,tolerances}));
-     }
-    }
-    const bounds=canonicalFlightEnvelope,height=Math.max(.001,bounds.height),scale=1.65/height,alt=10+i%3*1.4;
-    actor.scaling.setAll(scale);actor.position=v(-36,alt-bounds.min.y*scale,-18);
-    const geometryBoundsLocal={
-     min:{x:bounds.min.x*scale,y:bounds.min.y*scale,z:bounds.min.z*scale},
-     max:{x:bounds.max.x*scale,y:bounds.max.y*scale,z:bounds.max.z*scale},
-     dimensions:{width:bounds.width*scale,height:bounds.height*scale,depth:bounds.depth*scale},
-     source:'nine-frame-Fly-animation-envelope',sampleCount:9,scale
-    };
-    actor.geometryBoundsLocal=geometryBoundsLocal;
-    gullGeometryBounds.push({id:actor.name,index:i,dimensions:geometryBoundsLocal.dimensions,scale,source:geometryBoundsLocal.source,sampleCount:9});
+    const bounds=boundsForMeshes(meshes),height=Math.max(.001,bounds.height),scale=1.65/height;actor.scaling.setAll(scale);actor.position=v(-36,10+i%3*1.4-bounds.min.y*scale,-18);
     meshes.forEach(m=>{m.isPickable=false;m.receiveShadows=false;m.alwaysSelectAsActiveMesh=!!(m.skeleton||Number(m.numBoneInfluencers)>0);});
-    fly.goToFrame(fly.from);fly.start(true,1.0,fly.from,fly.to);fly.speedRatio=.95+Math.random()*.12;
-    realBirds.push({root:actor,real:true,groups,animation:fly,geometryBoundsLocal,phase:i*1.25,radius:18+i*2.5,alt,speed:.064+i*.006});
+    const groups=inst.animationGroups||[],fly=groups.find(g=>/walk|fly|flap/i.test(g.name))||groups.find(g=>/idle/i.test(g.name))||groups[0]||null;
+    groups.forEach(g=>{try{g.stop();}catch(_){}});if(fly){fly.start(true,1.0);fly.speedRatio=.95+Math.random()*.12;}
+    realBirds.push({root:actor,real:true,groups,animation:fly,phase:i*1.25,radius:18+i*2.5,alt:10+i%3*1.45,speed:.064+i*.006});
     recordStartupTask('Gaviota riggeada '+(i+1)+'/5',gullInstanceStartedAt,performance.now(),'ready',{meshes:meshes.length});
     markGullStage('instance-'+(i+1)+'-ready',{meshes:meshes.length});
     if(i<4)await yieldStartupFrame();
@@ -10478,8 +10438,7 @@ function createRealWeapon(type='axe'){
     setLoadingProgress(97,'Fauna y gaviotas preparadas.');
     ambientBirds.forEach(b=>{if(b.procedural)b.root.setEnabled(false);});
     ambientBirds.splice(0,ambientBirds.length,...realBirds);
-    window.__ELSN_GULL_GEOMETRY_BOUNDS__=gullGeometryBounds;
-    console.info('Gaviotas riggeadas cargadas',{count:realBirds.length,animation:realBirds.map(b=>b.animation&&b.animation.name),geometryBounds:gullGeometryBounds,license:'CC0'});
+    console.info('Gaviotas riggeadas cargadas',{count:realBirds.length,animation:realBirds.map(b=>b.animation&&b.animation.name),license:'CC0'});
    }else{
     realBirds.forEach(b=>{try{b.root.dispose(false,true);}catch(_){}});
     throw new Error('El GLB debe crear cinco gaviotas completas; se crearon '+realBirds.length+'/5.');
