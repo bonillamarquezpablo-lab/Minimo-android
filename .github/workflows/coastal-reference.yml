@@ -14,6 +14,8 @@ on:
       - 'scripts/test_capture_reliability_contract.cjs'
       - 'scripts/test_inspector_capture_skip_contract.cjs'
       - 'scripts/test_inspector_workflows_contract.cjs'
+      - 'scripts/test_texture_readiness_contract.cjs'
+      - 'scripts/texture-readiness-smoke.mjs'
       - '.github/workflows/coastal-reference.yml'
   # Runs the complete cloud lab nightly and a deep A/B pass every Sunday.
   schedule:
