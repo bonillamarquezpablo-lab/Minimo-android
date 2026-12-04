@@ -1544,13 +1544,13 @@ def main() -> None:
         raise SystemExit("No se encontró el único bloque de plantación de árboles del archipiélago.")
     html = html.replace(forest_planting_marker, " await loadForestTreeTemplates();\n const forestPlantingStartedAt=performance.now(),forestPlantSliceStartedAt={value:performance.now()};\n for(let idx=0;idx<land.length;idx++){const is=land[idx];", 1)
     tree_push_marker = "trees.push(createTree(x,z,rand(.78,1.12)));"
-    tree_push_replacement = "const plantedTree=createTree(x,z,rand(.78,1.12));if(plantedTree)trees.push(plantedTree);if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await new Promise(resolve=>requestAnimationFrame(resolve));forestPlantSliceStartedAt.value=performance.now();}"
+    tree_push_replacement = "const plantedTree=createTree(x,z,rand(.78,1.12));if(plantedTree)trees.push(plantedTree);if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}"
     if html.count(tree_push_marker) != 1:
         raise SystemExit("No se encontró el único punto de inserción de árboles del archipiélago.")
     html = html.replace(tree_push_marker,tree_push_replacement,1)
 
     forest_loop_end_marker = "   rocks.push(createRock(x,z));\n  }\n });\n // A recognisable longship"
-    forest_loop_end_replacement = "   const placedRock=createRock(x,z);if(placedRock)rocks.push(placedRock);\n   if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await new Promise(resolve=>requestAnimationFrame(resolve));forestPlantSliceStartedAt.value=performance.now();}\n  }\n  if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await new Promise(resolve=>requestAnimationFrame(resolve));forestPlantSliceStartedAt.value=performance.now();}\n }\n recordStartupTask('Plantación inicial de bosque',forestPlantingStartedAt,performance.now(),'ready',{...forestTreeSpacingStats,treeCount:trees.length,rockPlacement:mineableRockPlacementStats});\n // A recognisable longship"
+    forest_loop_end_replacement = "   const placedRock=createRock(x,z);if(placedRock)rocks.push(placedRock);\n   if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}\n  }\n  if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}\n }\n recordStartupTask('Plantación inicial de bosque',forestPlantingStartedAt,performance.now(),'ready',{...forestTreeSpacingStats,treeCount:trees.length,rockPlacement:mineableRockPlacementStats});\n // A recognisable longship"
     if html.count(forest_loop_end_marker) != 1:
         raise SystemExit("No se encontró el cierre único de la generación forestal.")
     html = html.replace(forest_loop_end_marker,forest_loop_end_replacement,1)
@@ -1714,10 +1714,11 @@ function setLoadingProgress(value,label){
  setLoadingProgress(40,'Preparando el mundo…');
  try{"""
     game_start_replacement = """ async function startGame(){
+ const yieldStartupFrame=()=>new Promise(resolve=>{let settled=false,rafId=0,timer=0;const finish=()=>{if(settled)return;settled=true;if(timer)clearTimeout(timer);resolve();};if(typeof requestAnimationFrame==='function')rafId=requestAnimationFrame(finish);timer=setTimeout(()=>{if(rafId&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(rafId);finish();},50);});
  const glbTimingRecords=[];
  window.__elSinNombreGlbTimings=glbTimingRecords;
  setLoadingProgress(40,'Preparando el mundo…');
- await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+ await yieldStartupFrame();await yieldStartupFrame();
  try{"""
     if html.count(game_start_marker) != 1:
         raise SystemExit("No se encontró el inicio único de startGame para liberar el primer fotograma.")
@@ -3025,7 +3026,7 @@ function updateWildlife(dt){
     while(performance.now()-started<85000){
      // Keep Babylon's real render loop running, but sample readiness at 4 Hz rather
      // than rescanning thousands of active meshes on every rendered frame.
-     await new Promise(resolve=>requestAnimationFrame(resolve));
+     await yieldStartupFrame();
      const sampleAt=performance.now();
      if(sampleAt-lastSampleAt<250)continue;
      lastSampleAt=sampleAt;
@@ -3823,7 +3824,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    if(!animal)throw new Error('RECURSO OBLIGATORIO: no se pudo montar '+spec.kind+' en la isla '+spec.homeIslandIndex+'.');\n   wildlifeReadinessRecords.push({kind:spec.kind,state:'ready',island:spec.homeIslandIndex,meshes:animal.meshCount,skinnedVertices:animal.skinnedVertexCount,skinningMode:animal.skinningMode||'unknown',bones:animal.skeletonBoneCount,textures:animal.textureReadiness.count,textureWaitMs:animal.textureReadiness.waitedMs});
    ambientFauna.push(animal);loaded++;
    recordStartupTask('Fauna GLB '+spec.kind+' #'+index,modelStarted,performance.now(),'ready',{island:spec.homeIslandIndex});
-   if(index+1<wildlifeSpawnSpecs.length)await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+   if(index+1<wildlifeSpawnSpecs.length)await yieldStartupFrame();
   }
   if(loaded!==wildlifeSpawnSpecs.length)throw new Error('RECURSO OBLIGATORIO: fauna incompleta '+loaded+'/'+wildlifeSpawnSpecs.length+'.');
   recordStartupTask('Fauna GLB · cola completa',wildlifeLoadStarted,performance.now(),'complete',{loaded,requested:wildlifeSpawnSpecs.length});"""
@@ -3839,7 +3840,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     if(!animal)throw new Error('RECURSO OBLIGATORIO: no se pudo montar '+spec.kind+' en la isla '+spec.homeIslandIndex+'.');\n   wildlifeReadinessRecords.push({kind:spec.kind,state:'ready',island:spec.homeIslandIndex,meshes:animal.meshCount,skinnedVertices:animal.skinnedVertexCount,skinningMode:animal.skinningMode||'unknown',bones:animal.skeletonBoneCount,textures:animal.textureReadiness.count,textureWaitMs:animal.textureReadiness.waitedMs});
     ambientFauna.push(animal);loaded++;completedSpecs++;
     recordStartupTask('Fauna GLB '+spec.kind+' #'+item.sourceIndex,modelStarted,performance.now(),'ready',{island:spec.homeIslandIndex});
-    if(completedSpecs<wildlifeSpawnSpecs.length)await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+    if(completedSpecs<wildlifeSpawnSpecs.length)await yieldStartupFrame();
    }
    // All actors for this species now own their scene resources; drop the compressed source Blob.
    wildlifeBlobs.delete(kind);
@@ -3856,7 +3857,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
 
     npc_promise_marker = "const npcStartupPromise=coastalReferenceMode?Promise.resolve(0):startNpcHumanModels();"
     npc_promise_replacement = """const initialCoastStartedAt=performance.now();
- await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+ await yieldStartupFrame();
  syncActiveBeachIsland();
  syncActiveTidalFoamIsland();
  recordStartupTask('Geometría de costa inicial',initialCoastStartedAt,performance.now(),'ready',{islandIndex:activeBeachIslandIndex,island:land[activeBeachIslandIndex]&&land[activeBeachIslandIndex].name,beachReady:!!livingBeachLayers[activeBeachIslandIndex],foamMeshes:tidalFoamMeshes.length});
@@ -5012,7 +5013,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   const started=performance.now();let prepared=0;
   for(let index=0;index<smokeEmitters.length;index++){
    prepared+=createAmbientSmokePuffs(smokeEmitters[index],index);
-   if((index+1)%2===0&&index+1<smokeEmitters.length)await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+   if((index+1)%2===0&&index+1<smokeEmitters.length)await yieldStartupFrame();
   }
   recordStartupTask('Piscinas de humo ambiental',started,performance.now(),'ready',{emitters:smokeEmitters.length,puffs:prepared,batchEmitters:2});
   return prepared;
@@ -5044,7 +5045,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     html = html.replace(smoke_distance_marker,smoke_distance_replacement,1)
 
     smoke_warmup_marker = " let sceneWarmupStatus='unavailable';"
-    smoke_warmup_replacement = " await prepareAmbientSmokePuffs();\n await new Promise(resolve=>requestAnimationFrame(()=>resolve()));\n const initialHabitableAuditStartedAt=performance.now();\n const initialHabitableAudit=auditHabitableStructures(true);\n recordStartupTask('Auditoría inicial de asentamientos',initialHabitableAuditStartedAt,performance.now(),'ready',{structures:habitableStructureRegistry.length,repaired:initialHabitableAudit&&initialHabitableAudit.repaired||0,hiddenUnsafe:initialHabitableAudit&&initialHabitableAudit.hiddenUnsafe||0,autoRegistered:initialHabitableAudit&&initialHabitableAudit.autoRegisteredRoots&&initialHabitableAudit.autoRegisteredRoots.length||0});\n const reflectionWarmupStartedAt=performance.now();syncNordicWaterReflectionIsland();recordStartupTask('Lista inicial de reflejos nórdicos',reflectionWarmupStartedAt,performance.now(),'ready',{islandIndex:activeWaterReflectionIslandIndex,reflectedMeshes:nordicWaterMirror&&nordicWaterMirror.renderList?nordicWaterMirror.renderList.length:0});\n let sceneWarmupStatus='unavailable';"
+    smoke_warmup_replacement = " await prepareAmbientSmokePuffs();\n await yieldStartupFrame();\n const initialHabitableAuditStartedAt=performance.now();\n const initialHabitableAudit=auditHabitableStructures(true);\n recordStartupTask('Auditoría inicial de asentamientos',initialHabitableAuditStartedAt,performance.now(),'ready',{structures:habitableStructureRegistry.length,repaired:initialHabitableAudit&&initialHabitableAudit.repaired||0,hiddenUnsafe:initialHabitableAudit&&initialHabitableAudit.hiddenUnsafe||0,autoRegistered:initialHabitableAudit&&initialHabitableAudit.autoRegisteredRoots&&initialHabitableAudit.autoRegisteredRoots.length||0});\n const reflectionWarmupStartedAt=performance.now();syncNordicWaterReflectionIsland();recordStartupTask('Lista inicial de reflejos nórdicos',reflectionWarmupStartedAt,performance.now(),'ready',{islandIndex:activeWaterReflectionIslandIndex,reflectedMeshes:nordicWaterMirror&&nordicWaterMirror.renderList?nordicWaterMirror.renderList.length:0});\n let sceneWarmupStatus='unavailable';"
     if html.count(smoke_warmup_marker) != 1:
         raise SystemExit("No se encontró el inicio único de la barrera de shaders para preparar primero los efectos ambientales.")
     html = html.replace(smoke_warmup_marker, smoke_warmup_replacement, 1)
@@ -7074,9 +7075,9 @@ function getWorldPhaseTimingSnapshot(){
     # Do not apply a second transform to the extracted runtime; assert the sliced code survived.
     for marker in (
         "forestPlantSliceStartedAt={value:performance.now()}",
-        "const plantedTree=createTree(x,z,rand(.78,1.12));if(plantedTree)trees.push(plantedTree);if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await new Promise(resolve=>requestAnimationFrame(resolve));forestPlantSliceStartedAt.value=performance.now();}",
+        "const plantedTree=createTree(x,z,rand(.78,1.12));if(plantedTree)trees.push(plantedTree);if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}",
         "const placedRock=createRock(x,z);if(placedRock)rocks.push(placedRock);",
-        "if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await new Promise(resolve=>requestAnimationFrame(resolve));forestPlantSliceStartedAt.value=performance.now();}",
+        "if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}",
     ):
         if marker not in runtime_source:
             raise SystemExit("El runtime externalizado ha perdido el reparto por fotogramas de árboles/rocas: "+marker)
