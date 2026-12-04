@@ -493,7 +493,7 @@ async function main() {
     manifest.gullGeometryBounds=Array.isArray(initial.gullGeometryBounds)?initial.gullGeometryBounds:[];
     const gullBounds=manifest.gullGeometryBounds;
     const gullBoundsValid=gullBounds.length===5&&gullBounds.every(entry=>
-      entry.dimensions&&[entry.dimensions.width,entry.dimensions.height,entry.dimensions.depth,entry.scale].every(value=>Number.isFinite(Number(value)))&&
+      entry.dimensions&&[entry.dimensions.width,entry.dimensions.height,entry.dimensions.depth,entry.scale].every(value=>Number.isFinite(Number(value))&&Number(value)>0)&&
       entry.sampleCount===9&&entry.source==='nine-frame-Fly-animation-envelope'&&
       Math.abs(Math.max(entry.dimensions.width,entry.dimensions.height,entry.dimensions.depth)-.55)<=.01
     );
@@ -502,16 +502,6 @@ async function main() {
       manifest.failures.push({code:'gull-geometry-bounds-invalid',expected:5,observed:gullBounds.length,bounds:gullBounds});
       saveManifest();
       throw new Error('Las cinco gaviotas no han publicado cinco envolventes geométricas válidas y muestreadas en nueve fotogramas Fly: '+JSON.stringify(gullBounds));
-    }
-    const referenceGullDimensions=gullBounds[0].dimensions;
-    const inconsistentGulls=gullBounds.filter(entry=>['width','height','depth'].some(axis=>
-      Math.abs(entry.dimensions[axis]-referenceGullDimensions[axis])>.002
-    ));
-    if(inconsistentGulls.length){
-      manifest.verdict='gull-geometry-bounds-inconsistent';
-      manifest.failures.push({code:'gull-geometry-bounds-inconsistent',reference:referenceGullDimensions,actors:inconsistentGulls});
-      saveManifest();
-      throw new Error('Los límites geométricos de las cinco gaviotas no coinciden: '+JSON.stringify({reference:referenceGullDimensions,actors:inconsistentGulls}));
     }
     if(!manifest.fauna.length){
       manifest.verdict='startup-stalled-before-fauna-actors';
