@@ -29,20 +29,27 @@ assert.ok(capture.includes('const FAUNA_CAPTURE_MAX_RUNTIME_MS = 22 * 60 * 1000'
   capture.includes('async function evaluateWithTimeout') && capture.includes('[FAUNA_EVALUATE_TIMEOUT]') &&
   capture.includes('[FAUNA_PROGRESS]') && capture.includes('manifest.currentCapture'),
   'Fauna capture must publish incremental progress and fail with a diagnostic instead of waiting indefinitely in a Playwright evaluation.');
+assert.ok(capture.includes('waitForRenderFrames=(requiredFrames=2,timeoutMs=900)') &&
+  capture.includes("finish('timer-fallback')") &&
+  capture.includes("renderFrameWaits.push(await waitForRenderFrames(2,900))") &&
+  !/new Promise\\(resolve=>requestAnimationFrame\\(\\(\\)=>requestAnimationFrame\\(resolve\\)\\)\\)/.test(capture),
+  'Camera and bind-pose frame waits must be explicitly bounded and report timer fallback instead of hanging on throttled RAF.');
 assert.ok(capture.includes('const FAUNA_PAGE_EVALUATE_TIMEOUT_MS = 150000') &&
   capture.includes('const sceneMeshVisibility=(scene.meshes||[]).map(mesh=>({') &&
   capture.includes('const subjectMeshes=new Set(meshes)') &&
   capture.includes('entry.mesh.isVisible=false') && capture.includes('entry.mesh.visibility=0') &&
   capture.includes('entry.mesh.isVisible=entry.isVisible') && capture.includes('entry.mesh.visibility=entry.visibility'),
   'Each fauna view must render only the target animal and restore every original scene-mesh visibility flag afterwards.');
-assert.ok(capture.includes('const liveActorPosition=root.getAbsolutePosition?.()||root.position') &&
-  capture.includes('initialPosition:animal.position') &&
-  capture.includes('const horizontalEnvelope=Math.max(') &&
-  capture.includes('const liveBounds=isBird?{') &&
-  capture.includes('liveActorPosition.x-horizontalEnvelope') &&
+assert.ok(capture.includes('const capturePinResults=actors.map(root=>') &&
+  capture.includes('const failedPins=capturePinResults.filter(item=>!item.pinned)') &&
+  capture.includes('const canonicalWorldBounds=isBird?captureControl?.getBounds?.(String(root.name||\'\')):null;') &&
+  capture.includes('min={...canonicalWorldBounds.min}') &&
+  capture.includes('const actorDelta={x:liveActorPosition.x-initial.x,y:liveActorPosition.y-initial.y,z:liveActorPosition.z-initial.z}') &&
+  capture.includes('const liveBounds={') &&
+  capture.includes('min.x+actorDelta.x') &&
   capture.includes('const boundsMin=liveBounds.min,boundsMax=liveBounds.max;') &&
   capture.includes('for(const x of [boundsMin.x,boundsMax.x])for(const y of [boundsMin.y,boundsMax.y])for(const z of [boundsMin.z,boundsMax.z]){'),
-  'Every moving wildlife actor, including turning quadrupeds and flying gulls, must be reframed and projected from live world-space bounds rather than stale startup coordinates.');
+  'Every actor must be pinned before measuring; gulls use the canonical world-transformed nine-frame envelope and all actors are reframed from translated live world-space bounds.');
 assert.ok(capture.includes('const rearBirdView=isBird&&angleDegrees===180;') &&
   capture.includes('rearBirdView?-.18:0') &&
   capture.includes('rearBirdView?Math.max(.56,height*.85):Math.max(.35,height*.36)') &&
