@@ -9023,7 +9023,7 @@ function createRealWeapon(type='axe'){
    setWalking(actorId,enabled){
     const animal=ambientFauna.find(entry=>entry?.root?.name===actorId);
     if(!animal||!animal.root)return false;
-    if(enabled!==true){animal.captureWalkTest=false;animal.wandering=false;animal.wanderTimer=0;animal.turnTimer=0;return true;}
+    if(enabled!==true){animal.captureWalkTest=false;animal.wandering=false;animal.wanderTimer=0;animal.turnTimer=0;animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;return true;}
     const home=land[animal.homeIslandIndex];if(!home)return false;
     const startX=animal.root.position.x,startZ=animal.root.position.z,clearance=Math.max(.65,Number(animal.collisionRadius)||.8),probeDistances=[.35,.70,1.05,1.40,1.75,2.10];
     for(let index=0;index<48;index++){
@@ -9033,8 +9033,8 @@ function createRealWeapon(type='axe'){
       return isSafeIslandGroundPoint(home,x,z,Infinity,1.05,.52)&&canWildlifeMove(x,z,clearance);
      });
      if(!clear)continue;
-     animal.flee=0;animal.heading=heading;animal.wandering=true;animal.wanderTimer=120;animal.turnTimer=120;
-     animal.captureWalkTest=true;animal.capturePinned=false;
+     animal.flee=0;animal.heading=heading;animal.wandering=true;animal.wanderTimer=120;animal.turnTimer=120;animal._wildlifeNextDecisionAt=0;animal._wildlifeLastDecisionAt=elapsed;
+     animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;animal.captureWalkTest=true;animal.capturePinned=false;
      return {ok:true,heading,probeDistance:probeDistances.at(-1),kind:animal.kind};
     }
     return false;
