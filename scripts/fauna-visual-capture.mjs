@@ -24,7 +24,7 @@ const manifest = {
   gameVersion: null, renderer: 'Chromium headless + ANGLE SwiftShader',
   skinningAcceptance: SKINNING_MODE.toUpperCase() + ' skinning explicitly forced in touch emulation; SwiftShader visual diagnosis only, not a physical-device performance measurement',
   viewport: VIEWPORT, readOnlySceneCapture: true, startup: null,
-  readiness: null, scene: null, fauna: [], captures: [],
+  readiness: null, scene: null, fauna: [], gullGeometryBounds: [], captures: [],
   warnings: [], failures: [], consoleErrors: [], pageErrors: [], verdict: 'incomplete',
   progress: {stage:'queued',elapsedMs:0,updatedAt:new Date().toISOString()}, currentCapture:null
 };
@@ -426,12 +426,40 @@ async function main() {
         gameWildlife:typeof window.getGameHealthDebug==='function'?window.getGameHealthDebug()?.wildlife||[]:[],
         expectedWildlifeCount:Number(worldSnapshot?.actors?.wildlife?.count)||0,
         expectedBirdCount:Number(worldSnapshot?.actors?.ambientBirds?.count)||0,
+        gullGeometryBounds:Array.isArray(window.__ELSN_GULL_GEOMETRY_BOUNDS__)?window.__ELSN_GULL_GEOMETRY_BOUNDS__.map(entry=>({
+          id:String(entry.id||''),index:Number(entry.index),
+          dimensions:entry.dimensions?{width:number(entry.dimensions.width),height:number(entry.dimensions.height),depth:number(entry.dimensions.depth)}:null,
+          scale:number(entry.scale),sampleCount:Number(entry.sampleCount),source:String(entry.source||'')
+        })):[],
         fauna
       };
     },undefined,'live-fauna-rig-analysis',FAUNA_HEAVY_EVALUATION_TIMEOUT_MS);
     manifest.scene=initial.scene;
     manifest.gameWildlife=initial.gameWildlife;
     manifest.fauna=initial.fauna;
+    manifest.gullGeometryBounds=Array.isArray(initial.gullGeometryBounds)?initial.gullGeometryBounds:[];
+    const gullBounds=manifest.gullGeometryBounds;
+    const gullBoundsValid=gullBounds.length===5&&gullBounds.every(entry=>
+      entry.dimensions&&[entry.dimensions.width,entry.dimensions.height,entry.dimensions.depth,entry.scale].every(value=>Number.isFinite(Number(value)))&&
+      entry.sampleCount===9&&entry.source==='nine-frame-Fly-animation-envelope'&&
+      Math.abs(Math.max(entry.dimensions.width,entry.dimensions.height,entry.dimensions.depth)-.55)<=.01
+    );
+    if(!gullBoundsValid){
+      manifest.verdict='gull-geometry-bounds-rejected';
+      manifest.failures.push({code:'gull-geometry-bounds-invalid',expected:5,observed:gullBounds.length,bounds:gullBounds});
+      saveManifest();
+      throw new Error('Las cinco gaviotas no han publicado cinco envolventes geométricas válidas y muestreadas en nueve fotogramas Fly: '+JSON.stringify(gullBounds));
+    }
+    const referenceGullDimensions=gullBounds[0].dimensions;
+    const inconsistentGulls=gullBounds.filter(entry=>['width','height','depth'].some(axis=>
+      Math.abs(entry.dimensions[axis]-referenceGullDimensions[axis])>.002
+    ));
+    if(inconsistentGulls.length){
+      manifest.verdict='gull-geometry-bounds-inconsistent';
+      manifest.failures.push({code:'gull-geometry-bounds-inconsistent',reference:referenceGullDimensions,actors:inconsistentGulls});
+      saveManifest();
+      throw new Error('Los límites geométricos de las cinco gaviotas no coinciden: '+JSON.stringify({reference:referenceGullDimensions,actors:inconsistentGulls}));
+    }
     if(!manifest.fauna.length){
       manifest.verdict='startup-stalled-before-fauna-actors';
       manifest.failures.push('No se encontraron actores de fauna en la escena; el estado de arranque y la captura de pantalla quedaron guardados para localizar la dependencia bloqueada.');
