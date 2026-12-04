@@ -2,6 +2,7 @@
  'use strict';
  const PRESETS=[1.8,2.1,2.5,3.0,3.75];
  const BENCHMARK_MS=15000;
+ const FRAME_WATCHDOG_MS=BENCHMARK_MS+2000;
  const CROP_ZOOM=2;
  function install(ctx){
   if(!ctx||!ctx.enabled||typeof document==='undefined'||document.getElementById('elsnQualityLab'))return;
@@ -66,10 +67,29 @@
   run.addEventListener('click',async()=>{
    run.disabled=true;copy.disabled=true;imageLink.hidden=true;
    status.textContent='Midiendo 15 segundos… Mantén la misma escena y encuadre; no muevas cámara ni personaje.';
-   const frameTimes=[],started=performance.now();let previous=0;
+   const frameTimes=[],started=performance.now();let previous=0,frameWaitStatus='completed';
    await new Promise(resolve=>{
-    const sample=now=>{if(previous)frameTimes.push(now-previous);previous=now;if(now-started<BENCHMARK_MS)requestAnimationFrame(sample);else resolve();};
-    requestAnimationFrame(sample);
+    let settled=false,rafId=null,timer=null;
+    const finish=reason=>{
+     if(settled)return;
+     settled=true;frameWaitStatus=reason;
+     if(timer!==null)clearTimeout(timer);
+     if(rafId!==null&&typeof cancelAnimationFrame==='function'){
+      try{cancelAnimationFrame(rafId);}catch(_){}
+     }
+     resolve();
+    };
+    if(typeof requestAnimationFrame!=='function'){finish('raf-unavailable');return;}
+    const sample=now=>{
+     if(settled)return;
+     if(previous)frameTimes.push(now-previous);
+     previous=now;
+     if(now-started<BENCHMARK_MS){
+      try{rafId=requestAnimationFrame(sample);}catch(_){finish('raf-error');}
+     }else finish('completed');
+    };
+    timer=setTimeout(()=>finish('raf-timeout'),FRAME_WATCHDOG_MS);
+    try{rafId=requestAnimationFrame(sample);}catch(_){finish('raf-error');}
    });
    const elapsed=performance.now()-started,meanFps=frameTimes.length*1000/Math.max(1,elapsed),p95=percentile(frameTimes,.95),p99=percentile(frameTimes,.99);
    let screenshot='no disponible';
@@ -78,8 +98,8 @@
     if(lastImageUrl)URL.revokeObjectURL(lastImageUrl);
     lastImageUrl=await cropPng(raw);screenshot='captura-2x.png';imageLink.href=lastImageUrl;imageLink.download=screenshot;imageLink.hidden=false;
    }catch(error){screenshot='no disponible: '+String(error&&error.message||error);}
-   lastReport={schema:'elsn-quality-render-benchmark-v1',durationMs:Math.round(elapsed),frames:frameTimes.length,meanFps:Number(meanFps.toFixed(2)),p95FrameMs:p95===null?null:Number(p95.toFixed(2)),p99FrameMs:p99===null?null:Number(p99.toFixed(2)),p95Fps:p95?Number((1000/p95).toFixed(2)):null,p99Fps:p99?Number((1000/p99).toFixed(2)):null,configuration:{renderDpr:ctx.getDpr(),fsr1:ctx.getFsr(),msaa:ctx.getMsaa(),rcasSharpen:ctx.getSharpen(),adaptive:ctx.getAdaptive()},resolution:ctx.getResolution(),gpu:ctx.gpuInfo(),screenshot};
-   status.textContent=JSON.stringify(lastReport,null,2);copy.disabled=false;run.disabled=false;
+   lastReport={schema:'elsn-quality-render-benchmark-v1',durationMs:Math.round(elapsed),complete:frameWaitStatus==='completed',frameWaitStatus,frames:frameTimes.length,meanFps:Number(meanFps.toFixed(2)),p95FrameMs:p95===null?null:Number(p95.toFixed(2)),p99FrameMs:p99===null?null:Number(p99.toFixed(2)),p95Fps:p95?Number((1000/p95).toFixed(2)):null,p99Fps:p99?Number((1000/p99).toFixed(2)):null,configuration:{renderDpr:ctx.getDpr(),fsr1:ctx.getFsr(),msaa:ctx.getMsaa(),rcasSharpen:ctx.getSharpen(),adaptive:ctx.getAdaptive()},resolution:ctx.getResolution(),gpu:ctx.gpuInfo(),screenshot};
+   status.textContent=(frameWaitStatus==='completed'?'':'MEDICIÓN INCOMPLETA · '+frameWaitStatus+'\n')+JSON.stringify(lastReport,null,2);copy.disabled=false;run.disabled=false;
   });
   copy.addEventListener('click',async()=>{
    if(!lastReport)return;
