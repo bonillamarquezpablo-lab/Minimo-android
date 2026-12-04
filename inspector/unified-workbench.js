@@ -1014,8 +1014,12 @@
       quickLines.push("Diálogos: sin mediciones en esta partida.");
     }
     if(runtimeErrors>0)quickLines.push(fmt(runtimeErrors,0)+" errores registrados.");
-    if(reportingImpact.captureMode)quickLines.push("Grabador: "+reportingImpact.captureMode+" · lectura P95 "+fmtMs(reportingImpact.sampleReadP95Ms)+" · "+fmt(reportingImpact.skippedIdleWindows,0)+" ventanas ociosas omitidas para proteger la fluidez.");
+    if(reportingImpact.captureMode)quickLines.push("Grabador: "+reportingImpact.captureMode+" · lectura P95 "+fmtMs(reportingImpact.sampleReadP95Ms)+" · "+fmt(reportingImpact.timeoutFallbackSamples,0)+" muestras forzadas por timeout · snapshot P95 "+fmtMs(reportingImpact.healthSnapshotReadP95Ms)+" · "+fmt(reportingImpact.idleBudgetSkips,0)+" ventanas cortas omitidas.");
     if(anomalies.length>0)quickLines.push(fmt(anomalies.length,0)+" avisos de rendimiento.");
+    const loaf=summary.longAnimationFrameDiagnostics||{};
+    if(loaf.supported)quickLines.push("Long Animation Frames: "+fmt(loaf.count,0)+" · máximo "+fmtMs(loaf.maximumDurationMs)+" · bloqueo acumulado "+fmtMs(loaf.totalBlockingDurationMs)+(loaf.scripts&&loaf.scripts.length?" · principal script: "+loaf.scripts[0].source:"")+".");
+    const heapGrowth=finite(summary.memory&&summary.memory.jsHeapGrowthMBPerMinute);
+    if(heapGrowth!==null)quickLines.push("Memoria JavaScript: crecimiento estimado "+fmt(heapGrowth,2)+" MB/min; interpretar con varias muestras y teniendo en cuenta la recogida de basura.");
     if(report.recoveredFromEmergency)quickLines.push("Informe recuperado automáticamente al cerrar el juego.");
     $("wbQuickReadTitle").textContent = quickTitle;
     $("wbQuickReadBody").textContent = quickLines.join(" ");
@@ -1041,9 +1045,9 @@
       reportFinding("info","Coste del propio informe",
         "Captura "+(reportingImpact.captureMode||"legacy")+"; lectura P50/P95/máxima: "+
         fmtMs(reportingImpact.sampleReadMedianMs)+" / "+fmtMs(reportingImpact.sampleReadP95Ms)+" / "+
-        fmtMs(reportingImpact.sampleReadMaximumMs)+". Tiempo total leyendo diagnósticos: "+
-        fmtMs(reportingImpact.totalSampleReadMs)+"; ventanas ociosas omitidas: "+
-        fmt(reportingImpact.skippedIdleWindows,0)+". El grabador no instala callbacks por fotograma.")
+        fmtMs(reportingImpact.sampleReadMaximumMs)+". Snapshot de salud P95: "+fmtMs(reportingImpact.healthSnapshotReadP95Ms)+"; sensores de subsistema P95: "+fmtMs(reportingImpact.subsystemSnapshotReadP95Ms)+". Muestras por timeout: "+fmt(reportingImpact.timeoutFallbackSamples,0)+". Tiempo total leyendo diagnósticos: "+
+        fmtMs(reportingImpact.totalSampleReadMs)+"; ventanas cortas omitidas: "+
+        fmt(reportingImpact.idleBudgetSkips,0)+". El grabador no instala callbacks por fotograma.")
     ].join("");
     $("wbReportFindings").innerHTML = findings;
     renderPerformanceDiagnosis(report,summary);

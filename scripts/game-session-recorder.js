@@ -19,7 +19,7 @@
   const IDLE_PERSIST_MIN_BUDGET_MS = 8;
   const IDLE_FINALIZE_MIN_BUDGET_MS = 16;
   const MAX_RECORDED_SAMPLE_READS = 240;
-  const state = { db: null, opening: null, session: null, sampleTimer: null, persistTimer: null, monitorTimer: null, starting: false, saving: false, sampleQueued: false, sampleHandle: null, sampleHandleKind: null, persistQueued: false, persistHandle: null, persistHandleKind: null, finalizeQueued: false, finalizeHandle: null, finalizeHandleKind: null, sessionStartedPerformanceAt: 0, longTaskObserver: null };
+  const state = { db: null, opening: null, session: null, sampleTimer: null, persistTimer: null, monitorTimer: null, starting: false, saving: false, sampleQueued: false, sampleHandle: null, sampleHandleKind: null, persistQueued: false, persistHandle: null, persistHandleKind: null, finalizeQueued: false, finalizeHandle: null, finalizeHandleKind: null, sessionStartedPerformanceAt: 0, longTaskObserver: null, longAnimationFrameObserver: null };
 
   function number(value) {
     if (value === null || value === undefined || typeof value === "boolean" || value === "") return null;
@@ -55,6 +55,8 @@
         renderWidth: number(scene.renderWidth), renderHeight: number(scene.renderHeight)
       },
       memory: { usedJSHeapSizeBytes: number(memory.usedJSHeapSizeBytes) },
+      sampling: sample.sampling || null,
+      diagnosticsBreakdown: sample.diagnosticsBreakdown || null,
       playerPosition: sample.playerPosition || null
     };
   }
@@ -98,6 +100,11 @@
         recorder: report.recorder ? {
           mode: text(report.recorder.mode, 40),
           skippedIdleWindows: number(report.recorder.skippedIdleWindows),
+          idleBudgetSkips: number(report.recorder.idleBudgetSkips),
+          idleSamples: number(report.recorder.idleSamples),
+          timeoutFallbackSamples: number(report.recorder.timeoutFallbackSamples),
+          timerFallbackSamples: number(report.recorder.timerFallbackSamples),
+          lastSampleTrigger: text(report.recorder.lastSampleTrigger, 40),
           sampleReadMaximumMs: number(report.recorder.sampleReadMaximumMs),
           sampleReadOverBudgetCount: number(report.recorder.sampleReadOverBudgetCount)
         } : null,
@@ -106,6 +113,7 @@
           capturedAt: new Date().toISOString(),
           originalSampleCount: number(report.sampleCount) || samples.length,
           retainedSampleCount: retained.length,
+          longAnimationFrames: Array.isArray(report.longAnimationFrames) ? report.longAnimationFrames.slice(-8) : [],
           sampleHistoryTruncated: Math.max(0, samples.length - retained.length),
           fullSceneInventoryOmitted: true
         }
@@ -328,10 +336,53 @@
     }
   }
 
+  function installLongAnimationFrameObserver() {
+    if (typeof window.PerformanceObserver !== "function") return;
+    try {
+      const supported = window.PerformanceObserver.supportedEntryTypes;
+      if (Array.isArray(supported) && !supported.includes("long-animation-frame")) return;
+      const observer = new window.PerformanceObserver(list => {
+        if (!state.session) return;
+        if (!Array.isArray(state.session.longAnimationFrames)) state.session.longAnimationFrames = [];
+        for (const entry of list.getEntries()) {
+          const start = number(entry.startTime);
+          if (start === null || (state.sessionStartedPerformanceAt > 0 && start < state.sessionStartedPerformanceAt)) continue;
+          const origin = number(window.performance && window.performance.timeOrigin);
+          const capturedAt = origin !== null ? new Date(origin + start).toISOString() : new Date().toISOString();
+          const scripts = Array.from(entry.scripts || []).slice(0, 6).map(item => ({
+            sourceURL: text(item.sourceURL, 180),
+            sourceFunctionName: text(item.sourceFunctionName, 100),
+            invoker: text(item.invoker, 100),
+            invokerType: text(item.invokerType, 48),
+            executionTimeMs: number(item.executionTime),
+            forcedStyleAndLayoutMs: number(item.forcedStyleAndLayoutDuration)
+          }));
+          state.session.longAnimationFrames.push({
+            capturedAt, durationMs: number(entry.duration),
+            blockingDurationMs: number(entry.blockingDuration),
+            renderStartMs: number(entry.renderStart),
+            styleAndLayoutStartMs: number(entry.styleAndLayoutStart),
+            scripts
+          });
+          if (state.session.longAnimationFrames.length > 48) state.session.longAnimationFrames.shift();
+        }
+      });
+      observer.observe({ type: "long-animation-frame", buffered: true });
+      state.longAnimationFrameObserver = observer;
+      if (state.session) state.session.longAnimationFrameObserverSupported = true;
+    } catch (_) {
+      state.longAnimationFrameObserver = null;
+    }
+  }
+
   function stopSessionDiagnostics() {
     if (state.longTaskObserver) {
       try { state.longTaskObserver.disconnect(); } catch (_) {}
       state.longTaskObserver = null;
+    }
+    if (state.longAnimationFrameObserver) {
+      try { state.longAnimationFrameObserver.disconnect(); } catch (_) {}
+      state.longAnimationFrameObserver = null;
     }
   }
 
@@ -428,15 +479,27 @@
   }
 
   function readSample() {
-    if (document.visibilityState !== "visible" || typeof window.getGameHealthDebug !== "function") return null;
+    const lightweightReader = typeof window.getGamePerformanceSnapshot === "function" ? window.getGamePerformanceSnapshot : null;
+    const fullReader = typeof window.getGameHealthDebug === "function" ? window.getGameHealthDebug : null;
+    const healthReader = lightweightReader || fullReader;
+    if (document.visibilityState !== "visible" || !healthReader) return null;
     const readStartedAt = window.performance && typeof window.performance.now === "function" ? window.performance.now() : 0;
-    let health;
-    try { health = window.getGameHealthDebug(); } catch (_) { return null; }
+    const healthReadStartedAt = readStartedAt;
+    let health = null, healthSource = lightweightReader ? "lightweight-performance-snapshot" : "full-health-fallback";
+    try { health = healthReader.call(window); }
+    catch (primaryError) {
+      if (!fullReader || healthReader === fullReader) return null;
+      healthSource = "full-health-fallback-after-lightweight-error";
+      try { health = fullReader.call(window); } catch (_) { return null; }
+    }
+    const healthSnapshotMs = readStartedAt > 0 && window.performance
+      ? Number(Math.max(0, window.performance.now() - healthReadStartedAt).toFixed(2)) : null;
     if (!health || !document.body || !document.body.classList.contains("game-running")) return null;
     const runtime = health.runtime && typeof health.runtime === "object" ? health.runtime : {};
     const rawFrame = runtime.frameTimingMs && typeof runtime.frameTimingMs === "object" ? runtime.frameTimingMs : {};
     const browserMemory = window.performance && window.performance.memory && typeof window.performance.memory === "object"
       ? window.performance.memory : null;
+    const subsystemReadStartedAt = window.performance && typeof window.performance.now === "function" ? window.performance.now() : 0;
     let atmosphere = null;
     try {
       const liveAtmosphere = window.__ELSN_ATMOSPHERE;
@@ -524,8 +587,11 @@
         };
       }
     } catch (_) {}
+    const subsystemSnapshotMs = subsystemReadStartedAt > 0 && window.performance
+      ? Number(Math.max(0, window.performance.now() - subsystemReadStartedAt).toFixed(2)) : null;
     const sample = {
       capturedAt: new Date().toISOString(),
+      diagnosticsBreakdown: { source: healthSource, healthSnapshotMs, subsystemSnapshotMs, totalMs: null },
       targetFps: number(runtime.performanceAssessment && runtime.performanceAssessment.targetFps),
       fps: number(runtime.fps ?? health.fps),
       frameTiming: {
@@ -686,6 +752,7 @@
       waterDiagnostics: readWaterDiagnostics(health)
     };
     sample.diagnosticsReadMs = readStartedAt > 0 ? Number(Math.max(0, window.performance.now() - readStartedAt).toFixed(2)) : null;
+    if (sample.diagnosticsBreakdown) sample.diagnosticsBreakdown.totalMs = sample.diagnosticsReadMs;
     return sample;
   }
 
@@ -736,9 +803,11 @@
         runtimeErrors: [],
         longTasks: [],
         longTaskObserverSupported: false,
+        longAnimationFrames: [],
+        longAnimationFrameObserverSupported: false,
         deviceEvents: [],
         recorder: {
-          mode: typeof window.requestIdleCallback === "function" ? "idle-only" : "low-frequency-timer-fallback",
+          mode: typeof window.requestIdleCallback === "function" ? "deadline-aware-idle-with-fallback" : "low-frequency-timer-fallback",
           persistenceMode: "localstorage-compact-during-game+indexeddb-after-finish",
           finalizationMode: "post-session-idle",
           minimumIdleBudgetMs: IDLE_SAMPLE_MIN_BUDGET_MS,
@@ -746,6 +815,12 @@
           successfulSamples: 0,
           emptyReads: 0,
           skippedIdleWindows: 0,
+          idleBudgetSkips: 0,
+          idleSamples: 0,
+          timeoutFallbackSamples: 0,
+          timerFallbackSamples: 0,
+          lastSampleTrigger: null,
+          lastIdleBudgetMs: null,
           skippedFinalizeWindows: 0,
           sampleReadDurationsMs: [],
           sampleReadTotalMs: 0,
@@ -766,6 +841,7 @@
       state.sessionStartedPerformanceAt = window.performance && typeof window.performance.now === "function"
         ? window.performance.now() : 0;
       installLongTaskObserver();
+      installLongAnimationFrameObserver();
       // No scene/health read or frame-loop callback is installed on game entry.
       state.sampleTimer = window.setInterval(queueIdleSample, SAMPLE_INTERVAL_MS);
       state.persistTimer = window.setInterval(persistSession, PERSIST_INTERVAL_MS);
@@ -944,12 +1020,22 @@
       if (!state.session || state.session.status !== "active" || document.visibilityState !== "visible") return;
       const remaining = deadline && typeof deadline.timeRemaining === "function"
         ? number(deadline.timeRemaining()) : null;
-      if (remaining !== null && remaining < IDLE_SAMPLE_MIN_BUDGET_MS) {
-        state.session.recorder.skippedIdleWindows++;
+      const didTimeout = !!(deadline && deadline.didTimeout === true);
+      const recorder = state.session.recorder;
+      recorder.lastIdleBudgetMs = remaining;
+      // A deadline timeout must force a bounded sample; otherwise busy mobile frames can starve telemetry forever.
+      if (!didTimeout && remaining !== null && remaining < IDLE_SAMPLE_MIN_BUDGET_MS) {
+        recorder.skippedIdleWindows++;
+        recorder.idleBudgetSkips++;
         queueIdleSample();
         return;
       }
-      sampleAndAppend().catch(error => {
+      const trigger = didTimeout ? "idle-timeout-fallback" : (deadline ? "idle-window" : "timer-fallback");
+      recorder.lastSampleTrigger = trigger;
+      if (didTimeout) recorder.timeoutFallbackSamples++;
+      else if (trigger === "idle-window") recorder.idleSamples++;
+      else recorder.timerFallbackSamples++;
+      sampleAndAppend({ trigger, didTimeout, idleRemainingMs: remaining }).catch(error => {
         if (state.session) state.session.storageError = text(error && error.message || error, 180);
       });
     };
@@ -962,7 +1048,7 @@
     }
   }
 
-  async function sampleAndAppend() {
+  async function sampleAndAppend(sampling = {}) {
     if (!state.session || state.session.status !== "active") return;
     if (!document.body || !document.body.classList.contains("game-running")) {
       await finishSession("game-stopped");
@@ -981,6 +1067,7 @@
       current.recorder.emptyReads++;
       return;
     }
+    sample.sampling = { trigger: text(sampling.trigger || current.recorder.lastSampleTrigger || "unknown", 40), didTimeout: sampling.didTimeout === true, idleRemainingMs: number(sampling.idleRemainingMs) };
     current.recorder.successfulSamples++;
     if (!current.startupDiagnosticsCaptured) {
       const startupStartedAt = window.performance && typeof window.performance.now === "function"
@@ -1071,10 +1158,30 @@
     const world = values(sample => sample.cpu && sample.cpu.worldUpdateMs);
     const render = values(sample => sample.cpu && sample.cpu.renderCpuMs);
     const telemetryRead = values(sample => sample.diagnosticsReadMs);
+    const healthSnapshotRead = values(sample => sample.diagnosticsBreakdown && sample.diagnosticsBreakdown.healthSnapshotMs);
+    const subsystemSnapshotRead = values(sample => sample.diagnosticsBreakdown && sample.diagnosticsBreakdown.subsystemSnapshotMs);
     const heapUsedBytes = values(sample => sample.memory && sample.memory.usedJSHeapSizeBytes);
+    const heapSamples = samples.map(sample=>({at:Date.parse(sample.capturedAt||""),bytes:number(sample.memory&&sample.memory.usedJSHeapSizeBytes)}))
+      .filter(item=>Number.isFinite(item.at)&&item.bytes!==null);
+    const heapElapsedMinutes = heapSamples.length>=2 ? (heapSamples[heapSamples.length-1].at-heapSamples[0].at)/60000 : 0;
+    const heapGrowthMBPerMinute = heapElapsedMinutes>0
+      ? Number((((heapSamples[heapSamples.length-1].bytes-heapSamples[0].bytes)/1048576)/heapElapsedMinutes).toFixed(2)) : null;
     const heapLimitBytes = values(sample => sample.memory && sample.memory.jsHeapLimitBytes);
     const drawCallsObservedDelta = values(sample => sample.scene && sample.scene.drawCallsObservedDelta);
     const longTasks = Array.isArray(session.longTasks) ? session.longTasks : [];
+    const longAnimationFrames = Array.isArray(session.longAnimationFrames) ? session.longAnimationFrames : [];
+    const longAnimationFrameDurations = longAnimationFrames.map(item=>number(item.durationMs)).filter(value=>value!==null);
+    const longAnimationBlockingDurations = longAnimationFrames.map(item=>number(item.blockingDurationMs)).filter(value=>value!==null);
+    const scriptCosts = new Map();
+    for (const frame of longAnimationFrames) for (const script of Array.isArray(frame.scripts) ? frame.scripts : []) {
+      const key = text(script.sourceURL || script.sourceFunctionName || script.invoker || "script no identificado", 180);
+      const cost = number(script.executionTimeMs) || 0;
+      const previous = scriptCosts.get(key) || { source:key, samples:0, totalExecutionMs:0, maximumExecutionMs:0 };
+      previous.samples++; previous.totalExecutionMs+=cost; previous.maximumExecutionMs=Math.max(previous.maximumExecutionMs,cost);
+      scriptCosts.set(key,previous);
+    }
+    const topLongAnimationScripts=Array.from(scriptCosts.values()).sort((a,b)=>b.totalExecutionMs-a.totalExecutionMs).slice(0,8)
+      .map(item=>({...item,totalExecutionMs:Number(item.totalExecutionMs.toFixed(2)),maximumExecutionMs:Number(item.maximumExecutionMs.toFixed(2))}));
     const anomalies = Array.isArray(session.anomalies) ? session.anomalies : [];
     const runtimeErrors = Array.isArray(session.runtimeErrors) ? session.runtimeErrors : [];
     const startupScriptLoads = Array.isArray(session.startupScriptLoads) ? session.startupScriptLoads : [];
@@ -1475,13 +1582,22 @@
     };
     const reportingImpact = {
       captureMode: text(recorder.mode || "legacy", 40),
-      samplingPolicy: "solo-ventanas-ociosas",
+      samplingPolicy: "ventanas-ociosas-con-fallback-por-timeout",
       minimumIdleBudgetMs: number(recorder.minimumIdleBudgetMs) || IDLE_SAMPLE_MIN_BUDGET_MS,
       sampleIntervalMs: number(session.sampleIntervalMs),
       sampleAttempts: number(recorder.sampleAttempts),
       successfulSamples: number(recorder.successfulSamples) || sampleReadDurations.length,
       emptyReads: number(recorder.emptyReads),
       skippedIdleWindows: number(recorder.skippedIdleWindows),
+      idleBudgetSkips: number(recorder.idleBudgetSkips),
+      idleSamples: number(recorder.idleSamples),
+      timeoutFallbackSamples: number(recorder.timeoutFallbackSamples),
+      timerFallbackSamples: number(recorder.timerFallbackSamples),
+      lastSampleTrigger: text(recorder.lastSampleTrigger, 40),
+      healthSnapshotReadMedianMs: median(healthSnapshotRead),
+      healthSnapshotReadP95Ms: percentile(healthSnapshotRead, .95),
+      subsystemSnapshotReadMedianMs: median(subsystemSnapshotRead),
+      subsystemSnapshotReadP95Ms: percentile(subsystemSnapshotRead, .95),
       sampleReadMedianMs: percentile(sampleReadDurations, .5),
       sampleReadP95Ms: percentile(sampleReadDurations, .95),
       sampleReadMaximumMs: sampleReadDurations.length ? Math.max(...sampleReadDurations) : null,
@@ -1500,7 +1616,7 @@
       skippedFinalizeWindows: number(recorder.skippedFinalizeWindows),
       automaticWorldInspection: recorder.automaticWorldInspection === true,
       perFrameHooks: number(recorder.perFrameHooks) || 0,
-      interpretation: "El grabador no registra fotogramas individualmente ni instala un callback por frame. Las lecturas de estado, el guardado y la generación del resumen se difieren a ventanas ociosas; las duraciones se miden para auditar el coste del propio informe."
+      interpretation: "El grabador no instala un callback por frame. Prefiere ventanas ociosas, pero el timeout de requestIdleCallback fuerza una lectura acotada para impedir que el diagnóstico se quede sin muestras durante carga continua. Las lecturas ligeras del estado del motor se separan de los sensores de subsistema para auditar el coste del propio informe."
     };
     return {
       framePacing,
@@ -1524,6 +1640,13 @@
       anomalyEvents: anomalies.length,
       criticalAnomalyEvents: criticalAnomalies,
       runtimeErrorCount: runtimeErrors.length,
+      longAnimationFrameDiagnostics: {
+        supported: session.longAnimationFrameObserverSupported === true,
+        count: longAnimationFrames.length,
+        maximumDurationMs: longAnimationFrameDurations.length ? Math.max(...longAnimationFrameDurations) : null,
+        totalBlockingDurationMs: Number(longAnimationBlockingDurations.reduce((sum,value)=>sum+value,0).toFixed(2)),
+        scripts: topLongAnimationScripts
+      },
       sampleIntervalMs: number(session.sampleIntervalMs),
       persistIntervalMs: number(session.persistIntervalMs),
       sampleCoverage: {
@@ -1533,6 +1656,8 @@
         truncatedSamples: number(session.truncatedSamples) || 0
       },
       memory: {
+        sampleCount: heapSamples.length,
+        jsHeapGrowthMBPerMinute: heapGrowthMBPerMinute,
         jsHeapUsedMedianMB: heapUsedBytes.length ? Number((percentile(heapUsedBytes, .5) / 1048576).toFixed(2)) : null,
         jsHeapUsedMaximumMB: heapUsedBytes.length ? Number((Math.max(...heapUsedBytes) / 1048576).toFixed(2)) : null,
         jsHeapLimitMB: heapLimitBytes.length ? Number((percentile(heapLimitBytes, .5) / 1048576).toFixed(2)) : null,
