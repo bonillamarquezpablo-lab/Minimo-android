@@ -15,6 +15,9 @@ assert.match(source,/getGamePerformanceSnapshot/,"The recorder must prefer the l
 assert.match(source,/healthSnapshotMs/,"The report must separately time the lightweight game snapshot.");
 assert.match(source,/subsystemSnapshotMs/,"The report must separately time subsystem diagnostics.");
 assert.match(source,/samplingPolicy: "ventanas-ociosas-con-fallback-por-timeout"/);
+assert.match(source,/long-animation-frame/,"Supported browsers must attribute long animation frames to their responsible scripts.");
+assert.match(source,/blockingDurationMs/,"Long animation frame reports must preserve blocking duration.");
+assert.match(source,/jsHeapGrowthMBPerMinute/,"The report must estimate JavaScript heap growth across samples.");
 assert.match(source,/function queueIdleFinalize\(\)/);
 assert.match(source,/IDLE_FINALIZE_MIN_BUDGET_MS = 16/);
 assert.match(source,/function compactRecoverySample\(sample\)/);
