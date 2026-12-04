@@ -176,6 +176,19 @@ assert.ok(game.includes("if(new URLSearchParams(location.search).get('test')==='
   builder.includes('animal.capturePinned=pinned===true') &&
   builder.includes('if(animal.capturePinned===true)continue;'),
   'El pin temporal, disponible solo en ?test=1, debe fijar también la fauna terrestre sin detener sus clips esqueléticos ni alterar el runtime normal.');
+assert.ok(game.includes('setWalking(actorId,enabled)') &&
+  game.includes('const probeDistances=[.35,.70,1.05,1.40,1.75,2.10]') &&
+  game.includes('isSafeIslandGroundPoint(home,x,z,Infinity,1.05,.52)&&canWildlifeMove(x,z,clearance)') &&
+  game.includes('animal.wandering=true;animal.wanderTimer=120;animal.turnTimer=120'),
+  'The test-only wildlife control must choose a genuinely collision-free 2.1 m walking corridor on the animal\'s home island.');
+assert.ok(capture.includes('const wildlifeMotionBaseline=await evaluateWithTimeout') &&
+  capture.includes('await page.waitForTimeout(3000)') &&
+  capture.includes('const wildlifeMotionFinal=await evaluateWithTimeout') &&
+  capture.includes("playingWalk=ownGroups.filter(group=>group.isPlaying&&/walk/i.test(String(group.name||'')))") &&
+  capture.includes('displacementMeters:round(displacement,3)') &&
+  capture.includes('row.displacementMeters<.20||!row.playingWalk.length') &&
+  capture.includes('terrestrial-wildlife-motion-or-walk-clip-failed'),
+  'Acceptance must measure actual root displacement and a live Walk clip for all three terrestrial animals before visual capture pinning.');
 const birdMotionStart=game.indexOf('ambientBirds.forEach(b=>{');
 const birdMotionEnd=game.indexOf('updateIslandInvasion(dt);',birdMotionStart);
 const birdMotion=game.slice(birdMotionStart,birdMotionEnd);
