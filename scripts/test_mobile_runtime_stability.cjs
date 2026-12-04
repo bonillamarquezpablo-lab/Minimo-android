@@ -236,6 +236,13 @@ assert.ok(builder.includes('gull_material_registry_replacement = "    const real
   builder.includes('gull_material_style_end = "const sourceBounds=boundsForMeshes(meshes)"') &&
   builder.includes('html = html[:style_start] + html[style_end:]'),
   'The five gull instances must retain the native source material and colour without legacy per-instance tinting.');
+assert.ok(builder.includes('for(const kind of kinds)await instantiateKind(kind);') &&
+  !builder.includes('const wildlifeDownloads=await Promise.all(kinds.map(async kind=>({kind,blob:await downloadWildlifeBlob(kind)})))'),
+  'All three terrestrial wildlife species must download and import sequentially in both graphics profiles.');
+assert.ok(builder.includes('const referenceFlightRig=realBirds.length?realBirds[0].flightRig:null;') &&
+  builder.includes('visualRoot.rotationQuaternion=referenceQuaternion.clone();') &&
+  builder.includes('bodyAxis=referenceFlightRig.bodyAxis.clone();'),
+  'Only the first gull performs the expensive native-Fly skeleton preparation and anatomical alignment; subsequent gulls reuse that validated alignment.');
 assert.ok(builder.includes('wildlife_update_marker = "function updateWildlife(dt){"') &&
   builder.includes('_wildlifeNextDecisionAt') && builder.includes('_wildlifeVelocityX'),
   'Wildlife pathfinding/collision decisions must be throttled while root motion remains frame-integrated.');
