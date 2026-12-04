@@ -60,8 +60,8 @@ assert.ok(faunaScope.includes('scripts/(player-startup-smoke\\.mjs|fauna-visual-
   'Changes to the runtime acceptance harness must rerun the full fauna visual gate.');
 assert.ok(smoke.includes("?playertest=1&debug=1&profile=1"),
   'The runtime acceptance browser must explicitly enable Babylon GPU/profile diagnostics.');
-assert.ok(smoke.includes('gpuTimerQueryStatus: runtime.gpuTimerQueryStatus ?? null') &&
-  smoke.includes('gpuTimerQueryExtension: runtime.gpuTimerQueryExtension ?? null') &&
+assert.ok(smoke.includes('timerQueryStatus: runtime.gpuTimerQueryStatus ?? null') &&
+  smoke.includes('timerQueryExtension: runtime.gpuTimerQueryExtension ?? null') &&
   smoke.includes('device: runtime.gpuDeviceTelemetry ?? null'),
   'Performance evidence must preserve GPU timer support and graphics adapter telemetry.');
 assert.ok(smoke.includes("'non-representative-software-renderer'") &&
