@@ -58,8 +58,11 @@ assert.ok(capture.includes('const rearBirdView=isBird&&angleDegrees===180;') &&
 const cpuDiagnosticStart=releaseWorkflow.indexOf('- name: Diagnostic A/B capture with GPU skinning fallback');
 const cpuDiagnosticEnd=releaseWorkflow.indexOf('- name: Preserve GPU skinning fallback diagnostic evidence',cpuDiagnosticStart);
 assert.ok(releaseWorkflow.includes("id: playwright_install"), 'Playwright installation must be identifiable before optional diagnostic captures.');
-assert.ok(cpuDiagnosticStart>=0&&cpuDiagnosticEnd>cpuDiagnosticStart&&releaseWorkflow.slice(cpuDiagnosticStart,cpuDiagnosticEnd).includes('FAUNA_SKINNING_MODE: gpu')&&releaseWorkflow.slice(cpuDiagnosticStart,cpuDiagnosticEnd).includes("if: always() && steps.playwright_install.outcome == 'success'"),
-  'The GPU path must remain separately measured as a non-blocking A/B diagnostic; it must not be confused with the required mobile CPU path.');
+assert.ok(cpuDiagnosticStart>=0&&cpuDiagnosticEnd>cpuDiagnosticStart&&releaseWorkflow.slice(cpuDiagnosticStart,cpuDiagnosticEnd).includes('FAUNA_SKINNING_MODE: gpu')&&releaseWorkflow.slice(cpuDiagnosticStart,cpuDiagnosticEnd).includes("if: always() && steps.playwright_install.outcome == 'success'")&&!releaseWorkflow.slice(cpuDiagnosticStart,cpuDiagnosticEnd).includes('continue-on-error: true'),
+  'GPU skinning must be visually validated as a required release gate, not a non-blocking optional comparison.');
+assert.ok(capture.includes("code:animal.role==='ambient-bird'?'gull-skinning-mode-mismatch':'terrestrial-skinning-mode-mismatch'") &&
+  capture.includes("manifest.failures.push({") && capture.includes('const wrongSkinningMeshes=(animal.meshes||[])'),
+  'Both terrestrial animals and gulls must fail visual acceptance when the actual mesh skinning mode differs from the requested CPU/GPU path.');
 assert.ok(capture.includes('__ELSN_FAUNA_CAPTURE_SCENE__'));
 assert.ok(capture.includes('const number=value=>Number.isFinite(Number(value))?Number(Number(value).toFixed(4)):null;\n          const ancestorsContain='),
   'Every isolated Playwright page.evaluate callback must define its own numeric formatter; helpers in prior evaluate contexts are not shared.');
