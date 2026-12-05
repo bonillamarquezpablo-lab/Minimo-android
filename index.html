@@ -20,7 +20,7 @@ html,body{margin:0;width:100%;height:100%;min-height:100dvh;overflow:hidden;back
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:8px 11px;box-shadow:0 5px 20px #0005;backdrop-filter:blur(8px)}
 #top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:9px;right:9px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 #brand{font-weight:950;letter-spacing:1.8px;color:var(--gold);font-size:13px}
-#subtitle{font-size:9px;letter-spacing:1px;color:#c5c4b6;margin-top:2px}#fpsMeter{display:inline-block;margin-left:6px;padding:2px 5px;border:1px solid #d8ad6866;border-radius:5px;color:#e4c27f;font-variant-numeric:tabular-nums;font-weight:900;letter-spacing:.3px}#stats .fpsStat{margin-left:2px;padding:1px 0}#stats #fpsMeter{margin:0;font-size:10px;white-space:nowrap;background:#142326aa}
+#subtitle{font-size:9px;letter-spacing:1px;color:#c5c4b6;margin-top:2px}#fpsMeter{display:inline-block;margin-left:6px;padding:2px 5px;border:1px solid #d8ad6866;border-radius:5px;color:#e4c27f;font-variant-numeric:tabular-nums;font-weight:900;letter-spacing:.3px}#stats .fpsStat{margin-left:2px;padding:1px 0;pointer-events:auto;touch-action:manipulation}#stats #fpsMeter{margin:0;font-size:10px;white-space:nowrap;background:#142326aa;pointer-events:auto;touch-action:manipulation;cursor:pointer;user-select:none;-webkit-tap-highlight-color:rgba(229,193,132,.25)}
 #stats{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px 10px;font-size:11px;font-weight:800;max-width:58vw}
 #healthWrap{position:absolute;top:calc(env(safe-area-inset-top,0px) + 62px);left:10px;width:150px;height:9px;border-radius:9px;background:#172124c9;border:1px solid #f2e7d155;overflow:hidden}
 #health{height:100%;width:100%;background:linear-gradient(90deg,#b94237,#e8a24c);transition:width .15s}
@@ -1405,7 +1405,7 @@ body.game-running #loading{display:none!important;visibility:hidden!important;op
 <div id="hud">
  <div id="top">
   <div class="panel"><div id="brand">EL SIN NOMBRE</div><div id="subtitle">SAGA DEL NORTE · CAPÍTULO I</div><div id="playerIdentityTag">VIKINGO · SIN NOMBRE</div></div>
-  <div class="panel" id="stats"><span><svg class="uiIcon" aria-hidden="true"><use href="#norse-wood"/></svg><b id="wood">0</b></span><span><svg class="uiIcon" aria-hidden="true"><use href="#norse-stone"/></svg><b id="stone">0</b></span><span><svg class="uiIcon" aria-hidden="true"><use href="#norse-clan"/></svg><b id="recruits">0</b></span><span><svg class="uiIcon" aria-hidden="true"><use href="#norse-sword"/></svg><b id="kills">0</b></span><span><svg class="uiIcon" aria-hidden="true"><use href="#norse-banner"/></svg><b id="captured">0/13</b></span><span><svg class="uiIcon" aria-hidden="true"><use href="#norse-ship"/></svg><b id="boatHealthStat">100%</b></span><span><svg class="uiIcon" aria-hidden="true"><use href="#norse-skull"/></svg><b id="raiders">3</b></span><span class="fpsStat"><b id="fpsMeter">FPS --</b></span></div>
+  <div class="panel" id="stats"><span><svg class="uiIcon" aria-hidden="true"><use href="#norse-wood"/></svg><b id="wood">0</b></span><span><svg class="uiIcon" aria-hidden="true"><use href="#norse-stone"/></svg><b id="stone">0</b></span><span><svg class="uiIcon" aria-hidden="true"><use href="#norse-clan"/></svg><b id="recruits">0</b></span><span><svg class="uiIcon" aria-hidden="true"><use href="#norse-sword"/></svg><b id="kills">0</b></span><span><svg class="uiIcon" aria-hidden="true"><use href="#norse-banner"/></svg><b id="captured">0/13</b></span><span><svg class="uiIcon" aria-hidden="true"><use href="#norse-ship"/></svg><b id="boatHealthStat">100%</b></span><span><svg class="uiIcon" aria-hidden="true"><use href="#norse-skull"/></svg><b id="raiders">3</b></span><span class="fpsStat"><b id="fpsMeter" role="button" tabindex="0" aria-label="Copiar diagnóstico de rendimiento">FPS --</b></span></div>
  </div>
  <div id="healthWrap"><div id="health"></div></div><div id="staminaWrap"><div id="stamina"></div></div><div id="area">Costa del Cuervo</div>
  <button id="chapterTracker" type="button" aria-label="Objetivo actual de la saga">
@@ -11110,14 +11110,70 @@ function villageHostileDefenders(vl){
    npcs:{enemies:enemies.length,companions:companions.length,campGuards:campGuards.length,ambientPeople:ambientPeople.length,ambientMoving:ambientPeople.filter(n=>Number(n.parts.actualMoveSpeed)>.1).length,loadedWarriorGLB:humanEnemyParts.filter(p=>p.realHuman&&p.realHuman.role==='knight').length,totalWarriors:humanEnemyParts.length,loadedCivilianGLB:humanCivilianParts.filter(p=>p.realHuman&&p.realHuman.role==='civilian').length,npcClips:humanEnemyParts.filter(p=>p.realHuman).slice(0,8).map(p=>({name:p.name,walk:p.realHuman.walk&&p.realHuman.walk.name,walkPlaying:!!(p.realHuman.walk&&p.realHuman.walk.isPlaying),current:p.realHuman.current&&p.realHuman.current.name,enabled:p.root.isEnabled()}))}
   };
  };
- window.copyGameHealthDebug=()=>{
+ window.copyGameHealthDebug=async()=>{
   const report=JSON.stringify(window.getGameHealthDebug(),null,2);
-  if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(report).then(()=>msg('Diagnóstico copiado.'));
-  const area=document.createElement('textarea');area.value=report;area.style.position='fixed';area.style.opacity='0';document.body.appendChild(area);area.select();document.execCommand('copy');area.remove();msg('Diagnóstico copiado.');
-  return Promise.resolve(report);
+  const copiedMessage=()=>msg('Diagnóstico copiado. Pégalo aquí en el chat.');
+  const tryClipboard=async()=>{
+   if(!navigator.clipboard||typeof navigator.clipboard.writeText!=='function')return false;
+   try{await navigator.clipboard.writeText(report);return true;}
+   catch(error){console.info('Portapapeles del navegador no disponible; se probará la copia alternativa.',error);return false;}
+  };
+  if(await tryClipboard()){copiedMessage();return {copied:true,method:'clipboard',length:report.length};}
+  const fallback=document.createElement('textarea');
+  fallback.value=report;fallback.readOnly=true;
+  fallback.setAttribute('aria-label','Diagnóstico completo del juego');
+  fallback.style.cssText='position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;';
+  document.body.appendChild(fallback);
+  let legacyCopied=false;
+  try{fallback.focus();fallback.select();fallback.setSelectionRange(0,report.length);legacyCopied=document.execCommand('copy')===true;}catch(error){console.info('Copia alternativa no disponible.',error);}
+  fallback.remove();
+  if(legacyCopied){copiedMessage();return {copied:true,method:'execCommand',length:report.length};}
+
+  // Keep the report visibly selectable when Android/WebView blocks clipboard APIs.
+  const previous=document.getElementById('gameHealthDebugCopyPanel');if(previous)previous.remove();
+  const panel=document.createElement('section');panel.id='gameHealthDebugCopyPanel';
+  panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Diagnóstico de rendimiento');
+  panel.style.cssText='position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:10001;display:flex;flex-direction:column;gap:8px;max-height:82dvh;padding:12px;border:1px solid #d8ad68;border-radius:12px;background:rgba(12,27,30,.98);color:#f2e7d1;box-shadow:0 10px 32px #000b;pointer-events:auto;touch-action:pan-y;';
+  const header=document.createElement('div');header.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;font:900 13px system-ui;';
+  const heading=document.createElement('strong');heading.textContent='DIAGNÓSTICO DEL JUEGO';
+  const close=document.createElement('button');close.type='button';close.textContent='CERRAR';
+  close.style.cssText='border:1px solid #d8ad68;border-radius:7px;padding:7px 10px;background:#1a3032;color:#fff1d2;font-weight:900;touch-action:manipulation;';
+  close.addEventListener('click',()=>panel.remove());header.append(heading,close);
+  const help=document.createElement('p');help.textContent='La copia automática está bloqueada. Mantén pulsado el texto, selecciona todo y pulsa Copiar.';
+  help.style.cssText='margin:0;font:12px/1.4 system-ui;color:#e5d7bd;';
+  const area=document.createElement('textarea');area.value=report;area.readOnly=true;area.spellcheck=false;
+  area.setAttribute('aria-label','Texto del diagnóstico para copiar manualmente');
+  area.style.cssText='display:block;width:100%;height:min(56dvh,520px);box-sizing:border-box;padding:9px;border:1px solid #8e754e;border-radius:7px;background:#071719;color:#f5ead7;font:11px/1.4 ui-monospace,monospace;white-space:pre;overflow:auto;resize:vertical;user-select:text;-webkit-user-select:text;pointer-events:auto;touch-action:pan-y;';
+  const retry=document.createElement('button');retry.type='button';retry.textContent='INTENTAR COPIAR';
+  retry.style.cssText='min-height:40px;border:1px solid #d8ad68;border-radius:8px;padding:8px;background:#80552f;color:#fff2dc;font-weight:900;touch-action:manipulation;';
+  retry.addEventListener('click',async()=>{
+   if(await tryClipboard()){panel.remove();copiedMessage();return;}
+   try{area.focus();area.select();area.setSelectionRange(0,report.length);if(document.execCommand('copy')===true){panel.remove();copiedMessage();return;}}catch(_){}
+   msg('Mantén pulsado el texto del diagnóstico y selecciona Copiar.');
+  });
+  panel.append(header,help,area,retry);document.body.appendChild(panel);
+  area.focus();area.select();area.setSelectionRange(0,report.length);
+  msg('Se ha abierto el diagnóstico. Mantén pulsado el texto para copiarlo.');
+  return {copied:false,manualCopyRequired:true,length:report.length};
  };
  const fpsDiagnosticTarget=document.getElementById('fpsMeter');
- if(fpsDiagnosticTarget){fpsDiagnosticTarget.style.cursor='pointer';fpsDiagnosticTarget.title='Toca para copiar el diagnóstico completo del motor, las animaciones y el anclaje al suelo.';fpsDiagnosticTarget.addEventListener('click',()=>window.copyGameHealthDebug());}
+ if(fpsDiagnosticTarget){
+  fpsDiagnosticTarget.style.cursor='pointer';fpsDiagnosticTarget.style.pointerEvents='auto';
+  fpsDiagnosticTarget.setAttribute('role','button');fpsDiagnosticTarget.setAttribute('tabindex','0');
+  fpsDiagnosticTarget.setAttribute('aria-label','Copiar diagnóstico de rendimiento');
+  fpsDiagnosticTarget.title='Toca para copiar el diagnóstico de rendimiento del juego.';
+  let fpsDebugLastActivationAt=0;
+  const activateFpsDiagnostic=()=>{
+   const now=performance.now();if(now-fpsDebugLastActivationAt<450)return;
+   fpsDebugLastActivationAt=now;
+   Promise.resolve(window.copyGameHealthDebug()).catch(error=>{console.warn('No se pudo preparar el diagnóstico:',error);msg('No se pudo preparar el diagnóstico. Abre el Inspector.');});
+  };
+  fpsDiagnosticTarget.addEventListener('pointerup',activateFpsDiagnostic,{passive:true});
+  fpsDiagnosticTarget.addEventListener('click',activateFpsDiagnostic);
+  fpsDiagnosticTarget.addEventListener('keydown',event=>{
+   if(event.key==='Enter'||event.key===' '){event.preventDefault();activateFpsDiagnostic();}
+  });
+ }
  let chapterStage=0;
  const chapterMilestones=[
   'Reúne 12 de madera y 3 de piedra para preparar el refugio.',
