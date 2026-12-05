@@ -3,16 +3,16 @@
   "project": "EL SIN NOMBRE",
   "level": 1,
   "mode": "test-only-camera-observation-and-physical-guard-routes",
-  "startedAt": "2026-12-05T15:23:19.359Z",
-  "finishedAt": "2026-12-05T15:23:51.448Z",
+  "startedAt": "2026-12-05T21:40:40.197Z",
+  "finishedAt": "2026-12-05T21:41:13.694Z",
   "build": null,
   "renderer": "Chromium headless + ANGLE SwiftShader",
   "query": "?test=1",
   "run": {
-    "id": "47535847576",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/47535847576",
+    "id": "47572453634",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/47572453634",
     "branch": "295/merge",
-    "sha": "c72f17a34c082688b8b3bed64a1ee10fb7bba1ed"
+    "sha": "d82b415d1ab86b588ba666b123e36097c9ae3f0a"
   },
   "world": {
     "expectedIslands": 13,
@@ -30,8 +30,8 @@
     "worldReady": false,
     "bootFailed": true,
     "bodyClass": "booting boot-failed",
-    "loadingText": "Descarga del caballero acorazado",
-    "loadingHelp": "El arranque se ha detenido. Pulsa REINTENTAR para volver a cargar la partida guardada. Detalle técnico: Babylon.js se descargó, pero el juego falló al construir la escena: RECURSO OBLIGATORIO: Vikingo protagonista · RECURSO OBLIGATORIO: Vikingo protagonista · descarga o importación · La respuesta llegó, pero no es un GLB válido (tamaño: 14068192 bytes).. Puedes volver a intentarlo.Comprueba Internet y abre el juego con un navegador actualizado compatible con W"
+    "loadingText": "No se ha podido preparar el mundo.",
+    "loadingHelp": "El arranque se ha detenido. Pulsa REINTENTAR para volver a cargar la partida guardada. Detalle técnico: Babylon.js se descargó, pero el juego falló al construir la escena: deer: archivo GLB no válido o rig sin reparar.. Puedes volver a intentarlo.Comprueba Internet y abre el juego con un navegador actualizado compatible con WebGL."
   },
   "gameplay": null,
   "audioNetwork": {
@@ -244,19 +244,29 @@
         "statusText": "OK"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves01.ogg",
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/mud02.ogg",
         "status": 200,
         "statusText": "OK"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves01.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
+        "status": 200,
+        "statusText": "OK"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves02.ogg",
         "status": 200,
         "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/mud02.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves01.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves02.ogg",
@@ -269,32 +279,7 @@
         "statusText": "OK"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/mud02.ogg",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/gravel.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/mud02.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood02.ogg",
         "status": 200,
         "statusText": "OK"
       },
@@ -304,7 +289,12 @@
         "statusText": "OK"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood02.ogg",
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/gravel.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
@@ -319,37 +309,32 @@
         "statusText": "OK"
       },
       {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood02.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood03.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
         "status": 206,
         "statusText": "Partial Content"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood02.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
         "status": 206,
         "statusText": "Partial Content"
       },
@@ -360,6 +345,21 @@
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
         "status": 206,
         "statusText": "Partial Content"
       },
@@ -380,6 +380,26 @@
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
@@ -394,32 +414,22 @@
         "statusText": "Partial Content"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_003.ogg",
         "status": 200,
         "statusText": "OK"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_003.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_heavy_001.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_heavy_001.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
@@ -427,16 +437,6 @@
         "url": "http://127.0.0.1:4175/assets/audio/gameplay/the_weight_of_empire.mp3",
         "status": 200,
         "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_heavy_001.ogg",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_heavy_001.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
       }
     ],
     "failures": [
@@ -456,16 +456,15 @@
     "Chromium/SwiftShader no representa la GPU Adreno física del dispositivo."
   ],
   "consoleErrors": [
-    "Fallo del Vikingo humano; no se permite entrar con el personaje provisional. Etapa: descarga o importación Detalle: La respuesta llegó, pero no es un GLB válido (tamaño: 14068192 bytes). Error: La respuesta llegó, pero no es un GLB válido (tamaño: 14068192 bytes).\n    at importHumanVikingFromUrl (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:7720:57)\n    at async loadHumanViking (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:7753:11)\n    at async Promise.all (index 0)\n    at async startGame (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:14765:10)\n    at async bootEngine (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:368:4)",
-    "EL SIN NOMBRE startGame failed Error: RECURSO OBLIGATORIO: Vikingo protagonista · RECURSO OBLIGATORIO: Vikingo protagonista · descarga o importación · La respuesta llegó, pero no es un GLB válido (tamaño: 14068192 bytes).\n    at startGame (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:14771:10)\n    at async bootEngine (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:368:4)",
-    "EL SIN NOMBRE boot error Error: RECURSO OBLIGATORIO: Vikingo protagonista · RECURSO OBLIGATORIO: Vikingo protagonista · descarga o importación · La respuesta llegó, pero no es un GLB válido (tamaño: 14068192 bytes).\n    at startGame (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:14771:10)\n    at async bootEngine (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:368:4)",
-    "EL SIN NOMBRE · detalle de arranque: Babylon.js se descargó, pero el juego falló al construir la escena: RECURSO OBLIGATORIO: Vikingo protagonista · RECURSO OBLIGATORIO: Vikingo protagonista · descarga o importación · La respuesta llegó, pero no es un GLB válido (tamaño: 14068192 bytes).. Puedes volver a intentarlo.Comprueba Internet y abre el juego con un navegador actualizado compatible con WebGL."
+    "EL SIN NOMBRE startGame failed Error: deer: archivo GLB no válido o rig sin reparar.\n    at downloadWildlifeBlob (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:4573:98)\n    at async instantiateKind (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:4693:15)\n    at async loadWildlifeModelsOnce (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:4711:27)\n    at async Object.run (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:15234:5)\n    at async Object.run (http://127.0.0.1:4175/scripts/world-startup-coordinator.js:66:25)\n    at async startGame (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:15198:25)\n    at async bootEngine (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:368:4)",
+    "EL SIN NOMBRE boot error Error: deer: archivo GLB no válido o rig sin reparar.\n    at downloadWildlifeBlob (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:4573:98)\n    at async instantiateKind (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:4693:15)\n    at async loadWildlifeModelsOnce (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:4711:27)\n    at async Object.run (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:15234:5)\n    at async Object.run (http://127.0.0.1:4175/scripts/world-startup-coordinator.js:66:25)\n    at async startGame (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:15198:25)\n    at async bootEngine (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:368:4)",
+    "EL SIN NOMBRE · detalle de arranque: Babylon.js se descargó, pero el juego falló al construir la escena: deer: archivo GLB no válido o rig sin reparar.. Puedes volver a intentarlo.Comprueba Internet y abre el juego con un navegador actualizado compatible con WebGL."
   ],
   "pageErrors": [],
   "failures": [
     {
       "phase": "runner",
-      "error": "Error: El juego marcó boot-failed antes de la patrulla: {\"worldReady\":false,\"bootFailed\":true,\"bodyClass\":\"booting boot-failed\",\"loadingText\":\"Descarga del caballero acorazado\",\"loadingHelp\":\"El arranque se ha detenido. Pulsa REINTENTAR para volver a cargar la partida guardada. Detalle técnico: Babylon.js se descargó, pero el juego falló al construir la escena: RECURSO OBLIGATORIO: Vikingo protagonista · RECURSO OBLIGATORIO: Vikingo protagonista · descarga o importación · La respuesta llegó, pero no es un GLB válido (tamaño: 14068192 bytes).. Puedes volver a intentarlo.Comprueba Internet y abre el juego con un navegador actualizado compatible con W\"}\n    at startGame (file:///home/runner/work/Minimo-android/Minimo-android/scripts/explorer-patrol.mjs:315:11)\n    at async main (file:///home/runner/work/Minimo-android/Minimo-android/scripts/explorer-patrol.mjs:501:5)"
+      "error": "Error: El juego marcó boot-failed antes de la patrulla: {\"worldReady\":false,\"bootFailed\":true,\"bodyClass\":\"booting boot-failed\",\"loadingText\":\"No se ha podido preparar el mundo.\",\"loadingHelp\":\"El arranque se ha detenido. Pulsa REINTENTAR para volver a cargar la partida guardada. Detalle técnico: Babylon.js se descargó, pero el juego falló al construir la escena: deer: archivo GLB no válido o rig sin reparar.. Puedes volver a intentarlo.Comprueba Internet y abre el juego con un navegador actualizado compatible con WebGL.\"}\n    at startGame (file:///home/runner/work/Minimo-android/Minimo-android/scripts/explorer-patrol.mjs:315:11)\n    at async main (file:///home/runner/work/Minimo-android/Minimo-android/scripts/explorer-patrol.mjs:501:5)"
     }
   ],
   "verdict": "failed"
