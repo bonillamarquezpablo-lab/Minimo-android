@@ -3,16 +3,16 @@
   "project": "EL SIN NOMBRE",
   "level": 1,
   "mode": "test-only-camera-observation-and-physical-guard-routes",
-  "startedAt": "2026-12-05T21:40:40.197Z",
-  "finishedAt": "2026-12-05T21:41:13.694Z",
+  "startedAt": "2026-12-05T23:30:12.978Z",
+  "finishedAt": "2026-12-05T23:30:45.513Z",
   "build": null,
   "renderer": "Chromium headless + ANGLE SwiftShader",
   "query": "?test=1",
   "run": {
-    "id": "47572453634",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/47572453634",
+    "id": "47582685244",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/47582685244",
     "branch": "295/merge",
-    "sha": "d82b415d1ab86b588ba666b123e36097c9ae3f0a"
+    "sha": "f5a30c984615b37ccc328f615692ffa9557fb9bd"
   },
   "world": {
     "expectedIslands": 13,
@@ -244,7 +244,7 @@
         "statusText": "OK"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/mud02.ogg",
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves02.ogg",
         "status": 200,
         "statusText": "OK"
       },
@@ -254,12 +254,12 @@
         "statusText": "OK"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves02.ogg",
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/mud02.ogg",
         "status": 200,
         "statusText": "OK"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/mud02.ogg",
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves02.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
@@ -269,17 +269,12 @@
         "statusText": "Partial Content"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves02.ogg",
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/mud02.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/gravel.ogg",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
         "status": 200,
         "statusText": "OK"
       },
@@ -294,22 +289,22 @@
         "statusText": "Partial Content"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/stone01.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood03.ogg",
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
         "status": 200,
         "statusText": "OK"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood03.ogg",
         "status": 200,
         "statusText": "OK"
       },
@@ -324,17 +319,22 @@
         "statusText": "Partial Content"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood02.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
         "status": 206,
         "statusText": "Partial Content"
       },
@@ -349,21 +349,6 @@
         "statusText": "OK"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
         "status": 200,
         "statusText": "OK"
@@ -374,12 +359,27 @@
         "statusText": "Partial Content"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
         "status": 206,
         "statusText": "Partial Content"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
         "status": 206,
         "statusText": "Partial Content"
       },
@@ -456,8 +456,12 @@
     "Chromium/SwiftShader no representa la GPU Adreno física del dispositivo."
   ],
   "consoleErrors": [
-    "EL SIN NOMBRE startGame failed Error: deer: archivo GLB no válido o rig sin reparar.\n    at downloadWildlifeBlob (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:4573:98)\n    at async instantiateKind (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:4693:15)\n    at async loadWildlifeModelsOnce (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:4711:27)\n    at async Object.run (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:15234:5)\n    at async Object.run (http://127.0.0.1:4175/scripts/world-startup-coordinator.js:66:25)\n    at async startGame (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:15198:25)\n    at async bootEngine (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:368:4)",
-    "EL SIN NOMBRE boot error Error: deer: archivo GLB no válido o rig sin reparar.\n    at downloadWildlifeBlob (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:4573:98)\n    at async instantiateKind (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:4693:15)\n    at async loadWildlifeModelsOnce (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:4711:27)\n    at async Object.run (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:15234:5)\n    at async Object.run (http://127.0.0.1:4175/scripts/world-startup-coordinator.js:66:25)\n    at async startGame (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:15198:25)\n    at async bootEngine (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:368:4)",
+    "Access to fetch at 'https://grab3d.com/api/v1/models/viking.json' from origin 'http://127.0.0.1:4175' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+    "Failed to load resource: net::ERR_FAILED",
+    "Access to fetch at 'https://www.grab3d.com/api/v1/models/viking.json' from origin 'http://127.0.0.1:4175' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+    "Failed to load resource: net::ERR_FAILED",
+    "EL SIN NOMBRE startGame failed Error: deer: archivo GLB no válido o rig sin reparar.\n    at downloadWildlifeBlob (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:4573:98)\n    at async instantiateKind (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:4693:15)\n    at async loadWildlifeModelsOnce (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:4711:27)\n    at async Object.run (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:15235:5)\n    at async Object.run (http://127.0.0.1:4175/scripts/world-startup-coordinator.js:66:25)\n    at async startGame (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:15199:25)\n    at async bootEngine (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:368:4)",
+    "EL SIN NOMBRE boot error Error: deer: archivo GLB no válido o rig sin reparar.\n    at downloadWildlifeBlob (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:4573:98)\n    at async instantiateKind (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:4693:15)\n    at async loadWildlifeModelsOnce (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:4711:27)\n    at async Object.run (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:15235:5)\n    at async Object.run (http://127.0.0.1:4175/scripts/world-startup-coordinator.js:66:25)\n    at async startGame (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:15199:25)\n    at async bootEngine (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.375.js:368:4)",
     "EL SIN NOMBRE · detalle de arranque: Babylon.js se descargó, pero el juego falló al construir la escena: deer: archivo GLB no válido o rig sin reparar.. Puedes volver a intentarlo.Comprueba Internet y abre el juego con un navegador actualizado compatible con WebGL."
   ],
   "pageErrors": [],
