@@ -2,6 +2,7 @@
 
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const vm = require("node:vm");
 
 const game = fs.readFileSync("index.html", "utf8");
 const skinStart = game.indexOf(" function skinnedVertexWorldBounds(mesh){");
@@ -50,3 +51,90 @@ for (const sample of [
 }
 
 console.log("WILDLIFE RIG CONTRACT: PASS (single skinning pass, one bounds scan, correct scale/grounding, mobile frustum culling).");
+
+const builder = fs.readFileSync("scripts/build_site.py", "utf8");
+const validatorMatch = builder.match(/glb_validator_required = r"""([\\s\\S]*?)"""/);
+assert.ok(validatorMatch, "The builder must embed the runtime GLB cache validator.");
+assert.ok(builder.includes("const WILDLIFE_MODEL_CACHE='el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature'") &&
+  builder.includes("isValidGLB(loaded.value,kind)") &&
+  builder.includes("isValidGLB(blob,kind)"),
+  "The new cache key and strict species-aware validator must guard both cached and downloaded wildlife GLBs.");
+const validatorSandbox = {
+  Blob, DataView, Uint8Array, Int32Array, Set, Number, Math, JSON,
+  performance, setTimeout, clearTimeout
+};
+vm.runInNewContext(validatorMatch[1] + "\\nthis.__validateWildlifeGLB=isValidGLB;", validatorSandbox);
+const validateWildlifeGLB = validatorSandbox.__validateWildlifeGLB;
+function makeWildlifeGlb({kind="deer",skeletonRoot=1,includeRepair=true,includeCoat=true,rootName="AnimalArmature",coatCoverage=1}={}) {
+  const rootMeta=includeRepair?{
+    algorithm:"animal-armature-root-v1",species:kind,rootNode:1,rootName:"AnimalArmature",repairs:[]
+  }:undefined;
+  const skinRepair=includeRepair?{
+    elsnSkeletonRootRepair:{algorithm:"animal-armature-root-v1",rootName:"AnimalArmature",rootNode:1}
+  }:undefined;
+  const coat=includeCoat?{
+    algorithm:"procedural-vertex-coat-v3-skeleton-root-v1",species:kind,
+    vertices:Math.round(100*coatCoverage),skinnedVertices:100,coverage:coatCoverage
+  }:undefined;
+  const document={
+    asset:{version:"2.0"},scene:0,scenes:[{nodes:[0]}],
+    nodes:[
+      {name:"RootNode",children:[1,5]},
+      {name:rootName,children:[2,3,4]},
+      {name:"Body"},
+      {name:"IKBackLeg.L"},
+      {name:"IKFrontLeg.R"},
+      {name:"DeerMesh",mesh:0,skin:0}
+    ],
+    meshes:[{name:"BodyMesh",primitives:[{attributes:{POSITION:0,JOINTS_0:1,WEIGHTS_0:2},indices:3}]}],
+    skins:[{name:"AnimalSkin",skeleton:skeletonRoot,joints:[2,3,4],...(skinRepair?{extras:skinRepair}:{})}],
+    animations:["Idle","Walk","Gallop"].map(name=>({
+      name,samplers:[{input:0,output:0}],channels:[{sampler:0,target:{node:2,path:"rotation"}}]
+    })),
+    buffers:[{byteLength:500000}],
+    bufferViews:[
+      {buffer:0,byteOffset:0,byteLength:1200,target:34962},
+      {buffer:0,byteOffset:1200,byteLength:800,target:34962},
+      {buffer:0,byteOffset:2000,byteLength:1600,target:34962},
+      {buffer:0,byteOffset:3600,byteLength:600,target:34963}
+    ],
+    accessors:[
+      {bufferView:0,componentType:5126,count:100,type:"VEC3"},
+      {bufferView:1,componentType:5123,count:100,type:"VEC4"},
+      {bufferView:2,componentType:5126,count:100,type:"VEC4"},
+      {bufferView:3,componentType:5123,count:300,type:"SCALAR"}
+    ],
+    ...(rootMeta||includeCoat?{extras:{...(rootMeta?{elsnAnimalSkinRoot:rootMeta}:{}),...(coat?{elsnAnimalCoat:coat}:{})}}:{})
+  };
+  const json=Buffer.from(JSON.stringify(document),"utf8");
+  const jsonLength=Math.ceil(json.length/4)*4;
+  const jsonPadded=Buffer.alloc(jsonLength,0x20);json.copy(jsonPadded);
+  const bin=Buffer.alloc(500000);
+  const total=12+8+jsonPadded.length+8+bin.length;
+  const glb=Buffer.alloc(total);
+  glb.writeUInt32LE(0x46546c67,0);glb.writeUInt32LE(2,4);glb.writeUInt32LE(total,8);
+  glb.writeUInt32LE(jsonPadded.length,12);glb.writeUInt32LE(0x4e4f534a,16);jsonPadded.copy(glb,20);
+  const binaryHeader=20+jsonPadded.length;
+  glb.writeUInt32LE(bin.length,binaryHeader);glb.writeUInt32LE(0x004e4942,binaryHeader+4);bin.copy(glb,binaryHeader+8);
+  return new Blob([glb],{type:"model/gltf-binary"});
+}
+(async()=>{
+  assert.equal(await validateWildlifeGLB(makeWildlifeGlb(),"deer"),true,
+    "A processed Deer GLB with the full AnimalArmature root and complete coat data must be accepted.");
+  assert.equal(await validateWildlifeGLB(makeWildlifeGlb({kind:"stag"}),"stag"),true,
+    "The Stag cache validator must accept the matching species metadata.");
+  assert.equal(await validateWildlifeGLB(makeWildlifeGlb({kind:"wolf"}),"wolf"),true,
+    "The Wolf cache validator must accept the matching species metadata.");
+  assert.equal(await validateWildlifeGLB(makeWildlifeGlb({skeletonRoot:2}),"deer"),false,
+    "The original malformed GLB that names Body, not AnimalArmature, as the skin root must be rejected.");
+  assert.equal(await validateWildlifeGLB(makeWildlifeGlb({includeRepair:false}),"deer"),false,
+    "A legacy Cache API entry without the repair metadata must be rejected.");
+  assert.equal(await validateWildlifeGLB(makeWildlifeGlb({includeCoat:false}),"deer"),false,
+    "A GLB missing the required coat/transform version must be rejected.");
+  assert.equal(await validateWildlifeGLB(makeWildlifeGlb({coatCoverage:.70}),"deer"),false,
+    "A partially processed GLB with less than 90 percent skinned-vertex coat coverage must be rejected.");
+  assert.equal(await validateWildlifeGLB(makeWildlifeGlb({kind:"stag"}),"deer"),false,
+    "A model cached under a different species must be rejected.");
+  console.log("WILDLIFE CACHE CONTRACT: PASS (repaired GLBs accepted; malformed/legacy cache entries rejected).");
+})().catch(error=>{console.error(error);process.exitCode=1;});
+
