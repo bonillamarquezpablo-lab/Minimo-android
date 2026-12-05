@@ -584,10 +584,14 @@ async function main() {
       'Falta evidencia de la inspección de disponibilidad de meshes.');
     assert.ok(startupResources.world?.grassClumps > 0 && startupResources.world?.grassBatches > 0,
       'La hierba 3D no se preparó antes de entrar.');
-    assert.equal(startupResources.world?.grassIslandCount, 13,
-      'La carga inicial no preparó las 13 islas de hierba: '+JSON.stringify(startupResources.world));
-    assert.equal(startupResources.world?.grassReadyForAllIslands, true,
-      'Todavía falta vegetación 3D en alguna isla al declarar worldReady.');
+    assert.ok(startupResources.world?.grassIslandCount >= 1,
+      'La isla activa debe tener un parche de hierba residente: '+JSON.stringify(startupResources.world));
+    assert.equal(startupResources.world?.grassCoverageIslandCount, 13,
+      'El streaming debe ofrecer cobertura de hierba para las 13 islas: '+JSON.stringify(startupResources.world));
+    assert.equal(startupResources.world?.grassStreamingReady, true,
+      'El sistema de streaming de hierba no está listo al declarar worldReady.');
+    assert.ok(startupResources.world?.grassActiveIslandIndex >= 0,
+      'No se ha identificado la isla activa que recibe el parche de hierba.');
     manifest.memoryEstimate = await page.evaluate(() => window.__elSinNombreStartupMemoryEstimate || null);
     const npcRoster = await page.evaluate(() => window.__elSinNombreStartupNpcRoster || null);
     assert.ok(npcRoster && npcRoster.ready === true,
