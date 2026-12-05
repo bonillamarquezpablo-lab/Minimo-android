@@ -5113,24 +5113,22 @@ void main(void){
    const skinnedVertexCount=skinned.reduce((sum,mesh)=>sum+(mesh.getTotalVertices()||0),0);
    if(!skinned.length||!skeletons.length||boneCount<12)throw new Error('Rig animal incompleto: no hay un esqueleto corporal válido.');
    if(skinnedVertexCount<600||Math.max(...skinned.map(mesh=>mesh.getTotalVertices()||0))<300)throw new Error('Geometría corporal demasiado pequeña; posible GLB incompleto (ojos/astas sin cuerpo).');
+   actor=new B.TransformNode('WildlifeActor_'+kind+'_'+index,scene);
+   // Imported GLB roots are top-level scene nodes. Reparent them while the wrapper is
+   // still identity, then measure the actual attached rig once before applying scale.
+   roots.forEach(root=>{
+    if(!root||typeof root.setParent!=='function')throw new Error('La raíz GLB no permite reparentado.');
+    root.setParent(actor,true,true);
+    try{root.setEnabled(true);}catch(_){}
+   });
    scene.incrementRenderId();
    const sourceBounds=boundsForMeshes(meshes);
    if(!Number.isFinite(sourceBounds.height)||sourceBounds.height<.25)throw new Error('Altura de malla no válida.');
    const width=sourceBounds.max.x-sourceBounds.min.x,depth=sourceBounds.max.z-sourceBounds.min.z;
    if(width<Math.max(.16,sourceBounds.height*.16)||depth<Math.max(.16,sourceBounds.height*.16))throw new Error('Silueta animal anormalmente estrecha; se descarta para no mostrar extremidades sueltas.');
    const definition=WILDLIFE_MODEL_DEFS[kind],expectedHeight=definition.height*size;
-   if(!Number.isFinite(sourceBounds.height)||sourceBounds.height<.25)throw new Error('La altura deformada del modelo '+kind+' no es válida.');
    const scale=expectedHeight/sourceBounds.height;
    if(!Number.isFinite(scale)||scale<.005||scale>100)throw new Error('Factor de escala GLB fuera de rango para '+kind+': '+scale+'.');
-   actor=new B.TransformNode('WildlifeActor_'+kind+'_'+index,scene);
-   // Imported GLB roots are top-level scene nodes. Reparent them while the wrapper is
-   // still identity, then apply one uniform scale/translation to the complete rig.
-   // This avoids repeatedly CPU-skinning every vertex just to remeasure the same model.
-   roots.forEach(root=>{
-    if(!root||typeof root.setParent!=='function')throw new Error('La raíz GLB no permite reparentado.');
-    root.setParent(actor,true,true);
-    try{root.setEnabled(true);}catch(_){}
-   });
    actor.scaling.setAll(scale);
    const groundY=terrainHeightOnIsland(homeIsland,x,z);
    const groundOffset=-sourceBounds.min.y*scale+.015;
@@ -5151,7 +5149,7 @@ void main(void){
    groups.forEach(group=>{try{group.stop();}catch(_){}});
    const animal={kind,root:actor,x,z,size,homeIslandIndex,groundOffset,collisionRadius:definition.collisionRadius*size,normalizationScale:Number(scale.toFixed(5)),expectedHeightMeters:Number(expectedHeight.toFixed(3)),renderedDimensions:{width:Number(finalBounds.width.toFixed(3)),height:Number(finalBounds.height.toFixed(3)),depth:Number(finalBounds.depth.toFixed(3))},heading:actor.rotation.y,turnTimer:rand(2.5,6),wanderTimer:rand(2,5),wandering:Math.random()<.45,flee:0,clips,groups,activeAnimation:null,activeMode:'',meshCount:meshes.length,skeletonBoneCount:boneCount,skinnedVertexCount,dimensions:{width:Number(width.toFixed(3)),height:Number(sourceBounds.height.toFixed(3)),depth:Number(depth.toFixed(3))},meshNames:meshes.map(mesh=>String(mesh.name||mesh.id||'')).slice(0,16)};
    playWildlifeAnimation(animal,'idle');addModelShadow(actor,isPerformanceMode?1:2);
-   console.info('Animal GLB validado',{kind,meshes:animal.meshCount,skinned:skinned.length,skinnedVertices:skinnedVertexCount,skeletons:skeletons.length,bones:boneCount,animations:groups.map(group=>group.name),sourceDimensions:animal.dimensions,renderedDimensions:animal.renderedDimensions,expectedHeightMeters:animal.expectedHeightMeters,normalizationScale:animal.normalizationScale,heightCorrection:Number(heightCorrection.toFixed(5)),groundOffset:Number(groundOffset.toFixed(4)),collisionRadius:animal.collisionRadius,rootNodes:roots.map(root=>String(root.name||root.id||''))});
+   console.info('Animal GLB validado',{kind,meshes:animal.meshCount,skinned:skinned.length,skinnedVertices:skinnedVertexCount,skeletons:skeletons.length,bones:boneCount,animations:groups.map(group=>group.name),sourceDimensions:animal.dimensions,renderedDimensions:animal.renderedDimensions,expectedHeightMeters:animal.expectedHeightMeters,normalizationScale:animal.normalizationScale,groundOffset:Number(groundOffset.toFixed(4)),collisionRadius:animal.collisionRadius,rootNodes:roots.map(root=>String(root.name||root.id||''))});
    recordStartupTask('Preparación del rig animal '+String(kind).toUpperCase(),animalStageStartedAt,performance.now(),'ready',{meshes:animal.meshCount,bones:boneCount,skinnedVertices:skinnedVertexCount});
    setLoadingProgress(93.5,String(kind).toUpperCase()+' preparado.');
    return animal;
