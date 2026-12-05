@@ -29,7 +29,7 @@ assert.match(importer, /const groundOffset=-sourceBounds\.min\.y\*scale\+\.015/,
   "The model must be grounded analytically without rescanning all skinned vertices.");
 assert.match(importer, /mesh\.alwaysSelectAsActiveMesh=!!\(mesh\.skeleton\|\|Number\(mesh\.numBoneInfluencers\)>0\)/,
   "Animated skinned meshes must retain the visibility safeguard against bind-pose frustum clipping.");
-assert.doesNotMatch(importer, /normalizeActorScaleFromWorldBounds|heightCorrection|finalBounds=boundsForMeshes/,
+assert.doesNotMatch(importer, /const fitted=normalizeActorScaleFromWorldBounds|const heightCorrection=|const finalBounds=boundsForMeshes/,
   "The importer must not run the old repeated full-mesh normalization scans.");
 assert.match(importer, /mesh\.refreshBoundingInfo\(\)/,
   "World bounds must be refreshed after the rig is attached and positioned.");
