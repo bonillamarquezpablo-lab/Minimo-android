@@ -48,7 +48,7 @@ class AssetCacheIntegrityTests(unittest.TestCase):
         finally:
             build_site.DOWNLOADS = original
 
-    def test_legacy_skin_root_restores_original_declared_body_ancestor_not_transform_parent(self):
+    def test_legacy_skin_root_is_migrated_to_neutral_scene_root(self):
         document = {
             "nodes": [
                 {"name": "RootNode", "children": [1]},
@@ -68,13 +68,13 @@ class AssetCacheIntegrityTests(unittest.TestCase):
         repairs = build_site.repair_terrestrial_animal_skin_roots(
             document, "assets/models/wildlife/Deer.glb"
         )
-        self.assertEqual(document["skins"][0]["skeleton"], 2)
+        self.assertEqual(document["skins"][0]["skeleton"], 0)
         self.assertEqual(len(repairs), 1)
         self.assertEqual(repairs[0]["originalRoot"], 1)
-        self.assertEqual(repairs[0]["repairedRoot"], 2)
-        self.assertEqual(repairs[0]["repairedRootName"], "Body")
-        self.assertEqual(document["extras"]["elsnAnimalSkinRoot"]["algorithm"], "animal-source-skeleton-root-v3")
-        self.assertEqual(document["skins"][0]["extras"]["elsnSkeletonRootRepair"]["rootNode"], 2)
+        self.assertEqual(repairs[0]["repairedRoot"], 0)
+        self.assertEqual(repairs[0]["repairedRootName"], "RootNode")
+        self.assertEqual(document["extras"]["elsnAnimalSkinRoot"]["algorithm"], "animal-neutral-scene-root-v4")
+        self.assertEqual(document["skins"][0]["extras"]["elsnSkeletonRootRepair"]["rootNode"], 0)
         self.assertEqual(
             build_site.repair_terrestrial_animal_skin_roots(
                 document, "assets/models/wildlife/Deer.glb"
@@ -83,7 +83,7 @@ class AssetCacheIntegrityTests(unittest.TestCase):
             "Normalization must be idempotent on the restored source root.",
         )
 
-    def test_wildlife_skin_root_preserves_source_declared_body_ancestor(self):
+    def test_wildlife_skin_root_uses_identity_scene_ancestor_for_all_joints(self):
         document = {
             "nodes": [
                 {"name": "RootNode", "children": [1]},
@@ -97,14 +97,14 @@ class AssetCacheIntegrityTests(unittest.TestCase):
         repairs = build_site.repair_terrestrial_animal_skin_roots(
             document, "assets/models/wildlife/Wolf.glb"
         )
-        self.assertEqual(repairs, [])
-        self.assertEqual(document["skins"][0]["skeleton"], 2)
-        self.assertEqual(document["extras"]["elsnAnimalSkinRoot"]["skins"][0]["rootName"], "Body")
+        self.assertEqual(len(repairs), 1)
+        self.assertEqual(document["skins"][0]["skeleton"], 0)
+        self.assertEqual(document["extras"]["elsnAnimalSkinRoot"]["skins"][0]["rootName"], "RootNode")
 
     def test_wildlife_skin_root_rejects_a_declared_root_that_does_not_contain_every_joint(self):
         document = {
             "nodes": [
-                {"name": "RootNode", "children": [1, 4]},
+                {"name": "RootNode", "children": [1]},
                 {"name": "AnimalArmature", "children": [2]},
                 {"name": "Body", "children": [3]},
                 {"name": "Spine"},
@@ -112,7 +112,7 @@ class AssetCacheIntegrityTests(unittest.TestCase):
             ],
             "skins": [{"skeleton": 1, "joints": [2, 3, 4]}],
         }
-        with self.assertRaisesRegex(RuntimeError, "must retain the source Body skeleton root"):
+        with self.assertRaisesRegex(RuntimeError, "neutral RootNode does not contain every skin joint"): 
             build_site.repair_terrestrial_animal_skin_roots(
                 document, "assets/models/wildlife/Stag.glb"
             )
@@ -211,7 +211,7 @@ class AssetCacheIntegrityTests(unittest.TestCase):
 
 
 class BuiltWildlifeAssetTests(unittest.TestCase):
-    def test_all_production_terrestrial_glbs_have_normalized_armature_roots(self):
+    def test_all_production_terrestrial_glbs_have_normalized_identity_scene_roots(self):
         for species in ("Deer", "Wolf", "Stag"):
             path = build_site.DIST / "assets" / "models" / "wildlife" / f"{species}.glb"
             self.assertTrue(path.is_file(), f"Required wildlife asset missing from built dist: {path}")
@@ -219,11 +219,11 @@ class BuiltWildlifeAssetTests(unittest.TestCase):
             document = build_site.validate_rigged_animal_glb(path, label)
             self.assertEqual(
                 document["extras"]["elsnAnimalSkinRoot"]["algorithm"],
-                "animal-armature-root-v1",
+                "animal-neutral-scene-root-v4",
             )
             nodes = document["nodes"]
             root_index = document["extras"]["elsnAnimalSkinRoot"]["rootNode"]
-            self.assertEqual(nodes[root_index].get("name"), "AnimalArmature")
+            self.assertEqual(nodes[root_index].get("name"), "RootNode")
             self.assertTrue(all(skin.get("skeleton") == root_index for skin in document["skins"]))
 
 
