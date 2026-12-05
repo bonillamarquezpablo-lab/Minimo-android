@@ -837,6 +837,61 @@ def fetch(url: str, destination: Path, minimum: int, kind: str) -> dict:
             destination.unlink(missing_ok=True)
             if attempt < 4:
                 time.sleep(attempt * 2)
+    # GitHub Raw may be transiently unavailable or throttled on CI. For the three
+    # pinned Quaternius animals, retry through GitHub's official Contents API raw media
+    # endpoint before giving up. The URL is still pinned to the same immutable commit.
+    if kind == "glb" and relative.startswith("assets/models/wildlife/"):
+        source_name = destination.name
+        if source_name in {"Deer.glb", "Stag.glb", "Wolf.glb"}:
+            api_url = (
+                "https://api.github.com/repos/trebeljahr/quaternius-showcase/contents/"
+                "public/glb/animals_pack/" + source_name
+                "?ref=0128ca510d653bb04d6d1e4885bd8890b5050b4f"
+            )
+            api_error = None
+            for api_attempt in range(1, 4):
+                try:
+                    api_request = Request(api_url, headers={
+                        "User-Agent": USER_AGENT,
+                        "Accept": "application/vnd.github.raw",
+                        "X-GitHub-Api-Version": "2022-11-28",
+                    })
+                    with urlopen(api_request, timeout=TIMEOUT) as response, destination.open("wb") as out:
+                        status = getattr(response, "status", 200)
+                        if status != 200:
+                            raise RuntimeError(f"GitHub Contents API HTTP {status} for {source_name}")
+                        header = response.read(12)
+                        if len(header) != 12 or header[:4] != b"glTF" or struct.unpack_from("<I", header, 4)[0] != 2:
+                            raise RuntimeError(f"GitHub Contents API did not return a binary glTF v2 for {source_name}")
+                        out.write(header)
+                        size = len(header)
+                        while True:
+                            chunk = response.read(1024 * 1024)
+                            if not chunk:
+                                break
+                            out.write(chunk)
+                            size += len(chunk)
+                    if size < minimum:
+                        raise RuntimeError(f"GitHub Contents API returned an undersized {source_name}: {size} bytes")
+                    bake_procedural_animal_vertex_colors(destination, relative)
+                    document = validate_rigged_animal_glb(destination, relative)
+                    persisted = persist_verified_asset_cache(url, destination, minimum, kind)
+                    print(
+                        f"OK animated animal GLB {relative}: "
+                        f"{len(document.get('meshes') or [])} meshes, "
+                        f"{max((len(s.get('joints') or []) for s in (document.get('skins') or [])), default=0)} joints, "
+                        f"{len(document.get('animations') or [])} clips, "
+                        f"source=GitHub Contents API pinned fallback."
+                    )
+                    return persisted
+                except Exception as exc:
+                    api_error = exc
+                    destination.unlink(missing_ok=True)
+                    if api_attempt < 3:
+                        time.sleep(api_attempt)
+            if api_error is not None:
+                last_error = RuntimeError(f"Raw URL failed ({last_error}); GitHub Contents API fallback failed ({api_error})")
+
     # The repository may already contain a verified vendor copy. Prefer that immutable
     # local dependency when a CDN blocks CI (403/rate-limit); never publish a partial file.
     repository_fallback = ROOT / destination.relative_to(DIST)
