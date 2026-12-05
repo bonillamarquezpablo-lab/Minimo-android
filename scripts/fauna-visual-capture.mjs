@@ -501,17 +501,17 @@ async function main() {
     const rootMetadataFailures=expectedTerrestrialKinds.map(kind=>{
       const row=readinessRows.find(item=>item.kind===kind&&item.state==='ready');
       const roots=Array.isArray(row?.skinRoots)?row.skinRoots:[];
-      return {kind,found:!!row,skinRoots:roots,valid:!!row&&roots.length>0&&roots.every(root=>root.rootName==='Body'&&Number.isInteger(root.rootNode))};
+      return {kind,found:!!row,skinRoots:roots,valid:!!row&&roots.length>0&&roots.every(root=>root.rootName==='RootNode'&&Number.isInteger(root.rootNode))};
     }).filter(row=>!row.valid);
     const wrongLiveSkeletonRoots=manifest.fauna.filter(animal=>animal.role!=='ambient-bird'&&
-      !(animal.skeletons||[]).some(skeleton=>(skeleton.roots||[]).includes('Body')))
+      !(animal.skeletons||[]).some(skeleton=>(skeleton.roots||[]).includes('RootNode')))
       .map(animal=>({id:animal.id,kind:animal.kind,skeletons:animal.skeletons}));
-    manifest.skinRootAcceptance={expectedRoot:'Body',sourceGlb:rootMetadataFailures.length===0,liveBabylon:wrongLiveSkeletonRoots.length===0,sourceFailures:rootMetadataFailures,liveFailures:wrongLiveSkeletonRoots};
+    manifest.skinRootAcceptance={expectedRoot:'RootNode',sourceGlb:rootMetadataFailures.length===0,liveBabylon:wrongLiveSkeletonRoots.length===0,sourceFailures:rootMetadataFailures,liveFailures:wrongLiveSkeletonRoots};
     if(rootMetadataFailures.length||wrongLiveSkeletonRoots.length){
       manifest.verdict='terrestrial-skin-root-rejected';
       manifest.failures.push({code:'terrestrial-skin-root-mismatch',acceptance:manifest.skinRootAcceptance});
       saveManifest();
-      throw new Error('La fauna terrestre no conserva Body como raíz común de huesos en el GLB y en Babylon: '+JSON.stringify(manifest.skinRootAcceptance));
+      throw new Error('La fauna terrestre no conserva RootNode como raíz neutra de huesos en el GLB y en Babylon: '+JSON.stringify(manifest.skinRootAcceptance));
     }
     const gullBounds=manifest.gullGeometryBounds;
     const gullBoundsValid=gullBounds.length===5&&gullBounds.every(entry=>
