@@ -995,8 +995,8 @@ def main() -> None:
         fail("El informe inicial debe demostrar la carga completa de fauna antes de publicar worldReady.")
     if "window.__ELSN_STARTUP_RESOURCE_GATE__" not in index_html or "startupResourceFailures.length" not in index_html or "startupTimeline:getStartupTimelineSnapshot()" not in index_html:
         fail("La entrada requiere una barrera final basada en el estado real de todos los recursos.")
-    if "startupResourceSnapshot.world.islands!==13" not in index_html or "startupResourceSnapshot.world.grassClumps<=0" not in index_html or "startupResourceSnapshot.world.grassIslandCount!==13" not in index_html or "startupResourceSnapshot.world.grassReadyForAllIslands" not in index_html:
-        fail("La barrera debe validar las 13 islas, la vegetación y su precarga completa antes de entrar.")
+    if "startupResourceSnapshot.world.islands!==13" not in index_html or "startupResourceSnapshot.world.grassClumps<=0" not in index_html or "startupResourceSnapshot.world.grassCoverageIslandCount!==13" not in index_html or "startupResourceSnapshot.world.grassStreamingReady!==true" not in index_html:
+        fail("La barrera debe validar las 13 islas y que el streaming de hierba pueda cubrirlas antes de entrar.")
     if "await scene.whenReadyAsync()" not in index_html or "mesh.isReady(true)" not in index_html or "getWaitingItemsCount" not in index_html or "scene.isReady()" not in index_html or "await yieldSpatialWorkFrame()" not in index_html:
         fail("La preparación debe esperar la escena completa, comprobar todos los recursos y repartir la inspección de mallas por lotes.")
     if "sceneReadyTasks=[waitForInitialViewReadiness()]" not in index_html or "await scene.whenReadyAsync()" not in index_html or "mesh.isReady(true)" not in index_html or "getWaitingItemsCount" not in index_html or "scene.compileMaterialsAsync()" in index_html or "stableReadySamples" not in index_html or "readinessSampleIntervalMs:250" not in index_html:
@@ -1496,10 +1496,10 @@ def main() -> None:
     grass_ground_body=index_html[grass_ground_start:grass_ground_end] if grass_ground_start>=0 and grass_ground_end>grass_ground_start else ""
     if "slopeX*slopeX+slopeZ*slopeZ>.82*.82" not in grass_ground_body or "surfaceSlopeX*surfaceSlopeX+surfaceSlopeZ*surfaceSlopeZ>.82*.82" not in grass_ground_body or "Math.hypot(" in grass_ground_body or "Math.hypot(" in grass_placement_body:
         fail("La aceptación de hierba debe comprobar pendiente y radios mediante distancias al cuadrado, sin raíces repetidas.")
-    if "leavesPerClump=isPerformanceMode?8:12" not in index_html or "const show=batch.islandIndex===visibleGrassIslandIndex;" not in index_html or "const chunkSize=56,grassBatches=new Map();" not in index_html or "const areaFraction=1;" not in index_html:
-        fail("La hierba completa de Calidad debe mantener las 12 hojas por mata, los lotes y la densidad por superficie originales.")
-    if "await createRealGrass(null,null,null);" not in index_html or "recordStartupTask('Hierba 3D completa de las 13 islas'" not in index_html or "await Promise.all([playerHumanLoadPromise,npcStartupPromise])" not in index_html:
-        fail("La hierba inicial de Calidad y los GLB de la isla inicial deben estar listos antes de entrar.")
+    if "leavesPerClump=isPerformanceMode?8:12" not in index_html or "const show=batch.islandIndex===visibleGrassIslandIndex;" not in index_html or "const chunkSize=56,grassBatches=new Map();" not in index_html or "const radius=Math.min(92,safeLandRadius);" not in index_html or "const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));" not in index_html:
+        fail("La hierba debe conservar las 12 hojas por mata, lotes y densidad local por superficie.")
+    if "await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);" not in index_html or "recordStartupTask('Hierba 3D local de isla activa'" not in index_html or "await Promise.all([playerHumanLoadPromise,npcStartupPromise])" not in index_html:
+        fail("La hierba de la isla activa y los GLB iniciales deben estar listos antes de entrar.")
     if "publishStartupAudioReadiness" not in index_html or "audioRequiredForEntry:true" not in index_html or "await startupAudioPreload" not in index_html or "await startupMusicPreload" not in index_html:
         fail("Los efectos y bandas sonoras deben quedar listos durante la pantalla de carga antes de habilitar la entrada.")
     if "antialias:activeGraphicsProfile!=='performance'" not in index_html or "(isTouchDevice?2048:" not in index_html:
