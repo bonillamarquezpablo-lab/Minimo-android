@@ -1838,7 +1838,7 @@ function setLoadingProgress(value,label){
    if(!matched.ok||!matched.value)return null;
    const loaded=await wildlifeCacheOperation(kind,'cache-blob-read',()=>matched.value.blob(),2500);
    if(!loaded.ok||!loaded.value)return null;
-   const validated=await wildlifeCacheOperation(kind,'cache-glb-validation',()=>isValidGLB(loaded.value,kind),2500);
+   const validated=await wildlifeCacheOperation(kind,'cache-glb-validation',()=>isValidWildlifeGLB(loaded.value,kind),2500);
    if(validated.ok&&validated.value){markWildlifeStartupTrace(kind,'cache-hit',{bytes:loaded.value.size});return loaded.value;}
    if(!validated.ok)return null;
    await wildlifeCacheOperation(kind,'cache-delete-invalid',()=>opened.value.delete(url),750);
@@ -1894,7 +1894,7 @@ function setLoadingProgress(value,label){
     html = html.replace(wildlife_download_head, wildlife_download_cached, 1)
 
     wildlife_blob_ready = "   if(!await isValidGLB(blob))throw new Error(kind+': archivo GLB no válido.');\n   return blob;"
-    wildlife_blob_persist = "   markWildlifeStartupTrace(kind,'glb-validation');if(!await isValidGLB(blob))throw new Error(kind+': archivo GLB no válido.');\n   markWildlifeStartupTrace(kind,'cache-persist');await saveWildlifeModelCache(kind,blob);\n   markWildlifeStartupTrace(kind,'blob-ready',{bytes:blob.size});return blob;"
+    wildlife_blob_persist = "   markWildlifeStartupTrace(kind,'glb-validation');if(!await isValidWildlifeGLB(blob,kind))throw new Error(kind+': archivo GLB no válido o rig sin reparar.');\n   markWildlifeStartupTrace(kind,'cache-persist');await saveWildlifeModelCache(kind,blob);\n   markWildlifeStartupTrace(kind,'blob-ready',{bytes:blob.size});return blob;"
     if html.count(wildlife_blob_ready) != 1:
         raise SystemExit("No se encontró el punto único para persistir cada GLB de fauna validado.")
     html = html.replace(wildlife_blob_ready, wildlife_blob_persist, 1)
@@ -1961,7 +1961,12 @@ function setLoadingProgress(value,label){
    return {json,binBytes};
   }catch(_){return null;}
  }
- async function isValidGLB(blob,kind){
+ // Generic GLB validation is shared by the protagonist, NPCs, birds and wildlife.
+ // Species-specific rig/coat checks must never reject a valid non-wildlife model.
+ async function isValidGLB(blob){
+  return !!(await inspectGLBContainer(blob));
+ }
+ async function isValidWildlifeGLB(blob,kind){
   const record=await inspectGLBContainer(blob);
   if(!record)return false;
   const json=record.json||{},skins=json.skins||[],animations=json.animations||[],nodes=json.nodes||[],meshes=json.meshes||[],accessors=json.accessors||[];
