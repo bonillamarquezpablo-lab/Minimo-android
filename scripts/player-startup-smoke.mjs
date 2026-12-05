@@ -844,7 +844,7 @@ async function main() {
     assert.equal(manifest.preEntryFauna.pendingTasks,'ready',
       'Quedan tareas de preparación del mundo tras la entrada: '+JSON.stringify(manifest.preEntryFauna));
     manifest.wildlifeCache = await page.evaluate(async () => {
-      const name = 'el-sin-nombre-models-wildlife-0128ca51-v1';
+      const name = 'el-sin-nombre-models-wildlife-0128ca51-v2-jointroot';
       const cache = await caches.open(name);
       const paths = (await cache.keys()).map(request => new URL(request.url).pathname);
       return { name, paths: paths.filter(value => /\/(Deer|Stag|Wolf)\.glb$/i.test(value)) };
