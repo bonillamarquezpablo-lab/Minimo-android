@@ -113,11 +113,12 @@ for (const legacyWaterSymbol of [
     'The generated GPU runtime must not retain stale CPU water cadence variable: ' + legacyWaterSymbol);
 }
 assert.ok(html.includes("startupResourceSnapshot.world.grassClumps<=0"));
-assert.ok(html.includes("startupResourceSnapshot.world.grassIslandCount!==13") &&
-  html.includes("startupResourceSnapshot.world.grassReadyForAllIslands") &&
-  html.includes("await createRealGrass(null,null,null)") &&
-  html.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)"),
-  'La hierba de las 13 islas debe estar precargada y el runtime debe limitarse a cambiar visibilidad/LOD.');
+assert.ok(html.includes("startupResourceSnapshot.world.grassCoverageIslandCount!==13") &&
+  html.includes("startupResourceSnapshot.world.grassStreamingReady!==true") &&
+  html.includes("await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ)") &&
+  html.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)") &&
+  html.includes("GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;"),
+  'La barrera debe comprobar cobertura de streaming para las 13 islas y un parche local de hierba listo antes de entrar.');
 assert.ok(html.includes("const scheduleOptionalFauna=()=>{};")&&
   html.includes("await loadWildlifeModels();")&&
   html.includes("await loadRiggedCoastalGulls();"),
