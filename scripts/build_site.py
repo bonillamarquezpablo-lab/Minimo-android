@@ -2237,17 +2237,16 @@ function setLoadingProgress(value,label){
     # active-island scan (2.0 island radii while aboard a ship). Avoid rewriting
     # the old grass scan here, because it is replaced by the shared cache below.
 
-    # 0.6.352: Quality grass is a persistent full-island field, not a 92 m player-centred patch.
-    # Build each island around its stable centre and keep its original per-area density.
+    # 0.6.375: keep a full-quality 92 m player-centred grass patch resident.
+    # Stream/recenter it in bounded slices so distant islands do not keep thousands of hidden meshes resident.
     grass_coverage_marker = "const safeLandRadius=island.r*.70;\n   const centerX=Number.isFinite(focusX)?focusX:island.x,centerZ=Number.isFinite(focusZ)?focusZ:island.z;\n   const radius=Math.min(92,safeLandRadius);\n   const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));"
     grass_coverage_replacement = "const safeLandRadius=island.r*.70;\n   const centerX=Number.isFinite(focusX)?focusX:island.x,centerZ=Number.isFinite(focusZ)?focusZ:island.z;\n   const radius=Math.min(92,safeLandRadius);\n   const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));"
     if html.count(grass_coverage_marker) != 1:
-        raise SystemExit("No se encontró exactamente una generación local de hierba para convertirla en cobertura completa.")
+        raise SystemExit("No se encontró exactamente una generación local de hierba para conservar el parche de 92 m.")
     html = html.replace(grass_coverage_marker, grass_coverage_replacement, 1)
 
-    # Make the complete archipelago vegetation reproducible. A stable per-island
-    # PRNG keeps patrols and before/after captures comparable; Math.random() in
-    # the previous implementation changed the grass layout on every restart.
+    # Keep vegetation placement reproducible per island. A stable per-island
+    # PRNG makes streamed patches deterministic across patrols and restarts.
     grass_function_start_marker = "async function createRealGrass(onlyIslandIndex=null,focusX=null,focusZ=null,staging=false){"
     grass_function_end_marker = "\n async function streamActiveIslandGrass(index,focusX,focusZ){"
     grass_function_start = html.find(grass_function_start_marker)
