@@ -845,8 +845,8 @@ def fetch(url: str, destination: Path, minimum: int, kind: str) -> dict:
         if source_name in {"Deer.glb", "Stag.glb", "Wolf.glb"}:
             api_url = (
                 "https://api.github.com/repos/trebeljahr/quaternius-showcase/contents/"
-                "public/glb/animals_pack/" + source_name
-                "?ref=0128ca510d653bb04d6d1e4885bd8890b5050b4f"
+                + "public/glb/animals_pack/" + source_name
+                + "?ref=0128ca510d653bb04d6d1e4885bd8890b5050b4f"
             )
             api_error = None
             for api_attempt in range(1, 4):
