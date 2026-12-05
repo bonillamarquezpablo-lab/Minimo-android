@@ -710,7 +710,7 @@ def main() -> None:
         "highTierGpuMatch=",
         "highHeadroomQualityMobile=",
         "qualityDprCurrent=qualityDpr",
-        "qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)",
+        "qualityScaleAdaptive:!!(qualityRuntimeAdaptiveEnabled||qualityLabAdaptiveActive)",
         "const targetFrameRate=isPerformanceMode?30:60;",
         "fpsHudTime+=rawFrameMs/1000;fpsHudFrames++",
         "renderedFps=measured",
