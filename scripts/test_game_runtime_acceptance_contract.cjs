@@ -1,6 +1,7 @@
 'use strict';
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
 
 const workflow = fs.readFileSync('.github/workflows/game-runtime-acceptance.yml', 'utf8');
 const game = fs.readFileSync('index.html', 'utf8');
@@ -10,6 +11,13 @@ const startupReadiness = fs.readFileSync('scripts/startup-readiness-core.cjs', '
 const release = fs.readFileSync('.github/workflows/deploy-pages.yml', 'utf8');
 const serviceWorker = fs.readFileSync('sw.js', 'utf8');
 const httpsServer = fs.readFileSync('scripts/start_https_static_server.py', 'utf8');
+assert.ok(serviceWorker.includes("const REQUIRED_SHELL_FILES = [") &&
+  serviceWorker.includes("const OPTIONAL_SHELL_FILES = SHELL_FILES.filter(file => !REQUIRED_SHELL_FILES.includes(file))") &&
+  serviceWorker.includes("await cache.addAll(REQUIRED_SHELL_FILES)") &&
+  serviceWorker.includes("await cache.add(file)") &&
+  serviceWorker.includes("await self.skipWaiting()"),
+  'The Service Worker must precache the required game core atomically, isolate optional entries, and activate only after required cache success.');
+
 
 assert.ok(serviceWorker.includes('"./assets/vendor/babylon.js"') &&
   serviceWorker.includes('"./assets/vendor/babylonjs.loaders.min.js"') &&
@@ -273,4 +281,5 @@ assert.match(smoke, /automatedVisualAcceptance: false/,
   'Visible NPC dialogue acceptance must remain with the player.'); 
 assert.doesNotMatch(smoke, /npcDialogueApproach|npcDialogueVisibilityWait|__ELSN_NPC_DIALOGUE_SMOKE_RESTORE__/,
   'Startup CI must not teleport the player or approve NPC dialogue visibility.');
+execFileSync(process.execPath, ['scripts/test_sw_install_resilience.cjs'], { stdio: 'inherit' });
 console.log('Game runtime and offline Service Worker acceptance contract: PASS');
