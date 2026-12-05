@@ -656,6 +656,8 @@ def main() -> None:
         fail("La caché de recursos no contiene la huella SHA-256 generada en build.")
     if "const WILDLIFE_MODEL_CACHE='el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature';" not in index_html or 'const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature";' not in sw:
         fail("Los tres GLB de fauna deben tener una caché persistente que sobreviva a las actualizaciones del service worker.")
+    if "const name = 'el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature';" not in read_text("scripts/player-startup-smoke.mjs"):
+        fail("El smoke real debe inspeccionar la misma caché versionada de fauna que utiliza el runtime.")
     if "WILDLIFE_MODEL_CACHE].includes(key)" not in sw:
         fail("El service worker no conserva la caché persistente de fauna al activarse.")
     if "return cached || response;" not in sw:
