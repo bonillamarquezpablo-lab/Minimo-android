@@ -119,7 +119,7 @@ DOWNLOADS = {
 
 
 ASSET_CACHE_SCHEMA_VERSION = 2
-ASSET_CACHE_TRANSFORM_VERSION = "procedural-vertex-coat-v4-closest-joint-root-v2"
+ASSET_CACHE_TRANSFORM_VERSION = "procedural-vertex-coat-v5-source-skeleton-root-v3"
 _ASSET_CACHE_MANIFEST = None
 _ASSET_CACHE_MANIFEST_LOCK = threading.RLock()
 
@@ -478,18 +478,6 @@ def repair_terrestrial_animal_skin_roots(document: dict, label: str) -> list[dic
             cursor = parents[cursor]
         raise RuntimeError(f"{label}: cycle detected in the glTF node hierarchy")
 
-    def node_depth(node_index: int) -> int:
-        depth = 0
-        visited = set()
-        cursor = node_index
-        while cursor not in visited:
-            visited.add(cursor)
-            if cursor not in parents:
-                return depth
-            cursor = parents[cursor]
-            depth += 1
-        raise RuntimeError(f"{label}: cycle detected while measuring joint depth")
-
     repairs = []
     normalized_skins = []
     for skin_index, skin in enumerate(skins):
@@ -497,47 +485,56 @@ def repair_terrestrial_animal_skin_roots(document: dict, label: str) -> list[dic
         if len(set(joints)) != len(joints) or not joints or any(index < 0 or index >= len(nodes) for index in joints):
             raise RuntimeError(f"{label}: skin {skin_index} has invalid, duplicate or empty joint indices")
 
-        # glTF permits a skin.skeleton pointer to name a non-joint ancestor. These
-        # Quaternius rigs already include Body as the root joint; choosing its parent
-        # AnimalArmature adds a 100x / rotated container to Babylon's bone chain.
-        common_joint_roots = [
-            candidate for candidate in joints
-            if all(descends_from(joint, candidate) for joint in joints)
-        ]
-        if not common_joint_roots:
+        # glTF skin.skeleton is a structural ancestor pointer; it is explicitly
+        # permitted to reference a node that is not listed in skin.joints. The
+        # original Quaternius exports point at Body, while the old game transform
+        # incorrectly rewrote it to AnimalArmature (a 100x rotated container).
+        skin_extras = skin.get("extras") or {}
+        preserved_original_root = skin_extras.get("elsnOriginalSkeletonRoot")
+        source_root = skin.get("skeleton")
+        candidate_roots = []
+        if isinstance(preserved_original_root, int):
+            candidate_roots.append(preserved_original_root)
+        if isinstance(source_root, int) and source_root not in candidate_roots:
+            candidate_roots.append(source_root)
+        root_index = next((
+            candidate for candidate in candidate_roots
+            if 0 <= candidate < len(nodes)
+            and all(descends_from(joint, candidate) for joint in joints)
+        ), None)
+        if root_index is None:
             raise RuntimeError(
-                f"{label}: skin {skin_index} joints do not have a shared joint root; "
-                "refusing to synthesize a parent bone"
+                f"{label}: skin {skin_index} has no valid declared/original skeleton ancestor "
+                "that contains every joint; refusing to synthesize a parent bone"
             )
-        joint_root_index = max(common_joint_roots, key=node_depth)
-        joint_root_name = str(nodes[joint_root_index].get("name") or "")
-        if not joint_root_name:
-            raise RuntimeError(f"{label}: skin {skin_index} common joint root has no name")
+        root_name = str(nodes[root_index].get("name") or "")
+        if not root_name:
+            raise RuntimeError(f"{label}: skin {skin_index} declared skeleton root has no name")
 
-        original_root = skin.get("skeleton")
-        if original_root != joint_root_index:
-            skin.setdefault("extras", {})["elsnOriginalSkeletonRoot"] = original_root
-            skin["skeleton"] = joint_root_index
+        if source_root != root_index:
+            if preserved_original_root is None:
+                skin.setdefault("extras", {})["elsnOriginalSkeletonRoot"] = source_root
+            skin["skeleton"] = root_index
             repairs.append({
                 "skin": skin_index,
-                "originalRoot": original_root,
-                "repairedRoot": joint_root_index,
-                "repairedRootName": joint_root_name,
+                "originalRoot": source_root,
+                "repairedRoot": root_index,
+                "repairedRootName": root_name,
             })
         skin.setdefault("extras", {})["elsnSkeletonRootRepair"] = {
-            "algorithm": "animal-common-joint-root-v2",
-            "rootName": joint_root_name,
-            "rootNode": joint_root_index,
+            "algorithm": "animal-source-skeleton-root-v3",
+            "rootName": root_name,
+            "rootNode": root_index,
         }
         normalized_skins.append({
             "skin": skin_index,
-            "rootNode": joint_root_index,
-            "rootName": joint_root_name,
+            "rootNode": root_index,
+            "rootName": root_name,
             "jointCount": len(joints),
         })
 
     document.setdefault("extras", {})["elsnAnimalSkinRoot"] = {
-        "algorithm": "animal-common-joint-root-v2",
+        "algorithm": "animal-source-skeleton-root-v3",
         "species": species,
         "skins": normalized_skins,
         "rootNode": normalized_skins[0]["rootNode"] if len({item["rootNode"] for item in normalized_skins}) == 1 else None,
@@ -704,7 +701,7 @@ def validate_rigged_animal_glb(path: Path, label: str) -> dict:
         for child in (node.get("children") or [])
     }
     root_metadata = ((document.get("extras") or {}).get("elsnAnimalSkinRoot") or {})
-    if root_metadata.get("algorithm") != "animal-common-joint-root-v2":
+    if root_metadata.get("algorithm") != "animal-source-skeleton-root-v3":
         raise RuntimeError(f"{label}: normalized closest-common-joint skin-root metadata is missing")
     normalized_skins = root_metadata.get("skins")
     if not isinstance(normalized_skins, list) or len(normalized_skins) != len(skins):
@@ -715,7 +712,7 @@ def validate_rigged_animal_glb(path: Path, label: str) -> dict:
         joints = [int(index) for index in (skin.get("joints") or [])]
         if not isinstance(root_index, int) or root_index < 0 or root_index >= len(nodes):
             raise RuntimeError(f"{label}: skin {skin_index} common joint-root index is invalid")
-        if skin.get("skeleton") != root_index or root_index not in joints:
+        if skin.get("skeleton") != root_index:
             raise RuntimeError(
                 f"{label}: skin {skin_index} must start at its closest common joint, "
                 f"not a transform-only ancestor (skeleton={skin.get('skeleton')}, root={root_index})"
@@ -734,7 +731,7 @@ def validate_rigged_animal_glb(path: Path, label: str) -> dict:
                     f"{label}: skin {skin_index} joint {joint} is outside the closest common joint-root hierarchy"
                 )
         skin_metadata = (skin.get("extras") or {}).get("elsnSkeletonRootRepair") or {}
-        if skin_metadata.get("algorithm") != "animal-common-joint-root-v2" or skin_metadata.get("rootNode") != root_index:
+        if skin_metadata.get("algorithm") != "animal-source-skeleton-root-v3" or skin_metadata.get("rootNode") != root_index:
             raise RuntimeError(f"{label}: skin {skin_index} lacks matching closest-common-joint root metadata")
     animation_names = [re.sub(r"[^a-z0-9]", "", str(item.get("name") or "").lower()) for item in animations]
     missing_clips = [clip for clip in ("idle", "walk", "gallop") if not any(name == clip or name.endswith(clip) for name in animation_names)]
@@ -2096,7 +2093,7 @@ function setLoadingProgress(value,label){
     const skin=skins[skinIndex],rootEntry=rootManifest.skins[skinIndex];
     if(!Array.isArray(skin.joints)||skin.joints.length<1||skin.joints.some(j=>!Number.isInteger(j)||j<0||j>=nodes.length))return null;
     const rootIndex=Number(rootEntry?.rootNode);
-    if(!Number.isInteger(rootIndex)||rootIndex<0||rootIndex>=nodes.length||skin.skeleton!==rootIndex||!skin.joints.includes(rootIndex)||rootEntry?.rootName!==String(nodes[rootIndex]?.name||''))return null;
+    if(!Number.isInteger(rootIndex)||rootIndex<0||rootIndex>=nodes.length||skin.skeleton!==rootIndex||rootEntry?.rootName!==String(nodes[rootIndex]?.name||''))return null;
     for(const joint of skin.joints){
      let cursor=joint,guard=0;
      while(cursor!==rootIndex&&parentByNode.has(cursor)&&guard++<=nodes.length)cursor=parentByNode.get(cursor);
