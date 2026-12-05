@@ -76,18 +76,18 @@ function makeWildlifeGlb({kind="deer",skeletonRoot=1,includeRepair=true,includeC
     algorithm:"procedural-vertex-coat-v3-skeleton-root-v1",species:kind,
     vertices:Math.round(100*coatCoverage),skinnedVertices:100,coverage:coatCoverage
   }:undefined;
+  const jointIndices=Array.from({length:12},(_,index)=>index+2);
+  const jointNodes=jointIndices.map((index)=>({name:index===2?"Body":(index===3?"IKBackLeg.L":(index===4?"IKFrontLeg.R":"AnimalJoint"+index))}));
   const document={
     asset:{version:"2.0"},scene:0,scenes:[{nodes:[0]}],
     nodes:[
-      {name:"RootNode",children:[1,5]},
-      {name:rootName,children:[2,3,4]},
-      {name:"Body"},
-      {name:"IKBackLeg.L"},
-      {name:"IKFrontLeg.R"},
+      {name:"RootNode",children:[1]},
+      {name:rootName,children:[...jointIndices,14]},
+      ...jointNodes,
       {name:"DeerMesh",mesh:0,skin:0}
     ],
     meshes:[{name:"BodyMesh",primitives:[{attributes:{POSITION:0,JOINTS_0:1,WEIGHTS_0:2},indices:3}]}],
-    skins:[{name:"AnimalSkin",skeleton:skeletonRoot,joints:[2,3,4],...(skinRepair?{extras:skinRepair}:{})}],
+    skins:[{name:"AnimalSkin",skeleton:skeletonRoot,joints:jointIndices,...(skinRepair?{extras:skinRepair}:{})}],
     animations:["Idle","Walk","Gallop"].map(name=>({
       name,samplers:[{input:0,output:0}],channels:[{sampler:0,target:{node:2,path:"rotation"}}]
     })),
