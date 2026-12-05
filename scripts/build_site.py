@@ -1939,7 +1939,7 @@ function setLoadingProgress(value,label){
     # Persist the three pinned animal GLBs independently of the Service Worker
     # control state on the very first visit. A later SW release preserves this bucket.
     wildlife_loader_marker = " async function downloadWildlifeBlob(kind){"
-    wildlife_cache_code = """ const WILDLIFE_MODEL_CACHE='el-sin-nombre-models-wildlife-0128ca51-v2-jointroot';
+    wildlife_cache_code = """ const WILDLIFE_MODEL_CACHE='el-sin-nombre-models-wildlife-0128ca5105-v3-source-root';
  const wildlifeStartupTrace={kind:null,stage:'idle',startedAt:0,updatedAt:0,lastError:null,history:[]};
  window.__ELSN_WILDLIFE_STARTUP_TRACE__=wildlifeStartupTrace;
  function markWildlifeStartupTrace(kind,stage,detail=null){
