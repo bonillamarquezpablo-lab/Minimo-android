@@ -136,6 +136,7 @@ assert.ok(builder.includes('recordStartupTask(\'Geometría de costa inicial\''),
 assert.ok(builder.includes('syncNordicWaterReflectionIsland();') && builder.includes('Lista inicial de reflejos nórdicos'), 'The first full-scene reflection-list scan must complete during loading, not the first gameplay frame.');
 
 assert.ok(builder.includes('identity_start_guard_marker') && builder.includes('identityStartupTriggered=false'), 'The preflight identity gate must be idempotent.');
+assert.ok(builder.includes('fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;') && builder.includes('gameplayAgeSeconds:startupTimeline.gameStartedAt?') && builder.includes('gameplaySamples:fpsFrameSampleCount') && builder.includes('gameplaySampleWarmup:fpsFrameSampleCount<90'), 'Gameplay FPS diagnostics must discard startup frames and report gameplay sample readiness.');
 assert.ok(builder.includes('startup_handoff_marker') &&
   builder.includes("if(!startScreenShown){") && builder.includes("scene.render();") &&
   builder.includes("await buildSpatialSelectionOctree()") && builder.includes("await scene.whenReadyAsync()") &&
