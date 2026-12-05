@@ -66,7 +66,7 @@ const validatorSandbox = {
   Blob, DataView, Uint8Array, Int32Array, Set, Number, Math, JSON,
   performance, setTimeout, clearTimeout
 };
-vm.runInNewContext(validatorMatch[1] + "\\nthis.__validateGLB=isValidGLB;this.__validateWildlifeGLB=isValidWildlifeGLB;", validatorSandbox);
+vm.runInNewContext(validatorMatch[1] + "\nthis.__validateGLB=isValidGLB;this.__validateWildlifeGLB=isValidWildlifeGLB;", validatorSandbox);
 const validateGLB = validatorSandbox.__validateGLB;
 const validateWildlifeGLB = validatorSandbox.__validateWildlifeGLB;
 function makeWildlifeGlb({kind="deer",skeletonRoot=1,includeRepair=true,includeCoat=true,rootName="AnimalArmature",coatCoverage=1}={}) {
