@@ -447,7 +447,7 @@ def _read_glb_position_accessor(document: dict, binary: bytearray, accessor_inde
 
 
 def repair_terrestrial_animal_skin_roots(document: dict, label: str) -> list[dict]:
-    """Normalize each animal skin to its closest common joint, not a transform-only parent."""
+    """Restore the original GLB-declared Body skeleton ancestor without inventing a parent bone."""
     species = Path(label).stem.lower()
     if species not in {"wolf", "stag", "deer"}:
         raise RuntimeError(f"Unknown terrestrial species for skin-root repair: {label}")
@@ -508,8 +508,11 @@ def repair_terrestrial_animal_skin_roots(document: dict, label: str) -> list[dic
                 "that contains every joint; refusing to synthesize a parent bone"
             )
         root_name = str(nodes[root_index].get("name") or "")
-        if not root_name:
-            raise RuntimeError(f"{label}: skin {skin_index} declared skeleton root has no name")
+        if root_name != "Body":
+            raise RuntimeError(
+                f"{label}: skin {skin_index} must retain the source Body skeleton root; "
+                f"refusing {root_name!r}"
+            )
 
         if source_root != root_index:
             if preserved_original_root is None:
@@ -718,8 +721,8 @@ def validate_rigged_animal_glb(path: Path, label: str) -> dict:
                 f"not a transform-only ancestor (skeleton={skin.get('skeleton')}, root={root_index})"
             )
         root_name = str(nodes[root_index].get("name") or "")
-        if not root_name or metadata.get("rootName") != root_name:
-            raise RuntimeError(f"{label}: skin {skin_index} common joint-root name does not match its node")
+        if root_name != "Body" or metadata.get("rootName") != root_name:
+            raise RuntimeError(f"{label}: skin {skin_index} must retain Body as the original source skeleton root")
         for joint in joints:
             cursor = joint
             visited = set()
