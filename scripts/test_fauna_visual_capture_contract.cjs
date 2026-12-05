@@ -20,7 +20,7 @@ assert.ok(runner.includes('scripts/fauna-visual-capture.mjs'));
 assert.ok(runner.includes('scripts/create_fauna_contact_sheet.py'));
 assert.ok(runner.includes('results:{player,texture,grounding,coastal,custom,fauna,beforeAfter}'));
 const primaryFaunaStart=releaseWorkflow.indexOf('- name: Verify mobile fauna rigs on CPU skinning, animations, textures and four-view visuals before publish');
-const primaryFaunaEnd=releaseWorkflow.indexOf('- name: Diagnostic A/B capture with GPU skinning fallback',primaryFaunaStart);
+const primaryFaunaEnd=releaseWorkflow.indexOf('- name: Validate GPU-skinned fauna rendering before publication',primaryFaunaStart);
 assert.ok(primaryFaunaStart>=0&&primaryFaunaEnd>primaryFaunaStart&&releaseWorkflow.slice(primaryFaunaStart,primaryFaunaEnd).includes('FAUNA_SKINNING_MODE: cpu')&&releaseWorkflow.slice(primaryFaunaStart,primaryFaunaEnd).includes('timeout-minutes: 25') && releaseWorkflow.slice(primaryFaunaStart,primaryFaunaEnd).includes('python scripts/create_fauna_contact_sheet.py'),
   'Release acceptance must validate all fauna using the stable CPU skinning path with enough time for the full four-view capture.');
 assert.ok(releaseWorkflow.includes('timeout-minutes: 30') && releaseWorkflow.includes('# The capture script has a 22-minute global deadline and per-evaluation watchdogs.'),
@@ -55,7 +55,7 @@ assert.ok(capture.includes('const rearBirdView=isBird&&angleDegrees===180;') &&
   capture.includes('rearBirdView?Math.max(.56,height*.85):Math.max(.35,height*.36)') &&
   capture.includes('rasterFillRatio>=.015'),
   'La vista trasera de la gaviota debe mejorar su ángulo anatómico sin relajar el umbral de silueta.');
-const cpuDiagnosticStart=releaseWorkflow.indexOf('- name: Diagnostic A/B capture with GPU skinning fallback');
+const cpuDiagnosticStart=releaseWorkflow.indexOf('- name: Validate GPU-skinned fauna rendering before publication');
 const cpuDiagnosticEnd=releaseWorkflow.indexOf('- name: Preserve GPU skinning fallback diagnostic evidence',cpuDiagnosticStart);
 assert.ok(releaseWorkflow.includes("id: playwright_install"), 'Playwright installation must be identifiable before optional diagnostic captures.');
 assert.ok(cpuDiagnosticStart>=0&&cpuDiagnosticEnd>cpuDiagnosticStart&&releaseWorkflow.slice(cpuDiagnosticStart,cpuDiagnosticEnd).includes('FAUNA_SKINNING_MODE: gpu')&&releaseWorkflow.slice(cpuDiagnosticStart,cpuDiagnosticEnd).includes("if: always() && steps.playwright_install.outcome == 'success'")&&!releaseWorkflow.slice(cpuDiagnosticStart,cpuDiagnosticEnd).includes('continue-on-error: true'),
