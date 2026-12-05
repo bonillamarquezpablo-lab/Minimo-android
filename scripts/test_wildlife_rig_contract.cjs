@@ -56,14 +56,18 @@ const builder = fs.readFileSync("scripts/build_site.py", "utf8");
 const validatorMatch = builder.match(/glb_validator_required = r"""([\s\S]*?)"""/);
 assert.ok(validatorMatch, "The builder must embed the runtime GLB cache validator.");
 assert.ok(builder.includes("const WILDLIFE_MODEL_CACHE='el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature'") &&
-  builder.includes("isValidGLB(loaded.value,kind)") &&
-  builder.includes("isValidGLB(blob,kind)"),
-  "The new cache key and strict species-aware validator must guard both cached and downloaded wildlife GLBs.");
+  builder.includes("async function isValidGLB(blob)") &&
+  builder.includes("async function isValidWildlifeGLB(blob,kind)") &&
+  builder.includes("isValidWildlifeGLB(loaded.value,kind)") &&
+  builder.includes("isValidWildlifeGLB(blob,kind)") &&
+  !builder.includes("async function isValidGLB(blob,kind)"),
+  "The new cache key and strict species-aware validator must guard wildlife without replacing the generic validator used by the protagonist.");
 const validatorSandbox = {
   Blob, DataView, Uint8Array, Int32Array, Set, Number, Math, JSON,
   performance, setTimeout, clearTimeout
 };
-vm.runInNewContext(validatorMatch[1] + "\\nthis.__validateWildlifeGLB=isValidGLB;", validatorSandbox);
+vm.runInNewContext(validatorMatch[1] + "\\nthis.__validateGLB=isValidGLB;this.__validateWildlifeGLB=isValidWildlifeGLB;", validatorSandbox);
+const validateGLB = validatorSandbox.__validateGLB;
 const validateWildlifeGLB = validatorSandbox.__validateWildlifeGLB;
 function makeWildlifeGlb({kind="deer",skeletonRoot=1,includeRepair=true,includeCoat=true,rootName="AnimalArmature",coatCoverage=1}={}) {
   const rootMeta=includeRepair?{
@@ -119,6 +123,11 @@ function makeWildlifeGlb({kind="deer",skeletonRoot=1,includeRepair=true,includeC
   return new Blob([glb],{type:"model/gltf-binary"});
 }
 (async()=>{
+  const validProtagonistGlb=makeWildlifeGlb({kind:"human",skeletonRoot:1,includeRepair:false,includeCoat:false,rootName:"HumanArmature"});
+  assert.equal(await validateGLB(validProtagonistGlb),true,
+    "The generic GLB validator must accept a structurally valid protagonist model without wildlife-only metadata.");
+  assert.equal(await validateWildlifeGLB(validProtagonistGlb,"human"),false,
+    "The strict wildlife validator must reject non-wildlife species without affecting the generic protagonist validator.");
   assert.equal(await validateWildlifeGLB(makeWildlifeGlb(),"deer"),true,
     "A processed Deer GLB with the full AnimalArmature root and complete coat data must be accepted.");
   assert.equal(await validateWildlifeGLB(makeWildlifeGlb({kind:"stag"}),"stag"),true,
