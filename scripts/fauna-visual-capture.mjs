@@ -708,11 +708,15 @@ async function main() {
       if(!d||!(horizontalMax>.1)||(animal.role==='ambient-bird'?!(maxExtent>.1&&maxExtent<=1.35):(!(d.height>.1)||!(horizontalMin>=minimumBodyDepth))))manifest.warnings.push({code:'invalid-world-bounds',animal:animal.id,bounds:animal.bounds,minimumBodyDepth});
       if(animal.role!=='ambient-bird'&&d&&horizontalMin<d.height*.30)manifest.warnings.push({code:'extremely-narrow-world-silhouette',animal:animal.id,dimensions:d,minimumBodyDepth});
       if(animal.visibleMeshCount<1)manifest.warnings.push({code:'no-visible-meshes',animal:animal.id});
+      const expectedCpuSkinning=SKINNING_MODE==='cpu';
+      const wrongSkinningMeshes=(animal.meshes||[]).filter(mesh=>mesh.skinned&&(mesh.computeBonesUsingShaders===expectedCpuSkinning));
+      if(wrongSkinningMeshes.length)manifest.failures.push({
+        code:animal.role==='ambient-bird'?'gull-skinning-mode-mismatch':'terrestrial-skinning-mode-mismatch',
+        animal:animal.id,expected:SKINNING_MODE,
+        meshes:wrongSkinningMeshes.map(mesh=>({name:mesh.name,computeBonesUsingShaders:mesh.computeBonesUsingShaders,materialState:mesh.materialState}))
+      });
       if(animal.role==='ambient-bird'){
-        const expectedCpuSkinning=SKINNING_MODE==='cpu';
-        const wrongSkinningMeshes=(animal.meshes||[]).filter(mesh=>mesh.skinned&&(mesh.computeBonesUsingShaders===expectedCpuSkinning));
-        if(wrongSkinningMeshes.length)manifest.warnings.push({code:'gull-skinning-mode-mismatch',animal:animal.id,expected:SKINNING_MODE,meshes:wrongSkinningMeshes.map(mesh=>({name:mesh.name,computeBonesUsingShaders:mesh.computeBonesUsingShaders,materialState:mesh.materialState}))});
-        if(animal.flightRig?.skinningMode&&animal.flightRig.skinningMode!==SKINNING_MODE)manifest.warnings.push({code:'gull-rig-skinning-mode-mismatch',animal:animal.id,expected:SKINNING_MODE,actual:animal.flightRig.skinningMode});
+        if(animal.flightRig?.skinningMode&&animal.flightRig.skinningMode!==SKINNING_MODE)manifest.failures.push({code:'gull-rig-skinning-mode-mismatch',animal:animal.id,expected:SKINNING_MODE,actual:animal.flightRig.skinningMode});
         if(!animal.flightRig?.complete)manifest.warnings.push({code:'gull-flight-rig-incomplete',animal:animal.id,flightRig:animal.flightRig});
         if(animal.flightRig?.complete&&!animal.flightRig.animationPlaying)manifest.warnings.push({code:'gull-flight-animation-stopped',animal:animal.id,flightRig:animal.flightRig});
         if(!/fly/i.test(String(animal.flightRig?.animationGroupName||'')))manifest.warnings.push({code:'gull-native-flight-clip-missing',animal:animal.id,flightRig:animal.flightRig});
