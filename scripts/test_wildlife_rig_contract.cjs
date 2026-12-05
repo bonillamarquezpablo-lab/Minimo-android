@@ -50,7 +50,8 @@ for (const sample of [
     "The scaled animal must retain its biological target height.");
 }
 
-console.log("WILDLIFE RIG CONTRACT: PASS (single skinning pass, one bounds scan, correct scale/grounding, mobile frustum culling).");
+assert.ok(game.includes("dimensions:animal.renderedDimensions||animal.dimensions") && game.includes("sourceDimensions:animal.dimensions") && game.includes("expectedHeightMeters:animal.expectedHeightMeters") && game.includes("normalizationScale:animal.normalizationScale"),"The exported health report must show final rendered animal dimensions separately from source GLB dimensions.");
+console.log("WILDLIFE RIG CONTRACT: PASS (single skinning pass, one bounds scan, correct scale/grounding, honest rendered-vs-source dimensions and mobile frustum culling).");
 
 const builder = fs.readFileSync("scripts/build_site.py", "utf8");
 const validatorMatch = builder.match(/glb_validator_required = r"""([\s\S]*?)"""/);
