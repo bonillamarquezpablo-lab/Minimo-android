@@ -11110,7 +11110,8 @@ function villageHostileDefenders(vl){
    npcs:{enemies:enemies.length,companions:companions.length,campGuards:campGuards.length,ambientPeople:ambientPeople.length,ambientMoving:ambientPeople.filter(n=>Number(n.parts.actualMoveSpeed)>.1).length,loadedWarriorGLB:humanEnemyParts.filter(p=>p.realHuman&&p.realHuman.role==='knight').length,totalWarriors:humanEnemyParts.length,loadedCivilianGLB:humanCivilianParts.filter(p=>p.realHuman&&p.realHuman.role==='civilian').length,npcClips:humanEnemyParts.filter(p=>p.realHuman).slice(0,8).map(p=>({name:p.name,walk:p.realHuman.walk&&p.realHuman.walk.name,walkPlaying:!!(p.realHuman.walk&&p.realHuman.walk.isPlaying),current:p.realHuman.current&&p.realHuman.current.name,enabled:p.root.isEnabled()}))}
   };
  };
- window.copyGameHealthDebug=async()=>{
+ window.copyGameHealthDebug=()=>{
+  return (async()=>{
   const report=JSON.stringify(window.getGameHealthDebug(),null,2);
   const copiedMessage=()=>msg('Diagnóstico copiado. Pégalo aquí en el chat.');
   const tryClipboard=async()=>{
@@ -11155,6 +11156,7 @@ function villageHostileDefenders(vl){
   area.focus();area.select();area.setSelectionRange(0,report.length);
   msg('Se ha abierto el diagnóstico. Mantén pulsado el texto para copiarlo.');
   return {copied:false,manualCopyRequired:true,length:report.length};
+  })();
  };
  const fpsDiagnosticTarget=document.getElementById('fpsMeter');
  if(fpsDiagnosticTarget){
