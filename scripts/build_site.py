@@ -119,7 +119,7 @@ DOWNLOADS = {
 
 
 ASSET_CACHE_SCHEMA_VERSION = 2
-ASSET_CACHE_TRANSFORM_VERSION = "procedural-vertex-coat-v3-skeleton-root-v1"
+ASSET_CACHE_TRANSFORM_VERSION = "procedural-vertex-coat-v4-closest-joint-root-v2"
 _ASSET_CACHE_MANIFEST = None
 _ASSET_CACHE_MANIFEST_LOCK = threading.RLock()
 
@@ -400,14 +400,15 @@ def _read_glb_position_accessor(document: dict, binary: bytearray, accessor_inde
 
 
 def repair_terrestrial_animal_skin_roots(document: dict, label: str) -> list[dict]:
-    """Keep the complete structural AnimalArmature transform in each wildlife skin."""
+    """Normalize each animal skin to its closest common joint, not a transform-only parent."""
     species = Path(label).stem.lower()
     if species not in {"wolf", "stag", "deer"}:
         raise RuntimeError(f"Unknown terrestrial species for skin-root repair: {label}")
     nodes = document.get("nodes") or []
     skins = document.get("skins") or []
     if not nodes or not skins:
-        raise RuntimeError(f"{label}: cannot repair an animal GLB without nodes and skins")
+        raise RuntimeError(f"{label}: cannot normalize an animal GLB without nodes and skins")
+
     parents = {}
     for parent_index, node in enumerate(nodes):
         for child_index in node.get("children") or []:
@@ -430,44 +431,70 @@ def repair_terrestrial_animal_skin_roots(document: dict, label: str) -> list[dic
             cursor = parents[cursor]
         raise RuntimeError(f"{label}: cycle detected in the glTF node hierarchy")
 
-    armature_indices = [
-        index for index, node in enumerate(nodes)
-        if str(node.get("name") or "") == "AnimalArmature"
-    ]
-    if len(armature_indices) != 1:
-        raise RuntimeError(
-            f"{label}: expected exactly one AnimalArmature node; found {armature_indices}"
-        )
-    armature_index = armature_indices[0]
+    def node_depth(node_index: int) -> int:
+        depth = 0
+        visited = set()
+        cursor = node_index
+        while cursor not in visited:
+            visited.add(cursor)
+            if cursor not in parents:
+                return depth
+            cursor = parents[cursor]
+            depth += 1
+        raise RuntimeError(f"{label}: cycle detected while measuring joint depth")
+
     repairs = []
+    normalized_skins = []
     for skin_index, skin in enumerate(skins):
         joints = [int(index) for index in (skin.get("joints") or [])]
-        if not joints or any(index < 0 or index >= len(nodes) for index in joints):
-            raise RuntimeError(f"{label}: skin {skin_index} has invalid or empty joint indices")
-        if not all(descends_from(index, armature_index) for index in joints):
+        if len(set(joints)) != len(joints) or not joints or any(index < 0 or index >= len(nodes) for index in joints):
+            raise RuntimeError(f"{label}: skin {skin_index} has invalid, duplicate or empty joint indices")
+
+        # glTF permits a skin.skeleton pointer to name a non-joint ancestor. These
+        # Quaternius rigs already include Body as the root joint; choosing its parent
+        # AnimalArmature adds a 100x / rotated container to Babylon's bone chain.
+        common_joint_roots = [
+            candidate for candidate in joints
+            if all(descends_from(joint, candidate) for joint in joints)
+        ]
+        if not common_joint_roots:
             raise RuntimeError(
-                f"{label}: AnimalArmature does not contain every joint in skin {skin_index}"
+                f"{label}: skin {skin_index} joints do not have a shared joint root; "
+                "refusing to synthesize a parent bone"
             )
+        joint_root_index = max(common_joint_roots, key=node_depth)
+        joint_root_name = str(nodes[joint_root_index].get("name") or "")
+        if not joint_root_name:
+            raise RuntimeError(f"{label}: skin {skin_index} common joint root has no name")
+
         original_root = skin.get("skeleton")
-        if original_root != armature_index:
+        if original_root != joint_root_index:
             skin.setdefault("extras", {})["elsnOriginalSkeletonRoot"] = original_root
-            skin["skeleton"] = armature_index
+            skin["skeleton"] = joint_root_index
             repairs.append({
                 "skin": skin_index,
                 "originalRoot": original_root,
-                "repairedRoot": armature_index,
-                "repairedRootName": "AnimalArmature",
+                "repairedRoot": joint_root_index,
+                "repairedRootName": joint_root_name,
             })
         skin.setdefault("extras", {})["elsnSkeletonRootRepair"] = {
-            "algorithm": "animal-armature-root-v1",
-            "rootName": "AnimalArmature",
-            "rootNode": armature_index,
+            "algorithm": "animal-common-joint-root-v2",
+            "rootName": joint_root_name,
+            "rootNode": joint_root_index,
         }
+        normalized_skins.append({
+            "skin": skin_index,
+            "rootNode": joint_root_index,
+            "rootName": joint_root_name,
+            "jointCount": len(joints),
+        })
+
     document.setdefault("extras", {})["elsnAnimalSkinRoot"] = {
-        "algorithm": "animal-armature-root-v1",
+        "algorithm": "animal-common-joint-root-v2",
         "species": species,
-        "rootNode": armature_index,
-        "rootName": "AnimalArmature",
+        "skins": normalized_skins,
+        "rootNode": normalized_skins[0]["rootNode"] if len({item["rootNode"] for item in normalized_skins}) == 1 else None,
+        "rootName": normalized_skins[0]["rootName"] if len({item["rootNode"] for item in normalized_skins}) == 1 else None,
         "repairs": repairs,
     }
     return repairs
@@ -630,30 +657,38 @@ def validate_rigged_animal_glb(path: Path, label: str) -> dict:
         for child in (node.get("children") or [])
     }
     root_metadata = ((document.get("extras") or {}).get("elsnAnimalSkinRoot") or {})
-    if root_metadata.get("algorithm") != "animal-armature-root-v1":
-        raise RuntimeError(f"{label}: normalized AnimalArmature skin-root metadata is missing")
-    root_index = root_metadata.get("rootNode")
-    if not isinstance(root_index, int) or root_index < 0 or root_index >= len(nodes):
-        raise RuntimeError(f"{label}: normalized skin root index is invalid")
-    if str(nodes[root_index].get("name") or "") != "AnimalArmature":
-        raise RuntimeError(f"{label}: normalized skin root is not AnimalArmature")
+    if root_metadata.get("algorithm") != "animal-common-joint-root-v2":
+        raise RuntimeError(f"{label}: normalized closest-common-joint skin-root metadata is missing")
+    normalized_skins = root_metadata.get("skins")
+    if not isinstance(normalized_skins, list) or len(normalized_skins) != len(skins):
+        raise RuntimeError(f"{label}: normalized skin-root manifest does not match the skin count")
     for skin_index, skin in enumerate(skins):
-        if skin.get("skeleton") != root_index:
+        metadata = normalized_skins[skin_index]
+        root_index = metadata.get("rootNode") if isinstance(metadata, dict) else None
+        joints = [int(index) for index in (skin.get("joints") or [])]
+        if not isinstance(root_index, int) or root_index < 0 or root_index >= len(nodes):
+            raise RuntimeError(f"{label}: skin {skin_index} common joint-root index is invalid")
+        if skin.get("skeleton") != root_index or root_index not in joints:
             raise RuntimeError(
-                f"{label}: skin {skin_index} starts at {skin.get('skeleton')}, expected {root_index} (AnimalArmature)"
+                f"{label}: skin {skin_index} must start at its closest common joint, "
+                f"not a transform-only ancestor (skeleton={skin.get('skeleton')}, root={root_index})"
             )
-        for joint in skin.get("joints") or []:
-            cursor = int(joint)
+        root_name = str(nodes[root_index].get("name") or "")
+        if not root_name or metadata.get("rootName") != root_name:
+            raise RuntimeError(f"{label}: skin {skin_index} common joint-root name does not match its node")
+        for joint in joints:
+            cursor = joint
             visited = set()
             while cursor != root_index and cursor in parents and cursor not in visited:
                 visited.add(cursor)
                 cursor = parents[cursor]
             if cursor != root_index:
                 raise RuntimeError(
-                    f"{label}: skin {skin_index} joint {joint} is outside the normalized AnimalArmature hierarchy"
+                    f"{label}: skin {skin_index} joint {joint} is outside the closest common joint-root hierarchy"
                 )
-        if ((skin.get("extras") or {}).get("elsnSkeletonRootRepair") or {}).get("algorithm") != "animal-armature-root-v1":
-            raise RuntimeError(f"{label}: skin {skin_index} lacks skeleton-root repair metadata")
+        skin_metadata = (skin.get("extras") or {}).get("elsnSkeletonRootRepair") or {}
+        if skin_metadata.get("algorithm") != "animal-common-joint-root-v2" or skin_metadata.get("rootNode") != root_index:
+            raise RuntimeError(f"{label}: skin {skin_index} lacks matching closest-common-joint root metadata")
     animation_names = [re.sub(r"[^a-z0-9]", "", str(item.get("name") or "").lower()) for item in animations]
     missing_clips = [clip for clip in ("idle", "walk", "gallop") if not any(name == clip or name.endswith(clip) for name in animation_names)]
     if missing_clips:
@@ -1802,7 +1837,7 @@ function setLoadingProgress(value,label){
     # Persist the three pinned animal GLBs independently of the Service Worker
     # control state on the very first visit. A later SW release preserves this bucket.
     wildlife_loader_marker = " async function downloadWildlifeBlob(kind){"
-    wildlife_cache_code = """ const WILDLIFE_MODEL_CACHE='el-sin-nombre-models-wildlife-0128ca51-v1';
+    wildlife_cache_code = """ const WILDLIFE_MODEL_CACHE='el-sin-nombre-models-wildlife-0128ca51-v2-jointroot';
  const wildlifeStartupTrace={kind:null,stage:'idle',startedAt:0,updatedAt:0,lastError:null,history:[]};
  window.__ELSN_WILDLIFE_STARTUP_TRACE__=wildlifeStartupTrace;
  function markWildlifeStartupTrace(kind,stage,detail=null){
@@ -1948,8 +1983,20 @@ function setLoadingProgress(value,label){
     if(node.mesh!==undefined&&(!Number.isInteger(node.mesh)||node.mesh<0||node.mesh>=meshes.length))return null;
     if(node.skin!==undefined&&(!Number.isInteger(node.skin)||node.skin<0||node.skin>=skins.length))return null;
    }
-   for(const skin of skins){
+   const rootManifest=json.extras?.elsnAnimalSkinRoot;
+   if(rootManifest?.algorithm!=='animal-common-joint-root-v2'||!Array.isArray(rootManifest.skins)||rootManifest.skins.length!==skins.length)return null;
+   const parentByNode=new Map();
+   nodes.forEach((node,parentIndex)=>(node.children||[]).forEach(childIndex=>parentByNode.set(childIndex,parentIndex)));
+   for(let skinIndex=0;skinIndex<skins.length;skinIndex++){
+    const skin=skins[skinIndex],rootEntry=rootManifest.skins[skinIndex];
     if(!Array.isArray(skin.joints)||skin.joints.length<1||skin.joints.some(j=>!Number.isInteger(j)||j<0||j>=nodes.length))return null;
+    const rootIndex=Number(rootEntry?.rootNode);
+    if(!Number.isInteger(rootIndex)||rootIndex<0||rootIndex>=nodes.length||skin.skeleton!==rootIndex||!skin.joints.includes(rootIndex)||rootEntry?.rootName!==String(nodes[rootIndex]?.name||''))return null;
+    for(const joint of skin.joints){
+     let cursor=joint,guard=0;
+     while(cursor!==rootIndex&&parentByNode.has(cursor)&&guard++<=nodes.length)cursor=parentByNode.get(cursor);
+     if(cursor!==rootIndex)return null;
+    }
    }
    for(const mesh of meshes){
     if(!Array.isArray(mesh.primitives)||!mesh.primitives.length)return null;
