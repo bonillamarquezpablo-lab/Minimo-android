@@ -121,7 +121,7 @@ assert.ok(builder.includes('mapDrawMaxMs') && builder.includes('window.__elSinNo
 assert.ok(builder.includes('auditHabitableStructures.discoveryQueue') && builder.includes('evaluateHabitableStructureCached') && builder.includes('habitableAuditLastCacheHits'), 'The structure audit must discover new buildings incrementally and cache unchanged ground proofs.');
 assert.ok(validator.includes('enemyAiRateCapHz:isConstrainedMobile?20:(isTouchDevice?30:60)'), 'Release validation must check the mobile AI budget.');
 assert.ok(validator.includes('reportVersion:\'77\',build:\'{EXPECTED_VERSION}\''), 'Release must carry diagnostic report 77.');
-assert.ok(validator.includes('EXPECTED_VERSION = "0.6.374"'), 'Release validator must target version 0.6.374.');
+assert.ok(validator.includes('EXPECTED_VERSION = "0.6.375"'), 'Release validator must target version 0.6.375.');
 assert.ok(builder.includes("const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&softwareSkinningRenderer)") && builder.includes("skinningMode:useCpuSkinning?'cpu':'gpu'"),
   'Hardware mobile GPUs must use GPU skinning by default; CPU remains explicit diagnostics/software fallback, and the exact path is recorded per animal.');
 assert.ok(builder.includes("forestPlantingStartedAt") && builder.includes("Plantación inicial de bosque") && builder.includes("await yieldStartupFrame()") && builder.includes("tree_push_replacement"),
@@ -192,6 +192,8 @@ assert.ok(builder.includes("class NordicGrassWindPlugin extends B.MaterialPlugin
 assert.ok(builder.includes("const want=Math.max(1,Math.round(baseWant*(isPerformanceMode?performanceDensity:qualityGrassDensity)*areaFraction));") && builder.includes("grass_density_replacement = \"const qualityGrassDensity=isTouchDevice?(isConstrainedMobile?(islandIndex===0?8.8:5.8):(islandIndex===0?10.4:7.0)):(islandIndex===0?8.8:6.2);\""), 'Both graphics profiles must retain grass, with a larger Quality population and a constrained Performance budget.');
 assert.ok(builder.includes('#elsnStartupProgressPanel{position:fixed;inset:0;z-index:2147482000') && builder.includes('document.body.appendChild(panel)') && builder.includes('panel.remove();'), 'The cinematic startup HUD must cover the viewport and be removed once gameplay starts.');
 assert.ok(builder.includes("#loading .loadBottom{display:none!important}") && builder.includes("elsn-sp-segments") && builder.includes("elsn-sp-track"), 'The obsolete loading footer must be hidden and replaced by one integrated progress rail, without stacked panels.');
+assert.ok(builder.includes('grass_chunk_marker = "const chunkSize=56,grassBatches=new Map();"') && builder.includes('grass_chunk_replacement = "const chunkSize=32,grassBatches=new Map();"'), 'Quality grass keeps the same instance population but splits oversized tiles for precise per-tile frustum and LOD selection.');
+assert.ok(html.includes('grassLodDistribution:(()=>{') && html.includes('nearInstances:0,midInstances:0,farInstances:0'), 'Runtime health reports the active island grass LOD distribution and retained instance counts.');
 assert.ok(builder.includes('grassLodLeafCounts') &&
   builder.includes('selectGrassLod') &&
   builder.includes('batch.selectLod(batch.x,batch.z,viewFocus.x,viewFocus.z,batch.lod)') &&
