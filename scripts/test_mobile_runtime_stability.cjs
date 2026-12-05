@@ -56,7 +56,7 @@ for (const marker of [
   'octree-initial-dynamic',
   'meshSelectionOctreeEnabled:spatialSelectionStats.enabled',
   'let qualityLabAdaptiveActive=false;',
-  'qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)',
+  'qualityScaleAdaptive:!!(qualityRuntimeAdaptiveEnabled||qualityLabAdaptiveActive)',
   "const qualityLabEnabled=qualityLabParams.get('debug')==='1';"
 ]) {
   assert.ok(builder.includes(marker), 'Missing mobile stability guardrail: ' + marker);
