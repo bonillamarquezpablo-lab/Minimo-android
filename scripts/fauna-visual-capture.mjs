@@ -482,6 +482,7 @@ async function main() {
         gameWildlife:typeof window.getGameHealthDebug==='function'?window.getGameHealthDebug()?.wildlife||[]:[],
         expectedWildlifeCount:Number(worldSnapshot?.actors?.wildlife?.count)||0,
         expectedBirdCount:Number(worldSnapshot?.actors?.ambientBirds?.count)||0,
+        wildlifeRuntimeDiagnostics:window.__ELSN_WILDLIFE_DIAGNOSTICS__&&typeof window.__ELSN_WILDLIFE_DIAGNOSTICS__.getSnapshot==='function'?window.__ELSN_WILDLIFE_DIAGNOSTICS__.getSnapshot():null,
         gullGeometryBounds:Array.isArray(window.__ELSN_GULL_GEOMETRY_BOUNDS__)?window.__ELSN_GULL_GEOMETRY_BOUNDS__.map(entry=>({
           id:String(entry.id||''),index:Number(entry.index),
           dimensions:entry.dimensions?{width:number(entry.dimensions.width),height:number(entry.dimensions.height),depth:number(entry.dimensions.depth)}:null,
@@ -493,7 +494,25 @@ async function main() {
     manifest.scene=initial.scene;
     manifest.gameWildlife=initial.gameWildlife;
     manifest.fauna=initial.fauna;
+    manifest.wildlifeRuntimeDiagnostics=initial.wildlifeRuntimeDiagnostics||null;
     manifest.gullGeometryBounds=Array.isArray(initial.gullGeometryBounds)?initial.gullGeometryBounds:[];
+    const expectedTerrestrialKinds=['deer','stag','wolf'];
+    const readinessRows=manifest.wildlifeRuntimeDiagnostics?.readiness||[];
+    const rootMetadataFailures=expectedTerrestrialKinds.map(kind=>{
+      const row=readinessRows.find(item=>item.kind===kind&&item.state==='ready');
+      const roots=Array.isArray(row?.skinRoots)?row.skinRoots:[];
+      return {kind,found:!!row,skinRoots:roots,valid:!!row&&roots.length>0&&roots.every(root=>root.rootName==='Body'&&Number.isInteger(root.rootNode))};
+    }).filter(row=>!row.valid);
+    const wrongLiveSkeletonRoots=manifest.fauna.filter(animal=>animal.role!=='ambient-bird'&&
+      !(animal.skeletons||[]).some(skeleton=>(skeleton.roots||[]).includes('Body')))
+      .map(animal=>({id:animal.id,kind:animal.kind,skeletons:animal.skeletons}));
+    manifest.skinRootAcceptance={expectedRoot:'Body',sourceGlb:rootMetadataFailures.length===0,liveBabylon:wrongLiveSkeletonRoots.length===0,sourceFailures:rootMetadataFailures,liveFailures:wrongLiveSkeletonRoots};
+    if(rootMetadataFailures.length||wrongLiveSkeletonRoots.length){
+      manifest.verdict='terrestrial-skin-root-rejected';
+      manifest.failures.push({code:'terrestrial-skin-root-mismatch',acceptance:manifest.skinRootAcceptance});
+      saveManifest();
+      throw new Error('La fauna terrestre no conserva Body como raíz común de huesos en el GLB y en Babylon: '+JSON.stringify(manifest.skinRootAcceptance));
+    }
     const gullBounds=manifest.gullGeometryBounds;
     const gullBoundsValid=gullBounds.length===5&&gullBounds.every(entry=>
       entry.dimensions&&[entry.dimensions.width,entry.dimensions.height,entry.dimensions.depth,entry.scale].every(value=>Number.isFinite(Number(value))&&Number(value)>0)&&
