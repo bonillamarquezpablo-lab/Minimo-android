@@ -47,35 +47,56 @@ class AssetCacheIntegrityTests(unittest.TestCase):
         finally:
             build_site.DOWNLOADS = original
 
-    def test_wildlife_skin_root_is_repaired_to_structural_armature(self):
+    def test_wildlife_skin_root_is_normalized_to_closest_common_joint(self):
         document = {
             "nodes": [
-                {"name": "RootNode", "children": [1, 5]},
+                {"name": "RootNode", "children": [1]},
                 {"name": "AnimalArmature", "children": [2]},
                 {"name": "Body", "children": [3, 4]},
                 {"name": "Spine"},
                 {"name": "Head"},
-                {"name": "DeerMesh"},
             ],
-            "skins": [{"skeleton": 2, "joints": [2, 3, 4]}],
+            # The source GLB points at the 100x transform-only parent, not the
+            # actual root joint. Babylon must start the skeleton at Body.
+            "skins": [{"skeleton": 1, "joints": [2, 3, 4]}],
         }
         repairs = build_site.repair_terrestrial_animal_skin_roots(
             document, "assets/models/wildlife/Deer.glb"
         )
-        self.assertEqual(document["skins"][0]["skeleton"], 1)
+        self.assertEqual(document["skins"][0]["skeleton"], 2)
         self.assertEqual(len(repairs), 1)
-        self.assertEqual(repairs[0]["originalRoot"], 2)
-        self.assertEqual(repairs[0]["repairedRootName"], "AnimalArmature")
-        self.assertEqual(document["extras"]["elsnAnimalSkinRoot"]["algorithm"], "animal-armature-root-v1")
-        self.assertEqual(document["skins"][0]["extras"]["elsnSkeletonRootRepair"]["rootNode"], 1)
+        self.assertEqual(repairs[0]["originalRoot"], 1)
+        self.assertEqual(repairs[0]["repairedRoot"], 2)
+        self.assertEqual(repairs[0]["repairedRootName"], "Body")
+        self.assertEqual(document["extras"]["elsnAnimalSkinRoot"]["algorithm"], "animal-common-joint-root-v2")
+        self.assertEqual(document["skins"][0]["extras"]["elsnSkeletonRootRepair"]["rootNode"], 2)
         self.assertEqual(
             build_site.repair_terrestrial_animal_skin_roots(
                 document, "assets/models/wildlife/Deer.glb"
             ),
             [],
+            "Normalization must be idempotent on an already-correct GLB.",
         )
 
-    def test_wildlife_skin_root_rejects_joint_outside_armature(self):
+    def test_wildlife_skin_root_preserves_original_body_joint_root(self):
+        document = {
+            "nodes": [
+                {"name": "RootNode", "children": [1]},
+                {"name": "AnimalArmature", "children": [2]},
+                {"name": "Body", "children": [3, 4]},
+                {"name": "Spine"},
+                {"name": "Head"},
+            ],
+            "skins": [{"skeleton": 2, "joints": [2, 3, 4]}],
+        }
+        repairs = build_site.repair_terrestrial_animal_skin_roots(
+            document, "assets/models/wildlife/Wolf.glb"
+        )
+        self.assertEqual(repairs, [])
+        self.assertEqual(document["skins"][0]["skeleton"], 2)
+        self.assertEqual(document["extras"]["elsnAnimalSkinRoot"]["skins"][0]["rootName"], "Body")
+
+    def test_wildlife_skin_root_rejects_joints_without_a_shared_joint_root(self):
         document = {
             "nodes": [
                 {"name": "RootNode", "children": [1, 4]},
@@ -84,11 +105,11 @@ class AssetCacheIntegrityTests(unittest.TestCase):
                 {"name": "Spine"},
                 {"name": "ExternalJoint"},
             ],
-            "skins": [{"skeleton": 2, "joints": [2, 3, 4]}],
+            "skins": [{"skeleton": 1, "joints": [2, 3, 4]}],
         }
-        with self.assertRaisesRegex(RuntimeError, "does not contain every joint"):
+        with self.assertRaisesRegex(RuntimeError, "do not have a shared joint root"):
             build_site.repair_terrestrial_animal_skin_roots(
-                document, "assets/models/wildlife/Wolf.glb"
+                document, "assets/models/wildlife/Stag.glb"
             )
 
     def test_manifest_round_trip_restores_exact_verified_bytes(self):
