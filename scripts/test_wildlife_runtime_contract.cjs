@@ -190,12 +190,13 @@ assert.ok(builder.includes("nativeFlightClip.goToFrame(nativeFlightClip.from+(na
   "The gull body axis must be aligned from the evaluated native Fly pose, then rejected if residual pitch is not horizontal.");
 assert.ok(builder.includes('("idle", "walk", "gallop")'), "Every terrestrial species must provide the real Idle, Walk and Gallop GLB clips.");
 assert.ok(builder.includes('def repair_terrestrial_animal_skin_roots(document: dict, label: str) -> list[dict]:') &&
-  builder.includes('common_joint_roots = [') &&
-  builder.includes('skin["skeleton"] = joint_root_index') &&
-  builder.includes('"algorithm": "animal-common-joint-root-v2"') &&
-  builder.includes('ASSET_CACHE_TRANSFORM_VERSION = "procedural-vertex-coat-v4-closest-joint-root-v2"') &&
-  builder.includes("el-sin-nombre-models-wildlife-0128ca51-v2-jointroot"),
-  'Wildlife GLBs must preserve the closest common joint (Body), reject transform-only parent roots and invalidate old processed/persisted models.');
+  builder.includes('preserved_original_root = skin_extras.get("elsnOriginalSkeletonRoot")') &&
+  builder.includes('source_root = skin.get("skeleton")') &&
+  builder.includes('skin["skeleton"] = root_index') &&
+  builder.includes('"algorithm": "animal-source-skeleton-root-v3"') &&
+  builder.includes('ASSET_CACHE_TRANSFORM_VERSION = "procedural-vertex-coat-v5-source-skeleton-root-v3"') &&
+  builder.includes("el-sin-nombre-models-wildlife-0128ca51-v3-source-root"),
+  'Wildlife GLBs must preserve the source-declared structural skeleton ancestor (Body), restore the saved original root from legacy processed GLBs and reject roots that do not contain every joint.');
 assert.ok(builder.includes("wildlifeAiDecisionTicks++") &&
   builder.includes("wildlifeGroundChecks++") &&
   builder.includes("wildlifeCollisionChecks++") &&
