@@ -1546,7 +1546,10 @@ def main() -> None:
         fail("El arranque móvil debe secuenciar protagonista y NPC sin eliminar el camino paralelo en equipos con margen.")
     if "const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&softwareSkinningRenderer)" not in index_html or "skinningMode:useCpuSkinning?'cpu':'gpu'" not in index_html:
         fail("La fauna debe usar GPU skinning en hardware móvil y reservar CPU para diagnóstico explícito o renderizadores software.")
-    if "meshes.forEach(mesh=>{mesh.isPickable=false;mesh.receiveShadows=true;mesh.alwaysSelectAsActiveMesh=!!(mesh.skeleton||Number(mesh.numBoneInfluencers)>0);});" not in index_html:
+    wildlife_import_start = index_html.find("async function instantiateWildlifeAnimal(")
+    wildlife_import_end = index_html.find("let wildlifeModelsLoadPromise=null;", wildlife_import_start)
+    wildlife_importer = index_html[wildlife_import_start:wildlife_import_end]
+    if "mesh.alwaysSelectAsActiveMesh=!!(mesh.skeleton||Number(mesh.numBoneInfluencers)>0);" not in wildlife_importer:
         fail("Las mallas riggeadas de fauna deben conservar alwaysSelectAsActiveMesh después de la configuración final para evitar que Babylon las oculte con límites de pose obsoletos.")
     if "Plantación inicial de bosque" not in index_html or "forestPlantingStartedAt" not in index_html:
         fail("La plantación del bosque debe ceder fotogramas y registrar su tiempo de arranque.")
