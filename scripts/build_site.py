@@ -2015,7 +2015,7 @@ function setLoadingProgress(value,label){
   const coatCoverage=Number(coat.vertices)/Math.max(1,skinnedVertexCount);
   if(!hasSkinnedPrimitive||skinnedVertexCount<600||coat.algorithm!=='procedural-vertex-coat-v3-skeleton-root-v1'||
      coat.species!==expectedSpecies||Number(coat.skinnedVertices)!==skinnedVertexCount||
-     !Number.isFinite(coatCoverage)||coatCoverage<.90||Number(coat.coverage)<.90)return false;
+     !Number.isFinite(coatCoverage)||coatCoverage<.90||!Number.isFinite(Number(coat.coverage))||Number(coat.coverage)<.90)return false;
 
   const normalizedNames=animations.map(animation=>String(animation.name||'').toLowerCase().replace(/[^a-z0-9]/g,''));
   const hasClip=clip=>normalizedNames.some(name=>name===clip||name.endsWith(clip));
