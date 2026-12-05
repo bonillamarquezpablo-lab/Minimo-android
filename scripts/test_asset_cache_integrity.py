@@ -48,7 +48,7 @@ class AssetCacheIntegrityTests(unittest.TestCase):
         finally:
             build_site.DOWNLOADS = original
 
-    def test_wildlife_skin_root_is_normalized_to_closest_common_joint(self):
+    def test_legacy_skin_root_restores_original_declared_body_ancestor_not_transform_parent(self):
         document = {
             "nodes": [
                 {"name": "RootNode", "children": [1]},
@@ -57,9 +57,13 @@ class AssetCacheIntegrityTests(unittest.TestCase):
                 {"name": "Spine"},
                 {"name": "Head"},
             ],
-            # The source GLB points at the 100x transform-only parent, not the
-            # actual root joint. Babylon must start the skeleton at Body.
-            "skins": [{"skeleton": 1, "joints": [2, 3, 4]}],
+            # The old build stored the source root before rewriting it to the
+            # transform-only AnimalArmature parent.
+            "skins": [{
+                "skeleton": 1,
+                "joints": [3, 4],
+                "extras": {"elsnOriginalSkeletonRoot": 2},
+            }],
         }
         repairs = build_site.repair_terrestrial_animal_skin_roots(
             document, "assets/models/wildlife/Deer.glb"
@@ -69,17 +73,17 @@ class AssetCacheIntegrityTests(unittest.TestCase):
         self.assertEqual(repairs[0]["originalRoot"], 1)
         self.assertEqual(repairs[0]["repairedRoot"], 2)
         self.assertEqual(repairs[0]["repairedRootName"], "Body")
-        self.assertEqual(document["extras"]["elsnAnimalSkinRoot"]["algorithm"], "animal-common-joint-root-v2")
+        self.assertEqual(document["extras"]["elsnAnimalSkinRoot"]["algorithm"], "animal-source-skeleton-root-v3")
         self.assertEqual(document["skins"][0]["extras"]["elsnSkeletonRootRepair"]["rootNode"], 2)
         self.assertEqual(
             build_site.repair_terrestrial_animal_skin_roots(
                 document, "assets/models/wildlife/Deer.glb"
             ),
             [],
-            "Normalization must be idempotent on an already-correct GLB.",
+            "Normalization must be idempotent on the restored source root.",
         )
 
-    def test_wildlife_skin_root_preserves_original_body_joint_root(self):
+    def test_wildlife_skin_root_preserves_source_declared_body_ancestor(self):
         document = {
             "nodes": [
                 {"name": "RootNode", "children": [1]},
@@ -97,7 +101,7 @@ class AssetCacheIntegrityTests(unittest.TestCase):
         self.assertEqual(document["skins"][0]["skeleton"], 2)
         self.assertEqual(document["extras"]["elsnAnimalSkinRoot"]["skins"][0]["rootName"], "Body")
 
-    def test_wildlife_skin_root_rejects_joints_without_a_shared_joint_root(self):
+    def test_wildlife_skin_root_rejects_a_declared_root_that_does_not_contain_every_joint(self):
         document = {
             "nodes": [
                 {"name": "RootNode", "children": [1, 4]},
@@ -108,7 +112,7 @@ class AssetCacheIntegrityTests(unittest.TestCase):
             ],
             "skins": [{"skeleton": 1, "joints": [2, 3, 4]}],
         }
-        with self.assertRaisesRegex(RuntimeError, "do not have a shared joint root"):
+        with self.assertRaisesRegex(RuntimeError, "no valid declared/original skeleton ancestor"):
             build_site.repair_terrestrial_animal_skin_roots(
                 document, "assets/models/wildlife/Stag.glb"
             )
