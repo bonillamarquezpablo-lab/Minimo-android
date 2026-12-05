@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Regression tests for the verified persistent asset cache."""
 from pathlib import Path
+import json
 import sys
 import tempfile
 import unittest
@@ -111,6 +112,47 @@ class AssetCacheIntegrityTests(unittest.TestCase):
             build_site.repair_terrestrial_animal_skin_roots(
                 document, "assets/models/wildlife/Stag.glb"
             )
+
+    def test_legacy_wildlife_glb_cache_is_preserved_only_as_verified_reprocessing_input(self):
+        relative = "assets/models/wildlife/Wolf.glb"
+        url = "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/pinned/Wolf.glb"
+        cache_file = build_site.ROOT / ".asset-cache" / relative
+        cache_file.parent.mkdir(parents=True, exist_ok=True)
+        payload = b"legacy-processed-wildlife-glb-payload"
+        cache_file.write_bytes(payload)
+        import hashlib
+        digest = hashlib.sha256(payload).hexdigest()
+        manifest_path = build_site._asset_cache_manifest_path()
+        manifest_path.parent.mkdir(parents=True, exist_ok=True)
+        manifest_path.write_text(json.dumps({
+            "schemaVersion": build_site.ASSET_CACHE_SCHEMA_VERSION,
+            "entries": {
+                relative: {
+                    "url": url,
+                    "kind": "glb",
+                    "minimumBytes": 10,
+                    "specFingerprint": "old-transform-fingerprint",
+                    "processing": "procedural-vertex-coat-v3-skeleton-root-v1",
+                    "bytes": len(payload),
+                    "sha256": digest,
+                }
+            },
+        }), encoding="utf-8")
+        build_site._ASSET_CACHE_MANIFEST = None
+        destination = build_site.DIST / relative
+
+        self.assertIsNone(build_site.restore_verified_asset_cache(url, destination, 10, "glb"))
+        self.assertTrue(cache_file.is_file(), "A known previous wildlife generation must be retained for controlled reprocessing.")
+        restored = build_site.restore_legacy_wildlife_glb_cache(url, destination, 10)
+        self.assertIsNotNone(restored)
+        self.assertEqual(restored["source"], "verified-legacy-wildlife-input")
+        self.assertEqual(destination.read_bytes(), payload)
+
+        cache_file.write_bytes(b"tampered")
+        destination.unlink()
+        rejected = build_site.restore_legacy_wildlife_glb_cache(url, destination, 10)
+        self.assertIsNone(rejected, "A legacy model whose SHA-256 no longer matches must never be reused.")
+        self.assertFalse(destination.exists())
 
     def test_manifest_round_trip_restores_exact_verified_bytes(self):
         url = "https://example.invalid/cache-probe.ogg"
