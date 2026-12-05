@@ -174,6 +174,7 @@ assert.ok(indexHtml.includes("brainState:window.ELSN_NPC_VILLAGE_BRAIN?.createSt
   "Civilian brain state must initialize without reading the game clock before its lexical initialization.");
 assert.ok(validator.includes("brain_script_tags") && validator.includes("cargar una sola copia versionada del cerebro NPC"),
   "Release validation must accept the early synchronous brain script without requiring a duplicate deferred tag.");
+assert.ok(buildSite.includes("gameStarted=true;fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;") && buildSite.includes("gameplayAgeSeconds:startupTimeline.gameStartedAt?") && buildSite.includes("gameplaySamples:fpsFrameSampleCount") && buildSite.includes("gameplaySampleWarmup:fpsFrameSampleCount<90"),"Performance sampling must reset at gameplay handoff and expose gameplay sample readiness.");
 assert.match(buildSite,/if game_version != "0\.6\.274"/,"The build must only promote the known 0.6.274 source.");
 assert.match(buildSite,/html = html\.replace\("0\.6\.274", "0\.6\.375"\)/,"The build must promote every visible source version to 0.6.375.");
 assert.ok(buildSite.includes("qualityDprCurrent=qualityDpr") && buildSite.includes("qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)") && buildSite.includes("qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)") && buildSite.includes("physicalPixelCoveragePct") && buildSite.includes("window.__ELSN_RENDER_RESOLUTION=()=>{"),"Quality must retain native panel DPR with no automatic downscale during gameplay.");
