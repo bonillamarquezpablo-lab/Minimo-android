@@ -58,7 +58,7 @@ assert.match(release, /node scripts\/player-startup-smoke\.mjs/);
 assert.match(release, /Verify mobile fauna rigs on CPU skinning, animations, textures and four-view visuals before publish/);
 assert.match(release, /FAUNA_TEST_URL: https:\/\/localhost:4175\//);
 assert.match(release, /FAUNA_SKINNING_MODE: cpu/, 'Required mobile fauna acceptance must use the stable CPU skinning path.');
-assert.match(release, /Diagnostic A\/B capture with GPU skinning fallback/, 'GPU skinning remains a separate non-blocking comparison.');
+assert.match(release, /Validate GPU-skinned fauna rendering before publication/, 'The required GPU skinning gate must render the terrestrial fauna before publication.');
 assert.match(release, /node scripts\/fauna-visual-capture\.mjs/);
 assert.match(release, /Preserve fauna visual acceptance evidence/);
 assert.match(release, /artifacts\/fauna-visual-captures\//);
