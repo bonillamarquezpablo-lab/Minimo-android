@@ -59,6 +59,7 @@ assert.ok(html.includes('function skinnedVertexWorldBounds(mesh)') &&
   html.includes('skeleton.getTransformMatrices(mesh)'),
   'Production fauna bounds must use Babylon\'s original CPU-skinning source positions before applying current bone matrices.');
 const wildlifeImporter=html.slice(html.indexOf(' async function instantiateWildlifeAnimal('),html.indexOf(' let wildlifeModelsLoadPromise=null;'));
+assert.ok(html.includes('sourceDimensions:animal.dimensions') && html.includes('dimensions:animal.renderedDimensions||null') && html.includes('expectedHeightMeters:animal.expectedHeightMeters||null') && html.includes('normalizationScale:animal.normalizationScale||null'), 'Wildlife health reports must distinguish raw GLB bounds from final biological dimensions after normalization.');
 assert.ok(html.includes('function normalizeActorScaleFromWorldBounds(actor,meshes,expectedHeight)') &&
   html.includes('const correction=expectedHeight/measured;') &&
   html.includes('actor.scaling.scaleInPlace(correction)') &&
