@@ -165,7 +165,7 @@ assert.match(release, /needs: \[build, contracts, startup, fauna, fauna-gpu-diag
 assert.match(release, /needs\.startup\.result == 'success' \|\| needs\.startup\.result == 'skipped'/, 'A skipped startup gate is accepted only when no game runtime files changed.');
 assert.match(release, /needs\.fauna\.result == 'success' \|\| needs\.fauna\.result == 'skipped'/, 'A skipped fauna gate is accepted only when no fauna or packaged asset files changed.');
 assert.match(release, /github\.event_name != 'pull_request' &&\s+github\.ref == 'refs\/heads\/main' &&\s+needs\.changes\.outputs\.site == 'true'/, 'Production Pages can deploy only from main when published site files changed.');
-assert.match(release, /  deploy:[\s\S]*?needs: \[build, contracts, startup, fauna, changes\]/, 'Public Pages deployment must be gated by the build, all source contracts, scope detection and every applicable acceptance job.');
+assert.match(release, /  deploy:[\\s\\S]*?needs: \\[build, contracts, startup, fauna, fauna-gpu-diagnostic, changes\\]/, 'Public Pages deployment must be gated by the build, all source contracts, scope detection, CPU fauna and GPU skinning acceptance.');
 assert.match(release, /cancel-in-progress: false/, 'A newer non-release main push must not cancel an in-progress release acceptance run.');
 assert.match(release, /Preserve runtime acceptance evidence/);
 assert.doesNotMatch(release, /force: true|git push origin main/i);
