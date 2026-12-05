@@ -2086,7 +2086,7 @@ function setLoadingProgress(value,label){
     if(node.skin!==undefined&&(!Number.isInteger(node.skin)||node.skin<0||node.skin>=skins.length))return null;
    }
    const rootManifest=json.extras?.elsnAnimalSkinRoot;
-   if(rootManifest?.algorithm!=='animal-common-joint-root-v2'||!Array.isArray(rootManifest.skins)||rootManifest.skins.length!==skins.length)return null;
+   if(rootManifest?.algorithm!=='animal-source-skeleton-root-v3'||!Array.isArray(rootManifest.skins)||rootManifest.skins.length!==skins.length)return null;
    const parentByNode=new Map();
    nodes.forEach((node,parentIndex)=>(node.children||[]).forEach(childIndex=>parentByNode.set(childIndex,parentIndex)));
    for(let skinIndex=0;skinIndex<skins.length;skinIndex++){
