@@ -192,6 +192,8 @@ assert.ok(builder.includes('("idle", "walk", "gallop")'), "Every terrestrial spe
 assert.ok(builder.includes('def repair_terrestrial_animal_skin_roots(document: dict, label: str) -> list[dict]:') &&
   builder.includes('preserved_original_root = skin_extras.get("elsnOriginalSkeletonRoot")') &&
   builder.includes('source_root = skin.get("skeleton")') &&
+  builder.includes('if root_name != "Body":') &&
+  builder.includes('rootEntry?.rootName!==\'Body\'') &&
   builder.includes('skin["skeleton"] = root_index') &&
   builder.includes('"algorithm": "animal-source-skeleton-root-v3"') &&
   builder.includes('ASSET_CACHE_TRANSFORM_VERSION = "procedural-vertex-coat-v5-source-skeleton-root-v3"') &&
