@@ -104,7 +104,15 @@ assert.match(release, /  build:\n[\s\S]*?if: needs\.changes\.outputs\.site == 't
 assert.match(release, /Resolve the exact Playwright version for browser-cache compatibility\n        if: needs\.changes\.outputs\.game == 'true' \|\| needs\.changes\.outputs\.fauna == 'true'/, 'Browser dependencies must not be installed for documentation or Inspector-only updates.');
 assert.match(release, /  startup:\n[\s\S]*?if: needs\.changes\.outputs\.game == 'true'[\s\S]*?needs: \[build, changes\]/, 'The gameplay/offline smoke must run whenever game runtime files change.');
 assert.match(release, /  fauna:\n[\s\S]*?if: needs\.changes\.outputs\.fauna == 'true'[\s\S]*?needs: \[build, changes\]/, 'The full CPU fauna visual acceptance must run whenever fauna or packaged assets change.');
-assert.match(release, /  fauna-gpu-diagnostic:\n[\s\S]*?continue-on-error: true/, 'The GPU comparison remains available but non-blocking.');
+assert.match(release, /  fauna-gpu-diagnostic:\n[\s\S]*?name: Required GPU skinning visual acceptance[\s\S]*?needs: \[build, changes\]/,
+  'The GPU skinning visual gate must run on every fauna-changing PR or main push.');
+const gpuAcceptanceBlock=release.slice(release.indexOf('  fauna-gpu-diagnostic:'),release.indexOf('  deploy:',release.indexOf('  fauna-gpu-diagnostic:')));
+assert.ok(gpuAcceptanceBlock.includes("needs.changes.outputs.fauna == 'true'") &&
+  gpuAcceptanceBlock.includes('FAUNA_SKINNING_MODE: gpu') &&
+  !gpuAcceptanceBlock.includes('continue-on-error: true'),
+  'The actual GPU skinning run must fail the acceptance job on invalid fauna rendering.');
+assert.match(release, /needs: \[build, contracts, startup, fauna, fauna-gpu-diagnostic, changes\]/);
+assert.match(release, /needs\.fauna-gpu-diagnostic\.result == 'success' \|\| needs\.fauna-gpu-diagnostic\.result == 'skipped'/);
 
 assert.match(release, /PLAYER_TEST_URL: https:\/\/localhost:4175\//);
 assert.match(release, /PLAYER_TEST_SKIP_WARM_ONLINE_RESTART: '1'/,
