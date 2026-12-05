@@ -200,8 +200,12 @@ assert.ok(builder.includes('def repair_terrestrial_animal_skin_roots(document: d
   builder.includes('ASSET_CACHE_TRANSFORM_VERSION = "procedural-vertex-coat-v3-skeleton-root-v1"'),
   'Wildlife GLBs must be normalized to their complete AnimalArmature hierarchy and invalidate stale pre-repair cache entries.');
 assert.ok(builder.includes("el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature") &&
-  builder.includes("isValidGLB(loaded.value,kind)") &&
-  builder.includes("isValidGLB(blob,kind)") &&
+  builder.includes("async function isValidGLB(blob)") &&
+  builder.includes("return !!(await inspectGLBContainer(blob));") &&
+  builder.includes("async function isValidWildlifeGLB(blob,kind)") &&
+  builder.includes("isValidWildlifeGLB(loaded.value,kind)") &&
+  builder.includes("isValidWildlifeGLB(blob,kind)") &&
+  !builder.includes("async function isValidGLB(blob,kind)") &&
   builder.includes("rootMeta.algorithm!=='animal-armature-root-v1'") &&
   builder.includes("rootMeta.species!==expectedSpecies") &&
   builder.includes("skin.skeleton!==rootIndex") &&
