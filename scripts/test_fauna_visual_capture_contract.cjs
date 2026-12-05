@@ -179,8 +179,10 @@ assert.ok(game.includes("if(new URLSearchParams(location.search).get('test')==='
 assert.ok(game.includes('setWalking(actorId,enabled)') &&
   game.includes('probeDistances=[.35,.70,1.05,1.40,1.75,2.10]') &&
   game.includes('isSafeIslandGroundPoint(home,x,z,Infinity,1.05,.52)&&canWildlifeMove(x,z,clearance)') &&
+  game.includes('const anchors=[{x:home.x,z:home.z},{x:startX,z:startZ}]') &&
+  game.includes('const radii=[4,7,10,14,18,22,26,30,34,38,42]') &&
   game.includes('animal.wandering=true;animal.wanderTimer=120;animal.turnTimer=120'),
-  'The test-only wildlife control must choose a genuinely collision-free 2.1 m walking corridor on the animal\'s home island.');
+  'The test-only wildlife control must choose a genuinely collision-free 2.1 m walking corridor, relocating only the isolated capture actor when its spawn is enclosed.');
 assert.ok(capture.includes('const wildlifeMotionBaseline=await evaluateWithTimeout') &&
   capture.includes('const WILDLIFE_MOTION_OBSERVATION_MS = 15000') &&
   capture.includes('await page.waitForTimeout(WILDLIFE_MOTION_OBSERVATION_MS)') &&
