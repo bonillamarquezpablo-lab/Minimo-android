@@ -190,15 +190,18 @@ assert.ok(builder.includes("nativeFlightClip.goToFrame(nativeFlightClip.from+(na
   "The gull body axis must be aligned from the evaluated native Fly pose, then rejected if residual pitch is not horizontal.");
 assert.ok(builder.includes('("idle", "walk", "gallop")'), "Every terrestrial species must provide the real Idle, Walk and Gallop GLB clips.");
 assert.ok(builder.includes('def repair_terrestrial_animal_skin_roots(document: dict, label: str) -> list[dict]:') &&
-  builder.includes('preserved_original_root = skin_extras.get("elsnOriginalSkeletonRoot")') &&
-  builder.includes('source_root = skin.get("skeleton")') &&
-  builder.includes('if root_name != "Body":') &&
-  builder.includes('rootEntry?.rootName!==\'Body\'') &&
+  builder.includes('scene_roots = [') &&
+  builder.includes('if len(scene_roots) != 1:') &&
+  builder.includes('str(node.get("name") or "") == "RootNode"') &&
+  builder.includes('not near_identity(root.get("scale", [1, 1, 1]), [1, 1, 1])') &&
+  builder.includes('outside = [joint for joint in joints if not descends_from(joint, root_index)]') &&
+  builder.includes('neutral RootNode does not contain every skin joint') &&
   builder.includes('skin["skeleton"] = root_index') &&
-  builder.includes('"algorithm": "animal-source-skeleton-root-v3"') &&
-  builder.includes('ASSET_CACHE_TRANSFORM_VERSION = "procedural-vertex-coat-v5-source-skeleton-root-v3"') &&
-  builder.includes("el-sin-nombre-models-wildlife-0128ca5105-v3-source-root"),
-  'Wildlife GLBs must preserve the source-declared structural skeleton ancestor (Body), restore the saved original root from legacy processed GLBs and reject roots that do not contain every joint.');
+  builder.includes('"algorithm": "animal-neutral-scene-root-v4"') &&
+  builder.includes('ASSET_CACHE_TRANSFORM_VERSION = "procedural-vertex-coat-v6-neutral-scene-root-v4"') &&
+  builder.includes("el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root") &&
+  builder.includes("rootEntry?.rootName!=='RootNode'"),
+  'Wildlife GLBs must use the identity RootNode containing every weighted joint, and the Babylon loader must reject any different live skeleton root.');
 assert.ok(builder.includes("wildlifeAiDecisionTicks++") &&
   builder.includes("wildlifeGroundChecks++") &&
   builder.includes("wildlifeCollisionChecks++") &&
