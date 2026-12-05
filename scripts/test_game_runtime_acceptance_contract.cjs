@@ -1,6 +1,7 @@
 'use strict';
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
 
 const workflow = fs.readFileSync('.github/workflows/game-runtime-acceptance.yml', 'utf8');
 const game = fs.readFileSync('index.html', 'utf8');
@@ -10,6 +11,13 @@ const startupReadiness = fs.readFileSync('scripts/startup-readiness-core.cjs', '
 const release = fs.readFileSync('.github/workflows/deploy-pages.yml', 'utf8');
 const serviceWorker = fs.readFileSync('sw.js', 'utf8');
 const httpsServer = fs.readFileSync('scripts/start_https_static_server.py', 'utf8');
+assert.ok(serviceWorker.includes("const REQUIRED_SHELL_FILES = [") &&
+  serviceWorker.includes("const OPTIONAL_SHELL_FILES = SHELL_FILES.filter(file => !REQUIRED_SHELL_FILES.includes(file))") &&
+  serviceWorker.includes("await cache.addAll(REQUIRED_SHELL_FILES)") &&
+  serviceWorker.includes("await cache.add(file)") &&
+  serviceWorker.includes("await self.skipWaiting()"),
+  'The Service Worker must precache the required game core atomically, isolate optional entries, and activate only after required cache success.');
+
 
 assert.ok(serviceWorker.includes('"./assets/vendor/babylon.js"') &&
   serviceWorker.includes('"./assets/vendor/babylonjs.loaders.min.js"') &&
@@ -47,10 +55,13 @@ assert.match(release, /el-sin-nombre-playwright-.*needs\.build\.outputs\.playwri
 assert.match(release, /Start the built release on local HTTPS for Service Worker acceptance/);
 assert.match(release, /Verify startup, required NPCs, gameplay and offline Service Worker restart before publish/);
 assert.match(release, /node scripts\/player-startup-smoke\.mjs/);
+assert.ok(smoke.includes("const name = 'el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature';") &&
+  smoke.includes("for (const species of ['Deer.glb', 'Stag.glb', 'Wolf.glb'])"),
+  'Offline acceptance must inspect the new repaired wildlife cache and all three species.');
 assert.match(release, /Verify mobile fauna rigs on CPU skinning, animations, textures and four-view visuals before publish/);
 assert.match(release, /FAUNA_TEST_URL: https:\/\/localhost:4175\//);
 assert.match(release, /FAUNA_SKINNING_MODE: cpu/, 'Required mobile fauna acceptance must use the stable CPU skinning path.');
-assert.match(release, /Diagnostic A\/B capture with GPU skinning fallback/, 'GPU skinning remains a separate non-blocking comparison.');
+assert.match(release, /Validate GPU-skinned fauna rendering before publication/, 'The required GPU skinning gate must render the terrestrial fauna before publication.');
 assert.match(release, /node scripts\/fauna-visual-capture\.mjs/);
 assert.match(release, /Preserve fauna visual acceptance evidence/);
 assert.match(release, /artifacts\/fauna-visual-captures\//);
@@ -96,7 +107,15 @@ assert.match(release, /  build:\n[\s\S]*?if: needs\.changes\.outputs\.site == 't
 assert.match(release, /Resolve the exact Playwright version for browser-cache compatibility\n        if: needs\.changes\.outputs\.game == 'true' \|\| needs\.changes\.outputs\.fauna == 'true'/, 'Browser dependencies must not be installed for documentation or Inspector-only updates.');
 assert.match(release, /  startup:\n[\s\S]*?if: needs\.changes\.outputs\.game == 'true'[\s\S]*?needs: \[build, changes\]/, 'The gameplay/offline smoke must run whenever game runtime files change.');
 assert.match(release, /  fauna:\n[\s\S]*?if: needs\.changes\.outputs\.fauna == 'true'[\s\S]*?needs: \[build, changes\]/, 'The full CPU fauna visual acceptance must run whenever fauna or packaged assets change.');
-assert.match(release, /  fauna-gpu-diagnostic:\n[\s\S]*?continue-on-error: true/, 'The GPU comparison remains available but non-blocking.');
+assert.match(release, /  fauna-gpu-diagnostic:\n[\s\S]*?name: Required GPU skinning visual acceptance[\s\S]*?needs: \[build, changes\]/,
+  'The GPU skinning visual gate must run on every fauna-changing PR or main push.');
+const gpuAcceptanceBlock=release.slice(release.indexOf('  fauna-gpu-diagnostic:'),release.indexOf('  deploy:',release.indexOf('  fauna-gpu-diagnostic:')));
+assert.ok(gpuAcceptanceBlock.includes("needs.changes.outputs.fauna == 'true'") &&
+  gpuAcceptanceBlock.includes('FAUNA_SKINNING_MODE: gpu') &&
+  !gpuAcceptanceBlock.includes('continue-on-error: true'),
+  'The actual GPU skinning run must fail the acceptance job on invalid fauna rendering.');
+assert.match(release, /needs: \[build, contracts, startup, fauna, fauna-gpu-diagnostic, changes\]/);
+assert.match(release, /needs\.fauna-gpu-diagnostic\.result == 'success' \|\| needs\.fauna-gpu-diagnostic\.result == 'skipped'/);
 
 assert.match(release, /PLAYER_TEST_URL: https:\/\/localhost:4175\//);
 assert.match(release, /PLAYER_TEST_SKIP_WARM_ONLINE_RESTART: '1'/,
@@ -145,11 +164,11 @@ assert.ok(release.includes('fauna_diff="$(git diff --unified=0 "$base" "$HEAD_SH
 assert.ok(release.includes('updateAmbientGullFlight|gull|wildlife|fauna|deer|stag|wolf|bird'),
   'Gull, wildlife, rig and animation changes must continue to trigger full fauna visual acceptance.');
 assert.match(release, /openssl req -x509/);
-assert.match(release, /needs: \[build, contracts, startup, fauna, changes\]/, 'Pages must wait for the build, source contracts, scope detection and applicable acceptance gates.');
+assert.match(release, /needs: \[build, contracts, startup, fauna, fauna-gpu-diagnostic, changes\]/, 'Pages must wait for the build, source contracts, scope detection, CPU fauna acceptance and GPU skinning acceptance.');
 assert.match(release, /needs\.startup\.result == 'success' \|\| needs\.startup\.result == 'skipped'/, 'A skipped startup gate is accepted only when no game runtime files changed.');
 assert.match(release, /needs\.fauna\.result == 'success' \|\| needs\.fauna\.result == 'skipped'/, 'A skipped fauna gate is accepted only when no fauna or packaged asset files changed.');
 assert.match(release, /github\.event_name != 'pull_request' &&\s+github\.ref == 'refs\/heads\/main' &&\s+needs\.changes\.outputs\.site == 'true'/, 'Production Pages can deploy only from main when published site files changed.');
-assert.match(release, /  deploy:[\s\S]*?needs: \[build, contracts, startup, fauna, changes\]/, 'Public Pages deployment must be gated by the build, all source contracts, scope detection and every applicable acceptance job.');
+assert.ok(release.includes('needs: [build, contracts, startup, fauna, fauna-gpu-diagnostic, changes]'), 'Public Pages deployment must be gated by the build, all source contracts, scope detection, CPU fauna and GPU skinning acceptance.');
 assert.match(release, /cancel-in-progress: false/, 'A newer non-release main push must not cancel an in-progress release acceptance run.');
 assert.match(release, /Preserve runtime acceptance evidence/);
 assert.doesNotMatch(release, /force: true|git push origin main/i);
@@ -273,4 +292,6 @@ assert.match(smoke, /automatedVisualAcceptance: false/,
   'Visible NPC dialogue acceptance must remain with the player.'); 
 assert.doesNotMatch(smoke, /npcDialogueApproach|npcDialogueVisibilityWait|__ELSN_NPC_DIALOGUE_SMOKE_RESTORE__/,
   'Startup CI must not teleport the player or approve NPC dialogue visibility.');
+execFileSync(process.execPath, ['scripts/test_sw_install_resilience.cjs'], { stdio: 'inherit' });
+execFileSync(process.execPath, ['scripts/test_wildlife_rig_contract.cjs'], { stdio: 'inherit' });
 console.log('Game runtime and offline Service Worker acceptance contract: PASS');

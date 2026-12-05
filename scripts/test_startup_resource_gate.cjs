@@ -12,6 +12,7 @@ assert.ok(fs.existsSync(swPath), 'dist/sw.js is missing');
 
 const indexDocument = fs.readFileSync(indexPath, 'utf8');
 const sw = fs.readFileSync(swPath, 'utf8');
+const startupSmoke = fs.readFileSync(path.resolve('scripts/player-startup-smoke.mjs'), 'utf8');
 const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
 const assetPaths = new Set((manifest.assets || []).map(asset => asset.path));
 const runtimeAsset = [...assetPaths].find(asset => /^assets\/runtime\/el-sin-nombre-runtime-0\.6\.\d+\.js$/.test(asset));
@@ -42,8 +43,11 @@ assert.ok(html.includes("const WILDLIFE_ASSET_ROOT=new URL('./assets/models/wild
   'Wildlife must be loaded from the same-origin package.');
 assert.ok(!html.includes('https://raw.githubusercontent.com/nishit47/Blender-Pre-vis-Pipeline'),
   'The player must not fetch animal GLBs from GitHub Raw during startup.');
-assert.ok(html.includes('const WILDLIFE_MODEL_CACHE=\'el-sin-nombre-models-wildlife-0128ca51-v1\';'),
+assert.ok(html.includes('const WILDLIFE_MODEL_CACHE=\'el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature\';'),
   'The wildlife GLBs need a persistent Cache API bucket.');
+assert.ok(startupSmoke.includes("const name = 'el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature';") &&
+  startupSmoke.includes("for (const species of ['Deer.glb', 'Stag.glb', 'Wolf.glb'])"),
+  'The startup acceptance smoke must inspect the same repaired wildlife cache used by the runtime.');
 assert.ok(html.includes("wildlifeCacheOperation") &&
   html.includes("Math.max(500,timeoutMs)") &&
   html.includes("Promise.race([pending,timeout])") &&
@@ -144,7 +148,7 @@ assert.ok(html.includes('decodedToAudioBuffer:false'),
 assert.ok(html.indexOf('await loadWildlifeModels();') < html.indexOf('startupAssetsReady=true;') &&
   html.indexOf('await loadRiggedCoastalGulls();') < html.indexOf('startupAssetsReady=true;'),
   'All wildlife imports must finish before the world-ready flag is set.');
-assert.ok(sw.includes('const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca51-v1";'));
+assert.ok(sw.includes('const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature";'));
 assert.ok(sw.includes('WILDLIFE_MODEL_CACHE].includes(key)'),
   'Service Worker activation must preserve the persistent wildlife model cache.');
 assert.ok(html.includes("id:'thirteen-island-coasts'") &&

@@ -58,11 +58,14 @@ assert.ok(html.includes('function skinnedVertexWorldBounds(mesh)') &&
   html.includes('mesh.setPositionsForCPUSkinning()') &&
   html.includes('skeleton.getTransformMatrices(mesh)'),
   'Production fauna bounds must use Babylon\'s original CPU-skinning source positions before applying current bone matrices.');
+const wildlifeImporter=html.slice(html.indexOf(' async function instantiateWildlifeAnimal('),html.indexOf(' let wildlifeModelsLoadPromise=null;'));
 assert.ok(html.includes('function normalizeActorScaleFromWorldBounds(actor,meshes,expectedHeight)') &&
   html.includes('const correction=expectedHeight/measured;') &&
   html.includes('actor.scaling.scaleInPlace(correction)') &&
-  html.includes('const fitted=normalizeActorScaleFromWorldBounds(actor,meshes,expectedHeight)'),
-  'The final physical deer scale must be corrected from measured world bounds after the GLB roots are attached.');
+  (wildlifeImporter.match(/boundsForMeshes\(meshes\)/g)||[]).length===1 &&
+  wildlifeImporter.includes('const scale=expectedHeight/sourceBounds.height') &&
+  wildlifeImporter.includes('const groundOffset=-sourceBounds.min.y*scale+.015'),
+  'Wildlife scale and ground placement must use one validated rig-bounds scan, without repeated full-mesh CPU measurements.');
 const boundsStart=html.indexOf(' function normalizeActorScaleFromWorldBounds(actor,meshes,expectedHeight){');
 const boundsEnd=html.indexOf('function makeHeldEnemySword',boundsStart);
 assert.ok(boundsStart>=0&&boundsEnd>boundsStart,'Production wildlife bounds functions must be available for deterministic scale regression.');
@@ -150,9 +153,11 @@ assert.ok(html.includes('for(let parent=mesh&&mesh.parent;parent;parent=parent.p
 assert.ok(!html.slice(boundsStart,boundsEnd).includes('mesh.refreshBoundingInfo(true)'),
   'The wildlife bounds helper must not reapply CPU skeletal deformation.');
 assert.ok(html.includes("root.setParent(actor,true,true)") &&
-  html.includes("heightError>heightTolerance") &&
-  html.includes("renderedDimensions:{width:Number(finalBounds.width.toFixed(3))"),
-  'Wildlife import must preserve GLB root world transforms and reject final bodies that miss their configured physical height.');
+  (wildlifeImporter.match(/boundsForMeshes\(meshes\)/g)||[]).length===1 &&
+  wildlifeImporter.includes("const scale=expectedHeight/sourceBounds.height") &&
+  wildlifeImporter.includes("const groundOffset=-sourceBounds.min.y*scale+.015") &&
+  wildlifeImporter.includes("renderedDimensions:{width:Number(finalBounds.width.toFixed(3))"),
+  'Wildlife import must preserve the GLB hierarchy and derive biological scale and ground placement from one measured rig envelope.');
 for(const marker of ['wildlife-species-missing','wildlife-animation-not-playing','wildlife-animation-clips-missing','wildlife-textures-not-ready'])assert.ok(worldInspectionCore.includes(marker),'Wildlife analysis is missing '+marker);
 assert.match(html,/const animalCount=isPerformanceMode\?0:\(idx===0\?3:0\);/);
 assert.ok(builder.includes('wildlife_spawn_count_marker = "const animalCount=isPerformanceMode?0:(idx===0?3:0);"') &&
@@ -182,7 +187,7 @@ assert.ok(builder.includes("fauna:{required:true,state:window.__elSinNombreBackg
 assert.ok(builder.includes("const softwareSkinningRenderer=/SwiftShader|llvmpipe|software/i.test(graphicsRenderer)") && builder.includes("const forceCpuSkinning=window.__ELSN_FORCE_CPU_SKINNING__===true,forceGpuSkinning=window.__ELSN_FORCE_GPU_SKINNING__===true") && builder.includes("if(forceCpuSkinning&&forceGpuSkinning)throw new Error") && builder.includes("const useCpuSkinning=forceCpuSkinning") && builder.includes("mesh.computeBonesUsingShaders=!useCpuSkinning") && builder.includes("mesh.alwaysSelectAsActiveMesh=true") && builder.includes("skeleton.prepare()"), "GPU skinning is the runtime default on every renderer; CPU skinning is opt-in diagnostics only. Mutually exclusive CPU/GPU overrides exist and skinned meshes avoid stale-bounds frustum culling.");
 assert.ok(builder.includes("const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&softwareSkinningRenderer)") && !builder.includes("const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&(isTouchDevice||softwareSkinningRenderer))"), "Hardware mobile devices must use GPU skinning by default; CPU skinning remains an explicit diagnostic override and a software-renderer fallback only.");
 assert.ok(builder.includes('wildlife_clearance_marker =') && builder.includes('naturalShrubs.some(b=>Math.hypot(x-b.x,z-b.z)<(b.radius||.9)+3.0)') && builder.includes('rocks.some(r=>Math.hypot(x-r.x,z-r.z)<(r.radius||.8)+2.2)'), 'Animal spawn points must not be hidden inside broadleaf shrubs or resource rocks.');
-assert.ok(html.includes("meshes.forEach(mesh=>{mesh.isPickable=false;mesh.receiveShadows=true;mesh.alwaysSelectAsActiveMesh=!!(mesh.skeleton||Number(mesh.numBoneInfluencers)>0);});") && !html.includes("meshes.forEach(mesh=>{mesh.isPickable=false;mesh.receiveShadows=true;mesh.alwaysSelectAsActiveMesh=false;});"), "The final fauna mesh setup must preserve alwaysSelectAsActiveMesh for every skinned mesh so animated bodies cannot disappear behind bind-pose bounding boxes.");
+assert.ok(wildlifeImporter.includes("mesh.alwaysSelectAsActiveMesh=!!(mesh.skeleton||Number(mesh.numBoneInfluencers)>0);"), "The final fauna mesh setup must preserve alwaysSelectAsActiveMesh for every skinned mesh so animated bodies cannot disappear behind bind-pose bounding boxes.");
 assert.ok(builder.includes("clips.walk===clips.idle||clips.run===clips.walk||clips.run===clips.idle"), "Animals must not silently substitute idle for walking or walking for galloping.");
 assert.ok(builder.includes("nativeFlightClip.goToFrame(nativeFlightClip.from+(nativeFlightClip.to-nativeFlightClip.from)*.5)") &&
   builder.includes("alignment:{source:'native-Fly-midpoint'") &&
@@ -194,6 +199,20 @@ assert.ok(builder.includes('def repair_terrestrial_animal_skin_roots(document: d
   builder.includes('"algorithm": "animal-armature-root-v1"') &&
   builder.includes('ASSET_CACHE_TRANSFORM_VERSION = "procedural-vertex-coat-v3-skeleton-root-v1"'),
   'Wildlife GLBs must be normalized to their complete AnimalArmature hierarchy and invalidate stale pre-repair cache entries.');
+assert.ok(builder.includes("el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature") &&
+  builder.includes("async function isValidGLB(blob)") &&
+  builder.includes("return !!(await inspectGLBContainer(blob));") &&
+  builder.includes("async function isValidWildlifeGLB(blob,kind)") &&
+  builder.includes("isValidWildlifeGLB(loaded.value,kind)") &&
+  builder.includes("isValidWildlifeGLB(blob,kind)") &&
+  !builder.includes("async function isValidGLB(blob,kind)") &&
+  builder.includes("rootMeta.algorithm!=='animal-armature-root-v1'") &&
+  builder.includes("rootMeta.species!==expectedSpecies") &&
+  builder.includes("skin.skeleton!==rootIndex") &&
+  builder.includes("repair.algorithm!=='animal-armature-root-v1'") &&
+  builder.includes("coat.algorithm!=='procedural-vertex-coat-v3-skeleton-root-v1'") &&
+  builder.includes("coatCoverage<.90"),
+  'The persistent fauna cache must reject stale original GLBs, wrong species, incorrect skeleton roots, missing coat bake and incomplete skinned vertex coverage.');
 assert.ok(fs.readFileSync('scripts/fauna-visual-capture.mjs','utf8').includes("typeof mesh.setPositionsForCPUSkinning==='function'") && fs.readFileSync('scripts/fauna-visual-capture.mjs','utf8').includes('weightSum') && fs.readFileSync('scripts/fauna-visual-capture.mjs','utf8').includes('Math.abs(weightSum-1)>.015'),
   'The fauna capture diagnostic must use original vertices and reject missing/non-normalized skin weights.');
 assert.ok(worldInspection.includes('weightSum') && worldInspection.includes('Math.abs(weightSum - 1) > 0.015'),

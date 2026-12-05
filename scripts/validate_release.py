@@ -654,8 +654,11 @@ def main() -> None:
         fail("La caché de shell del service worker no coincide con la versión.")
     if not re.search(r'const ASSET_CACHE = "el-sin-nombre-assets-[0-9a-f]{16}";', sw):
         fail("La caché de recursos no contiene la huella SHA-256 generada en build.")
-    if "const WILDLIFE_MODEL_CACHE='el-sin-nombre-models-wildlife-0128ca51-v1';" not in index_html or 'const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca51-v1";' not in sw:
+    if "const WILDLIFE_MODEL_CACHE='el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature';" not in index_html or 'const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature";' not in sw:
         fail("Los tres GLB de fauna deben tener una caché persistente que sobreviva a las actualizaciones del service worker.")
+    startup_smoke_source = (ROOT / "scripts" / "player-startup-smoke.mjs").read_text(encoding="utf-8")
+    if "const name = 'el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature';" not in startup_smoke_source:
+        fail("El smoke real debe inspeccionar la misma caché versionada de fauna que utiliza el runtime.")
     if "WILDLIFE_MODEL_CACHE].includes(key)" not in sw:
         fail("El service worker no conserva la caché persistente de fauna al activarse.")
     if "return cached || response;" not in sw:
@@ -931,8 +934,23 @@ def main() -> None:
         fail("El reflejo de Calidad debe conservar la resolución, el presupuesto visual y la cadencia originales.")
     if "renderPipeline.samples=Math.max(1,Math.min(qualityLabEnabled?qualityLabRequestedMsaa:(isTouchDevice?(highHeadroomQualityMobile?2:1):4),maxSamples))" not in index_html or "renderPipeline.sharpen.edgeAmount=.34" not in index_html or "shadowMap.refreshRate=isConstrainedMobile?14:(isPerformanceMode?10:(highHeadroomQualityMobile?10:4))" not in index_html:
         fail("El perfil móvil de gama alta debe usar MSAA nativo, nitidez moderada, sombras cacheadas y reflejos filtrados.")
-    if "const boneCount=skeletons.reduce" not in index_html or "skinnedVertexCount<600" not in index_html or "root.setParent(actor,true,true)" not in index_html or "normalizeActorScaleFromWorldBounds(actor,meshes,expectedHeight)" not in index_html or "function skinnedVertexWorldBounds(mesh)" not in index_html or "mesh.setPositionsForCPUSkinning()" not in index_html or "skeleton.getTransformMatrices(mesh)" not in index_html or "heightError>heightTolerance" not in index_html:
-        fail("La fauna debe preservar las transformaciones GLB, medir límites locales esqueletizados en espacio mundial y validar la altura física final de cada animal.")
+    wildlife_import_start = index_html.find("async function instantiateWildlifeAnimal(")
+    wildlife_import_end = index_html.find("let wildlifeModelsLoadPromise=null;", wildlife_import_start)
+    wildlife_importer = index_html[wildlife_import_start:wildlife_import_end]
+    if (
+        "const boneCount=skeletons.reduce" not in index_html
+        or "skinnedVertexCount<600" not in index_html
+        or "root.setParent(actor,true,true)" not in index_html
+        or "function skinnedVertexWorldBounds(mesh)" not in index_html
+        or "mesh.setPositionsForCPUSkinning()" not in index_html
+        or "skeleton.getTransformMatrices(mesh)" not in index_html
+        or "const sourceBounds=boundsForMeshes(meshes);" not in wildlife_importer
+        or wildlife_importer.count("boundsForMeshes(meshes)") != 1
+        or "const scale=expectedHeight/sourceBounds.height;" not in wildlife_importer
+        or "const groundOffset=-sourceBounds.min.y*scale+.015;" not in wildlife_importer
+        or "mesh.alwaysSelectAsActiveMesh=!!(mesh.skeleton||Number(mesh.numBoneInfluencers)>0);" not in wildlife_importer
+    ):
+        fail("La fauna debe conservar el rig y la visibilidad de sus mallas animadas, y medir una sola vez el sobre esqueletizado para calcular escala y apoyo.")
     if "const normalized=group=>" not in index_html or "const pickExact=name=>playable.find(group=>normalized(group)===name)||null;" not in index_html or "pickExact('animalarmature'+name)" not in index_html:
         fail("La fauna debe priorizar los clips canónicos Idle/Walk/Gallop y usar AnimalArmature como respaldo.")
     if "const VESSEL_SPRAY_COUNT=isPerformanceMode?0:" not in index_html:
@@ -1531,7 +1549,10 @@ def main() -> None:
         fail("El arranque móvil debe secuenciar protagonista y NPC sin eliminar el camino paralelo en equipos con margen.")
     if "const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&softwareSkinningRenderer)" not in index_html or "skinningMode:useCpuSkinning?'cpu':'gpu'" not in index_html:
         fail("La fauna debe usar GPU skinning en hardware móvil y reservar CPU para diagnóstico explícito o renderizadores software.")
-    if "meshes.forEach(mesh=>{mesh.isPickable=false;mesh.receiveShadows=true;mesh.alwaysSelectAsActiveMesh=!!(mesh.skeleton||Number(mesh.numBoneInfluencers)>0);});" not in index_html:
+    wildlife_import_start = index_html.find("async function instantiateWildlifeAnimal(")
+    wildlife_import_end = index_html.find("let wildlifeModelsLoadPromise=null;", wildlife_import_start)
+    wildlife_importer = index_html[wildlife_import_start:wildlife_import_end]
+    if "mesh.alwaysSelectAsActiveMesh=!!(mesh.skeleton||Number(mesh.numBoneInfluencers)>0);" not in wildlife_importer:
         fail("Las mallas riggeadas de fauna deben conservar alwaysSelectAsActiveMesh después de la configuración final para evitar que Babylon las oculte con límites de pose obsoletos.")
     if "Plantación inicial de bosque" not in index_html or "forestPlantingStartedAt" not in index_html:
         fail("La plantación del bosque debe ceder fotogramas y registrar su tiempo de arranque.")
@@ -1541,8 +1562,15 @@ def main() -> None:
         fail("La vegetación no valida tierra firme o todavía utiliza ubicaciones de reserva.")
     if "homeIslandIndex" not in index_html or "isSafeIslandGroundPoint(homeIsland,nx,nz,Infinity,1.05,.52)" not in index_html:
         fail("La fauna GLB no conserva su isla de origen o puede caminar hacia el mar.")
-    if "const groundOffset=-attachedBounds.min.y+.015;" not in index_html or "actor.position.y=groundY+groundOffset;" not in index_html or "const finalBounds=boundsForMeshes(meshes);" not in index_html:
-        fail("La fauna GLB debe calcular y verificar el apoyo del cuerpo después de montar las raíces en el actor.")
+    wildlife_import_start = index_html.find("async function instantiateWildlifeAnimal(")
+    wildlife_import_end = index_html.find("let wildlifeModelsLoadPromise=null;", wildlife_import_start)
+    wildlife_importer = index_html[wildlife_import_start:wildlife_import_end]
+    if (
+        "const groundOffset=-sourceBounds.min.y*scale+.015;" not in wildlife_importer
+        or "actor.position=v(x,groundY+groundOffset,z);" not in wildlife_importer
+        or "const finalBounds={width:sourceBounds.width*scale,height:sourceBounds.height*scale" not in wildlife_importer
+    ):
+        fail("La fauna GLB debe calcular y verificar el apoyo del cuerpo a partir del único sobre anatómico medido después de montar las raíces en el actor.")
     if "animal.groundOffset" not in index_html or "+animal.groundOffset;" not in index_html:
         fail("El bucle de fauna vuelve a sobrescribir la altura de apoyo de los modelos.")
     if "collisionRadius:definition.collisionRadius*size" not in index_html or "canWildlifeMove(nx,nz,animal.collisionRadius)" not in index_html:

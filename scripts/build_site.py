@@ -1802,7 +1802,7 @@ function setLoadingProgress(value,label){
     # Persist the three pinned animal GLBs independently of the Service Worker
     # control state on the very first visit. A later SW release preserves this bucket.
     wildlife_loader_marker = " async function downloadWildlifeBlob(kind){"
-    wildlife_cache_code = """ const WILDLIFE_MODEL_CACHE='el-sin-nombre-models-wildlife-0128ca51-v1';
+    wildlife_cache_code = """ const WILDLIFE_MODEL_CACHE='el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature';
  const wildlifeStartupTrace={kind:null,stage:'idle',startedAt:0,updatedAt:0,lastError:null,history:[]};
  window.__ELSN_WILDLIFE_STARTUP_TRACE__=wildlifeStartupTrace;
  function markWildlifeStartupTrace(kind,stage,detail=null){
@@ -1838,7 +1838,7 @@ function setLoadingProgress(value,label){
    if(!matched.ok||!matched.value)return null;
    const loaded=await wildlifeCacheOperation(kind,'cache-blob-read',()=>matched.value.blob(),2500);
    if(!loaded.ok||!loaded.value)return null;
-   const validated=await wildlifeCacheOperation(kind,'cache-glb-validation',()=>isValidGLB(loaded.value),2500);
+   const validated=await wildlifeCacheOperation(kind,'cache-glb-validation',()=>isValidWildlifeGLB(loaded.value,kind),2500);
    if(validated.ok&&validated.value){markWildlifeStartupTrace(kind,'cache-hit',{bytes:loaded.value.size});return loaded.value;}
    if(!validated.ok)return null;
    await wildlifeCacheOperation(kind,'cache-delete-invalid',()=>opened.value.delete(url),750);
@@ -1894,7 +1894,7 @@ function setLoadingProgress(value,label){
     html = html.replace(wildlife_download_head, wildlife_download_cached, 1)
 
     wildlife_blob_ready = "   if(!await isValidGLB(blob))throw new Error(kind+': archivo GLB no válido.');\n   return blob;"
-    wildlife_blob_persist = "   markWildlifeStartupTrace(kind,'glb-validation');if(!await isValidGLB(blob))throw new Error(kind+': archivo GLB no válido.');\n   markWildlifeStartupTrace(kind,'cache-persist');await saveWildlifeModelCache(kind,blob);\n   markWildlifeStartupTrace(kind,'blob-ready',{bytes:blob.size});return blob;"
+    wildlife_blob_persist = "   markWildlifeStartupTrace(kind,'glb-validation');if(!await isValidWildlifeGLB(blob,kind))throw new Error(kind+': archivo GLB no válido o rig sin reparar.');\n   markWildlifeStartupTrace(kind,'cache-persist');await saveWildlifeModelCache(kind,blob);\n   markWildlifeStartupTrace(kind,'blob-ready',{bytes:blob.size});return blob;"
     if html.count(wildlife_blob_ready) != 1:
         raise SystemExit("No se encontró el punto único para persistir cada GLB de fauna validado.")
     html = html.replace(wildlife_blob_ready, wildlife_blob_persist, 1)
@@ -1961,12 +1961,71 @@ function setLoadingProgress(value,label){
    return {json,binBytes};
   }catch(_){return null;}
  }
+ // Generic GLB validation is shared by the protagonist, NPCs, birds and wildlife.
+ // Species-specific rig/coat checks must never reject a valid non-wildlife model.
  async function isValidGLB(blob){
+  return !!(await inspectGLBContainer(blob));
+ }
+ async function isValidWildlifeGLB(blob,kind){
   const record=await inspectGLBContainer(blob);
   if(!record)return false;
-  const json=record.json||{},skins=json.skins||[],animations=json.animations||[],nodes=json.nodes||[];
-  return skins.some(skin=>Array.isArray(skin.joints)&&skin.joints.length>=12)&&
-   animations.some(animation=>Array.isArray(animation.channels)&&animation.channels.length>0&&Array.isArray(animation.samplers)&&animation.samplers.length>0)&&
+  const json=record.json||{},skins=json.skins||[],animations=json.animations||[],nodes=json.nodes||[],meshes=json.meshes||[],accessors=json.accessors||[];
+  const expectedSpecies=String(kind||'').toLowerCase();
+  if(!['deer','stag','wolf'].includes(expectedSpecies))return false;
+
+  // A previous Cache API bucket could contain the original, syntactically valid
+  // Quaternius GLB whose skin.skeleton points at Body instead of the full
+  // AnimalArmature ancestor. Babylon accepts that file but deforms its body into
+  // a fragmented/X-shaped pose. Only accept this build's repaired and coat-baked GLB.
+  const rootMeta=(json.extras||{}).elsnAnimalSkinRoot||{};
+  const rootIndex=Number(rootMeta.rootNode);
+  if(rootMeta.algorithm!=='animal-armature-root-v1'||rootMeta.species!==expectedSpecies||
+     !Number.isInteger(rootIndex)||rootIndex<0||rootIndex>=nodes.length||
+     String(nodes[rootIndex]?.name||'')!=='AnimalArmature'||rootMeta.rootName!=='AnimalArmature')return false;
+
+  const parents=new Int32Array(nodes.length);parents.fill(-1);
+  for(let parentIndex=0;parentIndex<nodes.length;parentIndex++){
+   for(const childValue of nodes[parentIndex]?.children||[]){
+    const child=Number(childValue);
+    if(!Number.isInteger(child)||child<0||child>=nodes.length||child===parentIndex||parents[child]!==-1)return false;
+    parents[child]=parentIndex;
+   }
+  }
+  const descendsFromRoot=jointIndex=>{
+   let cursor=jointIndex;const visited=new Set();
+   while(Number.isInteger(cursor)&&cursor>=0&&cursor<nodes.length&&!visited.has(cursor)){
+    if(cursor===rootIndex)return true;
+    visited.add(cursor);cursor=parents[cursor];
+   }
+   return false;
+  };
+  if(!skins.length||skins.some(skin=>{
+   const repair=(skin.extras||{}).elsnSkeletonRootRepair||{};
+   return skin.skeleton!==rootIndex||!Array.isArray(skin.joints)||skin.joints.length<12||
+    repair.algorithm!=='animal-armature-root-v1'||repair.rootNode!==rootIndex||repair.rootName!=='AnimalArmature'||
+    skin.joints.some(joint=>!Number.isInteger(joint)||joint<0||joint>=nodes.length||!descendsFromRoot(joint));
+  }))return false;
+
+  let skinnedVertexCount=0,hasSkinnedPrimitive=false;
+  for(const mesh of meshes)for(const primitive of mesh.primitives||[]){
+   const attrs=primitive.attributes||{};
+   if(attrs.JOINTS_0===undefined||attrs.WEIGHTS_0===undefined)continue;
+   const positionAccessor=accessors[attrs.POSITION],jointAccessor=accessors[attrs.JOINTS_0],weightAccessor=accessors[attrs.WEIGHTS_0];
+   if(!positionAccessor||!jointAccessor||!weightAccessor||
+      positionAccessor.type!=='VEC3'||jointAccessor.type!=='VEC4'||weightAccessor.type!=='VEC4'||
+      positionAccessor.count!==jointAccessor.count||positionAccessor.count!==weightAccessor.count)return false;
+   skinnedVertexCount+=Number(positionAccessor.count)||0;hasSkinnedPrimitive=true;
+  }
+  const coat=(json.extras||{}).elsnAnimalCoat||{};
+  const coatCoverage=Number(coat.vertices)/Math.max(1,skinnedVertexCount);
+  if(!hasSkinnedPrimitive||skinnedVertexCount<600||coat.algorithm!=='procedural-vertex-coat-v3-skeleton-root-v1'||
+     coat.species!==expectedSpecies||Number(coat.skinnedVertices)!==skinnedVertexCount||
+     !Number.isFinite(coatCoverage)||coatCoverage<.90||!Number.isFinite(Number(coat.coverage))||Number(coat.coverage)<.90)return false;
+
+  const normalizedNames=animations.map(animation=>String(animation.name||'').toLowerCase().replace(/[^a-z0-9]/g,''));
+  const hasClip=clip=>normalizedNames.some(name=>name===clip||name.endsWith(clip));
+  return animations.some(animation=>Array.isArray(animation.channels)&&animation.channels.length>0&&Array.isArray(animation.samplers)&&animation.samplers.length>0)&&
+   hasClip('idle')&&hasClip('walk')&&hasClip('gallop')&&
    nodes.some(node=>Number.isInteger(node.mesh)&&Number.isInteger(node.skin));
  }
  async function waitForAnimalTextures(meshes,kind,timeoutMs=30000){
@@ -2332,7 +2391,8 @@ function wildlifeUpdatePerfSnapshot(){
  const values=[];for(let i=0;i<wildlifeUpdatePerfCount;i++)values.push(wildlifeUpdatePerfSamples[i]);values.sort((a,b)=>a-b);
  const at=p=>values.length?Number(values[Math.min(values.length-1,Math.floor((values.length-1)*p))].toFixed(3)):null;
  const byKind={deer:0,stag:0,wolf:0};for(const animal of ambientFauna)if(byKind[animal.kind]!==undefined)byKind[animal.kind]++;
- return {samples:wildlifeUpdatePerfCount,ticks:wildlifeUpdatePerfTicks,lastMs:wildlifeUpdatePerfLastMs,p50Ms:at(.50),p95Ms:at(.95),p99Ms:at(.99),maxMs:Number(wildlifeUpdatePerfMaxMs.toFixed(3)),requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length,byKind,readiness:wildlifeReadinessRecords.slice(),complete:ambientFauna.length===wildlifeSpawnSpecs.length};
+ const rigs=ambientFauna.map(animal=>({id:String(animal.root&&animal.root.name||''),kind:animal.kind,skinningMode:animal.skinningMode||'unknown',meshCount:animal.meshCount,skinnedVertices:animal.skinnedVertexCount,bones:animal.skeletonBoneCount,activeAnimation:animal.activeMode||'idle',playingGroups:(animal.groups||[]).filter(group=>group&&group.isPlaying).length}));
+ return {samples:wildlifeUpdatePerfCount,ticks:wildlifeUpdatePerfTicks,lastMs:wildlifeUpdatePerfLastMs,p50Ms:at(.50),p95Ms:at(.95),p99Ms:at(.99),maxMs:Number(wildlifeUpdatePerfMaxMs.toFixed(3)),requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length,byKind,rigs,readiness:wildlifeReadinessRecords.slice(),complete:ambientFauna.length===wildlifeSpawnSpecs.length};
 }
 window.__ELSN_WILDLIFE_DIAGNOSTICS__=Object.freeze({getSnapshot:wildlifeUpdatePerfSnapshot});
 function updateWildlife(dt){

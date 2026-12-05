@@ -488,12 +488,11 @@ jobs:
 
 
   fauna-gpu-diagnostic:
-    name: Optional GPU skinning comparison captures
-    if: github.event_name == 'workflow_dispatch' && inputs.run_gpu_diagnostics == true
-    needs: [build]
+    name: Required GPU skinning visual acceptance
+    if: (github.event_name == 'workflow_dispatch' && inputs.run_gpu_diagnostics == true) || ((github.event_name == 'pull_request' || github.event_name == 'push') && needs.changes.outputs.fauna == 'true')
+    needs: [build, changes]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    continue-on-error: true
     steps:
       - name: Checkout exact release candidate for GPU diagnostics
         uses: actions/checkout@v4
@@ -539,9 +538,8 @@ jobs:
           done
           cat artifacts/fauna-visual-captures-gpu/https-server.log
           exit 1
-      - name: Diagnostic A/B capture with GPU skinning fallback (non-release acceptance)
+      - name: Validate GPU-skinned fauna rendering before publication
         if: always() && steps.playwright_install.outcome == 'success'
-        continue-on-error: true
         timeout-minutes: 18
         env:
           FAUNA_TEST_URL: https://localhost:4175/
@@ -576,13 +574,14 @@ jobs:
       needs.contracts.result == 'success' &&
       needs.changes.result == 'success' &&
       (needs.startup.result == 'success' || needs.startup.result == 'skipped') &&
-      (needs.fauna.result == 'success' || needs.fauna.result == 'skipped')
+      (needs.fauna.result == 'success' || needs.fauna.result == 'skipped') &&
+      (needs.fauna-gpu-diagnostic.result == 'success' || needs.fauna-gpu-diagnostic.result == 'skipped')
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    needs: [build, contracts, startup, fauna, changes]
+    needs: [build, contracts, startup, fauna, fauna-gpu-diagnostic, changes]
     permissions:
       contents: read
       pages: write

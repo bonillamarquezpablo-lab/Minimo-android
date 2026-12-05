@@ -20,7 +20,7 @@ assert.ok(runner.includes('scripts/fauna-visual-capture.mjs'));
 assert.ok(runner.includes('scripts/create_fauna_contact_sheet.py'));
 assert.ok(runner.includes('results:{player,texture,grounding,coastal,custom,fauna,beforeAfter}'));
 const primaryFaunaStart=releaseWorkflow.indexOf('- name: Verify mobile fauna rigs on CPU skinning, animations, textures and four-view visuals before publish');
-const primaryFaunaEnd=releaseWorkflow.indexOf('- name: Diagnostic A/B capture with GPU skinning fallback',primaryFaunaStart);
+const primaryFaunaEnd=releaseWorkflow.indexOf('- name: Validate GPU-skinned fauna rendering before publication',primaryFaunaStart);
 assert.ok(primaryFaunaStart>=0&&primaryFaunaEnd>primaryFaunaStart&&releaseWorkflow.slice(primaryFaunaStart,primaryFaunaEnd).includes('FAUNA_SKINNING_MODE: cpu')&&releaseWorkflow.slice(primaryFaunaStart,primaryFaunaEnd).includes('timeout-minutes: 25') && releaseWorkflow.slice(primaryFaunaStart,primaryFaunaEnd).includes('python scripts/create_fauna_contact_sheet.py'),
   'Release acceptance must validate all fauna using the stable CPU skinning path with enough time for the full four-view capture.');
 assert.ok(releaseWorkflow.includes('timeout-minutes: 30') && releaseWorkflow.includes('# The capture script has a 22-minute global deadline and per-evaluation watchdogs.'),
@@ -55,11 +55,14 @@ assert.ok(capture.includes('const rearBirdView=isBird&&angleDegrees===180;') &&
   capture.includes('rearBirdView?Math.max(.56,height*.85):Math.max(.35,height*.36)') &&
   capture.includes('rasterFillRatio>=.015'),
   'La vista trasera de la gaviota debe mejorar su ángulo anatómico sin relajar el umbral de silueta.');
-const cpuDiagnosticStart=releaseWorkflow.indexOf('- name: Diagnostic A/B capture with GPU skinning fallback');
+const cpuDiagnosticStart=releaseWorkflow.indexOf('- name: Validate GPU-skinned fauna rendering before publication');
 const cpuDiagnosticEnd=releaseWorkflow.indexOf('- name: Preserve GPU skinning fallback diagnostic evidence',cpuDiagnosticStart);
 assert.ok(releaseWorkflow.includes("id: playwright_install"), 'Playwright installation must be identifiable before optional diagnostic captures.');
-assert.ok(cpuDiagnosticStart>=0&&cpuDiagnosticEnd>cpuDiagnosticStart&&releaseWorkflow.slice(cpuDiagnosticStart,cpuDiagnosticEnd).includes('FAUNA_SKINNING_MODE: gpu')&&releaseWorkflow.slice(cpuDiagnosticStart,cpuDiagnosticEnd).includes("if: always() && steps.playwright_install.outcome == 'success'"),
-  'The GPU path must remain separately measured as a non-blocking A/B diagnostic; it must not be confused with the required mobile CPU path.');
+assert.ok(cpuDiagnosticStart>=0&&cpuDiagnosticEnd>cpuDiagnosticStart&&releaseWorkflow.slice(cpuDiagnosticStart,cpuDiagnosticEnd).includes('FAUNA_SKINNING_MODE: gpu')&&releaseWorkflow.slice(cpuDiagnosticStart,cpuDiagnosticEnd).includes("if: always() && steps.playwright_install.outcome == 'success'")&&!releaseWorkflow.slice(cpuDiagnosticStart,cpuDiagnosticEnd).includes('continue-on-error: true'),
+  'GPU skinning must be visually validated as a required release gate, not a non-blocking optional comparison.');
+assert.ok(capture.includes("code:animal.role==='ambient-bird'?'gull-skinning-mode-mismatch':'terrestrial-skinning-mode-mismatch'") &&
+  capture.includes("manifest.failures.push({") && capture.includes('const wrongSkinningMeshes=(animal.meshes||[])'),
+  'Both terrestrial animals and gulls must fail visual acceptance when the actual mesh skinning mode differs from the requested CPU/GPU path.');
 assert.ok(capture.includes('__ELSN_FAUNA_CAPTURE_SCENE__'));
 assert.ok(capture.includes('const number=value=>Number.isFinite(Number(value))?Number(Number(value).toFixed(4)):null;\n          const ancestorsContain='),
   'Every isolated Playwright page.evaluate callback must define its own numeric formatter; helpers in prior evaluate contexts are not shared.');
@@ -74,9 +77,9 @@ assert.ok(capture.indexOf('window.__ELSN_FORCE_GPU_SKINNING__=mode===\'gpu\'')<c
   'Both skinning overrides must be set before the game loads.');
 assert.ok(capture.includes('computeBonesUsingShaders:mesh.computeBonesUsingShaders===true') &&
   capture.includes("const expectedCpuSkinning=SKINNING_MODE==='cpu'") &&
-  capture.includes("code:'gull-skinning-mode-mismatch'") &&
-  capture.includes('materialState:mesh.materialState'),
-  'The CPU/GPU acceptance mode must be applied to real gull meshes and recorded per material/mesh, not only to land fauna.');
+  capture.includes("code:animal.role==='ambient-bird'?'gull-skinning-mode-mismatch':'terrestrial-skinning-mode-mismatch'") &&
+  capture.includes('manifest.failures.push({') && capture.includes('materialState:mesh.materialState'),
+  'CPU/GPU acceptance must check real gull and terrestrial meshes and fail when their actual shader mode is wrong.');
 assert.ok(capture.includes("animal.id+'-'+angle.id+(view.imageIntegrity?.valid===true?'':'-rejected')+'.png'") &&
   capture.includes("code:'fauna-raster-silhouette-invalid'"),
   'A rejected animal frame must still be preserved as raw evidence for diagnosis.');
@@ -179,10 +182,12 @@ assert.ok(game.includes("if(new URLSearchParams(location.search).get('test')==='
 assert.ok(game.includes('setWalking(actorId,enabled)') &&
   game.includes('probeDistances=[.35,.70,1.05,1.40,1.75,2.10]') &&
   game.includes('isSafeIslandGroundPoint(home,x,z,Infinity,1.05,.52)&&canWildlifeMove(x,z,clearance)') &&
+  game.includes('const anchors=[{x:home.x,z:home.z},{x:startX,z:startZ}]') &&
+  game.includes('const radii=[4,7,10,14,18,22,26,30,34,38,42]') &&
   game.includes('animal.wandering=true;animal.wanderTimer=120;animal.turnTimer=120'),
-  'The test-only wildlife control must choose a genuinely collision-free 2.1 m walking corridor on the animal\'s home island.');
+  'The test-only wildlife control must choose a genuinely collision-free 2.1 m walking corridor, relocating only the isolated capture actor when its spawn is enclosed.');
 assert.ok(capture.includes('const wildlifeMotionBaseline=await evaluateWithTimeout') &&
-  capture.includes('const WILDLIFE_MOTION_OBSERVATION_MS = 10000') &&
+  capture.includes('const WILDLIFE_MOTION_OBSERVATION_MS = 15000') &&
   capture.includes('await page.waitForTimeout(WILDLIFE_MOTION_OBSERVATION_MS)') &&
   capture.includes('minimumDisplacementMeters:.20') &&
   capture.includes('const wildlifeMotionFinal=await evaluateWithTimeout') &&

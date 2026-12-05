@@ -4,7 +4,7 @@
 (() => {
  "use strict";
  if(window.__NorseNavigationSuite)return;
- const state={mode:"follow",camera:null,scene:null,button:null,observer:null,menuButton:null,menuPanel:null};
+ const state={mode:"follow",camera:null,scene:null,button:null,observer:null,menuButton:null,menuPanel:null,retryTimer:null,retryStartedAt:null,retryCount:0,retryExpired:false,started:false,disposed:false};
  const modes=["follow","free","ship","orbit"];
  const labels={follow:"SEGUIR",free:"LIBRE",ship:"NÁUTICA",orbit:"ORBITAL"};
  const MENU_STYLE_ID="norse-single-menu-styles";
@@ -44,7 +44,42 @@
   if(!state.button){const button=document.createElement("button");button.id="cameraModeBtn";button.type="button";button.textContent="CÁMARA: SEGUIR";button.setAttribute("aria-label","Cambiar modo de cámara");button.addEventListener("click",()=>{const next=(modes.indexOf(state.mode)+1)%modes.length;applyMode(modes[next]);});host.appendChild(button);state.button=button;}
   return true;
  }
- function start(){if(!findWorld()){setTimeout(start,500);return;}mountControl();mountMenu();applyMode("follow");const body=document.body;if(body&&!state.observer){let wasRunning=body.classList.contains("game-running");state.observer=new MutationObserver(()=>{const running=body.classList.contains("game-running");if(!wasRunning&&running)applyMode("follow");wasRunning=running;});state.observer.observe(body,{attributes:true,attributeFilter:["class"]});}}
- window.__NorseNavigationSuite={version:"0.3.0",state,getStatus:()=>({mode:state.mode,originalMap:!!document.getElementById("map"),duplicateMap:false,menuMounted:!!state.menuPanel,menuControls:state.menuPanel?.children?.length||0}),setMode:applyMode};
+ const MAX_WORLD_WAIT_MS=8*60*1000;
+ const START_RETRY_BASE_MS=500;
+ const START_RETRY_MAX_MS=5000;
+ const now=()=>window.performance&&typeof window.performance.now==="function"?window.performance.now():Date.now();
+ function clearStartRetry(){if(state.retryTimer!==null){window.clearTimeout(state.retryTimer);state.retryTimer=null;}}
+ function scheduleStartRetry(){
+  if(state.disposed||state.started||state.retryTimer!==null)return;
+  const elapsed=Math.max(0,now()-state.retryStartedAt);
+  if(elapsed>=MAX_WORLD_WAIT_MS){state.retryExpired=true;return;}
+  const backoff=Math.min(START_RETRY_MAX_MS,START_RETRY_BASE_MS*Math.pow(2,Math.min(state.retryCount,4)));
+  const delay=Math.min(backoff,MAX_WORLD_WAIT_MS-elapsed);
+  state.retryCount+=1;
+  state.retryTimer=window.setTimeout(()=>{state.retryTimer=null;start();},delay);
+ }
+ function start(){
+  if(state.disposed||state.started)return false;
+  if(state.retryStartedAt===null)state.retryStartedAt=now();
+  if(!findWorld()){scheduleStartRetry();return false;}
+  clearStartRetry();state.retryExpired=false;state.started=true;
+  mountControl();mountMenu();applyMode("follow");
+  const body=document.body;
+  if(body&&!state.observer){
+   let wasRunning=body.classList.contains("game-running");
+   state.observer=new MutationObserver(()=>{const running=body.classList.contains("game-running");if(!wasRunning&&running)applyMode("follow");wasRunning=running;});
+   state.observer.observe(body,{attributes:true,attributeFilter:["class"]});
+  }
+  return true;
+ }
+ function stopPendingStart(){state.disposed=true;clearStartRetry();if(state.observer){state.observer.disconnect();state.observer=null;}}
+ window.addEventListener("pagehide",stopPendingStart,{once:true});
+ document.addEventListener("visibilitychange",()=>{
+  if(document.hidden||state.started||state.disposed)return;
+  clearStartRetry();
+  if(state.retryExpired){state.retryStartedAt=now();state.retryCount=0;state.retryExpired=false;}
+  start();
+ },{passive:true});
+ window.__NorseNavigationSuite={version:"0.3.0",state,getStatus:()=>({mode:state.mode,worldReady:state.started,retryCount:state.retryCount,retryExpired:state.retryExpired,originalMap:!!document.getElementById("map"),duplicateMap:false,menuMounted:!!state.menuPanel,menuControls:state.menuPanel?.children?.length||0}),setMode:applyMode};
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
 })();

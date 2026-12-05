@@ -96,8 +96,9 @@ const buildVersion=buildSite.split('USER_AGENT = "EL-SIN-NOMBRE-WebBuild/')[1]?.
 const shellVersion=serviceWorker.split('const SHELL_CACHE = "el-sin-nombre-shell-')[1]?.split('"')[0];
 
 assert.equal(expectedVersion,"0.6.374","The release validator must target the packaged 0.6.374 release.");
-assert.ok(indexHtml.includes("meshes.forEach(mesh=>{mesh.isPickable=false;mesh.receiveShadows=true;mesh.alwaysSelectAsActiveMesh=!!(mesh.skeleton||Number(mesh.numBoneInfluencers)>0);});"),
-  "The published HTML must preserve frustum bypass on skinned fauna meshes after all setup passes.");
+assert.ok(indexHtml.includes("mesh.alwaysSelectAsActiveMesh=!!(mesh.skeleton||Number(mesh.numBoneInfluencers)>0);") &&
+  indexHtml.includes("mesh.refreshBoundingInfo()"),
+  "The published HTML must refresh fauna bounds and preserve animated skinned-mesh visibility protection.");
 assert.ok(buildSite.includes("mature-scots-pine-tree.glb") &&
   buildSite.includes("mature-norway-spruce-tree.glb") &&
   buildSite.includes("oak-textured.glb") &&
