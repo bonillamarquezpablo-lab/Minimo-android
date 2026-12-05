@@ -7,10 +7,11 @@
       "name": "Arranque del juego y modelo vikingo real",
       "script": "scripts/player-startup-smoke.mjs",
       "startedAt": "2026-12-05T04:01:23.427Z",
-      "status": "running",
-      "durationMs": null,
-      "exitCode": null,
-      "error": null
+      "status": "passed",
+      "durationMs": 226954,
+      "exitCode": 0,
+      "error": null,
+      "finishedAt": "2026-12-05T04:05:10.382Z"
     }
   ],
   "finishedAt": null
