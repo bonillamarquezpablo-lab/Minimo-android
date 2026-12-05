@@ -931,8 +931,23 @@ def main() -> None:
         fail("El reflejo de Calidad debe conservar la resolución, el presupuesto visual y la cadencia originales.")
     if "renderPipeline.samples=Math.max(1,Math.min(qualityLabEnabled?qualityLabRequestedMsaa:(isTouchDevice?(highHeadroomQualityMobile?2:1):4),maxSamples))" not in index_html or "renderPipeline.sharpen.edgeAmount=.34" not in index_html or "shadowMap.refreshRate=isConstrainedMobile?14:(isPerformanceMode?10:(highHeadroomQualityMobile?10:4))" not in index_html:
         fail("El perfil móvil de gama alta debe usar MSAA nativo, nitidez moderada, sombras cacheadas y reflejos filtrados.")
-    if "const boneCount=skeletons.reduce" not in index_html or "skinnedVertexCount<600" not in index_html or "root.setParent(actor,true,true)" not in index_html or "normalizeActorScaleFromWorldBounds(actor,meshes,expectedHeight)" not in index_html or "function skinnedVertexWorldBounds(mesh)" not in index_html or "mesh.setPositionsForCPUSkinning()" not in index_html or "skeleton.getTransformMatrices(mesh)" not in index_html or "heightError>heightTolerance" not in index_html:
-        fail("La fauna debe preservar las transformaciones GLB, medir límites locales esqueletizados en espacio mundial y validar la altura física final de cada animal.")
+    wildlife_import_start = index_html.find("async function instantiateWildlifeAnimal(")
+    wildlife_import_end = index_html.find("let wildlifeModelsLoadPromise=null;", wildlife_import_start)
+    wildlife_importer = index_html[wildlife_import_start:wildlife_import_end]
+    if (
+        "const boneCount=skeletons.reduce" not in index_html
+        or "skinnedVertexCount<600" not in index_html
+        or "root.setParent(actor,true,true)" not in index_html
+        or "function skinnedVertexWorldBounds(mesh)" not in index_html
+        or "mesh.setPositionsForCPUSkinning()" not in index_html
+        or "skeleton.getTransformMatrices(mesh)" not in index_html
+        or "const sourceBounds=boundsForMeshes(meshes);" not in wildlife_importer
+        or wildlife_importer.count("boundsForMeshes(meshes)") != 1
+        or "const scale=expectedHeight/sourceBounds.height;" not in wildlife_importer
+        or "const groundOffset=-sourceBounds.min.y*scale+.015;" not in wildlife_importer
+        or "mesh.alwaysSelectAsActiveMesh=!!(mesh.skeleton||Number(mesh.numBoneInfluencers)>0);" not in wildlife_importer
+    ):
+        fail("La fauna debe conservar el rig y la visibilidad de sus mallas animadas, y medir una sola vez el sobre esqueletizado para calcular escala y apoyo.")
     if "const normalized=group=>" not in index_html or "const pickExact=name=>playable.find(group=>normalized(group)===name)||null;" not in index_html or "pickExact('animalarmature'+name)" not in index_html:
         fail("La fauna debe priorizar los clips canónicos Idle/Walk/Gallop y usar AnimalArmature como respaldo.")
     if "const VESSEL_SPRAY_COUNT=isPerformanceMode?0:" not in index_html:
