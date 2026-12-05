@@ -161,7 +161,7 @@ assert.ok(release.includes('fauna_diff="$(git diff --unified=0 "$base" "$HEAD_SH
 assert.ok(release.includes('updateAmbientGullFlight|gull|wildlife|fauna|deer|stag|wolf|bird'),
   'Gull, wildlife, rig and animation changes must continue to trigger full fauna visual acceptance.');
 assert.match(release, /openssl req -x509/);
-assert.match(release, /needs: \[build, contracts, startup, fauna, changes\]/, 'Pages must wait for the build, source contracts, scope detection and applicable acceptance gates.');
+assert.match(release, /needs: \[build, contracts, startup, fauna, fauna-gpu-diagnostic, changes\]/, 'Pages must wait for the build, source contracts, scope detection, CPU fauna acceptance and GPU skinning acceptance.');
 assert.match(release, /needs\.startup\.result == 'success' \|\| needs\.startup\.result == 'skipped'/, 'A skipped startup gate is accepted only when no game runtime files changed.');
 assert.match(release, /needs\.fauna\.result == 'success' \|\| needs\.fauna\.result == 'skipped'/, 'A skipped fauna gate is accepted only when no fauna or packaged asset files changed.');
 assert.match(release, /github\.event_name != 'pull_request' &&\s+github\.ref == 'refs\/heads\/main' &&\s+needs\.changes\.outputs\.site == 'true'/, 'Production Pages can deploy only from main when published site files changed.');
