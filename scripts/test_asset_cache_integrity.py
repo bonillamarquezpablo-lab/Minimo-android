@@ -112,7 +112,7 @@ class AssetCacheIntegrityTests(unittest.TestCase):
             ],
             "skins": [{"skeleton": 1, "joints": [2, 3, 4]}],
         }
-        with self.assertRaisesRegex(RuntimeError, "no valid declared/original skeleton ancestor"):
+        with self.assertRaisesRegex(RuntimeError, "must retain the source Body skeleton root"):
             build_site.repair_terrestrial_animal_skin_roots(
                 document, "assets/models/wildlife/Stag.glb"
             )
