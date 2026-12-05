@@ -89,6 +89,11 @@ assert.ok(capture.includes('gull-native-flight-clip-missing') && capture.include
 assert.ok(capture.includes("Number(animal.flightRig?.targetedAnimations)<100"),
   'The visual report must require the complete native gull animation track set.');
 assert.ok(capture.includes('getGameWorldInspectionSnapshot'), 'Capture must cross-check the live Inspector wildlife inventory.');
+assert.ok(capture.includes("expectedTerrestrialKinds=['deer','stag','wolf']") &&
+  capture.includes("root.rootName==='Body'") &&
+  capture.includes("animal.skeletons||[]") &&
+  capture.includes("terrestrial-skin-root-rejected"),
+  'Four-view fauna acceptance must reject the old AnimalArmature parent root and require Body in both the packaged GLB metadata and the live Babylon skeleton.');
 assert.ok(capture.includes('startupDiagnostic') && capture.includes('startup-stalled-before-fauna-actors'),
   'The fauna inspector must preserve partial world/fauna diagnostics when the startup barrier never reaches worldReady.');
 assert.ok(capture.includes('FaunaInspectorTemporaryCamera') && capture.includes('temporary-babylon-camera'),
