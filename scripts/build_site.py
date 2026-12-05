@@ -1682,7 +1682,7 @@ function setLoadingProgress(value,label){
 
     # Retire the startup panel synchronously at the gameplay handoff.
     startup_handoff_marker = "gameStarted=true;startupTaskCurrent='inicio de la partida';"
-    startup_handoff_replacement = "gameStarted=true;const startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();const startupProgressTimer=window.__ELSN_STARTUP_PROGRESS_TIMER__;if(startupProgressTimer){clearInterval(startupProgressTimer);window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}startupTaskCurrent='inicio de la partida';"
+    startup_handoff_replacement = "gameStarted=true;fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;const startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();const startupProgressTimer=window.__ELSN_STARTUP_PROGRESS_TIMER__;if(startupProgressTimer){clearInterval(startupProgressTimer);window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}startupTaskCurrent='inicio de la partida';"
     if html.count(startup_handoff_marker) != 1:
         raise SystemExit("No se encontró el traspaso único de portada a partida para retirar el HUD.")
     html = html.replace(startup_handoff_marker, startup_handoff_replacement, 1)
@@ -3742,7 +3742,7 @@ function updateWildlife(dt){
   const playerPosition=player&&player.root&&player.root.position;
   const runtime={
    fps:Math.round(engine&&typeof engine.getFps==='function'?engine.getFps():0),
-   performanceAssessment:{targetFps:Number(targetFrameRate)||60},
+   performanceAssessment:{targetFps:Number(targetFrameRate)||60,gameplayAgeSeconds:startupTimeline.gameStartedAt?Number(((performance.now()-startupTimeline.gameStartedAt)/1000).toFixed(1)):null,gameplaySamples:fpsFrameSampleCount,gameplaySampleWarmup:fpsFrameSampleCount<90},
    frameTimingMs:{samples:values.length,average,p50:at(.50),p95:at(.95),p99:at(.99),max:values.length?Number(values[values.length-1].toFixed(2)):null},
    preWorldMaintenanceMs:typeof lastPreWorldMaintenanceMs==='number'?Number(lastPreWorldMaintenanceMs.toFixed(3)):null,
    preWorldMaintenanceTimings:typeof getFrameMaintenanceTimingSnapshot==='function'?getFrameMaintenanceTimingSnapshot():null,
@@ -3884,7 +3884,7 @@ function updateWildlife(dt){
   const physicalPixelHeight=Math.max(1,Math.round(cssHeight*physicalDpr));
   const renderPixels=renderWidth*renderHeight,physicalPixels=physicalPixelWidth*physicalPixelHeight;
   const physicalPixelCoveragePct=Number((renderPixels/Math.max(1,physicalPixels)*100).toFixed(2));
-  return {profile:activeGraphicsProfile,devicePixelRatio:physicalDpr,engineDeviceDpr:deviceDpr,renderDpr:qualityDprCurrent,qualityDprDefault,highHeadroomQualityMobile,constrainedHardware,reportedMemory,hardwareConcurrency:Number(navigator.hardwareConcurrency)||null,gpuRenderer:graphicsRenderer,gpuVendor:graphicsVendor,webglVersion:graphicsVersion,cssWidth,cssHeight,renderWidth,renderHeight,physicalPixelWidth,physicalPixelHeight,renderPixels,physicalPixels,physicalPixelCoveragePct,fullNativeResolution:renderWidth===physicalPixelWidth&&renderHeight===physicalPixelHeight,qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive),qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive),minimumRenderDpr:qualityDprAdaptiveFloor,adaptiveResolution:typeof window.__ELSN_ADAPTIVE_RESOLUTION__==='function'?window.__ELSN_ADAPTIVE_RESOLUTION__():null};
+  return {profile:activeGraphicsProfile,devicePixelRatio:physicalDpr,engineDeviceDpr:deviceDpr,renderDpr:qualityDprCurrent,qualityDprDefault,highHeadroomQualityMobile,constrainedHardware,reportedMemory,hardwareConcurrency:Number(navigator.hardwareConcurrency)||null,gpuRenderer:graphicsRenderer,gpuVendor:graphicsVendor,webglVersion:graphicsVersion,cssWidth,cssHeight,renderWidth,renderHeight,physicalPixelWidth,physicalPixelHeight,renderPixels,physicalPixels,physicalPixelCoveragePct,fullNativeResolution:renderWidth===physicalPixelWidth&&renderHeight===physicalPixelHeight,qualityScaleFixed:!(qualityRuntimeAdaptiveEnabled||qualityLabAdaptiveActive),qualityScaleAdaptive:!!(qualityRuntimeAdaptiveEnabled||qualityLabAdaptiveActive),minimumRenderDpr:qualityDprAdaptiveFloor,adaptiveResolution:typeof window.__ELSN_ADAPTIVE_RESOLUTION__==='function'?window.__ELSN_ADAPTIVE_RESOLUTION__():null};
  };"""
     if html.count(render_scale_marker) != 1:
         raise SystemExit("No se encontró el punto único de inicialización de resolución del motor.")
@@ -4071,7 +4071,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     html = html.replace(startup_memory_fields_marker, startup_memory_fields_replacement, 1)
 
     health_memory_marker = "runtime:{performanceAudit:window.__elSinNombrePerformanceAudit?"
-    health_memory_replacement = "runtime:{renderResolution:(()=>{try{return window.__ELSN_RENDER_RESOLUTION?window.__ELSN_RENDER_RESOLUTION():null;}catch(_){return null;}})(),qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive),qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive),physicalPixelCoveragePct:window.__ELSN_RENDER_RESOLUTION?window.__ELSN_RENDER_RESOLUTION().physicalPixelCoveragePct:null,renderDpr:window.__ELSN_RENDER_RESOLUTION?window.__ELSN_RENDER_RESOLUTION().renderDpr:null,renderWidth:window.__ELSN_RENDER_RESOLUTION?window.__ELSN_RENDER_RESOLUTION().renderWidth:null,renderHeight:window.__ELSN_RENDER_RESOLUTION?window.__ELSN_RENDER_RESOLUTION().renderHeight:null,startupMemoryEstimate:window.__elSinNombreStartupMemoryEstimate||null,memoryPolicy:{mobilePeakMemorySensitive:isMobilePeakMemorySensitive,ios:isIOSDevice,deviceMemory:Number(navigator.deviceMemory)||null,retainedWildlifeSources:wildlifeBlobs.size,retainedPlayerSourceBlob:!!playerHumanBlob},performanceAudit:window.__elSinNombrePerformanceAudit?"
+    health_memory_replacement = "runtime:{renderResolution:(()=>{try{return window.__ELSN_RENDER_RESOLUTION?window.__ELSN_RENDER_RESOLUTION():null;}catch(_){return null;}})(),qualityScaleFixed:!(qualityRuntimeAdaptiveEnabled||qualityLabAdaptiveActive),qualityScaleAdaptive:!!(qualityRuntimeAdaptiveEnabled||qualityLabAdaptiveActive),physicalPixelCoveragePct:window.__ELSN_RENDER_RESOLUTION?window.__ELSN_RENDER_RESOLUTION().physicalPixelCoveragePct:null,renderDpr:window.__ELSN_RENDER_RESOLUTION?window.__ELSN_RENDER_RESOLUTION().renderDpr:null,renderWidth:window.__ELSN_RENDER_RESOLUTION?window.__ELSN_RENDER_RESOLUTION().renderWidth:null,renderHeight:window.__ELSN_RENDER_RESOLUTION?window.__ELSN_RENDER_RESOLUTION().renderHeight:null,startupMemoryEstimate:window.__elSinNombreStartupMemoryEstimate||null,memoryPolicy:{mobilePeakMemorySensitive:isMobilePeakMemorySensitive,ios:isIOSDevice,deviceMemory:Number(navigator.deviceMemory)||null,retainedWildlifeSources:wildlifeBlobs.size,retainedPlayerSourceBlob:!!playerHumanBlob},performanceAudit:window.__elSinNombrePerformanceAudit?"
     if html.count(health_memory_marker) != 1:
         raise SystemExit("No se encontró el objeto runtime del informe para adjuntar memoria de arranque.")
     html = html.replace(health_memory_marker, health_memory_replacement, 1)
@@ -5398,10 +5398,13 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
  let lastWorldUpdateMs=0,lastRenderCpuMs=0;
  const targetFrameRate=isPerformanceMode?30:60;
  const qualityRuntimeAdaptiveActive=false;
+ const qualityRuntimeAdaptiveAutoEnabled=!!highHeadroomQualityMobile;
+ const qualityRuntimeAdaptiveEnabled=qualityRuntimeAdaptiveActive||qualityRuntimeAdaptiveAutoEnabled;
  const qualityDprAdaptiveFloor=qualityDpr;
+ const qualityDprAdaptiveMin=qualityRuntimeAdaptiveAutoEnabled?Math.max(1.8,Math.min(qualityDpr,Number((qualityDpr*.72).toFixed(3)))):qualityDpr;
  const qualityFrameWindow=new Float32Array(120),qualityCpuWindow=new Float32Array(120);
  let qualityWindowCursor=0,qualityWindowCount=0,lastQualityScaleChangeAt=0,lastQualityWarningAt=0;
- const qualityAdaptiveState={enabled:qualityRuntimeAdaptiveActive,reason:'native-quality',gpuBoundInferred:false,frameP95Ms:null,cpuP95Ms:null,minimumRenderDpr:qualityDprAdaptiveFloor,lastChangeAt:0,scaleChanges:0,longFrameCount:0};
+ const qualityAdaptiveState={enabled:qualityRuntimeAdaptiveEnabled,autoEnabled:qualityRuntimeAdaptiveAutoEnabled,reason:'native-quality',gpuBoundInferred:false,frameP95Ms:null,cpuP95Ms:null,minimumRenderDpr:qualityDprAdaptiveMin,lastChangeAt:0,scaleChanges:0,longFrameCount:0};
  const qualityPercentile=(buffer,count,ratio)=>{
   const values=[];
   for(let i=0;i<count;i++){const value=buffer[i];if(Number.isFinite(value)&&value>0)values.push(value);}
@@ -5410,7 +5413,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   return Number(values[Math.min(values.length-1,Math.floor((values.length-1)*ratio))].toFixed(2));
  };
  const setAdaptiveQualityDpr=(next,reason,now)=>{
-  const bounded=Math.max(qualityDprAdaptiveFloor,Math.min(qualityDpr,Number(next)||qualityDpr));
+  const bounded=Math.max(qualityDprAdaptiveMin,Math.min(qualityDpr,Number(next)||qualityDpr));
   if(Math.abs(bounded-qualityDprCurrent)<.015)return false;
   engine.setHardwareScalingLevel(1/bounded);
   qualityDprCurrent=Number(bounded.toFixed(3));
@@ -5423,7 +5426,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
  function adaptRenderQuality(dt,rawFrameMs){
   const frameMs=Number(rawFrameMs)||0;
   const cpuMs=Math.max(0,lastPreWorldMaintenanceMs+lastWorldUpdateMs+lastRenderCpuMs);
-  if(document.visibilityState==='visible'&&frameMs>0){
+  if(gameStarted===true&&document.visibilityState==='visible'&&frameMs>0){
    if(frameMs>160)qualityAdaptiveState.longFrameCount++;
    // Long main-thread stalls are recorded but excluded from resolution decisions:
    // changing DPR cannot repair a blocked CPU task, timer, or asset decode.
@@ -5433,7 +5436,10 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     qualityWindowCursor=(qualityWindowCursor+1)%qualityFrameWindow.length;
     qualityWindowCount=Math.min(qualityFrameWindow.length,qualityWindowCount+1);
    }
+  }else if((gameStarted!==true||document.visibilityState!=='visible')&&qualityWindowCount>0){
+   qualityFrameWindow.fill(0);qualityCpuWindow.fill(0);qualityWindowCursor=0;qualityWindowCount=0;fpsSample=0;
   }
+  if(gameStarted!==true||document.visibilityState!=='visible')return;
   fpsSample+=Math.max(0,Math.min(.10,dt||0));if(fpsSample<1.5)return;fpsSample=0;
   if(qualityWindowCount<45)return;
   const frameP95=qualityPercentile(qualityFrameWindow,qualityWindowCount,.95);
@@ -5444,19 +5450,19 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   // Real GPU timer queries remain an explicit Inspector feature, not an always-on tax.
   const gpuBound=frameP95!==null&&cpuP95!==null&&frameP95>18.5&&cpuP95<Math.max(12,frameP95*.68);
   qualityAdaptiveState.gpuBoundInferred=!!gpuBound;
-  const now=performance.now(),adaptiveEnabled=qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive;
+  const now=performance.now(),adaptiveEnabled=qualityRuntimeAdaptiveEnabled||qualityLabAdaptiveActive;
   if(!adaptiveEnabled&&gpuBound)qualityAdaptiveState.reason='gpu-pressure-native-resolution-preserved';
   else if(!adaptiveEnabled&&frameP95>18.5&&cpuP95!==null&&cpuP95>=Math.max(12,frameP95*.68))qualityAdaptiveState.reason='cpu-bound-native-resolution-preserved';
   else if(!adaptiveEnabled)qualityAdaptiveState.reason='native-quality';
   if(adaptiveEnabled&&document.visibilityState==='visible'&&!isPerformanceMode){
-   if(gpuBound&&qualityDprCurrent>qualityDprAdaptiveFloor+.01&&now-lastQualityScaleChangeAt>=1400){
+   if(gpuBound&&qualityDprCurrent>qualityDprAdaptiveMin+.01&&now-lastQualityScaleChangeAt>=1400){
     setAdaptiveQualityDpr(qualityDprCurrent-.12,'gpu-pressure-inferred',now);
    }else if(frameP95>18.5&&cpuP95!==null&&cpuP95>=Math.max(12,frameP95*.68)){
     qualityAdaptiveState.reason='cpu-bound-native-resolution-preserved';
    }else if(frameP95<14.2&&qualityDprCurrent<qualityDpr-.01&&now-lastQualityScaleChangeAt>=3200){
     setAdaptiveQualityDpr(qualityDprCurrent+.06,'headroom-recovery',now);
-   }else if(gpuBound&&qualityDprCurrent<=qualityDprAdaptiveFloor+.01){
-    qualityAdaptiveState.reason='gpu-pressure-native-resolution-preserved';
+   }else if(gpuBound&&qualityDprCurrent<=qualityDprAdaptiveMin+.01){
+    qualityAdaptiveState.reason='gpu-pressure-adaptive-floor-reached';
    }else if(!gpuBound&&frameP95<=18.5&&qualityDprCurrent>=qualityDpr-.01){
     qualityAdaptiveState.reason='native-quality';
    }
@@ -5467,7 +5473,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    console.warn('EL SIN NOMBRE: estabilidad por debajo del objetivo de 60 FPS.',{fps:Math.round(fps),targetFrameRate,renderDpr:qualityDprCurrent,minimumRenderDpr:qualityDprAdaptiveFloor,reason:qualityAdaptiveState.reason,frameP95Ms:frameP95,cpuP95Ms:cpuP95,gpuBoundInferred:!!gpuBound,geometryAndEffectsPreserved:true,shadowMap:currentShadowSize,meshes:scene.meshes.length,vegetationMerge:staticMergeStats,cpu:{preWorldMaintenanceMs:lastPreWorldMaintenanceMs,worldUpdateMs:lastWorldUpdateMs,renderSubmissionMs:lastRenderCpuMs}});
   }
  }
- window.__ELSN_ADAPTIVE_RESOLUTION__=()=>({...qualityAdaptiveState,currentRenderDpr:qualityDprCurrent,baseRenderDpr:qualityDpr,minimumRenderDpr:qualityDprAdaptiveFloor,enabled:qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive,targetFrameRate});"""
+ window.__ELSN_ADAPTIVE_RESOLUTION__=()=>({...qualityAdaptiveState,currentRenderDpr:qualityDprCurrent,baseRenderDpr:qualityDpr,minimumRenderDpr:qualityDprAdaptiveMin,enabled:qualityRuntimeAdaptiveEnabled||qualityLabAdaptiveActive,autoEnabled:qualityRuntimeAdaptiveAutoEnabled,targetFrameRate});"""
     if html.count(quality_adaptive_marker) != 1:
         raise SystemExit("No se encontró exactamente la función original de supervisión de resolución.")
     html = html.replace(quality_adaptive_marker, quality_adaptive_code, 1)
