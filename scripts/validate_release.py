@@ -1559,8 +1559,15 @@ def main() -> None:
         fail("La vegetación no valida tierra firme o todavía utiliza ubicaciones de reserva.")
     if "homeIslandIndex" not in index_html or "isSafeIslandGroundPoint(homeIsland,nx,nz,Infinity,1.05,.52)" not in index_html:
         fail("La fauna GLB no conserva su isla de origen o puede caminar hacia el mar.")
-    if "const groundOffset=-attachedBounds.min.y+.015;" not in index_html or "actor.position.y=groundY+groundOffset;" not in index_html or "const finalBounds=boundsForMeshes(meshes);" not in index_html:
-        fail("La fauna GLB debe calcular y verificar el apoyo del cuerpo después de montar las raíces en el actor.")
+    wildlife_import_start = index_html.find("async function instantiateWildlifeAnimal(")
+    wildlife_import_end = index_html.find("let wildlifeModelsLoadPromise=null;", wildlife_import_start)
+    wildlife_importer = index_html[wildlife_import_start:wildlife_import_end]
+    if (
+        "const groundOffset=-sourceBounds.min.y*scale+.015;" not in wildlife_importer
+        or "actor.position=v(x,groundY+groundOffset,z);" not in wildlife_importer
+        or "const finalBounds={width:sourceBounds.width*scale,height:sourceBounds.height*scale" not in wildlife_importer
+    ):
+        fail("La fauna GLB debe calcular y verificar el apoyo del cuerpo a partir del único sobre anatómico medido después de montar las raíces en el actor.")
     if "animal.groundOffset" not in index_html or "+animal.groundOffset;" not in index_html:
         fail("El bucle de fauna vuelve a sobrescribir la altura de apoyo de los modelos.")
     if "collisionRadius:definition.collisionRadius*size" not in index_html or "canWildlifeMove(nx,nz,animal.collisionRadius)" not in index_html:
