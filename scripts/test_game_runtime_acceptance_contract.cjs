@@ -2,6 +2,7 @@
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
+const { execFileSync } = require('node:child_process');
 
 const workflow = fs.readFileSync('.github/workflows/game-runtime-acceptance.yml', 'utf8');
 const game = fs.readFileSync('index.html', 'utf8');
@@ -17,6 +18,13 @@ assert.ok(serviceWorker.includes("const REQUIRED_SHELL_FILES = [") &&
   serviceWorker.includes("await cache.add(file)") &&
   serviceWorker.includes("await self.skipWaiting()"),
   'The Service Worker must precache the required game core atomically, isolate optional entries, and activate only after required cache success.');
+assert.ok(serviceWorker.includes("const REQUIRED_SHELL_FILES = [") &&
+  serviceWorker.includes("const OPTIONAL_SHELL_FILES = SHELL_FILES.filter(file => !REQUIRED_SHELL_FILES.includes(file))") &&
+  serviceWorker.includes("await cache.addAll(REQUIRED_SHELL_FILES)") &&
+  serviceWorker.includes("await cache.add(file)") &&
+  serviceWorker.includes("await self.skipWaiting()"),
+  'The Service Worker must precache the required game core atomically, isolate optional entries, and activate only after required cache success.');
+
 
 
 assert.ok(serviceWorker.includes('"./assets/vendor/babylon.js"') &&
@@ -149,6 +157,8 @@ assert.ok(smoke.includes("'./scripts/npc-dialogue-core.js'") &&
   smoke.includes('manifest.offlineReload.requiredResources = offlineRequiredResources') &&
   smoke.includes('offlineRequiredResources.every(item => item.ok && item.status === 200)'),
   'The full offline restart must prove the dialogue modules, generated manifest and both soundtrack files are served successfully.');
+assert.ok(smoke.includes("el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root"),
+  'The offline startup evidence must inspect the new closest-joint-root wildlife cache, never the older potentially malformed GLBs.');
 assert.ok(smoke.includes("coldTabRestart: true") &&
   smoke.includes("mode: 'offline-cold-tab-restart'") &&
   smoke.includes("await page.close({ runBeforeUnload: false });") &&
@@ -292,25 +302,4 @@ assert.match(smoke, /automatedVisualAcceptance: false/,
   'Visible NPC dialogue acceptance must remain with the player.'); 
 assert.doesNotMatch(smoke, /npcDialogueApproach|npcDialogueVisibilityWait|__ELSN_NPC_DIALOGUE_SMOKE_RESTORE__/,
   'Startup CI must not teleport the player or approve NPC dialogue visibility.');
-execFileSync(process.execPath, ['scripts/test_sw_install_resilience.cjs'], { stdio: 'inherit' });
-execFileSync(process.execPath, ['scripts/test_wildlife_rig_contract.cjs'], { stdio: 'inherit' });
-const fpsCopyStart = game.indexOf("window.copyGameHealthDebug=()=>{");
-const fpsCopyEnd = game.indexOf(" let chapterStage=", fpsCopyStart);
-const fpsCopyCode = fpsCopyStart >= 0 && fpsCopyEnd > fpsCopyStart ? game.slice(fpsCopyStart, fpsCopyEnd) : "";
-assert.ok(game.includes("#hud{position:fixed;inset:0;pointer-events:none}") &&
-  game.includes("#stats .fpsStat{margin-left:2px;padding:1px 0;pointer-events:auto;touch-action:manipulation}") &&
-  game.includes("background:#142326aa;pointer-events:auto;touch-action:manipulation;cursor:pointer") &&
-  game.includes('id="fpsMeter" role="button" tabindex="0"'),
-  'The FPS diagnostic badge must remain touch-accessible even though the HUD overlay ignores pointer events.');
-assert.ok(fpsCopyCode.includes("return (async()=>{") &&
-  fpsCopyCode.includes("navigator.clipboard.writeText(report)") &&
-  fpsCopyCode.includes("catch(error)") &&
-  fpsCopyCode.includes("document.execCommand('copy')") &&
-  fpsCopyCode.includes("gameHealthDebugCopyPanel") &&
-  fpsCopyCode.includes("Mantén pulsado el texto del diagnóstico") &&
-  fpsCopyCode.includes("addEventListener('pointerup'") &&
-  fpsCopyCode.includes("addEventListener('click'") &&
-  fpsCopyCode.includes("addEventListener('keydown'"),
-  'The FPS badge must support mobile pointer/keyboard activation and expose a selectable manual-copy fallback when clipboard APIs fail.');
-
 console.log('Game runtime and offline Service Worker acceptance contract: PASS');

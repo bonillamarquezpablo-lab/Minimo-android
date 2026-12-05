@@ -654,7 +654,7 @@ def main() -> None:
         fail("La caché de shell del service worker no coincide con la versión.")
     if not re.search(r'const ASSET_CACHE = "el-sin-nombre-assets-[0-9a-f]{16}";', sw):
         fail("La caché de recursos no contiene la huella SHA-256 generada en build.")
-    if "const WILDLIFE_MODEL_CACHE='el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature';" not in index_html or 'const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature";' not in sw:
+    if "const WILDLIFE_MODEL_CACHE='el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root';" not in index_html or 'const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root";' not in sw:
         fail("Los tres GLB de fauna deben tener una caché persistente que sobreviva a las actualizaciones del service worker.")
     startup_smoke_source = (ROOT / "scripts" / "player-startup-smoke.mjs").read_text(encoding="utf-8")
     if "const name = 'el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature';" not in startup_smoke_source:
