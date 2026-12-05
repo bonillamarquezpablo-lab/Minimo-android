@@ -246,7 +246,7 @@ async function main() {
     attachPageDiagnostics(page);
 
     let stepStartedAt = performance.now();
-    await page.goto(BASE_URL + '?playertest=1&debug=1', {
+    await page.goto(BASE_URL + '?playertest=1&debug=1&profile=1', {
       waitUntil: 'domcontentloaded',
       timeout: 90000
     });
@@ -1470,82 +1470,118 @@ async function main() {
 
     const perf20s = await page.evaluate(async () => {
       const start = performance.now();
-      let frames = 0, totalFrameMs = 0, maxFrameMs = 0, lastFrameAt = start, lastDiagnostic = start;
-      let rafWaitTimeouts = 0, rafErrors = 0;
-      const waitForFrameWithTimeout = (timeoutMs = 250) => new Promise(resolve => {
-        let settled = false, rafId = 0, timer = 0;
-        const finish = reason => {
-          if (settled) return;
-          settled = true;
-          if (timer) clearTimeout(timer);
-          if (reason !== 'animation-frame' && rafId && typeof cancelAnimationFrame === 'function') {
-            try { cancelAnimationFrame(rafId); } catch (_) {}
-          }
-          resolve({ reason, at: performance.now() });
-        };
-        if (typeof requestAnimationFrame === 'function') {
-          try { rafId = requestAnimationFrame(() => finish('animation-frame')); }
-          catch (_) { finish('raf-error'); }
-        } else finish('raf-unavailable');
-        if (!settled) timer = setTimeout(() => finish('raf-timeout'), timeoutMs);
-      });
+      let frames = 0, frameIntervals = 0, totalFrameMs = 0, maxFrameMs = 0, lastFrameAt = null;
+      let rafErrors = 0, rafId = 0, rafScheduled = 0, stopFrameObserver = false;
       const runtimeSamples = [];
+      const sampleErrors = [];
+      if (typeof window.getGamePerformanceSnapshot !== "function") {
+        throw new Error("Falta getGamePerformanceSnapshot(); no se usará el diagnóstico completo dentro de la medición.");
+      }
       const captureRuntime = () => {
-        if (typeof window.getGameHealthDebug !== "function") return;
-        const health = window.getGameHealthDebug();
-        const runtime = health?.runtime || {};
-        const frame = runtime.frameTimingMs || {};
-        runtimeSamples.push({
-          capturedAt: new Date().toISOString(),
-          fps: runtime.fps ?? health?.fps ?? null,
-          targetFps: runtime.performanceAssessment?.targetFps ?? null,
-          frameTiming: {
-            p50Ms: frame.p50 ?? null, p95Ms: frame.p95 ?? null,
-            p99Ms: frame.p99 ?? null, maxMs: frame.max ?? null
-          },
-          cpu: {
-            worldUpdateMs: runtime.worldUpdateMs ?? null,
-            renderCpuMs: runtime.renderCpuMs ?? null
-          },
-          sceneTimings: {
-            frameMs: runtime.sceneFrameMs ?? null,
-            activeMeshesEvaluationMs: runtime.activeMeshesEvaluationMs ?? null,
-            renderTargetsMs: runtime.renderTargetsMs ?? null,
-            cameraRenderMs: runtime.cameraRenderMs ?? null,
-            shaderCompilationMs: runtime.shaderCompilationMs ?? null
-          },
-          gpu: {
-            frameMs: runtime.engineGpuFrameMs ?? null,
-            sceneRenderMs: runtime.sceneRenderMs ?? null
-          },
-          scene: {
-            drawCalls: runtime.drawCalls ?? runtime.sceneDrawCalls ?? null,
-            activeMeshes: runtime.activeMeshes ?? null,
-            meshCount: runtime.meshCount ?? null,
-            totalVertices: runtime.totalVertices ?? null,
-            graphicsProfile: runtime.graphicsProfile ?? null,
-            profileDiagnosticsEnabled: runtime.profileDiagnosticsEnabled ?? false,
-            engineBackend: runtime.engineBackend ?? null,
-            gpuRenderer: runtime.gpuRenderer ?? null
-          }
-        });
+        try {
+          const health = window.getGamePerformanceSnapshot();
+          const runtime = health?.runtime || {};
+          const frame = runtime.frameTimingMs || {};
+          runtimeSamples.push({
+            capturedAt: new Date().toISOString(),
+            sampleSource: "getGamePerformanceSnapshot",
+            fps: runtime.fps ?? health?.fps ?? null,
+            targetFps: runtime.performanceAssessment?.targetFps ?? null,
+            frameTiming: {
+              p50Ms: frame.p50 ?? null, p95Ms: frame.p95 ?? null,
+              p99Ms: frame.p99 ?? null, maxMs: frame.max ?? null
+            },
+            cpu: {
+              worldUpdateMs: runtime.worldUpdateMs ?? null,
+              renderCpuMs: runtime.renderCpuMs ?? null,
+              preWorldMaintenanceMs: runtime.preWorldMaintenanceMs ?? null,
+              preWorldMaintenanceTimings: runtime.preWorldMaintenanceTimings ?? null,
+              worldPhaseTimings: runtime.worldPhaseTimings ?? null
+            },
+            sceneTimings: {
+              frameMs: runtime.sceneFrameMs ?? null,
+              activeMeshesEvaluationMs: runtime.activeMeshesEvaluationMs ?? null,
+              renderTargetsMs: runtime.renderTargetsMs ?? null,
+              cameraRenderMs: runtime.cameraRenderMs ?? null,
+              shaderCompilationMs: runtime.shaderCompilationMs ?? null
+            },
+            gpu: {
+              frameMs: runtime.engineGpuFrameMs ?? null,
+              sceneRenderMs: runtime.sceneRenderMs ?? null,
+              timerQueryStatus: runtime.gpuTimerQueryStatus ?? null,
+              timerQueryExtension: runtime.gpuTimerQueryExtension ?? null,
+              device: runtime.gpuDeviceTelemetry ?? null
+            },
+            scene: {
+              drawCalls: runtime.drawCalls ?? runtime.sceneDrawCalls ?? null,
+              activeMeshes: runtime.activeMeshes ?? null,
+              meshCount: runtime.meshCount ?? null,
+              totalVertices: runtime.totalVertices ?? null,
+              graphicsProfile: runtime.graphicsProfile ?? null,
+              profileDiagnosticsEnabled: runtime.profileDiagnosticsEnabled ?? false,
+              engineBackend: runtime.engineBackend ?? null,
+              gpuRenderer: runtime.gpuRenderer ?? null,
+              renderWidth: runtime.renderWidth ?? null,
+              renderHeight: runtime.renderHeight ?? null,
+              renderDpr: runtime.renderDpr ?? null,
+              waterUpdateMs: runtime.waterUpdateMs ?? null,
+              waterNormalMs: runtime.waterNormalMs ?? null,
+              waterReflectionMeshes: runtime.waterReflectionMeshes ?? null,
+              grassInstances: runtime.grassInstances ?? null,
+              grassBatches: runtime.grassBatches ?? null,
+              activeWorldShadowCasters: runtime.activeWorldShadowCasters ?? null,
+              mapDrawMs: runtime.mapDrawMs ?? null,
+              mapDrawMaxMs: runtime.mapDrawMaxMs ?? null,
+              habitableAuditMs: runtime.habitableAuditMs ?? null,
+              habitableAuditMaxMs: runtime.habitableAuditMaxMs ?? null
+            }
+          });
+        } catch (error) {
+          sampleErrors.push(String(error?.stack || error).slice(0, 1200));
+        }
       };
-      while (performance.now() - start < 20000) {
-        const frameWait = await waitForFrameWithTimeout(250);
-        const now = frameWait.at;
-        if (frameWait.reason === 'animation-frame') {
-          const frameMs = now - lastFrameAt;
-          lastFrameAt = now;
-          frames++; totalFrameMs += frameMs; maxFrameMs = Math.max(maxFrameMs, frameMs);
-        } else if (frameWait.reason === 'raf-timeout' || frameWait.reason === 'raf-unavailable') {
-          rafWaitTimeouts++;
-        } else {
+      const scheduleNextFrame = label => {
+        try {
+          rafId = requestAnimationFrame(observeFrame);
+          rafScheduled++;
+        } catch (error) {
           rafErrors++;
+          sampleErrors.push(label + ": " + String(error?.message || error));
+          stopFrameObserver = true;
         }
-        if (now - lastDiagnostic >= 1000) {
-          captureRuntime();
-          lastDiagnostic = now;
+      };
+      const observeFrame = now => {
+        if (stopFrameObserver) return;
+        if (lastFrameAt !== null) {
+          const frameMs = now - lastFrameAt;
+          if (Number.isFinite(frameMs) && frameMs > 0) {
+            frameIntervals++;
+            totalFrameMs += frameMs;
+            maxFrameMs = Math.max(maxFrameMs, frameMs);
+          }
         }
+        lastFrameAt = now;
+        frames++;
+        scheduleNextFrame("requestAnimationFrame");
+      };
+      const rafSupported = typeof requestAnimationFrame === "function";
+      if (rafSupported) scheduleNextFrame("requestAnimationFrame inicial");
+      else {
+        rafErrors++;
+        sampleErrors.push("requestAnimationFrame no está disponible.");
+      }
+      // Drop loading-screen history so old startup stalls cannot pollute the
+      // measured in-game P95/P99 window.
+      window.getGamePerformanceSnapshot({ resetFrameSamples: true });
+      captureRuntime();
+      const sampleTimer = setInterval(captureRuntime, 1000);
+      // Keep exactly one RAF chain alive for the entire observation window. Never
+      // cancel a pending frame just because the renderer needs more than 250 ms.
+      await new Promise(resolve => setTimeout(resolve, 20000));
+      clearInterval(sampleTimer);
+      stopFrameObserver = true;
+      if (rafId && typeof cancelAnimationFrame === "function") {
+        try { cancelAnimationFrame(rafId); } catch (_) {}
       }
       captureRuntime();
       const memory = performance.memory ? {
@@ -1559,20 +1595,26 @@ async function main() {
         const mid = Math.floor(values.length / 2);
         return Number((values.length % 2 ? values[mid] : (values[mid-1]+values[mid])/2).toFixed(3));
       };
+      const durationMs = performance.now() - start;
       return {
-        durationMs: Number((performance.now() - start).toFixed(1)),
+        durationMs: Number(durationMs.toFixed(1)),
         frames,
-        rafWaitTimeouts,
+        frameIntervals,
+        rafWaitTimeouts: 0,
         rafErrors,
-        frameWaitTimeoutMs: 250,
-        averageFps: Number((frames / ((performance.now() - start) / 1000)).toFixed(1)),
-        averageFrameMs: frames ? Number((totalFrameMs / frames).toFixed(2)) : null,
+        rafSupported,
+        rafScheduled,
+        frameWaitTimeoutMs: null,
+        averageFps: Number((frames / (durationMs / 1000)).toFixed(1)),
+        averageFrameMs: frameIntervals ? Number((totalFrameMs / frameIntervals).toFixed(2)) : null,
         maxFrameMs: Number(maxFrameMs.toFixed(2)),
         runtimeSampleCount: runtimeSamples.length,
         runtimeSamples,
+        sampleErrors,
         runtimeStageMedians: {
           worldUpdateMs: median(sample => sample.cpu.worldUpdateMs),
           renderCpuMs: median(sample => sample.cpu.renderCpuMs),
+          preWorldMaintenanceMs: median(sample => sample.cpu.preWorldMaintenanceMs),
           sceneFrameMs: median(sample => sample.sceneTimings.frameMs),
           activeMeshesEvaluationMs: median(sample => sample.sceneTimings.activeMeshesEvaluationMs),
           renderTargetsMs: median(sample => sample.sceneTimings.renderTargetsMs),
@@ -1587,6 +1629,36 @@ async function main() {
       };
     });
     manifest.performanceFirst20s = perf20s;
+    // Software rendering is useful for functional regression, but it is not a valid
+    // proxy for Adreno/desktop GPU performance. Preserve raw timings without reporting
+    // them as handset FPS acceptance.
+    const performanceRuntimeSample = perf20s.runtimeSamples[perf20s.runtimeSamples.length - 1] || null;
+    const performanceRenderer = String(manifest.renderer || performanceRuntimeSample?.scene?.gpuRenderer || '');
+    const softwarePerformanceRenderer = /SwiftShader|llvmpipe|software renderer|software raster/i.test(performanceRenderer);
+    const performanceProfileEnabled = perf20s.runtimeSamples.some(sample => sample.scene?.profileDiagnosticsEnabled === true);
+    const rafAttempts = perf20s.rafScheduled + perf20s.rafErrors;
+    const rafCoveragePct = rafAttempts > 0 ? Number((perf20s.frames / rafAttempts * 100).toFixed(1)) : 0;
+    const hardwarePerformanceEvidenceValid = !softwarePerformanceRenderer && perf20s.frames >= 60 && perf20s.averageFps >= 20 && rafCoveragePct >= 80;
+    perf20s.performanceEvidence = {
+      status: softwarePerformanceRenderer ? 'non-representative-software-renderer'
+        : (hardwarePerformanceEvidenceValid ? 'hardware-renderer-observed' : 'inconclusive-frame-capture'),
+      renderer: performanceRenderer || null,
+      profileDiagnosticsEnabled: performanceProfileEnabled,
+      gpuTimerQueryStatus: performanceRuntimeSample?.gpu?.timerQueryStatus ?? null,
+      gpuTimerQueryExtension: performanceRuntimeSample?.gpu?.timerQueryExtension ?? null,
+      rafFramesObserved: perf20s.frames,
+      rafWaitTimeouts: perf20s.rafWaitTimeouts,
+      rafErrors: perf20s.rafErrors,
+      rafCoveragePct,
+      hardwarePerformanceAcceptance: false,
+      interpretation: softwarePerformanceRenderer
+        ? 'Los FPS y tiempos de este navegador software no representan el rendimiento de una GPU Adreno; se conservan como diagnóstico funcional.'
+        : (hardwarePerformanceEvidenceValid
+          ? 'Se observó un renderizador hardware; estas métricas son evidencia de diagnóstico y no sustituyen una prueba sostenida en el dispositivo objetivo.'
+          : 'La captura de fotogramas sufrió demasiadas esperas RAF; no se deben usar estos FPS como aceptación de rendimiento.')
+    };
+    assert.ok(performanceProfileEnabled, 'La prueba de rendimiento debe iniciar el perfil Babylon explícito y registrar la telemetría GPU.');
+    assert.ok(performanceRuntimeSample?.gpu?.timerQueryStatus, 'La telemetría debe indicar explícitamente si el temporizador GPU está soportado, desactivado o no disponible.');
     // NPC dialogue visibility is deliberately not a CI acceptance criterion:
     // do not teleport the player or steer the camera to force a bubble. The player checks this in-game.
     manifest.npcDialoguePlayerValidation = {

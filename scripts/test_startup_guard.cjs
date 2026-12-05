@@ -19,13 +19,15 @@ assert.ok(qualityLab.includes('const FRAME_WATCHDOG_MS=BENCHMARK_MS+2000') &&
   qualityLab.includes("frameWaitStatus,frames:"),
   'El benchmark de render debe tener watchdog, cancelar el RAF pendiente y marcar como incompleta cualquier medición que no complete sus 15 segundos.');
 
-assert.ok(startupSmoke.includes('const waitForFrameWithTimeout = (timeoutMs = 250) => new Promise(resolve => {') &&
-  startupSmoke.includes("finish('raf-timeout')") &&
-  startupSmoke.includes("finish('raf-unavailable')") &&
-  startupSmoke.includes("typeof cancelAnimationFrame === 'function'") &&
-  startupSmoke.includes('rafWaitTimeouts') &&
-  !startupSmoke.includes('await new Promise(resolve => requestAnimationFrame(resolve))'),
-  'El benchmark de arranque de 20 s debe limitar cada espera RAF, cancelar el callback pendiente y registrar los fallos sin quedarse bloqueado.');
+assert.ok(startupSmoke.includes('const scheduleNextFrame = label =>') &&
+  startupSmoke.includes('const observeFrame = now =>') &&
+  startupSmoke.includes('rafId = requestAnimationFrame(observeFrame)') &&
+  startupSmoke.includes('const sampleTimer = setInterval(captureRuntime, 1000)') &&
+  startupSmoke.includes('await new Promise(resolve => setTimeout(resolve, 20000))') &&
+  startupSmoke.includes('window.getGamePerformanceSnapshot();') &&
+  !startupSmoke.includes('waitForFrameWithTimeout') &&
+  startupSmoke.includes('stopFrameObserver = true'),
+  'El benchmark de arranque debe observar una cadena RAF continua durante 20 s, usar snapshots ligeros y detenerla solo al finalizar la ventana.');
 
 
 const start=html.indexOf("setLoadingProgress(82,'Preparando protagonista y NPC de la isla inicial…');");

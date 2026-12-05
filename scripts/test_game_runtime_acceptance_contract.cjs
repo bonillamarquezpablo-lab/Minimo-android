@@ -55,6 +55,36 @@ assert.match(release, /node scripts\/fauna-visual-capture\.mjs/);
 assert.match(release, /Preserve fauna visual acceptance evidence/);
 assert.match(release, /artifacts\/fauna-visual-captures\//);
 assert.match(release, /  changes:\n[\s\S]*?outputs:\n[\s\S]*?site: \$\{\{ steps\.scope\.outputs\.site \}\}[\s\S]*?game: \$\{\{ steps\.scope\.outputs\.game \}\}[\s\S]*?fauna: \$\{\{ steps\.scope\.outputs\.fauna \}\}/, 'The pipeline must classify site, game and fauna changes.');
+const faunaScope = release.split('fauna_runtime_change=false')[1]?.split('elif grep')[0] || '';
+assert.ok(faunaScope.includes('scripts/(player-startup-smoke\\.mjs|fauna-visual-capture'),
+  'Changes to the runtime acceptance harness must rerun the full fauna visual gate.');
+const performanceBuilder = require('node:fs').readFileSync('scripts/build_site.py', 'utf8');
+assert.ok(performanceBuilder.includes('window.getGamePerformanceSnapshot=(options={})=>{') &&
+  performanceBuilder.includes('options.resetFrameSamples===true') &&
+  performanceBuilder.includes('fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;') &&
+  smoke.includes('window.getGamePerformanceSnapshot({ resetFrameSamples: true });'),
+  'The 20-second gameplay benchmark must reset the 120-frame startup history before collecting P95/P99.');
+assert.ok(smoke.includes('window.getGamePerformanceSnapshot !== "function"') &&
+  smoke.includes('window.getGamePerformanceSnapshot();') &&
+  smoke.includes('sampleSource: "getGamePerformanceSnapshot"'),
+  'The performance loop must read the lightweight performance snapshot, not the full game-health/scene scan.');
+assert.ok(smoke.includes('const observeFrame = now =>') &&
+  smoke.includes('rafId = requestAnimationFrame(observeFrame)') &&
+  smoke.includes('await new Promise(resolve => setTimeout(resolve, 20000))') &&
+  !smoke.includes('waitForFrameWithTimeout'),
+  'The test must keep one continuous RAF observer alive and must not cancel frames on an arbitrary 250 ms timeout.');
+assert.ok(smoke.includes('rafScheduled') && smoke.includes('const rafAttempts = perf20s.rafScheduled + perf20s.rafErrors;'),
+  'RAF coverage must be based on actually scheduled callbacks, not synthetic timeout polling.');
+assert.ok(smoke.includes("?playertest=1&debug=1&profile=1"),
+  'The runtime acceptance browser must explicitly enable Babylon GPU/profile diagnostics.');
+assert.ok(smoke.includes('timerQueryStatus: runtime.gpuTimerQueryStatus ?? null') &&
+  smoke.includes('timerQueryExtension: runtime.gpuTimerQueryExtension ?? null') &&
+  smoke.includes('device: runtime.gpuDeviceTelemetry ?? null'),
+  'Performance evidence must preserve GPU timer support and graphics adapter telemetry.');
+assert.ok(smoke.includes("'non-representative-software-renderer'") &&
+  smoke.includes('hardwarePerformanceAcceptance: false') &&
+  smoke.includes('rafCoveragePct'),
+  'Software-renderer and RAF-starved runs must be labelled diagnostic-only, never handset performance acceptance.');
 assert.match(release, /force_workflow_release=false/);
 assert.match(release, /if grep -Fxq '\.github\/workflows\/deploy-pages\.yml'[\s\S]*?force_workflow_release=true[\s\S]*?if \[\[ "\$force_workflow_release" == "true" \]\][\s\S]*?echo "site=true"[\s\S]*?echo "game=true"[\s\S]*?echo "fauna=true"[\s\S]*?echo "offline=true"/,
   'A production workflow change must still force the full build, gameplay and fauna acceptance.');
