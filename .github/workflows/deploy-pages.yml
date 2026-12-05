@@ -488,9 +488,9 @@ jobs:
 
 
   fauna-gpu-diagnostic:
-    name: Optional GPU skinning comparison captures
-    if: github.event_name == 'workflow_dispatch' && inputs.run_gpu_diagnostics == true
-    needs: [build]
+    name: GPU skinning comparison captures
+    if: (github.event_name == 'workflow_dispatch' && inputs.run_gpu_diagnostics == true) || (github.event_name == 'pull_request' && needs.changes.outputs.fauna == 'true')
+    needs: [build, changes]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     continue-on-error: true
