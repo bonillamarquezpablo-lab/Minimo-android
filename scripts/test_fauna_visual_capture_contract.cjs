@@ -77,7 +77,7 @@ assert.ok(capture.indexOf('window.__ELSN_FORCE_GPU_SKINNING__=mode===\'gpu\'')<c
   'Both skinning overrides must be set before the game loads.');
 assert.ok(capture.includes('computeBonesUsingShaders:mesh.computeBonesUsingShaders===true') &&
   capture.includes("const expectedCpuSkinning=SKINNING_MODE==='cpu'") &&
-  capture.includes("code:'gull-skinning-mode-mismatch'") &&
+  capture.includes("code:animal.role==='ambient-bird'?'gull-skinning-mode-mismatch':'terrestrial-skinning-mode-mismatch'") &&
   capture.includes('materialState:mesh.materialState'),
   'The CPU/GPU acceptance mode must be applied to real gull meshes and recorded per material/mesh, not only to land fauna.');
 assert.ok(capture.includes("animal.id+'-'+angle.id+(view.imageIntegrity?.valid===true?'':'-rejected')+'.png'") &&
