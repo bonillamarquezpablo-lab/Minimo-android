@@ -56,7 +56,7 @@ assert.match(release, /el-sin-nombre-playwright-.*needs\.build\.outputs\.playwri
 assert.match(release, /Start the built release on local HTTPS for Service Worker acceptance/);
 assert.match(release, /Verify startup, required NPCs, gameplay and offline Service Worker restart before publish/);
 assert.match(release, /node scripts\/player-startup-smoke\.mjs/);
-assert.ok(smoke.includes("const name = 'el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature';") &&
+assert.ok(smoke.includes("const name = 'el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root';") &&
   smoke.includes("for (const species of ['Deer.glb', 'Stag.glb', 'Wolf.glb'])"),
   'Offline acceptance must inspect the new repaired wildlife cache and all three species.');
 assert.match(release, /Verify mobile fauna rigs on CPU skinning, animations, textures and four-view visuals before publish/);
