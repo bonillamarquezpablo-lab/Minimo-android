@@ -5140,9 +5140,9 @@ void main(void){
    meshes.forEach(mesh=>{
     mesh.isPickable=false;
     mesh.receiveShadows=true;
-    // Keep normal Babylon frustum culling. Forcing every skinned animal mesh active
-    // bypasses visibility rejection and adds avoidable CPU/GPU work on mobile.
-    mesh.alwaysSelectAsActiveMesh=false;
+    // Animated skinned bounds can remain in bind pose; keep these meshes active so
+    // Babylon does not cull a moving body when limbs leave the bind-pose AABB.
+    mesh.alwaysSelectAsActiveMesh=!!(mesh.skeleton||Number(mesh.numBoneInfluencers)>0);
     if(typeof mesh.computeWorldMatrix==='function')mesh.computeWorldMatrix(true);
     if(typeof mesh.refreshBoundingInfo==='function')mesh.refreshBoundingInfo();
    });
@@ -5780,11 +5780,10 @@ void main(void){
   const VB=B.VertexBuffer||{};
   const positionKind=VB.PositionKind||'position',indicesKind=VB.MatricesIndicesKind||'matricesIndices',weightsKind=VB.MatricesWeightsKind||'matricesWeights';
   const indicesExtraKind=VB.MatricesIndicesExtraKind||'matricesIndicesExtra',weightsExtraKind=VB.MatricesWeightsExtraKind||'matricesWeightsExtra';
-  // Bounds are calculated from the original bind-pose vertex stream and skinned
-  // exactly once below with the skeleton's final matrices. setPositionsForCPUSkinning()
-  // already returns CPU-deformed positions; feeding those through the bone matrices
-  // again double-skins the animal and can produce collapsed/crossed bounds.
-  const positions=mesh.getVerticesData(positionKind);
+  // Babylon exposes the source vertex stream through its CPU-skinning helper.
+  // The returned positions are then evaluated once against the current bone matrices.
+  let positions=typeof mesh.setPositionsForCPUSkinning==='function'?mesh.setPositionsForCPUSkinning():null;
+  if(!positions||!positions.length)positions=mesh.getVerticesData(positionKind);
   const indices=mesh.getVerticesData(indicesKind),weights=mesh.getVerticesData(weightsKind);
   const extraIndices=Number(mesh.numBoneInfluencers)>4?mesh.getVerticesData(indicesExtraKind):null;
   const extraWeights=Number(mesh.numBoneInfluencers)>4?mesh.getVerticesData(weightsExtraKind):null;
