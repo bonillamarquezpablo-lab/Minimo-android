@@ -294,7 +294,7 @@ assert.doesNotMatch(smoke, /npcDialogueApproach|npcDialogueVisibilityWait|__ELSN
   'Startup CI must not teleport the player or approve NPC dialogue visibility.');
 execFileSync(process.execPath, ['scripts/test_sw_install_resilience.cjs'], { stdio: 'inherit' });
 execFileSync(process.execPath, ['scripts/test_wildlife_rig_contract.cjs'], { stdio: 'inherit' });
-const fpsCopyStart = game.indexOf("window.copyGameHealthDebug=async()=>{");
+const fpsCopyStart = game.indexOf("window.copyGameHealthDebug=()=>{");
 const fpsCopyEnd = game.indexOf(" let chapterStage=", fpsCopyStart);
 const fpsCopyCode = fpsCopyStart >= 0 && fpsCopyEnd > fpsCopyStart ? game.slice(fpsCopyStart, fpsCopyEnd) : "";
 assert.ok(game.includes("#hud{position:fixed;inset:0;pointer-events:none}") &&
@@ -302,7 +302,8 @@ assert.ok(game.includes("#hud{position:fixed;inset:0;pointer-events:none}") &&
   game.includes("background:#142326aa;pointer-events:auto;touch-action:manipulation;cursor:pointer") &&
   game.includes('id="fpsMeter" role="button" tabindex="0"'),
   'The FPS diagnostic badge must remain touch-accessible even though the HUD overlay ignores pointer events.');
-assert.ok(fpsCopyCode.includes("navigator.clipboard.writeText(report)") &&
+assert.ok(fpsCopyCode.includes("return (async()=>{") &&
+  fpsCopyCode.includes("navigator.clipboard.writeText(report)") &&
   fpsCopyCode.includes("catch(error)") &&
   fpsCopyCode.includes("document.execCommand('copy')") &&
   fpsCopyCode.includes("gameHealthDebugCopyPanel") &&
