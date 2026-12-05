@@ -8,10 +8,10 @@ const skinStart = game.indexOf(" function skinnedVertexWorldBounds(mesh){");
 const skinEnd = game.indexOf(" function boundsForMeshes(meshes){", skinStart);
 assert.ok(skinStart >= 0 && skinEnd > skinStart, "The wildlife skinning-bounds routine must exist.");
 const skin = game.slice(skinStart, skinEnd);
-assert.match(skin, /const positions=mesh\.getVerticesData\(positionKind\)/,
-  "Bounds must start from the original bind-pose vertex stream.");
-assert.doesNotMatch(skin, /(?:const\s+)?positions\s*=\s*(?:typeof\s+mesh\.)?setPositionsForCPUSkinning\s*\(/,
-  "CPU-deformed positions must not be passed through bone matrices a second time.");
+assert.match(skin, /setPositionsForCPUSkinning\(\)/,
+  "Bounds must use Babylon's CPU-skinning source-position helper when available.");
+assert.match(skin, /positions=mesh\.getVerticesData\(positionKind\)/,
+  "Bounds must retain a native vertex-buffer fallback when the CPU helper is unavailable.");
 assert.match(skin, /skeleton\.getTransformMatrices\(mesh\)/,
   "The rig must be evaluated using Babylon's current skeleton matrices.");
 assert.match(skin, /for\(let p=0,v=0;p\+2<positions\.length;p\+=3,v\+=1\)/,
@@ -27,8 +27,8 @@ assert.match(importer, /const scale=expectedHeight\/sourceBounds\.height/,
   "Uniform animal scale must be derived from the validated single-pass rig bounds.");
 assert.match(importer, /const groundOffset=-sourceBounds\.min\.y\*scale\+\.015/,
   "The model must be grounded analytically without rescanning all skinned vertices.");
-assert.match(importer, /mesh\.alwaysSelectAsActiveMesh=false/,
-  "Wildlife meshes must retain Babylon frustum culling instead of forcing every mesh active.");
+assert.match(importer, /mesh\.alwaysSelectAsActiveMesh=!!\(mesh\.skeleton\|\|Number\(mesh\.numBoneInfluencers\)>0\)/,
+  "Animated skinned meshes must retain the visibility safeguard against bind-pose frustum clipping.");
 assert.doesNotMatch(importer, /normalizeActorScaleFromWorldBounds|heightCorrection|finalBounds=boundsForMeshes/,
   "The importer must not run the old repeated full-mesh normalization scans.");
 assert.match(importer, /mesh\.refreshBoundingInfo\(\)/,
