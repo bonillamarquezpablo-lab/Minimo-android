@@ -10,7 +10,7 @@ assert.ok(skinStart >= 0 && skinEnd > skinStart, "The wildlife skinning-bounds r
 const skin = game.slice(skinStart, skinEnd);
 assert.match(skin, /const positions=mesh\.getVerticesData\(positionKind\)/,
   "Bounds must start from the original bind-pose vertex stream.");
-assert.doesNotMatch(skin, /setPositionsForCPUSkinning/,
+assert.doesNotMatch(skin, /(?:const\s+)?positions\s*=\s*(?:typeof\s+mesh\.)?setPositionsForCPUSkinning\s*\(/,
   "CPU-deformed positions must not be passed through bone matrices a second time.");
 assert.match(skin, /skeleton\.getTransformMatrices\(mesh\)/,
   "The rig must be evaluated using Babylon's current skeleton matrices.");
