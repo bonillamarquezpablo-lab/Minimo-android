@@ -138,7 +138,7 @@ assert.ok(smoke.includes("'./scripts/npc-dialogue-core.js'") &&
   smoke.includes('manifest.offlineReload.requiredResources = offlineRequiredResources') &&
   smoke.includes('offlineRequiredResources.every(item => item.ok && item.status === 200)'),
   'The full offline restart must prove the dialogue modules, generated manifest and both soundtrack files are served successfully.');
-assert.ok(smoke.includes("el-sin-nombre-models-wildlife-0128ca51-v2-jointroot"),
+assert.ok(smoke.includes("el-sin-nombre-models-wildlife-0128ca5105-v3-source-root"),
   'The offline startup evidence must inspect the new closest-joint-root wildlife cache, never the older potentially malformed GLBs.');
 assert.ok(smoke.includes("coldTabRestart: true") &&
   smoke.includes("mode: 'offline-cold-tab-restart'") &&
