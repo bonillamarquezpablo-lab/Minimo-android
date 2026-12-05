@@ -152,7 +152,6 @@ assert.ok(html.includes('for(let parent=mesh&&mesh.parent;parent;parent=parent.p
   'Runtime and inspection bounds must refresh every ancestor matrix before measuring skinned children.');
 assert.ok(!html.slice(boundsStart,boundsEnd).includes('mesh.refreshBoundingInfo(true)'),
   'The wildlife bounds helper must not reapply CPU skeletal deformation.');
-const wildlifeImporter=html.slice(html.indexOf(' async function instantiateWildlifeAnimal('),html.indexOf(' let wildlifeModelsLoadPromise=null;'));
 assert.ok(html.includes("root.setParent(actor,true,true)") &&
   (wildlifeImporter.match(/boundsForMeshes\(meshes\)/g)||[]).length===1 &&
   wildlifeImporter.includes("const scale=expectedHeight/sourceBounds.height") &&
