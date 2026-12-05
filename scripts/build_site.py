@@ -1019,6 +1019,14 @@ def main() -> None:
         raise SystemExit("No se encontró exactamente una densidad de hierba de Calidad para la nueva vegetación.")
     html = html.replace(grass_density_marker, grass_density_replacement, 1)
 
+    # Smaller spatial tiles preserve every grass tuft and its 12-blade close LOD,
+    # while making frustum culling and distance LOD granular enough for flagship phones.
+    grass_chunk_marker = "const chunkSize=56,grassBatches=new Map();"
+    grass_chunk_replacement = "const chunkSize=32,grassBatches=new Map();"
+    if html.count(grass_chunk_marker) != 1:
+        raise SystemExit("No se encontró el tamaño único de los bloques espaciales de hierba.")
+    html = html.replace(grass_chunk_marker, grass_chunk_replacement, 1)
+
     # Keep a visible instanced grass layer in Performance; low-end devices retain a smaller budget.
     performance_density_marker = "const performanceDensity=isConstrainedMobile?(isUltraLowEndMobile?.22:(isGalaxyA12NachoPerformance?.18:.26)):(isTouchDevice?.36:.50);"
     performance_density_replacement = "const performanceDensity=isConstrainedMobile?(isUltraLowEndMobile?.22:(isGalaxyA12NachoPerformance?.18:.26)):(isTouchDevice?.46:.58);"
@@ -1682,7 +1690,7 @@ function setLoadingProgress(value,label){
 
     # Retire the startup panel synchronously at the gameplay handoff.
     startup_handoff_marker = "gameStarted=true;startupTaskCurrent='inicio de la partida';"
-    startup_handoff_replacement = "gameStarted=true;const startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();const startupProgressTimer=window.__ELSN_STARTUP_PROGRESS_TIMER__;if(startupProgressTimer){clearInterval(startupProgressTimer);window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}startupTaskCurrent='inicio de la partida';"
+    startup_handoff_replacement = "gameStarted=true;fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;const startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();const startupProgressTimer=window.__ELSN_STARTUP_PROGRESS_TIMER__;if(startupProgressTimer){clearInterval(startupProgressTimer);window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}startupTaskCurrent='inicio de la partida';"
     if html.count(startup_handoff_marker) != 1:
         raise SystemExit("No se encontró el traspaso único de portada a partida para retirar el HUD.")
     html = html.replace(startup_handoff_marker, startup_handoff_replacement, 1)
@@ -3742,7 +3750,7 @@ function updateWildlife(dt){
   const playerPosition=player&&player.root&&player.root.position;
   const runtime={
    fps:Math.round(engine&&typeof engine.getFps==='function'?engine.getFps():0),
-   performanceAssessment:{targetFps:Number(targetFrameRate)||60},
+   performanceAssessment:{targetFps:Number(targetFrameRate)||60,gameplayAgeSeconds:startupTimeline.gameStartedAt?Number(((performance.now()-startupTimeline.gameStartedAt)/1000).toFixed(1)):null,gameplaySamples:fpsFrameSampleCount,gameplaySampleWarmup:fpsFrameSampleCount<90},
    frameTimingMs:{samples:values.length,average,p50:at(.50),p95:at(.95),p99:at(.99),max:values.length?Number(values[values.length-1].toFixed(2)):null},
    preWorldMaintenanceMs:typeof lastPreWorldMaintenanceMs==='number'?Number(lastPreWorldMaintenanceMs.toFixed(3)):null,
    preWorldMaintenanceTimings:typeof getFrameMaintenanceTimingSnapshot==='function'?getFrameMaintenanceTimingSnapshot():null,
@@ -3825,25 +3833,25 @@ function updateWildlife(dt){
 
     # Release candidate 0.6.352: execute Babylon and its GLTF importer from native same-origin script URLs.
     if game_version != "0.6.274":
-        raise SystemExit(f"Se esperaba la base 0.6.274 para construir la candidata 0.6.374; se encontró {game_version}.")
+        raise SystemExit(f"Se esperaba la base 0.6.274 para construir la candidata 0.6.375; se encontró {game_version}.")
     version_meta_pattern = r'(<meta\s+name=["\']el-sin-nombre-build["\']\s+content=["\'])0\.6\.274(["\'])'
-    html, version_meta_count = re.subn(version_meta_pattern, r'\g<1>0.6.374\2', html, count=1, flags=re.IGNORECASE)
+    html, version_meta_count = re.subn(version_meta_pattern, r'\g<1>0.6.375\2', html, count=1, flags=re.IGNORECASE)
     if version_meta_count != 1:
-        raise SystemExit("No se pudo actualizar de forma única la versión del juego a 0.6.374.")
-    html = html.replace("0.6.274", "0.6.374")
+        raise SystemExit("No se pudo actualizar de forma única la versión del juego a 0.6.375.")
+    html = html.replace("0.6.274", "0.6.375")
     if "0.6.274" in html:
         raise SystemExit("Quedan referencias de versión 0.6.274 en el HTML generado.")
     # The source may already carry the new game version or a newer diagnostic
     # report version. Normalize the unique build marker instead of assuming the
     # inline diagnostics are still at reportVersion 11.
     diagnostic_build_pattern = r"reportVersion:'\d+',build:'[^']+'"
-    diagnostic_build_replacement = "reportVersion:'77',build:'0.6.374'"
+    diagnostic_build_replacement = "reportVersion:'78',build:'0.6.375'"
     html, diagnostic_build_count = re.subn(
         diagnostic_build_pattern, diagnostic_build_replacement, html, count=1
     )
     if diagnostic_build_count != 1:
-        raise SystemExit("No se encontró exactamente una identificación de compilación 0.6.374 para normalizar.")
-    game_version = "0.6.374"
+        raise SystemExit("No se encontró exactamente una identificación de compilación 0.6.375 para normalizar.")
+    game_version = "0.6.375"
     USER_AGENT = f"EL-SIN-NOMBRE-WebBuild/{game_version} (+https://github.com/bonillamarquezpablo-lab/Minimo-android)"
 
     # 0.6.300 unified graphics: native Babylon adaptive scaling, high-detail flagship assets and a stable Performance profile.
