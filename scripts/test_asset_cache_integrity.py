@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Regression tests for the verified persistent asset cache."""
 from pathlib import Path
+import json
 import sys
 import tempfile
 import unittest
@@ -47,49 +48,115 @@ class AssetCacheIntegrityTests(unittest.TestCase):
         finally:
             build_site.DOWNLOADS = original
 
-    def test_wildlife_skin_root_is_repaired_to_structural_armature(self):
+    def test_legacy_skin_root_is_migrated_to_neutral_scene_root(self):
         document = {
             "nodes": [
-                {"name": "RootNode", "children": [1, 5]},
+                {"name": "RootNode", "children": [1]},
                 {"name": "AnimalArmature", "children": [2]},
                 {"name": "Body", "children": [3, 4]},
                 {"name": "Spine"},
                 {"name": "Head"},
-                {"name": "DeerMesh"},
             ],
-            "skins": [{"skeleton": 2, "joints": [2, 3, 4]}],
+            # The old build stored the source root before rewriting it to the
+            # transform-only AnimalArmature parent.
+            "skins": [{
+                "skeleton": 1,
+                "joints": [3, 4],
+                "extras": {"elsnOriginalSkeletonRoot": 2},
+            }],
         }
         repairs = build_site.repair_terrestrial_animal_skin_roots(
             document, "assets/models/wildlife/Deer.glb"
         )
-        self.assertEqual(document["skins"][0]["skeleton"], 1)
+        self.assertEqual(document["skins"][0]["skeleton"], 0)
         self.assertEqual(len(repairs), 1)
-        self.assertEqual(repairs[0]["originalRoot"], 2)
-        self.assertEqual(repairs[0]["repairedRootName"], "AnimalArmature")
-        self.assertEqual(document["extras"]["elsnAnimalSkinRoot"]["algorithm"], "animal-armature-root-v1")
-        self.assertEqual(document["skins"][0]["extras"]["elsnSkeletonRootRepair"]["rootNode"], 1)
+        self.assertEqual(repairs[0]["originalRoot"], 1)
+        self.assertEqual(repairs[0]["repairedRoot"], 0)
+        self.assertEqual(repairs[0]["repairedRootName"], "RootNode")
+        self.assertEqual(document["extras"]["elsnAnimalSkinRoot"]["algorithm"], "animal-neutral-scene-root-v4")
+        self.assertEqual(document["skins"][0]["extras"]["elsnSkeletonRootRepair"]["rootNode"], 0)
         self.assertEqual(
             build_site.repair_terrestrial_animal_skin_roots(
                 document, "assets/models/wildlife/Deer.glb"
             ),
             [],
+            "Normalization must be idempotent on the restored source root.",
         )
 
-    def test_wildlife_skin_root_rejects_joint_outside_armature(self):
+    def test_wildlife_skin_root_uses_identity_scene_ancestor_for_all_joints(self):
         document = {
             "nodes": [
-                {"name": "RootNode", "children": [1, 4]},
+                {"name": "RootNode", "children": [1]},
+                {"name": "AnimalArmature", "children": [2]},
+                {"name": "Body", "children": [3, 4]},
+                {"name": "Spine"},
+                {"name": "Head"},
+            ],
+            "skins": [{"skeleton": 2, "joints": [3, 4]}],
+        }
+        repairs = build_site.repair_terrestrial_animal_skin_roots(
+            document, "assets/models/wildlife/Wolf.glb"
+        )
+        self.assertEqual(len(repairs), 1)
+        self.assertEqual(document["skins"][0]["skeleton"], 0)
+        self.assertEqual(document["extras"]["elsnAnimalSkinRoot"]["skins"][0]["rootName"], "RootNode")
+
+    def test_wildlife_skin_root_rejects_a_declared_root_that_does_not_contain_every_joint(self):
+        document = {
+            "nodes": [
+                {"name": "RootNode", "children": [1]},
                 {"name": "AnimalArmature", "children": [2]},
                 {"name": "Body", "children": [3]},
                 {"name": "Spine"},
                 {"name": "ExternalJoint"},
             ],
-            "skins": [{"skeleton": 2, "joints": [2, 3, 4]}],
+            "skins": [{"skeleton": 1, "joints": [2, 3, 4]}],
         }
-        with self.assertRaisesRegex(RuntimeError, "does not contain every joint"):
+        with self.assertRaisesRegex(RuntimeError, "neutral RootNode does not contain every skin joint"): 
             build_site.repair_terrestrial_animal_skin_roots(
-                document, "assets/models/wildlife/Wolf.glb"
+                document, "assets/models/wildlife/Stag.glb"
             )
+
+    def test_legacy_wildlife_glb_cache_is_preserved_only_as_verified_reprocessing_input(self):
+        relative = "assets/models/wildlife/Wolf.glb"
+        url = "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/pinned/Wolf.glb"
+        cache_file = build_site.ROOT / ".asset-cache" / relative
+        cache_file.parent.mkdir(parents=True, exist_ok=True)
+        payload = b"legacy-processed-wildlife-glb-payload"
+        cache_file.write_bytes(payload)
+        import hashlib
+        digest = hashlib.sha256(payload).hexdigest()
+        manifest_path = build_site._asset_cache_manifest_path()
+        manifest_path.parent.mkdir(parents=True, exist_ok=True)
+        manifest_path.write_text(json.dumps({
+            "schemaVersion": build_site.ASSET_CACHE_SCHEMA_VERSION,
+            "entries": {
+                relative: {
+                    "url": url,
+                    "kind": "glb",
+                    "minimumBytes": 10,
+                    "specFingerprint": "old-transform-fingerprint",
+                    "processing": "procedural-vertex-coat-v3-skeleton-root-v1",
+                    "bytes": len(payload),
+                    "sha256": digest,
+                }
+            },
+        }), encoding="utf-8")
+        build_site._ASSET_CACHE_MANIFEST = None
+        destination = build_site.DIST / relative
+
+        self.assertIsNone(build_site.restore_verified_asset_cache(url, destination, 10, "glb"))
+        self.assertTrue(cache_file.is_file(), "A known previous wildlife generation must be retained for controlled reprocessing.")
+        restored = build_site.restore_legacy_wildlife_glb_cache(url, destination, 10)
+        self.assertIsNotNone(restored)
+        self.assertEqual(restored["source"], "verified-legacy-wildlife-input")
+        self.assertEqual(destination.read_bytes(), payload)
+
+        cache_file.write_bytes(b"tampered")
+        destination.unlink()
+        rejected = build_site.restore_legacy_wildlife_glb_cache(url, destination, 10)
+        self.assertIsNone(rejected, "A legacy model whose SHA-256 no longer matches must never be reused.")
+        self.assertFalse(destination.exists())
 
     def test_manifest_round_trip_restores_exact_verified_bytes(self):
         url = "https://example.invalid/cache-probe.ogg"
@@ -144,7 +211,7 @@ class AssetCacheIntegrityTests(unittest.TestCase):
 
 
 class BuiltWildlifeAssetTests(unittest.TestCase):
-    def test_all_production_terrestrial_glbs_have_normalized_armature_roots(self):
+    def test_all_production_terrestrial_glbs_have_normalized_identity_scene_roots(self):
         for species in ("Deer", "Wolf", "Stag"):
             path = build_site.DIST / "assets" / "models" / "wildlife" / f"{species}.glb"
             self.assertTrue(path.is_file(), f"Required wildlife asset missing from built dist: {path}")
@@ -152,11 +219,11 @@ class BuiltWildlifeAssetTests(unittest.TestCase):
             document = build_site.validate_rigged_animal_glb(path, label)
             self.assertEqual(
                 document["extras"]["elsnAnimalSkinRoot"]["algorithm"],
-                "animal-armature-root-v1",
+                "animal-neutral-scene-root-v4",
             )
             nodes = document["nodes"]
             root_index = document["extras"]["elsnAnimalSkinRoot"]["rootNode"]
-            self.assertEqual(nodes[root_index].get("name"), "AnimalArmature")
+            self.assertEqual(nodes[root_index].get("name"), "RootNode")
             self.assertTrue(all(skin.get("skeleton") == root_index for skin in document["skins"]))
 
 

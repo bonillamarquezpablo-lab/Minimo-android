@@ -196,21 +196,41 @@ assert.ok(builder.includes("nativeFlightClip.goToFrame(nativeFlightClip.from+(na
   "The gull body axis must be aligned from the evaluated native Fly pose, then rejected if residual pitch is not horizontal.");
 assert.ok(builder.includes('("idle", "walk", "gallop")'), "Every terrestrial species must provide the real Idle, Walk and Gallop GLB clips.");
 assert.ok(builder.includes('def repair_terrestrial_animal_skin_roots(document: dict, label: str) -> list[dict]:') &&
-  builder.includes('skin["skeleton"] = armature_index') &&
-  builder.includes('"algorithm": "animal-armature-root-v1"') &&
-  builder.includes('ASSET_CACHE_TRANSFORM_VERSION = "procedural-vertex-coat-v3-skeleton-root-v1"'),
-  'Wildlife GLBs must be normalized to their complete AnimalArmature hierarchy and invalidate stale pre-repair cache entries.');
-assert.ok(builder.includes("el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature") &&
+  builder.includes('scene_roots = [') &&
+  builder.includes('if len(scene_roots) != 1:') &&
+  builder.includes('str(node.get("name") or "") == "RootNode"') &&
+  builder.includes('not near_identity(root.get("scale", [1, 1, 1]), [1, 1, 1])') &&
+  builder.includes('outside = [joint for joint in joints if not descends_from(joint, root_index)]') &&
+  builder.includes('neutral RootNode does not contain every skin joint') &&
+  builder.includes('skin["skeleton"] = root_index') &&
+  builder.includes('"algorithm": "animal-neutral-scene-root-v4"') &&
+  builder.includes('ASSET_CACHE_TRANSFORM_VERSION = "procedural-vertex-coat-v6-neutral-scene-root-v4"') &&
+  builder.includes("el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root") &&
+  builder.includes("rootEntry?.rootName!=='RootNode'"),
+  'Wildlife GLBs must use the identity RootNode containing every weighted joint, and the Babylon loader must reject any different live skeleton root.');
+assert.ok(builder.includes("wildlifeAiDecisionTicks++") &&
+  builder.includes("wildlifeGroundChecks++") &&
+  builder.includes("wildlifeCollisionChecks++") &&
+  builder.includes("near?.10:(mid?.18:.32)") &&
+  builder.includes("decisionsPerSecond") &&
+  builder.includes("root.position.x+=vx*frameDt"),
+  'Expensive animal terrain/collision decisions must run at a bounded cadence while skeletal animation and smooth root integration continue every frame.');
+assert.ok(builder.includes("skinRoots:(sourceJson.skins||[]).map") &&
+  builder.includes("skinRoots:animal.skinRoots||[]"),
+  'Each loaded terrestrial animal must expose the actual source GLB skin root used by Babylon.');
+assert.ok(builder.includes("el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root") &&
   builder.includes("async function isValidGLB(blob)") &&
   builder.includes("return !!(await inspectGLBContainer(blob));") &&
   builder.includes("async function isValidWildlifeGLB(blob,kind)") &&
   builder.includes("isValidWildlifeGLB(loaded.value,kind)") &&
   builder.includes("isValidWildlifeGLB(blob,kind)") &&
   !builder.includes("async function isValidGLB(blob,kind)") &&
-  builder.includes("rootMeta.algorithm!=='animal-armature-root-v1'") &&
+  builder.includes("rootMeta.algorithm!=='animal-neutral-scene-root-v4'") &&
+  builder.includes("String(nodes[rootIndex]?.name||'')!=='RootNode'") &&
   builder.includes("rootMeta.species!==expectedSpecies") &&
   builder.includes("skin.skeleton!==rootIndex") &&
-  builder.includes("repair.algorithm!=='animal-armature-root-v1'") &&
+  builder.includes("repair.algorithm!=='animal-neutral-scene-root-v4'") &&
+  builder.includes("repair.rootName!=='RootNode'") &&
   builder.includes("coat.algorithm!=='procedural-vertex-coat-v3-skeleton-root-v1'") &&
   builder.includes("coatCoverage<.90"),
   'The persistent fauna cache must reject stale original GLBs, wrong species, incorrect skeleton roots, missing coat bake and incomplete skinned vertex coverage.');

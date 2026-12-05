@@ -43,9 +43,9 @@ assert.ok(html.includes("const WILDLIFE_ASSET_ROOT=new URL('./assets/models/wild
   'Wildlife must be loaded from the same-origin package.');
 assert.ok(!html.includes('https://raw.githubusercontent.com/nishit47/Blender-Pre-vis-Pipeline'),
   'The player must not fetch animal GLBs from GitHub Raw during startup.');
-assert.ok(html.includes('const WILDLIFE_MODEL_CACHE=\'el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature\';'),
+assert.ok(html.includes('const WILDLIFE_MODEL_CACHE=\'el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root\';'),
   'The wildlife GLBs need a persistent Cache API bucket.');
-assert.ok(startupSmoke.includes("const name = 'el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature';") &&
+assert.ok(startupSmoke.includes("const name = 'el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root';") &&
   startupSmoke.includes("for (const species of ['Deer.glb', 'Stag.glb', 'Wolf.glb'])"),
   'The startup acceptance smoke must inspect the same repaired wildlife cache used by the runtime.');
 assert.ok(html.includes("wildlifeCacheOperation") &&
@@ -113,11 +113,12 @@ for (const legacyWaterSymbol of [
     'The generated GPU runtime must not retain stale CPU water cadence variable: ' + legacyWaterSymbol);
 }
 assert.ok(html.includes("startupResourceSnapshot.world.grassClumps<=0"));
-assert.ok(html.includes("startupResourceSnapshot.world.grassIslandCount!==13") &&
-  html.includes("startupResourceSnapshot.world.grassReadyForAllIslands") &&
-  html.includes("await createRealGrass(null,null,null)") &&
-  html.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)"),
-  'La hierba de las 13 islas debe estar precargada y el runtime debe limitarse a cambiar visibilidad/LOD.');
+assert.ok(html.includes("startupResourceSnapshot.world.grassCoverageIslandCount!==13") &&
+  html.includes("startupResourceSnapshot.world.grassStreamingReady!==true") &&
+  html.includes("await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ)") &&
+  html.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)") &&
+  html.includes("GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;"),
+  'La barrera debe comprobar cobertura de streaming para las 13 islas y un parche local de hierba listo antes de entrar.');
 assert.ok(html.includes("const scheduleOptionalFauna=()=>{};")&&
   html.includes("await loadWildlifeModels();")&&
   html.includes("await loadRiggedCoastalGulls();"),
@@ -148,7 +149,7 @@ assert.ok(html.includes('decodedToAudioBuffer:false'),
 assert.ok(html.indexOf('await loadWildlifeModels();') < html.indexOf('startupAssetsReady=true;') &&
   html.indexOf('await loadRiggedCoastalGulls();') < html.indexOf('startupAssetsReady=true;'),
   'All wildlife imports must finish before the world-ready flag is set.');
-assert.ok(sw.includes('const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature";'));
+assert.ok(sw.includes('const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root";'));
 assert.ok(sw.includes('WILDLIFE_MODEL_CACHE].includes(key)'),
   'Service Worker activation must preserve the persistent wildlife model cache.');
 assert.ok(html.includes("id:'thirteen-island-coasts'") &&
