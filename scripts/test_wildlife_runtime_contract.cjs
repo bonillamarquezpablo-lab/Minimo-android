@@ -152,10 +152,13 @@ assert.ok(html.includes('for(let parent=mesh&&mesh.parent;parent;parent=parent.p
   'Runtime and inspection bounds must refresh every ancestor matrix before measuring skinned children.');
 assert.ok(!html.slice(boundsStart,boundsEnd).includes('mesh.refreshBoundingInfo(true)'),
   'The wildlife bounds helper must not reapply CPU skeletal deformation.');
+const wildlifeImporter=html.slice(html.indexOf(' async function instantiateWildlifeAnimal('),html.indexOf(' let wildlifeModelsLoadPromise=null;'));
 assert.ok(html.includes("root.setParent(actor,true,true)") &&
-  html.includes("heightError>heightTolerance") &&
-  html.includes("renderedDimensions:{width:Number(finalBounds.width.toFixed(3))"),
-  'Wildlife import must preserve GLB root world transforms and reject final bodies that miss their configured physical height.');
+  (wildlifeImporter.match(/boundsForMeshes\(meshes\)/g)||[]).length===1 &&
+  wildlifeImporter.includes("const scale=expectedHeight/sourceBounds.height") &&
+  wildlifeImporter.includes("const groundOffset=-sourceBounds.min.y*scale+.015") &&
+  wildlifeImporter.includes("renderedDimensions:{width:Number(finalBounds.width.toFixed(3))"),
+  'Wildlife import must preserve the GLB hierarchy and derive biological scale and ground placement from one measured rig envelope.');
 for(const marker of ['wildlife-species-missing','wildlife-animation-not-playing','wildlife-animation-clips-missing','wildlife-textures-not-ready'])assert.ok(worldInspectionCore.includes(marker),'Wildlife analysis is missing '+marker);
 assert.match(html,/const animalCount=isPerformanceMode\?0:\(idx===0\?3:0\);/);
 assert.ok(builder.includes('wildlife_spawn_count_marker = "const animalCount=isPerformanceMode?0:(idx===0?3:0);"') &&
