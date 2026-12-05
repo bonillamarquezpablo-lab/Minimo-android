@@ -42,7 +42,7 @@ assert.ok(html.includes("const WILDLIFE_ASSET_ROOT=new URL('./assets/models/wild
   'Wildlife must be loaded from the same-origin package.');
 assert.ok(!html.includes('https://raw.githubusercontent.com/nishit47/Blender-Pre-vis-Pipeline'),
   'The player must not fetch animal GLBs from GitHub Raw during startup.');
-assert.ok(html.includes('const WILDLIFE_MODEL_CACHE=\'el-sin-nombre-models-wildlife-0128ca51-v2-jointroot\';'),
+assert.ok(html.includes('const WILDLIFE_MODEL_CACHE=\'el-sin-nombre-models-wildlife-0128ca5105-v3-source-root\';'),
   'The wildlife GLBs need a persistent Cache API bucket.');
 assert.ok(html.includes("wildlifeCacheOperation") &&
   html.includes("Math.max(500,timeoutMs)") &&
@@ -144,7 +144,7 @@ assert.ok(html.includes('decodedToAudioBuffer:false'),
 assert.ok(html.indexOf('await loadWildlifeModels();') < html.indexOf('startupAssetsReady=true;') &&
   html.indexOf('await loadRiggedCoastalGulls();') < html.indexOf('startupAssetsReady=true;'),
   'All wildlife imports must finish before the world-ready flag is set.');
-assert.ok(sw.includes('const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca51-v2-jointroot";'));
+assert.ok(sw.includes('const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca5105-v3-source-root";'));
 assert.ok(sw.includes('WILDLIFE_MODEL_CACHE].includes(key)'),
   'Service Worker activation must preserve the persistent wildlife model cache.');
 assert.ok(html.includes("id:'thirteen-island-coasts'") &&
