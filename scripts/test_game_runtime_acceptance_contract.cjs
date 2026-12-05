@@ -282,4 +282,5 @@ assert.match(smoke, /automatedVisualAcceptance: false/,
 assert.doesNotMatch(smoke, /npcDialogueApproach|npcDialogueVisibilityWait|__ELSN_NPC_DIALOGUE_SMOKE_RESTORE__/,
   'Startup CI must not teleport the player or approve NPC dialogue visibility.');
 execFileSync(process.execPath, ['scripts/test_sw_install_resilience.cjs'], { stdio: 'inherit' });
+execFileSync(process.execPath, ['scripts/test_wildlife_rig_contract.cjs'], { stdio: 'inherit' });
 console.log('Game runtime and offline Service Worker acceptance contract: PASS');
