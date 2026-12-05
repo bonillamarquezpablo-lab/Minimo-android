@@ -2096,7 +2096,7 @@ function setLoadingProgress(value,label){
     const skin=skins[skinIndex],rootEntry=rootManifest.skins[skinIndex];
     if(!Array.isArray(skin.joints)||skin.joints.length<1||skin.joints.some(j=>!Number.isInteger(j)||j<0||j>=nodes.length))return null;
     const rootIndex=Number(rootEntry?.rootNode);
-    if(!Number.isInteger(rootIndex)||rootIndex<0||rootIndex>=nodes.length||skin.skeleton!==rootIndex||rootEntry?.rootName!==String(nodes[rootIndex]?.name||''))return null;
+    if(!Number.isInteger(rootIndex)||rootIndex<0||rootIndex>=nodes.length||skin.skeleton!==rootIndex||rootEntry?.rootName!=='Body'||String(nodes[rootIndex]?.name||'')!=='Body')return null;
     for(const joint of skin.joints){
      let cursor=joint,guard=0;
      while(cursor!==rootIndex&&parentByNode.has(cursor)&&guard++<=nodes.length)cursor=parentByNode.get(cursor);
