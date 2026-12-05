@@ -218,17 +218,19 @@ assert.ok(builder.includes("wildlifeAiDecisionTicks++") &&
 assert.ok(builder.includes("skinRoots:(sourceJson.skins||[]).map") &&
   builder.includes("skinRoots:animal.skinRoots||[]"),
   'Each loaded terrestrial animal must expose the actual source GLB skin root used by Babylon.');
-assert.ok(builder.includes("el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature") &&
+assert.ok(builder.includes("el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root") &&
   builder.includes("async function isValidGLB(blob)") &&
   builder.includes("return !!(await inspectGLBContainer(blob));") &&
   builder.includes("async function isValidWildlifeGLB(blob,kind)") &&
   builder.includes("isValidWildlifeGLB(loaded.value,kind)") &&
   builder.includes("isValidWildlifeGLB(blob,kind)") &&
   !builder.includes("async function isValidGLB(blob,kind)") &&
-  builder.includes("rootMeta.algorithm!=='animal-armature-root-v1'") &&
+  builder.includes("rootMeta.algorithm!=='animal-neutral-scene-root-v4'") &&
+  builder.includes("String(nodes[rootIndex]?.name||'')!=='RootNode'") &&
   builder.includes("rootMeta.species!==expectedSpecies") &&
   builder.includes("skin.skeleton!==rootIndex") &&
-  builder.includes("repair.algorithm!=='animal-armature-root-v1'") &&
+  builder.includes("repair.algorithm!=='animal-neutral-scene-root-v4'") &&
+  builder.includes("repair.rootName!=='RootNode'") &&
   builder.includes("coat.algorithm!=='procedural-vertex-coat-v3-skeleton-root-v1'") &&
   builder.includes("coatCoverage<.90"),
   'The persistent fauna cache must reject stale original GLBs, wrong species, incorrect skeleton roots, missing coat bake and incomplete skinned vertex coverage.');

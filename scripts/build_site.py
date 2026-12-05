@@ -2151,14 +2151,14 @@ function setLoadingProgress(value,label){
   if(!['deer','stag','wolf'].includes(expectedSpecies))return false;
 
   // A previous Cache API bucket could contain the original, syntactically valid
-  // Quaternius GLB whose skin.skeleton points at Body instead of the full
-  // AnimalArmature ancestor. Babylon accepts that file but deforms its body into
+  // Quaternius GLB whose skin.skeleton points at an incomplete branch instead of
+  // the neutral identity RootNode. Babylon can otherwise deform it into
   // a fragmented/X-shaped pose. Only accept this build's repaired and coat-baked GLB.
   const rootMeta=(json.extras||{}).elsnAnimalSkinRoot||{};
   const rootIndex=Number(rootMeta.rootNode);
-  if(rootMeta.algorithm!=='animal-armature-root-v1'||rootMeta.species!==expectedSpecies||
+  if(rootMeta.algorithm!=='animal-neutral-scene-root-v4'||rootMeta.species!==expectedSpecies||
      !Number.isInteger(rootIndex)||rootIndex<0||rootIndex>=nodes.length||
-     String(nodes[rootIndex]?.name||'')!=='AnimalArmature'||rootMeta.rootName!=='AnimalArmature')return false;
+     String(nodes[rootIndex]?.name||'')!=='RootNode'||rootMeta.rootName!=='RootNode')return false;
 
   const parents=new Int32Array(nodes.length);parents.fill(-1);
   for(let parentIndex=0;parentIndex<nodes.length;parentIndex++){
@@ -2179,7 +2179,7 @@ function setLoadingProgress(value,label){
   if(!skins.length||skins.some(skin=>{
    const repair=(skin.extras||{}).elsnSkeletonRootRepair||{};
    return skin.skeleton!==rootIndex||!Array.isArray(skin.joints)||skin.joints.length<12||
-    repair.algorithm!=='animal-armature-root-v1'||repair.rootNode!==rootIndex||repair.rootName!=='AnimalArmature'||
+    repair.algorithm!=='animal-neutral-scene-root-v4'||repair.rootNode!==rootIndex||repair.rootName!=='RootNode'||
     skin.joints.some(joint=>!Number.isInteger(joint)||joint<0||joint>=nodes.length||!descendsFromRoot(joint));
   }))return false;
 

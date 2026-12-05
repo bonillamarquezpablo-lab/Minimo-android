@@ -657,7 +657,7 @@ def main() -> None:
     if "const WILDLIFE_MODEL_CACHE='el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root';" not in index_html or 'const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root";' not in sw:
         fail("Los tres GLB de fauna deben tener una caché persistente que sobreviva a las actualizaciones del service worker.")
     startup_smoke_source = (ROOT / "scripts" / "player-startup-smoke.mjs").read_text(encoding="utf-8")
-    if "const name = 'el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature';" not in startup_smoke_source:
+    if "const name = 'el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root';" not in startup_smoke_source:
         fail("El smoke real debe inspeccionar la misma caché versionada de fauna que utiliza el runtime.")
     if "WILDLIFE_MODEL_CACHE].includes(key)" not in sw:
         fail("El service worker no conserva la caché persistente de fauna al activarse.")
