@@ -199,6 +199,16 @@ assert.ok(builder.includes('def repair_terrestrial_animal_skin_roots(document: d
   builder.includes('"algorithm": "animal-armature-root-v1"') &&
   builder.includes('ASSET_CACHE_TRANSFORM_VERSION = "procedural-vertex-coat-v3-skeleton-root-v1"'),
   'Wildlife GLBs must be normalized to their complete AnimalArmature hierarchy and invalidate stale pre-repair cache entries.');
+assert.ok(builder.includes("el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature") &&
+  builder.includes("isValidGLB(loaded.value,kind)") &&
+  builder.includes("isValidGLB(blob,kind)") &&
+  builder.includes("rootMeta.algorithm!=='animal-armature-root-v1'") &&
+  builder.includes("rootMeta.species!==expectedSpecies") &&
+  builder.includes("skin.skeleton!==rootIndex") &&
+  builder.includes("repair.algorithm!=='animal-armature-root-v1'") &&
+  builder.includes("coat.algorithm!=='procedural-vertex-coat-v3-skeleton-root-v1'") &&
+  builder.includes("coatCoverage<.90"),
+  'The persistent fauna cache must reject stale original GLBs, wrong species, incorrect skeleton roots, missing coat bake and incomplete skinned vertex coverage.');
 assert.ok(fs.readFileSync('scripts/fauna-visual-capture.mjs','utf8').includes("typeof mesh.setPositionsForCPUSkinning==='function'") && fs.readFileSync('scripts/fauna-visual-capture.mjs','utf8').includes('weightSum') && fs.readFileSync('scripts/fauna-visual-capture.mjs','utf8').includes('Math.abs(weightSum-1)>.015'),
   'The fauna capture diagnostic must use original vertices and reject missing/non-normalized skin weights.');
 assert.ok(worldInspection.includes('weightSum') && worldInspection.includes('Math.abs(weightSum - 1) > 0.015'),
