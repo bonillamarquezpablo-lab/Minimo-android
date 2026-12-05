@@ -197,7 +197,7 @@ assert.ok(builder.includes('def repair_terrestrial_animal_skin_roots(document: d
   builder.includes('skin["skeleton"] = root_index') &&
   builder.includes('"algorithm": "animal-source-skeleton-root-v3"') &&
   builder.includes('ASSET_CACHE_TRANSFORM_VERSION = "procedural-vertex-coat-v5-source-skeleton-root-v3"') &&
-  builder.includes("el-sin-nombre-models-wildlife-0128ca51-v3-source-root"),
+  builder.includes("el-sin-nombre-models-wildlife-0128ca5105-v3-source-root"),
   'Wildlife GLBs must preserve the source-declared structural skeleton ancestor (Body), restore the saved original root from legacy processed GLBs and reject roots that do not contain every joint.');
 assert.ok(builder.includes("wildlifeAiDecisionTicks++") &&
   builder.includes("wildlifeGroundChecks++") &&
