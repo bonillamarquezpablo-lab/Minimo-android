@@ -3030,7 +3030,7 @@ function updateWildlife(dt){
   scene:{status:fullSceneResult.ready?'ready':'incomplete',initialViewStatus:sceneWarmupStatus,waitingItemsAfter:fullSceneResult.waitingItems??null,meshes:fullSceneResult.meshCount??(scene&&scene.meshes?scene.meshes.length:0),checkedMeshes:fullSceneResult.checkedMeshes??0,allMeshesReady:!!fullSceneResult.ready,materials:fullSceneResult.materials??null,textures:fullSceneResult.textures??null,animationGroups:fullSceneResult.animationGroups??null,firstFrameRendered:!!firstFrameRendered},
   coast:window.__ELSN_INITIAL_COAST_WARMUP__||null,
   frameDiagnostics:window.__ELSN_FRAME_DIAGNOSTICS__&&window.__ELSN_FRAME_DIAGNOSTICS__.snapshot?window.__ELSN_FRAME_DIAGNOSTICS__.snapshot():null,
-  world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,grassIslandCount:grassDebugIslandStats.length,grassReadyForAllIslands:isPerformanceMode?null:grassDebugIslandStats.length===13,coastalIslandCount:window.__ELSN_COASTAL_ISLAND_PRELOAD__?.islandCount||0,coastalReadyForAllIslands:window.__ELSN_COASTAL_ISLAND_PRELOAD__?.ready===true,coastalLoadConcurrency:window.__ELSN_COASTAL_ISLAND_PRELOAD__?.concurrency||0,profile:activeGraphicsProfile,fullSceneReady:!!fullSceneResult.ready},
+  world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,grassIslandCount:grassDebugIslandStats.length,grassCoverageIslandCount:land.length,grassActiveIslandIndex:grassStreamActiveIslandIndex,grassStreamingReady:grassInstanceCount>0&&grassBatchCount>0&&typeof streamActiveIslandGrass==='function',coastalIslandCount:window.__ELSN_COASTAL_ISLAND_PRELOAD__?.islandCount||0,coastalReadyForAllIslands:window.__ELSN_COASTAL_ISLAND_PRELOAD__?.ready===true,coastalLoadConcurrency:window.__ELSN_COASTAL_ISLAND_PRELOAD__?.concurrency||0,profile:activeGraphicsProfile,fullSceneReady:!!fullSceneResult.ready},
   spatialIndex:spatialResult,
   worldPreparation,
   audioRequiredForEntry:true
@@ -3050,8 +3050,8 @@ function updateWildlife(dt){
   if(!startupResourceSnapshot.fauna.complete)startupResourceFailures.push('fauna y gaviotas incompletas antes de entrar');
   if(!startupResourceSnapshot.spatialIndex.ready||!startupResourceSnapshot.spatialIndex.exclusionComplete)startupResourceFailures.push('índice espacial incompleto o con duplicados dinámicos');
   if(!startupResourceSnapshot.world.fullSceneReady)startupResourceFailures.push('preparación integral de las 13 islas incompleta');
-  if(!isPerformanceMode&&(startupResourceSnapshot.world.grassClumps<=0||startupResourceSnapshot.world.grassBatches<=0))startupResourceFailures.push('vegetación 3D inicial');
-  if(!isPerformanceMode&&(!startupResourceSnapshot.world.grassReadyForAllIslands||startupResourceSnapshot.world.grassIslandCount!==13))startupResourceFailures.push('vegetación 3D sin preparar en las 13 islas antes de entrar');
+  if(startupResourceSnapshot.world.grassClumps<=0||startupResourceSnapshot.world.grassBatches<=0)startupResourceFailures.push('vegetación 3D inicial');
+  if(startupResourceSnapshot.world.grassCoverageIslandCount!==13||startupResourceSnapshot.world.grassStreamingReady!==true)startupResourceFailures.push('streaming de vegetación 3D incompleto para las 13 islas');
  }
  window.__ELSN_STARTUP_RESOURCE_GATE__={ready:startupResourceFailures.length===0,checkedAt:new Date().toISOString(),resources:startupResourceSnapshot,failures:startupResourceFailures,coastalReferenceMode:!!coastalReferenceMode,startupTimeline:getStartupTimelineSnapshot()};
  if(startupResourceFailures.length)throw new Error('RECURSO OBLIGATORIO: barrera final de carga · '+startupResourceFailures.join(' · '));
