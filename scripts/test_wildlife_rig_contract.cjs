@@ -74,7 +74,7 @@ function makeWildlifeGlb({kind="deer",skeletonRoot=1,includeRepair=true,includeC
   }:undefined;
   const coat=includeCoat?{
     algorithm:"procedural-vertex-coat-v3-skeleton-root-v1",species:kind,
-    vertices:Math.round(100*coatCoverage),skinnedVertices:100,coverage:coatCoverage
+    vertices:Math.round(600*coatCoverage),skinnedVertices:600,coverage:coatCoverage
   }:undefined;
   const jointIndices=Array.from({length:12},(_,index)=>index+2);
   const jointNodes=jointIndices.map((index)=>({name:index===2?"Body":(index===3?"IKBackLeg.L":(index===4?"IKFrontLeg.R":"AnimalJoint"+index))}));
@@ -93,15 +93,15 @@ function makeWildlifeGlb({kind="deer",skeletonRoot=1,includeRepair=true,includeC
     })),
     buffers:[{byteLength:500000}],
     bufferViews:[
-      {buffer:0,byteOffset:0,byteLength:1200,target:34962},
-      {buffer:0,byteOffset:1200,byteLength:800,target:34962},
-      {buffer:0,byteOffset:2000,byteLength:1600,target:34962},
-      {buffer:0,byteOffset:3600,byteLength:600,target:34963}
+      {buffer:0,byteOffset:0,byteLength:7200,target:34962},
+      {buffer:0,byteOffset:7200,byteLength:4800,target:34962},
+      {buffer:0,byteOffset:12000,byteLength:9600,target:34962},
+      {buffer:0,byteOffset:21600,byteLength:600,target:34963}
     ],
     accessors:[
-      {bufferView:0,componentType:5126,count:100,type:"VEC3"},
-      {bufferView:1,componentType:5123,count:100,type:"VEC4"},
-      {bufferView:2,componentType:5126,count:100,type:"VEC4"},
+      {bufferView:0,componentType:5126,count:600,type:"VEC3"},
+      {bufferView:1,componentType:5123,count:600,type:"VEC4"},
+      {bufferView:2,componentType:5126,count:600,type:"VEC4"},
       {bufferView:3,componentType:5123,count:300,type:"SCALAR"}
     ],
     ...(rootMeta||includeCoat?{extras:{...(rootMeta?{elsnAnimalSkinRoot:rootMeta}:{}),...(coat?{elsnAnimalCoat:coat}:{})}}:{})
