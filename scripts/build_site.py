@@ -1690,7 +1690,7 @@ function setLoadingProgress(value,label){
 
     # Retire the startup panel synchronously at the gameplay handoff.
     startup_handoff_marker = "gameStarted=true;startupTaskCurrent='inicio de la partida';"
-    startup_handoff_replacement = "gameStarted=true;const startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();const startupProgressTimer=window.__ELSN_STARTUP_PROGRESS_TIMER__;if(startupProgressTimer){clearInterval(startupProgressTimer);window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}startupTaskCurrent='inicio de la partida';"
+    startup_handoff_replacement = "gameStarted=true;fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;const startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();const startupProgressTimer=window.__ELSN_STARTUP_PROGRESS_TIMER__;if(startupProgressTimer){clearInterval(startupProgressTimer);window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}startupTaskCurrent='inicio de la partida';"
     if html.count(startup_handoff_marker) != 1:
         raise SystemExit("No se encontró el traspaso único de portada a partida para retirar el HUD.")
     html = html.replace(startup_handoff_marker, startup_handoff_replacement, 1)
@@ -3750,7 +3750,7 @@ function updateWildlife(dt){
   const playerPosition=player&&player.root&&player.root.position;
   const runtime={
    fps:Math.round(engine&&typeof engine.getFps==='function'?engine.getFps():0),
-   performanceAssessment:{targetFps:Number(targetFrameRate)||60},
+   performanceAssessment:{targetFps:Number(targetFrameRate)||60,gameplayAgeSeconds:startupTimeline.gameStartedAt?Number(((performance.now()-startupTimeline.gameStartedAt)/1000).toFixed(1)):null,gameplaySamples:fpsFrameSampleCount,gameplaySampleWarmup:fpsFrameSampleCount<90},
    frameTimingMs:{samples:values.length,average,p50:at(.50),p95:at(.95),p99:at(.99),max:values.length?Number(values[values.length-1].toFixed(2)):null},
    preWorldMaintenanceMs:typeof lastPreWorldMaintenanceMs==='number'?Number(lastPreWorldMaintenanceMs.toFixed(3)):null,
    preWorldMaintenanceTimings:typeof getFrameMaintenanceTimingSnapshot==='function'?getFrameMaintenanceTimingSnapshot():null,
