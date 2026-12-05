@@ -7892,7 +7892,8 @@ if(realPlayerArmDebugEnabled){
   }finally{URL.revokeObjectURL(objectUrl);}
  }
  async function resolveVikingAssetUrls(){
-  if(isPerformanceMode)return [VIKING_GLB_URL];
+  // Even in Performance mode, retain the official rigged-download fallback. A broken or stale
+  // same-origin asset must not make the mandatory protagonist impossible to load.
   const urls=[VIKING_GLB_URL];
   // La ficha oficial actual es la fuente principal. La URL de descarga histórica queda como respaldo.
   const metaUrls=['https://grab3d.com/api/v1/models/viking.json','https://www.grab3d.com/api/v1/models/viking.json'];
