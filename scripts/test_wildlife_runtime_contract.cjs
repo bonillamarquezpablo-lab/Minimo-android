@@ -58,11 +58,14 @@ assert.ok(html.includes('function skinnedVertexWorldBounds(mesh)') &&
   html.includes('mesh.setPositionsForCPUSkinning()') &&
   html.includes('skeleton.getTransformMatrices(mesh)'),
   'Production fauna bounds must use Babylon\'s original CPU-skinning source positions before applying current bone matrices.');
+const wildlifeImporter=html.slice(html.indexOf(' async function instantiateWildlifeAnimal('),html.indexOf(' let wildlifeModelsLoadPromise=null;'));
 assert.ok(html.includes('function normalizeActorScaleFromWorldBounds(actor,meshes,expectedHeight)') &&
   html.includes('const correction=expectedHeight/measured;') &&
   html.includes('actor.scaling.scaleInPlace(correction)') &&
-  html.includes('const fitted=normalizeActorScaleFromWorldBounds(actor,meshes,expectedHeight)'),
-  'The final physical deer scale must be corrected from measured world bounds after the GLB roots are attached.');
+  (wildlifeImporter.match(/boundsForMeshes\(meshes\)/g)||[]).length===1 &&
+  wildlifeImporter.includes('const scale=expectedHeight/sourceBounds.height') &&
+  wildlifeImporter.includes('const groundOffset=-sourceBounds.min.y*scale+.015'),
+  'Wildlife scale and ground placement must use one validated rig-bounds scan, without repeated full-mesh CPU measurements.');
 const boundsStart=html.indexOf(' function normalizeActorScaleFromWorldBounds(actor,meshes,expectedHeight){');
 const boundsEnd=html.indexOf('function makeHeldEnemySword',boundsStart);
 assert.ok(boundsStart>=0&&boundsEnd>boundsStart,'Production wildlife bounds functions must be available for deterministic scale regression.');
