@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-EXPECTED_VERSION = "0.6.374"
+EXPECTED_VERSION = "0.6.375"
 
 VISUAL_ACCEPTANCE_MARKERS = (
     "window.__ELSN_RENDER_RESOLUTION=()=>{",
@@ -1479,14 +1479,13 @@ def main() -> None:
         fail("La generación de vegetación debe ceder el control según tiempo real de CPU.")
     if "const occupiedGridCells=new Uint8Array(gridSide*gridSide)" not in index_html or "const terrainHashCache=new Map()," not in index_html:
         fail("La generación del terreno y la hierba debe reutilizar buffers compactos y hashes deterministas.")
-    if "const initialGrassIslandIndex=landIslandIndex(player.root.position.x,player.root.position.z);" not in index_html or "await createRealGrass(null,null,null);" not in index_html or "async function createRealGrass(onlyIslandIndex=null,focusX=null,focusZ=null,staging=false)" not in index_html or "if(onlyIslandIndex!==null&&islandIndex!==onlyIslandIndex)continue;" not in index_html or "const centerX=island.x,centerZ=island.z;" not in index_html or "const radius=safeLandRadius;" not in index_html or "qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)" not in index_html or "grassLastVisibilityIslandIndex" not in index_html or "window.__ELSN_GRASS_WIND__" not in index_html or "mode:'gpu-vertex-displacement'" not in index_html or "class NordicGrassWindPlugin" not in index_html:
-        fail("La hierba de las 13 islas debe construirse antes de entrar y cambiar solo la visibilidad por isla durante la partida.")
+    if "const initialGrassIslandIndex=landIslandIndex(player.root.position.x,player.root.position.z);" not in index_html or "await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);" not in index_html or "async function createRealGrass(onlyIslandIndex=null,focusX=null,focusZ=null,staging=false)" not in index_html or "if(onlyIslandIndex!==null&&islandIndex!==onlyIslandIndex)continue;" not in index_html or "const centerX=Number.isFinite(focusX)?focusX:island.x,centerZ=Number.isFinite(focusZ)?focusZ:island.z;" not in index_html or "const radius=Math.min(92,safeLandRadius);" not in index_html or "const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));" not in index_html or "qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)" not in index_html or "window.__ELSN_GRASS_WIND__" not in index_html or "mode:'gpu-vertex-displacement'" not in index_html or "class NordicGrassWindPlugin" not in index_html:
+        fail("La hierba debe conservar densidad y calidad en un parche local de 92 m, con cobertura progresiva de la isla activa.")
     grass_update_start=index_html.index("function updateActiveIslandGrass(dt){")
     grass_update_end=index_html.index("spawnNaturalVegetationAndFauna();",grass_update_start)
     grass_update_body=index_html[grass_update_start:grass_update_end]
-    if "async function streamActiveIslandGrass(index,focusX,focusZ)" not in index_html or "qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)" not in grass_update_body or "streamActiveIslandGrass(" in grass_update_body or "GRASS_STREAM_RECENTER_DISTANCE=Number.MAX_SAFE_INTEGER;" not in index_html or "grassStream:{activeIslandIndex:grassStreamActiveIslandIndex,pending:!!grassStreamPromise,builds:grassStreamBuildCount,sameIslandSkips:grassSameIslandSkipCount}" not in index_html or "activeBeachIslandNearestRatioSquared<=grassIslandLimitSquared?activeBeachIslandNearestIndex:-1;" not in index_html:
-        fail("El runtime de hierba no puede reconstruir mallas después de la entrada: todas las islas deben estar precargadas y el bucle solo debe cambiar visibilidad/LOD de la isla activa.")
-        fail("La hierba de Calidad debe conservar la cobertura de la isla activa y precargar el siguiente destino sin reconstrucciones dentro de la misma isla.")
+    if "async function streamActiveIslandGrass(index,focusX,focusZ)" not in index_html or "streamActiveIslandGrass(" not in grass_update_body or "GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;" not in index_html or "centerDistance>=GRASS_STREAM_RECENTER_DISTANCE" not in grass_update_body or "sameIsland&&(index<0||centerDistance<GRASS_STREAM_RECENTER_DISTANCE)" not in index_html or "qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)" not in grass_update_body or "grassStream:{activeIslandIndex:grassStreamActiveIslandIndex,pending:!!grassStreamPromise,builds:grassStreamBuildCount,sameIslandSkips:grassSameIslandSkipCount}" not in index_html or "activeBeachIslandNearestRatioSquared<=grassIslandLimitSquared?activeBeachIslandNearestIndex:-1;" not in index_html:
+        fail("El streaming de hierba debe reconstruir por lotes solo al cambiar de isla o superar el umbral de recentrado, manteniendo el parche anterior visible durante el intercambio.");
     grass_placement_start=index_html.find("function grassPlacementBlocked(x,z){")
     grass_placement_end=index_html.find("for(let islandIndex=0;islandIndex<land.length;islandIndex++){",grass_placement_start)
     grass_placement_body=index_html[grass_placement_start:grass_placement_end] if grass_placement_start>=0 and grass_placement_end>grass_placement_start else ""
