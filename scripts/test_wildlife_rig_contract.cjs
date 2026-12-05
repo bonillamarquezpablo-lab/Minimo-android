@@ -53,7 +53,7 @@ for (const sample of [
 console.log("WILDLIFE RIG CONTRACT: PASS (single skinning pass, one bounds scan, correct scale/grounding, mobile frustum culling).");
 
 const builder = fs.readFileSync("scripts/build_site.py", "utf8");
-const validatorMatch = builder.match(/glb_validator_required = r"""([\\s\\S]*?)"""/);
+const validatorMatch = builder.match(/glb_validator_required = r"""([\s\S]*?)"""/);
 assert.ok(validatorMatch, "The builder must embed the runtime GLB cache validator.");
 assert.ok(builder.includes("const WILDLIFE_MODEL_CACHE='el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature'") &&
   builder.includes("isValidGLB(loaded.value,kind)") &&
