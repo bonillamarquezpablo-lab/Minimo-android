@@ -14,6 +14,7 @@ const deployWorkflow=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8'
 
 const expectedVersion=validator.split('EXPECTED_VERSION = "')[1]?.split('"')[0];
 assert.ok(indexHtml.includes("dimensions:animal.renderedDimensions||animal.dimensions") && indexHtml.includes("sourceDimensions:animal.dimensions") && indexHtml.includes("expectedHeightMeters:animal.expectedHeightMeters") && indexHtml.includes("normalizationScale:animal.normalizationScale"),"The health report must distinguish final in-world animal size from unscaled source GLB bounds.");
+assert.ok(indexHtml.includes("gameplayAgeSeconds:startupTimeline.gameStartedAt?") && indexHtml.includes("gameplaySamples:frameTimes.length") && indexHtml.includes("gameplaySampleWarmup:frameTimes.length<90"),"The main game-health report must identify gameplay-only sample age and readiness.");
 assert.ok(buildSite.includes("gameStarted=true;fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;") && buildSite.includes("gameplayAgeSeconds:startupTimeline.gameStartedAt?") && buildSite.includes("gameplaySamples:fpsFrameSampleCount"),"Gameplay frame diagnostics must reset at the real match handoff and identify sample age/count.");
 assert.ok(buildSite.includes("window.getGamePerformanceSnapshot=(options={})=>{") &&
   buildSite.includes("preWorldMaintenanceTimings:typeof getFrameMaintenanceTimingSnapshot") &&
