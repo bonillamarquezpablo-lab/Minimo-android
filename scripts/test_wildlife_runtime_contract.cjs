@@ -190,10 +190,22 @@ assert.ok(builder.includes("nativeFlightClip.goToFrame(nativeFlightClip.from+(na
   "The gull body axis must be aligned from the evaluated native Fly pose, then rejected if residual pitch is not horizontal.");
 assert.ok(builder.includes('("idle", "walk", "gallop")'), "Every terrestrial species must provide the real Idle, Walk and Gallop GLB clips.");
 assert.ok(builder.includes('def repair_terrestrial_animal_skin_roots(document: dict, label: str) -> list[dict]:') &&
-  builder.includes('skin["skeleton"] = armature_index') &&
-  builder.includes('"algorithm": "animal-armature-root-v1"') &&
-  builder.includes('ASSET_CACHE_TRANSFORM_VERSION = "procedural-vertex-coat-v3-skeleton-root-v1"'),
-  'Wildlife GLBs must be normalized to their complete AnimalArmature hierarchy and invalidate stale pre-repair cache entries.');
+  builder.includes('common_joint_roots = [') &&
+  builder.includes('skin["skeleton"] = joint_root_index') &&
+  builder.includes('"algorithm": "animal-common-joint-root-v2"') &&
+  builder.includes('ASSET_CACHE_TRANSFORM_VERSION = "procedural-vertex-coat-v4-closest-joint-root-v2"') &&
+  builder.includes("el-sin-nombre-models-wildlife-0128ca51-v2-jointroot"),
+  'Wildlife GLBs must preserve the closest common joint (Body), reject transform-only parent roots and invalidate old processed/persisted models.');
+assert.ok(builder.includes("wildlifeAiDecisionTicks++") &&
+  builder.includes("wildlifeGroundChecks++") &&
+  builder.includes("wildlifeCollisionChecks++") &&
+  builder.includes("near?.10:(mid?.18:.32)") &&
+  builder.includes("decisionsPerSecond") &&
+  builder.includes("root.position.x+=vx*frameDt"),
+  'Expensive animal terrain/collision decisions must run at a bounded cadence while skeletal animation and smooth root integration continue every frame.');
+assert.ok(builder.includes("skinRoots:(sourceJson.skins||[]).map") &&
+  builder.includes("skinRoots:animal.skinRoots||[]"),
+  'Each loaded terrestrial animal must expose the actual source GLB skin root used by Babylon.');
 assert.ok(fs.readFileSync('scripts/fauna-visual-capture.mjs','utf8').includes("typeof mesh.setPositionsForCPUSkinning==='function'") && fs.readFileSync('scripts/fauna-visual-capture.mjs','utf8').includes('weightSum') && fs.readFileSync('scripts/fauna-visual-capture.mjs','utf8').includes('Math.abs(weightSum-1)>.015'),
   'The fauna capture diagnostic must use original vertices and reject missing/non-normalized skin weights.');
 assert.ok(worldInspection.includes('weightSum') && worldInspection.includes('Math.abs(weightSum - 1) > 0.015'),
