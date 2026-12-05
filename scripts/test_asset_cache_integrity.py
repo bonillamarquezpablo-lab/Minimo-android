@@ -92,7 +92,7 @@ class AssetCacheIntegrityTests(unittest.TestCase):
                 {"name": "Spine"},
                 {"name": "Head"},
             ],
-            "skins": [{"skeleton": 2, "joints": [2, 3, 4]}],
+            "skins": [{"skeleton": 2, "joints": [3, 4]}],
         }
         repairs = build_site.repair_terrestrial_animal_skin_roots(
             document, "assets/models/wildlife/Wolf.glb"
