@@ -233,6 +233,17 @@ def restore_verified_asset_cache(url: str, destination: Path, minimum: int, kind
     entry = manifest["entries"].get(relative)
     expected_spec = _asset_spec_fingerprint(relative, url, minimum, kind)
     if not isinstance(entry, dict) or entry.get("specFingerprint") != expected_spec:
+        # Keep a SHA-verified previous wildlife build as a migration input only.
+        # fetch() will re-run the new GLB root/coat pipeline before it can be published.
+        legacy_wildlife_processing = (
+            kind == "glb"
+            and relative.startswith("assets/models/wildlife/")
+            and entry.get("url") == url
+            and entry.get("kind") == kind
+            and entry.get("processing") == "procedural-vertex-coat-v3-skeleton-root-v1"
+        ) if isinstance(entry, dict) else False
+        if legacy_wildlife_processing:
+            return None
         if cache_file.exists():
             cache_file.unlink(missing_ok=True)
         if entry is not None:
@@ -258,6 +269,42 @@ def restore_verified_asset_cache(url: str, destination: Path, minimum: int, kind
         print(f"WARN {relative}: cache rejected ({exc}); downloading a clean copy.", file=sys.stderr)
         destination.unlink(missing_ok=True)
         _invalidate_asset_cache_entry(relative)
+        return None
+
+
+def restore_legacy_wildlife_glb_cache(url: str, destination: Path, minimum: int) -> dict | None:
+    """Copy a previously SHA-verified wildlife GLB only as input to the new processing pipeline."""
+    relative = destination.relative_to(DIST).as_posix()
+    if not relative.startswith("assets/models/wildlife/"):
+        return None
+    cache_file = ROOT / ".asset-cache" / relative
+    manifest = _load_asset_cache_manifest()
+    entry = manifest["entries"].get(relative)
+    if not isinstance(entry, dict):
+        return None
+    if (
+        entry.get("url") != url
+        or entry.get("kind") != "glb"
+        or entry.get("processing") != "procedural-vertex-coat-v3-skeleton-root-v1"
+    ):
+        return None
+    try:
+        size = cache_file.stat().st_size
+        expected_size = int(entry.get("bytes") or 0)
+        expected_digest = str(entry.get("sha256") or "")
+        if size < minimum or size != expected_size or len(expected_digest) != 64:
+            raise ValueError("legacy wildlife cache size or manifest metadata mismatch")
+        digest = _sha256_file(cache_file)
+        if digest != expected_digest:
+            raise ValueError("legacy wildlife cache SHA-256 mismatch")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(cache_file, destination)
+        print(f"OK {relative}: {size:,} bytes (legacy wildlife input SHA-256 verified; will be reprocessed)")
+        return {"path": relative, "bytes": size, "sha256": digest, "source": "verified-legacy-wildlife-input"}
+    except Exception as exc:
+        print(f"WARN {relative}: legacy wildlife cache rejected ({exc}); downloading a clean copy.", file=sys.stderr)
+        _invalidate_asset_cache_entry(relative)
+        destination.unlink(missing_ok=True)
         return None
 
 
@@ -792,11 +839,14 @@ def fetch(url: str, destination: Path, minimum: int, kind: str) -> dict:
                 time.sleep(attempt * 2)
     # The repository may already contain a verified vendor copy. Prefer that immutable
     # local dependency when a CDN blocks CI (403/rate-limit); never publish a partial file.
-    fallback = cache_file if cache_file.is_file() else ROOT / destination.relative_to(DIST)
+    repository_fallback = ROOT / destination.relative_to(DIST)
+    legacy_wildlife = restore_legacy_wildlife_glb_cache(url, destination, minimum) if kind == "glb" else None
+    fallback = destination if legacy_wildlife is not None else repository_fallback
     if fallback.is_file():
         size = fallback.stat().st_size
         if size >= minimum:
-            shutil.copy2(fallback, destination)
+            if fallback.resolve() != destination.resolve():
+                shutil.copy2(fallback, destination)
             digest = hashlib.sha256()
             with destination.open("rb") as source:
                 for chunk in iter(lambda: source.read(1024 * 1024), b""):
