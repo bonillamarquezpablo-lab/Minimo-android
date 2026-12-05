@@ -294,4 +294,23 @@ assert.doesNotMatch(smoke, /npcDialogueApproach|npcDialogueVisibilityWait|__ELSN
   'Startup CI must not teleport the player or approve NPC dialogue visibility.');
 execFileSync(process.execPath, ['scripts/test_sw_install_resilience.cjs'], { stdio: 'inherit' });
 execFileSync(process.execPath, ['scripts/test_wildlife_rig_contract.cjs'], { stdio: 'inherit' });
+const fpsCopyStart = game.indexOf("window.copyGameHealthDebug=()=>{");
+const fpsCopyEnd = game.indexOf(" let chapterStage=", fpsCopyStart);
+const fpsCopyCode = fpsCopyStart >= 0 && fpsCopyEnd > fpsCopyStart ? game.slice(fpsCopyStart, fpsCopyEnd) : "";
+assert.ok(game.includes("#hud{position:fixed;inset:0;pointer-events:none}") &&
+  game.includes("#stats .fpsStat{margin-left:2px;padding:1px 0;pointer-events:auto;touch-action:manipulation}") &&
+  game.includes("background:#142326aa;pointer-events:auto;touch-action:manipulation;cursor:pointer") &&
+  game.includes('id="fpsMeter" role="button" tabindex="0"'),
+  'The FPS diagnostic badge must remain touch-accessible even though the HUD overlay ignores pointer events.');
+assert.ok(fpsCopyCode.includes("return (async()=>{") &&
+  fpsCopyCode.includes("navigator.clipboard.writeText(report)") &&
+  fpsCopyCode.includes("catch(error)") &&
+  fpsCopyCode.includes("document.execCommand('copy')") &&
+  fpsCopyCode.includes("gameHealthDebugCopyPanel") &&
+  fpsCopyCode.includes("Mantén pulsado el texto del diagnóstico") &&
+  fpsCopyCode.includes("addEventListener('pointerup'") &&
+  fpsCopyCode.includes("addEventListener('click'") &&
+  fpsCopyCode.includes("addEventListener('keydown'"),
+  'The FPS badge must support mobile pointer/keyboard activation and expose a selectable manual-copy fallback when clipboard APIs fail.');
+
 console.log('Game runtime and offline Service Worker acceptance contract: PASS');
