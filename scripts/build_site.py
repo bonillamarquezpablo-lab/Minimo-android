@@ -1893,8 +1893,8 @@ function setLoadingProgress(value,label){
         raise SystemExit("No se encontró la cabecera de descarga de fauna.")
     html = html.replace(wildlife_download_head, wildlife_download_cached, 1)
 
-    wildlife_blob_ready = "   if(!await isValidGLB(blob,kind))throw new Error(kind+': archivo GLB no válido.');\n   return blob;"
-    wildlife_blob_persist = "   markWildlifeStartupTrace(kind,'glb-validation');if(!await isValidGLB(blob,kind))throw new Error(kind+': archivo GLB no válido.');\n   markWildlifeStartupTrace(kind,'cache-persist');await saveWildlifeModelCache(kind,blob);\n   markWildlifeStartupTrace(kind,'blob-ready',{bytes:blob.size});return blob;"
+    wildlife_blob_ready = "   if(!await isValidGLB(blob))throw new Error(kind+': archivo GLB no válido.');\n   return blob;"
+    wildlife_blob_persist = "   markWildlifeStartupTrace(kind,'glb-validation');if(!await isValidGLB(blob))throw new Error(kind+': archivo GLB no válido.');\n   markWildlifeStartupTrace(kind,'cache-persist');await saveWildlifeModelCache(kind,blob);\n   markWildlifeStartupTrace(kind,'blob-ready',{bytes:blob.size});return blob;"
     if html.count(wildlife_blob_ready) != 1:
         raise SystemExit("No se encontró el punto único para persistir cada GLB de fauna validado.")
     html = html.replace(wildlife_blob_ready, wildlife_blob_persist, 1)
