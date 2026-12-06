@@ -1367,10 +1367,14 @@ def main() -> None:
         raise SystemExit("No se encontró la decisión única de población de hierba por perfil.")
     html = html.replace(want_marker, want_replacement, 1)
 
-    stream_skip_marker = "async function streamActiveIslandGrass(index,focusX,focusZ){\n  if(isPerformanceMode)return;"
-    if html.count(stream_skip_marker) != 1:
-        raise SystemExit("No se encontró el guard de desactivación del streaming de hierba en Rendimiento.")
-    html = html.replace(stream_skip_marker, "async function streamActiveIslandGrass(index,focusX,focusZ){", 1)
+    stream_skip_markers = (
+        "async function streamActiveIslandGrass(index,focusX,focusZ){\n  if(isPerformanceMode)return;",
+        "async function streamActiveIslandGrass(index,focusX,focusZ,force=false){\n  if(isPerformanceMode)return;",
+    )
+    matched_stream_skip = [marker for marker in stream_skip_markers if html.count(marker) == 1]
+    if len(matched_stream_skip) != 1:
+        raise SystemExit("No se encontró exactamente un guard de streaming de hierba compatible con el perfil Rendimiento.")
+    html = html.replace(matched_stream_skip[0], matched_stream_skip[0].split("\n")[0], 1)
     update_skip_marker = "function updateActiveIslandGrass(dt){\n  if(isPerformanceMode||window.__ELSN_GRASS_TEST_STREAM_LOCK__===true)return;"
     if html.count(update_skip_marker) != 1:
         raise SystemExit("No se encontró el guard de desactivación de actualización de hierba en Rendimiento.")
@@ -2457,11 +2461,15 @@ function setLoadingProgress(value,label){
     html = html.replace(grass_stream_center_marker, grass_stream_center_replacement, 1)
 
     # Rebuild the resident patch when the player travels far enough inside the same island.
-    grass_same_island_marker = "  const sameIsland=index===grassStreamActiveIslandIndex;\n  if(sameIsland){grassSameIslandSkipCount++;return;}"
-    grass_same_island_replacement = "  const sameIsland=index===grassStreamActiveIslandIndex;\n  const centerDistance=Math.hypot(focusX-grassStreamCenterX,focusZ-grassStreamCenterZ);\n  if(sameIsland&&(index<0||centerDistance<GRASS_STREAM_RECENTER_DISTANCE)){grassSameIslandSkipCount++;return;}"
-    if html.count(grass_same_island_marker) != 1:
-        raise SystemExit("No se encontró el guard único de isla/centro para el streaming de hierba.")
-    html = html.replace(grass_same_island_marker, grass_same_island_replacement, 1)
+    grass_same_island_markers = (
+        "  const sameIsland=index===grassStreamActiveIslandIndex;\n  if(sameIsland){grassSameIslandSkipCount++;return;}",
+        "  const sameIsland=index===grassStreamActiveIslandIndex;\n  if(sameIsland){if(!force){grassSameIslandSkipCount++;return;}}",
+    )
+    matched_same_island = [marker for marker in grass_same_island_markers if html.count(marker) == 1]
+    if len(matched_same_island) != 1:
+        raise SystemExit("No se encontró exactamente un guard de isla para el streaming de hierba.")
+    if matched_same_island[0] == grass_same_island_markers[0]:
+        html = html.replace(matched_same_island[0], "  const sameIsland=index===grassStreamActiveIslandIndex;\n  const centerDistance=Math.hypot(focusX-grassStreamCenterX,focusZ-grassStreamCenterZ);\n  if(sameIsland&&(index<0||centerDistance<GRASS_STREAM_RECENTER_DISTANCE)){grassSameIslandSkipCount++;return;}", 1)
 
 
     grass_visibility_cache_marker = "const qualityGrassLodBatches=[];let qualityGrassLodAccumulator=0,qualityGrassVisibleBatchCount=0;"
