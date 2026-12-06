@@ -156,6 +156,15 @@ assert.match(patrol, /attemptBudgetExhausted: entry\?\.attemptBudgetExhausted ==
 assert.match(patrol, /worldColliderClearance/);
 assert.match(patrol, /rejectionReasons/);
 assert.match(patrol, /attemptBudgetExhausted/);
+assert.ok(patrol.includes("const underfilledGrass = perIslandGrass.filter(row => row.fillPct !== null && row.fillPct < 95)") &&
+  patrol.includes("title: 'Densidad de hierba por debajo del objetivo'") &&
+  patrol.includes("no se considera aprobada mientras falten matas"),
+  "The 13-island observer patrol must fail closed when any island remains below 95% of its requested grass coverage.");
+assert.ok(buildSite.includes("grass_grid_resolution_replacement = \"const gridSide=Math.ceil(Math.sqrt(want*2.50)),cellSize=(radius*2)/gridSide;\"") &&
+  buildSite.includes("grass_min_spacing_replacement = \"const minSpacing=cellSize*.30,minSpacingSq=minSpacing*minSpacing;\"") &&
+  buildSite.includes("grass_force_stream_signature_replacement = \"async function streamActiveIslandGrass(index,focusX,focusZ,force=false){\"") &&
+  buildSite.includes("grass_force_stream_probe_replacement = \"await streamActiveIslandGrass(islandIndex,island.x,island.z,true);\""),
+  "Full-island sampling must use a finer candidate grid while preserving the previous physical spacing and must rebuild the already-active starter island during patrol.");
 assert.match(patrol, /terrainOrSlope/);
 assert.match(patrol, /worldColliderClearance/);
 assert.match(patrol, /report\.world\.grassStreaming = grassStreaming/);
