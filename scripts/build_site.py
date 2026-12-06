@@ -2406,6 +2406,22 @@ function setLoadingProgress(value,label){
     if grass_function_start < 0 or grass_function_end <= grass_function_start:
         raise SystemExit("No se encontró el constructor único de hierba para fijar su semilla.")
     grass_function = html[grass_function_start:grass_function_end]
+
+    # Increase candidate-grid resolution without lowering the requested tuft count.
+    # The 0.30 spacing ratio preserves the previous physical minimum separation:
+    # sqrt(1.60 / 2.50) * 0.30 == 0.24 (within floating-point tolerance).
+    grass_grid_resolution_marker = "const gridSide=Math.ceil(Math.sqrt(want*1.60)),cellSize=(radius*2)/gridSide;"
+    grass_grid_resolution_replacement = "const gridSide=Math.ceil(Math.sqrt(want*2.50)),cellSize=(radius*2)/gridSide;"
+    if grass_function.count(grass_grid_resolution_marker) != 1:
+        raise SystemExit("No se encontró la resolución espacial única del generador de hierba.")
+    grass_function = grass_function.replace(grass_grid_resolution_marker, grass_grid_resolution_replacement, 1)
+
+    grass_min_spacing_marker = "const minSpacing=cellSize*.24,minSpacingSq=minSpacing*minSpacing;"
+    grass_min_spacing_replacement = "const minSpacing=cellSize*.30,minSpacingSq=minSpacing*minSpacing;"
+    if grass_function.count(grass_min_spacing_marker) != 1:
+        raise SystemExit("No se encontró la separación física única entre matas de hierba.")
+    grass_function = grass_function.replace(grass_min_spacing_marker, grass_min_spacing_replacement, 1)
+
     grass_random_anchor = "  const buildGrassBatches=[],buildGrassMeshes=[],buildGrassIslandStats=[];"
     grass_random_code = """  let grassRandomState=0x6d2b79f5;
   const grassRandom=()=>{
@@ -2548,10 +2564,24 @@ function setLoadingProgress(value,label){
 
     # Rebuild the resident patch when the player travels far enough inside the same island.
     grass_same_island_marker = "  const sameIsland=index===grassStreamActiveIslandIndex;\n  if(sameIsland){grassSameIslandSkipCount++;return;}"
-    grass_same_island_replacement = "  const sameIsland=index===grassStreamActiveIslandIndex;\n  const centerDistance=Math.hypot(focusX-grassStreamCenterX,focusZ-grassStreamCenterZ);\n  if(sameIsland&&(index<0||centerDistance<GRASS_STREAM_RECENTER_DISTANCE)){grassSameIslandSkipCount++;return;}"
+    grass_same_island_replacement = "  const sameIsland=index===grassStreamActiveIslandIndex;\n  const centerDistance=Math.hypot(focusX-grassStreamCenterX,focusZ-grassStreamCenterZ);\n  if(sameIsland&&(index<0||centerDistance<GRASS_STREAM_RECENTER_DISTANCE)&&!force){grassSameIslandSkipCount++;return;}"
     if html.count(grass_same_island_marker) != 1:
         raise SystemExit("No se encontró el guard único de isla/centro para el streaming de hierba.")
     html = html.replace(grass_same_island_marker, grass_same_island_replacement, 1)
+
+    # The isolated 13-island audit must rebuild even the already-active starter
+    # island; otherwise it can report the initial partial startup patch as full evidence.
+    grass_force_stream_signature_marker = "async function streamActiveIslandGrass(index,focusX,focusZ){"
+    grass_force_stream_signature_replacement = "async function streamActiveIslandGrass(index,focusX,focusZ,force=false){"
+    if html.count(grass_force_stream_signature_marker) != 1:
+        raise SystemExit("No se encontró la firma única del streaming de hierba para habilitar reconstrucción forzada.")
+    html = html.replace(grass_force_stream_signature_marker, grass_force_stream_signature_replacement, 1)
+
+    grass_force_stream_probe_marker = "if(islandIndex!==grassStreamActiveIslandIndex)await streamActiveIslandGrass(islandIndex,island.x,island.z);"
+    grass_force_stream_probe_replacement = "await streamActiveIslandGrass(islandIndex,island.x,island.z,true);"
+    if html.count(grass_force_stream_probe_marker) != 1:
+        raise SystemExit("No se encontró el recorrido único de streaming de hierba para reconstruir cada isla.")
+    html = html.replace(grass_force_stream_probe_marker, grass_force_stream_probe_replacement, 1)
 
 
     grass_visibility_cache_marker = "const qualityGrassLodBatches=[];let qualityGrassLodAccumulator=0,qualityGrassVisibleBatchCount=0;"
