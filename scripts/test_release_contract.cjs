@@ -147,6 +147,8 @@ assert.ok(buildSite.includes('weapon_parent_marker') && buildSite.includes('real
   'The equipped club must stay under the moving player model hierarchy rather than a detached world-space anchor.');
 assert.ok(indexHtml.includes('function hideFactionBadge(parts)') && indexHtml.includes('hideFactionBadge(e.parts)') && indexHtml.includes('hideFactionBadge(fallen.parts)'),
   'Faction markers and health overlays must be cleaned when a guard dies or its corpse is retired.');
+assert.ok(validator.includes("return 'trailClearance';") && validator.includes("const obstruction=grassPlacementBlocked(x,z);if(obstruction){rejectionCounts[obstruction]"),
+  'Release validation must preserve the 1.35 m trail clearance while exposing typed grass-placement rejection counters.');
 assert.ok(indexHtml.includes('if(!sameIsland&&!grassStreamPromise)') && indexHtml.includes('if(sameIsland){grassSameIslandSkipCount++;return;}') && indexHtml.includes('grassStreamBuildCount++'),
   'Full-island Quality grass must not rebuild on same-island player movement.');
 const npcDialogueRuntime=fs.readFileSync('scripts/npc-dialogue-runtime.js','utf8');
