@@ -768,7 +768,7 @@ def main() -> None:
         "waitForInitialViewReadiness",
         "worldPreparationCoordinator.run([",
         "spatialOctreeExclusionComplete!==true",
-        "startupResourceSnapshot.spatialIndex",
+        "spatialIndex:spatialResult",
         "startupResourceSnapshot.scene.initialViewReady",
         "scene.onNewMeshAddedObservable.add",
         "scene.onMeshRemovedObservable.add",
