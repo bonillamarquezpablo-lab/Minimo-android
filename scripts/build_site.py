@@ -4255,8 +4255,8 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     if html.count(startup_memory_marker) != 1:
         raise SystemExit("No se encontró el objeto único de estimación de memoria de arranque.")
     html = html.replace(startup_memory_marker, startup_memory_replacement, 1)
-    startup_memory_fields_marker = "   estimatedWorkingSetBytes:null,textureCount:null,geometryCount:null,"
-    startup_memory_fields_replacement = "   estimatedWorkingSetBytes:null,textureCount:null,geometryCount:null,\n   wildlifeCompressedBytesReleased:startupWildlifeCompressedBytes,browserHeap:startupHeapMemory,mobilePeakMemorySensitive:isMobilePeakMemorySensitive,"
+    startup_memory_fields_marker = "  estimatedWorkingSetBytes:null,textureCount:null,geometryCount:null,"
+    startup_memory_fields_replacement = "  estimatedWorkingSetBytes:null,textureCount:null,geometryCount:null,\n  wildlifeCompressedBytesReleased:startupWildlifeCompressedBytes,browserHeap:startupHeapMemory,mobilePeakMemorySensitive:isMobilePeakMemorySensitive,"
     if html.count(startup_memory_fields_marker) != 1:
         raise SystemExit("No se encontró el bloque único de campos de memoria de arranque.")
     html = html.replace(startup_memory_fields_marker, startup_memory_fields_replacement, 1)
