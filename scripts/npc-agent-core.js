@@ -508,18 +508,43 @@
       .slice(0, 13).map(island => {
         const target = finiteMetric(island && island.target);
         const instances = finiteMetric(island && island.instances);
+        const source = island && island.rejectionReasons && typeof island.rejectionReasons === "object"
+          ? island.rejectionReasons : null;
+        const rejectionKeys = ["terrainOrSlope", "occupiedGridCell", "minimumSpacing", "treeClearance",
+          "rockClearance", "trailClearance", "settlementClearance", "worldColliderClearance"];
+        const rejectionReasons = source
+          ? Object.fromEntries(rejectionKeys.map(key => [key, finiteMetric(source[key])]))
+          : null;
+        const attempts = finiteMetric(island && island.attempts);
+        const maxAttempts = finiteMetric(island && island.maxAttempts);
         return {
           islandIndex: finiteMetric(island && island.islandIndex),
           name: bounded(island && island.name || "", 100),
           target,
           instances,
           batches: finiteMetric(island && island.batches),
+          fillPercent: finiteMetric(island && island.fillPct) ??
+            (target !== null && target > 0 && instances !== null
+              ? Number((instances / target * 100).toFixed(1)) : null),
+          gridPercent: finiteMetric(island && island.gridPct),
+          attempts, maxAttempts,
+          unplaced: finiteMetric(island && island.unplaced),
+          attemptBudgetExhausted: island && island.attemptBudgetExhausted === true,
+          rejectionReasons,
           activeAtCapture: island && typeof island.active === "boolean" ? island.active :
             island && typeof island.activeAtCapture === "boolean" ? island.activeAtCapture : null,
           coveragePercent: target !== null && target > 0 && instances !== null
             ? Number((instances / target * 100).toFixed(1)) : null
         };
       });
+    const measuredGrassRows = grassRows.filter(island =>
+      island.target !== null && island.target > 0 && island.instances !== null);
+    const totalGrassTarget = measuredGrassRows.reduce((sum, island) => sum + island.target, 0);
+    const totalGrassInstances = measuredGrassRows.reduce((sum, island) => sum + island.instances, 0);
+    const belowTargetIslands = measuredGrassRows.filter(island => island.instances < island.target);
+    const attemptBudgetExhaustedIslands = grassRows.filter(island => island.attemptBudgetExhausted)
+      .map(island => ({ islandIndex: island.islandIndex, name: island.name,
+        attempts: island.attempts, maxAttempts: island.maxAttempts, unplaced: island.unplaced }));
     const grassStreaming = {
       supported: grassSource.supported === true,
       mode: bounded(grassSource.mode || "not-reported", 80),
@@ -527,10 +552,20 @@
       islandCount: finiteMetric(grassSource.islandCount),
       streamedIslands: finiteMetric(grassSource.streamedIslands),
       measuredIslands: grassRows.length,
-      belowTargetIslands: grassRows.filter(island => island.target !== null &&
-        island.instances !== null && island.instances < island.target)
-        .map(island => ({ islandIndex: island.islandIndex, name: island.name,
-          target: island.target, instances: island.instances, coveragePercent: island.coveragePercent })),
+      measuredGrassIslands: measuredGrassRows.length,
+      targetInstances: totalGrassTarget,
+      placedInstances: totalGrassInstances,
+      coveragePercent: totalGrassTarget > 0
+        ? Number((totalGrassInstances / totalGrassTarget * 100).toFixed(1)) : null,
+      belowTargetIslands: belowTargetIslands.map(island => ({
+        islandIndex: island.islandIndex, name: island.name,
+        target: island.target, instances: island.instances,
+        unplaced: island.unplaced, attempts: island.attempts, maxAttempts: island.maxAttempts,
+        attemptBudgetExhausted: island.attemptBudgetExhausted,
+        coveragePercent: island.coveragePercent, gridPercent: island.gridPercent,
+        rejectionReasons: island.rejectionReasons
+      })),
+      attemptBudgetExhaustedIslands,
       islands: grassRows
     };
     const sameBuild = currentBuild && report.build ? String(currentBuild) === String(report.build) : null;
@@ -573,6 +608,8 @@
         physicalRouteComplete ? "Las rutas físicas verificadas corresponden a recorridos locales de defensores en cada isla; no prueban navegación entre islas ni viajes en drakkar." :
           "Este informe no acredita que se hayan completado rutas físicas de NPCs.",
         grassStreaming.sequential ? "La hierba se comprobó mediante streaming secuencial: las 13 islas se procesaron, pero no se afirma que toda su vegetación permaneciera residente simultáneamente." : "",
+        grassStreaming.belowTargetIslands.length ? "La colocación de hierba quedó por debajo del objetivo en " + grassStreaming.belowTargetIslands.length + " de " + grassStreaming.measuredGrassIslands + " islas medidas. El informe conserva los rechazos por terreno, pendiente, separación y obstáculos; el porcentaje bajo el objetivo no se declara por sí solo un defecto." : "",
+        grassStreaming.attemptBudgetExhaustedIslands.length ? "El generador agotó su presupuesto de intentos en " + grassStreaming.attemptBudgetExhaustedIslands.length + " islas; hay que revisar esas muestras antes de dar por completa la cobertura." : "",
         "Los nombres y especialidades de esta patrulla se conservan tal como fueron publicados; no se reasignan automáticamente a las especialidades del análisis de partida."
       ].filter(Boolean)
     };
