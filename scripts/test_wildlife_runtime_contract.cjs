@@ -23,13 +23,19 @@ for(const marker of [
   "partialSkeletons=Array.from(scene.skeletons||[]).filter(skeleton=>!beforeSkeletons.has(skeleton))",
   "window.__ELSN_WILDLIFE_DIAGNOSTICS__",
   "wildlifeReadinessRecords=[]",
+  "const rigs=ambientFauna.map(animal=>({",
+  "skinningMode:animal.skinningMode||'unknown'",
+  "playingGroups:(animal.groups||[]).filter(group=>group&&group.isPlaying).length",
   "readiness:wildlifeReadinessRecords.slice()",
   "wildlifeReadinessRecords.push({kind:spec.kind,state:'ready'",
   "loadWildlifeModelsOnce().catch(error=>",
   "complete:ambientFauna.length===wildlifeSpawnSpecs.length",
   "if(animal.captureWalkTest===true){",
   "playWildlifeAnimation(animal,'walk');",
-  "const nx=root.position.x+Math.sin(heading)*speed*frameDt,nz=root.position.z+Math.cos(heading)*speed*frameDt;",
+  "const step=Math.max(.0005,speed*frameDt),turns=[0,.22,-.22,.44,-.44,.70,-.70,1.0,-1.0,1.42,-1.42,Math.PI];",
+  "for(const offset of turns){",
+  "if(!canWildlifeMove(nx,nz,animal.collisionRadius))continue;",
+  "selectedHeading=candidateHeading;break;",
   "animal._wildlifeVelocityX=Math.sin(heading)*speed;animal._wildlifeVelocityZ=Math.cos(heading)*speed;",
  ]) assert.ok(builder.includes(marker),'Builder is missing animal-integrity requirement: '+marker);
 assert.ok(html.includes("animal._wildlifeNextDecisionAt=0;animal._wildlifeLastDecisionAt=elapsed") &&
@@ -171,20 +177,27 @@ assert.ok(html.includes("if(realBirds.length===5)")&&
   html.includes("if(i<4)await yieldStartupFrame()")&&
   html.includes("El GLB debe crear cinco gaviotas completas")&&
   html.includes("Fauna opcional: las gaviotas GLB no se pudieron completar después de la entrada")&&
-  builder.includes("RECURSO OBLIGATORIO: las cinco gaviotas GLB no se pudieron completar durante la pantalla de carga"),
-  'The five-gull loader must reject partial flocks, yield between instances, and make any missing gull a startup-blocking error.');
+  !builder.includes("RECURSO OBLIGATORIO: las cinco gaviotas GLB no se pudieron completar durante la pantalla de carga"),
+  'Quality retains the complete five-gull flock and yields between imports; a failed optional post-entry flock is reported without blocking the first playable view.');
 assert.ok(html.includes("for(let i=0;i<5;i++)") &&
   html.includes("scheduleOptionalFauna") &&
   html.includes("loadWildlifeModels()") &&
   html.includes("loadRiggedCoastalGulls()"),
-  'All three terrestrial species and all five real gulls must remain in the runtime roster and be ready before worldReady.');
-assert.ok(builder.includes("fauna:{required:true,state:window.__elSinNombreBackgroundModelTasks") &&
-  builder.includes("id:'fauna',label:'Fauna terrestre y gaviotas',enabled:true") &&
-  builder.includes("await loadWildlifeModels();") &&
-  builder.includes("if(!isPerformanceMode)await loadRiggedCoastalGulls();") &&
-  builder.includes("fauna y gaviotas incompletas antes de entrar") &&
-  builder.includes("await loadRiggedCoastalGulls();") ,
-  'The startup gate must require all three terrestrial species in both profiles and the five high-detail gulls in Quality before entry.');
+  'All three terrestrial species and all five real gulls remain in the runtime roster; their GLB imports run after the first playable view.');
+const wildlifeGateStart=builder.indexOf('startup_gate_code = """');
+const wildlifeGateEnd=builder.indexOf('\n"""',wildlifeGateStart+'startup_gate_code = """'.length);
+const wildlifeGate=wildlifeGateStart>=0&&wildlifeGateEnd>wildlifeGateStart?builder.slice(wildlifeGateStart,wildlifeGateEnd):'';
+const wildlifeGateBarrierEnd=wildlifeGate.indexOf("window.__ELSN_STARTUP_RESOURCE_GATE__=");
+const wildlifeStartupBarrier=wildlifeGateBarrierEnd>=0?wildlifeGate.slice(0,wildlifeGateBarrierEnd):'';
+assert.ok(wildlifeGate.includes("id:'initial-coast'")&&wildlifeGate.includes("id:'initial-view'")&&
+  wildlifeGate.includes("fauna:{required:false")&&wildlifeGate.includes("audioRequiredForEntry:false")&&
+  !wildlifeStartupBarrier.includes("await loadWildlifeModels()")&&!wildlifeStartupBarrier.includes("await loadRiggedCoastalGulls()")&&
+  !wildlifeStartupBarrier.includes("await buildSpatialSelectionOctree()"),
+  'The startup gate waits for the active first view only; wildlife and the spatial index remain available for post-entry work.');
+assert.ok(html.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
+  html.includes("elapsedSinceEntry<30000")&&html.includes("averageFps<52")&&
+  html.includes("await loadWildlifeModels();")&&html.includes("await loadRiggedCoastalGulls();"),
+  'The complete fauna roster remains available and is loaded sequentially after entry when frame pacing is stable.');
 assert.ok(builder.includes("const softwareSkinningRenderer=/SwiftShader|llvmpipe|software/i.test(graphicsRenderer)") && builder.includes("const forceCpuSkinning=window.__ELSN_FORCE_CPU_SKINNING__===true,forceGpuSkinning=window.__ELSN_FORCE_GPU_SKINNING__===true") && builder.includes("if(forceCpuSkinning&&forceGpuSkinning)throw new Error") && builder.includes("const useCpuSkinning=forceCpuSkinning") && builder.includes("mesh.computeBonesUsingShaders=!useCpuSkinning") && builder.includes("mesh.alwaysSelectAsActiveMesh=true") && builder.includes("skeleton.prepare()"), "GPU skinning is the runtime default on every renderer; CPU skinning is opt-in diagnostics only. Mutually exclusive CPU/GPU overrides exist and skinned meshes avoid stale-bounds frustum culling.");
 assert.ok(builder.includes("const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&softwareSkinningRenderer)") && !builder.includes("const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&(isTouchDevice||softwareSkinningRenderer))"), "Hardware mobile devices must use GPU skinning by default; CPU skinning remains an explicit diagnostic override and a software-renderer fallback only.");
 assert.ok(builder.includes('wildlife_clearance_marker =') && builder.includes('naturalShrubs.some(b=>Math.hypot(x-b.x,z-b.z)<(b.radius||.9)+3.0)') && builder.includes('rocks.some(r=>Math.hypot(x-r.x,z-r.z)<(r.radius||.8)+2.2)'), 'Animal spawn points must not be hidden inside broadleaf shrubs or resource rocks.');
@@ -196,22 +209,61 @@ assert.ok(builder.includes("nativeFlightClip.goToFrame(nativeFlightClip.from+(na
   "The gull body axis must be aligned from the evaluated native Fly pose, then rejected if residual pitch is not horizontal.");
 assert.ok(builder.includes('("idle", "walk", "gallop")'), "Every terrestrial species must provide the real Idle, Walk and Gallop GLB clips.");
 assert.ok(builder.includes('def repair_terrestrial_animal_skin_roots(document: dict, label: str) -> list[dict]:') &&
-  builder.includes('skin["skeleton"] = armature_index') &&
-  builder.includes('"algorithm": "animal-armature-root-v1"') &&
-  builder.includes('ASSET_CACHE_TRANSFORM_VERSION = "procedural-vertex-coat-v3-skeleton-root-v1"'),
-  'Wildlife GLBs must be normalized to their complete AnimalArmature hierarchy and invalidate stale pre-repair cache entries.');
-assert.ok(builder.includes("el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature") &&
+  builder.includes('scene_roots = [') &&
+  builder.includes('if len(scene_roots) != 1:') &&
+  builder.includes('str(node.get("name") or "") == "RootNode"') &&
+  builder.includes('not near_identity(root.get("scale", [1, 1, 1]), [1, 1, 1])') &&
+  builder.includes('outside = [joint for joint in joints if not descends_from(joint, root_index)]') &&
+  builder.includes('neutral RootNode does not contain every skin joint') &&
+  builder.includes('skin["skeleton"] = root_index') &&
+  builder.includes('"algorithm": "animal-neutral-scene-root-v4"') &&
+  builder.includes('ASSET_CACHE_TRANSFORM_VERSION = "procedural-vertex-coat-v6-neutral-scene-root-v4"') &&
+  builder.includes("el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root") &&
+  builder.includes("rootMeta.rootName!=='RootNode'"),
+  'Wildlife GLBs must use the identity RootNode containing every weighted joint, and the Babylon loader must reject any different live skeleton root.');
+assert.ok(builder.includes("wildlifeAiDecisionTicks++") &&
+  builder.includes("wildlifeGroundChecks++") &&
+  builder.includes("wildlifeCollisionChecks++") &&
+  builder.includes("near?.10:(mid?.18:.32)") &&
+  builder.includes("decisionsPerSecond") &&
+  builder.includes("root.position.x+=vx*frameDt"),
+  'Expensive animal terrain/collision decisions must run at a bounded cadence while skeletal animation and smooth root integration continue every frame.');
+assert.ok(builder.includes("skinRoots:(sourceJson.skins||[]).map") &&
+  builder.includes("skinRoots:animal.skinRoots||[]"),
+  'Each loaded terrestrial animal must expose the actual source GLB skin root used by Babylon.');
+const glbValidatorMarker = 'glb_validator_required = r"""';
+const glbValidatorStart = builder.indexOf(glbValidatorMarker);
+const glbValidatorBodyStart = glbValidatorStart + glbValidatorMarker.length;
+const glbValidatorBodyEnd = builder.indexOf('"""', glbValidatorBodyStart);
+const glbValidatorBody = glbValidatorStart >= 0 && glbValidatorBodyEnd > glbValidatorBodyStart
+  ? builder.slice(glbValidatorBodyStart, glbValidatorBodyEnd)
+  : '';
+const wildlifeValidatorStart = glbValidatorBody.indexOf('async function isValidWildlifeGLB(blob,kind)');
+const genericGlbValidator = wildlifeValidatorStart >= 0 ? glbValidatorBody.slice(0, wildlifeValidatorStart) : glbValidatorBody;
+const wildlifeGlbValidator = wildlifeValidatorStart >= 0 ? glbValidatorBody.slice(wildlifeValidatorStart) : '';
+assert.ok(glbValidatorStart >= 0 && wildlifeValidatorStart > 0 &&
+  !genericGlbValidator.includes('elsnAnimalSkinRoot') &&
+  !genericGlbValidator.includes('animal-neutral-scene-root-v4') &&
+  !genericGlbValidator.includes('skin.skeleton!==rootIndex') &&
+  wildlifeGlbValidator.includes("rootMeta.algorithm!=='animal-neutral-scene-root-v4'") &&
+  wildlifeGlbValidator.includes("rootMeta.species!==expectedSpecies") &&
+  wildlifeGlbValidator.includes("skin.skeleton!==rootIndex"),
+  'Generic GLB validation must accept protagonist/NPC rigs; neutral-root and coat constraints belong exclusively to terrestrial wildlife validation.');
+
+assert.ok(builder.includes("el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root") &&
   builder.includes("async function isValidGLB(blob)") &&
   builder.includes("return !!(await inspectGLBContainer(blob));") &&
   builder.includes("async function isValidWildlifeGLB(blob,kind)") &&
   builder.includes("isValidWildlifeGLB(loaded.value,kind)") &&
   builder.includes("isValidWildlifeGLB(blob,kind)") &&
   !builder.includes("async function isValidGLB(blob,kind)") &&
-  builder.includes("rootMeta.algorithm!=='animal-armature-root-v1'") &&
+  builder.includes("rootMeta.algorithm!=='animal-neutral-scene-root-v4'") &&
+  builder.includes("String(nodes[rootIndex]?.name||'')!=='RootNode'") &&
   builder.includes("rootMeta.species!==expectedSpecies") &&
   builder.includes("skin.skeleton!==rootIndex") &&
-  builder.includes("repair.algorithm!=='animal-armature-root-v1'") &&
-  builder.includes("coat.algorithm!=='procedural-vertex-coat-v3-skeleton-root-v1'") &&
+  builder.includes("repair.algorithm!=='animal-neutral-scene-root-v4'") &&
+  builder.includes("repair.rootName!=='RootNode'") &&
+  builder.includes("coat.algorithm!=='procedural-vertex-coat-v6-neutral-scene-root-v4'") &&
   builder.includes("coatCoverage<.90"),
   'The persistent fauna cache must reject stale original GLBs, wrong species, incorrect skeleton roots, missing coat bake and incomplete skinned vertex coverage.');
 assert.ok(fs.readFileSync('scripts/fauna-visual-capture.mjs','utf8').includes("typeof mesh.setPositionsForCPUSkinning==='function'") && fs.readFileSync('scripts/fauna-visual-capture.mjs','utf8').includes('weightSum') && fs.readFileSync('scripts/fauna-visual-capture.mjs','utf8').includes('Math.abs(weightSum-1)>.015'),

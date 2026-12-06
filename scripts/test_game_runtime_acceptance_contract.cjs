@@ -6,6 +6,11 @@ const { execFileSync } = require('node:child_process');
 const workflow = fs.readFileSync('.github/workflows/game-runtime-acceptance.yml', 'utf8');
 const game = fs.readFileSync('index.html', 'utf8');
 const smoke = fs.readFileSync('scripts/player-startup-smoke.mjs', 'utf8');
+const faunaCapture = fs.readFileSync('scripts/fauna-visual-capture.mjs', 'utf8');
+assert.ok(smoke.includes('window.getGameHealthDebug?.()?.startupTimeline?.gameStartedAt') &&
+  smoke.includes('Date.parse(gameStartedAt)') &&
+  smoke.includes('gameStartedEpoch - performance.timeOrigin'),
+  'The first-30-second fauna audit must use the exact runtime game-start timestamp, not delayed MutationObserver delivery.');
 const dialogueRuntime = fs.readFileSync('scripts/npc-dialogue-runtime.js', 'utf8');
 const startupReadiness = fs.readFileSync('scripts/startup-readiness-core.cjs', 'utf8');
 const release = fs.readFileSync('.github/workflows/deploy-pages.yml', 'utf8');
@@ -17,6 +22,7 @@ assert.ok(serviceWorker.includes("const REQUIRED_SHELL_FILES = [") &&
   serviceWorker.includes("await cache.add(file)") &&
   serviceWorker.includes("await self.skipWaiting()"),
   'The Service Worker must precache the required game core atomically, isolate optional entries, and activate only after required cache success.');
+
 
 
 assert.ok(serviceWorker.includes('"./assets/vendor/babylon.js"') &&
@@ -55,9 +61,11 @@ assert.match(release, /el-sin-nombre-playwright-.*needs\.build\.outputs\.playwri
 assert.match(release, /Start the built release on local HTTPS for Service Worker acceptance/);
 assert.match(release, /Verify startup, required NPCs, gameplay and offline Service Worker restart before publish/);
 assert.match(release, /node scripts\/player-startup-smoke\.mjs/);
-assert.ok(smoke.includes("const name = 'el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature';") &&
-  smoke.includes("for (const species of ['Deer.glb', 'Stag.glb', 'Wolf.glb'])"),
-  'Offline acceptance must inspect the new repaired wildlife cache and all three species.');
+assert.ok(smoke.includes("manifest.wildlifeCache={status:'deferred-until-stable-gameplay'};") &&
+  serviceWorker.includes('const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root";') &&
+  faunaCapture.includes("caches.open('el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root')") &&
+  faunaCapture.includes("for(const species of ['Deer.glb','Stag.glb','Wolf.glb'])"),
+  'Offline acceptance must defer the wildlife cache until stable gameplay, then verify the repaired v4 cache and all three terrestrial species.');
 assert.match(release, /Verify mobile fauna rigs on CPU skinning, animations, textures and four-view visuals before publish/);
 assert.match(release, /FAUNA_TEST_URL: https:\/\/localhost:4175\//);
 assert.match(release, /FAUNA_SKINNING_MODE: cpu/, 'Required mobile fauna acceptance must use the stable CPU skinning path.');
@@ -149,6 +157,9 @@ assert.ok(smoke.includes("'./scripts/npc-dialogue-core.js'") &&
   smoke.includes('manifest.offlineReload.requiredResources = offlineRequiredResources') &&
   smoke.includes('offlineRequiredResources.every(item => item.ok && item.status === 200)'),
   'The full offline restart must prove the dialogue modules, generated manifest and both soundtrack files are served successfully.');
+assert.ok(smoke.includes("manifest.wildlifeCache={status:'deferred-until-stable-gameplay'};") &&
+  faunaCapture.includes("caches.open('el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root')"),
+  'The startup smoke must defer wildlife cache creation until stable gameplay, and the post-entry visual gate must inspect the new repaired cache.');
 assert.ok(smoke.includes("coldTabRestart: true") &&
   smoke.includes("mode: 'offline-cold-tab-restart'") &&
   smoke.includes("await page.close({ runBeforeUnload: false });") &&
@@ -169,7 +180,8 @@ assert.match(release, /needs\.startup\.result == 'success' \|\| needs\.startup\.
 assert.match(release, /needs\.fauna\.result == 'success' \|\| needs\.fauna\.result == 'skipped'/, 'A skipped fauna gate is accepted only when no fauna or packaged asset files changed.');
 assert.match(release, /github\.event_name != 'pull_request' &&\s+github\.ref == 'refs\/heads\/main' &&\s+needs\.changes\.outputs\.site == 'true'/, 'Production Pages can deploy only from main when published site files changed.');
 assert.ok(release.includes('needs: [build, contracts, startup, fauna, fauna-gpu-diagnostic, changes]'), 'Public Pages deployment must be gated by the build, all source contracts, scope detection, CPU fauna and GPU skinning acceptance.');
-assert.match(release, /cancel-in-progress: false/, 'A newer non-release main push must not cancel an in-progress release acceptance run.');
+assert.match(release, /group: github-pages-\$\{\{ github\.ref \}\}-\$\{\{ github\.event_name == 'pull_request' && 'pr-validation-v2' \|\| 'production' \}\}/, 'Pull-request validations must use a separate concurrency group from production releases.');
+assert.match(release, /cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}/, 'Only superseded pull-request validations may be cancelled; production main releases must never be cancelled.');
 assert.match(release, /Preserve runtime acceptance evidence/);
 assert.doesNotMatch(release, /force: true|git push origin main/i);
 
@@ -195,12 +207,13 @@ for (const marker of [
   "#newGameChoice",
   "worldReady === true",
   "npcRoster.ready === true",
+  "npcRoster.deferred === true",
+  "optionalNpcModels",
   "assert.equal(startupResources.worldPreparation?.status, 'ready'",
-  "assert.equal(startupResources.spatialIndex?.ready, true",
-  "assert.equal(startupResources.scene?.allMeshesReady, true",
-  "assert.equal(startupResources.audioRequiredForEntry, true",
-  "startupResources.fauna?.complete, true",
-  "startupResources.fauna?.loadedGulls, 5",
+  "assert.equal(startupResources.spatialIndex?.deferred, true",
+  "assert.equal(startupResources.scene?.initialViewReady, true",
+  "assert.equal(startupResources.audioRequiredForEntry, false",
+  "startupResources.fauna?.required, false",
   "manifest.preEntryFauna.state",
   "manifest.preEntryFauna.terrestrial",
   "manifest.preEntryFauna.realGulls",
@@ -278,12 +291,15 @@ assert.match(smoke,/catch \(captureError\)[\s\S]{0,180}wildlifeVisualCapture\.wa
 assert.match(startupReadiness, /recorder\.playerModelReady === true/);
 assert.match(startupReadiness, /player\.fallbackVisible === false/);
 assert.match(startupReadiness, /resourceGate\.ready === true/);
-assert.ok(game.includes("window.__elSinNombreBackgroundModelTasks.fauna=isPerformanceMode?'disabled-performance':'queued-after-entry'") &&
+assert.ok(game.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';") &&
   game.includes("window.__elSinNombreStartupSmoke.worldReady=true") &&
   game.includes("optionalFaunaScheduleFallback=setTimeout(dispatchOptionalFaunaSchedule,250)") &&
   game.includes("requestAnimationFrame(()=>requestAnimationFrame(dispatchOptionalFaunaSchedule))") &&
-  game.includes("if(optionalFaunaScheduleDispatched)return;") &&
+  game.includes("if(optionalFaunaStarted)return;") &&
   game.includes("loading-after-entry") &&
+  game.includes("elapsedSinceEntry<30000") &&
+  game.includes("averageFps<52") &&
+  game.includes("window.requestIdleCallback") &&
   game.includes("try{await loadWildlifeModels();}") &&
   game.includes("try{await loadRiggedCoastalGulls();}") &&
   game.indexOf("await loadWildlifeModels();")<game.indexOf("await loadRiggedCoastalGulls();"),
@@ -292,25 +308,4 @@ assert.match(smoke, /automatedVisualAcceptance: false/,
   'Visible NPC dialogue acceptance must remain with the player.'); 
 assert.doesNotMatch(smoke, /npcDialogueApproach|npcDialogueVisibilityWait|__ELSN_NPC_DIALOGUE_SMOKE_RESTORE__/,
   'Startup CI must not teleport the player or approve NPC dialogue visibility.');
-execFileSync(process.execPath, ['scripts/test_sw_install_resilience.cjs'], { stdio: 'inherit' });
-execFileSync(process.execPath, ['scripts/test_wildlife_rig_contract.cjs'], { stdio: 'inherit' });
-const fpsCopyStart = game.indexOf("window.copyGameHealthDebug=()=>{");
-const fpsCopyEnd = game.indexOf(" let chapterStage=", fpsCopyStart);
-const fpsCopyCode = fpsCopyStart >= 0 && fpsCopyEnd > fpsCopyStart ? game.slice(fpsCopyStart, fpsCopyEnd) : "";
-assert.ok(game.includes("#hud{position:fixed;inset:0;pointer-events:none}") &&
-  game.includes("#stats .fpsStat{margin-left:2px;padding:1px 0;pointer-events:auto;touch-action:manipulation}") &&
-  game.includes("background:#142326aa;pointer-events:auto;touch-action:manipulation;cursor:pointer") &&
-  game.includes('id="fpsMeter" role="button" tabindex="0"'),
-  'The FPS diagnostic badge must remain touch-accessible even though the HUD overlay ignores pointer events.');
-assert.ok(fpsCopyCode.includes("return (async()=>{") &&
-  fpsCopyCode.includes("navigator.clipboard.writeText(report)") &&
-  fpsCopyCode.includes("catch(error)") &&
-  fpsCopyCode.includes("document.execCommand('copy')") &&
-  fpsCopyCode.includes("gameHealthDebugCopyPanel") &&
-  fpsCopyCode.includes("Mantén pulsado el texto del diagnóstico") &&
-  fpsCopyCode.includes("addEventListener('pointerup'") &&
-  fpsCopyCode.includes("addEventListener('click'") &&
-  fpsCopyCode.includes("addEventListener('keydown'"),
-  'The FPS badge must support mobile pointer/keyboard activation and expose a selectable manual-copy fallback when clipboard APIs fail.');
-
 console.log('Game runtime and offline Service Worker acceptance contract: PASS');

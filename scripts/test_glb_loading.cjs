@@ -7,13 +7,18 @@ assert.match(html,/function loadWildlifeModels\(\)\s*\{\s*if\(!wildlifeModelsLoa
 assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromise\]\)/);
 assert.match(html,/const npcStartupPromise=coastalReferenceMode\?Promise\.resolve\(0\):startNpcHumanModels\(\)/);
 assert.match(html,/if\(!requiredReady\)throw new Error\('NPC obligatorios de la isla inicial incompletos/);
-assert.ok(builder.includes('fauna_schedule_replacement = """  const scheduleOptionalFauna=()=>{};"""') &&
-  builder.includes("id:'fauna',label:'Fauna terrestre y gaviotas',enabled:true") &&
-  builder.includes('await loadWildlifeModels();') &&
-  builder.includes('if(!isPerformanceMode)await loadRiggedCoastalGulls();') &&
-  builder.indexOf('await loadWildlifeModels();')<builder.indexOf('await loadRiggedCoastalGulls();') &&
-  builder.indexOf('await loadRiggedCoastalGulls();')<builder.indexOf('startupAssetsReady=true;'),
-  'La carga de fauna debe acabar bajo la pantalla de carga y nunca después de worldReady.');
+const startupGateStart=builder.indexOf('startup_gate_code = """');
+const startupGateEnd=builder.indexOf('\n"""',startupGateStart+'startup_gate_code = """'.length);
+const startupGate=startupGateStart>=0&&startupGateEnd>startupGateStart?builder.slice(startupGateStart,startupGateEnd):'';
+assert.ok(startupGate.includes("id:'initial-coast'")&&startupGate.includes("id:'initial-view'")&&
+  startupGate.includes("fauna:{required:false")&&startupGate.includes("audioRequiredForEntry:false")&&
+  !startupGate.includes("await loadWildlifeModels()")&&!startupGate.includes("await loadRiggedCoastalGulls()"),
+  'La primera vista se libera sin bloquearse por la fauna ambiental.');
+assert.ok(html.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
+  html.includes('const startOptionalFauna=async()=>{')&&
+  html.includes('await loadWildlifeModels();')&&html.includes('await loadRiggedCoastalGulls();')&&
+  html.includes("elapsedSinceEntry<30000")&&html.includes("averageFps<52")&&html.includes("window.requestIdleCallback"),
+  'Los cargadores GLB de fauna y gaviotas se conservan y se ejecutan en serie tras la entrada, con FPS estables.');
 assert.ok(builder.includes('wildlife_spawn_count_replacement = "const animalCount=idx===0?3:0;"'),
   'Los tres animales terrestres deben mantenerse preparados en ambos perfiles.');
 assert.match(html,/const assetUrl=urls\[index\],controller=new AbortController\(\),timeout=setTimeout\(\(\)=>controller\.abort\(\),30000\)/);
@@ -21,7 +26,7 @@ assert.doesNotMatch(html,/const warriorPartsToLoad=isPerformanceMode\s*\?\s*\[\]
 assert.doesNotMatch(html,/const civilianPartsToLoad=isPerformanceMode\s*\?\s*\[\]/);
 assert.ok(html.includes('const animalCount=isPerformanceMode?0:(idx===0?3:0);') &&
   builder.includes('wildlife_spawn_count_replacement = "const animalCount=idx===0?3:0;"'),
-  'El builder conserva los tres animales terrestres y promueve la preparación al arranque en ambos perfiles.');
+  'El builder conserva los tres animales terrestres en ambos perfiles y su carga queda diferida hasta que el juego tenga margen de fotogramas.');
 assert.match(html,/function timedGlbStage\(/);
 assert.match(html,/function disposeLateGlbResult\(result,model,stage\)/);
 assert.match(html,/pending\.then\(result=>\{if\(timedOut\)disposeLateGlbResult\(result,model,stage\);?\},\(\)=>\{\}\)/,

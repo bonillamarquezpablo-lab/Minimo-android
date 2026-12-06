@@ -92,6 +92,11 @@ assert.ok(capture.includes('gull-native-flight-clip-missing') && capture.include
 assert.ok(capture.includes("Number(animal.flightRig?.targetedAnimations)<100"),
   'The visual report must require the complete native gull animation track set.');
 assert.ok(capture.includes('getGameWorldInspectionSnapshot'), 'Capture must cross-check the live Inspector wildlife inventory.');
+assert.ok(capture.includes("expectedTerrestrialKinds=['deer','stag','wolf']") &&
+  capture.includes("root.rootName==='RootNode'") &&
+  capture.includes("animal.skeletons||[]") &&
+  capture.includes("terrestrial-skin-root-rejected"),
+  'Four-view fauna acceptance must reject the old AnimalArmature parent root and require neutral identity RootNode in both the packaged GLB metadata and the live Babylon skeleton.');
 assert.ok(capture.includes('startupDiagnostic') && capture.includes('startup-stalled-before-fauna-actors'),
   'The fauna inspector must preserve partial world/fauna diagnostics when the startup barrier never reaches worldReady.');
 assert.ok(capture.includes('FaunaInspectorTemporaryCamera') && capture.includes('temporary-babylon-camera'),
@@ -101,16 +106,18 @@ assert.ok(capture.includes("if(!scene||!root)throw new Error("),
 assert.ok(capture.includes('window.__ELSN_FAUNA_CAPTURE_SCENE__||window.BABYLON?.EngineStore?.LastCreatedScene'),
   'The inspector must resolve the live scene even when the render hook has not captured it yet.');
 assert.ok(capture.includes('faunaWaitStarted') && capture.includes('actorRoots'));
-assert.ok(capture.includes("state==='ready-before-entry'")&&
-  capture.includes("gate?.complete===true")&&
-  capture.includes("backgroundFauna.gateComplete!==true")&&
+assert.ok(capture.includes("const state=window.__elSinNombreBackgroundModelTasks?.fauna;")&&
+  capture.includes("return state==='ready-after-entry'||state==='optional-failed';")&&
+  capture.includes("backgroundFauna.state!=='ready-after-entry'")&&
   capture.includes("backgroundFauna.terrestrial!==3||backgroundFauna.gulls!==5")&&
   capture.includes("timeout:FAUNA_ROSTER_TIMEOUT_MS"),
-  'Visual acceptance must verify that the three terrestrial species and five real gulls passed the mandatory pre-entry resource gate and remain mounted after entering.');
+  'Visual acceptance must verify that the three terrestrial species and five real gulls finish their deferred load after the game enters.');
 
 assert.ok(capture.includes("return window.__elSinNombreStartupSmoke?.worldReady===true||") &&
-  !capture.includes("document.body.classList.contains('boot-failed')||land>=3||birds>=1"),
-  'The animal roots must never short-circuit the mandatory startup barrier before worldReady.');
+  capture.includes("document.body.classList.contains('boot-failed')") &&
+  !capture.includes("document.body.classList.contains('boot-failed')||land>=3||birds>=1") &&
+  capture.includes("if(!manifest.startup.worldReady||manifest.startup.bootFailed||manifest.startupDiagnostic.resourceGate?.ready===false)"),
+  'Fauna capture must first wait for the full worldReady resource barrier, not actor roots.');
 assert.ok(capture.includes("if(!manifest.startup.worldReady||manifest.startup.bootFailed||manifest.startupDiagnostic.resourceGate?.ready===false)") &&
   capture.includes("manifest.verdict='startup-stalled-before-world-ready'") &&
   capture.includes("No se permite aceptar fauna ni capturas mientras el juego siga en booting"),
@@ -180,14 +187,15 @@ assert.ok(game.includes("if(new URLSearchParams(location.search).get('test')==='
   builder.includes('if(animal.capturePinned===true)continue;'),
   'El pin temporal, disponible solo en ?test=1, debe fijar también la fauna terrestre sin detener sus clips esqueléticos ni alterar el runtime normal.');
 assert.ok(game.includes('setWalking(actorId,enabled)') &&
-  game.includes('probeDistances=[.35,.70,1.05,1.40,1.75,2.10]') &&
+  game.includes('probeDistances=Array.from({length:14},(_,index)=>(index+1)*.15)') &&
+   game.includes('const startPointClear=isSafeIslandGroundPoint(home,startX,startZ,Infinity,1.05,.52)&&canWildlifeMove(startX,startZ,clearance)') &&
   game.includes('isSafeIslandGroundPoint(home,x,z,Infinity,1.05,.52)&&canWildlifeMove(x,z,clearance)') &&
   game.includes('const anchors=[{x:home.x,z:home.z},{x:startX,z:startZ}]') &&
   game.includes('const radii=[4,7,10,14,18,22,26,30,34,38,42]') &&
   game.includes('animal.wandering=true;animal.wanderTimer=120;animal.turnTimer=120'),
   'The test-only wildlife control must choose a genuinely collision-free 2.1 m walking corridor, relocating only the isolated capture actor when its spawn is enclosed.');
 assert.ok(capture.includes('const wildlifeMotionBaseline=await evaluateWithTimeout') &&
-  capture.includes('const WILDLIFE_MOTION_OBSERVATION_MS = 15000') &&
+  capture.includes('const WILDLIFE_MOTION_OBSERVATION_MS = 45000') &&
   capture.includes('await page.waitForTimeout(WILDLIFE_MOTION_OBSERVATION_MS)') &&
   capture.includes('minimumDisplacementMeters:.20') &&
   capture.includes('const wildlifeMotionFinal=await evaluateWithTimeout') &&

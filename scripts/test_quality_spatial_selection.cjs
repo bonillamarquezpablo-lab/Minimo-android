@@ -57,7 +57,7 @@ for(const marker of [
   'mesh.isInFrustum(frustumPlanes)',
   'scene.skipFrustumClipping',
   'await buildSpatialSelectionOctree()',
-  'await scene.whenReadyAsync()',
+  'waitForInitialViewReadiness',
   'worldPreparationCoordinator.run([',
   'window.__ELSN_STARTUP_RESOURCE_GATE__={ready:startupResourceFailures.length===0',
   'meshSelectionDynamicFrustumEnabled:spatialSelectionStats.dynamicFilterEnabled',

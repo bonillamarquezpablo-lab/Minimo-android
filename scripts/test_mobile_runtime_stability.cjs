@@ -43,10 +43,12 @@ for (const marker of [
   'mesh.isInFrustum(frustumPlanes)',
   'scene.skipFrustumClipping',
   'await buildSpatialSelectionOctree()',
-  'await scene.whenReadyAsync()',
+  'waitForInitialViewReadiness',
   'worldPreparationCoordinator.run([',
-  'scheduleOptionalFauna=()=>{};',
-  'audioRequiredForEntry:true',
+  "id:'initial-coast'",
+  "id:'initial-view'",
+  "coastalLoadMode:'lazy-per-island'",
+  'audioRequiredForEntry:false',
   'meshSelectionStaticIndexedMeshCount:spatialSelectionStats.staticIndexedMeshCount',
   'meshSelectionStaticWorldMatrixFreezeMs:spatialSelectionStats.staticWorldMatrixFreezeMs',
   'meshSelectionDynamicContentRatio:spatialSelectionStats.dynamicContentRatio',
@@ -137,20 +139,29 @@ assert.ok(builder.includes('syncNordicWaterReflectionIsland();') && builder.incl
 
 assert.ok(builder.includes('identity_start_guard_marker') && builder.includes('identityStartupTriggered=false'), 'The preflight identity gate must be idempotent.');
 assert.ok(builder.includes('fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;') && builder.includes('gameplayAgeSeconds:startupTimeline.gameStartedAt?') && builder.includes('gameplaySamples:fpsFrameSampleCount') && builder.includes('gameplaySampleWarmup:fpsFrameSampleCount<90'), 'Gameplay FPS diagnostics must discard startup frames and report gameplay sample readiness.');
+assert.ok(builder.includes("const diagnosticOverride=new URLSearchParams(location.search).get('playertest')==='1';") && builder.includes('if(!diagnosticOverride&&(samples.length<30||averageFps<50||p95>24))'), 'Only the Playwright startup acceptance harness may bypass the hardware frame-budget gate for deferred spatial indexing; production retains the FPS/P95 guard.');
+const gateStart=builder.indexOf('startup_gate_code = """');
+const gateEnd=builder.indexOf('\n"""',gateStart+'startup_gate_code = """'.length);
+const gate=gateStart>=0&&gateEnd>gateStart?builder.slice(gateStart,gateEnd):'';
+const startupGateBarrierEnd=gate.indexOf("window.__ELSN_STARTUP_RESOURCE_GATE__=");
+const startupGateBarrier=startupGateBarrierEnd>=0?gate.slice(0,startupGateBarrierEnd):'';
 assert.ok(builder.includes('startup_handoff_marker') &&
   builder.includes("if(!startScreenShown){") && builder.includes("scene.render();") &&
-  builder.includes("await buildSpatialSelectionOctree()") && builder.includes("await scene.whenReadyAsync()") &&
   builder.includes("window.__ELSN_STARTUP_RESOURCE_GATE__.ready!==true") &&
   builder.includes("window.__ELSN_WORLD_PREPARATION__.status!=='ready'") &&
   !builder.includes("window.__ELSN_SPATIAL_BUILD_PROMISE__=spatialBuildPromise") &&
+  gate.includes("id:'initial-coast'")&&gate.includes("id:'initial-view'")&&
+  !startupGateBarrier.includes("await buildSpatialSelectionOctree()")&&!startupGateBarrier.includes("await scene.whenReadyAsync()")&&
+  !startupGateBarrier.includes("await loadWildlifeModels()")&&!startupGateBarrier.includes("await startupAudioPreload")&&
   builder.includes("showStartScreen();") && builder.includes("window.__elSinNombreStartupSmoke.worldReady=true;"),
-  'The startup resource gate must reveal the campaign selector after one verified frame even when the Babylon render-loop callback is throttled.');
+  'The startup handoff must verify the first active view, not all-island shaders, full fauna, audio or the full spatial index.');
 assert.ok(builder.includes("continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:true})"), 'The anonymous identity action must support touch pointer-up as well as click.');
 assert.ok(builder.includes("continueWithNameButton.addEventListener('pointerup',startNamedIdentity,{once:true})"), 'The named identity action must support touch pointer-up as well as click.');
 assert.ok(builder.includes('isMobilePeakMemorySensitive=!!(isIOSDevice||isTouchDevice)'), 'The memory policy must serialize large asset imports on every mobile device without switching the graphics profile.');
 assert.ok(builder.includes('civilianWarmupPromise=civilianTotal&&!isMobilePeakMemorySensitive'), 'iOS/Adreno 650 startup must not prefetch a second large NPC GLB concurrently.');
 assert.ok(builder.includes('wildlifeBlobs.delete(kind)') && builder.includes('startupWildlifeCompressedBytes'), 'Wildlife source GLBs must be released after their complete species batch is imported.');
-assert.ok(builder.includes('npcStartupPromise=startNpcHumanModels();'), 'Memory-sensitive startup must load the protagonist before importing the NPC roster.');
+assert.ok(builder.includes('await playerHumanLoadPromise;') && builder.includes("state:'queued-after-entry'") && builder.includes('scheduleOptionalNpcModels') && builder.includes('npcStartupPromise=startNpcHumanModels();') && builder.includes('let npcStartupPromise=coastalReferenceMode||isMobilePeakMemorySensitive?Promise.resolve(0):startNpcHumanModels();'), 'Mobile startup must require the real protagonist but must not start NPC GLB downloads before the post-entry scheduler.');
+assert.ok(builder.includes('elapsedSinceEntry<30000') && builder.includes('averageFps>=52') && builder.includes('p95<=24') && builder.includes('spatialReady') && builder.includes('faunaReady'), 'The post-entry NPC upgrade must wait for 30 seconds, stable frame pacing and completion of other heavy jobs.');
 assert.ok(builder.includes('prepareAmbientSmokePuffs') && builder.includes("await prepareAmbientSmokePuffs();"), 'Smoke particle meshes and materials must be prepared during loading rather than the first ambient update.');
 assert.ok(builder.includes('habitableAuditAccumulator=0'), 'The periodic structure audit must not force a full repair scan on the first gameplay frame.');
 assert.ok(builder.includes("const initialHabitableAudit=auditHabitableStructures(true)"), 'The initial structure repair must complete while the loading screen is still active.');
@@ -158,7 +169,7 @@ assert.ok(builder.includes("recordStartupTask('Auditoría inicial de asentamient
 assert.ok(builder.includes('if(!source.puffs)createAmbientSmokePuffs(source,si);'), 'The ambient update may only create a late smoke pool as a fallback; prewarmed emitters must reuse it.');
 assert.ok(html.includes('await loadWildlifeModels();')&&html.includes('await loadRiggedCoastalGulls();')&&
   html.indexOf('await loadWildlifeModels();')<html.indexOf('await loadRiggedCoastalGulls();'),
-  'Memory-sensitive startup must finish the full wildlife set before importing the gull container, without overlapping GLB peaks.');
+  'The post-entry wildlife loader must finish terrestrial models before importing the gull container, without overlapping GLB memory peaks.');
 assert.ok(validator.includes('mobilePeakMemorySensitive:isMobilePeakMemorySensitive'), 'Packaged session reports must expose the memory scheduling policy.');
 assert.ok(validator.includes('wildlifeCompressedBytesReleased:startupWildlifeCompressedBytes'), 'Packaged reports must retain measured wildlife source-byte totals after releasing blobs.');
 assert.ok(!builder.includes('qualityDpr=isMobilePeakMemorySensitive'), 'Memory scheduling must never lower or replace the Quality render scale.');
@@ -173,16 +184,21 @@ assert.ok(builder.includes('const grassIslandLimitSquared=onShip?4:1.1881;') &&
   html.includes('activeBeachIslandNearestRatioSquared=bestRatioSquared;') &&
   !builder.includes('grass_stream_marker ='),
   'Destination-island grass prewarm must reuse the cached nearest island during a longer ship approach.');
-assert.ok(builder.includes('const centerX=island.x,centerZ=island.z;') && builder.includes('const radius=safeLandRadius;') && builder.includes('const areaFraction=1;'), 'Quality grass must cover the complete dry-land radius at the original per-area density.');
+assert.ok(builder.includes('const centerX=Number.isFinite(focusX)?focusX:island.x,centerZ=Number.isFinite(focusZ)?focusZ:island.z;') &&
+  builder.includes('const radius=Math.min(92,safeLandRadius);') &&
+  builder.includes('const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));') &&
+  builder.includes('await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);'),
+  'Both mobile profiles must keep the original per-area grass density in a 92 m player-centred patch.');
 const grassReplacementStart=builder.indexOf('grass_recenter_replacement = """');
 const grassReplacementEnd=builder.indexOf('"""',grassReplacementStart+'grass_recenter_replacement = """'.length);
 const grassReplacementBody=grassReplacementStart>=0&&grassReplacementEnd>grassReplacementStart?builder.slice(grassReplacementStart,grassReplacementEnd):'';
-assert.ok(builder.includes('await createRealGrass(null,null,null)') &&
-  grassReplacementBody.includes('All 13 island grass fields were built under the loading screen.') &&
-  grassReplacementBody.includes('const visibleGrassIslandIndex=currentIsland;') &&
-  !grassReplacementBody.includes('streamActiveIslandGrass(') &&
-  builder.includes('qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)'),
-  'All 13 island grass fields must be generated before entry; gameplay must not rebuild grass on island changes.');
+assert.ok(builder.includes('GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;') &&
+  builder.includes('sameIsland&&(index<0||centerDistance<GRASS_STREAM_RECENTER_DISTANCE)') &&
+  grassReplacementBody.includes('streamActiveIslandGrass(currentIsland,focus.x,focus.z)') &&
+  grassReplacementBody.includes('centerDistance>=GRASS_STREAM_RECENTER_DISTANCE') &&
+  builder.includes('qualityGrassBatchesByIsland.clear();') &&
+  builder.includes('qualityGrassBatchesByIsland.set(index,stagedGrass.batches)'),
+  'Grass must stream and recenter atomically around the player without retaining 13 complete island fields or rebuilding every frame.');
 assert.ok(builder.includes('grass_density_marker = "const qualityGrassDensity=isTouchDevice?(islandIndex===0?8.8:5.8):(islandIndex===0?8.2:5.8);"') && builder.includes('grass_density_replacement = "const qualityGrassDensity=isTouchDevice?(isConstrainedMobile?(islandIndex===0?8.8:5.8):(islandIndex===0?10.4:7.0)):(islandIndex===0?8.8:6.2);"'), 'Flagship Quality must exceed the former grass population while constrained mobile devices retain their prior density.');
 assert.ok(builder.includes('mineableRockPlacementStats') && builder.includes('window.__ELSN_ROCK_PLACEMENT__') && builder.includes('const acceptable=(px,pz)=>') && builder.includes('const placedRock=createRock(x,z);if(placedRock)rocks.push(placedRock);'), 'Mineable rocks must be placed only where trunk and rock clearance tests pass.');
 assert.ok(builder.includes('MineableRockGeometryTemplate') && builder.includes('MineableRockCapGeometryTemplate') && builder.includes('mineableRockGeometryTemplate.createInstance(') && builder.includes('mineableRockCapGeometryTemplate.createInstance(') && builder.includes('window.__ELSN_ROCK_INSTANCING__'), 'Mineable rocks must share two immutable geometry templates and use per-rock instances rather than duplicate vertex buffers.');
