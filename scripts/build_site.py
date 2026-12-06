@@ -1395,6 +1395,18 @@ def main() -> None:
         raise SystemExit("No se encontró el escaneo único de islas de hierba antes de aplicar sus transformaciones.")
     html = html.replace(grass_current_island_marker, grass_current_island_replacement, 1)
 
+    grass_update_recenter_marker = """  const sameIsland=currentIsland===grassStreamActiveIslandIndex;
+  if(!sameIsland&&!grassStreamPromise){
+   grassStreamPromise=streamActiveIslandGrass(currentIsland,focus.x,focus.z).catch(error=>{console.error('No se pudo cargar la hierba cercana de la isla activa:',error);}).finally(()=>{grassStreamPromise=null;});"""
+    grass_update_recenter_replacement = """  const sameIsland=currentIsland===grassStreamActiveIslandIndex;
+  const centerDistance=Math.hypot(focus.x-grassStreamCenterX,focus.z-grassStreamCenterZ);
+  const needsRecenter=sameIsland&&centerDistance>=GRASS_STREAM_RECENTER_DISTANCE;
+  if((!sameIsland||needsRecenter)&&!grassStreamPromise){
+   grassStreamPromise=streamActiveIslandGrass(currentIsland,focus.x,focus.z,needsRecenter).catch(error=>{console.error('No se pudo cargar la hierba cercana de la isla activa:',error);}).finally(()=>{grassStreamPromise=null;});"""
+    if html.count(grass_update_recenter_marker) != 1:
+        raise SystemExit("No se encontró el disparador único de cambio de isla para el recentrado de hierba.")
+    html=html.replace(grass_update_recenter_marker,grass_update_recenter_replacement,1)
+
     initial_grass_marker = """ // La hierba existe únicamente en Calidad y solo en un radio local alrededor del jugador.
  // Rendimiento no crea geometría, buffers ni materiales de hierba.
  if(!isPerformanceMode){
@@ -2473,8 +2485,7 @@ function setLoadingProgress(value,label){
     matched_same_island = [marker for marker in grass_same_island_markers if html.count(marker) == 1]
     if len(matched_same_island) != 1:
         raise SystemExit("No se encontró exactamente un guard de isla para el streaming de hierba.")
-    if matched_same_island[0] == grass_same_island_markers[0]:
-        html = html.replace(matched_same_island[0], "  const sameIsland=index===grassStreamActiveIslandIndex;\n  const centerDistance=Math.hypot(focusX-grassStreamCenterX,focusZ-grassStreamCenterZ);\n  if(sameIsland&&(index<0||centerDistance<GRASS_STREAM_RECENTER_DISTANCE)){grassSameIslandSkipCount++;return;}", 1)
+    html = html.replace(matched_same_island[0], "  const sameIsland=index===grassStreamActiveIslandIndex;\n  const centerDistance=Math.hypot(focusX-grassStreamCenterX,focusZ-grassStreamCenterZ);\n  if(sameIsland&&(index<0||centerDistance<GRASS_STREAM_RECENTER_DISTANCE)&&!force){grassSameIslandSkipCount++;return;}", 1)
 
 
     grass_visibility_cache_marker = "const qualityGrassLodBatches=[];let qualityGrassLodAccumulator=0,qualityGrassVisibleBatchCount=0;"
