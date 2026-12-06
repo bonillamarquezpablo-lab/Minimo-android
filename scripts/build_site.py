@@ -4244,8 +4244,8 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
         raise SystemExit("No se encontró la regla única de reintentos del roster de NPC.")
     html = html.replace(retry_roster_marker, retry_roster_replacement, 1)
 
-    startup_glb_bytes_marker = "const startupKnownGlbBytes=(playerHumanBlob?.size||0)+(enemyHumanSourceBytes||0)+(civilianHumanSourceBytes||0)+[...(wildlifeBlobs?.values?.()||[])].reduce((sum,blob)=>sum+(blob?.size||0),0);"
-    startup_glb_bytes_replacement = "const startupKnownGlbBytes=(playerHumanBlob?.size||0)+(enemyHumanSourceBytes||0)+(civilianHumanSourceBytes||0)+startupWildlifeCompressedBytes+[...(wildlifeBlobs?.values?.()||[])].reduce((sum,blob)=>sum+(blob?.size||0),0);"
+    startup_glb_bytes_marker = "const knownGlbBytes=(playerHumanBlob?.size||0)+(enemyHumanSourceBytes||0)+(civilianHumanSourceBytes||0)+[...(wildlifeBlobs?.values?.()||[])].reduce((sum,blob)=>sum+(blob?.size||0),0);"
+    startup_glb_bytes_replacement = "const knownGlbBytes=(playerHumanBlob?.size||0)+(enemyHumanSourceBytes||0)+(civilianHumanSourceBytes||0)+startupWildlifeCompressedBytes+[...(wildlifeBlobs?.values?.()||[])].reduce((sum,blob)=>sum+(blob?.size||0),0);"
     if html.count(startup_glb_bytes_marker) != 1:
         raise SystemExit("No se encontró la estimación única de binarios GLB de arranque.")
     html = html.replace(startup_glb_bytes_marker, startup_glb_bytes_replacement, 1)
