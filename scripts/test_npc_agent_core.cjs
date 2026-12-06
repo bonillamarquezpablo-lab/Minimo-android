@@ -273,6 +273,10 @@ assert.equal(currentPatrolAnalysis.world.physicalRouteComplete, true);
 assert.equal(currentPatrolAnalysis.world.physicalRoutes.length, 13);
 assert.equal(currentPatrolAnalysis.world.completedPhysicalRoutes, 13);
 assert.equal(currentPatrolAnalysis.world.physicalRouteCoverageComplete, true);
+const unverifiedPhysicalRouteReport = JSON.parse(JSON.stringify(currentPatrolReport));
+unverifiedPhysicalRouteReport.world.physicalRouteTested = false;
+assert.equal(Core.analyzeObserverPatrol(unverifiedPhysicalRouteReport, "0.6.375").world.physicalRouteCoverageComplete, false,
+  "A route list alone must not certify physical patrol coverage without explicit tested/completed flags.");
 assert.equal(currentPatrolAnalysis.world.physicalRoutes[0].npcId, "VillageGuard0");
 assert.equal(currentPatrolAnalysis.world.grassStreaming.sequential, true);
 assert.equal(currentPatrolAnalysis.world.grassStreaming.measuredIslands, 2);
