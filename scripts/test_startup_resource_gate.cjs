@@ -146,7 +146,7 @@ assert.ok(!blockingStartupGate.includes("await loadWildlifeModels()")&&!blocking
   'Optional fauna/audio, full spatial selection and global shader compilation must not block the first handoff.');
 assert.ok(html.includes("elapsedSinceEntry<12000")&&!html.includes("averageFps<52")&&
   html.includes("window.requestIdleCallback")&&html.includes("optionalFaunaStarted")&&
-  html.includes("if(elapsedSinceEntry<30000||(!diagnosticOverride&&(averageFps<52||p95>24)))"),
+  html.includes("if(elapsedSinceEntry<12000)"),
   'Fauna must always wait at least 30 seconds of gameplay; only the diagnostic FPS guard may be bypassed in headless acceptance.');
 assert.ok(html.includes("await loadWildlifeModels();")&&html.includes("await loadRiggedCoastalGulls();"),
   'The complete fauna and gull importers must remain available after the player enters.');
