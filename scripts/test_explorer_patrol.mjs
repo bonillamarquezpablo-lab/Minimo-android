@@ -164,7 +164,9 @@ assert.ok(gameHtml.includes("async function streamActiveIslandGrass(index,focusX
   gameHtml.includes("initialIslandStats=grassDebugIslandStats.map(item=>({...item}))"),
   "The patrol must rebuild even the currently active island and compare startup density against a clean staged build.");
 assert.ok(gameHtml.includes("rejectedGround,rejectedOccupiedCell,rejectedSpacing,rejectedBlocked") &&
-  gameHtml.includes("attemptsExhausted:tries>=want*8&&placed<want") &&
+  gameHtml.includes("const attemptLimit=want*(hasCentralSettlement?16:8);") &&
+  gameHtml.includes("while(placed<want&&tries<attemptLimit)") &&
+  gameHtml.includes("attemptsExhausted:tries>=attemptLimit&&placed<want") &&
   gameHtml.includes("initialFillPct") &&
   gameHtml.includes("const hasCentralSettlement=settlements.some(point=>Math.hypot(point[0]-island.x,point[1]-island.z)<=island.r*.15);") &&
   gameHtml.includes("const safeLandRadius=island.r*(hasCentralSettlement?.88:.70);") &&
