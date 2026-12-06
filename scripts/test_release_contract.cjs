@@ -200,6 +200,7 @@ assert.ok(buildSite.includes("qualityScaleFixed:!(qualityRuntimeAdaptiveActive||
 assert.match(buildSite,/BABYLON_VERSION = "9\.35\.0"/,"The packaged engine must include the DynamicTexture null-update fix.");
 assert.ok(buildSite.includes('f"https://cdn.babylonjs.com/v{BABYLON_VERSION}/babylon.js"'),"The engine URL must use the pinned Babylon version.");
 assert.ok(buildSite.includes('f"https://cdn.babylonjs.com/v{BABYLON_VERSION}/loaders/babylonjs.loaders.min.js"'),"The glTF loader must match the engine version.");
+assert.ok(buildSite.includes('legacy_fallback_count = html.count("7.54.3")') && buildSite.includes('fallback_version_count = html.count(BABYLON_VERSION)') && buildSite.includes('if fallback_version_count < 4:'), "The build must accept already-synchronized Babylon fallback versions and remain idempotent.");
 const riggedModelDownloads = {
   viking: "https://grab3d.com/dl/viking-rigged/viking-rigged.glb",
   armoredKnight: "https://grab3d.com/dl/armored-knight-rigged/armored-knight-rigged.glb",
