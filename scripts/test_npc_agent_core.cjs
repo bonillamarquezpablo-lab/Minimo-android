@@ -280,6 +280,13 @@ assert.equal(Core.analyzeObserverPatrol(unverifiedPhysicalRouteReport, "0.6.375"
 assert.equal(currentPatrolAnalysis.world.physicalRoutes[0].npcId, "VillageGuard0");
 assert.equal(currentPatrolAnalysis.world.grassStreaming.sequential, true);
 assert.equal(currentPatrolAnalysis.world.grassStreaming.measuredIslands, 2);
+assert.equal(currentPatrolAnalysis.world.grassStreaming.targetInstances, 63710);
+assert.equal(currentPatrolAnalysis.world.grassStreaming.placedInstances, 26212);
+assert.equal(currentPatrolAnalysis.world.grassStreaming.coveragePercent, 41.1);
+assert.equal(currentPatrolAnalysis.world.grassStreaming.islands[0].attempts, 500);
+assert.equal(currentPatrolAnalysis.world.grassStreaming.islands[0].maxAttempts, 457600);
+assert.equal(currentPatrolAnalysis.world.grassStreaming.islands[0].rejectionReasons.terrainOrSlope, 210);
+assert.equal(currentPatrolAnalysis.world.grassStreaming.belowTargetIslands.length, 2);
 assert.equal(currentPatrolAnalysis.world.grassStreaming.belowTargetIslands.length, 2);
 assert.equal(currentPatrolAnalysis.world.grassStreaming.belowTargetIslands[0].coveragePercent, 37.2);
 assert.ok(currentPatrolAnalysis.cautions.some(item => item.includes("streaming secuencial")));
