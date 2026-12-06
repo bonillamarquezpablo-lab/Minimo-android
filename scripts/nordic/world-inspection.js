@@ -402,7 +402,11 @@
     let terrainObjectUnmeasurableCount = 0;
     let terrainObjectBuriedCount = 0;
     let terrainObjectPenetratingCount = 0;
-    // Exclude terrain overlays and surface ribbons from solid-object grounding checks.
+    let terrainObjectIntentionalEmbedCount = 0;
+    let terrainObjectOffscreenReferenceCount = 0;
+    const terrainObjectIntentionalEmbedItems = [];
+    const terrainObjectOffscreenReferenceNames = [];
+    // Exclude terrain overlays, surface ribbons and known non-solid helpers from grounding checks.
     const terrainSkipName = /(?:heightfield|terrain|water[-_ ]?surface|sea[-_ ]?surface|shore|beach|submerged|seabed|foam|reflection|sky|cloud|particle|splash|shadowmap|ground[-_ ]?surface|footprint|packedearthtrail|trail|road|path|decal|surfaceoverlay)/i;
     for (let meshIndex = 0; meshIndex < meshRows.length; meshIndex++) {
       const row = meshRows[meshIndex];
@@ -454,6 +458,14 @@
       const objectTopY = bounds.max.y;
       const objectBottomY = bounds.min.y;
       const burialToleranceMeters = 0.08;
+      // Asset source meshes and reusable geometry templates are sometimes parked far
+      // below the playable world while remaining enabled/visible to Babylon. They are
+      // not buried gameplay objects and must not become false terrain defects.
+      if (objectTopY < minGroundY - 100) {
+        terrainObjectOffscreenReferenceCount++;
+        if (terrainObjectOffscreenReferenceNames.length < 50) terrainObjectOffscreenReferenceNames.push(String(row.name || row.id || 'unnamed-reference'));
+        continue;
+      }
       const terrainClearanceSamples = heightSamples.map(sample => ({
         sample: sample.sample,
         x: round(sample.x, 3),
@@ -468,42 +480,61 @@
       const fullyBuried = objectTopY < minGroundY - burialToleranceMeters;
       const penetrates = !fullyBuried && centerPenetrationDepth > burialToleranceMeters;
       if (!fullyBuried && !penetrates) continue;
+      const objectName = String(row.name || row.id || '');
+      const objectHeight = Math.max(0, objectTopY - objectBottomY);
+      const naturalTree = /^NorseForestTree_(?:oak|pine|spruce)_\\d+_\\d+$/i.test(objectName);
+      const naturalBoulder = /^graniteBoulder_\\d+$/i.test(objectName);
+      const intentionalEmbedKind = naturalTree ? 'vegetation-root' : naturalBoulder ? 'natural-boulder' : null;
+      const intentionalEmbedLimit = naturalTree ? 0.35 :
+        naturalBoulder ? Math.min(1.25, objectHeight * 0.45) : 0;
+      const intentionallySeated = penetrates && !!intentionalEmbedKind &&
+        centerPenetrationDepth <= intentionalEmbedLimit;
+      const terrainItem = {
+        uniqueId: row.uniqueId,
+        name: row.name,
+        id: row.id,
+        parent: row.parent,
+        material: row.material,
+        vertices: row.vertices,
+        enabled: row.enabled,
+        visible: row.visible,
+        status: fullyBuried ? 'fully-buried' : intentionallySeated ? 'intentionally-seated' : 'penetrates-terrain',
+        classification: intentionallySeated ? intentionalEmbedKind : 'terrain-clearance-review',
+        worldPosition: row.position,
+        bounds: { min: bounds.min, max: bounds.max, size: bounds.size },
+        terrain: {
+          centerGroundY: round(centerSample.y, 3),
+          minimumSampledGroundY: round(minGroundY, 3),
+          maximumSampledGroundY: round(maxGroundY, 3),
+          sampledPoints: heightSamples.length,
+          burialToleranceMeters,
+          objectBottomY: round(objectBottomY, 3),
+          objectTopY: round(objectTopY, 3),
+          buriedDepthMeters: fullyBuried ? round(minGroundY - objectTopY, 3) : null,
+          penetrationDepthMeters: round(centerPenetrationDepth, 3),
+          intentionalEmbedLimitMeters: intentionallySeated ? round(intentionalEmbedLimit, 3) : null,
+          terrainClearanceSamples
+        },
+        nearestIsland
+      };
+      if (intentionallySeated) {
+        terrainObjectIntentionalEmbedCount++;
+        if (terrainObjectIntentionalEmbedItems.length < 100) terrainObjectIntentionalEmbedItems.push(terrainItem);
+        continue;
+      }
       if (fullyBuried) terrainObjectBuriedCount++;
       else terrainObjectPenetratingCount++;
-      if (terrainObjectItems.length < 500) {
-        terrainObjectItems.push({
-          uniqueId: row.uniqueId,
-          name: row.name,
-          id: row.id,
-          parent: row.parent,
-          material: row.material,
-          vertices: row.vertices,
-          enabled: row.enabled,
-          visible: row.visible,
-          status: fullyBuried ? 'fully-buried' : 'penetrates-terrain',
-          worldPosition: row.position,
-          bounds: { min: bounds.min, max: bounds.max, size: bounds.size },
-          terrain: {
-            centerGroundY: round(centerSample.y, 3),
-            minimumSampledGroundY: round(minGroundY, 3),
-            maximumSampledGroundY: round(maxGroundY, 3),
-            sampledPoints: heightSamples.length,
-            burialToleranceMeters,
-            objectBottomY: round(objectBottomY, 3),
-            objectTopY: round(objectTopY, 3),
-            buriedDepthMeters: fullyBuried ? round(minGroundY - objectTopY, 3) : null,
-            penetrationDepthMeters: round(centerPenetrationDepth, 3),
-            terrainClearanceSamples
-          },
-          nearestIsland
-        });
-      }
+      if (terrainObjectItems.length < 500) terrainObjectItems.push(terrainItem);
     }
     const terrainObjectAudit = {
       checkedCount: terrainObjectCheckedCount,
       candidateCount: terrainObjectBuriedCount + terrainObjectPenetratingCount,
       fullyBuriedCount: terrainObjectBuriedCount,
       penetratingCount: terrainObjectPenetratingCount,
+      intentionalEmbeddedCount: terrainObjectIntentionalEmbedCount,
+      intentionalEmbeddedItems: terrainObjectIntentionalEmbedItems,
+      excludedOffscreenReferenceCount: terrainObjectOffscreenReferenceCount,
+      excludedOffscreenReferenceNames: terrainObjectOffscreenReferenceNames,
       unmeasurableCount: terrainObjectUnmeasurableCount,
       returned: terrainObjectItems.length,
       truncated: Math.max(0, terrainObjectBuriedCount + terrainObjectPenetratingCount - terrainObjectItems.length),
