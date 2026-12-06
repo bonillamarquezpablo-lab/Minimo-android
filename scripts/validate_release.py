@@ -261,6 +261,8 @@ def main() -> None:
     session_recorder_source = read_text("scripts/game-session-recorder.js")
     if '<script src="./scripts/game-session-recorder.js?v=0.6.375-session-audit1" defer></script>' not in index_html:
         fail("El juego no carga el registrador ligero de informes de sesión.")
+    if '"./scripts/game-session-recorder.js?v=0.6.375-session-audit1"' not in service_worker_document:
+        fail("El Service Worker no precachea la URL versionada del registrador para el reinicio offline.")
     if "function isInspectorCenterPath()" not in read_text("scripts/npc-agent-runtime.js"):
         fail("El runtime de especialistas debe quedar aislado del modo juego y ejecutarse solo en Inspector Center.")
     if "const SPECIALISTS = Object.freeze([" not in read_text("scripts/npc-agent-core.js") or "function analyzeSessionReports(reports)" not in read_text("scripts/npc-agent-core.js"):
