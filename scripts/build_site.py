@@ -1882,7 +1882,11 @@ function setLoadingProgress(value,label){
         html = html.replace(old_priority, new_priority, 2)
 
     # All fallback engine/GLTF loader mirrors must match the bundled Babylon version.
-    html, fallback_version_count = re.subn(r"7\.54\.3", BABYLON_VERSION, html)
+    # This step must be idempotent: the source may already carry the pinned version.
+    legacy_fallback_count = html.count("7.54.3")
+    if legacy_fallback_count:
+        html = html.replace("7.54.3", BABYLON_VERSION)
+    fallback_version_count = html.count(BABYLON_VERSION)
     if fallback_version_count < 4:
         raise SystemExit("No se pudieron sincronizar los mirrors de Babylon y GLTF loader.")
 
