@@ -7,6 +7,9 @@ const workflow = fs.readFileSync('.github/workflows/game-runtime-acceptance.yml'
 const game = fs.readFileSync('index.html', 'utf8');
 const smoke = fs.readFileSync('scripts/player-startup-smoke.mjs', 'utf8');
 const faunaCapture = fs.readFileSync('scripts/fauna-visual-capture.mjs', 'utf8');
+assert.ok(smoke.includes('window.getGameHealthDebug?.()?.startupTimeline?.gameStartedAt') &&
+  smoke.includes('Date.parse(gameStartedAt)-performance.timeOrigin'),
+  'The first-30-second fauna audit must use the exact runtime game-start timestamp, not delayed MutationObserver delivery.');
 const dialogueRuntime = fs.readFileSync('scripts/npc-dialogue-runtime.js', 'utf8');
 const startupReadiness = fs.readFileSync('scripts/startup-readiness-core.cjs', 'utf8');
 const release = fs.readFileSync('.github/workflows/deploy-pages.yml', 'utf8');
