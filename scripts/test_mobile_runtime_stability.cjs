@@ -207,6 +207,14 @@ assert.ok(builder.includes('for(const rock of rocks){') && builder.includes('con
 assert.ok(builder.includes("leaf_count_marker = \"const leavesPerClump=isPerformanceMode?8:10;\"") && builder.includes("leavesPerClump=isPerformanceMode?8:12;") && builder.includes("leaf_geometry_marker") && builder.includes("tipTint=tip.tint*1.06"), 'Grass tufts must have 12 tapered blades on Quality with a more efficient 5-vertex profile.');
 assert.ok(builder.includes("class NordicGrassWindPlugin extends B.MaterialPluginBase") && builder.includes("CUSTOM_VERTEX_UPDATE_POSITION") && builder.includes("hardBindForSubMesh(uniformBuffer)") && builder.includes("gpu-vertex-displacement"), 'Grass wind must be animated in the shared GPU vertex shader, not by CPU vertex uploads.');
 assert.ok(builder.includes("const want=Math.max(1,Math.round(baseWant*(isPerformanceMode?performanceDensity:qualityGrassDensity)*areaFraction));") && builder.includes("grass_density_replacement = \"const qualityGrassDensity=isTouchDevice?(isConstrainedMobile?(islandIndex===0?8.8:5.8):(islandIndex===0?10.4:7.0)):(islandIndex===0?8.8:6.2);\""), 'Both graphics profiles must retain grass, with a larger Quality population and a constrained Performance budget.');
+assert.ok(builder.includes("rejectionCounts={terrainOrSlope:0,occupiedGridCell:0,minimumSpacing:0,treeClearance:0,rockClearance:0,trailClearance:0,settlementClearance:0,worldColliderClearance:0}") &&
+  builder.includes("activeGrassPlacementRejects.treeClearance++") &&
+  builder.includes("activeGrassPlacementRejects.rockClearance++") &&
+  builder.includes("rejectionCounts.terrainOrSlope++") &&
+  builder.includes("rejectionCounts.minimumSpacing++") &&
+  builder.includes("attemptBudgetExhausted:placed<want&&tries>=want*8") &&
+  builder.includes("grass_stream_stats_replacement"),
+  "Grass telemetry must explain per-island target shortfalls without changing placement density or clearance rules.");
 assert.ok(builder.includes('#elsnStartupProgressPanel{position:fixed;inset:0;z-index:2147482000') && builder.includes('document.body.appendChild(panel)') && builder.includes('panel.remove();'), 'The cinematic startup HUD must cover the viewport and be removed once gameplay starts.');
 assert.ok(builder.includes("#loading .loadBottom{display:none!important}") && builder.includes("elsn-sp-segments") && builder.includes("elsn-sp-track"), 'The obsolete loading footer must be hidden and replaced by one integrated progress rail, without stacked panels.');
 assert.ok(builder.includes('grass_chunk_marker = "const chunkSize=56,grassBatches=new Map();"') && builder.includes('grass_chunk_replacement = "const chunkSize=32,grassBatches=new Map();"'), 'Quality grass keeps the same instance population but splits oversized tiles for precise per-tile frustum and LOD selection.');
