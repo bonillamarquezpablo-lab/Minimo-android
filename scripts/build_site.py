@@ -3279,9 +3279,9 @@ function updateWildlife(dt){
    const spatialReady=['ready','failed','already-ready'].includes(spatialState);
    const faunaReady=['ready-after-entry','optional-failed'].includes(faunaState);
    const frameBudgetReady=samples.length>=30&&averageFps>=52&&p95<=24;
-   if(elapsedSinceEntry<30000){
+   if(elapsedSinceEntry<30000||(!faunaReady&&elapsedSinceEntry<55000)){
     state.lastDeferredAt=new Date().toISOString();
-    state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,faunaState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),policy:'time-only-grace-period; no FPS/fauna/spatial dependency'};
+    state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,faunaState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),policy:'30s grace; serialize behind fauna until 55s maximum; no FPS or spatial-index dependency'};
     setTimeout(poll,3000);
     return;
    }
