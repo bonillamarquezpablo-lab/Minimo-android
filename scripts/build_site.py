@@ -2431,6 +2431,95 @@ function setLoadingProgress(value,label){
     grass_function = grass_function.replace(grass_island_seed_marker, grass_island_seed_replacement, 1)
     grass_function = grass_function.replace("rand(", "grassRand(")
     grass_function = grass_function.replace("Math.random()", "grassRandom()")
+    # Retain exact per-island grass rejection evidence. This does not change placement,
+    # density, clearance radii or quality geometry; it explains why a target was not met.
+    grass_rejection_stats_anchor = "  function grassPlacementBlocked(x,z){"
+    grass_rejection_stats_replacement = "  let activeGrassPlacementRejects=null;\n  function grassPlacementBlocked(x,z){"
+    if grass_function.count(grass_rejection_stats_anchor) != 1:
+        raise SystemExit("No se encontró el evaluador único de obstáculos de la hierba.")
+    grass_function = grass_function.replace(grass_rejection_stats_anchor, grass_rejection_stats_replacement, 1)
+
+    grass_tree_rock_reject_anchor = "     if(dx*dx+dz*dz<radius*radius)return true;"
+    grass_tree_rock_reject_replacement = """     if(dx*dx+dz*dz<radius*radius){
+      if(activeGrassPlacementRejects){
+       if(entry.kind==='tree')activeGrassPlacementRejects.treeClearance++;
+       else activeGrassPlacementRejects.rockClearance++;
+      }
+      return true;
+     }"""
+    if grass_function.count(grass_tree_rock_reject_anchor) != 1:
+        raise SystemExit("No se encontró el rechazo de separación de árboles y rocas.")
+    grass_function = grass_function.replace(grass_tree_rock_reject_anchor, grass_tree_rock_reject_replacement, 1)
+
+    grass_trail_reject_anchor = "     if(dx*dx+dz*dz<ref.limitSquared)return true;"
+    grass_trail_reject_replacement = """     if(dx*dx+dz*dz<ref.limitSquared){
+      if(activeGrassPlacementRejects)activeGrassPlacementRejects.trailClearance++;
+      return true;
+     }"""
+    if grass_function.count(grass_trail_reject_anchor) != 1:
+        raise SystemExit("No se encontró el rechazo de separación de caminos.")
+    grass_function = grass_function.replace(grass_trail_reject_anchor, grass_trail_reject_replacement, 1)
+
+    grass_settlement_reject_anchor = "     const dx=x-ref.x,dz=z-ref.z;if(dx*dx+dz*dz<ref.limitSquared)return true;"
+    grass_settlement_reject_replacement = """     const dx=x-ref.x,dz=z-ref.z;if(dx*dx+dz*dz<ref.limitSquared){
+      if(activeGrassPlacementRejects)activeGrassPlacementRejects.settlementClearance++;
+      return true;
+     }"""
+    if grass_function.count(grass_settlement_reject_anchor) != 1:
+        raise SystemExit("No se encontró el rechazo de separación de asentamientos.")
+    grass_function = grass_function.replace(grass_settlement_reject_anchor, grass_settlement_reject_replacement, 1)
+
+    grass_collider_reject_anchor = "     if(ref.type==='circle'){const radius=ref.r+.25;if(dx*dx+dz*dz<radius*radius)return true;}\n     else if(Math.abs(dx)<ref.hx+.25&&Math.abs(dz)<ref.hz+.25)return true;"
+    grass_collider_reject_replacement = """     if(ref.type==='circle'){const radius=ref.r+.25;if(dx*dx+dz*dz<radius*radius){
+      if(activeGrassPlacementRejects)activeGrassPlacementRejects.worldColliderClearance++;
+      return true;
+     }}
+     else if(Math.abs(dx)<ref.hx+.25&&Math.abs(dz)<ref.hz+.25){
+      if(activeGrassPlacementRejects)activeGrassPlacementRejects.worldColliderClearance++;
+      return true;
+     }"""
+    if grass_function.count(grass_collider_reject_anchor) != 1:
+        raise SystemExit("No se encontró el rechazo de colisiones del mundo.")
+    grass_function = grass_function.replace(grass_collider_reject_anchor, grass_collider_reject_replacement, 1)
+
+    grass_island_counters_anchor = "   let placed=0,tries=0;"
+    grass_island_counters_replacement = """   let placed=0,tries=0;
+   const rejectionCounts={terrainOrSlope:0,occupiedGridCell:0,minimumSpacing:0,treeClearance:0,rockClearance:0,trailClearance:0,settlementClearance:0,worldColliderClearance:0};
+   activeGrassPlacementRejects=rejectionCounts;"""
+    if grass_function.count(grass_island_counters_anchor) != 1:
+        raise SystemExit("No se encontró el contador de intentos por isla.")
+    grass_function = grass_function.replace(grass_island_counters_anchor, grass_island_counters_replacement, 1)
+
+    grass_terrain_reject_anchor = "    const sampledGroundY=grassGroundSample(x,z);if(sampledGroundY===null)return false;"
+    grass_terrain_reject_replacement = "    const sampledGroundY=grassGroundSample(x,z);if(sampledGroundY===null){rejectionCounts.terrainOrSlope++;return false;}"
+    if grass_function.count(grass_terrain_reject_anchor) != 1:
+        raise SystemExit("No se encontró el rechazo del muestreo de terreno.")
+    grass_function = grass_function.replace(grass_terrain_reject_anchor, grass_terrain_reject_replacement, 1)
+
+    grass_grid_reject_anchor = "    if(occupiedGridCells[gridCell])return false;"
+    grass_grid_reject_replacement = "    if(occupiedGridCells[gridCell]){rejectionCounts.occupiedGridCell++;return false;}"
+    if grass_function.count(grass_grid_reject_anchor) != 1:
+        raise SystemExit("No se encontró el rechazo de celda de hierba ocupada.")
+    grass_function = grass_function.replace(grass_grid_reject_anchor, grass_grid_reject_replacement, 1)
+
+    grass_spacing_reject_anchor = "     const neighbourOffset=neighbourCell*2,sx=x-placedGridPositions[neighbourOffset],sz=z-placedGridPositions[neighbourOffset+1];if(sx*sx+sz*sz<minSpacingSq)return false;"
+    grass_spacing_reject_replacement = "     const neighbourOffset=neighbourCell*2,sx=x-placedGridPositions[neighbourOffset],sz=z-placedGridPositions[neighbourOffset+1];if(sx*sx+sz*sz<minSpacingSq){rejectionCounts.minimumSpacing++;return false;}"
+    if grass_function.count(grass_spacing_reject_anchor) != 1:
+        raise SystemExit("No se encontró el rechazo de separación entre matas.")
+    grass_function = grass_function.replace(grass_spacing_reject_anchor, grass_spacing_reject_replacement, 1)
+
+    grass_blocked_reject_anchor = "    if(grassPlacementBlocked(x,z))return false;"
+    grass_blocked_reject_replacement = "    if(grassPlacementBlocked(x,z))return false;"
+    if grass_function.count(grass_blocked_reject_anchor) != 1:
+        raise SystemExit("No se encontró el rechazo final de despeje de hierba.")
+    grass_function = grass_function.replace(grass_blocked_reject_anchor, grass_blocked_reject_replacement, 1)
+
+    grass_stats_anchor = "   buildGrassIslandStats.push({islandIndex,name:island.name||('ISLA '+(islandIndex+1)),target:want,placed,fillPct:Math.round(placed/Math.max(1,want)*100),occupiedCells:occupiedGridCellCount,totalGridCells,gridPct:Math.min(100,Math.round(occupiedGridCellCount/totalGridCells*100))});"
+    grass_stats_replacement = "   buildGrassIslandStats.push({islandIndex,name:island.name||('ISLA '+(islandIndex+1)),target:want,placed,unplaced:Math.max(0,want-placed),attempts:tries,maxAttempts:want*8,attemptBudgetExhausted:placed<want&&tries>=want*8,rejectionReasons:Object.assign({},rejectionCounts),fillPct:Math.round(placed/Math.max(1,want)*100),occupiedCells:occupiedGridCellCount,totalGridCells,gridPct:Math.min(100,Math.round(occupiedGridCellCount/totalGridCells*100))});"
+    if grass_function.count(grass_stats_anchor) != 1:
+        raise SystemExit("No se encontró el informe único de cobertura de hierba por isla.")
+    grass_function = grass_function.replace(grass_stats_anchor, grass_stats_replacement, 1)
+
     if "Math.random(" in grass_function or "rand(" in grass_function:
         raise SystemExit("El constructor de hierba conserva una fuente de aleatoriedad no determinista.")
     html = html[:grass_function_start] + grass_function + html[grass_function_end:]
