@@ -20,7 +20,7 @@ permissions:
 
 # Publish only the validated main release; feature branches never deploy to production Pages.
 concurrency:
-  group: github-pages-${{ github.ref }}-production
+  group: github-pages-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr-validation-v2' || 'production' }}
   # Superseded PR validation runs may be cancelled; production main deployments remain protected.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
