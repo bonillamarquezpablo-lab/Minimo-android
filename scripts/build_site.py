@@ -6269,7 +6269,15 @@ function getFrameMaintenanceTimingSnapshot(){
      }
      let renderedPosition=null;
      if(flightMesh){
-      try{flightMesh.computeWorldMatrix(true);const meshPosition=flightMesh.getAbsolutePosition?.();if(meshPosition)renderedPosition={x:meshPosition.x,y:meshPosition.y,z:meshPosition.z};}
+      try{
+       flightMesh.computeWorldMatrix(true);
+       // Track the mesh's world-space geometry bounds, not its local pivot origin.
+       const flightBounds=flightMesh.getBoundingInfo?.()?.boundingBox;
+       const minimum=flightBounds?.minimumWorld||null,maximum=flightBounds?.maximumWorld||null;
+       if(minimum&&maximum&&[minimum.x,minimum.y,minimum.z,maximum.x,maximum.y,maximum.z].every(Number.isFinite)){
+        renderedPosition={x:(minimum.x+maximum.x)*.5,y:(minimum.y+maximum.y)*.5,z:(minimum.z+maximum.z)*.5};
+       }
+      }
       catch(_){gullFlightRenderState.visualSampleErrors++;}
      }
      if(renderedPosition){
