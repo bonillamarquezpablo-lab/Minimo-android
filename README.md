@@ -34,7 +34,7 @@ La primera activación requiere que alguien con permisos administrativos del rep
 
 El proceso `scripts/build_site.py` descarga y verifica en cada compilación:
 
-- Babylon.js 7.54.3 y el importador glTF.
+- Babylon.js 9.35.0 y el importador glTF.
 - Modelos GLB del protagonista, guerreros, aldeanos y gaviota.
 - Entorno gráfico y sonidos CC0.
 - Manifiesto de recursos con origen, tamaño y SHA-256.
