@@ -22,6 +22,15 @@ export function summarizeGrassCoverage(rows, expectedIslands = 13) {
       fillPct,
       shortfall,
       gridPct: numeric(row?.gridPct),
+      placementDiagnostics: row?.placementDiagnostics && typeof row.placementDiagnostics === 'object' ? {
+        candidateAttempts: numeric(row.placementDiagnostics.candidateAttempts),
+        candidateGridCells: numeric(row.placementDiagnostics.candidateGridCells),
+        attemptLimit: numeric(row.placementDiagnostics.attemptLimit),
+        attemptLimitReached: row.placementDiagnostics.attemptLimitReached === true,
+        rejectionCounts: Object.fromEntries(Object.entries(row.placementDiagnostics.rejectionCounts || {})
+          .map(([key, value]) => [String(key), numeric(value)])
+          .filter(([, value]) => value !== null))
+      } : null,
       batches: numeric(row?.batches),
       activeAtCapture: row?.active === true
     };
@@ -30,6 +39,12 @@ export function summarizeGrassCoverage(rows, expectedIslands = 13) {
   const totalTarget = measured.reduce((sum, row) => sum + row.target, 0);
   const totalInstances = measured.reduce((sum, row) => sum + row.instances, 0);
   const underTarget = measured.filter(row => row.shortfall > 0);
+  const rejectionTotals = Object.create(null);
+  for (const row of measured) {
+    for (const [reason, count] of Object.entries(row.placementDiagnostics?.rejectionCounts || {})) {
+      rejectionTotals[reason] = (rejectionTotals[reason] || 0) + count;
+    }
+  }
   const minFillPct = measured.length
     ? Number(Math.min(...measured.map(row => row.fillPct ?? 0)).toFixed(1)) : null;
   const aggregateFillPct = totalTarget > 0
@@ -48,6 +63,7 @@ export function summarizeGrassCoverage(rows, expectedIslands = 13) {
     totalShortfall: underTarget.reduce((sum, row) => sum + (row.shortfall || 0), 0),
     underTargetIslandCount: underTarget.length,
     underTargetIslands: underTarget,
+    rejectionTotals,
     islands
   };
 }
