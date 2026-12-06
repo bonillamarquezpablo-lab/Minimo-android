@@ -658,8 +658,8 @@ def main() -> None:
         fail("Los tres GLB de fauna deben tener una caché persistente que sobreviva a las actualizaciones del service worker.")
     startup_smoke_source = (ROOT / "scripts" / "player-startup-smoke.mjs").read_text(encoding="utf-8")
     fauna_visual_source = (ROOT / "scripts" / "fauna-visual-capture.mjs").read_text(encoding="utf-8")
-    if "manifest.wildlifeCache={status:'deferred-until-stable-gameplay'};" not in startup_smoke_source:
-        fail("El smoke de arranque debe demostrar que la fauna se difiere hasta que la partida sea estable.")
+    if "manifest.wildlifeCache={status:'deferred-after-30s-and-browser-idle'};" not in startup_smoke_source:
+        fail("El smoke debe demostrar que la fauna se carga después de la entrada, tras una pausa inicial y con prioridad idle acotada.")
     if ("caches.open('el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root')" not in fauna_visual_source
             or "for(const species of ['Deer.glb','Stag.glb','Wolf.glb'])" not in fauna_visual_source):
         fail("La aceptación visual posterior debe inspeccionar la caché v4 de fauna y sus tres especies terrestres.")
@@ -1013,8 +1013,11 @@ def main() -> None:
     blocking_gate_body = gate_body.split("window.__ELSN_STARTUP_RESOURCE_GATE__=", 1)[0]
     if any(marker in blocking_gate_body for marker in ("await loadWildlifeModels()", "await loadRiggedCoastalGulls()", "await buildSpatialSelectionOctree()", "await startupAudioPreload", "await startupMusicPreload", "forceCompilationAsync")):
         fail("Fauna, audio, octree y compilación global de materiales no pueden bloquear la entrada.")
-    if "elapsedSinceEntry<30000" not in index_html or "averageFps<52" not in index_html or "window.requestIdleCallback" not in index_html or "optionalFaunaStarted" not in index_html:
-        fail("La fauna debe esperar 30 s de partida, frametimes estables y un periodo idle.")
+    fauna_schedule_start = index_html.find("const scheduleOptionalFauna=()=>{")
+    fauna_schedule_end = index_html.find("let optionalFaunaScheduleDispatched", fauna_schedule_start)
+    fauna_schedule_body = index_html[fauna_schedule_start:fauna_schedule_end] if fauna_schedule_start >= 0 and fauna_schedule_end > fauna_schedule_start else ""
+    if "elapsedSinceEntry<30000" not in fauna_schedule_body or "if(elapsedSinceEntry<30000){" not in fauna_schedule_body or "averageFps<52" in fauna_schedule_body or "p95>24" in fauna_schedule_body or "window.requestIdleCallback" not in fauna_schedule_body or "optionalFaunaStarted" not in fauna_schedule_body or "{timeout:5000}" not in fauna_schedule_body:
+        fail("La fauna debe iniciar tras una pausa máxima de 30 s y entrar en carga idle con timeout; el FPS no puede bloquearla indefinidamente.")
     if "ready-after-entry" not in index_html or "loading-after-entry" not in index_html:
         fail("La fauna diferida debe publicar estados de carga y finalización.")
     if "window.__ELSN_STARTUP_RESOURCE_GATE__" not in index_html or "startupResourceFailures.length" not in index_html or "startupTimeline:getStartupTimelineSnapshot()" not in index_html:
