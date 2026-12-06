@@ -3840,7 +3840,7 @@ function updateWildlife(dt){
             raise SystemExit("No se encontró </body> para instalar la navegación.")
         html = html.replace("</body>", navigation_tag + "\n</body>", 1)
 
-    session_recorder_tag = '<script src="./scripts/game-session-recorder.js" defer></script>'
+    session_recorder_tag = '<script src="./scripts/game-session-recorder.js?v=0.6.375-session-audit1" defer></script>'
     if html.count(session_recorder_tag) > 1:
         raise SystemExit("La etiqueta del registrador de sesiones aparece duplicada.")
     if session_recorder_tag not in html:
