@@ -130,6 +130,9 @@ assert.ok(playerSmoke.includes("savedSessionReport.finalWorldInspection") &&
   playerSmoke.includes("automatic-post-session-idle") &&
   playerSmoke.includes("elsn-game-session-reports"),
   "The real-browser acceptance must stop a normal gameplay session and verify its saved JSON world inspection.");
+assert.ok(playerSmoke.includes("session-report-after-normal-close.json") &&
+  playerSmoke.includes("JSON.stringify(savedSessionReport, null, 2)"),
+  "The real-browser acceptance must preserve the complete saved session JSON as a downloadable CI artifact.");
 assert.ok(source.includes("worldInspectionCaptureMs"), "The report must expose the cost of the automatic world inspection.");
 assert.equal(summary.reportingImpact.recoverySnapshotWrites, 3);
 assert.equal(summary.reportingImpact.recoverySnapshotWriteMaximumMs, 0.9);
