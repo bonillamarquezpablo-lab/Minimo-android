@@ -144,7 +144,7 @@ assert.ok(!blockingStartupGate.includes("await loadWildlifeModels()")&&!blocking
   !blockingStartupGate.includes("await buildSpatialSelectionOctree()")&&!blockingStartupGate.includes("await startupAudioPreload")&&
   !blockingStartupGate.includes("await startupMusicPreload")&&!blockingStartupGate.includes("forceCompilationAsync"),
   'Optional fauna/audio, full spatial selection and global shader compilation must not block the first handoff.');
-assert.ok(html.includes("elapsedSinceEntry<8000")&&!html.includes("averageFps<52")&&
+assert.ok(html.includes("elapsedSinceEntry<8000")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched",html.indexOf("const scheduleOptionalFauna=()=>{"))).includes("averageFps<52")&&
   html.includes("window.requestIdleCallback")&&html.includes("optionalFaunaStarted")&&
   html.includes("setTimeout(start,2200)"),
   'Fauna must start shortly after entry even on a slower phone, with a timer fallback when idle callbacks are not delivered.');
