@@ -179,6 +179,7 @@ assert.match(release, /needs\.startup\.result == 'success' \|\| needs\.startup\.
 assert.match(release, /needs\.fauna\.result == 'success' \|\| needs\.fauna\.result == 'skipped'/, 'A skipped fauna gate is accepted only when no fauna or packaged asset files changed.');
 assert.match(release, /github\.event_name != 'pull_request' &&\s+github\.ref == 'refs\/heads\/main' &&\s+needs\.changes\.outputs\.site == 'true'/, 'Production Pages can deploy only from main when published site files changed.');
 assert.ok(release.includes('needs: [build, contracts, startup, fauna, fauna-gpu-diagnostic, changes]'), 'Public Pages deployment must be gated by the build, all source contracts, scope detection, CPU fauna and GPU skinning acceptance.');
+assert.match(release, /group: github-pages-\\$\\{\\{ github\\.ref \\}\\}-\\$\\{\\{ github\\.event_name == 'pull_request' && 'pr-validation-v2' \\|\\| 'production' \\}\\}/, 'Pull-request validations must use a separate concurrency group from production releases.');
 assert.match(release, /cancel-in-progress: \\$\\{\\{ github\\.event_name == 'pull_request' \\}\\}/, 'Only superseded pull-request validations may be cancelled; production main releases must never be cancelled.');
 assert.match(release, /Preserve runtime acceptance evidence/);
 assert.doesNotMatch(release, /force: true|git push origin main/i);
