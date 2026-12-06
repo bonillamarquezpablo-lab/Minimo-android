@@ -170,6 +170,11 @@ assert.ok(gameHtml.includes("rejectedGround,rejectedOccupiedCell,rejectedSpacing
   gameHtml.includes("initialFillPct") &&
   gameHtml.includes("const hasCentralSettlement=settlements.some(point=>Math.hypot(point[0]-island.x,point[1]-island.z)<=island.r*.15);") &&
   gameHtml.includes("const safeLandRadius=island.r*(hasCentralSettlement?.88:.70);") &&
+  gameHtml.includes("const candidateGridFactor=hasCentralSettlement?2.40:1.60;") &&
+  gameHtml.includes("const gridSide=Math.ceil(Math.sqrt(want*candidateGridFactor)),cellSize=(radius*2)/gridSide;") &&
+  gameHtml.includes("const spacingReferenceCellSize=(radius*2)/Math.ceil(Math.sqrt(want*1.60));") &&
+  gameHtml.includes("const minSpacing=spacingReferenceCellSize*.24,minSpacingSq=minSpacing*minSpacing;") &&
+  gameHtml.includes("candidateGridFactor,candidateGridSide:gridSide,candidateCellSize:Number(cellSize.toFixed(3)),minSpacingMeters:Number(minSpacing.toFixed(3))") &&
   gameHtml.includes("samplingRadius:Number(radius.toFixed(2))") &&
   gameHtml.includes("attemptsUsed:tries") &&
   gameHtml.includes("attemptLimit:Number.isFinite(stat?.attemptLimit)?stat.attemptLimit:null"),
