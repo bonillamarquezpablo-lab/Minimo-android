@@ -1552,6 +1552,8 @@ async function main() {
               renderWidth: runtime.renderWidth ?? null,
               renderHeight: runtime.renderHeight ?? null,
               renderDpr: runtime.renderDpr ?? null,
+              renderResolution: window.__ELSN_RENDER_RESOLUTION?.() ?? null,
+              adaptiveResolution: window.__ELSN_ADAPTIVE_RESOLUTION__?.() ?? null,
               waterUpdateMs: runtime.waterUpdateMs ?? null,
               waterNormalMs: runtime.waterNormalMs ?? null,
               waterReflectionMeshes: runtime.waterReflectionMeshes ?? null,
@@ -1623,6 +1625,14 @@ async function main() {
         const mid = Math.floor(values.length / 2);
         return Number((values.length % 2 ? values[mid] : (values[mid-1]+values[mid])/2).toFixed(3));
       };
+      let adaptiveResolutionAcceptance = { available: false, passed: false, reason: 'adaptive-test-hook-unavailable' };
+      try {
+        if (typeof window.__ELSN_ADAPTIVE_RESOLUTION_TEST__ === 'function') {
+          adaptiveResolutionAcceptance = window.__ELSN_ADAPTIVE_RESOLUTION_TEST__();
+        }
+      } catch (error) {
+        adaptiveResolutionAcceptance = { available: true, passed: false, error: String(error?.stack || error) };
+      }
       const durationMs = performance.now() - start;
       return {
         durationMs: Number(durationMs.toFixed(1)),
@@ -1638,6 +1648,7 @@ async function main() {
         maxFrameMs: Number(maxFrameMs.toFixed(2)),
         runtimeSampleCount: runtimeSamples.length,
         runtimeSamples,
+        adaptiveResolutionAcceptance,
         sampleErrors,
         runtimeStageMedians: {
           worldUpdateMs: median(sample => sample.cpu.worldUpdateMs),
@@ -1657,6 +1668,12 @@ async function main() {
       };
     });
     manifest.performanceFirst20s = perf20s;
+    assert.equal(perf20s.adaptiveResolutionAcceptance?.available, true,
+      'El perfil Calidad no expuso la prueba de resolución interna adaptativa.');
+    assert.equal(perf20s.adaptiveResolutionAcceptance?.passed, true,
+      'La resolución adaptativa no conservó la escala bajo presión CPU, no bajó escala ante presión GPU, no recuperó margen o alteró recursos gráficos: ' + JSON.stringify(perf20s.adaptiveResolutionAcceptance));
+    assert.equal(perf20s.adaptiveResolutionAcceptance?.restored, true,
+      'La prueba sintética no restauró la resolución original al terminar.');
     // Software rendering is useful for functional regression, but it is not a valid
     // proxy for Adreno/desktop GPU performance. Preserve raw timings without reporting
     // them as handset FPS acceptance.
