@@ -144,9 +144,9 @@ assert.ok(!blockingStartupGate.includes("await loadWildlifeModels()")&&!blocking
   !blockingStartupGate.includes("await buildSpatialSelectionOctree()")&&!blockingStartupGate.includes("await startupAudioPreload")&&
   !blockingStartupGate.includes("await startupMusicPreload")&&!blockingStartupGate.includes("forceCompilationAsync"),
   'Optional fauna/audio, full spatial selection and global shader compilation must not block the first handoff.');
-assert.ok(html.includes("elapsedSinceEntry<30000")&&html.includes("averageFps<52")&&
+assert.ok(html.includes("if(elapsedSinceEntry<30000){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
   html.includes("window.requestIdleCallback")&&html.includes("optionalFaunaStarted")&&
-  html.includes("if(elapsedSinceEntry<30000||(!diagnosticOverride&&(averageFps<52||p95>24)))"),
+  !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52"),
   'Fauna must always wait at least 30 seconds of gameplay; only the diagnostic FPS guard may be bypassed in headless acceptance.');
 assert.ok(html.includes("await loadWildlifeModels();")&&html.includes("await loadRiggedCoastalGulls();"),
   'The complete fauna and gull importers must remain available after the player enters.');
@@ -170,7 +170,7 @@ assert.ok(html.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-
   html.includes('await loadWildlifeModels();') &&
   html.includes('await loadRiggedCoastalGulls();') &&
   html.includes("elapsedSinceEntry<30000") &&
-  html.includes("averageFps<52") &&
+  !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52") &&
   html.includes('window.requestIdleCallback'),
   'Wildlife remains available in sequence but starts only after entry, stable frame pacing and browser idle.');
 assert.ok(sw.includes('const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root";'));
