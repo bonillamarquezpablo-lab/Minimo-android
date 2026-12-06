@@ -125,6 +125,11 @@ assert.equal(summary.reportingImpact.worldInspectionCaptureMs, 6.4);
 assert.equal(summary.reportingImpact.sampleReadMaximumMs, 3);
 assert.equal(summary.reportingImpact.finalizationBuildMs, 4.2);
 assert.ok(source.includes("automatic-post-session-idle") && source.includes("maxMeshes: 900, maxActors: 80"), "Normal session finalization must run a bounded automatic world inspection.");
+const playerSmoke = fs.readFileSync("scripts/player-startup-smoke.mjs", "utf8");
+assert.ok(playerSmoke.includes("savedSessionReport.finalWorldInspection") &&
+  playerSmoke.includes("automatic-post-session-idle") &&
+  playerSmoke.includes("elsn-game-session-reports"),
+  "The real-browser acceptance must stop a normal gameplay session and verify its saved JSON world inspection.");
 assert.ok(source.includes("worldInspectionCaptureMs"), "The report must expose the cost of the automatic world inspection.");
 assert.equal(summary.reportingImpact.recoverySnapshotWrites, 3);
 assert.equal(summary.reportingImpact.recoverySnapshotWriteMaximumMs, 0.9);
