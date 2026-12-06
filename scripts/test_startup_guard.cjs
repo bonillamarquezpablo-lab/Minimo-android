@@ -123,7 +123,7 @@ const readyFlag=html.indexOf('startupAssetsReady=true;');
 const deferredFaunaSchedule=html.indexOf('scheduleOptionalFauna',readyFlag);
 assert.ok(readyFlag>=0&&deferredFaunaSchedule>readyFlag&&
   html.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
-  html.includes("elapsedSinceEntry<30000")&&html.includes("averageFps<52")&&
+  html.includes("if(elapsedSinceEntry<30000){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
   html.includes("window.requestIdleCallback")&&!builder.includes("fauna_schedule_replacement ="),
   'La fauna debe quedar fuera del arranque y usar un scheduler post-entry condicionado por estabilidad de FPS e inactividad del navegador.');
 
@@ -172,7 +172,7 @@ assert.ok(builder.includes('audio_gate_start = " startupAudioPreload.then(result
   !builder.includes("audio_wait_start = ("),
   'La precarga de efectos y música debe permanecer observable en segundo plano y no bloquear la barrera inicial.');
 assert.ok(html.includes("function loadWildlifeModels()")&&html.includes("function loadRiggedCoastalGulls()")&&
-  html.includes("ready-after-entry")&&html.includes("elapsedSinceEntry<30000")&&html.includes("averageFps<52"),
+  html.includes("ready-after-entry")&&html.includes("if(elapsedSinceEntry<30000){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52"),
   'La fauna completa se conserva, pero comienza tras el primer periodo de juego estable.');
 assert.match(html,/No se pudo identificar un roster obligatorio de guardianes y aldeanos/);
 assert.doesNotMatch(html,/cached=await readVikingFromBrowser\(\)/,'El GLB oficial del protagonista no debe duplicarse en IndexedDB.');
@@ -189,13 +189,14 @@ assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromis
 assert.match(html,/const lowMemoryNpcBudget=!!\(isUltraLowEndMobile\|\|isGalaxyA12LowEndMobile\|\|isGalaxyA12NachoPerformance\)/);
 assert.match(html,/await createRealGrass\(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ\)/);
 assert.ok(builder.includes("await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ)") &&
-  builder.includes("grassStreamingReady:grassInstanceCount>0") &&
+  builder.includes("grassCoverageIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length") &&
+  builder.includes("grassDebugIslandStats.some(stat=>Number(stat.islandIndex)===grassStreamActiveIslandIndex&&Number(stat.placed)>0)") &&
   builder.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)") &&
   builder.includes("streamActiveIslandGrass(currentIsland,focus.x,focus.z)") &&
-  html.includes("elapsedSinceEntry<30000") && html.includes("averageFps<52"),
+  html.includes("if(elapsedSinceEntry<30000){") && !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52"),
   'El paquete debe preparar hierba local de calidad y mantener cobertura progresiva para las 13 islas antes y durante la partida.');
 assert.match(html,/const animalCount=isPerformanceMode\?0:\(idx===0\?3:0\)/);
-assert.ok(html.includes("elapsedSinceEntry<30000")&&html.includes("averageFps<52")&&
+assert.ok(html.includes("if(elapsedSinceEntry<30000){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
   html.includes("window.requestIdleCallback")&&!builder.includes("fauna_schedule_replacement ="),
   'El builder no debe inutilizar el scheduler de fauna diferida y debe conservar su umbral de rendimiento.');
 

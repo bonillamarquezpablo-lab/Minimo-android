@@ -3,7 +3,7 @@
 Esta distribución se construye desde GitHub Actions y copia los recursos al paquete estático publicado. El navegador los recibe desde el mismo origen HTTPS; no necesita descargar modelos ni sonidos por separado.
 
 ## Motor gráfico
-- Babylon.js 7.54.3 y Babylon GLTF Loader.
+- Babylon.js 9.35.0 y Babylon GLTF Loader.
 - Licencia: Apache License 2.0.
 - Fuente oficial: https://github.com/BabylonJS/Babylon.js
 - Distribución: CDN oficial de Babylon.js, descargada durante el build y servida localmente por GitHub Pages.

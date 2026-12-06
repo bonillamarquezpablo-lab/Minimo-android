@@ -61,11 +61,11 @@ assert.match(release, /el-sin-nombre-playwright-.*needs\.build\.outputs\.playwri
 assert.match(release, /Start the built release on local HTTPS for Service Worker acceptance/);
 assert.match(release, /Verify startup, required NPCs, gameplay and offline Service Worker restart before publish/);
 assert.match(release, /node scripts\/player-startup-smoke\.mjs/);
-assert.ok(smoke.includes("manifest.wildlifeCache={status:'deferred-until-stable-gameplay'};") &&
+assert.ok(smoke.includes("manifest.wildlifeCache={status:'deferred-after-30s-and-browser-idle'};") &&
   serviceWorker.includes('const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root";') &&
   faunaCapture.includes("caches.open('el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root')") &&
   faunaCapture.includes("for(const species of ['Deer.glb','Stag.glb','Wolf.glb'])"),
-  'Offline acceptance must defer the wildlife cache until stable gameplay, then verify the repaired v4 cache and all three terrestrial species.');
+  'Offline acceptance must defer the wildlife cache until the 30-second gameplay guard and browser-idle window, then verify the repaired v4 cache and all three terrestrial species.');
 assert.match(release, /Verify mobile fauna rigs on CPU skinning, animations, textures and four-view visuals before publish/);
 assert.match(release, /FAUNA_TEST_URL: https:\/\/localhost:4175\//);
 assert.match(release, /FAUNA_SKINNING_MODE: cpu/, 'Required mobile fauna acceptance must use the stable CPU skinning path.');
@@ -157,7 +157,7 @@ assert.ok(smoke.includes("'./scripts/npc-dialogue-core.js'") &&
   smoke.includes('manifest.offlineReload.requiredResources = offlineRequiredResources') &&
   smoke.includes('offlineRequiredResources.every(item => item.ok && item.status === 200)'),
   'The full offline restart must prove the dialogue modules, generated manifest and both soundtrack files are served successfully.');
-assert.ok(smoke.includes("manifest.wildlifeCache={status:'deferred-until-stable-gameplay'};") &&
+assert.ok(smoke.includes("manifest.wildlifeCache={status:'deferred-after-30s-and-browser-idle'};") &&
   faunaCapture.includes("caches.open('el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root')"),
   'The startup smoke must defer wildlife cache creation until stable gameplay, and the post-entry visual gate must inspect the new repaired cache.');
 assert.ok(smoke.includes("coldTabRestart: true") &&
@@ -298,7 +298,7 @@ assert.ok(game.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-
   game.includes("if(optionalFaunaStarted)return;") &&
   game.includes("loading-after-entry") &&
   game.includes("elapsedSinceEntry<30000") &&
-  game.includes("averageFps<52") &&
+  !game.slice(game.indexOf("const scheduleOptionalFauna=()=>{"),game.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52") &&
   game.includes("window.requestIdleCallback") &&
   game.includes("try{await loadWildlifeModels();}") &&
   game.includes("try{await loadRiggedCoastalGulls();}") &&

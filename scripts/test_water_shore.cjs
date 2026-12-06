@@ -198,8 +198,8 @@ assert.match(html,/function updateActiveIslandGrass\(dt\)/,"Active-island grass 
 assert.match(html,/const show=batch\.islandIndex===visibleGrassIslandIndex/,"Only the occupied island's prebuilt batches may be visible.");
 assert.match(html,/grassStream:\{activeIslandIndex:grassStreamActiveIslandIndex,pending:!!grassStreamPromise,builds:grassStreamBuildCount,sameIslandSkips:grassSameIslandSkipCount\}/,"Grass diagnostics must continue to report the prebuilt island index.");
 assert.ok(buildSite.includes("await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ)") &&
-  buildSite.includes("grassCoverageIslandCount:land.length") &&
-  buildSite.includes("grassStreamingReady:grassInstanceCount>0") &&
+  buildSite.includes("grassCoverageIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length") &&
+  buildSite.includes("grassDebugIslandStats.some(stat=>Number(stat.islandIndex)===grassStreamActiveIslandIndex&&Number(stat.placed)>0)") &&
   buildSite.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)") &&
   buildSite.includes("GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;"),
   "The generated release must keep full-quality local grass and expose streaming coverage for all 13 islands.");

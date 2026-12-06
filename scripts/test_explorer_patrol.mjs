@@ -79,7 +79,8 @@ assert.match(physicalRouteLoop, /Promise\.all\(batch\.map/);
 assert.match(physicalRouteLoop, /Three defenders at a time/);
 assert.match(patrol, /function physicalNpcRoutePassed\(route\)/);
 assert.match(patrol, /Number\(route\.finalDisplacementMeters\) <= 0\.35/);
-assert.match(patrol, /Number\(route\.traveledMeters\) >= 2\.0/);
+assert.match(patrol, /const minimumTravelMeters = finite\(route\?\.minimumTravelMeters\)/);
+assert.match(patrol, /Number\(route\.traveledMeters\) \+ 0\.02 >= minimumTravelMeters/);
 assert.match(patrol, /Number\(route\.maxDisplacementMeters\) >= 0\.9/);
 assert.match(patrol, /Number\(route\.completedWaypoints\) >= 4/);
 assert.match(patrol, /route\?\.accepted === true/);
@@ -96,6 +97,9 @@ assert.ok(gameHtml.includes("function planNpcTestLandLoop(start,islandIndex,radi
   gameHtml.includes("tryLandSegment(current.x,current.z,x,z,radius)") &&
   gameHtml.includes("tryLandSegment(x,z,current.x,current.z,radius)") &&
   gameHtml.includes("for(const guard of guards)") &&
+  gameHtml.includes("minimumTravelMeters:Number(Math.max(1.5,plan.pathLengthMeters*2-plan.waypoints.length*.12).toFixed(3))") &&
+  gameHtml.includes("const minimumTravelMeters=Number(route.minimumTravelMeters)||Math.max(1.5,route.plannedPathLengthMeters*2-route.waypoints.length*.12)") &&
+  gameHtml.includes("minimumTravelMeters:route.minimumTravelMeters??Number(Math.max(1.5,route.plannedPathLengthMeters*2-route.waypoints.length*.12).toFixed(3))") &&
   gameHtml.includes("plannedPathLengthMeters:plan.pathLengthMeters") &&
   gameHtml.includes("route.timeDebt=Math.min(3") &&
   gameHtml.includes("while(route.status==='running'&&route.timeDebt>=.005&&substeps<60)") &&
@@ -146,6 +150,15 @@ assert.match(dashboard, /Frame time p95 \(SwiftShader\)/);
 assert.match(unifiedWorkbench, /puntos de cámara observados/);
 assert.match(unifiedWorkbench, /rutas físicas NPC/);
 assert.match(patrol, /grassByIsland/);
+assert.match(patrol, /api\?\.streamGrassAcrossArchipelago/);
+assert.match(patrol, /report\.world\.grassStreaming = grassStreaming/);
+assert.match(patrol, /global\.grassStreaming\?\.supported === true/);
+assert.match(patrol, /grassStreamingComplete/);
+assert.ok(gameHtml.includes("streamGrassAcrossArchipelago:async()=>") &&
+  gameHtml.includes("mode:'sequential-one-island-resident'") &&
+  gameHtml.includes("const previousIslandIndex=grassStreamActiveIslandIndex") &&
+  gameHtml.includes("await streamActiveIslandGrass(previousIslandIndex,previousIsland.x,previousIsland.z)"),
+  "The patrol must verify all island grass by bounded sequential streaming and restore the previously active island without claiming simultaneous residency.");
 assert.ok(gameHtml.includes("groundDynamics:GroundDynamics.counts()") &&
   gameHtml.includes("getMaxShoreStepMetrics()") &&
   gameHtml.includes("grassByIsland:land.map") &&

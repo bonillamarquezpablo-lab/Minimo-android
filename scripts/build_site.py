@@ -1371,10 +1371,10 @@ def main() -> None:
     if html.count(stream_skip_marker) != 1:
         raise SystemExit("No se encontró el guard de desactivación del streaming de hierba en Rendimiento.")
     html = html.replace(stream_skip_marker, "async function streamActiveIslandGrass(index,focusX,focusZ){", 1)
-    update_skip_marker = "function updateActiveIslandGrass(dt){\n  if(isPerformanceMode)return;"
+    update_skip_marker = "function updateActiveIslandGrass(dt){\n  if(isPerformanceMode||window.__ELSN_GRASS_TEST_STREAM_LOCK__===true)return;"
     if html.count(update_skip_marker) != 1:
         raise SystemExit("No se encontró el guard de desactivación de actualización de hierba en Rendimiento.")
-    html = html.replace(update_skip_marker, "function updateActiveIslandGrass(dt){", 1)
+    html = html.replace(update_skip_marker, "function updateActiveIslandGrass(dt){\n  if(window.__ELSN_GRASS_TEST_STREAM_LOCK__===true)return;", 1)
 
     grass_current_island_marker = """  const focus=player.root.position;
   let currentIsland=-1,bestRatio=Infinity;
@@ -1407,12 +1407,13 @@ def main() -> None:
  }"""
     initial_grass_replacement = """ // Calidad y Rendimiento conservan la misma cobertura local de alta calidad; el streaming desplaza la zona residente al avanzar.
  const initialGrassIslandIndex=landIslandIndex(player.root.position.x,player.root.position.z);
+ const initialGrassIsland=land[initialGrassIslandIndex];
  grassStreamActiveIslandIndex=initialGrassIslandIndex;
  grassStreamCenterX=player.root.position.x;grassStreamCenterZ=player.root.position.z;
  const initialGrassStartedAt=performance.now();
  await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);
- recordStartupTask('Hierba 3D local de isla activa',initialGrassStartedAt,performance.now(),'ready',{clumps:grassInstanceCount,batches:grassBatchCount,island:initialGrassIslandIndex,radiusMeters:92,profile:activeGraphicsProfile,wind:'gpu-vertex-displacement'});
- console.info('Cobertura 3D local de hierba preparada; el resto del archipiélago se transmitirá al desplazarse.',{profile:activeGraphicsProfile,island:initialGrassIslandIndex,clumps:grassInstanceCount,batches:grassBatchCount,radiusMeters:92,wind:'gpu-vertex-displacement'});"""
+ recordStartupTask('Hierba 3D local de isla activa',initialGrassStartedAt,performance.now(),'ready',{clumps:grassInstanceCount,batches:grassBatchCount,island:initialGrassIslandIndex,coverage:'player-centered-92m-patch',profile:activeGraphicsProfile,wind:'gpu-vertex-displacement'});
+ console.info('Campo 3D de hierba centrado en el jugador; el streaming reconstruye por tramos y conserva el parche anterior hasta el intercambio.',{profile:activeGraphicsProfile,island:initialGrassIslandIndex,clumps:grassInstanceCount,batches:grassBatchCount,radiusMeters:92,wind:'gpu-vertex-displacement'});"""
 
     if html.count(initial_grass_marker) != 1:
         raise SystemExit("No se encontró el bloque único de hierba inicial que desactivaba Rendimiento.")
@@ -1882,7 +1883,11 @@ function setLoadingProgress(value,label){
         html = html.replace(old_priority, new_priority, 2)
 
     # All fallback engine/GLTF loader mirrors must match the bundled Babylon version.
-    html, fallback_version_count = re.subn(r"7\.54\.3", BABYLON_VERSION, html)
+    # This step must be idempotent: the source may already carry the pinned version.
+    legacy_fallback_count = html.count("7.54.3")
+    if legacy_fallback_count:
+        html = html.replace("7.54.3", BABYLON_VERSION)
+    fallback_version_count = html.count(BABYLON_VERSION)
     if fallback_version_count < 4:
         raise SystemExit("No se pudieron sincronizar los mirrors de Babylon y GLTF loader.")
 
@@ -2430,25 +2435,27 @@ function setLoadingProgress(value,label){
         raise SystemExit("El constructor de hierba conserva una fuente de aleatoriedad no determinista.")
     html = html[:grass_function_start] + grass_function + html[grass_function_end:]
     
-    grass_distance_marker = "const GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;"
-    if html.count(grass_distance_marker) != 1:
-        raise SystemExit("No se encontró el umbral único de recentrado de hierba.")
-    html = html.replace(grass_distance_marker, "const GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;", 1)
-
-    grass_swap_center_marker = "grassStreamActiveIslandIndex=index;grassStreamCenterX=focusX;grassStreamCenterZ=focusZ;"
-    grass_swap_center_replacement = "grassStreamActiveIslandIndex=index;grassStreamCenterX=focusX;grassStreamCenterZ=focusZ;"
+    # Same-island movement deliberately does not rebuild or recenter the resident field.
+    grass_swap_center_marker = "grassStreamActiveIslandIndex=index;grassStreamCenterX=grassCenterX;grassStreamCenterZ=grassCenterZ;"
+    grass_swap_center_replacement = "grassStreamActiveIslandIndex=index;grassStreamCenterX=grassCenterX;grassStreamCenterZ=grassCenterZ;"
     if html.count(grass_swap_center_marker) != 1:
         raise SystemExit("No se encontró la actualización única del centro de hierba tras el cambio de isla.")
     html = html.replace(grass_swap_center_marker, grass_swap_center_replacement, 1)
 
-    # Recenter the 92 m patch only after the player moves beyond a bounded threshold.
-    grass_same_island_marker = "const sameIsland=index===grassStreamActiveIslandIndex;\n  if(sameIsland){grassSameIslandSkipCount++;return;}"
-    grass_same_island_replacement = "const sameIsland=index===grassStreamActiveIslandIndex;\n  const centerDistance=Math.hypot(focusX-grassStreamCenterX,focusZ-grassStreamCenterZ);\n  if(sameIsland&&(index<0||centerDistance<GRASS_STREAM_RECENTER_DISTANCE)){grassSameIslandSkipCount++;return;}"
-    if html.count(grass_same_island_marker) != 1:
-        raise SystemExit("No se encontró el guard único de recentrado por isla de hierba.")
-    html = html.replace(grass_same_island_marker,grass_same_island_replacement,1)
+    grass_stream_center_marker = "const targetIsland=land[index],grassCenterX=targetIsland?targetIsland.x:focusX,grassCenterZ=targetIsland?targetIsland.z:focusZ;"
+    grass_stream_center_replacement = "const targetIsland=land[index],grassCenterX=Number.isFinite(focusX)?focusX:(targetIsland?targetIsland.x:0),grassCenterZ=Number.isFinite(focusZ)?focusZ:(targetIsland?targetIsland.z:0);"
+    if html.count(grass_stream_center_marker) != 1:
+        raise SystemExit("No se encontró el centro original del streaming de hierba.")
+    html = html.replace(grass_stream_center_marker, grass_stream_center_replacement, 1)
 
- 
+    # Rebuild the resident patch when the player travels far enough inside the same island.
+    grass_same_island_marker = "  const sameIsland=index===grassStreamActiveIslandIndex;\n  if(sameIsland){grassSameIslandSkipCount++;return;}"
+    grass_same_island_replacement = "  const sameIsland=index===grassStreamActiveIslandIndex;\n  const centerDistance=Math.hypot(focusX-grassStreamCenterX,focusZ-grassStreamCenterZ);\n  if(sameIsland&&(index<0||centerDistance<GRASS_STREAM_RECENTER_DISTANCE)){grassSameIslandSkipCount++;return;}"
+    if html.count(grass_same_island_marker) != 1:
+        raise SystemExit("No se encontró el guard único de isla/centro para el streaming de hierba.")
+    html = html.replace(grass_same_island_marker, grass_same_island_replacement, 1)
+
+
     grass_visibility_cache_marker = "const qualityGrassLodBatches=[];let qualityGrassLodAccumulator=0,qualityGrassVisibleBatchCount=0;"
     grass_visibility_cache_replacement = "const qualityGrassLodBatches=[];const qualityGrassBatchesByIsland=new Map();let grassLastVisibilityIslandIndex=-2;let qualityGrassLodAccumulator=0,qualityGrassVisibleBatchCount=0;"
     if html.count(grass_visibility_cache_marker) != 1:
@@ -2479,9 +2486,10 @@ function setLoadingProgress(value,label){
   let visible=0;
   const visibleGrassIslandIndex=grassStreamPromise?grassStreamActiveIslandIndex:currentIsland;"""
     grass_recenter_replacement = """  const centerDistance=Math.hypot(focus.x-grassStreamCenterX,focus.z-grassStreamCenterZ);
-  const needsGrassStream=currentIsland!==grassStreamActiveIslandIndex||(currentIsland>=0&&centerDistance>=GRASS_STREAM_RECENTER_DISTANCE);
+  const sameIsland=currentIsland===grassStreamActiveIslandIndex;
+  const needsGrassStream=!sameIsland||(sameIsland&&currentIsland>=0&&centerDistance>=GRASS_STREAM_RECENTER_DISTANCE);
   if(needsGrassStream&&!grassStreamPromise){
-   grassStreamPromise=streamActiveIslandGrass(currentIsland,focus.x,focus.z).catch(error=>{console.error('No se pudo cargar la hierba cercana de la isla activa:',error);}).finally(()=>{grassStreamPromise=null;});
+   grassStreamPromise=streamActiveIslandGrass(currentIsland,focus.x,focus.z).catch(error=>{console.error('No se pudo actualizar la hierba cercana de la isla activa:',error);}).finally(()=>{grassStreamPromise=null;});
   }
   let visible=0;
   const visibleGrassIslandIndex=grassStreamPromise?grassStreamActiveIslandIndex:currentIsland;"""
@@ -3103,7 +3111,7 @@ function updateWildlife(dt){
   scene:{status:viewResult.initialViewReady?'ready':'incomplete',initialViewReady:viewResult.initialViewReady===true,initialViewStatus:sceneWarmupStatus,waitingItemsAfter:viewResult.waitingItems??null,meshes:viewResult.meshCount??(scene&&scene.meshes?scene.meshes.length:0),checkedMeshes:0,allMeshesReady:false,firstFrameRendered:!!firstFrameRendered},
   coast:window.__ELSN_INITIAL_COAST_WARMUP__||null,
   frameDiagnostics:window.__ELSN_FRAME_DIAGNOSTICS__&&window.__ELSN_FRAME_DIAGNOSTICS__.snapshot?window.__ELSN_FRAME_DIAGNOSTICS__.snapshot():null,
-  world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,grassIslandCount:grassDebugIslandStats.length,grassCoverageIslandCount:land.length,grassActiveIslandIndex:grassStreamActiveIslandIndex,grassStreamingReady:grassInstanceCount>0&&grassBatchCount>0&&typeof streamActiveIslandGrass==='function',coastalIslandCount:coastalSeabedMeshes.filter(Boolean).length,coastalReadyForAllIslands:false,coastalLoadMode:'lazy-per-island',profile:activeGraphicsProfile,fullSceneReady:false},
+  world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,grassIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length,grassCoverageIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length,grassActiveIslandIndex:grassStreamActiveIslandIndex,grassStreamingReady:grassInstanceCount>0&&grassBatchCount>0&&grassDebugIslandStats.some(stat=>Number(stat.islandIndex)===grassStreamActiveIslandIndex&&Number(stat.placed)>0)&&typeof streamActiveIslandGrass==='function',coastalIslandCount:coastalSeabedMeshes.filter(Boolean).length,coastalReadyForAllIslands:false,coastalLoadMode:'lazy-per-island',profile:activeGraphicsProfile,fullSceneReady:false},
   spatialIndex:spatialResult,
   worldPreparation,
   audioRequiredForEntry:false
@@ -3118,7 +3126,7 @@ function updateWildlife(dt){
   if(!startupResourceSnapshot.scene.initialViewReady||startupResourceSnapshot.scene.meshes<=0||!startupResourceSnapshot.scene.firstFrameRendered)startupResourceFailures.push('primera vista jugable');
   if(startupResourceSnapshot.world.islands!==13)startupResourceFailures.push('mundo de 13 islas');
   if(startupResourceSnapshot.world.grassClumps<=0||startupResourceSnapshot.world.grassBatches<=0)startupResourceFailures.push('vegetación 3D inicial');
-  if(startupResourceSnapshot.world.grassCoverageIslandCount!==13||startupResourceSnapshot.world.grassStreamingReady!==true)startupResourceFailures.push('streaming de vegetación 3D incompleto para las 13 islas');
+  if(startupResourceSnapshot.world.grassCoverageIslandCount<1||startupResourceSnapshot.world.grassStreamingReady!==true)startupResourceFailures.push('parche de hierba de la isla activa no preparado');
  }
  window.__ELSN_STARTUP_RESOURCE_GATE__={ready:startupResourceFailures.length===0,checkedAt:new Date().toISOString(),resources:startupResourceSnapshot,failures:startupResourceFailures,coastalReferenceMode:!!coastalReferenceMode,startupTimeline:getStartupTimelineSnapshot()};
  if(startupResourceFailures.length)throw new Error('RECURSO OBLIGATORIO: barrera inicial de recursos · '+startupResourceFailures.join(' · '));
@@ -3160,7 +3168,7 @@ function updateWildlife(dt){
     # contains the post-entry schedulers, where the deferred octree/fauna work is awaited
     # after FPS headroom is available.
     startup_gate_barrier_code = startup_gate_code.split("window.__ELSN_STARTUP_RESOURCE_GATE__=", 1)[0]
-    if "audioRequiredForEntry:false" not in startup_gate_code or "await buildSpatialSelectionOctree()" in startup_gate_barrier_code or "await scene.whenReadyAsync()" in startup_gate_barrier_code or "await loadWildlifeModels()" in startup_gate_barrier_code or "await loadRiggedCoastalGulls()" in startup_gate_barrier_code or "await startupAudioPreload" in startup_gate_barrier_code or "await startupMusicPreload" in startup_gate_barrier_code or "grassStreamingReady!==true" not in startup_gate_code or "grassCoverageIslandCount!==13" not in startup_gate_code or "npcRoster.deferred===true" not in startup_gate_code:
+    if "audioRequiredForEntry:false" not in startup_gate_code or "await buildSpatialSelectionOctree()" in startup_gate_barrier_code or "await scene.whenReadyAsync()" in startup_gate_barrier_code or "await loadWildlifeModels()" in startup_gate_barrier_code or "await loadRiggedCoastalGulls()" in startup_gate_barrier_code or "await startupAudioPreload" in startup_gate_barrier_code or "await startupMusicPreload" in startup_gate_barrier_code or "grassStreamingReady!==true" not in startup_gate_code or "grassCoverageIslandCount<1" not in startup_gate_code or "npcRoster.deferred===true" not in startup_gate_code:
         raise SystemExit("La barrera inicial debe exigir solo el primer entorno jugable; fauna, audio, octree y costas restantes no pueden bloquear la entrada.")
     if "await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);" not in html or "GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;" not in html or "qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)" not in html:
         raise SystemExit("La hierba debe iniciar alrededor del jugador y poder transmitirse a las 13 islas con recentrado acotado.")

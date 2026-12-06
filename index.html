@@ -1681,7 +1681,7 @@ async function readRuntimeScript(url){
  finally{if(db)db.close();}
 }
 async function saveRuntimeScript(url,code){
- let db;try{if(typeof code!=='string'||code.length<5000)return false;db=await openRuntimeCache();await new Promise((resolve,reject)=>{const tx=db.transaction(RUNTIME_CACHE_STORE,'readwrite');tx.objectStore(RUNTIME_CACHE_STORE).put({code,savedAt:Date.now(),version:'7.54.3'},url);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('No se pudo guardar el motor.'));tx.onabort=()=>reject(tx.error||new Error('Se canceló el guardado del motor.'));});return true;}
+ let db;try{if(typeof code!=='string'||code.length<5000)return false;db=await openRuntimeCache();await new Promise((resolve,reject)=>{const tx=db.transaction(RUNTIME_CACHE_STORE,'readwrite');tx.objectStore(RUNTIME_CACHE_STORE).put({code,savedAt:Date.now(),version:'9.35.0'},url);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('No se pudo guardar el motor.'));tx.onabort=()=>reject(tx.error||new Error('Se canceló el guardado del motor.'));});return true;}
  catch(err){console.info('No se pudo guardar el motor para el próximo inicio:',err);return false;}
  finally{if(db)db.close();}
 }
@@ -1812,8 +1812,8 @@ async function bootEngine(){
   if(!ok){
    const engineSources=[
     new URL('./assets/vendor/babylon.js',document.baseURI).href,
-    'https://cdn.babylonjs.com/v7.54.3/babylon.js',
-    'https://cdnjs.cloudflare.com/ajax/libs/babylonjs/7.54.3/babylon.js'
+    'https://cdn.babylonjs.com/v9.35.0/babylon.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/babylonjs/9.35.0/babylon.js'
    ];
    if(isEmbeddedBrowser){
     const checkEngine=()=>!!(window.BABYLON&&window.BABYLON.Engine);
@@ -1839,8 +1839,8 @@ async function bootEngine(){
   if(!gltfReady){
    const loaderSources=[
     new URL('./assets/vendor/babylonjs.loaders.min.js',document.baseURI).href,
-    'https://cdn.babylonjs.com/v7.54.3/loaders/babylonjs.loaders.min.js',
-    'https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.3/babylonjs.loaders.min.js'
+    'https://cdn.babylonjs.com/v9.35.0/loaders/babylonjs.loaders.min.js',
+    'https://cdn.jsdelivr.net/npm/babylonjs-loaders@9.35.0/babylonjs.loaders.min.js'
    ];
    if(isEmbeddedBrowser){
     const cached=await installCachedRuntime(loaderSources,gltfCheck);
@@ -10230,7 +10230,7 @@ function createRealWeapon(type='axe'){
    }
    await yieldGrassStartupIfNeeded(islandIndex,placed,want);
    const totalGridCells=Math.max(1,Math.round(Math.PI*.25*gridSide*gridSide));
-   buildGrassIslandStats.push({name:island.name||('ISLA '+(islandIndex+1)),target:want,placed,fillPct:Math.round(placed/Math.max(1,want)*100),occupiedCells:occupiedGridCellCount,totalGridCells,gridPct:Math.min(100,Math.round(occupiedGridCellCount/totalGridCells*100))});
+   buildGrassIslandStats.push({islandIndex,name:island.name||('ISLA '+(islandIndex+1)),target:want,placed,fillPct:Math.round(placed/Math.max(1,want)*100),occupiedCells:occupiedGridCellCount,totalGridCells,gridPct:Math.min(100,Math.round(occupiedGridCellCount/totalGridCells*100))});
   }
   let grassUploadBatch=0,grassUploadSliceStartedAt=performance.now();
   for(const batch of grassBatches.values()){
@@ -10275,7 +10275,8 @@ function createRealWeapon(type='axe'){
   const previousMaterial=grassBatchMaterial;
   try{
    // Build disabled batches beside the live cover; swap only after every new chunk is ready.
-   const stagedGrass=await createRealGrass(index,focusX,focusZ,true);
+   const targetIsland=land[index],grassCenterX=targetIsland?targetIsland.x:focusX,grassCenterZ=targetIsland?targetIsland.z:focusZ;
+   const stagedGrass=await createRealGrass(index,grassCenterX,grassCenterZ,true);
    const retiredGrassBatches=qualityGrassLodBatches.splice(0,qualityGrassLodBatches.length);
    qualityGrassLodBatches.push(...stagedGrass.batches);
    for(const batch of stagedGrass.batches){batch.mesh.setEnabled(true);batch.mesh.isVisible=true;}
@@ -10285,7 +10286,7 @@ function createRealWeapon(type='axe'){
    grassInstanceCount=stagedGrass.count;grassBatchCount=stagedGrass.batchCount;
    grassDebugClumpCount=stagedGrass.count;grassDebugBatchCount=stagedGrass.batchCount;
    grassDebugIslandStats.length=0;grassDebugIslandStats.push(...stagedGrass.islandStats);
-   grassStreamActiveIslandIndex=index;grassStreamCenterX=focusX;grassStreamCenterZ=focusZ;
+   grassStreamActiveIslandIndex=index;grassStreamCenterX=grassCenterX;grassStreamCenterZ=grassCenterZ;
    qualityGrassVisibleBatchCount=stagedGrass.batches.length;qualityGrassLodAccumulator=.22;
    console.info('Visible Nordic ground cover swapped atomically',{clumps:grassInstanceCount,batches:grassBatchCount,island:index});
   }catch(error){
@@ -10299,7 +10300,7 @@ function createRealWeapon(type='axe'){
   }
  }
  function updateActiveIslandGrass(dt){
-  if(isPerformanceMode)return;
+  if(isPerformanceMode||window.__ELSN_GRASS_TEST_STREAM_LOCK__===true)return;
   qualityGrassLodAccumulator+=Math.max(0,Math.min(.10,dt||0));
   if(qualityGrassLodAccumulator<.22)return;
   qualityGrassLodAccumulator%=.22;
@@ -12553,6 +12554,9 @@ function rescueGroundActors(){
     previousDistanceVisible:real?real.distanceVisible:undefined,
     locomotionState:{speed:0},stepDistance:0,finishedAt:null,reason:null,
     plannedPathLengthMeters:plan.pathLengthMeters,plannedMaxDisplacementMeters:plan.maxDisplacementMeters,
+    // Each accepted waypoint may end within 12 cm; account for that bounded capture radius
+    // instead of demanding a fixed 2 m that can reject a valid short out-and-back route.
+    minimumTravelMeters:Number(Math.max(1.5,plan.pathLengthMeters*2-plan.waypoints.length*.12).toFixed(3)),
     plannerDiagnostics:plan.diagnostics,lastProgressAt:performance.now(),lastTickAt:performance.now(),timeDebt:0,
     simulationSubsteps:0,wallElapsedSeconds:0,lastWallDeltaSeconds:0};
    guard.__npcTestRoute=route;guard.__npcTestRouteActive=true;guard.parts.__npcTestRouteActive=true;
@@ -12583,6 +12587,7 @@ function rescueGroundActors(){
    startPosition:route.start,
    currentWaypoint:waypoint,distanceToWaypoint:waypoint?Number(Math.hypot(waypoint.x-p.x,waypoint.z-p.z).toFixed(3)):null,
    plannedPathLengthMeters:route.plannedPathLengthMeters,plannedMaxDisplacementMeters:route.plannedMaxDisplacementMeters,
+   minimumTravelMeters:route.minimumTravelMeters??Number(Math.max(1.5,route.plannedPathLengthMeters*2-route.waypoints.length*.12).toFixed(3)),
    plannerDiagnostics:route.plannerDiagnostics,blockedTicks:route.blockedTicks,enemyAiTicks:update.enemyAiTicks||0,
    simulationSubsteps:route.simulationSubsteps,wallElapsedSeconds:Number(route.wallElapsedSeconds.toFixed(3)),
    lastWallDeltaSeconds:route.lastWallDeltaSeconds,timeDebt:Number(route.timeDebt.toFixed(3)),
@@ -12903,7 +12908,8 @@ function update(dt){
     while(route.status==='running'&&route.timeDebt>=.005&&substeps<60){
      let waypoint=route.waypoints[route.waypointIndex]||null;
      if(!waypoint){
-      const valid=route.traveledMeters>=2.0&&route.maxDisplacementMeters>=.9&&
+      const minimumTravelMeters=Number(route.minimumTravelMeters)||Math.max(1.5,route.plannedPathLengthMeters*2-route.waypoints.length*.12);
+      const valid=route.traveledMeters+.02>=minimumTravelMeters&&route.maxDisplacementMeters>=.9&&
        Math.hypot(root.position.x-route.start.x,root.position.z-route.start.z)<=.12;
       finishNpcTestRoute(e,route,valid?'complete':'failed',valid?null:'El defensor no completó la ida y vuelta dentro de la tolerancia de retorno.');
       break;
@@ -13933,14 +13939,9 @@ function update(dt){
    if(optionalFaunaStarted)return;
    if(document.hidden||!gameStarted){setTimeout(scheduleOptionalFauna,1500);return;}
    const elapsedSinceEntry=performance.now()-Number(startupTimeline.gameStartedAt||performance.now());
-   const samples=Array.from(fpsFrameSamples.subarray(0,fpsFrameSampleCount)).filter(value=>Number.isFinite(value)&&value>0);
-   const sorted=samples.slice().sort((a,b)=>a-b);
-   const averageFps=samples.length?samples.length*1000/samples.reduce((sum,value)=>sum+value,0):0;
-   const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*.95))]:Infinity;
-   const diagnosticOverride=new URLSearchParams(window.location.search).get('test')==='1';
-   // Evita cargar los GLB ambientales durante el primer medio minuto o mientras la
-   // escena siga sufriendo frametimes altos. En pruebas visuales se conserva el roster completo.
-   if(elapsedSinceEntry<30000||(!diagnosticOverride&&(averageFps<52||p95>24))){
+   // La fauna no compite con el primer tramo de entrada: tras 30 s se inicia en idle,
+   // con timeout acotado y carga secuencial. Un FPS bajo nunca puede dejarla pendiente para siempre.
+   if(elapsedSinceEntry<30000){
     setTimeout(scheduleOptionalFauna,1500);return;
    }
    const start=()=>{
@@ -14385,6 +14386,33 @@ function update(dt){
   window.__ELSN_TEST__={
    build:document.querySelector('meta[name="el-sin-nombre-build"]')?.content||'unknown',
    walkRoute:(islandIndex)=>startNpcTestRoute(islandIndex),
+   streamGrassAcrossArchipelago:async()=>{
+    if(!testModeEnabled)throw new Error('La prueba de streaming de hierba solo está disponible en ?test=1.');
+    if(isPerformanceMode)return {supported:false,reason:'El perfil Rendimiento no genera hierba 3D.',islands:[]};
+    const startedAt=performance.now(),previousLock=window.__ELSN_GRASS_TEST_STREAM_LOCK__===true;
+    const previousIslandIndex=grassStreamActiveIslandIndex;
+    window.__ELSN_GRASS_TEST_STREAM_LOCK__=true;
+    const islands=[];
+    try{
+     if(grassStreamPromise)await grassStreamPromise;
+     for(let islandIndex=0;islandIndex<land.length;islandIndex++){
+      const island=land[islandIndex];
+      if(islandIndex!==grassStreamActiveIslandIndex)await streamActiveIslandGrass(islandIndex,island.x,island.z);
+      const stat=grassDebugIslandStats.find(item=>Number(item.islandIndex)===islandIndex)||null;
+      const batches=qualityGrassLodBatches.filter(batch=>batch.islandIndex===islandIndex).length;
+      islands.push({islandIndex,name:island.name||('ISLA '+(islandIndex+1)),target:stat?.target??null,instances:stat?.placed??null,batches,active:grassStreamActiveIslandIndex===islandIndex});
+     }
+     return {supported:true,mode:'sequential-one-island-resident',islandCount:islands.length,streamedIslands:islands.filter(item=>Number(item.instances)>0&&item.batches>0).length,islands,restoreIslandIndex:previousIslandIndex,elapsedMs:Number((performance.now()-startedAt).toFixed(1))};
+    }finally{
+     // The diagnostic sweep must leave the live scene on the island that was active
+     // before the test; it measures all thirteen without changing the player's view.
+     if(Number.isInteger(previousIslandIndex)&&previousIslandIndex>=0&&previousIslandIndex<land.length&&grassStreamActiveIslandIndex!==previousIslandIndex){
+      const previousIsland=land[previousIslandIndex];
+      await streamActiveIslandGrass(previousIslandIndex,previousIsland.x,previousIsland.z);
+     }
+     window.__ELSN_GRASS_TEST_STREAM_LOCK__=previousLock;
+    }
+   },
    npcRouteStatus:(routeId)=>getNpcTestRouteStatus(routeId),
    cancelNpcRoute:(routeId,reason)=>cancelNpcTestRoute(routeId,reason),
    npcRoster:()=>villages.map(village=>({islandIndex:Number.isInteger(village.landIndex)?village.landIndex:village.index,guards:village.guards.filter(guard=>guard.alive&&!guard.recruited&&!guard.surrendered).length})),
@@ -14665,7 +14693,7 @@ function update(dt){
     grassInstances:grassInstanceCount,
     grassBatches:grassBatchCount,
     grassByIsland:land.map((island,index)=>{
-     const stat=grassDebugIslandStats[index]||null;
+     const stat=grassDebugIslandStats.find(item=>Number(item.islandIndex)===index)||null;
      return {islandIndex:index,name:island.name,instances:stat?stat.placed:null,target:stat?stat.target:null,
       batches:qualityGrassLodBatches.filter(batch=>batch.islandIndex===index).length};
     }),

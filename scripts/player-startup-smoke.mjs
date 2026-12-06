@@ -581,8 +581,13 @@ async function main() {
       'La hierba 3D no se preparó antes de entrar.');
     assert.ok(startupResources.world?.grassIslandCount >= 1,
       'La isla activa debe tener un parche de hierba residente: '+JSON.stringify(startupResources.world));
-    assert.equal(startupResources.world?.grassCoverageIslandCount, 13,
-      'El streaming debe ofrecer cobertura de hierba para las 13 islas: '+JSON.stringify(startupResources.world));
+    assert.ok(startupResources.world?.grassCoverageIslandCount >= 1 &&
+      startupResources.world?.grassCoverageIslandCount === startupResources.world?.grassIslandCount,
+      'La cobertura inicial debe contar solo islas con matas realmente generadas: '+JSON.stringify(startupResources.world));
+    assert.ok(Number.isInteger(startupResources.world?.grassActiveIslandIndex) &&
+      startupResources.world.grassActiveIslandIndex >= 0 &&
+      startupResources.world.grassActiveIslandIndex < startupResources.world.islands,
+      'El parche de hierba debe pertenecer a la isla activa: '+JSON.stringify(startupResources.world));
     assert.equal(startupResources.world?.grassStreamingReady, true,
       'El sistema de streaming de hierba no está listo al declarar worldReady.');
     assert.ok(startupResources.world?.grassActiveIslandIndex >= 0,
@@ -859,7 +864,7 @@ async function main() {
     assert.equal(manifest.preEntryFauna.resourceGate?.required,false);
     assert.equal(manifest.preEntryFauna.pendingTasks,'ready',
       'La preparación de la vista inicial no terminó: '+JSON.stringify(manifest.preEntryFauna));
-    manifest.wildlifeCache={status:'deferred-until-stable-gameplay'};
+    manifest.wildlifeCache={status:'deferred-after-30s-and-browser-idle'};
     // Snapshot only after an actual campaign has started and the world update loop has run.
     // game-running is set synchronously by beginSaga(); wait for at least one real update tick
     // so the capture cannot race the first render-loop callback.
