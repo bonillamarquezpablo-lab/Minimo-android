@@ -187,6 +187,8 @@ def main() -> None:
     service_worker_document = read_text("sw.js")
     if f'"./{runtime_relative}"' not in service_worker_document:
         fail("El Service Worker no precachea el runtime principal diferido para el arranque offline.")
+    if '"./scripts/game-session-recorder.js?v=0.6.375-session-audit1"' not in service_worker_document:
+        fail("El Service Worker no precachea la URL exacta versionada del grabador de sesiones para el reinicio offline.")
 
     # Keep source-level release checks over the complete runtime while validating the
     # document separately for its actual deferred-script/preload references.
