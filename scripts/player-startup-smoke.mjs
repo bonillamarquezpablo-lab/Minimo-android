@@ -1822,7 +1822,7 @@ async function main() {
         persistedStatus: savedReport && savedReport.status || null,
         persistedInspectionStatus: storedInspection.status || null,
         persistedInspectionMode: storedInspection.mode || null,
-        persistedMeshCount: storedInspection.meshes && storedInspection.meshes.count ?? null
+        persistedMeshCount: (storedInspection.meshes && storedInspection.meshes.count) ?? null
       };
     }, postMatchSession.sessionId);
     manifest.postMatchWorldInspection = postMatchWorldInspection;
