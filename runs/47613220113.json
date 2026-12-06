@@ -27,10 +27,11 @@
       "name": "Cimentación, estructuras y simulación de reparación en entorno desechable",
       "script": "scripts/coastal-structure-grounding-smoke.mjs",
       "startedAt": "2026-12-06T05:32:31.693Z",
-      "status": "running",
-      "durationMs": null,
-      "exitCode": null,
-      "error": null
+      "status": "failed",
+      "durationMs": 51503,
+      "exitCode": 2,
+      "error": "exit=2 signal=none",
+      "finishedAt": "2026-12-06T05:33:23.197Z"
     }
   ],
   "finishedAt": null
