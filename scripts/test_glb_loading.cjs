@@ -17,7 +17,7 @@ assert.ok(startupGate.includes("id:'initial-coast'")&&startupGate.includes("id:'
 assert.ok(html.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
   html.includes('const startOptionalFauna=async()=>{')&&
   html.includes('await loadWildlifeModels();')&&html.includes('await loadRiggedCoastalGulls();')&&
-  html.includes("elapsedSinceEntry<30000")&&html.includes("averageFps<52")&&html.includes("window.requestIdleCallback"),
+  html.includes("elapsedSinceEntry<8000")&&!html.includes("averageFps<52")&&html.includes("window.requestIdleCallback")&&html.includes("setTimeout(start,2200)"),
   'Los cargadores GLB de fauna y gaviotas se conservan y se ejecutan en serie tras la entrada, con FPS estables.');
 assert.ok(builder.includes('wildlife_spawn_count_replacement = "const animalCount=idx===0?3:0;"'),
   'Los tres animales terrestres deben mantenerse preparados en ambos perfiles.');
