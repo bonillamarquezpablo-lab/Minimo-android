@@ -46,7 +46,12 @@
         const target = fmt(row.target, 0);
         const shortfall = row.shortfall > 0 ? ' · faltan ' + fmt(row.shortfall, 0) : '';
         const grid = row.gridPct == null ? '' : ' · ocupación de celdas ' + fmt(row.gridPct, 1, '%');
-        return '<li><strong>' + name + '</strong>: ' + placed + ' / ' + target + ' matas (' + coverage + ')' + shortfall + grid + '</li>';
+        const labels = {safeRadius:'fuera del radio útil',shorelineMargin:'margen de costa',elevationRange:'altura fuera de rango',shorelineSample:'muestra de borde/costa',terrainSlope:'pendiente del terreno',deformedSlope:'pendiente deformada',occupiedCell:'celda ya ocupada',minSpacing:'separación mínima',treeClearance:'margen de árbol',rockClearance:'margen de roca',worldColliderClearance:'colisión del mundo',trailClearance:'camino',settlementClearance:'asentamiento',outsideCandidateCircle:'fuera del círculo de muestreo'};
+        const causes = Object.entries(row.placementDiagnostics?.rejectionCounts || {})
+          .filter(([, count]) => Number(count) > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
+        const causeText = causes.length ? ' · rechazos: ' + causes.map(([key, count]) => (labels[key] || key) + ' ' + fmt(count, 0)).join(', ') : '';
+        const attempts = row.placementDiagnostics?.attemptLimitReached ? ' · límite de intentos alcanzado' : '';
+        return '<li><strong>' + name + '</strong>: ' + placed + ' / ' + target + ' matas (' + coverage + ')' + shortfall + grid + causeText + attempts + '</li>';
       }).join('') + '</ul></details>';
   }
   function readingsHtml(agent) {
