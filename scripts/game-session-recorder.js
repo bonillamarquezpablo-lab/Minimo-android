@@ -1052,6 +1052,10 @@
           finalizationBuildMs: null,
           finalizationStartedAt: null,
           automaticWorldInspection: false,
+          worldInspectionCaptureStatus: "pending",
+          worldInspectionCaptureDurationMs: null,
+          worldInspectionCaptureMaxMeshes: 3000,
+          worldInspectionCaptureMaxActors: 250,
           perFrameHooks: 0
         }
       };
@@ -1832,8 +1836,12 @@
       finalizationBuildMs: number(recorder.finalizationBuildMs),
       skippedFinalizeWindows: number(recorder.skippedFinalizeWindows),
       automaticWorldInspection: recorder.automaticWorldInspection === true,
+      worldInspectionCaptureStatus: text(recorder.worldInspectionCaptureStatus || "not-attempted", 40),
+      worldInspectionCaptureDurationMs: number(recorder.worldInspectionCaptureDurationMs),
+      worldInspectionCaptureMaxMeshes: number(recorder.worldInspectionCaptureMaxMeshes),
+      worldInspectionCaptureMaxActors: number(recorder.worldInspectionCaptureMaxActors),
       perFrameHooks: number(recorder.perFrameHooks) || 0,
-      interpretation: "El grabador no instala un callback por frame. Prefiere ventanas ociosas, pero el timeout de requestIdleCallback fuerza una lectura acotada para impedir que el diagnóstico se quede sin muestras durante carga continua. Las lecturas ligeras del estado del motor se separan de los sensores de subsistema para auditar el coste del propio informe."
+      interpretation: "El grabador no instala un callback por frame. Prefiere ventanas ociosas, pero el timeout de requestIdleCallback fuerza una lectura acotada para impedir que el diagnóstico se quede sin muestras durante carga continua. Tras terminar una partida normal realiza una única inspección acotada del mundo en una ventana ociosa; un cierre brusco usa solo el informe de emergencia ligero. Las lecturas ligeras del estado del motor se separan de los sensores de subsistema para auditar el coste del propio informe."
     };
     return {
       framePacing,
@@ -2147,6 +2155,31 @@
         queueIdleFinalize();
         return;
       }
+      // The game has already left the active-play state. Capture one bounded scene
+      // inventory now, during idle finalization, so Ulf can inspect the world from
+      // every normally completed match without adding work to gameplay frames.
+      const inspectionStartedAt = window.performance && typeof window.performance.now === "function"
+        ? window.performance.now() : 0;
+      const inspection = captureFinalWorldInspection({ maxMeshes: 3000, maxActors: 250 });
+      const inspectionDurationMs = inspectionStartedAt > 0 && window.performance
+        ? Number(Math.max(0, window.performance.now() - inspectionStartedAt).toFixed(2)) : null;
+      current.recorder.automaticWorldInspection = true;
+      current.recorder.worldInspectionCaptureDurationMs = inspectionDurationMs;
+      current.recorder.worldInspectionCaptureMaxMeshes = 3000;
+      current.recorder.worldInspectionCaptureMaxActors = 250;
+      current.recorder.worldInspectionCaptureStatus = !inspection ? "unavailable" :
+        inspection.error ? "failed" : "captured";
+      current.finalWorldInspection = inspection ? Object.assign({}, inspection, {
+        status: inspection.error ? "failed" : "captured",
+        mode: "automatic-post-session-idle",
+        captureDurationMs: inspectionDurationMs,
+        captureLimits: { maxMeshes: 3000, maxActors: 250 }
+      }) : {
+        status: "unavailable",
+        mode: "automatic-post-session-idle",
+        capturedAt: new Date().toISOString(),
+        reason: "La API de inspección de mundo no estaba disponible al cerrar la partida."
+      };
       const startedAt = window.performance && typeof window.performance.now === "function"
         ? window.performance.now() : 0;
       current.summary = buildSessionSummary(current);
@@ -2188,7 +2221,7 @@
       current.status = "interrupted";
       current.finalWorldInspection = {
         status: "not-captured",
-        mode: "on-demand-only",
+        mode: "pagehide-emergency-snapshot",
         reason: "La captura completa de la escena se omite durante pagehide para evitar serialización síncrona pesada."
       };
       stopSessionDiagnostics();
@@ -2211,7 +2244,7 @@
     current.status = "finalizing";
     current.finalWorldInspection = {
       status: "not-captured",
-      mode: "on-demand-only",
+      mode: "automatic-post-session-pending",
       reason: "El inventario completo de mallas, materiales y colisionadores requiere una inspección manual; no se ejecuta al cerrar una partida."
     };
     stopSessionDiagnostics();
@@ -2229,6 +2262,10 @@
 
   window.__ELSN_CAPTURE_SESSION_WORLD_INSPECTION__ = function (options) {
     const result = captureFinalWorldInspection(options || {});
+    if (result && typeof result === "object") {
+      result.status = result.error ? "failed" : "captured";
+      result.mode = "manual-inspector-action";
+    }
     if (state.session) {
       state.session.finalWorldInspection = result;
       if (state.session.status === "active") queueIdlePersist();

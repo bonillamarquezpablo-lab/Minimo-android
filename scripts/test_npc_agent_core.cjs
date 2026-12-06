@@ -114,8 +114,9 @@ const integratedReport = {
     subsystems: { activeWorldShadowCasters: 12 }
   })),
   finalWorldInspection: {
-    dataQuality: { fullMeshInventory: true },
-    meshes: { invalidTransformCount: 0 },
+    dataQuality: { sceneAvailable: true, islandRegistryComplete: true, fullMeshInventory: true, structureAuditAvailable: true, textureReadinessComplete: true, colliderInventoryComplete: true, terrainSamplesAvailable: true },
+    islands: { complete: true, count: 13 },
+    meshes: { included: true, invalidTransformCount: 0 },
     collisions: { invalidPositionCount: 0 },
     terrainObjects: {
       complete: true, fullyBuriedCount: 1, penetratingCount: 0,
@@ -125,7 +126,7 @@ const integratedReport = {
         nearestIsland: { name: "Isla norte" }
       }]
     },
-    structureAudit: { visibleInvalidAfterRepair: 0, untrackedRootCount: 0 },
+    structureAudit: { visibleInvalidAfterRepair: 0, unsafeVisibleBeforeRepair: 0, untrackedRootCount: 0 },
     textures: { count: 50, pendingCount: 1, unknownReadinessCount: 0 }
   }
 };
@@ -173,6 +174,31 @@ assert.equal(ulfIntelligence.status, "necesita-revision");
 assert.equal(ulfIntelligence.observations.length, 1, "Only specialist observations linked to the current session may appear.");
 assert.ok(ulfIntelligence.findings.some(finding => finding.locations?.some(location => location.includes("X 12.50"))),
   "Terrain defects must retain their measured world coordinates.");
+
+const incompleteWorldReport = JSON.parse(JSON.stringify(integratedReport));
+incompleteWorldReport.sessionId = "session-incomplete-world-evidence";
+incompleteWorldReport.finalWorldInspection.dataQuality.fullMeshInventory = false;
+incompleteWorldReport.finalWorldInspection.dataQuality.colliderInventoryComplete = false;
+incompleteWorldReport.finalWorldInspection.collisions.invalidPositionCount = null;
+incompleteWorldReport.finalWorldInspection.terrainObjects.fullyBuriedCount = 0;
+incompleteWorldReport.finalWorldInspection.terrainObjects.penetratingCount = 0;
+const incompleteUlf = Core.analyzeSessionIntelligence(incompleteWorldReport, []).specialists.find(agent => agent.id === "ulf");
+assert.equal(incompleteUlf.status, "sin-datos-suficientes",
+  "A missing mesh/collider inventory must never be treated as a clean world inspection.");
+assert.equal(incompleteUlf.confidence, null,
+  "An incomplete world inspection must not receive a positive confidence score.");
+assert.equal(incompleteUlf.evidence.invalidColliders, null,
+  "Missing collider measurements must remain null rather than being rewritten as zero.");
+assert.ok(incompleteUlf.evidence.missingRequirements.some(item => item.includes("Inventario completo de mallas")));
+assert.ok(incompleteUlf.evidence.missingRequirements.some(item => item.includes("Inventario completo de colisionadores")));
+const knownDefectWithIncompleteInventory = JSON.parse(JSON.stringify(incompleteWorldReport));
+knownDefectWithIncompleteInventory.finalWorldInspection.terrainObjects.fullyBuriedCount = 1;
+knownDefectWithIncompleteInventory.finalWorldInspection.terrainObjects.items[0].status = "fully-buried";
+const knownDefectUlf = Core.analyzeSessionIntelligence(knownDefectWithIncompleteInventory, []).specialists.find(agent => agent.id === "ulf");
+assert.equal(knownDefectUlf.status, "necesita-revision",
+  "Known positive defects must remain visible even when another inventory is incomplete.");
+assert.equal(knownDefectUlf.evidence.worldComplete, false);
+
 assert.equal(intelligence.specialists.find(agent => agent.id === "tyr").status, "necesita-revision");
 assert.equal(intelligence.summary.needReview, 3, "Probable performance regressions must appear in the at-a-glance review count.");
 assert.equal(intelligence.autonomy.automaticWorldChanges, false);
