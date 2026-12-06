@@ -297,9 +297,10 @@ assert.ok(game.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-
   game.includes("requestAnimationFrame(()=>requestAnimationFrame(dispatchOptionalFaunaSchedule))") &&
   game.includes("if(optionalFaunaStarted)return;") &&
   game.includes("loading-after-entry") &&
-  game.includes("elapsedSinceEntry<30000") &&
-  game.includes("averageFps<52") &&
+  game.includes("elapsedSinceEntry<8000") &&
+  !game.slice(game.indexOf("const scheduleOptionalFauna=()=>{"),game.indexOf("let optionalFaunaScheduleDispatched",game.indexOf("const scheduleOptionalFauna=()=>{"))).includes("averageFps<52") &&
   game.includes("window.requestIdleCallback") &&
+  game.includes("setTimeout(start,2200") &&
   game.includes("try{await loadWildlifeModels();}") &&
   game.includes("try{await loadRiggedCoastalGulls();}") &&
   game.indexOf("await loadWildlifeModels();")<game.indexOf("await loadRiggedCoastalGulls();"),
