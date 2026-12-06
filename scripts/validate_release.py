@@ -730,9 +730,12 @@ def main() -> None:
     missing_graphics_quality = [marker for marker in graphics_quality_markers if marker not in index_html]
     if missing_graphics_quality:
         fail("El perfil nativo de gama alta, la resolución protegida o las texturas de calidad están incompletos: " + ", ".join(missing_graphics_quality))
-    if "qualityRuntimeAdaptiveActive=false" not in index_html or "const qualityDprAdaptiveFloor=qualityDpr;" not in index_html or "qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)" not in index_html or "physicalPixelCoveragePct" not in index_html:
-        fail("El perfil Calidad debe informar la escala adaptativa y el porcentaje real de píxeles físicos.")
-    adaptive_markers = ("function adaptRenderQuality(dt,rawFrameMs){", "qualityRuntimeAdaptiveActive=false", "const qualityDprAdaptiveFloor=qualityDpr;", "frameP95>18.5", "cpuP95<Math.max(12,frameP95*.68)", "cpu-bound-native-resolution-preserved", "gpu-pressure-native-resolution-preserved", "headroom-recovery")
+    if "qualityRuntimeAdaptiveActive=!isPerformanceMode" not in index_html or "qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)" not in index_html or "physicalPixelCoveragePct" not in index_html:
+        fail("El perfil Calidad debe habilitar la escala adaptativa real e informar la cobertura de píxeles físicos.")
+    adaptive_floor_marker = "const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.82).toFixed(3))))"
+    if adaptive_floor_marker not in index_html or "engine.setHardwareScalingLevel(1/bounded)" not in index_html:
+        fail("La resolución adaptativa debe cambiar el tamaño de renderizado real con un suelo acotado al 82 % de la escala base.")
+    adaptive_markers = ("function adaptRenderQuality(dt,rawFrameMs){", "qualityRuntimeAdaptiveActive=!isPerformanceMode", adaptive_floor_marker, "frameP95>18.5", "cpuP95<Math.max(12,frameP95*.68)", "cpu-bound-native-resolution-preserved", "gpu-pressure-inferred", "headroom-recovery", "window.__ELSN_ADAPTIVE_RESOLUTION_TEST__=()=>{")
     missing_adaptive_markers = [marker for marker in adaptive_markers if marker not in index_html]
     if missing_adaptive_markers:
         fail("Calidad debe mantener la resolución nativa en juego y conservar la telemetría de presión CPU/GPU: " + ", ".join(missing_adaptive_markers))
