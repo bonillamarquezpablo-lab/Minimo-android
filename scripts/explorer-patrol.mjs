@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { summarizeGrassCoverage } from './grass-coverage-core.mjs';
 
 const BASE_URL = process.env.PATROL_TEST_URL || 'http://127.0.0.1:4175/';
 const OUT = path.resolve('artifacts/explorer-patrol/report.json');
@@ -372,9 +373,30 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
     return { islandIndex: index, name: row.island.name,
       target: finite(entry?.target),
       instances: findMetric(entry, ['instances','grassInstances','clumps','placed']),
+      fillPct: finite(entry?.fillPct),
+      gridPct: finite(entry?.gridPct),
+      placementDiagnostics: entry?.placementDiagnostics ?? null,
       batches: findMetric(entry, ['batches','grassBatches']),
       activeAtCapture: entry?.active === true };
   });
+  const grassCoverage = summarizeGrassCoverage(perIslandGrass);
+  const measuredPerIslandGrass = grassCoverage.islands;
+  const solNotes = [];
+  if (grassCoverage.state === 'measured-under-target') {
+    solNotes.push('La cuota de colocación del generador no se alcanzó en ' + grassCoverage.underTargetIslandCount +
+      ' de 13 islas (mínimo ' + grassCoverage.minFillPct + '%; total ' + grassCoverage.totalInstances.toLocaleString('es-ES') +
+      ' de ' + grassCoverage.totalTarget.toLocaleString('es-ES') + '). Es un déficit frente a la cuota solicitada, no una prueba automática de defecto visual: aún hay que separar filtros legítimos de terreno/pendiente/obstáculos de una limitación del muestreo.');
+    const dominantRejections = Object.entries(grassCoverage.rejectionTotals)
+      .filter(([, count]) => Number(count) > 0)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4);
+    if (dominantRejections.length) {
+      solNotes.push('Motivos de rechazo de posiciones registrados: ' + dominantRejections
+        .map(([reason, count]) => reason + ' (' + Number(count).toLocaleString('es-ES') + ')').join(', ') + '.');
+    }
+  } else if (grassCoverage.state === 'incomplete-data') {
+    solMissing.push('No se pudieron medir objetivo y matas colocadas para las 13 islas.');
+  }
   const grassStreamingComplete = global.grassStreaming?.supported === true &&
     global.grassStreaming?.mode === 'sequential-one-island-resident' &&
     Number(global.grassStreaming?.islandCount) === 13 &&
@@ -471,11 +493,14 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
       issues: eiraIssues, missing: eiraMissing, notes: eiraNotes
     },
     {
-      id: 'sol', name: 'Sól', specialization: 'Vegetación y fluidez', severity: severityOf(solIssues, solMissing),
-      status: solIssues.length ? 'issue-found' : solMissing.length ? 'incomplete' : 'measured',
-      summary: 'Sól registra hierba, draw calls y tiempos de actualización/render. No declara cobertura por isla si el motor solo entrega totales globales.',
-      readings: { grassInstances: globalGrass.instances, grassBatches: globalGrass.batches, drawCalls, worldUpdateMs: worldCpu, renderCpuMs: renderCpu, frameTimeP95Ms: p95, grassStreamingMode: global.grassStreaming?.mode ?? null, grassStreamedIslands: global.grassStreaming?.streamedIslands ?? null, grassStreamingComplete, perIslandGrass },
-      issues: solIssues, missing: solMissing
+      id: 'sol', name: 'Sól', specialization: 'Vegetación y fluidez',
+      severity: grassCoverage.state === 'measured-under-target' ? 'warning' : severityOf(solIssues, solMissing),
+      status: grassCoverage.state === 'measured-under-target' ? 'measured-target-review' : solIssues.length ? 'issue-found' : solMissing.length ? 'incomplete' : 'measured',
+      summary: grassCoverage.state === 'measured-under-target'
+        ? 'Sól ha medido el objetivo y la cantidad realmente colocada en cada isla. Hay cuotas parciales que requieren revisar sus causas; todavía no se declaran un defecto visual.'
+        : 'Sól registra vegetación por isla, draw calls y tiempos de actualización/render.',
+      readings: { grassInstances: globalGrass.instances, grassBatches: globalGrass.batches, drawCalls, worldUpdateMs: worldCpu, renderCpuMs: renderCpu, frameTimeP95Ms: p95, grassStreamingMode: global.grassStreaming?.mode ?? null, grassStreamedIslands: global.grassStreaming?.streamedIslands ?? null, grassStreamingComplete, grassTargetFillPct: grassCoverage.aggregateFillPct, grassUnderTargetIslands: grassCoverage.underTargetIslandCount, grassTargetShortfall: grassCoverage.totalShortfall, grassCoverageStatus: grassCoverage.state, perIslandGrass: measuredPerIslandGrass },
+      issues: solIssues, missing: solMissing, notes: solNotes
     },
     {
       id: 'ulf', name: 'Ulf', specialization: 'Física y cimentación', severity: severityOf(ulfIssues, ulfMissing),
@@ -608,7 +633,8 @@ async function main() {
     const confirmedIssues = report.agents.reduce((count, agent) => count + agent.issues.length, 0);
     const incompleteAgents = report.agents.filter(agent => agent.status === 'incomplete').length;
     const physicalRoutePending = report.world.physicalRouteTested !== true || report.world.physicalRouteComplete !== true;
-    report.verdict = report.failures.length || confirmedIssues ? 'issues-found' : incompleteAgents || physicalRoutePending ? 'partial' : 'passed';
+    const grassTargetReviewPending = report.agents.some(agent => agent.status === 'measured-target-review');
+    report.verdict = report.failures.length || confirmedIssues ? 'issues-found' : incompleteAgents || physicalRoutePending || grassTargetReviewPending ? 'partial' : 'passed';
     if (report.pageErrors.length || report.consoleErrors.length) {
       report.verdict = report.verdict === 'passed' ? 'partial' : report.verdict;
     }

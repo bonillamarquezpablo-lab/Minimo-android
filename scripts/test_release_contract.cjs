@@ -11,6 +11,7 @@ const npcCore=fs.readFileSync('scripts/npc-agent-core.js','utf8');
 const npcRuntime=fs.readFileSync('scripts/npc-agent-runtime.js','utf8');
 const dialogueRuntime=fs.readFileSync('scripts/npc-dialogue-runtime.js','utf8');
 const deployWorkflow=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8');
+const smoke=fs.readFileSync('scripts/player-startup-smoke.mjs','utf8');
 
 const expectedVersion=validator.split('EXPECTED_VERSION = "')[1]?.split('"')[0];
 assert.ok(buildSite.includes("window.getGamePerformanceSnapshot=(options={})=>{") &&
@@ -146,6 +147,8 @@ assert.ok(buildSite.includes('weapon_parent_marker') && buildSite.includes('real
   'The equipped club must stay under the moving player model hierarchy rather than a detached world-space anchor.');
 assert.ok(indexHtml.includes('function hideFactionBadge(parts)') && indexHtml.includes('hideFactionBadge(e.parts)') && indexHtml.includes('hideFactionBadge(fallen.parts)'),
   'Faction markers and health overlays must be cleaned when a guard dies or its corpse is retired.');
+assert.ok(validator.includes("return 'trailClearance';") && validator.includes("const obstruction=grassPlacementBlocked(x,z);if(obstruction){rejectionCounts[obstruction]"),
+  'Release validation must preserve the 1.35 m trail clearance while exposing typed grass-placement rejection counters.');
 assert.ok(indexHtml.includes('if(!sameIsland&&!grassStreamPromise)') && indexHtml.includes('if(sameIsland){grassSameIslandSkipCount++;return;}') && indexHtml.includes('grassStreamBuildCount++'),
   'Full-island Quality grass must not rebuild on same-island player movement.');
 const npcDialogueRuntime=fs.readFileSync('scripts/npc-dialogue-runtime.js','utf8');
@@ -183,10 +186,11 @@ assert.ok(validator.includes("brain_script_tags") && validator.includes("cargar 
 assert.ok(buildSite.includes("gameStarted=true;fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;") && buildSite.includes("gameplayAgeSeconds:startupTimeline.gameStartedAt?") && buildSite.includes("gameplaySamples:fpsFrameSampleCount") && buildSite.includes("gameplaySampleWarmup:fpsFrameSampleCount<90"),"Performance sampling must reset at gameplay handoff and expose gameplay sample readiness.");
 assert.match(buildSite,/if game_version != "0\.6\.274"/,"The build must only promote the known 0.6.274 source.");
 assert.match(buildSite,/html = html\.replace\("0\.6\.274", "0\.6\.375"\)/,"The build must promote every visible source version to 0.6.375.");
-assert.ok(buildSite.includes("qualityDprCurrent=qualityDpr") && buildSite.includes("qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)") && buildSite.includes("qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)") && buildSite.includes("physicalPixelCoveragePct") && buildSite.includes("window.__ELSN_RENDER_RESOLUTION=()=>{"),"Quality must retain native panel DPR with no automatic downscale during gameplay.");
+assert.ok(buildSite.includes("qualityDprCurrent=qualityDpr") && buildSite.includes("qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)") && buildSite.includes("qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)") && buildSite.includes("physicalPixelCoveragePct") && buildSite.includes("window.__ELSN_RENDER_RESOLUTION=()=>{"),"Quality must start at native panel DPR and adapt the actual internal render scale only when sustained GPU pressure is detected.");
 const qualityAdaptiveCode=buildSite.split('quality_adaptive_code = r"""')[1]?.split('"""')[0]||"";
-assert.ok(qualityAdaptiveCode.includes("qualityRuntimeAdaptiveActive=false") && qualityAdaptiveCode.includes("const qualityDprAdaptiveFloor=qualityDpr;") && qualityAdaptiveCode.includes("gpu-pressure-native-resolution-preserved") && qualityAdaptiveCode.includes("cpu-bound-native-resolution-preserved") && qualityAdaptiveCode.includes("headroom-recovery"),"Normal gameplay must preserve native resolution and classify CPU/GPU pressure without automatic quality reduction.");
-assert.ok(!qualityAdaptiveCode.includes("qualityDprSlowSamples") && !qualityAdaptiveCode.includes("qualityDprStableSamples"),"The adaptive controller must use bounded rolling frame and CPU windows.");
+assert.ok(qualityAdaptiveCode.includes("qualityRuntimeAdaptiveActive=!isPerformanceMode") && qualityAdaptiveCode.includes("const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.82).toFixed(3))))") && qualityAdaptiveCode.includes("engine.setHardwareScalingLevel(1/bounded)") && qualityAdaptiveCode.includes("gpu-pressure-inferred") && qualityAdaptiveCode.includes("cpu-bound-native-resolution-preserved") && qualityAdaptiveCode.includes("headroom-recovery") && qualityAdaptiveCode.includes("window.__ELSN_ADAPTIVE_RESOLUTION_TEST__=()=>{"),"Quality must adapt the actual internal render scale only under sustained inferred GPU pressure, preserve native scale under CPU pressure, recover headroom and expose a non-invasive test-only acceptance hook.");
+assert.ok(!qualityAdaptiveCode.includes("qualityDprSlowSamples") && !qualityAdaptiveCode.includes("qualityDprStableSamples") && qualityAdaptiveCode.includes("qualityFrameWindow=new Float32Array(120)") && qualityAdaptiveCode.includes("qualityCpuWindow=new Float32Array(120)"),"The adaptive controller must use bounded rolling frame and CPU windows.");
+assert.ok(qualityAdaptiveCode.includes("cpuBound.renderDpr===qualityDpr") && qualityAdaptiveCode.includes("gpuPressure.renderDpr<cpuBound.renderDpr") && qualityAdaptiveCode.includes("headroomRecovery.renderDpr>gpuPressure.renderDpr") && qualityAdaptiveCode.includes("engine.setHardwareScalingLevel(saved.scale)"),"The test-only adaptive acceptance must verify CPU preservation, real GPU scaling, headroom recovery, and restoration of the original engine scale.");
 assert.ok(buildSite.includes("Math.min(deviceDpr,isTouchDevice?(highHeadroomQualityMobile?deviceDpr:1.45):1.65)"),"The high-headroom mobile Quality startup scale must preserve its original full-resolution setting.");
 assert.ok(buildSite.includes("const mirrorSize=isTouchDevice?(isConstrainedMobile?384:640):1024"),"The original mobile water-reflection resolution must be preserved.");
 assert.ok(buildSite.includes("highHeadroomQualityMobile?10:4"),"The original flagship mobile shadow-refresh cadence must be preserved.");
@@ -196,7 +200,7 @@ assert.ok(labSource.includes("BENCHMARK_MS=15000") && labSource.includes("PRESET
 assert.ok(buildSite.includes('legacy_fsr_guard = "if(" + "fsr1" + "Candidate){"') && buildSite.includes('html.replace(legacy_fsr_guard, "if(!fsr1Candidate)'),"The legacy FSR branch must be guarded before scene startup.");
 assert.ok(buildSite.includes('"loaderVersion": BABYLON_VERSION') && buildSite.includes('"defaultBackend": "WebGL2-preferred"'),"The asset manifest must record the exact Babylon/glTF loader pair and validated backend.");
 assert.ok(buildSite.includes("new B.EngineInstrumentation(engine)") && buildSite.includes("new B.SceneInstrumentation(scene)"),"The build must expose Babylon-native profiling only to diagnostics.");
-assert.ok(buildSite.includes("qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)") && buildSite.includes("qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)") && buildSite.includes("window.__ELSN_RENDER_RESOLUTION=()=>{") && buildSite.includes("physicalPixelCoveragePct") && buildSite.includes("window.__ELSN_ADAPTIVE_RESOLUTION__"),"The Quality profile must expose fixed native render scale and physical-pixel coverage.");
+assert.ok(buildSite.includes("qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)") && buildSite.includes("qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)") && buildSite.includes("window.__ELSN_RENDER_RESOLUTION=()=>{") && buildSite.includes("physicalPixelCoveragePct") && buildSite.includes("window.__ELSN_ADAPTIVE_RESOLUTION__"),"The Quality profile must expose adaptive native render scale, its live state and physical-pixel coverage.");
 assert.match(buildSite,/BABYLON_VERSION = "9\.35\.0"/,"The packaged engine must include the DynamicTexture null-update fix.");
 assert.ok(buildSite.includes('f"https://cdn.babylonjs.com/v{BABYLON_VERSION}/babylon.js"'),"The engine URL must use the pinned Babylon version.");
 assert.ok(buildSite.includes('f"https://cdn.babylonjs.com/v{BABYLON_VERSION}/loaders/babylonjs.loaders.min.js"'),"The glTF loader must match the engine version.");
@@ -257,7 +261,11 @@ assert.ok(sessionRecorder.includes('meshSelectionDynamicFilterCulledPeak: number
 const sessionIdleTest=fs.readFileSync('scripts/test_session_recorder_idle_contract.cjs','utf8');
 assert.ok(sessionRecorder.includes('elsn-game-session-recovery-v1') && sessionRecorder.includes('writeRecoverySnapshot(current)'),"Mobile sessions must have a synchronous emergency report before asynchronous pagehide persistence.");
 assert.ok(buildSite.includes('scripts/game-session-recorder.js') && buildSite.includes('session_recorder_tag'),"The release builder must package and inject the local session recorder.");
-assert.ok(serviceWorker.includes("./scripts/game-session-recorder.js"),"The installed game must cache the session recorder offline.");
+assert.ok(buildSite.includes('game-session-recorder.js?v=0.6.375-session-audit1') &&
+  smoke.includes('./scripts/game-session-recorder.js?v=0.6.375-session-audit1'),
+  "The session recorder must use a versioned URL so existing cache-first Service Workers fetch the repaired recorder and retain it for offline use.");
+assert.ok(serviceWorker.includes("./scripts/game-session-recorder.js"),"The installed game must route the session recorder through the cache-first shell handler.");
+assert.ok(smoke.includes("./scripts/game-session-recorder.js?v=0.6.375-session-audit1"),"The offline smoke must verify the versioned session recorder URL after the first online fetch.");
 assert.ok(npcRuntime.includes("function isInspectorCenterPath()") && npcRuntime.includes("Core.SPECIALISTS.map"),"The specialist runtime must execute only in Inspector Center with virtual specialist identities.");
 assert.ok(!npcRuntime.includes("context.getCivilianRoster") && !npcRuntime.includes("npc.aiAgent"),"The game runtime must not attach specialist metadata to civilian actors.");
 assert.ok(sessionRecorder.includes("elsn-game-session-reports") && sessionRecorder.includes("MAX_SAMPLES_PER_SESSION = 1440"),"Session reports must be stored locally with bounded samples.");
@@ -271,7 +279,7 @@ assert.ok(sessionRecorder.includes("buildSessionSummary") && sessionRecorder.inc
 assert.ok(sessionRecorder.includes("queueIdleSample") && sessionRecorder.includes("requestIdleCallback") && sessionRecorder.includes("longtask"),"Telemetry must defer heavy reads until idle and capture browser long tasks.");
 assert.ok(sessionRecorder.includes("drawCallsObservedDelta") && sessionRecorder.includes("semantics-unverified") && sessionRecorder.includes("diagnosticsReadMs") && sessionRecorder.includes("longTaskObserverSupported") && sessionRecorder.includes("recordPerformanceAnomaly") && sessionRecorder.includes("runtimeErrors") && sessionIdleTest.includes("session recorder idle-performance contract"),"Reports must capture anomaly windows and runtime/resource failures while preserving telemetry safeguards.");
 assert.ok(sessionRecorder.includes("captureFinalWorldInspection") && sessionRecorder.includes("terrainObjects") && sessionRecorder.includes("__ELSN_CAPTURE_SESSION_WORLD_INSPECTION__"),"The detailed terrain-object audit and coordinates must remain available through an explicit Inspector action.");
-assert.ok(sessionRecorder.includes("Math.min(3000") && sessionRecorder.includes("Math.min(250") && sessionRecorder.includes("mode: \"on-demand-only\""),"The manual world audit must be bounded and must not run automatically at match end.");
+assert.ok(sessionRecorder.includes("Math.min(3000") && sessionRecorder.includes("Math.min(250") && sessionRecorder.includes("automatic-post-session-idle") && sessionRecorder.includes("maxMeshes: 900, maxActors: 80") && sessionRecorder.includes("mode: \"on-demand-only\""),"Normal match end must capture a bounded scene audit during idle finalization while pagehide keeps its unload-safe compact recovery path.");
 assert.ok(sessionRecorder.includes("reportingImpact") && sessionRecorder.includes("framePacing") && sessionRecorder.includes("perFrameHooks: 0"),"The saved report must describe frame-budget compliance and prove that the recorder has no per-frame sampling hook.");
 const inspectorReports=fs.readFileSync('inspector/npc-agents.js','utf8');
 assert.ok(inspectorReports.includes("Ver informe técnico y coordenadas"),"Inspector Center must expose the saved report and terrain-coordinate evidence.");
@@ -287,7 +295,7 @@ assert.ok(unifiedRecorder.includes('largestVisibleMeshes') && unifiedRecorder.in
 assert.ok(unifiedRecorder.includes('compactActors') && unifiedRecorder.includes('pendingCount: number(textures.pendingCount)'),"Completed match reports must retain compact NPC, animation and texture-readiness evidence.");
 assert.ok(unifiedInspector.includes('function renderWorldEvidence(world)') && unifiedInspector.includes('function renderCorrelations(report, values)'),"The unified report must explain world geometry and cross-correlate performance evidence.");
 assert.ok(unifiedInspector.includes('function reportComparison(current, previous)') && unifiedInspector.includes('reports[1]||null'),"The unified report must compare the latest session with the previous saved session.");
-assert.ok(unifiedInspectorHtml.includes('unified-workbench.css?v=8') && unifiedInspectorHtml.includes('unified-workbench.js?v=13'),"The Inspector Center must load the updated integrated workbench assets.");
+assert.ok(unifiedInspectorHtml.includes('unified-workbench.css?v=8') && unifiedInspectorHtml.includes('unified-workbench.js?v=15'),"The Inspector Center must load the updated integrated workbench assets.");
 assert.ok(unifiedInspectorCss.includes('.wb-evidence-list') && unifiedInspectorCss.includes('.wb-evidence-row'),"World evidence and session comparisons must use readable compact layouts.");
 
 const npcCoreWithIntelligence=fs.readFileSync('scripts/npc-agent-core.js','utf8');
@@ -301,7 +309,7 @@ assert.ok(unifiedInspector.includes('La patrulla utilizó') || npcCoreWithIntell
 assert.ok(unifiedInspector.includes('function buildSpecialistIntelligence(report, rememberResults, historicalReports)') && unifiedInspector.includes('api.remember'),"Session diagnoses must be connected to persistent specialist memory.");
 assert.ok(unifiedInspector.includes('renderSpecialistIntelligence(intelligence)') && unifiedInspector.includes('wbSpecialistCards'),"The unified session report must show the four specialists in a plain-language panel.");
 assert.ok(npcCoreWithIntelligence.includes('automaticWorldChanges: false') && npcCoreWithIntelligence.includes('automaticCodeChanges: false'),"Local autonomy must remain read-only until a repair is explicitly approved.");
-assert.ok(unifiedInspectorHtml.includes('unified-workbench.css?v=8') && unifiedInspectorHtml.includes('unified-workbench.js?v=13'),"The specialist report must load the current uncached workbench assets.");
+assert.ok(unifiedInspectorHtml.includes('unified-workbench.css?v=8') && unifiedInspectorHtml.includes('unified-workbench.js?v=15'),"The specialist report must load the current uncached workbench assets.");
 assert.ok(unifiedInspectorCss.includes('.wb-specialist-grid') && unifiedInspectorCss.includes('.wb-specialist-location'),"Specialist findings and measured world coordinates must be readable on mobile.");
 
 new (require('node:vm').Script)(unifiedInspector,{filename:'inspector/unified-workbench.js'});

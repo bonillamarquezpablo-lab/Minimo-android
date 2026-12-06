@@ -15,15 +15,15 @@ These are logical Inspector identities in this stage. Physical navigation and ob
 
 ## Session reports
 
-The game writes a small local report while a real top-level player session is active. Embedded Inspector diagnostic runs are excluded. Reports are stored in IndexedDB database \`elsn-game-session-reports\`, independently from game saves. Sampling is bounded to one reading every 10 seconds, 360 samples per session, and 20 retained sessions. The payload contains the game build, timing/FPS measurements where available, selected CPU/GPU/scene metrics, optional player coordinates if exposed by the health API, and compact water-debug measurements.
+The game writes a small local report while a real top-level player session is active. Embedded Inspector diagnostic runs are excluded. Reports are stored in IndexedDB database \`elsn-game-session-reports\`, independently from game saves. Sampling is bounded to one reading every 5 seconds, up to 1,440 samples per session, and 20 retained sessions. On normal game stop, a bounded scene inspection (up to 900 meshes and 80 actors) is captured during post-session idle finalization and attached to the JSON report. The inspection is explicitly marked captured, failed, or unavailable, includes its duration and limits, and does not run during pagehide; the compact recovery snapshot remains the unload-safe path. The payload contains the game build, timing/FPS measurements where available, selected CPU/GPU/scene metrics, optional player coordinates if exposed by the health API, and compact water-debug measurements.
 
-The recorder does not create meshes, characters or physics objects. It does not run a continuous profiler. The Inspector Center reads the same-origin report database and imports report summaries into the specialists' shared memory.
+The recorder does not create meshes, characters or physics objects. It does not run a per-frame profiler; it samples bounded telemetry windows and performs one bounded scene audit after a normal session stop. The Inspector Center reads the same-origin report database and imports report summaries into the specialists' shared memory.
 
 ## Local specialist intelligence
 
 Eira currently applies a conservative evidence rule to the saved performance windows. A single session can only produce a probable observation; a repeated finding requires independent sessions and enough valid samples. Missing target FPS or p95 values remain unavailable rather than being treated as zero.
 
-Sól records the presence of water diagnostics without declaring a defect until a validated threshold exists. Ulf remains pending until physical navigation and collision tests are implemented. Týr remains pending until synchronized visual evidence is available. No diagnosis is silently promoted to a confirmed root cause.
+Sól records the presence of water diagnostics without declaring a defect until a validated threshold exists. Ulf can analyze the captured terrain, structure and collision inventory, but physical navigation and obstacle-avoidance tests remain separate work. Týr can analyze texture readiness and shadow counters, but synchronized visual comparison remains separate work. No diagnosis is silently promoted to a confirmed root cause.
 
 The shared memory stores events, task outbox items and the external cursor in IndexedDB database \`elsn-npc-shared-memory\`. Its event history is bounded to 500 entries. Tabs on the same origin exchange new records through BroadcastChannel.
 

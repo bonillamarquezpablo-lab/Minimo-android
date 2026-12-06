@@ -145,7 +145,7 @@
           <div class="wb-report-columns">
             <section class="wb-report-card" id="wbReportWorld">
               <div class="wb-card-eyebrow">EVIDENCIA DEL MUNDO 3D</div><h3>Geometría, físicas y objetos</h3>
-              <p>El inventario de la escena se incorporará al informe final cuando la partida termine normalmente.</p>
+              <p>Al terminar normalmente, el informe incorpora una inspección acotada del mundo. Si la página se interrumpe, se conserva la recuperación ligera y se indica que el inventario final no pudo capturarse.</p>
             </section>
             <section class="wb-report-card" id="wbReportComparison">
               <div class="wb-card-eyebrow">EVOLUCIÓN ENTRE PARTIDAS</div><h3>Comparación con la sesión anterior</h3>
@@ -425,8 +425,17 @@
       host.innerHTML = '<div class="wb-card-eyebrow">EVIDENCIA DEL MUNDO 3D</div><h3>Inspección final no disponible</h3><p>La partida no guardó una captura final del mundo. No se puede concluir que las mallas, objetos o colisiones estén correctos.</p>';
       return;
     }
-    if (world.error) {
-      host.innerHTML = '<div class="wb-card-eyebrow">EVIDENCIA DEL MUNDO 3D</div><h3>No se pudo capturar la escena</h3><p>'+esc(world.error)+'</p>';
+    const captureDuration = finite(world.captureDurationMs);
+    const modeLabel = world.mode === "automatic-post-session-idle"
+      ? "Inspección automática al finalizar"
+      : world.mode === "on-demand-only" ? "Inspección bajo demanda" : (world.mode || "Modo no indicado");
+    const statusLabel = world.status === "captured" ? "Captura realizada"
+      : world.status === "failed" ? "Captura fallida"
+      : world.status === "unavailable" ? "No disponible" : "Estado no registrado";
+    if (world.error || world.status === "failed" || world.status === "unavailable") {
+      const detail = world.error || world.reason || "La inspección no devolvió un inventario utilizable.";
+      host.innerHTML = '<div class="wb-card-eyebrow">EVIDENCIA DEL MUNDO 3D</div><h3>'+esc(statusLabel)+'</h3>'+
+        '<p>'+esc(modeLabel)+' · duración '+esc(fmtMs(captureDuration))+'</p><p>'+esc(detail)+'</p>';
       return;
     }
     const meshes = world.meshes || {};
@@ -442,27 +451,42 @@
     const largest = Array.isArray(meshes.largestVisibleMeshes) ? meshes.largestVisibleMeshes.slice(0,5) : [];
     const actorGroups = Object.entries(world.actors || {}).filter(([,group])=>group && typeof group==="object");
     const actorTotal = actorGroups.reduce((sum,[,group])=>sum+(finite(group.count)??(group.returned?.length||0)),0);
+    const actorTruncated = actorGroups.reduce((sum,[,group])=>sum+(finite(group.truncated)??0),0);
     const texturePending = finite(textures.pendingCount);
+    const meshPartial = (finite(meshes.truncated) || 0) > 0 ||
+      !!(world.dataQuality && world.dataQuality.fullMeshInventory === false);
+    const terrainStatus = terrain.complete === true ? "Auditoría completa"
+      : terrain.complete === false ? "Auditoría parcial" : "Sin estado";
+    const limitText = world.limits
+      ? " · límites "+fmt(world.limits.maxMeshes,0)+" mallas / "+fmt(world.limits.maxActors,0)+" actores" : "";
     const rows = [
-      ["Mallas inventariadas",fmt(meshes.count,0)+(meshes.truncated>0?" · inventario parcial":"")],
+      ["Estado de captura",statusLabel],
+      ["Modo de inspección",modeLabel],
+      ["Duración de la captura",fmtMs(captureDuration)],
+      ["Mallas inventariadas",fmt(meshes.count,0)+(meshPartial?" · inventario parcial":"")],
+      ["Cobertura del inventario",meshPartial?"Parcial o truncada":meshes.included===true?"Inventario incluido":"No confirmada"],
+      ["Auditoría del terreno",terrainStatus],
       ["Objetos enterrados",fmt(buried,0)],
       ["Objetos que penetran el terreno",fmt(penetrating,0)],
       ["Transformaciones inválidas",fmt(invalidTransforms,0)],
       ["Colisionadores con posición inválida",fmt(invalidColliders,0)],
       ["Estructuras inseguras visibles",fmt(unsafeVisible,0)],
       ["Texturas pendientes",texturePending===null?"Sin medir":fmt(texturePending,0)],
-      ["Actores registrados",fmt(actorTotal,0)]
+      ["Actores registrados",fmt(actorTotal,0)],
+      ["Actores no incluidos por límite",fmt(actorTruncated,0)]
     ];
     const rowHtml=rows.map(([label,value])=>'<div class="wb-evidence-row"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>').join("");
     const largestHtml=largest.length?'<div class="wb-evidence-subtitle">Mallas visibles con más vértices (no implica que estén defectuosas)</div>'+largest.map(item=>'<div class="wb-evidence-row"><span>'+esc(item.name||"Malla sin nombre")+' · '+esc(item.material||"sin material")+'</span><strong>'+esc(fmt(item.vertices,0))+' vértices</strong></div>').join(""):'<p>No hay inventario de mallas detallado en este informe.</p>';
-    const caveat = world.dataQuality && world.dataQuality.fullMeshInventory===false
-      ? "El inventario de mallas está truncado o incompleto; los recuentos no representan toda la escena."
-      : "Lectura de solo inspección: no mueve, oculta ni elimina objetos.";
+    const caveats = [];
+    if (meshPartial) caveats.push("El inventario de mallas es parcial o está truncado; sus recuentos no representan toda la escena.");
+    if (terrain.complete === false) caveats.push("La auditoría de objetos del terreno no se completó.");
+    if (actorTruncated > 0) caveats.push("El límite de actores dejó "+actorTruncated+" entradas fuera del detalle.");
+    if (!caveats.length) caveats.push("Lectura de solo inspección: no mueve, oculta ni elimina objetos.");
     host.innerHTML='<div class="wb-card-eyebrow">EVIDENCIA DEL MUNDO 3D · '+esc(world.source||"Babylon.js")+'</div><h3>Geometría, físicas y objetos</h3>'+
+      '<p>'+esc(modeLabel+limitText)+'</p>'+
       '<div class="wb-evidence-list">'+rowHtml+'</div>'+largestHtml+
-      '<p>'+esc(caveat)+'</p>';
+      '<p>'+esc(caveats.join(" "))+'</p>';
   }
-
   function reportComparison(current, previous) {
     const host=$("wbReportComparison");
     if(!host)return;
@@ -967,7 +991,8 @@
     const vertexMax = vertices.length ? Math.max(...vertices) : null;
     const shadowMax = shadows.length ? Math.max(...shadows) : null;
     const waterMax = water.length ? Math.max(...water) : null;
-    const noWorldSnapshot = !report.finalWorldInspection || report.finalWorldInspection.mode === "on-demand-only";
+    const worldInspection = report.finalWorldInspection || null;
+    const noWorldSnapshot = !worldInspection || worldInspection.mode === "on-demand-only" || ["failed","unavailable"].includes(worldInspection.status);
     const reportingImpact = summary.reportingImpact || {};
     const framePacing = summary.framePacing || {};
     const noGpu = gpuValues.length===0 || !gpuProfiler;
@@ -1015,6 +1040,7 @@
     }
     if(runtimeErrors>0)quickLines.push(fmt(runtimeErrors,0)+" errores registrados.");
     if(reportingImpact.captureMode)quickLines.push("Grabador: "+reportingImpact.captureMode+" · lectura P95 "+fmtMs(reportingImpact.sampleReadP95Ms)+" · "+fmt(reportingImpact.timeoutFallbackSamples,0)+" muestras forzadas por timeout · snapshot P95 "+fmtMs(reportingImpact.healthSnapshotReadP95Ms)+" · "+fmt(reportingImpact.idleBudgetSkips,0)+" ventanas cortas omitidas.");
+    if(worldInspection)quickLines.push("Inspección del mundo: "+(worldInspection.status==="captured"?"capturada":worldInspection.status==="failed"?"fallida":worldInspection.status==="unavailable"?"no disponible":"estado no registrado")+" · "+(worldInspection.mode==="automatic-post-session-idle"?"automática al finalizar":worldInspection.mode||"modo no indicado")+" · duración "+fmtMs(worldInspection.captureDurationMs)+".");
     if(anomalies.length>0)quickLines.push(fmt(anomalies.length,0)+" avisos de rendimiento.");
     const loaf=summary.longAnimationFrameDiagnostics||{};
     if(loaf.supported)quickLines.push("Long Animation Frames: "+fmt(loaf.count,0)+" · máximo "+fmtMs(loaf.maximumDurationMs)+" · bloqueo acumulado "+fmtMs(loaf.totalBlockingDurationMs)+(loaf.scripts&&loaf.scripts.length?" · principal script: "+loaf.scripts[0].source:"")+".");
@@ -1028,7 +1054,7 @@
       preStartTasks.length ? reportFinding("critical","Separar el bloqueo de arranque","Antes de empezar a medir hubo "+preStartTasks.length+" tareas largas que suman "+fmt(preStartDuration,0)+" ms; la mayor duró "+fmt(preStartMax,0)+" ms. Auditar carga inicial, texturas, GLB y compilación de shaders.") : "",
       grassGrowth!==null ? reportFinding("warning","Revisar la creación de hierba y vegetación","Las instancias registradas pasaron de "+fmt(grassMin,0)+" a "+fmt(grassMax,0)+" (+"+fmt(grassGrowth,0)+"%). Comprobar generación repetida por zonas y liberación de lotes; el aumento no demuestra por sí solo duplicados.") : "",
       renderCpu!==null||worldCpu!==null ? reportFinding("warning","Perfilar la preparación del fotograma en CPU","Medianas: preparación de render "+fmtMs(renderCpu)+" y actualización del mundo "+fmtMs(worldCpu)+". Separar lógica, selección de mallas, sombras y preparación de render.") : "",
-      noWorldSnapshot ? reportFinding("info","Inventario de escena bajo demanda","El informe no realiza un barrido de todas las mallas al terminar la partida. La inspección detallada queda reservada para una acción manual en el Inspector, evitando un pico de CPU al cerrar.") : "",
+      noWorldSnapshot ? reportFinding("warning","La inspección automática del mundo no quedó disponible",worldInspection && worldInspection.reason ? worldInspection.reason : "Esta partida no contiene una captura final utilizable. Revisa la API de inspección y conserva una inspección manual para investigar el problema.") : "",
       report.status==="interrupted" ? reportFinding("warning","Repetir una sesión completa","El informe terminó interrumpido y su cobertura es "+(coverageRate===null?"desconocida":fmt(coverageRate*100,1)+"%")+". Para comparar optimizaciones, completar la misma ruta y no cambiar de aplicación.") : ""
     ].filter(Boolean).join("") || '<p>No hay una acción urgente derivada de estos datos.</p>';
     const findings = [
@@ -1047,7 +1073,7 @@
         fmtMs(reportingImpact.sampleReadMedianMs)+" / "+fmtMs(reportingImpact.sampleReadP95Ms)+" / "+
         fmtMs(reportingImpact.sampleReadMaximumMs)+". Snapshot de salud P95: "+fmtMs(reportingImpact.healthSnapshotReadP95Ms)+"; sensores de subsistema P95: "+fmtMs(reportingImpact.subsystemSnapshotReadP95Ms)+". Muestras por timeout: "+fmt(reportingImpact.timeoutFallbackSamples,0)+". Tiempo total leyendo diagnósticos: "+
         fmtMs(reportingImpact.totalSampleReadMs)+"; ventanas cortas omitidas: "+
-        fmt(reportingImpact.idleBudgetSkips,0)+". El grabador no instala callbacks por fotograma.")
+        fmt(reportingImpact.idleBudgetSkips,0)+". Inspección final del mundo: "+fmtMs(reportingImpact.worldInspectionCaptureMs)+". El grabador no instala callbacks por fotograma.")
     ].join("");
     $("wbReportFindings").innerHTML = findings;
     renderPerformanceDiagnosis(report,summary);

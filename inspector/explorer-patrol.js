@@ -18,6 +18,9 @@
     maxShoreStepMeters: ['Separación vertical terreno/agua (diagnóstico)', ' m', 3],
     grassInstances: ['Matas/instancias de hierba', '', 0],
     grassBatches: ['Lotes de hierba', '', 0],
+    grassTargetFillPct: ['Objetivo de colocación alcanzado', '%', 1],
+    grassUnderTargetIslands: ['Islas por debajo del objetivo', '', 0],
+    grassTargetShortfall: ['Matas pendientes frente al objetivo', '', 0],
     drawCalls: ['Draw calls', '', 0],
     worldUpdateMs: ['Actualización del mundo (CI)', ' ms', 2],
     renderCpuMs: ['Preparación del render (CI)', ' ms', 2],
@@ -31,6 +34,25 @@
     if (severity === 'warning') return 'Aviso';
     if (severity === 'ok') return 'Comprobado';
     return 'Datos incompletos';
+  }
+  function grassCoverageHtml(agent) {
+    const rows = Array.isArray(agent.readings?.perIslandGrass) ? agent.readings.perIslandGrass : [];
+    if (!rows.length) return '';
+    return '<details class="patrol-pending"><summary>Detalle de hierba por isla (' + rows.length + ')</summary><ul>' +
+      rows.map(row => {
+        const name = esc(row.name || ('Isla ' + (Number(row.islandIndex) + 1)));
+        const coverage = fmt(row.fillPct, 1, '%');
+        const placed = fmt(row.instances, 0);
+        const target = fmt(row.target, 0);
+        const shortfall = row.shortfall > 0 ? ' · faltan ' + fmt(row.shortfall, 0) : '';
+        const grid = row.gridPct == null ? '' : ' · ocupación de celdas ' + fmt(row.gridPct, 1, '%');
+        const labels = {safeRadius:'fuera del radio útil',shorelineMargin:'margen de costa',elevationRange:'altura fuera de rango',shorelineSample:'muestra de borde/costa',terrainSlope:'pendiente del terreno',deformedSlope:'pendiente deformada',occupiedCell:'celda ya ocupada',minSpacing:'separación mínima',treeClearance:'margen de árbol',rockClearance:'margen de roca',worldColliderClearance:'colisión del mundo',trailClearance:'camino',settlementClearance:'asentamiento',outsideCandidateCircle:'fuera del círculo de muestreo'};
+        const causes = Object.entries(row.placementDiagnostics?.rejectionCounts || {})
+          .filter(([, count]) => Number(count) > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
+        const causeText = causes.length ? ' · rechazos: ' + causes.map(([key, count]) => (labels[key] || key) + ' ' + fmt(count, 0)).join(', ') : '';
+        const attempts = row.placementDiagnostics?.attemptLimitReached ? ' · límite de intentos alcanzado' : '';
+        return '<li><strong>' + name + '</strong>: ' + placed + ' / ' + target + ' matas (' + coverage + ')' + shortfall + grid + causeText + attempts + '</li>';
+      }).join('') + '</ul></details>';
   }
   function readingsHtml(agent) {
     const rows = Object.entries(agent.readings || {}).filter(([key, value]) =>
@@ -62,7 +84,7 @@
       '<div class="patrol-agent-head"><div><span class="patrol-agent-name">' + esc(agent.name) + '</span><span class="patrol-agent-role">' + esc(agent.specialization || '') + '</span></div>' +
       '<span class="patrol-severity ' + esc(state) + '">' + esc(severityLabel(state)) + '</span></div>' +
       '<p class="patrol-agent-summary">' + esc(agent.summary || '') + '</p>' +
-      readingsHtml(agent) + issueHtml + notesHtml + missingHtml + '</article>';
+      readingsHtml(agent) + grassCoverageHtml(agent) + issueHtml + notesHtml + missingHtml + '</article>';
   }
   function render(report) {
     const status = report.verdict || 'unknown';

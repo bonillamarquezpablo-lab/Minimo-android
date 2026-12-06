@@ -1552,6 +1552,8 @@ async function main() {
               renderWidth: runtime.renderWidth ?? null,
               renderHeight: runtime.renderHeight ?? null,
               renderDpr: runtime.renderDpr ?? null,
+              renderResolution: window.__ELSN_RENDER_RESOLUTION?.() ?? null,
+              adaptiveResolution: window.__ELSN_ADAPTIVE_RESOLUTION__?.() ?? null,
               waterUpdateMs: runtime.waterUpdateMs ?? null,
               waterNormalMs: runtime.waterNormalMs ?? null,
               waterReflectionMeshes: runtime.waterReflectionMeshes ?? null,
@@ -1623,6 +1625,14 @@ async function main() {
         const mid = Math.floor(values.length / 2);
         return Number((values.length % 2 ? values[mid] : (values[mid-1]+values[mid])/2).toFixed(3));
       };
+      let adaptiveResolutionAcceptance = { available: false, passed: false, reason: 'adaptive-test-hook-unavailable' };
+      try {
+        if (typeof window.__ELSN_ADAPTIVE_RESOLUTION_TEST__ === 'function') {
+          adaptiveResolutionAcceptance = window.__ELSN_ADAPTIVE_RESOLUTION_TEST__();
+        }
+      } catch (error) {
+        adaptiveResolutionAcceptance = { available: true, passed: false, error: String(error?.stack || error) };
+      }
       const durationMs = performance.now() - start;
       return {
         durationMs: Number(durationMs.toFixed(1)),
@@ -1638,6 +1648,7 @@ async function main() {
         maxFrameMs: Number(maxFrameMs.toFixed(2)),
         runtimeSampleCount: runtimeSamples.length,
         runtimeSamples,
+        adaptiveResolutionAcceptance,
         sampleErrors,
         runtimeStageMedians: {
           worldUpdateMs: median(sample => sample.cpu.worldUpdateMs),
@@ -1657,6 +1668,12 @@ async function main() {
       };
     });
     manifest.performanceFirst20s = perf20s;
+    assert.equal(perf20s.adaptiveResolutionAcceptance?.available, true,
+      'El perfil Calidad no expuso la prueba de resolución interna adaptativa.');
+    assert.equal(perf20s.adaptiveResolutionAcceptance?.passed, true,
+      'La resolución adaptativa no conservó la escala bajo presión CPU, no bajó escala ante presión GPU, no recuperó margen o alteró recursos gráficos: ' + JSON.stringify(perf20s.adaptiveResolutionAcceptance));
+    assert.equal(perf20s.adaptiveResolutionAcceptance?.restored, true,
+      'La prueba sintética no restauró la resolución original al terminar.');
     // Software rendering is useful for functional regression, but it is not a valid
     // proxy for Adreno/desktop GPU performance. Preserve raw timings without reporting
     // them as handset FPS acceptance.
@@ -1759,6 +1776,75 @@ async function main() {
     manifest.postEntryErrors = finalErrors;
     assert.deepEqual(finalErrors, { consoleErrors: 0, runtimeErrors: 0, unhandledRejections: 0 },
       'Se detectaron errores durante los primeros 20 segundos de partida.');
+
+    // End the measured session through the same game-running state transition watched by the
+    // production recorder. Verify that the post-session idle audit reaches IndexedDB as JSON.
+    const recorderBeforeStop = await page.evaluate(() => window.__ELSN_SESSION_RECORDER_STATUS__ || null);
+    manifest.sessionRecorderBeforeStop = recorderBeforeStop;
+    assert.ok(recorderBeforeStop && recorderBeforeStop.active === true && recorderBeforeStop.sessionId,
+      'El registrador de partidas no está activo al terminar la sesión: ' + JSON.stringify(recorderBeforeStop));
+    await page.evaluate(() => {
+      if (!document.body.classList.contains('game-running')) throw new Error('La partida ya no estaba activa al solicitar el cierre de prueba.');
+      document.body.classList.remove('game-running');
+    });
+    await page.waitForFunction(() => {
+      const status = window.__ELSN_SESSION_RECORDER_STATUS__;
+      return !!status && status.active === false && status.finalizing === false &&
+        status.status === 'completed' && !!status.sessionId;
+    }, undefined, { timeout: 60000, polling: 100 });
+    const savedSessionReport = await page.evaluate(async sessionId => {
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open('elsn-game-session-reports', 1);
+        request.onupgradeneeded = () => {
+          if (!request.result.objectStoreNames.contains('sessions'))
+            request.result.createObjectStore('sessions', { keyPath: 'sessionId' });
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error('No se pudo abrir la base de informes de partidas.'));
+      });
+      try {
+        return await new Promise((resolve, reject) => {
+          const transaction = db.transaction('sessions', 'readonly');
+          const request = transaction.objectStore('sessions').get(sessionId);
+          request.onsuccess = () => resolve(request.result || null);
+          request.onerror = () => reject(request.error || new Error('No se pudo leer el informe final de la partida.'));
+        });
+      } finally {
+        db.close();
+      }
+    }, recorderBeforeStop.sessionId);
+    assert.ok(savedSessionReport, 'El informe final no aparece en IndexedDB después del cierre normal.');
+    assert.equal(savedSessionReport.status, 'completed', 'El informe guardado no terminó en estado completed.');
+    assert.equal(savedSessionReport.finalWorldInspection?.status, 'captured',
+      'La inspección automática del mundo no llegó al informe: ' + JSON.stringify(savedSessionReport.finalWorldInspection));
+    assert.equal(savedSessionReport.finalWorldInspection?.mode, 'automatic-post-session-idle');
+    assert.equal(savedSessionReport.finalWorldInspection?.limits?.maxMeshes, 900);
+    assert.equal(savedSessionReport.finalWorldInspection?.limits?.maxActors, 80);
+    assert.equal(savedSessionReport.recorder?.automaticWorldInspection, true);
+    assert.ok(Number.isFinite(savedSessionReport.recorder?.worldInspectionCaptureMs) &&
+      savedSessionReport.recorder.worldInspectionCaptureMs >= 0,
+      'El informe no registra el coste de la inspección automática.');
+    assert.equal(savedSessionReport.summary?.reportingImpact?.worldInspectionCaptureMs,
+      savedSessionReport.recorder.worldInspectionCaptureMs,
+      'El resumen y el detalle del registrador deben coincidir en el coste de la inspección.');
+    assert.ok(savedSessionReport.finalWorldInspection.meshes &&
+      Number.isFinite(savedSessionReport.finalWorldInspection.meshes.count),
+      'El informe no contiene el inventario real de mallas capturado al finalizar.');
+    await fs.promises.writeFile(
+      path.join(OUT, 'session-report-after-normal-close.json'),
+      JSON.stringify(savedSessionReport, null, 2)
+    );
+    manifest.sessionReportAcceptance = {
+      sessionId: savedSessionReport.sessionId,
+      gameBuild: savedSessionReport.gameBuild,
+      status: savedSessionReport.status,
+      sampleCount: savedSessionReport.samples?.length || 0,
+      inspectionMode: savedSessionReport.finalWorldInspection.mode,
+      inspectionStatus: savedSessionReport.finalWorldInspection.status,
+      inspectionCaptureMs: savedSessionReport.recorder.worldInspectionCaptureMs,
+      meshCount: savedSessionReport.finalWorldInspection.meshes.count,
+      terrainAuditComplete: savedSessionReport.finalWorldInspection.terrainObjects?.complete ?? null
+    };
     if (process.env.PLAYER_TEST_SKIP_WARM_RESTART === '1') {
       // The dedicated HTTPS runtime-acceptance workflow owns warm and offline restart.
       // Keep this run focused on a cold first boot and the first gameplay interval;
@@ -1930,7 +2016,7 @@ async function main() {
           './assets/vendor/babylon.js',
           './assets/vendor/babylonjs.loaders.min.js',
           './assets/vendor/meshopt_decoder.js',
-          './scripts/game-session-recorder.js'
+          './scripts/game-session-recorder.js?v=0.6.375-session-audit1'
         ];
         if (assetProbe) requiredRequests.push(assetProbe);
         const requests = await Promise.all(requiredRequests.map(async relativePath => {
