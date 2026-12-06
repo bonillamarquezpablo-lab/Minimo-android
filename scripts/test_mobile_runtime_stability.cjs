@@ -98,6 +98,10 @@ assert.ok(builder.includes("playerGroundNormalSampling:window.__ELSN_PLAYER_GROU
   validator.includes('"playerGroundNormalSampling:window.__ELSN_PLAYER_GROUND_NORMAL_DIAGNOSTICS__"'),
   'The runtime report must expose the bounded ground-normal sampler counters without running a diagnostic scan every frame.');
 assert.ok(builder.includes('qualityGrassDensity'), 'The release must keep its full-density Quality grass field.');
+assert.ok(builder.includes('grass_center_marker') && builder.includes('requestedCenterX=Number.isFinite(focusX)?focusX:island.x') && builder.includes('maximumCenterOffset=Math.max(0,safeLandRadius-radius-1.0)'), 'The initial grass patch must be clamped to the safe island disk so the requested target is geometrically achievable.');
+assert.ok(builder.includes("const qualityRuntimeAdaptiveActive=true;") && builder.includes("qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.0:1.15,qualityDpr*(isTouchDevice?.58:.72)))"), 'Quality mode must enable adaptive internal resolution on mobile hardware.');
+assert.ok(builder.includes("if(elapsedSinceEntry<30000){") && builder.includes("policy:'time-only-grace-period; no FPS/fauna/spatial dependency'") && !builder.includes("if(elapsedSinceEntry<30000||!frameBudgetReady||!spatialReady||!faunaReady)"), 'Deferred NPC GLB upgrades must not wait on their own performance, fauna or spatial-index prerequisites.');
+assert.ok(builder.includes('lastSliceCpuMs:Number(beachWorkLastSliceMs.toFixed(3))') && builder.includes('maxSliceCpuMs:Number(beachWorkMaxSliceMs.toFixed(3))') && builder.includes('progressPct:'), 'Coastal diagnostics must separate per-slice CPU cost from cumulative work and report progress.');
 assert.ok(builder.includes('grassRandomState=0x6d2b79f5') &&
   builder.includes('const grassRandom=()=>{') &&
   builder.includes('const grassRand=(min,max)=>min+grassRandom()*(max-min);') &&
