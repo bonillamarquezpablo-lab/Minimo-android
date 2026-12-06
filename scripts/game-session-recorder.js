@@ -1832,6 +1832,7 @@
       finalizationBuildMs: number(recorder.finalizationBuildMs),
       skippedFinalizeWindows: number(recorder.skippedFinalizeWindows),
       automaticWorldInspection: recorder.automaticWorldInspection === true,
+      worldInspectionCaptureMs: number(recorder.worldInspectionCaptureMs),
       perFrameHooks: number(recorder.perFrameHooks) || 0,
       interpretation: "El grabador no instala un callback por frame. Prefiere ventanas ociosas, pero el timeout de requestIdleCallback fuerza una lectura acotada para impedir que el diagnóstico se quede sin muestras durante carga continua. Las lecturas ligeras del estado del motor se separan de los sensores de subsistema para auditar el coste del propio informe."
     };
@@ -2146,6 +2147,33 @@
         current.recorder.skippedFinalizeWindows++;
         queueIdleFinalize();
         return;
+      }
+      const inspectionStartedAt = window.performance && typeof window.performance.now === "function"
+        ? window.performance.now() : 0;
+      // Capture a bounded post-session scene audit while the page is idle. Never do this on pagehide:
+      // mobile browsers may terminate the page before asynchronous persistence can complete.
+      if (!current.finalWorldInspection || current.finalWorldInspection.status !== "captured") {
+        const inspection = captureFinalWorldInspection({ maxMeshes: 900, maxActors: 80 });
+        const inspectionDurationMs = inspectionStartedAt > 0 && window.performance
+          ? Number(Math.max(0, window.performance.now() - inspectionStartedAt).toFixed(2)) : null;
+        current.finalWorldInspection = inspection
+          ? Object.assign({}, inspection, {
+              status: inspection.error ? "failed" : "captured",
+              mode: "automatic-post-session-idle",
+              captureDurationMs: inspectionDurationMs,
+              limits: { maxMeshes: 900, maxActors: 80 }
+            })
+          : {
+              status: "unavailable",
+              mode: "automatic-post-session-idle",
+              capturedAt: new Date().toISOString(),
+              captureDurationMs: inspectionDurationMs,
+              reason: typeof window.getGameWorldInspectionSnapshot === "function"
+                ? "La API de inspección no devolvió un inventario."
+                : "El juego no publicó getGameWorldInspectionSnapshot()."
+            };
+        current.recorder.automaticWorldInspection = current.finalWorldInspection.status === "captured";
+        current.recorder.worldInspectionCaptureMs = inspectionDurationMs;
       }
       const startedAt = window.performance && typeof window.performance.now === "function"
         ? window.performance.now() : 0;
