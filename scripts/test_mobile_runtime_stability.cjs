@@ -175,6 +175,14 @@ assert.ok(validator.includes('wildlifeCompressedBytesReleased:startupWildlifeCom
 assert.ok(!builder.includes('qualityDpr=isMobilePeakMemorySensitive'), 'Memory scheduling must never lower or replace the Quality render scale.');
 assert.ok(builder.includes('beach_diagnostic_replacements'), 'Beach timing must distinguish actual sliced CPU from elapsed duration.');
 assert.ok(builder.includes('beachWorkProgress:{active:!!beachWorkLayer'), 'Beach diagnostics must expose cell and vertex cursor progress.');
+assert.ok(builder.includes('coastal_ground_marker = "if(!layer.coastalGroundReady[cell])') &&
+  builder.includes("terrain.getHeightAtCoordinates==='function'?terrain.getHeightAtCoordinates(x,z):NaN") &&
+  builder.includes('beachGroundRenderedSamples++,') === false &&
+  builder.includes('beachGroundRenderedSamples++;') &&
+  builder.includes('beachGroundAnalyticSamples++;'),
+  'Coastal wetness sampling must reuse the rendered heightfield inside each island and keep the analytic fallback outside it.');
+assert.ok(builder.includes('beachGroundRenderedSamples,beachGroundAnalyticSamples'),
+  'The coastal report must expose rendered-heightfield and analytic-fallback sample counts.');
 assert.ok(builder.includes('beachRenderDiagnostics'), 'Beach reports must inspect the active shader material and texture readiness.');
 assert.ok(validator.includes('renderDiagnostics:beachRenderDiagnostics'), 'The packaged report must include beach render diagnostics.');
 assert.ok(validator.includes('elapsedUpdateLastMs:Number(beachUpdateLastMs.toFixed(3))'), 'The packaged report must label wall-clock beach duration separately.');
