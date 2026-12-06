@@ -633,7 +633,8 @@ async function main() {
     const confirmedIssues = report.agents.reduce((count, agent) => count + agent.issues.length, 0);
     const incompleteAgents = report.agents.filter(agent => agent.status === 'incomplete').length;
     const physicalRoutePending = report.world.physicalRouteTested !== true || report.world.physicalRouteComplete !== true;
-    report.verdict = report.failures.length || confirmedIssues ? 'issues-found' : incompleteAgents || physicalRoutePending ? 'partial' : 'passed';
+    const grassTargetReviewPending = report.agents.some(agent => agent.status === 'measured-target-review');
+    report.verdict = report.failures.length || confirmedIssues ? 'issues-found' : incompleteAgents || physicalRoutePending || grassTargetReviewPending ? 'partial' : 'passed';
     if (report.pageErrors.length || report.consoleErrors.length) {
       report.verdict = report.verdict === 'passed' ? 'partial' : report.verdict;
     }
