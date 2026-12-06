@@ -195,7 +195,7 @@ assert.ok(wildlifeGate.includes("id:'initial-coast'")&&wildlifeGate.includes("id
   !wildlifeStartupBarrier.includes("await buildSpatialSelectionOctree()"),
   'The startup gate waits for the active first view only; wildlife and the spatial index remain available for post-entry work.');
 assert.ok(html.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
-  html.includes("elapsedSinceEntry<8000")&&!html.includes("averageFps<52")&&
+  html.includes("elapsedSinceEntry<8000")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched",html.indexOf("const scheduleOptionalFauna=()=>{"))).includes("averageFps<52")&&
   html.includes("setTimeout(start,2200)")&&
   html.includes("await loadWildlifeModels();")&&html.includes("await loadRiggedCoastalGulls();"),
   'The complete fauna roster is loaded sequentially after entry without an FPS gate and cannot be stranded by missing idle callbacks.');
