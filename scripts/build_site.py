@@ -5686,7 +5686,61 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    console.warn('EL SIN NOMBRE: estabilidad por debajo del objetivo de 60 FPS.',{fps:Math.round(fps),targetFrameRate,renderDpr:qualityDprCurrent,minimumRenderDpr:qualityDprAdaptiveFloor,reason:qualityAdaptiveState.reason,frameP95Ms:frameP95,cpuP95Ms:cpuP95,gpuBoundInferred:!!gpuBound,geometryAndEffectsPreserved:true,shadowMap:currentShadowSize,meshes:scene.meshes.length,vegetationMerge:staticMergeStats,cpu:{preWorldMaintenanceMs:lastPreWorldMaintenanceMs,worldUpdateMs:lastWorldUpdateMs,renderSubmissionMs:lastRenderCpuMs}});
   }
  }
- window.__ELSN_ADAPTIVE_RESOLUTION__=()=>({...qualityAdaptiveState,currentRenderDpr:qualityDprCurrent,baseRenderDpr:qualityDpr,minimumRenderDpr:qualityDprAdaptiveFloor,enabled:qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive,targetFrameRate});"""
+ window.__ELSN_ADAPTIVE_RESOLUTION__=()=>({...qualityAdaptiveState,currentRenderDpr:qualityDprCurrent,baseRenderDpr:qualityDpr,minimumRenderDpr:qualityDprAdaptiveFloor,enabled:qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive,targetFrameRate});
+ if(new URLSearchParams(window.location.search).get('test')==='1'){
+  window.__ELSN_ADAPTIVE_RESOLUTION_TEST__=()=>{
+   if(isPerformanceMode||!qualityRuntimeAdaptiveActive)return {available:false,reason:'quality-adaptive-controller-disabled-for-profile'};
+   const saved={
+    dpr:qualityDprCurrent,scale:engine.getHardwareScalingLevel(),
+    frameWindow:qualityFrameWindow.slice(),cpuWindow:qualityCpuWindow.slice(),
+    windowCursor:qualityWindowCursor,windowCount:qualityWindowCount,fpsSample,
+    lastScaleChangeAt:lastQualityScaleChangeAt,lastWarningAt:lastQualityWarningAt,
+    state:{...qualityAdaptiveState},preWorld:lastPreWorldMaintenanceMs,
+    world:lastWorldUpdateMs,render:lastRenderCpuMs
+   };
+   const readState=()=>({
+    renderDpr:qualityDprCurrent,hardwareScalingLevel:engine.getHardwareScalingLevel(),
+    adaptive:{...qualityAdaptiveState},renderResolution:window.__ELSN_RENDER_RESOLUTION?window.__ELSN_RENDER_RESOLUTION():null,
+    shadowMapSize:currentShadowSize,grassInstances:typeof grassInstanceCount==='number'?grassInstanceCount:null,
+    grassBatches:typeof grassBatchCount==='number'?grassBatchCount:null
+   });
+   const feedWindow=(frameMs,cpuMs,elapsedMs)=>{
+    qualityFrameWindow.fill(frameMs);qualityCpuWindow.fill(cpuMs);
+    qualityWindowCursor=0;qualityWindowCount=qualityFrameWindow.length;fpsSample=0;
+    lastPreWorldMaintenanceMs=1;lastWorldUpdateMs=Math.max(0,cpuMs-2);lastRenderCpuMs=1;
+    lastQualityScaleChangeAt=performance.now()-elapsedMs;
+    for(let i=0;i<15;i++)adaptRenderQuality(.1,frameMs);
+   };
+   let cpuBound=null,gpuPressure=null,headroomRecovery=null,passed=false,error=null;
+   try{
+    engine.setHardwareScalingLevel(1/qualityDpr);qualityDprCurrent=qualityDpr;
+    feedWindow(24,22,5000);cpuBound=readState();
+    feedWindow(24,5,5000);gpuPressure=readState();
+    feedWindow(12,4,5000);headroomRecovery=readState();
+    passed=cpuBound.renderDpr===qualityDpr&&
+      cpuBound.adaptive.reason==='cpu-bound-native-resolution-preserved'&&
+      gpuPressure.renderDpr<cpuBound.renderDpr&&
+      gpuPressure.adaptive.reason==='gpu-pressure-inferred'&&
+      gpuPressure.renderDpr>=qualityDprAdaptiveFloor&&
+      headroomRecovery.renderDpr>gpuPressure.renderDpr&&
+      headroomRecovery.adaptive.reason==='headroom-recovery'&&
+      headroomRecovery.renderDpr<=qualityDpr&&
+      cpuBound.shadowMapSize===gpuPressure.shadowMapSize&&gpuPressure.shadowMapSize===headroomRecovery.shadowMapSize&&
+      cpuBound.grassInstances===gpuPressure.grassInstances&&gpuPressure.grassInstances===headroomRecovery.grassInstances&&
+      cpuBound.grassBatches===gpuPressure.grassBatches&&gpuPressure.grassBatches===headroomRecovery.grassBatches;
+   }catch(testError){error=String(testError&&testError.stack||testError);}
+   finally{
+    engine.setHardwareScalingLevel(saved.scale);qualityDprCurrent=saved.dpr;
+    qualityFrameWindow.set(saved.frameWindow);qualityCpuWindow.set(saved.cpuWindow);
+    qualityWindowCursor=saved.windowCursor;qualityWindowCount=saved.windowCount;fpsSample=saved.fpsSample;
+    lastQualityScaleChangeAt=saved.lastScaleChangeAt;lastQualityWarningAt=saved.lastWarningAt;
+    Object.assign(qualityAdaptiveState,saved.state);
+    lastPreWorldMaintenanceMs=saved.preWorld;lastWorldUpdateMs=saved.world;lastRenderCpuMs=saved.render;
+   }
+   return {available:true,passed:passed&&!error,restored:true,baseRenderDpr:qualityDpr,minimumRenderDpr:qualityDprAdaptiveFloor,
+    cpuBound,gpuPressure,headroomRecovery,finalRenderDpr:qualityDprCurrent,error};
+  };
+ }"""
     if html.count(quality_adaptive_marker) != 1:
         raise SystemExit("No se encontró exactamente la función original de supervisión de resolución.")
     html = html.replace(quality_adaptive_marker, quality_adaptive_code, 1)
