@@ -657,8 +657,12 @@ def main() -> None:
     if "const WILDLIFE_MODEL_CACHE='el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root';" not in index_html or 'const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root";' not in sw:
         fail("Los tres GLB de fauna deben tener una caché persistente que sobreviva a las actualizaciones del service worker.")
     startup_smoke_source = (ROOT / "scripts" / "player-startup-smoke.mjs").read_text(encoding="utf-8")
-    if "const name = 'el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root';" not in startup_smoke_source:
-        fail("El smoke real debe inspeccionar la misma caché versionada de fauna que utiliza el runtime.")
+    fauna_visual_source = (ROOT / "scripts" / "fauna-visual-capture.mjs").read_text(encoding="utf-8")
+    if "manifest.wildlifeCache={status:'deferred-until-stable-gameplay'};" not in startup_smoke_source:
+        fail("El smoke de arranque debe demostrar que la fauna se difiere hasta que la partida sea estable.")
+    if ("caches.open('el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root')" not in fauna_visual_source
+            or "for(const species of ['Deer.glb','Stag.glb','Wolf.glb'])" not in fauna_visual_source):
+        fail("La aceptación visual posterior debe inspeccionar la caché v4 de fauna y sus tres especies terrestres.")
     if "WILDLIFE_MODEL_CACHE].includes(key)" not in sw:
         fail("El service worker no conserva la caché persistente de fauna al activarse.")
     if "return cached || response;" not in sw:
