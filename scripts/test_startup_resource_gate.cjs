@@ -115,7 +115,7 @@ for (const legacyWaterSymbol of [
     'The generated GPU runtime must not retain stale CPU water cadence variable: ' + legacyWaterSymbol);
 }
 assert.ok(html.includes("startupResourceSnapshot.world.grassClumps<=0"));
-assert.ok(html.includes("startupResourceSnapshot.world.grassCoverageIslandCount!==13") &&
+assert.ok(html.includes("startupResourceSnapshot.world.grassCoverageIslandCount<1") &&
   html.includes("startupResourceSnapshot.world.grassStreamingReady!==true") &&
   html.includes("await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ)") &&
   html.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)") &&
