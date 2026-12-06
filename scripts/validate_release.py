@@ -1560,8 +1560,9 @@ def main() -> None:
         fail("La distribución no rellena las celdas vacías con el buffer tipado y el segundo barrido.")
     if "function createShrub(" in index_html or "IslandShrubBatch_" in index_html or "NorseShrubsIsland_" in index_html:
         fail("Siguen presentes los arbustos decorativos low-poly aislados.")
-    if "vegetationTrailPaths.push(" not in index_html or "const grassPlacementCellSize=12,grassPlacementGrid=new Map();" not in index_html or "const limit=path.width*.5+1.35,limitSquared=limit*limit;" not in index_html or "addGrassPlacement('trail',segment," not in index_html or "if(dx*dx+dz*dz<ref.limitSquared)return true;" not in index_html or "if(grassPlacementBlocked(x,z))return false;" not in index_html:
-        fail("La hierba debe conservar el margen de 1,35 m de los caminos mediante la cuadrícula espacial de colocación.")
+    grass_block_guard = re.search(r"if\\s*\\(\\s*grassPlacementBlocked\\s*\\(\\s*x\\s*,\\s*z\\s*\\)\\s*\\)\\s*(?:\\{\\s*(?:rejectedBlocked\\s*\\+\\+\\s*;\\s*)?return\\s+false\\s*;\\s*\\}|return\\s+false\\s*;)", index_html)
+    if "vegetationTrailPaths.push(" not in index_html or "const grassPlacementCellSize=12,grassPlacementGrid=new Map();" not in index_html or "const limit=path.width*.5+1.35,limitSquared=limit*limit;" not in index_html or "addGrassPlacement('trail',segment," not in index_html or "if(dx*dx+dz*dz<ref.limitSquared)return true;" not in index_html or not grass_block_guard:
+        fail("La hierba debe conservar el margen de 1,35 m de los caminos mediante la cuadrícula espacial, con rechazo efectivo de candidatos bloqueados.")
     if "function createNaturalShrub(" not in index_html or "function spawnNaturalVegetationAndFauna()" not in index_html:
         fail("Falta la vegetación natural de sotobosque.")
     if "function loadWildlifeModels()" not in index_html or "function updateWildlife(dt)" not in index_html or "updateWildlife(dt);" not in index_html:
