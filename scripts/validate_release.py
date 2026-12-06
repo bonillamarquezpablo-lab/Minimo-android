@@ -1253,8 +1253,8 @@ def main() -> None:
         fail("La hierba debe usar tres geometrías LOD por distancia sin eliminar posiciones.")
     if "batch.selectLod(batch.x,batch.z,viewFocus.x,viewFocus.z,batch.lod)" not in index_html or "batch.lodVertexData[nextLod].applyToMesh(batch.mesh)" not in index_html:
         fail("Los lotes de hierba deben cambiar de geometría LOD según la distancia a cámara.")
-    if "function isSafeGroundCoverPoint(is,x,z)" not in index_html or "const grassGroundSample=(x,z)=>{" not in index_html or "const safeLandRadius=island.r*.70" not in index_html:
-        fail("La hierba no restringe la generación optimizada a terreno seco y alejado de la costa.")
+    if "function isSafeGroundCoverPoint(is,x,z)" not in index_html or "const grassGroundSample=(x,z)=>{" not in index_html or "const hasCentralSettlement=settlements.some(point=>Math.hypot(point[0]-island.x,point[1]-island.z)<=island.r*.15);" not in index_html or "const safeLandRadius=island.r*(hasCentralSettlement?.88:.70);" not in index_html:
+        fail("La hierba debe ampliar solo el anillo seco de islas con asentamiento central, conservando el filtro de altura y pendiente que protege la costa.")
     if "terrainDeformationAt(islandIndex,xP,z)" not in index_html or "surfaceSlopeX" not in index_html:
         fail("El muestreo optimizado de hierba no conserva la pendiente del terreno deformable.")
     if "function updateHearthFlooding(dt)" not in index_html or "updateHearthFlooding(ambientDt)" not in index_html:
