@@ -1,0 +1,17 @@
+# Generated local and CI outputs (recreated by the build and acceptance workflows)
+/dist/
+/artifacts/
+/coverage/
+/test-results/
+/playwright-report/
+/node_modules/
+/.cache/
+/tmp/
+/__pycache__/
+*.py[cod]
+
+# Local operating-system and editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
