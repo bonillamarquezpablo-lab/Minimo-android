@@ -13,12 +13,10 @@ function isCompletedStartupSnapshot(snapshot) {
   const clean = value => Array.isArray(value) && value.length === 0;
   return recorder.worldReady === true &&
     preparation?.status === 'ready' &&
-    spatial?.ready === true &&
-    spatial?.exclusionComplete === true &&
-    scene?.allMeshesReady === true &&
-    scene?.waitingItemsAfter === 0 &&
-    resources.audioRequiredForEntry === true &&
-    fauna?.complete === true &&
+    (spatial?.ready === true || (spatial?.deferred === true && spatial?.state === 'queued-after-entry')) &&
+    scene?.initialViewReady === true &&
+    resources.audioRequiredForEntry === false &&
+    fauna?.required === false &&
     recorder.playerModelReady === true &&
     player.modelReady === true &&
     player.loading === false &&

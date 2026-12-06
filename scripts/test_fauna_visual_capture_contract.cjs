@@ -92,6 +92,11 @@ assert.ok(capture.includes('gull-native-flight-clip-missing') && capture.include
 assert.ok(capture.includes("Number(animal.flightRig?.targetedAnimations)<100"),
   'The visual report must require the complete native gull animation track set.');
 assert.ok(capture.includes('getGameWorldInspectionSnapshot'), 'Capture must cross-check the live Inspector wildlife inventory.');
+assert.ok(capture.includes("expectedTerrestrialKinds=['deer','stag','wolf']") &&
+  capture.includes("root.rootName==='RootNode'") &&
+  capture.includes("animal.skeletons||[]") &&
+  capture.includes("terrestrial-skin-root-rejected"),
+  'Four-view fauna acceptance must reject the old AnimalArmature parent root and require neutral identity RootNode in both the packaged GLB metadata and the live Babylon skeleton.');
 assert.ok(capture.includes('startupDiagnostic') && capture.includes('startup-stalled-before-fauna-actors'),
   'The fauna inspector must preserve partial world/fauna diagnostics when the startup barrier never reaches worldReady.');
 assert.ok(capture.includes('FaunaInspectorTemporaryCamera') && capture.includes('temporary-babylon-camera'),
@@ -101,12 +106,11 @@ assert.ok(capture.includes("if(!scene||!root)throw new Error("),
 assert.ok(capture.includes('window.__ELSN_FAUNA_CAPTURE_SCENE__||window.BABYLON?.EngineStore?.LastCreatedScene'),
   'The inspector must resolve the live scene even when the render hook has not captured it yet.');
 assert.ok(capture.includes('faunaWaitStarted') && capture.includes('actorRoots'));
-assert.ok(capture.includes("state==='ready-before-entry'")&&
-  capture.includes("gate?.complete===true")&&
-  capture.includes("backgroundFauna.gateComplete!==true")&&
+assert.ok(capture.includes("state==='ready-after-entry'")&&
+  capture.includes("backgroundFauna.state!=='ready-after-entry'")&&
   capture.includes("backgroundFauna.terrestrial!==3||backgroundFauna.gulls!==5")&&
   capture.includes("timeout:FAUNA_ROSTER_TIMEOUT_MS"),
-  'Visual acceptance must verify that the three terrestrial species and five real gulls passed the mandatory pre-entry resource gate and remain mounted after entering.');
+  'Visual acceptance must verify that the three terrestrial species and five real gulls finish their deferred load after the game enters.');
 
 assert.ok(capture.includes("return window.__elSinNombreStartupSmoke?.worldReady===true||") &&
   !capture.includes("document.body.classList.contains('boot-failed')||land>=3||birds>=1"),

@@ -208,34 +208,31 @@ async function main() {
       await page.locator('#newGameChoice').waitFor({state:'visible',timeout:30000});
       await page.locator('#newGameChoice').click();
       await page.waitForFunction(()=>document.body.classList.contains('game-running'),undefined,{timeout:30000,polling:100});
-      const preloadedFaunaReady=await page.evaluate(()=>{
-        const state=window.__elSinNombreBackgroundModelTasks?.fauna;
-        const gate=window.__ELSN_STARTUP_RESOURCE_GATE__?.resources?.fauna;
-        return state==='ready-before-entry'||gate?.complete===true;
-      });
-      if(!preloadedFaunaReady){
-        setStage('waiting-for-required-fauna-readiness','fauna must be ready before worldReady; maximum 240 s');
-        await page.waitForFunction(()=>{
-          const state=window.__elSinNombreBackgroundModelTasks?.fauna;
-          const gate=window.__ELSN_STARTUP_RESOURCE_GATE__?.resources?.fauna;
-          return state==='ready-before-entry'||state==='ready-after-entry'||state==='optional-failed'||gate?.complete===true;
-        },undefined,{timeout:FAUNA_ROSTER_TIMEOUT_MS,polling:250});
-      }
+      setStage('waiting-for-stable-post-entry-fauna','la fauna arranca después del periodo de estabilidad; máximo 240 s');
+      await page.waitForFunction(()=>{
+        return window.__elSinNombreBackgroundModelTasks?.fauna==='ready-after-entry'||
+          window.__elSinNombreBackgroundModelTasks?.fauna==='optional-failed';
+      },undefined,{timeout:FAUNA_ROSTER_TIMEOUT_MS,polling:250});
       const backgroundFauna=await page.evaluate(()=>{
         const taskState=window.__elSinNombreBackgroundModelTasks?.fauna||null;
-        const gate=window.__ELSN_STARTUP_RESOURCE_GATE__?.resources?.fauna||null;
         const B=window.BABYLON||null,scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||B?.EngineStore?.LastCreatedScene||null;
         const roots=scene?.transformNodes||[];
         return {
-          state:taskState||(gate?.complete===true?'ready-before-entry':null),
-          gateComplete:gate?.complete===true,
+          state:taskState,
           terrestrial:roots.filter(root=>/^WildlifeActor_(?:deer|stag|wolf)_\d+$/.test(String(root?.name||''))&&!root.isDisposed?.()).length,
           gulls:roots.filter(root=>/^RealSeagullActor_\d+$/.test(String(root?.name||''))&&!root.isDisposed?.()).length
         };
       });
       manifest.startup.deferredFauna=backgroundFauna;
-      if(!['ready-before-entry','ready-after-entry'].includes(backgroundFauna.state)||backgroundFauna.gateComplete!==true||backgroundFauna.terrestrial!==3||backgroundFauna.gulls!==5){
-        throw new Error('La fauna exigida por worldReady debe seguir presente tras entrar: se esperaban tres especies terrestres y cinco gaviotas: '+JSON.stringify(backgroundFauna));
+      if(backgroundFauna.state!=='ready-after-entry'||backgroundFauna.terrestrial!==3||backgroundFauna.gulls!==5){
+        throw new Error('La fauna ambiental no terminó su carga diferida: se esperaban tres especies terrestres y cinco gaviotas: '+JSON.stringify(backgroundFauna));
+      }
+      manifest.wildlifeCache=await page.evaluate(async()=>{
+        const cache=await caches.open('el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root');
+        return (await cache.keys()).map(request=>new URL(request.url).pathname);
+      });
+      for(const species of ['Deer.glb','Stag.glb','Wolf.glb']){
+        if(!manifest.wildlifeCache.some(value=>value.endsWith('/'+species)))throw new Error('No se guardó el GLB de fauna '+species+' en Cache API.');
       }
     }
     setStage('measuring-live-fauna-rigs-and-bounds');
@@ -482,6 +479,7 @@ async function main() {
         gameWildlife:typeof window.getGameHealthDebug==='function'?window.getGameHealthDebug()?.wildlife||[]:[],
         expectedWildlifeCount:Number(worldSnapshot?.actors?.wildlife?.count)||0,
         expectedBirdCount:Number(worldSnapshot?.actors?.ambientBirds?.count)||0,
+        wildlifeRuntimeDiagnostics:window.__ELSN_WILDLIFE_DIAGNOSTICS__&&typeof window.__ELSN_WILDLIFE_DIAGNOSTICS__.getSnapshot==='function'?window.__ELSN_WILDLIFE_DIAGNOSTICS__.getSnapshot():null,
         gullGeometryBounds:Array.isArray(window.__ELSN_GULL_GEOMETRY_BOUNDS__)?window.__ELSN_GULL_GEOMETRY_BOUNDS__.map(entry=>({
           id:String(entry.id||''),index:Number(entry.index),
           dimensions:entry.dimensions?{width:number(entry.dimensions.width),height:number(entry.dimensions.height),depth:number(entry.dimensions.depth)}:null,
@@ -493,7 +491,25 @@ async function main() {
     manifest.scene=initial.scene;
     manifest.gameWildlife=initial.gameWildlife;
     manifest.fauna=initial.fauna;
+    manifest.wildlifeRuntimeDiagnostics=initial.wildlifeRuntimeDiagnostics||null;
     manifest.gullGeometryBounds=Array.isArray(initial.gullGeometryBounds)?initial.gullGeometryBounds:[];
+    const expectedTerrestrialKinds=['deer','stag','wolf'];
+    const readinessRows=manifest.wildlifeRuntimeDiagnostics?.readiness||[];
+    const rootMetadataFailures=expectedTerrestrialKinds.map(kind=>{
+      const row=readinessRows.find(item=>item.kind===kind&&item.state==='ready');
+      const roots=Array.isArray(row?.skinRoots)?row.skinRoots:[];
+      return {kind,found:!!row,skinRoots:roots,valid:!!row&&roots.length>0&&roots.every(root=>root.rootName==='RootNode'&&Number.isInteger(root.rootNode))};
+    }).filter(row=>!row.valid);
+    const wrongLiveSkeletonRoots=manifest.fauna.filter(animal=>animal.role!=='ambient-bird'&&
+      !(animal.skeletons||[]).some(skeleton=>(skeleton.roots||[]).includes('RootNode')))
+      .map(animal=>({id:animal.id,kind:animal.kind,skeletons:animal.skeletons}));
+    manifest.skinRootAcceptance={expectedRoot:'RootNode',sourceGlb:rootMetadataFailures.length===0,liveBabylon:wrongLiveSkeletonRoots.length===0,sourceFailures:rootMetadataFailures,liveFailures:wrongLiveSkeletonRoots};
+    if(rootMetadataFailures.length||wrongLiveSkeletonRoots.length){
+      manifest.verdict='terrestrial-skin-root-rejected';
+      manifest.failures.push({code:'terrestrial-skin-root-mismatch',acceptance:manifest.skinRootAcceptance});
+      saveManifest();
+      throw new Error('La fauna terrestre no conserva RootNode como raíz neutra de huesos en el GLB y en Babylon: '+JSON.stringify(manifest.skinRootAcceptance));
+    }
     const gullBounds=manifest.gullGeometryBounds;
     const gullBoundsValid=gullBounds.length===5&&gullBounds.every(entry=>
       entry.dimensions&&[entry.dimensions.width,entry.dimensions.height,entry.dimensions.depth,entry.scale].every(value=>Number.isFinite(Number(value))&&Number(value)>0)&&

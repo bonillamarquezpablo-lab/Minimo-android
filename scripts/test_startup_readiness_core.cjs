@@ -7,10 +7,10 @@ const ready = {
     ready: true,
     resources: {
       worldPreparation: { status: 'ready' },
-      spatialIndex: { ready: true, exclusionComplete: true },
-      scene: { allMeshesReady: true, waitingItemsAfter: 0 },
-      audioRequiredForEntry: true,
-      fauna: { complete: true }
+      spatialIndex: { ready: false, deferred: true, state: 'queued-after-entry' },
+      scene: { initialViewReady: true, allMeshesReady: false, waitingItemsAfter: 27 },
+      audioRequiredForEntry: false,
+      fauna: { required: false, complete: false, state: 'queued-after-entry' }
     }
   },
   recorder: { worldReady: true, playerModelReady: true, consoleErrors: [], runtimeErrors: [], unhandledRejections: [] },
@@ -25,7 +25,9 @@ assert.equal(isCompletedStartupSnapshot({ ...ready, player: { ...ready.player, f
 assert.equal(isCompletedStartupSnapshot({ ...ready, player: { ...ready.player, realPlayerMeshCount: 0 } }), false);
 assert.equal(isCompletedStartupSnapshot({ ...ready, player: { ...ready.player, loading: true } }), false);
 assert.equal(isCompletedStartupSnapshot({ ...ready, resourceGate: { ...ready.resourceGate, resources: { ...ready.resourceGate.resources, worldPreparation: { status: 'running' } } } }), false);
-assert.equal(isCompletedStartupSnapshot({ ...ready, resourceGate: { ...ready.resourceGate, resources: { ...ready.resourceGate.resources, audioRequiredForEntry: false } } }), false);
-assert.equal(isCompletedStartupSnapshot({ ...ready, resourceGate: { ...ready.resourceGate, resources: { ...ready.resourceGate.resources, fauna: { complete: false } } } }), false);
+assert.equal(isCompletedStartupSnapshot({ ...ready, resourceGate: { ...ready.resourceGate, resources: { ...ready.resourceGate.resources, audioRequiredForEntry: true } } }), false);
+assert.equal(isCompletedStartupSnapshot({ ...ready, resourceGate: { ...ready.resourceGate, resources: { ...ready.resourceGate.resources, scene: { initialViewReady: false, waitingItemsAfter: 0 } } } }), false);
+assert.equal(isCompletedStartupSnapshot({ ...ready, resourceGate: { ...ready.resourceGate, resources: { ...ready.resourceGate.resources, spatialIndex: { ready: false, deferred: false } } } }), false);
+assert.equal(isCompletedStartupSnapshot({ ...ready, resourceGate: { ...ready.resourceGate, resources: { ...ready.resourceGate.resources, fauna: { required: true, complete: false } } } }), false);
 assert.equal(isCompletedStartupSnapshot(null), false);
 console.log('Startup readiness core: PASS');

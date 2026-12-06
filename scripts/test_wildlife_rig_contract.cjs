@@ -55,7 +55,7 @@ console.log("WILDLIFE RIG CONTRACT: PASS (single skinning pass, one bounds scan,
 const builder = fs.readFileSync("scripts/build_site.py", "utf8");
 const validatorMatch = builder.match(/glb_validator_required = r"""([\s\S]*?)"""/);
 assert.ok(validatorMatch, "The builder must embed the runtime GLB cache validator.");
-assert.ok(builder.includes("const WILDLIFE_MODEL_CACHE='el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature'") &&
+assert.ok(builder.includes("const WILDLIFE_MODEL_CACHE='el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root'") &&
   builder.includes("async function isValidGLB(blob)") &&
   builder.includes("async function isValidWildlifeGLB(blob,kind)") &&
   builder.includes("isValidWildlifeGLB(loaded.value,kind)") &&
@@ -69,15 +69,15 @@ const validatorSandbox = {
 vm.runInNewContext(validatorMatch[1] + "\nthis.__validateGLB=isValidGLB;this.__validateWildlifeGLB=isValidWildlifeGLB;", validatorSandbox);
 const validateGLB = validatorSandbox.__validateGLB;
 const validateWildlifeGLB = validatorSandbox.__validateWildlifeGLB;
-function makeWildlifeGlb({kind="deer",skeletonRoot=1,includeRepair=true,includeCoat=true,rootName="AnimalArmature",coatCoverage=1}={}) {
+function makeWildlifeGlb({kind="deer",skeletonRoot=0,includeRepair=true,includeCoat=true,rootName="AnimalArmature",coatCoverage=1}={}) {
   const rootMeta=includeRepair?{
-    algorithm:"animal-armature-root-v1",species:kind,rootNode:1,rootName:"AnimalArmature",repairs:[]
+    algorithm:"animal-neutral-scene-root-v4",species:kind,rootNode:0,rootName:"RootNode",skins:[{skin:0,rootNode:0,rootName:"RootNode",jointCount:12}],repairs:[]
   }:undefined;
   const skinRepair=includeRepair?{
-    elsnSkeletonRootRepair:{algorithm:"animal-armature-root-v1",rootName:"AnimalArmature",rootNode:1}
+    elsnSkeletonRootRepair:{algorithm:"animal-neutral-scene-root-v4",rootName:"RootNode",rootNode:0}
   }:undefined;
   const coat=includeCoat?{
-    algorithm:"procedural-vertex-coat-v3-skeleton-root-v1",species:kind,
+    algorithm:"procedural-vertex-coat-v6-neutral-scene-root-v4",species:kind,
     vertices:Math.round(600*coatCoverage),skinnedVertices:600,coverage:coatCoverage
   }:undefined;
   const jointIndices=Array.from({length:12},(_,index)=>index+2);

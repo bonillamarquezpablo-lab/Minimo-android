@@ -654,10 +654,10 @@ def main() -> None:
         fail("La caché de shell del service worker no coincide con la versión.")
     if not re.search(r'const ASSET_CACHE = "el-sin-nombre-assets-[0-9a-f]{16}";', sw):
         fail("La caché de recursos no contiene la huella SHA-256 generada en build.")
-    if "const WILDLIFE_MODEL_CACHE='el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature';" not in index_html or 'const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature";' not in sw:
+    if "const WILDLIFE_MODEL_CACHE='el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root';" not in index_html or 'const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root";' not in sw:
         fail("Los tres GLB de fauna deben tener una caché persistente que sobreviva a las actualizaciones del service worker.")
     startup_smoke_source = (ROOT / "scripts" / "player-startup-smoke.mjs").read_text(encoding="utf-8")
-    if "const name = 'el-sin-nombre-models-wildlife-0128ca51-v2-animalarmature';" not in startup_smoke_source:
+    if "const name = 'el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root';" not in startup_smoke_source:
         fail("El smoke real debe inspeccionar la misma caché versionada de fauna que utiliza el runtime.")
     if "WILDLIFE_MODEL_CACHE].includes(key)" not in sw:
         fail("El service worker no conserva la caché persistente de fauna al activarse.")
@@ -761,11 +761,11 @@ def main() -> None:
         "dynamicClassificationMs",
         "await freezeSpatialStaticWorldMatrices()",
         "await buildSpatialSelectionOctree()",
-        "await scene.whenReadyAsync()",
+        "waitForInitialViewReadiness",
         "worldPreparationCoordinator.run([",
         "spatialOctreeExclusionComplete!==true",
         "startupResourceSnapshot.spatialIndex",
-        "startupResourceSnapshot.scene.allMeshesReady",
+        "startupResourceSnapshot.scene.initialViewReady",
         "scene.onNewMeshAddedObservable.add",
         "scene.onMeshRemovedObservable.add",
         "async function buildSpatialSelectionOctree()",
@@ -780,7 +780,7 @@ def main() -> None:
         "window.__ELSN_STARTUP_HANDOFF__.phase='world-ready'",
 
         "await buildSpatialSelectionOctree()",
-        "await scene.whenReadyAsync()",
+        "waitForInitialViewReadiness",
         "window.__ELSN_STARTUP_RESOURCE_GATE__={ready:startupResourceFailures.length===0",
         "const installSpatialDynamicCandidateFilter=()=>{",
         "scene.getActiveMeshCandidates=()=>{",
@@ -869,7 +869,15 @@ def main() -> None:
         "const GLB_IDENTITY_COMPARE_CHUNK_BYTES=256*1024",
         "civilianWarmupPromise=civilianTotal&&!isMobilePeakMemorySensitive",
         "wildlifeBlobs.delete(kind)",
-        "npcStartupPromise=startNpcHumanModels();",
+        "let npcStartupPromise=coastalReferenceMode||isMobilePeakMemorySensitive?Promise.resolve(0):startNpcHumanModels();",
+        "state:'queued-after-entry'",
+        "scheduleOptionalNpcModels()",
+        "elapsedSinceEntry<30000",
+        "averageFps>=52",
+        "p95<=24",
+        "spatialReady",
+        "faunaReady",
+        "npcRoster.deferred===true",
         "wildlifeCompressedBytesReleased:startupWildlifeCompressedBytes",
         "browserHeap:startupHeapMemory",
         "startupMemoryEstimate:window.__elSinNombreStartupMemoryEstimate||null",
@@ -978,45 +986,53 @@ def main() -> None:
         fail("Los GLB de ciervo, ciervo macho y lobo deben servirse desde el paquete local, no desde GitHub Raw.")
     if "for(const kind of kinds)await instantiateKind(kind);" not in index_html or "RECURSO OBLIGATORIO: fauna " not in index_html or "wildlifeBlobs.delete(kind);" not in index_html:
         fail("La fauna debe descargarse, importarse y liberar cada GLB de forma secuencial en ambos perfiles, sin solapar especies.")
-    if "if(realBirds.length===5)" not in index_html or "RECURSO OBLIGATORIO: las cinco gaviotas GLB no se pudieron completar durante la pantalla de carga" not in index_html or "throw err;" not in index_html:
-        fail("El cargador de Calidad debe validar cinco gaviotas y bloquear la entrada si alguna importación falla durante la carga.")
+    if "if(realBirds.length===5)" not in index_html or "Fauna opcional: las gaviotas GLB no se pudieron completar después de la entrada" not in index_html or "throw err;" not in index_html:
+        fail("El cargador de Calidad debe conservar cinco gaviotas rigged y registrar sus fallos sin bloquear el arranque.")
     if "startupResourceGate" in index_html or "window.__ELSN_STARTUP_RESOURCE_GATE__" not in index_html or "startupResourceFailures.length" not in index_html:
         fail("La barrera final debe publicar una lectura de recursos observados y bloquear la entrada si falta alguno.")
     startup_handoff = index_html.find("primer fotograma confirmado después de la barrera integral del mundo")
     startup_world_ready = index_html.find("window.__elSinNombreStartupSmoke.worldReady=true;", startup_handoff)
     handoff_body = index_html[startup_handoff-900:startup_world_ready] if startup_handoff >= 0 and startup_world_ready >= startup_handoff else ""
     if startup_handoff < 0 or startup_world_ready < startup_handoff or "scene.render();" not in handoff_body or "window.__ELSN_STARTUP_RESOURCE_GATE__.ready!==true" not in handoff_body or "window.__ELSN_WORLD_PREPARATION__.status!=='ready'" not in handoff_body:
-        fail("No se puede mostrar el selector hasta que la barrera integral de recursos y la preparación del mundo estén completas.")
+        fail("El selector solo puede aparecer después de la primera vista jugable y de una barrera inicial válida.")
     if "Promise.resolve().then(()=>buildSpatialSelectionOctree())" in handoff_body or "window.__ELSN_SPATIAL_BUILD_PROMISE__=spatialBuildPromise" in handoff_body:
-        fail("El índice espacial no puede seguir construyéndose después de declarar listo el mundo.")
+        fail("El octree no debe colarse en el handoff síncrono de entrada.")
     if "MenuMusic.preload()" not in index_html or "GameplayMusic.preload()" not in index_html or "waitForPlayableAudio" not in index_html or "decodedToAudioBuffer:false" not in index_html:
-        fail("Las dos pistas de música deben estar listas mediante HTMLAudio streaming sin decodificarse a buffers.")
-    if "const scheduleOptionalFauna=()=>{};" not in index_html or "await loadWildlifeModels()" not in index_html or "await loadRiggedCoastalGulls()" not in index_html:
-        fail("La fauna y las cinco gaviotas deben terminar de importarse durante la pantalla de carga, no después de entrar.")
-    if "fauna:{required:true" not in index_html or "ready-before-entry" not in index_html or "fauna y gaviotas incompletas antes de entrar" not in index_html:
-        fail("El informe inicial debe demostrar la carga completa de fauna antes de publicar worldReady.")
+        fail("Las dos pistas de música deben conservar su reproducción HTMLAudio en streaming.")
+    gate_start = index_html.find("const worldPreparationCoordinator=window.ELSNWorldStartupCoordinator;")
+    gate_end = index_html.find("setLoadingProgress(98,'Comprobando que todo está listo…');", gate_start)
+    gate_body = index_html[gate_start:gate_end] if gate_start >= 0 and gate_end > gate_start else ""
+    if not gate_body or "id:'initial-coast'" not in gate_body or "id:'initial-view'" not in gate_body or "fauna:{required:false" not in gate_body or "audioRequiredForEntry:false" not in gate_body:
+        fail("La barrera de entrada debe comprobar la costa y la primera vista, y marcar fauna/audio como opcionales.")
+    if any(marker in gate_body for marker in ("await loadWildlifeModels()", "await loadRiggedCoastalGulls()", "await buildSpatialSelectionOctree()", "await startupAudioPreload", "await startupMusicPreload", "forceCompilationAsync")):
+        fail("Fauna, audio, octree y compilación global de materiales no pueden bloquear la entrada.")
+    if "elapsedSinceEntry<30000" not in index_html or "averageFps<52" not in index_html or "window.requestIdleCallback" not in index_html or "optionalFaunaStarted" not in index_html:
+        fail("La fauna debe esperar 30 s de partida, frametimes estables y un periodo idle.")
+    if "ready-after-entry" not in index_html or "loading-after-entry" not in index_html:
+        fail("La fauna diferida debe publicar estados de carga y finalización.")
     if "window.__ELSN_STARTUP_RESOURCE_GATE__" not in index_html or "startupResourceFailures.length" not in index_html or "startupTimeline:getStartupTimelineSnapshot()" not in index_html:
-        fail("La entrada requiere una barrera final basada en el estado real de todos los recursos.")
-    if "startupResourceSnapshot.world.islands!==13" not in index_html or "startupResourceSnapshot.world.grassClumps<=0" not in index_html or "startupResourceSnapshot.world.grassIslandCount!==13" not in index_html or "startupResourceSnapshot.world.grassReadyForAllIslands" not in index_html:
-        fail("La barrera debe validar las 13 islas, la vegetación y su precarga completa antes de entrar.")
-    if "await scene.whenReadyAsync()" not in index_html or "mesh.isReady(true)" not in index_html or "getWaitingItemsCount" not in index_html or "scene.isReady()" not in index_html or "await yieldSpatialWorkFrame()" not in index_html:
-        fail("La preparación debe esperar la escena completa, comprobar todos los recursos y repartir la inspección de mallas por lotes.")
-    if "sceneReadyTasks=[waitForInitialViewReadiness()]" not in index_html or "await scene.whenReadyAsync()" not in index_html or "mesh.isReady(true)" not in index_html or "getWaitingItemsCount" not in index_html or "scene.compileMaterialsAsync()" in index_html or "stableReadySamples" not in index_html or "readinessSampleIntervalMs:250" not in index_html:
-        fail("La comprobación de la vista inicial debe seguir activa sin recompilar globalmente todos los materiales una segunda vez.")
-    if "await buildSpatialSelectionOctree()" not in index_html or "spatialOctreeExclusionComplete!==true" not in index_html or "spatialSelectionStats.dynamicOctreeExclusionComplete!==true" not in index_html:
-        fail("La entrada requiere el octree construido y la exclusión dinámica demostrablemente completa.")
+        fail("La barrera inicial debe publicar su estado, fallos y cronología.")
+    if "startupResourceSnapshot.world.islands!==13" not in gate_body or "startupResourceSnapshot.world.grassClumps<=0" not in gate_body or "startupResourceSnapshot.world.grassCoverageIslandCount!==13" not in gate_body or "startupResourceSnapshot.world.grassStreamingReady!==true" not in gate_body:
+        fail("La entrada debe conservar la validación de las 13 islas y el streaming completo de hierba.")
+    if "const missing=['seabed','beach','foam']" not in gate_body or "essentialCoastReady:true" not in gate_body:
+        fail("La primera isla debe conservar fondo marino, playa y espuma; el reflejo puede terminar de calentarse después.")
+    if "status:'queued-after-entry'" not in index_html or "heavyTasksFinished" not in index_html or "window.requestIdleCallback(run,{timeout:12000})" not in index_html or "await yieldMemorySlice()" not in index_html or "const startupMemoryTextures=new Set()" in index_html:
+        fail("La estimación completa de memoria debe ejecutarse en fragmentos idle después de las tareas pesadas, no antes de entrar.")
+    if "sceneReadyTasks=[waitForInitialViewReadiness()]" not in index_html or "waitForInitialViewReadiness" not in index_html or "mesh.isReady(true)" not in index_html or "getWaitingItemsCount" not in index_html or "scene.compileMaterialsAsync()" in index_html or "stableReadySamples" not in index_html or "readinessSampleIntervalMs:250" not in index_html:
+        fail("La vista inicial debe comprobar la disponibilidad de su escena sin recompilar globalmente todos los materiales.")
+    if "window.__ELSN_SPATIAL_INDEX_BACKGROUND__" not in gate_body or "state.state='building'" not in gate_body or "spatialOctreeExclusionComplete!==true" not in gate_body or "spatialSelectionStats.dynamicOctreeExclusionComplete!==true" not in gate_body:
+        fail("El índice espacial debe conservar su validación, pero ejecutarse después de la entrada cuando haya margen.")
     audio_gate_checks = {
-        "readiness-publisher": "publishStartupAudioReadiness" in index_html,
-        "awaited-sfx": "await startupAudioPreload" in index_html,
-        "awaited-music": "await startupMusicPreload" in index_html,
-        "entry-requires-audio": "audioRequiredForEntry:true" in index_html,
-        "audio-errors-block-entry": "startupResourceFailures.push('efectos de sonido')" in index_html and "startupResourceFailures.push('bandas sonoras')" in index_html,
-        "background-retry": "NorseAudio.preloadAll(30000)" in index_html,
+        "readiness-publisher": "publishStartupAudioReadiness" in gate_body,
+        "audio-does-not-block-entry": "audioRequiredForEntry:false" in gate_body,
+        "no-audio-error-gate": "startupResourceFailures.push('efectos de sonido')" not in gate_body and "startupResourceFailures.push('bandas sonoras')" not in gate_body,
+        "background-sfx-preload": "startupAudioPreload.then(async result=>" in index_html,
+        "background-music-preload": "startupMusicPreload.then(outcome=>" in index_html,
         "global-audio-readiness": "window.__ELSN_AUDIO_READINESS__" in index_html,
     }
     if not all(audio_gate_checks.values()):
         missing_audio_checks = [name for name, passed in audio_gate_checks.items() if not passed]
-        fail("La barrera de audio no bloqueante antigua sigue activa o la nueva barrera no es verificable: " + ", ".join(missing_audio_checks))
+        fail("La precarga de audio debe continuar en segundo plano sin formar parte de la barrera inicial: " + ", ".join(missing_audio_checks))
 
     if "RECURSO OBLIGATORIO: Vikingo protagonista" not in index_html or "await Promise.all([playerHumanLoadPromise,npcStartupPromise])" not in index_html:
         fail("El GLB protagonista no puede sustituirse por un cuerpo provisional para entrar.")
@@ -1481,14 +1497,13 @@ def main() -> None:
         fail("La generación de vegetación debe ceder el control según tiempo real de CPU.")
     if "const occupiedGridCells=new Uint8Array(gridSide*gridSide)" not in index_html or "const terrainHashCache=new Map()," not in index_html:
         fail("La generación del terreno y la hierba debe reutilizar buffers compactos y hashes deterministas.")
-    if "const initialGrassIslandIndex=landIslandIndex(player.root.position.x,player.root.position.z);" not in index_html or "await createRealGrass(null,null,null);" not in index_html or "async function createRealGrass(onlyIslandIndex=null,focusX=null,focusZ=null,staging=false)" not in index_html or "if(onlyIslandIndex!==null&&islandIndex!==onlyIslandIndex)continue;" not in index_html or "const centerX=island.x,centerZ=island.z;" not in index_html or "const radius=safeLandRadius;" not in index_html or "qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)" not in index_html or "grassLastVisibilityIslandIndex" not in index_html or "window.__ELSN_GRASS_WIND__" not in index_html or "mode:'gpu-vertex-displacement'" not in index_html or "class NordicGrassWindPlugin" not in index_html:
-        fail("La hierba de las 13 islas debe construirse antes de entrar y cambiar solo la visibilidad por isla durante la partida.")
+    if "const initialGrassIslandIndex=landIslandIndex(player.root.position.x,player.root.position.z);" not in index_html or "await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);" not in index_html or "async function createRealGrass(onlyIslandIndex=null,focusX=null,focusZ=null,staging=false)" not in index_html or "if(onlyIslandIndex!==null&&islandIndex!==onlyIslandIndex)continue;" not in index_html or "const centerX=Number.isFinite(focusX)?focusX:island.x,centerZ=Number.isFinite(focusZ)?focusZ:island.z;" not in index_html or "const radius=Math.min(92,safeLandRadius);" not in index_html or "const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));" not in index_html or "qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)" not in index_html or "window.__ELSN_GRASS_WIND__" not in index_html or "mode:'gpu-vertex-displacement'" not in index_html or "class NordicGrassWindPlugin" not in index_html:
+        fail("La hierba debe conservar densidad y calidad en un parche local de 92 m, con cobertura progresiva de la isla activa.")
     grass_update_start=index_html.index("function updateActiveIslandGrass(dt){")
     grass_update_end=index_html.index("spawnNaturalVegetationAndFauna();",grass_update_start)
     grass_update_body=index_html[grass_update_start:grass_update_end]
-    if "async function streamActiveIslandGrass(index,focusX,focusZ)" not in index_html or "qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)" not in grass_update_body or "streamActiveIslandGrass(" in grass_update_body or "GRASS_STREAM_RECENTER_DISTANCE=Number.MAX_SAFE_INTEGER;" not in index_html or "grassStream:{activeIslandIndex:grassStreamActiveIslandIndex,pending:!!grassStreamPromise,builds:grassStreamBuildCount,sameIslandSkips:grassSameIslandSkipCount}" not in index_html or "activeBeachIslandNearestRatioSquared<=grassIslandLimitSquared?activeBeachIslandNearestIndex:-1;" not in index_html:
-        fail("El runtime de hierba no puede reconstruir mallas después de la entrada: todas las islas deben estar precargadas y el bucle solo debe cambiar visibilidad/LOD de la isla activa.")
-        fail("La hierba de Calidad debe conservar la cobertura de la isla activa y precargar el siguiente destino sin reconstrucciones dentro de la misma isla.")
+    if "async function streamActiveIslandGrass(index,focusX,focusZ)" not in index_html or "streamActiveIslandGrass(" not in grass_update_body or "GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;" not in index_html or "centerDistance>=GRASS_STREAM_RECENTER_DISTANCE" not in grass_update_body or "sameIsland&&(index<0||centerDistance<GRASS_STREAM_RECENTER_DISTANCE)" not in index_html or "qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)" not in grass_update_body or "grassStream:{activeIslandIndex:grassStreamActiveIslandIndex,pending:!!grassStreamPromise,builds:grassStreamBuildCount,sameIslandSkips:grassSameIslandSkipCount}" not in index_html or "activeBeachIslandNearestRatioSquared<=grassIslandLimitSquared?activeBeachIslandNearestIndex:-1;" not in index_html:
+        fail("El streaming de hierba debe reconstruir por lotes solo al cambiar de isla o superar el umbral de recentrado, manteniendo el parche anterior visible durante el intercambio.")
     grass_placement_start=index_html.find("function grassPlacementBlocked(x,z){")
     grass_placement_end=index_html.find("for(let islandIndex=0;islandIndex<land.length;islandIndex++){",grass_placement_start)
     grass_placement_body=index_html[grass_placement_start:grass_placement_end] if grass_placement_start>=0 and grass_placement_end>grass_placement_start else ""
@@ -1499,12 +1514,12 @@ def main() -> None:
     grass_ground_body=index_html[grass_ground_start:grass_ground_end] if grass_ground_start>=0 and grass_ground_end>grass_ground_start else ""
     if "slopeX*slopeX+slopeZ*slopeZ>.82*.82" not in grass_ground_body or "surfaceSlopeX*surfaceSlopeX+surfaceSlopeZ*surfaceSlopeZ>.82*.82" not in grass_ground_body or "Math.hypot(" in grass_ground_body or "Math.hypot(" in grass_placement_body:
         fail("La aceptación de hierba debe comprobar pendiente y radios mediante distancias al cuadrado, sin raíces repetidas.")
-    if "leavesPerClump=isPerformanceMode?8:12" not in index_html or "const show=batch.islandIndex===visibleGrassIslandIndex;" not in index_html or "const chunkSize=32,grassBatches=new Map();" not in index_html or "const areaFraction=1;" not in index_html:
-        fail("La hierba completa de Calidad debe mantener las 12 hojas por mata, los lotes y la densidad por superficie originales.")
-    if "await createRealGrass(null,null,null);" not in index_html or "recordStartupTask('Hierba 3D completa de las 13 islas'" not in index_html or "await Promise.all([playerHumanLoadPromise,npcStartupPromise])" not in index_html:
-        fail("La hierba inicial de Calidad y los GLB de la isla inicial deben estar listos antes de entrar.")
-    if "publishStartupAudioReadiness" not in index_html or "audioRequiredForEntry:true" not in index_html or "await startupAudioPreload" not in index_html or "await startupMusicPreload" not in index_html:
-        fail("Los efectos y bandas sonoras deben quedar listos durante la pantalla de carga antes de habilitar la entrada.")
+    if "leavesPerClump=isPerformanceMode?8:12" not in index_html or "const show=batch.islandIndex===visibleGrassIslandIndex;" not in index_html or "const chunkSize=32,grassBatches=new Map();" not in index_html or "const radius=Math.min(92,safeLandRadius);" not in index_html or "const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));" not in index_html:
+        fail("La hierba debe conservar las 12 hojas por mata, lotes y densidad local por superficie.")
+    if "await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);" not in index_html or "recordStartupTask('Hierba 3D local de isla activa'" not in index_html or "await Promise.all([playerHumanLoadPromise,npcStartupPromise])" not in index_html:
+        fail("La hierba de la isla activa y los GLB iniciales deben estar listos antes de entrar.")
+    if "publishStartupAudioReadiness" not in index_html or "audioRequiredForEntry:false" not in index_html or "startupAudioPreload.then(async result=>" not in index_html or "startupMusicPreload.then(outcome=>" not in index_html:
+        fail("Los efectos y bandas sonoras deben seguir precargándose en segundo plano, sin bloquear la entrada.")
     if "antialias:activeGraphicsProfile!=='performance'" not in index_html or "(isTouchDevice?2048:" not in index_html:
         fail("El perfil de calidad en iPhone debe conservar antialiasing y sombras de alta resolución.")
     if "const leavesPerClump=isPerformanceMode?8:12;" not in index_html or "gm.twoSidedLighting=true;" not in index_html:
@@ -1543,8 +1558,8 @@ def main() -> None:
         fail("Falta la importación GLB con esqueleto de ciervo, venado y lobo.")
     if "const animalCount=idx===0?3:0;" not in index_html:
         fail("Los tres animales terrestres deben estar presentes en ambos perfiles; Rendimiento debe conservar su cadencia y LOD.")
-    if "const performanceDensity=isConstrainedMobile?" not in index_html or "leavesPerClump=isPerformanceMode?8:12" not in index_html or "audioRequiredForEntry:true" not in index_html or "await Promise.all([playerHumanLoadPromise,npcStartupPromise])" not in index_html:
-        fail("El presupuesto de hierba de Rendimiento, la fauna completa y el bloqueo de audio previo a worldReady deben conservarse sin alterar el orden de carga.")
+    if "const performanceDensity=isConstrainedMobile?" not in index_html or "leavesPerClump=isPerformanceMode?8:12" not in index_html or "audioRequiredForEntry:false" not in index_html or "await Promise.all([playerHumanLoadPromise,npcStartupPromise])" not in index_html:
+        fail("El presupuesto de hierba de Rendimiento y la fauna completa deben conservarse; el audio se publica en segundo plano y no bloquea worldReady.")
     if "const civilianWarmupPromise=civilianTotal&&!isMobilePeakMemorySensitive?" not in index_html or "const warmed=await civilianWarmupPromise" not in index_html or "if(!civilianBlob){" not in index_html:
         fail("La preparación de aldeanos debe reutilizar la promesa compartida cuando hay margen y cargarla en serie en móviles sensibles a memoria.")
     if "if(isMobilePeakMemorySensitive){" not in index_html or "await playerHumanLoadPromise;" not in index_html or "npcStartupPromise=startNpcHumanModels();" not in index_html or "await Promise.all([playerHumanLoadPromise,npcStartupPromise])" not in index_html:

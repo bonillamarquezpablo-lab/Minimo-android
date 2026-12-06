@@ -30,19 +30,20 @@ assert.ok(buildSite.includes('meshSelectionDynamicContentRatio:spatialSelectionS
 assert.ok(buildSite.includes("spatialVegetationMotionPattern=/^(?:mixedForestTree|treeCanopyWindPivot|fallingTree|fallingForestTree)/i"),"The complete wind-animated forest root, canopy and felled trees must remain dynamic; static foliage and scenery remain spatially indexed.");
 assert.ok(buildSite.includes("created-after-octree") && buildSite.includes("octree-initial-dynamic"),"New meshes and Babylon initial dynamic entries must be tracked.");
 assert.ok(indexHtml.includes("addSpatialDynamicMesh(mesh,'falling-tree',true)"),"Felled trees must be transferred to dynamic octree selection before falling.");
+const startupGateStart=buildSite.indexOf('startup_gate_code = """');
+const startupGateEnd=buildSite.indexOf('\n"""',startupGateStart+'startup_gate_code = """'.length);
+const startupGate=startupGateStart>=0&&startupGateEnd>startupGateStart?buildSite.slice(startupGateStart,startupGateEnd):'';
 assert.ok(buildSite.includes("worldPreparationCoordinator.run([") &&
-  buildSite.includes("id:'fauna'") && buildSite.includes("id:'spatial-index'") &&
-  buildSite.includes("id:'all-scene-readiness'") &&
-  buildSite.includes("await loadWildlifeModels();") &&
-  buildSite.includes("await loadRiggedCoastalGulls();") &&
-  buildSite.includes("await startupAudioPreload") &&
-  buildSite.includes("await startupMusicPreload") &&
-  buildSite.includes("await buildSpatialSelectionOctree()") &&
-  buildSite.includes("await scene.whenReadyAsync()") &&
-  buildSite.includes("audioRequiredForEntry:true") &&
-  !buildSite.includes("Promise.resolve().then(()=>buildSpatialSelectionOctree())") &&
+  startupGate.includes("id:'initial-coast'")&&startupGate.includes("id:'initial-view'")&&
+  startupGate.includes("fauna:{required:false")&&startupGate.includes("audioRequiredForEntry:false")&&
+  !startupGate.includes("id:'fauna'")&&!startupGate.includes("id:'spatial-index'")&&
+  !startupGate.includes("id:'all-scene-readiness'")&&
+  !startupGate.includes("await loadWildlifeModels()")&&!startupGate.includes("await loadRiggedCoastalGulls()")&&
+  !startupGate.includes("await buildSpatialSelectionOctree()")&&
+  !startupGate.includes("await startupAudioPreload")&&!startupGate.includes("await startupMusicPreload")&&
+  !buildSite.includes("Promise.resolve().then(()=>buildSpatialSelectionOctree())")&&
   !buildSite.includes("window.__ELSN_SPATIAL_BUILD_PROMISE__=spatialBuildPromise"),
-  "The startup coordinator must finish fauna, audio, spatial indexing and all-scene readiness before the selector is shown.");
+  "La barrera inicial espera la costa y la primera vista; fauna, audio, octree y costas restantes no bloquean la entrada.");
 assert.ok(buildSite.includes("window.__ELSN_STARTUP_HANDOFF__={phase:'entered'") &&
   buildSite.includes("phase='reveal-selector'") && buildSite.includes("phase='world-ready'") &&
   buildSite.includes("window.__ELSN_STARTUP_RESOURCE_GATE__.ready!==true") &&
@@ -80,10 +81,13 @@ assert.ok(buildSite.includes('html = html.replace(fauna_scene_marker, startup_co
 const coastInsertionAt=buildSite.indexOf("html = html.replace(fauna_scene_marker, startup_coast_warmup_code");
 const worldReadyAt=indexHtml.indexOf("window.__elSinNombreStartupSmoke.worldReady=true;");
 const faunaScheduleAt=indexHtml.indexOf("requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna));");
-assert.ok(coastInsertionAt>=0&&worldReadyAt>=0 &&
-  buildSite.includes('fauna_schedule_replacement = """  const scheduleOptionalFauna=()=>{};"""') &&
-  buildSite.includes("await loadWildlifeModels();") && buildSite.includes("await loadRiggedCoastalGulls();"),
-  "Fauna must finish before worldReady; no GLB imports may be scheduled after the world is playable.");
+assert.ok(coastInsertionAt>=0&&worldReadyAt>=0&&
+  indexHtml.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
+  indexHtml.includes("scheduleOptionalFauna")&&
+  indexHtml.includes("elapsedSinceEntry<30000")&&indexHtml.includes("averageFps<52")&&
+  indexHtml.includes("await loadWildlifeModels();")&&indexHtml.includes("await loadRiggedCoastalGulls();")&&
+  !buildSite.includes('fauna_schedule_replacement ='),
+  "All fauna loaders remain in the game and run after worldReady only when stable frame pacing and browser idle allow it.");
 assert.ok(buildSite.includes("coast:window.__ELSN_INITIAL_COAST_WARMUP__||null")&&
   buildSite.includes("!['ready','degraded','degraded-timeout'].includes(startupResourceSnapshot.coast.status)"),
   "The startup gate must accept a reported degraded coast after the 8-second recovery deadline.");
@@ -333,16 +337,19 @@ assert.ok(serviceWorker.includes('url.pathname.endsWith("/scripts/world-startup-
 
 
 assert.ok(buildSite.includes('async function buildSpatialSelectionOctree()') &&
-  buildSite.includes('await buildSpatialSelectionOctree()') &&
-  buildSite.includes('await scene.whenReadyAsync()') &&
+  buildSite.includes('const built=await buildSpatialSelectionOctree();') &&
   buildSite.includes('await freezeSpatialStaticWorldMatrices()') &&
   buildSite.includes('meshSelectionBabylonOctreeBuildMs:spatialSelectionStats.babylonOctreeBuildMs') &&
   buildSite.includes('meshSelectionDynamicClassificationMs:spatialSelectionStats.dynamicClassificationMs') &&
+  buildSite.includes('window.__ELSN_SPATIAL_INDEX_BACKGROUND__') &&
+  buildSite.includes("state.state='building'") &&
+  !startupGate.includes('await buildSpatialSelectionOctree()') &&
   !buildSite.includes('Promise.resolve().then(()=>buildSpatialSelectionOctree())'),
-  "The full time-sliced spatial build must complete before entry, retaining octree/classification timings.");
+  "The full time-sliced spatial build remains validated, but runs after entry when the frame budget permits.");
 
 
-assert.ok(buildSite.indexOf("await buildSpatialSelectionOctree()")>0 &&
-  buildSite.indexOf("await buildSpatialSelectionOctree()")<buildSite.indexOf("startupAssetsReady=true;") &&
-  buildSite.indexOf("await scene.whenReadyAsync()")<buildSite.indexOf("startupAssetsReady=true;"),
-  "The world-ready flag must only be published after the spatial index and full scene readiness steps finish.");
+assert.ok(startupGate.includes("id:'initial-view'")&&
+  buildSite.includes("waitForInitialViewReadiness")&&
+  !startupGate.includes("await buildSpatialSelectionOctree()")&&
+  !startupGate.includes("await scene.whenReadyAsync()"),
+  "The initial handoff requires the active view, not the full-world octree or all-scene readiness.");

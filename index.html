@@ -6318,40 +6318,14 @@ void main(void){
   }catch(err){console.info('No se pudo conservar el modelo de aldeanos en Cache API:',err);return false;}
  }
  async function resolveCivilianHumanAssetUrls(){
-  const urls=[CIVILIAN_HUMAN_GLB_URL];
-  const apiUrls=[
-   'https://grab3d.com/api/v1/models/man-base-character.json',
-   'https://www.grab3d.com/api/v1/models/man-base-character.json'
-  ];
-  for(const apiUrl of apiUrls){
-   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),9000);
-   try{
-    const response=await fetch(apiUrl,{mode:'cors',cache:'no-store',credentials:'omit',signal:controller.signal,headers:{'Accept':'application/json'}});
-    if(!response.ok)throw new Error('API Grab3D HTTP '+response.status);
-    const payload=await response.json();
-    const model=payload&&payload.model?payload.model:payload;
-    const files=model&&model.rigged&&Array.isArray(model.rigged.files)?model.rigged.files:[];
-    const candidates=files.filter(file=>String(file.format||'').toLowerCase()==='glb');
-    const selected=candidates.find(file=>/rigged/i.test(String(file.file||file.url||'')))||candidates[0];
-    if(selected){
-     const resolved=selected.url?new URL(selected.url,apiUrl).href:(selected.file?new URL('/dl/man-base-character/'+selected.file,'https://grab3d.com').href:null);
-     if(resolved)urls.push(resolved);
-    }
-    if(urls.length)break;
-   }catch(err){console.info('No se pudo resolver el GLB civil mediante la API oficial; se probarán las URLs públicas:',err);}
-   finally{clearTimeout(timer);}
-  }
-  // The first URL matches the current model page's direct rigged download link.
-  // The second is the canonical slug/file layout documented by Grab3D's API.
-  urls.push(CIVILIAN_HUMAN_GLB_URL);
-  urls.push('https://grab3d.com/dl/man-base-character/man-base-character-rigged.glb');
-  return [...new Set(urls)];
+  // El paquete oficial ya incluye el GLB riggeado; no consultar APIs/CDN externos durante el arranque.
+  return [CIVILIAN_HUMAN_GLB_URL];
  }
  async function loadEnemyHumanCharacters(){
   if(enemyHumanLoadPromise)return enemyHumanLoadPromise;
   enemyHumanLoadPromise=(async()=>{
-   // Los GLB de la isla inicial se preparan antes de entrar: tres guardianes y dos aldeanos en Calidad;
-   // en A10/A12 se reduce a un guardián y un aldeano para proteger la memoria.
+   // Calidad monta tres guardianes y dos aldeanos; A10/A12 conservan un guardián y un aldeano.
+   // En móvil esta mejora visual se agenda tras la entrada y con margen de fotogramas.
    const lowMemoryNpcBudget=!!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance);
    const warriorPartsToLoad=humanEnemyParts.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).slice(0,lowMemoryNpcBudget?1:3);
    const civilianPartsToLoad=humanCivilianParts.slice(0,lowMemoryNpcBudget?1:2);
@@ -6508,7 +6482,7 @@ void main(void){
     const summary='DEFENSORES DE CUERVO GLB: '+loadedHomeGuards+'/'+homeGuardTotal+' · OTROS GUERREROS GLB: '+(loadedWarriors-loadedHomeGuards)+'/'+(warriorTotal-homeGuardTotal)+' · ALDEANOS VISIBLES (RESERVA): '+civilianTotal+'/'+civilianTotal+' · MODELOS HUMANOS GLB: '+loadedCivilians+'/'+civilianTotal;
     report(summary,loaded===total);
     const status=summary+(loadedCivilians<civilianTotal?' · Faltan modelos humanos obligatorios de la isla inicial.':' · Modelos y animaciones revisados.');
-    setModelStatus(status,true);
+    setModelStatus(status,!gameStarted);
     if(failures.length){
      const civilianFetchBlocked=failures.some(reason=>/Aldeanos:.*(Failed to fetch|NetworkError|CORS|fetch)/i.test(reason));
      report(civilianFetchBlocked?'Aldeanos provisionales visibles; falta instalar el modelo humano.':'Carga NPC parcial; abre PERSONAJES 3D para ver el detalle.',false);
@@ -6524,7 +6498,7 @@ void main(void){
     const detail=(err&&err.message)?err.message:String(err||'error desconocido');
     const text='PERSONAJES SECUNDARIOS 3D NO CARGADOS: '+detail;
     showCivilianModelInstaller(humanCivilianParts.length>0);
-    console.error(text,err);report('Fallo de personajes obligatorios. Pulsa REINTENTAR.',false);if(modelStatusText)modelStatusText.textContent=text;setAssetLoadingProgress('enemy',100,'Fallaron personajes obligatorios.');throw new Error(text);
+    console.error(text,err);report('Fallo de personajes obligatorios. Pulsa REINTENTAR.',false);if(modelStatusText)modelStatusText.textContent=text;setModelStatus(text,!gameStarted);setAssetLoadingProgress('enemy',100,'Fallaron personajes obligatorios.');throw new Error(text);
    }
   })();
   return enemyHumanLoadPromise;
@@ -7892,27 +7866,9 @@ if(realPlayerArmDebugEnabled){
   }finally{URL.revokeObjectURL(objectUrl);}
  }
  async function resolveVikingAssetUrls(){
-  // Even in Performance mode, retain the official rigged-download fallback. A broken or stale
-  // same-origin asset must not make the mandatory protagonist impossible to load.
-  const urls=[VIKING_GLB_URL];
-  // La ficha oficial actual es la fuente principal. La URL de descarga histórica queda como respaldo.
-  const metaUrls=['https://grab3d.com/api/v1/models/viking.json','https://www.grab3d.com/api/v1/models/viking.json'];
-  lastVikingStage='consulta de la ficha del Vikingo en Grab3D';
-  for(const metaUrl of metaUrls){
-   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
-   try{
-    const res=await fetch(metaUrl,{mode:'cors',cache:'no-store',credentials:'omit',signal:controller.signal,headers:{'Accept':'application/json'}});
-    if(!res.ok)throw new Error('La ficha del modelo respondió HTTP '+res.status+'.');
-    const data=await res.json();
-    const files=(data.rigged&&Array.isArray(data.rigged.files))?data.rigged.files:[];
-    const riggedGlb=files.find(f=>String(f.format||'').toLowerCase()==='glb'&&f.url)||files.find(f=>String(f.file||'').toLowerCase().endsWith('.glb')&&f.url);
-    if(riggedGlb&&riggedGlb.url)urls.push(new URL(riggedGlb.url,metaUrl).href);
-    if(urls.length)break;
-   }catch(err){console.info('No se pudo leer la ficha oficial; se probará la URL guardada:',err);}
-   finally{clearTimeout(timer);}
-  }
-  if(!urls.includes(VIKING_GLB_URL))urls.push(VIKING_GLB_URL);
-  return [...new Set(urls)];
+  // El GLB validado del protagonista forma parte del paquete local y del Service Worker.
+  lastVikingStage='paquete local';
+  return [VIKING_GLB_URL];
  }
  async function importHumanVikingFromUrl(){
   setAssetLoadingProgress('player',2,'3/3 · Localizando y descargando tu vikingo…');
@@ -7921,24 +7877,24 @@ if(realPlayerArmDebugEnabled){
   for(let index=0;index<urls.length;index++){
    const assetUrl=urls[index],controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),30000);
    try{
-    lastVikingStage='descarga del modelo desde Grab3D';
+    lastVikingStage='descarga del paquete local';
     const response=await fetch(assetUrl,{mode:'cors',cache:isPerformanceMode?'force-cache':'no-store',credentials:'same-origin',signal:controller.signal,headers:{'Accept':'model/gltf-binary,application/octet-stream,*/*'}});
     if(response.type==='opaque')throw new Error('El servidor no permite leer el archivo desde este HTML (CORS).');
-    if(!response.ok)throw new Error('Grab3D respondió HTTP '+response.status+' al descargar el modelo.');
+    if(!response.ok)throw new Error('El paquete local respondió HTTP '+response.status+' al descargar el modelo.');
     const blob=await responseBlobWithProgress(response,'3/3 · Descargando tu vikingo…',0,100,'player');
     lastVikingStage='validación del archivo descargado';
     if(!await isValidGLB(blob)||blob.size<2000000)throw new Error('La respuesta llegó, pero no es un GLB válido (tamaño: '+blob.size+' bytes).');
     setAssetLoadingProgress('player',94,'3/3 · Preparando tu personaje…');
-    await importHumanVikingBlob(blob,'descarga automática Grab3D');
+    await importHumanVikingBlob(blob,'paquete local');
     setAssetLoadingProgress('player',100,'Vikingo listo.');
-    await saveVikingToBrowser(blob,'descarga automática Grab3D');
+    await saveVikingToBrowser(blob,'paquete local');
     console.info('Viking automatically installed',{url:assetUrl,bytes:blob.size});
     return true;
    }catch(err){lastError=err;console.warn('Falló el recurso Viking:',assetUrl,'etapa:',lastVikingStage,err);}
    finally{clearTimeout(timeout);}
   }
   lastVikingStage='descarga o importación';
-  throw lastError||new Error('Grab3D no ha devuelto el archivo del Vikingo.');
+  throw lastError||new Error('El paquete local no contiene un GLB válido del Vikingo.');
  }
  async function importHumanVikingFromFile(file){
   if(!file||!file.name.toLowerCase().endsWith('.glb'))throw new Error('Selecciona el archivo GLB del vikingo, no el HTML.');
@@ -13390,16 +13346,16 @@ function update(dt){
   hudRefresh+=dt;if(hudRefresh>=.12){updateHUD();hudRefresh=0;}
   worldUpdatePhase='complete';
  }
- // Los cuerpos provisionales de todos los NPC se crean con el mundo.
- // Los modelos humanos GLB previstos por el perfil seleccionado se descargan y montan
- // durante la pantalla de carga, nunca después de entrar en la partida.
+ // Los cuerpos procedurales de los NPC se crean con el mundo y conservan IA, colisiones y animaciones.
+ // En escritorio los GLB humanos se montan durante el arranque; en móvil se mejoran después de entrar,
+ // cuando el rendimiento se mantiene estable y han terminado las tareas pesadas de fondo.
  const deferNpcHumanModelsOnTouch=false;
  let enemyHumanModelsStarted=false;
  let enemyHumanLoadTask=Promise.resolve(0);
  function startNpcHumanModels(){
   if(enemyHumanModelsStarted)return enemyHumanLoadTask;
   enemyHumanModelsStarted=true;
-  console.info('Preparando GLB obligatorios de guardianes y aldeanos antes de mostrar el selector; la entrada queda bloqueada hasta validarlos.');
+  console.info('Preparando modelos humanos GLB de guardianes y aldeanos como mejora visual del roster.');
   const npcLoadStarted=performance.now();startupTaskCurrent='GLB caballeros y aldeanos';
   enemyHumanLoadTask=loadEnemyHumanCharacters().then(value=>{
    const lowMemoryNpcBudget=!!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance);
@@ -13747,8 +13703,8 @@ function update(dt){
  setLoadingProgress(48,'3/3 · Preparando protagonista y personajes del norte…');
  // El protagonista y todo el roster previsto para el perfil se importan antes del selector.
  // En Rendimiento se conserva el conjunto humano ligero ya definido; los demás NPC mantienen sus cuerpos, colisiones e IA procedurales.
- // Si un GLB falla, se usa su reserva antes de abrir la partida, sin iniciar otra importación durante el juego.
- setLoadingProgress(82,'Preparando protagonista y NPC de la isla inicial…');
+ // En móviles los cuerpos provisionales permiten entrar sin esperar a los GLB; su mejora se agenda con margen de FPS.
+ setLoadingProgress(82,'Preparando protagonista y guardianes y aldeanos provisionales…');
  const protagonistStageStarted=performance.now();let protagonistResult={status:'finished'};
  const npcStartupPromise=coastalReferenceMode?Promise.resolve(0):startNpcHumanModels();
  if(coastalReferenceMode){
@@ -13796,7 +13752,7 @@ function update(dt){
  if(coastalReferenceMode){
   window.__elSinNombreBackgroundModelTasks={startedAt:new Date().toISOString(),completedAt:new Date().toISOString(),npc:'skipped-coastal-reference',fauna:'skipped-coastal-reference',order:'aislamiento de referencia; no representa el arranque normal'};
  }else{
-  window.__elSinNombreBackgroundModelTasks={startedAt:new Date().toISOString(),npc:'blocking-required',fauna:isPerformanceMode?'disabled-performance':'queued-after-entry',order:'NPC obligatorios antes de liberar la campaña; fauna ambiental diferida tras worldReady'};
+  window.__elSinNombreBackgroundModelTasks={startedAt:new Date().toISOString(),npc:'blocking-required',fauna:'queued-after-entry',order:'Vikingo protagonista obligatorio; GLB de NPC y fauna ambiental diferidos hasta después de worldReady'};
  }
  setLoadingProgress(97,coastalReferenceMode?'Preparando shaders y texturas de costa…':'Preparando shaders y texturas principales…');
 
@@ -13846,40 +13802,94 @@ function update(dt){
  // La fauna es contenido ambiental opcional: no debe retener el arranque de la campaña.
  // Su carga se programa después de publicar worldReady y de mostrar el selector.
  if(window.__elSinNombreBackgroundModelTasks){
-  window.__elSinNombreBackgroundModelTasks.fauna=isPerformanceMode?'disabled-performance':'queued-after-entry';
+  window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';
  }
- const startupMemoryTextures=new Set(),startupMemoryGeometry=new Set();
- let startupTextureBytes=0,startupGeometryBytes=0;
- for(const texture of scene.textures||[]){
-  try{
-   const size=texture.getSize?.();if(!size||!size.width||!size.height)continue;
-   const faces=texture.isCube?6:1,mips=texture.noMipmap?1:1.34;
-   const key=[size.width,size.height,faces,texture.name||''].join(':');
-   if(startupMemoryTextures.has(key))continue;startupMemoryTextures.add(key);
-   startupTextureBytes+=Math.ceil(size.width*size.height*4*faces*mips);
-  }catch(_){}
- }
- for(const mesh of scene.meshes||[]){
-  try{
-   const geometry=mesh.geometry;if(!geometry)continue;
-   const key=geometry.uniqueId??geometry;
-   if(startupMemoryGeometry.has(key))continue;startupMemoryGeometry.add(key);
-   const vertices=Math.max(0,Number(geometry.getTotalVertices?.())||0);
-   const indices=Math.max(0,Number(geometry.getTotalIndices?.())||0);
-   startupGeometryBytes+=vertices*48+indices*4;
-  }catch(_){}
- }
- const startupKnownGlbBytes=(playerHumanBlob?.size||0)+(enemyHumanSourceBytes||0)+(civilianHumanSourceBytes||0)+[...(wildlifeBlobs?.values?.()||[])].reduce((sum,blob)=>sum+(blob?.size||0),0);
+ // La estimación GPU/RAM inspecciona el conjunto completo de mallas y texturas.
+ // No debe recorrer las 13 islas dentro del handoff de la primera zona.
  window.__elSinNombreStartupMemoryEstimate={
-  textureGpuEstimateBytes:startupTextureBytes,
-  geometryGpuEstimateBytes:startupGeometryBytes,
-  knownCompressedGlbBytes:startupKnownGlbBytes,
-  estimatedWorkingSetBytes:Math.ceil(startupTextureBytes+startupGeometryBytes+startupKnownGlbBytes*1.7+32*1024*1024),
-  textureCount:startupMemoryTextures.size,geometryCount:startupMemoryGeometry.size,
+  status:'queued-after-entry',
+  textureGpuEstimateBytes:null,geometryGpuEstimateBytes:null,knownCompressedGlbBytes:null,
+  estimatedWorkingSetBytes:null,textureCount:null,geometryCount:null,
   sceneMeshCount:scene.meshes?.length||0,
-  method:'heuristic: RGBA GPU textures with mip allowance + unique geometry buffers + known compressed GLB working copies + 32 MiB engine/runtime allowance; not a device RSS measurement'
+  method:'deferred idle estimate: RGBA GPU textures with mip allowance + unique geometry buffers + known compressed GLB working copies + 32 MiB engine/runtime allowance; not a device RSS measurement'
  };
- console.info('Startup memory estimate',window.__elSinNombreStartupMemoryEstimate);
+ const scheduleStartupMemoryEstimate=()=>{
+  const report=window.__elSinNombreStartupMemoryEstimate;
+  if(!report||report.status!=='queued-after-entry')return;
+  if(!gameStarted||document.hidden){setTimeout(scheduleStartupMemoryEstimate,2500);return;}
+  const samples=Array.from(fpsFrameSamples.subarray(0,fpsFrameSampleCount)).filter(value=>Number.isFinite(value)&&value>0);
+  const averageFps=samples.length?samples.length*1000/samples.reduce((sum,value)=>sum+value,0):0;
+  const sorted=samples.slice().sort((a,b)=>a-b);
+  const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*.95))]:Infinity;
+  const faunaState=window.__elSinNombreBackgroundModelTasks?.fauna||'queued-after-entry';
+  const spatialState=window.__ELSN_SPATIAL_INDEX_BACKGROUND__?.state||'queued-after-entry';
+  const heavyTasksFinished=['ready-after-entry','optional-failed'].includes(faunaState)&&['ready','failed'].includes(spatialState);
+  if(samples.length<30||averageFps<52||p95>24||!heavyTasksFinished){
+   report.lastDeferredAt=new Date().toISOString();
+   setTimeout(scheduleStartupMemoryEstimate,3000);
+   return;
+  }
+  const run=async()=>{
+   if(report.status!=='queued-after-entry'||!gameStarted||document.hidden)return;
+   report.status='calculating';
+   report.startedAt=new Date().toISOString();
+   const textureSet=new Set(),geometrySet=new Set();
+   let textureBytes=0,geometryBytes=0,sliceStartedAt=performance.now();
+   const yieldMemorySlice=async()=>{
+    await yieldStartupFrame();
+    sliceStartedAt=performance.now();
+   };
+   try{
+    const textures=scene.textures||[];
+    for(let index=0;index<textures.length;index++){
+     const texture=textures[index];
+     try{
+      const size=texture?.getSize?.();
+      if(size?.width>0&&size?.height>0){
+       const faces=texture.isCube?6:1,mips=texture.noMipmap?1:1.34;
+       const key=[size.width,size.height,faces,texture.name||''].join(':');
+       if(!textureSet.has(key)){textureSet.add(key);textureBytes+=Math.ceil(size.width*size.height*4*faces*mips);}
+      }
+     }catch(_){}
+     if((index+1)%64===0||performance.now()-sliceStartedAt>=5.5)await yieldMemorySlice();
+    }
+    const meshes=scene.meshes||[];
+    for(let index=0;index<meshes.length;index++){
+     const mesh=meshes[index];
+     try{
+      const geometry=mesh?.geometry;
+      if(geometry){
+       const key=geometry.uniqueId??geometry;
+       if(!geometrySet.has(key)){
+        geometrySet.add(key);
+        const vertices=Math.max(0,Number(geometry.getTotalVertices?.())||0);
+        const indices=Math.max(0,Number(geometry.getTotalIndices?.())||0);
+        geometryBytes+=vertices*48+indices*4;
+       }
+      }
+     }catch(_){}
+     if((index+1)%64===0||performance.now()-sliceStartedAt>=5.5)await yieldMemorySlice();
+    }
+    const knownGlbBytes=(playerHumanBlob?.size||0)+(enemyHumanSourceBytes||0)+(civilianHumanSourceBytes||0)+[...(wildlifeBlobs?.values?.()||[])].reduce((sum,blob)=>sum+(blob?.size||0),0);
+    Object.assign(report,{
+     status:'ready',finishedAt:new Date().toISOString(),
+     textureGpuEstimateBytes:textureBytes,geometryGpuEstimateBytes:geometryBytes,
+     knownCompressedGlbBytes:knownGlbBytes,
+     estimatedWorkingSetBytes:Math.ceil(textureBytes+geometryBytes+knownGlbBytes*1.7+32*1024*1024),
+     textureCount:textureSet.size,geometryCount:geometrySet.size,
+     sceneMeshCount:meshes.length,
+     method:'idle-sliced estimate: RGBA GPU textures with mip allowance + unique geometry buffers + known compressed GLB working copies + 32 MiB engine/runtime allowance; not a device RSS measurement'
+    });
+    console.info('Startup memory estimate',report);
+   }catch(error){
+    report.status='failed';report.error=String(error&&error.message||error);report.finishedAt=new Date().toISOString();
+    console.warn('La estimación de memoria se aplazó sin bloquear la partida:',error);
+   }
+  };
+  if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(run,{timeout:12000});
+  else setTimeout(run,1500);
+ };
+ setTimeout(scheduleStartupMemoryEstimate,2500);
  const engineStored=false; // Babylon se sirve desde el mismo origen y Service Worker.
  console.info('EL SIN NOMBRE 0.6.274 preparación completa:',{
   motorGuardado:engineStored,vikingoCargado:realPlayerReady,
@@ -13887,13 +13897,13 @@ function update(dt){
   guerrerosEnMundo:humanEnemyParts.length,
   aldeanosHumanos:humanCivilianParts.filter(p=>p.realHuman&&p.realHuman.role==='civilian').length,
   aldeanosEnMundo:humanCivilianParts.length,
-   npcLoadFinished:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.npc==='ready-before-entry',faunaLoadFinished:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna==='ready-before-entry',audio:audioPreloadResult,
-  vegetationMerge:staticMergeStats,sceneWarmupStatus,npcBackgroundLoad:'blocking-before-entry',faunaBackgroundLoad:'optional-before-entry'
+   npcLoadFinished:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.npc==='ready-before-entry',faunaLoadState:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna,audio:audioPreloadResult,
+  vegetationMerge:staticMergeStats,sceneWarmupStatus,npcBackgroundLoad:'blocking-before-entry',faunaBackgroundLoad:'deferred-after-entry'
  });
  
  setLoadingProgress(98,'Comprobando que todo está listo…');
  await yieldStartupFrame();
- setLoadingProgress(100,'Mundo preparado.');
+ setLoadingProgress(100,'Primera zona preparada.');
  const intro=document.getElementById('intro');if(intro)intro.setAttribute('aria-hidden','false');
  startupAssetsReady=true;
  window.__elSinNombreStartupSmoke.worldReady=true;
@@ -13915,10 +13925,29 @@ function update(dt){
    recordStartupTask('Fauna ambiental diferida',faunaStartedAt,performance.now(),state,{loaded:ambientFauna.length,gulls:ambientBirds.filter(b=>b.real).length,failures});
    if(failures.length)console.warn('La fauna ambiental diferida terminó con recursos de reserva:',failures);
   };
+  let optionalFaunaStarted=false;
   const scheduleOptionalFauna=()=>{
-   if(document.hidden){setTimeout(scheduleOptionalFauna,1000);return;}
-   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(startOptionalFauna,{timeout:5000});
-   else setTimeout(startOptionalFauna,1200);
+   if(optionalFaunaStarted)return;
+   if(document.hidden||!gameStarted){setTimeout(scheduleOptionalFauna,1500);return;}
+   const elapsedSinceEntry=performance.now()-Number(startupTimeline.gameStartedAt||performance.now());
+   const samples=Array.from(fpsFrameSamples.subarray(0,fpsFrameSampleCount)).filter(value=>Number.isFinite(value)&&value>0);
+   const sorted=samples.slice().sort((a,b)=>a-b);
+   const averageFps=samples.length?samples.length*1000/samples.reduce((sum,value)=>sum+value,0):0;
+   const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*.95))]:Infinity;
+   const diagnosticOverride=new URLSearchParams(window.location.search).get('test')==='1';
+   // Evita cargar los GLB ambientales durante el primer medio minuto o mientras la
+   // escena siga sufriendo frametimes altos. En pruebas visuales se conserva el roster completo.
+   if(!diagnosticOverride&&(elapsedSinceEntry<30000||averageFps<52||p95>24)){
+    setTimeout(scheduleOptionalFauna,1500);return;
+   }
+   const start=()=>{
+    if(optionalFaunaStarted)return;
+    if(document.hidden||!gameStarted){setTimeout(scheduleOptionalFauna,1500);return;}
+    optionalFaunaStarted=true;
+    startOptionalFauna();
+   };
+   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(start,{timeout:5000});
+   else setTimeout(start,1200);
   };
   let optionalFaunaScheduleDispatched=false,optionalFaunaScheduleFallback=0;
   const dispatchOptionalFaunaSchedule=()=>{
