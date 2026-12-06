@@ -13940,7 +13940,7 @@ function update(dt){
    const diagnosticOverride=new URLSearchParams(window.location.search).get('test')==='1';
    // Evita cargar los GLB ambientales durante el primer medio minuto o mientras la
    // escena siga sufriendo frametimes altos. En pruebas visuales se conserva el roster completo.
-   if(!diagnosticOverride&&(elapsedSinceEntry<30000||averageFps<52||p95>24)){
+   if(elapsedSinceEntry<30000||(!diagnosticOverride&&(averageFps<52||p95>24))){
     setTimeout(scheduleOptionalFauna,1500);return;
    }
    const start=()=>{
