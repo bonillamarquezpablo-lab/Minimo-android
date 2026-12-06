@@ -909,10 +909,16 @@ async function main() {
     assert.ok(renderResolution,'Falta la telemetría del framebuffer de Babylon.');
     assert.ok(Number.isFinite(renderResolution.renderWidth)&&Number.isFinite(renderResolution.renderHeight)&&renderResolution.renderWidth>0&&renderResolution.renderHeight>0,
       'La resolución real del framebuffer no es válida: '+JSON.stringify(renderResolution));
-    assert.equal(renderResolution.renderWidth,renderResolution.physicalPixelWidth,
-      'El perfil Calidad debe dibujar al ancho físico nativo: '+JSON.stringify(renderResolution));
-    assert.equal(renderResolution.renderHeight,renderResolution.physicalPixelHeight,
-      'El perfil Calidad debe dibujar al alto físico nativo: '+JSON.stringify(renderResolution));
+    assert.ok(renderResolution.renderWidth<=renderResolution.physicalPixelWidth&&renderResolution.renderHeight<=renderResolution.physicalPixelHeight,
+      'El framebuffer adaptativo no debe superar la resolución física del dispositivo: '+JSON.stringify(renderResolution));
+    assert.ok(Number(renderResolution.physicalPixelCoveragePct)>=95&&Number(renderResolution.physicalPixelCoveragePct)<=100.1,
+      'La resolución inicial debe conservar una cobertura física alta antes de que el controlador tenga muestras suficientes: '+JSON.stringify(renderResolution));
+    assert.equal(renderResolution.qualityScaleAdaptive,true,
+      'El perfil Calidad debe tener activo el escalado interno adaptativo: '+JSON.stringify(renderResolution));
+    assert.ok(Number(renderResolution.minimumRenderDpr)>0&&Number(renderResolution.minimumRenderDpr)<Number(renderResolution.baseRenderDpr),
+      'El controlador adaptativo debe disponer de un suelo real por debajo del DPR nativo: '+JSON.stringify(renderResolution));
+    assert.ok(Number(renderResolution.renderDpr)<=Number(renderResolution.baseRenderDpr)+.01&&Number(renderResolution.renderDpr)>=Number(renderResolution.minimumRenderDpr)-.01,
+      'El DPR actual debe permanecer dentro del rango adaptativo permitido: '+JSON.stringify(renderResolution));
     manifest.renderResolution=renderResolution;
     const instancingDiagnostics=await page.evaluate(()=>{
       const scene=window.BABYLON?.EngineStore?.LastCreatedScene||null;
