@@ -230,6 +230,61 @@ assert.equal(legacyCameraCoverage.world.observationCoverageComplete, true,
 assert.equal(legacyCameraCoverage.world.physicalRouteComplete, false,
   "Legacy camera-only reports must never imply a completed physical NPC route.");
 assert.equal(patrolAnalysis.softwareRenderer, true, "SwiftShader test results must be marked as software-rendered.");
+
+const currentPatrolReport = {
+  schema: 1,
+  mode: "test-only-camera-observation-and-physical-guard-routes",
+  build: "0.6.375",
+  renderer: "Chromium headless + ANGLE SwiftShader",
+  verdict: "passed",
+  run: { id: "47696572814", url: "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/47696572814", branch: "305/merge", sha: "3fb5b67482e810c5c43aa0c71a6ec8b8b838e1f3" },
+  world: {
+    expectedIslands: 13, observedIslands: 13, visitedIslands: 13,
+    observationMode: "camera-observation",
+    physicalRouteMode: "real-guard-local-out-and-back-sequential",
+    physicalRouteSupported: true, physicalRouteTested: true, physicalRouteComplete: true,
+    physicalRoutes: Array.from({ length: 13 }, (_, islandIndex) => ({
+      islandIndex, island: "Isla " + islandIndex, npcId: "VillageGuard" + islandIndex,
+      status: "complete", traveledMeters: 2.05, finalDisplacementMeters: 0.08,
+      completedWaypoints: 4, totalWaypoints: 4, blockedTicks: 0, elapsedMs: 9000
+    })),
+    grassStreaming: {
+      supported: true, mode: "sequential-one-island-resident", islandCount: 13, streamedIslands: 13,
+      islands: [
+        { islandIndex: 0, name: "Isla del Cuervo", target: 57200, instances: 21284, batches: 6, active: true },
+        { islandIndex: 1, name: "Costa de Skall", target: 6510, instances: 4928, batches: 4, active: true }
+      ]
+    }
+  },
+  agents: [
+    { name: "Eira", specialization: "Costa y pisadas", severity: "ok", summary: "Medición costera.", issues: [], missing: [], readings: { wetSteps: 0 } },
+    { name: "Sól", specialization: "Vegetación y fluidez", severity: "ok", summary: "Medición de vegetación.", issues: [], missing: [], readings: { grassInstances: 21284, frameTimeP95Ms: 55.4 } },
+    { name: "Ulf", specialization: "Física y cimentación", severity: "ok", summary: "Rutas físicas.", issues: [], missing: [], readings: { structures: [] } },
+    { name: "Týr", specialization: "Inventario y contenido del mundo", severity: "ok", summary: "Inventario.", issues: [], missing: [], readings: { inventoryCount: 2154 } }
+  ],
+  limitations: ["La patrulla recorre el streaming de hierba secuencialmente."]
+};
+const currentPatrolAnalysis = Core.analyzeObserverPatrol(currentPatrolReport, "0.6.375");
+assert.ok(currentPatrolAnalysis, "The current physical-guard patrol report mode must be accepted.");
+assert.equal(currentPatrolAnalysis.world.observationCoverageComplete, true);
+assert.equal(currentPatrolAnalysis.world.physicalRouteSupported, true);
+assert.equal(currentPatrolAnalysis.world.physicalRouteTested, true);
+assert.equal(currentPatrolAnalysis.world.physicalRouteComplete, true);
+assert.equal(currentPatrolAnalysis.world.physicalRoutes.length, 13);
+assert.equal(currentPatrolAnalysis.world.completedPhysicalRoutes, 13);
+assert.equal(currentPatrolAnalysis.world.physicalRouteCoverageComplete, true);
+const unverifiedPhysicalRouteReport = JSON.parse(JSON.stringify(currentPatrolReport));
+unverifiedPhysicalRouteReport.world.physicalRouteTested = false;
+assert.equal(Core.analyzeObserverPatrol(unverifiedPhysicalRouteReport, "0.6.375").world.physicalRouteCoverageComplete, false,
+  "A route list alone must not certify physical patrol coverage without explicit tested/completed flags.");
+assert.equal(currentPatrolAnalysis.world.physicalRoutes[0].npcId, "VillageGuard0");
+assert.equal(currentPatrolAnalysis.world.grassStreaming.sequential, true);
+assert.equal(currentPatrolAnalysis.world.grassStreaming.measuredIslands, 2);
+assert.equal(currentPatrolAnalysis.world.grassStreaming.belowTargetIslands.length, 2);
+assert.equal(currentPatrolAnalysis.world.grassStreaming.belowTargetIslands[0].coveragePercent, 37.2);
+assert.ok(currentPatrolAnalysis.cautions.some(item => item.includes("streaming secuencial")));
+assert.ok(currentPatrolAnalysis.cautions.some(item => item.includes("no prueban navegación entre islas")));
+assert.equal(currentPatrolAnalysis.sameBuild, true);
 const patrolUlf = patrolAnalysis.agents.find(agent => agent.name === "Ulf");
 assert.equal(patrolUlf.issues[0].position.x, 146);
 assert.equal(patrolUlf.issues[0].position.z, -132);

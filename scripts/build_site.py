@@ -1367,10 +1367,14 @@ def main() -> None:
         raise SystemExit("No se encontró la decisión única de población de hierba por perfil.")
     html = html.replace(want_marker, want_replacement, 1)
 
-    stream_skip_marker = "async function streamActiveIslandGrass(index,focusX,focusZ){\n  if(isPerformanceMode)return;"
-    if html.count(stream_skip_marker) != 1:
-        raise SystemExit("No se encontró el guard de desactivación del streaming de hierba en Rendimiento.")
-    html = html.replace(stream_skip_marker, "async function streamActiveIslandGrass(index,focusX,focusZ){", 1)
+    stream_skip_markers = (
+        "async function streamActiveIslandGrass(index,focusX,focusZ){\n  if(isPerformanceMode)return;",
+        "async function streamActiveIslandGrass(index,focusX,focusZ,force=false){\n  if(isPerformanceMode)return;",
+    )
+    matched_stream_skip = [marker for marker in stream_skip_markers if html.count(marker) == 1]
+    if len(matched_stream_skip) != 1:
+        raise SystemExit("No se encontró exactamente un guard de streaming de hierba compatible con el perfil Rendimiento.")
+    html = html.replace(matched_stream_skip[0], matched_stream_skip[0].split("\n")[0], 1)
     update_skip_marker = "function updateActiveIslandGrass(dt){\n  if(isPerformanceMode||window.__ELSN_GRASS_TEST_STREAM_LOCK__===true)return;"
     if html.count(update_skip_marker) != 1:
         raise SystemExit("No se encontró el guard de desactivación de actualización de hierba en Rendimiento.")
@@ -1390,6 +1394,7 @@ def main() -> None:
     if html.count(grass_current_island_marker) != 1:
         raise SystemExit("No se encontró el escaneo único de islas de hierba antes de aplicar sus transformaciones.")
     html = html.replace(grass_current_island_marker, grass_current_island_replacement, 1)
+
 
     initial_grass_marker = """ // La hierba existe únicamente en Calidad y solo en un radio local alrededor del jugador.
  // Rendimiento no crea geometría, buffers ni materiales de hierba.
@@ -1540,6 +1545,14 @@ def main() -> None:
     if html.count(coast_budget_marker) != 1:
         raise SystemExit("No se encontró exactamente un presupuesto de trabajo costero.")
     html = html.replace(coast_budget_marker, coast_budget_replacement, 1)
+
+    # Reuse the rendered island heightfield for coastal wetness cells inside the land mesh.
+    # The analytic noise profile remains the fallback outside the terrain mesh or when sampling is unavailable.
+    coastal_ground_marker = "if(!layer.coastalGroundReady[cell]){layer.coastalGround[cell]=terrainHeightOnIsland(layer.island,x,z);layer.coastalGroundReady[cell]=1;}"
+    coastal_ground_replacement = "if(!layer.coastalGroundReady[cell]){const terrain=islandTerrainMeshes[layer.index],dx=x-layer.island.x,dz=z-layer.island.z,insideTerrain=dx*dx+dz*dz<layer.island.r*layer.island.r,renderedGround=insideTerrain&&terrain&&typeof terrain.getHeightAtCoordinates==='function'?terrain.getHeightAtCoordinates(x,z):NaN;if(Number.isFinite(renderedGround)){layer.coastalGround[cell]=renderedGround;beachGroundRenderedSamples++;}else{layer.coastalGround[cell]=terrainHeightOnIsland(layer.island,x,z);beachGroundAnalyticSamples++;}layer.coastalGroundReady[cell]=1;}"
+    if html.count(coastal_ground_marker) != 1:
+        raise SystemExit("No se encontró el muestreo único del terreno para las celdas de costa.")
+    html = html.replace(coastal_ground_marker, coastal_ground_replacement, 1)
 
     # Civilian smiths must not spawn a rigid hammer on a hand/forearm bone.
     # It intersected the hand during idle/walk clips and read as an unexplained brown prop.
@@ -2390,8 +2403,8 @@ function setLoadingProgress(value,label){
 
     # 0.6.352: Quality grass is a persistent full-island field, not a 92 m player-centred patch.
     # Build each island around its stable centre and keep its original per-area density.
-    grass_coverage_marker = "const safeLandRadius=island.r*.70;\n   const centerX=Number.isFinite(focusX)?focusX:island.x,centerZ=Number.isFinite(focusZ)?focusZ:island.z;\n   const radius=Math.min(92,safeLandRadius);\n   const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));"
-    grass_coverage_replacement = "const safeLandRadius=island.r*.70;\n   const centerX=Number.isFinite(focusX)?focusX:island.x,centerZ=Number.isFinite(focusZ)?focusZ:island.z;\n   const radius=Math.min(92,safeLandRadius);\n   const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));"
+    grass_coverage_marker = "const hasCentralSettlement=settlements.some(point=>Math.hypot(point[0]-island.x,point[1]-island.z)<=island.r*.15);\n   const safeLandRadius=island.r*(hasCentralSettlement?.88:.70);\n   const centerX=Number.isFinite(focusX)?focusX:island.x,centerZ=Number.isFinite(focusZ)?focusZ:island.z;\n   const radius=Math.min(92,safeLandRadius);\n   const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));"
+    grass_coverage_replacement = "const hasCentralSettlement=settlements.some(point=>Math.hypot(point[0]-island.x,point[1]-island.z)<=island.r*.15);\n   const safeLandRadius=island.r*(hasCentralSettlement?.88:.70);\n   const centerX=Number.isFinite(focusX)?focusX:island.x,centerZ=Number.isFinite(focusZ)?focusZ:island.z;\n   const radius=Math.min(92,safeLandRadius);\n   const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));"
     if html.count(grass_coverage_marker) != 1:
         raise SystemExit("No se encontró exactamente una generación local de hierba para convertirla en cobertura completa.")
     html = html.replace(grass_coverage_marker, grass_coverage_replacement, 1)
@@ -2400,9 +2413,14 @@ function setLoadingProgress(value,label){
     # PRNG keeps patrols and before/after captures comparable; Math.random() in
     # the previous implementation changed the grass layout on every restart.
     grass_function_start_marker = "async function createRealGrass(onlyIslandIndex=null,focusX=null,focusZ=null,staging=false){"
-    grass_function_end_marker = "\n async function streamActiveIslandGrass(index,focusX,focusZ){"
+    grass_function_end_markers = (
+        "\n async function streamActiveIslandGrass(index,focusX,focusZ){",
+        "\n async function streamActiveIslandGrass(index,focusX,focusZ,force=false){",
+    )
     grass_function_start = html.find(grass_function_start_marker)
-    grass_function_end = html.find(grass_function_end_marker, grass_function_start)
+    grass_function_ends = [html.find(marker, grass_function_start) for marker in grass_function_end_markers]
+    grass_function_ends = [end for end in grass_function_ends if end > grass_function_start]
+    grass_function_end = grass_function_ends[0] if len(grass_function_ends) == 1 else -1
     if grass_function_start < 0 or grass_function_end <= grass_function_start:
         raise SystemExit("No se encontró el constructor único de hierba para fijar su semilla.")
     grass_function = html[grass_function_start:grass_function_end]
@@ -2449,11 +2467,14 @@ function setLoadingProgress(value,label){
     html = html.replace(grass_stream_center_marker, grass_stream_center_replacement, 1)
 
     # Rebuild the resident patch when the player travels far enough inside the same island.
-    grass_same_island_marker = "  const sameIsland=index===grassStreamActiveIslandIndex;\n  if(sameIsland){grassSameIslandSkipCount++;return;}"
-    grass_same_island_replacement = "  const sameIsland=index===grassStreamActiveIslandIndex;\n  const centerDistance=Math.hypot(focusX-grassStreamCenterX,focusZ-grassStreamCenterZ);\n  if(sameIsland&&(index<0||centerDistance<GRASS_STREAM_RECENTER_DISTANCE)){grassSameIslandSkipCount++;return;}"
-    if html.count(grass_same_island_marker) != 1:
-        raise SystemExit("No se encontró el guard único de isla/centro para el streaming de hierba.")
-    html = html.replace(grass_same_island_marker, grass_same_island_replacement, 1)
+    grass_same_island_markers = (
+        "  const sameIsland=index===grassStreamActiveIslandIndex;\n  if(sameIsland){grassSameIslandSkipCount++;return;}",
+        "  const sameIsland=index===grassStreamActiveIslandIndex;\n  if(sameIsland){if(!force){grassSameIslandSkipCount++;return;}}",
+    )
+    matched_same_island = [marker for marker in grass_same_island_markers if html.count(marker) == 1]
+    if len(matched_same_island) != 1:
+        raise SystemExit("No se encontró exactamente un guard de isla para el streaming de hierba.")
+    html = html.replace(matched_same_island[0], "  const sameIsland=index===grassStreamActiveIslandIndex;\n  const centerDistance=Math.hypot(focusX-grassStreamCenterX,focusZ-grassStreamCenterZ);\n  if(sameIsland&&(index<0||centerDistance<GRASS_STREAM_RECENTER_DISTANCE)&&!force){grassSameIslandSkipCount++;return;}", 1)
 
 
     grass_visibility_cache_marker = "const qualityGrassLodBatches=[];let qualityGrassLodAccumulator=0,qualityGrassVisibleBatchCount=0;"
@@ -3840,7 +3861,7 @@ function updateWildlife(dt){
             raise SystemExit("No se encontró </body> para instalar la navegación.")
         html = html.replace("</body>", navigation_tag + "\n</body>", 1)
 
-    session_recorder_tag = '<script src="./scripts/game-session-recorder.js" defer></script>'
+    session_recorder_tag = '<script src="./scripts/game-session-recorder.js?v=0.6.375-session-audit1" defer></script>'
     if html.count(session_recorder_tag) > 1:
         raise SystemExit("La etiqueta del registrador de sesiones aparece duplicada.")
     if session_recorder_tag not in html:
@@ -5295,7 +5316,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
         ),
         (
             "let beachWorkStartedAt=0,beachWorkLastSliceMs=0,beachWorkMaxSliceMs=0,beachWorkCellsProcessed=0;",
-            "let beachWorkStartedAt=0,beachWorkLastSliceMs=0,beachWorkMaxSliceMs=0,beachWorkCellsProcessed=0,beachWorkCpuTotalMs=0;",
+            "let beachWorkStartedAt=0,beachWorkLastSliceMs=0,beachWorkMaxSliceMs=0,beachWorkCellsProcessed=0,beachWorkCpuTotalMs=0,beachGroundRenderedSamples=0,beachGroundAnalyticSamples=0;",
         ),
         (
             "const sliceMs=performance.now()-sliceStarted;beachWorkLastSliceMs=Number(sliceMs.toFixed(3));beachWorkMaxSliceMs=Math.max(beachWorkMaxSliceMs,sliceMs);",
@@ -5311,7 +5332,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
         ),
         (
             "beachWorkMaxSliceMs:Number(beachWorkMaxSliceMs.toFixed(3)),beachWorkCellsProcessed})};",
-            "beachWorkMaxSliceMs:Number(beachWorkMaxSliceMs.toFixed(3)),beachWorkCellsProcessed,beachWorkProgress:{active:!!beachWorkLayer,islandIndex:beachWorkLayer?beachWorkLayer.index:null,cellCursor:beachWorkCellCursor,cellTotal:beachWorkLayer?beachWorkLayer.coastalState.size:0,vertexCursor:beachWorkVertexCursor,vertexTotal:beachWorkLayer?beachWorkLayer.baseY.length:0,elapsedMs:beachWorkLayer?Number((performance.now()-beachWorkStartedAt).toFixed(2)):0,sliceCpuMs:Number(beachWorkCpuTotalMs.toFixed(2))}})};",
+            "beachWorkMaxSliceMs:Number(beachWorkMaxSliceMs.toFixed(3)),beachWorkCellsProcessed,beachGroundRenderedSamples,beachGroundAnalyticSamples,beachWorkProgress:{active:!!beachWorkLayer,islandIndex:beachWorkLayer?beachWorkLayer.index:null,cellCursor:beachWorkCellCursor,cellTotal:beachWorkLayer?beachWorkLayer.coastalState.size:0,vertexCursor:beachWorkVertexCursor,vertexTotal:beachWorkLayer?beachWorkLayer.baseY.length:0,elapsedMs:beachWorkLayer?Number((performance.now()-beachWorkStartedAt).toFixed(2)):0,sliceCpuMs:Number(beachWorkCpuTotalMs.toFixed(2))}})};",
         ),
         (
             "const beachCpuSamples=Array.from(beachUpdateSamples.subarray(0,beachUpdateSampleCount)).sort((a,b)=>a-b);\n  const beachCpuP95=beachCpuSamples.length?Number(beachCpuSamples[Math.min(beachCpuSamples.length-1,Math.floor((beachCpuSamples.length-1)*.95))].toFixed(3)):null;",

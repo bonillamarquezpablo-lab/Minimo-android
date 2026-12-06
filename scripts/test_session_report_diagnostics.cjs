@@ -16,11 +16,18 @@ for (const control of ["wbReportExport","wbReportExportFull","wbReportCopy","wbR
   assert.ok(workbench.includes(control), "An existing report or inspection feature was removed: " + control);
 for (const marker of [".wb-diagnosis-needs-attention",".wb-diagnosis-columns",".wb-diagnosis-moment",".wb-diagnosis-extra","@media(max-width:620px)"])
   assert.ok(workbenchCss.includes(marker), "Missing accessible responsive diagnosis styling: " + marker);
+assert.ok(workbench.includes("automatic-post-session-idle") && workbench.includes("worldInspectionCaptureMs") &&
+  workbench.includes("Inspección automática al finalizar") && workbench.includes("Cobertura del inventario"),
+  "The Inspector must surface the automatic world-audit status, capture cost and bounded inventory coverage.");
+assert.ok(!workbench.includes("El informe no realiza un barrido de todas las mallas al terminar la partida."),
+  "The Inspector must not tell users that normal finalization omits the automatic world audit.");
+assert.ok(!workbench.includes("El inventario de la escena se incorporará al informe final cuando la partida termine normalmente."),
+  "The Inspector introduction must describe the automatic bounded scene audit accurately.");
 assert.ok(workbench.includes("Long Animation Frames") && workbench.includes("jsHeapGrowthMBPerMinute"),
   "The Inspector must surface browser long-animation-frame attribution and the JavaScript heap growth trend.");
 assert.ok(workbench.includes("timeoutFallbackSamples") && workbench.includes("healthSnapshotReadP95Ms") && workbench.includes("subsystemSnapshotReadP95Ms"),
   "The Inspector must show timeout-fallback coverage and separate health-snapshot/subsystem read costs.");
-assert.ok(inspectorHtml.includes("unified-workbench.css?v=8") && inspectorHtml.includes("unified-workbench.js?v=13"),
+assert.ok(inspectorHtml.includes("unified-workbench.css?v=8") && inspectorHtml.includes("unified-workbench.js?v=15"),
   "Inspector cache versions must point to the new diagnostic layout.");
 const loadReportStart = workbench.indexOf("  async function loadReport() {");
 const loadReportEnd = workbench.indexOf("\n  async function persistImportedReport", loadReportStart);
@@ -91,7 +98,7 @@ const report = {
   persistIntervalMs: 10000,
   samples,
   longTaskObserverSupported: true,
-  recorder: { mode: "idle-only", minimumIdleBudgetMs: 12, sampleAttempts: 18, successfulSamples: 16, emptyReads: 2, skippedIdleWindows: 4, sampleReadDurationsMs: [1.2,1.5,1.8,2.1,2.4,3.0], sampleReadTotalMs: 12, sampleReadMaximumMs: 3, sampleReadOverBudgetCount: 0, persistenceMode: "localstorage-compact-during-game+indexeddb-after-finish", recoverySnapshotWrites: 3, recoverySnapshotFailures: 0, recoverySnapshotWriteTotalMs: 2.1, recoverySnapshotWriteMaximumMs: 0.9, persistenceAttempts: 0, finalizationMode: "post-session-idle", finalizationBuildMs: 4.2, skippedFinalizeWindows: 1, automaticWorldInspection: false, perFrameHooks: 0 },
+  recorder: { mode: "idle-only", minimumIdleBudgetMs: 12, sampleAttempts: 18, successfulSamples: 16, emptyReads: 2, skippedIdleWindows: 4, sampleReadDurationsMs: [1.2,1.5,1.8,2.1,2.4,3.0], sampleReadTotalMs: 12, sampleReadMaximumMs: 3, sampleReadOverBudgetCount: 0, persistenceMode: "localstorage-compact-during-game+indexeddb-after-finish", recoverySnapshotWrites: 3, recoverySnapshotFailures: 0, recoverySnapshotWriteTotalMs: 2.1, recoverySnapshotWriteMaximumMs: 0.9, persistenceAttempts: 0, finalizationMode: "post-session-idle", finalizationBuildMs: 4.2, skippedFinalizeWindows: 1, automaticWorldInspection: true, worldInspectionCaptureMs: 6.4, perFrameHooks: 0 },
   longTasks: [
     { capturedAt: samples[8].capturedAt, durationMs: 124.5, attribution: [{ name: "npc-dialogue-runtime.js" }] },
     { capturedAt: samples[11].capturedAt, durationMs: 24, attribution: [] }
@@ -113,9 +120,20 @@ assert.equal(summary.reportingImpact.captureMode, "idle-only");
 assert.equal(summary.reportingImpact.minimumIdleBudgetMs, 12);
 assert.equal(summary.reportingImpact.skippedIdleWindows, 4);
 assert.equal(summary.reportingImpact.perFrameHooks, 0);
-assert.equal(summary.reportingImpact.automaticWorldInspection, false);
+assert.equal(summary.reportingImpact.automaticWorldInspection, true);
+assert.equal(summary.reportingImpact.worldInspectionCaptureMs, 6.4);
 assert.equal(summary.reportingImpact.sampleReadMaximumMs, 3);
 assert.equal(summary.reportingImpact.finalizationBuildMs, 4.2);
+assert.ok(source.includes("automatic-post-session-idle") && source.includes("maxMeshes: 900, maxActors: 80"), "Normal session finalization must run a bounded automatic world inspection.");
+const playerSmoke = fs.readFileSync("scripts/player-startup-smoke.mjs", "utf8");
+assert.ok(playerSmoke.includes("savedSessionReport.finalWorldInspection") &&
+  playerSmoke.includes("automatic-post-session-idle") &&
+  playerSmoke.includes("elsn-game-session-reports"),
+  "The real-browser acceptance must stop a normal gameplay session and verify its saved JSON world inspection.");
+assert.ok(playerSmoke.includes("session-report-after-normal-close.json") &&
+  playerSmoke.includes("JSON.stringify(savedSessionReport, null, 2)"),
+  "The real-browser acceptance must preserve the complete saved session JSON as a downloadable CI artifact.");
+assert.ok(source.includes("worldInspectionCaptureMs"), "The report must expose the cost of the automatic world inspection.");
 assert.equal(summary.reportingImpact.recoverySnapshotWrites, 3);
 assert.equal(summary.reportingImpact.recoverySnapshotWriteMaximumMs, 0.9);
 assert.equal(summary.reportingImpact.fullIndexedDbWritesDuringGameplay, 0);

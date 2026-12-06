@@ -159,6 +159,38 @@ assert.ok(gameHtml.includes("streamGrassAcrossArchipelago:async()=>") &&
   gameHtml.includes("const previousIslandIndex=grassStreamActiveIslandIndex") &&
   gameHtml.includes("await streamActiveIslandGrass(previousIslandIndex,previousIsland.x,previousIsland.z)"),
   "The patrol must verify all island grass by bounded sequential streaming and restore the previously active island without claiming simultaneous residency.");
+assert.ok(gameHtml.includes("async function streamActiveIslandGrass(index,focusX,focusZ,force=false)") &&
+  gameHtml.includes("await streamActiveIslandGrass(islandIndex,island.x,island.z,true)") &&
+  gameHtml.includes("initialIslandStats=grassDebugIslandStats.map(item=>({...item}))"),
+  "The patrol must rebuild even the currently active island and compare startup density against a clean staged build.");
+assert.ok(gameHtml.includes("rejectedGround,rejectedOccupiedCell,rejectedSpacing,rejectedBlocked") &&
+  gameHtml.includes("const attemptLimit=want*(hasCentralSettlement?16:8);") &&
+  gameHtml.includes("while(placed<want&&tries<attemptLimit)") &&
+  gameHtml.includes("attemptsExhausted:tries>=attemptLimit&&placed<want") &&
+  gameHtml.includes("initialFillPct") &&
+  gameHtml.includes("const hasCentralSettlement=settlements.some(point=>Math.hypot(point[0]-island.x,point[1]-island.z)<=island.r*.15);") &&
+  gameHtml.includes("const safeLandRadius=island.r*(hasCentralSettlement?.88:.70);") &&
+  gameHtml.includes("const candidateGridFactor=hasCentralSettlement?2.40:1.60;") &&
+  gameHtml.includes("const gridSide=Math.ceil(Math.sqrt(want*candidateGridFactor)),cellSize=(radius*2)/gridSide;") &&
+  gameHtml.includes("const spacingReferenceCellSize=(radius*2)/Math.ceil(Math.sqrt(want*1.60));") &&
+  gameHtml.includes("const minSpacing=spacingReferenceCellSize*.24,minSpacingSq=minSpacing*minSpacing;") &&
+  gameHtml.includes("candidateGridFactor,candidateGridSide:gridSide,candidateCellSize:Number(cellSize.toFixed(3)),minSpacingMeters:Number(minSpacing.toFixed(3))") &&
+  gameHtml.includes("candidateGridFactor:Number.isFinite(stat?.candidateGridFactor)?stat.candidateGridFactor:null") &&
+  gameHtml.includes("candidateGridSide:Number.isFinite(stat?.candidateGridSide)?stat.candidateGridSide:null") &&
+  gameHtml.includes("candidateCellSize:Number.isFinite(stat?.candidateCellSize)?stat.candidateCellSize:null") &&
+  gameHtml.includes("minSpacingMeters:Number.isFinite(stat?.minSpacingMeters)?stat.minSpacingMeters:null") &&
+  patrol.includes("candidateGridFactor:finite(entry?.candidateGridFactor)") &&
+  patrol.includes("candidateGridSide:finite(entry?.candidateGridSide)") &&
+  patrol.includes("candidateCellSize:finite(entry?.candidateCellSize)") &&
+  patrol.includes("minSpacingMeters:finite(entry?.minSpacingMeters)") &&
+  gameHtml.includes("samplingRadius:Number(radius.toFixed(2))") &&
+  gameHtml.includes("attemptsUsed:tries") &&
+  gameHtml.includes("attemptLimit:Number.isFinite(stat?.attemptLimit)?stat.attemptLimit:null"),
+  "Grass sampling must expand only around central settlements while retaining the dry-terrain checks and exposing bounded retry diagnostics.");
+assert.ok(patrol.includes("row.fillPct >= 95") &&
+  patrol.includes("Densidad de hierba por debajo del objetivo") &&
+  patrol.includes("underfilledGrassIslands"),
+  "A completed streaming pass must not be reported as healthy when real island grass coverage misses its target.");
 assert.ok(gameHtml.includes("groundDynamics:GroundDynamics.counts()") &&
   gameHtml.includes("getMaxShoreStepMetrics()") &&
   gameHtml.includes("grassByIsland:land.map") &&

@@ -11,6 +11,7 @@ const npcCore=fs.readFileSync('scripts/npc-agent-core.js','utf8');
 const npcRuntime=fs.readFileSync('scripts/npc-agent-runtime.js','utf8');
 const dialogueRuntime=fs.readFileSync('scripts/npc-dialogue-runtime.js','utf8');
 const deployWorkflow=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8');
+const smoke=fs.readFileSync('scripts/player-startup-smoke.mjs','utf8');
 
 const expectedVersion=validator.split('EXPECTED_VERSION = "')[1]?.split('"')[0];
 assert.ok(buildSite.includes("window.getGamePerformanceSnapshot=(options={})=>{") &&
@@ -146,7 +147,7 @@ assert.ok(buildSite.includes('weapon_parent_marker') && buildSite.includes('real
   'The equipped club must stay under the moving player model hierarchy rather than a detached world-space anchor.');
 assert.ok(indexHtml.includes('function hideFactionBadge(parts)') && indexHtml.includes('hideFactionBadge(e.parts)') && indexHtml.includes('hideFactionBadge(fallen.parts)'),
   'Faction markers and health overlays must be cleaned when a guard dies or its corpse is retired.');
-assert.ok(indexHtml.includes('if(!sameIsland&&!grassStreamPromise)') && indexHtml.includes('if(sameIsland){grassSameIslandSkipCount++;return;}') && indexHtml.includes('grassStreamBuildCount++'),
+assert.ok(indexHtml.includes('if(!sameIsland&&!grassStreamPromise)') && indexHtml.includes('if(sameIsland){if(!force){grassSameIslandSkipCount++;return;}}') && buildSite.includes('grass_recenter_marker =') && buildSite.includes('needsGrassStream=!sameIsland||(sameIsland&&currentIsland>=0&&centerDistance>=GRASS_STREAM_RECENTER_DISTANCE)') && indexHtml.includes('grassStreamBuildCount++'),
   'Full-island Quality grass must not rebuild on same-island player movement.');
 const npcDialogueRuntime=fs.readFileSync('scripts/npc-dialogue-runtime.js','utf8');
 assert.ok(buildSite.includes('occluders:trees,naturalOccluders:naturalShrubs'),"The dialogue bridge must supply tree and shrub occluders.");
@@ -257,7 +258,13 @@ assert.ok(sessionRecorder.includes('meshSelectionDynamicFilterCulledPeak: number
 const sessionIdleTest=fs.readFileSync('scripts/test_session_recorder_idle_contract.cjs','utf8');
 assert.ok(sessionRecorder.includes('elsn-game-session-recovery-v1') && sessionRecorder.includes('writeRecoverySnapshot(current)'),"Mobile sessions must have a synchronous emergency report before asynchronous pagehide persistence.");
 assert.ok(buildSite.includes('scripts/game-session-recorder.js') && buildSite.includes('session_recorder_tag'),"The release builder must package and inject the local session recorder.");
-assert.ok(serviceWorker.includes("./scripts/game-session-recorder.js"),"The installed game must cache the session recorder offline.");
+assert.ok(buildSite.includes('game-session-recorder.js?v=0.6.375-session-audit1') &&
+  smoke.includes('./scripts/game-session-recorder.js?v=0.6.375-session-audit1'),
+  "The session recorder must use a versioned URL so existing cache-first Service Workers fetch the repaired recorder and retain it for offline use.");
+const versionedRecorderPath='"./scripts/game-session-recorder.js?v=0.6.375-session-audit1"';
+assert.equal(serviceWorker.split(versionedRecorderPath).length-1,2,"The versioned session recorder URL must be present in both the shell list and required offline precache.");
+assert.ok(smoke.includes("const offlineRequiredResources = await page.evaluate(async () => {") && smoke.includes("'./scripts/game-session-recorder.js?v=0.6.375-session-audit1',\n          './assets/asset-manifest.json'"),"The cold-tab offline acceptance must explicitly fetch the versioned recorder.");
+assert.ok(smoke.includes("./scripts/game-session-recorder.js?v=0.6.375-session-audit1"),"The offline smoke must verify the versioned session recorder URL after the first online fetch.");
 assert.ok(npcRuntime.includes("function isInspectorCenterPath()") && npcRuntime.includes("Core.SPECIALISTS.map"),"The specialist runtime must execute only in Inspector Center with virtual specialist identities.");
 assert.ok(!npcRuntime.includes("context.getCivilianRoster") && !npcRuntime.includes("npc.aiAgent"),"The game runtime must not attach specialist metadata to civilian actors.");
 assert.ok(sessionRecorder.includes("elsn-game-session-reports") && sessionRecorder.includes("MAX_SAMPLES_PER_SESSION = 1440"),"Session reports must be stored locally with bounded samples.");
@@ -271,7 +278,7 @@ assert.ok(sessionRecorder.includes("buildSessionSummary") && sessionRecorder.inc
 assert.ok(sessionRecorder.includes("queueIdleSample") && sessionRecorder.includes("requestIdleCallback") && sessionRecorder.includes("longtask"),"Telemetry must defer heavy reads until idle and capture browser long tasks.");
 assert.ok(sessionRecorder.includes("drawCallsObservedDelta") && sessionRecorder.includes("semantics-unverified") && sessionRecorder.includes("diagnosticsReadMs") && sessionRecorder.includes("longTaskObserverSupported") && sessionRecorder.includes("recordPerformanceAnomaly") && sessionRecorder.includes("runtimeErrors") && sessionIdleTest.includes("session recorder idle-performance contract"),"Reports must capture anomaly windows and runtime/resource failures while preserving telemetry safeguards.");
 assert.ok(sessionRecorder.includes("captureFinalWorldInspection") && sessionRecorder.includes("terrainObjects") && sessionRecorder.includes("__ELSN_CAPTURE_SESSION_WORLD_INSPECTION__"),"The detailed terrain-object audit and coordinates must remain available through an explicit Inspector action.");
-assert.ok(sessionRecorder.includes("Math.min(3000") && sessionRecorder.includes("Math.min(250") && sessionRecorder.includes("mode: \"on-demand-only\""),"The manual world audit must be bounded and must not run automatically at match end.");
+assert.ok(sessionRecorder.includes("Math.min(3000") && sessionRecorder.includes("Math.min(250") && sessionRecorder.includes("automatic-post-session-idle") && sessionRecorder.includes("maxMeshes: 900, maxActors: 80") && sessionRecorder.includes("mode: \"on-demand-only\""),"Normal match end must capture a bounded scene audit during idle finalization while pagehide keeps its unload-safe compact recovery path.");
 assert.ok(sessionRecorder.includes("reportingImpact") && sessionRecorder.includes("framePacing") && sessionRecorder.includes("perFrameHooks: 0"),"The saved report must describe frame-budget compliance and prove that the recorder has no per-frame sampling hook.");
 const inspectorReports=fs.readFileSync('inspector/npc-agents.js','utf8');
 assert.ok(inspectorReports.includes("Ver informe técnico y coordenadas"),"Inspector Center must expose the saved report and terrain-coordinate evidence.");
@@ -287,7 +294,7 @@ assert.ok(unifiedRecorder.includes('largestVisibleMeshes') && unifiedRecorder.in
 assert.ok(unifiedRecorder.includes('compactActors') && unifiedRecorder.includes('pendingCount: number(textures.pendingCount)'),"Completed match reports must retain compact NPC, animation and texture-readiness evidence.");
 assert.ok(unifiedInspector.includes('function renderWorldEvidence(world)') && unifiedInspector.includes('function renderCorrelations(report, values)'),"The unified report must explain world geometry and cross-correlate performance evidence.");
 assert.ok(unifiedInspector.includes('function reportComparison(current, previous)') && unifiedInspector.includes('reports[1]||null'),"The unified report must compare the latest session with the previous saved session.");
-assert.ok(unifiedInspectorHtml.includes('unified-workbench.css?v=8') && unifiedInspectorHtml.includes('unified-workbench.js?v=13'),"The Inspector Center must load the updated integrated workbench assets.");
+assert.ok(unifiedInspectorHtml.includes('unified-workbench.css?v=8') && unifiedInspectorHtml.includes('unified-workbench.js?v=15'),"The Inspector Center must load the updated integrated workbench assets.");
 assert.ok(unifiedInspectorCss.includes('.wb-evidence-list') && unifiedInspectorCss.includes('.wb-evidence-row'),"World evidence and session comparisons must use readable compact layouts.");
 
 const npcCoreWithIntelligence=fs.readFileSync('scripts/npc-agent-core.js','utf8');
@@ -301,7 +308,7 @@ assert.ok(unifiedInspector.includes('La patrulla utilizó') || npcCoreWithIntell
 assert.ok(unifiedInspector.includes('function buildSpecialistIntelligence(report, rememberResults, historicalReports)') && unifiedInspector.includes('api.remember'),"Session diagnoses must be connected to persistent specialist memory.");
 assert.ok(unifiedInspector.includes('renderSpecialistIntelligence(intelligence)') && unifiedInspector.includes('wbSpecialistCards'),"The unified session report must show the four specialists in a plain-language panel.");
 assert.ok(npcCoreWithIntelligence.includes('automaticWorldChanges: false') && npcCoreWithIntelligence.includes('automaticCodeChanges: false'),"Local autonomy must remain read-only until a repair is explicitly approved.");
-assert.ok(unifiedInspectorHtml.includes('unified-workbench.css?v=8') && unifiedInspectorHtml.includes('unified-workbench.js?v=13'),"The specialist report must load the current uncached workbench assets.");
+assert.ok(unifiedInspectorHtml.includes('unified-workbench.css?v=8') && unifiedInspectorHtml.includes('unified-workbench.js?v=15'),"The specialist report must load the current uncached workbench assets.");
 assert.ok(unifiedInspectorCss.includes('.wb-specialist-grid') && unifiedInspectorCss.includes('.wb-specialist-location'),"Specialist findings and measured world coordinates must be readable on mobile.");
 
 new (require('node:vm').Script)(unifiedInspector,{filename:'inspector/unified-workbench.js'});
