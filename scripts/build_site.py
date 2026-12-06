@@ -1541,6 +1541,26 @@ def main() -> None:
         raise SystemExit("No se encontró exactamente un presupuesto de trabajo costero.")
     html = html.replace(coast_budget_marker, coast_budget_replacement, 1)
 
+    # Reuse the rendered island heightfield for coastal wetness cells inside the land mesh.
+    # The analytic noise profile remains the fallback outside the terrain mesh or when sampling is unavailable.
+    coastal_ground_marker = "if(!layer.coastalGroundReady[cell]){layer.coastalGround[cell]=terrainHeightOnIsland(layer.island,x,z);layer.coastalGroundReady[cell]=1;}"
+    coastal_ground_replacement = "if(!layer.coastalGroundReady[cell]){const terrain=islandTerrainMeshes[layer.index],dx=x-layer.island.x,dz=z-layer.island.z,insideTerrain=dx*dx+dz*dz<layer.island.r*layer.island.r,renderedGround=insideTerrain&&terrain&&typeof terrain.getHeightAtCoordinates==='function'?terrain.getHeightAtCoordinates(x,z):NaN;if(Number.isFinite(renderedGround)){layer.coastalGround[cell]=renderedGround;beachGroundRenderedSamples++;}else{layer.coastalGround[cell]=terrainHeightOnIsland(layer.island,x,z);beachGroundAnalyticSamples++;}layer.coastalGroundReady[cell]=1;}"
+    if html.count(coastal_ground_marker) != 1:
+        raise SystemExit("No se encontró el muestreo único del terreno para las celdas de costa.")
+    html = html.replace(coastal_ground_marker, coastal_ground_replacement, 1)
+
+    beach_ground_counter_marker = "let beachWorkStartedAt=0,beachWorkLastSliceMs=0,beachWorkMaxSliceMs=0,beachWorkCellsProcessed=0;"
+    beach_ground_counter_replacement = "let beachWorkStartedAt=0,beachWorkLastSliceMs=0,beachWorkMaxSliceMs=0,beachWorkCellsProcessed=0,beachGroundRenderedSamples=0,beachGroundAnalyticSamples=0;"
+    if html.count(beach_ground_counter_marker) != 1:
+        raise SystemExit("No se encontraron los contadores únicos de muestreo de la costa.")
+    html = html.replace(beach_ground_counter_marker, beach_ground_counter_replacement, 1)
+
+    beach_ground_report_marker = "beachWorkCellsProcessed})};"
+    beach_ground_report_replacement = "beachWorkCellsProcessed,beachGroundRenderedSamples,beachGroundAnalyticSamples})};"
+    if html.count(beach_ground_report_marker) != 1:
+        raise SystemExit("No se encontró el contrato único de métricas de GroundDynamics.")
+    html = html.replace(beach_ground_report_marker, beach_ground_report_replacement, 1)
+
     # Civilian smiths must not spawn a rigid hammer on a hand/forearm bone.
     # It intersected the hand during idle/walk clips and read as an unexplained brown prop.
     smith_hammer_marker = """  }else if(job===1){
