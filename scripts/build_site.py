@@ -1549,18 +1549,6 @@ def main() -> None:
         raise SystemExit("No se encontró el muestreo único del terreno para las celdas de costa.")
     html = html.replace(coastal_ground_marker, coastal_ground_replacement, 1)
 
-    beach_ground_counter_marker = "let beachWorkStartedAt=0,beachWorkLastSliceMs=0,beachWorkMaxSliceMs=0,beachWorkCellsProcessed=0;"
-    beach_ground_counter_replacement = "let beachWorkStartedAt=0,beachWorkLastSliceMs=0,beachWorkMaxSliceMs=0,beachWorkCellsProcessed=0,beachGroundRenderedSamples=0,beachGroundAnalyticSamples=0;"
-    if html.count(beach_ground_counter_marker) != 1:
-        raise SystemExit("No se encontraron los contadores únicos de muestreo de la costa.")
-    html = html.replace(beach_ground_counter_marker, beach_ground_counter_replacement, 1)
-
-    beach_ground_report_marker = "beachWorkCellsProcessed})};"
-    beach_ground_report_replacement = "beachWorkCellsProcessed,beachGroundRenderedSamples,beachGroundAnalyticSamples})};"
-    if html.count(beach_ground_report_marker) != 1:
-        raise SystemExit("No se encontró el contrato único de métricas de GroundDynamics.")
-    html = html.replace(beach_ground_report_marker, beach_ground_report_replacement, 1)
-
     # Civilian smiths must not spawn a rigid hammer on a hand/forearm bone.
     # It intersected the hand during idle/walk clips and read as an unexplained brown prop.
     smith_hammer_marker = """  }else if(job===1){
@@ -5314,8 +5302,8 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
             "const beachUpdateSamples=new Float32Array(120),beachUpdateCpuSamples=new Float32Array(120);let beachUpdateSampleCount=0,beachUpdateSampleCursor=0;",
         ),
         (
-            "let beachWorkStartedAt=0,beachWorkLastSliceMs=0,beachWorkMaxSliceMs=0,beachWorkCellsProcessed=0;",
-            "let beachWorkStartedAt=0,beachWorkLastSliceMs=0,beachWorkMaxSliceMs=0,beachWorkCellsProcessed=0,beachWorkCpuTotalMs=0;",
+            "let beachWorkStartedAt=0,beachWorkLastSliceMs=0,beachWorkMaxSliceMs=0,beachWorkCellsProcessed=0,beachGroundRenderedSamples=0,beachGroundAnalyticSamples=0;",
+            "let beachWorkStartedAt=0,beachWorkLastSliceMs=0,beachWorkMaxSliceMs=0,beachWorkCellsProcessed=0,beachWorkCpuTotalMs=0,beachGroundRenderedSamples=0,beachGroundAnalyticSamples=0;",
         ),
         (
             "const sliceMs=performance.now()-sliceStarted;beachWorkLastSliceMs=Number(sliceMs.toFixed(3));beachWorkMaxSliceMs=Math.max(beachWorkMaxSliceMs,sliceMs);",
@@ -5330,8 +5318,8 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
             "beachWorkStartedAt=performance.now();beachWorkCpuTotalMs=0;\n   if(layer.material)",
         ),
         (
-            "beachWorkMaxSliceMs:Number(beachWorkMaxSliceMs.toFixed(3)),beachWorkCellsProcessed})};",
-            "beachWorkMaxSliceMs:Number(beachWorkMaxSliceMs.toFixed(3)),beachWorkCellsProcessed,beachWorkProgress:{active:!!beachWorkLayer,islandIndex:beachWorkLayer?beachWorkLayer.index:null,cellCursor:beachWorkCellCursor,cellTotal:beachWorkLayer?beachWorkLayer.coastalState.size:0,vertexCursor:beachWorkVertexCursor,vertexTotal:beachWorkLayer?beachWorkLayer.baseY.length:0,elapsedMs:beachWorkLayer?Number((performance.now()-beachWorkStartedAt).toFixed(2)):0,sliceCpuMs:Number(beachWorkCpuTotalMs.toFixed(2))}})};",
+            "beachWorkMaxSliceMs:Number(beachWorkMaxSliceMs.toFixed(3)),beachWorkCellsProcessed,beachGroundRenderedSamples,beachGroundAnalyticSamples})};",
+            "beachWorkMaxSliceMs:Number(beachWorkMaxSliceMs.toFixed(3)),beachWorkCellsProcessed,beachGroundRenderedSamples,beachGroundAnalyticSamples,beachWorkProgress:{active:!!beachWorkLayer,islandIndex:beachWorkLayer?beachWorkLayer.index:null,cellCursor:beachWorkCellCursor,cellTotal:beachWorkLayer?beachWorkLayer.coastalState.size:0,vertexCursor:beachWorkVertexCursor,vertexTotal:beachWorkLayer?beachWorkLayer.baseY.length:0,elapsedMs:beachWorkLayer?Number((performance.now()-beachWorkStartedAt).toFixed(2)):0,sliceCpuMs:Number(beachWorkCpuTotalMs.toFixed(2))}})};",
         ),
         (
             "const beachCpuSamples=Array.from(beachUpdateSamples.subarray(0,beachUpdateSampleCount)).sort((a,b)=>a-b);\n  const beachCpuP95=beachCpuSamples.length?Number(beachCpuSamples[Math.min(beachCpuSamples.length-1,Math.floor((beachCpuSamples.length-1)*.95))].toFixed(3)):null;",
