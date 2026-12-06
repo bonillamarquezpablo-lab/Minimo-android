@@ -10275,7 +10275,8 @@ function createRealWeapon(type='axe'){
   const previousMaterial=grassBatchMaterial;
   try{
    // Build disabled batches beside the live cover; swap only after every new chunk is ready.
-   const stagedGrass=await createRealGrass(index,focusX,focusZ,true);
+   const targetIsland=land[index],grassCenterX=targetIsland?targetIsland.x:focusX,grassCenterZ=targetIsland?targetIsland.z:focusZ;
+   const stagedGrass=await createRealGrass(index,grassCenterX,grassCenterZ,true);
    const retiredGrassBatches=qualityGrassLodBatches.splice(0,qualityGrassLodBatches.length);
    qualityGrassLodBatches.push(...stagedGrass.batches);
    for(const batch of stagedGrass.batches){batch.mesh.setEnabled(true);batch.mesh.isVisible=true;}
@@ -10285,7 +10286,7 @@ function createRealWeapon(type='axe'){
    grassInstanceCount=stagedGrass.count;grassBatchCount=stagedGrass.batchCount;
    grassDebugClumpCount=stagedGrass.count;grassDebugBatchCount=stagedGrass.batchCount;
    grassDebugIslandStats.length=0;grassDebugIslandStats.push(...stagedGrass.islandStats);
-   grassStreamActiveIslandIndex=index;grassStreamCenterX=focusX;grassStreamCenterZ=focusZ;
+   grassStreamActiveIslandIndex=index;grassStreamCenterX=grassCenterX;grassStreamCenterZ=grassCenterZ;
    qualityGrassVisibleBatchCount=stagedGrass.batches.length;qualityGrassLodAccumulator=.22;
    console.info('Visible Nordic ground cover swapped atomically',{clumps:grassInstanceCount,batches:grassBatchCount,island:index});
   }catch(error){
@@ -10299,7 +10300,7 @@ function createRealWeapon(type='axe'){
   }
  }
  function updateActiveIslandGrass(dt){
-  if(isPerformanceMode)return;
+  if(isPerformanceMode||window.__ELSN_GRASS_TEST_STREAM_LOCK__===true)return;
   qualityGrassLodAccumulator+=Math.max(0,Math.min(.10,dt||0));
   if(qualityGrassLodAccumulator<.22)return;
   qualityGrassLodAccumulator%=.22;
@@ -14380,6 +14381,26 @@ function update(dt){
   window.__ELSN_TEST__={
    build:document.querySelector('meta[name="el-sin-nombre-build"]')?.content||'unknown',
    walkRoute:(islandIndex)=>startNpcTestRoute(islandIndex),
+   streamGrassAcrossArchipelago:async()=>{
+    if(!testModeEnabled)throw new Error('La prueba de streaming de hierba solo está disponible en ?test=1.');
+    if(isPerformanceMode)return {supported:false,reason:'El perfil Rendimiento no genera hierba 3D.',islands:[]};
+    const startedAt=performance.now(),previousLock=window.__ELSN_GRASS_TEST_STREAM_LOCK__===true;
+    window.__ELSN_GRASS_TEST_STREAM_LOCK__=true;
+    const islands=[];
+    try{
+     if(grassStreamPromise)await grassStreamPromise;
+     for(let islandIndex=0;islandIndex<land.length;islandIndex++){
+      const island=land[islandIndex];
+      if(islandIndex!==grassStreamActiveIslandIndex)await streamActiveIslandGrass(islandIndex,island.x,island.z);
+      const stat=grassDebugIslandStats.find(item=>Number(item.islandIndex)===islandIndex)||null;
+      const batches=qualityGrassLodBatches.filter(batch=>batch.islandIndex===islandIndex).length;
+      islands.push({islandIndex,name:island.name||('ISLA '+(islandIndex+1)),target:stat?.target??null,instances:stat?.placed??null,batches,active:grassStreamActiveIslandIndex===islandIndex});
+     }
+     return {supported:true,mode:'sequential-one-island-resident',islandCount:islands.length,streamedIslands:islands.filter(item=>Number(item.instances)>0&&item.batches>0).length,islands,elapsedMs:Number((performance.now()-startedAt).toFixed(1))};
+    }finally{
+     window.__ELSN_GRASS_TEST_STREAM_LOCK__=previousLock;
+    }
+   },
    npcRouteStatus:(routeId)=>getNpcTestRouteStatus(routeId),
    cancelNpcRoute:(routeId,reason)=>cancelNpcTestRoute(routeId,reason),
    npcRoster:()=>villages.map(village=>({islandIndex:Number.isInteger(village.landIndex)?village.landIndex:village.index,guards:village.guards.filter(guard=>guard.alive&&!guard.recruited&&!guard.surrendered).length})),
