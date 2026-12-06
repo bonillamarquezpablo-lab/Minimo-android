@@ -13,6 +13,9 @@ on:
       - 'scripts/build_site.py'
       - 'scripts/explorer-patrol.mjs'
       - 'scripts/test_explorer_patrol.mjs'
+      - 'scripts/grass-coverage-core.mjs'
+      - 'inspector/explorer-patrol.js'
+      - 'inspector/index.html'
       - '.github/workflows/explorer-patrol.yml'
   workflow_dispatch:
   push:
