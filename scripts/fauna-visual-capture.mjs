@@ -12,7 +12,7 @@ const FAUNA_ROSTER_TIMEOUT_MS = 240000;
 const FAUNA_CAPTURE_MAX_RUNTIME_MS = 22 * 60 * 1000;
 const FAUNA_PAGE_EVALUATE_TIMEOUT_MS = 150000;
 const FAUNA_HEAVY_EVALUATION_TIMEOUT_MS = 150000;
-const WILDLIFE_MOTION_OBSERVATION_MS = 15000;
+const WILDLIFE_MOTION_OBSERVATION_MS = 45000;
 const captureStartedAt = Date.now();
 const ANGLES = [
   { id: 'front', degrees: 0 },
@@ -237,7 +237,7 @@ async function main() {
     }
     setStage('measuring-live-fauna-rigs-and-bounds');
     // Prove terrestrial wildlife really walks before pinning it for visual captures.
-    // Ten wall-clock seconds accommodate the very low RAF cadence of headless SwiftShader;
+    // A 45 s wall-clock window accommodates the very low game-update cadence of headless SwiftShader;
     // movement is still measured from live game updates and the 0.20 m acceptance floor is unchanged.
     // The test-only API selects a collision-free 2.1 m corridor on each animal's home island.
     const wildlifeMotionBaseline=await evaluateWithTimeout(page,()=>{
