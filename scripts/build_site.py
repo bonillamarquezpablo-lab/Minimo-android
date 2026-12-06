@@ -1405,14 +1405,14 @@ def main() -> None:
   grassStreamActiveIslandIndex=-1;grassDebugClumpCount=0;grassDebugBatchCount=0;grassDebugIslandStats.length=0;
   console.info('Hierba desactivada en modo Rendimiento.');
  }"""
-    initial_grass_replacement = """ // Calidad y Rendimiento conservan la misma cobertura local de alta calidad; el streaming desplaza la zona residente al avanzar.
+    initial_grass_replacement = """ // Se genera toda la cobertura de la isla activa con la misma densidad; las demás islas se preparan al aproximarse.
  const initialGrassIslandIndex=landIslandIndex(player.root.position.x,player.root.position.z);
  grassStreamActiveIslandIndex=initialGrassIslandIndex;
  grassStreamCenterX=player.root.position.x;grassStreamCenterZ=player.root.position.z;
  const initialGrassStartedAt=performance.now();
  await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);
- recordStartupTask('Hierba 3D local de isla activa',initialGrassStartedAt,performance.now(),'ready',{clumps:grassInstanceCount,batches:grassBatchCount,island:initialGrassIslandIndex,radiusMeters:92,profile:activeGraphicsProfile,wind:'gpu-vertex-displacement'});
- console.info('Cobertura 3D local de hierba preparada; el resto del archipiélago se transmitirá al desplazarse.',{profile:activeGraphicsProfile,island:initialGrassIslandIndex,clumps:grassInstanceCount,batches:grassBatchCount,radiusMeters:92,wind:'gpu-vertex-displacement'});"""
+ recordStartupTask('Hierba 3D completa de isla activa',initialGrassStartedAt,performance.now(),'ready',{clumps:grassInstanceCount,batches:grassBatchCount,island:initialGrassIslandIndex,fullIsland:true,profile:activeGraphicsProfile,wind:'gpu-vertex-displacement'});
+ console.info('Cobertura 3D completa de la isla activa preparada; las otras islas se transmitirán al aproximarse.',{profile:activeGraphicsProfile,island:initialGrassIslandIndex,clumps:grassInstanceCount,batches:grassBatchCount,fullIsland:true,wind:'gpu-vertex-displacement'});"""
 
     if html.count(initial_grass_marker) != 1:
         raise SystemExit("No se encontró el bloque único de hierba inicial que desactivaba Rendimiento.")
@@ -2386,7 +2386,7 @@ function setLoadingProgress(value,label){
     # 0.6.352: Quality grass is a persistent full-island field, not a 92 m player-centred patch.
     # Build each island around its stable centre and keep its original per-area density.
     grass_coverage_marker = "const safeLandRadius=island.r*.70;\n   const centerX=Number.isFinite(focusX)?focusX:island.x,centerZ=Number.isFinite(focusZ)?focusZ:island.z;\n   const radius=Math.min(92,safeLandRadius);\n   const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));"
-    grass_coverage_replacement = "const safeLandRadius=island.r*.70;\n   const centerX=Number.isFinite(focusX)?focusX:island.x,centerZ=Number.isFinite(focusZ)?focusZ:island.z;\n   const radius=Math.min(92,safeLandRadius);\n   const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));"
+    grass_coverage_replacement = "const safeLandRadius=island.r*.70;\n   const centerX=island.x,centerZ=island.z;\n   const radius=safeLandRadius;\n   const areaFraction=1;"
     if html.count(grass_coverage_marker) != 1:
         raise SystemExit("No se encontró exactamente una generación local de hierba para convertirla en cobertura completa.")
     html = html.replace(grass_coverage_marker, grass_coverage_replacement, 1)
@@ -2433,7 +2433,7 @@ function setLoadingProgress(value,label){
     grass_distance_marker = "const GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;"
     if html.count(grass_distance_marker) != 1:
         raise SystemExit("No se encontró el umbral único de recentrado de hierba.")
-    html = html.replace(grass_distance_marker, "const GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;", 1)
+    html = html.replace(grass_distance_marker, "const GRASS_STREAM_RECENTER_DISTANCE=Number.MAX_SAFE_INTEGER;", 1)
 
     grass_swap_center_marker = "grassStreamActiveIslandIndex=index;grassStreamCenterX=focusX;grassStreamCenterZ=focusZ;"
     grass_swap_center_replacement = "grassStreamActiveIslandIndex=index;grassStreamCenterX=focusX;grassStreamCenterZ=focusZ;"
@@ -3242,9 +3242,8 @@ function updateWildlife(dt){
         raise SystemExit("No se encontró la única barrera global de disponibilidad de escena para sustituirla por la comprobación de vista inicial.")
     html = html.replace(initial_view_marker, initial_view_replacement, 1)
 
-    # On touch devices, upgrade procedural NPC bodies to their full GLBs only after
-    # the first 30 seconds, stable frame pacing, and the other expensive background jobs.
-    # This prevents NPC imports from competing with fauna, the spatial index or gameplay.
+    # Upgrade procedural NPC bodies after a short playable handoff and preferably after
+    # fauna imports finish. Never require a particular FPS or a background spatial job to finish.
     optional_npc_scheduler_marker = "function beginSaga(){"
     optional_npc_scheduler_code = r"""function scheduleOptionalNpcModels(){
   const state=window.__ELSN_OPTIONAL_NPC_MODELS__||null;
@@ -3253,20 +3252,14 @@ function updateWildlife(dt){
   const poll=()=>{
    if(!gameStarted||document.hidden){setTimeout(poll,2500);return;}
    const elapsedSinceEntry=performance.now()-Number(startupTimeline.gameStartedAt||performance.now());
-   const samples=Array.from(fpsFrameSamples.subarray(0,fpsFrameSampleCount)).filter(value=>Number.isFinite(value)&&value>0);
-   const sorted=samples.slice().sort((a,b)=>a-b);
-   const averageFps=samples.length?samples.length*1000/samples.reduce((sum,value)=>sum+value,0):0;
-   const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*.95))]:Infinity;
-   const spatial=window.__ELSN_SPATIAL_INDEX_BACKGROUND__||null;
-   const spatialState=spatial&&spatial.state||'unavailable';
    const faunaState=window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'queued-after-entry';
-   const spatialReady=['ready','failed','already-ready'].includes(spatialState);
    const faunaReady=['ready-after-entry','optional-failed'].includes(faunaState);
-   const frameBudgetReady=samples.length>=30&&averageFps>=52&&p95<=24;
-   if(elapsedSinceEntry<30000||!frameBudgetReady||!spatialReady||!faunaReady){
+   // Da margen al primer recorrido y evita solapar los dos lotes grandes de GLB.
+   // Si la fauna tarda, el límite de 45 s impide que los guerreros sigan como reservas para siempre.
+   if(elapsedSinceEntry<12000||(!faunaReady&&elapsedSinceEntry<45000)){
     state.lastDeferredAt=new Date().toISOString();
-    state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,faunaState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1))};
-    setTimeout(poll,3000);
+    state.readiness={faunaState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1))};
+    setTimeout(poll,1500);
     return;
    }
    const run=()=>{
@@ -3303,8 +3296,9 @@ function updateWildlife(dt){
      console.warn('Los NPC mantienen sus cuerpos procedurales; falló la mejora GLB diferida:',error);
     });
    };
-   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(run,{timeout:10000});
-   else setTimeout(run,1200);
+   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(run,{timeout:1600});
+   // El respaldo temporal evita que una cola idle saturada congele la mejora de los personajes.
+   setTimeout(run,2200);
   };
   setTimeout(poll,2500);
 }
@@ -4024,7 +4018,7 @@ function updateWildlife(dt){
     html, version_meta_count = re.subn(version_meta_pattern, r'\g<1>0.6.375\2', html, count=1, flags=re.IGNORECASE)
     if version_meta_count != 1:
         raise SystemExit("No se pudo actualizar de forma única la versión del juego a 0.6.375.")
-    html = html.replace("0.6.274", "0.6.375")
+    html = html.replace("0.6.274", "0.6.376")
     if "0.6.274" in html:
         raise SystemExit("Quedan referencias de versión 0.6.274 en el HTML generado.")
     # The source may already carry the new game version or a newer diagnostic
