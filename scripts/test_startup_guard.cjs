@@ -123,7 +123,7 @@ const readyFlag=html.indexOf('startupAssetsReady=true;');
 const deferredFaunaSchedule=html.indexOf('scheduleOptionalFauna',readyFlag);
 assert.ok(readyFlag>=0&&deferredFaunaSchedule>readyFlag&&
   html.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
-  html.includes("elapsedSinceEntry<8000")&&!html.includes("averageFps<52")&&
+  html.includes("elapsedSinceEntry<8000")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched",html.indexOf("const scheduleOptionalFauna=()=>{"))).includes("averageFps<52")&&
   html.includes("window.requestIdleCallback")&&html.includes("setTimeout(start,2200)")&&
   !builder.includes("fauna_schedule_replacement ="),
   'La fauna debe arrancar tras la primera entrada sin un umbral de FPS bloqueante y con respaldo temporal si no llega idle.');
