@@ -2523,6 +2523,15 @@ function setLoadingProgress(value,label){
     if "Math.random(" in grass_function or "rand(" in grass_function:
         raise SystemExit("El constructor de hierba conserva una fuente de aleatoriedad no determinista.")
     html = html[:grass_function_start] + grass_function + html[grass_function_end:]
+
+    # Publish the generator's measured fill and rejection evidence to the isolated patrol.
+    # This is read-only instrumentation; it does not modify placement, clearance or density.
+    grass_stream_stats_marker = "islands.push({islandIndex,name:island.name||('ISLA '+(islandIndex+1)),target:stat?.target??null,instances:stat?.placed??null,batches,active:grassStreamActiveIslandIndex===islandIndex});"
+    grass_stream_stats_replacement = "islands.push({islandIndex,name:island.name||('ISLA '+(islandIndex+1)),target:stat?.target??null,instances:stat?.placed??null,batches,fillPct:stat?.fillPct??null,gridPct:stat?.gridPct??null,attempts:stat?.attempts??null,maxAttempts:stat?.maxAttempts??null,unplaced:stat?.unplaced??null,attemptBudgetExhausted:stat?.attemptBudgetExhausted===true,rejectionReasons:stat?.rejectionReasons??null,active:grassStreamActiveIslandIndex===islandIndex});"
+    if html.count(grass_stream_stats_marker) != 1:
+        raise SystemExit("No se encontró el informe de streaming secuencial de hierba por isla.")
+    html = html.replace(grass_stream_stats_marker, grass_stream_stats_replacement, 1)
+
     
     # Same-island movement deliberately does not rebuild or recenter the resident field.
     grass_swap_center_marker = "grassStreamActiveIslandIndex=index;grassStreamCenterX=grassCenterX;grassStreamCenterZ=grassCenterZ;"
