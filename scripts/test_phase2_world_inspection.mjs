@@ -55,12 +55,28 @@ const offshoreProp = {
     maximumWorld: { x: 1000.5, y: -1, z: 1000.5 }
   } })
 };
+const offscreenTemplate = {
+  ...mesh, uniqueId: 12, name: 'MineableRockGeometryTemplate', id: 'mineable-rock-template',
+  position: { x: 0, y: -100000, z: 0 },
+  getBoundingInfo: () => ({ boundingBox: {
+    minimumWorld: { x: -1, y: -100001, z: -1 },
+    maximumWorld: { x: 1, y: -99999, z: 1 }
+  } })
+};
+const naturallySeatedBoulder = {
+  ...mesh, uniqueId: 13, name: 'graniteBoulder_1', id: 'granite-boulder-1',
+  position: { x: 3, y: 2, z: 4 },
+  getBoundingInfo: () => ({ boundingBox: {
+    minimumWorld: { x: 2, y: 0.5, z: 3 },
+    maximumWorld: { x: 4, y: 3.5, z: 5 }
+  } })
+};
 const textureReady = { name: 'ready', isReady: () => true, getSize: () => ({ width: 512, height: 512 }) };
 const texturePending = { name: 'pending', isReady: () => false, getSize: () => ({ width: 256, height: 256 }) };
 const root = { name: 'PlayerRoot', position: { x: 3, y: 2, z: -4 }, isEnabled: () => true };
 const snapshot = capture({
   scene: {
-    meshes: [mesh, buriedMesh, penetratingMesh, footprintOverlay, offshoreProp], transformNodes: [root], materials: [{ name: 'wood' }],
+    meshes: [mesh, buriedMesh, penetratingMesh, footprintOverlay, offshoreProp, offscreenTemplate, naturallySeatedBoulder], transformNodes: [root], materials: [{ name: 'wood' }],
     textures: [textureReady, texturePending], animationGroups: [{ name: 'Walk', isPlaying: true, targetedAnimations: [{}] }],
     collisionsEnabled: true, getActiveMeshes: () => ({ length: 1 }), getTotalVertices: () => 24
   },
@@ -90,10 +106,15 @@ assert.equal(snapshot.terrainObjects.items[0].terrain.objectBottomY, -3);
 assert.equal(snapshot.terrainObjects.items[0].terrain.terrainClearanceSamples.length, 5);
 assert.ok(snapshot.terrainObjects.items[0].terrain.penetrationDepthMeters > 0.08);
 assert.equal(snapshot.terrainObjects.candidateCount, 2,
-  'Surface overlays and offshore props must not be reported as land-grounding defects.');
+  'Surface overlays, offshore props, source templates and intentional natural seating must not be reported as land-grounding defects.');
 assert.ok(snapshot.terrainObjects.items.every(item => item.nearestIsland !== null));
-assert.equal(snapshot.terrainObjects.meshInventoryCount, 5);
-assert.equal(snapshot.terrainObjects.meshInventoryReturned, 5);
+assert.equal(snapshot.terrainObjects.intentionalEmbeddedCount, 1);
+assert.equal(snapshot.terrainObjects.intentionalEmbeddedItems[0].name, 'graniteBoulder_1');
+assert.equal(snapshot.terrainObjects.intentionalEmbeddedItems[0].status, 'intentionally-seated');
+assert.equal(snapshot.terrainObjects.excludedOffscreenReferenceCount, 1);
+assert.ok(snapshot.terrainObjects.excludedOffscreenReferenceNames.includes('MineableRockGeometryTemplate'));
+assert.equal(snapshot.terrainObjects.meshInventoryCount, 7);
+assert.equal(snapshot.terrainObjects.meshInventoryReturned, 7);
 assert.equal(snapshot.terrainObjects.complete, true);
 
 
