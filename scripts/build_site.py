@@ -2416,7 +2416,7 @@ function setLoadingProgress(value,label){
     grass_function = grass_function.replace(grass_grid_resolution_marker, grass_grid_resolution_replacement, 1)
 
     grass_min_spacing_marker = "const minSpacing=cellSize*.24,minSpacingSq=minSpacing*minSpacing;"
-    grass_min_spacing_replacement = "const minSpacing=(radius*2)/Math.ceil(Math.sqrt(want*1.60))*.24,minSpacingSq=minSpacing*minSpacing;"
+    grass_min_spacing_replacement = "const minSpacing=cellSize*.30,minSpacingSq=minSpacing*minSpacing;"
     if grass_function.count(grass_min_spacing_marker) != 1:
         raise SystemExit("No se encontró la separación física única entre matas de hierba.")
     grass_function = grass_function.replace(grass_min_spacing_marker, grass_min_spacing_replacement, 1)
