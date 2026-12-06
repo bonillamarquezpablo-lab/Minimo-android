@@ -500,7 +500,8 @@
         elapsedMs: finiteMetric(route && route.elapsedMs)
       }));
     const completedPhysicalRoutes = physicalRoutes.filter(route => route.status === "complete").length;
-    const physicalRouteCoverageComplete = expectedIslands !== null && expectedIslands > 0 &&
+    const physicalRouteCoverageComplete = physicalRouteSupported && physicalRouteTested && physicalRouteComplete &&
+      expectedIslands !== null && expectedIslands > 0 &&
       physicalRoutes.length >= expectedIslands && completedPhysicalRoutes >= expectedIslands;
     const grassSource = report.world && report.world.grassStreaming || {};
     const grassRows = (Array.isArray(grassSource.islands) ? grassSource.islands : [])
