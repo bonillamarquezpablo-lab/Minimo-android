@@ -12438,7 +12438,7 @@ function rescueGroundActors(){
   return {playerRecovered,recoveredNpcs};
  }
  function tryLandSegment(fromX,fromZ,toX,toZ,radius=.72){
-  const length=Math.hypot(toX-fromX,toZ-fromZ),samples=Math.max(1,Math.ceil(length/.18));
+  const length=Math.hypot(toX-fromX,toZ-fromZ),samples=Math.max(1,Math.ceil(length/.10));
   let px=fromX,pz=fromZ;
   for(let i=1;i<=samples;i++){
    const t=i/samples,x=fromX+(toX-fromX)*t,z=fromZ+(toZ-fromZ)*t;
@@ -13931,26 +13931,24 @@ function update(dt){
   let optionalFaunaStarted=false;
   const scheduleOptionalFauna=()=>{
    if(optionalFaunaStarted)return;
-   if(document.hidden||!gameStarted){setTimeout(scheduleOptionalFauna,1500);return;}
+   if(document.hidden||!gameStarted){setTimeout(scheduleOptionalFauna,1200);return;}
    const elapsedSinceEntry=performance.now()-Number(startupTimeline.gameStartedAt||performance.now());
-   const samples=Array.from(fpsFrameSamples.subarray(0,fpsFrameSampleCount)).filter(value=>Number.isFinite(value)&&value>0);
-   const sorted=samples.slice().sort((a,b)=>a-b);
-   const averageFps=samples.length?samples.length*1000/samples.reduce((sum,value)=>sum+value,0):0;
-   const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*.95))]:Infinity;
-   const diagnosticOverride=new URLSearchParams(window.location.search).get('test')==='1';
-   // Evita cargar los GLB ambientales durante el primer medio minuto o mientras la
-   // escena siga sufriendo frametimes altos. En pruebas visuales se conserva el roster completo.
-   if(elapsedSinceEntry<30000||(!diagnosticOverride&&(averageFps<52||p95>24))){
-    setTimeout(scheduleOptionalFauna,1500);return;
-   }
-   const start=()=>{
+   // La fauna no puede depender de que el móvil alcance una cifra de FPS que precisamente
+   // puede estar limitada por la carga pendiente de modelos. Se difiere solo el primer acceso.
+   if(elapsedSinceEntry<8000){setTimeout(scheduleOptionalFauna,900);return;}
+  const start=()=>{
     if(optionalFaunaStarted)return;
     if(document.hidden||!gameStarted){setTimeout(scheduleOptionalFauna,1500);return;}
     optionalFaunaStarted=true;
-    startOptionalFauna();
+    Promise.resolve(startOptionalFauna()).catch(error=>{
+     const message=String(error&&error.message||error);
+     if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.fauna='optional-failed';
+     console.error('Falló la carga diferida de fauna:',message);
+    });
    };
-   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(start,{timeout:5000});
-   else setTimeout(start,1200);
+   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(start,{timeout:1400});
+   // Timer de respaldo: el planificador no queda bloqueado si Chromium no entrega idle callbacks.
+   setTimeout(start,2200);
   };
   let optionalFaunaScheduleDispatched=false,optionalFaunaScheduleFallback=0;
   const dispatchOptionalFaunaSchedule=()=>{
