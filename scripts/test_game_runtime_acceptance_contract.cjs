@@ -87,6 +87,11 @@ assert.ok(smoke.includes('window.getGamePerformanceSnapshot !== "function"') &&
   smoke.includes('window.getGamePerformanceSnapshot();') &&
   smoke.includes('sampleSource: "getGamePerformanceSnapshot"'),
   'The performance loop must read the lightweight performance snapshot, not the full game-health/scene scan.');
+assert.ok(smoke.includes('document.body.classList.remove("game-running")') &&
+  smoke.includes('automatic-post-session-idle') &&
+  smoke.includes('elsn-game-session-reports') &&
+  smoke.includes('persistedInspectionStatus'),
+  'The runtime browser acceptance must finish a normal match and verify the automatically captured final-world JSON was persisted in IndexedDB.');
 assert.ok(smoke.includes('const observeFrame = now =>') &&
   smoke.includes('rafId = requestAnimationFrame(observeFrame)') &&
   smoke.includes('await new Promise(resolve => setTimeout(resolve, 20000))') &&
