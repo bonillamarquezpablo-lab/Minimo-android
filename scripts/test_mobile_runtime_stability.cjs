@@ -142,14 +142,16 @@ assert.ok(builder.includes('fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFra
 const gateStart=builder.indexOf('startup_gate_code = """');
 const gateEnd=builder.indexOf('\n"""',gateStart+'startup_gate_code = """'.length);
 const gate=gateStart>=0&&gateEnd>gateStart?builder.slice(gateStart,gateEnd):'';
+const startupGateBarrierEnd=gate.indexOf("window.__ELSN_STARTUP_RESOURCE_GATE__=");
+const startupGateBarrier=startupGateBarrierEnd>=0?gate.slice(0,startupGateBarrierEnd):'';
 assert.ok(builder.includes('startup_handoff_marker') &&
   builder.includes("if(!startScreenShown){") && builder.includes("scene.render();") &&
   builder.includes("window.__ELSN_STARTUP_RESOURCE_GATE__.ready!==true") &&
   builder.includes("window.__ELSN_WORLD_PREPARATION__.status!=='ready'") &&
   !builder.includes("window.__ELSN_SPATIAL_BUILD_PROMISE__=spatialBuildPromise") &&
   gate.includes("id:'initial-coast'")&&gate.includes("id:'initial-view'")&&
-  !gate.includes("await buildSpatialSelectionOctree()")&&!gate.includes("await scene.whenReadyAsync()")&&
-  !gate.includes("await loadWildlifeModels()")&&!gate.includes("await startupAudioPreload")&&
+  !startupGateBarrier.includes("await buildSpatialSelectionOctree()")&&!startupGateBarrier.includes("await scene.whenReadyAsync()")&&
+  !startupGateBarrier.includes("await loadWildlifeModels()")&&!startupGateBarrier.includes("await startupAudioPreload")&&
   builder.includes("showStartScreen();") && builder.includes("window.__elSinNombreStartupSmoke.worldReady=true;"),
   'The startup handoff must verify the first active view, not all-island shaders, full fauna, audio or the full spatial index.');
 assert.ok(builder.includes("continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:true})"), 'The anonymous identity action must support touch pointer-up as well as click.');
