@@ -165,10 +165,12 @@ assert.match(patrol, /global\.grassStreaming\?\.supported === true/);
 assert.match(patrol, /grassStreamingComplete/);
 assert.match(patrol, /summarizeGrassCoverage\(perIslandGrass\)/);
 assert.match(patrol, /measured-target-review/);
+assert.match(patrol, /const grassTargetReviewPending = report\.agents\.some\(agent => agent\.status === 'measured-target-review'\)/);
+assert.match(patrol, /grassTargetReviewPending \? 'partial' : 'passed'/);
 assert.match(patrol, /La cuota de colocación del generador no se alcanzó/);
 const grassCoverage = summarizeGrassCoverage([
   { islandIndex: 0, name: 'Isla A', target: 100, instances: 37, batches: 4, fillPct: 37, gridPct: 38, placementDiagnostics: { candidateAttempts: 800, candidateGridCells: 160, attemptLimit: 800, attemptLimitReached: true, rejectionCounts: { terrainSlope: 200, treeClearance: 30 } } },
-  { islandIndex: 1, name: 'Isla B', target: 100, instances: 100, batches: 3, fillPct: 100, gridPct: 75 },
+  { islandIndex: 1, name: 'Isla B', target: 100, instances: 100, batches: 3, fillPct: 100, gridPct: 75, placementDiagnostics: { rejectionCounts: { settlementClearance: 90 } } },
   ...Array.from({ length: 11 }, (_, i) => ({ islandIndex: i + 2, name: 'Isla ' + (i + 2), target: 100, instances: 100, batches: 3, fillPct: 100, gridPct: 75 }))
 ]);
 assert.equal(grassCoverage.state, 'measured-under-target');
@@ -180,6 +182,7 @@ assert.equal(grassCoverage.underTargetIslands[0].name, 'Isla A');
 assert.equal(grassCoverage.underTargetIslands[0].placementDiagnostics.candidateAttempts, 800);
 assert.equal(grassCoverage.rejectionTotals.terrainSlope, 200);
 assert.equal(grassCoverage.rejectionTotals.treeClearance, 30);
+assert.equal(grassCoverage.rejectionTotals.settlementClearance, undefined);
 assert.equal(summarizeGrassCoverage([]).state, 'incomplete-data');
 assert.equal(summarizeGrassCoverage([{ target: 1, instances: 1 }], 1).state, 'target-reached');
 assert.ok(gameHtml.includes("streamGrassAcrossArchipelago:async()=>") &&
