@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-EXPECTED_VERSION = "0.6.375"
+EXPECTED_VERSION = "0.6.376"
 
 VISUAL_ACCEPTANCE_MARKERS = (
     "window.__ELSN_RENDER_RESOLUTION=()=>{",
@@ -730,9 +730,9 @@ def main() -> None:
     missing_graphics_quality = [marker for marker in graphics_quality_markers if marker not in index_html]
     if missing_graphics_quality:
         fail("El perfil nativo de gama alta, la resolución protegida o las texturas de calidad están incompletos: " + ", ".join(missing_graphics_quality))
-    if "qualityRuntimeAdaptiveActive=false" not in index_html or "const qualityDprAdaptiveFloor=qualityDpr;" not in index_html or "qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)" not in index_html or "physicalPixelCoveragePct" not in index_html:
+    if "qualityRuntimeAdaptiveActive=!!(!isPerformanceMode&&isTouchDevice&&highHeadroomQualityMobile)" not in index_html or "const qualityDprAdaptiveFloor=qualityRuntimeAdaptiveActive?Math.max(2.4,qualityDpr*.68):qualityDpr;" not in index_html or "qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)" not in index_html or "physicalPixelCoveragePct" not in index_html:
         fail("El perfil Calidad debe informar la escala adaptativa y el porcentaje real de píxeles físicos.")
-    adaptive_markers = ("function adaptRenderQuality(dt,rawFrameMs){", "qualityRuntimeAdaptiveActive=false", "const qualityDprAdaptiveFloor=qualityDpr;", "frameP95>18.5", "cpuP95<Math.max(12,frameP95*.68)", "cpu-bound-native-resolution-preserved", "gpu-pressure-native-resolution-preserved", "headroom-recovery")
+    adaptive_markers = ("function adaptRenderQuality(dt,rawFrameMs){", "qualityRuntimeAdaptiveActive=!!(!isPerformanceMode&&isTouchDevice&&highHeadroomQualityMobile)", "const qualityDprAdaptiveFloor=qualityRuntimeAdaptiveActive?Math.max(2.4,qualityDpr*.68):qualityDpr;", "frameP95>18.5", "cpuP95<Math.max(12,frameP95*.68)", "qualityDprCurrent-.18", "cpu-bound-native-resolution-preserved", "gpu-pressure-native-resolution-preserved", "headroom-recovery")
     missing_adaptive_markers = [marker for marker in adaptive_markers if marker not in index_html]
     if missing_adaptive_markers:
         fail("Calidad debe mantener la resolución nativa en juego y conservar la telemetría de presión CPU/GPU: " + ", ".join(missing_adaptive_markers))
@@ -876,11 +876,10 @@ def main() -> None:
         "let npcStartupPromise=coastalReferenceMode||isMobilePeakMemorySensitive?Promise.resolve(0):startNpcHumanModels();",
         "state:'queued-after-entry'",
         "scheduleOptionalNpcModels()",
-        "elapsedSinceEntry<30000",
-        "averageFps>=52",
-        "p95<=24",
-        "spatialReady",
-        "faunaReady",
+        "MIN_NPC_LOAD_DELAY_MS=9000",
+        "MAX_WAIT_FOR_FAUNA_MS=18000",
+        "elapsedSinceEntry<8000",
+        "setTimeout(scheduleSpatialIndex,1200)",
         "npcRoster.deferred===true",
         "wildlifeCompressedBytesReleased:startupWildlifeCompressedBytes",
         "browserHeap:startupHeapMemory",
@@ -1016,8 +1015,8 @@ def main() -> None:
     fauna_schedule_start = index_html.find("const scheduleOptionalFauna=()=>{")
     fauna_schedule_end = index_html.find("let optionalFaunaScheduleDispatched", fauna_schedule_start)
     fauna_schedule_body = index_html[fauna_schedule_start:fauna_schedule_end] if fauna_schedule_start >= 0 and fauna_schedule_end > fauna_schedule_start else ""
-    if "elapsedSinceEntry<30000" not in fauna_schedule_body or "if(elapsedSinceEntry<30000){" not in fauna_schedule_body or "averageFps<52" in fauna_schedule_body or "p95>24" in fauna_schedule_body or "window.requestIdleCallback" not in fauna_schedule_body or "optionalFaunaStarted" not in fauna_schedule_body or "{timeout:5000}" not in fauna_schedule_body:
-        fail("La fauna debe iniciar tras una pausa máxima de 30 s y entrar en carga idle con timeout; el FPS no puede bloquearla indefinidamente.")
+    if "elapsedSinceEntry<3000" not in fauna_schedule_body or "if(elapsedSinceEntry<3000){" not in fauna_schedule_body or "averageFps<52" in fauna_schedule_body or "p95>24" in fauna_schedule_body or "window.requestIdleCallback" not in fauna_schedule_body or "optionalFaunaStarted" not in fauna_schedule_body or "{timeout:1500}" not in fauna_schedule_body or "window.__ELSN_OPTIONAL_FAUNA__" not in index_html:
+        fail("La fauna debe programarse poco después de la entrada, exponer readiness real y no quedar retenida por FPS o idle indefinido.")
     if "ready-after-entry" not in index_html or "loading-after-entry" not in index_html:
         fail("La fauna diferida debe publicar estados de carga y finalización.")
     if "window.__ELSN_STARTUP_RESOURCE_GATE__" not in index_html or "startupResourceFailures.length" not in index_html or "startupTimeline:getStartupTimelineSnapshot()" not in index_html:
