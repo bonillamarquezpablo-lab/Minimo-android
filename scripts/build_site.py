@@ -4244,22 +4244,22 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
         raise SystemExit("No se encontró la regla única de reintentos del roster de NPC.")
     html = html.replace(retry_roster_marker, retry_roster_replacement, 1)
 
-    startup_glb_bytes_marker = "const knownGlbBytes=(playerHumanBlob?.size||0)+(enemyHumanSourceBytes||0)+(civilianHumanSourceBytes||0)+[...(wildlifeBlobs?.values?.()||[])].reduce((sum,blob)=>sum+(blob?.size||0),0);"
-    startup_glb_bytes_replacement = "const knownGlbBytes=(playerHumanBlob?.size||0)+(enemyHumanSourceBytes||0)+(civilianHumanSourceBytes||0)+startupWildlifeCompressedBytes+[...(wildlifeBlobs?.values?.()||[])].reduce((sum,blob)=>sum+(blob?.size||0),0);"
-    if html.count(startup_glb_bytes_marker) != 1:
-        raise SystemExit("No se encontró la estimación única de binarios GLB de arranque.")
-    html = html.replace(startup_glb_bytes_marker, startup_glb_bytes_replacement, 1)
+    # La estimación GPU/RAM es diferida hasta después de la entrada para no bloquear el primer fotograma.
+    # Actualizar el total de GLB en su punto de salida, independiente de la expresión local del acumulador.
+    startup_glb_report_marker = "knownCompressedGlbBytes:knownGlbBytes,"
+    if html.count(startup_glb_report_marker) != 1:
+        raise SystemExit("No se encontró un único punto de actualización para los bytes GLB de la estimación diferida.")
+    html = html.replace(startup_glb_report_marker, "knownCompressedGlbBytes:knownGlbBytes+startupWildlifeCompressedBytes,", 1)
 
     startup_memory_marker = "window.__elSinNombreStartupMemoryEstimate={"
     startup_memory_replacement = "const startupHeapMemory=performance.memory&&typeof performance.memory==='object'?{usedJSHeapSizeBytes:Number(performance.memory.usedJSHeapSize)||null,totalJSHeapSizeBytes:Number(performance.memory.totalJSHeapSize)||null,jsHeapLimitBytes:Number(performance.memory.jsHeapSizeLimit)||null}:null;\n window.__elSinNombreStartupMemoryEstimate={"
     if html.count(startup_memory_marker) != 1:
         raise SystemExit("No se encontró el objeto único de estimación de memoria de arranque.")
     html = html.replace(startup_memory_marker, startup_memory_replacement, 1)
-    startup_memory_fields_marker = "  estimatedWorkingSetBytes:null,textureCount:null,geometryCount:null,"
-    startup_memory_fields_replacement = "  estimatedWorkingSetBytes:null,textureCount:null,geometryCount:null,\n  wildlifeCompressedBytesReleased:startupWildlifeCompressedBytes,browserHeap:startupHeapMemory,mobilePeakMemorySensitive:isMobilePeakMemorySensitive,"
+    startup_memory_fields_marker = "estimatedWorkingSetBytes:null,textureCount:null,geometryCount:null,"
     if html.count(startup_memory_fields_marker) != 1:
-        raise SystemExit("No se encontró el bloque único de campos de memoria de arranque.")
-    html = html.replace(startup_memory_fields_marker, startup_memory_fields_replacement, 1)
+        raise SystemExit("No se encontró el objeto único de memoria de arranque diferida.")
+    html = html.replace(startup_memory_fields_marker, "estimatedWorkingSetBytes:null,textureCount:null,geometryCount:null,wildlifeCompressedBytesReleased:startupWildlifeCompressedBytes,browserHeap:startupHeapMemory,mobilePeakMemorySensitive:isMobilePeakMemorySensitive,", 1)
 
     health_memory_marker = "runtime:{performanceAudit:window.__elSinNombrePerformanceAudit?"
     health_memory_replacement = "runtime:{renderResolution:(()=>{try{return window.__ELSN_RENDER_RESOLUTION?window.__ELSN_RENDER_RESOLUTION():null;}catch(_){return null;}})(),qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive),qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive),physicalPixelCoveragePct:window.__ELSN_RENDER_RESOLUTION?window.__ELSN_RENDER_RESOLUTION().physicalPixelCoveragePct:null,renderDpr:window.__ELSN_RENDER_RESOLUTION?window.__ELSN_RENDER_RESOLUTION().renderDpr:null,renderWidth:window.__ELSN_RENDER_RESOLUTION?window.__ELSN_RENDER_RESOLUTION().renderWidth:null,renderHeight:window.__ELSN_RENDER_RESOLUTION?window.__ELSN_RENDER_RESOLUTION().renderHeight:null,startupMemoryEstimate:window.__elSinNombreStartupMemoryEstimate||null,memoryPolicy:{mobilePeakMemorySensitive:isMobilePeakMemorySensitive,ios:isIOSDevice,deviceMemory:Number(navigator.deviceMemory)||null,retainedWildlifeSources:wildlifeBlobs.size,retainedPlayerSourceBlob:!!playerHumanBlob},performanceAudit:window.__elSinNombrePerformanceAudit?"
