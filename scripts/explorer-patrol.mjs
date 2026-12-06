@@ -369,10 +369,23 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
     const diagnosticEntry = diagnosticGrass?.find(item => Number(item?.islandIndex) === index) ?? null;
     const source = row.runtime?.grassByIsland;
     const entry = streamedEntry ?? diagnosticEntry ?? (Array.isArray(source) ? source[index] : source?.[index] ?? source?.[String(index)]);
+    const rejectionSource = entry?.rejectionReasons && typeof entry.rejectionReasons === 'object'
+      ? entry.rejectionReasons : null;
+    const rejectionKeys = ['terrainOrSlope','occupiedGridCell','minimumSpacing','treeClearance','rockClearance','trailClearance','settlementClearance','worldColliderClearance'];
+    const rejectionReasons = rejectionSource
+      ? Object.fromEntries(rejectionKeys.map(key => [key, finite(rejectionSource[key])]))
+      : null;
     return { islandIndex: index, name: row.island.name,
       target: finite(entry?.target),
       instances: findMetric(entry, ['instances','grassInstances','clumps','placed']),
       batches: findMetric(entry, ['batches','grassBatches']),
+      fillPct: finite(entry?.fillPct),
+      gridPct: finite(entry?.gridPct),
+      attempts: finite(entry?.attempts),
+      maxAttempts: finite(entry?.maxAttempts),
+      unplaced: finite(entry?.unplaced),
+      attemptBudgetExhausted: entry?.attemptBudgetExhausted === true,
+      rejectionReasons,
       activeAtCapture: entry?.active === true };
   });
   const grassStreamingComplete = global.grassStreaming?.supported === true &&
