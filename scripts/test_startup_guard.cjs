@@ -30,7 +30,7 @@ assert.ok(startupSmoke.includes('const scheduleNextFrame = label =>') &&
   'El benchmark de arranque debe observar una cadena RAF continua durante 20 s, usar snapshots ligeros y detenerla solo al finalizar la ventana.');
 
 
-const start=html.indexOf("setLoadingProgress(82,'Preparando protagonista y NPC de la isla inicial…');");
+const start=html.indexOf("setLoadingProgress(82,");
 const ready=html.indexOf('startupAssetsReady=true;',start);
 assert.ok(start>=0&&ready>start,'La barrera de carga debe preceder a startupAssetsReady.');
 const barrier=html.slice(start,ready);
