@@ -413,7 +413,7 @@
 
   function analyzeObserverPatrol(report, currentBuild) {
     if (!report || typeof report !== "object" || report.schema !== 1 ||
-        report.mode !== "test-only-read-only-observer-patrol" ||
+        !["test-only-read-only-observer-patrol", "test-only-camera-observation-and-physical-guard-routes"].includes(report.mode) ||
         !Array.isArray(report.agents) || !report.run || !report.run.id) return null;
     const bounded = (value, limit) => boundedText(value, limit);
     const structureRows = (report.agents || []).flatMap(agent =>
@@ -485,6 +485,53 @@
     const physicalRouteSupported = report.world && report.world.physicalRouteSupported === true;
     const physicalRouteTested = report.world && report.world.physicalRouteTested === true;
     const physicalRouteComplete = report.world && report.world.physicalRouteComplete === true;
+    const physicalRouteMode = bounded(report.world && report.world.physicalRouteMode || "not-reported", 80);
+    const physicalRoutes = (Array.isArray(report.world && report.world.physicalRoutes) ? report.world.physicalRoutes : [])
+      .slice(0, 13).map(route => ({
+        islandIndex: finiteMetric(route && route.islandIndex),
+        island: bounded(route && route.island || "", 100),
+        npcId: bounded(route && route.npcId || "", 100),
+        status: bounded(route && route.status || "unknown", 40),
+        traveledMeters: finiteMetric(route && route.traveledMeters),
+        finalDisplacementMeters: finiteMetric(route && route.finalDisplacementMeters),
+        completedWaypoints: finiteMetric(route && route.completedWaypoints),
+        totalWaypoints: finiteMetric(route && route.totalWaypoints),
+        blockedTicks: finiteMetric(route && route.blockedTicks),
+        elapsedMs: finiteMetric(route && route.elapsedMs)
+      }));
+    const completedPhysicalRoutes = physicalRoutes.filter(route => route.status === "complete").length;
+    const physicalRouteCoverageComplete = expectedIslands !== null && expectedIslands > 0 &&
+      physicalRoutes.length >= expectedIslands && completedPhysicalRoutes >= expectedIslands;
+    const grassSource = report.world && report.world.grassStreaming || {};
+    const grassRows = (Array.isArray(grassSource.islands) ? grassSource.islands : [])
+      .slice(0, 13).map(island => {
+        const target = finiteMetric(island && island.target);
+        const instances = finiteMetric(island && island.instances);
+        return {
+          islandIndex: finiteMetric(island && island.islandIndex),
+          name: bounded(island && island.name || "", 100),
+          target,
+          instances,
+          batches: finiteMetric(island && island.batches),
+          activeAtCapture: island && typeof island.active === "boolean" ? island.active :
+            island && typeof island.activeAtCapture === "boolean" ? island.activeAtCapture : null,
+          coveragePercent: target !== null && target > 0 && instances !== null
+            ? Number((instances / target * 100).toFixed(1)) : null
+        };
+      });
+    const grassStreaming = {
+      supported: grassSource.supported === true,
+      mode: bounded(grassSource.mode || "not-reported", 80),
+      sequential: /sequential/i.test(String(grassSource.mode || "")),
+      islandCount: finiteMetric(grassSource.islandCount),
+      streamedIslands: finiteMetric(grassSource.streamedIslands),
+      measuredIslands: grassRows.length,
+      belowTargetIslands: grassRows.filter(island => island.target !== null &&
+        island.instances !== null && island.instances < island.target)
+        .map(island => ({ islandIndex: island.islandIndex, name: island.name,
+          target: island.target, instances: island.instances, coveragePercent: island.coveragePercent })),
+      islands: grassRows
+    };
     const sameBuild = currentBuild && report.build ? String(currentBuild) === String(report.build) : null;
     const renderer = bounded(report.renderer || "Entorno no declarado", 160);
     const isSoftwareRenderer = /swiftshader|software|llvmpipe/i.test(renderer);
@@ -507,7 +554,9 @@
         observationMode: bounded(report.world && report.world.observationMode || "camera-observation", 40),
         observationCoverageComplete,
         coverageComplete: observationCoverageComplete,
-        physicalRouteSupported, physicalRouteTested, physicalRouteComplete
+        physicalRouteSupported, physicalRouteTested, physicalRouteComplete,
+        physicalRouteMode, physicalRoutes, completedPhysicalRoutes, physicalRouteCoverageComplete,
+        grassStreaming
       },
       sameBuild,
       softwareRenderer: isSoftwareRenderer,
@@ -519,8 +568,10 @@
         sameBuild === false ? "Esta patrulla corresponde al build " + bounded(report.build, 40) + ", no al build actual " + bounded(currentBuild, 40) + ". Sus hallazgos se muestran como evidencia independiente." : "",
         sameBuild === null ? "No se conoce el build de la partida actual; no se puede confirmar que ambas mediciones correspondan a la misma versión." : "",
         isSoftwareRenderer ? "La observación utilizó " + renderer + ". Sus tiempos de FPS y render no representan la GPU Adreno ni la fluidez real del móvil." : "",
-        observationCoverageComplete ? "13/13 significa que se verificaron puntos de cámara; no demuestra desplazamiento físico de NPCs." : "",
-        "La observación mueve una cámara de prueba en un entorno aislado; no equivale a una ruta física recorrida por NPCs.",
+        observationCoverageComplete && !physicalRouteComplete ? "13/13 significa que se verificaron puntos de cámara; no demuestra por sí solo el desplazamiento físico de NPCs." : "",
+        physicalRouteComplete ? "Las rutas físicas verificadas corresponden a recorridos locales de defensores en cada isla; no prueban navegación entre islas ni viajes en drakkar." :
+          "Este informe no acredita que se hayan completado rutas físicas de NPCs.",
+        grassStreaming.sequential ? "La hierba se comprobó mediante streaming secuencial: las 13 islas se procesaron, pero no se afirma que toda su vegetación permaneciera residente simultáneamente." : "",
         "Los nombres y especialidades de esta patrulla se conservan tal como fueron publicados; no se reasignan automáticamente a las especialidades del análisis de partida."
       ].filter(Boolean)
     };
