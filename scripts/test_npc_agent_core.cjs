@@ -251,8 +251,12 @@ const currentPatrolReport = {
     grassStreaming: {
       supported: true, mode: "sequential-one-island-resident", islandCount: 13, streamedIslands: 13,
       islands: [
-        { islandIndex: 0, name: "Isla del Cuervo", target: 57200, instances: 21284, batches: 6, active: true },
-        { islandIndex: 1, name: "Costa de Skall", target: 6510, instances: 4928, batches: 4, active: true }
+        { islandIndex: 0, name: "Isla del Cuervo", target: 57200, instances: 21284, batches: 6, active: true,
+          fillPct: 37.2, gridPct: 39, attempts: 500, maxAttempts: 457600, unplaced: 35916,
+          attemptBudgetExhausted: false, rejectionReasons: { terrainOrSlope: 210, occupiedGridCell: 150, minimumSpacing: 40, treeClearance: 50, rockClearance: 20, trailClearance: 10, settlementClearance: 10, worldColliderClearance: 10 } },
+        { islandIndex: 1, name: "Costa de Skall", target: 6510, instances: 4928, batches: 4, active: true,
+          fillPct: 75.7, gridPct: 78, attempts: 12000, maxAttempts: 52080, unplaced: 1582,
+          attemptBudgetExhausted: false, rejectionReasons: { terrainOrSlope: 4000, occupiedGridCell: 2500, minimumSpacing: 1800, treeClearance: 700, rockClearance: 200, trailClearance: 80, settlementClearance: 60, worldColliderClearance: 50 } }
       ]
     }
   },
