@@ -257,6 +257,9 @@ assert.ok(sessionRecorder.includes('meshSelectionDynamicFilterCulledPeak: number
 const sessionIdleTest=fs.readFileSync('scripts/test_session_recorder_idle_contract.cjs','utf8');
 assert.ok(sessionRecorder.includes('elsn-game-session-recovery-v1') && sessionRecorder.includes('writeRecoverySnapshot(current)'),"Mobile sessions must have a synchronous emergency report before asynchronous pagehide persistence.");
 assert.ok(buildSite.includes('scripts/game-session-recorder.js') && buildSite.includes('session_recorder_tag'),"The release builder must package and inject the local session recorder.");
+assert.ok(buildSite.includes('game-session-recorder.js?v=0.6.375-session-audit1') &&
+  smoke.includes('./scripts/game-session-recorder.js?v=0.6.375-session-audit1'),
+  "The session recorder must use a versioned URL so existing cache-first Service Workers fetch the repaired recorder and retain it for offline use.");
 assert.ok(serviceWorker.includes("./scripts/game-session-recorder.js"),"The installed game must cache the session recorder offline.");
 assert.ok(npcRuntime.includes("function isInspectorCenterPath()") && npcRuntime.includes("Core.SPECIALISTS.map"),"The specialist runtime must execute only in Inspector Center with virtual specialist identities.");
 assert.ok(!npcRuntime.includes("context.getCivilianRoster") && !npcRuntime.includes("npc.aiAgent"),"The game runtime must not attach specialist metadata to civilian actors.");
