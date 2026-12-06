@@ -194,7 +194,7 @@ assert.ok(game.includes('setWalking(actorId,enabled)') &&
   game.includes('animal.wandering=true;animal.wanderTimer=120;animal.turnTimer=120'),
   'The test-only wildlife control must choose a genuinely collision-free 2.1 m walking corridor, relocating only the isolated capture actor when its spawn is enclosed.');
 assert.ok(capture.includes('const wildlifeMotionBaseline=await evaluateWithTimeout') &&
-  capture.includes('const WILDLIFE_MOTION_OBSERVATION_MS = 15000') &&
+  capture.includes('const WILDLIFE_MOTION_OBSERVATION_MS = 45000') &&
   capture.includes('await page.waitForTimeout(WILDLIFE_MOTION_OBSERVATION_MS)') &&
   capture.includes('minimumDisplacementMeters:.20') &&
   capture.includes('const wildlifeMotionFinal=await evaluateWithTimeout') &&
