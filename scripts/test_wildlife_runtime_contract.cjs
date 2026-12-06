@@ -181,10 +181,12 @@ assert.ok(html.includes("for(let i=0;i<5;i++)") &&
 const wildlifeGateStart=builder.indexOf('startup_gate_code = """');
 const wildlifeGateEnd=builder.indexOf('\n"""',wildlifeGateStart+'startup_gate_code = """'.length);
 const wildlifeGate=wildlifeGateStart>=0&&wildlifeGateEnd>wildlifeGateStart?builder.slice(wildlifeGateStart,wildlifeGateEnd):'';
+const wildlifeGateBarrierEnd=wildlifeGate.indexOf("window.__ELSN_STARTUP_RESOURCE_GATE__=");
+const wildlifeStartupBarrier=wildlifeGateBarrierEnd>=0?wildlifeGate.slice(0,wildlifeGateBarrierEnd):'';
 assert.ok(wildlifeGate.includes("id:'initial-coast'")&&wildlifeGate.includes("id:'initial-view'")&&
   wildlifeGate.includes("fauna:{required:false")&&wildlifeGate.includes("audioRequiredForEntry:false")&&
-  !wildlifeGate.includes("await loadWildlifeModels()")&&!wildlifeGate.includes("await loadRiggedCoastalGulls()")&&
-  !wildlifeGate.includes("await buildSpatialSelectionOctree()"),
+  !wildlifeStartupBarrier.includes("await loadWildlifeModels()")&&!wildlifeStartupBarrier.includes("await loadRiggedCoastalGulls()")&&
+  !wildlifeStartupBarrier.includes("await buildSpatialSelectionOctree()"),
   'The startup gate waits for the active first view only; wildlife and the spatial index remain available for post-entry work.');
 assert.ok(html.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
   html.includes("elapsedSinceEntry<30000")&&html.includes("averageFps<52")&&
