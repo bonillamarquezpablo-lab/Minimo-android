@@ -106,17 +106,18 @@ assert.ok(capture.includes("if(!scene||!root)throw new Error("),
 assert.ok(capture.includes('window.__ELSN_FAUNA_CAPTURE_SCENE__||window.BABYLON?.EngineStore?.LastCreatedScene'),
   'The inspector must resolve the live scene even when the render hook has not captured it yet.');
 assert.ok(capture.includes('faunaWaitStarted') && capture.includes('actorRoots'));
-assert.ok(capture.includes("window.__elSinNombreBackgroundModelTasks?.fauna==='ready-after-entry'")&&
+assert.ok(capture.includes("const state=window.__elSinNombreBackgroundModelTasks?.fauna;")&&
+  capture.includes("return state==='ready-after-entry'||state==='optional-failed';")&&
   capture.includes("backgroundFauna.state!=='ready-after-entry'")&&
   capture.includes("backgroundFauna.terrestrial!==3||backgroundFauna.gulls!==5")&&
   capture.includes("timeout:FAUNA_ROSTER_TIMEOUT_MS"),
   'Visual acceptance must verify that the three terrestrial species and five real gulls finish their deferred load after the game enters.');
 
-assert.ok(capture.includes("const state=window.__elSinNombreBackgroundModelTasks?.fauna;") &&
-  capture.includes("return state==='ready-after-entry'||state==='optional-failed';") &&
+assert.ok(capture.includes("return window.__elSinNombreStartupSmoke?.worldReady===true||") &&
+  capture.includes("document.body.classList.contains('boot-failed')") &&
   !capture.includes("document.body.classList.contains('boot-failed')||land>=3||birds>=1") &&
   capture.includes("if(!manifest.startup.worldReady||manifest.startup.bootFailed||manifest.startupDiagnostic.resourceGate?.ready===false)"),
-  'Fauna task completion must not substitute for the separate mandatory worldReady and resource-gate checks.');
+  'Fauna capture must first wait for the full worldReady resource barrier, not actor roots.');
 assert.ok(capture.includes("if(!manifest.startup.worldReady||manifest.startup.bootFailed||manifest.startupDiagnostic.resourceGate?.ready===false)") &&
   capture.includes("manifest.verdict='startup-stalled-before-world-ready'") &&
   capture.includes("No se permite aceptar fauna ni capturas mientras el juego siga en booting"),
