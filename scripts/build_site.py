@@ -2412,9 +2412,14 @@ function setLoadingProgress(value,label){
     # PRNG keeps patrols and before/after captures comparable; Math.random() in
     # the previous implementation changed the grass layout on every restart.
     grass_function_start_marker = "async function createRealGrass(onlyIslandIndex=null,focusX=null,focusZ=null,staging=false){"
-    grass_function_end_marker = "\n async function streamActiveIslandGrass(index,focusX,focusZ){"
+    grass_function_end_markers = (
+        "\n async function streamActiveIslandGrass(index,focusX,focusZ){",
+        "\n async function streamActiveIslandGrass(index,focusX,focusZ,force=false){",
+    )
     grass_function_start = html.find(grass_function_start_marker)
-    grass_function_end = html.find(grass_function_end_marker, grass_function_start)
+    grass_function_ends = [html.find(marker, grass_function_start) for marker in grass_function_end_markers]
+    grass_function_ends = [end for end in grass_function_ends if end > grass_function_start]
+    grass_function_end = grass_function_ends[0] if len(grass_function_ends) == 1 else -1
     if grass_function_start < 0 or grass_function_end <= grass_function_start:
         raise SystemExit("No se encontró el constructor único de hierba para fijar su semilla.")
     grass_function = html[grass_function_start:grass_function_end]
