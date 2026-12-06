@@ -1412,7 +1412,7 @@ def main() -> None:
  grassStreamCenterX=player.root.position.x;grassStreamCenterZ=player.root.position.z;
  const initialGrassStartedAt=performance.now();
  await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);
- recordStartupTask('Hierba 3D de isla activa',initialGrassStartedAt,performance.now(),'ready',{clumps:grassInstanceCount,batches:grassBatchCount,island:initialGrassIslandIndex,coverage:'player-centered-92m-patch',profile:activeGraphicsProfile,wind:'gpu-vertex-displacement'});
+ recordStartupTask('Hierba 3D local de isla activa',initialGrassStartedAt,performance.now(),'ready',{clumps:grassInstanceCount,batches:grassBatchCount,island:initialGrassIslandIndex,coverage:'player-centered-92m-patch',profile:activeGraphicsProfile,wind:'gpu-vertex-displacement'});
  console.info('Campo 3D de hierba centrado en el jugador; el streaming reconstruye por tramos y conserva el parche anterior hasta el intercambio.',{profile:activeGraphicsProfile,island:initialGrassIslandIndex,clumps:grassInstanceCount,batches:grassBatchCount,radiusMeters:92,wind:'gpu-vertex-displacement'});"""
 
     if html.count(initial_grass_marker) != 1:
