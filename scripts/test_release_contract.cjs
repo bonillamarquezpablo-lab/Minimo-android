@@ -345,7 +345,7 @@ assert.ok(buildSite.includes('async function buildSpatialSelectionOctree()') &&
   buildSite.includes('meshSelectionDynamicClassificationMs:spatialSelectionStats.dynamicClassificationMs') &&
   buildSite.includes('window.__ELSN_SPATIAL_INDEX_BACKGROUND__') &&
   buildSite.includes("state.state='building'") &&
-  !startupGate.includes('await buildSpatialSelectionOctree()') &&
+  !startupGateBarrier.includes('await buildSpatialSelectionOctree()') &&
   !buildSite.includes('Promise.resolve().then(()=>buildSpatialSelectionOctree())'),
   "The full time-sliced spatial build remains validated, but runs after entry when the frame budget permits.");
 
