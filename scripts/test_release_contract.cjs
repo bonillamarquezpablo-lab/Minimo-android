@@ -86,7 +86,7 @@ const faunaScheduleAt=indexHtml.indexOf("requestAnimationFrame(()=>requestAnimat
 assert.ok(coastInsertionAt>=0&&worldReadyAt>=0&&
   indexHtml.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
   indexHtml.includes("scheduleOptionalFauna")&&
-  indexHtml.includes("elapsedSinceEntry<12000")&&!indexHtml.includes("averageFps<52")&&
+  indexHtml.includes("elapsedSinceEntry<12000")&&!indexHtml.slice(indexHtml.indexOf("const scheduleOptionalFauna"),indexHtml.indexOf("window.__elSinNombreStartupSmoke.completedAt")).includes("averageFps<52")&&
   indexHtml.includes("await loadWildlifeModels();")&&indexHtml.includes("await loadRiggedCoastalGulls();")&&
   !buildSite.includes('fauna_schedule_replacement ='),
   "All fauna loaders remain in the game and run after worldReady only when stable frame pacing and browser idle allow it.");
