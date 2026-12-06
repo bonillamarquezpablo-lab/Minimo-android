@@ -12554,6 +12554,9 @@ function rescueGroundActors(){
     previousDistanceVisible:real?real.distanceVisible:undefined,
     locomotionState:{speed:0},stepDistance:0,finishedAt:null,reason:null,
     plannedPathLengthMeters:plan.pathLengthMeters,plannedMaxDisplacementMeters:plan.maxDisplacementMeters,
+    // Each accepted waypoint may end within 12 cm; account for that bounded capture radius
+    // instead of demanding a fixed 2 m that can reject a valid short out-and-back route.
+    minimumTravelMeters:Number(Math.max(1.5,plan.pathLengthMeters*2-plan.waypoints.length*.12).toFixed(3)),
     plannerDiagnostics:plan.diagnostics,lastProgressAt:performance.now(),lastTickAt:performance.now(),timeDebt:0,
     simulationSubsteps:0,wallElapsedSeconds:0,lastWallDeltaSeconds:0};
    guard.__npcTestRoute=route;guard.__npcTestRouteActive=true;guard.parts.__npcTestRouteActive=true;
@@ -12584,6 +12587,7 @@ function rescueGroundActors(){
    startPosition:route.start,
    currentWaypoint:waypoint,distanceToWaypoint:waypoint?Number(Math.hypot(waypoint.x-p.x,waypoint.z-p.z).toFixed(3)):null,
    plannedPathLengthMeters:route.plannedPathLengthMeters,plannedMaxDisplacementMeters:route.plannedMaxDisplacementMeters,
+   minimumTravelMeters:route.minimumTravelMeters??Number(Math.max(1.5,route.plannedPathLengthMeters*2-route.waypoints.length*.12).toFixed(3)),
    plannerDiagnostics:route.plannerDiagnostics,blockedTicks:route.blockedTicks,enemyAiTicks:update.enemyAiTicks||0,
    simulationSubsteps:route.simulationSubsteps,wallElapsedSeconds:Number(route.wallElapsedSeconds.toFixed(3)),
    lastWallDeltaSeconds:route.lastWallDeltaSeconds,timeDebt:Number(route.timeDebt.toFixed(3)),
@@ -12904,7 +12908,8 @@ function update(dt){
     while(route.status==='running'&&route.timeDebt>=.005&&substeps<60){
      let waypoint=route.waypoints[route.waypointIndex]||null;
      if(!waypoint){
-      const valid=route.traveledMeters>=2.0&&route.maxDisplacementMeters>=.9&&
+      const minimumTravelMeters=Number(route.minimumTravelMeters)||Math.max(1.5,route.plannedPathLengthMeters*2-route.waypoints.length*.12);
+      const valid=route.traveledMeters+.02>=minimumTravelMeters&&route.maxDisplacementMeters>=.9&&
        Math.hypot(root.position.x-route.start.x,root.position.z-route.start.z)<=.12;
       finishNpcTestRoute(e,route,valid?'complete':'failed',valid?null:'El defensor no completó la ida y vuelta dentro de la tolerancia de retorno.');
       break;
