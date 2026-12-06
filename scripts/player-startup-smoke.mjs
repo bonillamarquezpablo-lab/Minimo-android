@@ -2204,6 +2204,7 @@ async function main() {
         const paths = [
           './scripts/npc-dialogue-core.js',
           './scripts/npc-dialogue-runtime.js',
+          './scripts/game-session-recorder.js?v=0.6.375-session-audit1',
           './assets/asset-manifest.json',
           './assets/audio/menu/winter_s_final_toll.mp3',
           './assets/audio/gameplay/the_weight_of_empire.mp3',
