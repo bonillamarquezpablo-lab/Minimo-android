@@ -93,7 +93,7 @@ assert.ok(source.includes('const PLAYER_GROUND_NORMAL_REFRESH_INTERVAL_MS=75;') 
   source.includes('const normal=getPlayerGroundNormal(player.root.position.x,player.root.position.z);') &&
   source.includes('playerGroundNormalSampleFrame!==playerGroundNormalUpdateFrame'),
   'Player slope sampling must be time/distance bounded and reused between refreshes without changing per-frame grounding or collision.');
-assert.ok(source.includes('if(!sameIsland&&!grassStreamPromise)') && source.includes('if(sameIsland){if(!force){grassSameIslandSkipCount++;return;}}') && source.includes('grassStreamBuildCount++'), 'Full-island Quality ground cover must only rebuild when the active island changes, not when the player walks across it.');
+assert.ok(source.includes('if(!sameIsland&&!grassStreamPromise)') && source.includes('if(sameIsland){if(!force){grassSameIslandSkipCount++;return;}}') && builder.includes('needsRecenter=sameIsland&&centerDistance>=GRASS_STREAM_RECENTER_DISTANCE') && builder.includes('if((!sameIsland||needsRecenter)&&!grassStreamPromise)') && source.includes('grassStreamBuildCount++'), 'Full-island Quality ground cover must only rebuild when the active island changes, not when the player walks across it.');
 assert.ok(builder.includes("playerGroundNormalSampling:window.__ELSN_PLAYER_GROUND_NORMAL_DIAGNOSTICS__") &&
   validator.includes('"playerGroundNormalSampling:window.__ELSN_PLAYER_GROUND_NORMAL_DIAGNOSTICS__"'),
   'The runtime report must expose the bounded ground-normal sampler counters without running a diagnostic scan every frame.');
