@@ -86,7 +86,7 @@ const faunaScheduleAt=indexHtml.indexOf("requestAnimationFrame(()=>requestAnimat
 assert.ok(coastInsertionAt>=0&&worldReadyAt>=0&&
   indexHtml.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
   indexHtml.includes("scheduleOptionalFauna")&&
-  indexHtml.includes("if(elapsedSinceEntry<30000){")&&!indexHtml.slice(indexHtml.indexOf("const scheduleOptionalFauna=()=>{"),indexHtml.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
+  indexHtml.includes("if(elapsedSinceEntry<3000){")&&!indexHtml.slice(indexHtml.indexOf("const scheduleOptionalFauna=()=>{"),indexHtml.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&indexHtml.includes("window.__ELSN_OPTIONAL_FAUNA__")&&
   indexHtml.includes("await loadWildlifeModels();")&&indexHtml.includes("await loadRiggedCoastalGulls();")&&
   !buildSite.includes('fauna_schedule_replacement ='),
   "All fauna loaders remain in the game and run after worldReady only when stable frame pacing and browser idle allow it.");
@@ -101,7 +101,7 @@ const titleVersion=indexHtml.split('Capítulo I: Un hombre sin tierra · ')[1]?.
 const buildVersion=buildSite.split('USER_AGENT = "EL-SIN-NOMBRE-WebBuild/')[1]?.split(' ')[0];
 const shellVersion=serviceWorker.split('const SHELL_CACHE = "el-sin-nombre-shell-')[1]?.split('"')[0];
 
-assert.equal(expectedVersion,"0.6.375","The release validator must target the packaged 0.6.375 release.");
+assert.equal(expectedVersion,"0.6.376","The release validator must target the packaged 0.6.376 release.");
 assert.ok(indexHtml.includes("mesh.alwaysSelectAsActiveMesh=!!(mesh.skeleton||Number(mesh.numBoneInfluencers)>0);") &&
   indexHtml.includes("mesh.refreshBoundingInfo()"),
   "The published HTML must refresh fauna bounds and preserve animated skinned-mesh visibility protection.");
@@ -182,10 +182,10 @@ assert.ok(validator.includes("brain_script_tags") && validator.includes("cargar 
   "Release validation must accept the early synchronous brain script without requiring a duplicate deferred tag.");
 assert.ok(buildSite.includes("gameStarted=true;fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;") && buildSite.includes("gameplayAgeSeconds:startupTimeline.gameStartedAt?") && buildSite.includes("gameplaySamples:fpsFrameSampleCount") && buildSite.includes("gameplaySampleWarmup:fpsFrameSampleCount<90"),"Performance sampling must reset at gameplay handoff and expose gameplay sample readiness.");
 assert.match(buildSite,/if game_version != "0\.6\.274"/,"The build must only promote the known 0.6.274 source.");
-assert.match(buildSite,/html = html\.replace\("0\.6\.274", "0\.6\.375"\)/,"The build must promote every visible source version to 0.6.375.");
+assert.match(buildSite,/html = html\.replace\("0\.6\.274", "0\.6\.376"\)/,"The build must promote every visible source version to 0.6.376.");
 assert.ok(buildSite.includes("qualityDprCurrent=qualityDpr") && buildSite.includes("qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)") && buildSite.includes("qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)") && buildSite.includes("physicalPixelCoveragePct") && buildSite.includes("window.__ELSN_RENDER_RESOLUTION=()=>{"),"Quality must retain native panel DPR with no automatic downscale during gameplay.");
 const qualityAdaptiveCode=buildSite.split('quality_adaptive_code = r"""')[1]?.split('"""')[0]||"";
-assert.ok(qualityAdaptiveCode.includes("qualityRuntimeAdaptiveActive=false") && qualityAdaptiveCode.includes("const qualityDprAdaptiveFloor=qualityDpr;") && qualityAdaptiveCode.includes("gpu-pressure-native-resolution-preserved") && qualityAdaptiveCode.includes("cpu-bound-native-resolution-preserved") && qualityAdaptiveCode.includes("headroom-recovery"),"Normal gameplay must preserve native resolution and classify CPU/GPU pressure without automatic quality reduction.");
+assert.ok(qualityAdaptiveCode.includes("qualityRuntimeAdaptiveActive=!!(!isPerformanceMode&&isTouchDevice&&highHeadroomQualityMobile)") && qualityAdaptiveCode.includes("const qualityDprAdaptiveFloor=qualityRuntimeAdaptiveActive?Math.max(2.4,qualityDpr*.68):qualityDpr;") && qualityAdaptiveCode.includes("qualityDprCurrent-.18") && qualityAdaptiveCode.includes("gpu-pressure-native-resolution-preserved") && qualityAdaptiveCode.includes("cpu-bound-native-resolution-preserved") && qualityAdaptiveCode.includes("headroom-recovery"),"High-end touch Quality must adapt internal resolution reversibly under measured GPU load while retaining scene content.");
 assert.ok(!qualityAdaptiveCode.includes("qualityDprSlowSamples") && !qualityAdaptiveCode.includes("qualityDprStableSamples"),"The adaptive controller must use bounded rolling frame and CPU windows.");
 assert.ok(buildSite.includes("Math.min(deviceDpr,isTouchDevice?(highHeadroomQualityMobile?deviceDpr:1.45):1.65)"),"The high-headroom mobile Quality startup scale must preserve its original full-resolution setting.");
 assert.ok(buildSite.includes("const mirrorSize=isTouchDevice?(isConstrainedMobile?384:640):1024"),"The original mobile water-reflection resolution must be preserved.");
@@ -220,7 +220,7 @@ assert.ok(buildSite.includes("reflectionFilteredMeshCount") && buildSite.include
 assert.ok(buildSite.includes("renderPipeline.sharpen.edgeAmount=.34") && buildSite.includes("renderPipeline.samples=Math.max(1,Math.min(qualityLabEnabled?qualityLabRequestedMsaa:(isTouchDevice?(highHeadroomQualityMobile?2:1):4),maxSamples))"),"Mobile quality uses native 2x MSAA and restrained sharpening.");
 assert.ok(buildSite.includes("nordicWaterMirror.refreshRate=isTouchDevice?12:8"),"Mobile water reflections must be throttled to protect frame time.");
 assert.ok(buildSite.includes("highHeadroomQualityMobile,reportedMemory"),"The atmosphere system must receive the detected flagship GPU tier.");
-assert.ok(buildSite.includes('game_version = version_match.group(1).strip()') && buildSite.includes('html = html.replace("0.6.274", "0.6.375")'),"After validating the source build marker, the builder must promote the packaged release version to 0.6.375.");
+assert.ok(buildSite.includes('game_version = version_match.group(1).strip()') && buildSite.includes('html = html.replace("0.6.274", "0.6.376")'),"After validating the source build marker, the builder must promote the packaged release version to 0.6.376.");
 assert.match(deployWorkflow,/group: github-pages-\$\{\{ github\.ref \}\}/,"Pages deployments must be serialized per branch.");
 assert.match(deployWorkflow,/uses: actions\/deploy-pages@v5/,"The release must publish through native GitHub Pages.");
 assert.ok(!indexHtml.includes('0.6.256'),"Visible HUD and runtime logs must not report an obsolete build.");
@@ -313,7 +313,7 @@ assert.ok(buildSite.includes('visualBodyLocalPosition:visualBody.position.clone(
 assert.ok(buildSite.includes('combat_damage_replacement') && buildSite.includes('enemy_ai_alive_replacement'), 'Dead logical combat entities cannot retain damage authority.');
 console.log('OK: release validator, HUD, service worker, build and deployment use one synchronized version.');
 
-assert.ok(expectedVersion==="0.6.375" && buildSite.includes('html = html.replace("0.6.274", "0.6.375")'), "The correction package must be release 0.6.375.");
+assert.ok(expectedVersion==="0.6.376" && buildSite.includes('html = html.replace("0.6.274", "0.6.376")'), "The correction package must be release 0.6.376.");
 assert.ok(buildSite.includes("updateAmbientGullFlight(now,'scene-observer');") &&
   buildSite.includes('scene.onBeforeRenderObservable.add') &&
   buildSite.includes("gull_render_fallback_marker = \"const performanceAuditActive=perfAuditScenario!=='sin seleccionar'") &&
@@ -323,12 +323,12 @@ assert.ok(buildSite.includes("updateAmbientGullFlight(now,'scene-observer');") &
   buildSite.includes('wingUpdateErrors:Number(gullFlightRenderState.wingUpdateErrors)||0'),
   "The flock must update after Babylon animation evaluation and recover through the transformed engine render loop if the observer is skipped.");
 assert.ok(buildSite.includes('warrior_attach_replacement') && buildSite.includes('RealCastawayStickBranch') && buildSite.includes("function updateAmbientGullFlight(nowSeconds,updateSource='scene-observer'){") && buildSite.includes('window.__ELSN_GULL_FLIGHT_RENDER__') && buildSite.includes("recoverGullWorldHierarchy(b)") && buildSite.includes("if(typeof node.setEnabled==='function'&&!node.isEnabled())node.setEnabled(true);") && buildSite.includes('b.flightUpdateTicks=(Number(b.flightUpdateTicks)||0)+1;') && buildSite.includes('window.getGameVisualActorDiagnostics'), "The release must include the club, warrior and gull fixes, continuous gull visibility recovery, and read-only acceptance diagnostics.");
-assert.ok(serviceWorker.includes("el-sin-nombre-shell-0.6.375-telemetry1") && serviceWorker.includes("npc-village-brain-core.js?v=0.6.356-npcbrain7"), "The new shell cache must not reuse the previous NPC brain module entry.");
+assert.ok(serviceWorker.includes("el-sin-nombre-shell-0.6.376-telemetry1") && serviceWorker.includes("npc-village-brain-core.js?v=0.6.356-npcbrain7"), "The new shell cache must not reuse the previous NPC brain module entry.");
 assert.ok(buildSite.includes('runtime_asset_relative = f"assets/runtime/el-sin-nombre-runtime-{game_version}.js"') &&
   buildSite.includes('<script defer src="./{runtime_asset_relative}" fetchpriority="high"></script>') &&
   buildSite.includes('<link rel="preload" as="script" href="./{runtime_asset_relative}" fetchpriority="high">'),
   "The main game runtime must be externalized as a preloaded deferred script, not left as a parser-blocking inline megascript.");
-assert.ok(serviceWorker.includes("./assets/runtime/el-sin-nombre-runtime-0.6.375.js"),
+assert.ok(serviceWorker.includes("./assets/runtime/el-sin-nombre-runtime-0.6.376.js"),
   "The offline shell must cache the separately versioned main game runtime.");
 
 assert.ok(serviceWorker.includes('"./assets/vendor/babylon.js"') && serviceWorker.includes('"./assets/vendor/babylonjs.loaders.min.js"') && serviceWorker.includes('"./assets/vendor/meshopt_decoder.js"'),
