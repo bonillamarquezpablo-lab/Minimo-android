@@ -165,8 +165,13 @@ assert.ok(gameHtml.includes("async function streamActiveIslandGrass(index,focusX
   "The patrol must rebuild even the currently active island and compare startup density against a clean staged build.");
 assert.ok(gameHtml.includes("rejectedGround,rejectedOccupiedCell,rejectedSpacing,rejectedBlocked") &&
   gameHtml.includes("attemptsExhausted:tries>=want*8&&placed<want") &&
-  gameHtml.includes("initialFillPct"),
-  "Grass telemetry must expose target fill, placement rejection reasons, exhausted attempts and startup-vs-rebuild deltas.");
+  gameHtml.includes("initialFillPct") &&
+  gameHtml.includes("const hasCentralSettlement=settlements.some(point=>Math.hypot(point[0]-island.x,point[1]-island.z)<=island.r*.15);") &&
+  gameHtml.includes("const safeLandRadius=island.r*(hasCentralSettlement?.88:.70);") &&
+  gameHtml.includes("samplingRadius:Number(radius.toFixed(2))") &&
+  gameHtml.includes("attemptsUsed:tries") &&
+  gameHtml.includes("attemptLimit:Number.isFinite(stat?.attemptLimit)?stat.attemptLimit:null"),
+  "Grass sampling must expand only around central settlements while retaining the dry-terrain checks and exposing bounded retry diagnostics.");
 assert.ok(patrol.includes("row.fillPct >= 95") &&
   patrol.includes("Densidad de hierba por debajo del objetivo") &&
   patrol.includes("underfilledGrassIslands"),
