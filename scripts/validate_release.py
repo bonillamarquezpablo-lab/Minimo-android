@@ -1019,8 +1019,8 @@ def main() -> None:
         fail("La fauna diferida debe publicar estados de carga y finalización.")
     if "window.__ELSN_STARTUP_RESOURCE_GATE__" not in index_html or "startupResourceFailures.length" not in index_html or "startupTimeline:getStartupTimelineSnapshot()" not in index_html:
         fail("La barrera inicial debe publicar su estado, fallos y cronología.")
-    if "startupResourceSnapshot.world.islands!==13" not in gate_body or "startupResourceSnapshot.world.grassClumps<=0" not in gate_body or "startupResourceSnapshot.world.grassCoverageIslandCount!==13" not in gate_body or "startupResourceSnapshot.world.grassStreamingReady!==true" not in gate_body:
-        fail("La entrada debe conservar la validación de las 13 islas y el streaming completo de hierba.")
+    if "startupResourceSnapshot.world.islands!==13" not in gate_body or "startupResourceSnapshot.world.grassClumps<=0" not in gate_body or "startupResourceSnapshot.world.grassCoverageIslandCount<1" not in gate_body or "startupResourceSnapshot.world.grassStreamingReady!==true" not in gate_body:
+        fail("La entrada debe confirmar al menos un parche real de hierba en la isla activa; la cobertura restante es diferida.")
     if "const missing=['seabed','beach','foam']" not in gate_body or "essentialCoastReady:true" not in gate_body:
         fail("La primera isla debe conservar fondo marino, playa y espuma; el reflejo puede terminar de calentarse después.")
     if "status:'queued-after-entry'" not in index_html or "heavyTasksFinished" not in index_html or "window.requestIdleCallback(run,{timeout:12000})" not in index_html or "await yieldMemorySlice()" not in index_html or "const startupMemoryTextures=new Set()" in index_html:
