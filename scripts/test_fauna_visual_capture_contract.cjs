@@ -187,7 +187,8 @@ assert.ok(game.includes("if(new URLSearchParams(location.search).get('test')==='
   builder.includes('if(animal.capturePinned===true)continue;'),
   'El pin temporal, disponible solo en ?test=1, debe fijar también la fauna terrestre sin detener sus clips esqueléticos ni alterar el runtime normal.');
 assert.ok(game.includes('setWalking(actorId,enabled)') &&
-  game.includes('probeDistances=[.35,.70,1.05,1.40,1.75,2.10]') &&
+  game.includes('probeDistances=Array.from({length:14},(_,index)=>(index+1)*.15)') &&
+   game.includes('const startPointClear=isSafeIslandGroundPoint(home,startX,startZ,Infinity,1.05,.52)&&canWildlifeMove(startX,startZ,clearance)') &&
   game.includes('isSafeIslandGroundPoint(home,x,z,Infinity,1.05,.52)&&canWildlifeMove(x,z,clearance)') &&
   game.includes('const anchors=[{x:home.x,z:home.z},{x:startX,z:startZ}]') &&
   game.includes('const radii=[4,7,10,14,18,22,26,30,34,38,42]') &&
