@@ -32,7 +32,10 @@ for(const marker of [
   "complete:ambientFauna.length===wildlifeSpawnSpecs.length",
   "if(animal.captureWalkTest===true){",
   "playWildlifeAnimation(animal,'walk');",
-  "const nx=root.position.x+Math.sin(heading)*speed*frameDt,nz=root.position.z+Math.cos(heading)*speed*frameDt;",
+  "const step=Math.max(.0005,speed*frameDt),turns=[0,.22,-.22,.44,-.44,.70,-.70,1.0,-1.0,1.42,-1.42,Math.PI];",
+  "for(const offset of turns){",
+  "if(!canWildlifeMove(nx,nz,animal.collisionRadius))continue;",
+  "selectedHeading=candidateHeading;break;",
   "animal._wildlifeVelocityX=Math.sin(heading)*speed;animal._wildlifeVelocityZ=Math.cos(heading)*speed;",
  ]) assert.ok(builder.includes(marker),'Builder is missing animal-integrity requirement: '+marker);
 assert.ok(html.includes("animal._wildlifeNextDecisionAt=0;animal._wildlifeLastDecisionAt=elapsed") &&
