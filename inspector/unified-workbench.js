@@ -145,7 +145,7 @@
           <div class="wb-report-columns">
             <section class="wb-report-card" id="wbReportWorld">
               <div class="wb-card-eyebrow">EVIDENCIA DEL MUNDO 3D</div><h3>Geometría, físicas y objetos</h3>
-              <p>El inventario de la escena se incorporará al informe final cuando la partida termine normalmente.</p>
+              <p>Al terminar normalmente, el informe incorpora una inspección acotada del mundo. Si la página se interrumpe, se conserva la recuperación ligera y se indica que el inventario final no pudo capturarse.</p>
             </section>
             <section class="wb-report-card" id="wbReportComparison">
               <div class="wb-card-eyebrow">EVOLUCIÓN ENTRE PARTIDAS</div><h3>Comparación con la sesión anterior</h3>
