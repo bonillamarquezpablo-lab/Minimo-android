@@ -370,4 +370,11 @@ assert.ok(builder.includes("gull_render_fallback_marker") &&
   builder.includes("try{scene.render();}finally{") &&
   builder.includes("wingUpdateErrors:0"),
   'A missing pre-render observer callback must not silently freeze flight when the engine still renders; the same controller must recover once per frame.');
-
+assert.ok(builder.includes("rejectionCounts={terrainOrSlope:0,occupiedGridCell:0,minimumSpacing:0,treeClearance:0,rockClearance:0,trailClearance:0,settlementClearance:0,worldColliderClearance:0}") &&
+  builder.includes("activeGrassPlacementRejects.treeClearance++") &&
+  builder.includes("activeGrassPlacementRejects.rockClearance++") &&
+  builder.includes("rejectionCounts.terrainOrSlope++") &&
+  builder.includes("rejectionCounts.minimumSpacing++") &&
+  builder.includes("attemptBudgetExhausted:placed<want&&tries>=want*8") &&
+  builder.includes("grass_stream_stats_replacement"),
+  "Grass telemetry must explain per-island target shortfalls without changing placement density or clearance rules.");
