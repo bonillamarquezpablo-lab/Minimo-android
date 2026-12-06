@@ -864,7 +864,7 @@ async function main() {
     assert.equal(manifest.preEntryFauna.resourceGate?.required,false);
     assert.equal(manifest.preEntryFauna.pendingTasks,'ready',
       'La preparación de la vista inicial no terminó: '+JSON.stringify(manifest.preEntryFauna));
-    manifest.wildlifeCache={status:'deferred-until-stable-gameplay'};
+    manifest.wildlifeCache={status:'deferred-after-30s-and-browser-idle'};
     // Snapshot only after an actual campaign has started and the world update loop has run.
     // game-running is set synchronously by beginSaga(); wait for at least one real update tick
     // so the capture cannot race the first render-loop callback.
