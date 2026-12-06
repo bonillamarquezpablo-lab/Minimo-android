@@ -144,10 +144,10 @@ assert.ok(!blockingStartupGate.includes("await loadWildlifeModels()")&&!blocking
   !blockingStartupGate.includes("await buildSpatialSelectionOctree()")&&!blockingStartupGate.includes("await startupAudioPreload")&&
   !blockingStartupGate.includes("await startupMusicPreload")&&!blockingStartupGate.includes("forceCompilationAsync"),
   'Optional fauna/audio, full spatial selection and global shader compilation must not block the first handoff.');
-assert.ok(html.includes("if(elapsedSinceEntry<30000){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
-  html.includes("window.requestIdleCallback")&&html.includes("optionalFaunaStarted")&&
+assert.ok(html.includes("if(elapsedSinceEntry<3000){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
+  html.includes("window.requestIdleCallback")&&html.includes("optionalFaunaStarted")&&html.includes("window.__ELSN_OPTIONAL_FAUNA__")&&html.includes("optionalFaunaState.loaded=ambientFauna.length")&&
   !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52"),
-  'Fauna must always wait at least 30 seconds of gameplay; only the diagnostic FPS guard may be bypassed in headless acceptance.');
+  'Fauna must start shortly after entry without an FPS gate, while remaining outside the blocking first-view barrier.');
 assert.ok(html.includes("await loadWildlifeModels();")&&html.includes("await loadRiggedCoastalGulls();"),
   'The complete fauna and gull importers must remain available after the player enters.');
 assert.ok(html.includes("const animalCount=idx===0?3:0;"),
@@ -169,10 +169,10 @@ assert.ok(html.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-
   html.includes('const startOptionalFauna=async()=>{') &&
   html.includes('await loadWildlifeModels();') &&
   html.includes('await loadRiggedCoastalGulls();') &&
-  html.includes("elapsedSinceEntry<30000") &&
+  html.includes("elapsedSinceEntry<3000") &&
   !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52") &&
   html.includes('window.requestIdleCallback'),
-  'Wildlife remains available in sequence but starts only after entry, stable frame pacing and browser idle.');
+  'Wildlife is queued after entry, has a short bounded start delay, and exposes actual loaded counts.');
 assert.ok(sw.includes('const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root";'));
 assert.ok(sw.includes('WILDLIFE_MODEL_CACHE].includes(key)'),
   'Service Worker activation must preserve the persistent wildlife model cache.');

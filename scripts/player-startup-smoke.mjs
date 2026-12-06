@@ -1697,6 +1697,36 @@ async function main() {
         nearbyNPCs: window.__ELSN_GAME_DIALOGUE_BRIDGE__?.getSnapshot?.()?.people?.length ?? null
       }))
     };
+    await page.waitForFunction(() => {
+      const fauna=window.__ELSN_OPTIONAL_FAUNA__;
+      return fauna&&['ready-after-entry','optional-failed'].includes(fauna.state);
+    }, undefined, {timeout:120000,polling:250});
+    manifest.optionalFauna=await page.evaluate(()=>window.__ELSN_OPTIONAL_FAUNA__||null);
+    assert.equal(manifest.optionalFauna?.state,'ready-after-entry',
+      'La carga ambiental no terminó correctamente: '+JSON.stringify(manifest.optionalFauna));
+    assert.equal(manifest.optionalFauna?.requested,3,
+      'La cola debe solicitar ciervo, ciervo macho y lobo: '+JSON.stringify(manifest.optionalFauna));
+    assert.equal(manifest.optionalFauna?.loaded,3,
+      'Los tres modelos terrestres deben quedar realmente instanciados en la partida: '+JSON.stringify(manifest.optionalFauna));
+    assert.equal(manifest.optionalFauna?.loadedGulls,5,
+      'El perfil Calidad debe terminar con las cinco gaviotas GLB reales: '+JSON.stringify(manifest.optionalFauna));
+    const npcDeferredAtEntry=await page.evaluate(()=>!!window.__ELSN_OPTIONAL_NPC_MODELS__);
+    if(npcDeferredAtEntry){
+      await page.waitForFunction(()=>{
+        const state=window.__ELSN_OPTIONAL_NPC_MODELS__?.state;
+        return ['ready-after-entry','optional-failed'].includes(state);
+      },undefined,{timeout:120000,polling:250});
+    }
+    manifest.optionalNpcModels=await page.evaluate(()=>({
+      state:window.__ELSN_OPTIONAL_NPC_MODELS__?.state||'ready-before-entry',
+      roster:window.__elSinNombreStartupNpcRoster||null
+    }));
+    assert.ok(['ready-before-entry','ready-after-entry'].includes(manifest.optionalNpcModels.state),
+      'Los modelos humanos reales de los NPC no llegaron a completarse: '+JSON.stringify(manifest.optionalNpcModels));
+    assert.equal(manifest.optionalNpcModels.roster?.readyWarriors,manifest.optionalNpcModels.roster?.requiredWarriors,
+      'Faltan guardianes GLB reales: '+JSON.stringify(manifest.optionalNpcModels.roster));
+    assert.equal(manifest.optionalNpcModels.roster?.readyCivilians,manifest.optionalNpcModels.roster?.requiredCivilians,
+      'Faltan aldeanos GLB reales: '+JSON.stringify(manifest.optionalNpcModels.roster));
     manifest.postEntryAudit = await page.evaluate(() => window.__startupPostEntryAudit);
     const isPlannedFaunaGlb=value=>{
       const text=String(value||'').toLowerCase();
@@ -1716,17 +1746,17 @@ async function main() {
     const entryAt=Number(manifest.postEntryAudit.entryAt);
     assert.ok(Number.isFinite(entryAt)&&entryAt>0,'El auditor debe registrar el instante exacto de entrada a la partida.');
     const earlyFaunaWork={
-      calls:manifest.postEntryAudit.calls.filter(item=>isPlannedFaunaGlb(item.value)&&Number.isFinite(item.at)&&item.at>=entryAt&&item.at-entryAt<30000),
-      network:manifest.postEntryAudit.network.filter(item=>isPlannedFaunaGlb(item.value)&&Number.isFinite(item.at)&&item.at>=entryAt&&item.at-entryAt<30000),
-      resources:manifest.postEntryAudit.resources.filter(item=>isPlannedFaunaGlb(item.name)&&Number.isFinite(item.startTime)&&item.startTime>=entryAt&&item.startTime-entryAt<30000)
+      calls:manifest.postEntryAudit.calls.filter(item=>isPlannedFaunaGlb(item.value)&&Number.isFinite(item.at)&&item.at>=entryAt&&item.at-entryAt<3000),
+      network:manifest.postEntryAudit.network.filter(item=>isPlannedFaunaGlb(item.value)&&Number.isFinite(item.at)&&item.at>=entryAt&&item.at-entryAt<3000),
+      resources:manifest.postEntryAudit.resources.filter(item=>isPlannedFaunaGlb(item.name)&&Number.isFinite(item.startTime)&&item.startTime>=entryAt&&item.startTime-entryAt<3000)
     };
     manifest.postEntryAudit.earlyFaunaWork=earlyFaunaWork;
     assert.deepEqual(earlyFaunaWork,{calls:[],network:[],resources:[]},
-      'La fauna ambiental no debe importar ni descargar GLB durante los primeros 30 segundos de partida: '+JSON.stringify(earlyFaunaWork));
+      'La fauna ambiental no debe importar ni descargar GLB durante los primeros 3 segundos de partida: '+JSON.stringify(earlyFaunaWork));
     const earlyNpcWork={
-      calls:manifest.postEntryAudit.calls.filter(item=>isPlannedNpcGlb(item.value)&&Number.isFinite(item.at)&&item.at>=entryAt&&item.at-entryAt<30000),
-      network:manifest.postEntryAudit.network.filter(item=>isPlannedNpcGlb(item.value)&&Number.isFinite(item.at)&&item.at>=entryAt&&item.at-entryAt<30000),
-      resources:manifest.postEntryAudit.resources.filter(item=>isPlannedNpcGlb(item.name)&&Number.isFinite(item.startTime)&&item.startTime>=entryAt&&item.startTime-entryAt<30000)
+      calls:manifest.postEntryAudit.calls.filter(item=>isPlannedNpcGlb(item.value)&&Number.isFinite(item.at)&&item.at>=entryAt&&item.at-entryAt<9000),
+      network:manifest.postEntryAudit.network.filter(item=>isPlannedNpcGlb(item.value)&&Number.isFinite(item.at)&&item.at>=entryAt&&item.at-entryAt<9000),
+      resources:manifest.postEntryAudit.resources.filter(item=>isPlannedNpcGlb(item.name)&&Number.isFinite(item.startTime)&&item.startTime>=entryAt&&item.startTime-entryAt<9000)
     };
     manifest.postEntryAudit.earlyNpcWork=earlyNpcWork;
     assert.deepEqual(earlyNpcWork,{calls:[],network:[],resources:[]},
