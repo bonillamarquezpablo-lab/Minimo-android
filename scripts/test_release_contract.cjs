@@ -261,7 +261,9 @@ assert.ok(buildSite.includes('scripts/game-session-recorder.js') && buildSite.in
 assert.ok(buildSite.includes('game-session-recorder.js?v=0.6.375-session-audit1') &&
   smoke.includes('./scripts/game-session-recorder.js?v=0.6.375-session-audit1'),
   "The session recorder must use a versioned URL so existing cache-first Service Workers fetch the repaired recorder and retain it for offline use.");
-assert.ok(serviceWorker.includes("./scripts/game-session-recorder.js"),"The installed game must route the session recorder through the cache-first shell handler.");
+const versionedRecorderPath='"./scripts/game-session-recorder.js?v=0.6.375-session-audit1"';
+assert.equal(serviceWorker.split(versionedRecorderPath).length-1,2,"The versioned session recorder URL must be present in both the shell list and required offline precache.");
+assert.ok(smoke.includes("const offlineRequiredResources = await page.evaluate(async () => {") && smoke.includes("'./scripts/game-session-recorder.js?v=0.6.375-session-audit1',\n          './assets/asset-manifest.json'"),"The cold-tab offline acceptance must explicitly fetch the versioned recorder.");
 assert.ok(smoke.includes("./scripts/game-session-recorder.js?v=0.6.375-session-audit1"),"The offline smoke must verify the versioned session recorder URL after the first online fetch.");
 assert.ok(npcRuntime.includes("function isInspectorCenterPath()") && npcRuntime.includes("Core.SPECIALISTS.map"),"The specialist runtime must execute only in Inspector Center with virtual specialist identities.");
 assert.ok(!npcRuntime.includes("context.getCivilianRoster") && !npcRuntime.includes("npc.aiAgent"),"The game runtime must not attach specialist metadata to civilian actors.");
