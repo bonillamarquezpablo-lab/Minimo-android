@@ -2542,6 +2542,16 @@ function wildlifeUpdatePerfSnapshot(){
  const values=[];for(let i=0;i<wildlifeUpdatePerfCount;i++)values.push(wildlifeUpdatePerfSamples[i]);values.sort((a,b)=>a-b);
  const at=p=>values.length?Number(values[Math.min(values.length-1,Math.floor((values.length-1)*p))].toFixed(3)):null;
  const byKind={deer:0,stag:0,wolf:0};for(const animal of ambientFauna)if(byKind[animal.kind]!==undefined)byKind[animal.kind]++;
+ const rigs=ambientFauna.map(animal=>({
+  id:String(animal.root&&animal.root.name||''),
+  kind:animal.kind,
+  skinningMode:animal.skinningMode||'unknown',
+  meshCount:animal.meshCount,
+  skinnedVertices:animal.skinnedVertexCount,
+  bones:animal.skeletonBoneCount,
+  activeAnimation:animal.activeMode||'idle',
+  playingGroups:(animal.groups||[]).filter(group=>group&&group.isPlaying).length
+ }));
  return {samples:wildlifeUpdatePerfCount,ticks:wildlifeUpdatePerfTicks,lastMs:wildlifeUpdatePerfLastMs,p50Ms:at(.50),p95Ms:at(.95),p99Ms:at(.99),maxMs:Number(wildlifeUpdatePerfMaxMs.toFixed(3)),aiDecisionTicks:wildlifeAiDecisionTicks,groundChecks:wildlifeGroundChecks,collisionChecks:wildlifeCollisionChecks,decisionsPerSecond:Number((wildlifeAiDecisionTicks/Math.max(.001,elapsed/1000)).toFixed(2)),requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length,byKind,rigs,readiness:wildlifeReadinessRecords.slice(),complete:ambientFauna.length===wildlifeSpawnSpecs.length};
 }
 window.__ELSN_WILDLIFE_DIAGNOSTICS__=Object.freeze({getSnapshot:wildlifeUpdatePerfSnapshot});
