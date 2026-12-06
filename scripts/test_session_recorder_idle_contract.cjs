@@ -144,7 +144,7 @@ const finalizeStart=source.indexOf("function queueIdleFinalize()");
 const finalizeEnd=source.indexOf("async function finishSession",finalizeStart);
 assert.ok(finalizeStart>=0&&finalizeEnd>finalizeStart,"Normal session finalization must remain independently testable.");
 const finalizeSource=source.slice(finalizeStart,finalizeEnd);
-assert.match(finalizeSource,/captureFinalWorldInspection\\(\\{ maxMeshes: 6000, maxActors: 80 \\}\\)/,"A bounded scene audit must run after normal session stop during idle finalization.");
+assert.match(finalizeSource,/captureFinalWorldInspection\(\{ maxMeshes: 6000, maxActors: 80 \}\)/,"A bounded scene audit must run after normal session stop during idle finalization.");
 assert.match(finalizeSource,/mode: "automatic-post-session-idle"/,"The report must label the automatic post-session inspection.");
 assert.match(finalizeSource,/requestIdleCallback\(run, \{ timeout: 10000 \}\)/,"Automatic scene inspection must be scheduled through a bounded idle callback.");
 assert.doesNotMatch(pagehideSource,/captureFinalWorldInspection/,"The pagehide recovery path must not run a full scene audit during unload.");
