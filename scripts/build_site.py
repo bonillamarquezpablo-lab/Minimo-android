@@ -1178,8 +1178,8 @@ def main() -> None:
 
     # Keep the initial grass patch inside the island's safe-land disk. A player near the coast
     # must not make the nominal target count include thousands of impossible sea/steep-slope samples.
-    grass_center_marker = "const centerX=Number.isFinite(focusX)?focusX:island.x,centerZ=Number.isFinite(focusZ)?focusZ:island.z;\\n   const radius=Math.min(92,safeLandRadius);"
-    grass_center_replacement = "const radius=Math.min(92,safeLandRadius);\\n   const requestedCenterX=Number.isFinite(focusX)?focusX:island.x,requestedCenterZ=Number.isFinite(focusZ)?focusZ:island.z;\\n   const requestedOffsetX=requestedCenterX-island.x,requestedOffsetZ=requestedCenterZ-island.z,requestedOffset=Math.hypot(requestedOffsetX,requestedOffsetZ);\\n   const maximumCenterOffset=Math.max(0,safeLandRadius-radius-1.0);\\n   const centerScale=requestedOffset>maximumCenterOffset&&requestedOffset>0?maximumCenterOffset/requestedOffset:1;\\n   const centerX=island.x+requestedOffsetX*centerScale,centerZ=island.z+requestedOffsetZ*centerScale;"
+    grass_center_marker = "const centerX=Number.isFinite(focusX)?focusX:island.x,centerZ=Number.isFinite(focusZ)?focusZ:island.z;\n   const radius=Math.min(92,safeLandRadius);"
+    grass_center_replacement = "const radius=Math.min(92,safeLandRadius);\n   const requestedCenterX=Number.isFinite(focusX)?focusX:island.x,requestedCenterZ=Number.isFinite(focusZ)?focusZ:island.z;\n   const requestedOffsetX=requestedCenterX-island.x,requestedOffsetZ=requestedCenterZ-island.z,requestedOffset=Math.hypot(requestedOffsetX,requestedOffsetZ);\n   const maximumCenterOffset=Math.max(0,safeLandRadius-radius-1.0);\n   const centerScale=requestedOffset>maximumCenterOffset&&requestedOffset>0?maximumCenterOffset/requestedOffset:1;\n   const centerX=island.x+requestedOffsetX*centerScale,centerZ=island.z+requestedOffsetZ*centerScale;"
     if html.count(grass_center_marker) != 1:
         raise SystemExit("No se encontró el centro único del parche de hierba para limitarlo al terreno seguro.")
     html = html.replace(grass_center_marker, grass_center_replacement, 1)
