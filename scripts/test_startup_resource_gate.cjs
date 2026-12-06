@@ -169,10 +169,10 @@ assert.ok(html.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-
   html.includes('const startOptionalFauna=async()=>{') &&
   html.includes('await loadWildlifeModels();') &&
   html.includes('await loadRiggedCoastalGulls();') &&
-  html.includes("elapsedSinceEntry<30000") &&
-  html.includes("averageFps<52") &&
+  html.includes("elapsedSinceEntry<12000") &&
+  !html.slice(html.indexOf("const scheduleOptionalFauna"),html.indexOf("window.__elSinNombreStartupSmoke.completedAt")).includes("averageFps<52") &&
   html.includes('window.requestIdleCallback'),
-  'Wildlife remains available in sequence but starts only after entry, stable frame pacing and browser idle.');
+  'Wildlife remains available in sequence and starts shortly after entry without an FPS deadlock.');
 assert.ok(sw.includes('const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root";'));
 assert.ok(sw.includes('WILDLIFE_MODEL_CACHE].includes(key)'),
   'Service Worker activation must preserve the persistent wildlife model cache.');
