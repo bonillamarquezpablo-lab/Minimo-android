@@ -26,6 +26,7 @@ for (const id of [
 assert.match(html, /phase1-live\.js\?v=6/);
 
 assert.match(source, /getGameWorldInspectionSnapshot/);
+assert.match(source, /maxMeshes: 6000, maxActors: 180/);
 assert.match(source, /analyzeWorldInspectionSnapshot/);
 assert.match(source, /captureWorldInspection/);
 assert.match(source, /renderWildlifeInspection/);
