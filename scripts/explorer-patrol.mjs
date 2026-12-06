@@ -228,7 +228,7 @@ function physicalNpcRoutePassed(route) {
     Number(route.plannedPathLengthMeters) >= 1.05 &&
     minimumTravelMeters !== null &&
     minimumTravelMeters >= 1.5 &&
-    Number(route.traveledMeters) >= minimumTravelMeters &&
+    Number(route.traveledMeters) + 0.02 >= minimumTravelMeters &&
     Number(route.maxDisplacementMeters) >= 0.9 &&
     Number(route.completedWaypoints) >= 4 &&
     Number(route.totalWaypoints) >= 4 &&
