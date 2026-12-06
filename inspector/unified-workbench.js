@@ -666,7 +666,8 @@
       '<span><strong>' + esc(patrol.world.observedIslands ?? patrol.world.visitedIslands ?? "—") + '/' + esc(patrol.world.expectedIslands ?? "—") + '</strong> puntos de cámara observados</span>' +
       '<span><strong>' + esc((patrol.world.physicalRoutes || []).filter(route => route.status === "complete").length) + '/' + esc(patrol.world.expectedIslands ?? "—") + '</strong> rutas físicas NPC</span>' +
       '<span><strong>' + esc(patrol.issueCount) + '</strong> avisos o fallos registrados</span>' +
-      '<span><strong>' + esc(patrol.missingCount) + '</strong> comprobaciones pendientes</span>';
+      '<span><strong>' + esc(patrol.missingCount) + '</strong> comprobaciones pendientes</span>' +
+      '<span><strong>' + esc(patrol.world.grassStreaming?.coveragePercent === null || patrol.world.grassStreaming?.coveragePercent === undefined ? "—" : fmt(patrol.world.grassStreaming.coveragePercent, 1) + "%") + '</strong> hierba colocada vs objetivo</span>';
     host.innerHTML = patrol.agents.map(agent => {
       const state = agent.severity === "critical" ? "critical" : agent.severity === "warning" ? "warning" :
         agent.severity === "ok" ? "ok" : "unknown";
@@ -689,6 +690,44 @@
         (issues || '<p class="wb-patrol-none">Sin fallos confirmados en las comprobaciones disponibles.</p>') + missing +
         '</article>';
     }).join("");
+    const grassRows = Array.isArray(patrol.world.grassStreaming?.islands)
+      ? patrol.world.grassStreaming.islands.slice().sort((a,b) =>
+          (finite(a.fillPercent ?? a.coveragePercent) ?? 100) - (finite(b.fillPercent ?? b.coveragePercent) ?? 100))
+      : [];
+    const grassReasonLabels = {
+      terrainOrSlope: "terreno o pendiente",
+      occupiedGridCell: "celda ya ocupada",
+      minimumSpacing: "separación mínima",
+      treeClearance: "árboles",
+      rockClearance: "rocas",
+      trailClearance: "caminos",
+      settlementClearance: "asentamientos",
+      worldColliderClearance: "colisiones del mundo"
+    };
+    const grassAuditHtml = grassRows.length
+      ? '<article class="wb-patrol-agent wb-patrol-unknown"><div class="wb-patrol-agent-head"><div><strong>Vegetación · cobertura por isla</strong><span>Objetivo y colocación medidos por el generador</span></div><span>' +
+        esc(patrol.world.grassStreaming.mode || "Streaming") + '</span></div><p>Una cobertura inferior al objetivo no se considera por sí sola un defecto: se muestran los filtros que rechazaron posiciones para diferenciar terreno no apto de un límite de intentos.</p>' +
+        grassRows.map(island => {
+          const fill = finite(island.fillPercent ?? island.coveragePercent);
+          const attempts = finite(island.attempts), maxAttempts = finite(island.maxAttempts);
+          const reasons = island.rejectionReasons && typeof island.rejectionReasons === "object"
+            ? Object.entries(island.rejectionReasons).map(([key,value]) => ({key,count:finite(value)}))
+                .filter(item => item.count !== null && item.count > 0).sort((a,b)=>b.count-a.count).slice(0,2)
+            : [];
+          const reasonText = reasons.length
+            ? reasons.map(item => grassReasonLabels[item.key] + ": " + fmt(item.count,0)).join(" · ")
+            : "Sin desglose de rechazos";
+          const budget = island.attemptBudgetExhausted === true ? " · presupuesto agotado" : "";
+          return '<div class="wb-patrol-issue"><span class="wb-patrol-issue-status">' +
+            esc(fill === null ? "Sin medir" : fmt(fill,1) + "%") + '</span><div><strong>' +
+            esc(island.name || ("Isla " + ((finite(island.islandIndex) ?? -1) + 1))) + '</strong><p>' +
+            esc(fmt(island.instances,0) + " / " + fmt(island.target,0) + " matas · " +
+              (attempts === null ? "intentos sin medir" : fmt(attempts,0) + " / " + fmt(maxAttempts,0) + " intentos") +
+              (island.gridPercent === null || island.gridPercent === undefined ? "" : " · cuadrícula ocupada " + fmt(island.gridPercent,0) + "%") +
+              budget) + '</p><small>' + esc(reasonText) + '</small></div></div>';
+        }).join("") + '</article>'
+      : "";
+    if (grassAuditHtml) host.insertAdjacentHTML("beforeend", grassAuditHtml);
     cautions.innerHTML = patrol.cautions.map(item => '<p>' + esc(item) + '</p>').join("");
     if (patrol.runUrl) cautions.insertAdjacentHTML("beforeend",
       '<p><a href="' + esc(patrol.runUrl) + '" target="_blank" rel="noopener noreferrer">Ver ejecución y pruebas originales</a></p>');
