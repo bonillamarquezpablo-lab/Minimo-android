@@ -163,11 +163,14 @@ for(const marker of [
   'tree_push_replacement = "const plantedTree=createTree(x,z,rand(.78,1.12));if(plantedTree)trees.push(plantedTree);if(performance.now()-forestPlantSliceStartedAt.value>=5.5)',
   'if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}',
 ]) assert.ok(builder.includes(marker),'Missing frame-budgeted world-generation transform: '+marker);
-assert.ok(builder.includes('audio_wait_start = (') &&
-  builder.includes("setLoadingProgress(85,'La precarga de audio continúa en segundo plano…');") &&
+assert.ok(builder.includes('audio_gate_start = " startupAudioPreload.then(result=>{"') &&
+  builder.includes("startupAudioPreload.then(async result=>{") &&
+  builder.includes("startupMusicPreload.then(outcome=>{") &&
   builder.includes("publishStartupAudioReadiness();") &&
-  builder.includes("if \"audioPreloadResult=await startupAudioPreload\" in html"),
-  'La precarga de efectos debe permanecer observable pero no puede bloquear la pantalla de carga.');
+  builder.includes('startup_gate_code = """') &&
+  builder.includes("audioRequiredForEntry:false") &&
+  !builder.includes("audio_wait_start = ("),
+  'La precarga de efectos y música debe permanecer observable en segundo plano y no bloquear la barrera inicial.');
 assert.ok(html.includes("function loadWildlifeModels()")&&html.includes("function loadRiggedCoastalGulls()")&&
   html.includes("ready-after-entry")&&html.includes("elapsedSinceEntry<30000")&&html.includes("averageFps<52"),
   'La fauna completa se conserva, pero comienza tras el primer periodo de juego estable.');
