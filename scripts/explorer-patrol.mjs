@@ -397,6 +397,26 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
       row.batches !== null && row.batches > 0 &&
       row.target !== null && row.target > 0);
   if (!grassStreamingComplete) solMissing.push('No se ha completado una verificación real de hierba 3D en las 13 islas mediante el streaming secuencial.');
+  const underfilledGrass = perIslandGrass.filter(row => row.fillPct !== null && row.fillPct < 95);
+  if (underfilledGrass.length) {
+    const details = underfilledGrass.map(row => {
+      const leadingReasons = Object.entries(row.rejectionReasons || {})
+        .filter(([, value]) => Number.isFinite(value) && value > 0)
+        .sort((a, b) => b[1] - a[1]).slice(0, 3)
+        .map(([name, value]) => name + ': ' + value).join(', ');
+      return row.name + ': ' + row.instances + '/' + row.target + ' (' + row.fillPct +
+        '%, faltan ' + Math.max(0, row.target - row.instances) + ')' +
+        (row.attemptBudgetExhausted ? ' · presupuesto agotado' : '') +
+        (leadingReasons ? ' · rechazos principales: ' + leadingReasons : '');
+    }).join('; ');
+    solIssues.push({
+      severity: 'warning',
+      title: 'Densidad de hierba por debajo del objetivo',
+      detail: 'La patrulla debe alcanzar al menos el 95% de la densidad solicitada en cada isla; no se considera aprobada mientras falten matas. ' + details
+    });
+  }
+
+
 
   // Keep the SwiftShader p95 as labelled CI evidence; it is not a mobile-GPU acceptance metric and must not make otherwise complete instrumentation incomplete.
 
