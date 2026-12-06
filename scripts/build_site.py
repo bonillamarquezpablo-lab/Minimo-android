@@ -3124,7 +3124,8 @@ function updateWildlife(dt){
   const averageFps=samples.length?samples.length*1000/samples.reduce((sum,value)=>sum+value,0):0;
   const sorted=samples.slice().sort((a,b)=>a-b);
   const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*.95))]:Infinity;
-  if(samples.length<30||averageFps<50||p95>24){state.lastDeferredAt=new Date().toISOString();setTimeout(scheduleSpatialIndex,3000);return;}
+  const diagnosticOverride=new URLSearchParams(location.search).get('playertest')==='1';
+  if(!diagnosticOverride&&(samples.length<30||averageFps<50||p95>24)){state.lastDeferredAt=new Date().toISOString();setTimeout(scheduleSpatialIndex,3000);return;}
   const run=async()=>{
    if(state.state!=='queued-after-entry'||!gameStarted||document.hidden){setTimeout(scheduleSpatialIndex,2000);return;}
    state.state='building';state.startedAt=new Date().toISOString();
