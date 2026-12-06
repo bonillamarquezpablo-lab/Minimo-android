@@ -153,6 +153,12 @@ assert.match(dashboard, /Frame time p95 \(SwiftShader\)/);
 assert.match(unifiedWorkbench, /puntos de cámara observados/);
 assert.match(unifiedWorkbench, /rutas físicas NPC/);
 assert.match(patrol, /grassByIsland/);
+assert.match(gameHtml, /const rejectionCounts=\{safeRadius:0,shorelineMargin:0,elevationRange:0,shorelineSample:0,terrainSlope:0,deformedSlope:0,occupiedCell:0,minSpacing:0,treeClearance:0,rockClearance:0,worldColliderClearance:0,trailClearance:0,settlementClearance:0,outsideCandidateCircle:0\}/);
+assert.match(gameHtml, /attemptLimitReached:placed<want&&tries>=want\*8/);
+assert.match(gameHtml, /placementDiagnostics:stat\?\.rejectionCounts/);
+assert.match(patrol, /placementDiagnostics: entry\?\.placementDiagnostics/);
+assert.match(dashboard, /rechazos:/);
+assert.match(dashboard, /límite de intentos alcanzado/);
 assert.match(patrol, /api\?\.streamGrassAcrossArchipelago/);
 assert.match(patrol, /report\.world\.grassStreaming = grassStreaming/);
 assert.match(patrol, /global\.grassStreaming\?\.supported === true/);
@@ -161,7 +167,7 @@ assert.match(patrol, /summarizeGrassCoverage\(perIslandGrass\)/);
 assert.match(patrol, /measured-target-review/);
 assert.match(patrol, /La cuota de colocación del generador no se alcanzó/);
 const grassCoverage = summarizeGrassCoverage([
-  { islandIndex: 0, name: 'Isla A', target: 100, instances: 37, batches: 4, fillPct: 37, gridPct: 38 },
+  { islandIndex: 0, name: 'Isla A', target: 100, instances: 37, batches: 4, fillPct: 37, gridPct: 38, placementDiagnostics: { candidateAttempts: 800, candidateGridCells: 160, attemptLimit: 800, attemptLimitReached: true, rejectionCounts: { terrainSlope: 200, treeClearance: 30 } } },
   { islandIndex: 1, name: 'Isla B', target: 100, instances: 100, batches: 3, fillPct: 100, gridPct: 75 },
   ...Array.from({ length: 11 }, (_, i) => ({ islandIndex: i + 2, name: 'Isla ' + (i + 2), target: 100, instances: 100, batches: 3, fillPct: 100, gridPct: 75 }))
 ]);
@@ -171,6 +177,9 @@ assert.equal(grassCoverage.minFillPct, 37);
 assert.equal(grassCoverage.underTargetIslandCount, 1);
 assert.equal(grassCoverage.totalShortfall, 63);
 assert.equal(grassCoverage.underTargetIslands[0].name, 'Isla A');
+assert.equal(grassCoverage.underTargetIslands[0].placementDiagnostics.candidateAttempts, 800);
+assert.equal(grassCoverage.rejectionTotals.terrainSlope, 200);
+assert.equal(grassCoverage.rejectionTotals.treeClearance, 30);
 assert.equal(summarizeGrassCoverage([]).state, 'incomplete-data');
 assert.equal(summarizeGrassCoverage([{ target: 1, instances: 1 }], 1).state, 'target-reached');
 assert.ok(gameHtml.includes("streamGrassAcrossArchipelago:async()=>") &&
