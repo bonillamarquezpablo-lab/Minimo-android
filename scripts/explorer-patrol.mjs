@@ -369,9 +369,21 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
     const diagnosticEntry = diagnosticGrass?.find(item => Number(item?.islandIndex) === index) ?? null;
     const source = row.runtime?.grassByIsland;
     const entry = streamedEntry ?? diagnosticEntry ?? (Array.isArray(source) ? source[index] : source?.[index] ?? source?.[String(index)]);
+    const target=finite(entry?.target);
+    const instances=findMetric(entry, ['instances','grassInstances','clumps','placed']);
+    const fillPct=finite(entry?.fillPct) ?? (target>0&&instances!==null?Number((instances/target*100).toFixed(2)):null);
     return { islandIndex: index, name: row.island.name,
-      target: finite(entry?.target),
-      instances: findMetric(entry, ['instances','grassInstances','clumps','placed']),
+      target, instances, fillPct,
+      deficitInstances:target!==null&&instances!==null?Math.max(0,target-instances):null,
+      initialInstances:finite(entry?.initialInstances),
+      initialFillPct:finite(entry?.initialFillPct),
+      placementAttempts:finite(entry?.placementAttempts),
+      rejectedGround:finite(entry?.rejectedGround),
+      rejectedOccupiedCell:finite(entry?.rejectedOccupiedCell),
+      rejectedSpacing:finite(entry?.rejectedSpacing),
+      rejectedBlocked:finite(entry?.rejectedBlocked),
+      occupiedGridPct:finite(entry?.occupiedGridPct ?? entry?.gridPct),
+      attemptsExhausted:entry?.attemptsExhausted===true,
       batches: findMetric(entry, ['batches','grassBatches']),
       activeAtCapture: entry?.active === true };
   });
@@ -383,7 +395,15 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
     perIslandGrass.every(row => row.instances !== null && row.instances > 0 &&
       row.batches !== null && row.batches > 0 &&
       row.target !== null && row.target > 0);
+  const grassCoverageComplete = perIslandGrass.length === 13 &&
+    perIslandGrass.every(row => row.fillPct !== null && row.fillPct >= 95);
   if (!grassStreamingComplete) solMissing.push('No se ha completado una verificación real de hierba 3D en las 13 islas mediante el streaming secuencial.');
+  const underfilledGrass = perIslandGrass.filter(row => row.fillPct !== null && row.fillPct < 95);
+  if (underfilledGrass.length) {
+    const details = underfilledGrass.map(row => row.name+': '+row.instances+'/'+row.target+' ('+row.fillPct+'%, faltan '+row.deficitInstances+')'+
+      (row.attemptsExhausted?' · límite de intentos agotado':'')).join('; ');
+    solIssues.push({severity:'warning',title:'Densidad de hierba por debajo del objetivo',detail:'La prueba ha terminado de recorrer el streaming, pero no ha generado al menos el 95% de las matas solicitadas en todas las islas. '+details});
+  }
 
   // Keep the SwiftShader p95 as labelled CI evidence; it is not a mobile-GPU acceptance metric and must not make otherwise complete instrumentation incomplete.
 
@@ -474,7 +494,7 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
       id: 'sol', name: 'Sól', specialization: 'Vegetación y fluidez', severity: severityOf(solIssues, solMissing),
       status: solIssues.length ? 'issue-found' : solMissing.length ? 'incomplete' : 'measured',
       summary: 'Sól registra hierba, draw calls y tiempos de actualización/render. No declara cobertura por isla si el motor solo entrega totales globales.',
-      readings: { grassInstances: globalGrass.instances, grassBatches: globalGrass.batches, drawCalls, worldUpdateMs: worldCpu, renderCpuMs: renderCpu, frameTimeP95Ms: p95, grassStreamingMode: global.grassStreaming?.mode ?? null, grassStreamedIslands: global.grassStreaming?.streamedIslands ?? null, grassStreamingComplete, perIslandGrass },
+      readings: { grassInstances: globalGrass.instances, grassBatches: globalGrass.batches, drawCalls, worldUpdateMs: worldCpu, renderCpuMs: renderCpu, frameTimeP95Ms: p95, grassStreamingMode: global.grassStreaming?.mode ?? null, grassStreamedIslands: global.grassStreaming?.streamedIslands ?? null, grassStreamingComplete, grassCoverageComplete, underfilledGrassIslands: underfilledGrass.length, perIslandGrass },
       issues: solIssues, missing: solMissing
     },
     {
@@ -626,6 +646,6 @@ async function main() {
       report: OUT
     }));
   }
-  if (report.verdict === 'failed' || report.failures.length) process.exitCode = 1;
+  if (report.verdict === 'failed' || report.verdict === 'issues-found' || report.failures.length) process.exitCode = 1;
 }
 main();
