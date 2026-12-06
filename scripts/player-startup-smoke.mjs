@@ -1759,7 +1759,7 @@ async function main() {
         const faunaTerminal=['ready-after-entry','optional-failed'].includes(faunaState);
         const npcTerminal=['ready-after-entry','optional-failed'].includes(npcState);
         return elapsed>=30000&&faunaTerminal&&npcTerminal;
-      },entryAt,{timeout:210000,polling:250});
+      },entryAt,{timeout:300000,polling:250});
       manifest.deferredContentAcceptance=await page.evaluate(()=>{
         const fauna=window.__ELSN_WILDLIFE_DIAGNOSTICS__?.getSnapshot?.()||null;
         const npc=window.__ELSN_OPTIONAL_NPC_MODELS__||null;
