@@ -259,7 +259,7 @@ def main() -> None:
     if "window.__ELSN_ATMOSPHERE_CONTROLS" not in index_html or "atmosphereSystem.update(dt)" not in index_html:
         fail("El reloj atmosférico no está conectado al bucle de juego y a sus controles.")
     session_recorder_source = read_text("scripts/game-session-recorder.js")
-    if '<script src="./scripts/game-session-recorder.js" defer></script>' not in index_html:
+    if '<script src="./scripts/game-session-recorder.js?v=0.6.375-session-audit1" defer></script>' not in index_html:
         fail("El juego no carga el registrador ligero de informes de sesión.")
     if "function isInspectorCenterPath()" not in read_text("scripts/npc-agent-runtime.js"):
         fail("El runtime de especialistas debe quedar aislado del modo juego y ejecutarse solo en Inspector Center.")
