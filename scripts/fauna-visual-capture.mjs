@@ -128,8 +128,8 @@ async function main() {
       await page.waitForFunction(()=>{
         // Only the complete startup barrier is authoritative; actor roots can exist while
         // the fauna loader, native rigs, audio and shader warm-up are still incomplete.
-        return window.__elSinNombreStartupSmoke?.worldReady===true||
-          document.body.classList.contains('boot-failed');
+        const state=window.__elSinNombreBackgroundModelTasks?.fauna;
+        return state==='ready-after-entry'||state==='optional-failed';
       },undefined,{timeout:FAUNA_ROSTER_TIMEOUT_MS,polling:250});
       logProgress('complete-world-startup-ready','worldReady=true');
     } catch(error) {
