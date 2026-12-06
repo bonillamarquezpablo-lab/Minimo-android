@@ -13933,15 +13933,10 @@ function update(dt){
    if(optionalFaunaStarted)return;
    if(document.hidden||!gameStarted){setTimeout(scheduleOptionalFauna,1500);return;}
    const elapsedSinceEntry=performance.now()-Number(startupTimeline.gameStartedAt||performance.now());
-   const samples=Array.from(fpsFrameSamples.subarray(0,fpsFrameSampleCount)).filter(value=>Number.isFinite(value)&&value>0);
-   const sorted=samples.slice().sort((a,b)=>a-b);
-   const averageFps=samples.length?samples.length*1000/samples.reduce((sum,value)=>sum+value,0):0;
-   const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*.95))]:Infinity;
-   const diagnosticOverride=new URLSearchParams(window.location.search).get('test')==='1';
-   // Evita cargar los GLB ambientales durante el primer medio minuto o mientras la
-   // escena siga sufriendo frametimes altos. En pruebas visuales se conserva el roster completo.
-   if(elapsedSinceEntry<30000||(!diagnosticOverride&&(averageFps<52||p95>24))){
-    setTimeout(scheduleOptionalFauna,1500);return;
+   // La fauna no puede depender de alcanzar un FPS mínimo: con una GPU lenta eso la bloquearía para siempre.
+   // Se deja respirar al primer acceso y después se importa de forma secuencial.
+   if(elapsedSinceEntry<12000){
+    setTimeout(scheduleOptionalFauna,1000);return;
    }
    const start=()=>{
     if(optionalFaunaStarted)return;
@@ -13949,7 +13944,7 @@ function update(dt){
     optionalFaunaStarted=true;
     startOptionalFauna();
    };
-   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(start,{timeout:5000});
+   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(start,{timeout:1800});
    else setTimeout(start,1200);
   };
   let optionalFaunaScheduleDispatched=false,optionalFaunaScheduleFallback=0;
