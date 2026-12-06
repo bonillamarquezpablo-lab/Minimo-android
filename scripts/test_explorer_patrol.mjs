@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
+import { summarizeGrassCoverage } from './grass-coverage-core.mjs';
 const require = createRequire(import.meta.url);
 const villageBrain = require('./npc-village-brain-core.js');
 
@@ -146,6 +147,8 @@ assert.match(dashboard, /agent\.notes/);
 assert.match(inspectorHtml, /mueve un defensor real en cada isla/);
 assert.match(dashboard, /puntos de cámara observados/);
 assert.match(dashboard, /rutas físicas NPC/);
+assert.match(dashboard, /grassCoverageHtml/);
+assert.match(dashboard, /Detalle de hierba por isla/);
 assert.match(dashboard, /Frame time p95 \(SwiftShader\)/);
 assert.match(unifiedWorkbench, /puntos de cámara observados/);
 assert.match(unifiedWorkbench, /rutas físicas NPC/);
@@ -154,7 +157,26 @@ assert.match(patrol, /api\?\.streamGrassAcrossArchipelago/);
 assert.match(patrol, /report\.world\.grassStreaming = grassStreaming/);
 assert.match(patrol, /global\.grassStreaming\?\.supported === true/);
 assert.match(patrol, /grassStreamingComplete/);
+assert.match(patrol, /summarizeGrassCoverage\(perIslandGrass\)/);
+assert.match(patrol, /measured-target-review/);
+assert.match(patrol, /La cuota de colocación del generador no se alcanzó/);
+const grassCoverage = summarizeGrassCoverage([
+  { islandIndex: 0, name: 'Isla A', target: 100, instances: 37, batches: 4, fillPct: 37, gridPct: 38 },
+  { islandIndex: 1, name: 'Isla B', target: 100, instances: 100, batches: 3, fillPct: 100, gridPct: 75 },
+  ...Array.from({ length: 11 }, (_, i) => ({ islandIndex: i + 2, name: 'Isla ' + (i + 2), target: 100, instances: 100, batches: 3, fillPct: 100, gridPct: 75 }))
+]);
+assert.equal(grassCoverage.state, 'measured-under-target');
+assert.equal(grassCoverage.aggregateFillPct, 95.2);
+assert.equal(grassCoverage.minFillPct, 37);
+assert.equal(grassCoverage.underTargetIslandCount, 1);
+assert.equal(grassCoverage.totalShortfall, 63);
+assert.equal(grassCoverage.underTargetIslands[0].name, 'Isla A');
+assert.equal(summarizeGrassCoverage([]).state, 'incomplete-data');
+assert.equal(summarizeGrassCoverage([{ target: 1, instances: 1 }], 1).state, 'target-reached');
 assert.ok(gameHtml.includes("streamGrassAcrossArchipelago:async()=>") &&
+  gameHtml.includes("fillPct:stat?.fillPct??null") &&
+  gameHtml.includes("gridPct:stat?.gridPct??null") &&
+  gameHtml.includes("fillPct:stat?stat.fillPct:null") &&
   gameHtml.includes("mode:'sequential-one-island-resident'") &&
   gameHtml.includes("const previousIslandIndex=grassStreamActiveIslandIndex") &&
   gameHtml.includes("await streamActiveIslandGrass(previousIslandIndex,previousIsland.x,previousIsland.z)"),
