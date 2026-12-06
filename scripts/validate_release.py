@@ -1550,8 +1550,8 @@ def main() -> None:
         fail("El perfil A10/A12 no activa sombras dinámicas acotadas por distancia.")
     if "const warriorPartsToLoad=humanEnemyParts.filter(p=>/^VillageGuard0_/" not in index_html or "const civilianPartsToLoad=humanCivilianParts.slice(0,lowMemoryNpcBudget?1:2)" not in index_html or "const lowMemoryNpcBudget=!!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance)" not in index_html:
         fail("Los NPC GLB de la isla inicial deben cargarse antes de entrar con presupuesto reducido en A10/A12.")
-    if "const gridSide=Math.ceil(Math.sqrt(want*1.60))" not in index_html or "const minSpacing=cellSize*.24" not in index_html:
-        fail("Falta la distribución uniforme con separación mínima.")
+    if "const candidateGridFactor=hasCentralSettlement?2.40:1.60;" not in index_html or "const gridSide=Math.ceil(Math.sqrt(want*candidateGridFactor)),cellSize=(radius*2)/gridSide;" not in index_html or "const spacingReferenceCellSize=(radius*2)/Math.ceil(Math.sqrt(want*1.60));" not in index_html or "const minSpacing=spacingReferenceCellSize*.24,minSpacingSq=minSpacing*minSpacing;" not in index_html or "candidateGridFactor,candidateGridSide:gridSide,candidateCellSize:Number(cellSize.toFixed(3)),minSpacingMeters:Number(minSpacing.toFixed(3))" not in index_html:
+        fail("La cuadrícula de muestreo debe ampliar candidatos en asentamientos centrales sin reducir la separación física ni alterar despejes.")
     if "const grids=[grid(4,4),grid(10,10),grid(24,24),grid(60,60),grid(144,144),grid(288,288)];" not in index_html:
         fail("El suelo no utiliza escalas orgánicas de textura.")
     if "for(let i=0;i<8200;i++)" not in index_html or "terrainPBR.bumpTexture.level=GROUND_PHASE_A_DEFAULTS.relief;" not in index_html:
