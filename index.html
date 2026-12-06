@@ -14390,6 +14390,7 @@ function update(dt){
     if(!testModeEnabled)throw new Error('La prueba de streaming de hierba solo está disponible en ?test=1.');
     if(isPerformanceMode)return {supported:false,reason:'El perfil Rendimiento no genera hierba 3D.',islands:[]};
     const startedAt=performance.now(),previousLock=window.__ELSN_GRASS_TEST_STREAM_LOCK__===true;
+    const previousIslandIndex=grassStreamActiveIslandIndex;
     window.__ELSN_GRASS_TEST_STREAM_LOCK__=true;
     const islands=[];
     try{
@@ -14401,8 +14402,14 @@ function update(dt){
       const batches=qualityGrassLodBatches.filter(batch=>batch.islandIndex===islandIndex).length;
       islands.push({islandIndex,name:island.name||('ISLA '+(islandIndex+1)),target:stat?.target??null,instances:stat?.placed??null,batches,active:grassStreamActiveIslandIndex===islandIndex});
      }
-     return {supported:true,mode:'sequential-one-island-resident',islandCount:islands.length,streamedIslands:islands.filter(item=>Number(item.instances)>0&&item.batches>0).length,islands,elapsedMs:Number((performance.now()-startedAt).toFixed(1))};
+     return {supported:true,mode:'sequential-one-island-resident',islandCount:islands.length,streamedIslands:islands.filter(item=>Number(item.instances)>0&&item.batches>0).length,islands,restoreIslandIndex:previousIslandIndex,elapsedMs:Number((performance.now()-startedAt).toFixed(1))};
     }finally{
+     // The diagnostic sweep must leave the live scene on the island that was active
+     // before the test; it measures all thirteen without changing the player's view.
+     if(Number.isInteger(previousIslandIndex)&&previousIslandIndex>=0&&previousIslandIndex<land.length&&grassStreamActiveIslandIndex!==previousIslandIndex){
+      const previousIsland=land[previousIslandIndex];
+      await streamActiveIslandGrass(previousIslandIndex,previousIsland.x,previousIsland.z);
+     }
      window.__ELSN_GRASS_TEST_STREAM_LOCK__=previousLock;
     }
    },
