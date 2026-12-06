@@ -353,7 +353,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
       }
       $('worldInspectionCapture').disabled = true;
       $('worldInspectionStatus').textContent = 'Leyendo la escena Babylon.js…';
-      const snapshot = win.getGameWorldInspectionSnapshot({ includeMeshes: true, maxMeshes: 2500, maxActors: 180 });
+      const snapshot = win.getGameWorldInspectionSnapshot({ includeMeshes: true, maxMeshes: 6000, maxActors: 180 });
       renderWorldInspection(snapshot);
       const screenshotSaved = await captureGameScreenshot();
       $('worldInspectionStatus').textContent =
