@@ -915,9 +915,10 @@ async function main() {
       'La resolución inicial debe conservar una cobertura física alta antes de que el controlador tenga muestras suficientes: '+JSON.stringify(renderResolution));
     assert.equal(renderResolution.qualityScaleAdaptive,true,
       'El perfil Calidad debe tener activo el escalado interno adaptativo: '+JSON.stringify(renderResolution));
-    assert.ok(Number(renderResolution.minimumRenderDpr)>0&&Number(renderResolution.minimumRenderDpr)<Number(renderResolution.baseRenderDpr),
+    const adaptiveBaseDpr=Number(renderResolution.adaptiveResolution?.baseRenderDpr??renderResolution.qualityDprDefault);
+    assert.ok(Number(renderResolution.minimumRenderDpr)>0&&Number(renderResolution.minimumRenderDpr)<adaptiveBaseDpr,
       'El controlador adaptativo debe disponer de un suelo real por debajo del DPR nativo: '+JSON.stringify(renderResolution));
-    assert.ok(Number(renderResolution.renderDpr)<=Number(renderResolution.baseRenderDpr)+.01&&Number(renderResolution.renderDpr)>=Number(renderResolution.minimumRenderDpr)-.01,
+    assert.ok(Number(renderResolution.renderDpr)<=adaptiveBaseDpr+.01&&Number(renderResolution.renderDpr)>=Number(renderResolution.minimumRenderDpr)-.01,
       'El DPR actual debe permanecer dentro del rango adaptativo permitido: '+JSON.stringify(renderResolution));
     manifest.renderResolution=renderResolution;
     const instancingDiagnostics=await page.evaluate(()=>{
