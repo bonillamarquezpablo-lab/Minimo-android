@@ -482,8 +482,8 @@
       if (!fullyBuried && !penetrates) continue;
       const objectName = String(row.name || row.id || '');
       const objectHeight = Math.max(0, objectTopY - objectBottomY);
-      const naturalTree = /^NorseForestTree_(?:oak|pine|spruce)_\\d+_\\d+$/i.test(objectName);
-      const naturalBoulder = /^graniteBoulder_\\d+$/i.test(objectName);
+      const naturalTree = /^NorseForestTree_(?:oak|pine|spruce)_\d+_\d+$/i.test(objectName);
+      const naturalBoulder = /^graniteBoulder_\d+$/i.test(objectName);
       const intentionalEmbedKind = naturalTree ? 'vegetation-root' : naturalBoulder ? 'natural-boulder' : null;
       const intentionalEmbedLimit = naturalTree ? 0.35 :
         naturalBoulder ? Math.min(1.25, objectHeight * 0.45) : 0;
