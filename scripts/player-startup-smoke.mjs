@@ -1229,16 +1229,27 @@ async function main() {
     // Wait for the real campaign world to finish its first selection/update cycles.
     const spatialFilterWaitStartedAt = performance.now();
     await page.waitForFunction(() => {
-      const state = window.__ELSN_SPATIAL_SELECTION__;
-      return !!state && state.enabled === true &&
+      const background = window.__ELSN_SPATIAL_INDEX_BACKGROUND__ || null;
+      const state = window.__ELSN_SPATIAL_SELECTION__ || null;
+      if (background?.state === 'failed') return true;
+      return background?.state === 'ready' &&
+        state?.enabled === true &&
         Number(state.sceneMeshCount) >= 512 &&
         Number(state.staticIndexedMeshCount) >= 512 &&
         state.dynamicFilterEnabled === true &&
         Number(state.dynamicFilterPasses) > 0 &&
         Number(state.dynamicFilterLastCandidates) > 0;
-    }, undefined, { timeout: 30000, polling: 100 });
+    }, undefined, { timeout: 90000, polling: 150 });
     manifest.spatialSelectionWaitMs = Number((performance.now() - spatialFilterWaitStartedAt).toFixed(1));
-    manifest.spatialSelection = await page.evaluate(() => window.__ELSN_SPATIAL_SELECTION__ || null);
+    const spatialAcceptance = await page.evaluate(() => ({
+      background: window.__ELSN_SPATIAL_INDEX_BACKGROUND__ || null,
+      selection: window.__ELSN_SPATIAL_SELECTION__ || null
+    }));
+    manifest.spatialIndexBackground = spatialAcceptance.background;
+    manifest.spatialSelection = spatialAcceptance.selection;
+    assert.equal(manifest.spatialIndexBackground?.state, 'ready',
+      'El índice espacial de la partida no llegó a estado ready: ' +
+      JSON.stringify(spatialAcceptance));
     assert.ok(manifest.spatialSelection?.enabled === true,
       'La compilación no activó la selección espacial Babylon en la escena principal: ' +
       JSON.stringify(manifest.spatialSelection));
