@@ -112,9 +112,11 @@ assert.ok(capture.includes("window.__elSinNombreBackgroundModelTasks?.fauna==='r
   capture.includes("timeout:FAUNA_ROSTER_TIMEOUT_MS"),
   'Visual acceptance must verify that the three terrestrial species and five real gulls finish their deferred load after the game enters.');
 
-assert.ok(capture.includes("return window.__elSinNombreStartupSmoke?.worldReady===true||") &&
-  !capture.includes("document.body.classList.contains('boot-failed')||land>=3||birds>=1"),
-  'The animal roots must never short-circuit the mandatory startup barrier before worldReady.');
+assert.ok(capture.includes("const state=window.__elSinNombreBackgroundModelTasks?.fauna;") &&
+  capture.includes("return state==='ready-after-entry'||state==='optional-failed';") &&
+  !capture.includes("document.body.classList.contains('boot-failed')||land>=3||birds>=1") &&
+  capture.includes("if(!manifest.startup.worldReady||manifest.startup.bootFailed||manifest.startupDiagnostic.resourceGate?.ready===false)"),
+  'Fauna task completion must not substitute for the separate mandatory worldReady and resource-gate checks.');
 assert.ok(capture.includes("if(!manifest.startup.worldReady||manifest.startup.bootFailed||manifest.startupDiagnostic.resourceGate?.ready===false)") &&
   capture.includes("manifest.verdict='startup-stalled-before-world-ready'") &&
   capture.includes("No se permite aceptar fauna ni capturas mientras el juego siga en booting"),
