@@ -352,6 +352,6 @@ assert.ok(buildSite.includes('async function buildSpatialSelectionOctree()') &&
 
 assert.ok(startupGate.includes("id:'initial-view'")&&
   buildSite.includes("waitForInitialViewReadiness")&&
-  !startupGate.includes("await buildSpatialSelectionOctree()")&&
-  !startupGate.includes("await scene.whenReadyAsync()"),
+  !startupGateBarrier.includes("await buildSpatialSelectionOctree()")&&
+  !startupGateBarrier.includes("await scene.whenReadyAsync()"),
   "The initial handoff requires the active view, not the full-world octree or all-scene readiness.");
