@@ -1407,12 +1407,13 @@ def main() -> None:
  }"""
     initial_grass_replacement = """ // Calidad y Rendimiento conservan la misma cobertura local de alta calidad; el streaming desplaza la zona residente al avanzar.
  const initialGrassIslandIndex=landIslandIndex(player.root.position.x,player.root.position.z);
+ const initialGrassIsland=land[initialGrassIslandIndex];
  grassStreamActiveIslandIndex=initialGrassIslandIndex;
- grassStreamCenterX=player.root.position.x;grassStreamCenterZ=player.root.position.z;
+ grassStreamCenterX=initialGrassIsland?initialGrassIsland.x:player.root.position.x;grassStreamCenterZ=initialGrassIsland?initialGrassIsland.z:player.root.position.z;
  const initialGrassStartedAt=performance.now();
  await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);
- recordStartupTask('Hierba 3D local de isla activa',initialGrassStartedAt,performance.now(),'ready',{clumps:grassInstanceCount,batches:grassBatchCount,island:initialGrassIslandIndex,radiusMeters:92,profile:activeGraphicsProfile,wind:'gpu-vertex-displacement'});
- console.info('Cobertura 3D local de hierba preparada; el resto del archipiélago se transmitirá al desplazarse.',{profile:activeGraphicsProfile,island:initialGrassIslandIndex,clumps:grassInstanceCount,batches:grassBatchCount,radiusMeters:92,wind:'gpu-vertex-displacement'});"""
+ recordStartupTask('Hierba 3D de isla activa',initialGrassStartedAt,performance.now(),'ready',{clumps:grassInstanceCount,batches:grassBatchCount,island:initialGrassIslandIndex,coverage:'stable-island-core',profile:activeGraphicsProfile,wind:'gpu-vertex-displacement'});
+ console.info('Campo 3D de hierba de la isla activa preparado desde su centro; el streaming cambia de isla, no recentra mientras se camina.',{profile:activeGraphicsProfile,island:initialGrassIslandIndex,clumps:grassInstanceCount,batches:grassBatchCount,radiusMeters:92,wind:'gpu-vertex-displacement'});"""
 
     if html.count(initial_grass_marker) != 1:
         raise SystemExit("No se encontró el bloque único de hierba inicial que desactivaba Rendimiento.")
@@ -2434,25 +2435,15 @@ function setLoadingProgress(value,label){
         raise SystemExit("El constructor de hierba conserva una fuente de aleatoriedad no determinista.")
     html = html[:grass_function_start] + grass_function + html[grass_function_end:]
     
-    grass_distance_marker = "const GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;"
-    if html.count(grass_distance_marker) != 1:
-        raise SystemExit("No se encontró el umbral único de recentrado de hierba.")
-    html = html.replace(grass_distance_marker, "const GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;", 1)
-
+    # Same-island movement deliberately does not rebuild or recenter the resident field.
     grass_swap_center_marker = "grassStreamActiveIslandIndex=index;grassStreamCenterX=focusX;grassStreamCenterZ=focusZ;"
     grass_swap_center_replacement = "grassStreamActiveIslandIndex=index;grassStreamCenterX=focusX;grassStreamCenterZ=focusZ;"
     if html.count(grass_swap_center_marker) != 1:
         raise SystemExit("No se encontró la actualización única del centro de hierba tras el cambio de isla.")
     html = html.replace(grass_swap_center_marker, grass_swap_center_replacement, 1)
 
-    # Recenter the 92 m patch only after the player moves beyond a bounded threshold.
-    grass_same_island_marker = "const sameIsland=index===grassStreamActiveIslandIndex;\n  if(sameIsland){grassSameIslandSkipCount++;return;}"
-    grass_same_island_replacement = "const sameIsland=index===grassStreamActiveIslandIndex;\n  const centerDistance=Math.hypot(focusX-grassStreamCenterX,focusZ-grassStreamCenterZ);\n  if(sameIsland&&(index<0||centerDistance<GRASS_STREAM_RECENTER_DISTANCE)){grassSameIslandSkipCount++;return;}"
-    if html.count(grass_same_island_marker) != 1:
-        raise SystemExit("No se encontró el guard único de recentrado por isla de hierba.")
-    html = html.replace(grass_same_island_marker,grass_same_island_replacement,1)
+    # Preserve the source same-island guard: walking does not regenerate the stable field.
 
- 
     grass_visibility_cache_marker = "const qualityGrassLodBatches=[];let qualityGrassLodAccumulator=0,qualityGrassVisibleBatchCount=0;"
     grass_visibility_cache_replacement = "const qualityGrassLodBatches=[];const qualityGrassBatchesByIsland=new Map();let grassLastVisibilityIslandIndex=-2;let qualityGrassLodAccumulator=0,qualityGrassVisibleBatchCount=0;"
     if html.count(grass_visibility_cache_marker) != 1:
@@ -2482,13 +2473,7 @@ function setLoadingProgress(value,label){
   }
   let visible=0;
   const visibleGrassIslandIndex=grassStreamPromise?grassStreamActiveIslandIndex:currentIsland;"""
-    grass_recenter_replacement = """  const centerDistance=Math.hypot(focus.x-grassStreamCenterX,focus.z-grassStreamCenterZ);
-  const needsGrassStream=currentIsland!==grassStreamActiveIslandIndex||(currentIsland>=0&&centerDistance>=GRASS_STREAM_RECENTER_DISTANCE);
-  if(needsGrassStream&&!grassStreamPromise){
-   grassStreamPromise=streamActiveIslandGrass(currentIsland,focus.x,focus.z).catch(error=>{console.error('No se pudo cargar la hierba cercana de la isla activa:',error);}).finally(()=>{grassStreamPromise=null;});
-  }
-  let visible=0;
-  const visibleGrassIslandIndex=grassStreamPromise?grassStreamActiveIslandIndex:currentIsland;"""
+    grass_recenter_replacement = grass_recenter_marker
     if html.count(grass_recenter_marker) != 1:
         raise SystemExit("No se encontró el único punto de streaming de hierba que debía quedar libre de cargas durante la partida.")
     html = html.replace(grass_recenter_marker, grass_recenter_replacement, 1)
