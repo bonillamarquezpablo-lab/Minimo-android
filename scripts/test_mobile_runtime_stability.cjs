@@ -162,7 +162,7 @@ assert.ok(builder.includes('civilianWarmupPromise=civilianTotal&&!isMobilePeakMe
 assert.ok(builder.includes('wildlifeBlobs.delete(kind)') && builder.includes('startupWildlifeCompressedBytes'), 'Wildlife source GLBs must be released after their complete species batch is imported.');
 assert.ok(builder.includes('await playerHumanLoadPromise;') && builder.includes("state:'queued-after-entry'") && builder.includes('scheduleOptionalNpcModels') && builder.includes('npcStartupPromise=startNpcHumanModels();') && builder.includes('let npcStartupPromise=coastalReferenceMode||isMobilePeakMemorySensitive?Promise.resolve(0):startNpcHumanModels();'), 'Mobile startup must require the real protagonist but must not start NPC GLB downloads before the post-entry scheduler.');
 const npcSchedulerStart=builder.indexOf('function scheduleOptionalNpcModels(){');
-const npcSchedulerEnd=builder.indexOf('function beginSaga(){',npcSchedulerStart);
+const npcSchedulerEnd=builder.indexOf('\n"""',npcSchedulerStart);
 const npcScheduler=npcSchedulerStart>=0&&npcSchedulerEnd>npcSchedulerStart?builder.slice(npcSchedulerStart,npcSchedulerEnd):'';
 assert.ok(npcScheduler.includes('elapsedSinceEntry<15000') && !npcScheduler.includes('averageFps>=52') && !npcScheduler.includes('p95<=24') && npcScheduler.includes('spatialReady') && npcScheduler.includes('faunaReady'), 'The post-entry NPC upgrade must wait for fauna/spatial preparation but must never deadlock behind an FPS threshold.');
 assert.ok(builder.includes('prepareAmbientSmokePuffs') && builder.includes("await prepareAmbientSmokePuffs();"), 'Smoke particle meshes and materials must be prepared during loading rather than the first ambient update.');
