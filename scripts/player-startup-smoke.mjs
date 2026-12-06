@@ -956,8 +956,9 @@ async function main() {
     assert.equal(visualActorsBefore.playerClub.equipped,'club','El arsenal no conserva el palo inicial equipado.');
     assert.equal(visualActorsBefore.playerClub.holderEnabled,true,'El anclaje del palo no está activo.');
     assert.ok(visualActorsBefore.playerClub.visibleMeshCount>=3,'El palo inicial no tiene sus piezas visibles: '+JSON.stringify(visualActorsBefore.playerClub));
-    assert.ok(visualActorsBefore.homeWarriors.length>=1,'No se cargó ningún guardián humano de la zona inicial: '+JSON.stringify(visualActorsBefore.homeWarriors));
-    assert.ok(visualActorsBefore.homeWarriors.every(actor=>actor.rootEnabled&&actor.realHuman&&actor.bodyEnabled&&actor.modelRootEnabled&&actor.visibleMeshCount>0),'Hay guardianes GLB invisibles o incompletos: '+JSON.stringify(visualActorsBefore.homeWarriors));
+    const npcModelsDeferred=MOBILE_PROFILE&&npcRoster?.deferred===true&&npcRoster?.state==='queued-after-entry';
+    assert.ok(npcModelsDeferred||visualActorsBefore.homeWarriors.length>=1,'No se registró ningún guardián humano o su carga diferida: '+JSON.stringify(visualActorsBefore.homeWarriors));
+    if(!npcModelsDeferred)assert.ok(visualActorsBefore.homeWarriors.every(actor=>actor.rootEnabled&&actor.realHuman&&actor.bodyEnabled&&actor.modelRootEnabled&&actor.visibleMeshCount>0),'Hay guardianes GLB invisibles o incompletos: '+JSON.stringify(visualActorsBefore.homeWarriors));
     const closeHostiles=(visualActorsBefore.hostiles||[]).filter(actor=>actor.position&&Math.hypot(actor.position.x-(visualActorsBefore.playerPosition?.x||0),actor.position.z-(visualActorsBefore.playerPosition?.z||0))<20);
     assert.ok(closeHostiles.every(actor=>actor.rootEnabled&&actor.bodyEnabled&&actor.visibleMeshCount>0),'Hay un enemigo cercano con HUD/IA pero sin cuerpo 3D visible: '+JSON.stringify(closeHostiles));
     assert.equal(visualActorsBefore.gulls.length,5,'Calidad debe cargar las cinco gaviotas 3D: '+JSON.stringify(visualActorsBefore.gulls));
@@ -1784,6 +1785,11 @@ async function main() {
         'El roster humano sigue incompleto: '+JSON.stringify(manifest.deferredContentAcceptance.roster));
       assert.equal(manifest.deferredContentAcceptance.roster?.readyWarriors,manifest.deferredContentAcceptance.roster?.requiredWarriors);
       assert.equal(manifest.deferredContentAcceptance.roster?.readyCivilians,manifest.deferredContentAcceptance.roster?.requiredCivilians);
+      const visualActorsAfterDeferred=await page.evaluate(()=>window.getGameVisualActorDiagnostics?.()||null);
+      manifest.deferredContentAcceptance.visualActors=visualActorsAfterDeferred;
+      assert.ok(visualActorsAfterDeferred?.homeWarriors?.length>=manifest.deferredContentAcceptance.roster.requiredWarriors&&
+        visualActorsAfterDeferred.homeWarriors.every(actor=>actor.rootEnabled&&actor.realHuman&&actor.bodyEnabled&&actor.modelRootEnabled&&actor.visibleMeshCount>0),
+        'Los guerreros deben quedar montados y visibles después de la carga diferida: '+JSON.stringify(visualActorsAfterDeferred?.homeWarriors));
     }
 
     const startupHudAfterEntry=await page.evaluate(()=>{
