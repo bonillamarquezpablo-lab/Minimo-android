@@ -1999,7 +1999,7 @@ async function main() {
           './assets/vendor/babylon.js',
           './assets/vendor/babylonjs.loaders.min.js',
           './assets/vendor/meshopt_decoder.js',
-          './scripts/game-session-recorder.js'
+          './scripts/game-session-recorder.js?v=0.6.375-session-audit1'
         ];
         if (assetProbe) requiredRequests.push(assetProbe);
         const requests = await Promise.all(requiredRequests.map(async relativePath => {
