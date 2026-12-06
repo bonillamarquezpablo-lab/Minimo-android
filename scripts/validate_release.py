@@ -1011,7 +1011,10 @@ def main() -> None:
     blocking_gate_body = gate_body.split("window.__ELSN_STARTUP_RESOURCE_GATE__=", 1)[0]
     if any(marker in blocking_gate_body for marker in ("await loadWildlifeModels()", "await loadRiggedCoastalGulls()", "await buildSpatialSelectionOctree()", "await startupAudioPreload", "await startupMusicPreload", "forceCompilationAsync")):
         fail("Fauna, audio, octree y compilación global de materiales no pueden bloquear la entrada.")
-    if "elapsedSinceEntry<12000" not in index_html or "averageFps<52" in index_html or "window.requestIdleCallback" not in index_html or "optionalFaunaStarted" not in index_html:
+    fauna_scheduler_start = index_html.find("const scheduleOptionalFauna")
+    fauna_scheduler_end = index_html.find("window.__elSinNombreStartupSmoke.completedAt", fauna_scheduler_start)
+    fauna_scheduler = index_html[fauna_scheduler_start:fauna_scheduler_end] if fauna_scheduler_start >= 0 and fauna_scheduler_end > fauna_scheduler_start else ""
+    if "elapsedSinceEntry<12000" not in fauna_scheduler or "averageFps<52" in fauna_scheduler or "window.requestIdleCallback" not in fauna_scheduler or "optionalFaunaStarted" not in fauna_scheduler:
         fail("La fauna debe cargarse tras un breve handoff y nunca quedar bloqueada por un umbral de FPS.")
     if "ready-after-entry" not in index_html or "loading-after-entry" not in index_html:
         fail("La fauna diferida debe publicar estados de carga y finalización.")
