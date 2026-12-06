@@ -172,9 +172,10 @@ assert.ok(builder.includes('audio_gate_start = " startupAudioPreload.then(result
   builder.includes("audioRequiredForEntry:false") &&
   !builder.includes("audio_wait_start = ("),
   'La precarga de efectos y música debe permanecer observable en segundo plano y no bloquear la barrera inicial.');
+const faunaScheduleSlice=html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched",html.indexOf("const scheduleOptionalFauna=()=>{")));
 assert.ok(html.includes("function loadWildlifeModels()")&&html.includes("function loadRiggedCoastalGulls()")&&
-  html.includes("ready-after-entry")&&html.includes("elapsedSinceEntry<30000")&&html.includes("averageFps<52"),
-  'La fauna completa se conserva, pero comienza tras el primer periodo de juego estable.');
+  html.includes("ready-after-entry")&&html.includes("elapsedSinceEntry<8000")&&!faunaScheduleSlice.includes("averageFps<52")&&html.includes("setTimeout(start,2200"),
+  'La fauna completa se conserva y comienza tras la entrada sin un umbral de FPS que pueda bloquearla.');
 assert.match(html,/No se pudo identificar un roster obligatorio de guardianes y aldeanos/);
 assert.doesNotMatch(html,/cached=await readVikingFromBrowser\(\)/,'El GLB oficial del protagonista no debe duplicarse en IndexedDB.');
 assert.match(html,/async function saveCivilianHumanCache\(blob\)[\s\S]*?caches\.open\(VIKING_WEB_CACHE\)/,'El GLB civil debe usar Cache API y no duplicarse en IndexedDB.');
@@ -193,12 +194,13 @@ assert.ok(builder.includes("await createRealGrass(initialGrassIslandIndex,grassS
   builder.includes("grassStreamingReady:grassInstanceCount>0") &&
   builder.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)") &&
   builder.includes("streamActiveIslandGrass(currentIsland,focus.x,focus.z)") &&
-  html.includes("elapsedSinceEntry<30000") && html.includes("averageFps<52"),
-  'El paquete debe preparar hierba local de calidad y mantener cobertura progresiva para las 13 islas antes y durante la partida.');
+  builder.includes("const centerX=island.x,centerZ=island.z;")&&builder.includes("const radius=safeLandRadius;")&&
+  builder.includes("const areaFraction=1;")&&builder.includes("GRASS_STREAM_RECENTER_DISTANCE=Number.MAX_SAFE_INTEGER;"),
+  'El paquete debe preparar la cobertura completa de calidad en la isla activa y cambiarla al navegar a otra isla.');
 assert.match(html,/const animalCount=isPerformanceMode\?0:\(idx===0\?3:0\)/);
-assert.ok(html.includes("elapsedSinceEntry<30000")&&html.includes("averageFps<52")&&
-  html.includes("window.requestIdleCallback")&&!builder.includes("fauna_schedule_replacement ="),
-  'El builder no debe inutilizar el scheduler de fauna diferida y debe conservar su umbral de rendimiento.');
+assert.ok(faunaScheduleSlice.includes("elapsedSinceEntry<8000")&&!faunaScheduleSlice.includes("averageFps<52")&&
+  html.includes("window.requestIdleCallback")&&html.includes("setTimeout(start,2200")&&!builder.includes("fauna_schedule_replacement ="),
+  'El builder no debe inutilizar el scheduler de fauna diferida ni bloquearlo por un umbral de rendimiento.');
 
 // Music remains HTMLAudio; effects use the Web Audio context only after unlock.
 assert.match(html,/new Audio\(\);audio\.preload='none';audio\.src=SOURCE/);
