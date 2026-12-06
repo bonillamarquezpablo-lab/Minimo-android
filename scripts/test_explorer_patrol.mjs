@@ -80,7 +80,7 @@ assert.match(physicalRouteLoop, /Three defenders at a time/);
 assert.match(patrol, /function physicalNpcRoutePassed\(route\)/);
 assert.match(patrol, /Number\(route\.finalDisplacementMeters\) <= 0\.35/);
 assert.match(patrol, /const minimumTravelMeters = finite\(route\?\.minimumTravelMeters\)/);
-assert.match(patrol, /Number\(route\.traveledMeters\) >= minimumTravelMeters/);
+assert.match(patrol, /Number\(route\.traveledMeters\) \+ 0\.02 >= minimumTravelMeters/);
 assert.match(patrol, /Number\(route\.maxDisplacementMeters\) >= 0\.9/);
 assert.match(patrol, /Number\(route\.completedWaypoints\) >= 4/);
 assert.match(patrol, /route\?\.accepted === true/);
