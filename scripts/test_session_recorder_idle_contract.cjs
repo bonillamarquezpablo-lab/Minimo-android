@@ -139,8 +139,17 @@ assert.doesNotMatch(source,/structuredClone\(inventory\)/,"Inventory capture mus
 assert.match(source,/delete sample\.scene\.meshSelectionDynamicSamplesByReason/);
 assert.match(source,/state\.sessionStartedPerformanceAt/);
 assert.match(source,/function captureStartupDiagnostics\(\)/,"The session report must retain startup coast readiness and debug frame evidence.");
-assert.match(source,/finalWorldInspection = \{[\s\S]*?mode: "on-demand-only"/);
-assert.doesNotMatch(finishSessionSource,/captureFinalWorldInspection\(\)/,"A full scene scan must never run automatically at match end.");
+assert.match(source,/mode: "pagehide-emergency-snapshot"/,"Pagehide must keep the lightweight emergency path.");
+assert.match(source,/mode: "automatic-post-session-pending"/,"Normal match completion must announce the scheduled world inspection.");
+const finalizerStart=source.indexOf("function queueIdleFinalize()");
+const finalizerEnd=source.indexOf("async function finishSession",finalizerStart);
+assert.ok(finalizerStart>=0&&finalizerEnd>finalizerStart,"Post-session idle finalization must remain isolated.");
+const finalizerSource=source.slice(finalizerStart,finalizerEnd);
+assert.match(finalizerSource,/captureFinalWorldInspection\(\{ maxMeshes: 3000, maxActors: 250 \}\)/,
+  "Every normally completed match must capture a bounded final world inventory during idle finalization.");
+assert.match(finalizerSource,/automaticWorldInspection = true/);
+assert.match(finalizerSource,/worldInspectionCaptureDurationMs/);
+assert.doesNotMatch(pagehideSource,/captureFinalWorldInspection\(/,"Pagehide must never run a full scene inspection synchronously.");
 assert.match(source,/window\.__ELSN_CAPTURE_SESSION_WORLD_INSPECTION__/);
 assert.match(source,/current\.startupDiagnostics = captureStartupDiagnostics\(\)/,"Startup diagnostics must be captured in the first eligible idle window.");
 assert.doesNotMatch(beginSessionSource,/captureStartupDiagnostics\(\)/);
