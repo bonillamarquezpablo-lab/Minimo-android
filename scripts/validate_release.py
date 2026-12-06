@@ -898,8 +898,8 @@ def main() -> None:
         fail("La versión móvil debe escalonar GLB, liberar fuentes ya importadas y registrar memoria sin alterar Calidad: " + ", ".join(missing_mobile_memory))
     if "if(elapsedSinceEntry<30000||!frameBudgetReady||!spatialReady||!faunaReady)" in index_html:
         fail("La carga GLB de NPC no puede depender circularmente de FPS, fauna o índice espacial.")
-    if "requestedCenterX=Number.isFinite(focusX)?focusX:island.x" not in index_html or "maximumCenterOffset=Math.max(0,safeLandRadius-radius-1.0)" not in index_html:
-        fail("El parche de hierba debe quedar dentro del disco seguro de la isla antes de calcular su objetivo.")
+    if "requestedCenterX=Number.isFinite(focusX)?focusX:island.x" not in index_html or "maximumCenterOffset=Math.max(0,safeLandRadius-radius-1.0)" not in index_html or "grassDistribution:grassDebugIslandStats.map" not in index_html:
+        fail("El parche de hierba debe quedar dentro del disco seguro y exponer su objetivo frente a la colocación real.")
     for marker in ("totalSliceCpuMs:Number(beachWorkCpuTotalMs.toFixed(2))", "lastSliceCpuMs:Number(beachWorkLastSliceMs.toFixed(3))", "maxSliceCpuMs:Number(beachWorkMaxSliceMs.toFixed(3))", "progressPct:"):
         if marker not in index_html: fail("La costa debe distinguir CPU acumulada, coste por fragmento y progreso: " + marker)
     if "const qualityDprDefault=isPerformanceMode" not in index_html or "const qualityDpr=(!isPerformanceMode&&qualityLabEnabled" not in index_html or "engine.setHardwareScalingLevel(renderScale)" not in index_html:
