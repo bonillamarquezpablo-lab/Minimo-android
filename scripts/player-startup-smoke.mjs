@@ -1731,6 +1731,50 @@ async function main() {
     manifest.postEntryAudit.earlyNpcWork=earlyNpcWork;
     assert.deepEqual(earlyNpcWork,{calls:[],network:[],resources:[]},
       'Los GLB humanos de los NPC no deben competir con los primeros 30 segundos de juego: '+JSON.stringify(earlyNpcWork));
+    // Exercise the real deferred-content path on the mobile profile. Do not accept
+    // "queued" as success: wait until the fauna GLBs and NPC human GLBs are mounted.
+    if(MOBILE_PROFILE){
+      const deferredWaitStartedAt=performance.now();
+      await page.waitForFunction(()=>{
+        const health=window.getGameHealthDebug?.();
+        const startedAt=Number(health?.startupTimeline?.gameStartedAt);
+        const elapsed=Number.isFinite(startedAt)?performance.now()-startedAt:0;
+        const faunaState=window.__elSinNombreBackgroundModelTasks?.fauna||'queued-after-entry';
+        const npcState=window.__ELSN_OPTIONAL_NPC_MODELS__?.state||'queued-after-entry';
+        const faunaTerminal=['ready-after-entry','optional-failed'].includes(faunaState);
+        const npcTerminal=['ready-after-entry','optional-failed'].includes(npcState);
+        return elapsed>=30000&&faunaTerminal&&npcTerminal;
+      },undefined,{timeout:210000,polling:250});
+      manifest.deferredContentAcceptance=await page.evaluate(()=>{
+        const fauna=window.__ELSN_WILDLIFE_DIAGNOSTICS__?.getSnapshot?.()||null;
+        const npc=window.__ELSN_OPTIONAL_NPC_MODELS__||null;
+        const roster=window.__elSinNombreStartupNpcRoster||null;
+        const world=typeof window.getGameWorldInspectionSnapshot==='function'
+          ?window.getGameWorldInspectionSnapshot({includeMeshes:false,maxActors:100}):null;
+        return {
+          elapsedSinceEntryMs:Math.max(0,performance.now()-Number(window.getGameHealthDebug?.()?.startupTimeline?.gameStartedAt||performance.now())),
+          faunaTask:window.__elSinNombreBackgroundModelTasks?.fauna||null,
+          npcTask:window.__elSinNombreBackgroundModelTasks?.npc||null,
+          fauna,npc,roster,
+          ambientBirdCount:Number(world?.actors?.ambientBirds?.count)||0
+        };
+      });
+      manifest.deferredContentAcceptance.waitMs=Number((performance.now()-deferredWaitStartedAt).toFixed(1));
+      assert.equal(manifest.deferredContentAcceptance.faunaTask,'ready-after-entry',
+        'La fauna diferida no terminó correctamente: '+JSON.stringify(manifest.deferredContentAcceptance));
+      assert.equal(manifest.deferredContentAcceptance.fauna?.complete,true,
+        'La carga diferida no montó los tres animales terrestres: '+JSON.stringify(manifest.deferredContentAcceptance.fauna));
+      assert.equal(manifest.deferredContentAcceptance.fauna?.loaded,manifest.deferredContentAcceptance.fauna?.requested,
+        'Hay animales solicitados que no llegaron a montarse: '+JSON.stringify(manifest.deferredContentAcceptance.fauna));
+      assert.equal(manifest.deferredContentAcceptance.npcTask,'ready-after-entry',
+        'Los modelos humanos GLB de los NPC no terminaron: '+JSON.stringify(manifest.deferredContentAcceptance));
+      assert.equal(manifest.deferredContentAcceptance.npc?.state,'ready-after-entry');
+      assert.equal(manifest.deferredContentAcceptance.roster?.ready,true,
+        'El roster humano sigue incompleto: '+JSON.stringify(manifest.deferredContentAcceptance.roster));
+      assert.equal(manifest.deferredContentAcceptance.roster?.readyWarriors,manifest.deferredContentAcceptance.roster?.requiredWarriors);
+      assert.equal(manifest.deferredContentAcceptance.roster?.readyCivilians,manifest.deferredContentAcceptance.roster?.requiredCivilians);
+    }
+
     const startupHudAfterEntry=await page.evaluate(()=>{
       const panel=document.getElementById('elsnStartupProgressPanel');
       return {
