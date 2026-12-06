@@ -14400,7 +14400,7 @@ function update(dt){
       if(islandIndex!==grassStreamActiveIslandIndex)await streamActiveIslandGrass(islandIndex,island.x,island.z);
       const stat=grassDebugIslandStats.find(item=>Number(item.islandIndex)===islandIndex)||null;
       const batches=qualityGrassLodBatches.filter(batch=>batch.islandIndex===islandIndex).length;
-      islands.push({islandIndex,name:island.name||('ISLA '+(islandIndex+1)),target:stat?.target??null,instances:stat?.placed??null,batches,active:grassStreamActiveIslandIndex===islandIndex});
+      islands.push({islandIndex,name:island.name||('ISLA '+(islandIndex+1)),target:stat?.target??null,instances:stat?.placed??null,fillPct:stat?.fillPct??null,gridPct:stat?.gridPct??null,batches,active:grassStreamActiveIslandIndex===islandIndex});
      }
      return {supported:true,mode:'sequential-one-island-resident',islandCount:islands.length,streamedIslands:islands.filter(item=>Number(item.instances)>0&&item.batches>0).length,islands,restoreIslandIndex:previousIslandIndex,elapsedMs:Number((performance.now()-startedAt).toFixed(1))};
     }finally{
@@ -14695,6 +14695,7 @@ function update(dt){
     grassByIsland:land.map((island,index)=>{
      const stat=grassDebugIslandStats.find(item=>Number(item.islandIndex)===index)||null;
      return {islandIndex:index,name:island.name,instances:stat?stat.placed:null,target:stat?stat.target:null,
+      fillPct:stat?stat.fillPct:null,gridPct:stat?stat.gridPct:null,
       batches:qualityGrassLodBatches.filter(batch=>batch.islandIndex===index).length};
     }),
     startup:window.__elSinNombreStartupSmoke.result,playerModelReady:!!player.modelReady,
