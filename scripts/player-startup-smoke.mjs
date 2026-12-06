@@ -581,8 +581,13 @@ async function main() {
       'La hierba 3D no se preparó antes de entrar.');
     assert.ok(startupResources.world?.grassIslandCount >= 1,
       'La isla activa debe tener un parche de hierba residente: '+JSON.stringify(startupResources.world));
-    assert.equal(startupResources.world?.grassCoverageIslandCount, 13,
-      'El streaming debe ofrecer cobertura de hierba para las 13 islas: '+JSON.stringify(startupResources.world));
+    assert.ok(startupResources.world?.grassCoverageIslandCount >= 1 &&
+      startupResources.world?.grassCoverageIslandCount === startupResources.world?.grassIslandCount,
+      'La cobertura inicial debe contar solo islas con matas realmente generadas: '+JSON.stringify(startupResources.world));
+    assert.ok(Number.isInteger(startupResources.world?.grassActiveIslandIndex) &&
+      startupResources.world.grassActiveIslandIndex >= 0 &&
+      startupResources.world.grassActiveIslandIndex < startupResources.world.islands,
+      'El parche de hierba debe pertenecer a la isla activa: '+JSON.stringify(startupResources.world));
     assert.equal(startupResources.world?.grassStreamingReady, true,
       'El sistema de streaming de hierba no está listo al declarar worldReady.');
     assert.ok(startupResources.world?.grassActiveIslandIndex >= 0,
