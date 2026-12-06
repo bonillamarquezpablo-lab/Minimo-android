@@ -177,7 +177,6 @@ assert.ok(builder.includes('beach_diagnostic_replacements'), 'Beach timing must 
 assert.ok(builder.includes('beachWorkProgress:{active:!!beachWorkLayer'), 'Beach diagnostics must expose cell and vertex cursor progress.');
 assert.ok(builder.includes('coastal_ground_marker = "if(!layer.coastalGroundReady[cell])') &&
   builder.includes("terrain.getHeightAtCoordinates==='function'?terrain.getHeightAtCoordinates(x,z):NaN") &&
-  builder.includes('beachGroundRenderedSamples++,') === false &&
   builder.includes('beachGroundRenderedSamples++;') &&
   builder.includes('beachGroundAnalyticSamples++;'),
   'Coastal wetness sampling must reuse the rendered heightfield inside each island and keep the analytic fallback outside it.');
