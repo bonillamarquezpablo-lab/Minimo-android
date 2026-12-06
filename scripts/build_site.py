@@ -2457,7 +2457,7 @@ function setLoadingProgress(value,label){
 
 
     grass_visibility_cache_marker = "const qualityGrassLodBatches=[];let qualityGrassLodAccumulator=0,qualityGrassVisibleBatchCount=0;"
-    grass_visibility_cache_replacement = "const GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;const qualityGrassLodBatches=[];const qualityGrassBatchesByIsland=new Map();let grassLastVisibilityIslandIndex=-2;let qualityGrassLodAccumulator=0,qualityGrassVisibleBatchCount=0;"
+    grass_visibility_cache_replacement = "const qualityGrassLodBatches=[];const qualityGrassBatchesByIsland=new Map();let grassLastVisibilityIslandIndex=-2;let qualityGrassLodAccumulator=0,qualityGrassVisibleBatchCount=0;"
     if html.count(grass_visibility_cache_marker) != 1:
         raise SystemExit("No se encontró el registro único de lotes de hierba para agrupar por isla.")
     html = html.replace(grass_visibility_cache_marker, grass_visibility_cache_replacement, 1)
