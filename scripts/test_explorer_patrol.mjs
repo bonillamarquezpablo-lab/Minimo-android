@@ -155,7 +155,10 @@ assert.match(patrol, /report\.world\.grassStreaming = grassStreaming/);
 assert.match(patrol, /global\.grassStreaming\?\.supported === true/);
 assert.match(patrol, /grassStreamingComplete/);
 assert.ok(gameHtml.includes("streamGrassAcrossArchipelago:async()=>") &&
-  gameHtml.includes("mode:'sequential-one-island-resident'"), "The patrol must verify all island grass by bounded sequential streaming without claiming simultaneous residency.");
+  gameHtml.includes("mode:'sequential-one-island-resident'") &&
+  gameHtml.includes("const previousIslandIndex=grassStreamActiveIslandIndex") &&
+  gameHtml.includes("await streamActiveIslandGrass(previousIslandIndex,previousIsland.x,previousIsland.z)"),
+  "The patrol must verify all island grass by bounded sequential streaming and restore the previously active island without claiming simultaneous residency.");
 assert.ok(gameHtml.includes("groundDynamics:GroundDynamics.counts()") &&
   gameHtml.includes("getMaxShoreStepMetrics()") &&
   gameHtml.includes("grassByIsland:land.map") &&
