@@ -10122,7 +10122,9 @@ function createRealWeapon(type='axe'){
    const island=land[islandIndex],baseWant=islandIndex===0?6500:(islandIndex<4?1050:520);
    const performanceDensity=isConstrainedMobile?(isUltraLowEndMobile?.22:(isGalaxyA12NachoPerformance?.18:.26)):(isTouchDevice?.36:.50);
    const qualityGrassDensity=isTouchDevice?(islandIndex===0?8.8:5.8):(islandIndex===0?8.2:5.8);
-   const safeLandRadius=island.r*.70;
+   // Center-settlement islands need a wider, still-dry sampling annulus: the 12.6 m settlement keep-out remains unchanged, and every candidate still passes the rendered-height/slope checks below.
+   const hasCentralSettlement=settlements.some(point=>Math.hypot(point[0]-island.x,point[1]-island.z)<=island.r*.15);
+   const safeLandRadius=island.r*(hasCentralSettlement?.88:.70);
    const centerX=Number.isFinite(focusX)?focusX:island.x,centerZ=Number.isFinite(focusZ)?focusZ:island.z;
    const radius=Math.min(92,safeLandRadius);
    const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));
@@ -10232,7 +10234,7 @@ function createRealWeapon(type='axe'){
    }
    await yieldGrassStartupIfNeeded(islandIndex,placed,want);
    const totalGridCells=Math.max(1,Math.round(Math.PI*.25*gridSide*gridSide));
-   buildGrassIslandStats.push({islandIndex,name:island.name||('ISLA '+(islandIndex+1)),target:want,placed,fillPct:Number((placed/Math.max(1,want)*100).toFixed(2)),occupiedCells:occupiedGridCellCount,totalGridCells,gridPct:Number(Math.min(100,occupiedGridCellCount/totalGridCells*100).toFixed(2)),placementAttempts,rejectedGround,rejectedOccupiedCell,rejectedSpacing,rejectedBlocked,attemptLimit:want*8,attemptsExhausted:tries>=want*8&&placed<want});
+   buildGrassIslandStats.push({islandIndex,name:island.name||('ISLA '+(islandIndex+1)),target:want,placed,fillPct:Number((placed/Math.max(1,want)*100).toFixed(2)),occupiedCells:occupiedGridCellCount,totalGridCells,gridPct:Number(Math.min(100,occupiedGridCellCount/totalGridCells*100).toFixed(2)),safeLandRadius:Number(safeLandRadius.toFixed(2)),samplingRadius:Number(radius.toFixed(2)),centralSettlement:hasCentralSettlement,placementAttempts,attemptsUsed:tries,rejectedGround,rejectedOccupiedCell,rejectedSpacing,rejectedBlocked,attemptLimit:want*8,attemptsExhausted:tries>=want*8&&placed<want});
   }
   let grassUploadBatch=0,grassUploadSliceStartedAt=performance.now();
   for(const batch of grassBatches.values()){
@@ -14416,7 +14418,15 @@ function update(dt){
        rejectedOccupiedCell:Number.isFinite(stat?.rejectedOccupiedCell)?stat.rejectedOccupiedCell:null,
        rejectedSpacing:Number.isFinite(stat?.rejectedSpacing)?stat.rejectedSpacing:null,
        rejectedBlocked:Number.isFinite(stat?.rejectedBlocked)?stat.rejectedBlocked:null,
+       occupiedCells:Number.isFinite(stat?.occupiedCells)?stat.occupiedCells:null,
+       totalGridCells:Number.isFinite(stat?.totalGridCells)?stat.totalGridCells:null,
        occupiedGridPct:Number.isFinite(stat?.gridPct)?stat.gridPct:null,
+       safeLandRadius:Number.isFinite(stat?.safeLandRadius)?stat.safeLandRadius:null,
+       samplingRadius:Number.isFinite(stat?.samplingRadius)?stat.samplingRadius:null,
+       centralSettlement:stat?.centralSettlement===true,
+       attemptsUsed:Number.isFinite(stat?.attemptsUsed)?stat.attemptsUsed:null,
+       attemptLimit:Number.isFinite(stat?.attemptLimit)?stat.attemptLimit:null,
+       attemptsExhausted:stat?.attemptsExhausted===true,
        batches,active:grassStreamActiveIslandIndex===islandIndex});
      }
      return {supported:true,mode:'sequential-one-island-resident',islandCount:islands.length,streamedIslands:islands.filter(item=>Number(item.instances)>0&&item.batches>0).length,islands,restoreIslandIndex:previousIslandIndex,elapsedMs:Number((performance.now()-startedAt).toFixed(1))};
