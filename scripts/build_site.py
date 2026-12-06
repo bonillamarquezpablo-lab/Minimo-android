@@ -1176,6 +1176,14 @@ def main() -> None:
         raise SystemExit("No se encontró exactamente una densidad de hierba de Calidad para la nueva vegetación.")
     html = html.replace(grass_density_marker, grass_density_replacement, 1)
 
+    # Keep the initial grass patch inside the island's safe-land disk. A player near the coast
+    # must not make the nominal target count include thousands of impossible sea/steep-slope samples.
+    grass_center_marker = "const centerX=Number.isFinite(focusX)?focusX:island.x,centerZ=Number.isFinite(focusZ)?focusZ:island.z;\\n   const radius=Math.min(92,safeLandRadius);"
+    grass_center_replacement = "const radius=Math.min(92,safeLandRadius);\\n   const requestedCenterX=Number.isFinite(focusX)?focusX:island.x,requestedCenterZ=Number.isFinite(focusZ)?focusZ:island.z;\\n   const requestedOffsetX=requestedCenterX-island.x,requestedOffsetZ=requestedCenterZ-island.z,requestedOffset=Math.hypot(requestedOffsetX,requestedOffsetZ);\\n   const maximumCenterOffset=Math.max(0,safeLandRadius-radius-1.0);\\n   const centerScale=requestedOffset>maximumCenterOffset&&requestedOffset>0?maximumCenterOffset/requestedOffset:1;\\n   const centerX=island.x+requestedOffsetX*centerScale,centerZ=island.z+requestedOffsetZ*centerScale;"
+    if html.count(grass_center_marker) != 1:
+        raise SystemExit("No se encontró el centro único del parche de hierba para limitarlo al terreno seguro.")
+    html = html.replace(grass_center_marker, grass_center_replacement, 1)
+
     # Smaller spatial tiles preserve every grass tuft and its 12-blade close LOD,
     # while making frustum culling and distance LOD granular enough for flagship phones.
     grass_chunk_marker = "const chunkSize=56,grassBatches=new Map();"
@@ -3271,9 +3279,9 @@ function updateWildlife(dt){
    const spatialReady=['ready','failed','already-ready'].includes(spatialState);
    const faunaReady=['ready-after-entry','optional-failed'].includes(faunaState);
    const frameBudgetReady=samples.length>=30&&averageFps>=52&&p95<=24;
-   if(elapsedSinceEntry<30000||!frameBudgetReady||!spatialReady||!faunaReady){
+   if(elapsedSinceEntry<30000){
     state.lastDeferredAt=new Date().toISOString();
-    state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,faunaState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1))};
+    state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,faunaState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),policy:'time-only-grace-period; no FPS/fauna/spatial dependency'};
     setTimeout(poll,3000);
     return;
    }
@@ -5311,7 +5319,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
         ),
         (
             "beachWorkMaxSliceMs:Number(beachWorkMaxSliceMs.toFixed(3)),beachWorkCellsProcessed})};",
-            "beachWorkMaxSliceMs:Number(beachWorkMaxSliceMs.toFixed(3)),beachWorkCellsProcessed,beachWorkProgress:{active:!!beachWorkLayer,islandIndex:beachWorkLayer?beachWorkLayer.index:null,cellCursor:beachWorkCellCursor,cellTotal:beachWorkLayer?beachWorkLayer.coastalState.size:0,vertexCursor:beachWorkVertexCursor,vertexTotal:beachWorkLayer?beachWorkLayer.baseY.length:0,elapsedMs:beachWorkLayer?Number((performance.now()-beachWorkStartedAt).toFixed(2)):0,sliceCpuMs:Number(beachWorkCpuTotalMs.toFixed(2))}})};",
+            "beachWorkMaxSliceMs:Number(beachWorkMaxSliceMs.toFixed(3)),beachWorkCellsProcessed,beachWorkProgress:{active:!!beachWorkLayer,islandIndex:beachWorkLayer?beachWorkLayer.index:null,cellCursor:beachWorkCellCursor,cellTotal:beachWorkLayer?beachWorkLayer.coastalState.size:0,vertexCursor:beachWorkVertexCursor,vertexTotal:beachWorkLayer?beachWorkLayer.baseY.length:0,elapsedMs:beachWorkLayer?Number((performance.now()-beachWorkStartedAt).toFixed(2)):0,sliceCpuMs:Number(beachWorkCpuTotalMs.toFixed(2)),totalSliceCpuMs:Number(beachWorkCpuTotalMs.toFixed(2)),lastSliceCpuMs:Number(beachWorkLastSliceMs.toFixed(3)),maxSliceCpuMs:Number(beachWorkMaxSliceMs.toFixed(3)),progressPct:beachWorkLayer?Number(((beachWorkCellCursor/Math.max(1,beachWorkLayer.coastalState.size)*.5+beachWorkVertexCursor/Math.max(1,beachWorkLayer.baseY.length)*.5)*100).toFixed(1)):100}})};",
         ),
         (
             "const beachCpuSamples=Array.from(beachUpdateSamples.subarray(0,beachUpdateSampleCount)).sort((a,b)=>a-b);\n  const beachCpuP95=beachCpuSamples.length?Number(beachCpuSamples[Math.min(beachCpuSamples.length-1,Math.floor((beachCpuSamples.length-1)*.95))].toFixed(3)):null;",
@@ -5616,8 +5624,8 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     quality_adaptive_code = r"""let fpsSample=0,qualityDprCurrent=qualityDpr,renderedFps=0;
  let lastWorldUpdateMs=0,lastRenderCpuMs=0;
  const targetFrameRate=isPerformanceMode?30:60;
- const qualityRuntimeAdaptiveActive=false;
- const qualityDprAdaptiveFloor=qualityDpr;
+ const qualityRuntimeAdaptiveActive=true;
+ const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.0:1.15,qualityDpr*(isTouchDevice?.58:.72)));
  const qualityFrameWindow=new Float32Array(120),qualityCpuWindow=new Float32Array(120);
  let qualityWindowCursor=0,qualityWindowCount=0,lastQualityScaleChangeAt=0,lastQualityWarningAt=0;
  const qualityAdaptiveState={enabled:qualityRuntimeAdaptiveActive,reason:'native-quality',gpuBoundInferred:false,frameP95Ms:null,cpuP95Ms:null,minimumRenderDpr:qualityDprAdaptiveFloor,lastChangeAt:0,scaleChanges:0,longFrameCount:0};
