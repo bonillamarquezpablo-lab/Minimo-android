@@ -44,7 +44,8 @@ for(const marker of [
   "if(distanceSquared>(isTouchDevice?13225:27225)&&focusIslandIndex!==animal.homeIslandIndex)",
   "wildlifeSweptChecks",
   "wildlifeBlockedDecisions",
-  "animal._wildlifeVelocityX=Math.sin(selectedHeading)*speed;animal._wildlifeVelocityZ=Math.cos(selectedHeading)*speed;",
+  "animal._wildlifeVelocityX=Math.sin(selectedHeading)*speed;",
+  "animal._wildlifeVelocityZ=Math.cos(selectedHeading)*speed;",
  ]) assert.ok(builder.includes(marker),'Builder is missing animal-integrity requirement: '+marker);
 assert.ok(html.includes("turnTimer:rand(2.5,6),wanderTimer:rand(1.8,3.8),wandering:Math.random()<.72,flee:0"),
   "Terrestrial animals must enter the island-roaming state promptly rather than begin with a long, mostly stationary idle window.");
