@@ -13933,11 +13933,6 @@ function update(dt){
    if(optionalFaunaStarted)return;
    if(document.hidden||!gameStarted){setTimeout(scheduleOptionalFauna,1500);return;}
    const elapsedSinceEntry=performance.now()-Number(startupTimeline.gameStartedAt||performance.now());
-   const samples=Array.from(fpsFrameSamples.subarray(0,fpsFrameSampleCount)).filter(value=>Number.isFinite(value)&&value>0);
-   const sorted=samples.slice().sort((a,b)=>a-b);
-   const averageFps=samples.length?samples.length*1000/samples.reduce((sum,value)=>sum+value,0):0;
-   const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*.95))]:Infinity;
-   const diagnosticOverride=new URLSearchParams(window.location.search).get('test')==='1';
    // La fauna no puede depender de alcanzar un FPS mínimo: con una GPU lenta eso la bloquearía para siempre.
    // Se deja respirar al primer acceso y después se importa de forma secuencial.
    if(elapsedSinceEntry<12000){
