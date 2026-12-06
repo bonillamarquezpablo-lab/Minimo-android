@@ -192,12 +192,12 @@ assert.ok(builder.includes("await createRealGrass(initialGrassIslandIndex,grassS
   builder.includes("grassStreamingReady:grassInstanceCount>0") &&
   builder.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)") &&
   builder.includes("streamActiveIslandGrass(currentIsland,focus.x,focus.z)") &&
-  html.includes("elapsedSinceEntry<30000") && html.includes("averageFps<52"),
-  'El paquete debe preparar hierba local de calidad y mantener cobertura progresiva para las 13 islas antes y durante la partida.');
+  html.includes("elapsedSinceEntry<12000") && !html.slice(html.indexOf("const scheduleOptionalFauna"),html.indexOf("window.__elSinNombreStartupSmoke.completedAt")).includes("averageFps<52"),
+  'El paquete debe preparar hierba local de calidad y mantener streaming progresivo sin bloquear la fauna por FPS bajos.');
 assert.match(html,/const animalCount=isPerformanceMode\?0:\(idx===0\?3:0\)/);
-assert.ok(html.includes("elapsedSinceEntry<30000")&&html.includes("averageFps<52")&&
+assert.ok(html.includes("elapsedSinceEntry<12000")&&!html.slice(html.indexOf("const scheduleOptionalFauna"),html.indexOf("window.__elSinNombreStartupSmoke.completedAt")).includes("averageFps<52")&&
   html.includes("window.requestIdleCallback")&&!builder.includes("fauna_schedule_replacement ="),
-  'El builder no debe inutilizar el scheduler de fauna diferida y debe conservar su umbral de rendimiento.');
+  'El builder no debe inutilizar el scheduler de fauna diferida ni bloquearlo por un umbral de FPS.');
 
 // Music remains HTMLAudio; effects use the Web Audio context only after unlock.
 assert.match(html,/new Audio\(\);audio\.preload='none';audio\.src=SOURCE/);
