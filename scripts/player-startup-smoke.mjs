@@ -22,7 +22,7 @@ const STARTUP_PRESENTATION_TIMEOUT_MS = 60000;
 const manifest = {
   schema: 1,
   capturedAt: new Date().toISOString(),
-  url: BASE_URL + '?playertest=1&debug=1',
+  url: BASE_URL + '?playertest=1&debug=1&test=1',
   renderer: null,
   navigationMs: null,
   helperReadyMs: null,
@@ -247,7 +247,7 @@ async function main() {
     attachPageDiagnostics(page);
 
     let stepStartedAt = performance.now();
-    await page.goto(BASE_URL + '?playertest=1&debug=1&profile=1', {
+    await page.goto(BASE_URL + '?playertest=1&debug=1&profile=1&test=1', {
       waitUntil: 'domcontentloaded',
       timeout: 90000
     });
@@ -921,6 +921,11 @@ async function main() {
       'Las fuentes deben conservar el batch activo con visibilidad propia cero y todas las instancias deben estar visibles: '+JSON.stringify(instancingDiagnostics));
     assert.ok(instancingDiagnostics.rocks&&instancingDiagnostics.rocks.instances>0&&instancingDiagnostics.rocks.instanceMeshes===instancingDiagnostics.rocks.instances*2&&instancingDiagnostics.rocks.sourceGeometryMeshes===2&&instancingDiagnostics.visibleRockInstances===instancingDiagnostics.rocks.instanceMeshes&&instancingDiagnostics.rocks.sourceVisibilityStrategy==='offscreen-source-geometry',
       'Las rocas minables deben compartir dos geometrías fuente y conservar visibles sus dos instancias por depósito: '+JSON.stringify(instancingDiagnostics));
+    // In the acceptance harness, use the runtime's explicit diagnostic override so
+    // the complete wildlife roster is loaded without waiting for a headless GPU to
+    // satisfy the physical-device frame-pacing threshold. Keep the 60 s load bound.
+    await page.waitForFunction(() => window.getGameVisualActorDiagnostics?.()?.gulls?.length === 5,
+      undefined, { timeout: 60000, polling: 250 });
     const visualActorsBefore=await page.evaluate(()=>window.getGameVisualActorDiagnostics?.()||null);
     assert.ok(visualActorsBefore,'Falta el diagnóstico visual del palo, los guerreros y las gaviotas.');
     assert.equal(visualActorsBefore.playerClub.equipped,'club','El arsenal no conserva el palo inicial equipado.');
