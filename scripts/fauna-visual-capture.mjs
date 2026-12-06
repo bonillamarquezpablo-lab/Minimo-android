@@ -128,8 +128,8 @@ async function main() {
       await page.waitForFunction(()=>{
         // Only the complete startup barrier is authoritative; actor roots can exist while
         // the fauna loader, native rigs, audio and shader warm-up are still incomplete.
-        const state=window.__elSinNombreBackgroundModelTasks?.fauna;
-        return state==='ready-after-entry'||state==='optional-failed';
+        return window.__elSinNombreStartupSmoke?.worldReady===true||
+          document.body.classList.contains('boot-failed');
       },undefined,{timeout:FAUNA_ROSTER_TIMEOUT_MS,polling:250});
       logProgress('complete-world-startup-ready','worldReady=true');
     } catch(error) {
@@ -210,8 +210,8 @@ async function main() {
       await page.waitForFunction(()=>document.body.classList.contains('game-running'),undefined,{timeout:30000,polling:100});
       setStage('waiting-for-stable-post-entry-fauna','la fauna arranca después del periodo de estabilidad; máximo 240 s');
       await page.waitForFunction(()=>{
-        return window.__elSinNombreBackgroundModelTasks?.fauna==='ready-after-entry'||
-          window.__elSinNombreBackgroundModelTasks?.fauna==='optional-failed';
+        const state=window.__elSinNombreBackgroundModelTasks?.fauna;
+        return state==='ready-after-entry'||state==='optional-failed';
       },undefined,{timeout:FAUNA_ROSTER_TIMEOUT_MS,polling:250});
       const backgroundFauna=await page.evaluate(()=>{
         const taskState=window.__elSinNombreBackgroundModelTasks?.fauna||null;
