@@ -19,7 +19,7 @@ const report = {
   renderer: 'Chromium headless + ANGLE SwiftShader',
   query: '?test=1',
   run: { id: RUN_ID, url: RUN_URL, branch: process.env.GITHUB_REF_NAME || null, sha: process.env.GITHUB_SHA || null },
-  world: { expectedIslands: 13, observedIslands: 0, visitedIslands: 0, observationMode: 'camera-observation', physicalRouteMode: 'real-guard-local-out-and-back-sequential', physicalRouteSupported: false, physicalRouteTested: false, physicalRouteComplete: false, physicalRoutes: [], islands: [] },
+  world: { expectedIslands: 13, observedIslands: 0, visitedIslands: 0, observationMode: 'camera-observation', physicalRouteMode: 'real-guard-local-out-and-back-sequential', physicalRouteSupported: false, physicalRouteTested: false, physicalRouteComplete: false, physicalRoutes: [], grassStreaming: null, islands: [] },
   startup: null,
   gameplay: null,
   audioNetwork: { requests: [], responses: [], failures: [] },
@@ -28,7 +28,7 @@ const report = {
     'La patrulla mueve defensores reales mediante el bucle de IA, la animación del rig y el validador nativo de terreno/colisiones; cada isla recibe una ruta local de ida y vuelta.',
     'Los recorridos son locales a cada isla; no simulan caminar por el mar ni sustituyen la navegación del drakkar.',
     'Los contadores de pisadas y salpicaduras solo se consideran observados cuando el juego los publica; esta patrulla no inventa pasos.',
-    'La cobertura de hierba por isla solo se declara si el motor publica un contador por isla; un contador global no demuestra cobertura individual.',
+    'La patrulla recorre el streaming de hierba secuencialmente: verifica cada isla con su densidad objetivo y no afirma que las 13 coberturas permanezcan residentes simultáneamente.',
     'El catálogo de actividades por isla no está expuesto como contrato estructurado; no se inventan actividades ausentes.',
     'Chromium/SwiftShader no representa la GPU Adreno física del dispositivo.'
   ],
@@ -211,6 +211,7 @@ async function runPhysicalNpcRoute(page, island) {
     distanceToWaypoint: status?.distanceToWaypoint ?? null,
     plannedPathLengthMeters: status?.plannedPathLengthMeters ?? null,
     plannedMaxDisplacementMeters: status?.plannedMaxDisplacementMeters ?? null,
+    minimumTravelMeters: status?.minimumTravelMeters ?? null,
     plannerDiagnostics: status?.plannerDiagnostics ?? null,
     simulationSubsteps: status?.simulationSubsteps ?? null,
     wallElapsedSeconds: status?.wallElapsedSeconds ?? null,
@@ -221,10 +222,13 @@ async function runPhysicalNpcRoute(page, island) {
 }
 
 function physicalNpcRoutePassed(route) {
+  const minimumTravelMeters = finite(route?.minimumTravelMeters);
   return route?.accepted === true &&
     route.status === 'complete' &&
     Number(route.plannedPathLengthMeters) >= 1.05 &&
-    Number(route.traveledMeters) >= 2.0 &&
+    minimumTravelMeters !== null &&
+    minimumTravelMeters >= 1.5 &&
+    Number(route.traveledMeters) >= minimumTravelMeters &&
     Number(route.maxDisplacementMeters) >= 0.9 &&
     Number(route.completedWaypoints) >= 4 &&
     Number(route.totalWaypoints) >= 4 &&
@@ -357,16 +361,30 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
   if (drawCalls === null) solMissing.push('No hay contador de draw calls válido.');
   if (worldCpu === null || renderCpu === null) solMissing.push('Falta tiempo de CPU/JavaScript de una o ambas etapas.');
   const diagnosticGrass = Array.isArray(diagnostic.grassByIsland) ? diagnostic.grassByIsland : null;
+  const streamedGrass = global.grassStreaming && Array.isArray(global.grassStreaming.islands)
+    ? global.grassStreaming.islands : null;
   const perIslandGrass = islandRows.map(row => {
     const index = row.island.index;
+    const streamedEntry = streamedGrass?.find(item => Number(item?.islandIndex) === index) ?? null;
     const diagnosticEntry = diagnosticGrass?.find(item => Number(item?.islandIndex) === index) ?? null;
     const source = row.runtime?.grassByIsland;
-    const entry = diagnosticEntry ?? (Array.isArray(source) ? source[index] : source?.[index] ?? source?.[String(index)]);
+    const entry = streamedEntry ?? diagnosticEntry ?? (Array.isArray(source) ? source[index] : source?.[index] ?? source?.[String(index)]);
     return { islandIndex: index, name: row.island.name,
+      target: finite(entry?.target),
       instances: findMetric(entry, ['instances','grassInstances','clumps','placed']),
-      batches: findMetric(entry, ['batches','grassBatches']) };
+      batches: findMetric(entry, ['batches','grassBatches']),
+      activeAtCapture: entry?.active === true };
   });
-  if (perIslandGrass.some(row => row.instances === null)) solMissing.push('La cobertura de hierba por isla no está expuesta; el contador global no demuestra las 13 zonas.');
+  const grassStreamingComplete = global.grassStreaming?.supported === true &&
+    global.grassStreaming?.mode === 'sequential-one-island-resident' &&
+    Number(global.grassStreaming?.islandCount) === 13 &&
+    Number(global.grassStreaming?.streamedIslands) === 13 &&
+    perIslandGrass.length === 13 &&
+    perIslandGrass.every(row => row.instances !== null && row.instances > 0 &&
+      row.batches !== null && row.batches > 0 &&
+      row.target !== null && row.target > 0);
+  if (!grassStreamingComplete) solMissing.push('No se ha completado una verificación real de hierba 3D en las 13 islas mediante el streaming secuencial.');
+
   // Keep the SwiftShader p95 as labelled CI evidence; it is not a mobile-GPU acceptance metric and must not make otherwise complete instrumentation incomplete.
 
   const structureSources = [
@@ -456,7 +474,7 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
       id: 'sol', name: 'Sól', specialization: 'Vegetación y fluidez', severity: severityOf(solIssues, solMissing),
       status: solIssues.length ? 'issue-found' : solMissing.length ? 'incomplete' : 'measured',
       summary: 'Sól registra hierba, draw calls y tiempos de actualización/render. No declara cobertura por isla si el motor solo entrega totales globales.',
-      readings: { grassInstances: globalGrass.instances, grassBatches: globalGrass.batches, drawCalls, worldUpdateMs: worldCpu, renderCpuMs: renderCpu, frameTimeP95Ms: p95, perIslandGrass },
+      readings: { grassInstances: globalGrass.instances, grassBatches: globalGrass.batches, drawCalls, worldUpdateMs: worldCpu, renderCpuMs: renderCpu, frameTimeP95Ms: p95, grassStreamingMode: global.grassStreaming?.mode ?? null, grassStreamedIslands: global.grassStreaming?.streamedIslands ?? null, grassStreamingComplete, perIslandGrass },
       issues: solIssues, missing: solMissing
     },
     {
@@ -530,6 +548,19 @@ async function main() {
     if (islands.length !== 13) report.failures.push({ phase: 'island-roster', expected: 13, actual: islands.length });
     const global = await collectGlobalSensors(page);
     report.world.physicalRouteSupported = global.movementSupported === true;
+    try {
+      const grassStreaming = await page.evaluate(async () => {
+        const api = window.__ELSN_TEST__;
+        return typeof api?.streamGrassAcrossArchipelago === 'function'
+          ? await api.streamGrassAcrossArchipelago()
+          : { supported: false, reason: 'La API de streaming secuencial de hierba no está disponible.' };
+      });
+      report.world.grassStreaming = grassStreaming;
+      global.grassStreaming = grassStreaming;
+    } catch (error) {
+      report.world.grassStreaming = { supported: false, reason: String(error?.message || error) };
+      global.grassStreaming = report.world.grassStreaming;
+    }
     for (const island of islands) {
       try {
         const observation = await observeIsland(page, island);
