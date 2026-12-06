@@ -669,7 +669,16 @@ async function main() {
         return objectUrl;
       };
       const entryObserver = new MutationObserver(() => {
-        if (!audit.entryAt && document.body.classList.contains('game-running')) audit.entryAt = performance.now();
+        if (!audit.entryAt && document.body.classList.contains('game-running')) {
+          // Use the exact same monotonic start timestamp as the runtime's 30 s
+          // fauna deferral. The game adds game-running before its synchronous
+          // first-view setup finishes, so MutationObserver delivery can lag it.
+          const gameStartedAt = window.getGameHealthDebug?.()?.startupTimeline?.gameStartedAt;
+          const gameStartedEpoch = gameStartedAt ? Date.parse(gameStartedAt) : NaN;
+          const gameStartedPerf = gameStartedEpoch - performance.timeOrigin;
+          audit.entryAt = Number.isFinite(gameStartedPerf) && gameStartedPerf > 0
+            ? gameStartedPerf : performance.now();
+        }
       });
       entryObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
       const resourceObserver = new PerformanceObserver(list => {
