@@ -16,11 +16,16 @@ for (const control of ["wbReportExport","wbReportExportFull","wbReportCopy","wbR
   assert.ok(workbench.includes(control), "An existing report or inspection feature was removed: " + control);
 for (const marker of [".wb-diagnosis-needs-attention",".wb-diagnosis-columns",".wb-diagnosis-moment",".wb-diagnosis-extra","@media(max-width:620px)"])
   assert.ok(workbenchCss.includes(marker), "Missing accessible responsive diagnosis styling: " + marker);
+assert.ok(workbench.includes("automatic-post-session-idle") && workbench.includes("worldInspectionCaptureMs") &&
+  workbench.includes("Inspección automática al finalizar") && workbench.includes("Cobertura del inventario"),
+  "The Inspector must surface the automatic world-audit status, capture cost and bounded inventory coverage.");
+assert.ok(!workbench.includes("El informe no realiza un barrido de todas las mallas al terminar la partida."),
+  "The Inspector must not tell users that normal finalization omits the automatic world audit.");
 assert.ok(workbench.includes("Long Animation Frames") && workbench.includes("jsHeapGrowthMBPerMinute"),
   "The Inspector must surface browser long-animation-frame attribution and the JavaScript heap growth trend.");
 assert.ok(workbench.includes("timeoutFallbackSamples") && workbench.includes("healthSnapshotReadP95Ms") && workbench.includes("subsystemSnapshotReadP95Ms"),
   "The Inspector must show timeout-fallback coverage and separate health-snapshot/subsystem read costs.");
-assert.ok(inspectorHtml.includes("unified-workbench.css?v=8") && inspectorHtml.includes("unified-workbench.js?v=13"),
+assert.ok(inspectorHtml.includes("unified-workbench.css?v=8") && inspectorHtml.includes("unified-workbench.js?v=14"),
   "Inspector cache versions must point to the new diagnostic layout.");
 const loadReportStart = workbench.indexOf("  async function loadReport() {");
 const loadReportEnd = workbench.indexOf("\n  async function persistImportedReport", loadReportStart);
