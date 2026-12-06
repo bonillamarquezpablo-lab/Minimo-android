@@ -36,8 +36,19 @@ for(const marker of [
   "for(const offset of turns){",
   "if(!canWildlifeMove(nx,nz,animal.collisionRadius))continue;",
   "selectedHeading=candidateHeading;break;",
-  "animal._wildlifeVelocityX=Math.sin(heading)*speed;animal._wildlifeVelocityZ=Math.cos(heading)*speed;",
+  "const wildlifeTurnCandidates=[0,.24,-.24,.50,-.50,.82,-.82,1.20,-1.20,1.68,-1.68,2.35,-2.35,Math.PI];",
+  "tryLandSegment(root.position.x,root.position.z,nx,nz,animal.collisionRadius)",
+  "const animalSpacingClear=ambientFauna.every(other=>",
+  "const fallback=resolveLandStep(root.position.x,root.position.z,",
+  "animal._wildlifeNextDecisionAt=now+Math.min(decisionInterval,.16);",
+  "if(distanceSquared>(isTouchDevice?13225:27225)&&focusIslandIndex!==animal.homeIslandIndex)",
+  "wildlifeSweptChecks",
+  "wildlifeBlockedDecisions",
+  "animal._wildlifeVelocityX=Math.sin(selectedHeading)*speed;",
+  "animal._wildlifeVelocityZ=Math.cos(selectedHeading)*speed;",
  ]) assert.ok(builder.includes(marker),'Builder is missing animal-integrity requirement: '+marker);
+assert.ok(html.includes("turnTimer:rand(2.5,6),wanderTimer:rand(1.8,3.8),wandering:Math.random()<.72,flee:0"),
+  "Terrestrial animals must enter the island-roaming state promptly rather than begin with a long, mostly stationary idle window.");
 assert.ok(html.includes("animal._wildlifeNextDecisionAt=0;animal._wildlifeLastDecisionAt=elapsed") &&
   html.includes("animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;"),
   "The read-only capture control must start on the next AI tick and clear residual root velocity when restoring the actor.");
@@ -195,9 +206,10 @@ assert.ok(wildlifeGate.includes("id:'initial-coast'")&&wildlifeGate.includes("id
   !wildlifeStartupBarrier.includes("await buildSpatialSelectionOctree()"),
   'The startup gate waits for the active first view only; wildlife and the spatial index remain available for post-entry work.');
 assert.ok(html.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
-  html.includes("elapsedSinceEntry<30000")&&html.includes("averageFps<52")&&
+  html.includes("elapsedSinceEntry<8000")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched",html.indexOf("const scheduleOptionalFauna=()=>{"))).includes("averageFps<52")&&
+  html.includes("setTimeout(start,2200)")&&
   html.includes("await loadWildlifeModels();")&&html.includes("await loadRiggedCoastalGulls();"),
-  'The complete fauna roster remains available and is loaded sequentially after entry when frame pacing is stable.');
+  'The complete fauna roster is loaded sequentially after entry without an FPS gate and cannot be stranded by missing idle callbacks.');
 assert.ok(builder.includes("const softwareSkinningRenderer=/SwiftShader|llvmpipe|software/i.test(graphicsRenderer)") && builder.includes("const forceCpuSkinning=window.__ELSN_FORCE_CPU_SKINNING__===true,forceGpuSkinning=window.__ELSN_FORCE_GPU_SKINNING__===true") && builder.includes("if(forceCpuSkinning&&forceGpuSkinning)throw new Error") && builder.includes("const useCpuSkinning=forceCpuSkinning") && builder.includes("mesh.computeBonesUsingShaders=!useCpuSkinning") && builder.includes("mesh.alwaysSelectAsActiveMesh=true") && builder.includes("skeleton.prepare()"), "GPU skinning is the runtime default on every renderer; CPU skinning is opt-in diagnostics only. Mutually exclusive CPU/GPU overrides exist and skinned meshes avoid stale-bounds frustum culling.");
 assert.ok(builder.includes("const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&softwareSkinningRenderer)") && !builder.includes("const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&(isTouchDevice||softwareSkinningRenderer))"), "Hardware mobile devices must use GPU skinning by default; CPU skinning remains an explicit diagnostic override and a software-renderer fallback only.");
 assert.ok(builder.includes('wildlife_clearance_marker =') && builder.includes('naturalShrubs.some(b=>Math.hypot(x-b.x,z-b.z)<(b.radius||.9)+3.0)') && builder.includes('rocks.some(r=>Math.hypot(x-r.x,z-r.z)<(r.radius||.8)+2.2)'), 'Animal spawn points must not be hidden inside broadleaf shrubs or resource rocks.');

@@ -8,6 +8,7 @@ const validator = fs.readFileSync('scripts/validate_release.py', 'utf8');
 const dialogueRuntime = fs.readFileSync('scripts/npc-dialogue-runtime.js', 'utf8');
 const source = fs.readFileSync('index.html', 'utf8');
 const smoke = fs.readFileSync('scripts/player-startup-smoke.mjs', 'utf8');
+assert.ok(html.includes('samples=Math.max(1,Math.ceil(length/.10))') && html.includes('tryLandMove(x,z,radius,px,pz)'), 'Player movement must use a swept capsule with 10 cm terrain/collision substeps to prevent tunnelling through small obstacles.');
 
 for (const marker of [
   'const isLiveDynamicTexture=texture=>',
@@ -123,7 +124,7 @@ assert.ok(builder.includes('mapDrawMaxMs') && builder.includes('window.__elSinNo
 assert.ok(builder.includes('auditHabitableStructures.discoveryQueue') && builder.includes('evaluateHabitableStructureCached') && builder.includes('habitableAuditLastCacheHits'), 'The structure audit must discover new buildings incrementally and cache unchanged ground proofs.');
 assert.ok(validator.includes('enemyAiRateCapHz:isConstrainedMobile?20:(isTouchDevice?30:60)'), 'Release validation must check the mobile AI budget.');
 assert.ok(validator.includes('reportVersion:\'78\',build:\'{EXPECTED_VERSION}\''), 'Release must carry diagnostic report 77.');
-assert.ok(validator.includes('EXPECTED_VERSION = "0.6.375"'), 'Release validator must target version 0.6.375.');
+assert.ok(validator.includes('EXPECTED_VERSION = "0.6.376"'), 'Release validator must target version 0.6.376.');
 assert.ok(builder.includes("const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&softwareSkinningRenderer)") && builder.includes("skinningMode:useCpuSkinning?'cpu':'gpu'"),
   'Hardware mobile GPUs must use GPU skinning by default; CPU remains explicit diagnostics/software fallback, and the exact path is recorded per animal.');
 assert.ok(builder.includes("forestPlantingStartedAt") && builder.includes("Plantación inicial de bosque") && builder.includes("await yieldStartupFrame()") && builder.includes("tree_push_replacement"),
@@ -161,7 +162,7 @@ assert.ok(builder.includes('isMobilePeakMemorySensitive=!!(isIOSDevice||isTouchD
 assert.ok(builder.includes('civilianWarmupPromise=civilianTotal&&!isMobilePeakMemorySensitive'), 'iOS/Adreno 650 startup must not prefetch a second large NPC GLB concurrently.');
 assert.ok(builder.includes('wildlifeBlobs.delete(kind)') && builder.includes('startupWildlifeCompressedBytes'), 'Wildlife source GLBs must be released after their complete species batch is imported.');
 assert.ok(builder.includes('await playerHumanLoadPromise;') && builder.includes("state:'queued-after-entry'") && builder.includes('scheduleOptionalNpcModels') && builder.includes('npcStartupPromise=startNpcHumanModels();') && builder.includes('let npcStartupPromise=coastalReferenceMode||isMobilePeakMemorySensitive?Promise.resolve(0):startNpcHumanModels();'), 'Mobile startup must require the real protagonist but must not start NPC GLB downloads before the post-entry scheduler.');
-assert.ok(builder.includes('elapsedSinceEntry<30000') && builder.includes('averageFps>=52') && builder.includes('p95<=24') && builder.includes('spatialReady') && builder.includes('faunaReady'), 'The post-entry NPC upgrade must wait for 30 seconds, stable frame pacing and completion of other heavy jobs.');
+assert.ok(builder.includes('elapsedSinceEntry<12000') && builder.includes('elapsedSinceEntry<45000') && builder.includes('faunaReady') && !builder.includes('frameBudgetReady'), 'The post-entry NPC upgrade must follow the short handoff and fauna task, with a hard maximum wait instead of a permanent FPS/spatial gate.');
 assert.ok(builder.includes('prepareAmbientSmokePuffs') && builder.includes("await prepareAmbientSmokePuffs();"), 'Smoke particle meshes and materials must be prepared during loading rather than the first ambient update.');
 assert.ok(builder.includes('habitableAuditAccumulator=0'), 'The periodic structure audit must not force a full repair scan on the first gameplay frame.');
 assert.ok(builder.includes("const initialHabitableAudit=auditHabitableStructures(true)"), 'The initial structure repair must complete while the loading screen is still active.');
@@ -184,11 +185,12 @@ assert.ok(builder.includes('const grassIslandLimitSquared=onShip?4:1.1881;') &&
   html.includes('activeBeachIslandNearestRatioSquared=bestRatioSquared;') &&
   !builder.includes('grass_stream_marker ='),
   'Destination-island grass prewarm must reuse the cached nearest island during a longer ship approach.');
-assert.ok(builder.includes('const centerX=Number.isFinite(focusX)?focusX:island.x,centerZ=Number.isFinite(focusZ)?focusZ:island.z;') &&
-  builder.includes('const radius=Math.min(92,safeLandRadius);') &&
-  builder.includes('const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));') &&
+assert.ok(builder.includes('const centerX=island.x,centerZ=island.z;') &&
+  builder.includes('const radius=safeLandRadius;') &&
+  builder.includes('const areaFraction=1;') &&
+  builder.includes('GRASS_STREAM_RECENTER_DISTANCE=Number.MAX_SAFE_INTEGER;') &&
   builder.includes('await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);'),
-  'Both mobile profiles must keep the original per-area grass density in a 92 m player-centred patch.');
+  'Both mobile profiles must keep original grass density across the entire active island without rebuilding the same island every few metres.');
 const grassReplacementStart=builder.indexOf('grass_recenter_replacement = """');
 const grassReplacementEnd=builder.indexOf('"""',grassReplacementStart+'grass_recenter_replacement = """'.length);
 const grassReplacementBody=grassReplacementStart>=0&&grassReplacementEnd>grassReplacementStart?builder.slice(grassReplacementStart,grassReplacementEnd):'';
