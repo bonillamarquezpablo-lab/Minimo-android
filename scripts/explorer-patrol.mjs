@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { summarizeGrassCoverage } from './grass-coverage-core.mjs';
 
 const BASE_URL = process.env.PATROL_TEST_URL || 'http://127.0.0.1:4175/';
 const OUT = path.resolve('artifacts/explorer-patrol/report.json');
@@ -372,9 +373,21 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
     return { islandIndex: index, name: row.island.name,
       target: finite(entry?.target),
       instances: findMetric(entry, ['instances','grassInstances','clumps','placed']),
+      fillPct: finite(entry?.fillPct),
+      gridPct: finite(entry?.gridPct),
       batches: findMetric(entry, ['batches','grassBatches']),
       activeAtCapture: entry?.active === true };
   });
+  const grassCoverage = summarizeGrassCoverage(perIslandGrass);
+  const measuredPerIslandGrass = grassCoverage.islands;
+  const solNotes = [];
+  if (grassCoverage.state === 'measured-under-target') {
+    solNotes.push('La cuota de colocación del generador no se alcanzó en ' + grassCoverage.underTargetIslandCount +
+      ' de 13 islas (mínimo ' + grassCoverage.minFillPct + '%; total ' + grassCoverage.totalInstances.toLocaleString('es-ES') +
+      ' de ' + grassCoverage.totalTarget.toLocaleString('es-ES') + '). Es un déficit frente a la cuota solicitada, no una prueba automática de defecto visual: aún hay que separar filtros legítimos de terreno/pendiente/obstáculos de una limitación del muestreo.');
+  } else if (grassCoverage.state === 'incomplete-data') {
+    solMissing.push('No se pudieron medir objetivo y matas colocadas para las 13 islas.');
+  }
   const grassStreamingComplete = global.grassStreaming?.supported === true &&
     global.grassStreaming?.mode === 'sequential-one-island-resident' &&
     Number(global.grassStreaming?.islandCount) === 13 &&
@@ -471,11 +484,14 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
       issues: eiraIssues, missing: eiraMissing, notes: eiraNotes
     },
     {
-      id: 'sol', name: 'Sól', specialization: 'Vegetación y fluidez', severity: severityOf(solIssues, solMissing),
-      status: solIssues.length ? 'issue-found' : solMissing.length ? 'incomplete' : 'measured',
-      summary: 'Sól registra hierba, draw calls y tiempos de actualización/render. No declara cobertura por isla si el motor solo entrega totales globales.',
-      readings: { grassInstances: globalGrass.instances, grassBatches: globalGrass.batches, drawCalls, worldUpdateMs: worldCpu, renderCpuMs: renderCpu, frameTimeP95Ms: p95, grassStreamingMode: global.grassStreaming?.mode ?? null, grassStreamedIslands: global.grassStreaming?.streamedIslands ?? null, grassStreamingComplete, perIslandGrass },
-      issues: solIssues, missing: solMissing
+      id: 'sol', name: 'Sól', specialization: 'Vegetación y fluidez',
+      severity: grassCoverage.state === 'measured-under-target' ? 'warning' : severityOf(solIssues, solMissing),
+      status: grassCoverage.state === 'measured-under-target' ? 'measured-target-review' : solIssues.length ? 'issue-found' : solMissing.length ? 'incomplete' : 'measured',
+      summary: grassCoverage.state === 'measured-under-target'
+        ? 'Sól ha medido el objetivo y la cantidad realmente colocada en cada isla. Hay cuotas parciales que requieren revisar sus causas; todavía no se declaran un defecto visual.'
+        : 'Sól registra vegetación por isla, draw calls y tiempos de actualización/render.',
+      readings: { grassInstances: globalGrass.instances, grassBatches: globalGrass.batches, drawCalls, worldUpdateMs: worldCpu, renderCpuMs: renderCpu, frameTimeP95Ms: p95, grassStreamingMode: global.grassStreaming?.mode ?? null, grassStreamedIslands: global.grassStreaming?.streamedIslands ?? null, grassStreamingComplete, grassTargetFillPct: grassCoverage.aggregateFillPct, grassUnderTargetIslands: grassCoverage.underTargetIslandCount, grassTargetShortfall: grassCoverage.totalShortfall, grassCoverageStatus: grassCoverage.state, perIslandGrass: measuredPerIslandGrass },
+      issues: solIssues, missing: solMissing, notes: solNotes
     },
     {
       id: 'ulf', name: 'Ulf', specialization: 'Física y cimentación', severity: severityOf(ulfIssues, ulfMissing),
