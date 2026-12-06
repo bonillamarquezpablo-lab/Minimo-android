@@ -1813,6 +1813,10 @@ async function main() {
     assert.ok(savedSessionReport.finalWorldInspection.meshes &&
       Number.isFinite(savedSessionReport.finalWorldInspection.meshes.count),
       'El informe no contiene el inventario real de mallas capturado al finalizar.');
+    await fs.promises.writeFile(
+      path.join(OUT, 'session-report-after-normal-close.json'),
+      JSON.stringify(savedSessionReport, null, 2)
+    );
     manifest.sessionReportAcceptance = {
       sessionId: savedSessionReport.sessionId,
       gameBuild: savedSessionReport.gameBuild,
