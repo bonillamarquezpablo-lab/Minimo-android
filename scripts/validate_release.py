@@ -856,6 +856,8 @@ def main() -> None:
         "elapsedUpdateLastMs:Number(beachUpdateLastMs.toFixed(3))",
         "elapsedUpdateP95Ms:beachElapsedP95",
         "beachWorkProgress:{active:!!beachWorkLayer",
+        "renderedGround=insideTerrain&&terrain&&typeof terrain.getHeightAtCoordinates==='function'?terrain.getHeightAtCoordinates(x,z):NaN",
+        "beachGroundRenderedSamples,beachGroundAnalyticSamples",
         "vertexCursor:beachWorkVertexCursor",
         "renderDiagnostics:beachRenderDiagnostics",
         "materialReady,effectReady,compilationError",
