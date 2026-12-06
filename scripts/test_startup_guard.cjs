@@ -172,7 +172,7 @@ assert.ok(builder.includes('audio_gate_start = " startupAudioPreload.then(result
   !builder.includes("audio_wait_start = ("),
   'La precarga de efectos y música debe permanecer observable en segundo plano y no bloquear la barrera inicial.');
 assert.ok(html.includes("function loadWildlifeModels()")&&html.includes("function loadRiggedCoastalGulls()")&&
-  html.includes("ready-after-entry")&&html.includes("elapsedSinceEntry<30000")&&html.includes("averageFps<52"),
+  html.includes("ready-after-entry")&&html.includes("elapsedSinceEntry<12000")&&!html.includes("averageFps<52"),
   'La fauna completa se conserva, pero comienza tras el primer periodo de juego estable.');
 assert.match(html,/No se pudo identificar un roster obligatorio de guardianes y aldeanos/);
 assert.doesNotMatch(html,/cached=await readVikingFromBrowser\(\)/,'El GLB oficial del protagonista no debe duplicarse en IndexedDB.');
