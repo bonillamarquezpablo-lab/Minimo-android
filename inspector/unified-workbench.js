@@ -445,6 +445,8 @@
     const textures = world.textures || {};
     const buried = finite(terrain.fullyBuriedCount) ?? 0;
     const penetrating = finite(terrain.penetratingCount) ?? 0;
+    const intentionalEmbedded = finite(terrain.intentionalEmbeddedCount) ?? 0;
+    const excludedOffscreenReferences = finite(terrain.excludedOffscreenReferenceCount) ?? 0;
     const invalidTransforms = finite(meshes.invalidTransformCount) ?? 0;
     const invalidColliders = finite(collisions.invalidPositionCount) ?? 0;
     const unsafeVisible = finite(structures.visibleInvalidAfterRepair) ?? finite(structures.unsafeVisibleBeforeRepair);
@@ -468,6 +470,8 @@
       ["Auditoría del terreno",terrainStatus],
       ["Objetos enterrados",fmt(buried,0)],
       ["Objetos que penetran el terreno",fmt(penetrating,0)],
+      ["Vegetación y rocas asentadas intencionadamente",fmt(intentionalEmbedded,0)],
+      ["Plantillas fuera del mundo excluidas",fmt(excludedOffscreenReferences,0)],
       ["Transformaciones inválidas",fmt(invalidTransforms,0)],
       ["Colisionadores con posición inválida",fmt(invalidColliders,0)],
       ["Estructuras inseguras visibles",fmt(unsafeVisible,0)],
@@ -480,6 +484,8 @@
     const caveats = [];
     if (meshPartial) caveats.push("El inventario de mallas es parcial o está truncado; sus recuentos no representan toda la escena.");
     if (terrain.complete === false) caveats.push("La auditoría de objetos del terreno no se completó.");
+    if (intentionalEmbedded > 0) caveats.push("Los asentamientos naturales se muestran por separado y no se cuentan como defectos de cimentación.");
+    if (excludedOffscreenReferences > 0) caveats.push("Se excluyeron referencias de geometría aparcadas muy por debajo del mundo jugable; no son objetos enterrados visibles.");
     if (actorTruncated > 0) caveats.push("El límite de actores dejó "+actorTruncated+" entradas fuera del detalle.");
     if (!caveats.length) caveats.push("Lectura de solo inspección: no mueve, oculta ni elimina objetos.");
     host.innerHTML='<div class="wb-card-eyebrow">EVIDENCIA DEL MUNDO 3D · '+esc(world.source||"Babylon.js")+'</div><h3>Geometría, físicas y objetos</h3>'+
