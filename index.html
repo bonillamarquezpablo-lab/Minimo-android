@@ -7866,8 +7866,10 @@ if(realPlayerArmDebugEnabled){
   }finally{URL.revokeObjectURL(objectUrl);}
  }
  async function resolveVikingAssetUrls(){
-  // El GLB validado del protagonista forma parte del paquete local y del Service Worker.
-  lastVikingStage='paquete local';
+  // El GLB del protagonista ya está empaquetado en el mismo origen. Consultar la ficha
+  // externa de Grab3D añade peticiones CORS que fallan en navegador y bloquean el smoke
+  // aunque el recurso local exista. Priorizar el asset versionado y cacheable del juego.
+  lastVikingStage='recurso local versionado del Vikingo';
   return [VIKING_GLB_URL];
  }
  async function importHumanVikingFromUrl(){
