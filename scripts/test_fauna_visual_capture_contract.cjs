@@ -194,6 +194,14 @@ assert.ok(game.includes('setWalking(actorId,enabled)') &&
   game.includes('const radii=[4,7,10,14,18,22,26,30,34,38,42]') &&
   game.includes('animal.wandering=true;animal.wanderTimer=120;animal.turnTimer=120'),
   'The test-only wildlife control must choose a genuinely collision-free 2.1 m walking corridor, relocating only the isolated capture actor when its spawn is enclosed.');
+const naturalMotionStart=capture.indexOf('const autonomousMotionBaseline=await evaluateWithTimeout');
+const forcedMotionStart=capture.indexOf('const wildlifeMotionBaseline=await evaluateWithTimeout');
+assert.ok(naturalMotionStart>=0&&forcedMotionStart>naturalMotionStart&&
+  capture.includes('normal autonomous wildlife baseline')&&
+  capture.includes('normal-gameplay-wildlife-ai-stalled')&&
+  capture.includes('minimumPathDistanceMeters:.75')&&
+  capture.includes('const autonomousMotionSamples=[]'),
+  'Release acceptance must observe normal autonomous wildlife roaming before the separate test-only forced walking corridor.');
 assert.ok(capture.includes('const wildlifeMotionBaseline=await evaluateWithTimeout') &&
   capture.includes('const WILDLIFE_MOTION_OBSERVATION_MS = 45000') &&
   capture.includes('await page.waitForTimeout(WILDLIFE_MOTION_OBSERVATION_MS)') &&
