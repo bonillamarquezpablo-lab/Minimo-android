@@ -2569,11 +2569,20 @@ function updateWildlife(dt){
     if(animal.captureWalkTest===true){
      // Deterministic, collision-checked walk corridor used only by the read-only ?test=1 capture.
      // It uses the same world update, per-frame root integration and real Walk AnimationGroup as gameplay.
-     const heading=Number(animal.heading)||0,speed=WILDLIFE_MODEL_DEFS[animal.kind].walkSpeed;
+     let heading=Number(animal.heading)||0;const speed=WILDLIFE_MODEL_DEFS[animal.kind].walkSpeed;
      playWildlifeAnimation(animal,'walk');
-     const nx=root.position.x+Math.sin(heading)*speed*frameDt,nz=root.position.z+Math.cos(heading)*speed*frameDt;
-     wildlifeGroundChecks++;const captureGroundSafe=isSafeIslandGroundPoint(homeIsland,nx,nz,Infinity,1.05,.52);let captureCollisionSafe=false;if(captureGroundSafe){wildlifeCollisionChecks++;captureCollisionSafe=canWildlifeMove(nx,nz,animal.collisionRadius);}
-     if(captureGroundSafe&&captureCollisionSafe){
+     const step=Math.max(.0005,speed*frameDt),turns=[0,.22,-.22,.44,-.44,.70,-.70,1.0,-1.0,1.42,-1.42,Math.PI];
+     let selectedHeading=null;
+     for(const offset of turns){
+      const candidateHeading=heading+offset,nx=root.position.x+Math.sin(candidateHeading)*step,nz=root.position.z+Math.cos(candidateHeading)*step;
+      wildlifeGroundChecks++;
+      if(!isSafeIslandGroundPoint(homeIsland,nx,nz,Infinity,1.05,.52))continue;
+      wildlifeCollisionChecks++;
+      if(!canWildlifeMove(nx,nz,animal.collisionRadius))continue;
+      selectedHeading=candidateHeading;break;
+     }
+     if(selectedHeading!==null){
+      heading=selectedHeading;animal.heading=heading;
       animal._wildlifeVelocityX=Math.sin(heading)*speed;animal._wildlifeVelocityZ=Math.cos(heading)*speed;
      }else{
       animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;
