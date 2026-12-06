@@ -40,7 +40,7 @@ export function summarizeGrassCoverage(rows, expectedIslands = 13) {
   const totalInstances = measured.reduce((sum, row) => sum + row.instances, 0);
   const underTarget = measured.filter(row => row.shortfall > 0);
   const rejectionTotals = Object.create(null);
-  for (const row of measured) {
+  for (const row of underTarget) {
     for (const [reason, count] of Object.entries(row.placementDiagnostics?.rejectionCounts || {})) {
       rejectionTotals[reason] = (rejectionTotals[reason] || 0) + count;
     }
