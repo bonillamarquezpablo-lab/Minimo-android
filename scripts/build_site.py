@@ -1395,17 +1395,6 @@ def main() -> None:
         raise SystemExit("No se encontró el escaneo único de islas de hierba antes de aplicar sus transformaciones.")
     html = html.replace(grass_current_island_marker, grass_current_island_replacement, 1)
 
-    grass_update_recenter_marker = """  const sameIsland=currentIsland===grassStreamActiveIslandIndex;
-  if(!sameIsland&&!grassStreamPromise){
-   grassStreamPromise=streamActiveIslandGrass(currentIsland,focus.x,focus.z).catch(error=>{console.error('No se pudo cargar la hierba cercana de la isla activa:',error);}).finally(()=>{grassStreamPromise=null;});"""
-    grass_update_recenter_replacement = """  const sameIsland=currentIsland===grassStreamActiveIslandIndex;
-  const centerDistance=Math.hypot(focus.x-grassStreamCenterX,focus.z-grassStreamCenterZ);
-  const needsRecenter=sameIsland&&centerDistance>=GRASS_STREAM_RECENTER_DISTANCE;
-  if((!sameIsland||needsRecenter)&&!grassStreamPromise){
-   grassStreamPromise=streamActiveIslandGrass(currentIsland,focus.x,focus.z,needsRecenter).catch(error=>{console.error('No se pudo cargar la hierba cercana de la isla activa:',error);}).finally(()=>{grassStreamPromise=null;});"""
-    if html.count(grass_update_recenter_marker) != 1:
-        raise SystemExit("No se encontró el disparador único de cambio de isla para el recentrado de hierba.")
-    html=html.replace(grass_update_recenter_marker,grass_update_recenter_replacement,1)
 
     initial_grass_marker = """ // La hierba existe únicamente en Calidad y solo en un radio local alrededor del jugador.
  // Rendimiento no crea geometría, buffers ni materiales de hierba.
