@@ -175,6 +175,14 @@ assert.ok(gameHtml.includes("rejectedGround,rejectedOccupiedCell,rejectedSpacing
   gameHtml.includes("const spacingReferenceCellSize=(radius*2)/Math.ceil(Math.sqrt(want*1.60));") &&
   gameHtml.includes("const minSpacing=spacingReferenceCellSize*.24,minSpacingSq=minSpacing*minSpacing;") &&
   gameHtml.includes("candidateGridFactor,candidateGridSide:gridSide,candidateCellSize:Number(cellSize.toFixed(3)),minSpacingMeters:Number(minSpacing.toFixed(3))") &&
+  gameHtml.includes("candidateGridFactor:Number.isFinite(stat?.candidateGridFactor)?stat.candidateGridFactor:null") &&
+  gameHtml.includes("candidateGridSide:Number.isFinite(stat?.candidateGridSide)?stat.candidateGridSide:null") &&
+  gameHtml.includes("candidateCellSize:Number.isFinite(stat?.candidateCellSize)?stat.candidateCellSize:null") &&
+  gameHtml.includes("minSpacingMeters:Number.isFinite(stat?.minSpacingMeters)?stat.minSpacingMeters:null") &&
+  patrol.includes("candidateGridFactor:finite(entry?.candidateGridFactor)") &&
+  patrol.includes("candidateGridSide:finite(entry?.candidateGridSide)") &&
+  patrol.includes("candidateCellSize:finite(entry?.candidateCellSize)") &&
+  patrol.includes("minSpacingMeters:finite(entry?.minSpacingMeters)") &&
   gameHtml.includes("samplingRadius:Number(radius.toFixed(2))") &&
   gameHtml.includes("attemptsUsed:tries") &&
   gameHtml.includes("attemptLimit:Number.isFinite(stat?.attemptLimit)?stat.attemptLimit:null"),
