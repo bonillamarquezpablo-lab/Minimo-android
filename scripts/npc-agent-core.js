@@ -274,12 +274,15 @@
     const meshes = world && world.meshes || {};
     const collisions = world && world.collisions || {};
     const structures = world && world.structureAudit || {};
-    const buried = finiteMetric(terrain.fullyBuriedCount) || 0;
-    const penetrating = finiteMetric(terrain.penetratingCount) || 0;
-    const invalidTransforms = finiteMetric(meshes.invalidTransformCount) || 0;
-    const invalidColliders = finiteMetric(collisions.invalidPositionCount) || 0;
-    const unsafeStructures = finiteMetric(structures.visibleInvalidAfterRepair) ?? finiteMetric(structures.unsafeVisibleBeforeRepair) ?? 0;
-    const untrackedRoots = finiteMetric(structures.untrackedRootCount) || 0;
+    // Missing counters are unknown, never zero. A clean verdict requires an explicit,
+    // complete inventory for every domain that Ulf is expected to inspect.
+    const buried = finiteMetric(terrain.fullyBuriedCount);
+    const penetrating = finiteMetric(terrain.penetratingCount);
+    const invalidTransforms = finiteMetric(meshes.invalidTransformCount);
+    const invalidColliders = finiteMetric(collisions.invalidPositionCount);
+    const unsafeStructures = finiteMetric(structures.visibleInvalidAfterRepair) ??
+      finiteMetric(structures.unsafeVisibleBeforeRepair);
+    const untrackedRoots = finiteMetric(structures.untrackedRootCount);
     const physicalFindings = [];
     const terrainItems = Array.isArray(terrain.items) ? terrain.items : [];
     const positionText = position => {
@@ -288,7 +291,7 @@
         .map(key => key.toUpperCase() + " " + Number(position[key]).toFixed(2));
       return parts.length ? parts.join(" · ") : "";
     };
-    if (buried + penetrating > 0) {
+    if ((buried !== null && buried > 0) || (penetrating !== null && penetrating > 0)) {
       const details = terrainItems.filter(item => item && ["fully-buried", "penetrates-terrain"].includes(item.status)).slice(0, 8)
         .map(item => {
           const location = positionText(item.worldPosition);
@@ -298,20 +301,50 @@
             (location ? " · " + location : "") + island;
         });
       physicalFindings.push(findings("Objetos dentro del terreno",
-        buried + " objetos aparecen enterrados y " + penetrating + " atraviesan el terreno." +
+        (buried === null ? "Recuento de enterrados sin medir" : buried + " objetos enterrados") + " y " +
+        (penetrating === null ? "recuento de penetraciones sin medir" : penetrating + " objetos que atraviesan el terreno") + "." +
         (details.length ? " Ejemplos: " + details.join("; ") : ""), "critical",
         { locations: details }));
     }
-    if (invalidTransforms > 0) physicalFindings.push(findings("Objetos con posiciones o giros incorrectos",
+    if (invalidTransforms !== null && invalidTransforms > 0) physicalFindings.push(findings("Objetos con posiciones o giros incorrectos",
       "La inspección ha encontrado " + invalidTransforms + " transformaciones que necesitan revisión.", "warning"));
-    if (invalidColliders > 0) physicalFindings.push(findings("Colisiones con datos inválidos",
+    if (invalidColliders !== null && invalidColliders > 0) physicalFindings.push(findings("Colisiones con datos inválidos",
       "Hay " + invalidColliders + " colisionadores cuya posición no se ha podido validar.", "warning"));
-    if (unsafeStructures > 0) physicalFindings.push(findings("Estructuras que aún necesitan revisión",
+    if (unsafeStructures !== null && unsafeStructures > 0) physicalFindings.push(findings("Estructuras que aún necesitan revisión",
       "La última auditoría registra " + unsafeStructures + " estructuras visibles con problemas después de la comprobación.", "critical"));
-    if (untrackedRoots > 0) physicalFindings.push(findings("Estructuras fuera del registro",
+    if (untrackedRoots !== null && untrackedRoots > 0) physicalFindings.push(findings("Estructuras fuera del registro",
       "Se han encontrado " + untrackedRoots + " estructuras que no figuran en el registro habitual.", "warning"));
-    const worldComplete = !!world && !world.error &&
-      terrain.complete === true && (!world.dataQuality || world.dataQuality.fullMeshInventory !== false);
+
+    const dataQuality = world && world.dataQuality && typeof world.dataQuality === "object" ? world.dataQuality : {};
+    const worldEvidenceGaps = [];
+    if (!world) {
+      worldEvidenceGaps.push("No se capturó el inventario final del mundo.");
+    } else if (world.error) {
+      worldEvidenceGaps.push("Falló la captura del mundo: " + boundedText(world.error, 180));
+    } else {
+      const requireTrue = (condition, label) => { if (condition !== true) worldEvidenceGaps.push(label); };
+      const requireMetric = (value, label) => { if (finiteMetric(value) === null) worldEvidenceGaps.push(label); };
+      requireTrue(dataQuality.sceneAvailable, "Escena de Babylon.js disponible");
+      requireTrue(dataQuality.islandRegistryComplete, "Registro completo de las 13 islas");
+      requireTrue(dataQuality.fullMeshInventory && meshes.included === true, "Inventario completo de mallas");
+      requireTrue(dataQuality.structureAuditAvailable && !!world.structureAudit, "Auditoría de estructuras disponible");
+      requireTrue(dataQuality.textureReadinessComplete, "Estado de carga de todas las texturas");
+      requireTrue(dataQuality.colliderInventoryComplete, "Inventario completo de colisionadores");
+      requireTrue(dataQuality.terrainSamplesAvailable, "Muestras de altura de terreno en todas las islas");
+      requireTrue(world.islands && world.islands.complete, "Confirmación de las 13 islas");
+      requireTrue(terrain.complete, "Auditoría completa de objetos sobre el terreno");
+      requireMetric(terrain.fullyBuriedCount, "Recuento de objetos enterrados");
+      requireMetric(terrain.penetratingCount, "Recuento de objetos que atraviesan el terreno");
+      requireMetric(meshes.invalidTransformCount, "Recuento de transformaciones inválidas");
+      requireMetric(collisions.invalidPositionCount, "Recuento de colisionadores inválidos");
+      requireMetric(structures.visibleInvalidAfterRepair ?? structures.unsafeVisibleBeforeRepair, "Resultado de seguridad estructural");
+      requireMetric(structures.untrackedRootCount, "Recuento de raíces estructurales sin registro");
+      requireMetric(world.textures && world.textures.count, "Recuento de texturas");
+      requireMetric(world.textures && world.textures.pendingCount, "Recuento de texturas pendientes");
+      requireMetric(world.textures && world.textures.unknownReadinessCount, "Recuento de texturas sin estado confirmado");
+    }
+    const uniqueWorldEvidenceGaps = Array.from(new Set(worldEvidenceGaps));
+    const worldComplete = !!world && !world.error && uniqueWorldEvidenceGaps.length === 0;
     const worldStatus = physicalFindings.length ? "necesita-revision" :
       worldComplete ? "sin-incidencia-observada" : "sin-datos-suficientes";
     specialists.push({
@@ -322,8 +355,8 @@
         : physicalFindings.length
           ? "Ulf ha encontrado elementos concretos que necesitan revisión. Se conservan sus nombres y coordenadas cuando están disponibles."
           : worldComplete
-            ? "La inspección completa no ha detectado los problemas incluidos en esta comprobación. Esto no descarta defectos que el análisis no mida."
-            : "La inspección no muestra incidencias en los datos disponibles, pero está incompleta y no permite dar el mundo por revisado.",
+            ? "La inspección completa de terreno, mallas, colisiones y estructuras no ha detectado los problemas incluidos en esta comprobación. Esto no descarta defectos que el análisis no mida."
+            : "Ulf no puede certificar el mundo como revisado: faltan evidencias obligatorias (" + uniqueWorldEvidenceGaps.join("; ") + ").",
       confidence: worldComplete ? 0.85 : null,
       findings: physicalFindings,
       observations: byRole("terrain-structures").slice(0, 8).map(event => ({
@@ -333,9 +366,19 @@
       })),
       evidence: {
         worldCaptured: !!world && !world.error,
+        worldComplete,
+        missingRequirements: uniqueWorldEvidenceGaps,
         terrainComplete: terrain.complete === true,
         fullyBuried: buried, penetrating, invalidTransforms, invalidColliders,
         unsafeStructures, untrackedRoots,
+        inventoryCoverage: {
+          islandsComplete: dataQuality.islandRegistryComplete === true,
+          meshesComplete: dataQuality.fullMeshInventory === true && meshes.included === true,
+          structuresComplete: dataQuality.structureAuditAvailable === true && !!world?.structureAudit,
+          texturesComplete: dataQuality.textureReadinessComplete === true,
+          collidersComplete: dataQuality.colliderInventoryComplete === true,
+          terrainSamplesComplete: dataQuality.terrainSamplesAvailable === true
+        },
         sampleLocations: terrainItems.slice(0, 8).map(item => ({
           name: boundedText(item && (item.name || item.id), 100),
           status: item && item.status || null,
@@ -349,25 +392,28 @@
     const textureCount = finiteMetric(textures.count);
     const pendingTextures = finiteMetric(textures.pendingCount);
     const unknownTextures = finiteMetric(textures.unknownReadinessCount);
+    const textureReadinessComplete = !!(dataQuality.textureReadinessComplete === true &&
+      textureCount !== null && pendingTextures !== null && unknownTextures !== null);
     const shadowValues = samples.map(sample => finiteMetric(sample && sample.subsystems && sample.subsystems.activeWorldShadowCasters)).filter(value => value !== null);
     const materialFindings = [];
     if (pendingTextures !== null && pendingTextures > 0) materialFindings.push(findings("Texturas pendientes de cargar",
       "La inspección final registra " + pendingTextures + " texturas pendientes.", "warning"));
     if (unknownTextures !== null && unknownTextures > 0) materialFindings.push(findings("Texturas sin estado confirmado",
       "No se pudo confirmar la carga de " + unknownTextures + " texturas.", "info"));
-    const materialStatus = materialFindings.some(item => item.severity === "warning") ? "necesita-revision" :
-      textureCount !== null ? "evidencia-recogida" : "sin-datos-suficientes";
+    const materialStatus = (pendingTextures !== null && pendingTextures > 0) || (unknownTextures !== null && unknownTextures > 0)
+      ? "necesita-revision"
+      : textureReadinessComplete ? "evidencia-recogida" : "sin-datos-suficientes";
     specialists.push({
       id: "tyr", name: "Týr", roleId: "materials-lighting",
       status: materialStatus,
-      summary: textureCount === null
-        ? "No hay un inventario de texturas disponible. Tampoco se han guardado capturas visuales comparables para valorar materiales e iluminación."
+      summary: !textureReadinessComplete
+        ? "El inventario de texturas o su estado de carga está incompleto. No se puede aprobar la disponibilidad de materiales ni valorar su aspecto visual."
         : materialFindings.length
           ? "Týr ha detectado texturas cuyo estado necesita comprobarse. Los datos no permiten juzgar por sí solos el aspecto visual."
-          : "La inspección registró " + textureCount + " texturas y no señaló cargas pendientes. La calidad de materiales, luces y sombras todavía requiere una comparación visual.",
+          : "Týr ha confirmado el inventario y la disponibilidad técnica de las texturas. La calidad visual de materiales, luces y sombras todavía requiere capturas comparables.",
       confidence: null,
       findings: materialFindings.length ? materialFindings :
-        textureCount !== null ? [findings("Estado de las texturas", "Inventario disponible: " + textureCount + " texturas; lecturas de sombras durante la partida: " + (shadowValues.length ? Math.max(...shadowValues) : "sin medir") + ". No equivale a una aprobación visual.", "info")] : [],
+        textureReadinessComplete ? [findings("Estado de las texturas", "Inventario disponible: " + textureCount + " texturas; lecturas de sombras durante la partida: " + (shadowValues.length ? Math.max(...shadowValues) : "sin medir") + ". No equivale a una aprobación visual.", "info")] : [],
       observations: byRole("materials-lighting").slice(0, 8).map(event => ({
         source: event.source, summary: boundedText(event.summary, 500),
         status: event.status, confidence: finiteMetric(event.confidence), createdAt: event.createdAt,
@@ -375,6 +421,7 @@
       })),
       evidence: {
         textureCount, pendingTextures, unknownTextures,
+        textureReadinessComplete,
         maximumShadowCasters: shadowValues.length ? Math.max(...shadowValues) : null,
         visualComparisonAvailable: false
       }
