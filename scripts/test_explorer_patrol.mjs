@@ -159,6 +159,18 @@ assert.ok(gameHtml.includes("streamGrassAcrossArchipelago:async()=>") &&
   gameHtml.includes("const previousIslandIndex=grassStreamActiveIslandIndex") &&
   gameHtml.includes("await streamActiveIslandGrass(previousIslandIndex,previousIsland.x,previousIsland.z)"),
   "The patrol must verify all island grass by bounded sequential streaming and restore the previously active island without claiming simultaneous residency.");
+assert.ok(gameHtml.includes("async function streamActiveIslandGrass(index,focusX,focusZ,force=false)") &&
+  gameHtml.includes("await streamActiveIslandGrass(islandIndex,island.x,island.z,true)") &&
+  gameHtml.includes("initialIslandStats=grassDebugIslandStats.map(item=>({...item}))"),
+  "The patrol must rebuild even the currently active island and compare startup density against a clean staged build.");
+assert.ok(gameHtml.includes("rejectedGround,rejectedOccupiedCell,rejectedSpacing,rejectedBlocked") &&
+  gameHtml.includes("attemptsExhausted:tries>=want*8&&placed<want") &&
+  gameHtml.includes("initialFillPct"),
+  "Grass telemetry must expose target fill, placement rejection reasons, exhausted attempts and startup-vs-rebuild deltas.");
+assert.ok(patrol.includes("row.fillPct >= 95") &&
+  patrol.includes("Densidad de hierba por debajo del objetivo") &&
+  patrol.includes("underfilledGrassIslands"),
+  "A completed streaming pass must not be reported as healthy when real island grass coverage misses its target.");
 assert.ok(gameHtml.includes("groundDynamics:GroundDynamics.counts()") &&
   gameHtml.includes("getMaxShoreStepMetrics()") &&
   gameHtml.includes("grassByIsland:land.map") &&
