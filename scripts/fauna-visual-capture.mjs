@@ -542,10 +542,22 @@ async function main() {
           const position=root.getAbsolutePosition?.()||root.position;
           const meshes=root.getChildMeshes?.(false)||[];
           const mesh=meshes.find(item=>item&&!item.isDisposed?.()&&item.isVisible!==false&&item.isEnabled?.()!==false)||null;
-          let visual=null;
-          if(mesh){try{mesh.computeWorldMatrix(true);const p=mesh.getAbsolutePosition?.();if(p)visual={x:p.x,y:p.y,z:p.z};}catch(_){}}
+          let visual=null,visualBounds=null;
+          if(mesh){
+            try{
+              mesh.computeWorldMatrix(true);
+              // Mesh pivots can sit at a fixed bind-pose origin. Measure the rendered
+              // geometry's world AABB centre so actor translation is tested, not pivot offset.
+              const box=mesh.getBoundingInfo?.()?.boundingBox;
+              const minimum=box?.minimumWorld||null,maximum=box?.maximumWorld||null;
+              if(minimum&&maximum&&[minimum.x,minimum.y,minimum.z,maximum.x,maximum.y,maximum.z].every(Number.isFinite)){
+                visual={x:(minimum.x+maximum.x)*.5,y:(minimum.y+maximum.y)*.5,z:(minimum.z+maximum.z)*.5};
+                visualBounds={min:{x:minimum.x,y:minimum.y,z:minimum.z},max:{x:maximum.x,y:maximum.y,z:maximum.z}};
+              }
+            }catch(_){}
+          }
           const flight=window.__ELSN_GULL_FLIGHT_RENDER__||null;
-          return {id:String(root.name),root:{x:position.x,y:position.y,z:position.z},visual,
+          return {id:String(root.name),root:{x:position.x,y:position.y,z:position.z},visual,visualBounds,
             flightFrameTicks:Number(flight?.frameTicks)||0,flightUpdatedBirds:Number(flight?.updatedBirds)||0,
             flightUpdateErrors:Number(flight?.updateErrors)||0,flightObserverTicks:Number(flight?.observerTicks)||0,
             flightRenderLoopTicks:Number(flight?.renderLoopTicks)||0,flightRenderLoopFallbackTicks:Number(flight?.renderLoopFallbackTicks)||0,
