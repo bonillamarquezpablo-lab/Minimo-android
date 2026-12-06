@@ -3136,7 +3136,11 @@ function updateWildlife(dt){
         raise SystemExit("La caché costera debe preservar las 13 islas y actualizar solo la rompiente activa.")
     if "await Promise.all(kinds.map(async kind=>" in html or "for(let kindIndex=0;kindIndex<kinds.length;kindIndex++)" not in html:
         raise SystemExit("La descarga de modelos de fauna debe ejecutarse en serie.")
-    if "audioRequiredForEntry:false" not in startup_gate_code or "await buildSpatialSelectionOctree()" in startup_gate_code or "await scene.whenReadyAsync()" in startup_gate_code or "await loadWildlifeModels()" in startup_gate_code or "await loadRiggedCoastalGulls()" in startup_gate_code or "await startupAudioPreload" in startup_gate_code or "await startupMusicPreload" in startup_gate_code or "grassStreamingReady!==true" not in startup_gate_code or "grassCoverageIslandCount!==13" not in startup_gate_code or "npcRoster.deferred===true" not in startup_gate_code:
+    # Only the pre-handoff section is blocking. The same injected startup script also
+    # contains the post-entry schedulers, where the deferred octree/fauna work is awaited
+    # after FPS headroom is available.
+    startup_gate_barrier_code = startup_gate_code.split("window.__ELSN_STARTUP_RESOURCE_GATE__=", 1)[0]
+    if "audioRequiredForEntry:false" not in startup_gate_code or "await buildSpatialSelectionOctree()" in startup_gate_barrier_code or "await scene.whenReadyAsync()" in startup_gate_barrier_code or "await loadWildlifeModels()" in startup_gate_barrier_code or "await loadRiggedCoastalGulls()" in startup_gate_barrier_code or "await startupAudioPreload" in startup_gate_barrier_code or "await startupMusicPreload" in startup_gate_barrier_code or "grassStreamingReady!==true" not in startup_gate_code or "grassCoverageIslandCount!==13" not in startup_gate_code or "npcRoster.deferred===true" not in startup_gate_code:
         raise SystemExit("La barrera inicial debe exigir solo el primer entorno jugable; fauna, audio, octree y costas restantes no pueden bloquear la entrada.")
     if "await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);" not in html or "GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;" not in html or "qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)" not in html:
         raise SystemExit("La hierba debe iniciar alrededor del jugador y poder transmitirse a las 13 islas con recentrado acotado.")
