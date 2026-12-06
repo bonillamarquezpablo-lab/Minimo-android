@@ -10263,7 +10263,7 @@ function createRealWeapon(type='axe'){
  async function streamActiveIslandGrass(index,focusX,focusZ,force=false){
   if(isPerformanceMode)return;
   const sameIsland=index===grassStreamActiveIslandIndex;
-  if(sameIsland&&!force){grassSameIslandSkipCount++;return;}
+  if(sameIsland){if(!force){grassSameIslandSkipCount++;return;}}
   const validIsland=Number.isInteger(index)&&index>=0&&index<land.length;
   if(!validIsland){
    const retiredGrassBatches=qualityGrassLodBatches.splice(0,qualityGrassLodBatches.length);
