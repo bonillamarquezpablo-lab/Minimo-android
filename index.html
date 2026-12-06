@@ -8986,7 +8986,7 @@ function createRealWeapon(type='axe'){
     if(!animal||!animal.root)return false;
     if(enabled!==true){animal.captureWalkTest=false;animal.wandering=false;animal.wanderTimer=0;animal.turnTimer=0;animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;return true;}
     const home=land[animal.homeIslandIndex];if(!home)return false;
-    const clearance=Math.max(.65,Number(animal.collisionRadius)||.8),probeDistances=[.35,.70,1.05,1.40,1.75,2.10];
+    const clearance=Math.max(.65,Number(animal.collisionRadius)||.8),probeDistances=Array.from({length:14},(_,index)=>(index+1)*.15);
     const findCorridor=(startX,startZ)=>{
      for(let index=0;index<48;index++){
       const heading=index*(Math.PI*2/48),dx=Math.sin(heading),dz=Math.cos(heading);
@@ -8999,10 +8999,11 @@ function createRealWeapon(type='axe'){
      return null;
     };
     let startX=animal.root.position.x,startZ=animal.root.position.z,corridor=findCorridor(startX,startZ);
+    const startPointClear=isSafeIslandGroundPoint(home,startX,startZ,Infinity,1.05,.52)&&canWildlifeMove(startX,startZ,clearance);
     // Spawn points are valid, but a nearby tree/rock/settlement can close every
     // 2.1 m direction. In test=1 only, relocate the actor to a verified open patch
     // on its home island so the visual harness can observe its real walk animation.
-    if(!corridor){
+    if(!corridor||!startPointClear){
      const anchors=[{x:home.x,z:home.z},{x:startX,z:startZ}];
      const radii=[4,7,10,14,18,22,26,30,34,38,42];
      search:for(const anchor of anchors)for(const radius of radii)for(let index=0;index<48;index++){
