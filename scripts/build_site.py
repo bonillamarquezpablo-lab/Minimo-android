@@ -5302,7 +5302,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
             "const beachUpdateSamples=new Float32Array(120),beachUpdateCpuSamples=new Float32Array(120);let beachUpdateSampleCount=0,beachUpdateSampleCursor=0;",
         ),
         (
-            "let beachWorkStartedAt=0,beachWorkLastSliceMs=0,beachWorkMaxSliceMs=0,beachWorkCellsProcessed=0,beachGroundRenderedSamples=0,beachGroundAnalyticSamples=0;",
+            "let beachWorkStartedAt=0,beachWorkLastSliceMs=0,beachWorkMaxSliceMs=0,beachWorkCellsProcessed=0;",
             "let beachWorkStartedAt=0,beachWorkLastSliceMs=0,beachWorkMaxSliceMs=0,beachWorkCellsProcessed=0,beachWorkCpuTotalMs=0,beachGroundRenderedSamples=0,beachGroundAnalyticSamples=0;",
         ),
         (
