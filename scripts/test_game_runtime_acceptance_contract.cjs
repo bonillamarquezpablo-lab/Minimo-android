@@ -6,6 +6,7 @@ const { execFileSync } = require('node:child_process');
 const workflow = fs.readFileSync('.github/workflows/game-runtime-acceptance.yml', 'utf8');
 const game = fs.readFileSync('index.html', 'utf8');
 const smoke = fs.readFileSync('scripts/player-startup-smoke.mjs', 'utf8');
+const faunaCapture = fs.readFileSync('scripts/fauna-visual-capture.mjs', 'utf8');
 const dialogueRuntime = fs.readFileSync('scripts/npc-dialogue-runtime.js', 'utf8');
 const startupReadiness = fs.readFileSync('scripts/startup-readiness-core.cjs', 'utf8');
 const release = fs.readFileSync('.github/workflows/deploy-pages.yml', 'utf8');
@@ -56,9 +57,11 @@ assert.match(release, /el-sin-nombre-playwright-.*needs\.build\.outputs\.playwri
 assert.match(release, /Start the built release on local HTTPS for Service Worker acceptance/);
 assert.match(release, /Verify startup, required NPCs, gameplay and offline Service Worker restart before publish/);
 assert.match(release, /node scripts\/player-startup-smoke\.mjs/);
-assert.ok(smoke.includes("const name = 'el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root';") &&
-  smoke.includes("for (const species of ['Deer.glb', 'Stag.glb', 'Wolf.glb'])"),
-  'Offline acceptance must inspect the new repaired wildlife cache and all three species.');
+assert.ok(smoke.includes("manifest.wildlifeCache={status:'deferred-until-stable-gameplay'};") &&
+  serviceWorker.includes('const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root";') &&
+  faunaCapture.includes("caches.open('el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root')") &&
+  faunaCapture.includes("for(const species of ['Deer.glb','Stag.glb','Wolf.glb'])"),
+  'Offline acceptance must defer the wildlife cache until stable gameplay, then verify the repaired v4 cache and all three terrestrial species.');
 assert.match(release, /Verify mobile fauna rigs on CPU skinning, animations, textures and four-view visuals before publish/);
 assert.match(release, /FAUNA_TEST_URL: https:\/\/localhost:4175\//);
 assert.match(release, /FAUNA_SKINNING_MODE: cpu/, 'Required mobile fauna acceptance must use the stable CPU skinning path.');
