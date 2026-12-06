@@ -1747,16 +1747,19 @@ async function main() {
     // "queued" as success: wait until the fauna GLBs and NPC human GLBs are mounted.
     if(MOBILE_PROFILE){
       const deferredWaitStartedAt=performance.now();
-      await page.waitForFunction(()=>{
-        const health=window.getGameHealthDebug?.();
-        const startedAt=Number(health?.startupTimeline?.gameStartedAt);
-        const elapsed=Number.isFinite(startedAt)?performance.now()-startedAt:0;
+      await page.waitForFunction((entryPerformanceTime)=>{
+        // postEntryAudit.entryAt is sampled from performance.now() in this page.
+        // getGameHealthDebug() serializes gameStartedAt as ISO text, so Number(ISO)
+        // is NaN and would keep this gate waiting forever.
+        const entryAt=Number(entryPerformanceTime);
+        if(!Number.isFinite(entryAt)||entryAt<=0)return false;
+        const elapsed=performance.now()-entryAt;
         const faunaState=window.__elSinNombreBackgroundModelTasks?.fauna||'queued-after-entry';
         const npcState=window.__ELSN_OPTIONAL_NPC_MODELS__?.state||'queued-after-entry';
         const faunaTerminal=['ready-after-entry','optional-failed'].includes(faunaState);
         const npcTerminal=['ready-after-entry','optional-failed'].includes(npcState);
         return elapsed>=30000&&faunaTerminal&&npcTerminal;
-      },undefined,{timeout:210000,polling:250});
+      },entryAt,{timeout:210000,polling:250});
       manifest.deferredContentAcceptance=await page.evaluate(()=>{
         const fauna=window.__ELSN_WILDLIFE_DIAGNOSTICS__?.getSnapshot?.()||null;
         const npc=window.__ELSN_OPTIONAL_NPC_MODELS__||null;
