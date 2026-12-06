@@ -375,6 +375,7 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
       instances: findMetric(entry, ['instances','grassInstances','clumps','placed']),
       fillPct: finite(entry?.fillPct),
       gridPct: finite(entry?.gridPct),
+      placementDiagnostics: entry?.placementDiagnostics ?? null,
       batches: findMetric(entry, ['batches','grassBatches']),
       activeAtCapture: entry?.active === true };
   });
@@ -385,6 +386,14 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
     solNotes.push('La cuota de colocación del generador no se alcanzó en ' + grassCoverage.underTargetIslandCount +
       ' de 13 islas (mínimo ' + grassCoverage.minFillPct + '%; total ' + grassCoverage.totalInstances.toLocaleString('es-ES') +
       ' de ' + grassCoverage.totalTarget.toLocaleString('es-ES') + '). Es un déficit frente a la cuota solicitada, no una prueba automática de defecto visual: aún hay que separar filtros legítimos de terreno/pendiente/obstáculos de una limitación del muestreo.');
+    const dominantRejections = Object.entries(grassCoverage.rejectionTotals)
+      .filter(([, count]) => Number(count) > 0)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4);
+    if (dominantRejections.length) {
+      solNotes.push('Motivos de rechazo de posiciones registrados: ' + dominantRejections
+        .map(([reason, count]) => reason + ' (' + Number(count).toLocaleString('es-ES') + ')').join(', ') + '.');
+    }
   } else if (grassCoverage.state === 'incomplete-data') {
     solMissing.push('No se pudieron medir objetivo y matas colocadas para las 13 islas.');
   }
