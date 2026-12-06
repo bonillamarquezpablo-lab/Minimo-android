@@ -590,6 +590,10 @@ async function main() {
       'El parche de hierba debe pertenecer a la isla activa: '+JSON.stringify(startupResources.world));
     assert.equal(startupResources.world?.grassStreamingReady, true,
       'El sistema de streaming de hierba no está listo al declarar worldReady.');
+    const activeGrassDistribution=startupResources.world?.grassDistribution?.find(item=>Number(item.islandIndex)===Number(startupResources.world?.grassActiveIslandIndex));
+    assert.ok(activeGrassDistribution&&activeGrassDistribution.target>0&&activeGrassDistribution.placed/activeGrassDistribution.target>=.75,
+      'La isla activa no alcanza el 75% de su objetivo de hierba real: '+JSON.stringify(activeGrassDistribution));
+    manifest.activeGrassDistribution=activeGrassDistribution;
     assert.ok(startupResources.world?.grassActiveIslandIndex >= 0,
       'No se ha identificado la isla activa que recibe el parche de hierba.');
     manifest.memoryEstimate = await page.evaluate(() => window.__elSinNombreStartupMemoryEstimate || null);
