@@ -29,7 +29,12 @@ assert.ok(build.includes("await yieldStartupFrame();await yieldStartupFrame();")
   'The browser must paint the 40% world-building milestone and use bounded frame yields before synchronous scene generation starts.');
 
 assert.ok(build.includes('BABYLON_VERSION = "9.35.0"'));
-assert.ok(build.includes('r"7\\.54\\.3"'),'Fallback mirrors must be normalized to the bundled Babylon version.');
+assert.ok(build.includes('BABYLON_VERSION = "9.35.0"') &&
+  build.includes('legacy_fallback_count = html.count("7.54.3")') &&
+  build.includes('html = html.replace("7.54.3", BABYLON_VERSION)') &&
+  build.includes('fallback_version_count = html.count(BABYLON_VERSION)') &&
+  build.includes('if fallback_version_count < 4:'),
+  'Fallback mirrors must be normalized idempotently to the bundled Babylon version, including when source HTML is already current.');
 assert.ok(build.includes('same-origin-native-script'),'Same-origin Babylon must use the browser native script loader.');
 assert.ok(build.includes("script.async=false;script.fetchPriority='high';script.src=url;"),'Critical Babylon scripts must execute in insertion order and retain high fetch priority.');
 assert.ok(build.includes('function loadEngine(url,timeoutMs=30000,check=null)'), 'Native engine script loading must use a bounded 30-second default timeout.');
