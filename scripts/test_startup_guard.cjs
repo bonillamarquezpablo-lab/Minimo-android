@@ -123,7 +123,7 @@ const readyFlag=html.indexOf('startupAssetsReady=true;');
 const deferredFaunaSchedule=html.indexOf('scheduleOptionalFauna',readyFlag);
 assert.ok(readyFlag>=0&&deferredFaunaSchedule>readyFlag&&
   html.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
-  html.includes("elapsedSinceEntry<30000")&&html.includes("averageFps<52")&&
+  html.includes("elapsedSinceEntry<12000")&&!html.includes("averageFps<52")&&
   html.includes("window.requestIdleCallback")&&!builder.includes("fauna_schedule_replacement ="),
   'La fauna debe quedar fuera del arranque y usar un scheduler post-entry condicionado por estabilidad de FPS e inactividad del navegador.');
 
