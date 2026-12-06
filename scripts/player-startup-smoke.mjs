@@ -612,8 +612,13 @@ async function main() {
         const cacheStats = await Promise.all(cacheNames.map(async name => ({
           name, entries: (await (await caches.open(name)).keys()).length
         })));
+        // Inspect the exact versioned wildlife cache used by the runtime.
+        const wildlifeCacheName = 'el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root';
+        const wildlifeCache = await caches.open(wildlifeCacheName);
+        const wildlifeCacheEntries = (await wildlifeCache.keys()).map(request => new URL(request.url).pathname);
         return {
           supported: 'serviceWorker' in navigator,
+          wildlifeCache: { name: wildlifeCacheName, entries: wildlifeCacheEntries },
           controlled: !!navigator.serviceWorker.controller,
           controllerScript: navigator.serviceWorker.controller?.scriptURL || null,
           controllerState: navigator.serviceWorker.controller?.state || null,
