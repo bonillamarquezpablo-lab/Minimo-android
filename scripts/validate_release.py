@@ -1008,7 +1008,10 @@ def main() -> None:
     gate_body = index_html[gate_start:gate_end] if gate_start >= 0 and gate_end > gate_start else ""
     if not gate_body or "id:'initial-coast'" not in gate_body or "id:'initial-view'" not in gate_body or "fauna:{required:false" not in gate_body or "audioRequiredForEntry:false" not in gate_body:
         fail("La barrera de entrada debe comprobar la costa y la primera vista, y marcar fauna/audio como opcionales.")
-    if any(marker in gate_body for marker in ("await loadWildlifeModels()", "await loadRiggedCoastalGulls()", "await buildSpatialSelectionOctree()", "await startupAudioPreload", "await startupMusicPreload", "forceCompilationAsync")):
+    # The injected gate block also contains post-entry schedulers. Only inspect the
+    # pre-handoff prefix here; deferred fauna/octree tasks are allowed after worldReady.
+    blocking_gate_body = gate_body.split("window.__ELSN_STARTUP_RESOURCE_GATE__=", 1)[0]
+    if any(marker in blocking_gate_body for marker in ("await loadWildlifeModels()", "await loadRiggedCoastalGulls()", "await buildSpatialSelectionOctree()", "await startupAudioPreload", "await startupMusicPreload", "forceCompilationAsync")):
         fail("Fauna, audio, octree y compilación global de materiales no pueden bloquear la entrada.")
     if "elapsedSinceEntry<30000" not in index_html or "averageFps<52" not in index_html or "window.requestIdleCallback" not in index_html or "optionalFaunaStarted" not in index_html:
         fail("La fauna debe esperar 30 s de partida, frametimes estables y un periodo idle.")
