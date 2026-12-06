@@ -190,8 +190,8 @@ assert.match(html,/if\(coastalDiagnosticOverrides\.disableNearWaterDetail\)retur
 assert.match(html,/diagnosticOceanDepthTintColors=oceanDepthVertexColors\.slice\(\)/,"Ocean depth tint diagnostics must preserve and restore the original RGB buffer independently from alpha.");
 assert.match(html,/const waterFarStep=isPerformanceMode\?[^;]*isTouchDevice\?\.22/,"Far-ocean geometry updates should be throttled on touch devices while local waves retain detail.");
 assert.match(html,/async function createRealGrass\(onlyIslandIndex=null,focusX=null,focusZ=null,staging=false\)/,"The deterministic grass generator must remain shared by all island builds.");
-assert.match(html,/const radius=Math\.min\(92,safeLandRadius\)/,"Grass placement must stay inside the island's safe land radius.");
-assert.match(html,/const centerX=Number\.isFinite\(focusX\)\?focusX:island\.x,centerZ=Number\.isFinite\(focusZ\)\?focusZ:island\.z/,"The active 92 m grass patch must remain centred on the player.");
+assert.match(html,/const radius=safeLandRadius/,"Grass placement must cover the complete safe land radius of the active island.");
+assert.match(html,/const centerX=island\.x,centerZ=island\.z/,"The full grass field must be centred on the island, not a temporary player-centred patch.");
 assert.match(html,/const grassStartupSliceBudgetMs=isConstrainedMobile\?8:12/,"The loading screen must yield grass generation to the browser's frame scheduler.");
 assert.match(html,/if\(isPerformanceMode\)return;/,"Performance must retain its existing grass-generation policy.");
 assert.match(html,/function updateActiveIslandGrass\(dt\)/,"Active-island grass visibility and LOD control must remain available.");
