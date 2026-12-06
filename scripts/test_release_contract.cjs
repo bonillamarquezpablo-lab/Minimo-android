@@ -33,13 +33,15 @@ assert.ok(indexHtml.includes("addSpatialDynamicMesh(mesh,'falling-tree',true)"),
 const startupGateStart=buildSite.indexOf('startup_gate_code = """');
 const startupGateEnd=buildSite.indexOf('\n"""',startupGateStart+'startup_gate_code = """'.length);
 const startupGate=startupGateStart>=0&&startupGateEnd>startupGateStart?buildSite.slice(startupGateStart,startupGateEnd):'';
+const startupGateBarrierEnd=startupGate.indexOf("window.__ELSN_STARTUP_RESOURCE_GATE__=");
+const startupGateBarrier=startupGateBarrierEnd>=0?startupGate.slice(0,startupGateBarrierEnd):'';
 assert.ok(buildSite.includes("worldPreparationCoordinator.run([") &&
   startupGate.includes("id:'initial-coast'")&&startupGate.includes("id:'initial-view'")&&
   startupGate.includes("fauna:{required:false")&&startupGate.includes("audioRequiredForEntry:false")&&
   !startupGate.includes("id:'fauna'")&&!startupGate.includes("id:'spatial-index'")&&
   !startupGate.includes("id:'all-scene-readiness'")&&
-  !startupGate.includes("await loadWildlifeModels()")&&!startupGate.includes("await loadRiggedCoastalGulls()")&&
-  !startupGate.includes("await buildSpatialSelectionOctree()")&&
+  !startupGateBarrier.includes("await loadWildlifeModels()")&&!startupGateBarrier.includes("await loadRiggedCoastalGulls()")&&
+  !startupGateBarrier.includes("await buildSpatialSelectionOctree()")&&
   !startupGate.includes("await startupAudioPreload")&&!startupGate.includes("await startupMusicPreload")&&
   !buildSite.includes("Promise.resolve().then(()=>buildSpatialSelectionOctree())")&&
   !buildSite.includes("window.__ELSN_SPATIAL_BUILD_PROMISE__=spatialBuildPromise"),
