@@ -1801,7 +1801,7 @@ async function main() {
     assert.equal(savedSessionReport.finalWorldInspection?.status, 'captured',
       'La inspección automática del mundo no llegó al informe: ' + JSON.stringify(savedSessionReport.finalWorldInspection));
     assert.equal(savedSessionReport.finalWorldInspection?.mode, 'automatic-post-session-idle');
-    assert.equal(savedSessionReport.finalWorldInspection?.limits?.maxMeshes, 900);
+    assert.equal(savedSessionReport.finalWorldInspection?.limits?.maxMeshes, 6000, 'La auditoría final debe cubrir el inventario real de hasta 6.000 mallas.');
     assert.equal(savedSessionReport.finalWorldInspection?.limits?.maxActors, 80);
     assert.equal(savedSessionReport.recorder?.automaticWorldInspection, true);
     assert.ok(Number.isFinite(savedSessionReport.recorder?.worldInspectionCaptureMs) &&
