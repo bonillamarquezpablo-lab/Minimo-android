@@ -140,7 +140,14 @@ assert.match(source,/delete sample\.scene\.meshSelectionDynamicSamplesByReason/)
 assert.match(source,/state\.sessionStartedPerformanceAt/);
 assert.match(source,/function captureStartupDiagnostics\(\)/,"The session report must retain startup coast readiness and debug frame evidence.");
 assert.match(source,/finalWorldInspection = \{[\s\S]*?mode: "on-demand-only"/);
-assert.doesNotMatch(finishSessionSource,/captureFinalWorldInspection\(\)/,"A full scene scan must never run automatically at match end.");
+const finalizeStart=source.indexOf("function queueIdleFinalize()");
+const finalizeEnd=source.indexOf("async function finishSession",finalizeStart);
+assert.ok(finalizeStart>=0&&finalizeEnd>finalizeStart,"Normal session finalization must remain independently testable.");
+const finalizeSource=source.slice(finalizeStart,finalizeEnd);
+assert.match(finalizeSource,/captureFinalWorldInspection\\(\\{ maxMeshes: 900, maxActors: 80 \\}\\)/,"A bounded scene audit must run after normal session stop during idle finalization.");
+assert.match(finalizeSource,/mode: "automatic-post-session-idle"/,"The report must label the automatic post-session inspection.");
+assert.match(finalizeSource,/requestIdleCallback\\(run, \\{ timeout: 10000 \\}\\)/,"Automatic scene inspection must be scheduled through a bounded idle callback.");
+assert.doesNotMatch(pagehideSource,/captureFinalWorldInspection/,"The pagehide recovery path must not run a full scene audit during unload.");
 assert.match(source,/window\.__ELSN_CAPTURE_SESSION_WORLD_INSPECTION__/);
 assert.match(source,/current\.startupDiagnostics = captureStartupDiagnostics\(\)/,"Startup diagnostics must be captured in the first eligible idle window.");
 assert.doesNotMatch(beginSessionSource,/captureStartupDiagnostics\(\)/);
