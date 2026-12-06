@@ -3019,25 +3019,14 @@ function updateWildlife(dt){
  publishStartupAudioReadiness();
 """
     html = html[:audio_gate_start_at] + audio_gate_replacement + html[audio_gate_end_at:]
-    # Do not await the effects preload in the main startup coroutine. The background
-    # handler above owns retries, readiness telemetry and audio fallback without gating entry.
-    audio_wait_start = (
-        " setLoadingProgress(85,'Precargando efectos de sonido…');\n"
-        " try{\n"
-        "  audioPreloadResult=await startupAudioPreload;"
-    )
-    audio_wait_end = " // Protagonista y NPC obligatorios ya han sido validados. La fauna opcional"
-    audio_wait_replacement = (
-        " setLoadingProgress(85,'La precarga de audio continúa en segundo plano…');\n"
-        " publishStartupAudioReadiness();\n"
-    )
-    audio_wait_start_at = html.find(audio_wait_start)
-    audio_wait_end_at = html.find(audio_wait_end, audio_wait_start_at)
-    if audio_wait_start_at < 0 or audio_wait_end_at <= audio_wait_start_at:
-        raise SystemExit("No se encontró el await de audio que debe pasar a segundo plano.")
-    html = html[:audio_wait_start_at] + audio_wait_replacement + html[audio_wait_end_at:]
+    # The audio-gate transform above replaces the complete source block through the
+    # protagonist/NPC boundary, including the former blocking await. Do not search for
+    # or replace that removed fragment a second time: the generated background handler
+    # already owns retries, readiness telemetry and fallback without gating entry.
     if "audioPreloadResult=await startupAudioPreload" in html or "RECURSO OBLIGATORIO: efectos de sonido" in html:
         raise SystemExit("La precarga de audio sigue bloqueando el arranque después de su transformación.")
+    if "await startupMusicPreload" in html:
+        raise SystemExit("La precarga de música sigue bloqueando el arranque después de su transformación.")
     startup_gate_marker = " setLoadingProgress(98,'Comprobando que todo está listo…');"
     startup_gate_code = """ const worldPreparationCoordinator=window.ELSNWorldStartupCoordinator;
  if(!worldPreparationCoordinator||typeof worldPreparationCoordinator.run!=='function')throw new Error('Falta el coordinador de carga inicial.');
