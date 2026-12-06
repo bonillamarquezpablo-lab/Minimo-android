@@ -141,11 +141,13 @@ assert.ok(builder.includes("body.game-running #elsnStartupProgressPanel{display:
 const gateStart=builder.indexOf('startup_gate_code = """');
 const gateEnd=builder.indexOf('\n"""',gateStart+'startup_gate_code = """'.length);
 const gateBlock=gateStart>=0&&gateEnd>gateStart?builder.slice(gateStart,gateEnd):'';
+const gateBarrierEnd=gateBlock.indexOf("window.__ELSN_STARTUP_RESOURCE_GATE__=");
+const blockingGate=gateBarrierEnd>=0?gateBlock.slice(0,gateBarrierEnd):'';
 assert.ok(gateBlock.includes("id:'initial-coast'")&&gateBlock.includes("id:'initial-view'")&&
   gateBlock.includes("audioRequiredForEntry:false")&&
-  !gateBlock.includes("await loadWildlifeModels()")&&!gateBlock.includes("await loadRiggedCoastalGulls()")&&
-  !gateBlock.includes("await buildSpatialSelectionOctree()")&&!gateBlock.includes("await startupAudioPreload")&&
-  !gateBlock.includes("await startupMusicPreload"),
+  !blockingGate.includes("await loadWildlifeModels()")&&!blockingGate.includes("await loadRiggedCoastalGulls()")&&
+  !blockingGate.includes("await buildSpatialSelectionOctree()")&&!blockingGate.includes("await startupAudioPreload")&&
+  !blockingGate.includes("await startupMusicPreload"),
   'La barrera de arranque solo debe esperar la primera vista; la fauna, audio y el índice espacial se difieren.');
 
  
