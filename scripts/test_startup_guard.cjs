@@ -206,10 +206,11 @@ assert.match(html,/preflightMenuMusic\.preload='none'/);
 assert.doesNotMatch(html,/rel="preload" as="audio"/,'Music must not be preloaded as a full audio resource.');
 assert.match(html,/let startupAudioPreload=NorseAudio\.preloadAll\(new URLSearchParams\(window\.location\.search\)\.get\('test'\)==='1'\?30000:6500\)/);
 assert.ok(builder.includes('publishStartupAudioReadiness()') &&
-  html.includes('startupAudioPreload.then(async result=>{') &&
-  html.includes('audioRequiredForEntry:false') &&
-  !html.includes("startupResourceFailures.push('efectos de sonido')") &&
-  !html.includes("startupResourceFailures.push('bandas sonoras')"),
+  builder.includes('startupAudioPreload.then(async result=>{') &&
+  builder.includes('startupMusicPreload.then(outcome=>{') &&
+  builder.includes('audioRequiredForEntry:false') &&
+  !builder.includes("startupResourceFailures.push('efectos de sonido')") &&
+  !builder.includes("startupResourceFailures.push('bandas sonoras')"),
   'La disponibilidad de efectos y música debe quedar medida en segundo plano, sin bloquear el handoff inicial.');
 assert.match(html,/Math\.min\(30000,Number\(maxWaitMs\)\|\|6000\)/,
   'The patrol-only audio preload budget may increase, but normal gameplay must retain its 6500 ms argument.');
