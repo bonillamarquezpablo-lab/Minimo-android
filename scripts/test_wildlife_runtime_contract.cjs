@@ -36,8 +36,18 @@ for(const marker of [
   "for(const offset of turns){",
   "if(!canWildlifeMove(nx,nz,animal.collisionRadius))continue;",
   "selectedHeading=candidateHeading;break;",
-  "animal._wildlifeVelocityX=Math.sin(heading)*speed;animal._wildlifeVelocityZ=Math.cos(heading)*speed;",
+  "const wildlifeTurnCandidates=[0,.24,-.24,.50,-.50,.82,-.82,1.20,-1.20,1.68,-1.68,2.35,-2.35,Math.PI];",
+  "tryLandSegment(root.position.x,root.position.z,nx,nz,animal.collisionRadius)",
+  "const animalSpacingClear=ambientFauna.every(other=>",
+  "const fallback=resolveLandStep(root.position.x,root.position.z,",
+  "animal._wildlifeNextDecisionAt=now+Math.min(decisionInterval,.16);",
+  "if(distanceSquared>(isTouchDevice?13225:27225)&&focusIslandIndex!==animal.homeIslandIndex)",
+  "wildlifeSweptChecks",
+  "wildlifeBlockedDecisions",
+  "animal._wildlifeVelocityX=Math.sin(selectedHeading)*speed;animal._wildlifeVelocityZ=Math.cos(selectedHeading)*speed;",
  ]) assert.ok(builder.includes(marker),'Builder is missing animal-integrity requirement: '+marker);
+assert.ok(html.includes("turnTimer:rand(2.5,6),wanderTimer:rand(1.8,3.8),wandering:Math.random()<.72,flee:0"),
+  "Terrestrial animals must enter the island-roaming state promptly rather than begin with a long, mostly stationary idle window.");
 assert.ok(html.includes("animal._wildlifeNextDecisionAt=0;animal._wildlifeLastDecisionAt=elapsed") &&
   html.includes("animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;"),
   "The read-only capture control must start on the next AI tick and clear residual root velocity when restoring the actor.");
