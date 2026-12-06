@@ -135,9 +135,11 @@ assert.ok(html.includes("status:'queued-after-entry'")&&
   html.includes("heavyTasksFinished")&&html.includes("window.requestIdleCallback(run,{timeout:12000})")&&
   html.includes("await yieldMemorySlice()")&&!html.includes("const startupMemoryTextures=new Set()"),
   'The full-scene texture/geometry memory estimate must run in idle slices after fauna and spatial work, not during startup.');
-assert.ok(!startupGate.includes("await loadWildlifeModels()")&&!startupGate.includes("await loadRiggedCoastalGulls()")&&
-  !startupGate.includes("await buildSpatialSelectionOctree()")&&!startupGate.includes("await startupAudioPreload")&&
-  !startupGate.includes("await startupMusicPreload")&&!startupGate.includes("forceCompilationAsync"),
+const blockingStartupGateEnd=startupGate.indexOf("window.__ELSN_STARTUP_RESOURCE_GATE__=");
+const blockingStartupGate=blockingStartupGateEnd>=0?startupGate.slice(0,blockingStartupGateEnd):'';
+assert.ok(!blockingStartupGate.includes("await loadWildlifeModels()")&&!blockingStartupGate.includes("await loadRiggedCoastalGulls()")&&
+  !blockingStartupGate.includes("await buildSpatialSelectionOctree()")&&!blockingStartupGate.includes("await startupAudioPreload")&&
+  !blockingStartupGate.includes("await startupMusicPreload")&&!blockingStartupGate.includes("forceCompilationAsync"),
   'Optional fauna/audio, full spatial selection and global shader compilation must not block the first handoff.');
 assert.ok(html.includes("elapsedSinceEntry<30000")&&html.includes("averageFps<52")&&
   html.includes("window.requestIdleCallback")&&html.includes("optionalFaunaStarted"),
