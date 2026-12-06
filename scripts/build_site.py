@@ -3242,9 +3242,9 @@ function updateWildlife(dt){
         raise SystemExit("No se encontró la única barrera global de disponibilidad de escena para sustituirla por la comprobación de vista inicial.")
     html = html.replace(initial_view_marker, initial_view_replacement, 1)
 
-    # On touch devices, upgrade procedural NPC bodies to their full GLBs only after
-    # the first 30 seconds, stable frame pacing, and the other expensive background jobs.
-    # This prevents NPC imports from competing with fauna, the spatial index or gameplay.
+    # On touch devices, upgrade provisional NPC bodies after the initial playable handoff
+    # and fauna/spatial preparation. Do not make the upgrade depend on a minimum FPS,
+    # otherwise low-headroom devices can remain on placeholder bodies forever.
     optional_npc_scheduler_marker = "function beginSaga(){"
     optional_npc_scheduler_code = r"""function scheduleOptionalNpcModels(){
   const state=window.__ELSN_OPTIONAL_NPC_MODELS__||null;
@@ -3262,8 +3262,7 @@ function updateWildlife(dt){
    const faunaState=window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'queued-after-entry';
    const spatialReady=['ready','failed','already-ready'].includes(spatialState);
    const faunaReady=['ready-after-entry','optional-failed'].includes(faunaState);
-   const frameBudgetReady=samples.length>=30&&averageFps>=52&&p95<=24;
-   if(elapsedSinceEntry<30000||!frameBudgetReady||!spatialReady||!faunaReady){
+   if(elapsedSinceEntry<15000||!spatialReady||!faunaReady){
     state.lastDeferredAt=new Date().toISOString();
     state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,faunaState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1))};
     setTimeout(poll,3000);
