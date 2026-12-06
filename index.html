@@ -6411,7 +6411,12 @@ void main(void){
    // Calidad precarga el GLB civil en paralelo con la descarga y el montaje del caballero.
    // La importación/instanciación sigue respetando el orden de prioridad del roster.
    const civilianWarmupPromise=civilianTotal?(async()=>{
-    let blob=null,source='';\n    // Cache API can be delayed by a busy Service Worker during mobile entry. Bound\n    // the cache lookup so the civilian GLB download can start alongside the knight.\n    try{blob=await Promise.race([readCivilianHumanCache(),new Promise(resolve=>setTimeout(()=>resolve(null),4000))]);}\n    catch(cacheError){console.info('La consulta de caché de aldeanos falló; se usará la descarga validada:',cacheError);}\n    if(blob)source='caché propia de aldeanos';
+    let blob=null,source='';
+    // Cache API can be delayed by a busy Service Worker during mobile entry. Bound
+    // the cache lookup so the civilian GLB download can start alongside the knight.
+    try{blob=await Promise.race([readCivilianHumanCache(),new Promise(resolve=>setTimeout(()=>resolve(null),4000))]);}
+    catch(cacheError){console.info('La consulta de caché de aldeanos falló; se usará la descarga validada:',cacheError);}
+    if(blob)source='caché propia de aldeanos';
     if(blob&&!await isValidGLB(blob)){console.warn('Caché de aldeanos inválida; se volverá a descargar.');blob=null;}
     if(!blob){report('Preparando en paralelo el modelo humano de los aldeanos…');const downloaded=await downloadCivilianGLB();blob=downloaded.blob;source='Grab3D · Man Base Mesh rigged · '+downloaded.url;await saveCivilianHumanCache(blob);}
     if(playerHumanBlob&&await sameBlobBytes(blob,playerHumanBlob))throw new Error('Bloqueado: el modelo de aldeanos coincide con el protagonista.');
