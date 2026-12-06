@@ -1759,6 +1759,92 @@ async function main() {
     manifest.postEntryErrors = finalErrors;
     assert.deepEqual(finalErrors, { consoleErrors: 0, runtimeErrors: 0, unhandledRejections: 0 },
       'Se detectaron errores durante los primeros 20 segundos de partida.');
+
+    // Exercise the real post-match recorder path, not only its source contract:
+    // end the active session normally, wait for the bounded idle world capture,
+    // and verify that the final JSON is actually persisted to IndexedDB.
+    const postMatchSession = await page.evaluate(() => {
+      const recorder = window.__ELSN_SESSION_RECORDER_STATUS__ || null;
+      if (!recorder || recorder.active !== true || !recorder.sessionId) {
+        throw new Error("El registrador no estaba activo al cerrar la partida de prueba: " + JSON.stringify(recorder));
+      }
+      const sessionId = recorder.sessionId;
+      document.body.classList.remove("game-running");
+      return { sessionId };
+    });
+    await page.waitForFunction(() => {
+      const recorder = window.__ELSN_SESSION_RECORDER_STATUS__;
+      return recorder && recorder.active === false && recorder.finalizing === false &&
+        recorder.status === "completed" &&
+        recorder.finalWorldInspection && recorder.finalWorldInspection.status;
+    }, undefined, { timeout: 60000, polling: 100 });
+    const postMatchWorldInspection = await page.evaluate(async sessionId => {
+      const recorder = window.__ELSN_SESSION_RECORDER_STATUS__ || {};
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open("elsn-game-session-reports", 1);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error("No se pudo abrir el historial JSON de partidas."));
+        request.onblocked = () => reject(new Error("La base de informes de partidas está bloqueada."));
+      });
+      let savedReport = null;
+      try {
+        savedReport = await new Promise((resolve, reject) => {
+          if (!db.objectStoreNames.contains("sessions")) {
+            reject(new Error("La base de informes no contiene el almacén sessions."));
+            return;
+          }
+          const transaction = db.transaction("sessions", "readonly");
+          const request = transaction.objectStore("sessions").get(sessionId);
+          request.onsuccess = () => resolve(request.result || null);
+          request.onerror = () => reject(request.error || new Error("No se pudo leer el informe final de la partida."));
+        });
+      } finally {
+        db.close();
+      }
+      const inspection = recorder.finalWorldInspection || {};
+      const storedInspection = savedReport && savedReport.finalWorldInspection || {};
+      const meshInventory = inspection.meshes || {};
+      return {
+        sessionId,
+        recorderStatus: recorder.status || null,
+        inspectionStatus: inspection.status || null,
+        inspectionMode: inspection.mode || null,
+        captureDurationMs: inspection.captureDurationMs ?? null,
+        captureLimits: inspection.captureLimits || null,
+        meshInventory: {
+          included: meshInventory.included === true,
+          count: meshInventory.count ?? null,
+          returned: meshInventory.returned ?? null,
+          truncated: meshInventory.truncated ?? null
+        },
+        worldDataQuality: inspection.dataQuality || null,
+        persisted: !!savedReport,
+        persistedStatus: savedReport && savedReport.status || null,
+        persistedInspectionStatus: storedInspection.status || null,
+        persistedInspectionMode: storedInspection.mode || null,
+        persistedMeshCount: storedInspection.meshes && storedInspection.meshes.count ?? null
+      };
+    }, postMatchSession.sessionId);
+    manifest.postMatchWorldInspection = postMatchWorldInspection;
+    assert.equal(postMatchWorldInspection.recorderStatus, "completed",
+      "El registrador no completó la sesión al salir normalmente.");
+    assert.equal(postMatchWorldInspection.inspectionStatus, "captured",
+      "El informe postpartida no contiene la inspección automática del mundo: " + JSON.stringify(postMatchWorldInspection));
+    assert.equal(postMatchWorldInspection.inspectionMode, "automatic-post-session-idle",
+      "La inspección final no se ejecutó en la fase ociosa posterior a la partida.");
+    assert.deepEqual(postMatchWorldInspection.captureLimits, { maxMeshes: 3000, maxActors: 250 },
+      "La captura final debe conservar los límites de inventario previstos.");
+    assert.ok(postMatchWorldInspection.captureDurationMs !== null && postMatchWorldInspection.captureDurationMs >= 0,
+      "El informe debe medir el coste de la inspección final.");
+    assert.ok(postMatchWorldInspection.meshInventory.included &&
+      Number(postMatchWorldInspection.meshInventory.returned) > 0,
+      "El informe final no conserva el inventario de mallas capturado.");
+    assert.equal(postMatchWorldInspection.persisted, true,
+      "El informe postpartida no se guardó realmente en IndexedDB.");
+    assert.equal(postMatchWorldInspection.persistedStatus, "completed");
+    assert.equal(postMatchWorldInspection.persistedInspectionStatus, "captured");
+    assert.equal(postMatchWorldInspection.persistedInspectionMode, "automatic-post-session-idle");
+
     if (process.env.PLAYER_TEST_SKIP_WARM_RESTART === '1') {
       // The dedicated HTTPS runtime-acceptance workflow owns warm and offline restart.
       // Keep this run focused on a cold first boot and the first gameplay interval;
