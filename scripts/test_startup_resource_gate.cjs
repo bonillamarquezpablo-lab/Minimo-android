@@ -135,7 +135,10 @@ assert.ok(html.includes("status:'queued-after-entry'")&&
   html.includes("heavyTasksFinished")&&html.includes("window.requestIdleCallback(run,{timeout:12000})")&&
   html.includes("await yieldMemorySlice()")&&!html.includes("const startupMemoryTextures=new Set()"),
   'The full-scene texture/geometry memory estimate must run in idle slices after fauna and spatial work, not during startup.');
-const blockingStartupGateEnd=startupGate.indexOf("window.__ELSN_STARTUP_RESOURCE_GATE__=");
+// Stop at the completed handoff record: deferred post-entry schedulers are
+// intentionally present later in this injected block and must not be mistaken
+// for work awaited before the first playable view.
+const blockingStartupGateEnd=startupGate.indexOf("recordStartupTask('Barrera inicial de recursos'");
 const blockingStartupGate=blockingStartupGateEnd>=0?startupGate.slice(0,blockingStartupGateEnd):'';
 assert.ok(!blockingStartupGate.includes("await loadWildlifeModels()")&&!blockingStartupGate.includes("await loadRiggedCoastalGulls()")&&
   !blockingStartupGate.includes("await buildSpatialSelectionOctree()")&&!blockingStartupGate.includes("await startupAudioPreload")&&
