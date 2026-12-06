@@ -261,7 +261,8 @@ assert.ok(buildSite.includes('scripts/game-session-recorder.js') && buildSite.in
 assert.ok(buildSite.includes('game-session-recorder.js?v=0.6.375-session-audit1') &&
   smoke.includes('./scripts/game-session-recorder.js?v=0.6.375-session-audit1'),
   "The session recorder must use a versioned URL so existing cache-first Service Workers fetch the repaired recorder and retain it for offline use.");
-assert.ok(serviceWorker.includes("./scripts/game-session-recorder.js"),"The installed game must cache the session recorder offline.");
+assert.ok(serviceWorker.includes("./scripts/game-session-recorder.js"),"The installed game must route the session recorder through the cache-first shell handler.");
+assert.ok(smoke.includes("./scripts/game-session-recorder.js?v=0.6.375-session-audit1"),"The offline smoke must verify the versioned session recorder URL after the first online fetch.");
 assert.ok(npcRuntime.includes("function isInspectorCenterPath()") && npcRuntime.includes("Core.SPECIALISTS.map"),"The specialist runtime must execute only in Inspector Center with virtual specialist identities.");
 assert.ok(!npcRuntime.includes("context.getCivilianRoster") && !npcRuntime.includes("npc.aiAgent"),"The game runtime must not attach specialist metadata to civilian actors.");
 assert.ok(sessionRecorder.includes("elsn-game-session-reports") && sessionRecorder.includes("MAX_SAMPLES_PER_SESSION = 1440"),"Session reports must be stored locally with bounded samples.");
