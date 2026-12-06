@@ -6349,7 +6349,7 @@ void main(void){
    };
    const yieldMobileFrame=()=>new Promise(resolve=>setTimeout(resolve,isIOSDevice?90:14));
    const downloadGLB=async(url,label)=>{
-    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),60000);
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),120000);
     try{
      const resolvedUrl=new URL(url,document.baseURI);
      const sameOrigin=resolvedUrl.origin===location.origin;
@@ -6360,7 +6360,7 @@ void main(void){
      if(!await isValidGLB(blob))throw new Error(label+': el servidor no entregó un GLB válido.');
      return blob;
     }catch(err){
-     if(err&&err.name==='AbortError')throw new Error(label+': se agotó el tiempo de descarga (45 s).');
+     if(err&&err.name==='AbortError')throw new Error(label+': se agotó el plazo de descarga (120 s).');
      throw err;
     }finally{clearTimeout(timer);}
    };
@@ -6377,7 +6377,7 @@ void main(void){
    };
    const containerFromBlob=async(blob,label)=>{
     const objectUrl=URL.createObjectURL(blob);let container;
-    try{container=await timedGlbStage(label,'importación Babylon',()=>B.SceneLoader.LoadAssetContainerAsync('',objectUrl,scene,null,'.glb'),blob.size);}
+    try{container=await timedGlbStage(label,'importación Babylon',()=>B.SceneLoader.LoadAssetContainerAsync('',objectUrl,scene,null,'.glb'),blob.size,120000);}
     catch(err){throw new Error(label+' descargado, pero Babylon no pudo importarlo: '+(err&&err.message?err.message:String(err)));}
     finally{URL.revokeObjectURL(objectUrl);}
     if(!container||typeof container.instantiateModelsToScene!=='function')throw new Error(label+': Babylon no creó un contenedor GLB válido.');
@@ -6411,7 +6411,7 @@ void main(void){
    // Calidad precarga el GLB civil en paralelo con la descarga y el montaje del caballero.
    // La importación/instanciación sigue respetando el orden de prioridad del roster.
    const civilianWarmupPromise=civilianTotal?(async()=>{
-    let blob=await readCivilianHumanCache(),source=blob?'caché propia de aldeanos':'';
+    let blob=null,source='';\n    // Cache API can be delayed by a busy Service Worker during mobile entry. Bound\n    // the cache lookup so the civilian GLB download can start alongside the knight.\n    try{blob=await Promise.race([readCivilianHumanCache(),new Promise(resolve=>setTimeout(()=>resolve(null),4000))]);}\n    catch(cacheError){console.info('La consulta de caché de aldeanos falló; se usará la descarga validada:',cacheError);}\n    if(blob)source='caché propia de aldeanos';
     if(blob&&!await isValidGLB(blob)){console.warn('Caché de aldeanos inválida; se volverá a descargar.');blob=null;}
     if(!blob){report('Preparando en paralelo el modelo humano de los aldeanos…');const downloaded=await downloadCivilianGLB();blob=downloaded.blob;source='Grab3D · Man Base Mesh rigged · '+downloaded.url;await saveCivilianHumanCache(blob);}
     if(playerHumanBlob&&await sameBlobBytes(blob,playerHumanBlob))throw new Error('Bloqueado: el modelo de aldeanos coincide con el protagonista.');
