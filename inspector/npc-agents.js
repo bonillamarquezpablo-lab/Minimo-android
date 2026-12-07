@@ -127,7 +127,9 @@
     };
     let queued = 0;
     for (const task of report.tasks.slice(0, 40)) {
-      const eventId = "autonomous-task:" + text(report.run.id) + ":" + text(task.id).slice(0, 120);
+      const taskKey = text(task.id).toLowerCase().replace(/[^a-z0-9._-]+/g, "-").slice(0, 70);
+      const evidenceKey = text(task.evidence || "no-evidence").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 48);
+      const eventId = "autonomous-task:" + taskKey + ":" + evidenceKey;
       if (known.has(eventId)) continue;
       const roleId = ownerRoles[task.owner];
       const agent = agents.find(item => item.roleId === roleId);
