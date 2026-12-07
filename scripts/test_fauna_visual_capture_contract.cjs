@@ -50,6 +50,8 @@ assert.ok(capture.includes('const capturePinResults=actors.map(root=>') &&
   capture.includes('const boundsMin=liveBounds.min,boundsMax=liveBounds.max;') &&
   capture.includes('for(const x of [boundsMin.x,boundsMax.x])for(const y of [boundsMin.y,boundsMax.y])for(const z of [boundsMin.z,boundsMax.z]){'),
   'Every actor must be pinned before measuring; gulls use the canonical world-transformed nine-frame envelope and all actors are reframed from translated live world-space bounds.');
+assert.ok(capture.includes('const radius=Math.max(isBird?2.5:2.8,isBird?width*2.6:width*1.8,isBird?depth*2.6:depth*1.8,isBird?height*2.6:height*2.0);'),
+  'Las capturas de gaviotas deben mantener distancia suficiente para evitar que el modelo atraviese el plano cercano de la cámara; no se rebaja la validación raster.');
 assert.ok(capture.includes('const rearBirdView=isBird&&angleDegrees===180;') &&
   capture.includes('rearBirdView?-.18:0') &&
   capture.includes('rearBirdView?Math.max(.56,height*.85):Math.max(.35,height*.36)') &&
