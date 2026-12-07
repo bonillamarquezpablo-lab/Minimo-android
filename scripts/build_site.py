@@ -3425,9 +3425,9 @@ function updateWildlife(dt){
         raise SystemExit("No se encontró la única barrera global de disponibilidad de escena para sustituirla por la comprobación de vista inicial.")
     html = html.replace(initial_view_marker, initial_view_replacement, 1)
 
-    # On touch devices, upgrade procedural NPC bodies to their full GLBs only after
-    # the first 30 seconds, stable frame pacing, and the other expensive background jobs.
-    # This prevents NPC imports from competing with fauna, the spatial index or gameplay.
+    # On touch devices, keep the full NPC GLB upgrade out of the fauna import window.
+    # The complete fauna roster gets first access to the post-entry loading budget;
+    # NPC models begin only after fauna reaches a terminal state and spatial work settles.
     optional_npc_scheduler_marker = "function beginSaga(){"
     optional_npc_scheduler_code = r"""function scheduleOptionalNpcModels(){
   const state=window.__ELSN_OPTIONAL_NPC_MODELS__||null;
@@ -3443,11 +3443,13 @@ function updateWildlife(dt){
    const spatial=window.__ELSN_SPATIAL_INDEX_BACKGROUND__||null;
    const spatialState=spatial&&spatial.state||'unavailable';
    const spatialReady=['ready','failed','already-ready'].includes(spatialState);
-   // NPC GLB inicial limitado a un guardián y un aldeano en táctil; no esperamos
-   // a que la fauna termine ni a que el FPS alcance un umbral que ahora mismo no cumple.
-   if(elapsedSinceEntry<10000||(!spatialReady&&elapsedSinceEntry<24000)){
+   const faunaState=window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'queued-after-entry';
+   const faunaReady=['ready-after-entry','optional-failed'].includes(faunaState);
+   // Never import the large humanoid GLB while deer, stag, wolf or gulls are being imported.
+   // The spatial index has a 24 s fallback, but fauna completion is the serialization barrier.
+   if(elapsedSinceEntry<10000||!faunaReady||(!spatialReady&&elapsedSinceEntry<24000)){
     state.lastDeferredAt=new Date().toISOString();
-    state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),policy:'10s grace; wait for spatial index or 24s maximum; no FPS or fauna dependency'};
+    state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,faunaState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),policy:'10s grace; wildlife first; wait for spatial index or 24s maximum; no FPS dependency'};
     setTimeout(poll,1600);
     return;
    }
@@ -4422,7 +4424,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     const readyWarriors=requiredWarriors.filter(p=>p.realHuman&&p.realHuman.role==='knight').length;
     const readyCivilians=requiredCivilians.filter(p=>p.realHuman&&p.realHuman.role==='civilian').length;
     window.__elSinNombreStartupNpcRoster={requiredWarriors:requiredWarriors.length,readyWarriors,requiredCivilians:requiredCivilians.length,readyCivilians,lowMemoryNpcBudget,ready:false,deferred:true,state:'queued-after-entry'};
-    window.__ELSN_OPTIONAL_NPC_MODELS__={state:'queued-after-entry',requestedWarriors:requiredWarriors.length,requestedCivilians:requiredCivilians.length,queuedAt:new Date().toISOString(),deferredUntil:'stable FPS, fauna and spatial-index work complete'};
+    window.__ELSN_OPTIONAL_NPC_MODELS__={state:'queued-after-entry',requestedWarriors:requiredWarriors.length,requestedCivilians:requiredCivilians.length,queuedAt:new Date().toISOString(),deferredUntil:'fauna and spatial-index work complete; no FPS gate'};
     if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='queued-after-entry';
    }else await Promise.all([playerHumanLoadPromise,npcStartupPromise]);"""
     if html.count(npc_parallel_wait_marker) != 1:
