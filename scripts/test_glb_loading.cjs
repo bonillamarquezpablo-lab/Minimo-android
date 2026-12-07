@@ -26,7 +26,8 @@ assert.doesNotMatch(html,/const warriorPartsToLoad=isPerformanceMode\s*\?\s*\[\]
 assert.doesNotMatch(html,/const civilianPartsToLoad=isPerformanceMode\s*\?\s*\[\]/);
 assert.ok(html.includes('const initialNpcBudget=getInitialNpcVisualBudget();')&&
   html.includes('function scheduleNearbyNpcVisualUpgrades(delayMs=0)')&&
-  html.includes('window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot'),
+  html.includes('window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot')&&
+  html.includes("if(futureUpgradeAvailable)scheduleNearbyNpcVisualUpgrades(4200)"),
   'Touch devices must receive a small authentic NPC pair first and incrementally upgrade nearby fallback actors.');
 assert.ok(html.includes('centerX:initialGullFocus.x')&&html.includes('b.root.position.x=b.centerX+Math.cos(a)*b.radius')&&
   html.includes('b.root.position.z=b.centerZ+Math.sin(a)*b.radius'),
