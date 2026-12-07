@@ -53,6 +53,16 @@ export function analyzeEvidence(evidence = {}) {
   const coastal = evidence.coastal || null;
   const custom = evidence.custom || null;
   const beforeAfter = evidence.beforeAfter || null;
+  const fauna = evidence.fauna || results.fauna || null;
+  const npcVisuals = evidence.npcs || player?.npcVisualDiagnostics || player?.visualActorAcceptance?.npcVisualDiagnostics || null;
+  const faunaFailures = Array.isArray(fauna?.failures) ? fauna.failures : [];
+  const invalidFaunaRasters = faunaFailures.filter(row => row && (row.code === 'fauna-raster-silhouette-invalid' || row.code === 'gull-flight-translation-stalled' || row.code === 'fauna-animation-continuity-failed'));
+  const nearbyActors = values => (Array.isArray(values) ? values : []).filter(actor => Number.isFinite(Number(actor?.distanceToPlayer)) && Number(actor.distanceToPlayer) <= 115);
+  const nearbyWarriors = nearbyActors(npcVisuals?.warriors);
+  const nearbyCivilians = nearbyActors(npcVisuals?.civilians);
+  const invisibleWarriors = nearbyWarriors.filter(actor => actor.visualPresent !== true);
+  const invisibleCivilians = nearbyCivilians.filter(actor => actor.visualPresent !== true);
+  const visibleGlbWarriors = nearbyWarriors.filter(actor => actor.realModelVisible === true);
 
   const afterPerformance = beforeAfter?.builds?.after?.performance || null;
   const beforePerformance = beforeAfter?.builds?.before?.performance || null;
@@ -126,15 +136,41 @@ export function analyzeEvidence(evidence = {}) {
     visualFindings.push({ metric: 'coastalCaptures', value: coastalCaptureCount, unit: 'captures' });
   }
   if (contactSheet) visualFindings.push({ metric: 'sceneContactSheet', value: 'available', unit: 'artifact' });
-  visualFindings.push({
+  if (fauna) {
+    visualFindings.push({ metric: 'faunaVerdict', value: fauna.verdict || 'unknown', unit: 'verdict' });
+    visualFindings.push({ metric: 'faunaActors', value: countArray(fauna.animalCount) ?? countArray(fauna.animals) ?? null, unit: 'actors' });
+    visualFindings.push({ metric: 'faunaViews', value: countArray(fauna.captureCount) ?? countArray(fauna.captures) ?? null, unit: 'views' });
+  }
+  for (const row of invalidFaunaRasters) {
+    visualFindings.push({
+      status: 'confirmed-raster-failure', severity: 'critical', metric: 'faunaRaster',
+      animal: row.animal || null, angle: row.angle || null,
+      imageIntegrity: row.imageIntegrity || null,
+      diagnosticImage: row.diagnosticImage || null,
+      evidence: 'artifacts/fauna-visual-captures/' + String(row.diagnosticImage || ((row.animal || 'animal') + '-' + (row.angle || 'view') + '-rejected.png'))
+    });
+  }
+  if (faunaFailures.length) {
+    visualFindings.push({ status: 'release-blocker', severity: 'critical', metric: 'faunaAcceptanceFailures', value: faunaFailures.length, unit: 'failures', message: 'La aceptación de fauna contiene fallos concretos; no se puede declarar que los animales aparezcan correctamente solo porque sus rigs estén cargados.' });
+  }
+  if (npcVisuals) {
+    visualFindings.push({ metric: 'nearbyGlbWarriorsVisible', value: visibleGlbWarriors.length, unit: 'warriors' });
+    visualFindings.push({ metric: 'nearbyWarriorsWithoutBody', value: invisibleWarriors.length, unit: 'warriors' });
+    visualFindings.push({ metric: 'nearbyCiviliansWithoutBody', value: invisibleCivilians.length, unit: 'civilians' });
+  }
+  if (!fauna && !npcVisuals) visualFindings.push({
+    status: 'visual-evidence-missing',
+    message: 'No se ha conectado al análisis el manifiesto visual de fauna ni el inventario bajo demanda de guerreros.'
+  });
+  if (!faunaFailures.length && !invisibleWarriors.length && !invisibleCivilians.length) visualFindings.push({
     status: 'visual-judgement-pending',
-    message: 'No visual defect is confirmed from file counts or pixel differences alone. Synchronized captures remain available for human review; automated geometry checks use Babylon.js runtime evidence.'
+    message: 'La ausencia de fallos automáticos no equivale por sí sola a una revisión visual humana; se conservan las imágenes y sus métricas de raster para comprobarlas.'
   });
   agents.push({
     id: 'npc-visual-quality',
     role: 'Especialista de calidad visual',
     scope: ['water', 'foam', 'lighting', 'shadows', 'materials', 'textures', 'composition', 'visual regressions'],
-    status: visualFindings.some(item => item.metric) ? 'evidence-collected-review-pending' : 'insufficient-data',
+    status: faunaFailures.length || invisibleWarriors.length || invisibleCivilians.length ? 'issues-found' : (visualFindings.some(item => item.metric) ? 'evidence-collected-review-pending' : 'insufficient-data'),
     findings: visualFindings,
     guardrail: 'Do not change the art direction, materials, resolution or effects based only on a pixel-difference score.'
   });
@@ -158,6 +194,17 @@ export function analyzeEvidence(evidence = {}) {
   if (pendingTextures !== null && pendingTextures > 0) {
     geometryFindings.push({ status: 'issue-candidate', metric: 'pendingTextures', value: pendingTextures, unit: 'textures' });
   }
+  if (invisibleWarriors.length) geometryFindings.push({
+    status: 'confirmed-visual-body-failure', severity: 'high', metric: 'invisibleNearbyWarriors', value: invisibleWarriors.length, unit: 'warriors',
+    actors: invisibleWarriors.map(actor => ({ name: actor.name, modelType: actor.modelType, rootHierarchy: actor.rootHierarchy, modelHierarchy: actor.modelHierarchy, meshStates: actor.meshStates }))
+  });
+  if (invisibleCivilians.length) geometryFindings.push({
+    status: 'confirmed-visual-body-failure', severity: 'high', metric: 'invisibleNearbyCivilians', value: invisibleCivilians.length, unit: 'civilians',
+    actors: invisibleCivilians.map(actor => ({ name: actor.name, modelType: actor.modelType, rootHierarchy: actor.rootHierarchy, modelHierarchy: actor.modelHierarchy, meshStates: actor.meshStates }))
+  });
+  if (fauna?.spawnTrace && fauna.spawnTrace.state && fauna.spawnTrace.state !== 'spawn-points-ready') geometryFindings.push({
+    status: 'placement-review', metric: 'faunaSpawnTrace', value: fauna.spawnTrace.state, unit: 'state', evidence: fauna.spawnTrace
+  });
   agents.push({
     id: 'npc-world-geometry',
     role: 'Especialista de mundo y geometría',
@@ -175,6 +222,8 @@ export function analyzeEvidence(evidence = {}) {
     durationMs: row.durationMs ?? null,
     error: row.error ?? null
   }));
+  if (faunaFailures.length) qaFindings.push({ status: 'failed-visual-acceptance', phase: 'fauna-four-view-raster', result: fauna.verdict || 'failed', failures: faunaFailures.map(row => ({ code: row.code || null, animal: row.animal || null, angle: row.angle || null, imageIntegrity: row.imageIntegrity || null, diagnosticImage: row.diagnosticImage || null })) });
+  if (npcVisuals) qaFindings.push({ status: invisibleWarriors.length || invisibleCivilians.length ? 'failed-nearby-npc-visuals' : 'npc-visuals-measured', phase: 'warrior-and-civilian-models', nearbyWarriors: nearbyWarriors.length, visibleGlbWarriors: visibleGlbWarriors.length, invisibleWarriors: invisibleWarriors.length, nearbyCivilians: nearbyCivilians.length, invisibleCivilians: invisibleCivilians.length });
   agents.push({
     id: 'npc-validation',
     role: 'Especialista de pruebas y validación',
@@ -203,6 +252,30 @@ export function analyzeEvidence(evidence = {}) {
       title: 'Investigar regresión de FPS',
       evidence: 'Baseline ' + beforeFps + ' FPS; candidate ' + afterFps + ' FPS.',
       nextAction: 'Aislar la etapa responsable con contadores CPU/GPU y repetir la captura con la misma semilla y perfil.'
+    });
+  }
+  if (faunaFailures.length) {
+    const first = invalidFaunaRasters[0] || faunaFailures[0];
+    tasks.push({
+      id: 'repair-fauna-visibility', priority: 'P1', owner: 'npc-visual-quality',
+      title: 'Reparar representación raster de fauna en el juego',
+      evidence: JSON.stringify({ verdict: fauna.verdict || null, failures: faunaFailures.slice(0, 12).map(row => ({ code: row.code || null, animal: row.animal || null, angle: row.angle || null, imageIntegrity: row.imageIntegrity || null, diagnosticImage: row.diagnosticImage || null, captureDiagnostics: row.captureDiagnostics || null })) }),
+      nextAction: 'Abrir los PNG rechazados y sus diagnósticos de cámara/jerarquía; aislar si falla el padre, el material, el skinning o la ruta de render. Corregir la causa y repetir las cuatro vistas sin bajar umbrales ni ocultar la malla.'
+    });
+  }
+  if (invisibleWarriors.length || invisibleCivilians.length) {
+    tasks.push({
+      id: 'inspect-npc-visual-hierarchy', priority: 'P1', owner: 'npc-world-geometry',
+      title: 'Investigar cuerpos invisibles de guerreros o aldeanos cercanos',
+      evidence: JSON.stringify({ warriors: invisibleWarriors.slice(0, 10), civilians: invisibleCivilians.slice(0, 10) }),
+      nextAction: 'Seguir rootHierarchy y modelHierarchy, comprobar visibilidad heredada, mallas GLB, materiales y texturas; capturar la cámara real del juego antes/después de la corrección.'
+    });
+  } else if (!npcVisuals) {
+    tasks.push({
+      id: 'collect-warrior-visual-evidence', priority: 'P2', owner: 'npc-validation',
+      title: 'Recoger evidencia visual de todos los guerreros y aldeanos cercanos',
+      evidence: 'El informe de sesión no incluye getGameNpcVisualDiagnostics.',
+      nextAction: 'Ejecutar la inspección bajo demanda y conservar la imagen de la cámara del juego junto al inventario de cuerpos, mallas y animaciones.'
     });
   }
   if (groundingVerdict && !['grounded', 'pass', 'passed', 'ok'].includes(String(groundingVerdict).toLowerCase())) {
@@ -264,7 +337,15 @@ export function analyzeEvidence(evidence = {}) {
       failed: failedPhases.length,
       skipped: skippedPhases.length,
       unknown: unknownPhases.length,
-      evidenceMissing: missing
+      evidenceMissing: missing,
+      faunaVerdict: fauna?.verdict ?? null,
+      faunaFailures: faunaFailures.length,
+      invalidFaunaRasters: invalidFaunaRasters.length,
+      nearbyWarriors: nearbyWarriors.length,
+      visibleGlbWarriors: visibleGlbWarriors.length,
+      invisibleWarriors: invisibleWarriors.length,
+      nearbyCivilians: nearbyCivilians.length,
+      invisibleCivilians: invisibleCivilians.length
     },
     agents,
     tasks,
@@ -273,7 +354,7 @@ export function analyzeEvidence(evidence = {}) {
       specialistAnalysis: 'deterministic-evidence-rules',
       sourceCodeModification: false,
       deployment: false,
-      note: 'This first unattended layer measures, classifies and assigns evidence-backed tasks. It does not write game source or publish unvalidated repairs.'
+      note: 'The specialists now consume the unified fauna raster manifest and on-demand warrior/civilian body inventory, create actor/view-specific repair tasks and retain their evidence. They do not write game source, lower quality or publish unvalidated repairs.'
     },
     limitations: [
       'GitHub Actions Chromium/SwiftShader is a cloud test environment, not the physical Galaxy S26 Ultra Adreno GPU.',
@@ -361,6 +442,10 @@ async function main() {
   evidence.files = [
     'artifacts/custom-scene-captures/contact-sheet.png',
     'artifacts/coastal-reference/contact-sheet.png',
+    'artifacts/fauna-visual-captures/fauna-contact-sheet.jpg',
+    'artifacts/fauna-visual-captures/fauna-visual-summary.json',
+    'artifacts/player-startup/npc-visual-diagnostics.json',
+    'artifacts/player-startup/warrior-game-camera-live.png',
     'artifacts/hrafn-before-after/report.md'
   ].filter(file => fs.existsSync(path.join(ROOT, file)));
   const report = analyzeEvidence(evidence);
