@@ -261,8 +261,11 @@ def main() -> None:
     if "window.__ELSN_ATMOSPHERE_CONTROLS" not in index_html or "atmosphereSystem.update(dt)" not in index_html:
         fail("El reloj atmosférico no está conectado al bucle de juego y a sus controles.")
     session_recorder_source = read_text("scripts/game-session-recorder.js")
-    if '<script src="./scripts/game-session-recorder.js" defer></script>' not in index_html:
-        fail("El juego no carga el registrador ligero de informes de sesión.")
+    recorder_script_url = "./scripts/game-session-recorder.js?v=0.6.375-session-audit1"
+    if f'<script src="{recorder_script_url}" defer></script>' not in index_html:
+        fail("El juego no carga la URL versionada del registrador ligero de informes de sesión.")
+    if f'"{recorder_script_url}"' not in service_worker_document:
+        fail("El Service Worker no precachea la URL versionada del registrador para el reinicio offline.")
     if "function isInspectorCenterPath()" not in read_text("scripts/npc-agent-runtime.js"):
         fail("El runtime de especialistas debe quedar aislado del modo juego y ejecutarse solo en Inspector Center.")
     if "const SPECIALISTS = Object.freeze([" not in read_text("scripts/npc-agent-core.js") or "function analyzeSessionReports(reports)" not in read_text("scripts/npc-agent-core.js"):
