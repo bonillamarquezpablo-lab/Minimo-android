@@ -1552,8 +1552,8 @@ def main() -> None:
         fail("El perfil A10/A12 no activa sombras dinámicas acotadas por distancia.")
     if "const warriorPartsToLoad=humanEnemyParts.filter(p=>/^VillageGuard0_/" not in index_html or "const civilianPartsToLoad=humanCivilianParts.slice(0,lowMemoryNpcBudget?1:2)" not in index_html or "const lowMemoryNpcBudget=!!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance)" not in index_html:
         fail("Los NPC GLB de la isla inicial deben cargarse antes de entrar con presupuesto reducido en A10/A12.")
-    if "const gridSide=Math.ceil(Math.sqrt(want*2.50))" not in index_html or "const minSpacing=cellSize*.30" not in index_html:
-        fail("Falta la distribución uniforme con separación física preservada.")
+    if "const candidateGridFactor=hasCentralSettlement?2.40:2.50;" not in index_html or "const gridSide=Math.ceil(Math.sqrt(want*candidateGridFactor)),cellSize=(radius*2)/gridSide;" not in index_html or "const minSpacing=hasCentralSettlement?spacingReferenceCellSize*.24:cellSize*.30,minSpacingSq=minSpacing*minSpacing;" not in index_html:
+        fail("La distribución debe conservar la separación física y adaptar la cuadrícula a islas con asentamientos.")
     settlement_grass_markers = (
         "const hasCentralSettlement=settlements.some(point=>Math.hypot(point[0]-island.x,point[1]-island.z)<=island.r*.15);",
         "const safeLandRadius=island.r*(hasCentralSettlement?.88:.70);",
