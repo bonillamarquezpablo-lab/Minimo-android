@@ -50,7 +50,7 @@ assert.match(html,/WILDLIFE_MODEL_DEFS=\{deer:/);
 assert.match(html,/file:'Deer\.glb'/);
 assert.match(html,/file:'Wolf\.glb'/);
 assert.match(html,/file:'Stag\.glb'/);
-assert.match(html,/function updateWildlife\(dt\)/);
+assert.match(html,/function updateWildlife\(dt\)/);\nassert.ok(html.includes('prepareWildlifeSpawnSpecsNearPlayer') && html.includes('spawn-points-ready'), 'Wildlife must be placed near the active player with an explicit placement trace.');
 for(const marker of ['visualIntegrity','playingAnimationGroups','textureReadiness','maxExtentMeters','result.meshes'])assert.ok(worldInspection.includes(marker),'Inspector per-animal capture is missing '+marker);
 assert.ok(worldInspection.includes('function skinnedVertexWorldBounds(mesh)') &&
   worldInspection.includes("'skinned-vertex-world'") &&
@@ -195,9 +195,9 @@ assert.ok(wildlifeGate.includes("id:'initial-coast'")&&wildlifeGate.includes("id
   !wildlifeStartupBarrier.includes("await buildSpatialSelectionOctree()"),
   'The startup gate waits for the active first view only; wildlife and the spatial index remain available for post-entry work.');
 assert.ok(html.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
-  html.includes("if(elapsedSinceEntry<30000){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
+  html.includes("if(elapsedSinceEntry<15000||(!npcResolved&&elapsedSinceEntry<30000)||(!spatialResolved&&elapsedSinceEntry<26000))")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
   html.includes("await loadWildlifeModels();")&&html.includes("await loadRiggedCoastalGulls();"),
-  'The complete fauna roster remains available and is loaded sequentially after entry when frame pacing is stable.');
+  'The complete fauna roster remains available, is positioned near the active player, and loads sequentially after a bounded entry/idle grace.');
 assert.ok(builder.includes("const softwareSkinningRenderer=/SwiftShader|llvmpipe|software/i.test(graphicsRenderer)") && builder.includes("const forceCpuSkinning=window.__ELSN_FORCE_CPU_SKINNING__===true,forceGpuSkinning=window.__ELSN_FORCE_GPU_SKINNING__===true") && builder.includes("if(forceCpuSkinning&&forceGpuSkinning)throw new Error") && builder.includes("const useCpuSkinning=forceCpuSkinning") && builder.includes("mesh.computeBonesUsingShaders=!useCpuSkinning") && builder.includes("mesh.alwaysSelectAsActiveMesh=true") && builder.includes("skeleton.prepare()"), "GPU skinning is the runtime default on every renderer; CPU skinning is opt-in diagnostics only. Mutually exclusive CPU/GPU overrides exist and skinned meshes avoid stale-bounds frustum culling.");
 assert.ok(builder.includes("const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&softwareSkinningRenderer)") && !builder.includes("const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&(isTouchDevice||softwareSkinningRenderer))"), "Hardware mobile devices must use GPU skinning by default; CPU skinning remains an explicit diagnostic override and a software-renderer fallback only.");
 assert.ok(builder.includes('wildlife_clearance_marker =') && builder.includes('naturalShrubs.some(b=>Math.hypot(x-b.x,z-b.z)<(b.radius||.9)+3.0)') && builder.includes('rocks.some(r=>Math.hypot(x-r.x,z-r.z)<(r.radius||.8)+2.2)'), 'Animal spawn points must not be hidden inside broadleaf shrubs or resource rocks.');
