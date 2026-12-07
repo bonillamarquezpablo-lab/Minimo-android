@@ -379,6 +379,8 @@ assert.ok(builder.includes("rejectionCounts={terrainOrSlope:0,occupiedGridCell:0
   builder.includes("activeGrassPlacementRejects.rockClearance++") &&
   builder.includes("rejectionCounts.terrainOrSlope++") &&
   builder.includes("rejectionCounts.minimumSpacing++") &&
-  builder.includes("attemptBudgetExhausted:placed<want&&tries>=want*8") &&
+  builder.includes("const attemptLimit=want*(hasCentralSettlement?16:8)") &&
+  builder.includes("attemptBudgetExhausted:placed<want&&tries>=attemptLimit") &&
+  builder.includes("attemptsExhausted:tries>=attemptLimit&&placed<want") &&
   builder.includes("grass_stream_stats_replacement"),
   "Grass telemetry must explain per-island target shortfalls without changing placement density or clearance rules.");
