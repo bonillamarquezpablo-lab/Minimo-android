@@ -187,7 +187,8 @@ assert.doesNotMatch(release, /force: true|git push origin main/i);
 
 assert.doesNotMatch(workflow, /^  pull_request:/m, 'The standalone duplicate build must not run automatically; deploy-pages owns required PR runtime acceptance.');
 assert.match(workflow, /^  workflow_dispatch:/m, 'Keep independent runtime acceptance available for manual regression investigations.');
-assert.doesNotMatch(workflow, /^  push:/m, 'Avoid duplicate automatic runs on branch pushes.');
+assert.match(workflow, /^  push:/m, 'The repair branch must run end-to-end gameplay acceptance after each candidate update.');
+assert.match(workflow, /branches:\\s*- fix\\/0\\.6\\.377-mobile-fauna-npc-performance/, 'Automatic gameplay acceptance must remain scoped to this repair branch, not all branch pushes.');
 assert.doesNotMatch(workflow, /phase2\/autonomous-repair-safety|test_autonomous_lab_agents|test_ai_visual_review|test_autonomous_repair/,
   'The acceptance workflow cannot depend on unmerged autonomous-lab files.');
 assert.match(workflow, /python scripts\/build_site\.py/);
