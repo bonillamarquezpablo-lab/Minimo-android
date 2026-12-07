@@ -85,6 +85,12 @@ assert.ok(index.includes('function scheduleNearbyNpcVisualUpgrades(delayMs=0)')&
   index.includes('requestIdleCallback(run,{timeout:8000})')&&
   index.includes('window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot'),
   'Nearby procedural NPCs must be upgraded one at a time in bounded idle windows and expose visual-readiness telemetry.');
+
+const beginSagaAt=index.indexOf('function beginSaga(){');
+const beginSagaSource=beginSagaAt>=0?index.slice(beginSagaAt,beginSagaAt+900):'';
+assert.ok(beginSagaSource.includes('gameStarted=true;')&&beginSagaSource.includes('scheduleNearbyNpcVisualUpgrades(1200);')&&
+  beginSagaSource.indexOf('gameStarted=true;')<beginSagaSource.indexOf('scheduleNearbyNpcVisualUpgrades(1200);'),
+  'The nearby NPC GLB upgrade queue must actually start after the player enters the campaign; defining an idle queue is not sufficient.');
 assert.ok(recorder.includes('modelLoading')&&recorder.includes('startupDiagnostics: report.startupDiagnostics || null')&&
   recorder.includes('npcVisuals:sample.modelLoading.npcVisuals||null'),
   'Emergency reports must keep model-load and real-versus-fallback actor evidence even when the page is closed early.');
