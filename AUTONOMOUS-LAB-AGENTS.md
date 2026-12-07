@@ -19,9 +19,9 @@ Los eventos programados de GitHub Actions solo se ejecutan desde la rama predete
 | NPC | Responsabilidad | Entradas |
 |---|---|---|
 | Eira — Rendimiento | FPS, frame time, etapas CPU/JavaScript, GPU si está disponible, draw calls y arranque | Hrafn, Player Startup, telemetría del juego |
-| Sól — Calidad visual | Agua, espuma, sombras, iluminación, materiales, texturas y regresiones de captura | Capturas sincronizadas, láminas e informes |
-| Ulf — Mundo y geometría | Islas, terreno, orillas, cimentación, edificios flotantes/intersecciones y recursos | Auditoría de estructuras, grounding y texturas |
-| Týr — Pruebas y validación | Arranque, contratos, fases fallidas/omitidas, artefactos y regresiones | Manifiesto del Inspector y pruebas CI |
+| Sól — Calidad visual | Agua, espuma, sombras, iluminación, materiales, texturas y regresiones de captura; valida que el actor produzca píxeles en el encuadre del juego | Capturas CPU/GPU de cuatro vistas, PNG rechazados, integridad raster y láminas |
+| Ulf — Mundo y geometría | Islas, terreno, orillas, cimentación, edificios flotantes/intersecciones y jerarquía visual de guerreros/aldeanos | Auditoría de estructuras, grounding, raíces Babylon, cuerpos GLB/fallback, mallas, materiales, texturas y distancias al jugador |
+| Týr — Pruebas y validación | Arranque, contratos, fases fallidas/omitidas, artefactos y regresiones; impide que una fase omitida o un actor invisible se declare aprobado | Manifiesto unificado, salida de Player Startup, aceptación raster, capturas del juego y artefactos CI |
 | Coordinador | Une las conclusiones, elimina duplicados y crea una lista priorizada de tareas | Todos los informes |
 
 ## Contrato de evidencia
@@ -41,9 +41,21 @@ Los eventos programados de GitHub Actions solo se ejecutan desde la rama predete
 
 La primera entrega automatiza recopilación, clasificación, asignación de tareas y publicación de los informes. Las pruebas de los especialistas son ahora una barrera obligatoria del workflow: si el análisis o sus contratos fallan, la ejecución no puede aparecer como correcta. No cambia el código del juego ni despliega reparaciones.
 
-## Inspección visual
+## Inspección visual de fauna y personajes
 
-Las capturas sincronizadas son evidencias para revisión humana. Los especialistas automáticos no emiten juicios visuales basándose únicamente en recuentos o diferencias de píxeles. La detección geométrica y estructural se apoya en datos del motor Babylon.js, sin servicios externos de visión ni credenciales de proveedor.
+La aceptación visual distingue tres capas que no se pueden sustituir entre sí:
+
+1. Integridad del recurso: GLB, geometría, índices, skinning, esqueleto, materiales, texturas y clips.
+2. Representación real: el actor debe generar una silueta raster no vacía dentro del encuadre de la cámara del propio juego. La captura debe demostrar el píxel del actor comparando el mismo frame con el actor oculto y guardar el PNG y el estado de su jerarquía cuando falla.
+3. Comportamiento: el cuerpo visible debe desplazarse con su raíz y los huesos/alas deben cambiar de pose; un nombre de clip `Fly` o un contador de actualizaciones no sustituye esta comprobación.
+
+La inspección de fauna usa la cámara Babylon de la partida de prueba y restaura sus transformaciones al terminar. Un encuadre rechazado queda guardado como evidencia y la inspección continúa con el resto del roster; el gate final sigue fallando si queda cualquier vista inválida. El resumen de fauna se entrega a Sól y Týr.
+
+La inspección de personajes solicita `getGameNpcVisualDiagnostics()` solo durante la prueba o cuando el Inspector lo pide. Devuelve cada guerrero y aldeano con modelo GLB o cuerpo provisional, estado de raíz/cuerpo, jerarquía padre, mallas visibles, límites, materiales, texturas y animaciones. Se conserva además una captura de la cámara de juego para correlacionar el inventario con la imagen que realmente se renderiza. Ulf recibe los casos incompletos y sus coordenadas/jerarquías.
+
+Estas comprobaciones no añaden observadores por fotograma ni recorren el roster durante el juego normal. Se ejecutan desde el runner aislado del Inspector o a demanda; no crean modelos, colisionadores, cámaras permanentes ni trabajo continuo en el bucle de render.
+
+Las capturas y sus diferencias son evidencia, no una calificación artística automática. Los agentes no pueden aprobar un actor solo porque el rig exista, ni modificar automáticamente el juego a partir de un porcentaje de píxeles. Cada tarea debe enlazar actor, vista, métricas e imagen. La detección geométrica y estructural se apoya en datos Babylon.js, sin servicios externos de visión ni credenciales de proveedor.
 
 ## Artefactos
 
