@@ -48,6 +48,7 @@ export function analyzeEvidence(evidence = {}) {
   const unknownPhases = phases.filter(row => !['passed', 'skipped', 'failed', 'failure', 'error', 'timed_out', 'cancelled'].includes(normalizedPhaseStatus(row)));
 
   const player = evidence.player || null;
+  const fauna = evidence.fauna || unified?.results?.fauna || null;
   const texture = evidence.texture || null;
   const grounding = evidence.grounding || null;
   const coastal = evidence.coastal || null;
