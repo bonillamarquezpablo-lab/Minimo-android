@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-EXPECTED_VERSION = "0.6.375"
+EXPECTED_VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
 
 VISUAL_ACCEPTANCE_MARKERS = (
     "window.__ELSN_RENDER_RESOLUTION=()=>{",
@@ -168,6 +168,8 @@ def read_text(relative: str) -> str:
         fail(f"No se pudo leer {relative}: {exc}")
 
 def main() -> None:
+    if not re.fullmatch(r"\d+\.\d+\.\d+", EXPECTED_VERSION):
+        fail(f"VERSION no contiene una versión semántica X.Y.Z: {EXPECTED_VERSION!r}")
     index_document = read_text("index.html")
     runtime_relative = f"assets/runtime/el-sin-nombre-runtime-{EXPECTED_VERSION}.js"
     runtime_source = read_text(runtime_relative)
