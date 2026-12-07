@@ -27,15 +27,15 @@ const report = analyzeEvidence({
   },
   player: { finalState: { modelReady: true }, npcVisualDiagnostics: {
     warriors: [
-      { name: 'VillageGuard0_0', distanceToPlayer: 12, modelType: 'procedural-fallback', visualPresent: false, rootHierarchy: [{ name: 'EnemyHumanModelRoot_0', enabled: false }] },
-      { name: 'VillageGuard0_1', distanceToPlayer: 24, modelType: 'glb', visualPresent: true, realModelVisible: true },
-      { name: 'VillageGuard12_1', distanceToPlayer: 320, modelType: 'missing', visualPresent: false, rootHierarchy: [{ name: 'VillageGuard12_1', enabled: true }] }
+      { name: 'VillageGuard0_0', distanceToPlayer: 12, modelType: 'procedural-fallback', visualPresent: false, renderable: false, rootHierarchy: [{ name: 'EnemyHumanModelRoot_0', enabled: false }] },
+      { name: 'VillageGuard0_1', distanceToPlayer: 24, modelType: 'glb', visualPresent: true, renderable: true, realModelVisible: true },
+      { name: 'VillageGuard12_1', distanceToPlayer: 320, modelType: 'missing', visualPresent: false, renderable: false, rootHierarchy: [{ name: 'VillageGuard12_1', enabled: true }] }
     ],
     civilians: [
-      { name: 'Villager_0_0', distanceToPlayer: 16, visualPresent: true, modelType: 'glb' },
-      { name: 'Villager_12_1', distanceToPlayer: 280, visualPresent: false, modelType: 'missing' }
+      { name: 'Villager_0_0', distanceToPlayer: 16, visualPresent: true, renderable: true, modelType: 'glb' },
+      { name: 'Villager_12_1', distanceToPlayer: 280, visualPresent: false, renderable: false, modelType: 'missing' }
     ],
-    hostileEntities: [{ name: 'Raider_12_0', role: 'hostile-warrior', visualPresent: false, modelType: 'missing' }]
+    hostileEntities: [{ name: 'Raider_12_0', role: 'hostile-warrior', visualPresent: false, renderable: false, modelType: 'missing' }]
   } },
   texture: { readiness: { pendingTextures: ['missing-a.png'] } },
   grounding: { verdict: 'misaligned', summary: { errors: 1 } },
