@@ -77,6 +77,17 @@ assert.ok(build.includes('async function prepareAmbientSmokePuffs()') && build.i
 assert.ok(build.includes('habitableAuditAccumulator=0') && build.includes('const initialHabitableAuditStartedAt=performance.now();'), 'The initial building integrity audit must run before the loading screen closes.');
 assert.ok(build.includes("recordStartupTask('Auditoría inicial de asentamientos'"), 'The initial audit work must be included in startup timing and diagnostics.');
 assert.ok(build.includes('if((index+1)%2===0&&index+1<smokeEmitters.length)await yieldStartupFrame();'),'Ambient smoke pool creation must yield between small batches with a bounded frame wait to avoid a long task.');
+assert.ok(index.includes('function getInitialNpcVisualBudget()')&&
+  index.includes('const initialNpcBudget=getInitialNpcVisualBudget();')&&
+  build.includes('elapsedSinceEntry<10000')&&build.includes('elapsedSinceEntry<24000'),
+  'Touch devices must defer a small initial NPC GLB pair until after entry, without waiting 30–55 seconds for the entire world/animal pipeline.');
+assert.ok(index.includes('function scheduleNearbyNpcVisualUpgrades(delayMs=0)')&&
+  index.includes('requestIdleCallback(run,{timeout:8000})')&&
+  index.includes('window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot'),
+  'Nearby procedural NPCs must be upgraded one at a time in bounded idle windows and expose visual-readiness telemetry.');
+assert.ok(recorder.includes('modelLoading')&&recorder.includes('startupDiagnostics: report.startupDiagnostics || null')&&
+  recorder.includes('npcVisuals:sample.modelLoading.npcVisuals||null'),
+  'Emergency reports must keep model-load and real-versus-fallback actor evidence even when the page is closed early.');
 assert.ok(build.includes('isMobilePeakMemorySensitive=!!(isIOSDevice'),'Memory-sensitive scheduling must be selected independently of the Quality/Performance profile.');
 assert.ok(!build.includes('qualityDpr=isMobilePeakMemorySensitive'),'The memory policy must not lower the selected graphics profile or render scale.');
 
