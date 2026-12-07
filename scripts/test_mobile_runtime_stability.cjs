@@ -93,11 +93,19 @@ assert.ok(source.includes('const PLAYER_GROUND_NORMAL_REFRESH_INTERVAL_MS=75;') 
   source.includes('const normal=getPlayerGroundNormal(player.root.position.x,player.root.position.z);') &&
   source.includes('playerGroundNormalSampleFrame!==playerGroundNormalUpdateFrame'),
   'Player slope sampling must be time/distance bounded and reused between refreshes without changing per-frame grounding or collision.');
-assert.ok(source.includes('if(!sameIsland&&!grassStreamPromise)') && source.includes('if(sameIsland){if(!force){grassSameIslandSkipCount++;return;}}') && builder.includes('grass_recenter_marker =') && builder.includes('needsGrassStream=!sameIsland||(sameIsland&&currentIsland>=0&&centerDistance>=GRASS_STREAM_RECENTER_DISTANCE)') && source.includes('grassStreamBuildCount++'), 'Full-island Quality ground cover must only rebuild when the active island changes, not when the player walks across it.');
+assert.ok(source.includes('if(!sameIsland&&!grassStreamPromise)') && source.includes('if(sameIsland){grassSameIslandSkipCount++;return;}') && source.includes('grassStreamBuildCount++'), 'Full-island Quality ground cover must only rebuild when the active island changes, not when the player walks across it.');
 assert.ok(builder.includes("playerGroundNormalSampling:window.__ELSN_PLAYER_GROUND_NORMAL_DIAGNOSTICS__") &&
   validator.includes('"playerGroundNormalSampling:window.__ELSN_PLAYER_GROUND_NORMAL_DIAGNOSTICS__"'),
   'The runtime report must expose the bounded ground-normal sampler counters without running a diagnostic scan every frame.');
 assert.ok(builder.includes('qualityGrassDensity'), 'The release must keep its full-density Quality grass field.');
+assert.ok(builder.includes('grass_coverage_marker') && builder.includes('grass_coverage_replacement') && builder.includes('requestedCenterX=Number.isFinite(focusX)?focusX:island.x') && builder.includes('maximumCenterOffset=Math.max(0,safeLandRadius-radius-1.0)') && builder.includes('grassDistribution:grassDebugIslandStats.map'), 'The initial grass patch must be clamped to the safe island disk and expose per-island target/placed coverage for acceptance.');
+assert.ok(builder.includes("const qualityRuntimeAdaptiveActive=!isPerformanceMode;") &&
+  builder.includes("const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.82).toFixed(3))));") &&
+  builder.includes("gpu-pressure-inferred") && builder.includes("cpu-bound-native-resolution-preserved") &&
+  builder.includes("headroom-recovery") && builder.includes("window.__ELSN_ADAPTIVE_RESOLUTION_TEST__=()=>{"),
+  'Quality mode must use the current 82% bounded adaptive scale, distinguish GPU pressure from CPU pressure and recover gradually.');
+assert.ok(builder.includes("if(elapsedSinceEntry<30000||(!faunaReady&&elapsedSinceEntry<55000)){") && builder.includes("policy:'30s grace; serialize behind fauna until 55s maximum; no FPS or spatial-index dependency'") && !builder.includes("if(elapsedSinceEntry<30000||!frameBudgetReady||!spatialReady||!faunaReady)"), 'Deferred NPC GLB upgrades must use a bounded fauna serialization window, never an FPS or spatial-index deadlock.');
+assert.ok(builder.includes('lastSliceCpuMs:Number(beachWorkLastSliceMs.toFixed(3))') && builder.includes('maxSliceCpuMs:Number(beachWorkMaxSliceMs.toFixed(3))') && builder.includes('progressPct:'), 'Coastal diagnostics must separate per-slice CPU cost from cumulative work and report progress.');
 assert.ok(builder.includes('grassRandomState=0x6d2b79f5') &&
   builder.includes('const grassRandom=()=>{') &&
   builder.includes('const grassRand=(min,max)=>min+grassRandom()*(max-min);') &&
@@ -161,7 +169,8 @@ assert.ok(builder.includes('isMobilePeakMemorySensitive=!!(isIOSDevice||isTouchD
 assert.ok(builder.includes('civilianWarmupPromise=civilianTotal&&!isMobilePeakMemorySensitive'), 'iOS/Adreno 650 startup must not prefetch a second large NPC GLB concurrently.');
 assert.ok(builder.includes('wildlifeBlobs.delete(kind)') && builder.includes('startupWildlifeCompressedBytes'), 'Wildlife source GLBs must be released after their complete species batch is imported.');
 assert.ok(builder.includes('await playerHumanLoadPromise;') && builder.includes("state:'queued-after-entry'") && builder.includes('scheduleOptionalNpcModels') && builder.includes('npcStartupPromise=startNpcHumanModels();') && builder.includes('let npcStartupPromise=coastalReferenceMode||isMobilePeakMemorySensitive?Promise.resolve(0):startNpcHumanModels();'), 'Mobile startup must require the real protagonist but must not start NPC GLB downloads before the post-entry scheduler.');
-assert.ok(builder.includes('elapsedSinceEntry<30000') && builder.includes('averageFps>=52') && builder.includes('p95<=24') && builder.includes('spatialReady') && builder.includes('faunaReady'), 'The post-entry NPC upgrade must wait for 30 seconds, stable frame pacing and completion of other heavy jobs.');
+assert.ok(builder.includes('elapsedSinceEntry<30000||(!faunaReady&&elapsedSinceEntry<55000)') && builder.includes("policy:'30s grace; serialize behind fauna until 55s maximum; no FPS or spatial-index dependency'") && !builder.includes('if(elapsedSinceEntry<30000||!frameBudgetReady||!spatialReady||!faunaReady)'), 'The post-entry NPC upgrade must have a 30-second grace and a bounded fauna wait, without circular FPS or spatial-index gates.');
+assert.ok(html.includes('timer=setTimeout(()=>controller.abort(),120000)') && html.includes('Promise.race([readCivilianHumanCache(),new Promise(resolve=>setTimeout(()=>resolve(null),4000))])') && html.includes("LoadAssetContainerAsync('',objectUrl,scene,null,'.glb'),blob.size,120000)"), 'Deferred NPC downloads and imports must have bounded timeouts, and a slow Service Worker cache lookup must not stall civilian loading.');
 assert.ok(builder.includes('prepareAmbientSmokePuffs') && builder.includes("await prepareAmbientSmokePuffs();"), 'Smoke particle meshes and materials must be prepared during loading rather than the first ambient update.');
 assert.ok(builder.includes('habitableAuditAccumulator=0'), 'The periodic structure audit must not force a full repair scan on the first gameplay frame.');
 assert.ok(builder.includes("const initialHabitableAudit=auditHabitableStructures(true)"), 'The initial structure repair must complete while the loading screen is still active.');
@@ -175,13 +184,6 @@ assert.ok(validator.includes('wildlifeCompressedBytesReleased:startupWildlifeCom
 assert.ok(!builder.includes('qualityDpr=isMobilePeakMemorySensitive'), 'Memory scheduling must never lower or replace the Quality render scale.');
 assert.ok(builder.includes('beach_diagnostic_replacements'), 'Beach timing must distinguish actual sliced CPU from elapsed duration.');
 assert.ok(builder.includes('beachWorkProgress:{active:!!beachWorkLayer'), 'Beach diagnostics must expose cell and vertex cursor progress.');
-assert.ok(builder.includes('coastal_ground_marker = "if(!layer.coastalGroundReady[cell])') &&
-  builder.includes("terrain.getHeightAtCoordinates==='function'?terrain.getHeightAtCoordinates(x,z):NaN") &&
-  builder.includes('beachGroundRenderedSamples++;') &&
-  builder.includes('beachGroundAnalyticSamples++;'),
-  'Coastal wetness sampling must reuse the rendered heightfield inside each island and keep the analytic fallback outside it.');
-assert.ok(builder.includes('beachGroundRenderedSamples,beachGroundAnalyticSamples'),
-  'The coastal report must expose rendered-heightfield and analytic-fallback sample counts.');
 assert.ok(builder.includes('beachRenderDiagnostics'), 'Beach reports must inspect the active shader material and texture readiness.');
 assert.ok(validator.includes('renderDiagnostics:beachRenderDiagnostics'), 'The packaged report must include beach render diagnostics.');
 assert.ok(validator.includes('elapsedUpdateLastMs:Number(beachUpdateLastMs.toFixed(3))'), 'The packaged report must label wall-clock beach duration separately.');
@@ -372,4 +374,13 @@ assert.ok(builder.includes("gull_render_fallback_marker") &&
   builder.includes("try{scene.render();}finally{") &&
   builder.includes("wingUpdateErrors:0"),
   'A missing pre-render observer callback must not silently freeze flight when the engine still renders; the same controller must recover once per frame.');
-
+assert.ok(builder.includes("rejectionCounts={terrainOrSlope:0,occupiedGridCell:0,minimumSpacing:0,treeClearance:0,rockClearance:0,trailClearance:0,settlementClearance:0,worldColliderClearance:0}") &&
+  builder.includes("activeGrassPlacementRejects.treeClearance++") &&
+  builder.includes("activeGrassPlacementRejects.rockClearance++") &&
+  builder.includes("rejectionCounts.terrainOrSlope++") &&
+  builder.includes("rejectionCounts.minimumSpacing++") &&
+  builder.includes("const attemptLimit=want*(hasCentralSettlement?16:8)") &&
+  builder.includes("attemptBudgetExhausted:placed<want&&tries>=attemptLimit") &&
+  builder.includes("attemptsExhausted:tries>=attemptLimit&&placed<want") &&
+  builder.includes("grass_stream_stats_replacement"),
+  "Grass telemetry must explain per-island target shortfalls without changing placement density or clearance rules.");

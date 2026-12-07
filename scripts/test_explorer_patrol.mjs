@@ -151,6 +151,29 @@ assert.match(unifiedWorkbench, /puntos de cámara observados/);
 assert.match(unifiedWorkbench, /rutas físicas NPC/);
 assert.match(patrol, /grassByIsland/);
 assert.match(patrol, /api\?\.streamGrassAcrossArchipelago/);
+assert.match(patrol, /fillPct: finite\(entry\?\.fillPct\)/);
+assert.match(patrol, /attemptBudgetExhausted: entry\?\.attemptBudgetExhausted === true/);
+assert.match(patrol, /worldColliderClearance/);
+assert.match(patrol, /rejectionReasons/);
+assert.match(patrol, /attemptBudgetExhausted/);
+assert.ok(patrol.includes("const underfilledGrass = perIslandGrass.filter(row => row.fillPct !== null && row.fillPct < 95)") &&
+  patrol.includes("title: 'Densidad de hierba por debajo del objetivo'") &&
+  patrol.includes("no se considera aprobada mientras falten matas"),
+  "The 13-island observer patrol must fail closed when any island remains below 95% of its requested grass coverage.");
+assert.ok(buildSite.includes('candidateGridFactor=hasCentralSettlement?2.40:2.50;') &&
+  buildSite.includes('grass_min_spacing_replacement = ""') &&
+  buildSite.includes('const spacingReferenceCellSize=(radius*2)/Math.ceil(Math.sqrt(want*1.60));') &&
+  buildSite.includes('const minSpacing=hasCentralSettlement?spacingReferenceCellSize*.24:cellSize*.30;') &&
+  buildSite.includes('const minSpacingSq=minSpacing*minSpacing;') &&
+  buildSite.includes('attemptLimit=want*(hasCentralSettlement?16:8)') &&
+  buildSite.includes('safeLandRadius=island.r*(hasCentralSettlement?.88:.70)') &&
+  buildSite.includes('highHeadroomQualityMobile?22:48') &&
+  buildSite.includes('highHeadroomQualityMobile?64:136') &&
+  buildSite.includes('grass_force_stream_signature_replacement = "async function streamActiveIslandGrass(index,focusX,focusZ,force=false){"') &&
+  buildSite.includes('grass_force_stream_probe_replacement = "await streamActiveIslandGrass(islandIndex,island.x,island.z,true);"'),
+  "Settlement islands must retain their expanded safe sampling radius, prior physical spacing, bounded extra attempts and flagship LOD while preserving the complete patrol stream.");
+assert.match(patrol, /terrainOrSlope/);
+assert.match(patrol, /worldColliderClearance/);
 assert.match(patrol, /report\.world\.grassStreaming = grassStreaming/);
 assert.match(patrol, /global\.grassStreaming\?\.supported === true/);
 assert.match(patrol, /grassStreamingComplete/);
@@ -159,38 +182,6 @@ assert.ok(gameHtml.includes("streamGrassAcrossArchipelago:async()=>") &&
   gameHtml.includes("const previousIslandIndex=grassStreamActiveIslandIndex") &&
   gameHtml.includes("await streamActiveIslandGrass(previousIslandIndex,previousIsland.x,previousIsland.z)"),
   "The patrol must verify all island grass by bounded sequential streaming and restore the previously active island without claiming simultaneous residency.");
-assert.ok(gameHtml.includes("async function streamActiveIslandGrass(index,focusX,focusZ,force=false)") &&
-  gameHtml.includes("await streamActiveIslandGrass(islandIndex,island.x,island.z,true)") &&
-  gameHtml.includes("initialIslandStats=grassDebugIslandStats.map(item=>({...item}))"),
-  "The patrol must rebuild even the currently active island and compare startup density against a clean staged build.");
-assert.ok(gameHtml.includes("rejectedGround,rejectedOccupiedCell,rejectedSpacing,rejectedBlocked") &&
-  gameHtml.includes("const attemptLimit=want*(hasCentralSettlement?16:8);") &&
-  gameHtml.includes("while(placed<want&&tries<attemptLimit)") &&
-  gameHtml.includes("attemptsExhausted:tries>=attemptLimit&&placed<want") &&
-  gameHtml.includes("initialFillPct") &&
-  gameHtml.includes("const hasCentralSettlement=settlements.some(point=>Math.hypot(point[0]-island.x,point[1]-island.z)<=island.r*.15);") &&
-  gameHtml.includes("const safeLandRadius=island.r*(hasCentralSettlement?.88:.70);") &&
-  gameHtml.includes("const candidateGridFactor=hasCentralSettlement?2.40:1.60;") &&
-  gameHtml.includes("const gridSide=Math.ceil(Math.sqrt(want*candidateGridFactor)),cellSize=(radius*2)/gridSide;") &&
-  gameHtml.includes("const spacingReferenceCellSize=(radius*2)/Math.ceil(Math.sqrt(want*1.60));") &&
-  gameHtml.includes("const minSpacing=spacingReferenceCellSize*.24,minSpacingSq=minSpacing*minSpacing;") &&
-  gameHtml.includes("candidateGridFactor,candidateGridSide:gridSide,candidateCellSize:Number(cellSize.toFixed(3)),minSpacingMeters:Number(minSpacing.toFixed(3))") &&
-  gameHtml.includes("candidateGridFactor:Number.isFinite(stat?.candidateGridFactor)?stat.candidateGridFactor:null") &&
-  gameHtml.includes("candidateGridSide:Number.isFinite(stat?.candidateGridSide)?stat.candidateGridSide:null") &&
-  gameHtml.includes("candidateCellSize:Number.isFinite(stat?.candidateCellSize)?stat.candidateCellSize:null") &&
-  gameHtml.includes("minSpacingMeters:Number.isFinite(stat?.minSpacingMeters)?stat.minSpacingMeters:null") &&
-  patrol.includes("candidateGridFactor:finite(entry?.candidateGridFactor)") &&
-  patrol.includes("candidateGridSide:finite(entry?.candidateGridSide)") &&
-  patrol.includes("candidateCellSize:finite(entry?.candidateCellSize)") &&
-  patrol.includes("minSpacingMeters:finite(entry?.minSpacingMeters)") &&
-  gameHtml.includes("samplingRadius:Number(radius.toFixed(2))") &&
-  gameHtml.includes("attemptsUsed:tries") &&
-  gameHtml.includes("attemptLimit:Number.isFinite(stat?.attemptLimit)?stat.attemptLimit:null"),
-  "Grass sampling must expand only around central settlements while retaining the dry-terrain checks and exposing bounded retry diagnostics.");
-assert.ok(patrol.includes("row.fillPct >= 95") &&
-  patrol.includes("Densidad de hierba por debajo del objetivo") &&
-  patrol.includes("underfilledGrassIslands"),
-  "A completed streaming pass must not be reported as healthy when real island grass coverage misses its target.");
 assert.ok(gameHtml.includes("groundDynamics:GroundDynamics.counts()") &&
   gameHtml.includes("getMaxShoreStepMetrics()") &&
   gameHtml.includes("grassByIsland:land.map") &&
@@ -244,5 +235,12 @@ assert.match(dashboard, /REPORT_URL/);
 assert.match(dashboard, /data-copy/);
 assert.match(dashboard, /Copiar fallo/);
 assert.match(dashboard, /navigator\.clipboard\.writeText/);
+
+assert.ok(patrol.includes('centralSettlement: entry?.centralSettlement === true') &&
+  patrol.includes('safeLandRadius: finite(entry?.safeLandRadius)') &&
+  patrol.includes('candidateGridFactor: finite(entry?.candidateGridFactor)') &&
+  patrol.includes('minSpacingMeters: finite(entry?.minSpacingMeters)') &&
+  patrol.includes('attemptLimit: finite(entry?.attemptLimit)'),
+  'The patrol must retain settlement-aware safe-land radius, unchanged physical spacing and the per-island attempt budget.');
 
 console.log('Level 1 explorer patrol contracts passed.');

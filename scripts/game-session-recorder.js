@@ -2007,7 +2007,7 @@
     if (typeof window.getGameWorldInspectionSnapshot !== "function") return null;
     try {
       const requested = options && typeof options === "object" ? options : {};
-      const maxMeshes = Math.max(100, Math.min(3000, Math.round(number(requested.maxMeshes) || 1500)));
+      const maxMeshes = Math.max(100, Math.min(6000, Math.round(number(requested.maxMeshes) || 1500)));
       const maxActors = Math.max(20, Math.min(250, Math.round(number(requested.maxActors) || 120)));
       const snapshot = window.getGameWorldInspectionSnapshot({ maxMeshes, maxActors, includeMeshes: true });
       const terrain = snapshot && snapshot.terrainObjects;
@@ -2069,6 +2069,10 @@
           candidateCount: terrain.candidateCount,
           fullyBuriedCount: terrain.fullyBuriedCount,
           penetratingCount: terrain.penetratingCount,
+          intentionalEmbeddedCount: number(terrain.intentionalEmbeddedCount),
+          intentionalEmbeddedItems: (terrain.intentionalEmbeddedItems || []).slice(0, 100),
+          excludedOffscreenReferenceCount: number(terrain.excludedOffscreenReferenceCount),
+          excludedOffscreenReferenceNames: (terrain.excludedOffscreenReferenceNames || []).slice(0, 50),
           unmeasurableCount: terrain.unmeasurableCount,
           complete: terrain.complete,
           terrainHeightSource: terrain.terrainHeightSource,
@@ -2153,7 +2157,7 @@
       // Capture a bounded post-session scene audit while the page is idle. Never do this on pagehide:
       // mobile browsers may terminate the page before asynchronous persistence can complete.
       if (!current.finalWorldInspection || current.finalWorldInspection.status !== "captured") {
-        const inspection = captureFinalWorldInspection({ maxMeshes: 900, maxActors: 80 });
+        const inspection = captureFinalWorldInspection({ maxMeshes: 6000, maxActors: 80 });
         const inspectionDurationMs = inspectionStartedAt > 0 && window.performance
           ? Number(Math.max(0, window.performance.now() - inspectionStartedAt).toFixed(2)) : null;
         current.finalWorldInspection = inspection
@@ -2161,7 +2165,7 @@
               status: inspection.error ? "failed" : "captured",
               mode: "automatic-post-session-idle",
               captureDurationMs: inspectionDurationMs,
-              limits: { maxMeshes: 900, maxActors: 80 }
+              limits: { maxMeshes: 6000, maxActors: 80 }
             })
           : {
               status: "unavailable",
