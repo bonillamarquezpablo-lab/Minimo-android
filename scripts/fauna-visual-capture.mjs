@@ -953,9 +953,18 @@ async function main() {
               // cached material state before each isolated readback so a previous hidden
               // mesh cannot leave a stale GPU binding and produce a false empty silhouette.
               scene.resetCachedMaterial?.();
-              scene.getEngine?.()?.wipeCaches?.(true);
-              if(api?.render&&api?.captureCanvas){api.render();return api.captureCanvas();}
-              scene.render();return canvas.toDataURL('image/png');
+              const engine=scene.getEngine?.();
+              engine?.wipeCaches?.(true);
+              // The render loop is deliberately stopped during isolated captures. Do not
+              // route this frame through the game's optional test-loop callback: on a
+              // stopped loop that callback can return a preserved but stale sky-only
+              // buffer even though the temporary camera and mesh state are correct.
+              scene.render();
+              // Flush the diagnostic frame before reading the preserved drawing buffer.
+              // This is capture-only work; it never runs in normal gameplay.
+              try{engine?._gl?.finish?.();}catch(_){}
+              if(api?.captureCanvas)return api.captureCanvas();
+              return canvas.toDataURL('image/png');
             };
             // Render the visible subject exactly once, then verify the active camera
             // against the frame just captured. The prior implementation rendered once
