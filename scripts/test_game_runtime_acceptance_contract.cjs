@@ -59,6 +59,11 @@ assert.match(release, /Prepare shared Playwright and Chromium cache for parallel
 assert.match(release, /Install the exact cached Playwright version/);
 assert.match(release, /el-sin-nombre-playwright-.*needs\.build\.outputs\.playwright-version/);
 assert.match(release, /Start the built release on local HTTPS for Service Worker acceptance/);
+assert.ok(smoke.includes('PLAYER_TEST_DEVICE_SCALE_FACTOR') &&
+  smoke.includes('deviceScaleFactor: Number.isFinite(DEVICE_SCALE_FACTOR) && DEVICE_SCALE_FACTOR > 0 ? DEVICE_SCALE_FACTOR : 1') &&
+  release.includes("PLAYER_TEST_DEVICE_SCALE_FACTOR: '2.75'") &&
+  smoke.includes('mobileCssViewport: MOBILE_PROFILE'),
+  'The mobile smoke test must preserve CSS mobile/touch emulation while limiting only the SwiftShader test canvas to 1x DPR.');
 assert.match(release, /Verify startup, required NPCs, gameplay and offline Service Worker restart before publish/);
 assert.match(release, /node scripts\/player-startup-smoke\.mjs/);
 assert.ok(smoke.includes("manifest.wildlifeCache={status:'deferred-after-30s-and-browser-idle'};") &&
@@ -264,6 +269,15 @@ assert.ok(dialogueRuntime.includes('projectionAttempts') &&
   smoke.includes('proof?.uploadInvertY === true') &&
   smoke.includes('renderedBubbleVerified: false'),
   'The runtime must expose positioning attempts and the browser smoke must persist its complete snapshot with the NPC texture proof.');
+
+const npcProbeStart = smoke.indexOf('const npcDialogueVisualProbe = await page.evaluate');
+const npcActiveWait = smoke.indexOf('await page.waitForFunction(() => {', npcProbeStart);
+const npcProbeEnd = npcActiveWait > npcProbeStart ? npcActiveWait : -1;
+assert.ok(npcProbeStart >= 0 && npcProbeEnd > npcProbeStart &&
+  smoke.slice(npcProbeStart,npcProbeEnd).includes('root.setAbsolutePosition(probePosition)') &&
+  smoke.slice(npcActiveWait,npcActiveWait+800).includes('Number(state.nearbyCount) > 0') &&
+  smoke.slice(npcActiveWait,npcActiveWait+800).includes('timeout: 30000'),
+  'The dialogue acceptance must first move one NPC into range in the isolated test, then wait for the real proximity scheduler before triggering and verifying the rendered bubble.');
 assert.match(smoke, /document\.elementsFromPoint\(centerX, centerY\)/,
   'Campaign entry must record the real hit-test stack and reject overlays before interaction.');
 assert.match(smoke, /pointerTargetInsideButton/);

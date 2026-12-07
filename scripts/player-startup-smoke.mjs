@@ -9,6 +9,10 @@ const { isCompletedStartupSnapshot } = startupReadiness;
 
 const BASE_URL = process.env.PLAYER_TEST_URL || 'http://127.0.0.1:4174/';
 const MOBILE_PROFILE = process.env.PLAYER_TEST_MOBILE === '1';
+// Preserve the real mobile CSS viewport and touch/Android emulation, but cap the CI-only
+// SwiftShader backing surface at 1x. The 2.75x device-pixel canvas was starving frame-driven
+// gameplay checks on a 5,000+ mesh scene; this does not change any shipped game quality preset.
+const DEVICE_SCALE_FACTOR = Number(process.env.PLAYER_TEST_DEVICE_SCALE_FACTOR || (MOBILE_PROFILE ? 2.75 : 1));
 const SKIP_WARM_ONLINE_RESTART = process.env.PLAYER_TEST_SKIP_WARM_ONLINE_RESTART === '1';
 const OUT = path.resolve(process.env.PLAYER_TEST_ARTIFACT_DIR || 'artifacts/player-startup');
 const startedAt = performance.now();
@@ -24,6 +28,8 @@ const manifest = {
   capturedAt: new Date().toISOString(),
   url: BASE_URL + '?playertest=1&debug=1&test=1',
   renderer: null,
+  mobileCssViewport: MOBILE_PROFILE,
+  deviceScaleFactor: Number.isFinite(DEVICE_SCALE_FACTOR) ? DEVICE_SCALE_FACTOR : 1,
   navigationMs: null,
   helperReadyMs: null,
   firstAttemptMs: null,
@@ -195,7 +201,7 @@ async function main() {
     });
     const context = await browser.newContext({
       viewport: MOBILE_PROFILE ? { width: 393, height: 873 } : { width: 960, height: 540 },
-      deviceScaleFactor: MOBILE_PROFILE ? 2.75 : 1,
+      deviceScaleFactor: Number.isFinite(DEVICE_SCALE_FACTOR) && DEVICE_SCALE_FACTOR > 0 ? DEVICE_SCALE_FACTOR : 1,
       ...(MOBILE_PROFILE ? {
         isMobile: true,
         hasTouch: true,
@@ -889,6 +895,7 @@ async function main() {
         const canvas = document.getElementById('renderCanvas');
         return {
           bodyClass: document.body.className,
+          npcDialogueVisualProbe,
           introAriaHidden: document.getElementById('intro')?.getAttribute('aria-hidden') ?? null,
           gameStarted: health?.gameStarted ?? null,
           worldUpdateCount: health?.worldUpdateCount ?? null,
@@ -1005,10 +1012,17 @@ async function main() {
         if(!render||Number(render.frameTicks)<=beforeTicks||
           Number(render.registeredBirds)!==5||Number(render.updatedBirds)!==5||
           Number(render.updateErrors)!==0||Number(render.wingUpdateErrors)!==0||after.length!==5)return false;
+        const poseQuaternion=pose=>{
+          const B=window.BABYLON;
+          if(!pose||!B?.Quaternion)return null;
+          if(pose.kind==='q')return new B.Quaternion(Number(pose.x)||0,Number(pose.y)||0,Number(pose.z)||0,Number(pose.w)||1);
+          return B.Quaternion.FromEulerAngles(Number(pose.x)||0,Number(pose.y)||0,Number(pose.z)||0);
+        };
         const poseDelta=(a,b)=>{
-          if(!a||!b||a.kind!==b.kind)return 0;
-          if(a.kind==='q')return Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.z-b.z)+Math.abs(a.w-b.w);
-          return Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.z-b.z);
+          const qa=poseQuaternion(a),qb=poseQuaternion(b);
+          if(!qa||!qb)return 0;
+          const dot=Math.abs(qa.x*qb.x+qa.y*qb.y+qa.z*qb.z+qa.w*qb.w);
+          return 2*Math.acos(Math.max(-1,Math.min(1,dot)));
         };
         return after.every((bird,index)=>{
           const before=birds[index],rootA=before?.actorWorldPosition,rootB=bird?.actorWorldPosition,meshA=before?.renderedMeshPosition,meshB=bird?.renderedMeshPosition;
@@ -1023,6 +1037,11 @@ async function main() {
       const gullFlightWaitDiagnostic=await page.evaluate(({beforeTicks,birds})=>{
         const render=window.__ELSN_GULL_FLIGHT_RENDER__||null;
         const after=window.getGameVisualActorDiagnostics?.()?.gulls||[];
+        const poseDelta=(a,b)=>{
+          if(!a||!b||a.kind!==b.kind)return 0;
+          if(a.kind==='q')return Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.z-b.z)+Math.abs(a.w-b.w);
+          return Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.z-b.z);
+        };
         return {
           beforeTicks,render,
           birds:after.map((bird,index)=>{
@@ -1036,6 +1055,13 @@ async function main() {
               afterFlightTicks:Number(bird?.flightUpdateTicks)||0,
               beforeFlightElapsed:Number(before?.flightElapsed)||0,
               afterFlightElapsed:Number(bird?.flightElapsed)||0,
+              beforeLeftWingPose:before?.leftWingPose||null,afterLeftWingPose:bird?.leftWingPose||null,
+              beforeRightWingPose:before?.rightWingPose||null,afterRightWingPose:bird?.rightWingPose||null,
+              leftWingPoseDelta:poseDelta(before?.leftWingPose,bird?.leftWingPose),
+              rightWingPoseDelta:poseDelta(before?.rightWingPose,bird?.rightWingPose),
+              beforeLeftWingFallback:before?.leftWingFallback===true,afterLeftWingFallback:bird?.leftWingFallback===true,
+              beforeRightWingFallback:before?.rightWingFallback===true,afterRightWingFallback:bird?.rightWingFallback===true,
+              flightPlaying:bird?.flightPlaying===true,
               actorDisplacement:actorA&&actorB?Math.hypot(actorB.x-actorA.x,actorB.z-actorA.z):0,
               renderedMeshDisplacement:meshA&&meshB?Math.hypot(meshB.x-meshA.x,meshB.z-meshA.z):0
             };
@@ -1044,6 +1070,9 @@ async function main() {
       },{beforeTicks:gullRenderTicksBefore,birds:visualActorsBefore.gulls});
       manifest.gullFlightWaitDiagnostic=gullFlightWaitDiagnostic;
       manifest.gullFlightWaitMs=Number((performance.now()-gullFlightWaitStartedAt).toFixed(1));
+      manifest.visualActorsBefore=visualActorsBefore;
+      manifest.visualActorsAfter=await page.evaluate(()=>window.getGameVisualActorDiagnostics?.()||null).catch(()=>null);
+      await page.screenshot({path:path.join(OUT,'gameplay-actors-stall.png'),fullPage:false}).catch(()=>{});
       await page.screenshot({path:path.join(OUT,'gull-flight-stall.png'),fullPage:true}).catch(()=>{});
       throw new Error('La prueba esperó 60 s y no confirmó desplazamiento de las cinco gaviotas desde el bucle real. Diagnóstico: '+
         JSON.stringify(gullFlightWaitDiagnostic)+' · '+String(error?.message||error));
@@ -1062,37 +1091,11 @@ async function main() {
       assert.ok(actorDisplacement>.15&&meshDisplacement>.15,'La gaviota '+index+' no desplaza su malla GLB visible junto con el actor: '+JSON.stringify({before,after,actorDisplacement,meshDisplacement}));
     }
     manifest.visualActorAcceptance={before:visualActorsBefore,after:visualActorsAfter,gullRenderState:gullRenderStateAfter,gullRenderTicksBefore,allThreeSystemsVisible:true,gullsMoved:true};
-    await page.waitForFunction(() => {
-      const state = window.__ELSN_NPC_DIALOGUES__?.getSnapshot?.();
-      return !!state && state.active === true;
-    }, undefined, { timeout: 10000, polling: 100 }).catch(async error => {
-      const diagnostics = await page.evaluate(() => {
-        let bridge = null, bridgeError = '';
-        try { bridge = window.__ELSN_GAME_DIALOGUE_BRIDGE__?.getSnapshot?.() ?? null; }
-        catch (failure) { bridgeError = String(failure?.stack || failure); }
-        return {
-          bodyClass: document.body.className,
-          introAriaHidden: document.getElementById('intro')?.getAttribute('aria-hidden') ?? null,
-          bridgeError,
-          bridgeActive: bridge?.active ?? null,
-          peopleInWorld: bridge?.people?.length ?? null,
-          playerPosition: bridge?.playerPosition ?? null,
-          gameHealth: (() => {
-            try {
-              const health = window.getGameHealthDebug?.();
-              return { gameStarted: health?.gameStarted ?? null, worldUpdateCount: health?.worldUpdateCount ?? null };
-            } catch (failure) { return { error: String(failure) }; }
-          })(),
-          runtime: window.__ELSN_NPC_DIALOGUES__?.getSnapshot?.() ?? null
-        };
-      });
-      manifest.npcDialogueWaitDiagnostic = diagnostics;
-      await fs.promises.writeFile(path.join(OUT, 'npc-dialogue-wait-diagnostic.json'),
-        JSON.stringify(diagnostics, null, 2));
-      await page.screenshot({ path: path.join(OUT, 'npc-dialogue-wait-failure.png'), fullPage: true }).catch(() => {});
-      throw new Error('El runtime de diálogos no detectó la partida activa: ' +
-        JSON.stringify(diagnostics) + ' · ' + String(error?.message || error));
-    });
+    await page.screenshot({path:path.join(OUT,'gameplay-actors.png'),fullPage:false}).catch(()=>{});
+    // Bring a real NPC into the player's dialogue radius before waiting for the runtime.
+    // At the normal first spawn the nearest villager can be more than 60 m away, so the
+    // dialogue system correctly remains idle until somebody is within range. This test-only
+    // move affects one NPC in this isolated browser session; the original position is restored.
     // Move one real NPC into range only in this isolated browser test, then restore it.
     // Validate the billboard's live mesh and DynamicTexture directly. A compositor screenshot
     // is deliberately non-blocking: SwiftShader can stall Chromium's screenshot compositor
@@ -1149,6 +1152,39 @@ async function main() {
     manifest.npcDialogueVisualProbe = npcDialogueVisualProbe;
     assert.ok(npcDialogueVisualProbe.ready,
       'No se pudo preparar un NPC real para probar la burbuja: ' + JSON.stringify(npcDialogueVisualProbe));
+
+    await page.waitForFunction(() => {
+      const state = window.__ELSN_NPC_DIALOGUES__?.getSnapshot?.();
+      return !!state && state.active === true && Number(state.nearbyCount) > 0;
+    }, undefined, { timeout: 30000, polling: 100 }).catch(async error => {
+      const diagnostics = await page.evaluate(() => {
+        let bridge = null, bridgeError = '';
+        try { bridge = window.__ELSN_GAME_DIALOGUE_BRIDGE__?.getSnapshot?.() ?? null; }
+        catch (failure) { bridgeError = String(failure?.stack || failure); }
+        return {
+          bodyClass: document.body.className,
+          introAriaHidden: document.getElementById('intro')?.getAttribute('aria-hidden') ?? null,
+          bridgeError,
+          bridgeActive: bridge?.active ?? null,
+          peopleInWorld: bridge?.people?.length ?? null,
+          playerPosition: bridge?.playerPosition ?? null,
+          gameHealth: (() => {
+            try {
+              const health = window.getGameHealthDebug?.();
+              return { gameStarted: health?.gameStarted ?? null, worldUpdateCount: health?.worldUpdateCount ?? null };
+            } catch (failure) { return { error: String(failure) }; }
+          })(),
+          runtime: window.__ELSN_NPC_DIALOGUES__?.getSnapshot?.() ?? null
+        };
+      });
+      manifest.npcDialogueWaitDiagnostic = diagnostics;
+      await fs.promises.writeFile(path.join(OUT, 'npc-dialogue-wait-diagnostic.json'),
+        JSON.stringify(diagnostics, null, 2));
+      await page.screenshot({ path: path.join(OUT, 'npc-dialogue-wait-failure.png'), fullPage: true }).catch(() => {});
+      throw new Error('El runtime de diálogos no detectó la partida activa: ' +
+        JSON.stringify(diagnostics) + ' · ' + String(error?.message || error));
+    });
+    
     const smokeBubbleTriggered=await page.evaluate(id=>
       window.__ELSN_NPC_DIALOGUES__?.triggerSmokeBubble?.(id)===true,
       npcDialogueVisualProbe.npc

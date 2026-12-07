@@ -107,6 +107,9 @@ assert.ok(build.includes('loadEngine(url,20000,check)'),
   'Embedded browser fallback must have a bounded but non-aggressive timeout.');
 assert.ok(smoke.includes('PLAYER_TEST_MOBILE'));
 assert.ok(smoke.includes('Xiaomi 12X emulation'));
-assert.ok(smoke.includes('deviceScaleFactor: MOBILE_PROFILE ? 2.75 : 1'));
+assert.ok(smoke.includes("const DEVICE_SCALE_FACTOR = Number(process.env.PLAYER_TEST_DEVICE_SCALE_FACTOR || (MOBILE_PROFILE ? 2.75 : 1))") &&
+  smoke.includes('deviceScaleFactor: Number.isFinite(DEVICE_SCALE_FACTOR) && DEVICE_SCALE_FACTOR > 0 ? DEVICE_SCALE_FACTOR : 1') &&
+  smoke.includes('mobileCssViewport: MOBILE_PROFILE'),
+  'Mobile startup must retain the mobile CSS viewport and allow a bounded CI DPR override without changing graphics quality.');
 assert.ok(workflow.includes('Test Android-class mobile startup and first 20 seconds of gameplay'), 'The main startup workflow must run the Android-class mobile gameplay smoke.');
 console.log('MOBILE STARTUP LOADING CONTRACT OK');

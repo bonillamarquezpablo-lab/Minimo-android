@@ -34,8 +34,15 @@ assert.ok(capture.includes('waitForRenderFrames=(requiredFrames=2,timeoutMs=900)
   capture.includes("renderFrameWaits.push(await waitForRenderFrames(2,900))") &&
   !/new Promise\\(resolve=>requestAnimationFrame\\(\\(\\)=>requestAnimationFrame\\(resolve\\)\\)\\)/.test(capture),
   'Camera and bind-pose frame waits must be explicitly bounded and report timer fallback instead of hanging on throttled RAF.');
-assert.ok(capture.includes('scene.resetCachedMaterial?.();') && capture.includes('scene.getEngine?.()?.wipeCaches?.(true);'),
+assert.ok(capture.includes('scene.resetCachedMaterial?.();') && capture.includes('const engine=scene.getEngine?.();') && capture.includes('engine?.wipeCaches?.(true);') && capture.includes('engine?._gl?.finish?.();'),
   'Isolated fauna readbacks must invalidate stale Babylon material/GPU caches after camera and visibility overrides.');
+assert.ok(capture.includes('activeMeshesWereFrozen=scene._activeMeshesFrozen===true') &&
+  capture.includes('scene.unfreezeActiveMeshes?.();') &&
+  capture.includes('scene.updateTransformMatrix?.(true);') &&
+  capture.includes('for(let captureAttempt=0;captureAttempt<3;captureAttempt++)') &&
+  capture.includes('if(view.imageIntegrity?.valid===true)break') &&
+  capture.includes("logProgress('view-capture-retry'"),
+  'Isolated camera captures must unfreeze/rebuild Babylon active meshes and retry a transient empty frame without weakening raster silhouette thresholds.');
 assert.ok(capture.includes('const FAUNA_PAGE_EVALUATE_TIMEOUT_MS = 150000') &&
   capture.includes('const sceneMeshVisibility=(scene.meshes||[]).map(mesh=>({') &&
   capture.includes('const allGullMeshes=new Set(gullActorRoots.flatMap(node=>node.getChildMeshes?.(false)||[]))') &&
@@ -75,7 +82,8 @@ assert.ok(capture.includes("code:animal.role==='ambient-bird'?'gull-skinning-mod
 assert.ok(capture.includes('__ELSN_FAUNA_CAPTURE_SCENE__'));
 assert.ok(capture.includes('const number=value=>Number.isFinite(Number(value))?Number(Number(value).toFixed(4)):null;\n          const ancestorsContain='),
   'Every isolated Playwright page.evaluate callback must define its own numeric formatter; helpers in prior evaluate contexts are not shared.');
-assert.ok(capture.includes("'view '+animal.id+'/'+angle.id,FAUNA_PAGE_EVALUATE_TIMEOUT_MS") &&
+assert.ok(capture.includes("'view '+animal.id+'/'+angle.id+' attempt '+(captureAttempt+1),FAUNA_PAGE_EVALUATE_TIMEOUT_MS") &&
+  capture.includes("logProgress('view-capture-retry'") &&
   capture.includes("logProgress('view-capture-complete'"),
   'Every individual fauna camera view must have its own timeout and a visible completion marker.');
 assert.ok(capture.includes("const SKINNING_MODE = String(process.env.FAUNA_SKINNING_MODE || 'cpu').toLowerCase()") && capture.includes("process.env.FAUNA_CAPTURE_OUTPUT"),

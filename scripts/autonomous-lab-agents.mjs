@@ -48,6 +48,7 @@ export function analyzeEvidence(evidence = {}) {
   const unknownPhases = phases.filter(row => !['passed', 'skipped', 'failed', 'failure', 'error', 'timed_out', 'cancelled'].includes(normalizedPhaseStatus(row)));
 
   const player = evidence.player || null;
+  const fauna = evidence.fauna || unified?.results?.fauna || null;
   const texture = evidence.texture || null;
   const grounding = evidence.grounding || null;
   const coastal = evidence.coastal || null;
@@ -67,6 +68,23 @@ export function analyzeEvidence(evidence = {}) {
   const normalizedFiles = Array.isArray(evidence.files) ? evidence.files.map(file => String(file).replace(/^artifacts\//, '')) : [];
   const contactSheet = normalizedFiles.includes('custom-scene-captures/contact-sheet.png') || normalizedFiles.includes('artifacts/custom-scene-captures/contact-sheet.png');
   const coastalCaptureCount = countArray(coastal?.captureCount) ?? countArray(coastal?.captures);
+  const faunaCaptureCount = countArray(fauna?.captureCount);
+  const faunaFailures = Array.isArray(fauna?.failures) ? fauna.failures : [];
+  const actorVisual = player?.visualActorAcceptance?.before || player?.visualActorsBefore || null;
+  const homeWarriors = Array.isArray(actorVisual?.homeWarriors) ? actorVisual.homeWarriors : [];
+  const invisibleWarriors = homeWarriors.filter(actor =>
+    actor.rootEnabled !== true || actor.realHuman !== true || actor.bodyEnabled !== true ||
+    actor.modelRootEnabled !== true || countArray(actor.visibleMeshCount) === 0
+  );
+  const hostiles = Array.isArray(actorVisual?.hostiles) ? actorVisual.hostiles : [];
+  const invisibleHostiles = hostiles.filter(actor =>
+    actor.rootEnabled !== true || actor.bodyEnabled !== true || countArray(actor.visibleMeshCount) === 0
+  );
+  const playerClub = actorVisual?.playerClub || null;
+  const clubAnchorInvalid = !!playerClub && (
+    playerClub.holderParentIsModelPivot !== true ||
+    (Number.isFinite(Number(playerClub.holderHandDistance)) && Number(playerClub.holderHandDistance) >= 1.5)
+  );
 
   const agents = [];
 
@@ -126,9 +144,29 @@ export function analyzeEvidence(evidence = {}) {
     visualFindings.push({ metric: 'coastalCaptures', value: coastalCaptureCount, unit: 'captures' });
   }
   if (contactSheet) visualFindings.push({ metric: 'sceneContactSheet', value: 'available', unit: 'artifact' });
+  if (fauna) {
+    visualFindings.push({ metric: 'faunaVerdict', value: fauna.verdict || 'unknown', unit: 'verdict' });
+    if (faunaCaptureCount !== null) visualFindings.push({ metric: 'faunaRasterCaptures', value: faunaCaptureCount, unit: 'captures' });
+    visualFindings.push({ metric: 'faunaActors', value: countArray(fauna.animalCount) ?? countArray(fauna.animals) ?? 0, unit: 'actors' });
+    for (const failure of faunaFailures.slice(0, 20)) visualFindings.push({
+      status: 'confirmed-raster-failure', severity: 'critical',
+      actor: failure.animal || failure.actor || null, view: failure.angle || failure.view || null,
+      message: 'La captura no demuestra píxeles visibles del personaje: ' + String(failure.animal || failure.actor || 'actor desconocido') + ' / ' + String(failure.angle || failure.view || 'vista desconocida'),
+      evidence: failure.imageIntegrity || failure.code || null
+    });
+  }
+  if (homeWarriors.length) {
+    visualFindings.push({ metric: 'homeWarriorsChecked', value: homeWarriors.length, unit: 'warriors' });
+    if (invisibleWarriors.length) visualFindings.push({ status: 'confirmed-gameplay-visibility-failure', severity: 'critical', metric: 'invisibleHomeWarriors', value: invisibleWarriors.map(actor => actor.name), message: 'Hay guerreros del asentamiento sin cuerpo humano 3D completamente visible.' });
+  }
+  if (hostiles.length) {
+    visualFindings.push({ metric: 'hostilesChecked', value: hostiles.length, unit: 'hostiles' });
+    if (invisibleHostiles.length) visualFindings.push({ status: 'confirmed-gameplay-visibility-failure', severity: 'critical', metric: 'invisibleHostiles', value: invisibleHostiles.map(actor => actor.name), message: 'Hay enemigos activos sin una malla corporal 3D visible.' });
+  }
+  if (clubAnchorInvalid) visualFindings.push({ status: 'confirmed-character-attachment-failure', severity: 'warning', metric: 'playerClubAnchor', value: playerClub.holderHandDistance ?? null, unit: 'meters', message: 'El arma del jugador no conserva el anclaje validado a la mano.' });
   visualFindings.push({
     status: 'visual-judgement-pending',
-    message: 'No visual defect is confirmed from file counts or pixel differences alone. Synchronized captures remain available for human review; automated geometry checks use Babylon.js runtime evidence.'
+    message: 'Las capturas y diagnósticos se revisan por actor; un rig válido o una prueba verde no sustituyen la evidencia raster de la partida.'
   });
   agents.push({
     id: 'npc-visual-quality',
@@ -235,10 +273,33 @@ export function analyzeEvidence(evidence = {}) {
       nextAction: 'Repetir las cámaras y hora de captura; no inferir calidad visual de una ejecución sin imágenes.'
     });
   }
+  if (faunaFailures.length) tasks.push({
+    id: 'repair-fauna-raster-visibility', priority: 'P1', owner: 'npc-visual-quality',
+    title: 'Investigar fauna que no aparece en la captura renderizada',
+    evidence: faunaFailures.slice(0, 8).map(item => (item.animal || item.actor || 'actor') + '/' + (item.angle || item.view || 'vista') + ': ' + (item.code || 'raster vacío')).join('; '),
+    nextAction: 'Abrir los PNG fallidos y su bind-pose, comparar cámara, malla y frame readback; corregir el render real y repetir las cuatro vistas sin relajar el criterio de píxeles.'
+  });
+  if (invisibleWarriors.length) tasks.push({
+    id: 'repair-warrior-gameplay-visibility', priority: 'P1', owner: 'npc-visual-quality',
+    title: 'Restaurar los guerreros invisibles en la partida', evidence: invisibleWarriors.map(actor => actor.name).join(', '),
+    nextAction: 'Inspeccionar raíz, cuerpo GLB, raíz del modelo y mallas visibles en la captura de gameplay; conservar IA, colisiones y animaciones.'
+  });
+  if (invisibleHostiles.length) tasks.push({
+    id: 'repair-hostile-gameplay-visibility', priority: 'P1', owner: 'npc-visual-quality',
+    title: 'Restaurar los cuerpos 3D de enemigos activos', evidence: invisibleHostiles.map(actor => actor.name).join(', '),
+    nextAction: 'Comparar el actor activo con su cuerpo GLB y fallback en la escena real; no aceptar HUD o IA como sustituto del cuerpo visible.'
+  });
+  if (clubAnchorInvalid) tasks.push({
+    id: 'repair-player-weapon-attachment', priority: 'P2', owner: 'npc-world-geometry',
+    title: 'Comprobar el anclaje del arma del jugador',
+    evidence: 'holderParentIsModelPivot=' + playerClub.holderParentIsModelPivot + '; holderHandDistance=' + playerClub.holderHandDistance,
+    nextAction: 'Verificar el pivote, la mano animada y la pose del arma con una captura de gameplay; no cambiar el modelo ni la animación.'
+  });
 
   const missing = [];
   if (!unified) missing.push('artifacts/unified-inspector/manifest.json');
   if (!player) missing.push('artifacts/player-startup/manifest.json');
+  if (!fauna) missing.push('artifacts/fauna-visual-captures/fauna-visual-summary.json');
   if (!texture) missing.push('artifacts/texture-readiness-smoke/manifest.json');
   if (!grounding) missing.push('artifacts/structure-grounding/manifest.json');
   if (!custom) missing.push('artifacts/custom-scene-captures/manifest.json');
@@ -351,6 +412,7 @@ async function main() {
   const paths = {
     unified: 'artifacts/unified-inspector/manifest.json',
     player: 'artifacts/player-startup/manifest.json',
+    fauna: 'artifacts/fauna-visual-captures/fauna-visual-summary.json',
     texture: 'artifacts/texture-readiness-smoke/manifest.json',
     grounding: 'artifacts/structure-grounding/manifest.json',
     coastal: 'artifacts/coastal-reference/manifest.json',
@@ -361,6 +423,8 @@ async function main() {
   evidence.files = [
     'artifacts/custom-scene-captures/contact-sheet.png',
     'artifacts/coastal-reference/contact-sheet.png',
+    'artifacts/fauna-visual-captures/fauna-contact-sheet.jpg',
+    'artifacts/player-startup/gameplay-actors.png',
     'artifacts/hrafn-before-after/report.md'
   ].filter(file => fs.existsSync(path.join(ROOT, file)));
   const report = analyzeEvidence(evidence);
