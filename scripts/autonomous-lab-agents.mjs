@@ -68,6 +68,23 @@ export function analyzeEvidence(evidence = {}) {
   const normalizedFiles = Array.isArray(evidence.files) ? evidence.files.map(file => String(file).replace(/^artifacts\//, '')) : [];
   const contactSheet = normalizedFiles.includes('custom-scene-captures/contact-sheet.png') || normalizedFiles.includes('artifacts/custom-scene-captures/contact-sheet.png');
   const coastalCaptureCount = countArray(coastal?.captureCount) ?? countArray(coastal?.captures);
+  const faunaCaptureCount = countArray(fauna?.captureCount);
+  const faunaFailures = Array.isArray(fauna?.failures) ? fauna.failures : [];
+  const actorVisual = player?.visualActorAcceptance?.before || player?.visualActorsBefore || null;
+  const homeWarriors = Array.isArray(actorVisual?.homeWarriors) ? actorVisual.homeWarriors : [];
+  const invisibleWarriors = homeWarriors.filter(actor =>
+    actor.rootEnabled !== true || actor.realHuman !== true || actor.bodyEnabled !== true ||
+    actor.modelRootEnabled !== true || countArray(actor.visibleMeshCount) === 0
+  );
+  const hostiles = Array.isArray(actorVisual?.hostiles) ? actorVisual.hostiles : [];
+  const invisibleHostiles = hostiles.filter(actor =>
+    actor.rootEnabled !== true || actor.bodyEnabled !== true || countArray(actor.visibleMeshCount) === 0
+  );
+  const playerClub = actorVisual?.playerClub || null;
+  const clubAnchorInvalid = !!playerClub && (
+    playerClub.holderParentIsModelPivot !== true ||
+    (Number.isFinite(Number(playerClub.holderHandDistance)) && Number(playerClub.holderHandDistance) >= 1.5)
+  );
 
   const agents = [];
 
