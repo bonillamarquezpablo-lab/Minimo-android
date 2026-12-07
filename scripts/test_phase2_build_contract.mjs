@@ -27,9 +27,15 @@ assert.ok(build.includes("window.getGameNpcVisualDiagnostics=()=>{") &&
   build.includes('warriors:(humanEnemyParts||[]).map(parts=>describeNpcVisual(parts,\'warrior\'))'),
   'The built game must expose on-demand per-warrior/civilian hierarchy, texture, animation and local bone-matrix evidence without a per-frame scan.');
 
-assert.match(faunaCapture, /evaluateWithTimeout\(page,async\(\{animalId,angleDegrees,measuredBounds,initialPosition\}\)=>\{\s*const api=window\.__ELSN_TEST__,scene=[\s\S]{0,260}const ancestorsContain=\(node,root\)=>/,
-
-  'The bounded fauna capture page context must define its own ancestry helper before inspecting animation tracks.');
+const faunaPageEvaluationStart=faunaCapture.indexOf('view=await evaluateWithTimeout(page,async({animalId,angleDegrees,measuredBounds,initialPosition,captureAttempt})=>{');
+const faunaPageEvaluationEnd=faunaCapture.indexOf("FAUNA_PAGE_EVALUATE_TIMEOUT_MS);",faunaPageEvaluationStart);
+const faunaPageEvaluation=faunaPageEvaluationStart>=0&&faunaPageEvaluationEnd>faunaPageEvaluationStart
+  ?faunaCapture.slice(faunaPageEvaluationStart,faunaPageEvaluationEnd):'';
+assert.ok(faunaPageEvaluation.includes('const api=window.__ELSN_TEST__')&&
+  faunaPageEvaluation.includes('const number=value=>')&&
+  faunaPageEvaluation.includes('const ancestorsContain=(node,root)=>')&&
+  faunaPageEvaluation.includes('captureAttempt'),
+  'The bounded fauna capture page context must define its own helpers and carry a bounded retry attempt into each isolated evaluation.');
 assert.ok(validator.includes('"scripts/nordic/world-inspection.js"'));
 assert.ok(validator.includes('root.ELSNWorldInspection'));
 assert.ok(serviceWorker.includes('"./scripts/nordic/world-inspection.js"'));
