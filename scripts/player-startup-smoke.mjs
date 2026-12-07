@@ -909,11 +909,19 @@ async function main() {
     assert.ok(renderResolution,'Falta la telemetría del framebuffer de Babylon.');
     assert.ok(Number.isFinite(renderResolution.renderWidth)&&Number.isFinite(renderResolution.renderHeight)&&renderResolution.renderWidth>0&&renderResolution.renderHeight>0,
       'La resolución real del framebuffer no es válida: '+JSON.stringify(renderResolution));
-    assert.equal(renderResolution.renderWidth,renderResolution.physicalPixelWidth,
-      'El perfil Calidad debe dibujar al ancho físico nativo: '+JSON.stringify(renderResolution));
-    assert.equal(renderResolution.renderHeight,renderResolution.physicalPixelHeight,
-      'El perfil Calidad debe dibujar al alto físico nativo: '+JSON.stringify(renderResolution));
+    assert.ok(renderResolution.renderWidth<=renderResolution.physicalPixelWidth&&renderResolution.renderHeight<=renderResolution.physicalPixelHeight,
+      'El framebuffer adaptativo no debe superar la resolución física del dispositivo: '+JSON.stringify(renderResolution));
+    assert.ok(Number(renderResolution.physicalPixelCoveragePct)>=95&&Number(renderResolution.physicalPixelCoveragePct)<=100.1,
+      'La resolución inicial debe conservar una cobertura física alta antes de que el controlador tenga muestras suficientes: '+JSON.stringify(renderResolution));
+    assert.equal(renderResolution.qualityScaleAdaptive,true,
+      'El perfil Calidad debe tener activo el escalado interno adaptativo: '+JSON.stringify(renderResolution));
+    const adaptiveBaseDpr=Number(renderResolution.adaptiveResolution?.baseRenderDpr??renderResolution.qualityDprDefault);
+    assert.ok(Number(renderResolution.minimumRenderDpr)>0&&Number(renderResolution.minimumRenderDpr)<adaptiveBaseDpr,
+      'El controlador adaptativo debe disponer de un suelo real por debajo del DPR nativo: '+JSON.stringify(renderResolution));
+    assert.ok(Number(renderResolution.renderDpr)<=adaptiveBaseDpr+.01&&Number(renderResolution.renderDpr)>=Number(renderResolution.minimumRenderDpr)-.01,
+      'El DPR actual debe permanecer dentro del rango adaptativo permitido: '+JSON.stringify(renderResolution));
     manifest.renderResolution=renderResolution;
+manifest.renderResolution=renderResolution;
     const instancingDiagnostics=await page.evaluate(()=>{
       const scene=window.BABYLON?.EngineStore?.LastCreatedScene||null;
       const forest=typeof window.__ELSN_FOREST_INSTANCING_STATS__==='function'?window.__ELSN_FOREST_INSTANCING_STATS__():null;
@@ -1623,6 +1631,14 @@ async function main() {
         const mid = Math.floor(values.length / 2);
         return Number((values.length % 2 ? values[mid] : (values[mid-1]+values[mid])/2).toFixed(3));
       };
+      let adaptiveResolutionAcceptance = { available: false, passed: false, reason: 'adaptive-test-hook-unavailable' };
+      try {
+        if (typeof window.__ELSN_ADAPTIVE_RESOLUTION_TEST__ === 'function') {
+          adaptiveResolutionAcceptance = window.__ELSN_ADAPTIVE_RESOLUTION_TEST__();
+        }
+      } catch (error) {
+        adaptiveResolutionAcceptance = { available: true, passed: false, error: String(error?.stack || error) };
+      }
       const durationMs = performance.now() - start;
       return {
         durationMs: Number(durationMs.toFixed(1)),
@@ -1638,6 +1654,7 @@ async function main() {
         maxFrameMs: Number(maxFrameMs.toFixed(2)),
         runtimeSampleCount: runtimeSamples.length,
         runtimeSamples,
+        adaptiveResolutionAcceptance,
         sampleErrors,
         runtimeStageMedians: {
           worldUpdateMs: median(sample => sample.cpu.worldUpdateMs),
@@ -1657,6 +1674,12 @@ async function main() {
       };
     });
     manifest.performanceFirst20s = perf20s;
+    assert.equal(perf20s.adaptiveResolutionAcceptance?.available, true,
+      'El perfil Calidad no expuso la prueba de resolución interna adaptativa.');
+    assert.equal(perf20s.adaptiveResolutionAcceptance?.passed, true,
+      'La resolución adaptativa no conservó la escala bajo presión CPU, no bajó escala ante presión GPU, no recuperó margen o alteró recursos gráficos: ' + JSON.stringify(perf20s.adaptiveResolutionAcceptance));
+    assert.equal(perf20s.adaptiveResolutionAcceptance?.restored, true,
+      'La prueba sintética no restauró la resolución original al terminar.');
     // Software rendering is useful for functional regression, but it is not a valid
     // proxy for Adreno/desktop GPU performance. Preserve raw timings without reporting
     // them as handset FPS acceptance.
