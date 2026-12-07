@@ -39,11 +39,12 @@ assert.ok(capture.includes('scene.resetCachedMaterial?.();') && capture.includes
 assert.ok(capture.includes('const FAUNA_PAGE_EVALUATE_TIMEOUT_MS = 150000') &&
   capture.includes('const sceneMeshVisibility=(scene.meshes||[]).map(mesh=>({') &&
   capture.includes('const allGullMeshes=new Set(gullActorRoots.flatMap(node=>node.getChildMeshes?.(false)||[]))') &&
-  capture.includes('if(!allGullMeshes.has(entry.mesh))') &&
+  capture.includes('const faunaCaptureMeshes=new Set([...allGullMeshes,...meshes])') &&
+  capture.includes('if(!faunaCaptureMeshes.has(entry.mesh))') &&
   capture.includes('isAnInstance:mesh.isAnInstance===true') && capture.includes('geometryUsers:mesh.geometry?.meshes?.length??null') &&
   capture.includes('entry.mesh.isVisible=false') && capture.includes('entry.mesh.visibility=0') &&
   capture.includes('entry.mesh.isVisible=entry.isVisible') && capture.includes('entry.mesh.visibility=entry.visibility'),
-  'Each fauna view must keep all gull source meshes available, hide non-fauna world meshes, isolate the target with a same-frame hidden-subject raster diff, and restore every original scene-mesh visibility flag afterwards.');
+  'Each fauna view must keep all gull source meshes and the selected animal meshes visible, hide unrelated world meshes, isolate the target with a same-frame hidden-subject raster diff, and restore every original scene-mesh visibility flag afterwards.');
 assert.ok(capture.includes('const capturePinResults=actors.map(root=>') &&
   capture.includes('const failedPins=capturePinResults.filter(item=>!item.pinned)') &&
   capture.includes('const canonicalWorldBounds=isBird?captureControl?.getBounds?.(String(root.name||\'\')):null;') &&
@@ -151,7 +152,8 @@ assert.ok(capture.includes('const subjectMaterials=[...new Set(meshes.flatMap(me
   'Wolf side-view diagnosis must test two-sided rendering and restore all material flags without changing the game runtime.');
 assert.ok(capture.includes('const allGullMeshes=new Set(gullActorRoots.flatMap(node=>node.getChildMeshes?.(false)||[]))') &&
   capture.includes('const sceneMeshVisibility=(scene.meshes||[]).map(mesh=>({') &&
-  capture.includes('if(!allGullMeshes.has(entry.mesh))') &&
+  capture.includes('const faunaCaptureMeshes=new Set([...allGullMeshes,...meshes])') &&
+  capture.includes('if(!faunaCaptureMeshes.has(entry.mesh))') &&
   capture.includes('entry.mesh.isVisible=false') &&
   capture.includes('entry.mesh.visibility=0') &&
   capture.includes('root.setEnabled(false)') &&
