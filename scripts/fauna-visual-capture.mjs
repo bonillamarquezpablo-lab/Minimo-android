@@ -887,11 +887,9 @@ async function main() {
             z:target.z+Math.cos(radians)*radius,
             targetX:target.x,targetY:target.y,targetZ:target.z
           };
-          // Diagnostic-only isolated render: retain every game resource, but draw only
-          // the target animal. Rendering the entire 13-island world and its 57,200 grass
-          // clumps with CPU skinning + SwiftShader makes each screenshot needlessly costly.
-          // Restore every mesh flag before returning to the real game scene.
-          const subjectMeshes=new Set(meshes);
+          // Diagnostic-only flock render: keep all five gull source meshes visible so cloned skinned models can resolve shared geometry.
+          // Hide terrain and world meshes; a same-frame target-hidden capture subtracts the other birds and proves this actor's silhouette.
+          // Restore every original mesh flag before returning to the real game scene.
           // Keep every gull mesh alive while isolating the flock from terrain/world meshes.
           // Babylon can share source geometry across cloned skinned models; hiding the source gull while capturing a clone can suppress that clone too.
           const gullActorRoots=(scene.transformNodes||[]).filter(node=>/^RealSeagullActor_\d+$/.test(String(node?.name||''))&&!node.isDisposed?.());
