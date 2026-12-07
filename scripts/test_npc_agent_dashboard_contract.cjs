@@ -27,8 +27,9 @@ assert.ok(dashboard.includes('renderAutonomousTasks(specialistReport)') &&
   dashboard.includes('const assignedTasks = (specialistReport?.tasks || []).filter(task => task.owner === owner)') &&
   html.includes('id="npcAgentsTasks"'),
   'The Inspector must display each NPC current findings, assigned tasks and the task queue.');
-assert.ok(coordinator.includes("writeReport('latest-agents.json'"),
-  'The laboratory coordinator must publish a stable latest-report pointer for the Inspector.');
+assert.ok(coordinator.includes("writeReport('latest-agents.json'") &&
+  coordinator.includes("JSON.stringify(report, null, 2) + '\\n'"),
+  'The laboratory coordinator must publish valid JSON bytes and a stable latest-report pointer for the Inspector.');
 assert.ok(runtime.includes('async function submitTask(agentId, input)') &&
   runtime.includes('state.outbox.set(task.id, task)'),
   'The NPC runtime must persist specialist tasks in its outbox for an optional authenticated bridge.');
