@@ -19,7 +19,20 @@ const report = analyzeEvidence({
       { name: 'Fase nueva', script: 'new-phase.mjs', status: 'not-run' }
     ]
   },
-  player: { finalState: { modelReady: true } },
+  player: {
+    finalState: { modelReady: true },
+    visualActorsBefore: {
+      homeWarriors: [{ name: 'VillageGuard0_1', rootEnabled: true, realHuman: true, bodyEnabled: true, modelRootEnabled: true, visibleMeshCount: 0 }],
+      hostiles: [{ name: 'Raider_1', rootEnabled: true, bodyEnabled: true, visibleMeshCount: 0 }],
+      playerClub: { holderParentIsModelPivot: false, holderHandDistance: 2.1 }
+    }
+  },
+  fauna: {
+    verdict: 'failed',
+    animalCount: 8,
+    captureCount: 1,
+    failures: [{ code: 'fauna-raster-silhouette-invalid', animal: 'RealSeagullActor_0', angle: 'front', imageIntegrity: { changedPixels: 0, valid: false } }]
+  },
   texture: { readiness: { pendingTextures: ['missing-a.png'] } },
   grounding: { verdict: 'misaligned', summary: { errors: 1 } },
   coastal: { captureCount: 4 },
@@ -44,6 +57,13 @@ const visual = report.agents.find(agent => agent.id === 'npc-visual-quality');
 assert.ok(visual.findings.some(finding => finding.metric === 'sceneCaptures' && finding.value === 3));
 assert.ok(visual.findings.some(finding => finding.metric === 'coastalCaptures' && finding.value === 4));
 assert.ok(visual.findings.some(finding => finding.metric === 'sceneContactSheet' && finding.value === 'available'));
+assert.ok(visual.findings.some(finding => finding.status === 'confirmed-raster-failure' && finding.actor === 'RealSeagullActor_0'));
+assert.ok(visual.findings.some(finding => finding.metric === 'invisibleHomeWarriors'));
+assert.ok(visual.findings.some(finding => finding.metric === 'invisibleHostiles'));
+assert.ok(report.tasks.some(task => task.id === 'repair-fauna-raster-visibility'));
+assert.ok(report.tasks.some(task => task.id === 'repair-warrior-gameplay-visibility'));
+assert.ok(report.tasks.some(task => task.id === 'repair-hostile-gameplay-visibility'));
+assert.ok(report.tasks.some(task => task.id === 'repair-player-weapon-attachment'));
 assert.equal(report.autonomy.deployment, false);
 
 console.log('Autonomous specialist agent contracts: OK');
