@@ -1258,6 +1258,11 @@ def main() -> None:
         fail("La hierba debe usar tres geometrías LOD por distancia sin eliminar posiciones.")
     if "batch.selectLod(batch.x,batch.z,viewFocus.x,viewFocus.z,batch.lod)" not in index_html or "batch.lodVertexData[nextLod].applyToMesh(batch.mesh)" not in index_html:
         fail("Los lotes de hierba deben cambiar de geometría LOD según la distancia a cámara.")
+    spacing_declaration = "const minSpacing=hasCentralSettlement?spacingReferenceCellSize*.24:cellSize*.30;"
+    spacing_declaration_at = index_html.find(spacing_declaration)
+    try_place_at = index_html.find("const tryPlaceGrass=(x,z)=>", max(0, spacing_declaration_at))
+    if spacing_declaration_at < 0 or try_place_at <= spacing_declaration_at or "minSpacingMeters:Number(minSpacing.toFixed(3))" not in index_html:
+        fail("La separación mínima de hierba debe definirse una sola vez por isla, antes del colocador, y compartirse con el informe.")
     # Quality grass may use a wider safe radius only on islands with a central settlement.
     # The per-candidate heightfield still enforces the dry-land boundary, minimum elevation
     # and both base/deformed slope limits; do not regress to a literal .70-only radius check.
