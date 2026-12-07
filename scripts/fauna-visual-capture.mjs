@@ -815,7 +815,9 @@ async function main() {
         manifest.progress={stage:'capturing-'+animal.id+'-'+angle.id,elapsedMs:Date.now()-captureStartedAt,updatedAt:new Date().toISOString()};
         saveManifest();
         logProgress('view-capture-started',animal.id+'/'+angle.id);
-        const view=await evaluateWithTimeout(page,async({animalId,angleDegrees,measuredBounds,initialPosition})=>{
+        let view=null;
+        for(let captureAttempt=0;captureAttempt<3;captureAttempt++){
+          view=await evaluateWithTimeout(page,async({animalId,angleDegrees,measuredBounds,initialPosition,captureAttempt})=>{
           const api=window.__ELSN_TEST__,scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||window.BABYLON?.EngineStore?.LastCreatedScene;
           const number=value=>Number.isFinite(Number(value))?Number(Number(value).toFixed(4)):null;
           const ancestorsContain=(node,root)=>{let current=node,depth=0;while(current&&depth++<48){if(current===root)return true;current=current.parent;}return false;};
@@ -921,12 +923,17 @@ async function main() {
               entry.mesh.visibility=0;
             }
           }
-          let readback=null,cameraVerified=false,png=null,bindPosePng=null,imageIntegrity=null,temporaryCamera=null,previousCamera=null,previousActiveCameras=null;
+          let readback=null,cameraVerified=false,png=null,bindPosePng=null,imageIntegrity=null,temporaryCamera=null,previousCamera=null,previousActiveCameras=null,activeMeshesWereFrozen=false;
           try{
             const B=window.BABYLON,canvas=document.getElementById('renderCanvas');
             if(!B?.UniversalCamera||!canvas)throw new Error('No se puede crear una cámara temporal Babylon para una captura visual aislada.');
             previousCamera=scene.activeCamera;
             previousActiveCameras=scene.activeCameras;
+            // The gameplay camera may have frozen its active-mesh list after startup.
+            // A temporary fauna camera must rebuild visibility from its own frustum;
+            // otherwise Babylon can render only the old player-camera list (an empty blue frame).
+            activeMeshesWereFrozen=scene._activeMeshesFrozen===true;
+            scene.unfreezeActiveMeshes?.();
             temporaryCamera=new B.UniversalCamera('FaunaInspectorTemporaryCamera',new B.Vector3(camera.x,camera.y,camera.z),scene);
             temporaryCamera.setTarget(new B.Vector3(camera.targetX,camera.targetY,camera.targetZ));
             if(previousCamera){
@@ -940,7 +947,11 @@ async function main() {
             // show the player's camera while a readback of the unused temporary camera passes.
             scene.activeCameras=[];
             scene.activeCamera=temporaryCamera;
-            renderFrameWaits.push(await waitForRenderFrames(2,900));
+            scene.updateTransformMatrix?.(true);
+            // Force one full mesh-list evaluation using the temporary camera before
+            // taking either the visible or actor-hidden frame.
+            scene.render();
+            renderFrameWaits.push(await waitForRenderFrames(captureAttempt>0?3:2,captureAttempt>0?1500:900));
             const cameraOwnsRender=()=>scene.activeCamera===temporaryCamera&&
               (!Array.isArray(scene.activeCameras)||scene.activeCameras.length===0);
             if(!cameraOwnsRender())throw new Error('Babylon no está renderizando con la cámara temporal del animal: '+JSON.stringify({
@@ -1170,9 +1181,14 @@ async function main() {
               // additional full SwiftShader frame solely for cleanup on every one of four views.
             }
           }
-          return {camera,readback,cameraVerified,target,position:(()=>{const p=root.getAbsolutePosition?.()||root.position;return p?{x:Number(p.x),y:Number(p.y),z:Number(p.z)}:null;})(),png,imageIntegrity,renderFrameWaits,captureDiagnostics:window.__ELSN_FAUNA_FAILED_CAPTURE__?.animalId===animalId?window.__ELSN_FAUNA_FAILED_CAPTURE__:null,bindPosePng};
-        },{animalId:animal.id,angleDegrees:angle.degrees,measuredBounds:animal.bounds,initialPosition:animal.position},
-        'view '+animal.id+'/'+angle.id,FAUNA_PAGE_EVALUATE_TIMEOUT_MS);
+          return {camera,readback,cameraVerified,target,captureAttempt,activeMeshesWereFrozen,activeMeshesFrozenAfterUnfreeze:scene._activeMeshesFrozen===true,position:(()=>{const p=root.getAbsolutePosition?.()||root.position;return p?{x:Number(p.x),y:Number(p.y),z:Number(p.z)}:null;})(),png,imageIntegrity,renderFrameWaits,captureDiagnostics:window.__ELSN_FAUNA_FAILED_CAPTURE__?.animalId===animalId?window.__ELSN_FAUNA_FAILED_CAPTURE__:null,bindPosePng};
+        },{animalId:animal.id,angleDegrees:angle.degrees,measuredBounds:animal.bounds,initialPosition:animal.position,captureAttempt},
+        'view '+animal.id+'/'+angle.id+' attempt '+(captureAttempt+1),FAUNA_PAGE_EVALUATE_TIMEOUT_MS);
+          if(view.imageIntegrity?.valid===true)break;
+          if(captureAttempt<2){
+            logProgress('view-capture-retry',animal.id+'/'+angle.id+' attempt='+(captureAttempt+2)+' previous='+JSON.stringify(view.imageIntegrity||null));
+          }
+        }
         const match=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(view.png||'');
         assert.ok(match,'No se obtuvo PNG válido para '+animal.id+' / '+angle.id);
         const buffer=Buffer.from(match[1],'base64');
