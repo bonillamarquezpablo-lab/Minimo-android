@@ -138,7 +138,7 @@ assert.ok(builder.includes('progress_replacement = progress_replacement.replace(
   builder.includes("const panel=document.getElementById('elsnStartupProgressPanel');if(panel)panel.remove();"),
   'Late loader progress must be ignored after the game starts instead of recreating the startup HUD.');
 assert.ok(builder.includes("startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();") &&
-  builder.includes("window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}scheduleNearbyNpcVisualUpgrades(1200);startupTaskCurrent='inicio de la partida';scheduleOptionalNpcModels();"),
+  builder.includes("window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}startupTaskCurrent='inicio de la partida';scheduleNearbyNpcVisualUpgrades(1200);scheduleOptionalNpcModels();"),
   'The startup HUD must be removed synchronously when gameplay begins.');
 assert.ok(builder.includes("body.game-running #elsnStartupProgressPanel{display:none!important;visibility:hidden!important;opacity:0!important}"),
   'The startup HUD must remain hidden throughout gameplay.');
