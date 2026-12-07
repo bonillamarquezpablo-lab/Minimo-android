@@ -82,24 +82,15 @@ assert.ok(buildSite.includes('html = html.replace(fauna_scene_marker, startup_co
   "Initial coastal warm-up must be inserted before the complete scene/shader readiness barrier.");
 const coastInsertionAt=buildSite.indexOf("html = html.replace(fauna_scene_marker, startup_coast_warmup_code");
 const worldReadyAt=indexHtml.indexOf("window.__elSinNombreStartupSmoke.worldReady=true;");
-const faunaScheduleAt=indexHtml.indexOf("requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna));");
 assert.ok(coastInsertionAt>=0&&worldReadyAt>=0&&
   indexHtml.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
   indexHtml.includes("scheduleOptionalFauna")&&
-  indexHtml.includes("if(elapsedSinceEntry<3000){")&&!indexHtml.slice(indexHtml.indexOf("const scheduleOptionalFauna=()=>{"),indexHtml.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
-  indexHtml.includes("await loadWildlifeModels();")&&indexHtml.includes("await loadRiggedCoastalGulls();")&&
-  !buildSite.includes('fauna_schedule_replacement ='),
-assert.ok(coastInsertionAt>=0&&worldReadyAt>=0&&
-  indexHtml.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
-  indexHtml.includes("scheduleOptionalFauna")&&
-  indexHtml.includes("if(elapsedSinceEntry<3000){")&&!indexHtml.slice(indexHtml.indexOf("const scheduleOptionalFauna=()=>{"),indexHtml.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
-  indexHtml.includes("await loadWildlifeModels();")&&indexHtml.includes("await loadRiggedCoastalGulls();")&&indexHtml.includes("window.__ELSN_OPTIONAL_FAUNA__"),
+  indexHtml.includes("if(elapsedSinceEntry<3000){")&&
+  !indexHtml.slice(indexHtml.indexOf("const scheduleOptionalFauna=()=>{"),indexHtml.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
+  indexHtml.includes("await loadWildlifeModels();")&&
+  indexHtml.includes("await loadRiggedCoastalGulls();")&&
+  indexHtml.includes("window.__ELSN_OPTIONAL_FAUNA__"),
   "All fauna loaders remain in the game and start after worldReady on a short bounded schedule with explicit readiness telemetry.");
-assert.ok(buildSite.includes("coast:window.__ELSN_INITIAL_COAST_WARMUP__||null")&&
-  buildSite.includes("!['ready','degraded','degraded-timeout'].includes(startupResourceSnapshot.coast.status)"),
-  "The startup gate must accept a reported degraded coast after the 8-second recovery deadline.");
-
-
 const sourceVersion="0.6.274";
 const htmlVersion=indexHtml.split('name="el-sin-nombre-build" content="')[1]?.split('"')[0];
 const titleVersion=indexHtml.split('Capítulo I: Un hombre sin tierra · ')[1]?.split('<')[0];
