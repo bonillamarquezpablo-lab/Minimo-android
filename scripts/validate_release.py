@@ -36,7 +36,7 @@ VISUAL_ACCEPTANCE_MARKERS = (
     "physicalPixelHeight",
     "window.getGameVisualActorDiagnostics=()=>{",
     "window.getGameNpcVisualDiagnostics=()=>{",
-    "window.__ELSN_GET_NPC_VISUAL_DIAGNOSTICS__=()=>({capturedAt:new Date().toISOString()"
+    "window.__ELSN_GET_NPC_VISUAL_DIAGNOSTICS__=()=>({capturedAt:new Date().toISOString()",
     "const describeNpcVisual=(parts,role)=>{",
     "const npcHierarchy=node=>{",
     "source:'bone-local-matrix'",
