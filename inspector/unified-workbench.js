@@ -718,13 +718,16 @@
             ? reasons.map(item => grassReasonLabels[item.key] + ": " + fmt(item.count,0)).join(" · ")
             : "Sin desglose de rechazos";
           const budget = island.attemptBudgetExhausted === true ? " · presupuesto agotado" : "";
+          const settlementContext = island.centralSettlement === true
+            ? " · asentamiento central · radio seguro " + fmt(island.safeLandRadius,1) + " m · rejilla ×" + fmt(island.candidateGridFactor,2) + " · separación " + fmt(island.minSpacingMeters,2) + " m"
+            : "";
           return '<div class="wb-patrol-issue"><span class="wb-patrol-issue-status">' +
             esc(fill === null ? "Sin medir" : fmt(fill,1) + "%") + '</span><div><strong>' +
             esc(island.name || ("Isla " + ((finite(island.islandIndex) ?? -1) + 1))) + '</strong><p>' +
             esc(fmt(island.instances,0) + " / " + fmt(island.target,0) + " matas · " +
               (attempts === null ? "intentos sin medir" : fmt(attempts,0) + " / " + fmt(maxAttempts,0) + " intentos") +
               (island.gridPercent === null || island.gridPercent === undefined ? "" : " · cuadrícula ocupada " + fmt(island.gridPercent,0) + "%") +
-              budget) + '</p><small>' + esc(reasonText) + '</small></div></div>';
+              budget + settlementContext) + '</p><small>' + esc(reasonText) + '</small></div></div>';
         }).join("") + '</article>'
       : "";
     if (grassAuditHtml) host.insertAdjacentHTML("beforeend", grassAuditHtml);
