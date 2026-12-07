@@ -50,7 +50,8 @@ assert.match(html,/WILDLIFE_MODEL_DEFS=\{deer:/);
 assert.match(html,/file:'Deer\.glb'/);
 assert.match(html,/file:'Wolf\.glb'/);
 assert.match(html,/file:'Stag\.glb'/);
-assert.match(html,/function updateWildlife\(dt\)/);\nassert.ok(html.includes('prepareWildlifeSpawnSpecsNearPlayer') && html.includes('spawn-points-ready'), 'Wildlife must be placed near the active player with an explicit placement trace.');
+assert.match(html,/function updateWildlife\(dt\)/);
+assert.ok(html.includes('prepareWildlifeSpawnSpecsNearPlayer') && html.includes('spawn-points-ready'), 'Wildlife must be placed near the active player with an explicit placement trace.');
 for(const marker of ['visualIntegrity','playingAnimationGroups','textureReadiness','maxExtentMeters','result.meshes'])assert.ok(worldInspection.includes(marker),'Inspector per-animal capture is missing '+marker);
 assert.ok(worldInspection.includes('function skinnedVertexWorldBounds(mesh)') &&
   worldInspection.includes("'skinned-vertex-world'") &&
