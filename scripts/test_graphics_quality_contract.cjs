@@ -95,4 +95,9 @@ assert.ok(qualityLab.includes("panel.querySelectorAll('button,select,input,a').f
 
 assert.ok(validator.includes('this.highHeadroomQualityMobile = !!o.highHeadroomQualityMobile;'), 'The atmosphere hardware tier must be checked by release validation.');
 
+assert.ok(builder.includes('highHeadroomQualityMobile?22:48') &&
+  builder.includes('highHeadroomQualityMobile?64:136') &&
+  builder.includes('const leavesPerClump=isPerformanceMode?8:12;') &&
+  builder.includes('grassLodLeafCounts=[leavesPerClump,Math.max(4,Math.floor(leavesPerClump*.42)),Math.max(2,Math.floor(leavesPerClump*.20))]'),
+  'Flagship Quality must retain all grass instances and 12-blade near geometry while using the Adreno 840 22/64 m distance LOD.');
 console.log('OK graphics quality: Babylon native rendering cadence, GPU-aware reversible resolution, native 2x MSAA, preserved mobile-high atmosphere, water and shadow pipelines.');
