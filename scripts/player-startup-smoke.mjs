@@ -1001,11 +1001,11 @@ async function main() {
     const allWarriors=Array.isArray(npcVisualDiagnostics.warriors)?npcVisualDiagnostics.warriors:[];
     const allCivilians=Array.isArray(npcVisualDiagnostics.civilians)?npcVisualDiagnostics.civilians:[];
     const allHostileWarriors=Array.isArray(npcVisualDiagnostics.hostileEntities)?npcVisualDiagnostics.hostileEntities:[];
-    const unrenderableWarriors=allWarriors.filter(actor=>actor.visualPresent!==true);
-    const unrenderableCivilians=allCivilians.filter(actor=>actor.visualPresent!==true);
-    const unrenderableHostileWarriors=allHostileWarriors.filter(actor=>actor.visualPresent!==true);
+    const unrenderableWarriors=allWarriors.filter(actor=>actor.renderable!==true);
+    const unrenderableCivilians=allCivilians.filter(actor=>actor.renderable!==true);
+    const unrenderableHostileWarriors=allHostileWarriors.filter(actor=>actor.renderable!==true);
     assert.ok(allWarriors.length>0,'El inventario completo no contiene ningún guerrero: '+JSON.stringify(npcVisualDiagnostics));
-    assert.equal(unrenderableWarriors.length,0,'Hay guerreros del roster completo sin modelo GLB ni cuerpo provisional renderizable: '+JSON.stringify(unrenderableWarriors));
+    assert.equal(unrenderableWarriors.length,0,'Hay guerreros del roster completo sin modelo GLB listo ni cuerpo provisional renderizable: '+JSON.stringify(unrenderableWarriors));
     assert.equal(unrenderableCivilians.length,0,'Hay aldeanos del roster completo sin modelo GLB ni cuerpo provisional renderizable: '+JSON.stringify(unrenderableCivilians));
     assert.equal(unrenderableHostileWarriors.length,0,'Hay guerreros hostiles vivos sin modelo GLB ni cuerpo provisional renderizable: '+JSON.stringify(unrenderableHostileWarriors));
     const nearbyWarriors=allWarriors.filter(actor=>Number.isFinite(actor.distanceToPlayer)&&actor.distanceToPlayer<=115);
