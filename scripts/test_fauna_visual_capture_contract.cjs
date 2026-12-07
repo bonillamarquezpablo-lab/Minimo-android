@@ -55,7 +55,8 @@ assert.ok(capture.includes('const capturePinResults=actors.map(root=>') &&
 assert.ok(capture.includes('const radius=Math.max(isBird?2.5:2.8,isBird?width*2.6:width*1.8,isBird?depth*2.6:depth*1.8,isBird?height*2.6:height*2.0);'),
   'Las capturas de gaviotas deben mantener distancia suficiente para evitar que el modelo atraviese el plano cercano de la cámara; no se rebaja la validación raster.');
 assert.ok(capture.includes('const rearBirdView=isBird&&angleDegrees===180;') &&
-  capture.includes('rearBirdView?-.18:0') &&
+  capture.includes('const sideBirdView=isBird&&(angleDegrees===90||angleDegrees===270);') &&
+  capture.includes('angleDegrees===90?-.18:.18') &&
   capture.includes('rearBirdView?Math.max(.56,height*.85):Math.max(.35,height*.36)') &&
   capture.includes('rasterFillRatio>=.015'),
   'La vista trasera de la gaviota debe mejorar su ángulo anatómico sin relajar el umbral de silueta.');
