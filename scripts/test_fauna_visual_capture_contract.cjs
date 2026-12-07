@@ -118,6 +118,9 @@ assert.ok(capture.includes('temporaryCamera=previousCamera;') &&
   capture.includes('scene.updateTransformMatrix?.(true);') &&
   capture.includes('scene.render();') &&
   capture.includes('engine?._gl?.finish?.();') &&
+  capture.includes('activeMeshesWereFrozen=scene._activeMeshesFrozen===true') &&
+  capture.includes('if(activeMeshesWereFrozen)scene.unfreezeActiveMeshes?.();') &&
+  capture.includes('if(activeMeshesWereFrozen&&scene._activeMeshesFrozen!==true)scene.freezeActiveMeshes?.();') &&
   capture.includes('previousCameraState.rotationQuaternion') &&
   capture.includes("manifest.captureMode=captureCapabilities.apiReady?'existing-game-camera-test-mode':'unsupported-game-camera';") &&
   !capture.includes("new B.UniversalCamera('FaunaInspectorTemporaryCamera'"),
