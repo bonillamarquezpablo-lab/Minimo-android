@@ -110,7 +110,7 @@ assert.ok(capture.includes("expectedTerrestrialKinds=['deer','stag','wolf']") &&
 assert.ok(capture.includes('startupDiagnostic') && capture.includes('startup-stalled-before-fauna-actors'),
   'The fauna inspector must preserve partial world/fauna diagnostics when the startup barrier never reaches worldReady.');
 assert.ok(capture.includes('temporaryCamera=previousCamera;') &&
-  capture.includes('previousCamera.position.set(camera.x,camera.y,camera.z);') &&
+  capture.includes('temporaryCamera.position.set(camera.x,camera.y,camera.z);') &&
   capture.includes('previousCameraState.rotationQuaternion') &&
   capture.includes("manifest.captureMode=captureCapabilities.apiReady?'existing-game-camera-test-mode':'unsupported-game-camera';") &&
   !capture.includes("new B.UniversalCamera('FaunaInspectorTemporaryCamera'"),
