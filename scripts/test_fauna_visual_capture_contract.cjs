@@ -111,6 +111,11 @@ assert.ok(capture.includes('startupDiagnostic') && capture.includes('startup-sta
   'The fauna inspector must preserve partial world/fauna diagnostics when the startup barrier never reaches worldReady.');
 assert.ok(capture.includes('temporaryCamera=previousCamera;') &&
   capture.includes('temporaryCamera.position.set(camera.x,camera.y,camera.z);') &&
+  capture.includes('activeMeshesWereFrozen=scene._activeMeshesFrozen===true') &&
+  capture.includes('scene.unfreezeActiveMeshes?.();') &&
+  capture.includes('scene.updateTransformMatrix?.(true);') &&
+  capture.includes('scene.render();') &&
+  capture.includes('engine?._gl?.finish?.();') &&
   capture.includes('previousCameraState.rotationQuaternion') &&
   capture.includes("manifest.captureMode=captureCapabilities.apiReady?'existing-game-camera-test-mode':'unsupported-game-camera';") &&
   !capture.includes("new B.UniversalCamera('FaunaInspectorTemporaryCamera'"),
