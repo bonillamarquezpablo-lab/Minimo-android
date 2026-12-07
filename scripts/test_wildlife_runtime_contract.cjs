@@ -198,6 +198,18 @@ assert.ok(html.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-
   html.includes("if(elapsedSinceEntry<15000||(!npcResolved&&elapsedSinceEntry<30000)||(!spatialResolved&&elapsedSinceEntry<26000))")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
   html.includes("await loadWildlifeModels();")&&html.includes("await loadRiggedCoastalGulls();"),
   'The complete fauna roster remains available, is positioned near the active player, and loads sequentially after a bounded entry/idle grace.');
+assert.ok(html.includes('prepareWildlifeSpawnSpecsNearPlayer')&&html.includes('spawn-points-ready')&&
+  html.includes('const distance=11+((attempt*5+kindIndex*3)%13)*1.45')&&
+  html.includes('canWildlifeMove(x,z,definition.collisionRadius)'),
+  'Wildlife spawns must be selected on safe terrain near the active player and pass the body collision check.');
+assert.ok(html.includes('centerX:initialGullFocus.x')&&
+  html.includes('b.root.position.x=b.centerX+Math.cos(a)*b.radius')&&
+  html.includes('b.root.position.z=b.centerZ+Math.sin(a)*b.radius'),
+  'The gull flock must remain anchored to the active player area.');
+assert.ok(html.includes('function scheduleNearbyNpcVisualUpgrades(delayMs=0)')&&
+  html.includes('window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot')&&
+  html.includes('nearbyNpcVisualUpgradeStats.upgraded++'),
+  'NPC fallback bodies must be upgraded one at a time near the player and expose the result to telemetry.');
 assert.ok(builder.includes("const softwareSkinningRenderer=/SwiftShader|llvmpipe|software/i.test(graphicsRenderer)") && builder.includes("const forceCpuSkinning=window.__ELSN_FORCE_CPU_SKINNING__===true,forceGpuSkinning=window.__ELSN_FORCE_GPU_SKINNING__===true") && builder.includes("if(forceCpuSkinning&&forceGpuSkinning)throw new Error") && builder.includes("const useCpuSkinning=forceCpuSkinning") && builder.includes("mesh.computeBonesUsingShaders=!useCpuSkinning") && builder.includes("mesh.alwaysSelectAsActiveMesh=true") && builder.includes("skeleton.prepare()"), "GPU skinning is the runtime default on every renderer; CPU skinning is opt-in diagnostics only. Mutually exclusive CPU/GPU overrides exist and skinned meshes avoid stale-bounds frustum culling.");
 assert.ok(builder.includes("const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&softwareSkinningRenderer)") && !builder.includes("const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&(isTouchDevice||softwareSkinningRenderer))"), "Hardware mobile devices must use GPU skinning by default; CPU skinning remains an explicit diagnostic override and a software-renderer fallback only.");
 assert.ok(builder.includes('wildlife_clearance_marker =') && builder.includes('naturalShrubs.some(b=>Math.hypot(x-b.x,z-b.z)<(b.radius||.9)+3.0)') && builder.includes('rocks.some(r=>Math.hypot(x-r.x,z-r.z)<(r.radius||.8)+2.2)'), 'Animal spawn points must not be hidden inside broadleaf shrubs or resource rocks.');
