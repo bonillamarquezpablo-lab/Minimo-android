@@ -466,6 +466,8 @@ async function main() {
   evidence.files = [
     'artifacts/custom-scene-captures/contact-sheet.png',
     'artifacts/coastal-reference/contact-sheet.png',
+    'artifacts/fauna-visual-captures/fauna-contact-sheet.jpg',
+    'artifacts/player-startup/gameplay-actors.png',
     'artifacts/hrafn-before-after/report.md'
   ].filter(file => fs.existsSync(path.join(ROOT, file)));
   const report = analyzeEvidence(evidence);
