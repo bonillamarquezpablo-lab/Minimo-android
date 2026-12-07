@@ -342,6 +342,7 @@ export function analyzeEvidence(evidence = {}) {
   const missing = [];
   if (!unified) missing.push('artifacts/unified-inspector/manifest.json');
   if (!player) missing.push('artifacts/player-startup/manifest.json');
+  if (!fauna) missing.push('artifacts/fauna-visual-captures/fauna-visual-summary.json');
   if (!texture) missing.push('artifacts/texture-readiness-smoke/manifest.json');
   if (!grounding) missing.push('artifacts/structure-grounding/manifest.json');
   if (!custom) missing.push('artifacts/custom-scene-captures/manifest.json');
