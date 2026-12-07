@@ -2300,7 +2300,7 @@ function setLoadingProgress(value,label){
     # sequential downloads on peak-memory devices and the parallel Quality preload.
     if html.count(wildlife_download) == 1:
         html = html.replace(wildlife_download, wildlife_download_required, 1)
-    elif html.count("for(let kindIndex=0;kindIndex<kinds.length;kindIndex++)") != 1:
+    elif html.count(wildlife_download_required) != 1:
         raise SystemExit("No se encontró una descarga serial única de modelos de fauna.")
 
     wildlife_ground = "if(!homeIsland||!isSafeIslandGroundPoint(homeIsland,x,z,Infinity,1.05,.52))return null;"
@@ -4340,7 +4340,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   trace.state='loading-models';trace.startedAt=new Date().toISOString();
   trace.species=[];trace.downloadedBytes=0;trace.loaded=0;
   window.__ELSN_WILDLIFE_STARTUP_TRACE__=trace;
-  if(!wildlifeSpawnSpecs.length)throw new Error('No hay puntos seguros de fauna cerca de la isla activa: '+JSON.stringify(spawnPreparation));
+  if(wildlifeSpawnSpecs.length!==3||!['deer','stag','wolf'].every(kind=>wildlifeSpawnSpecs.some(spec=>spec.kind===kind)))throw new Error('La preparación no conservó las tres especies terrestres; se esperaban ciervo, venado y lobo: '+JSON.stringify(spawnPreparation));
   const kinds=[...new Set(wildlifeSpawnSpecs.map(spec=>spec.kind))];
   let loaded=0,completedSpecs=0;
   const instantiateKind=async kind=>{
