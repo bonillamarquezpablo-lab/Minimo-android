@@ -20,7 +20,8 @@ for (const marker of [
   'enemyShips,ambientFauna,ambientPeople,ambientBirds',
   'World inspection runtime JavaScript syntax validation failed:'
 ]) assert.ok(build.includes(marker), 'Build step missing: ' + marker);
-assert.ok(build.includes("window.getGameNpcVisualDiagnostics=()=>({capturedAt:new Date().toISOString()") &&
+assert.ok(build.includes("window.getGameNpcVisualDiagnostics=()=>{") &&
+  build.includes("window.__ELSN_GET_NPC_VISUAL_DIAGNOSTICS__=()=>({capturedAt:new Date().toISOString()") &&
   build.includes('const npcHierarchy=node=>') &&
   build.includes("source:'bone-local-matrix'") &&
   build.includes('warriors:(humanEnemyParts||[]).map(parts=>describeNpcVisual(parts,\'warrior\'))'),
