@@ -777,6 +777,22 @@ async function main() {
       saveManifest();
       throw new Error('Babylon todavía no ha creado una escena/canvas utilizable: '+JSON.stringify(captureCapabilities)+' · '+JSON.stringify(manifest.startupDiagnostic));
     }
+    // Stop the live game render loop before changing visibility and cameras. The scene
+    // already exposes this test-only helper to freeze dynamic reflection work and render
+    // one deterministic frame. Manual scene.render() calls below then exclusively own the
+    // canvas, preventing the gameplay RAF loop from racing isolated animal captures.
+    const staticCaptureState=await evaluateWithTimeout(page,()=>{
+      const api=window.__ELSN_TEST__;
+      if(typeof api?.prepareStaticCaptureFrame!=='function')
+        throw new Error('El juego no expone prepareStaticCaptureFrame() para aislar las capturas.');
+      const result=api.prepareStaticCaptureFrame();
+      if(result?.renderLoopStopped!==true||result?.manualFrameRendered!==true)
+        throw new Error('No se pudo congelar el renderizado del juego para la captura aislada: '+JSON.stringify(result));
+      return result;
+    },undefined,'freeze-game-render-loop-for-fauna-capture',60000);
+    manifest.staticCapture=staticCaptureState;
+    saveManifest();
+    logProgress('static-fauna-capture-ready',JSON.stringify(staticCaptureState));
     setStage('capturing-four-verified-views','actors='+manifest.fauna.length+'; viewsPerActor='+ANGLES.length);
     for(const animal of manifest.fauna){
       assertCaptureDeadline('before actor '+animal.id);
