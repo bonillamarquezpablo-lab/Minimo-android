@@ -886,7 +886,7 @@ def main() -> None:
         "scheduleOptionalNpcModels()",
         "elapsedSinceEntry<10000",
         "elapsedSinceEntry<24000",
-        "policy:'10s grace; wait for spatial index or 24s maximum; no FPS or fauna dependency'",
+        "policy:'10s grace; fauna-first serialized GLB queue; wait for spatial index or 24s maximum; no FPS dependency'",
         "npcRoster.deferred===true",
         "wildlifeCompressedBytesReleased:startupWildlifeCompressedBytes",
         "browserHeap:startupHeapMemory",
