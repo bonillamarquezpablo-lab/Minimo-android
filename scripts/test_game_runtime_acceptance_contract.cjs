@@ -292,12 +292,16 @@ assert.match(smoke, /cachedStartupWaitRecoveredAfterRendererStall/);
 assert.match(smoke, /offlineReload\.startupWaitRecoveredAfterRendererStall/);
 assert.match(smoke, /cachedStartupWaitDiagnostic/);
 assert.match(smoke, /offlineReload\.startupWaitDiagnostic/);
-assert.match(smoke,/visualScreenshotIsOptionalUnderSoftwareRenderer:true|visualScreenshotIsOptionalUnderSoftwareRenderer: softwareRenderer/,
-  'Supplemental wildlife screenshots must not be a required browser-compositor gate.');
-assert.match(smoke,/timeout: 3000,\s*animations: 'disabled'/,
-  'Supplemental wildlife screenshot capture must fail fast under software rendering.');
-assert.match(smoke,/catch \(captureError\)[\s\S]{0,180}wildlifeVisualCapture\.warning/,
-  'Screenshot compositor failures must be recorded as warnings, not fail a valid world acceptance.');
+assert.ok(smoke.includes('async function captureGameCameraEvidence(page, file, label)') &&
+  smoke.includes('api.render();') && smoke.includes('return api.captureCanvas();') &&
+  smoke.includes("Page.captureScreenshot") && smoke.includes('withCaptureTimeout'),
+  'Gameplay visual evidence must use bounded Babylon canvas readback first and an independent CDP screenshot fallback.');
+assert.ok(smoke.includes("'wildlife-world-capture.png'") &&
+  smoke.includes("'warrior-game-camera-live.png'") &&
+  smoke.includes('npcVisualDiagnosticsAfterDeferred') &&
+  smoke.includes('deferredWarriors.every(actor=>actor.visualPresent===true)') &&
+  smoke.includes('deferredCivilians.every(actor=>actor.visualPresent===true)'),
+  'Required wildlife and human NPC visual evidence must be saved from the actual game camera after deferred GLB loading.');
 assert.ok(game.includes("const lowMemoryNpcBudget=!!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance);"), 'The deferred NPC readiness callback must define its low-memory budget in the callback scope.');
 const warriorMountStart=game.indexOf("const instantiateWarrior=async(parts)=>{");
 const warriorMountEnd=game.indexOf("// Calidad precarga el GLB civil",warriorMountStart);
