@@ -52,6 +52,20 @@ const manifest = {
   failure: null
 };
 
+async function withCaptureTimeout(promise, timeoutMs, label) {
+  let timer;
+  try {
+    return await Promise.race([
+      Promise.resolve(promise),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(label + ' exceeded ' + timeoutMs + ' ms')), timeoutMs);
+      })
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 async function captureGameCameraEvidence(page, file, label) {
   const attempts = [];
   const isValidPng = bytes => Buffer.isBuffer(bytes) && bytes.length > 1000 &&
@@ -69,14 +83,14 @@ async function captureGameCameraEvidence(page, file, label) {
   // camera without Playwright's font/compositor wait and does not change the scene.
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
-      const dataUrl = await page.evaluate(() => {
+      const dataUrl = await withCaptureTimeout(page.evaluate(() => {
         const api = window.__ELSN_TEST__;
         if (!api || typeof api.render !== 'function' || typeof api.captureCanvas !== 'function') {
           throw new Error('El juego no expuso el canal de captura del canvas en modo test.');
         }
         api.render();
         return api.captureCanvas();
-      });
+      }), 15000, label + ' Babylon canvas readback');
       const match = /^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl || '');
       if (match) {
         const bytes = Buffer.from(match[1], 'base64');
@@ -97,19 +111,18 @@ async function captureGameCameraEvidence(page, file, label) {
   let session = null;
   try {
     session = await page.context().newCDPSession(page);
-    const shot = await Promise.race([
-      session.send('Page.captureScreenshot', {
-        format: 'png', fromSurface: true, captureBeyondViewport: false, optimizeForSpeed: true
-      }),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('CDP screenshot timeout')), 15000))
-    ]);
+    const shot = await withCaptureTimeout(session.send('Page.captureScreenshot', {
+      format: 'png', fromSurface: true, captureBeyondViewport: false, optimizeForSpeed: true
+    }), 15000, label + ' CDP screenshot');
     const result = await save(Buffer.from(shot.data || '', 'base64'), 'chromium-cdp-composited-frame');
     if (result) return result;
     attempts.push({ method: 'chromium-cdp-composited-frame', success: false, reason: 'invalid-png' });
   } catch (error) {
     attempts.push({ method: 'chromium-cdp-composited-frame', success: false, error: String(error?.message || error).slice(0, 240) });
   } finally {
-    await session?.detach?.().catch(() => {});
+    if (session) {
+      try { await session.detach(); } catch (_) {}
+    }
   }
 
   // Last resort: a canvas-only Playwright capture, not a full-page screenshot.
