@@ -402,28 +402,32 @@ async function publishStatus(report) {
   const runId = process.env.GITHUB_RUN_ID;
   if (!token || !repository || !runId) return 'not-configured';
   const branch = process.env.INSPECTOR_STATUS_BRANCH || 'inspector-status';
-  const relative = 'runs/' + runId + '-agents.json';
-  const endpoint = 'https://api.github.com/repos/' + repository + '/contents/' + relative;
   const headers = {
     Accept: 'application/vnd.github+json',
     Authorization: 'Bearer ' + token,
     'X-GitHub-Api-Version': '2022-11-28',
     'Content-Type': 'application/json'
   };
-  const existing = await fetch(endpoint + '?ref=' + encodeURIComponent(branch), { headers });
-  const payload = {
-    message: 'Publish autonomous specialist report for run ' + runId,
-    content: Buffer.from(JSON.stringify(report, null, 2) + '\n').toString('base64'),
-    branch
+  const writeReport = async (relative, message) => {
+    const endpoint = 'https://api.github.com/repos/' + repository + '/contents/' + relative;
+    const existing = await fetch(endpoint + '?ref=' + encodeURIComponent(branch), { headers });
+    const payload = {
+      message,
+      content: Buffer.from(JSON.stringify(report, null, 2) + '\\n').toString('base64'),
+      branch
+    };
+    if (existing.ok) {
+      const previous = await existing.json();
+      if (previous.sha) payload.sha = previous.sha;
+    } else if (existing.status !== 404) {
+      throw new Error('Could not inspect status branch path ' + relative + ': HTTP ' + existing.status);
+    }
+    const response = await fetch(endpoint, { method: 'PUT', headers, body: JSON.stringify(payload) });
+    if (!response.ok) throw new Error('Could not publish specialist report ' + relative + ': HTTP ' + response.status + ' ' + (await response.text()).slice(0, 500));
   };
-  if (existing.ok) {
-    const previous = await existing.json();
-    if (previous.sha) payload.sha = previous.sha;
-  } else if (existing.status !== 404) {
-    throw new Error('Could not inspect status branch path: HTTP ' + existing.status);
-  }
-  const response = await fetch(endpoint, { method: 'PUT', headers, body: JSON.stringify(payload) });
-  if (!response.ok) throw new Error('Could not publish specialist report: HTTP ' + response.status + ' ' + (await response.text()).slice(0, 500));
+  await writeReport('runs/' + runId + '-agents.json', 'Publish autonomous specialist report for run ' + runId);
+  // Stable pointer consumed by Inspector Center; run-specific history remains immutable.
+  await writeReport('latest-agents.json', 'Update latest autonomous specialist report for run ' + runId);
   return 'published';
 }
 
