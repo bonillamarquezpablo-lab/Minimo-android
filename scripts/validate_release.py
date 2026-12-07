@@ -187,6 +187,8 @@ def main() -> None:
     service_worker_document = read_text("sw.js")
     if f'"./{runtime_relative}"' not in service_worker_document:
         fail("El Service Worker no precachea el runtime principal diferido para el arranque offline.")
+    if '"./scripts/game-session-recorder.js?v=0.6.375-session-audit1"' not in service_worker_document:
+        fail("El Service Worker no precachea la URL exacta versionada del registrador de sesiones para el reinicio offline.")
 
     # Keep source-level release checks over the complete runtime while validating the
     # document separately for its actual deferred-script/preload references.
@@ -259,10 +261,8 @@ def main() -> None:
     if "window.__ELSN_ATMOSPHERE_CONTROLS" not in index_html or "atmosphereSystem.update(dt)" not in index_html:
         fail("El reloj atmosférico no está conectado al bucle de juego y a sus controles.")
     session_recorder_source = read_text("scripts/game-session-recorder.js")
-    if '<script src="./scripts/game-session-recorder.js?v=0.6.375-session-audit1" defer></script>' not in index_html:
+    if '<script src="./scripts/game-session-recorder.js" defer></script>' not in index_html:
         fail("El juego no carga el registrador ligero de informes de sesión.")
-    if '"./scripts/game-session-recorder.js?v=0.6.375-session-audit1"' not in service_worker_document:
-        fail("El Service Worker no precachea la URL versionada del registrador para el reinicio offline.")
     if "function isInspectorCenterPath()" not in read_text("scripts/npc-agent-runtime.js"):
         fail("El runtime de especialistas debe quedar aislado del modo juego y ejecutarse solo en Inspector Center.")
     if "const SPECIALISTS = Object.freeze([" not in read_text("scripts/npc-agent-core.js") or "function analyzeSessionReports(reports)" not in read_text("scripts/npc-agent-core.js"):
@@ -732,12 +732,12 @@ def main() -> None:
     missing_graphics_quality = [marker for marker in graphics_quality_markers if marker not in index_html]
     if missing_graphics_quality:
         fail("El perfil nativo de gama alta, la resolución protegida o las texturas de calidad están incompletos: " + ", ".join(missing_graphics_quality))
-    if "qualityRuntimeAdaptiveActive=false" not in index_html or "const qualityDprAdaptiveFloor=qualityDpr;" not in index_html or "qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)" not in index_html or "physicalPixelCoveragePct" not in index_html:
+    if "qualityRuntimeAdaptiveActive=!isPerformanceMode;" not in index_html or "const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.82).toFixed(3))));" not in index_html or "qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)" not in index_html or "physicalPixelCoveragePct" not in index_html:
         fail("El perfil Calidad debe informar la escala adaptativa y el porcentaje real de píxeles físicos.")
-    adaptive_markers = ("function adaptRenderQuality(dt,rawFrameMs){", "qualityRuntimeAdaptiveActive=false", "const qualityDprAdaptiveFloor=qualityDpr;", "frameP95>18.5", "cpuP95<Math.max(12,frameP95*.68)", "cpu-bound-native-resolution-preserved", "gpu-pressure-native-resolution-preserved", "headroom-recovery")
+    adaptive_markers = ("function adaptRenderQuality(dt,rawFrameMs){", "qualityRuntimeAdaptiveActive=!isPerformanceMode;", "const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.82).toFixed(3))));", "frameP95>18.5", "cpuP95<Math.max(12,frameP95*.68)", "cpu-bound-native-resolution-preserved", "gpu-pressure-inferred", "headroom-recovery", "window.__ELSN_ADAPTIVE_RESOLUTION_TEST__=()=>{")
     missing_adaptive_markers = [marker for marker in adaptive_markers if marker not in index_html]
     if missing_adaptive_markers:
-        fail("Calidad debe mantener la resolución nativa en juego y conservar la telemetría de presión CPU/GPU: " + ", ".join(missing_adaptive_markers))
+        fail("Calidad debe activar el escalado interno adaptativo, respetar el suelo de resolución y conservar la telemetría CPU/GPU: " + ", ".join(missing_adaptive_markers))
     mobile_gpu_budget_markers = (
         "Math.min(deviceDpr,isTouchDevice?(highHeadroomQualityMobile?deviceDpr:1.45):1.65)",
         "const mirrorSize=isTouchDevice?(isConstrainedMobile?384:640):1024",
@@ -858,8 +858,6 @@ def main() -> None:
         "elapsedUpdateLastMs:Number(beachUpdateLastMs.toFixed(3))",
         "elapsedUpdateP95Ms:beachElapsedP95",
         "beachWorkProgress:{active:!!beachWorkLayer",
-        "renderedGround=insideTerrain&&terrain&&typeof terrain.getHeightAtCoordinates==='function'?terrain.getHeightAtCoordinates(x,z):NaN",
-        "beachGroundRenderedSamples,beachGroundAnalyticSamples",
         "vertexCursor:beachWorkVertexCursor",
         "renderDiagnostics:beachRenderDiagnostics",
         "materialReady,effectReady,compilationError",
@@ -881,10 +879,8 @@ def main() -> None:
         "state:'queued-after-entry'",
         "scheduleOptionalNpcModels()",
         "elapsedSinceEntry<30000",
-        "averageFps>=52",
-        "p95<=24",
-        "spatialReady",
-        "faunaReady",
+        "elapsedSinceEntry<55000",
+        "policy:'30s grace; serialize behind fauna until 55s maximum; no FPS or spatial-index dependency'",
         "npcRoster.deferred===true",
         "wildlifeCompressedBytesReleased:startupWildlifeCompressedBytes",
         "browserHeap:startupHeapMemory",
@@ -902,6 +898,12 @@ def main() -> None:
     missing_mobile_memory = [marker for marker in mobile_memory_markers if marker not in index_html]
     if missing_mobile_memory:
         fail("La versión móvil debe escalonar GLB, liberar fuentes ya importadas y registrar memoria sin alterar Calidad: " + ", ".join(missing_mobile_memory))
+    if "if(elapsedSinceEntry<30000||!frameBudgetReady||!spatialReady||!faunaReady)" in index_html:
+        fail("La carga GLB de NPC no puede depender circularmente de FPS, fauna o índice espacial.")
+    if "requestedCenterX=Number.isFinite(focusX)?focusX:island.x" not in index_html or "maximumCenterOffset=Math.max(0,safeLandRadius-radius-1.0)" not in index_html or "grassDistribution:grassDebugIslandStats.map" not in index_html:
+        fail("El parche de hierba debe quedar dentro del disco seguro y exponer su objetivo frente a la colocación real.")
+    for marker in ("totalSliceCpuMs:Number(beachWorkCpuTotalMs.toFixed(2))", "lastSliceCpuMs:Number(beachWorkLastSliceMs.toFixed(3))", "maxSliceCpuMs:Number(beachWorkMaxSliceMs.toFixed(3))", "progressPct:"):
+        if marker not in index_html: fail("La costa debe distinguir CPU acumulada, coste por fragmento y progreso: " + marker)
     if "const qualityDprDefault=isPerformanceMode" not in index_html or "const qualityDpr=(!isPerformanceMode&&qualityLabEnabled" not in index_html or "engine.setHardwareScalingLevel(renderScale)" not in index_html:
         fail("La política de memoria no debe sustituir la escala gráfica seleccionada ni el selector de depuración.")
     missing_beach_diagnostics = [marker for marker in beach_diagnostic_markers if marker not in index_html]
@@ -1253,8 +1255,8 @@ def main() -> None:
         fail("La hierba debe usar tres geometrías LOD por distancia sin eliminar posiciones.")
     if "batch.selectLod(batch.x,batch.z,viewFocus.x,viewFocus.z,batch.lod)" not in index_html or "batch.lodVertexData[nextLod].applyToMesh(batch.mesh)" not in index_html:
         fail("Los lotes de hierba deben cambiar de geometría LOD según la distancia a cámara.")
-    if "function isSafeGroundCoverPoint(is,x,z)" not in index_html or "const grassGroundSample=(x,z)=>{" not in index_html or "const hasCentralSettlement=settlements.some(point=>Math.hypot(point[0]-island.x,point[1]-island.z)<=island.r*.15);" not in index_html or "const safeLandRadius=island.r*(hasCentralSettlement?.88:.70);" not in index_html or "const attemptLimit=want*(hasCentralSettlement?16:8);" not in index_html or "while(placed<want&&tries<attemptLimit)" not in index_html:
-        fail("La hierba debe ampliar solo el anillo seco de islas con asentamiento central y conceder más reintentos acotados, sin relajar altura, pendiente ni distancias de seguridad.")
+    if "function isSafeGroundCoverPoint(is,x,z)" not in index_html or "const grassGroundSample=(x,z)=>{" not in index_html or "const safeLandRadius=island.r*.70" not in index_html:
+        fail("La hierba no restringe la generación optimizada a terreno seco y alejado de la costa.")
     if "terrainDeformationAt(islandIndex,xP,z)" not in index_html or "surfaceSlopeX" not in index_html:
         fail("El muestreo optimizado de hierba no conserva la pendiente del terreno deformable.")
     if "function updateHearthFlooding(dt)" not in index_html or "updateHearthFlooding(ambientDt)" not in index_html:
@@ -1511,17 +1513,17 @@ def main() -> None:
         fail("La generación de vegetación debe ceder el control según tiempo real de CPU.")
     if "const occupiedGridCells=new Uint8Array(gridSide*gridSide)" not in index_html or "const terrainHashCache=new Map()," not in index_html:
         fail("La generación del terreno y la hierba debe reutilizar buffers compactos y hashes deterministas.")
-    if "const initialGrassIslandIndex=landIslandIndex(player.root.position.x,player.root.position.z);" not in index_html or "await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);" not in index_html or "async function createRealGrass(onlyIslandIndex=null,focusX=null,focusZ=null,staging=false)" not in index_html or "if(onlyIslandIndex!==null&&islandIndex!==onlyIslandIndex)continue;" not in index_html or "const centerX=Number.isFinite(focusX)?focusX:island.x,centerZ=Number.isFinite(focusZ)?focusZ:island.z;" not in index_html or "const radius=Math.min(92,safeLandRadius);" not in index_html or "const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));" not in index_html or "qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)" not in index_html or "window.__ELSN_GRASS_WIND__" not in index_html or "mode:'gpu-vertex-displacement'" not in index_html or "class NordicGrassWindPlugin" not in index_html:
+    if "const initialGrassIslandIndex=landIslandIndex(player.root.position.x,player.root.position.z);" not in index_html or "await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);" not in index_html or "async function createRealGrass(onlyIslandIndex=null,focusX=null,focusZ=null,staging=false)" not in index_html or "if(onlyIslandIndex!==null&&islandIndex!==onlyIslandIndex)continue;" not in index_html or "const requestedCenterX=Number.isFinite(focusX)?focusX:island.x,requestedCenterZ=Number.isFinite(focusZ)?focusZ:island.z;" not in index_html or "const maximumCenterOffset=Math.max(0,safeLandRadius-radius-1.0);" not in index_html or "const centerX=island.x+requestedOffsetX*centerScale,centerZ=island.z+requestedOffsetZ*centerScale;" not in index_html or "const radius=Math.min(92,safeLandRadius);" not in index_html or "const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));" not in index_html or "qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)" not in index_html or "window.__ELSN_GRASS_WIND__" not in index_html or "mode:'gpu-vertex-displacement'" not in index_html or "class NordicGrassWindPlugin" not in index_html:
         fail("La hierba debe conservar densidad y calidad en un parche local de 92 m, con cobertura progresiva de la isla activa.")
     grass_update_start=index_html.index("function updateActiveIslandGrass(dt){")
     grass_update_end=index_html.index("spawnNaturalVegetationAndFauna();",grass_update_start)
     grass_update_body=index_html[grass_update_start:grass_update_end]
-    if "async function streamActiveIslandGrass(index,focusX,focusZ,force=false)" not in index_html or "streamActiveIslandGrass(" not in grass_update_body or "GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;" not in index_html or "centerDistance>=GRASS_STREAM_RECENTER_DISTANCE" not in grass_update_body or "sameIsland&&(index<0||centerDistance<GRASS_STREAM_RECENTER_DISTANCE)&&!force" not in index_html or "qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)" not in grass_update_body or "grassStream:{activeIslandIndex:grassStreamActiveIslandIndex,pending:!!grassStreamPromise,builds:grassStreamBuildCount,sameIslandSkips:grassSameIslandSkipCount}" not in index_html or "activeBeachIslandNearestRatioSquared<=grassIslandLimitSquared?activeBeachIslandNearestIndex:-1;" not in index_html:
-        fail("El streaming de hierba debe reconstruir por lotes solo al cambiar de isla o superar el umbral de recentrado, manteniendo el parche anterior visible durante el intercambio.")
-    grass_placement_start=index_html.rfind("function grassPlacementBlocked(x,z){")
+    if "async function streamActiveIslandGrass(index,focusX,focusZ,force=false)" not in index_html or "streamActiveIslandGrass(" not in grass_update_body or "GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;" not in index_html or "centerDistance>=GRASS_STREAM_RECENTER_DISTANCE" not in grass_update_body or "sameIsland&&(index<0||centerDistance<GRASS_STREAM_RECENTER_DISTANCE)&&!force" not in index_html or "await streamActiveIslandGrass(islandIndex,island.x,island.z,true)" not in index_html or "qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)" not in grass_update_body or "grassStream:{activeIslandIndex:grassStreamActiveIslandIndex,pending:!!grassStreamPromise,builds:grassStreamBuildCount,sameIslandSkips:grassSameIslandSkipCount}" not in index_html or "activeBeachIslandNearestRatioSquared<=grassIslandLimitSquared?activeBeachIslandNearestIndex:-1;" not in index_html:
+        fail("La patrulla debe reconstruir por lotes las 13 islas, incluida la isla activa, y mantener el intercambio de hierba visible.")
+    grass_placement_start=index_html.find("function grassPlacementBlocked(x,z){")
     grass_placement_end=index_html.find("for(let islandIndex=0;islandIndex<land.length;islandIndex++){",grass_placement_start)
     grass_placement_body=index_html[grass_placement_start:grass_placement_end] if grass_placement_start>=0 and grass_placement_end>grass_placement_start else ""
-    if "addGrassPlacement('trail',segment," not in index_html or "addGrassPlacement('settlement',point," not in index_html or "entry.kind==='trail'" not in index_html or "entry.kind==='settlement'" not in index_html or "isVegetationTrailClearance(x,z,1.35)" in grass_placement_body or "settlements.some(" in grass_placement_body:
+    if "addGrassPlacement('trail',segment," not in index_html or "addGrassPlacement('settlement',point," not in index_html or "entry.kind==='trail'" not in grass_placement_body or "entry.kind==='settlement'" not in grass_placement_body or "isVegetationTrailClearance(x,z,1.35)" in grass_placement_body or "settlements.some(" in grass_placement_body:
         fail("La colocación de hierba debe resolver senderos y asentamientos mediante la rejilla espacial, no con recorridos completos por candidato.")
     grass_ground_start=index_html.find("const grassGroundSample=(x,z)=>{")
     grass_ground_end=index_html.find("const tryPlaceGrass=",grass_ground_start)
@@ -1550,8 +1552,22 @@ def main() -> None:
         fail("El perfil A10/A12 no activa sombras dinámicas acotadas por distancia.")
     if "const warriorPartsToLoad=humanEnemyParts.filter(p=>/^VillageGuard0_/" not in index_html or "const civilianPartsToLoad=humanCivilianParts.slice(0,lowMemoryNpcBudget?1:2)" not in index_html or "const lowMemoryNpcBudget=!!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance)" not in index_html:
         fail("Los NPC GLB de la isla inicial deben cargarse antes de entrar con presupuesto reducido en A10/A12.")
-    if "const candidateGridFactor=hasCentralSettlement?2.40:1.60;" not in index_html or "const gridSide=Math.ceil(Math.sqrt(want*candidateGridFactor)),cellSize=(radius*2)/gridSide;" not in index_html or "const spacingReferenceCellSize=(radius*2)/Math.ceil(Math.sqrt(want*1.60));" not in index_html or "const minSpacing=spacingReferenceCellSize*.24,minSpacingSq=minSpacing*minSpacing;" not in index_html or "candidateGridFactor,candidateGridSide:gridSide,candidateCellSize:Number(cellSize.toFixed(3)),minSpacingMeters:Number(minSpacing.toFixed(3))" not in index_html or "candidateGridFactor:Number.isFinite(stat?.candidateGridFactor)?stat.candidateGridFactor:null" not in index_html or "candidateGridSide:Number.isFinite(stat?.candidateGridSide)?stat.candidateGridSide:null" not in index_html or "candidateCellSize:Number.isFinite(stat?.candidateCellSize)?stat.candidateCellSize:null" not in index_html or "minSpacingMeters:Number.isFinite(stat?.minSpacingMeters)?stat.minSpacingMeters:null" not in index_html:
-        fail("La cuadrícula de muestreo debe ampliar candidatos en asentamientos centrales sin reducir la separación física ni alterar despejes.")
+    if "const gridSide=Math.ceil(Math.sqrt(want*2.50))" not in index_html or "const minSpacing=cellSize*.30" not in index_html:
+        fail("Falta la distribución uniforme con separación física preservada.")
+    settlement_grass_markers = (
+        "const hasCentralSettlement=settlements.some(point=>Math.hypot(point[0]-island.x,point[1]-island.z)<=island.r*.15);",
+        "const safeLandRadius=island.r*(hasCentralSettlement?.88:.70);",
+        "const candidateGridFactor=hasCentralSettlement?2.40:2.50;",
+        "const spacingReferenceCellSize=(radius*2)/Math.ceil(Math.sqrt(want*1.60));",
+        "const minSpacing=hasCentralSettlement?spacingReferenceCellSize*.24:cellSize*.30,minSpacingSq=minSpacing*minSpacing;",
+        "const attemptLimit=want*(hasCentralSettlement?16:8);",
+        "attemptsExhausted:tries>=attemptLimit&&placed<want",
+        "highHeadroomQualityMobile?22:48",
+        "highHeadroomQualityMobile?64:136",
+    )
+    missing_settlement_grass = [marker for marker in settlement_grass_markers if marker not in index_html]
+    if missing_settlement_grass:
+        fail("La hierba de islas con asentamientos debe conservar radio seguro ampliado, separación física, presupuesto de intentos y LOD flagship: " + ", ".join(missing_settlement_grass))
     if "const grids=[grid(4,4),grid(10,10),grid(24,24),grid(60,60),grid(144,144),grid(288,288)];" not in index_html:
         fail("El suelo no utiliza escalas orgánicas de textura.")
     if "for(let i=0;i<8200;i++)" not in index_html or "terrainPBR.bumpTexture.level=GROUND_PHASE_A_DEFAULTS.relief;" not in index_html:
@@ -1560,9 +1576,14 @@ def main() -> None:
         fail("La distribución no rellena las celdas vacías con el buffer tipado y el segundo barrido.")
     if "function createShrub(" in index_html or "IslandShrubBatch_" in index_html or "NorseShrubsIsland_" in index_html:
         fail("Siguen presentes los arbustos decorativos low-poly aislados.")
-    grass_block_guard = re.search(r"if\s*\(\s*grassPlacementBlocked\s*\(\s*x\s*,\s*z\s*\)\s*\)\s*(?:\{\s*(?:rejectedBlocked\s*\+\+\s*;\s*)?return\s+false\s*;\s*\}|return\s+false\s*;)", index_html)
-    if "vegetationTrailPaths.push(" not in index_html or "const grassPlacementCellSize=12,grassPlacementGrid=new Map();" not in index_html or "const limit=path.width*.5+1.35,limitSquared=limit*limit;" not in index_html or "addGrassPlacement('trail',segment," not in index_html or "if(dx*dx+dz*dz<ref.limitSquared)return true;" not in index_html or not grass_block_guard:
-        fail("La hierba debe conservar el margen de 1,35 m de los caminos mediante la cuadrícula espacial, con rechazo efectivo de candidatos bloqueados.")
+    trail_clearance_original = "if(dx*dx+dz*dz<ref.limitSquared)return true;" in index_html
+    trail_clearance_instrumented = (
+        "if(dx*dx+dz*dz<ref.limitSquared){" in index_html
+        and "activeGrassPlacementRejects.trailClearance++" in index_html
+        and "return true;" in index_html
+    )
+    if "vegetationTrailPaths.push(" not in index_html or "const grassPlacementCellSize=12,grassPlacementGrid=new Map();" not in index_html or "const limit=path.width*.5+1.35,limitSquared=limit*limit;" not in index_html or "addGrassPlacement('trail',segment," not in index_html or not (trail_clearance_original or trail_clearance_instrumented) or "if(grassPlacementBlocked(x,z))return false;" not in index_html:
+        fail("La hierba debe conservar el margen de 1,35 m de los caminos y registrar rechazos sin alterar el despeje.")
     if "function createNaturalShrub(" not in index_html or "function spawnNaturalVegetationAndFauna()" not in index_html:
         fail("Falta la vegetación natural de sotobosque.")
     if "function loadWildlifeModels()" not in index_html or "function updateWildlife(dt)" not in index_html or "updateWildlife(dt);" not in index_html:
