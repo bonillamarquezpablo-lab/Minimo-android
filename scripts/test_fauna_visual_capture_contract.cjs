@@ -150,6 +150,8 @@ assert.ok(capture.includes('const subjectMeshes=new Set(meshes)') &&
   capture.includes('entry.mesh.visibility=entry.visibility'),
   'Per-animal captures must isolate only the target meshes and restore all other scene meshes exactly after each view.');
 assert.ok(capture.includes('minimumWorld') || capture.includes('maximumWorld'));
+assert.ok(capture.includes('let visual=null,visualBounds=null;') && capture.includes('box?.minimumWorld||null') && capture.includes('box?.maximumWorld||null') && capture.includes('visualBounds={min:{x:minimum.x'),
+  'Gull movement acceptance must compare the rendered mesh world AABB centre and retain measured bounds, never a fixed or animated rig pivot.');
 assert.ok(capture.includes("mesh.skeleton?.getTransformMatrices?.(mesh)") && capture.includes("boundsBasis='babylon-bone-matrices-world'") &&
   capture.includes("typeof mesh.setPositionsForCPUSkinning==='function'") && capture.includes('mesh.setPositionsForCPUSkinning()'),
   'Skinned fauna acceptance must measure original vertices through Babylon bone matrices exactly once, not stale GPU bind-pose bounds or double-skinned CPU vertices.');
