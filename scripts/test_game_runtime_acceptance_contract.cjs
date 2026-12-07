@@ -334,4 +334,11 @@ assert.match(smoke, /automatedVisualAcceptance: false/,
   'Visible NPC dialogue acceptance must remain with the player.'); 
 assert.doesNotMatch(smoke, /npcDialogueApproach|npcDialogueVisibilityWait|__ELSN_NPC_DIALOGUE_SMOKE_RESTORE__/,
   'Startup CI must not teleport the player or approve NPC dialogue visibility.');
+
+assert.ok(release.includes("PLAYER_TEST_DEVICE_SCALE_FACTOR: '1'") &&
+  !release.includes("PLAYER_TEST_DEVICE_SCALE_FACTOR: '2.75'") &&
+  smoke.includes('deviceScaleFactor: Number.isFinite(DEVICE_SCALE_FACTOR) && DEVICE_SCALE_FACTOR > 0 ? DEVICE_SCALE_FACTOR : 1') &&
+  smoke.includes('mobileCssViewport: MOBILE_PROFILE'),
+  'The software-renderer gameplay acceptance must cap only the CI backing surface at 1x while preserving the mobile CSS viewport and touch/Android emulation.');
+
 console.log('Game runtime and offline Service Worker acceptance contract: PASS');
