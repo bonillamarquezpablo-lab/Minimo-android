@@ -61,6 +61,16 @@ assert.match(release, /el-sin-nombre-playwright-.*needs\.build\.outputs\.playwri
 assert.match(release, /Start the built release on local HTTPS for Service Worker acceptance/);
 assert.match(release, /Verify startup, required NPCs, gameplay and offline Service Worker restart before publish/);
 assert.match(release, /node scripts\/player-startup-smoke\.mjs/);
+assert.ok(smoke.includes('async function captureGameCameraEvidence(page, file, label)') &&
+  smoke.includes('api.render();') && smoke.includes('return api.captureCanvas();') &&
+  smoke.includes("Page.captureScreenshot") && smoke.includes('withCaptureTimeout'),
+  'Gameplay visual evidence must use bounded Babylon canvas readback first and an independent CDP screenshot fallback, not rely on the slow full-page compositor path.');
+assert.ok(smoke.includes("'wildlife-world-capture.png'") &&
+  smoke.includes("'warrior-game-camera-live.png'") &&
+  smoke.includes('npcVisualDiagnosticsAfterDeferred') &&
+  smoke.includes('deferredWarriors.every(actor=>actor.visualPresent===true)') &&
+  smoke.includes('deferredCivilians.every(actor=>actor.visualPresent===true)'),
+  'Required fauna and human-actor evidence must include real gameplay-camera PNGs and a fresh NPC body-visibility inventory after deferred GLB loading.');
 assert.ok(smoke.includes("manifest.wildlifeCache={status:'deferred-after-30s-and-browser-idle'};") &&
   serviceWorker.includes('const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root";') &&
   faunaCapture.includes("caches.open('el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root')") &&
