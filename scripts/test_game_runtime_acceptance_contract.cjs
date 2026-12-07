@@ -341,4 +341,9 @@ assert.ok(release.includes("PLAYER_TEST_DEVICE_SCALE_FACTOR: '1'") &&
   smoke.includes('mobileCssViewport: MOBILE_PROFILE'),
   'The software-renderer gameplay acceptance must cap only the CI backing surface at 1x while preserving the mobile CSS viewport and touch/Android emulation.');
 
+assert.ok(smoke.includes('const hasSubNativeHeadroom=adaptiveBaseDpr>1.05;') &&
+  smoke.includes('adaptiveMinimumDpr<=adaptiveBaseDpr+.01') &&
+  smoke.includes('adaptiveMinimumDpr<adaptiveBaseDpr'),
+  'Native 1x software-renderer acceptance may use a 1x adaptive floor, while higher-DPR devices must retain a real lower adaptive floor.');
+
 console.log('Game runtime and offline Service Worker acceptance contract: PASS');
