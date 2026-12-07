@@ -298,6 +298,12 @@ assert.ok(capture.includes('if(angleDegrees===0||imageIntegrity?.valid===false){
   capture.includes('captureDiagnostics:view.captureDiagnostics'),
   'A front-view failure must still export the gull bind pose and per-mesh render diagnostics before rejection.');
 assert.ok(capture.includes('captureCanvas'));
+assert.ok(capture.includes('api.prepareStaticCaptureFrame()') &&
+  capture.includes('result?.renderLoopStopped!==true') &&
+  capture.includes('result?.manualFrameRendered!==true') &&
+  capture.indexOf('const staticCaptureState=await evaluateWithTimeout')>=0 &&
+  capture.indexOf('const staticCaptureState=await evaluateWithTimeout')<capture.indexOf("setStage('capturing-four-verified-views'"),
+  'The fauna harness must stop the live render loop and establish one manual frame before changing cameras or capturing the isolated animals.');
 const rasterCaptureStart=capture.indexOf('const actorWasEnabled=root.isEnabled?.()!==false;');
 const rasterCaptureEnd=capture.indexOf('if(backgroundPng){',rasterCaptureStart);
 const rasterCaptureBlock=capture.slice(rasterCaptureStart,rasterCaptureEnd);
