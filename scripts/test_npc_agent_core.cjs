@@ -231,10 +231,11 @@ assert.equal(legacyCameraCoverage.world.physicalRouteComplete, false,
   "Legacy camera-only reports must never imply a completed physical NPC route.");
 assert.equal(patrolAnalysis.softwareRenderer, true, "SwiftShader test results must be marked as software-rendered.");
 
+const currentBuildVersion = require("node:fs").readFileSync("VERSION", "utf8").trim();
 const currentPatrolReport = {
   schema: 1,
   mode: "test-only-camera-observation-and-physical-guard-routes",
-  build: "0.6.375",
+  build: currentBuildVersion,
   renderer: "Chromium headless + ANGLE SwiftShader",
   verdict: "passed",
   run: { id: "47696572814", url: "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/47696572814", branch: "305/merge", sha: "3fb5b67482e810c5c43aa0c71a6ec8b8b838e1f3" },
@@ -268,7 +269,7 @@ const currentPatrolReport = {
   ],
   limitations: ["La patrulla recorre el streaming de hierba secuencialmente."]
 };
-const currentPatrolAnalysis = Core.analyzeObserverPatrol(currentPatrolReport, "0.6.375");
+const currentPatrolAnalysis = Core.analyzeObserverPatrol(currentPatrolReport, currentBuildVersion);
 assert.ok(currentPatrolAnalysis, "The current physical-guard patrol report mode must be accepted.");
 assert.equal(currentPatrolAnalysis.world.observationCoverageComplete, true);
 assert.equal(currentPatrolAnalysis.world.physicalRouteSupported, true);
@@ -279,7 +280,7 @@ assert.equal(currentPatrolAnalysis.world.completedPhysicalRoutes, 13);
 assert.equal(currentPatrolAnalysis.world.physicalRouteCoverageComplete, true);
 const unverifiedPhysicalRouteReport = JSON.parse(JSON.stringify(currentPatrolReport));
 unverifiedPhysicalRouteReport.world.physicalRouteTested = false;
-assert.equal(Core.analyzeObserverPatrol(unverifiedPhysicalRouteReport, "0.6.375").world.physicalRouteCoverageComplete, false,
+assert.equal(Core.analyzeObserverPatrol(unverifiedPhysicalRouteReport, currentBuildVersion).world.physicalRouteCoverageComplete, false,
   "A route list alone must not certify physical patrol coverage without explicit tested/completed flags.");
 assert.equal(currentPatrolAnalysis.world.physicalRoutes[0].npcId, "VillageGuard0");
 assert.equal(currentPatrolAnalysis.world.grassStreaming.sequential, true);
