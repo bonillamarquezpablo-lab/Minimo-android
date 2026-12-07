@@ -153,7 +153,12 @@ assert.ok(builder.includes('syncNordicWaterReflectionIsland();') && builder.incl
 
 assert.ok(builder.includes('identity_start_guard_marker') && builder.includes('identityStartupTriggered=false'), 'The preflight identity gate must be idempotent.');
 assert.ok(builder.includes('fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;') && builder.includes('gameplayAgeSeconds:startupTimeline.gameStartedAt?') && builder.includes('gameplaySamples:fpsFrameSampleCount') && builder.includes('gameplaySampleWarmup:fpsFrameSampleCount<90'), 'Gameplay FPS diagnostics must discard startup frames and report gameplay sample readiness.');
-assert.ok(builder.includes("const diagnosticOverride=new URLSearchParams(location.search).get('playertest')==='1';") && builder.includes('if(!diagnosticOverride&&(samples.length<30||averageFps<50||p95>24))'), 'Only the Playwright startup acceptance harness may bypass the hardware frame-budget gate for deferred spatial indexing; production retains the FPS/P95 guard.');
+assert.ok(builder.includes("const scheduleSpatialIndex=()=>{") &&
+  builder.includes("samples.length<30||elapsedSinceEntry<8000") &&
+  builder.includes("window.requestIdleCallback(run,{timeout:8000})") &&
+  builder.includes("policy:'minimum-samples-plus-idle-timeout; never gated by achieved FPS'") &&
+  !builder.includes("if(!diagnosticOverride&&(samples.length<30||averageFps<50||p95>24))"),
+  'The production spatial index must start after a bounded grace in idle slices even when the device is below its FPS budget.');
 const gateStart=builder.indexOf('startup_gate_code = """');
 const gateEnd=builder.indexOf('\n"""',gateStart+'startup_gate_code = """'.length);
 const gate=gateStart>=0&&gateEnd>gateStart?builder.slice(gateStart,gateEnd):'';
