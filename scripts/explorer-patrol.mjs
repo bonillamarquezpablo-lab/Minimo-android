@@ -507,7 +507,7 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
       id: 'sol', name: 'Sól', specialization: 'Vegetación y fluidez', severity: severityOf(solIssues, solMissing),
       status: solIssues.length ? 'issue-found' : solMissing.length ? 'incomplete' : 'measured',
       summary: 'Sól registra hierba, draw calls y tiempos de actualización/render. No declara cobertura por isla si el motor solo entrega totales globales.',
-      readings: { grassInstances: globalGrass.instances, grassBatches: globalGrass.batches, drawCalls, worldUpdateMs: worldCpu, renderCpuMs: renderCpu, frameTimeP95Ms: p95, grassStreamingMode: global.grassStreaming?.mode ?? null, grassStreamedIslands: global.grassStreaming?.streamedIslands ?? null, grassStreamingComplete, perIslandGrass },
+      readings: { grassInstances: globalGrass.instances, grassBatches: globalGrass.batches, drawCalls, worldUpdateMs: worldCpu, renderCpuMs: renderCpu, frameTimeP95Ms: p95, grassStreamingMode: global.grassStreaming?.mode ?? null, grassStreamedIslands: global.grassStreaming?.streamedIslands ?? null, grassStreamingComplete, grassCoverageComplete, underfilledGrassIslands: underfilledGrass.length, perIslandGrass },
       issues: solIssues, missing: solMissing
     },
     {
@@ -659,6 +659,6 @@ async function main() {
       report: OUT
     }));
   }
-  if (report.verdict === 'failed' || report.failures.length) process.exitCode = 1;
+  if (report.verdict === 'failed' || report.verdict === 'issues-found' || report.failures.length) process.exitCode = 1;
 }
 main();
