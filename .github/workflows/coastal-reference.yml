@@ -104,16 +104,16 @@ jobs:
         env:
           HRAFN_BASE_SHA: ${{ steps.baseline.outputs.sha }}
         run: |
-          CANDIDATE_VERSION="$(sed -n 's/^EXPECTED_VERSION = "\([^"]*\)"/\1/p' scripts/validate_release.py | head -n1)"
+          CANDIDATE_VERSION="$(tr -d '[:space:]' < VERSION)"
           if [ -z "$CANDIDATE_VERSION" ]; then
-            echo "Cannot determine the candidate game version from scripts/validate_release.py."
+            echo "Cannot determine the candidate game version from VERSION."
             exit 1
           fi
           BASELINE_SHA="$HRAFN_BASE_SHA"
           BASELINE_BUILT=0
           for attempt in $(seq 1 32); do
             git worktree add --detach "$RUNNER_TEMP/hrafn-before-source" "$BASELINE_SHA"
-            BASELINE_VERSION="$(sed -n 's/^EXPECTED_VERSION = "\([^"]*\)"/\1/p' "$RUNNER_TEMP/hrafn-before-source/scripts/validate_release.py" | head -n1)"
+            BASELINE_VERSION="$(tr -d '[:space:]' < "$RUNNER_TEMP/hrafn-before-source/VERSION")"
             if [ "$BASELINE_VERSION" = "$CANDIDATE_VERSION" ]; then
               echo "Skipping baseline $BASELINE_SHA: it is the same game release $BASELINE_VERSION as the candidate."
               git worktree remove --force "$RUNNER_TEMP/hrafn-before-source"

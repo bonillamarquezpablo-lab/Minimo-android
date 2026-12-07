@@ -79,12 +79,12 @@ jobs:
             echo "fauna=true" >> "$GITHUB_OUTPUT"
             echo "offline=true" >> "$GITHUB_OUTPUT"
           else
-            if grep -Eq '^(index\.html|sw\.js|assets/|inspector/|manifest\.webmanifest|guest-manifest\.webmanifest|guest-file-manifest\.webmanifest|invitado-manifest\.webmanifest|scripts/(build_site\.py|validate_release\.py|game-session-recorder\.js|npc-(agent|dialogue|village)|fauna-visual-capture\.mjs|test_fauna_visual_capture_contract\.cjs|test_forest_gull_assets\.cjs|test_phase2_build_contract\.mjs|nordic/))' <<<"$changed"; then
+            if grep -Eq '^(VERSION|index\.html|sw\.js|assets/|inspector/|manifest\.webmanifest|guest-manifest\.webmanifest|guest-file-manifest\.webmanifest|invitado-manifest\.webmanifest|scripts/(build_site\.py|validate_release\.py|game-session-recorder\.js|npc-(agent|dialogue|village)|fauna-visual-capture\.mjs|test_fauna_visual_capture_contract\.cjs|test_forest_gull_assets\.cjs|test_phase2_build_contract\.mjs|nordic/))' <<<"$changed"; then
               echo "site=true" >> "$GITHUB_OUTPUT"
             else
               echo "site=false" >> "$GITHUB_OUTPUT"
             fi
-            if grep -Eq '^(index\.html|sw\.js|assets/|scripts/(build_site\.py|validate_release\.py|test_forest_gull_assets\.cjs|start_https_static_server\.py|player-startup-smoke\.mjs|startup-readiness-core\.cjs|game-session-recorder\.js|world-startup-coordinator\.js|test_world_startup_coordinator\.cjs|npc-(agent|dialogue|village)|nordic/))' <<<"$changed"; then
+            if grep -Eq '^(VERSION|index\.html|sw\.js|assets/|scripts/(build_site\.py|validate_release\.py|test_forest_gull_assets\.cjs|start_https_static_server\.py|player-startup-smoke\.mjs|startup-readiness-core\.cjs|game-session-recorder\.js|world-startup-coordinator\.js|test_world_startup_coordinator\.cjs|npc-(agent|dialogue|village)|nordic/))' <<<"$changed"; then
               echo "game=true" >> "$GITHUB_OUTPUT"
             else
               echo "game=false" >> "$GITHUB_OUTPUT"
@@ -101,7 +101,7 @@ jobs:
             echo "fauna=$fauna_runtime_change" >> "$GITHUB_OUTPUT"
           fi
           offline_runtime_change=false
-          if grep -Eq '^(sw\.js|index\.html|scripts/(player-startup-smoke\.mjs|startup-readiness-core\.cjs|world-startup-coordinator\.js|start_https_static_server\.py|asset_cache_fingerprint\.py|validate_release\.py))' <<<"$changed"; then
+          if grep -Eq '^(VERSION|sw\.js|index\.html|scripts/(player-startup-smoke\.mjs|startup-readiness-core\.cjs|world-startup-coordinator\.js|start_https_static_server\.py|asset_cache_fingerprint\.py|validate_release\.py))' <<<"$changed"; then
             offline_runtime_change=true
           elif grep -Fxq 'scripts/build_site.py' <<<"$changed"; then
             offline_diff="$(git diff --unified=0 "$base" "$HEAD_SHA" -- scripts/build_site.py)"

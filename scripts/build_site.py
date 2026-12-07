@@ -20,7 +20,22 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-USER_AGENT = "EL-SIN-NOMBRE-WebBuild/0.6.274 (+https://github.com/bonillamarquezpablo-lab/Minimo-android)"
+VERSION_FILE = ROOT / "VERSION"
+VERSION_TOKEN = "__ELSN_GAME_VERSION__"
+
+
+def read_game_version() -> str:
+    try:
+        version = VERSION_FILE.read_text(encoding="utf-8").strip()
+    except OSError as error:
+        raise SystemExit(f"No se pudo leer la versión oficial {VERSION_FILE}: {error}")
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        raise SystemExit(f"VERSION debe contener una versión semántica X.Y.Z; recibida: {version!r}")
+    return version
+
+
+GAME_VERSION = read_game_version()
+USER_AGENT = f"EL-SIN-NOMBRE-WebBuild/{GAME_VERSION} (+https://github.com/bonillamarquezpablo-lab/Minimo-android)"
 BABYLON_VERSION = "9.35.0"
 TIMEOUT = 90
 
@@ -3305,6 +3320,14 @@ function updateWildlife(dt){
     if html.count(startup_gate_marker) != 1:
         raise SystemExit("No se encontró el punto único para la barrera final de recursos.")
     html = html.replace(startup_gate_marker, startup_gate_code+startup_gate_marker, 1)
+    version_token_count = html.count(VERSION_TOKEN)
+    if version_token_count < 3:
+        raise SystemExit(
+            f"index.html debe contener los marcadores de versión centralizados; encontrados: {version_token_count}."
+        )
+    html = html.replace(VERSION_TOKEN, GAME_VERSION)
+    if VERSION_TOKEN in html:
+        raise SystemExit("Quedaron marcadores de versión sin sustituir en index.html.")
     version_match = re.search(
         r'<meta\s+name=["\']el-sin-nombre-build["\']\s+content=["\']([^"\']+)["\']',
         html,
@@ -3315,6 +3338,11 @@ function updateWildlife(dt){
     game_version = version_match.group(1).strip()
     if not re.fullmatch(r"\d+\.\d+\.\d+", game_version):
         raise SystemExit(f"Versión del juego no válida en index.html: {game_version!r}")
+    if game_version != GAME_VERSION:
+        raise SystemExit(
+            f"Versión incoherente: VERSION={GAME_VERSION}, index.html={game_version}."
+        )
+
     # Babylon's scene.whenReadyAsync() already waits for textures and shader readiness.
     # Calling scene.compileMaterialsAsync() as a second, full-scene pass recompiles every
     # material across all 13 islands, including off-screen variants, and can stall for
@@ -3970,7 +3998,7 @@ function updateWildlife(dt){
             raise SystemExit("No se encontró </body> para instalar la navegación.")
         html = html.replace("</body>", navigation_tag + "\n</body>", 1)
 
-    session_recorder_tag = '<script src="./scripts/game-session-recorder.js?v=0.6.375-session-audit1" defer></script>'
+    session_recorder_tag = f'<script src="./scripts/game-session-recorder.js?v={game_version}-session-audit1" defer></script>'
     if html.count(session_recorder_tag) > 1:
         raise SystemExit("La etiqueta del registrador de sesiones aparece duplicada.")
     if session_recorder_tag not in html:
@@ -4155,27 +4183,17 @@ function updateWildlife(dt){
                 raise SystemExit("No se encontró </body> para instalar los diálogos NPC.")
             html = html.replace("</body>", dialogue_tag + chr(10) + "</body>", 1)
 
-    # Release candidate 0.6.352: execute Babylon and its GLTF importer from native same-origin script URLs.
-    if game_version != "0.6.274":
-        raise SystemExit(f"Se esperaba la base 0.6.274 para construir la candidata 0.6.375; se encontró {game_version}.")
-    version_meta_pattern = r'(<meta\s+name=["\']el-sin-nombre-build["\']\s+content=["\'])0\.6\.274(["\'])'
-    html, version_meta_count = re.subn(version_meta_pattern, r'\g<1>0.6.375\2', html, count=1, flags=re.IGNORECASE)
-    if version_meta_count != 1:
-        raise SystemExit("No se pudo actualizar de forma única la versión del juego a 0.6.375.")
-    html = html.replace("0.6.274", "0.6.375")
-    if "0.6.274" in html:
-        raise SystemExit("Quedan referencias de versión 0.6.274 en el HTML generado.")
-    # The source may already carry the new game version or a newer diagnostic
-    # report version. Normalize the unique build marker instead of assuming the
-    # inline diagnostics are still at reportVersion 11.
+    # All public version markers come from VERSION. Keep the diagnostic schema
+    # number independent from the game release number.
+    if game_version != GAME_VERSION:
+        raise SystemExit(f"Versión de compilación incoherente: {game_version} != {GAME_VERSION}.")
     diagnostic_build_pattern = r"reportVersion:'\d+',build:'[^']+'"
-    diagnostic_build_replacement = "reportVersion:'78',build:'0.6.375'"
+    diagnostic_build_replacement = f"reportVersion:'78',build:'{game_version}'"
     html, diagnostic_build_count = re.subn(
         diagnostic_build_pattern, diagnostic_build_replacement, html, count=1
     )
     if diagnostic_build_count != 1:
-        raise SystemExit("No se encontró exactamente una identificación de compilación 0.6.375 para normalizar.")
-    game_version = "0.6.375"
+        raise SystemExit(f"No se pudo sincronizar la versión {game_version} en el diagnóstico del juego.")
     USER_AGENT = f"EL-SIN-NOMBRE-WebBuild/{game_version} (+https://github.com/bonillamarquezpablo-lab/Minimo-android)"
 
     # 0.6.300 unified graphics: native Babylon adaptive scaling, high-detail flagship assets and a stable Performance profile.
@@ -7993,6 +8011,14 @@ function getWorldPhaseTimingSnapshot(){
     ).hexdigest()[:16]
     sw_path = DIST / "sw.js"
     sw_source = sw_path.read_text(encoding="utf-8")
+    sw_version_token_count = sw_source.count(VERSION_TOKEN)
+    if sw_version_token_count < 4:
+        raise SystemExit(
+            f"sw.js debe derivar sus referencias de versión del marcador central; encontrados: {sw_version_token_count}."
+        )
+    sw_source = sw_source.replace(VERSION_TOKEN, game_version)
+    if VERSION_TOKEN in sw_source:
+        raise SystemExit("Quedaron marcadores de versión sin sustituir en sw.js.")
     shell_match = re.search(r'const SHELL_CACHE = "el-sin-nombre-shell-([^"]+)";', sw_source)
     if not shell_match or not (shell_match.group(1) == game_version or shell_match.group(1).startswith(game_version + "-")):
         actual = shell_match.group(1) if shell_match else "no declarada"

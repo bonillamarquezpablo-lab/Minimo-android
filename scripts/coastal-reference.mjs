@@ -6,8 +6,8 @@ import { chromium } from 'playwright';
 
 const BASE_URL = process.env.COASTAL_TEST_URL || 'http://127.0.0.1:4173/';
 const OUT = path.resolve('artifacts/coastal-reference');
-const EXPECTED_BUILD = process.env.EXPECTED_GAME_VERSION || fs.readFileSync('scripts/validate_release.py', 'utf8').match(/^EXPECTED_VERSION = \"([^\"]+)\"/m)?.[1];
-if (!EXPECTED_BUILD) throw new Error('The release validator does not expose EXPECTED_VERSION; refusing a stale coastal baseline.');
+const EXPECTED_BUILD = process.env.EXPECTED_GAME_VERSION || fs.readFileSync('VERSION', 'utf8').trim();
+if (!/^\d+\.\d+\.\d+$/.test(EXPECTED_BUILD)) throw new Error('VERSION must contain the canonical X.Y.Z game version; refusing a stale coastal baseline.');
 
 async function withCaptureTimeout(promise, timeoutMs, label) {
   let timer;
