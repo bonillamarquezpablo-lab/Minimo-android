@@ -910,8 +910,13 @@ def main() -> None:
         fail("La carga de modelos NPC debe empezar tras una espera acotada y completar los NPC cercanos progresivamente.")
     if "modelLoading" not in read_text("scripts/game-session-recorder.js") or "wildlifeStartup" not in read_text("scripts/game-session-recorder.js") or "npcVisuals" not in read_text("scripts/game-session-recorder.js"):
         fail("Los informes deben conservar la evidencia de carga de NPC, fauna y gaviotas.")
-    if "const scheduleSpatialIndex=()=>{" not in index_html or "samples.length<30||elapsedSinceEntry<8000" not in index_html or "window.requestIdleCallback(run,{timeout:8000})" not in index_html or "averageFps<50||p95>24" in index_html:
-        fail("El índice espacial debe arrancar en una ventana idle acotada y nunca quedar bloqueado por FPS bajos.")
+    if ("const scheduleSpatialIndex=()=>{" not in index_html or
+        "samples.length<30||elapsedSinceEntry<8000" not in index_html or
+        "window.requestIdleCallback(dispatchRun,{timeout:8000})" not in index_html or
+        "idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000)" not in index_html or
+        "if(idleDispatchStarted)return" not in index_html or
+        "averageFps<50||p95>24" in index_html):
+        fail("El índice espacial debe arrancar tras una espera acotada, con callback idle y respaldo temporal de una sola ejecución, sin depender de FPS bajos.")
     if "prepareWildlifeSpawnSpecsNearPlayer" not in index_html or "spawn-points-ready" not in index_html or "flightCenterX:initialGullFocus.x,flightCenterZ:initialGullFocus.z" not in index_html or "const targetCenterX=Number.isFinite(gullFocus?.x)?gullFocus.x:0" not in index_html or "b.flightCenterX=homeCenterX;b.flightCenterZ=homeCenterZ;" not in index_html:
         fail("La fauna y las gaviotas deben aparecer cerca de la isla activa y conservar una traza de colocación.")
     if "requestedCenterX=Number.isFinite(focusX)?focusX:island.x" not in index_html or "maximumCenterOffset=Math.max(0,safeLandRadius-radius-1.0)" not in index_html or "grassDistribution:grassDebugIslandStats.map" not in index_html:
