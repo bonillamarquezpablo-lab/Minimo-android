@@ -77,4 +77,29 @@ assert.ok(visual.findings.some(finding => finding.metric === 'coastalCaptures' &
 assert.ok(visual.findings.some(finding => finding.metric === 'sceneContactSheet' && finding.value === 'available'));
 assert.equal(report.autonomy.deployment, false);
 
+const partialNpcReport = analyzeEvidence({
+  player: { npcVisualDiagnostics: {} }
+});
+const partialVisual = partialNpcReport.agents.find(agent => agent.id === 'npc-visual-quality');
+const partialQa = partialNpcReport.agents.find(agent => agent.id === 'npc-validation');
+assert.equal(partialNpcReport.summary.warriors, null);
+assert.equal(partialNpcReport.summary.civilians, null);
+assert.equal(partialNpcReport.summary.hostileWarriors, null);
+assert.deepEqual(partialNpcReport.summary.missingNpcRosters, ['warriors', 'civilians', 'hostileEntities']);
+assert.ok(!partialVisual.findings.some(finding =>
+  ['warriorRoster', 'civilianRoster', 'hostileWarriorRoster'].includes(finding.metric)
+));
+assert.ok(partialVisual.findings.some(finding =>
+  finding.status === 'visual-evidence-incomplete' &&
+  finding.missingRosters.includes('warriors')
+));
+const partialNpcQa = partialQa.findings.find(finding =>
+  finding.phase === 'complete-warrior-civilian-and-hostile-roster'
+);
+assert.equal(partialNpcQa.warriors, null);
+assert.equal(partialNpcQa.civilians, null);
+assert.equal(partialNpcQa.hostileWarriors, null);
+assert.equal(partialNpcQa.status, 'incomplete-npc-visual-evidence');
+assert.ok(partialNpcReport.tasks.some(task => task.id === 'collect-warrior-visual-evidence'));
+
 console.log('Autonomous specialist agent contracts: OK');
