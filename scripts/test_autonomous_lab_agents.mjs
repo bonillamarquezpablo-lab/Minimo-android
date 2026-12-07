@@ -28,9 +28,14 @@ const report = analyzeEvidence({
   player: { finalState: { modelReady: true }, npcVisualDiagnostics: {
     warriors: [
       { name: 'VillageGuard0_0', distanceToPlayer: 12, modelType: 'procedural-fallback', visualPresent: false, rootHierarchy: [{ name: 'EnemyHumanModelRoot_0', enabled: false }] },
-      { name: 'VillageGuard0_1', distanceToPlayer: 24, modelType: 'glb', visualPresent: true, realModelVisible: true }
+      { name: 'VillageGuard0_1', distanceToPlayer: 24, modelType: 'glb', visualPresent: true, realModelVisible: true },
+      { name: 'VillageGuard12_1', distanceToPlayer: 320, modelType: 'missing', visualPresent: false, rootHierarchy: [{ name: 'VillageGuard12_1', enabled: true }] }
     ],
-    civilians: [{ name: 'Villager_0_0', distanceToPlayer: 16, visualPresent: true, modelType: 'glb' }]
+    civilians: [
+      { name: 'Villager_0_0', distanceToPlayer: 16, visualPresent: true, modelType: 'glb' },
+      { name: 'Villager_12_1', distanceToPlayer: 280, visualPresent: false, modelType: 'missing' }
+    ],
+    hostileEntities: [{ name: 'Raider_12_0', role: 'hostile-warrior', visualPresent: false, modelType: 'missing' }]
   } },
   texture: { readiness: { pendingTextures: ['missing-a.png'] } },
   grounding: { verdict: 'misaligned', summary: { errors: 1 } },
@@ -57,7 +62,9 @@ assert.equal(report.summary.nearbyWarriors, 2);
 assert.equal(report.summary.visibleGlbWarriors, 1);
 assert.equal(report.summary.invisibleWarriors, 1);
 assert.ok(report.tasks.some(task => task.id === 'repair-fauna-visibility' && task.priority === 'P1'));
-assert.ok(report.tasks.some(task => task.id === 'inspect-npc-visual-hierarchy' && task.priority === 'P1'));
+assert.ok(report.tasks.some(task => task.id === 'inspect-npc-full-roster-visual-hierarchy' && task.priority === 'P1'));
+assert.ok(report.agents.find(agent => agent.id === 'npc-visual-quality').findings.some(finding => finding.metric === 'unrenderableCharacterRoster' && finding.value === 3));
+assert.ok(report.agents.find(agent => agent.id === 'npc-world-geometry').findings.some(finding => finding.metric === 'unrenderableCharacterRoster'));
 assert.ok(report.agents.find(agent => agent.id === 'npc-visual-quality').findings.some(finding => finding.status === 'confirmed-raster-failure' && finding.animal === 'RealSeagullActor_0'));
 assert.ok(report.agents.find(agent => agent.id === 'npc-validation').findings.some(finding => finding.status === 'failed-visual-acceptance'));
 assert.ok(report.agents.find(agent => agent.id === 'npc-world-geometry').findings.some(finding => finding.metric === 'invisibleNearbyWarriors'));
