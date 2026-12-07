@@ -72,6 +72,9 @@ assert.ok(smoke.includes("const pendingFaunaSources = [];") &&
   smoke.includes("audit.blobSources[objectUrl] = source") &&
   smoke.includes("normalizeBlobSource(value)"),
   'Post-entry GLB auditing must resolve Blob URLs to their original fauna asset URLs, so legitimate deferred animal imports are not misclassified as unknown loaders.');
+const liveCapture = smoke.slice(smoke.indexOf('async function captureGameCameraEvidence'), smoke.indexOf('async function readStartupSnapshot'));
+assert.ok(liveCapture.includes('return api.captureCanvas();') && !liveCapture.includes('api.render();'),
+  'Gameplay evidence must read the preserved current frame; it must not trigger a second expensive full-scene render.');
 assert.match(smoke, /PLAYER_TEST_SKIP_WARM_RESTART === '1'/,
   'The main startup workflow may delegate duplicated warm/offline validation to the dedicated HTTPS runtime suite.');
 assert.match(smoke, /delegatedTo: 'Game runtime acceptance — EL SIN NOMBRE'/,
