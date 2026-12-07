@@ -14114,6 +14114,8 @@ function update(dt){
    // One importer at a time: finish the complete terrestrial roster and release its
    // compressed GLBs before opening the five-gull container, especially on mobile.
    try{
+    const spawnTrace=prepareWildlifeSpawnSpecsNearPlayer();
+    console.info('Ubicación inicial de fauna verificada',spawnTrace);
     const loaded=await loadWildlifeModels();
     if(!loaded||ambientFauna.length===0)throw new Error('El cargador terminó sin un animal GLB visible.');
    }catch(error){failures.push({name:'Fauna terrestre',message:String(error&&error.message||error)});}
