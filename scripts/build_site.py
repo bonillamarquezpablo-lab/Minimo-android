@@ -3444,12 +3444,11 @@ function updateWildlife(dt){
    const spatialState=spatial&&spatial.state||'unavailable';
    const spatialReady=['ready','failed','already-ready'].includes(spatialState);
    const faunaState=window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'queued-after-entry';
-   const faunaReady=['ready-after-entry','optional-failed'].includes(faunaState);
-   // Never import the large humanoid GLB while deer, stag, wolf or gulls are being imported.
-   // The spatial index has a 24 s fallback, but fauna completion is the serialization barrier.
-   if(elapsedSinceEntry<10000||!faunaReady||(!spatialReady&&elapsedSinceEntry<24000)){
+   // NPC upgrades must not wait for fauna: that creates a circular dependency because
+   // fauna also waits for the NPC import to finish. Spatial work gets a bounded 24 s handoff.
+   if(elapsedSinceEntry<10000||(!spatialReady&&elapsedSinceEntry<24000)){
     state.lastDeferredAt=new Date().toISOString();
-    state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,faunaState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),policy:'10s grace; wildlife first; wait for spatial index or 24s maximum; no FPS dependency'};
+    state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,faunaState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),policy:'10s grace; wait for spatial index or 24s maximum; no FPS or fauna dependency'};
     setTimeout(poll,1600);
     return;
    }
