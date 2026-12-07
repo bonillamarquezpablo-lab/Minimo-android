@@ -1290,8 +1290,8 @@ def main() -> None:
     return data;
    };
    const grassLodVertexData=[vertexData,createGrassLodVertexData(grassLodLeafCounts[1]),createGrassLodVertexData(grassLodLeafCounts[2])];
-   const grassLodNearMeters=isConstrainedMobile?26:(isPerformanceMode?34:(isTouchDevice?(highHeadroomQualityMobile?22:48):64));
-   const grassLodMidMeters=isConstrainedMobile?76:(isPerformanceMode?108:(isTouchDevice?(highHeadroomQualityMobile?64:136):182));
+   const grassLodNearMeters=isConstrainedMobile?26:(isPerformanceMode?34:(isTouchDevice?48:64));
+   const grassLodMidMeters=isConstrainedMobile?76:(isPerformanceMode?108:(isTouchDevice?136:182));
    const selectGrassLod=(x,z,focusX,focusZ,previousLod=-1)=>{
     const fx=Number.isFinite(focusX)?focusX:player.root.position.x,fz=Number.isFinite(focusZ)?focusZ:player.root.position.z;
     const distance=Math.hypot(x-fx,z-fz);
@@ -2391,7 +2391,7 @@ function setLoadingProgress(value,label){
     # 0.6.352: Quality grass is a persistent full-island field, not a 92 m player-centred patch.
     # Build each island around its stable centre and keep its original per-area density.
     grass_coverage_marker = "const safeLandRadius=island.r*.70;\n   const centerX=Number.isFinite(focusX)?focusX:island.x,centerZ=Number.isFinite(focusZ)?focusZ:island.z;\n   const radius=Math.min(92,safeLandRadius);\n   const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));"
-    grass_coverage_replacement = "const safeLandRadius=island.r*.70;\n   const centerX=Number.isFinite(focusX)?focusX:island.x,centerZ=Number.isFinite(focusZ)?focusZ:island.z;\n   const radius=Math.min(92,safeLandRadius);\n   const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));"
+    grass_coverage_replacement = "const safeLandRadius=island.r*.70;\n   const radius=Math.min(92,safeLandRadius);\n   const requestedCenterX=Number.isFinite(focusX)?focusX:island.x,requestedCenterZ=Number.isFinite(focusZ)?focusZ:island.z;\n   const requestedOffsetX=requestedCenterX-island.x,requestedOffsetZ=requestedCenterZ-island.z,requestedOffset=Math.hypot(requestedOffsetX,requestedOffsetZ);\n   const maximumCenterOffset=Math.max(0,safeLandRadius-radius-1.0);\n   const centerScale=requestedOffset>maximumCenterOffset&&requestedOffset>0?maximumCenterOffset/requestedOffset:1;\n   const centerX=island.x+requestedOffsetX*centerScale,centerZ=island.z+requestedOffsetZ*centerScale;\n   const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));"
     if html.count(grass_coverage_marker) != 1:
         raise SystemExit("No se encontró exactamente una generación local de hierba para convertirla en cobertura completa.")
     html = html.replace(grass_coverage_marker, grass_coverage_replacement, 1)
@@ -2406,6 +2406,21 @@ function setLoadingProgress(value,label){
     if grass_function_start < 0 or grass_function_end <= grass_function_start:
         raise SystemExit("No se encontró el constructor único de hierba para fijar su semilla.")
     grass_function = html[grass_function_start:grass_function_end]
+
+    # Increase candidate-grid resolution without lowering the requested tuft count.
+    # Keep the original physical minimum spacing exactly while sampling a finer grid.
+    grass_grid_resolution_marker = "const gridSide=Math.ceil(Math.sqrt(want*1.60)),cellSize=(radius*2)/gridSide;"
+    grass_grid_resolution_replacement = "const gridSide=Math.ceil(Math.sqrt(want*2.50)),cellSize=(radius*2)/gridSide;"
+    if grass_function.count(grass_grid_resolution_marker) != 1:
+        raise SystemExit("No se encontró la resolución espacial única del generador de hierba.")
+    grass_function = grass_function.replace(grass_grid_resolution_marker, grass_grid_resolution_replacement, 1)
+
+    grass_min_spacing_marker = "const minSpacing=cellSize*.24,minSpacingSq=minSpacing*minSpacing;"
+    grass_min_spacing_replacement = "const minSpacing=cellSize*.30,minSpacingSq=minSpacing*minSpacing;"
+    if grass_function.count(grass_min_spacing_marker) != 1:
+        raise SystemExit("No se encontró la separación física única entre matas de hierba.")
+    grass_function = grass_function.replace(grass_min_spacing_marker, grass_min_spacing_replacement, 1)
+
     grass_random_anchor = "  const buildGrassBatches=[],buildGrassMeshes=[],buildGrassIslandStats=[];"
     grass_random_code = """  let grassRandomState=0x6d2b79f5;
   const grassRandom=()=>{
@@ -2431,10 +2446,107 @@ function setLoadingProgress(value,label){
     grass_function = grass_function.replace(grass_island_seed_marker, grass_island_seed_replacement, 1)
     grass_function = grass_function.replace("rand(", "grassRand(")
     grass_function = grass_function.replace("Math.random()", "grassRandom()")
+    # Retain exact per-island grass rejection evidence. This does not change placement,
+    # density, clearance radii or quality geometry; it explains why a target was not met.
+    grass_rejection_stats_anchor = "  function grassPlacementBlocked(x,z){"
+    grass_rejection_stats_replacement = "  let activeGrassPlacementRejects=null;\n  function grassPlacementBlocked(x,z){"
+    if grass_function.count(grass_rejection_stats_anchor) != 1:
+        raise SystemExit("No se encontró el evaluador único de obstáculos de la hierba.")
+    grass_function = grass_function.replace(grass_rejection_stats_anchor, grass_rejection_stats_replacement, 1)
+
+    grass_tree_rock_reject_anchor = "     if(dx*dx+dz*dz<radius*radius)return true;"
+    grass_tree_rock_reject_replacement = """     if(dx*dx+dz*dz<radius*radius){
+      if(activeGrassPlacementRejects){
+       if(entry.kind==='tree')activeGrassPlacementRejects.treeClearance++;
+       else activeGrassPlacementRejects.rockClearance++;
+      }
+      return true;
+     }"""
+    if grass_function.count(grass_tree_rock_reject_anchor) != 1:
+        raise SystemExit("No se encontró el rechazo de separación de árboles y rocas.")
+    grass_function = grass_function.replace(grass_tree_rock_reject_anchor, grass_tree_rock_reject_replacement, 1)
+
+    grass_trail_reject_anchor = "     if(dx*dx+dz*dz<ref.limitSquared)return true;"
+    grass_trail_reject_replacement = """     if(dx*dx+dz*dz<ref.limitSquared){
+      if(activeGrassPlacementRejects)activeGrassPlacementRejects.trailClearance++;
+      return true;
+     }"""
+    if grass_function.count(grass_trail_reject_anchor) != 1:
+        raise SystemExit("No se encontró el rechazo de separación de caminos.")
+    grass_function = grass_function.replace(grass_trail_reject_anchor, grass_trail_reject_replacement, 1)
+
+    grass_settlement_reject_anchor = "     const dx=x-ref.x,dz=z-ref.z;if(dx*dx+dz*dz<ref.limitSquared)return true;"
+    grass_settlement_reject_replacement = """     const dx=x-ref.x,dz=z-ref.z;if(dx*dx+dz*dz<ref.limitSquared){
+      if(activeGrassPlacementRejects)activeGrassPlacementRejects.settlementClearance++;
+      return true;
+     }"""
+    if grass_function.count(grass_settlement_reject_anchor) != 1:
+        raise SystemExit("No se encontró el rechazo de separación de asentamientos.")
+    grass_function = grass_function.replace(grass_settlement_reject_anchor, grass_settlement_reject_replacement, 1)
+
+    grass_collider_reject_anchor = "     if(ref.type==='circle'){const radius=ref.r+.25;if(dx*dx+dz*dz<radius*radius)return true;}\n     else if(Math.abs(dx)<ref.hx+.25&&Math.abs(dz)<ref.hz+.25)return true;"
+    grass_collider_reject_replacement = """     if(ref.type==='circle'){const radius=ref.r+.25;if(dx*dx+dz*dz<radius*radius){
+      if(activeGrassPlacementRejects)activeGrassPlacementRejects.worldColliderClearance++;
+      return true;
+     }}
+     else if(Math.abs(dx)<ref.hx+.25&&Math.abs(dz)<ref.hz+.25){
+      if(activeGrassPlacementRejects)activeGrassPlacementRejects.worldColliderClearance++;
+      return true;
+     }"""
+    if grass_function.count(grass_collider_reject_anchor) != 1:
+        raise SystemExit("No se encontró el rechazo de colisiones del mundo.")
+    grass_function = grass_function.replace(grass_collider_reject_anchor, grass_collider_reject_replacement, 1)
+
+    grass_island_counters_anchor = "   let placed=0,tries=0;"
+    grass_island_counters_replacement = """   let placed=0,tries=0;
+   const rejectionCounts={terrainOrSlope:0,occupiedGridCell:0,minimumSpacing:0,treeClearance:0,rockClearance:0,trailClearance:0,settlementClearance:0,worldColliderClearance:0};
+   activeGrassPlacementRejects=rejectionCounts;"""
+    if grass_function.count(grass_island_counters_anchor) != 1:
+        raise SystemExit("No se encontró el contador de intentos por isla.")
+    grass_function = grass_function.replace(grass_island_counters_anchor, grass_island_counters_replacement, 1)
+
+    grass_terrain_reject_anchor = "    const sampledGroundY=grassGroundSample(x,z);if(sampledGroundY===null)return false;"
+    grass_terrain_reject_replacement = "    const sampledGroundY=grassGroundSample(x,z);if(sampledGroundY===null){rejectionCounts.terrainOrSlope++;return false;}"
+    if grass_function.count(grass_terrain_reject_anchor) != 1:
+        raise SystemExit("No se encontró el rechazo del muestreo de terreno.")
+    grass_function = grass_function.replace(grass_terrain_reject_anchor, grass_terrain_reject_replacement, 1)
+
+    grass_grid_reject_anchor = "    if(occupiedGridCells[gridCell])return false;"
+    grass_grid_reject_replacement = "    if(occupiedGridCells[gridCell]){rejectionCounts.occupiedGridCell++;return false;}"
+    if grass_function.count(grass_grid_reject_anchor) != 1:
+        raise SystemExit("No se encontró el rechazo de celda de hierba ocupada.")
+    grass_function = grass_function.replace(grass_grid_reject_anchor, grass_grid_reject_replacement, 1)
+
+    grass_spacing_reject_anchor = "     const neighbourOffset=neighbourCell*2,sx=x-placedGridPositions[neighbourOffset],sz=z-placedGridPositions[neighbourOffset+1];if(sx*sx+sz*sz<minSpacingSq)return false;"
+    grass_spacing_reject_replacement = "     const neighbourOffset=neighbourCell*2,sx=x-placedGridPositions[neighbourOffset],sz=z-placedGridPositions[neighbourOffset+1];if(sx*sx+sz*sz<minSpacingSq){rejectionCounts.minimumSpacing++;return false;}"
+    if grass_function.count(grass_spacing_reject_anchor) != 1:
+        raise SystemExit("No se encontró el rechazo de separación entre matas.")
+    grass_function = grass_function.replace(grass_spacing_reject_anchor, grass_spacing_reject_replacement, 1)
+
+    grass_blocked_reject_anchor = "    if(grassPlacementBlocked(x,z))return false;"
+    grass_blocked_reject_replacement = "    if(grassPlacementBlocked(x,z))return false;"
+    if grass_function.count(grass_blocked_reject_anchor) != 1:
+        raise SystemExit("No se encontró el rechazo final de despeje de hierba.")
+    grass_function = grass_function.replace(grass_blocked_reject_anchor, grass_blocked_reject_replacement, 1)
+
+    grass_stats_anchor = "   buildGrassIslandStats.push({islandIndex,name:island.name||('ISLA '+(islandIndex+1)),target:want,placed,fillPct:Math.round(placed/Math.max(1,want)*100),occupiedCells:occupiedGridCellCount,totalGridCells,gridPct:Math.min(100,Math.round(occupiedGridCellCount/totalGridCells*100))});"
+    grass_stats_replacement = "   buildGrassIslandStats.push({islandIndex,name:island.name||('ISLA '+(islandIndex+1)),target:want,placed,unplaced:Math.max(0,want-placed),attempts:tries,maxAttempts:want*8,attemptBudgetExhausted:placed<want&&tries>=want*8,rejectionReasons:Object.assign({},rejectionCounts),fillPct:Math.round(placed/Math.max(1,want)*100),occupiedCells:occupiedGridCellCount,totalGridCells,gridPct:Math.min(100,Math.round(occupiedGridCellCount/totalGridCells*100))});"
+    if grass_function.count(grass_stats_anchor) != 1:
+        raise SystemExit("No se encontró el informe único de cobertura de hierba por isla.")
+    grass_function = grass_function.replace(grass_stats_anchor, grass_stats_replacement, 1)
+
     if "Math.random(" in grass_function or "rand(" in grass_function:
         raise SystemExit("El constructor de hierba conserva una fuente de aleatoriedad no determinista.")
     html = html[:grass_function_start] + grass_function + html[grass_function_end:]
     
+    # Publish the generator's measured fill and rejection evidence to the isolated patrol.
+    # This is read-only instrumentation; it does not modify placement, clearance or density.
+    grass_stream_stats_marker = "islands.push({islandIndex,name:island.name||('ISLA '+(islandIndex+1)),target:stat?.target??null,instances:stat?.placed??null,batches,active:grassStreamActiveIslandIndex===islandIndex});"
+    grass_stream_stats_replacement = "islands.push({islandIndex,name:island.name||('ISLA '+(islandIndex+1)),target:stat?.target??null,instances:stat?.placed??null,batches,fillPct:stat?.fillPct??null,gridPct:stat?.gridPct??null,attempts:stat?.attempts??null,maxAttempts:stat?.maxAttempts??null,unplaced:stat?.unplaced??null,attemptBudgetExhausted:stat?.attemptBudgetExhausted===true,rejectionReasons:stat?.rejectionReasons??null,active:grassStreamActiveIslandIndex===islandIndex});"
+    if html.count(grass_stream_stats_marker) != 1:
+        raise SystemExit("No se encontró el informe de streaming secuencial de hierba por isla.")
+    html = html.replace(grass_stream_stats_marker, grass_stream_stats_replacement, 1)
+
     # Same-island movement deliberately does not rebuild or recenter the resident field.
     grass_swap_center_marker = "grassStreamActiveIslandIndex=index;grassStreamCenterX=grassCenterX;grassStreamCenterZ=grassCenterZ;"
     grass_swap_center_replacement = "grassStreamActiveIslandIndex=index;grassStreamCenterX=grassCenterX;grassStreamCenterZ=grassCenterZ;"
@@ -2450,10 +2562,23 @@ function setLoadingProgress(value,label){
 
     # Rebuild the resident patch when the player travels far enough inside the same island.
     grass_same_island_marker = "  const sameIsland=index===grassStreamActiveIslandIndex;\n  if(sameIsland){grassSameIslandSkipCount++;return;}"
-    grass_same_island_replacement = "  const sameIsland=index===grassStreamActiveIslandIndex;\n  const centerDistance=Math.hypot(focusX-grassStreamCenterX,focusZ-grassStreamCenterZ);\n  if(sameIsland&&(index<0||centerDistance<GRASS_STREAM_RECENTER_DISTANCE)){grassSameIslandSkipCount++;return;}"
+    grass_same_island_replacement = "  const sameIsland=index===grassStreamActiveIslandIndex;\n  const centerDistance=Math.hypot(focusX-grassStreamCenterX,focusZ-grassStreamCenterZ);\n  if(sameIsland&&(index<0||centerDistance<GRASS_STREAM_RECENTER_DISTANCE)&&!force){grassSameIslandSkipCount++;return;}"
     if html.count(grass_same_island_marker) != 1:
         raise SystemExit("No se encontró el guard único de isla/centro para el streaming de hierba.")
     html = html.replace(grass_same_island_marker, grass_same_island_replacement, 1)
+
+
+    # The isolated 13-island audit rebuilds the active starter patch, not just remote islands.
+    grass_force_stream_signature_marker = "async function streamActiveIslandGrass(index,focusX,focusZ){"
+    grass_force_stream_signature_replacement = "async function streamActiveIslandGrass(index,focusX,focusZ,force=false){"
+    if html.count(grass_force_stream_signature_marker) != 1:
+        raise SystemExit("No se encontró la firma única del streaming de hierba para habilitar reconstrucción forzada.")
+    html = html.replace(grass_force_stream_signature_marker, grass_force_stream_signature_replacement, 1)
+    grass_force_stream_probe_marker = "if(islandIndex!==grassStreamActiveIslandIndex)await streamActiveIslandGrass(islandIndex,island.x,island.z);"
+    grass_force_stream_probe_replacement = "await streamActiveIslandGrass(islandIndex,island.x,island.z,true);"
+    if html.count(grass_force_stream_probe_marker) != 1:
+        raise SystemExit("No se encontró el recorrido único de streaming de hierba para reconstruir cada isla.")
+    html = html.replace(grass_force_stream_probe_marker, grass_force_stream_probe_replacement, 1)
 
 
     grass_visibility_cache_marker = "const qualityGrassLodBatches=[];let qualityGrassLodAccumulator=0,qualityGrassVisibleBatchCount=0;"
@@ -3111,7 +3236,7 @@ function updateWildlife(dt){
   scene:{status:viewResult.initialViewReady?'ready':'incomplete',initialViewReady:viewResult.initialViewReady===true,initialViewStatus:sceneWarmupStatus,waitingItemsAfter:viewResult.waitingItems??null,meshes:viewResult.meshCount??(scene&&scene.meshes?scene.meshes.length:0),checkedMeshes:0,allMeshesReady:false,firstFrameRendered:!!firstFrameRendered},
   coast:window.__ELSN_INITIAL_COAST_WARMUP__||null,
   frameDiagnostics:window.__ELSN_FRAME_DIAGNOSTICS__&&window.__ELSN_FRAME_DIAGNOSTICS__.snapshot?window.__ELSN_FRAME_DIAGNOSTICS__.snapshot():null,
-  world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,grassIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length,grassCoverageIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length,grassActiveIslandIndex:grassStreamActiveIslandIndex,grassStreamingReady:grassInstanceCount>0&&grassBatchCount>0&&grassDebugIslandStats.some(stat=>Number(stat.islandIndex)===grassStreamActiveIslandIndex&&Number(stat.placed)>0)&&typeof streamActiveIslandGrass==='function',coastalIslandCount:coastalSeabedMeshes.filter(Boolean).length,coastalReadyForAllIslands:false,coastalLoadMode:'lazy-per-island',profile:activeGraphicsProfile,fullSceneReady:false},
+  world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,grassIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length,grassCoverageIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length,grassActiveIslandIndex:grassStreamActiveIslandIndex,grassStreamingReady:grassInstanceCount>0&&grassBatchCount>0&&grassDebugIslandStats.some(stat=>Number(stat.islandIndex)===grassStreamActiveIslandIndex&&Number(stat.placed)>0)&&typeof streamActiveIslandGrass==='function',grassDistribution:grassDebugIslandStats.map(stat=>({islandIndex:Number(stat.islandIndex),target:Number(stat.target)||0,placed:Number(stat.placed)||0,fillPct:Number(stat.fillPct)||0,occupiedCells:Number(stat.occupiedCells)||0,totalGridCells:Number(stat.totalGridCells)||0})),coastalIslandCount:coastalSeabedMeshes.filter(Boolean).length,coastalReadyForAllIslands:false,coastalLoadMode:'lazy-per-island',profile:activeGraphicsProfile,fullSceneReady:false},
   spatialIndex:spatialResult,
   worldPreparation,
   audioRequiredForEntry:false
@@ -3136,16 +3261,15 @@ function updateWildlife(dt){
  const scheduleSpatialIndex=()=>{
   const state=window.__ELSN_SPATIAL_INDEX_BACKGROUND__;
   if(!state||state.state!=='queued-after-entry')return;
-  if(!gameStarted||document.hidden){setTimeout(scheduleSpatialIndex,1800);return;}
-  const elapsedSinceEntry=performance.now()-Number(startupTimeline.gameStartedAt||performance.now());
-  if(elapsedSinceEntry<8000){
-   state.lastDeferredAt=new Date().toISOString();
-   setTimeout(scheduleSpatialIndex,1000);
-   return;
-  }
+  if(!gameStarted||document.hidden){setTimeout(scheduleSpatialIndex,2500);return;}
+  const samples=Array.from(fpsFrameSamples.subarray(0,fpsFrameSampleCount)).filter(value=>Number.isFinite(value)&&value>0);
+  const averageFps=samples.length?samples.length*1000/samples.reduce((sum,value)=>sum+value,0):0;
+  const sorted=samples.slice().sort((a,b)=>a-b);
+  const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*.95))]:Infinity;
+  const diagnosticOverride=new URLSearchParams(location.search).get('playertest')==='1';
+  if(!diagnosticOverride&&(samples.length<30||averageFps<50||p95>24)){state.lastDeferredAt=new Date().toISOString();setTimeout(scheduleSpatialIndex,3000);return;}
   const run=async()=>{
-   if(state.state!=='queued-after-entry')return;
-   if(!gameStarted||document.hidden){setTimeout(scheduleSpatialIndex,1800);return;}
+   if(state.state!=='queued-after-entry'||!gameStarted||document.hidden){setTimeout(scheduleSpatialIndex,2000);return;}
    state.state='building';state.startedAt=new Date().toISOString();
    try{
     const built=await buildSpatialSelectionOctree();
@@ -3154,10 +3278,10 @@ function updateWildlife(dt){
     state.metrics={meshCount:scene.meshes.length,dynamicMeshCount:spatialSelectionStats.dynamicMeshCount,staticIndexedMeshCount:spatialSelectionStats.staticIndexedMeshCount,buildMs:spatialSelectionStats.buildMs};
    }catch(error){state.state='failed';state.error=String(error&&error.message||error);console.warn('El índice espacial se aplazó sin bloquear la partida:',error);}
   };
-  if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(run,{timeout:8000});
-  else setTimeout(run,1000);
+  if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(run,{timeout:15000});
+  else setTimeout(run,1500);
  };
- setTimeout(scheduleSpatialIndex,1200);
+ setTimeout(scheduleSpatialIndex,2000);
 """
     if "id:'initial-coast'" not in startup_gate_code or "id:'initial-view'" not in startup_gate_code or "coastalLoadMode:'lazy-per-island'" not in startup_gate_code:
         raise SystemExit("La barrera inicial debe comprobar la costa/vista activa y dejar las demás costas bajo demanda.")
@@ -3259,21 +3383,28 @@ function updateWildlife(dt){
   const state=window.__ELSN_OPTIONAL_NPC_MODELS__||null;
   if(!state||state.state!=='queued-after-entry'||state.scheduleStarted)return;
   state.scheduleStarted=true;
-  const MIN_NPC_LOAD_DELAY_MS=9000,MAX_WAIT_FOR_FAUNA_MS=18000;
   const poll=()=>{
-   if(!gameStarted||document.hidden){setTimeout(poll,1500);return;}
+   if(!gameStarted||document.hidden){setTimeout(poll,2500);return;}
    const elapsedSinceEntry=performance.now()-Number(startupTimeline.gameStartedAt||performance.now());
+   const samples=Array.from(fpsFrameSamples.subarray(0,fpsFrameSampleCount)).filter(value=>Number.isFinite(value)&&value>0);
+   const sorted=samples.slice().sort((a,b)=>a-b);
+   const averageFps=samples.length?samples.length*1000/samples.reduce((sum,value)=>sum+value,0):0;
+   const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*.95))]:Infinity;
+   const spatial=window.__ELSN_SPATIAL_INDEX_BACKGROUND__||null;
+   const spatialState=spatial&&spatial.state||'unavailable';
    const faunaState=window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'queued-after-entry';
-   const faunaFinished=['ready-after-entry','optional-failed'].includes(faunaState);
-   if(elapsedSinceEntry<MIN_NPC_LOAD_DELAY_MS||(!faunaFinished&&elapsedSinceEntry<MAX_WAIT_FOR_FAUNA_MS)){
+   const spatialReady=['ready','failed','already-ready'].includes(spatialState);
+   const faunaReady=['ready-after-entry','optional-failed'].includes(faunaState);
+   const frameBudgetReady=samples.length>=30&&averageFps>=52&&p95<=24;
+   if(elapsedSinceEntry<30000||(!faunaReady&&elapsedSinceEntry<55000)){
     state.lastDeferredAt=new Date().toISOString();
-    state.readiness={faunaState,faunaFinished,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),minimumDelayMs:MIN_NPC_LOAD_DELAY_MS,maximumFaunaWaitMs:MAX_WAIT_FOR_FAUNA_MS};
-    setTimeout(poll,1000);
+    state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,faunaState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),policy:'30s grace; serialize behind fauna until 55s maximum; no FPS or spatial-index dependency'};
+    setTimeout(poll,3000);
     return;
    }
    const run=()=>{
     if(state.state!=='queued-after-entry')return;
-    if(document.hidden||!gameStarted){setTimeout(poll,1500);return;}
+    if(document.hidden||!gameStarted){setTimeout(poll,2500);return;}
     state.state='loading-after-entry';
     state.startedAt=new Date().toISOString();
     if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='loading-after-entry';
@@ -3286,7 +3417,7 @@ function updateWildlife(dt){
      if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='optional-failed';
      const roster=window.__elSinNombreStartupNpcRoster||{};
      roster.ready=false;roster.deferred=true;roster.state='optional-failed';roster.error=message;
-     console.warn('Los NPC mantienen sus cuerpos provisionales; falló la mejora GLB:',error);
+     console.warn('Los NPC mantienen sus cuerpos procedurales; falló la mejora GLB diferida:',error);
      return;
     }
     Promise.resolve(npcStartupPromise).then(()=>{
@@ -3302,13 +3433,13 @@ function updateWildlife(dt){
      state.state='optional-failed';state.error=message;state.finishedAt=new Date().toISOString();
      if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='optional-failed';
      recordStartupTask('Mejora GLB de guardianes y aldeanos',npcLoadStarted,performance.now(),'optional-failed',{message});
-     console.warn('Los NPC mantienen sus cuerpos provisionales; falló la mejora GLB:',error);
+     console.warn('Los NPC mantienen sus cuerpos procedurales; falló la mejora GLB diferida:',error);
     });
    };
-   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(run,{timeout:3500});
-   else setTimeout(run,800);
+   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(run,{timeout:10000});
+   else setTimeout(run,1200);
   };
-  setTimeout(poll,1000);
+  setTimeout(poll,2500);
 }
 """
     if html.count(optional_npc_scheduler_marker) != 1:
@@ -3834,7 +3965,7 @@ function updateWildlife(dt){
             raise SystemExit("No se encontró </body> para instalar la navegación.")
         html = html.replace("</body>", navigation_tag + "\n</body>", 1)
 
-    session_recorder_tag = '<script src="./scripts/game-session-recorder.js" defer></script>'
+    session_recorder_tag = '<script src="./scripts/game-session-recorder.js?v=0.6.375-session-audit1" defer></script>'
     if html.count(session_recorder_tag) > 1:
         raise SystemExit("La etiqueta del registrador de sesiones aparece duplicada.")
     if session_recorder_tag not in html:
@@ -4021,25 +4152,25 @@ function updateWildlife(dt){
 
     # Release candidate 0.6.352: execute Babylon and its GLTF importer from native same-origin script URLs.
     if game_version != "0.6.274":
-        raise SystemExit(f"Se esperaba la base 0.6.274 para construir la candidata 0.6.376; se encontró {game_version}.")
+        raise SystemExit(f"Se esperaba la base 0.6.274 para construir la candidata 0.6.375; se encontró {game_version}.")
     version_meta_pattern = r'(<meta\s+name=["\']el-sin-nombre-build["\']\s+content=["\'])0\.6\.274(["\'])'
-    html, version_meta_count = re.subn(version_meta_pattern, r'\g<1>0.6.376\2', html, count=1, flags=re.IGNORECASE)
+    html, version_meta_count = re.subn(version_meta_pattern, r'\g<1>0.6.375\2', html, count=1, flags=re.IGNORECASE)
     if version_meta_count != 1:
-        raise SystemExit("No se pudo actualizar de forma única la versión del juego a 0.6.376.")
-    html = html.replace("0.6.274", "0.6.376")
+        raise SystemExit("No se pudo actualizar de forma única la versión del juego a 0.6.375.")
+    html = html.replace("0.6.274", "0.6.375")
     if "0.6.274" in html:
         raise SystemExit("Quedan referencias de versión 0.6.274 en el HTML generado.")
     # The source may already carry the new game version or a newer diagnostic
     # report version. Normalize the unique build marker instead of assuming the
     # inline diagnostics are still at reportVersion 11.
     diagnostic_build_pattern = r"reportVersion:'\d+',build:'[^']+'"
-    diagnostic_build_replacement = "reportVersion:'79',build:'0.6.376'"
+    diagnostic_build_replacement = "reportVersion:'78',build:'0.6.375'"
     html, diagnostic_build_count = re.subn(
         diagnostic_build_pattern, diagnostic_build_replacement, html, count=1
     )
     if diagnostic_build_count != 1:
-        raise SystemExit("No se encontró exactamente una identificación de compilación 0.6.376 para normalizar.")
-    game_version = "0.6.376"
+        raise SystemExit("No se encontró exactamente una identificación de compilación 0.6.375 para normalizar.")
+    game_version = "0.6.375"
     USER_AGENT = f"EL-SIN-NOMBRE-WebBuild/{game_version} (+https://github.com/bonillamarquezpablo-lab/Minimo-android)"
 
     # 0.6.300 unified graphics: native Babylon adaptive scaling, high-detail flagship assets and a stable Performance profile.
@@ -5305,7 +5436,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
         ),
         (
             "beachWorkMaxSliceMs:Number(beachWorkMaxSliceMs.toFixed(3)),beachWorkCellsProcessed})};",
-            "beachWorkMaxSliceMs:Number(beachWorkMaxSliceMs.toFixed(3)),beachWorkCellsProcessed,beachWorkProgress:{active:!!beachWorkLayer,islandIndex:beachWorkLayer?beachWorkLayer.index:null,cellCursor:beachWorkCellCursor,cellTotal:beachWorkLayer?beachWorkLayer.coastalState.size:0,vertexCursor:beachWorkVertexCursor,vertexTotal:beachWorkLayer?beachWorkLayer.baseY.length:0,elapsedMs:beachWorkLayer?Number((performance.now()-beachWorkStartedAt).toFixed(2)):0,sliceCpuMs:Number(beachWorkCpuTotalMs.toFixed(2))}})};",
+            "beachWorkMaxSliceMs:Number(beachWorkMaxSliceMs.toFixed(3)),beachWorkCellsProcessed,beachWorkProgress:{active:!!beachWorkLayer,islandIndex:beachWorkLayer?beachWorkLayer.index:null,cellCursor:beachWorkCellCursor,cellTotal:beachWorkLayer?beachWorkLayer.coastalState.size:0,vertexCursor:beachWorkVertexCursor,vertexTotal:beachWorkLayer?beachWorkLayer.baseY.length:0,elapsedMs:beachWorkLayer?Number((performance.now()-beachWorkStartedAt).toFixed(2)):0,sliceCpuMs:Number(beachWorkCpuTotalMs.toFixed(2)),totalSliceCpuMs:Number(beachWorkCpuTotalMs.toFixed(2)),lastSliceCpuMs:Number(beachWorkLastSliceMs.toFixed(3)),maxSliceCpuMs:Number(beachWorkMaxSliceMs.toFixed(3)),progressPct:beachWorkLayer?Number(((beachWorkCellCursor/Math.max(1,beachWorkLayer.coastalState.size)*.5+beachWorkVertexCursor/Math.max(1,beachWorkLayer.baseY.length)*.5)*100).toFixed(1)):100}})};",
         ),
         (
             "const beachCpuSamples=Array.from(beachUpdateSamples.subarray(0,beachUpdateSampleCount)).sort((a,b)=>a-b);\n  const beachCpuP95=beachCpuSamples.length?Number(beachCpuSamples[Math.min(beachCpuSamples.length-1,Math.floor((beachCpuSamples.length-1)*.95))].toFixed(3)):null;",
@@ -5610,8 +5741,8 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     quality_adaptive_code = r"""let fpsSample=0,qualityDprCurrent=qualityDpr,renderedFps=0;
  let lastWorldUpdateMs=0,lastRenderCpuMs=0;
  const targetFrameRate=isPerformanceMode?30:60;
- const qualityRuntimeAdaptiveActive=!!(!isPerformanceMode&&isTouchDevice&&highHeadroomQualityMobile);
- const qualityDprAdaptiveFloor=qualityRuntimeAdaptiveActive?Math.max(2.4,qualityDpr*.68):qualityDpr;
+ const qualityRuntimeAdaptiveActive=!isPerformanceMode;
+ const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.82).toFixed(3))));
  const qualityFrameWindow=new Float32Array(120),qualityCpuWindow=new Float32Array(120);
  let qualityWindowCursor=0,qualityWindowCount=0,lastQualityScaleChangeAt=0,lastQualityWarningAt=0;
  const qualityAdaptiveState={enabled:qualityRuntimeAdaptiveActive,reason:'native-quality',gpuBoundInferred:false,frameP95Ms:null,cpuP95Ms:null,minimumRenderDpr:qualityDprAdaptiveFloor,lastChangeAt:0,scaleChanges:0,longFrameCount:0};
@@ -5662,8 +5793,8 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   else if(!adaptiveEnabled&&frameP95>18.5&&cpuP95!==null&&cpuP95>=Math.max(12,frameP95*.68))qualityAdaptiveState.reason='cpu-bound-native-resolution-preserved';
   else if(!adaptiveEnabled)qualityAdaptiveState.reason='native-quality';
   if(adaptiveEnabled&&document.visibilityState==='visible'&&!isPerformanceMode){
-   if(gpuBound&&qualityDprCurrent>qualityDprAdaptiveFloor+.01&&now-lastQualityScaleChangeAt>=1000){
-    setAdaptiveQualityDpr(qualityDprCurrent-.18,'gpu-pressure-inferred',now);
+   if(gpuBound&&qualityDprCurrent>qualityDprAdaptiveFloor+.01&&now-lastQualityScaleChangeAt>=1400){
+    setAdaptiveQualityDpr(qualityDprCurrent-.12,'gpu-pressure-inferred',now);
    }else if(frameP95>18.5&&cpuP95!==null&&cpuP95>=Math.max(12,frameP95*.68)){
     qualityAdaptiveState.reason='cpu-bound-native-resolution-preserved';
    }else if(frameP95<14.2&&qualityDprCurrent<qualityDpr-.01&&now-lastQualityScaleChangeAt>=3200){
@@ -5680,7 +5811,61 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    console.warn('EL SIN NOMBRE: estabilidad por debajo del objetivo de 60 FPS.',{fps:Math.round(fps),targetFrameRate,renderDpr:qualityDprCurrent,minimumRenderDpr:qualityDprAdaptiveFloor,reason:qualityAdaptiveState.reason,frameP95Ms:frameP95,cpuP95Ms:cpuP95,gpuBoundInferred:!!gpuBound,geometryAndEffectsPreserved:true,shadowMap:currentShadowSize,meshes:scene.meshes.length,vegetationMerge:staticMergeStats,cpu:{preWorldMaintenanceMs:lastPreWorldMaintenanceMs,worldUpdateMs:lastWorldUpdateMs,renderSubmissionMs:lastRenderCpuMs}});
   }
  }
- window.__ELSN_ADAPTIVE_RESOLUTION__=()=>({...qualityAdaptiveState,currentRenderDpr:qualityDprCurrent,baseRenderDpr:qualityDpr,minimumRenderDpr:qualityDprAdaptiveFloor,enabled:qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive,targetFrameRate});"""
+ window.__ELSN_ADAPTIVE_RESOLUTION__=()=>({...qualityAdaptiveState,currentRenderDpr:qualityDprCurrent,baseRenderDpr:qualityDpr,minimumRenderDpr:qualityDprAdaptiveFloor,enabled:qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive,targetFrameRate});
+ if(new URLSearchParams(window.location.search).get('test')==='1'){
+  window.__ELSN_ADAPTIVE_RESOLUTION_TEST__=()=>{
+   if(isPerformanceMode||!qualityRuntimeAdaptiveActive)return {available:false,reason:'quality-adaptive-controller-disabled-for-profile'};
+   const saved={
+    dpr:qualityDprCurrent,scale:engine.getHardwareScalingLevel(),
+    frameWindow:qualityFrameWindow.slice(),cpuWindow:qualityCpuWindow.slice(),
+    windowCursor:qualityWindowCursor,windowCount:qualityWindowCount,fpsSample,
+    lastScaleChangeAt:lastQualityScaleChangeAt,lastWarningAt:lastQualityWarningAt,
+    state:{...qualityAdaptiveState},preWorld:lastPreWorldMaintenanceMs,
+    world:lastWorldUpdateMs,render:lastRenderCpuMs
+   };
+   const readState=()=>({
+    renderDpr:qualityDprCurrent,hardwareScalingLevel:engine.getHardwareScalingLevel(),
+    adaptive:{...qualityAdaptiveState},renderResolution:window.__ELSN_RENDER_RESOLUTION?window.__ELSN_RENDER_RESOLUTION():null,
+    shadowMapSize:currentShadowSize,grassInstances:typeof grassInstanceCount==='number'?grassInstanceCount:null,
+    grassBatches:typeof grassBatchCount==='number'?grassBatchCount:null
+   });
+   const feedWindow=(frameMs,cpuMs,elapsedMs)=>{
+    qualityFrameWindow.fill(frameMs);qualityCpuWindow.fill(cpuMs);
+    qualityWindowCursor=0;qualityWindowCount=qualityFrameWindow.length;fpsSample=0;
+    lastPreWorldMaintenanceMs=1;lastWorldUpdateMs=Math.max(0,cpuMs-2);lastRenderCpuMs=1;
+    lastQualityScaleChangeAt=performance.now()-elapsedMs;
+    for(let i=0;i<15;i++)adaptRenderQuality(.1,frameMs);
+   };
+   let cpuBound=null,gpuPressure=null,headroomRecovery=null,passed=false,error=null;
+   try{
+    engine.setHardwareScalingLevel(1/qualityDpr);qualityDprCurrent=qualityDpr;
+    feedWindow(24,22,5000);cpuBound=readState();
+    feedWindow(24,5,5000);gpuPressure=readState();
+    feedWindow(12,4,5000);headroomRecovery=readState();
+    passed=cpuBound.renderDpr===qualityDpr&&
+      cpuBound.adaptive.reason==='cpu-bound-native-resolution-preserved'&&
+      gpuPressure.renderDpr<cpuBound.renderDpr&&
+      gpuPressure.adaptive.reason==='gpu-pressure-inferred'&&
+      gpuPressure.renderDpr>=qualityDprAdaptiveFloor&&
+      headroomRecovery.renderDpr>gpuPressure.renderDpr&&
+      headroomRecovery.adaptive.reason==='headroom-recovery'&&
+      headroomRecovery.renderDpr<=qualityDpr&&
+      cpuBound.shadowMapSize===gpuPressure.shadowMapSize&&gpuPressure.shadowMapSize===headroomRecovery.shadowMapSize&&
+      cpuBound.grassInstances===gpuPressure.grassInstances&&gpuPressure.grassInstances===headroomRecovery.grassInstances&&
+      cpuBound.grassBatches===gpuPressure.grassBatches&&gpuPressure.grassBatches===headroomRecovery.grassBatches;
+   }catch(testError){error=String(testError&&testError.stack||testError);}
+   finally{
+    engine.setHardwareScalingLevel(saved.scale);qualityDprCurrent=saved.dpr;
+    qualityFrameWindow.set(saved.frameWindow);qualityCpuWindow.set(saved.cpuWindow);
+    qualityWindowCursor=saved.windowCursor;qualityWindowCount=saved.windowCount;fpsSample=saved.fpsSample;
+    lastQualityScaleChangeAt=saved.lastScaleChangeAt;lastQualityWarningAt=saved.lastWarningAt;
+    Object.assign(qualityAdaptiveState,saved.state);
+    lastPreWorldMaintenanceMs=saved.preWorld;lastWorldUpdateMs=saved.world;lastRenderCpuMs=saved.render;
+   }
+   return {available:true,passed:passed&&!error,restored:true,baseRenderDpr:qualityDpr,minimumRenderDpr:qualityDprAdaptiveFloor,
+    cpuBound,gpuPressure,headroomRecovery,finalRenderDpr:qualityDprCurrent,error};
+  };
+ }"""
     if html.count(quality_adaptive_marker) != 1:
         raise SystemExit("No se encontró exactamente la función original de supervisión de resolución.")
     html = html.replace(quality_adaptive_marker, quality_adaptive_code, 1)
