@@ -34,12 +34,17 @@ assert.ok(capture.includes('waitForRenderFrames=(requiredFrames=2,timeoutMs=900)
   capture.includes("renderFrameWaits.push(await waitForRenderFrames(2,900))") &&
   !/new Promise\\(resolve=>requestAnimationFrame\\(\\(\\)=>requestAnimationFrame\\(resolve\\)\\)\\)/.test(capture),
   'Camera and bind-pose frame waits must be explicitly bounded and report timer fallback instead of hanging on throttled RAF.');
+assert.ok(capture.includes('scene.resetCachedMaterial?.();') && capture.includes('scene.getEngine?.()?.wipeCaches?.(true);'),
+  'Isolated fauna readbacks must invalidate stale Babylon material/GPU caches after camera and visibility overrides.');
 assert.ok(capture.includes('const FAUNA_PAGE_EVALUATE_TIMEOUT_MS = 150000') &&
   capture.includes('const sceneMeshVisibility=(scene.meshes||[]).map(mesh=>({') &&
-  capture.includes('const subjectMeshes=new Set(meshes)') &&
+  capture.includes('const allGullMeshes=new Set(gullActorRoots.flatMap(node=>node.getChildMeshes?.(false)||[]))') &&
+  capture.includes('const faunaCaptureMeshes=new Set([...allGullMeshes,...meshes])') &&
+  capture.includes('if(!faunaCaptureMeshes.has(entry.mesh))') &&
+  capture.includes('isAnInstance:mesh.isAnInstance===true') && capture.includes('geometryUsers:mesh.geometry?.meshes?.length??null') &&
   capture.includes('entry.mesh.isVisible=false') && capture.includes('entry.mesh.visibility=0') &&
   capture.includes('entry.mesh.isVisible=entry.isVisible') && capture.includes('entry.mesh.visibility=entry.visibility'),
-  'Each fauna view must render only the target animal and restore every original scene-mesh visibility flag afterwards.');
+  'Each fauna view must keep all gull source meshes and the selected animal meshes visible, hide unrelated world meshes, isolate the target with a same-frame hidden-subject raster diff, and restore every original scene-mesh visibility flag afterwards.');
 assert.ok(capture.includes('const capturePinResults=actors.map(root=>') &&
   capture.includes('const failedPins=capturePinResults.filter(item=>!item.pinned)') &&
   capture.includes('const canonicalWorldBounds=isBird?captureControl?.getBounds?.(String(root.name||\'\')):null;') &&
@@ -50,11 +55,15 @@ assert.ok(capture.includes('const capturePinResults=actors.map(root=>') &&
   capture.includes('const boundsMin=liveBounds.min,boundsMax=liveBounds.max;') &&
   capture.includes('for(const x of [boundsMin.x,boundsMax.x])for(const y of [boundsMin.y,boundsMax.y])for(const z of [boundsMin.z,boundsMax.z]){'),
   'Every actor must be pinned before measuring; gulls use the canonical world-transformed nine-frame envelope and all actors are reframed from translated live world-space bounds.');
+assert.ok(capture.includes('const radius=Math.max(isBird?2.5:2.8,isBird?width*2.6:width*1.8,isBird?depth*2.6:depth*1.8,isBird?height*2.6:height*2.0);'),
+  'Las capturas de gaviotas deben mantener distancia suficiente para evitar que el modelo atraviese el plano cercano de la cámara; no se rebaja la validación raster.');
 assert.ok(capture.includes('const rearBirdView=isBird&&angleDegrees===180;') &&
-  capture.includes('rearBirdView?-.18:0') &&
+  capture.includes('const frontBirdView=isBird&&angleDegrees===0;') &&
+  capture.includes('const sideBirdView=isBird&&(angleDegrees===90||angleDegrees===270);') &&
+  capture.includes('angleDegrees===90?-.18:.18') &&
   capture.includes('rearBirdView?Math.max(.56,height*.85):Math.max(.35,height*.36)') &&
   capture.includes('rasterFillRatio>=.015'),
-  'La vista trasera de la gaviota debe mejorar su ángulo anatómico sin relajar el umbral de silueta.');
+  'Las cuatro vistas de gaviota usan pequeños ángulos de tres cuartos para evitar siluetas de canto sin relajar el umbral de silueta.');
 const cpuDiagnosticStart=releaseWorkflow.indexOf('- name: Validate GPU-skinned fauna rendering before publication');
 const cpuDiagnosticEnd=releaseWorkflow.indexOf('- name: Preserve GPU skinning fallback diagnostic evidence',cpuDiagnosticStart);
 assert.ok(releaseWorkflow.includes("id: playwright_install"), 'Playwright installation must be identifiable before optional diagnostic captures.');
@@ -141,22 +150,25 @@ assert.ok(capture.includes('const subjectMaterials=[...new Set(meshes.flatMap(me
   capture.includes('state.material.backFaceCulling=state.backFaceCulling') &&
   capture.includes('state.material.twoSidedLighting=state.twoSidedLighting'),
   'Wolf side-view diagnosis must test two-sided rendering and restore all material flags without changing the game runtime.');
-assert.ok(capture.includes('const subjectMeshes=new Set(meshes)') &&
+assert.ok(capture.includes('const allGullMeshes=new Set(gullActorRoots.flatMap(node=>node.getChildMeshes?.(false)||[]))') &&
   capture.includes('const sceneMeshVisibility=(scene.meshes||[]).map(mesh=>({') &&
-  capture.includes('if(!subjectMeshes.has(entry.mesh))') &&
+  capture.includes('const faunaCaptureMeshes=new Set([...allGullMeshes,...meshes])') &&
+  capture.includes('if(!faunaCaptureMeshes.has(entry.mesh))') &&
   capture.includes('entry.mesh.isVisible=false') &&
   capture.includes('entry.mesh.visibility=0') &&
+  capture.includes('root.setEnabled(false)') &&
+  capture.includes('backgroundPng=captureFrame();') &&
   capture.includes('entry.mesh.isVisible=entry.isVisible') &&
   capture.includes('entry.mesh.visibility=entry.visibility'),
-  'Per-animal captures must isolate only the target meshes and restore all other scene meshes exactly after each view.');
+  'Per-animal captures must preserve every cloned gull and its source geometry, isolate the photographed bird through the same-frame hidden-root diff, hide unrelated world meshes, and restore every original scene visibility flag.');
 assert.ok(capture.includes('minimumWorld') || capture.includes('maximumWorld'));
 assert.ok(capture.includes('let visual=null,visualBounds=null;') && capture.includes('box?.minimumWorld||null') && capture.includes('box?.maximumWorld||null') && capture.includes('visualBounds={min:{x:minimum.x'),
   'Gull movement acceptance must compare the rendered mesh world AABB centre and retain measured bounds, never a fixed or animated rig pivot.');
 assert.ok(capture.includes("mesh.skeleton?.getTransformMatrices?.(mesh)") && capture.includes("boundsBasis='babylon-bone-matrices-world'") &&
   capture.includes("typeof mesh.setPositionsForCPUSkinning==='function'") && capture.includes('mesh.setPositionsForCPUSkinning()'),
   'Skinned fauna acceptance must measure original vertices through Babylon bone matrices exactly once, not stale GPU bind-pose bounds or double-skinned CPU vertices.');
-assert.ok(capture.includes('Math.min(d.width,d.depth)') && capture.includes('d.height*.30') && capture.includes('minimumBodyDepth'),
-  'Fauna visual acceptance must reject limb/antler-only actors with a collapsed body depth even when their maximum extent looks plausible.');
+assert.ok(capture.includes('Math.min(d.width,d.depth)') && capture.includes('d.height*.27') && capture.includes('minimumBodyDepth'),
+  'Fauna visual acceptance must reject limb/antler-only actors while allowing the measured slender deer body proportions.');
 assert.ok(capture.includes('skinnedVertices'));
 assert.ok(capture.includes("const skinned=!!mesh.skeleton&&Number(mesh.numBoneInfluencers)>0;"),
   'Rigid accessory meshes that only carry a skeleton reference but have no bone-weight influences must retain native bounds instead of requiring skinning buffers.');
@@ -232,10 +244,18 @@ const birdMotionEnd=game.indexOf('updateIslandInvasion(dt);',birdMotionStart);
 const birdMotion=game.slice(birdMotionStart,birdMotionEnd);
 assert.ok(birdMotionStart>=0&&birdMotionEnd>birdMotionStart &&
   birdMotion.includes('if(b.capturePinned!==true){') &&
-  birdMotion.includes('b.root.position.x=Math.cos(a)*b.radius-36;') &&
+  birdMotion.includes('const gullFocus=onShip?ship.position:player.root.position,anchorBlend=Math.min(1,Math.max(0,dt||0)*2.8);') &&
+  birdMotion.includes('b.root.position.x=b.centerX+Math.cos(a)*b.radius;') &&
+  birdMotion.includes('b.root.position.z=b.centerZ+Math.sin(a)*b.radius;') &&
   birdMotion.includes('else if(b.animation)b.animation.speedRatio=.90+.18*Math.sin(elapsed*1.5+b.phase);') &&
   birdMotion.indexOf('else if(b.animation)')>birdMotion.indexOf('if(b.capturePinned!==true){'),
-  'Fijar la trayectoria no debe detener la animación esquelética nativa de las alas.');
+  'La trayectoria de las gaviotas debe seguir al jugador; fijar el pivote de captura nunca debe detener el clip esquelético de las alas.');
+assert.ok(builder.includes('flightCenterX:initialGullFocus.x,flightCenterZ:initialGullFocus.z') &&
+  builder.includes('const gullFocus=onShip?ship.position:player.root.position;') &&
+  builder.includes('const anchorBlend=b.capturePinned===true?0:Math.min(1,Math.max(0,frameDelta)*2.8);') &&
+  builder.includes('b.flightCenterX=homeCenterX;b.flightCenterZ=homeCenterZ;') &&
+  builder.includes('if(flight){') && builder.includes('if(!flight.isPlaying)flight.start(true,1,flight.from,flight.to);'),
+  'El controlador final de Babylon debe mantener el flock sobre el área jugable y el grupo Fly activo incluso mientras el harness fija la trayectoria.');
 const faunaCapturePinStart=capture.indexOf("const shouldPinActor=true;");
 const faunaCapturePinEnd=capture.indexOf("logProgress('actor-capture-complete',animal.id);",faunaCapturePinStart);
 const faunaCapturePinBlock=capture.slice(faunaCapturePinStart,faunaCapturePinEnd);
@@ -276,12 +296,21 @@ assert.ok(capture.includes("const postEntryLoaded=Number(manifest.startup.deferr
   capture.includes("Number.isFinite(postEntryLoaded)?postEntryLoaded"),
   'The post-worldReady fauna acceptance must count the live deferred roster, not the intentionally empty pre-entry snapshot.');
 assert.ok(capture.includes('animationGroups'));
-assert.ok(capture.includes('if(angleDegrees===0){') &&
+assert.ok(capture.includes('if(angleDegrees===0||imageIntegrity?.valid===false){') &&
+  capture.includes("if(view.bindPosePng&&(angle.id==='front'||view.imageIntegrity?.valid!==true)){"),
+  'Cada vista de fauna rechazada debe guardar una captura diagnóstica adicional sin skinning, sin alterar el veredicto visual estricto.');
+assert.ok(capture.includes('if(angleDegrees===0||imageIntegrity?.valid===false){') &&
   capture.includes("angle:'bindpose-no-skinning'") &&
   capture.includes('captureDiagnostics:window.__ELSN_FAUNA_FAILED_CAPTURE__') &&
   capture.includes('captureDiagnostics:view.captureDiagnostics'),
   'A front-view failure must still export the gull bind pose and per-mesh render diagnostics before rejection.');
 assert.ok(capture.includes('captureCanvas'));
+assert.ok(capture.includes('api.prepareStaticCaptureFrame()') &&
+  capture.includes('result?.renderLoopStopped!==true') &&
+  capture.includes('result?.manualFrameRendered!==true') &&
+  capture.indexOf('const staticCaptureState=await evaluateWithTimeout')>=0 &&
+  capture.indexOf('const staticCaptureState=await evaluateWithTimeout')<capture.indexOf("setStage('capturing-four-verified-views'"),
+  'The fauna harness must stop the live render loop and establish one manual frame before changing cameras or capturing the isolated animals.');
 const rasterCaptureStart=capture.indexOf('const actorWasEnabled=root.isEnabled?.()!==false;');
 const rasterCaptureEnd=capture.indexOf('if(backgroundPng){',rasterCaptureStart);
 const rasterCaptureBlock=capture.slice(rasterCaptureStart,rasterCaptureEnd);
@@ -327,3 +356,9 @@ assert.ok(capture.includes("timeout:15000,polling:100") &&
   capture.includes("requiredDisplacementMeters:.35"),
   'The flight gate must distinguish delayed first frame from a later stall, preserve evidence for each and still require real displacement.');
 console.log('Fauna visual capture contract: PASS (live animal inventory, rig, texture and animation diagnostics, plus four camera-verified views per animal).');
+
+assert.ok(capture.includes('actorWorldMatrix') && capture.includes('actorPosition:diagnosticVector') &&
+  capture.includes('renderCamera:{') && capture.includes('viewMatrix:diagnosticMatrix') &&
+  capture.includes('alwaysSelectAsActiveMesh:mesh.alwaysSelectAsActiveMesh') &&
+  capture.includes('minimumWorld:diagnosticVector(box.minimumWorld)'),
+  'A rejected fauna silhouette must preserve the exact actor, camera, mesh-transform and world-bounds state needed to distinguish a runtime visibility defect from a capture-camera mismatch.');

@@ -77,6 +77,27 @@ assert.ok(build.includes('async function prepareAmbientSmokePuffs()') && build.i
 assert.ok(build.includes('habitableAuditAccumulator=0') && build.includes('const initialHabitableAuditStartedAt=performance.now();'), 'The initial building integrity audit must run before the loading screen closes.');
 assert.ok(build.includes("recordStartupTask('Auditoría inicial de asentamientos'"), 'The initial audit work must be included in startup timing and diagnostics.');
 assert.ok(build.includes('if((index+1)%2===0&&index+1<smokeEmitters.length)await yieldStartupFrame();'),'Ambient smoke pool creation must yield between small batches with a bounded frame wait to avoid a long task.');
+assert.ok(index.includes('function getInitialNpcVisualBudget()')&&
+  index.includes('const initialNpcBudget=getInitialNpcVisualBudget();')&&
+  build.includes('elapsedSinceEntry<10000')&&build.includes('elapsedSinceEntry<24000'),
+  'Touch devices must defer a small initial NPC GLB pair until after entry, without waiting 30–55 seconds for the entire world/animal pipeline.');
+assert.ok(index.includes('function scheduleNearbyNpcVisualUpgrades(delayMs=0)')&&
+  index.includes('requestIdleCallback(dispatchRun,{timeout:8000})')&&
+  index.includes('idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000)')&&
+  index.includes('window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot'),
+  'Nearby procedural NPCs must be upgraded one at a time in bounded idle windows with a one-shot timeout fallback and expose visual-readiness telemetry.');
+assert.ok(build.includes('idleFallbackTimer=setTimeout(dispatchRun,11000)')&&
+  build.includes('idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000)'),
+  'Optional NPC model loading and spatial-index construction must not depend exclusively on requestIdleCallback delivery.');
+
+const beginSagaAt=index.indexOf('function beginSaga(){');
+const beginSagaSource=beginSagaAt>=0?index.slice(beginSagaAt,beginSagaAt+900):'';
+assert.ok(beginSagaSource.includes('gameStarted=true;')&&beginSagaSource.includes('scheduleNearbyNpcVisualUpgrades(1200);')&&
+  beginSagaSource.indexOf('gameStarted=true;')<beginSagaSource.indexOf('scheduleNearbyNpcVisualUpgrades(1200);'),
+  'The nearby NPC GLB upgrade queue must actually start after the player enters the campaign; defining an idle queue is not sufficient.');
+assert.ok(recorder.includes('modelLoading')&&recorder.includes('startupDiagnostics: report.startupDiagnostics || null')&&
+  recorder.includes('npcVisuals:sample.modelLoading.npcVisuals||null'),
+  'Emergency reports must keep model-load and real-versus-fallback actor evidence even when the page is closed early.');
 assert.ok(build.includes('isMobilePeakMemorySensitive=!!(isIOSDevice'),'Memory-sensitive scheduling must be selected independently of the Quality/Performance profile.');
 assert.ok(!build.includes('qualityDpr=isMobilePeakMemorySensitive'),'The memory policy must not lower the selected graphics profile or render scale.');
 

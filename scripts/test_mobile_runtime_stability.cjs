@@ -104,7 +104,15 @@ assert.ok(builder.includes("const qualityRuntimeAdaptiveActive=!isPerformanceMod
   builder.includes("gpu-pressure-inferred") && builder.includes("cpu-bound-native-resolution-preserved") &&
   builder.includes("headroom-recovery") && builder.includes("window.__ELSN_ADAPTIVE_RESOLUTION_TEST__=()=>{"),
   'Quality mode must use the current 82% bounded adaptive scale, distinguish GPU pressure from CPU pressure and recover gradually.');
-assert.ok(builder.includes("if(elapsedSinceEntry<30000||(!faunaReady&&elapsedSinceEntry<55000)){") && builder.includes("policy:'30s grace; serialize behind fauna until 55s maximum; no FPS or spatial-index dependency'") && !builder.includes("if(elapsedSinceEntry<30000||!frameBudgetReady||!spatialReady||!faunaReady)"), 'Deferred NPC GLB upgrades must use a bounded fauna serialization window, never an FPS or spatial-index deadlock.');
+const optionalNpcStart=builder.indexOf('optional_npc_scheduler_code = r"""');
+const optionalNpcEnd=builder.indexOf('\n"""',optionalNpcStart+'optional_npc_scheduler_code = r"""'.length);
+const optionalNpcScheduler=optionalNpcStart>=0&&optionalNpcEnd>optionalNpcStart?builder.slice(optionalNpcStart,optionalNpcEnd):'';
+assert.ok(optionalNpcScheduler.includes("const faunaReady=['ready-after-entry','optional-failed'].includes(faunaState);") &&
+  optionalNpcScheduler.includes("if(elapsedSinceEntry<10000||!faunaReady||(!spatialReady&&elapsedSinceEntry<24000)){") &&
+  optionalNpcScheduler.includes("policy:'10s grace; fauna-first serialized GLB queue; wait for spatial index or 24s maximum; no FPS dependency'") &&
+  !optionalNpcScheduler.includes("averageFps<") &&
+  builder.includes("scheduleNearbyNpcVisualUpgrades()"),
+  'Deferred NPC GLB imports must serialize after the fauna task and use a bounded spatial-index handoff without an FPS gate, then upgrade nearby fallback actors.');
 assert.ok(builder.includes('lastSliceCpuMs:Number(beachWorkLastSliceMs.toFixed(3))') && builder.includes('maxSliceCpuMs:Number(beachWorkMaxSliceMs.toFixed(3))') && builder.includes('progressPct:'), 'Coastal diagnostics must separate per-slice CPU cost from cumulative work and report progress.');
 assert.ok(builder.includes('grassRandomState=0x6d2b79f5') &&
   builder.includes('const grassRandom=()=>{') &&
@@ -149,7 +157,14 @@ assert.ok(builder.includes('syncNordicWaterReflectionIsland();') && builder.incl
 
 assert.ok(builder.includes('identity_start_guard_marker') && builder.includes('identityStartupTriggered=false'), 'The preflight identity gate must be idempotent.');
 assert.ok(builder.includes('fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;') && builder.includes('gameplayAgeSeconds:startupTimeline.gameStartedAt?') && builder.includes('gameplaySamples:fpsFrameSampleCount') && builder.includes('gameplaySampleWarmup:fpsFrameSampleCount<90'), 'Gameplay FPS diagnostics must discard startup frames and report gameplay sample readiness.');
-assert.ok(builder.includes("const diagnosticOverride=new URLSearchParams(location.search).get('playertest')==='1';") && builder.includes('if(!diagnosticOverride&&(samples.length<30||averageFps<50||p95>24))'), 'Only the Playwright startup acceptance harness may bypass the hardware frame-budget gate for deferred spatial indexing; production retains the FPS/P95 guard.');
+assert.ok(builder.includes("const scheduleSpatialIndex=()=>{") &&
+  builder.includes("samples.length<30||elapsedSinceEntry<8000") &&
+  builder.includes("window.requestIdleCallback(dispatchRun,{timeout:8000})") &&
+  builder.includes("idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000)") &&
+  builder.includes("if(idleDispatchStarted)return") &&
+  builder.includes("policy:'minimum-samples-plus-idle-timeout; never gated by achieved FPS'") &&
+  !builder.includes("if(!diagnosticOverride&&(samples.length<30||averageFps<50||p95>24))"),
+  'The production spatial index must start after a bounded grace in idle slices, with a one-shot timer fallback, even when the device is below its FPS budget.');
 const gateStart=builder.indexOf('startup_gate_code = """');
 const gateEnd=builder.indexOf('\n"""',gateStart+'startup_gate_code = """'.length);
 const gate=gateStart>=0&&gateEnd>gateStart?builder.slice(gateStart,gateEnd):'';
@@ -171,16 +186,23 @@ assert.ok(builder.includes('isMobilePeakMemorySensitive=!!(isIOSDevice||isTouchD
 assert.ok(builder.includes('civilianWarmupPromise=civilianTotal&&!isMobilePeakMemorySensitive'), 'iOS/Adreno 650 startup must not prefetch a second large NPC GLB concurrently.');
 assert.ok(builder.includes('wildlifeBlobs.delete(kind)') && builder.includes('startupWildlifeCompressedBytes'), 'Wildlife source GLBs must be released after their complete species batch is imported.');
 assert.ok(builder.includes('await playerHumanLoadPromise;') && builder.includes("state:'queued-after-entry'") && builder.includes('scheduleOptionalNpcModels') && builder.includes('npcStartupPromise=startNpcHumanModels();') && builder.includes('let npcStartupPromise=coastalReferenceMode||isMobilePeakMemorySensitive?Promise.resolve(0):startNpcHumanModels();'), 'Mobile startup must require the real protagonist but must not start NPC GLB downloads before the post-entry scheduler.');
-assert.ok(builder.includes('elapsedSinceEntry<30000||(!faunaReady&&elapsedSinceEntry<55000)') && builder.includes("policy:'30s grace; serialize behind fauna until 55s maximum; no FPS or spatial-index dependency'") && !builder.includes('if(elapsedSinceEntry<30000||!frameBudgetReady||!spatialReady||!faunaReady)'), 'The post-entry NPC upgrade must have a 30-second grace and a bounded fauna wait, without circular FPS or spatial-index gates.');
+assert.ok(optionalNpcScheduler.includes("const faunaReady=['ready-after-entry','optional-failed'].includes(faunaState);") &&
+  optionalNpcScheduler.includes("if(elapsedSinceEntry<10000||!faunaReady||(!spatialReady&&elapsedSinceEntry<24000)){") &&
+  optionalNpcScheduler.includes("policy:'10s grace; fauna-first serialized GLB queue; wait for spatial index or 24s maximum; no FPS dependency'") &&
+  !optionalNpcScheduler.includes('averageFps<') &&
+  builder.includes('scheduleNearbyNpcVisualUpgrades()'),
+  'The post-entry NPC upgrade must serialize after fauna, use a bounded spatial-index handoff, and never wait on FPS.');
 assert.ok(html.includes('timer=setTimeout(()=>controller.abort(),120000)') && html.includes('Promise.race([readCivilianHumanCache(),new Promise(resolve=>setTimeout(()=>resolve(null),4000))])') && html.includes("LoadAssetContainerAsync('',objectUrl,scene,null,'.glb'),blob.size,120000)"), 'Deferred NPC downloads and imports must have bounded timeouts, and a slow Service Worker cache lookup must not stall civilian loading.');
 assert.ok(builder.includes('prepareAmbientSmokePuffs') && builder.includes("await prepareAmbientSmokePuffs();"), 'Smoke particle meshes and materials must be prepared during loading rather than the first ambient update.');
 assert.ok(builder.includes('habitableAuditAccumulator=0'), 'The periodic structure audit must not force a full repair scan on the first gameplay frame.');
 assert.ok(builder.includes("const initialHabitableAudit=auditHabitableStructures(true)"), 'The initial structure repair must complete while the loading screen is still active.');
 assert.ok(builder.includes("recordStartupTask('Auditoría inicial de asentamientos'"), 'The startup report must record the initial structure-integrity pass.');
 assert.ok(builder.includes('if(!source.puffs)createAmbientSmokePuffs(source,si);'), 'The ambient update may only create a late smoke pool as a fallback; prewarmed emitters must reuse it.');
-assert.ok(html.includes('await loadWildlifeModels();')&&html.includes('await loadRiggedCoastalGulls();')&&
-  html.indexOf('await loadWildlifeModels();')<html.indexOf('await loadRiggedCoastalGulls();'),
-  'The post-entry wildlife loader must finish terrestrial models before importing the gull container, without overlapping GLB memory peaks.');
+const optionalFaunaStart=html.indexOf('const startOptionalFauna=async()=>{');
+const gullImportPosition=html.indexOf('await loadRiggedCoastalGulls();',optionalFaunaStart);
+const terrestrialImportPosition=html.indexOf('await loadWildlifeModels();',optionalFaunaStart);
+assert.ok(optionalFaunaStart>=0&&gullImportPosition>optionalFaunaStart&&terrestrialImportPosition>gullImportPosition,
+  'The post-entry wildlife loader must prioritize the five-gull flock before slow terrestrial imports so startup fauna acceptance is not starved.');
 assert.ok(validator.includes('mobilePeakMemorySensitive:isMobilePeakMemorySensitive'), 'Packaged session reports must expose the memory scheduling policy.');
 assert.ok(validator.includes('wildlifeCompressedBytesReleased:startupWildlifeCompressedBytes'), 'Packaged reports must retain measured wildlife source-byte totals after releasing blobs.');
 assert.ok(!builder.includes('qualityDpr=isMobilePeakMemorySensitive'), 'Memory scheduling must never lower or replace the Quality render scale.');

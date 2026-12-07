@@ -1862,8 +1862,8 @@ function setLoadingProgress(value,label){
     )
 
     # Retire the startup panel synchronously at the gameplay handoff.
-    startup_handoff_marker = "gameStarted=true;startupTaskCurrent='inicio de la partida';"
-    startup_handoff_replacement = "gameStarted=true;fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;const startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();const startupProgressTimer=window.__ELSN_STARTUP_PROGRESS_TIMER__;if(startupProgressTimer){clearInterval(startupProgressTimer);window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}startupTaskCurrent='inicio de la partida';scheduleOptionalNpcModels();"
+    startup_handoff_marker = "gameStarted=true;scheduleNearbyNpcVisualUpgrades(1200);startupTaskCurrent='inicio de la partida';"
+    startup_handoff_replacement = "gameStarted=true;fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;const startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();const startupProgressTimer=window.__ELSN_STARTUP_PROGRESS_TIMER__;if(startupProgressTimer){clearInterval(startupProgressTimer);window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}scheduleNearbyNpcVisualUpgrades(1200);startupTaskCurrent='inicio de la partida';scheduleOptionalNpcModels();"
     if html.count(startup_handoff_marker) != 1:
         raise SystemExit("No se encontró el traspaso único de portada a partida para retirar el HUD.")
     html = html.replace(startup_handoff_marker, startup_handoff_replacement, 1)
@@ -2300,7 +2300,7 @@ function setLoadingProgress(value,label){
     # sequential downloads on peak-memory devices and the parallel Quality preload.
     if html.count(wildlife_download) == 1:
         html = html.replace(wildlife_download, wildlife_download_required, 1)
-    elif html.count("for(let kindIndex=0;kindIndex<kinds.length;kindIndex++)") != 1:
+    elif html.count(wildlife_download_required) != 1:
         raise SystemExit("No se encontró una descarga serial única de modelos de fauna.")
 
     wildlife_ground = "if(!homeIsland||!isSafeIslandGroundPoint(homeIsland,x,z,Infinity,1.05,.52))return null;"
@@ -2355,8 +2355,8 @@ function setLoadingProgress(value,label){
     html = html.replace(gull_legacy_animation_marker,gull_legacy_animation_replacement,1)
 
     gull_rig_marker = "const meshes=getRootMeshes(roots);if(!meshes.length){actor.dispose(false,true);continue;}"
-    gull_skinning_replacement = "const gullGeneratedIndices=[];for(const mesh of meshes){const vertexCount=Number(mesh?.getTotalVertices?.())||0,indexCount=Number(mesh?.getTotalIndices?.())||0;if(vertexCount>0&&indexCount===0&&vertexCount%3===0){const IndexArray=vertexCount>65535?Uint32Array:Uint16Array,generatedIndices=new IndexArray(vertexCount);for(let index=0;index<vertexCount;index++)generatedIndices[index]=index;mesh.setIndices(generatedIndices,vertexCount,false);gullGeneratedIndices.push({name:String(mesh.name||mesh.id||''),vertexCount,indexCount:Number(mesh.getTotalIndices?.())||0});}}const gullSkinningMeshes=meshes.filter(mesh=>mesh&&mesh.skeleton&&Number(mesh.numBoneInfluencers)>0);if(!gullSkinningMeshes.length){actor.dispose(false,true);throw new Error('La gaviota GLB no contiene una malla con skinning óseo activo.');}const forceCpuSkinning=window.__ELSN_FORCE_CPU_SKINNING__===true,forceGpuSkinning=window.__ELSN_FORCE_GPU_SKINNING__===true;if(forceCpuSkinning&&forceGpuSkinning){actor.dispose(false,true);throw new Error('El diagnóstico de gaviotas no puede forzar CPU y GPU skinning a la vez.');}const softwareSkinningRenderer=/SwiftShader|llvmpipe|software/i.test(graphicsRenderer),useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&softwareSkinningRenderer);gullSkinningMeshes.forEach(mesh=>{mesh.computeBonesUsingShaders=!useCpuSkinning;mesh.alwaysSelectAsActiveMesh=true;if(mesh.material){mesh.material.backFaceCulling=false;mesh.material.twoSidedLighting=true;}});const gullSkeletons=[...new Set(gullSkinningMeshes.map(mesh=>mesh.skeleton).filter(Boolean))];"
-    gull_rig_replacement = gull_rig_marker + gull_skinning_replacement + "const groups=inst.animationGroups||[],nativeFlightClip=groups.find(group=>/fly/i.test(String(group.name||'')))||null,fly=nativeFlightClip;if(!nativeFlightClip){actor.dispose(false,true);throw new Error('El GLB de gaviota no contiene un clip Fly válido.');}groups.forEach(group=>{try{if(group!==nativeFlightClip)group.stop();}catch(_){}});const rigNodes=[...roots];for(let cursor=0;cursor<rigNodes.length;cursor++){const children=typeof rigNodes[cursor].getChildren==='function'?rigNodes[cursor].getChildren():[];for(const child of children)rigNodes.push(child);}const findPart=name=>rigNodes.find(node=>new RegExp('^'+name+'(?:_|$)','i').test(node.name||''))||null,leftWing=findPart('LeftWing'),rightWing=findPart('RightWing'),tail=findPart('Tail'),head=findPart('Head'),neck=findPart('Neck'),jaw=findPart('Jaw'),leftHindUpLeg=findPart('LeftHindUpLeg'),rightHindUpLeg=findPart('RightHindUpLeg'),leftHindLeg=findPart('LeftHindLeg'),rightHindLeg=findPart('RightHindLeg');const requiredFlightParts=[leftWing,rightWing,tail,head,neck,leftHindUpLeg,rightHindUpLeg,leftHindLeg,rightHindLeg];if(requiredFlightParts.some(node=>!node)){actor.dispose(false,true);throw new Error('El GLB de gaviota no contiene todas las articulaciones de vuelo: alas, cabeza, cuello y patas traseras.');}const referenceFlightRig=realBirds.length?realBirds[0].flightRig:null;nativeFlightClip.start(true,1,nativeFlightClip.from,nativeFlightClip.to);let bodyAxis,alignmentPitchDegrees,alignmentDot;const alignAxis=(from,to)=>{const a=from.normalizeToNew(),b=to.normalizeToNew(),dot=B.Scalar.Clamp(B.Vector3.Dot(a,b),-1,1);if(dot<-.9999)return B.Quaternion.RotationAxis(B.Axis.X,Math.PI);const cross=B.Vector3.Cross(a,b),q=new B.Quaternion(cross.x,cross.y,cross.z,1+dot);q.normalize();return q;};if(referenceFlightRig){const referenceQuaternion=referenceFlightRig.visualRoot.rotationQuaternion;if(!referenceQuaternion){actor.dispose(false,true);throw new Error('La gaviota de referencia no tiene una alineación anatómica válida.');}visualRoot.rotationQuaternion=referenceQuaternion.clone();bodyAxis=referenceFlightRig.bodyAxis.clone();alignmentPitchDegrees=referenceFlightRig.alignment.pitchResidualDegrees;alignmentDot=referenceFlightRig.alignment.forwardDot;}else{gullSkeletons.forEach(skeleton=>{try{if(typeof skeleton.prepare==='function')skeleton.prepare();}catch(error){console.warn('Preparación del esqueleto de gaviota aplazada:',error);}});if(typeof nativeFlightClip.goToFrame!=='function'){actor.dispose(false,true);throw new Error('Babylon no puede evaluar la pose nativa Fly para alinear el cuerpo.');}nativeFlightClip.goToFrame(nativeFlightClip.from+(nativeFlightClip.to-nativeFlightClip.from)*.5);rigNodes.forEach(node=>{try{node.computeWorldMatrix(true);}catch(_){}});actor.computeWorldMatrix(true);const actorInverse=actor.getWorldMatrix().clone().invert();bodyAxis=B.Vector3.TransformNormal(head.getAbsolutePosition().subtract(tail.getAbsolutePosition()).normalize(),actorInverse).normalize();visualRoot.rotationQuaternion=alignAxis(bodyAxis,new B.Vector3(0,0,1));visualRoot.computeWorldMatrix(true);rigNodes.forEach(node=>{try{node.computeWorldMatrix(true);}catch(_){}});actor.computeWorldMatrix(true);const alignedBodyAxis=B.Vector3.TransformNormal(head.getAbsolutePosition().subtract(tail.getAbsolutePosition()).normalize(),actorInverse).normalize();alignmentPitchDegrees=Math.asin(B.Scalar.Clamp(alignedBodyAxis.y,-1,1))*180/Math.PI;alignmentDot=B.Vector3.Dot(alignedBodyAxis,new B.Vector3(0,0,1));}if(!Number.isFinite(alignmentPitchDegrees)||alignmentDot<.995){actor.dispose(false,true);throw new Error('La gaviota no quedó horizontal en pose Fly: pitch residual '+alignmentPitchDegrees.toFixed(2)+' grados.');}const flightRig={actor,visualRoot,importedRoots:roots,hierarchyNodes:rigNodes,meshes,generatedIdentityIndices:gullGeneratedIndices,skinningMode:useCpuSkinning?'cpu':'gpu',skinnedMeshCount:gullSkinningMeshes.length,skeletonCount:gullSkeletons.length,firstFlightMesh:meshes.find(mesh=>mesh&&mesh.getTotalVertices&&mesh.getTotalVertices()>0)||null,bodyAxis,alignment:{source:'native-Fly-midpoint',pitchResidualDegrees:alignmentPitchDegrees,forwardDot:alignmentDot},leftWing:{node:leftWing},rightWing:{node:rightWing},tail:{node:tail},head:{node:head},neck:{node:neck},leftHindUpLeg:{node:leftHindUpLeg},rightHindUpLeg:{node:rightHindUpLeg},leftHindLeg:{node:leftHindLeg},rightHindLeg:{node:rightHindLeg},animationGroup:nativeFlightClip};"
+    gull_skinning_replacement = "const gullGeneratedIndices=[];for(const mesh of meshes){const vertexCount=Number(mesh?.getTotalVertices?.())||0,indexCount=Number(mesh?.getTotalIndices?.())||0;if(vertexCount>0&&indexCount===0&&vertexCount%3===0){const IndexArray=vertexCount>65535?Uint32Array:Uint16Array,generatedIndices=new IndexArray(vertexCount);for(let index=0;index<vertexCount;index++)generatedIndices[index]=index;mesh.setIndices(generatedIndices,vertexCount,false);gullGeneratedIndices.push({name:String(mesh.name||mesh.id||''),vertexCount,indexCount:Number(mesh.getTotalIndices?.())||0});}}const gullSkinningMeshes=meshes.filter(mesh=>mesh&&mesh.skeleton&&Number(mesh.numBoneInfluencers)>0);if(!gullSkinningMeshes.length){actor.dispose(false,true);throw new Error('La gaviota GLB no contiene una malla con skinning óseo activo.');}const forceCpuSkinning=window.__ELSN_FORCE_CPU_SKINNING__===true,forceGpuSkinning=window.__ELSN_FORCE_GPU_SKINNING__===true;if(forceCpuSkinning&&forceGpuSkinning){actor.dispose(false,true);throw new Error('El diagnóstico de gaviotas no puede forzar CPU y GPU skinning a la vez.');}const softwareSkinningRenderer=/SwiftShader|llvmpipe|software/i.test(graphicsRenderer),useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&softwareSkinningRenderer);const gullGeometryIsolation=[];gullSkinningMeshes.forEach(mesh=>{if(mesh.isAnInstance===true||typeof mesh.makeGeometryUnique!=='function'){actor.dispose(false,true);throw new Error('Cada gaviota necesita una malla clonada con geometría independiente para su esqueleto.');}const sharedGeometryId=mesh.geometry?.uniqueId;mesh.makeGeometryUnique();const geometry=mesh.geometry,geometryUsers=Array.isArray(geometry?.meshes)?geometry.meshes.length:0;if(!geometry||geometryUsers!==1){actor.dispose(false,true);throw new Error('La geometría esquelética de cada gaviota debe pertenecer a una sola malla: '+String(mesh.name||'gull')+' · usuarios='+geometryUsers);}gullGeometryIsolation.push({mesh:String(mesh.name||''),sourceGeometryId:sharedGeometryId,geometryId:geometry.uniqueId,geometryUsers});mesh.computeBonesUsingShaders=!useCpuSkinning;mesh.alwaysSelectAsActiveMesh=true;if(mesh.material){mesh.material.backFaceCulling=false;mesh.material.twoSidedLighting=true;}});const gullSkeletons=[...new Set(gullSkinningMeshes.map(mesh=>mesh.skeleton).filter(Boolean))];"
+    gull_rig_replacement = gull_rig_marker + gull_skinning_replacement + "const groups=inst.animationGroups||[],nativeFlightClip=groups.find(group=>/fly/i.test(String(group.name||'')))||null,fly=nativeFlightClip;if(!nativeFlightClip){actor.dispose(false,true);throw new Error('El GLB de gaviota no contiene un clip Fly válido.');}groups.forEach(group=>{try{if(group!==nativeFlightClip)group.stop();}catch(_){}});const rigNodes=[...roots];for(let cursor=0;cursor<rigNodes.length;cursor++){const children=typeof rigNodes[cursor].getChildren==='function'?rigNodes[cursor].getChildren():[];for(const child of children)rigNodes.push(child);}const findPart=name=>rigNodes.find(node=>new RegExp('^'+name+'(?:_|$)','i').test(node.name||''))||null,leftWing=findPart('LeftWing'),rightWing=findPart('RightWing'),tail=findPart('Tail'),head=findPart('Head'),neck=findPart('Neck'),jaw=findPart('Jaw'),leftHindUpLeg=findPart('LeftHindUpLeg'),rightHindUpLeg=findPart('RightHindUpLeg'),leftHindLeg=findPart('LeftHindLeg'),rightHindLeg=findPart('RightHindLeg');const requiredFlightParts=[leftWing,rightWing,tail,head,neck,leftHindUpLeg,rightHindUpLeg,leftHindLeg,rightHindLeg];if(requiredFlightParts.some(node=>!node)){actor.dispose(false,true);throw new Error('El GLB de gaviota no contiene todas las articulaciones de vuelo: alas, cabeza, cuello y patas traseras.');}const referenceFlightRig=realBirds.length?realBirds[0].flightRig:null;nativeFlightClip.start(true,1,nativeFlightClip.from,nativeFlightClip.to);let bodyAxis,alignmentPitchDegrees,alignmentDot;const alignAxis=(from,to)=>{const a=from.normalizeToNew(),b=to.normalizeToNew(),dot=B.Scalar.Clamp(B.Vector3.Dot(a,b),-1,1);if(dot<-.9999)return B.Quaternion.RotationAxis(B.Axis.X,Math.PI);const cross=B.Vector3.Cross(a,b),q=new B.Quaternion(cross.x,cross.y,cross.z,1+dot);q.normalize();return q;};if(referenceFlightRig){const referenceQuaternion=referenceFlightRig.visualRoot.rotationQuaternion;if(!referenceQuaternion){actor.dispose(false,true);throw new Error('La gaviota de referencia no tiene una alineación anatómica válida.');}visualRoot.rotationQuaternion=referenceQuaternion.clone();bodyAxis=referenceFlightRig.bodyAxis.clone();alignmentPitchDegrees=referenceFlightRig.alignment.pitchResidualDegrees;alignmentDot=referenceFlightRig.alignment.forwardDot;}else{gullSkeletons.forEach(skeleton=>{try{if(typeof skeleton.prepare==='function')skeleton.prepare();}catch(error){console.warn('Preparación del esqueleto de gaviota aplazada:',error);}});if(typeof nativeFlightClip.goToFrame!=='function'){actor.dispose(false,true);throw new Error('Babylon no puede evaluar la pose nativa Fly para alinear el cuerpo.');}nativeFlightClip.goToFrame(nativeFlightClip.from+(nativeFlightClip.to-nativeFlightClip.from)*.5);rigNodes.forEach(node=>{try{node.computeWorldMatrix(true);}catch(_){}});actor.computeWorldMatrix(true);const actorInverse=actor.getWorldMatrix().clone().invert();bodyAxis=B.Vector3.TransformNormal(head.getAbsolutePosition().subtract(tail.getAbsolutePosition()).normalize(),actorInverse).normalize();visualRoot.rotationQuaternion=alignAxis(bodyAxis,new B.Vector3(0,0,1));visualRoot.computeWorldMatrix(true);rigNodes.forEach(node=>{try{node.computeWorldMatrix(true);}catch(_){}});actor.computeWorldMatrix(true);const alignedBodyAxis=B.Vector3.TransformNormal(head.getAbsolutePosition().subtract(tail.getAbsolutePosition()).normalize(),actorInverse).normalize();alignmentPitchDegrees=Math.asin(B.Scalar.Clamp(alignedBodyAxis.y,-1,1))*180/Math.PI;alignmentDot=B.Vector3.Dot(alignedBodyAxis,new B.Vector3(0,0,1));}if(!Number.isFinite(alignmentPitchDegrees)||alignmentDot<.995){actor.dispose(false,true);throw new Error('La gaviota no quedó horizontal en pose Fly: pitch residual '+alignmentPitchDegrees.toFixed(2)+' grados.');}const flightRig={actor,visualRoot,importedRoots:roots,hierarchyNodes:rigNodes,meshes,geometryIsolation:gullGeometryIsolation,generatedIdentityIndices:gullGeneratedIndices,skinningMode:useCpuSkinning?'cpu':'gpu',skinnedMeshCount:gullSkinningMeshes.length,skeletonCount:gullSkeletons.length,firstFlightMesh:meshes.find(mesh=>mesh&&mesh.getTotalVertices&&mesh.getTotalVertices()>0)||null,bodyAxis,alignment:{source:'native-Fly-midpoint',pitchResidualDegrees:alignmentPitchDegrees,forwardDot:alignmentDot},leftWing:{node:leftWing},rightWing:{node:rightWing},tail:{node:tail},head:{node:head},neck:{node:neck},leftHindUpLeg:{node:leftHindUpLeg},rightHindUpLeg:{node:rightHindUpLeg},leftHindLeg:{node:leftHindLeg},rightHindLeg:{node:rightHindLeg},animationGroup:nativeFlightClip};"
     if html.count(gull_rig_marker) != 1:
         raise SystemExit("No se encontró el punto único para validar los pivotes anatómicos de gaviota.")
     html = html.replace(gull_rig_marker, gull_rig_replacement, 1)
@@ -2365,8 +2365,8 @@ function setLoadingProgress(value,label){
         raise SystemExit("El cargador debe rechazar cualquier grupo de gaviotas incompleto.")
     # Normalize gulls by the largest 3D model extent so rotated GLB axes cannot inflate the flock.
     # The target wingspan is biological in-world scale, independent of the source model's up-axis.
-    gull_scale_marker = "const bounds=boundsForMeshes(meshes),height=Math.max(.001,bounds.height),scale=1.65/height;actor.scaling.setAll(scale);actor.position=v(-36,10+i%3*1.4-bounds.min.y*scale,-18);"
-    gull_scale_replacement = "nativeFlightClip.stop();nativeFlightClip.goToFrame(nativeFlightClip.from);let flightEnvelope=null;const sampleCount=9,from=Number(nativeFlightClip.from)||0,to=Number(nativeFlightClip.to)||from;for(let sample=0;sample<sampleCount;sample++){nativeFlightClip.goToFrame(from+(to-from)*(sample/(sampleCount-1)));scene.incrementRenderId();gullSkeletons.forEach(skeleton=>{try{skeleton.prepare(true);}catch(_){}});rigNodes.forEach(node=>{try{node.computeWorldMatrix(true);}catch(_){}});const poseBounds=boundsForMeshes(meshes);if(!flightEnvelope)flightEnvelope={min:poseBounds.min.clone(),max:poseBounds.max.clone()};else{flightEnvelope.min.x=Math.min(flightEnvelope.min.x,poseBounds.min.x);flightEnvelope.min.y=Math.min(flightEnvelope.min.y,poseBounds.min.y);flightEnvelope.min.z=Math.min(flightEnvelope.min.z,poseBounds.min.z);flightEnvelope.max.x=Math.max(flightEnvelope.max.x,poseBounds.max.x);flightEnvelope.max.y=Math.max(flightEnvelope.max.y,poseBounds.max.y);flightEnvelope.max.z=Math.max(flightEnvelope.max.z,poseBounds.max.z);}}const envelopeWidth=flightEnvelope.max.x-flightEnvelope.min.x,envelopeHeight=flightEnvelope.max.y-flightEnvelope.min.y,envelopeDepth=flightEnvelope.max.z-flightEnvelope.min.z,sourceMaxExtent=Math.max(envelopeWidth,envelopeHeight,envelopeDepth);if(!Number.isFinite(sourceMaxExtent)||sourceMaxExtent<.10)throw new Error('Envolvente Fly de gaviota inválida: '+JSON.stringify({index:i,sourceMaxExtent,envelopeWidth,envelopeHeight,envelopeDepth}));const targetGullMaxExtentMeters=.55,scale=targetGullMaxExtentMeters/sourceMaxExtent;if(!Number.isFinite(scale)||scale<=0||scale>12)throw new Error('Factor de escala de gaviota fuera de rango: '+JSON.stringify({index:i,scale,sourceMaxExtent}));const sourceCenter=new B.Vector3((flightEnvelope.min.x+flightEnvelope.max.x)*.5,(flightEnvelope.min.y+flightEnvelope.max.y)*.5,(flightEnvelope.min.z+flightEnvelope.max.z)*.5);visualRoot.position.copyFrom(sourceCenter.scale(-1));actor.scaling.setAll(scale);actor.computeWorldMatrix(true);visualRoot.computeWorldMatrix(true);rigNodes.forEach(node=>{try{node.computeWorldMatrix(true);}catch(_){}});gullSkeletons.forEach(skeleton=>{try{skeleton.prepare(true);}catch(_){}});const fittedBounds=boundsForMeshes(meshes),fittedWidth=fittedBounds.max.x-fittedBounds.min.x,fittedHeight=fittedBounds.max.y-fittedBounds.min.y,fittedDepth=fittedBounds.max.z-fittedBounds.min.z,fittedMaxExtent=Math.max(fittedWidth,fittedHeight,fittedDepth);if(!Number.isFinite(fittedMaxExtent)||fittedMaxExtent<.53||fittedMaxExtent>.57)throw new Error('La gaviota '+(i+1)+'/5 no respeta su límite geométrico individual de 0,55 m: '+JSON.stringify({fittedMaxExtent,fittedWidth,fittedHeight,fittedDepth}));const geometryBoundsLocal={min:{x:flightEnvelope.min.x-sourceCenter.x,y:flightEnvelope.min.y-sourceCenter.y,z:flightEnvelope.min.z-sourceCenter.z},max:{x:flightEnvelope.max.x-sourceCenter.x,y:flightEnvelope.max.y-sourceCenter.y,z:flightEnvelope.max.z-sourceCenter.z},dimensions:{width:envelopeWidth*scale,height:envelopeHeight*scale,depth:envelopeDepth*scale},source:'nine-frame-Fly-animation-envelope',sampleCount:9,scale};actor.geometryBoundsLocal=geometryBoundsLocal;const geometryEntry={id:actor.name,index:i,dimensions:geometryBoundsLocal.dimensions,scale,sampleCount:9,source:geometryBoundsLocal.source};gullGeometryBounds.push(geometryEntry);window.__ELSN_GULL_GEOMETRY_BOUNDS__=gullGeometryBounds;const alt=10+i%3*1.45;actor.position=v(Math.cos(i*1.25)*(18+i*2.5)-36,alt,Math.sin(i*1.25)*(18+i*2.5)-18);actor.metadata=Object.assign({},actor.metadata||{},{biologicalScale:{source:{width:envelopeWidth,height:envelopeHeight,depth:envelopeDepth},rendered:{width:fittedWidth,height:fittedHeight,depth:fittedDepth},maximumExtentMeters:fittedMaxExtent},geometryBounds:geometryEntry});nativeFlightClip.goToFrame(from);nativeFlightClip.start(true,1,nativeFlightClip.from,nativeFlightClip.to);nativeFlightClip.speedRatio=.95+Math.random()*.12;"
+    gull_scale_marker = "const bounds=boundsForMeshes(meshes),height=Math.max(.001,bounds.height),scale=1.65/height;actor.scaling.setAll(scale);actor.position=v(initialGullFocus.x+Math.cos(i*1.25)*3,10+i%3*1.4-bounds.min.y*scale,initialGullFocus.z+Math.sin(i*1.25)*3);"
+    gull_scale_replacement = "nativeFlightClip.stop();nativeFlightClip.goToFrame(nativeFlightClip.from);let flightEnvelope=null;const sampleCount=9,from=Number(nativeFlightClip.from)||0,to=Number(nativeFlightClip.to)||from;for(let sample=0;sample<sampleCount;sample++){nativeFlightClip.goToFrame(from+(to-from)*(sample/(sampleCount-1)));scene.incrementRenderId();gullSkeletons.forEach(skeleton=>{try{skeleton.prepare(true);}catch(_){}});rigNodes.forEach(node=>{try{node.computeWorldMatrix(true);}catch(_){}});const poseBounds=boundsForMeshes(meshes);if(!flightEnvelope)flightEnvelope={min:poseBounds.min.clone(),max:poseBounds.max.clone()};else{flightEnvelope.min.x=Math.min(flightEnvelope.min.x,poseBounds.min.x);flightEnvelope.min.y=Math.min(flightEnvelope.min.y,poseBounds.min.y);flightEnvelope.min.z=Math.min(flightEnvelope.min.z,poseBounds.min.z);flightEnvelope.max.x=Math.max(flightEnvelope.max.x,poseBounds.max.x);flightEnvelope.max.y=Math.max(flightEnvelope.max.y,poseBounds.max.y);flightEnvelope.max.z=Math.max(flightEnvelope.max.z,poseBounds.max.z);}}const envelopeWidth=flightEnvelope.max.x-flightEnvelope.min.x,envelopeHeight=flightEnvelope.max.y-flightEnvelope.min.y,envelopeDepth=flightEnvelope.max.z-flightEnvelope.min.z,sourceMaxExtent=Math.max(envelopeWidth,envelopeHeight,envelopeDepth);if(!Number.isFinite(sourceMaxExtent)||sourceMaxExtent<.10)throw new Error('Envolvente Fly de gaviota inválida: '+JSON.stringify({index:i,sourceMaxExtent,envelopeWidth,envelopeHeight,envelopeDepth}));const targetGullMaxExtentMeters=.55,scale=targetGullMaxExtentMeters/sourceMaxExtent;if(!Number.isFinite(scale)||scale<=0||scale>12)throw new Error('Factor de escala de gaviota fuera de rango: '+JSON.stringify({index:i,scale,sourceMaxExtent}));const sourceCenter=new B.Vector3((flightEnvelope.min.x+flightEnvelope.max.x)*.5,(flightEnvelope.min.y+flightEnvelope.max.y)*.5,(flightEnvelope.min.z+flightEnvelope.max.z)*.5);visualRoot.position.copyFrom(sourceCenter.scale(-1));actor.scaling.setAll(scale);actor.computeWorldMatrix(true);visualRoot.computeWorldMatrix(true);rigNodes.forEach(node=>{try{node.computeWorldMatrix(true);}catch(_){}});gullSkeletons.forEach(skeleton=>{try{skeleton.prepare(true);}catch(_){}});const fittedBounds=boundsForMeshes(meshes),fittedWidth=fittedBounds.max.x-fittedBounds.min.x,fittedHeight=fittedBounds.max.y-fittedBounds.min.y,fittedDepth=fittedBounds.max.z-fittedBounds.min.z,fittedMaxExtent=Math.max(fittedWidth,fittedHeight,fittedDepth);if(!Number.isFinite(fittedMaxExtent)||fittedMaxExtent<.53||fittedMaxExtent>.57)throw new Error('La gaviota '+(i+1)+'/5 no respeta su límite geométrico individual de 0,55 m: '+JSON.stringify({fittedMaxExtent,fittedWidth,fittedHeight,fittedDepth}));const geometryBoundsLocal={min:{x:flightEnvelope.min.x-sourceCenter.x,y:flightEnvelope.min.y-sourceCenter.y,z:flightEnvelope.min.z-sourceCenter.z},max:{x:flightEnvelope.max.x-sourceCenter.x,y:flightEnvelope.max.y-sourceCenter.y,z:flightEnvelope.max.z-sourceCenter.z},dimensions:{width:envelopeWidth*scale,height:envelopeHeight*scale,depth:envelopeDepth*scale},source:'nine-frame-Fly-animation-envelope',sampleCount:9,scale};actor.geometryBoundsLocal=geometryBoundsLocal;const geometryEntry={id:actor.name,index:i,dimensions:geometryBoundsLocal.dimensions,scale,sampleCount:9,source:geometryBoundsLocal.source};gullGeometryBounds.push(geometryEntry);window.__ELSN_GULL_GEOMETRY_BOUNDS__=gullGeometryBounds;const alt=10+i%3*1.45;actor.position=v(initialGullFocus.x+Math.cos(i*1.25)*(18+i*2.5),alt,initialGullFocus.z+Math.sin(i*1.25)*(18+i*2.5));actor.metadata=Object.assign({},actor.metadata||{},{biologicalScale:{source:{width:envelopeWidth,height:envelopeHeight,depth:envelopeDepth},rendered:{width:fittedWidth,height:fittedHeight,depth:fittedDepth},maximumExtentMeters:fittedMaxExtent},geometryBounds:geometryEntry});nativeFlightClip.goToFrame(from);nativeFlightClip.start(true,1,nativeFlightClip.from,nativeFlightClip.to);nativeFlightClip.speedRatio=.95+Math.random()*.12;"
 
     # Preserve the Polyfork model's native single material and colours.
     # Remove only the legacy subdued tint block; retain bounds, transforms and flight setup.
@@ -2393,8 +2393,8 @@ function setLoadingProgress(value,label){
         raise SystemExit("No se encontró la única escala geométrica de las cinco gaviotas.")
     html = html.replace(gull_scale_marker, gull_scale_replacement, 1)
 
-    gull_wing_push_marker = "realBirds.push({root:actor,real:true,groups,animation:fly,phase:i*1.25,radius:18+i*2.5,alt:10+i%3*1.45,speed:.18+i*.014});"
-    gull_wing_push_replacement = "realBirds.push({root:actor,real:true,groups,flightRig,animation:nativeFlightClip,phase:i*1.25,radius:18+i*2.5,alt:10+i%3*1.45,speed:.18+i*.014,flightClockOrigin:null,flightDistanceMeters:0,flightStallSeconds:0,flightVisualStallSeconds:0,flightCenterX:-36,flightCenterZ:-18});"
+    gull_wing_push_marker = "realBirds.push({root:actor,real:true,groups,animation:fly,phase:i*1.25,radius:18+i*2.5,alt:10+i%3*1.45,speed:.18+i*.014,centerX:initialGullFocus.x,centerZ:initialGullFocus.z});"
+    gull_wing_push_replacement = "realBirds.push({root:actor,real:true,groups,flightRig,animation:nativeFlightClip,phase:i*1.25,radius:18+i*2.5,alt:10+i%3*1.45,speed:.18+i*.014,flightClockOrigin:null,flightDistanceMeters:0,flightStallSeconds:0,flightVisualStallSeconds:0,flightCenterX:initialGullFocus.x,flightCenterZ:initialGullFocus.z});"
     if html.count(gull_wing_push_marker) != 1:
         raise SystemExit("No se encontró el registro único de las articulaciones de gaviota.")
     html = html.replace(gull_wing_push_marker, gull_wing_push_replacement, 1)
@@ -3276,32 +3276,49 @@ function updateWildlife(dt){
  window.__ELSN_STARTUP_RESOURCE_GATE__={ready:startupResourceFailures.length===0,checkedAt:new Date().toISOString(),resources:startupResourceSnapshot,failures:startupResourceFailures,coastalReferenceMode:!!coastalReferenceMode,startupTimeline:getStartupTimelineSnapshot()};
  if(startupResourceFailures.length)throw new Error('RECURSO OBLIGATORIO: barrera inicial de recursos · '+startupResourceFailures.join(' · '));
  recordStartupTask('Barrera inicial de recursos',performance.now(),performance.now(),'ready',startupResourceSnapshot);
- // El octree dinámico se construye cuando el jugador ya está jugando y hay margen real de fotogramas.
+ // El índice espacial no puede depender de que el juego ya vaya rápido:
+ // precisamente ayuda a reducir el coste de selección de escena en dispositivos lentos.
+ // Su clasificación se divide en fragmentos y el navegador recibe un plazo máximo
+ // para iniciarla incluso cuando no hay ventanas ociosas largas.
  window.__ELSN_SPATIAL_INDEX_BACKGROUND__=window.__ELSN_SPATIAL_INDEX_BACKGROUND__||{state:spatialResult.ready?'ready':'queued-after-entry',startedAt:null,finishedAt:null,error:null};
  const scheduleSpatialIndex=()=>{
   const state=window.__ELSN_SPATIAL_INDEX_BACKGROUND__;
   if(!state||state.state!=='queued-after-entry')return;
-  if(!gameStarted||document.hidden){setTimeout(scheduleSpatialIndex,2500);return;}
+  if(!gameStarted||document.hidden){setTimeout(scheduleSpatialIndex,1800);return;}
   const samples=Array.from(fpsFrameSamples.subarray(0,fpsFrameSampleCount)).filter(value=>Number.isFinite(value)&&value>0);
-  const averageFps=samples.length?samples.length*1000/samples.reduce((sum,value)=>sum+value,0):0;
+  const averageFps=samples.length?samples.length*1000/samples.reduce((sum,value)=>sum+value,0):null;
   const sorted=samples.slice().sort((a,b)=>a-b);
-  const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*.95))]:Infinity;
-  const diagnosticOverride=new URLSearchParams(location.search).get('playertest')==='1';
-  if(!diagnosticOverride&&(samples.length<30||averageFps<50||p95>24)){state.lastDeferredAt=new Date().toISOString();setTimeout(scheduleSpatialIndex,3000);return;}
-  const run=async()=>{
-   if(state.state!=='queued-after-entry'||!gameStarted||document.hidden){setTimeout(scheduleSpatialIndex,2000);return;}
+  const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*.95))]:null;
+  const elapsedSinceEntry=performance.now()-Number(startupTimeline.gameStartedAt||performance.now());
+  state.readiness={sampleCount:samples.length,averageFps:averageFps===null?null:Number(averageFps.toFixed(1)),p95Ms:p95===null?null:Number(p95.toFixed(2)),elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),policy:'minimum-samples-plus-idle-timeout; never gated by achieved FPS'};
+  if(samples.length<30||elapsedSinceEntry<8000){state.lastDeferredAt=new Date().toISOString();setTimeout(scheduleSpatialIndex,1200);return;}
+  const run=async deadline=>{
+   if(state.state!=='queued-after-entry')return;
+   if(!gameStarted||document.hidden){setTimeout(scheduleSpatialIndex,1800);return;}
+   if(deadline&&!deadline.didTimeout&&typeof deadline.timeRemaining==='function'&&deadline.timeRemaining()<4){setTimeout(scheduleSpatialIndex,900);return;}
    state.state='building';state.startedAt=new Date().toISOString();
    try{
     const built=await buildSpatialSelectionOctree();
     if(!built||!spatialSelectionStats.enabled||spatialOctreeExclusionComplete!==true||spatialSelectionStats.dynamicOctreeExclusionComplete!==true||!spatialSelectionStats.dynamicFilterEnabled)throw new Error('El octree no superó la validación dinámica.');
     state.state='ready';state.finishedAt=new Date().toISOString();
     state.metrics={meshCount:scene.meshes.length,dynamicMeshCount:spatialSelectionStats.dynamicMeshCount,staticIndexedMeshCount:spatialSelectionStats.staticIndexedMeshCount,buildMs:spatialSelectionStats.buildMs};
-   }catch(error){state.state='failed';state.error=String(error&&error.message||error);console.warn('El índice espacial se aplazó sin bloquear la partida:',error);}
+   }catch(error){state.state='failed';state.error=String(error&&error.message||error);state.finishedAt=new Date().toISOString();console.warn('El índice espacial no se pudo activar:',error);}
   };
-  if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(run,{timeout:15000});
-  else setTimeout(run,1500);
+  let idleDispatchStarted=false,idleFallbackTimer=0;
+  const dispatchRun=deadline=>{
+   if(idleDispatchStarted)return;
+   idleDispatchStarted=true;
+   if(idleFallbackTimer)clearTimeout(idleFallbackTimer);
+   run(deadline||{didTimeout:true,timeRemaining:()=>0});
+  };
+  if(typeof window.requestIdleCallback==='function'){
+   window.requestIdleCallback(dispatchRun,{timeout:8000});
+   // Some mobile/headless browsers expose requestIdleCallback but starve it.
+   // Keep a hard one-shot timer so the spatial index cannot remain queued forever.
+   idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000);
+  }else setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),900);
  };
- setTimeout(scheduleSpatialIndex,2000);
+ setTimeout(scheduleSpatialIndex,700);
 """
     if "id:'initial-coast'" not in startup_gate_code or "id:'initial-view'" not in startup_gate_code or "coastalLoadMode:'lazy-per-island'" not in startup_gate_code:
         raise SystemExit("La barrera inicial debe comprobar la costa/vista activa y dejar las demás costas bajo demanda.")
@@ -3408,9 +3425,9 @@ function updateWildlife(dt){
         raise SystemExit("No se encontró la única barrera global de disponibilidad de escena para sustituirla por la comprobación de vista inicial.")
     html = html.replace(initial_view_marker, initial_view_replacement, 1)
 
-    # On touch devices, upgrade procedural NPC bodies to their full GLBs only after
-    # the first 30 seconds, stable frame pacing, and the other expensive background jobs.
-    # This prevents NPC imports from competing with fauna, the spatial index or gameplay.
+    # On touch devices, keep the full NPC GLB upgrade out of the fauna import window.
+    # The complete fauna roster gets first access to the post-entry loading budget;
+    # NPC models begin only after fauna reaches a terminal state and spatial work settles.
     optional_npc_scheduler_marker = "function beginSaga(){"
     optional_npc_scheduler_code = r"""function scheduleOptionalNpcModels(){
   const state=window.__ELSN_OPTIONAL_NPC_MODELS__||null;
@@ -3425,14 +3442,15 @@ function updateWildlife(dt){
    const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*.95))]:Infinity;
    const spatial=window.__ELSN_SPATIAL_INDEX_BACKGROUND__||null;
    const spatialState=spatial&&spatial.state||'unavailable';
-   const faunaState=window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'queued-after-entry';
    const spatialReady=['ready','failed','already-ready'].includes(spatialState);
+   const faunaState=window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'queued-after-entry';
    const faunaReady=['ready-after-entry','optional-failed'].includes(faunaState);
-   const frameBudgetReady=samples.length>=30&&averageFps>=52&&p95<=24;
-   if(elapsedSinceEntry<30000||(!faunaReady&&elapsedSinceEntry<55000)){
+   // One bounded queue: fauna is loaded first, then NPC GLBs. The fauna scheduler
+   // never waits for NPCs, so this one-way barrier cannot form a dependency cycle.
+   if(elapsedSinceEntry<10000||!faunaReady||(!spatialReady&&elapsedSinceEntry<24000)){
     state.lastDeferredAt=new Date().toISOString();
-    state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,faunaState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),policy:'30s grace; serialize behind fauna until 55s maximum; no FPS or spatial-index dependency'};
-    setTimeout(poll,3000);
+    state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,faunaState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),policy:'10s grace; fauna-first serialized GLB queue; wait for spatial index or 24s maximum; no FPS dependency'};
+    setTimeout(poll,1600);
     return;
    }
    const run=()=>{
@@ -3458,7 +3476,8 @@ function updateWildlife(dt){
      roster.deferred=false;roster.state='ready-after-entry';
      state.state='ready-after-entry';state.finishedAt=new Date().toISOString();
      if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='ready-after-entry';
-     recordStartupTask('Mejora GLB de guardianes y aldeanos',npcLoadStarted,performance.now(),'ready-after-entry',roster);
+     recordStartupTask('Mejora GLB inicial de NPC cercanos',npcLoadStarted,performance.now(),'ready-after-entry',roster);
+     if(typeof scheduleNearbyNpcVisualUpgrades==='function')scheduleNearbyNpcVisualUpgrades();
     }).catch(error=>{
      const message=String(error&&error.message||error);
      const roster=window.__elSinNombreStartupNpcRoster||{};
@@ -3469,8 +3488,18 @@ function updateWildlife(dt){
      console.warn('Los NPC mantienen sus cuerpos procedurales; falló la mejora GLB diferida:',error);
     });
    };
-   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(run,{timeout:10000});
-   else setTimeout(run,1200);
+   let idleDispatchStarted=false,idleFallbackTimer=0;
+   const dispatchRun=()=>{
+    if(idleDispatchStarted)return;
+    idleDispatchStarted=true;
+    if(idleFallbackTimer)clearTimeout(idleFallbackTimer);
+    run();
+   };
+   if(typeof window.requestIdleCallback==='function'){
+    window.requestIdleCallback(dispatchRun,{timeout:10000});
+    // A real timer backs up idle callbacks that are present but never delivered.
+    idleFallbackTimer=setTimeout(dispatchRun,11000);
+   }else setTimeout(dispatchRun,1200);
   };
   setTimeout(poll,2500);
 }
@@ -4329,29 +4358,45 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   }
   if(loaded!==wildlifeSpawnSpecs.length)throw new Error('RECURSO OBLIGATORIO: fauna incompleta '+loaded+'/'+wildlifeSpawnSpecs.length+'.');
   recordStartupTask('Fauna GLB · cola completa',wildlifeLoadStarted,performance.now(),'complete',{loaded,requested:wildlifeSpawnSpecs.length});"""
-    wildlife_batch_replacement = """  const kinds=[...new Set(wildlifeSpawnSpecs.map(spec=>spec.kind))];
+    wildlife_batch_replacement = """  const spawnPreparation=prepareWildlifeSpawnSpecsNearPlayer();
+  const trace=window.__ELSN_WILDLIFE_STARTUP_TRACE__||{state:'spawn-points-ready'};
+  trace.state='loading-models';trace.startedAt=new Date().toISOString();
+  trace.species=[];trace.downloadedBytes=0;trace.loaded=0;
+  window.__ELSN_WILDLIFE_STARTUP_TRACE__=trace;
+  if(wildlifeSpawnSpecs.length!==3||!['deer','stag','wolf'].every(kind=>wildlifeSpawnSpecs.some(spec=>spec.kind===kind)))throw new Error('La preparación no conservó las tres especies terrestres; se esperaban ciervo, venado y lobo: '+JSON.stringify(spawnPreparation));
+  const kinds=[...new Set(wildlifeSpawnSpecs.map(spec=>spec.kind))];
   let loaded=0,completedSpecs=0;
   const instantiateKind=async kind=>{
+   const kindTrace={kind,state:'downloading',requested:wildlifeSpawnSpecs.filter(spec=>spec.kind===kind).length};
+   trace.species.push(kindTrace);
    const blob=await downloadWildlifeBlob(kind);
    wildlifeBlobs.set(kind,blob);
    startupWildlifeCompressedBytes+=blob.size;
+   trace.downloadedBytes=startupWildlifeCompressedBytes;
+   kindTrace.state='importing';kindTrace.bytes=blob.size;
    const specs=wildlifeSpawnSpecs.map((spec,sourceIndex)=>({spec,sourceIndex})).filter(item=>item.spec.kind===kind);
    for(const item of specs){
     const spec=item.spec,modelStarted=performance.now(),animal=await instantiateWildlifeAnimal(spec.kind,spec.x,spec.z,spec.size,item.sourceIndex,spec.homeIslandIndex);
     if(!animal)throw new Error('RECURSO OBLIGATORIO: no se pudo montar '+spec.kind+' en la isla '+spec.homeIslandIndex+'.');\n   wildlifeReadinessRecords.push({kind:spec.kind,state:'ready',island:spec.homeIslandIndex,meshes:animal.meshCount,skinnedVertices:animal.skinnedVertexCount,skinningMode:animal.skinningMode||'unknown',skinRoots:animal.skinRoots||[],bones:animal.skeletonBoneCount,textures:animal.textureReadiness.count,textureWaitMs:animal.textureReadiness.waitedMs});
-    ambientFauna.push(animal);loaded++;completedSpecs++;
+    ambientFauna.push(animal);loaded++;completedSpecs++;trace.loaded=loaded;
+    kindTrace.state='ready';kindTrace.meshes=animal.meshCount;kindTrace.skinnedVertices=animal.skinnedVertexCount;kindTrace.bones=animal.skeletonBoneCount;kindTrace.textures=animal.textureReadiness.count;
     recordStartupTask('Fauna GLB '+spec.kind+' #'+item.sourceIndex,modelStarted,performance.now(),'ready',{island:spec.homeIslandIndex});
     if(completedSpecs<wildlifeSpawnSpecs.length)await yieldStartupFrame();
    }
    // All actors for this species now own their scene resources; drop the compressed source Blob.
    wildlifeBlobs.delete(kind);
   };
-  // Keep the entire terrestrial fauna pipeline sequential in Quality and Performance:
-  // one species download, one rig import, one frame yield, then the next species.
-  // Quality retains the same GLB meshes, skeletons, textures, animation clips and shadows.
-  for(const kind of kinds)await instantiateKind(kind);
-  if(loaded!==wildlifeSpawnSpecs.length)throw new Error('RECURSO OBLIGATORIO: fauna incompleta '+loaded+'/'+wildlifeSpawnSpecs.length+'.');
-  recordStartupTask('Fauna GLB · cola completa',wildlifeLoadStarted,performance.now(),'complete',{loaded,requested:wildlifeSpawnSpecs.length,compressedBytes:startupWildlifeCompressedBytes});"""
+  try{
+   // Keep the complete animal pipeline sequential: one species download, one rig import,
+   // one safe spawn, then the next species. This bounds peak compressed-GLB memory on mobile.
+   for(const kind of kinds)await instantiateKind(kind);
+   if(loaded!==wildlifeSpawnSpecs.length)throw new Error('RECURSO OBLIGATORIO: fauna incompleta '+loaded+'/'+wildlifeSpawnSpecs.length+'.');
+   trace.state='ready';trace.finishedAt=new Date().toISOString();trace.loaded=loaded;
+   recordStartupTask('Fauna GLB · cola completa',wildlifeLoadStarted,performance.now(),'complete',{loaded,requested:wildlifeSpawnSpecs.length,compressedBytes:startupWildlifeCompressedBytes,islandIndex:spawnPreparation.islandIndex});
+  }catch(error){
+   trace.state='failed';trace.finishedAt=new Date().toISOString();trace.error=String(error&&error.message||error).slice(0,240);
+   throw error;
+  }"""
     if html.count(wildlife_batch_marker) != 1:
         raise SystemExit("No se encontró la cola única de descarga/importación de fauna.")
     html = html.replace(wildlife_batch_marker, wildlife_batch_replacement, 1)
@@ -4379,7 +4424,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     const readyWarriors=requiredWarriors.filter(p=>p.realHuman&&p.realHuman.role==='knight').length;
     const readyCivilians=requiredCivilians.filter(p=>p.realHuman&&p.realHuman.role==='civilian').length;
     window.__elSinNombreStartupNpcRoster={requiredWarriors:requiredWarriors.length,readyWarriors,requiredCivilians:requiredCivilians.length,readyCivilians,lowMemoryNpcBudget,ready:false,deferred:true,state:'queued-after-entry'};
-    window.__ELSN_OPTIONAL_NPC_MODELS__={state:'queued-after-entry',requestedWarriors:requiredWarriors.length,requestedCivilians:requiredCivilians.length,queuedAt:new Date().toISOString(),deferredUntil:'stable FPS, fauna and spatial-index work complete'};
+    window.__ELSN_OPTIONAL_NPC_MODELS__={state:'queued-after-entry',requestedWarriors:requiredWarriors.length,requestedCivilians:requiredCivilians.length,queuedAt:new Date().toISOString(),deferredUntil:'fauna and spatial-index work complete; no FPS gate'};
     if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='queued-after-entry';
    }else await Promise.all([playerHumanLoadPromise,npcStartupPromise]);"""
     if html.count(npc_parallel_wait_marker) != 1:
@@ -6415,8 +6460,15 @@ function getFrameMaintenanceTimingSnapshot(){
     const gustPhase=flightElapsed*.19+phase*1.4;
     const angle=phase+flightElapsed*baseAngularSpeed+.08*Math.sin(flightElapsed*.47+phase*.37)+.025*Math.sin(gustPhase);
     const angularRate=baseAngularSpeed+.08*.47*Math.cos(flightElapsed*.47+phase*.37)+.025*.19*Math.cos(gustPhase);
-    const homeCenterX=Number.isFinite(Number(b.flightCenterX))?Number(b.flightCenterX):-36;
-    const homeCenterZ=Number.isFinite(Number(b.flightCenterZ))?Number(b.flightCenterZ):-18;
+    const gullFocus=onShip?ship.position:player.root.position;
+    const targetCenterX=Number.isFinite(gullFocus?.x)?gullFocus.x:0;
+    const targetCenterZ=Number.isFinite(gullFocus?.z)?gullFocus.z:0;
+    const previousCenterX=Number.isFinite(Number(b.flightCenterX))?Number(b.flightCenterX):targetCenterX;
+    const previousCenterZ=Number.isFinite(Number(b.flightCenterZ))?Number(b.flightCenterZ):targetCenterZ;
+    const anchorBlend=b.capturePinned===true?0:Math.min(1,Math.max(0,frameDelta)*2.8);
+    const homeCenterX=previousCenterX+(targetCenterX-previousCenterX)*anchorBlend;
+    const homeCenterZ=previousCenterZ+(targetCenterZ-previousCenterZ)*anchorBlend;
+    b.flightCenterX=homeCenterX;b.flightCenterZ=homeCenterZ;
     const centerX=homeCenterX+8*Math.sin(flightElapsed*.035+phase*.8);
     const centerZ=homeCenterZ+6*Math.sin(flightElapsed*.027+phase*1.3);
     const major=Math.max(18,radius),minor=Math.max(12,major*.68),angle2=angle*2+phase*.19,angleY1=angle*2+phase,angleY2=angle*.43+phase*.3,angleY3=angle*3.1+phase*.2,angleZ2=angle*2+phase*.17;

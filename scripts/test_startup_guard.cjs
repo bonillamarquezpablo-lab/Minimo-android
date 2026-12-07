@@ -99,7 +99,11 @@ for(const marker of [
 
 assert.match(html,/throw new Error\('RECURSO OBLIGATORIO: Vikingo protagonista/);
 assert.match(html,/const warriorPartsToLoad=humanEnemyParts\.filter\(p=>\/\^VillageGuard0_\//);
-assert.match(html,/const civilianPartsToLoad=humanCivilianParts\.slice\(0,lowMemoryNpcBudget\?1:2\)/);
+assert.match(html,/function getInitialNpcVisualBudget\(\)/);
+assert.match(html,/const initialNpcBudget=getInitialNpcVisualBudget\(\)/);
+assert.match(html,/const civilianPartsToLoad=humanCivilianParts\.slice\(0,initialNpcBudget\)/);
+assert.match(html,/function scheduleNearbyNpcVisualUpgrades\(delayMs=0\)/);
+assert.match(html,/window\.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot/);
 assert.match(html,/if\(!requiredReady\)throw new Error\('NPC obligatorios de la isla inicial incompletos/);
 assert.match(html,/if\(startupAssetsReady\|\|gameStarted\)throw new Error\('No se permiten importaciones GLB después de entrar en la partida\.'/);
 assert.match(html,/estimatedWorkingSetBytes/);
@@ -123,9 +127,9 @@ const readyFlag=html.indexOf('startupAssetsReady=true;');
 const deferredFaunaSchedule=html.indexOf('scheduleOptionalFauna',readyFlag);
 assert.ok(readyFlag>=0&&deferredFaunaSchedule>readyFlag&&
   html.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
-  html.includes("if(elapsedSinceEntry<30000){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
+  html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000))")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
   html.includes("window.requestIdleCallback")&&!builder.includes("fauna_schedule_replacement ="),
-  'La fauna debe quedar fuera del arranque y usar un scheduler post-entry condicionado por estabilidad de FPS e inactividad del navegador.');
+  'La fauna debe quedar fuera del arranque y usar un scheduler post-entry acotado, sin bloqueo por umbrales de FPS.');
 
  
 // 0.6.368: test build-time transformations because the generated HUD/scheduler are injected by build_site.py.
@@ -133,9 +137,15 @@ assert.ok(builder.includes('progress_replacement = progress_replacement.replace(
   builder.includes("if(document.body.classList.contains('game-running')){") &&
   builder.includes("const panel=document.getElementById('elsnStartupProgressPanel');if(panel)panel.remove();"),
   'Late loader progress must be ignored after the game starts instead of recreating the startup HUD.');
-assert.ok(builder.includes("startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();") &&
-  builder.includes("window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}startupTaskCurrent='inicio de la partida';"),
-  'The startup HUD must be removed synchronously when gameplay begins.');
+const handoffStart=builder.indexOf('startup_handoff_replacement = "');
+const handoffEnd=builder.indexOf('";',handoffStart);
+const handoff=handoffStart>=0&&handoffEnd>handoffStart?builder.slice(handoffStart,handoffEnd):'';
+assert.ok(handoff.includes("startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();") &&
+  handoff.includes("window.__ELSN_STARTUP_PROGRESS_TIMER__=null;") &&
+  handoff.includes("scheduleNearbyNpcVisualUpgrades(1200);") &&
+  handoff.includes("scheduleOptionalNpcModels();") &&
+  handoff.includes("startupTaskCurrent='inicio de la partida';"),
+  'The gameplay handoff must synchronously retire the startup HUD and start both deferred NPC visual/model queues.');
 assert.ok(builder.includes("body.game-running #elsnStartupProgressPanel{display:none!important;visibility:hidden!important;opacity:0!important}"),
   'The startup HUD must remain hidden throughout gameplay.');
 const gateStart=builder.indexOf('startup_gate_code = """');
@@ -172,8 +182,9 @@ assert.ok(builder.includes('audio_gate_start = " startupAudioPreload.then(result
   !builder.includes("audio_wait_start = ("),
   'La precarga de efectos y música debe permanecer observable en segundo plano y no bloquear la barrera inicial.');
 assert.ok(html.includes("function loadWildlifeModels()")&&html.includes("function loadRiggedCoastalGulls()")&&
-  html.includes("ready-after-entry")&&html.includes("if(elapsedSinceEntry<30000){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52"),
-  'La fauna completa se conserva, pero comienza tras el primer periodo de juego estable.');
+  html.includes("ready-after-entry")&&html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
+  !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved"),
+  'La fauna completa se conserva, comienza tras un margen acotado y se coloca cerca de la isla activa.');
 assert.match(html,/No se pudo identificar un roster obligatorio de guardianes y aldeanos/);
 assert.doesNotMatch(html,/cached=await readVikingFromBrowser\(\)/,'El GLB oficial del protagonista no debe duplicarse en IndexedDB.');
 assert.match(html,/async function saveCivilianHumanCache\(blob\)[\s\S]*?caches\.open\(VIKING_WEB_CACHE\)/,'El GLB civil debe usar Cache API y no duplicarse en IndexedDB.');
@@ -186,19 +197,22 @@ assert.doesNotMatch(html,/function startDeferredWorldModels\(\)/,'No debe existi
 assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromise\]\)/);
 
 // Keep the constrained-device budgets and Quality grass behavior.
-assert.match(html,/const lowMemoryNpcBudget=!!\(isUltraLowEndMobile\|\|isGalaxyA12LowEndMobile\|\|isGalaxyA12NachoPerformance\)/);
+assert.match(html,/function getInitialNpcVisualBudget\(\)/);
+assert.match(html,/return isTouchDevice\|\|lowMemory\?1:3/);
+assert.match(html,/const civilianPartsToLoad=humanCivilianParts\.slice\(0,initialNpcBudget\)/);
 assert.match(html,/await createRealGrass\(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ\)/);
 assert.ok(builder.includes("await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ)") &&
   builder.includes("grassCoverageIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length") &&
   builder.includes("grassDebugIslandStats.some(stat=>Number(stat.islandIndex)===grassStreamActiveIslandIndex&&Number(stat.placed)>0)") &&
   builder.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)") &&
   builder.includes("streamActiveIslandGrass(currentIsland,focus.x,focus.z)") &&
-  html.includes("if(elapsedSinceEntry<30000){") && !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52"),
-  'El paquete debe preparar hierba local de calidad y mantener cobertura progresiva para las 13 islas antes y durante la partida.');
+  html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){") && !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
+  !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved"),
+  'El paquete debe preparar hierba local de calidad, mantener cobertura progresiva para las 13 islas y arrancar fauna sin bloquearse por FPS bajos.');
 assert.match(html,/const animalCount=isPerformanceMode\?0:\(idx===0\?3:0\)/);
-assert.ok(html.includes("if(elapsedSinceEntry<30000){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
+assert.ok(html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
   html.includes("window.requestIdleCallback")&&!builder.includes("fauna_schedule_replacement ="),
-  'El builder no debe inutilizar el scheduler de fauna diferida y debe conservar su umbral de rendimiento.');
+  'El builder no debe inutilizar el scheduler de fauna diferida ni exigir un umbral de FPS que impida cargarla.');
 
 // Music remains HTMLAudio; effects use the Web Audio context only after unlock.
 assert.match(html,/new Audio\(\);audio\.preload='none';audio\.src=SOURCE/);

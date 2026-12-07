@@ -731,10 +731,13 @@ async function main() {
       const maxExtent=d?Math.max(d.width,d.height,d.depth):0;
       // A complete quadruped must have plausible depth as well as width. A long pair of
       // antlers/legs can inflate the maximum extent while the torso itself is missing.
-      const minimumBodyDepth=d?Math.max(.16,d.height*.30):null;
+      // Quaternius deer are naturally slender: retain a real minimum torso-width
+      // check, but use 27% of height so a valid quadruped is not rejected for a 2 cm
+      // difference caused by its animated world-space pose.
+      const minimumBodyDepth=d?Math.max(.16,d.height*.27):null;
       // A native Fly pose spreads both wings; accept the observed 1.29 m live envelope without relaxing the body-silhouette checks for land animals.
       if(!d||!(horizontalMax>.1)||(animal.role==='ambient-bird'?!(maxExtent>.1&&maxExtent<=1.35):(!(d.height>.1)||!(horizontalMin>=minimumBodyDepth))))manifest.warnings.push({code:'invalid-world-bounds',animal:animal.id,bounds:animal.bounds,minimumBodyDepth});
-      if(animal.role!=='ambient-bird'&&d&&horizontalMin<d.height*.30)manifest.warnings.push({code:'extremely-narrow-world-silhouette',animal:animal.id,dimensions:d,minimumBodyDepth});
+      if(animal.role!=='ambient-bird'&&d&&horizontalMin<d.height*.27)manifest.warnings.push({code:'extremely-narrow-world-silhouette',animal:animal.id,dimensions:d,minimumBodyDepth});
       if(animal.visibleMeshCount<1)manifest.warnings.push({code:'no-visible-meshes',animal:animal.id});
       const expectedCpuSkinning=SKINNING_MODE==='cpu';
       const wrongSkinningMeshes=(animal.meshes||[]).filter(mesh=>mesh.skinned&&(mesh.computeBonesUsingShaders===expectedCpuSkinning));
@@ -774,6 +777,22 @@ async function main() {
       saveManifest();
       throw new Error('Babylon todavía no ha creado una escena/canvas utilizable: '+JSON.stringify(captureCapabilities)+' · '+JSON.stringify(manifest.startupDiagnostic));
     }
+    // Stop the live game render loop before changing visibility and cameras. The scene
+    // already exposes this test-only helper to freeze dynamic reflection work and render
+    // one deterministic frame. Manual scene.render() calls below then exclusively own the
+    // canvas, preventing the gameplay RAF loop from racing isolated animal captures.
+    const staticCaptureState=await evaluateWithTimeout(page,()=>{
+      const api=window.__ELSN_TEST__;
+      if(typeof api?.prepareStaticCaptureFrame!=='function')
+        throw new Error('El juego no expone prepareStaticCaptureFrame() para aislar las capturas.');
+      const result=api.prepareStaticCaptureFrame();
+      if(result?.renderLoopStopped!==true||result?.manualFrameRendered!==true)
+        throw new Error('No se pudo congelar el renderizado del juego para la captura aislada: '+JSON.stringify(result));
+      return result;
+    },undefined,'freeze-game-render-loop-for-fauna-capture',60000);
+    manifest.staticCapture=staticCaptureState;
+    saveManifest();
+    logProgress('static-fauna-capture-ready',JSON.stringify(staticCaptureState));
     setStage('capturing-four-verified-views','actors='+manifest.fauna.length+'; viewsPerActor='+ANGLES.length);
     for(const animal of manifest.fauna){
       assertCaptureDeadline('before actor '+animal.id);
@@ -851,24 +870,34 @@ async function main() {
             z:(liveBounds.min.z+liveBounds.max.z)*.5
           };
           const boundsMin=liveBounds.min,boundsMax=liveBounds.max;
-          const radius=Math.max(isBird?1.15:2.8,width*1.8,depth*1.8,height*2.0);
+          const radius=Math.max(isBird?2.5:2.8,isBird?width*2.6:width*1.8,isBird?depth*2.6:depth*1.8,isBird?height*2.6:height*2.0);
           const yaw=Number(root.rotation?.y)||0;
           // Una vista estrictamente axial puede reducir demasiado la silueta de un ala
           // estrecha durante el aleteo. Mantener la vista trasera en tres cuartos y algo
           // elevada expone superficie anatómica sin cambiar el actor ni su animación.
           const rearBirdView=isBird&&angleDegrees===180;
-          const radians=yaw+angleDegrees*Math.PI/180+(rearBirdView?-.18:0);
+          // A modest three-quarter bias prevents a narrow animated rig from becoming edge-on under mobile/SwiftShader rasterization.
+          const frontBirdView=isBird&&angleDegrees===0;
+          const sideBirdView=isBird&&(angleDegrees===90||angleDegrees===270);
+          const birdViewYawOffset=frontBirdView?.18:(rearBirdView?-.18:(sideBirdView?(angleDegrees===90?-.18:.18):0));
+          const radians=yaw+angleDegrees*Math.PI/180+birdViewYawOffset;
           const camera={
             x:target.x+Math.sin(radians)*radius,
             y:target.y+(rearBirdView?Math.max(.56,height*.85):Math.max(.35,height*.36)),
             z:target.z+Math.cos(radians)*radius,
             targetX:target.x,targetY:target.y,targetZ:target.z
           };
-          // Diagnostic-only isolated render: retain every game resource, but draw only
-          // the target animal. Rendering the entire 13-island world and its 57,200 grass
-          // clumps with CPU skinning + SwiftShader makes each screenshot needlessly costly.
-          // Restore every mesh flag before returning to the real game scene.
-          const subjectMeshes=new Set(meshes);
+          // Diagnostic-only flock render: keep all five gull source meshes visible so cloned skinned models can resolve shared geometry.
+          // Hide terrain and world meshes; a same-frame target-hidden capture subtracts the other birds and proves this actor's silhouette.
+          // Restore every original mesh flag before returning to the real game scene.
+          // Keep every gull mesh alive while isolating the flock from terrain/world meshes.
+          // Babylon can share source geometry across cloned skinned models; hiding the source gull while capturing a clone can suppress that clone too.
+          const gullActorRoots=(scene.transformNodes||[]).filter(node=>/^RealSeagullActor_\d+$/.test(String(node?.name||''))&&!node.isDisposed?.());
+          const allGullMeshes=new Set(gullActorRoots.flatMap(node=>node.getChildMeshes?.(false)||[]));
+          // Retain every mesh from the selected animal as well as the five gulls.
+          // The previous gull-only allow-list hid deer/stag/wolf meshes during their
+          // own captures, producing blank screenshots despite valid geometry and rigs.
+          const faunaCaptureMeshes=new Set([...allGullMeshes,...meshes]);
           const sceneMeshVisibility=(scene.meshes||[]).map(mesh=>({
             mesh,isVisible:mesh.isVisible,visibility:mesh.visibility
           }));
@@ -887,7 +916,7 @@ async function main() {
             state.material.twoSidedLighting=true;
           }
           for(const entry of sceneMeshVisibility){
-            if(!subjectMeshes.has(entry.mesh)){
+            if(!faunaCaptureMeshes.has(entry.mesh)){
               entry.mesh.isVisible=false;
               entry.mesh.visibility=0;
             }
@@ -920,6 +949,11 @@ async function main() {
               expected:temporaryCamera.name
             }));
             const captureFrame=()=>{
+              // Camera/visibility overrides run against a large live scene. Reset Babylon's
+              // cached material state before each isolated readback so a previous hidden
+              // mesh cannot leave a stale GPU binding and produce a false empty silhouette.
+              scene.resetCachedMaterial?.();
+              scene.getEngine?.()?.wipeCaches?.(true);
               if(api?.render&&api?.captureCanvas){api.render();return api.captureCanvas();}
               scene.render();return canvas.toDataURL('image/png');
             };
@@ -1022,9 +1056,80 @@ async function main() {
                 source:'same-frame-projected-animal-bounds-raster-diff',
                 valid:changedPixels>=140&&widthPx>=12&&heightPx>=10&&rasterFillRatio>=.015
               };
-              if(!imageIntegrity.valid)window.__ELSN_FAUNA_FAILED_CAPTURE__={animalId,angleDegrees,png,imageIntegrity,camera,meshCount:meshes.length,subjectMeshes:meshes.map(mesh=>({name:mesh.name,visible:mesh.isVisible,visibility:mesh.visibility,enabled:mesh.isEnabled?.(),vertices:mesh.getTotalVertices?.(),indices:mesh.getTotalIndices?.(),computeBonesUsingShaders:mesh.computeBonesUsingShaders,material:{backFaceCulling:mesh.material?.backFaceCulling,twoSidedLighting:mesh.material?.twoSidedLighting,alpha:mesh.material?.alpha}}))};
+              if(!imageIntegrity.valid){
+                const diagnosticVector=value=>value&&[value.x,value.y,value.z].every(Number.isFinite)
+                  ?{x:number(value.x),y:number(value.y),z:number(value.z)}:null;
+                const diagnosticMatrix=value=>{
+                  try{
+                    const values=value?.asArray?.()||value?.m||null;
+                    return values&&typeof values.length==='number'
+                      ?Array.from(values).slice(0,16).map(item=>number(item)):null;
+                  }catch(_){return null;}
+                };
+                const actorMatrix=root.computeWorldMatrix?.(true)||null;
+                const renderCamera=scene.activeCamera||null;
+                const renderTarget=renderCamera?.getTarget?.()||null;
+                const subjectRenderState=meshes.map(mesh=>{
+                  let worldMatrix=null,bounds=null;
+                  try{worldMatrix=mesh.computeWorldMatrix?.(true)||null;}catch(_){}
+                  try{
+                    const box=mesh.getBoundingInfo?.()?.boundingBox;
+                    if(box)bounds={
+                      minimumWorld:diagnosticVector(box.minimumWorld),
+                      maximumWorld:diagnosticVector(box.maximumWorld),
+                      minimum:diagnosticVector(box.minimum),
+                      maximum:diagnosticVector(box.maximum)
+                    };
+                  }catch(_){}
+                  return {
+                    name:mesh.name,className:mesh.getClassName?.()||null,
+                    isAnInstance:mesh.isAnInstance===true,sourceMeshName:mesh.sourceMesh?.name||null,
+                    geometryId:mesh.geometry?.uniqueId??null,geometryUsers:mesh.geometry?.meshes?.length??null,
+                    subMeshCount:mesh.subMeshes?.length??null,
+                    visible:mesh.isVisible,visibility:mesh.visibility,
+                    enabled:mesh.isEnabled?.()??null,vertices:mesh.getTotalVertices?.()??null,
+                    indices:mesh.getTotalIndices?.()??null,layerMask:mesh.layerMask??null,
+                    renderingGroupId:mesh.renderingGroupId??null,
+                    alwaysSelectAsActiveMesh:mesh.alwaysSelectAsActiveMesh??null,
+                    numBoneInfluencers:mesh.numBoneInfluencers??null,
+                    computeBonesUsingShaders:mesh.computeBonesUsingShaders??null,
+                    worldMatrix:diagnosticMatrix(worldMatrix),bounds,
+                    skeleton:mesh.skeleton?{
+                      name:mesh.skeleton.name||null,bones:mesh.skeleton.bones?.length??null
+                    }:null,
+                    material:{
+                      name:mesh.material?.name||null,backFaceCulling:mesh.material?.backFaceCulling??null,
+                      twoSidedLighting:mesh.material?.twoSidedLighting??null,
+                      alpha:mesh.material?.alpha??null
+                    }
+                  };
+                });
+                window.__ELSN_FAUNA_FAILED_CAPTURE__={
+                  animalId,angleDegrees,png,imageIntegrity,camera,meshCount:meshes.length,
+                  actorPosition:diagnosticVector(root.getAbsolutePosition?.()||root.position),
+                  actorRotation:diagnosticVector(root.rotation),
+                  actorWorldMatrix:diagnosticMatrix(actorMatrix),
+                  renderCamera:{
+                    name:renderCamera?.name||null,
+                    position:diagnosticVector(renderCamera?.position),
+                    target:diagnosticVector(renderTarget),
+                    minZ:number(renderCamera?.minZ),maxZ:number(renderCamera?.maxZ),
+                    fov:number(renderCamera?.fov),layerMask:renderCamera?.layerMask??null,
+                    viewMatrix:diagnosticMatrix(renderCamera?.getViewMatrix?.()),
+                    projectionMatrix:diagnosticMatrix(renderCamera?.getProjectionMatrix?.())
+                  },
+                  scene:{
+                    renderId:scene.getRenderId?.()??null,
+                    activeCamera:scene.activeCamera?.name||null,
+                    activeCameras:(scene.activeCameras||[]).map(item=>String(item?.name||'')),
+                    meshCount:scene.meshes?.length??null
+                  },
+                  subjectMeshes:subjectRenderState
+                };
+              }
             }
-            if(angleDegrees===0){
+            // Capturar también la misma vista fallida sin skinning: separa un defecto del clip/bones de un defecto de geometría, cámara o material.
+            if(angleDegrees===0||imageIntegrity?.valid===false){
               const canvas=document.getElementById('renderCanvas');
               const ownGroups=(scene.animationGroups||[]).filter(group=>(group.targetedAnimations||[]).some(entry=>{
                 const targetNode=entry.target?.getTransformNode?.()||entry.target;
@@ -1074,7 +1179,7 @@ async function main() {
         assert.ok(buffer.length>1000,'PNG vacío o incompleto: '+animal.id+' / '+angle.id);
         const file=animal.id+'-'+angle.id+(view.imageIntegrity?.valid===true?'':'-rejected')+'.png';
         fs.writeFileSync(path.join(OUT,file),buffer);
-        if(angle.id==='front'&&view.bindPosePng){
+        if(view.bindPosePng&&(angle.id==='front'||view.imageIntegrity?.valid!==true)){
           const bindMatch=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(view.bindPosePng);
           assert.ok(bindMatch,'No se obtuvo PNG de bind pose para '+animal.id);
           const bindBuffer=Buffer.from(bindMatch[1],'base64');

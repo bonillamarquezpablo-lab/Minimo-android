@@ -274,6 +274,69 @@
       },
       sampling: sample.sampling || null,
       diagnosticsBreakdown: sample.diagnosticsBreakdown || null,
+      wildlife: sample.wildlife ? {
+        samples:number(sample.wildlife.samples),ticks:number(sample.wildlife.ticks),
+        requested:number(sample.wildlife.requested),loaded:number(sample.wildlife.loaded),
+        complete:sample.wildlife.complete===true,
+        byKind:compactNumberMap(sample.wildlife.byKind,8),
+        readiness:Array.isArray(sample.wildlife.readiness)?sample.wildlife.readiness.slice(-6).map(item=>({
+          kind:text(item&&item.kind,24),state:text(item&&item.state,24),island:number(item&&item.island),
+          meshes:number(item&&item.meshes),skinnedVertices:number(item&&item.skinnedVertices),
+          bones:number(item&&item.bones),textures:number(item&&item.textures),
+          skinningMode:text(item&&item.skinningMode,16),textureWaitMs:number(item&&item.textureWaitMs),
+          error:text(item&&item.error,160)
+        })):[] 
+      } : null,
+      npcDialogue: sample.npcDialogue ? {
+        bridgeReady:sample.npcDialogue.bridgeReady===true,active:sample.npcDialogue.active===true,
+        worldPeopleCount:number(sample.npcDialogue.worldPeopleCount),nearbyCount:number(sample.npcDialogue.nearbyCount),
+        disabledNearbyRootCount:number(sample.npcDialogue.disabledNearbyRootCount),
+        recoveredNearbyRootCount:number(sample.npcDialogue.recoveredNearbyRootCount),
+        invalidSceneRootCount:number(sample.npcDialogue.invalidSceneRootCount),
+        overlayAnchorCount:number(sample.npcDialogue.overlayAnchorCount),
+        bubblesStarted:number(sample.npcDialogue.bubblesStarted),
+        projectionAttempts:number(sample.npcDialogue.projectionAttempts),
+        projectionSuccesses:number(sample.npcDialogue.projectionSuccesses),
+        renderedBubbleCount:number(sample.npcDialogue.renderedBubbleCount),
+        lastError:text(sample.npcDialogue.lastError,160)
+      } : null,
+      atmosphere: sample.atmosphere ? {
+        timeOfDay:number(sample.atmosphere.timeOfDay),night:number(sample.atmosphere.night),
+        daylight:number(sample.atmosphere.daylight),twilight:number(sample.atmosphere.twilight),
+        weather:text(sample.atmosphere.weather,24),quality:text(sample.atmosphere.quality,24),
+        shadowMode:text(sample.atmosphere.shadowMode,24)
+      } : null,
+      waterDiagnostics: sample.waterDiagnostics ? {
+        available:sample.waterDiagnostics.available===true,
+        measurements:compactNumberMap(sample.waterDiagnostics.measurements,8),
+        timings:compactNumberMap(sample.waterDiagnostics.timings,12)
+      } : null,
+      modelLoading: sample.modelLoading ? {
+        backgroundTasks:compactFlatTelemetry(sample.modelLoading.backgroundTasks,12),
+        optionalNpc:sample.modelLoading.optionalNpc ? {
+          state:text(sample.modelLoading.optionalNpc.state,40),
+          requestedWarriors:number(sample.modelLoading.optionalNpc.requestedWarriors),
+          requestedCivilians:number(sample.modelLoading.optionalNpc.requestedCivilians),
+          lastDeferredAt:text(sample.modelLoading.optionalNpc.lastDeferredAt,40),
+          error:text(sample.modelLoading.optionalNpc.error,180),
+          readiness:sample.modelLoading.optionalNpc.readiness||null
+        } : null,
+        startupNpcRoster:sample.modelLoading.startupNpcRoster ? {
+          state:text(sample.modelLoading.startupNpcRoster.state,32),
+          ready:sample.modelLoading.startupNpcRoster.ready===true,
+          deferred:sample.modelLoading.startupNpcRoster.deferred===true,
+          requiredWarriors:number(sample.modelLoading.startupNpcRoster.requiredWarriors),
+          readyWarriors:number(sample.modelLoading.startupNpcRoster.readyWarriors),
+          requiredCivilians:number(sample.modelLoading.startupNpcRoster.requiredCivilians),
+          readyCivilians:number(sample.modelLoading.startupNpcRoster.readyCivilians),
+          error:text(sample.modelLoading.startupNpcRoster.error,180)
+        } : null,
+        npcVisuals:sample.modelLoading.npcVisuals||null,
+        wildlifeStartup:sample.modelLoading.wildlifeStartup||null,
+        gullStartup:sample.modelLoading.gullStartup||null,
+        spatialIndex:sample.modelLoading.spatialIndex||null,
+        glbTimings:Array.isArray(sample.modelLoading.glbTimings)?sample.modelLoading.glbTimings.slice(-8):[]
+      } : null,
       playerPosition: sample.playerPosition || null
     };
   }
@@ -300,6 +363,20 @@
         sampleCount: number(report.sampleCount) || samples.length,
         truncatedSamples: number(report.truncatedSamples) || 0,
         samples: retained,
+        startupDiagnostics: report.startupDiagnostics || null,
+        startupScriptLoads: Array.isArray(report.startupScriptLoads) ? report.startupScriptLoads.slice(-16) : [],
+        runtimeErrors: Array.isArray(report.runtimeErrors) ? report.runtimeErrors.slice(-12).map(item=>({
+          capturedAt:item&&item.capturedAt||null,kind:text(item&&item.kind,40),message:text(item&&item.message,220),
+          resourcePath:item&&item.resourcePath?text(item.resourcePath,180):null,
+          source:item&&item.source?text(item.source,180):null,line:number(item&&item.line),column:number(item&&item.column)
+        })) : [],
+        anomalies: Array.isArray(report.anomalies) ? report.anomalies.slice(-8).map(item=>({
+          startedAt:item&&item.startedAt||null,lastSeenAt:item&&item.lastSeenAt||null,
+          severity:text(item&&item.severity,20),observations:number(item&&item.observations),
+          peakP95Ms:number(item&&item.peakP95Ms),peakP99Ms:number(item&&item.peakP99Ms),
+          minimumFps:number(item&&item.minimumFps),signals:Array.isArray(item&&item.signals)?item.signals.slice(0,8):[],
+          playerPosition:item&&item.playerPosition||null
+        })) : [],
         summary: report.summary ? {
           sampleCount: number(report.summary.sampleCount),
           durationSeconds: number(report.summary.durationSeconds),
@@ -806,6 +883,34 @@
     } catch (_) {}
     const subsystemSnapshotMs = subsystemReadStartedAt > 0 && window.performance
       ? Number(Math.max(0, window.performance.now() - subsystemReadStartedAt).toFixed(2)) : null;
+    const cloneSmall=(value,limit=12000)=>{
+      if(!value||typeof value!=="object")return value==null?null:value;
+      try{
+        const serialized=JSON.stringify(value);
+        if(serialized.length<=limit)return JSON.parse(serialized);
+        return {truncated:true,originalChars:serialized.length};
+      }catch(_){return null;}
+    };
+    let npcVisuals=null;
+    try{
+      if(typeof window.__ELSN_NPC_VISUAL_DIAGNOSTICS__==="function")npcVisuals=cloneSmall(window.__ELSN_NPC_VISUAL_DIAGNOSTICS__(),5000);
+    }catch(_){}
+    const modelLoading={
+      backgroundTasks:cloneSmall(window.__elSinNombreBackgroundModelTasks||{},1200),
+      optionalNpc:cloneSmall(window.__ELSN_OPTIONAL_NPC_MODELS__||null,1800),
+      startupNpcRoster:cloneSmall(window.__elSinNombreStartupNpcRoster||null,1200),
+      npcVisuals,
+      wildlifeStartup:cloneSmall(window.__ELSN_WILDLIFE_STARTUP_TRACE__||null,3000),
+      gullStartup:cloneSmall(window.__ELSN_GULL_STARTUP_TRACE__||null,2600),
+      spatialIndex:cloneSmall(window.__ELSN_SPATIAL_INDEX_BACKGROUND__||null,1800),
+      glbTimings:Array.isArray(window.__elSinNombreGlbTimings)
+        ? window.__elSinNombreGlbTimings.slice(-8).map(item=>({
+            label:text(item&&item.label,100),stage:text(item&&item.stage,80),
+            durationMs:number(item&&item.durationMs),bytes:number(item&&item.bytes),
+            ok:item&&typeof item.ok==="boolean"?item.ok:null,
+            error:text(item&&item.error,180)
+          })) : []
+    };
     const sample = {
       capturedAt: new Date().toISOString(),
       diagnosticsBreakdown: { source: healthSource, healthSnapshotMs, subsystemSnapshotMs, totalMs: null },
@@ -965,6 +1070,7 @@
       atmosphere,
       npcDialogue,
       wildlife,
+      modelLoading,
       playerPosition: readPlayerLocation(health),
       waterDiagnostics: readWaterDiagnostics(health)
     };

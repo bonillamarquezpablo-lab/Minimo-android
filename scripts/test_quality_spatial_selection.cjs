@@ -83,6 +83,19 @@ assert.ok(builder.includes('const spatialDynamicUngroupedMeshSet=new Set()') &&
   builder.includes('base.data[writeIndex++]=mesh') && builder.includes('base.length=writeIndex') &&
   builder.includes('if(dynamicProviderSuppressed&&spatialOctreeExclusionComplete)'),
   'The candidate provider must isolate the static octree, maintain explicit grouped/ungrouped dynamic sets and compact only static candidates in place.');
+
+const spatialScheduleStart=builder.indexOf("const scheduleSpatialIndex=()=>{");
+const spatialScheduleEnd=builder.indexOf("setTimeout(scheduleSpatialIndex,700)",spatialScheduleStart);
+assert.ok(spatialScheduleStart>=0&&spatialScheduleEnd>spatialScheduleStart,"The spatial index must have a single post-entry scheduler.");
+const spatialSchedule=builder.slice(spatialScheduleStart,spatialScheduleEnd);
+assert.ok(spatialSchedule.includes("elapsedSinceEntry<8000")&&spatialSchedule.includes("samples.length<30")&&
+  spatialSchedule.includes("window.requestIdleCallback(dispatchRun,{timeout:8000})")&&
+  spatialSchedule.includes("idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000)")&&
+  spatialSchedule.includes("if(idleDispatchStarted)return")&&
+  spatialSchedule.includes("run(deadline||{didTimeout:true,timeRemaining:()=>0})")&&
+  !spatialSchedule.includes("averageFps<50")&&!spatialSchedule.includes("p95>24"),
+  "The mobile spatial index must start after a short entry grace, dispatch once from idle or its 9 s fallback, and never wait for already-good FPS.");
+
 const freezeStart=builder.indexOf('const freezeSpatialStaticWorldMatrices=async()=>{');
 const freezeEnd=builder.indexOf('const updateSpatialSelectionCounts=',freezeStart);
 assert.ok(freezeStart>=0&&freezeEnd>freezeStart,'Static transform freezing must use a bounded, inspectable helper.');

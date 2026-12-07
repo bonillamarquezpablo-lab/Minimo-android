@@ -1,8 +1,7 @@
 name: Game runtime acceptance — EL SIN NOMBRE
 
 on:
-  # The main publication workflow already runs this required gate against the exact package it publishes.
-  # Keep the independent full rebuild available for manual regression investigations.
+  # Keep manual investigation available, and validate every candidate update on the dedicated repair branch.
   workflow_dispatch:
 
 permissions:

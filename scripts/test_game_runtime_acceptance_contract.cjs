@@ -187,7 +187,7 @@ assert.doesNotMatch(release, /force: true|git push origin main/i);
 
 assert.doesNotMatch(workflow, /^  pull_request:/m, 'The standalone duplicate build must not run automatically; deploy-pages owns required PR runtime acceptance.');
 assert.match(workflow, /^  workflow_dispatch:/m, 'Keep independent runtime acceptance available for manual regression investigations.');
-assert.doesNotMatch(workflow, /^  push:/m, 'Avoid duplicate automatic runs on branch pushes.');
+assert.doesNotMatch(workflow, /^  push:/m, 'Avoid duplicate automatic runs on branch pushes; the main publication workflow owns required acceptance.');
 assert.doesNotMatch(workflow, /phase2\/autonomous-repair-safety|test_autonomous_lab_agents|test_ai_visual_review|test_autonomous_repair/,
   'The acceptance workflow cannot depend on unmerged autonomous-lab files.');
 assert.match(workflow, /python scripts\/build_site\.py/);
@@ -288,6 +288,15 @@ assert.match(smoke,/timeout: 3000,\s*animations: 'disabled'/,
   'Supplemental wildlife screenshot capture must fail fast under software rendering.');
 assert.match(smoke,/catch \(captureError\)[\s\S]{0,180}wildlifeVisualCapture\.warning/,
   'Screenshot compositor failures must be recorded as warnings, not fail a valid world acceptance.');
+assert.ok(game.includes("const lowMemoryNpcBudget=!!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance);"), 'The deferred NPC readiness callback must define its low-memory budget in the callback scope.');
+const warriorMountStart=game.indexOf("const instantiateWarrior=async(parts)=>{");
+const warriorMountEnd=game.indexOf("// Calidad precarga el GLB civil",warriorMountStart);
+const warriorMountBlock=warriorMountStart>=0&&warriorMountEnd>warriorMountStart?game.slice(warriorMountStart,warriorMountEnd):'';
+assert.ok(warriorMountBlock.indexOf("mountStartedAt=performance.now();")>=0&&
+  warriorMountBlock.indexOf("mountStartedAt=performance.now();")<warriorMountBlock.indexOf("try{")&&
+  warriorMountBlock.includes("performance.now()-mountStartedAt"),
+  'The warrior mount timer must remain in scope inside catch so GLB attachment failures preserve their original diagnostic instead of throwing ReferenceError.');
+
 assert.match(startupReadiness, /recorder\.playerModelReady === true/);
 assert.match(startupReadiness, /player\.fallbackVisible === false/);
 assert.match(startupReadiness, /resourceGate\.ready === true/);
@@ -297,12 +306,14 @@ assert.ok(game.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-
   game.includes("requestAnimationFrame(()=>requestAnimationFrame(dispatchOptionalFaunaSchedule))") &&
   game.includes("if(optionalFaunaStarted)return;") &&
   game.includes("loading-after-entry") &&
-  game.includes("elapsedSinceEntry<30000") &&
+  game.includes("elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)") &&
   !game.slice(game.indexOf("const scheduleOptionalFauna=()=>{"),game.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52") &&
+  !game.slice(game.indexOf("const scheduleOptionalFauna=()=>{"),game.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved") &&
   game.includes("window.requestIdleCallback") &&
-  game.includes("try{await loadWildlifeModels();}") &&
+  game.includes("const loaded=await loadWildlifeModels();") &&
+  game.includes("if(!loaded||ambientFauna.length===0)throw new Error('El cargador terminó sin un animal GLB visible.');") &&
   game.includes("try{await loadRiggedCoastalGulls();}") &&
-  game.indexOf("await loadWildlifeModels();")<game.indexOf("await loadRiggedCoastalGulls();"),
+  game.indexOf("try{await loadRiggedCoastalGulls();")<game.indexOf("const loaded=await loadWildlifeModels();"),
   'Optional wildlife and gull GLBs must be scheduled after worldReady, loaded sequentially, and never awaited by the campaign-startup gate.');
 assert.match(smoke, /automatedVisualAcceptance: false/,
   'Visible NPC dialogue acceptance must remain with the player.'); 

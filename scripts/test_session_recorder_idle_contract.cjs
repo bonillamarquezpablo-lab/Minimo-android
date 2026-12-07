@@ -44,6 +44,14 @@ assert.match(source,/timerQuerySupported: gpu\.timerQuerySupported === true/,"Re
 assert.doesNotMatch(source,/window\.structuredClone\(report\)/);
 assert.match(source,/const MAX_RECOVERY_SAMPLES = 24/);
 assert.match(source,/function writeRecoverySnapshot\(report\)/);
+assert.match(source,/modelLoading/,"Interrupted sessions must preserve the state of NPC, fauna, gull and spatial-index loading.");
+assert.match(source,/wildlifeStartup/,"Pagehide recovery must preserve per-species wildlife load and placement results.");
+assert.match(source,/gullStartup/,"Pagehide recovery must preserve the gaviota import trace.");
+assert.match(source,/npcVisuals/,"Pagehide recovery must preserve real-versus-fallback NPC counts and nearby actor evidence.");
+assert.match(source,/startupDiagnostics: report\.startupDiagnostics \|\| null/,"Emergency reports must retain first-run startup diagnostics.");
+assert.match(source,/startupScriptLoads: Array\.isArray\(report\.startupScriptLoads\)/,"Emergency reports must retain startup resource/cache timings.");
+assert.match(source,/runtimeErrors: Array\.isArray\(report\.runtimeErrors\)/,"Emergency reports must retain runtime and asset-load failures.");
+
 assert.match(source,/storage\.setItem\(RECOVERY_STORAGE_KEY/);
 assert.match(source,/function clearRecoverySnapshot\(sessionId\)/);
 assert.match(source,/clearRecoverySnapshot\(current\.sessionId\)/);

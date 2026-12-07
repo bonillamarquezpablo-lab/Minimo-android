@@ -512,11 +512,14 @@ def main() -> None:
         "generatedIdentityIndices:gullGeneratedIndices",
         "const gullSkinningMeshes=meshes.filter(mesh=>mesh&&mesh.skeleton&&Number(mesh.numBoneInfluencers)>0)",
         "mesh.computeBonesUsingShaders=!useCpuSkinning",
+        "mesh.makeGeometryUnique()",
+        "geometryUsers!==1",
+        "geometryIsolation:gullGeometryIsolation",
         "const softwareSkinningRenderer=/SwiftShader|llvmpipe|software/i.test(graphicsRenderer)",
         "gullSkeletons.forEach(skeleton=>{try{if(typeof skeleton.prepare==='function')skeleton.prepare();}",
         "mesh.material.backFaceCulling=false",
         "mesh.material.twoSidedLighting=true",
-        "flightRig={actor,visualRoot,importedRoots:roots,hierarchyNodes:rigNodes,meshes,generatedIdentityIndices:gullGeneratedIndices,skinningMode:useCpuSkinning?'cpu':'gpu',skinnedMeshCount:gullSkinningMeshes.length,skeletonCount:gullSkeletons.length,firstFlightMesh",
+        "flightRig={actor,visualRoot,importedRoots:roots,hierarchyNodes:rigNodes,meshes,geometryIsolation:gullGeometryIsolation,generatedIdentityIndices:gullGeneratedIndices,skinningMode:useCpuSkinning?'cpu':'gpu',skinnedMeshCount:gullSkinningMeshes.length,skeletonCount:gullSkeletons.length,firstFlightMesh",
         "alignAxis=(from,to)",
         "visualRoot.rotationQuaternion=alignAxis(bodyAxis,new B.Vector3(0,0,1))",
         "const groups=inst.animationGroups||[],nativeFlightClip=groups.find(group=>/fly/i.test(String(group.name||'')))||null,fly=nativeFlightClip;",
@@ -884,9 +887,9 @@ def main() -> None:
         "let npcStartupPromise=coastalReferenceMode||isMobilePeakMemorySensitive?Promise.resolve(0):startNpcHumanModels();",
         "state:'queued-after-entry'",
         "scheduleOptionalNpcModels()",
-        "elapsedSinceEntry<30000",
-        "elapsedSinceEntry<55000",
-        "policy:'30s grace; serialize behind fauna until 55s maximum; no FPS or spatial-index dependency'",
+        "elapsedSinceEntry<10000",
+        "elapsedSinceEntry<24000",
+        "policy:'10s grace; fauna-first serialized GLB queue; wait for spatial index or 24s maximum; no FPS dependency'",
         "npcRoster.deferred===true",
         "wildlifeCompressedBytesReleased:startupWildlifeCompressedBytes",
         "browserHeap:startupHeapMemory",
@@ -906,6 +909,19 @@ def main() -> None:
         fail("La versión móvil debe escalonar GLB, liberar fuentes ya importadas y registrar memoria sin alterar Calidad: " + ", ".join(missing_mobile_memory))
     if "if(elapsedSinceEntry<30000||!frameBudgetReady||!spatialReady||!faunaReady)" in index_html:
         fail("La carga GLB de NPC no puede depender circularmente de FPS, fauna o índice espacial.")
+    if "elapsedSinceEntry<10000" not in index_html or "elapsedSinceEntry<24000" not in index_html or "function scheduleNearbyNpcVisualUpgrades(delayMs=0)" not in index_html:
+        fail("La carga de modelos NPC debe empezar tras una espera acotada y completar los NPC cercanos progresivamente.")
+    if "modelLoading" not in read_text("scripts/game-session-recorder.js") or "wildlifeStartup" not in read_text("scripts/game-session-recorder.js") or "npcVisuals" not in read_text("scripts/game-session-recorder.js"):
+        fail("Los informes deben conservar la evidencia de carga de NPC, fauna y gaviotas.")
+    if ("const scheduleSpatialIndex=()=>{" not in index_html or
+        "samples.length<30||elapsedSinceEntry<8000" not in index_html or
+        "window.requestIdleCallback(dispatchRun,{timeout:8000})" not in index_html or
+        "idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000)" not in index_html or
+        "if(idleDispatchStarted)return" not in index_html or
+        "averageFps<50||p95>24" in index_html):
+        fail("El índice espacial debe arrancar tras una espera acotada, con callback idle y respaldo temporal de una sola ejecución, sin depender de FPS bajos.")
+    if "prepareWildlifeSpawnSpecsNearPlayer" not in index_html or "spawn-points-ready" not in index_html or "flightCenterX:initialGullFocus.x,flightCenterZ:initialGullFocus.z" not in index_html or "const targetCenterX=Number.isFinite(gullFocus?.x)?gullFocus.x:0" not in index_html or "b.flightCenterX=homeCenterX;b.flightCenterZ=homeCenterZ;" not in index_html:
+        fail("La fauna y las gaviotas deben aparecer cerca de la isla activa y conservar una traza de colocación.")
     if "requestedCenterX=Number.isFinite(focusX)?focusX:island.x" not in index_html or "maximumCenterOffset=Math.max(0,safeLandRadius-radius-1.0)" not in index_html or "grassDistribution:grassDebugIslandStats.map" not in index_html:
         fail("El parche de hierba debe quedar dentro del disco seguro y exponer su objetivo frente a la colocación real.")
     for marker in ("totalSliceCpuMs:Number(beachWorkCpuTotalMs.toFixed(2))", "lastSliceCpuMs:Number(beachWorkLastSliceMs.toFixed(3))", "maxSliceCpuMs:Number(beachWorkMaxSliceMs.toFixed(3))", "progressPct:"):
@@ -1028,12 +1044,16 @@ def main() -> None:
     fauna_schedule_start = index_html.find("const scheduleOptionalFauna=()=>{")
     fauna_schedule_end = index_html.find("let optionalFaunaScheduleDispatched", fauna_schedule_start)
     fauna_schedule_body = index_html[fauna_schedule_start:fauna_schedule_end] if fauna_schedule_start >= 0 and fauna_schedule_end > fauna_schedule_start else ""
-    if "elapsedSinceEntry<30000" not in fauna_schedule_body or "if(elapsedSinceEntry<30000){" not in fauna_schedule_body or "averageFps<52" in fauna_schedule_body or "p95>24" in fauna_schedule_body or "window.requestIdleCallback" not in fauna_schedule_body or "optionalFaunaStarted" not in fauna_schedule_body or "{timeout:5000}" not in fauna_schedule_body:
-        fail("La fauna debe iniciar tras una pausa máxima de 30 s y entrar en carga idle con timeout; el FPS no puede bloquearla indefinidamente.")
+    if "elapsedSinceEntry<15000" not in fauna_schedule_body or "spatialResolved" not in fauna_schedule_body or "npcResolved" in fauna_schedule_body or "averageFps<52" in fauna_schedule_body or "p95>24" in fauna_schedule_body or "window.requestIdleCallback" not in fauna_schedule_body or "optionalFaunaStarted" not in fauna_schedule_body or "{timeout:5000}" not in fauna_schedule_body:
+        fail("La fauna debe iniciar con un margen acotado tras NPC/octree, en idle y sin umbrales de FPS.")
     if "ready-after-entry" not in index_html or "loading-after-entry" not in index_html:
         fail("La fauna diferida debe publicar estados de carga y finalización.")
     if "window.__ELSN_STARTUP_RESOURCE_GATE__" not in index_html or "startupResourceFailures.length" not in index_html or "startupTimeline:getStartupTimelineSnapshot()" not in index_html:
         fail("La barrera inicial debe publicar su estado, fallos y cronología.")
+    recovery_recorder_source = read_text("scripts/game-session-recorder.js")
+    for marker in ("modelLoading", "wildlifeStartup", "gullStartup", "npcVisuals", "startupDiagnostics: report.startupDiagnostics || null", "startupScriptLoads: Array.isArray(report.startupScriptLoads)", "runtimeErrors: Array.isArray(report.runtimeErrors)"):
+        if marker not in recovery_recorder_source:
+            fail("El informe de emergencia debe conservar evidencia de carga de fauna, gaviotas y NPC: " + marker)
     if "startupResourceSnapshot.world.islands!==13" not in gate_body or "startupResourceSnapshot.world.grassClumps<=0" not in gate_body or "startupResourceSnapshot.world.grassCoverageIslandCount<1" not in gate_body or "startupResourceSnapshot.world.grassStreamingReady!==true" not in gate_body:
         fail("La entrada debe confirmar al menos un parche real de hierba en la isla activa; la cobertura restante es diferida.")
     if "const missing=['seabed','beach','foam']" not in gate_body or "essentialCoastReady:true" not in gate_body:
@@ -1572,8 +1592,8 @@ def main() -> None:
         fail("El perfil A12 Nacho debe conservar su malla de 32 subdivisiones y limitar el detalle próximo del shader GPU.")
     if "shadowGen=(!isConstrainedMobile||isUltraLowEndMobile||isGalaxyA12LowEndMobile)" not in index_html or "const enterRadius=isConstrainedMobile?58:175" not in index_html:
         fail("El perfil A10/A12 no activa sombras dinámicas acotadas por distancia.")
-    if "const warriorPartsToLoad=humanEnemyParts.filter(p=>/^VillageGuard0_/" not in index_html or "const civilianPartsToLoad=humanCivilianParts.slice(0,lowMemoryNpcBudget?1:2)" not in index_html or "const lowMemoryNpcBudget=!!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance)" not in index_html:
-        fail("Los NPC GLB de la isla inicial deben cargarse antes de entrar con presupuesto reducido en A10/A12.")
+    if "function getInitialNpcVisualBudget()" not in index_html or "const initialNpcBudget=getInitialNpcVisualBudget();" not in index_html or "const warriorPartsToLoad=humanEnemyParts.filter(p=>/^VillageGuard0_/" not in index_html or "const civilianPartsToLoad=humanCivilianParts.slice(0,initialNpcBudget)" not in index_html or "function scheduleNearbyNpcVisualUpgrades(delayMs=0)" not in index_html:
+        fail("Los NPC táctiles deben cargar una pareja GLB pequeña y mejorar los cuerpos provisionales cercanos progresivamente.")
     if "const candidateGridFactor=hasCentralSettlement?2.40:2.50;" not in index_html or "const gridSide=Math.ceil(Math.sqrt(want*candidateGridFactor)),cellSize=(radius*2)/gridSide;" not in index_html or "const minSpacing=hasCentralSettlement?spacingReferenceCellSize*.24:cellSize*.30;" not in index_html or "const minSpacingSq=minSpacing*minSpacing;" not in index_html:
         fail("La distribución debe conservar la separación física y adaptar la cuadrícula a islas con asentamientos.")
     settlement_grass_markers = (
