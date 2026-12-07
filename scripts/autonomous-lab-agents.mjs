@@ -64,9 +64,17 @@ export function analyzeEvidence(evidence = {}) {
   const faunaFailures = Array.isArray(fauna?.failures) ? fauna.failures : [];
   const invalidFaunaRasters = faunaFailures.filter(row => row && (row.code === 'fauna-raster-silhouette-invalid' || row.code === 'gull-flight-translation-stalled' || row.code === 'fauna-animation-continuity-failed'));
   const nearbyActors = values => (Array.isArray(values) ? values : []).filter(actor => Number.isFinite(Number(actor?.distanceToPlayer)) && Number(actor.distanceToPlayer) <= 115);
-  const allWarriors = Array.isArray(npcVisuals?.warriors) ? npcVisuals.warriors : [];
-  const allCivilians = Array.isArray(npcVisuals?.civilians) ? npcVisuals.civilians : [];
-  const allHostileWarriors = Array.isArray(npcVisuals?.hostileEntities) ? npcVisuals.hostileEntities : [];
+  const hasWarriorRoster = Array.isArray(npcVisuals?.warriors);
+  const hasCivilianRoster = Array.isArray(npcVisuals?.civilians);
+  const hasHostileRoster = Array.isArray(npcVisuals?.hostileEntities);
+  const missingNpcRosters = [
+    ...(!hasWarriorRoster ? ['warriors'] : []),
+    ...(!hasCivilianRoster ? ['civilians'] : []),
+    ...(!hasHostileRoster ? ['hostileEntities'] : [])
+  ];
+  const allWarriors = hasWarriorRoster ? npcVisuals.warriors : [];
+  const allCivilians = hasCivilianRoster ? npcVisuals.civilians : [];
+  const allHostileWarriors = hasHostileRoster ? npcVisuals.hostileEntities : [];
   const unrenderableWarriors = allWarriors.filter(actor => actor.renderable !== true);
   const unrenderableCivilians = allCivilians.filter(actor => actor.renderable !== true);
   const unrenderableHostileWarriors = allHostileWarriors.filter(actor => actor.renderable !== true);
@@ -171,12 +179,21 @@ export function analyzeEvidence(evidence = {}) {
     message: 'El arma del jugador no conserva el anclaje validado a la mano.'
   });
   if (npcVisuals) {
-    visualFindings.push({ metric: 'warriorRoster', value: allWarriors.length, unit: 'actors' });
-    visualFindings.push({ metric: 'civilianRoster', value: allCivilians.length, unit: 'actors' });
-    visualFindings.push({ metric: 'hostileWarriorRoster', value: allHostileWarriors.length, unit: 'actors' });
-    visualFindings.push({ metric: 'nearbyGlbWarriorsVisible', value: visibleGlbWarriors.length, unit: 'warriors' });
-    visualFindings.push({ metric: 'nearbyWarriorsWithoutBody', value: invisibleWarriors.length, unit: 'warriors' });
-    visualFindings.push({ metric: 'nearbyCiviliansWithoutBody', value: invisibleCivilians.length, unit: 'civilians' });
+    if (hasWarriorRoster) {
+      visualFindings.push({ metric: 'warriorRoster', value: allWarriors.length, unit: 'actors' });
+      visualFindings.push({ metric: 'nearbyGlbWarriorsVisible', value: visibleGlbWarriors.length, unit: 'warriors' });
+      visualFindings.push({ metric: 'nearbyWarriorsWithoutBody', value: invisibleWarriors.length, unit: 'warriors' });
+    }
+    if (hasCivilianRoster) {
+      visualFindings.push({ metric: 'civilianRoster', value: allCivilians.length, unit: 'actors' });
+      visualFindings.push({ metric: 'nearbyCiviliansWithoutBody', value: invisibleCivilians.length, unit: 'civilians' });
+    }
+    if (hasHostileRoster) visualFindings.push({ metric: 'hostileWarriorRoster', value: allHostileWarriors.length, unit: 'actors' });
+    if (missingNpcRosters.length) visualFindings.push({
+      status: 'visual-evidence-incomplete',
+      missingRosters: missingNpcRosters,
+      message: 'El inventario NPC no contiene todas las listas; las listas ausentes permanecen sin medir y no se interpretan como cero.'
+    });
     if (unrenderableWarriors.length || unrenderableCivilians.length || unrenderableHostileWarriors.length) visualFindings.push({
       status: 'confirmed-full-roster-visibility-failure', severity: 'critical', metric: 'unrenderableCharacterRoster',
       value: unrenderableWarriors.length + unrenderableCivilians.length + unrenderableHostileWarriors.length,
@@ -254,13 +271,22 @@ export function analyzeEvidence(evidence = {}) {
   }));
   if (faunaFailures.length) qaFindings.push({ status: 'failed-visual-acceptance', phase: 'fauna-four-view-raster', result: fauna.verdict || 'failed', failures: faunaFailures.map(row => ({ code: row.code || null, animal: row.animal || null, angle: row.angle || null, imageIntegrity: row.imageIntegrity || null, diagnosticImage: row.diagnosticImage || null })) });
   if (npcVisuals) qaFindings.push({
-    status: unrenderableWarriors.length || unrenderableCivilians.length || unrenderableHostileWarriors.length ? 'failed-full-roster-npc-visuals' : 'npc-visuals-measured',
+    status: unrenderableWarriors.length || unrenderableCivilians.length || unrenderableHostileWarriors.length
+      ? 'failed-full-roster-npc-visuals'
+      : (missingNpcRosters.length ? 'incomplete-npc-visual-evidence' : 'npc-visuals-measured'),
     phase: 'complete-warrior-civilian-and-hostile-roster',
-    warriors: allWarriors.length, unrenderableWarriors: unrenderableWarriors.length,
-    civilians: allCivilians.length, unrenderableCivilians: unrenderableCivilians.length,
-    hostileWarriors: allHostileWarriors.length, unrenderableHostileWarriors: unrenderableHostileWarriors.length,
-    nearbyWarriors: nearbyWarriors.length, visibleGlbWarriors: visibleGlbWarriors.length,
-    invisibleWarriors: invisibleWarriors.length, nearbyCivilians: nearbyCivilians.length, invisibleCivilians: invisibleCivilians.length
+    missingRosters: missingNpcRosters,
+    warriors: hasWarriorRoster ? allWarriors.length : null,
+    unrenderableWarriors: hasWarriorRoster ? unrenderableWarriors.length : null,
+    civilians: hasCivilianRoster ? allCivilians.length : null,
+    unrenderableCivilians: hasCivilianRoster ? unrenderableCivilians.length : null,
+    hostileWarriors: hasHostileRoster ? allHostileWarriors.length : null,
+    unrenderableHostileWarriors: hasHostileRoster ? unrenderableHostileWarriors.length : null,
+    nearbyWarriors: hasWarriorRoster ? nearbyWarriors.length : null,
+    visibleGlbWarriors: hasWarriorRoster ? visibleGlbWarriors.length : null,
+    invisibleWarriors: hasWarriorRoster ? invisibleWarriors.length : null,
+    nearbyCivilians: hasCivilianRoster ? nearbyCivilians.length : null,
+    invisibleCivilians: hasCivilianRoster ? invisibleCivilians.length : null
   });
   agents.push({
     id: 'npc-validation',
@@ -321,7 +347,7 @@ export function analyzeEvidence(evidence = {}) {
       evidence: JSON.stringify({ warriors: invisibleWarriors.slice(0, 10), civilians: invisibleCivilians.slice(0, 10) }),
       nextAction: 'Seguir rootHierarchy y modelHierarchy, comprobar visibilidad heredada, mallas GLB, materiales y texturas; capturar la cámara real del juego antes/después de la corrección.'
     });
-  } else if (!npcVisuals) {
+  } else if (!npcVisuals || missingNpcRosters.length) {
     tasks.push({
       id: 'collect-warrior-visual-evidence', priority: 'P2', owner: 'npc-validation',
       title: 'Recoger evidencia visual de todos los guerreros y aldeanos cercanos',
@@ -392,11 +418,15 @@ export function analyzeEvidence(evidence = {}) {
       faunaVerdict: fauna?.verdict ?? null,
       faunaFailures: faunaFailures.length,
       invalidFaunaRasters: invalidFaunaRasters.length,
-      nearbyWarriors: nearbyWarriors.length,
-      visibleGlbWarriors: visibleGlbWarriors.length,
-      invisibleWarriors: invisibleWarriors.length,
-      nearbyCivilians: nearbyCivilians.length,
-      invisibleCivilians: invisibleCivilians.length
+      warriors: hasWarriorRoster ? allWarriors.length : null,
+      civilians: hasCivilianRoster ? allCivilians.length : null,
+      hostileWarriors: hasHostileRoster ? allHostileWarriors.length : null,
+      missingNpcRosters,
+      nearbyWarriors: hasWarriorRoster ? nearbyWarriors.length : null,
+      visibleGlbWarriors: hasWarriorRoster ? visibleGlbWarriors.length : null,
+      invisibleWarriors: hasWarriorRoster ? invisibleWarriors.length : null,
+      nearbyCivilians: hasCivilianRoster ? nearbyCivilians.length : null,
+      invisibleCivilians: hasCivilianRoster ? invisibleCivilians.length : null
     },
     agents,
     tasks,
