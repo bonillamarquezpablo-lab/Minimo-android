@@ -114,6 +114,16 @@
     }
   }
 
+  function stableTaskEvidenceHash(value) {
+    const source = String(value == null ? "" : value);
+    let hash = 2166136261;
+    for (let index = 0; index < source.length; index++) {
+      hash ^= source.charCodeAt(index);
+      hash = Math.imul(hash, 16777619);
+    }
+    return (hash >>> 0).toString(16).padStart(8, "0");
+  }
+
   async function importAutonomousTasks(report) {
     if (!report || !API || typeof API.submitTask !== "function" || typeof API.getMemory !== "function") return 0;
     const existing = await API.getMemory({ limit: 200 });
@@ -127,8 +137,9 @@
     };
     let queued = 0;
     for (const task of report.tasks.slice(0, 40)) {
+      if (!task || typeof task !== "object") continue;
       const taskKey = text(task.id).toLowerCase().replace(/[^a-z0-9._-]+/g, "-").slice(0, 70);
-      const evidenceKey = text(task.evidence || "no-evidence").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 48);
+      const evidenceKey = stableTaskEvidenceHash(text(task.evidence || "no-evidence"));
       const eventId = "autonomous-task:" + taskKey + ":" + evidenceKey;
       if (known.has(eventId)) continue;
       const roleId = ownerRoles[task.owner];
