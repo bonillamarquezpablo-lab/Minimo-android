@@ -99,7 +99,7 @@ assert.ok(builder.includes("playerGroundNormalSampling:window.__ELSN_PLAYER_GROU
   'The runtime report must expose the bounded ground-normal sampler counters without running a diagnostic scan every frame.');
 assert.ok(builder.includes('qualityGrassDensity'), 'The release must keep its full-density Quality grass field.');
 assert.ok(builder.includes('grass_coverage_marker') && builder.includes('grass_coverage_replacement') && builder.includes('requestedCenterX=Number.isFinite(focusX)?focusX:island.x') && builder.includes('maximumCenterOffset=Math.max(0,safeLandRadius-radius-1.0)') && builder.includes('grassDistribution:grassDebugIslandStats.map'), 'The initial grass patch must be clamped to the safe island disk and expose per-island target/placed coverage for acceptance.');
-assert.ok(builder.includes("const qualityRuntimeAdaptiveActive=!isPerformanceMode;") && builder.includes("qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.0:1.15,qualityDpr*(isTouchDevice?.58:.72)))"), 'Quality mode must enable adaptive internal resolution on mobile hardware.');
+assert.ok(builder.includes("const qualityRuntimeAdaptiveActive=!isPerformanceMode;") && builder.includes("const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.82).toFixed(3))));"), "Quality mode must enable reversible adaptive internal resolution with a bounded render-DPR floor.");
 assert.ok(builder.includes("if(elapsedSinceEntry<30000||(!faunaReady&&elapsedSinceEntry<55000)){") && builder.includes("policy:'30s grace; serialize behind fauna until 55s maximum; no FPS or spatial-index dependency'") && !builder.includes("if(elapsedSinceEntry<30000||!frameBudgetReady||!spatialReady||!faunaReady)"), 'Deferred NPC GLB upgrades must use a bounded fauna serialization window, never an FPS or spatial-index deadlock.');
 assert.ok(builder.includes('lastSliceCpuMs:Number(beachWorkLastSliceMs.toFixed(3))') && builder.includes('maxSliceCpuMs:Number(beachWorkMaxSliceMs.toFixed(3))') && builder.includes('progressPct:'), 'Coastal diagnostics must separate per-slice CPU cost from cumulative work and report progress.');
 assert.ok(builder.includes('grassRandomState=0x6d2b79f5') &&
@@ -126,8 +126,8 @@ assert.ok(!builder.includes('actor.computeWorldMatrix(true);const worldAxis=B.Ve
 assert.ok(builder.includes('mapDrawMaxMs') && builder.includes('window.__elSinNombreWaterTelemetrySnapshot=()=>({'), 'The release must measure minimap cost and keep water telemetry lightweight.');
 assert.ok(builder.includes('auditHabitableStructures.discoveryQueue') && builder.includes('evaluateHabitableStructureCached') && builder.includes('habitableAuditLastCacheHits'), 'The structure audit must discover new buildings incrementally and cache unchanged ground proofs.');
 assert.ok(validator.includes('enemyAiRateCapHz:isConstrainedMobile?20:(isTouchDevice?30:60)'), 'Release validation must check the mobile AI budget.');
-assert.ok(validator.includes('reportVersion:\'78\',build:\'{EXPECTED_VERSION}\''), 'Release must carry diagnostic report 77.');
-assert.ok(validator.includes('EXPECTED_VERSION = "0.6.375"'), 'Release validator must target version 0.6.375.');
+assert.ok(validator.includes("reportVersion:'79',build:'{EXPECTED_VERSION}'"), 'Release must carry diagnostic report 79.');
+assert.ok(validator.includes('EXPECTED_VERSION = "0.6.376"'), 'Release validator must target version 0.6.376.');
 assert.ok(builder.includes("const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&softwareSkinningRenderer)") && builder.includes("skinningMode:useCpuSkinning?'cpu':'gpu'"),
   'Hardware mobile GPUs must use GPU skinning by default; CPU remains explicit diagnostics/software fallback, and the exact path is recorded per animal.');
 assert.ok(builder.includes("forestPlantingStartedAt") && builder.includes("Plantación inicial de bosque") && builder.includes("await yieldStartupFrame()") && builder.includes("tree_push_replacement"),
