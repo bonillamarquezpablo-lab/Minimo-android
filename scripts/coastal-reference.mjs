@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 const BASE_URL = process.env.COASTAL_TEST_URL || 'http://127.0.0.1:4173/';
 const OUT = path.resolve('artifacts/coastal-reference');
 const EXPECTED_BUILD = process.env.EXPECTED_GAME_VERSION || fs.readFileSync('VERSION', 'utf8').trim();
-if (!/^\\d+\\.\\d+\\.\\d+$/.test(EXPECTED_BUILD)) throw new Error('VERSION must contain the canonical X.Y.Z game version; refusing a stale coastal baseline.');
+if (!/^\d+\.\d+\.\d+$/.test(EXPECTED_BUILD)) throw new Error('VERSION must contain the canonical X.Y.Z game version; refusing a stale coastal baseline.');
 
 async function withCaptureTimeout(promise, timeoutMs, label) {
   let timer;
