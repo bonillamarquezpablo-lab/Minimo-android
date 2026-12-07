@@ -186,11 +186,12 @@ assert.ok(builder.includes('isMobilePeakMemorySensitive=!!(isIOSDevice||isTouchD
 assert.ok(builder.includes('civilianWarmupPromise=civilianTotal&&!isMobilePeakMemorySensitive'), 'iOS/Adreno 650 startup must not prefetch a second large NPC GLB concurrently.');
 assert.ok(builder.includes('wildlifeBlobs.delete(kind)') && builder.includes('startupWildlifeCompressedBytes'), 'Wildlife source GLBs must be released after their complete species batch is imported.');
 assert.ok(builder.includes('await playerHumanLoadPromise;') && builder.includes("state:'queued-after-entry'") && builder.includes('scheduleOptionalNpcModels') && builder.includes('npcStartupPromise=startNpcHumanModels();') && builder.includes('let npcStartupPromise=coastalReferenceMode||isMobilePeakMemorySensitive?Promise.resolve(0):startNpcHumanModels();'), 'Mobile startup must require the real protagonist but must not start NPC GLB downloads before the post-entry scheduler.');
-assert.ok(builder.includes('elapsedSinceEntry<10000||(!spatialReady&&elapsedSinceEntry<24000)') &&
-  builder.includes("policy:'10s grace; wait for spatial index or 24s maximum; no FPS or fauna dependency'") &&
-  builder.includes('scheduleNearbyNpcVisualUpgrades()') &&
-  !builder.includes('if(elapsedSinceEntry<30000||!frameBudgetReady||!spatialReady||!faunaReady)'),
-  'The post-entry NPC upgrade must start after a short bounded spatial-index handoff, never waiting on FPS or fauna.');
+assert.ok(optionalNpcScheduler.includes("const faunaReady=['ready-after-entry','optional-failed'].includes(faunaState);") &&
+  optionalNpcScheduler.includes("if(elapsedSinceEntry<10000||!faunaReady||(!spatialReady&&elapsedSinceEntry<24000)){") &&
+  optionalNpcScheduler.includes("policy:'10s grace; fauna-first serialized GLB queue; wait for spatial index or 24s maximum; no FPS dependency'") &&
+  !optionalNpcScheduler.includes('averageFps<') &&
+  builder.includes('scheduleNearbyNpcVisualUpgrades()'),
+  'The post-entry NPC upgrade must serialize after fauna, use a bounded spatial-index handoff, and never wait on FPS.');
 assert.ok(html.includes('timer=setTimeout(()=>controller.abort(),120000)') && html.includes('Promise.race([readCivilianHumanCache(),new Promise(resolve=>setTimeout(()=>resolve(null),4000))])') && html.includes("LoadAssetContainerAsync('',objectUrl,scene,null,'.glb'),blob.size,120000)"), 'Deferred NPC downloads and imports must have bounded timeouts, and a slow Service Worker cache lookup must not stall civilian loading.');
 assert.ok(builder.includes('prepareAmbientSmokePuffs') && builder.includes("await prepareAmbientSmokePuffs();"), 'Smoke particle meshes and materials must be prepared during loading rather than the first ambient update.');
 assert.ok(builder.includes('habitableAuditAccumulator=0'), 'The periodic structure audit must not force a full repair scan on the first gameplay frame.');
