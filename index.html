@@ -6611,6 +6611,8 @@ void main(void){
    nearbyNpcVisualUpgradeTimer=null;
    if(!gameStarted||document.hidden){scheduleNearbyNpcVisualUpgrades(2200);return;}
    if(nearbyNpcVisualUpgradeBusy)return;
+   const faunaState=window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'queued-after-entry';
+   if(faunaState==='loading-after-entry'){scheduleNearbyNpcVisualUpgrades(1800);return;}
    const focus=onShip?ship.position:player.root.position,candidates=[];
    const collect=(parts,role,container)=>{
     if(!container||typeof container.instantiateModelsToScene!=='function')return;
