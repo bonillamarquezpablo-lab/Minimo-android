@@ -55,6 +55,12 @@ export function analyzeEvidence(evidence = {}) {
   const beforeAfter = evidence.beforeAfter || null;
   const fauna = evidence.fauna || results.fauna || null;
   const npcVisuals = evidence.npcs || player?.npcVisualDiagnostics || player?.visualActorAcceptance?.npcVisualDiagnostics || null;
+  const actorVisual = player?.visualActorAcceptance?.before || player?.visualActorsBefore || null;
+  const playerClub = actorVisual?.playerClub || null;
+  const clubAnchorInvalid = !!playerClub && (
+    playerClub.holderParentIsModelPivot !== true ||
+    (Number.isFinite(Number(playerClub.holderHandDistance)) && Number(playerClub.holderHandDistance) >= 1.5)
+  );
   const faunaFailures = Array.isArray(fauna?.failures) ? fauna.failures : [];
   const invalidFaunaRasters = faunaFailures.filter(row => row && (row.code === 'fauna-raster-silhouette-invalid' || row.code === 'gull-flight-translation-stalled' || row.code === 'fauna-animation-continuity-failed'));
   const nearbyActors = values => (Array.isArray(values) ? values : []).filter(actor => Number.isFinite(Number(actor?.distanceToPlayer)) && Number(actor.distanceToPlayer) <= 115);
@@ -159,6 +165,11 @@ export function analyzeEvidence(evidence = {}) {
   if (faunaFailures.length) {
     visualFindings.push({ status: 'release-blocker', severity: 'critical', metric: 'faunaAcceptanceFailures', value: faunaFailures.length, unit: 'failures', message: 'La aceptación de fauna contiene fallos concretos; no se puede declarar que los animales aparezcan correctamente solo porque sus rigs estén cargados.' });
   }
+  if (clubAnchorInvalid) visualFindings.push({
+    status: 'confirmed-character-attachment-failure', severity: 'warning', metric: 'playerClubAnchor',
+    value: playerClub.holderHandDistance ?? null, unit: 'meters',
+    message: 'El arma del jugador no conserva el anclaje validado a la mano.'
+  });
   if (npcVisuals) {
     visualFindings.push({ metric: 'warriorRoster', value: allWarriors.length, unit: 'actors' });
     visualFindings.push({ metric: 'civilianRoster', value: allCivilians.length, unit: 'actors' });
@@ -297,7 +308,13 @@ export function analyzeEvidence(evidence = {}) {
       evidence: JSON.stringify({ warriors: unrenderableWarriors.slice(0, 8), civilians: unrenderableCivilians.slice(0, 8), hostileWarriors: unrenderableHostileWarriors.slice(0, 8) }),
       nextAction: 'Seguir las jerarquías de raíz y modelo de cada actor no renderizable, comprobar cuerpo GLB o fallback, mallas, materiales y texturas; mantener IA, colisiones y animaciones y repetir la captura de gameplay.'
     });
-  } else if (invisibleWarriors.length || invisibleCivilians.length) {
+  }
+  if (clubAnchorInvalid) tasks.push({
+    id: 'repair-player-weapon-attachment', priority: 'P2', owner: 'npc-world-geometry',
+    title: 'Comprobar el anclaje del arma del jugador',
+    evidence: 'holderParentIsModelPivot=' + playerClub.holderParentIsModelPivot + '; holderHandDistance=' + playerClub.holderHandDistance,
+    nextAction: 'Verificar el pivote, la mano animada y la pose del arma con una captura de gameplay; no cambiar el modelo ni la animación.'
+  }); else if (invisibleWarriors.length || invisibleCivilians.length) {
     tasks.push({
       id: 'inspect-npc-visual-hierarchy', priority: 'P1', owner: 'npc-world-geometry',
       title: 'Investigar cuerpos invisibles de guerreros o aldeanos cercanos',
