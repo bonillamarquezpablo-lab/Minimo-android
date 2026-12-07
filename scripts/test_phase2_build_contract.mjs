@@ -26,6 +26,10 @@ assert.ok(build.includes("window.getGameNpcVisualDiagnostics=()=>{") &&
   build.includes("source:'bone-local-matrix'") &&
   build.includes('warriors:(humanEnemyParts||[]).map(parts=>describeNpcVisual(parts,\'warrior\'))'),
   'The built game must expose on-demand per-warrior/civilian hierarchy, texture, animation and local bone-matrix evidence without a per-frame scan.');
+assert.ok(build.includes('const realModelReady=') && build.includes('const fallbackReady=') && build.includes('renderable,realModelVisible,fallbackVisible') &&
+  smoke.includes('unrenderableWarriors=allWarriors.filter(actor=>actor.renderable!==true)') &&
+  smoke.includes('unrenderableHostileWarriors=allHostileWarriors.filter(actor=>actor.renderable!==true)'),
+  'The full character roster must have a renderable GLB or fallback body while distance-based LOD may keep off-screen actors hidden.');
 
 const faunaPageEvaluationStart=faunaCapture.indexOf('view=await evaluateWithTimeout(page,async({animalId,angleDegrees,measuredBounds,initialPosition,captureAttempt})=>{');
 const faunaPageEvaluationEnd=faunaCapture.indexOf("FAUNA_PAGE_EVALUATE_TIMEOUT_MS);",faunaPageEvaluationStart);
