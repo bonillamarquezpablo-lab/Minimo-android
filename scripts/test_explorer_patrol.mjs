@@ -160,14 +160,16 @@ assert.ok(patrol.includes("const underfilledGrass = perIslandGrass.filter(row =>
   patrol.includes("title: 'Densidad de hierba por debajo del objetivo'") &&
   patrol.includes("no se considera aprobada mientras falten matas"),
   "The 13-island observer patrol must fail closed when any island remains below 95% of its requested grass coverage.");
-assert.ok(buildSite.includes("grass_grid_resolution_replacement = \"const candidateGridFactor=hasCentralSettlement?2.40:2.50;\\n   const gridSide=Math.ceil(Math.sqrt(want*candidateGridFactor)),cellSize=(radius*2)/gridSide;\"") &&
-  buildSite.includes("grass_min_spacing_replacement = \"const spacingReferenceCellSize=(radius*2)/Math.ceil(Math.sqrt(want*1.60));\\n   const minSpacing=hasCentralSettlement?spacingReferenceCellSize*.24:cellSize*.30,minSpacingSq=minSpacing*minSpacing;\"") &&
-  buildSite.includes("grass_island_counters_replacement = \"\"\"   let placed=0,tries=0;\\n   const attemptLimit=want*(hasCentralSettlement?16:8);") &&
+assert.ok(buildSite.includes("grass_grid_resolution_replacement = \\"const candidateGridFactor=hasCentralSettlement?2.40:2.50;\\\\n   const gridSide=Math.ceil(Math.sqrt(want*candidateGridFactor)),cellSize=(radius*2)/gridSide;\\\\n   const spacingReferenceCellSize=(radius*2)/Math.ceil(Math.sqrt(want*1.60));\\\\n   const minSpacing=hasCentralSettlement?spacingReferenceCellSize*.24:cellSize*.30;\\\\n   const minSpacingSq=minSpacing*minSpacing;\\"") &&
+  buildSite.includes('grass_min_spacing_replacement = ""') &&
+  buildSite.includes("const minSpacing=hasCentralSettlement?spacingReferenceCellSize*.24:cellSize*.30;") &&
+  buildSite.includes("const minSpacingSq=minSpacing*minSpacing;") &&
+  buildSite.includes("grass_island_counters_replacement = \\"\\\"\\\"   let placed=0,tries=0;\\\\n   const attemptLimit=want*(hasCentralSettlement?16:8);") &&
   buildSite.includes("const safeLandRadius=island.r*(hasCentralSettlement?.88:.70)") &&
   buildSite.includes("highHeadroomQualityMobile?22:48") &&
   buildSite.includes("highHeadroomQualityMobile?64:136") &&
-  buildSite.includes("grass_force_stream_signature_replacement = \"async function streamActiveIslandGrass(index,focusX,focusZ,force=false){\"") &&
-  buildSite.includes("grass_force_stream_probe_replacement = \"await streamActiveIslandGrass(islandIndex,island.x,island.z,true);\""),
+  buildSite.includes("grass_force_stream_signature_replacement = \\"async function streamActiveIslandGrass(index,focusX,focusZ,force=false){\\"") &&
+  buildSite.includes("grass_force_stream_probe_replacement = \\"await streamActiveIslandGrass(islandIndex,island.x,island.z,true);\\""),
   "Settlement islands must retain their expanded safe sampling radius, prior physical spacing, bounded extra attempts and flagship LOD while preserving the complete patrol stream.");
 assert.match(patrol, /terrainOrSlope/);
 assert.match(patrol, /worldColliderClearance/);
