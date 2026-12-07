@@ -88,7 +88,10 @@ async function captureGameCameraEvidence(page, file, label) {
         if (!api || typeof api.render !== 'function' || typeof api.captureCanvas !== 'function') {
           throw new Error('El juego no expuso el canal de captura del canvas en modo test.');
         }
-        api.render();
+        // Read the most recently presented gameplay frame. Forcing scene.render()
+        // here duplicates the full world render on an already busy headless renderer
+        // and can block the main thread long enough to stall every screenshot channel.
+        // The test-only engine preserves the drawing buffer for this exact readback.
         return api.captureCanvas();
       }), 15000, label + ' Babylon canvas readback');
       const match = /^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl || '');
