@@ -860,7 +860,11 @@ async function main() {
           // estrecha durante el aleteo. Mantener la vista trasera en tres cuartos y algo
           // elevada expone superficie anatómica sin cambiar el actor ni su animación.
           const rearBirdView=isBird&&angleDegrees===180;
-          const radians=yaw+angleDegrees*Math.PI/180+(rearBirdView?-.18:0);
+          // Exact side-on views can collapse a narrow rig onto its silhouette plane in mobile/SwiftShader rasterization.
+          // Keep the four views distinct, but bias the right/left cameras 10 degrees into three-quarter views.
+          const sideBirdView=isBird&&(angleDegrees===90||angleDegrees===270);
+          const birdViewYawOffset=rearBirdView?-.18:(sideBirdView?(angleDegrees===90?-.18:.18):0);
+          const radians=yaw+angleDegrees*Math.PI/180+birdViewYawOffset;
           const camera={
             x:target.x+Math.sin(radians)*radius,
             y:target.y+(rearBirdView?Math.max(.56,height*.85):Math.max(.35,height*.36)),
