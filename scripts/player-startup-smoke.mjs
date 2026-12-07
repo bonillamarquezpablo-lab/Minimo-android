@@ -981,13 +981,27 @@ async function main() {
         JSON.stringify(faunaWaitDiagnostic)+' · '+String(error?.message||error));
     }
     const visualActorsBefore=await page.evaluate(()=>window.getGameVisualActorDiagnostics?.()||null);
+    const npcVisualDiagnostics=await page.evaluate(()=>window.getGameNpcVisualDiagnostics?.()||null);
+    manifest.npcVisualDiagnostics=npcVisualDiagnostics;
+    if(npcVisualDiagnostics)await fs.promises.writeFile(path.join(OUT,'npc-visual-diagnostics.json'),JSON.stringify(npcVisualDiagnostics,null,2));
+    await page.locator('#renderCanvas').screenshot({path:path.join(OUT,'warrior-game-camera-live.png')}).catch(()=>null);
     assert.ok(visualActorsBefore,'Falta el diagnóstico visual del palo, los guerreros y las gaviotas.');
+    assert.ok(npcVisualDiagnostics,'No se pudo obtener el diagnóstico visual bajo demanda de guerreros y aldeanos.');
     assert.equal(visualActorsBefore.playerClub.equipped,'club','El arsenal no conserva el palo inicial equipado.');
     assert.equal(visualActorsBefore.playerClub.holderEnabled,true,'El anclaje del palo no está activo.');
     assert.ok(visualActorsBefore.playerClub.visibleMeshCount>=3,'El palo inicial no tiene sus piezas visibles: '+JSON.stringify(visualActorsBefore.playerClub));
     const npcModelsDeferred=MOBILE_PROFILE&&npcRoster?.deferred===true&&['queued-after-entry','loading-after-entry'].includes(npcRoster?.state);
     assert.ok(npcModelsDeferred||visualActorsBefore.homeWarriors.length>=1,'No se registró ningún guardián humano o su carga diferida: '+JSON.stringify(visualActorsBefore.homeWarriors));
     if(!npcModelsDeferred)assert.ok(visualActorsBefore.homeWarriors.every(actor=>actor.rootEnabled&&actor.realHuman&&actor.bodyEnabled&&actor.modelRootEnabled&&actor.visibleMeshCount>0),'Hay guardianes GLB invisibles o incompletos: '+JSON.stringify(visualActorsBefore.homeWarriors));
+    const nearbyWarriors=(npcVisualDiagnostics.warriors||[]).filter(actor=>Number.isFinite(actor.distanceToPlayer)&&actor.distanceToPlayer<=115);
+    const nearbyCivilians=(npcVisualDiagnostics.civilians||[]).filter(actor=>Number.isFinite(actor.distanceToPlayer)&&actor.distanceToPlayer<=115);
+    assert.ok(nearbyWarriors.length>0,'El Inspector no encontró ningún guerrero en el área activa del jugador: '+JSON.stringify(npcVisualDiagnostics));
+    const invisibleWarriors=nearbyWarriors.filter(actor=>actor.visualPresent!==true);
+    assert.equal(invisibleWarriors.length,0,'Hay guerreros cercanos con jerarquía o malla visual ausente: '+JSON.stringify(invisibleWarriors));
+    const invisibleCivilians=nearbyCivilians.filter(actor=>actor.visualPresent!==true);
+    assert.equal(invisibleCivilians.length,0,'Hay aldeanos cercanos con cuerpo visual ausente: '+JSON.stringify(invisibleCivilians));
+    assert.ok(nearbyWarriors.some(actor=>actor.realModelVisible===true)||npcModelsDeferred,
+      'No se ha demostrado ningún guerrero GLB visible cerca del jugador: '+JSON.stringify(nearbyWarriors));
     const closeHostiles=(visualActorsBefore.hostiles||[]).filter(actor=>actor.position&&Math.hypot(actor.position.x-(visualActorsBefore.playerPosition?.x||0),actor.position.z-(visualActorsBefore.playerPosition?.z||0))<20);
     assert.ok(closeHostiles.every(actor=>actor.rootEnabled&&actor.bodyEnabled&&actor.visibleMeshCount>0),'Hay un enemigo cercano con HUD/IA pero sin cuerpo 3D visible: '+JSON.stringify(closeHostiles));
     assert.equal(visualActorsBefore.gulls.length,5,'Calidad debe cargar las cinco gaviotas 3D: '+JSON.stringify(visualActorsBefore.gulls));
@@ -1008,6 +1022,11 @@ async function main() {
         const poseDelta=(a,b)=>{
           if(!a||!b||a.kind!==b.kind)return 0;
           if(a.kind==='q')return Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.z-b.z)+Math.abs(a.w-b.w);
+          if(a.kind==='m'){
+            const before=Array.isArray(a.values)?a.values:[],after=Array.isArray(b.values)?b.values:[];
+            if(before.length!==after.length||!before.length)return 0;
+            return before.reduce((sum,value,index)=>sum+Math.abs(Number(value)-Number(after[index])),0);
+          }
           return Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.z-b.z);
         };
         return after.every((bird,index)=>{
@@ -1036,6 +1055,10 @@ async function main() {
               afterFlightTicks:Number(bird?.flightUpdateTicks)||0,
               beforeFlightElapsed:Number(before?.flightElapsed)||0,
               afterFlightElapsed:Number(bird?.flightElapsed)||0,
+              beforeFlightCurrentFrame:Number(before?.flightCurrentFrame)||0,
+              afterFlightCurrentFrame:Number(bird?.flightCurrentFrame)||0,
+              beforeLeftWingPose:before?.leftWingPose||null,afterLeftWingPose:bird?.leftWingPose||null,
+              beforeRightWingPose:before?.rightWingPose||null,afterRightWingPose:bird?.rightWingPose||null,
               actorDisplacement:actorA&&actorB?Math.hypot(actorB.x-actorA.x,actorB.z-actorA.z):0,
               renderedMeshDisplacement:meshA&&meshB?Math.hypot(meshB.x-meshA.x,meshB.z-meshA.z):0
             };
@@ -1061,7 +1084,7 @@ async function main() {
       assert.ok(Number(after?.flightUpdateTicks)>Number(before?.flightUpdateTicks),'La actualización de vuelo no avanzó para la gaviota '+index+': '+JSON.stringify({before,after}));
       assert.ok(actorDisplacement>.15&&meshDisplacement>.15,'La gaviota '+index+' no desplaza su malla GLB visible junto con el actor: '+JSON.stringify({before,after,actorDisplacement,meshDisplacement}));
     }
-    manifest.visualActorAcceptance={before:visualActorsBefore,after:visualActorsAfter,gullRenderState:gullRenderStateAfter,gullRenderTicksBefore,allThreeSystemsVisible:true,gullsMoved:true};
+    manifest.visualActorAcceptance={before:visualActorsBefore,after:visualActorsAfter,npcVisualDiagnostics,gullRenderState:gullRenderStateAfter,gullRenderTicksBefore,allThreeSystemsVisible:true,gullsMoved:true,warriorsVisible:invisibleWarriors.length===0,civiliansVisible:invisibleCivilians.length===0,warriorGameCameraCapture:'warrior-game-camera-live.png'};
     await page.waitForFunction(() => {
       const state = window.__ELSN_NPC_DIALOGUES__?.getSnapshot?.();
       return !!state && state.active === true;
