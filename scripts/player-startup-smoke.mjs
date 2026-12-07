@@ -1043,6 +1043,10 @@ async function main() {
               afterFlightTicks:Number(bird?.flightUpdateTicks)||0,
               beforeFlightElapsed:Number(before?.flightElapsed)||0,
               afterFlightElapsed:Number(bird?.flightElapsed)||0,
+              beforeLeftWingPose:before?.leftWingPose||null,
+              afterLeftWingPose:bird?.leftWingPose||null,
+              beforeRightWingPose:before?.rightWingPose||null,
+              afterRightWingPose:bird?.rightWingPose||null,
               actorDisplacement:actorA&&actorB?Math.hypot(actorB.x-actorA.x,actorB.z-actorA.z):0,
               renderedMeshDisplacement:meshA&&meshB?Math.hypot(meshB.x-meshA.x,meshB.z-meshA.z):0
             };
