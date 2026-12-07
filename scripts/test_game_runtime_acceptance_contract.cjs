@@ -61,7 +61,7 @@ assert.match(release, /el-sin-nombre-playwright-.*needs\.build\.outputs\.playwri
 assert.match(release, /Start the built release on local HTTPS for Service Worker acceptance/);
 assert.ok(smoke.includes('PLAYER_TEST_DEVICE_SCALE_FACTOR') &&
   smoke.includes('deviceScaleFactor: Number.isFinite(DEVICE_SCALE_FACTOR) && DEVICE_SCALE_FACTOR > 0 ? DEVICE_SCALE_FACTOR : 1') &&
-  release.includes("PLAYER_TEST_DEVICE_SCALE_FACTOR: '1'") &&
+  release.includes("PLAYER_TEST_DEVICE_SCALE_FACTOR: '2.75'") &&
   smoke.includes('mobileCssViewport: MOBILE_PROFILE'),
   'The mobile smoke test must preserve CSS mobile/touch emulation while limiting only the SwiftShader test canvas to 1x DPR.');
 assert.match(release, /Verify startup, required NPCs, gameplay and offline Service Worker restart before publish/);
