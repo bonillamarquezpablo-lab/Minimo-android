@@ -35,9 +35,10 @@ VISUAL_ACCEPTANCE_MARKERS = (
     "physicalPixelWidth",
     "physicalPixelHeight",
     "window.getGameVisualActorDiagnostics=()=>{",
-    "window.getGameNpcVisualDiagnostics=()=>({capturedAt:new Date().toISOString()",
-    "function describeNpcVisual(parts,role){",
-    "function npcHierarchy(node){",
+    "window.getGameNpcVisualDiagnostics=()=>{",
+    "window.__ELSN_GET_NPC_VISUAL_DIAGNOSTICS__=()=>({capturedAt:new Date().toISOString()"
+    "const describeNpcVisual=(parts,role)=>{",
+    "const npcHierarchy=node=>{",
     "source:'bone-local-matrix'",
     "flightCurrentFrame:flight&&typeof flight.getCurrentFrame==='function'?Number(flight.getCurrentFrame()):null",
     "RealCastawayStickBranch",
@@ -208,7 +209,8 @@ def main() -> None:
     for marker in ("getGameNpcVisualDiagnostics", "warriors:(humanEnemyParts||[])", "civilians:(humanCivilianParts||[])", "source:'bone-local-matrix'"):
         if marker not in index_html:
             fail("El paquete no contiene diagnóstico bajo demanda de cuerpos humanos y matrices de alas: " + marker)
-    if "requestAnimationFrame" in index_html[index_html.find("window.getGameNpcVisualDiagnostics=()=>"):index_html.find("const hostiles=(enemies||[])")]:
+    npc_diagnostic_source = index_html[index_html.find("const npcHierarchy=node=>"):index_html.find("const hostiles=(enemies||[])")]
+    if "requestAnimationFrame" in npc_diagnostic_source or "scene.onBeforeRenderObservable" in npc_diagnostic_source:
         fail("El diagnóstico de cuerpos NPC no puede introducir un bucle por fotograma en la partida.")
 
     missing = [relative for relative in REQUIRED_FILES if not (DIST / relative).is_file()]
