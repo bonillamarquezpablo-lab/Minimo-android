@@ -1041,7 +1041,7 @@ def main() -> None:
     fauna_schedule_start = index_html.find("const scheduleOptionalFauna=()=>{")
     fauna_schedule_end = index_html.find("let optionalFaunaScheduleDispatched", fauna_schedule_start)
     fauna_schedule_body = index_html[fauna_schedule_start:fauna_schedule_end] if fauna_schedule_start >= 0 and fauna_schedule_end > fauna_schedule_start else ""
-    if "elapsedSinceEntry<15000" not in fauna_schedule_body or "npcResolved" not in fauna_schedule_body or "spatialResolved" not in fauna_schedule_body or "averageFps<52" in fauna_schedule_body or "p95>24" in fauna_schedule_body or "window.requestIdleCallback" not in fauna_schedule_body or "optionalFaunaStarted" not in fauna_schedule_body or "{timeout:5000}" not in fauna_schedule_body:
+    if "elapsedSinceEntry<15000" not in fauna_schedule_body or "spatialResolved" not in fauna_schedule_body or "npcResolved" in fauna_schedule_body or "averageFps<52" in fauna_schedule_body or "p95>24" in fauna_schedule_body or "window.requestIdleCallback" not in fauna_schedule_body or "optionalFaunaStarted" not in fauna_schedule_body or "{timeout:5000}" not in fauna_schedule_body:
         fail("La fauna debe iniciar con un margen acotado tras NPC/octree, en idle y sin umbrales de FPS.")
     if "ready-after-entry" not in index_html or "loading-after-entry" not in index_html:
         fail("La fauna diferida debe publicar estados de carga y finalización.")
