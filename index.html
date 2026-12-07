@@ -5206,20 +5206,19 @@ void main(void){
    }
    if(placed)selected.push(placed);
   }
-  if(selected.length){
+  if(selected.length===3){
    wildlifeSpawnSpecs.splice(0,wildlifeSpawnSpecs.length,...selected);
   }else{
-   // Do not move an animal onto unsafe terrain if the player is on a cliff, shore edge or collider.
-   // Preserve the authored safe placement as a last resort and make its distance explicit.
-   const fallback=original.filter(spec=>spec.homeIslandIndex===islandIndex).slice(0,3);
-   if(fallback.length)wildlifeSpawnSpecs.splice(0,wildlifeSpawnSpecs.length,...fallback);
+   // Never replace a complete authored roster with one or two nearby actors.
+   // Keep all three existing safe island spawns until a complete nearby set is available.
+   wildlifeSpawnSpecs.splice(0,wildlifeSpawnSpecs.length,...original);
   }
   const trace={
    state:wildlifeSpawnSpecs.length?'spawn-points-ready':'no-safe-spawn-points',
    capturedAt:new Date().toISOString(),islandIndex,islandName:island.name||null,
    focus:{x:Number(focus.x.toFixed(2)),z:Number(focus.z.toFixed(2))},
    requested:3,placed:wildlifeSpawnSpecs.length,
-   placement:selected.length?'near-player-safe-ground':'authored-safe-placement-fallback',
+   placement:selected.length===3?'near-player-safe-ground':'authored-safe-placement-preserved',
    spawnSpecs:wildlifeSpawnSpecs.slice(0,3).map(spec=>({kind:spec.kind,x:Number(spec.x.toFixed(2)),z:Number(spec.z.toFixed(2)),distance:Number(Math.hypot(spec.x-focus.x,spec.z-focus.z).toFixed(1)),islandIndex:spec.homeIslandIndex}))
   };
   window.__ELSN_WILDLIFE_STARTUP_TRACE__=trace;
