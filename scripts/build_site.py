@@ -1290,8 +1290,8 @@ def main() -> None:
     return data;
    };
    const grassLodVertexData=[vertexData,createGrassLodVertexData(grassLodLeafCounts[1]),createGrassLodVertexData(grassLodLeafCounts[2])];
-   const grassLodNearMeters=isConstrainedMobile?26:(isPerformanceMode?34:(isTouchDevice?48:64));
-   const grassLodMidMeters=isConstrainedMobile?76:(isPerformanceMode?108:(isTouchDevice?136:182));
+   const grassLodNearMeters=isConstrainedMobile?26:(isPerformanceMode?34:(isTouchDevice?(highHeadroomQualityMobile?22:48):64));
+   const grassLodMidMeters=isConstrainedMobile?76:(isPerformanceMode?108:(isTouchDevice?(highHeadroomQualityMobile?64:136):182));
    const selectGrassLod=(x,z,focusX,focusZ,previousLod=-1)=>{
     const fx=Number.isFinite(focusX)?focusX:player.root.position.x,fz=Number.isFinite(focusZ)?focusZ:player.root.position.z;
     const distance=Math.hypot(x-fx,z-fz);
@@ -3263,15 +3263,16 @@ function updateWildlife(dt){
  const scheduleSpatialIndex=()=>{
   const state=window.__ELSN_SPATIAL_INDEX_BACKGROUND__;
   if(!state||state.state!=='queued-after-entry')return;
-  if(!gameStarted||document.hidden){setTimeout(scheduleSpatialIndex,2500);return;}
-  const samples=Array.from(fpsFrameSamples.subarray(0,fpsFrameSampleCount)).filter(value=>Number.isFinite(value)&&value>0);
-  const averageFps=samples.length?samples.length*1000/samples.reduce((sum,value)=>sum+value,0):0;
-  const sorted=samples.slice().sort((a,b)=>a-b);
-  const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*.95))]:Infinity;
-  const diagnosticOverride=new URLSearchParams(location.search).get('playertest')==='1';
-  if(!diagnosticOverride&&(samples.length<30||averageFps<50||p95>24)){state.lastDeferredAt=new Date().toISOString();setTimeout(scheduleSpatialIndex,3000);return;}
+  if(!gameStarted||document.hidden){setTimeout(scheduleSpatialIndex,1800);return;}
+  const elapsedSinceEntry=performance.now()-Number(startupTimeline.gameStartedAt||performance.now());
+  if(elapsedSinceEntry<8000){
+   state.lastDeferredAt=new Date().toISOString();
+   setTimeout(scheduleSpatialIndex,1000);
+   return;
+  }
   const run=async()=>{
-   if(state.state!=='queued-after-entry'||!gameStarted||document.hidden){setTimeout(scheduleSpatialIndex,2000);return;}
+   if(state.state!=='queued-after-entry')return;
+   if(!gameStarted||document.hidden){setTimeout(scheduleSpatialIndex,1800);return;}
    state.state='building';state.startedAt=new Date().toISOString();
    try{
     const built=await buildSpatialSelectionOctree();
@@ -3280,10 +3281,10 @@ function updateWildlife(dt){
     state.metrics={meshCount:scene.meshes.length,dynamicMeshCount:spatialSelectionStats.dynamicMeshCount,staticIndexedMeshCount:spatialSelectionStats.staticIndexedMeshCount,buildMs:spatialSelectionStats.buildMs};
    }catch(error){state.state='failed';state.error=String(error&&error.message||error);console.warn('El índice espacial se aplazó sin bloquear la partida:',error);}
   };
-  if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(run,{timeout:15000});
-  else setTimeout(run,1500);
+  if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(run,{timeout:8000});
+  else setTimeout(run,1000);
  };
- setTimeout(scheduleSpatialIndex,2000);
+ setTimeout(scheduleSpatialIndex,1200);
 """
     if "id:'initial-coast'" not in startup_gate_code or "id:'initial-view'" not in startup_gate_code or "coastalLoadMode:'lazy-per-island'" not in startup_gate_code:
         raise SystemExit("La barrera inicial debe comprobar la costa/vista activa y dejar las demás costas bajo demanda.")
@@ -3398,9 +3399,9 @@ function updateWildlife(dt){
    const spatialReady=['ready','failed','already-ready'].includes(spatialState);
    const faunaReady=['ready-after-entry','optional-failed'].includes(faunaState);
    const frameBudgetReady=samples.length>=30&&averageFps>=52&&p95<=24;
-   if(elapsedSinceEntry<30000||!frameBudgetReady||!spatialReady||!faunaReady){
+   if(elapsedSinceEntry<30000||(!faunaReady&&elapsedSinceEntry<55000)){
     state.lastDeferredAt=new Date().toISOString();
-    state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,faunaState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1))};
+    state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,faunaState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),policy:'30s grace; serialize behind fauna until 55s maximum; no FPS or spatial-index dependency'};
     setTimeout(poll,3000);
     return;
    }
@@ -5743,8 +5744,8 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     quality_adaptive_code = r"""let fpsSample=0,qualityDprCurrent=qualityDpr,renderedFps=0;
  let lastWorldUpdateMs=0,lastRenderCpuMs=0;
  const targetFrameRate=isPerformanceMode?30:60;
- const qualityRuntimeAdaptiveActive=false;
- const qualityDprAdaptiveFloor=qualityDpr;
+ const qualityRuntimeAdaptiveActive=!isPerformanceMode;
+ const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.82).toFixed(3))));
  const qualityFrameWindow=new Float32Array(120),qualityCpuWindow=new Float32Array(120);
  let qualityWindowCursor=0,qualityWindowCount=0,lastQualityScaleChangeAt=0,lastQualityWarningAt=0;
  const qualityAdaptiveState={enabled:qualityRuntimeAdaptiveActive,reason:'native-quality',gpuBoundInferred:false,frameP95Ms:null,cpuP95Ms:null,minimumRenderDpr:qualityDprAdaptiveFloor,lastChangeAt:0,scaleChanges:0,longFrameCount:0};
@@ -5813,7 +5814,61 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    console.warn('EL SIN NOMBRE: estabilidad por debajo del objetivo de 60 FPS.',{fps:Math.round(fps),targetFrameRate,renderDpr:qualityDprCurrent,minimumRenderDpr:qualityDprAdaptiveFloor,reason:qualityAdaptiveState.reason,frameP95Ms:frameP95,cpuP95Ms:cpuP95,gpuBoundInferred:!!gpuBound,geometryAndEffectsPreserved:true,shadowMap:currentShadowSize,meshes:scene.meshes.length,vegetationMerge:staticMergeStats,cpu:{preWorldMaintenanceMs:lastPreWorldMaintenanceMs,worldUpdateMs:lastWorldUpdateMs,renderSubmissionMs:lastRenderCpuMs}});
   }
  }
- window.__ELSN_ADAPTIVE_RESOLUTION__=()=>({...qualityAdaptiveState,currentRenderDpr:qualityDprCurrent,baseRenderDpr:qualityDpr,minimumRenderDpr:qualityDprAdaptiveFloor,enabled:qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive,targetFrameRate});"""
+ window.__ELSN_ADAPTIVE_RESOLUTION__=()=>({...qualityAdaptiveState,currentRenderDpr:qualityDprCurrent,baseRenderDpr:qualityDpr,minimumRenderDpr:qualityDprAdaptiveFloor,enabled:qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive,targetFrameRate});
+ if(new URLSearchParams(window.location.search).get('test')==='1'){
+  window.__ELSN_ADAPTIVE_RESOLUTION_TEST__=()=>{
+   if(isPerformanceMode||!qualityRuntimeAdaptiveActive)return {available:false,reason:'quality-adaptive-controller-disabled-for-profile'};
+   const saved={
+    dpr:qualityDprCurrent,scale:engine.getHardwareScalingLevel(),
+    frameWindow:qualityFrameWindow.slice(),cpuWindow:qualityCpuWindow.slice(),
+    windowCursor:qualityWindowCursor,windowCount:qualityWindowCount,fpsSample,
+    lastScaleChangeAt:lastQualityScaleChangeAt,lastWarningAt:lastQualityWarningAt,
+    state:{...qualityAdaptiveState},preWorld:lastPreWorldMaintenanceMs,
+    world:lastWorldUpdateMs,render:lastRenderCpuMs
+   };
+   const readState=()=>({
+    renderDpr:qualityDprCurrent,hardwareScalingLevel:engine.getHardwareScalingLevel(),
+    adaptive:{...qualityAdaptiveState},renderResolution:window.__ELSN_RENDER_RESOLUTION?window.__ELSN_RENDER_RESOLUTION():null,
+    shadowMapSize:currentShadowSize,grassInstances:typeof grassInstanceCount==='number'?grassInstanceCount:null,
+    grassBatches:typeof grassBatchCount==='number'?grassBatchCount:null
+   });
+   const feedWindow=(frameMs,cpuMs,elapsedMs)=>{
+    qualityFrameWindow.fill(frameMs);qualityCpuWindow.fill(cpuMs);
+    qualityWindowCursor=0;qualityWindowCount=qualityFrameWindow.length;fpsSample=0;
+    lastPreWorldMaintenanceMs=1;lastWorldUpdateMs=Math.max(0,cpuMs-2);lastRenderCpuMs=1;
+    lastQualityScaleChangeAt=performance.now()-elapsedMs;
+    for(let i=0;i<15;i++)adaptRenderQuality(.1,frameMs);
+   };
+   let cpuBound=null,gpuPressure=null,headroomRecovery=null,passed=false,error=null;
+   try{
+    engine.setHardwareScalingLevel(1/qualityDpr);qualityDprCurrent=qualityDpr;
+    feedWindow(24,22,5000);cpuBound=readState();
+    feedWindow(24,5,5000);gpuPressure=readState();
+    feedWindow(12,4,5000);headroomRecovery=readState();
+    passed=cpuBound.renderDpr===qualityDpr&&
+      cpuBound.adaptive.reason==='cpu-bound-native-resolution-preserved'&&
+      gpuPressure.renderDpr<cpuBound.renderDpr&&
+      gpuPressure.adaptive.reason==='gpu-pressure-inferred'&&
+      gpuPressure.renderDpr>=qualityDprAdaptiveFloor&&
+      headroomRecovery.renderDpr>gpuPressure.renderDpr&&
+      headroomRecovery.adaptive.reason==='headroom-recovery'&&
+      headroomRecovery.renderDpr<=qualityDpr&&
+      cpuBound.shadowMapSize===gpuPressure.shadowMapSize&&gpuPressure.shadowMapSize===headroomRecovery.shadowMapSize&&
+      cpuBound.grassInstances===gpuPressure.grassInstances&&gpuPressure.grassInstances===headroomRecovery.grassInstances&&
+      cpuBound.grassBatches===gpuPressure.grassBatches&&gpuPressure.grassBatches===headroomRecovery.grassBatches;
+   }catch(testError){error=String(testError&&testError.stack||testError);}
+   finally{
+    engine.setHardwareScalingLevel(saved.scale);qualityDprCurrent=saved.dpr;
+    qualityFrameWindow.set(saved.frameWindow);qualityCpuWindow.set(saved.cpuWindow);
+    qualityWindowCursor=saved.windowCursor;qualityWindowCount=saved.windowCount;fpsSample=saved.fpsSample;
+    lastQualityScaleChangeAt=saved.lastScaleChangeAt;lastQualityWarningAt=saved.lastWarningAt;
+    Object.assign(qualityAdaptiveState,saved.state);
+    lastPreWorldMaintenanceMs=saved.preWorld;lastWorldUpdateMs=saved.world;lastRenderCpuMs=saved.render;
+   }
+   return {available:true,passed:passed&&!error,restored:true,baseRenderDpr:qualityDpr,minimumRenderDpr:qualityDprAdaptiveFloor,
+    cpuBound,gpuPressure,headroomRecovery,finalRenderDpr:qualityDprCurrent,error};
+  };
+ }"""
     if html.count(quality_adaptive_marker) != 1:
         raise SystemExit("No se encontró exactamente la función original de supervisión de resolución.")
     html = html.replace(quality_adaptive_marker, quality_adaptive_code, 1)
@@ -6396,7 +6451,7 @@ function getFrameMaintenanceTimingSnapshot(){
      }
      let renderedPosition=null;
      if(flightMesh){
-      try{flightMesh.computeWorldMatrix(true);const meshPosition=flightMesh.getAbsolutePosition?.();if(meshPosition)renderedPosition={x:meshPosition.x,y:meshPosition.y,z:meshPosition.z};}
+      try{flightMesh.computeWorldMatrix(true);const box=flightMesh.getBoundingInfo?.()?.boundingBox,min=box?.minimumWorld,max=box?.maximumWorld;if(min&&max&&[min.x,min.y,min.z,max.x,max.y,max.z].every(Number.isFinite))renderedPosition={x:(min.x+max.x)*.5,y:(min.y+max.y)*.5,z:(min.z+max.z)*.5};}
       catch(_){gullFlightRenderState.visualSampleErrors++;}
      }
      if(renderedPosition){
