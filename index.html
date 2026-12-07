@@ -5166,6 +5166,65 @@ void main(void){
   if(!wildlifeModelsLoadPromise)wildlifeModelsLoadPromise=loadWildlifeModelsOnce();
   return wildlifeModelsLoadPromise;
  }
+ function prepareWildlifeSpawnSpecsNearPlayer(){
+  const original=wildlifeSpawnSpecs.slice();
+  const focus=onShip?ship.position:player.root.position;
+  let islandIndex=landIslandIndex(focus.x,focus.z);
+  if(islandIndex<0){
+   let nearest=Infinity;
+   for(let index=0;index<land.length;index++){
+    const island=land[index],distance=Math.hypot(focus.x-island.x,focus.z-island.z);
+    if(distance<nearest&&distance<=island.r+8){nearest=distance;islandIndex=index;}
+   }
+  }
+  const island=land[islandIndex];
+  if(!island){
+   window.__ELSN_WILDLIFE_STARTUP_TRACE__={state:'spawn-location-unavailable',capturedAt:new Date().toISOString(),focus:{x:focus.x,z:focus.z},islandIndex,requested:3,placed:0};
+   return {placed:0,islandIndex:-1,reason:'player-not-on-a-known-island'};
+  }
+  const kinds=['deer','stag','wolf'],selected=[];
+  for(let kindIndex=0;kindIndex<kinds.length;kindIndex++){
+   const kind=kinds[kindIndex],definition=WILDLIFE_MODEL_DEFS[kind],baseAngle=kindIndex*Math.PI*2/3;
+   let placed=null;
+   for(let attempt=0;attempt<84;attempt++){
+    const angle=baseAngle+attempt*2.399963229728653;
+    const distance=11+((attempt*5+kindIndex*3)%13)*1.45;
+    const x=focus.x+Math.cos(angle)*distance,z=focus.z+Math.sin(angle)*distance;
+    if(!isSafeIslandGroundPoint(island,x,z,Infinity,1.05,.52))continue;
+    if(!canWildlifeMove(x,z,definition.collisionRadius))continue;
+    if(selected.some(other=>Math.hypot(x-other.x,z-other.z)<7.5))continue;
+    placed={kind,x,z,size:1,homeIslandIndex:islandIndex};
+    break;
+   }
+   if(!placed){
+    const previous=original.filter(spec=>spec.kind===kind&&spec.homeIslandIndex===islandIndex)
+      .sort((a,b)=>Math.hypot(a.x-focus.x,a.z-focus.z)-Math.hypot(b.x-focus.x,b.z-focus.z));
+    const nearby=previous.find(spec=>Math.hypot(spec.x-focus.x,spec.z-focus.z)<=48&&
+      isSafeIslandGroundPoint(island,spec.x,spec.z,Infinity,1.05,.52)&&canWildlifeMove(spec.x,spec.z,definition.collisionRadius)&&
+      !selected.some(other=>Math.hypot(spec.x-other.x,spec.z-other.z)<7.5));
+    if(nearby)placed={kind,x:nearby.x,z:nearby.z,size:nearby.size||1,homeIslandIndex:islandIndex};
+   }
+   if(placed)selected.push(placed);
+  }
+  if(selected.length){
+   wildlifeSpawnSpecs.splice(0,wildlifeSpawnSpecs.length,...selected);
+  }else{
+   // Do not move an animal onto unsafe terrain if the player is on a cliff, shore edge or collider.
+   // Preserve the authored safe placement as a last resort and make its distance explicit.
+   const fallback=original.filter(spec=>spec.homeIslandIndex===islandIndex).slice(0,3);
+   if(fallback.length)wildlifeSpawnSpecs.splice(0,wildlifeSpawnSpecs.length,...fallback);
+  }
+  const trace={
+   state:wildlifeSpawnSpecs.length?'spawn-points-ready':'no-safe-spawn-points',
+   capturedAt:new Date().toISOString(),islandIndex,islandName:island.name||null,
+   focus:{x:Number(focus.x.toFixed(2)),z:Number(focus.z.toFixed(2))},
+   requested:3,placed:wildlifeSpawnSpecs.length,
+   placement:selected.length?'near-player-safe-ground':'authored-safe-placement-fallback',
+   spawnSpecs:wildlifeSpawnSpecs.slice(0,3).map(spec=>({kind:spec.kind,x:Number(spec.x.toFixed(2)),z:Number(spec.z.toFixed(2)),distance:Number(Math.hypot(spec.x-focus.x,spec.z-focus.z).toFixed(1)),islandIndex:spec.homeIslandIndex}))
+  };
+  window.__ELSN_WILDLIFE_STARTUP_TRACE__=trace;
+  return trace;
+ }
  async function loadWildlifeModelsOnce(){
   const wildlifeLoadStarted=performance.now();
   if(!wildlifeSpawnSpecs.length)return 0;
@@ -6321,14 +6380,20 @@ void main(void){
   // El paquete oficial ya incluye el GLB riggeado; no consultar APIs/CDN externos durante el arranque.
   return [CIVILIAN_HUMAN_GLB_URL];
  }
+ function getInitialNpcVisualBudget(){
+  const lowMemory=!!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance);
+  // One authentic warrior and one authentic civilian are enough for the first mobile scene;
+  // the Inspector-backed idle queue upgrades additional nearby actors after entry.
+  return isTouchDevice||lowMemory?1:3;
+ }
  async function loadEnemyHumanCharacters(){
   if(enemyHumanLoadPromise)return enemyHumanLoadPromise;
   enemyHumanLoadPromise=(async()=>{
    // Calidad monta tres guardianes y dos aldeanos; A10/A12 conservan un guardián y un aldeano.
    // En móvil esta mejora visual se agenda tras la entrada y con margen de fotogramas.
-   const lowMemoryNpcBudget=!!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance);
-   const warriorPartsToLoad=humanEnemyParts.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).slice(0,lowMemoryNpcBudget?1:3);
-   const civilianPartsToLoad=humanCivilianParts.slice(0,lowMemoryNpcBudget?1:2);
+   const initialNpcBudget=getInitialNpcVisualBudget();
+   const warriorPartsToLoad=humanEnemyParts.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).slice(0,initialNpcBudget);
+   const civilianPartsToLoad=humanCivilianParts.slice(0,initialNpcBudget);
    const warriorTotal=warriorPartsToLoad.length,civilianTotal=civilianPartsToLoad.length,homeGuardTotal=warriorPartsToLoad.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).length,total=warriorTotal+civilianTotal;
    if(!total){setAssetLoadingProgress('enemy',100,'No hay personajes secundarios pendientes.');return 0;}
    setAssetLoadingProgress('enemy',2,'Preparando guardianes, aldeanos y guerreros…');
@@ -6507,6 +6572,111 @@ void main(void){
    }
   })();
   return enemyHumanLoadPromise;
+ }
+ 
+ let nearbyNpcVisualUpgradeTimer=null,nearbyNpcVisualUpgradeBusy=false,nearbyNpcVisualUpgradeStarted=false;
+ const nearbyNpcVisualUpgradeStats={state:'not-started',upgraded:0,failed:0,scans:0,lastActor:null,lastError:null,updatedAt:null};
+ function nearbyNpcVisualSnapshot(){
+  const focus=onShip?ship.position:player.root.position;
+  const count=(parts,role)=>parts.filter(item=>item&&item.realHuman&&item.realHuman.role===role).length;
+  const fallback=(parts,role)=>parts.filter(item=>item&&(!item.realHuman||item.realHuman.role!==role)).length;
+  const nearest=[];
+  const collect=(parts,role)=>{
+   for(const partsItem of parts){
+    if(!partsItem||partsItem.realHuman&&partsItem.realHuman.role===role||!partsItem.root)continue;
+    const root=partsItem.root;
+    if(typeof root.isEnabled==='function'&&!root.isEnabled())continue;
+    let position=root.position;
+    try{if(typeof root.getAbsolutePosition==='function')position=root.getAbsolutePosition();}catch(_){}
+    if(!position||!Number.isFinite(position.x)||!Number.isFinite(position.z))continue;
+    const distance=Math.hypot(position.x-focus.x,position.z-focus.z);
+    if(distance<=115)nearest.push({name:String(partsItem.name||'NPC'),role,distance:Number(distance.toFixed(1)),x:Number(position.x.toFixed(2)),z:Number(position.z.toFixed(2))});
+   }
+  };
+  collect(humanEnemyParts,'knight');collect(humanCivilianParts,'civilian');
+  nearest.sort((a,b)=>a.distance-b.distance);
+  return {
+   totalWarriors:humanEnemyParts.length,realWarriors:count(humanEnemyParts,'knight'),fallbackWarriors:fallback(humanEnemyParts,'knight'),
+   totalCivilians:humanCivilianParts.length,realCivilians:count(humanCivilianParts,'civilian'),fallbackCivilians:fallback(humanCivilianParts,'civilian'),
+   nearbyFallbackCount:nearest.length,nearestFallbacks:nearest.slice(0,8),
+   upgradeQueueState:nearbyNpcVisualUpgradeStats.state,upgradedThisSession:nearbyNpcVisualUpgradeStats.upgraded,
+   failedThisSession:nearbyNpcVisualUpgradeStats.failed,lastActor:nearbyNpcVisualUpgradeStats.lastActor,
+   lastError:nearbyNpcVisualUpgradeStats.lastError,updatedAt:nearbyNpcVisualUpgradeStats.updatedAt
+  };
+ }
+ window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot;
+ function scheduleNearbyNpcVisualUpgrades(delayMs=0){
+  if(nearbyNpcVisualUpgradeTimer)clearTimeout(nearbyNpcVisualUpgradeTimer);
+  nearbyNpcVisualUpgradeTimer=setTimeout(()=>{
+   nearbyNpcVisualUpgradeTimer=null;
+   if(!gameStarted||document.hidden){scheduleNearbyNpcVisualUpgrades(2200);return;}
+   if(nearbyNpcVisualUpgradeBusy)return;
+   const focus=onShip?ship.position:player.root.position,candidates=[];
+   const collect=(parts,role,container)=>{
+    if(!container||typeof container.instantiateModelsToScene!=='function')return;
+    parts.forEach((partsItem,index)=>{
+     if(!partsItem||partsItem.realHuman&&partsItem.realHuman.role===role||!partsItem.root||
+        partsItem.__norseVisualUpgradePending===true||
+        (Number(partsItem.__norseVisualUpgradeRetryAt)||0)>performance.now())return;
+     const root=partsItem.root;
+     if(typeof root.isEnabled==='function'&&!root.isEnabled())return;
+     let position=root.position;
+     try{if(typeof root.getAbsolutePosition==='function')position=root.getAbsolutePosition();}catch(_){}
+     if(!position||!Number.isFinite(position.x)||!Number.isFinite(position.z))return;
+     const distance=Math.hypot(position.x-focus.x,position.z-focus.z);
+     if(distance>92)return;
+     candidates.push({parts:partsItem,role,container,index,distance,name:String(partsItem.name||role+'-'+index)});
+    });
+   };
+   collect(humanEnemyParts,'knight',enemyHumanContainer);
+   collect(humanCivilianParts,'civilian',civilianHumanContainer);
+   candidates.sort((a,b)=>a.distance-b.distance);
+   nearbyNpcVisualUpgradeStats.scans++;
+   if(!candidates.length){
+    nearbyNpcVisualUpgradeStats.state='waiting-for-nearby-fallbacks';
+    nearbyNpcVisualUpgradeStats.updatedAt=new Date().toISOString();
+    return;
+   }
+   const candidate=candidates[0];
+   const run=deadline=>{
+    if(!gameStarted||document.hidden){scheduleNearbyNpcVisualUpgrades(1800);return;}
+    if(deadline&&!deadline.didTimeout&&typeof deadline.timeRemaining==='function'&&deadline.timeRemaining()<5){scheduleNearbyNpcVisualUpgrades(1300);return;}
+    if(nearbyNpcVisualUpgradeBusy){scheduleNearbyNpcVisualUpgrades(1800);return;}
+    nearbyNpcVisualUpgradeBusy=true;candidate.parts.__norseVisualUpgradePending=true;
+    nearbyNpcVisualUpgradeStats.state='upgrading-nearby-actor';nearbyNpcVisualUpgradeStats.lastActor=candidate.name;
+    const started=performance.now();let instance=null;
+    try{
+     instance=candidate.container.instantiateModelsToScene(name=>name+'_Nearby_'+candidate.index+'_'+nearbyNpcVisualUpgradeStats.upgraded,false);
+     attachEnemyHumanModel(candidate.parts,instance,candidate.index,candidate.role);
+     nearbyNpcVisualUpgradeStats.upgraded++;
+     nearbyNpcVisualUpgradeStats.state='active';
+     nearbyNpcVisualUpgradeStats.lastError=null;
+     recordGlbTiming('NPC cercano '+candidate.name,'mejora GLB diferida',performance.now()-started,candidate.role==='knight'?enemyHumanSourceBytes:civilianHumanSourceBytes,true);
+     recordStartupTask('Mejora GLB NPC cercano',started,performance.now(),'ready',{name:candidate.name,role:candidate.role,distance:Number(candidate.distance.toFixed(1))});
+    }catch(error){
+     const message=String(error&&error.message||error).slice(0,220);
+     nearbyNpcVisualUpgradeStats.failed++;nearbyNpcVisualUpgradeStats.lastError=message;
+     candidate.parts.__norseVisualUpgradeRetryAt=performance.now()+20000;
+     if(instance){
+      try{(instance.animationGroups||[]).forEach(group=>group.stop());}catch(_){}
+      try{(instance.__norseAttachNodes||[]).forEach(node=>{try{node.dispose(false,true);}catch(_){}});}catch(_){}
+      try{(instance.rootNodes||[]).forEach(node=>{try{node.dispose(false,true);}catch(_){}});}catch(_){}
+     }
+     recordGlbTiming('NPC cercano '+candidate.name,'mejora GLB diferida',performance.now()-started,candidate.role==='knight'?enemyHumanSourceBytes:civilianHumanSourceBytes,false);
+     recordStartupTask('Mejora GLB NPC cercano',started,performance.now(),'failed',{name:candidate.name,role:candidate.role,message});
+     console.warn('No se pudo mejorar el modelo del NPC cercano '+candidate.name+':',error);
+    }finally{
+     candidate.parts.__norseVisualUpgradePending=false;nearbyNpcVisualUpgradeBusy=false;
+     nearbyNpcVisualUpgradeStats.updatedAt=new Date().toISOString();
+     scheduleNearbyNpcVisualUpgrades(2600);
+    }
+   };
+   nearbyNpcVisualUpgradeStats.state='queued-idle';
+   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(run,{timeout:8000});
+   else setTimeout(()=>run({didTimeout:true,timeRemaining:()=>0}),900);
+  },Math.max(0,delayMs));
+  nearbyNpcVisualUpgradeStarted=true;
+  nearbyNpcVisualUpgradeStats.state='scheduled';
  }
  async function importEnemyHumanFile(file){
   if(startupAssetsReady||gameStarted)throw new Error('No se permiten importaciones GLB después de entrar en la partida.');
@@ -10384,6 +10554,7 @@ function createRealWeapon(type='axe'){
   window.__ELSN_GULL_STARTUP_TRACE__=gullTrace;
   const markGullStage=(stage,detail=null)=>{gullTrace.stage=stage;gullTrace.updatedAt=performance.now();gullTrace.history.push({stage,atMs:Number(gullTrace.updatedAt.toFixed(1)),detail});if(gullTrace.history.length>24)gullTrace.history.shift();};
   const gullUrl='./assets/models/Seagull.glb';
+  const initialGullFocus=onShip?ship.position:player.root.position;
   try{
    markGullStage('download-start');
    setLoadingProgress(94,'Descargando el modelo de gaviotas…');
@@ -10431,11 +10602,11 @@ function createRealWeapon(type='axe'){
       if(material.emissiveColor)material.emissiveColor.scaleInPlace(.18);
      });
     });
-    const bounds=boundsForMeshes(meshes),height=Math.max(.001,bounds.height),scale=1.65/height;actor.scaling.setAll(scale);actor.position=v(-36,10+i%3*1.4-bounds.min.y*scale,-18);
+    const bounds=boundsForMeshes(meshes),height=Math.max(.001,bounds.height),scale=1.65/height;actor.scaling.setAll(scale);actor.position=v(initialGullFocus.x+Math.cos(i*1.25)*3,10+i%3*1.4-bounds.min.y*scale,initialGullFocus.z+Math.sin(i*1.25)*3);
     meshes.forEach(m=>{m.isPickable=false;m.receiveShadows=false;m.alwaysSelectAsActiveMesh=!!(m.skeleton||Number(m.numBoneInfluencers)>0);});
     const groups=inst.animationGroups||[],fly=groups.find(g=>/walk|fly|flap/i.test(g.name))||groups.find(g=>/idle/i.test(g.name))||groups[0]||null;
     groups.forEach(g=>{try{g.stop();}catch(_){}});if(fly){fly.start(true,1.0);fly.speedRatio=.95+Math.random()*.12;}
-    realBirds.push({root:actor,real:true,groups,animation:fly,phase:i*1.25,radius:18+i*2.5,alt:10+i%3*1.45,speed:.064+i*.006});
+    realBirds.push({root:actor,real:true,groups,animation:fly,phase:i*1.25,radius:18+i*2.5,alt:10+i%3*1.45,speed:.064+i*.006,centerX:initialGullFocus.x,centerZ:initialGullFocus.z});
     recordStartupTask('Gaviota riggeada '+(i+1)+'/5',gullInstanceStartedAt,performance.now(),'ready',{meshes:meshes.length});
     markGullStage('instance-'+(i+1)+'-ready',{meshes:meshes.length});
     if(i<4)await yieldStartupFrame();
@@ -13330,11 +13501,14 @@ function update(dt){
   ambientBirds.forEach(b=>{
    if(!worldEntityVisualDue(b,b.root.position.x,b.root.position.z))return;
    const a=elapsed*b.speed+b.phase,bank=Math.sin(a*1.2)*.12;
-   // Las capturas de diagnóstico duran varios segundos en SwiftShader. Fijar solo la
-   // trayectoria evita que el sujeto abandone el encuadre; el clip esquelético continúa.
+   // El grupo sigue a la zona jugable actual sin teletransportar el rig ni alterar su clip de vuelo.
+   const gullFocus=onShip?ship.position:player.root.position,anchorBlend=Math.min(1,Math.max(0,dt||0)*2.8);
+   b.centerX=(Number(b.centerX)||gullFocus.x)+(gullFocus.x-(Number(b.centerX)||gullFocus.x))*anchorBlend;
+   b.centerZ=(Number(b.centerZ)||gullFocus.z)+(gullFocus.z-(Number(b.centerZ)||gullFocus.z))*anchorBlend;
+   // Las capturas de diagnóstico fijan el pivote, pero nunca detienen el esqueleto.
    if(b.capturePinned!==true){
-    b.root.position.x=Math.cos(a)*b.radius-36;
-    b.root.position.z=Math.sin(a)*b.radius-18;
+    b.root.position.x=b.centerX+Math.cos(a)*b.radius;
+    b.root.position.z=b.centerZ+Math.sin(a)*b.radius;
     b.root.position.y=b.alt+Math.sin(a*2+b.phase)*.72+Math.sin(elapsed*.41+b.phase)*.12;
     b.root.rotation.y=-a+Math.PI/2;b.root.rotation.z=bank;
    }
@@ -13372,9 +13546,9 @@ function update(dt){
   console.info('Preparando modelos humanos GLB de guardianes y aldeanos como mejora visual del roster.');
   const npcLoadStarted=performance.now();startupTaskCurrent='GLB caballeros y aldeanos';
   enemyHumanLoadTask=loadEnemyHumanCharacters().then(value=>{
-   const lowMemoryNpcBudget=!!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance);
-   const requiredWarriors=humanEnemyParts.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).slice(0,lowMemoryNpcBudget?1:3);
-   const requiredCivilians=humanCivilianParts.slice(0,lowMemoryNpcBudget?1:2);
+   const initialNpcBudget=getInitialNpcVisualBudget();
+   const requiredWarriors=humanEnemyParts.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).slice(0,initialNpcBudget);
+   const requiredCivilians=humanCivilianParts.slice(0,initialNpcBudget);
    if(!requiredWarriors.length||!requiredCivilians.length)throw new Error('No se pudo identificar un roster obligatorio de guardianes y aldeanos para la isla inicial.');
    const readyWarriors=requiredWarriors.filter(p=>p.realHuman&&p.realHuman.role==='knight').length;
    const readyCivilians=requiredCivilians.filter(p=>p.realHuman&&p.realHuman.role==='civilian').length;
@@ -13927,14 +14101,29 @@ function update(dt){
  if(!coastalReferenceMode){
   const startOptionalFauna=async()=>{
    const faunaStartedAt=performance.now(),failures=[];
+   window.__ELSN_WILDLIFE_STARTUP_TRACE__=Object.assign({},window.__ELSN_WILDLIFE_STARTUP_TRACE__||{},{
+    state:'loading-after-entry',startedAt:new Date().toISOString(),build:document.querySelector('meta[name="el-sin-nombre-build"]')?.content||null
+   });
    if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.fauna='loading-after-entry';
    // One importer at a time: finish the complete terrestrial roster and release its
    // compressed GLBs before opening the five-gull container, especially on mobile.
-   try{await loadWildlifeModels();}catch(error){failures.push({name:'Fauna terrestre',message:String(error&&error.message||error)});}
+   try{
+    const loaded=await loadWildlifeModels();
+    if(!loaded||ambientFauna.length===0)throw new Error('El cargador terminó sin un animal GLB visible.');
+   }catch(error){failures.push({name:'Fauna terrestre',message:String(error&&error.message||error)});}
    if(!isPerformanceMode){
     try{await loadRiggedCoastalGulls();}catch(error){failures.push({name:'Gaviotas 3D',message:String(error&&error.message||error)});}
+   }else{
+    window.__ELSN_GULL_STARTUP_TRACE__={stage:'not-requested-performance-profile',updatedAt:performance.now(),history:[]};
    }
    const state=failures.length?'optional-failed':'ready-after-entry';
+   if(window.__ELSN_WILDLIFE_STARTUP_TRACE__){
+    window.__ELSN_WILDLIFE_STARTUP_TRACE__.state=ambientFauna.length?'complete':'failed';
+    window.__ELSN_WILDLIFE_STARTUP_TRACE__.finishedAt=new Date().toISOString();
+    window.__ELSN_WILDLIFE_STARTUP_TRACE__.loaded=ambientFauna.length;
+    window.__ELSN_WILDLIFE_STARTUP_TRACE__.gulls=ambientBirds.filter(b=>b.real).length;
+    window.__ELSN_WILDLIFE_STARTUP_TRACE__.failures=failures.slice(0,4);
+   }
    if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.fauna=state;
    recordStartupTask('Fauna ambiental diferida',faunaStartedAt,performance.now(),state,{loaded:ambientFauna.length,gulls:ambientBirds.filter(b=>b.real).length,failures});
    if(failures.length)console.warn('La fauna ambiental diferida terminó con recursos de reserva:',failures);
@@ -13944,10 +14133,14 @@ function update(dt){
    if(optionalFaunaStarted)return;
    if(document.hidden||!gameStarted){setTimeout(scheduleOptionalFauna,1500);return;}
    const elapsedSinceEntry=performance.now()-Number(startupTimeline.gameStartedAt||performance.now());
-   // La fauna no compite con el primer tramo de entrada: tras 30 s se inicia en idle,
-   // con timeout acotado y carga secuencial. Un FPS bajo nunca puede dejarla pendiente para siempre.
-   if(elapsedSinceEntry<30000){
-    setTimeout(scheduleOptionalFauna,1500);return;
+   const npcState=window.__ELSN_OPTIONAL_NPC_MODELS__&&window.__ELSN_OPTIONAL_NPC_MODELS__.state||'not-required';
+   const npcResolved=!['queued-after-entry','loading-after-entry'].includes(npcState);
+   const spatialState=window.__ELSN_SPATIAL_INDEX_BACKGROUND__&&window.__ELSN_SPATIAL_INDEX_BACKGROUND__.state||'unavailable';
+   const spatialResolved=['ready','failed','already-ready','unavailable'].includes(spatialState);
+   // La fauna comienza antes, pero no compite con la primera pareja GLB de NPC
+   // ni con la construcción del índice espacial. Ningún umbral de FPS puede dejarla en cola.
+   if(elapsedSinceEntry<15000||(!npcResolved&&elapsedSinceEntry<30000)||(!spatialResolved&&elapsedSinceEntry<26000)){
+    setTimeout(scheduleOptionalFauna,1400);return;
    }
    const start=()=>{
     if(optionalFaunaStarted)return;
