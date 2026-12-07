@@ -6726,7 +6726,7 @@ function getFrameMaintenanceTimingSnapshot(){
   });
    const npcHierarchy=node=>{const rows=[];let current=node;while(current&&rows.length<12){let isEnabled=null;try{isEnabled=typeof current.isEnabled==='function'?current.isEnabled():current.isVisible!==false;}catch(_){}rows.push({name:String(current.name||current.id||''),className:current.getClassName?.()||current.constructor?.name||'',enabled:isEnabled,visible:current.isVisible!==false,visibility:Number(current.visibility??1),parent:String(current.parent?.name||'')});current=current.parent;}return rows;};
    const describeNpcVisual=(parts,role)=>{
-    const root=parts&&parts.root,real=parts&&parts.realHuman||null,fallback=parts&&parts.proceduralFallbackBody||null;
+    const root=parts&&parts.root,real=parts&&parts.realHuman||null,fallback=parts&&parts.proceduralFallbackBody||(!real?parts?.body||null:null);
     const body=real?.visualBody||parts?.body||fallback||null;
     const meshes=real&&Array.isArray(real.meshes)?real.meshes:(body&&typeof body.getChildMeshes==='function'?body.getChildMeshes(false):[]);
     const fallbackMeshes=fallback&&typeof fallback.getChildMeshes==='function'?fallback.getChildMeshes(false):[];
