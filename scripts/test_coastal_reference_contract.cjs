@@ -114,7 +114,7 @@ assert.ok(!captureRunner.includes('page.screenshot('),
   'Full-page screenshots can include menus/HUD and add unnecessary SwiftShader compositor cost');
 assert.match(captureRunner, /assert\.equal\(boot\.build, EXPECTED_BUILD,/,
   'The coast capture must validate against the release validator instead of a hard-coded historical version.');
-assert.match(captureRunner, /const EXPECTED_BUILD = process\\.env\\.EXPECTED_GAME_VERSION \\|\\| fs\\.readFileSync\\('VERSION', 'utf8'\\)\\.trim\\(\\)/,
+assert.match(captureRunner, /const EXPECTED_BUILD = process\.env\.EXPECTED_GAME_VERSION \|\| fs\.readFileSync\('VERSION', 'utf8'\)\.trim\(\)/,
   'The visual audit must derive its expected release from the canonical VERSION file.');
 assert.match(validator, /VERSION_FILE = ROOT \/ "VERSION"/,
   'The release validator must load the canonical VERSION file.');
