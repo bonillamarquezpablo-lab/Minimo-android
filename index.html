@@ -13551,6 +13551,7 @@ function update(dt){
   console.info('Preparando modelos humanos GLB de guardianes y aldeanos como mejora visual del roster.');
   const npcLoadStarted=performance.now();startupTaskCurrent='GLB caballeros y aldeanos';
   enemyHumanLoadTask=loadEnemyHumanCharacters().then(value=>{
+   const lowMemoryNpcBudget=!!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance);
    const initialNpcBudget=getInitialNpcVisualBudget();
    const requiredWarriors=humanEnemyParts.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).slice(0,initialNpcBudget);
    const requiredCivilians=humanCivilianParts.slice(0,initialNpcBudget);
