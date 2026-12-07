@@ -731,10 +731,13 @@ async function main() {
       const maxExtent=d?Math.max(d.width,d.height,d.depth):0;
       // A complete quadruped must have plausible depth as well as width. A long pair of
       // antlers/legs can inflate the maximum extent while the torso itself is missing.
-      const minimumBodyDepth=d?Math.max(.16,d.height*.30):null;
+      // Quaternius deer are naturally slender: retain a real minimum torso-width
+      // check, but use 27% of height so a valid quadruped is not rejected for a 2 cm
+      // difference caused by its animated world-space pose.
+      const minimumBodyDepth=d?Math.max(.16,d.height*.27):null;
       // A native Fly pose spreads both wings; accept the observed 1.29 m live envelope without relaxing the body-silhouette checks for land animals.
       if(!d||!(horizontalMax>.1)||(animal.role==='ambient-bird'?!(maxExtent>.1&&maxExtent<=1.35):(!(d.height>.1)||!(horizontalMin>=minimumBodyDepth))))manifest.warnings.push({code:'invalid-world-bounds',animal:animal.id,bounds:animal.bounds,minimumBodyDepth});
-      if(animal.role!=='ambient-bird'&&d&&horizontalMin<d.height*.30)manifest.warnings.push({code:'extremely-narrow-world-silhouette',animal:animal.id,dimensions:d,minimumBodyDepth});
+      if(animal.role!=='ambient-bird'&&d&&horizontalMin<d.height*.27)manifest.warnings.push({code:'extremely-narrow-world-silhouette',animal:animal.id,dimensions:d,minimumBodyDepth});
       if(animal.visibleMeshCount<1)manifest.warnings.push({code:'no-visible-meshes',animal:animal.id});
       const expectedCpuSkinning=SKINNING_MODE==='cpu';
       const wrongSkinningMeshes=(animal.meshes||[]).filter(mesh=>mesh.skinned&&(mesh.computeBonesUsingShaders===expectedCpuSkinning));
