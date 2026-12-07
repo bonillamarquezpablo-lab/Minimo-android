@@ -6677,8 +6677,17 @@ void main(void){
     }
    };
    nearbyNpcVisualUpgradeStats.state='queued-idle';
-   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(run,{timeout:8000});
-   else setTimeout(()=>run({didTimeout:true,timeRemaining:()=>0}),900);
+   let idleDispatchStarted=false,idleFallbackTimer=0;
+   const dispatchRun=deadline=>{
+    if(idleDispatchStarted)return;
+    idleDispatchStarted=true;
+    if(idleFallbackTimer)clearTimeout(idleFallbackTimer);
+    run(deadline||{didTimeout:true,timeRemaining:()=>0});
+   };
+   if(typeof window.requestIdleCallback==='function'){
+    window.requestIdleCallback(dispatchRun,{timeout:8000});
+    idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000);
+   }else setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),900);
   },Math.max(0,delayMs));
   nearbyNpcVisualUpgradeStarted=true;
   nearbyNpcVisualUpgradeStats.state='scheduled';
@@ -14156,8 +14165,18 @@ function update(dt){
     optionalFaunaStarted=true;
     startOptionalFauna();
    };
-   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(start,{timeout:5000});
-   else setTimeout(start,1200);
+   let idleDispatchStarted=false,idleFallbackTimer=0;
+   const dispatchStart=()=>{
+    if(idleDispatchStarted)return;
+    idleDispatchStarted=true;
+    if(idleFallbackTimer)clearTimeout(idleFallbackTimer);
+    start();
+   };
+   if(typeof window.requestIdleCallback==='function'){
+    window.requestIdleCallback(dispatchStart,{timeout:5000});
+    // Do not let an advertised-but-starved idle API strand wildlife forever.
+    idleFallbackTimer=setTimeout(dispatchStart,6000);
+   }else setTimeout(dispatchStart,1200);
   };
   let optionalFaunaScheduleDispatched=false,optionalFaunaScheduleFallback=0;
   const dispatchOptionalFaunaSchedule=()=>{
