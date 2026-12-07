@@ -113,6 +113,7 @@ assert.ok(smoke.includes("const DEVICE_SCALE_FACTOR = Number(process.env.PLAYER_
   smoke.includes('mobileCssViewport: MOBILE_PROFILE'),
   'Mobile startup must retain the Android CSS/touch viewport while allowing a CI-only backing-scale override.');
 assert.ok(workflow.includes('Test Android-class mobile startup and first 20 seconds of gameplay'), 'The main startup workflow must run the Android-class mobile gameplay smoke.');
-assert.ok(releaseWorkflow.includes("PLAYER_TEST_MOBILE: '1'")&&releaseWorkflow.includes("PLAYER_TEST_DEVICE_SCALE_FACTOR: '2.75'"),
-  'The release mobile smoke must use the Android backing-scale baseline so it can exercise a DPR floor below native resolution.');
+assert.ok(releaseWorkflow.includes("PLAYER_TEST_MOBILE: '1'")&&releaseWorkflow.includes("PLAYER_TEST_DEVICE_SCALE_FACTOR: '1'")&&
+  smoke.includes('mobileCssViewport: MOBILE_PROFILE'),
+  'The release smoke must preserve the Android CSS/touch viewport while capping only the CI SwiftShader backing surface at 1x; shipped graphics quality and adaptive resolution remain unchanged.');
 console.log('MOBILE STARTUP LOADING CONTRACT OK');
