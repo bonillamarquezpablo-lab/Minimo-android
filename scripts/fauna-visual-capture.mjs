@@ -923,6 +923,11 @@ async function main() {
               expected:temporaryCamera.name
             }));
             const captureFrame=()=>{
+              // Camera/visibility overrides run against a large live scene. Reset Babylon's
+              // cached material state before each isolated readback so a previous hidden
+              // mesh cannot leave a stale GPU binding and produce a false empty silhouette.
+              scene.resetCachedMaterial?.();
+              scene.getEngine?.()?.wipeCaches?.(true);
               if(api?.render&&api?.captureCanvas){api.render();return api.captureCanvas();}
               scene.render();return canvas.toDataURL('image/png');
             };
