@@ -1025,7 +1025,73 @@ async function main() {
                 source:'same-frame-projected-animal-bounds-raster-diff',
                 valid:changedPixels>=140&&widthPx>=12&&heightPx>=10&&rasterFillRatio>=.015
               };
-              if(!imageIntegrity.valid)window.__ELSN_FAUNA_FAILED_CAPTURE__={animalId,angleDegrees,png,imageIntegrity,camera,meshCount:meshes.length,subjectMeshes:meshes.map(mesh=>({name:mesh.name,visible:mesh.isVisible,visibility:mesh.visibility,enabled:mesh.isEnabled?.(),vertices:mesh.getTotalVertices?.(),indices:mesh.getTotalIndices?.(),computeBonesUsingShaders:mesh.computeBonesUsingShaders,material:{backFaceCulling:mesh.material?.backFaceCulling,twoSidedLighting:mesh.material?.twoSidedLighting,alpha:mesh.material?.alpha}}))};
+              if(!imageIntegrity.valid){
+                const diagnosticVector=value=>value&&[value.x,value.y,value.z].every(Number.isFinite)
+                  ?{x:number(value.x),y:number(value.y),z:number(value.z)}:null;
+                const diagnosticMatrix=value=>{
+                  try{
+                    const values=value?.asArray?.()||value?.m||null;
+                    return values&&typeof values.length==='number'
+                      ?Array.from(values).slice(0,16).map(item=>number(item)):null;
+                  }catch(_){return null;}
+                };
+                const actorMatrix=root.computeWorldMatrix?.(true)||null;
+                const renderCamera=scene.activeCamera||null;
+                const renderTarget=renderCamera?.getTarget?.()||null;
+                const subjectRenderState=meshes.map(mesh=>{
+                  let worldMatrix=null,bounds=null;
+                  try{worldMatrix=mesh.computeWorldMatrix?.(true)||null;}catch(_){}
+                  try{
+                    const box=mesh.getBoundingInfo?.()?.boundingBox;
+                    if(box)bounds={
+                      minimumWorld:diagnosticVector(box.minimumWorld),
+                      maximumWorld:diagnosticVector(box.maximumWorld),
+                      minimum:diagnosticVector(box.minimum),
+                      maximum:diagnosticVector(box.maximum)
+                    };
+                  }catch(_){}
+                  return {
+                    name:mesh.name,visible:mesh.isVisible,visibility:mesh.visibility,
+                    enabled:mesh.isEnabled?.()??null,vertices:mesh.getTotalVertices?.()??null,
+                    indices:mesh.getTotalIndices?.()??null,layerMask:mesh.layerMask??null,
+                    renderingGroupId:mesh.renderingGroupId??null,
+                    alwaysSelectAsActiveMesh:mesh.alwaysSelectAsActiveMesh??null,
+                    numBoneInfluencers:mesh.numBoneInfluencers??null,
+                    computeBonesUsingShaders:mesh.computeBonesUsingShaders??null,
+                    worldMatrix:diagnosticMatrix(worldMatrix),bounds,
+                    skeleton:mesh.skeleton?{
+                      name:mesh.skeleton.name||null,bones:mesh.skeleton.bones?.length??null
+                    }:null,
+                    material:{
+                      name:mesh.material?.name||null,backFaceCulling:mesh.material?.backFaceCulling??null,
+                      twoSidedLighting:mesh.material?.twoSidedLighting??null,
+                      alpha:mesh.material?.alpha??null
+                    }
+                  };
+                });
+                window.__ELSN_FAUNA_FAILED_CAPTURE__={
+                  animalId,angleDegrees,png,imageIntegrity,camera,meshCount:meshes.length,
+                  actorPosition:diagnosticVector(root.getAbsolutePosition?.()||root.position),
+                  actorRotation:diagnosticVector(root.rotation),
+                  actorWorldMatrix:diagnosticMatrix(actorMatrix),
+                  renderCamera:{
+                    name:renderCamera?.name||null,
+                    position:diagnosticVector(renderCamera?.position),
+                    target:diagnosticVector(renderTarget),
+                    minZ:number(renderCamera?.minZ),maxZ:number(renderCamera?.maxZ),
+                    fov:number(renderCamera?.fov),layerMask:renderCamera?.layerMask??null,
+                    viewMatrix:diagnosticMatrix(renderCamera?.getViewMatrix?.()),
+                    projectionMatrix:diagnosticMatrix(renderCamera?.getProjectionMatrix?.())
+                  },
+                  scene:{
+                    renderId:scene.getRenderId?.()??null,
+                    activeCamera:scene.activeCamera?.name||null,
+                    activeCameras:(scene.activeCameras||[]).map(item=>String(item?.name||'')),
+                    meshCount:scene.meshes?.length??null
+                  },
+                  subjectMeshes:subjectRenderState
+                };
+              }
             }
             if(angleDegrees===0){
               const canvas=document.getElementById('renderCanvas');

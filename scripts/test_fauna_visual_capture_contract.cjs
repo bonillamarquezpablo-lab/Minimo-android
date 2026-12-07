@@ -337,3 +337,9 @@ assert.ok(capture.includes("timeout:15000,polling:100") &&
   capture.includes("requiredDisplacementMeters:.35"),
   'The flight gate must distinguish delayed first frame from a later stall, preserve evidence for each and still require real displacement.');
 console.log('Fauna visual capture contract: PASS (live animal inventory, rig, texture and animation diagnostics, plus four camera-verified views per animal).');
+
+assert.ok(capture.includes('actorWorldMatrix') && capture.includes('actorPosition:diagnosticVector') &&
+  capture.includes('renderCamera:{') && capture.includes('viewMatrix:diagnosticMatrix') &&
+  capture.includes('alwaysSelectAsActiveMesh:mesh.alwaysSelectAsActiveMesh') &&
+  capture.includes('minimumWorld:diagnosticVector(box.minimumWorld)'),
+  'A rejected fauna silhouette must preserve the exact actor, camera, mesh-transform and world-bounds state needed to distinguish a runtime visibility defect from a capture-camera mismatch.');
