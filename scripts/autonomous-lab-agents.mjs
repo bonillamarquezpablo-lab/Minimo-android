@@ -455,6 +455,7 @@ async function main() {
   const paths = {
     unified: 'artifacts/unified-inspector/manifest.json',
     player: 'artifacts/player-startup/manifest.json',
+    fauna: 'artifacts/fauna-visual-captures/fauna-visual-summary.json',
     texture: 'artifacts/texture-readiness-smoke/manifest.json',
     grounding: 'artifacts/structure-grounding/manifest.json',
     coastal: 'artifacts/coastal-reference/manifest.json',
