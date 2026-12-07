@@ -3443,13 +3443,11 @@ function updateWildlife(dt){
    const spatial=window.__ELSN_SPATIAL_INDEX_BACKGROUND__||null;
    const spatialState=spatial&&spatial.state||'unavailable';
    const spatialReady=['ready','failed','already-ready'].includes(spatialState);
-   const faunaState=window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'queued-after-entry';
-   const faunaReady=['ready-after-entry','optional-failed'].includes(faunaState);
-   // One bounded queue: fauna is loaded first, then NPC GLBs. The fauna scheduler
-   // never waits for NPCs, so this one-way barrier cannot form a dependency cycle.
-   if(elapsedSinceEntry<10000||!faunaReady||(!spatialReady&&elapsedSinceEntry<24000)){
+   // NPC GLB upgrades have an independent bounded handoff. They must not wait
+   // for fauna readiness or FPS; spatial-index readiness has a hard 24 s ceiling.
+   if(elapsedSinceEntry<10000||(!spatialReady&&elapsedSinceEntry<24000)){
     state.lastDeferredAt=new Date().toISOString();
-    state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,faunaState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),policy:'10s grace; fauna-first serialized GLB queue; wait for spatial index or 24s maximum; no FPS dependency'};
+    state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,faunaState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),policy:'10s grace; wait for spatial index or 24s maximum; no FPS or fauna dependency'};
     setTimeout(poll,1600);
     return;
    }
