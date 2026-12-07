@@ -2410,13 +2410,13 @@ function setLoadingProgress(value,label){
     # Increase candidate-grid resolution without lowering the requested tuft count.
     # Keep the original physical minimum spacing exactly while sampling a finer grid.
     grass_grid_resolution_marker = "const gridSide=Math.ceil(Math.sqrt(want*1.60)),cellSize=(radius*2)/gridSide;"
-    grass_grid_resolution_replacement = "const candidateGridFactor=hasCentralSettlement?2.40:2.50;\n   const gridSide=Math.ceil(Math.sqrt(want*candidateGridFactor)),cellSize=(radius*2)/gridSide;"
+    grass_grid_resolution_replacement = "const candidateGridFactor=hasCentralSettlement?2.40:2.50;\n   const gridSide=Math.ceil(Math.sqrt(want*candidateGridFactor)),cellSize=(radius*2)/gridSide;\n   const spacingReferenceCellSize=(radius*2)/Math.ceil(Math.sqrt(want*1.60));\n   const minSpacing=hasCentralSettlement?spacingReferenceCellSize*.24:cellSize*.30;\n   const minSpacingSq=minSpacing*minSpacing;"
     if grass_function.count(grass_grid_resolution_marker) != 1:
         raise SystemExit("No se encontró la resolución espacial única del generador de hierba.")
     grass_function = grass_function.replace(grass_grid_resolution_marker, grass_grid_resolution_replacement, 1)
 
     grass_min_spacing_marker = "const minSpacing=cellSize*.24,minSpacingSq=minSpacing*minSpacing;"
-    grass_min_spacing_replacement = "const spacingReferenceCellSize=(radius*2)/Math.ceil(Math.sqrt(want*1.60));\n   const minSpacing=hasCentralSettlement?spacingReferenceCellSize*.24:cellSize*.30,minSpacingSq=minSpacing*minSpacing;"
+    grass_min_spacing_replacement = ""
     if grass_function.count(grass_min_spacing_marker) != 1:
         raise SystemExit("No se encontró la separación física única entre matas de hierba.")
     grass_function = grass_function.replace(grass_min_spacing_marker, grass_min_spacing_replacement, 1)
