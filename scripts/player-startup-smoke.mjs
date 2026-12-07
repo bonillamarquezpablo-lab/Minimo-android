@@ -949,8 +949,37 @@ async function main() {
     // In the acceptance harness, use the runtime's explicit diagnostic override so
     // the complete wildlife roster is loaded without waiting for a headless GPU to
     // satisfy the physical-device frame-pacing threshold. Keep the 60 s load bound.
-    await page.waitForFunction(() => window.getGameVisualActorDiagnostics?.()?.gulls?.length === 5,
-      undefined, { timeout: 60000, polling: 250 });
+    try{
+      await page.waitForFunction(() => window.getGameVisualActorDiagnostics?.()?.gulls?.length === 5,
+        undefined, { timeout: 60000, polling: 250 });
+    }catch(error){
+      const faunaWaitDiagnostic=await page.evaluate(()=>{
+        const health=window.getGameHealthDebug?.()||null;
+        const visual=window.getGameVisualActorDiagnostics?.()||null;
+        return {
+          capturedAt:new Date().toISOString(),
+          visibility:document.visibilityState,
+          gameStarted:health?.gameStarted??null,
+          gameStartedAt:health?.startupTimeline?.gameStartedAt??null,
+          worldUpdateCount:health?.worldUpdateCount??null,
+          worldUpdatePhase:health?.worldUpdatePhase??null,
+          npc:window.__ELSN_OPTIONAL_NPC_MODELS__||null,
+          npcRoster:window.__elSinNombreStartupNpcRoster||null,
+          spatialIndex:window.__ELSN_SPATIAL_INDEX_BACKGROUND__||null,
+          backgroundTasks:window.__elSinNombreBackgroundModelTasks||null,
+          wildlifeStartup:window.__ELSN_WILDLIFE_STARTUP_TRACE__||null,
+          gullStartup:window.__ELSN_GULL_STARTUP_TRACE__||null,
+          terrestrialCount:Array.isArray(visual?.wildlife)?visual.wildlife.length:null,
+          gullCount:Array.isArray(visual?.gulls)?visual.gulls.length:null,
+          recentGlbTimings:Array.isArray(window.__elSinNombreGlbTimings)?window.__elSinNombreGlbTimings.slice(-8):[],
+          requestIdleCallbackAvailable:typeof window.requestIdleCallback==='function'
+        };
+      });
+      manifest.faunaWaitDiagnostic=faunaWaitDiagnostic;
+      await page.screenshot({path:path.join(OUT,'fauna-deferred-start-stall.png'),fullPage:true}).catch(()=>{});
+      throw new Error('La carga diferida de fauna no produjo las cinco gaviotas en 60 s. Diagnóstico: '+
+        JSON.stringify(faunaWaitDiagnostic)+' · '+String(error?.message||error));
+    }
     const visualActorsBefore=await page.evaluate(()=>window.getGameVisualActorDiagnostics?.()||null);
     assert.ok(visualActorsBefore,'Falta el diagnóstico visual del palo, los guerreros y las gaviotas.');
     assert.equal(visualActorsBefore.playerClub.equipped,'club','El arsenal no conserva el palo inicial equipado.');
