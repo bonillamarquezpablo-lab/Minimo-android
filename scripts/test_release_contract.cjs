@@ -297,7 +297,7 @@ assert.ok(unifiedInspector.includes('La patrulla utilizó') || npcCoreWithIntell
 assert.ok(unifiedInspector.includes('function buildSpecialistIntelligence(report, rememberResults, historicalReports)') && unifiedInspector.includes('api.remember'),"Session diagnoses must be connected to persistent specialist memory.");
 assert.ok(unifiedInspector.includes('renderSpecialistIntelligence(intelligence)') && unifiedInspector.includes('wbSpecialistCards'),"The unified session report must show the four specialists in a plain-language panel.");
 assert.ok(npcCoreWithIntelligence.includes('automaticWorldChanges: false') && npcCoreWithIntelligence.includes('automaticCodeChanges: false'),"Local autonomy must remain read-only until a repair is explicitly approved.");
-assert.ok(/unified-workbench\\.css\\?v=\\d+/.test(unifiedInspectorHtml) && /unified-workbench\\.js\\?v=\\d+/.test(unifiedInspectorHtml),"The specialist report must load cache-busted integrated workbench assets.");
+assert.ok(/unified-workbench\.css\?v=\d+/.test(unifiedInspectorHtml) && /unified-workbench\.js\?v=\d+/.test(unifiedInspectorHtml),"The specialist report must load cache-busted integrated workbench assets.");
 assert.ok(unifiedInspectorCss.includes('.wb-specialist-grid') && unifiedInspectorCss.includes('.wb-specialist-location'),"Specialist findings and measured world coordinates must be readable on mobile.");
 
 new (require('node:vm').Script)(unifiedInspector,{filename:'inspector/unified-workbench.js'});
