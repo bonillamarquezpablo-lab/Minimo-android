@@ -998,8 +998,18 @@ async function main() {
     const npcModelsDeferred=MOBILE_PROFILE&&npcRoster?.deferred===true&&['queued-after-entry','loading-after-entry'].includes(npcRoster?.state);
     assert.ok(npcModelsDeferred||visualActorsBefore.homeWarriors.length>=1,'No se registró ningún guardián humano o su carga diferida: '+JSON.stringify(visualActorsBefore.homeWarriors));
     if(!npcModelsDeferred)assert.ok(visualActorsBefore.homeWarriors.every(actor=>actor.rootEnabled&&actor.realHuman&&actor.bodyEnabled&&actor.modelRootEnabled&&actor.visibleMeshCount>0),'Hay guardianes GLB invisibles o incompletos: '+JSON.stringify(visualActorsBefore.homeWarriors));
-    const nearbyWarriors=(npcVisualDiagnostics.warriors||[]).filter(actor=>Number.isFinite(actor.distanceToPlayer)&&actor.distanceToPlayer<=115);
-    const nearbyCivilians=(npcVisualDiagnostics.civilians||[]).filter(actor=>Number.isFinite(actor.distanceToPlayer)&&actor.distanceToPlayer<=115);
+    const allWarriors=Array.isArray(npcVisualDiagnostics.warriors)?npcVisualDiagnostics.warriors:[];
+    const allCivilians=Array.isArray(npcVisualDiagnostics.civilians)?npcVisualDiagnostics.civilians:[];
+    const allHostileWarriors=Array.isArray(npcVisualDiagnostics.hostileEntities)?npcVisualDiagnostics.hostileEntities:[];
+    const unrenderableWarriors=allWarriors.filter(actor=>actor.visualPresent!==true);
+    const unrenderableCivilians=allCivilians.filter(actor=>actor.visualPresent!==true);
+    const unrenderableHostileWarriors=allHostileWarriors.filter(actor=>actor.visualPresent!==true);
+    assert.ok(allWarriors.length>0,'El inventario completo no contiene ningún guerrero: '+JSON.stringify(npcVisualDiagnostics));
+    assert.equal(unrenderableWarriors.length,0,'Hay guerreros del roster completo sin modelo GLB ni cuerpo provisional renderizable: '+JSON.stringify(unrenderableWarriors));
+    assert.equal(unrenderableCivilians.length,0,'Hay aldeanos del roster completo sin modelo GLB ni cuerpo provisional renderizable: '+JSON.stringify(unrenderableCivilians));
+    assert.equal(unrenderableHostileWarriors.length,0,'Hay guerreros hostiles vivos sin modelo GLB ni cuerpo provisional renderizable: '+JSON.stringify(unrenderableHostileWarriors));
+    const nearbyWarriors=allWarriors.filter(actor=>Number.isFinite(actor.distanceToPlayer)&&actor.distanceToPlayer<=115);
+    const nearbyCivilians=allCivilians.filter(actor=>Number.isFinite(actor.distanceToPlayer)&&actor.distanceToPlayer<=115);
     assert.ok(nearbyWarriors.length>0,'El Inspector no encontró ningún guerrero en el área activa del jugador: '+JSON.stringify(npcVisualDiagnostics));
     const invisibleWarriors=nearbyWarriors.filter(actor=>actor.visualPresent!==true);
     assert.equal(invisibleWarriors.length,0,'Hay guerreros cercanos con jerarquía o malla visual ausente: '+JSON.stringify(invisibleWarriors));
@@ -1089,7 +1099,7 @@ async function main() {
       assert.ok(Number(after?.flightUpdateTicks)>Number(before?.flightUpdateTicks),'La actualización de vuelo no avanzó para la gaviota '+index+': '+JSON.stringify({before,after}));
       assert.ok(actorDisplacement>.15&&meshDisplacement>.15,'La gaviota '+index+' no desplaza su malla GLB visible junto con el actor: '+JSON.stringify({before,after,actorDisplacement,meshDisplacement}));
     }
-    manifest.visualActorAcceptance={before:visualActorsBefore,after:visualActorsAfter,npcVisualDiagnostics,gullRenderState:gullRenderStateAfter,gullRenderTicksBefore,allThreeSystemsVisible:true,gullsMoved:true,warriorsVisible:invisibleWarriors.length===0,civiliansVisible:invisibleCivilians.length===0,warriorGameCameraCapture:'warrior-game-camera-live.png'};
+    manifest.visualActorAcceptance={before:visualActorsBefore,after:visualActorsAfter,npcVisualDiagnostics,gullRenderState:gullRenderStateAfter,gullRenderTicksBefore,allThreeSystemsVisible:true,gullsMoved:true,allWarriorsRenderizable:unrenderableWarriors.length===0,allCiviliansRenderizable:unrenderableCivilians.length===0,allHostileWarriorsRenderizable:unrenderableHostileWarriors.length===0,warriorsVisible:invisibleWarriors.length===0,civiliansVisible:invisibleCivilians.length===0,warriorGameCameraCapture:'warrior-game-camera-live.png'};
     await page.waitForFunction(() => {
       const state = window.__ELSN_NPC_DIALOGUES__?.getSnapshot?.();
       return !!state && state.active === true;
