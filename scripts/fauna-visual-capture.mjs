@@ -1093,7 +1093,8 @@ async function main() {
                 };
               }
             }
-            if(angleDegrees===0){
+            // Capturar también la misma vista fallida sin skinning: separa un defecto del clip/bones de un defecto de geometría, cámara o material.
+            if(angleDegrees===0||imageIntegrity?.valid===false){
               const canvas=document.getElementById('renderCanvas');
               const ownGroups=(scene.animationGroups||[]).filter(group=>(group.targetedAnimations||[]).some(entry=>{
                 const targetNode=entry.target?.getTransformNode?.()||entry.target;
@@ -1143,7 +1144,7 @@ async function main() {
         assert.ok(buffer.length>1000,'PNG vacío o incompleto: '+animal.id+' / '+angle.id);
         const file=animal.id+'-'+angle.id+(view.imageIntegrity?.valid===true?'':'-rejected')+'.png';
         fs.writeFileSync(path.join(OUT,file),buffer);
-        if(angle.id==='front'&&view.bindPosePng){
+        if(view.bindPosePng&&(angle.id==='front'||view.imageIntegrity?.valid!==true)){
           const bindMatch=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(view.bindPosePng);
           assert.ok(bindMatch,'No se obtuvo PNG de bind pose para '+animal.id);
           const bindBuffer=Buffer.from(bindMatch[1],'base64');
