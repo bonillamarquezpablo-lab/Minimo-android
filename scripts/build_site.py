@@ -3304,8 +3304,19 @@ function updateWildlife(dt){
     state.metrics={meshCount:scene.meshes.length,dynamicMeshCount:spatialSelectionStats.dynamicMeshCount,staticIndexedMeshCount:spatialSelectionStats.staticIndexedMeshCount,buildMs:spatialSelectionStats.buildMs};
    }catch(error){state.state='failed';state.error=String(error&&error.message||error);state.finishedAt=new Date().toISOString();console.warn('El índice espacial no se pudo activar:',error);}
   };
-  if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(run,{timeout:8000});
-  else setTimeout(()=>run({didTimeout:true,timeRemaining:()=>0}),900);
+  let idleDispatchStarted=false,idleFallbackTimer=0;
+  const dispatchRun=deadline=>{
+   if(idleDispatchStarted)return;
+   idleDispatchStarted=true;
+   if(idleFallbackTimer)clearTimeout(idleFallbackTimer);
+   run(deadline||{didTimeout:true,timeRemaining:()=>0});
+  };
+  if(typeof window.requestIdleCallback==='function'){
+   window.requestIdleCallback(dispatchRun,{timeout:8000});
+   // Some mobile/headless browsers expose requestIdleCallback but starve it.
+   // Keep a hard one-shot timer so the spatial index cannot remain queued forever.
+   idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000);
+  }else setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),900);
  };
  setTimeout(scheduleSpatialIndex,700);
 """
@@ -3475,8 +3486,18 @@ function updateWildlife(dt){
      console.warn('Los NPC mantienen sus cuerpos procedurales; falló la mejora GLB diferida:',error);
     });
    };
-   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(run,{timeout:10000});
-   else setTimeout(run,1200);
+   let idleDispatchStarted=false,idleFallbackTimer=0;
+   const dispatchRun=()=>{
+    if(idleDispatchStarted)return;
+    idleDispatchStarted=true;
+    if(idleFallbackTimer)clearTimeout(idleFallbackTimer);
+    run();
+   };
+   if(typeof window.requestIdleCallback==='function'){
+    window.requestIdleCallback(dispatchRun,{timeout:10000});
+    // A real timer backs up idle callbacks that are present but never delivered.
+    idleFallbackTimer=setTimeout(dispatchRun,11000);
+   }else setTimeout(dispatchRun,1200);
   };
   setTimeout(poll,2500);
 }
