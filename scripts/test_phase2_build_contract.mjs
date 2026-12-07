@@ -20,6 +20,11 @@ for (const marker of [
   'enemyShips,ambientFauna,ambientPeople,ambientBirds',
   'World inspection runtime JavaScript syntax validation failed:'
 ]) assert.ok(build.includes(marker), 'Build step missing: ' + marker);
+assert.ok(build.includes("window.getGameNpcVisualDiagnostics=()=>({capturedAt:new Date().toISOString()") &&
+  build.includes('const npcHierarchy=node=>') &&
+  build.includes("source:'bone-local-matrix'") &&
+  build.includes('warriors:(humanEnemyParts||[]).map(parts=>describeNpcVisual(parts,\'warrior\'))'),
+  'The built game must expose on-demand per-warrior/civilian hierarchy, texture, animation and local bone-matrix evidence without a per-frame scan.');
 
 assert.match(faunaCapture, /evaluateWithTimeout\(page,async\(\{animalId,angleDegrees,measuredBounds,initialPosition\}\)=>\{\s*const api=window\.__ELSN_TEST__,scene=[\s\S]{0,260}const ancestorsContain=\(node,root\)=>/,
 
@@ -74,4 +79,8 @@ assert.ok(smoke.includes("{timeout:60000,polling:250}") &&
   smoke.includes('actorDisplacement>1.0&&meshDisplacement>1.0') &&
   smoke.includes("leftWingPose") && smoke.includes("rightWingPose") && smoke.includes("gull-flight-stall.png"),
   'The gull acceptance must allow slow software-rendered CI cadence, require real rendered-mesh motion above 1 m, and preserve detailed actor/mesh diagnostics on timeout.');
+assert.ok(smoke.includes('npcVisualDiagnostics=await page.evaluate') && smoke.includes('getGameNpcVisualDiagnostics') &&
+  smoke.includes('warrior-game-camera-live.png') && smoke.includes('invisibleWarriors') &&
+  smoke.includes("a.kind==='m'"),
+  'The startup acceptance must preserve an in-game camera capture, audit nearby warrior/civilian bodies and compare actual animated bone matrices.');
 console.log('Phase 2 world inspection build and offline contracts: OK');
