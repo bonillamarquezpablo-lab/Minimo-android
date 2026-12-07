@@ -413,7 +413,7 @@ async function publishStatus(report) {
     const existing = await fetch(endpoint + '?ref=' + encodeURIComponent(branch), { headers });
     const payload = {
       message,
-      content: Buffer.from(JSON.stringify(report, null, 2) + '\\n').toString('base64'),
+      content: Buffer.from(JSON.stringify(report, null, 2) + '\n').toString('base64'),
       branch
     };
     if (existing.ok) {
