@@ -116,9 +116,13 @@ assert.match(captureRunner, /assert\.equal\(boot\.build, EXPECTED_BUILD,/,
   'The coast capture must validate against the release validator instead of a hard-coded historical version.');
 assert.match(captureRunner, /const EXPECTED_BUILD = process\.env\.EXPECTED_GAME_VERSION \|\| fs\.readFileSync\('scripts\/validate_release\.py'/,
   'The visual audit must derive its expected release from the active validator.');
-assert.match(validator, /EXPECTED_VERSION = "0.6.375"/,
-  'The release validator must target the current 0.6.375 candidate.');
-assert.match(html,/name="el-sin-nombre-build" content="0\.6\.274"/, 'The source HTML remains 0.6.274 and is promoted to 0.6.375 by the release builder.');
+assert.match(validator, /VERSION_FILE = ROOT \/ "VERSION"/,
+  'The release validator must load the canonical VERSION file.');
+assert.match(html,/name="el-sin-nombre-build" content="__ELSN_GAME_VERSION__"/,
+  'The source HTML must use the central version token, not an independently maintained number.');
+assert.ok(builder.includes('VERSION_TOKEN = "__ELSN_GAME_VERSION__"') &&
+  builder.includes('html = html.replace(VERSION_TOKEN, GAME_VERSION)'),
+  'The release builder must replace HTML version markers from VERSION.');
 assert.ok(builder.includes('atmosphere-system.js'),'The release builder must package the atmospheric shader module.');
 assert.ok(builder.includes('window.__ELSN_ATMOSPHERE_CONTROLS'),'The atmospheric controls must be installed in the game runtime.');
 assert.ok(builder.includes('atmosphereSystem.update(dt)'),'The atmosphere clock must be updated once per game frame.');
