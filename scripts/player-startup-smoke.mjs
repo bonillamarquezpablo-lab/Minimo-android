@@ -52,6 +52,80 @@ const manifest = {
   failure: null
 };
 
+async function captureGameCameraEvidence(page, file, label) {
+  const attempts = [];
+  const isValidPng = bytes => Buffer.isBuffer(bytes) && bytes.length > 1000 &&
+    bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a' &&
+    bytes.length >= 24 && bytes.readUInt32BE(16) >= 320 && bytes.readUInt32BE(20) >= 480;
+  const save = async (bytes, method) => {
+    if (!isValidPng(bytes)) return null;
+    const width = bytes.readUInt32BE(16), height = bytes.readUInt32BE(20);
+    const output = path.join(OUT, file);
+    await fs.promises.writeFile(output, bytes);
+    return { file, captured: true, method, bytes: bytes.length, width, height, attempts };
+  };
+
+  // Prefer Babylon's own test-only readback. It captures the current gameplay
+  // camera without Playwright's font/compositor wait and does not change the scene.
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const dataUrl = await page.evaluate(() => {
+        const api = window.__ELSN_TEST__;
+        if (!api || typeof api.render !== 'function' || typeof api.captureCanvas !== 'function') {
+          throw new Error('El juego no expuso el canal de captura del canvas en modo test.');
+        }
+        api.render();
+        return api.captureCanvas();
+      });
+      const match = /^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl || '');
+      if (match) {
+        const bytes = Buffer.from(match[1], 'base64');
+        const result = await save(bytes, 'babylon-game-canvas-readback');
+        if (result) return result;
+        attempts.push({ attempt, method: 'babylon-game-canvas-readback', success: false, bytes: bytes.length });
+      } else {
+        attempts.push({ attempt, method: 'babylon-game-canvas-readback', success: false, reason: 'invalid-data-url' });
+      }
+    } catch (error) {
+      attempts.push({ attempt, method: 'babylon-game-canvas-readback', success: false, error: String(error?.message || error).slice(0, 240) });
+    }
+    await page.waitForTimeout(100 * attempt).catch(() => {});
+  }
+
+  // Independent Chromium compositor fallback. Unlike page.screenshot(), CDP does
+  // not wait for document fonts and has its own bounded timeout.
+  let session = null;
+  try {
+    session = await page.context().newCDPSession(page);
+    const shot = await Promise.race([
+      session.send('Page.captureScreenshot', {
+        format: 'png', fromSurface: true, captureBeyondViewport: false, optimizeForSpeed: true
+      }),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('CDP screenshot timeout')), 15000))
+    ]);
+    const result = await save(Buffer.from(shot.data || '', 'base64'), 'chromium-cdp-composited-frame');
+    if (result) return result;
+    attempts.push({ method: 'chromium-cdp-composited-frame', success: false, reason: 'invalid-png' });
+  } catch (error) {
+    attempts.push({ method: 'chromium-cdp-composited-frame', success: false, error: String(error?.message || error).slice(0, 240) });
+  } finally {
+    await session?.detach?.().catch(() => {});
+  }
+
+  // Last resort: a canvas-only Playwright capture, not a full-page screenshot.
+  try {
+    const bytes = await page.locator('#renderCanvas').screenshot({ timeout: 15000, animations: 'disabled' });
+    const result = await save(bytes, 'playwright-render-canvas');
+    if (result) return result;
+    attempts.push({ method: 'playwright-render-canvas', success: false, reason: 'invalid-png' });
+  } catch (error) {
+    attempts.push({ method: 'playwright-render-canvas', success: false, error: String(error?.message || error).slice(0, 240) });
+  }
+
+  throw new Error('No se pudo conservar una captura PNG de la cámara real del juego (' + label + '): ' + JSON.stringify(attempts));
+}
+
+
 async function readStartupSnapshot(page) {
   return page.evaluate(() => {
     const safe=(fn,fallback=null)=>{try{return fn();}catch(_){return fallback;}};
@@ -989,7 +1063,6 @@ async function main() {
     const npcVisualDiagnostics=await page.evaluate(()=>window.getGameNpcVisualDiagnostics?.()||null);
     manifest.npcVisualDiagnostics=npcVisualDiagnostics;
     if(npcVisualDiagnostics)await fs.promises.writeFile(path.join(OUT,'npc-visual-diagnostics.json'),JSON.stringify(npcVisualDiagnostics,null,2));
-    await page.locator('#renderCanvas').screenshot({path:path.join(OUT,'warrior-game-camera-live.png')}).catch(()=>null);
     assert.ok(visualActorsBefore,'Falta el diagnóstico visual del palo, los guerreros y las gaviotas.');
     assert.ok(npcVisualDiagnostics,'No se pudo obtener el diagnóstico visual bajo demanda de guerreros y aldeanos.');
     assert.equal(visualActorsBefore.playerClub.equipped,'club','El arsenal no conserva el palo inicial equipado.');
@@ -1529,28 +1602,11 @@ async function main() {
       assert.equal(Number(textureState.unknown??0),0,
         'La disponibilidad de texturas de la gaviota no se puede verificar: '+JSON.stringify(bird));
     }
-    const softwareRenderer=/SwiftShader|llvmpipe|software/i.test(String(manifest.renderer||''));
     manifest.wildlifeVisualCapture = {
-      file: 'wildlife-world-capture.png',
+      ...(await captureGameCameraEvidence(page, 'wildlife-world-capture.png', 'fauna dentro de la partida')),
       capturedAt: new Date().toISOString(),
-      viewport: await page.evaluate(() => ({ width: innerWidth, height: innerHeight, devicePixelRatio })),
-      visualScreenshotIsOptionalUnderSoftwareRenderer: softwareRenderer,
-      captured: false
+      viewport: await page.evaluate(() => ({ width: innerWidth, height: innerHeight, devicePixelRatio }))
     };
-    // Browser compositor screenshots are supporting evidence only. Under SwiftShader
-    // a fully validated Babylon scene can still time out while Playwright waits for a
-    // compositor frame; never turn that optional image into a gameplay/SW acceptance failure.
-    try {
-      await page.screenshot({
-        path: path.join(OUT, 'wildlife-world-capture.png'),
-        fullPage: false,
-        timeout: 3000,
-        animations: 'disabled'
-      });
-      manifest.wildlifeVisualCapture.captured = true;
-    } catch (captureError) {
-      manifest.wildlifeVisualCapture.warning = String(captureError?.message || captureError).slice(0, 320);
-    }
     assert.equal(manifest.worldInspection.islands.count, 13,
       'La captura del mundo no contiene las 13 islas.');
     assert.equal(manifest.worldInspection.islands.complete, true);
@@ -1876,6 +1932,23 @@ async function main() {
       assert.ok(visualActorsAfterDeferred?.homeWarriors?.length>=manifest.deferredContentAcceptance.roster.requiredWarriors&&
         visualActorsAfterDeferred.homeWarriors.every(actor=>actor.rootEnabled&&actor.realHuman&&actor.bodyEnabled&&actor.modelRootEnabled&&actor.visibleMeshCount>0),
         'Los guerreros deben quedar montados y visibles después de la carga diferida: '+JSON.stringify(visualActorsAfterDeferred?.homeWarriors));
+      const npcVisualDiagnosticsAfterDeferred=await page.evaluate(()=>window.getGameNpcVisualDiagnostics?.()||null);
+      assert.ok(npcVisualDiagnosticsAfterDeferred,'No se pudo volver a leer el inventario visual NPC tras la carga diferida.');
+      manifest.npcVisualDiagnosticsAfterDeferred=npcVisualDiagnosticsAfterDeferred;
+      await fs.promises.writeFile(path.join(OUT,'npc-visual-diagnostics-after-deferred.json'),JSON.stringify(npcVisualDiagnosticsAfterDeferred,null,2));
+      const deferredWarriors=(npcVisualDiagnosticsAfterDeferred.warriors||[]).filter(actor=>Number.isFinite(actor.distanceToPlayer)&&actor.distanceToPlayer<=115);
+      const deferredCivilians=(npcVisualDiagnosticsAfterDeferred.civilians||[]).filter(actor=>Number.isFinite(actor.distanceToPlayer)&&actor.distanceToPlayer<=115);
+      assert.ok(deferredWarriors.length>=manifest.deferredContentAcceptance.roster.requiredWarriors&&deferredWarriors.every(actor=>actor.visualPresent===true),
+        'Los guerreros cercanos deben tener un cuerpo visible después de cargar los GLB: '+JSON.stringify(deferredWarriors));
+      assert.ok(deferredCivilians.length>=manifest.deferredContentAcceptance.roster.requiredCivilians&&deferredCivilians.every(actor=>actor.visualPresent===true),
+        'Los aldeanos cercanos deben tener un cuerpo visible después de cargar los GLB: '+JSON.stringify(deferredCivilians));
+      const warriorGameCapture=await captureGameCameraEvidence(page,'warrior-game-camera-live.png','guerreros y aldeanos tras carga diferida');
+      manifest.warriorVisualCapture=warriorGameCapture;
+      manifest.deferredContentAcceptance.warriorGameCameraCapture=warriorGameCapture;
+      if(manifest.visualActorAcceptance){
+        manifest.visualActorAcceptance.npcVisualDiagnosticsAfterDeferred=npcVisualDiagnosticsAfterDeferred;
+        manifest.visualActorAcceptance.warriorGameCameraCapture=warriorGameCapture;
+      }
     }
 
     const startupHudAfterEntry=await page.evaluate(()=>{
