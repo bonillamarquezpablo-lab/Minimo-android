@@ -82,9 +82,13 @@ assert.ok(index.includes('function getInitialNpcVisualBudget()')&&
   build.includes('elapsedSinceEntry<10000')&&build.includes('elapsedSinceEntry<24000'),
   'Touch devices must defer a small initial NPC GLB pair until after entry, without waiting 30–55 seconds for the entire world/animal pipeline.');
 assert.ok(index.includes('function scheduleNearbyNpcVisualUpgrades(delayMs=0)')&&
-  index.includes('requestIdleCallback(run,{timeout:8000})')&&
+  index.includes('requestIdleCallback(dispatchRun,{timeout:8000})')&&
+  index.includes('idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000)')&&
   index.includes('window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot'),
-  'Nearby procedural NPCs must be upgraded one at a time in bounded idle windows and expose visual-readiness telemetry.');
+  'Nearby procedural NPCs must be upgraded one at a time in bounded idle windows with a one-shot timeout fallback and expose visual-readiness telemetry.');
+assert.ok(build.includes('idleFallbackTimer=setTimeout(dispatchRun,11000)')&&
+  build.includes('idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000)'),
+  'Optional NPC model loading and spatial-index construction must not depend exclusively on requestIdleCallback delivery.');
 
 const beginSagaAt=index.indexOf('function beginSaga(){');
 const beginSagaSource=beginSagaAt>=0?index.slice(beginSagaAt,beginSagaAt+900):'';
