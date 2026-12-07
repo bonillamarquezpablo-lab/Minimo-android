@@ -104,11 +104,15 @@ assert.ok(builder.includes("const qualityRuntimeAdaptiveActive=!isPerformanceMod
   builder.includes("gpu-pressure-inferred") && builder.includes("cpu-bound-native-resolution-preserved") &&
   builder.includes("headroom-recovery") && builder.includes("window.__ELSN_ADAPTIVE_RESOLUTION_TEST__=()=>{"),
   'Quality mode must use the current 82% bounded adaptive scale, distinguish GPU pressure from CPU pressure and recover gradually.');
-assert.ok(builder.includes("if(elapsedSinceEntry<10000||(!spatialReady&&elapsedSinceEntry<24000)){") &&
-  builder.includes("policy:'10s grace; wait for spatial index or 24s maximum; no FPS or fauna dependency'") &&
-  !builder.includes("if(elapsedSinceEntry<30000||!frameBudgetReady||!spatialReady||!faunaReady)") &&
+const optionalNpcStart=builder.indexOf('optional_npc_scheduler_code = r"""');
+const optionalNpcEnd=builder.indexOf('\n"""',optionalNpcStart+'optional_npc_scheduler_code = r"""'.length);
+const optionalNpcScheduler=optionalNpcStart>=0&&optionalNpcEnd>optionalNpcStart?builder.slice(optionalNpcStart,optionalNpcEnd):'';
+assert.ok(optionalNpcScheduler.includes("const faunaReady=['ready-after-entry','optional-failed'].includes(faunaState);") &&
+  optionalNpcScheduler.includes("if(elapsedSinceEntry<10000||!faunaReady||(!spatialReady&&elapsedSinceEntry<24000)){") &&
+  optionalNpcScheduler.includes("policy:'10s grace; wildlife first; wait for spatial index or 24s maximum; no FPS dependency'") &&
+  !optionalNpcScheduler.includes("averageFps<") &&
   builder.includes("scheduleNearbyNpcVisualUpgrades()"),
-  'Deferred NPC GLB upgrades must use a bounded spatial-index handoff, never an FPS or fauna deadlock, and then upgrade nearby fallback actors.');
+  'Deferred NPC GLB imports must serialize after the fauna task and use a bounded spatial-index handoff without an FPS gate, then upgrade nearby fallback actors.');
 assert.ok(builder.includes('lastSliceCpuMs:Number(beachWorkLastSliceMs.toFixed(3))') && builder.includes('maxSliceCpuMs:Number(beachWorkMaxSliceMs.toFixed(3))') && builder.includes('progressPct:'), 'Coastal diagnostics must separate per-slice CPU cost from cumulative work and report progress.');
 assert.ok(builder.includes('grassRandomState=0x6d2b79f5') &&
   builder.includes('const grassRandom=()=>{') &&
