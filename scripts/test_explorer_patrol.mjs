@@ -154,14 +154,18 @@ assert.match(patrol, /api\?\.streamGrassAcrossArchipelago/);
 assert.match(patrol, /fillPct: finite\(entry\?\.fillPct\)/);
 assert.match(patrol, /attemptBudgetExhausted: entry\?\.attemptBudgetExhausted === true/);
 assert.match(patrol, /worldColliderClearance/);
+assert.match(patrol, /candidateGridFactor: finite\(entry\?\.candidateGridFactor\)/);
+assert.match(patrol, /centralSettlement: entry\?\.centralSettlement === true/);
+assert.match(patrol, /minSpacingMeters: finite\(entry\?\.minSpacingMeters\)/);
 assert.match(patrol, /rejectionReasons/);
 assert.match(patrol, /attemptBudgetExhausted/);
 assert.ok(patrol.includes("const underfilledGrass = perIslandGrass.filter(row => row.fillPct !== null && row.fillPct < 95)") &&
   patrol.includes("title: 'Densidad de hierba por debajo del objetivo'") &&
   patrol.includes("no se considera aprobada mientras falten matas"),
   "The 13-island observer patrol must fail closed when any island remains below 95% of its requested grass coverage.");
-assert.ok(buildSite.includes("grass_grid_resolution_replacement = \"const gridSide=Math.ceil(Math.sqrt(want*2.50)),cellSize=(radius*2)/gridSide;\"") &&
-  buildSite.includes("grass_min_spacing_replacement = \"const minSpacing=cellSize*.30,minSpacingSq=minSpacing*minSpacing;\"") &&
+assert.ok(buildSite.includes("grass_grid_resolution_replacement = \"const candidateGridFactor=hasCentralSettlement?2.40:1.60;\\\\n   const gridSide=Math.ceil(Math.sqrt(want*candidateGridFactor)),cellSize=(radius*2)/gridSide;\\\\n   const spacingReferenceCellSize=(radius*2)/Math.ceil(Math.sqrt(want*1.60));\"") &&
+  buildSite.includes("grass_min_spacing_replacement = \"const minSpacing=spacingReferenceCellSize*.24,minSpacingSq=minSpacing*minSpacing;\"") &&
+  buildSite.includes("grass_attempt_limit_replacement = \"while(placed<want&&tries<attemptLimit){\"") &&
   buildSite.includes("grass_force_stream_signature_replacement = \"async function streamActiveIslandGrass(index,focusX,focusZ,force=false){\"") &&
   buildSite.includes("grass_force_stream_probe_replacement = \"await streamActiveIslandGrass(islandIndex,island.x,island.z,true);\""),
   "Full-island sampling must use a finer candidate grid while preserving the previous physical spacing and must rebuild the already-active starter island during patrol.");
@@ -170,7 +174,11 @@ assert.match(patrol, /worldColliderClearance/);
 assert.match(patrol, /report\.world\.grassStreaming = grassStreaming/);
 assert.match(patrol, /global\.grassStreaming\?\.supported === true/);
 assert.match(patrol, /grassStreamingComplete/);
-assert.ok(gameHtml.includes("streamGrassAcrossArchipelago:async()=>") &&
+assert.ok(gameHtml.includes("const hasCentralSettlement=settlements.some(point=>Math.hypot(point[0]-island.x,point[1]-island.z)<=island.r*.15);") &&
+  gameHtml.includes("const safeLandRadius=island.r*(hasCentralSettlement?.88:.70);") &&
+  gameHtml.includes("const attemptLimit=want*(hasCentralSettlement?16:8);") &&
+  gameHtml.includes("candidateGridFactor,candidateGridSide:gridSide,candidateCellSize:Number(cellSize.toFixed(3))") &&
+  gameHtml.includes("streamGrassAcrossArchipelago:async()=>") &&
   gameHtml.includes("mode:'sequential-one-island-resident'") &&
   gameHtml.includes("const previousIslandIndex=grassStreamActiveIslandIndex") &&
   gameHtml.includes("await streamActiveIslandGrass(previousIslandIndex,previousIsland.x,previousIsland.z)"),
