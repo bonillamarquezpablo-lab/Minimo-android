@@ -109,7 +109,7 @@ const optionalNpcEnd=builder.indexOf('\n"""',optionalNpcStart+'optional_npc_sche
 const optionalNpcScheduler=optionalNpcStart>=0&&optionalNpcEnd>optionalNpcStart?builder.slice(optionalNpcStart,optionalNpcEnd):'';
 assert.ok(optionalNpcScheduler.includes("const faunaReady=['ready-after-entry','optional-failed'].includes(faunaState);") &&
   optionalNpcScheduler.includes("if(elapsedSinceEntry<10000||!faunaReady||(!spatialReady&&elapsedSinceEntry<24000)){") &&
-  optionalNpcScheduler.includes("policy:'10s grace; wildlife first; wait for spatial index or 24s maximum; no FPS dependency'") &&
+  optionalNpcScheduler.includes("policy:'10s grace; fauna-first serialized GLB queue; wait for spatial index or 24s maximum; no FPS dependency'") &&
   !optionalNpcScheduler.includes("averageFps<") &&
   builder.includes("scheduleNearbyNpcVisualUpgrades()"),
   'Deferred NPC GLB imports must serialize after the fauna task and use a bounded spatial-index handoff without an FPS gate, then upgrade nearby fallback actors.');
