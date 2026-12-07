@@ -189,7 +189,7 @@ def main() -> None:
     service_worker_document = read_text("sw.js")
     if f'"./{runtime_relative}"' not in service_worker_document:
         fail("El Service Worker no precachea el runtime principal diferido para el arranque offline.")
-    if '"./scripts/game-session-recorder.js?v=0.6.375-session-audit1"' not in service_worker_document:
+    if 'f"./scripts/game-session-recorder.js?v={EXPECTED_VERSION}-session-audit1"' not in service_worker_document:
         fail("El Service Worker no precachea la URL exacta versionada del registrador de sesiones para el reinicio offline.")
 
     # Keep source-level release checks over the complete runtime while validating the
@@ -263,7 +263,7 @@ def main() -> None:
     if "window.__ELSN_ATMOSPHERE_CONTROLS" not in index_html or "atmosphereSystem.update(dt)" not in index_html:
         fail("El reloj atmosférico no está conectado al bucle de juego y a sus controles.")
     session_recorder_source = read_text("scripts/game-session-recorder.js")
-    recorder_script_url = "./scripts/game-session-recorder.js?v=0.6.375-session-audit1"
+    recorder_script_url = f"./scripts/game-session-recorder.js?v={EXPECTED_VERSION}-session-audit1"
     if f'<script src="{recorder_script_url}" defer></script>' not in index_html:
         fail("El juego no carga la URL versionada del registrador ligero de informes de sesión.")
     if f'"{recorder_script_url}"' not in service_worker_document:
