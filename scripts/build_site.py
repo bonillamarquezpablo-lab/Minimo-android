@@ -3319,6 +3319,8 @@ function updateWildlife(dt){
     game_version = version_match.group(1).strip()
     if not re.fullmatch(r"\d+\.\d+\.\d+", game_version):
         raise SystemExit(f"Versión del juego no válida en index.html: {game_version!r}")
+    source_version = game_version
+    game_version = RELEASE_VERSION
     # Babylon's scene.whenReadyAsync() already waits for textures and shader readiness.
     # Calling scene.compileMaterialsAsync() as a second, full-scene pass recompiles every
     # material across all 13 islands, including off-screen variants, and can stall for
