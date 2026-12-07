@@ -82,7 +82,8 @@ assert.ok(capture.includes("code:animal.role==='ambient-bird'?'gull-skinning-mod
 assert.ok(capture.includes('__ELSN_FAUNA_CAPTURE_SCENE__'));
 assert.ok(capture.includes('const number=value=>Number.isFinite(Number(value))?Number(Number(value).toFixed(4)):null;\n          const ancestorsContain='),
   'Every isolated Playwright page.evaluate callback must define its own numeric formatter; helpers in prior evaluate contexts are not shared.');
-assert.ok(capture.includes("'view '+animal.id+'/'+angle.id,FAUNA_PAGE_EVALUATE_TIMEOUT_MS") &&
+assert.ok(capture.includes("'view '+animal.id+'/'+angle.id+' attempt '+(captureAttempt+1),FAUNA_PAGE_EVALUATE_TIMEOUT_MS") &&
+  capture.includes("logProgress('view-capture-retry'") &&
   capture.includes("logProgress('view-capture-complete'"),
   'Every individual fauna camera view must have its own timeout and a visible completion marker.');
 assert.ok(capture.includes("const SKINNING_MODE = String(process.env.FAUNA_SKINNING_MODE || 'cpu').toLowerCase()") && capture.includes("process.env.FAUNA_CAPTURE_OUTPUT"),
