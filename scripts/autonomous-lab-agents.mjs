@@ -61,9 +61,9 @@ export function analyzeEvidence(evidence = {}) {
   const allWarriors = Array.isArray(npcVisuals?.warriors) ? npcVisuals.warriors : [];
   const allCivilians = Array.isArray(npcVisuals?.civilians) ? npcVisuals.civilians : [];
   const allHostileWarriors = Array.isArray(npcVisuals?.hostileEntities) ? npcVisuals.hostileEntities : [];
-  const unrenderableWarriors = allWarriors.filter(actor => actor.visualPresent !== true);
-  const unrenderableCivilians = allCivilians.filter(actor => actor.visualPresent !== true);
-  const unrenderableHostileWarriors = allHostileWarriors.filter(actor => actor.visualPresent !== true);
+  const unrenderableWarriors = allWarriors.filter(actor => actor.renderable !== true);
+  const unrenderableCivilians = allCivilians.filter(actor => actor.renderable !== true);
+  const unrenderableHostileWarriors = allHostileWarriors.filter(actor => actor.renderable !== true);
   const nearbyWarriors = nearbyActors(allWarriors);
   const nearbyCivilians = nearbyActors(allCivilians);
   const invisibleWarriors = nearbyWarriors.filter(actor => actor.visualPresent !== true);
