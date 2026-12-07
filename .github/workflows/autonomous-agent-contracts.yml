@@ -6,6 +6,13 @@ on:
     paths:
       - 'scripts/autonomous-lab-agents.mjs'
       - 'scripts/test_autonomous_lab_agents.mjs'
+      - 'scripts/fauna-visual-capture.mjs'
+      - 'scripts/player-startup-smoke.mjs'
+      - 'scripts/run-unified-inspector.mjs'
+      - 'scripts/build_site.py'
+      - 'scripts/validate_release.py'
+      - 'scripts/test_fauna_visual_capture_contract.cjs'
+      - 'scripts/test_phase2_build_contract.mjs'
       - 'AUTONOMOUS-LAB-AGENTS.md'
       - '.github/workflows/autonomous-agent-contracts.yml'
       - '.github/workflows/coastal-reference.yml'
@@ -17,6 +24,13 @@ on:
     paths:
       - 'scripts/autonomous-lab-agents.mjs'
       - 'scripts/test_autonomous_lab_agents.mjs'
+      - 'scripts/fauna-visual-capture.mjs'
+      - 'scripts/player-startup-smoke.mjs'
+      - 'scripts/run-unified-inspector.mjs'
+      - 'scripts/build_site.py'
+      - 'scripts/validate_release.py'
+      - 'scripts/test_fauna_visual_capture_contract.cjs'
+      - 'scripts/test_phase2_build_contract.mjs'
       - 'scripts/test_ai_visual_review.mjs'
       - 'AUTONOMOUS-LAB-AGENTS.md'
       - '.github/workflows/autonomous-agent-contracts.yml'
@@ -48,6 +62,8 @@ jobs:
         run: node --check scripts/autonomous-lab-agents.mjs
       - name: Run specialist contract tests
         run: node scripts/test_autonomous_lab_agents.mjs
+      - name: Validate game capture and world-inspection contracts
+        run: node scripts/test_fauna_visual_capture_contract.cjs && node scripts/test_phase2_build_contract.mjs
       - name: Check repair validator syntax
         run: node --check scripts/autonomous-repair.mjs
       - name: Run repair validator contracts
