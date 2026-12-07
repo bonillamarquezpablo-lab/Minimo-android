@@ -104,7 +104,11 @@ assert.ok(builder.includes("const qualityRuntimeAdaptiveActive=!isPerformanceMod
   builder.includes("gpu-pressure-inferred") && builder.includes("cpu-bound-native-resolution-preserved") &&
   builder.includes("headroom-recovery") && builder.includes("window.__ELSN_ADAPTIVE_RESOLUTION_TEST__=()=>{"),
   'Quality mode must use the current 82% bounded adaptive scale, distinguish GPU pressure from CPU pressure and recover gradually.');
-assert.ok(builder.includes("if(elapsedSinceEntry<30000||(!faunaReady&&elapsedSinceEntry<55000)){") && builder.includes("policy:'30s grace; serialize behind fauna until 55s maximum; no FPS or spatial-index dependency'") && !builder.includes("if(elapsedSinceEntry<30000||!frameBudgetReady||!spatialReady||!faunaReady)"), 'Deferred NPC GLB upgrades must use a bounded fauna serialization window, never an FPS or spatial-index deadlock.');
+assert.ok(builder.includes("if(elapsedSinceEntry<10000||(!spatialReady&&elapsedSinceEntry<24000)){") &&
+  builder.includes("policy:'10s grace; wait for spatial index or 24s maximum; no FPS or fauna dependency'") &&
+  !builder.includes("if(elapsedSinceEntry<30000||!frameBudgetReady||!spatialReady||!faunaReady)") &&
+  builder.includes("scheduleNearbyNpcVisualUpgrades()"),
+  'Deferred NPC GLB upgrades must use a bounded spatial-index handoff, never an FPS or fauna deadlock, and then upgrade nearby fallback actors.');
 assert.ok(builder.includes('lastSliceCpuMs:Number(beachWorkLastSliceMs.toFixed(3))') && builder.includes('maxSliceCpuMs:Number(beachWorkMaxSliceMs.toFixed(3))') && builder.includes('progressPct:'), 'Coastal diagnostics must separate per-slice CPU cost from cumulative work and report progress.');
 assert.ok(builder.includes('grassRandomState=0x6d2b79f5') &&
   builder.includes('const grassRandom=()=>{') &&
