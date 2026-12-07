@@ -149,14 +149,16 @@ assert.ok(capture.includes('const subjectMaterials=[...new Set(meshes.flatMap(me
   capture.includes('state.material.backFaceCulling=state.backFaceCulling') &&
   capture.includes('state.material.twoSidedLighting=state.twoSidedLighting'),
   'Wolf side-view diagnosis must test two-sided rendering and restore all material flags without changing the game runtime.');
-assert.ok(capture.includes('const subjectMeshes=new Set(meshes)') &&
+assert.ok(capture.includes('const allGullMeshes=new Set(gullActorRoots.flatMap(node=>node.getChildMeshes?.(false)||[]))') &&
   capture.includes('const sceneMeshVisibility=(scene.meshes||[]).map(mesh=>({') &&
-  capture.includes('if(!subjectMeshes.has(entry.mesh))') &&
+  capture.includes('if(!allGullMeshes.has(entry.mesh))') &&
   capture.includes('entry.mesh.isVisible=false') &&
   capture.includes('entry.mesh.visibility=0') &&
+  capture.includes('root.setEnabled(false)') &&
+  capture.includes('backgroundPng=captureFrame();') &&
   capture.includes('entry.mesh.isVisible=entry.isVisible') &&
   capture.includes('entry.mesh.visibility=entry.visibility'),
-  'Per-animal captures must isolate only the target meshes and restore all other scene meshes exactly after each view.');
+  'Per-animal captures must preserve every cloned gull and its source geometry, isolate the photographed bird through the same-frame hidden-root diff, hide unrelated world meshes, and restore every original scene visibility flag.');
 assert.ok(capture.includes('minimumWorld') || capture.includes('maximumWorld'));
 assert.ok(capture.includes('let visual=null,visualBounds=null;') && capture.includes('box?.minimumWorld||null') && capture.includes('box?.maximumWorld||null') && capture.includes('visualBounds={min:{x:minimum.x'),
   'Gull movement acceptance must compare the rendered mesh world AABB centre and retain measured bounds, never a fixed or animated rig pivot.');
