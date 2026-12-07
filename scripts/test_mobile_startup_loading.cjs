@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const build=fs.readFileSync('scripts/build_site.py','utf8');
 const smoke=fs.readFileSync('scripts/player-startup-smoke.mjs','utf8');
 const workflow=fs.readFileSync('.github/workflows/game-startup-validation.yml','utf8');
+const releaseWorkflow=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8');
 const index=fs.readFileSync('index.html','utf8');
 const recorder=fs.readFileSync('scripts/game-session-recorder.js','utf8');
 const inspector=fs.readFileSync('inspector/unified-workbench.js','utf8');
@@ -112,4 +113,6 @@ assert.ok(smoke.includes("const DEVICE_SCALE_FACTOR = Number(process.env.PLAYER_
   smoke.includes('mobileCssViewport: MOBILE_PROFILE'),
   'Mobile startup must retain the Android CSS/touch viewport while allowing a CI-only backing-scale override.');
 assert.ok(workflow.includes('Test Android-class mobile startup and first 20 seconds of gameplay'), 'The main startup workflow must run the Android-class mobile gameplay smoke.');
+assert.ok(releaseWorkflow.includes("PLAYER_TEST_MOBILE: '1'")&&releaseWorkflow.includes("PLAYER_TEST_DEVICE_SCALE_FACTOR: '2.75'"),
+  'The release mobile smoke must use the Android backing-scale baseline so it can exercise a DPR floor below native resolution.');
 console.log('MOBILE STARTUP LOADING CONTRACT OK');
