@@ -1290,8 +1290,8 @@ def main() -> None:
     return data;
    };
    const grassLodVertexData=[vertexData,createGrassLodVertexData(grassLodLeafCounts[1]),createGrassLodVertexData(grassLodLeafCounts[2])];
-   const grassLodNearMeters=isConstrainedMobile?26:(isPerformanceMode?34:(isTouchDevice?48:64));
-   const grassLodMidMeters=isConstrainedMobile?76:(isPerformanceMode?108:(isTouchDevice?136:182));
+   const grassLodNearMeters=isConstrainedMobile?26:(isPerformanceMode?34:(isTouchDevice?(highHeadroomQualityMobile?22:48):64));
+   const grassLodMidMeters=isConstrainedMobile?76:(isPerformanceMode?108:(isTouchDevice?(highHeadroomQualityMobile?64:136):182));
    const selectGrassLod=(x,z,focusX,focusZ,previousLod=-1)=>{
     const fx=Number.isFinite(focusX)?focusX:player.root.position.x,fz=Number.isFinite(focusZ)?focusZ:player.root.position.z;
     const distance=Math.hypot(x-fx,z-fz);
@@ -1540,6 +1540,14 @@ def main() -> None:
     if html.count(coast_budget_marker) != 1:
         raise SystemExit("No se encontró exactamente un presupuesto de trabajo costero.")
     html = html.replace(coast_budget_marker, coast_budget_replacement, 1)
+
+    # Reuse the rendered island heightfield for coastal wetness cells inside the land mesh.
+    # Fall back to the analytic profile when the terrain mesh cannot provide a finite sample.
+    coastal_ground_marker = "if(!layer.coastalGroundReady[cell]){layer.coastalGround[cell]=terrainHeightOnIsland(layer.island,x,z);layer.coastalGroundReady[cell]=1;}"
+    coastal_ground_replacement = "if(!layer.coastalGroundReady[cell]){const terrain=islandTerrainMeshes[layer.index],dx=x-layer.island.x,dz=z-layer.island.z,insideTerrain=dx*dx+dz*dz<layer.island.r*layer.island.r,renderedGround=insideTerrain&&terrain&&typeof terrain.getHeightAtCoordinates==='function'?terrain.getHeightAtCoordinates(x,z):NaN;if(Number.isFinite(renderedGround)){layer.coastalGround[cell]=renderedGround;beachGroundRenderedSamples++;}else{layer.coastalGround[cell]=terrainHeightOnIsland(layer.island,x,z);beachGroundAnalyticSamples++;}layer.coastalGroundReady[cell]=1;}"
+    if html.count(coastal_ground_marker) != 1:
+        raise SystemExit("No se encontró el muestreo único del terreno renderizado para las celdas de costa.")
+    html = html.replace(coastal_ground_marker, coastal_ground_replacement, 1)
 
     # Civilian smiths must not spawn a rigid hammer on a hand/forearm bone.
     # It intersected the hand during idle/walk clips and read as an unexplained brown prop.
@@ -2391,7 +2399,7 @@ function setLoadingProgress(value,label){
     # 0.6.352: Quality grass is a persistent full-island field, not a 92 m player-centred patch.
     # Build each island around its stable centre and keep its original per-area density.
     grass_coverage_marker = "const safeLandRadius=island.r*.70;\n   const centerX=Number.isFinite(focusX)?focusX:island.x,centerZ=Number.isFinite(focusZ)?focusZ:island.z;\n   const radius=Math.min(92,safeLandRadius);\n   const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));"
-    grass_coverage_replacement = "const safeLandRadius=island.r*.70;\n   const radius=Math.min(92,safeLandRadius);\n   const requestedCenterX=Number.isFinite(focusX)?focusX:island.x,requestedCenterZ=Number.isFinite(focusZ)?focusZ:island.z;\n   const requestedOffsetX=requestedCenterX-island.x,requestedOffsetZ=requestedCenterZ-island.z,requestedOffset=Math.hypot(requestedOffsetX,requestedOffsetZ);\n   const maximumCenterOffset=Math.max(0,safeLandRadius-radius-1.0);\n   const centerScale=requestedOffset>maximumCenterOffset&&requestedOffset>0?maximumCenterOffset/requestedOffset:1;\n   const centerX=island.x+requestedOffsetX*centerScale,centerZ=island.z+requestedOffsetZ*centerScale;\n   const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));"
+    grass_coverage_replacement = "const hasCentralSettlement=settlements.some(point=>Math.hypot(point[0]-island.x,point[1]-island.z)<=island.r*.15);\n   const safeLandRadius=island.r*(hasCentralSettlement?.88:.70);\n   const radius=Math.min(92,safeLandRadius);\n   const requestedCenterX=Number.isFinite(focusX)?focusX:island.x,requestedCenterZ=Number.isFinite(focusZ)?focusZ:island.z;\n   const requestedOffsetX=requestedCenterX-island.x,requestedOffsetZ=requestedCenterZ-island.z,requestedOffset=Math.hypot(requestedOffsetX,requestedOffsetZ);\n   const maximumCenterOffset=Math.max(0,safeLandRadius-radius-1.0);\n   const centerScale=requestedOffset>maximumCenterOffset&&requestedOffset>0?maximumCenterOffset/requestedOffset:1;\n   const centerX=island.x+requestedOffsetX*centerScale,centerZ=island.z+requestedOffsetZ*centerScale;\n   const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));"
     if html.count(grass_coverage_marker) != 1:
         raise SystemExit("No se encontró exactamente una generación local de hierba para convertirla en cobertura completa.")
     html = html.replace(grass_coverage_marker, grass_coverage_replacement, 1)
@@ -2410,16 +2418,22 @@ function setLoadingProgress(value,label){
     # Increase candidate-grid resolution without lowering the requested tuft count.
     # Keep the original physical minimum spacing exactly while sampling a finer grid.
     grass_grid_resolution_marker = "const gridSide=Math.ceil(Math.sqrt(want*1.60)),cellSize=(radius*2)/gridSide;"
-    grass_grid_resolution_replacement = "const gridSide=Math.ceil(Math.sqrt(want*2.50)),cellSize=(radius*2)/gridSide;"
+    grass_grid_resolution_replacement = "const candidateGridFactor=hasCentralSettlement?2.40:1.60;\\n   const gridSide=Math.ceil(Math.sqrt(want*candidateGridFactor)),cellSize=(radius*2)/gridSide;\\n   const spacingReferenceCellSize=(radius*2)/Math.ceil(Math.sqrt(want*1.60));"
     if grass_function.count(grass_grid_resolution_marker) != 1:
         raise SystemExit("No se encontró la resolución espacial única del generador de hierba.")
     grass_function = grass_function.replace(grass_grid_resolution_marker, grass_grid_resolution_replacement, 1)
 
     grass_min_spacing_marker = "const minSpacing=cellSize*.24,minSpacingSq=minSpacing*minSpacing;"
-    grass_min_spacing_replacement = "const minSpacing=cellSize*.30,minSpacingSq=minSpacing*minSpacing;"
+    grass_min_spacing_replacement = "const minSpacing=spacingReferenceCellSize*.24,minSpacingSq=minSpacing*minSpacing;"
     if grass_function.count(grass_min_spacing_marker) != 1:
         raise SystemExit("No se encontró la separación física única entre matas de hierba.")
     grass_function = grass_function.replace(grass_min_spacing_marker, grass_min_spacing_replacement, 1)
+
+    grass_attempt_limit_marker = "while(placed<want&&tries<want*8){"
+    grass_attempt_limit_replacement = "while(placed<want&&tries<attemptLimit){"
+    if grass_function.count(grass_attempt_limit_marker) != 1:
+        raise SystemExit("No se encontró el límite único de reintentos de hierba.")
+    grass_function = grass_function.replace(grass_attempt_limit_marker, grass_attempt_limit_replacement, 1)
 
     grass_random_anchor = "  const buildGrassBatches=[],buildGrassMeshes=[],buildGrassIslandStats=[];"
     grass_random_code = """  let grassRandomState=0x6d2b79f5;
@@ -2498,7 +2512,8 @@ function setLoadingProgress(value,label){
     grass_function = grass_function.replace(grass_collider_reject_anchor, grass_collider_reject_replacement, 1)
 
     grass_island_counters_anchor = "   let placed=0,tries=0;"
-    grass_island_counters_replacement = """   let placed=0,tries=0;
+    grass_island_counters_replacement = """   let placed=0,tries=0,placementAttempts=0;
+   const attemptLimit=want*(hasCentralSettlement?16:8);
    const rejectionCounts={terrainOrSlope:0,occupiedGridCell:0,minimumSpacing:0,treeClearance:0,rockClearance:0,trailClearance:0,settlementClearance:0,worldColliderClearance:0};
    activeGrassPlacementRejects=rejectionCounts;"""
     if grass_function.count(grass_island_counters_anchor) != 1:
@@ -2506,7 +2521,7 @@ function setLoadingProgress(value,label){
     grass_function = grass_function.replace(grass_island_counters_anchor, grass_island_counters_replacement, 1)
 
     grass_terrain_reject_anchor = "    const sampledGroundY=grassGroundSample(x,z);if(sampledGroundY===null)return false;"
-    grass_terrain_reject_replacement = "    const sampledGroundY=grassGroundSample(x,z);if(sampledGroundY===null){rejectionCounts.terrainOrSlope++;return false;}"
+    grass_terrain_reject_replacement = "    placementAttempts++;const sampledGroundY=grassGroundSample(x,z);if(sampledGroundY===null){rejectionCounts.terrainOrSlope++;return false;}"
     if grass_function.count(grass_terrain_reject_anchor) != 1:
         raise SystemExit("No se encontró el rechazo del muestreo de terreno.")
     grass_function = grass_function.replace(grass_terrain_reject_anchor, grass_terrain_reject_replacement, 1)
@@ -2530,7 +2545,7 @@ function setLoadingProgress(value,label){
     grass_function = grass_function.replace(grass_blocked_reject_anchor, grass_blocked_reject_replacement, 1)
 
     grass_stats_anchor = "   buildGrassIslandStats.push({islandIndex,name:island.name||('ISLA '+(islandIndex+1)),target:want,placed,fillPct:Math.round(placed/Math.max(1,want)*100),occupiedCells:occupiedGridCellCount,totalGridCells,gridPct:Math.min(100,Math.round(occupiedGridCellCount/totalGridCells*100))});"
-    grass_stats_replacement = "   buildGrassIslandStats.push({islandIndex,name:island.name||('ISLA '+(islandIndex+1)),target:want,placed,unplaced:Math.max(0,want-placed),attempts:tries,maxAttempts:want*8,attemptBudgetExhausted:placed<want&&tries>=want*8,rejectionReasons:Object.assign({},rejectionCounts),fillPct:Math.round(placed/Math.max(1,want)*100),occupiedCells:occupiedGridCellCount,totalGridCells,gridPct:Math.min(100,Math.round(occupiedGridCellCount/totalGridCells*100))});"
+    grass_stats_replacement = "   buildGrassIslandStats.push({islandIndex,name:island.name||('ISLA '+(islandIndex+1)),target:want,placed,unplaced:Math.max(0,want-placed),attempts:tries,maxAttempts:attemptLimit,attemptLimit,attemptsUsed:tries,attemptBudgetExhausted:placed<want&&tries>=attemptLimit,attemptsExhausted:tries>=attemptLimit&&placed<want,placementAttempts,rejectionReasons:Object.assign({},rejectionCounts),safeLandRadius:Number(safeLandRadius.toFixed(2)),samplingRadius:Number(radius.toFixed(2)),centralSettlement:hasCentralSettlement,candidateGridFactor,candidateGridSide:gridSide,candidateCellSize:Number(cellSize.toFixed(3)),minSpacingMeters:Number(minSpacing.toFixed(3)),fillPct:Number((placed/Math.max(1,want)*100).toFixed(2)),occupiedCells:occupiedGridCellCount,totalGridCells,gridPct:Number(Math.min(100,occupiedGridCellCount/totalGridCells*100).toFixed(2))});"
     if grass_function.count(grass_stats_anchor) != 1:
         raise SystemExit("No se encontró el informe único de cobertura de hierba por isla.")
     grass_function = grass_function.replace(grass_stats_anchor, grass_stats_replacement, 1)
@@ -2542,7 +2557,7 @@ function setLoadingProgress(value,label){
     # Publish the generator's measured fill and rejection evidence to the isolated patrol.
     # This is read-only instrumentation; it does not modify placement, clearance or density.
     grass_stream_stats_marker = "islands.push({islandIndex,name:island.name||('ISLA '+(islandIndex+1)),target:stat?.target??null,instances:stat?.placed??null,batches,active:grassStreamActiveIslandIndex===islandIndex});"
-    grass_stream_stats_replacement = "islands.push({islandIndex,name:island.name||('ISLA '+(islandIndex+1)),target:stat?.target??null,instances:stat?.placed??null,batches,fillPct:stat?.fillPct??null,gridPct:stat?.gridPct??null,attempts:stat?.attempts??null,maxAttempts:stat?.maxAttempts??null,unplaced:stat?.unplaced??null,attemptBudgetExhausted:stat?.attemptBudgetExhausted===true,rejectionReasons:stat?.rejectionReasons??null,active:grassStreamActiveIslandIndex===islandIndex});"
+    grass_stream_stats_replacement = "islands.push({islandIndex,name:island.name||('ISLA '+(islandIndex+1)),target:stat?.target??null,instances:stat?.placed??null,batches,fillPct:stat?.fillPct??null,gridPct:stat?.gridPct??null,attempts:stat?.attempts??null,maxAttempts:stat?.maxAttempts??null,attemptLimit:stat?.attemptLimit??null,attemptsUsed:stat?.attemptsUsed??null,unplaced:stat?.unplaced??null,attemptBudgetExhausted:stat?.attemptBudgetExhausted===true,attemptsExhausted:stat?.attemptsExhausted===true,placementAttempts:stat?.placementAttempts??null,centralSettlement:stat?.centralSettlement===true,safeLandRadius:stat?.safeLandRadius??null,samplingRadius:stat?.samplingRadius??null,candidateGridFactor:stat?.candidateGridFactor??null,candidateGridSide:stat?.candidateGridSide??null,candidateCellSize:stat?.candidateCellSize??null,minSpacingMeters:stat?.minSpacingMeters??null,rejectionReasons:stat?.rejectionReasons??null,active:grassStreamActiveIslandIndex===islandIndex});"
     if html.count(grass_stream_stats_marker) != 1:
         raise SystemExit("No se encontró el informe de streaming secuencial de hierba por isla.")
     html = html.replace(grass_stream_stats_marker, grass_stream_stats_replacement, 1)
@@ -5420,7 +5435,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
         ),
         (
             "let beachWorkStartedAt=0,beachWorkLastSliceMs=0,beachWorkMaxSliceMs=0,beachWorkCellsProcessed=0;",
-            "let beachWorkStartedAt=0,beachWorkLastSliceMs=0,beachWorkMaxSliceMs=0,beachWorkCellsProcessed=0,beachWorkCpuTotalMs=0;",
+            "let beachWorkStartedAt=0,beachWorkLastSliceMs=0,beachWorkMaxSliceMs=0,beachWorkCellsProcessed=0,beachWorkCpuTotalMs=0,beachGroundRenderedSamples=0,beachGroundAnalyticSamples=0;",
         ),
         (
             "const sliceMs=performance.now()-sliceStarted;beachWorkLastSliceMs=Number(sliceMs.toFixed(3));beachWorkMaxSliceMs=Math.max(beachWorkMaxSliceMs,sliceMs);",
@@ -5436,7 +5451,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
         ),
         (
             "beachWorkMaxSliceMs:Number(beachWorkMaxSliceMs.toFixed(3)),beachWorkCellsProcessed})};",
-            "beachWorkMaxSliceMs:Number(beachWorkMaxSliceMs.toFixed(3)),beachWorkCellsProcessed,beachWorkProgress:{active:!!beachWorkLayer,islandIndex:beachWorkLayer?beachWorkLayer.index:null,cellCursor:beachWorkCellCursor,cellTotal:beachWorkLayer?beachWorkLayer.coastalState.size:0,vertexCursor:beachWorkVertexCursor,vertexTotal:beachWorkLayer?beachWorkLayer.baseY.length:0,elapsedMs:beachWorkLayer?Number((performance.now()-beachWorkStartedAt).toFixed(2)):0,sliceCpuMs:Number(beachWorkCpuTotalMs.toFixed(2)),totalSliceCpuMs:Number(beachWorkCpuTotalMs.toFixed(2)),lastSliceCpuMs:Number(beachWorkLastSliceMs.toFixed(3)),maxSliceCpuMs:Number(beachWorkMaxSliceMs.toFixed(3)),progressPct:beachWorkLayer?Number(((beachWorkCellCursor/Math.max(1,beachWorkLayer.coastalState.size)*.5+beachWorkVertexCursor/Math.max(1,beachWorkLayer.baseY.length)*.5)*100).toFixed(1)):100}})};",
+            "beachWorkMaxSliceMs:Number(beachWorkMaxSliceMs.toFixed(3)),beachWorkCellsProcessed,beachGroundRenderedSamples,beachGroundAnalyticSamples,beachWorkProgress:{active:!!beachWorkLayer,islandIndex:beachWorkLayer?beachWorkLayer.index:null,cellCursor:beachWorkCellCursor,cellTotal:beachWorkLayer?beachWorkLayer.coastalState.size:0,vertexCursor:beachWorkVertexCursor,vertexTotal:beachWorkLayer?beachWorkLayer.baseY.length:0,elapsedMs:beachWorkLayer?Number((performance.now()-beachWorkStartedAt).toFixed(2)):0,sliceCpuMs:Number(beachWorkCpuTotalMs.toFixed(2)),totalSliceCpuMs:Number(beachWorkCpuTotalMs.toFixed(2)),lastSliceCpuMs:Number(beachWorkLastSliceMs.toFixed(3)),maxSliceCpuMs:Number(beachWorkMaxSliceMs.toFixed(3)),progressPct:beachWorkLayer?Number(((beachWorkCellCursor/Math.max(1,beachWorkLayer.coastalState.size)*.5+beachWorkVertexCursor/Math.max(1,beachWorkLayer.baseY.length)*.5)*100).toFixed(1)):100}})};",
         ),
         (
             "const beachCpuSamples=Array.from(beachUpdateSamples.subarray(0,beachUpdateSampleCount)).sort((a,b)=>a-b);\n  const beachCpuP95=beachCpuSamples.length?Number(beachCpuSamples[Math.min(beachCpuSamples.length-1,Math.floor((beachCpuSamples.length-1)*.95))].toFixed(3)):null;",
