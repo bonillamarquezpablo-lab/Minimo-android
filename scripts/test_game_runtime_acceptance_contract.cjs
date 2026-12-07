@@ -289,6 +289,14 @@ assert.match(smoke,/timeout: 3000,\s*animations: 'disabled'/,
 assert.match(smoke,/catch \(captureError\)[\s\S]{0,180}wildlifeVisualCapture\.warning/,
   'Screenshot compositor failures must be recorded as warnings, not fail a valid world acceptance.');
 assert.ok(game.includes("const lowMemoryNpcBudget=!!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance);"), 'The deferred NPC readiness callback must define its low-memory budget in the callback scope.');
+const warriorMountStart=game.indexOf("const instantiateWarrior=async(parts)=>{");
+const warriorMountEnd=game.indexOf("// Calidad precarga el GLB civil",warriorMountStart);
+const warriorMountBlock=warriorMountStart>=0&&warriorMountEnd>warriorMountStart?game.slice(warriorMountStart,warriorMountEnd):'';
+assert.ok(warriorMountBlock.indexOf("mountStartedAt=performance.now();")>=0&&
+  warriorMountBlock.indexOf("mountStartedAt=performance.now();")<warriorMountBlock.indexOf("try{")&&
+  warriorMountBlock.includes("performance.now()-mountStartedAt"),
+  'The warrior mount timer must remain in scope inside catch so GLB attachment failures preserve their original diagnostic instead of throwing ReferenceError.');
+
 assert.match(startupReadiness, /recorder\.playerModelReady === true/);
 assert.match(startupReadiness, /player\.fallbackVisible === false/);
 assert.match(startupReadiness, /resourceGate\.ready === true/);
