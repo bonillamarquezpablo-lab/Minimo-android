@@ -22,7 +22,7 @@ for (const marker of [
 ]) assert.ok(build.includes(marker), 'Build step missing: ' + marker);
 
 const faunaPageEvaluationStart=faunaCapture.indexOf('view=await evaluateWithTimeout(page,async({animalId,angleDegrees,measuredBounds,initialPosition,captureAttempt})=>{');
-const faunaPageEvaluationEnd=faunaCapture.indexOf("},'view '+animal.id",faunaPageEvaluationStart);
+const faunaPageEvaluationEnd=faunaCapture.indexOf("FAUNA_PAGE_EVALUATE_TIMEOUT_MS);",faunaPageEvaluationStart);
 const faunaPageEvaluation=faunaPageEvaluationStart>=0&&faunaPageEvaluationEnd>faunaPageEvaluationStart
   ?faunaCapture.slice(faunaPageEvaluationStart,faunaPageEvaluationEnd):'';
 assert.ok(faunaPageEvaluation.includes('const api=window.__ELSN_TEST__')&&
