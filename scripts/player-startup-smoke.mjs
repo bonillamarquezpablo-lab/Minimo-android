@@ -895,6 +895,7 @@ async function main() {
         const canvas = document.getElementById('renderCanvas');
         return {
           bodyClass: document.body.className,
+          npcDialogueVisualProbe,
           introAriaHidden: document.getElementById('intro')?.getAttribute('aria-hidden') ?? null,
           gameStarted: health?.gameStarted ?? null,
           worldUpdateCount: health?.worldUpdateCount ?? null,
@@ -1091,71 +1092,71 @@ async function main() {
     }
     manifest.visualActorAcceptance={before:visualActorsBefore,after:visualActorsAfter,gullRenderState:gullRenderStateAfter,gullRenderTicksBefore,allThreeSystemsVisible:true,gullsMoved:true};
     await page.screenshot({path:path.join(OUT,'gameplay-actors.png'),fullPage:false}).catch(()=>{});
-// Bring one real NPC into the dialogue radius before waiting for the runtime's active state.
-    // At the normal first spawn the nearest villager can be more than 60 m away; the runtime
-    // correctly stays idle until someone is within range. This isolated browser probe moves
-    // one NPC temporarily and restores the original position in the existing finally block.
+    // Bring a real NPC into the player's dialogue radius before waiting for the runtime.
+    // At the normal first spawn the nearest villager can be more than 60 m away, so the
+    // dialogue system correctly remains idle until somebody is within range. This test-only
+    // move affects one NPC in this isolated browser session; the original position is restored.
     // Move one real NPC into range only in this isolated browser test, then restore it.
-        // Validate the billboard's live mesh and DynamicTexture directly. A compositor screenshot
-        // is deliberately non-blocking: SwiftShader can stall Chromium's screenshot compositor
-        // even while Babylon reports a live, rendered dialogue mesh.
-        const npcDialogueVisualProbe = await page.evaluate(() => {
-          const bridge = window.__ELSN_GAME_DIALOGUE_BRIDGE__;
-          const snapshot = bridge?.getSnapshot?.();
-          const npc = snapshot?.people?.find(person => person?.root &&
-            typeof person.root.getAbsolutePosition === 'function' &&
-            typeof person.root.setAbsolutePosition === 'function');
-          if (!npc) return { ready: false, reason: 'no-movable-npc-root' };
-          const root = npc.root;
-          const original = root.getAbsolutePosition().clone();
-          const player = snapshot.playerPosition;
-          const BABYLON = window.BABYLON;
-          const camera = snapshot.camera;
-          let forward = new BABYLON.Vector3(0, 0, 1);
-          try {
-            if (camera && typeof camera.getDirection === 'function')
-              forward = camera.getDirection(BABYLON.Axis.Z).normalize();
-          } catch (_) {}
-          const probePosition = new BABYLON.Vector3(
-            Number(player.x) + forward.x * 3.6,
-            Number(player.y) || original.y,
-            Number(player.z) + forward.z * 3.6
-          );
-          window.__ELSN_DIALOGUE_SMOKE_RESTORE__ = () => {
-            try { root.setAbsolutePosition(original); root.computeWorldMatrix(true); } catch (_) {}
-            delete window.__ELSN_DIALOGUE_SMOKE_MOVE__;
-            delete window.__ELSN_DIALOGUE_SMOKE_RESTORE__;
-          };
-          window.__ELSN_DIALOGUE_SMOKE_MOVE__ = (dx, dz) => {
-            try {
-              const current = root.getAbsolutePosition().clone();
-              current.x += Number(dx) || 0;
-              current.z += Number(dz) || 0;
-              root.setAbsolutePosition(current);
-              root.computeWorldMatrix(true);
-              return { x: current.x, y: current.y, z: current.z };
-            } catch (error) {
-              return { error: String(error?.message || error) };
-            }
-          };
-          root.setAbsolutePosition(probePosition);
+    // Validate the billboard's live mesh and DynamicTexture directly. A compositor screenshot
+    // is deliberately non-blocking: SwiftShader can stall Chromium's screenshot compositor
+    // even while Babylon reports a live, rendered dialogue mesh.
+    const npcDialogueVisualProbe = await page.evaluate(() => {
+      const bridge = window.__ELSN_GAME_DIALOGUE_BRIDGE__;
+      const snapshot = bridge?.getSnapshot?.();
+      const npc = snapshot?.people?.find(person => person?.root &&
+        typeof person.root.getAbsolutePosition === 'function' &&
+        typeof person.root.setAbsolutePosition === 'function');
+      if (!npc) return { ready: false, reason: 'no-movable-npc-root' };
+      const root = npc.root;
+      const original = root.getAbsolutePosition().clone();
+      const player = snapshot.playerPosition;
+      const BABYLON = window.BABYLON;
+      const camera = snapshot.camera;
+      let forward = new BABYLON.Vector3(0, 0, 1);
+      try {
+        if (camera && typeof camera.getDirection === 'function')
+          forward = camera.getDirection(BABYLON.Axis.Z).normalize();
+      } catch (_) {}
+      const probePosition = new BABYLON.Vector3(
+        Number(player.x) + forward.x * 3.6,
+        Number(player.y) || original.y,
+        Number(player.z) + forward.z * 3.6
+      );
+      window.__ELSN_DIALOGUE_SMOKE_RESTORE__ = () => {
+        try { root.setAbsolutePosition(original); root.computeWorldMatrix(true); } catch (_) {}
+        delete window.__ELSN_DIALOGUE_SMOKE_MOVE__;
+        delete window.__ELSN_DIALOGUE_SMOKE_RESTORE__;
+      };
+      window.__ELSN_DIALOGUE_SMOKE_MOVE__ = (dx, dz) => {
+        try {
+          const current = root.getAbsolutePosition().clone();
+          current.x += Number(dx) || 0;
+          current.z += Number(dz) || 0;
+          root.setAbsolutePosition(current);
           root.computeWorldMatrix(true);
-          return {
-            ready: true,
-            npc: String(npc.name || root.name || 'NPC'),
-            original: { x: original.x, y: original.y, z: original.z },
-            probe: { x: probePosition.x, y: probePosition.y, z: probePosition.z },
-            player: { x: player.x, y: player.y, z: player.z }
-          };
-        });
-        manifest.npcDialogueVisualProbe = npcDialogueVisualProbe;
-        assert.ok(npcDialogueVisualProbe.ready,
-          'No se pudo preparar un NPC real para probar la burbuja: ' + JSON.stringify(npcDialogueVisualProbe));
+          return { x: current.x, y: current.y, z: current.z };
+        } catch (error) {
+          return { error: String(error?.message || error) };
+        }
+      };
+      root.setAbsolutePosition(probePosition);
+      root.computeWorldMatrix(true);
+      return {
+        ready: true,
+        npc: String(npc.name || root.name || 'NPC'),
+        original: { x: original.x, y: original.y, z: original.z },
+        probe: { x: probePosition.x, y: probePosition.y, z: probePosition.z },
+        player: { x: player.x, y: player.y, z: player.z }
+      };
+    });
+    manifest.npcDialogueVisualProbe = npcDialogueVisualProbe;
+    assert.ok(npcDialogueVisualProbe.ready,
+      'No se pudo preparar un NPC real para probar la burbuja: ' + JSON.stringify(npcDialogueVisualProbe));
 
     await page.waitForFunction(() => {
       const state = window.__ELSN_NPC_DIALOGUES__?.getSnapshot?.();
-      return !!state && state.active === true;
-    }, undefined, { timeout: 10000, polling: 100 }).catch(async error => {
+      return !!state && state.active === true && Number(state.nearbyCount) > 0;
+    }, undefined, { timeout: 30000, polling: 100 }).catch(async error => {
       const diagnostics = await page.evaluate(() => {
         let bridge = null, bridgeError = '';
         try { bridge = window.__ELSN_GAME_DIALOGUE_BRIDGE__?.getSnapshot?.() ?? null; }
