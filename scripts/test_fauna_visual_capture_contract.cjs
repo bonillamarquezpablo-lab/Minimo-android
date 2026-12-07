@@ -7,6 +7,7 @@ const releaseWorkflow = fs.readFileSync('.github/workflows/deploy-pages.yml', 'u
 const runner = fs.readFileSync('scripts/run-unified-inspector.mjs', 'utf8');
 const capture = fs.readFileSync('scripts/fauna-visual-capture.mjs', 'utf8');
 const game = fs.readFileSync('index.html', 'utf8');
+const startupSmoke = fs.readFileSync('scripts/player-startup-smoke.mjs', 'utf8');
 const builder = fs.readFileSync('scripts/build_site.py', 'utf8');
 const sheet = fs.readFileSync('scripts/create_fauna_contact_sheet.py', 'utf8');
 
@@ -108,10 +109,28 @@ assert.ok(capture.includes("expectedTerrestrialKinds=['deer','stag','wolf']") &&
   'Four-view fauna acceptance must reject the old AnimalArmature parent root and require neutral identity RootNode in both the packaged GLB metadata and the live Babylon skeleton.');
 assert.ok(capture.includes('startupDiagnostic') && capture.includes('startup-stalled-before-fauna-actors'),
   'The fauna inspector must preserve partial world/fauna diagnostics when the startup barrier never reaches worldReady.');
-assert.ok(capture.includes('FaunaInspectorTemporaryCamera') && capture.includes('temporary-babylon-camera'),
-  'The inspector must photograph instantiated animals with a temporary Babylon camera if the game test API is not ready.');
+assert.ok(capture.includes('temporaryCamera=previousCamera;') &&
+  capture.includes('previousCamera.position.set(camera.x,camera.y,camera.z);') &&
+  capture.includes('previousCameraState.rotationQuaternion') &&
+  capture.includes("manifest.captureMode=captureCapabilities.apiReady?'existing-game-camera-test-mode':'unsupported-game-camera';") &&
+  !capture.includes("new B.UniversalCamera('FaunaInspectorTemporaryCamera'"),
+  'Required fauna views must use and restore the existing gameplay Babylon camera, not a separate diagnostic camera.');
 assert.ok(capture.includes("if(!scene||!root)throw new Error("),
-  'The temporary Babylon camera fallback must not require the game test API to exist.');
+  'The capture must still reject missing live actors rather than fabricate an image.');
+assert.ok(capture.includes("code:'fauna-raster-silhouette-invalid'") &&
+  capture.includes("logProgress('view-capture-rejected'") &&
+  capture.includes("manifest.captures.push({") &&
+  capture.includes('accepted:false') &&
+  capture.includes('continue;'),
+  'A rejected frame must be preserved while the runner continues through the remaining actors and views before failing the gate.');
+assert.ok(capture.includes('parentChain:(()=>{const rows=[];let node=mesh;while(node&&rows.length<12)') &&
+  capture.includes('enabled,visible:node.isVisible!==false,visibility:number(node.visibility??1)'),
+  'A blank animal capture must preserve the enabled/visible state of every node in its parent hierarchy.');
+assert.ok(startupSmoke.includes('getGameNpcVisualDiagnostics') &&
+  startupSmoke.includes('warrior-game-camera-live.png') &&
+  startupSmoke.includes('invisibleWarriors') &&
+  startupSmoke.includes('realModelVisible'),
+  'The real gameplay startup acceptance must preserve the current-camera warrior screenshot and inspect all nearby human actor bodies.');
 assert.ok(capture.includes('window.__ELSN_FAUNA_CAPTURE_SCENE__||window.BABYLON?.EngineStore?.LastCreatedScene'),
   'The inspector must resolve the live scene even when the render hook has not captured it yet.');
 assert.ok(capture.includes('faunaWaitStarted') && capture.includes('actorRoots'));
