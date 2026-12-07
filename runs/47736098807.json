@@ -62,6 +62,35 @@
       "exitCode": 0,
       "error": null,
       "finishedAt": "2026-12-07T03:02:32.811Z"
+    },
+    {
+      "name": "Lámina e informe visual de fauna",
+      "script": "scripts/create_fauna_contact_sheet.py",
+      "startedAt": "2026-12-07T03:02:32.812Z",
+      "status": "passed",
+      "durationMs": 672,
+      "exitCode": 0,
+      "error": null,
+      "finishedAt": "2026-12-07T03:02:33.484Z"
+    },
+    {
+      "name": "Informe visual unificado de estructuras",
+      "script": "scripts/create_scene_capture_contact_sheet.py",
+      "startedAt": "2026-12-07T03:02:33.485Z",
+      "status": "running",
+      "durationMs": null,
+      "exitCode": null,
+      "error": null
+    },
+    {
+      "name": "Lámina de referencias costeras",
+      "script": "scripts/create_coastal_contact_sheet.py",
+      "startedAt": "2026-12-07T03:02:33.487Z",
+      "status": "failed",
+      "durationMs": 42,
+      "exitCode": 1,
+      "error": "exit=1 signal=none",
+      "finishedAt": "2026-12-07T03:02:33.530Z"
     }
   ],
   "finishedAt": null
