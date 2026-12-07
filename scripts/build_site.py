@@ -1290,8 +1290,8 @@ def main() -> None:
     return data;
    };
    const grassLodVertexData=[vertexData,createGrassLodVertexData(grassLodLeafCounts[1]),createGrassLodVertexData(grassLodLeafCounts[2])];
-   const grassLodNearMeters=isConstrainedMobile?26:(isPerformanceMode?34:(isTouchDevice?48:64));
-   const grassLodMidMeters=isConstrainedMobile?76:(isPerformanceMode?108:(isTouchDevice?136:182));
+   const grassLodNearMeters=isConstrainedMobile?26:(isPerformanceMode?34:(isTouchDevice?(highHeadroomQualityMobile?22:48):64));
+   const grassLodMidMeters=isConstrainedMobile?76:(isPerformanceMode?108:(isTouchDevice?(highHeadroomQualityMobile?64:136):182));
    const selectGrassLod=(x,z,focusX,focusZ,previousLod=-1)=>{
     const fx=Number.isFinite(focusX)?focusX:player.root.position.x,fz=Number.isFinite(focusZ)?focusZ:player.root.position.z;
     const distance=Math.hypot(x-fx,z-fz);
@@ -1367,10 +1367,14 @@ def main() -> None:
         raise SystemExit("No se encontró la decisión única de población de hierba por perfil.")
     html = html.replace(want_marker, want_replacement, 1)
 
-    stream_skip_marker = "async function streamActiveIslandGrass(index,focusX,focusZ){\n  if(isPerformanceMode)return;"
-    if html.count(stream_skip_marker) != 1:
-        raise SystemExit("No se encontró el guard de desactivación del streaming de hierba en Rendimiento.")
-    html = html.replace(stream_skip_marker, "async function streamActiveIslandGrass(index,focusX,focusZ){", 1)
+    stream_skip_markers = (
+        "async function streamActiveIslandGrass(index,focusX,focusZ){\n  if(isPerformanceMode)return;",
+        "async function streamActiveIslandGrass(index,focusX,focusZ,force=false){\n  if(isPerformanceMode)return;",
+    )
+    matched_stream_skip = [marker for marker in stream_skip_markers if html.count(marker) == 1]
+    if len(matched_stream_skip) != 1:
+        raise SystemExit("No se encontró exactamente un guard de streaming de hierba compatible con el perfil Rendimiento.")
+    html = html.replace(matched_stream_skip[0], matched_stream_skip[0].split("\n")[0], 1)
     update_skip_marker = "function updateActiveIslandGrass(dt){\n  if(isPerformanceMode||window.__ELSN_GRASS_TEST_STREAM_LOCK__===true)return;"
     if html.count(update_skip_marker) != 1:
         raise SystemExit("No se encontró el guard de desactivación de actualización de hierba en Rendimiento.")
@@ -1390,6 +1394,7 @@ def main() -> None:
     if html.count(grass_current_island_marker) != 1:
         raise SystemExit("No se encontró el escaneo único de islas de hierba antes de aplicar sus transformaciones.")
     html = html.replace(grass_current_island_marker, grass_current_island_replacement, 1)
+
 
     initial_grass_marker = """ // La hierba existe únicamente en Calidad y solo en un radio local alrededor del jugador.
  // Rendimiento no crea geometría, buffers ni materiales de hierba.
@@ -1540,6 +1545,14 @@ def main() -> None:
     if html.count(coast_budget_marker) != 1:
         raise SystemExit("No se encontró exactamente un presupuesto de trabajo costero.")
     html = html.replace(coast_budget_marker, coast_budget_replacement, 1)
+
+    # Reuse the rendered island heightfield for coastal wetness cells inside the land mesh.
+    # The analytic noise profile remains the fallback outside the terrain mesh or when sampling is unavailable.
+    coastal_ground_marker = "if(!layer.coastalGroundReady[cell]){layer.coastalGround[cell]=terrainHeightOnIsland(layer.island,x,z);layer.coastalGroundReady[cell]=1;}"
+    coastal_ground_replacement = "if(!layer.coastalGroundReady[cell]){const terrain=islandTerrainMeshes[layer.index],dx=x-layer.island.x,dz=z-layer.island.z,insideTerrain=dx*dx+dz*dz<layer.island.r*layer.island.r,renderedGround=insideTerrain&&terrain&&typeof terrain.getHeightAtCoordinates==='function'?terrain.getHeightAtCoordinates(x,z):NaN;if(Number.isFinite(renderedGround)){layer.coastalGround[cell]=renderedGround;beachGroundRenderedSamples++;}else{layer.coastalGround[cell]=terrainHeightOnIsland(layer.island,x,z);beachGroundAnalyticSamples++;}layer.coastalGroundReady[cell]=1;}"
+    if html.count(coastal_ground_marker) != 1:
+        raise SystemExit("No se encontró el muestreo único del terreno para las celdas de costa.")
+    html = html.replace(coastal_ground_marker, coastal_ground_replacement, 1)
 
     # Civilian smiths must not spawn a rigid hammer on a hand/forearm bone.
     # It intersected the hand during idle/walk clips and read as an unexplained brown prop.
@@ -2400,9 +2413,14 @@ function setLoadingProgress(value,label){
     # PRNG keeps patrols and before/after captures comparable; Math.random() in
     # the previous implementation changed the grass layout on every restart.
     grass_function_start_marker = "async function createRealGrass(onlyIslandIndex=null,focusX=null,focusZ=null,staging=false){"
-    grass_function_end_marker = "\n async function streamActiveIslandGrass(index,focusX,focusZ){"
+    grass_function_end_markers = (
+        "\n async function streamActiveIslandGrass(index,focusX,focusZ){",
+        "\n async function streamActiveIslandGrass(index,focusX,focusZ,force=false){",
+    )
     grass_function_start = html.find(grass_function_start_marker)
-    grass_function_end = html.find(grass_function_end_marker, grass_function_start)
+    grass_function_ends = [html.find(marker, grass_function_start) for marker in grass_function_end_markers]
+    grass_function_ends = [end for end in grass_function_ends if end > grass_function_start]
+    grass_function_end = grass_function_ends[0] if len(grass_function_ends) == 1 else -1
     if grass_function_start < 0 or grass_function_end <= grass_function_start:
         raise SystemExit("No se encontró el constructor único de hierba para fijar su semilla.")
     grass_function = html[grass_function_start:grass_function_end]
@@ -3261,15 +3279,16 @@ function updateWildlife(dt){
  const scheduleSpatialIndex=()=>{
   const state=window.__ELSN_SPATIAL_INDEX_BACKGROUND__;
   if(!state||state.state!=='queued-after-entry')return;
-  if(!gameStarted||document.hidden){setTimeout(scheduleSpatialIndex,2500);return;}
-  const samples=Array.from(fpsFrameSamples.subarray(0,fpsFrameSampleCount)).filter(value=>Number.isFinite(value)&&value>0);
-  const averageFps=samples.length?samples.length*1000/samples.reduce((sum,value)=>sum+value,0):0;
-  const sorted=samples.slice().sort((a,b)=>a-b);
-  const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*.95))]:Infinity;
-  const diagnosticOverride=new URLSearchParams(location.search).get('playertest')==='1';
-  if(!diagnosticOverride&&(samples.length<30||averageFps<50||p95>24)){state.lastDeferredAt=new Date().toISOString();setTimeout(scheduleSpatialIndex,3000);return;}
+  if(!gameStarted||document.hidden){setTimeout(scheduleSpatialIndex,1800);return;}
+  const elapsedSinceEntry=performance.now()-Number(startupTimeline.gameStartedAt||performance.now());
+  if(elapsedSinceEntry<8000){
+   state.lastDeferredAt=new Date().toISOString();
+   setTimeout(scheduleSpatialIndex,1000);
+   return;
+  }
   const run=async()=>{
-   if(state.state!=='queued-after-entry'||!gameStarted||document.hidden){setTimeout(scheduleSpatialIndex,2000);return;}
+   if(state.state!=='queued-after-entry')return;
+   if(!gameStarted||document.hidden){setTimeout(scheduleSpatialIndex,1800);return;}
    state.state='building';state.startedAt=new Date().toISOString();
    try{
     const built=await buildSpatialSelectionOctree();
@@ -3278,10 +3297,10 @@ function updateWildlife(dt){
     state.metrics={meshCount:scene.meshes.length,dynamicMeshCount:spatialSelectionStats.dynamicMeshCount,staticIndexedMeshCount:spatialSelectionStats.staticIndexedMeshCount,buildMs:spatialSelectionStats.buildMs};
    }catch(error){state.state='failed';state.error=String(error&&error.message||error);console.warn('El índice espacial se aplazó sin bloquear la partida:',error);}
   };
-  if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(run,{timeout:15000});
-  else setTimeout(run,1500);
+  if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(run,{timeout:8000});
+  else setTimeout(run,1000);
  };
- setTimeout(scheduleSpatialIndex,2000);
+ setTimeout(scheduleSpatialIndex,1200);
 """
     if "id:'initial-coast'" not in startup_gate_code or "id:'initial-view'" not in startup_gate_code or "coastalLoadMode:'lazy-per-island'" not in startup_gate_code:
         raise SystemExit("La barrera inicial debe comprobar la costa/vista activa y dejar las demás costas bajo demanda.")
@@ -3417,7 +3436,7 @@ function updateWildlife(dt){
      if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='optional-failed';
      const roster=window.__elSinNombreStartupNpcRoster||{};
      roster.ready=false;roster.deferred=true;roster.state='optional-failed';roster.error=message;
-     console.warn('Los NPC mantienen sus cuerpos procedurales; falló la mejora GLB diferida:',error);
+     console.warn('Los NPC mantienen sus cuerpos provisionales; falló la mejora GLB:',error);
      return;
     }
     Promise.resolve(npcStartupPromise).then(()=>{
@@ -3433,13 +3452,13 @@ function updateWildlife(dt){
      state.state='optional-failed';state.error=message;state.finishedAt=new Date().toISOString();
      if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='optional-failed';
      recordStartupTask('Mejora GLB de guardianes y aldeanos',npcLoadStarted,performance.now(),'optional-failed',{message});
-     console.warn('Los NPC mantienen sus cuerpos procedurales; falló la mejora GLB diferida:',error);
+     console.warn('Los NPC mantienen sus cuerpos provisionales; falló la mejora GLB:',error);
     });
    };
-   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(run,{timeout:10000});
-   else setTimeout(run,1200);
+   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(run,{timeout:3500});
+   else setTimeout(run,800);
   };
-  setTimeout(poll,2500);
+  setTimeout(poll,1000);
 }
 """
     if html.count(optional_npc_scheduler_marker) != 1:
@@ -4152,25 +4171,25 @@ function updateWildlife(dt){
 
     # Release candidate 0.6.352: execute Babylon and its GLTF importer from native same-origin script URLs.
     if game_version != "0.6.274":
-        raise SystemExit(f"Se esperaba la base 0.6.274 para construir la candidata 0.6.375; se encontró {game_version}.")
+        raise SystemExit(f"Se esperaba la base 0.6.274 para construir la candidata 0.6.376; se encontró {game_version}.")
     version_meta_pattern = r'(<meta\s+name=["\']el-sin-nombre-build["\']\s+content=["\'])0\.6\.274(["\'])'
-    html, version_meta_count = re.subn(version_meta_pattern, r'\g<1>0.6.375\2', html, count=1, flags=re.IGNORECASE)
+    html, version_meta_count = re.subn(version_meta_pattern, r'\g<1>0.6.376\2', html, count=1, flags=re.IGNORECASE)
     if version_meta_count != 1:
-        raise SystemExit("No se pudo actualizar de forma única la versión del juego a 0.6.375.")
-    html = html.replace("0.6.274", "0.6.375")
+        raise SystemExit("No se pudo actualizar de forma única la versión del juego a 0.6.376.")
+    html = html.replace("0.6.274", "0.6.376")
     if "0.6.274" in html:
         raise SystemExit("Quedan referencias de versión 0.6.274 en el HTML generado.")
     # The source may already carry the new game version or a newer diagnostic
     # report version. Normalize the unique build marker instead of assuming the
     # inline diagnostics are still at reportVersion 11.
     diagnostic_build_pattern = r"reportVersion:'\d+',build:'[^']+'"
-    diagnostic_build_replacement = "reportVersion:'78',build:'0.6.375'"
+    diagnostic_build_replacement = "reportVersion:'79',build:'0.6.376'"
     html, diagnostic_build_count = re.subn(
         diagnostic_build_pattern, diagnostic_build_replacement, html, count=1
     )
     if diagnostic_build_count != 1:
-        raise SystemExit("No se encontró exactamente una identificación de compilación 0.6.375 para normalizar.")
-    game_version = "0.6.375"
+        raise SystemExit("No se encontró exactamente una identificación de compilación 0.6.376 para normalizar.")
+    game_version = "0.6.376"
     USER_AGENT = f"EL-SIN-NOMBRE-WebBuild/{game_version} (+https://github.com/bonillamarquezpablo-lab/Minimo-android)"
 
     # 0.6.300 unified graphics: native Babylon adaptive scaling, high-detail flagship assets and a stable Performance profile.
@@ -5420,7 +5439,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
         ),
         (
             "let beachWorkStartedAt=0,beachWorkLastSliceMs=0,beachWorkMaxSliceMs=0,beachWorkCellsProcessed=0;",
-            "let beachWorkStartedAt=0,beachWorkLastSliceMs=0,beachWorkMaxSliceMs=0,beachWorkCellsProcessed=0,beachWorkCpuTotalMs=0;",
+            "let beachWorkStartedAt=0,beachWorkLastSliceMs=0,beachWorkMaxSliceMs=0,beachWorkCellsProcessed=0,beachWorkCpuTotalMs=0,beachGroundRenderedSamples=0,beachGroundAnalyticSamples=0;",
         ),
         (
             "const sliceMs=performance.now()-sliceStarted;beachWorkLastSliceMs=Number(sliceMs.toFixed(3));beachWorkMaxSliceMs=Math.max(beachWorkMaxSliceMs,sliceMs);",
@@ -5793,8 +5812,8 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   else if(!adaptiveEnabled&&frameP95>18.5&&cpuP95!==null&&cpuP95>=Math.max(12,frameP95*.68))qualityAdaptiveState.reason='cpu-bound-native-resolution-preserved';
   else if(!adaptiveEnabled)qualityAdaptiveState.reason='native-quality';
   if(adaptiveEnabled&&document.visibilityState==='visible'&&!isPerformanceMode){
-   if(gpuBound&&qualityDprCurrent>qualityDprAdaptiveFloor+.01&&now-lastQualityScaleChangeAt>=1400){
-    setAdaptiveQualityDpr(qualityDprCurrent-.12,'gpu-pressure-inferred',now);
+   if(gpuBound&&qualityDprCurrent>qualityDprAdaptiveFloor+.01&&now-lastQualityScaleChangeAt>=1000){
+    setAdaptiveQualityDpr(qualityDprCurrent-.18,'gpu-pressure-inferred',now);
    }else if(frameP95>18.5&&cpuP95!==null&&cpuP95>=Math.max(12,frameP95*.68)){
     qualityAdaptiveState.reason='cpu-bound-native-resolution-preserved';
    }else if(frameP95<14.2&&qualityDprCurrent<qualityDpr-.01&&now-lastQualityScaleChangeAt>=3200){
