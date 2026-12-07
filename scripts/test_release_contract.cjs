@@ -11,6 +11,7 @@ const npcCore=fs.readFileSync('scripts/npc-agent-core.js','utf8');
 const npcRuntime=fs.readFileSync('scripts/npc-agent-runtime.js','utf8');
 const dialogueRuntime=fs.readFileSync('scripts/npc-dialogue-runtime.js','utf8');
 const deployWorkflow=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8');
+const startupSmoke=fs.readFileSync('scripts/player-startup-smoke.mjs','utf8');
 
 const expectedVersion=fs.readFileSync('VERSION','utf8').trim();
 assert.ok(buildSite.includes("window.getGamePerformanceSnapshot=(options={})=>{") &&
@@ -110,6 +111,19 @@ assert.ok(serviceWorker.includes('el-sin-nombre-shell-__ELSN_GAME_VERSION__-tele
   serviceWorker.includes('./assets/runtime/el-sin-nombre-runtime-__ELSN_GAME_VERSION__.js') &&
   serviceWorker.includes('./scripts/game-session-recorder.js?v=__ELSN_GAME_VERSION__-session-audit1'),
   "The Service Worker must derive its shell, runtime and session cache URLs from the canonical version token.");
+assert.ok(!/0\.6\.375|0\.6\.274/.test(indexHtml) &&
+  !/0\.6\.375|0\.6\.274/.test(buildSite) &&
+  !/0\.6\.375|0\.6\.274/.test(serviceWorker),
+  "HTML, builder and Service Worker must not retain stale copied release numbers.");
+assert.ok(buildSite.includes('sw_version_token_count = sw_source.count(VERSION_TOKEN)') &&
+  buildSite.includes('sw_source = sw_source.replace(VERSION_TOKEN, game_version)'),
+  "The generated Service Worker must receive the exact same version as the page.");
+assert.ok(startupSmoke.includes('meta[name="el-sin-nombre-build"]') &&
+  startupSmoke.includes('session-audit1'),
+  "The offline smoke must probe the session recorder URL from the version actually served by the page.");
+assert.ok(deployWorkflow.includes("^(VERSION|index\\.html|sw\\.js|assets/") &&
+  deployWorkflow.includes("^(VERSION|sw\\.js|index\\.html|scripts/"),
+  "Changing VERSION alone must trigger the site, game and offline release gates.");
 assert.ok(indexHtml.includes("mesh.alwaysSelectAsActiveMesh=!!(mesh.skeleton||Number(mesh.numBoneInfluencers)>0);") &&
   indexHtml.includes("mesh.refreshBoundingInfo()"),
   "The published HTML must refresh fauna bounds and preserve animated skinned-mesh visibility protection.");
