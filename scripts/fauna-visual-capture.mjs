@@ -942,6 +942,10 @@ async function main() {
               minZ:previousCamera.minZ,maxZ:previousCamera.maxZ,fov:previousCamera.fov
             };
             temporaryCamera=previousCamera;
+            // A frozen active-mesh list belongs to the previous gameplay frustum. The
+            // Inspector changes only the test camera; rebuild visibility before raster proof.
+            const activeMeshesWereFrozen=scene._activeMeshesFrozen===true;
+            if(activeMeshesWereFrozen)scene.unfreezeActiveMeshes?.();
             temporaryCamera.position.set(camera.x,camera.y,camera.z);
             temporaryCamera.rotationQuaternion=null;
             temporaryCamera.rotation.set(0,0,0);
@@ -951,6 +955,8 @@ async function main() {
             // Empty the secondary list while retaining the actual gameplay camera object.
             scene.activeCameras=[];
             scene.activeCamera=temporaryCamera;
+            scene.updateTransformMatrix?.(true);
+            scene.render();
             renderFrameWaits.push(await waitForRenderFrames(2,900));
             const cameraOwnsRender=()=>scene.activeCamera===temporaryCamera&&
               (!Array.isArray(scene.activeCameras)||scene.activeCameras.length===0);
@@ -964,9 +970,14 @@ async function main() {
               // cached material state before each isolated readback so a previous hidden
               // mesh cannot leave a stale GPU binding and produce a false empty silhouette.
               scene.resetCachedMaterial?.();
-              scene.getEngine?.()?.wipeCaches?.(true);
-              if(api?.render&&api?.captureCanvas){api.render();return api.captureCanvas();}
-              scene.render();return canvas.toDataURL('image/png');
+              const engine=scene.getEngine?.();
+              engine?.wipeCaches?.(true);
+              // This is an isolated test-only camera pass. Render directly after the
+              // temporary camera/frustum update, then flush WebGL before reading pixels.
+              scene.render();
+              try{engine?._gl?.finish?.();}catch(_){}
+              if(api?.captureCanvas)return api.captureCanvas();
+              return canvas.toDataURL('image/png');
             };
             // Render the visible subject exactly once, then verify the active camera
             // against the frame just captured. The prior implementation rendered once
