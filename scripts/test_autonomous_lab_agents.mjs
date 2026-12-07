@@ -12,6 +12,12 @@ assert.equal(empty.autonomy.sourceCodeModification, false);
 const report = analyzeEvidence({
   unified: {
     level: 'deep',
+    results: {
+      fauna: {
+        verdict: 'failed', animalCount: 8, captureCount: 1,
+        failures: [{ code: 'fauna-raster-silhouette-invalid', animal: 'RealSeagullActor_0', angle: 'front', imageIntegrity: { changedPixels: 0, widthPx: 0, heightPx: 0, rasterFillRatio: 0 }, diagnosticImage: 'RealSeagullActor_0-front-rejected.png' }]
+      }
+    },
     phases: [
       { name: 'Arranque', script: 'startup.mjs', status: 'passed', durationMs: 1000 },
       { name: 'Costas', script: 'coastal.mjs', status: 'failed', error: 'capture timeout' },
@@ -19,7 +25,13 @@ const report = analyzeEvidence({
       { name: 'Fase nueva', script: 'new-phase.mjs', status: 'not-run' }
     ]
   },
-  player: { finalState: { modelReady: true } },
+  player: { finalState: { modelReady: true }, npcVisualDiagnostics: {
+    warriors: [
+      { name: 'VillageGuard0_0', distanceToPlayer: 12, modelType: 'procedural-fallback', visualPresent: false, rootHierarchy: [{ name: 'EnemyHumanModelRoot_0', enabled: false }] },
+      { name: 'VillageGuard0_1', distanceToPlayer: 24, modelType: 'glb', visualPresent: true, realModelVisible: true }
+    ],
+    civilians: [{ name: 'Villager_0_0', distanceToPlayer: 16, visualPresent: true, modelType: 'glb' }]
+  } },
   texture: { readiness: { pendingTextures: ['missing-a.png'] } },
   grounding: { verdict: 'misaligned', summary: { errors: 1 } },
   coastal: { captureCount: 4 },
@@ -38,6 +50,17 @@ assert.ok(report.agents.find(agent => agent.id === 'npc-performance').findings.s
 assert.ok(report.tasks.some(task => task.id === 'investigate-coastal-mjs'));
 assert.ok(report.tasks.some(task => task.id === 'investigate-fps-regression'));
 assert.ok(report.tasks.some(task => task.id === 'inspect-world-grounding'));
+assert.equal(report.summary.faunaVerdict, 'failed');
+assert.equal(report.summary.faunaFailures, 1);
+assert.equal(report.summary.invalidFaunaRasters, 1);
+assert.equal(report.summary.nearbyWarriors, 2);
+assert.equal(report.summary.visibleGlbWarriors, 1);
+assert.equal(report.summary.invisibleWarriors, 1);
+assert.ok(report.tasks.some(task => task.id === 'repair-fauna-visibility' && task.priority === 'P1'));
+assert.ok(report.tasks.some(task => task.id === 'inspect-npc-visual-hierarchy' && task.priority === 'P1'));
+assert.ok(report.agents.find(agent => agent.id === 'npc-visual-quality').findings.some(finding => finding.status === 'confirmed-raster-failure' && finding.animal === 'RealSeagullActor_0'));
+assert.ok(report.agents.find(agent => agent.id === 'npc-validation').findings.some(finding => finding.status === 'failed-visual-acceptance'));
+assert.ok(report.agents.find(agent => agent.id === 'npc-world-geometry').findings.some(finding => finding.metric === 'invisibleNearbyWarriors'));
 assert.equal(report.agents.find(agent => agent.id === 'npc-performance').status, 'evidence-found');
 assert.equal(report.agents.find(agent => agent.id === 'npc-world-geometry').status, 'evidence-found');
 const visual = report.agents.find(agent => agent.id === 'npc-visual-quality');
