@@ -382,7 +382,7 @@ jobs:
         env:
           PLAYER_TEST_URL: https://localhost:4175/
           PLAYER_TEST_MOBILE: '1'
-          PLAYER_TEST_DEVICE_SCALE_FACTOR: '1'
+          PLAYER_TEST_DEVICE_SCALE_FACTOR: '2.75'
           # Keep cold-start and offline reload gates; skip one duplicate full-world boot.
           PLAYER_TEST_SKIP_WARM_ONLINE_RESTART: '1'
           # A complete offline world reboot is reserved for SW/boot-path changes; routine gameplay changes still verify cached delivery while offline.
