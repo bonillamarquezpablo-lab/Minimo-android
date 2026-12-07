@@ -34,6 +34,8 @@ assert.ok(capture.includes('waitForRenderFrames=(requiredFrames=2,timeoutMs=900)
   capture.includes("renderFrameWaits.push(await waitForRenderFrames(2,900))") &&
   !/new Promise\\(resolve=>requestAnimationFrame\\(\\(\\)=>requestAnimationFrame\\(resolve\\)\\)\\)/.test(capture),
   'Camera and bind-pose frame waits must be explicitly bounded and report timer fallback instead of hanging on throttled RAF.');
+assert.ok(capture.includes('scene.resetCachedMaterial?.();') && capture.includes('scene.getEngine?.()?.wipeCaches?.(true);'),
+  'Isolated fauna readbacks must invalidate stale Babylon material/GPU caches after camera and visibility overrides.');
 assert.ok(capture.includes('const FAUNA_PAGE_EVALUATE_TIMEOUT_MS = 150000') &&
   capture.includes('const sceneMeshVisibility=(scene.meshes||[]).map(mesh=>({') &&
   capture.includes('const subjectMeshes=new Set(meshes)') &&
