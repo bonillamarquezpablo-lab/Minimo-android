@@ -923,7 +923,7 @@ async function main() {
               entry.mesh.visibility=0;
             }
           }
-          let readback=null,cameraVerified=false,png=null,bindPosePng=null,imageIntegrity=null,temporaryCamera=null,previousCamera=null,previousActiveCameras=null,previousCameraState=null;
+          let readback=null,cameraVerified=false,png=null,bindPosePng=null,imageIntegrity=null,temporaryCamera=null,previousCamera=null,previousActiveCameras=null,previousCameraState=null,activeMeshesWereFrozen=false;
           try{
             const B=window.BABYLON,canvas=document.getElementById('renderCanvas');
             if(!B?.UniversalCamera||!canvas)throw new Error('No se puede crear una cámara temporal Babylon para una captura visual aislada.');
@@ -946,7 +946,7 @@ async function main() {
             temporaryCamera=previousCamera;
             // A frozen active-mesh list belongs to the previous gameplay frustum. The
             // Inspector changes only the test camera; rebuild visibility before raster proof.
-            const activeMeshesWereFrozen=scene._activeMeshesFrozen===true;
+            activeMeshesWereFrozen=scene._activeMeshesFrozen===true;
             if(activeMeshesWereFrozen)scene.unfreezeActiveMeshes?.();
             temporaryCamera.position.set(camera.x,camera.y,camera.z);
             temporaryCamera.rotationQuaternion=null;
@@ -1203,6 +1203,7 @@ async function main() {
                 previousCamera.computeWorldMatrix?.(true);
               }
               if(previousActiveCameras!==null&&previousActiveCameras!==undefined)scene.activeCameras=previousActiveCameras;
+              if(activeMeshesWereFrozen&&scene._activeMeshesFrozen!==true)scene.freezeActiveMeshes?.();
               // Never dispose the gameplay camera; only its saved transform is restored.
             }
           }
