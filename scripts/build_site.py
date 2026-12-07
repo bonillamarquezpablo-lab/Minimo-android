@@ -2393,7 +2393,7 @@ function setLoadingProgress(value,label){
         raise SystemExit("No se encontró la única escala geométrica de las cinco gaviotas.")
     html = html.replace(gull_scale_marker, gull_scale_replacement, 1)
 
-    gull_wing_push_marker = "realBirds.push({root:actor,real:true,groups,animation:fly,phase:i*1.25,radius:18+i*2.5,alt:10+i%3*1.45,speed:.18+i*.014});"
+    gull_wing_push_marker = "realBirds.push({root:actor,real:true,groups,animation:fly,phase:i*1.25,radius:18+i*2.5,alt:10+i%3*1.45,speed:.18+i*.014,centerX:initialGullFocus.x,centerZ:initialGullFocus.z});"
     gull_wing_push_replacement = "realBirds.push({root:actor,real:true,groups,flightRig,animation:nativeFlightClip,phase:i*1.25,radius:18+i*2.5,alt:10+i%3*1.45,speed:.18+i*.014,flightClockOrigin:null,flightDistanceMeters:0,flightStallSeconds:0,flightVisualStallSeconds:0,flightCenterX:initialGullFocus.x,flightCenterZ:initialGullFocus.z});"
     if html.count(gull_wing_push_marker) != 1:
         raise SystemExit("No se encontró el registro único de las articulaciones de gaviota.")
