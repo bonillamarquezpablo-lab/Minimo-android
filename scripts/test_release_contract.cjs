@@ -87,10 +87,10 @@ const faunaScheduleAt=indexHtml.indexOf("requestAnimationFrame(()=>requestAnimat
 assert.ok(coastInsertionAt>=0&&worldReadyAt>=0&&
   indexHtml.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
   indexHtml.includes("scheduleOptionalFauna")&&
-  indexHtml.includes("if(elapsedSinceEntry<30000){")&&!indexHtml.slice(indexHtml.indexOf("const scheduleOptionalFauna=()=>{"),indexHtml.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
+  indexHtml.includes("if(elapsedSinceEntry<15000||(!npcResolved&&elapsedSinceEntry<30000)||(!spatialResolved&&elapsedSinceEntry<26000))")&&!indexHtml.slice(indexHtml.indexOf("const scheduleOptionalFauna=()=>{"),indexHtml.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
   indexHtml.includes("await loadWildlifeModels();")&&indexHtml.includes("await loadRiggedCoastalGulls();")&&
   !buildSite.includes('fauna_schedule_replacement ='),
-  "All fauna loaders remain in the game and run after worldReady only when stable frame pacing and browser idle allow it.");
+  "All fauna loaders remain in the game, start after bounded NPC/spatial handoff, and do not require a minimum FPS threshold.");
 assert.ok(buildSite.includes("coast:window.__ELSN_INITIAL_COAST_WARMUP__||null")&&
   buildSite.includes("!['ready','degraded','degraded-timeout'].includes(startupResourceSnapshot.coast.status)"),
   "The startup gate must accept a reported degraded coast after the 8-second recovery deadline.");
@@ -383,9 +383,17 @@ assert.ok(buildSite.includes('async function buildSpatialSelectionOctree()') &&
   buildSite.includes("state.state='building'") &&
   !startupGateBarrier.includes('await buildSpatialSelectionOctree()') &&
   !buildSite.includes('Promise.resolve().then(()=>buildSpatialSelectionOctree())'),
-  "The full time-sliced spatial build remains validated, but runs after entry when the frame budget permits.");
+  "The full time-sliced spatial build remains validated and is scheduled after entry even when FPS is poor.");
 
 
+assert.ok(buildSite.includes("prepareWildlifeSpawnSpecsNearPlayer") &&
+  buildSite.includes("policy:'minimum-samples-plus-idle-timeout; never gated by achieved FPS'") &&
+  !buildSite.includes("averageFps<50||p95>24"),
+  "The mobile spatial index must not starve when the device is already below its frame budget.");
+assert.ok(indexHtml.includes("function getInitialNpcVisualBudget()") &&
+  indexHtml.includes("function scheduleNearbyNpcVisualUpgrades(delayMs=0)") &&
+  buildSite.includes("scheduleNearbyNpcVisualUpgrades()"),
+  "Touch NPC GLBs must begin with a small required set and then upgrade nearby fallback actors incrementally.");
 assert.ok(startupGate.includes("id:'initial-view'")&&
   buildSite.includes("waitForInitialViewReadiness")&&
   !startupGateBarrier.includes("await buildSpatialSelectionOctree()")&&
