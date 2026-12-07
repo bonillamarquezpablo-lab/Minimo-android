@@ -59,13 +59,19 @@ assert.ok(nativeClipIndex>=0&&nativeClipIndex<nativeClipStartIndex&&nativeClipSt
   'The native Fly clip must be declared and evaluated at its midpoint before measuring the body axis and publishing the completed diagnostic rig.');
 assert.ok(!html.includes("if(fly){fly.start")&&!html.includes("animation:fly"),
   'No legacy fly variable or second animation-selection path may remain.');
-assert.ok(html.includes("flightRig,animation:nativeFlightClip,phase:i*1.25") && html.includes("alignAxis=(from,to)") &&
-  html.includes("visualRoot.rotationQuaternion=alignAxis(bodyAxis,new B.Vector3(0,0,1))") &&
-  html.includes("groups.find(group=>/fly/i") &&
-  html.includes("animationGroup:nativeFlightClip") &&
-  html.includes("flight.speedRatio=.96+.08*Math.sin(flightElapsed*.7+phase)") && html.includes("if(!flight.isPlaying)flight.start(true,1,flight.from,flight.to);") &&
+const gullFlightRuntimeMarkers=[
+  "flightRig,animation:nativeFlightClip,phase:i*1.25",
+  "alignAxis=(from,to)",
+  "visualRoot.rotationQuaternion=alignAxis(bodyAxis,new B.Vector3(0,0,1))",
+  "groups.find(group=>/fly/i",
+  "animationGroup:nativeFlightClip",
+  "flight.speedRatio=.96+.08*Math.sin(flightElapsed*.7+phase)",
+  "if(!flight.isPlaying)flight.start(true,1,flight.from,flight.to);"
+];
+const missingGullFlightRuntimeMarkers=gullFlightRuntimeMarkers.filter(marker=>!html.includes(marker));
+assert.ok(missingGullFlightRuntimeMarkers.length===0 &&
   !html.includes("Seagull_Flight_Loop_") && !html.includes("addFlightTrack("),
-  'Each gull must align its body horizontally and animate the entire imported GLB Fly clip without a discarded synthetic rig.');
+  'Each gull must align its body horizontally and animate the entire imported GLB Fly clip without a discarded synthetic rig. Missing built-runtime markers: '+missingGullFlightRuntimeMarkers.join(' | '));
 assert.ok(html.includes("scene.setRenderingAutoClearDepthStencil(1,false,false,false)") && html.includes("footprintMesh.renderingGroupId=1"),
   'Transparent footprints in rendering group 1 must preserve opaque-world depth.');
 assert.ok(html.includes("function findForestTreePlacement(x,z,canopyRadius)"),
