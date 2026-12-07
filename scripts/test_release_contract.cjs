@@ -89,7 +89,12 @@ assert.ok(coastInsertionAt>=0&&worldReadyAt>=0&&
   indexHtml.includes("if(elapsedSinceEntry<30000){")&&!indexHtml.slice(indexHtml.indexOf("const scheduleOptionalFauna=()=>{"),indexHtml.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
   indexHtml.includes("await loadWildlifeModels();")&&indexHtml.includes("await loadRiggedCoastalGulls();")&&
   !buildSite.includes('fauna_schedule_replacement ='),
-  "All fauna loaders remain in the game and run after worldReady only when stable frame pacing and browser idle allow it.");
+assert.ok(coastInsertionAt>=0&&worldReadyAt>=0&&
+  indexHtml.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
+  indexHtml.includes("scheduleOptionalFauna")&&
+  indexHtml.includes("if(elapsedSinceEntry<3000){")&&!indexHtml.slice(indexHtml.indexOf("const scheduleOptionalFauna=()=>{"),indexHtml.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
+  indexHtml.includes("await loadWildlifeModels();")&&indexHtml.includes("await loadRiggedCoastalGulls();")&&indexHtml.includes("window.__ELSN_OPTIONAL_FAUNA__"),
+  "All fauna loaders remain in the game and start after worldReady on a short bounded schedule with explicit readiness telemetry.");
 assert.ok(buildSite.includes("coast:window.__ELSN_INITIAL_COAST_WARMUP__||null")&&
   buildSite.includes("!['ready','degraded','degraded-timeout'].includes(startupResourceSnapshot.coast.status)"),
   "The startup gate must accept a reported degraded coast after the 8-second recovery deadline.");
