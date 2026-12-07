@@ -86,7 +86,7 @@ const faunaScheduleAt=indexHtml.indexOf("requestAnimationFrame(()=>requestAnimat
 assert.ok(coastInsertionAt>=0&&worldReadyAt>=0&&
   indexHtml.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
   indexHtml.includes("scheduleOptionalFauna")&&
-  indexHtml.includes("if(elapsedSinceEntry<30000){")&&!indexHtml.slice(indexHtml.indexOf("const scheduleOptionalFauna=()=>{"),indexHtml.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
+  indexHtml.includes("if(elapsedSinceEntry<3000){")&&!indexHtml.slice(indexHtml.indexOf("const scheduleOptionalFauna=()=>{"),indexHtml.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
   indexHtml.includes("await loadWildlifeModels();")&&indexHtml.includes("await loadRiggedCoastalGulls();")&&
   !buildSite.includes('fauna_schedule_replacement ='),
 assert.ok(coastInsertionAt>=0&&worldReadyAt>=0&&
