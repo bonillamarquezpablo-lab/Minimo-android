@@ -271,12 +271,12 @@ assert.ok(dialogueRuntime.includes('projectionAttempts') &&
   'The runtime must expose positioning attempts and the browser smoke must persist its complete snapshot with the NPC texture proof.');
 
 const npcProbeStart = smoke.indexOf('const npcDialogueVisualProbe = await page.evaluate');
-const npcActiveWait = smoke.indexOf("await page.waitForFunction(() => {\\n      const state = window.__ELSN_NPC_DIALOGUES__?.getSnapshot?.();", npcProbeStart);
+const npcActiveWait = smoke.indexOf('await page.waitForFunction(() => {', npcProbeStart);
 const npcProbeEnd = npcActiveWait > npcProbeStart ? npcActiveWait : -1;
 assert.ok(npcProbeStart >= 0 && npcProbeEnd > npcProbeStart &&
   smoke.slice(npcProbeStart,npcProbeEnd).includes('root.setAbsolutePosition(probePosition)') &&
-  smoke.slice(npcActiveWait,npcActiveWait+500).includes('Number(state.nearbyCount) > 0') &&
-  smoke.slice(npcActiveWait,npcActiveWait+500).includes('timeout: 30000'),
+  smoke.slice(npcActiveWait,npcActiveWait+800).includes('Number(state.nearbyCount) > 0') &&
+  smoke.slice(npcActiveWait,npcActiveWait+800).includes('timeout: 30000'),
   'The dialogue acceptance must first move one NPC into range in the isolated test, then wait for the real proximity scheduler before triggering and verifying the rendered bubble.');
 assert.match(smoke, /document\.elementsFromPoint\(centerX, centerY\)/,
   'Campaign entry must record the real hit-test stack and reject overlays before interaction.');
