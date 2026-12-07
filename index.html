@@ -6635,8 +6635,12 @@ void main(void){
    candidates.sort((a,b)=>a.distance-b.distance);
    nearbyNpcVisualUpgradeStats.scans++;
    if(!candidates.length){
-    nearbyNpcVisualUpgradeStats.state='waiting-for-nearby-fallbacks';
+    const warriorFallbacks=humanEnemyParts.some(item=>item&&(!item.realHuman||item.realHuman.role!=='knight'));
+    const civilianFallbacks=humanCivilianParts.some(item=>item&&(!item.realHuman||item.realHuman.role!=='civilian'));
+    const futureUpgradeAvailable=(warriorFallbacks&&!!enemyHumanContainer)||(civilianFallbacks&&!!civilianHumanContainer);
+    nearbyNpcVisualUpgradeStats.state=futureUpgradeAvailable?'waiting-for-nearby-fallbacks':'no-upgradeable-fallbacks';
     nearbyNpcVisualUpgradeStats.updatedAt=new Date().toISOString();
+    if(futureUpgradeAvailable)scheduleNearbyNpcVisualUpgrades(4200);
     return;
    }
    const candidate=candidates[0];
