@@ -271,7 +271,7 @@ assert.ok(sessionRecorder.includes("buildSessionSummary") && sessionRecorder.inc
 assert.ok(sessionRecorder.includes("queueIdleSample") && sessionRecorder.includes("requestIdleCallback") && sessionRecorder.includes("longtask"),"Telemetry must defer heavy reads until idle and capture browser long tasks.");
 assert.ok(sessionRecorder.includes("drawCallsObservedDelta") && sessionRecorder.includes("semantics-unverified") && sessionRecorder.includes("diagnosticsReadMs") && sessionRecorder.includes("longTaskObserverSupported") && sessionRecorder.includes("recordPerformanceAnomaly") && sessionRecorder.includes("runtimeErrors") && sessionIdleTest.includes("session recorder idle-performance contract"),"Reports must capture anomaly windows and runtime/resource failures while preserving telemetry safeguards.");
 assert.ok(sessionRecorder.includes("captureFinalWorldInspection") && sessionRecorder.includes("terrainObjects") && sessionRecorder.includes("__ELSN_CAPTURE_SESSION_WORLD_INSPECTION__"),"The detailed terrain-object audit and coordinates must remain available through an explicit Inspector action.");
-assert.ok(sessionRecorder.includes("Math.min(6000") && sessionRecorder.includes("Math.min(250") && sessionRecorder.includes("mode: \"on-demand-only\""),"The automatic post-session world audit must be bounded at 6,000 meshes and retain the pagehide fallback.");
+assert.ok(sessionRecorder.includes("Math.min(6000") && sessionRecorder.includes("Math.min(250") && sessionRecorder.includes("mode: \"automatic-post-session-idle\"") && sessionRecorder.includes("mode: \"on-demand-only\""),"The normal-close world audit must be bounded at 6,000 meshes/250 actors, run after the session is idle, and retain the compact pagehide fallback.");
 assert.ok(sessionRecorder.includes("reportingImpact") && sessionRecorder.includes("framePacing") && sessionRecorder.includes("perFrameHooks: 0"),"The saved report must describe frame-budget compliance and prove that the recorder has no per-frame sampling hook.");
 const inspectorReports=fs.readFileSync('inspector/npc-agents.js','utf8');
 assert.ok(inspectorReports.includes("Ver informe técnico y coordenadas"),"Inspector Center must expose the saved report and terrain-coordinate evidence.");
@@ -287,7 +287,7 @@ assert.ok(unifiedRecorder.includes('largestVisibleMeshes') && unifiedRecorder.in
 assert.ok(unifiedRecorder.includes('compactActors') && unifiedRecorder.includes('pendingCount: number(textures.pendingCount)'),"Completed match reports must retain compact NPC, animation and texture-readiness evidence.");
 assert.ok(unifiedInspector.includes('function renderWorldEvidence(world)') && unifiedInspector.includes('function renderCorrelations(report, values)'),"The unified report must explain world geometry and cross-correlate performance evidence.");
 assert.ok(unifiedInspector.includes('function reportComparison(current, previous)') && unifiedInspector.includes('reports[1]||null'),"The unified report must compare the latest session with the previous saved session.");
-assert.ok(/unified-workbench\\.css\\?v=\\d+/.test(unifiedInspectorHtml) && /unified-workbench\\.js\\?v=\\d+/.test(unifiedInspectorHtml),"The Inspector Center must load the updated integrated workbench assets.");
+assert.ok(unifiedInspectorHtml.includes("unified-workbench.css?v=") && unifiedInspectorHtml.includes("unified-workbench.js?v="),"The Inspector Center must load cache-busted integrated workbench assets.");
 assert.ok(unifiedInspectorCss.includes('.wb-evidence-list') && unifiedInspectorCss.includes('.wb-evidence-row'),"World evidence and session comparisons must use readable compact layouts.");
 
 const npcCoreWithIntelligence=fs.readFileSync('scripts/npc-agent-core.js','utf8');
@@ -301,7 +301,7 @@ assert.ok(unifiedInspector.includes('La patrulla utilizó') || npcCoreWithIntell
 assert.ok(unifiedInspector.includes('function buildSpecialistIntelligence(report, rememberResults, historicalReports)') && unifiedInspector.includes('api.remember'),"Session diagnoses must be connected to persistent specialist memory.");
 assert.ok(unifiedInspector.includes('renderSpecialistIntelligence(intelligence)') && unifiedInspector.includes('wbSpecialistCards'),"The unified session report must show the four specialists in a plain-language panel.");
 assert.ok(npcCoreWithIntelligence.includes('automaticWorldChanges: false') && npcCoreWithIntelligence.includes('automaticCodeChanges: false'),"Local autonomy must remain read-only until a repair is explicitly approved.");
-assert.ok(/unified-workbench\\.css\\?v=\\d+/.test(unifiedInspectorHtml) && /unified-workbench\\.js\\?v=\\d+/.test(unifiedInspectorHtml),"The specialist report must load the current uncached workbench assets.");
+assert.ok(unifiedInspectorHtml.includes("unified-workbench.css?v=") && unifiedInspectorHtml.includes("unified-workbench.js?v="),"The Inspector Center must load cache-busted integrated workbench assets.");
 assert.ok(unifiedInspectorCss.includes('.wb-specialist-grid') && unifiedInspectorCss.includes('.wb-specialist-location'),"Specialist findings and measured world coordinates must be readable on mobile.");
 
 new (require('node:vm').Script)(unifiedInspector,{filename:'inspector/unified-workbench.js'});
