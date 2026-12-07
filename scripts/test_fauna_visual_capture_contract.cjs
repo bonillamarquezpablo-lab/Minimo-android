@@ -124,6 +124,10 @@ assert.ok(capture.includes('temporaryCamera=previousCamera;') &&
   'Required fauna views must use and restore the existing gameplay Babylon camera, not a separate diagnostic camera.');
 assert.ok(capture.includes("if(!scene||!root)throw new Error("),
   'The capture must still reject missing live actors rather than fabricate an image.');
+assert.ok(capture.includes("for(let captureAttempt=0;captureAttempt<3;captureAttempt++)") &&
+  capture.includes('if(view.imageIntegrity?.valid===true)break') &&
+  capture.includes("logProgress('view-capture-retry'"),
+  'Transient blank readbacks must be retried up to three times without lowering the raster threshold.');
 assert.ok(capture.includes("code:'fauna-raster-silhouette-invalid'") &&
   capture.includes("logProgress('view-capture-rejected'") &&
   capture.includes("manifest.captures.push({") &&
