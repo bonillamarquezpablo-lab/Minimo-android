@@ -557,8 +557,7 @@ async function main() {
             }catch(_){}
           }
           const flight=window.__ELSN_GULL_FLIGHT_RENDER__||null;
-          return {id:String(root.name),root:{x:position.x,y:position.y,z:position.z},visual,visualBounds,
-            visualMeasurement:'visible-mesh-world-aabb-center',
+          return {id:String(root.name),root:{x:position.x,y:position.y,z:position.z},visual,visualBounds,\n            visualMeasurement:'visible-mesh-world-aabb-center',
             flightFrameTicks:Number(flight?.frameTicks)||0,flightUpdatedBirds:Number(flight?.updatedBirds)||0,
             flightUpdateErrors:Number(flight?.updateErrors)||0,flightObserverTicks:Number(flight?.observerTicks)||0,
             flightRenderLoopTicks:Number(flight?.renderLoopTicks)||0,flightRenderLoopFallbackTicks:Number(flight?.renderLoopFallbackTicks)||0,
