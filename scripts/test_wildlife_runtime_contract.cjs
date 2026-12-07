@@ -200,9 +200,11 @@ assert.ok(wildlifeGate.includes("id:'initial-coast'")&&wildlifeGate.includes("id
   !wildlifeStartupBarrier.includes("await buildSpatialSelectionOctree()"),
   'The startup gate waits for the active first view only; wildlife and the spatial index remain available for post-entry work.');
 assert.ok(html.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
-  html.includes("if(elapsedSinceEntry<15000||(!npcResolved&&elapsedSinceEntry<30000)||(!spatialResolved&&elapsedSinceEntry<26000))")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
+  html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000))")&&
+  !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved")&&
+  !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
   html.includes("await loadWildlifeModels();")&&html.includes("await loadRiggedCoastalGulls();"),
-  'The complete fauna roster remains available, is positioned near the active player, and loads sequentially after a bounded entry/idle grace.');
+  'The complete fauna roster has first priority after entry and loads sequentially after a bounded spatial-index grace, without racing the optional NPC GLB importer.');
 assert.ok(html.includes('prepareWildlifeSpawnSpecsNearPlayer')&&html.includes('spawn-points-ready')&&
   html.includes('const distance=11+((attempt*5+kindIndex*3)%13)*1.45')&&
   html.includes('canWildlifeMove(x,z,definition.collisionRadius)'),
