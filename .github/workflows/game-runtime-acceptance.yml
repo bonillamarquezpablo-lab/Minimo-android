@@ -3,9 +3,6 @@ name: Game runtime acceptance — EL SIN NOMBRE
 on:
   # Keep manual investigation available, and validate every candidate update on the dedicated repair branch.
   workflow_dispatch:
-  push:
-    branches:
-      - fix/0.6.377-mobile-fauna-npc-performance
 
 permissions:
   contents: read
