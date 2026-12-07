@@ -858,6 +858,8 @@ def main() -> None:
         "elapsedUpdateLastMs:Number(beachUpdateLastMs.toFixed(3))",
         "elapsedUpdateP95Ms:beachElapsedP95",
         "beachWorkProgress:{active:!!beachWorkLayer",
+        "renderedGround=insideTerrain&&terrain&&typeof terrain.getHeightAtCoordinates==='function'?terrain.getHeightAtCoordinates(x,z):NaN",
+        "beachGroundRenderedSamples,beachGroundAnalyticSamples",
         "vertexCursor:beachWorkVertexCursor",
         "renderDiagnostics:beachRenderDiagnostics",
         "materialReady,effectReady,compilationError",
@@ -1255,7 +1257,7 @@ def main() -> None:
         fail("La hierba debe usar tres geometrías LOD por distancia sin eliminar posiciones.")
     if "batch.selectLod(batch.x,batch.z,viewFocus.x,viewFocus.z,batch.lod)" not in index_html or "batch.lodVertexData[nextLod].applyToMesh(batch.mesh)" not in index_html:
         fail("Los lotes de hierba deben cambiar de geometría LOD según la distancia a cámara.")
-    if "function isSafeGroundCoverPoint(is,x,z)" not in index_html or "const grassGroundSample=(x,z)=>{" not in index_html or "const safeLandRadius=island.r*.70" not in index_html:
+    if "function isSafeGroundCoverPoint(is,x,z)" not in index_html or "const grassGroundSample=(x,z)=>{" not in index_html or "const hasCentralSettlement=settlements.some(point=>Math.hypot(point[0]-island.x,point[1]-island.z)<=island.r*.15);" not in index_html or "const safeLandRadius=island.r*(hasCentralSettlement?.88:.70);" not in index_html:
         fail("La hierba no restringe la generación optimizada a terreno seco y alejado de la costa.")
     if "terrainDeformationAt(islandIndex,xP,z)" not in index_html or "surfaceSlopeX" not in index_html:
         fail("El muestreo optimizado de hierba no conserva la pendiente del terreno deformable.")
@@ -1552,7 +1554,7 @@ def main() -> None:
         fail("El perfil A10/A12 no activa sombras dinámicas acotadas por distancia.")
     if "const warriorPartsToLoad=humanEnemyParts.filter(p=>/^VillageGuard0_/" not in index_html or "const civilianPartsToLoad=humanCivilianParts.slice(0,lowMemoryNpcBudget?1:2)" not in index_html or "const lowMemoryNpcBudget=!!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance)" not in index_html:
         fail("Los NPC GLB de la isla inicial deben cargarse antes de entrar con presupuesto reducido en A10/A12.")
-    if "const gridSide=Math.ceil(Math.sqrt(want*2.50))" not in index_html or "const minSpacing=cellSize*.30" not in index_html:
+    if "const candidateGridFactor=hasCentralSettlement?2.40:1.60;" not in index_html or "const gridSide=Math.ceil(Math.sqrt(want*candidateGridFactor)),cellSize=(radius*2)/gridSide;" not in index_html or "const spacingReferenceCellSize=(radius*2)/Math.ceil(Math.sqrt(want*1.60));" not in index_html or "const minSpacing=spacingReferenceCellSize*.24,minSpacingSq=minSpacing*minSpacing;" not in index_html or "const attemptLimit=want*(hasCentralSettlement?16:8);" not in index_html:
         fail("Falta la distribución uniforme con separación física preservada.")
     if "const grids=[grid(4,4),grid(10,10),grid(24,24),grid(60,60),grid(144,144),grid(288,288)];" not in index_html:
         fail("El suelo no utiliza escalas orgánicas de textura.")
