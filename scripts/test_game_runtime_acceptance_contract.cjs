@@ -289,6 +289,7 @@ assert.match(smoke,/timeout: 3000,\s*animations: 'disabled'/,
   'Supplemental wildlife screenshot capture must fail fast under software rendering.');
 assert.match(smoke,/catch \(captureError\)[\s\S]{0,180}wildlifeVisualCapture\.warning/,
   'Screenshot compositor failures must be recorded as warnings, not fail a valid world acceptance.');
+assert.ok(game.includes("const lowMemoryNpcBudget=!!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance);"), 'The deferred NPC readiness callback must define its low-memory budget in the callback scope.');
 assert.match(startupReadiness, /recorder\.playerModelReady === true/);
 assert.match(startupReadiness, /player\.fallbackVisible === false/);
 assert.match(startupReadiness, /resourceGate\.ready === true/);
