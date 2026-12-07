@@ -854,7 +854,7 @@ async function main() {
             z:(liveBounds.min.z+liveBounds.max.z)*.5
           };
           const boundsMin=liveBounds.min,boundsMax=liveBounds.max;
-          const radius=Math.max(isBird?1.15:2.8,width*1.8,depth*1.8,height*2.0);
+          const radius=Math.max(isBird?2.5:2.8,isBird?width*2.6:width*1.8,isBird?depth*2.6:depth*1.8,isBird?height*2.6:height*2.0);
           const yaw=Number(root.rotation?.y)||0;
           // Una vista estrictamente axial puede reducir demasiado la silueta de un ala
           // estrecha durante el aleteo. Mantener la vista trasera en tres cuartos y algo
