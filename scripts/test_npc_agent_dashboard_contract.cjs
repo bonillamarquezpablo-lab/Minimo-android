@@ -16,7 +16,8 @@ assert.ok(dashboard.includes('async function importAutonomousTasks(report)') &&
   dashboard.includes('API.remember({'),
   'Evidence-backed tasks must be assigned to the matching NPC and persisted in specialist memory.');
 assert.ok(dashboard.includes('autonomous-task:') &&
-  dashboard.includes('const evidenceKey = text(task.evidence') &&
+  dashboard.includes('function stableTaskEvidenceHash(value)') &&
+  dashboard.includes('stableTaskEvidenceHash(text(task.evidence || "no-evidence"))') &&
   dashboard.includes('const ownerRoles =') &&
   dashboard.includes('npc-performance') &&
   dashboard.includes('npc-visual-quality') &&
