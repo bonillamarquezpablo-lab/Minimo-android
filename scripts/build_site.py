@@ -6746,11 +6746,14 @@ function getFrameMaintenanceTimingSnapshot(){
       textures:(activeTextures||[]).slice(0,16).map(texture=>({name:String(texture?.name||texture?.url||''),ready:texture?.isReady?.()??null}))};
     });
     const visibleMeshCount=meshStates.filter(mesh=>mesh.enabled&&mesh.visible&&mesh.visibility>.01&&mesh.vertices>0).length;
+    const realModelReady=!!real&&meshStates.some(mesh=>mesh.vertices>0&&mesh.materialReady!==false);
+    const fallbackReady=!!fallback&&fallbackMeshes.some(mesh=>Number(mesh.getTotalVertices?.())>0);
+    const renderable=realModelReady||fallbackReady;
     const fallbackVisible=!!fallback&&enabled(fallback)&&fallbackMeshes.some(mesh=>visible(mesh)&&Number(mesh.getTotalVertices?.())>0);
     const realModelVisible=!!real&&enabled(real.visualBody)&&enabled(real.modelRoot)&&visibleMeshCount>0;
-    return {name:String(parts?.name||root?.name||''),role,realHuman:!!real,modelType:real?'glb':(fallbackVisible?'procedural-fallback':'missing'),
+    return {name:String(parts?.name||root?.name||''),role,realHuman:!!real,modelType:real?(realModelReady?'glb':'glb-pending'):(fallbackReady?'procedural-fallback':'missing'),
      rootEnabled:enabled(root),bodyEnabled:enabled(body),modelRootEnabled:enabled(real?.modelRoot),visualBodyEnabled:enabled(real?.visualBody),
-     realModelVisible,fallbackVisible,visualPresent:enabled(root)&&(realModelVisible||fallbackVisible),meshCount:meshStates.length,visibleMeshCount,
+     realModelReady,fallbackReady,renderable,realModelVisible,fallbackVisible,visualPresent:enabled(root)&&(realModelVisible||fallbackVisible),meshCount:meshStates.length,visibleMeshCount,
      fallbackMeshCount:fallbackMeshes.length,position:position?{x:Number(position.x),y:Number(position.y),z:Number(position.z)}:null,
      distanceToPlayer:Number.isFinite(distanceToPlayer)?Number(distanceToPlayer.toFixed(2)):null,
      rootHierarchy:npcHierarchy(root),modelHierarchy:npcHierarchy(real?.modelRoot||body),
