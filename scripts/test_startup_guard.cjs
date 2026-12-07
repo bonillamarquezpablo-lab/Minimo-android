@@ -137,9 +137,15 @@ assert.ok(builder.includes('progress_replacement = progress_replacement.replace(
   builder.includes("if(document.body.classList.contains('game-running')){") &&
   builder.includes("const panel=document.getElementById('elsnStartupProgressPanel');if(panel)panel.remove();"),
   'Late loader progress must be ignored after the game starts instead of recreating the startup HUD.');
-assert.ok(builder.includes("startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();") &&
-  builder.includes("window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}startupTaskCurrent='inicio de la partida';scheduleNearbyNpcVisualUpgrades(1200);scheduleOptionalNpcModels();"),
-  'The startup HUD must be removed synchronously when gameplay begins.');
+const handoffStart=builder.indexOf('startup_handoff_replacement = "');
+const handoffEnd=builder.indexOf('";',handoffStart);
+const handoff=handoffStart>=0&&handoffEnd>handoffStart?builder.slice(handoffStart,handoffEnd):'';
+assert.ok(handoff.includes("startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();") &&
+  handoff.includes("window.__ELSN_STARTUP_PROGRESS_TIMER__=null;") &&
+  handoff.includes("scheduleNearbyNpcVisualUpgrades(1200);") &&
+  handoff.includes("scheduleOptionalNpcModels();") &&
+  handoff.includes("startupTaskCurrent='inicio de la partida';"),
+  'The gameplay handoff must synchronously retire the startup HUD and start both deferred NPC visual/model queues.');
 assert.ok(builder.includes("body.game-running #elsnStartupProgressPanel{display:none!important;visibility:hidden!important;opacity:0!important}"),
   'The startup HUD must remain hidden throughout gameplay.');
 const gateStart=builder.indexOf('startup_gate_code = """');
