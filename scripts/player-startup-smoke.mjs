@@ -9,6 +9,10 @@ const { isCompletedStartupSnapshot } = startupReadiness;
 
 const BASE_URL = process.env.PLAYER_TEST_URL || 'http://127.0.0.1:4174/';
 const MOBILE_PROFILE = process.env.PLAYER_TEST_MOBILE === '1';
+// Preserve the real mobile CSS viewport and touch/Android emulation, but cap the CI-only
+// SwiftShader backing surface at 1x. The 2.75x device-pixel canvas was starving frame-driven
+// gameplay checks on a 5,000+ mesh scene; this does not change any shipped game quality preset.
+const DEVICE_SCALE_FACTOR = Number(process.env.PLAYER_TEST_DEVICE_SCALE_FACTOR || (MOBILE_PROFILE ? 2.75 : 1));
 const SKIP_WARM_ONLINE_RESTART = process.env.PLAYER_TEST_SKIP_WARM_ONLINE_RESTART === '1';
 const OUT = path.resolve(process.env.PLAYER_TEST_ARTIFACT_DIR || 'artifacts/player-startup');
 const startedAt = performance.now();
@@ -24,6 +28,8 @@ const manifest = {
   capturedAt: new Date().toISOString(),
   url: BASE_URL + '?playertest=1&debug=1&test=1',
   renderer: null,
+  mobileCssViewport: MOBILE_PROFILE,
+  deviceScaleFactor: Number.isFinite(DEVICE_SCALE_FACTOR) ? DEVICE_SCALE_FACTOR : 1,
   navigationMs: null,
   helperReadyMs: null,
   firstAttemptMs: null,
@@ -195,7 +201,7 @@ async function main() {
     });
     const context = await browser.newContext({
       viewport: MOBILE_PROFILE ? { width: 393, height: 873 } : { width: 960, height: 540 },
-      deviceScaleFactor: MOBILE_PROFILE ? 2.75 : 1,
+      deviceScaleFactor: Number.isFinite(DEVICE_SCALE_FACTOR) && DEVICE_SCALE_FACTOR > 0 ? DEVICE_SCALE_FACTOR : 1,
       ...(MOBILE_PROFILE ? {
         isMobile: true,
         hasTouch: true,
@@ -1023,6 +1029,11 @@ async function main() {
       const gullFlightWaitDiagnostic=await page.evaluate(({beforeTicks,birds})=>{
         const render=window.__ELSN_GULL_FLIGHT_RENDER__||null;
         const after=window.getGameVisualActorDiagnostics?.()?.gulls||[];
+        const poseDelta=(a,b)=>{
+          if(!a||!b||a.kind!==b.kind)return 0;
+          if(a.kind==='q')return Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.z-b.z)+Math.abs(a.w-b.w);
+          return Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.z-b.z);
+        };
         return {
           beforeTicks,render,
           birds:after.map((bird,index)=>{
@@ -1036,6 +1047,13 @@ async function main() {
               afterFlightTicks:Number(bird?.flightUpdateTicks)||0,
               beforeFlightElapsed:Number(before?.flightElapsed)||0,
               afterFlightElapsed:Number(bird?.flightElapsed)||0,
+              beforeLeftWingPose:before?.leftWingPose||null,afterLeftWingPose:bird?.leftWingPose||null,
+              beforeRightWingPose:before?.rightWingPose||null,afterRightWingPose:bird?.rightWingPose||null,
+              leftWingPoseDelta:poseDelta(before?.leftWingPose,bird?.leftWingPose),
+              rightWingPoseDelta:poseDelta(before?.rightWingPose,bird?.rightWingPose),
+              beforeLeftWingFallback:before?.leftWingFallback===true,afterLeftWingFallback:bird?.leftWingFallback===true,
+              beforeRightWingFallback:before?.rightWingFallback===true,afterRightWingFallback:bird?.rightWingFallback===true,
+              flightPlaying:bird?.flightPlaying===true,
               actorDisplacement:actorA&&actorB?Math.hypot(actorB.x-actorA.x,actorB.z-actorA.z):0,
               renderedMeshDisplacement:meshA&&meshB?Math.hypot(meshB.x-meshA.x,meshB.z-meshA.z):0
             };
