@@ -23,8 +23,10 @@ assert.ok(dashboard.includes('autonomous-task:') &&
   dashboard.includes('npc-validation'),
   'Task imports must be deduplicated and routed to Eira, Sól, Ulf and Týr by specialist role.');
 assert.ok(dashboard.includes('renderAutonomousTasks(specialistReport)') &&
+  dashboard.includes('const labAgent = specialistReport?.agents?.find(item => item.id === owner)') &&
+  dashboard.includes('const assignedTasks = (specialistReport?.tasks || []).filter(task => task.owner === owner)') &&
   html.includes('id="npcAgentsTasks"'),
-  'The Inspector must display the tasks that were automatically queued for the specialists.');
+  'The Inspector must display each NPC current findings, assigned tasks and the task queue.');
 assert.ok(coordinator.includes("writeReport('latest-agents.json'"),
   'The laboratory coordinator must publish a stable latest-report pointer for the Inspector.');
 assert.ok(runtime.includes('async function submitTask(agentId, input)') &&
