@@ -1100,37 +1100,6 @@ async function main() {
       assert.ok(actorDisplacement>.15&&meshDisplacement>.15,'La gaviota '+index+' no desplaza su malla GLB visible junto con el actor: '+JSON.stringify({before,after,actorDisplacement,meshDisplacement}));
     }
     manifest.visualActorAcceptance={before:visualActorsBefore,after:visualActorsAfter,npcVisualDiagnostics,gullRenderState:gullRenderStateAfter,gullRenderTicksBefore,allThreeSystemsVisible:true,gullsMoved:true,allWarriorsRenderizable:unrenderableWarriors.length===0,allCiviliansRenderizable:unrenderableCivilians.length===0,allHostileWarriorsRenderizable:unrenderableHostileWarriors.length===0,warriorsVisible:invisibleWarriors.length===0,civiliansVisible:invisibleCivilians.length===0,warriorGameCameraCapture:'warrior-game-camera-live.png'};
-    await page.waitForFunction(() => {
-      const state = window.__ELSN_NPC_DIALOGUES__?.getSnapshot?.();
-      return !!state && state.active === true;
-    }, undefined, { timeout: 10000, polling: 100 }).catch(async error => {
-      const diagnostics = await page.evaluate(() => {
-        let bridge = null, bridgeError = '';
-        try { bridge = window.__ELSN_GAME_DIALOGUE_BRIDGE__?.getSnapshot?.() ?? null; }
-        catch (failure) { bridgeError = String(failure?.stack || failure); }
-        return {
-          bodyClass: document.body.className,
-          introAriaHidden: document.getElementById('intro')?.getAttribute('aria-hidden') ?? null,
-          bridgeError,
-          bridgeActive: bridge?.active ?? null,
-          peopleInWorld: bridge?.people?.length ?? null,
-          playerPosition: bridge?.playerPosition ?? null,
-          gameHealth: (() => {
-            try {
-              const health = window.getGameHealthDebug?.();
-              return { gameStarted: health?.gameStarted ?? null, worldUpdateCount: health?.worldUpdateCount ?? null };
-            } catch (failure) { return { error: String(failure) }; }
-          })(),
-          runtime: window.__ELSN_NPC_DIALOGUES__?.getSnapshot?.() ?? null
-        };
-      });
-      manifest.npcDialogueWaitDiagnostic = diagnostics;
-      await fs.promises.writeFile(path.join(OUT, 'npc-dialogue-wait-diagnostic.json'),
-        JSON.stringify(diagnostics, null, 2));
-      await page.screenshot({ path: path.join(OUT, 'npc-dialogue-wait-failure.png'), fullPage: true }).catch(() => {});
-      throw new Error('El runtime de diálogos no detectó la partida activa: ' +
-        JSON.stringify(diagnostics) + ' · ' + String(error?.message || error));
-    });
     // Move one real NPC into range only in this isolated browser test, then restore it.
     // Validate the billboard's live mesh and DynamicTexture directly. A compositor screenshot
     // is deliberately non-blocking: SwiftShader can stall Chromium's screenshot compositor
@@ -1187,6 +1156,38 @@ async function main() {
     manifest.npcDialogueVisualProbe = npcDialogueVisualProbe;
     assert.ok(npcDialogueVisualProbe.ready,
       'No se pudo preparar un NPC real para probar la burbuja: ' + JSON.stringify(npcDialogueVisualProbe));
+
+    await page.waitForFunction(() => {
+      const state = window.__ELSN_NPC_DIALOGUES__?.getSnapshot?.();
+      return !!state && state.active === true && Number(state.nearbyCount) > 0;
+    }, undefined, { timeout: 30000, polling: 100 }).catch(async error => {
+      const diagnostics = await page.evaluate(() => {
+        let bridge = null, bridgeError = '';
+        try { bridge = window.__ELSN_GAME_DIALOGUE_BRIDGE__?.getSnapshot?.() ?? null; }
+        catch (failure) { bridgeError = String(failure?.stack || failure); }
+        return {
+          bodyClass: document.body.className,
+          introAriaHidden: document.getElementById('intro')?.getAttribute('aria-hidden') ?? null,
+          bridgeError,
+          bridgeActive: bridge?.active ?? null,
+          peopleInWorld: bridge?.people?.length ?? null,
+          playerPosition: bridge?.playerPosition ?? null,
+          gameHealth: (() => {
+            try {
+              const health = window.getGameHealthDebug?.();
+              return { gameStarted: health?.gameStarted ?? null, worldUpdateCount: health?.worldUpdateCount ?? null };
+            } catch (failure) { return { error: String(failure) }; }
+          })(),
+          runtime: window.__ELSN_NPC_DIALOGUES__?.getSnapshot?.() ?? null
+        };
+      });
+      manifest.npcDialogueWaitDiagnostic = diagnostics;
+      await fs.promises.writeFile(path.join(OUT, 'npc-dialogue-wait-diagnostic.json'), JSON.stringify(diagnostics, null, 2));
+      await page.screenshot({ path: path.join(OUT, 'npc-dialogue-wait-failure.png'), fullPage: true }).catch(() => {});
+      throw new Error('El runtime de diálogos no detectó un NPC dentro del radio de proximidad: ' +
+        JSON.stringify(diagnostics) + ' · ' + String(error?.message || error));
+    });
+
     const smokeBubbleTriggered=await page.evaluate(id=>
       window.__ELSN_NPC_DIALOGUES__?.triggerSmokeBubble?.(id)===true,
       npcDialogueVisualProbe.npc
