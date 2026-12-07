@@ -291,7 +291,7 @@ assert.ok(capture.includes('animationGroups'));
 assert.ok(capture.includes('if(angleDegrees===0||imageIntegrity?.valid===false){') &&
   capture.includes("if(view.bindPosePng&&(angle.id==='front'||view.imageIntegrity?.valid!==true)){"),
   'Cada vista de fauna rechazada debe guardar una captura diagnóstica adicional sin skinning, sin alterar el veredicto visual estricto.');
-assert.ok(capture.includes('if(angleDegrees===0){') &&
+assert.ok(capture.includes('if(angleDegrees===0||imageIntegrity?.valid===false){') &&
   capture.includes("angle:'bindpose-no-skinning'") &&
   capture.includes('captureDiagnostics:window.__ELSN_FAUNA_FAILED_CAPTURE__') &&
   capture.includes('captureDiagnostics:view.captureDiagnostics'),
