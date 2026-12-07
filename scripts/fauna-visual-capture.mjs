@@ -894,6 +894,10 @@ async function main() {
           // Babylon can share source geometry across cloned skinned models; hiding the source gull while capturing a clone can suppress that clone too.
           const gullActorRoots=(scene.transformNodes||[]).filter(node=>/^RealSeagullActor_\d+$/.test(String(node?.name||''))&&!node.isDisposed?.());
           const allGullMeshes=new Set(gullActorRoots.flatMap(node=>node.getChildMeshes?.(false)||[]));
+          // Retain every mesh from the selected animal as well as the five gulls.
+          // The previous gull-only allow-list hid deer/stag/wolf meshes during their
+          // own captures, producing blank screenshots despite valid geometry and rigs.
+          const faunaCaptureMeshes=new Set([...allGullMeshes,...meshes]);
           const sceneMeshVisibility=(scene.meshes||[]).map(mesh=>({
             mesh,isVisible:mesh.isVisible,visibility:mesh.visibility
           }));
@@ -912,7 +916,7 @@ async function main() {
             state.material.twoSidedLighting=true;
           }
           for(const entry of sceneMeshVisibility){
-            if(!allGullMeshes.has(entry.mesh)){
+            if(!faunaCaptureMeshes.has(entry.mesh)){
               entry.mesh.isVisible=false;
               entry.mesh.visibility=0;
             }
