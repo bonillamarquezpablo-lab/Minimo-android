@@ -14151,13 +14151,12 @@ function update(dt){
    if(optionalFaunaStarted)return;
    if(document.hidden||!gameStarted){setTimeout(scheduleOptionalFauna,1500);return;}
    const elapsedSinceEntry=performance.now()-Number(startupTimeline.gameStartedAt||performance.now());
-   const npcState=window.__ELSN_OPTIONAL_NPC_MODELS__&&window.__ELSN_OPTIONAL_NPC_MODELS__.state||'not-required';
-   const npcResolved=!['queued-after-entry','loading-after-entry'].includes(npcState);
    const spatialState=window.__ELSN_SPATIAL_INDEX_BACKGROUND__&&window.__ELSN_SPATIAL_INDEX_BACKGROUND__.state||'unavailable';
    const spatialResolved=['ready','failed','already-ready','unavailable'].includes(spatialState);
-   // La fauna comienza antes, pero no compite con la primera pareja GLB de NPC
-   // ni con la construcción del índice espacial. Ningún umbral de FPS puede dejarla en cola.
-   if(elapsedSinceEntry<15000||(!npcResolved&&elapsedSinceEntry<30000)||(!spatialResolved&&elapsedSinceEntry<26000)){
+   // La fauna tiene prioridad en la cola posterior a la entrada. El scheduler de NPC
+   // espera a que este bloque termine; así nunca compiten dos importadores GLB pesados.
+   // Conservamos una gracia inicial y un límite para la dependencia del índice espacial.
+   if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){
     setTimeout(scheduleOptionalFauna,1400);return;
    }
    const start=()=>{
