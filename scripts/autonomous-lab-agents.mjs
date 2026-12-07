@@ -298,6 +298,46 @@ export function analyzeEvidence(evidence = {}) {
       nextAction: 'Repetir las cámaras y hora de captura; no inferir calidad visual de una ejecución sin imágenes.'
     });
   }
+  if (faunaFailures.length) {
+    tasks.push({
+      id: 'repair-fauna-raster-visibility',
+      priority: 'P1',
+      owner: 'npc-visual-quality',
+      title: 'Investigar fauna que no aparece en la captura renderizada',
+      evidence: faunaFailures.slice(0, 8).map(item => (item.animal || item.actor || 'actor') + '/' + (item.angle || item.view || 'vista') + ': ' + (item.code || 'raster vacío')).join('; '),
+      nextAction: 'Abrir los PNG fallidos y su bind-pose, comparar cámara, malla y frame readback; corregir el render real y repetir las cuatro vistas sin relajar el criterio de píxeles.'
+    });
+  }
+  if (invisibleWarriors.length) {
+    tasks.push({
+      id: 'repair-warrior-gameplay-visibility',
+      priority: 'P1',
+      owner: 'npc-visual-quality',
+      title: 'Restaurar los guerreros invisibles en la partida',
+      evidence: invisibleWarriors.map(actor => actor.name).join(', '),
+      nextAction: 'Inspeccionar raíz, cuerpo GLB, raíz del modelo y mallas visibles en la captura de gameplay; conservar IA, colisiones y animaciones.'
+    });
+  }
+  if (invisibleHostiles.length) {
+    tasks.push({
+      id: 'repair-hostile-gameplay-visibility',
+      priority: 'P1',
+      owner: 'npc-visual-quality',
+      title: 'Restaurar los cuerpos 3D de enemigos activos',
+      evidence: invisibleHostiles.map(actor => actor.name).join(', '),
+      nextAction: 'Comparar el actor activo con su cuerpo GLB y fallback en la escena real; no aceptar HUD o IA como sustituto del cuerpo visible.'
+    });
+  }
+  if (clubAnchorInvalid) {
+    tasks.push({
+      id: 'repair-player-weapon-attachment',
+      priority: 'P2',
+      owner: 'npc-world-geometry',
+      title: 'Comprobar el anclaje del arma del jugador',
+      evidence: 'holderParentIsModelPivot=' + playerClub.holderParentIsModelPivot + '; holderHandDistance=' + playerClub.holderHandDistance,
+      nextAction: 'Verificar el pivote, la mano animada y la pose del arma con una captura de gameplay; no cambiar el modelo ni la animación.'
+    });
+  }
 
   const missing = [];
   if (!unified) missing.push('artifacts/unified-inspector/manifest.json');
