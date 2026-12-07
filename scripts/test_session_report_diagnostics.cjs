@@ -27,7 +27,7 @@ assert.ok(workbench.includes("Long Animation Frames") && workbench.includes("jsH
   "The Inspector must surface browser long-animation-frame attribution and the JavaScript heap growth trend.");
 assert.ok(workbench.includes("timeoutFallbackSamples") && workbench.includes("healthSnapshotReadP95Ms") && workbench.includes("subsystemSnapshotReadP95Ms"),
   "The Inspector must show timeout-fallback coverage and separate health-snapshot/subsystem read costs.");
-assert.ok(inspectorHtml.includes("unified-workbench.css?v=8") && inspectorHtml.includes("unified-workbench.js?v=15"),
+assert.ok(inspectorHtml.includes("unified-workbench.css?v=8") && inspectorHtml.includes("unified-workbench.js?v=17"),
   "Inspector cache versions must point to the new diagnostic layout.");
 const loadReportStart = workbench.indexOf("  async function loadReport() {");
 const loadReportEnd = workbench.indexOf("\n  async function persistImportedReport", loadReportStart);
@@ -124,7 +124,7 @@ assert.equal(summary.reportingImpact.automaticWorldInspection, true);
 assert.equal(summary.reportingImpact.worldInspectionCaptureMs, 6.4);
 assert.equal(summary.reportingImpact.sampleReadMaximumMs, 3);
 assert.equal(summary.reportingImpact.finalizationBuildMs, 4.2);
-assert.ok(source.includes("automatic-post-session-idle") && source.includes("maxMeshes: 900, maxActors: 80"), "Normal session finalization must run a bounded automatic world inspection.");
+assert.ok(source.includes("automatic-post-session-idle") && source.includes("maxMeshes: 6000, maxActors: 80") && source.includes("Math.min(6000"), "Normal session finalization must audit the complete bounded world inventory and preserve the actor limit.");
 const playerSmoke = fs.readFileSync("scripts/player-startup-smoke.mjs", "utf8");
 assert.ok(playerSmoke.includes("savedSessionReport.finalWorldInspection") &&
   playerSmoke.includes("automatic-post-session-idle") &&

@@ -297,13 +297,13 @@ assert.ok(game.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-
   game.includes("requestAnimationFrame(()=>requestAnimationFrame(dispatchOptionalFaunaSchedule))") &&
   game.includes("if(optionalFaunaStarted)return;") &&
   game.includes("loading-after-entry") &&
-  game.includes("elapsedSinceEntry<30000") &&
+  game.includes("elapsedSinceEntry<3000") &&
   !game.slice(game.indexOf("const scheduleOptionalFauna=()=>{"),game.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52") &&
   game.includes("window.requestIdleCallback") &&
   game.includes("try{await loadWildlifeModels();}") &&
   game.includes("try{await loadRiggedCoastalGulls();}") &&
   game.indexOf("await loadWildlifeModels();")<game.indexOf("await loadRiggedCoastalGulls();"),
-  'Optional wildlife and gull GLBs must be scheduled after worldReady, loaded sequentially, and never awaited by the campaign-startup gate.');
+  'Optional wildlife and gull GLBs must be scheduled shortly after worldReady, independently of FPS, loaded sequentially, and never awaited by the campaign-startup gate.');
 assert.match(smoke, /automatedVisualAcceptance: false/,
   'Visible NPC dialogue acceptance must remain with the player.'); 
 assert.doesNotMatch(smoke, /npcDialogueApproach|npcDialogueVisibilityWait|__ELSN_NPC_DIALOGUE_SMOKE_RESTORE__/,

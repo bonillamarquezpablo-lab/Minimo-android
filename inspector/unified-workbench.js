@@ -445,6 +445,8 @@
     const textures = world.textures || {};
     const buried = finite(terrain.fullyBuriedCount) ?? 0;
     const penetrating = finite(terrain.penetratingCount) ?? 0;
+    const intentionalEmbedded = finite(terrain.intentionalEmbeddedCount) ?? 0;
+    const excludedOffscreenReferences = finite(terrain.excludedOffscreenReferenceCount) ?? 0;
     const invalidTransforms = finite(meshes.invalidTransformCount) ?? 0;
     const invalidColliders = finite(collisions.invalidPositionCount) ?? 0;
     const unsafeVisible = finite(structures.visibleInvalidAfterRepair) ?? finite(structures.unsafeVisibleBeforeRepair);
@@ -468,6 +470,8 @@
       ["Auditoría del terreno",terrainStatus],
       ["Objetos enterrados",fmt(buried,0)],
       ["Objetos que penetran el terreno",fmt(penetrating,0)],
+      ["Vegetación y rocas asentadas intencionadamente",fmt(intentionalEmbedded,0)],
+      ["Plantillas fuera del mundo excluidas",fmt(excludedOffscreenReferences,0)],
       ["Transformaciones inválidas",fmt(invalidTransforms,0)],
       ["Colisionadores con posición inválida",fmt(invalidColliders,0)],
       ["Estructuras inseguras visibles",fmt(unsafeVisible,0)],
@@ -480,6 +484,8 @@
     const caveats = [];
     if (meshPartial) caveats.push("El inventario de mallas es parcial o está truncado; sus recuentos no representan toda la escena.");
     if (terrain.complete === false) caveats.push("La auditoría de objetos del terreno no se completó.");
+    if (intentionalEmbedded > 0) caveats.push("Los asentamientos naturales se muestran por separado y no se cuentan como defectos de cimentación.");
+    if (excludedOffscreenReferences > 0) caveats.push("Se excluyeron referencias de geometría aparcadas muy por debajo del mundo jugable; no son objetos enterrados visibles.");
     if (actorTruncated > 0) caveats.push("El límite de actores dejó "+actorTruncated+" entradas fuera del detalle.");
     if (!caveats.length) caveats.push("Lectura de solo inspección: no mueve, oculta ni elimina objetos.");
     host.innerHTML='<div class="wb-card-eyebrow">EVIDENCIA DEL MUNDO 3D · '+esc(world.source||"Babylon.js")+'</div><h3>Geometría, físicas y objetos</h3>'+
@@ -660,7 +666,8 @@
       '<span><strong>' + esc(patrol.world.observedIslands ?? patrol.world.visitedIslands ?? "—") + '/' + esc(patrol.world.expectedIslands ?? "—") + '</strong> puntos de cámara observados</span>' +
       '<span><strong>' + esc((patrol.world.physicalRoutes || []).filter(route => route.status === "complete").length) + '/' + esc(patrol.world.expectedIslands ?? "—") + '</strong> rutas físicas NPC</span>' +
       '<span><strong>' + esc(patrol.issueCount) + '</strong> avisos o fallos registrados</span>' +
-      '<span><strong>' + esc(patrol.missingCount) + '</strong> comprobaciones pendientes</span>';
+      '<span><strong>' + esc(patrol.missingCount) + '</strong> comprobaciones pendientes</span>' +
+      '<span><strong>' + esc(patrol.world.grassStreaming?.coveragePercent === null || patrol.world.grassStreaming?.coveragePercent === undefined ? "—" : fmt(patrol.world.grassStreaming.coveragePercent, 1) + "%") + '</strong> hierba colocada vs objetivo</span>';
     host.innerHTML = patrol.agents.map(agent => {
       const state = agent.severity === "critical" ? "critical" : agent.severity === "warning" ? "warning" :
         agent.severity === "ok" ? "ok" : "unknown";
@@ -683,6 +690,44 @@
         (issues || '<p class="wb-patrol-none">Sin fallos confirmados en las comprobaciones disponibles.</p>') + missing +
         '</article>';
     }).join("");
+    const grassRows = Array.isArray(patrol.world.grassStreaming?.islands)
+      ? patrol.world.grassStreaming.islands.slice().sort((a,b) =>
+          (finite(a.fillPercent ?? a.coveragePercent) ?? 100) - (finite(b.fillPercent ?? b.coveragePercent) ?? 100))
+      : [];
+    const grassReasonLabels = {
+      terrainOrSlope: "terreno o pendiente",
+      occupiedGridCell: "celda ya ocupada",
+      minimumSpacing: "separación mínima",
+      treeClearance: "árboles",
+      rockClearance: "rocas",
+      trailClearance: "caminos",
+      settlementClearance: "asentamientos",
+      worldColliderClearance: "colisiones del mundo"
+    };
+    const grassAuditHtml = grassRows.length
+      ? '<article class="wb-patrol-agent wb-patrol-unknown"><div class="wb-patrol-agent-head"><div><strong>Vegetación · cobertura por isla</strong><span>Objetivo y colocación medidos por el generador</span></div><span>' +
+        esc(patrol.world.grassStreaming.mode || "Streaming") + '</span></div><p>Una cobertura inferior al objetivo no se considera por sí sola un defecto: se muestran los filtros que rechazaron posiciones para diferenciar terreno no apto de un límite de intentos.</p>' +
+        grassRows.map(island => {
+          const fill = finite(island.fillPercent ?? island.coveragePercent);
+          const attempts = finite(island.attempts), maxAttempts = finite(island.maxAttempts);
+          const reasons = island.rejectionReasons && typeof island.rejectionReasons === "object"
+            ? Object.entries(island.rejectionReasons).map(([key,value]) => ({key,count:finite(value)}))
+                .filter(item => item.count !== null && item.count > 0).sort((a,b)=>b.count-a.count).slice(0,2)
+            : [];
+          const reasonText = reasons.length
+            ? reasons.map(item => grassReasonLabels[item.key] + ": " + fmt(item.count,0)).join(" · ")
+            : "Sin desglose de rechazos";
+          const budget = island.attemptBudgetExhausted === true ? " · presupuesto agotado" : "";
+          return '<div class="wb-patrol-issue"><span class="wb-patrol-issue-status">' +
+            esc(fill === null ? "Sin medir" : fmt(fill,1) + "%") + '</span><div><strong>' +
+            esc(island.name || ("Isla " + ((finite(island.islandIndex) ?? -1) + 1))) + '</strong><p>' +
+            esc(fmt(island.instances,0) + " / " + fmt(island.target,0) + " matas · " +
+              (attempts === null ? "intentos sin medir" : fmt(attempts,0) + " / " + fmt(maxAttempts,0) + " intentos") +
+              (island.gridPercent === null || island.gridPercent === undefined ? "" : " · cuadrícula ocupada " + fmt(island.gridPercent,0) + "%") +
+              budget) + '</p><small>' + esc(reasonText) + '</small></div></div>';
+        }).join("") + '</article>'
+      : "";
+    if (grassAuditHtml) host.insertAdjacentHTML("beforeend", grassAuditHtml);
     cautions.innerHTML = patrol.cautions.map(item => '<p>' + esc(item) + '</p>').join("");
     if (patrol.runUrl) cautions.insertAdjacentHTML("beforeend",
       '<p><a href="' + esc(patrol.runUrl) + '" target="_blank" rel="noopener noreferrer">Ver ejecución y pruebas originales</a></p>');

@@ -6349,7 +6349,7 @@ void main(void){
    };
    const yieldMobileFrame=()=>new Promise(resolve=>setTimeout(resolve,isIOSDevice?90:14));
    const downloadGLB=async(url,label)=>{
-    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),60000);
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),120000);
     try{
      const resolvedUrl=new URL(url,document.baseURI);
      const sameOrigin=resolvedUrl.origin===location.origin;
@@ -6360,7 +6360,7 @@ void main(void){
      if(!await isValidGLB(blob))throw new Error(label+': el servidor no entregó un GLB válido.');
      return blob;
     }catch(err){
-     if(err&&err.name==='AbortError')throw new Error(label+': se agotó el tiempo de descarga (45 s).');
+     if(err&&err.name==='AbortError')throw new Error(label+': se agotó el plazo de descarga (120 s).');
      throw err;
     }finally{clearTimeout(timer);}
    };
@@ -6377,7 +6377,7 @@ void main(void){
    };
    const containerFromBlob=async(blob,label)=>{
     const objectUrl=URL.createObjectURL(blob);let container;
-    try{container=await timedGlbStage(label,'importación Babylon',()=>B.SceneLoader.LoadAssetContainerAsync('',objectUrl,scene,null,'.glb'),blob.size);}
+    try{container=await timedGlbStage(label,'importación Babylon',()=>B.SceneLoader.LoadAssetContainerAsync('',objectUrl,scene,null,'.glb'),blob.size,120000);}
     catch(err){throw new Error(label+' descargado, pero Babylon no pudo importarlo: '+(err&&err.message?err.message:String(err)));}
     finally{URL.revokeObjectURL(objectUrl);}
     if(!container||typeof container.instantiateModelsToScene!=='function')throw new Error(label+': Babylon no creó un contenedor GLB válido.');
@@ -6411,7 +6411,12 @@ void main(void){
    // Calidad precarga el GLB civil en paralelo con la descarga y el montaje del caballero.
    // La importación/instanciación sigue respetando el orden de prioridad del roster.
    const civilianWarmupPromise=civilianTotal?(async()=>{
-    let blob=await readCivilianHumanCache(),source=blob?'caché propia de aldeanos':'';
+    let blob=null,source='';
+    // Cache API can be delayed by a busy Service Worker during mobile entry. Bound
+    // the cache lookup so the civilian GLB download can start alongside the knight.
+    try{blob=await Promise.race([readCivilianHumanCache(),new Promise(resolve=>setTimeout(()=>resolve(null),4000))]);}
+    catch(cacheError){console.info('La consulta de caché de aldeanos falló; se usará la descarga validada:',cacheError);}
+    if(blob)source='caché propia de aldeanos';
     if(blob&&!await isValidGLB(blob)){console.warn('Caché de aldeanos inválida; se volverá a descargar.');blob=null;}
     if(!blob){report('Preparando en paralelo el modelo humano de los aldeanos…');const downloaded=await downloadCivilianGLB();blob=downloaded.blob;source='Grab3D · Man Base Mesh rigged · '+downloaded.url;await saveCivilianHumanCache(blob);}
     if(playerHumanBlob&&await sameBlobBytes(blob,playerHumanBlob))throw new Error('Bloqueado: el modelo de aldeanos coincide con el protagonista.');
@@ -13817,7 +13822,9 @@ function update(dt){
  }
 
  // La fauna es contenido ambiental opcional: no debe retener el arranque de la campaña.
- // Su carga se programa después de publicar worldReady y de mostrar el selector.
+ // Se programa poco después de la primera entrada, sin depender de un umbral de FPS inalcanzable.
+ const optionalFaunaState={state:'queued-after-entry',requested:wildlifeSpawnSpecs.length,loaded:0,loadedGulls:0,failures:[],startedAt:null,finishedAt:null};
+ window.__ELSN_OPTIONAL_FAUNA__=optionalFaunaState;
  if(window.__elSinNombreBackgroundModelTasks){
   window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';
  }
@@ -13930,6 +13937,7 @@ function update(dt){
  if(!coastalReferenceMode){
   const startOptionalFauna=async()=>{
    const faunaStartedAt=performance.now(),failures=[];
+   optionalFaunaState.state='loading-after-entry';optionalFaunaState.startedAt=new Date().toISOString();
    if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.fauna='loading-after-entry';
    // One importer at a time: finish the complete terrestrial roster and release its
    // compressed GLBs before opening the five-gull container, especially on mobile.
@@ -13938,8 +13946,9 @@ function update(dt){
     try{await loadRiggedCoastalGulls();}catch(error){failures.push({name:'Gaviotas 3D',message:String(error&&error.message||error)});}
    }
    const state=failures.length?'optional-failed':'ready-after-entry';
+   optionalFaunaState.state=state;optionalFaunaState.loaded=ambientFauna.length;optionalFaunaState.loadedGulls=ambientBirds.filter(b=>b.real).length;optionalFaunaState.failures=failures;optionalFaunaState.finishedAt=new Date().toISOString();
    if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.fauna=state;
-   recordStartupTask('Fauna ambiental diferida',faunaStartedAt,performance.now(),state,{loaded:ambientFauna.length,gulls:ambientBirds.filter(b=>b.real).length,failures});
+   recordStartupTask('Fauna ambiental diferida',faunaStartedAt,performance.now(),state,{loaded:ambientFauna.length,requested:wildlifeSpawnSpecs.length,gulls:ambientBirds.filter(b=>b.real).length,failures});
    if(failures.length)console.warn('La fauna ambiental diferida terminó con recursos de reserva:',failures);
   };
   let optionalFaunaStarted=false;
@@ -13949,7 +13958,7 @@ function update(dt){
    const elapsedSinceEntry=performance.now()-Number(startupTimeline.gameStartedAt||performance.now());
    // La fauna no compite con el primer tramo de entrada: tras 30 s se inicia en idle,
    // con timeout acotado y carga secuencial. Un FPS bajo nunca puede dejarla pendiente para siempre.
-   if(elapsedSinceEntry<30000){
+   if(elapsedSinceEntry<3000){
     setTimeout(scheduleOptionalFauna,1500);return;
    }
    const start=()=>{
@@ -13958,7 +13967,7 @@ function update(dt){
     optionalFaunaStarted=true;
     startOptionalFauna();
    };
-   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(start,{timeout:5000});
+   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(start,{timeout:1500});
    else setTimeout(start,1200);
   };
   let optionalFaunaScheduleDispatched=false,optionalFaunaScheduleFallback=0;
