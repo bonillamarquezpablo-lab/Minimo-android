@@ -286,6 +286,9 @@ assert.ok(capture.includes("const postEntryLoaded=Number(manifest.startup.deferr
   capture.includes("Number.isFinite(postEntryLoaded)?postEntryLoaded"),
   'The post-worldReady fauna acceptance must count the live deferred roster, not the intentionally empty pre-entry snapshot.');
 assert.ok(capture.includes('animationGroups'));
+assert.ok(capture.includes('if(angleDegrees===0||imageIntegrity?.valid===false){') &&
+  capture.includes("if(view.bindPosePng&&(angle.id==='front'||view.imageIntegrity?.valid!==true)){"),
+  'Cada vista de fauna rechazada debe guardar una captura diagnóstica adicional sin skinning, sin alterar el veredicto visual estricto.');
 assert.ok(capture.includes('if(angleDegrees===0){') &&
   capture.includes("angle:'bindpose-no-skinning'") &&
   capture.includes('captureDiagnostics:window.__ELSN_FAUNA_FAILED_CAPTURE__') &&
