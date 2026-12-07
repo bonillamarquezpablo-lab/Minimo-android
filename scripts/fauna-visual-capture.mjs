@@ -876,10 +876,10 @@ async function main() {
           // estrecha durante el aleteo. Mantener la vista trasera en tres cuartos y algo
           // elevada expone superficie anatómica sin cambiar el actor ni su animación.
           const rearBirdView=isBird&&angleDegrees===180;
-          // Exact side-on views can collapse a narrow rig onto its silhouette plane in mobile/SwiftShader rasterization.
-          // Keep the four views distinct, but bias the right/left cameras 10 degrees into three-quarter views.
+          // A modest three-quarter bias prevents a narrow animated rig from becoming edge-on under mobile/SwiftShader rasterization.
+          const frontBirdView=isBird&&angleDegrees===0;
           const sideBirdView=isBird&&(angleDegrees===90||angleDegrees===270);
-          const birdViewYawOffset=rearBirdView?-.18:(sideBirdView?(angleDegrees===90?-.18:.18):0);
+          const birdViewYawOffset=frontBirdView?.18:(rearBirdView?-.18:(sideBirdView?(angleDegrees===90?-.18:.18):0));
           const radians=yaw+angleDegrees*Math.PI/180+birdViewYawOffset;
           const camera={
             x:target.x+Math.sin(radians)*radius,
@@ -892,6 +892,10 @@ async function main() {
           // clumps with CPU skinning + SwiftShader makes each screenshot needlessly costly.
           // Restore every mesh flag before returning to the real game scene.
           const subjectMeshes=new Set(meshes);
+          // Keep every gull mesh alive while isolating the flock from terrain/world meshes.
+          // Babylon can share source geometry across cloned skinned models; hiding the source gull while capturing a clone can suppress that clone too.
+          const gullActorRoots=(scene.transformNodes||[]).filter(node=>/^RealSeagullActor_\d+$/.test(String(node?.name||''))&&!node.isDisposed?.());
+          const allGullMeshes=new Set(gullActorRoots.flatMap(node=>node.getChildMeshes?.(false)||[]));
           const sceneMeshVisibility=(scene.meshes||[]).map(mesh=>({
             mesh,isVisible:mesh.isVisible,visibility:mesh.visibility
           }));
@@ -910,7 +914,7 @@ async function main() {
             state.material.twoSidedLighting=true;
           }
           for(const entry of sceneMeshVisibility){
-            if(!subjectMeshes.has(entry.mesh)){
+            if(!allGullMeshes.has(entry.mesh)){
               entry.mesh.isVisible=false;
               entry.mesh.visibility=0;
             }
@@ -1076,7 +1080,11 @@ async function main() {
                     };
                   }catch(_){}
                   return {
-                    name:mesh.name,visible:mesh.isVisible,visibility:mesh.visibility,
+                    name:mesh.name,className:mesh.getClassName?.()||null,
+                    isAnInstance:mesh.isAnInstance===true,sourceMeshName:mesh.sourceMesh?.name||null,
+                    geometryId:mesh.geometry?.uniqueId??null,geometryUsers:mesh.geometry?.meshes?.length??null,
+                    subMeshCount:mesh.subMeshes?.length??null,
+                    visible:mesh.isVisible,visibility:mesh.visibility,
                     enabled:mesh.isEnabled?.()??null,vertices:mesh.getTotalVertices?.()??null,
                     indices:mesh.getTotalIndices?.()??null,layerMask:mesh.layerMask??null,
                     renderingGroupId:mesh.renderingGroupId??null,
