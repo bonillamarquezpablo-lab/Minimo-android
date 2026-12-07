@@ -1,11 +1,9 @@
 name: Game runtime acceptance — EL SIN NOMBRE
 
 on:
-  # Keep this expensive full acceptance gate manual for general work, and run it on every update to this repair candidate.
+  # The main publication workflow already runs this required gate against the exact package it publishes.
+  # Keep the independent full rebuild available for manual regression investigations.
   workflow_dispatch:
-  push:
-    branches:
-      - fix/0.6.377-mobile-fauna-npc-performance
 
 permissions:
   contents: read
