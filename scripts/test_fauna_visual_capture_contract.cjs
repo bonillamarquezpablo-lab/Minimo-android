@@ -36,6 +36,13 @@ assert.ok(capture.includes('waitForRenderFrames=(requiredFrames=2,timeoutMs=900)
   'Camera and bind-pose frame waits must be explicitly bounded and report timer fallback instead of hanging on throttled RAF.');
 assert.ok(capture.includes('scene.resetCachedMaterial?.();') && capture.includes('scene.getEngine?.()?.wipeCaches?.(true);'),
   'Isolated fauna readbacks must invalidate stale Babylon material/GPU caches after camera and visibility overrides.');
+assert.ok(capture.includes('activeMeshesWereFrozen=scene._activeMeshesFrozen===true') &&
+  capture.includes('scene.unfreezeActiveMeshes?.();') &&
+  capture.includes('scene.updateTransformMatrix?.(true);') &&
+  capture.includes('for(let captureAttempt=0;captureAttempt<3;captureAttempt++)') &&
+  capture.includes('if(view.imageIntegrity?.valid===true)break') &&
+  capture.includes("logProgress('view-capture-retry'"),
+  'Isolated camera captures must unfreeze/rebuild Babylon active meshes and retry a transient empty frame without weakening raster silhouette thresholds.');
 assert.ok(capture.includes('const FAUNA_PAGE_EVALUATE_TIMEOUT_MS = 150000') &&
   capture.includes('const sceneMeshVisibility=(scene.meshes||[]).map(mesh=>({') &&
   capture.includes('const allGullMeshes=new Set(gullActorRoots.flatMap(node=>node.getChildMeshes?.(false)||[]))') &&
