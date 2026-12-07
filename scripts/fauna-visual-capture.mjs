@@ -964,9 +964,15 @@ async function main() {
               // cached material state before each isolated readback so a previous hidden
               // mesh cannot leave a stale GPU binding and produce a false empty silhouette.
               scene.resetCachedMaterial?.();
-              scene.getEngine?.()?.wipeCaches?.(true);
-              if(api?.render&&api?.captureCanvas){api.render();return api.captureCanvas();}
-              scene.render();return canvas.toDataURL('image/png');
+              const engine=scene.getEngine?.();
+              engine?.wipeCaches?.(true);
+              // The render loop is stopped for isolated captures. Render directly rather
+              // than relying on the optional game-loop callback, which may return a stale
+              // preserved buffer after the loop has been stopped.
+              scene.render();
+              try{engine?._gl?.finish?.();}catch(_){}
+              if(api?.captureCanvas)return api.captureCanvas();
+              return canvas.toDataURL('image/png');
             };
             // Render the visible subject exactly once, then verify the active camera
             // against the frame just captured. The prior implementation rendered once
