@@ -9,6 +9,9 @@ const { isCompletedStartupSnapshot } = startupReadiness;
 
 const BASE_URL = process.env.PLAYER_TEST_URL || 'http://127.0.0.1:4174/';
 const MOBILE_PROFILE = process.env.PLAYER_TEST_MOBILE === '1';
+// Preserve the Android CSS viewport/touch profile while bounding only CI SwiftShader's
+// backing surface. This override never changes the shipped game's graphics settings.
+const DEVICE_SCALE_FACTOR = Number(process.env.PLAYER_TEST_DEVICE_SCALE_FACTOR || (MOBILE_PROFILE ? 2.75 : 1));
 const SKIP_WARM_ONLINE_RESTART = process.env.PLAYER_TEST_SKIP_WARM_ONLINE_RESTART === '1';
 const OUT = path.resolve(process.env.PLAYER_TEST_ARTIFACT_DIR || 'artifacts/player-startup');
 const startedAt = performance.now();
@@ -24,6 +27,8 @@ const manifest = {
   capturedAt: new Date().toISOString(),
   url: BASE_URL + '?playertest=1&debug=1&test=1',
   renderer: null,
+  mobileCssViewport: MOBILE_PROFILE,
+  deviceScaleFactor: Number.isFinite(DEVICE_SCALE_FACTOR) ? DEVICE_SCALE_FACTOR : 1,
   navigationMs: null,
   helperReadyMs: null,
   firstAttemptMs: null,
@@ -195,7 +200,7 @@ async function main() {
     });
     const context = await browser.newContext({
       viewport: MOBILE_PROFILE ? { width: 393, height: 873 } : { width: 960, height: 540 },
-      deviceScaleFactor: MOBILE_PROFILE ? 2.75 : 1,
+      deviceScaleFactor: Number.isFinite(DEVICE_SCALE_FACTOR) && DEVICE_SCALE_FACTOR > 0 ? DEVICE_SCALE_FACTOR : 1,
       ...(MOBILE_PROFILE ? {
         isMobile: true,
         hasTouch: true,
