@@ -155,8 +155,8 @@ assert.ok(capture.includes('let visual=null,visualBounds=null;') && capture.incl
 assert.ok(capture.includes("mesh.skeleton?.getTransformMatrices?.(mesh)") && capture.includes("boundsBasis='babylon-bone-matrices-world'") &&
   capture.includes("typeof mesh.setPositionsForCPUSkinning==='function'") && capture.includes('mesh.setPositionsForCPUSkinning()'),
   'Skinned fauna acceptance must measure original vertices through Babylon bone matrices exactly once, not stale GPU bind-pose bounds or double-skinned CPU vertices.');
-assert.ok(capture.includes('Math.min(d.width,d.depth)') && capture.includes('d.height*.30') && capture.includes('minimumBodyDepth'),
-  'Fauna visual acceptance must reject limb/antler-only actors with a collapsed body depth even when their maximum extent looks plausible.');
+assert.ok(capture.includes('Math.min(d.width,d.depth)') && capture.includes('d.height*.27') && capture.includes('minimumBodyDepth'),
+  'Fauna visual acceptance must reject limb/antler-only actors while allowing the measured slender deer body proportions.');
 assert.ok(capture.includes('skinnedVertices'));
 assert.ok(capture.includes("const skinned=!!mesh.skeleton&&Number(mesh.numBoneInfluencers)>0;"),
   'Rigid accessory meshes that only carry a skeleton reference but have no bone-weight influences must retain native bounds instead of requiring skinning buffers.');
