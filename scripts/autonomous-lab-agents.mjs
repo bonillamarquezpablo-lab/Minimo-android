@@ -184,7 +184,7 @@ export function analyzeEvidence(evidence = {}) {
     id: 'npc-visual-quality',
     role: 'Especialista de calidad visual',
     scope: ['water', 'foam', 'lighting', 'shadows', 'materials', 'textures', 'composition', 'visual regressions'],
-    status: faunaFailures.length || invisibleWarriors.length || invisibleCivilians.length ? 'issues-found' : (visualFindings.some(item => item.metric) ? 'evidence-collected-review-pending' : 'insufficient-data'),
+    status: faunaFailures.length || invisibleWarriors.length || invisibleCivilians.length || unrenderableWarriors.length || unrenderableCivilians.length || unrenderableHostileWarriors.length ? 'issues-found' : (visualFindings.some(item => item.metric) ? 'evidence-collected-review-pending' : 'insufficient-data'),
     findings: visualFindings,
     guardrail: 'Do not change the art direction, materials, resolution or effects based only on a pixel-difference score.'
   });
