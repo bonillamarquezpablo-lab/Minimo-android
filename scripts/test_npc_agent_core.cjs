@@ -114,8 +114,8 @@ const integratedReport = {
     subsystems: { activeWorldShadowCasters: 12 }
   })),
   finalWorldInspection: {
-    dataQuality: { fullMeshInventory: true },
-    meshes: { invalidTransformCount: 0 },
+    dataQuality: { sceneAvailable: true, islandRegistryComplete: true, fullMeshInventory: true, structureAuditAvailable: true, textureReadinessComplete: true, colliderInventoryComplete: true, terrainSamplesAvailable: true },
+    islands: { complete: true, count: 13 },
     collisions: { invalidPositionCount: 0 },
     terrainObjects: {
       complete: true, fullyBuriedCount: 1, penetratingCount: 0,
@@ -125,7 +125,7 @@ const integratedReport = {
         nearestIsland: { name: "Isla norte" }
       }]
     },
-    structureAudit: { visibleInvalidAfterRepair: 0, untrackedRootCount: 0 },
+    meshes: { included: true, invalidTransformCount: 0 },
     textures: { count: 50, pendingCount: 1, unknownReadinessCount: 0 }
   }
 };
@@ -251,8 +251,12 @@ const currentPatrolReport = {
     grassStreaming: {
       supported: true, mode: "sequential-one-island-resident", islandCount: 13, streamedIslands: 13,
       islands: [
-        { islandIndex: 0, name: "Isla del Cuervo", target: 57200, instances: 21284, batches: 6, active: true },
-        { islandIndex: 1, name: "Costa de Skall", target: 6510, instances: 4928, batches: 4, active: true }
+        { islandIndex: 0, name: "Isla del Cuervo", target: 57200, instances: 21284, batches: 6, active: true,
+          fillPct: 37.2, gridPct: 39, attempts: 500, maxAttempts: 457600, unplaced: 35916,
+          attemptBudgetExhausted: false, rejectionReasons: { terrainOrSlope: 210, occupiedGridCell: 150, minimumSpacing: 40, treeClearance: 50, rockClearance: 20, trailClearance: 10, settlementClearance: 10, worldColliderClearance: 10 } },
+        { islandIndex: 1, name: "Costa de Skall", target: 6510, instances: 4928, batches: 4, active: true,
+          fillPct: 75.7, gridPct: 78, attempts: 12000, maxAttempts: 52080, unplaced: 1582,
+          attemptBudgetExhausted: false, rejectionReasons: { terrainOrSlope: 4000, occupiedGridCell: 2500, minimumSpacing: 1800, treeClearance: 700, rockClearance: 200, trailClearance: 80, settlementClearance: 60, worldColliderClearance: 50 } }
       ]
     }
   },
@@ -280,6 +284,13 @@ assert.equal(Core.analyzeObserverPatrol(unverifiedPhysicalRouteReport, "0.6.375"
 assert.equal(currentPatrolAnalysis.world.physicalRoutes[0].npcId, "VillageGuard0");
 assert.equal(currentPatrolAnalysis.world.grassStreaming.sequential, true);
 assert.equal(currentPatrolAnalysis.world.grassStreaming.measuredIslands, 2);
+assert.equal(currentPatrolAnalysis.world.grassStreaming.targetInstances, 63710);
+assert.equal(currentPatrolAnalysis.world.grassStreaming.placedInstances, 26212);
+assert.equal(currentPatrolAnalysis.world.grassStreaming.coveragePercent, 41.1);
+assert.equal(currentPatrolAnalysis.world.grassStreaming.islands[0].attempts, 500);
+assert.equal(currentPatrolAnalysis.world.grassStreaming.islands[0].maxAttempts, 457600);
+assert.equal(currentPatrolAnalysis.world.grassStreaming.islands[0].rejectionReasons.terrainOrSlope, 210);
+assert.equal(currentPatrolAnalysis.world.grassStreaming.belowTargetIslands.length, 2);
 assert.equal(currentPatrolAnalysis.world.grassStreaming.belowTargetIslands.length, 2);
 assert.equal(currentPatrolAnalysis.world.grassStreaming.belowTargetIslands[0].coveragePercent, 37.2);
 assert.ok(currentPatrolAnalysis.cautions.some(item => item.includes("streaming secuencial")));
@@ -308,6 +319,30 @@ const memoryWithPatrol = Core.analyzeSessionIntelligence(integratedReport, [
 ]);
 assert.equal(memoryWithPatrol.autonomy.specialistEvents, 1,
   "Independent observer patrol memory must never be counted as a same-session NPC observation.");
+
+const incompleteWorldReport = JSON.parse(JSON.stringify(integratedReport));
+incompleteWorldReport.sessionId = "session-incomplete-world-evidence";
+incompleteWorldReport.finalWorldInspection.dataQuality.fullMeshInventory = false;
+incompleteWorldReport.finalWorldInspection.dataQuality.colliderInventoryComplete = false;
+incompleteWorldReport.finalWorldInspection.collisions.invalidPositionCount = null;
+incompleteWorldReport.finalWorldInspection.terrainObjects.fullyBuriedCount = 0;
+incompleteWorldReport.finalWorldInspection.terrainObjects.penetratingCount = 0;
+const incompleteUlf = Core.analyzeSessionIntelligence(incompleteWorldReport, []).specialists.find(agent => agent.id === "ulf");
+assert.equal(incompleteUlf.status, "sin-datos-suficientes",
+  "A missing mesh/collider inventory must never be treated as a clean world inspection.");
+assert.equal(incompleteUlf.confidence, null,
+  "An incomplete world inspection must not receive a positive confidence score.");
+assert.equal(incompleteUlf.evidence.invalidColliders, null,
+  "Missing collider measurements must remain null rather than being rewritten as zero.");
+assert.ok(incompleteUlf.evidence.missingRequirements.some(item => item.includes("Inventario completo de mallas")));
+assert.ok(incompleteUlf.evidence.missingRequirements.some(item => item.includes("Inventario completo de colisionadores")));
+const knownDefectWithIncompleteInventory = JSON.parse(JSON.stringify(incompleteWorldReport));
+knownDefectWithIncompleteInventory.finalWorldInspection.terrainObjects.fullyBuriedCount = 1;
+knownDefectWithIncompleteInventory.finalWorldInspection.terrainObjects.items[0].status = "fully-buried";
+const knownDefectUlf = Core.analyzeSessionIntelligence(knownDefectWithIncompleteInventory, []).specialists.find(agent => agent.id === "ulf");
+assert.equal(knownDefectUlf.status, "necesita-revision",
+  "Known positive defects must remain visible even when another inventory is incomplete.");
+assert.equal(knownDefectUlf.evidence.worldComplete, false);
 
 const noWorldIntelligence = Core.analyzeSessionIntelligence({
   sessionId: "session-without-world", samples: [], finalWorldInspection: null
