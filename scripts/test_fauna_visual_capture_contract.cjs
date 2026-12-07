@@ -232,10 +232,18 @@ const birdMotionEnd=game.indexOf('updateIslandInvasion(dt);',birdMotionStart);
 const birdMotion=game.slice(birdMotionStart,birdMotionEnd);
 assert.ok(birdMotionStart>=0&&birdMotionEnd>birdMotionStart &&
   birdMotion.includes('if(b.capturePinned!==true){') &&
-  birdMotion.includes('b.root.position.x=Math.cos(a)*b.radius-36;') &&
+  birdMotion.includes('const gullFocus=onShip?ship.position:player.root.position,anchorBlend=Math.min(1,Math.max(0,dt||0)*2.8);') &&
+  birdMotion.includes('b.root.position.x=b.centerX+Math.cos(a)*b.radius;') &&
+  birdMotion.includes('b.root.position.z=b.centerZ+Math.sin(a)*b.radius;') &&
   birdMotion.includes('else if(b.animation)b.animation.speedRatio=.90+.18*Math.sin(elapsed*1.5+b.phase);') &&
   birdMotion.indexOf('else if(b.animation)')>birdMotion.indexOf('if(b.capturePinned!==true){'),
-  'Fijar la trayectoria no debe detener la animación esquelética nativa de las alas.');
+  'La trayectoria de las gaviotas debe seguir al jugador; fijar el pivote de captura nunca debe detener el clip esquelético de las alas.');
+assert.ok(builder.includes('flightCenterX:initialGullFocus.x,flightCenterZ:initialGullFocus.z') &&
+  builder.includes('const gullFocus=onShip?ship.position:player.root.position;') &&
+  builder.includes('const anchorBlend=b.capturePinned===true?0:Math.min(1,Math.max(0,frameDelta)*2.8);') &&
+  builder.includes('b.flightCenterX=homeCenterX;b.flightCenterZ=homeCenterZ;') &&
+  builder.includes('if(flight){') && builder.includes('if(!flight.isPlaying)flight.start(true,1,flight.from,flight.to);'),
+  'El controlador final de Babylon debe mantener el flock sobre el área jugable y el grupo Fly activo incluso mientras el harness fija la trayectoria.');
 const faunaCapturePinStart=capture.indexOf("const shouldPinActor=true;");
 const faunaCapturePinEnd=capture.indexOf("logProgress('actor-capture-complete',animal.id);",faunaCapturePinStart);
 const faunaCapturePinBlock=capture.slice(faunaCapturePinStart,faunaCapturePinEnd);
