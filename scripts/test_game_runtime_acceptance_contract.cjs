@@ -61,10 +61,11 @@ assert.match(release, /el-sin-nombre-playwright-.*needs\.build\.outputs\.playwri
 assert.match(release, /Start the built release on local HTTPS for Service Worker acceptance/);
 assert.match(release, /Verify startup, required NPCs, gameplay and offline Service Worker restart before publish/);
 assert.match(release, /node scripts\/player-startup-smoke\.mjs/);
-assert.ok(smoke.includes('async function captureGameCameraEvidence(page, file, label)') &&
-  smoke.includes('api.render();') && smoke.includes('return api.captureCanvas();') &&
+const gameplayCapture = smoke.slice(smoke.indexOf('async function captureGameCameraEvidence'), smoke.indexOf('async function readStartupSnapshot'));
+assert.ok(gameplayCapture.includes('return api.captureCanvas();') &&
+  !gameplayCapture.includes('api.render();') &&
   smoke.includes("Page.captureScreenshot") && smoke.includes('withCaptureTimeout'),
-  'Gameplay visual evidence must use bounded Babylon canvas readback first and an independent CDP screenshot fallback, not rely on the slow full-page compositor path.');
+  'Gameplay visual evidence must read the preserved Babylon frame with bounded canvas readback first and an independent CDP screenshot fallback, without forcing a second full-scene render.');
 assert.ok(smoke.includes("'wildlife-world-capture.png'") &&
   smoke.includes("'warrior-game-camera-live.png'") &&
   smoke.includes('npcVisualDiagnosticsAfterDeferred') &&
