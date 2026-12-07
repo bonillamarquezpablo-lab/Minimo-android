@@ -293,10 +293,10 @@ assert.match(smoke, /cachedStartupWaitRecoveredAfterRendererStall/);
 assert.match(smoke, /offlineReload\.startupWaitRecoveredAfterRendererStall/);
 assert.match(smoke, /cachedStartupWaitDiagnostic/);
 assert.match(smoke, /offlineReload\.startupWaitDiagnostic/);
-assert.ok(smoke.includes('async function captureGameCameraEvidence(page, file, label)') &&
-  smoke.includes('api.render();') && smoke.includes('return api.captureCanvas();') &&
+assert.ok(gameplayCapture.includes('return api.captureCanvas();') &&
+  !gameplayCapture.includes('api.render();') &&
   smoke.includes("Page.captureScreenshot") && smoke.includes('withCaptureTimeout'),
-  'Gameplay visual evidence must use bounded Babylon canvas readback first and an independent CDP screenshot fallback.');
+  'Gameplay visual evidence must use bounded preserved-frame Babylon readback and an independent CDP screenshot fallback without forcing a second full-scene render.');
 assert.ok(smoke.includes("'wildlife-world-capture.png'") &&
   smoke.includes("'warrior-game-camera-live.png'") &&
   smoke.includes('npcVisualDiagnosticsAfterDeferred') &&
