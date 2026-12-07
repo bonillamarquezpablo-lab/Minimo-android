@@ -1069,6 +1069,9 @@ async function main() {
       },{beforeTicks:gullRenderTicksBefore,birds:visualActorsBefore.gulls});
       manifest.gullFlightWaitDiagnostic=gullFlightWaitDiagnostic;
       manifest.gullFlightWaitMs=Number((performance.now()-gullFlightWaitStartedAt).toFixed(1));
+      manifest.visualActorsBefore=visualActorsBefore;
+      manifest.visualActorsAfter=await page.evaluate(()=>window.getGameVisualActorDiagnostics?.()||null).catch(()=>null);
+      await page.screenshot({path:path.join(OUT,'gameplay-actors-stall.png'),fullPage:false}).catch(()=>{});
       await page.screenshot({path:path.join(OUT,'gull-flight-stall.png'),fullPage:true}).catch(()=>{});
       throw new Error('La prueba esperó 60 s y no confirmó desplazamiento de las cinco gaviotas desde el bucle real. Diagnóstico: '+
         JSON.stringify(gullFlightWaitDiagnostic)+' · '+String(error?.message||error));
