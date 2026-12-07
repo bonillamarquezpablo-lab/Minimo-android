@@ -6758,7 +6758,7 @@ function getFrameMaintenanceTimingSnapshot(){
      activeAnimation:real?.current?.name||null,walkAnimation:real?.walk?.name||null,walkPlaying:!!real?.walk?.isPlaying,
      meshStates};
    };
-   window.getGameNpcVisualDiagnostics=()=>({capturedAt:new Date().toISOString(),playerPosition:(()=>{const p=player?.root?.getAbsolutePosition?.()||player?.root?.position;return p?{x:Number(p.x),y:Number(p.y),z:Number(p.z)}:null;})(),
+   window.__ELSN_GET_NPC_VISUAL_DIAGNOSTICS__=()=>({capturedAt:new Date().toISOString(),playerPosition:(()=>{const p=player?.root?.getAbsolutePosition?.()||player?.root?.position;return p?{x:Number(p.x),y:Number(p.y),z:Number(p.z)}:null;})(),
     warriors:(humanEnemyParts||[]).map(parts=>describeNpcVisual(parts,'warrior')),
     civilians:(humanCivilianParts||[]).map(parts=>describeNpcVisual(parts,'civilian')),
     hostileEntities:(enemies||[]).filter(enemy=>enemy&&enemy.parts&&enemy.alive!==false&&enemy.parts.faction!=='player'&&enemy.faction!=='player'&&!enemy.recruited&&!enemy.surrendered).map(enemy=>describeNpcVisual(enemy.parts,'hostile-warrior'))});
@@ -6789,6 +6789,12 @@ function getFrameMaintenanceTimingSnapshot(){
     lastWingError:gullFlightRenderState.lastWingError||null
    },
    homeWarriors,gulls,hostiles,playerPosition:player.root&&player.root.position?{x:player.root.position.x,y:player.root.position.y,z:player.root.position.z}:null};
+ };
+ // The NPC audit is invoked only by Inspector/CI. A first call can initialise the snapshot
+ // without requiring a previous call to the broader player/gull diagnostic API.
+ window.getGameNpcVisualDiagnostics=()=>{
+  if(typeof window.__ELSN_GET_NPC_VISUAL_DIAGNOSTICS__!=='function')window.getGameVisualActorDiagnostics();
+  return typeof window.__ELSN_GET_NPC_VISUAL_DIAGNOSTICS__==='function'?window.__ELSN_GET_NPC_VISUAL_DIAGNOSTICS__():null;
  };
 """
     if html.count(world_snapshot_marker) != 1:
