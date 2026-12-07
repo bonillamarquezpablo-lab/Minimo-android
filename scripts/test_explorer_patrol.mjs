@@ -229,4 +229,11 @@ assert.match(dashboard, /data-copy/);
 assert.match(dashboard, /Copiar fallo/);
 assert.match(dashboard, /navigator\.clipboard\.writeText/);
 
+assert.ok(patrol.includes('centralSettlement: entry?.centralSettlement === true') &&
+  patrol.includes('safeLandRadius: finite(entry?.safeLandRadius)') &&
+  patrol.includes('candidateGridFactor: finite(entry?.candidateGridFactor)') &&
+  patrol.includes('minSpacingMeters: finite(entry?.minSpacingMeters)') &&
+  patrol.includes('attemptLimit: finite(entry?.attemptLimit)'),
+  'The patrol must retain settlement-aware safe-land radius, unchanged physical spacing and the per-island attempt budget.');
+
 console.log('Level 1 explorer patrol contracts passed.');
