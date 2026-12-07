@@ -906,6 +906,10 @@ def main() -> None:
         fail("La versión móvil debe escalonar GLB, liberar fuentes ya importadas y registrar memoria sin alterar Calidad: " + ", ".join(missing_mobile_memory))
     if "if(elapsedSinceEntry<30000||!frameBudgetReady||!spatialReady||!faunaReady)" in index_html:
         fail("La carga GLB de NPC no puede depender circularmente de FPS, fauna o índice espacial.")
+    if "elapsedSinceEntry<10000" not in index_html or "elapsedSinceEntry<24000" not in index_html or "function scheduleNearbyNpcVisualUpgrades(delayMs=0)" not in index_html:
+        fail("La carga de modelos NPC debe empezar tras una espera acotada y completar los NPC cercanos progresivamente.")
+    if "modelLoading" not in read_text("scripts/game-session-recorder.js") or "wildlifeStartup" not in read_text("scripts/game-session-recorder.js") or "npcVisuals" not in read_text("scripts/game-session-recorder.js"):
+        fail("Los informes deben conservar la evidencia de carga de NPC, fauna y gaviotas.")
     if "const scheduleSpatialIndex=()=>{" not in index_html or "samples.length<30||elapsedSinceEntry<8000" not in index_html or "window.requestIdleCallback(run,{timeout:8000})" not in index_html or "averageFps<50||p95>24" in index_html:
         fail("El índice espacial debe arrancar en una ventana idle acotada y nunca quedar bloqueado por FPS bajos.")
     if "prepareWildlifeSpawnSpecsNearPlayer" not in index_html or "spawn-points-ready" not in index_html or "centerX:initialGullFocus.x" not in index_html or "b.centerX+Math.cos(a)*b.radius" not in index_html:
