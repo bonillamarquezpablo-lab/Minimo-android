@@ -1005,10 +1005,17 @@ async function main() {
         if(!render||Number(render.frameTicks)<=beforeTicks||
           Number(render.registeredBirds)!==5||Number(render.updatedBirds)!==5||
           Number(render.updateErrors)!==0||Number(render.wingUpdateErrors)!==0||after.length!==5)return false;
+        const poseQuaternion=pose=>{
+          const B=window.BABYLON;
+          if(!pose||!B?.Quaternion)return null;
+          if(pose.kind==='q')return new B.Quaternion(Number(pose.x)||0,Number(pose.y)||0,Number(pose.z)||0,Number(pose.w)||1);
+          return B.Quaternion.FromEulerAngles(Number(pose.x)||0,Number(pose.y)||0,Number(pose.z)||0);
+        };
         const poseDelta=(a,b)=>{
-          if(!a||!b||a.kind!==b.kind)return 0;
-          if(a.kind==='q')return Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.z-b.z)+Math.abs(a.w-b.w);
-          return Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.z-b.z);
+          const qa=poseQuaternion(a),qb=poseQuaternion(b);
+          if(!qa||!qb)return 0;
+          const dot=Math.abs(qa.x*qb.x+qa.y*qb.y+qa.z*qb.z+qa.w*qb.w);
+          return 2*Math.acos(Math.max(-1,Math.min(1,dot)));
         };
         return after.every((bird,index)=>{
           const before=birds[index],rootA=before?.actorWorldPosition,rootB=bird?.actorWorldPosition,meshA=before?.renderedMeshPosition,meshB=bird?.renderedMeshPosition;
