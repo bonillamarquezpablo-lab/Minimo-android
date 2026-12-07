@@ -4335,29 +4335,45 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   }
   if(loaded!==wildlifeSpawnSpecs.length)throw new Error('RECURSO OBLIGATORIO: fauna incompleta '+loaded+'/'+wildlifeSpawnSpecs.length+'.');
   recordStartupTask('Fauna GLB · cola completa',wildlifeLoadStarted,performance.now(),'complete',{loaded,requested:wildlifeSpawnSpecs.length});"""
-    wildlife_batch_replacement = """  const kinds=[...new Set(wildlifeSpawnSpecs.map(spec=>spec.kind))];
+    wildlife_batch_replacement = """  const spawnPreparation=prepareWildlifeSpawnSpecsNearPlayer();
+  const trace=window.__ELSN_WILDLIFE_STARTUP_TRACE__||{state:'spawn-points-ready'};
+  trace.state='loading-models';trace.startedAt=new Date().toISOString();
+  trace.species=[];trace.downloadedBytes=0;trace.loaded=0;
+  window.__ELSN_WILDLIFE_STARTUP_TRACE__=trace;
+  if(!wildlifeSpawnSpecs.length)throw new Error('No hay puntos seguros de fauna cerca de la isla activa: '+JSON.stringify(spawnPreparation));
+  const kinds=[...new Set(wildlifeSpawnSpecs.map(spec=>spec.kind))];
   let loaded=0,completedSpecs=0;
   const instantiateKind=async kind=>{
+   const kindTrace={kind,state:'downloading',requested:wildlifeSpawnSpecs.filter(spec=>spec.kind===kind).length};
+   trace.species.push(kindTrace);
    const blob=await downloadWildlifeBlob(kind);
    wildlifeBlobs.set(kind,blob);
    startupWildlifeCompressedBytes+=blob.size;
+   trace.downloadedBytes=startupWildlifeCompressedBytes;
+   kindTrace.state='importing';kindTrace.bytes=blob.size;
    const specs=wildlifeSpawnSpecs.map((spec,sourceIndex)=>({spec,sourceIndex})).filter(item=>item.spec.kind===kind);
    for(const item of specs){
     const spec=item.spec,modelStarted=performance.now(),animal=await instantiateWildlifeAnimal(spec.kind,spec.x,spec.z,spec.size,item.sourceIndex,spec.homeIslandIndex);
     if(!animal)throw new Error('RECURSO OBLIGATORIO: no se pudo montar '+spec.kind+' en la isla '+spec.homeIslandIndex+'.');\n   wildlifeReadinessRecords.push({kind:spec.kind,state:'ready',island:spec.homeIslandIndex,meshes:animal.meshCount,skinnedVertices:animal.skinnedVertexCount,skinningMode:animal.skinningMode||'unknown',skinRoots:animal.skinRoots||[],bones:animal.skeletonBoneCount,textures:animal.textureReadiness.count,textureWaitMs:animal.textureReadiness.waitedMs});
-    ambientFauna.push(animal);loaded++;completedSpecs++;
+    ambientFauna.push(animal);loaded++;completedSpecs++;trace.loaded=loaded;
+    kindTrace.state='ready';kindTrace.meshes=animal.meshCount;kindTrace.skinnedVertices=animal.skinnedVertexCount;kindTrace.bones=animal.skeletonBoneCount;kindTrace.textures=animal.textureReadiness.count;
     recordStartupTask('Fauna GLB '+spec.kind+' #'+item.sourceIndex,modelStarted,performance.now(),'ready',{island:spec.homeIslandIndex});
     if(completedSpecs<wildlifeSpawnSpecs.length)await yieldStartupFrame();
    }
    // All actors for this species now own their scene resources; drop the compressed source Blob.
    wildlifeBlobs.delete(kind);
   };
-  // Keep the entire terrestrial fauna pipeline sequential in Quality and Performance:
-  // one species download, one rig import, one frame yield, then the next species.
-  // Quality retains the same GLB meshes, skeletons, textures, animation clips and shadows.
-  for(const kind of kinds)await instantiateKind(kind);
-  if(loaded!==wildlifeSpawnSpecs.length)throw new Error('RECURSO OBLIGATORIO: fauna incompleta '+loaded+'/'+wildlifeSpawnSpecs.length+'.');
-  recordStartupTask('Fauna GLB · cola completa',wildlifeLoadStarted,performance.now(),'complete',{loaded,requested:wildlifeSpawnSpecs.length,compressedBytes:startupWildlifeCompressedBytes});"""
+  try{
+   // Keep the complete animal pipeline sequential: one species download, one rig import,
+   // one safe spawn, then the next species. This bounds peak compressed-GLB memory on mobile.
+   for(const kind of kinds)await instantiateKind(kind);
+   if(loaded!==wildlifeSpawnSpecs.length)throw new Error('RECURSO OBLIGATORIO: fauna incompleta '+loaded+'/'+wildlifeSpawnSpecs.length+'.');
+   trace.state='ready';trace.finishedAt=new Date().toISOString();trace.loaded=loaded;
+   recordStartupTask('Fauna GLB · cola completa',wildlifeLoadStarted,performance.now(),'complete',{loaded,requested:wildlifeSpawnSpecs.length,compressedBytes:startupWildlifeCompressedBytes,islandIndex:spawnPreparation.islandIndex});
+  }catch(error){
+   trace.state='failed';trace.finishedAt=new Date().toISOString();trace.error=String(error&&error.message||error).slice(0,240);
+   throw error;
+  }"""
     if html.count(wildlife_batch_marker) != 1:
         raise SystemExit("No se encontró la cola única de descarga/importación de fauna.")
     html = html.replace(wildlife_batch_marker, wildlife_batch_replacement, 1)
