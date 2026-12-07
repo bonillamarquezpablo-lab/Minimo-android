@@ -52,8 +52,9 @@ assert.match(html,/file:'Wolf\.glb'/);
 assert.match(html,/file:'Stag\.glb'/);
 assert.match(html,/function updateWildlife\(dt\)/);
 const faunaStart=html.indexOf('const startOptionalFauna=async()=>{');
+const gullLoad=html.indexOf('await loadRiggedCoastalGulls()',faunaStart);
 const faunaLoad=html.indexOf('const loaded=await loadWildlifeModels();',faunaStart);
-assert.ok(faunaStart>=0&&faunaLoad>faunaStart&&html.slice(faunaStart,faunaLoad).includes('prepareWildlifeSpawnSpecsNearPlayer()'), 'The nearby-player spawn planner must be invoked immediately before terrestrial GLB loading.');
+assert.ok(faunaStart>=0&&gullLoad>faunaStart&&faunaLoad>gullLoad&&html.slice(faunaStart,faunaLoad).includes('prepareWildlifeSpawnSpecsNearPlayer()'), 'The five-gull flock must be prioritized before terrestrial GLB imports so slow quadruped imports cannot starve the flock acceptance gate.');
 assert.ok(html.includes('prepareWildlifeSpawnSpecsNearPlayer') && html.includes('spawn-points-ready'), 'Wildlife must be placed near the active player with an explicit placement trace.');
 for(const marker of ['visualIntegrity','playingAnimationGroups','textureReadiness','maxExtentMeters','result.meshes'])assert.ok(worldInspection.includes(marker),'Inspector per-animal capture is missing '+marker);
 assert.ok(worldInspection.includes('function skinnedVertexWorldBounds(mesh)') &&
