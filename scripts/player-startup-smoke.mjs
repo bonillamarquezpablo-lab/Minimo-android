@@ -2078,7 +2078,7 @@ async function main() {
           './assets/vendor/babylon.js',
           './assets/vendor/babylonjs.loaders.min.js',
           './assets/vendor/meshopt_decoder.js',
-          './scripts/game-session-recorder.js?v=0.6.375-session-audit1'
+          `./scripts/game-session-recorder.js?v=${document.querySelector('meta[name="el-sin-nombre-build"]')?.content||'unknown'}-session-audit1`
         ];
         if (assetProbe) requiredRequests.push(assetProbe);
         const requests = await Promise.all(requiredRequests.map(async relativePath => {
