@@ -38,10 +38,12 @@ assert.ok(capture.includes('scene.resetCachedMaterial?.();') && capture.includes
   'Isolated fauna readbacks must invalidate stale Babylon material/GPU caches after camera and visibility overrides.');
 assert.ok(capture.includes('const FAUNA_PAGE_EVALUATE_TIMEOUT_MS = 150000') &&
   capture.includes('const sceneMeshVisibility=(scene.meshes||[]).map(mesh=>({') &&
-  capture.includes('const subjectMeshes=new Set(meshes)') &&
+  capture.includes('const allGullMeshes=new Set(gullActorRoots.flatMap(node=>node.getChildMeshes?.(false)||[]))') &&
+  capture.includes('if(!allGullMeshes.has(entry.mesh))') &&
+  capture.includes('isAnInstance:mesh.isAnInstance===true') && capture.includes('geometryUsers:mesh.geometry?.meshes?.length??null') &&
   capture.includes('entry.mesh.isVisible=false') && capture.includes('entry.mesh.visibility=0') &&
   capture.includes('entry.mesh.isVisible=entry.isVisible') && capture.includes('entry.mesh.visibility=entry.visibility'),
-  'Each fauna view must render only the target animal and restore every original scene-mesh visibility flag afterwards.');
+  'Each fauna view must keep all gull source meshes available, hide non-fauna world meshes, isolate the target with a same-frame hidden-subject raster diff, and restore every original scene-mesh visibility flag afterwards.');
 assert.ok(capture.includes('const capturePinResults=actors.map(root=>') &&
   capture.includes('const failedPins=capturePinResults.filter(item=>!item.pinned)') &&
   capture.includes('const canonicalWorldBounds=isBird?captureControl?.getBounds?.(String(root.name||\'\')):null;') &&
@@ -55,11 +57,12 @@ assert.ok(capture.includes('const capturePinResults=actors.map(root=>') &&
 assert.ok(capture.includes('const radius=Math.max(isBird?2.5:2.8,isBird?width*2.6:width*1.8,isBird?depth*2.6:depth*1.8,isBird?height*2.6:height*2.0);'),
   'Las capturas de gaviotas deben mantener distancia suficiente para evitar que el modelo atraviese el plano cercano de la cámara; no se rebaja la validación raster.');
 assert.ok(capture.includes('const rearBirdView=isBird&&angleDegrees===180;') &&
+  capture.includes('const frontBirdView=isBird&&angleDegrees===0;') &&
   capture.includes('const sideBirdView=isBird&&(angleDegrees===90||angleDegrees===270);') &&
   capture.includes('angleDegrees===90?-.18:.18') &&
   capture.includes('rearBirdView?Math.max(.56,height*.85):Math.max(.35,height*.36)') &&
   capture.includes('rasterFillRatio>=.015'),
-  'La vista trasera de la gaviota debe mejorar su ángulo anatómico sin relajar el umbral de silueta.');
+  'Las cuatro vistas de gaviota usan pequeños ángulos de tres cuartos para evitar siluetas de canto sin relajar el umbral de silueta.');
 const cpuDiagnosticStart=releaseWorkflow.indexOf('- name: Validate GPU-skinned fauna rendering before publication');
 const cpuDiagnosticEnd=releaseWorkflow.indexOf('- name: Preserve GPU skinning fallback diagnostic evidence',cpuDiagnosticStart);
 assert.ok(releaseWorkflow.includes("id: playwright_install"), 'Playwright installation must be identifiable before optional diagnostic captures.');
