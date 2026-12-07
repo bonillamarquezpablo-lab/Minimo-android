@@ -39,7 +39,9 @@ Los eventos programados de GitHub Actions solo se ejecutan desde la rama predete
 
 ## Autonomía y límites de reparación
 
-La primera entrega automatiza recopilación, clasificación, asignación de tareas y publicación de los informes. Las pruebas de los especialistas son ahora una barrera obligatoria del workflow: si el análisis o sus contratos fallan, la ejecución no puede aparecer como correcta. No cambia el código del juego ni despliega reparaciones.
+La rutina publica el informe de cada ejecución y un puntero estable en `inspector-status/latest-agents.json`. El Inspector Center lee ese informe y entrega cada tarea una sola vez a Eira, Sól, Ulf o Týr mediante la memoria y la cola persistente de `npc-agent-runtime.js`. Las tareas automáticas se crean con acción `investigate`; si no hay puente HTTPS autenticado, quedan pendientes en la cola local y se muestran en el panel. Si el puente está conectado, el runtime puede sincronizarlas con el agente externo.
+
+Las pruebas de los especialistas son una barrera obligatoria del workflow: si el análisis o sus contratos fallan, la ejecución no puede aparecer como correcta. Esta conexión automatiza la recepción de evidencias, el diagnóstico y la asignación; no concede permiso para modificar código, fusionar ni desplegar reparaciones sin validación y supervisión.
 
 ## Inspección visual de fauna y personajes
 
