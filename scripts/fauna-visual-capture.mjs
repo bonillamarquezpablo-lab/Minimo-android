@@ -410,7 +410,7 @@ async function main() {
             visible:mesh.isVisible!==false,visibility:number(mesh.visibility??1),
             material:mesh.material?.name||null,localBounds:local,
             worldBounds:lo&&hi?{min:{x:number(lo.x),y:number(lo.y),z:number(lo.z)},max:{x:number(hi.x),y:number(hi.y),z:number(hi.z)},basis:boundsBasis}:null,
-            parentChain:(()=>{const rows=[];let node=mesh;while(node&&rows.length<8){rows.push({name:String(node.name||''),type:node.getClassName?.()||node.constructor?.name||'',parent:String(node.parent?.name||''),position:vec(node.position),scaling:vec(node.scaling)});node=node.parent;}return rows;})()
+            parentChain:(()=>{const rows=[];let node=mesh;while(node&&rows.length<10){let enabled=null;try{enabled=typeof node.isEnabled==='function'?node.isEnabled():node.isVisible!==false;}catch(_){}rows.push({name:String(node.name||''),type:node.getClassName?.()||node.constructor?.name||'',parent:String(node.parent?.name||''),position:vec(node.position),scaling:vec(node.scaling),enabled,visible:node.isVisible!==false,visibility:number(node.visibility??1),layerMask:node.layerMask??null,renderingGroupId:node.renderingGroupId??null});node=node.parent;}return rows;})()
           };
         });
         const isDescendant=node=>ancestorsContain(node,root);
@@ -766,11 +766,11 @@ async function main() {
     saveManifest();
 
     const captureCapabilities=await page.evaluate(()=>({
-      apiReady:!!window.__ELSN_TEST__?.render&&!!window.__ELSN_TEST__?.captureCanvas,
+      apiReady:!!window.__ELSN_TEST__?.render&&!!window.__ELSN_TEST__?.captureCanvas&&!!window.__ELSN_TEST__?.setCamera,
       sceneReady:!!(window.__ELSN_FAUNA_CAPTURE_SCENE__||window.BABYLON?.EngineStore?.LastCreatedScene),
       canvasReady:!!document.getElementById('renderCanvas')
     }));
-    manifest.captureMode=captureCapabilities.apiReady?'game-test-api':'temporary-babylon-camera';
+    manifest.captureMode=captureCapabilities.apiReady?'existing-game-camera-test-mode':'unsupported-game-camera';
     if(!captureCapabilities.sceneReady||!captureCapabilities.canvasReady){
       manifest.verdict='scene-not-created-before-fauna-inspection';
       manifest.warnings.push({code:'fauna-scene-unavailable',capabilities:captureCapabilities});
@@ -921,23 +921,34 @@ async function main() {
               entry.mesh.visibility=0;
             }
           }
-          let readback=null,cameraVerified=false,png=null,bindPosePng=null,imageIntegrity=null,temporaryCamera=null,previousCamera=null,previousActiveCameras=null;
+          let readback=null,cameraVerified=false,png=null,bindPosePng=null,imageIntegrity=null,temporaryCamera=null,previousCamera=null,previousActiveCameras=null,previousCameraState=null;
           try{
             const B=window.BABYLON,canvas=document.getElementById('renderCanvas');
             if(!B?.UniversalCamera||!canvas)throw new Error('No se puede crear una cámara temporal Babylon para una captura visual aislada.');
             previousCamera=scene.activeCamera;
             previousActiveCameras=scene.activeCameras;
-            temporaryCamera=new B.UniversalCamera('FaunaInspectorTemporaryCamera',new B.Vector3(camera.x,camera.y,camera.z),scene);
+            if(!previousCamera||!previousCamera.position||typeof previousCamera.setTarget!=='function')
+              throw new Error('La escena no tiene una cámara de juego compatible con la captura visual.');
+            // Use the very same Babylon camera object used by gameplay. A second UniversalCamera
+            // can have different layer masks, pipelines or camera state and is not proof that the
+            // actor is visible through the game's camera path. Save every mutable camera transform
+            // and restore it in finally; this code only runs in the isolated ?test=1 browser.
+            previousCameraState={
+              position:previousCamera.position.clone(),
+              rotation:previousCamera.rotation?.clone?.()||B.Vector3.Zero(),
+              rotationQuaternion:previousCamera.rotationQuaternion?.clone?.()||null,
+              target:previousCamera.getTarget?.()?.clone?.()||null,
+              layerMask:previousCamera.layerMask,
+              minZ:previousCamera.minZ,maxZ:previousCamera.maxZ,fov:previousCamera.fov
+            };
+            temporaryCamera=previousCamera;
+            temporaryCamera.position.set(camera.x,camera.y,camera.z);
+            temporaryCamera.rotationQuaternion=null;
+            temporaryCamera.rotation.set(0,0,0);
             temporaryCamera.setTarget(new B.Vector3(camera.targetX,camera.targetY,camera.targetZ));
-            if(previousCamera){
-              temporaryCamera.fov=Number(previousCamera.fov)||temporaryCamera.fov;
-              temporaryCamera.minZ=Number(previousCamera.minZ)||temporaryCamera.minZ;
-              temporaryCamera.maxZ=Number(previousCamera.maxZ)||temporaryCamera.maxZ;
-              temporaryCamera.layerMask=Number(previousCamera.layerMask)||temporaryCamera.layerMask;
-            }
+            temporaryCamera.computeWorldMatrix?.(true);
             // Babylon renders activeCameras instead of activeCamera when the array is non-empty.
-            // Clear that list for this isolated capture, otherwise the screenshot can silently
-            // show the player's camera while a readback of the unused temporary camera passes.
+            // Empty the secondary list while retaining the actual gameplay camera object.
             scene.activeCameras=[];
             scene.activeCamera=temporaryCamera;
             renderFrameWaits.push(await waitForRenderFrames(2,900));
@@ -1094,6 +1105,7 @@ async function main() {
                     numBoneInfluencers:mesh.numBoneInfluencers??null,
                     computeBonesUsingShaders:mesh.computeBonesUsingShaders??null,
                     worldMatrix:diagnosticMatrix(worldMatrix),bounds,
+                    parentChain:(()=>{const rows=[];let node=mesh;while(node&&rows.length<12){let enabled=null;try{enabled=typeof node.isEnabled==='function'?node.isEnabled():node.isVisible!==false;}catch(_){}rows.push({name:String(node.name||''),type:node.getClassName?.()||node.constructor?.name||'',enabled,visible:node.isVisible!==false,visibility:number(node.visibility??1),layerMask:node.layerMask??null,renderingGroupId:node.renderingGroupId??null});node=node.parent;}return rows;})(),
                     skeleton:mesh.skeleton?{
                       name:mesh.skeleton.name||null,bones:mesh.skeleton.bones?.length??null
                     }:null,
@@ -1164,10 +1176,21 @@ async function main() {
             }
             if(temporaryCamera){
               scene.activeCamera=previousCamera;
+              if(previousCamera&&previousCameraState){
+                previousCamera.position.copyFrom(previousCameraState.position);
+                previousCamera.layerMask=previousCameraState.layerMask;
+                previousCamera.minZ=previousCameraState.minZ;previousCamera.maxZ=previousCameraState.maxZ;
+                previousCamera.fov=previousCameraState.fov;
+                if(previousCameraState.rotationQuaternion){
+                  previousCamera.rotationQuaternion=previousCameraState.rotationQuaternion.clone();
+                }else{
+                  previousCamera.rotationQuaternion=null;
+                  previousCamera.rotation.copyFrom(previousCameraState.rotation);
+                }
+                previousCamera.computeWorldMatrix?.(true);
+              }
               if(previousActiveCameras!==null&&previousActiveCameras!==undefined)scene.activeCameras=previousActiveCameras;
-              temporaryCamera.dispose();
-              // The next capture renders the restored subject and world. Avoid an
-              // additional full SwiftShader frame solely for cleanup on every one of four views.
+              // Never dispose the gameplay camera; only its saved transform is restored.
             }
           }
           return {camera,readback,cameraVerified,target,position:(()=>{const p=root.getAbsolutePosition?.()||root.position;return p?{x:Number(p.x),y:Number(p.y),z:Number(p.z)}:null;})(),png,imageIntegrity,renderFrameWaits,captureDiagnostics:window.__ELSN_FAUNA_FAILED_CAPTURE__?.animalId===animalId?window.__ELSN_FAUNA_FAILED_CAPTURE__:null,bindPosePng};
@@ -1189,12 +1212,18 @@ async function main() {
           manifest.captures.push({id:animal.id+'-bindpose',file:bindFile,subject:animal.id,kind:animal.kind,angle:'bindpose-no-skinning',camera:view.camera,cameraVerified:view.cameraVerified===true,bytes:bindBuffer.length});
         }
         if(view.imageIntegrity?.valid!==true){
-          manifest.failures.push({code:'fauna-raster-silhouette-invalid',animal:animal.id,angle:angle.id,imageIntegrity:view.imageIntegrity,camera:view.camera,captureDiagnostics:view.captureDiagnostics});
+          manifest.failures.push({code:'fauna-raster-silhouette-invalid',animal:animal.id,angle:angle.id,imageIntegrity:view.imageIntegrity,camera:view.camera,captureDiagnostics:view.captureDiagnostics,diagnosticImage:file});
+          manifest.captures.push({
+            id:animal.id+'-'+angle.id,file,subject:animal.id,kind:animal.kind,angle:angle.id,accepted:false,
+            camera:view.camera,cameraVerified:view.cameraVerified===true,cameraReadback:view.readback,
+            target:view.target,positionAtCapture:view.position,imageIntegrity:view.imageIntegrity,bytes:buffer.length
+          });
           manifest.currentCapture=null;saveManifest();
-          throw new Error('La captura no demuestra la presencia raster visible del animal: '+animal.id+' / '+angle.id+' · '+JSON.stringify(view.imageIntegrity));
+          logProgress('view-capture-rejected',animal.id+'/'+angle.id+'; continuing roster');
+          continue;
         }
         manifest.captures.push({
-          id:animal.id+'-'+angle.id,file,subject:animal.id,kind:animal.kind,angle:angle.id,
+          id:animal.id+'-'+angle.id,file,subject:animal.id,kind:animal.kind,angle:angle.id,accepted:true,
           camera:view.camera,cameraVerified:view.cameraVerified===true,cameraReadback:view.readback,
           target:view.target,positionAtCapture:view.position,imageIntegrity:view.imageIntegrity,bytes:buffer.length
         });
