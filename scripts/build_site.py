@@ -6695,7 +6695,7 @@ function getFrameMaintenanceTimingSnapshot(){
    const real=parts.realHuman,meshes=real&&Array.isArray(real.meshes)?real.meshes:[];
    return {name:String(parts.name||''),rootEnabled:enabled(parts.root),realHuman:!!real,meshCount:meshes.length,visibleMeshCount:meshes.filter(visible).length,bodyEnabled:enabled(real&&real.visualBody),modelRootEnabled:enabled(real&&real.modelRoot)};
   });
-  const wingPose=node=>{if(!node||node.isDisposed?.())return null;const q=node.rotationQuaternion,r=node.rotation;return q?{kind:'q',x:q.x,y:q.y,z:q.z,w:q.w}:{kind:'e',x:r?.x||0,y:r?.y||0,z:r?.z||0};};
+  const wingPose=node=>{if(!node||node.isDisposed?.())return null;try{if(typeof node.getFinalMatrix==='function'){const matrix=node.getFinalMatrix(),values=matrix?.asArray?.()||matrix?.m||null;if(values&&values.length>=16)return {kind:'m',source:'bone-final-matrix',values:Array.from(values).slice(0,16).map(value=>Number(value)||0)};}}catch(_){}const q=node.rotationQuaternion,r=node.rotation;return q?{kind:'q',x:q.x,y:q.y,z:q.z,w:q.w}:{kind:'e',x:r?.x||0,y:r?.y||0,z:r?.z||0};};
   const gulls=(ambientBirds||[]).filter(b=>b&&b.real).map(b=>{
    const flight=b.flightRig&&b.flightRig.animationGroup||b.animation||null,p=b.root&&b.root.position,rig=b.flightRig;
    const vectorPoint=value=>value?{x:Number(value.x)||0,y:Number(value.y)||0,z:Number(value.z)||0}:null;
@@ -6718,12 +6718,50 @@ function getFrameMaintenanceTimingSnapshot(){
     flightHeadingRadians:Number(b.flightHeadingRadians)||0,flightPitchRadians:Number(b.flightPitchRadians)||0,flightBankRadians:Number(b.flightBankRadians)||0,
     actorParentName:b.root?.parent?.name||null,visualParentIsActor:!!(rig?.visualRoot&&rig.visualRoot.parent===b.root),
     meshCount:meshes.length,visibleMeshCount:visibleMeshes.length,
-    flightName:flight&&String(flight.name||''),flightPlaying:!!(flight&&flight.isPlaying),hasFlightRig:!!rig,
+    flightName:flight&&String(flight.name||''),flightPlaying:!!(flight&&flight.isPlaying),flightCurrentFrame:flight&&typeof flight.getCurrentFrame==='function'?Number(flight.getCurrentFrame()):null,hasFlightRig:!!rig,
     leftWingPose:wingPose(rig&&rig.leftWing&&rig.leftWing.node),rightWingPose:wingPose(rig&&rig.rightWing&&rig.rightWing.node),
     leftWingFallback:!!(rig&&rig.leftWing&&gullWingBindPose.get(rig.leftWing.node)?.fallback),
     rightWingFallback:!!(rig&&rig.rightWing&&gullWingBindPose.get(rig.rightWing.node)?.fallback)
    };
   });
+   const npcHierarchy=node=>{const rows=[];let current=node;while(current&&rows.length<12){let isEnabled=null;try{isEnabled=typeof current.isEnabled==='function'?current.isEnabled():current.isVisible!==false;}catch(_){}rows.push({name:String(current.name||current.id||''),className:current.getClassName?.()||current.constructor?.name||'',enabled:isEnabled,visible:current.isVisible!==false,visibility:Number(current.visibility??1),parent:String(current.parent?.name||'')});current=current.parent;}return rows;};
+   const describeNpcVisual=(parts,role)=>{
+    const root=parts&&parts.root,real=parts&&parts.realHuman||null,fallback=parts&&parts.proceduralFallbackBody||null;
+    const body=real?.visualBody||parts?.body||fallback||null;
+    const meshes=real&&Array.isArray(real.meshes)?real.meshes:(body&&typeof body.getChildMeshes==='function'?body.getChildMeshes(false):[]);
+    const fallbackMeshes=fallback&&typeof fallback.getChildMeshes==='function'?fallback.getChildMeshes(false):[];
+    const position=root?.getAbsolutePosition?.()||root?.position||null;
+    const playerPosition=player?.root?.getAbsolutePosition?.()||player?.root?.position||null;
+    const distanceToPlayer=position&&playerPosition?Math.hypot(position.x-playerPosition.x,position.z-playerPosition.z):null;
+    const groups=Array.isArray(real?.groups)?real.groups:[];
+    const meshStates=(meshes||[]).slice(0,48).map(mesh=>{
+     try{mesh.computeWorldMatrix?.(true);}catch(_){}
+     const bounds=mesh?.getBoundingInfo?.()?.boundingBox||null;
+     const activeTextures=mesh?.material&&typeof mesh.material.getActiveTextures==='function'?mesh.material.getActiveTextures():[];
+     return {name:String(mesh?.name||''),enabled:enabled(mesh),visible:mesh?.isVisible!==false,visibility:Number(mesh?.visibility??1),vertices:Number(mesh?.getTotalVertices?.())||0,
+      skinned:!!mesh?.skeleton,bones:mesh?.skeleton?.bones?.length??0,alwaysSelectAsActiveMesh:mesh?.alwaysSelectAsActiveMesh===true,
+      worldPosition:(()=>{const p=mesh?.getAbsolutePosition?.();return p?{x:Number(p.x),y:Number(p.y),z:Number(p.z)}:null;})(),
+      worldBounds:bounds?{min:{x:Number(bounds.minimumWorld.x),y:Number(bounds.minimumWorld.y),z:Number(bounds.minimumWorld.z)},max:{x:Number(bounds.maximumWorld.x),y:Number(bounds.maximumWorld.y),z:Number(bounds.maximumWorld.z)}}:null,
+      material:mesh?.material?.name||null,materialReady:mesh?.material?.isReady?.(mesh)??null,
+      textures:(activeTextures||[]).slice(0,16).map(texture=>({name:String(texture?.name||texture?.url||''),ready:texture?.isReady?.()??null}))};
+    });
+    const visibleMeshCount=meshStates.filter(mesh=>mesh.enabled&&mesh.visible&&mesh.visibility>.01&&mesh.vertices>0).length;
+    const fallbackVisible=!!fallback&&enabled(fallback)&&fallbackMeshes.some(mesh=>visible(mesh)&&Number(mesh.getTotalVertices?.())>0);
+    const realModelVisible=!!real&&enabled(real.visualBody)&&enabled(real.modelRoot)&&visibleMeshCount>0;
+    return {name:String(parts?.name||root?.name||''),role,realHuman:!!real,modelType:real?'glb':(fallbackVisible?'procedural-fallback':'missing'),
+     rootEnabled:enabled(root),bodyEnabled:enabled(body),modelRootEnabled:enabled(real?.modelRoot),visualBodyEnabled:enabled(real?.visualBody),
+     realModelVisible,fallbackVisible,visualPresent:enabled(root)&&(realModelVisible||fallbackVisible),meshCount:meshStates.length,visibleMeshCount,
+     fallbackMeshCount:fallbackMeshes.length,position:position?{x:Number(position.x),y:Number(position.y),z:Number(position.z)}:null,
+     distanceToPlayer:Number.isFinite(distanceToPlayer)?Number(distanceToPlayer.toFixed(2)):null,
+     rootHierarchy:npcHierarchy(root),modelHierarchy:npcHierarchy(real?.modelRoot||body),
+     animationGroups:groups.map(group=>({name:String(group?.name||''),playing:!!group?.isPlaying,currentFrame:typeof group?.getCurrentFrame==='function'?Number(group.getCurrentFrame()):null,targetedAnimations:group?.targetedAnimations?.length??0})),
+     activeAnimation:real?.current?.name||null,walkAnimation:real?.walk?.name||null,walkPlaying:!!real?.walk?.isPlaying,
+     meshStates};
+   };
+   window.getGameNpcVisualDiagnostics=()=>({capturedAt:new Date().toISOString(),playerPosition:(()=>{const p=player?.root?.getAbsolutePosition?.()||player?.root?.position;return p?{x:Number(p.x),y:Number(p.y),z:Number(p.z)}:null;})(),
+    warriors:(humanEnemyParts||[]).map(parts=>describeNpcVisual(parts,'warrior')),
+    civilians:(humanCivilianParts||[]).map(parts=>describeNpcVisual(parts,'civilian')),
+    hostileEntities:(enemies||[]).filter(enemy=>enemy&&enemy.parts&&enemy.alive!==false&&enemy.parts.faction!=='player'&&enemy.faction!=='player'&&!enemy.recruited&&!enemy.surrendered).map(enemy=>describeNpcVisual(enemy.parts,'hostile-warrior'))});
    const hostiles=(enemies||[]).filter(e=>e&&e.parts&&e.alive!==false&&e.parts.faction!=='player'&&e.faction!=='player'&&!e.recruited&&!e.surrendered).map(e=>{const p=e.parts,root=p.root,real=p.realHuman,body=real?.visualBody||p.body,meshes=real?.meshes||(body&&body.getChildMeshes?body.getChildMeshes(false):[]),fallback=p.proceduralFallbackBody,fallbackMeshes=fallback&&fallback.getChildMeshes?fallback.getChildMeshes(false):[],visibleMeshCount=(meshes||[]).filter(visible).length+((fallback&&enabled(fallback))?fallbackMeshes.filter(visible).length:0);return {name:String(p.name||''),position:root&&root.position?{x:root.position.x,y:root.position.y,z:root.position.z}:null,rootEnabled:enabled(root),bodyEnabled:enabled(body)||enabled(fallback),visibleMeshCount,meshCount:(meshes||[]).length+((fallback&&enabled(fallback))?fallbackMeshes.length:0),hasRealHuman:!!real,proceduralFallbackVisible:!!(fallback&&enabled(fallback))};});
   return {playerClub:{equipped:String(equippedWeapon||''),holderExists:!!realWeaponHolder,holderEnabled:enabled(realWeaponHolder),groupEnabled:enabled(realWeaponGroups&&realWeaponGroups.club),meshCount:clubMeshes.length,visibleMeshCount:clubMeshes.filter(visible).length,anchor:String(realWeaponAnchorType||''),calibrated:String(realWeaponAnchorType||'')==='club-local-player-anchor',holderParentIsModelPivot:!!(realWeaponHolder&&realWeaponHolder.parent===realPlayerModelPivot),holderHandDistance:clubHolderHandDistance,holderPosition:clubHolderPosition?{x:clubHolderPosition.x,y:clubHolderPosition.y,z:clubHolderPosition.z}:null,handPosition:clubHandPosition?{x:clubHandPosition.x,y:clubHandPosition.y,z:clubHandPosition.z}:null},
    flightController:{
