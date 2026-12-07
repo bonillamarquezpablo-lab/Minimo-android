@@ -4161,8 +4161,6 @@ function updateWildlife(dt){
 
     # VERSION is the sole release-number authority. The source HTML keeps its
     # baseline marker; every packaged occurrence is promoted from that marker.
-    source_version = game_version
-    game_version = RELEASE_VERSION
     if not re.fullmatch(r"\d+\.\d+\.\d+", game_version):
         raise SystemExit(f"Versión de lanzamiento no válida: {game_version!r}.")
     html = html.replace(source_version, game_version)
