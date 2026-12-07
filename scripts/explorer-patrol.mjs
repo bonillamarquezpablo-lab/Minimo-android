@@ -385,6 +385,17 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
       maxAttempts: finite(entry?.maxAttempts),
       unplaced: finite(entry?.unplaced),
       attemptBudgetExhausted: entry?.attemptBudgetExhausted === true,
+      attemptsExhausted: entry?.attemptsExhausted === true,
+      placementAttempts: finite(entry?.placementAttempts),
+      attemptLimit: finite(entry?.attemptLimit),
+      attemptsUsed: finite(entry?.attemptsUsed),
+      centralSettlement: entry?.centralSettlement === true,
+      safeLandRadius: finite(entry?.safeLandRadius),
+      samplingRadius: finite(entry?.samplingRadius),
+      candidateGridFactor: finite(entry?.candidateGridFactor),
+      candidateGridSide: finite(entry?.candidateGridSide),
+      candidateCellSize: finite(entry?.candidateCellSize),
+      minSpacingMeters: finite(entry?.minSpacingMeters),
       rejectionReasons,
       activeAtCapture: entry?.active === true };
   });
