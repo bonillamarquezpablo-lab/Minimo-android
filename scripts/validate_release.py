@@ -1258,8 +1258,19 @@ def main() -> None:
         fail("La hierba debe usar tres geometrías LOD por distancia sin eliminar posiciones.")
     if "batch.selectLod(batch.x,batch.z,viewFocus.x,viewFocus.z,batch.lod)" not in index_html or "batch.lodVertexData[nextLod].applyToMesh(batch.mesh)" not in index_html:
         fail("Los lotes de hierba deben cambiar de geometría LOD según la distancia a cámara.")
-    if "function isSafeGroundCoverPoint(is,x,z)" not in index_html or "const grassGroundSample=(x,z)=>{" not in index_html or "const safeLandRadius=island.r*.70" not in index_html:
-        fail("La hierba no restringe la generación optimizada a terreno seco y alejado de la costa.")
+    # Quality grass may use a wider safe radius only on islands with a central settlement.
+    # The per-candidate heightfield still enforces the dry-land boundary, minimum elevation
+    # and both base/deformed slope limits; do not regress to a literal .70-only radius check.
+    if (
+        "function isSafeGroundCoverPoint(is,x,z)" not in index_html
+        or "const grassGroundSample=(x,z)=>{" not in index_html
+        or "const hasCentralSettlement=settlements.some(point=>Math.hypot(point[0]-island.x,point[1]-island.z)<=island.r*.15);" not in index_html
+        or "const safeLandRadius=island.r*(hasCentralSettlement?.88:.70);" not in index_html
+        or "const landLimitSq=(island.r*.975)**2;" not in index_html
+        or "groundY<.82||groundY>12.5" not in index_html
+        or "surfaceSlopeX*surfaceSlopeX+surfaceSlopeZ*surfaceSlopeZ>.82*.82" not in index_html
+    ):
+        fail("La hierba debe respetar el disco seguro por isla, la franja seca, la altura y la pendiente; la expansión de asentamientos no puede alcanzar la costa.")
     if "terrainDeformationAt(islandIndex,xP,z)" not in index_html or "surfaceSlopeX" not in index_html:
         fail("El muestreo optimizado de hierba no conserva la pendiente del terreno deformable.")
     if "function updateHearthFlooding(dt)" not in index_html or "updateHearthFlooding(ambientDt)" not in index_html:
