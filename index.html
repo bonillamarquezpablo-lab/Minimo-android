@@ -6349,7 +6349,7 @@ void main(void){
    };
    const yieldMobileFrame=()=>new Promise(resolve=>setTimeout(resolve,isIOSDevice?90:14));
    const downloadGLB=async(url,label)=>{
-    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),60000);
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),120000);
     try{
      const resolvedUrl=new URL(url,document.baseURI);
      const sameOrigin=resolvedUrl.origin===location.origin;
@@ -6360,7 +6360,7 @@ void main(void){
      if(!await isValidGLB(blob))throw new Error(label+': el servidor no entregó un GLB válido.');
      return blob;
     }catch(err){
-     if(err&&err.name==='AbortError')throw new Error(label+': se agotó el tiempo de descarga (45 s).');
+     if(err&&err.name==='AbortError')throw new Error(label+': se agotó el plazo de descarga (120 s).');
      throw err;
     }finally{clearTimeout(timer);}
    };
@@ -6377,7 +6377,7 @@ void main(void){
    };
    const containerFromBlob=async(blob,label)=>{
     const objectUrl=URL.createObjectURL(blob);let container;
-    try{container=await timedGlbStage(label,'importación Babylon',()=>B.SceneLoader.LoadAssetContainerAsync('',objectUrl,scene,null,'.glb'),blob.size);}
+    try{container=await timedGlbStage(label,'importación Babylon',()=>B.SceneLoader.LoadAssetContainerAsync('',objectUrl,scene,null,'.glb'),blob.size,120000);}
     catch(err){throw new Error(label+' descargado, pero Babylon no pudo importarlo: '+(err&&err.message?err.message:String(err)));}
     finally{URL.revokeObjectURL(objectUrl);}
     if(!container||typeof container.instantiateModelsToScene!=='function')throw new Error(label+': Babylon no creó un contenedor GLB válido.');
@@ -6411,7 +6411,12 @@ void main(void){
    // Calidad precarga el GLB civil en paralelo con la descarga y el montaje del caballero.
    // La importación/instanciación sigue respetando el orden de prioridad del roster.
    const civilianWarmupPromise=civilianTotal?(async()=>{
-    let blob=await readCivilianHumanCache(),source=blob?'caché propia de aldeanos':'';
+    let blob=null,source='';
+    // Cache API can be delayed by a busy Service Worker during mobile entry. Bound
+    // the cache lookup so the civilian GLB download can start alongside the knight.
+    try{blob=await Promise.race([readCivilianHumanCache(),new Promise(resolve=>setTimeout(()=>resolve(null),4000))]);}
+    catch(cacheError){console.info('La consulta de caché de aldeanos falló; se usará la descarga validada:',cacheError);}
+    if(blob)source='caché propia de aldeanos';
     if(blob&&!await isValidGLB(blob)){console.warn('Caché de aldeanos inválida; se volverá a descargar.');blob=null;}
     if(!blob){report('Preparando en paralelo el modelo humano de los aldeanos…');const downloaded=await downloadCivilianGLB();blob=downloaded.blob;source='Grab3D · Man Base Mesh rigged · '+downloaded.url;await saveCivilianHumanCache(blob);}
     if(playerHumanBlob&&await sameBlobBytes(blob,playerHumanBlob))throw new Error('Bloqueado: el modelo de aldeanos coincide con el protagonista.');
@@ -10122,20 +10127,13 @@ function createRealWeapon(type='axe'){
    const island=land[islandIndex],baseWant=islandIndex===0?6500:(islandIndex<4?1050:520);
    const performanceDensity=isConstrainedMobile?(isUltraLowEndMobile?.22:(isGalaxyA12NachoPerformance?.18:.26)):(isTouchDevice?.36:.50);
    const qualityGrassDensity=isTouchDevice?(islandIndex===0?8.8:5.8):(islandIndex===0?8.2:5.8);
-   // Center-settlement islands need a wider, still-dry sampling annulus: the 12.6 m settlement keep-out remains unchanged, and every candidate still passes the rendered-height/slope checks below.
-   const hasCentralSettlement=settlements.some(point=>Math.hypot(point[0]-island.x,point[1]-island.z)<=island.r*.15);
-   const safeLandRadius=island.r*(hasCentralSettlement?.88:.70);
+   const safeLandRadius=island.r*.70;
    const centerX=Number.isFinite(focusX)?focusX:island.x,centerZ=Number.isFinite(focusZ)?focusZ:island.z;
    const radius=Math.min(92,safeLandRadius);
    const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));
    const want=isPerformanceMode?0:Math.max(1,Math.round(baseWant*qualityGrassDensity*areaFraction));
    let placed=0,tries=0;
-   const attemptLimit=want*(hasCentralSettlement?16:8);
-   // Center settlements remove a fixed exclusion disk. Increase candidate-grid resolution only on those islands; preserve the physical minimum spacing derived from the original grid.
-   const candidateGridFactor=hasCentralSettlement?2.40:1.60;
-   const gridSide=Math.ceil(Math.sqrt(want*candidateGridFactor)),cellSize=(radius*2)/gridSide;
-   const spacingReferenceCellSize=(radius*2)/Math.ceil(Math.sqrt(want*1.60));
-   const minSpacing=spacingReferenceCellSize*.24,minSpacingSq=minSpacing*minSpacing;
+   const gridSide=Math.ceil(Math.sqrt(want*1.60)),cellSize=(radius*2)/gridSide;
    const occupiedGridCells=new Uint8Array(gridSide*gridSide),placedGridPositions=new Float32Array(gridSide*gridSide*2);let occupiedGridCellCount=0;
    // Muestreo especializado para la isla actual: evita recorrer las 13 islas cinco veces
    // por candidato. Conserva los mismos límites de costa, altura y pendiente del validador.
@@ -10162,22 +10160,21 @@ function createRealWeapon(type='axe'){
     if(!Number.isFinite(surfaceSlopeX)||!Number.isFinite(surfaceSlopeZ)||surfaceSlopeX*surfaceSlopeX+surfaceSlopeZ*surfaceSlopeZ>.82*.82)return null;
     return groundY+terrainDeformationAt(islandIndex,x,z);
    };
-   let placementAttempts=0,rejectedGround=0,rejectedOccupiedCell=0,rejectedSpacing=0,rejectedBlocked=0;
    const tryPlaceGrass=(x,z)=>{
-    placementAttempts++;
-    const sampledGroundY=grassGroundSample(x,z);if(sampledGroundY===null){rejectedGround++;return false;}
+    const sampledGroundY=grassGroundSample(x,z);if(sampledGroundY===null)return false;
     const gridCol=Math.max(0,Math.min(gridSide-1,Math.floor((x-(centerX-radius))/cellSize)));
     const gridRow=Math.max(0,Math.min(gridSide-1,Math.floor((z-(centerZ-radius))/cellSize)));
     const gridCell=gridRow*gridSide+gridCol;
-    if(occupiedGridCells[gridCell]){rejectedOccupiedCell++;return false;}
+    if(occupiedGridCells[gridCell])return false;
+    const minSpacing=cellSize*.24,minSpacingSq=minSpacing*minSpacing;
     for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
      const nx=gridCol+dx,nz=gridRow+dz;if(nx<0||nz<0||nx>=gridSide||nz>=gridSide)continue;
      const neighbourCell=nz*gridSide+nx;if(!occupiedGridCells[neighbourCell])continue;
-     const neighbourOffset=neighbourCell*2,sx=x-placedGridPositions[neighbourOffset],sz=z-placedGridPositions[neighbourOffset+1];if(sx*sx+sz*sz<minSpacingSq){rejectedSpacing++;return false;}
+     const neighbourOffset=neighbourCell*2,sx=x-placedGridPositions[neighbourOffset],sz=z-placedGridPositions[neighbourOffset+1];if(sx*sx+sz*sz<minSpacingSq)return false;
     }
     // La pendiente ya se validó con el mismo heightfield; el filtro espacial
     // posterior conserva caminos, asentamientos y colisiones sin repetir muestreos.
-    if(grassPlacementBlocked(x,z)){rejectedBlocked++;return false;}
+    if(grassPlacementBlocked(x,z))return false;
     const scaleX=rand(.94,1.18),scaleY=isPerformanceMode?rand(.78,.92):rand(.90,1.02),scaleZ=rand(.94,1.18);
     const rotation=B.Quaternion.RotationYawPitchRoll(rand(0,Math.PI*2),0,0);
     const groundY=sampledGroundY+.006;
@@ -10230,7 +10227,7 @@ function createRealWeapon(type='axe'){
     }
    }
    // Completa solamente las celdas que hayan caído sobre árboles, roca, pendiente o asentamientos.
-   while(placed<want&&tries<attemptLimit){
+   while(placed<want&&tries<want*8){
     tries++;
     if((tries&7)===0&&performance.now()-grassStartupSliceStartedAt>=grassBuildSliceBudgetMs)await yieldGrassStartupIfNeeded(islandIndex,placed,want);
     const angle=Math.random()*Math.PI*2,rad=Math.sqrt(Math.random())*radius;
@@ -10238,7 +10235,7 @@ function createRealWeapon(type='axe'){
    }
    await yieldGrassStartupIfNeeded(islandIndex,placed,want);
    const totalGridCells=Math.max(1,Math.round(Math.PI*.25*gridSide*gridSide));
-   buildGrassIslandStats.push({islandIndex,name:island.name||('ISLA '+(islandIndex+1)),target:want,placed,fillPct:Number((placed/Math.max(1,want)*100).toFixed(2)),occupiedCells:occupiedGridCellCount,totalGridCells,gridPct:Number(Math.min(100,occupiedGridCellCount/totalGridCells*100).toFixed(2)),safeLandRadius:Number(safeLandRadius.toFixed(2)),samplingRadius:Number(radius.toFixed(2)),centralSettlement:hasCentralSettlement,candidateGridFactor,candidateGridSide:gridSide,candidateCellSize:Number(cellSize.toFixed(3)),minSpacingMeters:Number(minSpacing.toFixed(3)),placementAttempts,attemptsUsed:tries,rejectedGround,rejectedOccupiedCell,rejectedSpacing,rejectedBlocked,attemptLimit,attemptsExhausted:tries>=attemptLimit&&placed<want});
+   buildGrassIslandStats.push({islandIndex,name:island.name||('ISLA '+(islandIndex+1)),target:want,placed,fillPct:Math.round(placed/Math.max(1,want)*100),occupiedCells:occupiedGridCellCount,totalGridCells,gridPct:Math.min(100,Math.round(occupiedGridCellCount/totalGridCells*100))});
   }
   let grassUploadBatch=0,grassUploadSliceStartedAt=performance.now();
   for(const batch of grassBatches.values()){
@@ -10266,10 +10263,10 @@ function createRealWeapon(type='axe'){
   console.info('Visible Nordic ground cover created',{clumps:count,leavesPerClump:grassDebugLeavesPerClump,instancesPerIsland:buildGrassIslandStats,spatialBatches:grassBatchCount,chunkSize});
   return completedGrassBuild;
  }
- async function streamActiveIslandGrass(index,focusX,focusZ,force=false){
+ async function streamActiveIslandGrass(index,focusX,focusZ){
   if(isPerformanceMode)return;
   const sameIsland=index===grassStreamActiveIslandIndex;
-  if(sameIsland){if(!force){grassSameIslandSkipCount++;return;}}
+  if(sameIsland){grassSameIslandSkipCount++;return;}
   const validIsland=Number.isInteger(index)&&index>=0&&index<land.length;
   if(!validIsland){
    const retiredGrassBatches=qualityGrassLodBatches.splice(0,qualityGrassLodBatches.length);
@@ -13928,8 +13925,11 @@ function update(dt){
  // fotogramas del selector y en un periodo ocioso; los modelos, rigs, animaciones
  // y gaviotas se conservan íntegros y siguen usando sus validaciones actuales.
  if(!coastalReferenceMode){
+  const optionalFaunaState={state:'queued-after-entry',requested:wildlifeSpawnSpecs.length,loaded:0,loadedGulls:0,failures:[],startedAt:null,finishedAt:null};
+  window.__ELSN_OPTIONAL_FAUNA__=optionalFaunaState;
   const startOptionalFauna=async()=>{
    const faunaStartedAt=performance.now(),failures=[];
+   optionalFaunaState.state='loading-after-entry';optionalFaunaState.startedAt=new Date().toISOString();
    if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.fauna='loading-after-entry';
    // One importer at a time: finish the complete terrestrial roster and release its
    // compressed GLBs before opening the five-gull container, especially on mobile.
@@ -13938,8 +13938,9 @@ function update(dt){
     try{await loadRiggedCoastalGulls();}catch(error){failures.push({name:'Gaviotas 3D',message:String(error&&error.message||error)});}
    }
    const state=failures.length?'optional-failed':'ready-after-entry';
+   optionalFaunaState.state=state;optionalFaunaState.loaded=ambientFauna.length;optionalFaunaState.loadedGulls=ambientBirds.filter(b=>b.real).length;optionalFaunaState.failures=failures;optionalFaunaState.finishedAt=new Date().toISOString();
    if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.fauna=state;
-   recordStartupTask('Fauna ambiental diferida',faunaStartedAt,performance.now(),state,{loaded:ambientFauna.length,gulls:ambientBirds.filter(b=>b.real).length,failures});
+   recordStartupTask('Fauna ambiental diferida',faunaStartedAt,performance.now(),state,{loaded:ambientFauna.length,requested:wildlifeSpawnSpecs.length,gulls:ambientBirds.filter(b=>b.real).length,failures});
    if(failures.length)console.warn('La fauna ambiental diferida terminó con recursos de reserva:',failures);
   };
   let optionalFaunaStarted=false;
@@ -13949,7 +13950,7 @@ function update(dt){
    const elapsedSinceEntry=performance.now()-Number(startupTimeline.gameStartedAt||performance.now());
    // La fauna no compite con el primer tramo de entrada: tras 30 s se inicia en idle,
    // con timeout acotado y carga secuencial. Un FPS bajo nunca puede dejarla pendiente para siempre.
-   if(elapsedSinceEntry<30000){
+   if(elapsedSinceEntry<3000){
     setTimeout(scheduleOptionalFauna,1500);return;
    }
    const start=()=>{
@@ -13958,7 +13959,7 @@ function update(dt){
     optionalFaunaStarted=true;
     startOptionalFauna();
    };
-   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(start,{timeout:5000});
+   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(start,{timeout:1500});
    else setTimeout(start,1200);
   };
   let optionalFaunaScheduleDispatched=false,optionalFaunaScheduleFallback=0;
@@ -14399,43 +14400,16 @@ function update(dt){
     if(isPerformanceMode)return {supported:false,reason:'El perfil Rendimiento no genera hierba 3D.',islands:[]};
     const startedAt=performance.now(),previousLock=window.__ELSN_GRASS_TEST_STREAM_LOCK__===true;
     const previousIslandIndex=grassStreamActiveIslandIndex;
-    const initialIslandStats=grassDebugIslandStats.map(item=>({...item}));
     window.__ELSN_GRASS_TEST_STREAM_LOCK__=true;
     const islands=[];
     try{
      if(grassStreamPromise)await grassStreamPromise;
      for(let islandIndex=0;islandIndex<land.length;islandIndex++){
       const island=land[islandIndex];
-      await streamActiveIslandGrass(islandIndex,island.x,island.z,true);
+      if(islandIndex!==grassStreamActiveIslandIndex)await streamActiveIslandGrass(islandIndex,island.x,island.z);
       const stat=grassDebugIslandStats.find(item=>Number(item.islandIndex)===islandIndex)||null;
-      const initial=initialIslandStats.find(item=>Number(item.islandIndex)===islandIndex)||null;
       const batches=qualityGrassLodBatches.filter(batch=>batch.islandIndex===islandIndex).length;
-      const target=Number.isFinite(stat?.target)?stat.target:null;
-      const instances=Number.isFinite(stat?.placed)?stat.placed:null;
-      const fillPct=Number.isFinite(stat?.fillPct)?stat.fillPct:(target>0&&instances!==null?Number((instances/target*100).toFixed(2)):null);
-      islands.push({islandIndex,name:island.name||('ISLA '+(islandIndex+1)),target,instances,fillPct,
-       deficitInstances:target!==null&&instances!==null?Math.max(0,target-instances):null,
-       initialInstances:Number.isFinite(initial?.placed)?initial.placed:null,
-       initialFillPct:Number.isFinite(initial?.fillPct)?initial.fillPct:null,
-       placementAttempts:Number.isFinite(stat?.placementAttempts)?stat.placementAttempts:null,
-       rejectedGround:Number.isFinite(stat?.rejectedGround)?stat.rejectedGround:null,
-       rejectedOccupiedCell:Number.isFinite(stat?.rejectedOccupiedCell)?stat.rejectedOccupiedCell:null,
-       rejectedSpacing:Number.isFinite(stat?.rejectedSpacing)?stat.rejectedSpacing:null,
-       rejectedBlocked:Number.isFinite(stat?.rejectedBlocked)?stat.rejectedBlocked:null,
-       occupiedCells:Number.isFinite(stat?.occupiedCells)?stat.occupiedCells:null,
-       totalGridCells:Number.isFinite(stat?.totalGridCells)?stat.totalGridCells:null,
-       occupiedGridPct:Number.isFinite(stat?.gridPct)?stat.gridPct:null,
-       safeLandRadius:Number.isFinite(stat?.safeLandRadius)?stat.safeLandRadius:null,
-       samplingRadius:Number.isFinite(stat?.samplingRadius)?stat.samplingRadius:null,
-       centralSettlement:stat?.centralSettlement===true,
-       candidateGridFactor:Number.isFinite(stat?.candidateGridFactor)?stat.candidateGridFactor:null,
-       candidateGridSide:Number.isFinite(stat?.candidateGridSide)?stat.candidateGridSide:null,
-       candidateCellSize:Number.isFinite(stat?.candidateCellSize)?stat.candidateCellSize:null,
-       minSpacingMeters:Number.isFinite(stat?.minSpacingMeters)?stat.minSpacingMeters:null,
-       attemptsUsed:Number.isFinite(stat?.attemptsUsed)?stat.attemptsUsed:null,
-       attemptLimit:Number.isFinite(stat?.attemptLimit)?stat.attemptLimit:null,
-       attemptsExhausted:stat?.attemptsExhausted===true,
-       batches,active:grassStreamActiveIslandIndex===islandIndex});
+      islands.push({islandIndex,name:island.name||('ISLA '+(islandIndex+1)),target:stat?.target??null,instances:stat?.placed??null,batches,active:grassStreamActiveIslandIndex===islandIndex});
      }
      return {supported:true,mode:'sequential-one-island-resident',islandCount:islands.length,streamedIslands:islands.filter(item=>Number(item.instances)>0&&item.batches>0).length,islands,restoreIslandIndex:previousIslandIndex,elapsedMs:Number((performance.now()-startedAt).toFixed(1))};
     }finally{
@@ -14730,8 +14704,6 @@ function update(dt){
     grassByIsland:land.map((island,index)=>{
      const stat=grassDebugIslandStats.find(item=>Number(item.islandIndex)===index)||null;
      return {islandIndex:index,name:island.name,instances:stat?stat.placed:null,target:stat?stat.target:null,
-      fillPct:stat?stat.fillPct:null,occupiedCells:stat?stat.occupiedCells:null,totalGridCells:stat?stat.totalGridCells:null,gridPct:stat?stat.gridPct:null,
-      placementAttempts:stat?stat.placementAttempts:null,rejectedGround:stat?stat.rejectedGround:null,rejectedOccupiedCell:stat?stat.rejectedOccupiedCell:null,rejectedSpacing:stat?stat.rejectedSpacing:null,rejectedBlocked:stat?stat.rejectedBlocked:null,attemptsExhausted:stat?stat.attemptsExhausted:null,
       batches:qualityGrassLodBatches.filter(batch=>batch.islandIndex===index).length};
     }),
     startup:window.__elSinNombreStartupSmoke.result,playerModelReady:!!player.modelReady,
