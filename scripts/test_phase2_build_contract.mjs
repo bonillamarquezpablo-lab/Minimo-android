@@ -88,6 +88,8 @@ assert.ok(smoke.includes("{timeout:60000,polling:250}") &&
   'The gull acceptance must allow slow software-rendered CI cadence, require real rendered-mesh motion above 1 m, and preserve detailed actor/mesh diagnostics on timeout.');
 assert.ok(smoke.includes('npcVisualDiagnostics=await page.evaluate') && smoke.includes('getGameNpcVisualDiagnostics') &&
   smoke.includes('warrior-game-camera-live.png') && smoke.includes('invisibleWarriors') &&
+  smoke.includes('unrenderableWarriors') && smoke.includes('unrenderableCivilians') && smoke.includes('unrenderableHostileWarriors') &&
+  smoke.includes('allWarriorsRenderizable:unrenderableWarriors.length===0') &&
   smoke.includes("a.kind==='m'"),
   'The startup acceptance must preserve an in-game camera capture, audit nearby warrior/civilian bodies and compare actual animated bone matrices.');
 console.log('Phase 2 world inspection build and offline contracts: OK');
