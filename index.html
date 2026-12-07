@@ -6457,9 +6457,9 @@ void main(void){
     if(!knightContainer||!parts)return;
     const isHomeGuard=/^VillageGuard0_/.test(String(parts.name||''));
     if(parts.realHuman&&parts.realHuman.role==='knight'){loadedWarriors++;if(isHomeGuard)loadedHomeGuards++;return;}
+    const modelIndex=Math.max(0,warriorPartsToLoad.indexOf(parts)),mountStartedAt=performance.now();
     let inst=null;
     try{
-     const modelIndex=Math.max(0,warriorPartsToLoad.indexOf(parts)),mountStartedAt=performance.now();
      inst=knightContainer.instantiateModelsToScene(name=>name+'_ArmoredKnight_'+modelIndex,false);
      attachEnemyHumanModel(parts,inst,modelIndex,'knight');
      recordGlbTiming('Caballero '+(parts.name||modelIndex),'instanciación y montaje',performance.now()-mountStartedAt,enemyHumanSourceBytes,true);
