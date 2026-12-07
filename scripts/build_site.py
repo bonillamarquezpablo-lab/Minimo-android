@@ -3276,32 +3276,38 @@ function updateWildlife(dt){
  window.__ELSN_STARTUP_RESOURCE_GATE__={ready:startupResourceFailures.length===0,checkedAt:new Date().toISOString(),resources:startupResourceSnapshot,failures:startupResourceFailures,coastalReferenceMode:!!coastalReferenceMode,startupTimeline:getStartupTimelineSnapshot()};
  if(startupResourceFailures.length)throw new Error('RECURSO OBLIGATORIO: barrera inicial de recursos · '+startupResourceFailures.join(' · '));
  recordStartupTask('Barrera inicial de recursos',performance.now(),performance.now(),'ready',startupResourceSnapshot);
- // El octree dinámico se construye cuando el jugador ya está jugando y hay margen real de fotogramas.
+ // El índice espacial no puede depender de que el juego ya vaya rápido:
+ // precisamente ayuda a reducir el coste de selección de escena en dispositivos lentos.
+ // Su clasificación se divide en fragmentos y el navegador recibe un plazo máximo
+ // para iniciarla incluso cuando no hay ventanas ociosas largas.
  window.__ELSN_SPATIAL_INDEX_BACKGROUND__=window.__ELSN_SPATIAL_INDEX_BACKGROUND__||{state:spatialResult.ready?'ready':'queued-after-entry',startedAt:null,finishedAt:null,error:null};
  const scheduleSpatialIndex=()=>{
   const state=window.__ELSN_SPATIAL_INDEX_BACKGROUND__;
   if(!state||state.state!=='queued-after-entry')return;
-  if(!gameStarted||document.hidden){setTimeout(scheduleSpatialIndex,2500);return;}
+  if(!gameStarted||document.hidden){setTimeout(scheduleSpatialIndex,1800);return;}
   const samples=Array.from(fpsFrameSamples.subarray(0,fpsFrameSampleCount)).filter(value=>Number.isFinite(value)&&value>0);
-  const averageFps=samples.length?samples.length*1000/samples.reduce((sum,value)=>sum+value,0):0;
+  const averageFps=samples.length?samples.length*1000/samples.reduce((sum,value)=>sum+value,0):null;
   const sorted=samples.slice().sort((a,b)=>a-b);
-  const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*.95))]:Infinity;
-  const diagnosticOverride=new URLSearchParams(location.search).get('playertest')==='1';
-  if(!diagnosticOverride&&(samples.length<30||averageFps<50||p95>24)){state.lastDeferredAt=new Date().toISOString();setTimeout(scheduleSpatialIndex,3000);return;}
-  const run=async()=>{
-   if(state.state!=='queued-after-entry'||!gameStarted||document.hidden){setTimeout(scheduleSpatialIndex,2000);return;}
+  const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*.95))]:null;
+  const elapsedSinceEntry=performance.now()-Number(startupTimeline.gameStartedAt||performance.now());
+  state.readiness={sampleCount:samples.length,averageFps:averageFps===null?null:Number(averageFps.toFixed(1)),p95Ms:p95===null?null:Number(p95.toFixed(2)),elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),policy:'minimum-samples-plus-idle-timeout; never gated by achieved FPS'};
+  if(samples.length<30||elapsedSinceEntry<8000){state.lastDeferredAt=new Date().toISOString();setTimeout(scheduleSpatialIndex,1200);return;}
+  const run=async deadline=>{
+   if(state.state!=='queued-after-entry')return;
+   if(!gameStarted||document.hidden){setTimeout(scheduleSpatialIndex,1800);return;}
+   if(deadline&&!deadline.didTimeout&&typeof deadline.timeRemaining==='function'&&deadline.timeRemaining()<4){setTimeout(scheduleSpatialIndex,900);return;}
    state.state='building';state.startedAt=new Date().toISOString();
    try{
     const built=await buildSpatialSelectionOctree();
     if(!built||!spatialSelectionStats.enabled||spatialOctreeExclusionComplete!==true||spatialSelectionStats.dynamicOctreeExclusionComplete!==true||!spatialSelectionStats.dynamicFilterEnabled)throw new Error('El octree no superó la validación dinámica.');
     state.state='ready';state.finishedAt=new Date().toISOString();
     state.metrics={meshCount:scene.meshes.length,dynamicMeshCount:spatialSelectionStats.dynamicMeshCount,staticIndexedMeshCount:spatialSelectionStats.staticIndexedMeshCount,buildMs:spatialSelectionStats.buildMs};
-   }catch(error){state.state='failed';state.error=String(error&&error.message||error);console.warn('El índice espacial se aplazó sin bloquear la partida:',error);}
+   }catch(error){state.state='failed';state.error=String(error&&error.message||error);state.finishedAt=new Date().toISOString();console.warn('El índice espacial no se pudo activar:',error);}
   };
-  if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(run,{timeout:15000});
-  else setTimeout(run,1500);
+  if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(run,{timeout:8000});
+  else setTimeout(()=>run({didTimeout:true,timeRemaining:()=>0}),900);
  };
- setTimeout(scheduleSpatialIndex,2000);
+ setTimeout(scheduleSpatialIndex,700);
 """
     if "id:'initial-coast'" not in startup_gate_code or "id:'initial-view'" not in startup_gate_code or "coastalLoadMode:'lazy-per-island'" not in startup_gate_code:
         raise SystemExit("La barrera inicial debe comprobar la costa/vista activa y dejar las demás costas bajo demanda.")
@@ -3425,14 +3431,13 @@ function updateWildlife(dt){
    const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*.95))]:Infinity;
    const spatial=window.__ELSN_SPATIAL_INDEX_BACKGROUND__||null;
    const spatialState=spatial&&spatial.state||'unavailable';
-   const faunaState=window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'queued-after-entry';
    const spatialReady=['ready','failed','already-ready'].includes(spatialState);
-   const faunaReady=['ready-after-entry','optional-failed'].includes(faunaState);
-   const frameBudgetReady=samples.length>=30&&averageFps>=52&&p95<=24;
-   if(elapsedSinceEntry<30000||(!faunaReady&&elapsedSinceEntry<55000)){
+   // NPC GLB inicial limitado a un guardián y un aldeano en táctil; no esperamos
+   // a que la fauna termine ni a que el FPS alcance un umbral que ahora mismo no cumple.
+   if(elapsedSinceEntry<10000||(!spatialReady&&elapsedSinceEntry<24000)){
     state.lastDeferredAt=new Date().toISOString();
-    state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,faunaState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),policy:'30s grace; serialize behind fauna until 55s maximum; no FPS or spatial-index dependency'};
-    setTimeout(poll,3000);
+    state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),policy:'10s grace; wait for spatial index or 24s maximum; no FPS or fauna dependency'};
+    setTimeout(poll,1600);
     return;
    }
    const run=()=>{
@@ -3458,7 +3463,8 @@ function updateWildlife(dt){
      roster.deferred=false;roster.state='ready-after-entry';
      state.state='ready-after-entry';state.finishedAt=new Date().toISOString();
      if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='ready-after-entry';
-     recordStartupTask('Mejora GLB de guardianes y aldeanos',npcLoadStarted,performance.now(),'ready-after-entry',roster);
+     recordStartupTask('Mejora GLB inicial de NPC cercanos',npcLoadStarted,performance.now(),'ready-after-entry',roster);
+     if(typeof scheduleNearbyNpcVisualUpgrades==='function')scheduleNearbyNpcVisualUpgrades();
     }).catch(error=>{
      const message=String(error&&error.message||error);
      const roster=window.__elSinNombreStartupNpcRoster||{};
