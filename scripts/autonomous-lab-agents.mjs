@@ -144,9 +144,54 @@ export function analyzeEvidence(evidence = {}) {
     visualFindings.push({ metric: 'coastalCaptures', value: coastalCaptureCount, unit: 'captures' });
   }
   if (contactSheet) visualFindings.push({ metric: 'sceneContactSheet', value: 'available', unit: 'artifact' });
+  if (fauna) {
+    visualFindings.push({ metric: 'faunaVerdict', value: fauna.verdict || 'unknown', unit: 'verdict' });
+    if (faunaCaptureCount !== null) visualFindings.push({ metric: 'faunaRasterCaptures', value: faunaCaptureCount, unit: 'captures' });
+    visualFindings.push({ metric: 'faunaActors', value: countArray(fauna.animalCount) ?? countArray(fauna.animals) ?? 0, unit: 'actors' });
+    for (const failure of faunaFailures.slice(0, 20)) {
+      visualFindings.push({
+        status: 'confirmed-raster-failure',
+        severity: 'critical',
+        actor: failure.animal || failure.actor || null,
+        view: failure.angle || failure.view || null,
+        message: 'La captura no demuestra píxeles visibles del personaje: ' +
+          String(failure.animal || failure.actor || 'actor desconocido') + ' / ' +
+          String(failure.angle || failure.view || 'vista desconocida'),
+        evidence: failure.imageIntegrity || failure.code || null
+      });
+    }
+  }
+  if (homeWarriors.length) {
+    visualFindings.push({ metric: 'homeWarriorsChecked', value: homeWarriors.length, unit: 'warriors' });
+    if (invisibleWarriors.length) visualFindings.push({
+      status: 'confirmed-gameplay-visibility-failure',
+      severity: 'critical',
+      metric: 'invisibleHomeWarriors',
+      value: invisibleWarriors.map(actor => actor.name),
+      message: 'Hay guerreros del asentamiento sin cuerpo humano 3D completamente visible.'
+    });
+  }
+  if (hostiles.length) {
+    visualFindings.push({ metric: 'hostilesChecked', value: hostiles.length, unit: 'hostiles' });
+    if (invisibleHostiles.length) visualFindings.push({
+      status: 'confirmed-gameplay-visibility-failure',
+      severity: 'critical',
+      metric: 'invisibleHostiles',
+      value: invisibleHostiles.map(actor => actor.name),
+      message: 'Hay enemigos activos sin una malla corporal 3D visible.'
+    });
+  }
+  if (clubAnchorInvalid) visualFindings.push({
+    status: 'confirmed-character-attachment-failure',
+    severity: 'warning',
+    metric: 'playerClubAnchor',
+    value: playerClub.holderHandDistance ?? null,
+    unit: 'meters',
+    message: 'El arma del jugador no conserva el anclaje validado a la mano.'
+  });
   visualFindings.push({
     status: 'visual-judgement-pending',
-    message: 'No visual defect is confirmed from file counts or pixel differences alone. Synchronized captures remain available for human review; automated geometry checks use Babylon.js runtime evidence.'
+    message: 'Las capturas y diagnósticos de escena se revisan por actor; un rig válido o una prueba verde no sustituyen la evidencia raster de la partida.'
   });
   agents.push({
     id: 'npc-visual-quality',
