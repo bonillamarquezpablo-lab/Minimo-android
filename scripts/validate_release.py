@@ -912,7 +912,7 @@ def main() -> None:
         fail("Los informes deben conservar la evidencia de carga de NPC, fauna y gaviotas.")
     if "const scheduleSpatialIndex=()=>{" not in index_html or "samples.length<30||elapsedSinceEntry<8000" not in index_html or "window.requestIdleCallback(run,{timeout:8000})" not in index_html or "averageFps<50||p95>24" in index_html:
         fail("El índice espacial debe arrancar en una ventana idle acotada y nunca quedar bloqueado por FPS bajos.")
-    if "prepareWildlifeSpawnSpecsNearPlayer" not in index_html or "spawn-points-ready" not in index_html or "centerX:initialGullFocus.x" not in index_html or "b.centerX+Math.cos(a)*b.radius" not in index_html:
+    if "prepareWildlifeSpawnSpecsNearPlayer" not in index_html or "spawn-points-ready" not in index_html or "flightCenterX:initialGullFocus.x,flightCenterZ:initialGullFocus.z" not in index_html or "const targetCenterX=Number.isFinite(gullFocus?.x)?gullFocus.x:0" not in index_html or "b.flightCenterX=homeCenterX;b.flightCenterZ=homeCenterZ;" not in index_html:
         fail("La fauna y las gaviotas deben aparecer cerca de la isla activa y conservar una traza de colocación.")
     if "requestedCenterX=Number.isFinite(focusX)?focusX:island.x" not in index_html or "maximumCenterOffset=Math.max(0,safeLandRadius-radius-1.0)" not in index_html or "grassDistribution:grassDebugIslandStats.map" not in index_html:
         fail("El parche de hierba debe quedar dentro del disco seguro y exponer su objetivo frente a la colocación real.")
