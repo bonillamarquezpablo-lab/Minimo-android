@@ -25,7 +25,14 @@
       "sin-incidencia-observada": "Sin incidencia observada",
       "evidencia-recogida": "Evidencias recogidas",
       "pendiente-recorrido-fisico": "Pendiente de recorrido físico",
-      "pendiente-capturas-visuales": "Pendiente de capturas visuales"
+      "pendiente-capturas-visuales": "Pendiente de capturas visuales",
+      "evidence-found": "Evidencias encontradas",
+      "issues-found": "Incidencias encontradas",
+      "incomplete-evidence": "Evidencia incompleta",
+      "passed-or-skipped": "Pruebas completadas u omitidas",
+      "no-run-data": "Sin datos de ejecución",
+      "evidence-collected-review-pending": "Evidencias recogidas · revisión pendiente",
+      "insufficient-data": "Faltan evidencias"
     };
     return labels[status] || status || "Sin estado";
   }
@@ -186,14 +193,30 @@
   function renderSpecialists() {
     const host = $("npcAgentsSpecialists");
     host.replaceChildren();
+    const ownerByRole = {
+      performance: "npc-performance",
+      "water-coast": "npc-visual-quality",
+      "terrain-structures": "npc-world-geometry",
+      "materials-lighting": "npc-validation"
+    };
     for (const specialist of analysis.specialists) {
       const article = make("article", "chart-card");
       const heading = make("div", "chart-card-head");
       const title = make("h3", "", specialist.name + " · " + (Core.SPECIALISTS.find(item => item.name === specialist.name)?.roleName || specialist.roleId));
-      const status = make("span", "step-label", label(specialist.status));
+      const owner = ownerByRole[specialist.roleId];
+      const labAgent = specialistReport?.agents?.find(item => item.id === owner) || null;
+      const assignedTasks = (specialistReport?.tasks || []).filter(task => task.owner === owner);
+      const status = make("span", "step-label", label(labAgent?.status || specialist.status));
       heading.append(title, status);
-      const summary = make("p", "live-diagnostic-note", specialist.summary);
-      const evidence = make("pre", "npc-agent-evidence", JSON.stringify(specialist.evidence, null, 2));
+      const summaryText = labAgent
+        ? "Inspección automática: " + labAgent.findings.length + " observaciones · " + assignedTasks.length + " tareas asignadas. " +
+          labAgent.findings.slice(0, 3).map(item => text(item.message || item.metric || item.phase || "Observación")).join(" · ")
+        : specialist.summary;
+      const summary = make("p", "live-diagnostic-note", summaryText);
+      const evidenceData = labAgent
+        ? { scope: labAgent.scope, findings: labAgent.findings, assignedTasks }
+        : specialist.evidence;
+      const evidence = make("pre", "npc-agent-evidence", JSON.stringify(evidenceData, null, 2));
       article.append(heading, summary, evidence);
       host.appendChild(article);
     }
