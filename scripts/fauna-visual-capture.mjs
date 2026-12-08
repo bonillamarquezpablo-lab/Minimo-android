@@ -236,6 +236,68 @@ async function main() {
       }
     }
     setStage('measuring-live-fauna-rigs-and-bounds');
+    // First prove normal gameplay AI can make every terrestrial animal roam.
+    // This observation deliberately happens before the test-only setWalking corridor is enabled.
+    const autonomousMotionBaseline=await evaluateWithTimeout(page,()=>{
+      const B=window.BABYLON||null,scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||B?.EngineStore?.LastCreatedScene||null;
+      if(!scene)throw new Error('No existe una escena activa para observar el deambular natural.');
+      const diagnostics=window.__ELSN_WILDLIFE_DIAGNOSTICS__?.getSnapshot?.();
+      const rigs=new Map((diagnostics?.rigs||[]).map(row=>[row.id,row]));
+      const actors=(scene.transformNodes||[]).filter(root=>
+        /^WildlifeActor_(?:deer|stag|wolf)_\d+$/.test(String(root?.name||''))&&!root.isDisposed?.()
+      );
+      return actors.map(root=>{
+        const p=root.getAbsolutePosition?.()||root.position,rig=rigs.get(String(root.name));
+        return {id:String(root.name),kind:String(rig?.kind||''),start:{x:Number(p.x),y:Number(p.y),z:Number(p.z)}};
+      });
+    },undefined,'normal autonomous wildlife baseline');
+    if(autonomousMotionBaseline.length!==3)throw new Error('La prueba de IA natural necesita los tres animales terrestres: '+JSON.stringify(autonomousMotionBaseline));
+    const autonomousMotionSamples=[];
+    for(let sampleIndex=0;sampleIndex<30;sampleIndex++){
+      await page.waitForTimeout(1500);
+      const sample=await evaluateWithTimeout(page,()=>{
+        const B=window.BABYLON||null,scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||B?.EngineStore?.LastCreatedScene||null;
+        const diagnostics=window.__ELSN_WILDLIFE_DIAGNOSTICS__?.getSnapshot?.();
+        const rigs=new Map((diagnostics?.rigs||[]).map(row=>[row.id,row]));
+        const actors=(scene?.transformNodes||[]).filter(root=>
+          /^WildlifeActor_(?:deer|stag|wolf)_\d+$/.test(String(root?.name||''))&&!root.isDisposed?.()
+        );
+        return actors.map(root=>{
+          const p=root.getAbsolutePosition?.()||root.position,rig=rigs.get(String(root.name));
+          return {id:String(root.name),position:{x:Number(p.x),y:Number(p.y),z:Number(p.z)},
+            activeMode:String(rig?.activeAnimation||''),playingGroups:Number(rig?.playingGroups)||0};
+        });
+      },undefined,'normal autonomous wildlife sample '+(sampleIndex+1),45000);
+      autonomousMotionSamples.push(sample);
+    }
+    manifest.wildlifeAutonomousMotion=autonomousMotionBaseline.map(start=>{
+      const observed=[];
+      for(const sample of autonomousMotionSamples){
+        const row=sample.find(item=>item.id===start.id);
+        if(row)observed.push(row);
+      }
+      let previous=start.start,traveled=0,maxDisplacement=0;
+      for(const row of observed){
+        traveled+=Math.hypot(row.position.x-previous.x,row.position.y-previous.y,row.position.z-previous.z);
+        previous=row.position;
+        maxDisplacement=Math.max(maxDisplacement,Math.hypot(row.position.x-start.start.x,row.position.y-start.start.y,row.position.z-start.start.z));
+      }
+      const walkObserved=observed.some(row=>(row.activeMode==='walk'||row.activeMode==='run')&&row.playingGroups>0);
+      return {id:start.id,kind:start.kind,traveledDistanceMeters:round(traveled,3),
+        maxDisplacementMeters:round(maxDisplacement,3),walkObserved,samples:observed.length};
+    });
+    const stalledAutonomousWildlife=manifest.wildlifeAutonomousMotion.filter(row=>
+      row.traveledDistanceMeters<.75||row.maxDisplacementMeters<.35||!row.walkObserved
+    );
+    if(stalledAutonomousWildlife.length){
+      manifest.verdict='terrestrial-wildlife-autonomy-rejected';
+      manifest.failures.push({code:'normal-gameplay-wildlife-ai-stalled',expected:3,
+        stalled:stalledAutonomousWildlife,observationWindowMs:45000,
+        minimumPathDistanceMeters:.75,minimumMaxDisplacementMeters:.35});
+      saveManifest();
+      throw new Error('La IA normal no ha demostrado deambular con desplazamiento y clip de locomoción en los tres animales: '+JSON.stringify(manifest.wildlifeAutonomousMotion));
+    }
+    saveManifest();
     // Prove terrestrial wildlife really walks before pinning it for visual captures.
     // A 45 s wall-clock window accommodates the very low game-update cadence of headless SwiftShader;
     // movement is still measured from live game updates and the 0.20 m acceptance floor is unchanged.
