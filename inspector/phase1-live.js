@@ -494,7 +494,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
         gameBuild:snapshot.gameBuild||null,
         renderer:snapshot.game.device?.gpuRenderer||null,
         device:snapshot.game.device||{},
-        samples:history.slice(-15),
+        samples:(()=>{const context=history.slice(-14);if(!context.length||context[context.length-1].capturedAt!==snapshot.capturedAt)context.push(snapshot);return context.slice(-15);})(),
         finalWorldInspection:lastWorldInspection,
         longTasks:[],
         captureSource:'inspector-live-incident',
