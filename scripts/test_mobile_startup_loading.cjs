@@ -73,23 +73,27 @@ assert.ok(build.includes('syncActiveBeachIsland();') && build.includes('syncActi
 assert.ok(build.includes('syncNordicWaterReflectionIsland();'), 'The active island reflection list must be prepared before the first rendered gameplay frame.');
 assert.ok(build.includes('civilianWarmupPromise=civilianTotal&&!isMobilePeakMemorySensitive'),'The mobile startup must not prefetch both NPC GLBs simultaneously on iOS/Adreno 650.');
 assert.ok(build.includes('wildlifeBlobs.delete(kind)'),'Each wildlife GLB source must be released after all its actors are instantiated.');
-assert.ok(build.includes('npcStartupPromise=startNpcHumanModels();'),'Protagonist and NPC GLB imports must be staged on memory-sensitive mobile devices.');
+assert.ok(build.includes('let npcStartupPromise=coastalReferenceMode||isMobilePeakMemorySensitive?Promise.resolve(0):startNpcHumanModels();') &&
+  build.includes("state:'queued-after-entry'") && build.includes("state.policy='nearby-npc-then-gulls-then-terrestrial-fauna';"),
+  'The protagonist remains mandatory while NPC GLBs are staged in the serial post-entry queue on memory-sensitive mobile devices; desktop keeps the parallel importer.');
 assert.ok(build.includes('async function prepareAmbientSmokePuffs()') && build.includes("await prepareAmbientSmokePuffs();"),'All existing ambient smoke pools must be prepared before releasing the loading screen.');
 assert.ok(build.includes('habitableAuditAccumulator=0') && build.includes('const initialHabitableAuditStartedAt=performance.now();'), 'The initial building integrity audit must run before the loading screen closes.');
 assert.ok(build.includes("recordStartupTask('Auditoría inicial de asentamientos'"), 'The initial audit work must be included in startup timing and diagnostics.');
 assert.ok(build.includes('if((index+1)%2===0&&index+1<smokeEmitters.length)await yieldStartupFrame();'),'Ambient smoke pool creation must yield between small batches with a bounded frame wait to avoid a long task.');
 assert.ok(index.includes('function getInitialNpcVisualBudget()')&&
   index.includes('const initialNpcBudget=getInitialNpcVisualBudget();')&&
-  build.includes('elapsedSinceEntry<1800')&&build.includes('elapsedSinceEntry<6500')&&build.includes("policy:'1.8s grace; matching mobile GLB budget; spatial index gets 6.5s maximum; fauna serialized afterwards'"),
+  build.includes("state.queueOwner='post-entry-fauna';")&&build.includes("state.policy='nearby-npc-then-gulls-then-terrestrial-fauna';"),
   'Touch devices must defer a small initial NPC GLB pair until after entry, without waiting 30–55 seconds for the entire world/animal pipeline.');
 assert.ok(index.includes('function scheduleNearbyNpcVisualUpgrades(delayMs=0)')&&
-  index.includes('requestIdleCallback(dispatchRun,{timeout:8000})')&&
-  index.includes('idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000)')&&
+  index.includes('requestIdleCallback(dispatchRun,{timeout:1200})')&&
+  index.includes('idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),1600)')&&
   index.includes('window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot'),
   'Nearby procedural NPCs must be upgraded one at a time in bounded idle windows with a one-shot timeout fallback and expose visual-readiness telemetry.');
-assert.ok(build.includes('idleFallbackTimer=setTimeout(dispatchRun,1500)')&&
-  build.includes('idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),2800)'),
-  'Optional NPC model loading and spatial-index construction must not depend exclusively on requestIdleCallback delivery.');
+assert.ok(build.includes("state.queueOwner='post-entry-fauna';")&&
+  build.includes("samples.length<24||elapsedSinceEntry<1800")&&
+  build.includes("idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),2800)")&&
+  index.includes("idleFallbackTimer=setTimeout(dispatchStart,1300)"),
+  'The serial NPC/fauna queue and spatial-index scheduler must have bounded timer fallbacks instead of waiting indefinitely for requestIdleCallback.');
 
 const beginSagaAt=index.indexOf('function beginSaga(){');
 const beginSagaSource=beginSagaAt>=0?index.slice(beginSagaAt,beginSagaAt+900):'';

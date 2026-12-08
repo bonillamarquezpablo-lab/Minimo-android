@@ -3434,112 +3434,21 @@ function updateWildlife(dt){
         raise SystemExit("No se encontró la única barrera global de disponibilidad de escena para sustituirla por la comprobación de vista inicial.")
     html = html.replace(initial_view_marker, initial_view_replacement, 1)
 
-    # On touch devices, keep the full NPC GLB upgrade out of the fauna import window.
-    # The complete fauna roster gets first access to the post-entry loading budget;
-    # NPC models begin only after fauna reaches a terminal state and spatial work settles.
+    # Use one bounded post-entry queue: nearby NPC GLBs first, then gulls and terrestrial wildlife.
+    # Avoid concurrent Babylon imports and never gate the queue on achieved FPS or spatial-index completion.
     optional_npc_scheduler_marker = "function beginSaga(){"
     optional_npc_scheduler_code = r"""function scheduleOptionalNpcModels(){
   const state=window.__ELSN_OPTIONAL_NPC_MODELS__||null;
   if(!state||state.state!=='queued-after-entry'||state.scheduleStarted)return;
   state.scheduleStarted=true;
-  const poll=()=>{
-   if(!gameStarted||document.hidden){setTimeout(poll,1200);return;}
-   const elapsedSinceEntry=performance.now()-Number(startupTimeline.gameStartedAt||performance.now());
-   const samples=Array.from(fpsFrameSamples.subarray(0,fpsFrameSampleCount)).filter(value=>Number.isFinite(value)&&value>0);
-   const sorted=samples.slice().sort((a,b)=>a-b);
-   const averageFps=samples.length?samples.length*1000/samples.reduce((sum,value)=>sum+value,0):0;
-   const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*.95))]:Infinity;
-   const spatial=window.__ELSN_SPATIAL_INDEX_BACKGROUND__||null;
-   const spatialState=spatial&&spatial.state||'unavailable';
-   const spatialReady=['ready','failed','already-ready','unavailable'].includes(spatialState);
-   // The mobile loader imports one authentic warrior and one civilian first.
-   // Match the readiness contract to that exact budget; nearby actors are upgraded later.
-   const initialNpcBudget=typeof getInitialNpcVisualBudget==='function'?getInitialNpcVisualBudget():1;
-   const lowMemoryNpcBudget=!!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance);
-   const requiredWarriors=humanEnemyParts.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).slice(0,initialNpcBudget);
-   const requiredCivilians=humanCivilianParts.slice(0,initialNpcBudget);
-   if(elapsedSinceEntry<1800||(!spatialReady&&elapsedSinceEntry<6500)){
-    state.lastDeferredAt=new Date().toISOString();
-    state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),initialNpcBudget,policy:'1.8s grace; matching mobile GLB budget; spatial index gets 6.5s maximum; fauna serialized afterwards'};
-    setTimeout(poll,500);
-    return;
-   }
-   const run=()=>{
-    if(state.state!=='queued-after-entry')return;
-    if(document.hidden||!gameStarted){setTimeout(poll,1200);return;}
-    state.state='loading-after-entry';
-    state.startedAt=new Date().toISOString();
-    state.requestedWarriors=requiredWarriors.length;
-    state.requestedCivilians=requiredCivilians.length;
-    state.initialNpcBudget=initialNpcBudget;
-    if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='loading-after-entry';
-    const npcLoadStarted=performance.now();
-    let npcStartupPromise;
-    try{npcStartupPromise=startNpcHumanModels();}
-    catch(error){
-     const message=String(error&&error.message||error);
-     state.state='optional-failed';state.error=message;state.finishedAt=new Date().toISOString();
-     if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='optional-failed';
-     const roster=window.__elSinNombreStartupNpcRoster||{};
-     roster.ready=false;roster.deferred=true;roster.state='optional-failed';roster.error=message;
-     console.warn('Los NPC mantienen sus cuerpos procedurales; falló la mejora GLB diferida:',error);
-     return;
-    }
-    Promise.resolve(npcStartupPromise).then(()=>{
-     const roster=window.__elSinNombreStartupNpcRoster||{};
-     roster.deferred=false;roster.state='ready-after-entry';
-     state.state='ready-after-entry';state.finishedAt=new Date().toISOString();
-     if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='ready-after-entry';
-     recordStartupTask('Mejora GLB inicial de NPC cercanos',npcLoadStarted,performance.now(),'ready-after-entry',roster);
-     if(typeof scheduleNearbyNpcVisualUpgrades==='function')scheduleNearbyNpcVisualUpgrades();
-    }).catch(error=>{
-     const message=String(error&&error.message||error);
-     const roster=window.__elSinNombreStartupNpcRoster||{};
-     roster.ready=false;roster.deferred=true;roster.state='optional-failed';roster.error=message;
-     state.state='optional-failed';state.error=message;state.finishedAt=new Date().toISOString();
-     if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='optional-failed';
-     recordStartupTask('Mejora GLB de guardianes y aldeanos',npcLoadStarted,performance.now(),'optional-failed',{message,initialNpcBudget});
-     console.warn('Los NPC mantienen sus cuerpos procedurales; falló la mejora GLB diferida:',error);
-    });
-   };
-   let idleDispatchStarted=false,idleFallbackTimer=0;
-   const dispatchRun=()=>{
-    if(idleDispatchStarted)return;
-    idleDispatchStarted=true;
-    if(idleFallbackTimer)clearTimeout(idleFallbackTimer);
-    run();
-   };
-   if(typeof window.requestIdleCallback==='function'){
-    window.requestIdleCallback(dispatchRun,{timeout:1200});
-    // A real timer backs up idle callbacks that are present but never delivered.
-    idleFallbackTimer=setTimeout(dispatchRun,1500);
-   }else setTimeout(dispatchRun,600);
-  };
-  setTimeout(poll,300);
+  state.queueOwner='post-entry-fauna';
+  state.policy='nearby-npc-then-gulls-then-terrestrial-fauna';
+  state.lastScheduledAt=new Date().toISOString();
 }
 """
     if html.count(optional_npc_scheduler_marker) != 1:
         raise SystemExit("No se encontró el punto único de entrada a la campaña para el scheduler de NPC.")
     html = html.replace(optional_npc_scheduler_marker, optional_npc_scheduler_code+optional_npc_scheduler_marker, 1)
-
-    # Start fauna soon after the initial NPC upgrade, not after a fixed 15–26 second delay.
-    # This is a one-way queue: NPC GLBs first, then the five gulls and terrestrial wildlife.
-    fauna_schedule_marker = "if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){"
-    fauna_schedule_replacement = """const npcModels=window.__ELSN_OPTIONAL_NPC_MODELS__||null;
-   const npcState=npcModels&&npcModels.state||'not-required';
-   const npcResolved=!npcModels||['ready-after-entry','optional-failed'].includes(npcState);
-   if(elapsedSinceEntry<1800||!npcResolved||(!spatialResolved&&elapsedSinceEntry<9000)){"""
-    if html.count(fauna_schedule_marker) != 1:
-        raise SystemExit("No se encontró el scheduler único de fauna para serializarlo después de los NPC iniciales.")
-    html = html.replace(fauna_schedule_marker, fauna_schedule_replacement, 1)
-    fauna_idle_marker = "window.requestIdleCallback(dispatchStart,{timeout:5000});"
-    if html.count(fauna_idle_marker) != 1:
-        raise SystemExit("No se encontró el plazo único de prioridad idle para la fauna.")
-    html = html.replace(fauna_idle_marker, "window.requestIdleCallback(dispatchStart,{timeout:2200});", 1)
-    fauna_fallback_marker = "idleFallbackTimer=setTimeout(dispatchStart,6000);"
-    if html.count(fauna_fallback_marker) != 1:
-        raise SystemExit("No se encontró el respaldo temporal único del scheduler de fauna.")
-    html = html.replace(fauna_fallback_marker, "idleFallbackTimer=setTimeout(dispatchStart,2800);", 1)
 
     # Startup memory accounting must not overlap the deferred NPC GLB upgrade.
     npc_memory_task_marker = "const heavyTasksFinished=['ready-after-entry','optional-failed'].includes(faunaState)&&['ready','failed'].includes(spatialState);"

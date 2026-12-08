@@ -46,7 +46,7 @@ assert.ok(!html.includes('https://raw.githubusercontent.com/nishit47/Blender-Pre
   'The player must not fetch animal GLBs from GitHub Raw during startup.');
 assert.ok(html.includes('const WILDLIFE_MODEL_CACHE=\'el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root\';'),
   'The wildlife GLBs need a persistent Cache API bucket.');
-assert.ok(startupSmoke.includes("manifest.wildlifeCache={status:'deferred-after-NPC-and-spatial-handoff'};") &&
+assert.ok(startupSmoke.includes("manifest.wildlifeCache={status:'deferred-until-post-entry-serial-queue'};") &&
   faunaCapture.includes("caches.open('el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root')") &&
   faunaCapture.includes("for(const species of ['Deer.glb','Stag.glb','Wolf.glb'])"),
   'Startup smoke must defer wildlife cache inspection, and the post-entry visual gate must verify the repaired cache and all three species.');
@@ -144,13 +144,18 @@ assert.ok(!blockingStartupGate.includes("await loadWildlifeModels()")&&!blocking
   !blockingStartupGate.includes("await buildSpatialSelectionOctree()")&&!blockingStartupGate.includes("await startupAudioPreload")&&
   !blockingStartupGate.includes("await startupMusicPreload")&&!blockingStartupGate.includes("forceCompilationAsync"),
   'Optional fauna/audio, full spatial selection and global shader compilation must not block the first handoff.');
-assert.ok(html.includes("const npcModels=window.__ELSN_OPTIONAL_NPC_MODELS__||null;") &&
-  html.includes("if(elapsedSinceEntry<1800||!npcResolved||(!spatialResolved&&elapsedSinceEntry<9000)){") &&
-  html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved") &&
-  !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52") &&
-  html.includes("window.requestIdleCallback")&&html.includes("optionalFaunaStarted"),
-  'Fauna must begin after the initial NPC upgrade and spatial handoff, with a short idle timeout and no FPS threshold.');
-assert.ok(html.includes("await loadWildlifeModels();")&&html.includes("await loadRiggedCoastalGulls();"),
+const faunaSchedulerStart=html.indexOf("const scheduleOptionalFauna=()=>{");
+const faunaSchedulerEnd=html.indexOf("let optionalFaunaScheduleDispatched",faunaSchedulerStart);
+const faunaScheduler=faunaSchedulerStart>=0&&faunaSchedulerEnd>faunaSchedulerStart?html.slice(faunaSchedulerStart,faunaSchedulerEnd):'';
+assert.ok(faunaScheduler.includes("if(elapsedSinceEntry<1800){")&&
+  faunaScheduler.includes("window.requestIdleCallback(dispatchStart,{timeout:900})")&&
+  faunaScheduler.includes("idleFallbackTimer=setTimeout(dispatchStart,1300)")&&
+  faunaScheduler.includes("optionalFaunaStarted")&&
+  !faunaScheduler.includes("averageFps<")&&!faunaScheduler.includes("npcResolved")&&!faunaScheduler.includes("spatialResolved"),
+  'Fauna must enter the single queue after a short first-paint grace, with bounded idle fallback and no FPS, NPC-upgrade or spatial-index dependency.');
+assert.ok(html.includes("await startNpcHumanModels();")&&html.includes("await loadWildlifeModels();")&&html.includes("await loadRiggedCoastalGulls();")&&
+  html.indexOf("await startNpcHumanModels();")<html.indexOf("await loadRiggedCoastalGulls();")&&
+  html.indexOf("await loadRiggedCoastalGulls();")<html.indexOf("const loaded=await loadWildlifeModels();"),
   'The complete fauna and gull importers must remain available after the player enters.');
 assert.ok(html.includes("const animalCount=idx===0?3:0;"),
   'The runtime must spawn the same three terrestrial animal instances in both profiles.');
@@ -171,12 +176,11 @@ assert.ok(html.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-
   html.includes('const startOptionalFauna=async()=>{') &&
   html.includes('await loadWildlifeModels();') &&
   html.includes('await loadRiggedCoastalGulls();') &&
-  html.includes("npcResolved=!npcModels||['ready-after-entry','optional-failed'].includes(npcState);") &&
-  html.includes("elapsedSinceEntry<1800||!npcResolved||(!spatialResolved&&elapsedSinceEntry<9000)") &&
-  html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved") &&
+  html.includes("elapsedSinceEntry<1800") &&
+  !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved") &&
   !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52") &&
-  html.includes('window.requestIdleCallback'),
-  'Wildlife and gulls remain available in sequence, starting after the initial NPC upgrade and bounded spatial-index handoff, with no FPS gate.');
+  html.includes('window.requestIdleCallback') && html.includes('window.requestIdleCallback(dispatchStart,{timeout:900})'),
+  'Wildlife remains available in sequence and starts after bounded entry/NPC/spatial grace in a browser idle window.');
 assert.ok(sw.includes('const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root";'));
 assert.ok(sw.includes('WILDLIFE_MODEL_CACHE].includes(key)'),
   'Service Worker activation must preserve the persistent wildlife model cache.');

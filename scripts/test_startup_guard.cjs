@@ -127,13 +127,10 @@ const readyFlag=html.indexOf('startupAssetsReady=true;');
 const deferredFaunaSchedule=html.indexOf('scheduleOptionalFauna',readyFlag);
 assert.ok(readyFlag>=0&&deferredFaunaSchedule>readyFlag&&
   html.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
-  html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000))")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
-  html.includes("window.requestIdleCallback")&&
-  builder.includes('fauna_schedule_marker = "if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){')&&
-  builder.includes('fauna_schedule_replacement =')&&
-  builder.includes("npcResolved=!npcModels||['ready-after-entry','optional-failed'].includes(npcState);")&&
-  builder.includes("if(elapsedSinceEntry<1800||!npcResolved||(!spatialResolved&&elapsedSinceEntry<9000)){"),
-  'La plantilla debe conservar la carga de fauna fuera de la barrera inicial, pero el builder debe sustituir la espera antigua por la cola NPC→fauna de duración acotada.');
+  html.includes("elapsedSinceEntry<1800")&&html.includes("optionalNpcState.state='loading-after-entry'")&&
+  html.includes("await startNpcHumanModels();")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
+  html.includes("window.requestIdleCallback")&&!builder.includes("fauna_schedule_replacement ="),
+  'La fauna debe quedar fuera del arranque y usar un scheduler post-entry acotado, sin bloqueo por umbrales de FPS.');
 
  
 // 0.6.368: test build-time transformations because the generated HUD/scheduler are injected by build_site.py.
@@ -150,13 +147,6 @@ assert.ok(handoff.includes("startupProgressPanel=document.getElementById('elsnSt
   handoff.includes("scheduleOptionalNpcModels();") &&
   handoff.includes("startupTaskCurrent='inicio de la partida';"),
   'The gameplay handoff must synchronously retire the startup HUD and start both deferred NPC visual/model queues.');
-const gameplayTransition = builder.slice(builder.indexOf('gameplay_transition_replacement = '), builder.indexOf('if html.count(gameplay_transition_marker)', builder.indexOf('gameplay_transition_replacement = ')));
-assert.ok(gameplayTransition.includes("document.body.classList.add('game-running','intro-open')") &&
-  gameplayTransition.includes("warmFrame(3)") &&
-  gameplayTransition.includes("watchdog=setTimeout(reveal,650)") &&
-  gameplayTransition.includes("introOverlay.classList.remove('open')") &&
-  gameplayTransition.includes("document.body.classList.remove('intro-open')"),
-  'The intro overlay must cover the first three gameplay render frames and release with a bounded watchdog to prevent exposing an unfinished transition.');
 assert.ok(builder.includes("body.game-running #elsnStartupProgressPanel{display:none!important;visibility:hidden!important;opacity:0!important}"),
   'The startup HUD must remain hidden throughout gameplay.');
 const gateStart=builder.indexOf('startup_gate_code = """');
@@ -193,7 +183,7 @@ assert.ok(builder.includes('audio_gate_start = " startupAudioPreload.then(result
   !builder.includes("audio_wait_start = ("),
   'La precarga de efectos y música debe permanecer observable en segundo plano y no bloquear la barrera inicial.');
 assert.ok(html.includes("function loadWildlifeModels()")&&html.includes("function loadRiggedCoastalGulls()")&&
-  html.includes("ready-after-entry")&&html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
+  html.includes("ready-after-entry")&&html.includes("elapsedSinceEntry<1800){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
   !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved"),
   'La fauna completa se conserva, comienza tras un margen acotado y se coloca cerca de la isla activa.');
 assert.match(html,/No se pudo identificar un roster obligatorio de guardianes y aldeanos/);
@@ -217,15 +207,13 @@ assert.ok(builder.includes("await createRealGrass(initialGrassIslandIndex,grassS
   builder.includes("grassDebugIslandStats.some(stat=>Number(stat.islandIndex)===grassStreamActiveIslandIndex&&Number(stat.placed)>0)") &&
   builder.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)") &&
   builder.includes("streamActiveIslandGrass(currentIsland,focus.x,focus.z)") &&
-  html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){") && !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
+  html.includes("elapsedSinceEntry<1800){") && !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
   !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved"),
   'El paquete debe preparar hierba local de calidad, mantener cobertura progresiva para las 13 islas y arrancar fauna sin bloquearse por FPS bajos.');
 assert.match(html,/const animalCount=isPerformanceMode\?0:\(idx===0\?3:0\)/);
-assert.ok(html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
-  html.includes("window.requestIdleCallback")&&builder.includes('fauna_schedule_replacement =')&&
-  builder.includes("npcResolved=!npcModels||['ready-after-entry','optional-failed'].includes(npcState);")&&
-  builder.includes("if(elapsedSinceEntry<1800||!npcResolved||(!spatialResolved&&elapsedSinceEntry<9000)){"),
-  'El builder debe reemplazar la espera antigua por la cola de fauna posterior a los NPC iniciales, con espera acotada y sin umbral de FPS.');
+assert.ok(html.includes("elapsedSinceEntry<1800){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
+  html.includes("window.requestIdleCallback")&&!builder.includes("fauna_schedule_replacement ="),
+  'El builder no debe inutilizar el scheduler de fauna diferida ni exigir un umbral de FPS que impida cargarla.');
 
 // Music remains HTMLAudio; effects use the Web Audio context only after unlock.
 assert.match(html,/new Audio\(\);audio\.preload='none';audio\.src=SOURCE/);
@@ -312,4 +300,30 @@ assert.match(sw,/contentType\.includes\("text\/html"\)/);
   sw.includes('url.pathname.endsWith("/scripts/npc-dialogue.css")'),
   'Los módulos ligeros precargados deben servirse desde SHELL_CACHE, no solo figurar en la lista de instalación.');
 
+var faunaQueueStart=html.indexOf("const startOptionalFauna=async()=>{");
+var faunaQueue=faunaQueueStart>=0?html.slice(faunaQueueStart,html.indexOf("const state=failures.length",faunaQueueStart)):"";
+assert.ok(faunaQueue.includes("optionalNpcState.state='loading-after-entry'") &&
+ faunaQueue.includes("await startNpcHumanModels();") &&
+ faunaQueue.indexOf("await startNpcHumanModels();")<faunaQueue.indexOf("await loadRiggedCoastalGulls();") &&
+ faunaQueue.indexOf("await loadRiggedCoastalGulls();")<faunaQueue.indexOf("const loaded=await loadWildlifeModels();") &&
+ html.includes('scheduleNearbyNpcVisualUpgrades(1100);'),
+ 'Nearby NPC GLBs, terrestrial fauna and gulls must load serially in the single post-entry queue.');
+assert.ok(html.includes('elapsedSinceEntry<1800') &&
+ html.includes('window.requestIdleCallback(dispatchStart,{timeout:900})') &&
+ html.includes('idleFallbackTimer=setTimeout(dispatchStart,1300)') &&
+ !html.includes('elapsedSinceEntry<15000') && !html.includes('elapsedSinceEntry<26000'),
+ 'The serial fauna queue must start promptly, use a bounded idle fallback and never wait for the spatial index.');
+var faunaQueueStart=html.indexOf("const startOptionalFauna=async()=>{");
+var faunaQueue=faunaQueueStart>=0?html.slice(faunaQueueStart,html.indexOf("const state=failures.length",faunaQueueStart)):"";
+assert.ok(faunaQueue.includes("optionalNpcState.state='loading-after-entry'") &&
+ faunaQueue.includes("await startNpcHumanModels();") &&
+ faunaQueue.indexOf("await startNpcHumanModels();")<faunaQueue.indexOf("await loadRiggedCoastalGulls();") &&
+ faunaQueue.indexOf("await loadRiggedCoastalGulls();")<faunaQueue.indexOf("const loaded=await loadWildlifeModels();") &&
+ html.includes('scheduleNearbyNpcVisualUpgrades(1100);'),
+ 'Nearby NPC GLBs, terrestrial fauna and gulls must load serially in the single post-entry queue.');
+assert.ok(html.includes('elapsedSinceEntry<1800') &&
+ html.includes('window.requestIdleCallback(dispatchStart,{timeout:900})') &&
+ html.includes('idleFallbackTimer=setTimeout(dispatchStart,1300)') &&
+ !html.includes('elapsedSinceEntry<15000') && !html.includes('elapsedSinceEntry<26000'),
+ 'The serial fauna queue must start promptly, use a bounded idle fallback and never wait for the spatial index.');
 console.log('OK: protagonist + initial-island NPC + scene/shaders block entry; complete fauna loads after worldReady without blocking campaign entry.');

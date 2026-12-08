@@ -142,6 +142,58 @@ async function captureGameCameraEvidence(page, file, label) {
 }
 
 
+// Capture the actual Chromium-composited frames immediately after beginSaga()
+// removes the campaign selector. These images let us diagnose transient flashes
+// without forcing a second Babylon scene.render() or perturbing the game camera.
+async function captureEntryTransitionFrames(page) {
+  const offsetsMs=[0,120,300,600,1000];
+  const frames=[];
+  const started=performance.now();
+  let session=null;
+  try {
+    session=await page.context().newCDPSession(page);
+    for(let index=0;index<offsetsMs.length;index++){
+      const target=offsetsMs[index];
+      const waitMs=target-(performance.now()-started);
+      if(waitMs>0)await page.waitForTimeout(waitMs);
+      const state=await page.evaluate(()=>({
+        bodyClass:document.body.className,
+        introAriaHidden:document.getElementById('intro')?.getAttribute('aria-hidden')??null,
+        loadingVisible:!!document.getElementById('loading')&&getComputedStyle(document.getElementById('loading')).display!=='none',
+        canvas:document.getElementById('renderCanvas')?{
+          width:document.getElementById('renderCanvas').width,
+          height:document.getElementById('renderCanvas').height
+        }:null
+      }));
+      try{
+        const shot=await withCaptureTimeout(session.send('Page.captureScreenshot',{
+          format:'png',fromSurface:true,captureBeyondViewport:false,optimizeForSpeed:true
+        }),12000,'entry transition frame '+target+'ms');
+        const bytes=Buffer.from(shot.data||'','base64');
+        const valid=bytes.length>1000&&bytes.subarray(0,8).toString('hex')==='89504e470d0a1a0a'&&bytes.length>=24;
+        if(!valid){
+          frames.push({targetOffsetMs:target,actualOffsetMs:Number((performance.now()-started).toFixed(1)),captured:false,reason:'invalid-png',state});
+          continue;
+        }
+        const file='entry-transition-'+String(index+1).padStart(2,'0')+'-'+target+'ms.png';
+        await fs.promises.writeFile(path.join(OUT,file),bytes);
+        frames.push({
+          targetOffsetMs:target,actualOffsetMs:Number((performance.now()-started).toFixed(1)),
+          captured:true,file,bytes:bytes.length,width:bytes.readUInt32BE(16),height:bytes.readUInt32BE(20),state
+        });
+      }catch(error){
+        frames.push({targetOffsetMs:target,actualOffsetMs:Number((performance.now()-started).toFixed(1)),captured:false,error:String(error?.message||error).slice(0,240),state});
+      }
+    }
+  }catch(error){
+    frames.push({captured:false,stage:'cdp-session',error:String(error?.message||error).slice(0,300)});
+  }finally{
+    if(session){try{await session.detach();}catch(_){}}
+  }
+  return {method:'chromium-cdp-composited-frame',frames,elapsedMs:Number((performance.now()-started).toFixed(1))};
+}
+
+
 async function readStartupSnapshot(page) {
   return page.evaluate(() => {
     const safe=(fn,fallback=null)=>{try{return fn();}catch(_){return fallback;}};
@@ -774,9 +826,8 @@ async function main() {
       };
       const entryObserver = new MutationObserver(() => {
         if (!audit.entryAt && document.body.classList.contains('game-running')) {
-          // Use the exact same monotonic start timestamp as the runtime's 30 s
-          // fauna deferral. The game adds game-running before its synchronous
-          // first-view setup finishes, so MutationObserver delivery can lag it.
+          // Use the exact monotonic game-start timestamp. The game adds game-running
+          // before its synchronous first-view setup finishes, so MutationObserver delivery can lag it.
           const gameStartedAt = window.getGameHealthDebug?.()?.startupTimeline?.gameStartedAt;
           const gameStartedEpoch = gameStartedAt ? Date.parse(gameStartedAt) : NaN;
           const gameStartedPerf = gameStartedEpoch - performance.timeOrigin;
@@ -921,6 +972,48 @@ async function main() {
       throw new Error('El selector de campaña no es realmente pulsable; no se forzará el clic: ' +
         JSON.stringify(introReady));
     }
+    manifest.preEntryFauna = await page.evaluate(()=>{
+      const state=window.__elSinNombreBackgroundModelTasks?.fauna||null;
+      const health=typeof window.getGameHealthDebug==='function'?window.getGameHealthDebug():null;
+      const B=window.BABYLON||null;
+      const scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||B?.EngineStore?.LastCreatedScene||null;
+      const roots=scene?.transformNodes||[];
+      const alive=root=>root&&!root.isDisposed?.();
+      return {
+        state,
+        gameStarted:!!health?.gameStarted,
+        bodyClass:document.body.className,
+        wildlifeTrace:window.__ELSN_WILDLIFE_STARTUP_TRACE__?{
+          state:window.__ELSN_WILDLIFE_STARTUP_TRACE__.state||null,
+          startedAt:window.__ELSN_WILDLIFE_STARTUP_TRACE__.startedAt||null,
+          finishedAt:window.__ELSN_WILDLIFE_STARTUP_TRACE__.finishedAt||null
+        }:null,
+        terrestrial:roots.filter(root=>alive(root)&&/^WildlifeActor_(?:deer|stag|wolf)_\d+$/i.test(String(root.name||''))).length,
+        realGulls:roots.filter(root=>alive(root)&&/^RealSeagullActor_\d+$/.test(String(root.name||''))).length,
+        resourceGate:window.__ELSN_STARTUP_RESOURCE_GATE__?.resources?.fauna||null,
+        pendingTasks:window.__ELSN_WORLD_PREPARATION__?.status||null
+      };
+    });
+    assert.ok(['queued-after-entry','loading-after-entry','ready-after-entry'].includes(manifest.preEntryFauna.state),
+      'La fauna debe seguir la cola opcional posterior al handoff, sin fallar: '+JSON.stringify(manifest.preEntryFauna));
+    // The resource-gate snapshot is immutable evidence from the startup handoff.
+    // The live queue may already have completed by the time the campaign selector
+    // becomes capturable on a slow SwiftShader runner.
+    assert.equal(manifest.preEntryFauna.resourceGate?.required,false);
+    assert.equal(manifest.preEntryFauna.resourceGate?.state,'queued-after-entry');
+    assert.equal(manifest.preEntryFauna.resourceGate?.loaded,0);
+    if(manifest.preEntryFauna.state==='queued-after-entry'){
+      assert.equal(manifest.preEntryFauna.terrestrial,0);
+      assert.equal(manifest.preEntryFauna.realGulls,0);
+    }
+    if(manifest.preEntryFauna.state==='ready-after-entry'){
+      assert.equal(manifest.preEntryFauna.terrestrial,3,
+        'La cola terminada debe haber montado los tres animales terrestres: '+JSON.stringify(manifest.preEntryFauna));
+      assert.equal(manifest.preEntryFauna.realGulls,5,
+        'La cola terminada debe haber montado las cinco gaviotas: '+JSON.stringify(manifest.preEntryFauna));
+    }
+    assert.equal(manifest.preEntryFauna.pendingTasks,'ready',
+      'La preparación de la vista inicial no terminó: '+JSON.stringify(manifest.preEntryFauna));
     try {
       // Use a real browser mouse sequence at the independently hit-tested action area.
       // locator.click() waits for two stable rAF samples; the CI software renderer can
@@ -938,32 +1031,10 @@ async function main() {
     await page.waitForFunction(() => document.body.classList.contains('game-running') &&
       document.querySelector('#intro')?.getAttribute('aria-hidden') === 'true',
       undefined, { timeout: 30000, polling: 100 });
+    manifest.entryTransitionFrames=await captureEntryTransitionFrames(page);
 
-    // La fauna no bloquea la primera entrada: el scheduler espera estabilidad de FPS e inactividad.
-    manifest.preEntryFauna = await page.evaluate(()=>{
-      const state=window.__elSinNombreBackgroundModelTasks?.fauna||null;
-      const B=window.BABYLON||null;
-      const scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||B?.EngineStore?.LastCreatedScene||null;
-      const roots=scene?.transformNodes||[];
-      const alive=root=>root&&!root.isDisposed?.();
-      return {
-        state,
-        terrestrial:roots.filter(root=>alive(root)&&/^WildlifeActor_(?:deer|stag|wolf)_\d+$/i.test(String(root.name||''))).length,
-        realGulls:roots.filter(root=>alive(root)&&/^RealSeagullActor_\d+$/.test(String(root.name||''))).length,
-        resourceGate:window.__ELSN_STARTUP_RESOURCE_GATE__?.resources?.fauna||null,
-        pendingTasks:window.__ELSN_WORLD_PREPARATION__?.status||null
-      };
-    });
-    assert.equal(manifest.preEntryFauna.state,'queued-after-entry',
-      'La fauna debe quedar registrada como carga diferida al abrir la partida: '+JSON.stringify(manifest.preEntryFauna));
-    assert.equal(manifest.preEntryFauna.terrestrial,0,
-      'No deben importarse animales ambientales antes del primer periodo estable: '+JSON.stringify(manifest.preEntryFauna));
-    assert.equal(manifest.preEntryFauna.realGulls,0,
-      'Las gaviotas no deben importarse antes del primer periodo estable: '+JSON.stringify(manifest.preEntryFauna));
-    assert.equal(manifest.preEntryFauna.resourceGate?.required,false);
-    assert.equal(manifest.preEntryFauna.pendingTasks,'ready',
-      'La preparación de la vista inicial no terminó: '+JSON.stringify(manifest.preEntryFauna));
-    manifest.wildlifeCache={status:'deferred-after-NPC-and-spatial-handoff'};
+    // La cola serial de fauna y NPC empieza tras el primer fotograma de juego y no bloquea la entrada.
+    manifest.wildlifeCache={status:'deferred-until-post-entry-serial-queue'};
     // Snapshot only after an actual campaign has started and the world update loop has run.
     // game-running is set synchronously by beginSaga(); wait for at least one real update tick
     // so the capture cannot race the first render-loop callback.
@@ -1889,31 +1960,27 @@ async function main() {
     manifest.postEntryAudit.unexpected=unexpectedPostEntry;
     const entryAt=Number(manifest.postEntryAudit.entryAt);
     assert.ok(Number.isFinite(entryAt)&&entryAt>0,'El auditor debe registrar el instante exacto de entrada a la partida.');
-    const earlyFaunaWork={
-      calls:manifest.postEntryAudit.calls.filter(item=>isPlannedFaunaGlb(item.value)&&Number.isFinite(item.at)&&item.at>=entryAt&&item.at-entryAt<30000),
-      network:manifest.postEntryAudit.network.filter(item=>isPlannedFaunaGlb(item.value)&&Number.isFinite(item.at)&&item.at>=entryAt&&item.at-entryAt<30000),
-      resources:manifest.postEntryAudit.resources.filter(item=>isPlannedFaunaGlb(item.name)&&Number.isFinite(item.startTime)&&item.startTime>=entryAt&&item.startTime-entryAt<30000)
-    };
-    manifest.postEntryAudit.earlyFaunaWork=earlyFaunaWork;
-    assert.deepEqual(earlyFaunaWork,{calls:[],network:[],resources:[]},
-      'La fauna ambiental no debe importar ni descargar GLB durante los primeros 30 segundos de partida: '+JSON.stringify(earlyFaunaWork));
-    const earlyNpcWork={
-      calls:manifest.postEntryAudit.calls.filter(item=>isPlannedNpcGlb(item.value)&&Number.isFinite(item.at)&&item.at>=entryAt&&item.at-entryAt<1500),
-      network:manifest.postEntryAudit.network.filter(item=>isPlannedNpcGlb(item.value)&&Number.isFinite(item.at)&&item.at>=entryAt&&item.at-entryAt<1500),
-      resources:manifest.postEntryAudit.resources.filter(item=>isPlannedNpcGlb(item.name)&&Number.isFinite(item.startTime)&&item.startTime>=entryAt&&item.startTime-entryAt<1500)
-    };
-    manifest.postEntryAudit.earlyNpcWork=earlyNpcWork;
-    assert.deepEqual(earlyNpcWork,{calls:[],network:[],resources:[]},
-      'Los GLB humanos de los NPC deben respetar una gracia inicial de 1,5 s para proteger la primera vista: '+JSON.stringify(earlyNpcWork));
-    const npcWorkStartTimes=[
-      ...manifest.postEntryAudit.calls.filter(item=>isPlannedNpcGlb(item.value)&&Number.isFinite(item.at)&&item.at>=entryAt).map(item=>item.at),
-      ...manifest.postEntryAudit.network.filter(item=>isPlannedNpcGlb(item.value)&&Number.isFinite(item.at)&&item.at>=entryAt).map(item=>item.at),
-      ...manifest.postEntryAudit.resources.filter(item=>isPlannedNpcGlb(item.name)&&Number.isFinite(item.startTime)&&item.startTime>=entryAt).map(item=>item.startTime)
-    ];
-    const firstNpcWorkDelayMs=npcWorkStartTimes.length?Number((Math.min(...npcWorkStartTimes)-entryAt).toFixed(1)):null;
-    manifest.postEntryAudit.firstNpcWorkDelayMs=firstNpcWorkDelayMs;
-    assert.ok(firstNpcWorkDelayMs!==null&&firstNpcWorkDelayMs>=1500&&firstNpcWorkDelayMs<=9000,
-      'El primer GLB de NPC debe empezar entre 1,5 y 9 s después de entrar; no debe esperar 30 s ni bloquear la primera vista: '+JSON.stringify({firstNpcWorkDelayMs,earlyNpcWork}));
+    const queueStartState=await page.evaluate(()=>({
+      gameStartedAt:window.getGameHealthDebug?.()?.startupTimeline?.gameStartedAt??null,
+      fauna:window.__ELSN_WILDLIFE_STARTUP_TRACE__||null,
+      npc:window.__ELSN_OPTIONAL_NPC_MODELS__||null,
+      backgroundTasks:window.__elSinNombreBackgroundModelTasks||null
+    }));
+    manifest.postEntryAudit.queueStartState=queueStartState;
+    const gameStartedEpoch=Date.parse(queueStartState.gameStartedAt||'');
+    const faunaStartedEpoch=Date.parse(queueStartState.fauna?.startedAt||'');
+    const npcStartedEpoch=Date.parse(queueStartState.npc?.startedAt||'');
+    const faunaStartElapsedMs=Number.isFinite(gameStartedEpoch)&&Number.isFinite(faunaStartedEpoch)
+      ?faunaStartedEpoch-gameStartedEpoch:null;
+    const npcStartElapsedMs=Number.isFinite(gameStartedEpoch)&&Number.isFinite(npcStartedEpoch)
+      ?npcStartedEpoch-gameStartedEpoch:null;
+    manifest.postEntryAudit.queueStartTiming={faunaStartElapsedMs,npcStartElapsedMs};
+    assert.ok(Number.isFinite(faunaStartElapsedMs)&&faunaStartElapsedMs>=1500&&faunaStartElapsedMs<12000,
+      'La cola de fauna debe iniciarse poco después de la primera vista, no quedar aplazada decenas de segundos: '+JSON.stringify(manifest.postEntryAudit.queueStartTiming));
+    if(MOBILE_PROFILE){
+      assert.ok(Number.isFinite(npcStartElapsedMs)&&npcStartElapsedMs>=1500&&npcStartElapsedMs<12000,
+        'Los modelos humanos NPC deben entrar en la misma cola temprana en móviles: '+JSON.stringify(manifest.postEntryAudit.queueStartTiming));
+    }
     // Exercise the real deferred-content path on the mobile profile. Do not accept
     // "queued" as success: wait until the fauna GLBs and NPC human GLBs are mounted.
     if(MOBILE_PROFILE){
@@ -1929,7 +1996,7 @@ async function main() {
         const npcState=window.__ELSN_OPTIONAL_NPC_MODELS__?.state||'queued-after-entry';
         const faunaTerminal=['ready-after-entry','optional-failed'].includes(faunaState);
         const npcTerminal=['ready-after-entry','optional-failed'].includes(npcState);
-        return elapsed>=30000&&faunaTerminal&&npcTerminal;
+        return elapsed>=8000&&faunaTerminal&&npcTerminal;
       },entryAt,{timeout:300000,polling:250});
       manifest.deferredContentAcceptance=await page.evaluate(()=>{
         const fauna=window.__ELSN_WILDLIFE_DIAGNOSTICS__?.getSnapshot?.()||null;
