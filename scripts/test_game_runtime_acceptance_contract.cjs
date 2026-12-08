@@ -330,8 +330,8 @@ assert.ok(game.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-
   game.includes("optionalNpcState.state='loading-after-entry'") &&
   game.includes("await startNpcHumanModels();") &&
   game.includes("await loadRiggedCoastalGulls();") &&
-  game.indexOf("await startNpcHumanModels();")<game.indexOf("const loaded=await loadWildlifeModels();") &&
-  game.indexOf("const loaded=await loadWildlifeModels();")<game.indexOf("await loadRiggedCoastalGulls();"),
+  game.indexOf("await startNpcHumanModels();")<game.indexOf("await loadRiggedCoastalGulls();") &&
+  game.indexOf("await loadRiggedCoastalGulls();")<game.indexOf("const loaded=await loadWildlifeModels();"),
   'Optional wildlife and gull GLBs must be scheduled after worldReady, loaded sequentially, and never awaited by the campaign-startup gate.');
 assert.match(smoke, /automatedVisualAcceptance: false/,
   'Visible NPC dialogue acceptance must remain with the player.'); 
