@@ -144,10 +144,15 @@ assert.ok(!blockingStartupGate.includes("await loadWildlifeModels()")&&!blocking
   !blockingStartupGate.includes("await buildSpatialSelectionOctree()")&&!blockingStartupGate.includes("await startupAudioPreload")&&
   !blockingStartupGate.includes("await startupMusicPreload")&&!blockingStartupGate.includes("forceCompilationAsync"),
   'Optional fauna/audio, full spatial selection and global shader compilation must not block the first handoff.');
-assert.ok(html.includes("elapsedSinceEntry<1800{")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
-  html.includes("window.requestIdleCallback")&&html.includes("optionalFaunaStarted")&&
-  !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved"),
-  'Fauna must start after a bounded NPC/spatial handoff and never depend on an FPS threshold that can keep it queued forever.');
+const faunaSchedulerStart=html.indexOf("const scheduleOptionalFauna=()=>{");
+const faunaSchedulerEnd=html.indexOf("let optionalFaunaScheduleDispatched",faunaSchedulerStart);
+const faunaScheduler=faunaSchedulerStart>=0&&faunaSchedulerEnd>faunaSchedulerStart?html.slice(faunaSchedulerStart,faunaSchedulerEnd):'';
+assert.ok(faunaScheduler.includes("if(elapsedSinceEntry<1800){")&&
+  faunaScheduler.includes("window.requestIdleCallback(dispatchStart,{timeout:900})")&&
+  faunaScheduler.includes("idleFallbackTimer=setTimeout(dispatchStart,1300)")&&
+  faunaScheduler.includes("optionalFaunaStarted")&&
+  !faunaScheduler.includes("averageFps<")&&!faunaScheduler.includes("npcResolved")&&!faunaScheduler.includes("spatialResolved"),
+  'Fauna must enter the single queue after a short first-paint grace, with bounded idle fallback and no FPS, NPC-upgrade or spatial-index dependency.');
 assert.ok(html.includes("await startNpcHumanModels();")&&html.includes("await loadWildlifeModels();")&&html.includes("await loadRiggedCoastalGulls();")&&
   html.indexOf("await startNpcHumanModels();")<html.indexOf("await loadRiggedCoastalGulls();")&&
   html.indexOf("await loadRiggedCoastalGulls();")<html.indexOf("const loaded=await loadWildlifeModels();"),
