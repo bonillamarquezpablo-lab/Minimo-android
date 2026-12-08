@@ -3291,7 +3291,7 @@ function updateWildlife(dt){
   const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*.95))]:null;
   const elapsedSinceEntry=performance.now()-Number(startupTimeline.gameStartedAt||performance.now());
   state.readiness={sampleCount:samples.length,averageFps:averageFps===null?null:Number(averageFps.toFixed(1)),p95Ms:p95===null?null:Number(p95.toFixed(2)),elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),policy:'minimum-samples-plus-idle-timeout; never gated by achieved FPS'};
-  if(samples.length<30||elapsedSinceEntry<8000){state.lastDeferredAt=new Date().toISOString();setTimeout(scheduleSpatialIndex,1200);return;}
+  if(samples.length<24||elapsedSinceEntry<3500){state.lastDeferredAt=new Date().toISOString();setTimeout(scheduleSpatialIndex,1200);return;}
   const run=async deadline=>{
    if(state.state!=='queued-after-entry')return;
    if(!gameStarted||document.hidden){setTimeout(scheduleSpatialIndex,1800);return;}
@@ -3312,10 +3312,10 @@ function updateWildlife(dt){
    run(deadline||{didTimeout:true,timeRemaining:()=>0});
   };
   if(typeof window.requestIdleCallback==='function'){
-   window.requestIdleCallback(dispatchRun,{timeout:8000});
+   window.requestIdleCallback(dispatchRun,{timeout:3500});
    // Some mobile/headless browsers expose requestIdleCallback but starve it.
    // Keep a hard one-shot timer so the spatial index cannot remain queued forever.
-   idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000);
+   idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),4500);
   }else setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),900);
  };
  setTimeout(scheduleSpatialIndex,700);
@@ -3434,28 +3434,25 @@ function updateWildlife(dt){
   if(!state||state.state!=='queued-after-entry'||state.scheduleStarted)return;
   state.scheduleStarted=true;
   const poll=()=>{
-   if(!gameStarted||document.hidden){setTimeout(poll,2500);return;}
+   if(!gameStarted||document.hidden){setTimeout(poll,1200);return;}
    const elapsedSinceEntry=performance.now()-Number(startupTimeline.gameStartedAt||performance.now());
-   const samples=Array.from(fpsFrameSamples.subarray(0,fpsFrameSampleCount)).filter(value=>Number.isFinite(value)&&value>0);
-   const sorted=samples.slice().sort((a,b)=>a-b);
-   const averageFps=samples.length?samples.length*1000/samples.reduce((sum,value)=>sum+value,0):0;
-   const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*.95))]:Infinity;
+   const sampleCount=fpsFrameSampleCount;
    const spatial=window.__ELSN_SPATIAL_INDEX_BACKGROUND__||null;
    const spatialState=spatial&&spatial.state||'unavailable';
-   const spatialReady=['ready','failed','already-ready'].includes(spatialState);
    const faunaState=window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'queued-after-entry';
    const faunaReady=['ready-after-entry','optional-failed'].includes(faunaState);
-   // One bounded queue: fauna is loaded first, then NPC GLBs. The fauna scheduler
-   // never waits for NPCs, so this one-way barrier cannot form a dependency cycle.
-   if(elapsedSinceEntry<10000||!faunaReady||(!spatialReady&&elapsedSinceEntry<24000)){
+   // One importer at a time: terrestrial fauna and the gull batch finish first,
+   // then nearby warrior/civilian GLBs start. Neither FPS nor octree readiness can
+   // strand the human models in the queue.
+   if(elapsedSinceEntry<1500||!faunaReady){
     state.lastDeferredAt=new Date().toISOString();
-    state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,faunaState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),policy:'10s grace; fauna-first serialized GLB queue; wait for spatial index or 24s maximum; no FPS dependency'};
-    setTimeout(poll,1600);
+    state.readiness={sampleCount,spatialState,faunaState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),policy:'1.5s handoff; fauna-first serialized GLB queue; no FPS or spatial-index gate'};
+    setTimeout(poll,900);
     return;
    }
    const run=()=>{
     if(state.state!=='queued-after-entry')return;
-    if(document.hidden||!gameStarted){setTimeout(poll,2500);return;}
+    if(document.hidden||!gameStarted){setTimeout(poll,1200);return;}
     state.state='loading-after-entry';
     state.startedAt=new Date().toISOString();
     if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='loading-after-entry';
@@ -3496,12 +3493,11 @@ function updateWildlife(dt){
     run();
    };
    if(typeof window.requestIdleCallback==='function'){
-    window.requestIdleCallback(dispatchRun,{timeout:10000});
-    // A real timer backs up idle callbacks that are present but never delivered.
-    idleFallbackTimer=setTimeout(dispatchRun,11000);
-   }else setTimeout(dispatchRun,1200);
+    window.requestIdleCallback(dispatchRun,{timeout:1800});
+    idleFallbackTimer=setTimeout(dispatchRun,2200);
+   }else setTimeout(dispatchRun,600);
   };
-  setTimeout(poll,2500);
+  setTimeout(poll,500);
 }
 """
     if html.count(optional_npc_scheduler_marker) != 1:
@@ -4217,7 +4213,7 @@ function updateWildlife(dt){
     if game_version != GAME_VERSION:
         raise SystemExit(f"Versión de compilación incoherente: {game_version} != {GAME_VERSION}.")
     diagnostic_build_pattern = r"reportVersion:'\d+',build:'[^']+'"
-    diagnostic_build_replacement = f"reportVersion:'78',build:'{game_version}'"
+    diagnostic_build_replacement = f"reportVersion:'79',build:'{game_version}'"
     html, diagnostic_build_count = re.subn(
         diagnostic_build_pattern, diagnostic_build_replacement, html, count=1
     )
@@ -5810,10 +5806,11 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
  let lastWorldUpdateMs=0,lastRenderCpuMs=0;
  const targetFrameRate=isPerformanceMode?30:60;
  const qualityRuntimeAdaptiveActive=!isPerformanceMode;
- const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.82).toFixed(3))));
+ const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.72).toFixed(3))));
  const qualityFrameWindow=new Float32Array(120),qualityCpuWindow=new Float32Array(120);
+ const qualityRenderWindow=new Float32Array(120),qualityWorldWindow=new Float32Array(120);
  let qualityWindowCursor=0,qualityWindowCount=0,lastQualityScaleChangeAt=0,lastQualityWarningAt=0;
- const qualityAdaptiveState={enabled:qualityRuntimeAdaptiveActive,reason:'native-quality',gpuBoundInferred:false,frameP95Ms:null,cpuP95Ms:null,minimumRenderDpr:qualityDprAdaptiveFloor,lastChangeAt:0,scaleChanges:0,longFrameCount:0};
+ const qualityAdaptiveState={enabled:qualityRuntimeAdaptiveActive,reason:'native-quality',gpuBoundInferred:false,renderSubmissionBoundInferred:false,worldCpuBoundInferred:false,frameP95Ms:null,cpuP95Ms:null,renderSubmissionP95Ms:null,worldUpdateP95Ms:null,minimumRenderDpr:qualityDprAdaptiveFloor,lastChangeAt:0,scaleChanges:0,longFrameCount:0};
  const qualityPercentile=(buffer,count,ratio)=>{
   const values=[];
   for(let i=0;i<count;i++){const value=buffer[i];if(Number.isFinite(value)&&value>0)values.push(value);}
@@ -5835,48 +5832,67 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
  function adaptRenderQuality(dt,rawFrameMs){
   const frameMs=Number(rawFrameMs)||0;
   const cpuMs=Math.max(0,lastPreWorldMaintenanceMs+lastWorldUpdateMs+lastRenderCpuMs);
+  const renderMs=Math.max(0,lastRenderCpuMs);
+  const worldMs=Math.max(0,lastPreWorldMaintenanceMs+lastWorldUpdateMs);
   if(document.visibilityState==='visible'&&frameMs>0){
    if(frameMs>160)qualityAdaptiveState.longFrameCount++;
-   // Long main-thread stalls are recorded but excluded from resolution decisions:
-   // changing DPR cannot repair a blocked CPU task, timer, or asset decode.
+   // Extreme main-thread stalls are recorded but excluded; ordinary slow frames
+   // remain in the window because they are the actual gameplay performance signal.
    if(frameMs<=160){
     qualityFrameWindow[qualityWindowCursor]=frameMs;
     qualityCpuWindow[qualityWindowCursor]=cpuMs;
+    qualityRenderWindow[qualityWindowCursor]=renderMs;
+    qualityWorldWindow[qualityWindowCursor]=worldMs;
     qualityWindowCursor=(qualityWindowCursor+1)%qualityFrameWindow.length;
     qualityWindowCount=Math.min(qualityFrameWindow.length,qualityWindowCount+1);
    }
   }
-  fpsSample+=Math.max(0,Math.min(.10,dt||0));if(fpsSample<1.5)return;fpsSample=0;
-  if(qualityWindowCount<45)return;
+  fpsSample+=Math.max(0,Math.min(.10,dt||0));if(fpsSample<1.0)return;fpsSample=0;
+  if(qualityWindowCount<24)return;
   const frameP95=qualityPercentile(qualityFrameWindow,qualityWindowCount,.95);
   const cpuP95=qualityPercentile(qualityCpuWindow,qualityWindowCount,.95);
+  const renderP95=qualityPercentile(qualityRenderWindow,qualityWindowCount,.95);
+  const worldP95=qualityPercentile(qualityWorldWindow,qualityWindowCount,.95);
   qualityAdaptiveState.frameP95Ms=frameP95;
   qualityAdaptiveState.cpuP95Ms=cpuP95;
-  // GPU pressure is inferred conservatively from frame time vs measured JS/render cost.
-  // Real GPU timer queries remain an explicit Inspector feature, not an always-on tax.
+  qualityAdaptiveState.renderSubmissionP95Ms=renderP95;
+  qualityAdaptiveState.worldUpdateP95Ms=worldP95;
+  // GPU pressure is inferred conservatively from total frame time vs JS/render cost.
+  // This separate render-submission signal also catches expensive Babylon/driver
+  // submission when the broad CPU bucket would otherwise label the whole frame CPU-bound.
   const gpuBound=frameP95!==null&&cpuP95!==null&&frameP95>18.5&&cpuP95<Math.max(12,frameP95*.68);
+  const renderSubmissionBound=frameP95!==null&&frameP95>22&&renderP95!==null&&renderP95>12&&renderP95>Math.max(8,(worldP95||0)*1.25);
+  const worldCpuBound=frameP95!==null&&frameP95>22&&worldP95!==null&&worldP95>Math.max(14,(renderP95||0)*1.15);
+  const cpuBound=frameP95!==null&&frameP95>18.5&&cpuP95!==null&&cpuP95>=Math.max(12,frameP95*.68);
+  const resolutionPressure=gpuBound||renderSubmissionBound;
   qualityAdaptiveState.gpuBoundInferred=!!gpuBound;
+  qualityAdaptiveState.renderSubmissionBoundInferred=!!renderSubmissionBound;
+  qualityAdaptiveState.worldCpuBoundInferred=!!worldCpuBound;
   const now=performance.now(),adaptiveEnabled=qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive;
   if(!adaptiveEnabled&&gpuBound)qualityAdaptiveState.reason='gpu-pressure-native-resolution-preserved';
-  else if(!adaptiveEnabled&&frameP95>18.5&&cpuP95!==null&&cpuP95>=Math.max(12,frameP95*.68))qualityAdaptiveState.reason='cpu-bound-native-resolution-preserved';
+  else if(!adaptiveEnabled&&renderSubmissionBound)qualityAdaptiveState.reason='render-submission-native-resolution-preserved';
+  else if(!adaptiveEnabled&&cpuBound)qualityAdaptiveState.reason='cpu-bound-native-resolution-preserved';
   else if(!adaptiveEnabled)qualityAdaptiveState.reason='native-quality';
   if(adaptiveEnabled&&document.visibilityState==='visible'&&!isPerformanceMode){
-   if(gpuBound&&qualityDprCurrent>qualityDprAdaptiveFloor+.01&&now-lastQualityScaleChangeAt>=1400){
-    setAdaptiveQualityDpr(qualityDprCurrent-.12,'gpu-pressure-inferred',now);
-   }else if(frameP95>18.5&&cpuP95!==null&&cpuP95>=Math.max(12,frameP95*.68)){
+   if(resolutionPressure&&qualityDprCurrent>qualityDprAdaptiveFloor+.01&&now-lastQualityScaleChangeAt>=1000){
+    const step=frameP95>48?.18:.14;
+    setAdaptiveQualityDpr(qualityDprCurrent-step,gpuBound?'gpu-pressure-inferred':'render-submission-pressure-inferred',now);
+   }else if(gpuBound&&qualityDprCurrent<=qualityDprAdaptiveFloor+.01){
+    qualityAdaptiveState.reason='gpu-pressure-native-resolution-preserved';
+   }else if(renderSubmissionBound&&qualityDprCurrent<=qualityDprAdaptiveFloor+.01){
+    qualityAdaptiveState.reason='render-submission-native-resolution-preserved';
+   }else if(worldCpuBound||cpuBound){
     qualityAdaptiveState.reason='cpu-bound-native-resolution-preserved';
    }else if(frameP95<14.2&&qualityDprCurrent<qualityDpr-.01&&now-lastQualityScaleChangeAt>=3200){
     setAdaptiveQualityDpr(qualityDprCurrent+.06,'headroom-recovery',now);
-   }else if(gpuBound&&qualityDprCurrent<=qualityDprAdaptiveFloor+.01){
-    qualityAdaptiveState.reason='gpu-pressure-native-resolution-preserved';
-   }else if(!gpuBound&&frameP95<=18.5&&qualityDprCurrent>=qualityDpr-.01){
+   }else if(!gpuBound&&!renderSubmissionBound&&frameP95<=18.5&&qualityDprCurrent>=qualityDpr-.01){
     qualityAdaptiveState.reason='native-quality';
    }
   }
   const fps=renderedFps||engine.getFps();
   if(fps<45&&now-lastQualityWarningAt>=5000){
    lastQualityWarningAt=now;
-   console.warn('EL SIN NOMBRE: estabilidad por debajo del objetivo de 60 FPS.',{fps:Math.round(fps),targetFrameRate,renderDpr:qualityDprCurrent,minimumRenderDpr:qualityDprAdaptiveFloor,reason:qualityAdaptiveState.reason,frameP95Ms:frameP95,cpuP95Ms:cpuP95,gpuBoundInferred:!!gpuBound,geometryAndEffectsPreserved:true,shadowMap:currentShadowSize,meshes:scene.meshes.length,vegetationMerge:staticMergeStats,cpu:{preWorldMaintenanceMs:lastPreWorldMaintenanceMs,worldUpdateMs:lastWorldUpdateMs,renderSubmissionMs:lastRenderCpuMs}});
+   console.warn('EL SIN NOMBRE: estabilidad por debajo del objetivo de 60 FPS.',{fps:Math.round(fps),targetFrameRate,renderDpr:qualityDprCurrent,minimumRenderDpr:qualityDprAdaptiveFloor,reason:qualityAdaptiveState.reason,frameP95Ms:frameP95,cpuP95Ms:cpuP95,renderSubmissionP95Ms:renderP95,worldUpdateP95Ms:worldP95,gpuBoundInferred:!!gpuBound,renderSubmissionBoundInferred:!!renderSubmissionBound,worldCpuBoundInferred:!!worldCpuBound,geometryAndEffectsPreserved:true,shadowMap:currentShadowSize,meshes:scene.meshes.length,vegetationMerge:staticMergeStats,cpu:{preWorldMaintenanceMs:lastPreWorldMaintenanceMs,worldUpdateMs:lastWorldUpdateMs,renderSubmissionMs:lastRenderCpuMs}});
   }
  }
  window.__ELSN_ADAPTIVE_RESOLUTION__=()=>({...qualityAdaptiveState,currentRenderDpr:qualityDprCurrent,baseRenderDpr:qualityDpr,minimumRenderDpr:qualityDprAdaptiveFloor,enabled:qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive,targetFrameRate});
@@ -5886,6 +5902,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    const saved={
     dpr:qualityDprCurrent,scale:engine.getHardwareScalingLevel(),
     frameWindow:qualityFrameWindow.slice(),cpuWindow:qualityCpuWindow.slice(),
+    renderWindow:qualityRenderWindow.slice(),worldWindow:qualityWorldWindow.slice(),
     windowCursor:qualityWindowCursor,windowCount:qualityWindowCount,fpsSample,
     lastScaleChangeAt:lastQualityScaleChangeAt,lastWarningAt:lastQualityWarningAt,
     state:{...qualityAdaptiveState},preWorld:lastPreWorldMaintenanceMs,
@@ -5897,74 +5914,55 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     shadowMapSize:currentShadowSize,grassInstances:typeof grassInstanceCount==='number'?grassInstanceCount:null,
     grassBatches:typeof grassBatchCount==='number'?grassBatchCount:null
    });
-   const feedWindow=(frameMs,cpuMs,elapsedMs)=>{
-    qualityFrameWindow.fill(frameMs);qualityCpuWindow.fill(cpuMs);
+   const feedWindow=(frameMs,renderMs,worldMs,elapsedMs)=>{
+    qualityFrameWindow.fill(frameMs);
+    qualityRenderWindow.fill(renderMs);
+    qualityWorldWindow.fill(worldMs+1);
+    qualityCpuWindow.fill(renderMs+worldMs+1);
     qualityWindowCursor=0;qualityWindowCount=qualityFrameWindow.length;fpsSample=0;
-    lastPreWorldMaintenanceMs=1;lastWorldUpdateMs=Math.max(0,cpuMs-2);lastRenderCpuMs=1;
+    lastPreWorldMaintenanceMs=1;lastWorldUpdateMs=worldMs;lastRenderCpuMs=renderMs;
     lastQualityScaleChangeAt=performance.now()-elapsedMs;
     for(let i=0;i<15;i++)adaptRenderQuality(.1,frameMs);
    };
-   let cpuBound=null,gpuPressure=null,headroomRecovery=null,passed=false,error=null,hasAdaptiveHeadroom=false,gpuPressureHandled=false,recoveryHandled=false;
+   let cpuBound=null,renderPressure=null,gpuPressure=null,headroomRecovery=null,passed=false,error=null;
+   let hasAdaptiveHeadroom=false,renderSubmissionPressureHandled=false,gpuPressureHandled=false,recoveryHandled=false;
    try{
     engine.setHardwareScalingLevel(1/qualityDpr);qualityDprCurrent=qualityDpr;
-    feedWindow(24,22,5000);cpuBound=readState();
-    feedWindow(24,5,5000);gpuPressure=readState();
-    feedWindow(12,4,5000);headroomRecovery=readState();
-    // At native 1x CI DPR the physical-pixel floor equals the starting scale, so
-    // downscaling would render below the available panel budget. Verify that GPU
-    // pressure is detected and the floor is respected; on higher-DPR devices the
-    // same test must prove a real reduction and subsequent gradual recovery.
+    feedWindow(42,2,38,5000);cpuBound=readState();
+    engine.setHardwareScalingLevel(1/qualityDpr);qualityDprCurrent=qualityDpr;
+    feedWindow(42,20,10,5000);renderPressure=readState();
+    feedWindow(42,2,2,5000);gpuPressure=readState();
+    feedWindow(12,2,1,5000);headroomRecovery=readState();
+    // Native 1x CI has no panel-pixel headroom to spend. Higher-DPR phones must
+    // prove render-submission/GPU downscaling and gradual recovery.
     hasAdaptiveHeadroom=qualityDpr>qualityDprAdaptiveFloor+.01;
+    renderSubmissionPressureHandled=hasAdaptiveHeadroom
+     ?renderPressure.renderDpr<cpuBound.renderDpr&&renderPressure.adaptive.reason==='render-submission-pressure-inferred'
+     :renderPressure.renderDpr===cpuBound.renderDpr&&renderPressure.adaptive.reason==='render-submission-native-resolution-preserved';
     gpuPressureHandled=hasAdaptiveHeadroom
-      ?gpuPressure.renderDpr<cpuBound.renderDpr&&gpuPressure.adaptive.reason==='gpu-pressure-inferred'&&gpuPressure.renderDpr>=qualityDprAdaptiveFloor
-      :gpuPressure.renderDpr===cpuBound.renderDpr&&gpuPressure.adaptive.reason==='gpu-pressure-native-resolution-preserved';
+     ?gpuPressure.renderDpr<renderPressure.renderDpr&&gpuPressure.adaptive.reason==='gpu-pressure-inferred'&&gpuPressure.renderDpr>=qualityDprAdaptiveFloor
+     :gpuPressure.renderDpr===renderPressure.renderDpr&&gpuPressure.adaptive.reason==='gpu-pressure-native-resolution-preserved';
     recoveryHandled=hasAdaptiveHeadroom
-      ?headroomRecovery.renderDpr>gpuPressure.renderDpr&&headroomRecovery.adaptive.reason==='headroom-recovery'&&headroomRecovery.renderDpr<=qualityDpr
-      :headroomRecovery.renderDpr===gpuPressure.renderDpr&&headroomRecovery.adaptive.reason==='native-quality';
-    passed=cpuBound.renderDpr===qualityDpr&&
-      cpuBound.adaptive.reason==='cpu-bound-native-resolution-preserved'&&
-      gpuPressureHandled&&recoveryHandled&&
-      cpuBound.shadowMapSize===gpuPressure.shadowMapSize&&gpuPressure.shadowMapSize===headroomRecovery.shadowMapSize&&
-      cpuBound.grassInstances===gpuPressure.grassInstances&&gpuPressure.grassInstances===headroomRecovery.grassInstances&&
-      cpuBound.grassBatches===gpuPressure.grassBatches&&gpuPressure.grassBatches===headroomRecovery.grassBatches;
+     ?headroomRecovery.renderDpr>gpuPressure.renderDpr&&headroomRecovery.adaptive.reason==='headroom-recovery'&&headroomRecovery.renderDpr<=qualityDpr
+     :headroomRecovery.renderDpr===gpuPressure.renderDpr&&headroomRecovery.adaptive.reason==='native-quality';
+    passed=cpuBound.renderDpr===qualityDpr&&cpuBound.adaptive.reason==='cpu-bound-native-resolution-preserved'&&
+     renderSubmissionPressureHandled&&gpuPressureHandled&&recoveryHandled&&
+     cpuBound.shadowMapSize===renderPressure.shadowMapSize&&renderPressure.shadowMapSize===gpuPressure.shadowMapSize&&gpuPressure.shadowMapSize===headroomRecovery.shadowMapSize&&
+     cpuBound.grassInstances===renderPressure.grassInstances&&renderPressure.grassInstances===gpuPressure.grassInstances&&gpuPressure.grassInstances===headroomRecovery.grassInstances&&
+     cpuBound.grassBatches===renderPressure.grassBatches&&renderPressure.grassBatches===gpuPressure.grassBatches&&gpuPressure.grassBatches===headroomRecovery.grassBatches;
    }catch(testError){error=String(testError&&testError.stack||testError);}
    finally{
     engine.setHardwareScalingLevel(saved.scale);qualityDprCurrent=saved.dpr;
     qualityFrameWindow.set(saved.frameWindow);qualityCpuWindow.set(saved.cpuWindow);
+    qualityRenderWindow.set(saved.renderWindow);qualityWorldWindow.set(saved.worldWindow);
     qualityWindowCursor=saved.windowCursor;qualityWindowCount=saved.windowCount;fpsSample=saved.fpsSample;
     lastQualityScaleChangeAt=saved.lastScaleChangeAt;lastQualityWarningAt=saved.lastWarningAt;
     Object.assign(qualityAdaptiveState,saved.state);
     lastPreWorldMaintenanceMs=saved.preWorld;lastWorldUpdateMs=saved.world;lastRenderCpuMs=saved.render;
    }
-   return {available:true,passed:passed&&!error,restored:true,baseRenderDpr:qualityDpr,minimumRenderDpr:qualityDprAdaptiveFloor,
-    headroomAvailable:hasAdaptiveHeadroom,gpuPressureHandled,recoveryHandled,cpuBound,gpuPressure,headroomRecovery,finalRenderDpr:qualityDprCurrent,error};
+   return {available:true,passed:passed&&!error,restored:true,baseRenderDpr:qualityDpr,minimumRenderDpr:qualityDprAdaptiveFloor,headroomAvailable:hasAdaptiveHeadroom,renderSubmissionPressureHandled,gpuPressureHandled,recoveryHandled,cpuBound,renderPressure,gpuPressure,headroomRecovery,finalRenderDpr:qualityDprCurrent,error};
   };
  }"""
-    if html.count(quality_adaptive_marker) != 1:
-        raise SystemExit("No se encontró exactamente la función original de supervisión de resolución.")
-    html = html.replace(quality_adaptive_marker, quality_adaptive_code, 1)
-
-    # Preserve Babylon's native render-loop cadence: do not cap or pace frames below
-    # the display's actual refresh rate. Only measure rendered frames for diagnostics.
-    frame_maintenance_timing_code = r"""let lastPreWorldMaintenanceMs=0;
-const frameMaintenanceTimingStats=Object.create(null);
-function recordFrameMaintenanceTiming(kind,startedAt){
- const duration=Math.max(0,performance.now()-startedAt);
- let row=frameMaintenanceTimingStats[kind];
- if(!row)row=frameMaintenanceTimingStats[kind]={samples:0,lastMs:0,totalMs:0,maxMs:0,samplesMs:new Float32Array(120),cursor:0,count:0};
- row.samples++;row.lastMs=duration;row.totalMs+=duration;row.maxMs=Math.max(row.maxMs,duration);
- row.samplesMs[row.cursor]=duration;row.cursor=(row.cursor+1)%row.samplesMs.length;row.count=Math.min(row.samplesMs.length,row.count+1);
-}
-function getFrameMaintenanceTimingSnapshot(){
- const snapshot={};
- for(const [kind,row] of Object.entries(frameMaintenanceTimingStats)){
-  const values=Array.from(row.samplesMs).slice(0,row.count).sort((a,b)=>a-b);
-  const at=p=>values.length?Number(values[Math.min(values.length-1,Math.floor((values.length-1)*p))].toFixed(3)):null;
-  snapshot[kind]={samples:row.samples,lastMs:Number(row.lastMs.toFixed(3)),meanMs:Number((row.totalMs/Math.max(1,row.samples)).toFixed(3)),p50Ms:at(.50),p95Ms:at(.95),p99Ms:at(.99),maxMs:Number(row.maxMs.toFixed(3))};
- }
- return snapshot;
-}
-"""
     frame_loop_marker = "engine.runRenderLoop(()=>{\n  const now=performance.now(),rawFrameMs=Math.max(0,now-last),dt=Math.max(0,Math.min(.10,rawFrameMs/1000));last=now;"
     frame_loop_replacement = frame_loop_marker
     frame_loop_replacement = frame_maintenance_timing_code + "\n" + frame_loop_replacement + "\n  const preWorldMaintenanceStarted=performance.now();let maintenanceStarted=preWorldMaintenanceStarted;\n  /* Gull transforms are applied in onBeforeRender after Babylon animation evaluation. */\n  maintenanceStarted=performance.now();maintainActiveEnemyVisuals(now);recordFrameMaintenanceTiming('enemyVisualRecovery',maintenanceStarted);\n  maintenanceStarted=performance.now();maintainNpcOverlayAnchors(now);recordFrameMaintenanceTiming('npcOverlayMaintenance',maintenanceStarted);\n  lastPreWorldMaintenanceMs=performance.now()-preWorldMaintenanceStarted;recordFrameMaintenanceTiming('total',preWorldMaintenanceStarted);"
