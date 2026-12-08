@@ -80,8 +80,9 @@ assert.ok(build.includes("recordStartupTask('Auditoría inicial de asentamientos
 assert.ok(build.includes('if((index+1)%2===0&&index+1<smokeEmitters.length)await yieldStartupFrame();'),'Ambient smoke pool creation must yield between small batches with a bounded frame wait to avoid a long task.');
 assert.ok(index.includes('function getInitialNpcVisualBudget()')&&
   index.includes('const initialNpcBudget=getInitialNpcVisualBudget();')&&
-  build.includes('elapsedSinceEntry<10000')&&build.includes('elapsedSinceEntry<24000'),
-  'Touch devices must defer a small initial NPC GLB pair until after entry, without waiting 30–55 seconds for the entire world/animal pipeline.');
+  build.includes('!startupAssetsReady||!startScreenShown')&&build.includes("const faunaReady=['ready-before-entry','ready-after-entry','optional-failed'].includes(faunaState);")&&
+  !build.includes('elapsedSinceEntry<10000')&&!build.includes('elapsedSinceEntry<24000'),
+  'Touch devices must warm up the small initial NPC GLB pair from the campaign menu, serialized after the spatial and fauna tasks.');
 assert.ok(index.includes('function scheduleNearbyNpcVisualUpgrades(delayMs=0)')&&
   index.includes('requestIdleCallback(dispatchRun,{timeout:8000})')&&
   index.includes('idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000)')&&
