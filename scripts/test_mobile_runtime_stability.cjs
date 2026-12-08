@@ -101,7 +101,7 @@ assert.ok(builder.includes('qualityGrassDensity'), 'The release must keep its fu
 assert.ok(builder.includes('grass_coverage_marker') && builder.includes('grass_coverage_replacement') && builder.includes('requestedCenterX=Number.isFinite(focusX)?focusX:island.x') && builder.includes('maximumCenterOffset=Math.max(0,safeLandRadius-radius-1.0)') && builder.includes('grassDistribution:grassDebugIslandStats.map'), 'The initial grass patch must be clamped to the safe island disk and expose per-island target/placed coverage for acceptance.');
 assert.ok(builder.includes("const qualityRuntimeAdaptiveActive=!isPerformanceMode;") &&
   builder.includes("const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.82).toFixed(3))));") &&
-  builder.includes("gpu-pressure-inferred") && builder.includes("cpu-bound-native-resolution-preserved") &&
+  builder.includes("gpu-pressure-inferred") && builder.includes("cpu-bound-frame-pressure") &&
   builder.includes("headroom-recovery") && builder.includes("window.__ELSN_ADAPTIVE_RESOLUTION_TEST__=()=>{"),
   'Quality mode must use the current 82% bounded adaptive scale, distinguish GPU pressure from CPU pressure and recover gradually.');
 const optionalNpcStart=builder.indexOf('optional_npc_scheduler_code = r"""');
