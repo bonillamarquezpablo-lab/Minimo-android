@@ -139,7 +139,7 @@ assert.ok(!builder.includes('actor.computeWorldMatrix(true);const worldAxis=B.Ve
 assert.ok(builder.includes('mapDrawMaxMs') && builder.includes('window.__elSinNombreWaterTelemetrySnapshot=()=>({'), 'The release must measure minimap cost and keep water telemetry lightweight.');
 assert.ok(builder.includes('auditHabitableStructures.discoveryQueue') && builder.includes('evaluateHabitableStructureCached') && builder.includes('habitableAuditLastCacheHits'), 'The structure audit must discover new buildings incrementally and cache unchanged ground proofs.');
 assert.ok(validator.includes('enemyAiRateCapHz:isConstrainedMobile?20:(isTouchDevice?30:60)'), 'Release validation must check the mobile AI budget.');
-assert.ok(validator.includes('reportVersion:\'78\',build:\'{EXPECTED_VERSION}\''), 'Release must carry diagnostic report 77.');
+assert.ok(validator.includes('reportVersion:\'79\',build:\'{EXPECTED_VERSION}\''), 'Release must carry diagnostic report 79.');
 assert.ok(validator.includes('VERSION_FILE = ROOT / "VERSION"') &&
   validator.includes('EXPECTED_VERSION = VERSION_FILE.read_text(encoding="utf-8").strip()'),
   'Release validator must target the version in the single canonical VERSION file.');
