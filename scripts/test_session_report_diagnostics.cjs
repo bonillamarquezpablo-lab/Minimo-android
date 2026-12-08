@@ -191,3 +191,10 @@ const empty = sandbox.buildSessionSummaryForTest({ samples: [], longTasks: [], a
 assert.equal(empty.status, "insufficient-data");
 assert.equal(empty.primaryBottleneck, null);
 console.log("post-match performance diagnosis: PASS");
+
+assert.ok(inspectorHtml.includes('diagnostic-triage-core.js?v=1') &&
+  inspectorHtml.indexOf('diagnostic-triage-core.js?v=1') < inspectorHtml.indexOf('../scripts/npc-agent-core.js') &&
+  inspectorHtml.includes('npc-agents.js?v=4') &&
+  inspectorHtml.includes('unified-workbench.css?v=9') &&
+  inspectorHtml.includes('unified-workbench.js?v=19'),
+  "The live session report must use the shared triage module and current Inspector asset versions.");
