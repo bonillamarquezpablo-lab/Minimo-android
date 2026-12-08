@@ -873,7 +873,7 @@ def main() -> None:
         fail("La telemetría de congelación de matrices estáticas debe registrar coste y errores.")
     if "fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;" not in index_html or "gameplayAgeSeconds:startupTimeline.gameStartedAt?" not in index_html or "gameplaySamples:fpsFrameSampleCount" not in index_html or "gameplaySampleWarmup:fpsFrameSampleCount<90" not in index_html:
         fail("Las métricas de rendimiento deben reiniciarse al comenzar la partida y declarar edad/número de muestras de juego.")
-    if f"reportVersion:'78',build:'{EXPECTED_VERSION}'" not in index_html or "enemyAiRateCapHz:isConstrainedMobile?20:(isTouchDevice?30:60)" not in index_html or "performanceAssessment:{targetFps:targetFrameRate" not in index_html or "preWorldMaintenanceMs:Number(lastPreWorldMaintenanceMs.toFixed(3))" not in index_html or "preWorldMaintenanceTimings:getFrameMaintenanceTimingSnapshot()" not in index_html or "worldPhaseTimings:getWorldPhaseTimingSnapshot()" not in index_html or "finishWorldPhaseTiming();" not in index_html or "mapDrawMaxMs" not in index_html or "playerGroundNormalSampling:window.__ELSN_PLAYER_GROUND_NORMAL_DIAGNOSTICS__" not in index_html or "window.__elSinNombreWaterTelemetrySnapshot=()=>({" not in index_html or "auditHabitableStructures.discoveryQueue" not in index_html or "evaluateHabitableStructureCached" not in index_html or "habitableAuditLastMs" not in index_html or "habitableAuditLastCacheHits" not in index_html or "gpuTimerQuery:'not measured; scene.render duration is CPU wall-clock only'" not in index_html:
+    if f"reportVersion:'79',build:'{EXPECTED_VERSION}'" not in index_html or "enemyAiRateCapHz:isConstrainedMobile?20:(isTouchDevice?30:60)" not in index_html or "performanceAssessment:{targetFps:targetFrameRate" not in index_html or "preWorldMaintenanceMs:Number(lastPreWorldMaintenanceMs.toFixed(3))" not in index_html or "preWorldMaintenanceTimings:getFrameMaintenanceTimingSnapshot()" not in index_html or "worldPhaseTimings:getWorldPhaseTimingSnapshot()" not in index_html or "finishWorldPhaseTiming();" not in index_html or "mapDrawMaxMs" not in index_html or "playerGroundNormalSampling:window.__ELSN_PLAYER_GROUND_NORMAL_DIAGNOSTICS__" not in index_html or "window.__elSinNombreWaterTelemetrySnapshot=()=>({" not in index_html or "auditHabitableStructures.discoveryQueue" not in index_html or "evaluateHabitableStructureCached" not in index_html or "habitableAuditLastMs" not in index_html or "habitableAuditLastCacheHits" not in index_html or "gpuTimerQuery:'not measured; scene.render duration is CPU wall-clock only'" not in index_html:
         fail("El diagnóstico de rendimiento debe exponer el nuevo build, caché y límites de frecuencia.")
     beach_diagnostic_markers = (
         "cpuUpdateLastMs:Number(beachUpdateCpuMs.toFixed(3))",
@@ -900,9 +900,10 @@ def main() -> None:
         "let npcStartupPromise=coastalReferenceMode||isMobilePeakMemorySensitive?Promise.resolve(0):startNpcHumanModels();",
         "state:'queued-after-entry'",
         "scheduleOptionalNpcModels()",
-        "elapsedSinceEntry<10000",
-        "elapsedSinceEntry<24000",
-        "policy:'10s grace; fauna-first serialized GLB queue; wait for spatial index or 24s maximum; no FPS dependency'",
+        "state.queueOwner='post-entry-fauna'",
+        "state.policy='nearby-npc-then-terrestrial-fauna-then-gulls'",
+        "optionalNpcState.state='loading-after-entry'",
+        "await startNpcHumanModels();",
         "npcRoster.deferred===true",
         "wildlifeCompressedBytesReleased:startupWildlifeCompressedBytes",
         "browserHeap:startupHeapMemory",
@@ -922,14 +923,14 @@ def main() -> None:
         fail("La versión móvil debe escalonar GLB, liberar fuentes ya importadas y registrar memoria sin alterar Calidad: " + ", ".join(missing_mobile_memory))
     if "if(elapsedSinceEntry<30000||!frameBudgetReady||!spatialReady||!faunaReady)" in index_html:
         fail("La carga GLB de NPC no puede depender circularmente de FPS, fauna o índice espacial.")
-    if "elapsedSinceEntry<10000" not in index_html or "elapsedSinceEntry<24000" not in index_html or "function scheduleNearbyNpcVisualUpgrades(delayMs=0)" not in index_html:
-        fail("La carga de modelos NPC debe empezar tras una espera acotada y completar los NPC cercanos progresivamente.")
+    if "optionalNpcState.state='loading-after-entry'" not in index_html or "await startNpcHumanModels();" not in index_html or "await loadWildlifeModels();" not in index_html or "await loadRiggedCoastalGulls();" not in index_html or "function scheduleNearbyNpcVisualUpgrades(delayMs=0)" not in index_html:
+        fail("La cola post-entrada debe importar primero los NPC cercanos, después la fauna terrestre y al final las gaviotas, sin solapar importadores.")
     if "modelLoading" not in read_text("scripts/game-session-recorder.js") or "wildlifeStartup" not in read_text("scripts/game-session-recorder.js") or "npcVisuals" not in read_text("scripts/game-session-recorder.js"):
         fail("Los informes deben conservar la evidencia de carga de NPC, fauna y gaviotas.")
     if ("const scheduleSpatialIndex=()=>{" not in index_html or
-        "samples.length<30||elapsedSinceEntry<8000" not in index_html or
-        "window.requestIdleCallback(dispatchRun,{timeout:8000})" not in index_html or
-        "idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000)" not in index_html or
+        "samples.length<24||elapsedSinceEntry<3500" not in index_html or
+        "window.requestIdleCallback(dispatchRun,{timeout:4500})" not in index_html or
+        "idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),5500)" not in index_html or
         "if(idleDispatchStarted)return" not in index_html or
         "averageFps<50||p95>24" in index_html):
         fail("El índice espacial debe arrancar tras una espera acotada, con callback idle y respaldo temporal de una sola ejecución, sin depender de FPS bajos.")
@@ -1057,8 +1058,8 @@ def main() -> None:
     fauna_schedule_start = index_html.find("const scheduleOptionalFauna=()=>{")
     fauna_schedule_end = index_html.find("let optionalFaunaScheduleDispatched", fauna_schedule_start)
     fauna_schedule_body = index_html[fauna_schedule_start:fauna_schedule_end] if fauna_schedule_start >= 0 and fauna_schedule_end > fauna_schedule_start else ""
-    if "elapsedSinceEntry<2500" not in fauna_schedule_body or "npcUpgrades<2&&elapsedSinceEntry<7000" not in fauna_schedule_body or "spatialResolved" in fauna_schedule_body or "npcResolved" in fauna_schedule_body or "averageFps<52" in fauna_schedule_body or "p95>24" in fauna_schedule_body or "window.requestIdleCallback" not in fauna_schedule_body or "optionalFaunaStarted" not in fauna_schedule_body or "{timeout:1200}" not in fauna_schedule_body:
-        fail("La fauna debe iniciar con un margen acotado tras NPC/octree, en idle y sin umbrales de FPS.")
+    if "elapsedSinceEntry<1800" not in fauna_schedule_body or "npcUpgrades" in fauna_schedule_body or "spatialResolved" in fauna_schedule_body or "npcResolved" in fauna_schedule_body or "averageFps<52" in fauna_schedule_body or "p95>24" in fauna_schedule_body or "window.requestIdleCallback" not in fauna_schedule_body or "optionalFaunaStarted" not in fauna_schedule_body or "{timeout:900}" not in fauna_schedule_body or "idleFallbackTimer=setTimeout(dispatchStart,1300)" not in fauna_schedule_body:
+        fail("La cola única de modelos debe arrancar tras la primera vista, con respaldo temporal y sin esperas por FPS o índice espacial.")
     if "ready-after-entry" not in index_html or "loading-after-entry" not in index_html:
         fail("La fauna diferida debe publicar estados de carga y finalización.")
     if "window.__ELSN_STARTUP_RESOURCE_GATE__" not in index_html or "startupResourceFailures.length" not in index_html or "startupTimeline:getStartupTimelineSnapshot()" not in index_html:
