@@ -73,6 +73,11 @@ assert.ok(smoke.includes('async function captureEntryTransitionFrames(page)') &&
   smoke.includes("format:'png',fromSurface:true,captureBeyondViewport:false,optimizeForSpeed:true"),
   'The first gameplay second must retain real compositor frames at bounded offsets so startup flashes can be inspected without forcing another Babylon render.');
 
+const preEntrySnapshotPosition=smoke.indexOf('manifest.preEntryFauna = await page.evaluate');
+const campaignClickPosition=smoke.indexOf('await page.mouse.down();');
+assert.ok(preEntrySnapshotPosition>=0&&campaignClickPosition>preEntrySnapshotPosition,
+  'The empty-fauna snapshot must be taken before the campaign button is clicked; post-entry loads are validated separately.');
+
 assert.ok(smoke.includes("'wildlife-world-capture.png'") &&
   smoke.includes("'warrior-game-camera-live.png'") &&
   smoke.includes('npcVisualDiagnosticsAfterDeferred') &&
