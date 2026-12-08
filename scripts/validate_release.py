@@ -924,7 +924,7 @@ def main() -> None:
     if "if(elapsedSinceEntry<30000||!frameBudgetReady||!spatialReady||!faunaReady)" in index_html:
         fail("La carga GLB de NPC no puede depender circularmente de FPS, fauna o índice espacial.")
     if "optionalNpcState.state='loading-after-entry'" not in index_html or "await startNpcHumanModels();" not in index_html or "await loadWildlifeModels();" not in index_html or "await loadRiggedCoastalGulls();" not in index_html or "function scheduleNearbyNpcVisualUpgrades(delayMs=0)" not in index_html:
-        fail("La cola post-entrada debe importar primero los NPC cercanos, después la fauna terrestre y al final las gaviotas, sin solapar importadores.")
+        fail("La cola post-entrada debe importar primero los NPC cercanos, después las gaviotas y al final la fauna terrestre, sin solapar importadores.")
     if "modelLoading" not in read_text("scripts/game-session-recorder.js") or "wildlifeStartup" not in read_text("scripts/game-session-recorder.js") or "npcVisuals" not in read_text("scripts/game-session-recorder.js"):
         fail("Los informes deben conservar la evidencia de carga de NPC, fauna y gaviotas.")
     if ("const scheduleSpatialIndex=()=>{" not in index_html or
