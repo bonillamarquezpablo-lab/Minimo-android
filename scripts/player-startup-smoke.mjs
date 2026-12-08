@@ -974,12 +974,20 @@ async function main() {
     }
     manifest.preEntryFauna = await page.evaluate(()=>{
       const state=window.__elSinNombreBackgroundModelTasks?.fauna||null;
+      const health=typeof window.getGameHealthDebug==='function'?window.getGameHealthDebug():null;
       const B=window.BABYLON||null;
       const scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||B?.EngineStore?.LastCreatedScene||null;
       const roots=scene?.transformNodes||[];
       const alive=root=>root&&!root.isDisposed?.();
       return {
         state,
+        gameStarted:!!health?.gameStarted,
+        bodyClass:document.body.className,
+        wildlifeTrace:window.__ELSN_WILDLIFE_STARTUP_TRACE__?{
+          state:window.__ELSN_WILDLIFE_STARTUP_TRACE__.state||null,
+          startedAt:window.__ELSN_WILDLIFE_STARTUP_TRACE__.startedAt||null,
+          finishedAt:window.__ELSN_WILDLIFE_STARTUP_TRACE__.finishedAt||null
+        }:null,
         terrestrial:roots.filter(root=>alive(root)&&/^WildlifeActor_(?:deer|stag|wolf)_\d+$/i.test(String(root.name||''))).length,
         realGulls:roots.filter(root=>alive(root)&&/^RealSeagullActor_\d+$/.test(String(root.name||''))).length,
         resourceGate:window.__ELSN_STARTUP_RESOURCE_GATE__?.resources?.fauna||null,
