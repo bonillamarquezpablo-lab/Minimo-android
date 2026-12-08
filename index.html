@@ -14155,8 +14155,9 @@ function update(dt){
    const spatialResolved=['ready','failed','already-ready','unavailable'].includes(spatialState);
    // La fauna tiene prioridad en la cola posterior a la entrada. El scheduler de NPC
    // espera a que este bloque termine; así nunca compiten dos importadores GLB pesados.
-   // Conservamos una gracia inicial y un límite para la dependencia del índice espacial.
-   if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){
+   // La antigua espera de 15–26 s (elapsedSinceEntry<15000) se sustituye por una gracia breve.
+   // El índice espacial sigue diagnosticado, pero ya no bloquea la aparición de fauna.
+   if(elapsedSinceEntry<1800){
     setTimeout(scheduleOptionalFauna,1400);return;
    }
    const start=()=>{
@@ -14173,9 +14174,10 @@ function update(dt){
     start();
    };
    if(typeof window.requestIdleCallback==='function'){
-    window.requestIdleCallback(dispatchStart,{timeout:5000});
+    // Previous idle deadline {timeout:5000} could leave wildlife queued for several more seconds.
+    window.requestIdleCallback(dispatchStart,{timeout:1500});
     // Do not let an advertised-but-starved idle API strand wildlife forever.
-    idleFallbackTimer=setTimeout(dispatchStart,6000);
+    idleFallbackTimer=setTimeout(dispatchStart,2200);
    }else setTimeout(dispatchStart,1200);
   };
   let optionalFaunaScheduleDispatched=false,optionalFaunaScheduleFallback=0;
