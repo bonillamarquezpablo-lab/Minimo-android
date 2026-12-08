@@ -220,8 +220,8 @@ assert.ok(html.includes('function scheduleNearbyNpcVisualUpgrades(delayMs=0)')&&
   html.includes('nearbyNpcVisualUpgradeStats.upgraded++'),
   'NPC fallback bodies must be upgraded one at a time near the player and expose the result to telemetry.');
 const faunaScheduler=html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched"));
-assert.ok(faunaScheduler.includes("idleFallbackTimer=setTimeout(dispatchStart,1600)")&&
-  faunaScheduler.includes("window.requestIdleCallback(dispatchStart,{timeout:1200})")&&
+assert.ok(faunaScheduler.includes("idleFallbackTimer=setTimeout(dispatchStart,1300)")&&
+  faunaScheduler.includes("window.requestIdleCallback(dispatchStart,{timeout:900})")&&
   faunaScheduler.includes("let idleDispatchStarted=false")&&
   faunaScheduler.includes("if(idleDispatchStarted)return"),
   'The deferred fauna queue must start promptly and have a one-shot timer fallback when requestIdleCallback is starved.');
