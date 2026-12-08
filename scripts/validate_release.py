@@ -901,7 +901,7 @@ def main() -> None:
         "state:'queued-after-entry'",
         "scheduleOptionalNpcModels()",
         "state.queueOwner='post-entry-fauna'",
-        "state.policy='nearby-npc-then-terrestrial-fauna-then-gulls'",
+        "state.policy='nearby-npc-then-gulls-then-terrestrial-fauna'",
         "optionalNpcState.state='loading-after-entry'",
         "await startNpcHumanModels();",
         "npcRoster.deferred===true",
