@@ -83,7 +83,7 @@ assert.ok(smoke.includes("manifest.wildlifeCache={status:'deferred-until-post-en
   serviceWorker.includes('const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root";') &&
   faunaCapture.includes("caches.open('el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root')") &&
   faunaCapture.includes("for(const species of ['Deer.glb','Stag.glb','Wolf.glb'])"),
-  'Offline acceptance must defer the wildlife cache until the 30-second gameplay guard and browser-idle window, then verify the repaired v4 cache and all three terrestrial species.');
+  'Offline acceptance must preserve the wildlife model cache across reloads while the post-entry serial queue imports all three terrestrial species.');
 assert.match(release, /Verify mobile fauna rigs on CPU skinning, animations, textures and four-view visuals before publish/);
 assert.match(release, /FAUNA_TEST_URL: https:\/\/localhost:4175\//);
 assert.match(release, /FAUNA_SKINNING_MODE: cpu/, 'Required mobile fauna acceptance must use the stable CPU skinning path.');
