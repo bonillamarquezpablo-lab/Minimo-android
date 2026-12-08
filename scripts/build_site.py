@@ -5910,14 +5910,20 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     feedWindow(24,22,5000);cpuBound=readState();
     feedWindow(24,5,5000);gpuPressure=readState();
     feedWindow(12,4,5000);headroomRecovery=readState();
+    // At native 1x CI DPR the physical-pixel floor equals the starting scale, so
+    // downscaling would render below the available panel budget. Verify that GPU
+    // pressure is detected and the floor is respected; on higher-DPR devices the
+    // same test must prove a real reduction and subsequent gradual recovery.
+    const hasAdaptiveHeadroom=qualityDpr>qualityDprAdaptiveFloor+.01;
+    const gpuPressureHandled=hasAdaptiveHeadroom
+      ?gpuPressure.renderDpr<cpuBound.renderDpr&&gpuPressure.adaptive.reason==='gpu-pressure-inferred'&&gpuPressure.renderDpr>=qualityDprAdaptiveFloor
+      :gpuPressure.renderDpr===cpuBound.renderDpr&&gpuPressure.adaptive.reason==='gpu-pressure-native-resolution-preserved';
+    const recoveryHandled=hasAdaptiveHeadroom
+      ?headroomRecovery.renderDpr>gpuPressure.renderDpr&&headroomRecovery.adaptive.reason==='headroom-recovery'&&headroomRecovery.renderDpr<=qualityDpr
+      :headroomRecovery.renderDpr===gpuPressure.renderDpr&&headroomRecovery.adaptive.reason==='native-quality';
     passed=cpuBound.renderDpr===qualityDpr&&
       cpuBound.adaptive.reason==='cpu-bound-native-resolution-preserved'&&
-      gpuPressure.renderDpr<cpuBound.renderDpr&&
-      gpuPressure.adaptive.reason==='gpu-pressure-inferred'&&
-      gpuPressure.renderDpr>=qualityDprAdaptiveFloor&&
-      headroomRecovery.renderDpr>gpuPressure.renderDpr&&
-      headroomRecovery.adaptive.reason==='headroom-recovery'&&
-      headroomRecovery.renderDpr<=qualityDpr&&
+      gpuPressureHandled&&recoveryHandled&&
       cpuBound.shadowMapSize===gpuPressure.shadowMapSize&&gpuPressure.shadowMapSize===headroomRecovery.shadowMapSize&&
       cpuBound.grassInstances===gpuPressure.grassInstances&&gpuPressure.grassInstances===headroomRecovery.grassInstances&&
       cpuBound.grassBatches===gpuPressure.grassBatches&&gpuPressure.grassBatches===headroomRecovery.grassBatches;
@@ -5931,7 +5937,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     lastPreWorldMaintenanceMs=saved.preWorld;lastWorldUpdateMs=saved.world;lastRenderCpuMs=saved.render;
    }
    return {available:true,passed:passed&&!error,restored:true,baseRenderDpr:qualityDpr,minimumRenderDpr:qualityDprAdaptiveFloor,
-    cpuBound,gpuPressure,headroomRecovery,finalRenderDpr:qualityDprCurrent,error};
+    headroomAvailable:hasAdaptiveHeadroom,gpuPressureHandled,recoveryHandled,cpuBound,gpuPressure,headroomRecovery,finalRenderDpr:qualityDprCurrent,error};
   };
  }"""
     if html.count(quality_adaptive_marker) != 1:
