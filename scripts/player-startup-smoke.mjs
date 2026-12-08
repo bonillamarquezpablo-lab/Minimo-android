@@ -986,13 +986,24 @@ async function main() {
         pendingTasks:window.__ELSN_WORLD_PREPARATION__?.status||null
       };
     });
-    assert.equal(manifest.preEntryFauna.state,'queued-after-entry',
-      'La fauna debe quedar registrada como carga diferida antes de iniciar la partida: '+JSON.stringify(manifest.preEntryFauna));
-    assert.equal(manifest.preEntryFauna.terrestrial,0,
-      'Los animales ambientales no deben importarse antes de entrar al mundo: '+JSON.stringify(manifest.preEntryFauna));
-    assert.equal(manifest.preEntryFauna.realGulls,0,
-      'Las gaviotas no deben importarse antes de entrar al mundo: '+JSON.stringify(manifest.preEntryFauna));
+    assert.ok(['queued-after-entry','loading-after-entry','ready-after-entry'].includes(manifest.preEntryFauna.state),
+      'La fauna debe seguir la cola opcional posterior al handoff, sin fallar: '+JSON.stringify(manifest.preEntryFauna));
+    // The resource-gate snapshot is immutable evidence from the startup handoff.
+    // The live queue may already have completed by the time the campaign selector
+    // becomes capturable on a slow SwiftShader runner.
     assert.equal(manifest.preEntryFauna.resourceGate?.required,false);
+    assert.equal(manifest.preEntryFauna.resourceGate?.state,'queued-after-entry');
+    assert.equal(manifest.preEntryFauna.resourceGate?.loaded,0);
+    if(manifest.preEntryFauna.state==='queued-after-entry'){
+      assert.equal(manifest.preEntryFauna.terrestrial,0);
+      assert.equal(manifest.preEntryFauna.realGulls,0);
+    }
+    if(manifest.preEntryFauna.state==='ready-after-entry'){
+      assert.equal(manifest.preEntryFauna.terrestrial,3,
+        'La cola terminada debe haber montado los tres animales terrestres: '+JSON.stringify(manifest.preEntryFauna));
+      assert.equal(manifest.preEntryFauna.realGulls,5,
+        'La cola terminada debe haber montado las cinco gaviotas: '+JSON.stringify(manifest.preEntryFauna));
+    }
     assert.equal(manifest.preEntryFauna.pendingTasks,'ready',
       'La preparación de la vista inicial no terminó: '+JSON.stringify(manifest.preEntryFauna));
     try {
