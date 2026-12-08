@@ -87,11 +87,14 @@ const faunaScheduleAt=indexHtml.indexOf("requestAnimationFrame(()=>requestAnimat
 assert.ok(coastInsertionAt>=0&&worldReadyAt>=0&&
   indexHtml.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
   indexHtml.includes("scheduleOptionalFauna")&&
-  indexHtml.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000))")&&!indexHtml.slice(indexHtml.indexOf("const scheduleOptionalFauna=()=>{"),indexHtml.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
+  indexHtml.slice(indexHtml.indexOf("const scheduleOptionalFauna=()=>{"),indexHtml.indexOf("let optionalFaunaScheduleDispatched")).includes("!startupAssetsReady||!startScreenShown")&&
+  !indexHtml.includes("elapsedSinceEntry<15000")&&
   !indexHtml.slice(indexHtml.indexOf("const scheduleOptionalFauna=()=>{"),indexHtml.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved")&&
   indexHtml.includes("await loadWildlifeModels();")&&indexHtml.includes("await loadRiggedCoastalGulls();")&&
+  indexHtml.includes("scheduleOptionalNpcModels==='function'")&&
+  indexHtml.includes("onNewMeshAddedObservable")&&
   !buildSite.includes('fauna_schedule_replacement ='),
-  "All fauna loaders remain in the game, start after bounded NPC/spatial handoff, and do not require a minimum FPS threshold.");
+  "The full fauna roster is prewarmed from the campaign menu, then initial NPC GLBs follow; animal imports must not flash at the world origin.");
 assert.ok(buildSite.includes("coast:window.__ELSN_INITIAL_COAST_WARMUP__||null")&&
   buildSite.includes("!['ready','degraded','degraded-timeout'].includes(startupResourceSnapshot.coast.status)"),
   "The startup gate must accept a reported degraded coast after the 8-second recovery deadline.");
