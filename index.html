@@ -14129,8 +14129,8 @@ function update(dt){
    window.__ELSN_WILDLIFE_STARTUP_TRACE__=Object.assign({},window.__ELSN_WILDLIFE_STARTUP_TRACE__||{},{state:'loading-after-entry',startedAt:new Date().toISOString(),build:document.querySelector('meta[name="el-sin-nombre-build"]')?.content||null});
    if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.fauna='loading-after-entry';
 
-   // One memory-bounded importer queue: nearby human GLBs first, then terrestrial
-   // wildlife, then the five gulls. Never overlap Babylon GLB decode/instantiation.
+   // One memory-bounded importer queue: nearby human GLBs first, then the five gulls,
+   // then terrestrial wildlife. Never overlap Babylon GLB decode/instantiation.
    if(optionalNpcState&&optionalNpcState.state==='loading-after-entry'){
     try{
      await yieldStartupFrame();
