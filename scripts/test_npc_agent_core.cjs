@@ -415,8 +415,8 @@ const triageReport={
   device:{userAgent:"Android Chrome test",gpuRenderer:"Qualcomm Adreno 840",renderer:"Qualcomm Adreno 840",devicePixelRatio:3.75,hardwareConcurrency:8,deviceMemoryGB:12,screen:{width:1440,height:3120}},
   samples:triageSamples,
   longTasks:[{capturedAt:triageSamples[3].capturedAt,durationMs:132,attribution:[{name:"npc-dialogue-runtime.js"}]}],
-  runtimeErrors:[],
-  summary:{performanceDiagnosis:{
+  runtimeErrors:[{capturedAt:new Date(triageBase+15000).toISOString(),kind:"javascript",message:"NPC update rejected invalid state",source:"index.html",line:1200}],
+  summary:{longAnimationFrameDiagnostics:{supported:true,count:3,maximumDurationMs:140,totalBlockingDurationMs:250,scripts:[{source:"npc-dialogue-runtime.js"}]},performanceDiagnosis:{
     phaseCosts:[
       {id:"npc-update",label:"Personajes e inteligencia",samples:40,meanMs:11,p95Ms:17,maxMs:24},
       {id:"water-update",label:"Actualización del agua",samples:40,meanMs:4,p95Ms:6,maxMs:8}
@@ -446,6 +446,8 @@ assert.ok(triage.incidents.some(item=>item.code==="buried-terrain-object"&&item.
 assert.ok(triage.incidents.some(item=>item.code==="texture-readiness-incomplete"&&item.owner==="Týr"),"Unknown texture readiness must remain a review finding for Týr.");
 assert.ok(triage.incidents.some(item=>item.code==="deferred-model-load-failed"),"Explicit deferred NPC load failures must be surfaced.");
 assert.ok(triage.incidents.some(item=>item.code==="main-thread-long-task"),"Long-task evidence must survive live and full-session capture.");
+assert.ok(triage.incidents.some(item=>item.code==="runtime-errors"),"Runtime exceptions must become a separate actionable issue.");
+assert.ok(triage.incidents.some(item=>item.code==="long-animation-frame"),"Long Animation Frames must be attributed separately from GPU timings.");
 assert.ok(triage.tasks.every(task=>task.acceptanceCriteria.length>0&&task.requiredEvidence.length>0&&task.verificationRequired),"Every proposed specialist task must have an explicit close-out checklist.");
 assert.ok(triage.tasks.some(task=>task.ownerRole==="terrain-structures"&&task.sessionId==="triage-session-01"),"Tasks must carry their specialist owner and originating session ID.");
 const triagePrevious=JSON.parse(JSON.stringify(triageReport));
