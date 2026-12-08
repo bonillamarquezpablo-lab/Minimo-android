@@ -5855,7 +5855,8 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   qualityAdaptiveState.gpuBoundInferred=!!gpuBound;
   qualityAdaptiveState.renderSubmissionBoundInferred=!!renderSubmissionBound;
   const now=performance.now(),adaptiveEnabled=qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive;
-  if(!adaptiveEnabled&&renderSubmissionBound)qualityAdaptiveState.reason='render-submission-pressure-native-resolution-preserved';\n  else if(!adaptiveEnabled&&measuredGpuBound)qualityAdaptiveState.reason='gpu-pressure-native-resolution-preserved';
+  if(!adaptiveEnabled&&renderSubmissionBound)qualityAdaptiveState.reason='render-submission-pressure-native-resolution-preserved';
+  else if(!adaptiveEnabled&&measuredGpuBound)qualityAdaptiveState.reason='gpu-pressure-native-resolution-preserved';
   else if(!adaptiveEnabled&&frameP95>18.5&&cpuP95!==null&&cpuP95>=Math.max(12,frameP95*.68))qualityAdaptiveState.reason='cpu-bound-native-resolution-preserved';
   else if(!adaptiveEnabled)qualityAdaptiveState.reason='native-quality';
   if(adaptiveEnabled&&document.visibilityState==='visible'&&!isPerformanceMode){
