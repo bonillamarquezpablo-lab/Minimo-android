@@ -892,7 +892,7 @@
           const markerId = "diagnostic-task:" + String(report.sessionId).slice(0,100) + ":" + String(task.issueCode || task.id).slice(0,100);
           const priorTask = memory.find(event => event && event.id === markerId);
           if (priorTask) {
-            task.status = priorTask.status || "queued-local";
+            if (!["verified","needs-verification"].includes(task.status)) task.status = priorTask.status || "queued-local";
             task.queuedTaskId = priorTask.evidence && priorTask.evidence.queuedTaskId || null;
             continue;
           }
