@@ -127,14 +127,17 @@ const readyFlag=html.indexOf('startupAssetsReady=true;');
 const deferredFaunaSchedule=html.indexOf('scheduleOptionalFauna',readyFlag);
 assert.ok(readyFlag>=0&&deferredFaunaSchedule>readyFlag&&
   html.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
-  html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000))")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
-  html.includes("window.requestIdleCallback")&&!builder.includes("fauna_schedule_replacement ="),
-  'La fauna debe quedar fuera del arranque y usar un scheduler post-entry acotado, sin bloqueo por umbrales de FPS.');
+  html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("!startupAssetsReady||!startScreenShown")&&
+  html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("timeout:1200")&&
+  !html.includes("elapsedSinceEntry<15000")&&
+  html.includes("window.requestIdleCallback")&&!builder.includes("fauna_schedule_replacement =")&&
+  html.includes("scheduleOptionalNpcModels==='function'"),
+  'La fauna y los modelos humanos deben precargarse desde el selector, después del índice espacial, sin la espera fija de 15 segundos.');
 
  
 // 0.6.368: test build-time transformations because the generated HUD/scheduler are injected by build_site.py.
 assert.ok(builder.includes('progress_replacement = progress_replacement.replace(') &&
-  builder.includes("if(document.body.classList.contains('game-running')){") &&
+  builder.includes("if(document.body.classList.contains('game-running')||document.body.classList.contains('intro-open')){") &&
   builder.includes("const panel=document.getElementById('elsnStartupProgressPanel');if(panel)panel.remove();"),
   'Late loader progress must be ignored after the game starts instead of recreating the startup HUD.');
 const handoffStart=builder.indexOf('startup_handoff_replacement = "');
