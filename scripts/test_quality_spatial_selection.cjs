@@ -88,13 +88,13 @@ const spatialScheduleStart=builder.indexOf("const scheduleSpatialIndex=()=>{");
 const spatialScheduleEnd=builder.indexOf("setTimeout(scheduleSpatialIndex,700)",spatialScheduleStart);
 assert.ok(spatialScheduleStart>=0&&spatialScheduleEnd>spatialScheduleStart,"The spatial index must have a single post-entry scheduler.");
 const spatialSchedule=builder.slice(spatialScheduleStart,spatialScheduleEnd);
-assert.ok(spatialSchedule.includes("elapsedSinceEntry<8000")&&spatialSchedule.includes("samples.length<30")&&
-  spatialSchedule.includes("window.requestIdleCallback(dispatchRun,{timeout:8000})")&&
-  spatialSchedule.includes("idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000)")&&
+assert.ok(spatialSchedule.includes("elapsedSinceEntry<3500")&&spatialSchedule.includes("samples.length<24")&&
+  spatialSchedule.includes("window.requestIdleCallback(dispatchRun,{timeout:4500})")&&
+  spatialSchedule.includes("idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),5500)")&&
   spatialSchedule.includes("if(idleDispatchStarted)return")&&
   spatialSchedule.includes("run(deadline||{didTimeout:true,timeRemaining:()=>0})")&&
   !spatialSchedule.includes("averageFps<50")&&!spatialSchedule.includes("p95>24"),
-  "The mobile spatial index must start after a short entry grace, dispatch once from idle or its 9 s fallback, and never wait for already-good FPS.");
+  "The mobile spatial index must start after a short entry grace, dispatch once from idle or its 5.5 s fallback, and never wait for already-good FPS.");
 
 const freezeStart=builder.indexOf('const freezeSpatialStaticWorldMatrices=async()=>{');
 const freezeEnd=builder.indexOf('const updateSpatialSelectionCounts=',freezeStart);
