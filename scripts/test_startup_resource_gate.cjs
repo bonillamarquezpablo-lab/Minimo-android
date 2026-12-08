@@ -169,7 +169,7 @@ assert.ok(html.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-
   html.includes('const startOptionalFauna=async()=>{') &&
   html.includes('await loadWildlifeModels();') &&
   html.includes('await loadRiggedCoastalGulls();') &&
-  html.includes("elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)") &&
+  html.includes("elapsedSinceEntry<1500") && html.indexOf("const loaded=await loadWildlifeModels();")<html.indexOf("await loadRiggedCoastalGulls();") &&
   !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved") &&
   !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52") &&
   html.includes('window.requestIdleCallback'),
