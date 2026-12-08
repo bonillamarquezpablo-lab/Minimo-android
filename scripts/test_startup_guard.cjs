@@ -185,9 +185,10 @@ assert.ok(builder.includes('audio_gate_start = " startupAudioPreload.then(result
   !builder.includes("audio_wait_start = ("),
   'La precarga de efectos y música debe permanecer observable en segundo plano y no bloquear la barrera inicial.');
 assert.ok(html.includes("function loadWildlifeModels()")&&html.includes("function loadRiggedCoastalGulls()")&&
-  html.includes("ready-after-entry")&&html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
+  html.includes("ready-after-entry")&&html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("!startupAssetsReady||!startScreenShown")&&
+  !html.includes("elapsedSinceEntry<15000")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<")&&
   !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved"),
-  'La fauna completa se conserva, comienza tras un margen acotado y se coloca cerca de la isla activa.');
+  'La fauna completa se conserva y empieza a prepararse desde el selector de campaña.');
 assert.match(html,/No se pudo identificar un roster obligatorio de guardianes y aldeanos/);
 assert.doesNotMatch(html,/cached=await readVikingFromBrowser\(\)/,'El GLB oficial del protagonista no debe duplicarse en IndexedDB.');
 assert.match(html,/async function saveCivilianHumanCache\(blob\)[\s\S]*?caches\.open\(VIKING_WEB_CACHE\)/,'El GLB civil debe usar Cache API y no duplicarse en IndexedDB.');
