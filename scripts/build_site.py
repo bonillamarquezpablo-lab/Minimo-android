@@ -5999,7 +5999,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     lastPreWorldMaintenanceMs=saved.preWorld;lastWorldUpdateMs=saved.world;lastRenderCpuMs=saved.render;
    }
    return {available:true,passed:passed&&!error,restored:true,baseRenderDpr:qualityDpr,minimumRenderDpr:qualityDprAdaptiveFloor,
-    headroomAvailable:hasAdaptiveHeadroom,renderPressureHandled,gpuPressureHandled,recoveryHandled,cpuBound,renderPressure,gpuPressure,headroomRecovery,finalRenderDpr:qualityDprCurrent,error};
+    headroomAvailable:hasAdaptiveHeadroom,severeRenderPressureHandled,renderPressureHandled,gpuPressureHandled,recoveryHandled,cpuBound,severeRenderPressure,renderPressure,gpuPressure,headroomRecovery,finalRenderDpr:qualityDprCurrent,error};
   };
  }"""
     if html.count(quality_adaptive_marker) != 1:
