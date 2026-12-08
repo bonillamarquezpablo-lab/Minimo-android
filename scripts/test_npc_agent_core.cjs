@@ -415,7 +415,11 @@ const triageReport={
   device:{userAgent:"Android Chrome test",gpuRenderer:"Qualcomm Adreno 840",renderer:"Qualcomm Adreno 840",devicePixelRatio:3.75,hardwareConcurrency:8,deviceMemoryGB:12,screen:{width:1440,height:3120}},
   samples:triageSamples,
   longTasks:[{capturedAt:triageSamples[3].capturedAt,durationMs:132,attribution:[{name:"npc-dialogue-runtime.js"}]}],
-  runtimeErrors:[{capturedAt:new Date(triageBase+15000).toISOString(),kind:"javascript",message:"NPC update rejected invalid state",source:"index.html",line:1200}],
+  runtimeErrors:[
+    {capturedAt:new Date(triageBase+15000).toISOString(),kind:"javascript",message:"NPC update rejected invalid state",source:"index.html",line:1200},
+    {capturedAt:new Date(triageBase+16000).toISOString(),kind:"resource-load",message:"GLB import failed",resourcePath:"assets/npc/knight.glb"},
+    {capturedAt:new Date(triageBase+17000).toISOString(),kind:"resource-load",message:"Texture response failed",resourcePath:"assets/textures/rock-normal.ktx"}
+  ],
   summary:{longAnimationFrameDiagnostics:{supported:true,count:3,maximumDurationMs:140,totalBlockingDurationMs:250,scripts:[{source:"npc-dialogue-runtime.js"}]},performanceDiagnosis:{
     phaseCosts:[
       {id:"npc-update",label:"Personajes e inteligencia",samples:40,meanMs:11,p95Ms:17,maxMs:24},
@@ -444,7 +448,9 @@ assert.ok(triage.incidents.some(item=>item.code==="phase-hotspot:npc-update"&&it
 assert.ok(triage.incidents.some(item=>item.code==="water-update-cost"&&item.owner==="Sól"),"Water CPU cost must route to Sól without declaring it the only cause.");
 assert.ok(triage.incidents.some(item=>item.code==="buried-terrain-object"&&item.owner==="Ulf"),"Terrain defects must route to Ulf.");
 assert.ok(triage.incidents.some(item=>item.code==="texture-readiness-incomplete"&&item.owner==="Týr"),"Unknown texture readiness must remain a review finding for Týr.");
-assert.ok(triage.incidents.some(item=>item.code==="deferred-model-load-failed"),"Explicit deferred NPC load failures must be surfaced.");
+assert.ok(triage.incidents.some(item=>item.code==="deferred-model-load-failed"&&item.owner==="Eira"),"Deferred NPC/GLB failures must route to the performance and asset-loading specialist.");
+assert.ok(triage.incidents.some(item=>item.code==="model-asset-load-errors"&&item.owner==="Eira"),"GLB and actor import failures must not be assigned to the texture specialist.");
+assert.ok(triage.incidents.some(item=>item.code==="visual-asset-load-errors"&&item.owner==="Týr"),"Texture and material failures must route to Týr.");
 assert.ok(triage.incidents.some(item=>item.code==="main-thread-long-task"),"Long-task evidence must survive live and full-session capture.");
 assert.ok(triage.incidents.some(item=>item.code==="runtime-errors"),"Runtime exceptions must become a separate actionable issue.");
 assert.ok(triage.incidents.some(item=>item.code==="long-animation-frame"),"Long Animation Frames must be attributed separately from GPU timings.");
