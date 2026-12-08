@@ -518,3 +518,84 @@ body.inspector-guided .panel-title h3{font-size:1rem}
 .wb-incident-task>div{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11px}
 .wb-incident-task>div span{color:var(--wb-muted,#94a3b8)}
 .wb-incident-task p{font-size:12px;margin:5px 0}
+
+/* Single-screen Inspector: one workflow, no tab rail or long landing page. */
+.hero,.overview,.last-good-banner{display:none!important}
+.workbench-single-shell{margin:0 auto 28px;max-width:980px}
+.wb-single-dashboard{display:grid;gap:14px;padding:4px 0 30px}
+.wb-single-heading{padding:20px 4px 4px}
+.wb-single-heading .workbench-kicker{color:#d8b27d}
+.wb-single-heading h2{margin:4px 0 5px;font-size:clamp(1.7rem,5vw,2.4rem);letter-spacing:-.045em}
+.wb-single-heading p{margin:0;color:var(--muted,#a5b4c6);font-size:.92rem}
+.wb-single-workflow,.wb-single-results{min-width:0;padding:16px;border:1px solid rgba(150,176,201,.2);border-radius:20px;background:linear-gradient(145deg,rgba(19,34,51,.97),rgba(10,21,34,.97));box-shadow:0 16px 42px rgba(0,0,0,.18)}
+.wb-single-steps{display:flex;flex-wrap:wrap;gap:7px 16px;margin:0 0 14px;color:var(--muted,#a5b4c6);font-size:.76rem;font-weight:700}
+.wb-single-primary-actions .primary{min-height:56px;font-size:1rem;border-radius:15px}
+.wb-single-secondary-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+.wb-single-secondary-actions .small-button{flex:1 1 auto;min-height:40px}
+.wb-single-secondary-actions #liveIncidentDownload{border-color:rgba(216,178,125,.42);color:#e8c99e}
+.wb-single-device{margin-top:11px;color:var(--muted,#a5b4c6);font-size:.76rem}
+.wb-single-device label{display:inline-flex;align-items:center;gap:7px}
+.wb-single-status{margin-top:9px;color:var(--muted,#a5b4c6);font-size:.78rem;line-height:1.45}
+.wb-single-frame:empty,.wb-single-metrics:empty,.wb-single-incident:empty{display:none}
+.wb-single-frame{margin-top:14px;overflow:hidden;border-radius:14px}
+.wb-single-frame .live-game-frame-wrap{display:block}
+.wb-single-frame iframe{display:block;width:100%;min-height:min(65vh,680px);border:0;background:#05090f}
+.wb-single-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:11px}
+.wb-single-metrics>div{min-width:0;padding:10px;border:1px solid rgba(150,176,201,.15);border-radius:12px;background:rgba(8,19,32,.78)}
+.wb-single-metrics>div span{display:block;color:var(--muted,#a5b4c6);font-size:.67rem;line-height:1.3}
+.wb-single-metrics>div strong{display:block;margin-top:3px;color:#f2dfc1;font-size:1.1rem;font-variant-numeric:tabular-nums}
+.wb-single-incident{display:grid;gap:7px;margin-top:10px}
+.wb-single-incident .live-diagnostic-note{margin:0;font-size:.74rem}
+.wb-single-results h3{margin:0 0 10px;font-size:1.05rem}
+.wb-single-results #wbQuickRead{margin:0 0 10px}
+.wb-single-results #wbReportMetrics{grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 0}
+.wb-single-results #wbIncidentQueue{margin-top:10px}
+.wb-single-results #wbReportDiagnosis{margin-top:10px}
+.wb-single-tools,.wb-single-archive{border:1px solid rgba(150,176,201,.18);border-radius:15px;background:rgba(13,25,40,.9);overflow:hidden}
+.wb-single-tools>summary,.wb-single-archive>summary{list-style:none;padding:14px 16px;cursor:pointer;color:#e5c99e;font-size:.88rem;font-weight:800}
+.wb-single-tools>summary::-webkit-details-marker,.wb-single-archive>summary::-webkit-details-marker{display:none}
+.wb-single-tools>summary:after,.wb-single-archive>summary:after{content:"＋";float:right;color:#d8b27d}
+.wb-single-tools[open]>summary:after,.wb-single-archive[open]>summary:after{content:"−"}
+.wb-single-tool-groups{display:grid;gap:8px;padding:0 10px 12px}
+.wb-single-tool-group{border:1px solid rgba(150,176,201,.15);border-radius:12px;background:rgba(7,18,31,.7);overflow:hidden}
+.wb-single-tool-group>summary{list-style:none;padding:12px 13px;cursor:pointer;color:#dbe5ef;font-size:.8rem;font-weight:750}
+.wb-single-tool-group>summary::-webkit-details-marker{display:none}
+.wb-single-tool-group>summary:after{content:"＋";float:right;color:var(--muted,#a5b4c6)}
+.wb-single-tool-group[open]>summary:after{content:"−"}
+.wb-single-tool-content{display:grid;gap:12px;padding:0 10px 12px}
+.wb-single-tool-content>.section{margin:0!important;padding:0!important}
+.wb-single-tool-content>.section>.section-heading{align-items:flex-start;margin:5px 0 10px}
+.wb-single-tool-content>.section>.section-heading p{font-size:.76rem}
+.wb-single-tool-content .panel,.wb-single-tool-content .chart-card{box-shadow:none}
+.wb-single-archive{padding:0}
+.wb-single-archive #wbLegacyReportSlot{padding:0 12px 12px}
+.wb-single-archive #wbLegacyReportSlot>.workbench-home-page{display:block}
+.wb-single-archive .wb-mode-section{display:none}
+.wb-single-archive .wb-report-full{margin-top:10px}
+.wb-single-archive .wb-report-full[open]{display:block}
+.wb-single-archive .wb-report-full>summary{font-size:.78rem}
+.wb-single-archive #wbReportState{display:none}
+.wb-single-archive .wb-report-actions{display:none}
+.wb-single-embedded-section .section-heading .section-kicker{font-size:.63rem}
+.wb-single-embedded-section .section-heading h2{font-size:1.1rem}
+.wb-single-embedded-section .section-heading p{display:none}
+@media(max-width:620px){
+  .app-shell{padding-left:12px;padding-right:12px;padding-bottom:34px}
+  .topbar{margin:0 -12px;padding:10px 13px;gap:8px}
+  .brand{min-width:0}
+  .brand-name{font-size:11px}
+  .brand-sub{font-size:9px}
+  .connection{font-size:10px;padding:7px 9px}
+  .guide-fab{padding:7px 10px}
+  .workbench-single-shell{margin-top:0}
+  .wb-single-dashboard{gap:10px}
+  .wb-single-heading{padding:9px 3px 2px}
+  .wb-single-workflow,.wb-single-results{padding:12px;border-radius:16px}
+  .wb-single-steps{display:grid;grid-template-columns:1fr;gap:4px;margin-bottom:10px;font-size:.72rem}
+  .wb-single-secondary-actions{display:grid;grid-template-columns:1fr 1fr}
+  .wb-single-secondary-actions .small-button{font-size:.69rem;padding:8px 6px}
+  .wb-single-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wb-single-results #wbReportMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wb-single-frame iframe{min-height:55vh}
+}
+@media(prefers-reduced-motion:reduce){.wb-single-dashboard *{scroll-behavior:auto!important;transition:none!important}}
