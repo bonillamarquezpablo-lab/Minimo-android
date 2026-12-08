@@ -972,6 +972,29 @@ async function main() {
       throw new Error('El selector de campaña no es realmente pulsable; no se forzará el clic: ' +
         JSON.stringify(introReady));
     }
+    manifest.preEntryFauna = await page.evaluate(()=>{
+      const state=window.__elSinNombreBackgroundModelTasks?.fauna||null;
+      const B=window.BABYLON||null;
+      const scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||B?.EngineStore?.LastCreatedScene||null;
+      const roots=scene?.transformNodes||[];
+      const alive=root=>root&&!root.isDisposed?.();
+      return {
+        state,
+        terrestrial:roots.filter(root=>alive(root)&&/^WildlifeActor_(?:deer|stag|wolf)_\d+$/i.test(String(root.name||''))).length,
+        realGulls:roots.filter(root=>alive(root)&&/^RealSeagullActor_\d+$/.test(String(root.name||''))).length,
+        resourceGate:window.__ELSN_STARTUP_RESOURCE_GATE__?.resources?.fauna||null,
+        pendingTasks:window.__ELSN_WORLD_PREPARATION__?.status||null
+      };
+    });
+    assert.equal(manifest.preEntryFauna.state,'queued-after-entry',
+      'La fauna debe quedar registrada como carga diferida antes de iniciar la partida: '+JSON.stringify(manifest.preEntryFauna));
+    assert.equal(manifest.preEntryFauna.terrestrial,0,
+      'Los animales ambientales no deben importarse antes de entrar al mundo: '+JSON.stringify(manifest.preEntryFauna));
+    assert.equal(manifest.preEntryFauna.realGulls,0,
+      'Las gaviotas no deben importarse antes de entrar al mundo: '+JSON.stringify(manifest.preEntryFauna));
+    assert.equal(manifest.preEntryFauna.resourceGate?.required,false);
+    assert.equal(manifest.preEntryFauna.pendingTasks,'ready',
+      'La preparación de la vista inicial no terminó: '+JSON.stringify(manifest.preEntryFauna));
     try {
       // Use a real browser mouse sequence at the independently hit-tested action area.
       // locator.click() waits for two stable rAF samples; the CI software renderer can
@@ -992,29 +1015,6 @@ async function main() {
     manifest.entryTransitionFrames=await captureEntryTransitionFrames(page);
 
     // La cola serial de fauna y NPC empieza tras el primer fotograma de juego y no bloquea la entrada.
-    manifest.preEntryFauna = await page.evaluate(()=>{
-      const state=window.__elSinNombreBackgroundModelTasks?.fauna||null;
-      const B=window.BABYLON||null;
-      const scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||B?.EngineStore?.LastCreatedScene||null;
-      const roots=scene?.transformNodes||[];
-      const alive=root=>root&&!root.isDisposed?.();
-      return {
-        state,
-        terrestrial:roots.filter(root=>alive(root)&&/^WildlifeActor_(?:deer|stag|wolf)_\d+$/i.test(String(root.name||''))).length,
-        realGulls:roots.filter(root=>alive(root)&&/^RealSeagullActor_\d+$/.test(String(root.name||''))).length,
-        resourceGate:window.__ELSN_STARTUP_RESOURCE_GATE__?.resources?.fauna||null,
-        pendingTasks:window.__ELSN_WORLD_PREPARATION__?.status||null
-      };
-    });
-    assert.equal(manifest.preEntryFauna.state,'queued-after-entry',
-      'La fauna debe quedar registrada como carga diferida al abrir la partida: '+JSON.stringify(manifest.preEntryFauna));
-    assert.equal(manifest.preEntryFauna.terrestrial,0,
-      'No deben importarse animales ambientales antes del primer periodo estable: '+JSON.stringify(manifest.preEntryFauna));
-    assert.equal(manifest.preEntryFauna.realGulls,0,
-      'Las gaviotas no deben importarse antes del primer periodo estable: '+JSON.stringify(manifest.preEntryFauna));
-    assert.equal(manifest.preEntryFauna.resourceGate?.required,false);
-    assert.equal(manifest.preEntryFauna.pendingTasks,'ready',
-      'La preparación de la vista inicial no terminó: '+JSON.stringify(manifest.preEntryFauna));
     manifest.wildlifeCache={status:'deferred-until-post-entry-serial-queue'};
     // Snapshot only after an actual campaign has started and the world update loop has run.
     // game-running is set synchronously by beginSaga(); wait for at least one real update tick
