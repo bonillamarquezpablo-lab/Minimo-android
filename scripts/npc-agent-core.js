@@ -437,6 +437,46 @@
       const name = roles.find(role => role.id === specialist.roleId);
       specialist.npcId = name ? name.npcId : specialist.name;
     }
+    if (diagnosticTriage) {
+      for (const task of diagnosticTriage.tasks) {
+        const markerId = "diagnostic-task:" + String(sessionId || "").slice(0,100) + ":" + String(task.issueCode || task.id).slice(0,100);
+        const marker = (Array.isArray(events) ? events : []).find(event => event && event.id === markerId);
+        const queuedTaskId = marker && marker.evidence && marker.evidence.queuedTaskId;
+        const result = (Array.isArray(events) ? events : []).filter(event => {
+          if (!event || event.kind !== "task-result" || !event.evidence) return false;
+          const evidence = event.evidence;
+          if (evidence.sessionId && String(evidence.sessionId) !== String(sessionId)) return false;
+          return (evidence.issueCode && evidence.issueCode === task.issueCode) ||
+            (queuedTaskId && evidence.taskId && String(evidence.taskId) === String(queuedTaskId));
+        }).sort((a,b)=>Date.parse(b.createdAt||"")-Date.parse(a.createdAt||""))[0];
+        if (result) {
+          const gate = DiagnosticTriage && typeof DiagnosticTriage.validateTaskResult === "function"
+            ? DiagnosticTriage.validateTaskResult(result)
+            : { verified: false, status: "needs-verification", missing: ["Validador no disponible"] };
+          task.status = gate.verified ? "verified" : "needs-verification";
+          task.verification = gate;
+          task.resultEventId = result.id || null;
+        }
+      }
+      for (const specialist of specialists) {
+        const assigned = diagnosticTriage.incidents.filter(item => item.domain === specialist.roleId);
+        specialist.diagnosticTasks = diagnosticTriage.tasks.filter(task => task.ownerRole === specialist.roleId);
+        specialist.findings.push(...assigned.map(item => findings(
+          item.priority + " · " + item.title,
+          item.summary + " Siguiente paso: " + item.nextAction,
+          item.severity === "critical" ? "critical" : item.severity === "warning" ? "warning" : "info",
+          { issueCode: item.code, priority: item.priority, confidence: item.confidence,
+            evidence: item.evidence, acceptanceCriteria: item.acceptanceCriteria }
+        )));
+        if (assigned.length) {
+          specialist.status = "necesita-revision";
+          specialist.summary = specialist.summary + " Tiene " + assigned.length +
+            " incidencias estructuradas asignadas que requieren evidencia y comprobación.";
+          const confidenceValues = assigned.map(item=>finiteMetric(item.confidence)).filter(value=>value!==null);
+          if (confidenceValues.length) specialist.confidence = Math.max(finiteMetric(specialist.confidence)||0,...confidenceValues);
+        }
+      }
+    }
     const needsReview = specialists.filter(item =>
       ["confirmado", "probable", "necesita-revision"].includes(item.status) ||
       item.findings.some(finding => finding.severity === "critical" || finding.severity === "warning")
@@ -466,9 +506,8 @@
       },
       diagnosticTriage,
       specialists: specialists.map(specialist => Object.assign({}, specialist, {
-        diagnosticTasks: diagnosticTriage
-          ? diagnosticTriage.tasks.filter(task => task.ownerRole === specialist.roleId)
-          : []
+        diagnosticTasks: Array.isArray(specialist.diagnosticTasks) ? specialist.diagnosticTasks :
+          diagnosticTriage ? diagnosticTriage.tasks.filter(task => task.ownerRole === specialist.roleId) : []
       }))
     };
   }
