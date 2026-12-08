@@ -200,11 +200,12 @@ assert.ok(wildlifeGate.includes("id:'initial-coast'")&&wildlifeGate.includes("id
   !wildlifeStartupBarrier.includes("await buildSpatialSelectionOctree()"),
   'The startup gate waits for the active first view only; wildlife and the spatial index remain available for post-entry work.');
 assert.ok(html.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
-  html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000))")&&
-  !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved")&&
-  !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
+  html.includes('elapsedSinceEntry<2500||(npcUpgrades<2&&elapsedSinceEntry<7000)')&&
+  html.includes("if(faunaState==='loading-after-entry'){scheduleNearbyNpcVisualUpgrades(900);return;}")&&
+  html.includes("if(nearbyNpcVisualUpgradeBusy){setTimeout(scheduleOptionalFauna,500);return;}")&&
+  !html.includes("elapsedSinceEntry<15000")&&!html.includes("elapsedSinceEntry<26000")&&
   html.includes("await loadWildlifeModels();")&&html.includes("await loadRiggedCoastalGulls();"),
-  'The complete fauna roster has first priority after entry and loads sequentially after a bounded spatial-index grace, without racing the optional NPC GLB importer.');
+  'The nearest NPCs receive a short head start, fauna starts within a bounded 7-second window without waiting for the spatial index, and the two GLB import paths remain serialized.');
 assert.ok(html.includes('prepareWildlifeSpawnSpecsNearPlayer')&&html.includes('spawn-points-ready')&&
   html.includes('const distance=11+((attempt*5+kindIndex*3)%13)*1.45')&&
   html.includes('canWildlifeMove(x,z,definition.collisionRadius)'),
@@ -218,10 +219,11 @@ assert.ok(html.includes('function scheduleNearbyNpcVisualUpgrades(delayMs=0)')&&
   html.includes('nearbyNpcVisualUpgradeStats.upgraded++'),
   'NPC fallback bodies must be upgraded one at a time near the player and expose the result to telemetry.');
 const faunaScheduler=html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched"));
-assert.ok(faunaScheduler.includes("idleFallbackTimer=setTimeout(dispatchStart,6000)")&&
+assert.ok(faunaScheduler.includes("idleFallbackTimer=setTimeout(dispatchStart,1600)")&&
+  faunaScheduler.includes("window.requestIdleCallback(dispatchStart,{timeout:1200})")&&
   faunaScheduler.includes("let idleDispatchStarted=false")&&
   faunaScheduler.includes("if(idleDispatchStarted)return"),
-  'The deferred fauna queue must have a one-shot timer fallback when requestIdleCallback is starved.');
+  'The deferred fauna queue must start promptly and have a one-shot timer fallback when requestIdleCallback is starved.');
 assert.ok(builder.includes("const softwareSkinningRenderer=/SwiftShader|llvmpipe|software/i.test(graphicsRenderer)") && builder.includes("const forceCpuSkinning=window.__ELSN_FORCE_CPU_SKINNING__===true,forceGpuSkinning=window.__ELSN_FORCE_GPU_SKINNING__===true") && builder.includes("if(forceCpuSkinning&&forceGpuSkinning)throw new Error") && builder.includes("const useCpuSkinning=forceCpuSkinning") && builder.includes("mesh.computeBonesUsingShaders=!useCpuSkinning") && builder.includes("mesh.makeGeometryUnique()") && builder.includes("geometryUsers!==1") && builder.includes("geometryIsolation:gullGeometryIsolation") && builder.includes("mesh.alwaysSelectAsActiveMesh=true") && builder.includes("skeleton.prepare()"), "GPU skinning is the runtime default on every renderer; CPU skinning is opt-in diagnostics only. Mutually exclusive CPU/GPU overrides exist and skinned meshes avoid stale-bounds frustum culling.");
 assert.ok(builder.includes("const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&softwareSkinningRenderer)") && !builder.includes("const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&(isTouchDevice||softwareSkinningRenderer))"), "Hardware mobile devices must use GPU skinning by default; CPU skinning remains an explicit diagnostic override and a software-renderer fallback only.");
 assert.ok(builder.includes('wildlife_clearance_marker =') && builder.includes('naturalShrubs.some(b=>Math.hypot(x-b.x,z-b.z)<(b.radius||.9)+3.0)') && builder.includes('rocks.some(r=>Math.hypot(x-r.x,z-r.z)<(r.radius||.8)+2.2)'), 'Animal spawn points must not be hidden inside broadleaf shrubs or resource rocks.');
