@@ -90,8 +90,8 @@ assert.ok(index.includes('function scheduleNearbyNpcVisualUpgrades(delayMs=0)')&
   index.includes('window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot'),
   'Nearby procedural NPCs must be upgraded one at a time in bounded idle windows with a one-shot timeout fallback and expose visual-readiness telemetry.');
 assert.ok(build.includes("state.queueOwner='post-entry-fauna';")&&
-  build.includes("samples.length<24||elapsedSinceEntry<3500")&&
-  build.includes("idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),5500)")&&
+  build.includes("samples.length<24||elapsedSinceEntry<1800")&&
+  build.includes("idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),2800)")&&
   index.includes("idleFallbackTimer=setTimeout(dispatchStart,1300)"),
   'The serial NPC/fauna queue and spatial-index scheduler must have bounded timer fallbacks instead of waiting indefinitely for requestIdleCallback.');
 
