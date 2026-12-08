@@ -1868,6 +1868,15 @@ function setLoadingProgress(value,label){
         raise SystemExit("No se encontró el traspaso único de portada a partida para retirar el HUD.")
     html = html.replace(startup_handoff_marker, startup_handoff_replacement, 1)
 
+    # Keep the intro card covering the canvas until three real gameplay frames
+    # have passed. The first frames can then settle the active camera and upload
+    # their prepared scene state without exposing a partial/black/flash frame.
+    gameplay_transition_marker = "document.body.classList.remove('booting','boot-failed','intro-open');document.body.classList.add('game-running');NorseAudio.unlock();if(introOverlay){introOverlay.classList.remove('open');introOverlay.setAttribute('aria-hidden','true');}"
+    gameplay_transition_replacement = """document.body.classList.remove('booting','boot-failed');document.body.classList.add('game-running','intro-open');NorseAudio.unlock();if(introOverlay){introOverlay.classList.add('open');introOverlay.setAttribute('aria-hidden','false');}const revealGameplayAfterWarmFrames=()=>{let released=false;let watchdog=0;const reveal=()=>{if(released)return;released=true;if(watchdog)clearTimeout(watchdog);try{engine.resize();scene.activeCamera=camera;updateCamera(1/60);}catch(warmViewError){console.warn('La vista de juego se ajustará durante el siguiente fotograma:',warmViewError);}if(introOverlay){introOverlay.classList.remove('open');introOverlay.setAttribute('aria-hidden','true');}document.body.classList.remove('intro-open');};watchdog=setTimeout(reveal,650);const warmFrame=remaining=>{if(remaining<=0){reveal();return;}if(typeof requestAnimationFrame!=='function'){reveal();return;}requestAnimationFrame(()=>warmFrame(remaining-1));};warmFrame(3);};revealGameplayAfterWarmFrames();"""
+    if html.count(gameplay_transition_marker) != 1:
+        raise SystemExit("No se encontró la transición única de la pantalla de introducción a la campaña.")
+    html = html.replace(gameplay_transition_marker, gameplay_transition_replacement, 1)
+
     # Keep the source scheduler: fauna loads after entry only when frame pacing is stable and the browser is idle.
     if html.count(progress_marker) != 1:
         raise SystemExit("No se encontró la función única de progreso de carga.")
