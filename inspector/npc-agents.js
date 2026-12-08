@@ -153,7 +153,18 @@
         "Evidencia: " + text(task.evidence || "No detallada").slice(0, 700),
         "Siguiente paso: " + text(task.nextAction || "Revisar la evidencia antes de proponer cambios.").slice(0, 700)
       ].join("\n");
-      const submitted = await API.submitTask(agent.id, { action: "investigate", goal, detail });
+      const acceptanceCriteria = Array.isArray(task.acceptanceCriteria) && task.acceptanceCriteria.length
+        ? task.acceptanceCriteria.slice(0,6).map(value=>text(value).slice(0,260))
+        : ["Reproducir la observación con el mismo build y entorno.", "Adjuntar mediciones antes/después.", "No declarar resuelto sin prueba y captura si afecta a lo visual."];
+      const requiredEvidence = Array.isArray(task.requiredEvidence) && task.requiredEvidence.length
+        ? task.requiredEvidence.slice(0,6).map(value=>text(value).slice(0,180))
+        : ["Prueba automática", "SHA del cambio", "Artefacto o captura verificable"];
+      const submitted = await API.submitTask(agent.id, {
+        action: "investigate", goal, detail, priority,
+        issueCode: task.id, sessionId: text(report.run.id), gameBuild: text(report.build),
+        evidenceRefs: [text(report.run.url || report.run.id).slice(0,300)],
+        acceptanceCriteria, requiredEvidence, verificationRequired: true
+      });
       await API.remember({
         id: eventId,
         source: "system",
@@ -169,7 +180,10 @@
           priority,
           evidence: text(task.evidence || "").slice(0, 700),
           nextAction: text(task.nextAction || "").slice(0, 700),
-          queuedTaskId: submitted && submitted.task ? submitted.task.id : null
+          acceptanceCriteria, requiredEvidence,
+          verificationRequired: true,
+          queuedTaskId: submitted && submitted.task ? submitted.task.id : null,
+          bridgeStatus: submitted && submitted.bridgeStatus || "unknown"
         }
       });
       known.add(eventId);
@@ -197,7 +211,13 @@
       const owner = make("p", "live-diagnostic-note", "Asignada a: " + text(task.owner || "pendiente"));
       const evidence = make("p", "", "Evidencia: " + text(task.evidence || "No detallada").slice(0, 700));
       const next = make("p", "live-diagnostic-note", "Siguiente paso: " + text(task.nextAction || "Revisar evidencia."));
-      article.append(heading, owner, evidence, next);
+      const completion = make("p", "live-diagnostic-note",
+        "Cierre verificable: " + (Array.isArray(task.acceptanceCriteria) && task.acceptanceCriteria.length
+          ? task.acceptanceCriteria.slice(0,3).map(text).join(" · ")
+          : "prueba reproducible, SHA y artefacto verificable"));
+      const status = make("p", "live-diagnostic-note",
+        "Estado comunicado: " + text(task.status || "propuesto") + " · no se considera resuelta sin prueba, commit y artefacto.");
+      article.append(heading, owner, evidence, next, completion, status);
       host.appendChild(article);
     }
     if (!report.tasks.length) host.appendChild(make("p", "live-diagnostic-note", "La última inspección no ha generado tareas pendientes."));
