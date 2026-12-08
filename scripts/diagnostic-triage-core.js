@@ -231,17 +231,29 @@
     const recordedErrors = recordedErrorsRaw.filter(item=>item&&typeof item==="object");
     if(recordedErrors.length){
       const assetErrors=recordedErrors.filter(item=>
-        /resource-load|asset|gltf|glb|texture|material/i.test(String(item && (item.kind||"")+" "+(item.resourcePath||"")+" "+(item.message||""))));
+        /resource-load|asset|gltf|glb|texture|material/i.test(String((item.kind||"")+" "+(item.resourcePath||"")+" "+(item.message||""))));
+      const modelAssetErrors=assetErrors.filter(item=>/gltf|glb|model|npc|wildlife|fauna|animal|character|actor/i.test(String((item.resourcePath||"")+" "+(item.message||""))));
+      const visualAssetErrors=assetErrors.filter(item=>!modelAssetErrors.includes(item));
       const codeErrors=recordedErrors.filter(item=>!assetErrors.includes(item));
-      if(assetErrors.length)incidents.push(issue(
-        "asset-load-errors","materials-lighting","Fallos al cargar modelos o recursos visuales",
-        "El informe registra "+assetErrors.length+" errores de recursos. Deben separarse los fallos de descarga, decodificación, importación y activación del recurso.",
-        assetErrors.length>=3?"critical":"warning",assetErrors.length>=3?.88:.70,
-        {count:assetErrors.length,kinds:Array.from(new Set(assetErrors.map(item=>text(item.kind,60))))},
-        assetErrors.slice(-6).reverse().map(item=>({capturedAt:item.capturedAt||null,kind:item.kind||null,
+      if(modelAssetErrors.length)incidents.push(issue(
+        "model-asset-load-errors","performance","Fallos al importar modelos GLB o actores",
+        "El informe registra "+modelAssetErrors.length+" errores de modelos o actores. Deben separarse los fallos de descarga, decodificación, importación y montaje en escena.",
+        modelAssetErrors.length>=3?"critical":"warning",modelAssetErrors.length>=3?.88:.70,
+        {count:modelAssetErrors.length,kinds:Array.from(new Set(modelAssetErrors.map(item=>text(item.kind,60))))},
+        modelAssetErrors.slice(-6).reverse().map(item=>({capturedAt:item.capturedAt||null,kind:item.kind||null,
           message:text(item.message,240),resourcePath:text(item.resourcePath,260),line:finite(item.line),column:finite(item.column)})),
-        "Comprobar el recurso exacto, su respuesta HTTP, importador GLB/textura, readiness del material y visibilidad desde la cámara real.",
-        ["El recurso se descarga e importa sin errores", "El actor/material queda visible y listo en la escena", "Captura visual y prueba de carga repetible"]
+        "Comprobar la URL del GLB, su respuesta HTTP, el importador, el rig, las animaciones y que el actor sea visible desde la cámara real.",
+        ["El modelo se descarga e importa sin errores", "Rig, animaciones y mallas quedan montados", "Captura visual y prueba de carga repetible"]
+      ));
+      if(visualAssetErrors.length)incidents.push(issue(
+        "visual-asset-load-errors","materials-lighting","Fallos al cargar texturas o materiales",
+        "El informe registra "+visualAssetErrors.length+" errores de recursos visuales. Es necesario localizar qué textura o material permanece sin preparar.",
+        visualAssetErrors.length>=3?"critical":"warning",visualAssetErrors.length>=3?.88:.70,
+        {count:visualAssetErrors.length,kinds:Array.from(new Set(visualAssetErrors.map(item=>text(item.kind,60))))},
+        visualAssetErrors.slice(-6).reverse().map(item=>({capturedAt:item.capturedAt||null,kind:item.kind||null,
+          message:text(item.message,240),resourcePath:text(item.resourcePath,260),line:finite(item.line),column:finite(item.column)})),
+        "Comprobar el recurso exacto, su respuesta HTTP, la readiness del material, los shaders y la captura desde la cámara real.",
+        ["Textura/material preparado o error explicado", "Captura visual sin recurso ausente", "Prueba de carga repetible"]
       ));
       if(codeErrors.length)incidents.push(issue(
         "runtime-errors","performance","Errores de ejecución durante la partida",
@@ -343,7 +355,7 @@
     }
     if (modelFailures.length) {
       incidents.push(issue(
-        "deferred-model-load-failed", "materials-lighting", "La carga diferida de modelos ha fallado",
+        "deferred-model-load-failed", "performance", "La carga diferida de modelos ha fallado",
         "El runtime registró fallos explícitos de carga de NPC o fauna. Un estado en cola no se considera fallo ni éxito.",
         "critical", 0.90,
         { failures: modelFailures.length },
