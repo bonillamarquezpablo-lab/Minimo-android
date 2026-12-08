@@ -56,3 +56,9 @@ assert.ok(js.includes("api.submitTask") && js.includes("verificationRequired: tr
 console.log("Evidence-first triage queue and specialist task handoff: PASS");
 
 assert.ok(html.includes("unified-workbench.css?v=9") && html.includes("unified-workbench.js?v=19"),"The refreshed incident queue assets must not be hidden behind stale browser cache keys.");
+
+const incidentQueuePosition=js.indexOf('id="wbIncidentQueue"');
+const longReportPosition=js.indexOf('id="wbReportMore"');
+assert.ok(incidentQueuePosition>=0&&longReportPosition>incidentQueuePosition,"The short incident queue must appear before the long technical report disclosure.");
+assert.ok(js.includes('["verified","needs-verification"].includes(task.status)')&&js.includes('task.queuedTaskId'),"The incident queue must preserve verified versus unverified task outcomes after reload.");
+assert.ok(js.includes('triageStatus || specialist.status'),"The specialist card must show the diagnostic review state without overwriting its original evidence classification.");
