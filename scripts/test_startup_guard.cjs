@@ -146,6 +146,13 @@ assert.ok(handoff.includes("startupProgressPanel=document.getElementById('elsnSt
   handoff.includes("scheduleOptionalNpcModels();") &&
   handoff.includes("startupTaskCurrent='inicio de la partida';"),
   'The gameplay handoff must synchronously retire the startup HUD and start both deferred NPC visual/model queues.');
+const gameplayTransition = builder.slice(builder.indexOf('gameplay_transition_replacement = '), builder.indexOf('if html.count(gameplay_transition_marker)', builder.indexOf('gameplay_transition_replacement = ')));
+assert.ok(gameplayTransition.includes("document.body.classList.add('game-running','intro-open')") &&
+  gameplayTransition.includes("warmFrame(3)") &&
+  gameplayTransition.includes("watchdog=setTimeout(reveal,650)") &&
+  gameplayTransition.includes("introOverlay.classList.remove('open')") &&
+  gameplayTransition.includes("document.body.classList.remove('intro-open')"),
+  'The intro overlay must cover the first three gameplay render frames and release with a bounded watchdog to prevent exposing an unfinished transition.');
 assert.ok(builder.includes("body.game-running #elsnStartupProgressPanel{display:none!important;visibility:hidden!important;opacity:0!important}"),
   'The startup HUD must remain hidden throughout gameplay.');
 const gateStart=builder.indexOf('startup_gate_code = """');
