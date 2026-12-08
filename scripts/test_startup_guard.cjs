@@ -127,8 +127,8 @@ const readyFlag=html.indexOf('startupAssetsReady=true;');
 const deferredFaunaSchedule=html.indexOf('scheduleOptionalFauna',readyFlag);
 assert.ok(readyFlag>=0&&deferredFaunaSchedule>readyFlag&&
   html.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
-  html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000))")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
-  html.includes("window.requestIdleCallback")&&!builder.includes("fauna_schedule_replacement ="),
+  html.includes("if(elapsedSinceEntry<2500||(!spatialResolved&&elapsedSinceEntry<9000))")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
+  html.includes("window.requestIdleCallback")&&html.includes("optionalNpcState.state='queued-in-fauna-pipeline'")&&html.includes("await startNpcHumanModels();")&&!builder.includes("fauna_schedule_replacement ="),
   'La fauna debe quedar fuera del arranque y usar un scheduler post-entry acotado, sin bloqueo por umbrales de FPS.');
 
  
@@ -211,7 +211,7 @@ assert.ok(builder.includes("await createRealGrass(initialGrassIslandIndex,grassS
   'El paquete debe preparar hierba local de calidad, mantener cobertura progresiva para las 13 islas y arrancar fauna sin bloquearse por FPS bajos.');
 assert.match(html,/const animalCount=isPerformanceMode\?0:\(idx===0\?3:0\)/);
 assert.ok(html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
-  html.includes("window.requestIdleCallback")&&!builder.includes("fauna_schedule_replacement ="),
+  html.includes("window.requestIdleCallback")&&html.includes("optionalNpcState.state='queued-in-fauna-pipeline'")&&html.includes("await startNpcHumanModels();")&&!builder.includes("fauna_schedule_replacement ="),
   'El builder no debe inutilizar el scheduler de fauna diferida ni exigir un umbral de FPS que impida cargarla.');
 
 // Music remains HTMLAudio; effects use the Web Audio context only after unlock.
