@@ -2,18 +2,18 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-08T03:03:52.471Z",
+  "generatedAt": "2026-12-08T12:26:18.358Z",
   "run": {
-    "id": "47971011304",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/47971011304",
-    "commit": "aca57a0b299020e4a78b054d3e8efe0f8c0932ca",
+    "id": "48054227960",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/48054227960",
+    "commit": "627aa597c4cfc8388deb4465eedfa612d38efcf0",
     "ref": "refs/heads/main"
   },
   "summary": {
     "inspectionLevel": "complete",
     "phases": 11,
-    "passed": 4,
-    "failed": 5,
+    "passed": 3,
+    "failed": 6,
     "skipped": 2,
     "unknown": 0,
     "evidenceMissing": [
@@ -66,7 +66,7 @@
       "findings": [
         {
           "metric": "sceneCaptures",
-          "value": 31,
+          "value": 43,
           "unit": "captures"
         },
         {
@@ -161,23 +161,30 @@
       "findings": [
         {
           "status": "failed-phase",
+          "phase": "Arranque del juego y modelo vikingo real",
+          "result": "failed",
+          "durationMs": 180720,
+          "error": "exit=1 signal=none"
+        },
+        {
+          "status": "failed-phase",
           "phase": "Texturas, carga y preparación de cámara",
           "result": "failed",
-          "durationMs": 126815,
+          "durationMs": 121665,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Cimentación, estructuras y simulación de reparación en entorno desechable",
           "result": "failed",
-          "durationMs": 76457,
+          "durationMs": 66339,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Referencias costeras, agua, visibilidad y capturas de entorno",
           "result": "failed",
-          "durationMs": 147965,
+          "durationMs": 88265,
           "error": "exit=1 signal=none"
         },
         {
@@ -191,7 +198,7 @@
           "status": "failed-phase",
           "phase": "Lámina de referencias costeras",
           "result": "failed",
-          "durationMs": 45,
+          "durationMs": 35,
           "error": "exit=1 signal=none"
         },
         {
@@ -215,6 +222,14 @@
     }
   ],
   "tasks": [
+    {
+      "id": "investigate-scripts-player-startup-smoke-mjs",
+      "priority": "P1",
+      "owner": "npc-validation",
+      "title": "Investigar fase fallida: Arranque del juego y modelo vikingo real",
+      "evidence": "exit=1 signal=none",
+      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
+    },
     {
       "id": "investigate-scripts-texture-readiness-smoke-mjs",
       "priority": "P1",
