@@ -1,8 +1,12 @@
 (function (root, factory) {
-  const api = factory();
+  let triage = root && root.ELSN_DIAGNOSTIC_TRIAGE || null;
+  if (!triage && typeof module === "object" && module.exports && typeof require === "function") {
+    try { triage = require("./diagnostic-triage-core.js"); } catch (_) {}
+  }
+  const api = factory(triage);
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.ELSN_NPC_AGENT_CORE = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (DiagnosticTriage) {
   "use strict";
 
   const PROTOCOL_VERSION = 1;
@@ -180,6 +184,8 @@
 
   function analyzeSessionIntelligence(report, events, historicalReports) {
     const sessionId = boundedText(report && report.sessionId, 160);
+    const diagnosticTriage = DiagnosticTriage && typeof DiagnosticTriage.analyzeReport === "function"
+      ? DiagnosticTriage.analyzeReport(report, historicalReports) : null;
     const samples = Array.isArray(report && report.samples) ? report.samples : [];
     const world = report && report.finalWorldInspection && typeof report.finalWorldInspection === "object"
       ? report.finalWorldInspection : null;
@@ -445,6 +451,7 @@
         localAnalysis: true,
         sessionMemory: true,
         specialistEvents: sessionEvents.length,
+        automaticTaskGeneration: !!diagnosticTriage,
         automaticWorldChanges: false,
         automaticCodeChanges: false
       },
@@ -452,9 +459,17 @@
         specialists: specialists.length,
         needReview: needsReview,
         findingsToReview: observedIssues,
-        recordedSpecialistObservations: sessionEvents.length
+        recordedSpecialistObservations: sessionEvents.length,
+        diagnosticIncidents: diagnosticTriage ? diagnosticTriage.summary.incidentCount : null,
+        evidenceGaps: diagnosticTriage ? diagnosticTriage.summary.evidenceGaps : null,
+        proposedTasks: diagnosticTriage ? diagnosticTriage.summary.proposedTasks : null
       },
-      specialists
+      diagnosticTriage,
+      specialists: specialists.map(specialist => Object.assign({}, specialist, {
+        diagnosticTasks: diagnosticTriage
+          ? diagnosticTriage.tasks.filter(task => task.ownerRole === specialist.roleId)
+          : []
+      }))
     };
   }
 
@@ -735,7 +750,17 @@
     for (const item of payload.events) {
       if (!item || !REMOTE_EVENT_KINDS.has(String(item.kind || ""))) continue;
       const normalized = normalizeEvent(item, { forceSource: "external-agent" });
-      if (normalized.ok) events.push(normalized.event);
+      if (!normalized.ok) continue;
+      if (normalized.event.kind === "task-result" &&
+          /^(?:complete|completed|fixed|resolved|done|passed)$/i.test(normalized.event.status)) {
+        const gate = DiagnosticTriage && typeof DiagnosticTriage.validateTaskResult === "function"
+          ? DiagnosticTriage.validateTaskResult(normalized.event)
+          : { verified: false, status: "needs-verification", missing: ["Validador de resultados no disponible"] };
+        normalized.event.status = gate.verified ? "verified" : "needs-verification";
+        normalized.event.evidence = Object.assign({}, normalized.event.evidence || {}, { verificationGate: gate });
+        if (!gate.verified) normalized.event.summary = "Resultado pendiente de verificación: " + normalized.event.summary;
+      }
+      events.push(normalized.event);
     }
     const cursor = boundedText(payload.nextCursor || payload.cursor || "", 500);
     return { ok: true, events, cursor };
@@ -758,7 +783,15 @@
         action,
         goal,
         detail,
-        createdAt: boundedText(input.createdAt || new Date().toISOString(), 40)
+        createdAt: boundedText(input.createdAt || new Date().toISOString(), 40),
+        priority: ["P1", "P2", "P3"].includes(input.priority) ? input.priority : "P2",
+        issueCode: boundedText(input.issueCode, 100) || null,
+        sessionId: boundedText(input.sessionId, 160) || null,
+        gameBuild: boundedText(input.gameBuild, 40) || null,
+        evidenceRefs: Array.isArray(input.evidenceRefs) ? input.evidenceRefs.slice(0, 8).map(value => boundedText(value, 160)) : [],
+        acceptanceCriteria: Array.isArray(input.acceptanceCriteria) ? input.acceptanceCriteria.slice(0, 8).map(value => boundedText(value, 260)) : [],
+        requiredEvidence: Array.isArray(input.requiredEvidence) ? input.requiredEvidence.slice(0, 8).map(value => boundedText(value, 180)) : [],
+        verificationRequired: input.verificationRequired !== false
       }
     };
   }
@@ -779,6 +812,9 @@
     normalizeEvent,
     normalizeBridgeEndpoint,
     normalizeRemoteEnvelope,
-    normalizeTask
+    normalizeTask,
+    validateTaskResult: DiagnosticTriage && DiagnosticTriage.validateTaskResult
+      ? DiagnosticTriage.validateTaskResult
+      : () => ({ verified: false, status: "needs-verification", missing: ["Validador de resultados no disponible"] })
   });
 });
