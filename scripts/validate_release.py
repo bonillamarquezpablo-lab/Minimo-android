@@ -682,7 +682,7 @@ def main() -> None:
         fail("Los tres GLB de fauna deben tener una caché persistente que sobreviva a las actualizaciones del service worker.")
     startup_smoke_source = (ROOT / "scripts" / "player-startup-smoke.mjs").read_text(encoding="utf-8")
     fauna_visual_source = (ROOT / "scripts" / "fauna-visual-capture.mjs").read_text(encoding="utf-8")
-    if "manifest.wildlifeCache={status:'deferred-after-30s-and-browser-idle'};" not in startup_smoke_source:
+    if "manifest.wildlifeCache={status:'deferred-after-NPC-and-spatial-handoff'};" not in startup_smoke_source:
         fail("El smoke debe demostrar que la fauna se carga después de la entrada, tras una pausa inicial y con prioridad idle acotada.")
     if ("caches.open('el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root')" not in fauna_visual_source
             or "for(const species of ['Deer.glb','Stag.glb','Wolf.glb'])" not in fauna_visual_source):
@@ -754,9 +754,9 @@ def main() -> None:
     missing_graphics_quality = [marker for marker in graphics_quality_markers if marker not in index_html]
     if missing_graphics_quality:
         fail("El perfil nativo de gama alta, la resolución protegida o las texturas de calidad están incompletos: " + ", ".join(missing_graphics_quality))
-    if "qualityRuntimeAdaptiveActive=!isPerformanceMode;" not in index_html or "const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.82).toFixed(3))));" not in index_html or "qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)" not in index_html or "physicalPixelCoveragePct" not in index_html:
+    if "qualityRuntimeAdaptiveActive=!isPerformanceMode;" not in index_html or "const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.72).toFixed(3))));" not in index_html or "qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)" not in index_html or "physicalPixelCoveragePct" not in index_html:
         fail("El perfil Calidad debe informar la escala adaptativa y el porcentaje real de píxeles físicos.")
-    adaptive_markers = ("function adaptRenderQuality(dt,rawFrameMs){", "qualityRuntimeAdaptiveActive=!isPerformanceMode;", "const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.82).toFixed(3))));", "frameP95>18.5", "cpuP95<Math.max(12,frameP95*.68)", "cpu-bound-native-resolution-preserved", "gpu-pressure-inferred", "headroom-recovery", "window.__ELSN_ADAPTIVE_RESOLUTION_TEST__=()=>{")
+    adaptive_markers = ("function adaptRenderQuality(dt,rawFrameMs){", "qualityRuntimeAdaptiveActive=!isPerformanceMode;", "const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.72).toFixed(3))));", "qualityRenderWindow=new Float32Array(120)", "renderP95Ms", "renderBound", "frameP95>18.5", "cpuP95<Math.max(12,frameP95*.68)", "cpu-bound-native-resolution-preserved", "render-submission-pressure-inferred", "gpu-pressure-inferred", "headroom-recovery", "window.__ELSN_ADAPTIVE_RESOLUTION_TEST__=()=>{")
     missing_adaptive_markers = [marker for marker in adaptive_markers if marker not in index_html]
     if missing_adaptive_markers:
         fail("Calidad debe activar el escalado interno adaptativo, respetar el suelo de resolución y conservar la telemetría CPU/GPU: " + ", ".join(missing_adaptive_markers))
@@ -873,7 +873,7 @@ def main() -> None:
         fail("La telemetría de congelación de matrices estáticas debe registrar coste y errores.")
     if "fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;" not in index_html or "gameplayAgeSeconds:startupTimeline.gameStartedAt?" not in index_html or "gameplaySamples:fpsFrameSampleCount" not in index_html or "gameplaySampleWarmup:fpsFrameSampleCount<90" not in index_html:
         fail("Las métricas de rendimiento deben reiniciarse al comenzar la partida y declarar edad/número de muestras de juego.")
-    if f"reportVersion:'78',build:'{EXPECTED_VERSION}'" not in index_html or "enemyAiRateCapHz:isConstrainedMobile?20:(isTouchDevice?30:60)" not in index_html or "performanceAssessment:{targetFps:targetFrameRate" not in index_html or "preWorldMaintenanceMs:Number(lastPreWorldMaintenanceMs.toFixed(3))" not in index_html or "preWorldMaintenanceTimings:getFrameMaintenanceTimingSnapshot()" not in index_html or "worldPhaseTimings:getWorldPhaseTimingSnapshot()" not in index_html or "finishWorldPhaseTiming();" not in index_html or "mapDrawMaxMs" not in index_html or "playerGroundNormalSampling:window.__ELSN_PLAYER_GROUND_NORMAL_DIAGNOSTICS__" not in index_html or "window.__elSinNombreWaterTelemetrySnapshot=()=>({" not in index_html or "auditHabitableStructures.discoveryQueue" not in index_html or "evaluateHabitableStructureCached" not in index_html or "habitableAuditLastMs" not in index_html or "habitableAuditLastCacheHits" not in index_html or "gpuTimerQuery:'not measured; scene.render duration is CPU wall-clock only'" not in index_html:
+    if f"reportVersion:'79',build:'{EXPECTED_VERSION}'" not in index_html or "enemyAiRateCapHz:isConstrainedMobile?20:(isTouchDevice?30:60)" not in index_html or "performanceAssessment:{targetFps:targetFrameRate" not in index_html or "preWorldMaintenanceMs:Number(lastPreWorldMaintenanceMs.toFixed(3))" not in index_html or "preWorldMaintenanceTimings:getFrameMaintenanceTimingSnapshot()" not in index_html or "worldPhaseTimings:getWorldPhaseTimingSnapshot()" not in index_html or "finishWorldPhaseTiming();" not in index_html or "mapDrawMaxMs" not in index_html or "playerGroundNormalSampling:window.__ELSN_PLAYER_GROUND_NORMAL_DIAGNOSTICS__" not in index_html or "window.__elSinNombreWaterTelemetrySnapshot=()=>({" not in index_html or "auditHabitableStructures.discoveryQueue" not in index_html or "evaluateHabitableStructureCached" not in index_html or "habitableAuditLastMs" not in index_html or "habitableAuditLastCacheHits" not in index_html or "gpuTimerQuery:'not measured; scene.render duration is CPU wall-clock only'" not in index_html:
         fail("El diagnóstico de rendimiento debe exponer el nuevo build, caché y límites de frecuencia.")
     beach_diagnostic_markers = (
         "cpuUpdateLastMs:Number(beachUpdateCpuMs.toFixed(3))",
@@ -900,9 +900,12 @@ def main() -> None:
         "let npcStartupPromise=coastalReferenceMode||isMobilePeakMemorySensitive?Promise.resolve(0):startNpcHumanModels();",
         "state:'queued-after-entry'",
         "scheduleOptionalNpcModels()",
-        "elapsedSinceEntry<10000",
-        "elapsedSinceEntry<24000",
-        "policy:'10s grace; fauna-first serialized GLB queue; wait for spatial index or 24s maximum; no FPS dependency'",
+        "const initialNpcBudget=typeof getInitialNpcVisualBudget==='function'?getInitialNpcVisualBudget():1;",
+        "requiredWarriors=humanEnemyParts.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).slice(0,initialNpcBudget)",
+        "requiredCivilians=humanCivilianParts.slice(0,initialNpcBudget)",
+        "elapsedSinceEntry<1800",
+        "elapsedSinceEntry<6500",
+        "policy:'1.8s grace; matching mobile GLB budget; spatial index gets 6.5s maximum; fauna serialized afterwards'",
         "npcRoster.deferred===true",
         "wildlifeCompressedBytesReleased:startupWildlifeCompressedBytes",
         "browserHeap:startupHeapMemory",
@@ -922,14 +925,14 @@ def main() -> None:
         fail("La versión móvil debe escalonar GLB, liberar fuentes ya importadas y registrar memoria sin alterar Calidad: " + ", ".join(missing_mobile_memory))
     if "if(elapsedSinceEntry<30000||!frameBudgetReady||!spatialReady||!faunaReady)" in index_html:
         fail("La carga GLB de NPC no puede depender circularmente de FPS, fauna o índice espacial.")
-    if "elapsedSinceEntry<10000" not in index_html or "elapsedSinceEntry<24000" not in index_html or "function scheduleNearbyNpcVisualUpgrades(delayMs=0)" not in index_html:
+    if "elapsedSinceEntry<1800" not in index_html or "elapsedSinceEntry<6500" not in index_html or "const initialNpcBudget=typeof getInitialNpcVisualBudget==='function'?getInitialNpcVisualBudget():1;" not in index_html or "function scheduleNearbyNpcVisualUpgrades(delayMs=0)" not in index_html:
         fail("La carga de modelos NPC debe empezar tras una espera acotada y completar los NPC cercanos progresivamente.")
     if "modelLoading" not in read_text("scripts/game-session-recorder.js") or "wildlifeStartup" not in read_text("scripts/game-session-recorder.js") or "npcVisuals" not in read_text("scripts/game-session-recorder.js"):
         fail("Los informes deben conservar la evidencia de carga de NPC, fauna y gaviotas.")
     if ("const scheduleSpatialIndex=()=>{" not in index_html or
-        "samples.length<30||elapsedSinceEntry<8000" not in index_html or
-        "window.requestIdleCallback(dispatchRun,{timeout:8000})" not in index_html or
-        "idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000)" not in index_html or
+        "samples.length<24||elapsedSinceEntry<1800" not in index_html or
+        "window.requestIdleCallback(dispatchRun,{timeout:2200})" not in index_html or
+        "idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),2800)" not in index_html or
         "if(idleDispatchStarted)return" not in index_html or
         "averageFps<50||p95>24" in index_html):
         fail("El índice espacial debe arrancar tras una espera acotada, con callback idle y respaldo temporal de una sola ejecución, sin depender de FPS bajos.")
@@ -1057,7 +1060,7 @@ def main() -> None:
     fauna_schedule_start = index_html.find("const scheduleOptionalFauna=()=>{")
     fauna_schedule_end = index_html.find("let optionalFaunaScheduleDispatched", fauna_schedule_start)
     fauna_schedule_body = index_html[fauna_schedule_start:fauna_schedule_end] if fauna_schedule_start >= 0 and fauna_schedule_end > fauna_schedule_start else ""
-    if "elapsedSinceEntry<15000" not in fauna_schedule_body or "spatialResolved" not in fauna_schedule_body or "npcResolved" in fauna_schedule_body or "averageFps<52" in fauna_schedule_body or "p95>24" in fauna_schedule_body or "window.requestIdleCallback" not in fauna_schedule_body or "optionalFaunaStarted" not in fauna_schedule_body or "{timeout:5000}" not in fauna_schedule_body:
+    if "elapsedSinceEntry<1800" not in fauna_schedule_body or "spatialResolved" not in fauna_schedule_body or "npcResolved" not in fauna_schedule_body or "averageFps<52" in fauna_schedule_body or "p95>24" in fauna_schedule_body or "window.requestIdleCallback" not in fauna_schedule_body or "optionalFaunaStarted" not in fauna_schedule_body or "{timeout:2200}" not in fauna_schedule_body:
         fail("La fauna debe iniciar con un margen acotado tras NPC/octree, en idle y sin umbrales de FPS.")
     if "ready-after-entry" not in index_html or "loading-after-entry" not in index_html:
         fail("La fauna diferida debe publicar estados de carga y finalización.")
@@ -1369,7 +1372,7 @@ def main() -> None:
         fail("El alpha del agua debe usar profundidad vertical sobre el lecho y no producir óvalos por distancia radial.")
     if "foamActiveSegments" not in index_html or "foamValidIntersections" not in index_html or "foamMaxOffshoreDistanceMeters" not in index_html or "foamVerticesOutsideBand" not in index_html or "foamUpdateLastMs" not in index_html or "foamBackwashPeakVelocityMetersPerSecond" not in index_html:
         fail("El diagnóstico de resaca debe medir segmentos, cruces, distancia mar adentro, vértices fuera de banda y CPU.")
-    if "SAGA DEL NORTE · CAPÍTULO I" not in index_html or f"reportVersion:'78',build:'{EXPECTED_VERSION}'" not in index_html:
+    if "SAGA DEL NORTE · CAPÍTULO I" not in index_html or f"reportVersion:'79',build:'{EXPECTED_VERSION}'" not in index_html:
         fail("El HUD y los mensajes de runtime deben identificar la versión real del juego.")
     if "const segments=coastColumns" not in index_html or "rows=isPerformanceMode?13:(isTouchDevice?32:48)" not in index_html:
         fail("La malla costera debe compartir la resolución proporcional del estado intermareal.")
