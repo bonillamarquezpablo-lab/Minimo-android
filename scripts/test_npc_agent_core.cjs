@@ -374,7 +374,7 @@ assert.doesNotMatch(recorderSource, /BABYLON|MeshBuilder|new B\.Mesh/,
   "Session recording must not create game meshes or characters.");
 assert.ok(inspectorHtml.includes('id="inteligencia-npc"'));
 assert.ok(inspectorHtml.includes('id="npcAgentsSpecialists"'));
-assert.ok(inspectorHtml.includes("npc-agents.js?v=3"));
+assert.ok(inspectorHtml.includes("npc-agents.js?v=4"));
 const inspectorAppSource = fs.readFileSync("inspector/npc-agents.js", "utf8");
 assert.ok(inspectorAppSource.includes("Guardar informe JSON"));
 assert.ok(inspectorAppSource.includes("downloadJson"));
@@ -500,3 +500,10 @@ const integratedTriageIntelligence=Core.analyzeSessionIntelligence(triageReport,
 assert.ok(integratedTriageIntelligence.diagnosticTriage.summary.incidentCount>0);
 assert.ok(integratedTriageIntelligence.specialists.find(agent=>agent.id==="eira").diagnosticTasks.length>0);
 assert.equal(integratedTriageIntelligence.autonomy.automaticCodeChanges,false);
+
+const forgedVerified=Core.normalizeRemoteEnvelope({protocolVersion:Core.PROTOCOL_VERSION,events:[{
+  id:"task-result-forged-verified",kind:"task-result",status:"verified",summary:"Dice estar verificado",
+  evidence:{verification:{passed:true,testName:"suite",commitSha:"abcdef1234567"}}
+}]});
+assert.equal(forgedVerified.events[0].status,"needs-verification",
+  "Even an explicit verified status must be downgraded when the HTTPS artifact is absent.");
