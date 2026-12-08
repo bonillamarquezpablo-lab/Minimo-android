@@ -73,11 +73,11 @@ assert.ok(smoke.includes("'wildlife-world-capture.png'") &&
   smoke.includes('deferredWarriors.every(actor=>actor.visualPresent===true)') &&
   smoke.includes('deferredCivilians.every(actor=>actor.visualPresent===true)'),
   'Required fauna and human-actor evidence must include real gameplay-camera PNGs and a fresh NPC body-visibility inventory after deferred GLB loading.');
-assert.ok(smoke.includes("manifest.wildlifeCache={status:'deferred-after-30s-and-browser-idle'};") &&
+assert.ok(smoke.includes("manifest.wildlifeCache={status:'deferred-after-NPC-and-spatial-handoff'};") &&
   serviceWorker.includes('const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root";') &&
   faunaCapture.includes("caches.open('el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root')") &&
   faunaCapture.includes("for(const species of ['Deer.glb','Stag.glb','Wolf.glb'])"),
-  'Offline acceptance must defer the wildlife cache until the 30-second gameplay guard and browser-idle window, then verify the repaired v4 cache and all three terrestrial species.');
+  'Offline acceptance must defer the wildlife cache until the initial NPC and spatial-index handoff, then verify the repaired v4 cache and all three terrestrial species.');
 assert.match(release, /Verify mobile fauna rigs on CPU skinning, animations, textures and four-view visuals before publish/);
 assert.match(release, /FAUNA_TEST_URL: https:\/\/localhost:4175\//);
 assert.match(release, /FAUNA_SKINNING_MODE: cpu/, 'Required mobile fauna acceptance must use the stable CPU skinning path.');
@@ -169,7 +169,7 @@ assert.ok(smoke.includes("'./scripts/npc-dialogue-core.js'") &&
   smoke.includes('manifest.offlineReload.requiredResources = offlineRequiredResources') &&
   smoke.includes('offlineRequiredResources.every(item => item.ok && item.status === 200)'),
   'The full offline restart must prove the dialogue modules, generated manifest and both soundtrack files are served successfully.');
-assert.ok(smoke.includes("manifest.wildlifeCache={status:'deferred-after-30s-and-browser-idle'};") &&
+assert.ok(smoke.includes("manifest.wildlifeCache={status:'deferred-after-NPC-and-spatial-handoff'};") &&
   faunaCapture.includes("caches.open('el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root')"),
   'The startup smoke must defer wildlife cache creation until stable gameplay, and the post-entry visual gate must inspect the new repaired cache.');
 assert.ok(smoke.includes("coldTabRestart: true") &&
