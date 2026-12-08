@@ -225,9 +225,10 @@
     }
 
 
-    const recordedErrors = Array.isArray(report && report.runtimeErrors) && report.runtimeErrors.length
+    const recordedErrorsRaw = Array.isArray(report && report.runtimeErrors) && report.runtimeErrors.length
       ? report.runtimeErrors
       : (diagnosis.runtimeErrors && Array.isArray(diagnosis.runtimeErrors.recent) ? diagnosis.runtimeErrors.recent : []);
+    const recordedErrors = recordedErrorsRaw.filter(item=>item&&typeof item==="object");
     if(recordedErrors.length){
       const assetErrors=recordedErrors.filter(item=>
         /resource-load|asset|gltf|glb|texture|material/i.test(String(item && (item.kind||"")+" "+(item.resourcePath||"")+" "+(item.message||""))));
@@ -444,15 +445,20 @@
       required: ["Timer query válido o perfil alternativo validado", "CPU y GPU medidos por separado"]
     });
 
-    const historical = Array.isArray(historicalReports) ? historicalReports : [];
+    const historical = Array.isArray(historicalReports) ? historicalReports.slice(-30) : [];
     const currentKey = deviceKey(report);
     const comparable = historical.filter(item => item && item.sessionId && item.sessionId !== report?.sessionId &&
       item.gameBuild === report?.gameBuild && deviceKey(item) === currentKey);
+    // Analyze each comparable report once, then reuse its issue codes for every current finding.
+    const recurrenceCounts = new Map();
+    for (const item of comparable) {
+      const previous = analyzeReportSingle(item);
+      for (const candidate of previous.incidents) {
+        recurrenceCounts.set(candidate.code, (recurrenceCounts.get(candidate.code) || 0) + 1);
+      }
+    }
     for (const entry of incidents) {
-      const recurrence = comparable.filter(item => {
-        const previous = analyzeReportSingle(item);
-        return previous.incidents.some(candidate => candidate.code === entry.code);
-      }).length;
+      const recurrence = recurrenceCounts.get(entry.code) || 0;
       entry.independentSessions = recurrence + 1;
       if (recurrence > 0) {
         entry.recurrence = recurrence;
