@@ -105,6 +105,9 @@
           <div class="wb-diagnosis-action" id="wbDiagnosisAction"><strong>Primer paso recomendado</strong><p>Esperando el análisis de la partida.</p></div>
           <details class="wb-diagnosis-extra"><summary>Ver pruebas, errores y datos que faltan</summary><div id="wbDiagnosisEvidence"><p>Las mediciones detalladas aparecerán aquí.</p></div></details>
         </section>
+        <section id="wbIncidentQueue" class="wb-incident-queue wb-incident-queue-primary" aria-live="polite">
+          <p class="wb-incident-muted">Esperando el análisis estructurado de incidencias…</p>
+        </section>
         <details class="wb-report-full" id="wbReportMore">
           <summary>Abrir todas las comprobaciones y herramientas avanzadas</summary>
           <p>Este historial pertenece a este navegador y perfil. Para reunir partidas de otros dispositivos, importa aquí su informe JSON.</p>
@@ -127,7 +130,6 @@
             <h3>Lo que han descubierto nuestros especialistas</h3>
             <p>Revisan la partida, reúnen pruebas y recuerdan los resultados para comparar futuras sesiones. No cambian el mundo ni reducen la calidad gráfica por su cuenta.</p>
             <div id="wbSpecialistSummary" class="wb-specialist-summary">Preparando análisis…</div>
-            <div id="wbIncidentQueue" class="wb-incident-queue"><p>Esperando el análisis estructurado de incidencias…</p></div>
             <div id="wbSpecialistCards" class="wb-specialist-grid"><p>Esperando los datos de la partida.</p></div>
           </section>
           <section class="wb-report-card wb-patrol-report" id="wbPatrolReport">
