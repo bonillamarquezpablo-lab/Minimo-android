@@ -62,3 +62,13 @@ const longReportPosition=js.indexOf('id="wbReportMore"');
 assert.ok(incidentQueuePosition>=0&&longReportPosition>incidentQueuePosition,"The short incident queue must appear before the long technical report disclosure.");
 assert.ok(js.includes('["verified","needs-verification"].includes(task.status)')&&js.includes('task.queuedTaskId'),"The incident queue must preserve verified versus unverified task outcomes after reload.");
 assert.ok(js.includes('triageStatus || specialist.status'),"The specialist card must show the diagnostic review state without overwriting its original evidence classification.");
+
+assert.ok(js.includes("function legacyReportPage()") && js.includes("function reportPage()"),"The full diagnostic report must remain available inside the single-screen interface.");
+for(const marker of ["wb-single-dashboard","wbPrimaryActions","wbSecondaryActions","wbSingleTools","wbSingleToolGroups","wbLatestReadSlot","wbIncidentSlot","Empezar análisis","Guardar diagnóstico"])
+  assert.ok(js.includes(marker),"The unified single-screen workflow is missing: "+marker);
+assert.ok(js.includes("liveGameStart") && js.includes("liveCaptureIncident") && js.includes("liveIncidentDownload"),"The single-screen flow must use the existing measurement, incident capture and export controls.");
+assert.ok(js.includes("for (const group of groups)") && js.includes("wb-single-tool-group"),"Existing world, performance, character and test tools must remain accessible in one expandable tool area.");
+for(const marker of [".wb-single-dashboard",".wb-single-workflow",".wb-single-tools",".wb-single-archive",".wb-single-secondary-actions"])
+  assert.ok(css.includes(marker),"The compact single-screen Inspector styling is missing: "+marker);
+assert.ok(html.includes("unified-workbench.css?v=10") && html.includes("unified-workbench.js?v=20"),"The simplified Inspector assets must use fresh cache keys.");
+console.log("Single-screen guided Inspector workflow, expandable existing tools and full report preservation: PASS");
