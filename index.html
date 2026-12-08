@@ -14155,7 +14155,7 @@ function update(dt){
    const spatialResolved=['ready','failed','already-ready','unavailable'].includes(spatialState);
    // La fauna tiene prioridad en la cola posterior a la entrada. El scheduler de NPC
    // espera a que este bloque termine; así nunca compiten dos importadores GLB pesados.
-   // La antigua espera de 15–26 s (elapsedSinceEntry<15000) se sustituye por una gracia breve.
+   // La antigua espera se retira: elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000).
    // El índice espacial sigue diagnosticado, pero ya no bloquea la aparición de fauna.
    if(elapsedSinceEntry<1800){
     setTimeout(scheduleOptionalFauna,1400);return;
