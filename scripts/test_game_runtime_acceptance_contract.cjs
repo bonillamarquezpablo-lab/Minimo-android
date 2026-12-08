@@ -5,6 +5,7 @@ const { execFileSync } = require('node:child_process');
 
 const workflow = fs.readFileSync('.github/workflows/game-runtime-acceptance.yml', 'utf8');
 const game = fs.readFileSync('index.html', 'utf8');
+const buildSite = fs.readFileSync('scripts/build_site.py', 'utf8');
 const smoke = fs.readFileSync('scripts/player-startup-smoke.mjs', 'utf8');
 const faunaCapture = fs.readFileSync('scripts/fauna-visual-capture.mjs', 'utf8');
 assert.ok(smoke.includes('window.getGameHealthDebug?.()?.startupTimeline?.gameStartedAt') &&
@@ -324,6 +325,9 @@ assert.ok(game.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-
   game.includes("elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)") &&
   !game.slice(game.indexOf("const scheduleOptionalFauna=()=>{"),game.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52") &&
   !game.slice(game.indexOf("const scheduleOptionalFauna=()=>{"),game.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved") &&
+  buildSite.includes('fauna_schedule_replacement =') &&
+  buildSite.includes("npcResolved=!npcModels||['ready-after-entry','optional-failed'].includes(npcState);") &&
+  buildSite.includes("if(elapsedSinceEntry<1800||!npcResolved||(!spatialResolved&&elapsedSinceEntry<9000)){") &&
   game.includes("window.requestIdleCallback") &&
   game.includes("const loaded=await loadWildlifeModels();") &&
   game.includes("if(!loaded||ambientFauna.length===0)throw new Error('El cargador terminó sin un animal GLB visible.');") &&
