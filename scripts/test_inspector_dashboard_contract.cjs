@@ -87,3 +87,5 @@ assert.ok(liveDiagnostics.includes("elsn-inspector-incident-vault") && liveDiagn
 assert.ok(liveDiagnostics.includes("liveIncidentHistory") && liveDiagnostics.includes("renderIncidentHistory") && liveDiagnostics.includes("INCIDENT_LIMIT = 20"),"The Inspector must retain a bounded local incident history that can be reopened and exported.");
 assert.ok(liveDiagnostics.includes("recentSamples:report.samples") && liveDiagnostics.includes("triageCore.analyzeReport"),"Incident exports must retain recent telemetry context and use the same structured diagnosis as post-match reports.");
 console.log("Recoverable live incident capture and shared triage integration: PASS");
+
+assert.ok(liveDiagnostics.includes("samples:(()=>{const context=history.slice(-14)") && liveDiagnostics.includes("context.push(snapshot)"),"The manual incident export must include the exact current reading even when it is not a valid frame window.");
