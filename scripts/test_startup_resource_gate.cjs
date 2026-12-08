@@ -46,7 +46,7 @@ assert.ok(!html.includes('https://raw.githubusercontent.com/nishit47/Blender-Pre
   'The player must not fetch animal GLBs from GitHub Raw during startup.');
 assert.ok(html.includes('const WILDLIFE_MODEL_CACHE=\'el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root\';'),
   'The wildlife GLBs need a persistent Cache API bucket.');
-assert.ok(startupSmoke.includes("manifest.wildlifeCache={status:'deferred-after-30s-and-browser-idle'};") &&
+assert.ok(startupSmoke.includes("manifest.wildlifeCache={status:'scheduled-within-2s-after-entry'};") &&
   faunaCapture.includes("caches.open('el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root')") &&
   faunaCapture.includes("for(const species of ['Deer.glb','Stag.glb','Wolf.glb'])"),
   'Startup smoke must defer wildlife cache inspection, and the post-entry visual gate must verify the repaired cache and all three species.');
@@ -144,7 +144,7 @@ assert.ok(!blockingStartupGate.includes("await loadWildlifeModels()")&&!blocking
   !blockingStartupGate.includes("await buildSpatialSelectionOctree()")&&!blockingStartupGate.includes("await startupAudioPreload")&&
   !blockingStartupGate.includes("await startupMusicPreload")&&!blockingStartupGate.includes("forceCompilationAsync"),
   'Optional fauna/audio, full spatial selection and global shader compilation must not block the first handoff.');
-assert.ok(html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
+assert.ok(html.includes("if(elapsedSinceEntry<1500){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
   html.includes("window.requestIdleCallback")&&html.includes("optionalFaunaStarted")&&
   !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved"),
   'Fauna must start after a bounded NPC/spatial handoff and never depend on an FPS threshold that can keep it queued forever.');
