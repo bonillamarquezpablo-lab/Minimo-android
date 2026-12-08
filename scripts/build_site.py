@@ -3291,7 +3291,7 @@ function updateWildlife(dt){
   const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*.95))]:null;
   const elapsedSinceEntry=performance.now()-Number(startupTimeline.gameStartedAt||performance.now());
   state.readiness={sampleCount:samples.length,averageFps:averageFps===null?null:Number(averageFps.toFixed(1)),p95Ms:p95===null?null:Number(p95.toFixed(2)),elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),policy:'minimum-samples-plus-idle-timeout; never gated by achieved FPS'};
-  if(samples.length<30||elapsedSinceEntry<8000){state.lastDeferredAt=new Date().toISOString();setTimeout(scheduleSpatialIndex,1200);return;}
+  if(samples.length<24||elapsedSinceEntry<3500){state.lastDeferredAt=new Date().toISOString();setTimeout(scheduleSpatialIndex,900);return;}
   const run=async deadline=>{
    if(state.state!=='queued-after-entry')return;
    if(!gameStarted||document.hidden){setTimeout(scheduleSpatialIndex,1800);return;}
@@ -3312,10 +3312,10 @@ function updateWildlife(dt){
    run(deadline||{didTimeout:true,timeRemaining:()=>0});
   };
   if(typeof window.requestIdleCallback==='function'){
-   window.requestIdleCallback(dispatchRun,{timeout:8000});
+   window.requestIdleCallback(dispatchRun,{timeout:4500});
    // Some mobile/headless browsers expose requestIdleCallback but starve it.
    // Keep a hard one-shot timer so the spatial index cannot remain queued forever.
-   idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000);
+   idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),5500);
   }else setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),900);
  };
  setTimeout(scheduleSpatialIndex,700);
@@ -3433,75 +3433,9 @@ function updateWildlife(dt){
   const state=window.__ELSN_OPTIONAL_NPC_MODELS__||null;
   if(!state||state.state!=='queued-after-entry'||state.scheduleStarted)return;
   state.scheduleStarted=true;
-  const poll=()=>{
-   if(!gameStarted||document.hidden){setTimeout(poll,2500);return;}
-   const elapsedSinceEntry=performance.now()-Number(startupTimeline.gameStartedAt||performance.now());
-   const samples=Array.from(fpsFrameSamples.subarray(0,fpsFrameSampleCount)).filter(value=>Number.isFinite(value)&&value>0);
-   const sorted=samples.slice().sort((a,b)=>a-b);
-   const averageFps=samples.length?samples.length*1000/samples.reduce((sum,value)=>sum+value,0):0;
-   const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*.95))]:Infinity;
-   const spatial=window.__ELSN_SPATIAL_INDEX_BACKGROUND__||null;
-   const spatialState=spatial&&spatial.state||'unavailable';
-   const spatialReady=['ready','failed','already-ready'].includes(spatialState);
-   const faunaState=window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'queued-after-entry';
-   const faunaReady=['ready-after-entry','optional-failed'].includes(faunaState);
-   // One bounded queue: fauna is loaded first, then NPC GLBs. The fauna scheduler
-   // never waits for NPCs, so this one-way barrier cannot form a dependency cycle.
-   if(elapsedSinceEntry<10000||!faunaReady||(!spatialReady&&elapsedSinceEntry<24000)){
-    state.lastDeferredAt=new Date().toISOString();
-    state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,faunaState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),policy:'10s grace; fauna-first serialized GLB queue; wait for spatial index or 24s maximum; no FPS dependency'};
-    setTimeout(poll,1600);
-    return;
-   }
-   const run=()=>{
-    if(state.state!=='queued-after-entry')return;
-    if(document.hidden||!gameStarted){setTimeout(poll,2500);return;}
-    state.state='loading-after-entry';
-    state.startedAt=new Date().toISOString();
-    if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='loading-after-entry';
-    const npcLoadStarted=performance.now();
-    let npcStartupPromise;
-    try{npcStartupPromise=startNpcHumanModels();}
-    catch(error){
-     const message=String(error&&error.message||error);
-     state.state='optional-failed';state.error=message;state.finishedAt=new Date().toISOString();
-     if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='optional-failed';
-     const roster=window.__elSinNombreStartupNpcRoster||{};
-     roster.ready=false;roster.deferred=true;roster.state='optional-failed';roster.error=message;
-     console.warn('Los NPC mantienen sus cuerpos procedurales; falló la mejora GLB diferida:',error);
-     return;
-    }
-    Promise.resolve(npcStartupPromise).then(()=>{
-     const roster=window.__elSinNombreStartupNpcRoster||{};
-     roster.deferred=false;roster.state='ready-after-entry';
-     state.state='ready-after-entry';state.finishedAt=new Date().toISOString();
-     if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='ready-after-entry';
-     recordStartupTask('Mejora GLB inicial de NPC cercanos',npcLoadStarted,performance.now(),'ready-after-entry',roster);
-     if(typeof scheduleNearbyNpcVisualUpgrades==='function')scheduleNearbyNpcVisualUpgrades();
-    }).catch(error=>{
-     const message=String(error&&error.message||error);
-     const roster=window.__elSinNombreStartupNpcRoster||{};
-     roster.ready=false;roster.deferred=true;roster.state='optional-failed';roster.error=message;
-     state.state='optional-failed';state.error=message;state.finishedAt=new Date().toISOString();
-     if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='optional-failed';
-     recordStartupTask('Mejora GLB de guardianes y aldeanos',npcLoadStarted,performance.now(),'optional-failed',{message});
-     console.warn('Los NPC mantienen sus cuerpos procedurales; falló la mejora GLB diferida:',error);
-    });
-   };
-   let idleDispatchStarted=false,idleFallbackTimer=0;
-   const dispatchRun=()=>{
-    if(idleDispatchStarted)return;
-    idleDispatchStarted=true;
-    if(idleFallbackTimer)clearTimeout(idleFallbackTimer);
-    run();
-   };
-   if(typeof window.requestIdleCallback==='function'){
-    window.requestIdleCallback(dispatchRun,{timeout:10000});
-    // A real timer backs up idle callbacks that are present but never delivered.
-    idleFallbackTimer=setTimeout(dispatchRun,11000);
-   }else setTimeout(dispatchRun,1200);
-  };
-  setTimeout(poll,2500);
+  state.queueOwner='post-entry-fauna';
+  state.policy='nearby-npc-then-terrestrial-fauna-then-gulls';
+  state.lastScheduledAt=new Date().toISOString();
 }
 """
     if html.count(optional_npc_scheduler_marker) != 1:
@@ -4424,7 +4358,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     const readyWarriors=requiredWarriors.filter(p=>p.realHuman&&p.realHuman.role==='knight').length;
     const readyCivilians=requiredCivilians.filter(p=>p.realHuman&&p.realHuman.role==='civilian').length;
     window.__elSinNombreStartupNpcRoster={requiredWarriors:requiredWarriors.length,readyWarriors,requiredCivilians:requiredCivilians.length,readyCivilians,lowMemoryNpcBudget,ready:false,deferred:true,state:'queued-after-entry'};
-    window.__ELSN_OPTIONAL_NPC_MODELS__={state:'queued-after-entry',requestedWarriors:requiredWarriors.length,requestedCivilians:requiredCivilians.length,queuedAt:new Date().toISOString(),deferredUntil:'fauna and spatial-index work complete; no FPS gate'};
+    window.__ELSN_OPTIONAL_NPC_MODELS__={state:'queued-after-entry',requestedWarriors:requiredWarriors.length,requestedCivilians:requiredCivilians.length,queuedAt:new Date().toISOString(),deferredUntil:'serialized post-entry fauna queue; no FPS or spatial-index gate'};
     if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='queued-after-entry';
    }else await Promise.all([playerHumanLoadPromise,npcStartupPromise]);"""
     if html.count(npc_parallel_wait_marker) != 1:
@@ -5846,8 +5780,8 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     qualityWindowCount=Math.min(qualityFrameWindow.length,qualityWindowCount+1);
    }
   }
-  fpsSample+=Math.max(0,Math.min(.10,dt||0));if(fpsSample<1.5)return;fpsSample=0;
-  if(qualityWindowCount<45)return;
+  fpsSample+=Math.max(0,Math.min(.10,dt||0));if(fpsSample<.9)return;fpsSample=0;
+  if(qualityWindowCount<30)return;
   const frameP95=qualityPercentile(qualityFrameWindow,qualityWindowCount,.95);
   const cpuP95=qualityPercentile(qualityCpuWindow,qualityWindowCount,.95);
   qualityAdaptiveState.frameP95Ms=frameP95;
