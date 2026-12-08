@@ -400,3 +400,10 @@ assert.ok(startupGate.includes("id:'initial-view'")&&
   !startupGateBarrier.includes("await buildSpatialSelectionOctree()")&&
   !startupGateBarrier.includes("await scene.whenReadyAsync()"),
   "The initial handoff requires the active view, not the full-world octree or all-scene readiness.");
+
+assert.ok(unifiedInspectorHtml.includes('diagnostic-triage-core.js?v=1') &&
+  unifiedInspectorHtml.indexOf('diagnostic-triage-core.js?v=1') < unifiedInspectorHtml.indexOf('../scripts/npc-agent-core.js') &&
+  unifiedInspectorHtml.includes('npc-agents.js?v=4') &&
+  unifiedInspectorHtml.includes('unified-workbench.css?v=9') &&
+  unifiedInspectorHtml.includes('unified-workbench.js?v=19'),
+  "The Inspector must load the shared triage core before its agents and use current versioned assets.");
