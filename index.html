@@ -14120,20 +14120,19 @@ function update(dt){
     state:'loading-after-entry',startedAt:new Date().toISOString(),build:document.querySelector('meta[name="el-sin-nombre-build"]')?.content||null
    });
    if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.fauna='loading-after-entry';
-   // Prioritize the five coastal gulls: the startup acceptance gate checks them first,
-   // and terrestrial GLBs can take tens of seconds to import on software-rendered CI.
-   // Keep the import order deterministic; do not let a slow deer import starve the flock.
-   if(!isPerformanceMode){
-    try{await loadRiggedCoastalGulls();}catch(error){failures.push({name:'Gaviotas 3D',message:String(error&&error.message||error)});}
-   }else{
-    window.__ELSN_GULL_STARTUP_TRACE__={stage:'not-requested-performance-profile',updatedAt:performance.now(),history:[]};
-   }
+   // Terrestrial wildlife is the first visual batch after entry; the five-gull batch
+   // follows it. The importers stay serialized to avoid overlapping large GLB decodes.
    try{
     const spawnTrace=prepareWildlifeSpawnSpecsNearPlayer();
     console.info('Ubicación inicial de fauna verificada',spawnTrace);
     const loaded=await loadWildlifeModels();
     if(!loaded||ambientFauna.length===0)throw new Error('El cargador terminó sin un animal GLB visible.');
    }catch(error){failures.push({name:'Fauna terrestre',message:String(error&&error.message||error)});}
+   if(!isPerformanceMode){
+    try{await loadRiggedCoastalGulls();}catch(error){failures.push({name:'Gaviotas 3D',message:String(error&&error.message||error)});}
+   }else{
+    window.__ELSN_GULL_STARTUP_TRACE__={stage:'not-requested-performance-profile',updatedAt:performance.now(),history:[]};
+   }
    const state=failures.length?'optional-failed':'ready-after-entry';
    if(window.__ELSN_WILDLIFE_STARTUP_TRACE__){
     window.__ELSN_WILDLIFE_STARTUP_TRACE__.state=ambientFauna.length?'complete':'failed';
@@ -14153,11 +14152,10 @@ function update(dt){
    const elapsedSinceEntry=performance.now()-Number(startupTimeline.gameStartedAt||performance.now());
    const spatialState=window.__ELSN_SPATIAL_INDEX_BACKGROUND__&&window.__ELSN_SPATIAL_INDEX_BACKGROUND__.state||'unavailable';
    const spatialResolved=['ready','failed','already-ready','unavailable'].includes(spatialState);
-   // La fauna tiene prioridad en la cola posterior a la entrada. El scheduler de NPC
-   // espera a que este bloque termine; así nunca compiten dos importadores GLB pesados.
-   // Conservamos una gracia inicial y un límite para la dependencia del índice espacial.
-   if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){
-    setTimeout(scheduleOptionalFauna,1400);return;
+   // Begin a short time after gameplay entry. Spatial readiness is telemetry only:
+   // fauna loading must not wait for an unrelated selection-index build.
+   if(elapsedSinceEntry<1500){
+    setTimeout(scheduleOptionalFauna,500);return;
    }
    const start=()=>{
     if(optionalFaunaStarted)return;
@@ -14173,10 +14171,10 @@ function update(dt){
     start();
    };
    if(typeof window.requestIdleCallback==='function'){
-    window.requestIdleCallback(dispatchStart,{timeout:5000});
+    window.requestIdleCallback(dispatchStart,{timeout:1800});
     // Do not let an advertised-but-starved idle API strand wildlife forever.
-    idleFallbackTimer=setTimeout(dispatchStart,6000);
-   }else setTimeout(dispatchStart,1200);
+    idleFallbackTimer=setTimeout(dispatchStart,2200);
+   }else setTimeout(dispatchStart,600);
   };
   let optionalFaunaScheduleDispatched=false,optionalFaunaScheduleFallback=0;
   const dispatchOptionalFaunaSchedule=()=>{
