@@ -144,11 +144,13 @@ assert.ok(!blockingStartupGate.includes("await loadWildlifeModels()")&&!blocking
   !blockingStartupGate.includes("await buildSpatialSelectionOctree()")&&!blockingStartupGate.includes("await startupAudioPreload")&&
   !blockingStartupGate.includes("await startupMusicPreload")&&!blockingStartupGate.includes("forceCompilationAsync"),
   'Optional fauna/audio, full spatial selection and global shader compilation must not block the first handoff.');
-assert.ok(html.includes("elapsedSinceEntry<2500||(npcUpgrades<2&&elapsedSinceEntry<7000){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
+assert.ok(html.includes("elapsedSinceEntry<1800{")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
   html.includes("window.requestIdleCallback")&&html.includes("optionalFaunaStarted")&&
   !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved"),
   'Fauna must start after a bounded NPC/spatial handoff and never depend on an FPS threshold that can keep it queued forever.');
-assert.ok(html.includes("await loadWildlifeModels();")&&html.includes("await loadRiggedCoastalGulls();"),
+assert.ok(html.includes("await startNpcHumanModels();")&&html.includes("await loadWildlifeModels();")&&html.includes("await loadRiggedCoastalGulls();")&&
+  html.indexOf("await startNpcHumanModels();")<html.indexOf("const loaded=await loadWildlifeModels();")&&
+  html.indexOf("const loaded=await loadWildlifeModels();")<html.indexOf("await loadRiggedCoastalGulls();"),
   'The complete fauna and gull importers must remain available after the player enters.');
 assert.ok(html.includes("const animalCount=idx===0?3:0;"),
   'The runtime must spawn the same three terrestrial animal instances in both profiles.');
@@ -169,7 +171,7 @@ assert.ok(html.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-
   html.includes('const startOptionalFauna=async()=>{') &&
   html.includes('await loadWildlifeModels();') &&
   html.includes('await loadRiggedCoastalGulls();') &&
-  html.includes("elapsedSinceEntry<2500||(npcUpgrades<2&&elapsedSinceEntry<7000)") &&
+  html.includes("elapsedSinceEntry<1800") &&
   !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved") &&
   !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52") &&
   html.includes('window.requestIdleCallback') && html.includes('window.requestIdleCallback(dispatchStart,{timeout:1200})'),
