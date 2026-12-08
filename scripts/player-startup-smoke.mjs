@@ -826,9 +826,8 @@ async function main() {
       };
       const entryObserver = new MutationObserver(() => {
         if (!audit.entryAt && document.body.classList.contains('game-running')) {
-          // Use the exact same monotonic start timestamp as the runtime's 30 s
-          // fauna deferral. The game adds game-running before its synchronous
-          // first-view setup finishes, so MutationObserver delivery can lag it.
+          // Use the exact monotonic game-start timestamp. The game adds game-running
+          // before its synchronous first-view setup finishes, so MutationObserver delivery can lag it.
           const gameStartedAt = window.getGameHealthDebug?.()?.startupTimeline?.gameStartedAt;
           const gameStartedEpoch = gameStartedAt ? Date.parse(gameStartedAt) : NaN;
           const gameStartedPerf = gameStartedEpoch - performance.timeOrigin;
@@ -1016,7 +1015,7 @@ async function main() {
     assert.equal(manifest.preEntryFauna.resourceGate?.required,false);
     assert.equal(manifest.preEntryFauna.pendingTasks,'ready',
       'La preparación de la vista inicial no terminó: '+JSON.stringify(manifest.preEntryFauna));
-    manifest.wildlifeCache={status:'deferred-after-30s-and-browser-idle'};
+    manifest.wildlifeCache={status:'deferred-until-post-entry-serial-queue'};
     // Snapshot only after an actual campaign has started and the world update loop has run.
     // game-running is set synchronously by beginSaga(); wait for at least one real update tick
     // so the capture cannot race the first render-loop callback.
@@ -1942,22 +1941,27 @@ async function main() {
     manifest.postEntryAudit.unexpected=unexpectedPostEntry;
     const entryAt=Number(manifest.postEntryAudit.entryAt);
     assert.ok(Number.isFinite(entryAt)&&entryAt>0,'El auditor debe registrar el instante exacto de entrada a la partida.');
-    const earlyFaunaWork={
-      calls:manifest.postEntryAudit.calls.filter(item=>isPlannedFaunaGlb(item.value)&&Number.isFinite(item.at)&&item.at>=entryAt&&item.at-entryAt<30000),
-      network:manifest.postEntryAudit.network.filter(item=>isPlannedFaunaGlb(item.value)&&Number.isFinite(item.at)&&item.at>=entryAt&&item.at-entryAt<30000),
-      resources:manifest.postEntryAudit.resources.filter(item=>isPlannedFaunaGlb(item.name)&&Number.isFinite(item.startTime)&&item.startTime>=entryAt&&item.startTime-entryAt<30000)
-    };
-    manifest.postEntryAudit.earlyFaunaWork=earlyFaunaWork;
-    assert.deepEqual(earlyFaunaWork,{calls:[],network:[],resources:[]},
-      'La fauna ambiental no debe importar ni descargar GLB durante los primeros 30 segundos de partida: '+JSON.stringify(earlyFaunaWork));
-    const earlyNpcWork={
-      calls:manifest.postEntryAudit.calls.filter(item=>isPlannedNpcGlb(item.value)&&Number.isFinite(item.at)&&item.at>=entryAt&&item.at-entryAt<30000),
-      network:manifest.postEntryAudit.network.filter(item=>isPlannedNpcGlb(item.value)&&Number.isFinite(item.at)&&item.at>=entryAt&&item.at-entryAt<30000),
-      resources:manifest.postEntryAudit.resources.filter(item=>isPlannedNpcGlb(item.name)&&Number.isFinite(item.startTime)&&item.startTime>=entryAt&&item.startTime-entryAt<30000)
-    };
-    manifest.postEntryAudit.earlyNpcWork=earlyNpcWork;
-    assert.deepEqual(earlyNpcWork,{calls:[],network:[],resources:[]},
-      'Los GLB humanos de los NPC no deben competir con los primeros 30 segundos de juego: '+JSON.stringify(earlyNpcWork));
+    const queueStartState=await page.evaluate(()=>({
+      gameStartedAt:window.getGameHealthDebug?.()?.startupTimeline?.gameStartedAt??null,
+      fauna:window.__ELSN_WILDLIFE_STARTUP_TRACE__||null,
+      npc:window.__ELSN_OPTIONAL_NPC_MODELS__||null,
+      backgroundTasks:window.__elSinNombreBackgroundModelTasks||null
+    }));
+    manifest.postEntryAudit.queueStartState=queueStartState;
+    const gameStartedEpoch=Date.parse(queueStartState.gameStartedAt||'');
+    const faunaStartedEpoch=Date.parse(queueStartState.fauna?.startedAt||'');
+    const npcStartedEpoch=Date.parse(queueStartState.npc?.startedAt||'');
+    const faunaStartElapsedMs=Number.isFinite(gameStartedEpoch)&&Number.isFinite(faunaStartedEpoch)
+      ?faunaStartedEpoch-gameStartedEpoch:null;
+    const npcStartElapsedMs=Number.isFinite(gameStartedEpoch)&&Number.isFinite(npcStartedEpoch)
+      ?npcStartedEpoch-gameStartedEpoch:null;
+    manifest.postEntryAudit.queueStartTiming={faunaStartElapsedMs,npcStartElapsedMs};
+    assert.ok(Number.isFinite(faunaStartElapsedMs)&&faunaStartElapsedMs>=1500&&faunaStartElapsedMs<12000,
+      'La cola de fauna debe iniciarse poco después de la primera vista, no quedar aplazada decenas de segundos: '+JSON.stringify(manifest.postEntryAudit.queueStartTiming));
+    if(MOBILE_PROFILE){
+      assert.ok(Number.isFinite(npcStartElapsedMs)&&npcStartElapsedMs>=1500&&npcStartElapsedMs<12000,
+        'Los modelos humanos NPC deben entrar en la misma cola temprana en móviles: '+JSON.stringify(manifest.postEntryAudit.queueStartTiming));
+    }
     // Exercise the real deferred-content path on the mobile profile. Do not accept
     // "queued" as success: wait until the fauna GLBs and NPC human GLBs are mounted.
     if(MOBILE_PROFILE){
@@ -1973,7 +1977,7 @@ async function main() {
         const npcState=window.__ELSN_OPTIONAL_NPC_MODELS__?.state||'queued-after-entry';
         const faunaTerminal=['ready-after-entry','optional-failed'].includes(faunaState);
         const npcTerminal=['ready-after-entry','optional-failed'].includes(npcState);
-        return elapsed>=30000&&faunaTerminal&&npcTerminal;
+        return elapsed>=8000&&faunaTerminal&&npcTerminal;
       },entryAt,{timeout:300000,polling:250});
       manifest.deferredContentAcceptance=await page.evaluate(()=>{
         const fauna=window.__ELSN_WILDLIFE_DIAGNOSTICS__?.getSnapshot?.()||null;
