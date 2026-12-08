@@ -1898,13 +1898,22 @@ async function main() {
     assert.deepEqual(earlyFaunaWork,{calls:[],network:[],resources:[]},
       'La fauna ambiental no debe importar ni descargar GLB durante los primeros 30 segundos de partida: '+JSON.stringify(earlyFaunaWork));
     const earlyNpcWork={
-      calls:manifest.postEntryAudit.calls.filter(item=>isPlannedNpcGlb(item.value)&&Number.isFinite(item.at)&&item.at>=entryAt&&item.at-entryAt<30000),
-      network:manifest.postEntryAudit.network.filter(item=>isPlannedNpcGlb(item.value)&&Number.isFinite(item.at)&&item.at>=entryAt&&item.at-entryAt<30000),
-      resources:manifest.postEntryAudit.resources.filter(item=>isPlannedNpcGlb(item.name)&&Number.isFinite(item.startTime)&&item.startTime>=entryAt&&item.startTime-entryAt<30000)
+      calls:manifest.postEntryAudit.calls.filter(item=>isPlannedNpcGlb(item.value)&&Number.isFinite(item.at)&&item.at>=entryAt&&item.at-entryAt<1500),
+      network:manifest.postEntryAudit.network.filter(item=>isPlannedNpcGlb(item.value)&&Number.isFinite(item.at)&&item.at>=entryAt&&item.at-entryAt<1500),
+      resources:manifest.postEntryAudit.resources.filter(item=>isPlannedNpcGlb(item.name)&&Number.isFinite(item.startTime)&&item.startTime>=entryAt&&item.startTime-entryAt<1500)
     };
     manifest.postEntryAudit.earlyNpcWork=earlyNpcWork;
     assert.deepEqual(earlyNpcWork,{calls:[],network:[],resources:[]},
-      'Los GLB humanos de los NPC no deben competir con los primeros 30 segundos de juego: '+JSON.stringify(earlyNpcWork));
+      'Los GLB humanos de los NPC deben respetar una gracia inicial de 1,5 s para proteger la primera vista: '+JSON.stringify(earlyNpcWork));
+    const npcWorkStartTimes=[
+      ...manifest.postEntryAudit.calls.filter(item=>isPlannedNpcGlb(item.value)&&Number.isFinite(item.at)&&item.at>=entryAt).map(item=>item.at),
+      ...manifest.postEntryAudit.network.filter(item=>isPlannedNpcGlb(item.value)&&Number.isFinite(item.at)&&item.at>=entryAt).map(item=>item.at),
+      ...manifest.postEntryAudit.resources.filter(item=>isPlannedNpcGlb(item.name)&&Number.isFinite(item.startTime)&&item.startTime>=entryAt).map(item=>item.startTime)
+    ];
+    const firstNpcWorkDelayMs=npcWorkStartTimes.length?Number((Math.min(...npcWorkStartTimes)-entryAt).toFixed(1)):null;
+    manifest.postEntryAudit.firstNpcWorkDelayMs=firstNpcWorkDelayMs;
+    assert.ok(firstNpcWorkDelayMs!==null&&firstNpcWorkDelayMs>=1500&&firstNpcWorkDelayMs<=9000,
+      'El primer GLB de NPC debe empezar entre 1,5 y 9 s después de entrar; no debe esperar 30 s ni bloquear la primera vista: '+JSON.stringify({firstNpcWorkDelayMs,earlyNpcWork}));
     // Exercise the real deferred-content path on the mobile profile. Do not accept
     // "queued" as success: wait until the fauna GLBs and NPC human GLBs are mounted.
     if(MOBILE_PROFILE){
