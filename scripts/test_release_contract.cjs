@@ -90,7 +90,7 @@ assert.ok(coastInsertionAt>=0&&worldReadyAt>=0&&
   indexHtml.includes("elapsedSinceEntry<1800")&&!indexHtml.includes("elapsedSinceEntry<15000")&&!indexHtml.includes("elapsedSinceEntry<26000")&&!indexHtml.slice(indexHtml.indexOf("const scheduleOptionalFauna=()=>{"),indexHtml.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
   !indexHtml.slice(indexHtml.indexOf("const scheduleOptionalFauna=()=>{"),indexHtml.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved")&&
   indexHtml.includes("await startNpcHumanModels();")&&indexHtml.includes("await loadWildlifeModels();")&&indexHtml.includes("await loadRiggedCoastalGulls();")&&
-  indexHtml.indexOf("await startNpcHumanModels();")<indexHtml.indexOf("const loaded=await loadWildlifeModels();")&&indexHtml.indexOf("const loaded=await loadWildlifeModels();")<indexHtml.indexOf("await loadRiggedCoastalGulls();")&&
+  indexHtml.indexOf("await startNpcHumanModels();")<indexHtml.indexOf("await loadRiggedCoastalGulls();")&&indexHtml.indexOf("await loadRiggedCoastalGulls();")<indexHtml.indexOf("const loaded=await loadWildlifeModels();")&&
   !buildSite.includes('fauna_schedule_replacement ='),
   "All fauna loaders remain in the game, start after bounded NPC/spatial handoff, and do not require a minimum FPS threshold.");
 assert.ok(buildSite.includes("coast:window.__ELSN_INITIAL_COAST_WARMUP__||null")&&
@@ -396,7 +396,7 @@ assert.ok(indexHtml.includes("function getInitialNpcVisualBudget()") &&
   indexHtml.includes("function scheduleNearbyNpcVisualUpgrades(delayMs=0)") &&
   indexHtml.includes("await startNpcHumanModels();") &&
   indexHtml.includes("scheduleNearbyNpcVisualUpgrades(1100);") &&
-  indexHtml.indexOf("await startNpcHumanModels();")<indexHtml.indexOf("const loaded=await loadWildlifeModels();"),
+  indexHtml.indexOf("await startNpcHumanModels();")<indexHtml.indexOf("await loadRiggedCoastalGulls();")&&indexHtml.indexOf("await loadRiggedCoastalGulls();")<indexHtml.indexOf("const loaded=await loadWildlifeModels();"),
   "Touch NPC GLBs must be imported as the first stage of the single serial queue, then nearby fallback actors can be upgraded incrementally.");
 assert.ok(startupGate.includes("id:'initial-view'")&&
   buildSite.includes("waitForInitialViewReadiness")&&
