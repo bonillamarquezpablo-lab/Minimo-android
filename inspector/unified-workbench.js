@@ -879,6 +879,12 @@
         const knownIds = new Set(memory.map(event => event && event.id).filter(Boolean));
         for (const task of triageTasks) {
           const markerId = "diagnostic-task:" + String(report.sessionId).slice(0,100) + ":" + String(task.issueCode || task.id).slice(0,100);
+          const priorTask = memory.find(event => event && event.id === markerId);
+          if (priorTask) {
+            task.status = priorTask.status || "queued-local";
+            task.queuedTaskId = priorTask.evidence && priorTask.evidence.queuedTaskId || null;
+            continue;
+          }
           if (knownIds.has(markerId)) continue;
           const agent = agents.find(item => item.roleId === task.ownerRole);
           if (!agent) continue;
@@ -906,6 +912,8 @@
               requiredEvidence: task.requiredEvidence || [],
               verificationRequired: true
             });
+            task.status = submitted.bridgeStatus === "connected" ? "submitted-to-agent" : "queued-local";
+            task.queuedTaskId = submitted && submitted.task ? submitted.task.id : null;
             await api.remember({
               id: markerId,
               source: "system",
@@ -942,6 +950,7 @@
                 evidence: { sessionId: report.sessionId, issueCode: task.issueCode, error: String(error && error.message || error).slice(0,240) }
               });
             } catch (_) {}
+            task.status = "dispatch-failed";
           }
         }
       }
