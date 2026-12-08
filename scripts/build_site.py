@@ -1857,7 +1857,7 @@ function setLoadingProgress(value,label){
     # Late optional loaders must never recreate or update the startup HUD during gameplay.
     progress_replacement = progress_replacement.replace(
         "function setLoadingProgress(value,label){\n trackStartupPerfStage(value,label);",
-        "function setLoadingProgress(value,label){\n if(document.body.classList.contains('game-running')){\n  trackStartupPerfStage(value,label);\n  const panel=document.getElementById('elsnStartupProgressPanel');if(panel)panel.remove();\n  const timer=window.__ELSN_STARTUP_PROGRESS_TIMER__;if(timer){clearInterval(timer);window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}\n  return;\n }\n trackStartupPerfStage(value,label);",
+        "function setLoadingProgress(value,label){\n if(document.body.classList.contains('game-running')||document.body.classList.contains('intro-open')){\n  trackStartupPerfStage(value,label);\n  const panel=document.getElementById('elsnStartupProgressPanel');if(panel)panel.remove();\n  const timer=window.__ELSN_STARTUP_PROGRESS_TIMER__;if(timer){clearInterval(timer);window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}\n  return;\n }\n trackStartupPerfStage(value,label);",
         1,
     )
 
@@ -3284,24 +3284,18 @@ function updateWildlife(dt){
  const scheduleSpatialIndex=()=>{
   const state=window.__ELSN_SPATIAL_INDEX_BACKGROUND__;
   if(!state||state.state!=='queued-after-entry')return;
-  if(!gameStarted||document.hidden){setTimeout(scheduleSpatialIndex,1800);return;}
-  const samples=Array.from(fpsFrameSamples.subarray(0,fpsFrameSampleCount)).filter(value=>Number.isFinite(value)&&value>0);
-  const averageFps=samples.length?samples.length*1000/samples.reduce((sum,value)=>sum+value,0):null;
-  const sorted=samples.slice().sort((a,b)=>a-b);
-  const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*.95))]:null;
-  const elapsedSinceEntry=performance.now()-Number(startupTimeline.gameStartedAt||performance.now());
-  state.readiness={sampleCount:samples.length,averageFps:averageFps===null?null:Number(averageFps.toFixed(1)),p95Ms:p95===null?null:Number(p95.toFixed(2)),elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),policy:'minimum-samples-plus-idle-timeout; never gated by achieved FPS'};
-  if(samples.length<30||elapsedSinceEntry<8000){state.lastDeferredAt=new Date().toISOString();setTimeout(scheduleSpatialIndex,1200);return;}
+  if(document.hidden||!startupAssetsReady||!startScreenShown){setTimeout(scheduleSpatialIndex,500);return;}
+  state.readiness={phase:'campaign-menu',startupAssetsReady:true,startScreenShown:true,gameStarted:!!gameStarted,policy:'pre-gameplay dynamic-safe spatial index'};
   const run=async deadline=>{
    if(state.state!=='queued-after-entry')return;
-   if(!gameStarted||document.hidden){setTimeout(scheduleSpatialIndex,1800);return;}
-   if(deadline&&!deadline.didTimeout&&typeof deadline.timeRemaining==='function'&&deadline.timeRemaining()<4){setTimeout(scheduleSpatialIndex,900);return;}
+   if(document.hidden||!startupAssetsReady||!startScreenShown){setTimeout(scheduleSpatialIndex,600);return;}
+   if(deadline&&!deadline.didTimeout&&typeof deadline.timeRemaining==='function'&&deadline.timeRemaining()<3){setTimeout(scheduleSpatialIndex,350);return;}
    state.state='building';state.startedAt=new Date().toISOString();
    try{
     const built=await buildSpatialSelectionOctree();
     if(!built||!spatialSelectionStats.enabled||spatialOctreeExclusionComplete!==true||spatialSelectionStats.dynamicOctreeExclusionComplete!==true||!spatialSelectionStats.dynamicFilterEnabled)throw new Error('El octree no superó la validación dinámica.');
     state.state='ready';state.finishedAt=new Date().toISOString();
-    state.metrics={meshCount:scene.meshes.length,dynamicMeshCount:spatialSelectionStats.dynamicMeshCount,staticIndexedMeshCount:spatialSelectionStats.staticIndexedMeshCount,buildMs:spatialSelectionStats.buildMs};
+    state.metrics={meshCount:scene.meshes.length,dynamicMeshCount:spatialSelectionStats.dynamicMeshCount,staticIndexedMeshCount:spatialSelectionStats.staticIndexedMeshCount,buildMs:spatialSelectionStats.buildMs,completedBeforeGameplay:!gameStarted};
    }catch(error){state.state='failed';state.error=String(error&&error.message||error);state.finishedAt=new Date().toISOString();console.warn('El índice espacial no se pudo activar:',error);}
   };
   let idleDispatchStarted=false,idleFallbackTimer=0;
@@ -3312,13 +3306,12 @@ function updateWildlife(dt){
    run(deadline||{didTimeout:true,timeRemaining:()=>0});
   };
   if(typeof window.requestIdleCallback==='function'){
-   window.requestIdleCallback(dispatchRun,{timeout:8000});
-   // Some mobile/headless browsers expose requestIdleCallback but starve it.
-   // Keep a hard one-shot timer so the spatial index cannot remain queued forever.
-   idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000);
-  }else setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),900);
+   window.requestIdleCallback(dispatchRun,{timeout:1400});
+   // The fallback is intentionally short: menu startup is the preparation window.
+   idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),1800);
+  }else setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),250);
  };
- setTimeout(scheduleSpatialIndex,700);
+ setTimeout(scheduleSpatialIndex,450);
 """
     if "id:'initial-coast'" not in startup_gate_code or "id:'initial-view'" not in startup_gate_code or "coastalLoadMode:'lazy-per-island'" not in startup_gate_code:
         raise SystemExit("La barrera inicial debe comprobar la costa/vista activa y dejar las demás costas bajo demanda.")
@@ -3430,32 +3423,28 @@ function updateWildlife(dt){
     # NPC models begin only after fauna reaches a terminal state and spatial work settles.
     optional_npc_scheduler_marker = "function beginSaga(){"
     optional_npc_scheduler_code = r"""function scheduleOptionalNpcModels(){
+function scheduleOptionalNpcModels(){
   const state=window.__ELSN_OPTIONAL_NPC_MODELS__||null;
   if(!state||state.state!=='queued-after-entry'||state.scheduleStarted)return;
   state.scheduleStarted=true;
   const poll=()=>{
-   if(!gameStarted||document.hidden){setTimeout(poll,2500);return;}
-   const elapsedSinceEntry=performance.now()-Number(startupTimeline.gameStartedAt||performance.now());
-   const samples=Array.from(fpsFrameSamples.subarray(0,fpsFrameSampleCount)).filter(value=>Number.isFinite(value)&&value>0);
-   const sorted=samples.slice().sort((a,b)=>a-b);
-   const averageFps=samples.length?samples.length*1000/samples.reduce((sum,value)=>sum+value,0):0;
-   const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*.95))]:Infinity;
+   if(document.hidden||!startupAssetsReady||!startScreenShown){setTimeout(poll,650);return;}
    const spatial=window.__ELSN_SPATIAL_INDEX_BACKGROUND__||null;
    const spatialState=spatial&&spatial.state||'unavailable';
-   const spatialReady=['ready','failed','already-ready'].includes(spatialState);
+   const spatialReady=['ready','failed','already-ready','unavailable'].includes(spatialState);
    const faunaState=window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'queued-after-entry';
-   const faunaReady=['ready-after-entry','optional-failed'].includes(faunaState);
-   // One bounded queue: fauna is loaded first, then NPC GLBs. The fauna scheduler
-   // never waits for NPCs, so this one-way barrier cannot form a dependency cycle.
-   if(elapsedSinceEntry<10000||!faunaReady||(!spatialReady&&elapsedSinceEntry<24000)){
+   const faunaReady=['ready-before-entry','ready-after-entry','optional-failed'].includes(faunaState);
+   // A single serialized menu queue: the spatial selector completes first, then fauna,
+   // then the initial warrior/civilian GLBs. No importers compete during first gameplay frames.
+   if(!faunaReady||!spatialReady){
     state.lastDeferredAt=new Date().toISOString();
-    state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,faunaState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),policy:'10s grace; fauna-first serialized GLB queue; wait for spatial index or 24s maximum; no FPS dependency'};
-    setTimeout(poll,1600);
+    state.readiness={phase:'campaign-menu',spatialState,faunaState,waitingForSpatial:!spatialReady,waitingForFauna:!faunaReady,policy:'spatial -> fauna -> initial NPC GLBs before gameplay when menu remains open'};
+    setTimeout(poll,650);
     return;
    }
    const run=()=>{
     if(state.state!=='queued-after-entry')return;
-    if(document.hidden||!gameStarted){setTimeout(poll,2500);return;}
+    if(document.hidden||!startupAssetsReady||!startScreenShown){setTimeout(poll,650);return;}
     state.state='loading-after-entry';
     state.startedAt=new Date().toISOString();
     if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='loading-after-entry';
@@ -3468,7 +3457,7 @@ function updateWildlife(dt){
      if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='optional-failed';
      const roster=window.__elSinNombreStartupNpcRoster||{};
      roster.ready=false;roster.deferred=true;roster.state='optional-failed';roster.error=message;
-     console.warn('Los NPC mantienen sus cuerpos procedurales; falló la mejora GLB diferida:',error);
+     console.warn('Los NPC mantienen sus cuerpos procedurales; falló la mejora GLB:',error);
      return;
     }
     Promise.resolve(npcStartupPromise).then(()=>{
@@ -3496,12 +3485,11 @@ function updateWildlife(dt){
     run();
    };
    if(typeof window.requestIdleCallback==='function'){
-    window.requestIdleCallback(dispatchRun,{timeout:10000});
-    // A real timer backs up idle callbacks that are present but never delivered.
-    idleFallbackTimer=setTimeout(dispatchRun,11000);
-   }else setTimeout(dispatchRun,1200);
+    window.requestIdleCallback(dispatchRun,{timeout:1200});
+    idleFallbackTimer=setTimeout(dispatchRun,1500);
+   }else setTimeout(dispatchRun,250);
   };
-  setTimeout(poll,2500);
+  setTimeout(poll,250);
 }
 """
     if html.count(optional_npc_scheduler_marker) != 1:
@@ -3510,7 +3498,7 @@ function updateWildlife(dt){
 
     # Startup memory accounting must not overlap the deferred NPC GLB upgrade.
     npc_memory_task_marker = "const heavyTasksFinished=['ready-after-entry','optional-failed'].includes(faunaState)&&['ready','failed'].includes(spatialState);"
-    npc_memory_task_replacement = "const npcState=window.__ELSN_OPTIONAL_NPC_MODELS__&&window.__ELSN_OPTIONAL_NPC_MODELS__.state||'not-required';\n  const npcFinished=!window.__ELSN_OPTIONAL_NPC_MODELS__||['ready-after-entry','optional-failed'].includes(npcState);\n  const heavyTasksFinished=['ready-after-entry','optional-failed'].includes(faunaState)&&['ready','failed'].includes(spatialState)&&npcFinished;"
+    npc_memory_task_replacement = "const npcState=window.__ELSN_OPTIONAL_NPC_MODELS__&&window.__ELSN_OPTIONAL_NPC_MODELS__.state||'not-required';\n  const npcFinished=!window.__ELSN_OPTIONAL_NPC_MODELS__||['ready-after-entry','optional-failed'].includes(npcState);\n  const heavyTasksFinished=['ready-before-entry','ready-after-entry','optional-failed'].includes(faunaState)&&['ready','failed','already-ready'].includes(spatialState)&&npcFinished;"
     if html.count(npc_memory_task_marker) != 1:
         raise SystemExit("No se encontró el punto único de sincronización del cálculo de memoria móvil.")
     html = html.replace(npc_memory_task_marker,npc_memory_task_replacement,1)
@@ -5810,10 +5798,10 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
  let lastWorldUpdateMs=0,lastRenderCpuMs=0;
  const targetFrameRate=isPerformanceMode?30:60;
  const qualityRuntimeAdaptiveActive=!isPerformanceMode;
- const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.82).toFixed(3))));
- const qualityFrameWindow=new Float32Array(120),qualityCpuWindow=new Float32Array(120);
+ const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.70).toFixed(3))));
+ const qualityFrameWindow=new Float32Array(120),qualityCpuWindow=new Float32Array(120),qualityLogicCpuWindow=new Float32Array(120),qualityRenderCpuWindow=new Float32Array(120);
  let qualityWindowCursor=0,qualityWindowCount=0,lastQualityScaleChangeAt=0,lastQualityWarningAt=0;
- const qualityAdaptiveState={enabled:qualityRuntimeAdaptiveActive,reason:'native-quality',gpuBoundInferred:false,frameP95Ms:null,cpuP95Ms:null,minimumRenderDpr:qualityDprAdaptiveFloor,lastChangeAt:0,scaleChanges:0,longFrameCount:0};
+ const qualityAdaptiveState={enabled:qualityRuntimeAdaptiveActive,reason:'native-quality',gpuBoundInferred:false,renderSubmissionBoundInferred:false,frameP95Ms:null,cpuP95Ms:null,logicCpuP95Ms:null,renderSubmitCpuP95Ms:null,minimumRenderDpr:qualityDprAdaptiveFloor,lastChangeAt:0,scaleChanges:0,longFrameCount:0};
  const qualityPercentile=(buffer,count,ratio)=>{
   const values=[];
   for(let i=0;i<count;i++){const value=buffer[i];if(Number.isFinite(value)&&value>0)values.push(value);}
@@ -5842,6 +5830,8 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    if(frameMs<=160){
     qualityFrameWindow[qualityWindowCursor]=frameMs;
     qualityCpuWindow[qualityWindowCursor]=cpuMs;
+    qualityLogicCpuWindow[qualityWindowCursor]=Math.max(0,lastPreWorldMaintenanceMs+lastWorldUpdateMs);
+    qualityRenderCpuWindow[qualityWindowCursor]=Math.max(0,lastRenderCpuMs);
     qualityWindowCursor=(qualityWindowCursor+1)%qualityFrameWindow.length;
     qualityWindowCount=Math.min(qualityFrameWindow.length,qualityWindowCount+1);
    }
@@ -5850,14 +5840,22 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   if(qualityWindowCount<45)return;
   const frameP95=qualityPercentile(qualityFrameWindow,qualityWindowCount,.95);
   const cpuP95=qualityPercentile(qualityCpuWindow,qualityWindowCount,.95);
+  const logicCpuP95=qualityPercentile(qualityLogicCpuWindow,qualityWindowCount,.95);
+  const renderSubmitCpuP95=qualityPercentile(qualityRenderCpuWindow,qualityWindowCount,.95);
   qualityAdaptiveState.frameP95Ms=frameP95;
   qualityAdaptiveState.cpuP95Ms=cpuP95;
-  // GPU pressure is inferred conservatively from frame time vs measured JS/render cost.
-  // Real GPU timer queries remain an explicit Inspector feature, not an always-on tax.
-  const gpuBound=frameP95!==null&&cpuP95!==null&&frameP95>18.5&&cpuP95<Math.max(12,frameP95*.68);
+  qualityAdaptiveState.logicCpuP95Ms=logicCpuP95;
+  qualityAdaptiveState.renderSubmitCpuP95Ms=renderSubmitCpuP95;
+  // Babylon scene.render() is a CPU wall-clock measurement, but on mobile it also
+  // includes synchronous WebGL/driver submission. When world logic is cheap and
+  // render submission dominates the frame, treat it as render pressure for scaling.
+  const measuredGpuBound=frameP95!==null&&cpuP95!==null&&frameP95>18.5&&cpuP95<Math.max(12,frameP95*.68);
+  const renderSubmissionBound=frameP95!==null&&logicCpuP95!==null&&renderSubmitCpuP95!==null&&frameP95>18.5&&logicCpuP95<Math.max(8,frameP95*.55)&&renderSubmitCpuP95>Math.max(8,frameP95*.20);
+  const gpuBound=measuredGpuBound||renderSubmissionBound;
   qualityAdaptiveState.gpuBoundInferred=!!gpuBound;
+  qualityAdaptiveState.renderSubmissionBoundInferred=!!renderSubmissionBound;
   const now=performance.now(),adaptiveEnabled=qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive;
-  if(!adaptiveEnabled&&gpuBound)qualityAdaptiveState.reason='gpu-pressure-native-resolution-preserved';
+  if(!adaptiveEnabled&&renderSubmissionBound)qualityAdaptiveState.reason='render-submission-pressure-native-resolution-preserved';\n  else if(!adaptiveEnabled&&measuredGpuBound)qualityAdaptiveState.reason='gpu-pressure-native-resolution-preserved';
   else if(!adaptiveEnabled&&frameP95>18.5&&cpuP95!==null&&cpuP95>=Math.max(12,frameP95*.68))qualityAdaptiveState.reason='cpu-bound-native-resolution-preserved';
   else if(!adaptiveEnabled)qualityAdaptiveState.reason='native-quality';
   if(adaptiveEnabled&&document.visibilityState==='visible'&&!isPerformanceMode){
@@ -5885,7 +5883,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    if(isPerformanceMode||!qualityRuntimeAdaptiveActive)return {available:false,reason:'quality-adaptive-controller-disabled-for-profile'};
    const saved={
     dpr:qualityDprCurrent,scale:engine.getHardwareScalingLevel(),
-    frameWindow:qualityFrameWindow.slice(),cpuWindow:qualityCpuWindow.slice(),
+    frameWindow:qualityFrameWindow.slice(),cpuWindow:qualityCpuWindow.slice(),logicWindow:qualityLogicCpuWindow.slice(),renderWindow:qualityRenderCpuWindow.slice(),
     windowCursor:qualityWindowCursor,windowCount:qualityWindowCount,fpsSample,
     lastScaleChangeAt:lastQualityScaleChangeAt,lastWarningAt:lastQualityWarningAt,
     state:{...qualityAdaptiveState},preWorld:lastPreWorldMaintenanceMs,
@@ -5898,7 +5896,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     grassBatches:typeof grassBatchCount==='number'?grassBatchCount:null
    });
    const feedWindow=(frameMs,cpuMs,elapsedMs)=>{
-    qualityFrameWindow.fill(frameMs);qualityCpuWindow.fill(cpuMs);
+    qualityFrameWindow.fill(frameMs);qualityCpuWindow.fill(cpuMs);qualityLogicCpuWindow.fill(Math.max(0,cpuMs-1));qualityRenderCpuWindow.fill(1);
     qualityWindowCursor=0;qualityWindowCount=qualityFrameWindow.length;fpsSample=0;
     lastPreWorldMaintenanceMs=1;lastWorldUpdateMs=Math.max(0,cpuMs-2);lastRenderCpuMs=1;
     lastQualityScaleChangeAt=performance.now()-elapsedMs;
@@ -5930,7 +5928,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    }catch(testError){error=String(testError&&testError.stack||testError);}
    finally{
     engine.setHardwareScalingLevel(saved.scale);qualityDprCurrent=saved.dpr;
-    qualityFrameWindow.set(saved.frameWindow);qualityCpuWindow.set(saved.cpuWindow);
+    qualityFrameWindow.set(saved.frameWindow);qualityCpuWindow.set(saved.cpuWindow);qualityLogicCpuWindow.set(saved.logicWindow);qualityRenderCpuWindow.set(saved.renderWindow);
     qualityWindowCursor=saved.windowCursor;qualityWindowCount=saved.windowCount;fpsSample=saved.fpsSample;
     lastQualityScaleChangeAt=saved.lastScaleChangeAt;lastQualityWarningAt=saved.lastWarningAt;
     Object.assign(qualityAdaptiveState,saved.state);
