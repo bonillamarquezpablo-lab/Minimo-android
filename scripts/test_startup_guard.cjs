@@ -300,18 +300,30 @@ assert.match(sw,/contentType\.includes\("text\/html"\)/);
   sw.includes('url.pathname.endsWith("/scripts/npc-dialogue.css")'),
   'Los módulos ligeros precargados deben servirse desde SHELL_CACHE, no solo figurar en la lista de instalación.');
 
-assert.ok(html.includes("if(faunaState==='loading-after-entry'){scheduleNearbyNpcVisualUpgrades(900);return;}") &&
+const faunaQueueStart=html.indexOf("const startOptionalFauna=async()=>{");
+const faunaQueue=faunaQueueStart>=0?html.slice(faunaQueueStart,html.indexOf("const state=failures.length",faunaQueueStart)):"";
+assert.ok(faunaQueue.includes("optionalNpcState.state='loading-after-entry'") &&
+ faunaQueue.includes("await startNpcHumanModels();") &&
+ faunaQueue.indexOf("await startNpcHumanModels();")<faunaQueue.indexOf("const loaded=await loadWildlifeModels();") &&
+ faunaQueue.indexOf("const loaded=await loadWildlifeModels();")<faunaQueue.indexOf("await loadRiggedCoastalGulls();") &&
  html.includes('scheduleNearbyNpcVisualUpgrades(1100);'),
- 'Nearby NPC GLB upgrades must start while fauna is queued and pause only during the serialized fauna import.');
+ 'Nearby NPC GLBs, terrestrial fauna and gulls must load serially in the single post-entry queue.');
 assert.ok(html.includes('elapsedSinceEntry<1800') &&
- html.includes('window.requestIdleCallback(dispatchStart,{timeout:1200})') &&
+ html.includes('window.requestIdleCallback(dispatchStart,{timeout:900})') &&
+ html.includes('idleFallbackTimer=setTimeout(dispatchStart,1300)') &&
  !html.includes('elapsedSinceEntry<15000') && !html.includes('elapsedSinceEntry<26000'),
- 'Fauna must start promptly after a short nearby-NPC head start and must not wait for the background spatial index.');
-assert.ok(html.includes("if(faunaState==='loading-after-entry'){scheduleNearbyNpcVisualUpgrades(900);return;}") &&
+ 'The serial fauna queue must start promptly, use a bounded idle fallback and never wait for the spatial index.');
+const faunaQueueStart=html.indexOf("const startOptionalFauna=async()=>{");
+const faunaQueue=faunaQueueStart>=0?html.slice(faunaQueueStart,html.indexOf("const state=failures.length",faunaQueueStart)):"";
+assert.ok(faunaQueue.includes("optionalNpcState.state='loading-after-entry'") &&
+ faunaQueue.includes("await startNpcHumanModels();") &&
+ faunaQueue.indexOf("await startNpcHumanModels();")<faunaQueue.indexOf("const loaded=await loadWildlifeModels();") &&
+ faunaQueue.indexOf("const loaded=await loadWildlifeModels();")<faunaQueue.indexOf("await loadRiggedCoastalGulls();") &&
  html.includes('scheduleNearbyNpcVisualUpgrades(1100);'),
- 'Nearby NPC GLB upgrades must start while fauna is queued and pause only during the serialized fauna import.');
+ 'Nearby NPC GLBs, terrestrial fauna and gulls must load serially in the single post-entry queue.');
 assert.ok(html.includes('elapsedSinceEntry<1800') &&
- html.includes('window.requestIdleCallback(dispatchStart,{timeout:1200})') &&
+ html.includes('window.requestIdleCallback(dispatchStart,{timeout:900})') &&
+ html.includes('idleFallbackTimer=setTimeout(dispatchStart,1300)') &&
  !html.includes('elapsedSinceEntry<15000') && !html.includes('elapsedSinceEntry<26000'),
- 'Fauna must start promptly after a short nearby-NPC head start and must not wait for the background spatial index.');
+ 'The serial fauna queue must start promptly, use a bounded idle fallback and never wait for the spatial index.');
 console.log('OK: protagonist + initial-island NPC + scene/shaders block entry; complete fauna loads after worldReady without blocking campaign entry.');
