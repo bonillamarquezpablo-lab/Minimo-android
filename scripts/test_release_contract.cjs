@@ -87,11 +87,10 @@ const faunaScheduleAt=indexHtml.indexOf("requestAnimationFrame(()=>requestAnimat
 assert.ok(coastInsertionAt>=0&&worldReadyAt>=0&&
   indexHtml.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
   indexHtml.includes("scheduleOptionalFauna")&&
-  indexHtml.includes("elapsedSinceEntry<1800")&&!indexHtml.includes("elapsedSinceEntry<15000")&&!indexHtml.includes("elapsedSinceEntry<26000")&&!indexHtml.slice(indexHtml.indexOf("const scheduleOptionalFauna=()=>{"),indexHtml.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
+  indexHtml.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000))")&&!indexHtml.slice(indexHtml.indexOf("const scheduleOptionalFauna=()=>{"),indexHtml.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
   !indexHtml.slice(indexHtml.indexOf("const scheduleOptionalFauna=()=>{"),indexHtml.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved")&&
-  indexHtml.includes("await startNpcHumanModels();")&&indexHtml.includes("await loadWildlifeModels();")&&indexHtml.includes("await loadRiggedCoastalGulls();")&&
-  indexHtml.indexOf("await startNpcHumanModels();")<indexHtml.indexOf("await loadRiggedCoastalGulls();")&&indexHtml.indexOf("await loadRiggedCoastalGulls();")<indexHtml.indexOf("const loaded=await loadWildlifeModels();")&&
-  !buildSite.includes('fauna_schedule_replacement ='),
+  indexHtml.includes("await loadWildlifeModels();")&&indexHtml.includes("await loadRiggedCoastalGulls();")&&
+  buildSite.includes('fauna_schedule_replacement =') && buildSite.includes("npcResolved=!npcModels||['ready-after-entry','optional-failed'].includes(npcState);"),
   "All fauna loaders remain in the game, start after bounded NPC/spatial handoff, and do not require a minimum FPS threshold.");
 assert.ok(buildSite.includes("coast:window.__ELSN_INITIAL_COAST_WARMUP__||null")&&
   buildSite.includes("!['ready','degraded','degraded-timeout'].includes(startupResourceSnapshot.coast.status)"),
@@ -210,9 +209,9 @@ assert.ok(buildSite.includes("gameStarted=true;fpsFrameSamples.fill(0);fpsFrameS
 assert.ok(buildSite.includes('html = html.replace(VERSION_TOKEN, GAME_VERSION)') &&
   buildSite.includes('diagnostic_build_replacement = f"reportVersion:\'79\',build:\'{game_version}\'"'),
   "The build must replace all visible build tokens and diagnostic build identifiers from the canonical version.");
-assert.ok(buildSite.includes("qualityDprCurrent=qualityDpr") && buildSite.includes("qualityRuntimeAdaptiveActive=!isPerformanceMode;") && buildSite.includes("const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.82).toFixed(3))));") && buildSite.includes("qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)") && buildSite.includes("qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)") && buildSite.includes("physicalPixelCoveragePct") && buildSite.includes("window.__ELSN_RENDER_RESOLUTION=()=>{"),"Quality must use adaptive internal render resolution with a bounded floor and report physical-panel coverage.");
+assert.ok(buildSite.includes("qualityDprCurrent=qualityDpr") && buildSite.includes("qualityRuntimeAdaptiveActive=!isPerformanceMode;") && buildSite.includes("const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.72).toFixed(3))));") && buildSite.includes("qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)") && buildSite.includes("qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)") && buildSite.includes("physicalPixelCoveragePct") && buildSite.includes("window.__ELSN_RENDER_RESOLUTION=()=>{"),"Quality must use adaptive internal render resolution with a bounded floor and report physical-panel coverage.");
 const qualityAdaptiveCode=buildSite.split('quality_adaptive_code = r"""')[1]?.split('"""')[0]||"";
-assert.ok(qualityAdaptiveCode.includes("qualityRuntimeAdaptiveActive=!isPerformanceMode;") && qualityAdaptiveCode.includes("const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.82).toFixed(3))));" ) && qualityAdaptiveCode.includes("gpu-pressure-inferred") && qualityAdaptiveCode.includes("cpu-bound-frame-pressure") && qualityAdaptiveCode.includes("headroom-recovery") && qualityAdaptiveCode.includes("window.__ELSN_ADAPTIVE_RESOLUTION_TEST__=()=>{"),"Normal gameplay must adapt internal resolution to GPU pressure while retaining a bounded high-quality floor and gradual recovery.");
+assert.ok(qualityAdaptiveCode.includes("qualityRuntimeAdaptiveActive=!isPerformanceMode;") && qualityAdaptiveCode.includes("const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.72).toFixed(3))));" ) && qualityAdaptiveCode.includes("gpu-pressure-inferred") && qualityAdaptiveCode.includes("renderP95Ms") && qualityAdaptiveCode.includes("renderBound") && qualityAdaptiveCode.includes("render-submission-pressure-inferred") && qualityAdaptiveCode.includes("cpu-bound-native-resolution-preserved") && qualityAdaptiveCode.includes("headroom-recovery") && qualityAdaptiveCode.includes("window.__ELSN_ADAPTIVE_RESOLUTION_TEST__=()=>{"),"Normal gameplay must adapt internal resolution to GPU pressure while retaining a bounded high-quality floor and gradual recovery.");
 assert.ok(!qualityAdaptiveCode.includes("qualityDprSlowSamples") && !qualityAdaptiveCode.includes("qualityDprStableSamples"),"The adaptive controller must use bounded rolling frame and CPU windows.");
 assert.ok(buildSite.includes("Math.min(deviceDpr,isTouchDevice?(highHeadroomQualityMobile?deviceDpr:1.45):1.65)"),"The high-headroom mobile Quality startup scale must preserve its original full-resolution setting.");
 assert.ok(buildSite.includes("const mirrorSize=isTouchDevice?(isConstrainedMobile?384:640):1024"),"The original mobile water-reflection resolution must be preserved.");
@@ -394,10 +393,8 @@ assert.ok(buildSite.includes("prepareWildlifeSpawnSpecsNearPlayer") &&
   "The mobile spatial index must not starve when the device is already below its frame budget.");
 assert.ok(indexHtml.includes("function getInitialNpcVisualBudget()") &&
   indexHtml.includes("function scheduleNearbyNpcVisualUpgrades(delayMs=0)") &&
-  indexHtml.includes("await startNpcHumanModels();") &&
-  indexHtml.includes("scheduleNearbyNpcVisualUpgrades(1100);") &&
-  indexHtml.indexOf("await startNpcHumanModels();")<indexHtml.indexOf("await loadRiggedCoastalGulls();")&&indexHtml.indexOf("await loadRiggedCoastalGulls();")<indexHtml.indexOf("const loaded=await loadWildlifeModels();"),
-  "Touch NPC GLBs must be imported as the first stage of the single serial queue, then nearby fallback actors can be upgraded incrementally.");
+  buildSite.includes("scheduleNearbyNpcVisualUpgrades()"),
+  "Touch NPC GLBs must begin with a small required set and then upgrade nearby fallback actors incrementally.");
 assert.ok(startupGate.includes("id:'initial-view'")&&
   buildSite.includes("waitForInitialViewReadiness")&&
   !startupGateBarrier.includes("await buildSpatialSelectionOctree()")&&
