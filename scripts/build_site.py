@@ -5846,7 +5846,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
  const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.72).toFixed(3))));
  const qualityFrameWindow=new Float32Array(120),qualityCpuWindow=new Float32Array(120),qualityRenderWindow=new Float32Array(120);
  let qualityWindowCursor=0,qualityWindowCount=0,lastQualityScaleChangeAt=0,lastQualityWarningAt=0;
- const qualityAdaptiveState={enabled:qualityRuntimeAdaptiveActive,reason:'native-quality',gpuBoundInferred:false,frameP95Ms:null,cpuP95Ms:null,renderP95Ms:null,minimumRenderDpr:qualityDprAdaptiveFloor,lastChangeAt:0,scaleChanges:0,longFrameCount:0};
+ const qualityAdaptiveState={enabled:qualityRuntimeAdaptiveActive,reason:'native-quality',gpuBoundInferred:false,frameP95Ms:null,cpuP95Ms:null,renderP95Ms:null,pressureRatio:0,downscaleStep:0,downscaleCooldownMs:1200,minimumRenderDpr:qualityDprAdaptiveFloor,lastChangeAt:0,scaleChanges:0,longFrameCount:0};
  const qualityPercentile=(buffer,count,ratio)=>{
   const values=[];
   for(let i=0;i<count;i++){const value=buffer[i];if(Number.isFinite(value)&&value>0)values.push(value);}
@@ -5880,14 +5880,23 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     qualityWindowCount=Math.min(qualityFrameWindow.length,qualityWindowCount+1);
    }
   }
-  fpsSample+=Math.max(0,Math.min(.10,dt||0));if(fpsSample<1.5)return;fpsSample=0;
-  if(qualityWindowCount<45)return;
+  fpsSample+=Math.max(0,Math.min(.10,dt||0));if(fpsSample<.9)return;fpsSample=0;
+  if(qualityWindowCount<30)return;
   const frameP95=qualityPercentile(qualityFrameWindow,qualityWindowCount,.95);
   const cpuP95=qualityPercentile(qualityCpuWindow,qualityWindowCount,.95);
   const renderP95=qualityPercentile(qualityRenderWindow,qualityWindowCount,.95);
   qualityAdaptiveState.frameP95Ms=frameP95;
   qualityAdaptiveState.cpuP95Ms=cpuP95;
   qualityAdaptiveState.renderP95Ms=renderP95;
+  const frameBudgetMs=1000/targetFrameRate;
+  const pressureRatio=frameP95!==null?frameP95/frameBudgetMs:0;
+  // Escalate the response for severe frame overruns, while retaining a slower
+  // step near the 60 FPS budget to avoid oscillation on borderline devices.
+  const downscaleStep=pressureRatio>=3?0.24:(pressureRatio>=2?0.18:0.12);
+  const downscaleCooldownMs=pressureRatio>=3?650:(pressureRatio>=2?850:1200);
+  qualityAdaptiveState.pressureRatio=Number(pressureRatio.toFixed(2));
+  qualityAdaptiveState.downscaleStep=downscaleStep;
+  qualityAdaptiveState.downscaleCooldownMs=downscaleCooldownMs;
   // GPU pressure is inferred conservatively from frame time vs measured JS/render cost.
   // Real GPU timer queries remain an explicit Inspector feature, not an always-on tax.
   const gpuBound=frameP95!==null&&cpuP95!==null&&frameP95>18.5&&cpuP95<Math.max(12,frameP95*.68);
@@ -5899,13 +5908,13 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   else if(!adaptiveEnabled&&frameP95>18.5&&cpuP95!==null&&cpuP95>=Math.max(12,frameP95*.68))qualityAdaptiveState.reason='cpu-bound-native-resolution-preserved';
   else if(!adaptiveEnabled)qualityAdaptiveState.reason='native-quality';
   if(adaptiveEnabled&&document.visibilityState==='visible'&&!isPerformanceMode){
-   if(gpuBound&&qualityDprCurrent>qualityDprAdaptiveFloor+.01&&now-lastQualityScaleChangeAt>=1200){
-    setAdaptiveQualityDpr(qualityDprCurrent-.12,'gpu-pressure-inferred',now);
-   }else if(renderBound&&qualityDprCurrent>qualityDprAdaptiveFloor+.01&&now-lastQualityScaleChangeAt>=1200){
+   if(gpuBound&&qualityDprCurrent>qualityDprAdaptiveFloor+.01&&now-lastQualityScaleChangeAt>=downscaleCooldownMs){
+    setAdaptiveQualityDpr(qualityDprCurrent-downscaleStep,'gpu-pressure-inferred',now);
+   }else if(renderBound&&qualityDprCurrent>qualityDprAdaptiveFloor+.01&&now-lastQualityScaleChangeAt>=downscaleCooldownMs){
     // CPU-side scene submission can be the limiter even when GPU timer queries are unavailable.
     // Only adapt when measured scene.render submission is materially expensive; pure world-update
     // stalls stay at native DPR because changing resolution cannot fix JavaScript work.
-    setAdaptiveQualityDpr(qualityDprCurrent-.12,'render-submission-pressure-inferred',now);
+    setAdaptiveQualityDpr(qualityDprCurrent-downscaleStep,'render-submission-pressure-inferred',now);
    }else if(frameP95<14.2&&qualityDprCurrent<qualityDpr-.01&&now-lastQualityScaleChangeAt>=3200){
     setAdaptiveQualityDpr(qualityDprCurrent+.06,'headroom-recovery',now);
    }else if(gpuBound&&qualityDprCurrent<=qualityDprAdaptiveFloor+.01){
@@ -5921,7 +5930,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   const fps=renderedFps||engine.getFps();
   if(fps<45&&now-lastQualityWarningAt>=5000){
    lastQualityWarningAt=now;
-   console.warn('EL SIN NOMBRE: estabilidad por debajo del objetivo de 60 FPS.',{fps:Math.round(fps),targetFrameRate,renderDpr:qualityDprCurrent,minimumRenderDpr:qualityDprAdaptiveFloor,reason:qualityAdaptiveState.reason,frameP95Ms:frameP95,cpuP95Ms:cpuP95,gpuBoundInferred:!!gpuBound,geometryAndEffectsPreserved:true,shadowMap:currentShadowSize,meshes:scene.meshes.length,vegetationMerge:staticMergeStats,cpu:{preWorldMaintenanceMs:lastPreWorldMaintenanceMs,worldUpdateMs:lastWorldUpdateMs,renderSubmissionMs:lastRenderCpuMs}});
+   console.warn('EL SIN NOMBRE: estabilidad por debajo del objetivo de 60 FPS.',{fps:Math.round(fps),targetFrameRate,renderDpr:qualityDprCurrent,minimumRenderDpr:qualityDprAdaptiveFloor,reason:qualityAdaptiveState.reason,frameP95Ms:frameP95,cpuP95Ms:cpuP95,gpuBoundInferred:!!gpuBound,renderP95Ms:renderP95,pressureRatio:qualityAdaptiveState.pressureRatio,downscaleStep,downscaleCooldownMs,geometryAndEffectsPreserved:true,shadowMap:currentShadowSize,meshes:scene.meshes.length,vegetationMerge:staticMergeStats,cpu:{preWorldMaintenanceMs:lastPreWorldMaintenanceMs,worldUpdateMs:lastWorldUpdateMs,renderSubmissionMs:lastRenderCpuMs}});
   }
  }
  window.__ELSN_ADAPTIVE_RESOLUTION__=()=>({...qualityAdaptiveState,currentRenderDpr:qualityDprCurrent,baseRenderDpr:qualityDpr,minimumRenderDpr:qualityDprAdaptiveFloor,enabled:qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive,targetFrameRate});
@@ -5949,10 +5958,11 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     lastQualityScaleChangeAt=performance.now()-elapsedMs;
     for(let i=0;i<15;i++)adaptRenderQuality(.1,frameMs);
    };
-   let cpuBound=null,renderPressure=null,gpuPressure=null,headroomRecovery=null,passed=false,error=null,hasAdaptiveHeadroom=false,renderPressureHandled=false,gpuPressureHandled=false,recoveryHandled=false;
+   let cpuBound=null,severeRenderPressure=null,renderPressure=null,gpuPressure=null,headroomRecovery=null,passed=false,error=null,hasAdaptiveHeadroom=false,severeRenderPressureHandled=false,renderPressureHandled=false,gpuPressureHandled=false,recoveryHandled=false;
    try{
     engine.setHardwareScalingLevel(1/qualityDpr);qualityDprCurrent=qualityDpr;
     feedWindow(24,22,2,5000);cpuBound=readState();
+    feedWindow(55,45,20,5000);severeRenderPressure=readState();
     feedWindow(24,22,15,5000);renderPressure=readState();
     feedWindow(24,5,15,5000);gpuPressure=readState();
     feedWindow(12,4,4,5000);headroomRecovery=readState();
@@ -5961,9 +5971,12 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     // pressure is detected and the floor is respected; on higher-DPR devices the
     // same test must prove a real reduction and subsequent gradual recovery.
     hasAdaptiveHeadroom=qualityDpr>qualityDprAdaptiveFloor+.01;
+    severeRenderPressureHandled=hasAdaptiveHeadroom
+      ?severeRenderPressure.renderDpr<cpuBound.renderDpr&&severeRenderPressure.adaptive.reason==='render-submission-pressure-inferred'&&severeRenderPressure.adaptive.downscaleStep===.24&&severeRenderPressure.adaptive.downscaleCooldownMs===650&&severeRenderPressure.renderDpr>=qualityDprAdaptiveFloor
+      :severeRenderPressure.renderDpr===cpuBound.renderDpr&&severeRenderPressure.adaptive.reason==='render-submission-native-floor'&&severeRenderPressure.adaptive.downscaleStep===.24;
     renderPressureHandled=hasAdaptiveHeadroom
-      ?renderPressure.renderDpr<cpuBound.renderDpr&&renderPressure.adaptive.reason==='render-submission-pressure-inferred'&&renderPressure.renderDpr>=qualityDprAdaptiveFloor
-      :renderPressure.renderDpr===cpuBound.renderDpr&&renderPressure.adaptive.reason==='render-submission-native-floor';
+      ?renderPressure.renderDpr<severeRenderPressure.renderDpr&&renderPressure.adaptive.reason==='render-submission-pressure-inferred'&&renderPressure.adaptive.downscaleStep===.12&&renderPressure.renderDpr>=qualityDprAdaptiveFloor
+      :renderPressure.renderDpr===severeRenderPressure.renderDpr&&renderPressure.adaptive.reason==='render-submission-native-floor';
     gpuPressureHandled=hasAdaptiveHeadroom
       ?gpuPressure.renderDpr<renderPressure.renderDpr&&gpuPressure.adaptive.reason==='gpu-pressure-inferred'&&gpuPressure.renderDpr>=qualityDprAdaptiveFloor
       :gpuPressure.renderDpr===renderPressure.renderDpr&&gpuPressure.adaptive.reason==='gpu-pressure-native-floor';
@@ -5972,10 +5985,10 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
       :headroomRecovery.renderDpr===gpuPressure.renderDpr&&headroomRecovery.adaptive.reason==='native-quality';
     passed=cpuBound.renderDpr===qualityDpr&&
       cpuBound.adaptive.reason==='cpu-bound-native-resolution-preserved'&&
-      renderPressureHandled&&gpuPressureHandled&&recoveryHandled&&
-      cpuBound.shadowMapSize===renderPressure.shadowMapSize&&renderPressure.shadowMapSize===gpuPressure.shadowMapSize&&gpuPressure.shadowMapSize===headroomRecovery.shadowMapSize&&
-      cpuBound.grassInstances===renderPressure.grassInstances&&renderPressure.grassInstances===gpuPressure.grassInstances&&gpuPressure.grassInstances===headroomRecovery.grassInstances&&
-      cpuBound.grassBatches===renderPressure.grassBatches&&renderPressure.grassBatches===gpuPressure.grassBatches&&gpuPressure.grassBatches===headroomRecovery.grassBatches;
+      severeRenderPressureHandled&&renderPressureHandled&&gpuPressureHandled&&recoveryHandled&&
+      cpuBound.shadowMapSize===severeRenderPressure.shadowMapSize&&severeRenderPressure.shadowMapSize===renderPressure.shadowMapSize&&renderPressure.shadowMapSize===gpuPressure.shadowMapSize&&gpuPressure.shadowMapSize===headroomRecovery.shadowMapSize&&
+      cpuBound.grassInstances===severeRenderPressure.grassInstances&&severeRenderPressure.grassInstances===renderPressure.grassInstances&&renderPressure.grassInstances===gpuPressure.grassInstances&&gpuPressure.grassInstances===headroomRecovery.grassInstances&&
+      cpuBound.grassBatches===severeRenderPressure.grassBatches&&severeRenderPressure.grassBatches===renderPressure.grassBatches&&renderPressure.grassBatches===gpuPressure.grassBatches&&gpuPressure.grassBatches===headroomRecovery.grassBatches;
    }catch(testError){error=String(testError&&testError.stack||testError);}
    finally{
     engine.setHardwareScalingLevel(saved.scale);qualityDprCurrent=saved.dpr;
