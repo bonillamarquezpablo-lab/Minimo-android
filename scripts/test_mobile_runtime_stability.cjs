@@ -158,9 +158,9 @@ assert.ok(builder.includes('syncNordicWaterReflectionIsland();') && builder.incl
 assert.ok(builder.includes('identity_start_guard_marker') && builder.includes('identityStartupTriggered=false'), 'The preflight identity gate must be idempotent.');
 assert.ok(builder.includes('fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;') && builder.includes('gameplayAgeSeconds:startupTimeline.gameStartedAt?') && builder.includes('gameplaySamples:fpsFrameSampleCount') && builder.includes('gameplaySampleWarmup:fpsFrameSampleCount<90'), 'Gameplay FPS diagnostics must discard startup frames and report gameplay sample readiness.');
 assert.ok(builder.includes("const scheduleSpatialIndex=()=>{") &&
-  builder.includes("samples.length<24||elapsedSinceEntry<3500") &&
-  builder.includes("window.requestIdleCallback(dispatchRun,{timeout:4500})") &&
-  builder.includes("idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),5500)") &&
+  builder.includes("samples.length<24||elapsedSinceEntry<1800") &&
+  builder.includes("window.requestIdleCallback(dispatchRun,{timeout:2200})") &&
+  builder.includes("idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),2800)") &&
   builder.includes("if(idleDispatchStarted)return") &&
   builder.includes("policy:'minimum-samples-plus-idle-timeout; never gated by achieved FPS'") &&
   !builder.includes("if(!diagnosticOverride&&(samples.length<30||averageFps<50||p95>24))"),
