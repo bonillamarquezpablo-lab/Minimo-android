@@ -149,8 +149,8 @@ assert.ok(html.includes("elapsedSinceEntry<1800{")&&!html.slice(html.indexOf("co
   !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved"),
   'Fauna must start after a bounded NPC/spatial handoff and never depend on an FPS threshold that can keep it queued forever.');
 assert.ok(html.includes("await startNpcHumanModels();")&&html.includes("await loadWildlifeModels();")&&html.includes("await loadRiggedCoastalGulls();")&&
-  html.indexOf("await startNpcHumanModels();")<html.indexOf("const loaded=await loadWildlifeModels();")&&
-  html.indexOf("const loaded=await loadWildlifeModels();")<html.indexOf("await loadRiggedCoastalGulls();"),
+  html.indexOf("await startNpcHumanModels();")<html.indexOf("await loadRiggedCoastalGulls();")&&
+  html.indexOf("await loadRiggedCoastalGulls();")<html.indexOf("const loaded=await loadWildlifeModels();"),
   'The complete fauna and gull importers must remain available after the player enters.');
 assert.ok(html.includes("const animalCount=idx===0?3:0;"),
   'The runtime must spawn the same three terrestrial animal instances in both profiles.');
