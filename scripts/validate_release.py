@@ -683,7 +683,7 @@ def main() -> None:
         fail("Los tres GLB de fauna deben tener una caché persistente que sobreviva a las actualizaciones del service worker.")
     startup_smoke_source = (ROOT / "scripts" / "player-startup-smoke.mjs").read_text(encoding="utf-8")
     fauna_visual_source = (ROOT / "scripts" / "fauna-visual-capture.mjs").read_text(encoding="utf-8")
-    if "manifest.wildlifeCache={status:'deferred-after-30s-and-browser-idle'};" not in startup_smoke_source:
+    if "manifest.wildlifeCache={status:'deferred-until-post-entry-serial-queue'};" not in startup_smoke_source:
         fail("El smoke debe demostrar que la fauna se carga después de la entrada, tras una pausa inicial y con prioridad idle acotada.")
     if ("caches.open('el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root')" not in fauna_visual_source
             or "for(const species of ['Deer.glb','Stag.glb','Wolf.glb'])" not in fauna_visual_source):
