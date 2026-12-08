@@ -108,7 +108,7 @@ const optionalNpcStart=builder.indexOf('optional_npc_scheduler_code = r"""');
 const optionalNpcEnd=builder.indexOf('\n"""',optionalNpcStart+'optional_npc_scheduler_code = r"""'.length);
 const optionalNpcScheduler=optionalNpcStart>=0&&optionalNpcEnd>optionalNpcStart?builder.slice(optionalNpcStart,optionalNpcEnd):'';
 assert.ok(optionalNpcScheduler.includes("state.queueOwner='post-entry-fauna';") &&
-  optionalNpcScheduler.includes("state.policy='nearby-npc-then-terrestrial-fauna-then-gulls';") &&
+  optionalNpcScheduler.includes("state.policy='nearby-npc-then-gulls-then-terrestrial-fauna';") &&
   optionalNpcScheduler.includes("state.lastScheduledAt=new Date().toISOString();") &&
   !optionalNpcScheduler.includes("averageFps<") &&
   html.includes("scheduleNearbyNpcVisualUpgrades(1100);"),
@@ -187,7 +187,7 @@ assert.ok(builder.includes('civilianWarmupPromise=civilianTotal&&!isMobilePeakMe
 assert.ok(builder.includes('wildlifeBlobs.delete(kind)') && builder.includes('startupWildlifeCompressedBytes'), 'Wildlife source GLBs must be released after their complete species batch is imported.');
 assert.ok(builder.includes('await playerHumanLoadPromise;') && builder.includes("state:'queued-after-entry'") && builder.includes('scheduleOptionalNpcModels') && builder.includes('let npcStartupPromise=coastalReferenceMode||isMobilePeakMemorySensitive?Promise.resolve(0):startNpcHumanModels();') && html.includes("await startNpcHumanModels();"), 'Mobile startup must require the real protagonist and defer NPC GLB import until the single post-entry queue begins.');
 assert.ok(optionalNpcScheduler.includes("state.queueOwner='post-entry-fauna';") &&
-  optionalNpcScheduler.includes("state.policy='nearby-npc-then-terrestrial-fauna-then-gulls';") &&
+  optionalNpcScheduler.includes("state.policy='nearby-npc-then-gulls-then-terrestrial-fauna';") &&
   optionalNpcScheduler.includes("state.lastScheduledAt=new Date().toISOString();") &&
   !optionalNpcScheduler.includes('averageFps<') &&
   html.includes('scheduleNearbyNpcVisualUpgrades(1100);'),
