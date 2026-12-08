@@ -300,8 +300,8 @@ assert.match(sw,/contentType\.includes\("text\/html"\)/);
   sw.includes('url.pathname.endsWith("/scripts/npc-dialogue.css")'),
   'Los módulos ligeros precargados deben servirse desde SHELL_CACHE, no solo figurar en la lista de instalación.');
 
-const faunaQueueStart=html.indexOf("const startOptionalFauna=async()=>{");
-const faunaQueue=faunaQueueStart>=0?html.slice(faunaQueueStart,html.indexOf("const state=failures.length",faunaQueueStart)):"";
+var faunaQueueStart=html.indexOf("const startOptionalFauna=async()=>{");
+var faunaQueue=faunaQueueStart>=0?html.slice(faunaQueueStart,html.indexOf("const state=failures.length",faunaQueueStart)):"";
 assert.ok(faunaQueue.includes("optionalNpcState.state='loading-after-entry'") &&
  faunaQueue.includes("await startNpcHumanModels();") &&
  faunaQueue.indexOf("await startNpcHumanModels();")<faunaQueue.indexOf("const loaded=await loadWildlifeModels();") &&
@@ -313,8 +313,8 @@ assert.ok(html.includes('elapsedSinceEntry<1800') &&
  html.includes('idleFallbackTimer=setTimeout(dispatchStart,1300)') &&
  !html.includes('elapsedSinceEntry<15000') && !html.includes('elapsedSinceEntry<26000'),
  'The serial fauna queue must start promptly, use a bounded idle fallback and never wait for the spatial index.');
-const faunaQueueStart=html.indexOf("const startOptionalFauna=async()=>{");
-const faunaQueue=faunaQueueStart>=0?html.slice(faunaQueueStart,html.indexOf("const state=failures.length",faunaQueueStart)):"";
+var faunaQueueStart=html.indexOf("const startOptionalFauna=async()=>{");
+var faunaQueue=faunaQueueStart>=0?html.slice(faunaQueueStart,html.indexOf("const state=failures.length",faunaQueueStart)):"";
 assert.ok(faunaQueue.includes("optionalNpcState.state='loading-after-entry'") &&
  faunaQueue.includes("await startNpcHumanModels();") &&
  faunaQueue.indexOf("await startNpcHumanModels();")<faunaQueue.indexOf("const loaded=await loadWildlifeModels();") &&
