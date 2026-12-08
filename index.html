@@ -14116,6 +14116,12 @@ function update(dt){
  if(!coastalReferenceMode){
   const startOptionalFauna=async()=>{
    const faunaStartedAt=performance.now(),failures=[];
+   const optionalNpcState=window.__ELSN_OPTIONAL_NPC_MODELS__||null;
+   if(optionalNpcState&&optionalNpcState.state==='queued-after-entry'){
+    optionalNpcState.state='queued-in-fauna-pipeline';
+    optionalNpcState.queueOwner='post-entry-fauna';
+    optionalNpcState.pipelineQueuedAt=new Date().toISOString();
+   }
    window.__ELSN_WILDLIFE_STARTUP_TRACE__=Object.assign({},window.__ELSN_WILDLIFE_STARTUP_TRACE__||{},{
     state:'loading-after-entry',startedAt:new Date().toISOString(),build:document.querySelector('meta[name="el-sin-nombre-build"]')?.content||null
    });
@@ -14128,6 +14134,33 @@ function update(dt){
    }else{
     window.__ELSN_GULL_STARTUP_TRACE__={stage:'not-requested-performance-profile',updatedAt:performance.now(),history:[]};
    }
+   // One memory-bounded queue: finish the flock, then mount the nearby warrior/civilian
+   // GLBs, and only then import the three terrestrial species.
+   if(optionalNpcState&&optionalNpcState.state==='queued-in-fauna-pipeline'){
+    const npcLoadStarted=performance.now();
+    optionalNpcState.state='loading-after-entry';
+    optionalNpcState.startedAt=new Date().toISOString();
+    if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='loading-after-entry';
+    try{
+     await yieldStartupFrame();
+     await startNpcHumanModels();
+     const roster=window.__elSinNombreStartupNpcRoster||{};
+     roster.deferred=false;roster.state='ready-after-entry';
+     optionalNpcState.state='ready-after-entry';
+     optionalNpcState.finishedAt=new Date().toISOString();
+     if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='ready-after-entry';
+     recordStartupTask('Mejora GLB inicial de NPC cercanos',npcLoadStarted,performance.now(),'ready-after-entry',roster);
+    }catch(error){
+     const message=String(error&&error.message||error);
+     const roster=window.__elSinNombreStartupNpcRoster||{};
+     roster.ready=false;roster.deferred=true;roster.state='optional-failed';roster.error=message;
+     optionalNpcState.state='optional-failed';optionalNpcState.error=message;optionalNpcState.finishedAt=new Date().toISOString();
+     if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='optional-failed';
+     recordStartupTask('Mejora GLB inicial de NPC cercanos',npcLoadStarted,performance.now(),'optional-failed',{message});
+     console.warn('Los NPC mantienen sus cuerpos provisionales; falló la mejora GLB prioritaria:',error);
+    }
+   }
+   await yieldStartupFrame();
    try{
     const spawnTrace=prepareWildlifeSpawnSpecsNearPlayer();
     console.info('Ubicación inicial de fauna verificada',spawnTrace);
@@ -14156,7 +14189,7 @@ function update(dt){
    // La fauna tiene prioridad en la cola posterior a la entrada. El scheduler de NPC
    // espera a que este bloque termine; así nunca compiten dos importadores GLB pesados.
    // Conservamos una gracia inicial y un límite para la dependencia del índice espacial.
-   if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){
+   if(elapsedSinceEntry<2500||(!spatialResolved&&elapsedSinceEntry<9000)){
     setTimeout(scheduleOptionalFauna,1400);return;
    }
    const start=()=>{
@@ -14173,9 +14206,9 @@ function update(dt){
     start();
    };
    if(typeof window.requestIdleCallback==='function'){
-    window.requestIdleCallback(dispatchStart,{timeout:5000});
+    window.requestIdleCallback(dispatchStart,{timeout:2500});
     // Do not let an advertised-but-starved idle API strand wildlife forever.
-    idleFallbackTimer=setTimeout(dispatchStart,6000);
+    idleFallbackTimer=setTimeout(dispatchStart,3500);
    }else setTimeout(dispatchStart,1200);
   };
   let optionalFaunaScheduleDispatched=false,optionalFaunaScheduleFallback=0;
