@@ -8,6 +8,7 @@ const css=fs.readFileSync('inspector/style.css','utf8');
 const runner=fs.readFileSync('scripts/run-unified-inspector.mjs','utf8');
 const sampler=fs.readFileSync('scripts/hrafn-before-after.mjs','utf8');
 const previewReport=fs.readFileSync('scripts/create_hrafn_ab_report.py','utf8');
+const liveDiagnostics=fs.readFileSync('inspector/phase1-live.js','utf8');
 new vm.Script(app,{filename:'inspector/app.js'});
 const sectionOrder=['control','telemetria','radar','comparativa'].map(id=>html.indexOf('<section class="section" id="'+id+'">'));
 assert.ok(sectionOrder.every((position,index)=>position>=0&&(index===0||position>sectionOrder[index-1])),'The actual page sections must follow the guided-tour order: operations, graphs, island radar, comparison.');
