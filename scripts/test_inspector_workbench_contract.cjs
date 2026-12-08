@@ -54,3 +54,5 @@ assert.ok(js.includes('id="wbIncidentQueue"') && js.includes("renderDiagnosticIn
 assert.ok(js.includes("diagnosticTriage.tasks") && js.includes("acceptanceCriteria") && js.includes("requiredEvidence"),"Specialist tasks must be grounded in evidence and have explicit closure criteria.");
 assert.ok(js.includes("api.submitTask") && js.includes("verificationRequired: true") && js.includes("bridgeStatus"),"Completed reports must dispatch idempotent investigative tasks and disclose whether an external agent is connected.");
 console.log("Evidence-first triage queue and specialist task handoff: PASS");
+
+assert.ok(html.includes("unified-workbench.css?v=9") && html.includes("unified-workbench.js?v=19"),"The refreshed incident queue assets must not be hidden behind stale browser cache keys.");
