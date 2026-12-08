@@ -752,7 +752,7 @@
       const normalized = normalizeEvent(item, { forceSource: "external-agent" });
       if (!normalized.ok) continue;
       if (normalized.event.kind === "task-result" &&
-          /^(?:complete|completed|fixed|resolved|done|passed)$/i.test(normalized.event.status)) {
+          /^(?:complete|completed|fixed|resolved|done|passed|verified|closed|success)$/i.test(normalized.event.status)) {
         const gate = DiagnosticTriage && typeof DiagnosticTriage.validateTaskResult === "function"
           ? DiagnosticTriage.validateTaskResult(normalized.event)
           : { verified: false, status: "needs-verification", missing: ["Validador de resultados no disponible"] };
