@@ -5096,12 +5096,29 @@ void main(void){
   const homeIsland=land[homeIslandIndex];
   if(!homeIsland||!isSafeIslandGroundPoint(homeIsland,x,z,Infinity,1.05,.52))return null;
   let imported=null,objectUrl=null,actor=null;
+  const temporarilyHiddenMeshes=[];let importVisibilityObserver=null;
   try{
    // Import each GLB independently into the live scene; never clone a skinned mesh/skeleton.
    objectUrl=URL.createObjectURL(blob);
    setLoadingProgress(93.2,'Importando rig animal · '+String(kind).toUpperCase()+'…');
    await yieldStartupFrame();
-   imported=await timedGlbStage('Fauna '+kind,'importación Babylon',()=>B.SceneLoader.ImportMeshAsync('',objectUrl,'',scene,undefined,'.glb'),blob.size);
+   if(scene.onNewMeshAddedObservable&&typeof scene.onNewMeshAddedObservable.add==='function'){
+    importVisibilityObserver=scene.onNewMeshAddedObservable.add(mesh=>{
+     if(!mesh||temporarilyHiddenMeshes.some(entry=>entry.mesh===mesh))return;
+     const enabled=typeof mesh.isEnabled==='function'?mesh.isEnabled():true;
+     const visible=mesh.isVisible!==false;
+     temporarilyHiddenMeshes.push({mesh,enabled,visible});
+     try{mesh.setEnabled(false);}catch(_){mesh.isVisible=false;}
+    });
+   }
+   try{
+    imported=await timedGlbStage('Fauna '+kind,'importación Babylon',()=>B.SceneLoader.ImportMeshAsync('',objectUrl,'',scene,undefined,'.glb'),blob.size);
+   }finally{
+    if(importVisibilityObserver&&scene.onNewMeshAddedObservable){
+     try{scene.onNewMeshAddedObservable.remove(importVisibilityObserver);}catch(_){}
+     importVisibilityObserver=null;
+    }
+   }
    const allNodes=[...(imported.transformNodes||[]),...(imported.meshes||[])],nodeSet=new Set(allNodes),unique=[...new Set(allNodes)];
    const roots=unique.filter(node=>!node.parent||!nodeSet.has(node.parent));
    if(!roots.length)throw new Error('GLB sin raíz de escena.');
@@ -5144,6 +5161,12 @@ void main(void){
     if(typeof mesh.computeWorldMatrix==='function')mesh.computeWorldMatrix(true);
     if(typeof mesh.refreshBoundingInfo==='function')mesh.refreshBoundingInfo();
    });
+   temporarilyHiddenMeshes.forEach(entry=>{
+    const mesh=entry.mesh;if(!mesh||typeof mesh.isDisposed==='function'&&mesh.isDisposed())return;
+    mesh.isVisible=entry.visible;
+    try{mesh.setEnabled(entry.enabled);}catch(_){mesh.isVisible=entry.visible;}
+   });
+   temporarilyHiddenMeshes.length=0;
    const finalBounds={width:sourceBounds.width*scale,height:sourceBounds.height*scale,depth:sourceBounds.depth*scale,min:{y:groundY+.015}};
    const groups=imported.animationGroups||[],clips=chooseWildlifeClips(groups);
    groups.forEach(group=>{try{group.stop();}catch(_){}});
@@ -5155,6 +5178,8 @@ void main(void){
    return animal;
   }catch(err){
    if(imported){try{(imported.animationGroups||[]).forEach(group=>group.stop());(imported.skeletons||[]).forEach(skeleton=>skeleton.dispose());(imported.meshes||[]).forEach(mesh=>mesh.dispose(false,true));(imported.transformNodes||[]).forEach(node=>node.dispose(false,true));}catch(_){}}
+   else temporarilyHiddenMeshes.forEach(entry=>{try{if(entry.mesh&&!(typeof entry.mesh.isDisposed==='function'&&entry.mesh.isDisposed()))entry.mesh.dispose(false,true);}catch(_){}});
+   if(importVisibilityObserver&&scene.onNewMeshAddedObservable){try{scene.onNewMeshAddedObservable.remove(importVisibilityObserver);}catch(_){}importVisibilityObserver=null;}
    if(actor)actor.dispose(false,true);
    console.warn('Fauna descartada: importación GLB incompleta ('+kind+')',err);
    if(/agotó el plazo/i.test(String(err&&err.message||err)))throw err;
@@ -11091,6 +11116,7 @@ function villageHostileDefenders(vl){
   if(introOverlay){introOverlay.setAttribute('aria-hidden','false');introOverlay.classList.add('open');}
   MenuMusic.start();
   console.info('Selector de campaña listo.',{partidasDisponibles:getAvailableCampaignSaves().length});
+  if(typeof scheduleOptionalNpcModels==='function')scheduleOptionalNpcModels();
  }
  function resetCampaignForNewGame(){
   // Estado de campaña nuevo: sin materiales, conquistas, escolta ni arsenal desbloqueado.
@@ -14149,19 +14175,15 @@ function update(dt){
   let optionalFaunaStarted=false;
   const scheduleOptionalFauna=()=>{
    if(optionalFaunaStarted)return;
-   if(document.hidden||!gameStarted){setTimeout(scheduleOptionalFauna,1500);return;}
-   const elapsedSinceEntry=performance.now()-Number(startupTimeline.gameStartedAt||performance.now());
+   if(document.hidden||!startupAssetsReady||!startScreenShown){setTimeout(scheduleOptionalFauna,650);return;}
    const spatialState=window.__ELSN_SPATIAL_INDEX_BACKGROUND__&&window.__ELSN_SPATIAL_INDEX_BACKGROUND__.state||'unavailable';
    const spatialResolved=['ready','failed','already-ready','unavailable'].includes(spatialState);
-   // La fauna tiene prioridad en la cola posterior a la entrada. El scheduler de NPC
-   // espera a que este bloque termine; así nunca compiten dos importadores GLB pesados.
-   // Conservamos una gracia inicial y un límite para la dependencia del índice espacial.
-   if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){
-    setTimeout(scheduleOptionalFauna,1400);return;
-   }
+   // The campaign menu is the preparation window: finish spatial selection first,
+   // then load the five gulls and three terrestrial rigs before gameplay when possible.
+   if(!spatialResolved){setTimeout(scheduleOptionalFauna,650);return;}
    const start=()=>{
     if(optionalFaunaStarted)return;
-    if(document.hidden||!gameStarted){setTimeout(scheduleOptionalFauna,1500);return;}
+    if(document.hidden||!startupAssetsReady||!startScreenShown){setTimeout(scheduleOptionalFauna,650);return;}
     optionalFaunaStarted=true;
     startOptionalFauna();
    };
@@ -14173,10 +14195,9 @@ function update(dt){
     start();
    };
    if(typeof window.requestIdleCallback==='function'){
-    window.requestIdleCallback(dispatchStart,{timeout:5000});
-    // Do not let an advertised-but-starved idle API strand wildlife forever.
-    idleFallbackTimer=setTimeout(dispatchStart,6000);
-   }else setTimeout(dispatchStart,1200);
+    window.requestIdleCallback(dispatchStart,{timeout:1200});
+    idleFallbackTimer=setTimeout(dispatchStart,1500);
+   }else setTimeout(dispatchStart,250);
   };
   let optionalFaunaScheduleDispatched=false,optionalFaunaScheduleFallback=0;
   const dispatchOptionalFaunaSchedule=()=>{
