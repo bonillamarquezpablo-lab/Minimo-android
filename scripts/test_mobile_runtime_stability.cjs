@@ -102,17 +102,18 @@ assert.ok(builder.includes('grass_coverage_marker') && builder.includes('grass_c
 assert.ok(builder.includes("const qualityRuntimeAdaptiveActive=!isPerformanceMode;") &&
   builder.includes("const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.82).toFixed(3))));") &&
   builder.includes("gpu-pressure-inferred") && builder.includes("cpu-bound-native-resolution-preserved") &&
+  builder.includes("severe-frame-pressure-probe") && builder.includes("frameP95>33.33") &&
   builder.includes("headroom-recovery") && builder.includes("window.__ELSN_ADAPTIVE_RESOLUTION_TEST__=()=>{"),
   'Quality mode must use the current 82% bounded adaptive scale, distinguish GPU pressure from CPU pressure and recover gradually.');
 const optionalNpcStart=builder.indexOf('optional_npc_scheduler_code = r"""');
 const optionalNpcEnd=builder.indexOf('\n"""',optionalNpcStart+'optional_npc_scheduler_code = r"""'.length);
 const optionalNpcScheduler=optionalNpcStart>=0&&optionalNpcEnd>optionalNpcStart?builder.slice(optionalNpcStart,optionalNpcEnd):'';
-assert.ok(optionalNpcScheduler.includes("const faunaReady=['ready-after-entry','optional-failed'].includes(faunaState);") &&
-  optionalNpcScheduler.includes("if(elapsedSinceEntry<10000||!faunaReady||(!spatialReady&&elapsedSinceEntry<24000)){") &&
-  optionalNpcScheduler.includes("policy:'10s grace; fauna-first serialized GLB queue; wait for spatial index or 24s maximum; no FPS dependency'") &&
-  !optionalNpcScheduler.includes("averageFps<") &&
+assert.ok(optionalNpcScheduler.includes("state.queueOwner='post-entry-fauna';") &&
+  optionalNpcScheduler.includes("state.policy='serialized-with-post-entry-fauna';") &&
+  !optionalNpcScheduler.includes("const faunaReady=") &&
+  !optionalNpcScheduler.includes("setTimeout(poll,1600)") &&
   builder.includes("scheduleNearbyNpcVisualUpgrades()"),
-  'Deferred NPC GLB imports must serialize after the fauna task and use a bounded spatial-index handoff without an FPS gate, then upgrade nearby fallback actors.');
+  'The NPC scheduler must hand ownership to the single serial fauna queue and never launch a competing GLB importer.');
 assert.ok(builder.includes('lastSliceCpuMs:Number(beachWorkLastSliceMs.toFixed(3))') && builder.includes('maxSliceCpuMs:Number(beachWorkMaxSliceMs.toFixed(3))') && builder.includes('progressPct:'), 'Coastal diagnostics must separate per-slice CPU cost from cumulative work and report progress.');
 assert.ok(builder.includes('grassRandomState=0x6d2b79f5') &&
   builder.includes('const grassRandom=()=>{') &&
