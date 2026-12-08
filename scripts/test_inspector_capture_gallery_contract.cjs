@@ -11,5 +11,5 @@ for(const marker of ["elsn-inspector-capture-vault","indexedDB.open","saveScreen
 for(const marker of [".capture-vault",".capture-vault-grid",".capture-vault-card",".capture-vault-empty"])
  assert.ok(css.includes(marker),"Screenshot gallery styling missing: "+marker);
 assert.ok(/style\.css\?v=phase1-live-6/.test(html),"Screenshot gallery CSS must use a fresh cache version.");
-assert.ok(/phase1-live\.js\?v=6/.test(html),"Screenshot gallery script must use a fresh cache version.");
+assert.ok(/phase1-live\.js\?v=7/.test(html),"Screenshot gallery script must use a fresh cache version.");
 console.log("Inspector persistent screenshot gallery contract: PASS");
