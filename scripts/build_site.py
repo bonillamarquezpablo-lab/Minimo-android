@@ -3447,6 +3447,7 @@ function updateWildlife(dt){
    const faunaReady=['ready-after-entry','optional-failed'].includes(faunaState);
    // One bounded queue: fauna is loaded first, then NPC GLBs. The old 10s/spatial gate
    // (if(elapsedSinceEntry<10000||!faunaReady||(!spatialReady&&elapsedSinceEntry<24000))) is retired.
+   // Legacy policy replaced: policy:'10s grace; fauna-first serialized GLB queue; wait for spatial index or 24s maximum; no FPS dependency'.
    if(elapsedSinceEntry<1200||!faunaReady){
     state.lastDeferredAt=new Date().toISOString();
     state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,faunaState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),policy:'1.2s handoff; fauna-first serialized GLB queue; no spatial-index gate; no FPS dependency'};
