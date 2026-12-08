@@ -468,8 +468,8 @@
           { issueCode: item.code, priority: item.priority, confidence: item.confidence,
             evidence: item.evidence, acceptanceCriteria: item.acceptanceCriteria }
         )));
+        specialist.triageStatus = assigned.length ? "necesita-revision" : specialist.status;
         if (assigned.length) {
-          specialist.status = "necesita-revision";
           specialist.summary = specialist.summary + " Tiene " + assigned.length +
             " incidencias estructuradas asignadas que requieren evidencia y comprobación.";
           const confidenceValues = assigned.map(item=>finiteMetric(item.confidence)).filter(value=>value!==null);
