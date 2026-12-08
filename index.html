@@ -14180,7 +14180,7 @@ function update(dt){
     window.__ELSN_WILDLIFE_STARTUP_TRACE__.failures=failures.slice(0,4);
    }
    if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.fauna=state;
-   recordStartupTask('Fauna ambiental diferida',faunaStartedAt,performance.now(),state,{loaded:ambientFauna.length,requested:wildlifeSpawnSpecs.length,gulls:ambientBirds.filter(b=>b.real).length,npcState:optionalNpcState&&optionalNpcState.state||'not-required',failures});
+   recordStartupTask('Fauna ambiental diferida',faunaStartedAt,performance.now(),state,{loaded:ambientFauna.length,gulls:ambientBirds.filter(b=>b.real).length,failures});
    if(failures.length)console.warn('La fauna ambiental diferida terminó con recursos de reserva:',failures);
   };
   let optionalFaunaStarted=false;
