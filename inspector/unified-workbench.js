@@ -769,6 +769,15 @@
     const incidents=Array.isArray(triage.topIncidents)?triage.topIncidents.slice(0,3):[];
     const gaps=Array.isArray(triage.evidenceGaps)?triage.evidenceGaps.slice(0,3):[];
     const tasks=Array.isArray(triage.tasks)?triage.tasks.slice(0,6):[];
+    const taskStatusLabel=status=>({
+      proposed:"Pendiente de encolar",
+      "queued-local":"En cola local · agente externo no conectado",
+      "submitted-to-agent":"Enviado al agente conectado",
+      "dispatch-failed":"No se pudo encolar",
+      verified:"Reparación verificada con pruebas",
+      "needs-verification":"Resultado recibido · faltan pruebas",
+      "blocked-on-evidence":"Bloqueada · falta evidencia"
+    })[status]||"Pendiente de revisión";
     const incidentHtml=incidents.map(item=>
       '<article class="wb-incident-item wb-incident-'+esc(item.priority||'P3')+'">'+
       '<div class="wb-incident-item-head"><span>'+esc(item.priority||'P3')+' · '+esc(item.owner||'Sin propietario')+'</span><strong>'+esc(item.title||item.code||'Incidencia')+'</strong></div>'+
@@ -777,7 +786,7 @@
     ).join("");
     const gapsHtml=gaps.map(gap=>'<li><strong>'+esc(gap.owner||'Especialista')+':</strong> '+esc(gap.message||gap.code||'Falta evidencia')+'</li>').join("");
     const tasksHtml=tasks.map(task=>
-      '<article class="wb-incident-task"><div><strong>'+esc(task.priority||'P3')+' · '+esc(task.owner||'Especialista')+'</strong><span>'+esc(task.status||'proposed')+'</span></div>'+
+      '<article class="wb-incident-task"><div><strong>'+esc(task.priority||'P3')+' · '+esc(task.owner||'Especialista')+'</strong><span>'+esc(taskStatusLabel(task.status||'proposed'))+'</span></div>'+
       '<p>'+esc(task.goal||'Investigar incidencia')+'</p>'+
       '<small>Criterio de cierre: '+esc((task.acceptanceCriteria||[]).slice(0,2).join(' · ')||'Prueba reproducible y mediciones antes/después')+'</small></article>'
     ).join("");
