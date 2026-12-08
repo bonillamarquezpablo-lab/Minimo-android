@@ -142,6 +142,58 @@ async function captureGameCameraEvidence(page, file, label) {
 }
 
 
+// Capture the actual Chromium-composited frames immediately after beginSaga()
+// removes the campaign selector. These images let us diagnose transient flashes
+// without forcing a second Babylon scene.render() or perturbing the game camera.
+async function captureEntryTransitionFrames(page) {
+  const offsetsMs=[0,120,300,600,1000];
+  const frames=[];
+  const started=performance.now();
+  let session=null;
+  try {
+    session=await page.context().newCDPSession(page);
+    for(let index=0;index<offsetsMs.length;index++){
+      const target=offsetsMs[index];
+      const waitMs=target-(performance.now()-started);
+      if(waitMs>0)await page.waitForTimeout(waitMs);
+      const state=await page.evaluate(()=>({
+        bodyClass:document.body.className,
+        introAriaHidden:document.getElementById('intro')?.getAttribute('aria-hidden')??null,
+        loadingVisible:!!document.getElementById('loading')&&getComputedStyle(document.getElementById('loading')).display!=='none',
+        canvas:document.getElementById('renderCanvas')?{
+          width:document.getElementById('renderCanvas').width,
+          height:document.getElementById('renderCanvas').height
+        }:null
+      }));
+      try{
+        const shot=await withCaptureTimeout(session.send('Page.captureScreenshot',{
+          format:'png',fromSurface:true,captureBeyondViewport:false,optimizeForSpeed:true
+        }),12000,'entry transition frame '+target+'ms');
+        const bytes=Buffer.from(shot.data||'','base64');
+        const valid=bytes.length>1000&&bytes.subarray(0,8).toString('hex')==='89504e470d0a1a0a'&&bytes.length>=24;
+        if(!valid){
+          frames.push({targetOffsetMs:target,actualOffsetMs:Number((performance.now()-started).toFixed(1)),captured:false,reason:'invalid-png',state});
+          continue;
+        }
+        const file='entry-transition-'+String(index+1).padStart(2,'0')+'-'+target+'ms.png';
+        await fs.promises.writeFile(path.join(OUT,file),bytes);
+        frames.push({
+          targetOffsetMs:target,actualOffsetMs:Number((performance.now()-started).toFixed(1)),
+          captured:true,file,bytes:bytes.length,width:bytes.readUInt32BE(16),height:bytes.readUInt32BE(20),state
+        });
+      }catch(error){
+        frames.push({targetOffsetMs:target,actualOffsetMs:Number((performance.now()-started).toFixed(1)),captured:false,error:String(error?.message||error).slice(0,240),state});
+      }
+    }
+  }catch(error){
+    frames.push({captured:false,stage:'cdp-session',error:String(error?.message||error).slice(0,300)});
+  }finally{
+    if(session){try{await session.detach();}catch(_){}}
+  }
+  return {method:'chromium-cdp-composited-frame',frames,elapsedMs:Number((performance.now()-started).toFixed(1))};
+}
+
+
 async function readStartupSnapshot(page) {
   return page.evaluate(() => {
     const safe=(fn,fallback=null)=>{try{return fn();}catch(_){return fallback;}};
@@ -938,8 +990,9 @@ async function main() {
     await page.waitForFunction(() => document.body.classList.contains('game-running') &&
       document.querySelector('#intro')?.getAttribute('aria-hidden') === 'true',
       undefined, { timeout: 30000, polling: 100 });
+    manifest.entryTransitionFrames=await captureEntryTransitionFrames(page);
 
-    // La fauna no bloquea la primera entrada: el scheduler espera estabilidad de FPS e inactividad.
+    // La cola serial de fauna y NPC empieza tras el primer fotograma de juego y no bloquea la entrada.
     manifest.preEntryFauna = await page.evaluate(()=>{
       const state=window.__elSinNombreBackgroundModelTasks?.fauna||null;
       const B=window.BABYLON||null;
