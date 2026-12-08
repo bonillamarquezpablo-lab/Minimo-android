@@ -5911,22 +5911,22 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    let cpuBound=null,gpuPressure=null,headroomRecovery=null,passed=false,error=null,hasAdaptiveHeadroom=false,gpuPressureHandled=false,recoveryHandled=false;
    try{
     engine.setHardwareScalingLevel(1/qualityDpr);qualityDprCurrent=qualityDpr;
+    hasAdaptiveHeadroom=qualityDpr>qualityDprAdaptiveFloor+.01;
     feedWindow(24,22,5000);cpuBound=readState();
     feedWindow(24,5,5000);gpuPressure=readState();
     feedWindow(12,4,5000);headroomRecovery=readState();
-    // At native 1x CI DPR the physical-pixel floor equals the starting scale, so
-    // downscaling would render below the available panel budget. Verify that GPU
-    // pressure is detected and the floor is respected; on higher-DPR devices the
-    // same test must prove a real reduction and subsequent gradual recovery.
-    hasAdaptiveHeadroom=qualityDpr>qualityDprAdaptiveFloor+.01;
+    // At native 1x CI DPR the protected floor equals the starting scale. Verify
+    // pressure classification without downscaling; higher-DPR devices must reduce
+    // scale for both CPU-heavy and GPU-heavy frame pressure, then recover gradually.
     gpuPressureHandled=hasAdaptiveHeadroom
       ?gpuPressure.renderDpr<cpuBound.renderDpr&&gpuPressure.adaptive.reason==='gpu-pressure-inferred'&&gpuPressure.renderDpr>=qualityDprAdaptiveFloor
       :gpuPressure.renderDpr===cpuBound.renderDpr&&gpuPressure.adaptive.reason==='gpu-pressure-native-resolution-preserved';
     recoveryHandled=hasAdaptiveHeadroom
       ?headroomRecovery.renderDpr>gpuPressure.renderDpr&&headroomRecovery.adaptive.reason==='headroom-recovery'&&headroomRecovery.renderDpr<=qualityDpr
       :headroomRecovery.renderDpr===gpuPressure.renderDpr&&headroomRecovery.adaptive.reason==='native-quality';
-    passed=cpuBound.renderDpr<qualityDpr&&
-      cpuBound.adaptive.reason==='cpu-bound-frame-pressure'&&
+    passed=(hasAdaptiveHeadroom
+      ?cpuBound.renderDpr<qualityDpr&&cpuBound.adaptive.reason==='cpu-bound-frame-pressure'
+      :cpuBound.renderDpr===qualityDpr&&cpuBound.adaptive.reason==='cpu-bound-frame-pressure-floor')&&
       gpuPressureHandled&&recoveryHandled&&
       cpuBound.shadowMapSize===gpuPressure.shadowMapSize&&gpuPressure.shadowMapSize===headroomRecovery.shadowMapSize&&
       cpuBound.grassInstances===gpuPressure.grassInstances&&gpuPressure.grassInstances===headroomRecovery.grassInstances&&
