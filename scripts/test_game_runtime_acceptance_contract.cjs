@@ -66,6 +66,13 @@ assert.ok(gameplayCapture.includes('return api.captureCanvas();') &&
   !gameplayCapture.includes('api.render();') &&
   smoke.includes("Page.captureScreenshot") && smoke.includes('withCaptureTimeout'),
   'Gameplay visual evidence must read the preserved Babylon frame with bounded canvas readback first and an independent CDP screenshot fallback, without forcing a second full-scene render.');
+assert.ok(smoke.includes('async function captureEntryTransitionFrames(page)') &&
+  smoke.includes('manifest.entryTransitionFrames=await captureEntryTransitionFrames(page);') &&
+  ['0,120,300,600,1000'].some(value=>smoke.includes(value)) &&
+  smoke.includes("entry-transition-") &&
+  smoke.includes("format:'png',fromSurface:true,captureBeyondViewport:false,optimizeForSpeed:true"),
+  'The first gameplay second must retain real compositor frames at bounded offsets so startup flashes can be inspected without forcing another Babylon render.');
+
 assert.ok(smoke.includes("'wildlife-world-capture.png'") &&
   smoke.includes("'warrior-game-camera-live.png'") &&
   smoke.includes('npcVisualDiagnosticsAfterDeferred') &&
