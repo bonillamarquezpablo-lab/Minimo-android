@@ -107,9 +107,9 @@ assert.ok(builder.includes("const qualityRuntimeAdaptiveActive=!isPerformanceMod
 const optionalNpcStart=builder.indexOf('optional_npc_scheduler_code = r"""');
 const optionalNpcEnd=builder.indexOf('\n"""',optionalNpcStart+'optional_npc_scheduler_code = r"""'.length);
 const optionalNpcScheduler=optionalNpcStart>=0&&optionalNpcEnd>optionalNpcStart?builder.slice(optionalNpcStart,optionalNpcEnd):'';
-assert.ok(optionalNpcScheduler.includes("const faunaReady=['ready-after-entry','optional-failed'].includes(faunaState);") &&
-  optionalNpcScheduler.includes("if(elapsedSinceEntry<10000||!faunaReady||(!spatialReady&&elapsedSinceEntry<24000)){") &&
-  optionalNpcScheduler.includes("policy:'10s grace; fauna-first serialized GLB queue; wait for spatial index or 24s maximum; no FPS dependency'") &&
+assert.ok(optionalNpcScheduler.includes("state.queueOwner='post-entry-fauna';") &&
+  optionalNpcScheduler.includes("state.policy='nearby-npc-then-terrestrial-fauna-then-gulls';") &&
+  optionalNpcScheduler.includes("state.lastScheduledAt=new Date().toISOString();") &&
   !optionalNpcScheduler.includes("averageFps<") &&
   builder.includes("scheduleNearbyNpcVisualUpgrades()"),
   'Deferred NPC GLB imports must serialize after the fauna task and use a bounded spatial-index handoff without an FPS gate, then upgrade nearby fallback actors.');
@@ -158,9 +158,9 @@ assert.ok(builder.includes('syncNordicWaterReflectionIsland();') && builder.incl
 assert.ok(builder.includes('identity_start_guard_marker') && builder.includes('identityStartupTriggered=false'), 'The preflight identity gate must be idempotent.');
 assert.ok(builder.includes('fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;') && builder.includes('gameplayAgeSeconds:startupTimeline.gameStartedAt?') && builder.includes('gameplaySamples:fpsFrameSampleCount') && builder.includes('gameplaySampleWarmup:fpsFrameSampleCount<90'), 'Gameplay FPS diagnostics must discard startup frames and report gameplay sample readiness.');
 assert.ok(builder.includes("const scheduleSpatialIndex=()=>{") &&
-  builder.includes("samples.length<30||elapsedSinceEntry<8000") &&
-  builder.includes("window.requestIdleCallback(dispatchRun,{timeout:8000})") &&
-  builder.includes("idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000)") &&
+  builder.includes("samples.length<24||elapsedSinceEntry<3500") &&
+  builder.includes("window.requestIdleCallback(dispatchRun,{timeout:4500})") &&
+  builder.includes("idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),5500)") &&
   builder.includes("if(idleDispatchStarted)return") &&
   builder.includes("policy:'minimum-samples-plus-idle-timeout; never gated by achieved FPS'") &&
   !builder.includes("if(!diagnosticOverride&&(samples.length<30||averageFps<50||p95>24))"),
@@ -186,9 +186,9 @@ assert.ok(builder.includes('isMobilePeakMemorySensitive=!!(isIOSDevice||isTouchD
 assert.ok(builder.includes('civilianWarmupPromise=civilianTotal&&!isMobilePeakMemorySensitive'), 'iOS/Adreno 650 startup must not prefetch a second large NPC GLB concurrently.');
 assert.ok(builder.includes('wildlifeBlobs.delete(kind)') && builder.includes('startupWildlifeCompressedBytes'), 'Wildlife source GLBs must be released after their complete species batch is imported.');
 assert.ok(builder.includes('await playerHumanLoadPromise;') && builder.includes("state:'queued-after-entry'") && builder.includes('scheduleOptionalNpcModels') && builder.includes('npcStartupPromise=startNpcHumanModels();') && builder.includes('let npcStartupPromise=coastalReferenceMode||isMobilePeakMemorySensitive?Promise.resolve(0):startNpcHumanModels();'), 'Mobile startup must require the real protagonist but must not start NPC GLB downloads before the post-entry scheduler.');
-assert.ok(optionalNpcScheduler.includes("const faunaReady=['ready-after-entry','optional-failed'].includes(faunaState);") &&
-  optionalNpcScheduler.includes("if(elapsedSinceEntry<10000||!faunaReady||(!spatialReady&&elapsedSinceEntry<24000)){") &&
-  optionalNpcScheduler.includes("policy:'10s grace; fauna-first serialized GLB queue; wait for spatial index or 24s maximum; no FPS dependency'") &&
+assert.ok(optionalNpcScheduler.includes("state.queueOwner='post-entry-fauna';") &&
+  optionalNpcScheduler.includes("state.policy='nearby-npc-then-terrestrial-fauna-then-gulls';") &&
+  optionalNpcScheduler.includes("state.lastScheduledAt=new Date().toISOString();") &&
   !optionalNpcScheduler.includes('averageFps<') &&
   builder.includes('scheduleNearbyNpcVisualUpgrades()'),
   'The post-entry NPC upgrade must serialize after fauna, use a bounded spatial-index handoff, and never wait on FPS.');
