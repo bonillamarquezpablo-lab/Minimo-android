@@ -2,12 +2,15 @@
   "use strict";
   const Core = window.ELSN_NPC_AGENT_CORE;
   const API = window.__ELSN_NPC_AGENT_SYSTEM__;
+  const SPECIALIST_REPORT_URL = "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/latest-agents.json";
   const DB_NAME = "elsn-game-session-reports";
   const DB_VERSION = 1;
   const STORE = "sessions";
   const $ = id => document.getElementById(id);
   let reports = [];
   let analysis = null;
+  let specialistReport = null;
+  let importedAutonomousTaskCount = 0;
 
   function text(value) { return String(value == null ? "" : value); }
   function fmt(value, digits) {
@@ -22,7 +25,14 @@
       "sin-incidencia-observada": "Sin incidencia observada",
       "evidencia-recogida": "Evidencias recogidas",
       "pendiente-recorrido-fisico": "Pendiente de recorrido físico",
-      "pendiente-capturas-visuales": "Pendiente de capturas visuales"
+      "pendiente-capturas-visuales": "Pendiente de capturas visuales",
+      "evidence-found": "Evidencias encontradas",
+      "issues-found": "Incidencias encontradas",
+      "incomplete-evidence": "Evidencia incompleta",
+      "passed-or-skipped": "Pruebas completadas u omitidas",
+      "no-run-data": "Sin datos de ejecución",
+      "evidence-collected-review-pending": "Evidencias recogidas · revisión pendiente",
+      "insufficient-data": "Faltan evidencias"
     };
     return labels[status] || status || "Sin estado";
   }
@@ -91,17 +101,135 @@
     }
   }
 
+  async function loadSpecialistReport() {
+    try {
+      const response = await fetch(SPECIALIST_REPORT_URL, { cache: "no-store" });
+      if (!response.ok) return null;
+      const report = await response.json();
+      if (!report || report.kind !== "autonomous-specialist-agent-report" ||
+          !report.run || !report.run.id || !Array.isArray(report.agents) || !Array.isArray(report.tasks)) return null;
+      return report;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function stableTaskEvidenceHash(value) {
+    const source = String(value == null ? "" : value);
+    let hash = 2166136261;
+    for (let index = 0; index < source.length; index++) {
+      hash ^= source.charCodeAt(index);
+      hash = Math.imul(hash, 16777619);
+    }
+    return (hash >>> 0).toString(16).padStart(8, "0");
+  }
+
+  async function importAutonomousTasks(report) {
+    if (!report || !API || typeof API.submitTask !== "function" || typeof API.getMemory !== "function") return 0;
+    const existing = await API.getMemory({ limit: 200 });
+    const known = new Set(existing.map(event => event.id));
+    const agents = API.listAgents();
+    const ownerRoles = {
+      "npc-performance": "performance",
+      "npc-visual-quality": "water-coast",
+      "npc-world-geometry": "terrain-structures",
+      "npc-validation": "materials-lighting"
+    };
+    let queued = 0;
+    for (const task of report.tasks.slice(0, 40)) {
+      if (!task || typeof task !== "object") continue;
+      const taskKey = text(task.id).toLowerCase().replace(/[^a-z0-9._-]+/g, "-").slice(0, 70);
+      const evidenceKey = stableTaskEvidenceHash(text(task.evidence || "no-evidence"));
+      const eventId = "autonomous-task:" + taskKey + ":" + evidenceKey;
+      if (known.has(eventId)) continue;
+      const roleId = ownerRoles[task.owner];
+      const agent = agents.find(item => item.roleId === roleId);
+      if (!agent) continue;
+      const priority = ["P1", "P2", "P3"].includes(task.priority) ? task.priority : "P2";
+      const goal = text(task.title || "Investigar incidencia del Inspector").slice(0, 600);
+      const detail = [
+        "Prioridad: " + priority,
+        "Ejecución: " + text(report.run.url || report.run.id).slice(0, 300),
+        "Evidencia: " + text(task.evidence || "No detallada").slice(0, 700),
+        "Siguiente paso: " + text(task.nextAction || "Revisar la evidencia antes de proponer cambios.").slice(0, 700)
+      ].join("\n");
+      const submitted = await API.submitTask(agent.id, { action: "investigate", goal, detail });
+      await API.remember({
+        id: eventId,
+        source: "system",
+        npcId: agent.npcId,
+        roleId: agent.roleId,
+        domain: agent.domain,
+        kind: "diagnosis",
+        status: "queued",
+        summary: goal,
+        evidence: {
+          runId: text(report.run.id),
+          taskId: text(task.id),
+          priority,
+          evidence: text(task.evidence || "").slice(0, 700),
+          nextAction: text(task.nextAction || "").slice(0, 700),
+          queuedTaskId: submitted && submitted.task ? submitted.task.id : null
+        }
+      });
+      known.add(eventId);
+      queued++;
+    }
+    return queued;
+  }
+
+  function renderAutonomousTasks(report) {
+    const host = $("npcAgentsTasks");
+    host.replaceChildren();
+    if (!report) {
+      host.appendChild(make("p", "live-diagnostic-note", "No hay un informe automático publicado todavía. Ejecuta una inspección desde GitHub Actions o el Inspector."));
+      return;
+    }
+    const meta = make("p", "live-diagnostic-note",
+      "Ejecución " + text(report.run.id) + " · " +
+      Number(report.tasks.length) + " tareas detectadas · " +
+      text(report.generatedAt || report.run.commit || "fecha no disponible"));
+    host.appendChild(meta);
+    for (const task of report.tasks.slice(0, 24)) {
+      const article = make("article", "panel");
+      const priority = ["P1", "P2", "P3"].includes(task.priority) ? task.priority : "P2";
+      const heading = make("strong", "", priority + " · " + text(task.title || "Tarea sin título"));
+      const owner = make("p", "live-diagnostic-note", "Asignada a: " + text(task.owner || "pendiente"));
+      const evidence = make("p", "", "Evidencia: " + text(task.evidence || "No detallada").slice(0, 700));
+      const next = make("p", "live-diagnostic-note", "Siguiente paso: " + text(task.nextAction || "Revisar evidencia."));
+      article.append(heading, owner, evidence, next);
+      host.appendChild(article);
+    }
+    if (!report.tasks.length) host.appendChild(make("p", "live-diagnostic-note", "La última inspección no ha generado tareas pendientes."));
+  }
+
   function renderSpecialists() {
     const host = $("npcAgentsSpecialists");
     host.replaceChildren();
+    const ownerByRole = {
+      performance: "npc-performance",
+      "water-coast": "npc-visual-quality",
+      "terrain-structures": "npc-world-geometry",
+      "materials-lighting": "npc-validation"
+    };
     for (const specialist of analysis.specialists) {
       const article = make("article", "chart-card");
       const heading = make("div", "chart-card-head");
       const title = make("h3", "", specialist.name + " · " + (Core.SPECIALISTS.find(item => item.name === specialist.name)?.roleName || specialist.roleId));
-      const status = make("span", "step-label", label(specialist.status));
+      const owner = ownerByRole[specialist.roleId];
+      const labAgent = specialistReport?.agents?.find(item => item.id === owner) || null;
+      const assignedTasks = (specialistReport?.tasks || []).filter(task => task.owner === owner);
+      const status = make("span", "step-label", label(labAgent?.status || specialist.status));
       heading.append(title, status);
-      const summary = make("p", "live-diagnostic-note", specialist.summary);
-      const evidence = make("pre", "npc-agent-evidence", JSON.stringify(specialist.evidence, null, 2));
+      const summaryText = labAgent
+        ? "Inspección automática: " + labAgent.findings.length + " observaciones · " + assignedTasks.length + " tareas asignadas. " +
+          labAgent.findings.slice(0, 3).map(item => text(item.message || item.metric || item.phase || "Observación")).join(" · ")
+        : specialist.summary;
+      const summary = make("p", "live-diagnostic-note", summaryText);
+      const evidenceData = labAgent
+        ? { scope: labAgent.scope, findings: labAgent.findings, assignedTasks }
+        : specialist.evidence;
+      const evidence = make("pre", "npc-agent-evidence", JSON.stringify(evidenceData, null, 2));
       article.append(heading, summary, evidence);
       host.appendChild(article);
     }
@@ -240,15 +368,21 @@
       reports = await openReports();
       analysis = Core.analyzeSessionReports(reports);
       if (API && API.ready) await API.ready;
+      specialistReport = await loadSpecialistReport();
+      importedAutonomousTaskCount = await importAutonomousTasks(specialistReport);
       await importSessionMemory();
       const memory = API && API.getMemory ? await API.getMemory({ limit: 100 }) : [];
+      const snapshot = API && API.getSnapshot ? await API.getSnapshot() : null;
       renderSpecialists();
       renderReports();
+      renderAutonomousTasks(specialistReport);
       renderMemory(memory);
       $("npcAgentsSessionCount").textContent = String(reports.length);
       $("npcAgentsSampleCount").textContent = String(reports.reduce((sum, report) => sum + Number(report.sampleCount || 0), 0));
-      $("npcAgentsStatus").textContent = "Memoria persistente: " + (API && (await API.getSnapshot()).persistentMemory ? "activa" : "no disponible") +
-        " · Puente de IA externo: " + (API ? (await API.getSnapshot()).bridge.status : "no disponible");
+      $("npcAgentsStatus").textContent = "Memoria persistente: " + (snapshot && snapshot.persistentMemory ? "activa" : "no disponible") +
+        " · Tareas nuevas asignadas: " + importedAutonomousTaskCount +
+        " · Pendientes: " + (snapshot ? snapshot.pendingExternalTasks : "—") +
+        " · Puente de IA externo: " + (snapshot ? snapshot.bridge.status : "no disponible");
     } catch (error) {
       $("npcAgentsStatus").textContent = "No se pudieron actualizar los informes: " + text(error && error.message || error);
     } finally {
@@ -258,7 +392,7 @@
 
   $("npcAgentsRefresh").addEventListener("click", refresh);
   $("npcAgentsExport").addEventListener("click", () => {
-    const payload = { reports, analysis, memory: null, exportedAt: new Date().toISOString() };
+    const payload = { reports, analysis, specialistReport, memory: null, exportedAt: new Date().toISOString() };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");

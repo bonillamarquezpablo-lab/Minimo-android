@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const build=fs.readFileSync('scripts/build_site.py','utf8');
 const smoke=fs.readFileSync('scripts/player-startup-smoke.mjs','utf8');
 const workflow=fs.readFileSync('.github/workflows/game-startup-validation.yml','utf8');
+const releaseWorkflow=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8');
 const index=fs.readFileSync('index.html','utf8');
 const recorder=fs.readFileSync('scripts/game-session-recorder.js','utf8');
 const inspector=fs.readFileSync('inspector/unified-workbench.js','utf8');
@@ -110,6 +111,9 @@ assert.ok(smoke.includes('Xiaomi 12X emulation'));
 assert.ok(smoke.includes("const DEVICE_SCALE_FACTOR = Number(process.env.PLAYER_TEST_DEVICE_SCALE_FACTOR || (MOBILE_PROFILE ? 2.75 : 1))") &&
   smoke.includes('deviceScaleFactor: Number.isFinite(DEVICE_SCALE_FACTOR) && DEVICE_SCALE_FACTOR > 0 ? DEVICE_SCALE_FACTOR : 1') &&
   smoke.includes('mobileCssViewport: MOBILE_PROFILE'),
-  'Mobile startup must retain the mobile CSS viewport and allow a bounded CI DPR override without changing graphics quality.');
+  'Mobile startup must retain the Android CSS/touch viewport while allowing a CI-only backing-scale override.');
 assert.ok(workflow.includes('Test Android-class mobile startup and first 20 seconds of gameplay'), 'The main startup workflow must run the Android-class mobile gameplay smoke.');
+assert.ok(releaseWorkflow.includes("PLAYER_TEST_MOBILE: '1'")&&releaseWorkflow.includes("PLAYER_TEST_DEVICE_SCALE_FACTOR: '1'")&&
+  smoke.includes('mobileCssViewport: MOBILE_PROFILE'),
+  'The release smoke must preserve the Android CSS/touch viewport while capping only the CI SwiftShader backing surface at 1x; shipped graphics quality and adaptive resolution remain unchanged.');
 console.log('MOBILE STARTUP LOADING CONTRACT OK');

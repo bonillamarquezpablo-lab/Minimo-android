@@ -20,6 +20,16 @@ for (const marker of [
   'enemyShips,ambientFauna,ambientPeople,ambientBirds',
   'World inspection runtime JavaScript syntax validation failed:'
 ]) assert.ok(build.includes(marker), 'Build step missing: ' + marker);
+assert.ok(build.includes("window.getGameNpcVisualDiagnostics=()=>{") &&
+  build.includes("window.__ELSN_GET_NPC_VISUAL_DIAGNOSTICS__=()=>({capturedAt:new Date().toISOString()") &&
+  build.includes('const npcHierarchy=node=>') &&
+  build.includes("source:'bone-local-matrix'") &&
+  build.includes('warriors:(humanEnemyParts||[]).map(parts=>describeNpcVisual(parts,\'warrior\'))'),
+  'The built game must expose on-demand per-warrior/civilian hierarchy, texture, animation and local bone-matrix evidence without a per-frame scan.');
+assert.ok(build.includes('const realModelReady=') && build.includes('const fallbackReady=') && build.includes('renderable,realModelVisible,fallbackVisible') &&
+  smoke.includes('unrenderableWarriors=allWarriors.filter(actor=>actor.renderable!==true)') &&
+  smoke.includes('unrenderableHostileWarriors=allHostileWarriors.filter(actor=>actor.renderable!==true)'),
+  'The full character roster must have a renderable GLB or fallback body while distance-based LOD may keep off-screen actors hidden.');
 
 const faunaPageEvaluationStart=faunaCapture.indexOf('view=await evaluateWithTimeout(page,async({animalId,angleDegrees,measuredBounds,initialPosition,captureAttempt})=>{');
 const faunaPageEvaluationEnd=faunaCapture.indexOf("FAUNA_PAGE_EVALUATE_TIMEOUT_MS);",faunaPageEvaluationStart);
@@ -29,7 +39,7 @@ assert.ok(faunaPageEvaluation.includes('const api=window.__ELSN_TEST__')&&
   faunaPageEvaluation.includes('const number=value=>')&&
   faunaPageEvaluation.includes('const ancestorsContain=(node,root)=>')&&
   faunaPageEvaluation.includes('captureAttempt'),
-  'The bounded fauna capture page context must define its own numeric and ancestry helpers and carry the bounded retry attempt into the isolated evaluation.');
+  'The bounded fauna capture page context must define its own helpers and carry a bounded retry attempt into each isolated evaluation.');
 assert.ok(validator.includes('"scripts/nordic/world-inspection.js"'));
 assert.ok(validator.includes('root.ELSNWorldInspection'));
 assert.ok(serviceWorker.includes('"./scripts/nordic/world-inspection.js"'));
@@ -80,4 +90,10 @@ assert.ok(smoke.includes("{timeout:60000,polling:250}") &&
   smoke.includes('actorDisplacement>1.0&&meshDisplacement>1.0') &&
   smoke.includes("leftWingPose") && smoke.includes("rightWingPose") && smoke.includes("gull-flight-stall.png"),
   'The gull acceptance must allow slow software-rendered CI cadence, require real rendered-mesh motion above 1 m, and preserve detailed actor/mesh diagnostics on timeout.');
+assert.ok(smoke.includes('npcVisualDiagnostics=await page.evaluate') && smoke.includes('getGameNpcVisualDiagnostics') &&
+  smoke.includes('warrior-game-camera-live.png') && smoke.includes('invisibleWarriors') &&
+  smoke.includes('unrenderableWarriors') && smoke.includes('unrenderableCivilians') && smoke.includes('unrenderableHostileWarriors') &&
+  smoke.includes('allWarriorsRenderizable:unrenderableWarriors.length===0') &&
+  smoke.includes("a.kind==='m'"),
+  'The startup acceptance must preserve an in-game camera capture, audit nearby warrior/civilian bodies and compare actual animated bone matrices.');
 console.log('Phase 2 world inspection build and offline contracts: OK');

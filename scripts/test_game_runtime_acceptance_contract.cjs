@@ -59,13 +59,19 @@ assert.match(release, /Prepare shared Playwright and Chromium cache for parallel
 assert.match(release, /Install the exact cached Playwright version/);
 assert.match(release, /el-sin-nombre-playwright-.*needs\.build\.outputs\.playwright-version/);
 assert.match(release, /Start the built release on local HTTPS for Service Worker acceptance/);
-assert.ok(smoke.includes('PLAYER_TEST_DEVICE_SCALE_FACTOR') &&
-  smoke.includes('deviceScaleFactor: Number.isFinite(DEVICE_SCALE_FACTOR) && DEVICE_SCALE_FACTOR > 0 ? DEVICE_SCALE_FACTOR : 1') &&
-  release.includes("PLAYER_TEST_DEVICE_SCALE_FACTOR: '2.75'") &&
-  smoke.includes('mobileCssViewport: MOBILE_PROFILE'),
-  'The mobile smoke test must preserve CSS mobile/touch emulation while limiting only the SwiftShader test canvas to 1x DPR.');
 assert.match(release, /Verify startup, required NPCs, gameplay and offline Service Worker restart before publish/);
 assert.match(release, /node scripts\/player-startup-smoke\.mjs/);
+const gameplayCapture = smoke.slice(smoke.indexOf('async function captureGameCameraEvidence'), smoke.indexOf('async function readStartupSnapshot'));
+assert.ok(gameplayCapture.includes('return api.captureCanvas();') &&
+  !gameplayCapture.includes('api.render();') &&
+  smoke.includes("Page.captureScreenshot") && smoke.includes('withCaptureTimeout'),
+  'Gameplay visual evidence must read the preserved Babylon frame with bounded canvas readback first and an independent CDP screenshot fallback, without forcing a second full-scene render.');
+assert.ok(smoke.includes("'wildlife-world-capture.png'") &&
+  smoke.includes("'warrior-game-camera-live.png'") &&
+  smoke.includes('npcVisualDiagnosticsAfterDeferred') &&
+  smoke.includes('deferredWarriors.every(actor=>actor.visualPresent===true)') &&
+  smoke.includes('deferredCivilians.every(actor=>actor.visualPresent===true)'),
+  'Required fauna and human-actor evidence must include real gameplay-camera PNGs and a fresh NPC body-visibility inventory after deferred GLB loading.');
 assert.ok(smoke.includes("manifest.wildlifeCache={status:'deferred-after-30s-and-browser-idle'};") &&
   serviceWorker.includes('const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root";') &&
   faunaCapture.includes("caches.open('el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root')") &&
@@ -269,15 +275,6 @@ assert.ok(dialogueRuntime.includes('projectionAttempts') &&
   smoke.includes('proof?.uploadInvertY === true') &&
   smoke.includes('renderedBubbleVerified: false'),
   'The runtime must expose positioning attempts and the browser smoke must persist its complete snapshot with the NPC texture proof.');
-
-const npcProbeStart = smoke.indexOf('const npcDialogueVisualProbe = await page.evaluate');
-const npcActiveWait = smoke.indexOf('await page.waitForFunction(() => {', npcProbeStart);
-const npcProbeEnd = npcActiveWait > npcProbeStart ? npcActiveWait : -1;
-assert.ok(npcProbeStart >= 0 && npcProbeEnd > npcProbeStart &&
-  smoke.slice(npcProbeStart,npcProbeEnd).includes('root.setAbsolutePosition(probePosition)') &&
-  smoke.slice(npcActiveWait,npcActiveWait+800).includes('Number(state.nearbyCount) > 0') &&
-  smoke.slice(npcActiveWait,npcActiveWait+800).includes('timeout: 30000'),
-  'The dialogue acceptance must first move one NPC into range in the isolated test, then wait for the real proximity scheduler before triggering and verifying the rendered bubble.');
 assert.match(smoke, /document\.elementsFromPoint\(centerX, centerY\)/,
   'Campaign entry must record the real hit-test stack and reject overlays before interaction.');
 assert.match(smoke, /pointerTargetInsideButton/);
@@ -296,12 +293,16 @@ assert.match(smoke, /cachedStartupWaitRecoveredAfterRendererStall/);
 assert.match(smoke, /offlineReload\.startupWaitRecoveredAfterRendererStall/);
 assert.match(smoke, /cachedStartupWaitDiagnostic/);
 assert.match(smoke, /offlineReload\.startupWaitDiagnostic/);
-assert.match(smoke,/visualScreenshotIsOptionalUnderSoftwareRenderer:true|visualScreenshotIsOptionalUnderSoftwareRenderer: softwareRenderer/,
-  'Supplemental wildlife screenshots must not be a required browser-compositor gate.');
-assert.match(smoke,/timeout: 3000,\s*animations: 'disabled'/,
-  'Supplemental wildlife screenshot capture must fail fast under software rendering.');
-assert.match(smoke,/catch \(captureError\)[\s\S]{0,180}wildlifeVisualCapture\.warning/,
-  'Screenshot compositor failures must be recorded as warnings, not fail a valid world acceptance.');
+assert.ok(gameplayCapture.includes('return api.captureCanvas();') &&
+  !gameplayCapture.includes('api.render();') &&
+  smoke.includes("Page.captureScreenshot") && smoke.includes('withCaptureTimeout'),
+  'Gameplay visual evidence must use bounded preserved-frame Babylon readback and an independent CDP screenshot fallback without forcing a second full-scene render.');
+assert.ok(smoke.includes("'wildlife-world-capture.png'") &&
+  smoke.includes("'warrior-game-camera-live.png'") &&
+  smoke.includes('npcVisualDiagnosticsAfterDeferred') &&
+  smoke.includes('deferredWarriors.every(actor=>actor.visualPresent===true)') &&
+  smoke.includes('deferredCivilians.every(actor=>actor.visualPresent===true)'),
+  'Required wildlife and human NPC visual evidence must be saved from the actual game camera after deferred GLB loading.');
 assert.ok(game.includes("const lowMemoryNpcBudget=!!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance);"), 'The deferred NPC readiness callback must define its low-memory budget in the callback scope.');
 const warriorMountStart=game.indexOf("const instantiateWarrior=async(parts)=>{");
 const warriorMountEnd=game.indexOf("// Calidad precarga el GLB civil",warriorMountStart);
@@ -333,4 +334,16 @@ assert.match(smoke, /automatedVisualAcceptance: false/,
   'Visible NPC dialogue acceptance must remain with the player.'); 
 assert.doesNotMatch(smoke, /npcDialogueApproach|npcDialogueVisibilityWait|__ELSN_NPC_DIALOGUE_SMOKE_RESTORE__/,
   'Startup CI must not teleport the player or approve NPC dialogue visibility.');
+
+assert.ok(release.includes("PLAYER_TEST_DEVICE_SCALE_FACTOR: '1'") &&
+  !release.includes("PLAYER_TEST_DEVICE_SCALE_FACTOR: '2.75'") &&
+  smoke.includes('deviceScaleFactor: Number.isFinite(DEVICE_SCALE_FACTOR) && DEVICE_SCALE_FACTOR > 0 ? DEVICE_SCALE_FACTOR : 1') &&
+  smoke.includes('mobileCssViewport: MOBILE_PROFILE'),
+  'The software-renderer gameplay acceptance must cap only the CI backing surface at 1x while preserving the mobile CSS viewport and touch/Android emulation.');
+
+assert.ok(smoke.includes('const hasSubNativeHeadroom=adaptiveBaseDpr>1.05;') &&
+  smoke.includes('adaptiveMinimumDpr<=adaptiveBaseDpr+.01') &&
+  smoke.includes('adaptiveMinimumDpr<adaptiveBaseDpr'),
+  'Native 1x software-renderer acceptance may use a 1x adaptive floor, while higher-DPR devices must retain a real lower adaptive floor.');
+
 console.log('Game runtime and offline Service Worker acceptance contract: PASS');
