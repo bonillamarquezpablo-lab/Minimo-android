@@ -394,8 +394,10 @@ assert.ok(buildSite.includes("prepareWildlifeSpawnSpecsNearPlayer") &&
   "The mobile spatial index must not starve when the device is already below its frame budget.");
 assert.ok(indexHtml.includes("function getInitialNpcVisualBudget()") &&
   indexHtml.includes("function scheduleNearbyNpcVisualUpgrades(delayMs=0)") &&
-  buildSite.includes("scheduleNearbyNpcVisualUpgrades()"),
-  "Touch NPC GLBs must begin with a small required set and then upgrade nearby fallback actors incrementally.");
+  indexHtml.includes("await startNpcHumanModels();") &&
+  indexHtml.includes("scheduleNearbyNpcVisualUpgrades(1100);") &&
+  indexHtml.indexOf("await startNpcHumanModels();")<indexHtml.indexOf("const loaded=await loadWildlifeModels();"),
+  "Touch NPC GLBs must be imported as the first stage of the single serial queue, then nearby fallback actors can be upgraded incrementally.");
 assert.ok(startupGate.includes("id:'initial-view'")&&
   buildSite.includes("waitForInitialViewReadiness")&&
   !startupGateBarrier.includes("await buildSpatialSelectionOctree()")&&
