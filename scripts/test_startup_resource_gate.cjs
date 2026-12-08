@@ -171,11 +171,12 @@ assert.ok(html.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-
   html.includes('const startOptionalFauna=async()=>{') &&
   html.includes('await loadWildlifeModels();') &&
   html.includes('await loadRiggedCoastalGulls();') &&
-  html.includes("elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)") &&
-  !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved") &&
+  html.includes("npcResolved=!npcModels||['ready-after-entry','optional-failed'].includes(npcState);") &&
+  html.includes("elapsedSinceEntry<1800||!npcResolved||(!spatialResolved&&elapsedSinceEntry<9000)") &&
+  html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved") &&
   !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52") &&
   html.includes('window.requestIdleCallback'),
-  'Wildlife remains available in sequence and starts after bounded entry/NPC/spatial grace in a browser idle window.');
+  'Wildlife and gulls remain available in sequence, starting after the initial NPC upgrade and bounded spatial-index handoff, with no FPS gate.');
 assert.ok(sw.includes('const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root";'));
 assert.ok(sw.includes('WILDLIFE_MODEL_CACHE].includes(key)'),
   'Service Worker activation must preserve the persistent wildlife model cache.');
