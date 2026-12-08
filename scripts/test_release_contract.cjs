@@ -87,9 +87,10 @@ const faunaScheduleAt=indexHtml.indexOf("requestAnimationFrame(()=>requestAnimat
 assert.ok(coastInsertionAt>=0&&worldReadyAt>=0&&
   indexHtml.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
   indexHtml.includes("scheduleOptionalFauna")&&
-  indexHtml.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000))")&&!indexHtml.slice(indexHtml.indexOf("const scheduleOptionalFauna=()=>{"),indexHtml.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
+  indexHtml.includes("if(elapsedSinceEntry<2500||(!spatialResolved&&elapsedSinceEntry<9000))")&&!indexHtml.slice(indexHtml.indexOf("const scheduleOptionalFauna=()=>{"),indexHtml.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
   !indexHtml.slice(indexHtml.indexOf("const scheduleOptionalFauna=()=>{"),indexHtml.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved")&&
   indexHtml.includes("await loadWildlifeModels();")&&indexHtml.includes("await loadRiggedCoastalGulls();")&&
+  indexHtml.includes("optionalNpcState.state='queued-in-fauna-pipeline'")&&indexHtml.includes("await startNpcHumanModels();")&&
   !buildSite.includes('fauna_schedule_replacement ='),
   "All fauna loaders remain in the game, start after bounded NPC/spatial handoff, and do not require a minimum FPS threshold.");
 assert.ok(buildSite.includes("coast:window.__ELSN_INITIAL_COAST_WARMUP__||null")&&
