@@ -76,6 +76,9 @@
       modelLoading: sample && sample.modelLoading || null,
       waterDiagnostics: water,
       diagnosticsBreakdown: diagnostics,
+      longTaskCount: finite(sample && sample.longTasks && sample.longTasks.count),
+      longTaskMaxMs: finite(sample && sample.longTasks && sample.longTasks.maximumDurationMs),
+      longTaskTotalMs: finite(sample && sample.longTasks && sample.longTasks.totalDurationMs),
       renderer: text(scene.gpuRenderer || (live && live.device && live.device.gpuRenderer), 140) || null,
       graphicsProfile: text(scene.graphicsProfile || (live && live.graphicsProfile), 40) || null,
       profileDiagnosticsEnabled: scene.profileDiagnosticsEnabled === true || (live && live.profileDiagnosticsEnabled === true)
@@ -218,7 +221,11 @@
       });
     }
 
-    const longTasks = Array.isArray(report && report.longTasks) ? report.longTasks : [];
+    const recordedLongTasks = Array.isArray(report && report.longTasks) ? report.longTasks : [];
+    const diagnosisLongTasks = diagnosis.longTasks && Array.isArray(diagnosis.longTasks.top) ? diagnosis.longTasks.top : [];
+    const sampleLongTasks = snapshots.filter(sample=>sample.longTaskMaxMs!==null&&sample.longTaskMaxMs>=50)
+      .map(sample=>({capturedAt:sample.capturedAt,durationMs:sample.longTaskMaxMs,attribution:[],sampleTotalDurationMs:sample.longTaskTotalMs}));
+    const longTasks = recordedLongTasks.length ? recordedLongTasks : (diagnosisLongTasks.length ? diagnosisLongTasks : sampleLongTasks);
     const majorTasks = longTasks.filter(item => finite(item && item.durationMs) !== null && finite(item.durationMs) >= 50);
     if (majorTasks.length) {
       incidents.push(issue(
@@ -232,6 +239,49 @@
         "Agrupar las tareas por script, fase y momento; vincularlas a los fotogramas p95 afectados antes de cambiar el código.",
         ["Script o función responsable identificada", "Prueba de carga prolongada sin tareas de bloqueo repetidas", "No mover trabajo pesado al hilo principal"]
       ));
+    }
+
+
+    const diagnosis = report && report.summary && report.summary.performanceDiagnosis || {};
+    const phaseRows = Array.isArray(diagnosis.phaseCosts) ? diagnosis.phaseCosts : [];
+    const phaseOwner = id => {
+      const key=String(id||"").toLowerCase();
+      if(/water|coast|shore|foam|tide|wave|beach/.test(key))return "water-coast";
+      if(/terrain|structure|grass|tree|rock|island|settlement|collider/.test(key))return "terrain-structures";
+      if(/material|shader|shadow|lighting|atmosphere|reflection/.test(key))return "materials-lighting";
+      return "performance";
+    };
+    const phaseIssues=phaseRows.map(phase=>{
+      const id=text(phase && phase.id,120),label=text(phase && phase.label,120)||id;
+      const measuredP95=finite(phase && phase.p95Ms);
+      const measuredMean=finite(phase && phase.meanMs) ?? finite(phase && phase.medianMs);
+      const value=measuredP95 ?? measuredMean;
+      const samplesCount=finite(phase && (phase.samples ?? phase.sampleCount));
+      return {id,label,value,meanMs:measuredMean,p95Ms:measuredP95,maxMs:finite(phase && phase.maxMs),samples:samplesCount};
+    }).filter(phase=>phase.id&&phase.value!==null&&phase.value>=frameBudgetMs*.12&&
+      (phase.samples===null||phase.samples>=3))
+      .sort((a,b)=>b.value-a.value).slice(0,3);
+    if(frameProblem){
+      for(const phase of phaseIssues){
+        const owner=phaseOwner(phase.id);
+        const ratio=phase.value/frameBudgetMs;
+        incidents.push(issue(
+          "phase-hotspot:"+phase.id,owner,
+          "Fase interna costosa: "+phase.label,
+          "La fase «"+phase.label+"» registra "+phase.value.toFixed(2)+" ms ("+(ratio*100).toFixed(0)+"% del presupuesto por fotograma). Se prioriza como candidata coincidente con la pérdida de fluidez, no como causa única.",
+          ratio>=.55?"critical":"warning",
+          (phase.samples||0)>=12?.82:.63,
+          {phaseId:phase.id,label:phase.label,meanMs:phase.meanMs,p95Ms:phase.p95Ms,maxMs:phase.maxMs,
+            frameBudgetMs:Number(frameBudgetMs.toFixed(2)),budgetShare:Number(ratio.toFixed(2)),sampleCount:phase.samples},
+          (Array.isArray(diagnosis.worstMoments)?diagnosis.worstMoments:[]).filter(moment=>
+            moment && moment.topPhase && moment.topPhase.id===phase.id).slice(0,4)
+            .map(moment=>({capturedAt:moment.capturedAt,p95Ms:moment.p95Ms,topPhase:moment.topPhase,location:moment.location})),
+          "Revisar el código de esta fase y su subfase más cara. Mantener el sistema activo; repartir o cachear su trabajo solo después de medir la misma ruta.",
+          ["Fase y subfase responsable identificadas con P95/máximo",
+            "Prueba de regresión para la fase y su comportamiento","Mediciones antes/después en misma build base, dispositivo y ruta",
+            "Sin pérdida de contenido, densidad, animaciones ni funciones"]
+        ));
+      }
     }
 
     const modelFailures = [];
