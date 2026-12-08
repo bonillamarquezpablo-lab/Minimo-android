@@ -52,9 +52,10 @@ assert.match(html,/file:'Wolf\.glb'/);
 assert.match(html,/file:'Stag\.glb'/);
 assert.match(html,/function updateWildlife\(dt\)/);
 const faunaStart=html.indexOf('const startOptionalFauna=async()=>{');
-const gullLoad=html.indexOf('await loadRiggedCoastalGulls()',faunaStart);
+const npcLoad=html.indexOf('await startNpcHumanModels();',faunaStart);
 const faunaLoad=html.indexOf('const loaded=await loadWildlifeModels();',faunaStart);
-assert.ok(faunaStart>=0&&gullLoad>faunaStart&&faunaLoad>gullLoad&&html.slice(faunaStart,faunaLoad).includes('prepareWildlifeSpawnSpecsNearPlayer()'), 'The five-gull flock must be prioritized before terrestrial GLB imports so slow quadruped imports cannot starve the flock acceptance gate.');
+const gullLoad=html.indexOf('await loadRiggedCoastalGulls();',faunaStart);
+assert.ok(faunaStart>=0&&npcLoad>faunaStart&&faunaLoad>npcLoad&&gullLoad>faunaLoad&&html.slice(faunaStart,faunaLoad).includes('prepareWildlifeSpawnSpecsNearPlayer()'), 'Nearby human GLBs must be imported first, then terrestrial animals, then the five-gull flock, with a single serial importer.');
 assert.ok(html.includes('prepareWildlifeSpawnSpecsNearPlayer') && html.includes('spawn-points-ready'), 'Wildlife must be placed near the active player with an explicit placement trace.');
 for(const marker of ['visualIntegrity','playingAnimationGroups','textureReadiness','maxExtentMeters','result.meshes'])assert.ok(worldInspection.includes(marker),'Inspector per-animal capture is missing '+marker);
 assert.ok(worldInspection.includes('function skinnedVertexWorldBounds(mesh)') &&
@@ -200,9 +201,9 @@ assert.ok(wildlifeGate.includes("id:'initial-coast'")&&wildlifeGate.includes("id
   !wildlifeStartupBarrier.includes("await buildSpatialSelectionOctree()"),
   'The startup gate waits for the active first view only; wildlife and the spatial index remain available for post-entry work.');
 assert.ok(html.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
-  html.includes('elapsedSinceEntry<2500||(npcUpgrades<2&&elapsedSinceEntry<7000)')&&
+  html.includes('elapsedSinceEntry<1800')&&
   html.includes("if(faunaState==='loading-after-entry'){scheduleNearbyNpcVisualUpgrades(900);return;}")&&
-  html.includes("if(nearbyNpcVisualUpgradeBusy){setTimeout(scheduleOptionalFauna,500);return;}")&&
+  html.includes("optionalNpcState.state='loading-after-entry'")&&
   !html.includes("elapsedSinceEntry<15000")&&!html.includes("elapsedSinceEntry<26000")&&
   html.includes("await loadWildlifeModels();")&&html.includes("await loadRiggedCoastalGulls();"),
   'The nearest NPCs receive a short head start, fauna starts within a bounded 7-second window without waiting for the spatial index, and the two GLB import paths remain serialized.');
