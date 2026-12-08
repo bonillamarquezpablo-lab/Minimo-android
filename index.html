@@ -14154,14 +14154,8 @@ function update(dt){
     }
    }
 
-   await yieldStartupFrame();
-   try{
-    const spawnTrace=prepareWildlifeSpawnSpecsNearPlayer();
-    console.info('Ubicación inicial de fauna verificada',spawnTrace);
-    const loaded=await loadWildlifeModels();
-    if(!loaded||ambientFauna.length===0)throw new Error('El cargador terminó sin un animal GLB visible.');
-   }catch(error){failures.push({name:'Fauna terrestre',message:String(error&&error.message||error)});}
-
+   // Keep the five-gull visual acceptance ahead of the slower quadruped assets.
+   // The entire sequence remains serial: nearby NPCs -> gulls -> terrestrial wildlife.
    await yieldStartupFrame();
    if(!isPerformanceMode){
     try{await loadRiggedCoastalGulls();}
@@ -14169,6 +14163,14 @@ function update(dt){
    }else{
     window.__ELSN_GULL_STARTUP_TRACE__={stage:'not-requested-performance-profile',updatedAt:performance.now(),history:[]};
    }
+
+   await yieldStartupFrame();
+   try{
+    const spawnTrace=prepareWildlifeSpawnSpecsNearPlayer();
+    console.info('Ubicación inicial de fauna verificada',spawnTrace);
+    const loaded=await loadWildlifeModels();
+    if(!loaded||ambientFauna.length===0)throw new Error('El cargador terminó sin un animal GLB visible.');
+   }catch(error){failures.push({name:'Fauna terrestre',message:String(error&&error.message||error)});}
    const state=failures.length?'optional-failed':'ready-after-entry';
    if(window.__ELSN_WILDLIFE_STARTUP_TRACE__){
     window.__ELSN_WILDLIFE_STARTUP_TRACE__.state=ambientFauna.length?'complete':'failed';
