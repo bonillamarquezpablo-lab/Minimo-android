@@ -1043,6 +1043,15 @@ def main() -> None:
         shutil.rmtree(DIST)
     DIST.mkdir(parents=True)
 
+    # The Inspector is a first-class part of every complete website build.
+    # Keep GitHub Pages and Vercel previews on the same packaging path.
+    inspector_source = ROOT / "inspector"
+    inspector_target = DIST / "inspector"
+    if not (inspector_source / "index.html").is_file():
+        raise SystemExit("Falta inspector/index.html; no se puede publicar una versión sin Inspector Center.")
+    shutil.copytree(inspector_source, inspector_target)
+    print("OK inspector/: Inspector Center integrado en el paquete común.")
+
     source_html = ROOT / "index.html"
     if not source_html.exists():
         raise SystemExit("Falta index.html en el repositorio.")
@@ -4025,7 +4034,7 @@ function updateWildlife(dt){
 
     # The Inspector's Phase 1 ES module imports these helpers from ../scripts/.
     # They are not part of the player shell, so copy them explicitly into dist.
-    for script_name in ("phase1-diagnostics-core.mjs", "phase2-world-inspection-core.mjs"):
+    for script_name in ("diagnostic-triage-core.js", "phase1-diagnostics-core.mjs", "phase2-world-inspection-core.mjs"):
         script_source = ROOT / "scripts" / script_name
         if not script_source.is_file():
             raise SystemExit(f"Falta el módulo de diagnóstico del Inspector: {script_name}")
@@ -8215,6 +8224,13 @@ function getWorldPhaseTimingSnapshot(){
     print("Todas las mallas GLB se verificaron por su cabecera glTF.")
     print("El sitio se publica solo si se descargaron y validaron todos los recursos.")
     
+    # Validate the Inspector package in the shared builder, not only in a GitHub Actions wrapper.
+    inspector_packaging_test = subprocess.run(
+        [node, str(ROOT / "scripts" / "test_inspector_phase1_packaging.cjs")], cwd=ROOT,
+    )
+    if inspector_packaging_test.returncode != 0:
+        raise SystemExit(inspector_packaging_test.returncode)
+
     # Final gate: validate every generated entry point, manifest, asset hash and runtime script.
     validator = ROOT / "scripts" / "validate_release.py"
     validation = subprocess.run([sys.executable, str(validator)], cwd=ROOT)
