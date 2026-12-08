@@ -128,8 +128,12 @@ const deferredFaunaSchedule=html.indexOf('scheduleOptionalFauna',readyFlag);
 assert.ok(readyFlag>=0&&deferredFaunaSchedule>readyFlag&&
   html.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
   html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000))")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
-  html.includes("window.requestIdleCallback")&&!builder.includes("fauna_schedule_replacement ="),
-  'La fauna debe quedar fuera del arranque y usar un scheduler post-entry acotado, sin bloqueo por umbrales de FPS.');
+  html.includes("window.requestIdleCallback")&&
+  builder.includes('fauna_schedule_marker = "if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){')&&
+  builder.includes('fauna_schedule_replacement =')&&
+  builder.includes("npcResolved=!npcModels||['ready-after-entry','optional-failed'].includes(npcState);")&&
+  builder.includes("if(elapsedSinceEntry<1800||!npcResolved||(!spatialResolved&&elapsedSinceEntry<9000)){"),
+  'La plantilla debe conservar la carga de fauna fuera de la barrera inicial, pero el builder debe sustituir la espera antigua por la cola NPC→fauna de duración acotada.');
 
  
 // 0.6.368: test build-time transformations because the generated HUD/scheduler are injected by build_site.py.
@@ -146,6 +150,13 @@ assert.ok(handoff.includes("startupProgressPanel=document.getElementById('elsnSt
   handoff.includes("scheduleOptionalNpcModels();") &&
   handoff.includes("startupTaskCurrent='inicio de la partida';"),
   'The gameplay handoff must synchronously retire the startup HUD and start both deferred NPC visual/model queues.');
+const gameplayTransition = builder.slice(builder.indexOf('gameplay_transition_replacement = '), builder.indexOf('if html.count(gameplay_transition_marker)', builder.indexOf('gameplay_transition_replacement = ')));
+assert.ok(gameplayTransition.includes("document.body.classList.add('game-running','intro-open')") &&
+  gameplayTransition.includes("warmFrame(3)") &&
+  gameplayTransition.includes("watchdog=setTimeout(reveal,650)") &&
+  gameplayTransition.includes("introOverlay.classList.remove('open')") &&
+  gameplayTransition.includes("document.body.classList.remove('intro-open')"),
+  'The intro overlay must cover the first three gameplay render frames and release with a bounded watchdog to prevent exposing an unfinished transition.');
 assert.ok(builder.includes("body.game-running #elsnStartupProgressPanel{display:none!important;visibility:hidden!important;opacity:0!important}"),
   'The startup HUD must remain hidden throughout gameplay.');
 const gateStart=builder.indexOf('startup_gate_code = """');
@@ -211,8 +222,10 @@ assert.ok(builder.includes("await createRealGrass(initialGrassIslandIndex,grassS
   'El paquete debe preparar hierba local de calidad, mantener cobertura progresiva para las 13 islas y arrancar fauna sin bloquearse por FPS bajos.');
 assert.match(html,/const animalCount=isPerformanceMode\?0:\(idx===0\?3:0\)/);
 assert.ok(html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
-  html.includes("window.requestIdleCallback")&&!builder.includes("fauna_schedule_replacement ="),
-  'El builder no debe inutilizar el scheduler de fauna diferida ni exigir un umbral de FPS que impida cargarla.');
+  html.includes("window.requestIdleCallback")&&builder.includes('fauna_schedule_replacement =')&&
+  builder.includes("npcResolved=!npcModels||['ready-after-entry','optional-failed'].includes(npcState);")&&
+  builder.includes("if(elapsedSinceEntry<1800||!npcResolved||(!spatialResolved&&elapsedSinceEntry<9000)){"),
+  'El builder debe reemplazar la espera antigua por la cola de fauna posterior a los NPC iniciales, con espera acotada y sin umbral de FPS.');
 
 // Music remains HTMLAudio; effects use the Web Audio context only after unlock.
 assert.match(html,/new Audio\(\);audio\.preload='none';audio\.src=SOURCE/);

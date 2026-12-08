@@ -253,7 +253,7 @@ assert.match(html,/wetness>\.035/,"The wetness atlas must trigger footstep splas
 assert.match(html,/RENDIMIENTO: .*assessment\.bottleneckHint/,"The live panel must identify CPU versus GPU/driver bottlenecks.");
 assert.match(html,/runtime\.gpuRenderer/,"The live panel must expose the actual mobile GPU renderer.");
 assert.match(html,/reportVersion:'12',build:'__ELSN_GAME_VERSION__'/,"The source health report must use the canonical version token before build_site.py injects VERSION.");
-assert.ok(builder.includes('diagnostic_build_replacement = f"reportVersion:\'78\',build:\'{game_version}\'"'),"The generated health report must be normalized to the exact canonical release version.");
+assert.ok(builder.includes('diagnostic_build_replacement = f"reportVersion:\'79\',build:\'{game_version}\'"'),"The generated health report must be normalized to the exact canonical release version.");
 
 assert.match(html,/function getGroundDebugDrawer\(\)/,"All debug sections must share one drawer instead of overlapping independent windows.");
 assert.match(html,/id='groundDebugDrawer'/,"The diagnostics must render inside one compact drawer.");
