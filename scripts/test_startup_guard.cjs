@@ -182,7 +182,7 @@ assert.ok(builder.includes('audio_gate_start = " startupAudioPreload.then(result
   !builder.includes("audio_wait_start = ("),
   'La precarga de efectos y música debe permanecer observable en segundo plano y no bloquear la barrera inicial.');
 assert.ok(html.includes("function loadWildlifeModels()")&&html.includes("function loadRiggedCoastalGulls()")&&
-  html.includes("ready-after-entry")&&html.includes("elapsedSinceEntry<2500||(npcUpgrades<2&&elapsedSinceEntry<7000){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
+  html.includes("ready-after-entry")&&html.includes("elapsedSinceEntry<2500||(npcUpgrades<2&&elapsedSinceEntry<7000)){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
   !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved"),
   'La fauna completa se conserva, comienza tras un margen acotado y se coloca cerca de la isla activa.');
 assert.match(html,/No se pudo identificar un roster obligatorio de guardianes y aldeanos/);
