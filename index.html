@@ -14178,7 +14178,7 @@ function update(dt){
     window.__ELSN_WILDLIFE_STARTUP_TRACE__.failures=failures.slice(0,4);
    }
    if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.fauna=state;
-   recordStartupTask('Fauna ambiental diferida',faunaStartedAt,performance.now(),state,{loaded:ambientFauna.length,gulls:ambientBirds.filter(b=>b.real).length,failures});
+   recordStartupTask('Fauna ambiental diferida',faunaStartedAt,performance.now(),state,{loaded:ambientFauna.length,requested:wildlifeSpawnSpecs.length,gulls:ambientBirds.filter(b=>b.real).length,npcState:optionalNpcState&&optionalNpcState.state||'not-required',failures});
    if(failures.length)console.warn('La fauna ambiental diferida terminó con recursos de reserva:',failures);
   };
   let optionalFaunaStarted=false;
@@ -14186,17 +14186,14 @@ function update(dt){
    if(optionalFaunaStarted)return;
    if(document.hidden||!gameStarted){setTimeout(scheduleOptionalFauna,1500);return;}
    const elapsedSinceEntry=performance.now()-Number(startupTimeline.gameStartedAt||performance.now());
-   const npcUpgrades=Number(nearbyNpcVisualUpgradeStats&&nearbyNpcVisualUpgradeStats.upgraded)||0;
-   // Give the nearest two NPCs a short head start, then load wildlife. Spatial-index
-   // construction is not a prerequisite for importing/spawning these prevalidated specs.
-   // A hard 7 s ceiling prevents an unresolved background index from starving fauna.
-   if(elapsedSinceEntry<2500||(npcUpgrades<2&&elapsedSinceEntry<7000)){
-    setTimeout(scheduleOptionalFauna,500);return;
+   // The optional import queue owns all post-entry GLBs. It starts after a short
+   // first-paint grace; fauna never waits for NPC visual-upgrade polling or the octree.
+   if(elapsedSinceEntry<1800){
+    setTimeout(scheduleOptionalFauna,350);return;
    }
    const start=()=>{
     if(optionalFaunaStarted)return;
-    if(document.hidden||!gameStarted){setTimeout(scheduleOptionalFauna,1000);return;}
-    if(nearbyNpcVisualUpgradeBusy){setTimeout(scheduleOptionalFauna,500);return;}
+    if(document.hidden||!gameStarted){setTimeout(scheduleOptionalFauna,700);return;}
     optionalFaunaStarted=true;
     startOptionalFauna();
    };
@@ -14208,10 +14205,10 @@ function update(dt){
     start();
    };
    if(typeof window.requestIdleCallback==='function'){
-    window.requestIdleCallback(dispatchStart,{timeout:1200});
+    window.requestIdleCallback(dispatchStart,{timeout:900});
     // Do not let an advertised-but-starved idle API strand wildlife forever.
-    idleFallbackTimer=setTimeout(dispatchStart,1600);
-   }else setTimeout(dispatchStart,350);
+    idleFallbackTimer=setTimeout(dispatchStart,1300);
+   }else setTimeout(dispatchStart,250);
   };
   let optionalFaunaScheduleDispatched=false,optionalFaunaScheduleFallback=0;
   const dispatchOptionalFaunaSchedule=()=>{
