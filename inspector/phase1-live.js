@@ -768,6 +768,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
   frame.addEventListener('error', () => {
     $('worldInspectionCapture').disabled = true;
     $('captureGameScreenshot').disabled = true;
+    $('liveCaptureIncident').disabled = true;
     $('liveGameStart').disabled = false;
     setStatus('No se pudo cargar el juego en el Inspector. Puedes volver a intentarlo.');
   });
