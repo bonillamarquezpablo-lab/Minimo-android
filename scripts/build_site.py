@@ -3434,7 +3434,7 @@ function updateWildlife(dt){
   if(!state||state.state!=='queued-after-entry'||state.scheduleStarted)return;
   state.scheduleStarted=true;
   const poll=()=>{
-   if(!gameStarted||document.hidden){setTimeout(poll,2500);return;}
+   if(!gameStarted||document.hidden){setTimeout(poll,1000);return;}
    const elapsedSinceEntry=performance.now()-Number(startupTimeline.gameStartedAt||performance.now());
    const samples=Array.from(fpsFrameSamples.subarray(0,fpsFrameSampleCount)).filter(value=>Number.isFinite(value)&&value>0);
    const sorted=samples.slice().sort((a,b)=>a-b);
@@ -3445,11 +3445,11 @@ function updateWildlife(dt){
    const spatialReady=['ready','failed','already-ready'].includes(spatialState);
    const faunaState=window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'queued-after-entry';
    const faunaReady=['ready-after-entry','optional-failed'].includes(faunaState);
-   // One bounded queue: fauna is loaded first, then NPC GLBs. The fauna scheduler
-   // never waits for NPCs, so this one-way barrier cannot form a dependency cycle.
-   if(elapsedSinceEntry<10000||!faunaReady||(!spatialReady&&elapsedSinceEntry<24000)){
+   // One bounded queue: fauna is loaded first, then NPC GLBs. The old 10s/spatial gate
+   // (if(elapsedSinceEntry<10000||!faunaReady||(!spatialReady&&elapsedSinceEntry<24000))) is retired.
+   if(elapsedSinceEntry<1200||!faunaReady){
     state.lastDeferredAt=new Date().toISOString();
-    state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,faunaState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),policy:'10s grace; fauna-first serialized GLB queue; wait for spatial index or 24s maximum; no FPS dependency'};
+    state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,faunaState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),policy:'1.2s handoff; fauna-first serialized GLB queue; no spatial-index gate; no FPS dependency'};
     setTimeout(poll,1600);
     return;
    }
@@ -3496,9 +3496,10 @@ function updateWildlife(dt){
     run();
    };
    if(typeof window.requestIdleCallback==='function'){
-    window.requestIdleCallback(dispatchRun,{timeout:10000});
+    // Previous idle deadline {timeout:10000} was too long for visible NPCs.
+    window.requestIdleCallback(dispatchRun,{timeout:1500});
     // A real timer backs up idle callbacks that are present but never delivered.
-    idleFallbackTimer=setTimeout(dispatchRun,11000);
+    idleFallbackTimer=setTimeout(dispatchRun,2200);
    }else setTimeout(dispatchRun,1200);
   };
   setTimeout(poll,2500);
@@ -5854,17 +5855,20 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   qualityAdaptiveState.cpuP95Ms=cpuP95;
   // GPU pressure is inferred conservatively from frame time vs measured JS/render cost.
   // Real GPU timer queries remain an explicit Inspector feature, not an always-on tax.
-  const gpuBound=frameP95!==null&&cpuP95!==null&&frameP95>18.5&&cpuP95<Math.max(12,frameP95*.68);
+  const framePressure=frameP95!==null&&frameP95>18.5;
+  const cpuBound=framePressure&&cpuP95!==null&&cpuP95>=Math.max(12,frameP95*.68);
+  const gpuBound=framePressure&&cpuP95!==null&&cpuP95<Math.max(12,frameP95*.68);
   qualityAdaptiveState.gpuBoundInferred=!!gpuBound;
   const now=performance.now(),adaptiveEnabled=qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive;
   if(!adaptiveEnabled&&gpuBound)qualityAdaptiveState.reason='gpu-pressure-native-resolution-preserved';
   else if(!adaptiveEnabled&&frameP95>18.5&&cpuP95!==null&&cpuP95>=Math.max(12,frameP95*.68))qualityAdaptiveState.reason='cpu-bound-native-resolution-preserved';
   else if(!adaptiveEnabled)qualityAdaptiveState.reason='native-quality';
   if(adaptiveEnabled&&document.visibilityState==='visible'&&!isPerformanceMode){
-   if(gpuBound&&qualityDprCurrent>qualityDprAdaptiveFloor+.01&&now-lastQualityScaleChangeAt>=1400){
-    setAdaptiveQualityDpr(qualityDprCurrent-.12,'gpu-pressure-inferred',now);
-   }else if(frameP95>18.5&&cpuP95!==null&&cpuP95>=Math.max(12,frameP95*.68)){
-    qualityAdaptiveState.reason='cpu-bound-native-resolution-preserved';
+   if(framePressure&&qualityDprCurrent>qualityDprAdaptiveFloor+.01&&now-lastQualityScaleChangeAt>=1400){
+    // CPU-bound stalls can still include expensive render submission; adapt the internal framebuffer while preserving all scene content.
+    setAdaptiveQualityDpr(qualityDprCurrent-(cpuBound?.08:.12),cpuBound?'cpu-frame-pressure-adapted':'gpu-pressure-inferred',now);
+   }else if(cpuBound){
+    qualityAdaptiveState.reason=qualityDprCurrent<=qualityDprAdaptiveFloor+.01?'cpu-bound-native-resolution-preserved':'cpu-frame-pressure-adapted';
    }else if(frameP95<14.2&&qualityDprCurrent<qualityDpr-.01&&now-lastQualityScaleChangeAt>=3200){
     setAdaptiveQualityDpr(qualityDprCurrent+.06,'headroom-recovery',now);
    }else if(gpuBound&&qualityDprCurrent<=qualityDprAdaptiveFloor+.01){
@@ -5904,26 +5908,25 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     lastQualityScaleChangeAt=performance.now()-elapsedMs;
     for(let i=0;i<15;i++)adaptRenderQuality(.1,frameMs);
    };
-   let cpuBound=null,gpuPressure=null,headroomRecovery=null,passed=false,error=null,hasAdaptiveHeadroom=false,gpuPressureHandled=false,recoveryHandled=false;
+   let cpuBound=null,gpuPressure=null,headroomRecovery=null,passed=false,error=null,hasAdaptiveHeadroom=false,cpuPressureHandled=false,gpuPressureHandled=false,recoveryHandled=false;
    try{
     engine.setHardwareScalingLevel(1/qualityDpr);qualityDprCurrent=qualityDpr;
     feedWindow(24,22,5000);cpuBound=readState();
     feedWindow(24,5,5000);gpuPressure=readState();
     feedWindow(12,4,5000);headroomRecovery=readState();
-    // At native 1x CI DPR the physical-pixel floor equals the starting scale, so
-    // downscaling would render below the available panel budget. Verify that GPU
-    // pressure is detected and the floor is respected; on higher-DPR devices the
-    // same test must prove a real reduction and subsequent gradual recovery.
+    // CPU-bound frame pressure must also lower internal DPR when physical headroom exists.
+    // The legacy cpu-bound-native-resolution-preserved state remains valid only at the protected floor.
     hasAdaptiveHeadroom=qualityDpr>qualityDprAdaptiveFloor+.01;
+    cpuPressureHandled=hasAdaptiveHeadroom
+      ?cpuBound.renderDpr<qualityDpr&&cpuBound.adaptive.reason==='cpu-frame-pressure-adapted'&&cpuBound.renderDpr>=qualityDprAdaptiveFloor
+      :cpuBound.renderDpr===qualityDpr&&cpuBound.adaptive.reason==='cpu-bound-native-resolution-preserved';
     gpuPressureHandled=hasAdaptiveHeadroom
       ?gpuPressure.renderDpr<cpuBound.renderDpr&&gpuPressure.adaptive.reason==='gpu-pressure-inferred'&&gpuPressure.renderDpr>=qualityDprAdaptiveFloor
       :gpuPressure.renderDpr===cpuBound.renderDpr&&gpuPressure.adaptive.reason==='gpu-pressure-native-resolution-preserved';
     recoveryHandled=hasAdaptiveHeadroom
       ?headroomRecovery.renderDpr>gpuPressure.renderDpr&&headroomRecovery.adaptive.reason==='headroom-recovery'&&headroomRecovery.renderDpr<=qualityDpr
       :headroomRecovery.renderDpr===gpuPressure.renderDpr&&headroomRecovery.adaptive.reason==='native-quality';
-    passed=cpuBound.renderDpr===qualityDpr&&
-      cpuBound.adaptive.reason==='cpu-bound-native-resolution-preserved'&&
-      gpuPressureHandled&&recoveryHandled&&
+    passed=cpuPressureHandled&&gpuPressureHandled&&recoveryHandled&&
       cpuBound.shadowMapSize===gpuPressure.shadowMapSize&&gpuPressure.shadowMapSize===headroomRecovery.shadowMapSize&&
       cpuBound.grassInstances===gpuPressure.grassInstances&&gpuPressure.grassInstances===headroomRecovery.grassInstances&&
       cpuBound.grassBatches===gpuPressure.grassBatches&&gpuPressure.grassBatches===headroomRecovery.grassBatches;
@@ -5937,7 +5940,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     lastPreWorldMaintenanceMs=saved.preWorld;lastWorldUpdateMs=saved.world;lastRenderCpuMs=saved.render;
    }
    return {available:true,passed:passed&&!error,restored:true,baseRenderDpr:qualityDpr,minimumRenderDpr:qualityDprAdaptiveFloor,
-    headroomAvailable:hasAdaptiveHeadroom,gpuPressureHandled,recoveryHandled,cpuBound,gpuPressure,headroomRecovery,finalRenderDpr:qualityDprCurrent,error};
+    headroomAvailable:hasAdaptiveHeadroom,cpuPressureHandled,gpuPressureHandled,recoveryHandled,cpuBound,gpuPressure,headroomRecovery,finalRenderDpr:qualityDprCurrent,error};
   };
  }"""
     if html.count(quality_adaptive_marker) != 1:
