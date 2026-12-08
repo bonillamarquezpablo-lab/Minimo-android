@@ -410,6 +410,26 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     } finally { db.close(); }
   }
 
+  function renderIncidentHistory(items) {
+    const host=$('liveIncidentHistory');
+    if(!host)return;
+    host.replaceChildren();
+    for(const incident of (Array.isArray(items)?items:[]).slice(0,5)){
+      const row=document.createElement('div');row.className='live-incident-history-item';
+      const label=document.createElement('span');
+      const issue=incident.triage?.topIncidents?.[0];
+      label.textContent=new Date(incident.capturedAt||'').toLocaleString('es-ES')+' · '+String(incident.gameBuild||'build desconocida')+
+        (issue?' · '+issue.priority+' '+issue.title:' · sin incidencia cuantificada');
+      const button=document.createElement('button');button.type='button';button.className='small-button';button.textContent='Descargar';
+      button.addEventListener('click',()=>downloadIncident(incident));
+      row.append(label,button);host.appendChild(row);
+    }
+    if(!items || !items.length){
+      const empty=document.createElement('p');empty.className='live-diagnostic-note';empty.textContent='Aún no hay expedientes anteriores en este navegador.';
+      host.appendChild(empty);
+    }
+  }
+
   async function loadLatestIncident() {
     const host=$('liveIncidentSummary');
     if(!host || !window.indexedDB)return;
@@ -424,6 +444,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
         });
       }finally{db.close();}
       items.sort((a,b)=>Date.parse(b.capturedAt||'')-Date.parse(a.capturedAt||''));
+      renderIncidentHistory(items);
       if(items.length){
         latestIncident=items[0];
         renderIncidentSummary(latestIncident);
@@ -517,21 +538,24 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
         triage
       };
       await persistIncident(latestIncident);
+      await loadLatestIncident();
       renderIncidentSummary(latestIncident);
       $('liveIncidentDownload').disabled=false;
-      $('liveIncidentStatus').textContent='Expediente guardado en este navegador · '+report.samples.length+' lecturas de contexto · '+triage.summary.incidentCount+' incidencias · '+triage.summary.evidenceGaps+' faltas de evidencia.';
+      $('liveIncidentStatus').textContent='Expediente guardado y recuperable · '+report.samples.length+' lecturas de contexto · '+triage.summary.incidentCount+' incidencias · '+triage.summary.evidenceGaps+' faltas de evidencia.';
     }catch(error){
       $('liveIncidentStatus').textContent='No se ha guardado el expediente: '+String(error?.message||error);
     }finally{button.disabled=false;}
   }
 
-  function downloadLatestIncident() {
-    if(!latestIncident)return;
-    const blob=new Blob([JSON.stringify(latestIncident,null,2)],{type:'application/json'});
+  function downloadIncident(incident) {
+    if(!incident)return;
+    const blob=new Blob([JSON.stringify(incident,null,2)],{type:'application/json'});
     const url=URL.createObjectURL(blob),link=document.createElement('a');
-    link.href=url;link.download='elsn-incidencia-'+String(latestIncident.id||'captura').replace(/[^a-z0-9_-]/gi,'-')+'.json';
+    link.href=url;link.download='elsn-incidencia-'+String(incident.id||'captura').replace(/[^a-z0-9_-]/gi,'-')+'.json';
     document.body.appendChild(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
+
+  function downloadLatestIncident() { downloadIncident(latestIncident); }
 
 
   function buildReport(latest = lastSnapshot) {
