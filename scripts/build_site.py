@@ -5861,10 +5861,14 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   else if(!adaptiveEnabled&&frameP95>18.5&&cpuP95!==null&&cpuP95>=Math.max(12,frameP95*.68))qualityAdaptiveState.reason='cpu-bound-native-resolution-preserved';
   else if(!adaptiveEnabled)qualityAdaptiveState.reason='native-quality';
   if(adaptiveEnabled&&document.visibilityState==='visible'&&!isPerformanceMode){
-   if(gpuBound&&qualityDprCurrent>qualityDprAdaptiveFloor+.01&&now-lastQualityScaleChangeAt>=1400){
-    setAdaptiveQualityDpr(qualityDprCurrent-.12,'gpu-pressure-inferred',now);
-   }else if(frameP95>18.5&&cpuP95!==null&&cpuP95>=Math.max(12,frameP95*.68)){
-    qualityAdaptiveState.reason='cpu-bound-native-resolution-preserved';
+   const sustainedFramePressure=frameP95!==null&&frameP95>18.5;
+   if(sustainedFramePressure&&qualityDprCurrent>qualityDprAdaptiveFloor+.01&&now-lastQualityScaleChangeAt>=1400){
+    // Lower internal render scale for sustained frame-time pressure even when CPU
+    // measurements are high: browser/driver submission cost is part of that budget.
+    // This never changes meshes, texture resolution, shadows, vegetation or effects.
+    setAdaptiveQualityDpr(qualityDprCurrent-.12,gpuBound?'gpu-pressure-inferred':'cpu-bound-frame-pressure',now);
+   }else if(sustainedFramePressure){
+    qualityAdaptiveState.reason=gpuBound?'gpu-pressure-native-resolution-preserved':'cpu-bound-frame-pressure-floor';
    }else if(frameP95<14.2&&qualityDprCurrent<qualityDpr-.01&&now-lastQualityScaleChangeAt>=3200){
     setAdaptiveQualityDpr(qualityDprCurrent+.06,'headroom-recovery',now);
    }else if(gpuBound&&qualityDprCurrent<=qualityDprAdaptiveFloor+.01){
@@ -5921,8 +5925,8 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     recoveryHandled=hasAdaptiveHeadroom
       ?headroomRecovery.renderDpr>gpuPressure.renderDpr&&headroomRecovery.adaptive.reason==='headroom-recovery'&&headroomRecovery.renderDpr<=qualityDpr
       :headroomRecovery.renderDpr===gpuPressure.renderDpr&&headroomRecovery.adaptive.reason==='native-quality';
-    passed=cpuBound.renderDpr===qualityDpr&&
-      cpuBound.adaptive.reason==='cpu-bound-native-resolution-preserved'&&
+    passed=cpuBound.renderDpr<qualityDpr&&
+      cpuBound.adaptive.reason==='cpu-bound-frame-pressure'&&
       gpuPressureHandled&&recoveryHandled&&
       cpuBound.shadowMapSize===gpuPressure.shadowMapSize&&gpuPressure.shadowMapSize===headroomRecovery.shadowMapSize&&
       cpuBound.grassInstances===gpuPressure.grassInstances&&gpuPressure.grassInstances===headroomRecovery.grassInstances&&
