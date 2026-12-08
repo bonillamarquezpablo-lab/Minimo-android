@@ -200,11 +200,12 @@ assert.ok(wildlifeGate.includes("id:'initial-coast'")&&wildlifeGate.includes("id
   !wildlifeStartupBarrier.includes("await buildSpatialSelectionOctree()"),
   'The startup gate waits for the active first view only; wildlife and the spatial index remain available for post-entry work.');
 assert.ok(html.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
-  html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000))")&&
-  !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved")&&
-  !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
-  html.includes("await loadWildlifeModels();")&&html.includes("await loadRiggedCoastalGulls();"),
-  'The complete fauna roster has first priority after entry and loads sequentially after a bounded spatial-index grace, without racing the optional NPC GLB importer.');
+  html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("!startupAssetsReady||!startScreenShown")&&
+  !html.includes("elapsedSinceEntry<15000")&&
+  !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<")&&
+  html.includes("await loadWildlifeModels();")&&html.includes("await loadRiggedCoastalGulls();")&&
+  html.includes("onNewMeshAddedObservable")&&html.includes("temporarilyHiddenMeshes.forEach(entry=>"),
+  'The full fauna roster begins from the campaign menu and its imported meshes remain hidden until fully attached, positioned and ready.');
 assert.ok(html.includes('prepareWildlifeSpawnSpecsNearPlayer')&&html.includes('spawn-points-ready')&&
   html.includes('const distance=11+((attempt*5+kindIndex*3)%13)*1.45')&&
   html.includes('canWildlifeMove(x,z,definition.collisionRadius)'),
@@ -218,7 +219,7 @@ assert.ok(html.includes('function scheduleNearbyNpcVisualUpgrades(delayMs=0)')&&
   html.includes('nearbyNpcVisualUpgradeStats.upgraded++'),
   'NPC fallback bodies must be upgraded one at a time near the player and expose the result to telemetry.');
 const faunaScheduler=html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched"));
-assert.ok(faunaScheduler.includes("idleFallbackTimer=setTimeout(dispatchStart,6000)")&&
+assert.ok(faunaScheduler.includes("idleFallbackTimer=setTimeout(dispatchStart,1500)")&&
   faunaScheduler.includes("let idleDispatchStarted=false")&&
   faunaScheduler.includes("if(idleDispatchStarted)return"),
   'The deferred fauna queue must have a one-shot timer fallback when requestIdleCallback is starved.');
