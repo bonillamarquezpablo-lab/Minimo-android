@@ -321,14 +321,17 @@ assert.ok(game.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-
   game.includes("requestAnimationFrame(()=>requestAnimationFrame(dispatchOptionalFaunaSchedule))") &&
   game.includes("if(optionalFaunaStarted)return;") &&
   game.includes("loading-after-entry") &&
-  game.includes("elapsedSinceEntry<2500||(npcUpgrades<2&&elapsedSinceEntry<7000)") &&
+  game.includes("elapsedSinceEntry<1800") &&
   !game.slice(game.indexOf("const scheduleOptionalFauna=()=>{"),game.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52") &&
   !game.slice(game.indexOf("const scheduleOptionalFauna=()=>{"),game.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved") &&
-  game.includes("window.requestIdleCallback") && game.includes("elapsedSinceEntry<2500||(npcUpgrades<2&&elapsedSinceEntry<7000)") &&
+  game.includes("window.requestIdleCallback") && game.includes("elapsedSinceEntry<1800") &&
   game.includes("const loaded=await loadWildlifeModels();") &&
   game.includes("if(!loaded||ambientFauna.length===0)throw new Error('El cargador terminó sin un animal GLB visible.');") &&
-  game.includes("try{await loadRiggedCoastalGulls();}") &&
-  game.indexOf("try{await loadRiggedCoastalGulls();")<game.indexOf("const loaded=await loadWildlifeModels();"),
+  game.includes("optionalNpcState.state='loading-after-entry'") &&
+  game.includes("await startNpcHumanModels();") &&
+  game.includes("await loadRiggedCoastalGulls();") &&
+  game.indexOf("await startNpcHumanModels();")<game.indexOf("const loaded=await loadWildlifeModels();") &&
+  game.indexOf("const loaded=await loadWildlifeModels();")<game.indexOf("await loadRiggedCoastalGulls();"),
   'Optional wildlife and gull GLBs must be scheduled after worldReady, loaded sequentially, and never awaited by the campaign-startup gate.');
 assert.match(smoke, /automatedVisualAcceptance: false/,
   'Visible NPC dialogue acceptance must remain with the player.'); 
