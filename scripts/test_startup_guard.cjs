@@ -182,7 +182,7 @@ assert.ok(builder.includes('audio_gate_start = " startupAudioPreload.then(result
   !builder.includes("audio_wait_start = ("),
   'La precarga de efectos y música debe permanecer observable en segundo plano y no bloquear la barrera inicial.');
 assert.ok(html.includes("function loadWildlifeModels()")&&html.includes("function loadRiggedCoastalGulls()")&&
-  html.includes("ready-after-entry")&&html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
+  html.includes("ready-after-entry")&&html.includes("if(elapsedSinceEntry<2500||(!spatialResolved&&elapsedSinceEntry<9000)){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
   !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved"),
   'La fauna completa se conserva, comienza tras un margen acotado y se coloca cerca de la isla activa.');
 assert.match(html,/No se pudo identificar un roster obligatorio de guardianes y aldeanos/);
@@ -206,11 +206,11 @@ assert.ok(builder.includes("await createRealGrass(initialGrassIslandIndex,grassS
   builder.includes("grassDebugIslandStats.some(stat=>Number(stat.islandIndex)===grassStreamActiveIslandIndex&&Number(stat.placed)>0)") &&
   builder.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)") &&
   builder.includes("streamActiveIslandGrass(currentIsland,focus.x,focus.z)") &&
-  html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){") && !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
+  html.includes("if(elapsedSinceEntry<2500||(!spatialResolved&&elapsedSinceEntry<9000)){") && !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
   !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved"),
   'El paquete debe preparar hierba local de calidad, mantener cobertura progresiva para las 13 islas y arrancar fauna sin bloquearse por FPS bajos.');
 assert.match(html,/const animalCount=isPerformanceMode\?0:\(idx===0\?3:0\)/);
-assert.ok(html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
+assert.ok(html.includes("if(elapsedSinceEntry<2500||(!spatialResolved&&elapsedSinceEntry<9000)){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
   html.includes("window.requestIdleCallback")&&html.includes("optionalNpcState.state='queued-in-fauna-pipeline'")&&html.includes("await startNpcHumanModels();")&&!builder.includes("fauna_schedule_replacement ="),
   'El builder no debe inutilizar el scheduler de fauna diferida ni exigir un umbral de FPS que impida cargarla.');
 
