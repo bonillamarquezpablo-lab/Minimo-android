@@ -5904,7 +5904,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     lastQualityScaleChangeAt=performance.now()-elapsedMs;
     for(let i=0;i<15;i++)adaptRenderQuality(.1,frameMs);
    };
-   let cpuBound=null,gpuPressure=null,headroomRecovery=null,passed=false,error=null;
+   let cpuBound=null,gpuPressure=null,headroomRecovery=null,passed=false,error=null,hasAdaptiveHeadroom=false,gpuPressureHandled=false,recoveryHandled=false;
    try{
     engine.setHardwareScalingLevel(1/qualityDpr);qualityDprCurrent=qualityDpr;
     feedWindow(24,22,5000);cpuBound=readState();
@@ -5914,11 +5914,11 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     // downscaling would render below the available panel budget. Verify that GPU
     // pressure is detected and the floor is respected; on higher-DPR devices the
     // same test must prove a real reduction and subsequent gradual recovery.
-    const hasAdaptiveHeadroom=qualityDpr>qualityDprAdaptiveFloor+.01;
-    const gpuPressureHandled=hasAdaptiveHeadroom
+    hasAdaptiveHeadroom=qualityDpr>qualityDprAdaptiveFloor+.01;
+    gpuPressureHandled=hasAdaptiveHeadroom
       ?gpuPressure.renderDpr<cpuBound.renderDpr&&gpuPressure.adaptive.reason==='gpu-pressure-inferred'&&gpuPressure.renderDpr>=qualityDprAdaptiveFloor
       :gpuPressure.renderDpr===cpuBound.renderDpr&&gpuPressure.adaptive.reason==='gpu-pressure-native-resolution-preserved';
-    const recoveryHandled=hasAdaptiveHeadroom
+    recoveryHandled=hasAdaptiveHeadroom
       ?headroomRecovery.renderDpr>gpuPressure.renderDpr&&headroomRecovery.adaptive.reason==='headroom-recovery'&&headroomRecovery.renderDpr<=qualityDpr
       :headroomRecovery.renderDpr===gpuPressure.renderDpr&&headroomRecovery.adaptive.reason==='native-quality';
     passed=cpuBound.renderDpr===qualityDpr&&
