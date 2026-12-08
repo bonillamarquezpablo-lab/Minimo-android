@@ -3434,7 +3434,7 @@ function updateWildlife(dt){
   if(!state||state.state!=='queued-after-entry'||state.scheduleStarted)return;
   state.scheduleStarted=true;
   state.queueOwner='post-entry-fauna';
-  state.policy='nearby-npc-then-terrestrial-fauna-then-gulls';
+  state.policy='nearby-npc-then-gulls-then-terrestrial-fauna';
   state.lastScheduledAt=new Date().toISOString();
 }
 """
