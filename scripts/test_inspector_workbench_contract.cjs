@@ -49,3 +49,8 @@ for(const marker of ['.wb-mode-grid','.wb-mode-card','.workbench-modebar','@keyf
 assert.ok(js.includes('wbReportMore') && js.includes('Abrir todas las comprobaciones y herramientas avanzadas'),"Advanced reports, specialist evidence and raw data must remain available behind one disclosure.");
 
 console.log("Unified four-area Inspector command center + complete advanced session report: PASS");
+
+assert.ok(js.includes('id="wbIncidentQueue"') && js.includes("renderDiagnosticIncidentQueue"),"The workbench must show a short evidence-first incident queue before the specialist detail cards.");
+assert.ok(js.includes("diagnosticTriage.tasks") && js.includes("acceptanceCriteria") && js.includes("requiredEvidence"),"Specialist tasks must be grounded in evidence and have explicit closure criteria.");
+assert.ok(js.includes("api.submitTask") && js.includes("verificationRequired: true") && js.includes("bridgeStatus"),"Completed reports must dispatch idempotent investigative tasks and disclose whether an external agent is connected.");
+console.log("Evidence-first triage queue and specialist task handoff: PASS");
