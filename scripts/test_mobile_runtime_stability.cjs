@@ -111,7 +111,7 @@ assert.ok(optionalNpcScheduler.includes("state.queueOwner='post-entry-fauna';") 
   optionalNpcScheduler.includes("state.policy='nearby-npc-then-terrestrial-fauna-then-gulls';") &&
   optionalNpcScheduler.includes("state.lastScheduledAt=new Date().toISOString();") &&
   !optionalNpcScheduler.includes("averageFps<") &&
-  builder.includes("scheduleNearbyNpcVisualUpgrades()"),
+  html.includes("scheduleNearbyNpcVisualUpgrades(1100);"),
   'Deferred NPC GLB imports must serialize after the fauna task and use a bounded spatial-index handoff without an FPS gate, then upgrade nearby fallback actors.');
 assert.ok(builder.includes('lastSliceCpuMs:Number(beachWorkLastSliceMs.toFixed(3))') && builder.includes('maxSliceCpuMs:Number(beachWorkMaxSliceMs.toFixed(3))') && builder.includes('progressPct:'), 'Coastal diagnostics must separate per-slice CPU cost from cumulative work and report progress.');
 assert.ok(builder.includes('grassRandomState=0x6d2b79f5') &&
@@ -190,7 +190,7 @@ assert.ok(optionalNpcScheduler.includes("state.queueOwner='post-entry-fauna';") 
   optionalNpcScheduler.includes("state.policy='nearby-npc-then-terrestrial-fauna-then-gulls';") &&
   optionalNpcScheduler.includes("state.lastScheduledAt=new Date().toISOString();") &&
   !optionalNpcScheduler.includes('averageFps<') &&
-  builder.includes('scheduleNearbyNpcVisualUpgrades()'),
+  html.includes('scheduleNearbyNpcVisualUpgrades(1100);'),
   'The post-entry NPC upgrade must serialize after fauna, use a bounded spatial-index handoff, and never wait on FPS.');
 assert.ok(html.includes('timer=setTimeout(()=>controller.abort(),120000)') && html.includes('Promise.race([readCivilianHumanCache(),new Promise(resolve=>setTimeout(()=>resolve(null),4000))])') && html.includes("LoadAssetContainerAsync('',objectUrl,scene,null,'.glb'),blob.size,120000)"), 'Deferred NPC downloads and imports must have bounded timeouts, and a slow Service Worker cache lookup must not stall civilian loading.');
 assert.ok(builder.includes('prepareAmbientSmokePuffs') && builder.includes("await prepareAmbientSmokePuffs();"), 'Smoke particle meshes and materials must be prepared during loading rather than the first ambient update.');
