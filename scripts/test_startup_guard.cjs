@@ -304,8 +304,8 @@ var faunaQueueStart=html.indexOf("const startOptionalFauna=async()=>{");
 var faunaQueue=faunaQueueStart>=0?html.slice(faunaQueueStart,html.indexOf("const state=failures.length",faunaQueueStart)):"";
 assert.ok(faunaQueue.includes("optionalNpcState.state='loading-after-entry'") &&
  faunaQueue.includes("await startNpcHumanModels();") &&
- faunaQueue.indexOf("await startNpcHumanModels();")<faunaQueue.indexOf("const loaded=await loadWildlifeModels();") &&
- faunaQueue.indexOf("const loaded=await loadWildlifeModels();")<faunaQueue.indexOf("await loadRiggedCoastalGulls();") &&
+ faunaQueue.indexOf("await startNpcHumanModels();")<faunaQueue.indexOf("await loadRiggedCoastalGulls();") &&
+ faunaQueue.indexOf("await loadRiggedCoastalGulls();")<faunaQueue.indexOf("const loaded=await loadWildlifeModels();") &&
  html.includes('scheduleNearbyNpcVisualUpgrades(1100);'),
  'Nearby NPC GLBs, terrestrial fauna and gulls must load serially in the single post-entry queue.');
 assert.ok(html.includes('elapsedSinceEntry<1800') &&
@@ -317,8 +317,8 @@ var faunaQueueStart=html.indexOf("const startOptionalFauna=async()=>{");
 var faunaQueue=faunaQueueStart>=0?html.slice(faunaQueueStart,html.indexOf("const state=failures.length",faunaQueueStart)):"";
 assert.ok(faunaQueue.includes("optionalNpcState.state='loading-after-entry'") &&
  faunaQueue.includes("await startNpcHumanModels();") &&
- faunaQueue.indexOf("await startNpcHumanModels();")<faunaQueue.indexOf("const loaded=await loadWildlifeModels();") &&
- faunaQueue.indexOf("const loaded=await loadWildlifeModels();")<faunaQueue.indexOf("await loadRiggedCoastalGulls();") &&
+ faunaQueue.indexOf("await startNpcHumanModels();")<faunaQueue.indexOf("await loadRiggedCoastalGulls();") &&
+ faunaQueue.indexOf("await loadRiggedCoastalGulls();")<faunaQueue.indexOf("const loaded=await loadWildlifeModels();") &&
  html.includes('scheduleNearbyNpcVisualUpgrades(1100);'),
  'Nearby NPC GLBs, terrestrial fauna and gulls must load serially in the single post-entry queue.');
 assert.ok(html.includes('elapsedSinceEntry<1800') &&
