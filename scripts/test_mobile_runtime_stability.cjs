@@ -100,7 +100,7 @@ assert.ok(builder.includes("playerGroundNormalSampling:window.__ELSN_PLAYER_GROU
 assert.ok(builder.includes('qualityGrassDensity'), 'The release must keep its full-density Quality grass field.');
 assert.ok(builder.includes('grass_coverage_marker') && builder.includes('grass_coverage_replacement') && builder.includes('requestedCenterX=Number.isFinite(focusX)?focusX:island.x') && builder.includes('maximumCenterOffset=Math.max(0,safeLandRadius-radius-1.0)') && builder.includes('grassDistribution:grassDebugIslandStats.map'), 'The initial grass patch must be clamped to the safe island disk and expose per-island target/placed coverage for acceptance.');
 assert.ok(builder.includes("const qualityRuntimeAdaptiveActive=!isPerformanceMode;") &&
-  builder.includes("const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.82).toFixed(3))));") &&
+  builder.includes("const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.72).toFixed(3))));") &&
   builder.includes("gpu-pressure-inferred") && builder.includes("cpu-bound-native-resolution-preserved") &&
   builder.includes("headroom-recovery") && builder.includes("window.__ELSN_ADAPTIVE_RESOLUTION_TEST__=()=>{"),
   'Quality mode must use the current 82% bounded adaptive scale, distinguish GPU pressure from CPU pressure and recover gradually.');
@@ -108,8 +108,10 @@ const optionalNpcStart=builder.indexOf('optional_npc_scheduler_code = r"""');
 const optionalNpcEnd=builder.indexOf('\n"""',optionalNpcStart+'optional_npc_scheduler_code = r"""'.length);
 const optionalNpcScheduler=optionalNpcStart>=0&&optionalNpcEnd>optionalNpcStart?builder.slice(optionalNpcStart,optionalNpcEnd):'';
 assert.ok(optionalNpcScheduler.includes("const faunaReady=['ready-after-entry','optional-failed'].includes(faunaState);") &&
-  optionalNpcScheduler.includes("if(elapsedSinceEntry<10000||!faunaReady||(!spatialReady&&elapsedSinceEntry<24000)){") &&
-  optionalNpcScheduler.includes("policy:'10s grace; fauna-first serialized GLB queue; wait for spatial index or 24s maximum; no FPS dependency'") &&
+  optionalNpcScheduler.includes("if(elapsedSinceEntry<1500||!faunaReady){") &&
+  optionalNpcScheduler.includes("policy:'1.5s handoff; fauna-first serialized GLB queue; no FPS or spatial-index gate'") &&
+  optionalNpcScheduler.includes("window.requestIdleCallback(dispatchRun,{timeout:1800})") &&
+  optionalNpcScheduler.includes("idleFallbackTimer=setTimeout(dispatchRun,2200)") &&
   !optionalNpcScheduler.includes("averageFps<") &&
   builder.includes("scheduleNearbyNpcVisualUpgrades()"),
   'Deferred NPC GLB imports must serialize after the fauna task and use a bounded spatial-index handoff without an FPS gate, then upgrade nearby fallback actors.');
@@ -138,7 +140,7 @@ assert.ok(!builder.includes('actor.computeWorldMatrix(true);const worldAxis=B.Ve
 assert.ok(builder.includes('mapDrawMaxMs') && builder.includes('window.__elSinNombreWaterTelemetrySnapshot=()=>({'), 'The release must measure minimap cost and keep water telemetry lightweight.');
 assert.ok(builder.includes('auditHabitableStructures.discoveryQueue') && builder.includes('evaluateHabitableStructureCached') && builder.includes('habitableAuditLastCacheHits'), 'The structure audit must discover new buildings incrementally and cache unchanged ground proofs.');
 assert.ok(validator.includes('enemyAiRateCapHz:isConstrainedMobile?20:(isTouchDevice?30:60)'), 'Release validation must check the mobile AI budget.');
-assert.ok(validator.includes('reportVersion:\'78\',build:\'{EXPECTED_VERSION}\''), 'Release must carry diagnostic report 77.');
+assert.ok(validator.includes('reportVersion:\'79\',build:\'{EXPECTED_VERSION}\''), 'Release must carry diagnostic report 77.');
 assert.ok(validator.includes('VERSION_FILE = ROOT / "VERSION"') &&
   validator.includes('EXPECTED_VERSION = VERSION_FILE.read_text(encoding="utf-8").strip()'),
   'Release validator must target the version in the single canonical VERSION file.');
@@ -158,9 +160,9 @@ assert.ok(builder.includes('syncNordicWaterReflectionIsland();') && builder.incl
 assert.ok(builder.includes('identity_start_guard_marker') && builder.includes('identityStartupTriggered=false'), 'The preflight identity gate must be idempotent.');
 assert.ok(builder.includes('fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;') && builder.includes('gameplayAgeSeconds:startupTimeline.gameStartedAt?') && builder.includes('gameplaySamples:fpsFrameSampleCount') && builder.includes('gameplaySampleWarmup:fpsFrameSampleCount<90'), 'Gameplay FPS diagnostics must discard startup frames and report gameplay sample readiness.');
 assert.ok(builder.includes("const scheduleSpatialIndex=()=>{") &&
-  builder.includes("samples.length<30||elapsedSinceEntry<8000") &&
-  builder.includes("window.requestIdleCallback(dispatchRun,{timeout:8000})") &&
-  builder.includes("idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000)") &&
+  builder.includes("samples.length<24||elapsedSinceEntry<3500") &&
+  builder.includes("window.requestIdleCallback(dispatchRun,{timeout:3500})") &&
+  builder.includes("idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),4500)") &&
   builder.includes("if(idleDispatchStarted)return") &&
   builder.includes("policy:'minimum-samples-plus-idle-timeout; never gated by achieved FPS'") &&
   !builder.includes("if(!diagnosticOverride&&(samples.length<30||averageFps<50||p95>24))"),
@@ -187,8 +189,10 @@ assert.ok(builder.includes('civilianWarmupPromise=civilianTotal&&!isMobilePeakMe
 assert.ok(builder.includes('wildlifeBlobs.delete(kind)') && builder.includes('startupWildlifeCompressedBytes'), 'Wildlife source GLBs must be released after their complete species batch is imported.');
 assert.ok(builder.includes('await playerHumanLoadPromise;') && builder.includes("state:'queued-after-entry'") && builder.includes('scheduleOptionalNpcModels') && builder.includes('npcStartupPromise=startNpcHumanModels();') && builder.includes('let npcStartupPromise=coastalReferenceMode||isMobilePeakMemorySensitive?Promise.resolve(0):startNpcHumanModels();'), 'Mobile startup must require the real protagonist but must not start NPC GLB downloads before the post-entry scheduler.');
 assert.ok(optionalNpcScheduler.includes("const faunaReady=['ready-after-entry','optional-failed'].includes(faunaState);") &&
-  optionalNpcScheduler.includes("if(elapsedSinceEntry<10000||!faunaReady||(!spatialReady&&elapsedSinceEntry<24000)){") &&
-  optionalNpcScheduler.includes("policy:'10s grace; fauna-first serialized GLB queue; wait for spatial index or 24s maximum; no FPS dependency'") &&
+  optionalNpcScheduler.includes("if(elapsedSinceEntry<1500||!faunaReady){") &&
+  optionalNpcScheduler.includes("policy:'1.5s handoff; fauna-first serialized GLB queue; no FPS or spatial-index gate'") &&
+  optionalNpcScheduler.includes("window.requestIdleCallback(dispatchRun,{timeout:1800})") &&
+  optionalNpcScheduler.includes("idleFallbackTimer=setTimeout(dispatchRun,2200)") &&
   !optionalNpcScheduler.includes('averageFps<') &&
   builder.includes('scheduleNearbyNpcVisualUpgrades()'),
   'The post-entry NPC upgrade must serialize after fauna, use a bounded spatial-index handoff, and never wait on FPS.');
