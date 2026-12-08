@@ -177,7 +177,6 @@ def read_text(relative: str) -> str:
         fail(f"No se pudo leer {relative}: {exc}")
 
 def main() -> None:
-    builder_source = (ROOT / "scripts" / "build_site.py").read_text(encoding="utf-8")
     index_document = read_text("index.html")
     runtime_relative = f"assets/runtime/el-sin-nombre-runtime-{EXPECTED_VERSION}.js"
     runtime_source = read_text(runtime_relative)
@@ -755,9 +754,9 @@ def main() -> None:
     missing_graphics_quality = [marker for marker in graphics_quality_markers if marker not in index_html]
     if missing_graphics_quality:
         fail("El perfil nativo de gama alta, la resolución protegida o las texturas de calidad están incompletos: " + ", ".join(missing_graphics_quality))
-    if "qualityRuntimeAdaptiveActive=!isPerformanceMode;" not in index_html or "const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.82).toFixed(3))));" not in index_html or "qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)" not in index_html or "physicalPixelCoveragePct" not in index_html:
+    if "qualityRuntimeAdaptiveActive=!isPerformanceMode;" not in index_html or "const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.72).toFixed(3))));" not in index_html or "qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)" not in index_html or "physicalPixelCoveragePct" not in index_html:
         fail("El perfil Calidad debe informar la escala adaptativa y el porcentaje real de píxeles físicos.")
-    adaptive_markers = ("function adaptRenderQuality(dt,rawFrameMs){", "qualityRuntimeAdaptiveActive=!isPerformanceMode;", "const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.82).toFixed(3))));", "frameP95>18.5", "cpuP95<Math.max(12,frameP95*.68)", "cpu-bound-frame-pressure", "sustainedFramePressure", "gpu-pressure-inferred", "headroom-recovery", "window.__ELSN_ADAPTIVE_RESOLUTION_TEST__=()=>{")
+    adaptive_markers = ("function adaptRenderQuality(dt,rawFrameMs){", "qualityRuntimeAdaptiveActive=!isPerformanceMode;", "const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.72).toFixed(3))));", "qualityRenderWindow=new Float32Array(120)", "renderP95Ms", "renderBound", "frameP95>18.5", "cpuP95<Math.max(12,frameP95*.68)", "cpu-bound-native-resolution-preserved", "render-submission-pressure-inferred", "gpu-pressure-inferred", "headroom-recovery", "window.__ELSN_ADAPTIVE_RESOLUTION_TEST__=()=>{")
     missing_adaptive_markers = [marker for marker in adaptive_markers if marker not in index_html]
     if missing_adaptive_markers:
         fail("Calidad debe activar el escalado interno adaptativo, respetar el suelo de resolución y conservar la telemetría CPU/GPU: " + ", ".join(missing_adaptive_markers))
@@ -901,10 +900,15 @@ def main() -> None:
         "let npcStartupPromise=coastalReferenceMode||isMobilePeakMemorySensitive?Promise.resolve(0):startNpcHumanModels();",
         "state:'queued-after-entry'",
         "scheduleOptionalNpcModels()",
+        "const initialNpcBudget=typeof getInitialNpcVisualBudget==='function'?getInitialNpcVisualBudget():1;",
+        "requiredWarriors=humanEnemyParts.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).slice(0,initialNpcBudget)",
+        "requiredCivilians=humanCivilianParts.slice(0,initialNpcBudget)",
+        "elapsedSinceEntry<1800",
         "state.queueOwner='post-entry-fauna'",
         "state.policy='nearby-npc-then-gulls-then-terrestrial-fauna'",
         "optionalNpcState.state='loading-after-entry'",
         "await startNpcHumanModels();",
+        "state.policy='nearby-npc-then-gulls-then-terrestrial-fauna'",
         "npcRoster.deferred===true",
         "wildlifeCompressedBytesReleased:startupWildlifeCompressedBytes",
         "browserHeap:startupHeapMemory",
@@ -924,14 +928,14 @@ def main() -> None:
         fail("La versión móvil debe escalonar GLB, liberar fuentes ya importadas y registrar memoria sin alterar Calidad: " + ", ".join(missing_mobile_memory))
     if "if(elapsedSinceEntry<30000||!frameBudgetReady||!spatialReady||!faunaReady)" in index_html:
         fail("La carga GLB de NPC no puede depender circularmente de FPS, fauna o índice espacial.")
-    if "optionalNpcState.state='loading-after-entry'" not in index_html or "await startNpcHumanModels();" not in index_html or "await loadWildlifeModels();" not in index_html or "await loadRiggedCoastalGulls();" not in index_html or "function scheduleNearbyNpcVisualUpgrades(delayMs=0)" not in index_html:
-        fail("La cola post-entrada debe importar primero los NPC cercanos, después las gaviotas y al final la fauna terrestre, sin solapar importadores.")
+    if "elapsedSinceEntry<1800" not in index_html or "optionalNpcState.state='loading-after-entry'" not in index_html or "await startNpcHumanModels();" not in index_html or "function scheduleNearbyNpcVisualUpgrades(delayMs=0)" not in index_html:
+        fail("La carga de modelos NPC debe empezar tras una espera acotada y completar los NPC cercanos progresivamente.")
     if "modelLoading" not in read_text("scripts/game-session-recorder.js") or "wildlifeStartup" not in read_text("scripts/game-session-recorder.js") or "npcVisuals" not in read_text("scripts/game-session-recorder.js"):
         fail("Los informes deben conservar la evidencia de carga de NPC, fauna y gaviotas.")
     if ("const scheduleSpatialIndex=()=>{" not in index_html or
-        "samples.length<24||elapsedSinceEntry<3500" not in index_html or
-        "window.requestIdleCallback(dispatchRun,{timeout:4500})" not in index_html or
-        "idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),5500)" not in index_html or
+        "samples.length<24||elapsedSinceEntry<1800" not in index_html or
+        "window.requestIdleCallback(dispatchRun,{timeout:2200})" not in index_html or
+        "idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),2800)" not in index_html or
         "if(idleDispatchStarted)return" not in index_html or
         "averageFps<50||p95>24" in index_html):
         fail("El índice espacial debe arrancar tras una espera acotada, con callback idle y respaldo temporal de una sola ejecución, sin depender de FPS bajos.")
@@ -1059,8 +1063,8 @@ def main() -> None:
     fauna_schedule_start = index_html.find("const scheduleOptionalFauna=()=>{")
     fauna_schedule_end = index_html.find("let optionalFaunaScheduleDispatched", fauna_schedule_start)
     fauna_schedule_body = index_html[fauna_schedule_start:fauna_schedule_end] if fauna_schedule_start >= 0 and fauna_schedule_end > fauna_schedule_start else ""
-    if "elapsedSinceEntry<1800" not in fauna_schedule_body or "npcUpgrades" in fauna_schedule_body or "spatialResolved" in fauna_schedule_body or "npcResolved" in fauna_schedule_body or "averageFps<52" in fauna_schedule_body or "p95>24" in fauna_schedule_body or "window.requestIdleCallback" not in fauna_schedule_body or "optionalFaunaStarted" not in fauna_schedule_body or "{timeout:900}" not in fauna_schedule_body or "idleFallbackTimer=setTimeout(dispatchStart,1300)" not in fauna_schedule_body:
-        fail("La cola única de modelos debe arrancar tras la primera vista, con respaldo temporal y sin esperas por FPS o índice espacial.")
+    if "elapsedSinceEntry<1800" not in fauna_schedule_body or "spatialResolved" in fauna_schedule_body or "npcResolved" in fauna_schedule_body or "averageFps<52" in fauna_schedule_body or "p95>24" in fauna_schedule_body or "window.requestIdleCallback" not in fauna_schedule_body or "optionalFaunaStarted" not in fauna_schedule_body or "{timeout:900}" not in fauna_schedule_body or "idleFallbackTimer=setTimeout(dispatchStart,1300)" not in fauna_schedule_body:
+        fail("La fauna debe iniciar con un margen acotado tras NPC/octree, en idle y sin umbrales de FPS.")
     if "ready-after-entry" not in index_html or "loading-after-entry" not in index_html:
         fail("La fauna diferida debe publicar estados de carga y finalización.")
     if "window.__ELSN_STARTUP_RESOURCE_GATE__" not in index_html or "startupResourceFailures.length" not in index_html or "startupTimeline:getStartupTimelineSnapshot()" not in index_html:
@@ -1652,12 +1656,12 @@ def main() -> None:
         fail("Falta la importación GLB con esqueleto de ciervo, venado y lobo.")
     if "const animalCount=idx===0?3:0;" not in index_html:
         fail("Los tres animales terrestres deben estar presentes en ambos perfiles; Rendimiento debe conservar su cadencia y LOD.")
-    if "const performanceDensity=isConstrainedMobile?" not in index_html or "leavesPerClump=isPerformanceMode?8:12" not in index_html or "audioRequiredForEntry:false" not in index_html or "await Promise.all([playerHumanLoadPromise,npcStartupPromise])" not in index_html:
+    if "const performanceDensity=isConstrainedMobile?" not in index_html or "leavesPerClump=isPerformanceMode?8:12" not in index_html or "audioRequiredForEntry:false" not in index_html:
         fail("El presupuesto de hierba de Rendimiento y la fauna completa deben conservarse; el audio se publica en segundo plano y no bloquea worldReady.")
     if "const civilianWarmupPromise=civilianTotal&&!isMobilePeakMemorySensitive?" not in index_html or "const warmed=await civilianWarmupPromise" not in index_html or "if(!civilianBlob){" not in index_html:
         fail("La preparación de aldeanos debe reutilizar la promesa compartida cuando hay margen y cargarla en serie en móviles sensibles a memoria.")
-    if "if(isMobilePeakMemorySensitive){" not in builder_source or "await playerHumanLoadPromise;" not in builder_source or "state:'queued-after-entry'" not in builder_source or "else await Promise.all([playerHumanLoadPromise,npcStartupPromise]);" not in builder_source or "await Promise.all([playerHumanLoadPromise,npcStartupPromise])" not in index_html:
-        fail("El arranque móvil debe exigir el protagonista, diferir los GLB de NPC a la cola post-entrada y conservar la carga paralela de escritorio.")
+    if "if(isMobilePeakMemorySensitive){" not in builder_source or "await playerHumanLoadPromise;" not in builder_source or "state:'queued-after-entry'" not in builder_source or "await startNpcHumanModels();" not in index_html or "else await Promise.all([playerHumanLoadPromise,npcStartupPromise]);" not in builder_source:
+        fail("El arranque móvil debe secuenciar protagonista y NPC sin eliminar el camino paralelo en equipos con margen.")
     if "const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&softwareSkinningRenderer)" not in index_html or "skinningMode:useCpuSkinning?'cpu':'gpu'" not in index_html:
         fail("La fauna debe usar GPU skinning en hardware móvil y reservar CPU para diagnóstico explícito o renderizadores software.")
     wildlife_import_start = index_html.find("async function instantiateWildlifeAnimal(")
