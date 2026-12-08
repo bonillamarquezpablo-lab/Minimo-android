@@ -177,7 +177,10 @@ def read_text(relative: str) -> str:
         fail(f"No se pudo leer {relative}: {exc}")
 
 def main() -> None:
-    builder_source = read_text("scripts/build_site.py")
+    builder_path = ROOT / "scripts" / "build_site.py"
+    if not builder_path.is_file():
+        builder_path = ROOT.parent / "scripts" / "build_site.py"
+    builder_source = builder_path.read_text(encoding="utf-8")
     index_document = read_text("index.html")
     runtime_relative = f"assets/runtime/el-sin-nombre-runtime-{EXPECTED_VERSION}.js"
     runtime_source = read_text(runtime_relative)
