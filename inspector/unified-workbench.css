@@ -599,3 +599,7 @@ body.inspector-guided .panel-title h3{font-size:1rem}
   .wb-single-frame iframe{min-height:55vh}
 }
 @media(prefers-reduced-motion:reduce){.wb-single-dashboard *{scroll-behavior:auto!important;transition:none!important}}
+
+/* Keep the in-game iframe collapsed until the user starts a measurement. */
+.wb-single-frame .live-game-frame-wrap[hidden]{display:none!important}
+.topbar .guide-fab{display:none!important}
