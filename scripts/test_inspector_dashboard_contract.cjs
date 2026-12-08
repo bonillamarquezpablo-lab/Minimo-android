@@ -8,6 +8,7 @@ const css=fs.readFileSync('inspector/style.css','utf8');
 const runner=fs.readFileSync('scripts/run-unified-inspector.mjs','utf8');
 const sampler=fs.readFileSync('scripts/hrafn-before-after.mjs','utf8');
 const previewReport=fs.readFileSync('scripts/create_hrafn_ab_report.py','utf8');
+const liveDiagnostics=fs.readFileSync('inspector/phase1-live.js','utf8');
 new vm.Script(app,{filename:'inspector/app.js'});
 const sectionOrder=['control','telemetria','radar','comparativa'].map(id=>html.indexOf('<section class="section" id="'+id+'">'));
 assert.ok(sectionOrder.every((position,index)=>position>=0&&(index===0||position>sectionOrder[index-1])),'The actual page sections must follow the guided-tour order: operations, graphs, island radar, comparison.');
@@ -78,3 +79,13 @@ assert.ok(app.includes('function renderGauge')&&app.includes('function animateCh
 assert.ok(app.includes("item.category==='structure'")&&app.includes("item.category==='unidentified-structure'"),'Confirmed structures and unknown geometry candidates must be separated.');
 assert.ok(css.includes('.radar-map.is-scanning:before')&&css.includes('.island-contour')&&css.includes('.sky-art'),'The radar and day/night cards must have live vector visuals.');
 console.log('Inspector Center ordered guide, last-good state, live gauges, chart animation and radar visuals: OK');
+
+
+assert.ok(html.includes('id="liveCaptureIncident"') && html.includes('id="liveIncidentStatus"') && html.includes('id="liveIncidentDownload"'),"Live FPS inspection must expose a recoverable incident capture and export.");
+assert.ok(html.includes("diagnostic-triage-core.js?v=1"),"The Inspector must load the shared triage core before specialist agents.");
+assert.ok(liveDiagnostics.includes("elsn-inspector-incident-vault") && liveDiagnostics.includes("loadLatestIncident") && liveDiagnostics.includes("persistIncident"),"Live incident captures must persist in IndexedDB and be restored on a later Inspector visit.");
+assert.ok(liveDiagnostics.includes("liveIncidentHistory") && liveDiagnostics.includes("renderIncidentHistory") && liveDiagnostics.includes("INCIDENT_LIMIT = 20"),"The Inspector must retain a bounded local incident history that can be reopened and exported.");
+assert.ok(liveDiagnostics.includes("recentSamples:report.samples") && liveDiagnostics.includes("triageCore.analyzeReport"),"Incident exports must retain recent telemetry context and use the same structured diagnosis as post-match reports.");
+console.log("Recoverable live incident capture and shared triage integration: PASS");
+
+assert.ok(liveDiagnostics.includes("samples:(()=>{const context=history.slice(-14)") && liveDiagnostics.includes("context.push(snapshot)"),"The manual incident export must include the exact current reading even when it is not a valid frame window.");

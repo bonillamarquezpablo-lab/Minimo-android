@@ -609,3 +609,23 @@ h1{font-size:clamp(27px,3.4vw,42px);line-height:1.02;margin:7px 0 6px;letter-spa
 .wildlife-inspection-detail-body{margin-top:8px;max-height:260px;overflow:auto}
 .wildlife-inspection-detail-body .wildlife-inspection-line{grid-template-columns:minmax(100px,.9fr) minmax(0,1.1fr);font-size:10px}
 @media(max-width:560px){.wildlife-inspection-panel{padding:13px}.wildlife-inspection-head{display:grid}.wildlife-inspection-head .section-index{justify-self:start}.wildlife-inspection-grid{grid-template-columns:1fr}}
+
+
+/* Compact recoverable incident capture in the live Inspector. */
+.live-incident-vault{margin:18px 0;padding:16px;border:1px solid rgba(148,163,184,.24);border-radius:16px;background:rgba(15,23,42,.35)}
+.live-incident-vault-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.live-incident-vault-head h3{margin:4px 0;font-size:17px}
+.live-incident-vault-head p{margin:5px 0;color:var(--muted,#94a3b8);font-size:12px;line-height:1.5;max-width:560px}
+.live-incident-summary{display:grid;gap:8px;margin-top:8px}
+.live-incident-summary>p,.live-incident-summary>strong{font-size:12px;line-height:1.45;color:var(--muted,#94a3b8)}
+.live-incident-item{padding:10px 12px;border:1px solid rgba(148,163,184,.2);border-left:3px solid #64748b;border-radius:10px;background:rgba(2,6,23,.28)}
+.live-incident-item strong{display:block;font-size:12px}
+.live-incident-item p{margin:6px 0;font-size:12px;line-height:1.45;color:var(--text,#e2e8f0)}
+.live-incident-item small{font-size:11px;color:var(--muted,#94a3b8)}
+.live-incident-summary ul{margin:0;padding-left:18px;display:grid;gap:5px;font-size:12px;line-height:1.45;color:var(--muted,#94a3b8)}
+@media(max-width:640px){.live-incident-vault{padding:12px}.live-incident-vault-head .small-button{width:100%}}
+
+.live-incident-history{display:grid;gap:6px;margin-top:10px}
+.live-incident-history-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-top:1px solid rgba(148,163,184,.16)}
+.live-incident-history-item span{font-size:11px;line-height:1.35;color:var(--muted,#94a3b8)}
+.live-incident-history-item button{flex:0 0 auto}
