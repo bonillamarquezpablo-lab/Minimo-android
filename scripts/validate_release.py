@@ -756,7 +756,7 @@ def main() -> None:
         fail("El perfil nativo de gama alta, la resolución protegida o las texturas de calidad están incompletos: " + ", ".join(missing_graphics_quality))
     if "qualityRuntimeAdaptiveActive=!isPerformanceMode;" not in index_html or "const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.82).toFixed(3))));" not in index_html or "qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)" not in index_html or "physicalPixelCoveragePct" not in index_html:
         fail("El perfil Calidad debe informar la escala adaptativa y el porcentaje real de píxeles físicos.")
-    adaptive_markers = ("function adaptRenderQuality(dt,rawFrameMs){", "qualityRuntimeAdaptiveActive=!isPerformanceMode;", "const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.82).toFixed(3))));", "frameP95>18.5", "cpuP95<Math.max(12,frameP95*.68)", "cpu-bound-native-resolution-preserved", "gpu-pressure-inferred", "headroom-recovery", "window.__ELSN_ADAPTIVE_RESOLUTION_TEST__=()=>{")
+    adaptive_markers = ("function adaptRenderQuality(dt,rawFrameMs){", "qualityRuntimeAdaptiveActive=!isPerformanceMode;", "const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.82).toFixed(3))));", "frameP95>18.5", "frameP95>33.33", "severe-frame-pressure-probe", "cpuP95<Math.max(12,frameP95*.68)", "cpu-bound-native-resolution-preserved", "gpu-pressure-inferred", "headroom-recovery", "window.__ELSN_ADAPTIVE_RESOLUTION_TEST__=()=>{")
     missing_adaptive_markers = [marker for marker in adaptive_markers if marker not in index_html]
     if missing_adaptive_markers:
         fail("Calidad debe activar el escalado interno adaptativo, respetar el suelo de resolución y conservar la telemetría CPU/GPU: " + ", ".join(missing_adaptive_markers))
@@ -900,9 +900,8 @@ def main() -> None:
         "let npcStartupPromise=coastalReferenceMode||isMobilePeakMemorySensitive?Promise.resolve(0):startNpcHumanModels();",
         "state:'queued-after-entry'",
         "scheduleOptionalNpcModels()",
-        "elapsedSinceEntry<10000",
-        "elapsedSinceEntry<24000",
-        "policy:'10s grace; fauna-first serialized GLB queue; wait for spatial index or 24s maximum; no FPS dependency'",
+        "state.queueOwner='post-entry-fauna'",
+        "state.policy='serialized-with-post-entry-fauna'",
         "npcRoster.deferred===true",
         "wildlifeCompressedBytesReleased:startupWildlifeCompressedBytes",
         "browserHeap:startupHeapMemory",
@@ -922,14 +921,14 @@ def main() -> None:
         fail("La versión móvil debe escalonar GLB, liberar fuentes ya importadas y registrar memoria sin alterar Calidad: " + ", ".join(missing_mobile_memory))
     if "if(elapsedSinceEntry<30000||!frameBudgetReady||!spatialReady||!faunaReady)" in index_html:
         fail("La carga GLB de NPC no puede depender circularmente de FPS, fauna o índice espacial.")
-    if "elapsedSinceEntry<10000" not in index_html or "elapsedSinceEntry<24000" not in index_html or "function scheduleNearbyNpcVisualUpgrades(delayMs=0)" not in index_html:
-        fail("La carga de modelos NPC debe empezar tras una espera acotada y completar los NPC cercanos progresivamente.")
+    if "state.queueOwner='post-entry-fauna'" not in index_html or "state.policy='serialized-with-post-entry-fauna'" not in index_html or "optionalNpcState.state='queued-in-fauna-pipeline'" not in index_html or "await startNpcHumanModels();" not in index_html or "function scheduleNearbyNpcVisualUpgrades(delayMs=0)" not in index_html:
+        fail("La carga de modelos NPC debe integrarse en la cola serial de fauna y completar primero los personajes cercanos.")
     if "modelLoading" not in read_text("scripts/game-session-recorder.js") or "wildlifeStartup" not in read_text("scripts/game-session-recorder.js") or "npcVisuals" not in read_text("scripts/game-session-recorder.js"):
         fail("Los informes deben conservar la evidencia de carga de NPC, fauna y gaviotas.")
     if ("const scheduleSpatialIndex=()=>{" not in index_html or
-        "samples.length<30||elapsedSinceEntry<8000" not in index_html or
-        "window.requestIdleCallback(dispatchRun,{timeout:8000})" not in index_html or
-        "idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000)" not in index_html or
+        "samples.length<24||elapsedSinceEntry<3500" not in index_html or
+        "window.requestIdleCallback(dispatchRun,{timeout:4500})" not in index_html or
+        "idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),5500)" not in index_html or
         "if(idleDispatchStarted)return" not in index_html or
         "averageFps<50||p95>24" in index_html):
         fail("El índice espacial debe arrancar tras una espera acotada, con callback idle y respaldo temporal de una sola ejecución, sin depender de FPS bajos.")
@@ -1057,8 +1056,8 @@ def main() -> None:
     fauna_schedule_start = index_html.find("const scheduleOptionalFauna=()=>{")
     fauna_schedule_end = index_html.find("let optionalFaunaScheduleDispatched", fauna_schedule_start)
     fauna_schedule_body = index_html[fauna_schedule_start:fauna_schedule_end] if fauna_schedule_start >= 0 and fauna_schedule_end > fauna_schedule_start else ""
-    if "elapsedSinceEntry<15000" not in fauna_schedule_body or "spatialResolved" not in fauna_schedule_body or "npcResolved" in fauna_schedule_body or "averageFps<52" in fauna_schedule_body or "p95>24" in fauna_schedule_body or "window.requestIdleCallback" not in fauna_schedule_body or "optionalFaunaStarted" not in fauna_schedule_body or "{timeout:5000}" not in fauna_schedule_body:
-        fail("La fauna debe iniciar con un margen acotado tras NPC/octree, en idle y sin umbrales de FPS.")
+    if "elapsedSinceEntry<2500" not in fauna_schedule_body or "elapsedSinceEntry<9000" not in fauna_schedule_body or "spatialResolved" not in fauna_schedule_body or "npcResolved" in fauna_schedule_body or "averageFps<52" in fauna_schedule_body or "p95>24" in fauna_schedule_body or "window.requestIdleCallback" not in fauna_schedule_body or "optionalFaunaStarted" not in fauna_schedule_body or "{timeout:2500}" not in fauna_schedule_body:
+        fail("La fauna debe iniciar pronto tras la vista jugable, con un límite espacial breve y sin umbrales de FPS.")
     if "ready-after-entry" not in index_html or "loading-after-entry" not in index_html:
         fail("La fauna diferida debe publicar estados de carga y finalización.")
     if "window.__ELSN_STARTUP_RESOURCE_GATE__" not in index_html or "startupResourceFailures.length" not in index_html or "startupTimeline:getStartupTimelineSnapshot()" not in index_html:
