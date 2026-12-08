@@ -306,4 +306,11 @@ assert.ok(html.includes('elapsedSinceEntry<2500||(npcUpgrades<2&&elapsedSinceEnt
  html.includes('window.requestIdleCallback(dispatchStart,{timeout:1200})') &&
  !html.includes('elapsedSinceEntry<15000') && !html.includes('elapsedSinceEntry<26000'),
  'Fauna must start promptly after a short nearby-NPC head start and must not wait for the background spatial index.');
+assert.ok(html.includes("if(faunaState==='loading-after-entry'){scheduleNearbyNpcVisualUpgrades(900);return;}") &&
+ html.includes('scheduleNearbyNpcVisualUpgrades(1100);'),
+ 'Nearby NPC GLB upgrades must start while fauna is queued and pause only during the serialized fauna import.');
+assert.ok(html.includes('elapsedSinceEntry<2500||(npcUpgrades<2&&elapsedSinceEntry<7000)') &&
+ html.includes('window.requestIdleCallback(dispatchStart,{timeout:1200})') &&
+ !html.includes('elapsedSinceEntry<15000') && !html.includes('elapsedSinceEntry<26000'),
+ 'Fauna must start promptly after a short nearby-NPC head start and must not wait for the background spatial index.');
 console.log('OK: protagonist + initial-island NPC + scene/shaders block entry; complete fauna loads after worldReady without blocking campaign entry.');
