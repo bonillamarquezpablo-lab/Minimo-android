@@ -78,3 +78,10 @@ assert.ok(app.includes('function renderGauge')&&app.includes('function animateCh
 assert.ok(app.includes("item.category==='structure'")&&app.includes("item.category==='unidentified-structure'"),'Confirmed structures and unknown geometry candidates must be separated.');
 assert.ok(css.includes('.radar-map.is-scanning:before')&&css.includes('.island-contour')&&css.includes('.sky-art'),'The radar and day/night cards must have live vector visuals.');
 console.log('Inspector Center ordered guide, last-good state, live gauges, chart animation and radar visuals: OK');
+
+
+assert.ok(inspectorHtml.includes('id="liveCaptureIncident"') && inspectorHtml.includes('id="liveIncidentStatus"') && inspectorHtml.includes('id="liveIncidentDownload"'),"Live FPS inspection must expose a recoverable incident capture and export.");
+assert.ok(inspectorHtml.includes("diagnostic-triage-core.js?v=1"),"The Inspector must load the shared triage core before specialist agents.");
+assert.ok(liveDiagnostics.includes("elsn-inspector-incident-vault") && liveDiagnostics.includes("loadLatestIncident") && liveDiagnostics.includes("persistIncident"),"Live incident captures must persist in IndexedDB and be restored on a later Inspector visit.");
+assert.ok(liveDiagnostics.includes("recentSamples:report.samples") && liveDiagnostics.includes("triageCore.analyzeReport"),"Incident exports must retain recent telemetry context and use the same structured diagnosis as post-match reports.");
+console.log("Recoverable live incident capture and shared triage integration: PASS");
