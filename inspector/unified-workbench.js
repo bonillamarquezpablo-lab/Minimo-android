@@ -782,7 +782,7 @@
       '<article class="wb-incident-item wb-incident-'+esc(item.priority||'P3')+'">'+
       '<div class="wb-incident-item-head"><span>'+esc(item.priority||'P3')+' · '+esc(item.owner||'Sin propietario')+'</span><strong>'+esc(item.title||item.code||'Incidencia')+'</strong></div>'+
       '<p>'+esc(item.summary||'')+'</p>'+
-      '<small>Confianza orientativa '+esc(fmt((finite(item.confidence)||0)*100,0))+'% · '+esc((item.observations||[]).length)+' lecturas destacadas</small></article>'
+      '<small>Fuerza de evidencia '+esc(fmt((finite(item.confidence)||0)*100,0))+'/100 (índice heurístico, no probabilidad) · '+esc((item.observations||[]).length)+' lecturas destacadas</small></article>'
     ).join("");
     const gapsHtml=gaps.map(gap=>'<li><strong>'+esc(gap.owner||'Especialista')+':</strong> '+esc(gap.message||gap.code||'Falta evidencia')+'</li>').join("");
     const tasksHtml=tasks.map(task=>
