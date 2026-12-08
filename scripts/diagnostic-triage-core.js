@@ -367,8 +367,8 @@
       }
     }
     incidents.sort((a, b) =>
-      (PRIORITY_WEIGHT[b.priority] + b.confidence * 25 + b.evidence.observations * 0) -
-      (PRIORITY_WEIGHT[a.priority] + a.confidence * 25 + a.evidence.observations * 0)
+      (PRIORITY_WEIGHT[b.priority] + b.confidence * 25 + b.observations.length * 2) -
+      (PRIORITY_WEIGHT[a.priority] + a.confidence * 25 + a.observations.length * 2)
     );
 
     const taskLimit = Math.min(10, Math.max(4, incidents.length + evidenceGaps.length));
@@ -470,7 +470,8 @@
     const commitSha = text(verification.commitSha || evidence.commitSha, 64);
     const artifact = text(verification.artifactUrl || evidence.artifactUrl || evidence.evidenceUrl, 500);
     const commitValid = /^[a-f0-9]{7,40}$/i.test(commitSha);
-    const verified = passed && !!testName && commitValid;
+    const artifactValid = /^https:\/\//i.test(artifact);
+    const verified = passed && !!testName && commitValid && artifactValid;
     return {
       verified,
       status: verified ? "verified" : "needs-verification",
@@ -478,7 +479,7 @@
         !passed ? "Prueba automática marcada como superada" : "",
         !testName ? "Nombre de prueba o suite" : "",
         !commitValid ? "SHA de commit válido" : "",
-        !artifact ? "URL de artefacto o evidencia exportable" : ""
+        !artifactValid ? "URL HTTPS de artefacto o evidencia exportable" : ""
       ].filter(Boolean),
       testName: testName || null,
       commitSha: commitValid ? commitSha : null,
