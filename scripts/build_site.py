@@ -4151,7 +4151,7 @@ function updateWildlife(dt){
     if game_version != GAME_VERSION:
         raise SystemExit(f"Versión de compilación incoherente: {game_version} != {GAME_VERSION}.")
     diagnostic_build_pattern = r"reportVersion:'\d+',build:'[^']+'"
-    diagnostic_build_replacement = f"reportVersion:'78',build:'{game_version}'"
+    diagnostic_build_replacement = f"reportVersion:'79',build:'{game_version}'"
     html, diagnostic_build_count = re.subn(
         diagnostic_build_pattern, diagnostic_build_replacement, html, count=1
     )
