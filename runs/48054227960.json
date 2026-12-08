@@ -57,10 +57,11 @@
       "name": "Capturas visuales y diagnóstico de fauna terrestre",
       "script": "scripts/fauna-visual-capture.mjs",
       "startedAt": "2026-12-08T12:22:41.599Z",
-      "status": "running",
-      "durationMs": null,
-      "exitCode": null,
-      "error": null
+      "status": "passed",
+      "durationMs": 202085,
+      "exitCode": 0,
+      "error": null,
+      "finishedAt": "2026-12-08T12:26:03.684Z"
     }
   ],
   "finishedAt": null
