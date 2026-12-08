@@ -177,6 +177,7 @@ def read_text(relative: str) -> str:
         fail(f"No se pudo leer {relative}: {exc}")
 
 def main() -> None:
+    builder_source = read_text("scripts/build_site.py")
     index_document = read_text("index.html")
     runtime_relative = f"assets/runtime/el-sin-nombre-runtime-{EXPECTED_VERSION}.js"
     runtime_source = read_text(runtime_relative)
@@ -1655,7 +1656,7 @@ def main() -> None:
         fail("El presupuesto de hierba de Rendimiento y la fauna completa deben conservarse; el audio se publica en segundo plano y no bloquea worldReady.")
     if "const civilianWarmupPromise=civilianTotal&&!isMobilePeakMemorySensitive?" not in index_html or "const warmed=await civilianWarmupPromise" not in index_html or "if(!civilianBlob){" not in index_html:
         fail("La preparación de aldeanos debe reutilizar la promesa compartida cuando hay margen y cargarla en serie en móviles sensibles a memoria.")
-    if "if(isMobilePeakMemorySensitive){" not in builder or "await playerHumanLoadPromise;" not in builder or "state:'queued-after-entry'" not in builder or "else await Promise.all([playerHumanLoadPromise,npcStartupPromise]);" not in builder or "await Promise.all([playerHumanLoadPromise,npcStartupPromise])" not in index_html:
+    if "if(isMobilePeakMemorySensitive){" not in builder_source or "await playerHumanLoadPromise;" not in builder_source or "state:'queued-after-entry'" not in builder_source or "else await Promise.all([playerHumanLoadPromise,npcStartupPromise]);" not in builder_source or "await Promise.all([playerHumanLoadPromise,npcStartupPromise])" not in index_html:
         fail("El arranque móvil debe exigir el protagonista, diferir los GLB de NPC a la cola post-entrada y conservar la carga paralela de escritorio.")
     if "const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&softwareSkinningRenderer)" not in index_html or "skinningMode:useCpuSkinning?'cpu':'gpu'" not in index_html:
         fail("La fauna debe usar GPU skinning en hardware móvil y reservar CPU para diagnóstico explícito o renderizadores software.")
