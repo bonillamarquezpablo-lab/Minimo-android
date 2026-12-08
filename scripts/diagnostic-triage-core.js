@@ -144,6 +144,7 @@
     const waterP95 = percentile(waterValues, 0.95);
     const incidents = [];
     const evidenceGaps = [];
+    const diagnosis = report && report.summary && report.summary.performanceDiagnosis || {};
 
     if (valid.length < 3) evidenceGaps.push({
       code: "frame-window-insufficient", domain: "performance", owner: "Eira",
@@ -242,7 +243,6 @@
     }
 
 
-    const diagnosis = report && report.summary && report.summary.performanceDiagnosis || {};
     const phaseRows = Array.isArray(diagnosis.phaseCosts) ? diagnosis.phaseCosts : [];
     const phaseOwner = id => {
       const key=String(id||"").toLowerCase();
