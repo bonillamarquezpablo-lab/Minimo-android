@@ -72,7 +72,7 @@ assert.ok(smoke.includes("'wildlife-world-capture.png'") &&
   smoke.includes('deferredWarriors.every(actor=>actor.visualPresent===true)') &&
   smoke.includes('deferredCivilians.every(actor=>actor.visualPresent===true)'),
   'Required fauna and human-actor evidence must include real gameplay-camera PNGs and a fresh NPC body-visibility inventory after deferred GLB loading.');
-assert.ok(smoke.includes("manifest.wildlifeCache={status:'deferred-after-30s-and-browser-idle'};") &&
+assert.ok(smoke.includes("manifest.wildlifeCache={status:'scheduled-within-2s-after-entry'};") &&
   serviceWorker.includes('const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root";') &&
   faunaCapture.includes("caches.open('el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root')") &&
   faunaCapture.includes("for(const species of ['Deer.glb','Stag.glb','Wolf.glb'])"),
@@ -168,7 +168,7 @@ assert.ok(smoke.includes("'./scripts/npc-dialogue-core.js'") &&
   smoke.includes('manifest.offlineReload.requiredResources = offlineRequiredResources') &&
   smoke.includes('offlineRequiredResources.every(item => item.ok && item.status === 200)'),
   'The full offline restart must prove the dialogue modules, generated manifest and both soundtrack files are served successfully.');
-assert.ok(smoke.includes("manifest.wildlifeCache={status:'deferred-after-30s-and-browser-idle'};") &&
+assert.ok(smoke.includes("manifest.wildlifeCache={status:'scheduled-within-2s-after-entry'};") &&
   faunaCapture.includes("caches.open('el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root')"),
   'The startup smoke must defer wildlife cache creation until stable gameplay, and the post-entry visual gate must inspect the new repaired cache.');
 assert.ok(smoke.includes("coldTabRestart: true") &&
@@ -321,14 +321,14 @@ assert.ok(game.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-
   game.includes("requestAnimationFrame(()=>requestAnimationFrame(dispatchOptionalFaunaSchedule))") &&
   game.includes("if(optionalFaunaStarted)return;") &&
   game.includes("loading-after-entry") &&
-  game.includes("elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)") &&
+  game.includes("elapsedSinceEntry<1500") &&
   !game.slice(game.indexOf("const scheduleOptionalFauna=()=>{"),game.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52") &&
   !game.slice(game.indexOf("const scheduleOptionalFauna=()=>{"),game.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved") &&
   game.includes("window.requestIdleCallback") &&
   game.includes("const loaded=await loadWildlifeModels();") &&
   game.includes("if(!loaded||ambientFauna.length===0)throw new Error('El cargador terminó sin un animal GLB visible.');") &&
   game.includes("try{await loadRiggedCoastalGulls();}") &&
-  game.indexOf("try{await loadRiggedCoastalGulls();")<game.indexOf("const loaded=await loadWildlifeModels();"),
+  game.indexOf("const loaded=await loadWildlifeModels();")<game.indexOf("await loadRiggedCoastalGulls();"),
   'Optional wildlife and gull GLBs must be scheduled after worldReady, loaded sequentially, and never awaited by the campaign-startup gate.');
 assert.match(smoke, /automatedVisualAcceptance: false/,
   'Visible NPC dialogue acceptance must remain with the player.'); 
