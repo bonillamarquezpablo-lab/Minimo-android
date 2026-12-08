@@ -199,9 +199,10 @@ assert.ok(builder.includes("const initialHabitableAudit=auditHabitableStructures
 assert.ok(builder.includes("recordStartupTask('Auditoría inicial de asentamientos'"), 'The startup report must record the initial structure-integrity pass.');
 assert.ok(builder.includes('if(!source.puffs)createAmbientSmokePuffs(source,si);'), 'The ambient update may only create a late smoke pool as a fallback; prewarmed emitters must reuse it.');
 const optionalFaunaStart=html.indexOf('const startOptionalFauna=async()=>{');
+const npcImportPosition=html.indexOf('await startNpcHumanModels();',optionalFaunaStart);
 const gullImportPosition=html.indexOf('await loadRiggedCoastalGulls();',optionalFaunaStart);
 const terrestrialImportPosition=html.indexOf('await loadWildlifeModels();',optionalFaunaStart);
-assert.ok(optionalFaunaStart>=0&&gullImportPosition>optionalFaunaStart&&terrestrialImportPosition>gullImportPosition,
+assert.ok(optionalFaunaStart>=0&&npcImportPosition>optionalFaunaStart&&gullImportPosition>npcImportPosition&&terrestrialImportPosition>gullImportPosition,
   'The post-entry wildlife loader must prioritize the five-gull flock before slow terrestrial imports so startup fauna acceptance is not starved.');
 assert.ok(validator.includes('mobilePeakMemorySensitive:isMobilePeakMemorySensitive'), 'Packaged session reports must expose the memory scheduling policy.');
 assert.ok(validator.includes('wildlifeCompressedBytesReleased:startupWildlifeCompressedBytes'), 'Packaged reports must retain measured wildlife source-byte totals after releasing blobs.');
