@@ -174,7 +174,7 @@ assert.ok(html.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-
   html.includes("elapsedSinceEntry<1800") &&
   !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved") &&
   !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52") &&
-  html.includes('window.requestIdleCallback') && html.includes('window.requestIdleCallback(dispatchStart,{timeout:1200})'),
+  html.includes('window.requestIdleCallback') && html.includes('window.requestIdleCallback(dispatchStart,{timeout:900})'),
   'Wildlife remains available in sequence and starts after bounded entry/NPC/spatial grace in a browser idle window.');
 assert.ok(sw.includes('const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root";'));
 assert.ok(sw.includes('WILDLIFE_MODEL_CACHE].includes(key)'),
