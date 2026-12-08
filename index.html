@@ -6611,7 +6611,9 @@ void main(void){
    if(!gameStarted||document.hidden){scheduleNearbyNpcVisualUpgrades(2200);return;}
    if(nearbyNpcVisualUpgradeBusy)return;
    const faunaState=window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'queued-after-entry';
-   if(['queued-after-entry','loading-after-entry'].includes(faunaState)){scheduleNearbyNpcVisualUpgrades(1800);return;}
+   // Upgrade the two nearest visible NPCs first; pause only while the serialized
+   // fauna GLB batch is actively importing, never while it is merely queued.
+   if(faunaState==='loading-after-entry'){scheduleNearbyNpcVisualUpgrades(900);return;}
    const focus=onShip?ship.position:player.root.position,candidates=[];
    const collect=(parts,role,container)=>{
     if(!container||typeof container.instantiateModelsToScene!=='function')return;
@@ -6673,7 +6675,7 @@ void main(void){
     }finally{
      candidate.parts.__norseVisualUpgradePending=false;nearbyNpcVisualUpgradeBusy=false;
      nearbyNpcVisualUpgradeStats.updatedAt=new Date().toISOString();
-     scheduleNearbyNpcVisualUpgrades(2600);
+     scheduleNearbyNpcVisualUpgrades(1100);
     }
    };
    nearbyNpcVisualUpgradeStats.state='queued-idle';
@@ -6685,9 +6687,9 @@ void main(void){
     run(deadline||{didTimeout:true,timeRemaining:()=>0});
    };
    if(typeof window.requestIdleCallback==='function'){
-    window.requestIdleCallback(dispatchRun,{timeout:8000});
-    idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000);
-   }else setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),900);
+    window.requestIdleCallback(dispatchRun,{timeout:1200});
+    idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),1600);
+   }else setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),300);
   },Math.max(0,delayMs));
   nearbyNpcVisualUpgradeStarted=true;
   nearbyNpcVisualUpgradeStats.state='scheduled';
@@ -14116,18 +14118,53 @@ function update(dt){
  if(!coastalReferenceMode){
   const startOptionalFauna=async()=>{
    const faunaStartedAt=performance.now(),failures=[];
-   window.__ELSN_WILDLIFE_STARTUP_TRACE__=Object.assign({},window.__ELSN_WILDLIFE_STARTUP_TRACE__||{},{
-    state:'loading-after-entry',startedAt:new Date().toISOString(),build:document.querySelector('meta[name="el-sin-nombre-build"]')?.content||null
-   });
+   const optionalNpcState=window.__ELSN_OPTIONAL_NPC_MODELS__||null;
+   const npcLoadStarted=performance.now();
+   if(optionalNpcState&&optionalNpcState.state==='queued-after-entry'){
+    optionalNpcState.state='loading-after-entry';
+    optionalNpcState.queueOwner='post-entry-fauna';
+    optionalNpcState.startedAt=new Date().toISOString();
+    if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='loading-after-entry';
+   }
+   window.__ELSN_WILDLIFE_STARTUP_TRACE__=Object.assign({},window.__ELSN_WILDLIFE_STARTUP_TRACE__||{},{state:'loading-after-entry',startedAt:new Date().toISOString(),build:document.querySelector('meta[name="el-sin-nombre-build"]')?.content||null});
    if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.fauna='loading-after-entry';
-   // Prioritize the five coastal gulls: the startup acceptance gate checks them first,
-   // and terrestrial GLBs can take tens of seconds to import on software-rendered CI.
-   // Keep the import order deterministic; do not let a slow deer import starve the flock.
+
+   // One memory-bounded importer queue: nearby human GLBs first, then the five gulls,
+   // then terrestrial wildlife. Never overlap Babylon GLB decode/instantiation.
+   if(optionalNpcState&&optionalNpcState.state==='loading-after-entry'){
+    try{
+     await yieldStartupFrame();
+     await startNpcHumanModels();
+     const roster=window.__elSinNombreStartupNpcRoster||{};
+     roster.deferred=false;roster.state='ready-after-entry';
+     optionalNpcState.state='ready-after-entry';
+     optionalNpcState.finishedAt=new Date().toISOString();
+     if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='ready-after-entry';
+     recordStartupTask('Mejora GLB inicial de NPC cercanos',npcLoadStarted,performance.now(),'ready-after-entry',roster);
+     if(typeof scheduleNearbyNpcVisualUpgrades==='function')scheduleNearbyNpcVisualUpgrades(1100);
+    }catch(error){
+     const message=String(error&&error.message||error);
+     const roster=window.__elSinNombreStartupNpcRoster||{};
+     roster.ready=false;roster.deferred=true;roster.state='optional-failed';roster.error=message;
+     optionalNpcState.state='optional-failed';optionalNpcState.error=message;optionalNpcState.finishedAt=new Date().toISOString();
+     if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='optional-failed';
+     recordStartupTask('Mejora GLB inicial de NPC cercanos',npcLoadStarted,performance.now(),'optional-failed',{message});
+     failures.push({name:'NPC humanoides',message});
+     console.warn('Los NPC conservan sus cuerpos provisionales; falló la importación GLB prioritaria:',error);
+    }
+   }
+
+   // Keep the five-gull visual acceptance ahead of the slower quadruped assets.
+   // The entire sequence remains serial: nearby NPCs -> gulls -> terrestrial wildlife.
+   await yieldStartupFrame();
    if(!isPerformanceMode){
-    try{await loadRiggedCoastalGulls();}catch(error){failures.push({name:'Gaviotas 3D',message:String(error&&error.message||error)});}
+    try{await loadRiggedCoastalGulls();}
+    catch(error){failures.push({name:'Gaviotas 3D',message:String(error&&error.message||error)});}
    }else{
     window.__ELSN_GULL_STARTUP_TRACE__={stage:'not-requested-performance-profile',updatedAt:performance.now(),history:[]};
    }
+
+   await yieldStartupFrame();
    try{
     const spawnTrace=prepareWildlifeSpawnSpecsNearPlayer();
     console.info('Ubicación inicial de fauna verificada',spawnTrace);
@@ -14143,7 +14180,7 @@ function update(dt){
     window.__ELSN_WILDLIFE_STARTUP_TRACE__.failures=failures.slice(0,4);
    }
    if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.fauna=state;
-   recordStartupTask('Fauna ambiental diferida',faunaStartedAt,performance.now(),state,{loaded:ambientFauna.length,gulls:ambientBirds.filter(b=>b.real).length,failures});
+   recordStartupTask('Fauna ambiental diferida',faunaStartedAt,performance.now(),state,{loaded:ambientFauna.length,requested:wildlifeSpawnSpecs.length,gulls:ambientBirds.filter(b=>b.real).length,npcState:optionalNpcState&&optionalNpcState.state||'not-required',failures});
    if(failures.length)console.warn('La fauna ambiental diferida terminó con recursos de reserva:',failures);
   };
   let optionalFaunaStarted=false;
@@ -14151,17 +14188,14 @@ function update(dt){
    if(optionalFaunaStarted)return;
    if(document.hidden||!gameStarted){setTimeout(scheduleOptionalFauna,1500);return;}
    const elapsedSinceEntry=performance.now()-Number(startupTimeline.gameStartedAt||performance.now());
-   const spatialState=window.__ELSN_SPATIAL_INDEX_BACKGROUND__&&window.__ELSN_SPATIAL_INDEX_BACKGROUND__.state||'unavailable';
-   const spatialResolved=['ready','failed','already-ready','unavailable'].includes(spatialState);
-   // La fauna tiene prioridad en la cola posterior a la entrada. El scheduler de NPC
-   // espera a que este bloque termine; así nunca compiten dos importadores GLB pesados.
-   // Conservamos una gracia inicial y un límite para la dependencia del índice espacial.
-   if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){
-    setTimeout(scheduleOptionalFauna,1400);return;
+   // The optional import queue owns all post-entry GLBs. It starts after a short
+   // first-paint grace; fauna never waits for NPC visual-upgrade polling or the octree.
+   if(elapsedSinceEntry<1800){
+    setTimeout(scheduleOptionalFauna,350);return;
    }
    const start=()=>{
     if(optionalFaunaStarted)return;
-    if(document.hidden||!gameStarted){setTimeout(scheduleOptionalFauna,1500);return;}
+    if(document.hidden||!gameStarted){setTimeout(scheduleOptionalFauna,700);return;}
     optionalFaunaStarted=true;
     startOptionalFauna();
    };
@@ -14173,10 +14207,10 @@ function update(dt){
     start();
    };
    if(typeof window.requestIdleCallback==='function'){
-    window.requestIdleCallback(dispatchStart,{timeout:5000});
+    window.requestIdleCallback(dispatchStart,{timeout:900});
     // Do not let an advertised-but-starved idle API strand wildlife forever.
-    idleFallbackTimer=setTimeout(dispatchStart,6000);
-   }else setTimeout(dispatchStart,1200);
+    idleFallbackTimer=setTimeout(dispatchStart,1300);
+   }else setTimeout(dispatchStart,250);
   };
   let optionalFaunaScheduleDispatched=false,optionalFaunaScheduleFallback=0;
   const dispatchOptionalFaunaSchedule=()=>{
