@@ -110,12 +110,14 @@
   function deviceKey(report) {
     const d = report && report.device || {};
     const screen = d.screen || {};
+    const value = input => input && typeof input === "object" && "value" in input ? finite(input.value) : finite(input);
     return [
       text(report && report.gameBuild, 40),
       text(d.userAgent, 180),
       text(d.gpuRenderer || d.renderer || "", 140),
-      finite(d.devicePixelRatio),
-      finite(d.hardwareConcurrency),
+      value(d.devicePixelRatio),
+      value(d.hardwareConcurrency ?? d.reportedLogicalProcessors),
+      value(d.deviceMemoryGB ?? d.reportedDeviceMemoryGB),
       finite(screen.width), finite(screen.height)
     ].join("|");
   }
@@ -220,6 +222,50 @@
         message: "Hay tirones pero no hay tiempos GPU válidos; no se puede atribuir el fallo a la GPU.",
         required: ["Timer query compatible o medición alternativa validada", "Renderer físico identificado", "La ausencia permanece como null, nunca como 0 ms"]
       });
+    }
+
+
+    const recordedErrors = Array.isArray(report && report.runtimeErrors) && report.runtimeErrors.length
+      ? report.runtimeErrors
+      : (diagnosis.runtimeErrors && Array.isArray(diagnosis.runtimeErrors.recent) ? diagnosis.runtimeErrors.recent : []);
+    if(recordedErrors.length){
+      const assetErrors=recordedErrors.filter(item=>
+        /resource-load|asset|gltf|glb|texture|material/i.test(String(item && (item.kind||"")+" "+(item.resourcePath||"")+" "+(item.message||""))));
+      const codeErrors=recordedErrors.filter(item=>!assetErrors.includes(item));
+      if(assetErrors.length)incidents.push(issue(
+        "asset-load-errors","materials-lighting","Fallos al cargar modelos o recursos visuales",
+        "El informe registra "+assetErrors.length+" errores de recursos. Deben separarse los fallos de descarga, decodificación, importación y activación del recurso.",
+        assetErrors.length>=3?"critical":"warning",assetErrors.length>=3?.88:.70,
+        {count:assetErrors.length,kinds:Array.from(new Set(assetErrors.map(item=>text(item.kind,60))))},
+        assetErrors.slice(-6).reverse().map(item=>({capturedAt:item.capturedAt||null,kind:item.kind||null,
+          message:text(item.message,240),resourcePath:text(item.resourcePath,260),line:finite(item.line),column:finite(item.column)})),
+        "Comprobar el recurso exacto, su respuesta HTTP, importador GLB/textura, readiness del material y visibilidad desde la cámara real.",
+        ["El recurso se descarga e importa sin errores", "El actor/material queda visible y listo en la escena", "Captura visual y prueba de carga repetible"]
+      ));
+      if(codeErrors.length)incidents.push(issue(
+        "runtime-errors","performance","Errores de ejecución durante la partida",
+        "Se registraron "+codeErrors.length+" excepciones o errores de runtime. Los errores deben agruparse por stack y momento para relacionarlos con el fotograma afectado.",
+        codeErrors.length>=3?"critical":"warning",codeErrors.length>=5?.86:.68,
+        {count:codeErrors.length},
+        codeErrors.slice(-6).reverse().map(item=>({capturedAt:item.capturedAt||null,kind:item.kind||null,
+          message:text(item.message,240),source:text(item.source,200),line:finite(item.line),column:finite(item.column)})),
+        "Agrupar por mensaje, archivo, línea y build; reproducir el mismo recorrido y asociar cada excepción con sus lecturas FPS y fases CPU.",
+        ["Stack y origen exactos identificados", "Prueba de regresión que falla antes y pasa después", "Sin errores de consola repetidos"]
+      ));
+    }
+    const animationFrames = report && report.summary && report.summary.longAnimationFrameDiagnostics || {};
+    if(animationFrames.supported===true && finite(animationFrames.count)>0 && finite(animationFrames.maximumDurationMs)>=50){
+      incidents.push(issue(
+        "long-animation-frame","performance","Se detectaron fotogramas largos del hilo principal",
+        "El navegador registró "+finite(animationFrames.count)+" Long Animation Frames; el máximo fue "+finite(animationFrames.maximumDurationMs)+" ms. Esto revela trabajo síncrono que puede bloquear la interacción.",
+        finite(animationFrames.maximumDurationMs)>=250?"critical":"warning",
+        finite(animationFrames.count)>=3?.82:.66,
+        {count:finite(animationFrames.count),maximumDurationMs:finite(animationFrames.maximumDurationMs),
+          totalBlockingDurationMs:finite(animationFrames.totalBlockingDurationMs)},
+        Array.isArray(animationFrames.scripts)?animationFrames.scripts.slice(0,5):[],
+        "Revisar el script atribuido y la tarea ejecutada durante el bloqueo; dividir trabajo o diferirlo sin degradar los recursos visibles.",
+        ["Atribución al script o función responsable", "Ningún bloqueo repetido ≥50 ms en la ruta corregida", "Misma ruta y dispositivo antes/después"]
+      ));
     }
 
     const recordedLongTasks = Array.isArray(report && report.longTasks) ? report.longTasks : [];
@@ -491,7 +537,9 @@
         confidenceCoveragePercent: Number((coverage * 100).toFixed(1)),
         missingGpuSamples: gpuValues.length === 0,
         physicalRenderer: renderer,
-        softwareRenderer
+        softwareRenderer,
+        physicalDeviceUserDeclared: !!(report && report.device && report.device.physicalDeviceUserDeclared === true),
+        physicalDeviceVerified: false
       },
       summary: {
         incidentCount: incidents.length,
