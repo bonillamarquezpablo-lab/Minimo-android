@@ -127,6 +127,7 @@
             <h3>Lo que han descubierto nuestros especialistas</h3>
             <p>Revisan la partida, reúnen pruebas y recuerdan los resultados para comparar futuras sesiones. No cambian el mundo ni reducen la calidad gráfica por su cuenta.</p>
             <div id="wbSpecialistSummary" class="wb-specialist-summary">Preparando análisis…</div>
+            <div id="wbIncidentQueue" class="wb-incident-queue"><p>Esperando el análisis estructurado de incidencias…</p></div>
             <div id="wbSpecialistCards" class="wb-specialist-grid"><p>Esperando los datos de la partida.</p></div>
           </section>
           <section class="wb-report-card wb-patrol-report" id="wbPatrolReport">
@@ -754,6 +755,38 @@
       source === "npc" ? "Observación del especialista" : "Registro";
   }
 
+
+  function renderDiagnosticIncidentQueue(triage) {
+    const host=$("wbIncidentQueue");
+    if(!host)return;
+    if(!triage){
+      host.innerHTML='<p class="wb-incident-muted">No hay clasificación de incidencias disponible. El informe técnico original se conserva.</p>';
+      return;
+    }
+    const quality=triage.evidenceQuality||{},summary=triage.summary||{};
+    const incidents=Array.isArray(triage.topIncidents)?triage.topIncidents.slice(0,3):[];
+    const gaps=Array.isArray(triage.evidenceGaps)?triage.evidenceGaps.slice(0,3):[];
+    const tasks=Array.isArray(triage.tasks)?triage.tasks.slice(0,6):[];
+    const incidentHtml=incidents.map(item=>
+      '<article class="wb-incident-item wb-incident-'+esc(item.priority||'P3')+'">'+
+      '<div class="wb-incident-item-head"><span>'+esc(item.priority||'P3')+' · '+esc(item.owner||'Sin propietario')+'</span><strong>'+esc(item.title||item.code||'Incidencia')+'</strong></div>'+
+      '<p>'+esc(item.summary||'')+'</p>'+
+      '<small>Confianza orientativa '+esc(fmt((finite(item.confidence)||0)*100,0))+'% · '+esc((item.observations||[]).length)+' lecturas destacadas</small></article>'
+    ).join("");
+    const gapsHtml=gaps.map(gap=>'<li><strong>'+esc(gap.owner||'Especialista')+':</strong> '+esc(gap.message||gap.code||'Falta evidencia')+'</li>').join("");
+    const tasksHtml=tasks.map(task=>
+      '<article class="wb-incident-task"><div><strong>'+esc(task.priority||'P3')+' · '+esc(task.owner||'Especialista')+'</strong><span>'+esc(task.status||'proposed')+'</span></div>'+
+      '<p>'+esc(task.goal||'Investigar incidencia')+'</p>'+
+      '<small>Criterio de cierre: '+esc((task.acceptanceCriteria||[]).slice(0,2).join(' · ')||'Prueba reproducible y mediciones antes/después')+'</small></article>'
+    ).join("");
+    host.innerHTML=
+      '<div class="wb-incident-queue-head"><div><strong>'+(summary.incidentCount||0)+' incidencias</strong><span>'+(summary.evidenceGaps||0)+' huecos de evidencia · '+(summary.proposedTasks||0)+' tareas propuestas</span></div>'+
+      '<small>'+esc(quality.sampleCount||0)+' lecturas · '+esc(fmt(quality.coveragePercent,0))+'% con ventana válida</small></div>'+
+      (incidentHtml?'<div class="wb-incident-top">'+incidentHtml+'</div>':'<p class="wb-incident-muted">No hay una incidencia cuantificada en esta captura. Comprueba los huecos de evidencia antes de declarar el sistema correcto.</p>')+
+      (gapsHtml?'<details class="wb-incident-gaps"><summary>Qué falta medir ('+gaps.length+')</summary><ul>'+gapsHtml+'</ul></details>':'')+
+      (tasksHtml?'<details class="wb-incident-tasks"><summary>Trabajo asignado ('+tasks.length+' primeros)</summary><div>'+tasksHtml+'</div></details>':'');
+  }
+
   function renderSpecialistIntelligence(intelligence) {
     const summaryHost = $("wbSpecialistSummary");
     const cardsHost = $("wbSpecialistCards");
@@ -764,6 +797,7 @@
       return;
     }
     const summary = intelligence.summary || {};
+    renderDiagnosticIncidentQueue(intelligence.diagnosticTriage || null);
     const review = finite(summary.needReview) ?? 0;
     const observations = finite(summary.recordedSpecialistObservations) ?? 0;
     summaryHost.innerHTML =
@@ -836,6 +870,80 @@
             }
           });
         } catch (_) {}
+      }
+
+      const triageTasks = intelligence.diagnosticTriage && Array.isArray(intelligence.diagnosticTriage.tasks)
+        ? intelligence.diagnosticTriage.tasks.slice(0,6) : [];
+      if (triageTasks.length && api && typeof api.submitTask === "function" && typeof api.listAgents === "function") {
+        const agents = api.listAgents();
+        const knownIds = new Set(memory.map(event => event && event.id).filter(Boolean));
+        for (const task of triageTasks) {
+          const markerId = "diagnostic-task:" + String(report.sessionId).slice(0,100) + ":" + String(task.issueCode || task.id).slice(0,100);
+          if (knownIds.has(markerId)) continue;
+          const agent = agents.find(item => item.roleId === task.ownerRole);
+          if (!agent) continue;
+          try {
+            const detail = [
+              task.detail || task.goal,
+              "Build: " + (task.gameBuild || report.gameBuild || "desconocido"),
+              "Sesión: " + (task.sessionId || report.sessionId),
+              "Prioridad: " + (task.priority || "P2"),
+              "Evidencias: " + (task.evidenceRefs || []).join(", "),
+              "Criterios de aceptación: " + (task.acceptanceCriteria || []).join(" | "),
+              "Evidencia obligatoria: " + (task.requiredEvidence || []).join(" | "),
+              "No marcar como resuelto sin prueba, SHA y artefacto verificable."
+            ].join("\n");
+            const submitted = await api.submitTask(agent.id, {
+              action: "investigate",
+              goal: task.goal,
+              detail,
+              priority: task.priority,
+              issueCode: task.issueCode,
+              sessionId: task.sessionId || report.sessionId,
+              gameBuild: task.gameBuild || report.gameBuild,
+              evidenceRefs: task.evidenceRefs || [],
+              acceptanceCriteria: task.acceptanceCriteria || [],
+              requiredEvidence: task.requiredEvidence || [],
+              verificationRequired: true
+            });
+            await api.remember({
+              id: markerId,
+              source: "system",
+              npcId: agent.npcId,
+              roleId: agent.roleId,
+              domain: agent.domain,
+              kind: "task-proposal",
+              status: submitted.bridgeStatus === "connected" ? "submitted-to-agent" : "queued-local",
+              summary: task.goal,
+              evidence: {
+                sessionId: report.sessionId,
+                gameBuild: report.gameBuild || null,
+                issueCode: task.issueCode,
+                priority: task.priority,
+                queuedTaskId: submitted && submitted.task ? submitted.task.id : null,
+                bridgeStatus: submitted.bridgeStatus,
+                evidenceRefs: task.evidenceRefs || [],
+                acceptanceCriteria: task.acceptanceCriteria || [],
+                verificationRequired: true
+              }
+            });
+            knownIds.add(markerId);
+          } catch (error) {
+            try {
+              await api.remember({
+                id: markerId + ":dispatch-error",
+                source: "system",
+                npcId: agent.npcId,
+                roleId: agent.roleId,
+                domain: agent.domain,
+                kind: "diagnosis",
+                status: "dispatch-failed",
+                summary: "No se pudo encolar: " + task.goal,
+                evidence: { sessionId: report.sessionId, issueCode: task.issueCode, error: String(error && error.message || error).slice(0,240) }
+              });
+            } catch (_) {}
+          }
+        }
       }
     }
     return intelligence;
