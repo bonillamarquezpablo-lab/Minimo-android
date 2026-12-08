@@ -817,7 +817,7 @@
       '<span class="wb-specialist-count"><strong>'+esc(observations)+'</strong> observaciones asociadas</span>'+
       '<span class="wb-specialist-safety">Análisis y memoria activos · Reparaciones automáticas desactivadas</span>';
     cardsHost.innerHTML = intelligence.specialists.map(specialist => {
-      const status = String(specialist.status || "sin-datos-suficientes");
+      const status = String(specialist.triageStatus || specialist.status || "sin-datos-suficientes");
       const severity = status === "necesita-revision" || status === "confirmado" ? "warning" :
         status === "probable" ? "warning" : status === "sin-incidencia-observada" ? "good" : "neutral";
       const findingHtml = (Array.isArray(specialist.findings) ? specialist.findings : []).slice(0,8).map(finding => {
