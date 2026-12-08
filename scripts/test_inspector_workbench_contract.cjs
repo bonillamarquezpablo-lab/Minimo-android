@@ -55,7 +55,7 @@ assert.ok(js.includes("diagnosticTriage.tasks") && js.includes("acceptanceCriter
 assert.ok(js.includes("api.submitTask") && js.includes("verificationRequired: true") && js.includes("bridgeStatus"),"Completed reports must dispatch idempotent investigative tasks and disclose whether an external agent is connected.");
 console.log("Evidence-first triage queue and specialist task handoff: PASS");
 
-assert.ok(html.includes("unified-workbench.css?v=10") && html.includes("unified-workbench.js?v=20"),"The refreshed incident queue assets must not be hidden behind stale browser cache keys.");
+assert.ok(html.includes("unified-workbench.css?v=11") && html.includes("unified-workbench.js?v=20"),"The refreshed incident queue assets must not be hidden behind stale browser cache keys.");
 
 const incidentQueuePosition=js.indexOf('id="wbIncidentQueue"');
 const longReportPosition=js.indexOf('id="wbReportMore"');
@@ -70,5 +70,8 @@ assert.ok(js.includes("liveGameStart") && js.includes("liveCaptureIncident") && 
 assert.ok(js.includes("for (const group of groups)") && js.includes("wb-single-tool-group"),"Existing world, performance, character and test tools must remain accessible in one expandable tool area.");
 for(const marker of [".wb-single-dashboard",".wb-single-workflow",".wb-single-tools",".wb-single-archive",".wb-single-secondary-actions"])
   assert.ok(css.includes(marker),"The compact single-screen Inspector styling is missing: "+marker);
-assert.ok(html.includes("unified-workbench.css?v=10") && html.includes("unified-workbench.js?v=20"),"The simplified Inspector assets must use fresh cache keys.");
+assert.ok(html.includes("unified-workbench.css?v=11") && html.includes("unified-workbench.js?v=20"),"The simplified Inspector assets must use fresh cache keys.");
 console.log("Single-screen guided Inspector workflow, expandable existing tools and full report preservation: PASS");
+
+assert.ok(css.includes(".wb-single-frame .live-game-frame-wrap[hidden]{display:none!important}"),"The game frame must remain collapsed until the player starts a measurement.");
+assert.ok(css.includes(".topbar .guide-fab{display:none!important}"),"The old long guided tour must not crowd the new simple home screen.");
