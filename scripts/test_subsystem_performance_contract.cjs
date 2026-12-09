@@ -160,6 +160,7 @@ assert.ok(builder.includes("Math.min(deviceDpr,isTouchDevice?(highHeadroomQualit
 assert.ok(builder.includes("const mirrorSize=isTouchDevice?(isConstrainedMobile?384:640):1024") && builder.includes("nordicWaterMirror.refreshRate=isTouchDevice?12:8") && builder.includes("list.length<180"), 'The water reflection resolution, cadence and draw-list budget must not be reduced.');
 assert.ok(builder.includes("highHeadroomQualityMobile?10:4"), 'Flagship mobile shadow refresh cadence must retain its original setting.');
 assert.ok(atmosphere.includes("const poolSize = this.quality === 'low' ? 1 : 2") && atmosphere.includes("this._hearthMeshCache.set(hearth, included)"), 'Both mobile Quality hearth lights must remain active while their static mesh influence sets are cached.');
+assert.ok(atmosphere.includes('this._hearthMeshPendingJobs = []') && atmosphere.includes('_processHearthMeshCacheWork()') && atmosphere.includes('this._hearthMeshScanBudget = this.isTouchDevice ? 384 : 768') && atmosphere.includes('this._hearthMeshPendingJobs.push(job)') && atmosphere.includes('job.cursor + budget'), 'Fireplace influence meshes must be discovered in bounded per-frame slices, not by synchronous scans across the full scene.');
 assert.ok(atmosphere.includes("mobileHigh ? 24") && atmosphere.includes("mobileHigh ? 0.24"), 'Flagship mobile bloom quality must remain unchanged.');
 assert.ok(builder.includes("f.light&&typeof f.light.isEnabled==='function'&&!f.light.isEnabled()"),
   'Disabled legacy hearth lights must not be animated every frame.');
