@@ -907,7 +907,11 @@ def main() -> None:
         "startupGraceMs=2500,spatialWaitMs=4500,startupFallbackMs=6500",
         "elapsedSinceEntry<spatialWaitMs",
         "policy:'2.5s grace; prefer 48 FPS and p95 <=22ms; spatial index gets 4.5s maximum; 6.5s hard fallback'",
-        "npcRoster.deferred===true",
+        "preloadNearbyNpcVisualUpgradesBeforeEntry",
+        "window.__ELSN_PREENTRY_NPC_VISUALS__",
+        "nearbyFallbackCount",
+        "fauna:'loading-before-entry'",
+        "task.fauna='ready-before-entry'",
         "wildlifeCompressedBytesReleased:startupWildlifeCompressedBytes",
         "browserHeap:startupHeapMemory",
         "startupMemoryEstimate:window.__elSinNombreStartupMemoryEstimate||null",
@@ -1055,13 +1059,15 @@ def main() -> None:
     gate_start = index_html.find("const worldPreparationCoordinator=window.ELSNWorldStartupCoordinator;")
     gate_end = index_html.find("setLoadingProgress(98,'Comprobando que todo está listo…');", gate_start)
     gate_body = index_html[gate_start:gate_end] if gate_start >= 0 and gate_end > gate_start else ""
-    if not gate_body or "id:'initial-coast'" not in gate_body or "id:'initial-view'" not in gate_body or "fauna:{required:false" not in gate_body or "audioRequiredForEntry:false" not in gate_body:
-        fail("La barrera de entrada debe comprobar la costa y la primera vista, y marcar fauna/audio como opcionales.")
+    if not gate_body or "id:'initial-coast'" not in gate_body or "id:'initial-view'" not in gate_body or "fauna:{required:!coastalReferenceMode" not in gate_body or "npcVisuals:window.__ELSN_PREENTRY_NPC_VISUALS__" not in gate_body or "audioRequiredForEntry:false" not in gate_body:
+        fail("La barrera de entrada debe comprobar costa, NPC visibles, fauna y primera vista; solo el audio sigue siendo opcional.")
     # The injected gate block also contains post-entry schedulers. Only inspect the
     # pre-handoff prefix here; deferred fauna/octree tasks are allowed after worldReady.
     blocking_gate_body = gate_body.split("window.__ELSN_STARTUP_RESOURCE_GATE__=", 1)[0]
     if any(marker in blocking_gate_body for marker in ("await loadWildlifeModels()", "await loadRiggedCoastalGulls()", "await buildSpatialSelectionOctree()", "await startupAudioPreload", "await startupMusicPreload", "forceCompilationAsync")):
-        fail("Fauna, audio, octree y compilación global de materiales no pueden bloquear la entrada.")
+        fail("Los GLB deben terminar antes del coordinador de entrada; el octree y el audio conservan su política independiente.")
+    if "startupResourceSnapshot.fauna.complete!==true" not in gate_body or "startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0" not in gate_body:
+        fail("La entrada debe exigir fauna completa y cero NPC provisionales en el radio inicial.")
     fauna_schedule_start = index_html.find("const scheduleOptionalFauna=()=>{")
     fauna_schedule_end = index_html.find("let optionalFaunaScheduleDispatched", fauna_schedule_start)
     fauna_schedule_body = index_html[fauna_schedule_start:fauna_schedule_end] if fauna_schedule_start >= 0 and fauna_schedule_end > fauna_schedule_start else ""
