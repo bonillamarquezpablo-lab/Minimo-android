@@ -4450,17 +4450,14 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
 
     npc_parallel_wait_marker = "   await Promise.all([playerHumanLoadPromise,npcStartupPromise]);"
     npc_serial_wait_replacement = """   if(isMobilePeakMemorySensitive){
-    // The protagonist remains mandatory. Procedural NPC bodies already preserve AI, collision and animation.
-    // Defer the higher-cost human GLB visual upgrades until the live frame budget is stable.
+    // Import the protagonist first to bound peak memory, then complete the real NPC models before entry.
     await playerHumanLoadPromise;
-    const lowMemoryNpcBudget=!!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance);
-    const requiredWarriors=humanEnemyParts.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).slice(0,lowMemoryNpcBudget?1:3);
-    const requiredCivilians=humanCivilianParts.slice(0,lowMemoryNpcBudget?1:2);
-    const readyWarriors=requiredWarriors.filter(p=>p.realHuman&&p.realHuman.role==='knight').length;
-    const readyCivilians=requiredCivilians.filter(p=>p.realHuman&&p.realHuman.role==='civilian').length;
-    window.__elSinNombreStartupNpcRoster={requiredWarriors:requiredWarriors.length,readyWarriors,requiredCivilians:requiredCivilians.length,readyCivilians,lowMemoryNpcBudget,ready:false,deferred:true,state:'queued-after-entry'};
-    window.__ELSN_OPTIONAL_NPC_MODELS__={state:'queued-after-entry',requestedWarriors:requiredWarriors.length,requestedCivilians:requiredCivilians.length,queuedAt:new Date().toISOString(),deferredUntil:'fauna and spatial-index work complete; no FPS gate'};
-    if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='queued-after-entry';
+    npcStartupPromise=startNpcHumanModels();
+    await npcStartupPromise;
+    const roster=window.__elSinNombreStartupNpcRoster||null;
+    if(!roster||roster.ready!==true)throw new Error('El roster humano obligatorio no terminó de montarse antes de entrar: '+JSON.stringify(roster));
+    if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='ready-before-entry';
+    window.__ELSN_OPTIONAL_NPC_MODELS__={state:'ready-before-entry',requestedWarriors:roster.requiredWarriors||0,requestedCivilians:roster.requiredCivilians||0,finishedAt:new Date().toISOString(),deferred:false};
    }else await Promise.all([playerHumanLoadPromise,npcStartupPromise]);"""
     if html.count(npc_parallel_wait_marker) != 1:
         raise SystemExit("No se encontró la espera única del protagonista y el roster NPC.")
