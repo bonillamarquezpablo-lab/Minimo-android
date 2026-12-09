@@ -47,7 +47,7 @@ for (const marker of [
   'worldPreparationCoordinator.run([',
   "id:'initial-coast'",
   "id:'initial-view'",
-  "coastalLoadMode:'lazy-per-island'",
+  "coastalLoadMode:'preloaded-13-islands'",
   'audioRequiredForEntry:false',
   'meshSelectionStaticIndexedMeshCount:spatialSelectionStats.staticIndexedMeshCount',
   'meshSelectionStaticWorldMatrixFreezeMs:spatialSelectionStats.staticWorldMatrixFreezeMs',
