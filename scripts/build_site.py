@@ -3512,7 +3512,7 @@ function updateWildlife(dt){
     }
     throw new Error('La vista inicial no terminó de preparar mallas, texturas y shaders en 10 minutos: '+JSON.stringify(lastDiagnostic));
    };
-   const sceneReadyTasks=[scene.whenReadyAsync(true),waitForInitialViewReadiness()];"""
+   const sceneReadyTasks=[waitForInitialViewReadiness()];"""
     if html.count(initial_view_marker) != 1:
         raise SystemExit("No se encontró la única barrera de disponibilidad de escena para sustituirla por la comprobación de mundo completo.")
     html = html.replace(initial_view_marker, initial_view_replacement, 1)
