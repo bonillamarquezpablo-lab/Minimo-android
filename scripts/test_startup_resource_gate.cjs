@@ -159,8 +159,8 @@ const blockingStartupGateEnd=startupGate.indexOf("recordStartupTask('Barrera ini
 const blockingStartupGate=blockingStartupGateEnd>=0?startupGate.slice(0,blockingStartupGateEnd):'';
 assert.ok(!blockingStartupGate.includes("await loadWildlifeModels()")&&!blockingStartupGate.includes("await loadRiggedCoastalGulls()")&&
   !blockingStartupGate.includes("await buildSpatialSelectionOctree()")&&!blockingStartupGate.includes("await startupAudioPreload")&&
-  !blockingStartupGate.includes("await startupMusicPreload")&&!blockingStartupGate.includes("forceCompilationAsync"),
-  'The final gate must verify preloaded wildlife without importing it a second time; audio, full spatial selection and global shader compilation stay outside this gate.');
+  !blockingStartupGate.includes("await startupMusicPreload")&&startupGate.includes("scene.compileMaterialsAsync()")&&startupGate.includes("waitForWholeWorldReadiness")&&startupGate.includes("totalSceneMeshes:meshes.length")&&
+  'The final gate verifies preloaded wildlife and the whole-world readiness barrier performs one global shader/material warm-up before entry.');
 assert.ok(html.includes("window.__ELSN_OPTIONAL_NPC_MODELS__={state:'ready-before-entry'")&&
   html.includes("preloadNearbyNpcVisualUpgradesBeforeEntry")&&
   html.includes("if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')"),
