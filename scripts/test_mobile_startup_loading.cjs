@@ -83,7 +83,7 @@ assert.ok(index.includes('function getInitialNpcVisualBudget()')&&
   build.includes('npcStartupPromise=startNpcHumanModels();')&&build.includes('await npcStartupPromise;')&&
   build.includes('preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=120000)')&&
   build.includes('nearbyNpcPreEntryActive?150:2600')&&build.includes('distance>115')&&
-  build.includes("fauna:'loading-before-entry'")&&build.includes('await loadRiggedCoastalGulls();')&&
+  build.includes("fauna:'loading-before-entry'")&&build.includes('await loadRiggedCoastalGulls();')&&build.includes('gullsRequired:true')&&
   build.includes('await loadWildlifeModels();')&&build.includes("task.fauna='ready-before-entry'")&&
   build.includes('startupResourceSnapshot.fauna.complete!==true')&&build.includes('startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0'),
   'Mobile startup must complete protagonist, NPCs visible around the initial area, gulls and terrestrial wildlife before the selector is released.');
