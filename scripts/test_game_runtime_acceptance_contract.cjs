@@ -172,9 +172,9 @@ assert.ok(smoke.includes("'./scripts/npc-dialogue-core.js'") &&
   smoke.includes('manifest.offlineReload.requiredResources = offlineRequiredResources') &&
   smoke.includes('offlineRequiredResources.every(item => item.ok && item.status === 200)'),
   'The full offline restart must prove the dialogue modules, generated manifest and both soundtrack files are served successfully.');
-assert.ok(smoke.includes("manifest.wildlifeCache={status:'deferred-after-NPC-and-spatial-handoff'};") &&
+assert.ok(smoke.includes("manifest.wildlifeCache={status:'preloaded-before-entry'};") &&
   faunaCapture.includes("caches.open('el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root')"),
-  'The startup smoke must defer wildlife cache creation until stable gameplay, and the post-entry visual gate must inspect the new repaired cache.');
+  'The startup smoke must populate the repaired wildlife cache before campaign entry and verify it during offline acceptance.');
 assert.ok(smoke.includes("coldTabRestart: true") &&
   smoke.includes("mode: 'offline-cold-tab-restart'") &&
   smoke.includes("await page.close({ runBeforeUnload: false });") &&
@@ -303,10 +303,10 @@ assert.ok(gameplayCapture.includes('return api.captureCanvas();') &&
   'Gameplay visual evidence must use bounded preserved-frame Babylon readback and an independent CDP screenshot fallback without forcing a second full-scene render.');
 assert.ok(smoke.includes("'wildlife-world-capture.png'") &&
   smoke.includes("'warrior-game-camera-live.png'") &&
-  smoke.includes('npcVisualDiagnosticsAfterDeferred') &&
-  smoke.includes('deferredWarriors.every(actor=>actor.visualPresent===true)') &&
-  smoke.includes('deferredCivilians.every(actor=>actor.visualPresent===true)'),
-  'Required wildlife and human NPC visual evidence must be saved from the actual game camera after deferred GLB loading.');
+  smoke.includes('manifest.preEntryCompletion') &&
+  smoke.includes('preEntryCompletion.npcVisuals?.nearbyFallbackCount,0') &&
+  smoke.includes('preEntryCompletion.fauna?.complete,true'),
+  'Required wildlife and human NPC visual evidence must prove that all required GLBs were ready before entry.');
 assert.ok(game.includes("const lowMemoryNpcBudget=!!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance);"), 'The deferred NPC readiness callback must define its low-memory budget in the callback scope.');
 const warriorMountStart=game.indexOf("const instantiateWarrior=async(parts)=>{");
 const warriorMountEnd=game.indexOf("// Calidad precarga el GLB civil",warriorMountStart);
