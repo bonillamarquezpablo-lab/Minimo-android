@@ -129,34 +129,46 @@ const startupGateEnd=html.indexOf("setLoadingProgress(98,'Comprobando que todo e
 const startupGate=startupGateStart>=0&&startupGateEnd>startupGateStart?html.slice(startupGateStart,startupGateEnd):'';
 assert.ok(startupGate.includes("id:'initial-coast'")&&startupGate.includes("id:'initial-view'")&&
   startupGate.includes("coastalLoadMode:'lazy-per-island'")&&
-  startupGate.includes("fauna:{required:false")&&startupGate.includes("audioRequiredForEntry:false"),
-  'The startup gate must verify the initial playable view and defer optional fauna, audio and island coasts.');
+  startupGate.includes("fauna:{required:!coastalReferenceMode")&&
+  startupGate.includes("npcVisuals:window.__ELSN_PREENTRY_NPC_VISUALS__||null")&&
+  startupGate.includes("startupResourceSnapshot.fauna.complete!==true")&&
+  startupGate.includes("startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0")&&
+  startupGate.includes("audioRequiredForEntry:false"),
+  'The startup gate must verify that the initial coast, playable view, nearby NPC visuals, all three land animals and five gulls are ready before entry; only audio and distant islands remain optional.');
 assert.ok(startupGate.includes("const missing=['seabed','beach','foam']")&&
   startupGate.includes("essentialCoastReady:true"),
   'The playable first island must retain its seabed, beach and foam even when reflection shader warm-up is deferred.');
 assert.ok(html.includes("status:'queued-after-entry'")&&
   html.includes("heavyTasksFinished")&&html.includes("window.requestIdleCallback(run,{timeout:12000})")&&
   html.includes("await yieldMemorySlice()")&&!html.includes("const startupMemoryTextures=new Set()"),
-  'The full-scene texture/geometry memory estimate must run in idle slices after fauna and spatial work, not during startup.');
-// Stop at the completed handoff record: deferred post-entry schedulers are
-// intentionally present later in this injected block and must not be mistaken
-// for work awaited before the first playable view.
+  'The full-scene texture/geometry memory estimate must run in idle slices after mandatory entry resources and spatial work, not during startup.');
+// The campaign screen is released only after the visible NPCs, gulls and three land animals
+// have finished loading behind the loading screen.
+assert.ok(html.includes("preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=120000)")&&
+  html.includes("window.__ELSN_PREENTRY_NPC_VISUALS__")&&
+  html.includes("nearbyFallbackCount===0")&&
+  html.includes("fauna:'loading-before-entry'")&&
+  html.includes("await loadRiggedCoastalGulls();")&&
+  html.includes("await loadWildlifeModels();")&&
+  html.includes("if(realGulls!==5)")&&
+  html.includes("requestedWildlife!==3")&&
+  html.includes("task.npc='ready-before-entry';task.fauna='ready-before-entry'"),
+  'The loading screen must wait until nearby NPCs have real models, all five gulls are mounted and all three land animals are ready.');
+// The final gate checks completed resources; it does not run a second blocking import pass.
 const blockingStartupGateEnd=startupGate.indexOf("recordStartupTask('Barrera inicial de recursos'");
 const blockingStartupGate=blockingStartupGateEnd>=0?startupGate.slice(0,blockingStartupGateEnd):'';
 assert.ok(!blockingStartupGate.includes("await loadWildlifeModels()")&&!blockingStartupGate.includes("await loadRiggedCoastalGulls()")&&
   !blockingStartupGate.includes("await buildSpatialSelectionOctree()")&&!blockingStartupGate.includes("await startupAudioPreload")&&
   !blockingStartupGate.includes("await startupMusicPreload")&&!blockingStartupGate.includes("forceCompilationAsync"),
-  'Optional fauna/audio, full spatial selection and global shader compilation must not block the first handoff.');
-assert.ok(html.includes("const npcModels=window.__ELSN_OPTIONAL_NPC_MODELS__||null;") &&
-  html.includes("if(elapsedSinceEntry<1800||!npcResolved||(!spatialResolved&&elapsedSinceEntry<9000)){") &&
-  html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved") &&
-  !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52") &&
-  html.includes("window.requestIdleCallback")&&html.includes("optionalFaunaStarted"),
-  'Fauna must begin after the initial NPC upgrade and spatial handoff, with a short idle timeout and no FPS threshold.');
+  'The final gate must verify preloaded wildlife without importing it a second time; audio, full spatial selection and global shader compilation stay outside this gate.');
+assert.ok(html.includes("window.__ELSN_OPTIONAL_NPC_MODELS__={state:'ready-before-entry'")&&
+  html.includes("preloadNearbyNpcVisualUpgradesBeforeEntry")&&
+  html.includes("if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')"),
+  'NPC models must be marked ready before entry; the old post-entry wildlife route may only act as a recovery when preloading did not complete.');
 assert.ok(html.includes("await loadWildlifeModels();")&&html.includes("await loadRiggedCoastalGulls();"),
-  'The complete fauna and gull importers must remain available after the player enters.');
+  'The wildlife and gull importers must remain available to the mandatory pre-entry loader.');
 assert.ok(html.includes("const animalCount=idx===0?3:0;"),
-  'The runtime must spawn the same three terrestrial animal instances in both profiles.');
+  'The runtime must spawn the same three terrestrial animal instances in both graphics profiles.');
 assert.ok(html.includes('waitForPlayableAudio') &&
   html.includes('MenuMusic.preload()') && html.includes('GameplayMusic.preload()'),
   'Both native HTMLAudio soundtracks must remain scheduled for asynchronous preload.');
@@ -167,19 +179,9 @@ assert.ok(html.includes('publishStartupAudioReadiness') &&
   !startupGate.includes("startupResourceFailures.push('efectos de sonido')") &&
   !startupGate.includes("startupResourceFailures.push('bandas sonoras')") &&
   html.includes('startupTimeline:getStartupTimelineSnapshot()'),
-  'Audio readiness must be observable and streamed in the background without blocking the first playable view.');
+  'Audio readiness must be observable and streamed in the background without blocking the initial playable view.');
 assert.ok(html.includes('decodedToAudioBuffer:false'),
   'Menu and gameplay music must remain streamed, not decoded into WebAudio AudioBuffers.');
-assert.ok(html.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';") &&
-  html.includes('const startOptionalFauna=async()=>{') &&
-  html.includes('await loadWildlifeModels();') &&
-  html.includes('await loadRiggedCoastalGulls();') &&
-  html.includes("npcResolved=!npcModels||['ready-after-entry','optional-failed'].includes(npcState);") &&
-  html.includes("elapsedSinceEntry<1800||!npcResolved||(!spatialResolved&&elapsedSinceEntry<9000)") &&
-  html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved") &&
-  !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52") &&
-  html.includes('window.requestIdleCallback'),
-  'Wildlife and gulls remain available in sequence, starting after the initial NPC upgrade and bounded spatial-index handoff, with no FPS gate.');
 assert.ok(sw.includes('const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root";'));
 assert.ok(sw.includes('WILDLIFE_MODEL_CACHE].includes(key)'),
   'Service Worker activation must preserve the persistent wildlife model cache.');
