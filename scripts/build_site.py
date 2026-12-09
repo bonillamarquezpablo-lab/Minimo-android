@@ -2636,16 +2636,12 @@ function setLoadingProgress(value,label){
         raise SystemExit("No se encontró el intercambio único de lotes de hierba transmitidos.")
     html = html.replace(stream_grass_batch_marker,stream_grass_batch_replacement,1)
 
-    grass_recenter_marker = """  const sameIsland=currentIsland===grassStreamActiveIslandIndex,allGrassPreloaded=window.__ELSN_GRASS_ALL_ISLANDS_PRELOADED__===true;
-  if(allGrassPreloaded){
-   // The full archipelago cover is already resident. Travel only changes visibility;
-   // never rebuild, upload or discard a grass island after the campaign is released.
-   if(!sameIsland){grassStreamActiveIslandIndex=currentIsland;grassStreamCenterX=focus.x;grassStreamCenterZ=focus.z;}
-  }else if(!sameIsland&&!grassStreamPromise){
+    grass_recenter_marker = """  const sameIsland=currentIsland===grassStreamActiveIslandIndex;
+  if(!sameIsland&&!grassStreamPromise){
    grassStreamPromise=streamActiveIslandGrass(currentIsland,focus.x,focus.z).catch(error=>{console.error('No se pudo cargar la hierba cercana de la isla activa:',error);}).finally(()=>{grassStreamPromise=null;});
   }
   let visible=0;
-  const visibleGrassIslandIndex=allGrassPreloaded?currentIsland:(grassStreamPromise?grassStreamActiveIslandIndex:currentIsland);"""
+  const visibleGrassIslandIndex=grassStreamPromise?grassStreamActiveIslandIndex:currentIsland;"""
     grass_recenter_replacement = """  const centerDistance=Math.hypot(focus.x-grassStreamCenterX,focus.z-grassStreamCenterZ);
   const sameIsland=currentIsland===grassStreamActiveIslandIndex;
   const needsGrassStream=!sameIsland||(sameIsland&&currentIsland>=0&&centerDistance>=GRASS_STREAM_RECENTER_DISTANCE);
@@ -3365,8 +3361,8 @@ function updateWildlife(dt){
     startup_gate_barrier_code = startup_gate_code.split("window.__ELSN_STARTUP_RESOURCE_GATE__=", 1)[0]
     if "audioRequiredForEntry:false" not in startup_gate_code or "await buildSpatialSelectionOctree()" not in startup_gate_barrier_code or "scene.allMeshesReady" not in startup_gate_code or "coastalReadyForAllIslands" not in startup_gate_code or "grassAllIslandsPreloaded" not in startup_gate_code or "startupResourceSnapshot.fauna.complete!==true" not in startup_gate_code or "startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0" not in startup_gate_code:
         raise SystemExit("La barrera inicial debe exigir personajes, fauna, las 13 costas, hierba, shaders y el índice espacial antes de entrar.")
-    if "await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);" not in html or "GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;" not in html or "qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)" not in html:
-        raise SystemExit("La hierba debe iniciar alrededor del jugador y poder transmitirse a las 13 islas con recentrado acotado.")
+    if "await createRealGrass();" not in html or "__ELSN_GRASS_ALL_ISLANDS_PRELOADED__" not in html or "allGrassPreloaded?currentIsland" not in html or "qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)" not in html:
+        raise SystemExit("La hierba completa de las 13 islas debe quedar residente antes de entrar y el viaje solo debe cambiar su visibilidad.")
     if html.count(startup_gate_marker) != 1:
         raise SystemExit("No se encontró el punto único para la barrera final de recursos.")
     html = html.replace(startup_gate_marker, startup_gate_code+startup_gate_marker, 1)
