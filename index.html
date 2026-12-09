@@ -6604,7 +6604,6 @@ void main(void){
     shaderMaterialsCompiled:nearbyNpcVisualUpgradeStats.shaderMaterialsCompiled,lastShaderCompileMs:nearbyNpcVisualUpgradeStats.lastShaderCompileMs
   };
  }
- window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot;
  async function precompileNpcInstanceMaterials(instance){
   const meshes=[],seenMeshes=new Set(),materials=new Map();
   const addMesh=mesh=>{if(!mesh||seenMeshes.has(mesh))return;seenMeshes.add(mesh);meshes.push(mesh);};
@@ -6626,7 +6625,9 @@ void main(void){
   }
   return {meshCount:meshes.length,materialCount:materials.size,compiledCount:compiled};
  }
- function scheduleNearbyNpcVisualUpgrades(delayMs=0){
+
+ window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot;
+  function scheduleNearbyNpcVisualUpgrades(delayMs=0){
   if(nearbyNpcVisualUpgradeTimer)clearTimeout(nearbyNpcVisualUpgradeTimer);
   nearbyNpcVisualUpgradeTimer=setTimeout(()=>{
    nearbyNpcVisualUpgradeTimer=null;
