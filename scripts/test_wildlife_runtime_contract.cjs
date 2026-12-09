@@ -177,7 +177,7 @@ assert.ok(builder.includes('wildlife_spawn_count_marker = "const animalCount=isP
   'The release builder must retain the three terrestrial animals in Performance without reducing their visual models.');
 assert.match(validator,/wildlife/i);
 assert.ok(html.includes("if(!coastalReferenceMode){")&&!html.includes("if(!coastalReferenceMode&&!isPerformanceMode){"),
-  'Terrestrial fauna must load in both Quality and Performance; only the five high-detail gulls are Quality-only.');
+  'Terrestrial fauna and the five high-detail gulls must load in both Quality and Performance before entry.');
 assert.ok(html.includes("if(realBirds.length===5)")&&
   html.includes("if(i<4)await yieldStartupFrame()")&&
   html.includes("El GLB debe crear cinco gaviotas completas")&&
