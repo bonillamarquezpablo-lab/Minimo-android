@@ -13,10 +13,13 @@ function isCompletedStartupSnapshot(snapshot) {
   const clean = value => Array.isArray(value) && value.length === 0;
   return recorder.worldReady === true &&
     preparation?.status === 'ready' &&
-    (spatial?.ready === true || (spatial?.deferred === true && spatial?.state === 'queued-after-entry')) &&
+    spatial?.ready === true &&
     scene?.initialViewReady === true &&
+    scene?.allMeshesReady === true &&
+    resources.world?.coastalReadyForAllIslands === true &&
+    (resources.world?.grassAllIslandsPreloaded === true || resources.world?.profile === 'Rendimiento') &&
     resources.audioRequiredForEntry === false &&
-    fauna?.required === false &&
+    (fauna?.required !== true || fauna?.complete === true) &&
     recorder.playerModelReady === true &&
     player.modelReady === true &&
     player.loading === false &&
