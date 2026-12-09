@@ -3491,7 +3491,7 @@ function updateWildlife(dt){
    const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*.95))]:Infinity;
    const spatial=window.__ELSN_SPATIAL_INDEX_BACKGROUND__||null;
    const spatialState=spatial&&spatial.state||'unavailable';
-   const spatialReady=['ready','failed','already-ready','unavailable'].includes(spatialState);
+   const spatialReady=['ready','failed','failed-before-entry','already-ready','unavailable'].includes(spatialState);
    // The mobile loader imports one authentic warrior and one civilian first.
    // Match the readiness contract to that exact budget; nearby actors are upgraded later.
    const initialNpcBudget=typeof getInitialNpcVisualBudget==='function'?getInitialNpcVisualBudget():1;
