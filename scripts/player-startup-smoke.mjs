@@ -577,7 +577,9 @@ async function main() {
     assert.equal(startupResources.engineReady, true, 'El motor Babylon no figura como listo.');
     assert.equal(startupResources.gltfImporterReady, true, 'El importador GLB no figura como listo.');
     assert.equal(startupResources.protagonistReady, true, 'El protagonista GLB no figura como listo.');
-    assert.ok(startupResources.npcRoster?.ready===true||(startupResources.npcRoster?.deferred===true&&startupResources.npcRoster?.state==='queued-after-entry'&&startupResources.npcRoster?.requiredWarriors>0&&startupResources.npcRoster?.requiredCivilians>0), 'El roster NPC debe estar listo en escritorio o contar con guardianes y aldeanos provisionales mientras sus GLB esperan en móvil: '+JSON.stringify(startupResources.npcRoster));
+    assert.equal(startupResources.npcRoster?.ready,true,'El roster NPC debe terminar sus GLB antes de abrir el selector: '+JSON.stringify(startupResources.npcRoster));
+    assert.equal(startupResources.npcVisuals?.ready,true,'Los NPC visibles de la zona inicial deben estar montados antes de entrar: '+JSON.stringify(startupResources.npcVisuals));
+    assert.equal(startupResources.npcVisuals?.nearbyFallbackCount,0,'No deben quedar NPC provisionales en el radio inicial: '+JSON.stringify(startupResources.npcVisuals));
     assert.equal(startupResources.audioRequiredForEntry, false,
       'Los efectos y las dos pistas de audio no deben bloquear la primera entrada.');
     assert.equal(startupResources.music?.decodedToAudioBuffer, false,
@@ -587,9 +589,7 @@ async function main() {
     assert.ok(manifest.glbStageTimings.length > 0, 'GLB stage timing evidence is missing.');
     assert.ok(manifest.glbStageTimings.some(item => item.model === 'Vikingo' && item.stage === 'montaje y rig' && item.ok), 'The protagonist rig-attachment timing was not recorded.');
     const npcMountTimings = manifest.glbStageTimings.filter(item => /^(Caballero|Aldeano) /.test(item.model) && item.stage === 'instanciación y montaje' && item.ok);
-    if(startupResources.npcRoster?.deferred===true){
-      assert.equal(npcMountTimings.length,0,'Mobile startup must not mount the human NPC GLBs before entry: '+JSON.stringify(npcMountTimings));
-    }else assert.ok(npcMountTimings.length >= 5, 'Desktop startup must retain mount timings for all 3 guards and 2 villagers: ' + JSON.stringify(npcMountTimings));
+    assert.ok(npcMountTimings.length >= 2, 'The mobile and desktop startup must mount the initial human NPC GLBs before entry: ' + JSON.stringify(npcMountTimings));
     await page.waitForFunction(() => {
       const readiness=window.__ELSN_AUDIO_READINESS__;
       return readiness?.soundEffects?.status !== 'loading' &&
@@ -654,10 +654,13 @@ async function main() {
 
     assert.equal(startupResources.world?.islands, 13, 'El mundo no expone las 13 islas.');
     assert.equal(startupResources.world?.profile, 'quality', 'El smoke debe verificar el perfil Calidad sin degradaciones.');
-    assert.equal(startupResources.fauna?.required, false,
-      'La fauna ambiental no debe bloquear la primera entrada; su preparación queda diferida.');
-    assert.equal(startupResources.fauna?.state, 'queued-after-entry',
-      'La telemetría debe dejar registrada la fauna como pendiente después de liberar la vista inicial.');
+    assert.equal(startupResources.fauna?.required, true,
+      'La fauna inicial debe ser un recurso obligatorio antes de mostrar el selector.');
+    assert.equal(startupResources.fauna?.state, 'ready-before-entry',
+      'La fauna y las gaviotas deben estar listas antes de liberar la vista inicial.');
+    assert.equal(startupResources.fauna?.complete, true, 'La barrera no confirmó la fauna completa: '+JSON.stringify(startupResources.fauna));
+    assert.equal(startupResources.fauna?.loaded, startupResources.fauna?.requested, 'Faltan animales terrestres: '+JSON.stringify(startupResources.fauna));
+    assert.equal(startupResources.fauna?.loadedGulls, 5, 'Calidad debe tener sus cinco gaviotas GLB antes de entrar: '+JSON.stringify(startupResources.fauna));
     assert.equal(startupResources.audioRequiredForEntry, false,
       'Los efectos y bandas sonoras se preparan en paralelo y no bloquean la entrada.');
     assert.ok(['loading','ready','partial','fallback'].includes(startupResources.soundEffects?.status),
@@ -693,8 +696,8 @@ async function main() {
       'No se ha identificado la isla activa que recibe el parche de hierba.');
     manifest.memoryEstimate = await page.evaluate(() => window.__elSinNombreStartupMemoryEstimate || null);
     const npcRoster = await page.evaluate(() => window.__elSinNombreStartupNpcRoster || null);
-    assert.ok(npcRoster && (npcRoster.ready === true || (npcRoster.deferred === true && npcRoster.state === 'queued-after-entry')),
-      'Los NPC deben estar listos en escritorio o registrados para una mejora visual diferida y segura en móvil: ' + JSON.stringify(npcRoster));
+    assert.ok(npcRoster && npcRoster.ready === true,
+      'Los modelos humanos del roster inicial deben estar listos antes de entrar: ' + JSON.stringify(npcRoster));
 
     const secureOrigin = new URL(BASE_URL).protocol === 'https:';
     manifest.identityPreferencePersisted = await page.evaluate(() => {
@@ -939,7 +942,7 @@ async function main() {
       document.querySelector('#intro')?.getAttribute('aria-hidden') === 'true',
       undefined, { timeout: 30000, polling: 100 });
 
-    // La fauna no bloquea la primera entrada: el scheduler espera estabilidad de FPS e inactividad.
+    // The full initial fauna roster must already exist when the player starts the campaign.
     manifest.preEntryFauna = await page.evaluate(()=>{
       const state=window.__elSinNombreBackgroundModelTasks?.fauna||null;
       const B=window.BABYLON||null;
@@ -954,16 +957,13 @@ async function main() {
         pendingTasks:window.__ELSN_WORLD_PREPARATION__?.status||null
       };
     });
-    assert.equal(manifest.preEntryFauna.state,'queued-after-entry',
-      'La fauna debe quedar registrada como carga diferida al abrir la partida: '+JSON.stringify(manifest.preEntryFauna));
-    assert.equal(manifest.preEntryFauna.terrestrial,0,
-      'No deben importarse animales ambientales antes del primer periodo estable: '+JSON.stringify(manifest.preEntryFauna));
-    assert.equal(manifest.preEntryFauna.realGulls,0,
-      'Las gaviotas no deben importarse antes del primer periodo estable: '+JSON.stringify(manifest.preEntryFauna));
-    assert.equal(manifest.preEntryFauna.resourceGate?.required,false);
-    assert.equal(manifest.preEntryFauna.pendingTasks,'ready',
-      'La preparación de la vista inicial no terminó: '+JSON.stringify(manifest.preEntryFauna));
-    manifest.wildlifeCache={status:'deferred-after-NPC-and-spatial-handoff'};
+    assert.equal(manifest.preEntryFauna.state,'ready-before-entry', 'La fauna debe estar lista antes de pulsar Nueva partida: '+JSON.stringify(manifest.preEntryFauna));
+    assert.equal(manifest.preEntryFauna.terrestrial,3, 'Deben estar montados ciervo, venado y lobo antes de entrar: '+JSON.stringify(manifest.preEntryFauna));
+    assert.equal(manifest.preEntryFauna.realGulls,5, 'Las cinco gaviotas GLB deben estar montadas antes de entrar: '+JSON.stringify(manifest.preEntryFauna));
+    assert.equal(manifest.preEntryFauna.resourceGate?.required,true);
+    assert.equal(manifest.preEntryFauna.resourceGate?.complete,true);
+    assert.equal(manifest.preEntryFauna.pendingTasks,'ready', 'La preparación de la vista inicial no terminó: '+JSON.stringify(manifest.preEntryFauna));
+    manifest.wildlifeCache={status:'preloaded-before-entry'};
     // Snapshot only after an actual campaign has started and the world update loop has run.
     // game-running is set synchronously by beginSaga(); wait for at least one real update tick
     // so the capture cannot race the first render-loop callback.
@@ -1091,9 +1091,8 @@ async function main() {
     assert.equal(visualActorsBefore.playerClub.equipped,'club','El arsenal no conserva el palo inicial equipado.');
     assert.equal(visualActorsBefore.playerClub.holderEnabled,true,'El anclaje del palo no está activo.');
     assert.ok(visualActorsBefore.playerClub.visibleMeshCount>=3,'El palo inicial no tiene sus piezas visibles: '+JSON.stringify(visualActorsBefore.playerClub));
-    const npcModelsDeferred=MOBILE_PROFILE&&npcRoster?.deferred===true&&['queued-after-entry','loading-after-entry'].includes(npcRoster?.state);
-    assert.ok(npcModelsDeferred||visualActorsBefore.homeWarriors.length>=1,'No se registró ningún guardián humano o su carga diferida: '+JSON.stringify(visualActorsBefore.homeWarriors));
-    if(!npcModelsDeferred)assert.ok(visualActorsBefore.homeWarriors.every(actor=>actor.rootEnabled&&actor.realHuman&&actor.bodyEnabled&&actor.modelRootEnabled&&actor.visibleMeshCount>0),'Hay guardianes GLB invisibles o incompletos: '+JSON.stringify(visualActorsBefore.homeWarriors));
+    assert.ok(visualActorsBefore.homeWarriors.length>=1,'No se registró ningún guardián humano en la escena: '+JSON.stringify(visualActorsBefore.homeWarriors));
+    assert.ok(visualActorsBefore.homeWarriors.every(actor=>actor.rootEnabled&&actor.realHuman&&actor.bodyEnabled&&actor.modelRootEnabled&&actor.visibleMeshCount>0),'Hay guardianes GLB invisibles o incompletos: '+JSON.stringify(visualActorsBefore.homeWarriors));
     const allWarriors=Array.isArray(npcVisualDiagnostics.warriors)?npcVisualDiagnostics.warriors:[];
     const allCivilians=Array.isArray(npcVisualDiagnostics.civilians)?npcVisualDiagnostics.civilians:[];
     const allHostileWarriors=Array.isArray(npcVisualDiagnostics.hostileEntities)?npcVisualDiagnostics.hostileEntities:[];
@@ -1111,7 +1110,7 @@ async function main() {
     assert.equal(invisibleWarriors.length,0,'Hay guerreros cercanos con jerarquía o malla visual ausente: '+JSON.stringify(invisibleWarriors));
     const invisibleCivilians=nearbyCivilians.filter(actor=>actor.visualPresent!==true);
     assert.equal(invisibleCivilians.length,0,'Hay aldeanos cercanos con cuerpo visual ausente: '+JSON.stringify(invisibleCivilians));
-    assert.ok(nearbyWarriors.some(actor=>actor.realModelVisible===true)||npcModelsDeferred,
+    assert.ok(nearbyWarriors.some(actor=>actor.realModelVisible===true),
       'No se ha demostrado ningún guerrero GLB visible cerca del jugador: '+JSON.stringify(nearbyWarriors));
     const closeHostiles=(visualActorsBefore.hostiles||[]).filter(actor=>actor.position&&Math.hypot(actor.position.x-(visualActorsBefore.playerPosition?.x||0),actor.position.z-(visualActorsBefore.playerPosition?.z||0))<20);
     assert.ok(closeHostiles.every(actor=>actor.rootEnabled&&actor.bodyEnabled&&actor.visibleMeshCount>0),'Hay un enemigo cercano con HUD/IA pero sin cuerpo 3D visible: '+JSON.stringify(closeHostiles));
