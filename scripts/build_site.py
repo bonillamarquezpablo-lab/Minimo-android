@@ -2817,7 +2817,7 @@ function updateWildlife(dt){
 
     gull_failure_marker = "console.warn('Fauna obligatoria: las gaviotas GLB no se pudieron completar antes de entrar:',err);"
     gull_loader_start = html.find("async function loadRiggedCoastalGulls(")
-    gull_loader_end = html.find("\\n // Partículas reutilizables", gull_loader_start)
+    gull_loader_end = html.find(chr(10) + " // Partículas reutilizables", gull_loader_start)
     gull_loader_body = html[gull_loader_start:gull_loader_end] if gull_loader_start >= 0 and gull_loader_end > gull_loader_start else ""
     if html.count(gull_failure_marker) != 1 or "throw err;" not in gull_loader_body:
         raise SystemExit("La bandada de cinco gaviotas es obligatoria: cualquier fallo debe propagarse y bloquear la entrada hasta completar la carga.")
