@@ -8,6 +8,7 @@ const SKINNING_MODE = String(process.env.FAUNA_SKINNING_MODE || 'cpu').toLowerCa
 if (!['cpu', 'gpu'].includes(SKINNING_MODE)) throw new Error('FAUNA_SKINNING_MODE must be cpu or gpu.');
 const OUT = path.resolve(process.env.FAUNA_CAPTURE_OUTPUT || 'artifacts/fauna-visual-captures');
 const VIEWPORT = { width: 1600, height: 900 };
+const FAUNA_STARTUP_TIMEOUT_MS = 240000;
 const FAUNA_ROSTER_TIMEOUT_MS = 15000;
 const FAUNA_CAPTURE_MAX_RUNTIME_MS = 22 * 60 * 1000;
 const FAUNA_PAGE_EVALUATE_TIMEOUT_MS = 150000;
@@ -130,7 +131,7 @@ async function main() {
         // the fauna loader, native rigs, audio and shader warm-up are still incomplete.
         return window.__elSinNombreStartupSmoke?.worldReady===true||
           document.body.classList.contains('boot-failed');
-      },undefined,{timeout:FAUNA_ROSTER_TIMEOUT_MS,polling:250});
+      },undefined,{timeout:FAUNA_STARTUP_TIMEOUT_MS,polling:250});
       logProgress('complete-world-startup-ready','worldReady=true');
     } catch(error) {
       manifest.warnings.push({code:'startup-did-not-reach-fauna-roster',message:String(error?.message||error)});
