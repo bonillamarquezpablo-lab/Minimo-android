@@ -1872,7 +1872,7 @@ function setLoadingProgress(value,label){
     # have passed. The first frames can then settle the active camera and upload
     # their prepared scene state without exposing a partial/black/flash frame.
     gameplay_transition_marker = "document.body.classList.remove('booting','boot-failed','intro-open');document.body.classList.add('game-running');NorseAudio.unlock();if(introOverlay){introOverlay.classList.remove('open');introOverlay.setAttribute('aria-hidden','true');}"
-    gameplay_transition_replacement = """document.body.classList.remove('booting','boot-failed');document.body.classList.add('game-running','intro-open');NorseAudio.unlock();if(introOverlay){introOverlay.classList.add('open');introOverlay.setAttribute('aria-hidden','false');}const revealGameplayAfterWarmFrames=()=>{let released=false,renderedWarmFrames=0,stableWarmFrames=0,observer=null,watchdog=0,lastWarmRenderAt=0;const warmupStartedAt=performance.now();const warmupState=window.__ELSN_GAMEPLAY_WARMUP__={startedAt:warmupStartedAt,renderedFrames:0,stableFrames:0,maxGapMs:0,releaseReason:null};const reveal=reason=>{if(released)return;released=true;warmupState.completedAt=performance.now();warmupState.releaseReason=reason||'stable-frames';if(watchdog)clearTimeout(watchdog);try{if(observer&&scene&&scene.onAfterRenderObservable)scene.onAfterRenderObservable.remove(observer);}catch(_){}if(introOverlay){introOverlay.classList.remove('open');introOverlay.setAttribute('aria-hidden','true');}document.body.classList.remove('intro-open');};const observeWarmFrame=now=>{const gap=lastWarmRenderAt?Math.max(0,now-lastWarmRenderAt):0;lastWarmRenderAt=now;renderedWarmFrames++;stableWarmFrames=gap>0&&gap<=40?stableWarmFrames+1:0;warmupState.renderedFrames=renderedWarmFrames;warmupState.stableFrames=stableWarmFrames;warmupState.maxGapMs=Math.max(warmupState.maxGapMs,gap);if(!released&&renderedWarmFrames>=18&&stableWarmFrames>=10&&now-warmupStartedAt>=350)reveal('stable-render-frames');};try{engine.resize();scene.activeCamera=camera;updateCamera(1/60);}catch(warmViewError){console.warn('La vista de juego se ajustará durante el siguiente fotograma:',warmViewError);}watchdog=setTimeout(()=>reveal('watchdog-3200ms'),3200);if(scene&&scene.onAfterRenderObservable&&typeof scene.onAfterRenderObservable.add==='function'){observer=scene.onAfterRenderObservable.add(()=>observeWarmFrame(performance.now()));}else{let fallbackFrames=0;const fallbackWarmFrame=()=>{if(released)return;fallbackFrames++;observeWarmFrame(performance.now());if(!released&&typeof requestAnimationFrame==='function')requestAnimationFrame(fallbackWarmFrame);};if(typeof requestAnimationFrame==='function')requestAnimationFrame(fallbackWarmFrame);}};revealGameplayAfterWarmFrames();"""
+    gameplay_transition_replacement = """document.body.classList.remove('booting','boot-failed');document.body.classList.add('game-running','intro-open');NorseAudio.unlock();if(introOverlay){introOverlay.classList.add('open');introOverlay.setAttribute('aria-hidden','false');}const revealGameplayAfterWarmFrames=()=>{let released=false,renderedWarmFrames=0,stableWarmFrames=0,observer=null,watchdog=0,lastWarmRenderAt=0;const warmupStartedAt=performance.now();const warmupState=window.__ELSN_GAMEPLAY_WARMUP__={startedAt:warmupStartedAt,renderedFrames:0,stableFrames:0,maxGapMs:0,releaseReason:null};const reveal=reason=>{if(released)return;released=true;warmupState.completedAt=performance.now();warmupState.releaseReason=reason||'stable-frames';if(watchdog)clearTimeout(watchdog);try{if(observer&&scene&&scene.onAfterRenderObservable)scene.onAfterRenderObservable.remove(observer);}catch(_){}if(introOverlay){introOverlay.classList.remove('open');introOverlay.setAttribute('aria-hidden','true');}document.body.classList.remove('intro-open');const deferredShaderWarmup=window.__ELSN_DEFERRED_WORLD_SHADER_WARMUP__;if(deferredShaderWarmup&&typeof deferredShaderWarmup.start==='function')deferredShaderWarmup.start();};const observeWarmFrame=now=>{const gap=lastWarmRenderAt?Math.max(0,now-lastWarmRenderAt):0;lastWarmRenderAt=now;renderedWarmFrames++;stableWarmFrames=gap>0&&gap<=40?stableWarmFrames+1:0;warmupState.renderedFrames=renderedWarmFrames;warmupState.stableFrames=stableWarmFrames;warmupState.maxGapMs=Math.max(warmupState.maxGapMs,gap);if(!released&&renderedWarmFrames>=18&&stableWarmFrames>=10&&now-warmupStartedAt>=350)reveal('stable-render-frames');};try{engine.resize();scene.activeCamera=camera;updateCamera(1/60);}catch(warmViewError){console.warn('La vista de juego se ajustará durante el siguiente fotograma:',warmViewError);}watchdog=setTimeout(()=>reveal('watchdog-3200ms'),3200);if(scene&&scene.onAfterRenderObservable&&typeof scene.onAfterRenderObservable.add==='function'){observer=scene.onAfterRenderObservable.add(()=>observeWarmFrame(performance.now()));}else{let fallbackFrames=0;const fallbackWarmFrame=()=>{if(released)return;fallbackFrames++;observeWarmFrame(performance.now());if(!released&&typeof requestAnimationFrame==='function')requestAnimationFrame(fallbackWarmFrame);};if(typeof requestAnimationFrame==='function')requestAnimationFrame(fallbackWarmFrame);}};revealGameplayAfterWarmFrames();"""
     if html.count(gameplay_transition_marker) != 1:
         raise SystemExit("No se encontró la transición única de la pantalla de introducción a la campaña.")
     html = html.replace(gameplay_transition_marker, gameplay_transition_replacement, 1)
@@ -3352,7 +3352,7 @@ function updateWildlife(dt){
     # Babylon 9 exposes shader compilation on each Material, not Scene.compileMaterialsAsync().
     # Compile one representative mesh for every material + vertex-feature variant across all islands.
     full_scene_compile_marker = "if(typeof scene.compileMaterialsAsync==='function')sceneReadyTasks.push(scene.compileMaterialsAsync());"
-    full_scene_compile_replacement = "sceneReadyTasks.push(compileWholeWorldMaterialVariants().then(result=>{recordStartupTask('Compilación de materiales y shaders del mundo',wholeWorldShaderWarmupStartedAt,performance.now(),'ready',result);return result;}));"
+    full_scene_compile_replacement = "sceneReadyTasks.push(compileStartupViewMaterialVariants().then(result=>{recordStartupTask('Compilación de shaders de la vista inicial',startupShaderWarmupStartedAt,performance.now(),'ready',result);return result;}));"
     if html.count(full_scene_compile_marker) != 1:
         raise SystemExit("La barrera de mundo completo necesita exactamente una marca de compilación global de materiales.")
 
@@ -3360,11 +3360,27 @@ function updateWildlife(dt){
     # view) finishes texture loading and material compilation. The timeout is deliberately
     # generous: slow devices may take longer, but must not enter with off-screen assets cold.
     initial_view_marker = "const sceneReadyTasks=[scene.whenReadyAsync()];"
-    initial_view_replacement = r"""const compileWholeWorldMaterialVariants=async()=>{
+    initial_view_replacement = r"""const compileStartupViewMaterialVariants=async()=>{
     const started=performance.now();
     const meshes=Array.isArray(scene.meshes)?scene.meshes:[];
-    const variants=[],seen=new Map();
+    const variants=[],deferredCandidates=[],seen=new Map(),deferredSeen=new Map();
+    const startupCriticalMeshes=[],startupMeshSet=new Set();
     let enabledMeshes=0,unmaterialedMeshes=0;
+    const cameraForWarmup=scene.activeCamera||camera;
+    const focusForWarmup=cameraForWarmup&&(cameraForWarmup.globalPosition||cameraForWarmup.position);
+    const activeSnapshot=scene.getActiveMeshes&&scene.getActiveMeshes();
+    const activeData=activeSnapshot&&Array.isArray(activeSnapshot.data)?activeSnapshot.data:(Array.isArray(activeSnapshot)?activeSnapshot:[]);
+    const activeCount=activeSnapshot&&Number.isFinite(activeSnapshot.length)?Math.min(activeSnapshot.length,activeData.length):activeData.length;
+    const activeSet=new Set(activeData.slice(0,activeCount));
+    const isStartupCriticalMesh=mesh=>{
+     if(activeSet.has(mesh))return true;
+     if(!focusForWarmup)return true;
+     let center=null,radius=0;
+     try{const bounds=typeof mesh.getBoundingInfo==='function'?mesh.getBoundingInfo():null;const sphere=bounds&&bounds.boundingSphere;center=sphere&&sphere.centerWorld||null;radius=Math.min(18,Math.max(0,Number(sphere&&sphere.radiusWorld)||0));}catch(_){}
+     if(!center)return true;
+     const dx=center.x-focusForWarmup.x,dy=center.y-focusForWarmup.y,dz=center.z-focusForWarmup.z,reach=160+radius;
+     return dx*dx+dy*dy+dz*dz<=reach*reach;
+    };
     const meshVariantSignature=mesh=>{
      let kinds=[];
      try{if(typeof mesh.getVerticesDataKinds==='function')kinds=mesh.getVerticesDataKinds()||[];}catch(_){}
@@ -3380,6 +3396,8 @@ function updateWildlife(dt){
      try{if(typeof mesh.isEnabled==='function')enabled=mesh.isEnabled(true)!==false;}catch(_){}
      if(!enabled)continue;
      enabledMeshes++;
+     const startupCritical=isStartupCriticalMesh(mesh);
+     if(startupCritical&&!startupMeshSet.has(mesh)){startupMeshSet.add(mesh);startupCriticalMeshes.push(mesh);}
      const rootMaterial=mesh.material;
      if(!rootMaterial){unmaterialedMeshes++;continue;}
      const materials=Array.isArray(rootMaterial.subMaterials)?rootMaterial.subMaterials.filter(Boolean):[rootMaterial];
@@ -3388,16 +3406,21 @@ function updateWildlife(dt){
      const useInstances=!!(mesh.hasInstances||(Array.isArray(mesh.instances)&&mesh.instances.length)||mesh.hasThinInstances);
      for(const material of materials){
       if(!material||material.isDisposed&&material.isDisposed())continue;
-      let used=seen.get(material);
-      if(!used){used=new Set();seen.set(material,used);}
+      const target=startupCritical?variants:deferredCandidates;
+      const targetSeen=startupCritical?seen:deferredSeen;
+      let used=targetSeen.get(material);
+      if(!used){used=new Set();targetSeen.set(material,used);}
       if(used.has(signature))continue;
       used.add(signature);
-      variants.push({material,mesh,useInstances,signature});
+      target.push({material,mesh,useInstances,signature});
      }
      if((index&127)===0)await yieldStartupFrame();
     }
-    if(!variants.length)throw new Error('No se encontraron variantes de materiales para preparar en la escena completa.');
-    const batchSize=4;
+    if(!startupCriticalMeshes.length){for(const mesh of meshes){if(mesh&&!mesh.isDisposed?.()&&!startupMeshSet.has(mesh)){startupMeshSet.add(mesh);startupCriticalMeshes.push(mesh);}}}
+    if(!variants.length&&deferredCandidates.length)variants.push(...deferredCandidates.splice(0));
+    if(!variants.length)throw new Error('No se encontraron variantes de materiales para preparar la vista inicial.');
+    const deferredVariants=deferredCandidates.filter(item=>!(seen.get(item.material)&&seen.get(item.material).has(item.signature)));
+    const batchSize=1;
     let compiled=0;
     const failures=[];
     for(let offset=0;offset<variants.length;offset+=batchSize){
@@ -3424,10 +3447,35 @@ function updateWildlife(dt){
      if(failures.length)throw new Error('Falló la compilación de shaders del mundo: '+JSON.stringify(failures.slice(0,8)));
      await yieldStartupFrame();
     }
-    return {sceneMeshes:meshes.length,enabledMeshes,uniqueMaterials:seen.size,materialVariants:variants.length,compiledMaterialVariants:compiled,unmaterialedMeshes,batchSize,elapsedMs:Number((performance.now()-started).toFixed(1)),scope:'all enabled scene meshes across all 13 islands'};
+    const queue=deferredVariants.slice();
+    const deferredState={state:queue.length?'queued':'complete',total:queue.length,pending:queue.length,compiled:0,failed:0,skipped:0,startedAt:null,completedAt:null,lastError:null,start:null};
+    const startDeferredShaderWarmup=()=>{
+     if(deferredState.state==='running'||deferredState.state==='complete'||!queue.length)return;
+     deferredState.state='running';deferredState.startedAt=new Date().toISOString();
+     const poll=async()=>{
+      if(!queue.length){deferredState.state='complete';deferredState.pending=0;deferredState.completedAt=new Date().toISOString();return;}
+      if(!gameStarted||document.hidden){setTimeout(poll,1000);return;}
+      const samples=Array.from(fpsFrameSamples.subarray(0,fpsFrameSampleCount)).filter(value=>Number.isFinite(value)&&value>0),ordered=samples.slice().sort((a,b)=>a-b);
+      const averageFps=samples.length?samples.length*1000/samples.reduce((sum,value)=>sum+value,0):0;
+      const p95=ordered.length?ordered[Math.min(ordered.length-1,Math.floor((ordered.length-1)*.95))]:Infinity;
+      if(samples.length<16||averageFps<50||!Number.isFinite(p95)||p95>24){setTimeout(poll,650);return;}
+      const item=queue.shift();
+      await new Promise(resolve=>{if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(()=>resolve(),{timeout:1200});else setTimeout(resolve,300);});
+      try{if(item.material.isDisposed&&item.material.isDisposed()||item.mesh.isDisposed&&item.mesh.isDisposed())deferredState.skipped++;else if(typeof item.material.forceCompilationAsync==='function'){await item.material.forceCompilationAsync(item.mesh,{useInstances:item.useInstances});deferredState.compiled++;}else deferredState.skipped++;}
+      catch(error){deferredState.failed++;deferredState.lastError=String(error&&error.message||error).slice(0,220);}
+      deferredState.pending=queue.length;
+      try{await new Promise(resolve=>requestAnimationFrame(()=>resolve()));}catch(_){}
+      setTimeout(poll,260);
+     };
+     setTimeout(poll,6500);
+    };
+    deferredState.start=startDeferredShaderWarmup;
+    window.__ELSN_DEFERRED_WORLD_SHADER_WARMUP__=deferredState;
+    window.__ELSN_STARTUP_SHADER_READINESS__={scope:'active camera and 160 m playable radius',startupMeshes:startupCriticalMeshes.length,enabledMeshes,variants:variants.length,compiled,queuedForIdle:queue.length,batchSize:1,elapsedMs:Number((performance.now()-started).toFixed(1))};
+    return {sceneMeshes:meshes.length,enabledMeshes,startupEnabledMeshes:startupCriticalMeshes.length,uniqueMaterials:seen.size,materialVariants:variants.length,compiledMaterialVariants:compiled,deferredMaterialVariants:queue.length,unmaterialedMeshes,batchSize,elapsedMs:Number((performance.now()-started).toFixed(1)),scope:'active camera plus 160 m playable radius; remaining variants compile incrementally during stable idle frames'};
    };
-   const wholeWorldShaderWarmupStartedAt=performance.now();
-   const waitForWholeWorldReadiness=async()=>{
+   const startupShaderWarmupStartedAt=performance.now();
+   const waitForInitialViewReadiness=async()=>{
     let readySamples=0,lastDiagnostic=null;
     const started=performance.now();
     let lastSampleAt=started;
@@ -3436,11 +3484,10 @@ function updateWildlife(dt){
      const sampleAt=performance.now();
      if(sampleAt-lastSampleAt<500)continue;
      lastSampleAt=sampleAt;
-     const meshes=Array.isArray(scene.meshes)?scene.meshes:[];
      let checkedMeshes=0,notReadyCount=0;
      const notReadySamples=[];
-     for(let index=0;index<meshes.length;index++){
-      const mesh=meshes[index];
+     for(let index=0;index<startupCriticalMeshes.length;index++){
+      const mesh=startupCriticalMeshes[index];
       if(!mesh||mesh.isDisposed&&mesh.isDisposed())continue;
       let enabled=true;
       try{if(typeof mesh.isEnabled==='function')enabled=mesh.isEnabled(true)!==false;}catch(_){}
@@ -3456,17 +3503,15 @@ function updateWildlife(dt){
        if(notReadySamples.length<24)notReadySamples.push(String(mesh.name||mesh.id||'mesh').slice(0,80)+': '+String(error&&error.message||error).slice(0,100));
       }
      }
-     let waitingItems=null;
-     try{if(typeof scene.getWaitingItemsCount==='function')waitingItems=scene.getWaitingItemsCount();}catch(_){}
      const firstFrame=firstFrameRendered===true;
-     const ready=firstFrame&&checkedMeshes>0&&notReadyCount===0&&(waitingItems===null||waitingItems===0);
+     const ready=firstFrame&&startupCriticalMeshes.length>0&&checkedMeshes>0&&notReadyCount===0;
      readySamples=ready?readySamples+1:0;
-     lastDiagnostic={firstFrameRendered:firstFrame,totalSceneMeshes:meshes.length,checkedEnabledMeshes:checkedMeshes,notReadyMeshCount:notReadyCount,notReadyMeshes:notReadySamples,waitingItems,stableReadySamples:readySamples,readinessSampleIntervalMs:500,elapsedMs:Number((sampleAt-started).toFixed(1)),scope:'all enabled scene meshes across all islands'};
+     lastDiagnostic={firstFrameRendered:firstFrame,startupMeshCount:startupCriticalMeshes.length,checkedStartupMeshes:checkedMeshes,notReadyMeshCount:notReadyCount,notReadyMeshes:notReadySamples,stableReadySamples:readySamples,readinessSampleIntervalMs:500,elapsedMs:Number((sampleAt-started).toFixed(1)),scope:'active camera plus 160 m playable radius'};
      if(readySamples>=3)return lastDiagnostic;
     }
-    throw new Error('El mundo completo no terminó de preparar mallas, texturas y shaders en 10 minutos: '+JSON.stringify(lastDiagnostic));
+    throw new Error('La vista inicial no terminó de preparar mallas, texturas y shaders en 10 minutos: '+JSON.stringify(lastDiagnostic));
    };
-   const sceneReadyTasks=[scene.whenReadyAsync(true),waitForWholeWorldReadiness()];"""
+   const sceneReadyTasks=[scene.whenReadyAsync(true),waitForInitialViewReadiness()];"""
     if html.count(initial_view_marker) != 1:
         raise SystemExit("No se encontró la única barrera de disponibilidad de escena para sustituirla por la comprobación de mundo completo.")
     html = html.replace(initial_view_marker, initial_view_replacement, 1)
