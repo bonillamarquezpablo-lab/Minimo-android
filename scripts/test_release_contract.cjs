@@ -396,7 +396,9 @@ assert.ok(indexHtml.includes("function getInitialNpcVisualBudget()") &&
   buildSite.includes("scheduleNearbyNpcVisualUpgrades()"),
   "Touch NPC GLBs must begin with a small required set and then upgrade nearby fallback actors incrementally.");
 assert.ok(startupGate.includes("id:'initial-view'")&&
-  buildSite.includes("waitForInitialViewReadiness")&&
-  !startupGateBarrier.includes("await buildSpatialSelectionOctree()")&&
-  !startupGateBarrier.includes("await scene.whenReadyAsync()"),
-  "The initial handoff requires the active view, not the full-world octree or all-scene readiness.");
+  buildSite.includes("waitForWholeWorldReadiness")&&
+  buildSite.includes("scene.compileMaterialsAsync()")&&
+  buildSite.includes("totalSceneMeshes:meshes.length")&&
+  buildSite.includes("checkedEnabledMeshes:checkedMeshes")&&
+  !startupGateBarrier.includes("await buildSpatialSelectionOctree()"),
+  "The initial handoff must wait for every enabled scene mesh and global material/shader compilation, not only the active camera view.");
