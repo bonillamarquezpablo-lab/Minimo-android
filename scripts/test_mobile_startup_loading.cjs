@@ -96,6 +96,7 @@ assert.ok(index.includes('function scheduleNearbyNpcVisualUpgrades(delayMs=0)')&
 assert.ok(build.includes('idleFallbackTimer=setTimeout(dispatchRun,1500)')&&
   build.includes('spatialIndexBuilt=await buildSpatialSelectionOctree()')&&
   build.includes("state:'building-before-entry'")&&
+  build.includes("['ready','failed','failed-before-entry','already-ready','unavailable'].includes(spatialState)")&&
   !build.includes('setTimeout(scheduleSpatialIndex,300)'),
   'Optional NPC imports retain their one-shot idle fallback, while the spatial index is fully prepared before gameplay rather than queued after entry.');
 
