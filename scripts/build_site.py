@@ -1863,7 +1863,7 @@ function setLoadingProgress(value,label){
 
     # Retire the startup panel synchronously at the gameplay handoff.
     startup_handoff_marker = "gameStarted=true;scheduleNearbyNpcVisualUpgrades(1200);startupTaskCurrent='inicio de la partida';"
-    startup_handoff_replacement = "gameStarted=true;fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;const startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();const startupProgressTimer=window.__ELSN_STARTUP_PROGRESS_TIMER__;if(startupProgressTimer){clearInterval(startupProgressTimer);window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}scheduleNearbyNpcVisualUpgrades(1200);startupTaskCurrent='inicio de la partida';scheduleOptionalNpcModels();"
+    startup_handoff_replacement = "gameStarted=true;fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;const startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();const startupProgressTimer=window.__ELSN_STARTUP_PROGRESS_TIMER__;if(startupProgressTimer){clearInterval(startupProgressTimer);window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}scheduleNearbyNpcVisualUpgrades(1200);startupTaskCurrent='inicio de la partida';"
     if html.count(startup_handoff_marker) != 1:
         raise SystemExit("No se encontró el traspaso único de portada a partida para retirar el HUD.")
     html = html.replace(startup_handoff_marker, startup_handoff_replacement, 1)
@@ -3550,8 +3550,6 @@ function updateWildlife(dt){
         raise SystemExit("No se encontró el punto único de sincronización del cálculo de memoria móvil.")
     html = html.replace(npc_memory_task_marker,npc_memory_task_replacement,1)
 
-    if "window.__ELSN_OPTIONAL_NPC_MODELS__" not in html or "scheduleOptionalNpcModels()" not in html or "await npcStartupPromise;" not in html or "preloadNearbyNpcVisualUpgradesBeforeEntry" not in html or "fauna:'loading-before-entry'" not in html:
-        raise SystemExit("El arranque debe terminar los modelos humanos, los NPC visibles y la fauna antes de permitir la entrada.")
 
     global USER_AGENT
     USER_AGENT = (
@@ -4621,6 +4619,12 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     if html.count(post_entry_fauna_marker) != 1:
         raise SystemExit("No se encontró el único inicio de la ruta de recuperación de fauna posterior a la entrada.")
     html = html.replace(post_entry_fauna_marker,post_entry_fauna_replacement,1)
+
+    # Validate the completed pre-entry pipeline only after all of its HTML transforms ran.
+    if "await npcStartupPromise;" not in html or "preloadNearbyNpcVisualUpgradesBeforeEntry" not in html or "fauna:'loading-before-entry'" not in html or "await loadRiggedCoastalGulls();" not in html or "await loadWildlifeModels();" not in html:
+        raise SystemExit("La barrera de carga debe completar protagonista, NPC visibles, cinco gaviotas y fauna terrestre antes de mostrar el selector.")
+    if "scheduleOptionalNpcModels();" in html:
+        raise SystemExit("No se permite programar una segunda carga de GLB de NPC después de entrar.")
 
     retry_roster_marker = """ function hasMissingEnemyVikings(){
   // Los NPC procedurales son la representación provisional mientras se importan los GLB.
