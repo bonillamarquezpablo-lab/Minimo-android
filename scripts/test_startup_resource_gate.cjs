@@ -165,6 +165,9 @@ assert.ok(html.includes("window.__ELSN_OPTIONAL_NPC_MODELS__={state:'ready-befor
   html.includes("preloadNearbyNpcVisualUpgradesBeforeEntry")&&
   html.includes("if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')"),
   'NPC models must be marked ready before entry; the old post-entry wildlife route may only act as a recovery when preloading did not complete.');
+assert.ok(html.includes("if(window.__elSinNombreBackgroundModelTasks && window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry')")&&
+  html.includes("faunaBackgroundLoad:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'not-started'"),
+  'A successful pre-entry fauna load must never be reset to queued-after-entry, and diagnostics must report the actual state.');
 assert.ok(html.includes("await loadWildlifeModels();")&&html.includes("await loadRiggedCoastalGulls();"),
   'The wildlife and gull importers must remain available to the mandatory pre-entry loader.');
 assert.ok(html.includes("const animalCount=idx===0?3:0;"),
