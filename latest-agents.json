@@ -2,18 +2,18 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-08T12:26:18.358Z",
+  "generatedAt": "2026-12-09T06:49:33.654Z",
   "run": {
-    "id": "48054227960",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/48054227960",
-    "commit": "627aa597c4cfc8388deb4465eedfa612d38efcf0",
+    "id": "48242538301",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/48242538301",
+    "commit": "24fab4ae39120229ac1c89bd5a52eff6080c9f21",
     "ref": "refs/heads/main"
   },
   "summary": {
     "inspectionLevel": "complete",
     "phases": 11,
-    "passed": 3,
-    "failed": 6,
+    "passed": 4,
+    "failed": 5,
     "skipped": 2,
     "unknown": 0,
     "evidenceMissing": [
@@ -28,7 +28,7 @@
     "hostileWarriors": 21,
     "missingNpcRosters": [],
     "nearbyWarriors": 6,
-    "visibleGlbWarriors": 3,
+    "visibleGlbWarriors": 6,
     "invisibleWarriors": 0,
     "nearbyCivilians": 4,
     "invisibleCivilians": 0
@@ -101,7 +101,7 @@
         },
         {
           "metric": "nearbyGlbWarriorsVisible",
-          "value": 3,
+          "value": 6,
           "unit": "warriors"
         },
         {
@@ -161,37 +161,30 @@
       "findings": [
         {
           "status": "failed-phase",
-          "phase": "Arranque del juego y modelo vikingo real",
-          "result": "failed",
-          "durationMs": 180720,
-          "error": "exit=1 signal=none"
-        },
-        {
-          "status": "failed-phase",
           "phase": "Texturas, carga y preparación de cámara",
           "result": "failed",
-          "durationMs": 121665,
+          "durationMs": 106708,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Cimentación, estructuras y simulación de reparación en entorno desechable",
           "result": "failed",
-          "durationMs": 66339,
+          "durationMs": 73538,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Referencias costeras, agua, visibilidad y capturas de entorno",
           "result": "failed",
-          "durationMs": 88265,
+          "durationMs": 93891,
           "error": "exit=1 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Inventario completo, identidades y cámaras desde el agua",
           "result": "timed_out",
-          "durationMs": 1207111,
+          "durationMs": 1207110,
           "error": "Exceeded phase timeout of 1200000 ms. The child did not close after SIGKILL."
         },
         {
@@ -212,7 +205,7 @@
           "hostileWarriors": 21,
           "unrenderableHostileWarriors": 0,
           "nearbyWarriors": 6,
-          "visibleGlbWarriors": 3,
+          "visibleGlbWarriors": 6,
           "invisibleWarriors": 0,
           "nearbyCivilians": 4,
           "invisibleCivilians": 0
@@ -222,14 +215,6 @@
     }
   ],
   "tasks": [
-    {
-      "id": "investigate-scripts-player-startup-smoke-mjs",
-      "priority": "P1",
-      "owner": "npc-validation",
-      "title": "Investigar fase fallida: Arranque del juego y modelo vikingo real",
-      "evidence": "exit=1 signal=none",
-      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
-    },
     {
       "id": "investigate-scripts-texture-readiness-smoke-mjs",
       "priority": "P1",
