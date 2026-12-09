@@ -178,7 +178,7 @@ assert.ok(builder.includes("state:'building-before-entry'") &&
   builder.includes("stableWarmFrames>=10") &&
   builder.includes("gap<=40") &&
   builder.includes("warmupStartedAt>=350") &&
-  builder.includes("watchdog-3200ms"),
+  builder.includes("watchdog-7000ms"),
   'The spatial index is prepared before entry; gameplay is revealed after a stable sequence of completed Babylon renders, with a bounded watchdog.');
 const gateStart=builder.indexOf('startup_gate_code = """');
 const gateEnd=builder.indexOf('\n"""',gateStart+'startup_gate_code = """'.length);
