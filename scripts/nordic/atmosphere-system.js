@@ -922,7 +922,7 @@
           slot.source = hearth;
           light.position.set(hearth.x, hearth.floorY + 1.0, hearth.z);
           const nextMeshes = this._collectHearthMeshes(hearth);
-          light.includedOnlyMeshes = nextMeshes.length ? nextMeshes : this._fireFallbackMeshes;
+          light.includedOnlyMeshes = nextMeshes;
           this._performanceSamples.hearthMeshes = nextMeshes.length;
           this._performanceSamples.hearthRefreshes++;
         }
