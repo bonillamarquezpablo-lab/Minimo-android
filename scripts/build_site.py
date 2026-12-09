@@ -3374,70 +3374,131 @@ function updateWildlife(dt){
             f"Versión incoherente: VERSION={GAME_VERSION}, index.html={game_version}."
         )
 
-    # Babylon's scene.whenReadyAsync() already waits for textures and shader readiness.
-    # Calling scene.compileMaterialsAsync() as a second, full-scene pass recompiles every
-    # material across all 13 islands, including off-screen variants, and can stall for
-    # minutes on software renderers without improving readiness of the first view.
-    # Keep the blocking scene readiness barrier and its two rendered warm-up frames.
+    # The user explicitly prefers a longer loading screen over entering an incomplete world.
+    # Babylon 9 exposes shader compilation on each Material, not Scene.compileMaterialsAsync().
+    # Compile one representative mesh for every material + vertex-feature variant across all islands.
     full_scene_compile_marker = "if(typeof scene.compileMaterialsAsync==='function')sceneReadyTasks.push(scene.compileMaterialsAsync());"
+    full_scene_compile_replacement = "sceneReadyTasks.push(compileWholeWorldMaterialVariants().then(result=>{recordStartupTask('Compilación de materiales y shaders del mundo',wholeWorldShaderWarmupStartedAt,performance.now(),'ready',result);return result;}));"
     if html.count(full_scene_compile_marker) != 1:
-        raise SystemExit("No se encontró la única compilación redundante de todos los materiales.")
-    html = html.replace(
-        full_scene_compile_marker,
-        "// The initial camera render now checks its own mesh/material readiness; avoid a duplicate all-island compile pass."
-    , 1)
+        raise SystemExit("La barrera de mundo completo necesita exactamente una marca de compilación global de materiales.")
 
-    # Wait for resources used by the initial camera view, not every off-screen island mesh.
-    # The game loop is already rendering behind the blocking load screen. Each frame we
-    # inspect Babylon's actual active render list, ask those meshes to finish their material
-    # variants, and wait until scene texture requests have settled for three stable frames.
-    # Off-screen island shaders are compiled by Babylon when that island becomes visible.
+    # Keep Babylon's render loop alive while the whole scene (not only the first camera
+    # view) finishes texture loading and material compilation. The timeout is deliberately
+    # generous: slow devices may take longer, but must not enter with off-screen assets cold.
     initial_view_marker = "const sceneReadyTasks=[scene.whenReadyAsync()];"
-    initial_view_replacement = r"""const waitForInitialViewReadiness=async()=>{
+    initial_view_replacement = r"""const compileWholeWorldMaterialVariants=async()=>{
+    const started=performance.now();
+    const meshes=Array.isArray(scene.meshes)?scene.meshes:[];
+    const variants=[],seen=new Map();
+    let enabledMeshes=0,unmaterialedMeshes=0;
+    const meshVariantSignature=mesh=>{
+     let kinds=[];
+     try{if(typeof mesh.getVerticesDataKinds==='function')kinds=mesh.getVerticesDataKinds()||[];}catch(_){}
+     const useInstances=!!(mesh.hasInstances||(Array.isArray(mesh.instances)&&mesh.instances.length)||mesh.hasThinInstances);
+     const bones=mesh.skeleton&&Array.isArray(mesh.skeleton.bones)?mesh.skeleton.bones.length:0;
+     const morph=mesh.morphTargetManager&&Number(mesh.morphTargetManager.numTargets)||0;
+     return JSON.stringify({className:typeof mesh.getClassName==='function'?mesh.getClassName():'mesh',vertexKinds:kinds.slice().sort(),bones,numBoneInfluencers:Number(mesh.numBoneInfluencers)||0,computeBonesUsingShaders:mesh.computeBonesUsingShaders!==false,morph,useVertexColors:mesh.useVertexColors===true,hasVertexAlpha:mesh.hasVertexAlpha===true,useInstances,thinInstances:!!mesh.hasThinInstances});
+    };
+    for(let index=0;index<meshes.length;index++){
+     const mesh=meshes[index];
+     if(!mesh||mesh.isDisposed&&mesh.isDisposed())continue;
+     let enabled=true;
+     try{if(typeof mesh.isEnabled==='function')enabled=mesh.isEnabled(true)!==false;}catch(_){}
+     if(!enabled)continue;
+     enabledMeshes++;
+     const rootMaterial=mesh.material;
+     if(!rootMaterial){unmaterialedMeshes++;continue;}
+     const materials=Array.isArray(rootMaterial.subMaterials)?rootMaterial.subMaterials.filter(Boolean):[rootMaterial];
+     if(!materials.length)continue;
+     const signature=meshVariantSignature(mesh);
+     const useInstances=!!(mesh.hasInstances||(Array.isArray(mesh.instances)&&mesh.instances.length)||mesh.hasThinInstances);
+     for(const material of materials){
+      if(!material||material.isDisposed&&material.isDisposed())continue;
+      let used=seen.get(material);
+      if(!used){used=new Set();seen.set(material,used);}
+      if(used.has(signature))continue;
+      used.add(signature);
+      variants.push({material,mesh,useInstances,signature});
+     }
+     if((index&127)===0)await yieldStartupFrame();
+    }
+    if(!variants.length)throw new Error('No se encontraron variantes de materiales para preparar en la escena completa.');
+    const batchSize=4;
+    let compiled=0;
+    const failures=[];
+    for(let offset=0;offset<variants.length;offset+=batchSize){
+     const batch=variants.slice(offset,offset+batchSize);
+     const results=await Promise.all(batch.map(async item=>{
+      const materialName=String(item.material.name||item.material.id||item.material.getClassName?.()||'material').slice(0,100);
+      try{
+       if(typeof item.material.forceCompilationAsync!=='function'){
+        const alreadyReady=typeof item.material.isReady==='function'&&item.material.isReady(item.mesh,item.useInstances);
+        if(alreadyReady)return {ok:true,skipped:true,name:materialName};
+        throw new Error('El material no ofrece forceCompilationAsync y tampoco está listo.');
+       }
+       await item.material.forceCompilationAsync(item.mesh,{useInstances:item.useInstances});
+       if(typeof item.material.isReady==='function'&&!item.material.isReady(item.mesh,item.useInstances)){
+        throw new Error('El material sigue sin estar listo después de compilar su variante.');
+       }
+       return {ok:true,name:materialName};
+      }catch(error){
+       return {ok:false,name:materialName,mesh:String(item.mesh.name||item.mesh.id||'mesh').slice(0,100),error:String(error&&error.message||error).slice(0,220)};
+      }
+     }));
+     compiled+=results.filter(result=>result.ok).length;
+     failures.push(...results.filter(result=>!result.ok));
+     if(failures.length)throw new Error('Falló la compilación de shaders del mundo: '+JSON.stringify(failures.slice(0,8)));
+     await yieldStartupFrame();
+    }
+    return {sceneMeshes:meshes.length,enabledMeshes,uniqueMaterials:seen.size,materialVariants:variants.length,compiledMaterialVariants:compiled,unmaterialedMeshes,batchSize,elapsedMs:Number((performance.now()-started).toFixed(1)),scope:'all enabled scene meshes across all 13 islands'};
+   };
+   const wholeWorldShaderWarmupStartedAt=performance.now();
+   const waitForWholeWorldReadiness=async()=>{
     let readySamples=0,lastDiagnostic=null;
     const started=performance.now();
     let lastSampleAt=started;
-    while(performance.now()-started<85000){
-     // Keep Babylon's real render loop running, but sample readiness at 4 Hz rather
-     // than rescanning thousands of active meshes on every rendered frame.
+    while(performance.now()-started<600000){
      await yieldStartupFrame();
      const sampleAt=performance.now();
-     if(sampleAt-lastSampleAt<250)continue;
+     if(sampleAt-lastSampleAt<500)continue;
      lastSampleAt=sampleAt;
-     const active=typeof scene.getActiveMeshes==='function'?scene.getActiveMeshes():null;
-     const activeData=active&&Array.isArray(active.data)?active.data:null;
-     const activeMeshCount=activeData&&Number.isFinite(active.length)?Math.min(active.length,activeData.length):0;
-     let notReadyCount=0;
+     const meshes=Array.isArray(scene.meshes)?scene.meshes:[];
+     let checkedMeshes=0,notReadyCount=0;
      const notReadySamples=[];
-     for(let index=0;index<activeMeshCount;index++){
-      const mesh=activeData[index];
-      if(!mesh||mesh.isBlocked||mesh.isVisible===false)continue;
+     for(let index=0;index<meshes.length;index++){
+      const mesh=meshes[index];
+      if(!mesh||mesh.isDisposed&&mesh.isDisposed())continue;
+      let enabled=true;
+      try{if(typeof mesh.isEnabled==='function')enabled=mesh.isEnabled(true)!==false;}catch(_){}
+      if(!enabled)continue;
+      checkedMeshes++;
       try{
        if(typeof mesh.isReady==='function'&&!mesh.isReady(true)){
         notReadyCount++;
-        if(notReadySamples.length<16)notReadySamples.push(String(mesh.name||mesh.id||'mesh').slice(0,100));
+        if(notReadySamples.length<24)notReadySamples.push(String(mesh.name||mesh.id||'mesh').slice(0,100));
        }
       }catch(error){
        notReadyCount++;
-       if(notReadySamples.length<16)notReadySamples.push(String(mesh.name||mesh.id||'mesh').slice(0,80)+': '+String(error&&error.message||error).slice(0,100));
+       if(notReadySamples.length<24)notReadySamples.push(String(mesh.name||mesh.id||'mesh').slice(0,80)+': '+String(error&&error.message||error).slice(0,100));
       }
      }
      let waitingItems=null;
-     try{if(typeof scene.getWaitingItemsCount==='function')waitingItems=scene.getWaitingItemsCount();}catch(_){waitingItems=null;}
+     try{if(typeof scene.getWaitingItemsCount==='function')waitingItems=scene.getWaitingItemsCount();}catch(_){}
      const firstFrame=firstFrameRendered===true;
-     // getWaitingItemsCount() is scene-global and includes off-screen islands. It is
-     // diagnostic only: the initial handoff waits for meshes in the active camera list.
-     const ready=firstFrame&&activeMeshCount>0&&notReadyCount===0;
+     const ready=firstFrame&&checkedMeshes>0&&notReadyCount===0&&(waitingItems===null||waitingItems===0);
      readySamples=ready?readySamples+1:0;
-     lastDiagnostic={firstFrameRendered:firstFrame,activeMeshCount,notReadyMeshCount:notReadyCount,notReadyMeshes:notReadySamples,waitingItems,stableReadySamples:readySamples,readinessSampleIntervalMs:250,elapsedMs:Number((sampleAt-started).toFixed(1))};
+     lastDiagnostic={firstFrameRendered:firstFrame,totalSceneMeshes:meshes.length,checkedEnabledMeshes:checkedMeshes,notReadyMeshCount:notReadyCount,notReadyMeshes:notReadySamples,waitingItems,stableReadySamples:readySamples,readinessSampleIntervalMs:500,elapsedMs:Number((sampleAt-started).toFixed(1)),scope:'all enabled scene meshes across all islands'};
      if(readySamples>=3)return lastDiagnostic;
     }
-    throw new Error('La vista inicial no completó tres muestras estables de 250 ms: '+JSON.stringify(lastDiagnostic));
+    throw new Error('El mundo completo no terminó de preparar mallas, texturas y shaders en 10 minutos: '+JSON.stringify(lastDiagnostic));
    };
-   const sceneReadyTasks=[waitForInitialViewReadiness()];"""
+   const sceneReadyTasks=[scene.whenReadyAsync(true),waitForWholeWorldReadiness()];"""
     if html.count(initial_view_marker) != 1:
-        raise SystemExit("No se encontró la única barrera global de disponibilidad de escena para sustituirla por la comprobación de vista inicial.")
+        raise SystemExit("No se encontró la única barrera de disponibilidad de escena para sustituirla por la comprobación de mundo completo.")
     html = html.replace(initial_view_marker, initial_view_replacement, 1)
+    if html.count(full_scene_compile_marker) != 1:
+        raise SystemExit("No se encontró la única marca de compilación global de materiales para sustituirla.")
+    html = html.replace(full_scene_compile_marker, full_scene_compile_replacement, 1)
 
     # On touch devices, keep the full NPC GLB upgrade out of the fauna import window.
     # The complete fauna roster gets first access to the post-entry loading budget;
