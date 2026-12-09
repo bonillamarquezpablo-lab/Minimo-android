@@ -904,7 +904,7 @@ def main() -> None:
         "let npcStartupPromise=coastalReferenceMode||isMobilePeakMemorySensitive?Promise.resolve(0):startNpcHumanModels();",
         "await npcStartupPromise;",
         "window.__ELSN_OPTIONAL_NPC_MODELS__={state:'ready-before-entry'",
-        "preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=120000)",
+        "preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=300000)",
         "window.__ELSN_PREENTRY_NPC_VISUALS__",
         "nearbyFallbackCount",
         "fauna:'loading-before-entry'",
@@ -938,12 +938,13 @@ def main() -> None:
     if "modelLoading" not in read_text("scripts/game-session-recorder.js") or "wildlifeStartup" not in read_text("scripts/game-session-recorder.js") or "npcVisuals" not in read_text("scripts/game-session-recorder.js"):
         fail("Los informes deben conservar la evidencia de carga de NPC, fauna y gaviotas.")
     if ("const scheduleSpatialIndex=()=>{" not in index_html or
-        "samples.length<24||elapsedSinceEntry<1800" not in index_html or
-        "window.requestIdleCallback(dispatchRun,{timeout:2200})" not in index_html or
-        "idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),2800)" not in index_html or
-        "if(idleDispatchStarted)return" not in index_html or
-        "averageFps<50||p95>24" in index_html):
-        fail("El índice espacial debe arrancar tras una espera acotada, con callback idle y respaldo temporal de una sola ejecución, sin depender de FPS bajos.")
+        "await buildSpatialSelectionOctree()" not in gate_body or
+        "state:'building-before-entry'" not in gate_body or
+        "state:'ready-before-entry'" not in gate_body or
+        "spatialOctreeExclusionComplete!==true" not in gate_body or
+        "spatialSelectionStats.dynamicOctreeExclusionComplete!==true" not in gate_body or
+        "spatialSelectionStats.dynamicFilterEnabled" not in gate_body):
+        fail("El índice espacial debe construirse y validarse antes de mostrar la partida; no puede quedar aplazado tras la entrada.")
     if "prepareWildlifeSpawnSpecsNearPlayer" not in index_html or "spawn-points-ready" not in index_html or "flightCenterX:initialGullFocus.x,flightCenterZ:initialGullFocus.z" not in index_html or "const targetCenterX=Number.isFinite(gullFocus?.x)?gullFocus.x:0" not in index_html or "b.flightCenterX=homeCenterX;b.flightCenterZ=homeCenterZ;" not in index_html:
         fail("La fauna y las gaviotas deben aparecer cerca de la isla activa y conservar una traza de colocación.")
     if "requestedCenterX=Number.isFinite(focusX)?focusX:island.x" not in index_html or "maximumCenterOffset=Math.max(0,safeLandRadius-radius-1.0)" not in index_html or "grassDistribution:grassDebugIslandStats.map" not in index_html:
@@ -1060,12 +1061,13 @@ def main() -> None:
     gate_body = index_html[gate_start:gate_end] if gate_start >= 0 and gate_end > gate_start else ""
     if not gate_body or "id:'initial-coast'" not in gate_body or "id:'initial-view'" not in gate_body or "fauna:{required:!coastalReferenceMode" not in gate_body or "npcVisuals:window.__ELSN_PREENTRY_NPC_VISUALS__" not in gate_body or "audioRequiredForEntry:false" not in gate_body:
         fail("La barrera de entrada debe comprobar costa, NPC visibles, fauna y primera vista; solo el audio sigue siendo opcional.")
-    # NPC, gull and terrestrial-fauna GLBs must already be mounted in the preceding
-    # loading-screen stage. The gate itself checks their completed state; only the
-    # spatial index and optional maintenance work remain post-entry.
+    # Characters, animals, coast, spatial index and scene materials must be ready
+    # before the release gate. Only audio remains intentionally non-blocking.
     blocking_gate_body = gate_body.split("window.__ELSN_STARTUP_RESOURCE_GATE__=", 1)[0]
-    if any(marker in blocking_gate_body for marker in ("await loadWildlifeModels()", "await loadRiggedCoastalGulls()", "await buildSpatialSelectionOctree()", "await startupAudioPreload", "await startupMusicPreload", "forceCompilationAsync")):
-        fail("Los GLB deben terminar antes del coordinador de entrada; el octree y el audio conservan su política independiente.")
+    if any(marker in blocking_gate_body for marker in ("await loadWildlifeModels()", "await loadRiggedCoastalGulls()", "await startupAudioPreload", "await startupMusicPreload")):
+        fail("La fauna y los modelos deben terminar antes de la barrera; el audio se conserva como carga secundaria.")
+    if "await buildSpatialSelectionOctree()" not in blocking_gate_body:
+        fail("El índice espacial no puede quedarse para después de entrar.")
     if "startupResourceSnapshot.fauna.complete!==true" not in gate_body or "startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0" not in gate_body:
         fail("La entrada debe exigir fauna completa y cero NPC provisionales en el radio inicial.")
     pre_entry_fauna_start = index_html.find("fauna:'loading-before-entry'")
@@ -1092,16 +1094,16 @@ def main() -> None:
     for marker in ("modelLoading", "wildlifeStartup", "gullStartup", "npcVisuals", "startupDiagnostics: report.startupDiagnostics || null", "startupScriptLoads: Array.isArray(report.startupScriptLoads)", "runtimeErrors: Array.isArray(report.runtimeErrors)"):
         if marker not in recovery_recorder_source:
             fail("El informe de emergencia debe conservar evidencia de carga de fauna, gaviotas y NPC: " + marker)
-    if "startupResourceSnapshot.world.islands!==13" not in gate_body or "startupResourceSnapshot.world.grassClumps<=0" not in gate_body or "startupResourceSnapshot.world.grassCoverageIslandCount<1" not in gate_body or "startupResourceSnapshot.world.grassStreamingReady!==true" not in gate_body:
-        fail("La entrada debe confirmar al menos un parche real de hierba en la isla activa; la cobertura restante es diferida.")
+    if "startupResourceSnapshot.world.islands!==13" not in gate_body or "startupResourceSnapshot.world.grassClumps<=0" not in gate_body or "startupResourceSnapshot.world.grassCoverageIslandCount!==13" not in gate_body or "startupResourceSnapshot.world.grassAllIslandsPreloaded!==true" not in gate_body or "startupResourceSnapshot.world.coastalReadyForAllIslands!==true" not in gate_body or "startupResourceSnapshot.world.coastalIslandCount!==13" not in gate_body:
+        fail("La entrada debe confirmar la hierba, costa, fondos y rompientes de las trece islas antes de liberar la partida.")
     if "const missing=['seabed','beach','foam']" not in gate_body or "essentialCoastReady:true" not in gate_body:
         fail("La primera isla debe conservar fondo marino, playa y espuma; el reflejo puede terminar de calentarse después.")
     if "status:'queued-after-entry'" not in index_html or "heavyTasksFinished" not in index_html or "window.requestIdleCallback(run,{timeout:12000})" not in index_html or "await yieldMemorySlice()" not in index_html or "const startupMemoryTextures=new Set()" in index_html:
         fail("La estimación completa de memoria debe ejecutarse en fragmentos idle después de las tareas pesadas, no antes de entrar.")
-    if "sceneReadyTasks=[waitForInitialViewReadiness()]" not in index_html or "waitForInitialViewReadiness" not in index_html or "mesh.isReady(true)" not in index_html or "getWaitingItemsCount" not in index_html or "scene.compileMaterialsAsync()" in index_html or "stableReadySamples" not in index_html or "readinessSampleIntervalMs:250" not in index_html:
-        fail("La vista inicial debe comprobar la disponibilidad de su escena sin recompilar globalmente todos los materiales.")
-    if "window.__ELSN_SPATIAL_INDEX_BACKGROUND__" not in gate_body or "state.state='building'" not in gate_body or "spatialOctreeExclusionComplete!==true" not in gate_body or "spatialSelectionStats.dynamicOctreeExclusionComplete!==true" not in gate_body:
-        fail("El índice espacial debe conservar su validación, pero ejecutarse después de la entrada cuando haya margen.")
+    if "sceneReadyTasks=[scene.whenReadyAsync(),waitForInitialViewReadiness()]" not in index_html or "waitForInitialViewReadiness" not in index_html or "mesh.isReady(true)" not in index_html or "getWaitingItemsCount" not in index_html or "compileAllSceneMaterials" not in index_html or "compileAllSceneMaterials&&typeof scene.compileMaterialsAsync==='function'" not in index_html or "stableReadySamples" not in index_html or "readinessSampleIntervalMs:250" not in index_html:
+        fail("La barrera de arranque debe esperar las texturas y shaders de la escena, y compilar los materiales del mundo en GPU real.")
+    if "window.__ELSN_SPATIAL_INDEX_BACKGROUND__" not in gate_body or "state:'building-before-entry'" not in gate_body or "state:'ready-before-entry'" not in gate_body or "spatialOctreeExclusionComplete!==true" not in gate_body or "spatialSelectionStats.dynamicOctreeExclusionComplete!==true" not in gate_body:
+        fail("El índice espacial debe terminar y superar su validación antes de permitir la entrada.")
     audio_gate_checks = {
         "readiness-publisher": "publishStartupAudioReadiness" in gate_body,
         "audio-does-not-block-entry": "audioRequiredForEntry:false" in gate_body,
