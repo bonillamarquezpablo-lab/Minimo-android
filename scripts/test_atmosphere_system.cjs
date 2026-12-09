@@ -93,7 +93,7 @@ const firePoolBody = source.slice(source.indexOf('    _updateFirePool(state, foc
 assert.ok(source.includes('this._fireCandidates = this.firePool.map(() => ({ h: null, d2: Infinity }))'), 'Night-fire selection must allocate its candidate slots once.');
 assert.ok(firePoolBody.includes('const candidates = this._fireCandidates'), 'Night-fire selection must reuse its fixed candidate slots.');
 assert.doesNotMatch(firePoolBody, /fireHearths\.filter|\.sort\(/, 'Night-fire updates must not allocate filter/map/sort chains.');
-const localFireBody=source.slice(source.indexOf('    _collectHearthMeshes(hearth) {'),source.indexOf('    update(dt, force) {'));
+const localFireBody=source.slice(source.indexOf('    _enqueueNewHearthMeshes(source) {'),source.indexOf('    update(dt, force) {'));
 assert.ok(localFireBody.includes('light.includedOnlyMeshes = nextMeshes') &&
   localFireBody.includes('const source = Array.isArray(scene.meshes) ? scene.meshes : []'),
   'Each hearth light must use a stable local mesh set rather than the camera-culled list.');
@@ -153,13 +153,16 @@ assert.ok(source.includes("this.quality === 'low' || this.isTouchDevice"), 'Touc
 assert.ok(source.includes("const poolSize = this.quality === 'low' ? 1 : 2"), 'Mobile Quality must keep both local hearth lights enabled.');
 assert.ok(source.includes("this._hearthMeshCache = new WeakMap()") &&
   source.includes("this._hearthMeshCacheEntries = new Map()") &&
+  source.includes("this._hearthMeshPendingJobs = []") &&
+  source.includes("this._hearthMeshScanBudget = this.isTouchDevice ? 384 : 768") &&
   source.includes("this._hearthMeshCacheDirty = false") &&
   localFireBody.includes("const firstNewMeshIndex = Math.min(this._hearthMeshCacheMeshCount, source.length)") &&
-  localFireBody.includes("for (const [cachedHearth, included] of this._hearthMeshCacheEntries)") &&
-  localFireBody.includes("this._isHearthInfluenceMesh(mesh, cachedHearth)") &&
+  localFireBody.includes("for (const [hearth, included] of this._hearthMeshCacheEntries)") &&
+  source.includes("this._isHearthInfluenceMesh(mesh, job.hearth)") &&
+  source.includes("this._processHearthMeshCacheWork()") &&
   source.includes("onMeshRemovedObservable") &&
   source.includes("this._hearthMeshCache.set(hearth, included)"),
-  'Hearth influence lists must absorb added meshes incrementally and only rebuild after actual removals.');
+  'Hearth influence lists absorb additions through a bounded per-frame queue and invalidate safely after removals.');
 assert.ok(source.includes("mobileHigh ? 24") && source.includes("mobileHigh ? 0.24"), 'The flagship mobile profile must preserve the original bloom quality.');
 
 const buildSource = fs.readFileSync(path.join(__dirname, 'build_site.py'), 'utf8');

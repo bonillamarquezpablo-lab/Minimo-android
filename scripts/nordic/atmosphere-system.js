@@ -201,8 +201,12 @@
       // The cache is invalidated lazily whenever the scene mesh count changes.
       this._hearthMeshCache = new WeakMap();
       this._hearthMeshCacheEntries = new Map();
+      this._hearthMeshCacheJobs = new WeakMap();
+      this._hearthMeshPendingJobs = [];
       this._hearthMeshCacheMeshCount = 0;
       this._hearthMeshCacheDirty = false;
+      this._hearthMeshScanBudget = this.isTouchDevice ? 384 : 768;
+      this._hearthMeshScanStats = { pendingJobs: 0, pendingMeshes: 0, lastSliceMs: 0, maxSliceMs: 0, processedMeshes: 0 };
       this._hearthMeshRemovedObserver = this.scene?.onMeshRemovedObservable?.add(() => {
         this._hearthMeshCacheDirty = true;
       }) || null;
@@ -335,6 +339,11 @@
         postProcessing: summarize('post'),
         hearthMeshesLastRefresh: perf.hearthMeshes,
         hearthRefreshes: perf.hearthRefreshes,
+         hearthCachePendingJobs: this._hearthMeshScanStats.pendingJobs,
+         hearthCachePendingMeshes: this._hearthMeshScanStats.pendingMeshes,
+         hearthCacheLastSliceMs: this._hearthMeshScanStats.lastSliceMs,
+         hearthCacheMaxSliceMs: Number(this._hearthMeshScanStats.maxSliceMs.toFixed(3)),
+         hearthCacheProcessedMeshes: this._hearthMeshScanStats.processedMeshes,
         visualUpdateIntervalMs: Number((this._visualUpdateInterval * 1000).toFixed(2))
       };
     }
@@ -749,43 +758,114 @@
       return dx * dx + dy * dy + dz * dz <= reach * reach;
     }
 
+    _enqueueNewHearthMeshes(source) {
+      if (!Array.isArray(source)) return;
+      if (this._hearthMeshCacheDirty || this._hearthMeshCacheMeshCount > source.length) {
+        this._hearthMeshCache = new WeakMap();
+        this._hearthMeshCacheEntries.clear();
+        this._hearthMeshCacheJobs = new WeakMap();
+        this._hearthMeshPendingJobs.length = 0;
+        this._hearthMeshCacheMeshCount = 0;
+        this._hearthMeshCacheDirty = false;
+        for (const slot of this.firePool) {
+          if (!slot) continue;
+          slot.source = null;
+          if (slot.light) slot.light.includedOnlyMeshes = this._fireFallbackMeshes;
+        }
+      }
+      const firstNewMeshIndex = Math.min(this._hearthMeshCacheMeshCount, source.length);
+      if (source.length <= firstNewMeshIndex) return;
+      for (const [hearth, included] of this._hearthMeshCacheEntries) {
+        let job = this._hearthMeshCacheJobs.get(hearth);
+        if (!job) {
+          job = { hearth, meshes: source, cursor: firstNewMeshIndex, limit: source.length, included, hasMatches: included._elsnHasMatches === true, queued: false };
+          this._hearthMeshCacheJobs.set(hearth, job);
+        } else {
+          job.meshes = source;
+          job.limit = source.length;
+          job.cursor = Math.min(job.cursor, firstNewMeshIndex);
+        }
+        if (!job.queued) {
+          job.queued = true;
+          this._hearthMeshPendingJobs.push(job);
+        }
+      }
+      this._hearthMeshCacheMeshCount = source.length;
+    }
+
     _collectHearthMeshes(hearth) {
       const scene = this.scene;
       if (!scene || !hearth || typeof hearth !== 'object') return [];
       const source = Array.isArray(scene.meshes) ? scene.meshes : [];
-      // Incrementally append newly streamed meshes to cached influence lists.
-      // A single grass tile must not invalidate and rescan all 5k scene meshes.
-      if (this._hearthMeshCacheDirty || this._hearthMeshCacheMeshCount > source.length) {
-        this._hearthMeshCache = new WeakMap();
-        this._hearthMeshCacheEntries.clear();
-        this._hearthMeshCacheMeshCount = 0;
-        this._hearthMeshCacheDirty = false;
-      }
-      const firstNewMeshIndex = Math.min(this._hearthMeshCacheMeshCount, source.length);
-      if (source.length > firstNewMeshIndex && this._hearthMeshCacheEntries.size) {
-        for (let index = firstNewMeshIndex; index < source.length; index++) {
-          const mesh = source[index];
-          for (const [cachedHearth, included] of this._hearthMeshCacheEntries) {
-            if (this._isHearthInfluenceMesh(mesh, cachedHearth)) included.push(mesh);
-          }
-        }
-      }
-      this._hearthMeshCacheMeshCount = source.length;
+      this._enqueueNewHearthMeshes(source);
       const cached = this._hearthMeshCache.get(hearth);
       if (cached) return cached;
-      // A previously unseen hearth pays one full scan; future scene additions are incremental.
-      const included = [];
-      for (const mesh of source) {
-        if (this._isHearthInfluenceMesh(mesh, hearth)) included.push(mesh);
-      }
+      // Start with the existing neutral fallback, then replace it as matching meshes are found.
+      // The returned array is retained by the light and is populated gradually across frames.
+      const included = this._fireFallbackMeshes.slice();
+      const job = { hearth, meshes: source, cursor: 0, limit: source.length, included, hasMatches: false, queued: true };
       this._hearthMeshCache.set(hearth, included);
       this._hearthMeshCacheEntries.set(hearth, included);
+      this._hearthMeshCacheJobs.set(hearth, job);
+      this._hearthMeshPendingJobs.push(job);
+      this._hearthMeshScanStats.pendingJobs = this._hearthMeshPendingJobs.length;
       return included;
+    }
+
+    _processHearthMeshCacheWork() {
+      const source = this.scene && Array.isArray(this.scene.meshes) ? this.scene.meshes : [];
+      this._enqueueNewHearthMeshes(source);
+      const queue = this._hearthMeshPendingJobs;
+      if (!queue.length) {
+        this._hearthMeshScanStats.pendingJobs = 0;
+        this._hearthMeshScanStats.pendingMeshes = 0;
+        return;
+      }
+      const started = performance.now();
+      let budget = this._hearthMeshScanBudget;
+      while (budget > 0 && queue.length) {
+        const job = queue[0];
+        if (!job || !job.hearth || job.cursor >= job.limit) {
+          if (job) job.queued = false;
+          queue.shift();
+          continue;
+        }
+        const end = Math.min(job.limit, job.cursor + budget);
+        for (let index = job.cursor; index < end; index++) {
+          const mesh = job.meshes[index];
+          if (this._isHearthInfluenceMesh(mesh, job.hearth)) {
+            if (!job.hasMatches) {
+              job.included.length = 0;
+              job.hasMatches = true;
+              job.included._elsnHasMatches = true;
+            }
+            job.included.push(mesh);
+          }
+        }
+        const consumed = end - job.cursor;
+        job.cursor = end;
+        budget -= consumed;
+        this._hearthMeshScanStats.processedMeshes += consumed;
+        if (job.cursor >= job.limit) {
+          job.queued = false;
+          queue.shift();
+        } else {
+          break;
+        }
+      }
+      const elapsed = performance.now() - started;
+      let pendingMeshes = 0;
+      for (const job of queue) pendingMeshes += Math.max(0, job.limit - job.cursor);
+      this._hearthMeshScanStats.pendingJobs = queue.length;
+      this._hearthMeshScanStats.pendingMeshes = pendingMeshes;
+      this._hearthMeshScanStats.lastSliceMs = Number(elapsed.toFixed(3));
+      this._hearthMeshScanStats.maxSliceMs = Math.max(this._hearthMeshScanStats.maxSliceMs, elapsed);
     }
 
     _updateFirePool(state, focus) {
       if (!this.firePool.length) return;
       const started = performance.now();
+      this._processHearthMeshCacheWork();
       const now = this._realElapsedSeconds;
       const selectionDue = now - this.lastFirePoolUpdate >= 0.75;
       if (!selectionDue) {
@@ -842,7 +922,7 @@
           slot.source = hearth;
           light.position.set(hearth.x, hearth.floorY + 1.0, hearth.z);
           const nextMeshes = this._collectHearthMeshes(hearth);
-          light.includedOnlyMeshes = nextMeshes.length ? nextMeshes : this._fireFallbackMeshes;
+          light.includedOnlyMeshes = nextMeshes;
           this._performanceSamples.hearthMeshes = nextMeshes.length;
           this._performanceSamples.hearthRefreshes++;
         }
@@ -1095,7 +1175,7 @@
           this.scene.onMeshRemovedObservable.remove(this._hearthMeshRemovedObserver);
         }
       } catch (_) {}
-      try { this._hearthMeshCacheEntries?.clear(); } catch (_) {}
+      try { this._hearthMeshCacheEntries?.clear(); this._hearthMeshPendingJobs?.splice(0); } catch (_) {}
       try { if (this.godRays) this.godRays.dispose(); } catch (_) {}
       try { if (this.ssaoPipeline) this.ssaoPipeline.dispose(); } catch (_) {}
       try { if (this.ssrPipeline) this.ssrPipeline.dispose(); } catch (_) {}
