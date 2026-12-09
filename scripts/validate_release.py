@@ -1081,6 +1081,9 @@ def main() -> None:
         fail("El selector debe esperar los NPC visibles, las cinco gaviotas y los tres animales terrestres antes de abrir la partida.")
     if "if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')" not in index_html:
         fail("La ruta de recuperación no debe volver a iniciar descargas de fauna tras una precarga correcta.");
+    if ("if(window.__elSinNombreBackgroundModelTasks && window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry')" not in index_html or
+        "faunaBackgroundLoad:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'not-started'" not in index_html):
+        fail("La carga diferida no puede borrar el estado de fauna preparada antes de entrar; el informe debe mostrar el estado real.")
     if "ready-after-entry" not in index_html or "loading-after-entry" not in index_html:
         fail("La fauna diferida debe publicar estados de carga y finalización.")
     if "window.__ELSN_STARTUP_RESOURCE_GATE__" not in index_html or "startupResourceFailures.length" not in index_html or "startupTimeline:getStartupTimelineSnapshot()" not in index_html:
