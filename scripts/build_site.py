@@ -3360,11 +3360,12 @@ function updateWildlife(dt){
     # view) finishes texture loading and material compilation. The timeout is deliberately
     # generous: slow devices may take longer, but must not enter with off-screen assets cold.
     initial_view_marker = "const sceneReadyTasks=[scene.whenReadyAsync()];"
-    initial_view_replacement = r"""const compileStartupViewMaterialVariants=async()=>{
+    initial_view_replacement = r"""const startupCriticalMeshes=[];
+   const compileStartupViewMaterialVariants=async()=>{
     const started=performance.now();
     const meshes=Array.isArray(scene.meshes)?scene.meshes:[];
     const variants=[],deferredCandidates=[],seen=new Map(),deferredSeen=new Map();
-    const startupCriticalMeshes=[],startupMeshSet=new Set();
+    const startupMeshSet=new Set();
     let enabledMeshes=0,unmaterialedMeshes=0;
     const cameraForWarmup=scene.activeCamera||camera;
     const focusForWarmup=cameraForWarmup&&(cameraForWarmup.globalPosition||cameraForWarmup.position);
