@@ -3458,10 +3458,12 @@ function updateWildlife(dt){
    const lowMemoryNpcBudget=!!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance);
    const requiredWarriors=humanEnemyParts.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).slice(0,initialNpcBudget);
    const requiredCivilians=humanCivilianParts.slice(0,initialNpcBudget);
-   if(elapsedSinceEntry<1800||(!spatialReady&&elapsedSinceEntry<6500)){
+   const startupStable=samples.length>=24&&averageFps>=52&&Number.isFinite(p95)&&p95<=20.5;
+   const startupGraceMs=8000,startupFallbackMs=18000;
+   if(elapsedSinceEntry<startupGraceMs||(!spatialReady&&elapsedSinceEntry<10000)||(!startupStable&&elapsedSinceEntry<startupFallbackMs)){
     state.lastDeferredAt=new Date().toISOString();
-    state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),initialNpcBudget,policy:'1.8s grace; matching mobile GLB budget; spatial index gets 6.5s maximum; fauna serialized afterwards'};
-    setTimeout(poll,500);
+    state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),initialNpcBudget,startupStable,startupGraceMs,startupFallbackMs,policy:'8s grace; wait for 52 FPS and p95 <=20.5ms; spatial index gets 10s maximum; 18s bounded fallback'};
+    setTimeout(poll,750);
     return;
    }
    const run=()=>{
@@ -5880,8 +5882,10 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     qualityWindowCount=Math.min(qualityFrameWindow.length,qualityWindowCount+1);
    }
   }
-  fpsSample+=Math.max(0,Math.min(.10,dt||0));if(fpsSample<.9)return;fpsSample=0;
-  if(qualityWindowCount<30)return;
+  const startupAgeMs=gameStarted&&Number.isFinite(Number(startupTimeline.gameStartedAt))?Math.max(0,performance.now()-Number(startupTimeline.gameStartedAt)):Infinity;
+  const startupAdaptiveWindow=startupAgeMs<12000;
+  fpsSample+=Math.max(0,Math.min(.10,dt||0));if(fpsSample<(startupAdaptiveWindow?.35:.9))return;fpsSample=0;
+  if(qualityWindowCount<(startupAdaptiveWindow?12:30))return;
   const frameP95=qualityPercentile(qualityFrameWindow,qualityWindowCount,.95);
   const cpuP95=qualityPercentile(qualityCpuWindow,qualityWindowCount,.95);
   const renderP95=qualityPercentile(qualityRenderWindow,qualityWindowCount,.95);
@@ -5893,7 +5897,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   // Escalate the response for severe frame overruns, while retaining a slower
   // step near the 60 FPS budget to avoid oscillation on borderline devices.
   const downscaleStep=pressureRatio>=3?0.24:(pressureRatio>=2?0.18:0.12);
-  const downscaleCooldownMs=pressureRatio>=3?650:(pressureRatio>=2?850:1200);
+  const downscaleCooldownMs=pressureRatio>=3?(startupAdaptiveWindow?400:650):(pressureRatio>=2?(startupAdaptiveWindow?550:850):1200);
   qualityAdaptiveState.pressureRatio=Number(pressureRatio.toFixed(2));
   qualityAdaptiveState.downscaleStep=downscaleStep;
   qualityAdaptiveState.downscaleCooldownMs=downscaleCooldownMs;

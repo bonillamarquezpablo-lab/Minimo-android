@@ -109,8 +109,10 @@ const optionalNpcEnd=builder.indexOf('\n"""',optionalNpcStart+'optional_npc_sche
 const optionalNpcScheduler=optionalNpcStart>=0&&optionalNpcEnd>optionalNpcStart?builder.slice(optionalNpcStart,optionalNpcEnd):'';
 assert.ok(optionalNpcScheduler.includes("const initialNpcBudget=typeof getInitialNpcVisualBudget==='function'?getInitialNpcVisualBudget():1;") &&
   optionalNpcScheduler.includes(".slice(0,initialNpcBudget)") &&
-  optionalNpcScheduler.includes("if(elapsedSinceEntry<1800||(!spatialReady&&elapsedSinceEntry<6500)){") &&
-  optionalNpcScheduler.includes("policy:'1.8s grace; matching mobile GLB budget; spatial index gets 6.5s maximum; fauna serialized afterwards'") &&
+  optionalNpcScheduler.includes("const startupStable=samples.length>=24&&averageFps>=52&&Number.isFinite(p95)&&p95<=20.5;") &&
+  optionalNpcScheduler.includes("const startupGraceMs=8000,startupFallbackMs=18000;") &&
+  optionalNpcScheduler.includes("if(elapsedSinceEntry<startupGraceMs||(!spatialReady&&elapsedSinceEntry<10000)||(!startupStable&&elapsedSinceEntry<startupFallbackMs)){") &&
+  optionalNpcScheduler.includes("policy:'8s grace; wait for 52 FPS and p95 <=20.5ms; spatial index gets 10s maximum; 18s bounded fallback'") &&
   !optionalNpcScheduler.includes("faunaReady") && !optionalNpcScheduler.includes("averageFps<") &&
   builder.includes("scheduleNearbyNpcVisualUpgrades()"),
   'The mobile NPC scheduler must start promptly, validate the same one-warrior/one-civilian budget as the loader, and hand off to nearby visual upgrades without an FPS or fauna dependency.');
