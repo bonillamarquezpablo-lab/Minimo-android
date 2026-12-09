@@ -155,12 +155,12 @@ const gameplayTransition = builder.slice(builder.indexOf('gameplay_transition_re
 assert.ok(gameplayTransition.includes("document.body.classList.add('game-running','intro-open')") &&
   gameplayTransition.includes("engine.resize();scene.activeCamera=camera;updateCamera(1/60);") &&
   gameplayTransition.includes("scene.onAfterRenderObservable.add") &&
-  gameplayTransition.includes("renderedWarmFrames>=12") &&
-  gameplayTransition.includes("warmupStartedAt>=700") &&
-  gameplayTransition.includes("watchdog=setTimeout(reveal,2000)") &&
+  gameplayTransition.includes("renderedWarmFrames>=18") &&
+  gameplayTransition.includes("stableWarmFrames>=10") &&
+  gameplayTransition.includes("watchdog-3200ms") &&
   gameplayTransition.includes("introOverlay.classList.remove('open')") &&
   gameplayTransition.includes("document.body.classList.remove('intro-open')"),
-  'The intro overlay must cover twelve completed Babylon renders after camera setup and release with a bounded watchdog.');
+  'The intro overlay must cover the scene until stable Babylon render frames have completed, with a bounded watchdog.');
 assert.ok(builder.includes("body.game-running #elsnStartupProgressPanel{display:none!important;visibility:hidden!important;opacity:0!important}"),
   'The startup HUD must remain hidden throughout gameplay.');
 const gateStart=builder.indexOf('startup_gate_code = """');
