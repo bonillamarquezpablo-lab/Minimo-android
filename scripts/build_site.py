@@ -3259,7 +3259,8 @@ function updateWildlife(dt){
   gltfImporterReady:!!(window.BABYLON&&window.BABYLON.SceneLoader&&window.BABYLON.GLTFFileLoader),
   protagonistReady:!!realPlayerReady,
   npcRoster:window.__elSinNombreStartupNpcRoster||null,
-  npcVisuals:window.__ELSN_PREENTRY_NPC_VISUALS__||null,\n  fauna:{required:!coastalReferenceMode,state:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'loading-before-entry',requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length,loadedGulls:ambientBirds.filter(b=>b.real).length,gullsRequired:true,complete:coastalReferenceMode===true||(window.__elSinNombreBackgroundModelTasks?.fauna==='ready-before-entry'&&ambientFauna.length===wildlifeSpawnSpecs.length&&ambientBirds.filter(b=>b.real).length===5)},
+  npcVisuals:window.__ELSN_PREENTRY_NPC_VISUALS__||null,
+  fauna:{required:!coastalReferenceMode,state:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'loading-before-entry',requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length,loadedGulls:ambientBirds.filter(b=>b.real).length,gullsRequired:true,complete:coastalReferenceMode===true||(window.__elSinNombreBackgroundModelTasks?.fauna==='ready-before-entry'&&ambientFauna.length===wildlifeSpawnSpecs.length&&ambientBirds.filter(b=>b.real).length===5)},
   soundEffects:audioReadiness.soundEffects,
   music:audioReadiness.music,
   scene:{status:viewResult.initialViewReady?'ready':'incomplete',initialViewReady:viewResult.initialViewReady===true,initialViewStatus:sceneWarmupStatus,waitingItemsAfter:viewResult.waitingItems??null,meshes:viewResult.meshCount??(scene&&scene.meshes?scene.meshes.length:0),checkedMeshes:0,allMeshesReady:false,firstFrameRendered:!!firstFrameRendered},
@@ -3275,7 +3276,8 @@ function updateWildlife(dt){
   if(!startupResourceSnapshot.engineReady)startupResourceFailures.push('motor Babylon');
   if(!startupResourceSnapshot.gltfImporterReady)startupResourceFailures.push('importador GLB');
   if(!startupResourceSnapshot.protagonistReady)startupResourceFailures.push('vikingo protagonista');
-  if(!startupResourceSnapshot.npcRoster||startupResourceSnapshot.npcRoster.ready!==true||!startupResourceSnapshot.npcVisuals||startupResourceSnapshot.npcVisuals.ready!==true||startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0)startupResourceFailures.push('NPC visibles sin modelos humanos montados antes de entrar');\n  if(startupResourceSnapshot.fauna.required&&startupResourceSnapshot.fauna.complete!==true)startupResourceFailures.push('fauna y gaviotas sin completar antes de entrar');
+  if(!startupResourceSnapshot.npcRoster||startupResourceSnapshot.npcRoster.ready!==true||!startupResourceSnapshot.npcVisuals||startupResourceSnapshot.npcVisuals.ready!==true||startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0)startupResourceFailures.push('NPC visibles sin modelos humanos montados antes de entrar');
+  if(startupResourceSnapshot.fauna.required&&startupResourceSnapshot.fauna.complete!==true)startupResourceFailures.push('fauna y gaviotas sin completar antes de entrar');
   if(!startupResourceSnapshot.coast||!['ready','degraded','degraded-timeout'].includes(startupResourceSnapshot.coast.status))startupResourceFailures.push('costa inicial');
   if(!startupResourceSnapshot.scene.initialViewReady||startupResourceSnapshot.scene.meshes<=0||!startupResourceSnapshot.scene.firstFrameRendered)startupResourceFailures.push('primera vista jugable');
   if(startupResourceSnapshot.world.islands!==13)startupResourceFailures.push('mundo de 13 islas');
@@ -4473,13 +4475,13 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
 
     # Drain every NPC that can appear around the initial player view before the selector is
     # unlocked. Reuse the loaded GLB containers and mount one actor per bounded idle window.
-    nearby_declaration_marker = " window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot;\\n function scheduleNearbyNpcVisualUpgrades(delayMs=0){"
-    nearby_declaration_replacement = " let nearbyNpcPreEntryActive=false,nearbyNpcPreEntryPromise=null,nearbyNpcPreEntryResolve=null,nearbyNpcPreEntryReject=null,nearbyNpcPreEntryTimer=null;\\n window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot;\\n function scheduleNearbyNpcVisualUpgrades(delayMs=0){"
+    nearby_declaration_marker = " window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot;\n function scheduleNearbyNpcVisualUpgrades(delayMs=0){"
+    nearby_declaration_replacement = " let nearbyNpcPreEntryActive=false,nearbyNpcPreEntryPromise=null,nearbyNpcPreEntryResolve=null,nearbyNpcPreEntryReject=null,nearbyNpcPreEntryTimer=null;\n window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot;\n function scheduleNearbyNpcVisualUpgrades(delayMs=0){"
     if html.count(nearby_declaration_marker) != 1:
         raise SystemExit("No se encontró el punto único de declaración del precargador de NPC.")
     html = html.replace(nearby_declaration_marker,nearby_declaration_replacement,1)
     nearby_start = html.find(" function scheduleNearbyNpcVisualUpgrades(delayMs=0){")
-    nearby_end = html.find("\\n async function importEnemyHumanFile", nearby_start)
+    nearby_end = html.find("\n async function importEnemyHumanFile", nearby_start)
     if nearby_start < 0 or nearby_end <= nearby_start:
         raise SystemExit("No se pudo aislar el scheduler de mejora visual de NPC.")
     nearby_code = html[nearby_start:nearby_end]
