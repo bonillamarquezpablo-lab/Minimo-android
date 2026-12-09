@@ -43,7 +43,7 @@ for (const marker of [
   'mesh.isInFrustum(frustumPlanes)',
   'scene.skipFrustumClipping',
   'await buildSpatialSelectionOctree()',
-  'waitForInitialViewReadiness',
+  'waitForWholeWorldReadiness',
   'worldPreparationCoordinator.run([',
   "id:'initial-coast'",
   "id:'initial-view'",
