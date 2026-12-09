@@ -38,15 +38,20 @@ const startupGateBarrierEnd=startupGate.indexOf("window.__ELSN_STARTUP_RESOURCE_
 const startupGateBarrier=startupGateBarrierEnd>=0?startupGate.slice(0,startupGateBarrierEnd):'';
 assert.ok(buildSite.includes("worldPreparationCoordinator.run([") &&
   startupGate.includes("id:'initial-coast'")&&startupGate.includes("id:'initial-view'")&&
-  startupGate.includes("fauna:{required:!coastalReferenceMode")&&startupGate.includes("complete:coastalReferenceMode===true||(window.__elSinNombreBackgroundModelTasks?.fauna==='ready-before-entry'")&&startupGate.includes("audioRequiredForEntry:false")&&
-  !startupGate.includes("id:'fauna'")&&!startupGate.includes("id:'spatial-index'")&&
-  !startupGate.includes("id:'all-scene-readiness'")&&
+  startupGate.includes("fauna:{required:!coastalReferenceMode")&&startupGate.includes("complete:coastalReferenceMode===true||(window.__elSinNombreBackgroundModelTasks?.fauna==='ready-before-entry'")&&
+  startupGate.includes("audioRequiredForEntry:false")&&
+  startupGate.includes("await buildSpatialSelectionOctree()")&&
+  startupGate.includes("scene.allMeshesReady")&&
+  startupGate.includes("coastalReadyForAllIslands")&&
+  startupGate.includes("grassAllIslandsPreloaded")&&
+  startupGate.includes("coastalLoadMode:'preloaded-13-islands'")&&
+  startupGate.includes("startupResourceSnapshot.fauna.complete!==true")&&
+  !startupGate.includes("coastalLoadMode:'lazy-per-island'")&&
   !startupGateBarrier.includes("await loadWildlifeModels()")&&!startupGateBarrier.includes("await loadRiggedCoastalGulls()")&&
-  !startupGateBarrier.includes("await buildSpatialSelectionOctree()")&&
   !startupGate.includes("await startupAudioPreload")&&!startupGate.includes("await startupMusicPreload")&&
   !buildSite.includes("Promise.resolve().then(()=>buildSpatialSelectionOctree())")&&
   !buildSite.includes("window.__ELSN_SPATIAL_BUILD_PROMISE__=spatialBuildPromise"),
-  "La barrera de entrada exige fauna completa antes de mostrar el selector; audio, octree y costas remotas siguen sin bloquear la primera vista.");
+  "The entry gate must keep NPCs, fauna, all 13 islands' grass/coasts, full scene readiness and the spatial index ready before gameplay.");
 assert.ok(buildSite.includes("window.__ELSN_STARTUP_HANDOFF__={phase:'entered'") &&
   buildSite.includes("phase='reveal-selector'") && buildSite.includes("phase='world-ready'") &&
   buildSite.includes("window.__ELSN_STARTUP_RESOURCE_GATE__.ready!==true") &&
