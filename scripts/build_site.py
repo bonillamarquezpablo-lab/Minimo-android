@@ -3514,7 +3514,7 @@ function updateWildlife(dt){
    if(typeof window.requestIdleCallback==='function'){
     window.requestIdleCallback(dispatchRun,{timeout:800});
     // A real timer backs up idle callbacks that are present but never delivered.
-    idleFallbackTimer=setTimeout(dispatchRun,1000);
+    idleFallbackTimer=setTimeout(dispatchRun,1500);
    }else setTimeout(dispatchRun,500);
   };
   setTimeout(poll,300);
