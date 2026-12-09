@@ -155,6 +155,8 @@ assert.ok(source.includes("this._hearthMeshCache = new WeakMap()") &&
   source.includes("this._hearthMeshCacheEntries = new Map()") &&
   source.includes("this._hearthMeshPendingJobs = []") &&
   source.includes("this._hearthMeshScanBudget = this.isTouchDevice ? 384 : 768") &&
+  source.includes("const timeBudgetMs = this.isTouchDevice ? 2.0 : 3.5") &&
+  source.includes("performance.now() - started < timeBudgetMs") &&
   source.includes("this._hearthMeshCacheDirty = false") &&
   localFireBody.includes("const firstNewMeshIndex = Math.min(this._hearthMeshCacheMeshCount, source.length)") &&
   localFireBody.includes("for (const [hearth, included] of this._hearthMeshCacheEntries)") &&
