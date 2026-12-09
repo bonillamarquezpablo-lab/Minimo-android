@@ -123,17 +123,16 @@ assert.ok(builder.includes('viking_resolver_pattern') &&
 assert.match(html,/function disposeLateGlbResult\(result,model,stage\)/);
 assert.match(html,/pending\.then\(result=>\{if\(timedOut\)disposeLateGlbResult\(result,model,stage\);?\},\(\)=>\{\}\)/,
   'Timed-out SceneLoader imports must be disposed if Babylon resolves them late.');
-const readyFlag=html.indexOf('startupAssetsReady=true;');
-const deferredFaunaSchedule=html.indexOf('scheduleOptionalFauna',readyFlag);
-assert.ok(readyFlag>=0&&deferredFaunaSchedule>readyFlag&&
-  html.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
-  html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000))")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
-  html.includes("window.requestIdleCallback")&&
-  builder.includes('fauna_schedule_marker = "if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){')&&
-  builder.includes('fauna_schedule_replacement =')&&
-  builder.includes("npcResolved=!npcModels||['ready-after-entry','optional-failed'].includes(npcState);")&&
-  builder.includes("if(elapsedSinceEntry<1800||!npcResolved||(!spatialResolved&&elapsedSinceEntry<9000)){"),
-  'La plantilla debe conservar la carga de fauna fuera de la barrera inicial, pero el builder debe sustituir la espera antigua por la cola NPC→fauna de duración acotada.');
+const preEntryFaunaBarrier =
+  builder.includes('fauna_status_replacement =') &&
+  builder.includes("fauna:'loading-before-entry'") &&
+  builder.includes('await loadRiggedCoastalGulls();') &&
+  builder.includes('await loadWildlifeModels();') &&
+  builder.includes("task.npc='ready-before-entry';task.fauna='ready-before-entry'") &&
+  builder.includes("startupResourceSnapshot.fauna.complete!==true") &&
+  builder.includes("if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')");
+assert.ok(preEntryFaunaBarrier,
+  'La barrera de arranque debe terminar de montar gaviotas y fauna terrestre antes de mostrar el selector; la ruta diferida solo puede quedar como recuperación si la precarga previa no termina.');
 
  
 // 0.6.368: test build-time transformations because the generated HUD/scheduler are injected by build_site.py.
@@ -147,9 +146,9 @@ const handoff=handoffStart>=0&&handoffEnd>handoffStart?builder.slice(handoffStar
 assert.ok(handoff.includes("startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();") &&
   handoff.includes("window.__ELSN_STARTUP_PROGRESS_TIMER__=null;") &&
   handoff.includes("scheduleNearbyNpcVisualUpgrades(1200);") &&
-  handoff.includes("scheduleOptionalNpcModels();") &&
+  !handoff.includes("scheduleOptionalNpcModels();") &&
   handoff.includes("startupTaskCurrent='inicio de la partida';"),
-  'The gameplay handoff must synchronously retire the startup HUD and start both deferred NPC visual/model queues.');
+  'The gameplay handoff must retire the startup HUD without starting a second deferred NPC GLB load after entry.');
 const gameplayTransition = builder.slice(builder.indexOf('gameplay_transition_replacement = '), builder.indexOf('if html.count(gameplay_transition_marker)', builder.indexOf('gameplay_transition_replacement = ')));
 assert.ok(gameplayTransition.includes("document.body.classList.add('game-running','intro-open')") &&
   gameplayTransition.includes("warmFrame(3)") &&
