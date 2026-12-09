@@ -1866,7 +1866,7 @@ function setLoadingProgress(value,label){
 
     # Retire the startup panel synchronously at the gameplay handoff.
     startup_handoff_marker = "gameStarted=true;scheduleNearbyNpcVisualUpgrades(1200);startupTaskCurrent='inicio de la partida';"
-    startup_handoff_replacement = "gameStarted=true;fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;const startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();const startupProgressTimer=window.__ELSN_STARTUP_PROGRESS_TIMER__;if(startupProgressTimer){clearInterval(startupProgressTimer);window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}scheduleNearbyNpcVisualUpgrades(1200);startupTaskCurrent='inicio de la partida';"
+    startup_handoff_replacement = "gameStarted=true;fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;const startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();const startupProgressTimer=window.__ELSN_STARTUP_PROGRESS_TIMER__;if(startupProgressTimer){clearInterval(startupProgressTimer);window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}if(window.__ELSN_PREENTRY_NPC_VISUALS__?.ready!==true)scheduleNearbyNpcVisualUpgrades(1200);startupTaskCurrent='inicio de la partida';"
     if html.count(startup_handoff_marker) != 1:
         raise SystemExit("No se encontró el traspaso único de portada a partida para retirar el HUD.")
     html = html.replace(startup_handoff_marker, startup_handoff_replacement, 1)
@@ -3404,7 +3404,7 @@ function updateWildlife(dt){
     # The user requires the complete world to be ready before entry. Keep whole-scene
     # material compilation on physical GPUs; software renderers are functional-only CI
     # and can spend minutes compiling shaders, so they do not represent device readiness.
-    html = html.replace(full_scene_compile_marker, full_scene_compile_marker, 1)
+    html = html.replace(full_scene_compile_marker, "if(compileAllSceneMaterials&&typeof scene.compileMaterialsAsync==='function')sceneReadyTasks.push(scene.compileMaterialsAsync());", 1)
 
     # Wait for resources used by the initial camera view, not every off-screen island mesh.
     # The game loop is already rendering behind the blocking load screen. Each frame we
@@ -3471,8 +3471,7 @@ function updateWildlife(dt){
     }
     throw new Error('La vista inicial no completó tres muestras estables de 250 ms: '+JSON.stringify(lastDiagnostic));
    };
-   const sceneReadyTasks=[scene.whenReadyAsync(),waitForInitialViewReadiness()];
-   if(compileAllSceneMaterials&&typeof scene.compileMaterialsAsync==='function')sceneReadyTasks.push(scene.compileMaterialsAsync());"""
+   const sceneReadyTasks=[scene.whenReadyAsync(),waitForInitialViewReadiness()];"""
     if html.count(initial_view_marker) != 1:
         raise SystemExit("No se encontró la única barrera global de disponibilidad de escena para sustituirla por la comprobación de vista inicial.")
     html = html.replace(initial_view_marker, initial_view_replacement, 1)
