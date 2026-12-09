@@ -145,10 +145,12 @@ const handoffEnd=builder.indexOf('";',handoffStart);
 const handoff=handoffStart>=0&&handoffEnd>handoffStart?builder.slice(handoffStart,handoffEnd):'';
 assert.ok(handoff.includes("startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();") &&
   handoff.includes("window.__ELSN_STARTUP_PROGRESS_TIMER__=null;") &&
-  handoff.includes("scheduleNearbyNpcVisualUpgrades(1200);") &&
   !handoff.includes("scheduleOptionalNpcModels();") &&
-  handoff.includes("startupTaskCurrent='inicio de la partida';"),
-  'The gameplay handoff must retire the startup HUD without starting a second deferred NPC GLB load after entry.');
+  handoff.includes("startupTaskCurrent='inicio de la partida';") &&
+  builder.includes('preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=120000)') &&
+  builder.includes("fauna:'loading-before-entry'") &&
+  builder.includes("task.npc='ready-before-entry';task.fauna='ready-before-entry'"),
+  'The gameplay handoff must only release the HUD after the initial NPC and wildlife pre-entry queues have completed.');
 const gameplayTransition = builder.slice(builder.indexOf('gameplay_transition_replacement = '), builder.indexOf('if html.count(gameplay_transition_marker)', builder.indexOf('gameplay_transition_replacement = ')));
 assert.ok(gameplayTransition.includes("document.body.classList.add('game-running','intro-open')") &&
   gameplayTransition.includes("warmFrame(3)") &&
