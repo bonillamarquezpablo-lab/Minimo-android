@@ -793,7 +793,7 @@ def main() -> None:
         "dynamicClassificationMs",
         "await freezeSpatialStaticWorldMatrices()",
         "await buildSpatialSelectionOctree()",
-        "waitForInitialViewReadiness",
+        "waitForWholeWorldReadiness",
         "worldPreparationCoordinator.run([",
         "spatialOctreeExclusionComplete!==true",
         "spatialIndex:spatialResult",
@@ -812,7 +812,7 @@ def main() -> None:
         "window.__ELSN_STARTUP_HANDOFF__.phase='world-ready'",
 
         "await buildSpatialSelectionOctree()",
-        "waitForInitialViewReadiness",
+        "waitForWholeWorldReadiness",
         "window.__ELSN_STARTUP_RESOURCE_GATE__={ready:startupResourceFailures.length===0",
         "const installSpatialDynamicCandidateFilter=()=>{",
         "scene.getActiveMeshCandidates=()=>{",
@@ -1098,8 +1098,8 @@ def main() -> None:
         fail("La primera isla debe conservar fondo marino, playa y espuma; el reflejo puede terminar de calentarse después.")
     if "status:'queued-after-entry'" not in index_html or "heavyTasksFinished" not in index_html or "window.requestIdleCallback(run,{timeout:12000})" not in index_html or "await yieldMemorySlice()" not in index_html or "const startupMemoryTextures=new Set()" in index_html:
         fail("La estimación completa de memoria debe ejecutarse en fragmentos idle después de las tareas pesadas, no antes de entrar.")
-    if "sceneReadyTasks=[waitForInitialViewReadiness()]" not in index_html or "waitForInitialViewReadiness" not in index_html or "mesh.isReady(true)" not in index_html or "getWaitingItemsCount" not in index_html or "scene.compileMaterialsAsync()" in index_html or "stableReadySamples" not in index_html or "readinessSampleIntervalMs:250" not in index_html:
-        fail("La vista inicial debe comprobar la disponibilidad de su escena sin recompilar globalmente todos los materiales.")
+    if "sceneReadyTasks=[scene.whenReadyAsync(),scene.compileMaterialsAsync(),waitForWholeWorldReadiness()]" not in index_html or "waitForWholeWorldReadiness" not in index_html or "mesh.isReady(true)" not in index_html or "getWaitingItemsCount" not in index_html or "scene.compileMaterialsAsync()" not in index_html or "totalSceneMeshes:meshes.length" not in index_html or "stableReadySamples" not in index_html or "readinessSampleIntervalMs:500" not in index_html:
+        fail("La entrada debe esperar a todas las mallas habilitadas, texturas y shaders de toda la escena antes de mostrar el mundo.")
     if "window.__ELSN_SPATIAL_INDEX_BACKGROUND__" not in gate_body or "state.state='building'" not in gate_body or "spatialOctreeExclusionComplete!==true" not in gate_body or "spatialSelectionStats.dynamicOctreeExclusionComplete!==true" not in gate_body:
         fail("El índice espacial debe conservar su validación, pero ejecutarse después de la entrada cuando haya margen.")
     audio_gate_checks = {
@@ -1584,8 +1584,8 @@ def main() -> None:
         fail("La identidad de invitado debe permanecer aislada de la identidad de la campaña real.")
     if "function buildShoreFoam(" in index_html or "const shorelineWaves=[]" in index_html:
         fail("El helper buildShoreFoam sin uso debe desaparecer únicamente en el último hito.")
-    scene_readiness_start = index_html.find("const waitForInitialViewReadiness=async()=>{")
-    scene_readiness_end = index_html.find("const sceneReadyTasks=[waitForInitialViewReadiness()];", scene_readiness_start)
+    scene_readiness_start = index_html.find("const waitForWholeWorldReadiness=async()=>{")
+    scene_readiness_end = index_html.find("const sceneReadyTasks=[waitForWholeWorldReadiness()];", scene_readiness_start)
     scene_readiness_body = index_html[scene_readiness_start:scene_readiness_end] if scene_readiness_start >= 0 and scene_readiness_end > scene_readiness_start else ""
     if not scene_readiness_body or "while(performance.now()-started<85000)" not in scene_readiness_body or "scene.whenReadyAsync()" in scene_readiness_body or "getWaitingItemsCount" not in scene_readiness_body or "mesh.isReady(true)" not in scene_readiness_body or "stableReadySamples" not in scene_readiness_body or "readinessSampleIntervalMs:250" not in scene_readiness_body or "activeData[index]" not in scene_readiness_body or "activeData.slice(0,active.length)" in scene_readiness_body or "sceneReadyTimeout" in scene_readiness_body or "requestAnimationFrame(()=>requestAnimationFrame(resolve))" in scene_readiness_body or "STARTUP_SCENE_WARMUP_TIMEOUT_MS=2200" in index_html:
         fail("La preparación de la vista inicial debe estar acotada por timeout y revisar solo la lista activa; la barrera global de recursos conserva su espera explícita de Babylon.");
