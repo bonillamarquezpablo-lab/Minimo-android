@@ -3356,9 +3356,9 @@ function updateWildlife(dt){
     if html.count(full_scene_compile_marker) != 1:
         raise SystemExit("La barrera de mundo completo necesita exactamente una marca de compilación global de materiales.")
 
-    # Keep Babylon's render loop alive while the whole scene (not only the first camera
-    # view) finishes texture loading and material compilation. The timeout is deliberately
-    # generous: slow devices may take longer, but must not enter with off-screen assets cold.
+    # Keep Babylon's render loop alive while the initial camera view and the local
+    # 160 m playable radius finish texture loading and material compilation. Off-screen
+    # variants remain queued for stable idle frames instead of blocking campaign entry.
     initial_view_marker = "const sceneReadyTasks=[scene.whenReadyAsync()];"
     initial_view_replacement = r"""const startupCriticalMeshes=[];
    const compileStartupViewMaterialVariants=async()=>{
