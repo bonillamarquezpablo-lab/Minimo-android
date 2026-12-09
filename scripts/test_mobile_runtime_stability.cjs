@@ -80,6 +80,12 @@ assert.ok(source.includes('if(!onShip&&!playerAirborne&&recoverGroundActor(playe
 assert.ok(source.includes('groundRecovery:{...groundRecoveryDiagnostics'), 'Ground recovery search cost and retry counters must be included in runtime diagnostics.');
 assert.ok(source.includes('function updateWildlife(dt)'), 'Wildlife behavior must remain present.');
 assert.ok(source.includes('function update(dt){'), 'The full game world update must remain present.');
+assert.ok(source.includes('function updateGroundActorRescueSlices(dt)') &&
+  source.includes('deferredUntilElapsedMs:8500') &&
+  source.includes('const maxActorsPerFrame=isTouchDevice?2:4;') &&
+  source.includes("worldUpdatePhase='NPC ground rescue (sliced)'") &&
+  !source.includes('update.landRecoveryAccumulator>=.65'),
+  'NPC and guard ground recovery must be delayed through the entry grace and processed in bounded per-frame slices, without removing any actor recovery.');
 assert.ok(validator.includes('"const PLAYER_GROUND_NORMAL_REFRESH_INTERVAL_MS=75;"') &&
   validator.includes('"const PLAYER_GROUND_NORMAL_REFRESH_DISTANCE_SQ=.32*.32;"') &&
   validator.includes('"playerGroundNormalSampleFrame!==playerGroundNormalUpdateFrame"') &&
@@ -161,14 +167,18 @@ assert.ok(builder.includes('syncNordicWaterReflectionIsland();') && builder.incl
 
 assert.ok(builder.includes('identity_start_guard_marker') && builder.includes('identityStartupTriggered=false'), 'The preflight identity gate must be idempotent.');
 assert.ok(builder.includes('fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;') && builder.includes('gameplayAgeSeconds:startupTimeline.gameStartedAt?') && builder.includes('gameplaySamples:fpsFrameSampleCount') && builder.includes('gameplaySampleWarmup:fpsFrameSampleCount<90'), 'Gameplay FPS diagnostics must discard startup frames and report gameplay sample readiness.');
-assert.ok(builder.includes("const scheduleSpatialIndex=()=>{") &&
-  builder.includes("samples.length<24||elapsedSinceEntry<1800") &&
-  builder.includes("window.requestIdleCallback(dispatchRun,{timeout:2200})") &&
-  builder.includes("idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),2800)") &&
-  builder.includes("if(idleDispatchStarted)return") &&
-  builder.includes("policy:'minimum-samples-plus-idle-timeout; never gated by achieved FPS'") &&
-  !builder.includes("if(!diagnosticOverride&&(samples.length<30||averageFps<50||p95>24))"),
-  'The production spatial index must start after a bounded grace in idle slices, with a one-shot timer fallback, even when the device is below its FPS budget.');
+assert.ok(builder.includes("state:'building-before-entry'") &&
+  builder.includes("spatialIndexBuilt=await buildSpatialSelectionOctree()") &&
+  builder.includes("spatialIndexState.state='failed-before-entry'") &&
+  builder.includes("spatialResult={ready:spatialIndexState.state==='ready',deferred:false") &&
+  !builder.includes("setTimeout(scheduleSpatialIndex,300)") &&
+  builder.includes("scene.onAfterRenderObservable.add") &&
+  builder.includes("renderedWarmFrames>=18") &&
+  builder.includes("stableWarmFrames>=10") &&
+  builder.includes("gap<=40") &&
+  builder.includes("warmupStartedAt>=350") &&
+  builder.includes("watchdog-3200ms"),
+  'The spatial index is prepared before entry; gameplay is revealed after a stable sequence of completed Babylon renders, with a bounded watchdog.');
 const gateStart=builder.indexOf('startup_gate_code = """');
 const gateEnd=builder.indexOf('\n"""',gateStart+'startup_gate_code = """'.length);
 const gate=gateStart>=0&&gateEnd>gateStart?builder.slice(gateStart,gateEnd):'';
@@ -180,10 +190,10 @@ assert.ok(builder.includes('startup_handoff_marker') &&
   builder.includes("window.__ELSN_WORLD_PREPARATION__.status!=='ready'") &&
   !builder.includes("window.__ELSN_SPATIAL_BUILD_PROMISE__=spatialBuildPromise") &&
   gate.includes("id:'initial-coast'")&&gate.includes("id:'initial-view'")&&
-  !startupGateBarrier.includes("await buildSpatialSelectionOctree()")&&!startupGateBarrier.includes("await scene.whenReadyAsync()")&&
+  startupGateBarrier.includes("await buildSpatialSelectionOctree()")&&!startupGateBarrier.includes("await scene.whenReadyAsync()")&&
   !startupGateBarrier.includes("await loadWildlifeModels()")&&!startupGateBarrier.includes("await startupAudioPreload")&&
   builder.includes("showStartScreen();") && builder.includes("window.__elSinNombreStartupSmoke.worldReady=true;"),
-  'The startup handoff must verify the first active view, not all-island shaders, full fauna, audio or the full spatial index.');
+  'The startup handoff verifies the full scene and builds the validated spatial index under the loading screen; audio remains asynchronous.');
 assert.ok(builder.includes("continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:true})"), 'The anonymous identity action must support touch pointer-up as well as click.');
 assert.ok(builder.includes("continueWithNameButton.addEventListener('pointerup',startNamedIdentity,{once:true})"), 'The named identity action must support touch pointer-up as well as click.');
 assert.ok(builder.includes('isMobilePeakMemorySensitive=!!(isIOSDevice||isTouchDevice)'), 'The memory policy must serialize large asset imports on every mobile device without switching the graphics profile.');

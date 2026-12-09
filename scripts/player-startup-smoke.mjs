@@ -669,9 +669,10 @@ async function main() {
       'La precarga de música debe publicar un estado observable sin bloquear worldReady.');
     assert.equal(startupResources.worldPreparation?.status, 'ready',
       'El coordinador secuencial del mundo no terminó.');
-    assert.equal(startupResources.spatialIndex?.deferred, true,
-      'El octree completo debe quedar aplazado hasta que la partida tenga margen de fotogramas.');
-    assert.equal(startupResources.spatialIndex?.state, 'queued-after-entry');
+    assert.equal(startupResources.spatialIndex?.deferred, false,
+      'El índice espacial debe estar terminado antes de mostrar la primera vista jugable.');
+    assert.equal(startupResources.spatialIndex?.state, 'ready',
+      'El índice espacial debe quedar validado y listo durante la pantalla de carga: '+JSON.stringify(startupResources.spatialIndex));
     assert.equal(startupResources.scene?.initialViewReady, true,
       'La vista inicial debe estar realmente lista antes de mostrar el selector.');
     // waitingItemsAfter is scene-global telemetry and may count assets for off-screen islands.
@@ -1387,7 +1388,7 @@ async function main() {
     await page.waitForFunction(() => {
       const background = window.__ELSN_SPATIAL_INDEX_BACKGROUND__ || null;
       const state = window.__ELSN_SPATIAL_SELECTION__ || null;
-      if (background?.state === 'failed') return true;
+      if (background?.state === 'failed' || background?.state === 'failed-before-entry') return true;
       return background?.state === 'ready' &&
         state?.enabled === true &&
         Number(state.sceneMeshCount) >= 512 &&

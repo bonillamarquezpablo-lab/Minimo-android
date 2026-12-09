@@ -84,17 +84,13 @@ assert.ok(builder.includes('const spatialDynamicUngroupedMeshSet=new Set()') &&
   builder.includes('if(dynamicProviderSuppressed&&spatialOctreeExclusionComplete)'),
   'The candidate provider must isolate the static octree, maintain explicit grouped/ungrouped dynamic sets and compact only static candidates in place.');
 
-const spatialScheduleStart=builder.indexOf("const scheduleSpatialIndex=()=>{");
-const spatialScheduleEnd=builder.indexOf("setTimeout(scheduleSpatialIndex,300)",spatialScheduleStart);
-assert.ok(spatialScheduleStart>=0&&spatialScheduleEnd>spatialScheduleStart,"The spatial index must have a single post-entry scheduler.");
-const spatialSchedule=builder.slice(spatialScheduleStart,spatialScheduleEnd);
-assert.ok(spatialSchedule.includes("elapsedSinceEntry<1800")&&spatialSchedule.includes("samples.length<24")&&
-  spatialSchedule.includes("window.requestIdleCallback(dispatchRun,{timeout:2200})")&&
-  spatialSchedule.includes("idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),2800)")&&
-  spatialSchedule.includes("if(idleDispatchStarted)return")&&
-  spatialSchedule.includes("run(deadline||{didTimeout:true,timeRemaining:()=>0})")&&
-  !spatialSchedule.includes("averageFps<50")&&!spatialSchedule.includes("p95>24"),
-  "The mobile spatial index must start after a short entry grace, dispatch once from idle or its 2.8 s fallback, and never wait for already-good FPS.");
+assert.ok(builder.includes("state:'building-before-entry'") &&
+  builder.includes("spatialIndexBuilt=await buildSpatialSelectionOctree()") &&
+  builder.includes("spatialIndexState.state='failed-before-entry'") &&
+  builder.includes("spatialResult={ready:spatialIndexState.state==='ready',deferred:false") &&
+  !builder.includes("const scheduleSpatialIndex=()=>{") &&
+  !builder.includes("setTimeout(scheduleSpatialIndex,300)"),
+  "The validated spatial index must finish during the loading screen, record a safe failure state, and never start its full build during the first gameplay seconds.");
 
 const freezeStart=builder.indexOf('const freezeSpatialStaticWorldMatrices=async()=>{');
 const freezeEnd=builder.indexOf('const updateSpatialSelectionCounts=',freezeStart);

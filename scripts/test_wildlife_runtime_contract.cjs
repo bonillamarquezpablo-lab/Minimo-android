@@ -197,8 +197,8 @@ const wildlifeStartupBarrier=wildlifeGateBarrierEnd>=0?wildlifeGate.slice(0,wild
 assert.ok(wildlifeGate.includes("id:'initial-coast'")&&wildlifeGate.includes("id:'initial-view'")&&
   wildlifeGate.includes("fauna:{required:!coastalReferenceMode")&&wildlifeGate.includes("complete:coastalReferenceMode===true||(window.__elSinNombreBackgroundModelTasks?.fauna==='ready-before-entry'")&&wildlifeGate.includes("audioRequiredForEntry:false")&&
   !wildlifeStartupBarrier.includes("await loadWildlifeModels()")&&!wildlifeStartupBarrier.includes("await loadRiggedCoastalGulls()")&&
-  !wildlifeStartupBarrier.includes("await buildSpatialSelectionOctree()"),
-  'The final startup resource gate requires the full preloaded fauna roster while keeping audio, spatial indexing and remote island coast work outside the critical first-view coordinator.');
+  wildlifeStartupBarrier.includes("await buildSpatialSelectionOctree()"),
+  'The final startup resource gate requires the full preloaded fauna roster and completes spatial indexing under the loading screen; audio and remote coast work remain outside the critical path.');
 assert.ok(builder.includes('fauna_status_replacement =')&&
   builder.includes("fauna:'loading-before-entry'")&&
   builder.includes("task.npc='ready-before-entry';task.fauna='ready-before-entry'")&&

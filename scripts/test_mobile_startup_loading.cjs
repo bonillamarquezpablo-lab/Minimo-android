@@ -94,8 +94,11 @@ assert.ok(index.includes('function scheduleNearbyNpcVisualUpgrades(delayMs=0)')&
   index.includes('window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot'),
   'Nearby procedural NPCs must be upgraded one at a time in bounded idle windows with a one-shot timeout fallback and expose visual-readiness telemetry.');
 assert.ok(build.includes('idleFallbackTimer=setTimeout(dispatchRun,1500)')&&
-  build.includes('idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),2800)'),
-  'Optional NPC model loading and spatial-index construction must not depend exclusively on requestIdleCallback delivery.');
+  build.includes('spatialIndexBuilt=await buildSpatialSelectionOctree()')&&
+  build.includes("state:'building-before-entry'")&&
+  build.includes("['ready','failed','failed-before-entry','already-ready','unavailable'].includes(spatialState)")&&
+  !build.includes('setTimeout(scheduleSpatialIndex,300)'),
+  'Optional NPC imports retain their one-shot idle fallback, while the spatial index is fully prepared before gameplay rather than queued after entry.');
 
 const beginSagaAt=index.indexOf('function beginSaga(){');
 const beginSagaSource=beginSagaAt>=0?index.slice(beginSagaAt,beginSagaAt+900):'';
