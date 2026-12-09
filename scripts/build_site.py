@@ -3259,7 +3259,7 @@ function updateWildlife(dt){
   gltfImporterReady:!!(window.BABYLON&&window.BABYLON.SceneLoader&&window.BABYLON.GLTFFileLoader),
   protagonistReady:!!realPlayerReady,
   npcRoster:window.__elSinNombreStartupNpcRoster||null,
-  npcVisuals:window.__ELSN_PREENTRY_NPC_VISUALS__||null,\n  fauna:{required:!coastalReferenceMode,state:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'loading-before-entry',requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length,loadedGulls:ambientBirds.filter(b=>b.real).length,gullsRequired:!isPerformanceMode,complete:coastalReferenceMode===true||(window.__elSinNombreBackgroundModelTasks?.fauna==='ready-before-entry'&&ambientFauna.length===wildlifeSpawnSpecs.length&&(isPerformanceMode||ambientBirds.filter(b=>b.real).length===5))},
+  npcVisuals:window.__ELSN_PREENTRY_NPC_VISUALS__||null,\n  fauna:{required:!coastalReferenceMode,state:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'loading-before-entry',requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length,loadedGulls:ambientBirds.filter(b=>b.real).length,gullsRequired:true,complete:coastalReferenceMode===true||(window.__elSinNombreBackgroundModelTasks?.fauna==='ready-before-entry'&&ambientFauna.length===wildlifeSpawnSpecs.length&&ambientBirds.filter(b=>b.real).length===5)},
   soundEffects:audioReadiness.soundEffects,
   music:audioReadiness.music,
   scene:{status:viewResult.initialViewReady?'ready':'incomplete',initialViewReady:viewResult.initialViewReady===true,initialViewStatus:sceneWarmupStatus,waitingItemsAfter:viewResult.waitingItems??null,meshes:viewResult.meshCount??(scene&&scene.meshes?scene.meshes.length:0),checkedMeshes:0,allMeshesReady:false,firstFrameRendered:!!firstFrameRendered},
@@ -4584,13 +4584,9 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    window.__ELSN_PREENTRY_NPC_VISUALS__=nearbyNpcResult;
    if(!nearbyNpcResult||nearbyNpcResult.ready!==true||nearbyNpcResult.nearbyFallbackCount!==0)throw new Error('Quedan NPC visibles sin modelo humano antes de entrar: '+JSON.stringify(nearbyNpcResult));
    setLoadingProgress(90,'Preparando gaviotas y animales 3D…');
-   if(!isPerformanceMode){
-    await loadRiggedCoastalGulls();
-    const realGulls=ambientBirds.filter(b=>b.real).length;
-    if(realGulls!==5)throw new Error('La bandada GLB no está completa: '+realGulls+'/5 gaviotas.');
-   }else{
-    window.__ELSN_GULL_STARTUP_TRACE__={stage:'not-requested-performance-profile',updatedAt:performance.now(),history:[]};
-   }
+   await loadRiggedCoastalGulls();
+   const realGulls=ambientBirds.filter(b=>b.real).length;
+   if(realGulls!==5)throw new Error('La bandada GLB no está completa: '+realGulls+'/5 gaviotas, incluso en perfil Rendimiento.');
    const spawnTrace=prepareWildlifeSpawnSpecsNearPlayer();
    const requestedWildlife=wildlifeSpawnSpecs.length;
    const loadedWildlife=await loadWildlifeModels();
