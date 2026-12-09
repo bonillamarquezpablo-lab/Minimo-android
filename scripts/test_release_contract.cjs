@@ -258,8 +258,8 @@ assert.match(validator,/STARTUP_SCENE_WARMUP_TIMEOUT_MS=2200/);
 assert.ok(indexHtml.includes("audioPreloadResult=await NorseAudio.preloadAll(30000)"),"The required audio barrier must retry a still-pending first preload without skipping any sound effect.");
 assert.match(validator,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromise\]\)/);
 assert.match(validator,/sceneReadyTasks=\[scene\.whenReadyAsync\(true\),waitForInitialViewReadiness\(\)\]/);
-assert.ok(buildSite.includes("initial_view_marker") && buildSite.includes("stableReadySamples") && buildSite.includes("readinessSampleIntervalMs:500") && buildSite.includes("startupCriticalMeshes") && buildSite.includes("checkedStartupMeshes:checkedMeshes") && buildSite.includes("mesh.isReady(true)"),"The startup barrier must sample every enabled scene mesh across all islands, not only the active camera list.");
-assert.ok(buildSite.includes("full_scene_compile_marker") && buildSite.includes("compileStartupViewMaterialVariants") && buildSite.includes("forceCompilationAsync(item.mesh,{useInstances:item.useInstances})") && buildSite.includes("batchSize=1"),"The release builder must precompile each whole-world material/mesh variant with the Babylon Material API and allow a longer pre-entry wait for off-screen shaders.");
+assert.ok(buildSite.includes("initial_view_marker") && buildSite.includes("stableReadySamples") && buildSite.includes("readinessSampleIntervalMs:500") && buildSite.includes("startupCriticalMeshes") && buildSite.includes("checkedStartupMeshes:checkedMeshes") && buildSite.includes("mesh.isReady(true)"),"The startup barrier must validate the camera and local playable radius without blocking on every off-screen island.");
+assert.ok(buildSite.includes("full_scene_compile_marker") && buildSite.includes("compileStartupViewMaterialVariants") && buildSite.includes("forceCompilationAsync(item.mesh,{useInstances:item.useInstances})") && buildSite.includes("batchSize=1") && buildSite.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__") && buildSite.includes("requestIdleCallback"),"The release builder compiles one initial-view material variant at a time and defers off-screen variants to stable idle frames.");
 assert.ok(buildSite.includes("const mineableGraniteMaterial=M.stone;") && buildSite.includes("mineableRockGeometryTemplate.material=mineableGraniteMaterial;mineableRockCapGeometryTemplate.material=M.stoneLight;") && !buildSite.includes("M.stone.clone('MineableGraniteMaterial')"),"Mineable granite instances must reuse the preloaded scene materials from their shared source geometries.");
 assert.ok(buildSite.includes("const sx=rand(1.0,1.8),sy=rand(1.0,1.6),sz=rand(1.0,1.7),radius=Math.max(sx,sz)*.48;") && buildSite.includes("r.position=v(x,gy+sy*.49,z);") && buildSite.includes("cap.position=v(x-.18,gy+sy*.72,z-.10);cap.scaling=v(sx*.62,sy*.36,sz*.62);"),"Shared rock geometry must preserve the original resource scale, silhouette proportions and vertical placement.");
 assert.match(validator,/rows=isPerformanceMode\?13/);
@@ -395,6 +395,5 @@ assert.ok(startupGate.includes("id:'initial-view'")&&
   buildSite.includes("compileStartupViewMaterialVariants")&&
   buildSite.includes("forceCompilationAsync(item.mesh")&&
   buildSite.includes("checkedStartupMeshes:checkedMeshes")&&
-  buildSite.includes("checkedStartupMeshes:checkedMeshes")&&
   startupGateBarrier.includes("await buildSpatialSelectionOctree()"),
-  "The initial handoff waits for every enabled scene mesh, global material/shader compilation and the validated spatial index before revealing the game.");
+  "The initial handoff warms and validates the local playable view, then retains the validated spatial index before revealing the game.");
