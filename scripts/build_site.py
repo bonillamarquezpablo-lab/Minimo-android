@@ -2815,9 +2815,12 @@ function updateWildlife(dt){
         raise SystemExit("El bloque original de fauna no termina con una llave de cierre válida.")
     html = html[:wildlife_start] + wildlife_update_replacement + "\n " + html[wildlife_end:]
 
-    gull_failure_marker = "console.warn('Fauna opcional: las gaviotas GLB no se pudieron completar después de la entrada:',err);"
-    if html.count(gull_failure_marker) != 1 or html.count("throw err;") < 1:
-        raise SystemExit("La carga diferida debe registrar el fallo de las gaviotas y propagarlo al manejador opcional sin bloquear la primera entrada.")
+    gull_failure_marker = "console.warn('Fauna obligatoria: las gaviotas GLB no se pudieron completar antes de entrar:',err);"
+    gull_loader_start = html.find("async function loadRiggedCoastalGulls(")
+    gull_loader_end = html.find("\\n // Partículas reutilizables", gull_loader_start)
+    gull_loader_body = html[gull_loader_start:gull_loader_end] if gull_loader_start >= 0 and gull_loader_end > gull_loader_start else ""
+    if html.count(gull_failure_marker) != 1 or "throw err;" not in gull_loader_body:
+        raise SystemExit("La bandada de cinco gaviotas es obligatoria: cualquier fallo debe propagarse y bloquear la entrada hasta completar la carga.")
 
     # Make loader percentages reflect the actual ordered stages rather than jumping backwards.
     for old, new, label in (
@@ -3337,9 +3340,9 @@ function updateWildlife(dt){
         raise SystemExit("La caché costera debe preservar las 13 islas y actualizar solo la rompiente activa.")
     if "await Promise.all(kinds.map(async kind=>" in html or "for(let kindIndex=0;kindIndex<kinds.length;kindIndex++)" not in html:
         raise SystemExit("La descarga de modelos de fauna debe ejecutarse en serie.")
-    # Only the pre-handoff section is blocking. The same injected startup script also
-    # contains the post-entry schedulers, where the deferred octree/fauna work is awaited
-    # after FPS headroom is available.
+    # The complete NPC/fauna roster is awaited earlier behind the loading screen.
+    # This gate's injected post-entry scheduler is reserved for the spatial index and
+    # optional maintenance; it must not become a second source of actor GLB imports.
     startup_gate_barrier_code = startup_gate_code.split("window.__ELSN_STARTUP_RESOURCE_GATE__=", 1)[0]
     if "audioRequiredForEntry:false" not in startup_gate_code or "await buildSpatialSelectionOctree()" in startup_gate_barrier_code or "await scene.whenReadyAsync()" in startup_gate_barrier_code or "await loadWildlifeModels()" in startup_gate_barrier_code or "await loadRiggedCoastalGulls()" in startup_gate_barrier_code or "await startupAudioPreload" in startup_gate_barrier_code or "await startupMusicPreload" in startup_gate_barrier_code or "grassStreamingReady!==true" not in startup_gate_code or "grassCoverageIslandCount<1" not in startup_gate_code or "startupResourceSnapshot.fauna.complete!==true" not in startup_gate_code or "startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0" not in startup_gate_code:
         raise SystemExit("La barrera inicial debe exigir solo el primer entorno jugable; fauna, audio, octree y costas restantes no pueden bloquear la entrada.")
