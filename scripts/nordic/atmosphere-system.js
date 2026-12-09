@@ -206,7 +206,7 @@
       this._hearthMeshCacheMeshCount = 0;
       this._hearthMeshCacheDirty = false;
       this._hearthMeshScanBudget = this.isTouchDevice ? 384 : 768;
-      this._hearthMeshScanStats = { pendingJobs: 0, pendingMeshes: 0, lastSliceMs: 0, maxSliceMs: 0, processedMeshes: 0 };
+      this._hearthMeshScanStats = { pendingJobs: 0, pendingMeshes: 0, lastSliceMs: 0, maxSliceMs: 0, processedMeshes: 0, timeBudgetMs: this.isTouchDevice ? 2.0 : 3.5 };
       this._hearthMeshRemovedObserver = this.scene?.onMeshRemovedObservable?.add(() => {
         this._hearthMeshCacheDirty = true;
       }) || null;
@@ -823,16 +823,19 @@
       }
       const started = performance.now();
       let budget = this._hearthMeshScanBudget;
-      while (budget > 0 && queue.length) {
+      const timeBudgetMs = this.isTouchDevice ? 2.0 : 3.5;
+      this._hearthMeshScanStats.timeBudgetMs = timeBudgetMs;
+      while (budget > 0 && queue.length && performance.now() - started < timeBudgetMs) {
         const job = queue[0];
         if (!job || !job.hearth || job.cursor >= job.limit) {
           if (job) job.queued = false;
           queue.shift();
           continue;
         }
-        const end = Math.min(job.limit, job.cursor + budget);
-        for (let index = job.cursor; index < end; index++) {
-          const mesh = job.meshes[index];
+        const targetEnd = Math.min(job.limit, job.cursor + budget);
+        let end = job.cursor;
+        while (end < targetEnd) {
+          const mesh = job.meshes[end];
           if (this._isHearthInfluenceMesh(mesh, job.hearth)) {
             if (!job.hasMatches) {
               job.included.length = 0;
@@ -841,8 +844,12 @@
             }
             job.included.push(mesh);
           }
+          end++;
+          // Check every 16 meshes to keep the timer overhead low while bounding each mobile slice.
+          if ((end & 15) === 0 && performance.now() - started >= timeBudgetMs) break;
         }
         const consumed = end - job.cursor;
+        if (consumed <= 0) break;
         job.cursor = end;
         budget -= consumed;
         this._hearthMeshScanStats.processedMeshes += consumed;
