@@ -190,7 +190,9 @@ assert.ok(builder.includes('civilianWarmupPromise=civilianTotal&&!isMobilePeakMe
 assert.ok(builder.includes('wildlifeBlobs.delete(kind)') && builder.includes('startupWildlifeCompressedBytes'), 'Wildlife source GLBs must be released after their complete species batch is imported.');
 assert.ok(builder.includes('await playerHumanLoadPromise;') && builder.includes("state:'queued-after-entry'") && builder.includes('scheduleOptionalNpcModels') && builder.includes('npcStartupPromise=startNpcHumanModels();') && builder.includes('let npcStartupPromise=coastalReferenceMode||isMobilePeakMemorySensitive?Promise.resolve(0):startNpcHumanModels();'), 'Mobile startup must require the real protagonist but must not start NPC GLB downloads before the post-entry scheduler.');
 assert.ok(optionalNpcScheduler.includes("const initialNpcBudget=typeof getInitialNpcVisualBudget==='function'?getInitialNpcVisualBudget():1;") &&
-  optionalNpcScheduler.includes("if(elapsedSinceEntry<1800||(!spatialReady&&elapsedSinceEntry<6500)){") &&
+  optionalNpcScheduler.includes("const startupStable=samples.length>=24&&averageFps>=52&&Number.isFinite(p95)&&p95<=20.5;") &&
+  optionalNpcScheduler.includes("const startupGraceMs=8000,startupFallbackMs=18000;") &&
+  optionalNpcScheduler.includes("if(elapsedSinceEntry<startupGraceMs||(!spatialReady&&elapsedSinceEntry<10000)||(!startupStable&&elapsedSinceEntry<startupFallbackMs)){") &&
   optionalNpcScheduler.includes("requestedWarriors=requiredWarriors.length") &&
   optionalNpcScheduler.includes("requestedCivilians=requiredCivilians.length") &&
   !optionalNpcScheduler.includes('faunaReady') && !optionalNpcScheduler.includes('averageFps<') &&
