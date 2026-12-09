@@ -1872,7 +1872,7 @@ function setLoadingProgress(value,label){
     # have passed. The first frames can then settle the active camera and upload
     # their prepared scene state without exposing a partial/black/flash frame.
     gameplay_transition_marker = "document.body.classList.remove('booting','boot-failed','intro-open');document.body.classList.add('game-running');NorseAudio.unlock();if(introOverlay){introOverlay.classList.remove('open');introOverlay.setAttribute('aria-hidden','true');}"
-    gameplay_transition_replacement = """document.body.classList.remove('booting','boot-failed');document.body.classList.add('game-running','intro-open');NorseAudio.unlock();if(introOverlay){introOverlay.classList.add('open');introOverlay.setAttribute('aria-hidden','false');}const revealGameplayAfterWarmFrames=()=>{let released=false;let watchdog=0;const reveal=()=>{if(released)return;released=true;if(watchdog)clearTimeout(watchdog);try{engine.resize();scene.activeCamera=camera;updateCamera(1/60);}catch(warmViewError){console.warn('La vista de juego se ajustará durante el siguiente fotograma:',warmViewError);}if(introOverlay){introOverlay.classList.remove('open');introOverlay.setAttribute('aria-hidden','true');}document.body.classList.remove('intro-open');};watchdog=setTimeout(reveal,650);const warmFrame=remaining=>{if(remaining<=0){reveal();return;}if(typeof requestAnimationFrame!=='function'){reveal();return;}requestAnimationFrame(()=>warmFrame(remaining-1));};warmFrame(3);};revealGameplayAfterWarmFrames();"""
+    gameplay_transition_replacement = """document.body.classList.remove('booting','boot-failed');document.body.classList.add('game-running','intro-open');NorseAudio.unlock();if(introOverlay){introOverlay.classList.add('open');introOverlay.setAttribute('aria-hidden','false');}const revealGameplayAfterWarmFrames=()=>{let released=false,renderedWarmFrames=0,observer=null,watchdog=0;const warmupStartedAt=performance.now();const reveal=()=>{if(released)return;released=true;if(watchdog)clearTimeout(watchdog);try{if(observer&&scene&&scene.onAfterRenderObservable)scene.onAfterRenderObservable.remove(observer);}catch(_){}if(introOverlay){introOverlay.classList.remove('open');introOverlay.setAttribute('aria-hidden','true');}document.body.classList.remove('intro-open');};const maybeReveal=()=>{if(!released&&renderedWarmFrames>=12&&performance.now()-warmupStartedAt>=700)reveal();};try{engine.resize();scene.activeCamera=camera;updateCamera(1/60);}catch(warmViewError){console.warn('La vista de juego se ajustará durante el siguiente fotograma:',warmViewError);}watchdog=setTimeout(reveal,2000);if(scene&&scene.onAfterRenderObservable&&typeof scene.onAfterRenderObservable.add==='function'){observer=scene.onAfterRenderObservable.add(()=>{renderedWarmFrames++;maybeReveal();});}else{let fallbackFrames=0;const fallbackWarmFrame=()=>{if(released)return;fallbackFrames++;if(fallbackFrames>=12&&performance.now()-warmupStartedAt>=700){reveal();return;}if(typeof requestAnimationFrame==='function')requestAnimationFrame(fallbackWarmFrame);};if(typeof requestAnimationFrame==='function')requestAnimationFrame(fallbackWarmFrame);}};revealGameplayAfterWarmFrames();"""
     if html.count(gameplay_transition_marker) != 1:
         raise SystemExit("No se encontró la transición única de la pantalla de introducción a la campaña.")
     html = html.replace(gameplay_transition_marker, gameplay_transition_replacement, 1)
@@ -3256,7 +3256,24 @@ function updateWildlife(dt){
  const coastPreparation=preparationResult('initial-coast'),viewPreparation=preparationResult('initial-view');
  const viewResult=viewPreparation&&viewPreparation.result||{ready:false};
  const audioReadiness=publishStartupAudioReadiness();
- const spatialResult={ready:!!spatialSelectionStats.enabled,deferred:!spatialSelectionStats.enabled,state:spatialSelectionStats.enabled?'already-ready':'queued-after-entry',exclusionComplete:spatialOctreeExclusionComplete===true};
+ const spatialIndexStartedAt=performance.now();
+ const spatialIndexState=window.__ELSN_SPATIAL_INDEX_BACKGROUND__={state:'building-before-entry',startedAt:new Date().toISOString(),finishedAt:null,error:null};
+ let spatialIndexBuilt=false;
+ try{
+  spatialIndexBuilt=await buildSpatialSelectionOctree();
+  if(!spatialIndexBuilt||!spatialSelectionStats.enabled||spatialOctreeExclusionComplete!==true||spatialSelectionStats.dynamicOctreeExclusionComplete!==true||!spatialSelectionStats.dynamicFilterEnabled)throw new Error('El índice espacial no superó la validación dinámica.');
+  spatialIndexState.state='ready';
+  spatialIndexState.finishedAt=new Date().toISOString();
+  spatialIndexState.metrics={meshCount:scene.meshes.length,dynamicMeshCount:spatialSelectionStats.dynamicMeshCount,staticIndexedMeshCount:spatialSelectionStats.staticIndexedMeshCount,buildMs:spatialSelectionStats.buildMs};
+  recordStartupTask('Índice espacial del mundo antes de entrar',spatialIndexStartedAt,performance.now(),'ready',spatialIndexState.metrics);
+ }catch(error){
+  spatialIndexState.state='failed-before-entry';
+  spatialIndexState.error=String(error&&error.message||error).slice(0,220);
+  spatialIndexState.finishedAt=new Date().toISOString();
+  recordStartupTask('Índice espacial del mundo antes de entrar',spatialIndexStartedAt,performance.now(),'degraded',spatialIndexState);
+  console.warn('El índice espacial no pudo prepararse durante la carga; Babylon conserva su selección original.',error);
+ }
+ const spatialResult={ready:spatialIndexState.state==='ready',deferred:false,state:spatialIndexState.state,exclusionComplete:spatialOctreeExclusionComplete===true};
  const startupResourceSnapshot={
   engineReady:!!(window.BABYLON&&window.BABYLON.Engine),
   gltfImporterReady:!!(window.BABYLON&&window.BABYLON.SceneLoader&&window.BABYLON.GLTFFileLoader),
@@ -3290,49 +3307,6 @@ function updateWildlife(dt){
  window.__ELSN_STARTUP_RESOURCE_GATE__={ready:startupResourceFailures.length===0,checkedAt:new Date().toISOString(),resources:startupResourceSnapshot,failures:startupResourceFailures,coastalReferenceMode:!!coastalReferenceMode,startupTimeline:getStartupTimelineSnapshot()};
  if(startupResourceFailures.length)throw new Error('RECURSO OBLIGATORIO: barrera inicial de recursos · '+startupResourceFailures.join(' · '));
  recordStartupTask('Barrera inicial de recursos',performance.now(),performance.now(),'ready',startupResourceSnapshot);
- // El índice espacial no puede depender de que el juego ya vaya rápido:
- // precisamente ayuda a reducir el coste de selección de escena en dispositivos lentos.
- // Su clasificación se divide en fragmentos y el navegador recibe un plazo máximo
- // para iniciarla incluso cuando no hay ventanas ociosas largas.
- window.__ELSN_SPATIAL_INDEX_BACKGROUND__=window.__ELSN_SPATIAL_INDEX_BACKGROUND__||{state:spatialResult.ready?'ready':'queued-after-entry',startedAt:null,finishedAt:null,error:null};
- const scheduleSpatialIndex=()=>{
-  const state=window.__ELSN_SPATIAL_INDEX_BACKGROUND__;
-  if(!state||state.state!=='queued-after-entry')return;
-  if(!gameStarted||document.hidden){setTimeout(scheduleSpatialIndex,1800);return;}
-  const samples=Array.from(fpsFrameSamples.subarray(0,fpsFrameSampleCount)).filter(value=>Number.isFinite(value)&&value>0);
-  const averageFps=samples.length?samples.length*1000/samples.reduce((sum,value)=>sum+value,0):null;
-  const sorted=samples.slice().sort((a,b)=>a-b);
-  const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*.95))]:null;
-  const elapsedSinceEntry=performance.now()-Number(startupTimeline.gameStartedAt||performance.now());
-  state.readiness={sampleCount:samples.length,averageFps:averageFps===null?null:Number(averageFps.toFixed(1)),p95Ms:p95===null?null:Number(p95.toFixed(2)),elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),policy:'minimum-samples-plus-idle-timeout; never gated by achieved FPS'};
-  if(samples.length<24||elapsedSinceEntry<1800){state.lastDeferredAt=new Date().toISOString();setTimeout(scheduleSpatialIndex,1200);return;}
-  const run=async deadline=>{
-   if(state.state!=='queued-after-entry')return;
-   if(!gameStarted||document.hidden){setTimeout(scheduleSpatialIndex,1800);return;}
-   if(deadline&&!deadline.didTimeout&&typeof deadline.timeRemaining==='function'&&deadline.timeRemaining()<4){setTimeout(scheduleSpatialIndex,900);return;}
-   state.state='building';state.startedAt=new Date().toISOString();
-   try{
-    const built=await buildSpatialSelectionOctree();
-    if(!built||!spatialSelectionStats.enabled||spatialOctreeExclusionComplete!==true||spatialSelectionStats.dynamicOctreeExclusionComplete!==true||!spatialSelectionStats.dynamicFilterEnabled)throw new Error('El octree no superó la validación dinámica.');
-    state.state='ready';state.finishedAt=new Date().toISOString();
-    state.metrics={meshCount:scene.meshes.length,dynamicMeshCount:spatialSelectionStats.dynamicMeshCount,staticIndexedMeshCount:spatialSelectionStats.staticIndexedMeshCount,buildMs:spatialSelectionStats.buildMs};
-   }catch(error){state.state='failed';state.error=String(error&&error.message||error);state.finishedAt=new Date().toISOString();console.warn('El índice espacial no se pudo activar:',error);}
-  };
-  let idleDispatchStarted=false,idleFallbackTimer=0;
-  const dispatchRun=deadline=>{
-   if(idleDispatchStarted)return;
-   idleDispatchStarted=true;
-   if(idleFallbackTimer)clearTimeout(idleFallbackTimer);
-   run(deadline||{didTimeout:true,timeRemaining:()=>0});
-  };
-  if(typeof window.requestIdleCallback==='function'){
-   window.requestIdleCallback(dispatchRun,{timeout:2200});
-   // Some mobile/headless browsers expose requestIdleCallback but starve it.
-   // Keep a hard one-shot timer so the spatial index cannot remain queued forever.
-   idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),2800);
-  }else setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),900);
- };
- setTimeout(scheduleSpatialIndex,300);
 """
     if "id:'initial-coast'" not in startup_gate_code or "id:'initial-view'" not in startup_gate_code or "coastalLoadMode:'lazy-per-island'" not in startup_gate_code:
         raise SystemExit("La barrera inicial debe comprobar la costa/vista activa y dejar las demás costas bajo demanda.")
@@ -3344,7 +3318,7 @@ function updateWildlife(dt){
     # This gate's injected post-entry scheduler is reserved for the spatial index and
     # optional maintenance; it must not become a second source of actor GLB imports.
     startup_gate_barrier_code = startup_gate_code.split("window.__ELSN_STARTUP_RESOURCE_GATE__=", 1)[0]
-    if "audioRequiredForEntry:false" not in startup_gate_code or "await buildSpatialSelectionOctree()" in startup_gate_barrier_code or "await scene.whenReadyAsync()" in startup_gate_barrier_code or "await loadWildlifeModels()" in startup_gate_barrier_code or "await loadRiggedCoastalGulls()" in startup_gate_barrier_code or "await startupAudioPreload" in startup_gate_barrier_code or "await startupMusicPreload" in startup_gate_barrier_code or "grassStreamingReady!==true" not in startup_gate_code or "grassCoverageIslandCount<1" not in startup_gate_code or "startupResourceSnapshot.fauna.complete!==true" not in startup_gate_code or "startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0" not in startup_gate_code:
+    if "audioRequiredForEntry:false" not in startup_gate_code or "await buildSpatialSelectionOctree()" not in startup_gate_barrier_code or "await scene.whenReadyAsync()" in startup_gate_barrier_code or "await loadWildlifeModels()" in startup_gate_barrier_code or "await loadRiggedCoastalGulls()" in startup_gate_barrier_code or "await startupAudioPreload" in startup_gate_barrier_code or "await startupMusicPreload" in startup_gate_barrier_code or "grassStreamingReady!==true" not in startup_gate_code or "grassCoverageIslandCount<1" not in startup_gate_code or "startupResourceSnapshot.fauna.complete!==true" not in startup_gate_code or "startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0" not in startup_gate_code:
         raise SystemExit("La barrera inicial debe exigir solo el primer entorno jugable; fauna, audio, octree y costas restantes no pueden bloquear la entrada.")
     if "await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);" not in html or "GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;" not in html or "qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)" not in html:
         raise SystemExit("La hierba debe iniciar alrededor del jugador y poder transmitirse a las 13 islas con recentrado acotado.")
