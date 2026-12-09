@@ -195,10 +195,15 @@ const wildlifeGate=wildlifeGateStart>=0&&wildlifeGateEnd>wildlifeGateStart?build
 const wildlifeGateBarrierEnd=wildlifeGate.indexOf("window.__ELSN_STARTUP_RESOURCE_GATE__=");
 const wildlifeStartupBarrier=wildlifeGateBarrierEnd>=0?wildlifeGate.slice(0,wildlifeGateBarrierEnd):'';
 assert.ok(wildlifeGate.includes("id:'initial-coast'")&&wildlifeGate.includes("id:'initial-view'")&&
-  wildlifeGate.includes("fauna:{required:!coastalReferenceMode")&&wildlifeGate.includes("complete:coastalReferenceMode===true||(window.__elSinNombreBackgroundModelTasks?.fauna==='ready-before-entry'")&&wildlifeGate.includes("audioRequiredForEntry:false")&&
-  !wildlifeStartupBarrier.includes("await loadWildlifeModels()")&&!wildlifeStartupBarrier.includes("await loadRiggedCoastalGulls()")&&
-  !wildlifeStartupBarrier.includes("await buildSpatialSelectionOctree()"),
-  'The final startup resource gate requires the full preloaded fauna roster while keeping audio, spatial indexing and remote island coast work outside the critical first-view coordinator.');
+  wildlifeGate.includes("fauna:{required:!coastalReferenceMode")&&wildlifeGate.includes("complete:coastalReferenceMode===true||(window.__elSinNombreBackgroundModelTasks?.fauna==='ready-before-entry'")&&
+  wildlifeGate.includes("audioRequiredForEntry:false")&&
+  wildlifeGate.includes("await buildSpatialSelectionOctree()")&&
+  wildlifeGate.includes("scene.allMeshesReady")&&
+  wildlifeGate.includes("coastalReadyForAllIslands")&&
+  wildlifeGate.includes("grassAllIslandsPreloaded")&&
+  wildlifeGate.includes("coastalLoadMode:'preloaded-13-islands'")&&
+  wildlifeGate.includes("startupResourceSnapshot.fauna.complete!==true"),
+  'The final startup gate must complete all five gulls, terrestrial fauna, 13 island coasts and grass, all scene meshes/shaders and the spatial index before gameplay.');
 assert.ok(builder.includes('fauna_status_replacement =')&&
   builder.includes("fauna:'loading-before-entry'")&&
   builder.includes("task.npc='ready-before-entry';task.fauna='ready-before-entry'")&&
