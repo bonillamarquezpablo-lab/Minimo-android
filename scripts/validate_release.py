@@ -926,8 +926,12 @@ def main() -> None:
         fail("La versión móvil debe escalonar GLB, liberar fuentes ya importadas y registrar memoria sin alterar Calidad: " + ", ".join(missing_mobile_memory))
     if "if(elapsedSinceEntry<30000||!frameBudgetReady||!spatialReady||!faunaReady)" in index_html:
         fail("La carga GLB de NPC no puede depender circularmente de FPS, fauna o índice espacial.")
-    if "elapsedSinceEntry<1800" not in index_html or "elapsedSinceEntry<6500" not in index_html or "const initialNpcBudget=typeof getInitialNpcVisualBudget==='function'?getInitialNpcVisualBudget():1;" not in index_html or "function scheduleNearbyNpcVisualUpgrades(delayMs=0)" not in index_html:
-        fail("La carga de modelos NPC debe empezar tras una espera acotada y completar los NPC cercanos progresivamente.")
+    if ("startupStable=samples.length>=24&&averageFps>=52&&Number.isFinite(p95)&&p95<=20.5" not in index_html or
+        "startupGraceMs=8000,startupFallbackMs=18000" not in index_html or
+        "elapsedSinceEntry<10000" not in index_html or
+        "const initialNpcBudget=typeof getInitialNpcVisualBudget==='function'?getInitialNpcVisualBudget():1;" not in index_html or
+        "function scheduleNearbyNpcVisualUpgrades(delayMs=0)" not in index_html):
+        fail("La carga de modelos NPC debe esperar estabilidad inicial, conservar un límite temporal y completar los NPC cercanos progresivamente.")
     if "modelLoading" not in read_text("scripts/game-session-recorder.js") or "wildlifeStartup" not in read_text("scripts/game-session-recorder.js") or "npcVisuals" not in read_text("scripts/game-session-recorder.js"):
         fail("Los informes deben conservar la evidencia de carga de NPC, fauna y gaviotas.")
     if ("const scheduleSpatialIndex=()=>{" not in index_html or
