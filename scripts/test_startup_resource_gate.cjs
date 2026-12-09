@@ -47,7 +47,7 @@ assert.ok(!html.includes('https://raw.githubusercontent.com/nishit47/Blender-Pre
 assert.ok(html.includes('const WILDLIFE_MODEL_CACHE=\'el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root\';'),
   'The wildlife GLBs need a persistent Cache API bucket.');
 assert.ok(startupSmoke.includes("manifest.wildlifeCache={status:'preloaded-before-entry'};") &&
-  startupSmoke.includes("preEntryContentAcceptance") &&
+  startupSmoke.includes("preEntryCompletion") &&
   startupSmoke.includes("postEntryOptionalWork") &&
   startupSmoke.includes("tasks?.fauna,'ready-before-entry'") &&
   faunaCapture.includes("caches.open('el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root')") &&
