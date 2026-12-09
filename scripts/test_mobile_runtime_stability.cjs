@@ -80,6 +80,12 @@ assert.ok(source.includes('if(!onShip&&!playerAirborne&&recoverGroundActor(playe
 assert.ok(source.includes('groundRecovery:{...groundRecoveryDiagnostics'), 'Ground recovery search cost and retry counters must be included in runtime diagnostics.');
 assert.ok(source.includes('function updateWildlife(dt)'), 'Wildlife behavior must remain present.');
 assert.ok(source.includes('function update(dt){'), 'The full game world update must remain present.');
+assert.ok(source.includes('function updateGroundActorRescueSlices(dt)') &&
+  source.includes('deferredUntilElapsedMs:8500') &&
+  source.includes('const maxActorsPerFrame=isTouchDevice?2:4;') &&
+  source.includes("worldUpdatePhase='NPC ground rescue (sliced)'") &&
+  !source.includes('update.landRecoveryAccumulator>=.65'),
+  'NPC and guard ground recovery must be delayed through the entry grace and processed in bounded per-frame slices, without removing any actor recovery.');
 assert.ok(validator.includes('"const PLAYER_GROUND_NORMAL_REFRESH_INTERVAL_MS=75;"') &&
   validator.includes('"const PLAYER_GROUND_NORMAL_REFRESH_DISTANCE_SQ=.32*.32;"') &&
   validator.includes('"playerGroundNormalSampleFrame!==playerGroundNormalUpdateFrame"') &&
@@ -167,10 +173,12 @@ assert.ok(builder.includes("state:'building-before-entry'") &&
   builder.includes("spatialResult={ready:spatialIndexState.state==='ready',deferred:false") &&
   !builder.includes("setTimeout(scheduleSpatialIndex,300)") &&
   builder.includes("scene.onAfterRenderObservable.add") &&
-  builder.includes("renderedWarmFrames>=12") &&
-  builder.includes("warmupStartedAt>=700") &&
-  builder.includes("watchdog=setTimeout(reveal,2000)"),
-  'The spatial index is prepared behind the loading screen; gameplay is revealed only after twelve completed Babylon renders, with a bounded fallback.');
+  builder.includes("renderedWarmFrames>=18") &&
+  builder.includes("stableWarmFrames>=10") &&
+  builder.includes("gap<=40") &&
+  builder.includes("warmupStartedAt>=350") &&
+  builder.includes("watchdog-3200ms"),
+  'The spatial index is prepared before entry; gameplay is revealed after a stable sequence of completed Babylon renders, with a bounded watchdog.');
 const gateStart=builder.indexOf('startup_gate_code = """');
 const gateEnd=builder.indexOf('\n"""',gateStart+'startup_gate_code = """'.length);
 const gate=gateStart>=0&&gateEnd>gateStart?builder.slice(gateStart,gateEnd):'';
