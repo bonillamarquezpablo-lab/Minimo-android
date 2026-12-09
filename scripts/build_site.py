@@ -4625,6 +4625,24 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
         raise SystemExit("No se encontró el único inicio de la ruta de recuperación de fauna posterior a la entrada.")
     html = html.replace(post_entry_fauna_marker,post_entry_fauna_replacement,1)
 
+    # Do not let the legacy post-entry scheduler erase a fauna roster that has
+    # already been downloaded, imported and mounted behind the loading screen.
+    fauna_ready_guard_marker = """ if(window.__elSinNombreBackgroundModelTasks){
+  window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';
+ }"""
+    fauna_ready_guard_replacement = """ if(window.__elSinNombreBackgroundModelTasks && window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry'){
+  window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';
+ }"""
+    if html.count(fauna_ready_guard_marker) != 1:
+        raise SystemExit("No se encontró el reinicio único que podía borrar el estado de fauna ya preparada.")
+    html = html.replace(fauna_ready_guard_marker,fauna_ready_guard_replacement,1)
+
+    fauna_diagnostic_marker = "faunaBackgroundLoad:'deferred-after-entry'"
+    fauna_diagnostic_replacement = "faunaBackgroundLoad:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'not-started'"
+    if html.count(fauna_diagnostic_marker) != 1:
+        raise SystemExit("No se encontró el indicador único de carga diferida de fauna para sincronizarlo con el estado real.")
+    html = html.replace(fauna_diagnostic_marker,fauna_diagnostic_replacement,1)
+
     # Validate the completed pre-entry pipeline only after all of its HTML transforms ran.
     if "await npcStartupPromise;" not in html or "preloadNearbyNpcVisualUpgradesBeforeEntry" not in html or "fauna:'loading-before-entry'" not in html or "await loadRiggedCoastalGulls();" not in html or "await loadWildlifeModels();" not in html:
         raise SystemExit("La barrera de carga debe completar protagonista, NPC visibles, cinco gaviotas y fauna terrestre antes de mostrar el selector.")
