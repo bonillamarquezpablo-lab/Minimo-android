@@ -6627,7 +6627,7 @@ void main(void){
  }
 
  window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot;
-  function scheduleNearbyNpcVisualUpgrades(delayMs=0){
+ function scheduleNearbyNpcVisualUpgrades(delayMs=0){
   if(nearbyNpcVisualUpgradeTimer)clearTimeout(nearbyNpcVisualUpgradeTimer);
   nearbyNpcVisualUpgradeTimer=setTimeout(()=>{
    nearbyNpcVisualUpgradeTimer=null;
