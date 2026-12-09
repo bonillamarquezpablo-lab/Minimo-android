@@ -81,12 +81,12 @@ assert.ok(build.includes('if((index+1)%2===0&&index+1<smokeEmitters.length)await
 assert.ok(index.includes('function getInitialNpcVisualBudget()')&&
   index.includes('const initialNpcBudget=getInitialNpcVisualBudget();')&&
   build.includes('npcStartupPromise=startNpcHumanModels();')&&build.includes('await npcStartupPromise;')&&
-  build.includes('preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=120000)')&&
-  build.includes('nearbyNpcPreEntryActive?150:2600')&&build.includes('distance>115')&&
-  build.includes("fauna:'loading-before-entry'")&&build.includes('await loadRiggedCoastalGulls();')&&build.includes('gullsRequired:true')&&build.includes('gullsRequired:true')&&
+  build.includes('preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=300000)')&&
+  build.includes('nearbyNpcPreEntryActive?150:2600')&&build.includes('No distance cutoff: every enabled warrior and civilian is mounted before entry.')&&
+  build.includes("fauna:'loading-before-entry'")&&build.includes('await loadRiggedCoastalGulls();')&&build.includes('gullsRequired:true')&&
   build.includes('await loadWildlifeModels();')&&build.includes("task.fauna='ready-before-entry'")&&
   build.includes('startupResourceSnapshot.fauna.complete!==true')&&build.includes('startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0'),
-  'Mobile startup must complete protagonist, NPCs visible around the initial area, gulls and terrestrial wildlife before the selector is released.');
+  'Mobile startup must finish the protagonist, all warriors/civilians, five gulls and terrestrial wildlife before the selector appears.');
 assert.ok(index.includes('function scheduleNearbyNpcVisualUpgrades(delayMs=0)')&&
   index.includes('requestIdleCallback(dispatchRun,{timeout:8000})')&&
   index.includes('idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000)')&&
@@ -96,12 +96,27 @@ assert.ok(build.includes('idleFallbackTimer=setTimeout(dispatchRun,1500)')&&
   build.includes('idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),2800)'),
   'Optional NPC model loading and spatial-index construction must not depend exclusively on requestIdleCallback delivery.');
 
-const beginSagaAt=index.indexOf('function beginSaga(){');
-const beginSagaSource=beginSagaAt>=0?index.slice(beginSagaAt,beginSagaAt+900):'';
-assert.ok(beginSagaSource.includes('gameStarted=true;')&&beginSagaSource.includes('scheduleNearbyNpcVisualUpgrades(1200);')&&
-  beginSagaSource.indexOf('gameStarted=true;')<beginSagaSource.indexOf('scheduleNearbyNpcVisualUpgrades(1200);'),
-  'The nearby NPC GLB upgrade queue must actually start after the player enters the campaign; defining an idle queue is not sufficient.');
-assert.ok(recorder.includes('modelLoading')&&recorder.includes('startupDiagnostics: report.startupDiagnostics || null')&&
+assert.ok(build.includes("if(window.__ELSN_PREENTRY_NPC_VISUALS__?.ready!==true)scheduleNearbyNpcVisualUpgrades(1200);"),
+  'The post-entry NPC upgrade queue must remain dormant when every actor was mounted before the campaign starts.');
+assert.ok(build.includes('await createRealGrass();')&&build.includes('__ELSN_GRASS_ALL_ISLANDS_PRELOADED__')&&
+  build.includes('grassIslandsReady!==land.length')&&build.includes('allGrassPreloaded?currentIsland'),
+  'All thirteen islands keep their existing full-quality grass buffers ready before the campaign is released; travel changes visibility only.');
+assert.ok(build.includes('preEntryAllIslandCoastStartedAt')&&build.includes('ensureActiveCoastalIslandSystems(islandIndex)')&&
+  build.includes('buildTidalFoam(island,islandIndex)')&&build.includes('islandsReady:preEntryCoastIslands.length')&&
+  build.includes('coastalSeabedMeshes.filter(Boolean).length!==13')&&build.includes('livingBeachLayers.filter(Boolean).length!==13'),
+  'All thirteen coastlines, seabeds, beach meshes and foam systems must be created before entry.');
+assert.ok(build.includes('await buildSpatialSelectionOctree()')&&build.includes("state:'building-before-entry'")&&
+  build.includes("state:'ready-before-entry'")&&build.includes('spatialSelectionStats.dynamicFilterEnabled'),
+  'The spatial acceleration index must complete and pass its dynamic-mesh safety checks before entry.');
+assert.ok(build.includes('compileAllSceneMaterials=!/swiftshader|llvmpipe|software rasterizer/i.test')&&
+  build.includes('sceneReadyTasks=[scene.whenReadyAsync(),waitForInitialViewReadiness()]')&&
+  build.includes("html.replace(full_scene_compile_marker, \"if(compileAllSceneMaterials&&typeof scene.compileMaterialsAsync==='function')sceneReadyTasks.push(scene.compileMaterialsAsync());\""),
+  'The real-device startup waits for scene materials and shaders; software renderer CI does not masquerade as hardware performance.');
+assert.ok(build.includes('allMeshesReady:sceneWarmupStatus===\'ready\'')&&
+  build.includes('startupResourceSnapshot.scene.allMeshesReady')&&
+  build.includes('startupResourceSnapshot.world.coastalReadyForAllIslands!==true'),
+  'The final startup gate must reject any incomplete scene, texture/shader state, grass or coast system before exposing gameplay.');
+\nassert.ok(recorder.includes('modelLoading')&&recorder.includes('startupDiagnostics: report.startupDiagnostics || null')&&
   recorder.includes('npcVisuals:sample.modelLoading.npcVisuals||null'),
   'Emergency reports must keep model-load and real-versus-fallback actor evidence even when the page is closed early.');
 assert.ok(build.includes('isMobilePeakMemorySensitive=!!(isIOSDevice'),'Memory-sensitive scheduling must be selected independently of the Quality/Performance profile.');
