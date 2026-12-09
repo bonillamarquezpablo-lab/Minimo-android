@@ -153,11 +153,14 @@ assert.ok(handoff.includes("startupProgressPanel=document.getElementById('elsnSt
   'The gameplay handoff must only release the HUD after the initial NPC and wildlife pre-entry queues have completed.');
 const gameplayTransition = builder.slice(builder.indexOf('gameplay_transition_replacement = '), builder.indexOf('if html.count(gameplay_transition_marker)', builder.indexOf('gameplay_transition_replacement = ')));
 assert.ok(gameplayTransition.includes("document.body.classList.add('game-running','intro-open')") &&
-  gameplayTransition.includes("warmFrame(3)") &&
-  gameplayTransition.includes("watchdog=setTimeout(reveal,650)") &&
+  gameplayTransition.includes("engine.resize();scene.activeCamera=camera;updateCamera(1/60);") &&
+  gameplayTransition.includes("scene.onAfterRenderObservable.add") &&
+  gameplayTransition.includes("renderedWarmFrames>=12") &&
+  gameplayTransition.includes("warmupStartedAt>=700") &&
+  gameplayTransition.includes("watchdog=setTimeout(reveal,2000)") &&
   gameplayTransition.includes("introOverlay.classList.remove('open')") &&
   gameplayTransition.includes("document.body.classList.remove('intro-open')"),
-  'The intro overlay must cover the first three gameplay render frames and release with a bounded watchdog to prevent exposing an unfinished transition.');
+  'The intro overlay must cover twelve completed Babylon renders after camera setup and release with a bounded watchdog.');
 assert.ok(builder.includes("body.game-running #elsnStartupProgressPanel{display:none!important;visibility:hidden!important;opacity:0!important}"),
   'The startup HUD must remain hidden throughout gameplay.');
 const gateStart=builder.indexOf('startup_gate_code = """');
@@ -168,9 +171,9 @@ const blockingGate=gateBarrierEnd>=0?gateBlock.slice(0,gateBarrierEnd):'';
 assert.ok(gateBlock.includes("id:'initial-coast'")&&gateBlock.includes("id:'initial-view'")&&
   gateBlock.includes("audioRequiredForEntry:false")&&
   !blockingGate.includes("await loadWildlifeModels()")&&!blockingGate.includes("await loadRiggedCoastalGulls()")&&
-  !blockingGate.includes("await buildSpatialSelectionOctree()")&&!blockingGate.includes("await startupAudioPreload")&&
+  blockingGate.includes("await buildSpatialSelectionOctree()")&&!blockingGate.includes("await startupAudioPreload")&&
   !blockingGate.includes("await startupMusicPreload"),
-  'La barrera de arranque solo debe esperar la primera vista; la fauna, audio y el índice espacial se difieren.');
+  'La barrera de arranque prepara el índice espacial bajo la pantalla de carga; la fauna permanece ya precargada y el audio sigue siendo asíncrono.');
 
  
 // 0.6.369: heavy world construction must yield instead of monopolizing the main thread.
