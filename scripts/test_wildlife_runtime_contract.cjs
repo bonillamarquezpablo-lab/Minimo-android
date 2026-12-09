@@ -181,7 +181,7 @@ assert.ok(html.includes("if(!coastalReferenceMode){")&&!html.includes("if(!coast
 assert.ok(html.includes("if(realBirds.length===5)")&&
   html.includes("if(i<4)await yieldStartupFrame()")&&
   html.includes("El GLB debe crear cinco gaviotas completas")&&
-  html.includes("Fauna obligatoria: las gaviotas GLB no se pudieron completar antes de entrar")&&
+  builder.includes("if(realGulls!==5)throw new Error('La bandada GLB no está completa:")&&
   builder.includes('await loadRiggedCoastalGulls();'),
   'The five-gull flock is required and fully mounted behind the loading screen before the first playable view.');
 assert.ok(html.includes("for(let i=0;i<5;i++)") &&
