@@ -397,7 +397,8 @@ assert.ok(indexHtml.includes("function getInitialNpcVisualBudget()") &&
   "Touch NPC GLBs must begin with a small required set and then upgrade nearby fallback actors incrementally.");
 assert.ok(startupGate.includes("id:'initial-view'")&&
   buildSite.includes("waitForWholeWorldReadiness")&&
-  buildSite.includes("scene.compileMaterialsAsync()")&&
+  buildSite.includes("compileWholeWorldMaterialVariants")&&
+  buildSite.includes("forceCompilationAsync(item.mesh")&&
   buildSite.includes("totalSceneMeshes:meshes.length")&&
   buildSite.includes("checkedEnabledMeshes:checkedMeshes")&&
   !startupGateBarrier.includes("await buildSpatialSelectionOctree()"),
