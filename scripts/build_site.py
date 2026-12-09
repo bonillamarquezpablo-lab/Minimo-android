@@ -3458,12 +3458,12 @@ function updateWildlife(dt){
    const lowMemoryNpcBudget=!!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance);
    const requiredWarriors=humanEnemyParts.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).slice(0,initialNpcBudget);
    const requiredCivilians=humanCivilianParts.slice(0,initialNpcBudget);
-   const startupStable=samples.length>=24&&averageFps>=52&&Number.isFinite(p95)&&p95<=20.5;
-   const startupGraceMs=8000,startupFallbackMs=18000;
-   if(elapsedSinceEntry<startupGraceMs||(!spatialReady&&elapsedSinceEntry<10000)||(!startupStable&&elapsedSinceEntry<startupFallbackMs)){
+   const startupStable=samples.length>=12&&averageFps>=48&&Number.isFinite(p95)&&p95<=22;
+   const startupGraceMs=2500,spatialWaitMs=4500,startupFallbackMs=6500;
+   if(elapsedSinceEntry<startupGraceMs||(!spatialReady&&elapsedSinceEntry<spatialWaitMs)||(!startupStable&&elapsedSinceEntry<startupFallbackMs)){
     state.lastDeferredAt=new Date().toISOString();
-    state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),initialNpcBudget,startupStable,startupGraceMs,startupFallbackMs,policy:'8s grace; wait for 52 FPS and p95 <=20.5ms; spatial index gets 10s maximum; 18s bounded fallback'};
-    setTimeout(poll,750);
+    state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),initialNpcBudget,startupStable,startupGraceMs,startupFallbackMs,policy:'2.5s grace; prefer 48 FPS and p95 <=22ms; spatial index gets 4.5s maximum; 6.5s hard fallback'};
+    setTimeout(poll,350);
     return;
    }
    const run=()=>{
@@ -3512,10 +3512,10 @@ function updateWildlife(dt){
     run();
    };
    if(typeof window.requestIdleCallback==='function'){
-    window.requestIdleCallback(dispatchRun,{timeout:1200});
+    window.requestIdleCallback(dispatchRun,{timeout:800});
     // A real timer backs up idle callbacks that are present but never delivered.
-    idleFallbackTimer=setTimeout(dispatchRun,1500);
-   }else setTimeout(dispatchRun,600);
+    idleFallbackTimer=setTimeout(dispatchRun,1000);
+   }else setTimeout(dispatchRun,500);
   };
   setTimeout(poll,300);
 }
@@ -5883,7 +5883,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    }
   }
   const startupAgeMs=gameStarted&&Number.isFinite(Number(startupTimeline.gameStartedAt))?Math.max(0,performance.now()-Number(startupTimeline.gameStartedAt)):Infinity;
-  const startupAdaptiveWindow=startupAgeMs<12000;
+  const startupAdaptiveWindow=startupAgeMs<20000;
   fpsSample+=Math.max(0,Math.min(.10,dt||0));if(fpsSample<(startupAdaptiveWindow?.35:.9))return;fpsSample=0;
   if(qualityWindowCount<(startupAdaptiveWindow?12:30))return;
   const frameP95=qualityPercentile(qualityFrameWindow,qualityWindowCount,.95);
