@@ -157,7 +157,7 @@ assert.ok(gameplayTransition.includes("document.body.classList.add('game-running
   gameplayTransition.includes("scene.onAfterRenderObservable.add") &&
   gameplayTransition.includes("renderedWarmFrames>=18") &&
   gameplayTransition.includes("stableWarmFrames>=10") &&
-  gameplayTransition.includes("watchdog-3200ms") &&
+  gameplayTransition.includes("watchdog-7000ms") &&
   gameplayTransition.includes("introOverlay.classList.remove('open')") &&
   gameplayTransition.includes("document.body.classList.remove('intro-open')"),
   'The intro overlay must cover the scene until stable Babylon render frames have completed, with a bounded watchdog.');

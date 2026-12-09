@@ -930,7 +930,7 @@ def main() -> None:
     if "if(elapsedSinceEntry<30000||!frameBudgetReady||!spatialReady||!faunaReady)" in index_html:
         fail("La carga GLB de NPC no puede depender circularmente de FPS, fauna o índice espacial.")
     if ("startupStable=samples.length>=12&&averageFps>=48&&Number.isFinite(p95)&&p95<=22" not in index_html or
-        "startupGraceMs=2500,spatialWaitMs=4500,startupFallbackMs=6500" not in index_html or
+        "startupGraceMs=8000,spatialWaitMs=6000,startupFallbackMs=10000" not in index_html or
         "elapsedSinceEntry<spatialWaitMs" not in index_html or
         "const initialNpcBudget=typeof getInitialNpcVisualBudget==='function'?getInitialNpcVisualBudget():1;" not in index_html or
         "function scheduleNearbyNpcVisualUpgrades(delayMs=0)" not in index_html):

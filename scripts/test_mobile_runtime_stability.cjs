@@ -116,13 +116,14 @@ const optionalNpcScheduler=optionalNpcStart>=0&&optionalNpcEnd>optionalNpcStart?
 assert.ok(optionalNpcScheduler.includes("const initialNpcBudget=typeof getInitialNpcVisualBudget==='function'?getInitialNpcVisualBudget():1;") &&
   optionalNpcScheduler.includes(".slice(0,initialNpcBudget)") &&
   optionalNpcScheduler.includes("const startupStable=samples.length>=12&&averageFps>=48&&Number.isFinite(p95)&&p95<=22;") &&
-  optionalNpcScheduler.includes("const startupGraceMs=2500,spatialWaitMs=4500,startupFallbackMs=6500;") &&
+  optionalNpcScheduler.includes("const startupGraceMs=8000,spatialWaitMs=6000,startupFallbackMs=10000;") &&
   optionalNpcScheduler.includes("if(elapsedSinceEntry<startupGraceMs||(!spatialReady&&elapsedSinceEntry<spatialWaitMs)||(!startupStable&&elapsedSinceEntry<startupFallbackMs)){") &&
-  optionalNpcScheduler.includes("policy:'2.5s grace; prefer 48 FPS and p95 <=22ms; spatial index gets 4.5s maximum; 6.5s hard fallback'") &&
+  optionalNpcScheduler.includes("policy:'8s grace; prefer 48 FPS and p95 <=22ms; spatial index gets 6s maximum; 10s hard fallback'") &&
   !optionalNpcScheduler.includes("faunaReady") && !optionalNpcScheduler.includes("averageFps<") &&
   builder.includes("scheduleNearbyNpcVisualUpgrades()"),
   'The mobile NPC scheduler must start promptly, validate the same one-warrior/one-civilian budget as the loader, and hand off to nearby visual upgrades without an FPS or fauna dependency.');
 assert.ok(builder.includes('nearbyNpcPreEntryActive?150:2600') && builder.includes('distance>115') && builder.includes('nearbyNpcVisualSnapshot()') && builder.includes('startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0'), 'Every visible NPC within the initial area must be upgraded before the selector is unlocked.');
+assert.ok(html.includes('async function precompileNpcInstanceMaterials(instance)') && html.includes('await precompileNpcInstanceMaterials(instance)') && html.includes('await material.forceCompilationAsync(mesh)') && html.includes("state='waiting-for-stable-render'") && html.includes('gameplayAgeMs<12000') && builder.includes('scheduleNearbyNpcVisualUpgrades(12000)'), 'Deferred NPC visuals must wait for stable gameplay frames and compile their shaders while hidden before replacing fallback bodies.');
 assert.ok(builder.includes('lastSliceCpuMs:Number(beachWorkLastSliceMs.toFixed(3))') && builder.includes('maxSliceCpuMs:Number(beachWorkMaxSliceMs.toFixed(3))') && builder.includes('progressPct:'), 'Coastal diagnostics must separate per-slice CPU cost from cumulative work and report progress.');
 assert.ok(builder.includes('grassRandomState=0x6d2b79f5') &&
   builder.includes('const grassRandom=()=>{') &&
@@ -177,7 +178,7 @@ assert.ok(builder.includes("state:'building-before-entry'") &&
   builder.includes("stableWarmFrames>=10") &&
   builder.includes("gap<=40") &&
   builder.includes("warmupStartedAt>=350") &&
-  builder.includes("watchdog-3200ms"),
+  builder.includes("watchdog-7000ms"),
   'The spatial index is prepared before entry; gameplay is revealed after a stable sequence of completed Babylon renders, with a bounded watchdog.');
 const gateStart=builder.indexOf('startup_gate_code = """');
 const gateEnd=builder.indexOf('\n"""',gateStart+'startup_gate_code = """'.length);
@@ -202,7 +203,7 @@ assert.ok(builder.includes('wildlifeBlobs.delete(kind)') && builder.includes('st
 assert.ok(builder.includes('await playerHumanLoadPromise;') && builder.includes('npcStartupPromise=startNpcHumanModels();') && builder.includes('await npcStartupPromise;') && builder.includes('preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=120000)') && builder.includes("state:'ready-before-entry'") && builder.includes("fauna:'loading-before-entry'") && builder.includes('let npcStartupPromise=coastalReferenceMode||isMobilePeakMemorySensitive?Promise.resolve(0):startNpcHumanModels();'), 'Mobile startup must serialize protagonist and human NPC imports, then mount nearby actors before the fauna and scene handoff.');
 assert.ok(optionalNpcScheduler.includes("const initialNpcBudget=typeof getInitialNpcVisualBudget==='function'?getInitialNpcVisualBudget():1;") &&
   optionalNpcScheduler.includes("const startupStable=samples.length>=12&&averageFps>=48&&Number.isFinite(p95)&&p95<=22;") &&
-  optionalNpcScheduler.includes("const startupGraceMs=2500,spatialWaitMs=4500,startupFallbackMs=6500;") &&
+  optionalNpcScheduler.includes("const startupGraceMs=8000,spatialWaitMs=6000,startupFallbackMs=10000;") &&
   optionalNpcScheduler.includes("if(elapsedSinceEntry<startupGraceMs||(!spatialReady&&elapsedSinceEntry<spatialWaitMs)||(!startupStable&&elapsedSinceEntry<startupFallbackMs)){") &&
   optionalNpcScheduler.includes("requestedWarriors=requiredWarriors.length") &&
   optionalNpcScheduler.includes("requestedCivilians=requiredCivilians.length") &&
