@@ -7131,14 +7131,14 @@ function getWorldPhaseTimingSnapshot(){
         raise SystemExit("No se encontró el final delimitado del actualizador del mundo.")
     phase_update_source = html[phase_update_start:phase_update_end]
     phase_assignment_count = len(re.findall(r"worldUpdatePhase\s*=\s*([^;]+);", phase_update_source))
-    if phase_assignment_count != 20:
-        raise SystemExit(f"Se esperaban 20 transiciones de fase del mundo; se encontraron {phase_assignment_count}.")
+    if phase_assignment_count != 21:
+        raise SystemExit(f"Se esperaban 21 transiciones de fase del mundo; se encontraron {phase_assignment_count}.")
     phase_update_source, phase_replacements = re.subn(
         r"worldUpdatePhase\s*=\s*([^;]+);",
         lambda match: "setWorldUpdatePhase(" + match.group(1) + ");",
         phase_update_source,
     )
-    if phase_replacements != 20:
+    if phase_replacements != 21:
         raise SystemExit("No se pudieron instrumentar todas las transiciones de fase del mundo.")
     html = html[:phase_update_start] + phase_update_source + html[phase_update_end:]
 
