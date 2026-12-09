@@ -176,8 +176,9 @@ assert.ok(capture.includes("previousActiveCameras=scene.activeCameras") &&
   capture.includes("source:'active-babylon-camera'") &&
   !capture.includes("readback=api.sceneViewSnapshot?.()||null"),
   'Temporary fauna captures must verify the actual Babylon render camera rather than the unrelated player-camera snapshot, then restore the prior camera configuration.');
-assert.ok(capture.includes('const FAUNA_ROSTER_TIMEOUT_MS = 240000') && capture.includes('timeout:FAUNA_ROSTER_TIMEOUT_MS'),
-  'Fauna inspection must allow the complete blocking startup window before declaring the roster missing.');
+assert.ok(capture.includes('const FAUNA_ROSTER_TIMEOUT_MS = 15000') && capture.includes('timeout:FAUNA_ROSTER_TIMEOUT_MS') &&
+  capture.includes("return state==='ready-before-entry'||state==='required-failed'||state==='optional-failed';"),
+  'After the full worldReady barrier, the acceptance must confirm the preloaded roster remains ready promptly instead of waiting for a second post-entry import.');
 assert.ok(capture.includes('getChildMeshes'));
 assert.ok(capture.includes('const subjectMaterials=[...new Set(meshes.flatMap(mesh=>') &&
   capture.includes('state.material.backFaceCulling=false') &&
