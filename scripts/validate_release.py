@@ -1061,18 +1061,27 @@ def main() -> None:
     gate_body = index_html[gate_start:gate_end] if gate_start >= 0 and gate_end > gate_start else ""
     if not gate_body or "id:'initial-coast'" not in gate_body or "id:'initial-view'" not in gate_body or "fauna:{required:!coastalReferenceMode" not in gate_body or "npcVisuals:window.__ELSN_PREENTRY_NPC_VISUALS__" not in gate_body or "audioRequiredForEntry:false" not in gate_body:
         fail("La barrera de entrada debe comprobar costa, NPC visibles, fauna y primera vista; solo el audio sigue siendo opcional.")
-    # The injected gate block also contains post-entry schedulers. Only inspect the
-    # pre-handoff prefix here; deferred fauna/octree tasks are allowed after worldReady.
+    # NPC, gull and terrestrial-fauna GLBs must already be mounted in the preceding
+    # loading-screen stage. The gate itself checks their completed state; only the
+    # spatial index and optional maintenance work remain post-entry.
     blocking_gate_body = gate_body.split("window.__ELSN_STARTUP_RESOURCE_GATE__=", 1)[0]
     if any(marker in blocking_gate_body for marker in ("await loadWildlifeModels()", "await loadRiggedCoastalGulls()", "await buildSpatialSelectionOctree()", "await startupAudioPreload", "await startupMusicPreload", "forceCompilationAsync")):
         fail("Los GLB deben terminar antes del coordinador de entrada; el octree y el audio conservan su política independiente.")
     if "startupResourceSnapshot.fauna.complete!==true" not in gate_body or "startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0" not in gate_body:
         fail("La entrada debe exigir fauna completa y cero NPC provisionales en el radio inicial.")
-    fauna_schedule_start = index_html.find("const scheduleOptionalFauna=()=>{")
-    fauna_schedule_end = index_html.find("let optionalFaunaScheduleDispatched", fauna_schedule_start)
-    fauna_schedule_body = index_html[fauna_schedule_start:fauna_schedule_end] if fauna_schedule_start >= 0 and fauna_schedule_end > fauna_schedule_start else ""
-    if "elapsedSinceEntry<1800" not in fauna_schedule_body or "spatialResolved" not in fauna_schedule_body or "npcResolved" not in fauna_schedule_body or "averageFps<52" in fauna_schedule_body or "p95>24" in fauna_schedule_body or "window.requestIdleCallback" not in fauna_schedule_body or "optionalFaunaStarted" not in fauna_schedule_body or "{timeout:2200}" not in fauna_schedule_body:
-        fail("La fauna debe iniciar con un margen acotado tras NPC/octree, en idle y sin umbrales de FPS.")
+    pre_entry_fauna_start = index_html.find("fauna:'loading-before-entry'")
+    pre_entry_fauna_end = index_html.find("setLoadingProgress(97,coastalReferenceMode?", pre_entry_fauna_start)
+    pre_entry_fauna_body = index_html[pre_entry_fauna_start:pre_entry_fauna_end] if pre_entry_fauna_start >= 0 and pre_entry_fauna_end > pre_entry_fauna_start else ""
+    if (pre_entry_fauna_start < 0 or pre_entry_fauna_end <= pre_entry_fauna_start or
+        "await preloadNearbyNpcVisualUpgradesBeforeEntry()" not in pre_entry_fauna_body or
+        "await loadRiggedCoastalGulls()" not in pre_entry_fauna_body or
+        "await loadWildlifeModels()" not in pre_entry_fauna_body or
+        "task.npc='ready-before-entry';task.fauna='ready-before-entry'" not in pre_entry_fauna_body or
+        "if(realGulls!==5)" not in pre_entry_fauna_body or
+        "requestedWildlife!==3" not in pre_entry_fauna_body):
+        fail("El selector debe esperar los NPC visibles, las cinco gaviotas y los tres animales terrestres antes de abrir la partida.")
+    if "if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')" not in index_html:
+        fail("La ruta de recuperación no debe volver a iniciar descargas de fauna tras una precarga correcta.");
     if "ready-after-entry" not in index_html or "loading-after-entry" not in index_html:
         fail("La fauna diferida debe publicar estados de carga y finalización.")
     if "window.__ELSN_STARTUP_RESOURCE_GATE__" not in index_html or "startupResourceFailures.length" not in index_html or "startupTimeline:getStartupTimelineSnapshot()" not in index_html:
