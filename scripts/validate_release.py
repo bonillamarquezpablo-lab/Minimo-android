@@ -903,10 +903,10 @@ def main() -> None:
         "const initialNpcBudget=typeof getInitialNpcVisualBudget==='function'?getInitialNpcVisualBudget():1;",
         "requiredWarriors=humanEnemyParts.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).slice(0,initialNpcBudget)",
         "requiredCivilians=humanCivilianParts.slice(0,initialNpcBudget)",
-        "startupStable=samples.length>=24&&averageFps>=52&&Number.isFinite(p95)&&p95<=20.5",
-        "startupGraceMs=8000,startupFallbackMs=18000",
-        "elapsedSinceEntry<10000",
-        "policy:'8s grace; wait for 52 FPS and p95 <=20.5ms; spatial index gets 10s maximum; 18s bounded fallback'",
+        "startupStable=samples.length>=12&&averageFps>=48&&Number.isFinite(p95)&&p95<=22",
+        "startupGraceMs=2500,spatialWaitMs=4500,startupFallbackMs=6500",
+        "elapsedSinceEntry<spatialWaitMs",
+        "policy:'2.5s grace; prefer 48 FPS and p95 <=22ms; spatial index gets 4.5s maximum; 6.5s hard fallback'",
         "npcRoster.deferred===true",
         "wildlifeCompressedBytesReleased:startupWildlifeCompressedBytes",
         "browserHeap:startupHeapMemory",
@@ -926,9 +926,9 @@ def main() -> None:
         fail("La versión móvil debe escalonar GLB, liberar fuentes ya importadas y registrar memoria sin alterar Calidad: " + ", ".join(missing_mobile_memory))
     if "if(elapsedSinceEntry<30000||!frameBudgetReady||!spatialReady||!faunaReady)" in index_html:
         fail("La carga GLB de NPC no puede depender circularmente de FPS, fauna o índice espacial.")
-    if ("startupStable=samples.length>=24&&averageFps>=52&&Number.isFinite(p95)&&p95<=20.5" not in index_html or
-        "startupGraceMs=8000,startupFallbackMs=18000" not in index_html or
-        "elapsedSinceEntry<10000" not in index_html or
+    if ("startupStable=samples.length>=12&&averageFps>=48&&Number.isFinite(p95)&&p95<=22" not in index_html or
+        "startupGraceMs=2500,spatialWaitMs=4500,startupFallbackMs=6500" not in index_html or
+        "elapsedSinceEntry<spatialWaitMs" not in index_html or
         "const initialNpcBudget=typeof getInitialNpcVisualBudget==='function'?getInitialNpcVisualBudget():1;" not in index_html or
         "function scheduleNearbyNpcVisualUpgrades(delayMs=0)" not in index_html):
         fail("La carga de modelos NPC debe esperar estabilidad inicial, conservar un límite temporal y completar los NPC cercanos progresivamente.")
