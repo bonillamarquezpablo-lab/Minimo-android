@@ -3464,7 +3464,7 @@ function updateWildlife(dt){
       try{if(item.material.isDisposed&&item.material.isDisposed()||item.mesh.isDisposed&&item.mesh.isDisposed())deferredState.skipped++;else if(typeof item.material.forceCompilationAsync==='function'){await item.material.forceCompilationAsync(item.mesh,{useInstances:item.useInstances});deferredState.compiled++;}else deferredState.skipped++;}
       catch(error){deferredState.failed++;deferredState.lastError=String(error&&error.message||error).slice(0,220);}
       deferredState.pending=queue.length;
-      try{await new Promise(resolve=>requestAnimationFrame(()=>resolve()));}catch(_){}
+      await yieldStartupFrame();
       setTimeout(poll,260);
      };
      setTimeout(poll,6500);
