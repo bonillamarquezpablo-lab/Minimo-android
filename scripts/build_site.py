@@ -4473,9 +4473,96 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
         raise SystemExit("No se encontró el campo único del estado de carga de NPC para sincronizar la telemetría móvil.")
     html = html.replace(npc_background_status_marker,npc_background_status_replacement,1)
 
-    # Fauna ambiental ya está diferida en el HTML fuente hasta después de worldReady.
-    # No volver a introducir una barrera bloqueante ni serializarla dentro del arranque.
+    # Drain every NPC that can appear around the initial player view before the selector is
+    # unlocked. Reuse the loaded GLB containers and mount one actor per bounded idle window.
+    nearby_declaration_marker = " window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot;\\n function scheduleNearbyNpcVisualUpgrades(delayMs=0){"
+    nearby_declaration_replacement = " let nearbyNpcPreEntryActive=false,nearbyNpcPreEntryPromise=null,nearbyNpcPreEntryResolve=null,nearbyNpcPreEntryReject=null,nearbyNpcPreEntryTimer=null;\\n window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot;\\n function scheduleNearbyNpcVisualUpgrades(delayMs=0){"
+    if html.count(nearby_declaration_marker) != 1:
+        raise SystemExit("No se encontró el punto único de declaración del precargador de NPC.")
+    html = html.replace(nearby_declaration_marker,nearby_declaration_replacement,1)
+    nearby_start = html.find(" function scheduleNearbyNpcVisualUpgrades(delayMs=0){")
+    nearby_end = html.find("\\n async function importEnemyHumanFile", nearby_start)
+    if nearby_start < 0 or nearby_end <= nearby_start:
+        raise SystemExit("No se pudo aislar el scheduler de mejora visual de NPC.")
+    nearby_code = html[nearby_start:nearby_end]
+    nearby_replacements = [
+        ("   if(!gameStarted||document.hidden){scheduleNearbyNpcVisualUpgrades(2200);return;}", "   if((!gameStarted&&!nearbyNpcPreEntryActive)||document.hidden){scheduleNearbyNpcVisualUpgrades(2200);return;}", "espera de entrada"),
+        ("    if(!gameStarted||document.hidden){scheduleNearbyNpcVisualUpgrades(1800);return;}", "    if((!gameStarted&&!nearbyNpcPreEntryActive)||document.hidden){scheduleNearbyNpcVisualUpgrades(1800);return;}", "despacho de entrada"),
+        ("   if(['queued-after-entry','loading-after-entry'].includes(faunaState)){scheduleNearbyNpcVisualUpgrades(1800);return;}", "   if(!nearbyNpcPreEntryActive&&['queued-after-entry','loading-after-entry','loading-before-entry'].includes(faunaState)){scheduleNearbyNpcVisualUpgrades(1800);return;}", "orden NPC/fauna"),
+        ("     if(distance>92)return;", "     if(distance>115)return;", "radio NPC inicial"),
+        ("     scheduleNearbyNpcVisualUpgrades(2600);", "     scheduleNearbyNpcVisualUpgrades(nearbyNpcPreEntryActive?150:2600);", "cadencia NPC inicial"),
+        ("    window.requestIdleCallback(dispatchRun,{timeout:8000});", "    window.requestIdleCallback(dispatchRun,{timeout:nearbyNpcPreEntryActive?900:8000});", "idle NPC"),
+        ("    idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000);", "    idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),nearbyNpcPreEntryActive?1400:9000);", "fallback NPC"),
+        ("   }else setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),900);", "   }else setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),nearbyNpcPreEntryActive?500:900);", "fallback sin idle")
+    ]
+    for old_text,new_text,label in nearby_replacements:
+        if nearby_code.count(old_text) != 1:
+            raise SystemExit("Contrato de scheduler NPC no único: " + label)
+        nearby_code = nearby_code.replace(old_text,new_text,1)
+    no_candidate_marker = """   if(!candidates.length){
+    const warriorFallbacks=humanEnemyParts.some(item=>item&&(!item.realHuman||item.realHuman.role!=='knight'));
+    const civilianFallbacks=humanCivilianParts.some(item=>item&&(!item.realHuman||item.realHuman.role!=='civilian'));
+    const futureUpgradeAvailable=(warriorFallbacks&&!!enemyHumanContainer)||(civilianFallbacks&&!!civilianHumanContainer);
+    nearbyNpcVisualUpgradeStats.state=futureUpgradeAvailable?'waiting-for-nearby-fallbacks':'no-upgradeable-fallbacks';
+    nearbyNpcVisualUpgradeStats.updatedAt=new Date().toISOString();
+    if(futureUpgradeAvailable)scheduleNearbyNpcVisualUpgrades(4200);
+    return;
+   }"""
+    no_candidate_replacement = """   if(!candidates.length){
+    const warriorFallbacks=humanEnemyParts.some(item=>item&&(!item.realHuman||item.realHuman.role!=='knight'));
+    const civilianFallbacks=humanCivilianParts.some(item=>item&&(!item.realHuman||item.realHuman.role!=='civilian'));
+    const futureUpgradeAvailable=(warriorFallbacks&&!!enemyHumanContainer)||(civilianFallbacks&&!!civilianHumanContainer);
+    nearbyNpcVisualUpgradeStats.state=futureUpgradeAvailable?'waiting-for-nearby-fallbacks':'no-upgradeable-fallbacks';
+    nearbyNpcVisualUpgradeStats.updatedAt=new Date().toISOString();
+    if(nearbyNpcPreEntryActive){
+     const snapshot=nearbyNpcVisualSnapshot();
+     const result=Object.assign({state:'ready-before-entry',ready:snapshot.nearbyFallbackCount===0,finishedAt:new Date().toISOString()},snapshot);
+     window.__ELSN_PREENTRY_NPC_VISUALS__=result;
+     nearbyNpcVisualUpgradeStats.state=result.ready?'ready-before-entry':'pre-entry-incomplete';
+     if(nearbyNpcPreEntryResolve)nearbyNpcPreEntryResolve(result);
+     return;
+    }
+    if(futureUpgradeAvailable)scheduleNearbyNpcVisualUpgrades(4200);
+    return;
+   }"""
+    if nearby_code.count(no_candidate_marker) != 1:
+        raise SystemExit("No se encontró el final del lote de NPC cercanos.")
+    nearby_code = nearby_code.replace(no_candidate_marker,no_candidate_replacement,1)
+    html = html[:nearby_start] + nearby_code + html[nearby_end:]
+    nearby_helper_marker = """  nearbyNpcVisualUpgradeStarted=true;
+  nearbyNpcVisualUpgradeStats.state='scheduled';
+ }
+ async function importEnemyHumanFile(file){"""
+    nearby_helper_replacement = """  nearbyNpcVisualUpgradeStarted=true;
+  nearbyNpcVisualUpgradeStats.state='scheduled';
+ }
+ function preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=120000){
+  if(nearbyNpcPreEntryPromise)return nearbyNpcPreEntryPromise;
+  nearbyNpcPreEntryActive=true;
+  nearbyNpcPreEntryPromise=new Promise((resolve,reject)=>{
+   nearbyNpcPreEntryResolve=value=>{
+    if(nearbyNpcPreEntryTimer)clearTimeout(nearbyNpcPreEntryTimer);
+    nearbyNpcPreEntryTimer=null;nearbyNpcPreEntryActive=false;resolve(value);
+   };
+   nearbyNpcPreEntryReject=error=>{
+    if(nearbyNpcPreEntryTimer)clearTimeout(nearbyNpcPreEntryTimer);
+    nearbyNpcPreEntryTimer=null;nearbyNpcPreEntryActive=false;reject(error);
+   };
+   nearbyNpcPreEntryTimer=setTimeout(()=>{
+    const snapshot=nearbyNpcVisualSnapshot();
+    nearbyNpcPreEntryReject(new Error('Se agotó el plazo para montar los NPC visibles antes de entrar: '+JSON.stringify(snapshot)));
+   },timeoutMs);
+   nearbyNpcVisualUpgradeStats.state='queued-before-entry';
+   scheduleNearbyNpcVisualUpgrades(0);
+  });
+  return nearbyNpcPreEntryPromise;
+ }
+ async function importEnemyHumanFile(file){"""
+    if html.count(nearby_helper_marker) != 1:
+        raise SystemExit("No se encontró el punto único para añadir el precargador de NPC cercanos.")
+    html = html.replace(nearby_helper_marker,nearby_helper_replacement,1)
 
+    # The fauna pipeline is moved into the pre-selector loading barrier below.
     retry_roster_marker = """ function hasMissingEnemyVikings(){
   // Los NPC procedurales son la representación provisional mientras se importan los GLB.
   const warriors=isIOSDevice?humanEnemyParts.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).slice(0,3):humanEnemyParts;
