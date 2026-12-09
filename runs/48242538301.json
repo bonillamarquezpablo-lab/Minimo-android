@@ -32,6 +32,15 @@
       "exitCode": 2,
       "error": "exit=2 signal=none",
       "finishedAt": "2026-12-09T06:24:58.001Z"
+    },
+    {
+      "name": "Referencias costeras, agua, visibilidad y capturas de entorno",
+      "script": "scripts/coastal-reference.mjs",
+      "startedAt": "2026-12-09T06:24:58.002Z",
+      "status": "running",
+      "durationMs": null,
+      "exitCode": null,
+      "error": null
     }
   ],
   "finishedAt": null
