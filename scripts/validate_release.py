@@ -1592,7 +1592,7 @@ def main() -> None:
     if "function buildShoreFoam(" in index_html or "const shorelineWaves=[]" in index_html:
         fail("El helper buildShoreFoam sin uso debe desaparecer únicamente en el último hito.")
     scene_readiness_start = index_html.find("const waitForInitialViewReadiness=async()=>{")
-    scene_readiness_end = index_html.find("const sceneReadyTasks=[scene.whenReadyAsync(true),waitForInitialViewReadiness()];", scene_readiness_start)
+    scene_readiness_end = index_html.find("const sceneReadyTasks=[waitForInitialViewReadiness()];", scene_readiness_start)
     scene_readiness_body = index_html[scene_readiness_start:scene_readiness_end] if scene_readiness_start >= 0 and scene_readiness_end > scene_readiness_start else ""
     if not scene_readiness_body or "while(performance.now()-started<600000)" not in scene_readiness_body or "mesh.isReady(true)" not in scene_readiness_body or "stableReadySamples" not in scene_readiness_body or "readinessSampleIntervalMs:500" not in scene_readiness_body or "startupCriticalMeshes.length" not in scene_readiness_body or "for(let index=0;index<startupCriticalMeshes.length;index++)" not in scene_readiness_body or "checkedStartupMeshes:checkedMeshes" not in scene_readiness_body or "activeData[index]" in scene_readiness_body or "sceneReadyTimeout" in scene_readiness_body or "requestAnimationFrame(()=>requestAnimationFrame(resolve))" in scene_readiness_body or "STARTUP_SCENE_WARMUP_TIMEOUT_MS=2200" in index_html:
         fail("La preparación valida en fragmentos la cámara y el radio jugable inicial, sin recorrer todas las islas fuera de vista.");
