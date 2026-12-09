@@ -3259,7 +3259,7 @@ function updateWildlife(dt){
   gltfImporterReady:!!(window.BABYLON&&window.BABYLON.SceneLoader&&window.BABYLON.GLTFFileLoader),
   protagonistReady:!!realPlayerReady,
   npcRoster:window.__elSinNombreStartupNpcRoster||null,
-  fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'queued-after-entry',requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length,loadedGulls:ambientBirds.filter(b=>b.real).length,complete:false},
+  npcVisuals:window.__ELSN_PREENTRY_NPC_VISUALS__||null,\n  fauna:{required:!coastalReferenceMode,state:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'loading-before-entry',requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length,loadedGulls:ambientBirds.filter(b=>b.real).length,gullsRequired:!isPerformanceMode,complete:coastalReferenceMode===true||(window.__elSinNombreBackgroundModelTasks?.fauna==='ready-before-entry'&&ambientFauna.length===wildlifeSpawnSpecs.length&&(isPerformanceMode||ambientBirds.filter(b=>b.real).length===5))},
   soundEffects:audioReadiness.soundEffects,
   music:audioReadiness.music,
   scene:{status:viewResult.initialViewReady?'ready':'incomplete',initialViewReady:viewResult.initialViewReady===true,initialViewStatus:sceneWarmupStatus,waitingItemsAfter:viewResult.waitingItems??null,meshes:viewResult.meshCount??(scene&&scene.meshes?scene.meshes.length:0),checkedMeshes:0,allMeshesReady:false,firstFrameRendered:!!firstFrameRendered},
@@ -3275,7 +3275,7 @@ function updateWildlife(dt){
   if(!startupResourceSnapshot.engineReady)startupResourceFailures.push('motor Babylon');
   if(!startupResourceSnapshot.gltfImporterReady)startupResourceFailures.push('importador GLB');
   if(!startupResourceSnapshot.protagonistReady)startupResourceFailures.push('vikingo protagonista');
-  if(!startupResourceSnapshot.npcRoster||!(startupResourceSnapshot.npcRoster.ready===true||(startupResourceSnapshot.npcRoster.deferred===true&&startupResourceSnapshot.npcRoster.state==='queued-after-entry'&&startupResourceSnapshot.npcRoster.requiredWarriors>0&&startupResourceSnapshot.npcRoster.requiredCivilians>0)))startupResourceFailures.push('roster NPC inicial sin modelos ni cuerpos provisionales de guardianes y aldeanos');
+  if(!startupResourceSnapshot.npcRoster||startupResourceSnapshot.npcRoster.ready!==true||!startupResourceSnapshot.npcVisuals||startupResourceSnapshot.npcVisuals.ready!==true||startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0)startupResourceFailures.push('NPC visibles sin modelos humanos montados antes de entrar');\n  if(startupResourceSnapshot.fauna.required&&startupResourceSnapshot.fauna.complete!==true)startupResourceFailures.push('fauna y gaviotas sin completar antes de entrar');
   if(!startupResourceSnapshot.coast||!['ready','degraded','degraded-timeout'].includes(startupResourceSnapshot.coast.status))startupResourceFailures.push('costa inicial');
   if(!startupResourceSnapshot.scene.initialViewReady||startupResourceSnapshot.scene.meshes<=0||!startupResourceSnapshot.scene.firstFrameRendered)startupResourceFailures.push('primera vista jugable');
   if(startupResourceSnapshot.world.islands!==13)startupResourceFailures.push('mundo de 13 islas');
@@ -3339,7 +3339,7 @@ function updateWildlife(dt){
     # contains the post-entry schedulers, where the deferred octree/fauna work is awaited
     # after FPS headroom is available.
     startup_gate_barrier_code = startup_gate_code.split("window.__ELSN_STARTUP_RESOURCE_GATE__=", 1)[0]
-    if "audioRequiredForEntry:false" not in startup_gate_code or "await buildSpatialSelectionOctree()" in startup_gate_barrier_code or "await scene.whenReadyAsync()" in startup_gate_barrier_code or "await loadWildlifeModels()" in startup_gate_barrier_code or "await loadRiggedCoastalGulls()" in startup_gate_barrier_code or "await startupAudioPreload" in startup_gate_barrier_code or "await startupMusicPreload" in startup_gate_barrier_code or "grassStreamingReady!==true" not in startup_gate_code or "grassCoverageIslandCount<1" not in startup_gate_code or "npcRoster.deferred===true" not in startup_gate_code:
+    if "audioRequiredForEntry:false" not in startup_gate_code or "await buildSpatialSelectionOctree()" in startup_gate_barrier_code or "await scene.whenReadyAsync()" in startup_gate_barrier_code or "await loadWildlifeModels()" in startup_gate_barrier_code or "await loadRiggedCoastalGulls()" in startup_gate_barrier_code or "await startupAudioPreload" in startup_gate_barrier_code or "await startupMusicPreload" in startup_gate_barrier_code or "grassStreamingReady!==true" not in startup_gate_code or "grassCoverageIslandCount<1" not in startup_gate_code or "startupResourceSnapshot.fauna.complete!==true" not in startup_gate_code or "startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0" not in startup_gate_code:
         raise SystemExit("La barrera inicial debe exigir solo el primer entorno jugable; fauna, audio, octree y costas restantes no pueden bloquear la entrada.")
     if "await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);" not in html or "GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;" not in html or "qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)" not in html:
         raise SystemExit("La hierba debe iniciar alrededor del jugador y poder transmitirse a las 13 islas con recentrado acotado.")
@@ -3545,13 +3545,13 @@ function updateWildlife(dt){
 
     # Startup memory accounting must not overlap the deferred NPC GLB upgrade.
     npc_memory_task_marker = "const heavyTasksFinished=['ready-after-entry','optional-failed'].includes(faunaState)&&['ready','failed'].includes(spatialState);"
-    npc_memory_task_replacement = "const npcState=window.__ELSN_OPTIONAL_NPC_MODELS__&&window.__ELSN_OPTIONAL_NPC_MODELS__.state||'not-required';\n  const npcFinished=!window.__ELSN_OPTIONAL_NPC_MODELS__||['ready-after-entry','optional-failed'].includes(npcState);\n  const heavyTasksFinished=['ready-after-entry','optional-failed'].includes(faunaState)&&['ready','failed'].includes(spatialState)&&npcFinished;"
+    npc_memory_task_replacement = "const npcState=window.__ELSN_OPTIONAL_NPC_MODELS__&&window.__ELSN_OPTIONAL_NPC_MODELS__.state||'not-required';\n  const npcFinished=!window.__ELSN_OPTIONAL_NPC_MODELS__||['ready-before-entry','ready-after-entry','optional-failed'].includes(npcState);\n  const heavyTasksFinished=['ready-before-entry','ready-after-entry','optional-failed'].includes(faunaState)&&['ready','failed'].includes(spatialState)&&npcFinished;"
     if html.count(npc_memory_task_marker) != 1:
         raise SystemExit("No se encontró el punto único de sincronización del cálculo de memoria móvil.")
     html = html.replace(npc_memory_task_marker,npc_memory_task_replacement,1)
 
-    if "window.__ELSN_OPTIONAL_NPC_MODELS__" not in html or "scheduleOptionalNpcModels()" not in html or "await npcStartupPromise;" in html:
-        raise SystemExit("La mejora GLB de NPC debe quedar diferida y fuera de la barrera inicial de dispositivos táctiles.")
+    if "window.__ELSN_OPTIONAL_NPC_MODELS__" not in html or "scheduleOptionalNpcModels()" not in html or "await npcStartupPromise;" not in html or "preloadNearbyNpcVisualUpgradesBeforeEntry" not in html or "fauna:'loading-before-entry'" not in html:
+        raise SystemExit("El arranque debe terminar los modelos humanos, los NPC visibles y la fauna antes de permitir la entrada.")
 
     global USER_AGENT
     USER_AGENT = (
@@ -4563,6 +4563,69 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     html = html.replace(nearby_helper_marker,nearby_helper_replacement,1)
 
     # The fauna pipeline is moved into the pre-selector loading barrier below.
+    # Complete the selected fauna roster before exposing the campaign selector.
+    fauna_status_marker = """ setLoadingProgress(87,'Preparando escena y recursos principales…');
+ if(coastalReferenceMode){
+  window.__elSinNombreBackgroundModelTasks={startedAt:new Date().toISOString(),completedAt:new Date().toISOString(),npc:'skipped-coastal-reference',fauna:'skipped-coastal-reference',order:'aislamiento de referencia; no representa el arranque normal'};
+ }else{
+  window.__elSinNombreBackgroundModelTasks={startedAt:new Date().toISOString(),npc:'blocking-required',fauna:'queued-after-entry',order:'Vikingo protagonista obligatorio; GLB de NPC y fauna ambiental diferidos hasta después de worldReady'};
+ }
+ setLoadingProgress(97,coastalReferenceMode?'Preparando shaders y texturas de costa…':'Preparando shaders y texturas principales…');"""
+    fauna_status_replacement = """ setLoadingProgress(87,'Preparando personajes y fauna antes de entrar…');
+ if(coastalReferenceMode){
+  window.__elSinNombreBackgroundModelTasks={startedAt:new Date().toISOString(),completedAt:new Date().toISOString(),npc:'skipped-coastal-reference',fauna:'skipped-coastal-reference',order:'aislamiento de referencia; no representa el arranque normal'};
+ }else{
+  const preEntryContentStartedAt=performance.now();
+  window.__elSinNombreBackgroundModelTasks=Object.assign({},window.__elSinNombreBackgroundModelTasks||{},{startedAt:new Date().toISOString(),npc:'ready-before-entry',fauna:'loading-before-entry',order:'vikingo → NPC de la zona inicial → gaviotas → fauna terrestre → shaders y selector'});
+  try{
+   const roster=window.__elSinNombreStartupNpcRoster||null;
+   if(!roster||roster.ready!==true)throw new Error('Los modelos GLB iniciales de guerreros y aldeanos no están completos: '+JSON.stringify(roster));
+   const nearbyNpcResult=await preloadNearbyNpcVisualUpgradesBeforeEntry();
+   window.__ELSN_PREENTRY_NPC_VISUALS__=nearbyNpcResult;
+   if(!nearbyNpcResult||nearbyNpcResult.ready!==true||nearbyNpcResult.nearbyFallbackCount!==0)throw new Error('Quedan NPC visibles sin modelo humano antes de entrar: '+JSON.stringify(nearbyNpcResult));
+   setLoadingProgress(90,'Preparando gaviotas y animales 3D…');
+   if(!isPerformanceMode){
+    await loadRiggedCoastalGulls();
+    const realGulls=ambientBirds.filter(b=>b.real).length;
+    if(realGulls!==5)throw new Error('La bandada GLB no está completa: '+realGulls+'/5 gaviotas.');
+   }else{
+    window.__ELSN_GULL_STARTUP_TRACE__={stage:'not-requested-performance-profile',updatedAt:performance.now(),history:[]};
+   }
+   const spawnTrace=prepareWildlifeSpawnSpecsNearPlayer();
+   const requestedWildlife=wildlifeSpawnSpecs.length;
+   const loadedWildlife=await loadWildlifeModels();
+   if(requestedWildlife!==3||loadedWildlife!==requestedWildlife||ambientFauna.length!==requestedWildlife)throw new Error('La fauna terrestre no está completa: '+ambientFauna.length+'/'+requestedWildlife+'. '+JSON.stringify(spawnTrace));
+   const gullCount=ambientBirds.filter(b=>b.real).length;
+   const task=window.__elSinNombreBackgroundModelTasks;
+   task.npc='ready-before-entry';task.fauna='ready-before-entry';task.completedAt=new Date().toISOString();
+   if(window.__ELSN_WILDLIFE_STARTUP_TRACE__){
+    window.__ELSN_WILDLIFE_STARTUP_TRACE__.state='ready-before-entry';
+    window.__ELSN_WILDLIFE_STARTUP_TRACE__.finishedAt=new Date().toISOString();
+    window.__ELSN_WILDLIFE_STARTUP_TRACE__.loaded=ambientFauna.length;
+    window.__ELSN_WILDLIFE_STARTUP_TRACE__.gulls=gullCount;
+   }
+   recordStartupTask('NPC, gaviotas y fauna antes de entrar',preEntryContentStartedAt,performance.now(),'ready',{realWarriors:nearbyNpcResult.realWarriors,realCivilians:nearbyNpcResult.realCivilians,nearbyFallbacks:nearbyNpcResult.nearbyFallbackCount,animals:ambientFauna.length,gulls:gullCount});
+  }catch(preEntryAssetError){
+   const message=String(preEntryAssetError&&preEntryAssetError.message||preEntryAssetError);
+   if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.fauna='required-failed';
+   window.__ELSN_PREENTRY_ASSET_FAILURE__={at:new Date().toISOString(),message};
+   throw new Error('RECURSO OBLIGATORIO: personajes y fauna antes de entrar · '+message);
+  }
+ }
+ setLoadingProgress(97,coastalReferenceMode?'Preparando shaders y texturas de costa…':'Preparando shaders y texturas principales…');"""
+    if html.count(fauna_status_marker) != 1:
+        raise SystemExit("No se encontró el bloque único de estado para fauna antes de la entrada.")
+    html = html.replace(fauna_status_marker,fauna_status_replacement,1)
+
+    # Avoid a second post-entry fauna import after the pre-entry asset barrier succeeded.
+    post_entry_fauna_marker = """ if(!coastalReferenceMode){
+  const startOptionalFauna=async()=>{"""
+    post_entry_fauna_replacement = """ if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry'){
+  const startOptionalFauna=async()=>{"""
+    if html.count(post_entry_fauna_marker) != 1:
+        raise SystemExit("No se encontró el único inicio de la ruta de recuperación de fauna posterior a la entrada.")
+    html = html.replace(post_entry_fauna_marker,post_entry_fauna_replacement,1)
+
     retry_roster_marker = """ function hasMissingEnemyVikings(){
   // Los NPC procedurales son la representación provisional mientras se importan los GLB.
   const warriors=isIOSDevice?humanEnemyParts.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).slice(0,3):humanEnemyParts;
