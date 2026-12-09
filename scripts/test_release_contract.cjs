@@ -42,11 +42,11 @@ assert.ok(buildSite.includes("worldPreparationCoordinator.run([") &&
   !startupGate.includes("id:'fauna'")&&!startupGate.includes("id:'spatial-index'")&&
   !startupGate.includes("id:'all-scene-readiness'")&&
   !startupGateBarrier.includes("await loadWildlifeModels()")&&!startupGateBarrier.includes("await loadRiggedCoastalGulls()")&&
-  !startupGateBarrier.includes("await buildSpatialSelectionOctree()")&&
+  startupGateBarrier.includes("await buildSpatialSelectionOctree()")&&
   !startupGate.includes("await startupAudioPreload")&&!startupGate.includes("await startupMusicPreload")&&
   !buildSite.includes("Promise.resolve().then(()=>buildSpatialSelectionOctree())")&&
   !buildSite.includes("window.__ELSN_SPATIAL_BUILD_PROMISE__=spatialBuildPromise"),
-  "La barrera de entrada exige fauna completa antes de mostrar el selector; audio, octree y costas remotas siguen sin bloquear la primera vista.");
+  "La barrera de entrada exige fauna completa y prepara el índice espacial bajo la pantalla de carga; el audio sigue siendo asíncrono y las costas remotas siguen bajo demanda.");
 assert.ok(buildSite.includes("window.__ELSN_STARTUP_HANDOFF__={phase:'entered'") &&
   buildSite.includes("phase='reveal-selector'") && buildSite.includes("phase='world-ready'") &&
   buildSite.includes("window.__ELSN_STARTUP_RESOURCE_GATE__.ready!==true") &&
@@ -376,21 +376,16 @@ assert.ok(serviceWorker.includes('url.pathname.endsWith("/scripts/world-startup-
 
 
 assert.ok(buildSite.includes('async function buildSpatialSelectionOctree()') &&
-  buildSite.includes('const built=await buildSpatialSelectionOctree();') &&
+  buildSite.includes('spatialIndexBuilt=await buildSpatialSelectionOctree()') &&
   buildSite.includes('await freezeSpatialStaticWorldMatrices()') &&
   buildSite.includes('meshSelectionBabylonOctreeBuildMs:spatialSelectionStats.babylonOctreeBuildMs') &&
   buildSite.includes('meshSelectionDynamicClassificationMs:spatialSelectionStats.dynamicClassificationMs') &&
-  buildSite.includes('window.__ELSN_SPATIAL_INDEX_BACKGROUND__') &&
-  buildSite.includes("state.state='building'") &&
-  !startupGateBarrier.includes('await buildSpatialSelectionOctree()') &&
+  buildSite.includes("state:'building-before-entry'") &&
+  buildSite.includes("spatialIndexState.state='failed-before-entry'") &&
+  startupGateBarrier.includes('await buildSpatialSelectionOctree()') &&
+  !buildSite.includes('setTimeout(scheduleSpatialIndex,300)') &&
   !buildSite.includes('Promise.resolve().then(()=>buildSpatialSelectionOctree())'),
-  "The full time-sliced spatial build remains validated and is scheduled after entry even when FPS is poor.");
-
-
-assert.ok(buildSite.includes("prepareWildlifeSpawnSpecsNearPlayer") &&
-  buildSite.includes("policy:'minimum-samples-plus-idle-timeout; never gated by achieved FPS'") &&
-  !buildSite.includes("averageFps<50||p95>24"),
-  "The mobile spatial index must not starve when the device is already below its frame budget.");
+  "The full time-sliced spatial index is completed and validated behind the loading screen, with a safe fallback.");
 assert.ok(indexHtml.includes("function getInitialNpcVisualBudget()") &&
   indexHtml.includes("function scheduleNearbyNpcVisualUpgrades(delayMs=0)") &&
   buildSite.includes("scheduleNearbyNpcVisualUpgrades()"),
@@ -401,5 +396,5 @@ assert.ok(startupGate.includes("id:'initial-view'")&&
   buildSite.includes("forceCompilationAsync(item.mesh")&&
   buildSite.includes("totalSceneMeshes:meshes.length")&&
   buildSite.includes("checkedEnabledMeshes:checkedMeshes")&&
-  !startupGateBarrier.includes("await buildSpatialSelectionOctree()"),
-  "The initial handoff must wait for every enabled scene mesh and global material/shader compilation, not only the active camera view.");
+  startupGateBarrier.includes("await buildSpatialSelectionOctree()"),
+  "The initial handoff waits for every enabled scene mesh, global material/shader compilation and the validated spatial index before revealing the game.");
