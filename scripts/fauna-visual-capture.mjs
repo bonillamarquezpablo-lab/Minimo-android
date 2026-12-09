@@ -8,7 +8,8 @@ const SKINNING_MODE = String(process.env.FAUNA_SKINNING_MODE || 'cpu').toLowerCa
 if (!['cpu', 'gpu'].includes(SKINNING_MODE)) throw new Error('FAUNA_SKINNING_MODE must be cpu or gpu.');
 const OUT = path.resolve(process.env.FAUNA_CAPTURE_OUTPUT || 'artifacts/fauna-visual-captures');
 const VIEWPORT = { width: 1600, height: 900 };
-const FAUNA_ROSTER_TIMEOUT_MS = 240000;
+const FAUNA_STARTUP_TIMEOUT_MS = 240000;
+const FAUNA_ROSTER_TIMEOUT_MS = 15000;
 const FAUNA_CAPTURE_MAX_RUNTIME_MS = 22 * 60 * 1000;
 const FAUNA_PAGE_EVALUATE_TIMEOUT_MS = 150000;
 const FAUNA_HEAVY_EVALUATION_TIMEOUT_MS = 150000;
@@ -130,7 +131,7 @@ async function main() {
         // the fauna loader, native rigs, audio and shader warm-up are still incomplete.
         return window.__elSinNombreStartupSmoke?.worldReady===true||
           document.body.classList.contains('boot-failed');
-      },undefined,{timeout:FAUNA_ROSTER_TIMEOUT_MS,polling:250});
+      },undefined,{timeout:FAUNA_STARTUP_TIMEOUT_MS,polling:250});
       logProgress('complete-world-startup-ready','worldReady=true');
     } catch(error) {
       manifest.warnings.push({code:'startup-did-not-reach-fauna-roster',message:String(error?.message||error)});
@@ -208,11 +209,11 @@ async function main() {
       await page.locator('#newGameChoice').waitFor({state:'visible',timeout:30000});
       await page.locator('#newGameChoice').click();
       await page.waitForFunction(()=>document.body.classList.contains('game-running'),undefined,{timeout:30000,polling:100});
-      setStage('waiting-for-stable-post-entry-fauna','la fauna arranca después del periodo de estabilidad; máximo 240 s');
+      setStage('verifying-preloaded-fauna-after-entry','comprobando que los tres animales y las cinco gaviotas precargados siguen montados');
       await page.waitForFunction(()=>{
         const state=window.__elSinNombreBackgroundModelTasks?.fauna;
-        return state==='ready-after-entry'||state==='optional-failed';
-      },undefined,{timeout:FAUNA_ROSTER_TIMEOUT_MS,polling:250});
+        return state==='ready-before-entry'||state==='required-failed'||state==='optional-failed';
+      },undefined,{timeout:FAUNA_ROSTER_TIMEOUT_MS,polling:100});
       const backgroundFauna=await page.evaluate(()=>{
         const taskState=window.__elSinNombreBackgroundModelTasks?.fauna||null;
         const B=window.BABYLON||null,scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||B?.EngineStore?.LastCreatedScene||null;
@@ -224,8 +225,8 @@ async function main() {
         };
       });
       manifest.startup.deferredFauna=backgroundFauna;
-      if(backgroundFauna.state!=='ready-after-entry'||backgroundFauna.terrestrial!==3||backgroundFauna.gulls!==5){
-        throw new Error('La fauna ambiental no terminó su carga diferida: se esperaban tres especies terrestres y cinco gaviotas: '+JSON.stringify(backgroundFauna));
+      if(backgroundFauna.state!=='ready-before-entry'||backgroundFauna.terrestrial!==3||backgroundFauna.gulls!==5){
+        throw new Error('La fauna precargada debe seguir lista después de entrar: se esperaban tres animales terrestres y cinco gaviotas, con estado ready-before-entry: '+JSON.stringify(backgroundFauna));
       }
       manifest.wildlifeCache=await page.evaluate(async()=>{
         const cache=await caches.open('el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root');

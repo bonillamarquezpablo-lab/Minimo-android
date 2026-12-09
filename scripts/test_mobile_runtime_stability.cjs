@@ -109,11 +109,14 @@ const optionalNpcEnd=builder.indexOf('\n"""',optionalNpcStart+'optional_npc_sche
 const optionalNpcScheduler=optionalNpcStart>=0&&optionalNpcEnd>optionalNpcStart?builder.slice(optionalNpcStart,optionalNpcEnd):'';
 assert.ok(optionalNpcScheduler.includes("const initialNpcBudget=typeof getInitialNpcVisualBudget==='function'?getInitialNpcVisualBudget():1;") &&
   optionalNpcScheduler.includes(".slice(0,initialNpcBudget)") &&
-  optionalNpcScheduler.includes("if(elapsedSinceEntry<1800||(!spatialReady&&elapsedSinceEntry<6500)){") &&
-  optionalNpcScheduler.includes("policy:'1.8s grace; matching mobile GLB budget; spatial index gets 6.5s maximum; fauna serialized afterwards'") &&
+  optionalNpcScheduler.includes("const startupStable=samples.length>=12&&averageFps>=48&&Number.isFinite(p95)&&p95<=22;") &&
+  optionalNpcScheduler.includes("const startupGraceMs=2500,spatialWaitMs=4500,startupFallbackMs=6500;") &&
+  optionalNpcScheduler.includes("if(elapsedSinceEntry<startupGraceMs||(!spatialReady&&elapsedSinceEntry<spatialWaitMs)||(!startupStable&&elapsedSinceEntry<startupFallbackMs)){") &&
+  optionalNpcScheduler.includes("policy:'2.5s grace; prefer 48 FPS and p95 <=22ms; spatial index gets 4.5s maximum; 6.5s hard fallback'") &&
   !optionalNpcScheduler.includes("faunaReady") && !optionalNpcScheduler.includes("averageFps<") &&
   builder.includes("scheduleNearbyNpcVisualUpgrades()"),
   'The mobile NPC scheduler must start promptly, validate the same one-warrior/one-civilian budget as the loader, and hand off to nearby visual upgrades without an FPS or fauna dependency.');
+assert.ok(builder.includes('nearbyNpcPreEntryActive?150:2600') && builder.includes('distance>115') && builder.includes('nearbyNpcVisualSnapshot()') && builder.includes('startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0'), 'Every visible NPC within the initial area must be upgraded before the selector is unlocked.');
 assert.ok(builder.includes('lastSliceCpuMs:Number(beachWorkLastSliceMs.toFixed(3))') && builder.includes('maxSliceCpuMs:Number(beachWorkMaxSliceMs.toFixed(3))') && builder.includes('progressPct:'), 'Coastal diagnostics must separate per-slice CPU cost from cumulative work and report progress.');
 assert.ok(builder.includes('grassRandomState=0x6d2b79f5') &&
   builder.includes('const grassRandom=()=>{') &&
@@ -186,9 +189,11 @@ assert.ok(builder.includes("continueWithNameButton.addEventListener('pointerup',
 assert.ok(builder.includes('isMobilePeakMemorySensitive=!!(isIOSDevice||isTouchDevice)'), 'The memory policy must serialize large asset imports on every mobile device without switching the graphics profile.');
 assert.ok(builder.includes('civilianWarmupPromise=civilianTotal&&!isMobilePeakMemorySensitive'), 'iOS/Adreno 650 startup must not prefetch a second large NPC GLB concurrently.');
 assert.ok(builder.includes('wildlifeBlobs.delete(kind)') && builder.includes('startupWildlifeCompressedBytes'), 'Wildlife source GLBs must be released after their complete species batch is imported.');
-assert.ok(builder.includes('await playerHumanLoadPromise;') && builder.includes("state:'queued-after-entry'") && builder.includes('scheduleOptionalNpcModels') && builder.includes('npcStartupPromise=startNpcHumanModels();') && builder.includes('let npcStartupPromise=coastalReferenceMode||isMobilePeakMemorySensitive?Promise.resolve(0):startNpcHumanModels();'), 'Mobile startup must require the real protagonist but must not start NPC GLB downloads before the post-entry scheduler.');
+assert.ok(builder.includes('await playerHumanLoadPromise;') && builder.includes('npcStartupPromise=startNpcHumanModels();') && builder.includes('await npcStartupPromise;') && builder.includes('preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=120000)') && builder.includes("state:'ready-before-entry'") && builder.includes("fauna:'loading-before-entry'") && builder.includes('let npcStartupPromise=coastalReferenceMode||isMobilePeakMemorySensitive?Promise.resolve(0):startNpcHumanModels();'), 'Mobile startup must serialize protagonist and human NPC imports, then mount nearby actors before the fauna and scene handoff.');
 assert.ok(optionalNpcScheduler.includes("const initialNpcBudget=typeof getInitialNpcVisualBudget==='function'?getInitialNpcVisualBudget():1;") &&
-  optionalNpcScheduler.includes("if(elapsedSinceEntry<1800||(!spatialReady&&elapsedSinceEntry<6500)){") &&
+  optionalNpcScheduler.includes("const startupStable=samples.length>=12&&averageFps>=48&&Number.isFinite(p95)&&p95<=22;") &&
+  optionalNpcScheduler.includes("const startupGraceMs=2500,spatialWaitMs=4500,startupFallbackMs=6500;") &&
+  optionalNpcScheduler.includes("if(elapsedSinceEntry<startupGraceMs||(!spatialReady&&elapsedSinceEntry<spatialWaitMs)||(!startupStable&&elapsedSinceEntry<startupFallbackMs)){") &&
   optionalNpcScheduler.includes("requestedWarriors=requiredWarriors.length") &&
   optionalNpcScheduler.includes("requestedCivilians=requiredCivilians.length") &&
   !optionalNpcScheduler.includes('faunaReady') && !optionalNpcScheduler.includes('averageFps<') &&

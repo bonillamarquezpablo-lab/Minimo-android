@@ -80,8 +80,13 @@ assert.ok(build.includes("recordStartupTask('Auditoría inicial de asentamientos
 assert.ok(build.includes('if((index+1)%2===0&&index+1<smokeEmitters.length)await yieldStartupFrame();'),'Ambient smoke pool creation must yield between small batches with a bounded frame wait to avoid a long task.');
 assert.ok(index.includes('function getInitialNpcVisualBudget()')&&
   index.includes('const initialNpcBudget=getInitialNpcVisualBudget();')&&
-  build.includes('elapsedSinceEntry<1800')&&build.includes('elapsedSinceEntry<6500')&&build.includes("policy:'1.8s grace; matching mobile GLB budget; spatial index gets 6.5s maximum; fauna serialized afterwards'"),
-  'Touch devices must defer a small initial NPC GLB pair until after entry, without waiting 30–55 seconds for the entire world/animal pipeline.');
+  build.includes('npcStartupPromise=startNpcHumanModels();')&&build.includes('await npcStartupPromise;')&&
+  build.includes('preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=120000)')&&
+  build.includes('nearbyNpcPreEntryActive?150:2600')&&build.includes('distance>115')&&
+  build.includes("fauna:'loading-before-entry'")&&build.includes('await loadRiggedCoastalGulls();')&&build.includes('gullsRequired:true')&&build.includes('gullsRequired:true')&&
+  build.includes('await loadWildlifeModels();')&&build.includes("task.fauna='ready-before-entry'")&&
+  build.includes('startupResourceSnapshot.fauna.complete!==true')&&build.includes('startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0'),
+  'Mobile startup must complete protagonist, NPCs visible around the initial area, gulls and terrestrial wildlife before the selector is released.');
 assert.ok(index.includes('function scheduleNearbyNpcVisualUpgrades(delayMs=0)')&&
   index.includes('requestIdleCallback(dispatchRun,{timeout:8000})')&&
   index.includes('idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000)')&&

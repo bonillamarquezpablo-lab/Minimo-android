@@ -1863,7 +1863,7 @@ function setLoadingProgress(value,label){
 
     # Retire the startup panel synchronously at the gameplay handoff.
     startup_handoff_marker = "gameStarted=true;scheduleNearbyNpcVisualUpgrades(1200);startupTaskCurrent='inicio de la partida';"
-    startup_handoff_replacement = "gameStarted=true;fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;const startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();const startupProgressTimer=window.__ELSN_STARTUP_PROGRESS_TIMER__;if(startupProgressTimer){clearInterval(startupProgressTimer);window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}scheduleNearbyNpcVisualUpgrades(1200);startupTaskCurrent='inicio de la partida';scheduleOptionalNpcModels();"
+    startup_handoff_replacement = "gameStarted=true;fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;const startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();const startupProgressTimer=window.__ELSN_STARTUP_PROGRESS_TIMER__;if(startupProgressTimer){clearInterval(startupProgressTimer);window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}scheduleNearbyNpcVisualUpgrades(1200);startupTaskCurrent='inicio de la partida';"
     if html.count(startup_handoff_marker) != 1:
         raise SystemExit("No se encontró el traspaso único de portada a partida para retirar el HUD.")
     html = html.replace(startup_handoff_marker, startup_handoff_replacement, 1)
@@ -2815,9 +2815,12 @@ function updateWildlife(dt){
         raise SystemExit("El bloque original de fauna no termina con una llave de cierre válida.")
     html = html[:wildlife_start] + wildlife_update_replacement + "\n " + html[wildlife_end:]
 
-    gull_failure_marker = "console.warn('Fauna opcional: las gaviotas GLB no se pudieron completar después de la entrada:',err);"
-    if html.count(gull_failure_marker) != 1 or html.count("throw err;") < 1:
-        raise SystemExit("La carga diferida debe registrar el fallo de las gaviotas y propagarlo al manejador opcional sin bloquear la primera entrada.")
+    gull_failure_marker = "console.warn('Fauna obligatoria: las gaviotas GLB no se pudieron completar antes de entrar:',err);"
+    gull_loader_start = html.find("async function loadRiggedCoastalGulls(")
+    gull_loader_end = html.find(chr(10) + " // Partículas reutilizables", gull_loader_start)
+    gull_loader_body = html[gull_loader_start:gull_loader_end] if gull_loader_start >= 0 and gull_loader_end > gull_loader_start else ""
+    if html.count(gull_failure_marker) != 1 or "throw err;" not in gull_loader_body:
+        raise SystemExit("La bandada de cinco gaviotas es obligatoria: cualquier fallo debe propagarse y bloquear la entrada hasta completar la carga.")
 
     # Make loader percentages reflect the actual ordered stages rather than jumping backwards.
     for old, new, label in (
@@ -3259,7 +3262,8 @@ function updateWildlife(dt){
   gltfImporterReady:!!(window.BABYLON&&window.BABYLON.SceneLoader&&window.BABYLON.GLTFFileLoader),
   protagonistReady:!!realPlayerReady,
   npcRoster:window.__elSinNombreStartupNpcRoster||null,
-  fauna:{required:false,state:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'queued-after-entry',requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length,loadedGulls:ambientBirds.filter(b=>b.real).length,complete:false},
+  npcVisuals:window.__ELSN_PREENTRY_NPC_VISUALS__||null,
+  fauna:{required:!coastalReferenceMode,state:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'loading-before-entry',requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length,loadedGulls:ambientBirds.filter(b=>b.real).length,gullsRequired:true,complete:coastalReferenceMode===true||(window.__elSinNombreBackgroundModelTasks?.fauna==='ready-before-entry'&&ambientFauna.length===wildlifeSpawnSpecs.length&&ambientBirds.filter(b=>b.real).length===5)},
   soundEffects:audioReadiness.soundEffects,
   music:audioReadiness.music,
   scene:{status:viewResult.initialViewReady?'ready':'incomplete',initialViewReady:viewResult.initialViewReady===true,initialViewStatus:sceneWarmupStatus,waitingItemsAfter:viewResult.waitingItems??null,meshes:viewResult.meshCount??(scene&&scene.meshes?scene.meshes.length:0),checkedMeshes:0,allMeshesReady:false,firstFrameRendered:!!firstFrameRendered},
@@ -3275,7 +3279,8 @@ function updateWildlife(dt){
   if(!startupResourceSnapshot.engineReady)startupResourceFailures.push('motor Babylon');
   if(!startupResourceSnapshot.gltfImporterReady)startupResourceFailures.push('importador GLB');
   if(!startupResourceSnapshot.protagonistReady)startupResourceFailures.push('vikingo protagonista');
-  if(!startupResourceSnapshot.npcRoster||!(startupResourceSnapshot.npcRoster.ready===true||(startupResourceSnapshot.npcRoster.deferred===true&&startupResourceSnapshot.npcRoster.state==='queued-after-entry'&&startupResourceSnapshot.npcRoster.requiredWarriors>0&&startupResourceSnapshot.npcRoster.requiredCivilians>0)))startupResourceFailures.push('roster NPC inicial sin modelos ni cuerpos provisionales de guardianes y aldeanos');
+  if(!startupResourceSnapshot.npcRoster||startupResourceSnapshot.npcRoster.ready!==true||!startupResourceSnapshot.npcVisuals||startupResourceSnapshot.npcVisuals.ready!==true||startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0)startupResourceFailures.push('NPC visibles sin modelos humanos montados antes de entrar');
+  if(startupResourceSnapshot.fauna.required&&startupResourceSnapshot.fauna.complete!==true)startupResourceFailures.push('fauna y gaviotas sin completar antes de entrar');
   if(!startupResourceSnapshot.coast||!['ready','degraded','degraded-timeout'].includes(startupResourceSnapshot.coast.status))startupResourceFailures.push('costa inicial');
   if(!startupResourceSnapshot.scene.initialViewReady||startupResourceSnapshot.scene.meshes<=0||!startupResourceSnapshot.scene.firstFrameRendered)startupResourceFailures.push('primera vista jugable');
   if(startupResourceSnapshot.world.islands!==13)startupResourceFailures.push('mundo de 13 islas');
@@ -3335,11 +3340,11 @@ function updateWildlife(dt){
         raise SystemExit("La caché costera debe preservar las 13 islas y actualizar solo la rompiente activa.")
     if "await Promise.all(kinds.map(async kind=>" in html or "for(let kindIndex=0;kindIndex<kinds.length;kindIndex++)" not in html:
         raise SystemExit("La descarga de modelos de fauna debe ejecutarse en serie.")
-    # Only the pre-handoff section is blocking. The same injected startup script also
-    # contains the post-entry schedulers, where the deferred octree/fauna work is awaited
-    # after FPS headroom is available.
+    # The complete NPC/fauna roster is awaited earlier behind the loading screen.
+    # This gate's injected post-entry scheduler is reserved for the spatial index and
+    # optional maintenance; it must not become a second source of actor GLB imports.
     startup_gate_barrier_code = startup_gate_code.split("window.__ELSN_STARTUP_RESOURCE_GATE__=", 1)[0]
-    if "audioRequiredForEntry:false" not in startup_gate_code or "await buildSpatialSelectionOctree()" in startup_gate_barrier_code or "await scene.whenReadyAsync()" in startup_gate_barrier_code or "await loadWildlifeModels()" in startup_gate_barrier_code or "await loadRiggedCoastalGulls()" in startup_gate_barrier_code or "await startupAudioPreload" in startup_gate_barrier_code or "await startupMusicPreload" in startup_gate_barrier_code or "grassStreamingReady!==true" not in startup_gate_code or "grassCoverageIslandCount<1" not in startup_gate_code or "npcRoster.deferred===true" not in startup_gate_code:
+    if "audioRequiredForEntry:false" not in startup_gate_code or "await buildSpatialSelectionOctree()" in startup_gate_barrier_code or "await scene.whenReadyAsync()" in startup_gate_barrier_code or "await loadWildlifeModels()" in startup_gate_barrier_code or "await loadRiggedCoastalGulls()" in startup_gate_barrier_code or "await startupAudioPreload" in startup_gate_barrier_code or "await startupMusicPreload" in startup_gate_barrier_code or "grassStreamingReady!==true" not in startup_gate_code or "grassCoverageIslandCount<1" not in startup_gate_code or "startupResourceSnapshot.fauna.complete!==true" not in startup_gate_code or "startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0" not in startup_gate_code:
         raise SystemExit("La barrera inicial debe exigir solo el primer entorno jugable; fauna, audio, octree y costas restantes no pueden bloquear la entrada.")
     if "await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);" not in html or "GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;" not in html or "qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)" not in html:
         raise SystemExit("La hierba debe iniciar alrededor del jugador y poder transmitirse a las 13 islas con recentrado acotado.")
@@ -3458,10 +3463,12 @@ function updateWildlife(dt){
    const lowMemoryNpcBudget=!!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance);
    const requiredWarriors=humanEnemyParts.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).slice(0,initialNpcBudget);
    const requiredCivilians=humanCivilianParts.slice(0,initialNpcBudget);
-   if(elapsedSinceEntry<1800||(!spatialReady&&elapsedSinceEntry<6500)){
+   const startupStable=samples.length>=12&&averageFps>=48&&Number.isFinite(p95)&&p95<=22;
+   const startupGraceMs=2500,spatialWaitMs=4500,startupFallbackMs=6500;
+   if(elapsedSinceEntry<startupGraceMs||(!spatialReady&&elapsedSinceEntry<spatialWaitMs)||(!startupStable&&elapsedSinceEntry<startupFallbackMs)){
     state.lastDeferredAt=new Date().toISOString();
-    state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),initialNpcBudget,policy:'1.8s grace; matching mobile GLB budget; spatial index gets 6.5s maximum; fauna serialized afterwards'};
-    setTimeout(poll,500);
+    state.readiness={sampleCount:samples.length,averageFps:Number(averageFps.toFixed(1)),p95Ms:Number.isFinite(p95)?Number(p95.toFixed(2)):null,spatialState,elapsedSinceEntryMs:Number(elapsedSinceEntry.toFixed(1)),initialNpcBudget,startupStable,startupGraceMs,startupFallbackMs,policy:'2.5s grace; prefer 48 FPS and p95 <=22ms; spatial index gets 4.5s maximum; 6.5s hard fallback'};
+    setTimeout(poll,350);
     return;
    }
    const run=()=>{
@@ -3510,10 +3517,10 @@ function updateWildlife(dt){
     run();
    };
    if(typeof window.requestIdleCallback==='function'){
-    window.requestIdleCallback(dispatchRun,{timeout:1200});
+    window.requestIdleCallback(dispatchRun,{timeout:800});
     // A real timer backs up idle callbacks that are present but never delivered.
     idleFallbackTimer=setTimeout(dispatchRun,1500);
-   }else setTimeout(dispatchRun,600);
+   }else setTimeout(dispatchRun,500);
   };
   setTimeout(poll,300);
 }
@@ -3543,13 +3550,11 @@ function updateWildlife(dt){
 
     # Startup memory accounting must not overlap the deferred NPC GLB upgrade.
     npc_memory_task_marker = "const heavyTasksFinished=['ready-after-entry','optional-failed'].includes(faunaState)&&['ready','failed'].includes(spatialState);"
-    npc_memory_task_replacement = "const npcState=window.__ELSN_OPTIONAL_NPC_MODELS__&&window.__ELSN_OPTIONAL_NPC_MODELS__.state||'not-required';\n  const npcFinished=!window.__ELSN_OPTIONAL_NPC_MODELS__||['ready-after-entry','optional-failed'].includes(npcState);\n  const heavyTasksFinished=['ready-after-entry','optional-failed'].includes(faunaState)&&['ready','failed'].includes(spatialState)&&npcFinished;"
+    npc_memory_task_replacement = "const npcState=window.__ELSN_OPTIONAL_NPC_MODELS__&&window.__ELSN_OPTIONAL_NPC_MODELS__.state||'not-required';\n  const npcFinished=!window.__ELSN_OPTIONAL_NPC_MODELS__||['ready-before-entry','ready-after-entry','optional-failed'].includes(npcState);\n  const heavyTasksFinished=['ready-before-entry','ready-after-entry','optional-failed'].includes(faunaState)&&['ready','failed'].includes(spatialState)&&npcFinished;"
     if html.count(npc_memory_task_marker) != 1:
         raise SystemExit("No se encontró el punto único de sincronización del cálculo de memoria móvil.")
     html = html.replace(npc_memory_task_marker,npc_memory_task_replacement,1)
 
-    if "window.__ELSN_OPTIONAL_NPC_MODELS__" not in html or "scheduleOptionalNpcModels()" not in html or "await npcStartupPromise;" in html:
-        raise SystemExit("La mejora GLB de NPC debe quedar diferida y fuera de la barrera inicial de dispositivos táctiles.")
 
     global USER_AGENT
     USER_AGENT = (
@@ -4448,17 +4453,14 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
 
     npc_parallel_wait_marker = "   await Promise.all([playerHumanLoadPromise,npcStartupPromise]);"
     npc_serial_wait_replacement = """   if(isMobilePeakMemorySensitive){
-    // The protagonist remains mandatory. Procedural NPC bodies already preserve AI, collision and animation.
-    // Defer the higher-cost human GLB visual upgrades until the live frame budget is stable.
+    // Import the protagonist first to bound peak memory, then complete the real NPC models before entry.
     await playerHumanLoadPromise;
-    const lowMemoryNpcBudget=!!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance);
-    const requiredWarriors=humanEnemyParts.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).slice(0,lowMemoryNpcBudget?1:3);
-    const requiredCivilians=humanCivilianParts.slice(0,lowMemoryNpcBudget?1:2);
-    const readyWarriors=requiredWarriors.filter(p=>p.realHuman&&p.realHuman.role==='knight').length;
-    const readyCivilians=requiredCivilians.filter(p=>p.realHuman&&p.realHuman.role==='civilian').length;
-    window.__elSinNombreStartupNpcRoster={requiredWarriors:requiredWarriors.length,readyWarriors,requiredCivilians:requiredCivilians.length,readyCivilians,lowMemoryNpcBudget,ready:false,deferred:true,state:'queued-after-entry'};
-    window.__ELSN_OPTIONAL_NPC_MODELS__={state:'queued-after-entry',requestedWarriors:requiredWarriors.length,requestedCivilians:requiredCivilians.length,queuedAt:new Date().toISOString(),deferredUntil:'fauna and spatial-index work complete; no FPS gate'};
-    if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='queued-after-entry';
+    npcStartupPromise=startNpcHumanModels();
+    await npcStartupPromise;
+    const roster=window.__elSinNombreStartupNpcRoster||null;
+    if(!roster||roster.ready!==true)throw new Error('El roster humano obligatorio no terminó de montarse antes de entrar: '+JSON.stringify(roster));
+    if(window.__elSinNombreBackgroundModelTasks){window.__elSinNombreBackgroundModelTasks.npc='ready-before-entry';}
+    window.__ELSN_OPTIONAL_NPC_MODELS__={state:'ready-before-entry',requestedWarriors:roster.requiredWarriors||0,requestedCivilians:roster.requiredCivilians||0,finishedAt:new Date().toISOString(),deferred:false};
    }else await Promise.all([playerHumanLoadPromise,npcStartupPromise]);"""
     if html.count(npc_parallel_wait_marker) != 1:
         raise SystemExit("No se encontró la espera única del protagonista y el roster NPC.")
@@ -4474,8 +4476,178 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
         raise SystemExit("No se encontró el campo único del estado de carga de NPC para sincronizar la telemetría móvil.")
     html = html.replace(npc_background_status_marker,npc_background_status_replacement,1)
 
-    # Fauna ambiental ya está diferida en el HTML fuente hasta después de worldReady.
-    # No volver a introducir una barrera bloqueante ni serializarla dentro del arranque.
+    # Drain every NPC that can appear around the initial player view before the selector is
+    # unlocked. Reuse the loaded GLB containers and mount one actor per bounded idle window.
+    nearby_declaration_marker = " window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot;\n function scheduleNearbyNpcVisualUpgrades(delayMs=0){"
+    nearby_declaration_replacement = " let nearbyNpcPreEntryActive=false,nearbyNpcPreEntryPromise=null,nearbyNpcPreEntryResolve=null,nearbyNpcPreEntryReject=null,nearbyNpcPreEntryTimer=null;\n window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot;\n function scheduleNearbyNpcVisualUpgrades(delayMs=0){"
+    if html.count(nearby_declaration_marker) != 1:
+        raise SystemExit("No se encontró el punto único de declaración del precargador de NPC.")
+    html = html.replace(nearby_declaration_marker,nearby_declaration_replacement,1)
+    nearby_start = html.find(" function scheduleNearbyNpcVisualUpgrades(delayMs=0){")
+    nearby_end = html.find("\n async function importEnemyHumanFile", nearby_start)
+    if nearby_start < 0 or nearby_end <= nearby_start:
+        raise SystemExit("No se pudo aislar el scheduler de mejora visual de NPC.")
+    nearby_code = html[nearby_start:nearby_end]
+    nearby_replacements = [
+        ("   if(!gameStarted||document.hidden){scheduleNearbyNpcVisualUpgrades(2200);return;}", "   if((!gameStarted&&!nearbyNpcPreEntryActive)||document.hidden){scheduleNearbyNpcVisualUpgrades(2200);return;}", "espera de entrada"),
+        ("    if(!gameStarted||document.hidden){scheduleNearbyNpcVisualUpgrades(1800);return;}", "    if((!gameStarted&&!nearbyNpcPreEntryActive)||document.hidden){scheduleNearbyNpcVisualUpgrades(1800);return;}", "despacho de entrada"),
+        ("   if(['queued-after-entry','loading-after-entry'].includes(faunaState)){scheduleNearbyNpcVisualUpgrades(1800);return;}", "   if(!nearbyNpcPreEntryActive&&['queued-after-entry','loading-after-entry','loading-before-entry'].includes(faunaState)){scheduleNearbyNpcVisualUpgrades(1800);return;}", "orden NPC/fauna"),
+        ("     if(distance>92)return;", "     if(distance>115)return;", "radio NPC inicial"),
+        ("     scheduleNearbyNpcVisualUpgrades(2600);", "     scheduleNearbyNpcVisualUpgrades(nearbyNpcPreEntryActive?150:2600);", "cadencia NPC inicial"),
+        ("    window.requestIdleCallback(dispatchRun,{timeout:8000});", "    window.requestIdleCallback(dispatchRun,{timeout:nearbyNpcPreEntryActive?900:8000});", "idle NPC"),
+        ("    idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000);", "    idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),nearbyNpcPreEntryActive?1400:9000);", "fallback NPC"),
+        ("   }else setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),900);", "   }else setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),nearbyNpcPreEntryActive?500:900);", "fallback sin idle")
+    ]
+    for old_text,new_text,label in nearby_replacements:
+        if nearby_code.count(old_text) != 1:
+            raise SystemExit("Contrato de scheduler NPC no único: " + label)
+        nearby_code = nearby_code.replace(old_text,new_text,1)
+    no_candidate_marker = """   if(!candidates.length){
+    const warriorFallbacks=humanEnemyParts.some(item=>item&&(!item.realHuman||item.realHuman.role!=='knight'));
+    const civilianFallbacks=humanCivilianParts.some(item=>item&&(!item.realHuman||item.realHuman.role!=='civilian'));
+    const futureUpgradeAvailable=(warriorFallbacks&&!!enemyHumanContainer)||(civilianFallbacks&&!!civilianHumanContainer);
+    nearbyNpcVisualUpgradeStats.state=futureUpgradeAvailable?'waiting-for-nearby-fallbacks':'no-upgradeable-fallbacks';
+    nearbyNpcVisualUpgradeStats.updatedAt=new Date().toISOString();
+    if(futureUpgradeAvailable)scheduleNearbyNpcVisualUpgrades(4200);
+    return;
+   }"""
+    no_candidate_replacement = """   if(!candidates.length){
+    const warriorFallbacks=humanEnemyParts.some(item=>item&&(!item.realHuman||item.realHuman.role!=='knight'));
+    const civilianFallbacks=humanCivilianParts.some(item=>item&&(!item.realHuman||item.realHuman.role!=='civilian'));
+    const futureUpgradeAvailable=(warriorFallbacks&&!!enemyHumanContainer)||(civilianFallbacks&&!!civilianHumanContainer);
+    nearbyNpcVisualUpgradeStats.state=futureUpgradeAvailable?'waiting-for-nearby-fallbacks':'no-upgradeable-fallbacks';
+    nearbyNpcVisualUpgradeStats.updatedAt=new Date().toISOString();
+    if(nearbyNpcPreEntryActive){
+     const snapshot=nearbyNpcVisualSnapshot();
+     const result=Object.assign({state:'ready-before-entry',ready:snapshot.nearbyFallbackCount===0,finishedAt:new Date().toISOString()},snapshot);
+     window.__ELSN_PREENTRY_NPC_VISUALS__=result;
+     nearbyNpcVisualUpgradeStats.state=result.ready?'ready-before-entry':'pre-entry-incomplete';
+     if(nearbyNpcPreEntryResolve)nearbyNpcPreEntryResolve(result);
+     return;
+    }
+    if(futureUpgradeAvailable)scheduleNearbyNpcVisualUpgrades(4200);
+    return;
+   }"""
+    if nearby_code.count(no_candidate_marker) != 1:
+        raise SystemExit("No se encontró el final del lote de NPC cercanos.")
+    nearby_code = nearby_code.replace(no_candidate_marker,no_candidate_replacement,1)
+    html = html[:nearby_start] + nearby_code + html[nearby_end:]
+    nearby_helper_marker = """  nearbyNpcVisualUpgradeStarted=true;
+  nearbyNpcVisualUpgradeStats.state='scheduled';
+ }
+ async function importEnemyHumanFile(file){"""
+    nearby_helper_replacement = """  nearbyNpcVisualUpgradeStarted=true;
+  nearbyNpcVisualUpgradeStats.state='scheduled';
+ }
+ function preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=120000){
+  if(nearbyNpcPreEntryPromise)return nearbyNpcPreEntryPromise;
+  nearbyNpcPreEntryActive=true;
+  nearbyNpcPreEntryPromise=new Promise((resolve,reject)=>{
+   nearbyNpcPreEntryResolve=value=>{
+    if(nearbyNpcPreEntryTimer)clearTimeout(nearbyNpcPreEntryTimer);
+    nearbyNpcPreEntryTimer=null;nearbyNpcPreEntryActive=false;resolve(value);
+   };
+   nearbyNpcPreEntryReject=error=>{
+    if(nearbyNpcPreEntryTimer)clearTimeout(nearbyNpcPreEntryTimer);
+    nearbyNpcPreEntryTimer=null;nearbyNpcPreEntryActive=false;reject(error);
+   };
+   nearbyNpcPreEntryTimer=setTimeout(()=>{
+    const snapshot=nearbyNpcVisualSnapshot();
+    nearbyNpcPreEntryReject(new Error('Se agotó el plazo para montar los NPC visibles antes de entrar: '+JSON.stringify(snapshot)));
+   },timeoutMs);
+   nearbyNpcVisualUpgradeStats.state='queued-before-entry';
+   scheduleNearbyNpcVisualUpgrades(0);
+  });
+  return nearbyNpcPreEntryPromise;
+ }
+ async function importEnemyHumanFile(file){"""
+    if html.count(nearby_helper_marker) != 1:
+        raise SystemExit("No se encontró el punto único para añadir el precargador de NPC cercanos.")
+    html = html.replace(nearby_helper_marker,nearby_helper_replacement,1)
+
+    # The fauna pipeline is moved into the pre-selector loading barrier below.
+    # Complete the selected fauna roster before exposing the campaign selector.
+    fauna_status_marker = """ setLoadingProgress(87,'Preparando escena y recursos principales…');
+ if(coastalReferenceMode){
+  window.__elSinNombreBackgroundModelTasks={startedAt:new Date().toISOString(),completedAt:new Date().toISOString(),npc:'skipped-coastal-reference',fauna:'skipped-coastal-reference',order:'aislamiento de referencia; no representa el arranque normal'};
+ }else{
+  window.__elSinNombreBackgroundModelTasks={startedAt:new Date().toISOString(),npc:'blocking-required',fauna:'queued-after-entry',order:'Vikingo protagonista obligatorio; GLB de NPC y fauna ambiental diferidos hasta después de worldReady'};
+ }
+ setLoadingProgress(97,coastalReferenceMode?'Preparando shaders y texturas de costa…':'Preparando shaders y texturas principales…');"""
+    fauna_status_replacement = """ setLoadingProgress(87,'Preparando personajes y fauna antes de entrar…');
+ if(coastalReferenceMode){
+  window.__elSinNombreBackgroundModelTasks={startedAt:new Date().toISOString(),completedAt:new Date().toISOString(),npc:'skipped-coastal-reference',fauna:'skipped-coastal-reference',order:'aislamiento de referencia; no representa el arranque normal'};
+ }else{
+  const preEntryContentStartedAt=performance.now();
+  window.__elSinNombreBackgroundModelTasks=Object.assign({},window.__elSinNombreBackgroundModelTasks||{},{startedAt:new Date().toISOString(),npc:'ready-before-entry',fauna:'loading-before-entry',order:'vikingo → NPC de la zona inicial → gaviotas → fauna terrestre → shaders y selector'});
+  try{
+   const roster=window.__elSinNombreStartupNpcRoster||null;
+   if(!roster||roster.ready!==true)throw new Error('Los modelos GLB iniciales de guerreros y aldeanos no están completos: '+JSON.stringify(roster));
+   const nearbyNpcResult=await preloadNearbyNpcVisualUpgradesBeforeEntry();
+   window.__ELSN_PREENTRY_NPC_VISUALS__=nearbyNpcResult;
+   if(!nearbyNpcResult||nearbyNpcResult.ready!==true||nearbyNpcResult.nearbyFallbackCount!==0)throw new Error('Quedan NPC visibles sin modelo humano antes de entrar: '+JSON.stringify(nearbyNpcResult));
+   setLoadingProgress(90,'Preparando gaviotas y animales 3D…');
+   await loadRiggedCoastalGulls();
+   const realGulls=ambientBirds.filter(b=>b.real).length;
+   if(realGulls!==5)throw new Error('La bandada GLB no está completa: '+realGulls+'/5 gaviotas, incluso en perfil Rendimiento.');
+   const spawnTrace=prepareWildlifeSpawnSpecsNearPlayer();
+   const requestedWildlife=wildlifeSpawnSpecs.length;
+   const loadedWildlife=await loadWildlifeModels();
+   if(requestedWildlife!==3||loadedWildlife!==requestedWildlife||ambientFauna.length!==requestedWildlife)throw new Error('La fauna terrestre no está completa: '+ambientFauna.length+'/'+requestedWildlife+'. '+JSON.stringify(spawnTrace));
+   const gullCount=ambientBirds.filter(b=>b.real).length;
+   const task=window.__elSinNombreBackgroundModelTasks;
+   task.npc='ready-before-entry';task.fauna='ready-before-entry';task.completedAt=new Date().toISOString();
+   if(window.__ELSN_WILDLIFE_STARTUP_TRACE__){
+    window.__ELSN_WILDLIFE_STARTUP_TRACE__.state='ready-before-entry';
+    window.__ELSN_WILDLIFE_STARTUP_TRACE__.finishedAt=new Date().toISOString();
+    window.__ELSN_WILDLIFE_STARTUP_TRACE__.loaded=ambientFauna.length;
+    window.__ELSN_WILDLIFE_STARTUP_TRACE__.gulls=gullCount;
+   }
+   recordStartupTask('NPC, gaviotas y fauna antes de entrar',preEntryContentStartedAt,performance.now(),'ready',{realWarriors:nearbyNpcResult.realWarriors,realCivilians:nearbyNpcResult.realCivilians,nearbyFallbacks:nearbyNpcResult.nearbyFallbackCount,animals:ambientFauna.length,gulls:gullCount});
+  }catch(preEntryAssetError){
+   const message=String(preEntryAssetError&&preEntryAssetError.message||preEntryAssetError);
+   if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.fauna='required-failed';
+   window.__ELSN_PREENTRY_ASSET_FAILURE__={at:new Date().toISOString(),message};
+   throw new Error('RECURSO OBLIGATORIO: personajes y fauna antes de entrar · '+message);
+  }
+ }
+ setLoadingProgress(97,coastalReferenceMode?'Preparando shaders y texturas de costa…':'Preparando shaders y texturas principales…');"""
+    if html.count(fauna_status_marker) != 1:
+        raise SystemExit("No se encontró el bloque único de estado para fauna antes de la entrada.")
+    html = html.replace(fauna_status_marker,fauna_status_replacement,1)
+
+    # Avoid a second post-entry fauna import after the pre-entry asset barrier succeeded.
+    post_entry_fauna_marker = """ if(!coastalReferenceMode){
+  const startOptionalFauna=async()=>{"""
+    post_entry_fauna_replacement = """ if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry'){
+  const startOptionalFauna=async()=>{"""
+    if html.count(post_entry_fauna_marker) != 1:
+        raise SystemExit("No se encontró el único inicio de la ruta de recuperación de fauna posterior a la entrada.")
+    html = html.replace(post_entry_fauna_marker,post_entry_fauna_replacement,1)
+
+    # Do not let the legacy post-entry scheduler erase a fauna roster that has
+    # already been downloaded, imported and mounted behind the loading screen.
+    fauna_ready_guard_marker = """ if(window.__elSinNombreBackgroundModelTasks){
+  window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';
+ }"""
+    fauna_ready_guard_replacement = """ if(window.__elSinNombreBackgroundModelTasks && window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry'){
+  window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';
+ }"""
+    if html.count(fauna_ready_guard_marker) != 1:
+        raise SystemExit("No se encontró el reinicio único que podía borrar el estado de fauna ya preparada.")
+    html = html.replace(fauna_ready_guard_marker,fauna_ready_guard_replacement,1)
+
+    fauna_diagnostic_marker = "faunaBackgroundLoad:'deferred-after-entry'"
+    fauna_diagnostic_replacement = "faunaBackgroundLoad:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'not-started'"
+    if html.count(fauna_diagnostic_marker) != 1:
+        raise SystemExit("No se encontró el indicador único de carga diferida de fauna para sincronizarlo con el estado real.")
+    html = html.replace(fauna_diagnostic_marker,fauna_diagnostic_replacement,1)
+
+    # Validate the completed pre-entry pipeline only after all of its HTML transforms ran.
+    if "await npcStartupPromise;" not in html or "preloadNearbyNpcVisualUpgradesBeforeEntry" not in html or "fauna:'loading-before-entry'" not in html or "await loadRiggedCoastalGulls();" not in html or "await loadWildlifeModels();" not in html:
+        raise SystemExit("La barrera de carga debe completar protagonista, NPC visibles, cinco gaviotas y fauna terrestre antes de mostrar el selector.")
+    if "scheduleOptionalNpcModels();" in html:
+        raise SystemExit("No se permite programar una segunda carga de GLB de NPC después de entrar.")
 
     retry_roster_marker = """ function hasMissingEnemyVikings(){
   // Los NPC procedurales son la representación provisional mientras se importan los GLB.
@@ -5880,8 +6052,10 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     qualityWindowCount=Math.min(qualityFrameWindow.length,qualityWindowCount+1);
    }
   }
-  fpsSample+=Math.max(0,Math.min(.10,dt||0));if(fpsSample<.9)return;fpsSample=0;
-  if(qualityWindowCount<30)return;
+  const startupAgeMs=gameStarted&&Number.isFinite(Number(startupTimeline.gameStartedAt))?Math.max(0,performance.now()-Number(startupTimeline.gameStartedAt)):Infinity;
+  const startupAdaptiveWindow=startupAgeMs<20000;
+  fpsSample+=Math.max(0,Math.min(.10,dt||0));if(fpsSample<(startupAdaptiveWindow?.35:.9))return;fpsSample=0;
+  if(qualityWindowCount<(startupAdaptiveWindow?12:30))return;
   const frameP95=qualityPercentile(qualityFrameWindow,qualityWindowCount,.95);
   const cpuP95=qualityPercentile(qualityCpuWindow,qualityWindowCount,.95);
   const renderP95=qualityPercentile(qualityRenderWindow,qualityWindowCount,.95);
@@ -5893,7 +6067,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   // Escalate the response for severe frame overruns, while retaining a slower
   // step near the 60 FPS budget to avoid oscillation on borderline devices.
   const downscaleStep=pressureRatio>=3?0.24:(pressureRatio>=2?0.18:0.12);
-  const downscaleCooldownMs=pressureRatio>=3?650:(pressureRatio>=2?850:1200);
+  const downscaleCooldownMs=pressureRatio>=3?(startupAdaptiveWindow?400:650):(pressureRatio>=2?(startupAdaptiveWindow?550:850):1200);
   qualityAdaptiveState.pressureRatio=Number(pressureRatio.toFixed(2));
   qualityAdaptiveState.downscaleStep=downscaleStep;
   qualityAdaptiveState.downscaleCooldownMs=downscaleCooldownMs;

@@ -682,8 +682,12 @@ def main() -> None:
         fail("Los tres GLB de fauna deben tener una caché persistente que sobreviva a las actualizaciones del service worker.")
     startup_smoke_source = (ROOT / "scripts" / "player-startup-smoke.mjs").read_text(encoding="utf-8")
     fauna_visual_source = (ROOT / "scripts" / "fauna-visual-capture.mjs").read_text(encoding="utf-8")
-    if "manifest.wildlifeCache={status:'deferred-after-NPC-and-spatial-handoff'};" not in startup_smoke_source:
-        fail("El smoke debe demostrar que la fauna se carga después de la entrada, tras una pausa inicial y con prioridad idle acotada.")
+    if ("manifest.wildlifeCache={status:'preloaded-before-entry'};" not in startup_smoke_source or
+        "const preEntryCompletion=await page.evaluate" not in startup_smoke_source or
+        "tasks?.fauna,'ready-before-entry'" not in startup_smoke_source or
+        "postEntryOptionalWork" not in startup_smoke_source or
+        "assert.deepEqual(postEntryOptionalWork,{calls:[],network:[],resources:[]}" not in startup_smoke_source):
+        fail("El smoke debe demostrar que NPC, fauna y gaviotas terminan antes de entrar y que ningún GLB se descarga/importa después del inicio.")
     if ("caches.open('el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root')" not in fauna_visual_source
             or "for(const species of ['Deer.glb','Stag.glb','Wolf.glb'])" not in fauna_visual_source):
         fail("La aceptación visual posterior debe inspeccionar la caché v4 de fauna y sus tres especies terrestres.")
@@ -898,15 +902,15 @@ def main() -> None:
         "civilianWarmupPromise=civilianTotal&&!isMobilePeakMemorySensitive",
         "wildlifeBlobs.delete(kind)",
         "let npcStartupPromise=coastalReferenceMode||isMobilePeakMemorySensitive?Promise.resolve(0):startNpcHumanModels();",
-        "state:'queued-after-entry'",
-        "scheduleOptionalNpcModels()",
-        "const initialNpcBudget=typeof getInitialNpcVisualBudget==='function'?getInitialNpcVisualBudget():1;",
-        "requiredWarriors=humanEnemyParts.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).slice(0,initialNpcBudget)",
-        "requiredCivilians=humanCivilianParts.slice(0,initialNpcBudget)",
-        "elapsedSinceEntry<1800",
-        "elapsedSinceEntry<6500",
-        "policy:'1.8s grace; matching mobile GLB budget; spatial index gets 6.5s maximum; fauna serialized afterwards'",
-        "npcRoster.deferred===true",
+        "await npcStartupPromise;",
+        "window.__ELSN_OPTIONAL_NPC_MODELS__={state:'ready-before-entry'",
+        "preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=120000)",
+        "window.__ELSN_PREENTRY_NPC_VISUALS__",
+        "nearbyFallbackCount",
+        "fauna:'loading-before-entry'",
+        "await loadRiggedCoastalGulls();",
+        "await loadWildlifeModels();",
+        "task.npc='ready-before-entry';task.fauna='ready-before-entry'",
         "wildlifeCompressedBytesReleased:startupWildlifeCompressedBytes",
         "browserHeap:startupHeapMemory",
         "startupMemoryEstimate:window.__elSinNombreStartupMemoryEstimate||null",
@@ -925,8 +929,12 @@ def main() -> None:
         fail("La versión móvil debe escalonar GLB, liberar fuentes ya importadas y registrar memoria sin alterar Calidad: " + ", ".join(missing_mobile_memory))
     if "if(elapsedSinceEntry<30000||!frameBudgetReady||!spatialReady||!faunaReady)" in index_html:
         fail("La carga GLB de NPC no puede depender circularmente de FPS, fauna o índice espacial.")
-    if "elapsedSinceEntry<1800" not in index_html or "elapsedSinceEntry<6500" not in index_html or "const initialNpcBudget=typeof getInitialNpcVisualBudget==='function'?getInitialNpcVisualBudget():1;" not in index_html or "function scheduleNearbyNpcVisualUpgrades(delayMs=0)" not in index_html:
-        fail("La carga de modelos NPC debe empezar tras una espera acotada y completar los NPC cercanos progresivamente.")
+    if ("startupStable=samples.length>=12&&averageFps>=48&&Number.isFinite(p95)&&p95<=22" not in index_html or
+        "startupGraceMs=2500,spatialWaitMs=4500,startupFallbackMs=6500" not in index_html or
+        "elapsedSinceEntry<spatialWaitMs" not in index_html or
+        "const initialNpcBudget=typeof getInitialNpcVisualBudget==='function'?getInitialNpcVisualBudget():1;" not in index_html or
+        "function scheduleNearbyNpcVisualUpgrades(delayMs=0)" not in index_html):
+        fail("La carga de modelos NPC debe esperar estabilidad inicial, conservar un límite temporal y completar los NPC cercanos progresivamente.")
     if "modelLoading" not in read_text("scripts/game-session-recorder.js") or "wildlifeStartup" not in read_text("scripts/game-session-recorder.js") or "npcVisuals" not in read_text("scripts/game-session-recorder.js"):
         fail("Los informes deben conservar la evidencia de carga de NPC, fauna y gaviotas.")
     if ("const scheduleSpatialIndex=()=>{" not in index_html or
@@ -1034,8 +1042,8 @@ def main() -> None:
         fail("Los GLB de ciervo, ciervo macho y lobo deben servirse desde el paquete local, no desde GitHub Raw.")
     if "for(const kind of kinds)await instantiateKind(kind);" not in index_html or "RECURSO OBLIGATORIO: fauna " not in index_html or "wildlifeBlobs.delete(kind);" not in index_html:
         fail("La fauna debe descargarse, importarse y liberar cada GLB de forma secuencial en ambos perfiles, sin solapar especies.")
-    if "if(realBirds.length===5)" not in index_html or "Fauna opcional: las gaviotas GLB no se pudieron completar después de la entrada" not in index_html or "throw err;" not in index_html:
-        fail("El cargador de Calidad debe conservar cinco gaviotas rigged y registrar sus fallos sin bloquear el arranque.")
+    if "if(realBirds.length===5)" not in index_html or "Fauna obligatoria: las gaviotas GLB no se pudieron completar antes de entrar" not in index_html or "throw err;" not in index_html or "await loadRiggedCoastalGulls();" not in index_html or "fauna:'loading-before-entry'" not in index_html:
+        fail("El cargador debe completar las cinco gaviotas antes de entrar y propagar cualquier fallo para no iniciar una partida incompleta.")
     if "startupResourceGate" in index_html or "window.__ELSN_STARTUP_RESOURCE_GATE__" not in index_html or "startupResourceFailures.length" not in index_html:
         fail("La barrera final debe publicar una lectura de recursos observados y bloquear la entrada si falta alguno.")
     startup_handoff = index_html.find("primer fotograma confirmado después de la barrera integral del mundo")
@@ -1050,18 +1058,32 @@ def main() -> None:
     gate_start = index_html.find("const worldPreparationCoordinator=window.ELSNWorldStartupCoordinator;")
     gate_end = index_html.find("setLoadingProgress(98,'Comprobando que todo está listo…');", gate_start)
     gate_body = index_html[gate_start:gate_end] if gate_start >= 0 and gate_end > gate_start else ""
-    if not gate_body or "id:'initial-coast'" not in gate_body or "id:'initial-view'" not in gate_body or "fauna:{required:false" not in gate_body or "audioRequiredForEntry:false" not in gate_body:
-        fail("La barrera de entrada debe comprobar la costa y la primera vista, y marcar fauna/audio como opcionales.")
-    # The injected gate block also contains post-entry schedulers. Only inspect the
-    # pre-handoff prefix here; deferred fauna/octree tasks are allowed after worldReady.
+    if not gate_body or "id:'initial-coast'" not in gate_body or "id:'initial-view'" not in gate_body or "fauna:{required:!coastalReferenceMode" not in gate_body or "npcVisuals:window.__ELSN_PREENTRY_NPC_VISUALS__" not in gate_body or "audioRequiredForEntry:false" not in gate_body:
+        fail("La barrera de entrada debe comprobar costa, NPC visibles, fauna y primera vista; solo el audio sigue siendo opcional.")
+    # NPC, gull and terrestrial-fauna GLBs must already be mounted in the preceding
+    # loading-screen stage. The gate itself checks their completed state; only the
+    # spatial index and optional maintenance work remain post-entry.
     blocking_gate_body = gate_body.split("window.__ELSN_STARTUP_RESOURCE_GATE__=", 1)[0]
     if any(marker in blocking_gate_body for marker in ("await loadWildlifeModels()", "await loadRiggedCoastalGulls()", "await buildSpatialSelectionOctree()", "await startupAudioPreload", "await startupMusicPreload", "forceCompilationAsync")):
-        fail("Fauna, audio, octree y compilación global de materiales no pueden bloquear la entrada.")
-    fauna_schedule_start = index_html.find("const scheduleOptionalFauna=()=>{")
-    fauna_schedule_end = index_html.find("let optionalFaunaScheduleDispatched", fauna_schedule_start)
-    fauna_schedule_body = index_html[fauna_schedule_start:fauna_schedule_end] if fauna_schedule_start >= 0 and fauna_schedule_end > fauna_schedule_start else ""
-    if "elapsedSinceEntry<1800" not in fauna_schedule_body or "spatialResolved" not in fauna_schedule_body or "npcResolved" not in fauna_schedule_body or "averageFps<52" in fauna_schedule_body or "p95>24" in fauna_schedule_body or "window.requestIdleCallback" not in fauna_schedule_body or "optionalFaunaStarted" not in fauna_schedule_body or "{timeout:2200}" not in fauna_schedule_body:
-        fail("La fauna debe iniciar con un margen acotado tras NPC/octree, en idle y sin umbrales de FPS.")
+        fail("Los GLB deben terminar antes del coordinador de entrada; el octree y el audio conservan su política independiente.")
+    if "startupResourceSnapshot.fauna.complete!==true" not in gate_body or "startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0" not in gate_body:
+        fail("La entrada debe exigir fauna completa y cero NPC provisionales en el radio inicial.")
+    pre_entry_fauna_start = index_html.find("fauna:'loading-before-entry'")
+    pre_entry_fauna_end = index_html.find("setLoadingProgress(97,coastalReferenceMode?", pre_entry_fauna_start)
+    pre_entry_fauna_body = index_html[pre_entry_fauna_start:pre_entry_fauna_end] if pre_entry_fauna_start >= 0 and pre_entry_fauna_end > pre_entry_fauna_start else ""
+    if (pre_entry_fauna_start < 0 or pre_entry_fauna_end <= pre_entry_fauna_start or
+        "await preloadNearbyNpcVisualUpgradesBeforeEntry()" not in pre_entry_fauna_body or
+        "await loadRiggedCoastalGulls()" not in pre_entry_fauna_body or
+        "await loadWildlifeModels()" not in pre_entry_fauna_body or
+        "task.npc='ready-before-entry';task.fauna='ready-before-entry'" not in pre_entry_fauna_body or
+        "if(realGulls!==5)" not in pre_entry_fauna_body or
+        "requestedWildlife!==3" not in pre_entry_fauna_body):
+        fail("El selector debe esperar los NPC visibles, las cinco gaviotas y los tres animales terrestres antes de abrir la partida.")
+    if "if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')" not in index_html:
+        fail("La ruta de recuperación no debe volver a iniciar descargas de fauna tras una precarga correcta.");
+    if ("if(window.__elSinNombreBackgroundModelTasks && window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry')" not in index_html or
+        "faunaBackgroundLoad:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'not-started'" not in index_html):
+        fail("La carga diferida no puede borrar el estado de fauna preparada antes de entrar; el informe debe mostrar el estado real.")
     if "ready-after-entry" not in index_html or "loading-after-entry" not in index_html:
         fail("La fauna diferida debe publicar estados de carga y finalización.")
     if "window.__ELSN_STARTUP_RESOURCE_GATE__" not in index_html or "startupResourceFailures.length" not in index_html or "startupTimeline:getStartupTimelineSnapshot()" not in index_html:

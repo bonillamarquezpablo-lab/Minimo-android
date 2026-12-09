@@ -150,11 +150,12 @@ assert.ok(capture.includes('window.__ELSN_FAUNA_CAPTURE_SCENE__||window.BABYLON?
   'The inspector must resolve the live scene even when the render hook has not captured it yet.');
 assert.ok(capture.includes('faunaWaitStarted') && capture.includes('actorRoots'));
 assert.ok(capture.includes("const state=window.__elSinNombreBackgroundModelTasks?.fauna;")&&
-  capture.includes("return state==='ready-after-entry'||state==='optional-failed';")&&
-  capture.includes("backgroundFauna.state!=='ready-after-entry'")&&
+  capture.includes("return state==='ready-before-entry'||state==='required-failed'||state==='optional-failed';")&&
+  capture.includes("backgroundFauna.state!=='ready-before-entry'")&&
   capture.includes("backgroundFauna.terrestrial!==3||backgroundFauna.gulls!==5")&&
-  capture.includes("timeout:FAUNA_ROSTER_TIMEOUT_MS"),
-  'Visual acceptance must verify that the three terrestrial species and five real gulls finish their deferred load after the game enters.');
+  capture.includes("const FAUNA_ROSTER_TIMEOUT_MS = 15000;")&&
+  capture.includes("verifying-preloaded-fauna-after-entry"),
+  'Visual acceptance must verify that all three terrestrial species and five real gulls were ready before entry and remain mounted after the player enters; it must not wait for a deferred post-entry load.');
 
 assert.ok(capture.includes("return window.__elSinNombreStartupSmoke?.worldReady===true||") &&
   capture.includes("document.body.classList.contains('boot-failed')") &&
@@ -175,8 +176,12 @@ assert.ok(capture.includes("previousActiveCameras=scene.activeCameras") &&
   capture.includes("source:'active-babylon-camera'") &&
   !capture.includes("readback=api.sceneViewSnapshot?.()||null"),
   'Temporary fauna captures must verify the actual Babylon render camera rather than the unrelated player-camera snapshot, then restore the prior camera configuration.');
-assert.ok(capture.includes('const FAUNA_ROSTER_TIMEOUT_MS = 240000') && capture.includes('timeout:FAUNA_ROSTER_TIMEOUT_MS'),
-  'Fauna inspection must allow the complete blocking startup window before declaring the roster missing.');
+assert.ok(capture.includes('const FAUNA_STARTUP_TIMEOUT_MS = 240000;') &&
+  capture.includes('timeout:FAUNA_STARTUP_TIMEOUT_MS') &&
+  capture.includes('const FAUNA_ROSTER_TIMEOUT_MS = 15000;') &&
+  capture.includes('timeout:FAUNA_ROSTER_TIMEOUT_MS') &&
+  capture.includes("return state==='ready-before-entry'||state==='required-failed'||state==='optional-failed';"),
+  'The complete worldReady startup keeps its 240 s budget; only the already-preloaded fauna state check after entry uses the 15 s consistency timeout.');
 assert.ok(capture.includes('getChildMeshes'));
 assert.ok(capture.includes('const subjectMaterials=[...new Set(meshes.flatMap(mesh=>') &&
   capture.includes('state.material.backFaceCulling=false') &&
