@@ -3072,13 +3072,13 @@ async function removeStrayDebugGeometry(targetScene){
  function updateWaterWaveTime(t){
   for(let wave=0;wave<WATER_WAVE_COMPONENTS.length;wave++){const phase=t*waterWaveFrequencies[wave];waterWaveTimeSin[wave]=Math.sin(phase);waterWaveTimeCos[wave]=Math.cos(phase);}
  }
- function waterWaveValueAtVertex(vertex,wave){
+ function waterWaveValueAtVertex(vertex,wave,timeCos=waterWaveTimeCos,timeSin=waterWaveTimeSin){
   const offset=vertex*WATER_WAVE_STRIDE+wave*2;
-  return waterWaveBasis[offset]*waterWaveTimeCos[wave]+waterWaveBasis[offset+1]*waterWaveTimeSin[wave];
+  return waterWaveBasis[offset]*timeCos[wave]+waterWaveBasis[offset+1]*timeSin[wave];
  }
- function waterWaveDerivativeAtVertex(vertex,wave){
+ function waterWaveDerivativeAtVertex(vertex,wave,timeCos=waterWaveTimeCos,timeSin=waterWaveTimeSin){
   const offset=vertex*WATER_WAVE_STRIDE+wave*2;
-  return waterWaveBasis[offset+1]*waterWaveTimeCos[wave]-waterWaveBasis[offset]*waterWaveTimeSin[wave];
+  return waterWaveBasis[offset+1]*timeCos[wave]-waterWaveBasis[offset]*timeSin[wave];
  }
  function waterHeightFromWaveValues(w0,w1,w2,w3,w4,w5,w6,t,detailFade){
   const c=WATER_WAVE_COMPONENTS,crossWave=w3,chopWave=w4;
@@ -3089,18 +3089,18 @@ async function removeStrayDebugGeometry(targetScene){
   const shortWaveScale=coastalDiagnosticOverrides.disableShortVertexWaves?0:1;
   return tideOffsetAt(t)+base+(detail+crest+shortCrest)*detailFade*shortWaveScale;
  }
- function waterFarHeightAtVertex(vertex){
-  return clampOceanHeightAtVertex(vertex,waterHeightFromWaveValues(waterWaveValueAtVertex(vertex,0),waterWaveValueAtVertex(vertex,1),waterWaveValueAtVertex(vertex,2),waterWaveValueAtVertex(vertex,3),waterWaveValueAtVertex(vertex,4),waterWaveValueAtVertex(vertex,5),waterWaveValueAtVertex(vertex,6),oceanTime,0));
+ function waterFarHeightAtVertex(vertex,time=oceanTime,timeCos=waterWaveTimeCos,timeSin=waterWaveTimeSin){
+  return clampOceanHeightAtVertex(vertex,waterHeightFromWaveValues(waterWaveValueAtVertex(vertex,0,timeCos,timeSin),waterWaveValueAtVertex(vertex,1,timeCos,timeSin),waterWaveValueAtVertex(vertex,2,timeCos,timeSin),waterWaveValueAtVertex(vertex,3,timeCos,timeSin),waterWaveValueAtVertex(vertex,4,timeCos,timeSin),waterWaveValueAtVertex(vertex,5,timeCos,timeSin),waterWaveValueAtVertex(vertex,6,timeCos,timeSin),time,0));
  }
  function waterDetailHeightAtVertex(vertex,fade){
   return clampOceanHeightAtVertex(vertex,waterHeightFromWaveValues(waterWaveValueAtVertex(vertex,0),waterWaveValueAtVertex(vertex,1),waterWaveValueAtVertex(vertex,2),waterWaveValueAtVertex(vertex,3),waterWaveValueAtVertex(vertex,4),waterWaveValueAtVertex(vertex,5),waterWaveValueAtVertex(vertex,6),oceanTime,fade));
  }
- function updateWaterFarNormalAtVertex(vertex){
+ function updateWaterFarNormalAtVertex(vertex,time=oceanTime,timeCos=waterWaveTimeCos,timeSin=waterWaveTimeSin){
   const c=WATER_WAVE_COMPONENTS;
-  let dx=waterWaveDerivativeAtVertex(vertex,0)*c[0].x*c[0].amplitude+waterWaveDerivativeAtVertex(vertex,1)*c[1].x*c[1].amplitude+waterWaveDerivativeAtVertex(vertex,2)*c[2].x*c[2].amplitude;
-  let dz=waterWaveDerivativeAtVertex(vertex,0)*c[0].z*c[0].amplitude+waterWaveDerivativeAtVertex(vertex,1)*c[1].z*c[1].amplitude+waterWaveDerivativeAtVertex(vertex,2)*c[2].z*c[2].amplitude;
+  let dx=waterWaveDerivativeAtVertex(vertex,0,timeCos,timeSin)*c[0].x*c[0].amplitude+waterWaveDerivativeAtVertex(vertex,1,timeCos,timeSin)*c[1].x*c[1].amplitude+waterWaveDerivativeAtVertex(vertex,2,timeCos,timeSin)*c[2].x*c[2].amplitude;
+  let dz=waterWaveDerivativeAtVertex(vertex,0,timeCos,timeSin)*c[0].z*c[0].amplitude+waterWaveDerivativeAtVertex(vertex,1,timeCos,timeSin)*c[1].z*c[1].amplitude+waterWaveDerivativeAtVertex(vertex,2,timeCos,timeSin)*c[2].z*c[2].amplitude;
   const strength=waterCoastalCapStrength[vertex]||0;
-  if(strength>0&&waterHeightFromWaveValues(waterWaveValueAtVertex(vertex,0),waterWaveValueAtVertex(vertex,1),waterWaveValueAtVertex(vertex,2),waterWaveValueAtVertex(vertex,3),waterWaveValueAtVertex(vertex,4),waterWaveValueAtVertex(vertex,5),waterWaveValueAtVertex(vertex,6),oceanTime,0)>(Number(ground.position.y)||0)+.38){dx*=1-strength;dz*=1-strength;}
+  if(strength>0&&waterHeightFromWaveValues(waterWaveValueAtVertex(vertex,0,timeCos,timeSin),waterWaveValueAtVertex(vertex,1,timeCos,timeSin),waterWaveValueAtVertex(vertex,2,timeCos,timeSin),waterWaveValueAtVertex(vertex,3,timeCos,timeSin),waterWaveValueAtVertex(vertex,4,timeCos,timeSin),waterWaveValueAtVertex(vertex,5,timeCos,timeSin),waterWaveValueAtVertex(vertex,6,timeCos,timeSin),time,0)>(Number(ground.position.y)||0)+.38){dx*=1-strength;dz*=1-strength;}
   const inverse=1/Math.sqrt(dx*dx+1+dz*dz),offset=vertex*3;
   waterNormals[offset]=-dx*inverse;waterNormals[offset+1]=inverse;waterNormals[offset+2]=-dz*inverse;
  }
@@ -3127,7 +3127,9 @@ async function removeStrayDebugGeometry(targetScene){
    waterNormals[offset]=nx*inv;waterNormals[offset+1]=inv;waterNormals[offset+2]=nz*inv;
   }
  }
- let oceanTime=0,waterAccumulator=0,waterNormalAccumulator=0,waterFarAccumulator=0,tidalFoamAccumulator=0,tidalFoamWorkPending=false,tidalFoamWorkElapsed=0;
+ let oceanTime=0,waterAccumulator=0,waterNormalAccumulator=0,waterFarAccumulator=0,waterFarUpdatePending=false,waterFarUpdateCursor=0,waterFarUpdateTime=0,tidalFoamAccumulator=0,tidalFoamWorkPending=false,tidalFoamWorkElapsed=0;
+ const waterFarUpdateTimeSin=new Float32Array(WATER_WAVE_COMPONENTS.length),waterFarUpdateTimeCos=new Float32Array(WATER_WAVE_COMPONENTS.length);
+ const WATER_FAR_WORK_SLICE_MS=isTouchDevice?1.15:1.75;
  const TIDAL_FOAM_UPDATE_STEP=isTouchDevice?(isPerformanceMode?1/18:1/15):1/30;
  const TIDAL_FOAM_WORK_SLICE_MS=isTouchDevice?1.35:2.0;
  let debugForcedTideOffset=null;
@@ -3315,16 +3317,28 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
   syncActiveTidalFoamIsland();
 
   syncNordicWaterReflectionIsland();
-  const farDue=waterFarAccumulator>=waterFarStep,detailDue=waterAccumulator>=waterVertexStep;
+  const farDue=!waterFarUpdatePending&&waterFarAccumulator>=waterFarStep,detailDue=waterAccumulator>=waterVertexStep;
+  if(farDue){
+   waterFarAccumulator%=waterFarStep;waterFarUpdatePending=true;waterFarUpdateCursor=0;waterFarUpdateTime=oceanTime;
+   waterFarUpdateTimeSin.set(waterWaveTimeSin);waterFarUpdateTimeCos.set(waterWaveTimeCos);
+  }
   const foamDue=!tidalFoamWorkPending&&tidalFoamAccumulator>=TIDAL_FOAM_UPDATE_STEP;
   if(foamDue){tidalFoamWorkElapsed=tidalFoamAccumulator;tidalFoamAccumulator=0;tidalFoamWorkPending=true;for(const foam of tidalFoamMeshes)foam._norseUpdateColumn=0;}
   const foamWorkDue=tidalFoamWorkPending,foamElapsed=foamWorkDue?tidalFoamWorkElapsed:0;
-  if(!farDue&&!detailDue&&!foamWorkDue)return;
+  if(!farDue&&!waterFarUpdatePending&&!detailDue&&!foamWorkDue)return;
   const workStart=performance.now();if(detailDue)refreshWaterDetailRegion();
-  // Actualización global económica para el mar lejano: tres ondas largas, cadencia baja.
-  if(farDue){
-   waterFarAccumulator%=waterFarStep;
-   for(let vertex=0;vertex<waterBase.length/3;vertex++){waterPositions[vertex*3+1]=waterFarHeightAtVertex(vertex);updateWaterFarNormalAtVertex(vertex);if(waterDebugVertexTimes){waterDebugVertexTimes[vertex]=oceanTime;waterDebugVertexFades[vertex]=0;}}
+  // El mar lejano conserva sus vértices y ondas, pero reparte el cálculo entre fotogramas
+  // para evitar un pico de CPU y una subida masiva de buffers en un único frame.
+  let farUpdateComplete=false;
+  if(waterFarUpdatePending){
+   const farSliceStarted=performance.now(),vertexCount=waterBase.length/3;
+   while(waterFarUpdateCursor<vertexCount&&performance.now()-farSliceStarted<WATER_FAR_WORK_SLICE_MS){
+    const vertex=waterFarUpdateCursor++,offset=vertex*3;
+    waterPositions[offset+1]=waterFarHeightAtVertex(vertex,waterFarUpdateTime,waterFarUpdateTimeCos,waterFarUpdateTimeSin);
+    updateWaterFarNormalAtVertex(vertex,waterFarUpdateTime,waterFarUpdateTimeCos,waterFarUpdateTimeSin);
+    if(waterDebugVertexTimes){waterDebugVertexTimes[vertex]=waterFarUpdateTime;waterDebugVertexFades[vertex]=0;}
+   }
+   if(waterFarUpdateCursor>=vertexCount){waterFarUpdatePending=false;waterFarUpdateCursor=0;farUpdateComplete=true;}
   }
   if(detailDue){
    waterAccumulator%=waterVertexStep;
@@ -3342,7 +3356,7 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
   waterLastUpdatedVertices=detailDue?waterActiveVertexOffsets.length:0;waterLastUploadedVertices=0;waterLastUploadBytes=0;
    if(detailDue&&waterColorBuffer&&waterColorBuffer.isUpdatable())waterColorBuffer.updateDirectly(oceanDepthVertexColors.subarray(waterActiveMinOffset/3*4,(waterActiveMaxOffset+3)/3*4),waterActiveMinOffset/3*4);
   const uploadEnd=waterActiveMaxOffset+3;
-  if(farDue){
+  if(farUpdateComplete){
    // Un único envío contiguo de la malla completa evita que queden zonas antiguas inmóviles.
    if(waterPositionBuffer&&waterPositionBuffer.isUpdatable())waterPositionBuffer.updateDirectly(waterPositions,0);
    else ground.updateVerticesData(B.VertexBuffer.PositionKind,waterPositions,false);
@@ -3356,12 +3370,12 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
    waterLastUploadedVertices=waterPositions.length/3;waterLastUploadBytes=waterPositions.byteLength;
   }
   const detailedNormalsDue=waterNormalAccumulator>=waterNormalStep;
-  if(farDue||(detailDue&&detailedNormalsDue)){
+  if(farUpdateComplete||(detailDue&&detailedNormalsDue)){
    const normalStart=performance.now();updateWaterNormalsFast();
    waterLastNormalMs=performance.now()-normalStart;
    if(detailedNormalsDue)waterNormalAccumulator%=waterNormalStep;
   }
-  if(farDue){
+  if(farUpdateComplete){
    if(waterNormalBuffer&&waterNormalBuffer.isUpdatable())waterNormalBuffer.updateDirectly(waterNormals,0);
    else ground.updateVerticesData(B.VertexBuffer.NormalKind,waterNormals,false);
    waterLastUploadBytes+=waterNormals.byteLength;
