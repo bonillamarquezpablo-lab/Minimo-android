@@ -141,7 +141,7 @@ assert.ok(campaignUiStyle.includes('@media(orientation:landscape) and (max-heigh
   'The campaign selector must provide a compact landscape layout and respect reduced-motion preferences.');
 assert.ok(campaignUiStyle.includes('.campaignNew{') &&
   campaignUiStyle.includes('.campaignLoad{') &&
-  campaignUiStyle.includes('campaignCard:hover'),
+  campaignUiStyle.includes(':hover{transform:translateY(-3px)'),
   'New campaign and saved campaign choices must have distinct, legible visual states.');
 
 console.log('MOBILE STARTUP LOADING CONTRACT OK');
