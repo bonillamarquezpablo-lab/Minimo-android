@@ -21,9 +21,11 @@ async function main() {
   assert.equal(coordinator.snapshot().status, 'failed');
   assert.equal(coordinator.snapshot().steps[0].status, 'failed');
 
+  let timedOutSignal = null;
   await assert.rejects(() => coordinator.run([
-    { id: 'hung-step', timeoutMs: 1000, run: () => new Promise(() => {}) }
+    { id: 'hung-step', timeoutMs: 1000, run: ({ signal }) => { timedOutSignal = signal; return new Promise(() => {}); } }
   ]), /timed out/);
+  assert.equal(timedOutSignal && timedOutSignal.aborted, true, 'A timed-out startup task must receive cancellation so it can release pending work.');
   assert.equal(coordinator.snapshot().error.step, 'hung-step');
   console.log('World startup coordinator contracts: PASS');
 }
