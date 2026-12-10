@@ -942,12 +942,29 @@ async function main() {
     // The new-campaign action must acknowledge the tap before its sliced reset finishes.
     manifest.campaignTransitionAcknowledgement = await page.waitForFunction(() => {
       const button = document.getElementById('newGameChoice');
-      return !!button && button.disabled && /PREPARANDO NUEVA SAGA|RESTAURANDO|PREPARANDO/.test(String(button.textContent || ''));
+      const transition = document.getElementById('campaignTransition');
+      const status = document.getElementById('campaignTransitionStatus');
+      return !!button && button.disabled &&
+        document.body.classList.contains('campaign-resetting') &&
+        !!transition && transition.getAttribute('aria-hidden') === 'false' &&
+        getComputedStyle(transition).display !== 'none' &&
+        !!status && /PREPARANDO|RESTAURANDO|REINICIANDO/.test(String(status.textContent || ''));
     }, undefined, { timeout: 3000, polling: 50 }).then(() => page.evaluate(() => ({
       buttonDisabled: !!document.getElementById('newGameChoice')?.disabled,
       buttonLabel: String(document.getElementById('newGameChoice')?.textContent || '').trim(),
+      transitionVisible: !!document.getElementById('campaignTransition') &&
+        document.getElementById('campaignTransition').getAttribute('aria-hidden') === 'false' &&
+        getComputedStyle(document.getElementById('campaignTransition')).display !== 'none',
+      transitionStatus: String(document.getElementById('campaignTransitionStatus')?.textContent || '').trim(),
+      introHidden: getComputedStyle(document.getElementById('intro')).display === 'none',
       gameRunningAlready: document.body.classList.contains('game-running')
     })));
+    assert.match(manifest.campaignTransitionAcknowledgement.buttonLabel, /NUEVA PARTIDA/,
+      'La tarjeta de nueva partida debe conservar su contenido mientras se prepara la saga.');
+    assert.equal(manifest.campaignTransitionAcknowledgement.transitionVisible, true,
+      'La pantalla independiente de preparación debe ser visible tras pulsar nueva partida.');
+    assert.equal(manifest.campaignTransitionAcknowledgement.introHidden, true,
+      'El selector no debe quedar visible detrás de la pantalla de preparación.');
     await page.waitForFunction(() => document.body.classList.contains('game-running') &&
       document.querySelector('#intro')?.getAttribute('aria-hidden') === 'true',
       undefined, { timeout: 30000, polling: 100 });
