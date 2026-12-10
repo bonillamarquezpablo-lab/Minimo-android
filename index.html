@@ -93,6 +93,22 @@ body.map-open #mapCoords{display:none}
 .card .small{font-size:10px;color:#aeb5ad}
 .card button{width:100%;padding:12px;margin-top:7px;border:1px solid var(--line);border-radius:10px;background:#263735;color:#f5ead7;font-weight:800;text-align:left}
 .card button.main{background:#986332;color:white;text-align:center}
+/* Responsive campaign presentation: respect device cutouts and keep both choices usable on touch screens. */
+#intro{padding:calc(14px + env(safe-area-inset-top,0px)) calc(14px + env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) calc(14px + env(safe-area-inset-left,0px));overscroll-behavior:contain}
+#intro .introCard{overscroll-behavior:contain;scrollbar-gutter:stable}
+#intro .campaignCard{min-width:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .18s ease,border-color .18s ease,filter .18s ease}
+#intro .campaignCard:focus-visible{outline:3px solid #f0cf91;outline-offset:4px}
+#intro .campaignCard:not(:disabled):active{transform:translateY(1px);filter:brightness(1.12)}
+@media(max-width:560px){
+ #intro{align-items:flex-start;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px))}
+ #intro .introCard{width:min(100%,520px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px);padding:24px 18px 22px}
+ #intro .campaignOptions{grid-template-columns:minmax(0,1fr);gap:10px}
+ #intro .campaignCard{min-height:126px;padding:15px 14px}
+ #intro .campaignCardDescription{max-width:30ch}
+}
+@media(hover:hover) and (pointer:fine){
+ #intro .campaignCard:not(:disabled):hover{transform:translateY(-2px);border-color:#e4c27f;filter:brightness(1.08)}
+}
 #intro{display:none;position:fixed;inset:0;z-index:30;align-items:center;justify-content:center;padding:clamp(14px,4vw,30px);background:radial-gradient(ellipse at 50% 18%,rgba(112,92,61,.18),transparent 42%),linear-gradient(180deg,rgba(4,11,13,.64),rgba(4,11,13,.91));backdrop-filter:blur(3px);pointer-events:auto;overflow:auto}
 #intro.open{display:flex!important}
 #intro .introCard{position:relative;width:min(610px,100%);max-height:92dvh;overflow:auto;padding:clamp(22px,5vw,42px);border:1px solid #c49a5f;border-radius:4px;background:linear-gradient(145deg,rgba(22,35,35,.97),rgba(7,17,20,.98));box-shadow:0 30px 110px #000e,inset 0 0 0 5px rgba(198,158,94,.07),inset 0 1px #fff2;color:#f2e6ce}
