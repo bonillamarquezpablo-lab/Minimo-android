@@ -151,16 +151,48 @@ assert.ok(handoff.includes("startupProgressPanel=document.getElementById('elsnSt
   builder.includes("fauna:'loading-before-entry'") &&
   builder.includes("task.npc='ready-before-entry';task.fauna='ready-before-entry'"),
   'The gameplay handoff must only release the HUD after the initial NPC and wildlife pre-entry queues have completed.');
-const gameplayTransition = builder.slice(builder.indexOf('gameplay_transition_replacement = '), builder.indexOf('if html.count(gameplay_transition_marker)', builder.indexOf('gameplay_transition_replacement = ')));
-assert.ok(gameplayTransition.includes("document.body.classList.add('game-running','intro-open')") &&
+const gameplayTransitionStart = builder.lastIndexOf('gameplay_transition_replacement = """document.body.classList.remove(\'booting\',\'boot-failed\',\'intro-open\',\'new-game-starting\');');
+const gameplayTransitionEnd = builder.indexOf('if html.count(legacy_gameplay_transition_replacement)', gameplayTransitionStart);
+const gameplayTransition = gameplayTransitionStart >= 0 && gameplayTransitionEnd > gameplayTransitionStart
+  ? builder.slice(gameplayTransitionStart, gameplayTransitionEnd) : '';
+assert.ok(gameplayTransition.includes("document.body.classList.add('game-running')") &&
+  !gameplayTransition.includes("document.body.classList.add('game-running','intro-open')") &&
+  gameplayTransition.includes("loading.style.display='flex'") &&
+  gameplayTransition.includes("setLoadingProgress(99,'Terminando de preparar la partida…')") &&
   gameplayTransition.includes("engine.resize();scene.activeCamera=camera;updateCamera(1/60);") &&
   gameplayTransition.includes("scene.onAfterRenderObservable.add") &&
-  gameplayTransition.includes("renderedWarmFrames>=18") &&
-  gameplayTransition.includes("stableWarmFrames>=10") &&
-  gameplayTransition.includes("watchdog-3200ms") &&
-  gameplayTransition.includes("introOverlay.classList.remove('open')") &&
-  gameplayTransition.includes("document.body.classList.remove('intro-open')"),
-  'The intro overlay must cover the scene until stable Babylon render frames have completed, with a bounded watchdog.');
+  gameplayTransition.includes("renderedWarmFrames>=6") &&
+  gameplayTransition.includes("stableWarmFrames>=4") &&
+  gameplayTransition.includes("gap<=110") &&
+  gameplayTransition.includes("watchdog-1800ms") &&
+  gameplayTransition.includes("loading.style.display='none'") &&
+  gameplayTransition.includes("document.body.classList.remove('new-game-starting')"),
+  'The campaign title must be replaced immediately by a preparation overlay and the Babylon warmup must tolerate mobile frame pacing.');
+
+const resetBatchStart = builder.indexOf('reset_start_marker = ');
+const resetBatchEnd = builder.indexOf('new_saga_marker = ', resetBatchStart);
+const resetBatchTransform = resetBatchStart >= 0 && resetBatchEnd > resetBatchStart
+  ? builder.slice(resetBatchStart, resetBatchEnd) : '';
+assert.ok(resetBatchTransform.includes('async function resetCampaignForNewGame()') &&
+  resetBatchTransform.includes('async function forEachCampaignResetBatch(items,callback,batchSize=40)') &&
+  resetBatchTransform.includes('await forEachCampaignResetBatch(') &&
+  ['companions','campGuards','villages','enemies','trees','rocks','enemyShips'].every(name =>
+    resetBatchTransform.includes(name + '.forEach(')),
+  'The campaign reset must be asynchronous and yield between bounded batches of world entities.');
+
+const newSagaStart = builder.indexOf('new_saga_replacement = ');
+const newSagaEnd = builder.indexOf('if html.count(new_saga_marker)', newSagaStart);
+const newSagaTransform = newSagaStart >= 0 && newSagaEnd > newSagaStart
+  ? builder.slice(newSagaStart, newSagaEnd) : '';
+assert.ok(newSagaTransform.includes('async function beginNewSaga()') &&
+  newSagaTransform.includes('if(newSagaStarting||gameStarted)return;') &&
+  newSagaTransform.includes('button.disabled=true') &&
+  newSagaTransform.includes("setLoadingProgress(98,'Preparando tu nueva partida…')") &&
+  newSagaTransform.includes("await resetCampaignForNewGame();") &&
+  newSagaTransform.includes('window.__ELSN_NEW_SAGA_STARTUP__') &&
+  newSagaTransform.includes("telemetry.phase='failed'") &&
+  newSagaTransform.includes("msg('No se pudo iniciar la nueva partida. Puedes volver a intentarlo.')"),
+  'A new-game tap must acknowledge immediately, prevent duplicate taps and recover the menu if reset fails.');
 assert.ok(builder.includes("body.game-running #elsnStartupProgressPanel{display:none!important;visibility:hidden!important;opacity:0!important}"),
   'The startup HUD must remain hidden throughout gameplay.');
 const gateStart=builder.indexOf('startup_gate_code = """');
