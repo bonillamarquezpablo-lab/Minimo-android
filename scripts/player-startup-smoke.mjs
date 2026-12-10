@@ -939,6 +939,15 @@ async function main() {
       throw new Error('El botón de nueva partida superó las comprobaciones de visibilidad y hit-test, ' +
         'pero no inició la campaña: ' + JSON.stringify(introReady) + ' · ' + String(error?.message || error));
     }
+    // The new-campaign action must acknowledge the tap before its sliced reset finishes.
+    manifest.campaignTransitionAcknowledgement = await page.waitForFunction(() => {
+      const button = document.getElementById('newGameChoice');
+      return !!button && button.disabled && /PREPARANDO NUEVA SAGA|RESTAURANDO|PREPARANDO/.test(String(button.textContent || ''));
+    }, undefined, { timeout: 3000, polling: 50 }).then(() => page.evaluate(() => ({
+      buttonDisabled: !!document.getElementById('newGameChoice')?.disabled,
+      buttonLabel: String(document.getElementById('newGameChoice')?.textContent || '').trim(),
+      gameRunningAlready: document.body.classList.contains('game-running')
+    })));
     await page.waitForFunction(() => document.body.classList.contains('game-running') &&
       document.querySelector('#intro')?.getAttribute('aria-hidden') === 'true',
       undefined, { timeout: 30000, polling: 100 });
