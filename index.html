@@ -11213,14 +11213,32 @@ function villageHostileDefenders(vl){
   }
   updateHUD();updateWeaponPanel();updateProgressPanel();updateChapterTracker();drawMap();
  } function beginSaga(){MenuMusic.stop();if(!gameStarted){startupTimeline.gameStartedAt=performance.now();startupTimeline.gameStartElapsedMs=Number((startupTimeline.gameStartedAt-startupTimelineBootAt).toFixed(1));}gameStarted=true;scheduleNearbyNpcVisualUpgrades(1200);startupTaskCurrent='inicio de la partida';document.body.classList.remove('booting','boot-failed','intro-open');document.body.classList.add('game-running');NorseAudio.unlock();if(introOverlay){introOverlay.classList.remove('open');introOverlay.setAttribute('aria-hidden','true');}try{engine.resize();scene.activeCamera=camera;updateCamera(1/30);updateHUD();}catch(startViewError){console.warn('La vista se ajustará en el siguiente fotograma:',startViewError);}msg('La costa te espera.');GameplayMusic.start();}
- function beginNewSaga(){
-  activeSaveKey=chooseNewCampaignSaveKey();
-  resetCampaignForNewGame();
-  updatePlayerIdentityHud();
-  saveGame(true);
-  if(getAvailableCampaignSaves().length>1)msg('Nueva saga iniciada en la isla central. El guardado anterior se conserva en el otro espacio.');
-  else msg('Nueva saga iniciada. Solo tienes un palo y un destino por conquistar.');
-  beginSaga();
+ let newSagaStarting=false;
+ async function beginNewSaga(){
+  if(newSagaStarting||gameStarted)return;
+  newSagaStarting=true;
+  const choices=[newGameChoiceButton,loadGameChoiceButton].filter(Boolean);
+  choices.forEach(button=>{button.disabled=true;button.setAttribute('aria-busy','true');});
+  const originalLabel=newGameChoiceButton?newGameChoiceButton.textContent:'';
+  if(newGameChoiceButton)newGameChoiceButton.textContent='PREPARANDO NUEVA SAGA…';
+  try{
+   // Give the browser a real paint before the synchronous campaign reset starts.
+   // This makes the tap visibly acknowledge immediately instead of appearing ignored.
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+   activeSaveKey=chooseNewCampaignSaveKey();
+   resetCampaignForNewGame();
+   updatePlayerIdentityHud();
+   saveGame(true);
+   if(getAvailableCampaignSaves().length>1)msg('Nueva saga iniciada en la isla central. El guardado anterior se conserva en el otro espacio.');
+   else msg('Nueva saga iniciada. Solo tienes un palo y un destino por conquistar.');
+   beginSaga();
+  }catch(error){
+   newSagaStarting=false;
+   choices.forEach(button=>{button.disabled=false;button.removeAttribute('aria-busy');});
+   if(newGameChoiceButton)newGameChoiceButton.textContent=originalLabel;
+   console.error('No se pudo iniciar la nueva saga:',error);
+   msg('No se pudo preparar la nueva partida. Inténtalo de nuevo.');
+  }
  }
  function loadSavedSaga(){
   const entries=getAvailableCampaignSaves();
