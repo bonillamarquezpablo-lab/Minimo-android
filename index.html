@@ -3338,7 +3338,7 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
     updateWaterFarNormalAtVertex(vertex,waterFarUpdateTime,waterFarUpdateTimeCos,waterFarUpdateTimeSin);
     if(waterDebugVertexTimes){waterDebugVertexTimes[vertex]=waterFarUpdateTime;waterDebugVertexFades[vertex]=0;}
    }
-   if(waterFarUpdateCursor>=vertexCount){waterFarUpdatePending=false;waterFarUpdateCursor=0;farUpdateComplete=true;}
+   if(waterFarUpdateCursor>=vertexCount){waterFarUpdatePending=false;waterFarUpdateCursor=0;waterFarAccumulator%=waterFarStep;farUpdateComplete=true;}
   }
   if(detailDue){
    waterAccumulator%=waterVertexStep;
