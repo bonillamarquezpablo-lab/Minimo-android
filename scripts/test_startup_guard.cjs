@@ -158,7 +158,7 @@ const gameplayTransition = gameplayTransitionStart >= 0 && gameplayTransitionEnd
 assert.ok(gameplayTransition.includes("document.body.classList.add('game-running')") &&
   !gameplayTransition.includes("document.body.classList.add('game-running','intro-open')") &&
   gameplayTransition.includes("loading.style.display='flex'") &&
-  gameplayTransition.includes("setLoadingProgress(99,'Terminando de preparar la partida…')") &&
+  gameplayTransition.includes("if(loadText)loadText.textContent='Terminando de preparar la partida…';") &&
   gameplayTransition.includes("engine.resize();scene.activeCamera=camera;updateCamera(1/60);") &&
   gameplayTransition.includes("scene.onAfterRenderObservable.add") &&
   gameplayTransition.includes("renderedWarmFrames>=6") &&
