@@ -4,7 +4,9 @@ function isCompletedStartupSnapshot(snapshot) {
   const recorder = snapshot.recorder;
   const player = snapshot.player;
   const resourceGate = snapshot.resourceGate;
-  if (!recorder || !player || !resourceGate || resourceGate.ready !== true) return false;
+  if (!recorder || !player || !resourceGate) return false;
+  const resourceGateReady = resourceGate.ready === true;
+  if (!resourceGateReady) return false;
 
   const resources = resourceGate.resources || {};
   const preparation = resources.worldPreparation;
