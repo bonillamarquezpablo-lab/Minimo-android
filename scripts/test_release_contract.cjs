@@ -197,7 +197,7 @@ assert.ok(validator.includes('VERSION_FILE = ROOT / "VERSION"') &&
   "Release validation must derive the expected version from VERSION.");
 const npcBrainVersionedUrl = './scripts/npc-village-brain-core.js?v=' + sourceVersionToken;
 assert.ok(serviceWorker.includes('"' + npcBrainVersionedUrl + '"') &&
-  buildSite.includes('npc-village-brain-core.js?v=' + sourceVersionToken),
+  buildSite.includes('npc-village-brain-core.js?v={game_version}'),
   "The NPC brain cache URL must derive from the same canonical VERSION token as the page and service worker.");
 assert.ok(indexHtml.includes('<script src="' + npcBrainVersionedUrl + '"></script>'),
   "The village brain must load synchronously before the inline game bootstrap and use the service-worker cache URL.");
