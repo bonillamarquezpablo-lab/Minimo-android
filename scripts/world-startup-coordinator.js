@@ -23,6 +23,35 @@
     try { onProgress(snapshot()); } catch (_) { /* Diagnostics must never break startup. */ }
   }
 
+  function createCancellationController() {
+    const NativeController = root && root.AbortController;
+    if (typeof NativeController === 'function') return new NativeController();
+
+    // Small fallback for older embedded browsers. It deliberately implements only the
+    // AbortSignal surface used by startup tasks, without depending on DOM Event classes.
+    let aborted = false;
+    let reason;
+    const listeners = new Set();
+    const signal = {
+      get aborted() { return aborted; },
+      get reason() { return reason; },
+      addEventListener(type, listener) { if (type === 'abort' && typeof listener === 'function') { if (aborted) listener({ type: 'abort', target: signal }); else listeners.add(listener); } },
+      removeEventListener(type, listener) { if (type === 'abort') listeners.delete(listener); }
+    };
+    return {
+      signal,
+      abort(nextReason) {
+        if (aborted) return;
+        aborted = true;
+        reason = nextReason;
+        for (const listener of Array.from(listeners)) {
+          try { listener({ type: 'abort', target: signal }); } catch (_) { /* One listener cannot block cancellation. */ }
+        }
+        listeners.clear();
+      }
+    };
+  }
+
   async function run(steps, options = {}) {
     if (!Array.isArray(steps) || steps.length === 0) throw new TypeError('World startup requires at least one preparation step.');
     if (latest.status === 'running') throw new Error('World startup coordinator is already running.');
@@ -41,7 +70,11 @@
         publish(onProgress);
         throw new TypeError(latest.error);
       }
-      const record = { id: step.id, label: String(step.label || step.id), status: 'pending', startedAt: null, finishedAt: null, durationMs: null, result: null, error: null };
+      const record = {
+        id: step.id, label: String(step.label || step.id), status: 'pending',
+        startedAt: null, finishedAt: null, durationMs: null, result: null,
+        error: null, cancelled: false
+      };
       records.push(record);
       if (step.enabled === false) {
         record.status = 'skipped';
@@ -58,10 +91,34 @@
       publish(onProgress);
       let timer = null;
       const timeoutMs = Math.max(1000, Number(step.timeoutMs || options.stepTimeoutMs || 180000));
+      const controller = createCancellationController();
+      let cleanupCalled = false;
+      const cancel = reason => {
+        if (!controller.signal.aborted) {
+          try { controller.abort(reason); } catch (_) { /* Cancellation is best-effort on legacy runtimes. */ }
+        }
+        if (cleanupCalled) return;
+        cleanupCalled = true;
+        if (typeof step.cancel === 'function') {
+          try {
+            const cleanup = step.cancel({ id: step.id, startedAt: record.startedAt, signal: controller.signal, reason });
+            if (cleanup && typeof cleanup.catch === 'function') cleanup.catch(() => {});
+          } catch (_) { /* Cleanup must never mask the original startup failure. */ }
+        }
+        record.cancelled = true;
+      };
       try {
-        const work = Promise.resolve().then(() => step.run({ id: step.id, startedAt: record.startedAt }));
+        const work = Promise.resolve().then(() => step.run({
+          id: step.id,
+          startedAt: record.startedAt,
+          signal: controller.signal
+        }));
         const timeout = new Promise((_, reject) => {
-          timer = root.setTimeout(() => reject(new Error('Step timed out after ' + timeoutMs + ' ms: ' + step.id)), timeoutMs);
+          timer = root.setTimeout(() => {
+            const error = new Error('Step timed out after ' + timeoutMs + ' ms: ' + step.id);
+            cancel(error);
+            reject(error);
+          }, timeoutMs);
         });
         record.result = await Promise.race([work, timeout]);
         if (typeof step.validate === 'function' && step.validate(record.result) !== true) {
@@ -71,6 +128,7 @@
         record.finishedAt = now();
         record.durationMs = Math.max(0, record.finishedAt - record.startedAt);
       } catch (error) {
+        cancel(error);
         record.status = 'failed';
         record.finishedAt = now();
         record.durationMs = Math.max(0, record.finishedAt - record.startedAt);
