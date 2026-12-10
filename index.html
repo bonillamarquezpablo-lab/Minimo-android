@@ -1505,6 +1505,15 @@ body.game-running #loading{display:none!important;visibility:hidden!important;op
   <div class="campaignFooter"><span aria-hidden="true">ᚠ</span> EXPLORA · CONSTRUYE · CONQUISTA <span aria-hidden="true">ᚠ</span></div>
  </div>
 </div>
+<div id="campaignTransition" role="status" aria-live="polite" aria-busy="true" aria-hidden="true">
+ <div class="campaignTransitionCard">
+  <div class="campaignTransitionSigil" aria-hidden="true">ᛟ</div>
+  <div class="campaignTransitionEyebrow">SAGA DEL NORTE · CAPÍTULO I</div>
+  <h2>PREPARANDO NUEVA PARTIDA</h2>
+  <p id="campaignTransitionStatus">Preparando el mundo…</p>
+  <div class="campaignTransitionTrack" aria-hidden="true"><span></span></div>
+ </div>
+</div>
 <div id="modal">
  <div class="card">
   <h2 id="modalTitle">EL DRakkar</h2>
@@ -11097,7 +11106,7 @@ function villageHostileDefenders(vl){
   const resetYield=async(label)=>{
    resetWorkItems++;
    if(performance.now()-resetSliceStartedAt<5.5&&resetWorkItems%32!==0)return;
-   const button=document.getElementById('newGameChoice');if(button&&label)button.textContent=label;
+   const status=document.getElementById('campaignTransitionStatus');if(status&&label)status.textContent=label;
    await new Promise(resolve=>{let settled=false,timer=0;const finish=()=>{if(settled)return;settled=true;if(timer)clearTimeout(timer);resolve();};timer=setTimeout(finish,100);try{requestAnimationFrame(finish);}catch(_){finish();}});
    resetSliceStartedAt=performance.now();
   };
@@ -11232,18 +11241,20 @@ function villageHostileDefenders(vl){
    throw new Error('El estado inicial de la nueva saga no está limpio.');
   }
   updateHUD();updateWeaponPanel();updateProgressPanel();updateChapterTracker();drawMap();
- } function beginSaga(){MenuMusic.stop();if(!gameStarted){startupTimeline.gameStartedAt=performance.now();startupTimeline.gameStartElapsedMs=Number((startupTimeline.gameStartedAt-startupTimelineBootAt).toFixed(1));}gameStarted=true;scheduleNearbyNpcVisualUpgrades(1200);startupTaskCurrent='inicio de la partida';document.body.classList.remove('booting','boot-failed','intro-open');document.body.classList.add('game-running');NorseAudio.unlock();if(introOverlay){introOverlay.classList.remove('open');introOverlay.setAttribute('aria-hidden','true');}try{engine.resize();scene.activeCamera=camera;updateCamera(1/30);updateHUD();}catch(startViewError){console.warn('La vista se ajustará en el siguiente fotograma:',startViewError);}msg('La costa te espera.');GameplayMusic.start();}
+ } function beginSaga(){MenuMusic.stop();if(!gameStarted){startupTimeline.gameStartedAt=performance.now();startupTimeline.gameStartElapsedMs=Number((startupTimeline.gameStartedAt-startupTimelineBootAt).toFixed(1));}gameStarted=true;scheduleNearbyNpcVisualUpgrades(1200);startupTaskCurrent='inicio de la partida';document.body.classList.remove('booting','boot-failed','intro-open','campaign-resetting');document.body.classList.add('game-running');const transition=document.getElementById('campaignTransition');if(transition)transition.setAttribute('aria-hidden','true');NorseAudio.unlock();if(introOverlay){introOverlay.classList.remove('open');introOverlay.setAttribute('aria-hidden','true');}try{engine.resize();scene.activeCamera=camera;updateCamera(1/30);updateHUD();}catch(startViewError){console.warn('La vista se ajustará en el siguiente fotograma:',startViewError);}msg('La costa te espera.');GameplayMusic.start();}
  let newSagaStarting=false;
  async function beginNewSaga(){
   if(newSagaStarting||gameStarted)return;
   newSagaStarting=true;
   const choices=[newGameChoiceButton,loadGameChoiceButton].filter(Boolean);
   choices.forEach(button=>{button.disabled=true;button.setAttribute('aria-busy','true');});
-  const originalLabel=newGameChoiceButton?newGameChoiceButton.textContent:'';
-  if(newGameChoiceButton)newGameChoiceButton.textContent='PREPARANDO NUEVA SAGA…';
+  const transition=document.getElementById('campaignTransition');
+  const status=document.getElementById('campaignTransitionStatus');
+  document.body.classList.add('campaign-resetting');
+  if(transition)transition.setAttribute('aria-hidden','false');
+  if(status)status.textContent='Preparando el mundo…';
   try{
-   // Give the browser a real paint before the synchronous campaign reset starts.
-   // This makes the tap visibly acknowledge immediately instead of appearing ignored.
+   // Paint a dedicated loading screen before resetting the saved world state.
    await new Promise(resolve=>{let settled=false,timer=0;const finish=()=>{if(settled)return;settled=true;if(timer)clearTimeout(timer);resolve();};timer=setTimeout(finish,100);try{requestAnimationFrame(finish);}catch(_){finish();}});
    activeSaveKey=chooseNewCampaignSaveKey();
    await resetCampaignForNewGame();
@@ -11254,8 +11265,12 @@ function villageHostileDefenders(vl){
    beginSaga();
   }catch(error){
    newSagaStarting=false;
+   document.body.classList.remove('campaign-resetting');
+   if(transition)transition.setAttribute('aria-hidden','true');
+   document.body.classList.add('intro-open');
+   if(introOverlay){introOverlay.setAttribute('aria-hidden','false');introOverlay.classList.add('open');}
    choices.forEach(button=>{button.disabled=false;button.removeAttribute('aria-busy');});
-   if(newGameChoiceButton)newGameChoiceButton.textContent=originalLabel;
+   if(status)status.textContent='No se pudo preparar la partida. Puedes volver a intentarlo.';
    console.error('No se pudo iniciar la nueva saga:',error);
    msg('No se pudo preparar la nueva partida. Inténtalo de nuevo.');
   }
@@ -15128,6 +15143,20 @@ body.map-open #mapCoords{display:none!important}
  #intro .campaignCard:not(:disabled):hover{transform:translateY(-2px);border-color:#e4c27f;filter:brightness(1.08)}
 }
 
+
+/* Campaign reset is a separate loading screen; never replace the campaign button contents. */
+#campaignTransition{display:none;position:fixed;inset:0;z-index:60;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 50% 30%,rgba(83,91,67,.3),transparent 48%),linear-gradient(180deg,rgba(3,12,16,.96),rgba(4,13,16,.99));color:#f2e6ce;text-align:center}
+#campaignTransition .campaignTransitionCard{width:min(560px,100%);padding:clamp(26px,6vw,48px);border:1px solid rgba(210,174,116,.76);border-radius:14px;background:linear-gradient(145deg,rgba(25,41,40,.985),rgba(6,16,19,.99));box-shadow:0 28px 100px rgba(0,0,0,.78),inset 0 0 0 1px rgba(232,199,139,.12)}
+#campaignTransition .campaignTransitionSigil{width:48px;height:48px;margin:0 auto 15px;display:grid;place-items:center;border:1px solid #c49a5f;border-radius:50%;color:#e6c27f;font:26px Georgia,serif}
+#campaignTransition .campaignTransitionEyebrow{color:#c9ad7d;font:900 9px/1.4 system-ui,sans-serif;letter-spacing:3px}
+#campaignTransition h2{margin:12px 0;color:#e9c782;font:900 clamp(22px,6vw,34px)/1.1 Georgia,serif;letter-spacing:1.4px}
+#campaignTransition p{min-height:1.5em;margin:12px 0 22px;color:#e8dfce;font:700 13px/1.5 system-ui,sans-serif}
+#campaignTransition .campaignTransitionTrack{height:4px;overflow:hidden;border-radius:8px;background:rgba(255,255,255,.13)}
+#campaignTransition .campaignTransitionTrack span{display:block;width:34%;height:100%;border-radius:8px;background:linear-gradient(90deg,#9c7543,#f1d6a1);box-shadow:0 0 14px rgba(221,179,111,.55);animation:campaignTransitionSweep 1.7s ease-in-out infinite}
+@keyframes campaignTransitionSweep{0%{transform:translateX(-120%)}100%{transform:translateX(340%)}}
+body.campaign-resetting #intro{display:none!important;visibility:hidden!important}
+body.campaign-resetting #loading{display:none!important}
+body.campaign-resetting #campaignTransition{display:flex!important}
 </style>
 
 </body>
