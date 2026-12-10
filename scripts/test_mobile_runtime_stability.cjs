@@ -172,13 +172,22 @@ assert.ok(builder.includes("state:'building-before-entry'") &&
   builder.includes("spatialIndexState.state='failed-before-entry'") &&
   builder.includes("spatialResult={ready:spatialIndexState.state==='ready',deferred:false") &&
   !builder.includes("setTimeout(scheduleSpatialIndex,300)") &&
-  builder.includes("scene.onAfterRenderObservable.add") &&
-  builder.includes("renderedWarmFrames>=18") &&
-  builder.includes("stableWarmFrames>=10") &&
-  builder.includes("gap<=40") &&
-  builder.includes("warmupStartedAt>=350") &&
-  builder.includes("watchdog-3200ms"),
-  'The spatial index is prepared before entry; gameplay is revealed after a stable sequence of completed Babylon renders, with a bounded watchdog.');
+  builder.includes("await resetCampaignForNewGame()") &&
+  builder.includes("verifyStartupFramePacing") &&
+  builder.includes("startupResourceSnapshot.fpsGate=startupFpsGate;") &&
+  builder.includes("framesWithin16_67msPct:withinBudgetPct") &&
+  builder.includes("startupResourceSnapshot.shaderWarmup.complete!==true") &&
+  builder.includes("deferredMaterialVariants:0"),
+  'The spatial index, new-campaign state, all enabled shaders and 60 FPS gate must finish before the campaign selector can appear.');
+const gameplayTransitionStart=builder.indexOf('gameplay_transition_replacement = ');
+const gameplayTransitionEnd=builder.indexOf('if html.count(gameplay_transition_marker)',gameplayTransitionStart);
+const gameplayTransition=gameplayTransitionStart>=0&&gameplayTransitionEnd>gameplayTransitionStart?builder.slice(gameplayTransitionStart,gameplayTransitionEnd):'';
+assert.ok(gameplayTransition.includes("document.body.classList.add('game-running')") &&
+  gameplayTransition.includes("introOverlay.classList.remove('open')") &&
+  !gameplayTransition.includes("watchdog-3200ms") &&
+  !gameplayTransition.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__") &&
+  !gameplayTransition.includes("campaignTransition"),
+  'The new-game handoff is synchronous; shader compilation and warm-up are complete before the menu, with no post-click transition.');
 const gateStart=builder.indexOf('startup_gate_code = """');
 const gateEnd=builder.indexOf('\n"""',gateStart+'startup_gate_code = """'.length);
 const gate=gateStart>=0&&gateEnd>gateStart?builder.slice(gateStart,gateEnd):'';
