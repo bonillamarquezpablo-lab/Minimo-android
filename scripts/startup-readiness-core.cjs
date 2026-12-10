@@ -34,7 +34,6 @@ function isCompletedStartupSnapshot(snapshot) {
     fauna?.complete === true &&
     npcVisuals?.ready === true &&
     Number(npcVisuals.nearbyFallbackCount) === 0 &&
-    recorder.playerModelReady === true &&
     player.modelReady === true &&
     player.loading === false &&
     Number(player.realPlayerMeshCount) > 0 &&
