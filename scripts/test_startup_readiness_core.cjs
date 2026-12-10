@@ -15,7 +15,7 @@ const ready = {
       npcVisuals: { ready: true, nearbyFallbackCount: 0 }
     }
   },
-  recorder: { worldReady: true, playerModelReady: true, consoleErrors: [], runtimeErrors: [], unhandledRejections: [] },
+  recorder: { worldReady: true, consoleErrors: [], runtimeErrors: [], unhandledRejections: [] },
   player: { modelReady: true, loading: false, realPlayerMeshCount: 1, fallbackVisible: false }
 };
 const resources = ready.resourceGate.resources;
