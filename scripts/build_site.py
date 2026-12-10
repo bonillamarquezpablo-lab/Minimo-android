@@ -3243,9 +3243,11 @@ function updateWildlife(dt){
     let waitingItems=null;
     try{waitingItems=typeof scene.getWaitingItemsCount==='function'?scene.getWaitingItemsCount():0;}catch(_){waitingItems=null;}
     const meshCount=scene&&Array.isArray(scene.meshes)?scene.meshes.length:0;
-    const ready=!!(scene&&sceneWarmupStatus==='ready'&&firstFrameRendered&&meshCount>0);
-    if(!ready)throw new Error('La primera vista aún no está lista: '+JSON.stringify({sceneWarmupStatus,firstFrameRendered,meshCount,waitingItems}));
-    return {ready:true,initialViewReady:true,meshCount,waitingItems};
+    const criticalReadiness=window.__ELSN_STARTUP_SCENE_READINESS__||null;
+    const criticalMeshesReady=!!(criticalReadiness&&criticalReadiness.status==='ready'&&criticalReadiness.firstFrameRendered===true&&Number(criticalReadiness.checkedStartupMeshes)>0&&Number(criticalReadiness.notReadyMeshCount)===0&&Number(criticalReadiness.stableReadySamples)>=3);
+    const ready=!!(scene&&sceneWarmupStatus==='ready'&&firstFrameRendered&&meshCount>0&&criticalMeshesReady);
+    if(!ready)throw new Error('La primera vista aún no está lista: '+JSON.stringify({sceneWarmupStatus,firstFrameRendered,meshCount,waitingItems,criticalReadiness}));
+    return {ready:true,initialViewReady:true,meshCount,waitingItems,criticalReadiness};
    },
    validate:result=>!!result&&result.initialViewReady===true
   }
@@ -3290,7 +3292,7 @@ function updateWildlife(dt){
   fauna:{required:!coastalReferenceMode,state:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'loading-before-entry',requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length,loadedGulls:ambientBirds.filter(b=>b.real).length,gullsRequired:true,complete:coastalReferenceMode===true||(window.__elSinNombreBackgroundModelTasks?.fauna==='ready-before-entry'&&ambientFauna.length===wildlifeSpawnSpecs.length&&ambientBirds.filter(b=>b.real).length===5)},
   soundEffects:audioReadiness.soundEffects,
   music:audioReadiness.music,
-  scene:{status:viewResult.initialViewReady?'ready':'incomplete',initialViewReady:viewResult.initialViewReady===true,initialViewStatus:sceneWarmupStatus,waitingItemsAfter:viewResult.waitingItems??null,meshes:viewResult.meshCount??(scene&&scene.meshes?scene.meshes.length:0),checkedMeshes:0,allMeshesReady:false,firstFrameRendered:!!firstFrameRendered},
+  scene:{status:viewResult.initialViewReady&&sceneWarmupStatus==='ready'?'ready':'incomplete',initialViewReady:viewResult.initialViewReady===true,initialViewStatus:sceneWarmupStatus,waitingItemsAfter:viewResult.waitingItems??null,meshes:viewResult.meshCount??(scene&&scene.meshes?scene.meshes.length:0),checkedMeshes:Number(viewResult.criticalReadiness&&viewResult.criticalReadiness.checkedStartupMeshes)||0,notReadyCriticalMeshes:Number(viewResult.criticalReadiness&&viewResult.criticalReadiness.notReadyMeshCount)||0,stableReadySamples:Number(viewResult.criticalReadiness&&viewResult.criticalReadiness.stableReadySamples)||0,criticalMeshesReady:!!(viewResult.criticalReadiness&&viewResult.criticalReadiness.status==='ready'&&viewResult.criticalReadiness.firstFrameRendered===true&&Number(viewResult.criticalReadiness.checkedStartupMeshes)>0&&Number(viewResult.criticalReadiness.notReadyMeshCount)===0&&Number(viewResult.criticalReadiness.stableReadySamples)>=3),allMeshesReady:false,firstFrameRendered:!!firstFrameRendered},
   coast:window.__ELSN_INITIAL_COAST_WARMUP__||null,
   frameDiagnostics:window.__ELSN_FRAME_DIAGNOSTICS__&&window.__ELSN_FRAME_DIAGNOSTICS__.snapshot?window.__ELSN_FRAME_DIAGNOSTICS__.snapshot():null,
   world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,grassIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length,grassCoverageIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length,grassActiveIslandIndex:grassStreamActiveIslandIndex,grassStreamingReady:grassInstanceCount>0&&grassBatchCount>0&&grassDebugIslandStats.some(stat=>Number(stat.islandIndex)===grassStreamActiveIslandIndex&&Number(stat.placed)>0)&&typeof streamActiveIslandGrass==='function',grassDistribution:grassDebugIslandStats.map(stat=>({islandIndex:Number(stat.islandIndex),target:Number(stat.target)||0,placed:Number(stat.placed)||0,fillPct:Number(stat.fillPct)||0,occupiedCells:Number(stat.occupiedCells)||0,totalGridCells:Number(stat.totalGridCells)||0})),coastalIslandCount:coastalSeabedMeshes.filter(Boolean).length,coastalReadyForAllIslands:false,coastalLoadMode:'lazy-per-island',profile:activeGraphicsProfile,fullSceneReady:false},
@@ -3338,6 +3340,15 @@ function updateWildlife(dt){
             f"index.html debe contener los marcadores de versión centralizados; encontrados: {version_token_count}."
         )
     html = html.replace(VERSION_TOKEN, GAME_VERSION)
+    screen_flow_style = """<style id="elsn-screen-flow-style">
+@keyframes elsn-screen-enter{from{opacity:0;transform:translate3d(0,12px,0) scale(.99)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+#audioGate .audioGateCard,#modeSelect .preflightCard,#identitySetup .preflightCard,#intro.open .introCard,#loading .loadCard{animation:elsn-screen-enter 420ms cubic-bezier(.2,.72,.24,1) both;transform-origin:50% 54%}
+#audioGate .audioGateCard,#modeSelect .preflightCard,#identitySetup .preflightCard,#intro.open .introCard,#loading .loadCard{backface-visibility:hidden}
+@media(prefers-reduced-motion:reduce){#audioGate .audioGateCard,#modeSelect .preflightCard,#identitySetup .preflightCard,#intro.open .introCard,#loading .loadCard{animation:none!important;transform:none!important}}
+</style>"""
+    if html.count("</head>") != 1:
+        raise SystemExit("No se encontró exactamente el cierre del head para instalar las transiciones de pantalla.")
+    html = html.replace("</head>", screen_flow_style + "\n</head>", 1)
     if VERSION_TOKEN in html:
         raise SystemExit("Quedaron marcadores de versión sin sustituir en index.html.")
     version_match = re.search(
@@ -3515,7 +3526,10 @@ function updateWildlife(dt){
      const ready=firstFrame&&startupCriticalMeshes.length>0&&checkedMeshes>0&&notReadyCount===0;
      readySamples=ready?readySamples+1:0;
      lastDiagnostic={firstFrameRendered:firstFrame,startupMeshCount:startupCriticalMeshes.length,checkedStartupMeshes:checkedMeshes,notReadyMeshCount:notReadyCount,notReadyMeshes:notReadySamples,stableReadySamples:readySamples,readinessSampleIntervalMs:500,elapsedMs:Number((sampleAt-started).toFixed(1)),scope:'active camera plus 160 m playable radius'};
-     if(readySamples>=3)return lastDiagnostic;
+     if(readySamples>=3){
+      window.__ELSN_STARTUP_SCENE_READINESS__={...lastDiagnostic,status:'ready',validatedAt:new Date().toISOString()};
+      return lastDiagnostic;
+     }
     }
     throw new Error('La vista inicial no terminó de preparar mallas, texturas y shaders en 10 minutos: '+JSON.stringify(lastDiagnostic));
    };
@@ -4397,7 +4411,7 @@ function updateWildlife(dt){
 
     # Make the identity gate reliable for both pointer and keyboard activation.
     identity_start_guard_marker = "function beginLoadingWithIdentity(name){\n selectedPlayerName=String(name||'').trim().slice(0,20);playerIdentityChosen=true;"
-    identity_start_guard_replacement = "let identityStartupTriggered=false;\nfunction beginLoadingWithIdentity(name){\n if(identityStartupTriggered)return;\n identityStartupTriggered=true;window.__ELSN_IDENTITY_START_COUNT=(window.__ELSN_IDENTITY_START_COUNT||0)+1;window.__ELSN_IDENTITY_START_AT=Date.now();\n selectedPlayerName=String(name||'').trim().slice(0,20);playerIdentityChosen=true;"
+    identity_start_guard_replacement = "let identityStartupTriggered=false;\nfunction beginLoadingWithIdentity(name){\n if(identityStartupTriggered)return;\n identityStartupTriggered=true;window.__ELSN_IDENTITY_START_COUNT=(window.__ELSN_IDENTITY_START_COUNT||0)+1;window.__ELSN_IDENTITY_START_AT=Date.now();document.getElementById('loading')?.setAttribute('aria-busy','true');\n selectedPlayerName=String(name||'').trim().slice(0,20);playerIdentityChosen=true;"
     if html.count(identity_start_guard_marker) != 1:
         raise SystemExit("No se encontró el inicio único del selector de identidad para blindar su activación.")
     html = html.replace(identity_start_guard_marker, identity_start_guard_replacement, 1)
@@ -7924,10 +7938,26 @@ function getWorldPhaseTimingSnapshot(){
  startPreflightMenuMusic();
  document.body.classList.remove('audio-gate');
  const profileDialog=document.getElementById('modeSelect');
- if(profileDialog)profileDialog.setAttribute('aria-hidden','false');"""
+ if(profileDialog)profileDialog.setAttribute('aria-hidden','false');
+ const firstProfileChoice=document.getElementById('chooseQuality');
+ if(firstProfileChoice){try{firstProfileChoice.focus({preventScroll:true});}catch(_){try{firstProfileChoice.focus();}catch(__){}}}"""
     if runtime_source.count(offline_audio_gate_marker) != 1:
         raise SystemExit("No se encontró el único gate de audio de entrada que bloqueaba la interfaz offline.")
     runtime_source = runtime_source.replace(offline_audio_gate_marker, offline_audio_gate_replacement, 1)
+
+    # Move keyboard focus to the newly visible campaign card rather than leaving it
+    # inside the hidden loading layer. This keeps the screen handoff usable on keyboard
+    # and assistive-technology paths without changing any campaign/gameplay controls.
+    startup_campaign_focus_marker = """  if(introOverlay){introOverlay.setAttribute('aria-hidden','false');introOverlay.classList.add('open');}
+  MenuMusic.start();"""
+    startup_campaign_focus_replacement = """  if(introOverlay){introOverlay.setAttribute('aria-hidden','false');introOverlay.classList.add('open');}
+  const loadingOverlay=document.getElementById('loading');if(loadingOverlay)loadingOverlay.setAttribute('aria-busy','false');
+  const campaignFocusTarget=newGameChoiceButton||document.getElementById('newGameChoice');
+  if(campaignFocusTarget&&!campaignFocusTarget.disabled){try{campaignFocusTarget.focus({preventScroll:true});}catch(_){try{campaignFocusTarget.focus();}catch(__){}}}
+  MenuMusic.start();"""
+    if runtime_source.count(startup_campaign_focus_marker) != 1:
+        raise SystemExit("No se encontró la transición única al selector de campaña para restaurar el foco.")
+    runtime_source = runtime_source.replace(startup_campaign_focus_marker, startup_campaign_focus_replacement, 1)
 
     # The visual inspector captures four views per animal on slow software-rendered CI.
     # Pin only the selected wildlife root while those images are taken: keep its current
