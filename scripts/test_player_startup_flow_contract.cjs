@@ -26,6 +26,10 @@ assert.match(smoke, /preflightState: preflightState|manifest\.preflightState = p
   'The startup manifest must preserve the observed preflight state.');
 assert.ok(smoke.includes("page.locator('#intro.open')"),
   'The smoke must wait for the first rendered campaign selector after the resource barrier.');
+assert.ok(smoke.includes('manifest.campaignTransitionAcknowledgement = await page.waitForFunction') &&
+  smoke.includes('button.disabled && /PREPARANDO NUEVA SAGA|RESTAURANDO|PREPARANDO/.test') &&
+  smoke.includes('gameRunningAlready: document.body.classList.contains(\'game-running\')'),
+  'The real-browser acceptance must observe immediate visible acknowledgement before the async campaign reset completes.');
 assert.ok(smoke.includes('const STARTUP_PRESENTATION_TIMEOUT_MS = 60000'),
   'The startup smoke must allow the software renderer a bounded first-frame presentation window without weakening the mandatory resource barrier.');
 assert.ok(smoke.includes('manifest.campaignSelector = introReady'),
