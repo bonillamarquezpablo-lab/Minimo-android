@@ -8,7 +8,16 @@
 /.cache/
 /tmp/
 /__pycache__/
+/.pytest_cache/
+/.mypy_cache/
+/.ruff_cache/
 *.py[cod]
+
+# Temporary editor, test, and diagnostic files (never commit these)
+*.tmp
+*.tmp-check
+*.bak
+*.orig
 
 # Local operating-system and editor noise
 .DS_Store

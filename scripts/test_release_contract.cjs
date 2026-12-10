@@ -125,6 +125,8 @@ assert.ok(startupSmoke.includes('meta[name="el-sin-nombre-build"]') &&
 assert.ok(deployWorkflow.includes("^(VERSION|index\\.html|sw\\.js|assets/") &&
   deployWorkflow.includes("^(VERSION|sw\\.js|index\\.html|scripts/"),
   "Changing VERSION alone must trigger the site, game and offline release gates.");
+assert.equal(deployWorkflow.split("el-sin-nombre-bandas-sonoras\\.zip").length - 1, 2,
+  "Changing the soundtrack archive must trigger both the site build and gameplay acceptance gates.");
 assert.ok(indexHtml.includes("mesh.alwaysSelectAsActiveMesh=!!(mesh.skeleton||Number(mesh.numBoneInfluencers)>0);") &&
   indexHtml.includes("mesh.refreshBoundingInfo()"),
   "The published HTML must refresh fauna bounds and preserve animated skinned-mesh visibility protection.");
