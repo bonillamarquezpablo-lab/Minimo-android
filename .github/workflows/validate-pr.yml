@@ -89,6 +89,8 @@ jobs:
         run: node scripts/test_mobile_startup_loading.cjs
       - name: Test responsive new-campaign reset and transition
         run: node scripts/test_campaign_reset_responsiveness.cjs
+      - name: Test real-player startup and campaign transition flow
+        run: node scripts/test_player_startup_flow_contract.cjs
 
       - name: Test automatic startup smoke recorder and player.modelReady
         run: node scripts/test_startup_smoke.cjs
