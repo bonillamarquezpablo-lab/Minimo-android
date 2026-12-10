@@ -1,54 +1,48 @@
 # EL SIN NOMBRE — Capítulo I: Un hombre sin tierra
 
-Videojuego web 3D construido con Babylon.js.
+Videojuego web 3D construido con Babylon.js. Versión de referencia actual: **0.6.387**.
 
-## Enlace del juego
+## Enlaces publicados
 
-Cuando se complete la activación inicial de GitHub Pages:
+- **Juego:** https://bonillamarquezpablo-lab.github.io/Minimo-android/
+- **Inspector independiente:** https://bonillamarquezpablo-lab.github.io/Minimo-android/inspector/
 
-https://bonillamarquezpablo-lab.github.io/Minimo-android/
+El Inspector permite consultar la última ejecución, revisar evidencias y lanzar las auditorías disponibles desde GitHub Actions. No almacena credenciales de acceso en el navegador.
 
-No utilizar enlaces raw de GitHub, jsDelivr o raw.githack para ejecutar la página como destino final.
+## Desarrollo y publicación
 
-## Inspector independiente
+El flujo `.github/workflows/deploy-pages.yml` construye la versión candidata y ejecuta las comprobaciones obligatorias antes de publicar. Las publicaciones de producción se hacen desde `main`; las ramas de pull request se validan, pero no sustituyen la versión pública.
 
-El panel de auditorías vive fuera del videojuego y se publica en:
+La publicación requiere que finalicen correctamente:
+- Contratos de regresión de núcleo, mundo, fauna y release.
+- Construcción y validación del paquete completo.
+- Aceptación de partida real y reinicio sin conexión cuando cambia el runtime.
+- Aceptación visual de fauna y GPU cuando cambian esos recursos.
 
-https://bonillamarquezpablo-lab.github.io/Minimo-android/inspector/
+No se debe publicar manualmente una carpeta `dist/` antigua ni usar enlaces raw de GitHub, jsDelivr o raw.githack como destino final.
 
-Permite consultar la última ejecución y el avance de cada fase. Para iniciar una auditoría, abre el flujo de GitHub Actions desde el panel y confirma allí el nivel elegido; no se guardan claves de acceso en el navegador.
+## Recursos y build
 
-## Activación inicial (una sola vez)
+El proceso `scripts/build_site.py` descarga y verifica los recursos externos durante la compilación, incluidos Babylon.js 9.35.0 y el importador glTF. También empaqueta los modelos, materiales, texturas, entorno e interfaces requeridos por el juego y el Inspector.
 
-La compilación del paquete ya está automatizada. GitHub Pages aún debe habilitarse una vez desde la configuración del repositorio:
+El repositorio conserva los archivos fuente necesarios para generar la distribución. Los recursos generados se sirven desde el propio sitio HTTPS; el jugador no tiene que descargarlos por separado.
 
-1. Abrir https://github.com/bonillamarquezpablo-lab/Minimo-android/settings/pages
-2. En **Build and deployment → Source**, elegir **GitHub Actions**.
-3. Guardar si GitHub muestra el botón.
+El manifiesto de recursos de la build se genera en `dist/assets/asset-manifest.json` e incluye origen, tamaño y SHA-256.
 
-Después, el flujo `.github/workflows/deploy-pages.yml` construye y publica el juego automáticamente en cada cambio de `main`.
+## Caché y modo sin conexión
 
-La primera activación requiere que alguien con permisos administrativos del repositorio cambie esta opción. La integración conectada no tiene permiso de API para crear el sitio Pages por sí misma.
+`sw.js` almacena el shell y los recursos de la aplicación en Cache Storage. La primera apertura necesita conexión; las siguientes pueden reutilizar la caché si el navegador la conserva. La aceptación de release verifica el arranque HTTPS y la recarga sin conexión.
 
-## Recursos incluidos
+## Limpieza del espacio de trabajo
 
-El proceso `scripts/build_site.py` descarga y verifica en cada compilación:
+Las salidas regenerables no forman parte del código fuente y están excluidas mediante `.gitignore`: `dist/`, `artifacts/`, informes de pruebas, cachés, `node_modules/`, bytecode y archivos temporales. No se deben versionar capturas, logs, informes de ejecución ni restos `*.tmp` / `*.tmp-check`.
 
-- Babylon.js 9.35.0 y el importador glTF.
-- Modelos GLB del protagonista, guerreros, aldeanos y gaviota.
-- Entorno gráfico y sonidos CC0.
-- Manifiesto de recursos con origen, tamaño y SHA-256.
-
-Los recursos se sirven desde el propio sitio HTTPS. Los jugadores no necesitan descargar modelos ni sonidos por separado.
-
-## Caché
-
-`sw.js` guarda la aplicación y los recursos en Cache Storage. La primera apertura necesita conexión; las siguientes pueden reutilizar la caché si el navegador la conserva.
+No eliminar modelos GLB, texturas, bandas sonoras, manifiestos PWA, scripts de build, pruebas de aceptación o módulos del Inspector por su tamaño: son dependencias del juego o de su cadena de publicación.
 
 ## Navegadores
 
-Safari y Chrome son los recomendados. Instagram puede abrir el enlace dentro de su navegador integrado, pero la compatibilidad WebGL depende de sus restricciones; si bloquea WebGL, usar "Abrir en Safari" o "Abrir en Chrome".
+Safari y Chrome son los recomendados. Instagram puede abrir el enlace dentro de su navegador integrado, pero la compatibilidad WebGL depende de sus restricciones; si bloquea WebGL, usar «Abrir en Safari» o «Abrir en Chrome».
 
 ## Licencias
 
-Consulta [ASSET-LICENSES.md](ASSET-LICENSES.md). El manifiesto de cada compilación se genera en `dist/assets/asset-manifest.json`.
+Consulta [ASSET-LICENSES.md](ASSET-LICENSES.md) para el inventario de recursos y sus licencias.
