@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 
 const html = fs.readFileSync('index.html', 'utf8');
 const smoke = fs.readFileSync('scripts/player-startup-smoke.mjs', 'utf8');
+const builder = fs.readFileSync('scripts/build_site.py', 'utf8');
 const resetStart = html.indexOf('async function resetCampaignForNewGame(){');
 const resetEnd = html.indexOf('} function beginSaga()', resetStart);
 const sagaStart = html.indexOf('async function beginNewSaga(){', resetEnd);
@@ -52,6 +53,10 @@ assert.ok(saga.includes('if(newSagaStarting||gameStarted)return;') &&
 assert.ok(!saga.includes('newGameChoiceButton.textContent=') &&
   saga.includes("document.body.classList.remove('campaign-resetting')"),
   'The campaign card content must remain intact and the transition must close on error/success.');
+assert.ok(builder.includes("document.body.classList.remove('intro-open','campaign-resetting')") &&
+  builder.includes("const campaignTransition=document.getElementById('campaignTransition')") &&
+  builder.includes("campaignTransition.setAttribute('aria-hidden','true')"),
+  'The campaign loading screen must remain visible through the gameplay warm-up and close on the real gameplay handoff.');
 assert.ok(!saga.includes('await new Promise(resolve=>requestAnimationFrame('),
   'The initial paint wait must be bounded and must not hang on a throttled animation frame.');
 assert.ok(smoke.includes('manifest.campaignTransitionAcknowledgement = await page.waitForFunction') &&
