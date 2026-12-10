@@ -126,4 +126,23 @@ assert.ok(workflow.includes('Test Android-class mobile startup and first 20 seco
 assert.ok(releaseWorkflow.includes("PLAYER_TEST_MOBILE: '1'")&&releaseWorkflow.includes("PLAYER_TEST_DEVICE_SCALE_FACTOR: '1'")&&
   smoke.includes('mobileCssViewport: MOBILE_PROFILE'),
   'The release smoke must preserve the Android CSS/touch viewport while capping only the CI SwiftShader backing surface at 1x; shipped graphics quality and adaptive resolution remain unchanged.');
+
+const campaignUiStyle = index.includes('<style id="elsn-campaign-ui-polish">')
+  ? index.slice(index.indexOf('<style id="elsn-campaign-ui-polish">'))
+  : '';
+assert.ok(campaignUiStyle.includes('env(safe-area-inset-top') &&
+  campaignUiStyle.includes('env(safe-area-inset-bottom') &&
+  campaignUiStyle.includes('max-height:min(92dvh,920px)'),
+  'The campaign selector must fit notched phones and short viewports without clipping its controls.');
+assert.ok(campaignUiStyle.includes('.campaignCard:focus-visible') &&
+  campaignUiStyle.includes('outline:3px solid #f1d49a') &&
+  campaignUiStyle.includes('touch-action:manipulation'),
+  'Campaign actions must remain keyboard-visible and touch-responsive.');
+assert.ok(campaignUiStyle.includes('@media(orientation:landscape) and (max-height:520px)') &&
+  campaignUiStyle.includes('@media(prefers-reduced-motion:reduce)'),
+  'The campaign selector must provide a compact landscape layout and respect reduced-motion preferences.');
+assert.ok(campaignUiStyle.includes('.campaignNew{') &&
+  campaignUiStyle.includes('.campaignLoad{'),
+  'New campaign and saved campaign choices must have distinct, legible visual states.');
+
 console.log('MOBILE STARTUP LOADING CONTRACT OK');
