@@ -802,7 +802,7 @@ def main() -> None:
         "window.__ELSN_STARTUP_SCENE_READINESS__",
         "criticalMeshesReady",
         "notReadyCriticalMeshes",
-        "stableReadySamples>=3",
+        "Number(criticalReadiness.stableReadySamples)>=3",
         "scene.onNewMeshAddedObservable.add",
         "scene.onMeshRemovedObservable.add",
         "async function buildSpatialSelectionOctree()",
