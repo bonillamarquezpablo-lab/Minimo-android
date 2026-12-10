@@ -146,6 +146,8 @@ jobs:
           node scripts/test_mobile_runtime_stability.cjs
           echo "Test mobile startup telemetry and retry affordance"
           node scripts/test_mobile_startup_loading.cjs
+          echo "Test responsive campaign screens and mobile safe areas"
+          node scripts/test_campaign_screen_responsiveness.cjs
           echo "Test explicit screen flow and accessible menu handoffs"
           node scripts/test_player_startup_flow_contract.cjs
           echo "Test cancellable world startup timeouts"
