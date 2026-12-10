@@ -68,11 +68,14 @@ const renderLoopStart=html.indexOf('engine.runRenderLoop(()=>{');
 const renderLoopEnd=html.indexOf('function resizeGameViewport',renderLoopStart);
 assert.ok(renderLoopStart>=0&&renderLoopEnd>renderLoopStart,'El bucle de renderizado principal debe ser identificable.');
 const renderLoop=html.slice(renderLoopStart,renderLoopEnd);
-const bootRenderGate=renderLoop.indexOf('if(!firstFrameRendered||startupAssetsReady||gameStarted){');
+const bootRenderGate=renderLoop.indexOf('if(!firstFrameRendered||startupAssetsReady||gameStarted||startupProbeActive){');
 const sceneRender=renderLoop.indexOf('scene.render();');
 const qualityAdaptation=renderLoop.indexOf('adaptRenderQuality(dt);');
-assert.ok(bootRenderGate>=0&&sceneRender>bootRenderGate&&qualityAdaptation>bootRenderGate,
-  'El motor debe permitir un único fotograma de inicialización y después suspender el render completo hasta liberar el arranque, sin reducir calidad.');
+assert.ok(bootRenderGate>=0&&sceneRender>bootRenderGate&&qualityAdaptation>bootRenderGate&&
+  renderLoop.includes('startupProbeActive=window.__ELSN_STARTUP_PERFORMANCE_PROBE_ACTIVE__===true;')&&
+  renderLoop.includes('if(gameStarted||startupProbeActive){')&&
+  renderLoop.includes('if(!startupProbeActive)adaptRenderQuality(dt);'),
+  'El render completo y la actualización del mundo deben activarse durante la prueba previa al menú, sin bajar la resolución para falsear 60 FPS.');
 assert.ok(!renderLoop.slice(0,bootRenderGate).includes('scene.render();'),
   'No se debe dibujar la escena cubierta por la pantalla de carga.');
 
@@ -152,16 +155,13 @@ assert.ok(handoff.includes("startupProgressPanel=document.getElementById('elsnSt
   builder.includes("task.npc='ready-before-entry';task.fauna='ready-before-entry'"),
   'The gameplay handoff must only release the HUD after the initial NPC and wildlife pre-entry queues have completed.');
 const gameplayTransition = builder.slice(builder.indexOf('gameplay_transition_replacement = '), builder.indexOf('if html.count(gameplay_transition_marker)', builder.indexOf('gameplay_transition_replacement = ')));
-assert.ok(gameplayTransition.includes("document.body.classList.add('game-running','intro-open')") &&
-  gameplayTransition.includes("engine.resize();scene.activeCamera=camera;updateCamera(1/60);") &&
-  gameplayTransition.includes("scene.onAfterRenderObservable.add") &&
-  gameplayTransition.includes("renderedWarmFrames>=18") &&
-  gameplayTransition.includes("stableWarmFrames>=10") &&
-  gameplayTransition.includes("watchdog-3200ms") &&
+assert.ok(gameplayTransition.includes("document.body.classList.remove('booting','boot-failed','intro-open')") &&
+  gameplayTransition.includes("document.body.classList.add('game-running')") &&
   gameplayTransition.includes("introOverlay.classList.remove('open')") &&
-  gameplayTransition.includes("document.body.classList.remove('intro-open','campaign-resetting')") &&
-  gameplayTransition.includes("campaignTransition.setAttribute('aria-hidden','true')"),
-  'The intro and campaign preparation overlays must cover the scene until stable Babylon render frames have completed, with a bounded watchdog.');
+  !gameplayTransition.includes("watchdog-3200ms") &&
+  !gameplayTransition.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__") &&
+  !gameplayTransition.includes("campaignTransition"),
+  'The new-game handoff must enter immediately; warm-up and shader compilation must already be complete before the selector.');
 assert.ok(builder.includes("body.game-running #elsnStartupProgressPanel{display:none!important;visibility:hidden!important;opacity:0!important}"),
   'The startup HUD must remain hidden throughout gameplay.');
 const gateStart=builder.indexOf('startup_gate_code = """');
@@ -173,8 +173,11 @@ assert.ok(gateBlock.includes("id:'initial-coast'")&&gateBlock.includes("id:'init
   gateBlock.includes("audioRequiredForEntry:false")&&
   !blockingGate.includes("await loadWildlifeModels()")&&!blockingGate.includes("await loadRiggedCoastalGulls()")&&
   blockingGate.includes("await buildSpatialSelectionOctree()")&&!blockingGate.includes("await startupAudioPreload")&&
-  !blockingGate.includes("await startupMusicPreload"),
-  'La barrera de arranque prepara el índice espacial bajo la pantalla de carga; la fauna permanece ya precargada y el audio sigue siendo asíncrono.');
+  !blockingGate.includes("await startupMusicPreload")&&
+  blockingGate.includes("await resetCampaignForNewGame()")&&
+  blockingGate.includes("verifyStartupFramePacing")&&
+  gateBlock.includes("startupResourceSnapshot.shaderWarmup.complete!==true"),
+  'La barrera de arranque prepara campaña, shaders, fauna/NPC y comprueba 60 FPS antes de mostrar el selector.');
 
  
 // 0.6.369: heavy world construction must yield instead of monopolizing the main thread.
@@ -204,7 +207,7 @@ assert.ok(html.includes("function loadWildlifeModels()")&&html.includes("functio
 assert.match(html,/No se pudo identificar un roster obligatorio de guardianes y aldeanos/);
 assert.doesNotMatch(html,/cached=await readVikingFromBrowser\(\)/,'El GLB oficial del protagonista no debe duplicarse en IndexedDB.');
 assert.match(html,/async function saveCivilianHumanCache\(blob\)[\s\S]*?caches\.open\(VIKING_WEB_CACHE\)/,'El GLB civil debe usar Cache API y no duplicarse en IndexedDB.');
-assert.match(html,/RECURSO OBLIGATORIO: escena y shaders · agotado el plazo de 90 segundos/);
+assert.match(html,/RECURSO OBLIGATORIO: escena y shaders · agotado el plazo de 10 minutos/);
 assert.match(html,/timer=setTimeout\(\(\)=>controller\.abort\(\),45000\)/);
 
 // NPC remain mandatory before entry; only ambient fauna may load after the playable screen is released.

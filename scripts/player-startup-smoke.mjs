@@ -213,6 +213,9 @@ async function readStartupSnapshot(page) {
       sceneWarmup:window.__elSinNombreStartupSceneWarmup||null,
       backgroundModels:window.__elSinNombreBackgroundModelTasks||null,
       optionalNpcModels:window.__ELSN_OPTIONAL_NPC_MODELS__||null,
+      newCampaignPrepared:window.__ELSN_NEW_CAMPAIGN_READY__===true,
+      startupFpsGate:window.__ELSN_STARTUP_FPS_GATE__||null,
+      shaderWarmup:window.__ELSN_STARTUP_SHADER_READINESS__||null,
       serviceWorker:{
         controlled:!!navigator.serviceWorker?.controller,
         state:navigator.serviceWorker?.controller?.state||null
@@ -939,38 +942,53 @@ async function main() {
       throw new Error('El botón de nueva partida superó las comprobaciones de visibilidad y hit-test, ' +
         'pero no inició la campaña: ' + JSON.stringify(introReady) + ' · ' + String(error?.message || error));
     }
-    // The new-campaign action must acknowledge the tap before its sliced reset finishes.
-    manifest.campaignTransitionAcknowledgement = await page.waitForFunction(() => {
+    // The new-game tap must only switch into the state already prepared before the menu.
+    await page.evaluate(() => {
       const button = document.getElementById('newGameChoice');
-      const transition = document.getElementById('campaignTransition');
-      const status = document.getElementById('campaignTransitionStatus');
-      return !!button && button.disabled &&
-        document.body.classList.contains('campaign-resetting') &&
-        !!transition && transition.getAttribute('aria-hidden') === 'false' &&
-        getComputedStyle(transition).display !== 'none' &&
-        !!status && /PREPARANDO|RESTAURANDO|REINICIANDO/.test(String(status.textContent || ''));
-    }, undefined, { timeout: 3000, polling: 50 }).then(() => page.evaluate(() => ({
-      buttonDisabled: !!document.getElementById('newGameChoice')?.disabled,
-      buttonLabel: String(document.getElementById('newGameChoice')?.textContent || '').trim(),
-      transitionVisible: !!document.getElementById('campaignTransition') &&
-        document.getElementById('campaignTransition').getAttribute('aria-hidden') === 'false' &&
-        getComputedStyle(document.getElementById('campaignTransition')).display !== 'none',
-      transitionStatus: String(document.getElementById('campaignTransitionStatus')?.textContent || '').trim(),
-      introHidden: getComputedStyle(document.getElementById('intro')).display === 'none',
-      gameRunningAlready: document.body.classList.contains('game-running')
-    })));
-    assert.match(manifest.campaignTransitionAcknowledgement.buttonLabel, /NUEVA PARTIDA/,
-      'La tarjeta de nueva partida debe conservar su contenido mientras se prepara la saga.');
-    assert.equal(manifest.campaignTransitionAcknowledgement.transitionVisible, true,
-      'La pantalla independiente de preparación debe ser visible tras pulsar nueva partida.');
-    assert.equal(manifest.campaignTransitionAcknowledgement.introHidden, true,
-      'El selector no debe quedar visible detrás de la pantalla de preparación.');
+      if (!button) throw new Error('No existe el botón NUEVA PARTIDA.');
+      window.__ELSN_TEST_NEW_GAME_TAP_STARTED_AT__ = null;
+      window.__ELSN_TEST_NEW_GAME_TAP_FINISHED_AT__ = null;
+      button.addEventListener('click', () => { window.__ELSN_TEST_NEW_GAME_TAP_STARTED_AT__ = performance.now(); }, { capture: true, once: true });
+      button.addEventListener('click', () => { window.__ELSN_TEST_NEW_GAME_TAP_FINISHED_AT__ = performance.now(); }, { once: true });
+    });
+    const point = introReady.pointerPoint;
+    await page.mouse.move(point.x, point.y);
+    await page.mouse.down();
+    await page.mouse.up();
+    manifest.campaignStartAcknowledgement = await page.waitForFunction(() =>
+      document.body.classList.contains('game-running') &&
+      document.querySelector('#intro')?.getAttribute('aria-hidden') === 'true',
+    undefined, { timeout: 5000, polling: 10 }).then(() => page.evaluate(() => {
+      const started = window.__ELSN_TEST_NEW_GAME_TAP_STARTED_AT__;
+      const finished = window.__ELSN_TEST_NEW_GAME_TAP_FINISHED_AT__;
+      const shader = window.__ELSN_STARTUP_SHADER_READINESS__ || null;
+      const fpsGate = window.__ELSN_STARTUP_FPS_GATE__ || null;
+      return {
+        gameRunning: document.body.classList.contains('game-running'),
+        introHidden: document.querySelector('#intro')?.getAttribute('aria-hidden') === 'true',
+        clickResponseMs: Number.isFinite(started) && Number.isFinite(finished) ? Number((finished-started).toFixed(2)) : null,
+        buttonLabel: String(document.getElementById('newGameChoice')?.textContent || '').trim(),
+        campaignLoadingOverlayPresent: !!document.getElementById('campaignTransition'),
+        newCampaignPrepared: window.__ELSN_NEW_CAMPAIGN_READY__ === true,
+        shaderWarmup: shader,
+        startupFpsGate: fpsGate,
+        faunaState: window.__elSinNombreBackgroundModelTasks?.fauna || null,
+        npcState: window.__elSinNombreBackgroundModelTasks?.npc || null
+      };
+    }));
+    assert.equal(manifest.campaignStartAcknowledgement.gameRunning, true, 'El clic debe entrar en el mundo sin una segunda pantalla de carga.');
+    assert.equal(manifest.campaignStartAcknowledgement.introHidden, true, 'El menú debe desaparecer al entrar en la campaña.');
+    assert.equal(manifest.campaignStartAcknowledgement.campaignLoadingOverlayPresent, false, 'No debe existir una pantalla de carga tras pulsar Nueva partida.');
+    assert.equal(manifest.campaignStartAcknowledgement.newCampaignPrepared, true, 'La nueva partida debe estar preparada antes del menú.');
+    assert.ok(manifest.campaignStartAcknowledgement.clickResponseMs !== null && manifest.campaignStartAcknowledgement.clickResponseMs < 100, 'El cambio de estado debe reaccionar en menos de 100 ms: ' + JSON.stringify(manifest.campaignStartAcknowledgement));
+    assert.equal(manifest.campaignStartAcknowledgement.shaderWarmup?.complete, true, 'No deben quedar shaders por compilar al pulsar Nueva partida.');
+    assert.equal(manifest.campaignStartAcknowledgement.shaderWarmup?.deferredMaterialVariants, 0, 'No deben quedar variantes de shader diferidas.');
+    assert.equal(manifest.campaignStartAcknowledgement.faunaState, 'ready-before-entry', 'La fauna debe estar lista antes del clic.');
+    assert.equal(manifest.campaignStartAcknowledgement.npcState, 'ready-before-entry', 'Los NPC deben estar listos antes del clic.');
+    assert.equal(manifest.campaignStartAcknowledgement.startupFpsGate?.status, 'bypassed-test-renderer', 'CI/SwiftShader debe declarar que no certifica los 60 FPS del dispositivo físico.');
     await page.waitForFunction(() => document.body.classList.contains('game-running') &&
-      document.querySelector('#intro')?.getAttribute('aria-hidden') === 'true' &&
-      !document.body.classList.contains('campaign-resetting') &&
-      document.getElementById('campaignTransition')?.getAttribute('aria-hidden') === 'true',
-      undefined, { timeout: 30000, polling: 100 });
-
+      document.querySelector('#intro')?.getAttribute('aria-hidden') === 'true',
+      undefined, { timeout: 5000, polling: 50 });
     // The full initial fauna roster must already exist when the player starts the campaign.
     manifest.preEntryFauna = await page.evaluate(()=>{
       const state=window.__elSinNombreBackgroundModelTasks?.fauna||null;
