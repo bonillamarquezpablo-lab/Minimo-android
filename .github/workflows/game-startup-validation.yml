@@ -43,6 +43,7 @@ jobs:
           node scripts/test_graphics_quality_contract.cjs
           node scripts/test_release_contract.cjs
           node scripts/test_startup_guard.cjs
+          node scripts/test_world_startup_coordinator.cjs
           node scripts/test_glb_loading.cjs
           node scripts/test_wildlife_runtime_contract.cjs
           node scripts/test_mobile_startup_loading.cjs
