@@ -35,15 +35,30 @@ assert.ok(!/\b(?:companions|campGuards|villages|enemies|trees|rocks|enemyShips)\
   'Large campaign collections must not be reset through synchronous forEach callbacks.');
 assert.ok(saga.includes('await resetCampaignForNewGame();'),
   'The new-game transition must await completion of the staged campaign reset.');
+assert.ok(reset.includes("document.getElementById('campaignTransitionStatus')") &&
+  !reset.includes('button.textContent=label'),
+  'Reset progress must update the dedicated loading screen, never replace the campaign button contents.');
+assert.ok(html.includes('id="campaignTransition"') &&
+  html.includes('id="campaignTransitionStatus"') &&
+  html.includes('body.campaign-resetting #intro{display:none!important;visibility:hidden!important}') &&
+  html.includes('body.campaign-resetting #campaignTransition{display:flex!important}'),
+  'The campaign menu must be replaced by a visible full-screen preparation overlay during reset.');
 assert.ok(saga.includes('if(newSagaStarting||gameStarted)return;') &&
   saga.includes('button.disabled=true') &&
-  saga.includes('PREPARANDO NUEVA SAGA…'),
-  'The start button must prevent duplicate requests and acknowledge the tap.');
+  saga.includes("document.body.classList.add('campaign-resetting')") &&
+  saga.includes("transition.setAttribute('aria-hidden','false')") &&
+  saga.includes('await resetCampaignForNewGame();'),
+  'The start action must prevent duplicates, show the transition screen and await the staged reset.');
+assert.ok(!saga.includes('newGameChoiceButton.textContent=') &&
+  saga.includes("document.body.classList.remove('campaign-resetting')"),
+  'The campaign card content must remain intact and the transition must close on error/success.');
 assert.ok(!saga.includes('await new Promise(resolve=>requestAnimationFrame('),
   'The initial paint wait must be bounded and must not hang on a throttled animation frame.');
 assert.ok(smoke.includes('manifest.campaignTransitionAcknowledgement = await page.waitForFunction') &&
-  smoke.includes('button.disabled && /PREPARANDO NUEVA SAGA|RESTAURANDO|PREPARANDO/.test') &&
-  smoke.includes("gameRunningAlready: document.body.classList.contains('game-running')"),
-  'The real-browser acceptance must observe visible acknowledgement before the async campaign reset completes.');
+  smoke.includes("document.body.classList.contains('campaign-resetting')") &&
+  smoke.includes("document.getElementById('campaignTransitionStatus')") &&
+  smoke.includes('transitionVisible:') &&
+  smoke.includes('buttonLabel'),
+  'The real-browser acceptance must verify the separate loading screen and preserve the original new-game button.');
 
 console.log('CAMPAIGN RESET RESPONSIVENESS: PASS (time-sliced reset, bounded frame yields, no synchronous world-wide reset callbacks).');
