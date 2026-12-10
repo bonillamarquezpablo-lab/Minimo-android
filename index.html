@@ -9236,8 +9236,10 @@ function createRealWeapon(type='axe'){
  // The audit samples the rendered heightfield, verifies the complete footprint stays on dry land,
  // and hides unsafe roots (and their colliders) instead of allowing a floating building to render.
  const habitableStructureRegistry=[];
- let lastHabitableStructureAudit=null,habitableAuditAccumulator=1.5;
+ const HABITABLE_ROOT_PATTERN=/^(?:WeatheredNorseHut|PersistentPlayerNorseShelter|PersistentNorseShelter|IslandOutpost_\d+|IslandScoutCamp_\d+|IslandGarrisonOutpost_\d+|NorseGreatMeadHall_\d+|NorseBlacksmithForge_\d+|NorseWatchTower_\d+|PoorNorseCastawayCamp)$/;
+ let lastHabitableStructureAudit=null,habitableAuditAccumulator=1.5,habitableStructureDiscoveryDirty=true,habitableStructureDiscoveryAccumulator=12;
  function registerHabitableStructure(root,kind,options={}){
+  habitableStructureDiscoveryDirty=true;
   const entry={
    root,kind:String(kind||'unknown'),
    islandIndex:Number.isInteger(options.islandIndex)?options.islandIndex:-1,
@@ -9260,6 +9262,10 @@ function createRealWeapon(type='axe'){
   if(root){root.__habitableStructureAudit=entry;habitableStructureRegistry.push(entry);}
   return entry;
  }
+ // New named building roots invalidate only the discovery cache; ordinary scene nodes do not.
+ const markHabitableDiscoveryDirty=node=>{if(HABITABLE_ROOT_PATTERN.test(String(node&&node.name||'')))habitableStructureDiscoveryDirty=true;};
+ scene.onNewTransformNodeAddedObservable?.add?.(markHabitableDiscoveryDirty);
+ scene.onNewMeshAddedObservable?.add?.(markHabitableDiscoveryDirty);
  function findSafeHabitableAnchor(entry,origin){
   const island=land[entry.islandIndex];if(!island||!origin)return null;
   const safeCenterRadius=island.r*entry.safeRadiusFactor-entry.footprintRadius-entry.edgeBuffer;
@@ -9383,12 +9389,13 @@ function createRealWeapon(type='axe'){
   const ex=collider.type==='circle'?collider.r:collider.hx,ez=collider.type==='circle'?collider.r:collider.hz;
   addCollisionGridEntry('world',collider,x-ex,z-ez,x+ex,z+ez);
  }
- function auditHabitableStructures(applyRepairs=true){
+ function auditHabitableStructures(applyRepairs=true,discoverUntrackedRoots=true){
   const records=[],camera=scene.activeCamera&&scene.activeCamera.position?scene.activeCamera.position:null,autoRegisteredRoots=[];
   let repaired=0,hiddenUnsafe=0,hiddenByDistance=0,unsafeVisibleBeforeRepair=0,visibleInvalidAfterRepair=0;
   // Discover known roofed roots that were created without passing through the main registry.
   // This scan is root-only: walls, roof planks and child meshes are never separate buildings.
-  const roofedRootPattern=/^(?:WeatheredNorseHut|PersistentPlayerNorseShelter|PersistentNorseShelter|IslandOutpost_\d+|IslandScoutCamp_\d+|IslandGarrisonOutpost_\d+|NorseGreatMeadHall_\d+|NorseBlacksmithForge_\d+|NorseWatchTower_\d+|PoorNorseCastawayCamp)$/;
+  const roofedRootPattern=HABITABLE_ROOT_PATTERN;
+  if(discoverUntrackedRoots){
   const trackedBeforeDiscovery=new Set(habitableStructureRegistry.map(entry=>entry.root));
   for(const node of scene.transformNodes){
    const rootName=node.name||'';if(!roofedRootPattern.test(rootName)||trackedBeforeDiscovery.has(node))continue;
@@ -9418,6 +9425,8 @@ function createRealWeapon(type='axe'){
    // These exact root names are known habitable buildings. Re-admit an auto-discovered
    // root after relocation even when an earlier audit had disabled it while offshore.
    entry.enabledAtRegistration=true;entry.lastAction='auto-discovered-root';autoRegisteredRoots.push({name:rootName,kind,islandIndex});
+  }
+  habitableStructureDiscoveryDirty=false;
   }
   for(const entry of habitableStructureRegistry){
    let result=evaluateHabitableStructure(entry),root=entry.root;
@@ -9472,8 +9481,8 @@ function createRealWeapon(type='axe'){
    if(!result.safe&&finalEnabled)visibleInvalidAfterRepair++;
    const distanceToCameraMeters=camera?Math.hypot(result.x-camera.x,result.z-camera.z):0,visibilityLimitMeters=onShip?entry.boatVisibleDistance:entry.maxVisibleDistance;records.push(Object.assign({},result,{enabled:finalEnabled,distanceToCameraMeters:Number(distanceToCameraMeters.toFixed(2)),visibilityLimitMeters,lastAction:entry.lastAction}));
   }
-  const registeredRoots=new Set(habitableStructureRegistry.map(entry=>entry.root));
-  const untrackedRoots=scene.transformNodes.filter(node=>roofedRootPattern.test(node.name||'')&&!registeredRoots.has(node)).map(node=>node.name);
+  const registeredRoots=discoverUntrackedRoots?new Set(habitableStructureRegistry.map(entry=>entry.root)):null;
+  const untrackedRoots=discoverUntrackedRoots?scene.transformNodes.filter(node=>roofedRootPattern.test(node.name||'')&&!registeredRoots.has(node)).map(node=>node.name):(lastHabitableStructureAudit?.untrackedRoots||[]);
   const snapshot={schema:2,total:records.length,groundedCount:records.filter(x=>x.safe).length,unsafeCount:records.filter(x=>!x.safe).length,unsafeVisibleBeforeRepair,visibleInvalidAfterRepair,visibleInvalidCount:visibleInvalidAfterRepair,hiddenUnsafe,hiddenByDistance,repaired,autoRegisteredRootCount:autoRegisteredRoots.length,autoRegisteredRoots,untrackedRootCount:untrackedRoots.length,untrackedRoots,structures:records};
   lastHabitableStructureAudit=snapshot;return snapshot;
  }
@@ -12963,7 +12972,14 @@ function update(dt){
   updateActiveIslandGrass(dt);
   updateManagedWorldShadowCasters();
   elapsed+=dt;const visualFocus=scene.activeCamera&&scene.activeCamera.position?scene.activeCamera.position:(onShip?ship.position:player.root.position);worldVisualFocusX=visualFocus.x;worldVisualFocusZ=visualFocus.z;
-  habitableAuditAccumulator+=dt;const habitableAuditInterval=onShip ? .5 : 1.5;if(habitableAuditAccumulator>=habitableAuditInterval){habitableAuditAccumulator=0;auditHabitableStructures(true);}
+  habitableAuditAccumulator+=dt;habitableStructureDiscoveryAccumulator+=dt;
+  const habitableAuditInterval=onShip ? .5 : 1.5;
+  if(habitableAuditAccumulator>=habitableAuditInterval){
+   habitableAuditAccumulator=0;
+   const discoverUntrackedRoots=habitableStructureDiscoveryDirty||habitableStructureDiscoveryAccumulator>=12;
+   if(discoverUntrackedRoots)habitableStructureDiscoveryAccumulator=0;
+   auditHabitableStructures(true,discoverUntrackedRoots);
+  }
   const cloudWindRate=.00042+.00014*Math.sin(elapsed*.0031);skyTexture.uOffset=(elapsed*cloudWindRate)%1;
   // El cielo se desplaza con viento variable; la capa vertical acompaña el flujo atmosférico.
   skyTexture.vOffset=Math.sin(elapsed*.00009)*.012;
