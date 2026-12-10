@@ -206,6 +206,24 @@ assert.ok(builder.includes('distanceSquared=dx*dx+dz*dz;') &&
 for(const marker of ['frameMaintenanceTimingStats=Object.create(null)','getFrameMaintenanceTimingSnapshot()', "recordFrameMaintenanceTiming('gullFlight'", "recordFrameMaintenanceTiming('enemyVisualRecovery'", "recordFrameMaintenanceTiming('npcOverlayMaintenance'", 'preWorldMaintenanceTimings:getFrameMaintenanceTimingSnapshot()']) assert.ok(builder.includes(marker),'Missing pre-world frame timing marker: '+marker);
 assert.ok(recorder.includes('preWorldMaintenanceMs') && recorder.includes('cpuPreWorldP95Ms'),'Session recorder must include pre-world CPU in its bottleneck diagnosis.');
 
+const gullFlightStart=builder.indexOf(' function updateAmbientGullFlight(');
+const gullWingStart=builder.indexOf(' function updateGullWingFlapPose(now){',gullFlightStart);
+const gullWingEnd=builder.indexOf(' function updateGullWingFlapPoseSafe',gullWingStart);
+const gullFlightCode=builder.slice(gullFlightStart,gullWingStart);
+const gullWingCode=builder.slice(gullWingStart,gullWingEnd);
+assert.ok(gullFlightCode.includes('for(let birdIndex=0;birdIndex<birds.length;birdIndex++)') &&
+  gullFlightCode.includes('__elsnGullNextHierarchyRepairAt') &&
+  gullFlightCode.includes('hierarchyRepairOffset') &&
+  gullFlightCode.includes('__elsnGullVisualSampleBucket') &&
+  gullFlightCode.includes('visualSampleBucket'),
+  'Gull hierarchy repairs and visual-bounds samples must be staggered across frames, while every bird keeps the same flight and repair checks.');
+assert.ok(builder.includes('const gullWingNativeTargetCache=new WeakMap()') &&
+  builder.includes('function getGullWingNativeTargets(flight)') &&
+  gullWingCode.includes('getGullWingNativeTargets(flight)') &&
+  gullWingCode.includes('nativeTargets.has(node)') &&
+  !gullWingCode.includes('targets.some('),
+  'Gull wing animation must cache the native animation-target membership instead of scanning every animation track for each wing on every frame.');
+
 const grassWindClassStart=builder.indexOf('class NordicGrassWindPlugin');
 const grassWindClassEnd=builder.indexOf('const grassWindPlugin=new NordicGrassWindPlugin(gm);',grassWindClassStart);
 const grassWindBindingBlock=builder.slice(grassWindClassStart,grassWindClassEnd);
