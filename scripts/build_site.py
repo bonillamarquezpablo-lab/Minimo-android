@@ -1883,6 +1883,96 @@ function setLoadingProgress(value,label){
     if html.count(gameplay_transition_marker) != 1:
         raise SystemExit("No se encontró la transición única de la pantalla de introducción a la campaña.")
     html = html.replace(gameplay_transition_marker, gameplay_transition_replacement, 1)
+    # Acknowledge a new-campaign tap before the legacy world reset starts.
+    # Convert the largest reset loops into bounded batches so the loading overlay can repaint.
+    reset_start_marker = " function resetCampaignForNewGame(){"
+    reset_end_marker = " } function beginSaga(){"
+    reset_start = html.find(reset_start_marker)
+    reset_end = html.find(reset_end_marker, reset_start)
+    if reset_start < 0 or reset_end <= reset_start:
+        raise SystemExit("No se pudo aislar el reinicio de campaña para hacerlo cooperativo.")
+    reset_block = html[reset_start:reset_end]
+    reset_block = reset_block.replace(
+        " function resetCampaignForNewGame(){",
+        """ const yieldCampaignResetFrame=()=>new Promise(resolve=>{let settled=false;const finish=()=>{if(settled)return;settled=true;resolve();};try{if(typeof requestAnimationFrame==='function')requestAnimationFrame(finish);}catch(_){}setTimeout(finish,65);});
+ async function forEachCampaignResetBatch(items,callback,batchSize=40){
+  for(let index=0;index<items.length;index++){
+   callback(items[index],index);
+   if((index+1)%batchSize===0&&index+1<items.length)await yieldCampaignResetFrame();
+  }
+ }
+ let newSagaStarting=false;
+ async function resetCampaignForNewGame(){""",
+        1
+    )
+    for collection in ("companions","campGuards","villages","enemies","trees","rocks","enemyShips"):
+        marker = collection + ".forEach("
+        if reset_block.count(marker) != 1:
+            raise SystemExit("No se encontró el lote único de reinicio: " + collection)
+        reset_block = reset_block.replace(marker, "await forEachCampaignResetBatch(" + collection + ",", 1)
+    html = html[:reset_start] + reset_block + html[reset_end:]
+
+    new_saga_marker = """ function beginNewSaga(){
+  activeSaveKey=chooseNewCampaignSaveKey();
+  resetCampaignForNewGame();
+  updatePlayerIdentityHud();
+  saveGame(true);
+  if(getAvailableCampaignSaves().length>1)msg('Nueva saga iniciada en la isla central. El guardado anterior se conserva en el otro espacio.');
+  else msg('Nueva saga iniciada. Solo tienes un palo y un destino por conquistar.');
+  beginSaga();
+ }"""
+    new_saga_replacement = """ async function beginNewSaga(){
+  if(newSagaStarting||gameStarted)return;
+  newSagaStarting=true;
+  const startButtons=[newGameChoiceButton,loadGameChoiceButton].filter(Boolean);
+  startButtons.forEach(button=>{button.disabled=true;});
+  if(introOverlay){introOverlay.classList.remove('open');introOverlay.setAttribute('aria-hidden','true');}
+  document.body.classList.remove('intro-open');
+  document.body.classList.add('new-game-starting');
+  const loading=document.getElementById('loading');
+  if(loading){loading.style.display='flex';loading.setAttribute('aria-hidden','false');setLoadingProgress(98,'Preparando tu nueva partida…');}
+  const telemetry=window.__ELSN_NEW_SAGA_STARTUP__={clickedAt:performance.now(),feedbackShownAt:performance.now(),phase:'feedback-visible',resetDurationMs:null,saveDurationMs:null};
+  // Give the browser a paint before touching the saved campaign and world state.
+  await new Promise(resolve=>{let settled=false;const finish=()=>{if(settled)return;settled=true;resolve();};try{if(typeof requestAnimationFrame==='function')requestAnimationFrame(finish);}catch(_){}setTimeout(finish,90);});
+  try{
+   activeSaveKey=chooseNewCampaignSaveKey();
+   setLoadingProgress(98,'Restableciendo el mundo y preparando tu saga…');
+   const resetStartedAt=performance.now();
+   await resetCampaignForNewGame();
+   telemetry.resetDurationMs=Number((performance.now()-resetStartedAt).toFixed(1));
+   updatePlayerIdentityHud();
+   const saveStartedAt=performance.now();
+   saveGame(true);
+   telemetry.saveDurationMs=Number((performance.now()-saveStartedAt).toFixed(1));
+   if(getAvailableCampaignSaves().length>1)msg('Nueva saga iniciada en la isla central. El guardado anterior se conserva en el otro espacio.');
+   else msg('Nueva saga iniciada. Solo tienes un palo y un destino por conquistar.');
+   telemetry.phase='gameplay-handoff';
+   beginSaga();
+  }catch(error){
+   telemetry.phase='failed';
+   telemetry.error=String(error&&error.message||error).slice(0,240);
+   console.error('No se pudo iniciar la nueva saga:',error);
+   newSagaStarting=false;
+   startButtons.forEach(button=>{button.disabled=false;});
+   document.body.classList.remove('new-game-starting');
+   if(loading){loading.style.display='none';loading.setAttribute('aria-hidden','true');}
+   if(introOverlay){introOverlay.classList.add('open');introOverlay.setAttribute('aria-hidden','false');}
+   document.body.classList.add('intro-open');
+   msg('No se pudo iniciar la nueva partida. Puedes volver a intentarlo.');
+  }
+ }"""
+    if html.count(new_saga_marker) != 1:
+        raise SystemExit("No se encontró la función original y única de nueva partida.")
+    html = html.replace(new_saga_marker,new_saga_replacement,1)
+
+    # Replace the fixed 3.2 s title-card hold with a visible preparation overlay
+    # and frame-count-based warmup that tolerates normal mobile frame pacing.
+    gameplay_transition_replacement = """document.body.classList.remove('booting','boot-failed','intro-open','new-game-starting');document.body.classList.add('game-running');NorseAudio.unlock();if(introOverlay){introOverlay.classList.remove('open');introOverlay.setAttribute('aria-hidden','true');}const loading=document.getElementById('loading');if(loading){loading.style.display='flex';loading.setAttribute('aria-hidden','false');setLoadingProgress(99,'Terminando de preparar la partida…');}const revealGameplayAfterWarmFrames=()=>{let released=false,renderedWarmFrames=0,stableWarmFrames=0,observer=null,watchdog=0,lastWarmRenderAt=0;const warmupStartedAt=performance.now();const warmupState=window.__ELSN_GAMEPLAY_WARMUP__={startedAt:warmupStartedAt,renderedFrames:0,stableFrames:0,maxGapMs:0,releaseReason:null};const reveal=reason=>{if(released)return;released=true;warmupState.completedAt=performance.now();warmupState.releaseReason=reason||'stable-frames';if(watchdog)clearTimeout(watchdog);try{if(observer&&scene&&scene.onAfterRenderObservable)scene.onAfterRenderObservable.remove(observer);}catch(_){}if(loading){loading.style.display='none';loading.setAttribute('aria-hidden','true');}document.body.classList.remove('new-game-starting');const deferredShaderWarmup=window.__ELSN_DEFERRED_WORLD_SHADER_WARMUP__;if(deferredShaderWarmup&&typeof deferredShaderWarmup.start==='function')deferredShaderWarmup.start();};const observeWarmFrame=now=>{const gap=lastWarmRenderAt?Math.max(0,now-lastWarmRenderAt):0;lastWarmRenderAt=now;renderedWarmFrames++;stableWarmFrames=gap>0&&gap<=110?stableWarmFrames+1:0;warmupState.renderedFrames=renderedWarmFrames;warmupState.stableFrames=stableWarmFrames;warmupState.maxGapMs=Math.max(warmupState.maxGapMs,gap);if(!released&&renderedWarmFrames>=6&&stableWarmFrames>=4&&now-warmupStartedAt>=180)reveal('stable-render-frames');};try{engine.resize();scene.activeCamera=camera;updateCamera(1/60);}catch(warmViewError){console.warn('La vista de juego se ajustará durante el siguiente fotograma:',warmViewError);}watchdog=setTimeout(()=>reveal('watchdog-1800ms'),1800);if(scene&&scene.onAfterRenderObservable&&typeof scene.onAfterRenderObservable.add==='function'){observer=scene.onAfterRenderObservable.add(()=>observeWarmFrame(performance.now()));}else{const fallbackWarmFrame=()=>{if(released)return;observeWarmFrame(performance.now());if(!released&&typeof requestAnimationFrame==='function')requestAnimationFrame(fallbackWarmFrame);};if(typeof requestAnimationFrame==='function')requestAnimationFrame(fallbackWarmFrame);}};revealGameplayAfterWarmFrames();"""
+    html = html.replace(
+        "document.body.classList.remove('booting','boot-failed','intro-open');document.body.classList.add('game-running');NorseAudio.unlock();if(introOverlay){introOverlay.classList.remove('open');introOverlay.setAttribute('aria-hidden','true');}",
+        gameplay_transition_replacement,
+        1
+    )
 
     # Keep the source scheduler: fauna loads after entry only when frame pacing is stable and the browser is idle.
     if html.count(progress_marker) != 1:
