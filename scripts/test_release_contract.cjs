@@ -321,7 +321,7 @@ assert.ok(unifiedRecorder.includes('largestVisibleMeshes') && unifiedRecorder.in
 assert.ok(unifiedRecorder.includes('compactActors') && unifiedRecorder.includes('pendingCount: number(textures.pendingCount)'),"Completed match reports must retain compact NPC, animation and texture-readiness evidence.");
 assert.ok(unifiedInspector.includes('function renderWorldEvidence(world)') && unifiedInspector.includes('function renderCorrelations(report, values)'),"The unified report must explain world geometry and cross-correlate performance evidence.");
 assert.ok(unifiedInspector.includes('function reportComparison(current, previous)') && unifiedInspector.includes('reports[1]||null'),"The unified report must compare the latest session with the previous saved session.");
-assert.ok(unifiedInspectorHtml.includes('unified-workbench.css?v=8') && unifiedInspectorHtml.includes('unified-workbench.js?v=18'),"The Inspector Center must load the updated integrated workbench assets.");
+assert.ok(unifiedInspectorHtml.includes('unified-workbench.css?v=11') && unifiedInspectorHtml.includes('unified-workbench.js?v=20'),"The Inspector Center must load the updated integrated workbench assets.");
 assert.ok(unifiedInspectorCss.includes('.wb-evidence-list') && unifiedInspectorCss.includes('.wb-evidence-row'),"World evidence and session comparisons must use readable compact layouts.");
 
 const npcCoreWithIntelligence=fs.readFileSync('scripts/npc-agent-core.js','utf8');
@@ -335,7 +335,7 @@ assert.ok(unifiedInspector.includes('La patrulla utilizó') || npcCoreWithIntell
 assert.ok(unifiedInspector.includes('function buildSpecialistIntelligence(report, rememberResults, historicalReports)') && unifiedInspector.includes('api.remember'),"Session diagnoses must be connected to persistent specialist memory.");
 assert.ok(unifiedInspector.includes('renderSpecialistIntelligence(intelligence)') && unifiedInspector.includes('wbSpecialistCards'),"The unified session report must show the four specialists in a plain-language panel.");
 assert.ok(npcCoreWithIntelligence.includes('automaticWorldChanges: false') && npcCoreWithIntelligence.includes('automaticCodeChanges: false'),"Local autonomy must remain read-only until a repair is explicitly approved.");
-assert.ok(unifiedInspectorHtml.includes('unified-workbench.css?v=8') && unifiedInspectorHtml.includes('unified-workbench.js?v=18'),"The specialist report must load the current uncached workbench assets.");
+assert.ok(unifiedInspectorHtml.includes('unified-workbench.css?v=11') && unifiedInspectorHtml.includes('unified-workbench.js?v=20'),"The specialist report must load the current uncached workbench assets.");
 assert.ok(unifiedInspectorCss.includes('.wb-specialist-grid') && unifiedInspectorCss.includes('.wb-specialist-location'),"Specialist findings and measured world coordinates must be readable on mobile.");
 
 new (require('node:vm').Script)(unifiedInspector,{filename:'inspector/unified-workbench.js'});
@@ -398,3 +398,11 @@ assert.ok(startupGate.includes("id:'initial-view'")&&
   buildSite.includes("checkedStartupMeshes:checkedMeshes")&&
   startupGateBarrier.includes("await buildSpatialSelectionOctree()"),
   "The initial handoff warms and validates the local playable view, then retains the validated spatial index before revealing the game.");
+
+
+assert.ok(unifiedInspectorHtml.includes('diagnostic-triage-core.js?v=1') &&
+  unifiedInspectorHtml.indexOf('diagnostic-triage-core.js?v=1') < unifiedInspectorHtml.indexOf('../scripts/npc-agent-core.js') &&
+  unifiedInspectorHtml.includes('npc-agents.js?v=4') &&
+  unifiedInspectorHtml.includes('unified-workbench.css?v=11') &&
+  unifiedInspectorHtml.includes('unified-workbench.js?v=20'),
+  "The Inspector must load the shared triage core before its agents and use current versioned assets.");

@@ -55,9 +55,9 @@
     return element;
   }
 
-  function reportPage() {
+  function legacyReportPage() {
     const page = node("section","workbench-page workbench-home-page");
-    page.id = "workbench-home";
+    page.id = "wb-legacy-report";
     page.setAttribute("aria-labelledby","wbHomeTitle");
     page.innerHTML = `
       <section class="wb-welcome">
@@ -104,6 +104,9 @@
           </div>
           <div class="wb-diagnosis-action" id="wbDiagnosisAction"><strong>Primer paso recomendado</strong><p>Esperando el análisis de la partida.</p></div>
           <details class="wb-diagnosis-extra"><summary>Ver pruebas, errores y datos que faltan</summary><div id="wbDiagnosisEvidence"><p>Las mediciones detalladas aparecerán aquí.</p></div></details>
+        </section>
+        <section id="wbIncidentQueue" class="wb-incident-queue wb-incident-queue-primary" aria-live="polite">
+          <p class="wb-incident-muted">Esperando el análisis estructurado de incidencias…</p>
         </section>
         <details class="wb-report-full" id="wbReportMore">
           <summary>Abrir todas las comprobaciones y herramientas avanzadas</summary>
@@ -206,135 +209,106 @@
     return page;
   }
 
-  function buildWorkbench(main) {
-    const sections = new Map(Array.from(main.querySelectorAll(":scope > section.section"))
-      .map(section => [section.id, section]));
-    const top = $("lastGoodNotice") || $("overview") || main.querySelector(".hero");
-    const shell = node("section","workbench-shell");
-    shell.id = "inspector-workbench";
-    const tabs = node("nav","workbench-tabs");
-    tabs.setAttribute("aria-label","Herramientas del Inspector Center");
-    tabs.setAttribute("role","tablist");
-    tabs.id = "workbenchTabs";
-    deck = node("div","workbench-deck");
-    deck.id = "workbenchDeck";
-    deck.setAttribute("aria-label","Paneles del Inspector Center");
-    const pages = [{id:"home",label:"Inicio",hint:"Elige lo que quieres revisar",page:reportPage()}];
-    for (const group of groups) {
-      const page = node("section","workbench-page");
-      page.id = "workbench-page-" + group.id;
-      page.setAttribute("aria-label",group.label);
-      const pageHead = node("div","workbench-page-heading");
-      const copy = node("div","");
-      copy.append(node("div","workbench-kicker","ÁREA DE INSPECCIÓN"),
-        node("h2","",group.label),node("p","",group.hint));
-      pageHead.append(copy);
-      const backButton = node("button","wb-back-home","← Inicio");
-      backButton.type = "button";
-      backButton.dataset.openPage = "0";
-      pageHead.append(backButton);
-      const subnav = node("nav","workbench-subtabs");
-      subnav.setAttribute("aria-label","Apartados de " + group.label);
-      subnav.hidden = group.sections.length < 2;
-      const body = node("div","workbench-page-body");
-      group.sections.forEach((entry,index) => {
-        const [id,label] = entry;
-        const section = sections.get(id);
-        if (!section) return;
-        const view = node("div","workbench-subview");
-        view.dataset.subview = id;
-        view.hidden = index !== 0;
-        view.append(section);
-        body.append(view);
-        if (group.sections.length > 1) {
-          const button = node("button","workbench-subtab",label);
-          button.type = "button";
-          button.dataset.subtab = id;
-          button.setAttribute("aria-pressed",String(index===0));
-          button.addEventListener("click",()=>selectSubview(page,id));
-          subnav.append(button);
-        }
-      });
-      page.append(pageHead,subnav,body);
-      pages.push({id:group.id,label:group.label,hint:group.hint,page});
-    }
-    pages.forEach((entry,index) => {
-      const button = node("button","workbench-tab",entry.label);
-      button.type = "button";
-      button.id = "workbench-tab-" + entry.id;
-      button.setAttribute("role","tab");
-      button.setAttribute("aria-controls",entry.page.id);
-      button.setAttribute("aria-selected",String(index===0));
-      button.tabIndex = index===0 ? 0 : -1;
-      button.addEventListener("click",()=>goToPage(index));
-      tabs.append(button);
-      entry.page.setAttribute("role","tabpanel");
-      entry.page.setAttribute("aria-labelledby",button.id);
-      entry.page.dataset.pageIndex = String(index);
-      deck.append(entry.page);
-    });
-    const modebar = node("div","workbench-modebar");
-    const modebarLabel = node("span","workbench-modebar-label","Mostrar");
-    const modebarControls = node("div","workbench-modebar-controls");
-    const guidedButton = node("button","workbench-mode-button is-active","Esencial");
-    guidedButton.type = "button"; guidedButton.dataset.uiMode = "guided";
-    guidedButton.setAttribute("aria-pressed","true");
-    const expertButton = node("button","workbench-mode-button","Completo");
-    expertButton.type = "button"; expertButton.dataset.uiMode = "expert";
-    expertButton.setAttribute("aria-pressed","false");
-    const modeHint = node("span","workbench-mode-hint","Te mostramos primero lo esencial.");
-    modeHint.id = "workbenchModeHint";
-    modebarControls.append(guidedButton,expertButton);
-    modebar.append(modebarLabel,modebarControls,modeHint);
-    modebar.querySelectorAll("[data-ui-mode]").forEach(button=>button.addEventListener("click",()=>setUiMode(button.dataset.uiMode)));
-    shell.append(modebar,tabs,deck);
-    shell.addEventListener("click",event=>{
-      const trigger = event.target.closest("[data-open-page]");
-      if (!trigger) return;
-      const index = Number(trigger.dataset.openPage);
-      if (!Number.isInteger(index)) return;
-      goToPage(index);
-      const subview = trigger.dataset.openSubview;
-      if (subview && index > 0) selectSubview($("workbench-page-"+groups[index-1].id),subview);
-    });
-    if (top) top.after(shell);
-    else main.prepend(shell);
-    tabButtons = Array.from(tabs.querySelectorAll(".workbench-tab"));
-    setActiveTab(0);
-    const oldNav = document.querySelector(".topbar .nav");
-    if (oldNav) {
-      oldNav.querySelectorAll("a[href^='#']").forEach(anchor => {
-        anchor.addEventListener("click",event => {
-          const targetId = anchor.getAttribute("href").slice(1);
-          const groupIndex = groups.findIndex(group => group.sections.some(entry => entry[0]===targetId));
-          if (groupIndex < 0) return;
-          event.preventDefault();
-          const pageIndex = groupIndex + 1;
-          goToPage(pageIndex);
-          const group = groups[groupIndex];
-          if (group.sections.length > 1) selectSubview($("workbench-page-"+group.id),targetId);
-        });
-      });
-    }
-    if ("IntersectionObserver" in window) {
-      const observer = new IntersectionObserver(entries => {
-        const visible = entries.filter(entry => entry.isIntersecting)
-          .sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
-        if (!visible) return;
-        const index = Number(visible.target.dataset.pageIndex);
-        if (Number.isInteger(index)) setActiveTab(index);
-      },{root:deck,threshold:[.45,.65,.85]});
-      pages.forEach(entry=>observer.observe(entry.page));
-    }
-    deck.addEventListener("keydown",event=>{
-      if (!["ArrowLeft","ArrowRight"].includes(event.key)) return;
-      event.preventDefault();
-      goToPage(activePage + (event.key==="ArrowRight"?1:-1));
-      tabButtons[activePage]?.focus();
-    });
-    window.addEventListener("resize",()=>goToPage(activePage,false),{passive:true});
+  function reportPage() {
+    const page = node("section","workbench-page workbench-home-page wb-single-dashboard");
+    page.id = "workbench-home";
+    page.innerHTML = '<header class="wb-single-heading"><div class="workbench-kicker">EL SIN NOMBRE · INSPECTOR</div><h2>Analizar el juego</h2><p>Una sola pantalla para medir, detectar y guardar problemas.</p></header>' +
+      '<section class="wb-single-workflow" aria-label="Análisis del juego"><div class="wb-single-steps"><span>1. Abre el juego</span><span>2. Juega normalmente</span><span>3. Guarda el diagnóstico</span></div>' +
+      '<div id="wbPrimaryActions" class="wb-single-primary-actions"></div><div id="wbSecondaryActions" class="wb-single-secondary-actions"></div>' +
+      '<div id="wbDeviceSlot" class="wb-single-device"></div><div id="wbLiveStatusSlot" class="wb-single-status" role="status" aria-live="polite"></div>' +
+      '<div id="wbLiveFrameSlot" class="wb-single-frame"></div><div id="wbMiniStats" class="wb-single-metrics"></div><div id="wbIncidentSlot" class="wb-single-incident"></div></section>' +
+      '<section class="wb-single-results"><h3>Último resultado</h3><div id="wbLatestReadSlot"></div><div id="wbLatestIncidentsSlot"></div><div id="wbLatestDetailsSlot"></div></section>' +
+      '<details class="wb-single-tools" id="wbSingleTools"><summary>Más herramientas</summary><div id="wbSingleToolGroups" class="wb-single-tool-groups"></div></details>' +
+      '<details class="wb-single-archive"><summary>Ver informe completo y datos técnicos</summary><div id="wbLegacyReportSlot"></div></details>';
+    const archive = legacyReportPage();
+    page.querySelector("#wbLegacyReportSlot").append(archive);
+    return page;
   }
+  function buildWorkbench(main) {
+    const sections = new Map(Array.from(main.querySelectorAll(":scope > section.section")).map(section => [section.id,section]));
+    const shell = node("section","workbench-shell workbench-single-shell");
+    shell.id = "inspector-workbench";
+    const home = reportPage();
+    shell.append(home);
+    main.prepend(shell);
 
+    const move = (source,target) => {
+      const element = typeof source === "string" ? document.getElementById(source) : source;
+      const host = typeof target === "string" ? home.querySelector("#"+target) : target;
+      if (element && host) host.append(element);
+      return element;
+    };
+    const start = move("liveGameStart","wbPrimaryActions");
+    const sample = move("liveGameSample","wbSecondaryActions");
+    const incident = move("liveCaptureIncident","wbSecondaryActions");
+    const stop = move("liveGameStop","wbSecondaryActions");
+    if (start) { start.textContent = "Empezar análisis"; start.classList.add("wb-single-start"); }
+    if (sample) sample.textContent = "Tomar muestra";
+    if (incident) { incident.textContent = "Guardar diagnóstico"; incident.classList.add("wb-single-save"); }
+    if (stop) stop.textContent = "Terminar";
+    const liveSection = sections.get("diagnostico-en-vivo");
+    if (liveSection) {
+      const device = liveSection.querySelector("#livePhysicalDevice")?.closest("label");
+      move(device,"wbDeviceSlot");
+      move("liveDiagnosticStatus","wbLiveStatusSlot");
+      move("liveGameFrameWrap","wbLiveFrameSlot");
+      for (const id of ["liveFps","liveP95","liveWorldCpu","liveGpu"]) {
+        const metric = liveSection.querySelector("#"+id)?.parentElement;
+        if (metric) move(metric,"wbMiniStats");
+      }
+      move("liveIncidentStatus","wbIncidentSlot");
+      move("liveIncidentSummary","wbIncidentSlot");
+      const download = move("liveIncidentDownload","wbSecondaryActions");
+      if (download) download.textContent = "Descargar diagnóstico";
+    }
+
+    const legacy = home.querySelector("#wbLegacyReportSlot");
+    const read = legacy?.querySelector("#wbQuickRead");
+    const reportMetrics = legacy?.querySelector("#wbReportMetrics");
+    const incidentQueue = legacy?.querySelector("#wbIncidentQueue");
+    const diagnosis = legacy?.querySelector("#wbReportDiagnosis");
+    const reportState = legacy?.querySelector("#wbReportState");
+    move(read,"wbLatestReadSlot");
+    move(reportMetrics,"wbLatestReadSlot");
+    move(reportState,"wbLatestDetailsSlot");
+    move(incidentQueue,"wbLatestIncidentsSlot");
+    move(diagnosis,"wbLatestDetailsSlot");
+
+    const toolHost = home.querySelector("#wbSingleToolGroups");
+    for (const group of groups) {
+      const panel = node("details","wb-single-tool-group");
+      panel.dataset.group = group.id;
+      panel.append(node("summary","",group.label));
+      const content = node("div","wb-single-tool-content");
+      for (const [id] of group.sections) {
+        const section = sections.get(id);
+        if (!section) continue;
+        section.classList.add("wb-single-embedded-section");
+        content.append(section);
+      }
+      panel.append(content);
+      toolHost.append(panel);
+    }
+    const footer = main.querySelector(":scope > .footer");
+    if (footer) {
+      const footerDetails = node("details","wb-single-tool-group");
+      footerDetails.append(node("summary","","Enlaces e historial"));
+      footerDetails.append(footer);
+      toolHost.append(footerDetails);
+    }
+    window.__ELSN_INSPECTOR_NAV__ = (groupId,subviewId) => {
+      const index = typeof groupId === "number" ? groupId-1 : groups.findIndex(group=>group.id===groupId);
+      const group = groups[index];
+      if (!group) return false;
+      const tools = home.querySelector("#wbSingleTools");
+      const panel = Array.from(toolHost.children).find(item=>item.dataset.group===group.id);
+      if (tools) tools.open = true;
+      if (panel) panel.open = true;
+      if (subviewId) document.getElementById(subviewId)?.scrollIntoView({behavior:"smooth",block:"start"});
+      else panel?.scrollIntoView({behavior:"smooth",block:"start"});
+      return true;
+    };
+  }
   function setUiMode(mode) {
     const expert = mode === "expert";
     document.body.classList.toggle("inspector-expert",expert);
@@ -754,6 +728,47 @@
       source === "npc" ? "Observación del especialista" : "Registro";
   }
 
+
+  function renderDiagnosticIncidentQueue(triage) {
+    const host=$("wbIncidentQueue");
+    if(!host)return;
+    if(!triage){
+      host.innerHTML='<p class="wb-incident-muted">No hay clasificación de incidencias disponible. El informe técnico original se conserva.</p>';
+      return;
+    }
+    const quality=triage.evidenceQuality||{},summary=triage.summary||{};
+    const incidents=Array.isArray(triage.topIncidents)?triage.topIncidents.slice(0,3):[];
+    const gaps=Array.isArray(triage.evidenceGaps)?triage.evidenceGaps.slice(0,3):[];
+    const tasks=Array.isArray(triage.tasks)?triage.tasks.slice(0,6):[];
+    const taskStatusLabel=status=>({
+      proposed:"Pendiente de encolar",
+      "queued-local":"En cola local · agente externo no conectado",
+      "submitted-to-agent":"Enviado al agente conectado",
+      "dispatch-failed":"No se pudo encolar",
+      verified:"Reparación verificada con pruebas",
+      "needs-verification":"Resultado recibido · faltan pruebas",
+      "blocked-on-evidence":"Bloqueada · falta evidencia"
+    })[status]||"Pendiente de revisión";
+    const incidentHtml=incidents.map(item=>
+      '<article class="wb-incident-item wb-incident-'+esc(item.priority||'P3')+'">'+
+      '<div class="wb-incident-item-head"><span>'+esc(item.priority||'P3')+' · '+esc(item.owner||'Sin propietario')+'</span><strong>'+esc(item.title||item.code||'Incidencia')+'</strong></div>'+
+      '<p>'+esc(item.summary||'')+'</p>'+
+      '<small>Fuerza de evidencia '+esc(fmt((finite(item.confidence)||0)*100,0))+'/100 (índice heurístico, no probabilidad) · '+esc((item.observations||[]).length)+' lecturas destacadas</small></article>'
+    ).join("");
+    const gapsHtml=gaps.map(gap=>'<li><strong>'+esc(gap.owner||'Especialista')+':</strong> '+esc(gap.message||gap.code||'Falta evidencia')+'</li>').join("");
+    const tasksHtml=tasks.map(task=>
+      '<article class="wb-incident-task"><div><strong>'+esc(task.priority||'P3')+' · '+esc(task.owner||'Especialista')+'</strong><span>'+esc(taskStatusLabel(task.status||'proposed'))+'</span></div>'+
+      '<p>'+esc(task.goal||'Investigar incidencia')+'</p>'+
+      '<small>Criterio de cierre: '+esc((task.acceptanceCriteria||[]).slice(0,2).join(' · ')||'Prueba reproducible y mediciones antes/después')+'</small></article>'
+    ).join("");
+    host.innerHTML=
+      '<div class="wb-incident-queue-head"><div><strong>'+(summary.incidentCount||0)+' incidencias</strong><span>'+(summary.evidenceGaps||0)+' huecos de evidencia · '+(summary.proposedTasks||0)+' tareas propuestas</span></div>'+
+      '<small>'+esc(quality.sampleCount||0)+' lecturas · '+esc(fmt(quality.coveragePercent,0))+'% con ventana válida</small></div>'+
+      (incidentHtml?'<div class="wb-incident-top">'+incidentHtml+'</div>':'<p class="wb-incident-muted">No hay una incidencia cuantificada en esta captura. Comprueba los huecos de evidencia antes de declarar el sistema correcto.</p>')+
+      (gapsHtml?'<details class="wb-incident-gaps"><summary>Qué falta medir ('+gaps.length+')</summary><ul>'+gapsHtml+'</ul></details>':'')+
+      (tasksHtml?'<details class="wb-incident-tasks"><summary>Trabajo asignado ('+tasks.length+' primeros)</summary><div>'+tasksHtml+'</div></details>':'');
+  }
+
   function renderSpecialistIntelligence(intelligence) {
     const summaryHost = $("wbSpecialistSummary");
     const cardsHost = $("wbSpecialistCards");
@@ -764,6 +779,7 @@
       return;
     }
     const summary = intelligence.summary || {};
+    renderDiagnosticIncidentQueue(intelligence.diagnosticTriage || null);
     const review = finite(summary.needReview) ?? 0;
     const observations = finite(summary.recordedSpecialistObservations) ?? 0;
     summaryHost.innerHTML =
@@ -772,7 +788,7 @@
       '<span class="wb-specialist-count"><strong>'+esc(observations)+'</strong> observaciones asociadas</span>'+
       '<span class="wb-specialist-safety">Análisis y memoria activos · Reparaciones automáticas desactivadas</span>';
     cardsHost.innerHTML = intelligence.specialists.map(specialist => {
-      const status = String(specialist.status || "sin-datos-suficientes");
+      const status = String(specialist.triageStatus || specialist.status || "sin-datos-suficientes");
       const severity = status === "necesita-revision" || status === "confirmado" ? "warning" :
         status === "probable" ? "warning" : status === "sin-incidencia-observada" ? "good" : "neutral";
       const findingHtml = (Array.isArray(specialist.findings) ? specialist.findings : []).slice(0,8).map(finding => {
@@ -836,6 +852,89 @@
             }
           });
         } catch (_) {}
+      }
+
+      const triageTasks = intelligence.diagnosticTriage && Array.isArray(intelligence.diagnosticTriage.tasks)
+        ? intelligence.diagnosticTriage.tasks.slice(0,6) : [];
+      if (triageTasks.length && api && typeof api.submitTask === "function" && typeof api.listAgents === "function") {
+        const agents = api.listAgents();
+        const knownIds = new Set(memory.map(event => event && event.id).filter(Boolean));
+        for (const task of triageTasks) {
+          const markerId = "diagnostic-task:" + String(report.sessionId).slice(0,100) + ":" + String(task.issueCode || task.id).slice(0,100);
+          const priorTask = memory.find(event => event && event.id === markerId);
+          if (priorTask) {
+            if (!["verified","needs-verification"].includes(task.status)) task.status = priorTask.status || "queued-local";
+            task.queuedTaskId = priorTask.evidence && priorTask.evidence.queuedTaskId || null;
+            continue;
+          }
+          if (knownIds.has(markerId)) continue;
+          const agent = agents.find(item => item.roleId === task.ownerRole);
+          if (!agent) continue;
+          try {
+            const detail = [
+              task.detail || task.goal,
+              "Build: " + (task.gameBuild || report.gameBuild || "desconocido"),
+              "Sesión: " + (task.sessionId || report.sessionId),
+              "Prioridad: " + (task.priority || "P2"),
+              "Evidencias: " + (task.evidenceRefs || []).join(", "),
+              "Criterios de aceptación: " + (task.acceptanceCriteria || []).join(" | "),
+              "Evidencia obligatoria: " + (task.requiredEvidence || []).join(" | "),
+              "No marcar como resuelto sin prueba, SHA y artefacto verificable."
+            ].join("\n");
+            const submitted = await api.submitTask(agent.id, {
+              action: "investigate",
+              goal: task.goal,
+              detail,
+              priority: task.priority,
+              issueCode: task.issueCode,
+              sessionId: task.sessionId || report.sessionId,
+              gameBuild: task.gameBuild || report.gameBuild,
+              evidenceRefs: task.evidenceRefs || [],
+              acceptanceCriteria: task.acceptanceCriteria || [],
+              requiredEvidence: task.requiredEvidence || [],
+              verificationRequired: true
+            });
+            task.status = submitted.bridgeStatus === "connected" ? "submitted-to-agent" : "queued-local";
+            task.queuedTaskId = submitted && submitted.task ? submitted.task.id : null;
+            await api.remember({
+              id: markerId,
+              source: "system",
+              npcId: agent.npcId,
+              roleId: agent.roleId,
+              domain: agent.domain,
+              kind: "task-proposal",
+              status: submitted.bridgeStatus === "connected" ? "submitted-to-agent" : "queued-local",
+              summary: task.goal,
+              evidence: {
+                sessionId: report.sessionId,
+                gameBuild: report.gameBuild || null,
+                issueCode: task.issueCode,
+                priority: task.priority,
+                queuedTaskId: submitted && submitted.task ? submitted.task.id : null,
+                bridgeStatus: submitted.bridgeStatus,
+                evidenceRefs: task.evidenceRefs || [],
+                acceptanceCriteria: task.acceptanceCriteria || [],
+                verificationRequired: true
+              }
+            });
+            knownIds.add(markerId);
+          } catch (error) {
+            try {
+              await api.remember({
+                id: markerId + ":dispatch-error",
+                source: "system",
+                npcId: agent.npcId,
+                roleId: agent.roleId,
+                domain: agent.domain,
+                kind: "diagnosis",
+                status: "dispatch-failed",
+                summary: "No se pudo encolar: " + task.goal,
+                evidence: { sessionId: report.sessionId, issueCode: task.issueCode, error: String(error && error.message || error).slice(0,240) }
+              });
+            } catch (_) {}
+            task.status = "dispatch-failed";
+          }
+        }
       }
     }
     return intelligence;

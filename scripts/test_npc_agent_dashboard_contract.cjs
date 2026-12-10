@@ -12,9 +12,10 @@ assert.ok(dashboard.includes('async function loadSpecialistReport()') &&
   dashboard.includes('kind !== "autonomous-specialist-agent-report"'),
   'The dashboard must validate the published specialist report before importing it.');
 assert.ok(dashboard.includes('async function importAutonomousTasks(report)') &&
-  dashboard.includes('API.submitTask(agent.id, { action: "investigate", goal, detail })') &&
+  dashboard.includes('const submitted = await API.submitTask(agent.id, {') &&
+  dashboard.includes('acceptanceCriteria, requiredEvidence, verificationRequired: true') &&
   dashboard.includes('API.remember({'),
-  'Evidence-backed tasks must be assigned to the matching NPC and persisted in specialist memory.');
+  'Evidence-backed tasks must be assigned to the matching NPC, include acceptance criteria and required proof, and be persisted in specialist memory.');
 assert.ok(dashboard.includes('autonomous-task:') &&
   dashboard.includes('function stableTaskEvidenceHash(value)') &&
   dashboard.includes('stableTaskEvidenceHash(text(task.evidence || "no-evidence"))') &&

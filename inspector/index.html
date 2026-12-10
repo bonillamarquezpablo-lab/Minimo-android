@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#080d16">
 <meta name="description" content="Centro de inspección de EL SIN NOMBRE: informes, rendimiento, mundo, personajes y pruebas.">
 <title>Inspector Center · EL SIN NOMBRE</title>
-<link rel="stylesheet" href="style.css?v=phase1-live-5">
-<link rel="stylesheet" href="unified-workbench.css?v=8">
+<link rel="stylesheet" href="style.css?v=phase1-live-6">
+<link rel="stylesheet" href="unified-workbench.css?v=11">
 </head>
 <body>
 <div class="app-shell">
@@ -137,6 +137,7 @@
         <div class="live-diagnostic-actions">
           <button class="primary" id="liveGameStart" type="button">Abrir el juego y medir</button>
           <button class="small-button" id="liveGameSample" type="button" disabled>Tomar muestra</button>
+          <button class="small-button" id="liveCaptureIncident" type="button" disabled>Guardar incidencia</button>
           <button class="small-button" id="liveGameStop" type="button" disabled>Detener medición</button>
           <label class="live-device-confirm"><input id="livePhysicalDevice" type="checkbox"> Estoy midiendo en mi Galaxy S26 Ultra</label><label class="live-device-confirm expert-only"><input id="liveEnableGpuProfiler" type="checkbox"> Medición avanzada de GPU (puede añadir carga)</label><span id="liveDiagnosticStatus" role="status" aria-live="polite">Esperando que abras el juego.</span>
         </div>
@@ -165,6 +166,15 @@
           <div><span>Resolución interna</span><strong id="liveRenderSize">—</strong></div>
           <div><span>Heap JavaScript</span><strong id="liveHeap">—</strong></div>
         </div>
+        <section class="live-incident-vault" aria-labelledby="liveIncidentTitle">
+          <div class="live-incident-vault-head">
+            <div><span class="section-kicker">EXPEDIENTE RECUPERABLE</span><h3 id="liveIncidentTitle">Incidencias capturadas</h3><p>Guarda el instante del fallo con contexto reciente, origen de cada métrica y tareas propuestas para el especialista responsable.</p></div>
+            <button class="small-button" id="liveIncidentDownload" type="button" disabled>Descargar último expediente</button>
+          </div>
+          <p id="liveIncidentStatus" class="live-diagnostic-note" role="status" aria-live="polite">Todavía no hay incidencias guardadas.</p>
+          <div id="liveIncidentSummary" class="live-incident-summary"><p>Cuando detectes un tirón, pulsa «Guardar incidencia» sin cerrar la partida.</p></div>
+          <div id="liveIncidentHistory" class="live-incident-history" aria-label="Historial local de incidencias"></div>
+        </section>
         <section class="live-finding-panel" aria-live="polite" aria-label="Resultado del diagnóstico">
           <div class="live-finding-head">
             <div><span>Resultado de la sesión</span><strong id="liveFindingStatus">Sin muestras suficientes</strong></div>
@@ -386,11 +396,12 @@
   </aside>
 </div>
 <script src="app.js?v=20261126.12" defer></script>
-<script type="module" src="phase1-live.js?v=6"></script>
+<script type="module" src="phase1-live.js?v=7"></script>
 <script src="explorer-patrol.js?v=2" defer></script>
+<script src="../scripts/diagnostic-triage-core.js?v=1" defer></script>
 <script src="../scripts/npc-agent-core.js" defer></script>
 <script src="../scripts/npc-agent-runtime.js" defer></script>
-<script src="npc-agents.js?v=3" defer></script>
-<script src="unified-workbench.js?v=18" defer></script>
+<script src="npc-agents.js?v=4" defer></script>
+<script src="unified-workbench.js?v=20" defer></script>
 </body>
 </html>

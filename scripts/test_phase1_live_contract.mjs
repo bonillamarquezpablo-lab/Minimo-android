@@ -23,7 +23,7 @@ for (const id of [
   assert.ok(html.includes('id="' + id + '"'), 'Inspector HTML is missing ' + id);
   assert.ok(source.includes("'" + id + "'"), 'Inspector script does not use ' + id);
 }
-assert.match(html, /phase1-live\.js\?v=6/);
+assert.match(html, /phase1-live\.js\?v=7/);
 
 assert.match(source, /getGameWorldInspectionSnapshot/);
 assert.match(source, /maxMeshes: 6000, maxActors: 180/);

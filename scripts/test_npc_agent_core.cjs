@@ -374,7 +374,7 @@ assert.doesNotMatch(recorderSource, /BABYLON|MeshBuilder|new B\.Mesh/,
   "Session recording must not create game meshes or characters.");
 assert.ok(inspectorHtml.includes('id="inteligencia-npc"'));
 assert.ok(inspectorHtml.includes('id="npcAgentsSpecialists"'));
-assert.ok(inspectorHtml.includes("npc-agents.js?v=3"));
+assert.ok(inspectorHtml.includes("npc-agents.js?v=4"));
 const inspectorAppSource = fs.readFileSync("inspector/npc-agents.js", "utf8");
 assert.ok(inspectorAppSource.includes("Guardar informe JSON"));
 assert.ok(inspectorAppSource.includes("downloadJson"));
@@ -391,3 +391,127 @@ assert.match(runtimeSource, /credentials: "include"/,
   "The external bridge must continue using its authenticated session.");
 assert.match(runtimeSource, /"X-CSRF-Token": state\.bridge\.csrfToken/,
   "Task submission must retain explicit CSRF protection.");
+
+
+const Triage = require("./diagnostic-triage-core.js");
+const triageBase = Date.parse("2026-12-08T05:00:00.000Z");
+const triageSamples = Array.from({length:8},(_,index)=>({
+  capturedAt:new Date(triageBase+index*5000).toISOString(),
+  targetFps:60,
+  fps:22,
+  frameTiming:{samples:60,averageMs:31,p50Ms:29,p95Ms:44,p99Ms:61,maxMs:88},
+  cpu:{preWorldMaintenanceMs:4,worldUpdateMs:13,renderCpuMs:12},
+  gpu:{frameMs:12,sceneRenderMs:9},
+  sceneTimings:{activeMeshesEvaluationMs:5,renderTargetsMs:2,shaderCompilationMs:index===5?9:0},
+  scene:{meshCount:5100,activeMeshes:1600,renderDpr:3.75,renderWidth:1440,renderHeight:3120,gpuRenderer:"Qualcomm Adreno 840",graphicsProfile:"quality"},
+  subsystems:{waterUpdateMs:4,waterNormalMs:1.2},
+  waterDiagnostics:{available:true,measurements:{wetSteps:5,activeSplashParticles:20}},
+  modelLoading:{optionalNpc:{state:index===4?"optional-failed":"ready-after-entry",error:index===4?"GLB parse failed":null}},
+  longTasks:{count:index===3?1:0,maximumDurationMs:index===3?132:0,totalDurationMs:index===3?132:0},
+  playerPosition:{x:125.5,y:4.2,z:-88.1,islandIndex:3}
+}));
+const triageReport={
+  sessionId:"triage-session-01",gameBuild:"0.6.379",
+  device:{userAgent:"Android Chrome test",gpuRenderer:"Qualcomm Adreno 840",renderer:"Qualcomm Adreno 840",devicePixelRatio:3.75,hardwareConcurrency:8,deviceMemoryGB:12,screen:{width:1440,height:3120}},
+  samples:triageSamples,
+  longTasks:[{capturedAt:triageSamples[3].capturedAt,durationMs:132,attribution:[{name:"npc-dialogue-runtime.js"}]}],
+  runtimeErrors:[
+    {capturedAt:new Date(triageBase+15000).toISOString(),kind:"javascript",message:"NPC update rejected invalid state",source:"index.html",line:1200},
+    {capturedAt:new Date(triageBase+16000).toISOString(),kind:"resource-load",message:"GLB import failed",resourcePath:"assets/npc/knight.glb"},
+    {capturedAt:new Date(triageBase+17000).toISOString(),kind:"resource-load",message:"Texture response failed",resourcePath:"assets/textures/rock-normal.ktx"}
+  ],
+  summary:{longAnimationFrameDiagnostics:{supported:true,count:3,maximumDurationMs:140,totalBlockingDurationMs:250,scripts:[{source:"npc-dialogue-runtime.js"}]},performanceDiagnosis:{
+    phaseCosts:[
+      {id:"npc-update",label:"Personajes e inteligencia",samples:40,meanMs:11,p95Ms:17,maxMs:24},
+      {id:"water-update",label:"Actualización del agua",samples:40,meanMs:4,p95Ms:6,maxMs:8}
+    ],
+    worstMoments:[{capturedAt:triageSamples[3].capturedAt,p95Ms:44,topPhase:{id:"npc-update"},location:triageSamples[3].playerPosition}],
+    longTasks:{top:[{capturedAt:triageSamples[3].capturedAt,durationMs:132,attribution:[{name:"npc-dialogue-runtime.js"}]}]}
+  }},
+  finalWorldInspection:{
+    capturedAt:triageSamples[7].capturedAt,
+    dataQuality:{fullMeshInventory:true,islandRegistryComplete:true},
+    terrainObjects:{complete:true,fullyBuriedCount:2,penetratingCount:1,items:[
+      {name:"House_3",status:"fully-buried",worldPosition:{x:120,y:2,z:-80},nearestIsland:{name:"Island 3"}},
+      {name:"Hall_3",status:"penetrates-terrain",worldPosition:{x:122,y:3,z:-81},nearestIsland:{name:"Island 3"}}
+    ]},
+    meshes:{included:true,invalidTransformCount:0},
+    collisions:{invalidPositionCount:0},
+    structureAudit:{visibleInvalidAfterRepair:0,unsafeVisibleBeforeRepair:0},
+    textures:{count:80,pendingCount:0,unknownReadinessCount:1,items:[{name:"rock-normal",ready:null}]}
+  }
+};
+const triage= Triage.analyzeReport(triageReport,[]);
+assert.ok(triage.summary.incidentCount>=5,"The triage core must convert measured failures into separate actionable incidents.");
+assert.ok(triage.incidents.some(item=>item.code==="frame-budget-overrun"&&item.owner==="Eira"),"Frame pacing incidents must route to Eira.");
+assert.ok(triage.incidents.some(item=>item.code==="phase-hotspot:npc-update"&&item.owner==="Eira"),"Detailed internal phase hot spots must be routed with their exact phase ID.");
+assert.ok(triage.incidents.some(item=>item.code==="water-update-cost"&&item.owner==="Sól"),"Water CPU cost must route to Sól without declaring it the only cause.");
+assert.ok(triage.incidents.some(item=>item.code==="buried-terrain-object"&&item.owner==="Ulf"),"Terrain defects must route to Ulf.");
+assert.ok(triage.incidents.some(item=>item.code==="texture-readiness-incomplete"&&item.owner==="Týr"),"Unknown texture readiness must remain a review finding for Týr.");
+assert.ok(triage.incidents.some(item=>item.code==="deferred-model-load-failed"&&item.owner==="Eira"),"Deferred NPC/GLB failures must route to the performance and asset-loading specialist.");
+assert.ok(triage.incidents.some(item=>item.code==="model-asset-load-errors"&&item.owner==="Eira"),"GLB and actor import failures must not be assigned to the texture specialist.");
+assert.ok(triage.incidents.some(item=>item.code==="visual-asset-load-errors"&&item.owner==="Týr"),"Texture and material failures must route to Týr.");
+assert.ok(triage.incidents.some(item=>item.code==="main-thread-long-task"),"Long-task evidence must survive live and full-session capture.");
+assert.ok(triage.incidents.some(item=>item.code==="runtime-errors"),"Runtime exceptions must become a separate actionable issue.");
+assert.ok(triage.incidents.some(item=>item.code==="long-animation-frame"),"Long Animation Frames must be attributed separately from GPU timings.");
+assert.ok(triage.tasks.every(task=>task.acceptanceCriteria.length>0&&task.requiredEvidence.length>0&&task.verificationRequired),"Every proposed specialist task must have an explicit close-out checklist.");
+assert.ok(triage.tasks.some(task=>task.ownerRole==="terrain-structures"&&task.sessionId==="triage-session-01"),"Tasks must carry their specialist owner and originating session ID.");
+const triagePrevious=JSON.parse(JSON.stringify(triageReport));
+triagePrevious.sessionId="triage-session-previous";
+const recurringTriage=Triage.analyzeReport(triageReport,[triageReport,triagePrevious]);
+assert.ok(recurringTriage.incidents.find(item=>item.code==="frame-budget-overrun").independentSessions>=2,
+  "Comparable independent sessions must raise recurrence evidence.");
+const liveIncidentReport={
+  sessionId:"live-incident-01",gameBuild:"0.6.379",
+  samples:triageSamples.slice(-4).map(sample=>({
+    capturedAt:sample.capturedAt,
+    game:{
+      gameStarted:true,reportedGameTargetFps:60,
+      frameTiming:{sampleCount:60,p50Ms:30,p95Ms:48,p99Ms:61,maxMs:88},
+      measurements:{fps:21,worldUpdateMs:14,renderCpuMs:12,gpuFrameMs:12,jsHeapUsedMB:720,meshCount:5000,renderDpr:3.75},
+      device:{userAgent:"Android Chrome test",gpuRenderer:"Qualcomm Adreno 840"}
+    },
+    longTasks:{count:1,maximumDurationMs:99,totalDurationMs:99}
+  }))
+};
+const liveTriage=Triage.analyzeReport(liveIncidentReport,[]);
+assert.ok(liveTriage.incidents.some(item=>item.code==="main-thread-long-task"),
+  "The momentary FPS incident capture must preserve long-task summaries without requiring a full session report.");
+assert.ok(liveTriage.incidents.some(item=>item.code==="frame-budget-overrun"),
+  "The momentary FPS incident capture must reuse the same triage rules as stored sessions.");
+const incompleteTriage=Triage.analyzeReport({sessionId:"incomplete",gameBuild:"0.6.379",samples:[]},[]);
+assert.ok(incompleteTriage.evidenceGaps.length>0,"Missing telemetry must produce evidence gaps, not a clean verdict.");
+assert.equal(Triage.validateTaskResult({status:"completed",evidence:{verification:{passed:true,testName:"suite",commitSha:"abcdef1234567"}}}).verified,false,
+  "A completed status without an HTTPS artifact must not verify a repair.");
+assert.equal(Triage.validateTaskResult({status:"completed",evidence:{verification:{passed:true,testName:"suite",commitSha:"abcdef1234567",artifactUrl:"https://github.com/example/reports/artifact.zip"}}}).verified,true,
+  "A repair may be verified only with a passing test, valid commit SHA and HTTPS artifact.");
+const structuredTask=Core.normalizeTask({
+  goal:"Revisar el hotspot de NPC",detail:"Comparar timings antes/después",action:"investigate",
+  priority:"P1",issueCode:"phase-hotspot:npc-update",sessionId:"triage-session-01",gameBuild:"0.6.379",
+  evidenceRefs:["2026-12-08T05:00:00.000Z"],acceptanceCriteria:["p95 baja"],requiredEvidence:["artefacto de prueba"],verificationRequired:true
+},Core.SPECIALISTS[0]);
+assert.equal(structuredTask.ok,true);
+assert.equal(structuredTask.task.priority,"P1");
+assert.equal(structuredTask.task.issueCode,"phase-hotspot:npc-update");
+const completedWithoutProof=Core.normalizeRemoteEnvelope({protocolVersion:Core.PROTOCOL_VERSION,events:[{
+  id:"task-result-incomplete",kind:"task-result",status:"completed",summary:"Arreglado",
+  evidence:{verification:{passed:true,testName:"suite",commitSha:"abcdef1234567"}}
+}]});
+assert.equal(completedWithoutProof.events[0].status,"needs-verification",
+  "External specialists cannot close a task by claiming completion without its artifact.");
+const completedWithProof=Core.normalizeRemoteEnvelope({protocolVersion:Core.PROTOCOL_VERSION,events:[{
+  id:"task-result-verified",kind:"task-result",status:"completed",summary:"Reparación probada",
+  evidence:{verification:{passed:true,testName:"mobile-runtime-suite",commitSha:"abcdef1234567",artifactUrl:"https://github.com/example/reports/artifact.zip"}}
+}]});
+assert.equal(completedWithProof.events[0].status,"verified");
+const integratedTriageIntelligence=Core.analyzeSessionIntelligence(triageReport,[],[]);
+assert.ok(integratedTriageIntelligence.diagnosticTriage.summary.incidentCount>0);
+assert.ok(integratedTriageIntelligence.specialists.find(agent=>agent.id==="eira").diagnosticTasks.length>0);
+assert.equal(integratedTriageIntelligence.autonomy.automaticCodeChanges,false);
+
+const forgedVerified=Core.normalizeRemoteEnvelope({protocolVersion:Core.PROTOCOL_VERSION,events:[{
+  id:"task-result-forged-verified",kind:"task-result",status:"verified",summary:"Dice estar verificado",
+  evidence:{verification:{passed:true,testName:"suite",commitSha:"abcdef1234567"}}
+}]});
+assert.equal(forgedVerified.events[0].status,"needs-verification",
+  "Even an explicit verified status must be downgraded when the HTTPS artifact is absent.");
