@@ -82,7 +82,7 @@ assert.ok(startupCoastWarmup.includes("if(!coastalReferenceMode)")&&
 assert.ok(buildSite.includes('html = html.replace(fauna_scene_marker, startup_coast_warmup_code + "\\n" + fauna_scene_marker, 1)'),
   "Initial coastal warm-up must be inserted before the complete scene/shader readiness barrier.");
 const coastInsertionAt=buildSite.indexOf("html = html.replace(fauna_scene_marker, startup_coast_warmup_code");
-assert.ok(coastInsertionAt>=0&&buildSite.includes("const fauna_status_replacement =")&&
+assert.ok(coastInsertionAt>=0&&buildSite.includes("fauna_status_replacement =")&&
   buildSite.includes("fauna:'loading-before-entry'")&&
   buildSite.includes("await preloadNearbyNpcVisualUpgradesBeforeEntry()")&&
   buildSite.includes("await loadRiggedCoastalGulls();")&&
