@@ -1,4 +1,4 @@
-# Licencias y procedencia de recursos de EL SIN NOMBRE
+# Inventario de recursos y licencias — EL SIN NOMBRE
 
 Esta distribución se construye desde GitHub Actions y copia los recursos al paquete estático publicado. El navegador los recibe desde el mismo origen HTTPS; no necesita descargar modelos ni sonidos por separado.
 
@@ -39,4 +39,4 @@ Esta distribución se construye desde GitHub Actions y copia los recursos al paq
 - Formato: entorno prefiltrado compatible con Babylon.js, 128 px, 8 niveles prefiltrados y polinomios de iluminación difusa.
 - El build copia el archivo local desde `scripts/nordic/environmentSpecular.env`; no descarga ni sustituye este recurso desde el CDN de Babylon.js.
 
-El archivo assets/asset-manifest.json generado en cada build contiene URL de origen, tamaño y SHA-256 de cada recurso distribuido.
+El manifiesto generado en cada build, `dist/assets/asset-manifest.json`, contiene URL de origen, tamaño y SHA-256 de cada recurso distribuido.
