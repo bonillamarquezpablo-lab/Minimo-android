@@ -82,16 +82,15 @@ assert.ok(startupCoastWarmup.includes("if(!coastalReferenceMode)")&&
 assert.ok(buildSite.includes('html = html.replace(fauna_scene_marker, startup_coast_warmup_code + "\\n" + fauna_scene_marker, 1)'),
   "Initial coastal warm-up must be inserted before the complete scene/shader readiness barrier.");
 const coastInsertionAt=buildSite.indexOf("html = html.replace(fauna_scene_marker, startup_coast_warmup_code");
-const worldReadyAt=indexHtml.indexOf("window.__elSinNombreStartupSmoke.worldReady=true;");
-const faunaScheduleAt=indexHtml.indexOf("requestAnimationFrame(()=>requestAnimationFrame(scheduleOptionalFauna));");
-assert.ok(coastInsertionAt>=0&&worldReadyAt>=0&&
-  indexHtml.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';")&&
-  indexHtml.includes("scheduleOptionalFauna")&&
-  indexHtml.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000))")&&!indexHtml.slice(indexHtml.indexOf("const scheduleOptionalFauna=()=>{"),indexHtml.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
-  !indexHtml.slice(indexHtml.indexOf("const scheduleOptionalFauna=()=>{"),indexHtml.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved")&&
-  indexHtml.includes("await loadWildlifeModels();")&&indexHtml.includes("await loadRiggedCoastalGulls();")&&
-  buildSite.includes('fauna_schedule_replacement =') && buildSite.includes("npcResolved=!npcModels||['ready-after-entry','optional-failed'].includes(npcState);"),
-  "All fauna loaders remain in the game, start after bounded NPC/spatial handoff, and do not require a minimum FPS threshold.");
+assert.ok(coastInsertionAt>=0&&buildSite.includes("const fauna_status_replacement =")&&
+  buildSite.includes("fauna:'loading-before-entry'")&&
+  buildSite.includes("await preloadNearbyNpcVisualUpgradesBeforeEntry()")&&
+  buildSite.includes("await loadRiggedCoastalGulls();")&&
+  buildSite.includes("await loadWildlifeModels();")&&
+  buildSite.includes("task.npc='ready-before-entry';task.fauna='ready-before-entry'")&&
+  buildSite.includes("post_entry_fauna_replacement =")&&
+  buildSite.includes("window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry'"),
+  "The complete mandatory NPC, gull and terrestrial-fauna roster must be prepared before campaign entry; the post-entry path is only a guarded recovery.");
 assert.ok(buildSite.includes("coast:window.__ELSN_INITIAL_COAST_WARMUP__||null")&&
   buildSite.includes("!['ready','degraded','degraded-timeout'].includes(startupResourceSnapshot.coast.status)"),
   "The startup gate must accept a reported degraded coast after the 8-second recovery deadline.");
@@ -112,10 +111,9 @@ assert.ok(serviceWorker.includes('el-sin-nombre-shell-__ELSN_GAME_VERSION__-tele
   serviceWorker.includes('./assets/runtime/el-sin-nombre-runtime-__ELSN_GAME_VERSION__.js') &&
   serviceWorker.includes('./scripts/game-session-recorder.js?v=__ELSN_GAME_VERSION__-session-audit1'),
   "The Service Worker must derive its shell, runtime and session cache URLs from the canonical version token.");
-assert.ok(!/0\.6\.375|0\.6\.274/.test(indexHtml) &&
-  !/0\.6\.375|0\.6\.274/.test(buildSite) &&
-  !/0\.6\.375|0\.6\.274/.test(serviceWorker),
-  "HTML, builder and Service Worker must not retain stale copied release numbers.");
+assert.ok(!/name="el-sin-nombre-build"\s+content="0\.6\.\d+"/.test(indexHtml) &&
+  !/Capítulo I: Un hombre sin tierra · 0\.6\.\d+/.test(indexHtml),
+  "The source page must use the canonical VERSION token instead of embedding any fixed game release number.");
 assert.ok(buildSite.includes('sw_version_token_count = sw_source.count(VERSION_TOKEN)') &&
   buildSite.includes('sw_source = sw_source.replace(VERSION_TOKEN, game_version)'),
   "The generated Service Worker must receive the exact same version as the page.");
@@ -197,10 +195,11 @@ assert.ok(buildSite.includes('USER_AGENT = f"EL-SIN-NOMBRE-WebBuild/{GAME_VERSIO
 assert.ok(validator.includes('VERSION_FILE = ROOT / "VERSION"') &&
   validator.includes('EXPECTED_VERSION = VERSION_FILE.read_text(encoding="utf-8").strip()'),
   "Release validation must derive the expected version from VERSION.");
-assert.ok(serviceWorker.includes('"./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7"') &&
-  buildSite.includes('npc-village-brain-core.js?v=0.6.356-npcbrain7'),
-  "The NPC brain must use the same versioned URL in the generated page and the service-worker shell cache.");
-assert.ok(indexHtml.includes('<script src="./scripts/npc-village-brain-core.js?v=0.6.356-npcbrain7"></script>'),
+const npcBrainVersionedUrl = './scripts/npc-village-brain-core.js?v=' + sourceVersionToken;
+assert.ok(serviceWorker.includes('"' + npcBrainVersionedUrl + '"') &&
+  buildSite.includes('npc-village-brain-core.js?v=' + sourceVersionToken),
+  "The NPC brain cache URL must derive from the same canonical VERSION token as the page and service worker.");
+assert.ok(indexHtml.includes('<script src="' + npcBrainVersionedUrl + '"></script>'),
   "The village brain must load synchronously before the inline game bootstrap and use the service-worker cache URL.");
 assert.ok(indexHtml.includes("brainState:window.ELSN_NPC_VILLAGE_BRAIN?.createState(parts.name,n,0)||null") &&
   !indexHtml.includes("createState(parts.name,n,elapsed)"),
@@ -254,7 +253,6 @@ assert.ok(buildSite.includes('game_version = version_match.group(1).strip()') &&
   "After resolving the source build marker, the builder must verify and package the canonical release version.");
 assert.match(deployWorkflow,/group: github-pages-\$\{\{ github\.ref \}\}/,"Pages deployments must be serialized per branch.");
 assert.match(deployWorkflow,/uses: actions\/deploy-pages@v5/,"The release must publish through native GitHub Pages.");
-assert.ok(!indexHtml.includes('0.6.256'),"Visible HUD and runtime logs must not report an obsolete build.");
 assert.match(validator,/La defensa naval debe estar conectada al bucle/);
 assert.match(validator,/STARTUP_SCENE_WARMUP_TIMEOUT_MS=2200/);
 assert.ok(indexHtml.includes("audioPreloadResult=await NorseAudio.preloadAll(30000)"),"The required audio barrier must retry a still-pending first preload without skipping any sound effect.");
@@ -362,7 +360,9 @@ assert.ok(buildSite.includes("updateAmbientGullFlight(now,'scene-observer');") &
   buildSite.includes('wingUpdateErrors:Number(gullFlightRenderState.wingUpdateErrors)||0'),
   "The flock must update after Babylon animation evaluation and recover through the transformed engine render loop if the observer is skipped.");
 assert.ok(buildSite.includes('warrior_attach_replacement') && buildSite.includes('RealCastawayStickBranch') && buildSite.includes("function updateAmbientGullFlight(nowSeconds,updateSource='scene-observer'){") && buildSite.includes('window.__ELSN_GULL_FLIGHT_RENDER__') && buildSite.includes("recoverGullWorldHierarchy(b)") && buildSite.includes("if(typeof node.setEnabled==='function'&&!node.isEnabled())node.setEnabled(true);") && buildSite.includes('b.flightUpdateTicks=(Number(b.flightUpdateTicks)||0)+1;') && buildSite.includes('window.getGameVisualActorDiagnostics'), "The release must include the club, warrior and gull fixes, continuous gull visibility recovery, and read-only acceptance diagnostics.");
-assert.ok(serviceWorker.includes("el-sin-nombre-shell-__ELSN_GAME_VERSION__-telemetry1") && serviceWorker.includes("npc-village-brain-core.js?v=0.6.356-npcbrain7"), "The new shell cache must derive from VERSION without changing the independently versioned NPC brain module.");
+assert.ok(serviceWorker.includes("el-sin-nombre-shell-__ELSN_GAME_VERSION__-telemetry1") &&
+  serviceWorker.includes('"./scripts/npc-village-brain-core.js?v=__ELSN_GAME_VERSION__"'),
+  "The new shell cache and NPC brain URL must both derive from the canonical VERSION token.");
 assert.ok(buildSite.includes('runtime_asset_relative = f"assets/runtime/el-sin-nombre-runtime-{game_version}.js"') &&
   buildSite.includes('<script defer src="./{runtime_asset_relative}" fetchpriority="high"></script>') &&
   buildSite.includes('<link rel="preload" as="script" href="./{runtime_asset_relative}" fetchpriority="high">'),
