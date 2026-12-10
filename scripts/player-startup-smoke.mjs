@@ -928,6 +928,18 @@ async function main() {
       throw new Error('El selector de campaña no es realmente pulsable; no se forzará el clic: ' +
         JSON.stringify(introReady));
     }
+    // Measure the first and only real tap. Capture runs immediately before the
+    // application's target handler; the bubbling listener runs after it. Installing
+    // these probes after a preliminary click would start the campaign too early and
+    // leave the second click measuring an already-running game.
+    await page.evaluate(() => {
+      const button = document.getElementById('newGameChoice');
+      if (!button) throw new Error('No existe el botón NUEVA PARTIDA.');
+      window.__ELSN_TEST_NEW_GAME_TAP_STARTED_AT__ = null;
+      window.__ELSN_TEST_NEW_GAME_TAP_FINISHED_AT__ = null;
+      button.addEventListener('click', () => { window.__ELSN_TEST_NEW_GAME_TAP_STARTED_AT__ = performance.now(); }, { capture: true, once: true });
+      button.addEventListener('click', () => { window.__ELSN_TEST_NEW_GAME_TAP_FINISHED_AT__ = performance.now(); }, { once: true });
+    });
     try {
       // Use a real browser mouse sequence at the independently hit-tested action area.
       // locator.click() waits for two stable rAF samples; the CI software renderer can
@@ -942,19 +954,6 @@ async function main() {
       throw new Error('El botón de nueva partida superó las comprobaciones de visibilidad y hit-test, ' +
         'pero no inició la campaña: ' + JSON.stringify(introReady) + ' · ' + String(error?.message || error));
     }
-    // The new-game tap must only switch into the state already prepared before the menu.
-    await page.evaluate(() => {
-      const button = document.getElementById('newGameChoice');
-      if (!button) throw new Error('No existe el botón NUEVA PARTIDA.');
-      window.__ELSN_TEST_NEW_GAME_TAP_STARTED_AT__ = null;
-      window.__ELSN_TEST_NEW_GAME_TAP_FINISHED_AT__ = null;
-      button.addEventListener('click', () => { window.__ELSN_TEST_NEW_GAME_TAP_STARTED_AT__ = performance.now(); }, { capture: true, once: true });
-      button.addEventListener('click', () => { window.__ELSN_TEST_NEW_GAME_TAP_FINISHED_AT__ = performance.now(); }, { once: true });
-    });
-    const point = introReady.pointerPoint;
-    await page.mouse.move(point.x, point.y);
-    await page.mouse.down();
-    await page.mouse.up();
     manifest.campaignStartAcknowledgement = await page.waitForFunction(() =>
       document.body.classList.contains('game-running') &&
       document.querySelector('#intro')?.getAttribute('aria-hidden') === 'true',
