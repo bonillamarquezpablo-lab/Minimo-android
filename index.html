@@ -15111,6 +15111,23 @@ body.map-open #mapCoords{display:none!important}
  #intro .campaignCard,#intro #start{transition:none!important;}
  #intro .campaignCard:not(:disabled):hover,#intro .campaignCard:active{transform:none!important;}
 }
+
+/* Mobile campaign handoff: respect cutouts and keep the two primary choices reachable. */
+#intro{padding:calc(14px + env(safe-area-inset-top,0px)) calc(14px + env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) calc(14px + env(safe-area-inset-left,0px));overscroll-behavior:contain}
+#intro .introCard{overscroll-behavior:contain;scrollbar-gutter:stable}
+#intro .campaignCard{min-width:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#intro .campaignCard:focus-visible{outline:3px solid #f0cf91;outline-offset:4px}
+@media(max-width:560px){
+ #intro{align-items:flex-start;padding:calc(12px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) calc(12px + env(safe-area-inset-left,0px))}
+ #intro .introCard{width:min(100%,520px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px);padding:24px 18px 22px}
+ #intro .campaignOptions{grid-template-columns:minmax(0,1fr);gap:10px}
+ #intro .campaignCard{min-height:126px;padding:15px 14px}
+ #intro .campaignCardDescription{max-width:30ch}
+}
+@media(hover:hover) and (pointer:fine){
+ #intro .campaignCard:not(:disabled):hover{transform:translateY(-2px);border-color:#e4c27f;filter:brightness(1.08)}
+}
+
 </style>
 
 </body>
