@@ -59,9 +59,14 @@
       let timer = null;
       const timeoutMs = Math.max(1000, Number(step.timeoutMs || options.stepTimeoutMs || 180000));
       try {
-        const work = Promise.resolve().then(() => step.run({ id: step.id, startedAt: record.startedAt }));
+        const controller = typeof root.AbortController === 'function' ? new root.AbortController() : null;
+        const work = Promise.resolve().then(() => step.run({ id: step.id, startedAt: record.startedAt, signal: controller ? controller.signal : undefined }));
         const timeout = new Promise((_, reject) => {
-          timer = root.setTimeout(() => reject(new Error('Step timed out after ' + timeoutMs + ' ms: ' + step.id)), timeoutMs);
+          timer = root.setTimeout(() => {
+            const timeoutError = new Error('Step timed out after ' + timeoutMs + ' ms: ' + step.id);
+            if (controller && !controller.signal.aborted) controller.abort(timeoutError);
+            reject(timeoutError);
+          }, timeoutMs);
         });
         record.result = await Promise.race([work, timeout]);
         if (typeof step.validate === 'function' && step.validate(record.result) !== true) {
