@@ -159,8 +159,9 @@ assert.ok(gameplayTransition.includes("document.body.classList.add('game-running
   gameplayTransition.includes("stableWarmFrames>=10") &&
   gameplayTransition.includes("watchdog-3200ms") &&
   gameplayTransition.includes("introOverlay.classList.remove('open')") &&
-  gameplayTransition.includes("document.body.classList.remove('intro-open')"),
-  'The intro overlay must cover the scene until stable Babylon render frames have completed, with a bounded watchdog.');
+  gameplayTransition.includes("document.body.classList.remove('intro-open','campaign-resetting')") &&
+  gameplayTransition.includes("campaignTransition.setAttribute('aria-hidden','true')"),
+  'The intro and campaign preparation overlays must cover the scene until stable Babylon render frames have completed, with a bounded watchdog.');
 assert.ok(builder.includes("body.game-running #elsnStartupProgressPanel{display:none!important;visibility:hidden!important;opacity:0!important}"),
   'The startup HUD must remain hidden throughout gameplay.');
 const gateStart=builder.indexOf('startup_gate_code = """');
