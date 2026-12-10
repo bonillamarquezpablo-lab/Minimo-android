@@ -15045,5 +15045,73 @@ function update(dt){
 #mapCoords{position:absolute!important;left:auto!important;right:9px!important;top:calc(env(safe-area-inset-top,0px) + 75px + clamp(95px,22.5vw,108px) + 5px)!important;width:clamp(124px,31vw,144px)!important;z-index:11!important}
 body.map-open #mapCoords{display:none!important}
 </style>
+
+<style id="elsn-campaign-ui-polish">
+/* 0.6.388 — campaign screen refinement: clearer hierarchy, resilient mobile layout and accessible controls. */
+#intro{padding: max(14px,env(safe-area-inset-top,0px)) clamp(14px,4vw,30px) max(14px,env(safe-area-inset-bottom,0px));}
+#intro .introCard{
+ width:min(760px,100%);max-height:min(92dvh,920px);overflow-y:auto;overscroll-behavior:contain;
+ scrollbar-width:thin;scrollbar-color:rgba(207,170,111,.55) rgba(7,17,19,.35);
+ border-radius:14px;padding:clamp(22px,4vw,40px);
+ background:linear-gradient(145deg,rgba(25,41,40,.985),rgba(6,16,19,.99));
+ box-shadow:0 28px 100px rgba(0,0,0,.78),inset 0 0 0 1px rgba(232,199,139,.12),inset 0 1px rgba(255,255,255,.08);
+}
+#intro .introCard:before,#intro .introCard:after{left:clamp(12px,2.4vw,20px);right:clamp(12px,2.4vw,20px);}
+#intro .introSigil{width:58px;height:58px;margin-bottom:12px;box-shadow:0 0 30px rgba(216,173,104,.14),inset 0 0 0 4px rgba(216,173,104,.06);}
+#intro .introTitle{letter-spacing:clamp(1px,.22vw,3px);text-wrap:balance;}
+#intro .introStory{max-width:560px;font-size:clamp(14px,2vw,17px);line-height:1.5;}
+#intro .campaignPrompt{margin:18px auto 10px;max-width:620px;}
+#intro .campaignOptions{width:100%;max-width:680px;gap:14px;align-items:stretch;margin:16px auto 18px;}
+#intro .campaignCard{
+ min-height:208px;padding:clamp(16px,2.5vw,22px);gap:10px;border-radius:12px;
+ border-color:rgba(210,174,116,.76);
+ background:linear-gradient(145deg,rgba(42,62,54,.98),rgba(8,21,23,.99) 76%);
+ box-shadow:inset 0 1px rgba(255,255,255,.1),inset 0 0 0 1px rgba(216,173,104,.12),0 14px 34px rgba(0,0,0,.42);
+ transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,background .18s ease;
+}
+#intro .campaignCard:before{inset:7px;border-radius:7px;border-color:rgba(216,173,104,.3);}
+#intro .campaignCard strong{font-size:clamp(19px,2.4vw,26px);line-height:1.08;}
+#intro .campaignCardDescription,#intro .campaignCard small{font-size:12px;line-height:1.5;}
+#intro .campaignCard em{font-size:10px;letter-spacing:1.15px;}
+#intro .campaignNew{border-color:rgba(231,194,128,.94);background:linear-gradient(145deg,rgba(73,73,48,.98),rgba(13,27,25,.99) 76%);}
+#intro .campaignLoad{background:linear-gradient(145deg,rgba(37,57,57,.98),rgba(8,20,24,.99) 76%);}
+#intro .campaignCard:focus-visible,#intro #start:focus-visible,#intro button:focus-visible{
+ outline:3px solid #f1d49a;outline-offset:4px;box-shadow:0 0 0 6px rgba(241,212,154,.16),0 14px 34px rgba(0,0,0,.42);
+}
+#intro .campaignCard:disabled{opacity:.55;filter:saturate(.48);box-shadow:none;}
+#intro .campaignFooter{margin:14px auto 0;color:rgba(231,210,171,.82);font-size:9px;letter-spacing:1.6px;text-align:center;}
+#intro button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+#intro #start{min-height:56px;border-radius:10px;box-shadow:0 9px 28px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.18);}
+@media(hover:hover) and (pointer:fine){
+ #intro .campaignCard:not(:disabled):hover{transform:translateY(-3px);border-color:#f0d39a;box-shadow:inset 0 1px rgba(255,255,255,.12),0 20px 42px rgba(0,0,0,.48),0 0 0 1px rgba(240,211,154,.14);}
+}
+@media(max-width:560px){
+ #intro .introCard{max-height:92dvh;padding:22px 17px;border-radius:12px;}
+ #intro .introSigil{width:48px;height:48px;font-size:25px;}
+ #intro .campaignOptions{grid-template-columns:1fr;gap:10px;margin:12px auto 15px;}
+ #intro .campaignCard{min-height:164px;padding:16px 16px 14px;gap:8px;}
+ #intro .campaignCard strong{font-size:22px;}
+ #intro .campaignCardDescription,#intro .campaignCard small{font-size:11px;}
+ #intro .campaignFooter{font-size:8px;letter-spacing:1px;}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #intro{align-items:flex-start;padding-top:max(8px,env(safe-area-inset-top,0px));padding-bottom:max(8px,env(safe-area-inset-bottom,0px));}
+ #intro .introCard{max-height:94dvh;padding:16px 20px;}
+ #intro .introSigil{width:36px;height:36px;margin-bottom:5px;font-size:21px;}
+ #intro .introTitle{font-size:clamp(30px,7vh,42px);margin:5px 0 2px;}
+ #intro .introSubtitle{margin:6px 0 10px;}
+ #intro .introRule{margin:8px 0;}
+ #intro .introStory{margin-bottom:8px;font-size:12px;}
+ #intro .campaignOptions{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:8px auto;}
+ #intro .campaignCard{min-height:126px;padding:11px 13px;gap:5px;}
+ #intro .campaignCardDescription,#intro .campaignCard small{font-size:10px;}
+ #intro .campaignFooter{margin-top:7px;}
+}
+@media(prefers-reduced-motion:reduce){
+ #intro .campaignCard,#intro #start{transition:none!important;}
+ #intro .campaignCard:not(:disabled):hover,#intro .campaignCard:active{transform:none!important;}
+}
+</style>
+
 </body>
 </html>
