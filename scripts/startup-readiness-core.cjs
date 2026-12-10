@@ -5,24 +5,33 @@ function isCompletedStartupSnapshot(snapshot) {
   const player = snapshot.player;
   const resourceGate = snapshot.resourceGate;
   if (!recorder || !player || !resourceGate || resourceGate.ready !== true) return false;
+
   const resources = resourceGate.resources || {};
   const preparation = resources.worldPreparation;
   const spatial = resources.spatialIndex;
   const scene = resources.scene;
   const fauna = resources.fauna;
+  const npcVisuals = resources.npcVisuals;
   const clean = value => Array.isArray(value) && value.length === 0;
+
+  // Keep the recovery decision aligned with the release smoke: the campaign
+  // selector must never appear while mandatory actors or spatial preparation
+  // are still queued for post-entry work.
   return recorder.worldReady === true &&
     preparation?.status === 'ready' &&
-    (spatial?.ready === true || (spatial?.deferred === true && spatial?.state === 'queued-after-entry')) &&
+    spatial?.ready === true &&
+    spatial?.state === 'ready' &&
+    spatial?.deferred === false &&
     scene?.initialViewReady === true &&
     resources.audioRequiredForEntry === false &&
-    fauna?.required === false &&
+    fauna?.complete === true &&
+    npcVisuals?.ready === true &&
+    Number(npcVisuals.nearbyFallbackCount) === 0 &&
     recorder.playerModelReady === true &&
     player.modelReady === true &&
     player.loading === false &&
     Number(player.realPlayerMeshCount) > 0 &&
     player.fallbackVisible === false &&
-    (!resourceGate || resourceGate.ready === true) &&
     clean(recorder.consoleErrors) &&
     clean(recorder.runtimeErrors) &&
     clean(recorder.unhandledRejections);
