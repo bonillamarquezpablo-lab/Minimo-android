@@ -51,6 +51,46 @@ assert.ok(near(Atmosphere.advanceElapsed(10, 1, 1), 11), 'Atmospheric animation 
 assert.ok(near(Atmosphere.advanceElapsed(10, 1, 0), 10), 'Atmospheric animations must freeze when day speed is zero');
 
 const source = fs.readFileSync(path.join(__dirname, 'nordic', 'atmosphere-system.js'), 'utf8');
+ // A slow mobile mesh-scoping pass must stop at the time budget instead of
+ // overshooting it by scanning a fixed batch of 16 meshes.
+ const performanceDescriptor = Object.getOwnPropertyDescriptor(global, 'performance');
+ let syntheticClock = 0;
+ try {
+   Object.defineProperty(global, 'performance', {
+     configurable: true,
+     value: { now: () => syntheticClock }
+   });
+   const sliceHarness = Object.create(Atmosphere.prototype);
+   const syntheticMeshes = Array.from({ length: 64 }, (_, index) => ({ index }));
+   sliceHarness.scene = { meshes: syntheticMeshes };
+   sliceHarness.isTouchDevice = true;
+   sliceHarness._hearthMeshScanBudget = 384;
+   sliceHarness._hearthMeshPendingJobs = [{
+     hearth: {}, meshes: syntheticMeshes, cursor: 0, limit: syntheticMeshes.length,
+     included: [], hasMatches: false, queued: true
+   }];
+   sliceHarness._hearthMeshScanStats = {
+     pendingJobs: 1, pendingMeshes: syntheticMeshes.length, lastSliceMs: 0,
+     maxSliceMs: 0, processedMeshes: 0, timeBudgetMs: 2
+   };
+   sliceHarness._enqueueNewHearthMeshes = () => {};
+   sliceHarness._isHearthInfluenceMesh = () => {
+     syntheticClock += 0.45;
+     return false;
+   };
+   sliceHarness._processHearthMeshCacheWork();
+   assert.ok(sliceHarness._hearthMeshScanStats.processedMeshes <= 6,
+     'A mobile cache slice may overshoot the 2 ms budget by at most one mesh test.');
+   assert.equal(sliceHarness._hearthMeshScanStats.pendingMeshes,
+     syntheticMeshes.length - sliceHarness._hearthMeshScanStats.processedMeshes,
+     'The bounded scan must preserve every unprocessed mesh for a later frame.');
+   assert.ok(sliceHarness._hearthMeshScanStats.lastSliceMs <= 2.5,
+     'A slow mesh-scoping test must not make the cache slice scan another 16-mesh batch.');
+ } finally {
+   if (performanceDescriptor) Object.defineProperty(global, 'performance', performanceDescriptor);
+   else delete global.performance;
+ }
+
 for (const marker of [
   'VolumetricLightScatteringPostProcess',
   'CascadedShadowGenerator',
@@ -157,6 +197,8 @@ assert.ok(source.includes("this._hearthMeshCache = new WeakMap()") &&
   source.includes("this._hearthMeshScanBudget = this.isTouchDevice ? 384 : 768") &&
   source.includes("const timeBudgetMs = this.isTouchDevice ? 2.0 : 3.5") &&
   source.includes("performance.now() - started < timeBudgetMs") &&
+  source.includes("if (performance.now() - started >= timeBudgetMs) break;") &&
+  !source.includes("(end & 15)") &&
   source.includes("this._hearthMeshCacheDirty = false") &&
   localFireBody.includes("const firstNewMeshIndex = Math.min(this._hearthMeshCacheMeshCount, source.length)") &&
   localFireBody.includes("for (const [hearth, included] of this._hearthMeshCacheEntries)") &&
