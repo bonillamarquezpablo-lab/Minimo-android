@@ -11166,7 +11166,7 @@ function villageHostileDefenders(vl){
   }
   // Barrido final del roster de defensores: ninguna unidad conserva una facción aliada anterior.
   for(const guard of enemies){
-   if(!guard||!guard.parts)return;
+   if(!guard||!guard.parts)continue;
    guard.faction='enemy';guard.parts.faction='enemy';
    guard.recruited=false;guard.surrendered=false;
    guard.parts.recruited=false;guard.parts.surrendered=false;
@@ -11241,7 +11241,7 @@ function villageHostileDefenders(vl){
   try{
    // Give the browser a real paint before the synchronous campaign reset starts.
    // This makes the tap visibly acknowledge immediately instead of appearing ignored.
-   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+   await new Promise(resolve=>{let settled=false,timer=0;const finish=()=>{if(settled)return;settled=true;if(timer)clearTimeout(timer);resolve();};timer=setTimeout(finish,100);try{requestAnimationFrame(finish);}catch(_){finish();}});
    activeSaveKey=chooseNewCampaignSaveKey();
    await resetCampaignForNewGame();
    updatePlayerIdentityHud();
