@@ -1,3 +1,4 @@
+import '../scripts/diagnostic-triage-core.js';
 import {
   DIAGNOSTIC_SCHEMA_VERSION, DEFAULT_TARGET_FPS, analyzeFrameStability, normalizeGameTelemetry
 } from '../scripts/phase1-diagnostics-core.mjs';
@@ -21,7 +22,11 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
   const SCREENSHOT_DB = 'elsn-inspector-capture-vault';
   const SCREENSHOT_STORE = 'screenshots';
   const SCREENSHOT_LIMIT = 40;
+  const INCIDENT_DB = 'elsn-inspector-incident-vault';
+  const INCIDENT_STORE = 'incidents';
+  const INCIDENT_LIMIT = 20;
   let screenshotUrls = [];
+  let latestIncident = null;
 
   function openScreenshotDb() {
     return new Promise((resolve,reject) => {
@@ -371,6 +376,188 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     return analyzeFrameStability(history, DEFAULT_TARGET_FPS, 1);
   }
 
+  function openIncidentDb() {
+    return new Promise((resolve,reject) => {
+      if (!window.indexedDB) return reject(new Error('IndexedDB no está disponible para guardar incidencias.'));
+      const request = indexedDB.open(INCIDENT_DB,1);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(INCIDENT_STORE)) db.createObjectStore(INCIDENT_STORE,{keyPath:'id'});
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error('No se pudo abrir el archivo de incidencias.'));
+      request.onblocked = () => reject(new Error('El archivo de incidencias está ocupado por otra pestaña.'));
+    });
+  }
+
+  async function persistIncident(incident) {
+    const db = await openIncidentDb();
+    try {
+      await new Promise((resolve,reject) => {
+        const tx = db.transaction(INCIDENT_STORE,'readwrite');
+        const store = tx.objectStore(INCIDENT_STORE);
+        store.put(incident);
+        const request = store.getAll();
+        request.onsuccess = () => {
+          const stale = (request.result || []).sort((a,b)=>Date.parse(b.capturedAt||'')-Date.parse(a.capturedAt||'')).slice(INCIDENT_LIMIT);
+          stale.forEach(item=>store.delete(item.id));
+        };
+        request.onerror = () => reject(request.error || new Error('No se pudo limitar el historial de incidencias.'));
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error('Falló el guardado del expediente.'));
+        tx.onabort = () => reject(tx.error || new Error('Se canceló el guardado del expediente.'));
+      });
+    } finally { db.close(); }
+  }
+
+  function renderIncidentHistory(items) {
+    const host=$('liveIncidentHistory');
+    if(!host)return;
+    host.replaceChildren();
+    for(const incident of (Array.isArray(items)?items:[]).slice(0,5)){
+      const row=document.createElement('div');row.className='live-incident-history-item';
+      const label=document.createElement('span');
+      const issue=incident.triage?.topIncidents?.[0];
+      label.textContent=new Date(incident.capturedAt||'').toLocaleString('es-ES')+' · '+String(incident.gameBuild||'build desconocida')+
+        (issue?' · '+issue.priority+' '+issue.title:' · sin incidencia cuantificada');
+      const button=document.createElement('button');button.type='button';button.className='small-button';button.textContent='Descargar';
+      button.addEventListener('click',()=>downloadIncident(incident));
+      row.append(label,button);host.appendChild(row);
+    }
+    if(!items || !items.length){
+      const empty=document.createElement('p');empty.className='live-diagnostic-note';empty.textContent='Aún no hay expedientes anteriores en este navegador.';
+      host.appendChild(empty);
+    }
+  }
+
+  async function loadLatestIncident() {
+    const host=$('liveIncidentSummary');
+    if(!host || !window.indexedDB)return;
+    try{
+      const db=await openIncidentDb();
+      let items=[];
+      try{
+        items=await new Promise((resolve,reject)=>{
+          const tx=db.transaction(INCIDENT_STORE,'readonly'),request=tx.objectStore(INCIDENT_STORE).getAll();
+          request.onsuccess=()=>resolve(request.result||[]);
+          request.onerror=()=>reject(request.error||new Error('No se pudo leer el historial de incidencias.'));
+        });
+      }finally{db.close();}
+      items.sort((a,b)=>Date.parse(b.capturedAt||'')-Date.parse(a.capturedAt||''));
+      renderIncidentHistory(items);
+      if(items.length){
+        latestIncident=items[0];
+        renderIncidentSummary(latestIncident);
+        $('liveIncidentStatus').textContent='Último expediente recuperado de este navegador · '+new Date(latestIncident.capturedAt).toLocaleString('es-ES')+' · '+items.length+' incidencias archivadas.';
+        $('liveIncidentDownload').disabled=false;
+      }
+    }catch(error){
+      $('liveIncidentStatus').textContent='No se pudo leer el archivo de incidencias: '+String(error?.message||error);
+    }
+  }
+
+  function renderIncidentSummary(incident) {
+    const host=$('liveIncidentSummary');
+    if(!host)return;
+    host.replaceChildren();
+    const triage=incident && incident.triage || {};
+    const summary=triage.summary || {};
+    const counts=document.createElement('p');
+    counts.className='live-diagnostic-note';
+    counts.textContent=(summary.incidentCount??0)+' incidencias · '+(summary.evidenceGaps??0)+' faltas de evidencia · '+(summary.proposedTasks??0)+' tareas propuestas · build '+String(incident.gameBuild||'desconocido');
+    host.appendChild(counts);
+    const rows=Array.isArray(triage.topIncidents)?triage.topIncidents:[];
+    if(!rows.length){
+      const empty=document.createElement('p');
+      empty.textContent='No se ha confirmado una incidencia con estas muestras. Revisa las faltas de evidencia antes de concluir que el juego está bien.';
+      host.appendChild(empty);
+    }
+    for(const item of rows.slice(0,3)){
+      const card=document.createElement('article');
+      card.className='live-incident-item';
+      const title=document.createElement('strong');
+      title.textContent=item.priority+' · '+item.title+' · '+item.owner;
+      const body=document.createElement('p');
+      body.textContent=item.summary;
+      const proof=document.createElement('small');
+      proof.textContent='Confianza orientativa '+Math.round((Number(item.confidence)||0)*100)+'% · '+(item.observations?.length||0)+' lecturas con evidencia';
+      card.append(title,body,proof);
+      host.appendChild(card);
+    }
+    const gaps=Array.isArray(triage.evidenceGaps)?triage.evidenceGaps:[];
+    if(gaps.length){
+      const gapTitle=document.createElement('strong');gapTitle.textContent='Qué falta para diagnosticar';
+      const list=document.createElement('ul');
+      for(const gap of gaps.slice(0,3)){const li=document.createElement('li');li.textContent=gap.owner+': '+gap.message;list.appendChild(li);}
+      host.append(gapTitle,list);
+    }
+  }
+
+  async function captureIncident() {
+    const button=$('liveCaptureIncident');
+    if(!button || button.disabled)return;
+    button.disabled=true;
+    $('liveIncidentStatus').textContent='Capturando el estado y las lecturas recientes…';
+    try{
+      const snapshot=readSnapshot();
+      if(!snapshot)throw new Error(lastReadError||'No se ha podido leer el estado del juego.');
+      if(snapshot.game.gameStarted!==true)throw new Error('Inicia una partida antes de guardar una incidencia.');
+      lastSnapshot=snapshot;
+      if(snapshot.game.dataQuality.validFrameWindow){
+        history.push(snapshot);
+        if(history.length>MAX_SAMPLES)history.shift();
+      }
+      render(snapshot);
+      const capturedAt=new Date().toISOString();
+      const sessionId='incident-'+capturedAt.replace(/[^0-9]/g,'').slice(0,17)+'-'+Math.random().toString(36).slice(2,7);
+      const report={
+        sessionId,
+        gameBuild:snapshot.gameBuild||null,
+        renderer:snapshot.game.device?.gpuRenderer||null,
+        device:snapshot.game.device||{},
+        samples:(()=>{const context=history.slice(-14);if(!context.length||context[context.length-1].capturedAt!==snapshot.capturedAt)context.push(snapshot);return context.slice(-15);})(),
+        finalWorldInspection:lastWorldInspection,
+        longTasks:[],
+        captureSource:'inspector-live-incident',
+        capturedAt
+      };
+      const triageCore=window.ELSN_DIAGNOSTIC_TRIAGE;
+      if(!triageCore||typeof triageCore.analyzeReport!=='function')throw new Error('El motor de clasificación de incidencias no está cargado.');
+      const triage=triageCore.analyzeReport(report,[]);
+      latestIncident={
+        schemaVersion:1,
+        id:sessionId,
+        capturedAt,
+        trigger:'manual-live-capture',
+        project:'EL SIN NOMBRE',
+        gameBuild:report.gameBuild,
+        device:report.device,
+        latest:snapshot,
+        recentSamples:report.samples,
+        worldInspection:lastWorldInspection,
+        triage
+      };
+      await persistIncident(latestIncident);
+      await loadLatestIncident();
+      renderIncidentSummary(latestIncident);
+      $('liveIncidentDownload').disabled=false;
+      $('liveIncidentStatus').textContent='Expediente guardado y recuperable · '+report.samples.length+' lecturas de contexto · '+triage.summary.incidentCount+' incidencias · '+triage.summary.evidenceGaps+' faltas de evidencia.';
+    }catch(error){
+      $('liveIncidentStatus').textContent='No se ha guardado el expediente: '+String(error?.message||error);
+    }finally{button.disabled=false;}
+  }
+
+  function downloadIncident(incident) {
+    if(!incident)return;
+    const blob=new Blob([JSON.stringify(incident,null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob),link=document.createElement('a');
+    link.href=url;link.download='elsn-incidencia-'+String(incident.id||'captura').replace(/[^a-z0-9_-]/gi,'-')+'.json';
+    document.body.appendChild(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+
+  function downloadLatestIncident() { downloadIncident(latestIncident); }
+
+
   function buildReport(latest = lastSnapshot) {
     return {
       schemaVersion: DIAGNOSTIC_SCHEMA_VERSION,
@@ -517,6 +704,8 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     $('liveGameFrameWrap').hidden = false;
     $('liveGameStart').disabled = true;
     $('liveGameSample').disabled = true;
+    $('liveCaptureIncident').disabled = true;
+    $('liveIncidentDownload').disabled = !latestIncident;
     $('liveGameStop').disabled = true;
     lastWorldUpdateCount = null;
     unchangedWorldPolls = 0;
@@ -547,7 +736,10 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
   }
 
   $('captureGameScreenshot').addEventListener('click',captureGameScreenshot);
+  $('liveCaptureIncident').addEventListener('click',captureIncident);
+  $('liveIncidentDownload').addEventListener('click',downloadLatestIncident);
   renderScreenshotVault();
+  loadLatestIncident();
   $('liveGameStart').addEventListener('click', beginGameLoad);
   $('worldInspectionCapture').addEventListener('click', captureWorldInspection);
   $('worldInspectionDownload').addEventListener('click', () => {
@@ -566,6 +758,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     if ($('liveGameFrameWrap').hidden) return;
     $('liveGameStart').disabled = false;
     $('liveGameSample').disabled = false;
+    $('liveCaptureIncident').disabled = false;
     $('worldInspectionCapture').disabled = false;
     $('captureGameScreenshot').disabled = false;
     $('worldInspectionStatus').textContent = 'Juego cargado. La captura del mundo está disponible cuando el motor termine de arrancar.';
@@ -575,6 +768,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
   frame.addEventListener('error', () => {
     $('worldInspectionCapture').disabled = true;
     $('captureGameScreenshot').disabled = true;
+    $('liveCaptureIncident').disabled = true;
     $('liveGameStart').disabled = false;
     setStatus('No se pudo cargar el juego en el Inspector. Puedes volver a intentarlo.');
   });
