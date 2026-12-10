@@ -157,7 +157,7 @@ const gameplayTransition = gameplayTransitionStart >= 0 && gameplayTransitionEnd
   ? builder.slice(gameplayTransitionStart, gameplayTransitionEnd) : '';
 assert.ok(gameplayTransition.includes("document.body.classList.add('game-running')") &&
   !gameplayTransition.includes("document.body.classList.add('game-running','intro-open')") &&
-  gameplayTransition.includes("loading.style.display='flex'") &&
+  gameplayTransition.includes("loading.style.setProperty('display','flex','important')") &&
   gameplayTransition.includes("if(loadText)loadText.textContent='Terminando de preparar la partida…';") &&
   gameplayTransition.includes("engine.resize();scene.activeCamera=camera;updateCamera(1/60);") &&
   gameplayTransition.includes("scene.onAfterRenderObservable.add") &&
@@ -165,7 +165,7 @@ assert.ok(gameplayTransition.includes("document.body.classList.add('game-running
   gameplayTransition.includes("stableWarmFrames>=4") &&
   gameplayTransition.includes("gap<=110") &&
   gameplayTransition.includes("watchdog-1800ms") &&
-  gameplayTransition.includes("loading.style.display='none'") &&
+  gameplayTransition.includes("loading.style.setProperty('display','none','important')") &&
   gameplayTransition.includes("document.body.classList.remove('new-game-starting')"),
   'The campaign title must be replaced immediately by a preparation overlay and the Babylon warmup must tolerate mobile frame pacing.');
 
