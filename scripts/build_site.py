@@ -3497,6 +3497,7 @@ function updateWildlife(dt){
    const waitForInitialViewReadiness=async()=>{
     let readySamples=0,lastDiagnostic=null;
     const started=performance.now();
+    window.__ELSN_STARTUP_SCENE_READINESS__={status:'running',startedAt:new Date(started).toISOString()};
     let lastSampleAt=started;
     while(performance.now()-started<600000){
      await yieldStartupFrame();
@@ -3531,6 +3532,7 @@ function updateWildlife(dt){
       return lastDiagnostic;
      }
     }
+    window.__ELSN_STARTUP_SCENE_READINESS__={...(lastDiagnostic||{}),status:'failed',failedAt:new Date().toISOString()};
     throw new Error('La vista inicial no terminó de preparar mallas, texturas y shaders en 10 minutos: '+JSON.stringify(lastDiagnostic));
    };
    const sceneReadyTasks=[waitForInitialViewReadiness()];"""
