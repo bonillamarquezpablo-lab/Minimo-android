@@ -317,7 +317,8 @@ assert.ok(warriorMountBlock.indexOf("mountStartedAt=performance.now();")>=0&&
   warriorMountBlock.includes("performance.now()-mountStartedAt"),
   'The warrior mount timer must remain in scope inside catch so GLB attachment failures preserve their original diagnostic instead of throwing ReferenceError.');
 
-assert.match(startupReadiness, /recorder\.playerModelReady === true/);
+assert.match(startupReadiness, /player\.modelReady === true/);
+assert.match(startupReadiness, /player\.loading === false/);
 assert.match(startupReadiness, /player\.fallbackVisible === false/);
 assert.match(startupReadiness, /resourceGate\.ready === true/);
 assert.ok(game.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';") &&
