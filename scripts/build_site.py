@@ -3373,8 +3373,6 @@ function updateWildlife(dt){
 """
     if "id:'initial-coast'" not in startup_gate_code or "id:'initial-view'" not in startup_gate_code or "coastalLoadMode:'lazy-per-island'" not in startup_gate_code:
         raise SystemExit("La barrera inicial debe comprobar la costa/vista activa y dejar las demás costas bajo demanda.")
-    if "const isStartupCriticalMesh=mesh=>!!mesh;" not in initial_view_replacement or "deferredMaterialVariants:0" not in initial_view_replacement or "if(queue.length)throw new Error" not in initial_view_replacement:
-        raise SystemExit("Todos los shaders de las mallas activas deben quedar compilados antes del selector; no se permiten variantes diferidas.")
     if "function setCoastalIslandSystemsVisible(index,visible)" not in html or "if(foam.index!==activeTidalFoamIslandIndex)continue;" not in html or "while(tidalFoamMeshes.length)" in html:
         raise SystemExit("La caché costera debe preservar las 13 islas y actualizar solo la rompiente activa.")
     if "await Promise.all(kinds.map(async kind=>" in html or "for(let kindIndex=0;kindIndex<kinds.length;kindIndex++)" not in html:

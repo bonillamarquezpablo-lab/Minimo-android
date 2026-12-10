@@ -103,9 +103,10 @@ assert.ok(build.includes('idleFallbackTimer=setTimeout(dispatchRun,1500)')&&
 
 const beginSagaAt=index.indexOf('function beginSaga(){');
 const beginSagaSource=beginSagaAt>=0?index.slice(beginSagaAt,beginSagaAt+900):'';
-assert.ok(beginSagaSource.includes('gameStarted=true;')&&beginSagaSource.includes('scheduleNearbyNpcVisualUpgrades(1200);')&&
-  beginSagaSource.indexOf('gameStarted=true;')<beginSagaSource.indexOf('scheduleNearbyNpcVisualUpgrades(1200);'),
-  'The nearby NPC GLB upgrade queue must actually start after the player enters the campaign; defining an idle queue is not sufficient.');
+assert.ok(beginSagaSource.includes('gameStarted=true;')&&!beginSagaSource.includes('scheduleNearbyNpcVisualUpgrades(')&&
+  build.includes('preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=120000)')&&
+  build.includes('startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0'),
+  'Nearby NPC GLB upgrades must be completed before the selector; the campaign handoff must not launch any post-click visual import queue.');
 assert.ok(recorder.includes('modelLoading')&&recorder.includes('startupDiagnostics: report.startupDiagnostics || null')&&
   recorder.includes('npcVisuals:sample.modelLoading.npcVisuals||null'),
   'Emergency reports must keep model-load and real-versus-fallback actor evidence even when the page is closed early.');
