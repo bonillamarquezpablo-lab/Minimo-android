@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const assert = require('node:assert/strict');
 
 const html = fs.readFileSync('index.html', 'utf8');
+const smoke = fs.readFileSync('scripts/player-startup-smoke.mjs', 'utf8');
 const resetStart = html.indexOf('async function resetCampaignForNewGame(){');
 const resetEnd = html.indexOf('} function beginSaga()', resetStart);
 const sagaStart = html.indexOf('async function beginNewSaga(){', resetEnd);
@@ -40,5 +41,9 @@ assert.ok(saga.includes('if(newSagaStarting||gameStarted)return;') &&
   'The start button must prevent duplicate requests and acknowledge the tap.');
 assert.ok(!saga.includes('await new Promise(resolve=>requestAnimationFrame('),
   'The initial paint wait must be bounded and must not hang on a throttled animation frame.');
+assert.ok(smoke.includes('manifest.campaignTransitionAcknowledgement = await page.waitForFunction') &&
+  smoke.includes('button.disabled && /PREPARANDO NUEVA SAGA|RESTAURANDO|PREPARANDO/.test') &&
+  smoke.includes("gameRunningAlready: document.body.classList.contains('game-running')"),
+  'The real-browser acceptance must observe visible acknowledgement before the async campaign reset completes.');
 
 console.log('CAMPAIGN RESET RESPONSIVENESS: PASS (time-sliced reset, bounded frame yields, no synchronous world-wide reset callbacks).');
