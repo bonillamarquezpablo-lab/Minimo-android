@@ -1870,7 +1870,7 @@ function setLoadingProgress(value,label){
 
     # Retire the startup panel synchronously at the gameplay handoff.
     startup_handoff_marker = "gameStarted=true;scheduleNearbyNpcVisualUpgrades(1200);startupTaskCurrent='inicio de la partida';"
-    startup_handoff_replacement = "gameStarted=true;fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;const startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();const startupProgressTimer=window.__ELSN_STARTUP_PROGRESS_TIMER__;if(startupProgressTimer){clearInterval(startupProgressTimer);window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}scheduleNearbyNpcVisualUpgrades(1200);startupTaskCurrent='inicio de la partida';"
+    startup_handoff_replacement = "gameStarted=true;fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;const startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();const startupProgressTimer=window.__ELSN_STARTUP_PROGRESS_TIMER__;if(startupProgressTimer){clearInterval(startupProgressTimer);window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}startupTaskCurrent='inicio de la partida';"
     if html.count(startup_handoff_marker) != 1:
         raise SystemExit("No se encontró el traspaso único de portada a partida para retirar el HUD.")
     html = html.replace(startup_handoff_marker, startup_handoff_replacement, 1)
@@ -1879,7 +1879,7 @@ function setLoadingProgress(value,label){
     # have passed. The first frames can then settle the active camera and upload
     # their prepared scene state without exposing a partial/black/flash frame.
     gameplay_transition_marker = "document.body.classList.remove('booting','boot-failed','intro-open');document.body.classList.add('game-running');NorseAudio.unlock();if(introOverlay){introOverlay.classList.remove('open');introOverlay.setAttribute('aria-hidden','true');}"
-    gameplay_transition_replacement = """document.body.classList.remove('booting','boot-failed');document.body.classList.add('game-running','intro-open');NorseAudio.unlock();if(introOverlay){introOverlay.classList.add('open');introOverlay.setAttribute('aria-hidden','false');}const revealGameplayAfterWarmFrames=()=>{let released=false,renderedWarmFrames=0,stableWarmFrames=0,observer=null,watchdog=0,lastWarmRenderAt=0;const warmupStartedAt=performance.now();const warmupState=window.__ELSN_GAMEPLAY_WARMUP__={startedAt:warmupStartedAt,renderedFrames:0,stableFrames:0,maxGapMs:0,releaseReason:null};const reveal=reason=>{if(released)return;released=true;warmupState.completedAt=performance.now();warmupState.releaseReason=reason||'stable-frames';if(watchdog)clearTimeout(watchdog);try{if(observer&&scene&&scene.onAfterRenderObservable)scene.onAfterRenderObservable.remove(observer);}catch(_){}if(introOverlay){introOverlay.classList.remove('open');introOverlay.setAttribute('aria-hidden','true');}document.body.classList.remove('intro-open','campaign-resetting');const campaignTransition=document.getElementById('campaignTransition');if(campaignTransition)campaignTransition.setAttribute('aria-hidden','true');const deferredShaderWarmup=window.__ELSN_DEFERRED_WORLD_SHADER_WARMUP__;if(deferredShaderWarmup&&typeof deferredShaderWarmup.start==='function')deferredShaderWarmup.start();};const observeWarmFrame=now=>{const gap=lastWarmRenderAt?Math.max(0,now-lastWarmRenderAt):0;lastWarmRenderAt=now;renderedWarmFrames++;stableWarmFrames=gap>0&&gap<=40?stableWarmFrames+1:0;warmupState.renderedFrames=renderedWarmFrames;warmupState.stableFrames=stableWarmFrames;warmupState.maxGapMs=Math.max(warmupState.maxGapMs,gap);if(!released&&renderedWarmFrames>=18&&stableWarmFrames>=10&&now-warmupStartedAt>=350)reveal('stable-render-frames');};try{engine.resize();scene.activeCamera=camera;updateCamera(1/60);}catch(warmViewError){console.warn('La vista de juego se ajustará durante el siguiente fotograma:',warmViewError);}watchdog=setTimeout(()=>reveal('watchdog-3200ms'),3200);if(scene&&scene.onAfterRenderObservable&&typeof scene.onAfterRenderObservable.add==='function'){observer=scene.onAfterRenderObservable.add(()=>observeWarmFrame(performance.now()));}else{let fallbackFrames=0;const fallbackWarmFrame=()=>{if(released)return;fallbackFrames++;observeWarmFrame(performance.now());if(!released&&typeof requestAnimationFrame==='function')requestAnimationFrame(fallbackWarmFrame);};if(typeof requestAnimationFrame==='function')requestAnimationFrame(fallbackWarmFrame);}};revealGameplayAfterWarmFrames();"""
+    gameplay_transition_replacement = """document.body.classList.remove('booting','boot-failed','intro-open');document.body.classList.add('game-running');NorseAudio.unlock();if(introOverlay){introOverlay.classList.remove('open');introOverlay.setAttribute('aria-hidden','true');}"""
     if html.count(gameplay_transition_marker) != 1:
         raise SystemExit("No se encontró la transición única de la pantalla de introducción a la campaña.")
     html = html.replace(gameplay_transition_marker, gameplay_transition_replacement, 1)
@@ -3298,8 +3298,59 @@ function updateWildlife(dt){
   world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,grassIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length,grassCoverageIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length,grassActiveIslandIndex:grassStreamActiveIslandIndex,grassStreamingReady:grassInstanceCount>0&&grassBatchCount>0&&grassDebugIslandStats.some(stat=>Number(stat.islandIndex)===grassStreamActiveIslandIndex&&Number(stat.placed)>0)&&typeof streamActiveIslandGrass==='function',grassDistribution:grassDebugIslandStats.map(stat=>({islandIndex:Number(stat.islandIndex),target:Number(stat.target)||0,placed:Number(stat.placed)||0,fillPct:Number(stat.fillPct)||0,occupiedCells:Number(stat.occupiedCells)||0,totalGridCells:Number(stat.totalGridCells)||0})),coastalIslandCount:coastalSeabedMeshes.filter(Boolean).length,coastalReadyForAllIslands:false,coastalLoadMode:'lazy-per-island',profile:activeGraphicsProfile,fullSceneReady:false},
   spatialIndex:spatialResult,
   worldPreparation,
+  shaderWarmup:window.__ELSN_STARTUP_SHADER_READINESS__||null,
   audioRequiredForEntry:false
  };
+ const startupCampaignPreparation={ready:false,status:'pending',startedAt:new Date().toISOString(),completedAt:null};
+ if(!coastalReferenceMode){
+  setLoadingProgress(96,'Preparando la nueva partida antes de mostrar el menú…');
+  const campaignResetStartedAt=performance.now();
+  await resetCampaignForNewGame();
+  window.__ELSN_NEW_CAMPAIGN_READY__=true;
+  startupCampaignPreparation.ready=true;
+  startupCampaignPreparation.status='ready-before-menu';
+  startupCampaignPreparation.completedAt=new Date().toISOString();
+  recordStartupTask('Estado inicial de nueva partida',campaignResetStartedAt,performance.now(),'ready',{preparedBeforeMenu:true});
+ }else{
+  startupCampaignPreparation.ready=true;
+  startupCampaignPreparation.status='skipped-test-reference';
+  startupCampaignPreparation.completedAt=new Date().toISOString();
+ }
+ startupResourceSnapshot.campaignReset=startupCampaignPreparation;
+ const verifyStartupFramePacing=async()=>{
+  if(testModeEnabled||coastalReferenceMode){
+   const bypass={ready:true,status:'bypassed-test-renderer',testOnly:true,targetFps:60,samples:0,measured:false,reason:'CI/test mode does not certify physical GPU frame pacing'};
+   window.__ELSN_STARTUP_FPS_GATE__=bypass;
+   return bypass;
+  }
+  if(!engine||!scene||!firstFrameRendered)throw new Error('No se puede medir el rendimiento antes de que exista la primera escena renderizada.');
+  window.__ELSN_STARTUP_PERFORMANCE_PROBE_ACTIVE__=true;
+  fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;
+  try{
+   engine.resize();scene.activeCamera=camera;updateCamera(1/60);
+   const probeStartedAt=performance.now();
+   const probeDurationMs=4000;
+   while(performance.now()-probeStartedAt<probeDurationMs)await yieldStartupFrame();
+   const samples=Array.from(fpsFrameSamples.subarray(0,fpsFrameSampleCount)).filter(value=>Number.isFinite(value)&&value>0);
+   const sorted=samples.slice().sort((a,b)=>a-b);
+   const sum=samples.reduce((total,value)=>total+value,0);
+   const averageFps=sum>0?samples.length*1000/sum:0;
+   const percentile=p=>sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*p))]:Infinity;
+   const p95=percentile(.95),p99=percentile(.99),maximum=sorted.length?sorted[sorted.length-1]:Infinity;
+   const frameBudgetMs=1000/60;
+   const withinBudgetPct=samples.length?Number((samples.filter(value=>value<=frameBudgetMs+.35).length/samples.length*100).toFixed(1)):0;
+   const ready=samples.length>=100&&averageFps>=59.5&&p95<=17.5&&p99<=25&&maximum<=50&&withinBudgetPct>=90;
+   const result={ready,status:ready?'passed':'below-60-fps',testOnly:false,targetFps:60,samples:samples.length,measured:true,durationMs:Number((performance.now()-probeStartedAt).toFixed(1)),averageFps:Number(averageFps.toFixed(2)),p95FrameMs:Number.isFinite(p95)?Number(p95.toFixed(2)):null,p99FrameMs:Number.isFinite(p99)?Number(p99.toFixed(2)):null,maxFrameMs:Number.isFinite(maximum)?Number(maximum.toFixed(2)):null,framesWithin16_67msPct:withinBudgetPct,graphicsProfile:activeGraphicsProfile,renderDpr:Number(qualityDprCurrent.toFixed(2)),worldUpdateMs:Number(lastWorldUpdateMs.toFixed(2)),renderCpuMs:Number(lastRenderCpuMs.toFixed(2))};
+   window.__ELSN_STARTUP_FPS_GATE__=result;
+   return result;
+  }finally{
+   window.__ELSN_STARTUP_PERFORMANCE_PROBE_ACTIVE__=false;
+   fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;
+  }
+ };
+ setLoadingProgress(97,'Comprobando 60 FPS estables con el mundo completo…');
+ const startupFpsGate=await verifyStartupFramePacing();
+ startupResourceSnapshot.fpsGate=startupFpsGate;
  const startupResourceFailures=[];
  if(!coastalReferenceMode){
   if(!startupResourceSnapshot.engineReady)startupResourceFailures.push('motor Babylon');
@@ -3312,6 +3363,9 @@ function updateWildlife(dt){
   if(startupResourceSnapshot.world.islands!==13)startupResourceFailures.push('mundo de 13 islas');
   if(startupResourceSnapshot.world.grassClumps<=0||startupResourceSnapshot.world.grassBatches<=0)startupResourceFailures.push('vegetación 3D inicial');
   if(startupResourceSnapshot.world.grassCoverageIslandCount<1||startupResourceSnapshot.world.grassStreamingReady!==true)startupResourceFailures.push('parche de hierba de la isla activa no preparado');
+  if(!startupResourceSnapshot.shaderWarmup||startupResourceSnapshot.shaderWarmup.complete!==true||Number(startupResourceSnapshot.shaderWarmup.deferredMaterialVariants)!==0)startupResourceFailures.push('shaders del mundo con variantes pendientes');
+  if(!startupResourceSnapshot.campaignReset||startupResourceSnapshot.campaignReset.ready!==true||window.__ELSN_NEW_CAMPAIGN_READY__!==true)startupResourceFailures.push('estado de nueva partida no preparado antes del menú');
+  if(!startupResourceSnapshot.fpsGate||startupResourceSnapshot.fpsGate.ready!==true)startupResourceFailures.push('el mundo no mantiene 60 FPS estables antes del menú: '+JSON.stringify(startupResourceSnapshot.fpsGate));
  }
  window.__ELSN_STARTUP_RESOURCE_GATE__={ready:startupResourceFailures.length===0,checkedAt:new Date().toISOString(),resources:startupResourceSnapshot,failures:startupResourceFailures,coastalReferenceMode:!!coastalReferenceMode,startupTimeline:getStartupTimelineSnapshot()};
  if(startupResourceFailures.length)throw new Error('RECURSO OBLIGATORIO: barrera inicial de recursos · '+startupResourceFailures.join(' · '));
@@ -3319,6 +3373,8 @@ function updateWildlife(dt){
 """
     if "id:'initial-coast'" not in startup_gate_code or "id:'initial-view'" not in startup_gate_code or "coastalLoadMode:'lazy-per-island'" not in startup_gate_code:
         raise SystemExit("La barrera inicial debe comprobar la costa/vista activa y dejar las demás costas bajo demanda.")
+    if "const isStartupCriticalMesh=mesh=>!!mesh;" not in initial_view_replacement or "deferredMaterialVariants:0" not in initial_view_replacement or "if(queue.length)throw new Error" not in initial_view_replacement:
+        raise SystemExit("Todos los shaders de las mallas activas deben quedar compilados antes del selector; no se permiten variantes diferidas.")
     if "function setCoastalIslandSystemsVisible(index,visible)" not in html or "if(foam.index!==activeTidalFoamIslandIndex)continue;" not in html or "while(tidalFoamMeshes.length)" in html:
         raise SystemExit("La caché costera debe preservar las 13 islas y actualizar solo la rompiente activa.")
     if "await Promise.all(kinds.map(async kind=>" in html or "for(let kindIndex=0;kindIndex<kinds.length;kindIndex++)" not in html:
@@ -3327,8 +3383,8 @@ function updateWildlife(dt){
     # This gate's injected post-entry scheduler is reserved for the spatial index and
     # optional maintenance; it must not become a second source of actor GLB imports.
     startup_gate_barrier_code = startup_gate_code.split("window.__ELSN_STARTUP_RESOURCE_GATE__=", 1)[0]
-    if "audioRequiredForEntry:false" not in startup_gate_code or "await buildSpatialSelectionOctree()" not in startup_gate_barrier_code or "await scene.whenReadyAsync()" in startup_gate_barrier_code or "await loadWildlifeModels()" in startup_gate_barrier_code or "await loadRiggedCoastalGulls()" in startup_gate_barrier_code or "await startupAudioPreload" in startup_gate_barrier_code or "await startupMusicPreload" in startup_gate_barrier_code or "grassStreamingReady!==true" not in startup_gate_code or "grassCoverageIslandCount<1" not in startup_gate_code or "startupResourceSnapshot.fauna.complete!==true" not in startup_gate_code or "startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0" not in startup_gate_code:
-        raise SystemExit("La barrera inicial debe exigir solo el primer entorno jugable; fauna, audio, octree y costas restantes no pueden bloquear la entrada.")
+    if "audioRequiredForEntry:false" not in startup_gate_code or "await buildSpatialSelectionOctree()" not in startup_gate_barrier_code or "await scene.whenReadyAsync()" in startup_gate_barrier_code or "await loadWildlifeModels()" in startup_gate_barrier_code or "await loadRiggedCoastalGulls()" in startup_gate_barrier_code or "await startupAudioPreload" in startup_gate_barrier_code or "await startupMusicPreload" in startup_gate_barrier_code or "grassStreamingReady!==true" not in startup_gate_code or "grassCoverageIslandCount<1" not in startup_gate_code or "startupResourceSnapshot.fauna.complete!==true" not in startup_gate_code or "startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0" not in startup_gate_code or "await resetCampaignForNewGame()" not in startup_gate_code or "verifyStartupFramePacing" not in startup_gate_code or "startupResourceSnapshot.shaderWarmup.complete!==true" not in startup_gate_code:
+        raise SystemExit("La barrera inicial debe preparar campaña, modelos, shaders y estabilidad de 60 FPS antes del menú.")
     if "await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);" not in html or "GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;" not in html or "qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)" not in html:
         raise SystemExit("La hierba debe iniciar alrededor del jugador y poder transmitirse a las 13 islas con recentrado acotado.")
     if html.count(startup_gate_marker) != 1:
@@ -3374,9 +3430,8 @@ function updateWildlife(dt){
     if html.count(full_scene_compile_marker) != 1:
         raise SystemExit("La barrera de mundo completo necesita exactamente una marca de compilación global de materiales.")
 
-    # Keep Babylon's render loop alive while the initial camera view and the local
-    # 160 m playable radius finish texture loading and material compilation. Off-screen
-    # variants remain queued for stable idle frames instead of blocking campaign entry.
+    # Compile all enabled scene material variants under the startup screen. No shader
+    # compilation may be left for after the campaign selector or the new-game tap.
     initial_view_marker = "const sceneReadyTasks=[scene.whenReadyAsync()];"
     initial_view_replacement = r"""const startupCriticalMeshes=[];
    const compileStartupViewMaterialVariants=async()=>{
@@ -3391,15 +3446,7 @@ function updateWildlife(dt){
     const activeData=activeSnapshot&&Array.isArray(activeSnapshot.data)?activeSnapshot.data:(Array.isArray(activeSnapshot)?activeSnapshot:[]);
     const activeCount=activeSnapshot&&Number.isFinite(activeSnapshot.length)?Math.min(activeSnapshot.length,activeData.length):activeData.length;
     const activeSet=new Set(activeData.slice(0,activeCount));
-    const isStartupCriticalMesh=mesh=>{
-     if(activeSet.has(mesh))return true;
-     if(!focusForWarmup)return true;
-     let center=null,radius=0;
-     try{const bounds=typeof mesh.getBoundingInfo==='function'?mesh.getBoundingInfo():null;const sphere=bounds&&bounds.boundingSphere;center=sphere&&sphere.centerWorld||null;radius=Math.min(18,Math.max(0,Number(sphere&&sphere.radiusWorld)||0));}catch(_){}
-     if(!center)return true;
-     const dx=center.x-focusForWarmup.x,dy=center.y-focusForWarmup.y,dz=center.z-focusForWarmup.z,reach=160+radius;
-     return dx*dx+dy*dy+dz*dz<=reach*reach;
-    };
+    const isStartupCriticalMesh=mesh=>!!mesh;
     const meshVariantSignature=mesh=>{
      let kinds=[];
      try{if(typeof mesh.getVerticesDataKinds==='function')kinds=mesh.getVerticesDataKinds()||[];}catch(_){}
@@ -3467,31 +3514,12 @@ function updateWildlife(dt){
      await yieldStartupFrame();
     }
     const queue=deferredVariants.slice();
-    const deferredState={state:queue.length?'queued':'complete',total:queue.length,pending:queue.length,compiled:0,failed:0,skipped:0,startedAt:null,completedAt:null,lastError:null,start:null};
-    const startDeferredShaderWarmup=()=>{
-     if(deferredState.state==='running'||deferredState.state==='complete'||!queue.length)return;
-     deferredState.state='running';deferredState.startedAt=new Date().toISOString();
-     const poll=async()=>{
-      if(!queue.length){deferredState.state='complete';deferredState.pending=0;deferredState.completedAt=new Date().toISOString();return;}
-      if(!gameStarted||document.hidden){setTimeout(poll,1000);return;}
-      const samples=Array.from(fpsFrameSamples.subarray(0,fpsFrameSampleCount)).filter(value=>Number.isFinite(value)&&value>0),ordered=samples.slice().sort((a,b)=>a-b);
-      const averageFps=samples.length?samples.length*1000/samples.reduce((sum,value)=>sum+value,0):0;
-      const p95=ordered.length?ordered[Math.min(ordered.length-1,Math.floor((ordered.length-1)*.95))]:Infinity;
-      if(samples.length<16||averageFps<50||!Number.isFinite(p95)||p95>24){setTimeout(poll,650);return;}
-      const item=queue.shift();
-      await new Promise(resolve=>{if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(()=>resolve(),{timeout:1200});else setTimeout(resolve,300);});
-      try{if(item.material.isDisposed&&item.material.isDisposed()||item.mesh.isDisposed&&item.mesh.isDisposed())deferredState.skipped++;else if(typeof item.material.forceCompilationAsync==='function'){await item.material.forceCompilationAsync(item.mesh,{useInstances:item.useInstances});deferredState.compiled++;}else deferredState.skipped++;}
-      catch(error){deferredState.failed++;deferredState.lastError=String(error&&error.message||error).slice(0,220);}
-      deferredState.pending=queue.length;
-      await yieldStartupFrame();
-      setTimeout(poll,260);
-     };
-     setTimeout(poll,6500);
-    };
-    deferredState.start=startDeferredShaderWarmup;
+    if(queue.length)throw new Error('RECURSO OBLIGATORIO: quedan '+queue.length+' variantes de shaders sin compilar antes del menú.');
+    const deferredState={state:'complete',total:0,pending:0,compiled:0,failed:0,skipped:0,startedAt:null,completedAt:new Date().toISOString(),lastError:null,start:null,complete:true};
+    deferredState.start=()=>deferredState;
     window.__ELSN_DEFERRED_WORLD_SHADER_WARMUP__=deferredState;
-    window.__ELSN_STARTUP_SHADER_READINESS__={scope:'active camera and 160 m playable radius',startupMeshes:startupCriticalMeshes.length,enabledMeshes,variants:variants.length,compiled,queuedForIdle:queue.length,batchSize:1,elapsedMs:Number((performance.now()-started).toFixed(1))};
-    return {sceneMeshes:meshes.length,enabledMeshes,startupEnabledMeshes:startupCriticalMeshes.length,uniqueMaterials:seen.size,materialVariants:variants.length,compiledMaterialVariants:compiled,deferredMaterialVariants:queue.length,unmaterialedMeshes,batchSize,elapsedMs:Number((performance.now()-started).toFixed(1)),scope:'active camera plus 160 m playable radius; remaining variants compile incrementally during stable idle frames'};
+    window.__ELSN_STARTUP_SHADER_READINESS__={scope:'all enabled scene meshes across all 13 islands',startupMeshes:startupCriticalMeshes.length,enabledMeshes,variants:variants.length,compiled,queuedForIdle:0,deferredMaterialVariants:0,batchSize,elapsedMs:Number((performance.now()-started).toFixed(1)),complete:true};
+    return {sceneMeshes:meshes.length,enabledMeshes,startupEnabledMeshes:startupCriticalMeshes.length,uniqueMaterials:seen.size,materialVariants:variants.length,compiledMaterialVariants:compiled,deferredMaterialVariants:0,unmaterialedMeshes,batchSize,elapsedMs:Number((performance.now()-started).toFixed(1)),scope:'all enabled scene meshes across all 13 islands; no deferred shader variants'};
    };
    const startupShaderWarmupStartedAt=performance.now();
    const waitForInitialViewReadiness=async()=>{
