@@ -262,6 +262,20 @@ assert.match(validator,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupP
 assert.match(validator,/sceneReadyTasks=\[waitForInitialViewReadiness\(\)\]/);
 assert.ok(validator.includes('"sceneReadyTasks=[scene.whenReadyAsync(true)" in index_html'),'The release validator must reject a whole-scene readiness wait.');
 assert.ok(buildSite.includes("initial_view_marker") && buildSite.includes("stableReadySamples") && buildSite.includes("readinessSampleIntervalMs:500") && buildSite.includes("startupCriticalMeshes") && buildSite.includes("checkedStartupMeshes:checkedMeshes") && buildSite.includes("mesh.isReady(true)"),"The startup barrier must validate the camera and local playable radius without blocking on every off-screen island.");
+assert.ok(buildSite.includes("window.__ELSN_STARTUP_SCENE_READINESS__={...lastDiagnostic,status:'ready'") &&
+  buildSite.includes("criticalReadiness.checkedStartupMeshes") &&
+  buildSite.includes("criticalReadiness.notReadyMeshCount") &&
+  buildSite.includes("criticalReadiness.stableReadySamples") &&
+  buildSite.includes("criticalMeshesReady:!!(viewResult.criticalReadiness") &&
+  buildSite.includes("notReadyCriticalMeshes:Number(viewResult.criticalReadiness"),
+  "The startup resource gate must carry the measured critical-mesh readiness snapshot, not hard-code an empty mesh check.");
+assert.ok(buildSite.includes("screen_flow_style") &&
+  buildSite.includes("prefers-reduced-motion:reduce") &&
+  buildSite.includes("firstProfileChoice.focus({preventScroll:true})") &&
+  buildSite.includes("campaignFocusTarget.focus({preventScroll:true})") &&
+  buildSite.includes("aria-busy','true'") &&
+  buildSite.includes("aria-busy','false'"),
+  "The loading and menu handoffs must have short reduced-motion-aware transitions, accessible focus and truthful busy state.");
 assert.ok(buildSite.includes("full_scene_compile_marker") && buildSite.includes("compileStartupViewMaterialVariants") && buildSite.includes("forceCompilationAsync(item.mesh,{useInstances:item.useInstances})") && buildSite.includes("batchSize=1") && buildSite.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__") && buildSite.includes("requestIdleCallback"),"The release builder compiles one initial-view material variant at a time and defers off-screen variants to stable idle frames.");
 assert.ok(buildSite.includes("const mineableGraniteMaterial=M.stone;") && buildSite.includes("mineableRockGeometryTemplate.material=mineableGraniteMaterial;mineableRockCapGeometryTemplate.material=M.stoneLight;") && !buildSite.includes("M.stone.clone('MineableGraniteMaterial')"),"Mineable granite instances must reuse the preloaded scene materials from their shared source geometries.");
 assert.ok(buildSite.includes("const sx=rand(1.0,1.8),sy=rand(1.0,1.6),sz=rand(1.0,1.7),radius=Math.max(sx,sz)*.48;") && buildSite.includes("r.position=v(x,gy+sy*.49,z);") && buildSite.includes("cap.position=v(x-.18,gy+sy*.72,z-.10);cap.scaling=v(sx*.62,sy*.36,sz*.62);"),"Shared rock geometry must preserve the original resource scale, silhouette proportions and vertical placement.");
