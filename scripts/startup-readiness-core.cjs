@@ -4,7 +4,7 @@ function isCompletedStartupSnapshot(snapshot) {
   const recorder = snapshot.recorder;
   const player = snapshot.player;
   const resourceGate = snapshot.resourceGate;
-  if (!recorder || !player || !resourceGate || resourceGate.ready !== true) return false;
+  if (!recorder || !player || !resourceGate) return false;
   const resources = resourceGate.resources || {};
   const preparation = resources.worldPreparation;
   const spatial = resources.spatialIndex;
@@ -15,7 +15,8 @@ function isCompletedStartupSnapshot(snapshot) {
     Number(scene.checkedMeshes) > 0 &&
     Number(scene.notReadyCriticalMeshes) === 0 &&
     Number(scene.stableReadySamples) >= 3;
-  return recorder.worldReady === true &&
+  return resourceGate.ready === true &&
+    recorder.worldReady === true &&
     preparation?.status === 'ready' &&
     (spatial?.ready === true || (spatial?.deferred === true && spatial?.state === 'queued-after-entry')) &&
     scene?.initialViewReady === true &&
