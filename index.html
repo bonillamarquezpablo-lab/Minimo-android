@@ -11092,13 +11092,21 @@ function villageHostileDefenders(vl){
   MenuMusic.start();
   console.info('Selector de campaña listo.',{partidasDisponibles:getAvailableCampaignSaves().length});
  }
- function resetCampaignForNewGame(){
+ async function resetCampaignForNewGame(){
+  let resetSliceStartedAt=performance.now(),resetWorkItems=0;
+  const resetYield=async(label)=>{
+   resetWorkItems++;
+   if(performance.now()-resetSliceStartedAt<5.5&&resetWorkItems%32!==0)return;
+   const button=document.getElementById('newGameChoice');if(button&&label)button.textContent=label;
+   await new Promise(resolve=>{let settled=false,timer=0;const finish=()=>{if(settled)return;settled=true;if(timer)clearTimeout(timer);resolve();};timer=setTimeout(finish,100);try{requestAnimationFrame(finish);}catch(_){finish();}});
+   resetSliceStartedAt=performance.now();
+  };
   // Estado de campaña nuevo: sin materiales, conquistas, escolta ni arsenal desbloqueado.
   health=100;stamina=100;healCooldown=0;woodCount=0;stoneCount=0;kills=0;captured=0;weaponLevel=0;
   unlockedWeapons.clear();unlockedWeapons.add('club');equippedWeapon='club';
   chapterStage=0;sprintMissionMeters=0;sprintMissionDone=false;sagaHistory.splice(0,sagaHistory.length);
   // Desvincular y ocultar físicamente a todos los reclutas de la saga anterior antes de vaciar la lista.
-  companions.forEach(ally=>{
+  for(const ally of companions){
    const parts=ally&&ally.parts;
    if(parts&&parts.root){parts.root.parent=null;parts.root.setEnabled(false);}
    if(ally&&ally.enemyRef){
@@ -11106,10 +11114,11 @@ function villageHostileDefenders(vl){
     ally.enemyRef.faction='enemy';
     if(ally.enemyRef.parts)ally.enemyRef.parts.faction='enemy';
    }
-  });
+   await resetYield('PREPARANDO LA ESCOLTA…');
+  }
   companions.splice(0,companions.length);fallenEnemies.splice(0,fallenEnemies.length);
   // Los guardianes decorativos del campamento tampoco son una escolta inicial.
-  campGuards.forEach(guard=>{guard.alive=false;guard.recruited=false;guard.faction='enemy';guard.parts.faction='enemy';guard.parts.root.parent=null;guard.parts.root.setEnabled(false);});
+  for(const guard of campGuards){guard.alive=false;guard.recruited=false;guard.faction='enemy';guard.parts.faction='enemy';guard.parts.root.parent=null;guard.parts.root.setEnabled(false);hideFactionBadge(guard.parts);await resetYield('RESTAURANDO LOS GUARDIANES…');}
   campGuards.splice(0,campGuards.length);
   player.root.parent=null;player.root.setEnabled(true);
   player.root.position=v(NEW_CAMPAIGN_SPAWN.x,terrainSurfaceAt(NEW_CAMPAIGN_SPAWN.x,NEW_CAMPAIGN_SPAWN.z)+(realPlayerReady?REAL_PLAYER_ROOT_GROUND_OFFSET:.08),NEW_CAMPAIGN_SPAWN.z);
@@ -11122,16 +11131,18 @@ function villageHostileDefenders(vl){
   actionResource=null;actionVillage=null;activeTree=null;activeRock=null;nearVillage=null;nearBoat=false;
   if(document.getElementById('runBtn'))document.getElementById('runBtn').textContent='🏃 CORRER: NO';
   if(document.getElementById('act'))document.getElementById('act').textContent='🪓 ACCIÓN';
-  resetIslandInvasion();discoveredIslands.fill(false);discoveredIslands[0]=true;navalDefensePhaseUnlocked=false;
-  villages.forEach(vl=>{
+  for(const vessel of enemyShips){for(const crewman of vessel.crew){returnInvasionCrewToShip(vessel,crewman);await resetYield('REINICIANDO LAS TRIPULACIONES…');}vessel.islandInvasionShip=false;vessel.invasionPhase='patrol';vessel.invasionTargetIndex=-1;vessel.invasionPartySpawned=false;vessel.invasionApproachX=0;vessel.invasionApproachZ=0;await resetYield('REINICIANDO LAS TRIPULACIONES…');}
+  islandInvasionState.started=false;islandInvasionState.wave=0;islandInvasionState.nextWaveAt=0;islandInvasionState.waveInProgress=false;islandInvasionState.targetIndex=-1;islandInvasionState.ships=[];islandInvasionState.activeInvaders=[];islandInvasionState.siegeClock=0;
+  discoveredIslands.fill(false);discoveredIslands[0]=true;navalDefensePhaseUnlocked=false;
+  for(const vl of villages){
    vl.claimed=false;
    if(vl.flag)vl.flag.material=M.red;
    if(vl.flagGroup){vl.flagGroup.position.y=vl.flagBaseY||terrainSurfaceAt(vl.x,vl.z)+4.65;vl.flagGroup.scaling.set(1,1,1);}
-   (vl.flagEmblem||[]).forEach(mesh=>mesh.setEnabled(true));
+   for(const mesh of (vl.flagEmblem||[])){mesh.setEnabled(true);await resetYield('RESTAURANDO LAS ALDEAS…');}
    if(vl.territoryFill){vl.territoryFill.dispose(false,true);vl.territoryFill=null;}
    if(vl.territoryRing){vl.territoryRing.dispose(false,true);vl.territoryRing=null;}
-   (vl.houseOriginalMaterials||[]).forEach(group=>group.forEach(entry=>{if(entry.mesh&&!entry.mesh.isDisposed())entry.mesh.material=entry.material;}));
-   vl.guards.forEach(guard=>{
+   for(const group of (vl.houseOriginalMaterials||[])){for(const entry of group){if(entry.mesh&&!entry.mesh.isDisposed())entry.mesh.material=entry.material;await resetYield('RESTAURANDO LAS ALDEAS…');}}
+   for(const guard of vl.guards){
     guard.hp=100;guard.alive=true;guard.surrendered=false;guard.recruited=false;guard.state='idle';
     guard.attackT=0;guard.attackDone=false;guard.stun=0;guard.hitReact=0;guard.knockback=0;guard.deadFallT=0;guard.deadTimer=0;guard.cool=.4;
     guard.faction='enemy';guard.parts.faction='enemy';guard.parts.alive=true;guard.parts.root.parent=null;guard.parts.root.setEnabled(true);
@@ -11139,42 +11150,51 @@ function villageHostileDefenders(vl){
     guard.parts.root.position=v(guard.home.x,terrainSurfaceAt(guard.home.x,guard.home.z)+.08,guard.home.z);
     guard.parts.root.rotation.set(0,guard.initialYaw||0,0);guard.parts.weapon.setEnabled(true);
     if(guard.parts.realHuman){
-     const real=guard.parts.realHuman;real.groups.forEach(group=>{try{group.stop();}catch(_){ }});
-     for(const [node,base] of real.rest)restoreRigNodePose(node,base);
+     const real=guard.parts.realHuman;for(const group of real.groups){try{group.stop();}catch(_){ }await resetYield('RESTAURANDO ANIMACIONES…');}
+     for(const [node,base] of real.rest){restoreRigNodePose(node,base);await resetYield('RESTAURANDO ANIMACIONES…');}
      if(real.modelRoot)real.modelRoot.rotation.y=real.modelForwardOffset||0;
      if(real.sword)real.sword.setEnabled(true);real.current=null;
     }else{
-     guard.parts.body.rotation.set(0,0,0);guard.parts.arms.forEach(node=>node.rotation.set(0,0,0));
-     guard.parts.elbows.forEach(node=>node.rotation.set(0,0,0));guard.parts.legs.forEach(node=>node.rotation.set(0,0,0));guard.parts.knees.forEach(node=>node.rotation.set(0,0,0));
+     guard.parts.body.rotation.set(0,0,0);
+     for(const node of guard.parts.arms){node.rotation.set(0,0,0);await resetYield('RESTAURANDO ANIMACIONES…');}
+     for(const node of guard.parts.elbows){node.rotation.set(0,0,0);await resetYield('RESTAURANDO ANIMACIONES…');}
+     for(const node of guard.parts.legs){node.rotation.set(0,0,0);await resetYield('RESTAURANDO ANIMACIONES…');}
+     for(const node of guard.parts.knees){node.rotation.set(0,0,0);await resetYield('RESTAURANDO ANIMACIONES…');}
     }
     guard.healthBack.setEnabled(true);guard.healthMesh.setEnabled(true);guard.healthMesh.scaling.x=1;guard.healthMesh.position.x=0;
     setFactionBadge(guard.parts,'enemy');
-   });
-  });
+    await resetYield('RESTAURANDO LAS ALDEAS…');
+   }
+   await resetYield('RESTAURANDO LAS ALDEAS…');
+  }
   // Barrido final del roster de defensores: ninguna unidad conserva una facción aliada anterior.
-  enemies.forEach(guard=>{
-   if(!guard||!guard.parts)return;
+  for(const guard of enemies){
+   if(!guard||!guard.parts)continue;
    guard.faction='enemy';guard.parts.faction='enemy';
    guard.recruited=false;guard.surrendered=false;
    guard.parts.recruited=false;guard.parts.surrendered=false;
    guard.state='idle';
    if(guard.alive!==false)guard.parts.root.setEnabled(true);
    setFactionBadge(guard.parts,'enemy');
-  });
-  trees.forEach(tree=>{
+   await resetYield('RESTAURANDO LOS GUERREROS…');
+  }
+  for(const tree of trees){
    tree.alive=true;tree.hp=3;tree.hitFlash=0;tree.falling=null;tree.fallX=0;tree.fallZ=0;
    tree.root.setEnabled(true);tree.root.position=v(tree.x,terrainSurfaceAt(tree.x,tree.z),tree.z);tree.root.rotation.set(0,tree.baseYaw||0,0);
    if(tree.stump)tree.stump.setEnabled(false);
-  });
-  rocks.forEach(rock=>{
+   await resetYield('RESTAURANDO EL BOSQUE…');
+  }
+  for(const rock of rocks){
    rock.alive=true;rock.hp=3;rock.hitFlash=0;
-   rock.meshes.forEach((mesh,i)=>{mesh.setEnabled(true);mesh.position.copyFrom(rock.basePositions[i]);mesh.scaling.copyFrom(rock.baseScales[i]);});
-  });
-  enemyShips.forEach(enemy=>{
+   for(let i=0;i<rock.meshes.length;i++){const mesh=rock.meshes[i];mesh.setEnabled(true);mesh.position.copyFrom(rock.basePositions[i]);mesh.scaling.copyFrom(rock.baseScales[i]);await resetYield('RESTAURANDO LOS RECURSOS…');}
+   await resetYield('RESTAURANDO LOS RECURSOS…');
+  }
+  for(const enemy of enemyShips){
    enemy.hp=enemy.maxHp;enemy.sunk=false;enemy.cool=2;
    enemy.root.position.set(enemy.initialX,enemy.initialY,enemy.initialZ);enemy.root.rotation.set(0,enemy.initialYaw,0);enemy.root.setEnabled(true);
    enemy.bar.setEnabled(true);enemy.back.setEnabled(true);enemy.bar.scaling.x=1;enemy.bar.position.x=0;
-  });
+   await resetYield('RESTAURANDO LOS BARCOS…');
+  }
   ship.position.set(-70.5,-.36,9.5);ship.rotation.set(0,0,0);
   boatHp=65;boatMax=100;boatLevel=0;applyBoatAppearance(0);
   applyWeaponAppearance(0);
@@ -11193,7 +11213,7 @@ function villageHostileDefenders(vl){
    if(shadowIndex>=0){
     const shadowGroup=managedWorldShadowGroups[shadowIndex];
     if(shadowGroup.active){
-     shadowGroup.meshes.forEach(mesh=>{try{if(shadowGen)shadowGen.removeShadowCaster(mesh);}catch(_){ }});
+     for(const mesh of shadowGroup.meshes){try{if(shadowGen)shadowGen.removeShadowCaster(mesh);}catch(_){ }await resetYield('RETIRANDO EL REFUGIO…');}
      managedActiveWorldShadowCount=Math.max(0,managedActiveWorldShadowCount-shadowGroup.meshes.length);
     }
     managedWorldShadowGroups.splice(shadowIndex,1);
@@ -11213,14 +11233,32 @@ function villageHostileDefenders(vl){
   }
   updateHUD();updateWeaponPanel();updateProgressPanel();updateChapterTracker();drawMap();
  } function beginSaga(){MenuMusic.stop();if(!gameStarted){startupTimeline.gameStartedAt=performance.now();startupTimeline.gameStartElapsedMs=Number((startupTimeline.gameStartedAt-startupTimelineBootAt).toFixed(1));}gameStarted=true;scheduleNearbyNpcVisualUpgrades(1200);startupTaskCurrent='inicio de la partida';document.body.classList.remove('booting','boot-failed','intro-open');document.body.classList.add('game-running');NorseAudio.unlock();if(introOverlay){introOverlay.classList.remove('open');introOverlay.setAttribute('aria-hidden','true');}try{engine.resize();scene.activeCamera=camera;updateCamera(1/30);updateHUD();}catch(startViewError){console.warn('La vista se ajustará en el siguiente fotograma:',startViewError);}msg('La costa te espera.');GameplayMusic.start();}
- function beginNewSaga(){
-  activeSaveKey=chooseNewCampaignSaveKey();
-  resetCampaignForNewGame();
-  updatePlayerIdentityHud();
-  saveGame(true);
-  if(getAvailableCampaignSaves().length>1)msg('Nueva saga iniciada en la isla central. El guardado anterior se conserva en el otro espacio.');
-  else msg('Nueva saga iniciada. Solo tienes un palo y un destino por conquistar.');
-  beginSaga();
+ let newSagaStarting=false;
+ async function beginNewSaga(){
+  if(newSagaStarting||gameStarted)return;
+  newSagaStarting=true;
+  const choices=[newGameChoiceButton,loadGameChoiceButton].filter(Boolean);
+  choices.forEach(button=>{button.disabled=true;button.setAttribute('aria-busy','true');});
+  const originalLabel=newGameChoiceButton?newGameChoiceButton.textContent:'';
+  if(newGameChoiceButton)newGameChoiceButton.textContent='PREPARANDO NUEVA SAGA…';
+  try{
+   // Give the browser a real paint before the synchronous campaign reset starts.
+   // This makes the tap visibly acknowledge immediately instead of appearing ignored.
+   await new Promise(resolve=>{let settled=false,timer=0;const finish=()=>{if(settled)return;settled=true;if(timer)clearTimeout(timer);resolve();};timer=setTimeout(finish,100);try{requestAnimationFrame(finish);}catch(_){finish();}});
+   activeSaveKey=chooseNewCampaignSaveKey();
+   await resetCampaignForNewGame();
+   updatePlayerIdentityHud();
+   saveGame(true);
+   if(getAvailableCampaignSaves().length>1)msg('Nueva saga iniciada en la isla central. El guardado anterior se conserva en el otro espacio.');
+   else msg('Nueva saga iniciada. Solo tienes un palo y un destino por conquistar.');
+   beginSaga();
+  }catch(error){
+   newSagaStarting=false;
+   choices.forEach(button=>{button.disabled=false;button.removeAttribute('aria-busy');});
+   if(newGameChoiceButton)newGameChoiceButton.textContent=originalLabel;
+   console.error('No se pudo iniciar la nueva saga:',error);
+   msg('No se pudo preparar la nueva partida. Inténtalo de nuevo.');
+  }
  }
  function loadSavedSaga(){
   const entries=getAvailableCampaignSaves();
