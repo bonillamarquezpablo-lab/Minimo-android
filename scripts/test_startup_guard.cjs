@@ -176,8 +176,8 @@ const resetBatchTransform = resetBatchStart >= 0 && resetBatchEnd > resetBatchSt
 assert.ok(resetBatchTransform.includes('async function resetCampaignForNewGame()') &&
   resetBatchTransform.includes('async function forEachCampaignResetBatch(items,callback,batchSize=40)') &&
   resetBatchTransform.includes('await forEachCampaignResetBatch(') &&
-  ['companions','campGuards','villages','enemies','trees','rocks','enemyShips'].every(name =>
-    resetBatchTransform.includes(name + '.forEach(')),
+  resetBatchTransform.includes('for collection in ("companions","campGuards","villages","enemies","trees","rocks","enemyShips")') &&
+  resetBatchTransform.includes('marker = collection + ".forEach("'),
   'The campaign reset must be asynchronous and yield between bounded batches of world entities.');
 
 const newSagaStart = builder.indexOf('new_saga_replacement = ');
