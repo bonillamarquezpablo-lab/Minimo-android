@@ -94,7 +94,7 @@ assert.match(warmLaunch, /await page\.close\(\{ runBeforeUnload: false \}\)/,
   'The warm launch must dispose of the previous gameplay renderer.');
 assert.match(warmLaunch, /warmNavigationResponse\.status\(\) === 200/,
   'The warm launch must verify the new page navigation response.');
-assert.ok(smoke.includes("const pendingFaunaSources = [];") &&
+assert.ok(smoke.includes("const pendingOptionalModelSources = [];") &&
   smoke.includes("const blobSourceByUrl = new Map();") &&
   smoke.includes("URL.createObjectURL = function (blob, ...args)") &&
   smoke.includes("audit.blobSources[objectUrl] = source") &&
