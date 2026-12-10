@@ -6820,19 +6820,23 @@ function getFrameMaintenanceTimingSnapshot(){
   gullFlightPreviousFrameSeconds=nowSeconds;
   gullFlightRenderState.frameDeltaSeconds=frameDelta;
   let updated=0,moving=0;
-  for(const b of birds){
+  for(let birdIndex=0;birdIndex<birds.length;birdIndex++){
+   const b=birds[birdIndex];
    try{
     if(!b||!b.root||b.root.isDisposed?.()||!b.root.position)continue;
     const rig=b.flightRig;
     let hierarchy=b.__elsnGullHierarchyCache||null;
+    const hierarchyRepairOffset=GULL_HIERARCHY_REPAIR_INTERVAL_SECONDS*(birdIndex/Math.max(1,birds.length));
     const hierarchyRepairDue=!hierarchy||hierarchy.root!==b.root||!!b.root.parent||
      (hierarchy.visualRoot&&hierarchy.visualRoot.parent!==b.root)||
-     !Number.isFinite(b.__elsnGullHierarchyRepairAt)||
-     nowSeconds-b.__elsnGullHierarchyRepairAt>=GULL_HIERARCHY_REPAIR_INTERVAL_SECONDS;
+     !Number.isFinite(b.__elsnGullNextHierarchyRepairAt)||
+     nowSeconds>=b.__elsnGullNextHierarchyRepairAt;
     if(hierarchyRepairDue){
      hierarchy=recoverGullWorldHierarchy(b);
      b.__elsnGullHierarchyCache=hierarchy;
      b.__elsnGullHierarchyRepairAt=nowSeconds;
+     const firstHierarchyRepairSchedule=!Number.isFinite(b.__elsnGullNextHierarchyRepairAt);
+     b.__elsnGullNextHierarchyRepairAt=nowSeconds+GULL_HIERARCHY_REPAIR_INTERVAL_SECONDS+(firstHierarchyRepairSchedule?hierarchyRepairOffset:0);
      b.__elsnGullFlightMesh=hierarchy?(rig.firstFlightMesh||hierarchy.meshes.find(mesh=>mesh&&!mesh.isDisposed?.()&&mesh.isVisible!==false)||null):null;
      gullFlightRenderState.hierarchyRepairs++;
     }
@@ -6897,8 +6901,11 @@ function getFrameMaintenanceTimingSnapshot(){
     }
     if(actorPrevious){actorPrevious.x=actorPosition.x;actorPrevious.y=actorPosition.y;actorPrevious.z=actorPosition.z;}
     else b.flightLastPosition={x:actorPosition.x,y:actorPosition.y,z:actorPosition.z};
-    const visualSampleDue=!Number.isFinite(b.flightLastVisualSampleAt)||nowSeconds-b.flightLastVisualSampleAt>=GULL_VISUAL_SAMPLE_INTERVAL_SECONDS;
+    const visualSampleOffset=GULL_VISUAL_SAMPLE_INTERVAL_SECONDS*(birdIndex/Math.max(1,birds.length));
+    const visualSampleBucket=Math.floor((nowSeconds+visualSampleOffset)/GULL_VISUAL_SAMPLE_INTERVAL_SECONDS);
+    const visualSampleDue=b.__elsnGullVisualSampleBucket!==visualSampleBucket;
     if(visualSampleDue){
+     b.__elsnGullVisualSampleBucket=visualSampleBucket;
      const visualSampleElapsed=Number.isFinite(b.flightLastVisualSampleAt)?Math.max(0,nowSeconds-b.flightLastVisualSampleAt):frameDelta;
      b.flightLastVisualSampleAt=nowSeconds;gullFlightRenderState.visualSamples++;
      const visualRoot=hierarchy.visualRoot;
@@ -6949,10 +6956,26 @@ function getFrameMaintenanceTimingSnapshot(){
   gullFlightRenderState.movingBirds=moving;
  }
  const gullWingBindPose=new WeakMap();
+ const gullWingNativeTargetCache=new WeakMap();
+ function getGullWingNativeTargets(flight){
+  if(!flight||typeof flight!=='object')return null;
+  const tracks=Array.isArray(flight.targetedAnimations)?flight.targetedAnimations:[];
+  let cached=gullWingNativeTargetCache.get(flight);
+  if(!cached||cached.tracks!==tracks||cached.length!==tracks.length){
+   const targets=new WeakSet();
+   for(const track of tracks){
+    const target=track&&track.target;
+    if(target&&typeof target==='object')targets.add(target);
+   }
+   cached={tracks,length:tracks.length,targets};
+   gullWingNativeTargetCache.set(flight,cached);
+  }
+  return cached.targets;
+ }
  function updateGullWingFlapPose(now){
   for(const bird of ambientBirds||[]){
    const rig=bird&&bird.flightRig,flight=rig&&rig.animationGroup;if(!rig)continue;
-   const targets=flight&&Array.isArray(flight.targetedAnimations)?flight.targetedAnimations:[];
+   const nativeTargets=getGullWingNativeTargets(flight);
    for(const item of [{key:'leftWing',sign:1},{key:'rightWing',sign:-1}]){
     const node=rig[item.key]&&rig[item.key].node;if(!node||node.isDisposed?.())continue;
     let state=gullWingBindPose.get(node);
@@ -6961,7 +6984,7 @@ function getFrameMaintenanceTimingSnapshot(){
     if(!state.fallback){
      const delta=rotation.kind==='q'?Math.abs(rotation.x-state.last.x)+Math.abs(rotation.y-state.last.y)+Math.abs(rotation.z-state.last.z)+Math.abs(rotation.w-state.last.w):Math.abs(rotation.x-state.last.x)+Math.abs(rotation.y-state.last.y)+Math.abs(rotation.z-state.last.z);
      if(delta>.00035)state.lastMotionAt=now;state.last=rotation;
-     const nativeTarget=targets.some(track=>track&&track.target===node);
+     const nativeTarget=!!(nativeTargets&&nativeTargets.has(node));
      if(nativeTarget&&now-state.lastMotionAt<.85)continue;state.fallback=true;
     }
     const flap=Math.sin(now*7.1+(Number(bird.phase)||0))*.42*item.sign;
