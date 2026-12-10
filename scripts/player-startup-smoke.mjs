@@ -966,7 +966,9 @@ async function main() {
     assert.equal(manifest.campaignTransitionAcknowledgement.introHidden, true,
       'El selector no debe quedar visible detrás de la pantalla de preparación.');
     await page.waitForFunction(() => document.body.classList.contains('game-running') &&
-      document.querySelector('#intro')?.getAttribute('aria-hidden') === 'true',
+      document.querySelector('#intro')?.getAttribute('aria-hidden') === 'true' &&
+      !document.body.classList.contains('campaign-resetting') &&
+      document.getElementById('campaignTransition')?.getAttribute('aria-hidden') === 'true',
       undefined, { timeout: 30000, polling: 100 });
 
     // The full initial fauna roster must already exist when the player starts the campaign.
