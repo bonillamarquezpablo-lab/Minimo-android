@@ -845,8 +845,9 @@
             job.included.push(mesh);
           }
           end++;
-          // Check every 16 meshes to keep the timer overhead low while bounding each mobile slice.
-          if ((end & 15) === 0 && performance.now() - started >= timeBudgetMs) break;
+          // Check every mesh: influence tests can be expensive on dense settlements.
+          // This bounds overshoot to at most one mesh test instead of an entire 16-mesh batch.
+          if (performance.now() - started >= timeBudgetMs) break;
         }
         const consumed = end - job.cursor;
         if (consumed <= 0) break;
