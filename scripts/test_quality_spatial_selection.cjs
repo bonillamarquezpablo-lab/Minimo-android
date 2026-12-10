@@ -50,7 +50,7 @@ for(const marker of [
   'const baseGetActiveMeshCandidates=scene.getActiveMeshCandidates;',
   'scene.getActiveMeshCandidates=()=>{',
   'spatialSelectionStats.dynamicFilterEnabled=installSpatialDynamicCandidateFilter();',
-  "mesh.__elsnSpatialDynamicReason!=='actor-or-vehicle'",
+  "const isActor=reason==='actor-or-vehicle',isVegetation=reason==='vegetation-motion';",
   'mesh.alwaysSelectAsActiveMesh',
   'mesh.skeleton||mesh.morphTargetManager||Number(mesh.billboardMode)>0',
   'mesh.computeWorldMatrix()',
@@ -183,6 +183,17 @@ assert.ok(dynamicFilterSource.includes('frustumPlanes=scene.frustumPlanes') && d
 
 console.log('OK Babylon spatial selection: safe static Octree, dynamic meshes tracked separately, no false dynamic-frustum claim, native Quality resolution and antialiasing retained.');
 
+assert.ok(builder.includes('const spatialVegetationRootPattern=/^mixedForestTree$/i;') &&
+  builder.includes("const isActor=reason==='actor-or-vehicle',isVegetation=reason==='vegetation-motion';") &&
+  builder.includes("const rootPattern=isActor?spatialActorRootPattern:spatialVegetationRootPattern;") &&
+  builder.includes("kind:isVegetation?'vegetation':'actor'") &&
+  builder.includes("spatialSelectionStats.vegetationBoundsGroupCount=vegetationGroupCount") &&
+  builder.includes("meshSelectionVegetationBoundsGroupCount:spatialSelectionStats.vegetationBoundsGroupCount"),
+  'Moving tree components must be grouped beneath the mixedForestTree root, with separate vegetation counters.');
+assert.ok(builder.includes("const profileDiagnosticsEnabled=(()=>{const params=new URLSearchParams(window.location.search);return params.get('profile')==='1'||params.get('phase1-diagnostics')==='1';})();"),
+  'Phase 1 incident captures must enable Babylon native CPU/GPU timings; normal gameplay remains unprofiled.');
+
+
 
 assert.ok(builder.includes("const spatialBuildProgress=window.__ELSN_SPATIAL_BUILD_PROGRESS__") &&
   builder.includes("timer=setTimeout(finish,20)") &&
@@ -208,4 +219,4 @@ assert.ok(builder.includes('await yieldSpatialWorkFrame()') &&
   'The spatial builder must use frame-budgeted live-collection passes instead of copying the complete scene arrays.');
 
 assert.ok(builder.includes('spatialSelectionStats.dynamicOctreeExcludedMeshCount=spatialPreclassifiedDynamicMeshes.size') && builder.includes('spatialSelectionStats.dynamicOctreeExclusionComplete=spatialOctreeExclusionComplete&&restored.errors===0'), 'The report must expose whether every dynamic object was removed from Babylon native static octree blocks.');
-assert.ok(builder.includes("static-octree-excluded-dynamics-plus-actor-groups"), 'The renderer must label the no-duplicate fast path separately from its compatibility fallback.');
+assert.ok(builder.includes("static-octree-excluded-dynamics-plus-root-groups"), 'The renderer must label the no-duplicate fast path separately from its compatibility fallback.');
