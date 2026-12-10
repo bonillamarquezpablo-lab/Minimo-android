@@ -9389,7 +9389,8 @@ function createRealWeapon(type='axe'){
   const ex=collider.type==='circle'?collider.r:collider.hx,ez=collider.type==='circle'?collider.r:collider.hz;
   addCollisionGridEntry('world',collider,x-ex,z-ez,x+ex,z+ez);
  }
- function auditHabitableStructures(applyRepairs=true,discoverUntrackedRoots=true){
+ function auditHabitableStructures(applyRepairs=true){
+  const discoverUntrackedRoots=habitableStructureDiscoveryDirty;
   const records=[],camera=scene.activeCamera&&scene.activeCamera.position?scene.activeCamera.position:null,autoRegisteredRoots=[];
   let repaired=0,hiddenUnsafe=0,hiddenByDistance=0,unsafeVisibleBeforeRepair=0,visibleInvalidAfterRepair=0;
   // Discover known roofed roots that were created without passing through the main registry.
@@ -12977,8 +12978,8 @@ function update(dt){
   if(habitableAuditAccumulator>=habitableAuditInterval){
    habitableAuditAccumulator=0;
    const discoverUntrackedRoots=habitableStructureDiscoveryDirty||habitableStructureDiscoveryAccumulator>=12;
-   if(discoverUntrackedRoots)habitableStructureDiscoveryAccumulator=0;
-   auditHabitableStructures(true,discoverUntrackedRoots);
+   if(discoverUntrackedRoots){habitableStructureDiscoveryDirty=true;habitableStructureDiscoveryAccumulator=0;}
+   auditHabitableStructures(true);
   }
   const cloudWindRate=.00042+.00014*Math.sin(elapsed*.0031);skyTexture.uOffset=(elapsed*cloudWindRate)%1;
   // El cielo se desplaza con viento variable; la capa vertical acompaña el flujo atmosférico.
