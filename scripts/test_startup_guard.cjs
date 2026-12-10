@@ -70,11 +70,11 @@ assert.ok(renderLoopStart>=0&&renderLoopEnd>renderLoopStart,'El bucle de renderi
 const renderLoop=html.slice(renderLoopStart,renderLoopEnd);
 const bootRenderGate=renderLoop.indexOf('if(!firstFrameRendered||startupAssetsReady||gameStarted||startupProbeActive){');
 const sceneRender=renderLoop.indexOf('scene.render();');
-const qualityAdaptation=renderLoop.indexOf('adaptRenderQuality(dt);');
-assert.ok(bootRenderGate>=0&&sceneRender>bootRenderGate&&qualityAdaptation>bootRenderGate&&
+assert.ok(bootRenderGate>=0&&sceneRender>bootRenderGate&&
   renderLoop.includes('startupProbeActive=window.__ELSN_STARTUP_PERFORMANCE_PROBE_ACTIVE__===true;')&&
   renderLoop.includes('if(gameStarted||startupProbeActive){')&&
-  renderLoop.includes('if(!startupProbeActive)adaptRenderQuality(dt);'),
+  !renderLoop.includes('adaptRenderQuality(dt);')&&
+  builder.includes('scene.render();lastRenderCpuMs=performance.now()-renderStarted;if(!startupProbeActive)adaptRenderQuality(dt,rawFrameMs);'),
   'El render completo y la actualización del mundo deben activarse durante la prueba previa al menú, sin bajar la resolución para falsear 60 FPS.');
 assert.ok(!renderLoop.slice(0,bootRenderGate).includes('scene.render();'),
   'No se debe dibujar la escena cubierta por la pantalla de carga.');
