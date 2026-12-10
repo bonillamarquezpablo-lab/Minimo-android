@@ -13923,7 +13923,6 @@ function update(dt){
   if(!firstFrameRendered||startupAssetsReady||gameStarted||startupProbeActive){
    try{
     if(!scene.activeCamera)scene.activeCamera=camera;
-    if(!startupProbeActive)adaptRenderQuality(dt);
     const perfGpuQuery=beginPerfGpuQuery();const renderStarted=performance.now();scene.render();lastRenderCpuMs=performance.now()-renderStarted;endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);
     // DynamicTexture can be constructed before Babylon's first render target is active.
     // Re-submit the already-painted sky canvas once after the first real frame if its

@@ -3552,7 +3552,7 @@ function updateWildlife(dt){
      const firstFrame=firstFrameRendered===true;
      const ready=firstFrame&&startupCriticalMeshes.length>0&&checkedMeshes>0&&notReadyCount===0;
      readySamples=ready?readySamples+1:0;
-     lastDiagnostic={firstFrameRendered:firstFrame,startupMeshCount:startupCriticalMeshes.length,checkedStartupMeshes:checkedMeshes,notReadyMeshCount:notReadyCount,notReadyMeshes:notReadySamples,stableReadySamples:readySamples,readinessSampleIntervalMs:500,elapsedMs:Number((sampleAt-started).toFixed(1)),scope:'active camera plus 160 m playable radius'};
+     lastDiagnostic={firstFrameRendered:firstFrame,startupMeshCount:startupCriticalMeshes.length,checkedStartupMeshes:checkedMeshes,notReadyMeshCount:notReadyCount,notReadyMeshes:notReadySamples,stableReadySamples:readySamples,readinessSampleIntervalMs:500,elapsedMs:Number((sampleAt-started).toFixed(1)),scope:'all enabled scene meshes across all 13 islands'};
      if(readySamples>=3){
       window.__ELSN_STARTUP_SCENE_READINESS__={...lastDiagnostic,status:'ready',validatedAt:new Date().toISOString()};
       return lastDiagnostic;
@@ -5685,7 +5685,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     # Keep the regular render loop free of audit function calls until a scenario
     # is explicitly selected in the diagnostic drawer.
     perf_render_loop_marker = "const perfGpuQuery=beginPerfGpuQuery();const renderStarted=performance.now();scene.render();lastRenderCpuMs=performance.now()-renderStarted;endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);"
-    perf_render_loop_replacement = "const performanceAuditActive=perfAuditScenario!=='sin seleccionar',perfGpuQuery=performanceAuditActive?beginPerfGpuQuery():null,renderStarted=performance.now();scene.render();lastRenderCpuMs=performance.now()-renderStarted;adaptRenderQuality(dt,rawFrameMs);if(performanceAuditActive){endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);}"
+    perf_render_loop_replacement = "const performanceAuditActive=perfAuditScenario!=='sin seleccionar',perfGpuQuery=performanceAuditActive?beginPerfGpuQuery():null,renderStarted=performance.now();scene.render();lastRenderCpuMs=performance.now()-renderStarted;if(!startupProbeActive)adaptRenderQuality(dt,rawFrameMs);if(performanceAuditActive){endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);}"
     if html.count(perf_render_loop_marker) != 1:
         raise SystemExit("No se encontró exactamente una llamada al perfilador GPU dentro del bucle de renderizado.")
     html = html.replace(perf_render_loop_marker, perf_render_loop_replacement, 1)
