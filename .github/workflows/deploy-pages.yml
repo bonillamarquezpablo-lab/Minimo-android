@@ -284,8 +284,10 @@ jobs:
         run: node scripts/test_startup_resource_gate.cjs
 
 
-      - name: Verify Inspector Center is already included by the shared site builder
-        run: test -s dist/inspector/index.html && test -s dist/scripts/diagnostic-triage-core.js
+      - name: Include the independent Inspector Center in the published site
+        run: |
+          mkdir -p dist/inspector
+          cp -R inspector/. dist/inspector/
 
       - name: Verify Inspector Phase 1 dependencies are published
         run: node scripts/test_inspector_phase1_packaging.cjs
