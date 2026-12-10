@@ -84,7 +84,7 @@ jobs:
             else
               echo "site=false" >> "$GITHUB_OUTPUT"
             fi
-            if grep -Eq '^(VERSION|index\.html|sw\.js|assets/|scripts/(build_site\.py|validate_release\.py|test_forest_gull_assets\.cjs|start_https_static_server\.py|player-startup-smoke\.mjs|startup-readiness-core\.cjs|game-session-recorder\.js|world-startup-coordinator\.js|test_world_startup_coordinator\.cjs|npc-(agent|dialogue|village)|nordic/)|el-sin-nombre-bandas-sonoras\.zip)' <<<"$changed"; then
+            if grep -Eq '^(VERSION|index\.html|sw\.js|assets/|scripts/(build_site\.py|validate_release\.py|test_forest_gull_assets\.cjs|start_https_static_server\.py|player-startup-smoke\.mjs|startup-readiness-core\.cjs|game-session-recorder\.js|world-startup-coordinator\.js|test_world_startup_coordinator\.cjs|test_player_startup_flow_contract\.cjs|test_startup_resource_gate\.cjs|test_release_contract\.cjs|npc-(agent|dialogue|village)|nordic/)|el-sin-nombre-bandas-sonoras\.zip)' <<<"$changed"; then
               echo "game=true" >> "$GITHUB_OUTPUT"
             else
               echo "game=false" >> "$GITHUB_OUTPUT"
@@ -146,6 +146,12 @@ jobs:
           node scripts/test_mobile_runtime_stability.cjs
           echo "Test mobile startup telemetry and retry affordance"
           node scripts/test_mobile_startup_loading.cjs
+          echo "Test responsive campaign screens and mobile safe areas"
+          node scripts/test_campaign_screen_responsiveness.cjs
+          echo "Test explicit screen flow and accessible menu handoffs"
+          node scripts/test_player_startup_flow_contract.cjs
+          echo "Test cancellable world startup timeouts"
+          node scripts/test_world_startup_coordinator.cjs
           echo "Test civilian NPC specialists and shared-memory contract"
           node scripts/test_npc_agent_core.cjs
           echo "Test autonomous civilian dialogue and four-bubble cap"

@@ -135,6 +135,14 @@ assert.ok(startupGate.includes("id:'initial-coast'")&&startupGate.includes("id:'
   startupGate.includes("startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0")&&
   startupGate.includes("audioRequiredForEntry:false"),
   'The startup gate must verify that the initial coast, playable view, nearby NPC visuals, all three land animals and five gulls are ready before entry; only audio and distant islands remain optional.');
+assert.ok(startupGate.includes("criticalReadiness=window.__ELSN_STARTUP_SCENE_READINESS__") &&
+  startupGate.includes("criticalReadiness.checkedStartupMeshes") &&
+  startupGate.includes("criticalReadiness.notReadyMeshCount") &&
+  startupGate.includes("criticalReadiness.stableReadySamples") &&
+  startupGate.includes("return {ready:true,initialViewReady:true,meshCount,waitingItems,criticalReadiness}") &&
+  startupGate.includes("criticalMeshesReady:!!(viewResult.criticalReadiness") &&
+  startupGate.includes("checkedMeshes:Number(viewResult.criticalReadiness"),
+  'The gate and resource snapshot must agree on the measured critical mesh count and three stable ready samples.');
 assert.ok(startupGate.includes("const missing=['seabed','beach','foam']")&&
   startupGate.includes("essentialCoastReady:true"),
   'The playable first island must retain its seabed, beach and foam even when reflection shader warm-up is deferred.');
