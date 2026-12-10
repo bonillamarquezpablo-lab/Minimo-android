@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const assert = require('node:assert/strict');
 
 const smoke = fs.readFileSync('scripts/player-startup-smoke.mjs', 'utf8');
+const indexHtml = fs.readFileSync('index.html', 'utf8');
 
 const builder = fs.readFileSync('scripts/build_site.py', 'utf8');
 assert.ok(builder.includes('offline_audio_gate_marker =') &&
@@ -15,6 +16,28 @@ assert.ok(audioReplacement.includes('startPreflightMenuMusic();') &&
   audioReplacement.includes("document.body.classList.remove('audio-gate');") &&
   !audioReplacement.includes('.finally('),
   'The audio gesture may start playback but cannot await an audio promise before revealing the game UI.');
+assert.ok(audioReplacement.includes("const firstProfileChoice=document.getElementById('chooseQuality')") &&
+  audioReplacement.includes("firstProfileChoice.focus({preventScroll:true})"),
+  'The first visible profile choice must receive focus when the audio gate releases.');
+assert.ok(builder.includes("screen_flow_style =") &&
+  builder.includes("@keyframes elsn-screen-enter") &&
+  builder.includes("@media(prefers-reduced-motion:reduce)") &&
+  builder.includes("#audioGate .audioGateCard") &&
+  builder.includes("#intro.open .introCard"),
+  'All preflight, loading and campaign cards must use brief compositor-friendly transitions and respect reduced-motion preferences.');
+assert.ok(builder.includes("startup_campaign_focus_marker") &&
+  builder.includes("campaignFocusTarget.focus({preventScroll:true})") &&
+  builder.includes("loadingOverlay.setAttribute('aria-busy','false')"),
+  'The campaign selector must receive keyboard focus only after the load handoff and clear the busy state.');
+assert.ok(builder.includes("document.getElementById('loading')?.setAttribute('aria-busy','true')"),
+  'Loading must announce its active state to assistive technology.');
+for (const id of ['audioGate','modeSelect','identitySetup','loading','intro']) {
+  assert.ok(indexHtml.includes('id="' + id + '"'), 'The established startup screen must remain present: ' + id);
+}
+assert.ok(builder.includes("window.__ELSN_STARTUP_SCENE_READINESS__") &&
+  builder.includes("criticalMeshesReady") &&
+  builder.includes("notReadyCriticalMeshes"),
+  'The startup handoff must be backed by measured readiness of critical visible meshes.');
 
 assert.match(smoke, /identityVisible \|\| booting \|\| document\.body\.classList\.contains\('boot-failed'\)/,
   'The startup smoke must detect both the first-run identity screen and returning-player boot path.');
