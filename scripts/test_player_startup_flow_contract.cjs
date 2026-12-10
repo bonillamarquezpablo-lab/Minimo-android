@@ -11,7 +11,12 @@ assert.ok(builder.includes('offline_audio_gate_marker =') &&
   builder.includes("runtime_source.count(offline_audio_gate_marker) != 1") &&
   builder.includes('runtime_source = runtime_source.replace(offline_audio_gate_marker, offline_audio_gate_replacement, 1)'),
   'The built game must release the audio entry gate immediately; offline media playback must not block profile selection.');
-const audioReplacement = builder.match(/offline_audio_gate_replacement = """([\\s\\S]*?)"""/)?.[1] || '';
+const audioReplacementStart = builder.indexOf('offline_audio_gate_replacement = """');
+const audioReplacementBodyStart = audioReplacementStart < 0 ? -1 : audioReplacementStart + 'offline_audio_gate_replacement = """'.length;
+const audioReplacementEnd = audioReplacementBodyStart < 0 ? -1 : builder.indexOf('"""', audioReplacementBodyStart);
+const audioReplacement = audioReplacementBodyStart >= 0 && audioReplacementEnd > audioReplacementBodyStart
+  ? builder.slice(audioReplacementBodyStart, audioReplacementEnd)
+  : '';
 assert.ok(audioReplacement.includes('startPreflightMenuMusic();') &&
   audioReplacement.includes("document.body.classList.remove('audio-gate');") &&
   !audioReplacement.includes('.finally('),
