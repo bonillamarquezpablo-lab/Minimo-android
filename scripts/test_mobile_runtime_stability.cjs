@@ -316,7 +316,7 @@ assert.ok(builder.includes('visualBodyLocalPosition:visualBody.position.clone()'
 assert.ok(builder.includes('rootDetachRepairs') && builder.includes('visualParentRepairs') && builder.includes('importedRootRepairs') && builder.includes('combat_damage_replacement') && builder.includes('enemy_ai_alive_replacement'), 'Enemy diagnostics count broken hierarchy repairs and dead logical entities lose damage authority.');
 assert.ok(html.includes('function startGameplayEntryWarmup()') &&
   html.includes("state:'warming-gameplay-camera'") &&
-  html.includes('maxDurationMs:10000') &&
+  html.includes('maxDurationMs:12000') &&
   html.includes('scene.compileMaterialsAsync()') &&
   html.includes("finishGameplayEntryWarmup('stable')") &&
   html.includes("finishGameplayEntryWarmup('bounded-timeout')") &&
@@ -324,9 +324,11 @@ assert.ok(html.includes('function startGameplayEntryWarmup()') &&
   'The first gameplay camera must warm its visible materials behind a cover, then reveal only after stable frames or a bounded timeout.');
 assert.ok(html.includes('body.game-entry-stabilizing #intro') &&
   html.includes('body.game-entry-stabilizing #hud') &&
-  html.includes("if(gameStarted&&!window.__ELSN_GAMEPLAY_ENTRY_WARMUP__?.active){") &&
-  html.includes('entryWarmup.stableFrames=stableFrame?entryWarmup.stableFrames+1:0;'),
-  'The player must not see the first shader/texture flashes and world simulation must remain paused until the entry camera settles.');
+  html.includes('if(gameStarted){') &&
+  html.includes('const stableFrame=rawFrameMs<=33.4&&lastRenderCpuMs<=28') &&
+  html.includes('entryWarmup.requiredStableFrames=5') &&
+  html.includes('entryWarmup.stableFrames>=entryWarmup.requiredStableFrames'),
+  'The first gameplay simulation and camera render must warm behind a cover; reveal requires five consecutive responsive frames after shader readiness.');
 console.log('OK mobile runtime stability: stale texture protection, incremental structure discovery, mobile AI cadence, per-frame draw-call telemetry, all visual systems and Quality profile retained.');
 assert.ok(builder.includes('gull_scale_marker =') && builder.includes('targetGullMaxExtentMeters=.55') &&
   builder.includes('const sampleCount=9') &&
