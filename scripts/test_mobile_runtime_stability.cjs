@@ -317,9 +317,9 @@ assert.ok(builder.includes('rootDetachRepairs') && builder.includes('visualParen
 const gameplayEntryWarmupStart=html.indexOf('function startGameplayEntryWarmup()');
 const gameplayEntryWarmupEnd=html.indexOf('function beginSaga()',gameplayEntryWarmupStart);
 const gameplayEntryWarmupSource=gameplayEntryWarmupStart>=0&&gameplayEntryWarmupEnd>gameplayEntryWarmupStart?html.slice(gameplayEntryWarmupStart,gameplayEntryWarmupEnd):'';
-assert.ok(html.includes("updateHUD();updateWeaponPanel();updateProgressPanel();updateChapterTracker();drawMap();\\n }\\n function finishGameplayEntryWarmup(reason){"),
+assert.ok(html.includes("updateHUD();updateWeaponPanel();updateProgressPanel();updateChapterTracker();drawMap();\n }\n function finishGameplayEntryWarmup(reason){"),
   'resetWorldForNewGame must close before declaring the gameplay-entry warmup helpers so beginSaga can call them.');
-assert.ok(gameplayEntryWarmupEnd>gameplayEntryWarmupStart && !/}\\s*}\\s*$/.test(gameplayEntryWarmupSource),
+assert.ok(gameplayEntryWarmupEnd>gameplayEntryWarmupStart && !/}\s*}\s*$/.test(gameplayEntryWarmupSource),
   'The gameplay-entry warmup helper must close exactly once before beginSaga; it must not remain nested in resetWorldForNewGame.');
 assert.ok(gameplayEntryWarmupSource.includes("state:'warming-gameplay-camera'") &&
   gameplayEntryWarmupSource.includes('maxDurationMs:12000') &&
