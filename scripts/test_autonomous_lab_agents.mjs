@@ -33,6 +33,7 @@ const report = analyzeEvidence({
     ],
     civilians: [
       { name: 'Villager_0_0', distanceToPlayer: 16, visualPresent: true, renderable: true, modelType: 'glb' },
+      { name: 'Villager_2_0', distanceToPlayer: 97.75, visualPresent: false, renderable: true, modelType: 'glb' },
       { name: 'Villager_12_1', distanceToPlayer: 280, visualPresent: false, renderable: false, modelType: 'missing' }
     ],
     hostileEntities: [{ name: 'Raider_12_0', role: 'hostile-warrior', visualPresent: false, renderable: false, modelType: 'missing' }]
@@ -61,6 +62,8 @@ assert.equal(report.summary.invalidFaunaRasters, 1);
 assert.equal(report.summary.nearbyWarriors, 2);
 assert.equal(report.summary.visibleGlbWarriors, 1);
 assert.equal(report.summary.invisibleWarriors, 1);
+assert.equal(report.summary.nearbyCivilians, 1, 'A renderable civilian outside the 90 m hide radius must not be classified as nearby.');
+assert.equal(report.summary.invisibleCivilians, 0, 'A deliberately culled civilian at 97.75 m is not a nearby missing-body regression.');
 assert.ok(report.tasks.some(task => task.id === 'repair-fauna-visibility' && task.priority === 'P1'));
 assert.ok(report.tasks.some(task => task.id === 'inspect-npc-full-roster-visual-hierarchy' && task.priority === 'P1'));
 assert.ok(report.tasks.some(task => task.id === 'repair-player-weapon-attachment' && task.priority === 'P2'));

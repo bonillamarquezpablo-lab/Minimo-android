@@ -63,7 +63,7 @@ export function analyzeEvidence(evidence = {}) {
   );
   const faunaFailures = Array.isArray(fauna?.failures) ? fauna.failures : [];
   const invalidFaunaRasters = faunaFailures.filter(row => row && (row.code === 'fauna-raster-silhouette-invalid' || row.code === 'gull-flight-translation-stalled' || row.code === 'fauna-animation-continuity-failed'));
-  const nearbyActors = values => (Array.isArray(values) ? values : []).filter(actor => Number.isFinite(Number(actor?.distanceToPlayer)) && Number(actor.distanceToPlayer) <= 115);
+  const nearbyActors = (values, maxDistanceMeters = 115) => (Array.isArray(values) ? values : []).filter(actor => Number.isFinite(Number(actor?.distanceToPlayer)) && Number(actor.distanceToPlayer) <= maxDistanceMeters);
   const hasWarriorRoster = Array.isArray(npcVisuals?.warriors);
   const hasCivilianRoster = Array.isArray(npcVisuals?.civilians);
   const hasHostileRoster = Array.isArray(npcVisuals?.hostileEntities);
@@ -78,8 +78,10 @@ export function analyzeEvidence(evidence = {}) {
   const unrenderableWarriors = allWarriors.filter(actor => actor.renderable !== true);
   const unrenderableCivilians = allCivilians.filter(actor => actor.renderable !== true);
   const unrenderableHostileWarriors = allHostileWarriors.filter(actor => actor.renderable !== true);
-  const nearbyWarriors = nearbyActors(allWarriors);
-  const nearbyCivilians = nearbyActors(allCivilians);
+  const nearbyWarriors = nearbyActors(allWarriors, 115);
+  // Match index.html:updateNpcShadowLod civilian hide radius (90 m); the generic
+  // warrior radius is wider and would mislabel intentionally culled civilians.
+  const nearbyCivilians = nearbyActors(allCivilians, 90);
   const invisibleWarriors = nearbyWarriors.filter(actor => actor.visualPresent !== true);
   const invisibleCivilians = nearbyCivilians.filter(actor => actor.visualPresent !== true);
   const visibleGlbWarriors = nearbyWarriors.filter(actor => actor.realModelVisible === true);
