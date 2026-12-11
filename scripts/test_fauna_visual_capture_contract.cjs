@@ -411,6 +411,10 @@ assert.ok(capture.includes("api.setNormalWander(String(root.name),true)") &&
   capture.includes("row.movementAccepted") &&
   capture.includes("row.displacementMeters<.10"),
   'The acceptance must measure displacement from the normal gameplay wildlife AI, not only a forced capture corridor.');
+assert.ok(capture.includes("const WILDLIFE_NORMAL_AI_OBSERVATION_MS = SKINNING_MODE === 'cpu' ? 45000 : 6500;") &&
+  capture.includes('CPU skinning under headless SwiftShader can spend several seconds in a single frame.') &&
+  capture.includes("row.displacementMeters<.10"),
+  'The CPU skinning diagnostic must allow enough real render-loop frames for AI observation without weakening the required movement or locomotion checks; the GPU path retains its shorter observation window.');
 assert.ok(capture.includes('// sampledBodyCenter is therefore already in world space at the current position; adding') &&
   capture.includes('const bodyCenter=sampledBodyCenter;') &&
   capture.includes('const horizontalOffset=rawMeasuredOffset;') &&
