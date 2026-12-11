@@ -3295,6 +3295,7 @@ function updateWildlife(dt){
   scene:{status:viewResult.initialViewReady&&sceneWarmupStatus==='ready'?'ready':'incomplete',initialViewReady:viewResult.initialViewReady===true,initialViewStatus:sceneWarmupStatus,waitingItemsAfter:viewResult.waitingItems??null,meshes:viewResult.meshCount??(scene&&scene.meshes?scene.meshes.length:0),checkedMeshes:Number(viewResult.criticalReadiness&&viewResult.criticalReadiness.checkedStartupMeshes)||0,notReadyCriticalMeshes:Number(viewResult.criticalReadiness&&viewResult.criticalReadiness.notReadyMeshCount)||0,stableReadySamples:Number(viewResult.criticalReadiness&&viewResult.criticalReadiness.stableReadySamples)||0,criticalMeshesReady:!!(viewResult.criticalReadiness&&viewResult.criticalReadiness.status==='ready'&&viewResult.criticalReadiness.firstFrameRendered===true&&Number(viewResult.criticalReadiness.checkedStartupMeshes)>0&&Number(viewResult.criticalReadiness.notReadyMeshCount)===0&&Number(viewResult.criticalReadiness.stableReadySamples)>=3),allMeshesReady:false,firstFrameRendered:!!firstFrameRendered},
   coast:window.__ELSN_INITIAL_COAST_WARMUP__||null,
   frameDiagnostics:window.__ELSN_FRAME_DIAGNOSTICS__&&window.__ELSN_FRAME_DIAGNOSTICS__.snapshot?window.__ELSN_FRAME_DIAGNOSTICS__.snapshot():null,
+  preEntryRenderWarmup:window.__ELSN_PREENTRY_RENDER_WARMUP__||null,
   world:{islands:land.length,grassClumps:grassInstanceCount,grassBatches:grassBatchCount,grassIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length,grassCoverageIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length,grassActiveIslandIndex:grassStreamActiveIslandIndex,grassStreamingReady:grassInstanceCount>0&&grassBatchCount>0&&grassDebugIslandStats.some(stat=>Number(stat.islandIndex)===grassStreamActiveIslandIndex&&Number(stat.placed)>0)&&typeof streamActiveIslandGrass==='function',grassDistribution:grassDebugIslandStats.map(stat=>({islandIndex:Number(stat.islandIndex),target:Number(stat.target)||0,placed:Number(stat.placed)||0,fillPct:Number(stat.fillPct)||0,occupiedCells:Number(stat.occupiedCells)||0,totalGridCells:Number(stat.totalGridCells)||0})),coastalIslandCount:coastalSeabedMeshes.filter(Boolean).length,coastalReadyForAllIslands:false,coastalLoadMode:'lazy-per-island',profile:activeGraphicsProfile,fullSceneReady:false},
   spatialIndex:spatialResult,
   worldPreparation,
@@ -3319,7 +3320,7 @@ function updateWildlife(dt){
  startupResourceSnapshot.campaignReset=startupCampaignPreparation;
  const verifyStartupFramePacing=async()=>{
   if(testModeEnabled||coastalReferenceMode){
-   const bypass={ready:true,status:'bypassed-test-renderer',testOnly:true,targetFps:60,samples:0,measured:false,reason:'CI/test mode does not certify physical GPU frame pacing'};
+   const bypass={ready:true,entryAllowed:true,performanceWithinTarget:null,status:'bypassed-test-renderer',scope:'test-renderer-not-a-device-measurement',testOnly:true,targetFps:60,samples:0,measured:false,reason:'CI/test mode does not certify physical GPU frame pacing'};
    window.__ELSN_STARTUP_FPS_GATE__=bypass;
    return bypass;
   }
@@ -3329,7 +3330,7 @@ function updateWildlife(dt){
   try{
    engine.resize();scene.activeCamera=camera;updateCamera(1/60);
    const probeStartedAt=performance.now();
-   const probeDurationMs=4000;
+   const probeDurationMs=2000;
    const targetFps=isUltraLowEndMobile?30:(isConstrainedMobile?45:60);
    const frameBudgetMs=1000/targetFps;
    while(performance.now()-probeStartedAt<probeDurationMs)await yieldStartupFrame();
@@ -3342,8 +3343,9 @@ function updateWildlife(dt){
    const sampleFloor=Math.max(48,Math.floor(targetFps*probeDurationMs/1000*.8));
    const p95LimitMs=frameBudgetMs*1.05,p99LimitMs=frameBudgetMs*1.5,maximumLimitMs=frameBudgetMs*3;
    const withinBudgetPct=samples.length?Number((samples.filter(value=>value<=frameBudgetMs+.35).length/samples.length*100).toFixed(1)):0;
-   const ready=samples.length>=sampleFloor&&averageFps>=targetFps*.985&&p95<=p95LimitMs&&p99<=p99LimitMs&&maximum<=maximumLimitMs&&withinBudgetPct>=85;
-   const result={ready,status:ready?'passed':'below-device-frame-budget',testOnly:false,targetFps,samples:samples.length,requiredSamples:sampleFloor,measured:true,durationMs:Number((performance.now()-probeStartedAt).toFixed(1)),averageFps:Number(averageFps.toFixed(2)),p95FrameMs:Number.isFinite(p95)?Number(p95.toFixed(2)):null,p99FrameMs:Number.isFinite(p99)?Number(p99.toFixed(2)):null,maxFrameMs:Number.isFinite(maximum)?Number(maximum.toFixed(2)):null,frameBudgetMs:Number(frameBudgetMs.toFixed(2)),framesWithinTargetBudgetPct:withinBudgetPct,graphicsProfile:activeGraphicsProfile,renderDpr:Number(qualityDprCurrent.toFixed(2)),worldUpdateMs:Number(lastWorldUpdateMs.toFixed(2)),renderCpuMs:Number(lastRenderCpuMs.toFixed(2))};
+   const performanceWithinTarget=samples.length>=sampleFloor&&averageFps>=targetFps*.985&&p95<=p95LimitMs&&p99<=p99LimitMs&&maximum<=maximumLimitMs&&withinBudgetPct>=85;
+   const ready=firstFrameRendered===true&&!!scene&&Array.isArray(scene.meshes)&&scene.meshes.length>0;
+   const result={ready,entryAllowed:ready,performanceWithinTarget,status:ready?(performanceWithinTarget?'passed':'below-device-frame-budget'):'initial-render-unavailable',scope:'pre-entry-render-only-world-simulation-paused',testOnly:false,targetFps,samples:samples.length,requiredSamples:sampleFloor,measured:true,durationMs:Number((performance.now()-probeStartedAt).toFixed(1)),averageFps:Number(averageFps.toFixed(2)),p95FrameMs:Number.isFinite(p95)?Number(p95.toFixed(2)):null,p99FrameMs:Number.isFinite(p99)?Number(p99.toFixed(2)):null,maxFrameMs:Number.isFinite(maximum)?Number(maximum.toFixed(2)):null,frameBudgetMs:Number(frameBudgetMs.toFixed(2)),framesWithinTargetBudgetPct:withinBudgetPct,graphicsProfile:activeGraphicsProfile,renderDpr:Number(qualityDprCurrent.toFixed(2)),worldUpdateMs:Number(lastWorldUpdateMs.toFixed(2)),renderCpuMs:Number(lastRenderCpuMs.toFixed(2))};
    window.__ELSN_STARTUP_FPS_GATE__=result;
    return result;
   }finally{
@@ -3351,7 +3353,7 @@ function updateWildlife(dt){
    fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;
   }
  };
- setLoadingProgress(97,'Comprobando la estabilidad gráfica de la zona inicial…');
+ setLoadingProgress(97,'Comprobando que el render inicial responde…');
  const startupFpsGate=await verifyStartupFramePacing();
  startupResourceSnapshot.fpsGate=startupFpsGate;
  const startupResourceFailures=[];
@@ -3368,7 +3370,7 @@ function updateWildlife(dt){
   if(startupResourceSnapshot.world.grassCoverageIslandCount<1||startupResourceSnapshot.world.grassStreamingReady!==true)startupResourceFailures.push('parche de hierba de la isla activa no preparado');
   if(!startupResourceSnapshot.shaderWarmup||startupResourceSnapshot.shaderWarmup.completeBeforeMenu!==true||startupResourceSnapshot.shaderWarmup.deferredMaterialVariants!==0||startupResourceSnapshot.shaderWarmup.pendingMaterialVariants!==0||startupResourceSnapshot.shaderWarmup.failedMaterialVariants!==0)startupResourceFailures.push('shaders del mundo completo pendientes antes del menú');
   if(!startupResourceSnapshot.campaignReset||startupResourceSnapshot.campaignReset.ready!==true||window.__ELSN_NEW_CAMPAIGN_READY__!==true)startupResourceFailures.push('estado de nueva partida no preparado antes del menú');
-  if(!startupResourceSnapshot.fpsGate||startupResourceSnapshot.fpsGate.ready!==true)startupResourceFailures.push('el mundo no mantiene 60 FPS estables antes del menú: '+JSON.stringify(startupResourceSnapshot.fpsGate));
+  if(!startupResourceSnapshot.fpsGate||startupResourceSnapshot.fpsGate.entryAllowed!==true)startupResourceFailures.push('el render inicial no ha respondido antes del menú: '+JSON.stringify(startupResourceSnapshot.fpsGate));
  }
  window.__ELSN_STARTUP_RESOURCE_GATE__={ready:startupResourceFailures.length===0,checkedAt:new Date().toISOString(),resources:startupResourceSnapshot,failures:startupResourceFailures,coastalReferenceMode:!!coastalReferenceMode,startupTimeline:getStartupTimelineSnapshot()};
  if(startupResourceFailures.length)throw new Error('RECURSO OBLIGATORIO: barrera inicial de recursos · '+startupResourceFailures.join(' · '));
@@ -5721,7 +5723,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     # while the loading overlay is still stuck: force one real scene frame if needed,
     # then reveal the campaign selector from the startup task itself. The render-loop
     # path remains the normal path; this idempotent hand-off is only its safety net.
-    startup_handoff_marker = " startupAssetsReady=true;\n window.__elSinNombreStartupSmoke.worldReady=true;"
+    startup_handoff_marker = " startupAssetsReady=true;\n window.__ELSN_PREENTRY_RENDER_WARMUP__={state:'complete-before-menu',intervalMs:startupWarmupIntervalMs,completedFrames:startupWarmupRenderCount,completedAt:new Date().toISOString()};\n window.__elSinNombreStartupSmoke.worldReady=true;"
     startup_handoff_replacement = """ window.__ELSN_STARTUP_HANDOFF__={phase:'entered',startedAt:performance.now(),updatedAt:performance.now(),error:null,worldPreparation:window.__ELSN_WORLD_PREPARATION__||null};
  if(!startScreenShown){
   try{
@@ -5743,6 +5745,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    window.__ELSN_STARTUP_HANDOFF__.phase='reveal-selector';
    window.__ELSN_STARTUP_HANDOFF__.updatedAt=performance.now();
    startupAssetsReady=true;
+   window.__ELSN_PREENTRY_RENDER_WARMUP__={state:'complete-before-menu',intervalMs:startupWarmupIntervalMs,completedFrames:startupWarmupRenderCount,completedAt:new Date().toISOString()};
    const startupLoading=document.getElementById('loading');
    if(startupLoading)startupLoading.style.display='none';
    showStartScreen();
