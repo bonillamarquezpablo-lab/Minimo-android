@@ -329,6 +329,10 @@ assert.ok(gameplayEntryWarmupSource.includes("state:'warming-gameplay-camera'") 
   html.includes("finishGameplayEntryWarmup('bounded-timeout')") &&
   html.includes('startGameplayEntryWarmup();'),
   'The first gameplay camera must warm behind a cover using only already-compiled shader variants, then reveal after stable frames or a bounded timeout.');
+assert.ok(smoke.includes("const coveredWarmup = warmup?.active === true") &&
+  smoke.includes('campaignMenuHidden') &&
+  smoke.includes("window.__ELSN_GAMEPLAY_ENTRY_WARMUP__?.active !== true"),
+  'The gameplay smoke must recognize the stabilization cover, ensure menu actions are hidden, and wait for the cover to clear before inspecting gameplay.');
 assert.ok(html.includes('body.game-entry-stabilizing #intro') &&
   html.includes('body.game-entry-stabilizing #hud') &&
   html.includes('if(gameStarted){') &&
