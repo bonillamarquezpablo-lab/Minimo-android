@@ -70,6 +70,15 @@ assert.ok(html.includes('function skinnedVertexWorldBounds(mesh)') &&
   html.includes('skeleton.getTransformMatrices(mesh)'),
   'Production fauna bounds must use Babylon\'s original CPU-skinning source positions before applying current bone matrices.');
 const wildlifeImporter=html.slice(html.indexOf(' async function instantiateWildlifeAnimal('),html.indexOf(' let wildlifeModelsLoadPromise=null;'));
+const wildlifeMovementStart=html.indexOf('function updateWildlife(dt){');
+const wildlifeMovementEnd=html.indexOf('// 0.6.195:',wildlifeMovementStart);
+const wildlifeMovement=wildlifeMovementStart>=0&&wildlifeMovementEnd>wildlifeMovementStart?html.slice(wildlifeMovementStart,wildlifeMovementEnd):'';
+assert.ok(wildlifeMovement.includes('canWildlifeMoveForAnimal(animal,nx,nz)') &&
+  !wildlifeMovement.includes('canWildlifeMove(nx,nz,animal.collisionRadius)'),
+  'Live wildlife movement must ignore its own collider while retaining world, terrain, tree, rock and other-animal collision checks.');
+assert.ok(html.includes('wildlifeMoveIgnoreActor=animal||null') &&
+  html.includes('finally{wildlifeMoveIgnoreActor=previousIgnore;}'),
+  'The per-animal collision ignore must be scoped to one movement check and restored immediately.');
 assert.ok(wildlifeImporter.includes('const skinnedRigAncestors=new Set();') &&
   wildlifeImporter.includes("node.__elsnSpatialDynamicReason='skinned-rig-ancestor';") &&
   wildlifeImporter.includes('node.unfreezeWorldMatrix?.();') &&
