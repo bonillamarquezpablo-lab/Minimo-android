@@ -11282,7 +11282,8 @@ function villageHostileDefenders(vl){
  function startGameplayEntryWarmup(){
   const state=window.__ELSN_GAMEPLAY_ENTRY_WARMUP__={
    active:true,state:'warming-gameplay-camera',startedAt:new Date().toISOString(),startedAtPerformance:performance.now(),
-   maxDurationMs:12000,stableFrames:0,renderedFrames:0,shaderReady:false,shaderCompileStatus:'pending',
+   maxDurationMs:12000,stableFrames:0,requiredStableFrames:5,renderedFrames:0,shaderReady:true,
+   shaderCompileStatus:'precompiled-before-selector',shaderReadyAt:Number(performance.now().toFixed(1)),
    shaderCompileError:null,waitingItems:null,lastFrameMs:null,lastRenderCpuMs:null
   };
   if(introOverlay){
@@ -11296,19 +11297,8 @@ function villageHostileDefenders(vl){
    introOverlay.classList.add('open');
   }
   document.body.classList.add('game-entry-stabilizing');
-  try{
-   if(scene&&typeof scene.compileMaterialsAsync==='function'){
-    Promise.resolve(scene.compileMaterialsAsync()).then(()=>{
-     state.shaderReady=true;state.shaderCompileStatus='ready';state.shaderReadyAt=Number(performance.now().toFixed(1));
-    }).catch(error=>{
-     state.shaderReady=true;state.shaderCompileStatus='completed-with-errors';
-     state.shaderCompileError=String(error&&error.message||error).slice(0,320);
-    });
-   }else{state.shaderReady=true;state.shaderCompileStatus='not-supported';}
-  }catch(error){
-   state.shaderReady=true;state.shaderCompileStatus='completed-with-errors';
-   state.shaderCompileError=String(error&&error.message||error).slice(0,320);
-  }
+  // Las variantes registradas ya superaron la barrera de shaders antes del selector.
+  // Aquí solo se calienta la cámara real con renders normales, sin abrir otra cola de compilación.
  }
  } function beginSaga(){MenuMusic.stop();if(!gameStarted){startupTimeline.gameStartedAt=performance.now();startupTimeline.gameStartElapsedMs=Number((startupTimeline.gameStartedAt-startupTimelineBootAt).toFixed(1));}gameStarted=true;startupTaskCurrent='inicio de la partida';document.body.classList.remove('booting','boot-failed','intro-open');document.body.classList.add('game-running');NorseAudio.unlock();if(introOverlay){introOverlay.classList.remove('open');introOverlay.setAttribute('aria-hidden','true');}try{engine.resize();scene.activeCamera=camera;updateCamera(1/60);updateHUD();}catch(startViewError){console.warn('La vista se ajustará en el siguiente fotograma:',startViewError);}msg('La costa te espera.');GameplayMusic.start();startGameplayEntryWarmup();}
  let newSagaStarting=false;
