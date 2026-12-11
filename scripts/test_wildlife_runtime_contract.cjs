@@ -215,9 +215,10 @@ assert.ok(builder.includes('fauna_status_replacement =')&&
   builder.includes('await loadWildlifeModels();')&&
   builder.includes("if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')"),
   'The full wildlife roster and visible NPC GLBs must finish during the loading screen; the post-entry fauna path is guarded from running after successful pre-entry loading.');
-assert.ok(builder.includes('const bodyClearance=radius+Math.max(.45,Number(animal.collisionRadius)||.8);') &&
-  builder.includes('canWildlifeMove(x,z,clearance=.65,ignoreAnimal=null)') &&
-  builder.includes('if(playerDx*playerDx+playerDz*playerDz<(clearance+.72)*(clearance+.72))return false;'),
+assert.ok(html.includes('function canWildlifeMove(x,z,clearance=.65,ignoreAnimal=null){') &&
+  html.includes('const bodyClearance=radius+Math.max(.45,Number(animal.collisionRadius)||.8);') &&
+  html.includes('if(playerDx*playerDx+playerDz*playerDz<(clearance+.72)*(clearance+.72))return false;') &&
+  builder.includes('canWildlifeMove(nextX,nextZ,animal.collisionRadius,animal)'),
   'The live player collision resolver and wildlife navigation must respect animal bodies and the player.');
 assert.ok(html.includes('prepareWildlifeSpawnSpecsNearPlayer')&&html.includes('spawn-points-ready')&&
   html.includes('const distance=11+((attempt*5+kindIndex*3)%13)*1.45')&&
