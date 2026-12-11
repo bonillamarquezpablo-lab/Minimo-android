@@ -1124,8 +1124,10 @@ def main() -> None:
         "scope:'all enabled scene meshes across all 13 islands'",
         "__ELSN_DEFERRED_WORLD_SHADER_WARMUP__",
     )
-    if any(marker not in runtime_source for marker in shader_warmup_markers) or "scene.compileMaterialsAsync()" in runtime_source:
-        fail("El runtime debe compilar y validar antes del menú las variantes de shaders de todas las mallas habilitadas, sin colas diferidas.")
+    if (any(marker not in runtime_source for marker in shader_warmup_markers) or
+        "scene.compileMaterialsAsync()" in runtime_source or
+        "sceneReadyTasks=[scene.whenReadyAsync(true)" in runtime_source):
+        fail("El runtime debe compilar y validar antes del menú las variantes de shaders de todas las mallas habilitadas, sin colas diferidas ni una espera genérica de escena.")
     if ("window.__ELSN_SPATIAL_INDEX_BACKGROUND__" not in gate_body or
         "state:'building-before-entry'" not in gate_body or
         "spatialIndexState.state='failed-before-entry'" not in gate_body or
