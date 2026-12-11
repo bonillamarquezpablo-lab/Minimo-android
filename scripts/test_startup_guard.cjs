@@ -61,21 +61,24 @@ assert.ok(runtimeCacheRoute >= 0 && genericAssetCacheRoute > runtimeCacheRoute &
   sw.slice(runtimeCacheRoute, genericAssetCacheRoute).includes('cacheFirst(request, SHELL_CACHE)'),
   'The versioned main game runtime must be served from SHELL_CACHE before the generic ASSET_CACHE route, or offline HTML will load without game code.');
 
-// The full world is hidden behind the loading panel until mandatory assets and scene readiness resolve.
-// Keep the browser event loop available for sequential GLB imports and requestAnimationFrame yields;
-// do not run the expensive 5k-mesh scene render while the player cannot see it.
+// The full world stays behind the loading panel until mandatory assets and scene readiness resolve.
+// Render the prepared scene at a bounded cadence while loading so newly imported meshes/textures
+// are submitted before the 97% handoff; do not advance world simulation while the player cannot act.
 const renderLoopStart=html.indexOf('engine.runRenderLoop(()=>{');
 const renderLoopEnd=html.indexOf('function resizeGameViewport',renderLoopStart);
 assert.ok(renderLoopStart>=0&&renderLoopEnd>renderLoopStart,'El bucle de renderizado principal debe ser identificable.');
 const renderLoop=html.slice(renderLoopStart,renderLoopEnd);
-const bootRenderGate=renderLoop.indexOf('if(!firstFrameRendered||startupAssetsReady||gameStarted||startupProbeActive){');
+const bootRenderGate=renderLoop.indexOf('if(!firstFrameRendered||startupAssetsReady||gameStarted||startupProbeActive||startupWarmupRenderDue){');
 const sceneRender=renderLoop.indexOf('scene.render();');
 assert.ok(bootRenderGate>=0&&sceneRender>bootRenderGate&&
   renderLoop.includes('startupProbeActive=window.__ELSN_STARTUP_PERFORMANCE_PROBE_ACTIVE__===true;')&&
-  renderLoop.includes('if(gameStarted||startupProbeActive){')&&
+  renderLoop.includes('const startupWarmupIntervalMs=400;')&&
+  renderLoop.includes('const startupWarmupRenderDue=firstFrameRendered&&!startupAssetsReady&&!gameStarted&&!document.hidden&&now>=startupWarmupRenderNextAt;')&&
+  renderLoop.includes('if(gameStarted){')&&
+  !renderLoop.includes('if(gameStarted||startupProbeActive){')&&
   !renderLoop.includes('adaptRenderQuality(dt);')&&
   builder.includes('scene.render();lastRenderCpuMs=performance.now()-renderStarted;if(!startupProbeActive)adaptRenderQuality(dt,rawFrameMs);'),
-  'El render completo y la actualización del mundo deben activarse durante la prueba previa al menú, sin bajar la resolución para falsear 60 FPS.');
+  'El render de preparación debe enviar recursos progresivamente al motor, mantener pausada la simulación y registrar FPS sin bajar resolución ni bloquear el selector.');
 assert.ok(!renderLoop.slice(0,bootRenderGate).includes('scene.render();'),
   'No se debe dibujar la escena cubierta por la pantalla de carga.');
 
