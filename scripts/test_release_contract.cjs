@@ -292,8 +292,9 @@ assert.ok(buildSite.includes("full_scene_compile_marker") &&
   !buildSite.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__") &&
   !indexHtml.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__"),
   "Every registered shader variant must be completed before the selector; the campaign handoff must not launch a deferred shader queue.");
-assert.ok(indexHtml.includes("gameStarted=true;try{window.__ELSN_DEFERRED_WORLD_SHADER_WARMUP__?.start?.();}"),
-  "The distant shader queue must start only after the player enters gameplay.");
+assert.ok(indexHtml.includes("gameStarted=true;startupTaskCurrent='inicio de la partida';") &&
+  !indexHtml.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__"),
+  "The campaign handoff must be synchronous and must not start any deferred shader queue.");
 assert.ok(buildSite.includes("const mineableGraniteMaterial=M.stone;") && buildSite.includes("mineableRockGeometryTemplate.material=mineableGraniteMaterial;mineableRockCapGeometryTemplate.material=M.stoneLight;") && !buildSite.includes("M.stone.clone('MineableGraniteMaterial')"),"Mineable granite instances must reuse the preloaded scene materials from their shared source geometries.");
 assert.ok(buildSite.includes("const sx=rand(1.0,1.8),sy=rand(1.0,1.6),sz=rand(1.0,1.7),radius=Math.max(sx,sz)*.48;") && buildSite.includes("r.position=v(x,gy+sy*.49,z);") && buildSite.includes("cap.position=v(x-.18,gy+sy*.72,z-.10);cap.scaling=v(sx*.62,sy*.36,sz*.62);"),"Shared rock geometry must preserve the original resource scale, silhouette proportions and vertical placement.");
 assert.match(validator,/rows=isPerformanceMode\?13/);
