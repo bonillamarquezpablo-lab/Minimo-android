@@ -81,9 +81,12 @@ assert.ok(source.includes('if(!onShip&&!playerAirborne&&recoverGroundActor(playe
 assert.ok(source.includes('groundRecovery:{...groundRecoveryDiagnostics'), 'Ground recovery search cost and retry counters must be included in runtime diagnostics.');
 assert.ok(source.includes('function updateWildlife(dt)'), 'Wildlife behavior must remain present.');
 assert.ok(faunaCapture.includes('wildlifeSpawnPositionById') &&
-  faunaCapture.includes('sampledBodyCenter.x+actorDelta.x') &&
-  faunaCapture.includes('initialPosition:animal.spawnPosition||animal.position'),
-  'Fauna capture must rebase pre-movement skinned bounds from the true spawn pivot and use that same pivot when framing current gameplay positions.');
+  faunaCapture.includes('const bodyCenter=sampledBodyCenter;') &&
+  faunaCapture.includes('const horizontalOffset=rawMeasuredOffset;') &&
+  !faunaCapture.includes('sampledBodyCenter.x+actorDelta.x') &&
+  faunaCapture.includes('initialPosition:animal.spawnPosition||animal.position') &&
+  faunaCapture.includes('min.x+actorDelta.x'),
+  'Fauna capture must compare current world-space bounds to the live pivot without double-applying movement, while retaining the spawn-relative framing transform for captured actors.');
 assert.ok(source.includes('function update(dt){'), 'The full game world update must remain present.');
 assert.ok(source.includes('function updateGroundActorRescueSlices(dt)') &&
   source.includes('deferredUntilElapsedMs:8500') &&
