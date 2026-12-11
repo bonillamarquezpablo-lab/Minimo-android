@@ -2771,7 +2771,7 @@ function updateWildlife(dt){
       wildlifeGroundChecks++;
       if(!isSafeIslandGroundPoint(homeIsland,nx,nz,Infinity,1.05,.52))continue;
       wildlifeCollisionChecks++;
-      if(!canWildlifeMove(nx,nz,animal.collisionRadius,animal))continue;
+      if(!canWildlifeMoveForAnimal(animal,nx,nz))continue;
       selectedHeading=candidateHeading;break;
      }
      if(selectedHeading!==null){
@@ -2824,7 +2824,7 @@ function updateWildlife(dt){
         wildlifeGroundChecks++;
         if(!isSafeIslandGroundPoint(homeIsland,nx,nz,Infinity,1.05,.52)){blockedBy='unsafe-ground';continue;}
         wildlifeCollisionChecks++;
-        if(!canWildlifeMove(nx,nz,animal.collisionRadius,animal)){blockedBy='occupied-by-world-or-animal';continue;}
+        if(!canWildlifeMoveForAnimal(animal,nx,nz)){blockedBy='occupied-by-world-or-animal';continue;}
         selectedHeading=candidateHeading;break;
        }
        if(selectedHeading!==null){
