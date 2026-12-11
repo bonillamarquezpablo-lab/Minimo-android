@@ -1109,25 +1109,24 @@ def main() -> None:
         fail("La primera isla debe conservar fondo marino, playa y espuma; el reflejo puede terminar de calentarse después.")
     if "status:'queued-after-entry'" not in index_html or "heavyTasksFinished" not in index_html or "window.requestIdleCallback(run,{timeout:12000})" not in index_html or "await yieldMemorySlice()" not in index_html or "const startupMemoryTextures=new Set()" in index_html:
         fail("La estimación completa de memoria debe ejecutarse en fragmentos idle después de las tareas pesadas, no antes de entrar.")
-    # Validate the generated runtime (not the small HTML shell) against the full-scene
-    # warmup actually injected by build_site.py. All enabled scene meshes are covered;
-    # no off-screen shader variants are deferred until after the selector.
+    # Compile the visible camera view and the local 160 m playable radius before the selector.
+    # Variants for distant islands are queued and compiled one at a time during stable idle frames.
     shader_warmup_markers = (
         "const sceneReadyTasks=[waitForInitialViewReadiness()];",
         "const compileStartupViewMaterialVariants=async()=>{",
-        "const isStartupCriticalMesh=mesh=>!!mesh;",
-        "for(let index=0;index<meshes.length;index++)",
+        "const isStartupCriticalMesh=mesh=>{",
+        "reach=160+radius",
         "forceCompilationAsync(item.mesh,{useInstances:item.useInstances})",
-        "if(queue.length)throw new Error",
-        "deferredMaterialVariants:0",
-        "queuedForIdle:0",
-        "scope:'all enabled scene meshes across all 13 islands'",
+        "const queue=deferredVariants.slice();",
+        "deferredMaterialVariants:queue.length",
+        "queuedForIdle:queue.length",
+        "scope:'active camera and 160 m playable radius'",
         "__ELSN_DEFERRED_WORLD_SHADER_WARMUP__",
+        "requestIdleCallback(()=>resolve(),{timeout:1200})",
     )
-    if (any(marker not in runtime_source for marker in shader_warmup_markers) or
-        "scene.compileMaterialsAsync()" in runtime_source or
-        "sceneReadyTasks=[scene.whenReadyAsync(true)" in runtime_source):
-        fail("El runtime debe compilar y validar antes del menú las variantes de shaders de todas las mallas habilitadas, sin colas diferidas ni una espera genérica de escena.")
+    if any(marker not in runtime_source for marker in shader_warmup_markers) or "scene.compileMaterialsAsync()" in runtime_source:
+        fail("El runtime debe preparar los shaders de la vista inicial y radio jugable; las variantes de islas lejanas deben esperar a fotogramas idle.")
+
     if ("window.__ELSN_SPATIAL_INDEX_BACKGROUND__" not in gate_body or
         "state:'building-before-entry'" not in gate_body or
         "spatialIndexState.state='failed-before-entry'" not in gate_body or
@@ -1628,11 +1627,11 @@ def main() -> None:
         "startupCriticalMeshes.length" not in scene_readiness_body or
         "for(let index=0;index<startupCriticalMeshes.length;index++)" not in scene_readiness_body or
         "checkedStartupMeshes:checkedMeshes" not in scene_readiness_body or
-        "scope:'all enabled scene meshes across all 13 islands'" not in scene_readiness_body or
+        "scope:'active camera plus 160 m playable radius'" not in scene_readiness_body or
         "activeData[index]" in scene_readiness_body or
         "sceneReadyTimeout" in scene_readiness_body or
         "requestAnimationFrame(()=>requestAnimationFrame(resolve))" in scene_readiness_body):
-        fail("La preparación debe comprobar en muestras estables todas las mallas habilitadas de las 13 islas antes de mostrar el selector.");
+        fail("La preparación debe comprobar en muestras estables la cámara y el radio jugable de 160 m antes de mostrar el selector.");
     if "const grassStartupSliceBudgetMs=isConstrainedMobile?8:12;" not in index_html or "const grassBuildSliceBudgetMs=staging?(isTouchDevice?3.5:6):grassStartupSliceBudgetMs;" not in index_html or "await yieldGrassStartupIfNeeded(islandIndex,placed,want);" not in index_html:
         fail("La generación de vegetación debe ceder el control según tiempo real de CPU.")
     if "const occupiedGridCells=new Uint8Array(gridSide*gridSide)" not in index_html or "const terrainHashCache=new Map()," not in index_html:
