@@ -2739,7 +2739,6 @@ function updateWildlife(dt){
      // Deterministic, collision-checked walk corridor used only by the read-only ?test=1 capture.
      // It uses the same world update, per-frame root integration and real Walk AnimationGroup as gameplay.
      let heading=Number(animal.heading)||0;const speed=WILDLIFE_MODEL_DEFS[animal.kind].walkSpeed;
-     playWildlifeAnimation(animal,'walk');
      const step=Math.max(.0005,speed*frameDt),turns=[0,.22,-.22,.44,-.44,.70,-.70,1.0,-1.0,1.42,-1.42,Math.PI];
      let selectedHeading=null;
      for(const offset of turns){
@@ -2747,9 +2746,10 @@ function updateWildlife(dt){
       wildlifeGroundChecks++;
       if(!isSafeIslandGroundPoint(homeIsland,nx,nz,Infinity,1.05,.52))continue;
       wildlifeCollisionChecks++;
-      if(!canWildlifeMove(nx,nz,animal.collisionRadius))continue;
+      if(!canWildlifeMove(nx,nz,animal.collisionRadius,animal))continue;
       selectedHeading=candidateHeading;break;
      }
+     playWildlifeAnimation(animal,selectedHeading!==null?'walk':'idle');
      if(selectedHeading!==null){
       heading=selectedHeading;animal.heading=heading;
       animal._wildlifeVelocityX=Math.sin(heading)*speed;animal._wildlifeVelocityZ=Math.cos(heading)*speed;
@@ -2782,7 +2782,7 @@ function updateWildlife(dt){
      }else{
       const moving=animal.flee>0||animal.wandering;
       const speed=animal.flee>0?WILDLIFE_MODEL_DEFS[animal.kind].runSpeed:WILDLIFE_MODEL_DEFS[animal.kind].walkSpeed;
-      playWildlifeAnimation(animal,animal.flee>0?'run':(moving?'walk':'idle'));
+      let acceptedMovement=false;
       if(moving){
        const moveWindow=Math.max(decisionInterval,decisionDt),step=speed*moveWindow;
        const nx=root.position.x+Math.sin(animal.heading)*step,nz=root.position.z+Math.cos(animal.heading)*step;
@@ -2790,6 +2790,7 @@ function updateWildlife(dt){
        if(groundSafe&&collisionSafe){
         animal._wildlifeVelocityX=Math.sin(animal.heading)*speed;
         animal._wildlifeVelocityZ=Math.cos(animal.heading)*speed;
+        acceptedMovement=true;
        }else{
         animal.heading+=Math.PI*rand(.55,1.45);animal.turnTimer=.35;animal.wanderTimer=.45;
         animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;
@@ -2797,12 +2798,20 @@ function updateWildlife(dt){
       }else{
        animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;
       }
+      playWildlifeAnimation(animal,acceptedMovement?(animal.flee>0?'run':'walk'):'idle');
      }
      root.rotation.y=animal.heading;
      root.position.y=terrainHeightOnIsland(homeIsland,root.position.x,root.position.z)+animal.groundOffset;
     }
     const vx=Number(animal._wildlifeVelocityX)||0,vz=Number(animal._wildlifeVelocityZ)||0;
-    if(vx||vz){root.position.x+=vx*frameDt;root.position.z+=vz*frameDt;}
+    if(vx||vz){
+     const nextX=root.position.x+vx*frameDt,nextZ=root.position.z+vz*frameDt;
+     wildlifeGroundChecks++;
+     const groundSafe=isSafeIslandGroundPoint(homeIsland,nextX,nextZ,Infinity,1.05,.52);
+     let collisionSafe=false;if(groundSafe){wildlifeCollisionChecks++;collisionSafe=canWildlifeMove(nextX,nextZ,animal.collisionRadius,animal);}
+     if(groundSafe&&collisionSafe){root.position.x=nextX;root.position.z=nextZ;}
+     else{animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;playWildlifeAnimation(animal,'idle');}
+    }
     // Heading rotation is written only when an AI decision changes it above.
     // Reassigning the same rotation every render frame dirties the transform needlessly.
    }
