@@ -258,7 +258,7 @@ assert.doesNotMatch(validator,/STARTUP_SCENE_WARMUP_TIMEOUT_MS=2200/,"The releas
 assert.ok(indexHtml.includes("audioPreloadResult=await NorseAudio.preloadAll(30000)"),"The required audio barrier must retry a still-pending first preload without skipping any sound effect.");
 assert.match(validator,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromise\]\)/);
 assert.match(validator,/sceneReadyTasks=\[waitForInitialViewReadiness\(\)\]/);
-assert.ok(validator.includes('"sceneReadyTasks=[scene.whenReadyAsync(true)" in index_html'),'The release validator must reject a whole-scene readiness wait.');
+assert.ok(validator.includes('"sceneReadyTasks=[scene.whenReadyAsync(true)" in runtime_source'),'The release validator must reject a whole-scene readiness wait in the generated runtime.');
 assert.ok(buildSite.includes("initial_view_marker") && buildSite.includes("stableReadySamples") && buildSite.includes("readinessSampleIntervalMs:500") && buildSite.includes("startupCriticalMeshes") && buildSite.includes("checkedStartupMeshes:checkedMeshes") && buildSite.includes("mesh.isReady(true)") && buildSite.includes("const isStartupCriticalMesh=mesh=>!!mesh;") && buildSite.includes("for(let index=0;index<meshes.length;index++)") && buildSite.includes("scope:'all enabled scene meshes across all 13 islands'"),"The startup barrier must compile and validate every enabled scene mesh across all 13 islands before showing the selector.");
 assert.ok(buildSite.includes("window.__ELSN_STARTUP_SCENE_READINESS__={...lastDiagnostic,status:'ready'") &&
   buildSite.includes("criticalReadiness.checkedStartupMeshes") &&
