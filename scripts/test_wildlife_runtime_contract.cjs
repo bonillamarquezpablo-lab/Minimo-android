@@ -31,6 +31,10 @@ for(const marker of [
   "loadWildlifeModelsOnce().catch(error=>",
   "complete:ambientFauna.length===wildlifeSpawnSpecs.length",
   "if(animal.captureWalkTest===true){",
+  "playWildlifeAnimation(animal,selectedHeading!==null?'walk':'idle');",
+  "acceptedMovement=true;",
+  "playWildlifeAnimation(animal,acceptedMovement?(animal.flee>0?'run':'walk'):'idle');",
+  "canWildlifeMove(nextX,nextZ,animal.collisionRadius,animal)",
   "playWildlifeAnimation(animal,'walk');",
   "const step=Math.max(.0005,speed*frameDt),turns=[0,.22,-.22,.44,-.44,.70,-.70,1.0,-1.0,1.42,-1.42,Math.PI];",
   "for(const offset of turns){",
@@ -51,6 +55,11 @@ assert.match(html,/file:'Deer\.glb'/);
 assert.match(html,/file:'Wolf\.glb'/);
 assert.match(html,/file:'Stag\.glb'/);
 assert.match(html,/function updateWildlife\(dt\)/);
+assert.match(html,/function canWildlifeMove\(x,z,clearance=\.65,ignoreAnimal=null\)/,
+  'Wildlife movement must accept an actor to ignore while checking the player and neighbouring animals.');
+assert.ok(html.includes('const bodyClearance=radius+Math.max(.45,Number(animal.collisionRadius)||.8);') &&
+  html.includes('if(dx*dx+dz*dz<bodyClearance*bodyClearance)return false;'),
+  'Player ground movement must collide with the full terrestrial-animal body, not only trees and structures.');
 const faunaStart=html.indexOf('const startOptionalFauna=async()=>{');
 const gullLoad=html.indexOf('await loadRiggedCoastalGulls()',faunaStart);
 const faunaLoad=html.indexOf('const loaded=await loadWildlifeModels();',faunaStart);
@@ -206,6 +215,10 @@ assert.ok(builder.includes('fauna_status_replacement =')&&
   builder.includes('await loadWildlifeModels();')&&
   builder.includes("if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')"),
   'The full wildlife roster and visible NPC GLBs must finish during the loading screen; the post-entry fauna path is guarded from running after successful pre-entry loading.');
+assert.ok(builder.includes('const bodyClearance=radius+Math.max(.45,Number(animal.collisionRadius)||.8);') &&
+  builder.includes('canWildlifeMove(x,z,clearance=.65,ignoreAnimal=null)') &&
+  builder.includes('if(playerDx*playerDx+playerDz*playerDz<(clearance+.72)*(clearance+.72))return false;'),
+  'The live player collision resolver and wildlife navigation must respect animal bodies and the player.');
 assert.ok(html.includes('prepareWildlifeSpawnSpecsNearPlayer')&&html.includes('spawn-points-ready')&&
   html.includes('const distance=11+((attempt*5+kindIndex*3)%13)*1.45')&&
   html.includes('canWildlifeMove(x,z,definition.collisionRadius)'),
