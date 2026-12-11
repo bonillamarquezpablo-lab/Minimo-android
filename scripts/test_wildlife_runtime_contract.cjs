@@ -31,10 +31,10 @@ for(const marker of [
   "loadWildlifeModelsOnce().catch(error=>",
   "complete:ambientFauna.length===wildlifeSpawnSpecs.length",
   "if(animal.captureWalkTest===true){",
-  "playWildlifeAnimation(animal,'walk');",
-  "const step=Math.max(.0005,speed*frameDt),turns=[0,.22,-.22,.44,-.44,.70,-.70,1.0,-1.0,1.42,-1.42,Math.PI];",
-  "for(const offset of turns){",
-  "if(!canWildlifeMove(nx,nz,animal.collisionRadius))continue;",
+  "const step=Math.max(.0005,speed*frameDt);",
+  "for(const offset of wildlifeSteeringOffsets){",
+  "if(!canWildlifeMove(nx,nz,animal.collisionRadius,animal))continue;",
+  "animal._wildlifeLastMoveAccepted=true;",
   "selectedHeading=candidateHeading;break;",
   "animal._wildlifeVelocityX=Math.sin(heading)*speed;animal._wildlifeVelocityZ=Math.cos(heading)*speed;",
  ]) assert.ok(builder.includes(marker),'Builder is missing animal-integrity requirement: '+marker);
@@ -297,4 +297,41 @@ assert.ok(worldInspection.includes('weightSum') && worldInspection.includes('Mat
   'Inspector bounds must reject malformed skin weights rather than silently omit or normalize vertices.');
 assert.ok(html.slice(boundsStart,boundsEnd).includes('weightSum') && html.slice(boundsStart,boundsEnd).includes('Math.abs(weightSum-1)>.015'),
   'Runtime animal scaling must reject malformed skin weights instead of producing misleading physical bounds.');
+
+// Regression: the visual animal pivot must be centred over the measured GLB body bounds.
+assert.ok(html.includes('const sourceBodyCenterX=(sourceBounds.min.x+sourceBounds.max.x)*.5,sourceBodyCenterZ=(sourceBounds.min.z+sourceBounds.max.z)*.5;') &&
+  html.includes('root.position.x-=sourceBodyCenterX;root.position.z-=sourceBodyCenterZ;') &&
+  html.includes('bodyCenterOffset:{x:Number((sourceBodyCenterX*scale).toFixed(3)),z:Number((sourceBodyCenterZ*scale).toFixed(3))}'),
+  'Terrestrial GLB bodies must be centred over the actor pivot used by navigation and collision.');
+// Regression: walking/running clips are only enabled after a collision-free step has been found.
+assert.ok(builder.includes('const wildlifeSteeringOffsets=[0,.22,-.22,.44,-.44,.70,-.70,1.0,-1.0,1.42,-1.42,Math.PI];') &&
+  builder.includes('canWildlifeMove(nx,nz,animal.collisionRadius,animal)') &&
+  builder.includes('animal._wildlifeLastMoveAccepted=true;') &&
+  builder.includes("playWildlifeAnimation(animal,'idle');") &&
+  builder.includes("playWildlifeAnimation(animal,animal.flee>0?'run':'walk');") &&
+  builder.includes("blockedReason:animal._wildlifeLastMoveBlockedReason||null"),
+  'Normal fauna AI must find an alternate free heading, stop its gait when blocked and report real root displacement.');
+// Exercise the real world-collision predicates with a small deterministic scene.
+const canMoveStart=html.indexOf(' function canWildlifeMove(');
+const canMoveEnd=html.indexOf(' function spawnNaturalVegetationAndFauna()',canMoveStart);
+assert.ok(canMoveStart>=0&&canMoveEnd>canMoveStart,'The animal path collision predicate must remain a standalone function.');
+const animalA={root:{position:{x:0,y:0,z:0},isDisposed(){return false;}},collisionRadius:1.28};
+const animalB={root:{position:{x:12,y:0,z:0},isDisposed(){return false;}},collisionRadius:1.28};
+const pathSandbox={isLand:()=>true,isVegetationTrailClearance:()=>false,settlements:[],trees:[],rocks:[],worldColliders:[],ambientFauna:[animalA,animalB]};
+vm.runInNewContext(html.slice(canMoveStart,canMoveEnd)+'\nthis.__canWildlifeMove=canWildlifeMove;',pathSandbox);
+assert.equal(pathSandbox.__canWildlifeMove(.5,0,.8,animalA),true,'An animal must not collide with its own pivot when validating its next step.');
+assert.equal(pathSandbox.__canWildlifeMove(11.5,0,.8,animalA),false,'Two terrestrial animals must not occupy the same body space.');
+const playerBlockStart=html.indexOf(' function wildlifeBlocksPlayerAt(');
+const playerBlockEnd=html.indexOf(' function tryLandMove(',playerBlockStart);
+assert.ok(playerBlockStart>=0&&playerBlockEnd>playerBlockStart,'The live player-versus-fauna collision predicate must remain available.');
+const playerCollisionSandbox={ambientFauna:[animalA],wildlifePlayerCollisionChecks:0,wildlifePlayerCollisionBlocks:0};
+vm.runInNewContext(html.slice(playerBlockStart,playerBlockEnd)+'\nthis.__blocksPlayerAt=wildlifeBlocksPlayerAt;',playerCollisionSandbox);
+assert.equal(playerCollisionSandbox.__blocksPlayerAt(0,0,.75),true,'A player position inside the animal body must be blocked.');
+assert.equal(playerCollisionSandbox.__blocksPlayerAt(8,0,.75),false,'The player must remain free to move outside the animal collision radius.');
+assert.equal(playerCollisionSandbox.wildlifePlayerCollisionBlocks,1,'Blocked player-animal contacts must be recorded.');
+assert.ok(html.includes('if(!isLand(x,z)||wildlifeBlocksPlayerAt(x,z,radius))return false;') &&
+  builder.includes('playerCollisionChecks:wildlifePlayerCollisionChecks') &&
+  builder.includes('playerCollisionBlocks:wildlifePlayerCollisionBlocks'),
+  'Player locomotion must query real terrestrial bodies and expose collision telemetry.');
+
 console.log('WILDLIFE RUNTIME CONTRACT: PASS (3 complete terrestrial species, 5 real gulls, GLB integrity, skeletons, clips, textures, transactional cleanup and pre-entry loading).');
