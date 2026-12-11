@@ -1192,7 +1192,9 @@ async function main() {
     assert.equal(unrenderableCivilians.length,0,'Hay aldeanos del roster completo sin modelo GLB ni cuerpo provisional renderizable: '+JSON.stringify(unrenderableCivilians));
     assert.equal(unrenderableHostileWarriors.length,0,'Hay guerreros hostiles vivos sin modelo GLB ni cuerpo provisional renderizable: '+JSON.stringify(unrenderableHostileWarriors));
     const nearbyWarriors=allWarriors.filter(actor=>Number.isFinite(actor.distanceToPlayer)&&actor.distanceToPlayer<=115);
-    const nearbyCivilians=allCivilians.filter(actor=>Number.isFinite(actor.distanceToPlayer)&&actor.distanceToPlayer<=115);
+    // Match the civilian visibility hysteresis in updateNpcShadowLod: civilians
+    // are fully drawn while visible until 90 m; warriors use the wider 126 m leave radius.
+    const nearbyCivilians=allCivilians.filter(actor=>Number.isFinite(actor.distanceToPlayer)&&actor.distanceToPlayer<=90);
     assert.ok(nearbyWarriors.length>0,'El Inspector no encontró ningún guerrero en el área activa del jugador: '+JSON.stringify(npcVisualDiagnostics));
     const invisibleWarriors=nearbyWarriors.filter(actor=>actor.visualPresent!==true);
     assert.equal(invisibleWarriors.length,0,'Hay guerreros cercanos con jerarquía o malla visual ausente: '+JSON.stringify(invisibleWarriors));
