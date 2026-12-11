@@ -5727,12 +5727,12 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     # The performance audit must be explicitly selected before it starts issuing
     # GPU timer queries or writing per-frame samples. Normal gameplay stays lean.
     perf_gpu_query_marker = " function beginPerfGpuQuery(){\n  if(perfGpuMode==='unavailable')initPerfGpuTimer();"
-    perf_gpu_query_replacement = " function beginPerfGpuQuery(){\n  if(perfAuditScenario==='sin seleccionar')return null;\n  if(perfGpuMode==='unavailable')initPerfGpuTimer();"
+    perf_gpu_query_replacement = " function beginPerfGpuQuery(){\n  if(!gameStarted||perfAuditScenario==='sin seleccionar')return null;\n  if(perfGpuMode==='unavailable')initPerfGpuTimer();"
     if html.count(perf_gpu_query_marker) != 1:
         raise SystemExit("No se encontró exactamente una función de consulta GPU de la auditoría.")
     html = html.replace(perf_gpu_query_marker, perf_gpu_query_replacement, 1)
     perf_audit_record_marker = " function recordPerformanceAuditFrame(frameMs){\n  pollPerfGpuQueries();"
-    perf_audit_record_replacement = " function recordPerformanceAuditFrame(frameMs){\n  if(perfAuditScenario==='sin seleccionar')return;\n  pollPerfGpuQueries();"
+    perf_audit_record_replacement = " function recordPerformanceAuditFrame(frameMs){\n  if(!gameStarted||perfAuditScenario==='sin seleccionar')return;\n  if(perfAuditCount===0)perfAuditScenarioStartedAt=performance.now();\n  pollPerfGpuQueries();"
     if html.count(perf_audit_record_marker) != 1:
         raise SystemExit("No se encontró exactamente una función de captura de fotogramas de auditoría.")
     html = html.replace(perf_audit_record_marker, perf_audit_record_replacement, 1)
@@ -5740,7 +5740,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     # Keep the regular render loop free of audit function calls until a scenario
     # is explicitly selected in the diagnostic drawer.
     perf_render_loop_marker = "const perfGpuQuery=beginPerfGpuQuery();const renderStarted=performance.now();scene.render();lastRenderCpuMs=performance.now()-renderStarted;endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);"
-    perf_render_loop_replacement = "const performanceAuditActive=perfAuditScenario!=='sin seleccionar',perfGpuQuery=performanceAuditActive?beginPerfGpuQuery():null,renderStarted=performance.now();scene.render();lastRenderCpuMs=performance.now()-renderStarted;if(!startupProbeActive)adaptRenderQuality(dt,rawFrameMs);if(performanceAuditActive){endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);}"
+    perf_render_loop_replacement = "const performanceAuditActive=gameStarted&&perfAuditScenario!=='sin seleccionar',perfGpuQuery=performanceAuditActive?beginPerfGpuQuery():null,renderStarted=performance.now();scene.render();lastRenderCpuMs=performance.now()-renderStarted;if(!startupProbeActive)adaptRenderQuality(dt,rawFrameMs);if(performanceAuditActive){endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);}"
     if html.count(perf_render_loop_marker) != 1:
         raise SystemExit("No se encontró exactamente una llamada al perfilador GPU dentro del bucle de renderizado.")
     html = html.replace(perf_render_loop_marker, perf_render_loop_replacement, 1)
@@ -6198,7 +6198,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
         raise SystemExit("No se encontró la cadencia escalonada de IA distante.")
     html = html.replace(enemy_ai_far_cadence, "const mobileAiInterval=dist>70?1.0:(dist>36?.45:.20);", 1)
 
-    draw_state_marker = "let perfAuditCount=0,perfAuditCursor=0,perfAuditScenario='sin seleccionar',perfAuditScenarioStartedAt=performance.now(),perfAuditFrameCounter=0;"
+    draw_state_marker = "let perfAuditCount=0,perfAuditCursor=0,perfAuditScenario='sin seleccionar',perfAuditScenarioStartedAt=0,perfAuditFrameCounter=0;"
     draw_state_replacement = draw_state_marker + "\n let lastObservedDrawCallsTotal=null,lastObservedDrawCallsPerFrame=null;"
     if html.count(draw_state_marker) != 1:
         raise SystemExit("No se encontró el estado único del auditor de rendimiento.")
@@ -7299,8 +7299,8 @@ function getFrameMaintenanceTimingSnapshot(){
     # Flight watchdog: if Babylon's scene observer is absent/stalled, advance the same gull
     # controller once after the render. This avoids duplicate updates while retaining
     # a deterministic engine-loop fallback and a diagnostic trail for the missed hook.
-    gull_render_fallback_marker = "const performanceAuditActive=perfAuditScenario!=='sin seleccionar',perfGpuQuery=performanceAuditActive?beginPerfGpuQuery():null,renderStarted=performance.now();scene.render();lastRenderCpuMs=performance.now()-renderStarted;if(!startupProbeActive)adaptRenderQuality(dt,rawFrameMs);if(performanceAuditActive){endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);}"
-    gull_render_fallback_replacement = "const performanceAuditActive=perfAuditScenario!=='sin seleccionar',perfGpuQuery=performanceAuditActive?beginPerfGpuQuery():null,renderStarted=performance.now(),flightWatch=window.__ELSN_GULL_FLIGHT_RENDER__;if(flightWatch)flightWatch.renderLoopTicks++;try{scene.render();}finally{const flightAfterRender=window.__ELSN_GULL_FLIGHT_RENDER__;if(flightAfterRender&&flightAfterRender.lastUpdateRenderLoopTick!==flightAfterRender.renderLoopTicks){const fallbackAt=performance.now()*.001;try{updateAmbientGullFlight(fallbackAt,'engine-render-loop-fallback');}catch(error){flightAfterRender.updateErrors++;flightAfterRender.lastError=String(error&&error.message||error).slice(0,300);}updateGullWingFlapPoseSafe(fallbackAt,'engine-render-loop-fallback');flightAfterRender.renderLoopFallbackTicks++;}}lastRenderCpuMs=performance.now()-renderStarted;if(!startupProbeActive)adaptRenderQuality(dt,rawFrameMs);if(performanceAuditActive){endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);}"
+    gull_render_fallback_marker = "const performanceAuditActive=gameStarted&&perfAuditScenario!=='sin seleccionar',perfGpuQuery=performanceAuditActive?beginPerfGpuQuery():null,renderStarted=performance.now();scene.render();lastRenderCpuMs=performance.now()-renderStarted;if(!startupProbeActive)adaptRenderQuality(dt,rawFrameMs);if(performanceAuditActive){endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);}"
+    gull_render_fallback_replacement = "const performanceAuditActive=gameStarted&&perfAuditScenario!=='sin seleccionar',perfGpuQuery=performanceAuditActive?beginPerfGpuQuery():null,renderStarted=performance.now(),flightWatch=window.__ELSN_GULL_FLIGHT_RENDER__;if(flightWatch)flightWatch.renderLoopTicks++;try{scene.render();}finally{const flightAfterRender=window.__ELSN_GULL_FLIGHT_RENDER__;if(flightAfterRender&&flightAfterRender.lastUpdateRenderLoopTick!==flightAfterRender.renderLoopTicks){const fallbackAt=performance.now()*.001;try{updateAmbientGullFlight(fallbackAt,'engine-render-loop-fallback');}catch(error){flightAfterRender.updateErrors++;flightAfterRender.lastError=String(error&&error.message||error).slice(0,300);}updateGullWingFlapPoseSafe(fallbackAt,'engine-render-loop-fallback');flightAfterRender.renderLoopFallbackTicks++;}}lastRenderCpuMs=performance.now()-renderStarted;if(!startupProbeActive)adaptRenderQuality(dt,rawFrameMs);if(performanceAuditActive){endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);}"
     if html.count(gull_render_fallback_marker) != 1:
         raise SystemExit("No se encontró exactamente el render principal donde instalar el watchdog de vuelo.")
     html = html.replace(gull_render_fallback_marker, gull_render_fallback_replacement, 1)
