@@ -181,14 +181,15 @@ assert.ok(builder.includes("state:'building-before-entry'") &&
   builder.includes("const targetFps=isUltraLowEndMobile?30:(isConstrainedMobile?45:60);") &&
   builder.includes("frameBudgetMs=1000/targetFps") &&
   builder.includes("framesWithinTargetBudgetPct:withinBudgetPct") &&
-  builder.includes("startupResourceSnapshot.shaderWarmup.startupViewComplete!==true") &&
-  builder.includes("scope:'active camera and 160 m playable radius'") &&
-  builder.includes("window.__ELSN_STARTUP_SHADER_READINESS__={startupViewComplete:true,scope:'active camera and 160 m playable radius',startupMeshes:startupCriticalMeshes.length,enabledMeshes,variants:variants.length,compiled,deferredMaterialVariants:queue.length,queuedForIdle:queue.length") &&
-  builder.includes("deferredMaterialVariants:queue.length") &&
-  builder.includes("const startDeferredShaderWarmup=()=>") &&
-  builder.includes("deferredState.start=startDeferredShaderWarmup") &&
-  beginSaga.includes("window.__ELSN_DEFERRED_WORLD_SHADER_WARMUP__?.start?.();"),
-  'The spatial index, new-campaign state, local shader readiness and device-specific frame gate must finish before the selector; distant shaders must warm incrementally after gameplay starts.');
+  builder.includes("startupResourceSnapshot.shaderWarmup.completeBeforeMenu!==true") &&
+  builder.includes("scope:'all registered world meshes and material vertex-feature variants'") &&
+  builder.includes("completeBeforeMenu:true") &&
+  builder.includes("deferredMaterialVariants:0") &&
+  builder.includes("pendingMaterialVariants:0") &&
+  !builder.includes("const startDeferredShaderWarmup=()=>") &&
+  !builder.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__") &&
+  !beginSaga.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__"),
+  'The campaign reset, complete world shader compilation and device-specific frame gate must finish before the selector; no shader work may be queued after gameplay starts.');
 const gameplayTransitionStart=builder.indexOf('gameplay_transition_replacement = ');
 const gameplayTransitionEnd=builder.indexOf('if html.count(gameplay_transition_marker)',gameplayTransitionStart);
 const gameplayTransition=gameplayTransitionStart>=0&&gameplayTransitionEnd>gameplayTransitionStart?builder.slice(gameplayTransitionStart,gameplayTransitionEnd):'';
