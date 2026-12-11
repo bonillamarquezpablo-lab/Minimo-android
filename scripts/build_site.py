@@ -2736,7 +2736,7 @@ window.__ELSN_WILDLIFE_DIAGNOSTICS__=Object.freeze({
   if(!animal)return {ok:false,reason:'animal-not-found'};
   if(enabled===true){
    const focus=onShip?ship.position:player.root.position;
-   animal.flee=3.2;animal.wandering=false;
+   animal.flee=3.2;animal.wandering=true;animal.wanderTimer=120;animal.turnTimer=120;
    animal.heading=Math.atan2(animal.root.position.x-focus.x,animal.root.position.z-focus.z);
    animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;
    animal._wildlifeNextDecisionAt=0;animal._wildlifeLastDecisionAt=elapsed;
