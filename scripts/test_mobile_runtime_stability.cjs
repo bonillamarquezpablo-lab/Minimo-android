@@ -315,8 +315,12 @@ assert.ok(builder.includes('const match=/^Villager_') && dialogueRuntime.include
 assert.ok(builder.includes('visualBodyLocalPosition:visualBody.position.clone()') && builder.includes('modelRootLocalPosition:modelRoot.position.clone()') && builder.includes('visualBody.parent!==root') && builder.includes('modelRoot.parent!==visualBody') && builder.includes('importedRoot.parent!==modelRoot') && builder.includes('worldMatrix.decompose(worldScale,worldRotation,worldPosition)'), 'Enemy GLB bodies must reattach to the exact combat root using calibrated local transforms.');
 assert.ok(builder.includes('rootDetachRepairs') && builder.includes('visualParentRepairs') && builder.includes('importedRootRepairs') && builder.includes('combat_damage_replacement') && builder.includes('enemy_ai_alive_replacement'), 'Enemy diagnostics count broken hierarchy repairs and dead logical entities lose damage authority.');
 const gameplayEntryWarmupStart=html.indexOf('function startGameplayEntryWarmup()');
-const gameplayEntryWarmupEnd=html.indexOf('} function beginSaga()',gameplayEntryWarmupStart);
+const gameplayEntryWarmupEnd=html.indexOf('function beginSaga()',gameplayEntryWarmupStart);
 const gameplayEntryWarmupSource=gameplayEntryWarmupStart>=0&&gameplayEntryWarmupEnd>gameplayEntryWarmupStart?html.slice(gameplayEntryWarmupStart,gameplayEntryWarmupEnd):'';
+assert.ok(html.includes("updateHUD();updateWeaponPanel();updateProgressPanel();updateChapterTracker();drawMap();\\n }\\n function finishGameplayEntryWarmup(reason){"),
+  'resetWorldForNewGame must close before declaring the gameplay-entry warmup helpers so beginSaga can call them.');
+assert.ok(gameplayEntryWarmupEnd>gameplayEntryWarmupStart && !/}\\s*}\\s*$/.test(gameplayEntryWarmupSource),
+  'The gameplay-entry warmup helper must close exactly once before beginSaga; it must not remain nested in resetWorldForNewGame.');
 assert.ok(gameplayEntryWarmupSource.includes("state:'warming-gameplay-camera'") &&
   gameplayEntryWarmupSource.includes('maxDurationMs:12000') &&
   gameplayEntryWarmupSource.includes("shaderCompileStatus:'precompiled-before-selector'") &&
