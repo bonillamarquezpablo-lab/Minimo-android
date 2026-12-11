@@ -1869,8 +1869,8 @@ function setLoadingProgress(value,label){
     )
 
     # Retire the startup panel synchronously at the gameplay handoff.
-    startup_handoff_marker = "gameStarted=true;try{window.__ELSN_DEFERRED_WORLD_SHADER_WARMUP__?.start?.();}catch(shaderWarmupError){console.warn('No se pudo iniciar la compilación diferida de shaders:',shaderWarmupError);}startupTaskCurrent='inicio de la partida';"
-    startup_handoff_replacement = "gameStarted=true;fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;try{window.__ELSN_DEFERRED_WORLD_SHADER_WARMUP__?.start?.();}catch(shaderWarmupError){console.warn('No se pudo iniciar la compilación diferida de shaders:',shaderWarmupError);}const startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();const startupProgressTimer=window.__ELSN_STARTUP_PROGRESS_TIMER__;if(startupProgressTimer){clearInterval(startupProgressTimer);window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}startupTaskCurrent='inicio de la partida';"
+    startup_handoff_marker = "gameStarted=true;startupTaskCurrent='inicio de la partida';"
+    startup_handoff_replacement = "gameStarted=true;fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;const startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();const startupProgressTimer=window.__ELSN_STARTUP_PROGRESS_TIMER__;if(startupProgressTimer){clearInterval(startupProgressTimer);window.__ELSN_STARTUP_PROGRESS_TIMER__=null;}startupTaskCurrent='inicio de la partida';"
     if html.count(startup_handoff_marker) != 1:
         raise SystemExit("No se encontró el traspaso único de portada a partida para retirar el HUD.")
     html = html.replace(startup_handoff_marker, startup_handoff_replacement, 1)
@@ -3366,7 +3366,7 @@ function updateWildlife(dt){
   if(startupResourceSnapshot.world.islands!==13)startupResourceFailures.push('mundo de 13 islas');
   if(startupResourceSnapshot.world.grassClumps<=0||startupResourceSnapshot.world.grassBatches<=0)startupResourceFailures.push('vegetación 3D inicial');
   if(startupResourceSnapshot.world.grassCoverageIslandCount<1||startupResourceSnapshot.world.grassStreamingReady!==true)startupResourceFailures.push('parche de hierba de la isla activa no preparado');
-  if(!startupResourceSnapshot.shaderWarmup||startupResourceSnapshot.shaderWarmup.startupViewComplete!==true||!Number.isFinite(Number(startupResourceSnapshot.shaderWarmup.deferredMaterialVariants)))startupResourceFailures.push('shaders de la vista inicial sin completar');
+  if(!startupResourceSnapshot.shaderWarmup||startupResourceSnapshot.shaderWarmup.completeBeforeMenu!==true||startupResourceSnapshot.shaderWarmup.deferredMaterialVariants!==0||startupResourceSnapshot.shaderWarmup.pendingMaterialVariants!==0||startupResourceSnapshot.shaderWarmup.failedMaterialVariants!==0)startupResourceFailures.push('shaders del mundo completo pendientes antes del menú');
   if(!startupResourceSnapshot.campaignReset||startupResourceSnapshot.campaignReset.ready!==true||window.__ELSN_NEW_CAMPAIGN_READY__!==true)startupResourceFailures.push('estado de nueva partida no preparado antes del menú');
   if(!startupResourceSnapshot.fpsGate||startupResourceSnapshot.fpsGate.ready!==true)startupResourceFailures.push('el mundo no mantiene 60 FPS estables antes del menú: '+JSON.stringify(startupResourceSnapshot.fpsGate));
  }
@@ -3384,7 +3384,7 @@ function updateWildlife(dt){
     # This gate's injected post-entry scheduler is reserved for the spatial index and
     # optional maintenance; it must not become a second source of actor GLB imports.
     startup_gate_barrier_code = startup_gate_code.split("window.__ELSN_STARTUP_RESOURCE_GATE__=", 1)[0]
-    if "audioRequiredForEntry:false" not in startup_gate_code or "await buildSpatialSelectionOctree()" not in startup_gate_barrier_code or "await scene.whenReadyAsync()" in startup_gate_barrier_code or "await loadWildlifeModels()" in startup_gate_barrier_code or "await loadRiggedCoastalGulls()" in startup_gate_barrier_code or "await startupAudioPreload" in startup_gate_barrier_code or "await startupMusicPreload" in startup_gate_barrier_code or "grassStreamingReady!==true" not in startup_gate_code or "grassCoverageIslandCount<1" not in startup_gate_code or "startupResourceSnapshot.fauna.complete!==true" not in startup_gate_code or "startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0" not in startup_gate_code or "await resetCampaignForNewGame()" not in startup_gate_code or "verifyStartupFramePacing" not in startup_gate_code or "startupResourceSnapshot.shaderWarmup.startupViewComplete!==true" not in startup_gate_code:
+    if "audioRequiredForEntry:false" not in startup_gate_code or "await buildSpatialSelectionOctree()" not in startup_gate_barrier_code or "await scene.whenReadyAsync()" in startup_gate_barrier_code or "await loadWildlifeModels()" in startup_gate_barrier_code or "await loadRiggedCoastalGulls()" in startup_gate_barrier_code or "await startupAudioPreload" in startup_gate_barrier_code or "await startupMusicPreload" in startup_gate_barrier_code or "grassStreamingReady!==true" not in startup_gate_code or "grassCoverageIslandCount<1" not in startup_gate_code or "startupResourceSnapshot.fauna.complete!==true" not in startup_gate_code or "startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0" not in startup_gate_code or "await resetCampaignForNewGame()" not in startup_gate_code or "verifyStartupFramePacing" not in startup_gate_code or "startupResourceSnapshot.shaderWarmup.completeBeforeMenu!==true" not in startup_gate_code or "startupResourceSnapshot.shaderWarmup.deferredMaterialVariants!==0" not in startup_gate_code or "startupResourceSnapshot.shaderWarmup.pendingMaterialVariants!==0" not in startup_gate_code:
         raise SystemExit("La barrera inicial debe preparar campaña, modelos, shaders y estabilidad de 60 FPS antes del menú.")
     if "await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);" not in html or "GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;" not in html or "qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)" not in html:
         raise SystemExit("La hierba debe iniciar alrededor del jugador y poder transmitirse a las 13 islas con recentrado acotado.")
@@ -3431,31 +3431,15 @@ function updateWildlife(dt){
     if html.count(full_scene_compile_marker) != 1:
         raise SystemExit("La barrera de mundo completo necesita exactamente una marca de compilación global de materiales.")
 
-    # Compile all enabled scene material variants under the startup screen. No shader
+    # Compile all registered scene material variants under the startup screen. No shader
     # compilation may be left for after the campaign selector or the new-game tap.
     initial_view_marker = "const sceneReadyTasks=[scene.whenReadyAsync()];"
     initial_view_replacement = r"""const startupCriticalMeshes=[];
    const compileStartupViewMaterialVariants=async()=>{
     const started=performance.now();
     const meshes=Array.isArray(scene.meshes)?scene.meshes:[];
-    const variants=[],deferredCandidates=[],seen=new Map(),deferredSeen=new Map();
-    const startupMeshSet=new Set();
-    let enabledMeshes=0,unmaterialedMeshes=0;
-    const cameraForWarmup=scene.activeCamera||camera;
-    const focusForWarmup=cameraForWarmup&&(cameraForWarmup.globalPosition||cameraForWarmup.position);
-    const activeSnapshot=scene.getActiveMeshes&&scene.getActiveMeshes();
-    const activeData=activeSnapshot&&Array.isArray(activeSnapshot.data)?activeSnapshot.data:(Array.isArray(activeSnapshot)?activeSnapshot:[]);
-    const activeCount=activeSnapshot&&Number.isFinite(activeSnapshot.length)?Math.min(activeSnapshot.length,activeData.length):activeData.length;
-    const activeSet=new Set(activeData.slice(0,activeCount));
-    const isStartupCriticalMesh=mesh=>{
-     if(activeSet.has(mesh))return true;
-     if(!focusForWarmup)return true;
-     let center=null,radius=0;
-     try{const bounds=typeof mesh.getBoundingInfo==='function'?mesh.getBoundingInfo():null;const sphere=bounds&&bounds.boundingSphere;center=sphere&&sphere.centerWorld||null;radius=Math.min(18,Math.max(0,Number(sphere&&sphere.radiusWorld)||0));}catch(_){}
-     if(!center)return true;
-     const dx=center.x-focusForWarmup.x,dy=center.y-focusForWarmup.y,dz=center.z-focusForWarmup.z,reach=160+radius;
-     return dx*dx+dy*dy+dz*dz<=reach*reach;
-    };
+    const variants=[],seen=new Map();
+    let enabledMeshes=0,unmaterialedMeshes=0,meshesWithoutGeometry=0;
     const meshVariantSignature=mesh=>{
      let kinds=[];
      try{if(typeof mesh.getVerticesDataKinds==='function')kinds=mesh.getVerticesDataKinds()||[];}catch(_){}
@@ -3464,90 +3448,85 @@ function updateWildlife(dt){
      const morph=mesh.morphTargetManager&&Number(mesh.morphTargetManager.numTargets)||0;
      return JSON.stringify({className:typeof mesh.getClassName==='function'?mesh.getClassName():'mesh',vertexKinds:kinds.slice().sort(),bones,numBoneInfluencers:Number(mesh.numBoneInfluencers)||0,computeBonesUsingShaders:mesh.computeBonesUsingShaders!==false,morph,useVertexColors:mesh.useVertexColors===true,hasVertexAlpha:mesh.hasVertexAlpha===true,useInstances,thinInstances:!!mesh.hasThinInstances});
     };
+    // Compile one representative for every material + vertex-feature variant in the
+    // complete scene package. Do not split off-screen islands into a post-entry queue.
     for(let index=0;index<meshes.length;index++){
      const mesh=meshes[index];
      if(!mesh||mesh.isDisposed&&mesh.isDisposed())continue;
      let enabled=true;
      try{if(typeof mesh.isEnabled==='function')enabled=mesh.isEnabled(true)!==false;}catch(_){}
-     if(!enabled)continue;
-     enabledMeshes++;
-     const startupCritical=isStartupCriticalMesh(mesh);
-     if(startupCritical&&!startupMeshSet.has(mesh)){startupMeshSet.add(mesh);startupCriticalMeshes.push(mesh);}
+     if(enabled){enabledMeshes++;startupCriticalMeshes.push(mesh);}
+     const totalVertices=typeof mesh.getTotalVertices==='function'?Number(mesh.getTotalVertices()):NaN;
+     if(Number.isFinite(totalVertices)&&totalVertices<=0){meshesWithoutGeometry++;continue;}
      const rootMaterial=mesh.material;
-     if(!rootMaterial){unmaterialedMeshes++;continue;}
+     if(!rootMaterial){if(enabled)unmaterialedMeshes++;continue;}
      const materials=Array.isArray(rootMaterial.subMaterials)?rootMaterial.subMaterials.filter(Boolean):[rootMaterial];
      if(!materials.length)continue;
      const signature=meshVariantSignature(mesh);
      const useInstances=!!(mesh.hasInstances||(Array.isArray(mesh.instances)&&mesh.instances.length)||mesh.hasThinInstances);
      for(const material of materials){
       if(!material||material.isDisposed&&material.isDisposed())continue;
-      const target=startupCritical?variants:deferredCandidates;
-      const targetSeen=startupCritical?seen:deferredSeen;
-      let used=targetSeen.get(material);
-      if(!used){used=new Set();targetSeen.set(material,used);}
+      let used=seen.get(material);
+      if(!used){used=new Set();seen.set(material,used);}
       if(used.has(signature))continue;
       used.add(signature);
-      target.push({material,mesh,useInstances,signature});
+      variants.push({material,mesh,useInstances,signature});
      }
      if((index&127)===0)await yieldStartupFrame();
     }
-    if(!startupCriticalMeshes.length){for(const mesh of meshes){if(mesh&&!mesh.isDisposed?.()&&!startupMeshSet.has(mesh)){startupMeshSet.add(mesh);startupCriticalMeshes.push(mesh);}}}
-    if(!variants.length&&deferredCandidates.length)variants.push(...deferredCandidates.splice(0));
-    if(!variants.length)throw new Error('No se encontraron variantes de materiales para preparar la vista inicial.');
-    const deferredVariants=deferredCandidates.filter(item=>!(seen.get(item.material)&&seen.get(item.material).has(item.signature)));
+    if(!startupCriticalMeshes.length)throw new Error('No hay mallas habilitadas para validar la preparación gráfica del mundo.');
+    if(!variants.length)throw new Error('No se encontraron variantes de materiales para preparar el mundo completo.');
     const batchSize=1;
-    let compiled=0;
+    let compiled=0,skipped=0;
     const failures=[];
     for(let offset=0;offset<variants.length;offset+=batchSize){
-     const batch=variants.slice(offset,offset+batchSize);
-     const results=await Promise.all(batch.map(async item=>{
-      const materialName=String(item.material.name||item.material.id||item.material.getClassName?.()||'material').slice(0,100);
-      try{
-       if(typeof item.material.forceCompilationAsync!=='function'){
-        const alreadyReady=typeof item.material.isReady==='function'&&item.material.isReady(item.mesh,item.useInstances);
-        if(alreadyReady)return {ok:true,skipped:true,name:materialName};
-        throw new Error('El material no ofrece forceCompilationAsync y tampoco está listo.');
-       }
-       await item.material.forceCompilationAsync(item.mesh,{useInstances:item.useInstances});
-       if(typeof item.material.isReady==='function'&&!item.material.isReady(item.mesh,item.useInstances)){
-        throw new Error('El material sigue sin estar listo después de compilar su variante.');
-       }
-       return {ok:true,name:materialName};
-      }catch(error){
-       return {ok:false,name:materialName,mesh:String(item.mesh.name||item.mesh.id||'mesh').slice(0,100),error:String(error&&error.message||error).slice(0,220)};
+     const item=variants[offset];
+     const materialName=String(item.material.name||item.material.id||item.material.getClassName?.()||'material').slice(0,100);
+     if(item.material.isDisposed&&item.material.isDisposed()||item.mesh.isDisposed&&item.mesh.isDisposed()){
+      skipped++;
+      continue;
+     }
+     try{
+      if(typeof item.material.forceCompilationAsync!=='function'){
+       const alreadyReady=typeof item.material.isReady==='function'&&item.material.isReady(item.mesh,item.useInstances);
+       if(alreadyReady){skipped++;continue;}
+       throw new Error('El material no ofrece forceCompilationAsync y tampoco está listo.');
       }
-     }));
-     compiled+=results.filter(result=>result.ok).length;
-     failures.push(...results.filter(result=>!result.ok));
-     if(failures.length)throw new Error('Falló la compilación de shaders del mundo: '+JSON.stringify(failures.slice(0,8)));
+      await item.material.forceCompilationAsync(item.mesh,{useInstances:item.useInstances});
+      if(typeof item.material.isReady==='function'&&!item.material.isReady(item.mesh,item.useInstances)){
+       throw new Error('El material sigue sin estar listo después de compilar su variante.');
+      }
+      compiled++;
+     }catch(error){
+      failures.push({name:materialName,mesh:String(item.mesh.name||item.mesh.id||'mesh').slice(0,100),error:String(error&&error.message||error).slice(0,220)});
+      if(failures.length>=8)break;
+     }
      await yieldStartupFrame();
     }
-    const queue=deferredVariants.slice();
-    const deferredState={state:queue.length?'queued':'complete',total:queue.length,pending:queue.length,compiled:0,failed:0,skipped:0,startedAt:null,completedAt:null,lastError:null,start:null};
-    const startDeferredShaderWarmup=()=>{
-     if(deferredState.state==='running'||deferredState.state==='complete'||!queue.length)return;
-     deferredState.state='running';deferredState.startedAt=new Date().toISOString();
-     const poll=async()=>{
-      if(!queue.length){deferredState.state='complete';deferredState.pending=0;deferredState.completedAt=new Date().toISOString();return;}
-      if(!gameStarted||document.hidden){setTimeout(poll,1000);return;}
-      const samples=Array.from(fpsFrameSamples.subarray(0,fpsFrameSampleCount)).filter(value=>Number.isFinite(value)&&value>0),ordered=samples.slice().sort((a,b)=>a-b);
-      const averageFps=samples.length?samples.length*1000/samples.reduce((sum,value)=>sum+value,0):0;
-      const p95=ordered.length?ordered[Math.min(ordered.length-1,Math.floor((ordered.length-1)*.95))]:Infinity;
-      if(samples.length<16||averageFps<50||!Number.isFinite(p95)||p95>24){setTimeout(poll,650);return;}
-      const item=queue.shift();
-      await new Promise(resolve=>{if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(()=>resolve(),{timeout:1200});else setTimeout(resolve,300);});
-      try{if(item.material.isDisposed&&item.material.isDisposed()||item.mesh.isDisposed&&item.mesh.isDisposed())deferredState.skipped++;else if(typeof item.material.forceCompilationAsync==='function'){await item.material.forceCompilationAsync(item.mesh,{useInstances:item.useInstances});deferredState.compiled++;}else deferredState.skipped++;}
-      catch(error){deferredState.failed++;deferredState.lastError=String(error&&error.message||error).slice(0,220);}
-      deferredState.pending=queue.length;
-      await yieldStartupFrame();
-      setTimeout(poll,260);
-     };
-     setTimeout(poll,6500);
+    if(failures.length)throw new Error('Falló la compilación de shaders del mundo: '+JSON.stringify(failures));
+    const readiness={
+     startupViewComplete:true,
+     completeBeforeMenu:true,
+     status:'complete-before-menu',
+     scope:'all registered world meshes and material vertex-feature variants',
+     sceneMeshes:meshes.length,
+     enabledMeshes,
+     startupMeshes:startupCriticalMeshes.length,
+     uniqueMaterials:seen.size,
+     materialVariants:variants.length,
+     compiledMaterialVariants:compiled,
+     skippedMaterialVariants:skipped,
+     deferredMaterialVariants:0,
+     pendingMaterialVariants:0,
+     failedMaterialVariants:0,
+     unmaterialedMeshes,
+     meshesWithoutGeometry,
+     batchSize,
+     elapsedMs:Number((performance.now()-started).toFixed(1))
     };
-    deferredState.start=startDeferredShaderWarmup;
-    window.__ELSN_DEFERRED_WORLD_SHADER_WARMUP__=deferredState;
-    window.__ELSN_STARTUP_SHADER_READINESS__={startupViewComplete:true,scope:'active camera and 160 m playable radius',startupMeshes:startupCriticalMeshes.length,enabledMeshes,variants:variants.length,compiled,deferredMaterialVariants:queue.length,queuedForIdle:queue.length,batchSize:1,elapsedMs:Number((performance.now()-started).toFixed(1))};
-    return {startupViewComplete:true,sceneMeshes:meshes.length,enabledMeshes,startupEnabledMeshes:startupCriticalMeshes.length,uniqueMaterials:seen.size,materialVariants:variants.length,compiledMaterialVariants:compiled,deferredMaterialVariants:queue.length,unmaterialedMeshes,batchSize,elapsedMs:Number((performance.now()-started).toFixed(1)),scope:'active camera plus 160 m playable radius; remaining variants compile incrementally during stable idle frames'};
+    if(compiled+skipped!==variants.length)throw new Error('La compilación de shaders no cubrió todas las variantes registradas: '+JSON.stringify(readiness));
+    window.__ELSN_STARTUP_SHADER_READINESS__=readiness;
+    return readiness;
    };
    const startupShaderWarmupStartedAt=performance.now();
    const waitForInitialViewReadiness=async()=>{
@@ -3560,7 +3539,7 @@ function updateWildlife(dt){
      const sampleAt=performance.now();
      if(sampleAt-lastSampleAt<500)continue;
      lastSampleAt=sampleAt;
-     let checkedMeshes=0,notReadyCount=0;
+     let checkedMeshes=0,notReadyCount=0,expectedMeshes=0;
      const notReadySamples=[];
      for(let index=0;index<startupCriticalMeshes.length;index++){
       const mesh=startupCriticalMeshes[index];
@@ -3568,6 +3547,7 @@ function updateWildlife(dt){
       let enabled=true;
       try{if(typeof mesh.isEnabled==='function')enabled=mesh.isEnabled(true)!==false;}catch(_){}
       if(!enabled)continue;
+      expectedMeshes++;
       checkedMeshes++;
       try{
        if(typeof mesh.isReady==='function'&&!mesh.isReady(true)){
@@ -3580,16 +3560,16 @@ function updateWildlife(dt){
       }
      }
      const firstFrame=firstFrameRendered===true;
-     const ready=firstFrame&&startupCriticalMeshes.length>0&&checkedMeshes>0&&notReadyCount===0;
+     const ready=firstFrame&&expectedMeshes>0&&checkedMeshes===expectedMeshes&&notReadyCount===0;
      readySamples=ready?readySamples+1:0;
-     lastDiagnostic={firstFrameRendered:firstFrame,startupMeshCount:startupCriticalMeshes.length,checkedStartupMeshes:checkedMeshes,notReadyMeshCount:notReadyCount,notReadyMeshes:notReadySamples,stableReadySamples:readySamples,readinessSampleIntervalMs:500,elapsedMs:Number((sampleAt-started).toFixed(1)),scope:'active camera plus 160 m playable radius'};
+     lastDiagnostic={firstFrameRendered:firstFrame,startupMeshCount:expectedMeshes,checkedStartupMeshes:checkedMeshes,notReadyMeshCount:notReadyCount,notReadyMeshes:notReadySamples,stableReadySamples:readySamples,readinessSampleIntervalMs:500,elapsedMs:Number((sampleAt-started).toFixed(1)),scope:'all registered world meshes'};
      if(readySamples>=3){
       window.__ELSN_STARTUP_SCENE_READINESS__={...lastDiagnostic,status:'ready',validatedAt:new Date().toISOString()};
       return lastDiagnostic;
      }
     }
     window.__ELSN_STARTUP_SCENE_READINESS__={...(lastDiagnostic||{}),status:'failed',failedAt:new Date().toISOString()};
-    throw new Error('La vista inicial no terminó de preparar mallas, texturas y shaders en 10 minutos: '+JSON.stringify(lastDiagnostic));
+    throw new Error('El mundo completo no terminó de preparar mallas, texturas y shaders en 10 minutos: '+JSON.stringify(lastDiagnostic));
    };
    const sceneReadyTasks=[waitForInitialViewReadiness()];"""
     if html.count(initial_view_marker) != 1:
