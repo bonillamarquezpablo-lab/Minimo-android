@@ -2706,7 +2706,7 @@ function setLoadingProgress(value,label){
     # the skinned animation groups keep running at the render rate.
     wildlife_update_marker = "function updateWildlife(dt){"
     wildlife_update_end_marker = " // 0.6.195: la cubierta vegetal queda despejada de caminos y campamentos."
-    wildlife_update_replacement = """const wildlifeReadinessRecords=[];const wildlifeUpdatePerfSamples=new Float32Array(120);let wildlifeUpdatePerfCursor=0,wildlifeUpdatePerfCount=0,wildlifeUpdatePerfLastMs=0,wildlifeUpdatePerfMaxMs=0,wildlifeUpdatePerfTicks=0,wildlifeAiDecisionTicks=0,wildlifeGroundChecks=0,wildlifeCollisionChecks=0;
+    wildlife_update_replacement = """const wildlifeReadinessRecords=[];const wildlifeSteeringOffsets=[0,.22,-.22,.44,-.44,.70,-.70,1.0,-1.0,1.42,-1.42,Math.PI];const wildlifeUpdatePerfSamples=new Float32Array(120);let wildlifeUpdatePerfCursor=0,wildlifeUpdatePerfCount=0,wildlifeUpdatePerfLastMs=0,wildlifeUpdatePerfMaxMs=0,wildlifeUpdatePerfTicks=0,wildlifeAiDecisionTicks=0,wildlifeGroundChecks=0,wildlifeCollisionChecks=0;
 function wildlifeUpdatePerfSnapshot(){
  const values=[];for(let i=0;i<wildlifeUpdatePerfCount;i++)values.push(wildlifeUpdatePerfSamples[i]);values.sort((a,b)=>a-b);
  const at=p=>values.length?Number(values[Math.min(values.length-1,Math.floor((values.length-1)*p))].toFixed(3)):null;
@@ -2719,11 +2719,36 @@ function wildlifeUpdatePerfSnapshot(){
   skinnedVertices:animal.skinnedVertexCount,
   bones:animal.skeletonBoneCount,
   activeAnimation:animal.activeMode||'idle',
-  playingGroups:(animal.groups||[]).filter(group=>group&&group.isPlaying).length
+  playingGroups:(animal.groups||[]).filter(group=>group&&group.isPlaying).length,
+  position:animal.root&&animal.root.position?{x:Number(animal.root.position.x.toFixed(3)),y:Number(animal.root.position.y.toFixed(3)),z:Number(animal.root.position.z.toFixed(3))}:null,
+  bodyCenterOffset:animal.bodyCenterOffset||null,collisionRadius:animal.collisionRadius,
+  velocity:{x:Number((Number(animal._wildlifeVelocityX)||0).toFixed(3)),z:Number((Number(animal._wildlifeVelocityZ)||0).toFixed(3))},
+  movementAccepted:animal._wildlifeLastMoveAccepted===true,blockedReason:animal._wildlifeLastMoveBlockedReason||null
  }));
- return {samples:wildlifeUpdatePerfCount,ticks:wildlifeUpdatePerfTicks,lastMs:wildlifeUpdatePerfLastMs,p50Ms:at(.50),p95Ms:at(.95),p99Ms:at(.99),maxMs:Number(wildlifeUpdatePerfMaxMs.toFixed(3)),aiDecisionTicks:wildlifeAiDecisionTicks,groundChecks:wildlifeGroundChecks,collisionChecks:wildlifeCollisionChecks,decisionsPerSecond:Number((wildlifeAiDecisionTicks/Math.max(.001,elapsed/1000)).toFixed(2)),requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length,byKind,rigs,readiness:wildlifeReadinessRecords.slice(),complete:ambientFauna.length===wildlifeSpawnSpecs.length};
+ return {samples:wildlifeUpdatePerfCount,ticks:wildlifeUpdatePerfTicks,lastMs:wildlifeUpdatePerfLastMs,p50Ms:at(.50),p95Ms:at(.95),p99Ms:at(.99),maxMs:Number(wildlifeUpdatePerfMaxMs.toFixed(3)),aiDecisionTicks:wildlifeAiDecisionTicks,groundChecks:wildlifeGroundChecks,collisionChecks:wildlifeCollisionChecks,playerCollisionChecks:wildlifePlayerCollisionChecks,playerCollisionBlocks:wildlifePlayerCollisionBlocks,decisionsPerSecond:Number((wildlifeAiDecisionTicks/Math.max(.001,elapsed/1000)).toFixed(2)),requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length,byKind,rigs,readiness:wildlifeReadinessRecords.slice(),complete:ambientFauna.length===wildlifeSpawnSpecs.length};
 }
-window.__ELSN_WILDLIFE_DIAGNOSTICS__=Object.freeze({getSnapshot:wildlifeUpdatePerfSnapshot});
+window.__ELSN_WILDLIFE_DIAGNOSTICS__=Object.freeze({
+ getSnapshot:wildlifeUpdatePerfSnapshot,
+ blocksPlayerAt:(x,z,radius=.75)=>wildlifeBlocksPlayerAt(Number(x),Number(z),Number(radius)||.75),
+ setNormalWander:(actorId,enabled)=>{
+  if(!testModeEnabled)return {ok:false,reason:'test-mode-required'};
+  const animal=ambientFauna.find(entry=>entry?.root?.name===actorId&&entry.root&&!entry.root.isDisposed?.());
+  if(!animal)return {ok:false,reason:'animal-not-found'};
+  if(enabled===true){
+   const focus=onShip?ship.position:player.root.position;
+   animal.flee=3.2;animal.wandering=true;animal.wanderTimer=120;animal.turnTimer=120;
+   animal.heading=Math.atan2(animal.root.position.x-focus.x,animal.root.position.z-focus.z);
+   animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;
+   animal._wildlifeNextDecisionAt=0;animal._wildlifeLastDecisionAt=elapsed;
+   animal._wildlifeLastMoveAccepted=false;animal._wildlifeLastMoveBlockedReason='awaiting-normal-ai-decision';
+  }else{
+   animal.flee=0;animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;
+   animal._wildlifeLastMoveAccepted=false;animal._wildlifeNextDecisionAt=elapsed+1;
+   playWildlifeAnimation(animal,'idle');
+  }
+  return {ok:true,kind:animal.kind,mode:enabled?'normal-ai-flee':'idle',heading:animal.heading};
+ }
+});
 function updateWildlife(dt){
    const wildlifeStarted=performance.now();
    if(!ambientFauna.length){
@@ -2739,22 +2764,25 @@ function updateWildlife(dt){
      // Deterministic, collision-checked walk corridor used only by the read-only ?test=1 capture.
      // It uses the same world update, per-frame root integration and real Walk AnimationGroup as gameplay.
      let heading=Number(animal.heading)||0;const speed=WILDLIFE_MODEL_DEFS[animal.kind].walkSpeed;
-     playWildlifeAnimation(animal,'walk');
-     const step=Math.max(.0005,speed*frameDt),turns=[0,.22,-.22,.44,-.44,.70,-.70,1.0,-1.0,1.42,-1.42,Math.PI];
+     const step=Math.max(.0005,speed*frameDt);
      let selectedHeading=null;
-     for(const offset of turns){
+     for(const offset of wildlifeSteeringOffsets){
       const candidateHeading=heading+offset,nx=root.position.x+Math.sin(candidateHeading)*step,nz=root.position.z+Math.cos(candidateHeading)*step;
       wildlifeGroundChecks++;
       if(!isSafeIslandGroundPoint(homeIsland,nx,nz,Infinity,1.05,.52))continue;
       wildlifeCollisionChecks++;
-      if(!canWildlifeMove(nx,nz,animal.collisionRadius))continue;
+      if(!canWildlifeMoveForAnimal(animal,nx,nz))continue;
       selectedHeading=candidateHeading;break;
      }
      if(selectedHeading!==null){
       heading=selectedHeading;animal.heading=heading;
       animal._wildlifeVelocityX=Math.sin(heading)*speed;animal._wildlifeVelocityZ=Math.cos(heading)*speed;
+      animal._wildlifeLastMoveAccepted=true;animal._wildlifeLastMoveBlockedReason=null;
+      playWildlifeAnimation(animal,'walk');
      }else{
       animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;
+      animal._wildlifeLastMoveAccepted=false;animal._wildlifeLastMoveBlockedReason='no-safe-neighbor';
+      playWildlifeAnimation(animal,'idle');
      }
      root.rotation.y=heading;
      root.position.y=terrainHeightOnIsland(homeIsland,root.position.x,root.position.z)+animal.groundOffset;
@@ -2777,25 +2805,41 @@ function updateWildlife(dt){
       if(animal.wanderTimer<=0){animal.wanderTimer=rand(2,5.5);animal.wandering=Math.random()<.58;}
      }
      if(distanceSquared>(isTouchDevice?13225:27225)){
-      if(animal.activeAnimation){(animal.groups||[]).forEach(group=>{try{group.stop();}catch(_){}});animal.activeAnimation=null;animal.activeMode='distance-idle';}
       animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;
+      animal._wildlifeLastMoveAccepted=false;animal._wildlifeLastMoveBlockedReason='outside-active-simulation-range';
+      if(animal.activeAnimation){(animal.groups||[]).forEach(group=>{try{group.stop();}catch(_){}});animal.activeAnimation=null;animal.activeMode='distance-idle';}
      }else{
       const moving=animal.flee>0||animal.wandering;
       const speed=animal.flee>0?WILDLIFE_MODEL_DEFS[animal.kind].runSpeed:WILDLIFE_MODEL_DEFS[animal.kind].walkSpeed;
-      playWildlifeAnimation(animal,animal.flee>0?'run':(moving?'walk':'idle'));
-      if(moving){
-       const moveWindow=Math.max(decisionInterval,decisionDt),step=speed*moveWindow;
-       const nx=root.position.x+Math.sin(animal.heading)*step,nz=root.position.z+Math.cos(animal.heading)*step;
-       wildlifeGroundChecks++;const groundSafe=isSafeIslandGroundPoint(homeIsland,nx,nz,Infinity,1.05,.52);let collisionSafe=false;if(groundSafe){wildlifeCollisionChecks++;collisionSafe=canWildlifeMove(nx,nz,animal.collisionRadius);}
-       if(groundSafe&&collisionSafe){
-        animal._wildlifeVelocityX=Math.sin(animal.heading)*speed;
-        animal._wildlifeVelocityZ=Math.cos(animal.heading)*speed;
+      if(!moving){
+       animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;
+       animal._wildlifeLastMoveAccepted=false;animal._wildlifeLastMoveBlockedReason=null;
+       playWildlifeAnimation(animal,'idle');
+      }else{
+       const moveWindow=Math.max(.075,Math.min(.24,Math.max(decisionInterval,decisionDt)));
+       const step=speed*moveWindow;
+       let selectedHeading=null,blockedBy='terrain-or-collider';
+       for(const offset of wildlifeSteeringOffsets){
+        const candidateHeading=animal.heading+offset,nx=root.position.x+Math.sin(candidateHeading)*step,nz=root.position.z+Math.cos(candidateHeading)*step;
+        wildlifeGroundChecks++;
+        if(!isSafeIslandGroundPoint(homeIsland,nx,nz,Infinity,1.05,.52)){blockedBy='unsafe-ground';continue;}
+        wildlifeCollisionChecks++;
+        if(!canWildlifeMoveForAnimal(animal,nx,nz)){blockedBy='occupied-by-world-or-animal';continue;}
+        selectedHeading=candidateHeading;break;
+       }
+       if(selectedHeading!==null){
+        animal.heading=selectedHeading;
+        animal._wildlifeVelocityX=Math.sin(selectedHeading)*speed;
+        animal._wildlifeVelocityZ=Math.cos(selectedHeading)*speed;
+        animal._wildlifeLastMoveAccepted=true;animal._wildlifeLastMoveBlockedReason=null;
+        playWildlifeAnimation(animal,animal.flee>0?'run':'walk');
        }else{
+        // Stop the gait when no collision-free displacement exists; never animate walking in place.
         animal.heading+=Math.PI*rand(.55,1.45);animal.turnTimer=.35;animal.wanderTimer=.45;
         animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;
+        animal._wildlifeLastMoveAccepted=false;animal._wildlifeLastMoveBlockedReason=blockedBy;
+        playWildlifeAnimation(animal,'idle');
        }
-      }else{
-       animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;
       }
      }
      root.rotation.y=animal.heading;
@@ -4969,6 +5013,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
  const spatialDynamicReasonForMesh=mesh=>{
   for(let node=mesh;node&&node!==scene;node=node.parent){
    const name=String(node.name||'');
+   if(node.__elsnSpatialDynamicReason==='skinned-rig-ancestor')return 'skinned-rig-ancestor';
    if(/^GroundSplashParticleBatch(?:$|[_-])/i.test(name)){if(mesh)mesh.alwaysSelectAsActiveMesh=true;return 'particle-or-effect';}
    if(node.skeleton||node.morphTargetManager||(Array.isArray(node.animations)&&node.animations.length))return 'animated-rig';
    if(spatialActorRootPattern.test(name))return 'actor-or-vehicle';
@@ -7129,7 +7174,7 @@ function getFrameMaintenanceTimingSnapshot(){
    worldColliders,habitableStructureRegistry,lastHabitableStructureAudit,islandTerrainMeshes,
    terrainHeightAt:(x,z)=>renderedTerrainSurfaceAt(x,z),
    playerDiagnostics:health?.player||null,
-   runtime:{gameStarted:health?.gameStarted===true,worldUpdatePhase:health?.worldUpdatePhase??null,worldUpdateCount:health?.worldUpdateCount??null,fps:health?.runtime?.fps??null,graphicsProfile:health?.runtime?.graphicsProfile??null}
+   runtime:{gameStarted:health?.gameStarted===true,worldUpdatePhase:health?.worldUpdatePhase??null,worldUpdateCount:health?.worldUpdateCount??null,fps:health?.runtime?.fps??null,graphicsProfile:health?.runtime?.graphicsProfile??null,gameplayEntryWarmup:health?.gameplayEntryWarmup??null,startupTimeline:health?.startupTimeline??null,wildlifeRuntime:health?.wildlifeRuntimeDiagnostics??null}
   },options);
  };
  window.getGameVisualActorDiagnostics=()=>{

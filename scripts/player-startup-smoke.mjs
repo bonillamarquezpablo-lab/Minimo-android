@@ -937,6 +937,17 @@ async function main() {
       if (!button) throw new Error('No existe el botón NUEVA PARTIDA.');
       window.__ELSN_TEST_NEW_GAME_TAP_STARTED_AT__ = null;
       window.__ELSN_TEST_NEW_GAME_TAP_FINISHED_AT__ = null;
+      window.__ELSN_TEST_NEW_GAME_TAP_TRACE__ = [];
+      for (const eventName of ['pointerdown','mousedown','pointerup','mouseup','click']) {
+        button.addEventListener(eventName, event => {
+          window.__ELSN_TEST_NEW_GAME_TAP_TRACE__.push({
+            type:eventName,time:performance.now(),trusted:event.isTrusted,
+            target:event.target?.tagName||null,targetId:event.target?.id||null,
+            buttonDisabled:button.disabled,
+            bodyClass:document.body.className
+          });
+        }, true);
+      }
       button.addEventListener('click', () => { window.__ELSN_TEST_NEW_GAME_TAP_STARTED_AT__ = performance.now(); }, { capture: true, once: true });
       button.addEventListener('click', () => { window.__ELSN_TEST_NEW_GAME_TAP_FINISHED_AT__ = performance.now(); }, { once: true });
     });
@@ -954,17 +965,73 @@ async function main() {
       throw new Error('El botón de nueva partida superó las comprobaciones de visibilidad y hit-test, ' +
         'pero no inició la campaña: ' + JSON.stringify(introReady) + ' · ' + String(error?.message || error));
     }
-    manifest.campaignStartAcknowledgement = await page.waitForFunction(() =>
-      document.body.classList.contains('game-running') &&
-      document.querySelector('#intro')?.getAttribute('aria-hidden') === 'true',
-    undefined, { timeout: 5000, polling: 10 }).then(() => page.evaluate(() => {
+    try {
+      await page.waitForFunction(() => {
+        const intro = document.querySelector('#intro');
+        const warmup = window.__ELSN_GAMEPLAY_ENTRY_WARMUP__;
+        const coverStyle = intro ? getComputedStyle(intro) : null;
+        const coverRect = intro?.getBoundingClientRect();
+        // The stabilizing body class forces the cover to display; check its rendered box
+        // rather than depending on the cosmetic "open" class during beginSaga hand-off.
+        const coveredWarmup = warmup?.active === true &&
+          document.body.classList.contains('game-entry-stabilizing') &&
+          intro?.getAttribute('aria-hidden') === 'false' &&
+          coverStyle?.display !== 'none' &&
+          coverRect?.width > 0 && coverRect?.height > 0;
+        return document.body.classList.contains('game-running') &&
+          (intro?.getAttribute('aria-hidden') === 'true' || coveredWarmup);
+      }, undefined, { timeout: 20000, polling: 10 });
+    } catch (error) {
+      const tapDiagnostic = await page.evaluate(() => ({
+        trace:window.__ELSN_TEST_NEW_GAME_TAP_TRACE__||[],
+        startedAt:window.__ELSN_TEST_NEW_GAME_TAP_STARTED_AT__??null,
+        finishedAt:window.__ELSN_TEST_NEW_GAME_TAP_FINISHED_AT__??null,
+        bodyClass:document.body.className,
+        introAriaHidden:document.querySelector('#intro')?.getAttribute('aria-hidden')??null,
+        introClass:document.querySelector('#intro')?.className??null,
+        introDisplay:document.querySelector('#intro')?getComputedStyle(document.querySelector('#intro')).display:null,
+        introVisibility:document.querySelector('#intro')?getComputedStyle(document.querySelector('#intro')).visibility:null,
+        introRect:(()=>{const r=document.querySelector('#intro')?.getBoundingClientRect();return r?{x:r.x,y:r.y,width:r.width,height:r.height}:null;})(),
+        gameplayWarmup:(()=>{const w=window.__ELSN_GAMEPLAY_ENTRY_WARMUP__;return w?{active:w.active,state:w.state,maxDurationMs:w.maxDurationMs,renderedFrames:w.renderedFrames,stableFrames:w.stableFrames,lastFrameMs:w.lastFrameMs,lastRenderCpuMs:w.lastRenderCpuMs,waitingItems:w.waitingItems}:null;})(),
+        gameRunning:document.body.classList.contains('game-running'),
+        campaignReady:window.__ELSN_NEW_CAMPAIGN_READY__??null,
+        resourceGate:window.__ELSN_STARTUP_RESOURCE_GATE__?{
+          ready:window.__ELSN_STARTUP_RESOURCE_GATE__.ready,
+          failures:window.__ELSN_STARTUP_RESOURCE_GATE__.failures
+        }:null,
+        gameStarted:typeof gameStarted==='undefined'?null:gameStarted,
+        newGameButtonDisabled:document.getElementById('newGameChoice')?.disabled??null,
+        activeElement:document.activeElement?.id||document.activeElement?.tagName||null,
+        message:document.getElementById('message')?.textContent||null
+      })).catch(diagnosticError=>({diagnosticError:String(diagnosticError?.message||diagnosticError)}));
+      manifest.campaignStartFailureDiagnostic=tapDiagnostic;
+      await page.screenshot({path:path.join(OUT,'campaign-selector-click-failure.png'),fullPage:true}).catch(()=>{});
+      throw new Error('Nueva partida no inició tras el clic. Estado de eventos y barreras: '+JSON.stringify(tapDiagnostic)+' · '+String(error?.message||error));
+    }
+    manifest.campaignStartAcknowledgement = await page.evaluate(() => {
       const started = window.__ELSN_TEST_NEW_GAME_TAP_STARTED_AT__;
       const finished = window.__ELSN_TEST_NEW_GAME_TAP_FINISHED_AT__;
       const shader = window.__ELSN_STARTUP_SHADER_READINESS__ || null;
       const fpsGate = window.__ELSN_STARTUP_FPS_GATE__ || null;
+      const intro = document.querySelector('#intro');
+      const introHidden = intro?.getAttribute('aria-hidden') === 'true';
+      const warmup = window.__ELSN_GAMEPLAY_ENTRY_WARMUP__ || null;
+      const campaignActionsHidden = ['.campaignPrompt', '#campaignOptions', '.campaignFooter'].every(selector => {
+        const node = intro?.querySelector(selector);
+        return !node || getComputedStyle(node).display === 'none';
+      });
       return {
         gameRunning: document.body.classList.contains('game-running'),
-        introHidden: document.querySelector('#intro')?.getAttribute('aria-hidden') === 'true',
+        introHidden: !!introHidden,
+        campaignMenuHidden: !!introHidden || campaignActionsHidden,
+        gameplayWarmupActive: warmup?.active === true,
+        gameplayWarmupCoverVisible: warmup?.active === true &&
+          document.body.classList.contains('game-entry-stabilizing') &&
+          intro?.getAttribute('aria-hidden') === 'false' &&
+          getComputedStyle(intro).display !== 'none' &&
+          intro.getBoundingClientRect().width > 0 &&
+          intro.getBoundingClientRect().height > 0,
+        gameplayWarmupState: warmup?.state || null,
         clickResponseMs: Number.isFinite(started) && Number.isFinite(finished) ? Number((finished-started).toFixed(2)) : null,
         buttonLabel: String(document.getElementById('newGameChoice')?.textContent || '').trim(),
         campaignLoadingOverlayPresent: !!document.getElementById('campaignTransition'),
@@ -974,10 +1041,14 @@ async function main() {
         faunaState: window.__elSinNombreBackgroundModelTasks?.fauna || null,
         npcState: window.__elSinNombreBackgroundModelTasks?.npc || null
       };
-    }));
+    });
     assert.equal(manifest.campaignStartAcknowledgement.gameRunning, true, 'El clic debe entrar en el mundo sin una segunda pantalla de carga.');
-    assert.equal(manifest.campaignStartAcknowledgement.introHidden, true, 'El menú debe desaparecer al entrar en la campaña.');
-    assert.equal(manifest.campaignStartAcknowledgement.campaignLoadingOverlayPresent, false, 'No debe existir una pantalla de carga tras pulsar Nueva partida.');
+    assert.equal(manifest.campaignStartAcknowledgement.campaignMenuHidden, true, 'Las acciones del menú deben ocultarse al entrar, aunque se mantenga una portada mientras se estabiliza la cámara.');
+    assert.equal(manifest.campaignStartAcknowledgement.campaignLoadingOverlayPresent, false, 'No debe existir una pantalla de carga posterior distinta al selector/portada de estabilización.');
+    assert.ok(manifest.campaignStartAcknowledgement.gameplayWarmupActive
+      ? manifest.campaignStartAcknowledgement.gameplayWarmupCoverVisible
+      : manifest.campaignStartAcknowledgement.introHidden,
+      'La entrada no puede dejar la partida visible sin una portada de estabilización ni mantener la portada después de terminar el calentamiento.');
     assert.equal(manifest.campaignStartAcknowledgement.newCampaignPrepared, true, 'La nueva partida debe estar preparada antes del menú.');
     assert.ok(manifest.campaignStartAcknowledgement.clickResponseMs !== null && manifest.campaignStartAcknowledgement.clickResponseMs < 100, 'El cambio de estado debe reaccionar en menos de 100 ms: ' + JSON.stringify(manifest.campaignStartAcknowledgement));
     assert.equal(manifest.campaignStartAcknowledgement.shaderWarmup?.completeBeforeMenu, true, 'Todos los shaders registrados deben estar compilados antes de mostrar el menú.');
@@ -987,9 +1058,11 @@ async function main() {
     assert.equal(manifest.campaignStartAcknowledgement.faunaState, 'ready-before-entry', 'La fauna debe estar lista antes del clic.');
     assert.equal(manifest.campaignStartAcknowledgement.npcState, 'ready-before-entry', 'Los NPC deben estar listos antes del clic.');
     assert.equal(manifest.campaignStartAcknowledgement.startupFpsGate?.status, 'bypassed-test-renderer', 'CI/SwiftShader debe declarar que no certifica los 60 FPS del dispositivo físico.');
+    // Wait until the stabilization cover has been removed; only then should the intro be hidden.
     await page.waitForFunction(() => document.body.classList.contains('game-running') &&
+      window.__ELSN_GAMEPLAY_ENTRY_WARMUP__?.active !== true &&
       document.querySelector('#intro')?.getAttribute('aria-hidden') === 'true',
-      undefined, { timeout: 5000, polling: 50 });
+      undefined, { timeout: 18000, polling: 50 });
     // The full initial fauna roster must already exist when the player starts the campaign.
     manifest.preEntryFauna = await page.evaluate(()=>{
       const state=window.__elSinNombreBackgroundModelTasks?.fauna||null;

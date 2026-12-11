@@ -241,8 +241,8 @@ assert.ok(game.includes("if(new URLSearchParams(location.search).get('test')==='
   'El pin temporal, disponible solo en ?test=1, debe fijar también la fauna terrestre sin detener sus clips esqueléticos ni alterar el runtime normal.');
 assert.ok(game.includes('setWalking(actorId,enabled)') &&
   game.includes('probeDistances=Array.from({length:14},(_,index)=>(index+1)*.15)') &&
-   game.includes('const startPointClear=isSafeIslandGroundPoint(home,startX,startZ,Infinity,1.05,.52)&&canWildlifeMove(startX,startZ,clearance)') &&
-  game.includes('isSafeIslandGroundPoint(home,x,z,Infinity,1.05,.52)&&canWildlifeMove(x,z,clearance)') &&
+   game.includes('const startPointClear=isSafeIslandGroundPoint(home,startX,startZ,Infinity,1.05,.52)&&canWildlifeMoveForAnimal(animal,startX,startZ)') &&
+  game.includes('isSafeIslandGroundPoint(home,x,z,Infinity,1.05,.52)&&canWildlifeMoveForAnimal(animal,x,z)') &&
   game.includes('const anchors=[{x:home.x,z:home.z},{x:startX,z:startZ}]') &&
   game.includes('const radii=[4,7,10,14,18,22,26,30,34,38,42]') &&
   game.includes('animal.wandering=true;animal.wanderTimer=120;animal.turnTimer=120'),
@@ -356,13 +356,19 @@ const rasterCaptureBlock=capture.slice(rasterCaptureStart,rasterCaptureEnd);
 assert.ok(capture.includes("source:'same-frame-projected-animal-bounds-raster-diff'") &&
   capture.includes('changedPixels>=140') && capture.includes('rasterFillRatio>=.015') && capture.includes('projectedFillRatio:number(projectedFillRatio)') && capture.includes('rasterBoundsSamples') &&
   capture.includes('B.Vector3.Project') && capture.includes('backgroundPng=captureFrame();') &&
+  capture.includes('const subjectMeshVisibility=meshes.map(mesh=>({') &&
+  capture.includes('state.mesh.isVisible=false;') && capture.includes('state.mesh.visibility=0;') &&
+  capture.includes('state.mesh.isVisible=state.isVisible;') && capture.includes('state.mesh.visibility=state.visibility;') &&
+  capture.includes('scene.incrementRenderId?.();') &&
   rasterCaptureStart>=0 && rasterCaptureEnd>rasterCaptureStart &&
   !rasterCaptureBlock.includes('requestAnimationFrame') &&
   capture.includes('view.imageIntegrity?.valid===true'),
-  'Four-view fauna captures must compare actor-visible and actor-hidden pixels, validate actual raster silhouette density, retain projected-AABB ratio diagnostics, and reject empty captures.');
+  'Four-view fauna captures must hide the actor and every selected skinned mesh for a manual same-frame control render, restore exact visibility flags, validate raster silhouette density, and reject empty captures.');
 assert.ok(capture.includes('measuredBounds:animal.bounds') &&
+  capture.includes('initialPosition:animal.position') &&
+  !capture.includes('initialPosition:animal.spawnPosition||animal.position') &&
   capture.includes('const min=measuredBounds?.min,max=measuredBounds?.max'),
-  'The capture camera must frame the same corrected skinned world bounds as the anatomical report, not stale bind-pose AABBs.');
+  'The capture camera must anchor measured skinned world bounds to the exact same live-position snapshot, then apply only subsequent actor movement; stale readiness spawn coordinates must never shift the framing.');
 
 assert.ok(capture.includes('const visualCaptureCount=manifest.captures.filter(capture=>ANGLES.some(angle=>angle.id===capture.angle)).length') &&
   capture.includes("capture.angle==='bindpose-no-skinning'"),
@@ -394,6 +400,36 @@ assert.ok(capture.includes("timeout:15000,polling:100") &&
   capture.includes("minimumFlightFrameTicks:4") &&
   capture.includes("requiredDisplacementMeters:.35"),
   'The flight gate must distinguish delayed first frame from a later stall, preserve evidence for each and still require real displacement.');
+assert.ok(capture.includes("window.__ELSN_GAMEPLAY_ENTRY_WARMUP__") &&
+  capture.includes("await page.waitForFunction(()=>window.__ELSN_GAMEPLAY_ENTRY_WARMUP__&&window.__ELSN_GAMEPLAY_ENTRY_WARMUP__.active!==true") &&
+  capture.includes("timeout:45000,polling:100") &&
+  capture.includes("manifest.startup.gameplayEntryWarmup"),
+  'Fauna motion/camera capture must wait for the gameplay-camera warm-up to release its cover, with enough test-only allowance for the slow software GPU.');
+assert.ok(capture.includes("api.setNormalWander(String(root.name),true)") &&
+  capture.includes('WILDLIFE_NORMAL_AI_OBSERVATION_MS') &&
+  capture.includes("normalAiMotion") &&
+  capture.includes("row.movementAccepted") &&
+  capture.includes("row.displacementMeters<.10"),
+  'The acceptance must measure displacement from the normal gameplay wildlife AI, not only a forced capture corridor.');
+assert.ok(capture.includes("const WILDLIFE_NORMAL_AI_OBSERVATION_MS = SKINNING_MODE === 'cpu' ? 45000 : 6500;") &&
+  capture.includes('CPU skinning under headless SwiftShader can spend several seconds in a single frame.') &&
+  capture.includes("row.displacementMeters<.10"),
+  'The CPU skinning diagnostic must allow enough real render-loop frames for AI observation without weakening the required movement or locomotion checks; the GPU path retains its shorter observation window.');
+assert.ok(capture.includes('// sampledBodyCenter is therefore already in world space at the current position; adding') &&
+  capture.includes('const bodyCenter=sampledBodyCenter;') &&
+  capture.includes('const horizontalOffset=rawMeasuredOffset;') &&
+  !capture.includes('sampledBodyCenter.x+actorDelta.x'),
+  'Wildlife pivot acceptance must compare current world-space body bounds directly to the live actor pivot; it must never add the spawn-to-current displacement a second time.');
+assert.ok(capture.includes('manifest.wildlifePivotAlignment') &&
+  capture.includes('horizontalOffsetMeters>1.0') &&
+  capture.includes('manifest.wildlifePlayerCollision') &&
+  capture.includes('api.blocksPlayerAt(rig.position.x,rig.position.z,.75)') &&
+  capture.includes("row.blocked"),
+  'The visual acceptance must reject misaligned animal pivots and missing player-versus-animal collision.');
+assert.ok(builder.includes("setNormalWander:(actorId,enabled)=>") &&
+  builder.includes("if(!testModeEnabled)return {ok:false,reason:'test-mode-required'};") &&
+  builder.includes("animal._wildlifeNextDecisionAt=0;animal._wildlifeLastDecisionAt=elapsed;"),
+  'The movement test hook must activate the normal gameplay AI only in test mode and preserve the production controller path.');
 console.log('Fauna visual capture contract: PASS (live animal inventory, rig, texture and animation diagnostics, plus four camera-verified views per animal).');
 
 assert.ok(capture.includes('actorWorldMatrix') && capture.includes('actorPosition:diagnosticVector') &&

@@ -8,6 +8,7 @@ const validator = fs.readFileSync('scripts/validate_release.py', 'utf8');
 const dialogueRuntime = fs.readFileSync('scripts/npc-dialogue-runtime.js', 'utf8');
 const source = fs.readFileSync('index.html', 'utf8');
 const smoke = fs.readFileSync('scripts/player-startup-smoke.mjs', 'utf8');
+const faunaCapture = fs.readFileSync('scripts/fauna-visual-capture.mjs', 'utf8');
 
 for (const marker of [
   'const isLiveDynamicTexture=texture=>',
@@ -79,6 +80,13 @@ assert.ok(source.includes('candidates.sort((a,b)=>a.score-b.score)'), 'Safe land
 assert.ok(source.includes('if(!onShip&&!playerAirborne&&recoverGroundActor(player.root,realPlayerReady?REAL_PLAYER_ROOT_GROUND_OFFSET:.08,.70))'), 'The player update must use the throttled recovery path instead of repeating an exhaustive search every frame.');
 assert.ok(source.includes('groundRecovery:{...groundRecoveryDiagnostics'), 'Ground recovery search cost and retry counters must be included in runtime diagnostics.');
 assert.ok(source.includes('function updateWildlife(dt)'), 'Wildlife behavior must remain present.');
+assert.ok(faunaCapture.includes('wildlifeSpawnPositionById') &&
+  faunaCapture.includes('const bodyCenter=sampledBodyCenter;') &&
+  faunaCapture.includes('const horizontalOffset=rawMeasuredOffset;') &&
+  !faunaCapture.includes('sampledBodyCenter.x+actorDelta.x') &&
+  faunaCapture.includes('initialPosition:animal.position') &&
+  faunaCapture.includes('min.x+actorDelta.x'),
+  'Fauna capture must anchor measured world-space bounds to the same live-position snapshot, then apply only movement since that sample; the original spawn position remains a separate pivot diagnostic.');
 assert.ok(source.includes('function update(dt){'), 'The full game world update must remain present.');
 assert.ok(source.includes('function updateGroundActorRescueSlices(dt)') &&
   source.includes('deferredUntilElapsedMs:8500') &&
@@ -314,6 +322,38 @@ assert.ok(builder.includes('npcBrainDiagnostics.lastProblemKey'),
 assert.ok(builder.includes('const match=/^Villager_') && dialogueRuntime.includes('function dialogueEligibleNpc(npc)') && dialogueRuntime.includes('parts.faction==="enemy"') && dialogueRuntime.includes('role==="warrior"'), 'Ambient villager cards must never attach to VillageGuard combatants or hostile entities.');
 assert.ok(builder.includes('visualBodyLocalPosition:visualBody.position.clone()') && builder.includes('modelRootLocalPosition:modelRoot.position.clone()') && builder.includes('visualBody.parent!==root') && builder.includes('modelRoot.parent!==visualBody') && builder.includes('importedRoot.parent!==modelRoot') && builder.includes('worldMatrix.decompose(worldScale,worldRotation,worldPosition)'), 'Enemy GLB bodies must reattach to the exact combat root using calibrated local transforms.');
 assert.ok(builder.includes('rootDetachRepairs') && builder.includes('visualParentRepairs') && builder.includes('importedRootRepairs') && builder.includes('combat_damage_replacement') && builder.includes('enemy_ai_alive_replacement'), 'Enemy diagnostics count broken hierarchy repairs and dead logical entities lose damage authority.');
+const gameplayEntryWarmupStart=html.indexOf('function startGameplayEntryWarmup()');
+const gameplayEntryWarmupEnd=html.indexOf('function beginSaga()',gameplayEntryWarmupStart);
+const gameplayEntryWarmupSource=gameplayEntryWarmupStart>=0&&gameplayEntryWarmupEnd>gameplayEntryWarmupStart?html.slice(gameplayEntryWarmupStart,gameplayEntryWarmupEnd):'';
+assert.ok(html.includes("updateHUD();updateWeaponPanel();updateProgressPanel();updateChapterTracker();drawMap();\n }\n function finishGameplayEntryWarmup(reason){"),
+  'resetWorldForNewGame must close before declaring the gameplay-entry warmup helpers so beginSaga can call them.');
+assert.ok(gameplayEntryWarmupEnd>gameplayEntryWarmupStart && !/}\s*}\s*$/.test(gameplayEntryWarmupSource),
+  'The gameplay-entry warmup helper must close exactly once before beginSaga; it must not remain nested in resetWorldForNewGame.');
+assert.ok(gameplayEntryWarmupSource.includes("state:'warming-gameplay-camera'") &&
+  gameplayEntryWarmupSource.includes('maxDurationMs:12000') &&
+  gameplayEntryWarmupSource.includes("shaderCompileStatus:'precompiled-before-selector'") &&
+  !gameplayEntryWarmupSource.includes('scene.compileMaterialsAsync()') &&
+  html.includes("finishGameplayEntryWarmup('stable')") &&
+  html.includes("finishGameplayEntryWarmup('bounded-timeout')") &&
+  html.includes("state.timeoutHandle=setTimeout(()=>finishGameplayEntryWarmup('bounded-timeout'),state.maxDurationMs);") &&
+  html.includes('clearTimeout(state.timeoutHandle);state.timeoutHandle=null;') &&
+  html.includes('startGameplayEntryWarmup();'),
+  'The first gameplay camera must warm behind a cover using precompiled shader variants, reveal on five stable frames, and always clear the cover after an independent 12-second deadline even when rendering stalls.');
+assert.ok(smoke.includes("const coveredWarmup = warmup?.active === true") &&
+  smoke.includes("coverStyle?.display !== 'none'") &&
+  smoke.includes("coverRect?.width > 0 && coverRect?.height > 0") &&
+  smoke.includes('gameplayWarmupCoverVisible') &&
+  smoke.includes('campaignMenuHidden') &&
+  smoke.includes("{ timeout: 20000, polling: 10 }") &&
+  smoke.includes("window.__ELSN_GAMEPLAY_ENTRY_WARMUP__?.active !== true"),
+  'The gameplay smoke must verify that the stabilizing cover has a rendered visible box, allow its full 12-second bound plus scheduling margin, keep menu actions hidden and wait for the cover to clear before inspecting gameplay.');
+assert.ok(html.includes('body.game-entry-stabilizing #intro') &&
+  html.includes('body.game-entry-stabilizing #hud') &&
+  html.includes('if(gameStarted){') &&
+  html.includes('const stableFrame=rawFrameMs<=33.4&&lastRenderCpuMs<=28') &&
+  html.includes('entryWarmup.requiredStableFrames=5') &&
+  html.includes('entryWarmup.stableFrames>=entryWarmup.requiredStableFrames'),
+  'The first gameplay simulation and camera render must warm behind a cover; reveal requires five consecutive responsive frames after shader readiness.');
 console.log('OK mobile runtime stability: stale texture protection, incremental structure discovery, mobile AI cadence, per-frame draw-call telemetry, all visual systems and Quality profile retained.');
 assert.ok(builder.includes('gull_scale_marker =') && builder.includes('targetGullMaxExtentMeters=.55') &&
   builder.includes('const sampleCount=9') &&

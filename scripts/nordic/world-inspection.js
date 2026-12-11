@@ -655,7 +655,54 @@
         worldUpdatePhase: runtime.worldUpdatePhase == null ? null : String(runtime.worldUpdatePhase),
         worldUpdateCount: finite(runtime.worldUpdateCount) ? runtime.worldUpdateCount : null,
         fps: finite(runtime.fps) ? runtime.fps : null,
-        graphicsProfile: runtime.graphicsProfile == null ? null : String(runtime.graphicsProfile)
+        graphicsProfile: runtime.graphicsProfile == null ? null : String(runtime.graphicsProfile),
+        gameplayEntryWarmup: runtime.gameplayEntryWarmup && typeof runtime.gameplayEntryWarmup === 'object' ? {
+          state: runtime.gameplayEntryWarmup.state == null ? null : String(runtime.gameplayEntryWarmup.state),
+          active: runtime.gameplayEntryWarmup.active === true,
+          durationMs: finite(runtime.gameplayEntryWarmup.durationMs) ? round(runtime.gameplayEntryWarmup.durationMs, 1) : null,
+          renderedFrames: finite(runtime.gameplayEntryWarmup.renderedFrames) ? runtime.gameplayEntryWarmup.renderedFrames : null,
+          stableFrames: finite(runtime.gameplayEntryWarmup.stableFrames) ? runtime.gameplayEntryWarmup.stableFrames : null,
+          requiredStableFrames: finite(runtime.gameplayEntryWarmup.requiredStableFrames) ? runtime.gameplayEntryWarmup.requiredStableFrames : null,
+          shaderCompileStatus: runtime.gameplayEntryWarmup.shaderCompileStatus == null ? null : String(runtime.gameplayEntryWarmup.shaderCompileStatus),
+          shaderCompileError: runtime.gameplayEntryWarmup.shaderCompileError == null ? null : String(runtime.gameplayEntryWarmup.shaderCompileError),
+          waitingItems: finite(runtime.gameplayEntryWarmup.waitingItems) ? runtime.gameplayEntryWarmup.waitingItems : null,
+          lastFrameMs: finite(runtime.gameplayEntryWarmup.lastFrameMs) ? round(runtime.gameplayEntryWarmup.lastFrameMs, 2) : null,
+          lastRenderCpuMs: finite(runtime.gameplayEntryWarmup.lastRenderCpuMs) ? round(runtime.gameplayEntryWarmup.lastRenderCpuMs, 2) : null
+        } : null,
+        wildlifeRuntime: runtime.wildlifeRuntime && typeof runtime.wildlifeRuntime === 'object' ? {
+          samples: finite(runtime.wildlifeRuntime.samples) ? runtime.wildlifeRuntime.samples : null,
+          lastMs: finite(runtime.wildlifeRuntime.lastMs) ? round(runtime.wildlifeRuntime.lastMs, 3) : null,
+          p95Ms: finite(runtime.wildlifeRuntime.p95Ms) ? round(runtime.wildlifeRuntime.p95Ms, 3) : null,
+          maxMs: finite(runtime.wildlifeRuntime.maxMs) ? round(runtime.wildlifeRuntime.maxMs, 3) : null,
+          aiDecisionTicks: finite(runtime.wildlifeRuntime.aiDecisionTicks) ? runtime.wildlifeRuntime.aiDecisionTicks : null,
+          groundChecks: finite(runtime.wildlifeRuntime.groundChecks) ? runtime.wildlifeRuntime.groundChecks : null,
+          collisionChecks: finite(runtime.wildlifeRuntime.collisionChecks) ? runtime.wildlifeRuntime.collisionChecks : null,
+          playerCollisionChecks: finite(runtime.wildlifeRuntime.playerCollisionChecks) ? runtime.wildlifeRuntime.playerCollisionChecks : null,
+          playerCollisionBlocks: finite(runtime.wildlifeRuntime.playerCollisionBlocks) ? runtime.wildlifeRuntime.playerCollisionBlocks : null,
+          loaded: finite(runtime.wildlifeRuntime.loaded) ? runtime.wildlifeRuntime.loaded : null,
+          rigs: Array.isArray(runtime.wildlifeRuntime.rigs) ? runtime.wildlifeRuntime.rigs.slice(0, 8).map(rig => ({
+            id: rig.id == null ? null : String(rig.id),
+            kind: rig.kind == null ? null : String(rig.kind),
+            activeAnimation: rig.activeAnimation == null ? null : String(rig.activeAnimation),
+            movementAccepted: rig.movementAccepted === true,
+            blockedReason: rig.blockedReason == null ? null : String(rig.blockedReason),
+            velocity: rig.velocity && typeof rig.velocity === 'object' ? {
+              x: finite(rig.velocity.x) ? round(rig.velocity.x, 3) : null,
+              z: finite(rig.velocity.z) ? round(rig.velocity.z, 3) : null
+            } : null,
+            position: rig.position && typeof rig.position === 'object' ? {
+              x: finite(rig.position.x) ? round(rig.position.x, 3) : null,
+              y: finite(rig.position.y) ? round(rig.position.y, 3) : null,
+              z: finite(rig.position.z) ? round(rig.position.z, 3) : null
+            } : null,
+            collisionRadius: finite(rig.collisionRadius) ? round(rig.collisionRadius, 3) : null,
+            bodyCenterOffset: rig.bodyCenterOffset && typeof rig.bodyCenterOffset === 'object' ? {
+              x: finite(rig.bodyCenterOffset.x) ? round(rig.bodyCenterOffset.x, 3) : null,
+              z: finite(rig.bodyCenterOffset.z) ? round(rig.bodyCenterOffset.z, 3) : null
+            } : null
+          })) : [],
+          complete: runtime.wildlifeRuntime.complete === true
+        } : null
       },
       scene: {
         meshCount: allMeshes.length,
