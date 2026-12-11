@@ -552,12 +552,13 @@ async function main() {
         ?{x:(bounds.min.x+bounds.max.x)*.5,z:(bounds.min.z+bounds.max.z)*.5}:null;
       const actorDelta=position&&spawnPosition
         ?{x:position.x-spawnPosition.x,z:position.z-spawnPosition.z}:null;
-      const bodyCenter=sampledBodyCenter&&actorDelta
-        ?{x:sampledBodyCenter.x+actorDelta.x,z:sampledBodyCenter.z+actorDelta.z}:null;
+      // getBounds() transforms the skinned mesh AABB with the actor's current Babylon world matrix.
+      // sampledBodyCenter is therefore already in world space at the current position; adding
+      // actorDelta again double-counts the animal's movement and falsely rejects a correctly centred pivot.
+      const bodyCenter=sampledBodyCenter;
       const rawMeasuredOffset=sampledBodyCenter&&position
         ?Math.hypot(sampledBodyCenter.x-position.x,sampledBodyCenter.z-position.z):Infinity;
-      const horizontalOffset=bodyCenter&&position
-        ?Math.hypot(bodyCenter.x-position.x,bodyCenter.z-position.z):Infinity;
+      const horizontalOffset=rawMeasuredOffset;
       return {
         id:animal.id,position,spawnPosition,sampledBodyCenter,actorDelta,bodyCenter,
         rawMeasuredOffsetMeters:round(rawMeasuredOffset,3),
