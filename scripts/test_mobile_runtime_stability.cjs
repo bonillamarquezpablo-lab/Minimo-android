@@ -8,6 +8,7 @@ const validator = fs.readFileSync('scripts/validate_release.py', 'utf8');
 const dialogueRuntime = fs.readFileSync('scripts/npc-dialogue-runtime.js', 'utf8');
 const source = fs.readFileSync('index.html', 'utf8');
 const smoke = fs.readFileSync('scripts/player-startup-smoke.mjs', 'utf8');
+const faunaCapture = fs.readFileSync('scripts/fauna-visual-capture.mjs', 'utf8');
 
 for (const marker of [
   'const isLiveDynamicTexture=texture=>',
@@ -79,6 +80,10 @@ assert.ok(source.includes('candidates.sort((a,b)=>a.score-b.score)'), 'Safe land
 assert.ok(source.includes('if(!onShip&&!playerAirborne&&recoverGroundActor(player.root,realPlayerReady?REAL_PLAYER_ROOT_GROUND_OFFSET:.08,.70))'), 'The player update must use the throttled recovery path instead of repeating an exhaustive search every frame.');
 assert.ok(source.includes('groundRecovery:{...groundRecoveryDiagnostics'), 'Ground recovery search cost and retry counters must be included in runtime diagnostics.');
 assert.ok(source.includes('function updateWildlife(dt)'), 'Wildlife behavior must remain present.');
+assert.ok(faunaCapture.includes('wildlifeSpawnPositionById') &&
+  faunaCapture.includes('sampledBodyCenter.x+actorDelta.x') &&
+  faunaCapture.includes('initialPosition:animal.spawnPosition||animal.position'),
+  'Fauna capture must rebase pre-movement skinned bounds from the true spawn pivot and use that same pivot when framing current gameplay positions.');
 assert.ok(source.includes('function update(dt){'), 'The full game world update must remain present.');
 assert.ok(source.includes('function updateGroundActorRescueSlices(dt)') &&
   source.includes('deferredUntilElapsedMs:8500') &&
