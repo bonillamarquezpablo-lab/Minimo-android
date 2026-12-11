@@ -245,7 +245,7 @@ async function main() {
       const B=window.BABYLON||null,scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||B?.EngineStore?.LastCreatedScene||null;
       if(!scene)return [];
       return (scene.transformNodes||[]).filter(root=>
-        /^WildlifeActor_(?:deer|stag|wolf)_\\d+$/.test(String(root?.name||''))&&!root.isDisposed?.()
+        /^WildlifeActor_(?:deer|stag|wolf)_\d+$/.test(String(root?.name||''))&&!root.isDisposed?.()
       ).map(root=>{
         const p=root.getAbsolutePosition?.()||root.position;
         return {id:String(root.name),kind:String(root.name).match(/WildlifeActor_(deer|stag|wolf)_/)?.[1]||'',start:{x:Number(p.x),y:Number(p.y),z:Number(p.z)}};
@@ -257,7 +257,7 @@ async function main() {
       const diagnostics=window.__ELSN_WILDLIFE_DIAGNOSTICS__?.getSnapshot?.()||null;
       if(!scene)return {actors:[],diagnostics};
       const actors=(scene.transformNodes||[]).filter(root=>
-        /^WildlifeActor_(?:deer|stag|wolf)_\\d+$/.test(String(root?.name||''))&&!root.isDisposed?.()
+        /^WildlifeActor_(?:deer|stag|wolf)_\d+$/.test(String(root?.name||''))&&!root.isDisposed?.()
       ).map(root=>{
         const p=root.getAbsolutePosition?.()||root.position;
         const ownGroups=(scene.animationGroups||[]).filter(group=>(group.targetedAnimations||[]).some(entry=>{
