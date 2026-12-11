@@ -1128,6 +1128,8 @@ def main() -> None:
     )
     if any(marker not in runtime_source for marker in shader_warmup_markers) or "scene.compileMaterialsAsync()" in runtime_source:
         fail("El runtime debe preparar los shaders de la vista inicial y radio jugable; las variantes de islas lejanas deben esperar a fotogramas idle.")
+    if "window.__ELSN_DEFERRED_WORLD_SHADER_WARMUP__?.start?.();" not in index_html:
+        fail("La cola de shaders lejanos debe activarse al entrar en partida y ejecutarse progresivamente durante fotogramas estables.")
 
     if ("window.__ELSN_SPATIAL_INDEX_BACKGROUND__" not in gate_body or
         "state:'building-before-entry'" not in gate_body or

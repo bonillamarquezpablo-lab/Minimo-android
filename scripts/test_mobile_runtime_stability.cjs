@@ -167,6 +167,9 @@ assert.ok(builder.includes('syncNordicWaterReflectionIsland();') && builder.incl
 
 assert.ok(builder.includes('identity_start_guard_marker') && builder.includes('identityStartupTriggered=false'), 'The preflight identity gate must be idempotent.');
 assert.ok(builder.includes('fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;') && builder.includes('gameplayAgeSeconds:startupTimeline.gameStartedAt?') && builder.includes('gameplaySamples:fpsFrameSampleCount') && builder.includes('gameplaySampleWarmup:fpsFrameSampleCount<90'), 'Gameplay FPS diagnostics must discard startup frames and report gameplay sample readiness.');
+const beginSagaStart=html.indexOf("} function beginSaga()");
+const beginSagaEnd=html.indexOf("let newSagaStarting",beginSagaStart);
+const beginSaga=beginSagaStart>=0&&beginSagaEnd>beginSagaStart?html.slice(beginSagaStart,beginSagaEnd):'';
 assert.ok(builder.includes("state:'building-before-entry'") &&
   builder.includes("spatialIndexBuilt=await buildSpatialSelectionOctree()") &&
   builder.includes("spatialIndexState.state='failed-before-entry'") &&
@@ -180,8 +183,11 @@ assert.ok(builder.includes("state:'building-before-entry'") &&
   builder.includes("framesWithinTargetBudgetPct:withinBudgetPct") &&
   builder.includes("startupResourceSnapshot.shaderWarmup.startupViewComplete!==true") &&
   builder.includes("scope:'active camera and 160 m playable radius'") &&
-  builder.includes("deferredMaterialVariants:queue.length"),
-  'The spatial index, new-campaign state, initial playable-radius shaders and device-specific 30/45/60 FPS gate must finish before the selector.');
+  builder.includes("deferredMaterialVariants:queue.length") &&
+  builder.includes("const startDeferredShaderWarmup=()=>") &&
+  builder.includes("deferredState.start=startDeferredShaderWarmup") &&
+  beginSaga.includes("window.__ELSN_DEFERRED_WORLD_SHADER_WARMUP__?.start?.();"),
+  'The spatial index, new-campaign state, local shader readiness and device-specific frame gate must finish before the selector; distant shaders must warm incrementally after gameplay starts.');
 const gameplayTransitionStart=builder.indexOf('gameplay_transition_replacement = ');
 const gameplayTransitionEnd=builder.indexOf('if html.count(gameplay_transition_marker)',gameplayTransitionStart);
 const gameplayTransition=gameplayTransitionStart>=0&&gameplayTransitionEnd>gameplayTransitionStart?builder.slice(gameplayTransitionStart,gameplayTransitionEnd):'';
@@ -190,7 +196,7 @@ assert.ok(gameplayTransition.includes("document.body.classList.add('game-running
   !gameplayTransition.includes("watchdog-3200ms") &&
   !gameplayTransition.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__") &&
   !gameplayTransition.includes("campaignTransition"),
-  'The new-game handoff is synchronous; shader compilation and warm-up are complete before the menu, with no post-click transition.');
+  'The new-game handoff is synchronous; the playable area is prepared before the menu and distant shader variants remain a non-blocking idle task.');
 const gateStart=builder.indexOf('startup_gate_code = """');
 const gateEnd=builder.indexOf('\n"""',gateStart+'startup_gate_code = """'.length);
 const gate=gateStart>=0&&gateEnd>gateStart?builder.slice(gateStart,gateEnd):'';
@@ -205,7 +211,7 @@ assert.ok(builder.includes('startup_handoff_marker') &&
   startupGateBarrier.includes("await buildSpatialSelectionOctree()")&&!startupGateBarrier.includes("await scene.whenReadyAsync()")&&
   !startupGateBarrier.includes("await loadWildlifeModels()")&&!startupGateBarrier.includes("await startupAudioPreload")&&
   builder.includes("showStartScreen();") && builder.includes("window.__elSinNombreStartupSmoke.worldReady=true;"),
-  'The startup handoff verifies the full scene and builds the validated spatial index under the loading screen; audio remains asynchronous.');
+  'The startup handoff verifies the initial playable scene and builds the validated spatial index under the loading screen; remote coast and vegetation remain streamed by proximity.');
 assert.ok(builder.includes("continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:true})"), 'The anonymous identity action must support touch pointer-up as well as click.');
 assert.ok(builder.includes("continueWithNameButton.addEventListener('pointerup',startNamedIdentity,{once:true})"), 'The named identity action must support touch pointer-up as well as click.');
 assert.ok(builder.includes('isMobilePeakMemorySensitive=!!(isIOSDevice||isTouchDevice)'), 'The memory policy must serialize large asset imports on every mobile device without switching the graphics profile.');

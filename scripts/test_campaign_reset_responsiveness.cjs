@@ -57,4 +57,4 @@ assert.ok(html.includes('startupProbeActive=window.__ELSN_STARTUP_PERFORMANCE_PR
   'The startup probe must measure full update+render at the device target without changing render quality during the sample.');
 
 assert.ok(smoke.includes('campaignStartAcknowledgement') && smoke.includes('clickResponseMs') && smoke.includes('campaignLoadingOverlayPresent') && smoke.includes('newCampaignPrepared'), 'The browser smoke must verify immediate entry into a preloaded campaign.');
-console.log('PRE-MENU CAMPAIGN PREPARATION: PASS (reset, GLB roster, all enabled shaders and 60 FPS gate before selector; no post-tap loading).');
+console.log('PRE-MENU CAMPAIGN PREPARATION: PASS (reset, GLB roster, playable-area shaders and device frame gate before selector; distant shader warm-up is incremental after entry, with no post-tap loading).');
