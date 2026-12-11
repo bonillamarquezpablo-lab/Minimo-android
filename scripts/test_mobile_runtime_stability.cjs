@@ -317,7 +317,7 @@ assert.ok(builder.includes('rootDetachRepairs') && builder.includes('visualParen
 assert.ok(html.includes('function startGameplayEntryWarmup()') &&
   html.includes("state:'warming-gameplay-camera'") &&
   html.includes('maxDurationMs:12000') &&
-  html.includes('scene.compileMaterialsAsync()') &&
+  html.includes("shaderCompileStatus:'precompiled-before-selector'") && !html.includes('scene.compileMaterialsAsync()') &&
   html.includes("finishGameplayEntryWarmup('stable')") &&
   html.includes("finishGameplayEntryWarmup('bounded-timeout')") &&
   html.includes('startGameplayEntryWarmup();'),
