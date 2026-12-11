@@ -5123,6 +5123,22 @@ void main(void){
     root.setParent(actor,true,true);
     try{root.setEnabled(true);}catch(_){}
    });
+   // The empty GLB __root__ Mesh is an ancestor of every skinned body mesh.
+   // The scene-wide static-matrix pass must never freeze such an ancestor:
+   // doing so leaves the actor pivot moving while the rendered rig stays at spawn.
+   const skinnedRigAncestors=new Set();
+   for(const mesh of skinned){
+    for(let node=mesh.parent;node&&node!==actor&&node!==scene;node=node.parent){
+     if(node.getClassName?.()!=='Mesh'||typeof node.computeWorldMatrix!=='function')continue;
+     skinnedRigAncestors.add(node);
+    }
+   }
+   for(const node of skinnedRigAncestors){
+    node.__elsnSpatialDynamic=true;
+    node.__elsnSpatialDynamicReason='skinned-rig-ancestor';
+    try{node.unfreezeWorldMatrix?.();}catch(_){}
+    try{node.markAsDirty?.('position');}catch(_){}
+   }
    scene.incrementRenderId();
    const sourceBounds=boundsForMeshes(meshes);
    if(!Number.isFinite(sourceBounds.height)||sourceBounds.height<.25)throw new Error('Altura de malla no válida.');
