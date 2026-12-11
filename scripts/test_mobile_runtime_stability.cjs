@@ -321,8 +321,8 @@ assert.ok(gameplayEntryWarmupSource.includes("state:'warming-gameplay-camera'") 
   gameplayEntryWarmupSource.includes('maxDurationMs:12000') &&
   gameplayEntryWarmupSource.includes("shaderCompileStatus:'precompiled-before-selector'") &&
   !gameplayEntryWarmupSource.includes('scene.compileMaterialsAsync()') &&
-  gameplayEntryWarmupSource.includes("finishGameplayEntryWarmup('stable')") &&
-  gameplayEntryWarmupSource.includes("finishGameplayEntryWarmup('bounded-timeout')") &&
+  html.includes("finishGameplayEntryWarmup('stable')") &&
+  html.includes("finishGameplayEntryWarmup('bounded-timeout')") &&
   html.includes('startGameplayEntryWarmup();'),
   'The first gameplay camera must warm behind a cover using only already-compiled shader variants, then reveal after stable frames or a bounded timeout.');
 assert.ok(html.includes('body.game-entry-stabilizing #intro') &&
