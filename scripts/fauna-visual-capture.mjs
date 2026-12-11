@@ -536,12 +536,33 @@ async function main() {
     manifest.scene=initial.scene;
     manifest.gameWildlife=initial.gameWildlife;
     manifest.fauna=initial.fauna;
+    // The skinned-pose bounds are sampled before the motion probe and remain in that
+    // sampled world frame. Preserve the true spawn pivot so later alignment and camera
+    // rebasing use the same origin instead of treating the already-moved actor as origin.
+    const wildlifeSpawnPositionById=new Map((manifest.readiness?.rigs||[])
+      .filter(rig=>rig?.id&&rig?.position&&[rig.position.x,rig.position.z].every(Number.isFinite))
+      .map(rig=>[String(rig.id),{x:Number(rig.position.x),y:Number(rig.position.y),z:Number(rig.position.z)}]));
+    for(const animal of manifest.fauna){
+      animal.spawnPosition=wildlifeSpawnPositionById.get(String(animal.id))||animal.position;
+    }
     const terrestrialFauna=manifest.fauna.filter(animal=>animal.role==='wildlife');
     manifest.wildlifePivotAlignment=terrestrialFauna.map(animal=>{
-      const bounds=animal.bounds,position=animal.position;
-      const center=bounds&&bounds.min&&bounds.max?{x:(bounds.min.x+bounds.max.x)*.5,z:(bounds.min.z+bounds.max.z)*.5}:null;
-      const horizontalOffset=center&&position?Math.hypot(center.x-position.x,center.z-position.z):Infinity;
-      return {id:animal.id,position,bodyCenter:center,horizontalOffsetMeters:round(horizontalOffset,3)};
+      const bounds=animal.bounds,position=animal.position,spawnPosition=animal.spawnPosition;
+      const sampledBodyCenter=bounds&&bounds.min&&bounds.max
+        ?{x:(bounds.min.x+bounds.max.x)*.5,z:(bounds.min.z+bounds.max.z)*.5}:null;
+      const actorDelta=position&&spawnPosition
+        ?{x:position.x-spawnPosition.x,z:position.z-spawnPosition.z}:null;
+      const bodyCenter=sampledBodyCenter&&actorDelta
+        ?{x:sampledBodyCenter.x+actorDelta.x,z:sampledBodyCenter.z+actorDelta.z}:null;
+      const rawMeasuredOffset=sampledBodyCenter&&position
+        ?Math.hypot(sampledBodyCenter.x-position.x,sampledBodyCenter.z-position.z):Infinity;
+      const horizontalOffset=bodyCenter&&position
+        ?Math.hypot(bodyCenter.x-position.x,bodyCenter.z-position.z):Infinity;
+      return {
+        id:animal.id,position,spawnPosition,sampledBodyCenter,actorDelta,bodyCenter,
+        rawMeasuredOffsetMeters:round(rawMeasuredOffset,3),
+        horizontalOffsetMeters:round(horizontalOffset,3)
+      };
     });
     const misalignedWildlife=manifest.wildlifePivotAlignment.filter(row=>!Number.isFinite(row.horizontalOffsetMeters)||row.horizontalOffsetMeters>1.0);
     if(terrestrialFauna.length!==3||misalignedWildlife.length){
@@ -1281,7 +1302,7 @@ async function main() {
             }
           }
           return {camera,readback,cameraVerified,target,position:(()=>{const p=root.getAbsolutePosition?.()||root.position;return p?{x:Number(p.x),y:Number(p.y),z:Number(p.z)}:null;})(),png,imageIntegrity,renderFrameWaits,captureDiagnostics:window.__ELSN_FAUNA_FAILED_CAPTURE__?.animalId===animalId?window.__ELSN_FAUNA_FAILED_CAPTURE__:null,bindPosePng};
-        },{animalId:animal.id,angleDegrees:angle.degrees,measuredBounds:animal.bounds,initialPosition:animal.position,captureAttempt},
+        },{animalId:animal.id,angleDegrees:angle.degrees,measuredBounds:animal.bounds,initialPosition:animal.spawnPosition||animal.position,captureAttempt},
         'view '+animal.id+'/'+angle.id+' attempt '+(captureAttempt+1),FAUNA_PAGE_EVALUATE_TIMEOUT_MS);
           if(view.imageIntegrity?.valid===true)break;
           if(captureAttempt<2)logProgress('view-capture-retry',animal.id+'/'+angle.id+' attempt='+(captureAttempt+2)+' previous='+JSON.stringify(view.imageIntegrity||null));
