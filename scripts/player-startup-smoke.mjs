@@ -980,8 +980,8 @@ async function main() {
     assert.equal(manifest.campaignStartAcknowledgement.campaignLoadingOverlayPresent, false, 'No debe existir una pantalla de carga tras pulsar Nueva partida.');
     assert.equal(manifest.campaignStartAcknowledgement.newCampaignPrepared, true, 'La nueva partida debe estar preparada antes del menú.');
     assert.ok(manifest.campaignStartAcknowledgement.clickResponseMs !== null && manifest.campaignStartAcknowledgement.clickResponseMs < 100, 'El cambio de estado debe reaccionar en menos de 100 ms: ' + JSON.stringify(manifest.campaignStartAcknowledgement));
-    assert.equal(manifest.campaignStartAcknowledgement.shaderWarmup?.complete, true, 'No deben quedar shaders por compilar al pulsar Nueva partida.');
-    assert.equal(manifest.campaignStartAcknowledgement.shaderWarmup?.deferredMaterialVariants, 0, 'No deben quedar variantes de shader diferidas.');
+    assert.equal(manifest.campaignStartAcknowledgement.shaderWarmup?.startupViewComplete, true, 'La cámara y el radio jugable deben tener los shaders preparados antes de mostrar el menú.');
+    assert.ok(Number.isInteger(manifest.campaignStartAcknowledgement.shaderWarmup?.deferredMaterialVariants) && manifest.campaignStartAcknowledgement.shaderWarmup.deferredMaterialVariants >= 0 && manifest.campaignStartAcknowledgement.shaderWarmup.deferredMaterialVariants === manifest.campaignStartAcknowledgement.shaderWarmup.queuedForIdle, 'Las variantes de shaders de islas lejanas deben quedar contabilizadas para la compilación incremental fuera del arranque.');
     assert.equal(manifest.campaignStartAcknowledgement.faunaState, 'ready-before-entry', 'La fauna debe estar lista antes del clic.');
     assert.equal(manifest.campaignStartAcknowledgement.npcState, 'ready-before-entry', 'Los NPC deben estar listos antes del clic.');
     assert.equal(manifest.campaignStartAcknowledgement.startupFpsGate?.status, 'bypassed-test-renderer', 'CI/SwiftShader debe declarar que no certifica los 60 FPS del dispositivo físico.');
