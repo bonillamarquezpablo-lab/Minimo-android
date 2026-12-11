@@ -1109,6 +1109,8 @@ def main() -> None:
         fail("La primera isla debe conservar fondo marino, playa y espuma; el reflejo puede terminar de calentarse después.")
     if "status:'queued-after-entry'" not in index_html or "heavyTasksFinished" not in index_html or "window.requestIdleCallback(run,{timeout:12000})" not in index_html or "await yieldMemorySlice()" not in index_html or "const startupMemoryTextures=new Set()" in index_html:
         fail("La estimación completa de memoria debe ejecutarse en fragmentos idle después de las tareas pesadas, no antes de entrar.")
+    if "sceneReadyTasks=[scene.whenReadyAsync(true)" in runtime_source:
+        fail("El runtime no debe esperar a que todas las mallas del mundo estén listas antes del selector; solo debe bloquear por la vista inicial.")
     # Compile the visible camera view and the local 160 m playable radius before the selector.
     # Variants for distant islands are queued and compiled one at a time during stable idle frames.
     shader_warmup_markers = (
