@@ -259,6 +259,20 @@ assert.ok(builder.includes("wildlifeAiDecisionTicks++") &&
 assert.ok(builder.includes("skinRoots:(sourceJson.skins||[]).map") &&
   builder.includes("skinRoots:animal.skinRoots||[]"),
   'Each loaded terrestrial animal must expose the actual source GLB skin root used by Babylon.');
+const wildlifeReplacementStart=builder.indexOf('wildlife_update_replacement = """');
+const wildlifeDecisionStart=builder.indexOf('else if(now>=nextDecision){',wildlifeReplacementStart);
+const wildlifeDecisionEnd=builder.indexOf('const wildlifeCost=performance.now()-wildlifeStarted;',wildlifeDecisionStart);
+const wildlifeDecision=wildlifeDecisionStart>=0&&wildlifeDecisionEnd>wildlifeDecisionStart?builder.slice(wildlifeDecisionStart,wildlifeDecisionEnd):'';
+const routeValidation=wildlifeDecision.indexOf('tryLandSegment(root.position.x,root.position.z,nx,nz,animal.collisionRadius,root)');
+const walkAnimationStart=wildlifeDecision.indexOf("playWildlifeAnimation(animal,animal.flee>0?'run':'walk')");
+assert.ok(routeValidation>=0&&walkAnimationStart>routeValidation&&
+  wildlifeDecision.includes("playWildlifeAnimation(animal,'idle')")&&
+  wildlifeDecision.includes("animal._wildlifeBlockedDecisions=(Number(animal._wildlifeBlockedDecisions)||0)+1"),
+  'The ordinary AI must validate a complete route before playing Walk/Run and switch to Idle when the route is blocked.');
+assert.ok(html.includes('wandering:true')&&
+  html.includes('function tryLandMove(x,z,radius=.75,fromX=null,fromZ=null,movingActorRoot=null)')&&
+  builder.includes('wildlifeAcceptedMoveFrames++')&&builder.includes('wildlifeBlockedMoveFrames++'),
+  'Wildlife must begin roaming promptly and expose accepted/blocked movement evidence without lowering world detail.');
 const glbValidatorMarker = 'glb_validator_required = r"""';
 const glbValidatorStart = builder.indexOf(glbValidatorMarker);
 const glbValidatorBodyStart = glbValidatorStart + glbValidatorMarker.length;
