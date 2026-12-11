@@ -45,7 +45,7 @@ assert.ok(gate.includes('await resetCampaignForNewGame();') && gate.includes('wi
 assert.ok(builder.includes('const isStartupCriticalMesh=mesh=>!!mesh;') && builder.includes('if(queue.length)throw new Error') && builder.includes('deferredMaterialVariants:0') && builder.includes('complete:true'), 'All enabled world shader variants must be compiled before the selector.');
 const probeRenderReplacement = builder.includes('perf_render_loop_replacement = "const performanceAuditActive=') &&
   builder.includes('if(!startupProbeActive)adaptRenderQuality(dt,rawFrameMs);') &&
-  builder.includes('html = html.replace(perf_render_loop_marker, perf_render_loop_replacement, 1);');
+  builder.includes('html = html.replace(perf_render_loop_marker, perf_render_loop_replacement, 1)');
 assert.ok(html.includes('startupProbeActive=window.__ELSN_STARTUP_PERFORMANCE_PROBE_ACTIVE__===true;') &&
   !html.includes('if(!startupProbeActive)adaptRenderQuality(dt);') && probeRenderReplacement,
   'The 60 FPS probe must measure the full update+render loop without changing quality during the measurement.');
