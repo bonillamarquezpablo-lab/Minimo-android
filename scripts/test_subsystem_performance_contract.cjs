@@ -73,6 +73,8 @@ for(const marker of [
   "if(!gameStarted||perfAuditScenario==='sin seleccionar')return;",
   "if(!gameStarted||perfAuditScenario==='sin seleccionar')return null;",
   'if(perfAuditCount===0)perfAuditScenarioStartedAt=performance.now();',
+  'PERF_AUDIT_CAPACITY=600',
+  'if(perfAuditCount>=PERF_AUDIT_CAPACITY)return;',
   'perf_render_loop_marker',
   'performanceAuditActive=gameStarted&&perfAuditScenario',
   "perfGpuPending.length=0;perfGpuActiveQuery=null;perfGpuExtension=null;perfGpuMode='unavailable';perfGpuDisjoint=false;",
