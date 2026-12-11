@@ -22,11 +22,12 @@ for(const marker of [
   'const gpuTimerQueryExtensionName=profileDiagnosticsEnabled?',
   'const gpuTimerQueryAutoEnabled=profileDiagnosticsEnabled&&!!gpuTimerQueryExtensionName;',
   'perf_gpu_query_marker',
-  "if(perfAuditScenario==='sin seleccionar')return null;",
+  "if(!gameStarted||perfAuditScenario==='sin seleccionar')return null;",
   'perf_audit_record_marker',
+  'if(perfAuditCount===0)perfAuditScenarioStartedAt=performance.now();',
   'perf_render_loop_marker',
-  'performanceAuditActive=perfAuditScenario',
-  "if(perfAuditScenario==='sin seleccionar')return;",
+  'performanceAuditActive=gameStarted&&perfAuditScenario',
+  "if(!gameStarted||perfAuditScenario==='sin seleccionar')return;",
   'const gpuDebugRendererInfo=profileDiagnosticsEnabled?',
   'gpuTimerQueryStatus:!profileDiagnosticsEnabled?',
   'gpuContextCanvas.addEventListener(\'webglcontextrestored\'',
@@ -84,8 +85,8 @@ assert.ok(builder.includes('const gpuTimerQueryAutoEnabled=profileDiagnosticsEna
 assert.ok(builder.includes("const profileDiagnosticsEnabled=(()=>{const params=new URLSearchParams(window.location.search);return params.get('profile')==='1'||params.get('phase1-diagnostics')==='1';})();"), 'Only explicit profile=1 or Phase 1 incident captures may enable detailed profiling.');
 assert.ok(!builder.includes('const profileDiagnosticsEnabled=!!(testModeEnabled'), 'The previous test-mode profiling coupling must stay removed.');
 assert.ok(builder.includes('gpuTimerQueryStatus:!profileDiagnosticsEnabled?') && builder.includes('gpuContextLifecycle'), 'Runtime diagnostics must distinguish disabled profiling from unsupported timers and record WebGL context loss/restoration.');
-assert.ok(builder.includes('perf_gpu_query_marker') && builder.includes("if(perfAuditScenario==='sin seleccionar')return null;") && builder.includes('perf_audit_record_marker') && builder.includes("if(perfAuditScenario==='sin seleccionar')return;"), 'The normal render loop must not initialize GPU timer queries or write audit samples until an explicit performance-audit scenario is selected.');
-assert.ok(builder.includes('perf_render_loop_marker') && builder.includes("performanceAuditActive=perfAuditScenario!=='sin seleccionar'") && builder.includes('if(performanceAuditActive){endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);}'), 'The normal render loop must not even call audit helpers unless a diagnostic scenario is explicitly active.');
+assert.ok(builder.includes('perf_gpu_query_marker') && builder.includes("if(!gameStarted||perfAuditScenario==='sin seleccionar')return null;") && builder.includes('perf_audit_record_marker') && builder.includes("if(!gameStarted||perfAuditScenario==='sin seleccionar')return;"), 'The normal render loop must not initialize GPU timer queries or write audit samples until an explicit performance-audit scenario is selected.');
+assert.ok(builder.includes('perf_render_loop_marker') && builder.includes("performanceAuditActive=gameStarted&&perfAuditScenario!=='sin seleccionar'") && builder.includes('if(performanceAuditActive){endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);}'), 'The normal render loop must not even call audit helpers unless a diagnostic scenario is explicitly active.');
 assert.ok(builder.includes('if(profileDiagnosticsEnabled||gpuTimerQueryAutoEnabled)'), 'The native profiling stack must remain available when diagnostics are explicitly requested.');
 assert.ok(builder.includes('Math.min(deviceDpr,isTouchDevice?(highHeadroomQualityMobile?deviceDpr:1.45):1.65)') && builder.includes('qualityLabDprOptions=[1.8,2.1,2.5,3.0,3.75]'), 'Preserve the existing flagship-tier DPR policy and expose manual DPR overrides only in the debug lab.');
 assert.ok(atmosphere.includes("this.quality === 'mobile-high'"), 'Flagship touch devices must use the dedicated mobile-high atmosphere tier.');
