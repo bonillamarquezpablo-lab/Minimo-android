@@ -317,7 +317,7 @@ const canMoveEnd=html.indexOf(' function spawnNaturalVegetationAndFauna()',canMo
 assert.ok(canMoveStart>=0&&canMoveEnd>canMoveStart,'The animal path collision predicate must remain a standalone function.');
 const animalA={root:{position:{x:0,y:0,z:0},isDisposed(){return false;}},collisionRadius:1.28};
 const animalB={root:{position:{x:12,y:0,z:0},isDisposed(){return false;}},collisionRadius:1.28};
-const pathSandbox={isLand:()=>true,isVegetationTrailClearance:()=>false,settlements:[],trees:[],rocks:[],worldColliders:[],ambientFauna:[animalA,animalB]};
+const pathSandbox={isLand:()=>true,isVegetationTrailClearance:()=>false,wildlifeMoveIgnoreActor:null,settlements:[],trees:[],rocks:[],worldColliders:[],ambientFauna:[animalA,animalB]};
 vm.runInNewContext(html.slice(canMoveStart,canMoveEnd)+'\nthis.__canWildlifeMove=canWildlifeMove;',pathSandbox);
 assert.equal(pathSandbox.__canWildlifeMove(.5,0,.8,animalA),true,'An animal must not collide with its own pivot when validating its next step.');
 assert.equal(pathSandbox.__canWildlifeMove(11.5,0,.8,animalA),false,'Two terrestrial animals must not occupy the same body space.');
