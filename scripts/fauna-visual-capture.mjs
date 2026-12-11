@@ -13,6 +13,7 @@ const FAUNA_ROSTER_TIMEOUT_MS = 15000;
 const FAUNA_CAPTURE_MAX_RUNTIME_MS = 22 * 60 * 1000;
 const FAUNA_PAGE_EVALUATE_TIMEOUT_MS = 150000;
 const FAUNA_HEAVY_EVALUATION_TIMEOUT_MS = 150000;
+const WILDLIFE_NATURAL_MOTION_OBSERVATION_MS = 18000;
 const WILDLIFE_MOTION_OBSERVATION_MS = 45000;
 const captureStartedAt = Date.now();
 const ANGLES = [
@@ -27,7 +28,7 @@ const manifest = {
   skinningAcceptance: SKINNING_MODE.toUpperCase() + ' skinning explicitly forced in touch emulation; SwiftShader visual diagnosis only, not a physical-device performance measurement',
   viewport: VIEWPORT, readOnlySceneCapture: true, startup: null,
   readiness: null, scene: null, fauna: [], gullGeometryBounds: [], captures: [],
-  warnings: [], failures: [], consoleErrors: [], pageErrors: [], verdict: 'incomplete',
+  warnings: [], failures: [], naturalWildlifeMotion: [], wildlifeMotion: [], consoleErrors: [], pageErrors: [], verdict: 'incomplete',
   progress: {stage:'queued',elapsedMs:0,updatedAt:new Date().toISOString()}, currentCapture:null
 };
 const round = (value, digits = 4) =>
@@ -237,6 +238,57 @@ async function main() {
       }
     }
     setStage('measuring-live-fauna-rigs-and-bounds');
+    // First observe the normal game AI without calling the test-only setWalking control.
+    // The old controlled corridor could prove a Walk clip while hiding blocked autonomous
+    // routes and zero root displacement in an ordinary session.
+    const naturalMotionBaseline=await evaluateWithTimeout(page,()=>{
+      const B=window.BABYLON||null,scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||B?.EngineStore?.LastCreatedScene||null;
+      if(!scene)return [];
+      return (scene.transformNodes||[]).filter(root=>
+        /^WildlifeActor_(?:deer|stag|wolf)_\\d+$/.test(String(root?.name||''))&&!root.isDisposed?.()
+      ).map(root=>{
+        const p=root.getAbsolutePosition?.()||root.position;
+        return {id:String(root.name),kind:String(root.name).match(/WildlifeActor_(deer|stag|wolf)_/)?.[1]||'',start:{x:Number(p.x),y:Number(p.y),z:Number(p.z)}};
+      });
+    },undefined,'baseline autonomous terrestrial wildlife movement');
+    await page.waitForTimeout(WILDLIFE_NATURAL_MOTION_OBSERVATION_MS);
+    const naturalMotionFinal=await evaluateWithTimeout(page,()=>{
+      const B=window.BABYLON||null,scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||B?.EngineStore?.LastCreatedScene||null;
+      const diagnostics=window.__ELSN_WILDLIFE_DIAGNOSTICS__?.getSnapshot?.()||null;
+      if(!scene)return {actors:[],diagnostics};
+      const actors=(scene.transformNodes||[]).filter(root=>
+        /^WildlifeActor_(?:deer|stag|wolf)_\\d+$/.test(String(root?.name||''))&&!root.isDisposed?.()
+      ).map(root=>{
+        const p=root.getAbsolutePosition?.()||root.position;
+        const ownGroups=(scene.animationGroups||[]).filter(group=>(group.targetedAnimations||[]).some(entry=>{
+          let node=entry.target?.getTransformNode?.()||entry.target,depth=0;
+          while(node&&depth++<48){if(node===root)return true;node=node.parent;}
+          return false;
+        }));
+        return {id:String(root.name),end:{x:Number(p.x),y:Number(p.y),z:Number(p.z)},
+          playingLocomotion:ownGroups.filter(group=>group.isPlaying&&/walk|gallop|run/i.test(String(group.name||''))).map(group=>String(group.name))};
+      });
+      return {actors,diagnostics};
+    },undefined,'measure autonomous terrestrial wildlife movement');
+    const naturalById=new Map((naturalMotionFinal.actors||[]).map(row=>[row.id,row]));
+    manifest.naturalWildlifeMotion=naturalMotionBaseline.map(start=>{
+      const end=naturalById.get(start.id);
+      const displacement=end?Math.hypot(end.end.x-start.start.x,end.end.y-start.start.y,end.end.z-start.start.z):0;
+      return {id:start.id,kind:start.kind,displacementMeters:round(displacement,3),playingLocomotion:end?.playingLocomotion||[]};
+    });
+    manifest.naturalWildlifeDiagnostics=naturalMotionFinal.diagnostics||null;
+    const naturallyStalled=manifest.naturalWildlifeMotion.filter(row=>row.displacementMeters<.06);
+    if(naturalMotionBaseline.length!==3||naturalMotionFinal.actors?.length!==3||naturallyStalled.length){
+      manifest.verdict='autonomous-terrestrial-wildlife-motion-rejected';
+      manifest.failures.push({code:'normal-wildlife-ai-does-not-displace-all-terrestrial-actors',expected:3,
+        baseline:naturalMotionBaseline.length,final:naturalMotionFinal.actors?.length||0,stalled:naturallyStalled,
+        observationWindowMs:WILDLIFE_NATURAL_MOTION_OBSERVATION_MS,minimumDisplacementMeters:.06});
+      saveManifest();
+      throw new Error('El comportamiento normal no desplaza a los tres animales sin activar el control de prueba: '+JSON.stringify(manifest.naturalWildlifeMotion));
+    }
+    saveManifest();
+    // The following controlled corridor remains a separate rig/animation check;
+    // it can no longer substitute for the autonomous movement acceptance above.
     // Prove terrestrial wildlife really walks before pinning it for visual captures.
     // A 45 s wall-clock window accommodates the very low game-update cadence of headless SwiftShader;
     // movement is still measured from live game updates and the 0.20 m acceptance floor is unchanged.
