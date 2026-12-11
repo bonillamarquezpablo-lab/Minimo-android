@@ -404,6 +404,11 @@ assert.ok(capture.includes("api.setNormalWander(String(root.name),true)") &&
   capture.includes("row.movementAccepted") &&
   capture.includes("row.displacementMeters<.10"),
   'The acceptance must measure displacement from the normal gameplay wildlife AI, not only a forced capture corridor.');
+assert.ok(capture.includes('// sampledBodyCenter is therefore already in world space at the current position; adding') &&
+  capture.includes('const bodyCenter=sampledBodyCenter;') &&
+  capture.includes('const horizontalOffset=rawMeasuredOffset;') &&
+  !capture.includes('sampledBodyCenter.x+actorDelta.x'),
+  'Wildlife pivot acceptance must compare current world-space body bounds directly to the live actor pivot; it must never add the spawn-to-current displacement a second time.');
 assert.ok(capture.includes('manifest.wildlifePivotAlignment') &&
   capture.includes('horizontalOffsetMeters>1.0') &&
   capture.includes('manifest.wildlifePlayerCollision') &&
