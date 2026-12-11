@@ -167,7 +167,7 @@ const blockingStartupGateEnd=startupGate.indexOf("recordStartupTask('Barrera ini
 const blockingStartupGate=blockingStartupGateEnd>=0?startupGate.slice(0,blockingStartupGateEnd):'';
 assert.ok(!blockingStartupGate.includes("await loadWildlifeModels()")&&!blockingStartupGate.includes("await loadRiggedCoastalGulls()")&&
   blockingStartupGate.includes("await buildSpatialSelectionOctree()")&&!blockingStartupGate.includes("await startupAudioPreload")&&
-  !blockingStartupGate.includes("await startupMusicPreload")&&!blockingStartupGate.includes("forceCompilationAsync")&&html.includes("compileStartupViewMaterialVariants")&&html.includes("forceCompilationAsync(item.mesh")&&html.includes("waitForInitialViewReadiness")&&html.includes("startupCriticalMeshes")&&html.includes("scope:'active camera and 160 m playable radius'")&&html.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__"),
+  !blockingStartupGate.includes("await startupMusicPreload")&&!blockingStartupGate.includes("forceCompilationAsync")&&html.includes("compileStartupViewMaterialVariants")&&html.includes("forceCompilationAsync(item.mesh")&&html.includes("waitForInitialViewReadiness")&&html.includes("startupCriticalMeshes")&&html.includes("scope:'all registered world meshes and material vertex-feature variants'")&&html.includes("completeBeforeMenu:true")&&html.includes("deferredMaterialVariants:0")&&!html.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__"),
   'The final loading gate also builds the spatial index and validates every enabled scene mesh across all 13 islands before exposing gameplay.');
 assert.ok(html.includes("window.__ELSN_OPTIONAL_NPC_MODELS__={state:'ready-before-entry'")&&
   html.includes("preloadNearbyNpcVisualUpgradesBeforeEntry")&&
