@@ -5723,7 +5723,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     # while the loading overlay is still stuck: force one real scene frame if needed,
     # then reveal the campaign selector from the startup task itself. The render-loop
     # path remains the normal path; this idempotent hand-off is only its safety net.
-    startup_handoff_marker = " startupAssetsReady=true;\n window.__elSinNombreStartupSmoke.worldReady=true;"
+    startup_handoff_marker = " startupAssetsReady=true;\n window.__ELSN_PREENTRY_RENDER_WARMUP__={state:'complete-before-menu',intervalMs:startupWarmupIntervalMs,completedFrames:startupWarmupRenderCount,completedAt:new Date().toISOString()};\n window.__elSinNombreStartupSmoke.worldReady=true;"
     startup_handoff_replacement = """ window.__ELSN_STARTUP_HANDOFF__={phase:'entered',startedAt:performance.now(),updatedAt:performance.now(),error:null,worldPreparation:window.__ELSN_WORLD_PREPARATION__||null};
  if(!startScreenShown){
   try{
@@ -5745,6 +5745,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    window.__ELSN_STARTUP_HANDOFF__.phase='reveal-selector';
    window.__ELSN_STARTUP_HANDOFF__.updatedAt=performance.now();
    startupAssetsReady=true;
+   window.__ELSN_PREENTRY_RENDER_WARMUP__={state:'complete-before-menu',intervalMs:startupWarmupIntervalMs,completedFrames:startupWarmupRenderCount,completedAt:new Date().toISOString()};
    const startupLoading=document.getElementById('loading');
    if(startupLoading)startupLoading.style.display='none';
    showStartScreen();
