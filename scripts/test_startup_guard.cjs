@@ -72,7 +72,7 @@ const bootRenderGate=renderLoop.indexOf('if(!firstFrameRendered||startupAssetsRe
 const sceneRender=renderLoop.indexOf('scene.render();');
 assert.ok(bootRenderGate>=0&&sceneRender>bootRenderGate&&
   renderLoop.includes('startupProbeActive=window.__ELSN_STARTUP_PERFORMANCE_PROBE_ACTIVE__===true;')&&
-  renderLoop.includes('const startupWarmupIntervalMs=400;')&&
+  html.includes('const startupWarmupIntervalMs=400;')&&
   renderLoop.includes('const startupWarmupRenderDue=firstFrameRendered&&!startupAssetsReady&&!gameStarted&&!document.hidden&&now>=startupWarmupRenderNextAt;')&&
   renderLoop.includes('if(gameStarted){')&&
   !renderLoop.includes('if(gameStarted||startupProbeActive){')&&
