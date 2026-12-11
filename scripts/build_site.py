@@ -5727,12 +5727,12 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     # The performance audit must be explicitly selected before it starts issuing
     # GPU timer queries or writing per-frame samples. Normal gameplay stays lean.
     perf_gpu_query_marker = " function beginPerfGpuQuery(){\n  if(perfGpuMode==='unavailable')initPerfGpuTimer();"
-    perf_gpu_query_replacement = " function beginPerfGpuQuery(){\n  if(!gameStarted||perfAuditScenario==='sin seleccionar')return null;\n  if(perfGpuMode==='unavailable')initPerfGpuTimer();"
+    perf_gpu_query_replacement = " function beginPerfGpuQuery(){\n  if(!gameStarted||perfAuditScenario==='sin seleccionar'||perfAuditCount>=PERF_AUDIT_CAPACITY)return null;\n  if(perfGpuMode==='unavailable')initPerfGpuTimer();"
     if html.count(perf_gpu_query_marker) != 1:
         raise SystemExit("No se encontró exactamente una función de consulta GPU de la auditoría.")
     html = html.replace(perf_gpu_query_marker, perf_gpu_query_replacement, 1)
     perf_audit_record_marker = " function recordPerformanceAuditFrame(frameMs){\n  pollPerfGpuQueries();"
-    perf_audit_record_replacement = " function recordPerformanceAuditFrame(frameMs){\n  if(!gameStarted||perfAuditScenario==='sin seleccionar')return;\n  if(perfAuditCount===0)perfAuditScenarioStartedAt=performance.now();\n  pollPerfGpuQueries();"
+    perf_audit_record_replacement = " function recordPerformanceAuditFrame(frameMs){\n  if(!gameStarted||perfAuditScenario==='sin seleccionar')return;\n  pollPerfGpuQueries();\n  if(perfAuditCount>=PERF_AUDIT_CAPACITY)return;\n  if(perfAuditCount===0)perfAuditScenarioStartedAt=performance.now();"
     if html.count(perf_audit_record_marker) != 1:
         raise SystemExit("No se encontró exactamente una función de captura de fotogramas de auditoría.")
     html = html.replace(perf_audit_record_marker, perf_audit_record_replacement, 1)
