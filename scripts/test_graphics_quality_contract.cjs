@@ -25,6 +25,8 @@ for(const marker of [
   "if(!gameStarted||perfAuditScenario==='sin seleccionar')return null;",
   'perf_audit_record_marker',
   'if(perfAuditCount===0)perfAuditScenarioStartedAt=performance.now();',
+  'PERF_AUDIT_CAPACITY=600',
+  "captureScope:'first-gameplay-frames-only-after-new-game'",
   'perf_render_loop_marker',
   'performanceAuditActive=gameStarted&&perfAuditScenario',
   "if(!gameStarted||perfAuditScenario==='sin seleccionar')return;",
