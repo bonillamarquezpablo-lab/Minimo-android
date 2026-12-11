@@ -937,6 +937,17 @@ async function main() {
       if (!button) throw new Error('No existe el botón NUEVA PARTIDA.');
       window.__ELSN_TEST_NEW_GAME_TAP_STARTED_AT__ = null;
       window.__ELSN_TEST_NEW_GAME_TAP_FINISHED_AT__ = null;
+      window.__ELSN_TEST_NEW_GAME_TAP_TRACE__ = [];
+      for (const eventName of ['pointerdown','mousedown','pointerup','mouseup','click']) {
+        button.addEventListener(eventName, event => {
+          window.__ELSN_TEST_NEW_GAME_TAP_TRACE__.push({
+            type:eventName,time:performance.now(),trusted:event.isTrusted,
+            target:event.target?.tagName||null,targetId:event.target?.id||null,
+            buttonDisabled:button.disabled,
+            bodyClass:document.body.className
+          });
+        }, true);
+      }
       button.addEventListener('click', () => { window.__ELSN_TEST_NEW_GAME_TAP_STARTED_AT__ = performance.now(); }, { capture: true, once: true });
       button.addEventListener('click', () => { window.__ELSN_TEST_NEW_GAME_TAP_FINISHED_AT__ = performance.now(); }, { once: true });
     });
@@ -954,16 +965,40 @@ async function main() {
       throw new Error('El botón de nueva partida superó las comprobaciones de visibilidad y hit-test, ' +
         'pero no inició la campaña: ' + JSON.stringify(introReady) + ' · ' + String(error?.message || error));
     }
-    manifest.campaignStartAcknowledgement = await page.waitForFunction(() => {
-      const intro = document.querySelector('#intro');
-      const warmup = window.__ELSN_GAMEPLAY_ENTRY_WARMUP__;
-      const coveredWarmup = warmup?.active === true &&
-        document.body.classList.contains('game-entry-stabilizing') &&
-        intro?.classList.contains('open') &&
-        intro?.getAttribute('aria-hidden') === 'false';
-      return document.body.classList.contains('game-running') &&
-        (intro?.getAttribute('aria-hidden') === 'true' || coveredWarmup);
-    }, undefined, { timeout: 5000, polling: 10 }).then(() => page.evaluate(() => {
+    try {
+      await page.waitForFunction(() => {
+        const intro = document.querySelector('#intro');
+        const warmup = window.__ELSN_GAMEPLAY_ENTRY_WARMUP__;
+        const coveredWarmup = warmup?.active === true &&
+          document.body.classList.contains('game-entry-stabilizing') &&
+          intro?.classList.contains('open') &&
+          intro?.getAttribute('aria-hidden') === 'false';
+        return document.body.classList.contains('game-running') &&
+          (intro?.getAttribute('aria-hidden') === 'true' || coveredWarmup);
+      }, undefined, { timeout: 5000, polling: 10 });
+    } catch (error) {
+      const tapDiagnostic = await page.evaluate(() => ({
+        trace:window.__ELSN_TEST_NEW_GAME_TAP_TRACE__||[],
+        startedAt:window.__ELSN_TEST_NEW_GAME_TAP_STARTED_AT__??null,
+        finishedAt:window.__ELSN_TEST_NEW_GAME_TAP_FINISHED_AT__??null,
+        bodyClass:document.body.className,
+        introAriaHidden:document.querySelector('#intro')?.getAttribute('aria-hidden')??null,
+        gameRunning:document.body.classList.contains('game-running'),
+        campaignReady:window.__ELSN_NEW_CAMPAIGN_READY__??null,
+        resourceGate:window.__ELSN_STARTUP_RESOURCE_GATE__?{
+          ready:window.__ELSN_STARTUP_RESOURCE_GATE__.ready,
+          failures:window.__ELSN_STARTUP_RESOURCE_GATE__.failures
+        }:null,
+        gameStarted:typeof gameStarted==='undefined'?null:gameStarted,
+        newGameButtonDisabled:document.getElementById('newGameChoice')?.disabled??null,
+        activeElement:document.activeElement?.id||document.activeElement?.tagName||null,
+        message:document.getElementById('message')?.textContent||null
+      })).catch(diagnosticError=>({diagnosticError:String(diagnosticError?.message||diagnosticError)}));
+      manifest.campaignStartFailureDiagnostic=tapDiagnostic;
+      await page.screenshot({path:path.join(OUT,'campaign-selector-click-failure.png'),fullPage:true}).catch(()=>{});
+      throw new Error('Nueva partida no inició tras el clic. Estado de eventos y barreras: '+JSON.stringify(tapDiagnostic)+' · '+String(error?.message||error));
+    }
+    manifest.campaignStartAcknowledgement = await page.evaluate(() => {
       const started = window.__ELSN_TEST_NEW_GAME_TAP_STARTED_AT__;
       const finished = window.__ELSN_TEST_NEW_GAME_TAP_FINISHED_AT__;
       const shader = window.__ELSN_STARTUP_SHADER_READINESS__ || null;
