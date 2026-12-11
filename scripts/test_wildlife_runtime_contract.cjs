@@ -264,7 +264,8 @@ assert.ok(builder.includes("wildlifeAiDecisionTicks++") &&
   builder.includes("wildlifeCollisionChecks++") &&
   builder.includes("near?.10:(mid?.18:.32)") &&
   builder.includes("decisionsPerSecond") &&
-  builder.includes("root.position.x+=vx*frameDt"),
+  builder.includes("const nextX=root.position.x+vx*frameDt,nextZ=root.position.z+vz*frameDt;") &&
+  builder.includes("root.position.x=nextX;root.position.z=nextZ;"),
   'Expensive animal terrain/collision decisions must run at a bounded cadence while skeletal animation and smooth root integration continue every frame.');
 assert.ok(builder.includes("skinRoots:(sourceJson.skins||[]).map") &&
   builder.includes("skinRoots:animal.skinRoots||[]"),
