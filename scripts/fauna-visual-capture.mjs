@@ -14,6 +14,7 @@ const FAUNA_CAPTURE_MAX_RUNTIME_MS = 22 * 60 * 1000;
 const FAUNA_PAGE_EVALUATE_TIMEOUT_MS = 150000;
 const FAUNA_HEAVY_EVALUATION_TIMEOUT_MS = 150000;
 const WILDLIFE_MOTION_OBSERVATION_MS = 45000;
+const WILDLIFE_NORMAL_AI_OBSERVATION_MS = 6500;
 const captureStartedAt = Date.now();
 const ANGLES = [
   { id: 'front', degrees: 0 },
@@ -209,6 +210,8 @@ async function main() {
       await page.locator('#newGameChoice').waitFor({state:'visible',timeout:30000});
       await page.locator('#newGameChoice').click();
       await page.waitForFunction(()=>document.body.classList.contains('game-running'),undefined,{timeout:30000,polling:100});
+      await page.waitForFunction(()=>window.__ELSN_GAMEPLAY_ENTRY_WARMUP__&&window.__ELSN_GAMEPLAY_ENTRY_WARMUP__.active!==true,undefined,{timeout:18000,polling:100});
+      manifest.startup.gameplayEntryWarmup=await page.evaluate(()=>window.__ELSN_GAMEPLAY_ENTRY_WARMUP__||null);
       setStage('verifying-preloaded-fauna-after-entry','comprobando que los tres animales y las cinco gaviotas precargados siguen montados');
       await page.waitForFunction(()=>{
         const state=window.__elSinNombreBackgroundModelTasks?.fauna;
@@ -236,6 +239,47 @@ async function main() {
         if(!manifest.wildlifeCache.some(value=>value.endsWith('/'+species)))throw new Error('No se guardó el GLB de fauna '+species+' en Cache API.');
       }
     }
+    setStage('verifying-normal-gameplay-wildlife-ai','probando la IA normal de paseo/huida, no solo el corredor especial de captura');
+    const normalAiBaseline=await evaluateWithTimeout(page,()=>{
+      const B=window.BABYLON||null,scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||B?.EngineStore?.LastCreatedScene||null;
+      const api=window.__ELSN_WILDLIFE_DIAGNOSTICS__;
+      if(!scene||typeof api?.setNormalWander!=='function'||typeof api?.getSnapshot!=='function')throw new Error('Falta el control de prueba de la IA normal de fauna.');
+      const actors=(scene.transformNodes||[]).filter(root=>/^WildlifeActor_(?:deer|stag|wolf)_\d+$/.test(String(root?.name||''))&&!root.isDisposed?.());
+      if(actors.length!==3)throw new Error('La IA normal requiere tres actores reales; encontrados '+actors.length+'.');
+      return actors.map(root=>{
+        const started=api.setNormalWander(String(root.name),true);
+        if(!started||started.ok!==true)throw new Error('No se pudo activar la IA normal para '+root.name+': '+JSON.stringify(started));
+        const p=root.getAbsolutePosition?.()||root.position;
+        return {id:String(root.name),kind:String(started.kind||''),start:{x:Number(p.x),y:Number(p.y),z:Number(p.z)}};
+      });
+    },undefined,'start normal wildlife AI movement');
+    await page.waitForTimeout(WILDLIFE_NORMAL_AI_OBSERVATION_MS);
+    const normalAiFinal=await evaluateWithTimeout(page,()=>{
+      const B=window.BABYLON||null,scene=window.__ELSN_FAUNA_CAPTURE_SCENE__||B?.EngineStore?.LastCreatedScene||null;
+      const api=window.__ELSN_WILDLIFE_DIAGNOSTICS__,snapshot=api?.getSnapshot?.();
+      if(!scene||!api)return [];
+      const rows=(scene.transformNodes||[]).filter(root=>/^WildlifeActor_(?:deer|stag|wolf)_\d+$/.test(String(root?.name||''))&&!root.isDisposed?.());
+      const result=rows.map(root=>{
+        const p=root.getAbsolutePosition?.()||root.position;
+        const rig=(snapshot?.rigs||[]).find(item=>item.id===String(root.name));
+        return {id:String(root.name),end:{x:Number(p.x),y:Number(p.y),z:Number(p.z)},activeAnimation:rig?.activeAnimation||null,velocity:rig?.velocity||null,movementAccepted:rig?.movementAccepted===true,blockedReason:rig?.blockedReason||null};
+      });
+      for(const row of result){const reset=api.setNormalWander(row.id,false);if(!reset||reset.ok!==true)throw new Error('No se pudo restaurar el modo normal de '+row.id);}
+      return result;
+    },undefined,'measure normal wildlife AI movement');
+    const normalAiById=new Map(normalAiFinal.map(row=>[row.id,row]));
+    manifest.normalAiMotion=normalAiBaseline.map(start=>{
+      const end=normalAiById.get(start.id),displacement=end?Math.hypot(end.end.x-start.start.x,end.end.y-start.start.y,end.end.z-start.start.z):0;
+      return {id:start.id,kind:start.kind,displacementMeters:round(displacement,3),activeAnimation:end?.activeAnimation||null,velocity:end?.velocity||null,movementAccepted:end?.movementAccepted===true,blockedReason:end?.blockedReason||null};
+    });
+    const stalledNormalAi=manifest.normalAiMotion.filter(row=>row.displacementMeters<.10||!['walk','run'].includes(String(row.activeAnimation))||!row.movementAccepted);
+    if(normalAiBaseline.length!==3||normalAiFinal.length!==3||stalledNormalAi.length){
+      manifest.verdict='terrestrial-wildlife-normal-ai-rejected';
+      manifest.failures.push({code:'normal-wildlife-ai-not-moving',expected:3,baseline:normalAiBaseline.length,final:normalAiFinal.length,stalled:stalledNormalAi,observationWindowMs:WILDLIFE_NORMAL_AI_OBSERVATION_MS,minimumDisplacementMeters:.10});
+      saveManifest();
+      throw new Error('La IA normal no ha desplazado correctamente los tres animales con su clip de locomoción: '+JSON.stringify(manifest.normalAiMotion));
+    }
+
     setStage('measuring-live-fauna-rigs-and-bounds');
     // Prove terrestrial wildlife really walks before pinning it for visual captures.
     // A 45 s wall-clock window accommodates the very low game-update cadence of headless SwiftShader;
@@ -492,6 +536,34 @@ async function main() {
     manifest.scene=initial.scene;
     manifest.gameWildlife=initial.gameWildlife;
     manifest.fauna=initial.fauna;
+    const terrestrialFauna=manifest.fauna.filter(animal=>animal.role==='wildlife');
+    manifest.wildlifePivotAlignment=terrestrialFauna.map(animal=>{
+      const bounds=animal.bounds,position=animal.position;
+      const center=bounds&&bounds.min&&bounds.max?{x:(bounds.min.x+bounds.max.x)*.5,z:(bounds.min.z+bounds.max.z)*.5}:null;
+      const horizontalOffset=center&&position?Math.hypot(center.x-position.x,center.z-position.z):Infinity;
+      return {id:animal.id,position,bodyCenter:center,horizontalOffsetMeters:round(horizontalOffset,3)};
+    });
+    const misalignedWildlife=manifest.wildlifePivotAlignment.filter(row=>!Number.isFinite(row.horizontalOffsetMeters)||row.horizontalOffsetMeters>1.0);
+    if(terrestrialFauna.length!==3||misalignedWildlife.length){
+      manifest.verdict='terrestrial-wildlife-pivot-alignment-rejected';
+      manifest.failures.push({code:'wildlife-body-pivot-misaligned',expected:3,observed:terrestrialFauna.length,misaligned:misalignedWildlife,maximumOffsetMeters:1.0});
+      saveManifest();
+      throw new Error('El centro del cuerpo de la fauna no coincide con su pivote de navegación: '+JSON.stringify(manifest.wildlifePivotAlignment));
+    }
+    const wildlifeCollisionApi=await page.evaluate(()=>{
+      const api=window.__ELSN_WILDLIFE_DIAGNOSTICS__,snapshot=api?.getSnapshot?.();
+      return (snapshot?.rigs||[]).filter(rig=>rig.position).map(rig=>({
+        id:rig.id,blocked:api.blocksPlayerAt(rig.position.x,rig.position.z,.75)===true,
+        position:rig.position,collisionRadius:rig.collisionRadius
+      }));
+    });
+    manifest.wildlifePlayerCollision=wildlifeCollisionApi;
+    if(wildlifeCollisionApi.length!==3||wildlifeCollisionApi.some(row=>!row.blocked)){
+      manifest.verdict='terrestrial-wildlife-player-collision-rejected';
+      manifest.failures.push({code:'player-can-enter-wildlife-body',expected:3,observed:wildlifeCollisionApi.length,failures:wildlifeCollisionApi.filter(row=>!row.blocked)});
+      saveManifest();
+      throw new Error('El jugador no queda bloqueado al probar el volumen corporal de los tres animales: '+JSON.stringify(wildlifeCollisionApi));
+    }
     manifest.wildlifeRuntimeDiagnostics=initial.wildlifeRuntimeDiagnostics||null;
     manifest.gullGeometryBounds=Array.isArray(initial.gullGeometryBounds)?initial.gullGeometryBounds:[];
     const expectedTerrestrialKinds=['deer','stag','wolf'];
