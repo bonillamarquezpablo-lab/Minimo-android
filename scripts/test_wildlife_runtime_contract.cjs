@@ -334,4 +334,14 @@ assert.ok(html.includes('if(!isLand(x,z)||wildlifeBlocksPlayerAt(x,z,radius))ret
   builder.includes('playerCollisionBlocks:wildlifePlayerCollisionBlocks'),
   'Player locomotion must query real terrestrial bodies and expose collision telemetry.');
 
+assert.ok(html.includes('gameplayEntryWarmup:window.__ELSN_GAMEPLAY_ENTRY_WARMUP__||null') &&
+  html.includes("wildlifeRuntimeDiagnostics:typeof window.__ELSN_WILDLIFE_DIAGNOSTICS__?.getSnapshot==='function'?window.__ELSN_WILDLIFE_DIAGNOSTICS__.getSnapshot():null") &&
+  builder.includes('gameplayEntryWarmup:health?.gameplayEntryWarmup??null') &&
+  builder.includes('wildlifeRuntime:health?.wildlifeRuntimeDiagnostics??null'),
+  'The complete game-health and Inspector bridge must export gameplay-entry stability and per-animal movement/collision telemetry.');
+assert.ok(worldInspection.includes('gameplayEntryWarmup: runtime.gameplayEntryWarmup') &&
+  worldInspection.includes('wildlifeRuntime: runtime.wildlifeRuntime') &&
+  worldInspection.includes('playerCollisionBlocks') &&
+  worldInspection.includes('movementAccepted'),
+  'The Inspector JSON must expose camera warm-up status, shader readiness, per-animal velocity and player collision blocks.');
 console.log('WILDLIFE RUNTIME CONTRACT: PASS (3 complete terrestrial species, 5 real gulls, GLB integrity, skeletons, clips, textures, transactional cleanup and pre-entry loading).');
