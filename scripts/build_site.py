@@ -2727,7 +2727,28 @@ function wildlifeUpdatePerfSnapshot(){
  }));
  return {samples:wildlifeUpdatePerfCount,ticks:wildlifeUpdatePerfTicks,lastMs:wildlifeUpdatePerfLastMs,p50Ms:at(.50),p95Ms:at(.95),p99Ms:at(.99),maxMs:Number(wildlifeUpdatePerfMaxMs.toFixed(3)),aiDecisionTicks:wildlifeAiDecisionTicks,groundChecks:wildlifeGroundChecks,collisionChecks:wildlifeCollisionChecks,playerCollisionChecks:wildlifePlayerCollisionChecks,playerCollisionBlocks:wildlifePlayerCollisionBlocks,decisionsPerSecond:Number((wildlifeAiDecisionTicks/Math.max(.001,elapsed/1000)).toFixed(2)),requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length,byKind,rigs,readiness:wildlifeReadinessRecords.slice(),complete:ambientFauna.length===wildlifeSpawnSpecs.length};
 }
-window.__ELSN_WILDLIFE_DIAGNOSTICS__=Object.freeze({getSnapshot:wildlifeUpdatePerfSnapshot,blocksPlayerAt:(x,z,radius=.75)=>wildlifeBlocksPlayerAt(Number(x),Number(z),Number(radius)||.75)});
+window.__ELSN_WILDLIFE_DIAGNOSTICS__=Object.freeze({
+ getSnapshot:wildlifeUpdatePerfSnapshot,
+ blocksPlayerAt:(x,z,radius=.75)=>wildlifeBlocksPlayerAt(Number(x),Number(z),Number(radius)||.75),
+ setNormalWander:(actorId,enabled)=>{
+  if(!testModeEnabled)return {ok:false,reason:'test-mode-required'};
+  const animal=ambientFauna.find(entry=>entry?.root?.name===actorId&&entry.root&&!entry.root.isDisposed?.());
+  if(!animal)return {ok:false,reason:'animal-not-found'};
+  if(enabled===true){
+   const focus=onShip?ship.position:player.root.position;
+   animal.flee=3.2;animal.wandering=false;
+   animal.heading=Math.atan2(animal.root.position.x-focus.x,animal.root.position.z-focus.z);
+   animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;
+   animal._wildlifeNextDecisionAt=0;animal._wildlifeLastDecisionAt=elapsed;
+   animal._wildlifeLastMoveAccepted=false;animal._wildlifeLastMoveBlockedReason='awaiting-normal-ai-decision';
+  }else{
+   animal.flee=0;animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;
+   animal._wildlifeLastMoveAccepted=false;animal._wildlifeNextDecisionAt=elapsed+1;
+   playWildlifeAnimation(animal,'idle');
+  }
+  return {ok:true,kind:animal.kind,mode:enabled?'normal-ai-flee':'idle',heading:animal.heading};
+ }
+});
 function updateWildlife(dt){
    const wildlifeStarted=performance.now();
    if(!ambientFauna.length){
