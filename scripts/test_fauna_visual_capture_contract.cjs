@@ -356,10 +356,14 @@ const rasterCaptureBlock=capture.slice(rasterCaptureStart,rasterCaptureEnd);
 assert.ok(capture.includes("source:'same-frame-projected-animal-bounds-raster-diff'") &&
   capture.includes('changedPixels>=140') && capture.includes('rasterFillRatio>=.015') && capture.includes('projectedFillRatio:number(projectedFillRatio)') && capture.includes('rasterBoundsSamples') &&
   capture.includes('B.Vector3.Project') && capture.includes('backgroundPng=captureFrame();') &&
+  capture.includes('const subjectMeshVisibility=meshes.map(mesh=>({') &&
+  capture.includes('state.mesh.isVisible=false;') && capture.includes('state.mesh.visibility=0;') &&
+  capture.includes('state.mesh.isVisible=state.isVisible;') && capture.includes('state.mesh.visibility=state.visibility;') &&
+  capture.includes('scene.incrementRenderId?.();') &&
   rasterCaptureStart>=0 && rasterCaptureEnd>rasterCaptureStart &&
   !rasterCaptureBlock.includes('requestAnimationFrame') &&
   capture.includes('view.imageIntegrity?.valid===true'),
-  'Four-view fauna captures must compare actor-visible and actor-hidden pixels, validate actual raster silhouette density, retain projected-AABB ratio diagnostics, and reject empty captures.');
+  'Four-view fauna captures must hide the actor and every selected skinned mesh for a manual same-frame control render, restore exact visibility flags, validate raster silhouette density, and reject empty captures.');
 assert.ok(capture.includes('measuredBounds:animal.bounds') &&
   capture.includes('const min=measuredBounds?.min,max=measuredBounds?.max'),
   'The capture camera must frame the same corrected skinned world bounds as the anatomical report, not stale bind-pose AABBs.');
@@ -396,8 +400,9 @@ assert.ok(capture.includes("timeout:15000,polling:100") &&
   'The flight gate must distinguish delayed first frame from a later stall, preserve evidence for each and still require real displacement.');
 assert.ok(capture.includes("window.__ELSN_GAMEPLAY_ENTRY_WARMUP__") &&
   capture.includes("await page.waitForFunction(()=>window.__ELSN_GAMEPLAY_ENTRY_WARMUP__&&window.__ELSN_GAMEPLAY_ENTRY_WARMUP__.active!==true") &&
+  capture.includes("timeout:45000,polling:100") &&
   capture.includes("manifest.startup.gameplayEntryWarmup"),
-  'Fauna motion/camera capture must wait until the first gameplay-camera warm-up has released its cover.');
+  'Fauna motion/camera capture must wait for the gameplay-camera warm-up to release its cover, with enough test-only allowance for the slow software GPU.');
 assert.ok(capture.includes("api.setNormalWander(String(root.name),true)") &&
   capture.includes('WILDLIFE_NORMAL_AI_OBSERVATION_MS') &&
   capture.includes("normalAiMotion") &&
