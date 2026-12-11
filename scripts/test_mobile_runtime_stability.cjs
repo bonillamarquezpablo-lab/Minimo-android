@@ -170,6 +170,12 @@ assert.ok(builder.includes('fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFra
 const beginSagaStart=html.indexOf("} function beginSaga()");
 const beginSagaEnd=html.indexOf("let newSagaStarting",beginSagaStart);
 const beginSaga=beginSagaStart>=0&&beginSagaEnd>beginSagaStart?html.slice(beginSagaStart,beginSagaEnd):'';
+assert.ok(html.includes('const startupWarmupIntervalMs=400;') &&
+  html.includes('const startupWarmupRenderDue=firstFrameRendered&&!startupAssetsReady&&!gameStarted&&!document.hidden&&now>=startupWarmupRenderNextAt;') &&
+  html.includes('if(!firstFrameRendered||startupAssetsReady||gameStarted||startupProbeActive||startupWarmupRenderDue){') &&
+  html.includes("state:'complete-before-menu'") &&
+  !html.includes('if(gameStarted||startupProbeActive){'),
+  'The loading screen must progressively submit prepared world assets to the renderer without advancing gameplay simulation or blocking on a strict FPS threshold.');
 assert.ok(builder.includes("state:'building-before-entry'") &&
   builder.includes("spatialIndexBuilt=await buildSpatialSelectionOctree()") &&
   builder.includes("spatialIndexState.state='failed-before-entry'") &&
@@ -181,6 +187,12 @@ assert.ok(builder.includes("state:'building-before-entry'") &&
   builder.includes("const targetFps=isUltraLowEndMobile?30:(isConstrainedMobile?45:60);") &&
   builder.includes("frameBudgetMs=1000/targetFps") &&
   builder.includes("framesWithinTargetBudgetPct:withinBudgetPct") &&
+  builder.includes("probeDurationMs=2000") &&
+  builder.includes("const performanceWithinTarget=samples.length>=sampleFloor&&averageFps>=targetFps*.985") &&
+  builder.includes("const ready=firstFrameRendered===true&&!!scene&&Array.isArray(scene.meshes)&&scene.meshes.length>0;") &&
+  builder.includes("entryAllowed:ready,performanceWithinTarget") &&
+  builder.includes("startupResourceSnapshot.fpsGate.entryAllowed!==true") &&
+  !builder.includes("startupResourceSnapshot.fpsGate.ready!==true") &&
   builder.includes("startupResourceSnapshot.shaderWarmup.completeBeforeMenu!==true") &&
   builder.includes("scope:'all registered world meshes and material vertex-feature variants'") &&
   builder.includes("completeBeforeMenu:true") &&
