@@ -11266,6 +11266,7 @@ function villageHostileDefenders(vl){
  function finishGameplayEntryWarmup(reason){
   const state=window.__ELSN_GAMEPLAY_ENTRY_WARMUP__;
   if(!state||!state.active)return;
+  if(state.timeoutHandle!==null&&state.timeoutHandle!==undefined){clearTimeout(state.timeoutHandle);state.timeoutHandle=null;}
   state.active=false;state.state=reason;state.finishedAt=new Date().toISOString();
   state.durationMs=Number((performance.now()-state.startedAtPerformance).toFixed(1));
   state.finalStableFrames=state.stableFrames;
@@ -11283,7 +11284,7 @@ function villageHostileDefenders(vl){
  function startGameplayEntryWarmup(){
   const state=window.__ELSN_GAMEPLAY_ENTRY_WARMUP__={
    active:true,state:'warming-gameplay-camera',startedAt:new Date().toISOString(),startedAtPerformance:performance.now(),
-   maxDurationMs:12000,stableFrames:0,requiredStableFrames:5,renderedFrames:0,shaderReady:true,
+   maxDurationMs:12000,stableFrames:0,requiredStableFrames:5,renderedFrames:0,shaderReady:true,timeoutHandle:null,
    shaderCompileStatus:'precompiled-before-selector',shaderReadyAt:Number(performance.now().toFixed(1)),
    shaderCompileError:null,waitingItems:null,lastFrameMs:null,lastRenderCpuMs:null
   };
@@ -11298,6 +11299,9 @@ function villageHostileDefenders(vl){
    introOverlay.classList.add('open');
   }
   document.body.classList.add('game-entry-stabilizing');
+  // El límite debe funcionar incluso si el render loop se bloquea: no depender
+  // exclusivamente del siguiente fotograma para retirar la portada de seguridad.
+  state.timeoutHandle=setTimeout(()=>finishGameplayEntryWarmup('bounded-timeout'),state.maxDurationMs);
   // Las variantes registradas ya superaron la barrera de shaders antes del selector.
   // Aquí solo se calienta la cámara real con renders normales, sin abrir otra cola de compilación.
  }
