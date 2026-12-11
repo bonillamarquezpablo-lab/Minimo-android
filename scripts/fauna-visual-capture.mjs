@@ -210,7 +210,7 @@ async function main() {
       await page.locator('#newGameChoice').waitFor({state:'visible',timeout:30000});
       await page.locator('#newGameChoice').click();
       await page.waitForFunction(()=>document.body.classList.contains('game-running'),undefined,{timeout:30000,polling:100});
-      await page.waitForFunction(()=>window.__ELSN_GAMEPLAY_ENTRY_WARMUP__&&window.__ELSN_GAMEPLAY_ENTRY_WARMUP__.active!==true,undefined,{timeout:18000,polling:100});
+      await page.waitForFunction(()=>window.__ELSN_GAMEPLAY_ENTRY_WARMUP__&&window.__ELSN_GAMEPLAY_ENTRY_WARMUP__.active!==true,undefined,{timeout:45000,polling:100});
       manifest.startup.gameplayEntryWarmup=await page.evaluate(()=>window.__ELSN_GAMEPLAY_ENTRY_WARMUP__||null);
       setStage('verifying-preloaded-fauna-after-entry','comprobando que los tres animales y las cinco gaviotas precargados siguen montados');
       await page.waitForFunction(()=>{
