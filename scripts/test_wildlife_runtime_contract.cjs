@@ -74,7 +74,8 @@ assert.ok(wildlifeImporter.includes('const skinnedRigAncestors=new Set();') &&
   wildlifeImporter.includes("node.__elsnSpatialDynamicReason='skinned-rig-ancestor';") &&
   wildlifeImporter.includes('node.unfreezeWorldMatrix?.();') &&
   builder.includes("if(node.__elsnSpatialDynamicReason==='skinned-rig-ancestor')return 'skinned-rig-ancestor';"),
-  'Empty GLB mesh ancestors of skinned wildlife must remain dynamic and unfrozen; freezing __root__ matrices makes animal pivots move while rendered meshes remain at spawn.');\nassert.ok(html.includes('sourceDimensions:animal.dimensions') && html.includes('dimensions:animal.renderedDimensions||null') && html.includes('expectedHeightMeters:animal.expectedHeightMeters||null') && html.includes('normalizationScale:animal.normalizationScale||null'), 'Wildlife health reports must distinguish raw GLB bounds from final biological dimensions after normalization.');
+  'Empty GLB mesh ancestors of skinned wildlife must remain dynamic and unfrozen; freezing __root__ matrices makes animal pivots move while rendered meshes remain at spawn.');
+assert.ok(html.includes('sourceDimensions:animal.dimensions') && html.includes('dimensions:animal.renderedDimensions||null') && html.includes('expectedHeightMeters:animal.expectedHeightMeters||null') && html.includes('normalizationScale:animal.normalizationScale||null'), 'Wildlife health reports must distinguish raw GLB bounds from final biological dimensions after normalization.');
 assert.ok(html.includes('function normalizeActorScaleFromWorldBounds(actor,meshes,expectedHeight)') &&
   html.includes('const correction=expectedHeight/measured;') &&
   html.includes('actor.scaling.scaleInPlace(correction)') &&
