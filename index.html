@@ -5243,7 +5243,7 @@ void main(void){
   setLoadingProgress(96,loaded?'Fauna nórdica preparada.':'Se conserva la reserva de fauna; no se importó ningún cuerpo animal completo.');
   return loaded;
  }
- function canWildlifeMove(x,z,clearance=.65){
+ function canWildlifeMove(x,z,clearance=.65,ignoreAnimal=null){
   if(!isLand(x,z)||isVegetationTrailClearance(x,z,Math.max(.65,clearance*.8)))return false;
   if(settlements.some(point=>Math.hypot(x-point[0],z-point[1])<13.8+clearance*.55))return false;
   // Collision margins use the animal body radius, not just its root pivot. This
@@ -5255,6 +5255,14 @@ void main(void){
    const dx=x-collider.x,dz=z-collider.z;
    if(collider.type==='circle'){if(Math.hypot(dx,dz)<collider.r+clearance)return false;}
    else if(Math.abs(dx)<collider.hx+clearance&&Math.abs(dz)<collider.hz+clearance)return false;
+  }
+  const playerPosition=onShip?ship.position:player.root.position;
+  const playerDx=x-playerPosition.x,playerDz=z-playerPosition.z;
+  if(playerDx*playerDx+playerDz*playerDz<(clearance+.72)*(clearance+.72))return false;
+  for(const other of ambientFauna){
+   if(!other||other===ignoreAnimal||!other.root||(typeof other.root.isDisposed==='function'&&other.root.isDisposed()))continue;
+   const dx=x-other.root.position.x,dz=z-other.root.position.z,combined=clearance+Math.max(.45,Number(other.collisionRadius)||.8);
+   if(dx*dx+dz*dz<combined*combined)return false;
   }
   return true;
  }
@@ -12588,6 +12596,13 @@ function updateHUD(){
      if(dx*dx+dz*dz<(radius+ref.r)**2)return false;
     }else if(Math.abs(dx)<ref.hx+radius&&Math.abs(dz)<ref.hz+radius)return false;
    }
+  }
+  for(const animal of ambientFauna){
+   const root=animal&&animal.root;
+   if(!root||(typeof root.isDisposed==='function'&&root.isDisposed()))continue;
+   const dx=x-root.position.x,dz=z-root.position.z;
+   const bodyClearance=radius+Math.max(.45,Number(animal.collisionRadius)||.8);
+   if(dx*dx+dz*dz<bodyClearance*bodyClearance)return false;
   }
   return true;
  }
