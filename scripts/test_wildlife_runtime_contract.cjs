@@ -31,10 +31,13 @@ for(const marker of [
   "loadWildlifeModelsOnce().catch(error=>",
   "complete:ambientFauna.length===wildlifeSpawnSpecs.length",
   "if(animal.captureWalkTest===true){",
-  "playWildlifeAnimation(animal,'walk');",
+  "playWildlifeAnimation(animal,selectedHeading!==null?'walk':'idle');",
+  "acceptedMovement=true;",
+  "playWildlifeAnimation(animal,acceptedMovement?(animal.flee>0?'run':'walk'):'idle');",
+  "canWildlifeMove(nextX,nextZ,animal.collisionRadius,animal)",
   "const step=Math.max(.0005,speed*frameDt),turns=[0,.22,-.22,.44,-.44,.70,-.70,1.0,-1.0,1.42,-1.42,Math.PI];",
   "for(const offset of turns){",
-  "if(!canWildlifeMove(nx,nz,animal.collisionRadius))continue;",
+  "if(!canWildlifeMove(nx,nz,animal.collisionRadius,animal))continue;",
   "selectedHeading=candidateHeading;break;",
   "animal._wildlifeVelocityX=Math.sin(heading)*speed;animal._wildlifeVelocityZ=Math.cos(heading)*speed;",
  ]) assert.ok(builder.includes(marker),'Builder is missing animal-integrity requirement: '+marker);
@@ -51,6 +54,11 @@ assert.match(html,/file:'Deer\.glb'/);
 assert.match(html,/file:'Wolf\.glb'/);
 assert.match(html,/file:'Stag\.glb'/);
 assert.match(html,/function updateWildlife\(dt\)/);
+assert.match(html,/function canWildlifeMove\(x,z,clearance=\.65,ignoreAnimal=null\)/,
+  'Wildlife movement must accept an actor to ignore while checking the player and neighbouring animals.');
+assert.ok(html.includes('const bodyClearance=radius+Math.max(.45,Number(animal.collisionRadius)||.8);') &&
+  html.includes('if(dx*dx+dz*dz<bodyClearance*bodyClearance)return false;'),
+  'Player ground movement must collide with the full terrestrial-animal body, not only trees and structures.');
 const faunaStart=html.indexOf('const startOptionalFauna=async()=>{');
 const gullLoad=html.indexOf('await loadRiggedCoastalGulls()',faunaStart);
 const faunaLoad=html.indexOf('const loaded=await loadWildlifeModels();',faunaStart);
@@ -206,6 +214,11 @@ assert.ok(builder.includes('fauna_status_replacement =')&&
   builder.includes('await loadWildlifeModels();')&&
   builder.includes("if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')"),
   'The full wildlife roster and visible NPC GLBs must finish during the loading screen; the post-entry fauna path is guarded from running after successful pre-entry loading.');
+assert.ok(html.includes('function canWildlifeMove(x,z,clearance=.65,ignoreAnimal=null){') &&
+  html.includes('const bodyClearance=radius+Math.max(.45,Number(animal.collisionRadius)||.8);') &&
+  html.includes('if(playerDx*playerDx+playerDz*playerDz<(clearance+.72)*(clearance+.72))return false;') &&
+  builder.includes('canWildlifeMove(nextX,nextZ,animal.collisionRadius,animal)'),
+  'The live player collision resolver and wildlife navigation must respect animal bodies and the player.');
 assert.ok(html.includes('prepareWildlifeSpawnSpecsNearPlayer')&&html.includes('spawn-points-ready')&&
   html.includes('const distance=11+((attempt*5+kindIndex*3)%13)*1.45')&&
   html.includes('canWildlifeMove(x,z,definition.collisionRadius)'),
@@ -251,7 +264,8 @@ assert.ok(builder.includes("wildlifeAiDecisionTicks++") &&
   builder.includes("wildlifeCollisionChecks++") &&
   builder.includes("near?.10:(mid?.18:.32)") &&
   builder.includes("decisionsPerSecond") &&
-  builder.includes("root.position.x+=vx*frameDt"),
+  builder.includes("const nextX=root.position.x+vx*frameDt,nextZ=root.position.z+vz*frameDt;") &&
+  builder.includes("root.position.x=nextX;root.position.z=nextZ;"),
   'Expensive animal terrain/collision decisions must run at a bounded cadence while skeletal animation and smooth root integration continue every frame.');
 assert.ok(builder.includes("skinRoots:(sourceJson.skins||[]).map") &&
   builder.includes("skinRoots:animal.skinRoots||[]"),
