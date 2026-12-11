@@ -84,9 +84,9 @@ assert.ok(faunaCapture.includes('wildlifeSpawnPositionById') &&
   faunaCapture.includes('const bodyCenter=sampledBodyCenter;') &&
   faunaCapture.includes('const horizontalOffset=rawMeasuredOffset;') &&
   !faunaCapture.includes('sampledBodyCenter.x+actorDelta.x') &&
-  faunaCapture.includes('initialPosition:animal.spawnPosition||animal.position') &&
+  faunaCapture.includes('initialPosition:animal.position') &&
   faunaCapture.includes('min.x+actorDelta.x'),
-  'Fauna capture must compare current world-space bounds to the live pivot without double-applying movement, while retaining the spawn-relative framing transform for captured actors.');
+  'Fauna capture must anchor measured world-space bounds to the same live-position snapshot, then apply only movement since that sample; the original spawn position remains a separate pivot diagnostic.');
 assert.ok(source.includes('function update(dt){'), 'The full game world update must remain present.');
 assert.ok(source.includes('function updateGroundActorRescueSlices(dt)') &&
   source.includes('deferredUntilElapsedMs:8500') &&
