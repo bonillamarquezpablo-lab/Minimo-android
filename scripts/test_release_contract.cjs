@@ -387,7 +387,7 @@ assert.ok(/^\d+\.\d+\.\d+$/.test(expectedVersion) &&
   "The correction package must use the single canonical version file.");
 assert.ok(buildSite.includes("updateAmbientGullFlight(now,'scene-observer');") &&
   buildSite.includes('scene.onBeforeRenderObservable.add') &&
-  buildSite.includes("gull_render_fallback_marker = \"const performanceAuditActive=perfAuditScenario!=='sin seleccionar'") &&
+  buildSite.includes("gull_render_fallback_marker = \"const performanceAuditActive=gameStarted&&perfAuditScenario!=='sin seleccionar'") &&
   buildSite.includes("updateAmbientGullFlight(fallbackAt,'engine-render-loop-fallback')") &&
   buildSite.includes("updateGullWingFlapPoseSafe(fallbackAt,'engine-render-loop-fallback')") &&
   buildSite.includes('flightController:{') &&

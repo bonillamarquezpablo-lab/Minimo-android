@@ -2136,9 +2136,9 @@ async function removeStrayDebugGeometry(targetScene){
  const grassDebugEnabled=groundDebugEnabled||new URLSearchParams(window.location.search).get('grassdebug')==='1';
  const fpsFrameSamples=new Float32Array(120);let fpsFrameSampleCount=0,fpsFrameSampleCursor=0;
  const startupWarmupIntervalMs=400;let startupWarmupRenderNextAt=0,startupWarmupRenderCount=0;
- const PERF_AUDIT_CAPACITY=120;
+ const PERF_AUDIT_CAPACITY=600;
  const perfAuditSamples={frame:new Float32Array(PERF_AUDIT_CAPACITY),world:new Float32Array(PERF_AUDIT_CAPACITY),render:new Float32Array(PERF_AUDIT_CAPACITY),drawCalls:new Float32Array(PERF_AUDIT_CAPACITY),gpu:new Float32Array(PERF_AUDIT_CAPACITY)};
- let perfAuditCount=0,perfAuditCursor=0,perfAuditScenario='sin seleccionar',perfAuditScenarioStartedAt=performance.now(),perfAuditFrameCounter=0;
+ let perfAuditCount=0,perfAuditCursor=0,perfAuditScenario='sin seleccionar',perfAuditScenarioStartedAt=0,perfAuditFrameCounter=0;
  const perfAuditReports=[];
  const perfGpuPending=[];
  let perfGpuExtension=null,perfGpuMode='unavailable',perfGpuActiveQuery=null,perfGpuDisjoint=false;
@@ -2207,14 +2207,14 @@ async function removeStrayDebugGeometry(targetScene){
  }
  function getPerformanceAuditReport(){
   const frame=perfAuditStats(perfAuditSamples.frame),world=perfAuditStats(perfAuditSamples.world),render=perfAuditStats(perfAuditSamples.render),draw=perfAuditStats(perfAuditSamples.drawCalls),gpu=perfAuditStats(perfAuditSamples.gpu);
-  return {schema:'elsn-performance-audit-v1',scenario:perfAuditScenario,capturedAt:new Date().toISOString(),durationSeconds:Number(((performance.now()-perfAuditScenarioStartedAt)/1000).toFixed(1)),build:document.querySelector('meta[name="el-sin-nombre-build"]')?.content||null,graphicsProfile:activeGraphicsProfile,device:{userAgent:navigator.userAgent,deviceMemory:navigator.deviceMemory||null,hardwareConcurrency:navigator.hardwareConcurrency||null,dpr:deviceDpr,renderDpr:qualityDprCurrent,renderWidth:engine.getRenderWidth(),renderHeight:engine.getRenderHeight(),webglVersion:graphicsVersion,gpuRenderer:graphicsRenderer,gpuVendor:graphicsVendor},fps:{average:frame.mean&&frame.mean>0?Number((1000/frame.mean).toFixed(2)):null,frameMs:frame,over16_67ms:perfAuditCount?Array.from(perfAuditSamples.frame.slice(0,perfAuditCount)).filter(v=>v>1000/60).length:null},cpu:{worldMs:world,renderSubmissionMs:render,combinedMeanMs:world.mean!==null&&render.mean!==null?Number((world.mean+render.mean).toFixed(2)):null},drawCalls:{source:'engine._drawCalls.current (Babylon internal per-frame counter; verify against inspector)',stats:draw},gpu:{status:perfGpuMode,disjointObserved:perfGpuDisjoint,samples:gpu,measurement:'EXT_disjoint_timer_query; asynchronous sampled every 15 frames; unavailable is not zero'},scene:{meshCount:scene.meshes.length,activeMeshes:(scene.getActiveMeshes&&scene.getActiveMeshes().length)||0,totalVertices:(scene.getTotalVertices&&scene.getTotalVertices())||0,activeIndices:(scene.getActiveIndices&&scene.getActiveIndices())||0,activeTriangles:Math.round(((scene.getActiveIndices&&scene.getActiveIndices())||0)/3),materialCount:scene.materials.length,textureCount:scene.textures.length,grassInstances:grassInstanceCount,grassBatches:grassBatchCount,waterVertices:waterPositions.length/3}};
+  return {schema:'elsn-performance-audit-v1',scenario:perfAuditScenario,capturedAt:new Date().toISOString(),durationSeconds:Number((perfAuditCount&&perfAuditScenarioStartedAt>0?(performance.now()-perfAuditScenarioStartedAt)/1000:0).toFixed(1)),sampleCount:perfAuditCount,sampleCapacity:PERF_AUDIT_CAPACITY,complete:perfAuditCount>=PERF_AUDIT_CAPACITY,captureScope:'first-gameplay-frames-only-after-new-game',build:document.querySelector('meta[name="el-sin-nombre-build"]')?.content||null,graphicsProfile:activeGraphicsProfile,device:{userAgent:navigator.userAgent,deviceMemory:navigator.deviceMemory||null,hardwareConcurrency:navigator.hardwareConcurrency||null,dpr:deviceDpr,renderDpr:qualityDprCurrent,renderWidth:engine.getRenderWidth(),renderHeight:engine.getRenderHeight(),webglVersion:graphicsVersion,gpuRenderer:graphicsRenderer,gpuVendor:graphicsVendor},fps:{average:frame.mean&&frame.mean>0?Number((1000/frame.mean).toFixed(2)):null,frameMs:frame,over16_67ms:perfAuditCount?Array.from(perfAuditSamples.frame.slice(0,perfAuditCount)).filter(v=>v>1000/60).length:null},cpu:{worldMs:world,renderSubmissionMs:render,combinedMeanMs:world.mean!==null&&render.mean!==null?Number((world.mean+render.mean).toFixed(2)):null},drawCalls:{source:'engine._drawCalls.current (Babylon internal per-frame counter; verify against inspector)',stats:draw},gpu:{status:perfGpuMode,disjointObserved:perfGpuDisjoint,samples:gpu,measurement:'EXT_disjoint_timer_query; asynchronous sampled every 15 frames; unavailable is not zero'},scene:{meshCount:scene.meshes.length,activeMeshes:(scene.getActiveMeshes&&scene.getActiveMeshes().length)||0,totalVertices:(scene.getTotalVertices&&scene.getTotalVertices())||0,activeIndices:(scene.getActiveIndices&&scene.getActiveIndices())||0,activeTriangles:Math.round(((scene.getActiveIndices&&scene.getActiveIndices())||0)/3),materialCount:scene.materials.length,textureCount:scene.textures.length,grassInstances:grassInstanceCount,grassBatches:grassBatchCount,waterVertices:waterPositions.length/3}};
  }
  function resetPerformanceAuditScenario(name){
   if(perfAuditScenario!=='sin seleccionar'&&perfAuditCount>=30)perfAuditReports.push(getPerformanceAuditReport());
-  perfAuditScenario=name;perfAuditScenarioStartedAt=performance.now();perfAuditCount=0;perfAuditCursor=0;perfAuditFrameCounter=0;
+  perfAuditScenario=name;perfAuditScenarioStartedAt=0;perfAuditCount=0;perfAuditCursor=0;perfAuditFrameCounter=0;
   Object.values(perfAuditSamples).forEach(array=>array.fill(0));
   perfGpuPending.splice(0).forEach(q=>{try{const gl=engine._gl;if(perfGpuMode==='webgl2')gl.deleteQuery(q);else perfGpuExtension?.deleteQueryEXT(q);}catch(_){}});
-  if(perfAuditStatus)perfAuditStatus.textContent='Capturando '+name+' · reúne 120 fotogramas';
+  if(perfAuditStatus)perfAuditStatus.textContent='Listo: empezará al entrar en partida · primeros 600 fotogramas';
  }
  window.__elSinNombrePerformanceAudit={setScenario:resetPerformanceAuditScenario,snapshot:()=>({current:getPerformanceAuditReport(),scenarios:perfAuditReports.slice()}),exportJson:()=>JSON.stringify({schema:'elsn-performance-audit-bundle-v1',exportedAt:new Date().toISOString(),scenarios:perfAuditReports.concat(perfAuditScenario!=='sin seleccionar'?[getPerformanceAuditReport()]:[])},null,2)};
 
@@ -5148,7 +5148,7 @@ void main(void){
    const finalBounds={width:sourceBounds.width*scale,height:sourceBounds.height*scale,depth:sourceBounds.depth*scale,min:{y:groundY+.015}};
    const groups=imported.animationGroups||[],clips=chooseWildlifeClips(groups);
    groups.forEach(group=>{try{group.stop();}catch(_){}});
-   const animal={kind,root:actor,x,z,size,homeIslandIndex,groundOffset,collisionRadius:definition.collisionRadius*size,normalizationScale:Number(scale.toFixed(5)),expectedHeightMeters:Number(expectedHeight.toFixed(3)),renderedDimensions:{width:Number(finalBounds.width.toFixed(3)),height:Number(finalBounds.height.toFixed(3)),depth:Number(finalBounds.depth.toFixed(3))},heading:actor.rotation.y,turnTimer:rand(2.5,6),wanderTimer:rand(2,5),wandering:Math.random()<.45,flee:0,clips,groups,activeAnimation:null,activeMode:'',meshCount:meshes.length,skeletonBoneCount:boneCount,skinnedVertexCount,dimensions:{width:Number(width.toFixed(3)),height:Number(sourceBounds.height.toFixed(3)),depth:Number(depth.toFixed(3))},meshNames:meshes.map(mesh=>String(mesh.name||mesh.id||'')).slice(0,16)};
+   const animal={kind,root:actor,x,z,size,homeIslandIndex,groundOffset,collisionRadius:definition.collisionRadius*size,normalizationScale:Number(scale.toFixed(5)),expectedHeightMeters:Number(expectedHeight.toFixed(3)),renderedDimensions:{width:Number(finalBounds.width.toFixed(3)),height:Number(finalBounds.height.toFixed(3)),depth:Number(finalBounds.depth.toFixed(3))},heading:actor.rotation.y,turnTimer:rand(1.8,3.8),wanderTimer:rand(.8,1.8),wandering:true,flee:0,clips,groups,activeAnimation:null,activeMode:'',meshCount:meshes.length,skeletonBoneCount:boneCount,skinnedVertexCount,dimensions:{width:Number(width.toFixed(3)),height:Number(sourceBounds.height.toFixed(3)),depth:Number(depth.toFixed(3))},meshNames:meshes.map(mesh=>String(mesh.name||mesh.id||'')).slice(0,16)};
    playWildlifeAnimation(animal,'idle');addModelShadow(actor,isPerformanceMode?1:2);
    console.info('Animal GLB validado',{kind,meshes:animal.meshCount,skinned:skinned.length,skinnedVertices:skinnedVertexCount,skeletons:skeletons.length,bones:boneCount,animations:groups.map(group=>group.name),sourceDimensions:animal.dimensions,renderedDimensions:animal.renderedDimensions,expectedHeightMeters:animal.expectedHeightMeters,normalizationScale:animal.normalizationScale,groundOffset:Number(groundOffset.toFixed(4)),collisionRadius:animal.collisionRadius,rootNodes:roots.map(root=>String(root.name||root.id||''))});
    recordStartupTask('Preparación del rig animal '+String(kind).toUpperCase(),animalStageStartedAt,performance.now(),'ready',{meshes:animal.meshCount,bones:boneCount,skinnedVertices:skinnedVertexCount});
@@ -5243,7 +5243,7 @@ void main(void){
   setLoadingProgress(96,loaded?'Fauna nórdica preparada.':'Se conserva la reserva de fauna; no se importó ningún cuerpo animal completo.');
   return loaded;
  }
- function canWildlifeMove(x,z,clearance=.65){
+ function canWildlifeMove(x,z,clearance=.65,movingActorRoot=null){
   if(!isLand(x,z)||isVegetationTrailClearance(x,z,Math.max(.65,clearance*.8)))return false;
   if(settlements.some(point=>Math.hypot(x-point[0],z-point[1])<13.8+clearance*.55))return false;
   // Collision margins use the animal body radius, not just its root pivot. This
@@ -5255,6 +5255,14 @@ void main(void){
    const dx=x-collider.x,dz=z-collider.z;
    if(collider.type==='circle'){if(Math.hypot(dx,dz)<collider.r+clearance)return false;}
    else if(Math.abs(dx)<collider.hx+clearance&&Math.abs(dz)<collider.hz+clearance)return false;
+  }
+  const movingFauna=ambientFauna.find(animal=>animal&&animal.root===movingActorRoot);
+  const bodyRadius=movingActorRoot===player.root ? .62 :(movingFauna?Math.max(.35,Math.min(.95,movingFauna.collisionRadius*.58)):Math.max(.30,clearance*.58));
+  if(!onShip&&!playerAirborne&&movingActorRoot!==player.root&&player.root&&Math.hypot(x-player.root.position.x,z-player.root.position.z)<bodyRadius+.62)return false;
+  for(const animal of ambientFauna){
+   if(!animal?.root||animal.root===movingActorRoot)continue;
+   const otherRadius=Math.max(.35,Math.min(.95,(Number(animal.collisionRadius)||.8)*.58));
+   if(Math.hypot(x-animal.root.position.x,z-animal.root.position.z)<bodyRadius+otherRadius)return false;
   }
   return true;
  }
@@ -7386,7 +7394,7 @@ if(groundDebugEnabled){
  const exportButton=document.createElement('button');exportButton.type='button';exportButton.textContent='EXPORTAR INFORME JSON';exportButton.style.cssText='width:100%;padding:7px;border:1px solid #d8ad68;border-radius:5px;background:#4a3825;color:#fff2d8;font:900 8px ui-monospace,monospace;touch-action:manipulation';
  exportButton.addEventListener('click',()=>{try{const report=window.__elSinNombrePerformanceAudit.exportJson();const blob=new Blob([report],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='elsn-performance-audit.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(error){perfAuditStatus.textContent='No se pudo exportar: '+String(error.message||error);}});
  auditPanel.appendChild(exportButton);getGroundDebugDrawer().appendChild(auditPanel);
- window.setInterval(()=>{if(!perfAuditStatus||perfAuditScenario==='sin seleccionar')return;const report=getPerformanceAuditReport();perfAuditStatus.textContent=perfAuditScenario+' · '+perfAuditCount+'/120 fotogramas · FPS medio '+(report.fps.average??'—')+' · draw calls P95 '+(report.drawCalls.stats.p95??'—')+' · GPU '+report.gpu.status;},1000);
+ window.setInterval(()=>{if(!perfAuditStatus||perfAuditScenario==='sin seleccionar')return;const report=getPerformanceAuditReport();perfAuditStatus.textContent=perfAuditScenario+' · '+perfAuditCount+'/'+PERF_AUDIT_CAPACITY+' fotogramas'+(report.complete?' · CAPTURA COMPLETA — exporta el JSON':' · FPS medio '+(report.fps.average??'—'))+' · draw calls P95 '+(report.drawCalls.stats.p95??'—')+' · GPU '+report.gpu.status;},1000);
 }
 
 if(grassDebugEnabled){
@@ -9182,14 +9190,14 @@ function createRealWeapon(type='axe'){
       const heading=index*(Math.PI*2/48),dx=Math.sin(heading),dz=Math.cos(heading);
       const clear=probeDistances.every(distance=>{
        const x=startX+dx*distance,z=startZ+dz*distance;
-       return isSafeIslandGroundPoint(home,x,z,Infinity,1.05,.52)&&canWildlifeMove(x,z,clearance);
+       return isSafeIslandGroundPoint(home,x,z,Infinity,1.05,.52)&&canWildlifeMove(x,z,clearance,animal.root);
       });
       if(clear)return {heading,probeDistance:probeDistances.at(-1)};
      }
      return null;
     };
     let startX=animal.root.position.x,startZ=animal.root.position.z,corridor=findCorridor(startX,startZ);
-    const startPointClear=isSafeIslandGroundPoint(home,startX,startZ,Infinity,1.05,.52)&&canWildlifeMove(startX,startZ,clearance);
+    const startPointClear=isSafeIslandGroundPoint(home,startX,startZ,Infinity,1.05,.52)&&canWildlifeMove(startX,startZ,clearance,animal.root);
     // Spawn points are valid, but a nearby tree/rock/settlement can close every
     // 2.1 m direction. In test=1 only, relocate the actor to a verified open patch
     // on its home island so the visual harness can observe its real walk animation.
@@ -9198,7 +9206,7 @@ function createRealWeapon(type='axe'){
      const radii=[4,7,10,14,18,22,26,30,34,38,42];
      search:for(const anchor of anchors)for(const radius of radii)for(let index=0;index<48;index++){
       const angle=index*(Math.PI*2/48),candidateX=anchor.x+Math.cos(angle)*radius,candidateZ=anchor.z+Math.sin(angle)*radius;
-      if(!isSafeIslandGroundPoint(home,candidateX,candidateZ,Infinity,1.05,.52)||!canWildlifeMove(candidateX,candidateZ,clearance))continue;
+      if(!isSafeIslandGroundPoint(home,candidateX,candidateZ,Infinity,1.05,.52)||!canWildlifeMove(candidateX,candidateZ,clearance,animal.root))continue;
       const candidateCorridor=findCorridor(candidateX,candidateZ);
       if(!candidateCorridor)continue;
       startX=candidateX;startZ=candidateZ;corridor=candidateCorridor;break search;
@@ -11622,7 +11630,7 @@ function updateHUD(){
   if(blocking&&frontal&&stamina>1){damage=Math.max(1,damage*.16);stamina=Math.max(0,stamina-9);cameraShake=Math.max(cameraShake,.022);msg('Bloqueo frontal · daño reducido');}
   else if(blocking){damage=Math.max(1,damage*.72);cameraShake=Math.max(cameraShake,.045);msg('Impacto lateral · tu escudo no cubría ese lado.');}
   else if(playerAction==='chop'||playerAction==='mine'){damage*=.82;invuln=.24;cameraShake=Math.max(cameraShake,.025);if(!onShip)player.root.position.addInPlace(from.scale(.07));msg(playerAction==='mine'?'¡Impacto recibido! Sigues con el golpe de pico.':'¡Te han golpeado, pero completas el hachazo!');}
-  else{NorseAudio.play('hurt');playerAction='hurt';actionTimer=.38;invuln=.42;cameraShake=Math.max(cameraShake,.042);if(!onShip){const push=resolveLandStep(player.root.position.x,player.root.position.z,from.x*.32,from.z*.32,.72);if(push.moved){player.root.position.x=push.x;player.root.position.z=push.z;}}msg('¡Has recibido un golpe!');}
+  else{NorseAudio.play('hurt');playerAction='hurt';actionTimer=.38;invuln=.42;cameraShake=Math.max(cameraShake,.042);if(!onShip){const push=resolveLandStep(player.root.position.x,player.root.position.z,from.x*.32,from.z*.32,.72,player.root);if(push.moved){player.root.position.x=push.x;player.root.position.z=push.z;}}msg('¡Has recibido un golpe!');}
   health=Math.max(0,health-damage);updateHUD();
   if(health<=0){
    health=55;if(onShip){player.root.parent=null;onShip=false;}
@@ -12563,7 +12571,7 @@ function updateHUD(){
   const collider=registerWorldCollider({type:'circle',x:p.x,z:p.z,r:Math.max(1,Math.min(6,Number(entry.footprintRadius)||1.25)),cameraBlocker:true,active:enabled,habitableRoot:root});
   entry.collider=collider;root.__norseWorldCollider=collider;habitableColliderBackfillCount++;
  }
- function tryLandMove(x,z,radius=.75,fromX=null,fromZ=null){
+ function tryLandMove(x,z,radius=.75,fromX=null,fromZ=null,movingActorRoot=null){
   if(!isLand(x,z))return false;
   const here=terrainSurfaceAt(x,z),normal=terrainNormalAt(x,z,.34);
   if(normal.y<.70)return false;
@@ -12589,13 +12597,38 @@ function updateHUD(){
     }else if(Math.abs(dx)<ref.hx+radius&&Math.abs(dz)<ref.hz+radius)return false;
    }
   }
+  // Dynamic actor collisions share the same movement gate as terrain, trees, rocks and buildings.
+  // This prevents the player and NPCs from passing through deer/stags/wolves without adding
+  // every moving root to the static spatial hash (which would become stale each frame).
+  const movingFauna=ambientFauna.find(animal=>animal&&animal.root===movingActorRoot);
+  const movingBodyRadius=movingActorRoot===player.root ? .62 :(movingFauna
+   ?Math.max(.35,Math.min(.95,(Number(movingFauna.collisionRadius)||.8)*.58))
+   :Math.max(.30,Number(radius)||.45));
+  const overlapsDynamicActor=(otherRoot,otherRadius)=>{
+   if(!otherRoot||otherRoot===movingActorRoot||otherRoot.isDisposed?.())return false;
+   const ox=otherRoot.position.x,oz=otherRoot.position.z,dx=x-ox,dz=z-oz,minimum=movingBodyRadius+otherRadius;
+   if(dx*dx+dz*dz>=minimum*minimum)return false;
+   // If actors already overlap, permit only a step that increases their separation.
+   // This lets the player escape an existing overlap instead of becoming trapped.
+   if(fromX!==null&&fromZ!==null){
+    const before=Math.hypot(fromX-ox,fromZ-oz),after=Math.hypot(dx,dz);
+    if(before<minimum&&after>before+.003)return false;
+   }
+   return true;
+  };
+  if(!onShip&&!playerAirborne&&player.root&&movingActorRoot!==player.root&&overlapsDynamicActor(player.root,.62))return false;
+  for(const animal of ambientFauna){
+   const otherRoot=animal&&animal.root;if(!otherRoot||otherRoot===movingActorRoot)continue;
+   const otherRadius=Math.max(.35,Math.min(.95,(Number(animal.collisionRadius)||.8)*.58));
+   if(overlapsDynamicActor(otherRoot,otherRadius))return false;
+  }
   return true;
  }
  const groundRecoveryRetryState=new WeakMap();
  const GROUND_RECOVERY_RETRY_MS=900;
  const GROUND_RECOVERY_RETRY_DISTANCE_SQ=1.0;
  const groundRecoveryDiagnostics={searches:0,candidateChecks:0,lastCandidateChecks:0,skippedRepeats:0,failedSearches:0,successfulRecoveries:0,lastSearchMs:0,maxSearchMs:0};
- function nearestSafeLandPoint(x,z,radius=.66){
+ function nearestSafeLandPoint(x,z,radius=.66,movingActorRoot=null){
   const searchStartedAt=performance.now(),candidates=[];
   const angleOffsets=[0,.28,-.28,.62,-.62,1.0,-1.0,Math.PI];
   for(let islandIndex=0;islandIndex<land.length;islandIndex++){
@@ -12613,7 +12646,7 @@ function updateHUD(){
   let checks=0;
   for(const candidate of candidates){
    checks++;
-   if(!tryLandMove(candidate.x,candidate.z,radius))continue;
+   if(!tryLandMove(candidate.x,candidate.z,radius,x,z,movingActorRoot))continue;
    const duration=performance.now()-searchStartedAt;
    groundRecoveryDiagnostics.searches++;groundRecoveryDiagnostics.candidateChecks+=checks;
    groundRecoveryDiagnostics.lastCandidateChecks=checks;
@@ -12632,7 +12665,7 @@ function updateHUD(){
  function recoverGroundActor(root,groundOffset=.08,radius=.66){
   if(!root||root.parent!==null)return false;
   const x=root.position.x,z=root.position.z;
-  if(tryLandMove(x,z,radius)){groundRecoveryRetryState.delete(root);return false;}
+  if(tryLandMove(x,z,radius,x,z,root)){groundRecoveryRetryState.delete(root);return false;}
   const now=performance.now(),previous=groundRecoveryRetryState.get(root);
   if(previous&&previous.radius===radius&&now-previous.at<GROUND_RECOVERY_RETRY_MS&&
      (x-previous.x)*(x-previous.x)+(z-previous.z)*(z-previous.z)<GROUND_RECOVERY_RETRY_DISTANCE_SQ){
@@ -12640,7 +12673,7 @@ function updateHUD(){
    return false;
   }
   groundRecoveryRetryState.set(root,{x,z,radius,at:now});
-  const landing=nearestSafeLandPoint(x,z,radius);
+  const landing=nearestSafeLandPoint(x,z,radius,root);
   if(!landing)return false;
   groundRecoveryRetryState.delete(root);
   root.position.x=landing.x;root.position.z=landing.z;
@@ -12733,12 +12766,12 @@ function rescueGroundActors(){
   nextSweepAt:groundRescueWorkState.nextSweepAt,lastCompletedAt:groundRescueWorkState.lastCompletedAt,
   initialGraceMs:groundRescueWorkState.deferredUntilElapsedMs,maxActorsPerFrame:isTouchDevice?2:4
  });
- function tryLandSegment(fromX,fromZ,toX,toZ,radius=.72){
+ function tryLandSegment(fromX,fromZ,toX,toZ,radius=.72,movingActorRoot=null){
   const length=Math.hypot(toX-fromX,toZ-fromZ),samples=Math.max(1,Math.ceil(length/.18));
   let px=fromX,pz=fromZ;
   for(let i=1;i<=samples;i++){
    const t=i/samples,x=fromX+(toX-fromX)*t,z=fromZ+(toZ-fromZ)*t;
-   if(!tryLandMove(x,z,radius,px,pz))return false;
+   if(!tryLandMove(x,z,radius,px,pz,movingActorRoot))return false;
    px=x;pz=z;
   }
   return true;
@@ -12889,9 +12922,9 @@ function rescueGroundActors(){
    gameStarted:!!gameStarted,onShip:!!onShip,routeActive:guard.__npcTestRouteActive===true,
    elapsedMs:Number(((route.finishedAt||performance.now())-route.startedAt).toFixed(1)),reason:route.reason};
  }
- function resolveLandStep(fromX,fromZ,dx,dz,radius=.72){
+ function resolveLandStep(fromX,fromZ,dx,dz,radius=.72,movingActorRoot=null){
   const targetX=fromX+dx,targetZ=fromZ+dz;
-  if(tryLandSegment(fromX,fromZ,targetX,targetZ,radius))return {x:targetX,z:targetZ,moved:true};
+  if(tryLandSegment(fromX,fromZ,targetX,targetZ,radius,movingActorRoot))return {x:targetX,z:targetZ,moved:true};
   const nx=targetX-fromX,nz=targetZ-fromZ,len=Math.hypot(nx,nz)||1,px=-nz/len,pz=nx/len;
   const candidates=[
    [fromX+dx,fromZ],[fromX,fromZ+dz],
@@ -12906,7 +12939,7 @@ function rescueGroundActors(){
   ];
   let best=null,bestScore=Infinity;
   for(const [x,z] of candidates){
-   if(!tryLandSegment(fromX,fromZ,x,z,radius))continue;
+   if(!tryLandSegment(fromX,fromZ,x,z,radius,movingActorRoot))continue;
    const progress=Math.hypot(x-fromX,z-fromZ);if(progress<.008)continue;
    const score=Math.hypot(targetX-x,targetZ-z)+Math.max(0,.08-progress)*3;
    if(score<bestScore){bestScore=score;best={x,z,moved:true};}
@@ -13040,7 +13073,7 @@ function update(dt){
    playerVelocity.x+=(targetX-playerVelocity.x)*Math.min(1,acceleration*dt);
    playerVelocity.z+=(targetZ-playerVelocity.z)*Math.min(1,acceleration*dt);
    const oldX=player.root.position.x,oldZ=player.root.position.z;
-   const resolved=resolveLandStep(oldX,oldZ,playerVelocity.x*dt,playerVelocity.z*dt,.72);
+   const resolved=resolveLandStep(oldX,oldZ,playerVelocity.x*dt,playerVelocity.z*dt,.72,player.root);
    player.root.position.x=resolved.x;player.root.position.z=resolved.z;
    if(!resolved.moved){playerVelocity.x*=.22;playerVelocity.z*=.22;}
    else if(Math.hypot(resolved.x-(oldX+playerVelocity.x*dt),resolved.z-(oldZ+playerVelocity.z*dt))>.08){playerVelocity.x*=.62;playerVelocity.z*=.62;}
@@ -13110,7 +13143,7 @@ function update(dt){
    }
   }else crewVolleyCooldown=Math.min(1.2,crewVolleyCooldown+dt*.25);
 
-  if(playerAction==='dodge'&&!onShip){const dir=v(Math.sin(yaw),0,Math.cos(yaw)),ox=player.root.position.x,oz=player.root.position.z,nx=ox+dir.x*8.5*dt,nz=oz+dir.z*8.5*dt;if(tryLandMove(nx,nz,.68,ox,oz)){player.root.position.x=nx;player.root.position.z=nz;playerStepDistance=Math.hypot(nx-ox,nz-oz);playerActualSpeed=dt>0?playerStepDistance/dt:0;}}
+  if(playerAction==='dodge'&&!onShip){const dir=v(Math.sin(yaw),0,Math.cos(yaw)),ox=player.root.position.x,oz=player.root.position.z,nx=ox+dir.x*8.5*dt,nz=oz+dir.z*8.5*dt;if(tryLandMove(nx,nz,.68,ox,oz,player.root)){player.root.position.x=nx;player.root.position.z=nz;playerStepDistance=Math.hypot(nx-ox,nz-oz);playerActualSpeed=dt>0?playerStepDistance/dt:0;}}
   worldUpdatePhase='player grounding';
   if(!onShip){
    const targetGroundY=terrainSurfaceAt(player.root.position.x,player.root.position.z)+(realPlayerReady?REAL_PLAYER_ROOT_GROUND_OFFSET:.08);
@@ -13134,7 +13167,7 @@ function update(dt){
    player.root.rotation.x=B.Scalar.Lerp(player.root.rotation.x,0,Math.min(1,dt*4));
    player.root.rotation.z=B.Scalar.Lerp(player.root.rotation.z,0,Math.min(1,dt*4));
   }
-  if(!onShip&&playerAction!=='hurt'&&tryLandMove(player.root.position.x,player.root.position.z,.72)){
+  if(!onShip&&playerAction!=='hurt'&&tryLandMove(player.root.position.x,player.root.position.z,.72,player.root.position.x,player.root.position.z,player.root)){
    lastSafePosition.copyFrom(player.root.position);
   }
   if(playerAction==='attack'||playerAction==='chop'||playerAction==='mine'||playerAction==='claim'||playerAction==='recruit'||playerAction==='dodge'||playerAction==='hurt'){

@@ -267,7 +267,7 @@ assert.match(html,/aria-expanded/,"The diagnostic toggle must expose its expande
 
 // Phase 1 performance audit: observational only; no render-quality/gameplay mutation.
 for (const marker of [
- 'PERF_AUDIT_CAPACITY=120',
+ 'PERF_AUDIT_CAPACITY=600',
  'perfAuditSamples={frame:new Float32Array',
  'function getPerformanceAuditReport()',
  'window.__elSinNombrePerformanceAudit=',
