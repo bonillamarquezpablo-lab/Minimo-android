@@ -6800,6 +6800,9 @@ void main(void){
     const dx=parts.root.position.x-focus.x,dz=parts.root.position.z-focus.z,d2=dx*dx+dz*dz;
     // Culling por distancia con histéresis: no baja polígonos ni textura; solo evita
     // dibujar/animar visualmente NPC que están fuera del alcance de cámara.
+    // Distance visibility uses role-specific hysteresis: civilians enter at 78 m and
+    // leave at 90 m; warriors enter at 112 m and leave at 126 m. Acceptance and
+    // autonomous diagnostics must use the matching role radius, not one shared range.
     const civilian=real.role==='civilian',showRadius=civilian?78:112,hideRadius=civilian?90:126;
     const wasVisible=real.distanceVisible!==false,wantVisible=wasVisible?d2<(hideRadius*hideRadius):d2<(showRadius*showRadius);
     if(wantVisible!==wasVisible){real.distanceVisible=wantVisible;parts.root.setEnabled(wantVisible);}
