@@ -365,8 +365,10 @@ assert.ok(capture.includes("source:'same-frame-projected-animal-bounds-raster-di
   capture.includes('view.imageIntegrity?.valid===true'),
   'Four-view fauna captures must hide the actor and every selected skinned mesh for a manual same-frame control render, restore exact visibility flags, validate raster silhouette density, and reject empty captures.');
 assert.ok(capture.includes('measuredBounds:animal.bounds') &&
+  capture.includes('initialPosition:animal.position') &&
+  !capture.includes('initialPosition:animal.spawnPosition||animal.position') &&
   capture.includes('const min=measuredBounds?.min,max=measuredBounds?.max'),
-  'The capture camera must frame the same corrected skinned world bounds as the anatomical report, not stale bind-pose AABBs.');
+  'The capture camera must anchor measured skinned world bounds to the exact same live-position snapshot, then apply only subsequent actor movement; stale readiness spawn coordinates must never shift the framing.');
 
 assert.ok(capture.includes('const visualCaptureCount=manifest.captures.filter(capture=>ANGLES.some(angle=>angle.id===capture.angle)).length') &&
   capture.includes("capture.angle==='bindpose-no-skinning'"),
