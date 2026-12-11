@@ -1315,7 +1315,7 @@ async function main() {
             }
           }
           return {camera,readback,cameraVerified,target,position:(()=>{const p=root.getAbsolutePosition?.()||root.position;return p?{x:Number(p.x),y:Number(p.y),z:Number(p.z)}:null;})(),png,imageIntegrity,renderFrameWaits,captureDiagnostics:window.__ELSN_FAUNA_FAILED_CAPTURE__?.animalId===animalId?window.__ELSN_FAUNA_FAILED_CAPTURE__:null,bindPosePng};
-        },{animalId:animal.id,angleDegrees:angle.degrees,measuredBounds:animal.bounds,initialPosition:animal.spawnPosition||animal.position,captureAttempt},
+        },{animalId:animal.id,angleDegrees:angle.degrees,measuredBounds:animal.bounds,initialPosition:animal.position,captureAttempt},
         'view '+animal.id+'/'+angle.id+' attempt '+(captureAttempt+1),FAUNA_PAGE_EVALUATE_TIMEOUT_MS);
           if(view.imageIntegrity?.valid===true)break;
           if(captureAttempt<2)logProgress('view-capture-retry',animal.id+'/'+angle.id+' attempt='+(captureAttempt+2)+' previous='+JSON.stringify(view.imageIntegrity||null));
