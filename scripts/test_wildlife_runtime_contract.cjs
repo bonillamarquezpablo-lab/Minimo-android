@@ -34,7 +34,7 @@ for(const marker of [
   "playWildlifeAnimation(animal,'walk');",
   "const step=Math.max(.0005,speed*frameDt),turns=[0,.22,-.22,.44,-.44,.70,-.70,1.0,-1.0,1.42,-1.42,Math.PI];",
   "for(const offset of turns){",
-  "if(!canWildlifeMove(nx,nz,animal.collisionRadius))continue;",
+  "if(!tryLandSegment(root.position.x,root.position.z,nx,nz,animal.collisionRadius,root))continue;",
   "selectedHeading=candidateHeading;break;",
   "animal._wildlifeVelocityX=Math.sin(heading)*speed;animal._wildlifeVelocityZ=Math.cos(heading)*speed;",
  ]) assert.ok(builder.includes(marker),'Builder is missing animal-integrity requirement: '+marker);
@@ -251,8 +251,11 @@ assert.ok(builder.includes("wildlifeAiDecisionTicks++") &&
   builder.includes("wildlifeCollisionChecks++") &&
   builder.includes("near?.10:(mid?.18:.32)") &&
   builder.includes("decisionsPerSecond") &&
-  builder.includes("root.position.x+=vx*frameDt"),
-  'Expensive animal terrain/collision decisions must run at a bounded cadence while skeletal animation and smooth root integration continue every frame.');
+  builder.includes("tryLandSegment(root.position.x,root.position.z,nx,nz,animal.collisionRadius,root)") &&
+  builder.includes("wildlifeAcceptedMoveFrames++") &&
+  builder.includes("wildlifeBlockedMoveFrames++") &&
+  builder.includes("root.position.x=nx;root.position.z=nz"),
+  'Natural wildlife decisions must find a full collision-free route before starting Walk/Run and recheck each integrated frame.');
 assert.ok(builder.includes("skinRoots:(sourceJson.skins||[]).map") &&
   builder.includes("skinRoots:animal.skinRoots||[]"),
   'Each loaded terrestrial animal must expose the actual source GLB skin root used by Babylon.');
@@ -297,4 +300,25 @@ assert.ok(worldInspection.includes('weightSum') && worldInspection.includes('Mat
   'Inspector bounds must reject malformed skin weights rather than silently omit or normalize vertices.');
 assert.ok(html.slice(boundsStart,boundsEnd).includes('weightSum') && html.slice(boundsStart,boundsEnd).includes('Math.abs(weightSum-1)>.015'),
   'Runtime animal scaling must reject malformed skin weights instead of producing misleading physical bounds.');
-console.log('WILDLIFE RUNTIME CONTRACT: PASS (3 complete terrestrial species, 5 real gulls, GLB integrity, skeletons, clips, textures, transactional cleanup and pre-entry loading).');
+const movementStart=html.indexOf('function tryLandMove(x,z,radius=.75,fromX=null,fromZ=null,movingActorRoot=null)');
+const movementEnd=html.indexOf('const groundRecoveryRetryState',movementStart);
+const movementCode=movementStart>=0&&movementEnd>movementStart?html.slice(movementStart,movementEnd):'';
+assert.ok(movementCode.includes('const movingFauna=ambientFauna.find(animal=>animal&&animal.root===movingActorRoot);') &&
+  movementCode.includes('overlapsDynamicActor(player.root,.62)') &&
+  movementCode.includes('overlapsDynamicActor(otherRoot,otherRadius)') &&
+  movementCode.includes('after>before+.003'),
+  'The shared ground movement gate must collide the player and other moving actors with living wildlife while allowing an already-overlapping actor to move out.');
+assert.ok(html.includes('function tryLandSegment(fromX,fromZ,toX,toZ,radius=.72,movingActorRoot=null)') &&
+  html.includes('function resolveLandStep(fromX,fromZ,dx,dz,radius=.72,movingActorRoot=null)') &&
+  html.includes('resolveLandStep(oldX,oldZ,playerVelocity.x*dt,playerVelocity.z*dt,.72,player.root)') &&
+  html.includes('tryLandMove(nx,nz,.68,ox,oz,player.root)'),
+  'Player locomotion, dodge and sliding must pass its actor identity through the same fauna collision checks.');
+const faunaCapture=fs.readFileSync('scripts/fauna-visual-capture.mjs','utf8');
+const naturalProbe=faunaCapture.indexOf('const naturalMotionBaseline=');
+const forcedProbe=faunaCapture.indexOf('const wildlifeMotionBaseline=');
+assert.ok(naturalProbe>=0&&forcedProbe>naturalProbe&&
+  faunaCapture.includes('WILDLIFE_NATURAL_MOTION_OBSERVATION_MS')&&
+  faunaCapture.includes('manifest.naturalWildlifeMotion=')&&
+  faunaCapture.includes('normal-wildlife-ai-does-not-displace-all-terrestrial-actors'),
+  'Fauna acceptance must prove normal autonomous motion before the separate test-only forced corridor is allowed to run.');
+console.log('WILDLIFE RUNTIME CONTRACT: PASS (autonomous locomotion, player/wildlife collisions, 3 terrestrial rigs, 5 real gulls, GLB integrity, skeletons, clips, textures and pre-entry loading).');
