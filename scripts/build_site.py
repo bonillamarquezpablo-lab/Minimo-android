@@ -7173,7 +7173,7 @@ function getFrameMaintenanceTimingSnapshot(){
    worldColliders,habitableStructureRegistry,lastHabitableStructureAudit,islandTerrainMeshes,
    terrainHeightAt:(x,z)=>renderedTerrainSurfaceAt(x,z),
    playerDiagnostics:health?.player||null,
-   runtime:{gameStarted:health?.gameStarted===true,worldUpdatePhase:health?.worldUpdatePhase??null,worldUpdateCount:health?.worldUpdateCount??null,fps:health?.runtime?.fps??null,graphicsProfile:health?.runtime?.graphicsProfile??null}
+   runtime:{gameStarted:health?.gameStarted===true,worldUpdatePhase:health?.worldUpdatePhase??null,worldUpdateCount:health?.worldUpdateCount??null,fps:health?.runtime?.fps??null,graphicsProfile:health?.runtime?.graphicsProfile??null,gameplayEntryWarmup:health?.gameplayEntryWarmup??null,startupTimeline:health?.startupTimeline??null,wildlifeRuntime:health?.wildlifeRuntimeDiagnostics??null}
   },options);
  };
  window.getGameVisualActorDiagnostics=()=>{
