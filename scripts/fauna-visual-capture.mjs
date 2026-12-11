@@ -14,7 +14,10 @@ const FAUNA_CAPTURE_MAX_RUNTIME_MS = 22 * 60 * 1000;
 const FAUNA_PAGE_EVALUATE_TIMEOUT_MS = 150000;
 const FAUNA_HEAVY_EVALUATION_TIMEOUT_MS = 150000;
 const WILDLIFE_MOTION_OBSERVATION_MS = 45000;
-const WILDLIFE_NORMAL_AI_OBSERVATION_MS = 6500;
+// CPU skinning under headless SwiftShader can spend several seconds in a single frame.
+ // Preserve the same real movement/Walk gate, but give its slower CPU diagnostic path
+ // enough wall-clock frames to observe the normal AI decision loop.
+const WILDLIFE_NORMAL_AI_OBSERVATION_MS = SKINNING_MODE === 'cpu' ? 45000 : 6500;
 const captureStartedAt = Date.now();
 const ANGLES = [
   { id: 'front', degrees: 0 },
