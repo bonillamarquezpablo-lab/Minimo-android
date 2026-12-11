@@ -2706,7 +2706,7 @@ function setLoadingProgress(value,label){
     # the skinned animation groups keep running at the render rate.
     wildlife_update_marker = "function updateWildlife(dt){"
     wildlife_update_end_marker = " // 0.6.195: la cubierta vegetal queda despejada de caminos y campamentos."
-    wildlife_update_replacement = """const wildlifeReadinessRecords=[];const wildlifeUpdatePerfSamples=new Float32Array(120);let wildlifeUpdatePerfCursor=0,wildlifeUpdatePerfCount=0,wildlifeUpdatePerfLastMs=0,wildlifeUpdatePerfMaxMs=0,wildlifeUpdatePerfTicks=0,wildlifeAiDecisionTicks=0,wildlifeGroundChecks=0,wildlifeCollisionChecks=0;
+    wildlife_update_replacement = """const wildlifeReadinessRecords=[];const wildlifeUpdatePerfSamples=new Float32Array(120);let wildlifeUpdatePerfCursor=0,wildlifeUpdatePerfCount=0,wildlifeUpdatePerfLastMs=0,wildlifeUpdatePerfMaxMs=0,wildlifeUpdatePerfTicks=0,wildlifeAiDecisionTicks=0,wildlifeGroundChecks=0,wildlifeCollisionChecks=0,wildlifeAcceptedMoveFrames=0,wildlifeBlockedMoveFrames=0,wildlifeNaturalDistanceMeters=0;
 function wildlifeUpdatePerfSnapshot(){
  const values=[];for(let i=0;i<wildlifeUpdatePerfCount;i++)values.push(wildlifeUpdatePerfSamples[i]);values.sort((a,b)=>a-b);
  const at=p=>values.length?Number(values[Math.min(values.length-1,Math.floor((values.length-1)*p))].toFixed(3)):null;
@@ -2719,9 +2719,12 @@ function wildlifeUpdatePerfSnapshot(){
   skinnedVertices:animal.skinnedVertexCount,
   bones:animal.skeletonBoneCount,
   activeAnimation:animal.activeMode||'idle',
+  position:animal.root?{x:Number(animal.root.position.x.toFixed(3)),z:Number(animal.root.position.z.toFixed(3))}:null,
+  heading:Number((Number(animal.heading)||0).toFixed(3)),wandering:!!animal.wandering,fleeSeconds:Number((Number(animal.flee)||0).toFixed(2)),
+  routeBlockedDecisions:Number(animal._wildlifeBlockedDecisions)||0,lastPlannedDistance:Number(animal._wildlifeLastPlannedDistance)||0,
   playingGroups:(animal.groups||[]).filter(group=>group&&group.isPlaying).length
  }));
- return {samples:wildlifeUpdatePerfCount,ticks:wildlifeUpdatePerfTicks,lastMs:wildlifeUpdatePerfLastMs,p50Ms:at(.50),p95Ms:at(.95),p99Ms:at(.99),maxMs:Number(wildlifeUpdatePerfMaxMs.toFixed(3)),aiDecisionTicks:wildlifeAiDecisionTicks,groundChecks:wildlifeGroundChecks,collisionChecks:wildlifeCollisionChecks,decisionsPerSecond:Number((wildlifeAiDecisionTicks/Math.max(.001,elapsed/1000)).toFixed(2)),requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length,byKind,rigs,readiness:wildlifeReadinessRecords.slice(),complete:ambientFauna.length===wildlifeSpawnSpecs.length};
+ return {samples:wildlifeUpdatePerfCount,ticks:wildlifeUpdatePerfTicks,lastMs:wildlifeUpdatePerfLastMs,p50Ms:at(.50),p95Ms:at(.95),p99Ms:at(.99),maxMs:Number(wildlifeUpdatePerfMaxMs.toFixed(3)),aiDecisionTicks:wildlifeAiDecisionTicks,groundChecks:wildlifeGroundChecks,collisionChecks:wildlifeCollisionChecks,decisionsPerSecond:Number((wildlifeAiDecisionTicks/Math.max(.001,elapsed/1000)).toFixed(2)),acceptedMoveFrames:wildlifeAcceptedMoveFrames,blockedMoveFrames:wildlifeBlockedMoveFrames,naturalDistanceMeters:Number(wildlifeNaturalDistanceMeters.toFixed(3)),requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length,byKind,rigs,readiness:wildlifeReadinessRecords.slice(),complete:ambientFauna.length===wildlifeSpawnSpecs.length};
 }
 window.__ELSN_WILDLIFE_DIAGNOSTICS__=Object.freeze({getSnapshot:wildlifeUpdatePerfSnapshot});
 function updateWildlife(dt){
@@ -2747,7 +2750,7 @@ function updateWildlife(dt){
       wildlifeGroundChecks++;
       if(!isSafeIslandGroundPoint(homeIsland,nx,nz,Infinity,1.05,.52))continue;
       wildlifeCollisionChecks++;
-      if(!canWildlifeMove(nx,nz,animal.collisionRadius))continue;
+      if(!tryLandSegment(root.position.x,root.position.z,nx,nz,animal.collisionRadius,root))continue;
       selectedHeading=candidateHeading;break;
      }
      if(selectedHeading!==null){
@@ -2781,28 +2784,68 @@ function updateWildlife(dt){
       animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;
      }else{
       const moving=animal.flee>0||animal.wandering;
-      const speed=animal.flee>0?WILDLIFE_MODEL_DEFS[animal.kind].runSpeed:WILDLIFE_MODEL_DEFS[animal.kind].walkSpeed;
-      playWildlifeAnimation(animal,animal.flee>0?'run':(moving?'walk':'idle'));
-      if(moving){
-       const moveWindow=Math.max(decisionInterval,decisionDt),step=speed*moveWindow;
-       const nx=root.position.x+Math.sin(animal.heading)*step,nz=root.position.z+Math.cos(animal.heading)*step;
-       wildlifeGroundChecks++;const groundSafe=isSafeIslandGroundPoint(homeIsland,nx,nz,Infinity,1.05,.52);let collisionSafe=false;if(groundSafe){wildlifeCollisionChecks++;collisionSafe=canWildlifeMove(nx,nz,animal.collisionRadius);}
-       if(groundSafe&&collisionSafe){
-        animal._wildlifeVelocityX=Math.sin(animal.heading)*speed;
-        animal._wildlifeVelocityZ=Math.cos(animal.heading)*speed;
-       }else{
-        animal.heading+=Math.PI*rand(.55,1.45);animal.turnTimer=.35;animal.wanderTimer=.45;
-        animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;
-       }
-      }else{
+      if(!moving){
        animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;
+       playWildlifeAnimation(animal,'idle');
+       animal._wildlifeLastPlannedDistance=0;
+      }else{
+       const speed=animal.flee>0?WILDLIFE_MODEL_DEFS[animal.kind].runSpeed:WILDLIFE_MODEL_DEFS[animal.kind].walkSpeed;
+       const moveWindow=Math.max(.42,Math.min(.72,Math.max(decisionInterval,decisionDt)*2.8));
+       const probeDistance=Math.max(.72,Math.min(1.65,speed*moveWindow));
+       const turns=[0,.28,-.28,.58,-.58,.95,-.95,1.35,-1.35,1.82,-1.82,Math.PI];
+       let selectedHeading=null;
+       // Select a real collision-free corridor before starting a locomotion clip.
+       // Testing the full body path (not just one destination point) stops animals
+       // from walking in place against trees, rocks, buildings or the player.
+       for(const offset of turns){
+        const candidateHeading=animal.heading+offset;
+        const nx=root.position.x+Math.sin(candidateHeading)*probeDistance;
+        const nz=root.position.z+Math.cos(candidateHeading)*probeDistance;
+        wildlifeGroundChecks++;
+        if(!isSafeIslandGroundPoint(homeIsland,nx,nz,Infinity,1.05,.52))continue;
+        wildlifeCollisionChecks++;
+        if(!tryLandSegment(root.position.x,root.position.z,nx,nz,animal.collisionRadius,root))continue;
+        selectedHeading=candidateHeading;
+        break;
+       }
+       if(selectedHeading!==null){
+        animal.heading=selectedHeading;
+        animal._wildlifeVelocityX=Math.sin(selectedHeading)*speed;
+        animal._wildlifeVelocityZ=Math.cos(selectedHeading)*speed;
+        animal._wildlifeLastPlannedDistance=probeDistance;
+        animal._wildlifeBlockedDecisions=0;
+        playWildlifeAnimation(animal,animal.flee>0?'run':'walk');
+       }else{
+        animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;
+        animal._wildlifeBlockedDecisions=(Number(animal._wildlifeBlockedDecisions)||0)+1;
+        animal._wildlifeLastPlannedDistance=0;
+        // A blocked actor idles and retries another route; it never plays Walk in place.
+        animal.heading+=Math.PI*rand(.35,.8);
+        playWildlifeAnimation(animal,'idle');
+       }
       }
      }
      root.rotation.y=animal.heading;
      root.position.y=terrainHeightOnIsland(homeIsland,root.position.x,root.position.z)+animal.groundOffset;
     }
     const vx=Number(animal._wildlifeVelocityX)||0,vz=Number(animal._wildlifeVelocityZ)||0;
-    if(vx||vz){root.position.x+=vx*frameDt;root.position.z+=vz*frameDt;}
+    if(vx||vz){
+     const oldX=root.position.x,oldZ=root.position.z;
+     const nx=oldX+vx*frameDt,nz=oldZ+vz*frameDt;
+     // Recheck the next short segment every update so a player or another animal
+     // entering the corridor cannot be crossed between two AI decision ticks.
+     if(tryLandMove(nx,nz,animal.collisionRadius,oldX,oldZ,root)){
+      root.position.x=nx;root.position.z=nz;
+      const distance=Math.hypot(nx-oldX,nz-oldZ);
+      wildlifeAcceptedMoveFrames++;wildlifeNaturalDistanceMeters+=distance;
+     }else{
+      animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;
+      animal._wildlifeBlockedDecisions=(Number(animal._wildlifeBlockedDecisions)||0)+1;
+      wildlifeBlockedMoveFrames++;
+      playWildlifeAnimation(animal,'idle');
+      animal._wildlifeNextDecisionAt=now;
+     }
+    }
     // Heading rotation is written only when an AI decision changes it above.
     // Reassigning the same rotation every render frame dirties the transform needlessly.
    }
