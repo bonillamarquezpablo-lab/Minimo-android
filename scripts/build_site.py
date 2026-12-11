@@ -5013,6 +5013,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
  const spatialDynamicReasonForMesh=mesh=>{
   for(let node=mesh;node&&node!==scene;node=node.parent){
    const name=String(node.name||'');
+   if(node.__elsnSpatialDynamicReason==='skinned-rig-ancestor')return 'skinned-rig-ancestor';
    if(/^GroundSplashParticleBatch(?:$|[_-])/i.test(name)){if(mesh)mesh.alwaysSelectAsActiveMesh=true;return 'particle-or-effect';}
    if(node.skeleton||node.morphTargetManager||(Array.isArray(node.animations)&&node.animations.length))return 'animated-rig';
    if(spatialActorRootPattern.test(name))return 'actor-or-vehicle';
