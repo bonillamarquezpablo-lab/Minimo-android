@@ -175,10 +175,13 @@ assert.ok(builder.includes("state:'building-before-entry'") &&
   builder.includes("await resetCampaignForNewGame()") &&
   builder.includes("verifyStartupFramePacing") &&
   builder.includes("startupResourceSnapshot.fpsGate=startupFpsGate;") &&
-  builder.includes("framesWithin16_67msPct:withinBudgetPct") &&
-  builder.includes("startupResourceSnapshot.shaderWarmup.complete!==true") &&
-  builder.includes("deferredMaterialVariants:0"),
-  'The spatial index, new-campaign state, all enabled shaders and 60 FPS gate must finish before the campaign selector can appear.');
+  builder.includes("const targetFps=isUltraLowEndMobile?30:(isConstrainedMobile?45:60);") &&
+  builder.includes("frameBudgetMs=1000/targetFps") &&
+  builder.includes("framesWithinTargetBudgetPct:withinBudgetPct") &&
+  builder.includes("startupResourceSnapshot.shaderWarmup.startupViewComplete!==true") &&
+  builder.includes("scope:'active camera and 160 m playable radius'") &&
+  builder.includes("deferredMaterialVariants:queue.length"),
+  'The spatial index, new-campaign state, initial playable-radius shaders and device-specific 30/45/60 FPS gate must finish before the selector.');
 const gameplayTransitionStart=builder.indexOf('gameplay_transition_replacement = ');
 const gameplayTransitionEnd=builder.indexOf('if html.count(gameplay_transition_marker)',gameplayTransitionStart);
 const gameplayTransition=gameplayTransitionStart>=0&&gameplayTransitionEnd>gameplayTransitionStart?builder.slice(gameplayTransitionStart,gameplayTransitionEnd):'';
