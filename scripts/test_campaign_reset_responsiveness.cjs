@@ -42,7 +42,16 @@ const gateStart = builder.indexOf('startup_gate_code = """');
 const gateEnd = builder.indexOf('\n"""', gateStart + 'startup_gate_code = """'.length);
 const gate = gateStart >= 0 && gateEnd > gateStart ? builder.slice(gateStart, gateEnd) : '';
 assert.ok(gate.includes('await resetCampaignForNewGame();') && gate.includes('window.__ELSN_NEW_CAMPAIGN_READY__=true;') && gate.includes('verifyStartupFramePacing') && gate.includes('startupResourceSnapshot.fpsGate=startupFpsGate;'), 'Campaign state and real frame pacing must be prepared before the selector.');
-assert.ok(builder.includes('const isStartupCriticalMesh=mesh=>{') && builder.includes('reach=160+radius') && builder.includes('const queue=deferredVariants.slice();') && builder.includes('window.__ELSN_DEFERRED_WORLD_SHADER_WARMUP__=deferredState;') && builder.includes("requestIdleCallback(()=>resolve(),{timeout:1200})") && builder.includes('startupViewComplete:true'), 'The playable camera radius must be shader-ready before the menu; off-screen variants must be deferred to stable idle frames.');
+assert.ok(builder.includes('const variants=[],seen=new Map();') &&
+  builder.includes('forceCompilationAsync(item.mesh,{useInstances:item.useInstances})') &&
+  builder.includes('completeBeforeMenu:true') &&
+  builder.includes('deferredMaterialVariants:0') &&
+  builder.includes('pendingMaterialVariants:0') &&
+  builder.includes('failedMaterialVariants:0') &&
+  builder.includes("scope:'all registered world meshes and material vertex-feature variants'") &&
+  !builder.includes('__ELSN_DEFERRED_WORLD_SHADER_WARMUP__') &&
+  !builder.includes('startDeferredShaderWarmup'),
+  'Every registered world shader variant must be compiled and verified before the selector; no post-entry shader warm-up is allowed.');
 const probeStart = gate.indexOf('const verifyStartupFramePacing=async()=>{');
 const probeEnd = gate.indexOf("setLoadingProgress(97,", probeStart);
 const probe = probeStart >= 0 && probeEnd > probeStart ? gate.slice(probeStart, probeEnd) : '';
@@ -56,5 +65,13 @@ assert.ok(html.includes('startupProbeActive=window.__ELSN_STARTUP_PERFORMANCE_PR
   renderLoopReplacement.includes('if(!startupProbeActive)adaptRenderQuality(dt,rawFrameMs);'),
   'The startup probe must measure full update+render at the device target without changing render quality during the sample.');
 
-assert.ok(smoke.includes('campaignStartAcknowledgement') && smoke.includes('clickResponseMs') && smoke.includes('campaignLoadingOverlayPresent') && smoke.includes('newCampaignPrepared'), 'The browser smoke must verify immediate entry into a preloaded campaign.');
-console.log('PRE-MENU CAMPAIGN PREPARATION: PASS (reset, GLB roster, playable-area shaders and device frame gate before selector; distant shader warm-up is incremental after entry, with no post-tap loading).');
+assert.ok(smoke.includes('campaignStartAcknowledgement') &&
+  smoke.includes('clickResponseMs') &&
+  smoke.includes('campaignLoadingOverlayPresent') &&
+  smoke.includes('newCampaignPrepared') &&
+  smoke.includes('shaderWarmup?.completeBeforeMenu') &&
+  smoke.includes('shaderWarmup?.deferredMaterialVariants') &&
+  smoke.includes('shaderWarmup?.pendingMaterialVariants') &&
+  smoke.includes('shaderWarmup?.failedMaterialVariants'),
+  'The browser smoke must verify immediate entry only after all registered shader variants are complete.');
+console.log('PRE-MENU CAMPAIGN PREPARATION: PASS (reset, GLB roster, all registered world shaders and device frame gate before selector; no post-entry shader queue or post-tap loading).');
