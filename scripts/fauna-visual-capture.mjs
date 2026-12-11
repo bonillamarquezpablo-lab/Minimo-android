@@ -1099,16 +1099,28 @@ async function main() {
             // Capture the same view once without this actor. A raster comparison proves
             // that the PNG contains the animal itself, not just a valid non-empty canvas.
             const actorWasEnabled=root.isEnabled?.()!==false;
+            const subjectMeshVisibility=meshes.map(mesh=>({
+              mesh,isVisible:mesh.isVisible,visibility:mesh.visibility
+            }));
             let backgroundPng=null;
             try{
-              // Render the actor-hidden control frame immediately, without yielding two
-              // browser frames. This freezes water/sky/foliage animation drift in the diff.
+              // Disable the wrapper and every rendered body mesh. A TransformNode-only
+              // toggle can leave skinned descendants in Babylon's frozen active-mesh list,
+              // making the "hidden" frame byte-identical to the visible frame.
               root.setEnabled(false);
+              for(const state of subjectMeshVisibility){
+                state.mesh.isVisible=false;
+                state.mesh.visibility=0;
+              }
+              scene.incrementRenderId?.();
               backgroundPng=captureFrame();
             }finally{
               root.setEnabled(actorWasEnabled);
-              // The next capture renders the restored subject and world. Avoid a
-              // third full SwiftShader frame just to restore visibility.
+              for(const state of subjectMeshVisibility){
+                state.mesh.isVisible=state.isVisible;
+                state.mesh.visibility=state.visibility;
+              }
+              // Do not yield browser frames: the next view capture renders the restored subject.
             }
             if(backgroundPng){
               const imageData=async dataUrl=>{
