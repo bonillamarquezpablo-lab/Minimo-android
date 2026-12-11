@@ -2247,12 +2247,14 @@ async function main() {
       page.setDefaultTimeout(60000);
       page.setDefaultNavigationTimeout(90000);
       attachPageDiagnostics(page);
-      const offlineNavigationResponse = await page.goto(BASE_URL + '?playertest=1&debug=1', {
+      const offlineNavigationResponse = await page.goto(BASE_URL + '?playertest=1&debug=1&profile=1&test=1', {
         waitUntil: 'commit',
         timeout: 60000
       });
       assert.ok(offlineNavigationResponse,
         'La navegación offline no devolvió una respuesta principal.');
+      assert.equal(new URL(offlineNavigationResponse.url()).searchParams.get('test'), '1',
+        'El reinicio offline debe conservar el modo test y no aplicar el control físico de 60 FPS a SwiftShader.');
       manifest.offlineReload.navigationResponse = {
         status: offlineNavigationResponse.status(),
         fromServiceWorker: offlineNavigationResponse.fromServiceWorker(),
