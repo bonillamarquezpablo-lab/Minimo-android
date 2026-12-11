@@ -11282,7 +11282,7 @@ function villageHostileDefenders(vl){
  function startGameplayEntryWarmup(){
   const state=window.__ELSN_GAMEPLAY_ENTRY_WARMUP__={
    active:true,state:'warming-gameplay-camera',startedAt:new Date().toISOString(),startedAtPerformance:performance.now(),
-   maxDurationMs:10000,stableFrames:0,renderedFrames:0,shaderReady:false,shaderCompileStatus:'pending',
+   maxDurationMs:12000,stableFrames:0,renderedFrames:0,shaderReady:false,shaderCompileStatus:'pending',
    shaderCompileError:null,waitingItems:null,lastFrameMs:null,lastRenderCpuMs:null
   };
   if(introOverlay){
@@ -13992,7 +13992,7 @@ function update(dt){
   if(firstFrameRendered&&(sinceFirstFrame<=20000||sinceGameStart<=20000)){startupTimeline.postFirstFrameSamples++;startupTimeline.maxFrameMs=Math.max(startupTimeline.maxFrameMs,rawFrameMs);if(rawFrameMs>24){startupTimeline.longFrames.push({elapsedMs:Number((sinceGameStart<=20000?sinceGameStart:sinceFirstFrame).toFixed(1)),anchor:sinceGameStart<=20000?'game-start':'first-frame',frameMs:Number(rawFrameMs.toFixed(2)),task:startupTaskCurrent,phase:worldUpdatePhase});if(startupTimeline.longFrames.length>60)startupTimeline.longFrames.shift();}}
   // Nunca dejamos que un error de actualización impida dibujar la escena completa.
   try{
-   if(gameStarted&&!window.__ELSN_GAMEPLAY_ENTRY_WARMUP__?.active){
+   if(gameStarted){
     if(combatFreeze>0){combatFreeze=Math.max(0,combatFreeze-dt);update(0);}else update(dt);
     if(gameStarted){
      mapClock+=dt;const mapRefreshInterval=document.body.classList.contains('map-open') ? .42 : (isTouchDevice ? .10 : .066);if(mapClock>=mapRefreshInterval){drawMap();mapClock=0;}
@@ -14029,10 +14029,10 @@ function update(dt){
      entryWarmup.lastFrameMs=Number(rawFrameMs.toFixed(2));
      entryWarmup.lastRenderCpuMs=Number(lastRenderCpuMs.toFixed(2));
      try{entryWarmup.waitingItems=typeof scene.getWaitingItemsCount==='function'?scene.getWaitingItemsCount():0;}catch(_){entryWarmup.waitingItems=null;}
-     const stableFrame=rawFrameMs<=85&&lastRenderCpuMs<=70&&(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0);
-     entryWarmup.stableFrames=stableFrame?entryWarmup.stableFrames+1:0;
+     const stableFrame=rawFrameMs<=33.4&&lastRenderCpuMs<=28&&(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0);
+     entryWarmup.stableFrames=stableFrame?entryWarmup.stableFrames+1:0;entryWarmup.requiredStableFrames=5;
      const timedOut=performance.now()-entryWarmup.startedAtPerformance>=entryWarmup.maxDurationMs;
-     if(entryWarmup.shaderReady&&entryWarmup.stableFrames>=3)finishGameplayEntryWarmup('stable');
+     if(entryWarmup.shaderReady&&entryWarmup.stableFrames>=entryWarmup.requiredStableFrames)finishGameplayEntryWarmup('stable');
      else if(timedOut)finishGameplayEntryWarmup('bounded-timeout');
     }
     if(startupWarmupRenderDue){
