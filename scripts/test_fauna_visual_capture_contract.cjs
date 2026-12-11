@@ -410,6 +410,10 @@ assert.ok(capture.includes('manifest.wildlifePivotAlignment') &&
   capture.includes('api.blocksPlayerAt(rig.position.x,rig.position.z,.75)') &&
   capture.includes("row.blocked"),
   'The visual acceptance must reject misaligned animal pivots and missing player-versus-animal collision.');
+assert.ok(builder.includes("setNormalWander:(actorId,enabled)=>") &&
+  builder.includes("if(!testModeEnabled)return {ok:false,reason:'test-mode-required'};") &&
+  builder.includes("animal._wildlifeNextDecisionAt=0;animal._wildlifeLastDecisionAt=elapsed;"),
+  'The movement test hook must activate the normal gameplay AI only in test mode and preserve the production controller path.');
 console.log('Fauna visual capture contract: PASS (live animal inventory, rig, texture and animation diagnostics, plus four camera-verified views per animal).');
 
 assert.ok(capture.includes('actorWorldMatrix') && capture.includes('actorPosition:diagnosticVector') &&
