@@ -5058,6 +5058,7 @@ void main(void){
  const WILDLIFE_ASSET_ROOT='https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/'+WILDLIFE_SOURCE_COMMIT+'/public/glb/animals_pack/';
  const WILDLIFE_MODEL_DEFS={deer:{file:'Deer.glb',height:1.42,walkSpeed:.68,runSpeed:3.25,collisionRadius:1.28},stag:{file:'Stag.glb',height:1.78,walkSpeed:.82,runSpeed:3.85,collisionRadius:1.58},wolf:{file:'Wolf.glb',height:.82,walkSpeed:1.05,runSpeed:4.05,collisionRadius:.92}};
  const ambientFauna=[],wildlifeSpawnSpecs=[],wildlifeBlobs=new Map();
+ let wildlifePlayerCollisionChecks=0,wildlifePlayerCollisionBlocks=0;
  function chooseWildlifeClips(groups){
   const playable=(groups||[]).filter(group=>group&&Array.isArray(group.targetedAnimations)&&group.targetedAnimations.length>0);
   const normalized=group=>String(group&&group.name||'').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -5125,6 +5126,13 @@ void main(void){
    scene.incrementRenderId();
    const sourceBounds=boundsForMeshes(meshes);
    if(!Number.isFinite(sourceBounds.height)||sourceBounds.height<.25)throw new Error('Altura de malla no válida.');
+   const sourceBodyCenterX=(sourceBounds.min.x+sourceBounds.max.x)*.5,sourceBodyCenterZ=(sourceBounds.min.z+sourceBounds.max.z)*.5;
+   if(!Number.isFinite(sourceBodyCenterX)||!Number.isFinite(sourceBodyCenterZ))throw new Error('Centro anatómico horizontal no válido.');
+   // El pivote de navegación queda bajo el centro real del cuerpo, no en el origen arbitrario del GLB.
+   roots.forEach(root=>{root.position.x-=sourceBodyCenterX;root.position.z-=sourceBodyCenterZ;root.computeWorldMatrix?.(true);});
+   sourceBounds.min.x-=sourceBodyCenterX;sourceBounds.max.x-=sourceBodyCenterX;
+   sourceBounds.min.z-=sourceBodyCenterZ;sourceBounds.max.z-=sourceBodyCenterZ;
+   scene.incrementRenderId();
    const width=sourceBounds.max.x-sourceBounds.min.x,depth=sourceBounds.max.z-sourceBounds.min.z;
    if(width<Math.max(.16,sourceBounds.height*.16)||depth<Math.max(.16,sourceBounds.height*.16))throw new Error('Silueta animal anormalmente estrecha; se descarta para no mostrar extremidades sueltas.');
    const definition=WILDLIFE_MODEL_DEFS[kind],expectedHeight=definition.height*size;
@@ -5148,7 +5156,7 @@ void main(void){
    const finalBounds={width:sourceBounds.width*scale,height:sourceBounds.height*scale,depth:sourceBounds.depth*scale,min:{y:groundY+.015}};
    const groups=imported.animationGroups||[],clips=chooseWildlifeClips(groups);
    groups.forEach(group=>{try{group.stop();}catch(_){}});
-   const animal={kind,root:actor,x,z,size,homeIslandIndex,groundOffset,collisionRadius:definition.collisionRadius*size,normalizationScale:Number(scale.toFixed(5)),expectedHeightMeters:Number(expectedHeight.toFixed(3)),renderedDimensions:{width:Number(finalBounds.width.toFixed(3)),height:Number(finalBounds.height.toFixed(3)),depth:Number(finalBounds.depth.toFixed(3))},heading:actor.rotation.y,turnTimer:rand(2.5,6),wanderTimer:rand(2,5),wandering:Math.random()<.45,flee:0,clips,groups,activeAnimation:null,activeMode:'',meshCount:meshes.length,skeletonBoneCount:boneCount,skinnedVertexCount,dimensions:{width:Number(width.toFixed(3)),height:Number(sourceBounds.height.toFixed(3)),depth:Number(depth.toFixed(3))},meshNames:meshes.map(mesh=>String(mesh.name||mesh.id||'')).slice(0,16)};
+   const animal={kind,root:actor,x,z,size,homeIslandIndex,groundOffset,collisionRadius:definition.collisionRadius*size,bodyCenterOffset:{x:Number((sourceBodyCenterX*scale).toFixed(3)),z:Number((sourceBodyCenterZ*scale).toFixed(3))},normalizationScale:Number(scale.toFixed(5)),expectedHeightMeters:Number(expectedHeight.toFixed(3)),renderedDimensions:{width:Number(finalBounds.width.toFixed(3)),height:Number(finalBounds.height.toFixed(3)),depth:Number(finalBounds.depth.toFixed(3))},heading:actor.rotation.y,turnTimer:rand(2.5,6),wanderTimer:rand(2,5),wandering:Math.random()<.45,flee:0,clips,groups,activeAnimation:null,activeMode:'',meshCount:meshes.length,skeletonBoneCount:boneCount,skinnedVertexCount,dimensions:{width:Number(width.toFixed(3)),height:Number(sourceBounds.height.toFixed(3)),depth:Number(depth.toFixed(3))},meshNames:meshes.map(mesh=>String(mesh.name||mesh.id||'')).slice(0,16)};
    playWildlifeAnimation(animal,'idle');addModelShadow(actor,isPerformanceMode?1:2);
    console.info('Animal GLB validado',{kind,meshes:animal.meshCount,skinned:skinned.length,skinnedVertices:skinnedVertexCount,skeletons:skeletons.length,bones:boneCount,animations:groups.map(group=>group.name),sourceDimensions:animal.dimensions,renderedDimensions:animal.renderedDimensions,expectedHeightMeters:animal.expectedHeightMeters,normalizationScale:animal.normalizationScale,groundOffset:Number(groundOffset.toFixed(4)),collisionRadius:animal.collisionRadius,rootNodes:roots.map(root=>String(root.name||root.id||''))});
    recordStartupTask('Preparación del rig animal '+String(kind).toUpperCase(),animalStageStartedAt,performance.now(),'ready',{meshes:animal.meshCount,bones:boneCount,skinnedVertices:skinnedVertexCount});
@@ -5243,8 +5251,14 @@ void main(void){
   setLoadingProgress(96,loaded?'Fauna nórdica preparada.':'Se conserva la reserva de fauna; no se importó ningún cuerpo animal completo.');
   return loaded;
  }
- function canWildlifeMove(x,z,clearance=.65){
+ function canWildlifeMove(x,z,clearance=.65,ignoreAnimal=null){
   if(!isLand(x,z)||isVegetationTrailClearance(x,z,Math.max(.65,clearance*.8)))return false;
+  for(const other of ambientFauna){
+   if(other===ignoreAnimal)continue;
+   const otherRoot=other&&other.root;if(!otherRoot||otherRoot.isDisposed?.())continue;
+   const otherRadius=Math.max(.35,Number(other.collisionRadius)||.65),dx=x-otherRoot.position.x,dz=z-otherRoot.position.z;
+   if(dx*dx+dz*dz<(clearance+otherRadius*.78)**2)return false;
+  }
   if(settlements.some(point=>Math.hypot(x-point[0],z-point[1])<13.8+clearance*.55))return false;
   // Collision margins use the animal body radius, not just its root pivot. This
   // prevents a deer/wolf body from crossing a trunk while its root is still outside it.
@@ -11233,7 +11247,55 @@ function villageHostileDefenders(vl){
    throw new Error('El estado inicial de la nueva saga no está limpio.');
   }
   updateHUD();updateWeaponPanel();updateProgressPanel();updateChapterTracker();drawMap();
- } function beginSaga(){MenuMusic.stop();if(!gameStarted){startupTimeline.gameStartedAt=performance.now();startupTimeline.gameStartElapsedMs=Number((startupTimeline.gameStartedAt-startupTimelineBootAt).toFixed(1));}gameStarted=true;startupTaskCurrent='inicio de la partida';document.body.classList.remove('booting','boot-failed','intro-open');document.body.classList.add('game-running');NorseAudio.unlock();if(introOverlay){introOverlay.classList.remove('open');introOverlay.setAttribute('aria-hidden','true');}try{engine.resize();scene.activeCamera=camera;updateCamera(1/60);updateHUD();}catch(startViewError){console.warn('La vista se ajustará en el siguiente fotograma:',startViewError);}msg('La costa te espera.');GameplayMusic.start();}
+ function finishGameplayEntryWarmup(reason){
+  const state=window.__ELSN_GAMEPLAY_ENTRY_WARMUP__;
+  if(!state||!state.active)return;
+  state.active=false;state.state=reason;state.finishedAt=new Date().toISOString();
+  state.durationMs=Number((performance.now()-state.startedAtPerformance).toFixed(1));
+  state.finalStableFrames=state.stableFrames;
+  document.body.classList.remove('game-entry-stabilizing');
+  if(introOverlay){
+   introOverlay.classList.remove('open');
+   introOverlay.setAttribute('aria-hidden','true');
+   const story=introOverlay.querySelector('.introStory');if(story&&state.originalStory!==null)story.textContent=state.originalStory;
+   for(const [selector,display] of Object.entries(state.originalDisplay||{})){const node=introOverlay.querySelector(selector);if(node)node.style.display=display;}
+   introOverlay.style.background='';introOverlay.style.backdropFilter='';
+  }
+  if(typeof recordStartupTask==='function')recordStartupTask('Estabilización de la primera vista',state.startedAtPerformance,performance.now(),reason==='stable'?'ready':'bounded-timeout',{stableFrames:state.stableFrames,compileStatus:state.shaderCompileStatus,compileError:state.shaderCompileError||null});
+  console.info('EL SIN NOMBRE: estabilización de entrada terminada.',window.__ELSN_GAMEPLAY_ENTRY_WARMUP__);
+ }
+ function startGameplayEntryWarmup(){
+  const state=window.__ELSN_GAMEPLAY_ENTRY_WARMUP__={
+   active:true,state:'warming-gameplay-camera',startedAt:new Date().toISOString(),startedAtPerformance:performance.now(),
+   maxDurationMs:10000,stableFrames:0,renderedFrames:0,shaderReady:false,shaderCompileStatus:'pending',
+   shaderCompileError:null,waitingItems:null,lastFrameMs:null,lastRenderCpuMs:null
+  };
+  if(introOverlay){
+   state.originalStory=introOverlay.querySelector('.introStory')?.textContent??null;
+   state.originalDisplay={};
+   for(const selector of ['.campaignPrompt','#campaignOptions','.campaignFooter']){const node=introOverlay.querySelector(selector);if(node){state.originalDisplay[selector]=node.style.display;node.style.display='none';}}
+   const story=introOverlay.querySelector('.introStory');if(story)story.textContent='Preparando y estabilizando la primera vista de la isla…';
+   introOverlay.style.background='rgba(2,8,10,.97)';
+   introOverlay.style.backdropFilter='none';
+   introOverlay.setAttribute('aria-hidden','false');
+   introOverlay.classList.add('open');
+  }
+  document.body.classList.add('game-entry-stabilizing');
+  try{
+   if(scene&&typeof scene.compileMaterialsAsync==='function'){
+    Promise.resolve(scene.compileMaterialsAsync()).then(()=>{
+     state.shaderReady=true;state.shaderCompileStatus='ready';state.shaderReadyAt=Number(performance.now().toFixed(1));
+    }).catch(error=>{
+     state.shaderReady=true;state.shaderCompileStatus='completed-with-errors';
+     state.shaderCompileError=String(error&&error.message||error).slice(0,320);
+    });
+   }else{state.shaderReady=true;state.shaderCompileStatus='not-supported';}
+  }catch(error){
+   state.shaderReady=true;state.shaderCompileStatus='completed-with-errors';
+   state.shaderCompileError=String(error&&error.message||error).slice(0,320);
+  }
+ }
+ } function beginSaga(){MenuMusic.stop();if(!gameStarted){startupTimeline.gameStartedAt=performance.now();startupTimeline.gameStartElapsedMs=Number((startupTimeline.gameStartedAt-startupTimelineBootAt).toFixed(1));}gameStarted=true;startupTaskCurrent='inicio de la partida';document.body.classList.remove('booting','boot-failed','intro-open');document.body.classList.add('game-running');NorseAudio.unlock();if(introOverlay){introOverlay.classList.remove('open');introOverlay.setAttribute('aria-hidden','true');}try{engine.resize();scene.activeCamera=camera;updateCamera(1/60);updateHUD();}catch(startViewError){console.warn('La vista se ajustará en el siguiente fotograma:',startViewError);}msg('La costa te espera.');GameplayMusic.start();startGameplayEntryWarmup();}
  let newSagaStarting=false;
  function beginNewSaga(){
   if(newSagaStarting||gameStarted)return;
@@ -12563,8 +12625,18 @@ function updateHUD(){
   const collider=registerWorldCollider({type:'circle',x:p.x,z:p.z,r:Math.max(1,Math.min(6,Number(entry.footprintRadius)||1.25)),cameraBlocker:true,active:enabled,habitableRoot:root});
   entry.collider=collider;root.__norseWorldCollider=collider;habitableColliderBackfillCount++;
  }
+ function wildlifeBlocksPlayerAt(x,z,playerRadius=.75,ignoreAnimal=null){
+  for(const animal of ambientFauna){
+   if(animal===ignoreAnimal)continue;
+   const root=animal&&animal.root;if(!root||root.isDisposed?.()||(typeof root.isEnabled==='function'&&!root.isEnabled()))continue;
+   wildlifePlayerCollisionChecks++;
+   const bodyRadius=Math.max(.35,Number(animal.collisionRadius)||.65),dx=x-root.position.x,dz=z-root.position.z,combined=playerRadius+bodyRadius;
+   if(dx*dx+dz*dz<combined*combined){wildlifePlayerCollisionBlocks++;return true;}
+  }
+  return false;
+ }
  function tryLandMove(x,z,radius=.75,fromX=null,fromZ=null){
-  if(!isLand(x,z))return false;
+  if(!isLand(x,z)||wildlifeBlocksPlayerAt(x,z,radius))return false;
   const here=terrainSurfaceAt(x,z),normal=terrainNormalAt(x,z,.34);
   if(normal.y<.70)return false;
   if(fromX!==null&&fromZ!==null){
@@ -13905,7 +13977,7 @@ function update(dt){
   if(firstFrameRendered&&(sinceFirstFrame<=20000||sinceGameStart<=20000)){startupTimeline.postFirstFrameSamples++;startupTimeline.maxFrameMs=Math.max(startupTimeline.maxFrameMs,rawFrameMs);if(rawFrameMs>24){startupTimeline.longFrames.push({elapsedMs:Number((sinceGameStart<=20000?sinceGameStart:sinceFirstFrame).toFixed(1)),anchor:sinceGameStart<=20000?'game-start':'first-frame',frameMs:Number(rawFrameMs.toFixed(2)),task:startupTaskCurrent,phase:worldUpdatePhase});if(startupTimeline.longFrames.length>60)startupTimeline.longFrames.shift();}}
   // Nunca dejamos que un error de actualización impida dibujar la escena completa.
   try{
-   if(gameStarted){
+   if(gameStarted&&!window.__ELSN_GAMEPLAY_ENTRY_WARMUP__?.active){
     if(combatFreeze>0){combatFreeze=Math.max(0,combatFreeze-dt);update(0);}else update(dt);
     if(gameStarted){
      mapClock+=dt;const mapRefreshInterval=document.body.classList.contains('map-open') ? .42 : (isTouchDevice ? .10 : .066);if(mapClock>=mapRefreshInterval){drawMap();mapClock=0;}
@@ -13936,6 +14008,18 @@ function update(dt){
      if(!skyTexture.getInternalTexture?.())console.warn('NordicCloudSky has no internal GPU texture after its first render-loop upload retry.');
     }
     renderedFrames++;
+    const entryWarmup=window.__ELSN_GAMEPLAY_ENTRY_WARMUP__;
+    if(entryWarmup&&entryWarmup.active){
+     entryWarmup.renderedFrames++;
+     entryWarmup.lastFrameMs=Number(rawFrameMs.toFixed(2));
+     entryWarmup.lastRenderCpuMs=Number(lastRenderCpuMs.toFixed(2));
+     try{entryWarmup.waitingItems=typeof scene.getWaitingItemsCount==='function'?scene.getWaitingItemsCount():0;}catch(_){entryWarmup.waitingItems=null;}
+     const stableFrame=rawFrameMs<=85&&lastRenderCpuMs<=70&&(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0);
+     entryWarmup.stableFrames=stableFrame?entryWarmup.stableFrames+1:0;
+     const timedOut=performance.now()-entryWarmup.startedAtPerformance>=entryWarmup.maxDurationMs;
+     if(entryWarmup.shaderReady&&entryWarmup.stableFrames>=3)finishGameplayEntryWarmup('stable');
+     else if(timedOut)finishGameplayEntryWarmup('bounded-timeout');
+    }
     if(startupWarmupRenderDue){
      startupWarmupRenderCount++;
      window.__ELSN_PREENTRY_RENDER_WARMUP__={state:'rendering-assets-before-entry',intervalMs:startupWarmupIntervalMs,completedFrames:startupWarmupRenderCount,lastFrameAt:new Date().toISOString()};
@@ -15137,6 +15221,13 @@ body.map-open #mapCoords{display:none!important}
 }
 
 
+
+/* Hide initial gameplay-camera shader compilation and settle behind the existing saga cover. */
+body.game-entry-stabilizing #hud{visibility:hidden!important;opacity:0!important;pointer-events:none!important;}
+body.game-entry-stabilizing #intro{display:flex!important;z-index:60!important;align-items:center!important;justify-content:center!important;background:rgba(2,8,10,.97)!important;backdrop-filter:none!important;}
+body.game-entry-stabilizing #intro .introCard{width:min(720px,100%)!important;height:auto!important;min-height:0!important;max-height:90dvh!important;overflow:hidden!important;padding:clamp(28px,7vw,72px)!important;background:linear-gradient(145deg,rgba(17,29,30,.99),rgba(4,12,15,.99))!important;box-shadow:0 24px 80px #000d!important;}
+body.game-entry-stabilizing #intro .campaignPrompt,body.game-entry-stabilizing #intro #campaignOptions,body.game-entry-stabilizing #intro .campaignFooter{display:none!important;}
+body.game-entry-stabilizing #intro .introStory{display:block!important;max-width:620px!important;margin:18px 0 0!important;text-align:left!important;font:700 clamp(16px,3vw,22px)/1.5 system-ui,sans-serif!important;color:#e8dfce!important;}
 </style>
 
 </body>
