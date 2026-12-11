@@ -46,7 +46,7 @@ assert.ok(builder.includes('const isStartupCriticalMesh=mesh=>{') && builder.inc
 const probeStart = gate.indexOf('const verifyStartupFramePacing=async()=>{');
 const probeEnd = gate.indexOf("setLoadingProgress(97,", probeStart);
 const probe = probeStart >= 0 && probeEnd > probeStart ? gate.slice(probeStart, probeEnd) : '';
-const renderLoopMarker = 'const perf_render_loop_replacement = "';
+const renderLoopMarker = 'perf_render_loop_replacement = "';
 const renderLoopStart = builder.indexOf(renderLoopMarker);
 const renderLoopEnd = builder.indexOf('\n', renderLoopStart);
 const renderLoopReplacement = renderLoopStart >= 0 && renderLoopEnd > renderLoopStart ? builder.slice(renderLoopStart, renderLoopEnd) : '';
