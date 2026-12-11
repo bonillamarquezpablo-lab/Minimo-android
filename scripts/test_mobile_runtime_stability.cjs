@@ -314,6 +314,19 @@ assert.ok(builder.includes('npcBrainDiagnostics.lastProblemKey'),
 assert.ok(builder.includes('const match=/^Villager_') && dialogueRuntime.includes('function dialogueEligibleNpc(npc)') && dialogueRuntime.includes('parts.faction==="enemy"') && dialogueRuntime.includes('role==="warrior"'), 'Ambient villager cards must never attach to VillageGuard combatants or hostile entities.');
 assert.ok(builder.includes('visualBodyLocalPosition:visualBody.position.clone()') && builder.includes('modelRootLocalPosition:modelRoot.position.clone()') && builder.includes('visualBody.parent!==root') && builder.includes('modelRoot.parent!==visualBody') && builder.includes('importedRoot.parent!==modelRoot') && builder.includes('worldMatrix.decompose(worldScale,worldRotation,worldPosition)'), 'Enemy GLB bodies must reattach to the exact combat root using calibrated local transforms.');
 assert.ok(builder.includes('rootDetachRepairs') && builder.includes('visualParentRepairs') && builder.includes('importedRootRepairs') && builder.includes('combat_damage_replacement') && builder.includes('enemy_ai_alive_replacement'), 'Enemy diagnostics count broken hierarchy repairs and dead logical entities lose damage authority.');
+assert.ok(html.includes('function startGameplayEntryWarmup()') &&
+  html.includes("state:'warming-gameplay-camera'") &&
+  html.includes('maxDurationMs:10000') &&
+  html.includes('scene.compileMaterialsAsync()') &&
+  html.includes("finishGameplayEntryWarmup('stable')") &&
+  html.includes("finishGameplayEntryWarmup('bounded-timeout')") &&
+  html.includes('startGameplayEntryWarmup();'),
+  'The first gameplay camera must warm its visible materials behind a cover, then reveal only after stable frames or a bounded timeout.');
+assert.ok(html.includes('body.game-entry-stabilizing #intro') &&
+  html.includes('body.game-entry-stabilizing #hud') &&
+  html.includes("if(gameStarted&&!window.__ELSN_GAMEPLAY_ENTRY_WARMUP__?.active){") &&
+  html.includes('entryWarmup.stableFrames=stableFrame?entryWarmup.stableFrames+1:0;'),
+  'The player must not see the first shader/texture flashes and world simulation must remain paused until the entry camera settles.');
 console.log('OK mobile runtime stability: stale texture protection, incremental structure discovery, mobile AI cadence, per-frame draw-call telemetry, all visual systems and Quality profile retained.');
 assert.ok(builder.includes('gull_scale_marker =') && builder.includes('targetGullMaxExtentMeters=.55') &&
   builder.includes('const sampleCount=9') &&
