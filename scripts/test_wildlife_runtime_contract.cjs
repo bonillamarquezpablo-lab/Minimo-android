@@ -33,7 +33,7 @@ for(const marker of [
   "if(animal.captureWalkTest===true){",
   "const step=Math.max(.0005,speed*frameDt);",
   "for(const offset of wildlifeSteeringOffsets){",
-  "if(!canWildlifeMove(nx,nz,animal.collisionRadius,animal))continue;",
+  "if(!canWildlifeMoveForAnimal(animal,nx,nz))continue;",
   "animal._wildlifeLastMoveAccepted=true;",
   "selectedHeading=candidateHeading;break;",
   "animal._wildlifeVelocityX=Math.sin(heading)*speed;animal._wildlifeVelocityZ=Math.cos(heading)*speed;",
