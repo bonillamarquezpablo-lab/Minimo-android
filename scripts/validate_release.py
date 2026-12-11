@@ -1111,25 +1111,23 @@ def main() -> None:
         fail("La estimación completa de memoria debe ejecutarse en fragmentos idle después de las tareas pesadas, no antes de entrar.")
     if "sceneReadyTasks=[scene.whenReadyAsync(true)" in runtime_source:
         fail("El runtime no debe esperar a que todas las mallas del mundo estén listas antes del selector; solo debe bloquear por la vista inicial.")
-    # Compile the visible camera view and the local 160 m playable radius before the selector.
-    # Variants for distant islands are queued and compiled one at a time during stable idle frames.
+    # All currently registered world material/vertex-feature variants must compile
+    # beneath the loading screen; CI must reject any post-entry shader queue.
     shader_warmup_markers = (
         "const sceneReadyTasks=[waitForInitialViewReadiness()];",
         "const compileStartupViewMaterialVariants=async()=>{",
-        "const isStartupCriticalMesh=mesh=>{",
-        "reach=160+radius",
+        "const variants=[],seen=new Map();",
         "forceCompilationAsync(item.mesh,{useInstances:item.useInstances})",
-        "const queue=deferredVariants.slice();",
-        "deferredMaterialVariants:queue.length",
-        "queuedForIdle:queue.length",
-        "scope:'active camera and 160 m playable radius'",
-        "__ELSN_DEFERRED_WORLD_SHADER_WARMUP__",
-        "requestIdleCallback(()=>resolve(),{timeout:1200})",
+        "completeBeforeMenu:true",
+        "deferredMaterialVariants:0",
+        "pendingMaterialVariants:0",
+        "scope:'all registered world meshes and material vertex-feature variants'",
+        "for(let index=0;index<startupCriticalMeshes.length;index++)",
     )
     if any(marker not in runtime_source for marker in shader_warmup_markers) or "scene.compileMaterialsAsync()" in runtime_source:
-        fail("El runtime debe preparar los shaders de la vista inicial y radio jugable; las variantes de islas lejanas deben esperar a fotogramas idle.")
-    if "window.__ELSN_DEFERRED_WORLD_SHADER_WARMUP__?.start?.();" not in index_html:
-        fail("La cola de shaders lejanos debe activarse al entrar en partida y ejecutarse progresivamente durante fotogramas estables.")
+        fail("El runtime debe compilar y verificar todas las variantes de shaders registradas antes de mostrar el selector.")
+    if "__ELSN_DEFERRED_WORLD_SHADER_WARMUP__" in runtime_source or "__ELSN_DEFERRED_WORLD_SHADER_WARMUP__" in index_html or "startDeferredShaderWarmup" in runtime_source:
+        fail("No se permite ninguna cola de compilación de shaders después de entrar en la partida.")
 
     if ("window.__ELSN_SPATIAL_INDEX_BACKGROUND__" not in gate_body or
         "state:'building-before-entry'" not in gate_body or
@@ -1631,7 +1629,7 @@ def main() -> None:
         "startupCriticalMeshes.length" not in scene_readiness_body or
         "for(let index=0;index<startupCriticalMeshes.length;index++)" not in scene_readiness_body or
         "checkedStartupMeshes:checkedMeshes" not in scene_readiness_body or
-        "scope:'active camera plus 160 m playable radius'" not in scene_readiness_body or
+        "scope:'all registered world meshes'" not in scene_readiness_body or
         "activeData[index]" in scene_readiness_body or
         "sceneReadyTimeout" in scene_readiness_body or
         "requestAnimationFrame(()=>requestAnimationFrame(resolve))" in scene_readiness_body):
