@@ -394,21 +394,21 @@ assert.ok(capture.includes("timeout:15000,polling:100") &&
   capture.includes("minimumFlightFrameTicks:4") &&
   capture.includes("requiredDisplacementMeters:.35"),
   'The flight gate must distinguish delayed first frame from a later stall, preserve evidence for each and still require real displacement.');
-assert.ok(source.includes("window.__ELSN_GAMEPLAY_ENTRY_WARMUP__") &&
-  source.includes("await page.waitForFunction(()=>window.__ELSN_GAMEPLAY_ENTRY_WARMUP__&&window.__ELSN_GAMEPLAY_ENTRY_WARMUP__.active!==true") &&
-  source.includes("manifest.startup.gameplayEntryWarmup"),
+assert.ok(capture.includes("window.__ELSN_GAMEPLAY_ENTRY_WARMUP__") &&
+  capture.includes("await page.waitForFunction(()=>window.__ELSN_GAMEPLAY_ENTRY_WARMUP__&&window.__ELSN_GAMEPLAY_ENTRY_WARMUP__.active!==true") &&
+  capture.includes("manifest.startup.gameplayEntryWarmup"),
   'Fauna motion/camera capture must wait until the first gameplay-camera warm-up has released its cover.');
-assert.ok(source.includes("api.setNormalWander(String(root.name),true)") &&
-  source.includes('WILDLIFE_NORMAL_AI_OBSERVATION_MS') &&
-  source.includes("normalAiMotion") &&
-  source.includes("row.movementAccepted") &&
-  source.includes("row.displacementMeters<.10"),
+assert.ok(capture.includes("api.setNormalWander(String(root.name),true)") &&
+  capture.includes('WILDLIFE_NORMAL_AI_OBSERVATION_MS') &&
+  capture.includes("normalAiMotion") &&
+  capture.includes("row.movementAccepted") &&
+  capture.includes("row.displacementMeters<.10"),
   'The acceptance must measure displacement from the normal gameplay wildlife AI, not only a forced capture corridor.');
-assert.ok(source.includes('manifest.wildlifePivotAlignment') &&
-  source.includes('horizontalOffsetMeters>1.0') &&
-  source.includes('manifest.wildlifePlayerCollision') &&
-  source.includes('api.blocksPlayerAt(rig.position.x,rig.position.z,.75)') &&
-  source.includes("row.blocked"),
+assert.ok(capture.includes('manifest.wildlifePivotAlignment') &&
+  capture.includes('horizontalOffsetMeters>1.0') &&
+  capture.includes('manifest.wildlifePlayerCollision') &&
+  capture.includes('api.blocksPlayerAt(rig.position.x,rig.position.z,.75)') &&
+  capture.includes("row.blocked"),
   'The visual acceptance must reject misaligned animal pivots and missing player-versus-animal collision.');
 console.log('Fauna visual capture contract: PASS (live animal inventory, rig, texture and animation diagnostics, plus four camera-verified views per animal).');
 
