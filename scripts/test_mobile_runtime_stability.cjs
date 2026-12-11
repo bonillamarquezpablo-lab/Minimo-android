@@ -183,6 +183,7 @@ assert.ok(builder.includes("state:'building-before-entry'") &&
   builder.includes("framesWithinTargetBudgetPct:withinBudgetPct") &&
   builder.includes("startupResourceSnapshot.shaderWarmup.startupViewComplete!==true") &&
   builder.includes("scope:'active camera and 160 m playable radius'") &&
+  builder.includes("window.__ELSN_STARTUP_SHADER_READINESS__={startupViewComplete:true,scope:'active camera and 160 m playable radius',startupMeshes:startupCriticalMeshes.length,enabledMeshes,variants:variants.length,compiled,deferredMaterialVariants:queue.length,queuedForIdle:queue.length") &&
   builder.includes("deferredMaterialVariants:queue.length") &&
   builder.includes("const startDeferredShaderWarmup=()=>") &&
   builder.includes("deferredState.start=startDeferredShaderWarmup") &&

@@ -3546,7 +3546,7 @@ function updateWildlife(dt){
     };
     deferredState.start=startDeferredShaderWarmup;
     window.__ELSN_DEFERRED_WORLD_SHADER_WARMUP__=deferredState;
-    window.__ELSN_STARTUP_SHADER_READINESS__={startupViewComplete:true,scope:'active camera and 160 m playable radius',startupMeshes:startupCriticalMeshes.length,enabledMeshes,variants:variants.length,compiled,queuedForIdle:queue.length,batchSize:1,elapsedMs:Number((performance.now()-started).toFixed(1))};
+    window.__ELSN_STARTUP_SHADER_READINESS__={startupViewComplete:true,scope:'active camera and 160 m playable radius',startupMeshes:startupCriticalMeshes.length,enabledMeshes,variants:variants.length,compiled,deferredMaterialVariants:queue.length,queuedForIdle:queue.length,batchSize:1,elapsedMs:Number((performance.now()-started).toFixed(1))};
     return {startupViewComplete:true,sceneMeshes:meshes.length,enabledMeshes,startupEnabledMeshes:startupCriticalMeshes.length,uniqueMaterials:seen.size,materialVariants:variants.length,compiledMaterialVariants:compiled,deferredMaterialVariants:queue.length,unmaterialedMeshes,batchSize,elapsedMs:Number((performance.now()-started).toFixed(1)),scope:'active camera plus 160 m playable radius; remaining variants compile incrementally during stable idle frames'};
    };
    const startupShaderWarmupStartedAt=performance.now();
