@@ -305,7 +305,7 @@ assert.ok(html.includes('const sourceBodyCenterX=(sourceBounds.min.x+sourceBound
   'Terrestrial GLB bodies must be centred over the actor pivot used by navigation and collision.');
 // Regression: walking/running clips are only enabled after a collision-free step has been found.
 assert.ok(builder.includes('const wildlifeSteeringOffsets=[0,.22,-.22,.44,-.44,.70,-.70,1.0,-1.0,1.42,-1.42,Math.PI];') &&
-  builder.includes('canWildlifeMove(nx,nz,animal.collisionRadius,animal)') &&
+  builder.includes('canWildlifeMoveForAnimal(animal,nx,nz)') &&
   builder.includes('animal._wildlifeLastMoveAccepted=true;') &&
   builder.includes("playWildlifeAnimation(animal,'idle');") &&
   builder.includes("playWildlifeAnimation(animal,animal.flee>0?'run':'walk');") &&
