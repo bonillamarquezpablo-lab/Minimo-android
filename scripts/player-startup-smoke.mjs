@@ -1028,7 +1028,7 @@ async function main() {
         faunaState: window.__elSinNombreBackgroundModelTasks?.fauna || null,
         npcState: window.__elSinNombreBackgroundModelTasks?.npc || null
       };
-    }));
+    });
     assert.equal(manifest.campaignStartAcknowledgement.gameRunning, true, 'El clic debe entrar en el mundo sin una segunda pantalla de carga.');
     assert.equal(manifest.campaignStartAcknowledgement.campaignMenuHidden, true, 'Las acciones del menú deben ocultarse al entrar, aunque se mantenga una portada mientras se estabiliza la cámara.');
     assert.equal(manifest.campaignStartAcknowledgement.campaignLoadingOverlayPresent, false, 'No debe existir una pantalla de carga posterior distinta al selector/portada de estabilización.');
