@@ -259,7 +259,14 @@ assert.ok(indexHtml.includes("audioPreloadResult=await NorseAudio.preloadAll(300
 assert.match(validator,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromise\]\)/);
 assert.match(validator,/sceneReadyTasks=\[waitForInitialViewReadiness\(\)\]/);
 assert.ok(validator.includes('"sceneReadyTasks=[scene.whenReadyAsync(true)" in runtime_source'),'The release validator must reject a whole-scene readiness wait in the generated runtime.');
-assert.ok(buildSite.includes("initial_view_marker") && buildSite.includes("stableReadySamples") && buildSite.includes("readinessSampleIntervalMs:500") && buildSite.includes("startupCriticalMeshes") && buildSite.includes("checkedStartupMeshes:checkedMeshes") && buildSite.includes("mesh.isReady(true)") && buildSite.includes("const isStartupCriticalMesh=mesh=>{") && buildSite.includes("reach=160+radius") && buildSite.includes("const queue=deferredVariants.slice();") && buildSite.includes("deferredMaterialVariants:queue.length") && buildSite.includes("scope:'active camera and 160 m playable radius'") && buildSite.includes("requestIdleCallback"),"The startup barrier must compile the visible camera and local 160 m playable radius, then defer off-screen variants to stable idle frames.");
+assert.ok(buildSite.includes("initial_view_marker") &&
+  buildSite.includes("stableReadySamples") &&
+  buildSite.includes("readinessSampleIntervalMs:500") &&
+  buildSite.includes("startupCriticalMeshes") &&
+  buildSite.includes("checkedStartupMeshes:checkedMeshes") &&
+  buildSite.includes("mesh.isReady(true)") &&
+  buildSite.includes("scope:'all registered world meshes'"),
+  "The startup barrier must sample readiness for every enabled world mesh before exposing the campaign selector.");
 assert.ok(buildSite.includes("window.__ELSN_STARTUP_SCENE_READINESS__={...lastDiagnostic,status:'ready'") &&
   buildSite.includes("criticalReadiness.checkedStartupMeshes") &&
   buildSite.includes("criticalReadiness.notReadyMeshCount") &&
@@ -274,7 +281,17 @@ assert.ok(buildSite.includes("screen_flow_style") &&
   buildSite.includes("aria-busy','true'") &&
   buildSite.includes("aria-busy','false'"),
   "The loading and menu handoffs must have short reduced-motion-aware transitions, accessible focus and truthful busy state.");
-assert.ok(buildSite.includes("full_scene_compile_marker") && buildSite.includes("compileStartupViewMaterialVariants") && buildSite.includes("forceCompilationAsync(item.mesh,{useInstances:item.useInstances})") && buildSite.includes("batchSize=1") && buildSite.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__") && buildSite.includes("const queue=deferredVariants.slice();") && buildSite.includes("deferredMaterialVariants:queue.length") && buildSite.includes("requestIdleCallback"),"The release builder compiles the startup view and defers off-screen shader variants to stable idle frames.");
+assert.ok(buildSite.includes("full_scene_compile_marker") &&
+  buildSite.includes("compileStartupViewMaterialVariants") &&
+  buildSite.includes("forceCompilationAsync(item.mesh,{useInstances:item.useInstances})") &&
+  buildSite.includes("batchSize=1") &&
+  buildSite.includes("completeBeforeMenu:true") &&
+  buildSite.includes("deferredMaterialVariants:0") &&
+  buildSite.includes("pendingMaterialVariants:0") &&
+  buildSite.includes("scope:'all registered world meshes and material vertex-feature variants'") &&
+  !buildSite.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__") &&
+  !indexHtml.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__"),
+  "Every registered shader variant must be completed before the selector; the campaign handoff must not launch a deferred shader queue.");
 assert.ok(indexHtml.includes("gameStarted=true;try{window.__ELSN_DEFERRED_WORLD_SHADER_WARMUP__?.start?.();}"),
   "The distant shader queue must start only after the player enters gameplay.");
 assert.ok(buildSite.includes("const mineableGraniteMaterial=M.stone;") && buildSite.includes("mineableRockGeometryTemplate.material=mineableGraniteMaterial;mineableRockCapGeometryTemplate.material=M.stoneLight;") && !buildSite.includes("M.stone.clone('MineableGraniteMaterial')"),"Mineable granite instances must reuse the preloaded scene materials from their shared source geometries.");
