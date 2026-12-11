@@ -2135,6 +2135,7 @@ async function removeStrayDebugGeometry(targetScene){
  let grassDebugClumpCount=0,grassDebugBatchCount=0,grassDebugLeavesPerClump=7,grassDebugIslandStats=[],grassDebugPanel=null;
  const grassDebugEnabled=groundDebugEnabled||new URLSearchParams(window.location.search).get('grassdebug')==='1';
  const fpsFrameSamples=new Float32Array(120);let fpsFrameSampleCount=0,fpsFrameSampleCursor=0;
+ const startupWarmupIntervalMs=400;let startupWarmupRenderNextAt=0,startupWarmupRenderCount=0;
  const PERF_AUDIT_CAPACITY=120;
  const perfAuditSamples={frame:new Float32Array(PERF_AUDIT_CAPACITY),world:new Float32Array(PERF_AUDIT_CAPACITY),render:new Float32Array(PERF_AUDIT_CAPACITY),drawCalls:new Float32Array(PERF_AUDIT_CAPACITY),gpu:new Float32Array(PERF_AUDIT_CAPACITY)};
  let perfAuditCount=0,perfAuditCursor=0,perfAuditScenario='sin seleccionar',perfAuditScenarioStartedAt=performance.now(),perfAuditFrameCounter=0;
@@ -13897,12 +13898,14 @@ function update(dt){
   const now=performance.now(),rawFrameMs=Math.max(0,now-last),dt=Math.max(0,Math.min(.10,rawFrameMs/1000));last=now;
   const worldUpdateStarted=performance.now();
   const startupProbeActive=window.__ELSN_STARTUP_PERFORMANCE_PROBE_ACTIVE__===true;
+  const startupWarmupRenderDue=firstFrameRendered&&!startupAssetsReady&&!gameStarted&&!document.hidden&&now>=startupWarmupRenderNextAt;
+  if(startupWarmupRenderDue)startupWarmupRenderNextAt=now+startupWarmupIntervalMs;
   fpsFrameSamples[fpsFrameSampleCursor]=rawFrameMs;fpsFrameSampleCursor=(fpsFrameSampleCursor+1)%fpsFrameSamples.length;fpsFrameSampleCount=Math.min(fpsFrameSampleCount+1,fpsFrameSamples.length);
   const sinceFirstFrame=startupTimeline.firstFrameAt?now-startupTimeline.firstFrameAt:Infinity,sinceGameStart=startupTimeline.gameStartedAt?now-startupTimeline.gameStartedAt:Infinity;
   if(firstFrameRendered&&(sinceFirstFrame<=20000||sinceGameStart<=20000)){startupTimeline.postFirstFrameSamples++;startupTimeline.maxFrameMs=Math.max(startupTimeline.maxFrameMs,rawFrameMs);if(rawFrameMs>24){startupTimeline.longFrames.push({elapsedMs:Number((sinceGameStart<=20000?sinceGameStart:sinceFirstFrame).toFixed(1)),anchor:sinceGameStart<=20000?'game-start':'first-frame',frameMs:Number(rawFrameMs.toFixed(2)),task:startupTaskCurrent,phase:worldUpdatePhase});if(startupTimeline.longFrames.length>60)startupTimeline.longFrames.shift();}}
   // Nunca dejamos que un error de actualización impida dibujar la escena completa.
   try{
-   if(gameStarted||startupProbeActive){
+   if(gameStarted){
     if(combatFreeze>0){combatFreeze=Math.max(0,combatFreeze-dt);update(0);}else update(dt);
     if(gameStarted){
      mapClock+=dt;const mapRefreshInterval=document.body.classList.contains('map-open') ? .42 : (isTouchDevice ? .10 : .066);if(mapClock>=mapRefreshInterval){drawMap();mapClock=0;}
@@ -13920,7 +13923,7 @@ function update(dt){
   // Después, mientras la portada cubre el canvas, evitamos rasterizar miles de mallas durante
   // las importaciones GLB y las comprobaciones de readiness, dejando libres los turnos de RAF.
   // El render íntegro se reanuda al liberar el arranque, sin cambiar calidad ni contenido.
-  if(!firstFrameRendered||startupAssetsReady||gameStarted||startupProbeActive){
+  if(!firstFrameRendered||startupAssetsReady||gameStarted||startupProbeActive||startupWarmupRenderDue){
    try{
     if(!scene.activeCamera)scene.activeCamera=camera;
     const perfGpuQuery=beginPerfGpuQuery();const renderStarted=performance.now();scene.render();lastRenderCpuMs=performance.now()-renderStarted;endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);
@@ -13933,6 +13936,10 @@ function update(dt){
      if(!skyTexture.getInternalTexture?.())console.warn('NordicCloudSky has no internal GPU texture after its first render-loop upload retry.');
     }
     renderedFrames++;
+    if(startupWarmupRenderDue){
+     startupWarmupRenderCount++;
+     window.__ELSN_PREENTRY_RENDER_WARMUP__={state:'rendering-assets-before-entry',intervalMs:startupWarmupIntervalMs,completedFrames:startupWarmupRenderCount,lastFrameAt:new Date().toISOString()};
+    }
     if(!firstFrameRendered){
      firstFrameRendered=true;startupTimeline.firstFrameAt=performance.now();startupTimeline.firstFrameElapsedMs=Number((startupTimeline.firstFrameAt-startupTimelineBootAt).toFixed(1));
      console.info('EL SIN NOMBRE __ELSN_GAME_VERSION__: primer fotograma 3D renderizado; comienza el registro de tareas posteriores.');
@@ -14211,6 +14218,7 @@ function update(dt){
  setLoadingProgress(100,'Primera zona preparada.');
  const intro=document.getElementById('intro');if(intro)intro.setAttribute('aria-hidden','false');
  startupAssetsReady=true;
+ window.__ELSN_PREENTRY_RENDER_WARMUP__={state:'complete-before-menu',intervalMs:startupWarmupIntervalMs,completedFrames:startupWarmupRenderCount,completedAt:new Date().toISOString()};
  window.__elSinNombreStartupSmoke.worldReady=true;
  // Cargar fauna sin bloquear el primer acceso a la campaña. Se inicia tras dos
  // fotogramas del selector y en un periodo ocioso; los modelos, rigs, animaciones
