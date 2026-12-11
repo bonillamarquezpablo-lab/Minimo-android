@@ -354,6 +354,13 @@ assert.ok(html.includes('body.game-entry-stabilizing #intro') &&
   html.includes('entryWarmup.requiredStableFrames=5') &&
   html.includes('entryWarmup.stableFrames>=entryWarmup.requiredStableFrames'),
   'The first gameplay simulation and camera render must warm behind a cover; reveal requires five consecutive responsive frames after shader readiness.');
+const npcVisibilityCullStart=html.indexOf('function updateNpcShadowLod(dt)');
+const npcVisibilityCullEnd=html.indexOf('function worldEntityVisualDue(',npcVisibilityCullStart);
+const npcVisibilityCullSource=npcVisibilityCullStart>=0&&npcVisibilityCullEnd>npcVisibilityCullStart
+  ?html.slice(npcVisibilityCullStart,npcVisibilityCullEnd):'';
+assert.ok(npcVisibilityCullSource.includes("showRadius=civilian?78:112,hideRadius=civilian?90:126") &&
+  smoke.includes("actor.distanceToPlayer<=90"),
+  'Civilian visual acceptance must use the runtime 90 m hide radius, not the wider 115 m warrior range; nearby civilians must still be visible while intentionally culled distant civilians are excluded.');
 console.log('OK mobile runtime stability: stale texture protection, incremental structure discovery, mobile AI cadence, per-frame draw-call telemetry, all visual systems and Quality profile retained.');
 assert.ok(builder.includes('gull_scale_marker =') && builder.includes('targetGullMaxExtentMeters=.55') &&
   builder.includes('const sampleCount=9') &&
