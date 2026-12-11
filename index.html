@@ -5257,7 +5257,7 @@ void main(void){
    else if(Math.abs(dx)<collider.hx+clearance&&Math.abs(dz)<collider.hz+clearance)return false;
   }
   const movingFauna=ambientFauna.find(animal=>animal&&animal.root===movingActorRoot);
-  const bodyRadius=movingActorRoot===player.root?.62:(movingFauna?Math.max(.35,Math.min(.95,movingFauna.collisionRadius*.58)):Math.max(.30,clearance*.58));
+  const bodyRadius=movingActorRoot===player.root ? .62 :(movingFauna?Math.max(.35,Math.min(.95,movingFauna.collisionRadius*.58)):Math.max(.30,clearance*.58));
   if(!onShip&&!playerAirborne&&movingActorRoot!==player.root&&player.root&&Math.hypot(x-player.root.position.x,z-player.root.position.z)<bodyRadius+.62)return false;
   for(const animal of ambientFauna){
    if(!animal?.root||animal.root===movingActorRoot)continue;
@@ -12601,7 +12601,7 @@ function updateHUD(){
   // This prevents the player and NPCs from passing through deer/stags/wolves without adding
   // every moving root to the static spatial hash (which would become stale each frame).
   const movingFauna=ambientFauna.find(animal=>animal&&animal.root===movingActorRoot);
-  const movingBodyRadius=movingActorRoot===player.root?.62:(movingFauna
+  const movingBodyRadius=movingActorRoot===player.root ? .62 :(movingFauna
    ?Math.max(.35,Math.min(.95,(Number(movingFauna.collisionRadius)||.8)*.58))
    :Math.max(.30,Number(radius)||.45));
   const overlapsDynamicActor=(otherRoot,otherRadius)=>{
