@@ -11097,7 +11097,7 @@ function villageHostileDefenders(vl){
   const resetYield=async(label)=>{
    resetWorkItems++;
    if(performance.now()-resetSliceStartedAt<5.5&&resetWorkItems%32!==0)return;
-   const button=document.getElementById('newGameChoice');if(button&&label)button.textContent=label;
+   const status=document.getElementById('elsnStartupProgressAction')||document.getElementById('loadText');if(status&&label)status.textContent=label;
    await new Promise(resolve=>{let settled=false,timer=0;const finish=()=>{if(settled)return;settled=true;if(timer)clearTimeout(timer);resolve();};timer=setTimeout(finish,100);try{requestAnimationFrame(finish);}catch(_){finish();}});
    resetSliceStartedAt=performance.now();
   };
@@ -11232,21 +11232,20 @@ function villageHostileDefenders(vl){
    throw new Error('El estado inicial de la nueva saga no está limpio.');
   }
   updateHUD();updateWeaponPanel();updateProgressPanel();updateChapterTracker();drawMap();
- } function beginSaga(){MenuMusic.stop();if(!gameStarted){startupTimeline.gameStartedAt=performance.now();startupTimeline.gameStartElapsedMs=Number((startupTimeline.gameStartedAt-startupTimelineBootAt).toFixed(1));}gameStarted=true;scheduleNearbyNpcVisualUpgrades(1200);startupTaskCurrent='inicio de la partida';document.body.classList.remove('booting','boot-failed','intro-open');document.body.classList.add('game-running');NorseAudio.unlock();if(introOverlay){introOverlay.classList.remove('open');introOverlay.setAttribute('aria-hidden','true');}try{engine.resize();scene.activeCamera=camera;updateCamera(1/30);updateHUD();}catch(startViewError){console.warn('La vista se ajustará en el siguiente fotograma:',startViewError);}msg('La costa te espera.');GameplayMusic.start();}
+ } function beginSaga(){MenuMusic.stop();if(!gameStarted){startupTimeline.gameStartedAt=performance.now();startupTimeline.gameStartElapsedMs=Number((startupTimeline.gameStartedAt-startupTimelineBootAt).toFixed(1));}gameStarted=true;startupTaskCurrent='inicio de la partida';document.body.classList.remove('booting','boot-failed','intro-open');document.body.classList.add('game-running');NorseAudio.unlock();if(introOverlay){introOverlay.classList.remove('open');introOverlay.setAttribute('aria-hidden','true');}try{engine.resize();scene.activeCamera=camera;updateCamera(1/60);updateHUD();}catch(startViewError){console.warn('La vista se ajustará en el siguiente fotograma:',startViewError);}msg('La costa te espera.');GameplayMusic.start();}
  let newSagaStarting=false;
- async function beginNewSaga(){
+ function beginNewSaga(){
   if(newSagaStarting||gameStarted)return;
+  if(window.__ELSN_NEW_CAMPAIGN_READY__!==true||window.__ELSN_STARTUP_RESOURCE_GATE__?.ready!==true){
+   console.error('La nueva partida todavía no superó la barrera de preparación anterior al menú.');
+   msg('La partida aún no está preparada. Vuelve a intentarlo cuando termine la carga.');
+   return;
+  }
   newSagaStarting=true;
   const choices=[newGameChoiceButton,loadGameChoiceButton].filter(Boolean);
   choices.forEach(button=>{button.disabled=true;button.setAttribute('aria-busy','true');});
-  const originalLabel=newGameChoiceButton?newGameChoiceButton.textContent:'';
-  if(newGameChoiceButton)newGameChoiceButton.textContent='PREPARANDO NUEVA SAGA…';
   try{
-   // Give the browser a real paint before the synchronous campaign reset starts.
-   // This makes the tap visibly acknowledge immediately instead of appearing ignored.
-   await new Promise(resolve=>{let settled=false,timer=0;const finish=()=>{if(settled)return;settled=true;if(timer)clearTimeout(timer);resolve();};timer=setTimeout(finish,100);try{requestAnimationFrame(finish);}catch(_){finish();}});
    activeSaveKey=chooseNewCampaignSaveKey();
-   await resetCampaignForNewGame();
    updatePlayerIdentityHud();
    saveGame(true);
    if(getAvailableCampaignSaves().length>1)msg('Nueva saga iniciada en la isla central. El guardado anterior se conserva en el otro espacio.');
@@ -11255,9 +11254,8 @@ function villageHostileDefenders(vl){
   }catch(error){
    newSagaStarting=false;
    choices.forEach(button=>{button.disabled=false;button.removeAttribute('aria-busy');});
-   if(newGameChoiceButton)newGameChoiceButton.textContent=originalLabel;
    console.error('No se pudo iniciar la nueva saga:',error);
-   msg('No se pudo preparar la nueva partida. Inténtalo de nuevo.');
+   msg('No se pudo iniciar la nueva partida. Inténtalo de nuevo.');
   }
  }
  function loadSavedSaga(){
@@ -13898,15 +13896,18 @@ function update(dt){
  engine.runRenderLoop(()=>{
   const now=performance.now(),rawFrameMs=Math.max(0,now-last),dt=Math.max(0,Math.min(.10,rawFrameMs/1000));last=now;
   const worldUpdateStarted=performance.now();
+  const startupProbeActive=window.__ELSN_STARTUP_PERFORMANCE_PROBE_ACTIVE__===true;
   fpsFrameSamples[fpsFrameSampleCursor]=rawFrameMs;fpsFrameSampleCursor=(fpsFrameSampleCursor+1)%fpsFrameSamples.length;fpsFrameSampleCount=Math.min(fpsFrameSampleCount+1,fpsFrameSamples.length);
   const sinceFirstFrame=startupTimeline.firstFrameAt?now-startupTimeline.firstFrameAt:Infinity,sinceGameStart=startupTimeline.gameStartedAt?now-startupTimeline.gameStartedAt:Infinity;
   if(firstFrameRendered&&(sinceFirstFrame<=20000||sinceGameStart<=20000)){startupTimeline.postFirstFrameSamples++;startupTimeline.maxFrameMs=Math.max(startupTimeline.maxFrameMs,rawFrameMs);if(rawFrameMs>24){startupTimeline.longFrames.push({elapsedMs:Number((sinceGameStart<=20000?sinceGameStart:sinceFirstFrame).toFixed(1)),anchor:sinceGameStart<=20000?'game-start':'first-frame',frameMs:Number(rawFrameMs.toFixed(2)),task:startupTaskCurrent,phase:worldUpdatePhase});if(startupTimeline.longFrames.length>60)startupTimeline.longFrames.shift();}}
   // Nunca dejamos que un error de actualización impida dibujar la escena completa.
   try{
-   if(gameStarted){
+   if(gameStarted||startupProbeActive){
     if(combatFreeze>0){combatFreeze=Math.max(0,combatFreeze-dt);update(0);}else update(dt);
-    mapClock+=dt;const mapRefreshInterval=document.body.classList.contains('map-open') ? .42 : (isTouchDevice ? .10 : .066);if(mapClock>=mapRefreshInterval){drawMap();mapClock=0;}
-    progressClock+=dt;if(progressClock>.55){progressClock=0;const panel=document.getElementById('progressPanel');if(panel&&panel.classList.contains('open'))updateProgressPanel();}
+    if(gameStarted){
+     mapClock+=dt;const mapRefreshInterval=document.body.classList.contains('map-open') ? .42 : (isTouchDevice ? .10 : .066);if(mapClock>=mapRefreshInterval){drawMap();mapClock=0;}
+     progressClock+=dt;if(progressClock>.55){progressClock=0;const panel=document.getElementById('progressPanel');if(panel&&panel.classList.contains('open'))updateProgressPanel();}
+    }
    }
   }catch(err){
    reportFrameError('actualización del mundo',err);
@@ -13919,10 +13920,9 @@ function update(dt){
   // Después, mientras la portada cubre el canvas, evitamos rasterizar miles de mallas durante
   // las importaciones GLB y las comprobaciones de readiness, dejando libres los turnos de RAF.
   // El render íntegro se reanuda al liberar el arranque, sin cambiar calidad ni contenido.
-  if(!firstFrameRendered||startupAssetsReady||gameStarted){
+  if(!firstFrameRendered||startupAssetsReady||gameStarted||startupProbeActive){
    try{
     if(!scene.activeCamera)scene.activeCamera=camera;
-    adaptRenderQuality(dt);
     const perfGpuQuery=beginPerfGpuQuery();const renderStarted=performance.now();scene.render();lastRenderCpuMs=performance.now()-renderStarted;endPerfGpuQuery(perfGpuQuery);recordPerformanceAuditFrame(rawFrameMs);
     // DynamicTexture can be constructed before Babylon's first render target is active.
     // Re-submit the already-painted sky canvas once after the first real frame if its
@@ -14082,7 +14082,7 @@ function update(dt){
     console.info('Referencia costera: tres fotogramas preparados sin bloquearse en la compilación completa de materiales.',window.__elSinNombreStartupSceneWarmup);
    }else{
     // En el juego real la pantalla de carga permanece hasta que Babylon declara lista la escena completa.
-    const sceneReadyTimeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('RECURSO OBLIGATORIO: escena y shaders · agotado el plazo de 90 segundos')),90000));
+    const sceneReadyTimeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('RECURSO OBLIGATORIO: escena y shaders · agotado el plazo de 10 minutos')),600000));
     const sceneReadyTasks=[scene.whenReadyAsync()];
     if(typeof scene.compileMaterialsAsync==='function')sceneReadyTasks.push(scene.compileMaterialsAsync());
     await Promise.race([Promise.all(sceneReadyTasks),sceneReadyTimeout]);
@@ -15127,6 +15127,7 @@ body.map-open #mapCoords{display:none!important}
 @media(hover:hover) and (pointer:fine){
  #intro .campaignCard:not(:disabled):hover{transform:translateY(-2px);border-color:#e4c27f;filter:brightness(1.08)}
 }
+
 
 </style>
 

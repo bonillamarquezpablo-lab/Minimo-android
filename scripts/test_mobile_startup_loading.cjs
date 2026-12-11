@@ -71,7 +71,7 @@ assert.ok(build.includes('GLB_IDENTITY_COMPARE_CHUNK_BYTES=256*1024'),'Mobile mo
 assert.ok(build.includes('let playerHumanLoadPromise=Promise.resolve(null);') && build.includes('playerHumanLoadPromise=loadHumanViking();'), 'Large protagonist GLB import must start only after the static world has been constructed.');
 assert.ok(build.includes('syncActiveBeachIsland();') && build.includes('syncActiveTidalFoamIsland();'), 'The first island beach and foam must be prepared before player entry.');
  assert.ok(build.includes('const startupCriticalMeshes=[];\n   const compileStartupViewMaterialVariants=async()=>{')&&build.includes('for(let index=0;index<startupCriticalMeshes.length;index++)'), 'The shared startup mesh list must be declared in the outer readiness scope, not hidden inside the compiler.');
-assert.ok(build.includes('compileStartupViewMaterialVariants')&&build.includes('forceCompilationAsync(item.mesh')&&build.includes('waitForInitialViewReadiness')&&build.includes('160 m playable radius')&&build.includes('batchSize=1')&&build.includes('__ELSN_DEFERRED_WORLD_SHADER_WARMUP__')&&build.includes('requestIdleCallback')&&build.includes('setTimeout(poll,6500)')&&!build.includes('waitForWholeWorldReadiness'), 'Mobile entry compiles only the visible starting area before entry; off-screen variants compile one at a time during stable idle frames.');
+assert.ok(build.includes('compileStartupViewMaterialVariants')&&build.includes('forceCompilationAsync(item.mesh,{useInstances:item.useInstances})')&&build.includes('waitForInitialViewReadiness')&&build.includes('const variants=[],seen=new Map();')&&build.includes('completeBeforeMenu:true')&&build.includes('deferredMaterialVariants:0')&&build.includes('pendingMaterialVariants:0')&&build.includes("scope:'all registered world meshes and material vertex-feature variants'")&&!build.includes('startDeferredShaderWarmup')&&!build.includes('__ELSN_DEFERRED_WORLD_SHADER_WARMUP__'), 'Every registered world shader variant must be compiled and verified before the campaign selector; no post-entry shader queue is allowed.');
 assert.ok(build.includes('syncNordicWaterReflectionIsland();'), 'The active island reflection list must be prepared before the first rendered gameplay frame.');
 assert.ok(build.includes('civilianWarmupPromise=civilianTotal&&!isMobilePeakMemorySensitive'),'The mobile startup must not prefetch both NPC GLBs simultaneously on iOS/Adreno 650.');
 assert.ok(build.includes('wildlifeBlobs.delete(kind)'),'Each wildlife GLB source must be released after all its actors are instantiated.');
@@ -103,9 +103,10 @@ assert.ok(build.includes('idleFallbackTimer=setTimeout(dispatchRun,1500)')&&
 
 const beginSagaAt=index.indexOf('function beginSaga(){');
 const beginSagaSource=beginSagaAt>=0?index.slice(beginSagaAt,beginSagaAt+900):'';
-assert.ok(beginSagaSource.includes('gameStarted=true;')&&beginSagaSource.includes('scheduleNearbyNpcVisualUpgrades(1200);')&&
-  beginSagaSource.indexOf('gameStarted=true;')<beginSagaSource.indexOf('scheduleNearbyNpcVisualUpgrades(1200);'),
-  'The nearby NPC GLB upgrade queue must actually start after the player enters the campaign; defining an idle queue is not sufficient.');
+assert.ok(beginSagaSource.includes('gameStarted=true;')&&!beginSagaSource.includes('scheduleNearbyNpcVisualUpgrades(')&&
+  build.includes('preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=120000)')&&
+  build.includes('startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0'),
+  'Nearby NPC GLB upgrades must be completed before the selector; the campaign handoff must not launch any post-click visual import queue.');
 assert.ok(recorder.includes('modelLoading')&&recorder.includes('startupDiagnostics: report.startupDiagnostics || null')&&
   recorder.includes('npcVisuals:sample.modelLoading.npcVisuals||null'),
   'Emergency reports must keep model-load and real-versus-fallback actor evidence even when the page is closed early.');

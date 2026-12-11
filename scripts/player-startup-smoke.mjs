@@ -213,6 +213,9 @@ async function readStartupSnapshot(page) {
       sceneWarmup:window.__elSinNombreStartupSceneWarmup||null,
       backgroundModels:window.__elSinNombreBackgroundModelTasks||null,
       optionalNpcModels:window.__ELSN_OPTIONAL_NPC_MODELS__||null,
+      newCampaignPrepared:window.__ELSN_NEW_CAMPAIGN_READY__===true,
+      startupFpsGate:window.__ELSN_STARTUP_FPS_GATE__||null,
+      shaderWarmup:window.__ELSN_STARTUP_SHADER_READINESS__||null,
       serviceWorker:{
         controlled:!!navigator.serviceWorker?.controller,
         state:navigator.serviceWorker?.controller?.state||null
@@ -925,6 +928,18 @@ async function main() {
       throw new Error('El selector de campaña no es realmente pulsable; no se forzará el clic: ' +
         JSON.stringify(introReady));
     }
+    // Measure the first and only real tap. Capture runs immediately before the
+    // application's target handler; the bubbling listener runs after it. Installing
+    // these probes after a preliminary click would start the campaign too early and
+    // leave the second click measuring an already-running game.
+    await page.evaluate(() => {
+      const button = document.getElementById('newGameChoice');
+      if (!button) throw new Error('No existe el botón NUEVA PARTIDA.');
+      window.__ELSN_TEST_NEW_GAME_TAP_STARTED_AT__ = null;
+      window.__ELSN_TEST_NEW_GAME_TAP_FINISHED_AT__ = null;
+      button.addEventListener('click', () => { window.__ELSN_TEST_NEW_GAME_TAP_STARTED_AT__ = performance.now(); }, { capture: true, once: true });
+      button.addEventListener('click', () => { window.__ELSN_TEST_NEW_GAME_TAP_FINISHED_AT__ = performance.now(); }, { once: true });
+    });
     try {
       // Use a real browser mouse sequence at the independently hit-tested action area.
       // locator.click() waits for two stable rAF samples; the CI software renderer can
@@ -939,19 +954,42 @@ async function main() {
       throw new Error('El botón de nueva partida superó las comprobaciones de visibilidad y hit-test, ' +
         'pero no inició la campaña: ' + JSON.stringify(introReady) + ' · ' + String(error?.message || error));
     }
-    // The new-campaign action must acknowledge the tap before its sliced reset finishes.
-    manifest.campaignTransitionAcknowledgement = await page.waitForFunction(() => {
-      const button = document.getElementById('newGameChoice');
-      return !!button && button.disabled && /PREPARANDO NUEVA SAGA|RESTAURANDO|PREPARANDO/.test(String(button.textContent || ''));
-    }, undefined, { timeout: 3000, polling: 50 }).then(() => page.evaluate(() => ({
-      buttonDisabled: !!document.getElementById('newGameChoice')?.disabled,
-      buttonLabel: String(document.getElementById('newGameChoice')?.textContent || '').trim(),
-      gameRunningAlready: document.body.classList.contains('game-running')
-    })));
+    manifest.campaignStartAcknowledgement = await page.waitForFunction(() =>
+      document.body.classList.contains('game-running') &&
+      document.querySelector('#intro')?.getAttribute('aria-hidden') === 'true',
+    undefined, { timeout: 5000, polling: 10 }).then(() => page.evaluate(() => {
+      const started = window.__ELSN_TEST_NEW_GAME_TAP_STARTED_AT__;
+      const finished = window.__ELSN_TEST_NEW_GAME_TAP_FINISHED_AT__;
+      const shader = window.__ELSN_STARTUP_SHADER_READINESS__ || null;
+      const fpsGate = window.__ELSN_STARTUP_FPS_GATE__ || null;
+      return {
+        gameRunning: document.body.classList.contains('game-running'),
+        introHidden: document.querySelector('#intro')?.getAttribute('aria-hidden') === 'true',
+        clickResponseMs: Number.isFinite(started) && Number.isFinite(finished) ? Number((finished-started).toFixed(2)) : null,
+        buttonLabel: String(document.getElementById('newGameChoice')?.textContent || '').trim(),
+        campaignLoadingOverlayPresent: !!document.getElementById('campaignTransition'),
+        newCampaignPrepared: window.__ELSN_NEW_CAMPAIGN_READY__ === true,
+        shaderWarmup: shader,
+        startupFpsGate: fpsGate,
+        faunaState: window.__elSinNombreBackgroundModelTasks?.fauna || null,
+        npcState: window.__elSinNombreBackgroundModelTasks?.npc || null
+      };
+    }));
+    assert.equal(manifest.campaignStartAcknowledgement.gameRunning, true, 'El clic debe entrar en el mundo sin una segunda pantalla de carga.');
+    assert.equal(manifest.campaignStartAcknowledgement.introHidden, true, 'El menú debe desaparecer al entrar en la campaña.');
+    assert.equal(manifest.campaignStartAcknowledgement.campaignLoadingOverlayPresent, false, 'No debe existir una pantalla de carga tras pulsar Nueva partida.');
+    assert.equal(manifest.campaignStartAcknowledgement.newCampaignPrepared, true, 'La nueva partida debe estar preparada antes del menú.');
+    assert.ok(manifest.campaignStartAcknowledgement.clickResponseMs !== null && manifest.campaignStartAcknowledgement.clickResponseMs < 100, 'El cambio de estado debe reaccionar en menos de 100 ms: ' + JSON.stringify(manifest.campaignStartAcknowledgement));
+    assert.equal(manifest.campaignStartAcknowledgement.shaderWarmup?.completeBeforeMenu, true, 'Todos los shaders registrados deben estar compilados antes de mostrar el menú.');
+    assert.equal(manifest.campaignStartAcknowledgement.shaderWarmup?.deferredMaterialVariants, 0, 'No deben quedar variantes de shader diferidas.');
+    assert.equal(manifest.campaignStartAcknowledgement.shaderWarmup?.pendingMaterialVariants, 0, 'No debe quedar ninguna compilación de shader pendiente.');
+    assert.equal(manifest.campaignStartAcknowledgement.shaderWarmup?.failedMaterialVariants, 0, 'No puede quedar ninguna variante de shader fallida.');
+    assert.equal(manifest.campaignStartAcknowledgement.faunaState, 'ready-before-entry', 'La fauna debe estar lista antes del clic.');
+    assert.equal(manifest.campaignStartAcknowledgement.npcState, 'ready-before-entry', 'Los NPC deben estar listos antes del clic.');
+    assert.equal(manifest.campaignStartAcknowledgement.startupFpsGate?.status, 'bypassed-test-renderer', 'CI/SwiftShader debe declarar que no certifica los 60 FPS del dispositivo físico.');
     await page.waitForFunction(() => document.body.classList.contains('game-running') &&
       document.querySelector('#intro')?.getAttribute('aria-hidden') === 'true',
-      undefined, { timeout: 30000, polling: 100 });
-
+      undefined, { timeout: 5000, polling: 50 });
     // The full initial fauna roster must already exist when the player starts the campaign.
     manifest.preEntryFauna = await page.evaluate(()=>{
       const state=window.__elSinNombreBackgroundModelTasks?.fauna||null;
@@ -2211,12 +2249,14 @@ async function main() {
       page.setDefaultTimeout(60000);
       page.setDefaultNavigationTimeout(90000);
       attachPageDiagnostics(page);
-      const offlineNavigationResponse = await page.goto(BASE_URL + '?playertest=1&debug=1', {
+      const offlineNavigationResponse = await page.goto(BASE_URL + '?playertest=1&debug=1&profile=1&test=1', {
         waitUntil: 'commit',
         timeout: 60000
       });
       assert.ok(offlineNavigationResponse,
         'La navegación offline no devolvió una respuesta principal.');
+      assert.equal(new URL(offlineNavigationResponse.url()).searchParams.get('test'), '1',
+        'El reinicio offline debe conservar el modo test y no aplicar el control físico de 60 FPS a SwiftShader.');
       manifest.offlineReload.navigationResponse = {
         status: offlineNavigationResponse.status(),
         fromServiceWorker: offlineNavigationResponse.fromServiceWorker(),

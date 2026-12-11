@@ -1109,8 +1109,26 @@ def main() -> None:
         fail("La primera isla debe conservar fondo marino, playa y espuma; el reflejo puede terminar de calentarse después.")
     if "status:'queued-after-entry'" not in index_html or "heavyTasksFinished" not in index_html or "window.requestIdleCallback(run,{timeout:12000})" not in index_html or "await yieldMemorySlice()" not in index_html or "const startupMemoryTextures=new Set()" in index_html:
         fail("La estimación completa de memoria debe ejecutarse en fragmentos idle después de las tareas pesadas, no antes de entrar.")
-    if "sceneReadyTasks=[waitForInitialViewReadiness()]" not in index_html or "sceneReadyTasks=[scene.whenReadyAsync(true)" in index_html or "compileStartupViewMaterialVariants" not in index_html or "forceCompilationAsync(item.mesh,{useInstances:item.useInstances})" not in index_html or "waitForInitialViewReadiness" not in index_html or "160+radius" not in index_html or "startupCriticalMeshes" not in index_html or "checkedStartupMeshes:checkedMeshes" not in index_html or "mesh.isReady(true)" not in index_html or "scene.compileMaterialsAsync()" in index_html or "stableReadySamples" not in index_html or "readinessSampleIntervalMs:500" not in index_html or "__ELSN_DEFERRED_WORLD_SHADER_WARMUP__" not in index_html or "setTimeout(poll,6500)" not in index_html:
-        fail("La entrada compila y valida la cámara y su radio jugable; las variantes fuera de vista se aplazan a fragmentos idle.")
+    if "sceneReadyTasks=[scene.whenReadyAsync(true)" in runtime_source:
+        fail("El runtime no debe esperar a que todas las mallas del mundo estén listas antes del selector; solo debe bloquear por la vista inicial.")
+    # All currently registered world material/vertex-feature variants must compile
+    # beneath the loading screen; CI must reject any post-entry shader queue.
+    shader_warmup_markers = (
+        "const sceneReadyTasks=[waitForInitialViewReadiness()];",
+        "const compileStartupViewMaterialVariants=async()=>{",
+        "const variants=[],seen=new Map();",
+        "forceCompilationAsync(item.mesh,{useInstances:item.useInstances})",
+        "completeBeforeMenu:true",
+        "deferredMaterialVariants:0",
+        "pendingMaterialVariants:0",
+        "scope:'all registered world meshes and material vertex-feature variants'",
+        "for(let index=0;index<startupCriticalMeshes.length;index++)",
+    )
+    if any(marker not in runtime_source for marker in shader_warmup_markers) or "scene.compileMaterialsAsync()" in runtime_source:
+        fail("El runtime debe compilar y verificar todas las variantes de shaders registradas antes de mostrar el selector.")
+    if "__ELSN_DEFERRED_WORLD_SHADER_WARMUP__" in runtime_source or "__ELSN_DEFERRED_WORLD_SHADER_WARMUP__" in index_html or "startDeferredShaderWarmup" in runtime_source:
+        fail("No se permite ninguna cola de compilación de shaders después de entrar en la partida.")
+
     if ("window.__ELSN_SPATIAL_INDEX_BACKGROUND__" not in gate_body or
         "state:'building-before-entry'" not in gate_body or
         "spatialIndexState.state='failed-before-entry'" not in gate_body or
@@ -1600,11 +1618,22 @@ def main() -> None:
         fail("La identidad de invitado debe permanecer aislada de la identidad de la campaña real.")
     if "function buildShoreFoam(" in index_html or "const shorelineWaves=[]" in index_html:
         fail("El helper buildShoreFoam sin uso debe desaparecer únicamente en el último hito.")
-    scene_readiness_start = index_html.find("const waitForInitialViewReadiness=async()=>{")
-    scene_readiness_end = index_html.find("const sceneReadyTasks=[waitForInitialViewReadiness()];", scene_readiness_start)
-    scene_readiness_body = index_html[scene_readiness_start:scene_readiness_end] if scene_readiness_start >= 0 and scene_readiness_end > scene_readiness_start else ""
-    if not scene_readiness_body or "while(performance.now()-started<600000)" not in scene_readiness_body or "mesh.isReady(true)" not in scene_readiness_body or "stableReadySamples" not in scene_readiness_body or "readinessSampleIntervalMs:500" not in scene_readiness_body or "startupCriticalMeshes.length" not in scene_readiness_body or "for(let index=0;index<startupCriticalMeshes.length;index++)" not in scene_readiness_body or "checkedStartupMeshes:checkedMeshes" not in scene_readiness_body or "activeData[index]" in scene_readiness_body or "sceneReadyTimeout" in scene_readiness_body or "requestAnimationFrame(()=>requestAnimationFrame(resolve))" in scene_readiness_body or "STARTUP_SCENE_WARMUP_TIMEOUT_MS=2200" in index_html:
-        fail("La preparación valida en fragmentos la cámara y el radio jugable inicial, sin recorrer todas las islas fuera de vista.");
+    scene_readiness_start = runtime_source.find("const waitForInitialViewReadiness=async()=>{")
+    scene_readiness_end = runtime_source.find("const sceneReadyTasks=[waitForInitialViewReadiness()];", scene_readiness_start)
+    scene_readiness_body = runtime_source[scene_readiness_start:scene_readiness_end] if scene_readiness_start >= 0 and scene_readiness_end > scene_readiness_start else ""
+    if (not scene_readiness_body or
+        "while(performance.now()-started<600000)" not in scene_readiness_body or
+        "mesh.isReady(true)" not in scene_readiness_body or
+        "stableReadySamples" not in scene_readiness_body or
+        "readinessSampleIntervalMs:500" not in scene_readiness_body or
+        "startupCriticalMeshes.length" not in scene_readiness_body or
+        "for(let index=0;index<startupCriticalMeshes.length;index++)" not in scene_readiness_body or
+        "checkedStartupMeshes:checkedMeshes" not in scene_readiness_body or
+        "scope:'all registered world meshes'" not in scene_readiness_body or
+        "activeData[index]" in scene_readiness_body or
+        "sceneReadyTimeout" in scene_readiness_body or
+        "requestAnimationFrame(()=>requestAnimationFrame(resolve))" in scene_readiness_body):
+        fail("La preparación debe comprobar en muestras estables la cámara y el radio jugable de 160 m antes de mostrar el selector.");
     if "const grassStartupSliceBudgetMs=isConstrainedMobile?8:12;" not in index_html or "const grassBuildSliceBudgetMs=staging?(isTouchDevice?3.5:6):grassStartupSliceBudgetMs;" not in index_html or "await yieldGrassStartupIfNeeded(islandIndex,placed,want);" not in index_html:
         fail("La generación de vegetación debe ceder el control según tiempo real de CPU.")
     if "const occupiedGridCells=new Uint8Array(gridSide*gridSide)" not in index_html or "const terrainHashCache=new Map()," not in index_html:
