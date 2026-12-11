@@ -680,7 +680,27 @@
           playerCollisionChecks: finite(runtime.wildlifeRuntime.playerCollisionChecks) ? runtime.wildlifeRuntime.playerCollisionChecks : null,
           playerCollisionBlocks: finite(runtime.wildlifeRuntime.playerCollisionBlocks) ? runtime.wildlifeRuntime.playerCollisionBlocks : null,
           loaded: finite(runtime.wildlifeRuntime.loaded) ? runtime.wildlifeRuntime.loaded : null,
-          rigs: Array.isArray(runtime.wildlifeRuntime.rigs) ? runtime.wildlifeRuntime.rigs.slice(0, 8) : [],
+          rigs: Array.isArray(runtime.wildlifeRuntime.rigs) ? runtime.wildlifeRuntime.rigs.slice(0, 8).map(rig => ({
+            id: rig.id == null ? null : String(rig.id),
+            kind: rig.kind == null ? null : String(rig.kind),
+            activeAnimation: rig.activeAnimation == null ? null : String(rig.activeAnimation),
+            movementAccepted: rig.movementAccepted === true,
+            blockedReason: rig.blockedReason == null ? null : String(rig.blockedReason),
+            velocity: rig.velocity && typeof rig.velocity === 'object' ? {
+              x: finite(rig.velocity.x) ? round(rig.velocity.x, 3) : null,
+              z: finite(rig.velocity.z) ? round(rig.velocity.z, 3) : null
+            } : null,
+            position: rig.position && typeof rig.position === 'object' ? {
+              x: finite(rig.position.x) ? round(rig.position.x, 3) : null,
+              y: finite(rig.position.y) ? round(rig.position.y, 3) : null,
+              z: finite(rig.position.z) ? round(rig.position.z, 3) : null
+            } : null,
+            collisionRadius: finite(rig.collisionRadius) ? round(rig.collisionRadius, 3) : null,
+            bodyCenterOffset: rig.bodyCenterOffset && typeof rig.bodyCenterOffset === 'object' ? {
+              x: finite(rig.bodyCenterOffset.x) ? round(rig.bodyCenterOffset.x, 3) : null,
+              z: finite(rig.bodyCenterOffset.z) ? round(rig.bodyCenterOffset.z, 3) : null
+            } : null
+          })) : [],
           complete: runtime.wildlifeRuntime.complete === true
         } : null
       },
