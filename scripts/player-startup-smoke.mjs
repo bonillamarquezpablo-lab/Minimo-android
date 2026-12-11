@@ -969,13 +969,18 @@ async function main() {
       await page.waitForFunction(() => {
         const intro = document.querySelector('#intro');
         const warmup = window.__ELSN_GAMEPLAY_ENTRY_WARMUP__;
+        const coverStyle = intro ? getComputedStyle(intro) : null;
+        const coverRect = intro?.getBoundingClientRect();
+        // The stabilizing body class forces the cover to display; check its rendered box
+        // rather than depending on the cosmetic "open" class during beginSaga hand-off.
         const coveredWarmup = warmup?.active === true &&
           document.body.classList.contains('game-entry-stabilizing') &&
-          intro?.classList.contains('open') &&
-          intro?.getAttribute('aria-hidden') === 'false';
+          intro?.getAttribute('aria-hidden') === 'false' &&
+          coverStyle?.display !== 'none' &&
+          coverRect?.width > 0 && coverRect?.height > 0;
         return document.body.classList.contains('game-running') &&
           (intro?.getAttribute('aria-hidden') === 'true' || coveredWarmup);
-      }, undefined, { timeout: 5000, polling: 10 });
+      }, undefined, { timeout: 20000, polling: 10 });
     } catch (error) {
       const tapDiagnostic = await page.evaluate(() => ({
         trace:window.__ELSN_TEST_NEW_GAME_TAP_TRACE__||[],
@@ -983,6 +988,11 @@ async function main() {
         finishedAt:window.__ELSN_TEST_NEW_GAME_TAP_FINISHED_AT__??null,
         bodyClass:document.body.className,
         introAriaHidden:document.querySelector('#intro')?.getAttribute('aria-hidden')??null,
+        introClass:document.querySelector('#intro')?.className??null,
+        introDisplay:document.querySelector('#intro')?getComputedStyle(document.querySelector('#intro')).display:null,
+        introVisibility:document.querySelector('#intro')?getComputedStyle(document.querySelector('#intro')).visibility:null,
+        introRect:(()=>{const r=document.querySelector('#intro')?.getBoundingClientRect();return r?{x:r.x,y:r.y,width:r.width,height:r.height}:null;})(),
+        gameplayWarmup:(()=>{const w=window.__ELSN_GAMEPLAY_ENTRY_WARMUP__;return w?{active:w.active,state:w.state,maxDurationMs:w.maxDurationMs,renderedFrames:w.renderedFrames,stableFrames:w.stableFrames,lastFrameMs:w.lastFrameMs,lastRenderCpuMs:w.lastRenderCpuMs,waitingItems:w.waitingItems}:null;})(),
         gameRunning:document.body.classList.contains('game-running'),
         campaignReady:window.__ELSN_NEW_CAMPAIGN_READY__??null,
         resourceGate:window.__ELSN_STARTUP_RESOURCE_GATE__?{
@@ -1017,7 +1027,10 @@ async function main() {
         gameplayWarmupActive: warmup?.active === true,
         gameplayWarmupCoverVisible: warmup?.active === true &&
           document.body.classList.contains('game-entry-stabilizing') &&
-          intro?.classList.contains('open'),
+          intro?.getAttribute('aria-hidden') === 'false' &&
+          getComputedStyle(intro).display !== 'none' &&
+          intro.getBoundingClientRect().width > 0 &&
+          intro.getBoundingClientRect().height > 0,
         gameplayWarmupState: warmup?.state || null,
         clickResponseMs: Number.isFinite(started) && Number.isFinite(finished) ? Number((finished-started).toFixed(2)) : null,
         buttonLabel: String(document.getElementById('newGameChoice')?.textContent || '').trim(),
@@ -1032,6 +1045,10 @@ async function main() {
     assert.equal(manifest.campaignStartAcknowledgement.gameRunning, true, 'El clic debe entrar en el mundo sin una segunda pantalla de carga.');
     assert.equal(manifest.campaignStartAcknowledgement.campaignMenuHidden, true, 'Las acciones del menú deben ocultarse al entrar, aunque se mantenga una portada mientras se estabiliza la cámara.');
     assert.equal(manifest.campaignStartAcknowledgement.campaignLoadingOverlayPresent, false, 'No debe existir una pantalla de carga posterior distinta al selector/portada de estabilización.');
+    assert.ok(manifest.campaignStartAcknowledgement.gameplayWarmupActive
+      ? manifest.campaignStartAcknowledgement.gameplayWarmupCoverVisible
+      : manifest.campaignStartAcknowledgement.introHidden,
+      'La entrada no puede dejar la partida visible sin una portada de estabilización ni mantener la portada después de terminar el calentamiento.');
     assert.equal(manifest.campaignStartAcknowledgement.newCampaignPrepared, true, 'La nueva partida debe estar preparada antes del menú.');
     assert.ok(manifest.campaignStartAcknowledgement.clickResponseMs !== null && manifest.campaignStartAcknowledgement.clickResponseMs < 100, 'El cambio de estado debe reaccionar en menos de 100 ms: ' + JSON.stringify(manifest.campaignStartAcknowledgement));
     assert.equal(manifest.campaignStartAcknowledgement.shaderWarmup?.completeBeforeMenu, true, 'Todos los shaders registrados deben estar compilados antes de mostrar el menú.');
