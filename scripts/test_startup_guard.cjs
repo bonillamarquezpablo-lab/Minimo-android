@@ -185,7 +185,7 @@ assert.ok(gateBlock.includes("id:'initial-coast'")&&gateBlock.includes("id:'init
   gateBlock.includes("startupResourceSnapshot.shaderWarmup.pendingMaterialVariants!==0")&&
   gateBlock.includes("startupResourceSnapshot.shaderWarmup.failedMaterialVariants!==0")&&
   builder.includes("scope:'all registered world meshes and material vertex-feature variants'"),
-  'La barrera de arranque prepara campaña, shaders, fauna/NPC y comprueba 60 FPS antes de mostrar el selector.');
+  'La barrera de arranque prepara campaña, shaders y fauna/NPC; mantiene 60 FPS como objetivo y admite una estabilidad mínima medible antes del selector.');
 
  
 // 0.6.369: heavy world construction must yield instead of monopolizing the main thread.
