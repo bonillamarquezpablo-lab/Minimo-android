@@ -236,7 +236,7 @@ assert.ok(builder.includes('await createRealGrass(null,grassStreamCenterX,grassS
   builder.includes('fauna_schedule_replacement =') &&
   builder.includes("fauna:{required:!coastalReferenceMode"),
   'The package must prepare grass and coast systems on all 13 islands and retain all three terrestrial animals before entry.');
-assert.match(html,/const animalCount=idx===0\?3:0/);
+assert.match(html,/const animalCount=isPerformanceMode\?0:\(idx===0\?3:0\);/);
 assert.ok(html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
   html.includes("window.requestIdleCallback")&&builder.includes('fauna_schedule_replacement =')&&
   builder.includes("npcResolved=!npcModels||['ready-after-entry','optional-failed'].includes(npcState);")&&
