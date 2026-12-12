@@ -42,16 +42,21 @@ const gateStart = builder.indexOf('startup_gate_code = """');
 const gateEnd = builder.indexOf('\n"""', gateStart + 'startup_gate_code = """'.length);
 const gate = gateStart >= 0 && gateEnd > gateStart ? builder.slice(gateStart, gateEnd) : '';
 assert.ok(gate.includes('await resetCampaignForNewGame();') && gate.includes('window.__ELSN_NEW_CAMPAIGN_READY__=true;') && gate.includes('verifyStartupFramePacing') && gate.includes('startupResourceSnapshot.fpsGate=startupFpsGate;'), 'Campaign state and real frame pacing must be prepared before the selector.');
-assert.ok(builder.includes('const variants=[],seen=new Map();') &&
+assert.ok(builder.includes('const variants=[],seen=new Map(),deferredVariants=new Set();') &&
   builder.includes('forceCompilationAsync(item.mesh,{useInstances:item.useInstances})') &&
   builder.includes('completeBeforeMenu:true') &&
-  builder.includes('deferredMaterialVariants:0') &&
+  builder.includes('deferredMaterialVariants:deferredVariants.size') &&
   builder.includes('pendingMaterialVariants:0') &&
   builder.includes('failedMaterialVariants:0') &&
-  builder.includes("scope:'all registered world meshes and material vertex-feature variants'") &&
+  builder.includes("scope:'active island and initial camera frustum material vertex-feature variants'") &&
+  builder.includes("scene.forceCompilationAsync(fullMesh,{useInstances:false})") &&
+  builder.includes("scene.forceCompilationAsync(mesh,{useInstances:false})") &&
+  builder.includes('fullMesh.setEnabled(false)') &&
+  builder.includes('fullMesh.setEnabled(true)') &&
+  !builder.includes("scope:'all registered world meshes and material vertex-feature variants'") &&
   !builder.includes('__ELSN_DEFERRED_WORLD_SHADER_WARMUP__') &&
   !builder.includes('startDeferredShaderWarmup'),
-  'Every registered world shader variant must be compiled and verified before the selector; no post-entry shader warm-up is allowed.');
+  'The active island and first camera view must be fully shader-ready before entry; streamed islands must precompile terrain shaders before revealing full-resolution meshes.');
 const probeStart = gate.indexOf('const verifyStartupFramePacing=async()=>{');
 const probeEnd = gate.indexOf("setLoadingProgress(97,", probeStart);
 const probe = probeStart >= 0 && probeEnd > probeStart ? gate.slice(probeStart, probeEnd) : '';
@@ -60,7 +65,7 @@ const renderLoopStart = builder.indexOf(renderLoopMarker);
 const renderLoopEnd = builder.indexOf('\n', renderLoopStart);
 const renderLoopReplacement = renderLoopStart >= 0 && renderLoopEnd > renderLoopStart ? builder.slice(renderLoopStart, renderLoopEnd) : '';
 assert.ok(html.includes('startupProbeActive=window.__ELSN_STARTUP_PERFORMANCE_PROBE_ACTIVE__===true;') &&
-  probe.includes('const targetFps=isUltraLowEndMobile?30:(isConstrainedMobile?45:60);') &&
+  probe.includes('const targetFps=60;') &&
   !probe.includes('adaptRenderQuality') &&
   renderLoopReplacement.includes('if(!startupProbeActive)adaptRenderQuality(dt,rawFrameMs);'),
   'The startup probe must measure full update+render at the device target without changing render quality during the sample.');

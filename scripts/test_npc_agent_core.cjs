@@ -250,7 +250,7 @@ const currentPatrolReport = {
       completedWaypoints: 4, totalWaypoints: 4, blockedTicks: 0, elapsedMs: 9000
     })),
     grassStreaming: {
-      supported: true, mode: "sequential-one-island-resident", islandCount: 13, streamedIslands: 13,
+      supported: true, mode: "preloaded-all-islands", islandCount: 13, streamedIslands: 13, residentIslandCount: 13, residentBatchCount: 10,
       islands: [
         { islandIndex: 0, name: "Isla del Cuervo", target: 57200, instances: 21284, batches: 6, active: true,
           fillPct: 37.2, gridPct: 39, attempts: 500, maxAttempts: 457600, unplaced: 35916,
@@ -267,7 +267,7 @@ const currentPatrolReport = {
     { name: "Ulf", specialization: "Física y cimentación", severity: "ok", summary: "Rutas físicas.", issues: [], missing: [], readings: { structures: [] } },
     { name: "Týr", specialization: "Inventario y contenido del mundo", severity: "ok", summary: "Inventario.", issues: [], missing: [], readings: { inventoryCount: 2154 } }
   ],
-  limitations: ["La patrulla recorre el streaming de hierba secuencialmente."]
+  limitations: ["La patrulla conmuta la isla visible y confirma trece campos de hierba residentes simultáneamente."]
 };
 const currentPatrolAnalysis = Core.analyzeObserverPatrol(currentPatrolReport, currentGameVersion);
 assert.ok(currentPatrolAnalysis, "The current physical-guard patrol report mode must be accepted.");
@@ -283,7 +283,10 @@ unverifiedPhysicalRouteReport.world.physicalRouteTested = false;
 assert.equal(Core.analyzeObserverPatrol(unverifiedPhysicalRouteReport, currentGameVersion).world.physicalRouteCoverageComplete, false,
   "A route list alone must not certify physical patrol coverage without explicit tested/completed flags.");
 assert.equal(currentPatrolAnalysis.world.physicalRoutes[0].npcId, "VillageGuard0");
-assert.equal(currentPatrolAnalysis.world.grassStreaming.sequential, true);
+assert.equal(currentPatrolAnalysis.world.grassStreaming.sequential, false);
+assert.equal(currentPatrolAnalysis.world.grassStreaming.preloaded, true);
+assert.equal(currentPatrolAnalysis.world.grassStreaming.residentIslands, 13);
+assert.equal(currentPatrolAnalysis.world.grassStreaming.residentBatches, 10);
 assert.equal(currentPatrolAnalysis.world.grassStreaming.measuredIslands, 2);
 assert.equal(currentPatrolAnalysis.world.grassStreaming.targetInstances, 63710);
 assert.equal(currentPatrolAnalysis.world.grassStreaming.placedInstances, 26212);
@@ -294,7 +297,8 @@ assert.equal(currentPatrolAnalysis.world.grassStreaming.islands[0].rejectionReas
 assert.equal(currentPatrolAnalysis.world.grassStreaming.belowTargetIslands.length, 2);
 assert.equal(currentPatrolAnalysis.world.grassStreaming.belowTargetIslands.length, 2);
 assert.equal(currentPatrolAnalysis.world.grassStreaming.belowTargetIslands[0].coveragePercent, 37.2);
-assert.ok(currentPatrolAnalysis.cautions.some(item => item.includes("streaming secuencial")));
+assert.ok(currentPatrolAnalysis.cautions.some(item => item.includes("residente simultáneamente")));
+assert.ok(!currentPatrolAnalysis.cautions.some(item => item.includes("streaming secuencial")));
 assert.ok(currentPatrolAnalysis.cautions.some(item => item.includes("no prueban navegación entre islas")));
 assert.equal(currentPatrolAnalysis.sameBuild, true);
 const patrolUlf = patrolAnalysis.agents.find(agent => agent.name === "Ulf");

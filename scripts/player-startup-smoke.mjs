@@ -681,11 +681,17 @@ async function main() {
     // waitingItemsAfter is scene-global telemetry and may count assets for off-screen islands.
     assert.ok(startupResources.world?.grassClumps > 0 && startupResources.world?.grassBatches > 0,
       'La hierba 3D no se preparó antes de entrar.');
-    assert.ok(startupResources.world?.grassIslandCount >= 1,
-      'La isla activa debe tener un parche de hierba residente: '+JSON.stringify(startupResources.world));
-    assert.ok(startupResources.world?.grassCoverageIslandCount >= 1 &&
-      startupResources.world?.grassCoverageIslandCount === startupResources.world?.grassIslandCount,
-      'La cobertura inicial debe contar solo islas con matas realmente generadas: '+JSON.stringify(startupResources.world));
+    assert.ok(startupResources.world?.grassIslandCount>=1,
+      'La hierba de la isla inicial debe estar generada antes de declarar worldReady: '+JSON.stringify(startupResources.world));
+    assert.ok(startupResources.world?.grassCoverageIslandCount>=1,
+      'La isla inicial debe tener cobertura real de hierba antes de entrar: '+JSON.stringify(startupResources.world));
+    assert.ok(startupResources.world?.grassPreloadedIslands>=1,
+      'La malla de hierba de la isla inicial debe estar residente: '+JSON.stringify(startupResources.world));
+    assert.ok(startupResources.world?.coastalIslandCount>=1,
+      'La costa de la isla inicial debe estar montada: '+JSON.stringify(startupResources.world));
+    assert.equal(startupResources.world?.coastalReadyForActiveIsland,true,
+      'La costa de la isla activa debe estar lista antes de worldReady: '+JSON.stringify(startupResources.world));
+    assert.equal(startupResources.world?.coastalLoadMode,'active-island-plus-nearby-streaming');
     assert.ok(Number.isInteger(startupResources.world?.grassActiveIslandIndex) &&
       startupResources.world.grassActiveIslandIndex >= 0 &&
       startupResources.world.grassActiveIslandIndex < startupResources.world.islands,

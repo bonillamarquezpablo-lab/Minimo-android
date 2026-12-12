@@ -104,13 +104,18 @@ for(const marker of [
 ]) assert.ok(barrier.includes(marker),'Falta una dependencia de arranque obligatorio/medido: '+marker);
 
 assert.match(html,/throw new Error\('RECURSO OBLIGATORIO: Vikingo protagonista/);
-assert.match(html,/const warriorPartsToLoad=humanEnemyParts\.filter\(p=>\/\^VillageGuard0_\//);
+assert.match(html,/const warriorPartsToLoad=humanEnemyParts\.filter\(p=>p\.root&&landIslandIndex\(p\.root\.position\.x,p\.root\.position\.z\)===initialTerrainIslandIndex&&\/\^VillageGuard\/\.test\(String\(p\.name\|\|''\)\)\)\.slice\(0,initialNpcBudget\)/,'Only guards on the initial island are required before entry.');
 assert.match(html,/function getInitialNpcVisualBudget\(\)/);
 assert.match(html,/const initialNpcBudget=getInitialNpcVisualBudget\(\)/);
-assert.match(html,/const civilianPartsToLoad=humanCivilianParts\.slice\(0,initialNpcBudget\)/);
+assert.match(html,/const civilianPartsToLoad=humanCivilianParts\.filter\(p=>p\.root&&landIslandIndex\(p\.root\.position\.x,p\.root\.position\.z\)===initialTerrainIslandIndex\)\.slice\(0,initialNpcBudget\)/,'Only civilians on the initial island are required before entry.');
+assert.match(html,/const requiredWarriors=humanEnemyParts\.filter\(p=>p\.root&&landIslandIndex\(p\.root\.position\.x,p\.root\.position\.z\)===initialTerrainIslandIndex&&\/\^VillageGuard\/\.test\(String\(p\.name\|\|''\)\)\)\.slice\(0,initialNpcBudget\)/);
+assert.match(html,/const requiredCivilians=humanCivilianParts\.filter\(p=>p\.root&&landIslandIndex\(p\.root\.position\.x,p\.root\.position\.z\)===initialTerrainIslandIndex\)\.slice\(0,initialNpcBudget\)/);
+assert.match(html,/window\.__ELSN_DEFERRED_WARRIOR_PARTS__=deferredWarriors/);
+assert.doesNotMatch(html,/for\(const parts of deferredWarriors\)await instantiateWarrior\(parts\)/);
 assert.match(html,/function scheduleNearbyNpcVisualUpgrades\(delayMs=0\)/);
 assert.match(html,/window\.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot/);
-assert.match(html,/if\(!requiredReady\)throw new Error\('NPC obligatorios de la isla inicial incompletos/);
+assert.match(html,/const requiredReady=loadedWarriors===warriorTotal&&loadedCivilians===civilianTotal&&warriorTotal>0&&civilianTotal>0/,'The pre-entry roster check must require every selected initial-island actor GLB.');
+ assert.match(html,/if\(!requiredReady\)throw new Error\('NPC iniciales incompletos/);
 assert.match(html,/if\(startupAssetsReady\|\|gameStarted\)throw new Error\('No se permiten importaciones GLB después de entrar en la partida\.'/);
 assert.match(html,/estimatedWorkingSetBytes/);
 assert.match(html,/const VIKING_WEB_CACHE='el-sin-nombre-models-'/);
@@ -180,20 +185,20 @@ assert.ok(gateBlock.includes("id:'initial-coast'")&&gateBlock.includes("id:'init
   blockingGate.includes("await resetCampaignForNewGame()")&&
   blockingGate.includes("verifyStartupFramePacing")&&
   gateBlock.includes("startupResourceSnapshot.shaderWarmup.completeBeforeMenu!==true")&&
-  gateBlock.includes("startupResourceSnapshot.shaderWarmup.deferredMaterialVariants!==0")&&
+  !gateBlock.includes("startupResourceSnapshot.shaderWarmup.deferredMaterialVariants!==0")&&
   gateBlock.includes("startupResourceSnapshot.shaderWarmup.pendingMaterialVariants!==0")&&
   gateBlock.includes("startupResourceSnapshot.shaderWarmup.failedMaterialVariants!==0")&&
-  builder.includes("scope:'all registered world meshes and material vertex-feature variants'"),
-  'La barrera de arranque prepara campaña, shaders, fauna/NPC y comprueba 60 FPS antes de mostrar el selector.');
+  builder.includes("scope:'active island and initial camera frustum material vertex-feature variants'"),
+  'La barrera de arranque prepara campaña, shaders y fauna/NPC; mantiene 60 FPS como objetivo y admite una estabilidad mínima medible antes del selector.');
 
  
 // 0.6.369: heavy world construction must yield instead of monopolizing the main thread.
 for(const marker of [
-  'async function createIslandTerrain(is,index){',
+  'async function createIslandTerrain(is,index,options={}){',
   'if((i/3)%1024===0&&performance.now()-terrainSliceStartedAt>=5.5){await yieldStartupFrame();terrainSliceStartedAt=performance.now();}',
-  'await createIslandTerrain(is,i);',
-  'async function spawnNaturalVegetationAndFauna(){',
-  'await spawnNaturalVegetationAndFauna();',
+  'await createIslandTerrain(island,index);',
+  'async function spawnNaturalVegetationAndFauna(onlyIslandIndex=null){',
+  'await spawnNaturalVegetationAndFauna(initialTerrainIslandIndex);',
   'forestPlantSliceStartedAt={value:performance.now()}',
   'if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}',
   'tree_push_replacement = "const plantedTree=createTree(x,z,rand(.78,1.12));if(plantedTree)trees.push(plantedTree);if(performance.now()-forestPlantSliceStartedAt.value>=5.5)',
@@ -224,18 +229,20 @@ assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromis
 
 // Keep the constrained-device budgets and Quality grass behavior.
 assert.match(html,/function getInitialNpcVisualBudget\(\)/);
-assert.match(html,/return isTouchDevice\|\|lowMemory\?1:3/);
-assert.match(html,/const civilianPartsToLoad=humanCivilianParts\.slice\(0,initialNpcBudget\)/);
-assert.match(html,/await createRealGrass\(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ\)/);
-assert.ok(builder.includes("await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ)") &&
-  builder.includes("grassCoverageIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length") &&
-  builder.includes("grassDebugIslandStats.some(stat=>Number(stat.islandIndex)===grassStreamActiveIslandIndex&&Number(stat.placed)>0)") &&
-  builder.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)") &&
-  builder.includes("streamActiveIslandGrass(currentIsland,focus.x,focus.z)") &&
-  html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){") && !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
-  !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved"),
-  'El paquete debe preparar hierba local de calidad, mantener cobertura progresiva para las 13 islas y arrancar fauna sin bloquearse por FPS bajos.');
-assert.match(html,/const animalCount=isPerformanceMode\?0:\(idx===0\?3:0\)/);
+assert.match(html,/return isTouchDevice\|\|isUltraLowEndMobile\|\|isGalaxyA12LowEndMobile\|\|isGalaxyA12NachoPerformance\?1:3/,'The startup actor budget must use declared device and GPU capability flags.');
+assert.ok(!/\blowMemory\b/.test(html),'The startup budget must not reference the removed/undefined lowMemory variable.');
+assert.match(html,/const civilianPartsToLoad=humanCivilianParts\.filter\(p=>p\.root&&landIslandIndex\(p\.root\.position\.x,p\.root\.position\.z\)===initialTerrainIslandIndex\)\.slice\(0,initialNpcBudget\)/);
+assert.ok(builder.includes('await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);') &&
+  builder.includes("terrainPreparedIslandCount:islandTerrainPrepared.size") && builder.includes("terrainReadyForInitialIsland:!!islandTerrainMeshes[initialTerrainIslandIndex]") && builder.includes("terrainFarLodsReady:islandFarTerrainMeshes.filter(Boolean).length+islandTerrainPrepared.size>=land.length") && builder.includes("terrainStreamingMode:'active-island-plus-nearby-streaming'") && builder.includes("await ensureIslandTerrain(initialTerrainIslandIndex)") && builder.includes("window.__ELSN_FAR_TERRAIN_WARMUP__=") && builder.includes("scheduleIslandContentStreaming(nextIndex)") && builder.includes("releaseDistantIslandTerrain(focus)") &&
+  builder.includes("grassStreamingReady:grassInstanceCount>0&&grassBatchCount>0&&grassStreamActiveIslandIndex>=0&&qualityGrassBatchesByIsland.has(grassStreamActiveIslandIndex)") &&
+  builder.includes("coastalLoadMode:'active-island-plus-nearby-streaming'") &&
+  builder.includes("id:'active-island-coast'") &&
+  builder.includes("prepareActiveCoastalIslandSystemsBeforeEntry") &&
+  builder.includes('const animalCount=idx===0?3:0;') &&
+  builder.includes('fauna_schedule_replacement =') &&
+  builder.includes("fauna:{required:!coastalReferenceMode"),
+  'The package must prepare only the active island at startup and keep full fauna available through nearby streaming.');
+assert.match(html,/const animalCount=isPerformanceMode\?0:\(idx===0\?3:0\);/);
 assert.ok(html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
   html.includes("window.requestIdleCallback")&&builder.includes('fauna_schedule_replacement =')&&
   builder.includes("npcResolved=!npcModels||['ready-after-entry','optional-failed'].includes(npcState);")&&

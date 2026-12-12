@@ -6,7 +6,7 @@ const builder=fs.readFileSync('scripts/build_site.py','utf8');
 assert.match(html,/function loadWildlifeModels\(\)\s*\{\s*if\(!wildlifeModelsLoadPromise\)wildlifeModelsLoadPromise=loadWildlifeModelsOnce\(\)/);
 assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromise\]\)/);
 assert.match(html,/const npcStartupPromise=coastalReferenceMode\?Promise\.resolve\(0\):startNpcHumanModels\(\)/);
-assert.match(html,/if\(!requiredReady\)throw new Error\('NPC obligatorios de la isla inicial incompletos/);
+assert.match(html,/if\(!requiredReady\)throw new Error\('NPC iniciales incompletos antes de entrar/);
 const startupGateStart=builder.indexOf('startup_gate_code = """');
 const startupGateEnd=builder.indexOf('\n"""',startupGateStart+'startup_gate_code = """'.length);
 const startupGate=startupGateStart>=0&&startupGateEnd>startupGateStart?builder.slice(startupGateStart,startupGateEnd):'';
@@ -29,10 +29,17 @@ assert.match(html,/const assetUrl=urls\[index\],controller=new AbortController\(
 assert.doesNotMatch(html,/const warriorPartsToLoad=isPerformanceMode\s*\?\s*\[\]/);
 assert.doesNotMatch(html,/const civilianPartsToLoad=isPerformanceMode\s*\?\s*\[\]/);
 assert.ok(html.includes('const initialNpcBudget=getInitialNpcVisualBudget();')&&
+  html.includes("const warriorPartsToLoad=humanEnemyParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex&&/^VillageGuard/.test(String(p.name||''))).slice(0,initialNpcBudget);")&&
+  html.includes('const civilianPartsToLoad=humanCivilianParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex).slice(0,initialNpcBudget);')&&
+  html.includes("const requiredWarriors=humanEnemyParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex&&/^VillageGuard/.test(String(p.name||''))).slice(0,initialNpcBudget);")&&
+  html.includes('const requiredCivilians=humanCivilianParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex).slice(0,initialNpcBudget);')&&
+  html.includes('const requiredReady=loadedWarriors===warriorTotal&&loadedCivilians===civilianTotal')&&
+  html.includes('window.__ELSN_DEFERRED_WARRIOR_PARTS__=deferredWarriors;')&&
+  !html.includes('for(const parts of deferredWarriors)await instantiateWarrior(parts);')&&
   html.includes('function scheduleNearbyNpcVisualUpgrades(delayMs=0)')&&
   html.includes('window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot')&&
   html.includes("if(futureUpgradeAvailable)scheduleNearbyNpcVisualUpgrades(4200)"),
-  'Touch devices must receive a small authentic NPC pair first and incrementally upgrade nearby fallback actors.');
+  'Only the initial-island guard group and civilians must be ready before entry; the remaining warrior GLBs are queued for proximity streaming.');
 assert.ok(html.includes('centerX:initialGullFocus.x')&&html.includes('b.root.position.x=b.centerX+Math.cos(a)*b.radius')&&
   html.includes('b.root.position.z=b.centerZ+Math.sin(a)*b.radius'),
   'The five-gull flock must orbit the active player area instead of a fixed world coordinate.');
@@ -49,4 +56,4 @@ assert.match(html,/timeoutMs=60000/);
 assert.match(html,/agotó el plazo de '\+timeoutMs\+' ms/);
 assert.match(html,/window\.__elSinNombreGlbTimings=glbTimingRecords/);
 assert.match(html,/originalFallback:true/);
-console.log('OK: timed GLB stages clean up late imports; NPC, fauna and gulls are validated before worldReady.');
+console.log('OK: timed GLB stages clean up late imports; initial-island NPCs, fauna and gulls gate entry, while off-island warriors stream by proximity.');

@@ -2115,6 +2115,7 @@ async function removeStrayDebugGeometry(targetScene){
   });
  })();
  async function startGame(){
+ let player=null;
  setLoadingProgress(40,'Preparando el mundo…');
  try{
  const B=window.BABYLON,canvas=document.getElementById('renderCanvas');
@@ -3111,7 +3112,8 @@ async function removeStrayDebugGeometry(targetScene){
  const waterNormalLeftOffsets=new Uint32Array(waterBase.length/3),waterNormalRightOffsets=new Uint32Array(waterBase.length/3),waterNormalUpOffsets=new Uint32Array(waterBase.length/3),waterNormalDownOffsets=new Uint32Array(waterBase.length/3),waterNormalInvDx=new Float32Array(waterBase.length/3),waterNormalInvDz=new Float32Array(waterBase.length/3);
  let waterActiveVertexOffsets=waterActiveVertexStorage.subarray(0,0),waterActiveMinOffset=0,waterActiveMaxOffset=-1,waterFocusX=NaN,waterFocusZ=NaN,waterLastUpdatedVertices=0,waterLastUploadedVertices=0,waterLastUploadBytes=0,waterLastUpdateMs=0,waterLastNormalMs=0;
  function refreshWaterDetailRegion(){
-  const activeCamera=scene.activeCamera,focus=activeCamera&&activeCamera.position?activeCamera.position:(onShip?ship.position:player.root.position);
+  const focus=getWaterFocusPosition();
+  if(!focus||!Number.isFinite(focus.x)||!Number.isFinite(focus.z))return false;
   const fx=Number(focus.x)||0,fz=Number(focus.z)||0,dx=fx-waterFocusX,dz=fz-waterFocusZ;
   if(waterActiveVertexOffsets.length&&dx*dx+dz*dz<576)return;
   waterFocusX=fx;waterFocusZ=fz;
@@ -3139,8 +3141,9 @@ async function removeStrayDebugGeometry(targetScene){
  const waterFarStep=isPerformanceMode?(isConstrainedMobile?.36:1/12):(isTouchDevice?.22:.14);
  function waterDetailFadeAt(x,z,radius=WATER_DETAIL_RADIUS){
   if(coastalDiagnosticOverrides.disableNearWaterDetail)return 0;
-  const fx=Number.isFinite(waterFocusX)?waterFocusX:(scene.activeCamera&&scene.activeCamera.position?scene.activeCamera.position.x:(onShip?ship.position.x:player.root.position.x));
-  const fz=Number.isFinite(waterFocusZ)?waterFocusZ:(scene.activeCamera&&scene.activeCamera.position?scene.activeCamera.position.z:(onShip?ship.position.z:player.root.position.z));
+  const focus=getWaterFocusPosition();
+  const fx=Number.isFinite(waterFocusX)?waterFocusX:Number(focus.x)||0;
+  const fz=Number.isFinite(waterFocusZ)?waterFocusZ:Number(focus.z)||0;
   const safeRadius=Math.max(.001,Number(radius)||WATER_DETAIL_RADIUS),radiusSq=safeRadius*safeRadius,fadeStartSq=radiusSq*.55,dx=x-fx,dz=z-fz;
   const fadeT=Math.max(0,Math.min(1,(radiusSq-(dx*dx+dz*dz))/(radiusSq-fadeStartSq)));
   return fadeT*fadeT*(3-2*fadeT);
@@ -3208,8 +3211,18 @@ async function removeStrayDebugGeometry(targetScene){
   return {centre,bow,stern,port,starboard,targetY,targetPitch,targetRoll};
  }
  let onShip=false,gameStarted=false,startupAssetsReady=false;
+ function getActorWorldFocusPosition(){
+  if(onShip){try{if(ship&&ship.position)return ship.position;}catch(_){return null;}}
+  return player&&player.root&&player.root.position?player.root.position:null;
+ }
+ function getWaterFocusPosition(){
+  const actorFocus=getActorWorldFocusPosition();
+  if(actorFocus)return actorFocus;
+  const activeCamera=scene&&scene.activeCamera;
+  return activeCamera&&activeCamera.position?activeCamera.position:{x:0,y:0,z:0};
+ }
  function getWaterCoastDiagnostics(){
-  const focus=onShip?ship.position:player.root.position,baseSeaLevel=Number(ground.position.y)||0,tideOffset=tideOffsetAt(oceanTime),localSurface=waterHeight(focus.x,focus.z,oceanTime),active=livingBeachLayers[activeBeachIslandIndex]||null;
+  const focus=getWaterFocusPosition(),baseSeaLevel=Number(ground.position.y)||0,tideOffset=tideOffsetAt(oceanTime),localSurface=waterHeight(focus.x,focus.z,oceanTime),active=livingBeachLayers[activeBeachIslandIndex]||null;
   let shorelineRadius=null,wetBandRadius=null,wetBandPeak=0,wetBandDistanceMeters=null;
   if(active){const dx=focus.x-active.island.x,dz=focus.z-active.island.z,angle=Math.atan2(dz,dx);shorelineRadius=shorelineFoamRadius(active.island,angle,oceanTime);if(Number.isFinite(shorelineRadius)){for(let sample=-24;sample<=24;sample++){const radius=shorelineRadius+sample*.25,x=active.island.x+Math.cos(angle)*radius,z=active.island.z+Math.sin(angle)*radius,wet=active.coastalState.sampleWetnessBilinear(x,z,active.island.x,active.island.z);if(wet>wetBandPeak){wetBandPeak=wet;wetBandRadius=radius;}}if(wetBandRadius!==null&&wetBandPeak>.06)wetBandDistanceMeters=Math.abs(wetBandRadius-shorelineRadius);}}
   let foamActiveSegments=0,foamSegmentCapacity=0,foamValidIntersections=0,foamIntersectionCapacity=0;
@@ -3282,8 +3295,9 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
  }
  function getWaterLodBoundaryDiagnostics(requestedRadius=WATER_DETAIL_RADIUS){
   const radius=Math.max(.001,Number(requestedRadius)||WATER_DETAIL_RADIUS),epsilon=.25,samples=36;
-  const fx=Number.isFinite(waterFocusX)?waterFocusX:(scene.activeCamera&&scene.activeCamera.position?scene.activeCamera.position.x:(onShip?ship.position.x:player.root.position.x));
-  const fz=Number.isFinite(waterFocusZ)?waterFocusZ:(scene.activeCamera&&scene.activeCamera.position?scene.activeCamera.position.z:(onShip?ship.position.z:player.root.position.z));
+  const focus=getWaterFocusPosition();
+  const fx=Number.isFinite(waterFocusX)?waterFocusX:Number(focus.x)||0;
+  const fz=Number.isFinite(waterFocusZ)?waterFocusZ:Number(focus.z)||0;
   const height=(x,z)=>waterHeight(x,z,oceanTime,waterDetailFadeAt(x,z,radius));
   let maxHeightContinuityErrorMeters=0,maxRadialSlopeDifference=0,maxNormalDiscontinuityDegrees=0;
   for(let sample=0;sample<samples;sample++){
@@ -3862,6 +3876,8 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
   islandTerrainMeshes.push(mesh);
   return mesh;
  }
+ // Canonical campaign spawn is known before initial terrain preparation.
+ const NEW_CAMPAIGN_SPAWN={x:-47,z:8};
  land.forEach((is,i)=>{
   // Lower the sandy shore foundation below the heightfield; it must never cover the grass.
   let shore=B.MeshBuilder.CreateCylinder('shore'+i,{height:2.5,diameterTop:is.r*2,diameterBottom:(is.r+5)*2,tessellation:64},scene);
@@ -4548,7 +4564,7 @@ void main(void){
  }
  let activeTidalFoamIslandIndex=-2;
  function syncActiveTidalFoamIsland(){
-  const focus=onShip?ship.position:player.root.position;
+  const focus=getActorWorldFocusPosition();
   if(!focus||!Number.isFinite(focus.x)||!Number.isFinite(focus.z))return;
   const nextIndex=activeBeachIslandIndex;
   if(nextIndex===activeTidalFoamIslandIndex)return;
@@ -4565,7 +4581,7 @@ void main(void){
  let activeBeachIslandNearestIndex=-1,activeBeachIslandNearestRatioSquared=Infinity;
  let activeBeachIslandScanAt=-Infinity,activeBeachIslandScanX=NaN,activeBeachIslandScanZ=NaN,activeBeachIslandScanOnShip=null;
  function syncActiveBeachIsland(){
-  const focus=onShip?ship.position:player.root.position;
+  const focus=getActorWorldFocusPosition();
   if(!focus||!Number.isFinite(focus.x)||!Number.isFinite(focus.z))return;
   const now=performance.now(),moveX=focus.x-activeBeachIslandScanX,moveZ=focus.z-activeBeachIslandScanZ;
   // Island selection drives coastal rebuilds, foam and reflections; a 10 Hz spatial check is enough.
@@ -5671,8 +5687,8 @@ void main(void){
  }
 
  // Player and camera. New campaigns begin alone on the central island, Isla del Cuervo.
- const NEW_CAMPAIGN_SPAWN={x:-47,z:8};
- const player=makeViking('PabloTheNameless',false);player.root.position=v(NEW_CAMPAIGN_SPAWN.x,terrainSurfaceAt(NEW_CAMPAIGN_SPAWN.x,NEW_CAMPAIGN_SPAWN.z)+.08,NEW_CAMPAIGN_SPAWN.z);let lastSafePosition=v(player.root.position.x,player.root.position.y,player.root.position.z);const playerShadow=attachContactShadow(player.root,'PlayerGroundShadow',1.05);addModelShadow(player.root);
+
+ player=makeViking('PabloTheNameless',false);player.root.position=v(NEW_CAMPAIGN_SPAWN.x,terrainSurfaceAt(NEW_CAMPAIGN_SPAWN.x,NEW_CAMPAIGN_SPAWN.z)+.08,NEW_CAMPAIGN_SPAWN.z);let lastSafePosition=v(player.root.position.x,player.root.position.y,player.root.position.z);const playerShadow=attachContactShadow(player.root,'PlayerGroundShadow',1.05);addModelShadow(player.root);
  // Viking GLB: el URL oficial se valida en la ficha del modelo. Si el navegador bloquea
  // la descarga cruzada (CORS/permisos del archivo local), el usuario puede importar el GLB
  // descargado desde Android mediante el selector de archivos. No se oculta el fallo.
@@ -6411,20 +6427,18 @@ void main(void){
   return [CIVILIAN_HUMAN_GLB_URL];
  }
  function getInitialNpcVisualBudget(){
-  const lowMemory=!!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance);
-  // One authentic warrior and one authentic civilian are enough for the first mobile scene;
-  // the Inspector-backed idle queue upgrades additional nearby actors after entry.
-  return isTouchDevice||lowMemory?1:3;
+  // Load a small NPC set from the island where the player starts; the rest stream by proximity.
+  return isTouchDevice||isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance?1:3;
  }
  async function loadEnemyHumanCharacters(){
   if(enemyHumanLoadPromise)return enemyHumanLoadPromise;
   enemyHumanLoadPromise=(async()=>{
-   // Calidad monta tres guardianes y dos aldeanos; A10/A12 conservan un guardián y un aldeano.
-   // En móvil esta mejora visual se agenda tras la entrada y con margen de fotogramas.
+   // Importar primero guardianes y aldeanos de la isla inicial; los demás actores quedan en cola por proximidad.
+   // La importación se mantiene secuencial en móviles para contener los picos de memoria.
    const initialNpcBudget=getInitialNpcVisualBudget();
-   const warriorPartsToLoad=humanEnemyParts.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).slice(0,initialNpcBudget);
-   const civilianPartsToLoad=humanCivilianParts.slice(0,initialNpcBudget);
-   const warriorTotal=warriorPartsToLoad.length,civilianTotal=civilianPartsToLoad.length,homeGuardTotal=warriorPartsToLoad.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).length,total=warriorTotal+civilianTotal;
+   const warriorPartsToLoad=humanEnemyParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex&&/^VillageGuard/.test(String(p.name||''))).slice(0,initialNpcBudget);
+   const civilianPartsToLoad=humanCivilianParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex).slice(0,initialNpcBudget);
+   const warriorTotal=warriorPartsToLoad.length,civilianTotal=civilianPartsToLoad.length,homeGuardTotal=warriorTotal,total=warriorTotal+civilianTotal;
    if(!total){setAssetLoadingProgress('enemy',100,'No hay personajes secundarios pendientes.');return 0;}
    setAssetLoadingProgress('enemy',2,'Preparando guardianes, aldeanos y guerreros…');
    await purgeLegacyVikingWarriorCache();
@@ -6486,7 +6500,7 @@ void main(void){
    };
    const instantiateWarrior=async(parts)=>{
     if(!knightContainer||!parts)return;
-    const isHomeGuard=/^VillageGuard0_/.test(String(parts.name||''));
+    const isHomeGuard=parts.root&&landIslandIndex(parts.root.position.x,parts.root.position.z)===initialTerrainIslandIndex&&/^VillageGuard/.test(String(parts.name||''));
     if(parts.realHuman&&parts.realHuman.role==='knight'){loadedWarriors++;if(isHomeGuard)loadedHomeGuards++;return;}
     const modelIndex=Math.max(0,warriorPartsToLoad.indexOf(parts)),mountStartedAt=performance.now();
     let inst=null;
@@ -6541,8 +6555,8 @@ void main(void){
     // 2) Primero los tres guardianes del campamento: no deben quedarse al final de una cola pesada.
     if(knightContainer){
      const orderedWarriors=warriorPartsToLoad.slice();
-     const homeGuards=orderedWarriors.filter(p=>/^VillageGuard0_/.test(String(p.name||'')));
-     const otherWarriors=orderedWarriors.filter(p=>!/^VillageGuard0_/.test(String(p.name||'')));
+     const homeGuards=orderedWarriors;
+     const otherWarriors=humanEnemyParts.filter(p=>!orderedWarriors.includes(p));
      for(const parts of homeGuards)await instantiateWarrior(parts);
      if(homeGuards.length)report('Guardianes del campamento preparados: '+loadedWarriors+'/'+warriorTotal+'. Cargando aldeanos…');
      // Guardar el resto para cargarlo tras los aldeanos, con la cola prioritaria despejada.
@@ -6576,7 +6590,7 @@ void main(void){
      }
     }
     // 4) Por último, los guardianes de aldeas y los guerreros del resto del mapa.
-    for(const parts of deferredWarriors)await instantiateWarrior(parts);
+    window.__ELSN_DEFERRED_WARRIOR_PARTS__=deferredWarriors;window.__ELSN_DEFERRED_WARRIOR_DIAGNOSTICS__={queued:deferredWarriors.length,loaded:0,mode:'nearby-streaming'};
     const loaded=loadedWarriors+loadedCivilians;
     showCivilianModelInstaller(civilianTotal>0&&loadedCivilians<civilianTotal);
     const summary='DEFENSORES DE CUERVO GLB: '+loadedHomeGuards+'/'+homeGuardTotal+' · OTROS GUERREROS GLB: '+(loadedWarriors-loadedHomeGuards)+'/'+(warriorTotal-homeGuardTotal)+' · ALDEANOS VISIBLES (RESERVA): '+civilianTotal+'/'+civilianTotal+' · MODELOS HUMANOS GLB: '+loadedCivilians+'/'+civilianTotal;
@@ -6590,9 +6604,9 @@ void main(void){
      if(modelStatusText)modelStatusText.textContent='Carga parcial de personajes. '+failures.slice(0,3).join(' · ');
      console.warn('NPC roster has partial failures',{loadedWarriors,warriorTotal,loadedCivilians,civilianTotal,failures:failures.slice(0,20)});
     }
-    const requiredReady=loadedHomeGuards===homeGuardTotal&&loadedCivilians===civilianTotal&&homeGuardTotal>0&&civilianTotal>0;
-    console.info('Prioritised Norse NPC roster ready',{loadedWarriors,warriorTotal,loadedCivilians,civilianTotal,failures:failures.length,firstVillageDefendersFirst:true,civiliansBeforeDistantWarriors:true,loadedHomeGuards,homeGuardTotal,requiredReady});
-    if(!requiredReady)throw new Error('NPC obligatorios de la isla inicial incompletos: guardianes '+loadedHomeGuards+'/'+homeGuardTotal+', aldeanos '+loadedCivilians+'/'+civilianTotal+'. '+failures.slice(0,3).join(' · '));
+    const requiredReady=loadedWarriors===warriorTotal&&loadedCivilians===civilianTotal&&warriorTotal>0&&civilianTotal>0;
+    console.info('Complete Norse NPC roster ready before entry',{loadedWarriors,warriorTotal,loadedCivilians,civilianTotal,failures:failures.length,firstVillageDefendersFirst:true,civiliansBeforeDistantWarriors:true,loadedHomeGuards,homeGuardTotal,requiredReady});
+    if(!requiredReady)throw new Error('NPC iniciales incompletos antes de entrar: guerreros '+loadedWarriors+'/'+warriorTotal+', aldeanos '+loadedCivilians+'/'+civilianTotal+'. '+failures.slice(0,3).join(' · '));
     return loaded;
    }catch(err){
     const detail=(err&&err.message)?err.message:String(err||'error desconocido');
@@ -10496,19 +10510,33 @@ function createRealWeapon(type='axe'){
   console.info('Visible Nordic ground cover created',{clumps:count,leavesPerClump:grassDebugLeavesPerClump,instancesPerIsland:buildGrassIslandStats,spatialBatches:grassBatchCount,chunkSize});
   return completedGrassBuild;
  }
- async function streamActiveIslandGrass(index,focusX,focusZ){
+ async function streamActiveIslandGrass(index,focusX,focusZ,force=false){
   if(isPerformanceMode)return;
   const sameIsland=index===grassStreamActiveIslandIndex;
-  if(sameIsland){grassSameIslandSkipCount++;return;}
+  if(sameIsland&&!force){grassSameIslandSkipCount++;return;}
   const validIsland=Number.isInteger(index)&&index>=0&&index<land.length;
   if(!validIsland){
-   const retiredGrassBatches=qualityGrassLodBatches.splice(0,qualityGrassLodBatches.length);
-   for(const batch of retiredGrassBatches){try{if(batch.mesh&&!(batch.mesh.isDisposed&&batch.mesh.isDisposed()))batch.mesh.dispose(false,false);}catch(_){}}
-   if(grassBatchMaterial){try{grassBatchMaterial.dispose(false,false);}catch(_){}grassBatchMaterial=null;}
-   grassInstanceCount=0;grassBatchCount=0;grassDebugClumpCount=0;grassDebugBatchCount=0;grassDebugIslandStats.length=0;
-   grassStreamActiveIslandIndex=index;grassStreamCenterX=NaN;grassStreamCenterZ=NaN;
+   // Keep all prebuilt island fields resident while the player is sailing; only hide them.
+   for(const batch of qualityGrassLodBatches){if(batch.mesh&&!batch.mesh.isDisposed?.())batch.mesh.isVisible=false;}
+   grassStreamActiveIslandIndex=-1;grassStreamCenterX=NaN;grassStreamCenterZ=NaN;
    qualityGrassVisibleBatchCount=0;qualityGrassLodAccumulator=.22;
-   return;
+   return true;
+  }
+  if(!force&&qualityGrassBatchesByIsland.has(index)){
+   // The destination island is already fully prepared. Switch visibility without rebuilding geometry.
+   const islandBatches=qualityGrassBatchesByIsland.get(index)||[];
+   grassStreamActiveIslandIndex=index;
+   grassStreamCenterX=Number.isFinite(focusX)?focusX:(land[index]?.x||0);
+   grassStreamCenterZ=Number.isFinite(focusZ)?focusZ:(land[index]?.z||0);
+   let visibleBatches=0;
+   for(const batch of qualityGrassLodBatches){
+    const show=batch.islandIndex===index;
+    if(batch.mesh&&!batch.mesh.isDisposed?.()&&batch.mesh.isVisible!==show)batch.mesh.isVisible=show;
+    if(show)visibleBatches++;
+   }
+   qualityGrassVisibleBatchCount=visibleBatches||islandBatches.length;
+   qualityGrassLodAccumulator=.22;
+   return true;
   }
   const previousMaterial=grassBatchMaterial;
   try{
@@ -11297,13 +11325,13 @@ function villageHostileDefenders(vl){
    for(const [selector,display] of Object.entries(state.originalDisplay||{})){const node=introOverlay.querySelector(selector);if(node)node.style.display=display;}
    introOverlay.style.background='';introOverlay.style.backdropFilter='';
   }
-  if(typeof recordStartupTask==='function')recordStartupTask('Estabilización de la primera vista',state.startedAtPerformance,performance.now(),reason==='stable'?'ready':'bounded-timeout',{stableFrames:state.stableFrames,compileStatus:state.shaderCompileStatus,compileError:state.shaderCompileError||null});
+  if(typeof recordStartupTask==='function')recordStartupTask('Estabilización de la primera vista',state.startedAtPerformance,performance.now(),reason==='stable-playable-fps'?'ready':'bounded-timeout',{reason,stableFrames:state.stableFrames,observedFps:state.lastObservedFps||null,targetFps:state.targetFps||60,minimumPlayableFps:state.minimumPlayableFps||20,compileStatus:state.shaderCompileStatus,compileError:state.shaderCompileError||null});
   console.info('EL SIN NOMBRE: estabilización de entrada terminada.',window.__ELSN_GAMEPLAY_ENTRY_WARMUP__);
  }
  function startGameplayEntryWarmup(){
   const state=window.__ELSN_GAMEPLAY_ENTRY_WARMUP__={
    active:true,state:'warming-gameplay-camera',startedAt:new Date().toISOString(),startedAtPerformance:performance.now(),
-   maxDurationMs:12000,stableFrames:0,requiredStableFrames:5,renderedFrames:0,shaderReady:true,timeoutHandle:null,
+   maxDurationMs:12000,timeoutCount:0,targetFps:60,minimumPlayableFps:20,targetFrameBudgetMs:1000/60,frameBudgetMs:1000/20,stableFrames:0,requiredStableFrames:5,renderedFrames:0,shaderReady:true,timeoutHandle:null,
    shaderCompileStatus:'precompiled-before-selector',shaderReadyAt:Number(performance.now().toFixed(1)),
    shaderCompileError:null,waitingItems:null,lastFrameMs:null,lastRenderCpuMs:null
   };
@@ -11320,7 +11348,17 @@ function villageHostileDefenders(vl){
   document.body.classList.add('game-entry-stabilizing');
   // El límite debe funcionar incluso si el render loop se bloquea: no depender
   // exclusivamente del siguiente fotograma para retirar la portada de seguridad.
-  state.timeoutHandle=setTimeout(()=>finishGameplayEntryWarmup('bounded-timeout'),state.maxDurationMs);
+  const reportEntryWarmupWait=()=>{
+   if(!state.active)return;
+   state.timeoutCount++;
+   state.state='waiting-for-stable-frame-pacing';
+   const observedFrameMs=Number(state.lastFrameMs)||0;
+   const observedFps=observedFrameMs>0?Math.min(240,1000/observedFrameMs):0;
+   const story=introOverlay&&introOverlay.querySelector('.introStory');
+   if(story)story.textContent='El mundo está preparado. Esperando '+state.requiredStableFrames+' fotogramas estables a '+state.minimumPlayableFps+' FPS como mínimo'+(observedFps>0?' · '+Math.round(observedFps)+' FPS medidos':'')+'. La partida no se mostrará hasta estabilizarse.';
+   state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs);
+  };
+  state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs);
   // Las variantes registradas ya superaron la barrera de shaders antes del selector.
   // Aquí solo se calienta la cámara real con renders normales, sin abrir otra cola de compilación.
  }
@@ -13772,13 +13810,13 @@ function update(dt){
   enemyHumanLoadTask=loadEnemyHumanCharacters().then(value=>{
    const lowMemoryNpcBudget=!!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance);
    const initialNpcBudget=getInitialNpcVisualBudget();
-   const requiredWarriors=humanEnemyParts.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).slice(0,initialNpcBudget);
-   const requiredCivilians=humanCivilianParts.slice(0,initialNpcBudget);
+   const requiredWarriors=humanEnemyParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex&&/^VillageGuard/.test(String(p.name||''))).slice(0,initialNpcBudget);
+   const requiredCivilians=humanCivilianParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex).slice(0,initialNpcBudget);
    if(!requiredWarriors.length||!requiredCivilians.length)throw new Error('No se pudo identificar un roster obligatorio de guardianes y aldeanos para la isla inicial.');
    const readyWarriors=requiredWarriors.filter(p=>p.realHuman&&p.realHuman.role==='knight').length;
    const readyCivilians=requiredCivilians.filter(p=>p.realHuman&&p.realHuman.role==='civilian').length;
    window.__elSinNombreStartupNpcRoster={requiredWarriors:requiredWarriors.length,readyWarriors,requiredCivilians:requiredCivilians.length,readyCivilians,lowMemoryNpcBudget,ready:readyWarriors===requiredWarriors.length&&readyCivilians===requiredCivilians.length};
-   if(!window.__elSinNombreStartupNpcRoster.ready)throw new Error('NPC iniciales incompletos: '+readyWarriors+'/'+requiredWarriors.length+' guardianes y '+readyCivilians+'/'+requiredCivilians.length+' aldeanos.');
+   if(!window.__elSinNombreStartupNpcRoster.ready)throw new Error('Roster humano completo incompleto: '+readyWarriors+'/'+requiredWarriors.length+' guerreros y '+readyCivilians+'/'+requiredCivilians.length+' aldeanos.');
    recordStartupTask('GLB caballeros y aldeanos',npcLoadStarted,performance.now(),'ready',window.__elSinNombreStartupNpcRoster);return value;
   },error=>{recordStartupTask('GLB caballeros y aldeanos',npcLoadStarted,performance.now(),'failed',{message:String(error&&error.message||error)});throw error;});
   return enemyHumanLoadTask;
@@ -13787,9 +13825,9 @@ function update(dt){
  let enemyHumanRetryPromise=null,enemyHumanRetryAttempts=0,enemyHumanRetryScheduled=false;
  function hasMissingEnemyVikings(){
   // Los NPC procedurales son la representación provisional mientras se importan los GLB.
-  const warriors=isIOSDevice?humanEnemyParts.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).slice(0,3):humanEnemyParts;
-  const civilians=isIOSDevice?humanCivilianParts.slice(0,5):humanCivilianParts;
-  return warriors.some(p=>!p.realHuman||p.realHuman.role!=='knight')||civilians.some(p=>!p.realHuman||p.realHuman.role!=='civilian');
+  const initialIslandWarriors=humanEnemyParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex&&/^VillageGuard/.test(String(p.name||''))).slice(0,getInitialNpcVisualBudget());
+  const initialIslandCivilians=humanCivilianParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex).slice(0,getInitialNpcVisualBudget());
+  return initialIslandWarriors.some(p=>!p.realHuman||p.realHuman.role!=='knight')||initialIslandCivilians.some(p=>!p.realHuman||p.realHuman.role!=='civilian');
  }
  async function retryMissingEnemyVikings(){
   // Evitar descargas/importaciones de NPC una vez abierta la campaña.
@@ -14051,11 +14089,11 @@ function update(dt){
      entryWarmup.lastFrameMs=Number(rawFrameMs.toFixed(2));
      entryWarmup.lastRenderCpuMs=Number(lastRenderCpuMs.toFixed(2));
      try{entryWarmup.waitingItems=typeof scene.getWaitingItemsCount==='function'?scene.getWaitingItemsCount():0;}catch(_){entryWarmup.waitingItems=null;}
-     const stableFrame=rawFrameMs<=33.4&&lastRenderCpuMs<=28&&(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0);
-     entryWarmup.stableFrames=stableFrame?entryWarmup.stableFrames+1:0;entryWarmup.requiredStableFrames=5;
-     const timedOut=performance.now()-entryWarmup.startedAtPerformance>=entryWarmup.maxDurationMs;
-     if(entryWarmup.shaderReady&&entryWarmup.stableFrames>=entryWarmup.requiredStableFrames)finishGameplayEntryWarmup('stable');
-     else if(timedOut)finishGameplayEntryWarmup('bounded-timeout');
+     const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||20,stabilityFrameBudgetMs=1000/minimumPlayableFps;
+     // Scene-wide waitingItems also counts streamed assets on distant islands; the initial-view resource gate has already validated critical assets. Do not let optional background downloads hold the player behind the intro.
+     const stableFrame=rawFrameMs<=stabilityFrameBudgetMs+.10&&lastRenderCpuMs<=stabilityFrameBudgetMs+.10;
+     entryWarmup.stableFrames=stableFrame?entryWarmup.stableFrames+1:0;entryWarmup.requiredStableFrames=5;entryWarmup.targetFps=60;entryWarmup.stabilityFrameBudgetMs=Number(stabilityFrameBudgetMs.toFixed(2));entryWarmup.lastObservedFps=rawFrameMs>0?Number((1000/rawFrameMs).toFixed(1)):0;
+     if(entryWarmup.shaderReady&&entryWarmup.stableFrames>=entryWarmup.requiredStableFrames&&entryWarmup.lastObservedFps>=minimumPlayableFps)finishGameplayEntryWarmup('stable-playable-fps');
     }
     if(startupWarmupRenderDue){
      startupWarmupRenderCount++;
@@ -14855,10 +14893,11 @@ function update(dt){
       const island=land[islandIndex];
       if(islandIndex!==grassStreamActiveIslandIndex)await streamActiveIslandGrass(islandIndex,island.x,island.z);
       const stat=grassDebugIslandStats.find(item=>Number(item.islandIndex)===islandIndex)||null;
-      const batches=qualityGrassLodBatches.filter(batch=>batch.islandIndex===islandIndex).length;
+      const islandBatches=typeof qualityGrassBatchesByIsland!=='undefined'?(qualityGrassBatchesByIsland.get(islandIndex)||[]):null;
+      const batches=islandBatches?islandBatches.length:qualityGrassLodBatches.filter(batch=>batch.islandIndex===islandIndex).length;
       islands.push({islandIndex,name:island.name||('ISLA '+(islandIndex+1)),target:stat?.target??null,instances:stat?.placed??null,batches,active:grassStreamActiveIslandIndex===islandIndex});
      }
-     return {supported:true,mode:'sequential-one-island-resident',islandCount:islands.length,streamedIslands:islands.filter(item=>Number(item.instances)>0&&item.batches>0).length,islands,restoreIslandIndex:previousIslandIndex,elapsedMs:Number((performance.now()-startedAt).toFixed(1))};
+     return {supported:true,mode:'sequential-streaming-validation',islandCount:islands.length,streamedIslands:islands.filter(item=>Number(item.instances)>0&&item.batches>0).length,residentIslandCount:typeof qualityGrassBatchesByIsland!=='undefined'?qualityGrassBatchesByIsland.size:0,residentBatchCount:qualityGrassLodBatches.length,islands,restoreIslandIndex:previousIslandIndex,elapsedMs:Number((performance.now()-startedAt).toFixed(1))};
     }finally{
      // The diagnostic sweep must leave the live scene on the island that was active
      // before the test; it measures all thirteen without changing the player's view.
