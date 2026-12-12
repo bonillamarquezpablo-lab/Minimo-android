@@ -77,6 +77,7 @@ assert.ok(build.includes('civilianWarmupPromise=civilianTotal&&!isMobilePeakMemo
 assert.ok(build.includes('wildlifeBlobs.delete(kind)'),'Each wildlife GLB source must be released after all its actors are instantiated.');
 assert.ok(build.includes('npcStartupPromise=startNpcHumanModels();'),'Protagonist and NPC GLB imports must be staged on memory-sensitive mobile devices.');
 assert.ok(build.includes('async function prepareAmbientSmokePuffs()') && build.includes("await prepareAmbientSmokePuffs();"),'All existing ambient smoke pools must be prepared before releasing the loading screen.');
+assert.ok(build.includes('function getAmbientSmokeMaterial(isFire)') && build.includes("M.smoke.clone('AmbientFireSmokeShared')") && build.includes("M.smoke.clone('AmbientChimneySmokeShared')") && build.includes('const material=getAmbientSmokeMaterial(source.fire===true);'),'Ambient smoke must reuse two appearance-matched materials instead of cloning one material per puff.');
 assert.ok(build.includes('habitableAuditAccumulator=0') && build.includes('const initialHabitableAuditStartedAt=performance.now();'), 'The initial building integrity audit must run before the loading screen closes.');
 assert.ok(build.includes("recordStartupTask('Auditoría inicial de asentamientos'"), 'The initial audit work must be included in startup timing and diagnostics.');
 assert.ok(build.includes('if((index+1)%2===0&&index+1<smokeEmitters.length)await yieldStartupFrame();'),'Ambient smoke pool creation must yield between small batches with a bounded frame wait to avoid a long task.');
