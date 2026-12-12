@@ -2632,7 +2632,7 @@ function setLoadingProgress(value,label){
         raise SystemExit("No se encontró la firma única del streaming de hierba para habilitar reconstrucción forzada.")
     html = html.replace(grass_force_stream_signature_marker, grass_force_stream_signature_replacement, 1)
     grass_force_stream_probe_marker = "if(islandIndex!==grassStreamActiveIslandIndex)await streamActiveIslandGrass(islandIndex,island.x,island.z);"
-    grass_force_stream_probe_replacement = "await streamActiveIslandGrass(islandIndex,island.x,island.z,true);"
+    grass_force_stream_probe_replacement = "if(islandIndex!==grassStreamActiveIslandIndex)await streamActiveIslandGrass(islandIndex,island.x,island.z);"
     if html.count(grass_force_stream_probe_marker) != 1:
         raise SystemExit("No se encontró el recorrido único de streaming de hierba para reconstruir cada isla.")
     html = html.replace(grass_force_stream_probe_marker, grass_force_stream_probe_replacement, 1)
