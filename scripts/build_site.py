@@ -1749,7 +1749,7 @@ def main() -> None:
     forest_planting_marker = " land.forEach((is,idx)=>{"
     if html.count(forest_planting_marker) != 1:
         raise SystemExit("No se encontró el único bloque de plantación de árboles del archipiélago.")
-    html = html.replace(forest_planting_marker, " await loadForestTreeTemplates();\n const forestPlantingStartedAt=performance.now(),forestPlantSliceStartedAt={value:performance.now()};\n for(let idx=0;idx<land.length;idx++){const is=land[idx];", 1)
+    html = html.replace(forest_planting_marker, " await loadForestTreeTemplates();\n const forestPlantingStartedAt=performance.now(),plantedForestIslands=new Set();\n async function plantForestForIsland(idx,isInitial=false){\n  if(!Number.isInteger(idx)||idx<0||idx>=land.length||plantedForestIslands.has(idx))return false;\n  const is=land[idx],forestPlantSliceStartedAt={value:performance.now()},forestIslandStartedAt=performance.now();", 1)
     tree_push_marker = "trees.push(createTree(x,z,rand(.78,1.12)));"
     tree_push_replacement = "const plantedTree=createTree(x,z,rand(.78,1.12));if(plantedTree)trees.push(plantedTree);if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}"
     if html.count(tree_push_marker) != 1:
@@ -1757,7 +1757,7 @@ def main() -> None:
     html = html.replace(tree_push_marker,tree_push_replacement,1)
 
     forest_loop_end_marker = "   rocks.push(createRock(x,z));\n  }\n });\n // A recognisable longship"
-    forest_loop_end_replacement = "   const placedRock=createRock(x,z);if(placedRock)rocks.push(placedRock);\n   if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}\n  }\n  if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}\n }\n recordStartupTask('Plantación inicial de bosque',forestPlantingStartedAt,performance.now(),'ready',{...forestTreeSpacingStats,treeCount:trees.length,rockPlacement:mineableRockPlacementStats});\n // A recognisable longship"
+    forest_loop_end_replacement = "   const placedRock=createRock(x,z);if(placedRock)rocks.push(placedRock);\n   if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}\n  }\n  if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}\n  plantedForestIslands.add(idx);\n  recordStartupTask(isInitial?'Plantación inicial de bosque':'Streaming de bosque isla '+idx,forestIslandStartedAt,performance.now(),'ready',{islandIndex:idx,treeCount:trees.filter(tree=>tree.islandIndex===idx).length,rockCount:rocks.filter(rock=>rock.islandIndex===idx).length});\n  return true;\n }\n const initialForestIslandIndex=initialTerrainIslandIndex;\n await plantForestForIsland(initialForestIslandIndex,true);\n recordStartupTask('Plantación inicial de bosque',forestPlantingStartedAt,performance.now(),'ready',{...forestTreeSpacingStats,treeCount:trees.length,rockPlacement:mineableRockPlacementStats,preparedIslands:[...plantedForestIslands]});\n // A recognisable longship"
     if html.count(forest_loop_end_marker) != 1:
         raise SystemExit("No se encontró el cierre único de la generación forestal.")
     html = html.replace(forest_loop_end_marker,forest_loop_end_replacement,1)
