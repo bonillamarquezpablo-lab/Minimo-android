@@ -14881,7 +14881,7 @@ function update(dt){
       const batches=islandBatches?islandBatches.length:qualityGrassLodBatches.filter(batch=>batch.islandIndex===islandIndex).length;
       islands.push({islandIndex,name:island.name||('ISLA '+(islandIndex+1)),target:stat?.target??null,instances:stat?.placed??null,batches,active:grassStreamActiveIslandIndex===islandIndex});
      }
-     return {supported:true,mode:'preloaded-all-islands',islandCount:islands.length,streamedIslands:islands.filter(item=>Number(item.instances)>0&&item.batches>0).length,residentIslandCount:typeof qualityGrassBatchesByIsland!=='undefined'?qualityGrassBatchesByIsland.size:0,residentBatchCount:qualityGrassLodBatches.length,islands,restoreIslandIndex:previousIslandIndex,elapsedMs:Number((performance.now()-startedAt).toFixed(1))};
+     return {supported:true,mode:'sequential-streaming-validation',islandCount:islands.length,streamedIslands:islands.filter(item=>Number(item.instances)>0&&item.batches>0).length,residentIslandCount:typeof qualityGrassBatchesByIsland!=='undefined'?qualityGrassBatchesByIsland.size:0,residentBatchCount:qualityGrassLodBatches.length,islands,restoreIslandIndex:previousIslandIndex,elapsedMs:Number((performance.now()-startedAt).toFixed(1))};
     }finally{
      // The diagnostic sweep must leave the live scene on the island that was active
      // before the test; it measures all thirteen without changing the player's view.
