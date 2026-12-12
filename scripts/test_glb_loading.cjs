@@ -29,14 +29,15 @@ assert.match(html,/const assetUrl=urls\[index\],controller=new AbortController\(
 assert.doesNotMatch(html,/const warriorPartsToLoad=isPerformanceMode\s*\?\s*\[\]/);
 assert.doesNotMatch(html,/const civilianPartsToLoad=isPerformanceMode\s*\?\s*\[\]/);
 assert.ok(html.includes('const initialNpcBudget=getInitialNpcVisualBudget();')&&
-  html.includes('const warriorPartsToLoad=humanEnemyParts.slice();')&&
-  html.includes('const civilianPartsToLoad=humanCivilianParts.slice();')&&
-  html.includes('const requiredWarriors=humanEnemyParts.slice();')&&
+  html.includes('const warriorPartsToLoad=humanEnemyParts.slice(0,initialNpcBudget);')&&
+  html.includes('const civilianPartsToLoad=humanCivilianParts.slice(0,initialNpcBudget);')&&
+  html.includes('const requiredWarriors=warriorPartsToLoad;')&&
   html.includes('const requiredReady=loadedWarriors===warriorTotal&&loadedCivilians===civilianTotal')&&
   html.includes('function scheduleNearbyNpcVisualUpgrades(delayMs=0)')&&
   html.includes('window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot')&&
-  html.includes("if(futureUpgradeAvailable)scheduleNearbyNpcVisualUpgrades(4200)"),
-  'Every device must mount the full authentic NPC roster before entry; memory-sensitive phones must import the GLBs sequentially.');
+  html.includes("if(futureUpgradeAvailable)scheduleNearbyNpcVisualUpgrades(4200)")&&
+  html.includes('humanEnemyParts.slice()')&&html.includes('humanCivilianParts.slice()'),
+  'The initial NPC group must be ready before entry; the complete authentic roster remains available and is upgraded progressively by proximity.');
 assert.ok(html.includes('centerX:initialGullFocus.x')&&html.includes('b.root.position.x=b.centerX+Math.cos(a)*b.radius')&&
   html.includes('b.root.position.z=b.centerZ+Math.sin(a)*b.radius'),
   'The five-gull flock must orbit the active player area instead of a fixed world coordinate.');
