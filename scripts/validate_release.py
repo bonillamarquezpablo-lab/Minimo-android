@@ -904,7 +904,7 @@ def main() -> None:
         "playerHumanLoadPromise=loadHumanViking()",
         "syncActiveBeachIsland();",
         "syncActiveTidalFoamIsland();",
-        "recordStartupTask('Geometría de costa inicial'",
+        "recordStartupTask('Geometría de costa completa'",
         "syncNordicWaterReflectionIsland();",
         "recordStartupTask('Lista inicial de reflejos nórdicos'",
         "const GLB_IDENTITY_COMPARE_CHUNK_BYTES=256*1024",
