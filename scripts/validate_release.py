@@ -1629,11 +1629,11 @@ def main() -> None:
         "startupCriticalMeshes.length" not in scene_readiness_body or
         "for(let index=0;index<startupCriticalMeshes.length;index++)" not in scene_readiness_body or
         "checkedStartupMeshes:checkedMeshes" not in scene_readiness_body or
-        "scope:'all registered world meshes'" not in scene_readiness_body or
+        "scope:'active island and initial camera frustum material vertex-feature variants'" not in scene_readiness_body or
         "activeData[index]" in scene_readiness_body or
         "sceneReadyTimeout" in scene_readiness_body or
         "requestAnimationFrame(()=>requestAnimationFrame(resolve))" in scene_readiness_body):
-        fail("La preparación debe comprobar en muestras estables la cámara y el radio jugable de 160 m antes de mostrar el selector.");
+        fail("La preparación debe comprobar en muestras estables las mallas de la isla activa y de la vista inicial antes de mostrar el selector.");
     if "const grassStartupSliceBudgetMs=isConstrainedMobile?8:12;" not in index_html or "const grassBuildSliceBudgetMs=staging?(isTouchDevice?3.5:6):grassStartupSliceBudgetMs;" not in index_html or "await yieldGrassStartupIfNeeded(islandIndex,placed,want);" not in index_html:
         fail("La generación de vegetación debe ceder el control según tiempo real de CPU.")
     if "const occupiedGridCells=new Uint8Array(gridSide*gridSide)" not in index_html or "const terrainHashCache=new Map()," not in index_html:
