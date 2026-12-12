@@ -3519,7 +3519,7 @@ function updateWildlife(dt){
    const compileStartupViewMaterialVariants=async()=>{
     const started=performance.now(),meshes=Array.isArray(scene.meshes)?scene.meshes:[];
     const variants=[],seen=new Map(),deferredVariants=new Set();
-    const activeIslandIndex=Number.isInteger(activeBeachIslandIndex)?activeBeachIslandIndex:landIslandIndex(player.root.position.x,player.root.position.z);
+    const activeIslandIndex=Number.isInteger(activeBeachIslandIndex)&&activeBeachIslandIndex>=0&&activeBeachIslandIndex<land.length?activeBeachIslandIndex:landIslandIndex(player.root.position.x,player.root.position.z);
     const activeIsland=land[activeIslandIndex]||null,activeCamera=scene.activeCamera||camera;
     let frustumPlanes=null;
     try{activeCamera.getViewMatrix(true);activeCamera.getProjectionMatrix(true);if(B.Frustum?.GetPlanes)frustumPlanes=B.Frustum.GetPlanes(activeCamera.getTransformationMatrix());}catch(_){}
