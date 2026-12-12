@@ -1116,16 +1116,16 @@ def main() -> None:
     shader_warmup_markers = (
         "const sceneReadyTasks=[waitForInitialViewReadiness()];",
         "const compileStartupViewMaterialVariants=async()=>{",
-        "const variants=[],seen=new Map();",
+        "const variants=[],seen=new Map(),deferredVariants=new Set();",
         "forceCompilationAsync(item.mesh,{useInstances:item.useInstances})",
         "completeBeforeMenu:true",
-        "deferredMaterialVariants:0",
+        "deferredMaterialVariants:deferredVariants.size",
         "pendingMaterialVariants:0",
-        "scope:'all registered world meshes and material vertex-feature variants'",
+        "scope:'active island and initial camera frustum material vertex-feature variants'",
         "for(let index=0;index<startupCriticalMeshes.length;index++)",
     )
     if any(marker not in runtime_source for marker in shader_warmup_markers) or "scene.compileMaterialsAsync()" in runtime_source:
-        fail("El runtime debe compilar y verificar todas las variantes de shaders registradas antes de mostrar el selector.")
+        fail("El runtime debe compilar y verificar las variantes de shaders de la isla activa y la vista inicial antes del selector; las islas lejanas se preparan al aproximarse.")
     if "__ELSN_DEFERRED_WORLD_SHADER_WARMUP__" in runtime_source or "__ELSN_DEFERRED_WORLD_SHADER_WARMUP__" in index_html or "startDeferredShaderWarmup" in runtime_source:
         fail("No se permite ninguna cola de compilación de shaders después de entrar en la partida.")
 
