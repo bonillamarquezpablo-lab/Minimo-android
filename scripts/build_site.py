@@ -3413,9 +3413,12 @@ function updateWildlife(dt){
    const p95LimitMs=frameBudgetMs*1.05,p99LimitMs=frameBudgetMs*1.5,maximumLimitMs=frameBudgetMs*3;
    const withinBudgetPct=samples.length?Number((samples.filter(value=>value<=frameBudgetMs+.35).length/samples.length*100).toFixed(1)):0;
    const performanceWithinTarget=samples.length>=sampleFloor&&averageFps>=targetFps*.985&&p95<=p95LimitMs&&p99<=p99LimitMs&&maximum<=maximumLimitMs&&withinBudgetPct>=85;
+   const minimumPlayableFps=20,playableFrameBudgetMs=1000/minimumPlayableFps;
+   const withinPlayableBudgetPct=samples.length?Number((samples.filter(value=>value<=playableFrameBudgetMs+.35).length/samples.length*100).toFixed(1)):0;
+   const performanceStable=samples.length>=sampleFloor&&averageFps>=minimumPlayableFps&&p95<=playableFrameBudgetMs*1.05&&p99<=playableFrameBudgetMs*1.60&&maximum<=playableFrameBudgetMs*3&&withinPlayableBudgetPct>=85;
    const ready=firstFrameRendered===true&&!!scene&&Array.isArray(scene.meshes)&&scene.meshes.length>0;
-   const entryAllowed=ready&&performanceWithinTarget;
-   const result={ready,entryAllowed,performanceWithinTarget,status:!ready?'initial-render-unavailable':(performanceWithinTarget?'passed':'below-device-frame-budget'),scope:'pre-entry-render-only-world-simulation-paused',testOnly:false,targetFps,samples:samples.length,requiredSamples:sampleFloor,measured:true,durationMs:Number((performance.now()-probeStartedAt).toFixed(1)),averageFps:Number(averageFps.toFixed(2)),p95FrameMs:Number.isFinite(p95)?Number(p95.toFixed(2)):null,p99FrameMs:Number.isFinite(p99)?Number(p99.toFixed(2)):null,maxFrameMs:Number.isFinite(maximum)?Number(maximum.toFixed(2)):null,frameBudgetMs:Number(frameBudgetMs.toFixed(2)),framesWithinTargetBudgetPct:withinBudgetPct,graphicsProfile:activeGraphicsProfile,renderDpr:Number(qualityDprCurrent.toFixed(2)),worldUpdateMs:Number(lastWorldUpdateMs.toFixed(2)),renderCpuMs:Number(lastRenderCpuMs.toFixed(2))};
+   const entryAllowed=ready&&(performanceWithinTarget||performanceStable);
+   const result={ready,entryAllowed,performanceWithinTarget,performanceStable,minimumPlayableFps,withinPlayableBudgetPct,status:!ready?'initial-render-unavailable':(performanceWithinTarget?'passed-60fps':(performanceStable?'stable-below-60fps':'below-playable-floor')),scope:'pre-entry-render-only-world-simulation-paused',testOnly:false,targetFps,samples:samples.length,requiredSamples:sampleFloor,measured:true,durationMs:Number((performance.now()-probeStartedAt).toFixed(1)),averageFps:Number(averageFps.toFixed(2)),p95FrameMs:Number.isFinite(p95)?Number(p95.toFixed(2)):null,p99FrameMs:Number.isFinite(p99)?Number(p99.toFixed(2)):null,maxFrameMs:Number.isFinite(maximum)?Number(maximum.toFixed(2)):null,frameBudgetMs:Number(frameBudgetMs.toFixed(2)),playableFrameBudgetMs:Number(playableFrameBudgetMs.toFixed(2)),framesWithinTargetBudgetPct:withinBudgetPct,framesWithinPlayableBudgetPct:withinPlayableBudgetPct,graphicsProfile:activeGraphicsProfile,renderDpr:Number(qualityDprCurrent.toFixed(2)),worldUpdateMs:Number(lastWorldUpdateMs.toFixed(2)),renderCpuMs:Number(lastRenderCpuMs.toFixed(2))};
    window.__ELSN_STARTUP_FPS_GATE__=result;
    return result;
   }finally{
@@ -3426,6 +3429,10 @@ function updateWildlife(dt){
  setLoadingProgress(97,'Comprobando que el render inicial responde…');
  const startupFpsGate=await verifyStartupFramePacing();
  startupResourceSnapshot.fpsGate=startupFpsGate;
+ if(startupFpsGate.entryAllowed===true&&startupFpsGate.performanceWithinTarget!==true){
+  setLoadingProgress(97,'Rendimiento estable a '+(startupFpsGate.averageFps||'menos de 60')+' FPS; objetivo 60 FPS. Se permite continuar.');
+  console.warn('El dispositivo no alcanza 60 FPS, pero la primera vista superó el mínimo de estabilidad para continuar.',startupFpsGate);
+ }
  const startupResourceFailures=[];
  if(!coastalReferenceMode){
   if(!startupResourceSnapshot.engineReady)startupResourceFailures.push('motor Babylon');
