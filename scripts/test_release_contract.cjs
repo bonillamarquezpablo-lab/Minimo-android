@@ -265,7 +265,7 @@ assert.ok(buildSite.includes("initial_view_marker") &&
   buildSite.includes("startupCriticalMeshes") &&
   buildSite.includes("checkedStartupMeshes:checkedMeshes") &&
   buildSite.includes("mesh.isReady(true)") &&
-  buildSite.includes("scope:'active island and initial camera frustum'"),
+  buildSite.includes("scope:'active island and initial camera frustum material vertex-feature variants'"),
   "The startup barrier must sample readiness for enabled meshes in the active island and initial camera view before exposing the campaign selector.");
 assert.ok(buildSite.includes("window.__ELSN_STARTUP_SCENE_READINESS__={...lastDiagnostic,status:'ready'") &&
   buildSite.includes("criticalReadiness.checkedStartupMeshes") &&
