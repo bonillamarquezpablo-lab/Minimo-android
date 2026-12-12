@@ -1437,7 +1437,7 @@ def main() -> None:
   await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);
   const initialGrassStats=grassDebugIslandStats.find(stat=>Number(stat.islandIndex)===initialGrassIslandIndex)||null;
   if(!initialGrassStats||Number(initialGrassStats.placed)<Number(initialGrassStats.target)||Number(initialGrassStats.fillPct)<100)throw new Error('La cobertura completa de hierba de la isla inicial quedó incompleta: '+JSON.stringify(initialGrassStats));
-  recordStartupTask('Hierba 3D completa de isla inicial',initialGrassStartedAt,performance.now(),'ready',{clumps:grassInstanceCount,batches:grassBatchCount,island:initialGrassIslandIndex,coverage:'full-usable-island',fillPct:initialGrassStats.fillPct,target:initialGrassStats.target,placed:initialGrassStats.placed,profile:activeGraphicsProfile,wind:'gpu-vertex-displacement'});
+  recordStartupTask('Hierba 3D de isla inicial',initialGrassStartedAt,performance.now(),'ready',{clumps:grassInstanceCount,batches:grassBatchCount,island:initialGrassIslandIndex,coverage:'full-usable-island',fillPct:initialGrassStats.fillPct,target:initialGrassStats.target,placed:initialGrassStats.placed,profile:activeGraphicsProfile,wind:'gpu-vertex-displacement'});
   console.info('Toda la superficie interior útil de la isla inicial tiene hierba; las demás islas se generan al acercarse.',{profile:activeGraphicsProfile,island:land[initialGrassIslandIndex].name,clumps:grassInstanceCount,batches:grassBatchCount,coverage:'full-usable-island',fillPct:initialGrassStats.fillPct});
  }else{
   grassStreamActiveIslandIndex=-1;grassDebugClumpCount=0;grassDebugBatchCount=0;grassDebugIslandStats.length=0;
