@@ -10509,9 +10509,17 @@ function createRealWeapon(type='axe'){
   }
   if(!force&&qualityGrassBatchesByIsland.has(index)){
    // The destination island is already fully prepared. Switch visibility without rebuilding geometry.
+   const islandBatches=qualityGrassBatchesByIsland.get(index)||[];
    grassStreamActiveIslandIndex=index;
    grassStreamCenterX=Number.isFinite(focusX)?focusX:(land[index]?.x||0);
    grassStreamCenterZ=Number.isFinite(focusZ)?focusZ:(land[index]?.z||0);
+   let visibleBatches=0;
+   for(const batch of qualityGrassLodBatches){
+    const show=batch.islandIndex===index;
+    if(batch.mesh&&!batch.mesh.isDisposed?.()&&batch.mesh.isVisible!==show)batch.mesh.isVisible=show;
+    if(show)visibleBatches++;
+   }
+   qualityGrassVisibleBatchCount=visibleBatches||islandBatches.length;
    qualityGrassLodAccumulator=.22;
    return true;
   }
@@ -14869,10 +14877,11 @@ function update(dt){
       const island=land[islandIndex];
       if(islandIndex!==grassStreamActiveIslandIndex)await streamActiveIslandGrass(islandIndex,island.x,island.z);
       const stat=grassDebugIslandStats.find(item=>Number(item.islandIndex)===islandIndex)||null;
-      const batches=qualityGrassLodBatches.filter(batch=>batch.islandIndex===islandIndex).length;
+      const islandBatches=typeof qualityGrassBatchesByIsland!=='undefined'?(qualityGrassBatchesByIsland.get(islandIndex)||[]):null;
+      const batches=islandBatches?islandBatches.length:qualityGrassLodBatches.filter(batch=>batch.islandIndex===islandIndex).length;
       islands.push({islandIndex,name:island.name||('ISLA '+(islandIndex+1)),target:stat?.target??null,instances:stat?.placed??null,batches,active:grassStreamActiveIslandIndex===islandIndex});
      }
-     return {supported:true,mode:'sequential-one-island-resident',islandCount:islands.length,streamedIslands:islands.filter(item=>Number(item.instances)>0&&item.batches>0).length,islands,restoreIslandIndex:previousIslandIndex,elapsedMs:Number((performance.now()-startedAt).toFixed(1))};
+     return {supported:true,mode:'preloaded-all-islands',islandCount:islands.length,streamedIslands:islands.filter(item=>Number(item.instances)>0&&item.batches>0).length,residentIslandCount:typeof qualityGrassBatchesByIsland!=='undefined'?qualityGrassBatchesByIsland.size:0,residentBatchCount:qualityGrassLodBatches.length,islands,restoreIslandIndex:previousIslandIndex,elapsedMs:Number((performance.now()-startedAt).toFixed(1))};
     }finally{
      // The diagnostic sweep must leave the live scene on the island that was active
      // before the test; it measures all thirteen without changing the player's view.
