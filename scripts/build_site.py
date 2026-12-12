@@ -1507,7 +1507,7 @@ def main() -> None:
 
     tidal_sync_marker = """ let activeTidalFoamIslandIndex=-2;
  function syncActiveTidalFoamIsland(){
-  const focus=onShip?ship.position:player.root.position;
+  const focus=getActorWorldFocusPosition();
   if(!focus||!Number.isFinite(focus.x)||!Number.isFinite(focus.z))return;
   const nextIndex=activeBeachIslandIndex;
   if(nextIndex===activeTidalFoamIslandIndex)return;
@@ -1520,7 +1520,7 @@ def main() -> None:
  }"""
     tidal_sync_replacement = """ let activeTidalFoamIslandIndex=-2;
  function syncActiveTidalFoamIsland(){
-  const focus=onShip?ship.position:player.root.position;
+  const focus=getActorWorldFocusPosition();
   if(!focus||!Number.isFinite(focus.x)||!Number.isFinite(focus.z))return;
   const nextIndex=activeBeachIslandIndex;
   if(nextIndex===activeTidalFoamIslandIndex)return;
