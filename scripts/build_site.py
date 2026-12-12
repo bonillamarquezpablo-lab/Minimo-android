@@ -3507,14 +3507,14 @@ function updateWildlife(dt){
 
     # The user explicitly prefers a longer loading screen over entering an incomplete world.
     # Babylon 9 exposes shader compilation on each Material, not Scene.compileMaterialsAsync().
-    # Compile one representative mesh for every material + vertex-feature variant across all islands.
+    # Compile one representative mesh for each material + vertex-feature variant required by the active island and first camera view.
     full_scene_compile_marker = "if(typeof scene.compileMaterialsAsync==='function')sceneReadyTasks.push(scene.compileMaterialsAsync());"
     full_scene_compile_replacement = "sceneReadyTasks.push(compileStartupViewMaterialVariants().then(result=>{recordStartupTask('Compilación de shaders de la vista inicial',startupShaderWarmupStartedAt,performance.now(),'ready',result);return result;}));"
     if html.count(full_scene_compile_marker) != 1:
         raise SystemExit("La barrera de mundo completo necesita exactamente una marca de compilación global de materiales.")
 
-    # Compile all registered scene material variants under the startup screen. No shader
-    # compilation may be left for after the campaign selector or the new-game tap.
+    # Compile the active island and initial view under the startup screen. Distant-island
+    # terrain and NPC variants are prewarmed as those islands enter the streaming radius.
     initial_view_marker = "const sceneReadyTasks=[scene.whenReadyAsync()];"
     initial_view_replacement = r"""const startupCriticalMeshes=[];
    const compileStartupViewMaterialVariants=async()=>{
