@@ -199,7 +199,9 @@ assert.ok(builder.includes("state:'building-before-entry'") &&
   builder.includes("probeDurationMs=2000") &&
   builder.includes("const performanceWithinTarget=samples.length>=sampleFloor&&averageFps>=targetFps*.985") &&
   builder.includes("const ready=firstFrameRendered===true&&!!scene&&Array.isArray(scene.meshes)&&scene.meshes.length>0;") &&
-  builder.includes("const entryAllowed=ready&&performanceWithinTarget;") &&
+  builder.includes("const performanceStable=samples.length>=sampleFloor&&averageFps>=minimumPlayableFps") &&
+  builder.includes("const entryAllowed=ready&&(performanceWithinTarget||performanceStable);") &&
+  builder.includes("minimumPlayableFps=20") &&
   builder.includes("entryAllowed,performanceWithinTarget") &&
   builder.includes("startupResourceSnapshot.fpsGate.entryAllowed!==true") &&
   !builder.includes("startupResourceSnapshot.fpsGate.ready!==true") &&
@@ -339,17 +341,17 @@ assert.ok(gameplayEntryWarmupEnd>gameplayEntryWarmupStart && !/}\s*}\s*$/.test(g
 assert.ok(gameplayEntryWarmupSource.includes("state:'warming-gameplay-camera'") &&
   gameplayEntryWarmupSource.includes('maxDurationMs:12000') &&
   gameplayEntryWarmupSource.includes('targetFps:60') &&
-  gameplayEntryWarmupSource.includes('requiredStableFrames:60') &&
+  gameplayEntryWarmupSource.includes('minimumPlayableFps:20')&&gameplayEntryWarmupSource.includes('requiredStableFrames:30') &&
   gameplayEntryWarmupSource.includes("shaderCompileStatus:'precompiled-before-selector'") &&
   !gameplayEntryWarmupSource.includes('scene.compileMaterialsAsync()') &&
-  html.includes("finishGameplayEntryWarmup('stable')") &&
+  html.includes("finishGameplayEntryWarmup(entryWarmup.lastObservedFps>=58?'stable':'stable-below-target')") &&
   !html.includes("finishGameplayEntryWarmup('bounded-timeout')") &&
   html.includes("const reportEntryWarmupWait=()=>{") &&
-  html.includes("state.state='waiting-for-60fps';") &&
+  html.includes("state.state='waiting-for-stable-frame-pacing';") &&
   html.includes('state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs);') &&
   html.includes('clearTimeout(state.timeoutHandle);state.timeoutHandle=null;') &&
   html.includes('startGameplayEntryWarmup();'),
-  'The first gameplay simulation must remain covered until 60 consecutive frames meet the 60 FPS budget; a 12-second interval reports the wait and never reveals gameplay by timeout.');
+  'The first gameplay simulation must remain covered until 30 consecutive frames meet the 20 FPS playable floor; 60 FPS remains the target, and the 12-second interval never reveals gameplay by timeout.');
 assert.ok(smoke.includes("const coveredWarmup = warmup?.active === true") &&
   smoke.includes("coverStyle?.display !== 'none'") &&
   smoke.includes("coverRect?.width > 0 && coverRect?.height > 0") &&
@@ -361,11 +363,11 @@ assert.ok(smoke.includes("const coveredWarmup = warmup?.active === true") &&
 assert.ok(html.includes('body.game-entry-stabilizing #intro') &&
   html.includes('body.game-entry-stabilizing #hud') &&
   html.includes('if(gameStarted){') &&
-  html.includes('const frameBudgetMs=1000/60;') &&
-  html.includes('const stableFrame=rawFrameMs<=frameBudgetMs+.35&&lastRenderCpuMs<=frameBudgetMs+.35') &&
-  html.includes('entryWarmup.requiredStableFrames=60') &&
+  html.includes('const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||20,stabilityFrameBudgetMs=1000/minimumPlayableFps;') &&
+  html.includes('const stableFrame=rawFrameMs<=stabilityFrameBudgetMs+.35&&lastRenderCpuMs<=stabilityFrameBudgetMs+.35') &&
+  html.includes('entryWarmup.requiredStableFrames=30') &&
   html.includes('entryWarmup.stableFrames>=entryWarmup.requiredStableFrames'),
-  'The first gameplay simulation and camera render must warm behind a cover; reveal requires five consecutive responsive frames after shader readiness.');
+  'The first gameplay simulation and camera render must warm behind a cover; reveal requires 30 consecutive frames above the playable floor after shader readiness.');
 const npcVisibilityCullStart=html.indexOf('function updateNpcShadowLod(dt)');
 const npcVisibilityCullEnd=html.indexOf('function worldEntityVisualDue(',npcVisibilityCullStart);
 const npcVisibilityCullSource=npcVisibilityCullStart>=0&&npcVisibilityCullEnd>npcVisibilityCullStart
