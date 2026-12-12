@@ -104,14 +104,14 @@ for(const marker of [
 ]) assert.ok(barrier.includes(marker),'Falta una dependencia de arranque obligatorio/medido: '+marker);
 
 assert.match(html,/throw new Error\('RECURSO OBLIGATORIO: Vikingo protagonista/);
-assert.match(html,/const warriorPartsToLoad=humanEnemyParts\.slice\(\)/,'All warrior GLBs must be loaded before entry, not only the first-island subset.');
+assert.match(html,/const warriorPartsToLoad=humanEnemyParts\.filter\(p=>\/\^VillageGuard0_\/\.test\(String\(p\.name\|\|''\)\)\)\.slice\(0,initialNpcBudget\)/,'Only the initial-island guard subset is required before entry.');
 assert.match(html,/function getInitialNpcVisualBudget\(\)/);
 assert.match(html,/const initialNpcBudget=getInitialNpcVisualBudget\(\)/);
-assert.match(html,/const civilianPartsToLoad=humanCivilianParts\.slice\(\)/,'All civilian GLBs must be loaded before entry.');
+assert.match(html,/const civilianPartsToLoad=humanCivilianParts\.slice\(0,initialNpcBudget\)/,'Only the initial-island civilian subset is required before entry.');
 assert.match(html,/function scheduleNearbyNpcVisualUpgrades\(delayMs=0\)/);
 assert.match(html,/window\.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot/);
-assert.match(html,/const requiredReady=loadedWarriors===warriorTotal&&loadedCivilians===civilianTotal&&warriorTotal>0&&civilianTotal>0/,'The pre-entry roster check must require every warrior and civilian GLB.');
- assert.match(html,/if\(!requiredReady\)throw new Error\('Roster humano completo incompleto/);
+assert.match(html,/const requiredReady=loadedWarriors===warriorTotal&&loadedCivilians===civilianTotal&&warriorTotal>0&&civilianTotal>0/,'The pre-entry roster check must require every selected initial-island actor GLB.');
+ assert.match(html,/if\(!requiredReady\)throw new Error\('NPC iniciales incompletos/);
 assert.match(html,/if\(startupAssetsReady\|\|gameStarted\)throw new Error\('No se permiten importaciones GLB después de entrar en la partida\.'/);
 assert.match(html,/estimatedWorkingSetBytes/);
 assert.match(html,/const VIKING_WEB_CACHE='el-sin-nombre-models-'/);
@@ -225,17 +225,17 @@ assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromis
 
 // Keep the constrained-device budgets and Quality grass behavior.
 assert.match(html,/function getInitialNpcVisualBudget\(\)/);
-assert.match(html,/return Math\.max\(1,humanEnemyParts\.length,humanCivilianParts\.length\)/,'Every device must prepare the complete human roster before entry.');
+assert.match(html,/return isTouchDevice\|\|lowMemory\?1:3/,'The startup actor budget must remain bounded on mobile.');
 assert.match(html,/const civilianPartsToLoad=humanCivilianParts\.slice\(\)/);
-assert.ok(builder.includes('await createRealGrass(null,grassStreamCenterX,grassStreamCenterZ);') &&
-  builder.includes("grassPreloadedIslands:qualityGrassBatchesByIsland.size") &&
-  builder.includes("grassStreamingReady:grassInstanceCount>0&&grassBatchCount>0&&qualityGrassBatchesByIsland.size===13") &&
-  builder.includes("coastalLoadMode:'preloaded-all-islands'") &&
-  builder.includes("id:'all-island-coasts'") &&
+assert.ok(builder.includes('await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);') &&
+  builder.includes("grassStreamingReady:grassInstanceCount>0&&grassBatchCount>0&&grassStreamActiveIslandIndex>=0&&qualityGrassBatchesByIsland.has(grassStreamActiveIslandIndex)") &&
+  builder.includes("coastalLoadMode:'active-island-plus-nearby-streaming'") &&
+  builder.includes("id:'active-island-coast'") &&
+  builder.includes("prepareActiveCoastalIslandSystemsBeforeEntry") &&
   builder.includes('const animalCount=idx===0?3:0;') &&
   builder.includes('fauna_schedule_replacement =') &&
   builder.includes("fauna:{required:!coastalReferenceMode"),
-  'The package must prepare grass and coast systems on all 13 islands and retain all three terrestrial animals before entry.');
+  'The package must prepare only the active island at startup and keep full fauna available through nearby streaming.');
 assert.match(html,/const animalCount=isPerformanceMode\?0:\(idx===0\?3:0\);/);
 assert.ok(html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
   html.includes("window.requestIdleCallback")&&builder.includes('fauna_schedule_replacement =')&&
