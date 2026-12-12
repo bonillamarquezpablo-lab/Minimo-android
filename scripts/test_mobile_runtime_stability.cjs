@@ -285,11 +285,13 @@ assert.ok(builder.includes('const requestedCenterX=Number.isFinite(focusX)&&isla
 const grassReplacementStart=builder.indexOf('grass_recenter_replacement = """');
 const grassReplacementEnd=builder.indexOf('"""',grassReplacementStart+'grass_recenter_replacement = """'.length);
 const grassReplacementBody=grassReplacementStart>=0&&grassReplacementEnd>grassReplacementStart?builder.slice(grassReplacementStart,grassReplacementEnd):'';
-assert.ok(builder.includes('qualityGrassBatchesByIsland.has(index)') &&
-  builder.includes('if(!force&&qualityGrassBatchesByIsland.has(index))') &&
-  builder.includes('grassStreamActiveIslandIndex=index;') &&
+assert.ok(html.includes('async function streamActiveIslandGrass(index,focusX,focusZ,force=false)') &&
+  html.includes('if(!force&&qualityGrassBatchesByIsland.has(index))') &&
+  html.includes('qualityGrassBatchesByIsland.has(index)') &&
+  html.includes('grassStreamActiveIslandIndex=index;') &&
+  html.includes('qualityGrassLodBatches') &&
   grassReplacementBody.includes('if(!sameIsland&&!grassStreamPromise)') &&
-  builder.includes('qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)') &&
+  builder.includes('grassPreloadedIslands:qualityGrassBatchesByIsland.size') &&
   builder.includes('grassCoverageIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length'),
   'The 13 island grass fields must remain cached and swap visibility without rebuilding on island changes.');
 assert.ok(builder.includes('grass_density_marker = "const qualityGrassDensity=isTouchDevice?(islandIndex===0?8.8:5.8):(islandIndex===0?8.2:5.8);"') && builder.includes('grass_density_replacement = "const qualityGrassDensity=isTouchDevice?(isConstrainedMobile?(islandIndex===0?8.8:5.8):(islandIndex===0?10.4:7.0)):(islandIndex===0?8.8:6.2);"'), 'Flagship Quality must exceed the former grass population while constrained mobile devices retain their prior density.');
