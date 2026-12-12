@@ -275,10 +275,10 @@ assert.ok(builder.includes('const grassIslandLimitSquared=onShip?4:1.1881;') &&
   html.includes('activeBeachIslandNearestRatioSquared=bestRatioSquared;') &&
   !builder.includes('grass_stream_marker ='),
   'Destination-island grass prewarm must reuse the cached nearest island during a longer ship approach.');
-assert.ok(builder.includes('const centerX=Number.isFinite(focusX)?focusX:island.x,centerZ=Number.isFinite(focusZ)?focusZ:island.z;') &&
-  builder.includes('const radius=Math.min(92,safeLandRadius);') &&
+assert.ok(builder.includes('const requestedCenterX=Number.isFinite(focusX)&&islandIndex===initialFocusIslandIndex?focusX:island.x') &&
+  builder.includes('const radius=staging?Math.min(92,safeLandRadius):safeLandRadius;') &&
   builder.includes('const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));') &&
-  builder.includes('await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);'),
+  builder.includes('await createRealGrass(null,grassStreamCenterX,grassStreamCenterZ);'),
   'Both mobile profiles must keep the original per-area grass density in a 92 m player-centred patch.');
 const grassReplacementStart=builder.indexOf('grass_recenter_replacement = """');
 const grassReplacementEnd=builder.indexOf('"""',grassReplacementStart+'grass_recenter_replacement = """'.length);
