@@ -369,10 +369,11 @@ assert.ok(html.includes('body.game-entry-stabilizing #intro') &&
   html.includes('body.game-entry-stabilizing #hud') &&
   html.includes('if(gameStarted){') &&
   html.includes('const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||20,stabilityFrameBudgetMs=1000/minimumPlayableFps;') &&
-  html.includes('const stableFrame=rawFrameMs<=stabilityFrameBudgetMs+.10&&lastRenderCpuMs<=stabilityFrameBudgetMs+.10') &&
+  html.includes('const stableFrame=rawFrameMs<=stabilityFrameBudgetMs+.10&&lastRenderCpuMs<=stabilityFrameBudgetMs+.10;') &&
+  !html.includes('(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0)'),
   html.includes('entryWarmup.requiredStableFrames=5') &&
   html.includes('entryWarmup.stableFrames>=entryWarmup.requiredStableFrames'),
-  'The first gameplay simulation and camera render must warm behind a cover; reveal requires 120 consecutive frames at 60 FPS after shader readiness.');
+  'The first gameplay camera must warm behind a cover; reveal requires five consecutive frames above the 20 FPS playable floor after the initial-view resource gate, without blocking on optional distant-island downloads.');
 const npcVisibilityCullStart=html.indexOf('function updateNpcShadowLod(dt)');
 const npcVisibilityCullEnd=html.indexOf('function worldEntityVisualDue(',npcVisibilityCullStart);
 const npcVisibilityCullSource=npcVisibilityCullStart>=0&&npcVisibilityCullEnd>npcVisibilityCullStart
