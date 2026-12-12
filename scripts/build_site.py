@@ -4878,9 +4878,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     retry_roster_marker = """ function hasMissingEnemyVikings(){
   const initialIslandWarriors=humanEnemyParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex&&/^VillageGuard/.test(String(p.name||''))).slice(0,getInitialNpcVisualBudget());
   const initialIslandCivilians=humanCivilianParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex).slice(0,getInitialNpcVisualBudget());
-  const warriors=isIOSDevice?initialIslandWarriors.slice(0,3):initialIslandWarriors;
-  const civilians=isIOSDevice?initialIslandCivilians.slice(0,5):initialIslandCivilians;
-  return warriors.some(p=>!p.realHuman||p.realHuman.role!=='knight')||civilians.some(p=>!p.realHuman||p.realHuman.role!=='civilian');
+  return initialIslandWarriors.some(p=>!p.realHuman||p.realHuman.role!=='knight')||initialIslandCivilians.some(p=>!p.realHuman||p.realHuman.role!=='civilian');
  }"""
     retry_roster_replacement = """ function hasMissingEnemyVikings(){
   // Retry only the initial-island roster; other islands load when approached.
