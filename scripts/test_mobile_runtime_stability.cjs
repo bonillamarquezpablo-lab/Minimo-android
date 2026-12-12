@@ -192,13 +192,14 @@ assert.ok(builder.includes("state:'building-before-entry'") &&
   builder.includes("await resetCampaignForNewGame()") &&
   builder.includes("verifyStartupFramePacing") &&
   builder.includes("startupResourceSnapshot.fpsGate=startupFpsGate;") &&
-  builder.includes("const targetFps=isUltraLowEndMobile?30:(isConstrainedMobile?45:60);") &&
+  builder.includes("const targetFps=60;") &&
   builder.includes("frameBudgetMs=1000/targetFps") &&
   builder.includes("framesWithinTargetBudgetPct:withinBudgetPct") &&
   builder.includes("probeDurationMs=2000") &&
   builder.includes("const performanceWithinTarget=samples.length>=sampleFloor&&averageFps>=targetFps*.985") &&
   builder.includes("const ready=firstFrameRendered===true&&!!scene&&Array.isArray(scene.meshes)&&scene.meshes.length>0;") &&
-  builder.includes("entryAllowed:ready,performanceWithinTarget") &&
+  builder.includes("const entryAllowed=ready&&performanceWithinTarget") &&
+  builder.includes("while(!startupFpsGate.entryAllowed)") &&
   builder.includes("startupResourceSnapshot.fpsGate.entryAllowed!==true") &&
   !builder.includes("startupResourceSnapshot.fpsGate.ready!==true") &&
   builder.includes("startupResourceSnapshot.shaderWarmup.completeBeforeMenu!==true") &&
