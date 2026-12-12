@@ -190,14 +190,14 @@ assert.match(html,/if\(coastalDiagnosticOverrides\.disableNearWaterDetail\)retur
 assert.match(html,/diagnosticOceanDepthTintColors=oceanDepthVertexColors\.slice\(\)/,"Ocean depth tint diagnostics must preserve and restore the original RGB buffer independently from alpha.");
 assert.match(html,/const waterFarStep=isPerformanceMode\?[^;]*isTouchDevice\?\.22/,"Far-ocean geometry updates should be throttled on touch devices while local waves retain detail.");
 assert.match(html,/async function createRealGrass\(onlyIslandIndex=null,focusX=null,focusZ=null,staging=false\)/,"The deterministic grass generator must remain shared by all island builds.");
-assert.match(html,/const radius=Math\.min\(92,safeLandRadius\)/,"Grass placement must stay inside the island's safe land radius.");
-assert.match(html,/const centerX=Number\.isFinite\(focusX\)\?focusX:island\.x,centerZ=Number\.isFinite\(focusZ\)\?focusZ:island\.z/,"The active 92 m grass patch must remain centred on the player.");
+assert.match(html,/const radius=staging\?Math\.min\(92,safeLandRadius\):safeLandRadius/,'Full pre-entry preparation must cover the safe land radius of every island; later staging may use bounded patches.');
+assert.match(html,/const requestedCenterX=Number\.isFinite\(focusX\)&&islandIndex===initialFocusIslandIndex\?focusX:island\.x/,'The initial island may use the player focus, while every other island is prepared around its stable centre.');
 assert.match(html,/const grassStartupSliceBudgetMs=isConstrainedMobile\?8:12/,"The loading screen must yield grass generation to the browser's frame scheduler.");
 assert.match(html,/if\(isPerformanceMode\)return;/,"Performance must retain its existing grass-generation policy.");
 assert.match(html,/function updateActiveIslandGrass\(dt\)/,"Active-island grass visibility and LOD control must remain available.");
 assert.match(html,/const show=batch\.islandIndex===visibleGrassIslandIndex/,"Only the occupied island's prebuilt batches may be visible.");
 assert.match(html,/grassStream:\{activeIslandIndex:grassStreamActiveIslandIndex,pending:!!grassStreamPromise,builds:grassStreamBuildCount,sameIslandSkips:grassSameIslandSkipCount\}/,"Grass diagnostics must continue to report the prebuilt island index.");
-assert.ok(buildSite.includes("await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ)") &&
+assert.ok(buildSite.includes("await createRealGrass(null,grassStreamCenterX,grassStreamCenterZ)") &&
   buildSite.includes("grassCoverageIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length") &&
   buildSite.includes("grassDebugIslandStats.some(stat=>Number(stat.islandIndex)===grassStreamActiveIslandIndex&&Number(stat.placed)>0)") &&
   buildSite.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)") &&
