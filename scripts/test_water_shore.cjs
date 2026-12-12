@@ -200,14 +200,16 @@ assert.match(html,/grassStream:\{activeIslandIndex:grassStreamActiveIslandIndex,
 assert.ok(buildSite.includes("await createRealGrass(null,grassStreamCenterX,grassStreamCenterZ)") &&
   buildSite.includes("grassPreloadedIslands:qualityGrassBatchesByIsland.size") &&
   buildSite.includes("grassCoverageIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length") &&
-  html.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)") &&
-  html.includes("if(!force&&qualityGrassBatchesByIsland.has(index))"),
+  html.includes("async function streamActiveIslandGrass(index,focusX,focusZ,force=false)") &&
+  html.includes("qualityGrassBatchesByIsland.has(index)") &&
+  html.includes("if(!force&&qualityGrassBatchesByIsland.has(index))") &&
+  html.includes("qualityGrassLodBatches"),
   "The generated release must prepare and keep all 13 full-quality grass fields resident before entry.");
 assert.ok(buildSite.includes('grass_recenter_replacement = """  const sameIsland=currentIsland===grassStreamActiveIslandIndex;') &&
   buildSite.includes('streamActiveIslandGrass(currentIsland,focus.x,focus.z)') &&
   buildSite.includes('if(!sameIsland&&!grassStreamPromise)') &&
   html.includes('if(!force&&qualityGrassBatchesByIsland.has(index))') &&
-  html.includes('qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)'),
+  html.includes('qualityGrassLodBatches'),
   "The gameplay loop must switch to an already-resident island grass field without post-entry regeneration.");
 assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromise\]\)/,"Protagonist and initial-island NPC GLBs must block entry.");
 const startupGateStart=buildSite.indexOf('startup_gate_code = """');
