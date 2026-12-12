@@ -8360,9 +8360,9 @@ function getWorldPhaseTimingSnapshot(){
   return released;
  }
  """
-    if runtime_source.count(" function updateWildlife(dt){") != 1:
+    if runtime_source.count("function updateWildlife(dt){") != 1:
         raise SystemExit("No se encontró el punto único para registrar el streaming de contenido por isla.")
-    runtime_source = runtime_source.replace(" function updateWildlife(dt){", island_streaming_code+" function updateWildlife(dt){", 1)
+    runtime_source = runtime_source.replace("function updateWildlife(dt){", island_streaming_code+"function updateWildlife(dt){", 1)
     island_scan_marker = "  activeBeachIslandScanAt=now;activeBeachIslandScanX=focus.x;activeBeachIslandScanZ=focus.z;activeBeachIslandScanOnShip=onShip;\n  if(nextIndex===activeBeachIslandIndex)return;"
     island_scan_replacement = "  activeBeachIslandScanAt=now;activeBeachIslandScanX=focus.x;activeBeachIslandScanZ=focus.z;activeBeachIslandScanOnShip=onShip;\n  if(nextIndex>=0&&bestRatioSquared<=(onShip?4:1.1881))scheduleIslandContentStreaming(nextIndex);\n  releaseDistantIslandTerrain(focus);\n  if(nextIndex===activeBeachIslandIndex)return;"
     if runtime_source.count(island_scan_marker) != 1:
