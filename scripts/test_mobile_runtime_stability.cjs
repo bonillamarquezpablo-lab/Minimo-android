@@ -192,13 +192,14 @@ assert.ok(builder.includes("state:'building-before-entry'") &&
   builder.includes("await resetCampaignForNewGame()") &&
   builder.includes("verifyStartupFramePacing") &&
   builder.includes("startupResourceSnapshot.fpsGate=startupFpsGate;") &&
-  builder.includes("const targetFps=isUltraLowEndMobile?30:(isConstrainedMobile?45:60);") &&
+  builder.includes("const targetFps=60;") &&
   builder.includes("frameBudgetMs=1000/targetFps") &&
   builder.includes("framesWithinTargetBudgetPct:withinBudgetPct") &&
   builder.includes("probeDurationMs=2000") &&
   builder.includes("const performanceWithinTarget=samples.length>=sampleFloor&&averageFps>=targetFps*.985") &&
   builder.includes("const ready=firstFrameRendered===true&&!!scene&&Array.isArray(scene.meshes)&&scene.meshes.length>0;") &&
-  builder.includes("entryAllowed:ready,performanceWithinTarget") &&
+  builder.includes("const entryAllowed=ready&&performanceWithinTarget;") &&
+  builder.includes("entryAllowed,performanceWithinTarget") &&
   builder.includes("startupResourceSnapshot.fpsGate.entryAllowed!==true") &&
   !builder.includes("startupResourceSnapshot.fpsGate.ready!==true") &&
   builder.includes("startupResourceSnapshot.shaderWarmup.completeBeforeMenu!==true") &&
@@ -331,14 +332,18 @@ assert.ok(gameplayEntryWarmupEnd>gameplayEntryWarmupStart && !/}\s*}\s*$/.test(g
   'The gameplay-entry warmup helper must close exactly once before beginSaga; it must not remain nested in resetWorldForNewGame.');
 assert.ok(gameplayEntryWarmupSource.includes("state:'warming-gameplay-camera'") &&
   gameplayEntryWarmupSource.includes('maxDurationMs:12000') &&
+  gameplayEntryWarmupSource.includes('targetFps:60') &&
+  gameplayEntryWarmupSource.includes('requiredStableFrames:60') &&
   gameplayEntryWarmupSource.includes("shaderCompileStatus:'precompiled-before-selector'") &&
   !gameplayEntryWarmupSource.includes('scene.compileMaterialsAsync()') &&
   html.includes("finishGameplayEntryWarmup('stable')") &&
-  html.includes("finishGameplayEntryWarmup('bounded-timeout')") &&
-  html.includes("state.timeoutHandle=setTimeout(()=>finishGameplayEntryWarmup('bounded-timeout'),state.maxDurationMs);") &&
+  !html.includes("finishGameplayEntryWarmup('bounded-timeout')") &&
+  html.includes("const reportEntryWarmupWait=()=>{") &&
+  html.includes("state.state='waiting-for-60fps';") &&
+  html.includes('state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs);') &&
   html.includes('clearTimeout(state.timeoutHandle);state.timeoutHandle=null;') &&
   html.includes('startGameplayEntryWarmup();'),
-  'The first gameplay camera must warm behind a cover using precompiled shader variants, reveal on five stable frames, and always clear the cover after an independent 12-second deadline even when rendering stalls.');
+  'The first gameplay simulation must remain covered until 60 consecutive frames meet the 60 FPS budget; a 12-second interval reports the wait and never reveals gameplay by timeout.');
 assert.ok(smoke.includes("const coveredWarmup = warmup?.active === true") &&
   smoke.includes("coverStyle?.display !== 'none'") &&
   smoke.includes("coverRect?.width > 0 && coverRect?.height > 0") &&
@@ -350,8 +355,9 @@ assert.ok(smoke.includes("const coveredWarmup = warmup?.active === true") &&
 assert.ok(html.includes('body.game-entry-stabilizing #intro') &&
   html.includes('body.game-entry-stabilizing #hud') &&
   html.includes('if(gameStarted){') &&
-  html.includes('const stableFrame=rawFrameMs<=33.4&&lastRenderCpuMs<=28') &&
-  html.includes('entryWarmup.requiredStableFrames=5') &&
+  html.includes('const frameBudgetMs=1000/60;') &&
+  html.includes('const stableFrame=rawFrameMs<=frameBudgetMs+.35&&lastRenderCpuMs<=frameBudgetMs+.35') &&
+  html.includes('entryWarmup.requiredStableFrames=60') &&
   html.includes('entryWarmup.stableFrames>=entryWarmup.requiredStableFrames'),
   'The first gameplay simulation and camera render must warm behind a cover; reveal requires five consecutive responsive frames after shader readiness.');
 const npcVisibilityCullStart=html.indexOf('function updateNpcShadowLod(dt)');
