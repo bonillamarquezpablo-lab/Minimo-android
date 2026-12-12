@@ -288,7 +288,7 @@ assert.ok(buildSite.includes("full_scene_compile_marker") &&
   buildSite.includes("completeBeforeMenu:true") &&
   buildSite.includes("deferredMaterialVariants:deferredVariants.size") &&
   buildSite.includes("pendingMaterialVariants:0") &&
-  buildSite.includes("scope:'active island and initial camera frustum material vertex-feature variants'") &&
+  buildSite.includes("scope:'active island and initial camera view'") &&
   !buildSite.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__") &&
   !indexHtml.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__"),
   "Every active-island shader variant must be completed before the selector; distant-island variants are compiled when those islands stream into range.");
