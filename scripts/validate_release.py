@@ -955,8 +955,8 @@ def main() -> None:
         fail("El índice espacial debe completarse y validarse durante la carga, sin dejar una construcción pesada programada al entrar.")
     if "prepareWildlifeSpawnSpecsNearPlayer" not in index_html or "spawn-points-ready" not in index_html or "flightCenterX:initialGullFocus.x,flightCenterZ:initialGullFocus.z" not in index_html or "const targetCenterX=Number.isFinite(gullFocus?.x)?gullFocus.x:0" not in index_html or "b.flightCenterX=homeCenterX;b.flightCenterZ=homeCenterZ;" not in index_html:
         fail("La fauna y las gaviotas deben aparecer cerca de la isla activa y conservar una traza de colocación.")
-    if "requestedCenterX=Number.isFinite(focusX)?focusX:island.x" not in index_html or "maximumCenterOffset=Math.max(0,safeLandRadius-radius-1.0)" not in index_html or "grassDistribution:grassDebugIslandStats.map" not in index_html:
-        fail("El parche de hierba debe quedar dentro del disco seguro y exponer su objetivo frente a la colocación real.")
+    if "requestedCenterX=Number.isFinite(focusX)&&islandIndex===initialFocusIslandIndex?focusX:island.x" not in index_html or "maximumCenterOffset=Math.max(0,safeLandRadius-radius-1.0)" not in index_html or "const radius=staging?Math.min(92,safeLandRadius):safeLandRadius;" not in index_html or "grassDistribution:grassDebugIslandStats.map" not in index_html:
+        fail("La hierba de cada isla debe quedar dentro de su disco seguro, centrar solo la isla inicial en el jugador y exponer el objetivo frente a la colocación real.")
     for marker in ("totalSliceCpuMs:Number(beachWorkCpuTotalMs.toFixed(2))", "lastSliceCpuMs:Number(beachWorkLastSliceMs.toFixed(3))", "maxSliceCpuMs:Number(beachWorkMaxSliceMs.toFixed(3))", "progressPct:"):
         if marker not in index_html: fail("La costa debe distinguir CPU acumulada, coste por fragmento y progreso: " + marker)
     if "const qualityDprDefault=isPerformanceMode" not in index_html or "const qualityDpr=(!isPerformanceMode&&qualityLabEnabled" not in index_html or "engine.setHardwareScalingLevel(renderScale)" not in index_html:
