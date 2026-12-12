@@ -104,13 +104,14 @@ for(const marker of [
 ]) assert.ok(barrier.includes(marker),'Falta una dependencia de arranque obligatorio/medido: '+marker);
 
 assert.match(html,/throw new Error\('RECURSO OBLIGATORIO: Vikingo protagonista/);
-assert.match(html,/const warriorPartsToLoad=humanEnemyParts\.filter\(p=>\/\^VillageGuard0_\//);
+assert.match(html,/const warriorPartsToLoad=humanEnemyParts\.slice\(\)/,'All warrior GLBs must be loaded before entry, not only the first-island subset.');
 assert.match(html,/function getInitialNpcVisualBudget\(\)/);
 assert.match(html,/const initialNpcBudget=getInitialNpcVisualBudget\(\)/);
-assert.match(html,/const civilianPartsToLoad=humanCivilianParts\.slice\(0,initialNpcBudget\)/);
+assert.match(html,/const civilianPartsToLoad=humanCivilianParts\.slice\(\)/,'All civilian GLBs must be loaded before entry.');
 assert.match(html,/function scheduleNearbyNpcVisualUpgrades\(delayMs=0\)/);
 assert.match(html,/window\.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot/);
-assert.match(html,/if\(!requiredReady\)throw new Error\('NPC obligatorios de la isla inicial incompletos/);
+assert.match(html,/const requiredReady=loadedWarriors===warriorTotal&&loadedCivilians===civilianTotal&&warriorTotal>0&&civilianTotal>0/,'The pre-entry roster check must require every warrior and civilian GLB.');
+ assert.match(html,/if\(!requiredReady\)throw new Error\('Roster humano completo incompleto/);
 assert.match(html,/if\(startupAssetsReady\|\|gameStarted\)throw new Error\('No se permiten importaciones GLB después de entrar en la partida\.'/);
 assert.match(html,/estimatedWorkingSetBytes/);
 assert.match(html,/const VIKING_WEB_CACHE='el-sin-nombre-models-'/);
