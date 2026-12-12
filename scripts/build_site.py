@@ -8335,9 +8335,14 @@ function getWorldPhaseTimingSnapshot(){
     if terrain_block.count(far_lod_marker) != 1:
         raise SystemExit("No se encontró el punto único para separar el LOD lejano del terreno físico.")
     terrain_block = terrain_block.replace(far_lod_marker, far_lod_replacement, 1)
+    terrain_mesh_marker = "const mesh=B.MeshBuilder.CreateGround('IslandHeightfield_'+index,{width:is.r*2,height:is.r*2,subdivisions,updatable:true},scene);\n  const positions=mesh.getVerticesData(B.VertexBuffer.PositionKind);"
+    terrain_mesh_replacement = "const mesh=B.MeshBuilder.CreateGround('IslandHeightfield_'+index,{width:is.r*2,height:is.r*2,subdivisions,updatable:true},scene);\n  if(!isFarLod)mesh.setEnabled(false);\n  const positions=mesh.getVerticesData(B.VertexBuffer.PositionKind);"
+    if terrain_block.count(terrain_mesh_marker) != 1:
+        raise SystemExit("No se encontró el único punto de creación de la malla de terreno.")
+    terrain_block = terrain_block.replace(terrain_mesh_marker, terrain_mesh_replacement, 1)
     if terrain_block.count("islandTerrainMeshes.push(mesh);") != 1:
         raise SystemExit("No se encontró el único registro del terreno por índice de isla.")
-    terrain_block = terrain_block.replace("islandTerrainMeshes.push(mesh);", "islandTerrainMeshes[index]=mesh;", 1)
+    terrain_block = terrain_block.replace("islandTerrainMeshes.push(mesh);", "mesh.setEnabled(true);islandTerrainMeshes[index]=mesh;", 1)
     runtime_source = runtime_source[:terrain_begin] + terrain_block + runtime_source[terrain_finish:]
 
     terrain_call_marker = """ land.forEach((is,i)=>{
@@ -8362,7 +8367,7 @@ function getWorldPhaseTimingSnapshot(){
   const pending=islandTerrainPromises.get(index);if(pending)return pending;
   const task=(async()=>{
    const island=land[index],pendingFar=islandFarTerrainPromises.get(index);if(pendingFar)try{await pendingFar;}catch(error){console.warn('No se pudo completar el LOD lejano antes del terreno completo de la isla '+index,error);}
-   const far=islandFarTerrainMeshes[index];if(far)far.setEnabled(false);
+   const far=islandFarTerrainMeshes[index];
    if(!shoreFoundationMeshes[index]){
     const shore=B.MeshBuilder.CreateCylinder('shore'+index,{height:2.5,diameterTop:island.r*2,diameterBottom:(island.r+5)*2,tessellation:64},scene);
     shore.position=v(island.x,-4.30,island.z);shore.material=M.sand;shore.isPickable=false;shore.receiveShadows=false;shore.castShadows=false;shoreFoundationMeshes[index]=shore;
