@@ -190,7 +190,7 @@ assert.ok(gateBlock.includes("id:'initial-coast'")&&gateBlock.includes("id:'init
  
 // 0.6.369: heavy world construction must yield instead of monopolizing the main thread.
 for(const marker of [
-  'async function createIslandTerrain(is,index){',
+  'async function createIslandTerrain(is,index,options={}){',
   'if((i/3)%1024===0&&performance.now()-terrainSliceStartedAt>=5.5){await yieldStartupFrame();terrainSliceStartedAt=performance.now();}',
   'await createIslandTerrain(island,index);',
   'async function spawnNaturalVegetationAndFauna(onlyIslandIndex=null){',
