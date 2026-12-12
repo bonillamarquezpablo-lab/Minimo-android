@@ -1712,7 +1712,7 @@ def main() -> None:
     )
     if "vegetationTrailPaths.push(" not in index_html or "const grassPlacementCellSize=12,grassPlacementGrid=new Map();" not in index_html or "const limit=path.width*.5+1.35,limitSquared=limit*limit;" not in index_html or "addGrassPlacement('trail',segment," not in index_html or not (trail_clearance_original or trail_clearance_instrumented) or "if(grassPlacementBlocked(x,z))return false;" not in index_html:
         fail("La hierba debe conservar el margen de 1,35 m de los caminos y registrar rechazos sin alterar el despeje.")
-    if "function createNaturalShrub(" not in index_html or "function spawnNaturalVegetationAndFauna()" not in index_html:
+    if "function createNaturalShrub(" not in index_html or "function spawnNaturalVegetationAndFauna(onlyIslandIndex=null)" not in index_html:
         fail("Falta la vegetación natural de sotobosque.")
     if "function loadWildlifeModels()" not in index_html or "function updateWildlife(dt)" not in index_html or "updateWildlife(dt);" not in index_html:
         fail("Falta el cargador y el controlador de la fauna salvaje rigged.")
