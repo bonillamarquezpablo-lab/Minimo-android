@@ -8348,7 +8348,7 @@ function getWorldPhaseTimingSnapshot(){
   if(!focus||!Number.isFinite(focus.x)||!Number.isFinite(focus.z))return 0;
   let released=0;
   for(let index=0;index<land.length;index++){
-   if(!islandTerrainPrepared.has(index)||islandTerrainPromises.has(index)||index===activeBeachIslandNearestIndex)continue;
+   if(!islandTerrainPrepared.has(index)||islandTerrainPromises.has(index)||islandContentStreamingPromises.has(index)||index===activeBeachIslandNearestIndex)continue;
    const island=land[index],ratio=Math.hypot(focus.x-island.x,focus.z-island.z)/island.r;
    if(ratio<=2.8)continue;
    const terrain=islandTerrainMeshes[index],shore=shoreFoundationMeshes[index];
