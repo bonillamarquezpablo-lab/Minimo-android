@@ -11323,13 +11323,13 @@ function villageHostileDefenders(vl){
    for(const [selector,display] of Object.entries(state.originalDisplay||{})){const node=introOverlay.querySelector(selector);if(node)node.style.display=display;}
    introOverlay.style.background='';introOverlay.style.backdropFilter='';
   }
-  if(typeof recordStartupTask==='function')recordStartupTask('Estabilización de la primera vista',state.startedAtPerformance,performance.now(),reason==='stable'||reason==='stable-below-target'?'ready':'bounded-timeout',{reason,stableFrames:state.stableFrames,observedFps:state.lastObservedFps||null,targetFps:state.targetFps||60,minimumPlayableFps:state.minimumPlayableFps||20,compileStatus:state.shaderCompileStatus,compileError:state.shaderCompileError||null});
+  if(typeof recordStartupTask==='function')recordStartupTask('Estabilización de la primera vista',state.startedAtPerformance,performance.now(),reason==='stable-60fps'?'ready':'bounded-timeout',{reason,stableFrames:state.stableFrames,observedFps:state.lastObservedFps||null,targetFps:state.targetFps||60,minimumPlayableFps:state.minimumPlayableFps||20,compileStatus:state.shaderCompileStatus,compileError:state.shaderCompileError||null});
   console.info('EL SIN NOMBRE: estabilización de entrada terminada.',window.__ELSN_GAMEPLAY_ENTRY_WARMUP__);
  }
  function startGameplayEntryWarmup(){
   const state=window.__ELSN_GAMEPLAY_ENTRY_WARMUP__={
    active:true,state:'warming-gameplay-camera',startedAt:new Date().toISOString(),startedAtPerformance:performance.now(),
-   maxDurationMs:12000,timeoutCount:0,targetFps:60,minimumPlayableFps:20,targetFrameBudgetMs:1000/60,frameBudgetMs:50,stableFrames:0,requiredStableFrames:30,renderedFrames:0,shaderReady:true,timeoutHandle:null,
+   maxDurationMs:12000,timeoutCount:0,targetFps:60,minimumPlayableFps:60,targetFrameBudgetMs:1000/60,frameBudgetMs:1000/60,stableFrames:0,requiredStableFrames:120,renderedFrames:0,shaderReady:true,timeoutHandle:null,
    shaderCompileStatus:'precompiled-before-selector',shaderReadyAt:Number(performance.now().toFixed(1)),
    shaderCompileError:null,waitingItems:null,lastFrameMs:null,lastRenderCpuMs:null
   };
@@ -11353,7 +11353,7 @@ function villageHostileDefenders(vl){
    const observedFrameMs=Number(state.lastFrameMs)||0;
    const observedFps=observedFrameMs>0?Math.min(240,1000/observedFrameMs):0;
    const story=introOverlay&&introOverlay.querySelector('.introStory');
-   if(story)story.textContent='El mundo está preparado. Esperando '+state.requiredStableFrames+' fotogramas estables (objetivo 60 FPS; mínimo 20 FPS)'+(observedFps>0?' · '+Math.round(observedFps)+' FPS medidos':'')+'. La partida no se mostrará hasta estabilizarse.';
+   if(story)story.textContent='El mundo está preparado. Esperando '+state.requiredStableFrames+' fotogramas estables a 60 FPS'+(observedFps>0?' · '+Math.round(observedFps)+' FPS medidos':'')+'. La partida no se mostrará hasta estabilizarse.';
    state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs);
   };
   state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs);
@@ -14087,10 +14087,10 @@ function update(dt){
      entryWarmup.lastFrameMs=Number(rawFrameMs.toFixed(2));
      entryWarmup.lastRenderCpuMs=Number(lastRenderCpuMs.toFixed(2));
      try{entryWarmup.waitingItems=typeof scene.getWaitingItemsCount==='function'?scene.getWaitingItemsCount():0;}catch(_){entryWarmup.waitingItems=null;}
-     const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||20,stabilityFrameBudgetMs=1000/minimumPlayableFps;
-     const stableFrame=rawFrameMs<=stabilityFrameBudgetMs+.35&&lastRenderCpuMs<=stabilityFrameBudgetMs+.35&&(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0);
-     entryWarmup.stableFrames=stableFrame?entryWarmup.stableFrames+1:0;entryWarmup.requiredStableFrames=30;entryWarmup.targetFps=60;entryWarmup.stabilityFrameBudgetMs=Number(stabilityFrameBudgetMs.toFixed(2));entryWarmup.lastObservedFps=rawFrameMs>0?Number((1000/rawFrameMs).toFixed(1)):0;
-     if(entryWarmup.shaderReady&&entryWarmup.stableFrames>=entryWarmup.requiredStableFrames)finishGameplayEntryWarmup(entryWarmup.lastObservedFps>=58?'stable':'stable-below-target');
+     const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||60,stabilityFrameBudgetMs=1000/minimumPlayableFps;
+     const stableFrame=rawFrameMs<=stabilityFrameBudgetMs+.10&&lastRenderCpuMs<=stabilityFrameBudgetMs+.10&&(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0);
+     entryWarmup.stableFrames=stableFrame?entryWarmup.stableFrames+1:0;entryWarmup.requiredStableFrames=120;entryWarmup.targetFps=60;entryWarmup.stabilityFrameBudgetMs=Number(stabilityFrameBudgetMs.toFixed(2));entryWarmup.lastObservedFps=rawFrameMs>0?Number((1000/rawFrameMs).toFixed(1)):0;
+     if(entryWarmup.shaderReady&&entryWarmup.stableFrames>=entryWarmup.requiredStableFrames&&entryWarmup.lastObservedFps>=59.8)finishGameplayEntryWarmup('stable-60fps');
     }
     if(startupWarmupRenderDue){
      startupWarmupRenderCount++;
