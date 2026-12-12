@@ -6428,7 +6428,7 @@ void main(void){
  }
  function getInitialNpcVisualBudget(){
   // Load a small NPC set from the island where the player starts; the rest stream by proximity.
-  return isTouchDevice||lowMemory?1:3;
+  return isTouchDevice||isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance?1:3;
  }
  async function loadEnemyHumanCharacters(){
   if(enemyHumanLoadPromise)return enemyHumanLoadPromise;
