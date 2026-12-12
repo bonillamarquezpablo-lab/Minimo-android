@@ -29,10 +29,10 @@ assert.match(html,/const assetUrl=urls\[index\],controller=new AbortController\(
 assert.doesNotMatch(html,/const warriorPartsToLoad=isPerformanceMode\s*\?\s*\[\]/);
 assert.doesNotMatch(html,/const civilianPartsToLoad=isPerformanceMode\s*\?\s*\[\]/);
 assert.ok(html.includes('const initialNpcBudget=getInitialNpcVisualBudget();')&&
-  html.includes("const warriorPartsToLoad=humanEnemyParts.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).slice(0,initialNpcBudget);")&&
-  html.includes('const civilianPartsToLoad=humanCivilianParts.slice(0,initialNpcBudget);')&&
-  html.includes("const requiredWarriors=humanEnemyParts.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).slice(0,initialNpcBudget);")&&
-  html.includes('const requiredCivilians=humanCivilianParts.slice(0,initialNpcBudget);')&&
+  html.includes("const warriorPartsToLoad=humanEnemyParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex&&/^VillageGuard/.test(String(p.name||''))).slice(0,initialNpcBudget);")&&
+  html.includes('const civilianPartsToLoad=humanCivilianParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex).slice(0,initialNpcBudget);')&&
+  html.includes("const requiredWarriors=humanEnemyParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex&&/^VillageGuard/.test(String(p.name||''))).slice(0,initialNpcBudget);")&&
+  html.includes('const requiredCivilians=humanCivilianParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex).slice(0,initialNpcBudget);')&&
   html.includes('const requiredReady=loadedWarriors===warriorTotal&&loadedCivilians===civilianTotal')&&
   html.includes('window.__ELSN_DEFERRED_WARRIOR_PARTS__=deferredWarriors;')&&
   !html.includes('for(const parts of deferredWarriors)await instantiateWarrior(parts);')&&
