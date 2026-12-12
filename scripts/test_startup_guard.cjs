@@ -228,10 +228,14 @@ assert.match(html,/function getInitialNpcVisualBudget\(\)/);
 assert.match(html,/return Math\.max\(1,humanEnemyParts\.length,humanCivilianParts\.length\)/,'Every device must prepare the complete human roster before entry.');
 assert.match(html,/const civilianPartsToLoad=humanCivilianParts\.slice\(\)/);
 assert.ok(builder.includes('await createRealGrass(null,grassStreamCenterX,grassStreamCenterZ);') &&
+  builder.includes("grassPreloadedIslands:qualityGrassBatchesByIsland.size") &&
+  builder.includes("grassStreamingReady:grassInstanceCount>0&&grassBatchCount>0&&qualityGrassBatchesByIsland.size===13") &&
+  builder.includes("coastalLoadMode:'preloaded-all-islands'") &&
+  builder.includes("id:'all-island-coasts'") &&
   builder.includes('const animalCount=idx===0?3:0;') &&
   builder.includes('fauna_schedule_replacement =') &&
   builder.includes("fauna:{required:!coastalReferenceMode"),
-  'The package must prepare full-density grass for all islands and retain the three terrestrial animals in the startup roster.');
+  'The package must prepare grass and coast systems on all 13 islands and retain all three terrestrial animals before entry.');
 assert.match(html,/const animalCount=idx===0\?3:0/);
 assert.ok(html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
   html.includes("window.requestIdleCallback")&&builder.includes('fauna_schedule_replacement =')&&
