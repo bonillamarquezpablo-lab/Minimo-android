@@ -1757,7 +1757,7 @@ def main() -> None:
     html = html.replace(tree_push_marker,tree_push_replacement,1)
 
     forest_loop_end_marker = "   rocks.push(createRock(x,z));\n  }\n });\n // A recognisable longship"
-    forest_loop_end_replacement = "   const placedRock=createRock(x,z);if(placedRock)rocks.push(placedRock);\n   if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}\n  }\n  if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}\n  plantedForestIslands.add(idx);\n  recordStartupTask(isInitial?'Plantación inicial de bosque':'Streaming de bosque isla '+idx,forestIslandStartedAt,performance.now(),'ready',{islandIndex:idx,treeCount:trees.filter(tree=>tree.islandIndex===idx).length,rockCount:rocks.filter(rock=>rock.islandIndex===idx).length});\n  return true;\n }\n const initialForestIslandIndex=initialTerrainIslandIndex;\n await plantForestForIsland(initialForestIslandIndex,true);\n recordStartupTask('Plantación inicial de bosque',forestPlantingStartedAt,performance.now(),'ready',{...forestTreeSpacingStats,treeCount:trees.length,rockPlacement:mineableRockPlacementStats,preparedIslands:[...plantedForestIslands]});\n // A recognisable longship"
+    forest_loop_end_replacement = "   const placedRock=createRock(x,z);if(placedRock)rocks.push(placedRock);\n   if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}\n  }\n  if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}\n  plantedForestIslands.add(idx);\n  recordStartupTask(isInitial?'Plantación inicial de bosque':'Streaming de bosque isla '+idx,forestIslandStartedAt,performance.now(),'ready',{islandIndex:idx,treeCount:trees.filter(tree=>landIslandIndex(tree.x,tree.z)===idx).length,rockCount:rocks.filter(rock=>landIslandIndex(rock.x,rock.z)===idx).length});\n  return true;\n }\n const initialForestIslandIndex=initialTerrainIslandIndex;\n await plantForestForIsland(initialForestIslandIndex,true);\n recordStartupTask('Plantación inicial de bosque',forestPlantingStartedAt,performance.now(),'ready',{...forestTreeSpacingStats,treeCount:trees.length,rockPlacement:mineableRockPlacementStats,preparedIslands:[...plantedForestIslands]});\n // A recognisable longship"
     if html.count(forest_loop_end_marker) != 1:
         raise SystemExit("No se encontró el cierre único de la generación forestal.")
     html = html.replace(forest_loop_end_marker,forest_loop_end_replacement,1)
@@ -8322,15 +8322,38 @@ function getWorldPhaseTimingSnapshot(){
     if shrub_begin < 0 or shrub_finish < 0 or runtime_source.count(shrub_start) != 1:
         raise SystemExit("No se pudo localizar el generador de arbustos y fauna natural.")
     shrub_block = runtime_source[shrub_begin:shrub_finish]
-    shrub_block = shrub_block.replace(shrub_start, "async function spawnNaturalVegetationAndFauna(){", 1)
+    shrub_block = shrub_block.replace(shrub_start, "const vegetationPreparedIslands=new Set();\n async function spawnNaturalVegetationAndFauna(onlyIslandIndex=null){", 1)
+    shrub_block = shrub_block.replace("  for(let idx=0;idx<land.length;idx++){", "  for(let idx=0;idx<land.length;idx++){\n   if(onlyIslandIndex!==null&&idx!==onlyIslandIndex)continue;\n   if(vegetationPreparedIslands.has(idx))continue;", 1)
     shrub_loop_end = "   }\n  }\n }\n "
     if shrub_block.count(shrub_loop_end) != 1:
         raise SystemExit("No se encontró el límite de isla del generador de arbustos.")
-    shrub_block = shrub_block.replace(shrub_loop_end, "   }\n   await yieldStartupFrame();\n  }\n }\n ", 1)
+    shrub_block = shrub_block.replace(shrub_loop_end, "   }\n   vegetationPreparedIslands.add(idx);\n   await yieldStartupFrame();\n  }\n }\n ", 1)
     runtime_source = runtime_source[:shrub_begin] + shrub_block + runtime_source[shrub_finish:]
+    island_streaming_code = """ const islandContentStreamingPromises=new Map();
+ function scheduleIslandContentStreaming(index){
+  if(!Number.isInteger(index)||index<0||index>=land.length)return null;
+  if(islandContentStreamingPromises.has(index))return islandContentStreamingPromises.get(index);
+  const promise=(async()=>{
+   await ensureIslandTerrain(index);
+   await plantForestForIsland(index,false);
+   await spawnNaturalVegetationAndFauna(index);
+   return true;
+  })().catch(error=>{console.error('No se pudo completar la precarga de la isla cercana '+index+':',error);return false;}).finally(()=>{islandContentStreamingPromises.delete(index);});
+  islandContentStreamingPromises.set(index,promise);
+  return promise;
+ }
+ """
+    if runtime_source.count(" function updateWildlife(dt){") != 1:
+        raise SystemExit("No se encontró el punto único para registrar el streaming de contenido por isla.")
+    runtime_source = runtime_source.replace(" function updateWildlife(dt){", island_streaming_code+" function updateWildlife(dt){", 1)
+    island_scan_marker = "  activeBeachIslandScanAt=now;activeBeachIslandScanX=focus.x;activeBeachIslandScanZ=focus.z;activeBeachIslandScanOnShip=onShip;\n  if(nextIndex===activeBeachIslandIndex)return;"
+    island_scan_replacement = "  activeBeachIslandScanAt=now;activeBeachIslandScanX=focus.x;activeBeachIslandScanZ=focus.z;activeBeachIslandScanOnShip=onShip;\n  if(nextIndex>=0&&bestRatioSquared<=(onShip?4:1.1881))scheduleIslandContentStreaming(nextIndex);\n  if(nextIndex===activeBeachIslandIndex)return;"
+    if runtime_source.count(island_scan_marker) != 1:
+        raise SystemExit("No se encontró el punto único de activación del streaming de isla cercana.")
+    runtime_source = runtime_source.replace(island_scan_marker,island_scan_replacement,1)
     if runtime_source.count(" spawnNaturalVegetationAndFauna();") != 1:
         raise SystemExit("No se encontró la invocación única del generador de vegetación.")
-    runtime_source = runtime_source.replace(" spawnNaturalVegetationAndFauna();", " await spawnNaturalVegetationAndFauna();", 1)
+    runtime_source = runtime_source.replace(" spawnNaturalVegetationAndFauna();", " await spawnNaturalVegetationAndFauna(initialTerrainIslandIndex);", 1)
 
     # The earlier HTML-stage forest transform already yields between tree/rock batches.
     # Do not apply a second transform to the extracted runtime; assert the sliced code survived.
