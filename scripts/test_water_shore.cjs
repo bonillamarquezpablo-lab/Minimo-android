@@ -198,21 +198,22 @@ assert.match(html,/function updateActiveIslandGrass\(dt\)/,"Active-island grass 
 assert.match(html,/const show=batch\.islandIndex===visibleGrassIslandIndex/,"Only the occupied island's prebuilt batches may be visible.");
 assert.match(html,/grassStream:\{activeIslandIndex:grassStreamActiveIslandIndex,pending:!!grassStreamPromise,builds:grassStreamBuildCount,sameIslandSkips:grassSameIslandSkipCount\}/,"Grass diagnostics must continue to report the prebuilt island index.");
 assert.ok(buildSite.includes("await createRealGrass(null,grassStreamCenterX,grassStreamCenterZ)") &&
+  buildSite.includes("grassPreloadedIslands:qualityGrassBatchesByIsland.size") &&
   buildSite.includes("grassCoverageIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length") &&
-  buildSite.includes("grassDebugIslandStats.some(stat=>Number(stat.islandIndex)===grassStreamActiveIslandIndex&&Number(stat.placed)>0)") &&
   buildSite.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)") &&
-  buildSite.includes("GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;"),
-  "The generated release must keep full-quality local grass and expose streaming coverage for all 13 islands.");
-assert.ok(buildSite.includes('grass_recenter_replacement = """  const centerDistance=Math.hypot(focus.x-grassStreamCenterX,focus.z-grassStreamCenterZ);') &&
+  buildSite.includes("if(!force&&qualityGrassBatchesByIsland.has(index))"),
+  "The generated release must prepare and keep all 13 full-quality grass fields resident before entry.");
+assert.ok(buildSite.includes('grass_recenter_replacement = """  const sameIsland=currentIsland===grassStreamActiveIslandIndex;') &&
   buildSite.includes('streamActiveIslandGrass(currentIsland,focus.x,focus.z)') &&
-  buildSite.includes('centerDistance>=GRASS_STREAM_RECENTER_DISTANCE') &&
+  buildSite.includes('if(!sameIsland&&!grassStreamPromise)') &&
+  buildSite.includes('if(!force&&qualityGrassBatchesByIsland.has(index))') &&
   buildSite.includes('qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)'),
-  "The gameplay loop must stage grass only on island changes or bounded recentering, retaining the current patch until swap.");
+  "The gameplay loop must switch to an already-resident island grass field without post-entry regeneration.");
 assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromise\]\)/,"Protagonist and initial-island NPC GLBs must block entry.");
 const startupGateStart=buildSite.indexOf('startup_gate_code = """');
 const startupGateEnd=buildSite.indexOf('\n"""',startupGateStart+'startup_gate_code = """'.length);
 const startupGate=startupGateStart>=0&&startupGateEnd>startupGateStart?buildSite.slice(startupGateStart,startupGateEnd):'';
-assert.ok(startupGate.includes("id:'initial-coast'")&&startupGate.includes("id:'initial-view'")&&
+assert.ok(startupGate.includes("id:'initial-coast'")&&startupGate.includes("id:'all-island-coasts'")&&startupGate.includes("id:'initial-view'")&&
   !startupGate.includes("await loadWildlifeModels()")&&!startupGate.includes("await loadRiggedCoastalGulls()")&&
   !startupGate.includes("await startupAudioPreload")&&!startupGate.includes("await startupMusicPreload"),
   "The initial handoff must not wait for fauna or audio.");
@@ -220,7 +221,7 @@ assert.ok(startupGate.includes("audioRequiredForEntry:false")&&
   html.includes("await loadWildlifeModels();")&&html.includes("await loadRiggedCoastalGulls();"),
   "Sound and fauna continue in the background without blocking entry.");
 assert.match(html,/startupAudioPreload\.then\(/,"Audio preload progress must continue to be observable.");
-assert.match(html,/recordStartupTask\('Hierba 3D inicial de Calidad'/,"The source grass builder must remain measured; the build promotes it to all 13 islands.");
+assert.match(html,/recordStartupTask\('Hierba 3D completa de las 13 islas'/,"All 13 full-island grass fields must be included in startup timing.");
 assert.match(html,/grassMesh\.setEnabled\(!staging\)/,"Staging batches must remain disabled until a complete set is prepared.");
 assert.match(html,/grassBuildSliceBudgetMs=staging\?\(isTouchDevice\?3\.5:6\)/,"Staging CPU work must remain bounded.");
 console.log('OK: separate seabed, translucent moving water film, white foam, wet sand and detailed multi-scale ocean surface.');
