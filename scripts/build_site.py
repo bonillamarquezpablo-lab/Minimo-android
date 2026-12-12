@@ -8399,7 +8399,7 @@ function getWorldPhaseTimingSnapshot(){
     shrub_block = shrub_block.replace(shrub_loop_end, "   }\n   vegetationPreparedIslands.add(idx);\n   await yieldStartupFrame();\n  }\n }\n ", 1)
     runtime_source = runtime_source[:shrub_begin] + shrub_block + runtime_source[shrub_finish:]
     island_scan_marker = "  activeBeachIslandScanAt=now;activeBeachIslandScanX=focus.x;activeBeachIslandScanZ=focus.z;activeBeachIslandScanOnShip=onShip;\n  if(nextIndex===activeBeachIslandIndex)return;"
-    island_scan_replacement = "  activeBeachIslandScanAt=now;activeBeachIslandScanX=focus.x;activeBeachIslandScanZ=focus.z;activeBeachIslandScanOnShip=onShip;\n  if(nextIndex>=0&&bestRatioSquared<=(onShip?4:1.1881))scheduleIslandContentStreaming(nextIndex);\n  releaseDistantIslandTerrain(focus);\n  if(nextIndex===activeBeachIslandIndex)return;"
+    island_scan_replacement = "  activeBeachIslandScanAt=now;activeBeachIslandScanX=focus.x;activeBeachIslandScanZ=focus.z;activeBeachIslandScanOnShip=onShip;\n  if(bestIndex>=0&&bestRatioSquared<=(onShip?4:1.1881))scheduleIslandContentStreaming(bestIndex);\n  releaseDistantIslandTerrain(focus);\n  if(nextIndex===activeBeachIslandIndex)return;"
     if runtime_source.count(island_scan_marker) != 1:
         raise SystemExit("No se encontró el punto único de activación del streaming de isla cercana.")
     runtime_source = runtime_source.replace(island_scan_marker,island_scan_replacement,1)
