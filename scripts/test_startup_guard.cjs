@@ -104,10 +104,14 @@ for(const marker of [
 ]) assert.ok(barrier.includes(marker),'Falta una dependencia de arranque obligatorio/medido: '+marker);
 
 assert.match(html,/throw new Error\('RECURSO OBLIGATORIO: Vikingo protagonista/);
-assert.match(html,/const warriorPartsToLoad=humanEnemyParts\.filter\(p=>\/\^VillageGuard0_\/\.test\(String\(p\.name\|\|''\)\)\)\.slice\(0,initialNpcBudget\)/,'Only the initial-island guard subset is required before entry.');
+assert.match(html,/const warriorPartsToLoad=humanEnemyParts\.filter\(p=>p\.root&&landIslandIndex\(p\.root\.position\.x,p\.root\.position\.z\)===initialTerrainIslandIndex&&\/\^VillageGuard\/\.test\(String\(p\.name\|\|''\)\)\)\.slice\(0,initialNpcBudget\)/,'Only guards on the initial island are required before entry.');
 assert.match(html,/function getInitialNpcVisualBudget\(\)/);
 assert.match(html,/const initialNpcBudget=getInitialNpcVisualBudget\(\)/);
-assert.match(html,/const civilianPartsToLoad=humanCivilianParts\.slice\(0,initialNpcBudget\)/,'Only the initial-island civilian subset is required before entry.');
+assert.match(html,/const civilianPartsToLoad=humanCivilianParts\.filter\(p=>p\.root&&landIslandIndex\(p\.root\.position\.x,p\.root\.position\.z\)===initialTerrainIslandIndex\)\.slice\(0,initialNpcBudget\)/,'Only civilians on the initial island are required before entry.');
+assert.match(html,/const requiredWarriors=humanEnemyParts\.filter\(p=>p\.root&&landIslandIndex\(p\.root\.position\.x,p\.root\.position\.z\)===initialTerrainIslandIndex&&\/\^VillageGuard\/\.test\(String\(p\.name\|\|''\)\)\)\.slice\(0,initialNpcBudget\)/);
+assert.match(html,/const requiredCivilians=humanCivilianParts\.filter\(p=>p\.root&&landIslandIndex\(p\.root\.position\.x,p\.root\.position\.z\)===initialTerrainIslandIndex\)\.slice\(0,initialNpcBudget\)/);
+assert.match(html,/window\.__ELSN_DEFERRED_WARRIOR_PARTS__=deferredWarriors/);
+assert.doesNotMatch(html,/for\(const parts of deferredWarriors\)await instantiateWarrior\(parts\)/);
 assert.match(html,/function scheduleNearbyNpcVisualUpgrades\(delayMs=0\)/);
 assert.match(html,/window\.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot/);
 assert.match(html,/const requiredReady=loadedWarriors===warriorTotal&&loadedCivilians===civilianTotal&&warriorTotal>0&&civilianTotal>0/,'The pre-entry roster check must require every selected initial-island actor GLB.');
