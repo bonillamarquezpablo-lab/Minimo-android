@@ -4637,6 +4637,35 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     npc_promise_marker = "const npcStartupPromise=coastalReferenceMode?Promise.resolve(0):startNpcHumanModels();"
     npc_promise_replacement = """const initialCoastStartedAt=performance.now();
  await yieldStartupFrame();
+ const islandContentStreamingPromises=new Map();
+ function scheduleIslandContentStreaming(index){
+  if(!Number.isInteger(index)||index<0||index>=land.length)return null;
+  if(islandTerrainPrepared.has(index)&&plantedForestIslands.has(index)&&vegetationPreparedIslands.has(index))return Promise.resolve(true);
+  if(islandContentStreamingPromises.has(index))return islandContentStreamingPromises.get(index);
+  const promise=(async()=>{
+   await ensureIslandTerrain(index);
+   await plantForestForIsland(index,false);
+   await spawnNaturalVegetationAndFauna(index);
+   return true;
+  })().catch(error=>{console.error('No se pudo completar la precarga de la isla cercana '+index+':',error);return false;}).finally(()=>{islandContentStreamingPromises.delete(index);});
+  islandContentStreamingPromises.set(index,promise);
+  return promise;
+ }
+ function releaseDistantIslandTerrain(focus){
+  if(!focus||!Number.isFinite(focus.x)||!Number.isFinite(focus.z))return 0;
+  let released=0;
+  for(let index=0;index<land.length;index++){
+   if(!islandTerrainPrepared.has(index)||islandTerrainPromises.has(index)||islandContentStreamingPromises.has(index)||index===activeBeachIslandNearestIndex)continue;
+   const island=land[index],ratio=Math.hypot(focus.x-island.x,focus.z-island.z)/island.r;
+   if(ratio<=2.8)continue;
+   const terrain=islandTerrainMeshes[index],shore=shoreFoundationMeshes[index];
+   try{if(terrain&&!(terrain.isDisposed&&terrain.isDisposed()))terrain.dispose(false,false);}catch(_){}
+   try{if(shore&&!(shore.isDisposed&&shore.isDisposed()))shore.dispose(false,false);}catch(_){}
+   islandTerrainMeshes[index]=null;shoreFoundationMeshes[index]=null;islandTerrainPrepared.delete(index);released++;
+  }
+  if(released&&window.__ELSN_TERRAIN_STREAMING__)window.__ELSN_TERRAIN_STREAMING__={...window.__ELSN_TERRAIN_STREAMING__,preparedIslandCount:islandTerrainPrepared.size,preparedIslandIndices:[...islandTerrainPrepared],lastReleasedCount:released};
+  return released;
+ }
  syncActiveBeachIsland();
  syncActiveTidalFoamIsland();
  const activeCoastReady=coastalReferenceMode?null:await prepareActiveCoastalIslandSystemsBeforeEntry();
@@ -8330,39 +8359,6 @@ function getWorldPhaseTimingSnapshot(){
         raise SystemExit("No se encontró el límite de isla del generador de arbustos.")
     shrub_block = shrub_block.replace(shrub_loop_end, "   }\n   vegetationPreparedIslands.add(idx);\n   await yieldStartupFrame();\n  }\n }\n ", 1)
     runtime_source = runtime_source[:shrub_begin] + shrub_block + runtime_source[shrub_finish:]
-    island_streaming_code = """ const islandContentStreamingPromises=new Map();
- function scheduleIslandContentStreaming(index){
-  if(!Number.isInteger(index)||index<0||index>=land.length)return null;
-  if(islandTerrainPrepared.has(index)&&plantedForestIslands.has(index)&&vegetationPreparedIslands.has(index))return Promise.resolve(true);
-  if(islandContentStreamingPromises.has(index))return islandContentStreamingPromises.get(index);
-  const promise=(async()=>{
-   await ensureIslandTerrain(index);
-   await plantForestForIsland(index,false);
-   await spawnNaturalVegetationAndFauna(index);
-   return true;
-  })().catch(error=>{console.error('No se pudo completar la precarga de la isla cercana '+index+':',error);return false;}).finally(()=>{islandContentStreamingPromises.delete(index);});
-  islandContentStreamingPromises.set(index,promise);
-  return promise;
- }
- function releaseDistantIslandTerrain(focus){
-  if(!focus||!Number.isFinite(focus.x)||!Number.isFinite(focus.z))return 0;
-  let released=0;
-  for(let index=0;index<land.length;index++){
-   if(!islandTerrainPrepared.has(index)||islandTerrainPromises.has(index)||islandContentStreamingPromises.has(index)||index===activeBeachIslandNearestIndex)continue;
-   const island=land[index],ratio=Math.hypot(focus.x-island.x,focus.z-island.z)/island.r;
-   if(ratio<=2.8)continue;
-   const terrain=islandTerrainMeshes[index],shore=shoreFoundationMeshes[index];
-   try{if(terrain&&!(terrain.isDisposed&&terrain.isDisposed()))terrain.dispose(false,false);}catch(_){}
-   try{if(shore&&!(shore.isDisposed&&shore.isDisposed()))shore.dispose(false,false);}catch(_){}
-   islandTerrainMeshes[index]=null;shoreFoundationMeshes[index]=null;islandTerrainPrepared.delete(index);released++;
-  }
-  if(released&&window.__ELSN_TERRAIN_STREAMING__)window.__ELSN_TERRAIN_STREAMING__={...window.__ELSN_TERRAIN_STREAMING__,preparedIslandCount:islandTerrainPrepared.size,preparedIslandIndices:[...islandTerrainPrepared],lastReleasedCount:released};
-  return released;
- }
- """
-    if runtime_source.count("function updateWildlife(dt){") != 1:
-        raise SystemExit("No se encontró el punto único para registrar el streaming de contenido por isla.")
-    runtime_source = runtime_source.replace("function updateWildlife(dt){", island_streaming_code+"function updateWildlife(dt){", 1)
     island_scan_marker = "  activeBeachIslandScanAt=now;activeBeachIslandScanX=focus.x;activeBeachIslandScanZ=focus.z;activeBeachIslandScanOnShip=onShip;\n  if(nextIndex===activeBeachIslandIndex)return;"
     island_scan_replacement = "  activeBeachIslandScanAt=now;activeBeachIslandScanX=focus.x;activeBeachIslandScanZ=focus.z;activeBeachIslandScanOnShip=onShip;\n  if(nextIndex>=0&&bestRatioSquared<=(onShip?4:1.1881))scheduleIslandContentStreaming(nextIndex);\n  releaseDistantIslandTerrain(focus);\n  if(nextIndex===activeBeachIslandIndex)return;"
     if runtime_source.count(island_scan_marker) != 1:
