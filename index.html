@@ -10495,10 +10495,10 @@ function createRealWeapon(type='axe'){
   console.info('Visible Nordic ground cover created',{clumps:count,leavesPerClump:grassDebugLeavesPerClump,instancesPerIsland:buildGrassIslandStats,spatialBatches:grassBatchCount,chunkSize});
   return completedGrassBuild;
  }
- async function streamActiveIslandGrass(index,focusX,focusZ){
+ async function streamActiveIslandGrass(index,focusX,focusZ,force=false){
   if(isPerformanceMode)return;
   const sameIsland=index===grassStreamActiveIslandIndex;
-  if(sameIsland){grassSameIslandSkipCount++;return;}
+  if(sameIsland&&!force){grassSameIslandSkipCount++;return;}
   const validIsland=Number.isInteger(index)&&index>=0&&index<land.length;
   if(!validIsland){
    // Keep all prebuilt island fields resident while the player is sailing; only hide them.
