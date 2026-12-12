@@ -181,10 +181,10 @@ assert.ok(gateBlock.includes("id:'initial-coast'")&&gateBlock.includes("id:'init
   blockingGate.includes("await resetCampaignForNewGame()")&&
   blockingGate.includes("verifyStartupFramePacing")&&
   gateBlock.includes("startupResourceSnapshot.shaderWarmup.completeBeforeMenu!==true")&&
-  gateBlock.includes("startupResourceSnapshot.shaderWarmup.deferredMaterialVariants!==0")&&
+  !gateBlock.includes("startupResourceSnapshot.shaderWarmup.deferredMaterialVariants!==0")&&
   gateBlock.includes("startupResourceSnapshot.shaderWarmup.pendingMaterialVariants!==0")&&
   gateBlock.includes("startupResourceSnapshot.shaderWarmup.failedMaterialVariants!==0")&&
-  builder.includes("scope:'all registered world meshes and material vertex-feature variants'"),
+  builder.includes("scope:'active island and initial camera frustum material vertex-feature variants'"),
   'La barrera de arranque prepara campaña, shaders y fauna/NPC; mantiene 60 FPS como objetivo y admite una estabilidad mínima medible antes del selector.');
 
  
