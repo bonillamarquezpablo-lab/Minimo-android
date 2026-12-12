@@ -125,6 +125,13 @@ assert.ok(html.includes("startupResourceSnapshot.world.grassInitialIslandComplet
   html.includes("await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ)") &&
   html.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)"),
   'La isla inicial debe tener cobertura completa de hierba y las demás deben conservar el streaming progresivo por proximidad.');
+// Terrain streaming is injected before makeViking(); its island selector must use the shared spawn coordinates, not player.root.
+const initialSpawnDeclaration=html.indexOf("const NEW_CAMPAIGN_SPAWN={x:-47,z:8};");
+const initialTerrainSelection=html.indexOf("const initialTerrainIslandIndex=landIslandIndex(NEW_CAMPAIGN_SPAWN.x,NEW_CAMPAIGN_SPAWN.z);");
+const playerCreation=html.indexOf("player=makeViking('PabloTheNameless',false)");
+assert.ok(initialSpawnDeclaration>=0&&initialTerrainSelection>initialSpawnDeclaration&&playerCreation>initialSpawnDeclaration&&
+  !html.includes("const initialTerrainIslandIndex=landIslandIndex(player.root.position.x,player.root.position.z);"),
+  'Initial terrain must use the canonical spawn coordinates before the player object is created.');
 const startupGateStart=html.indexOf("const worldPreparationCoordinator=window.ELSNWorldStartupCoordinator;");
 const startupGateEnd=html.indexOf("setLoadingProgress(98,'Comprobando que todo está listo…');",startupGateStart);
 const startupGate=startupGateStart>=0&&startupGateEnd>startupGateStart?html.slice(startupGateStart,startupGateEnd):'';
@@ -168,8 +175,8 @@ const blockingStartupGateEnd=startupGate.indexOf("recordStartupTask('Barrera ini
 const blockingStartupGate=blockingStartupGateEnd>=0?startupGate.slice(0,blockingStartupGateEnd):'';
 assert.ok(!blockingStartupGate.includes("await loadWildlifeModels()")&&!blockingStartupGate.includes("await loadRiggedCoastalGulls()")&&
   blockingStartupGate.includes("await buildSpatialSelectionOctree()")&&!blockingStartupGate.includes("await startupAudioPreload")&&
-  !blockingStartupGate.includes("await startupMusicPreload")&&!blockingStartupGate.includes("forceCompilationAsync")&&html.includes("compileStartupViewMaterialVariants")&&html.includes("forceCompilationAsync(item.mesh")&&html.includes("waitForInitialViewReadiness")&&html.includes("startupCriticalMeshes")&&html.includes("scope:'all registered world meshes and material vertex-feature variants'")&&html.includes("completeBeforeMenu:true")&&html.includes("deferredMaterialVariants:0")&&!html.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__"),
-  'The final loading gate also builds the spatial index and validates every enabled scene mesh across all 13 islands before exposing gameplay.');
+  !blockingStartupGate.includes("await startupMusicPreload")&&!blockingStartupGate.includes("forceCompilationAsync")&&html.includes("compileStartupViewMaterialVariants")&&html.includes("forceCompilationAsync(item.mesh")&&html.includes("waitForInitialViewReadiness")&&html.includes("startupCriticalMeshes")&&html.includes("scope:'active island and initial camera frustum material vertex-feature variants'")&&html.includes("completeBeforeMenu:true")&&html.includes("deferredMaterialVariants:deferredVariants.size")&&!html.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__"),
+  'The final loading gate builds the spatial index and validates active-island/initial-view mesh variants; distant-island variants are prepared when streamed in.');
 assert.ok(html.includes("window.__ELSN_OPTIONAL_NPC_MODELS__={state:'ready-before-entry'")&&
   html.includes("preloadNearbyNpcVisualUpgradesBeforeEntry")&&
   html.includes("if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')"),
