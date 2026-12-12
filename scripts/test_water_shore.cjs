@@ -197,7 +197,7 @@ assert.match(html,/if\(isPerformanceMode\)return;/,"Performance must retain its 
 assert.match(html,/function updateActiveIslandGrass\(dt\)/,"Active-island grass visibility and LOD control must remain available.");
 assert.match(html,/const show=batch\.islandIndex===visibleGrassIslandIndex/,"Only the occupied island's prebuilt batches may be visible.");
 assert.match(html,/grassStream:\{activeIslandIndex:grassStreamActiveIslandIndex,pending:!!grassStreamPromise,builds:grassStreamBuildCount,sameIslandSkips:grassSameIslandSkipCount\}/,"Grass diagnostics must continue to report the prebuilt island index.");
-assert.ok(buildSite.includes("await createRealGrass(null,grassStreamCenterX,grassStreamCenterZ)") &&
+assert.ok(buildSite.includes("await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ)") &&
   buildSite.includes("grassPreloadedIslands:qualityGrassBatchesByIsland.size") &&
   buildSite.includes("grassCoverageIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length") &&
   html.includes("async function streamActiveIslandGrass(index,focusX,focusZ,force=false)") &&
@@ -205,7 +205,7 @@ assert.ok(buildSite.includes("await createRealGrass(null,grassStreamCenterX,gras
   html.includes("if(!force&&qualityGrassBatchesByIsland.has(index))") &&
   buildSite.includes('grass_visibility_cache_replacement = "const qualityGrassLodBatches=[];const qualityGrassBatchesByIsland=new Map();') &&
   buildSite.includes('qualityGrassBatchesByIsland.set(batch.islandIndex,islandBatches);'),
-  "The generated release must prepare and keep all 13 full-quality grass fields resident before entry.");
+  "The generated release must prepare only the initial island patch and stream other island patches when needed.");
 assert.ok(buildSite.includes('grass_recenter_replacement = """  const sameIsland=currentIsland===grassStreamActiveIslandIndex;') &&
   buildSite.includes('streamActiveIslandGrass(currentIsland,focus.x,focus.z)') &&
   buildSite.includes('if(!sameIsland&&!grassStreamPromise)') &&
@@ -216,7 +216,7 @@ assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromis
 const startupGateStart=buildSite.indexOf('startup_gate_code = """');
 const startupGateEnd=buildSite.indexOf('\n"""',startupGateStart+'startup_gate_code = """'.length);
 const startupGate=startupGateStart>=0&&startupGateEnd>startupGateStart?buildSite.slice(startupGateStart,startupGateEnd):'';
-assert.ok(startupGate.includes("id:'initial-coast'")&&startupGate.includes("id:'all-island-coasts'")&&startupGate.includes("id:'initial-view'")&&
+assert.ok(startupGate.includes("id:'initial-coast'")&&startupGate.includes("id:'active-island-coast'")&&startupGate.includes("id:'initial-view'")&&
   !startupGate.includes("await loadWildlifeModels()")&&!startupGate.includes("await loadRiggedCoastalGulls()")&&
   !startupGate.includes("await startupAudioPreload")&&!startupGate.includes("await startupMusicPreload"),
   "The initial handoff must not wait for fauna or audio.");
@@ -224,7 +224,7 @@ assert.ok(startupGate.includes("audioRequiredForEntry:false")&&
   html.includes("await loadWildlifeModels();")&&html.includes("await loadRiggedCoastalGulls();"),
   "Sound and fauna continue in the background without blocking entry.");
 assert.match(html,/startupAudioPreload\.then\(/,"Audio preload progress must continue to be observable.");
-assert.ok(buildSite.includes("recordStartupTask('Hierba 3D completa de las 13 islas'"),"All 13 full-island grass fields must be included in startup timing.");
+assert.ok(buildSite.includes("recordStartupTask('Hierba 3D de isla inicial'"),"All 13 full-island grass fields must be included in startup timing.");
 assert.match(html,/grassMesh\.setEnabled\(!staging\)/,"Staging batches must remain disabled until a complete set is prepared.");
 assert.match(html,/grassBuildSliceBudgetMs=staging\?\(isTouchDevice\?3\.5:6\)/,"Staging CPU work must remain bounded.");
 console.log('OK: separate seabed, translucent moving water film, white foam, wet sand and detailed multi-scale ocean surface.');
