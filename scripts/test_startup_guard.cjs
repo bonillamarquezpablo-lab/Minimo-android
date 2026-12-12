@@ -229,7 +229,8 @@ assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromis
 
 // Keep the constrained-device budgets and Quality grass behavior.
 assert.match(html,/function getInitialNpcVisualBudget\(\)/);
-assert.match(html,/return isTouchDevice\|\|lowMemory\?1:3/,'The startup actor budget must remain bounded on mobile.');
+assert.match(html,/return isTouchDevice\|\|isUltraLowEndMobile\|\|isGalaxyA12LowEndMobile\|\|isGalaxyA12NachoPerformance\?1:3/,'The startup actor budget must use declared device and GPU capability flags.');
+assert.ok(!/\\blowMemory\\b/.test(html),'The startup budget must not reference the removed/undefined lowMemory variable.');
 assert.match(html,/const civilianPartsToLoad=humanCivilianParts\.filter\(p=>p\.root&&landIslandIndex\(p\.root\.position\.x,p\.root\.position\.z\)===initialTerrainIslandIndex\)\.slice\(0,initialNpcBudget\)/);
 assert.ok(builder.includes('await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);') &&
   builder.includes("terrainPreparedIslandCount:islandTerrainPrepared.size") && builder.includes("terrainReadyForInitialIsland:!!islandTerrainMeshes[initialTerrainIslandIndex]") && builder.includes("terrainFarLodsReady:islandFarTerrainMeshes.filter(Boolean).length+islandTerrainPrepared.size>=land.length") && builder.includes("terrainStreamingMode:'active-island-plus-nearby-streaming'") && builder.includes("await ensureIslandTerrain(initialTerrainIslandIndex)") && builder.includes("window.__ELSN_FAR_TERRAIN_WARMUP__=") && builder.includes("scheduleIslandContentStreaming(nextIndex)") && builder.includes("releaseDistantIslandTerrain(focus)") &&
