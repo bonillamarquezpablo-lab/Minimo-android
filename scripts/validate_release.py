@@ -1659,7 +1659,7 @@ def main() -> None:
         fail("La aceptación de hierba debe comprobar pendiente y radios mediante distancias al cuadrado, sin raíces repetidas.")
     if "leavesPerClump=isPerformanceMode?8:12" not in index_html or "const show=batch.islandIndex===visibleGrassIslandIndex;" not in index_html or "const chunkSize=32,grassBatches=new Map();" not in index_html or "const radius=Math.min(92,safeLandRadius);" not in index_html or "const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));" not in index_html:
         fail("La hierba debe conservar las 12 hojas por mata, lotes y densidad por superficie en la generación completa; solo las reconstrucciones de streaming usan radio limitado.")
-    if "await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);" not in index_html or "recordStartupTask('Hierba 3D de isla inicial'" not in build_site or "await Promise.all([playerHumanLoadPromise,npcStartupPromise])" not in index_html:
+    if "await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);" not in index_html or "recordStartupTask('Hierba 3D de isla inicial'" not in index_html or "await Promise.all([playerHumanLoadPromise,npcStartupPromise])" not in index_html:
         fail("El parche de hierba de la isla inicial y los GLB iniciales deben estar listos antes de entrar.")
     if "publishStartupAudioReadiness" not in index_html or "audioRequiredForEntry:false" not in index_html or "startupAudioPreload.then(async result=>" not in index_html or "startupMusicPreload.then(outcome=>" not in index_html:
         fail("Los efectos y bandas sonoras deben seguir precargándose en segundo plano, sin bloquear la entrada.")
