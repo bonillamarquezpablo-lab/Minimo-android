@@ -14090,7 +14090,8 @@ function update(dt){
      entryWarmup.lastRenderCpuMs=Number(lastRenderCpuMs.toFixed(2));
      try{entryWarmup.waitingItems=typeof scene.getWaitingItemsCount==='function'?scene.getWaitingItemsCount():0;}catch(_){entryWarmup.waitingItems=null;}
      const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||20,stabilityFrameBudgetMs=1000/minimumPlayableFps;
-     const stableFrame=rawFrameMs<=stabilityFrameBudgetMs+.10&&lastRenderCpuMs<=stabilityFrameBudgetMs+.10&&(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0);
+     // Scene-wide waitingItems also counts streamed assets on distant islands; the initial-view resource gate has already validated critical assets. Do not let optional background downloads hold the player behind the intro.
+     const stableFrame=rawFrameMs<=stabilityFrameBudgetMs+.10&&lastRenderCpuMs<=stabilityFrameBudgetMs+.10;
      entryWarmup.stableFrames=stableFrame?entryWarmup.stableFrames+1:0;entryWarmup.requiredStableFrames=5;entryWarmup.targetFps=60;entryWarmup.stabilityFrameBudgetMs=Number(stabilityFrameBudgetMs.toFixed(2));entryWarmup.lastObservedFps=rawFrameMs>0?Number((1000/rawFrameMs).toFixed(1)):0;
      if(entryWarmup.shaderReady&&entryWarmup.stableFrames>=entryWarmup.requiredStableFrames&&entryWarmup.lastObservedFps>=minimumPlayableFps)finishGameplayEntryWarmup('stable-playable-fps');
     }
