@@ -3876,6 +3876,8 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
   islandTerrainMeshes.push(mesh);
   return mesh;
  }
+ // Canonical campaign spawn is known before initial terrain preparation.
+ const NEW_CAMPAIGN_SPAWN={x:-47,z:8};
  land.forEach((is,i)=>{
   // Lower the sandy shore foundation below the heightfield; it must never cover the grass.
   let shore=B.MeshBuilder.CreateCylinder('shore'+i,{height:2.5,diameterTop:is.r*2,diameterBottom:(is.r+5)*2,tessellation:64},scene);
@@ -5685,7 +5687,7 @@ void main(void){
  }
 
  // Player and camera. New campaigns begin alone on the central island, Isla del Cuervo.
- const NEW_CAMPAIGN_SPAWN={x:-47,z:8};
+
  player=makeViking('PabloTheNameless',false);player.root.position=v(NEW_CAMPAIGN_SPAWN.x,terrainSurfaceAt(NEW_CAMPAIGN_SPAWN.x,NEW_CAMPAIGN_SPAWN.z)+.08,NEW_CAMPAIGN_SPAWN.z);let lastSafePosition=v(player.root.position.x,player.root.position.y,player.root.position.z);const playerShadow=attachContactShadow(player.root,'PlayerGroundShadow',1.05);addModelShadow(player.root);
  // Viking GLB: el URL oficial se valida en la ficha del modelo. Si el navegador bloquea
  // la descarga cruzada (CORS/permisos del archivo local), el usuario puede importar el GLB
