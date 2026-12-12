@@ -3656,8 +3656,8 @@ function updateWildlife(dt){
    // Match the readiness contract to that exact budget; nearby actors are upgraded later.
    const initialNpcBudget=typeof getInitialNpcVisualBudget==='function'?getInitialNpcVisualBudget():1;
    const lowMemoryNpcBudget=!!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance);
-   const requiredWarriors=humanEnemyParts.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).slice(0,initialNpcBudget);
-   const requiredCivilians=humanCivilianParts.slice(0,initialNpcBudget);
+   const requiredWarriors=humanEnemyParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex&&/^VillageGuard/.test(String(p.name||''))).slice(0,initialNpcBudget);
+   const requiredCivilians=humanCivilianParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex).slice(0,initialNpcBudget);
    const startupStable=samples.length>=12&&averageFps>=48&&Number.isFinite(p95)&&p95<=22;
    const startupGraceMs=2500,spatialWaitMs=4500,startupFallbackMs=6500;
    if(elapsedSinceEntry<startupGraceMs||(!spatialReady&&elapsedSinceEntry<spatialWaitMs)||(!startupStable&&elapsedSinceEntry<startupFallbackMs)){
