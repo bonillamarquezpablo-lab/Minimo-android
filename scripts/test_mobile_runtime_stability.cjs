@@ -289,8 +289,9 @@ assert.ok(html.includes('async function streamActiveIslandGrass(index,focusX,foc
   html.includes('if(!force&&qualityGrassBatchesByIsland.has(index))') &&
   html.includes('qualityGrassBatchesByIsland.has(index)') &&
   html.includes('grassStreamActiveIslandIndex=index;') &&
-  html.includes('qualityGrassLodBatches') &&
   grassReplacementBody.includes('if(!sameIsland&&!grassStreamPromise)') &&
+  builder.includes('grass_visibility_cache_replacement = "const qualityGrassLodBatches=[];const qualityGrassBatchesByIsland=new Map();') &&
+  builder.includes('qualityGrassBatchesByIsland.set(batch.islandIndex,islandBatches);') &&
   builder.includes('grassPreloadedIslands:qualityGrassBatchesByIsland.size') &&
   builder.includes('grassCoverageIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length'),
   'The 13 island grass fields must remain cached and swap visibility without rebuilding on island changes.');
