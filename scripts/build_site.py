@@ -4661,7 +4661,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    const terrain=islandTerrainMeshes[index],shore=shoreFoundationMeshes[index];
    try{if(terrain&&!(terrain.isDisposed&&terrain.isDisposed()))terrain.dispose(false,false);}catch(_){}
    try{if(shore&&!(shore.isDisposed&&shore.isDisposed()))shore.dispose(false,false);}catch(_){}
-   islandTerrainMeshes[index]=null;shoreFoundationMeshes[index]=null;islandTerrainPrepared.delete(index);ensureIslandFarTerrain(index).catch(error=>console.warn('No se pudo restaurar la silueta lejana de la isla '+index,error));released++;
+   islandTerrainMeshes[index]=null;terrainDeformationFields[index]=null;shoreFoundationMeshes[index]=null;islandTerrainPrepared.delete(index);ensureIslandFarTerrain(index).catch(error=>console.warn('No se pudo restaurar la silueta lejana de la isla '+index,error));released++;
   }
   if(released&&window.__ELSN_TERRAIN_STREAMING__)window.__ELSN_TERRAIN_STREAMING__={...window.__ELSN_TERRAIN_STREAMING__,preparedIslandCount:islandTerrainPrepared.size,preparedIslandIndices:[...islandTerrainPrepared],lastReleasedCount:released};
   return released;
@@ -8350,7 +8350,7 @@ function getWorldPhaseTimingSnapshot(){
   if(islandTerrainPrepared.has(index)&&islandTerrainMeshes[index])return true;
   const pending=islandTerrainPromises.get(index);if(pending)return pending;
   const task=(async()=>{
-   const island=land[index],pendingFar=islandFarTerrainPromises.get(index);if(pendingFar)await pendingFar;
+   const island=land[index],pendingFar=islandFarTerrainPromises.get(index);if(pendingFar)try{await pendingFar;}catch(error){console.warn('No se pudo completar el LOD lejano antes del terreno completo de la isla '+index,error);}
    const far=islandFarTerrainMeshes[index];if(far)far.setEnabled(false);
    if(!shoreFoundationMeshes[index]){
     const shore=B.MeshBuilder.CreateCylinder('shore'+index,{height:2.5,diameterTop:island.r*2,diameterBottom:(island.r+5)*2,tessellation:64},scene);
