@@ -192,9 +192,9 @@ assert.ok(gateBlock.includes("id:'initial-coast'")&&gateBlock.includes("id:'init
 for(const marker of [
   'async function createIslandTerrain(is,index){',
   'if((i/3)%1024===0&&performance.now()-terrainSliceStartedAt>=5.5){await yieldStartupFrame();terrainSliceStartedAt=performance.now();}',
-  'await createIslandTerrain(is,i);',
-  'async function spawnNaturalVegetationAndFauna(){',
-  'await spawnNaturalVegetationAndFauna();',
+  'await createIslandTerrain(island,index);',
+  'async function spawnNaturalVegetationAndFauna(onlyIslandIndex=null){',
+  'await spawnNaturalVegetationAndFauna(initialTerrainIslandIndex);',
   'forestPlantSliceStartedAt={value:performance.now()}',
   'if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}',
   'tree_push_replacement = "const plantedTree=createTree(x,z,rand(.78,1.12));if(plantedTree)trees.push(plantedTree);if(performance.now()-forestPlantSliceStartedAt.value>=5.5)',
