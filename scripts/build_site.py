@@ -1914,9 +1914,11 @@ function setLoadingProgress(value,label){
     # Yield once before synchronous world construction so the browser can paint
     # the real 40% milestone instead of freezing on the initial 0% frame.
     game_start_marker = """ async function startGame(){
+ let player=null;
  setLoadingProgress(40,'Preparando el mundo…');
  try{"""
     game_start_replacement = """ async function startGame(){
+ let player=null;
  const yieldStartupFrame=()=>new Promise(resolve=>{let settled=false,rafId=0,timer=0;const finish=()=>{if(settled)return;settled=true;if(timer)clearTimeout(timer);resolve();};timer=setTimeout(()=>{if(rafId&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(rafId);finish();},50);try{if(typeof requestAnimationFrame==='function')rafId=requestAnimationFrame(finish);}catch(_){finish();}});
  const glbTimingRecords=[];
  window.__elSinNombreGlbTimings=glbTimingRecords;
