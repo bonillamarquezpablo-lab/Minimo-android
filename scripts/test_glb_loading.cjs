@@ -29,15 +29,17 @@ assert.match(html,/const assetUrl=urls\[index\],controller=new AbortController\(
 assert.doesNotMatch(html,/const warriorPartsToLoad=isPerformanceMode\s*\?\s*\[\]/);
 assert.doesNotMatch(html,/const civilianPartsToLoad=isPerformanceMode\s*\?\s*\[\]/);
 assert.ok(html.includes('const initialNpcBudget=getInitialNpcVisualBudget();')&&
-  html.includes('const warriorPartsToLoad=humanEnemyParts.slice(0,initialNpcBudget);')&&
+  html.includes("const warriorPartsToLoad=humanEnemyParts.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).slice(0,initialNpcBudget);")&&
   html.includes('const civilianPartsToLoad=humanCivilianParts.slice(0,initialNpcBudget);')&&
-  html.includes('const requiredWarriors=warriorPartsToLoad;')&&
+  html.includes("const requiredWarriors=humanEnemyParts.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).slice(0,initialNpcBudget);")&&
+  html.includes('const requiredCivilians=humanCivilianParts.slice(0,initialNpcBudget);')&&
   html.includes('const requiredReady=loadedWarriors===warriorTotal&&loadedCivilians===civilianTotal')&&
+  html.includes('window.__ELSN_DEFERRED_WARRIOR_PARTS__=deferredWarriors;')&&
+  !html.includes('for(const parts of deferredWarriors)await instantiateWarrior(parts);')&&
   html.includes('function scheduleNearbyNpcVisualUpgrades(delayMs=0)')&&
   html.includes('window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot')&&
-  html.includes("if(futureUpgradeAvailable)scheduleNearbyNpcVisualUpgrades(4200)")&&
-  html.includes('humanEnemyParts.slice()')&&html.includes('humanCivilianParts.slice()'),
-  'The initial NPC group must be ready before entry; the complete authentic roster remains available and is upgraded progressively by proximity.');
+  html.includes("if(futureUpgradeAvailable)scheduleNearbyNpcVisualUpgrades(4200)'),
+  'Only the initial-island guard group and civilians must be ready before entry; the remaining warrior GLBs are queued for proximity streaming.');
 assert.ok(html.includes('centerX:initialGullFocus.x')&&html.includes('b.root.position.x=b.centerX+Math.cos(a)*b.radius')&&
   html.includes('b.root.position.z=b.centerZ+Math.sin(a)*b.radius'),
   'The five-gull flock must orbit the active player area instead of a fixed world coordinate.');
