@@ -42,7 +42,7 @@ const gateStart = builder.indexOf('startup_gate_code = """');
 const gateEnd = builder.indexOf('\n"""', gateStart + 'startup_gate_code = """'.length);
 const gate = gateStart >= 0 && gateEnd > gateStart ? builder.slice(gateStart, gateEnd) : '';
 assert.ok(gate.includes('await resetCampaignForNewGame();') && gate.includes('window.__ELSN_NEW_CAMPAIGN_READY__=true;') && gate.includes('verifyStartupFramePacing') && gate.includes('startupResourceSnapshot.fpsGate=startupFpsGate;'), 'Campaign state and real frame pacing must be prepared before the selector.');
-assert.ok(builder.includes('const variants=[],seen=new Map();') &&
+assert.ok(builder.includes('const variants=[],seen=new Map(),deferredVariants=new Set();') &&
   builder.includes('forceCompilationAsync(item.mesh,{useInstances:item.useInstances})') &&
   builder.includes('completeBeforeMenu:true') &&
   builder.includes('deferredMaterialVariants:deferredVariants.size') &&
