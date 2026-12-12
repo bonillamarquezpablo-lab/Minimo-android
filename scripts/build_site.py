@@ -4658,7 +4658,8 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    if(!islandTerrainPrepared.has(index)||islandTerrainPromises.has(index)||islandContentStreamingPromises.has(index)||index===activeBeachIslandNearestIndex)continue;
    const island=land[index],ratio=Math.hypot(focus.x-island.x,focus.z-island.z)/island.r;
    if(ratio<=2.8)continue;
-   const terrain=islandTerrainMeshes[index],shore=shoreFoundationMeshes[index];
+   const terrain=islandTerrainMeshes[index],shore=shoreFoundationMeshes[index],terrainMaterial=terrain?.material;
+   try{if(terrainMaterial&&terrainMaterial!==islandFarTerrainMaterial){const materialIndex=groundPhaseAMaterials.indexOf(terrainMaterial);if(materialIndex>=0)groundPhaseAMaterials.splice(materialIndex,1);terrainMaterial.dispose(false,false);}}catch(_){}
    try{if(terrain&&!(terrain.isDisposed&&terrain.isDisposed()))terrain.dispose(false,false);}catch(_){}
    try{if(shore&&!(shore.isDisposed&&shore.isDisposed()))shore.dispose(false,false);}catch(_){}
    islandTerrainMeshes[index]=null;terrainDeformationFields[index]=null;shoreFoundationMeshes[index]=null;islandTerrainPrepared.delete(index);ensureIslandFarTerrain(index).catch(error=>console.warn('No se pudo restaurar la silueta lejana de la isla '+index,error));released++;
@@ -8308,6 +8309,16 @@ function getWorldPhaseTimingSnapshot(){
         raise SystemExit("No se encontró el final único del cálculo cromático del terreno.")
     terrain_block = terrain_block.replace("  const colors=[];", "  const colors=[];let terrainSliceStartedAt=performance.now();", 1)
     terrain_block = terrain_block.replace(terrain_color_marker, terrain_color_replacement, 1)
+    terrain_fallback_marker = "  replaceClonedDynamicTexture(mesh.material,'bumpTexture',albedoNormalGrass);"
+    terrain_fallback_replacement = "  replaceClonedDynamicTexture(mesh.material,'bumpTexture',albedoNormalGrass);\n  const terrainFallbackMaterial=mesh.material;"
+    if terrain_block.count(terrain_fallback_marker) != 1:
+        raise SystemExit("No se encontró el material fallback único del terreno.")
+    terrain_block = terrain_block.replace(terrain_fallback_marker, terrain_fallback_replacement, 1)
+    terrain_pbr_marker = "terrainPBR.maxSimultaneousLights=2;mesh.material=terrainPBR;"
+    terrain_pbr_replacement = "terrainPBR.maxSimultaneousLights=2;mesh.material=terrainPBR;terrainFallbackMaterial?.dispose(false,false);"
+    if terrain_block.count(terrain_pbr_marker) != 1:
+        raise SystemExit("No se encontró el intercambio único de material PBR del terreno.")
+    terrain_block = terrain_block.replace(terrain_pbr_marker, terrain_pbr_replacement, 1)
     terrain_subdivision_marker = "  const subdivisions=Math.min(360,Math.max(112,Math.ceil(is.r*2/(isTouchDevice?.42:.36))));"
     terrain_subdivision_replacement = "  const isFarLod=options?.far===true;const subdivisions=isFarLod?28:Math.min(360,Math.max(112,Math.ceil(is.r*2/(isTouchDevice?.42:.36))));"
     if terrain_block.count(terrain_subdivision_marker) != 1:
