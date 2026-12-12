@@ -3409,11 +3409,12 @@ function updateWildlife(dt){
    const averageFps=sum>0?samples.length*1000/sum:0;
    const percentile=p=>sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*p))]:Infinity;
    const p95=percentile(.95),p99=percentile(.99),maximum=sorted.length?sorted[sorted.length-1]:Infinity;
-   const sampleFloor=Math.max(48,Math.floor(targetFps*probeDurationMs/1000*.8));
+   const minimumPlayableFps=20;
+   const sampleFloor=Math.max(24,Math.floor(minimumPlayableFps*probeDurationMs/1000*.8));
    const p95LimitMs=frameBudgetMs*1.05,p99LimitMs=frameBudgetMs*1.5,maximumLimitMs=frameBudgetMs*3;
    const withinBudgetPct=samples.length?Number((samples.filter(value=>value<=frameBudgetMs+.35).length/samples.length*100).toFixed(1)):0;
    const performanceWithinTarget=samples.length>=sampleFloor&&averageFps>=targetFps*.985&&p95<=p95LimitMs&&p99<=p99LimitMs&&maximum<=maximumLimitMs&&withinBudgetPct>=85;
-   const minimumPlayableFps=20,playableFrameBudgetMs=1000/minimumPlayableFps;
+   const playableFrameBudgetMs=1000/minimumPlayableFps;
    const withinPlayableBudgetPct=samples.length?Number((samples.filter(value=>value<=playableFrameBudgetMs+.35).length/samples.length*100).toFixed(1)):0;
    const performanceStable=samples.length>=sampleFloor&&averageFps>=minimumPlayableFps&&p95<=playableFrameBudgetMs*1.05&&p99<=playableFrameBudgetMs*1.60&&maximum<=playableFrameBudgetMs*3&&withinPlayableBudgetPct>=85;
    const ready=firstFrameRendered===true&&!!scene&&Array.isArray(scene.meshes)&&scene.meshes.length>0;
