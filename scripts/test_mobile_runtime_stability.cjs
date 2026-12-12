@@ -163,14 +163,14 @@ assert.ok(validator.includes('VERSION_FILE = ROOT / "VERSION"') &&
   'Release validator must target the version in the single canonical VERSION file.');
 assert.ok(builder.includes("const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&softwareSkinningRenderer)") && builder.includes("skinningMode:useCpuSkinning?'cpu':'gpu'"),
   'Hardware mobile GPUs must use GPU skinning by default; CPU remains explicit diagnostics/software fallback, and the exact path is recorded per animal.');
-assert.ok(builder.includes("forestPlantingStartedAt") && builder.includes("Plantación inicial de bosque") && builder.includes("await yieldStartupFrame()") && builder.includes("tree_push_replacement"),
+assert.ok(builder.includes("forestPlantingStartedAt") && builder.includes("Plantación inicial de bosque") && builder.includes("plantForestForIsland(idx,isInitial=false)") && builder.includes("plantedForestIslands.add(idx)") && builder.includes("await yieldStartupFrame()") && builder.includes("tree_push_replacement"),
   'The initial forest must be planted in bounded frame slices and expose a startup timing task.');
 assert.ok(builder.includes("timer=setTimeout(()=>{if(rafId&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(rafId);finish();},50)"),
   'Startup work slices must fall back after 50 ms when requestAnimationFrame is throttled.');
 assert.ok(builder.includes('mobile_memory_policy_marker') && builder.includes('isMobilePeakMemorySensitive'), 'Memory-sensitive scheduling must be independent from the selected graphics profile.');
 assert.ok(builder.includes('GLB_IDENTITY_COMPARE_CHUNK_BYTES=256*1024'), 'GLB identity checks must compare bounded chunks instead of duplicating full files into ArrayBuffers.');
 assert.ok(builder.includes('player_import_start_marker') && builder.includes('let playerHumanLoadPromise=Promise.resolve(null);'), 'The protagonist GLB import must be deferred until static world construction has finished.');
-assert.ok(builder.includes('syncActiveBeachIsland();') && builder.includes('syncActiveTidalFoamIsland();'), 'The active beach, seabed and tidal foam must be created before the game loop starts.');
+assert.ok(builder.includes('ensureIslandTerrain(index)') && builder.includes('scheduleIslandContentStreaming(index)') && builder.includes('islandTerrainMeshes[index]=mesh') && builder.includes('terrainStreamingMode:\'active-island-plus-nearby-streaming\'') && builder.includes('syncActiveBeachIsland();') && builder.includes('syncActiveTidalFoamIsland();'), 'The active beach, seabed and tidal foam must be created before the game loop starts.');
 assert.ok(builder.includes('recordStartupTask(\'Geometría de costa de isla activa\''), 'Initial coastline construction must be measured as a loading task.');
 assert.ok(builder.includes('syncNordicWaterReflectionIsland();') && builder.includes('Lista inicial de reflejos nórdicos'), 'The first full-scene reflection-list scan must complete during loading, not the first gameplay frame.');
 
