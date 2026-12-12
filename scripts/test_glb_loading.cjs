@@ -38,7 +38,7 @@ assert.ok(html.includes('const initialNpcBudget=getInitialNpcVisualBudget();')&&
   !html.includes('for(const parts of deferredWarriors)await instantiateWarrior(parts);')&&
   html.includes('function scheduleNearbyNpcVisualUpgrades(delayMs=0)')&&
   html.includes('window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot')&&
-  html.includes("if(futureUpgradeAvailable)scheduleNearbyNpcVisualUpgrades(4200)'),
+  html.includes("if(futureUpgradeAvailable)scheduleNearbyNpcVisualUpgrades(4200)")&&
   'Only the initial-island guard group and civilians must be ready before entry; the remaining warrior GLBs are queued for proximity streaming.');
 assert.ok(html.includes('centerX:initialGullFocus.x')&&html.includes('b.root.position.x=b.centerX+Math.cos(a)*b.radius')&&
   html.includes('b.root.position.z=b.centerZ+Math.sin(a)*b.radius'),
