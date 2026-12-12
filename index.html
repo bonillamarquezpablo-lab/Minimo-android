@@ -6411,14 +6411,13 @@ void main(void){
   return [CIVILIAN_HUMAN_GLB_URL];
  }
  function getInitialNpcVisualBudget(){
-  // All world actors are prepared before the menu on every device. Imports remain serial
-  // on memory-sensitive phones; this value is the full roster size, not a graphics shortcut.
+  // Load a small NPC set from the island where the player starts; the rest stream by proximity.
   return isTouchDevice||lowMemory?1:3;
  }
  async function loadEnemyHumanCharacters(){
   if(enemyHumanLoadPromise)return enemyHumanLoadPromise;
   enemyHumanLoadPromise=(async()=>{
-   // Montar el roster humano completo: guardianes, guerreros y aldeanos de todas las islas.
+   // Importar primero guardianes y aldeanos de la isla inicial; los demás actores quedan en cola por proximidad.
    // La importación se mantiene secuencial en móviles para contener los picos de memoria.
    const initialNpcBudget=getInitialNpcVisualBudget();
    const warriorPartsToLoad=humanEnemyParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex&&/^VillageGuard/.test(String(p.name||''))).slice(0,initialNpcBudget);
@@ -13812,9 +13811,7 @@ function update(dt){
   // Los NPC procedurales son la representación provisional mientras se importan los GLB.
   const initialIslandWarriors=humanEnemyParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex&&/^VillageGuard/.test(String(p.name||''))).slice(0,getInitialNpcVisualBudget());
   const initialIslandCivilians=humanCivilianParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex).slice(0,getInitialNpcVisualBudget());
-  const warriors=isIOSDevice?initialIslandWarriors.slice(0,3):initialIslandWarriors;
-  const civilians=isIOSDevice?initialIslandCivilians.slice(0,5):initialIslandCivilians;
-  return warriors.some(p=>!p.realHuman||p.realHuman.role!=='knight')||civilians.some(p=>!p.realHuman||p.realHuman.role!=='civilian');
+  return initialIslandWarriors.some(p=>!p.realHuman||p.realHuman.role!=='knight')||initialIslandCivilians.some(p=>!p.realHuman||p.realHuman.role!=='civilian');
  }
  async function retryMissingEnemyVikings(){
   // Evitar descargas/importaciones de NPC una vez abierta la campaña.
