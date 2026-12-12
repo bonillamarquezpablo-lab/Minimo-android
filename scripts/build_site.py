@@ -1427,15 +1427,15 @@ def main() -> None:
   grassStreamActiveIslandIndex=-1;grassDebugClumpCount=0;grassDebugBatchCount=0;grassDebugIslandStats.length=0;
   console.info('Hierba desactivada en modo Rendimiento.');
  }"""
-    initial_grass_replacement = """ // Calidad y Rendimiento conservan la misma cobertura local de alta calidad; el streaming desplaza la zona residente al avanzar.
+    initial_grass_replacement = """ // Genera las 13 islas antes de entrar: hierba de superficie completa, sin rebajar densidad ni perfil.
  const initialGrassIslandIndex=landIslandIndex(player.root.position.x,player.root.position.z);
- const initialGrassIsland=land[initialGrassIslandIndex];
  grassStreamActiveIslandIndex=initialGrassIslandIndex;
  grassStreamCenterX=player.root.position.x;grassStreamCenterZ=player.root.position.z;
  const initialGrassStartedAt=performance.now();
- await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);
- recordStartupTask('Hierba 3D local de isla activa',initialGrassStartedAt,performance.now(),'ready',{clumps:grassInstanceCount,batches:grassBatchCount,island:initialGrassIslandIndex,coverage:'player-centered-92m-patch',profile:activeGraphicsProfile,wind:'gpu-vertex-displacement'});
- console.info('Campo 3D de hierba centrado en el jugador; el streaming reconstruye por tramos y conserva el parche anterior hasta el intercambio.',{profile:activeGraphicsProfile,island:initialGrassIslandIndex,clumps:grassInstanceCount,batches:grassBatchCount,radiusMeters:92,wind:'gpu-vertex-displacement'});"""
+ await createRealGrass(null,grassStreamCenterX,grassStreamCenterZ);
+ const preparedGrassIslands=grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length;
+ recordStartupTask('Hierba 3D completa de las 13 islas',initialGrassStartedAt,performance.now(),'ready',{clumps:grassInstanceCount,batches:grassBatchCount,preparedIslands:preparedGrassIslands,totalIslands:land.length,coverage:'full-safe-land-radius',profile:activeGraphicsProfile,wind:'gpu-vertex-displacement'});
+ console.info('Cobertura de hierba preparada para todo el archipiélago antes de entrar.',{profile:activeGraphicsProfile,activeIsland:initialGrassIslandIndex,clumps:grassInstanceCount,batches:grassBatchCount,preparedIslands:preparedGrassIslands,totalIslands:land.length,coverage:'full-safe-land-radius'});"""
 
     if html.count(initial_grass_marker) != 1:
         raise SystemExit("No se encontró el bloque único de hierba inicial que desactivaba Rendimiento.")
@@ -1524,6 +1524,27 @@ def main() -> None:
    if(!activeFoam){buildTidalFoam(land[nextIndex],nextIndex);activeFoam=tidalFoamMeshes.find(foam=>foam.index===nextIndex);}
    setCoastalIslandSystemsVisible(nextIndex,true);
   }
+ }
+ async function prepareAllCoastalIslandSystemsBeforeEntry(){
+  const started=performance.now(),activeIndex=activeBeachIslandIndex,prepared=[];
+  for(let index=0;index<land.length;index++){
+   ensureActiveCoastalIslandSystems(index);
+   let foam=tidalFoamMeshes.find(item=>item.index===index);
+   if(!foam){buildTidalFoam(land[index],index);foam=tidalFoamMeshes.find(item=>item.index===index);}
+   const ready=!!coastalSeabedMeshes[index]&&!!livingBeachLayers[index]&&!!foam;
+   if(!ready)throw new Error('Costa incompleta en la isla '+(index+1)+': fondo, playa o espuma sin preparar.');
+   setCoastalIslandSystemsVisible(index,index===activeIndex);
+   prepared.push({islandIndex:index,seabed:true,beach:true,foam:true});
+   if(index+1<land.length)await yieldStartupFrame();
+  }
+  const seabedCount=coastalSeabedMeshes.filter(Boolean).length;
+  const beachCount=livingBeachLayers.filter(Boolean).length;
+  const foamIslandCount=new Set(tidalFoamMeshes.map(item=>item.index)).size;
+  const result={ready:land.length===13&&seabedCount===13&&beachCount===13&&foamIslandCount===13,totalIslands:land.length,seabedCount,beachCount,foamIslandCount,activeIslandIndex:activeIndex,prepared};
+  window.__ELSN_ALL_COASTAL_ISLANDS_READY__=result;
+  recordStartupTask('Costas, playas, fondos y espuma de las 13 islas',started,performance.now(),result.ready?'ready':'failed',result);
+  if(!result.ready)throw new Error('No se pudo completar la preparación costera de las 13 islas: '+JSON.stringify(result));
+  return result;
  }"""
     if html.count(tidal_sync_marker) != 1:
         raise SystemExit("No se encontró la función única de cambio de espuma costera.")
@@ -2419,10 +2440,10 @@ function setLoadingProgress(value,label){
     # active-island scan (2.0 island radii while aboard a ship). Avoid rewriting
     # the old grass scan here, because it is replaced by the shared cache below.
 
-    # 0.6.352: Quality grass is a persistent full-island field, not a 92 m player-centred patch.
-    # Build each island around its stable centre and keep its original per-area density.
+    # 0.6.395: prepare the complete grass field of every island before entry.
+    # Only later staged recenter operations retain the local 92 m work radius.
     grass_coverage_marker = "const safeLandRadius=island.r*.70;\n   const centerX=Number.isFinite(focusX)?focusX:island.x,centerZ=Number.isFinite(focusZ)?focusZ:island.z;\n   const radius=Math.min(92,safeLandRadius);\n   const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));"
-    grass_coverage_replacement = "const hasCentralSettlement=settlements.some(point=>Math.hypot(point[0]-island.x,point[1]-island.z)<=island.r*.15);\n   const safeLandRadius=island.r*(hasCentralSettlement?.88:.70);\n   const radius=Math.min(92,safeLandRadius);\n   const requestedCenterX=Number.isFinite(focusX)?focusX:island.x,requestedCenterZ=Number.isFinite(focusZ)?focusZ:island.z;\n   const requestedOffsetX=requestedCenterX-island.x,requestedOffsetZ=requestedCenterZ-island.z,requestedOffset=Math.hypot(requestedOffsetX,requestedOffsetZ);\n   const maximumCenterOffset=Math.max(0,safeLandRadius-radius-1.0);\n   const centerScale=requestedOffset>maximumCenterOffset&&requestedOffset>0?maximumCenterOffset/requestedOffset:1;\n   const centerX=island.x+requestedOffsetX*centerScale,centerZ=island.z+requestedOffsetZ*centerScale;\n   const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));"
+    grass_coverage_replacement = "const hasCentralSettlement=settlements.some(point=>Math.hypot(point[0]-island.x,point[1]-island.z)<=island.r*.15);\n   const safeLandRadius=island.r*(hasCentralSettlement?.88:.70);\n   const radius=staging?Math.min(92,safeLandRadius):safeLandRadius;\n   const initialFocusIslandIndex=Number.isFinite(focusX)&&Number.isFinite(focusZ)?landIslandIndex(player.root.position.x,player.root.position.z):-1;\n   const requestedCenterX=Number.isFinite(focusX)&&islandIndex===initialFocusIslandIndex?focusX:island.x,requestedCenterZ=Number.isFinite(focusZ)&&islandIndex===initialFocusIslandIndex?focusZ:island.z;\n   const requestedOffsetX=requestedCenterX-island.x,requestedOffsetZ=requestedCenterZ-island.z,requestedOffset=Math.hypot(requestedOffsetX,requestedOffsetZ);\n   const maximumCenterOffset=Math.max(0,safeLandRadius-radius-1.0);\n   const centerScale=requestedOffset>maximumCenterOffset&&requestedOffset>0?maximumCenterOffset/requestedOffset:1;\n   const centerX=island.x+requestedOffsetX*centerScale,centerZ=island.z+requestedOffsetZ*centerScale;\n   const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));"
     if html.count(grass_coverage_marker) != 1:
         raise SystemExit("No se encontró exactamente una generación local de hierba para convertirla en cobertura completa.")
     html = html.replace(grass_coverage_marker, grass_coverage_replacement, 1)
@@ -2598,7 +2619,7 @@ function setLoadingProgress(value,label){
 
     # Rebuild the resident patch when the player travels far enough inside the same island.
     grass_same_island_marker = "  const sameIsland=index===grassStreamActiveIslandIndex;\n  if(sameIsland){grassSameIslandSkipCount++;return;}"
-    grass_same_island_replacement = "  const sameIsland=index===grassStreamActiveIslandIndex;\n  const centerDistance=Math.hypot(focusX-grassStreamCenterX,focusZ-grassStreamCenterZ);\n  if(sameIsland&&(index<0||centerDistance<GRASS_STREAM_RECENTER_DISTANCE)&&!force){grassSameIslandSkipCount++;return;}"
+    grass_same_island_replacement = "  const sameIsland=index===grassStreamActiveIslandIndex;\n  if(sameIsland&&!force){grassSameIslandSkipCount++;return;}"
     if html.count(grass_same_island_marker) != 1:
         raise SystemExit("No se encontró el guard único de isla/centro para el streaming de hierba.")
     html = html.replace(grass_same_island_marker, grass_same_island_replacement, 1)
@@ -2646,11 +2667,9 @@ function setLoadingProgress(value,label){
   }
   let visible=0;
   const visibleGrassIslandIndex=grassStreamPromise?grassStreamActiveIslandIndex:currentIsland;"""
-    grass_recenter_replacement = """  const centerDistance=Math.hypot(focus.x-grassStreamCenterX,focus.z-grassStreamCenterZ);
-  const sameIsland=currentIsland===grassStreamActiveIslandIndex;
-  const needsGrassStream=!sameIsland||(sameIsland&&currentIsland>=0&&centerDistance>=GRASS_STREAM_RECENTER_DISTANCE);
-  if(needsGrassStream&&!grassStreamPromise){
-   grassStreamPromise=streamActiveIslandGrass(currentIsland,focus.x,focus.z).catch(error=>{console.error('No se pudo actualizar la hierba cercana de la isla activa:',error);}).finally(()=>{grassStreamPromise=null;});
+    grass_recenter_replacement = """  const sameIsland=currentIsland===grassStreamActiveIslandIndex;
+  if(!sameIsland&&!grassStreamPromise){
+   grassStreamPromise=streamActiveIslandGrass(currentIsland,focus.x,focus.z).catch(error=>{console.error('No se pudo cambiar la cobertura de hierba de la isla activa:',error);}).finally(()=>{grassStreamPromise=null;});
   }
   let visible=0;
   const visibleGrassIslandIndex=grassStreamPromise?grassStreamActiveIslandIndex:currentIsland;"""
@@ -4631,7 +4650,8 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
  await yieldStartupFrame();
  syncActiveBeachIsland();
  syncActiveTidalFoamIsland();
- recordStartupTask('Geometría de costa inicial',initialCoastStartedAt,performance.now(),'ready',{islandIndex:activeBeachIslandIndex,island:land[activeBeachIslandIndex]&&land[activeBeachIslandIndex].name,beachReady:!!livingBeachLayers[activeBeachIslandIndex],foamMeshes:tidalFoamMeshes.length});
+ const allCoastsReady=coastalReferenceMode?null:await prepareAllCoastalIslandSystemsBeforeEntry();
+ recordStartupTask('Geometría de costa completa',initialCoastStartedAt,performance.now(),coastalReferenceMode?'skipped-test-reference':(allCoastsReady?.ready?'ready':'failed'),{initialIsland:activeBeachIslandIndex,preparedIslands:allCoastsReady?.foamIslandCount||0,totalIslands:land.length});
  if(!coastalReferenceMode)playerHumanLoadPromise=loadHumanViking();
  let npcStartupPromise=coastalReferenceMode||isMobilePeakMemorySensitive?Promise.resolve(0):startNpcHumanModels();"""
     if html.count(npc_promise_marker) != 1:
