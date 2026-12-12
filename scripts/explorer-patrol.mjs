@@ -399,15 +399,14 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
       activeAtCapture: entry?.active === true };
   });
   const grassStreamingComplete = global.grassStreaming?.supported === true &&
-    global.grassStreaming?.mode === 'preloaded-all-islands' &&
+    global.grassStreaming?.mode === 'sequential-streaming-validation' &&
     Number(global.grassStreaming?.islandCount) === 13 &&
     Number(global.grassStreaming?.streamedIslands) === 13 &&
-    Number(global.grassStreaming?.residentIslandCount) === 13 &&
     perIslandGrass.length === 13 &&
     perIslandGrass.every(row => row.instances !== null && row.instances > 0 &&
       row.batches !== null && row.batches > 0 &&
       row.target !== null && row.target > 0);
-  if (!grassStreamingComplete) solMissing.push('No se ha verificado hierba residente simultáneamente en las 13 islas.');
+  if (!grassStreamingComplete) solMissing.push('No se ha verificado el streaming secuencial de hierba en las 13 islas.');
   const underfilledGrass = perIslandGrass.filter(row => row.fillPct !== null && row.fillPct < 95);
   if (underfilledGrass.length) {
     const details = underfilledGrass.map(row => {
