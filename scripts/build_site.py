@@ -8326,7 +8326,7 @@ function getWorldPhaseTimingSnapshot(){
     terrain_block = terrain_block.replace(terrain_subdivision_marker, terrain_subdivision_replacement, 1)
     far_lod_marker = "  const gridSize=subdivisions+1,baseHeights=new Float32Array(gridSize*gridSize);"
     far_lod_replacement = """  if(isFarLod){
-   mesh.material=islandFarTerrainMaterial;mesh.useVertexColors=true;mesh.useVertexAlpha=false;
+   mesh.material=islandFarTerrainMaterial;mesh.useVertexColors=true;mesh.useVertexAlpha=false;mesh.setEnabled(false);
    mesh.isPickable=false;mesh.checkCollisions=false;mesh.receiveShadows=false;mesh.castShadows=false;
    mesh.metadata=Object.assign({},mesh.metadata||{},{norseFarTerrainLod:true,islandIndex:index,subdivisions});
    mesh.refreshBoundingInfo(true);islandFarTerrainMeshes[index]=mesh;window.__ELSN_TERRAIN_STREAMING__={...(window.__ELSN_TERRAIN_STREAMING__||{}),farLodIslandCount:islandFarTerrainMeshes.filter(Boolean).length};return mesh;
@@ -8358,7 +8358,7 @@ function getWorldPhaseTimingSnapshot(){
   if(!Number.isInteger(index)||index<0||index>=land.length||islandTerrainPrepared.has(index))return false;
   if(islandFarTerrainMeshes[index])return true;
   const pending=islandFarTerrainPromises.get(index);if(pending)return pending;
-  const task=(async()=>{const mesh=await createIslandTerrain(land[index],index,{far:true});if(islandTerrainPrepared.has(index)){mesh?.dispose(false,false);islandFarTerrainMeshes[index]=null;return false;}return !!mesh;})();
+  const task=(async()=>{const mesh=await createIslandTerrain(land[index],index,{far:true});if(islandTerrainPrepared.has(index)){mesh?.dispose(false,false);islandFarTerrainMeshes[index]=null;return false;}if(mesh){try{await yieldStartupFrame();if(!islandFarTerrainMaterial.__norseShaderReady&&typeof scene.forceCompilationAsync==='function'){await scene.forceCompilationAsync(mesh,{useInstances:false});islandFarTerrainMaterial.__norseShaderReady=true;} }catch(error){console.warn('No se pudo precalentar el shader de silueta lejana de la isla '+index,error);}mesh.setEnabled(true);}return !!mesh;})();
   islandFarTerrainPromises.set(index,task);try{return await task;}finally{islandFarTerrainPromises.delete(index);}
  }
  async function ensureIslandTerrain(index){
@@ -8372,7 +8372,7 @@ function getWorldPhaseTimingSnapshot(){
     const shore=B.MeshBuilder.CreateCylinder('shore'+index,{height:2.5,diameterTop:island.r*2,diameterBottom:(island.r+5)*2,tessellation:64},scene);
     shore.position=v(island.x,-4.30,island.z);shore.material=M.sand;shore.isPickable=false;shore.receiveShadows=false;shore.castShadows=false;shoreFoundationMeshes[index]=shore;
    }
-   try{await createIslandTerrain(island,index);}catch(error){if(far)far.setEnabled(true);throw error;}
+   try{await createIslandTerrain(island,index);const fullMesh=islandTerrainMeshes[index];if(fullMesh){fullMesh.setEnabled(false);try{await yieldStartupFrame();if(typeof scene.forceCompilationAsync==='function')await scene.forceCompilationAsync(fullMesh,{useInstances:false});}catch(error){console.warn('No se pudo precalentar el shader del terreno completo de la isla '+index,error);}await yieldStartupFrame();fullMesh.setEnabled(true);}}catch(error){if(far)far.setEnabled(true);throw error;}
    if(far){far.dispose(false,false);islandFarTerrainMeshes[index]=null;}
    islandTerrainPrepared.add(index);
    window.__ELSN_TERRAIN_STREAMING__={mode:'active-island-plus-nearby-streaming',preparedIslandCount:islandTerrainPrepared.size,preparedIslandIndices:[...islandTerrainPrepared],farLodIslandCount:islandFarTerrainMeshes.filter(Boolean).length,activeIslandIndex:index,ready:true};
