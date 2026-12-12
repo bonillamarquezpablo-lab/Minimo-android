@@ -1629,7 +1629,7 @@ def main() -> None:
         "startupCriticalMeshes.length" not in scene_readiness_body or
         "for(let index=0;index<startupCriticalMeshes.length;index++)" not in scene_readiness_body or
         "checkedStartupMeshes:checkedMeshes" not in scene_readiness_body or
-        "scope:'active island and initial camera frustum material vertex-feature variants'" not in scene_readiness_body or
+        "scope:'active island and initial camera view'" not in scene_readiness_body or
         "activeData[index]" in scene_readiness_body or
         "sceneReadyTimeout" in scene_readiness_body or
         "requestAnimationFrame(()=>requestAnimationFrame(resolve))" in scene_readiness_body):
