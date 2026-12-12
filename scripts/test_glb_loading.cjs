@@ -56,4 +56,4 @@ assert.match(html,/timeoutMs=60000/);
 assert.match(html,/agotó el plazo de '\+timeoutMs\+' ms/);
 assert.match(html,/window\.__elSinNombreGlbTimings=glbTimingRecords/);
 assert.match(html,/originalFallback:true/);
-console.log('OK: timed GLB stages clean up late imports; NPC, fauna and gulls are validated before worldReady.');
+console.log('OK: timed GLB stages clean up late imports; initial-island NPCs, fauna and gulls gate entry, while off-island warriors stream by proximity.');
