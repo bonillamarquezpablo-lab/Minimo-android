@@ -227,16 +227,12 @@ assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromis
 assert.match(html,/function getInitialNpcVisualBudget\(\)/);
 assert.match(html,/return Math\.max\(1,humanEnemyParts\.length,humanCivilianParts\.length\)/,'Every device must prepare the complete human roster before entry.');
 assert.match(html,/const civilianPartsToLoad=humanCivilianParts\.slice\(\)/);
-assert.ok(builder.includes('await createRealGrass(null,grassStreamCenterX,grassStreamCenterZ);'),'The build must generate full-archipelago grass before entry.');
-assert.ok(builder.includes("await createRealGrass(null,grassStreamCenterX,grassStreamCenterZ)") &&
-  builder.includes("grassCoverageIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length") &&
-  builder.includes("grassDebugIslandStats.some(stat=>Number(stat.islandIndex)===grassStreamActiveIslandIndex&&Number(stat.placed)>0)") &&
-  builder.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)") &&
-  builder.includes("streamActiveIslandGrass(currentIsland,focus.x,focus.z)") &&
-  html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){") && !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
-  !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved"),
-  'El paquete debe preparar hierba local de calidad, mantener cobertura progresiva para las 13 islas y arrancar fauna sin bloquearse por FPS bajos.');
-assert.match(html,/const animalCount=isPerformanceMode\?0:\(idx===0\?3:0\)/);
+assert.ok(builder.includes('await createRealGrass(null,grassStreamCenterX,grassStreamCenterZ);') &&
+  builder.includes('const animalCount=idx===0?3:0;') &&
+  builder.includes('fauna_schedule_replacement =') &&
+  builder.includes("fauna:{required:!coastalReferenceMode"),
+  'The package must prepare full-density grass for all islands and retain the three terrestrial animals in the startup roster.');
+assert.match(html,/const animalCount=idx===0\?3:0/);
 assert.ok(html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
   html.includes("window.requestIdleCallback")&&builder.includes('fauna_schedule_replacement =')&&
   builder.includes("npcResolved=!npcModels||['ready-after-entry','optional-failed'].includes(npcState);")&&
