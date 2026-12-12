@@ -3,16 +3,16 @@
   "project": "EL SIN NOMBRE",
   "level": 1,
   "mode": "test-only-camera-observation-and-physical-guard-routes",
-  "startedAt": "2026-12-12T04:43:10.955Z",
-  "finishedAt": "2026-12-12T04:43:21.699Z",
+  "startedAt": "2026-12-12T06:09:59.716Z",
+  "finishedAt": "2026-12-12T06:10:13.897Z",
   "build": null,
   "renderer": "Chromium headless + ANGLE SwiftShader",
   "query": "?test=1",
   "run": {
-    "id": "48932206649",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/48932206649",
+    "id": "48940021266",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/48940021266",
     "branch": "364/merge",
-    "sha": "785f92f95998a73ae0c0a04d75b12c89791a4031"
+    "sha": "cf97c7d1eeec02cd10059793eba0d0cfb231816a"
   },
   "world": {
     "expectedIslands": 13,
@@ -32,7 +32,7 @@
     "bootFailed": true,
     "bodyClass": "booting boot-failed",
     "loadingText": "No se ha podido preparar el mundo.",
-    "loadingHelp": "El arranque se ha detenido. Pulsa REINTENTAR para volver a cargar la partida guardada. Detalle técnico: Babylon.js se descargó, pero el juego falló al construir la escena: Cannot access 'player' before initialization. Puedes volver a intentarlo.Comprueba Internet y abre el juego con un navegador actualizado compatible con WebGL."
+    "loadingHelp": "El arranque se ha detenido. Pulsa REINTENTAR para volver a cargar la partida guardada. Detalle técnico: Babylon.js se descargó, pero el juego falló al construir la escena: Cannot read properties of null (reading 'root'). Puedes volver a intentarlo.Comprueba Internet y abre el juego con un navegador actualizado compatible con WebGL."
   },
   "gameplay": null,
   "audioNetwork": {
@@ -62,15 +62,15 @@
     "Chromium/SwiftShader no representa la GPU Adreno física del dispositivo."
   ],
   "consoleErrors": [
-    "EL SIN NOMBRE startGame failed ReferenceError: Cannot access 'player' before initialization\n    at startGame (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.396.js:3438:50)\n    at async bootEngine (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.396.js:368:4)",
-    "EL SIN NOMBRE boot error ReferenceError: Cannot access 'player' before initialization\n    at startGame (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.396.js:3438:50)\n    at async bootEngine (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.396.js:368:4)",
-    "EL SIN NOMBRE · detalle de arranque: Babylon.js se descargó, pero el juego falló al construir la escena: Cannot access 'player' before initialization. Puedes volver a intentarlo.Comprueba Internet y abre el juego con un navegador actualizado compatible con WebGL."
+    "EL SIN NOMBRE startGame failed TypeError: Cannot read properties of null (reading 'root')\n    at startGame (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.396.js:3451:57)\n    at async bootEngine (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.396.js:368:4)",
+    "EL SIN NOMBRE boot error TypeError: Cannot read properties of null (reading 'root')\n    at startGame (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.396.js:3451:57)\n    at async bootEngine (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.396.js:368:4)",
+    "EL SIN NOMBRE · detalle de arranque: Babylon.js se descargó, pero el juego falló al construir la escena: Cannot read properties of null (reading 'root'). Puedes volver a intentarlo.Comprueba Internet y abre el juego con un navegador actualizado compatible con WebGL."
   ],
   "pageErrors": [],
   "failures": [
     {
       "phase": "runner",
-      "error": "Error: El juego marcó boot-failed antes de la patrulla: {\"worldReady\":false,\"bootFailed\":true,\"bodyClass\":\"booting boot-failed\",\"loadingText\":\"No se ha podido preparar el mundo.\",\"loadingHelp\":\"El arranque se ha detenido. Pulsa REINTENTAR para volver a cargar la partida guardada. Detalle técnico: Babylon.js se descargó, pero el juego falló al construir la escena: Cannot access 'player' before initialization. Puedes volver a intentarlo.Comprueba Internet y abre el juego con un navegador actualizado compatible con WebGL.\"}\n    at startGame (file:///home/runner/work/Minimo-android/Minimo-android/scripts/explorer-patrol.mjs:319:11)\n    at async main (file:///home/runner/work/Minimo-android/Minimo-android/scripts/explorer-patrol.mjs:562:5)"
+      "error": "Error: El juego marcó boot-failed antes de la patrulla: {\"worldReady\":false,\"bootFailed\":true,\"bodyClass\":\"booting boot-failed\",\"loadingText\":\"No se ha podido preparar el mundo.\",\"loadingHelp\":\"El arranque se ha detenido. Pulsa REINTENTAR para volver a cargar la partida guardada. Detalle técnico: Babylon.js se descargó, pero el juego falló al construir la escena: Cannot read properties of null (reading 'root'). Puedes volver a intentarlo.Comprueba Internet y abre el juego con un navegador actualizado compatible con WebGL.\"}\n    at startGame (file:///home/runner/work/Minimo-android/Minimo-android/scripts/explorer-patrol.mjs:319:11)\n    at async main (file:///home/runner/work/Minimo-android/Minimo-android/scripts/explorer-patrol.mjs:562:5)"
     }
   ],
   "verdict": "failed"
