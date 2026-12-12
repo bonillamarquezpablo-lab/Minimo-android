@@ -6575,7 +6575,7 @@ void main(void){
      }
     }
     // 4) Por último, los guardianes de aldeas y los guerreros del resto del mapa.
-    for(const parts of deferredWarriors)await instantiateWarrior(parts);
+    window.__ELSN_DEFERRED_WARRIOR_PARTS__=deferredWarriors;window.__ELSN_DEFERRED_WARRIOR_DIAGNOSTICS__={queued:deferredWarriors.length,loaded:0,mode:'nearby-streaming'};
     const loaded=loadedWarriors+loadedCivilians;
     showCivilianModelInstaller(civilianTotal>0&&loadedCivilians<civilianTotal);
     const summary='DEFENSORES DE CUERVO GLB: '+loadedHomeGuards+'/'+homeGuardTotal+' · OTROS GUERREROS GLB: '+(loadedWarriors-loadedHomeGuards)+'/'+(warriorTotal-homeGuardTotal)+' · ALDEANOS VISIBLES (RESERVA): '+civilianTotal+'/'+civilianTotal+' · MODELOS HUMANOS GLB: '+loadedCivilians+'/'+civilianTotal;
