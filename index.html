@@ -10501,13 +10501,19 @@ function createRealWeapon(type='axe'){
   if(sameIsland){grassSameIslandSkipCount++;return;}
   const validIsland=Number.isInteger(index)&&index>=0&&index<land.length;
   if(!validIsland){
-   const retiredGrassBatches=qualityGrassLodBatches.splice(0,qualityGrassLodBatches.length);
-   for(const batch of retiredGrassBatches){try{if(batch.mesh&&!(batch.mesh.isDisposed&&batch.mesh.isDisposed()))batch.mesh.dispose(false,false);}catch(_){}}
-   if(grassBatchMaterial){try{grassBatchMaterial.dispose(false,false);}catch(_){}grassBatchMaterial=null;}
-   grassInstanceCount=0;grassBatchCount=0;grassDebugClumpCount=0;grassDebugBatchCount=0;grassDebugIslandStats.length=0;
-   grassStreamActiveIslandIndex=index;grassStreamCenterX=NaN;grassStreamCenterZ=NaN;
+   // Keep all prebuilt island fields resident while the player is sailing; only hide them.
+   for(const batch of qualityGrassLodBatches){if(batch.mesh&&!batch.mesh.isDisposed?.())batch.mesh.isVisible=false;}
+   grassStreamActiveIslandIndex=-1;grassStreamCenterX=NaN;grassStreamCenterZ=NaN;
    qualityGrassVisibleBatchCount=0;qualityGrassLodAccumulator=.22;
-   return;
+   return true;
+  }
+  if(!force&&qualityGrassBatchesByIsland.has(index)){
+   // The destination island is already fully prepared. Switch visibility without rebuilding geometry.
+   grassStreamActiveIslandIndex=index;
+   grassStreamCenterX=Number.isFinite(focusX)?focusX:(land[index]?.x||0);
+   grassStreamCenterZ=Number.isFinite(focusZ)?focusZ:(land[index]?.z||0);
+   qualityGrassLodAccumulator=.22;
+   return true;
   }
   const previousMaterial=grassBatchMaterial;
   try{
