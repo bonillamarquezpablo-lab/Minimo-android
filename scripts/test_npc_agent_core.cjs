@@ -297,7 +297,8 @@ assert.equal(currentPatrolAnalysis.world.grassStreaming.islands[0].rejectionReas
 assert.equal(currentPatrolAnalysis.world.grassStreaming.belowTargetIslands.length, 2);
 assert.equal(currentPatrolAnalysis.world.grassStreaming.belowTargetIslands.length, 2);
 assert.equal(currentPatrolAnalysis.world.grassStreaming.belowTargetIslands[0].coveragePercent, 37.2);
-assert.ok(currentPatrolAnalysis.cautions.some(item => item.includes("streaming secuencial")));
+assert.ok(currentPatrolAnalysis.cautions.some(item => item.includes("residente simultáneamente")));
+assert.ok(!currentPatrolAnalysis.cautions.some(item => item.includes("streaming secuencial")));
 assert.ok(currentPatrolAnalysis.cautions.some(item => item.includes("no prueban navegación entre islas")));
 assert.equal(currentPatrolAnalysis.sameBuild, true);
 const patrolUlf = patrolAnalysis.agents.find(agent => agent.name === "Ulf");
