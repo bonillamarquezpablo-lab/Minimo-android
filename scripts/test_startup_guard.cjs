@@ -227,7 +227,7 @@ assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromis
 assert.match(html,/function getInitialNpcVisualBudget\(\)/);
 assert.match(html,/return Math\.max\(1,humanEnemyParts\.length,humanCivilianParts\.length\)/,'Every device must prepare the complete human roster before entry.');
 assert.match(html,/const civilianPartsToLoad=humanCivilianParts\.slice\(\)/);
-assert.match(html,/await createRealGrass\(null,grassStreamCenterX,grassStreamCenterZ\)/,'All island grass must be prepared before entry.');
+assert.ok(builder.includes('await createRealGrass(null,grassStreamCenterX,grassStreamCenterZ);'),'The build must generate full-archipelago grass before entry.');
 assert.ok(builder.includes("await createRealGrass(null,grassStreamCenterX,grassStreamCenterZ)") &&
   builder.includes("grassCoverageIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length") &&
   builder.includes("grassDebugIslandStats.some(stat=>Number(stat.islandIndex)===grassStreamActiveIslandIndex&&Number(stat.placed)>0)") &&
