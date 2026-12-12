@@ -6,7 +6,7 @@ const builder=fs.readFileSync('scripts/build_site.py','utf8');
 assert.match(html,/function loadWildlifeModels\(\)\s*\{\s*if\(!wildlifeModelsLoadPromise\)wildlifeModelsLoadPromise=loadWildlifeModelsOnce\(\)/);
 assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromise\]\)/);
 assert.match(html,/const npcStartupPromise=coastalReferenceMode\?Promise\.resolve\(0\):startNpcHumanModels\(\)/);
-assert.match(html,/if\(!requiredReady\)throw new Error\('NPC obligatorios de la isla inicial incompletos/);
+assert.match(html,/if\(!requiredReady\)throw new Error\('Roster humano completo incompleto antes de entrar/);
 const startupGateStart=builder.indexOf('startup_gate_code = """');
 const startupGateEnd=builder.indexOf('\n"""',startupGateStart+'startup_gate_code = """'.length);
 const startupGate=startupGateStart>=0&&startupGateEnd>startupGateStart?builder.slice(startupGateStart,startupGateEnd):'';
