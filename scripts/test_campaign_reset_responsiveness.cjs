@@ -45,13 +45,18 @@ assert.ok(gate.includes('await resetCampaignForNewGame();') && gate.includes('wi
 assert.ok(builder.includes('const variants=[],seen=new Map();') &&
   builder.includes('forceCompilationAsync(item.mesh,{useInstances:item.useInstances})') &&
   builder.includes('completeBeforeMenu:true') &&
-  builder.includes('deferredMaterialVariants:0') &&
+  builder.includes('deferredMaterialVariants:deferredVariants.size') &&
   builder.includes('pendingMaterialVariants:0') &&
   builder.includes('failedMaterialVariants:0') &&
-  builder.includes("scope:'all registered world meshes and material vertex-feature variants'") &&
+  builder.includes("scope:'active island and initial camera frustum material vertex-feature variants'") &&
+  builder.includes("scene.forceCompilationAsync(fullMesh,{useInstances:false})") &&
+  builder.includes("scene.forceCompilationAsync(mesh,{useInstances:false})") &&
+  builder.includes('fullMesh.setEnabled(false)') &&
+  builder.includes('fullMesh.setEnabled(true)') &&
+  !builder.includes("scope:'all registered world meshes and material vertex-feature variants'") &&
   !builder.includes('__ELSN_DEFERRED_WORLD_SHADER_WARMUP__') &&
   !builder.includes('startDeferredShaderWarmup'),
-  'Every registered world shader variant must be compiled and verified before the selector; no post-entry shader warm-up is allowed.');
+  'The active island and first camera view must be fully shader-ready before entry; streamed islands must precompile terrain shaders before revealing full-resolution meshes.');
 const probeStart = gate.indexOf('const verifyStartupFramePacing=async()=>{');
 const probeEnd = gate.indexOf("setLoadingProgress(97,", probeStart);
 const probe = probeStart >= 0 && probeEnd > probeStart ? gate.slice(probeStart, probeEnd) : '';
