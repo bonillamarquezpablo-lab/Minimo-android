@@ -292,9 +292,10 @@ assert.ok(html.includes('async function streamActiveIslandGrass(index,focusX,foc
   grassReplacementBody.includes('if(!sameIsland&&!grassStreamPromise)') &&
   builder.includes('grass_visibility_cache_replacement = "const qualityGrassLodBatches=[];const qualityGrassBatchesByIsland=new Map();') &&
   builder.includes('qualityGrassBatchesByIsland.set(batch.islandIndex,islandBatches);') &&
+  builder.includes('grass_force_stream_probe_replacement = "if(islandIndex!==grassStreamActiveIslandIndex)await streamActiveIslandGrass(islandIndex,island.x,island.z);"') &&
   builder.includes('grassPreloadedIslands:qualityGrassBatchesByIsland.size') &&
   builder.includes('grassCoverageIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length'),
-  'The 13 island grass fields must remain cached and swap visibility without rebuilding on island changes.');
+  'The 13 island grass fields must remain cached and swap visibility without rebuilding on island changes.')
 assert.ok(builder.includes('grass_density_marker = "const qualityGrassDensity=isTouchDevice?(islandIndex===0?8.8:5.8):(islandIndex===0?8.2:5.8);"') && builder.includes('grass_density_replacement = "const qualityGrassDensity=isTouchDevice?(isConstrainedMobile?(islandIndex===0?8.8:5.8):(islandIndex===0?10.4:7.0)):(islandIndex===0?8.8:6.2);"'), 'Flagship Quality must exceed the former grass population while constrained mobile devices retain their prior density.');
 assert.ok(builder.includes('mineableRockPlacementStats') && builder.includes('window.__ELSN_ROCK_PLACEMENT__') && builder.includes('const acceptable=(px,pz)=>') && builder.includes('const placedRock=createRock(x,z);if(placedRock)rocks.push(placedRock);'), 'Mineable rocks must be placed only where trunk and rock clearance tests pass.');
 assert.ok(builder.includes('MineableRockGeometryTemplate') && builder.includes('MineableRockCapGeometryTemplate') && builder.includes('mineableRockGeometryTemplate.createInstance(') && builder.includes('mineableRockCapGeometryTemplate.createInstance(') && builder.includes('window.__ELSN_ROCK_INSTANCING__'), 'Mineable rocks must share two immutable geometry templates and use per-rock instances rather than duplicate vertex buffers.');
