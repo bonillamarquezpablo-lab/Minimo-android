@@ -178,11 +178,11 @@ assert.match(patrol, /report\.world\.grassStreaming = grassStreaming/);
 assert.match(patrol, /global\.grassStreaming\?\.supported === true/);
 assert.match(patrol, /grassStreamingComplete/);
 assert.ok(gameHtml.includes("streamGrassAcrossArchipelago:async()=>") &&
-  gameHtml.includes("mode:'preloaded-all-islands'") &&
+  gameHtml.includes("mode:'sequential-streaming-validation'") &&
   gameHtml.includes("residentIslandCount:typeof qualityGrassBatchesByIsland!=='undefined'?qualityGrassBatchesByIsland.size:0") &&
   gameHtml.includes("const previousIslandIndex=grassStreamActiveIslandIndex") &&
   gameHtml.includes("await streamActiveIslandGrass(previousIslandIndex,previousIsland.x,previousIsland.z)"),
-  "The patrol must verify all thirteen grass fields are resident and restore the original visible island without rebuilding the others.");
+  "The patrol must stream through all thirteen islands sequentially and restore the original visible island; full archipelago residency is not required at startup.");
 assert.ok(gameHtml.includes("groundDynamics:GroundDynamics.counts()") &&
   gameHtml.includes("getMaxShoreStepMetrics()") &&
   gameHtml.includes("grassByIsland:land.map") &&
