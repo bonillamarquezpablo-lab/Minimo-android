@@ -8344,12 +8344,27 @@ function getWorldPhaseTimingSnapshot(){
   islandContentStreamingPromises.set(index,promise);
   return promise;
  }
+ function releaseDistantIslandTerrain(focus){
+  if(!focus||!Number.isFinite(focus.x)||!Number.isFinite(focus.z))return 0;
+  let released=0;
+  for(let index=0;index<land.length;index++){
+   if(!islandTerrainPrepared.has(index)||islandTerrainPromises.has(index)||index===activeBeachIslandNearestIndex)continue;
+   const island=land[index],ratio=Math.hypot(focus.x-island.x,focus.z-island.z)/island.r;
+   if(ratio<=2.8)continue;
+   const terrain=islandTerrainMeshes[index],shore=shoreFoundationMeshes[index];
+   try{if(terrain&&!(terrain.isDisposed&&terrain.isDisposed()))terrain.dispose(false,false);}catch(_){}
+   try{if(shore&&!(shore.isDisposed&&shore.isDisposed()))shore.dispose(false,false);}catch(_){}
+   islandTerrainMeshes[index]=null;shoreFoundationMeshes[index]=null;islandTerrainPrepared.delete(index);released++;
+  }
+  if(released&&window.__ELSN_TERRAIN_STREAMING__)window.__ELSN_TERRAIN_STREAMING__={...window.__ELSN_TERRAIN_STREAMING__,preparedIslandCount:islandTerrainPrepared.size,preparedIslandIndices:[...islandTerrainPrepared],lastReleasedCount:released};
+  return released;
+ }
  """
     if runtime_source.count(" function updateWildlife(dt){") != 1:
         raise SystemExit("No se encontró el punto único para registrar el streaming de contenido por isla.")
     runtime_source = runtime_source.replace(" function updateWildlife(dt){", island_streaming_code+" function updateWildlife(dt){", 1)
     island_scan_marker = "  activeBeachIslandScanAt=now;activeBeachIslandScanX=focus.x;activeBeachIslandScanZ=focus.z;activeBeachIslandScanOnShip=onShip;\n  if(nextIndex===activeBeachIslandIndex)return;"
-    island_scan_replacement = "  activeBeachIslandScanAt=now;activeBeachIslandScanX=focus.x;activeBeachIslandScanZ=focus.z;activeBeachIslandScanOnShip=onShip;\n  if(nextIndex>=0&&bestRatioSquared<=(onShip?4:1.1881))scheduleIslandContentStreaming(nextIndex);\n  if(nextIndex===activeBeachIslandIndex)return;"
+    island_scan_replacement = "  activeBeachIslandScanAt=now;activeBeachIslandScanX=focus.x;activeBeachIslandScanZ=focus.z;activeBeachIslandScanOnShip=onShip;\n  if(nextIndex>=0&&bestRatioSquared<=(onShip?4:1.1881))scheduleIslandContentStreaming(nextIndex);\n  releaseDistantIslandTerrain(focus);\n  if(nextIndex===activeBeachIslandIndex)return;"
     if runtime_source.count(island_scan_marker) != 1:
         raise SystemExit("No se encontró el punto único de activación del streaming de isla cercana.")
     runtime_source = runtime_source.replace(island_scan_marker,island_scan_replacement,1)
