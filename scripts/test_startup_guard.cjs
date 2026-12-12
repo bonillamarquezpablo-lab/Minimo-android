@@ -226,7 +226,7 @@ assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromis
 // Keep the constrained-device budgets and Quality grass behavior.
 assert.match(html,/function getInitialNpcVisualBudget\(\)/);
 assert.match(html,/return isTouchDevice\|\|lowMemory\?1:3/,'The startup actor budget must remain bounded on mobile.');
-assert.match(html,/const civilianPartsToLoad=humanCivilianParts\.slice\(\)/);
+assert.match(html,/const civilianPartsToLoad=humanCivilianParts\.slice\(0,initialNpcBudget\)/);
 assert.ok(builder.includes('await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);') &&
   builder.includes("grassStreamingReady:grassInstanceCount>0&&grassBatchCount>0&&grassStreamActiveIslandIndex>=0&&qualityGrassBatchesByIsland.has(grassStreamActiveIslandIndex)") &&
   builder.includes("coastalLoadMode:'active-island-plus-nearby-streaming'") &&
