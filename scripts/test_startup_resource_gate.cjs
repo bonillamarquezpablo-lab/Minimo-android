@@ -119,22 +119,24 @@ for (const legacyWaterSymbol of [
 }
 assert.ok(html.includes("startupResourceSnapshot.world.grassClumps<=0"));
 assert.ok(html.includes("startupResourceSnapshot.world.grassCoverageIslandCount!==13") &&
+  html.includes("startupResourceSnapshot.world.grassPreloadedIslands!==13") &&
+  html.includes("startupResourceSnapshot.world.coastalIslandCount!==13") &&
+  html.includes("startupResourceSnapshot.world.coastalReadyForAllIslands!==true") &&
   html.includes("startupResourceSnapshot.world.grassStreamingReady!==true") &&
   html.includes("await createRealGrass(null,grassStreamCenterX,grassStreamCenterZ)") &&
-  html.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)") &&
-  html.includes("GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;"),
-  'La barrera debe comprobar cobertura de streaming para las 13 islas y un parche local de hierba listo antes de entrar.');
+  html.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)"),
+  'La barrera debe comprobar vegetación de cobertura completa y costas residentes en las 13 islas.');
 const startupGateStart=html.indexOf("const worldPreparationCoordinator=window.ELSNWorldStartupCoordinator;");
 const startupGateEnd=html.indexOf("setLoadingProgress(98,'Comprobando que todo está listo…');",startupGateStart);
 const startupGate=startupGateStart>=0&&startupGateEnd>startupGateStart?html.slice(startupGateStart,startupGateEnd):'';
-assert.ok(startupGate.includes("id:'initial-coast'")&&startupGate.includes("id:'initial-view'")&&
-  startupGate.includes("coastalLoadMode:'lazy-per-island'")&&
+assert.ok(startupGate.includes("id:'initial-coast'")&&startupGate.includes("id:'all-island-coasts'")&&startupGate.includes("id:'initial-view'")&&
+  startupGate.includes("coastalLoadMode:'preloaded-all-islands'")&&
   startupGate.includes("fauna:{required:!coastalReferenceMode")&&
   startupGate.includes("npcVisuals:window.__ELSN_PREENTRY_NPC_VISUALS__||null")&&
   startupGate.includes("startupResourceSnapshot.fauna.complete!==true")&&
   startupGate.includes("startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0")&&
   startupGate.includes("audioRequiredForEntry:false"),
-  'The startup gate must verify that the initial coast, playable view, nearby NPC visuals, all three land animals and five gulls are ready before entry; only audio and distant islands remain optional.');
+  'The startup gate must verify all 13 coasts, the playable view, the full NPC roster, all land animals and gulls before entry; only autoplay-restricted audio may remain optional.');
 assert.ok(startupGate.includes("criticalReadiness=window.__ELSN_STARTUP_SCENE_READINESS__") &&
   startupGate.includes("criticalReadiness.checkedStartupMeshes") &&
   startupGate.includes("criticalReadiness.notReadyMeshCount") &&
@@ -197,9 +199,12 @@ assert.ok(sw.includes('const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildli
 assert.ok(sw.includes('WILDLIFE_MODEL_CACHE].includes(key)'),
   'Service Worker activation must preserve the persistent wildlife model cache.');
 assert.ok(startupGate.includes("id:'initial-coast'") &&
-  startupGate.includes("coastalLoadMode:'lazy-per-island'") &&
-  startupGate.includes("startupResourceSnapshot.world.islands!==13"),
-  'The first coast remains ready at entry, while the other twelve are prepared lazily as the player travels.');
+  startupGate.includes("id:'all-island-coasts'") &&
+  startupGate.includes("coastalLoadMode:'preloaded-all-islands'") &&
+  startupGate.includes("startupResourceSnapshot.world.islands!==13") &&
+  startupGate.includes("startupResourceSnapshot.world.coastalIslandCount!==13") &&
+  startupGate.includes("startupResourceSnapshot.world.grassCoverageIslandCount!==13"),
+  'All thirteen islands must have resident grass, seabed, beach and foam before entry.');
 assert.ok(html.includes("function setCoastalIslandSystemsVisible(index,visible)") &&
   html.includes("coastalSeabedMeshes[index]") &&
   html.includes("livingBeachLayers[index]") &&
