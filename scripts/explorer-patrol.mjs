@@ -28,7 +28,7 @@ const report = {
     'La patrulla mueve defensores reales mediante el bucle de IA, la animación del rig y el validador nativo de terreno/colisiones; cada isla recibe una ruta local de ida y vuelta.',
     'Los recorridos son locales a cada isla; no simulan caminar por el mar ni sustituyen la navegación del drakkar.',
     'Los contadores de pisadas y salpicaduras solo se consideran observados cuando el juego los publica; esta patrulla no inventa pasos.',
-    'La patrulla recorre el streaming de hierba secuencialmente: verifica cada isla con su densidad objetivo y no afirma que las 13 coberturas permanezcan residentes simultáneamente.',
+    'La patrulla conmuta la isla visible para comprobar las 13 coberturas residentes sin reconstruir ni descargar las demás.',
     'El catálogo de actividades por isla no está expuesto como contrato estructurado; no se inventan actividades ausentes.',
     'Chromium/SwiftShader no representa la GPU Adreno física del dispositivo.'
   ],
@@ -399,14 +399,15 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
       activeAtCapture: entry?.active === true };
   });
   const grassStreamingComplete = global.grassStreaming?.supported === true &&
-    global.grassStreaming?.mode === 'sequential-one-island-resident' &&
+    global.grassStreaming?.mode === 'preloaded-all-islands' &&
     Number(global.grassStreaming?.islandCount) === 13 &&
     Number(global.grassStreaming?.streamedIslands) === 13 &&
+    Number(global.grassStreaming?.residentIslandCount) === 13 &&
     perIslandGrass.length === 13 &&
     perIslandGrass.every(row => row.instances !== null && row.instances > 0 &&
       row.batches !== null && row.batches > 0 &&
       row.target !== null && row.target > 0);
-  if (!grassStreamingComplete) solMissing.push('No se ha completado una verificación real de hierba 3D en las 13 islas mediante el streaming secuencial.');
+  if (!grassStreamingComplete) solMissing.push('No se ha verificado hierba residente simultáneamente en las 13 islas.');
   const underfilledGrass = perIslandGrass.filter(row => row.fillPct !== null && row.fillPct < 95);
   if (underfilledGrass.length) {
     const details = underfilledGrass.map(row => {
