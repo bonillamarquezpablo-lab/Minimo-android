@@ -265,8 +265,8 @@ assert.ok(buildSite.includes("initial_view_marker") &&
   buildSite.includes("startupCriticalMeshes") &&
   buildSite.includes("checkedStartupMeshes:checkedMeshes") &&
   buildSite.includes("mesh.isReady(true)") &&
-  buildSite.includes("scope:'all registered world meshes'"),
-  "The startup barrier must sample readiness for every enabled world mesh before exposing the campaign selector.");
+  buildSite.includes("scope:'active island and initial camera frustum'"),
+  "The startup barrier must sample readiness for enabled meshes in the active island and initial camera view before exposing the campaign selector.");
 assert.ok(buildSite.includes("window.__ELSN_STARTUP_SCENE_READINESS__={...lastDiagnostic,status:'ready'") &&
   buildSite.includes("criticalReadiness.checkedStartupMeshes") &&
   buildSite.includes("criticalReadiness.notReadyMeshCount") &&
@@ -286,12 +286,12 @@ assert.ok(buildSite.includes("full_scene_compile_marker") &&
   buildSite.includes("forceCompilationAsync(item.mesh,{useInstances:item.useInstances})") &&
   buildSite.includes("batchSize=1") &&
   buildSite.includes("completeBeforeMenu:true") &&
-  buildSite.includes("deferredMaterialVariants:0") &&
+  buildSite.includes("deferredMaterialVariants:deferredVariants.size") &&
   buildSite.includes("pendingMaterialVariants:0") &&
-  buildSite.includes("scope:'all registered world meshes and material vertex-feature variants'") &&
+  buildSite.includes("scope:'active island and initial camera frustum material vertex-feature variants'") &&
   !buildSite.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__") &&
   !indexHtml.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__"),
-  "Every registered shader variant must be completed before the selector; the campaign handoff must not launch a deferred shader queue.");
+  "Every active-island shader variant must be completed before the selector; distant-island variants are compiled when those islands stream into range.");
 assert.ok(indexHtml.includes("gameStarted=true;startupTaskCurrent='inicio de la partida';") &&
   !indexHtml.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__"),
   "The campaign handoff must be synchronous and must not start any deferred shader queue.");
