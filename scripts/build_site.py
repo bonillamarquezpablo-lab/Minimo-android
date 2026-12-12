@@ -3375,7 +3375,7 @@ function updateWildlife(dt){
    engine.resize();scene.activeCamera=camera;updateCamera(1/60);
    const probeStartedAt=performance.now();
    const probeDurationMs=2000;
-   const targetFps=isUltraLowEndMobile?30:(isConstrainedMobile?45:60);
+   const targetFps=60;
    const frameBudgetMs=1000/targetFps;
    while(performance.now()-probeStartedAt<probeDurationMs)await yieldStartupFrame();
    const samples=Array.from(fpsFrameSamples.subarray(0,fpsFrameSampleCount)).filter(value=>Number.isFinite(value)&&value>0);
@@ -3389,7 +3389,8 @@ function updateWildlife(dt){
    const withinBudgetPct=samples.length?Number((samples.filter(value=>value<=frameBudgetMs+.35).length/samples.length*100).toFixed(1)):0;
    const performanceWithinTarget=samples.length>=sampleFloor&&averageFps>=targetFps*.985&&p95<=p95LimitMs&&p99<=p99LimitMs&&maximum<=maximumLimitMs&&withinBudgetPct>=85;
    const ready=firstFrameRendered===true&&!!scene&&Array.isArray(scene.meshes)&&scene.meshes.length>0;
-   const result={ready,entryAllowed:ready,performanceWithinTarget,status:ready?(performanceWithinTarget?'passed':'below-device-frame-budget'):'initial-render-unavailable',scope:'pre-entry-render-only-world-simulation-paused',testOnly:false,targetFps,samples:samples.length,requiredSamples:sampleFloor,measured:true,durationMs:Number((performance.now()-probeStartedAt).toFixed(1)),averageFps:Number(averageFps.toFixed(2)),p95FrameMs:Number.isFinite(p95)?Number(p95.toFixed(2)):null,p99FrameMs:Number.isFinite(p99)?Number(p99.toFixed(2)):null,maxFrameMs:Number.isFinite(maximum)?Number(maximum.toFixed(2)):null,frameBudgetMs:Number(frameBudgetMs.toFixed(2)),framesWithinTargetBudgetPct:withinBudgetPct,graphicsProfile:activeGraphicsProfile,renderDpr:Number(qualityDprCurrent.toFixed(2)),worldUpdateMs:Number(lastWorldUpdateMs.toFixed(2)),renderCpuMs:Number(lastRenderCpuMs.toFixed(2))};
+   const entryAllowed=ready&&performanceWithinTarget;
+   const result={ready,entryAllowed,performanceWithinTarget,status:!ready?'initial-render-unavailable':(performanceWithinTarget?'passed':'below-device-frame-budget'),scope:'pre-entry-render-only-world-simulation-paused',testOnly:false,targetFps,samples:samples.length,requiredSamples:sampleFloor,measured:true,durationMs:Number((performance.now()-probeStartedAt).toFixed(1)),averageFps:Number(averageFps.toFixed(2)),p95FrameMs:Number.isFinite(p95)?Number(p95.toFixed(2)):null,p99FrameMs:Number.isFinite(p99)?Number(p99.toFixed(2)):null,maxFrameMs:Number.isFinite(maximum)?Number(maximum.toFixed(2)):null,frameBudgetMs:Number(frameBudgetMs.toFixed(2)),framesWithinTargetBudgetPct:withinBudgetPct,graphicsProfile:activeGraphicsProfile,renderDpr:Number(qualityDprCurrent.toFixed(2)),worldUpdateMs:Number(lastWorldUpdateMs.toFixed(2)),renderCpuMs:Number(lastRenderCpuMs.toFixed(2))};
    window.__ELSN_STARTUP_FPS_GATE__=result;
    return result;
   }finally{
@@ -3398,7 +3399,13 @@ function updateWildlife(dt){
   }
  };
  setLoadingProgress(97,'Comprobando que el render inicial responde…');
- const startupFpsGate=await verifyStartupFramePacing();
+ let startupFpsGate=await verifyStartupFramePacing();
+ while(!startupFpsGate.entryAllowed){
+  const reason=startupFpsGate.status==='below-device-frame-budget'?'El dispositivo todavía no mantiene 60 FPS estables':'Esperando a que el render inicial esté disponible';
+  setLoadingProgress(97,reason+' · seguimos comprobando sin abrir el mundo…');
+  await yieldStartupFrame();
+  startupFpsGate=await verifyStartupFramePacing();
+ }
  startupResourceSnapshot.fpsGate=startupFpsGate;
  const startupResourceFailures=[];
  if(!coastalReferenceMode){
