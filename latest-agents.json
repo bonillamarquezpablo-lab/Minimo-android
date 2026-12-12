@@ -2,10 +2,10 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-11T16:48:05.578Z",
+  "generatedAt": "2026-12-12T15:55:59.873Z",
   "run": {
-    "id": "48825474910",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/48825474910",
+    "id": "48992706343",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/48992706343",
     "commit": "e0960a6cf15f151f0ba7cf8e7f86c2f4fbe7c52d",
     "ref": "refs/heads/main"
   },
@@ -163,35 +163,35 @@
           "status": "failed-phase",
           "phase": "Texturas, carga y preparación de cámara",
           "result": "failed",
-          "durationMs": 132406,
+          "durationMs": 127053,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Cimentación, estructuras y simulación de reparación en entorno desechable",
           "result": "failed",
-          "durationMs": 103146,
+          "durationMs": 91571,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Referencias costeras, agua, visibilidad y capturas de entorno",
           "result": "failed",
-          "durationMs": 89351,
+          "durationMs": 83019,
           "error": "exit=1 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Inventario completo, identidades y cámaras desde el agua",
           "result": "failed",
-          "durationMs": 89318,
+          "durationMs": 88226,
           "error": "exit=1 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Lámina de referencias costeras",
           "result": "failed",
-          "durationMs": 38,
+          "durationMs": 34,
           "error": "exit=1 signal=none"
         },
         {
