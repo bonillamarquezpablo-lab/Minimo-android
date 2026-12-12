@@ -48,8 +48,8 @@ for (const marker of [
   'worldPreparationCoordinator.run([',
   "id:'initial-coast'",
   "id:'initial-view'",
-  "coastalLoadMode:'preloaded-all-islands'",
-  "id:'all-island-coasts'",
+  "coastalLoadMode:'active-island-plus-nearby-streaming'",
+  "id:'active-island-coast'",
   'audioRequiredForEntry:false',
   'meshSelectionStaticIndexedMeshCount:spatialSelectionStats.staticIndexedMeshCount',
   'meshSelectionStaticWorldMatrixFreezeMs:spatialSelectionStats.staticWorldMatrixFreezeMs',
@@ -280,12 +280,12 @@ assert.ok(builder.includes('const grassIslandLimitSquared=onShip?4:1.1881;') &&
   html.includes('activeBeachIslandNearestRatioSquared=bestRatioSquared;') &&
   !builder.includes('grass_stream_marker ='),
   'Destination-island grass prewarm must reuse the cached nearest island during a longer ship approach.');
-assert.ok(builder.includes('const requestedCenterX=Number.isFinite(focusX)&&islandIndex===initialFocusIslandIndex?focusX:island.x') &&
-  builder.includes('const radius=staging?Math.min(92,safeLandRadius):safeLandRadius;') &&
+assert.ok(builder.includes('const centerX=Number.isFinite(focusX)?focusX:island.x') &&
+  builder.includes('const radius=Math.min(92,safeLandRadius);') &&
   builder.includes('const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));') &&
-  builder.includes('await createRealGrass(null,grassStreamCenterX,grassStreamCenterZ);') &&
+  builder.includes('await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);') &&
   builder.includes("grassCoverageIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length"),
-  'Both mobile profiles must prepare full safe-land grass on all islands at existing per-area density before entry.');
+  'Both mobile profiles must prepare only the initial island patch at full local density and stream other islands on approach.');
 const grassReplacementStart=builder.indexOf('grass_recenter_replacement = """');
 const grassReplacementEnd=builder.indexOf('"""',grassReplacementStart+'grass_recenter_replacement = """'.length);
 const grassReplacementBody=grassReplacementStart>=0&&grassReplacementEnd>grassReplacementStart?builder.slice(grassReplacementStart,grassReplacementEnd):'';
