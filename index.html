@@ -6591,7 +6591,7 @@ void main(void){
     }
     const requiredReady=loadedWarriors===warriorTotal&&loadedCivilians===civilianTotal&&warriorTotal>0&&civilianTotal>0;
     console.info('Complete Norse NPC roster ready before entry',{loadedWarriors,warriorTotal,loadedCivilians,civilianTotal,failures:failures.length,firstVillageDefendersFirst:true,civiliansBeforeDistantWarriors:true,loadedHomeGuards,homeGuardTotal,requiredReady});
-    if(!requiredReady)throw new Error('Roster humano completo incompleto antes de entrar: guerreros '+loadedWarriors+'/'+warriorTotal+', aldeanos '+loadedCivilians+'/'+civilianTotal+'. '+failures.slice(0,3).join(' · '));
+    if(!requiredReady)throw new Error('NPC iniciales incompletos antes de entrar: guerreros '+loadedWarriors+'/'+warriorTotal+', aldeanos '+loadedCivilians+'/'+civilianTotal+'. '+failures.slice(0,3).join(' · '));
     return loaded;
    }catch(err){
     const detail=(err&&err.message)?err.message:String(err||'error desconocido');
