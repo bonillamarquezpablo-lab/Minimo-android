@@ -1389,10 +1389,10 @@ def main() -> None:
         raise SystemExit("No se encontró la decisión única de población de hierba por perfil.")
     html = html.replace(want_marker, want_replacement, 1)
 
-    stream_skip_marker = "async function streamActiveIslandGrass(index,focusX,focusZ){\n  if(isPerformanceMode)return;"
+    stream_skip_marker = "async function streamActiveIslandGrass(index,focusX,focusZ,force=false){\n  if(isPerformanceMode)return;"
     if html.count(stream_skip_marker) != 1:
         raise SystemExit("No se encontró el guard de desactivación del streaming de hierba en Rendimiento.")
-    html = html.replace(stream_skip_marker, "async function streamActiveIslandGrass(index,focusX,focusZ){", 1)
+    html = html.replace(stream_skip_marker, "async function streamActiveIslandGrass(index,focusX,focusZ,force=false){", 1)
     update_skip_marker = "function updateActiveIslandGrass(dt){\n  if(isPerformanceMode||window.__ELSN_GRASS_TEST_STREAM_LOCK__===true)return;"
     if html.count(update_skip_marker) != 1:
         raise SystemExit("No se encontró el guard de desactivación de actualización de hierba en Rendimiento.")
@@ -2626,7 +2626,7 @@ function setLoadingProgress(value,label){
 
 
     # The isolated 13-island audit rebuilds the active starter patch, not just remote islands.
-    grass_force_stream_signature_marker = "async function streamActiveIslandGrass(index,focusX,focusZ){"
+    grass_force_stream_signature_marker = "async function streamActiveIslandGrass(index,focusX,focusZ,force=false){"
     grass_force_stream_signature_replacement = "async function streamActiveIslandGrass(index,focusX,focusZ,force=false){"
     if html.count(grass_force_stream_signature_marker) != 1:
         raise SystemExit("No se encontró la firma única del streaming de hierba para habilitar reconstrucción forzada.")
