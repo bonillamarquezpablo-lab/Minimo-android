@@ -3583,7 +3583,49 @@ function updateWildlife(dt){
     if(compiled+skipped!==variants.length)throw new Error('La compilación de shaders no cubrió todas las variantes de la isla inicial: '+JSON.stringify(readiness));
     window.__ELSN_STARTUP_SHADER_READINESS__=readiness;return readiness;
    };
-   """
+   const startupShaderWarmupStartedAt=performance.now();
+   const waitForInitialViewReadiness=async()=>{
+    let readySamples=0,lastDiagnostic=null;
+    const started=performance.now();
+    window.__ELSN_STARTUP_SCENE_READINESS__={status:'running',startedAt:new Date(started).toISOString()};
+    let lastSampleAt=started;
+    while(performance.now()-started<600000){
+     await yieldStartupFrame();
+     const sampleAt=performance.now();
+     if(sampleAt-lastSampleAt<500)continue;
+     lastSampleAt=sampleAt;
+     let checkedMeshes=0,notReadyCount=0,expectedMeshes=0;
+     const notReadySamples=[];
+     for(let index=0;index<startupCriticalMeshes.length;index++){
+      const mesh=startupCriticalMeshes[index];
+      if(!mesh||mesh.isDisposed&&mesh.isDisposed())continue;
+      let enabled=true;
+      try{if(typeof mesh.isEnabled==='function')enabled=mesh.isEnabled(true)!==false;}catch(_){}
+      if(!enabled)continue;
+      expectedMeshes++;checkedMeshes++;
+      try{
+       if(typeof mesh.isReady==='function'&&!mesh.isReady(true)){
+        notReadyCount++;
+        if(notReadySamples.length<24)notReadySamples.push(String(mesh.name||mesh.id||'mesh').slice(0,100));
+       }
+      }catch(error){
+       notReadyCount++;
+       if(notReadySamples.length<24)notReadySamples.push(String(mesh.name||mesh.id||'mesh').slice(0,80)+': '+String(error&&error.message||error).slice(0,100));
+      }
+     }
+     const firstFrame=firstFrameRendered===true;
+     const ready=firstFrame&&expectedMeshes>0&&checkedMeshes===expectedMeshes&&notReadyCount===0;
+     readySamples=ready?readySamples+1:0;
+     lastDiagnostic={firstFrameRendered:firstFrame,startupMeshCount:expectedMeshes,checkedStartupMeshes:checkedMeshes,notReadyMeshCount:notReadyCount,notReadyMeshes:notReadySamples,stableReadySamples:readySamples,readinessSampleIntervalMs:500,elapsedMs:Number((sampleAt-started).toFixed(1)),scope:'active island and initial camera view'};
+     if(readySamples>=3){
+      window.__ELSN_STARTUP_SCENE_READINESS__={...lastDiagnostic,status:'ready',validatedAt:new Date().toISOString()};
+      return lastDiagnostic;
+     }
+    }
+    window.__ELSN_STARTUP_SCENE_READINESS__={...(lastDiagnostic||{}),status:'failed',failedAt:new Date().toISOString()};
+    throw new Error('La isla activa y la primera vista no terminaron de preparar mallas, texturas y shaders en 10 minutos: '+JSON.stringify(lastDiagnostic));
+   };
+   const sceneReadyTasks=[waitForInitialViewReadiness()];"""
     if html.count(initial_view_marker) != 1:
         raise SystemExit("No se encontró la única barrera de disponibilidad de escena para sustituirla por la comprobación de mundo completo.")
     html = html.replace(initial_view_marker, initial_view_replacement, 1)
