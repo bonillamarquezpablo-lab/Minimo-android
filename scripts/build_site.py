@@ -7229,7 +7229,7 @@ function getFrameMaintenanceTimingSnapshot(){
   try{realWeaponHolder?.computeWorldMatrix?.(true);realHandNode?.computeWorldMatrix?.(true);realPlayerModelPivot?.computeWorldMatrix?.(true);}catch(_){}
   const clubHolderPosition=realWeaponHolder?.getAbsolutePosition?.()||null,clubHandPosition=realHandNode?.getAbsolutePosition?.()||null;
   const clubHolderHandDistance=clubHolderPosition&&clubHandPosition?B.Vector3.Distance(clubHolderPosition,clubHandPosition):null;
-  const guards=(humanEnemyParts||[]).filter(parts=>/^VillageGuard0_/.test(String(parts&&parts.name||'')));
+  const guards=(humanEnemyParts||[]).filter(parts=>parts.root&&landIslandIndex(parts.root.position.x,parts.root.position.z)===initialTerrainIslandIndex&&/^VillageGuard/.test(String(parts&&parts.name||'')));
   const homeWarriors=guards.map(parts=>{
    const real=parts.realHuman,meshes=real&&Array.isArray(real.meshes)?real.meshes:[];
    return {name:String(parts.name||''),rootEnabled:enabled(parts.root),realHuman:!!real,meshCount:meshes.length,visibleMeshCount:meshes.filter(visible).length,bodyEnabled:enabled(real&&real.visualBody),modelRootEnabled:enabled(real&&real.modelRoot)};
