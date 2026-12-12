@@ -194,6 +194,8 @@ assert.ok(builder.includes("state:'building-before-entry'") &&
   builder.includes("verifyStartupFramePacing") &&
   builder.includes("startupResourceSnapshot.fpsGate=startupFpsGate;") &&
   builder.includes("const targetFps=60;") &&
+  builder.includes("const minimumPlayableFps=20;") &&
+  builder.includes("sampleFloor=Math.max(24,Math.floor(minimumPlayableFps*probeDurationMs/1000*.8))") &&
   builder.includes("frameBudgetMs=1000/targetFps") &&
   builder.includes("framesWithinTargetBudgetPct:withinBudgetPct") &&
   builder.includes("probeDurationMs=2000") &&
