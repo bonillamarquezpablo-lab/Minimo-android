@@ -8301,13 +8301,29 @@ function getWorldPhaseTimingSnapshot(){
     if terrain_begin < 0 or terrain_finish < 0 or runtime_source.count(terrain_start) != 1:
         raise SystemExit("No se pudo localizar de forma única el constructor del terreno para dividir su CPU.")
     terrain_block = runtime_source[terrain_begin:terrain_finish]
-    terrain_block = terrain_block.replace(terrain_start, "async function createIslandTerrain(is,index){", 1)
+    terrain_block = terrain_block.replace(terrain_start, "async function createIslandTerrain(is,index,options={}){", 1)
     terrain_color_marker = "   colors.push(Math.max(.30,Math.min(1,r)),Math.max(.30,Math.min(1,g)),Math.max(.27,Math.min(1,b)),1);\n  }"
     terrain_color_replacement = "   colors.push(Math.max(.30,Math.min(1,r)),Math.max(.30,Math.min(1,g)),Math.max(.27,Math.min(1,b)),1);\n   if((i/3)%1024===0&&performance.now()-terrainSliceStartedAt>=5.5){await yieldStartupFrame();terrainSliceStartedAt=performance.now();}\n  }"
     if terrain_block.count(terrain_color_marker) != 1:
         raise SystemExit("No se encontró el final único del cálculo cromático del terreno.")
     terrain_block = terrain_block.replace("  const colors=[];", "  const colors=[];let terrainSliceStartedAt=performance.now();", 1)
     terrain_block = terrain_block.replace(terrain_color_marker, terrain_color_replacement, 1)
+    terrain_subdivision_marker = "  const subdivisions=Math.min(360,Math.max(112,Math.ceil(is.r*2/(isTouchDevice?.42:.36))));"
+    terrain_subdivision_replacement = "  const isFarLod=options?.far===true;const subdivisions=isFarLod?28:Math.min(360,Math.max(112,Math.ceil(is.r*2/(isTouchDevice?.42:.36))));"
+    if terrain_block.count(terrain_subdivision_marker) != 1:
+        raise SystemExit("No se encontró el cálculo único de resolución del terreno.")
+    terrain_block = terrain_block.replace(terrain_subdivision_marker, terrain_subdivision_replacement, 1)
+    far_lod_marker = "  const gridSize=subdivisions+1,baseHeights=new Float32Array(gridSize*gridSize);"
+    far_lod_replacement = """  if(isFarLod){
+   mesh.material=islandFarTerrainMaterial;mesh.useVertexColors=true;mesh.useVertexAlpha=false;
+   mesh.isPickable=false;mesh.checkCollisions=false;mesh.receiveShadows=false;mesh.castShadows=false;
+   mesh.metadata=Object.assign({},mesh.metadata||{},{norseFarTerrainLod:true,islandIndex:index,subdivisions});
+   mesh.refreshBoundingInfo(true);islandFarTerrainMeshes[index]=mesh;return mesh;
+  }
+  const gridSize=subdivisions+1,baseHeights=new Float32Array(gridSize*gridSize);"""
+    if terrain_block.count(far_lod_marker) != 1:
+        raise SystemExit("No se encontró el punto único para separar el LOD lejano del terreno físico.")
+    terrain_block = terrain_block.replace(far_lod_marker, far_lod_replacement, 1)
     if terrain_block.count("islandTerrainMeshes.push(mesh);") != 1:
         raise SystemExit("No se encontró el único registro del terreno por índice de isla.")
     terrain_block = terrain_block.replace("islandTerrainMeshes.push(mesh);", "islandTerrainMeshes[index]=mesh;", 1)
@@ -8319,28 +8335,40 @@ function getWorldPhaseTimingSnapshot(){
   shore.position=v(is.x,-4.30,is.z);shore.material=M.sand;shore.isPickable=false;shore.receiveShadows=false;shore.castShadows=false;shoreFoundationMeshes[i]=shore;
   createIslandTerrain(is,i);
  });"""
-    terrain_call_replacement = """ const islandTerrainPrepared=new Set(),islandTerrainPromises=new Map();
+    terrain_call_replacement = """ const islandTerrainPrepared=new Set(),islandTerrainPromises=new Map(),islandFarTerrainMeshes=new Array(land.length),islandFarTerrainPromises=new Map();
+ const islandFarTerrainMaterial=B.PBRMaterial?new B.PBRMaterial('DistantIslandTerrainLOD',scene):M.terrain;
+ if(B.PBRMaterial){islandFarTerrainMaterial.albedoTexture=texTerrain;islandFarTerrainMaterial.albedoColor=new B.Color3(1,1,1);islandFarTerrainMaterial.bumpTexture=albedoNormalTerrain;islandFarTerrainMaterial.metallic=0;islandFarTerrainMaterial.roughness=.96;islandFarTerrainMaterial.useVertexColors=true;islandFarTerrainMaterial.backFaceCulling=true;islandFarTerrainMaterial.environmentIntensity=.22;islandFarTerrainMaterial.maxSimultaneousLights=2;texTerrain.uScale=GROUND_PHASE_A_DEFAULTS.textureRepeat;texTerrain.vScale=GROUND_PHASE_A_DEFAULTS.textureRepeat;albedoNormalTerrain.uScale=GROUND_PHASE_A_DEFAULTS.textureRepeat;albedoNormalTerrain.vScale=GROUND_PHASE_A_DEFAULTS.textureRepeat;}
+ async function ensureIslandFarTerrain(index){
+  if(!Number.isInteger(index)||index<0||index>=land.length||islandTerrainPrepared.has(index))return false;
+  if(islandFarTerrainMeshes[index])return true;
+  const pending=islandFarTerrainPromises.get(index);if(pending)return pending;
+  const task=(async()=>{const mesh=await createIslandTerrain(land[index],index,{far:true});if(islandTerrainPrepared.has(index)){mesh?.dispose(false,false);islandFarTerrainMeshes[index]=null;return false;}return !!mesh;})();
+  islandFarTerrainPromises.set(index,task);try{return await task;}finally{islandFarTerrainPromises.delete(index);}
+ }
  async function ensureIslandTerrain(index){
   if(!Number.isInteger(index)||index<0||index>=land.length)throw new Error('Índice de isla inválido al preparar terreno: '+index);
   if(islandTerrainPrepared.has(index)&&islandTerrainMeshes[index])return true;
   const pending=islandTerrainPromises.get(index);if(pending)return pending;
   const task=(async()=>{
-   const island=land[index];
+   const island=land[index],pendingFar=islandFarTerrainPromises.get(index);if(pendingFar)await pendingFar;
+   const far=islandFarTerrainMeshes[index];if(far)far.setEnabled(false);
    if(!shoreFoundationMeshes[index]){
     const shore=B.MeshBuilder.CreateCylinder('shore'+index,{height:2.5,diameterTop:island.r*2,diameterBottom:(island.r+5)*2,tessellation:64},scene);
     shore.position=v(island.x,-4.30,island.z);shore.material=M.sand;shore.isPickable=false;shore.receiveShadows=false;shore.castShadows=false;shoreFoundationMeshes[index]=shore;
    }
-   await createIslandTerrain(island,index);
+   try{await createIslandTerrain(island,index);}catch(error){if(far)far.setEnabled(true);throw error;}
+   if(far){far.dispose(false,false);islandFarTerrainMeshes[index]=null;}
    islandTerrainPrepared.add(index);
-   window.__ELSN_TERRAIN_STREAMING__={mode:'active-island-plus-nearby-streaming',preparedIslandCount:islandTerrainPrepared.size,preparedIslandIndices:[...islandTerrainPrepared],activeIslandIndex:index,ready:true};
+   window.__ELSN_TERRAIN_STREAMING__={mode:'active-island-plus-nearby-streaming',preparedIslandCount:islandTerrainPrepared.size,preparedIslandIndices:[...islandTerrainPrepared],farLodIslandCount:islandFarTerrainMeshes.filter(Boolean).length,activeIslandIndex:index,ready:true};
    return true;
   })();
-  islandTerrainPromises.set(index,task);
-  try{return await task;}finally{islandTerrainPromises.delete(index);}
+  islandTerrainPromises.set(index,task);try{return await task;}finally{islandTerrainPromises.delete(index);}
  }
  const initialTerrainIslandIndex=landIslandIndex(player.root.position.x,player.root.position.z);
  if(initialTerrainIslandIndex<0)throw new Error('No se pudo identificar la isla inicial para construir su terreno.');
- await ensureIslandTerrain(initialTerrainIslandIndex);"""
+ await ensureIslandTerrain(initialTerrainIslandIndex);
+ for(let index=0;index<land.length;index++){if(index===initialTerrainIslandIndex)continue;await ensureIslandFarTerrain(index);if((index&1)===1)await yieldStartupFrame();}
+ window.__ELSN_TERRAIN_STREAMING__={mode:'active-island-plus-nearby-streaming',preparedIslandCount:islandTerrainPrepared.size,preparedIslandIndices:[...islandTerrainPrepared],farLodIslandCount:islandFarTerrainMeshes.filter(Boolean).length,activeIslandIndex:initialTerrainIslandIndex,ready:true};"""
     if runtime_source.count(terrain_call_marker) != 1:
         raise SystemExit("No se encontró el bucle único que crea los 13 terrenos.")
     runtime_source = runtime_source.replace(terrain_call_marker, terrain_call_replacement, 1)
