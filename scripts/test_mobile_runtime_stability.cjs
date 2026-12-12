@@ -208,14 +208,14 @@ assert.ok(builder.includes("state:'building-before-entry'") &&
   builder.includes("startupResourceSnapshot.fpsGate.entryAllowed!==true") &&
   !builder.includes("startupResourceSnapshot.fpsGate.ready!==true") &&
   builder.includes("startupResourceSnapshot.shaderWarmup.completeBeforeMenu!==true") &&
-  builder.includes("scope:'all registered world meshes and material vertex-feature variants'") &&
+  builder.includes("scope:'active island and initial camera frustum material vertex-feature variants'") &&
   builder.includes("completeBeforeMenu:true") &&
-  builder.includes("deferredMaterialVariants:0") &&
+  builder.includes("deferredMaterialVariants:deferredVariants.size") &&
   builder.includes("pendingMaterialVariants:0") &&
   !builder.includes("const startDeferredShaderWarmup=()=>") &&
   !builder.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__") &&
   !beginSaga.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__"),
-  'The campaign reset, complete world shader compilation and device-specific frame gate must finish before the selector; no shader work may be queued after gameplay starts.');
+  'The campaign reset, active-island shader variants and device-specific frame gate must finish before the selector; distant-island shader variants remain deferred until streaming.');
 const gameplayTransitionStart=builder.indexOf('gameplay_transition_replacement = ');
 const gameplayTransitionEnd=builder.indexOf('if html.count(gameplay_transition_marker)',gameplayTransitionStart);
 const gameplayTransition=gameplayTransitionStart>=0&&gameplayTransitionEnd>gameplayTransitionStart?builder.slice(gameplayTransitionStart,gameplayTransitionEnd):'';
