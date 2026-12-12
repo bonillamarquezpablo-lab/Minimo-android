@@ -171,7 +171,7 @@ assert.ok(builder.includes('mobile_memory_policy_marker') && builder.includes('i
 assert.ok(builder.includes('GLB_IDENTITY_COMPARE_CHUNK_BYTES=256*1024'), 'GLB identity checks must compare bounded chunks instead of duplicating full files into ArrayBuffers.');
 assert.ok(builder.includes('player_import_start_marker') && builder.includes('let playerHumanLoadPromise=Promise.resolve(null);'), 'The protagonist GLB import must be deferred until static world construction has finished.');
 assert.ok(builder.includes('syncActiveBeachIsland();') && builder.includes('syncActiveTidalFoamIsland();'), 'The active beach, seabed and tidal foam must be created before the game loop starts.');
-assert.ok(builder.includes('recordStartupTask(\'Geometría de costa completa\''), 'Initial coastline construction must be measured as a loading task.');
+assert.ok(builder.includes('recordStartupTask(\'Geometría de costa de isla activa\''), 'Initial coastline construction must be measured as a loading task.');
 assert.ok(builder.includes('syncNordicWaterReflectionIsland();') && builder.includes('Lista inicial de reflejos nórdicos'), 'The first full-scene reflection-list scan must complete during loading, not the first gameplay frame.');
 
 assert.ok(builder.includes('identity_start_guard_marker') && builder.includes('identityStartupTriggered=false'), 'The preflight identity gate must be idempotent.');
