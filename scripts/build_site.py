@@ -3375,7 +3375,7 @@ function updateWildlife(dt){
    engine.resize();scene.activeCamera=camera;updateCamera(1/60);
    const probeStartedAt=performance.now();
    const probeDurationMs=2000;
-   const targetFps=isUltraLowEndMobile?30:(isConstrainedMobile?45:60);
+   const targetFps=60;
    const frameBudgetMs=1000/targetFps;
    while(performance.now()-probeStartedAt<probeDurationMs)await yieldStartupFrame();
    const samples=Array.from(fpsFrameSamples.subarray(0,fpsFrameSampleCount)).filter(value=>Number.isFinite(value)&&value>0);
@@ -3389,7 +3389,8 @@ function updateWildlife(dt){
    const withinBudgetPct=samples.length?Number((samples.filter(value=>value<=frameBudgetMs+.35).length/samples.length*100).toFixed(1)):0;
    const performanceWithinTarget=samples.length>=sampleFloor&&averageFps>=targetFps*.985&&p95<=p95LimitMs&&p99<=p99LimitMs&&maximum<=maximumLimitMs&&withinBudgetPct>=85;
    const ready=firstFrameRendered===true&&!!scene&&Array.isArray(scene.meshes)&&scene.meshes.length>0;
-   const result={ready,entryAllowed:ready,performanceWithinTarget,status:ready?(performanceWithinTarget?'passed':'below-device-frame-budget'):'initial-render-unavailable',scope:'pre-entry-render-only-world-simulation-paused',testOnly:false,targetFps,samples:samples.length,requiredSamples:sampleFloor,measured:true,durationMs:Number((performance.now()-probeStartedAt).toFixed(1)),averageFps:Number(averageFps.toFixed(2)),p95FrameMs:Number.isFinite(p95)?Number(p95.toFixed(2)):null,p99FrameMs:Number.isFinite(p99)?Number(p99.toFixed(2)):null,maxFrameMs:Number.isFinite(maximum)?Number(maximum.toFixed(2)):null,frameBudgetMs:Number(frameBudgetMs.toFixed(2)),framesWithinTargetBudgetPct:withinBudgetPct,graphicsProfile:activeGraphicsProfile,renderDpr:Number(qualityDprCurrent.toFixed(2)),worldUpdateMs:Number(lastWorldUpdateMs.toFixed(2)),renderCpuMs:Number(lastRenderCpuMs.toFixed(2))};
+   const entryAllowed=ready&&performanceWithinTarget;
+   const result={ready,entryAllowed,performanceWithinTarget,status:!ready?'initial-render-unavailable':(performanceWithinTarget?'passed':'below-device-frame-budget'),scope:'pre-entry-render-only-world-simulation-paused',testOnly:false,targetFps,samples:samples.length,requiredSamples:sampleFloor,measured:true,durationMs:Number((performance.now()-probeStartedAt).toFixed(1)),averageFps:Number(averageFps.toFixed(2)),p95FrameMs:Number.isFinite(p95)?Number(p95.toFixed(2)):null,p99FrameMs:Number.isFinite(p99)?Number(p99.toFixed(2)):null,maxFrameMs:Number.isFinite(maximum)?Number(maximum.toFixed(2)):null,frameBudgetMs:Number(frameBudgetMs.toFixed(2)),framesWithinTargetBudgetPct:withinBudgetPct,graphicsProfile:activeGraphicsProfile,renderDpr:Number(qualityDprCurrent.toFixed(2)),worldUpdateMs:Number(lastWorldUpdateMs.toFixed(2)),renderCpuMs:Number(lastRenderCpuMs.toFixed(2))};
    window.__ELSN_STARTUP_FPS_GATE__=result;
    return result;
   }finally{
@@ -5995,13 +5996,24 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     # yielding between small batches so the first gameplay frames only animate ready puffs.
     smoke_registry_marker = " const smokeEmitters=[],fireLights=[],ambientPeople=[],ambientBirds=[];"
     smoke_registry_replacement = """ const smokeEmitters=[],fireLights=[],ambientPeople=[],ambientBirds=[];
+ let ambientSmokeSharedMaterials=null;
+ function getAmbientSmokeMaterial(isFire){
+  if(!ambientSmokeSharedMaterials){
+   const fire=M.smoke.clone('AmbientFireSmokeShared');
+   fire.alpha=.13;fire.disableLighting=true;
+   const chimney=M.smoke.clone('AmbientChimneySmokeShared');
+   chimney.alpha=.10;chimney.disableLighting=true;
+   ambientSmokeSharedMaterials={fire,chimney};
+  }
+  return isFire?ambientSmokeSharedMaterials.fire:ambientSmokeSharedMaterials.chimney;
+ }
  function createAmbientSmokePuffs(source,sourceIndex){
   if(!source||source.puffs)return 0;
   const puffCount=source.fire?3:2,puffs=[];
+  const material=getAmbientSmokeMaterial(source.fire===true);
   for(let puffIndex=0;puffIndex<puffCount;puffIndex++){
    const puff=sphere('VillageSmokePuff_'+sourceIndex+'_'+puffIndex,null,[source.x,source.y,source.z],[.20,.20,.20],M.smoke,8);
-   const material=M.smoke.clone('SmokeMat_'+sourceIndex+'_'+puffIndex);
-   material.alpha=source.fire?.13:.10;material.disableLighting=true;puff.material=material;puff.setEnabled(false);
+   puff.material=material;puff.setEnabled(false);
    puffs.push({mesh:puff,phase:puffIndex/puffCount,mat:material});
   }
   source.puffs=puffs;return puffs.length;
