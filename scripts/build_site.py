@@ -8380,7 +8380,7 @@ function getWorldPhaseTimingSnapshot(){
   })();
   islandTerrainPromises.set(index,task);try{return await task;}finally{islandTerrainPromises.delete(index);}
  }
- const initialTerrainIslandIndex=landIslandIndex(player.root.position.x,player.root.position.z);
+ const initialTerrainIslandIndex=landIslandIndex(NEW_CAMPAIGN_SPAWN.x,NEW_CAMPAIGN_SPAWN.z);
  if(initialTerrainIslandIndex<0)throw new Error('No se pudo identificar la isla inicial para construir su terreno.');
  await ensureIslandTerrain(initialTerrainIslandIndex);
  window.__ELSN_FAR_TERRAIN_WARMUP__=(async()=>{for(let index=0;index<land.length;index++){if(index===initialTerrainIslandIndex)continue;await ensureIslandFarTerrain(index);await yieldStartupFrame();}return islandFarTerrainMeshes.filter(Boolean).length;})().catch(error=>{console.warn('La preparación de siluetas lejanas continuará bajo demanda:',error);return islandFarTerrainMeshes.filter(Boolean).length;});
