@@ -118,9 +118,9 @@ for (const legacyWaterSymbol of [
     'The generated GPU runtime must not retain stale CPU water cadence variable: ' + legacyWaterSymbol);
 }
 assert.ok(html.includes("startupResourceSnapshot.world.grassClumps<=0"));
-assert.ok(html.includes("startupResourceSnapshot.world.grassCoverageIslandCount<1") &&
+assert.ok(html.includes("startupResourceSnapshot.world.grassCoverageIslandCount!==13") &&
   html.includes("startupResourceSnapshot.world.grassStreamingReady!==true") &&
-  html.includes("await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ)") &&
+  html.includes("await createRealGrass(null,grassStreamCenterX,grassStreamCenterZ)") &&
   html.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)") &&
   html.includes("GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;"),
   'La barrera debe comprobar cobertura de streaming para las 13 islas y un parche local de hierba listo antes de entrar.');
