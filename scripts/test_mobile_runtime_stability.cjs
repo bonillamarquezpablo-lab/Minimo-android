@@ -48,7 +48,8 @@ for (const marker of [
   'worldPreparationCoordinator.run([',
   "id:'initial-coast'",
   "id:'initial-view'",
-  "coastalLoadMode:'lazy-per-island'",
+  "coastalLoadMode:'preloaded-all-islands'",
+  "id:'all-island-coasts'",
   'audioRequiredForEntry:false',
   'meshSelectionStaticIndexedMeshCount:spatialSelectionStats.staticIndexedMeshCount',
   'meshSelectionStaticWorldMatrixFreezeMs:spatialSelectionStats.staticWorldMatrixFreezeMs',
@@ -234,7 +235,7 @@ assert.ok(builder.includes('startup_handoff_marker') &&
   startupGateBarrier.includes("await buildSpatialSelectionOctree()")&&!startupGateBarrier.includes("await scene.whenReadyAsync()")&&
   !startupGateBarrier.includes("await loadWildlifeModels()")&&!startupGateBarrier.includes("await startupAudioPreload")&&
   builder.includes("showStartScreen();") && builder.includes("window.__elSinNombreStartupSmoke.worldReady=true;"),
-  'The startup handoff verifies the initial playable scene and builds the validated spatial index under the loading screen; remote coast and vegetation remain streamed by proximity.');
+  'The startup handoff verifies all 13 islands, complete coast systems and full vegetation under the loading screen before opening gameplay.');
 assert.ok(builder.includes("continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:true})"), 'The anonymous identity action must support touch pointer-up as well as click.');
 assert.ok(builder.includes("continueWithNameButton.addEventListener('pointerup',startNamedIdentity,{once:true})"), 'The named identity action must support touch pointer-up as well as click.');
 assert.ok(builder.includes('isMobilePeakMemorySensitive=!!(isIOSDevice||isTouchDevice)'), 'The memory policy must serialize large asset imports on every mobile device without switching the graphics profile.');
@@ -278,18 +279,19 @@ assert.ok(builder.includes('const grassIslandLimitSquared=onShip?4:1.1881;') &&
 assert.ok(builder.includes('const requestedCenterX=Number.isFinite(focusX)&&islandIndex===initialFocusIslandIndex?focusX:island.x') &&
   builder.includes('const radius=staging?Math.min(92,safeLandRadius):safeLandRadius;') &&
   builder.includes('const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));') &&
-  builder.includes('await createRealGrass(null,grassStreamCenterX,grassStreamCenterZ);'),
-  'Both mobile profiles must keep the original per-area grass density in a 92 m player-centred patch.');
+  builder.includes('await createRealGrass(null,grassStreamCenterX,grassStreamCenterZ);') &&
+  builder.includes("grassCoverageIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length"),
+  'Both mobile profiles must prepare full safe-land grass on all islands at existing per-area density before entry.');
 const grassReplacementStart=builder.indexOf('grass_recenter_replacement = """');
 const grassReplacementEnd=builder.indexOf('"""',grassReplacementStart+'grass_recenter_replacement = """'.length);
 const grassReplacementBody=grassReplacementStart>=0&&grassReplacementEnd>grassReplacementStart?builder.slice(grassReplacementStart,grassReplacementEnd):'';
-assert.ok(builder.includes('GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;') &&
-  builder.includes('sameIsland&&(index<0||centerDistance<GRASS_STREAM_RECENTER_DISTANCE)') &&
-  grassReplacementBody.includes('streamActiveIslandGrass(currentIsland,focus.x,focus.z)') &&
-  grassReplacementBody.includes('centerDistance>=GRASS_STREAM_RECENTER_DISTANCE') &&
-  builder.includes('qualityGrassBatchesByIsland.clear();') &&
-  builder.includes('qualityGrassBatchesByIsland.set(index,stagedGrass.batches)'),
-  'Grass must stream and recenter atomically around the player without retaining 13 complete island fields or rebuilding every frame.');
+assert.ok(builder.includes('qualityGrassBatchesByIsland.has(index)') &&
+  builder.includes('if(!force&&qualityGrassBatchesByIsland.has(index))') &&
+  builder.includes('grassStreamActiveIslandIndex=index;') &&
+  grassReplacementBody.includes('if(!sameIsland&&!grassStreamPromise)') &&
+  builder.includes('qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)') &&
+  builder.includes('grassCoverageIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length'),
+  'The 13 island grass fields must remain cached and swap visibility without rebuilding on island changes.');
 assert.ok(builder.includes('grass_density_marker = "const qualityGrassDensity=isTouchDevice?(islandIndex===0?8.8:5.8):(islandIndex===0?8.2:5.8);"') && builder.includes('grass_density_replacement = "const qualityGrassDensity=isTouchDevice?(isConstrainedMobile?(islandIndex===0?8.8:5.8):(islandIndex===0?10.4:7.0)):(islandIndex===0?8.8:6.2);"'), 'Flagship Quality must exceed the former grass population while constrained mobile devices retain their prior density.');
 assert.ok(builder.includes('mineableRockPlacementStats') && builder.includes('window.__ELSN_ROCK_PLACEMENT__') && builder.includes('const acceptable=(px,pz)=>') && builder.includes('const placedRock=createRock(x,z);if(placedRock)rocks.push(placedRock);'), 'Mineable rocks must be placed only where trunk and rock clearance tests pass.');
 assert.ok(builder.includes('MineableRockGeometryTemplate') && builder.includes('MineableRockCapGeometryTemplate') && builder.includes('mineableRockGeometryTemplate.createInstance(') && builder.includes('mineableRockCapGeometryTemplate.createInstance(') && builder.includes('window.__ELSN_ROCK_INSTANCING__'), 'Mineable rocks must share two immutable geometry templates and use per-rock instances rather than duplicate vertex buffers.');
