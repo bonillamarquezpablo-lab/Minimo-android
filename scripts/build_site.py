@@ -4876,21 +4876,17 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
         raise SystemExit("No se permite programar una segunda carga de GLB de NPC después de entrar.")
 
     retry_roster_marker = """ function hasMissingEnemyVikings(){
-  // Los NPC procedurales son la representación provisional mientras se importan los GLB.
-  const warriors=isIOSDevice?humanEnemyParts.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).slice(0,3):humanEnemyParts;
-  const civilians=isIOSDevice?humanCivilianParts.slice(0,5):humanCivilianParts;
+  const initialIslandWarriors=humanEnemyParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex&&/^VillageGuard/.test(String(p.name||''))).slice(0,getInitialNpcVisualBudget());
+  const initialIslandCivilians=humanCivilianParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex).slice(0,getInitialNpcVisualBudget());
+  const warriors=isIOSDevice?initialIslandWarriors.slice(0,3):initialIslandWarriors;
+  const civilians=isIOSDevice?initialIslandCivilians.slice(0,5):initialIslandCivilians;
   return warriors.some(p=>!p.realHuman||p.realHuman.role!=='knight')||civilians.some(p=>!p.realHuman||p.realHuman.role!=='civilian');
  }"""
     retry_roster_replacement = """ function hasMissingEnemyVikings(){
-  // Retry only the same roster required before entry; do not trigger extra iOS-only imports.
-  const lowMemoryNpcBudget=!!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance);
-  const warriors=isMobilePeakMemorySensitive
-   ?humanEnemyParts.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).slice(0,lowMemoryNpcBudget?1:3)
-   :humanEnemyParts;
-  const civilians=isMobilePeakMemorySensitive
-   ?humanCivilianParts.slice(0,lowMemoryNpcBudget?1:2)
-   :humanCivilianParts;
-  return warriors.some(p=>!p.realHuman||p.realHuman.role!=='knight')||civilians.some(p=>!p.realHuman||p.realHuman.role!=='civilian');
+  // Retry only the initial-island roster; other islands load when approached.
+  const initialIslandWarriors=humanEnemyParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex&&/^VillageGuard/.test(String(p.name||''))).slice(0,getInitialNpcVisualBudget());
+  const initialIslandCivilians=humanCivilianParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex).slice(0,getInitialNpcVisualBudget());
+  return initialIslandWarriors.some(p=>!p.realHuman||p.realHuman.role!=='knight')||initialIslandCivilians.some(p=>!p.realHuman||p.realHuman.role!=='civilian');
  }"""
     if html.count(retry_roster_marker) != 1:
         raise SystemExit("No se encontró la regla única de reintentos del roster de NPC.")
