@@ -2617,8 +2617,8 @@ function setLoadingProgress(value,label){
         raise SystemExit("No se encontró el centro original del streaming de hierba.")
     html = html.replace(grass_stream_center_marker, grass_stream_center_replacement, 1)
 
-    # Rebuild the resident patch when the player travels far enough inside the same island.
-    grass_same_island_marker = "  const sameIsland=index===grassStreamActiveIslandIndex;\n  if(sameIsland){grassSameIslandSkipCount++;return;}"
+    # Reuse prebuilt island fields; the force flag remains available only for explicit diagnostics.
+    grass_same_island_marker = "  const sameIsland=index===grassStreamActiveIslandIndex;\n  if(sameIsland&&!force){grassSameIslandSkipCount++;return;}"
     grass_same_island_replacement = "  const sameIsland=index===grassStreamActiveIslandIndex;\n  if(sameIsland&&!force){grassSameIslandSkipCount++;return;}"
     if html.count(grass_same_island_marker) != 1:
         raise SystemExit("No se encontró el guard único de isla/centro para el streaming de hierba.")
