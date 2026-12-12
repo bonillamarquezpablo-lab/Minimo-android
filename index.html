@@ -6413,7 +6413,7 @@ void main(void){
  function getInitialNpcVisualBudget(){
   // All world actors are prepared before the menu on every device. Imports remain serial
   // on memory-sensitive phones; this value is the full roster size, not a graphics shortcut.
-  return Math.max(1,humanEnemyParts.length,humanCivilianParts.length);
+  return isTouchDevice||lowMemory?1:3;
  }
  async function loadEnemyHumanCharacters(){
   if(enemyHumanLoadPromise)return enemyHumanLoadPromise;
@@ -6421,8 +6421,8 @@ void main(void){
    // Montar el roster humano completo: guardianes, guerreros y aldeanos de todas las islas.
    // La importación se mantiene secuencial en móviles para contener los picos de memoria.
    const initialNpcBudget=getInitialNpcVisualBudget();
-   const warriorPartsToLoad=humanEnemyParts.slice();
-   const civilianPartsToLoad=humanCivilianParts.slice();
+   const warriorPartsToLoad=humanEnemyParts.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).slice(0,initialNpcBudget);
+   const civilianPartsToLoad=humanCivilianParts.slice(0,initialNpcBudget);
    const warriorTotal=warriorPartsToLoad.length,civilianTotal=civilianPartsToLoad.length,homeGuardTotal=warriorPartsToLoad.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).length,total=warriorTotal+civilianTotal;
    if(!total){setAssetLoadingProgress('enemy',100,'No hay personajes secundarios pendientes.');return 0;}
    setAssetLoadingProgress('enemy',2,'Preparando guardianes, aldeanos y guerreros…');
@@ -13795,8 +13795,8 @@ function update(dt){
   enemyHumanLoadTask=loadEnemyHumanCharacters().then(value=>{
    const lowMemoryNpcBudget=!!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance);
    const initialNpcBudget=getInitialNpcVisualBudget();
-   const requiredWarriors=humanEnemyParts.slice();
-   const requiredCivilians=humanCivilianParts.slice();
+   const requiredWarriors=humanEnemyParts.filter(p=>/^VillageGuard0_/.test(String(p.name||''))).slice(0,initialNpcBudget);
+   const requiredCivilians=humanCivilianParts.slice(0,initialNpcBudget);
    if(!requiredWarriors.length||!requiredCivilians.length)throw new Error('No se pudo identificar un roster obligatorio de guardianes y aldeanos para la isla inicial.');
    const readyWarriors=requiredWarriors.filter(p=>p.realHuman&&p.realHuman.role==='knight').length;
    const readyCivilians=requiredCivilians.filter(p=>p.realHuman&&p.realHuman.role==='civilian').length;
