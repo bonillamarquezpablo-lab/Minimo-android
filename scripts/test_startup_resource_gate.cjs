@@ -118,25 +118,24 @@ for (const legacyWaterSymbol of [
     'The generated GPU runtime must not retain stale CPU water cadence variable: ' + legacyWaterSymbol);
 }
 assert.ok(html.includes("startupResourceSnapshot.world.grassClumps<=0"));
-assert.ok(html.includes("startupResourceSnapshot.world.grassCoverageIslandCount!==13") &&
-  html.includes("startupResourceSnapshot.world.grassPreloadedIslands!==13") &&
-  html.includes("startupResourceSnapshot.world.coastalIslandCount!==13") &&
-  html.includes("startupResourceSnapshot.world.coastalReadyForAllIslands!==true") &&
-  html.includes("startupResourceSnapshot.world.grassStreamingReady!==true") &&
-  html.includes("await createRealGrass(null,grassStreamCenterX,grassStreamCenterZ)") &&
+assert.ok(html.includes("startupResourceSnapshot.world.grassInitialIslandComplete!==true") &&
+  html.includes("startupResourceSnapshot.world.grassCoverageMode!=='full-usable-island'") &&
+  html.includes("const radius=safeLandRadius;") &&
+  html.includes("const areaFraction=1;") &&
+  html.includes("await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ)") &&
   html.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)"),
-  'La barrera debe comprobar vegetación de cobertura completa y costas residentes en las 13 islas.');
+  'La isla inicial debe tener cobertura completa de hierba y las demás deben conservar el streaming progresivo por proximidad.');
 const startupGateStart=html.indexOf("const worldPreparationCoordinator=window.ELSNWorldStartupCoordinator;");
 const startupGateEnd=html.indexOf("setLoadingProgress(98,'Comprobando que todo está listo…');",startupGateStart);
 const startupGate=startupGateStart>=0&&startupGateEnd>startupGateStart?html.slice(startupGateStart,startupGateEnd):'';
-assert.ok(startupGate.includes("id:'initial-coast'")&&startupGate.includes("id:'all-island-coasts'")&&startupGate.includes("id:'initial-view'")&&
-  startupGate.includes("coastalLoadMode:'preloaded-all-islands'")&&
+assert.ok(startupGate.includes("id:'initial-coast'")&&startupGate.includes("id:'active-island-coast'")&&startupGate.includes("id:'initial-view'")&&
+  startupGate.includes("coastalLoadMode:'active-island-plus-nearby-streaming'")&&
   startupGate.includes("fauna:{required:!coastalReferenceMode")&&
   startupGate.includes("npcVisuals:window.__ELSN_PREENTRY_NPC_VISUALS__||null")&&
   startupGate.includes("startupResourceSnapshot.fauna.complete!==true")&&
   startupGate.includes("startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0")&&
   startupGate.includes("audioRequiredForEntry:false"),
-  'The startup gate must verify all 13 coasts, the playable view, the full NPC roster, all land animals and gulls before entry; only autoplay-restricted audio may remain optional.');
+  'La barrera debe esperar la costa, la primera vista, los NPC y la fauna de la isla inicial sin precargar las otras doce islas.');
 assert.ok(startupGate.includes("criticalReadiness=window.__ELSN_STARTUP_SCENE_READINESS__") &&
   startupGate.includes("criticalReadiness.checkedStartupMeshes") &&
   startupGate.includes("criticalReadiness.notReadyMeshCount") &&
@@ -199,12 +198,13 @@ assert.ok(sw.includes('const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildli
 assert.ok(sw.includes('WILDLIFE_MODEL_CACHE].includes(key)'),
   'Service Worker activation must preserve the persistent wildlife model cache.');
 assert.ok(startupGate.includes("id:'initial-coast'") &&
-  startupGate.includes("id:'all-island-coasts'") &&
-  startupGate.includes("coastalLoadMode:'preloaded-all-islands'") &&
+  startupGate.includes("id:'active-island-coast'") &&
+  startupGate.includes("coastalLoadMode:'active-island-plus-nearby-streaming'") &&
   startupGate.includes("startupResourceSnapshot.world.islands!==13") &&
-  startupGate.includes("startupResourceSnapshot.world.coastalIslandCount!==13") &&
-  startupGate.includes("startupResourceSnapshot.world.grassCoverageIslandCount!==13"),
-  'All thirteen islands must have resident grass, seabed, beach and foam before entry.');
+  startupGate.includes("startupResourceSnapshot.world.coastalReadyForActiveIsland!==true") &&
+  startupGate.includes("startupResourceSnapshot.world.grassInitialIslandComplete!==true") &&
+  startupGate.includes("startupResourceSnapshot.world.grassCoverageMode!=='full-usable-island'"),
+  'Only the initial island must be fully resident before entry; all thirteen islands remain defined and distant islands stream on approach.');
 assert.ok(html.includes("function setCoastalIslandSystemsVisible(index,visible)") &&
   html.includes("coastalSeabedMeshes[index]") &&
   html.includes("livingBeachLayers[index]") &&
@@ -221,4 +221,17 @@ assert.ok(html.includes("const instantiateKind=async kind=>{") &&
   html.includes("wildlifeBlobs.delete(kind);") &&
   !html.includes("await Promise.all(kinds.map(async kind=>"),
   'Wildlife GLBs must download, import, and release one species at a time in both graphics profiles.');
-console.log('STARTUP RESOURCE GATE OK: same-origin fauna, persistent cache, HTMLAudio streaming and bounded coastal readiness fallback.');
+assert.ok(html.includes("let player=null;") &&
+  html.includes("player=makeViking('PabloTheNameless',false)") &&
+  html.includes("function getActorWorldFocusPosition(){") &&
+  html.includes("function getWaterFocusPosition(){") &&
+  html.includes("const focus=getActorWorldFocusPosition();"),
+  'Water and coast render callbacks must safely wait for player initialization instead of throwing a temporal-dead-zone ReferenceError.');
+assert.ok(html.includes("minimumPlayableFps=60") &&
+  html.includes("entryAllowed=ready&&performanceWithinTarget") &&
+  html.includes("while(startupFpsGate.entryAllowed!==true)") &&
+  html.includes("minimumPlayableFps:60") &&
+  html.includes("requiredStableFrames:120") &&
+  html.includes("finishGameplayEntryWarmup('stable-60fps')"),
+  'The loading and gameplay-entry gates must never accept a 20 FPS fallback and must wait for sustained 60 FPS.');
+console.log('STARTUP RESOURCE GATE OK: active-island full grass/coast, safe pre-player startup, pre-entry fauna and strict 60 FPS gate.');
