@@ -8278,6 +8278,9 @@ function getWorldPhaseTimingSnapshot(){
         raise SystemExit("No se encontró el final único del cálculo cromático del terreno.")
     terrain_block = terrain_block.replace("  const colors=[];", "  const colors=[];let terrainSliceStartedAt=performance.now();", 1)
     terrain_block = terrain_block.replace(terrain_color_marker, terrain_color_replacement, 1)
+    if terrain_block.count("islandTerrainMeshes.push(mesh);") != 1:
+        raise SystemExit("No se encontró el único registro del terreno por índice de isla.")
+    terrain_block = terrain_block.replace("islandTerrainMeshes.push(mesh);", "islandTerrainMeshes[index]=mesh;", 1)
     runtime_source = runtime_source[:terrain_begin] + terrain_block + runtime_source[terrain_finish:]
 
     terrain_call_marker = """ land.forEach((is,i)=>{
@@ -8286,14 +8289,28 @@ function getWorldPhaseTimingSnapshot(){
   shore.position=v(is.x,-4.30,is.z);shore.material=M.sand;shore.isPickable=false;shore.receiveShadows=false;shore.castShadows=false;shoreFoundationMeshes[i]=shore;
   createIslandTerrain(is,i);
  });"""
-    terrain_call_replacement = """ for(let i=0;i<land.length;i++){
-  const is=land[i];
-  // Lower the sandy shore foundation below the heightfield; it must never cover the grass.
-  let shore=B.MeshBuilder.CreateCylinder('shore'+i,{height:2.5,diameterTop:is.r*2,diameterBottom:(is.r+5)*2,tessellation:64},scene);
-  shore.position=v(is.x,-4.30,is.z);shore.material=M.sand;shore.isPickable=false;shore.receiveShadows=false;shore.castShadows=false;shoreFoundationMeshes[i]=shore;
-  await createIslandTerrain(is,i);
-  await yieldStartupFrame();
- }"""
+    terrain_call_replacement = """ const islandTerrainPrepared=new Set(),islandTerrainPromises=new Map();
+ async function ensureIslandTerrain(index){
+  if(!Number.isInteger(index)||index<0||index>=land.length)throw new Error('Índice de isla inválido al preparar terreno: '+index);
+  if(islandTerrainPrepared.has(index)&&islandTerrainMeshes[index])return true;
+  const pending=islandTerrainPromises.get(index);if(pending)return pending;
+  const task=(async()=>{
+   const island=land[index];
+   if(!shoreFoundationMeshes[index]){
+    const shore=B.MeshBuilder.CreateCylinder('shore'+index,{height:2.5,diameterTop:island.r*2,diameterBottom:(island.r+5)*2,tessellation:64},scene);
+    shore.position=v(island.x,-4.30,island.z);shore.material=M.sand;shore.isPickable=false;shore.receiveShadows=false;shore.castShadows=false;shoreFoundationMeshes[index]=shore;
+   }
+   await createIslandTerrain(island,index);
+   islandTerrainPrepared.add(index);
+   window.__ELSN_TERRAIN_STREAMING__={mode:'active-island-plus-nearby-streaming',preparedIslandCount:islandTerrainPrepared.size,preparedIslandIndices:[...islandTerrainPrepared],activeIslandIndex:index,ready:true};
+   return true;
+  })();
+  islandTerrainPromises.set(index,task);
+  try{return await task;}finally{islandTerrainPromises.delete(index);}
+ }
+ const initialTerrainIslandIndex=landIslandIndex(player.root.position.x,player.root.position.z);
+ if(initialTerrainIslandIndex<0)throw new Error('No se pudo identificar la isla inicial para construir su terreno.');
+ await ensureIslandTerrain(initialTerrainIslandIndex);"""
     if runtime_source.count(terrain_call_marker) != 1:
         raise SystemExit("No se encontró el bucle único que crea los 13 terrenos.")
     runtime_source = runtime_source.replace(terrain_call_marker, terrain_call_replacement, 1)
