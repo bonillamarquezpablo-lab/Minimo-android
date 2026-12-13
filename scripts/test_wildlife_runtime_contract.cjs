@@ -265,8 +265,10 @@ assert.ok(builder.includes("wildlifeAiDecisionTicks++") &&
   builder.includes("wildlifeCollisionChecks++") &&
   builder.includes("near?.10:(mid?.18:.32)") &&
   builder.includes("decisionsPerSecond") &&
-  builder.includes("root.position.x+=vx*frameDt"),
-  'Expensive animal terrain/collision decisions must run at a bounded cadence while skeletal animation and smooth root integration continue every frame.');
+  builder.includes("const nextX=root.position.x+vx*frameDt,nextZ=root.position.z+vz*frameDt;") &&
+  builder.includes("tryLandSegment(root.position.x,root.position.z,nextX,nextZ,animal.collisionRadius,animal)") &&
+  builder.includes("root.position.x=nextX;root.position.z=nextZ;"),
+  'Expensive AI decisions must run at a bounded cadence while every frame integrates only a terrain- and collision-validated fauna movement step.');
 assert.ok(builder.includes("skinRoots:(sourceJson.skins||[]).map") &&
   builder.includes("skinRoots:animal.skinRoots||[]"),
   'Each loaded terrestrial animal must expose the actual source GLB skin root used by Babylon.');
