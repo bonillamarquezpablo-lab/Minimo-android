@@ -2497,7 +2497,7 @@ async function removeStrayDebugGeometry(targetScene){
   scene.onAfterAnimationsObservable.add(()=>{
    try{applyRealPlayerFootIK();}catch(err){console.debug('Foot IK jugador no disponible:',err);}
    try{applyRealPlayerArmPoseAfterAnimations();}catch(err){console.debug('Corrección anatómica post-animación omitida:',err);}
-   try{if(realPlayerReady&&realWeaponHolder){const masterOrNativeOwnsFingers=(realPlayerMode==='walk'||realPlayerMode==='run'||(realPlayerMode==='idle'&&!onShip&&playerAction==='idle'));if(!masterOrNativeOwnsFingers)applyRealPlayerClubGripPose();syncRealWeaponAnchor(0,realWeaponPoseOverride);}}catch(err){console.debug('Seguimiento del arma/agarre omitido:',err);}
+   try{if(realPlayerReady&&realWeaponHolder){const masterPoseOwnsFingers=(realPlayerMode==='idle'&&!onShip&&playerAction==='idle');if(!masterPoseOwnsFingers)applyRealPlayerClubGripPose();syncRealWeaponAnchor(0,realWeaponPoseOverride);}}catch(err){console.debug('Seguimiento del arma/agarre omitido:',err);}
   });
  }
  scene.clearColor=new B.Color4(.42,.57,.65,1);scene.fogMode=B.Scene.FOGMODE_EXP;scene.fogDensity=.00058;scene.fogColor=new B.Color3(.39,.53,.59);
@@ -8334,21 +8334,31 @@ function createRealWeapon(type='axe'){
   if(!realPlayerReady||!realWeaponHolder||!realRigNodes)return;
   const holding=!!realWeaponGroups[equippedWeapon];
   const tuneRest=playerAction==='idle';
-  // La pose anatómica del brazo ya se corrigió después de las animaciones.
-  // Este callback aplica falanges y seguimiento del arma sin competir por el codo.
+  const locomoting=(realPlayerMode==='walk'||realPlayerMode==='run')&&playerAction==='idle'&&!onShip;
+  const fingerPhase=elapsed*(realPlayerMode==='run'?9.4:6.4);
+  const fingerPose=(entry,arm)=>{
+   const node=entry&&entry.node||entry;
+   const name=String(entry&&entry.name||node&&node.name||'').toLowerCase();
+   const digit=getRealPlayerFingerDigit(name);
+   const digitPhase=({thumb:-.55,index:0,middle:.24,ring:.48,little:.72})[digit]||0;
+   const joint=Number((name.match(/[1-9]$/)||[])[0]||1);
+   const fingerPulse=locomoting?Math.sin(fingerPhase+digitPhase+(joint-1)*.34)*(arm==='weapon'?.018:.045):0;
+   return getRealPlayerFingerCurl(entry,arm)+fingerPulse;
+  };
+  // Las falanges se corrigen después del clip nativo. Durante Walk/Run reciben
+  // una flexión secundaria ligera y acompasada, sin alterar el agarre del arma.
   const rightBones=realRightGripBones||[];
   for(let i=0;i<rightBones.length;i++){
    const entry=rightBones[i],node=entry&&entry.node||entry;if(!node)continue;
-   if(!holding){const rest=realBoneRest.get(node);if(rest)restoreRigNodePose(node,rest);continue;}
-   setRigDelta(node,getRealPlayerFingerCurl(entry,'weapon'),0,0,true);
+   if(!holding&&!locomoting){const rest=realBoneRest.get(node);if(rest)restoreRigNodePose(node,rest);continue;}
+   setRigDelta(node,fingerPose(entry,holding?'weapon':'free'),0,0,true);
   }
-  // La mano libre conserva la misma apertura tanto en reposo como en Walk/Run.
-  // Las acciones especiales mantienen sus poses propias.
+  // La mano libre conserva su apertura y añade movimiento independiente durante la marcha.
   const leftBones=realLeftGripBones||[];
   if(tuneRest){
    for(let i=0;i<leftBones.length;i++){
     const entry=leftBones[i],node=entry&&entry.node||entry;if(!node)continue;
-    setRigDelta(node,getRealPlayerFingerCurl(entry,'free'),0,0,true);
+    setRigDelta(node,fingerPose(entry,'free'),0,0,true);
    }
    realPlayerLeftFingerTuningApplied=true;
   }else if(realPlayerLeftFingerTuningApplied){
