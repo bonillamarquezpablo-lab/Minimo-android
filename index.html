@@ -2497,7 +2497,7 @@ async function removeStrayDebugGeometry(targetScene){
   scene.onAfterAnimationsObservable.add(()=>{
    try{applyRealPlayerFootIK();}catch(err){console.debug('Foot IK jugador no disponible:',err);}
    try{applyRealPlayerArmPoseAfterAnimations();}catch(err){console.debug('Corrección anatómica post-animación omitida:',err);}
-   try{if(realPlayerReady&&realWeaponHolder){const masterPoseOwnsFingers=(realPlayerMode==='idle'&&!onShip&&playerAction==='idle');if(!masterPoseOwnsFingers)applyRealPlayerClubGripPose();syncRealWeaponAnchor(0,realWeaponPoseOverride);}}catch(err){console.debug('Seguimiento del arma/agarre omitido:',err);}
+   try{if(realPlayerReady&&realWeaponHolder){const masterOrNativeOwnsFingers=(realPlayerMode==='idle'&&!onShip&&playerAction==='idle');if(!masterOrNativeOwnsFingers)applyRealPlayerClubGripPose();syncRealWeaponAnchor(0,realWeaponPoseOverride);}}catch(err){console.debug('Seguimiento del arma/agarre omitido:',err);}
   });
  }
  scene.clearColor=new B.Color4(.42,.57,.65,1);scene.fogMode=B.Scene.FOGMODE_EXP;scene.fogDensity=.00058;scene.fogColor=new B.Color3(.39,.53,.59);
