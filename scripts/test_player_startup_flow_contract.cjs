@@ -118,8 +118,8 @@ assert.ok(indexHtml.includes("document.getElementById('runBtn').addEventListener
   indexHtml.includes("const sprinting=running&&stamina>1;") &&
   indexHtml.includes("const baseSpeed=sprinting?7.7:3.55"),
   "The run control must toggle the actual movement state and retain a distinct sprint speed.");
-assert.ok(indexHtml.includes("const masterPoseOwnsFingers=(realPlayerMode==='idle'&&!onShip&&playerAction==='idle');") &&
-  indexHtml.includes("if(!masterPoseOwnsFingers)applyRealPlayerClubGripPose();"),
+assert.ok(indexHtml.includes("const masterOrNativeOwnsFingers=(realPlayerMode==='idle'&&!onShip&&playerAction==='idle');") &&
+  indexHtml.includes("if(!masterOrNativeOwnsFingers)applyRealPlayerClubGripPose();"),
   "Native locomotion clips must not bypass the post-animation finger grip controller.");
 assert.ok(locomotionContract.includes("const locomoting=(realPlayerMode==='walk'||realPlayerMode==='run')&&playerAction==='idle'&&!onShip;") &&
   locomotionContract.includes("Math.sin(fingerPhase+digitPhase+(joint-1)*.34)") &&
