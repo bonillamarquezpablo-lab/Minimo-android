@@ -2862,7 +2862,19 @@ function updateWildlife(dt){
      root.position.y=terrainHeightOnIsland(homeIsland,root.position.x,root.position.z)+animal.groundOffset;
     }
     const vx=Number(animal._wildlifeVelocityX)||0,vz=Number(animal._wildlifeVelocityZ)||0;
-    if(vx||vz){root.position.x+=vx*frameDt;root.position.z+=vz*frameDt;}
+    if(vx||vz){
+     const nextX=root.position.x+vx*frameDt,nextZ=root.position.z+vz*frameDt;
+     const groundSafe=isSafeIslandGroundPoint(homeIsland,nextX,nextZ,Infinity,1.05,.52);
+     const segmentClear=groundSafe&&tryLandSegment(root.position.x,root.position.z,nextX,nextZ,animal.collisionRadius,animal);
+     if(segmentClear){
+      root.position.x=nextX;root.position.z=nextZ;
+     }else{
+      animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;
+      animal._wildlifeLastMoveAccepted=false;
+      animal._wildlifeLastMoveBlockedReason=groundSafe?'blocked-during-integration':'unsafe-ground-during-integration';
+      playWildlifeAnimation(animal,'idle');
+     }
+    }
     // Heading rotation is written only when an AI decision changes it above.
     // Reassigning the same rotation every render frame dirties the transform needlessly.
    }

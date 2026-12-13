@@ -1754,8 +1754,16 @@ def main() -> None:
         fail("La fauna GLB debe calcular y verificar el apoyo del cuerpo a partir del único sobre anatómico medido después de montar las raíces en el actor.")
     if "animal.groundOffset" not in index_html or "+animal.groundOffset;" not in index_html:
         fail("El bucle de fauna vuelve a sobrescribir la altura de apoyo de los modelos.")
-    if "collisionRadius:definition.collisionRadius*size" not in index_html or "canWildlifeMove(nx,nz,animal.collisionRadius)" not in index_html:
-        fail("La fauna no utiliza el volumen corporal al evitar árboles y obstáculos.")
+    if (
+        "collisionRadius:definition.collisionRadius*size" not in index_html
+        or "canWildlifeMove(nx,nz,animal.collisionRadius)" not in index_html
+        or "function wildlifeBlocksActorAt(" not in index_html
+        or "function tryLandSegment(fromX,fromZ,toX,toZ,radius=.72,movingAnimal=null)" not in index_html
+        or "tryLandMove(x,z,radius,px,pz,movingAnimal)" not in index_html
+        or "tryLandSegment(root.position.x,root.position.z,nextX,nextZ,animal.collisionRadius,animal)" not in build_site
+        or "blocked-during-integration" not in build_site
+    ):
+        fail("La fauna no revalida cada tramo de movimiento con sus colisiones reales antes de aplicar el desplazamiento.")
     if "wildlifeSpawnSpecs.some(other=>Math.hypot(x-other.x,z-other.z)<5.6)" not in index_html:
         fail("La generación permite que dos animales se solapen.")
     if "trees.some(t=>Math.hypot(x-t.x,z-t.z)<(t.radius||.6)+3.0)" not in index_html:

@@ -12701,13 +12701,30 @@ function updateHUD(){
   const collider=registerWorldCollider({type:'circle',x:p.x,z:p.z,r:Math.max(1,Math.min(6,Number(entry.footprintRadius)||1.25)),cameraBlocker:true,active:enabled,habitableRoot:root});
   entry.collider=collider;root.__norseWorldCollider=collider;habitableColliderBackfillCount++;
  }
- function wildlifeBlocksPlayerAt(x,z,playerRadius=.75,ignoreAnimal=null){
+ function wildlifeBlocksPlayerAt(x,z,playerRadius=.75,ignoreAnimal=null,fromX=null,fromZ=null){
   for(const animal of ambientFauna){
    if(animal===ignoreAnimal)continue;
    const root=animal&&animal.root;if(!root||root.isDisposed?.()||(typeof root.isEnabled==='function'&&!root.isEnabled()))continue;
    wildlifePlayerCollisionChecks++;
-   const bodyRadius=Math.max(.35,Number(animal.collisionRadius)||.65),dx=x-root.position.x,dz=z-root.position.z,combined=playerRadius+bodyRadius;
-   if(dx*dx+dz*dz<combined*combined){wildlifePlayerCollisionBlocks++;return true;}
+   const bodyRadius=Math.max(.35,Number(animal.collisionRadius)||.65),dx=x-root.position.x,dz=z-root.position.z,combined=playerRadius+bodyRadius,distanceSq=dx*dx+dz*dz;
+   if(distanceSq<combined*combined){
+    const startX=Number.isFinite(fromX)?fromX:x,startZ=Number.isFinite(fromZ)?fromZ:z;
+    const beforeDx=startX-root.position.x,beforeDz=startZ-root.position.z,beforeDistanceSq=beforeDx*beforeDx+beforeDz*beforeDz;
+    if(distanceSq<=beforeDistanceSq+.003){wildlifePlayerCollisionBlocks++;return true;}
+   }
+  }
+  return false;
+ }
+ function wildlifeBlocksActorAt(x,z,actorRadius=.75,movingAnimal=null,fromX=null,fromZ=null){
+  if(wildlifeBlocksPlayerAt(x,z,actorRadius,movingAnimal,fromX,fromZ))return true;
+  if(!movingAnimal)return false;
+  const playerPosition=onShip?ship.position:player.root.position;
+  const dx=x-playerPosition.x,dz=z-playerPosition.z,combined=actorRadius+.72,distanceSq=dx*dx+dz*dz;
+  wildlifePlayerCollisionChecks++;
+  if(distanceSq<combined*combined){
+   const startX=Number.isFinite(fromX)?fromX:x,startZ=Number.isFinite(fromZ)?fromZ:z;
+   const beforeDx=startX-playerPosition.x,beforeDz=startZ-playerPosition.z,beforeDistanceSq=beforeDx*beforeDx+beforeDz*beforeDz;
+   if(distanceSq<=beforeDistanceSq+.003){wildlifePlayerCollisionBlocks++;return true;}
   }
   return false;
  }
@@ -12717,8 +12734,8 @@ function updateHUD(){
   try{return canWildlifeMove(nx,nz,animal.collisionRadius);}
   finally{wildlifeMoveIgnoreActor=previousIgnore;}
  }
- function tryLandMove(x,z,radius=.75,fromX=null,fromZ=null){
-  if(!isLand(x,z)||wildlifeBlocksPlayerAt(x,z,radius))return false;
+ function tryLandMove(x,z,radius=.75,fromX=null,fromZ=null,movingAnimal=null){
+  if(!isLand(x,z)||wildlifeBlocksActorAt(x,z,radius,movingAnimal,fromX,fromZ))return false;
   const here=terrainSurfaceAt(x,z),normal=terrainNormalAt(x,z,.34);
   if(normal.y<.70)return false;
   if(fromX!==null&&fromZ!==null){
@@ -12887,12 +12904,12 @@ function rescueGroundActors(){
   nextSweepAt:groundRescueWorkState.nextSweepAt,lastCompletedAt:groundRescueWorkState.lastCompletedAt,
   initialGraceMs:groundRescueWorkState.deferredUntilElapsedMs,maxActorsPerFrame:isTouchDevice?2:4
  });
- function tryLandSegment(fromX,fromZ,toX,toZ,radius=.72){
+ function tryLandSegment(fromX,fromZ,toX,toZ,radius=.72,movingAnimal=null){
   const length=Math.hypot(toX-fromX,toZ-fromZ),samples=Math.max(1,Math.ceil(length/.18));
   let px=fromX,pz=fromZ;
   for(let i=1;i<=samples;i++){
    const t=i/samples,x=fromX+(toX-fromX)*t,z=fromZ+(toZ-fromZ)*t;
-   if(!tryLandMove(x,z,radius,px,pz))return false;
+   if(!tryLandMove(x,z,radius,px,pz,movingAnimal))return false;
    px=x;pz=z;
   }
   return true;
