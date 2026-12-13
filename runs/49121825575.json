@@ -1,7 +1,14 @@
 {
   "schema": 1,
-  "startedAt": "2026-12-13T14:31:13.917Z",
+  "mode": "tiered-single-entrypoint-inspection",
   "level": "complete",
+  "readOnlyForMainCapture": true,
+  "visualCapturesSkipped": false,
+  "note": "Las comprobaciones de reparación se ejecutan en navegadores de prueba desechables; no modifican la partida ni los archivos publicados.",
+  "startedAt": "2026-12-13T14:31:13.917Z",
+  "finishedAt": "2026-12-13T14:43:08.190Z",
+  "durationMs": 714273,
+  "baseUrl": "http://127.0.0.1:4175/",
   "phases": [
     {
       "name": "Arranque del juego y modelo vikingo real",
@@ -62,7 +69,451 @@
       "exitCode": 0,
       "error": null,
       "finishedAt": "2026-12-13T14:43:07.531Z"
+    },
+    {
+      "name": "Lámina e informe visual de fauna",
+      "script": "scripts/create_fauna_contact_sheet.py",
+      "startedAt": "2026-12-13T14:43:07.532Z",
+      "status": "passed",
+      "durationMs": 589,
+      "exitCode": 0,
+      "error": null,
+      "finishedAt": "2026-12-13T14:43:08.121Z"
+    },
+    {
+      "name": "Informe visual unificado de estructuras",
+      "script": "scripts/create_scene_capture_contact_sheet.py",
+      "startedAt": "2026-12-13T14:43:08.122Z",
+      "status": "passed",
+      "durationMs": 64,
+      "exitCode": 0,
+      "error": null,
+      "finishedAt": "2026-12-13T14:43:08.186Z"
+    },
+    {
+      "name": "Lámina de referencias costeras",
+      "script": "scripts/create_coastal_contact_sheet.py",
+      "startedAt": "2026-12-13T14:43:08.123Z",
+      "status": "failed",
+      "durationMs": 34,
+      "exitCode": 1,
+      "error": "exit=1 signal=none",
+      "finishedAt": "2026-12-13T14:43:08.157Z"
+    },
+    {
+      "name": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
+      "script": "scripts/hrafn-before-after.mjs",
+      "startedAt": "2026-12-13T14:43:08.186Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Not required by complete inspection level.",
+      "finishedAt": "2026-12-13T14:43:08.186Z"
+    },
+    {
+      "name": "Informe visual ANTES/DESPUÉS y mapas de diferencias",
+      "script": "scripts/create_hrafn_ab_report.py",
+      "startedAt": "2026-12-13T14:43:08.186Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Not required by complete inspection level.",
+      "finishedAt": "2026-12-13T14:43:08.186Z"
     }
   ],
-  "finishedAt": null
+  "results": {
+    "player": {
+      "modelReady": true,
+      "realPlayerMeshCount": 1,
+      "failure": "page.waitForFunction: Timeout 18000ms exceeded.\n    at main (/home/runner/work/Minimo-android/Minimo-android/scripts/player-startup-smoke.mjs:1062:16)",
+      "npcVisualDiagnostics": null,
+      "visualActorAcceptance": null,
+      "warriorGameCameraCapture": null
+    },
+    "texture": {
+      "verdict": "fail",
+      "readiness": null,
+      "textureDiagnostics": null,
+      "cameraVerification": null,
+      "actualCamera": null,
+      "failure": "page.waitForFunction: Timeout 30000ms exceeded.\n    at /home/runner/work/Minimo-android/Minimo-android/scripts/texture-readiness-smoke.mjs:118:69\n    at runPhase (/home/runner/work/Minimo-android/Minimo-android/scripts/texture-readiness-smoke.mjs:39:317)\n    at main (/home/runner/work/Minimo-android/Minimo-android/scripts/texture-readiness-smoke.mjs:118:8)"
+    },
+    "grounding": null,
+    "coastal": {
+      "captureCount": 0,
+      "atmosphereAudit": null,
+      "atmosphereCaptureCount": 0,
+      "structureVisibility": 0,
+      "failure": "page.waitForFunction: Timeout 30000ms exceeded.\n    at main (/home/runner/work/Minimo-android/Minimo-android/scripts/coastal-reference.mjs:198:16)"
+    },
+    "custom": {
+      "build": null,
+      "islands": [],
+      "counts": null,
+      "structures": [],
+      "inspectionErrors": {},
+      "shots": {
+        "planned": 0,
+        "captured": 0,
+        "failed": 0
+      },
+      "zones": []
+    },
+    "fauna": {
+      "verdict": "captured",
+      "animalCount": 8,
+      "captureCount": 40,
+      "warnings": [],
+      "failures": [],
+      "animals": [
+        {
+          "id": "RealSeagullActor_0",
+          "kind": "gull",
+          "role": "ambient-bird",
+          "bounds": {
+            "min": {
+              "x": -67.9923,
+              "y": 9.1426,
+              "z": 13.7431
+            },
+            "max": {
+              "x": -67.3061,
+              "y": 9.3289,
+              "z": 14.4206
+            },
+            "dimensions": {
+              "width": 0.6861,
+              "height": 0.1863,
+              "depth": 0.6775
+            }
+          },
+          "meshCount": 1,
+          "visibleMeshCount": 1,
+          "skinnedVertices": 8982,
+          "boneCount": 80,
+          "flightRig": {
+            "present": true,
+            "parts": {
+              "leftWing": true,
+              "rightWing": true,
+              "tail": true,
+              "head": true,
+              "neck": true,
+              "leftHindUpLeg": true,
+              "rightHindUpLeg": true,
+              "leftHindLeg": true,
+              "rightHindLeg": true
+            },
+            "partCount": 9,
+            "expectedPartCount": 9,
+            "complete": true,
+            "animationGroupName": "Fly_Gull_0",
+            "animationPlaying": true,
+            "targetedAnimations": 160,
+            "speedRatio": 1.04
+          },
+          "textures": 0,
+          "animationGroups": 4
+        },
+        {
+          "id": "RealSeagullActor_1",
+          "kind": "gull",
+          "role": "ambient-bird",
+          "bounds": {
+            "min": {
+              "x": -41.0842,
+              "y": 10.5474,
+              "z": -10.0611
+            },
+            "max": {
+              "x": -40.4813,
+              "y": 11.0684,
+              "z": -9.562
+            },
+            "dimensions": {
+              "width": 0.6029,
+              "height": 0.521,
+              "depth": 0.4991
+            }
+          },
+          "meshCount": 1,
+          "visibleMeshCount": 1,
+          "skinnedVertices": 8982,
+          "boneCount": 80,
+          "flightRig": {
+            "present": true,
+            "parts": {
+              "leftWing": true,
+              "rightWing": true,
+              "tail": true,
+              "head": true,
+              "neck": true,
+              "leftHindUpLeg": true,
+              "rightHindUpLeg": true,
+              "leftHindLeg": true,
+              "rightHindLeg": true
+            },
+            "partCount": 9,
+            "expectedPartCount": 9,
+            "complete": true,
+            "animationGroupName": "Fly_Gull_1",
+            "animationPlaying": true,
+            "targetedAnimations": 160,
+            "speedRatio": 0.48
+          },
+          "textures": 0,
+          "animationGroups": 4
+        },
+        {
+          "id": "RealSeagullActor_2",
+          "kind": "gull",
+          "role": "ambient-bird",
+          "bounds": {
+            "min": {
+              "x": -60.3616,
+              "y": 12.9781,
+              "z": 20.6992
+            },
+            "max": {
+              "x": -59.7612,
+              "y": 13.4831,
+              "z": 21.1898
+            },
+            "dimensions": {
+              "width": 0.6004,
+              "height": 0.505,
+              "depth": 0.4906
+            }
+          },
+          "meshCount": 1,
+          "visibleMeshCount": 1,
+          "skinnedVertices": 8982,
+          "boneCount": 80,
+          "flightRig": {
+            "present": true,
+            "parts": {
+              "leftWing": true,
+              "rightWing": true,
+              "tail": true,
+              "head": true,
+              "neck": true,
+              "leftHindUpLeg": true,
+              "rightHindUpLeg": true,
+              "leftHindLeg": true,
+              "rightHindLeg": true
+            },
+            "partCount": 9,
+            "expectedPartCount": 9,
+            "complete": true,
+            "animationGroupName": "Fly_Gull_2",
+            "animationPlaying": true,
+            "targetedAnimations": 160,
+            "speedRatio": 0.899
+          },
+          "textures": 0,
+          "animationGroups": 4
+        },
+        {
+          "id": "RealSeagullActor_3",
+          "kind": "gull",
+          "role": "ambient-bird",
+          "bounds": {
+            "min": {
+              "x": -32.7269,
+              "y": 10.8457,
+              "z": -4.1595
+            },
+            "max": {
+              "x": -32.145,
+              "y": 11.3408,
+              "z": -3.7791
+            },
+            "dimensions": {
+              "width": 0.5819,
+              "height": 0.4951,
+              "depth": 0.3805
+            }
+          },
+          "meshCount": 1,
+          "visibleMeshCount": 1,
+          "skinnedVertices": 8982,
+          "boneCount": 80,
+          "flightRig": {
+            "present": true,
+            "parts": {
+              "leftWing": true,
+              "rightWing": true,
+              "tail": true,
+              "head": true,
+              "neck": true,
+              "leftHindUpLeg": true,
+              "rightHindUpLeg": true,
+              "leftHindLeg": true,
+              "rightHindLeg": true
+            },
+            "partCount": 9,
+            "expectedPartCount": 9,
+            "complete": true,
+            "animationGroupName": "Fly_Gull_3",
+            "animationPlaying": true,
+            "targetedAnimations": 160,
+            "speedRatio": 0.892
+          },
+          "textures": 0,
+          "animationGroups": 4
+        },
+        {
+          "id": "RealSeagullActor_4",
+          "kind": "gull",
+          "role": "ambient-bird",
+          "bounds": {
+            "min": {
+              "x": -43.529,
+              "y": 11.939,
+              "z": 23.5793
+            },
+            "max": {
+              "x": -42.924,
+              "y": 12.4379,
+              "z": 23.9146
+            },
+            "dimensions": {
+              "width": 0.605,
+              "height": 0.4989,
+              "depth": 0.3352
+            }
+          },
+          "meshCount": 1,
+          "visibleMeshCount": 1,
+          "skinnedVertices": 8982,
+          "boneCount": 80,
+          "flightRig": {
+            "present": true,
+            "parts": {
+              "leftWing": true,
+              "rightWing": true,
+              "tail": true,
+              "head": true,
+              "neck": true,
+              "leftHindUpLeg": true,
+              "rightHindUpLeg": true,
+              "leftHindLeg": true,
+              "rightHindLeg": true
+            },
+            "partCount": 9,
+            "expectedPartCount": 9,
+            "complete": true,
+            "animationGroupName": "Fly_Gull_4",
+            "animationPlaying": true,
+            "targetedAnimations": 160,
+            "speedRatio": 0.978
+          },
+          "textures": 0,
+          "animationGroups": 4
+        },
+        {
+          "id": "WildlifeActor_deer_0",
+          "kind": "deer",
+          "role": "wildlife",
+          "bounds": {
+            "min": {
+              "x": -30.0331,
+              "y": 4.871,
+              "z": 8.1409
+            },
+            "max": {
+              "x": -29.537,
+              "y": 6.2056,
+              "z": 9.7973
+            },
+            "dimensions": {
+              "width": 0.4961,
+              "height": 1.3346,
+              "depth": 1.6564
+            }
+          },
+          "meshCount": 7,
+          "visibleMeshCount": 7,
+          "skinnedVertices": 4276,
+          "boneCount": 48,
+          "flightRig": null,
+          "textures": 0,
+          "animationGroups": 13
+        },
+        {
+          "id": "WildlifeActor_stag_1",
+          "kind": "stag",
+          "role": "wildlife",
+          "bounds": {
+            "min": {
+              "x": -27.3026,
+              "y": 10.4285,
+              "z": -15.6617
+            },
+            "max": {
+              "x": -26.0218,
+              "y": 12.2486,
+              "z": -13.8559
+            },
+            "dimensions": {
+              "width": 1.2807,
+              "height": 1.8201,
+              "depth": 1.8059
+            }
+          },
+          "meshCount": 6,
+          "visibleMeshCount": 6,
+          "skinnedVertices": 4203,
+          "boneCount": 40,
+          "flightRig": null,
+          "textures": 0,
+          "animationGroups": 13
+        },
+        {
+          "id": "WildlifeActor_wolf_2",
+          "kind": "wolf",
+          "role": "wildlife",
+          "bounds": {
+            "min": {
+              "x": -15.7489,
+              "y": 3.4396,
+              "z": 18.9013
+            },
+            "max": {
+              "x": -15.1209,
+              "y": 4.2054,
+              "z": 20.3732
+            },
+            "dimensions": {
+              "width": 0.6279,
+              "height": 0.7659,
+              "depth": 1.4719
+            }
+          },
+          "meshCount": 4,
+          "visibleMeshCount": 4,
+          "skinnedVertices": 3994,
+          "boneCount": 53,
+          "flightRig": null,
+          "textures": 0,
+          "animationGroups": 12
+        }
+      ]
+    },
+    "beforeAfter": null
+  },
+  "files": [
+    "player-startup/manifest.json",
+    "texture-readiness-smoke/manifest.json",
+    "structure-grounding/manifest.json",
+    "fauna-visual-captures/manifest.json",
+    "fauna-visual-captures/fauna-visual-summary.json",
+    "fauna-visual-captures/fauna-inspection-report.md",
+    "fauna-visual-captures/fauna-contact-sheet.jpg",
+    "coastal-reference/manifest.json",
+    "custom-scene-captures/manifest.json",
+    "custom-scene-captures/inspection-report.md",
+    "custom-scene-captures/contact-sheet.png",
+    "custom-scene-captures/vision-review-index.json"
+  ]
 }
