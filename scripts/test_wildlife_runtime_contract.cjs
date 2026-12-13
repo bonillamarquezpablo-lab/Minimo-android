@@ -359,7 +359,7 @@ const actorCollisionSandbox={
  ambientFauna:[movingAnimal],onShip:false,ship:{position:{x:0,z:0}},
  player:{root:{position:{x:0,z:0}}},wildlifePlayerCollisionChecks:0,wildlifePlayerCollisionBlocks:0
 };
-vm.runInNewContext(html.slice(playerBlockStart,actorBlockEnd)+'\\nthis.__blocksActorAt=wildlifeBlocksActorAt;',actorCollisionSandbox);
+vm.runInNewContext(html.slice(playerBlockStart,actorBlockEnd)+'\nthis.__blocksActorAt=wildlifeBlocksActorAt;',actorCollisionSandbox);
 assert.equal(actorCollisionSandbox.__blocksActorAt(1,0,1.28,movingAnimal,1,0),true,'An animal must not move farther into the player collision volume.');
 assert.equal(actorCollisionSandbox.__blocksActorAt(1.5,0,1.28,movingAnimal,1,0),false,'An animal already overlapping the player must be allowed to move out.');
 assert.ok(html.includes('function tryLandMove(x,z,radius=.75,fromX=null,fromZ=null,movingAnimal=null){') &&
