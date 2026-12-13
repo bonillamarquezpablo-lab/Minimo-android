@@ -62,6 +62,45 @@
       "exitCode": 0,
       "error": null,
       "finishedAt": "2026-12-13T15:15:58.321Z"
+    },
+    {
+      "name": "Lámina e informe visual de fauna",
+      "script": "scripts/create_fauna_contact_sheet.py",
+      "startedAt": "2026-12-13T15:15:58.322Z",
+      "status": "passed",
+      "durationMs": 474,
+      "exitCode": 0,
+      "error": null,
+      "finishedAt": "2026-12-13T15:15:58.796Z"
+    },
+    {
+      "name": "Informe visual unificado de estructuras",
+      "script": "scripts/create_scene_capture_contact_sheet.py",
+      "startedAt": "2026-12-13T15:15:58.797Z",
+      "status": "passed",
+      "durationMs": 65,
+      "exitCode": 0,
+      "error": null,
+      "finishedAt": "2026-12-13T15:15:58.862Z"
+    },
+    {
+      "name": "Lámina de referencias costeras",
+      "script": "scripts/create_coastal_contact_sheet.py",
+      "startedAt": "2026-12-13T15:15:58.800Z",
+      "status": "failed",
+      "durationMs": 34,
+      "exitCode": 1,
+      "error": "exit=1 signal=none",
+      "finishedAt": "2026-12-13T15:15:58.834Z"
+    },
+    {
+      "name": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
+      "script": "scripts/hrafn-before-after.mjs",
+      "startedAt": "2026-12-13T15:15:58.863Z",
+      "status": "running",
+      "durationMs": null,
+      "exitCode": null,
+      "error": null
     }
   ],
   "finishedAt": null
