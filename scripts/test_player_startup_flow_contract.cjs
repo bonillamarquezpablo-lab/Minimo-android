@@ -109,4 +109,22 @@ assert.match(smoke, /delegatedTo: 'Game runtime acceptance — EL SIN NOMBRE'/,
   'A delegated warm/offline check must be named explicitly in the evidence manifest.');
 
 
+const locomotionContractStart = indexHtml.indexOf("function applyRealPlayerClubGripPose(){");
+const locomotionContractEnd = indexHtml.indexOf("function restoreRealPlayerArmBindPose", locomotionContractStart);
+const locomotionContract = locomotionContractStart >= 0 && locomotionContractEnd > locomotionContractStart
+  ? indexHtml.slice(locomotionContractStart, locomotionContractEnd)
+  : "";
+assert.ok(indexHtml.includes("document.getElementById('runBtn').addEventListener('click',()=>{running=!running;") &&
+  indexHtml.includes("const sprinting=running&&stamina>1;") &&
+  indexHtml.includes("const baseSpeed=sprinting?7.7:3.55"),
+  "The run control must toggle the actual movement state and retain a distinct sprint speed.");
+assert.ok(indexHtml.includes("const masterPoseOwnsFingers=(realPlayerMode==='idle'&&!onShip&&playerAction==='idle');") &&
+  indexHtml.includes("if(!masterPoseOwnsFingers)applyRealPlayerClubGripPose();"),
+  "Native locomotion clips must not bypass the post-animation finger grip controller.");
+assert.ok(locomotionContract.includes("const locomoting=(realPlayerMode==='walk'||realPlayerMode==='run')&&playerAction==='idle'&&!onShip;") &&
+  locomotionContract.includes("Math.sin(fingerPhase+digitPhase+(joint-1)*.34)") &&
+  locomotionContract.includes("getRealPlayerFingerCurl(entry,arm)+fingerPulse") &&
+  locomotionContract.includes("setRigDelta(node,fingerPose(entry,holding?'weapon':'free'),0,0,true)"),
+  "Player fingers must keep their weapon/free-hand pose while receiving a small gait-synchronised flex in Walk and Run.");
+
 console.log('PLAYER STARTUP FLOW CONTRACT OK: first-run and returning-player paths are both explicit.');
