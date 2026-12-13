@@ -1057,9 +1057,10 @@ async function main() {
       'La entrada no puede dejar la partida visible sin una portada de estabilización ni mantener la portada después de terminar el calentamiento.');
     assert.equal(manifest.campaignStartAcknowledgement.newCampaignPrepared, true, 'La nueva partida debe estar preparada antes del menú.');
     assert.ok(manifest.campaignStartAcknowledgement.clickResponseMs !== null && manifest.campaignStartAcknowledgement.clickResponseMs < 100, 'El cambio de estado debe reaccionar en menos de 100 ms: ' + JSON.stringify(manifest.campaignStartAcknowledgement));
-    assert.equal(manifest.campaignStartAcknowledgement.shaderWarmup?.completeBeforeMenu, true, 'Todos los shaders registrados deben estar compilados antes de mostrar el menú.');
-    assert.equal(manifest.campaignStartAcknowledgement.shaderWarmup?.deferredMaterialVariants, 0, 'No deben quedar variantes de shader diferidas.');
-    assert.equal(manifest.campaignStartAcknowledgement.shaderWarmup?.pendingMaterialVariants, 0, 'No debe quedar ninguna compilación de shader pendiente.');
+    assert.equal(manifest.campaignStartAcknowledgement.shaderWarmup?.completeBeforeMenu, true, 'Los shaders de la isla inicial y de la primera vista deben estar compilados antes de mostrar el menú.');
+    assert.match(String(manifest.campaignStartAcknowledgement.shaderWarmup?.scope || ''), /active island and initial camera frustum/, 'La aceptación debe limitar la compilación inicial a la isla activa y la vista de cámara; las islas lejanas se preparan al acercarse.');
+    assert.ok(Number.isInteger(manifest.campaignStartAcknowledgement.shaderWarmup?.deferredMaterialVariants) && manifest.campaignStartAcknowledgement.shaderWarmup.deferredMaterialVariants >= 0, 'Las variantes lejanas diferidas deben quedar contabilizadas, no confundirse con compilaciones pendientes.');
+    assert.equal(manifest.campaignStartAcknowledgement.shaderWarmup?.pendingMaterialVariants, 0, 'No debe quedar ninguna compilación de shader pendiente en la vista inicial.');
     assert.equal(manifest.campaignStartAcknowledgement.shaderWarmup?.failedMaterialVariants, 0, 'No puede quedar ninguna variante de shader fallida.');
     assert.equal(manifest.campaignStartAcknowledgement.faunaState, 'ready-before-entry', 'La fauna debe estar lista antes del clic.');
     assert.equal(manifest.campaignStartAcknowledgement.npcState, 'ready-before-entry', 'Los NPC deben estar listos antes del clic.');
