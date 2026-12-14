@@ -191,14 +191,15 @@ assert.ok(builder.includes('wildlife_spawn_count_marker = "const animalCount=isP
   'The release builder must retain the three terrestrial animals in Performance without reducing their visual models.');
 assert.match(validator,/wildlife/i);
 assert.ok(html.includes("if(!coastalReferenceMode){")&&!html.includes("if(!coastalReferenceMode&&!isPerformanceMode){"),
-  'Terrestrial fauna and the five high-detail gulls must load in both Quality and Performance before entry.');
+  'Terrestrial fauna and the five high-detail gulls must remain enabled in both Quality and Performance; only their loading time moves after entry.');
 assert.ok(html.includes("if(realBirds.length===5)")&&
   html.includes("if(i<4)await yieldStartupFrame()")&&
   html.includes("El GLB debe crear cinco gaviotas completas")&&
-  builder.includes("if(realGulls!==5)throw new Error('La bandada GLB no está completa:")&&
-  builder.includes('await loadRiggedCoastalGulls();')&&
+  html.includes("const startOptionalFauna=async()=>{")&&
+  html.includes("await loadRiggedCoastalGulls();")&&
+  html.includes("await loadWildlifeModels();")&&
   html.includes("state:'loading-after-entry'"),
-  'The five-gull flock remains mandatory, but its GLB import must run after worldReady rather than block the first playable view.');
+  'The five-gull flock and terrestrial fauna must keep their full GLB models and validations, but load after worldReady rather than block the first playable view.');
 const optionalFaunaStart=html.indexOf('const startOptionalFauna=async()=>{');
 const optionalGullLoad=html.indexOf('await loadRiggedCoastalGulls()',optionalFaunaStart);
 const optionalWildlifeLoad=html.indexOf('await loadWildlifeModels()',optionalFaunaStart);
