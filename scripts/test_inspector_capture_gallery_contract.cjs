@@ -19,6 +19,15 @@ assert.ok(workbench.includes("wbCaptureComparisonSlot") &&
 assert.ok(workbench.includes("LABORATORIO VISUAL · COMPARACIÓN A/B") &&
  workbench.includes("Selecciona una zona y una de las cuatro horas"),
  "Capturas must explain its version-comparison purpose.");
+assert.ok(workbench.includes('dashboard.hidden=!isHome') && workbench.includes('panel.inert=hidden') && !workbench.includes("Estudia cada cambio del mundo"),
+ "Capturas must open as a separate screen and contain only one visual-lab introduction.");
+assert.ok(app.includes("function setCompareControlsEnabled") && app.includes("if(sliderPanel)sliderPanel.hidden=!enabled") && app.includes("setCompareControlsEnabled(false)"),
+ "The comparison slider and presets must disappear while images are unavailable and return when verified evidence exists.");
+assert.ok(workbenchCss.includes(".wb-inspector-cover[hidden]") && workbenchCss.includes("body.wb-inspector-immersive .app-shell") && workbenchCss.includes("max-width:none"),
+ "The cover must truly disappear and the mobile work area must use the available screen width.");
+assert.ok(workbenchCss.includes(".capture-empty-state{") && workbenchCss.includes("min-height:185px") && workbenchCss.includes(".capture-phase-tabs"),
+ "The waiting state and time-of-day controls must be compact on mobile.");
+
 assert.ok(!html.includes('id="captureGameScreenshot"') &&
  !html.includes('id="captureVaultGrid"') &&
  !live.includes("captureGameScreenshot") &&
