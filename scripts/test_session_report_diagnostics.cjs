@@ -35,6 +35,9 @@ assert.ok(gameHtml.includes("if(new URLSearchParams(window.location.search).has(
   gameHtml.includes("context.drawImage(canvas,0,0,width,height)") &&
   gameHtml.includes("copy.toBlob(blob=>"),
   "The game must expose a one-shot post-render screenshot bridge only in Inspector diagnostic mode.");
+assert.ok(liveDiagnostics.includes("const MAX_SAMPLES = 900") && liveDiagnostics.includes("totalValidSampleCount") && liveDiagnostics.includes("droppedSampleCount") && liveDiagnostics.includes("sampleRetention"),"Long gameplay sessions must retain a bounded fifteen-minute window and disclose all omitted sample counts.");
+assert.ok(liveDiagnostics.includes("excludedBackgroundDurationMs") && liveDiagnostics.includes("backgroundPauseCount"),"Session duration must exclude time spent in a background tab.");
+assert.ok(liveDiagnostics.includes("liveSnapshotDiagnostic(sample, analysis)") && !liveDiagnostics.slice(liveDiagnostics.indexOf("function render(sample, forceAnalysis = false)"),liveDiagnostics.indexOf("function takeSample()")).includes("buildReport("),"The live telemetry view must not rebuild and stringify the full report every second.");
 assert.ok(liveDiagnostics.includes("function finishLiveSession()") &&
   liveDiagnostics.includes("elsn-inspector-session-report") &&
   liveDiagnostics.includes("sessionId:sessionId") &&
@@ -54,8 +57,8 @@ assert.ok(beginGameLoadStart>=0&&beginGameLoadEnd>beginGameLoadStart&&
   liveDiagnostics.slice(beginGameLoadStart,beginGameLoadEnd).includes("$('liveGameStop').disabled = true"),
   "The report-finalization button must remain disabled during game loading.");
 assert.ok(inspectorHtml.includes('game-history.js?v=3') &&
-  inspectorHtml.includes('phase1-live.js?v=9') &&
-  inspectorHtml.includes('app.js?v=20261214.3'),
+  inspectorHtml.includes('phase1-live.js?v=10') &&
+  inspectorHtml.includes('app.js?v=20261214.4'),
   "All fixed Inspector modules must use fresh mobile-browser cache keys.");
 
 async function verifyHistoryAuthorFallbacks(){
