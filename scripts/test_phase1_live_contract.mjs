@@ -9,6 +9,17 @@ assert.match(source, /phase1-diagnostics=1&profile=1/);
 assert.match(source, /physicalDeviceUserDeclared/);
 assert.doesNotMatch(source, /canvas\.getContext\(/, 'The inspector must not request a WebGL context from the game canvas.');
 assert.match(source, /visibilityState/);
+assert.match(source, /const MAX_SAMPLES = 900/,'A live session must retain up to fifteen minutes of one-second samples.');
+assert.match(source, /function recordHistorySample\(sample\)/,'Sample retention must be centralized and counted.');
+assert.match(source, /droppedValidSamples/,'A bounded report must disclose when older samples have been evicted.');
+assert.match(source, /samplingPausedAt/);
+assert.match(source, /excludedBackgroundDurationMs/,'Background-tab time must be excluded from active gameplay duration.');
+assert.match(source, /liveSnapshotDiagnostic\(sample, analysis\)/,'The live JSON panel must use a compact current snapshot rather than serializing the full report every second.');
+const renderStart=source.indexOf('function render(sample, forceAnalysis = false)');
+const renderEnd=source.indexOf('function takeSample()',renderStart);
+assert.ok(renderStart>=0&&renderEnd>renderStart&&!source.slice(renderStart,renderEnd).includes('buildReport('),'The full session report must not be rebuilt during every telemetry refresh.');
+assert.match(source, /history.length-lastAnalysisSampleCount>=5/,'Expensive session diagnosis must be refreshed less often than the per-second metric display.');
+
 assert.match(source, /__elSinNombreWaterDebugSnapshot/);
 assert.match(source, /liveDownloadReport/);
 assert.match(source, /function finishLiveSession/);
