@@ -83,15 +83,15 @@ assert.ok(startupCoastWarmup.includes("if(!coastalReferenceMode)")&&
 assert.ok(buildSite.includes('html = html.replace(fauna_scene_marker, startup_coast_warmup_code + "\\n" + fauna_scene_marker, 1)'),
   "Initial coastal warm-up must be inserted before the complete scene/shader readiness barrier.");
 const coastInsertionAt=buildSite.indexOf("html = html.replace(fauna_scene_marker, startup_coast_warmup_code");
-assert.ok(coastInsertionAt>=0&&buildSite.includes("fauna_status_replacement =")&&
-  buildSite.includes("fauna:'loading-before-entry'")&&
-  buildSite.includes("await preloadNearbyNpcVisualUpgradesBeforeEntry()")&&
-  buildSite.includes("await loadRiggedCoastalGulls();")&&
-  buildSite.includes("await loadWildlifeModels();")&&
-  buildSite.includes("task.npc='ready-before-entry';task.fauna='ready-before-entry'")&&
-  buildSite.includes("post_entry_fauna_replacement =")&&
-  buildSite.includes("window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry'"),
-  "The complete mandatory NPC, gull and terrestrial-fauna roster must be prepared before campaign entry; the post-entry path is only a guarded recovery.");
+assert.ok(coastInsertionAt>=0&&
+  buildSite.includes("fauna:{required:false,deferred:!coastalReferenceMode")&&
+  buildSite.includes("optional_npc_scheduler_code = r")&&
+  buildSite.includes("function scheduleOptionalNpcModels(){")&&
+  indexHtml.includes("const startOptionalFauna=async()=>{")&&
+  indexHtml.includes("await loadRiggedCoastalGulls();")&&
+  indexHtml.includes("await loadWildlifeModels();")&&
+  indexHtml.includes("fauna='loading-after-entry'"),
+  "The world gate must release the playable island without waiting for optional wildlife/NPC GLBs; full fauna and NPC visuals must continue loading after entry.");
 assert.ok(buildSite.includes("coast:window.__ELSN_INITIAL_COAST_WARMUP__||null")&&
   buildSite.includes("!['ready','degraded','degraded-timeout'].includes(startupResourceSnapshot.coast.status)"),
   "The startup gate must accept a reported degraded coast after the 8-second recovery deadline.");
