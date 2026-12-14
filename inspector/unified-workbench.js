@@ -300,12 +300,10 @@
       </section>
       <section class="wb-primary-panel" id="wbTabPartida" role="tabpanel" aria-labelledby="wbTabButtonPartida" data-wb-panel="partida">
         <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
-        <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
         <div class="wb-pane-intro"><span class="wb-pane-kicker">BANCO DE PRUEBAS EN VIVO</span><h3>Prueba el juego con telemetría real</h3><p>Abre la partida dentro de este centro, juega con normalidad, toma muestras cuando detectes un tirón y termina la sesión para generar aquí mismo su informe completo.</p></div>
         <div id="wbGameSessionSlot"></div>
       </section>
       <section class="wb-primary-panel" id="wbTabInforme" role="tabpanel" aria-labelledby="wbTabButtonInforme" data-wb-panel="informe" hidden>
-        <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
         <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
         <div class="wb-pane-intro"><span class="wb-pane-kicker">INFORME DE LA SESIÓN MEDIDA</span><h3>Informe de tu partida del Inspector</h3><p>Aquí aparece el informe generado al terminar la partida que has probado desde el apartado Partida. Incluye las muestras, incidencias, métricas y límites de medición de esa misma sesión.</p></div>
         <section class="wb-live-session-report" id="wbLiveSessionReport" aria-live="polite">
@@ -321,18 +319,15 @@
       </section>
       <section class="wb-primary-panel" id="wbTabCapturas" role="tabpanel" aria-labelledby="wbTabButtonCapturas" data-wb-panel="capturas" hidden>
         <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
-        <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
         <div class="wb-pane-intro"><span class="wb-pane-kicker">LABORATORIO VISUAL · COMPARACIÓN A/B</span><h3>Estudia cada cambio del mundo</h3><p>Selecciona una zona y una de las cuatro horas, amplía la escena, barre entre versiones y revisa las diferencias de píxeles, color y detalle. Esta sección utiliza únicamente las capturas comparativas generadas por las pruebas.</p></div>
         <div id="wbCaptureComparisonSlot" class="wb-capture-comparison-slot"></div>
       </section>
       <section class="wb-primary-panel" id="wbTabHerramientas" role="tabpanel" aria-labelledby="wbTabButtonHerramientas" data-wb-panel="herramientas" hidden>
         <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
-        <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
         <div class="wb-pane-intro"><span class="wb-pane-kicker">SISTEMAS AVANZADOS</span><h3>Más herramientas</h3><p>Todos los sistemas siguen aquí. Abre solamente el bloque que necesites.</p></div>
         <div id="wbSingleToolGroups" class="wb-single-tool-groups"></div><div id="wbToolsFooterSlot"></div>
       </section>
       <section class="wb-primary-panel" id="wbTabHistoria" role="tabpanel" aria-labelledby="wbTabButtonHistoria" data-wb-panel="historia" hidden>
-        <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
         <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
         <div class="wb-pane-intro"><span class="wb-pane-kicker">MEMORIA DEL PROYECTO</span><h3>Historia y actualizaciones</h3><p>El recorrido de EL SIN NOMBRE, desde sus primeros cambios hasta la versión actual. Cada entrada enlaza al cambio original.</p></div>
         <div class="wb-history-root" id="wbGameHistoryRoot"><p class="wb-history-status" id="wbGameHistoryStatus" role="status" aria-live="polite">El historial se carga al abrir este apartado.</p><div class="wb-history-list" id="wbGameHistoryList"></div><button class="wb-history-older" id="wbGameHistoryMore" type="button" hidden>Cargar actualizaciones anteriores</button></div>
@@ -643,8 +638,7 @@
       return {
         average:finite(fps.average)??(fpsValues.length?fpsValues.reduce((a,b)=>a+b,0)/fpsValues.length:null),
         minimum:finite(fps.minimum)??(fpsValues.length?Math.min(...fpsValues):null),
-        p95:finite(frame.p95M        <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
-edian)??median(valuesAt(samples,"frameTiming.p95Ms")),
+        p95:finite(frame.p95Median)??median(valuesAt(samples,"frameTiming.p95Ms")),
         meshes:median(valuesAt(samples,"scene.meshCount")),
         heap:finite((summary.memory||{}).jsHeapUsedMedianMB),
         errors:Array.isArray(report.runtimeErrors)?report.runtimeErrors.length:0
@@ -657,8 +651,7 @@ edian)??median(valuesAt(samples,"frameTiming.p95Ms")),
       ["FPS medios",diff(now.average,before.average)],
       ["FPS mínimos",diff(now.minimum,before.minimum)],
       ["Frame time p95",diff(now.p95,before.p95,true)],
-      ["Mallas medias",now.meshes===null||before.meshes===null?"Sin datos":(now.meshes===before.meshes?"Sin cambio":"Cambio · "+fmt(now.meshes-before.meshes,0)+" mallas; no imp        <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
-lica mejora por sí solo")],
+      ["Mallas medias",now.meshes===null||before.meshes===null?"Sin datos":(now.meshes===before.meshes?"Sin cambio":"Cambio · "+fmt(now.meshes-before.meshes,0)+" mallas; no implica mejora por sí solo")],
       ["Memoria JavaScript",diff(now.heap,before.heap,true)],
       ["Errores JavaScript",diff(now.errors,before.errors,true)]
     ];
@@ -684,8 +677,7 @@ lica mejora por sí solo")],
     if(poor&&!gpuValues.length)
       items.push(reportFinding("critical","Falta evidencia para separar CPU y GPU","La sesión muestra inestabilidad, pero no hay tiempo GPU válido. Activar el perfilador opcional en una segunda sesión comparable."));
     if(!items.length)
-      items.push(reportFinding("info","Sin correlaciones suficientes","Se necesitan muestras simultáneas y suficient        <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
-es para relacionar carga gráfica, actualización del mundo y tiempos de fotograma."));
+      items.push(reportFinding("info","Sin correlaciones suficientes","Se necesitan muestras simultáneas y suficientes para relacionar carga gráfica, actualización del mundo y tiempos de fotograma."));
     host.innerHTML=items.join("");
   }
 
@@ -705,8 +697,7 @@ es para relacionar carga gráfica, actualización del mundo y tiempos de fotogra
       const parsed = JSON.parse(body);
       latestPatrolRaw = parsed;
       const core = window.ELSN_NPC_AGENT_CORE;
-      if (!core || typeof core.analyzeObserve        <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
-rPatrol !== "function") throw new Error("El análisis de patrulla no está disponible.");
+      if (!core || typeof core.analyzeObserverPatrol !== "function") throw new Error("El análisis de patrulla no está disponible.");
       const analyzed = core.analyzeObserverPatrol(parsed, currentBuild);
       if (!analyzed) throw new Error("El informe publicado no corresponde a una patrulla compatible.");
       return analyzed;
@@ -724,8 +715,7 @@ rPatrol !== "function") throw new Error("El análisis de patrulla no está dispo
         const safeName = String(agent.name || "agent").toLowerCase().replace(/[^a-z0-9_-]/g, "-").slice(0, 36);
         const evidence = {
           source: "observer-patrol",
-          patrolRunId: patrol        <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
-.runId,
+          patrolRunId: patrol.runId,
           patrolRunSha: patrol.runSha,
           patrolBuild: patrol.build,
           renderer: patrol.renderer,
