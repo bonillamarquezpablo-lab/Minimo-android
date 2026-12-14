@@ -180,13 +180,13 @@ assert.ok(index.includes('class="battleAurora"') &&
   index.includes('stroke="#75a99a"') &&
   index.includes('#loading .loadBattlefield .battleAurora'),
   'The loading scene must have a subtle, lightweight animated northern aurora behind the longship, without video, filters or runtime particles.');
-const firstViewWarmupAt=index.indexOf('const sceneReadyTasks=[scene.whenReadyAsync()]');
-const firstViewWarmup=index.slice(firstViewWarmupAt,firstViewWarmupAt+1800);
-assert.ok(firstViewWarmupAt>=0 && !firstViewWarmup.includes('scene.compileMaterialsAsync') &&
-  firstViewWarmup.includes('visibleWarmupTarget=visibleWarmupBaseline+3') &&
-  firstViewWarmup.includes('visibleWarmupFrames<3') &&
-  firstViewWarmup.includes("status:'first-view-ready'") &&
-  firstViewWarmup.includes('remaining materials compile on demand'),
-  'Startup must wait for scene assets and three rendered frames from the initial camera, not compile shaders for every island before opening the selector.');
+const globalMaterialWarmupMarker="if(typeof scene.compileMaterialsAsync==='function')sceneReadyTasks.push(scene.compileMaterialsAsync());";
+assert.ok(index.includes(globalMaterialWarmupMarker) &&
+  build.includes('const compileStartupViewMaterialVariants=async()=>') &&
+  build.includes('Math.hypot(center.x-startupAnchor.x,center.z-startupAnchor.z)<=92') &&
+  build.includes('return inFrustum||withinInitialPlayableRadius;') &&
+  build.includes('startupPlayableRadiusMeters:92') &&
+  build.includes('waitForInitialViewReadiness'),
+  'The release builder must replace the global material barrier with validated shader preparation for the first camera view and a 92 m start zone; distant materials stay deferred without lowering scene quality.');
 
 console.log('MOBILE STARTUP LOADING CONTRACT OK');
