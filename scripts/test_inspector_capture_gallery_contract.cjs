@@ -47,7 +47,7 @@ assert.ok(app.includes("activeCompareZone") &&
  app.includes("compareZone") &&
  app.includes("width='400%'"),
  "The comparison viewer must switch zones and reveal a selected hour from the four-frame contact strip.");
-assert.ok(app.includes("function toggleCompareFullscreen") && app.includes("data-compare-preset") && app.includes("compareChangedRatio") && app.includes("compareZoneDelta"),
+assert.ok(app.includes("function toggleCompareFullscreen") && app.includes("data-compare-preset") && app.includes("compareChangedRatio") && app.includes("compareZoneDelta") && app.includes("pointerdown") && app.includes("function setComparePositionFromPointer"),
  "The visual lab must expose full-screen review, wipe presets and measured per-zone/per-phase comparison data.");
 assert.ok(html.includes("Laboratorio de capturas") && html.includes("Mostrar mapa de diferencias") && html.includes("Ampliar"),
  "Capturas must render as a dedicated visual laboratory rather than a basic single-slider panel.");
@@ -65,7 +65,7 @@ assert.ok(workbenchCss.includes(".capture-lab-hero") &&
  workbenchCss.includes(".capture-zone-select") &&
  workbenchCss.includes(".capture-phase-card") &&
  workbenchCss.includes(".capture-compare-stage") &&
- workbenchCss.includes(".capture-inspector-panel"),
+ workbenchCss.includes(".capture-inspector-panel") && workbenchCss.includes("touch-action:pan-y"),
  "The comparison workspace must have a distinct responsive visual-lab layout.");
 
 assert.ok(/phase1-live\.js\?v=10/.test(html) &&
