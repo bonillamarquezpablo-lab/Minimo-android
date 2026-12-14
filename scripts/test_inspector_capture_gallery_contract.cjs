@@ -16,9 +16,10 @@ for(const id of ["compareZone","compareRange","beforeImage","afterImage","differ
 assert.ok(workbench.includes("wbCaptureComparisonSlot") &&
  workbench.includes('move(sections.get("comparativa"),"wbCaptureComparisonSlot")'),
  "The Capturas main tab must receive the before/after comparison component.");
-assert.ok(workbench.includes("LABORATORIO VISUAL · COMPARACIÓN A/B") &&
- workbench.includes("Selecciona una zona y una de las cuatro horas"),
- "Capturas must explain its version-comparison purpose.");
+assert.ok(html.includes("Laboratorio de capturas") &&
+ workbench.includes("wbCaptureComparisonSlot") &&
+ html.includes("compareZone") && html.includes("compareRange"),
+ "Capturas must retain one clear visual-lab heading and its real zone/time comparison controls.");
 assert.ok(workbench.includes('dashboard.hidden=!isHome') && workbench.includes('panel.inert=hidden') && !workbench.includes("Estudia cada cambio del mundo"),
  "Capturas must open as a separate screen and contain only one visual-lab introduction.");
 assert.ok(app.includes("fullscreen.hidden=!enabled") && app.includes("La vista se activará cuando haya capturas verificadas."), "The empty viewer must not offer inactive full-screen actions.");
