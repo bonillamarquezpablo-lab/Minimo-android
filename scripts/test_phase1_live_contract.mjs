@@ -18,7 +18,7 @@ assert.match(source, /liveSnapshotDiagnostic\(sample, analysis\)/,'The live JSON
 const renderStart=source.indexOf('function render(sample, forceAnalysis = false)');
 const renderEnd=source.indexOf('function takeSample()',renderStart);
 assert.ok(renderStart>=0&&renderEnd>renderStart&&!source.slice(renderStart,renderEnd).includes('buildReport('),'The full session report must not be rebuilt during every telemetry refresh.');
-assert.match(source, /history.length-lastAnalysisSampleCount>=5/,'Expensive session diagnosis must be refreshed less often than the per-second metric display.');
+assert.match(source, /totalValidSamples-lastAnalysisSampleCount>=5/,'Expensive session diagnosis must be refreshed less often than the per-second metric display.');
 
 assert.match(source, /__elSinNombreWaterDebugSnapshot/);
 assert.match(source, /liveDownloadReport/);
