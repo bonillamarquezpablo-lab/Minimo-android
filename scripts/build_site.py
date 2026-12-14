@@ -3402,7 +3402,7 @@ function updateWildlife(dt){
  }
  startupResourceSnapshot.campaignReset=startupCampaignPreparation;
  const verifyStartupFramePacing=async()=>{
-  if(testModeEnabled||coastalReferenceMode){
+  if(playerStartupTestEnabled||testModeEnabled||coastalReferenceMode){
    const bypass={ready:true,entryAllowed:true,performanceWithinTarget:null,status:'bypassed-test-renderer',scope:'test-renderer-not-a-device-measurement',testOnly:true,targetFps:60,samples:0,measured:false,reason:'CI/test mode does not certify physical GPU frame pacing'};
    window.__ELSN_STARTUP_FPS_GATE__=bypass;
    return bypass;
