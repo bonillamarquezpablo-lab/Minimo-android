@@ -4742,7 +4742,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     if html.count(npc_ready_status_marker) != 1:
         raise SystemExit("No se encontró el estado único de finalización NPC previo a la entrada.")
     html = html.replace(npc_ready_status_marker,npc_ready_status_replacement,1)
-    npc_background_status_marker = "npcBackgroundLoad:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.npc||'queued-after-entry'"
+    npc_background_status_marker = "npcBackgroundLoad:'blocking-before-entry'"
     npc_background_status_replacement = "npcBackgroundLoad:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.npc||'blocking-before-entry'"
     if html.count(npc_background_status_marker) != 1:
         raise SystemExit("No se encontró el campo único del estado de carga de NPC para sincronizar la telemetría móvil.")
