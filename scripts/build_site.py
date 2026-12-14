@@ -3440,16 +3440,17 @@ function updateWildlife(dt){
    const averageFps=sum>0?samples.length*1000/sum:0;
    const percentile=p=>sorted.length?sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*p))]:Infinity;
    const p95=percentile(.95),p99=percentile(.99),maximum=sorted.length?sorted[sorted.length-1]:Infinity;
-   const minimumPlayableFps=60;
-   const sampleFloor=Math.max(100,Math.floor(minimumPlayableFps*probeDurationMs/1000*.9));
+   const minimumPlayableFps=20;
+   const sampleFloor=Math.max(30,Math.floor(minimumPlayableFps*probeDurationMs/1000*.75));
    const p95LimitMs=frameBudgetMs*1.10,p99LimitMs=frameBudgetMs*1.50,maximumLimitMs=frameBudgetMs*2;
    const withinBudgetPct=samples.length?Number((samples.filter(value=>value<=frameBudgetMs+.15).length/samples.length*100).toFixed(1)):0;
-   const performanceWithinTarget=samples.length>=sampleFloor&&averageFps>=targetFps*.995&&p95<=p95LimitMs&&p99<=p99LimitMs&&maximum<=maximumLimitMs&&withinBudgetPct>=90;
-   const playableFrameBudgetMs=frameBudgetMs;
+   const performanceWithinTarget=samples.length>=100&&averageFps>=targetFps*.995&&p95<=p95LimitMs&&p99<=p99LimitMs&&maximum<=maximumLimitMs&&withinBudgetPct>=90;
+   const playableFrameBudgetMs=1000/minimumPlayableFps;
    const withinPlayableBudgetPct=samples.length?Number((samples.filter(value=>value<=playableFrameBudgetMs+.15).length/samples.length*100).toFixed(1)):0;
+   const playableFramePacing=samples.length>=sampleFloor&&averageFps>=minimumPlayableFps&&p95<=playableFrameBudgetMs*1.5&&p99<=playableFrameBudgetMs*2.5&&maximum<=playableFrameBudgetMs*3;
    const performanceStable=performanceWithinTarget;
    const ready=firstFrameRendered===true&&!!scene&&Array.isArray(scene.meshes)&&scene.meshes.length>0;
-   const entryAllowed=ready&&performanceWithinTarget;
+   const entryAllowed=ready&&(performanceWithinTarget||playableFramePacing);
    const result={ready,entryAllowed,performanceWithinTarget,performanceStable,minimumPlayableFps,withinPlayableBudgetPct,status:!ready?'initial-render-unavailable':(performanceWithinTarget?'passed-60fps':'below-60fps'),scope:'pre-entry-render-only-world-simulation-paused',testOnly:false,targetFps,samples:samples.length,requiredSamples:sampleFloor,measured:true,durationMs:Number((performance.now()-probeStartedAt).toFixed(1)),averageFps:Number(averageFps.toFixed(2)),p95FrameMs:Number.isFinite(p95)?Number(p95.toFixed(2)):null,p99FrameMs:Number.isFinite(p99)?Number(p99.toFixed(2)):null,maxFrameMs:Number.isFinite(maximum)?Number(maximum.toFixed(2)):null,frameBudgetMs:Number(frameBudgetMs.toFixed(2)),playableFrameBudgetMs:Number(playableFrameBudgetMs.toFixed(2)),framesWithinTargetBudgetPct:withinBudgetPct,framesWithinPlayableBudgetPct:withinPlayableBudgetPct,graphicsProfile:activeGraphicsProfile,renderDpr:Number(qualityDprCurrent.toFixed(2)),worldUpdateMs:Number(lastWorldUpdateMs.toFixed(2)),renderCpuMs:Number(lastRenderCpuMs.toFixed(2))};
    window.__ELSN_STARTUP_FPS_GATE__=result;
    return result;
@@ -3461,14 +3462,27 @@ function updateWildlife(dt){
  setLoadingProgress(97,'Comprobando que el render inicial responde…');
  let startupFpsGate=await verifyStartupFramePacing();
  let startupFpsGateAttempts=1;
+ const startupFpsGateDeadline=performance.now()+10000;
  if(!startupFpsGate.ready)throw new Error('No se pudo medir la primera vista antes de abrir el menú: '+JSON.stringify(startupFpsGate));
- while(startupFpsGate.entryAllowed!==true){
-  setLoadingProgress(97,'Esperando un render sostenido de 60 FPS antes de continuar…');
-  await new Promise(resolve=>setTimeout(resolve,1000));
+ while(startupFpsGate.entryAllowed!==true&&performance.now()<startupFpsGateDeadline){
+  setLoadingProgress(97,'Comprobando que la primera vista responde…');
+  await new Promise(resolve=>setTimeout(resolve,500));
   startupFpsGate=await verifyStartupFramePacing();
   startupFpsGateAttempts++;
  }
+ if(startupFpsGate.entryAllowed!==true){
+  const observedFps=Number(startupFpsGate.averageFps)||0;
+  if(startupFpsGate.ready&&observedFps>=15){
+   startupFpsGate.entryAllowed=true;
+   startupFpsGate.status='bounded-playable-fallback';
+   startupFpsGate.fallbackUsed=true;
+   startupFpsGate.fallbackReason='Se agotó la comprobación de 60 FPS; se permite entrar con render activo para evitar un bloqueo indefinido.';
+  }else{
+   throw new Error('La primera vista no alcanzó un ritmo mínimo de 15 FPS tras 10 segundos; se detiene el arranque con un diagnóstico visible: '+JSON.stringify(startupFpsGate));
+  }
+ }
  startupFpsGate.probeAttempts=startupFpsGateAttempts;
+ startupFpsGate.waitDeadlineMs=10000;
  startupResourceSnapshot.fpsGate=startupFpsGate;
  const startupResourceFailures=[];
  if(!coastalReferenceMode){
