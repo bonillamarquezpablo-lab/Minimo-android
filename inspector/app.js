@@ -608,9 +608,11 @@
     const range=$('compareRange'),reset=$('compareReset'),fullscreen=$('compareFullscreen'),difference=$('differenceToggle');
     if(range)range.disabled=!enabled;
     if(reset)reset.disabled=!enabled;
-    if(fullscreen)fullscreen.disabled=!enabled;
+    if(fullscreen){fullscreen.disabled=!enabled;fullscreen.hidden=!enabled;}
     if(difference)difference.disabled=!enabled||!hasDifference;
     document.querySelectorAll('[data-compare-preset]').forEach(button=>{button.disabled=!enabled;});
+    const viewerHint=document.querySelector('.capture-viewer-toolbar strong');
+    if(viewerHint)viewerHint.textContent=enabled?'Arrastra la línea para descubrir el cambio':'La vista se activará cuando haya capturas verificadas.';
     const sliderPanel=document.querySelector('.capture-slider-panel');
     if(sliderPanel)sliderPanel.hidden=!enabled;
     if(!enabled){
