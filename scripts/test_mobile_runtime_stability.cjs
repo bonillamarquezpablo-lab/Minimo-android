@@ -122,16 +122,25 @@ assert.ok(builder.includes("const qualityRuntimeAdaptiveActive=!isPerformanceMod
 const optionalNpcStart=builder.indexOf('optional_npc_scheduler_code = r"""');
 const optionalNpcEnd=builder.indexOf('\n"""',optionalNpcStart+'optional_npc_scheduler_code = r"""'.length);
 const optionalNpcScheduler=optionalNpcStart>=0&&optionalNpcEnd>optionalNpcStart?builder.slice(optionalNpcStart,optionalNpcEnd):'';
-assert.ok(optionalNpcScheduler.includes("const initialNpcBudget=typeof getInitialNpcVisualBudget==='function'?getInitialNpcVisualBudget():1;") &&
-  optionalNpcScheduler.includes(".slice(0,initialNpcBudget)") &&
-  optionalNpcScheduler.includes("const startupStable=samples.length>=12&&averageFps>=48&&Number.isFinite(p95)&&p95<=22;") &&
-  optionalNpcScheduler.includes("const startupGraceMs=2500,spatialWaitMs=4500,startupFallbackMs=6500;") &&
-  optionalNpcScheduler.includes("if(elapsedSinceEntry<startupGraceMs||(!spatialReady&&elapsedSinceEntry<spatialWaitMs)||(!startupStable&&elapsedSinceEntry<startupFallbackMs)){") &&
-  optionalNpcScheduler.includes("policy:'2.5s grace; prefer 48 FPS and p95 <=22ms; spatial index gets 4.5s maximum; 6.5s hard fallback'") &&
-  !optionalNpcScheduler.includes("faunaReady") && !optionalNpcScheduler.includes("averageFps<") &&
-  builder.includes("scheduleNearbyNpcVisualUpgrades()"),
-  'The mobile NPC scheduler must start promptly, validate the same one-warrior/one-civilian budget as the loader, and hand off to nearby visual upgrades without an FPS or fauna dependency.');
-assert.ok(builder.includes('nearbyNpcVisualSnapshot()') && builder.includes("state:'queued-after-entry'") && builder.includes('scheduleOptionalNpcModels();') && builder.includes('fauna:{required:false,deferred:!coastalReferenceMode') && !builder.includes("nearbyNpcResult=await preloadNearbyNpcVisualUpgradesBeforeEntry()") && !builder.includes('startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0'), 'NPC model upgrades remain in the roster but are queued after entry so they cannot hold worldReady.');
+assert.ok(builder.includes('npc_serial_wait_replacement =') &&
+  builder.includes('await Promise.all([playerHumanLoadPromise,npcStartupPromise]);') &&
+  builder.includes('const warriorPartsToLoad=humanEnemyParts.filter(p=>p.root);') &&
+  builder.includes('const civilianPartsToLoad=humanCivilianParts.filter(p=>p.root);') &&
+  builder.includes('npcVisuals.fallbackWarriors!==0') &&
+  builder.includes('npcVisuals.fallbackCivilians!==0') &&
+  !builder.includes('optional_npc_scheduler_code = r') &&
+  !builder.includes('scheduleOptionalNpcModels();'),
+  'Every mobile device must finish the full authentic NPC roster before the startup gate; no NPC upgrades are scheduled after entry.');
+assert.ok(builder.includes('nearbyNpcVisualSnapshot()') &&
+  builder.includes("state:'ready-before-entry'") &&
+  builder.includes("fauna:{required:!coastalReferenceMode,deferred:false") &&
+  builder.includes('startupResourceSnapshot.npcVisuals.fallbackWarriors!==0') &&
+  builder.includes('startupResourceSnapshot.npcVisuals.fallbackCivilians!==0') &&
+  builder.includes("fauna:'loading-before-entry'") &&
+  builder.includes('await loadRiggedCoastalGulls();') &&
+  builder.includes('await loadWildlifeModels();') &&
+  !builder.includes('optional_npc_scheduler_code = r'),
+  'NPC and fauna models must be fully ready before worldReady, including on memory-constrained mobile devices.');
 assert.ok(builder.includes('lastSliceCpuMs:Number(beachWorkLastSliceMs.toFixed(3))') && builder.includes('maxSliceCpuMs:Number(beachWorkMaxSliceMs.toFixed(3))') && builder.includes('progressPct:'), 'Coastal diagnostics must separate per-slice CPU cost from cumulative work and report progress.');
 assert.ok(builder.includes('grassRandomState=0x6d2b79f5') &&
   builder.includes('const grassRandom=()=>{') &&
@@ -195,7 +204,7 @@ assert.ok(builder.includes("state:'building-before-entry'") &&
   builder.includes("verifyStartupFramePacing") &&
   builder.includes("startupResourceSnapshot.fpsGate=startupFpsGate;") &&
   builder.includes("const targetFps=60;") &&
-  builder.includes("const minimumPlayableFps=20;") &&
+  builder.includes("const minimumPlayableFps=60;") &&
   builder.includes("sampleFloor=Math.max(30,Math.floor(minimumPlayableFps*probeDurationMs/1000*.75))") &&
   builder.includes("frameBudgetMs=1000/targetFps") &&
   builder.includes("framesWithinTargetBudgetPct:withinBudgetPct") &&
@@ -204,11 +213,11 @@ assert.ok(builder.includes("state:'building-before-entry'") &&
   builder.includes("const playableFramePacing=samples.length>=sampleFloor&&averageFps>=minimumPlayableFps") &&
   builder.includes("const ready=firstFrameRendered===true&&!!scene&&Array.isArray(scene.meshes)&&scene.meshes.length>0;") &&
   builder.includes("const performanceStable=performanceWithinTarget") &&
-  builder.includes("const entryAllowed=ready&&(performanceWithinTarget||playableFramePacing);") &&
-  builder.includes("const startupFpsGateDeadline=performance.now()+10000;") &&
-  builder.includes("while(startupFpsGate.entryAllowed!==true&&performance.now()<startupFpsGateDeadline)") &&
-  builder.includes("status='bounded-playable-fallback'") &&
-  builder.includes("observedFps>=15") &&
+  builder.includes("const entryAllowed=ready&&performanceWithinTarget;") &&
+  !builder.includes("const startupFpsGateDeadline=performance.now()+10000;") &&
+  builder.includes("while(startupFpsGate.entryAllowed!==true)") &&
+  !builder.includes("status='bounded-playable-fallback'") &&
+  !builder.includes("observedFps>=15") &&
   builder.includes("entryAllowed,performanceWithinTarget") &&
   builder.includes("startupResourceSnapshot.fpsGate.entryAllowed!==true") &&
   !builder.includes("startupResourceSnapshot.fpsGate.ready!==true") &&
@@ -220,7 +229,7 @@ assert.ok(builder.includes("state:'building-before-entry'") &&
   !builder.includes("const startDeferredShaderWarmup=()=>") &&
   !builder.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__") &&
   !beginSaga.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__"),
-  'The campaign reset, active-island shader variants and device-specific frame gate must finish before the selector; distant-island shader variants remain deferred until streaming.');
+  'The campaign reset, scene assets and shader preparation must finish before the selector; entry remains locked until the measured render passes 60 FPS.');
 const gameplayTransitionStart=builder.indexOf('gameplay_transition_replacement = ');
 const gameplayTransitionEnd=builder.indexOf('if html.count(gameplay_transition_marker)',gameplayTransitionStart);
 const gameplayTransition=gameplayTransitionStart>=0&&gameplayTransitionEnd>gameplayTransitionStart?builder.slice(gameplayTransitionStart,gameplayTransitionEnd):'';
@@ -250,7 +259,14 @@ assert.ok(builder.includes("continueWithNameButton.addEventListener('pointerup',
 assert.ok(builder.includes('isMobilePeakMemorySensitive=!!(isIOSDevice||isTouchDevice)'), 'The memory policy must serialize large asset imports on every mobile device without switching the graphics profile.');
 assert.ok(builder.includes('civilianWarmupPromise=civilianTotal&&!isMobilePeakMemorySensitive'), 'iOS/Adreno 650 startup must not prefetch a second large NPC GLB concurrently.');
 assert.ok(builder.includes('wildlifeBlobs.delete(kind)') && builder.includes('startupWildlifeCompressedBytes'), 'Wildlife source GLBs must be released after their complete species batch is imported.');
-assert.ok(builder.includes('optional_npc_scheduler_code = r') && builder.includes('function scheduleOptionalNpcModels(){') && builder.includes("state.state='loading-after-entry'") && builder.includes("state:'queued-after-entry'") && builder.includes('startNpcHumanModels();') && builder.includes('npc_serial_wait_replacement =') && builder.includes('if(!coastalReferenceMode)await playerHumanLoadPromise;'), 'Mobile startup must release the playable world without waiting for optional NPC GLB upgrades; procedural actors remain active while authentic models load after entry.');
+assert.ok(builder.includes('npc_serial_wait_replacement =') &&
+  builder.includes('await Promise.all([playerHumanLoadPromise,npcStartupPromise]);') &&
+  builder.includes('npcVisuals.fallbackWarriors!==0') &&
+  builder.includes('npcVisuals.fallbackCivilians!==0') &&
+  builder.includes("fauna:'loading-before-entry'") &&
+  !builder.includes('scheduleOptionalNpcModels();') &&
+  !builder.includes('optional_npc_scheduler_code = r'),
+  'Mobile startup must withhold worldReady until all NPC and fauna GLBs are loaded and mounted.');
 assert.ok(optionalNpcScheduler.includes("const initialNpcBudget=typeof getInitialNpcVisualBudget==='function'?getInitialNpcVisualBudget():1;") &&
   optionalNpcScheduler.includes("const startupStable=samples.length>=12&&averageFps>=48&&Number.isFinite(p95)&&p95<=22;") &&
   optionalNpcScheduler.includes("const startupGraceMs=2500,spatialWaitMs=4500,startupFallbackMs=6500;") &&
@@ -266,11 +282,13 @@ assert.ok(builder.includes('habitableAuditAccumulator=0'), 'The periodic structu
 assert.ok(builder.includes("const initialHabitableAudit=auditHabitableStructures(true)"), 'The initial structure repair must complete while the loading screen is still active.');
 assert.ok(builder.includes("recordStartupTask('Auditoría inicial de asentamientos'"), 'The startup report must record the initial structure-integrity pass.');
 assert.ok(builder.includes('if(!source.puffs)createAmbientSmokePuffs(source,si);'), 'The ambient update may only create a late smoke pool as a fallback; prewarmed emitters must reuse it.');
-const optionalFaunaStart=html.indexOf('const startOptionalFauna=async()=>{');
-const gullImportPosition=html.indexOf('await loadRiggedCoastalGulls();',optionalFaunaStart);
-const terrestrialImportPosition=html.indexOf('await loadWildlifeModels();',optionalFaunaStart);
-assert.ok(optionalFaunaStart>=0&&gullImportPosition>optionalFaunaStart&&terrestrialImportPosition>gullImportPosition,
-  'The post-entry wildlife loader must prioritize the five-gull flock before slow terrestrial imports so startup fauna acceptance is not starved.');
+const faunaPreloadStart=builder.indexOf('fauna_status_replacement = """');
+const gullImportPosition=builder.indexOf('await loadRiggedCoastalGulls();',faunaPreloadStart);
+const terrestrialImportPosition=builder.indexOf('await loadWildlifeModels();',faunaPreloadStart);
+assert.ok(faunaPreloadStart>=0&&gullImportPosition>faunaPreloadStart&&terrestrialImportPosition>gullImportPosition&&
+  builder.includes("fauna='ready-before-entry'")&&
+  builder.includes("if(window.__elSinNombreBackgroundModelTasks && window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry')"),
+  'All five gulls and three terrestrial GLBs must be loaded sequentially before entry; a successful preload must suppress the legacy post-entry recovery loader.');
 assert.ok(validator.includes('mobilePeakMemorySensitive:isMobilePeakMemorySensitive'), 'Packaged session reports must expose the memory scheduling policy.');
 assert.ok(validator.includes('wildlifeCompressedBytesReleased:startupWildlifeCompressedBytes'), 'Packaged reports must retain measured wildlife source-byte totals after releasing blobs.');
 assert.ok(!builder.includes('qualityDpr=isMobilePeakMemorySensitive'), 'Memory scheduling must never lower or replace the Quality render scale.');
@@ -348,7 +366,7 @@ assert.ok(gameplayEntryWarmupEnd>gameplayEntryWarmupStart && !/}\s*}\s*$/.test(g
 assert.ok(gameplayEntryWarmupSource.includes("state:'warming-gameplay-camera'") &&
   gameplayEntryWarmupSource.includes('maxDurationMs:12000') &&
   gameplayEntryWarmupSource.includes('targetFps:60') &&
-  gameplayEntryWarmupSource.includes('minimumPlayableFps:20')&&gameplayEntryWarmupSource.includes('requiredStableFrames:5') &&
+  gameplayEntryWarmupSource.includes('minimumPlayableFps:60')&&gameplayEntryWarmupSource.includes('requiredStableFrames:5') &&
   gameplayEntryWarmupSource.includes("shaderCompileStatus:'precompiled-before-selector'") &&
   !gameplayEntryWarmupSource.includes('scene.compileMaterialsAsync()') &&
   html.includes("finishGameplayEntryWarmup('stable-playable-fps')") &&
@@ -358,7 +376,7 @@ assert.ok(gameplayEntryWarmupSource.includes("state:'warming-gameplay-camera'") 
   html.includes('state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs);') &&
   html.includes('clearTimeout(state.timeoutHandle);state.timeoutHandle=null;') &&
   html.includes('startGameplayEntryWarmup();'),
-  'The first gameplay simulation remains covered until five consecutive frames meet the 20 FPS playable floor; 60 FPS remains the target and the 12-second interval only repeats the wait message.');
+  'The first gameplay simulation remains covered until five consecutive frames meet the strict 60 FPS floor; the 12-second interval only repeats the wait message and never opens a slower scene.');
 assert.ok(smoke.includes("const coveredWarmup = warmup?.active === true") &&
   smoke.includes("coverStyle?.display !== 'none'") &&
   smoke.includes("coverRect?.width > 0 && coverRect?.height > 0") &&
@@ -370,12 +388,12 @@ assert.ok(smoke.includes("const coveredWarmup = warmup?.active === true") &&
 assert.ok(html.includes('body.game-entry-stabilizing #intro') &&
   html.includes('body.game-entry-stabilizing #hud') &&
   html.includes('if(gameStarted){') &&
-  html.includes('const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||20,stabilityFrameBudgetMs=1000/minimumPlayableFps;') &&
+  html.includes('const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||60,stabilityFrameBudgetMs=1000/minimumPlayableFps;') &&
   html.includes('const stableFrame=rawFrameMs<=stabilityFrameBudgetMs+.10&&lastRenderCpuMs<=stabilityFrameBudgetMs+.10;') &&
   !html.includes('(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0)'),
   html.includes('entryWarmup.requiredStableFrames=5') &&
   html.includes('entryWarmup.stableFrames>=entryWarmup.requiredStableFrames'),
-  'The first gameplay camera must warm behind a cover; reveal requires five consecutive frames above the 20 FPS playable floor after the initial-view resource gate, without blocking on optional distant-island downloads.');
+  'The first gameplay camera must warm behind a cover; reveal requires five consecutive frames at 60 FPS after the complete pre-entry asset gate.');
 const npcVisibilityCullStart=html.indexOf('function updateNpcShadowLod(dt)');
 const npcVisibilityCullEnd=html.indexOf('function worldEntityVisualDue(',npcVisibilityCullStart);
 const npcVisibilityCullSource=npcVisibilityCullStart>=0&&npcVisibilityCullEnd>npcVisibilityCullStart
