@@ -89,7 +89,8 @@ const coastInsertionAt=buildSite.indexOf("html = html.replace(fauna_scene_marker
 assert.ok(coastInsertionAt>=0&&
   buildSite.includes("fauna:{required:!coastalReferenceMode,deferred:false")&&
   !buildSite.includes("optional_npc_scheduler_code = r")&&
-  !buildSite.includes("scheduleOptionalNpcModels();")&&
+  !indexHtml.includes("scheduleOptionalNpcModels();")&&
+  !indexHtml.includes("scheduleNearbyNpcVisualUpgrades();")&&
   buildSite.includes("fauna_status_replacement =")&&
   buildSite.includes("fauna='loading-before-entry'")&&
   buildSite.includes("fauna='ready-before-entry'")&&
