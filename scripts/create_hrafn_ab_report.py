@@ -47,7 +47,7 @@ report_lines = [
     "- Horas por zona: Amanecer 06:00, mediodía 12:00, atardecer 18:00 y noche 00:00",
     "- Renderer: " + str(manifest.get("renderer", "not recorded")),
     "",
-    "Cada comparación usa la misma cámara, zona, semilla y hora en ambos builds. Los originales completos se conservan en before/ y after/.",
+    "ANTES y DESPUÉS usan la misma cámara, zona, semilla y hora en ambos builds. Los originales completos se conservan en before/ y after/.",
     "",
     "| Zona | Isla | Horas comparadas | Diferencia media de píxeles | Vista |",
     "|---|---:|---:|---:|---|"
