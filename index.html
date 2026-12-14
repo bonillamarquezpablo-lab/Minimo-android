@@ -1137,7 +1137,9 @@ body.preflight.audio-gate #modeSelect{display:none!important}
 #loading .loadBattlefield svg{display:block;width:100%;height:100%;opacity:.94}
 #loading .loadBattlefield .battleRidge{fill:none;stroke:rgba(222,225,211,.22);stroke-width:3}
 #loading .loadBattlefield .battleMist{fill:none;stroke:rgba(191,210,204,.19);stroke-width:20;stroke-linecap:round;transform-box:view-box;animation:battle-water-glide 28s ease-in-out infinite alternate}
+#loading .loadBattlefield .battleAurora{transform-box:view-box;transform-origin:800px 260px;animation:battle-aurora-drift 34s ease-in-out infinite alternate;will-change:transform;opacity:.72}
 #loading .loadBattlefield .battleClouds{transform-box:view-box;animation:battle-cloud-drift 64s ease-in-out infinite alternate;will-change:transform}
+@keyframes battle-aurora-drift{0%{transform:translate3d(-18px,5px,0) scaleY(.94);opacity:.48}100%{transform:translate3d(22px,-9px,0) scaleY(1.06);opacity:.86}}
 #loading .loadBattlefield .battleFarRidge{transform-box:view-box;transform-origin:800px 450px;animation:battle-ridge-drift 38s ease-in-out infinite alternate}
 #loading .loadBattlefield .battleLongship{transform-box:view-box;transform-origin:1068px 542px;animation:battle-ship-rock 7.5s ease-in-out infinite;will-change:transform}
 #loading .loadBattlefield .battleSail{transform-box:fill-box;transform-origin:left center;animation:battle-sail-breathe 6s ease-in-out infinite}
@@ -1236,7 +1238,7 @@ body.boot-failed #loading .loadBottom{width:min(520px,calc(100% - 20px))!importa
  #loading .loadPulse{animation:none!important}
  #loading .loadBattlefield .battleMist,#loading .loadBattlefield .battleClouds,#loading .loadBattlefield .battleFarRidge,
  #loading .loadBattlefield .battleLongship,#loading .loadBattlefield .battleSail,#loading .loadBattlefield .battleMoonGlow,
- #loading .loadBattlefield .battleWaterline,#loading .loadBattlefield .battleGulls,
+ #loading .loadBattlefield .battleWaterline,#loading .loadBattlefield .battleGulls,#loading .loadBattlefield .battleAurora,
   #loading .loadBattlefield .battleMoonRune{animation:none!important;will-change:auto!important}
 }
 
@@ -1383,6 +1385,11 @@ body.game-running #loading{display:none!important;visibility:hidden!important;op
    <filter id="battleSoft"><feGaussianBlur stdDeviation="15"/></filter>
   </defs>
   <rect width="1600" height="900" fill="url(#battleSky)"/>
+  <g class="battleAurora" fill="none" stroke-linecap="round" aria-hidden="true">
+   <path d="M-120 300Q260 105 570 258T1190 214T1740 155" stroke="#75a99a" stroke-opacity=".22" stroke-width="76"/>
+   <path d="M-100 328Q250 165 560 302T1160 255T1710 202" stroke="#c0b58a" stroke-opacity=".14" stroke-width="34"/>
+   <path d="M-90 360Q250 220 550 350T1150 304T1700 250" stroke="#9bc5b2" stroke-opacity=".10" stroke-width="18"/>
+  </g>
   <g class="battleMoonPortrait">
    <circle class="battleMoonGlow" cx="1245" cy="208" r="230" fill="url(#battleMoon)"/>
    <circle class="battleMoonRune" cx="1245" cy="208" r="91" fill="none" stroke="#e4c78f" stroke-opacity=".20" stroke-width="2" stroke-dasharray="3 13"/>
