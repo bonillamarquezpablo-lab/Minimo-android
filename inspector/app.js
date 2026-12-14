@@ -604,6 +604,26 @@
       image.style.objectFit='contain';
     }
   }
+  function setCompareControlsEnabled(enabled,hasDifference=false){
+    const range=$('compareRange'),reset=$('compareReset'),fullscreen=$('compareFullscreen'),difference=$('differenceToggle');
+    if(range)range.disabled=!enabled;
+    if(reset)reset.disabled=!enabled;
+    if(fullscreen)fullscreen.disabled=!enabled;
+    if(difference)difference.disabled=!enabled||!hasDifference;
+    document.querySelectorAll('[data-compare-preset]').forEach(button=>{button.disabled=!enabled;});
+    const sliderPanel=document.querySelector('.capture-slider-panel');
+    if(sliderPanel)sliderPanel.hidden=!enabled;
+    if(!enabled){
+      comparePosition=50;
+      differenceVisible=false;
+      if(range)range.value='50';
+      if(difference)difference.checked=false;
+      $('compareStage')?.classList.remove('show-difference');
+      document.querySelectorAll('[data-compare-preset]').forEach(button=>
+        button.setAttribute('aria-pressed',String(button.dataset.comparePreset==='50')));
+    }
+  }
+
   function renderCompare(manifest){
     const data=manifest?.results?.beforeAfter,previews=data?.previews||{},zones=Array.isArray(data?.zones)?data.zones:[];
     $('beforeBuild').textContent=data?.builds?.before?.build||'—';
@@ -675,16 +695,18 @@
         if(placeholder)placeholder.textContent=button.disabled?'Pendiente':'Lista';
       });
       if(!ready){
+        setCompareControlsEnabled(false);
         setCompareImageFrame($('beforeImage'),null,0,true);
         setCompareImageFrame($('afterImage'),null,0,true);
         setCompareImageFrame($('differenceImage'),null,0,true);
         $('compareEmpty').hidden=false;$('compareStage').hidden=true;
-        $('compareEmpty').innerHTML='<div><strong>Comparación pendiente para esta zona</strong>El informe profundo debe capturar antes y después en las cuatro horas con la misma cámara.</div>';
+        $('compareEmpty').innerHTML='<div><strong>Comparación pendiente para esta zona</strong>Las imágenes ANTES y DESPUÉS aparecerán aquí cuando termine la captura verificada de esta hora.</div>';
         $('phaseMeta').textContent=availablePhases+' / 4 horas disponibles';
         setCompareText('compareCaptureState','Pendiente');
         setCompareText('compareCaptureStatus','Esperando esta hora');
         return;
       }
+      setCompareControlsEnabled(true,!!selectedPreviews.difference);
       const phaseIndex=PHASES.findIndex(phase=>phase.id===activePhase);
       setCompareImageFrame($('beforeImage'),selectedPreviews.before,phaseIndex,true);
       setCompareImageFrame($('afterImage'),selectedPreviews.after,phaseIndex,true);
@@ -731,6 +753,7 @@
     const selected=previews[activePhase];
     const beforeImage=$('beforeImage'),afterImage=$('afterImage'),differenceImage=$('differenceImage');
     if(!selected?.before||!selected?.after){
+      setCompareControlsEnabled(false);
       setCompareImageFrame(beforeImage,null,0,false);setCompareImageFrame(afterImage,null,0,false);setCompareImageFrame(differenceImage,null,0,false);
       $('compareEmpty').hidden=false;$('compareStage').hidden=true;
       const source=manifest?._sourceRun,hasRecordedPhases=(data?.phases?.length||0)>0;
@@ -738,6 +761,7 @@
       $('compareEmpty').innerHTML='<div><strong>'+(hasRecordedPhases?'Hay '+data.phases.length+' horarios comparados':'Esperando capturas de comparación')+'</strong>'+(hasRecordedPhases?'El informe contiene la comparación, pero no publicó miniaturas para mostrarlas aquí.':activeRun?.status==='in_progress'?'Las imágenes aún se están preparando.':'Esta ejecución no publicó imágenes de comparación.')+archive+'</div>';
       $('phaseMeta').textContent=ready.length+' / 4 fases disponibles';return;
     }
+    setCompareControlsEnabled(true,!!selected.difference);
     $('compareEmpty').hidden=true;$('compareStage').hidden=false;
     setCompareImageFrame(beforeImage,selected.before,0,false);setCompareImageFrame(afterImage,selected.after,0,false);
     if(selected.difference)setCompareImageFrame(differenceImage,selected.difference,0,false);else setCompareImageFrame(differenceImage,null,0,false);
