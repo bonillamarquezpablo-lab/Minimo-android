@@ -175,4 +175,9 @@ assert.ok(index.includes('@media(prefers-reduced-motion:reduce)') &&
   index.includes('battleLongship,#loading .loadBattlefield .battleSail') &&
   index.includes('animation:none!important'),
   'All battlefield motion must respect reduced-motion preferences.');
+assert.ok(index.includes('class="battleAurora"') &&
+  index.includes('@keyframes battle-aurora-drift') &&
+  index.includes('stroke="#75a99a"') &&
+  index.includes('#loading .loadBattlefield .battleAurora'),
+  'The loading scene must have a subtle, lightweight animated northern aurora behind the longship, without video, filters or runtime particles.');
 console.log('MOBILE STARTUP LOADING CONTRACT OK');
