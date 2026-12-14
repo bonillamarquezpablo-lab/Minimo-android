@@ -66,7 +66,7 @@ assert.ok(js.includes('triageStatus || specialist.status'),"The specialist card 
 assert.ok(js.includes("function legacyReportPage()") && js.includes("function reportPage()"),"The full diagnostic report must remain available inside the single-screen interface.");
 for(const marker of ["wb-five-dashboard","wbGameSessionSlot","wbReportArchiveSlot","wbCaptureGallerySlot","wbCaptureEvidenceSlot","wbSingleToolGroups","wbToolsFooterSlot","Abrir partida real","Tomar muestra","Terminar y guardar"])
   assert.ok(js.includes(marker),"The unified single-screen workflow is missing: "+marker);
-assert.ok(js.includes("liveGameStart") && js.includes("liveCaptureIncident") && js.includes("liveIncidentDownload"),"The single-screen flow must use the existing measurement, incident capture and export controls.");
+assert.ok(js.includes("liveGameStart") && js.includes("liveCaptureIncident") && html.includes('id="liveIncidentDownload"'),"The single-screen flow must use the existing measurement, incident capture and export controls.");
 assert.ok(js.includes("for (const group of groups)") && js.includes("wb-single-tool-group"),"Existing world, performance, character and test tools must remain accessible in one expandable tool area.");
 for(const marker of [".wb-five-heading",".wb-primary-nav",".wb-primary-tab",".wb-primary-panel",".wb-game-advanced",".wb-history-entry"])
   assert.ok(css.includes(marker),"The compact single-screen Inspector styling is missing: "+marker);
