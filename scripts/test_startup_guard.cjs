@@ -186,11 +186,11 @@ assert.ok(gateBlock.includes("id:'initial-coast'")&&gateBlock.includes("id:'init
   blockingGate.includes("await resetCampaignForNewGame()")&&
   blockingGate.includes("verifyStartupFramePacing")&&
   gateBlock.includes("startupResourceSnapshot.shaderWarmup.completeBeforeMenu!==true")&&
-  !gateBlock.includes("startupResourceSnapshot.shaderWarmup.deferredMaterialVariants!==0")&&
+  gateBlock.includes("startupResourceSnapshot.shaderWarmup.deferredMaterialVariants!==0")&&
   gateBlock.includes("startupResourceSnapshot.shaderWarmup.pendingMaterialVariants!==0")&&
   gateBlock.includes("startupResourceSnapshot.shaderWarmup.failedMaterialVariants!==0")&&
-  builder.includes("scope:'active island and initial camera frustum material vertex-feature variants'"),
-  'La barrera de arranque prepara campaña, shaders y fauna/NPC; mantiene 60 FPS como objetivo y admite una estabilidad mínima medible antes del selector.');
+  builder.includes("scope:'all resident island, character, fauna, vegetation, water and world material vertex-feature variants'"),
+  'La barrera de arranque exige todos los recursos, todos los shaders y estabilidad real de 60 FPS antes del selector.');
 
  
 // 0.6.369: heavy world construction must yield instead of monopolizing the main thread.
