@@ -35,20 +35,23 @@ assert.ok(gameHtml.includes("if(new URLSearchParams(window.location.search).has(
   gameHtml.includes("context.drawImage(canvas,0,0,width,height)") &&
   gameHtml.includes("copy.toBlob(blob=>"),
   "The game must expose a one-shot post-render screenshot bridge only in Inspector diagnostic mode.");
-assert.ok(liveDiagnostics.includes("win.__ELSN_INSPECTOR_CAPTURE_FRAME__") &&
-  liveDiagnostics.includes("sample.game.gameStarted!==true") &&
-  liveDiagnostics.includes("inspector-capture=2"),
-  "The Inspector must request the one-shot frame bridge and require a live game before saving a screenshot.");
+assert.ok(liveDiagnostics.includes("function finishLiveSession()") &&
+  liveDiagnostics.includes("elsn-inspector-session-report") &&
+  liveDiagnostics.includes("sessionId:sessionId") &&
+  liveDiagnostics.includes("samples,recentSamples:samples.slice(-60)") &&
+  liveDiagnostics.includes("sessionFinding:finding"),
+  "The Inspector must finalize the measured live session and emit a complete report with its own samples and analysis.");
 const frameLoadStart=liveDiagnostics.indexOf("frame.addEventListener('load', () => {");
 const frameLoadEnd=liveDiagnostics.indexOf("\n  frame.addEventListener('error'",frameLoadStart);
 assert.ok(frameLoadStart>=0&&frameLoadEnd>frameLoadStart,"The embedded game load handler must remain testable.");
 const frameLoad=liveDiagnostics.slice(frameLoadStart,frameLoadEnd);
-assert.ok(frameLoad.includes("$('captureGameScreenshot').disabled = true") &&
+assert.ok(frameLoad.includes("$('liveGameSample').disabled = true") &&
+  frameLoad.includes("$('liveGameStop').disabled = true") &&
   frameLoad.includes("beginWaitingForGame();"),
-  "The screenshot button must remain disabled until live telemetry confirms that the game is ready.");
+  "Live sampling and finalization must remain disabled until telemetry confirms that the game is ready.");
 assert.ok(inspectorHtml.includes('game-history.js?v=3') &&
-  inspectorHtml.includes('phase1-live.js?v=8') &&
-  inspectorHtml.includes('app.js?v=20261214.2'),
+  inspectorHtml.includes('phase1-live.js?v=9') &&
+  inspectorHtml.includes('app.js?v=20261214.3'),
   "All fixed Inspector modules must use fresh mobile-browser cache keys.");
 
 async function verifyHistoryAuthorFallbacks(){
@@ -111,12 +114,26 @@ assert.ok(historySource.includes("api.github.com/repos/bonillamarquezpablo-lab/M
   historySource.includes("PAGE_SIZE=30") && historySource.includes("wbGameHistoryMore"),
   "The history tab must page through the full GitHub commit history rather than a hardcoded selection.");
 assert.ok(inspectorHtml.includes('game-history.js?v=3'), "The full project history loader must be included in the Inspector.");
-assert.ok(inspectorHtml.includes('id="captureVaultGrid"') && workbench.includes('closest(".capture-vault")'),
-  "The local screenshot gallery must remain present and be moved into the Captures tab.");
-assert.ok(workbench.includes("registro local que guarda la aplicación") &&
-  workbench.includes("no hay informes de partidas guardados por la aplicación instalada"),
-  "The installed-app report must be clearly separated from the embedded Inspector test session.");
+assert.ok(!inspectorHtml.includes('id="captureVaultGrid"') && !liveDiagnostics.includes("captureGameScreenshot") && !workbench.includes("wbCaptureGallerySlot"),
+  "Capturas must no longer contain the manual screenshot gallery from an in-game session.");
+assert.ok(workbench.includes("wbCaptureComparisonSlot") && workbench.includes('move(sections.get("comparativa"),"wbCaptureComparisonSlot")'),
+  "The Capturas tab must host the before/after comparison component.");
+assert.ok(workbench.includes("wbLiveSessionReport") && workbench.includes("elsn-inspector-live-reports") &&
+  workbench.includes("elsn-inspector-session-report") && workbench.includes("Historial anterior e informes importados"),
+  "The direct Inspector session report must remain separate from the archived game-recorder reports.");
 
+assert.ok(liveDiagnostics.includes("function buildReport(latest = lastSnapshot)") &&
+  liveDiagnostics.includes("reportSource:'inspector-live-session'") &&
+  liveDiagnostics.includes("summary:{") &&
+  liveDiagnostics.includes("window.dispatchEvent(new CustomEvent('elsn-inspector-session-report'"),
+  "The final report must be generated from the same live-play telemetry session and sent to the Informe tab.");
+assert.ok(workbench.includes("async function saveInspectorLiveReport(report)") &&
+  workbench.includes("async function loadInspectorLiveReports()") &&
+  workbench.includes("function renderInspectorLiveReport(report)"),
+  "Inspector-generated live reports must be persisted locally and renderable after reopening the centre.");
+assert.ok(liveDiagnostics.includes("function finishLiveSession()") &&
+  liveDiagnostics.includes("$('liveGameStop').addEventListener('click', finishLiveSession)"),
+  "The explicit end-session action must generate and submit the live report.");
 assert.ok(workbench.includes('id="wbReportMeta"'), "The latest-session render target must exist so rendering cannot stop after writing the FPS cards.");
 for (const id of ["wbReportDiagnosis","wbDiagnosisHeadline","wbDiagnosisStages","wbDiagnosisMoments","wbDiagnosisAction","wbDiagnosisEvidence"])
   assert.ok(workbench.includes(id), "The guided diagnosis view must render " + id + ".");
@@ -135,7 +152,7 @@ assert.ok(workbench.includes("Long Animation Frames") && workbench.includes("jsH
   "The Inspector must surface browser long-animation-frame attribution and the JavaScript heap growth trend.");
 assert.ok(workbench.includes("timeoutFallbackSamples") && workbench.includes("healthSnapshotReadP95Ms") && workbench.includes("subsystemSnapshotReadP95Ms"),
   "The Inspector must show timeout-fallback coverage and separate health-snapshot/subsystem read costs.");
-assert.ok(inspectorHtml.includes("unified-workbench.css?v=14") && inspectorHtml.includes("unified-workbench.js?v=22"),
+assert.ok(inspectorHtml.includes("unified-workbench.css?v=15") && inspectorHtml.includes("unified-workbench.js?v=23"),
   "Inspector cache versions must point to the new diagnostic layout.");
 const loadReportStart = workbench.indexOf("  async function loadReport() {");
 const loadReportEnd = workbench.indexOf("\n  async function persistImportedReport", loadReportStart);
@@ -303,6 +320,6 @@ console.log("post-match performance diagnosis: PASS");
 assert.ok(inspectorHtml.includes('diagnostic-triage-core.js?v=1') &&
   inspectorHtml.indexOf('diagnostic-triage-core.js?v=1') < inspectorHtml.indexOf('../scripts/npc-agent-core.js') &&
   inspectorHtml.includes('npc-agents.js?v=4') &&
-  inspectorHtml.includes('unified-workbench.css?v=14') &&
-  inspectorHtml.includes('unified-workbench.js?v=22'),
+  inspectorHtml.includes('unified-workbench.css?v=15') &&
+  inspectorHtml.includes('unified-workbench.js?v=23'),
   "The live session report must use the shared triage module and current Inspector asset versions.");
