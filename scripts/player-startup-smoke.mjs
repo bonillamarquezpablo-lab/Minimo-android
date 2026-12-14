@@ -691,7 +691,21 @@ async function main() {
       'La costa de la isla inicial debe estar montada: '+JSON.stringify(startupResources.world));
     assert.equal(startupResources.world?.coastalReadyForActiveIsland,true,
       'La costa de la isla activa debe estar lista antes de worldReady: '+JSON.stringify(startupResources.world));
-    assert.equal(startupResources.world?.coastalLoadMode,'active-island-plus-nearby-streaming');
+    assert.equal(startupResources.world?.coastalLoadMode,'all-islands-preloaded-before-entry');
+    assert.equal(startupResources.world?.terrainPreparedIslandCount,13,'Las 13 islas deben tener el terreno residente antes de entrar.');
+    assert.equal(startupResources.world?.terrainStreamingMode,'all-islands-preloaded-before-entry');
+    assert.equal(startupResources.world?.fullWorldPrepared,true,'El bosque y la vegetación del archipiélago deben estar listos antes de entrar.');
+    assert.equal(startupResources.world?.forestPreparedIslandCount,13);
+    assert.equal(startupResources.world?.vegetationPreparedIslandCount,13);
+    assert.equal(startupResources.world?.coastalIslandCount,13);
+    assert.equal(startupResources.world?.coastalBeachIslandCount,13);
+    assert.equal(startupResources.world?.coastalFoamIslandCount,13);
+    if(startupResources.world?.grassPreloadRequired){
+      assert.equal(startupResources.world?.grassCoverageIslandCount,13);
+      assert.equal(startupResources.world?.grassPreloadedIslands,13);
+      assert.equal(startupResources.world?.grassCoverageMode,'all-islands-full-usable-area');
+      assert.ok(startupResources.world?.grassDistribution?.every(item=>Number(item.fillPct)===100),'Las 13 islas deben tener la cobertura completa de hierba antes de entrar.');
+    }
     assert.ok(Number.isInteger(startupResources.world?.grassActiveIslandIndex) &&
       startupResources.world.grassActiveIslandIndex >= 0 &&
       startupResources.world.grassActiveIslandIndex < startupResources.world.islands,
@@ -1057,10 +1071,10 @@ async function main() {
       'La entrada no puede dejar la partida visible sin una portada de estabilización ni mantener la portada después de terminar el calentamiento.');
     assert.equal(manifest.campaignStartAcknowledgement.newCampaignPrepared, true, 'La nueva partida debe estar preparada antes del menú.');
     assert.ok(manifest.campaignStartAcknowledgement.clickResponseMs !== null && manifest.campaignStartAcknowledgement.clickResponseMs < 100, 'El cambio de estado debe reaccionar en menos de 100 ms: ' + JSON.stringify(manifest.campaignStartAcknowledgement));
-    assert.equal(manifest.campaignStartAcknowledgement.shaderWarmup?.completeBeforeMenu, true, 'Los shaders de la isla inicial y de la primera vista deben estar compilados antes de mostrar el menú.');
-    assert.match(String(manifest.campaignStartAcknowledgement.shaderWarmup?.scope || ''), /active island and initial camera frustum/, 'La aceptación debe limitar la compilación inicial a la isla activa y la vista de cámara; las islas lejanas se preparan al acercarse.');
-    assert.ok(Number.isInteger(manifest.campaignStartAcknowledgement.shaderWarmup?.deferredMaterialVariants) && manifest.campaignStartAcknowledgement.shaderWarmup.deferredMaterialVariants >= 0, 'Las variantes lejanas diferidas deben quedar contabilizadas, no confundirse con compilaciones pendientes.');
-    assert.equal(manifest.campaignStartAcknowledgement.shaderWarmup?.pendingMaterialVariants, 0, 'No debe quedar ninguna compilación de shader pendiente en la vista inicial.');
+    assert.equal(manifest.campaignStartAcknowledgement.shaderWarmup?.completeBeforeMenu, true, 'Todos los shaders del mundo deben estar compilados antes de mostrar el menú.');
+    assert.match(String(manifest.campaignStartAcknowledgement.shaderWarmup?.scope || ''), /all resident island, character, fauna, vegetation, water and world/, 'La aceptación debe exigir todos los shaders del mundo residente, no solo los de la isla inicial.');
+    assert.equal(manifest.campaignStartAcknowledgement.shaderWarmup?.deferredMaterialVariants, 0, 'No puede quedar ninguna variante de shader diferida hasta viajar a otra isla.');
+    assert.equal(manifest.campaignStartAcknowledgement.shaderWarmup?.pendingMaterialVariants, 0, 'No debe quedar ninguna compilación de shader pendiente en el mundo.');
     assert.equal(manifest.campaignStartAcknowledgement.shaderWarmup?.failedMaterialVariants, 0, 'No puede quedar ninguna variante de shader fallida.');
     assert.equal(manifest.campaignStartAcknowledgement.faunaState, 'ready-before-entry', 'La fauna debe estar lista antes del clic.');
     assert.equal(manifest.campaignStartAcknowledgement.npcState, 'ready-before-entry', 'Los NPC deben estar listos antes del clic.');
