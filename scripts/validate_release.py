@@ -261,8 +261,8 @@ def main() -> None:
         "this.quality === 'high' && !this.isTouchDevice",
         "this.quality === 'low' || this.isTouchDevice",
     )
-    comparison_capture_source = read_text("scripts/hrafn-before-after.mjs")
-    comparison_report_source = read_text("scripts/create_hrafn_ab_report.py")
+    comparison_capture_source = (ROOT / "scripts" / "hrafn-before-after.mjs").read_text(encoding="utf-8")
+    comparison_report_source = (ROOT / "scripts" / "create_hrafn_ab_report.py").read_text(encoding="utf-8")
     if (
         "wildlifeInspectionGrid" not in inspector_html
         or "renderWildlifeInspection" not in inspector_live_source
