@@ -154,4 +154,9 @@ assert.ok(build.includes("@keyframes elsn-sp-atmosphere") &&
   build.includes("RENDIMIENTO REAL") &&
   build.includes("window.__ELSN_STARTUP_FPS_GATE__"),
   'The loading HUD must animate with low-cost compositor effects and expose measured FPS/P95 while the 60 FPS entry gate is still closed.');
+assert.ok(build.includes("const targetFps=60;") &&
+  build.includes("averageFps>=targetFps*.995") &&
+  build.includes("const p95LimitMs=frameBudgetMs*1.10,p99LimitMs=frameBudgetMs*1.50,maximumLimitMs=frameBudgetMs*2;") &&
+  build.includes("withinBudgetPct>=90"),
+  'The 60 FPS gate must keep a near-60 average while tolerating minor VSync scheduling jitter rather than rejecting a stable 60 Hz device for sub-millisecond timing noise.');
 console.log('MOBILE STARTUP LOADING CONTRACT OK');
