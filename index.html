@@ -10607,6 +10607,7 @@ function createRealWeapon(type='axe'){
    qualityGrassLodAccumulator=.22;
    return true;
   }
+  if(gameStarted)throw new Error('RECURSO OBLIGATORIO: la hierba de la isla '+(index+1)+' no estaba residente antes de entrar; se bloquea cualquier generación posterior.');
   const previousMaterial=grassBatchMaterial;
   try{
    // Build disabled batches beside the live cover; swap only after every new chunk is ready.
