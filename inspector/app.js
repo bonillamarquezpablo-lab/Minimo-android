@@ -626,6 +626,7 @@
     }
   }
 
+  setCompareControlsEnabled(false);
   function renderCompare(manifest){
     const data=manifest?.results?.beforeAfter,previews=data?.previews||{},zones=Array.isArray(data?.zones)?data.zones:[];
     $('beforeBuild').textContent=data?.builds?.before?.build||'—';
