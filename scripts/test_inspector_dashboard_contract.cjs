@@ -44,9 +44,11 @@ assert.ok(app.includes("setConnection(offline?'Sin internet':'GitHub no disponib
 assert.ok(app.includes("if(fetchBusy){if(force)refreshQueued=true;return;}") && app.includes("if(refreshQueued){refreshQueued=false;window.setTimeout(()=>refreshDashboard(true),0);}"),'Forced refreshes must be coalesced instead of racing and overwriting a newer dashboard state.');
 assert.ok(app.includes("const progressInterval=run.status==='in_progress'?15000:run.status==='queued'?45000:180000;") && app.includes("progressRunStatus!==run.status"),'Progress-manifest polling must adapt to the selected run state and fetch immediately when its state changes.');
 assert.ok(app.includes("const DASHBOARD_REFRESH_INTERVAL_MS=15000;") && app.includes("if(document.visibilityState==='visible')refreshDashboard(false);"),'Background tabs must stop polling while visible dashboards remain responsive.');
+assert.ok(app.includes("window.addEventListener('pageshow',()=>{if(document.visibilityState==='visible')refreshDashboard(true);});"),'The dashboard must resume after browser back-forward cache restoration.');
+
 
 assert.ok(app.includes("function readApiCache(url)")&&app.includes("sessionStorage.setItem(API_CACHE_PREFIX+url"),'A recent public run list must be reusable after a page reload.');
-assert.ok(app.includes("const metadataInterval=listCache?90000:120000")&&app.includes("const jobsInterval=run.status==='in_progress'?(jobsCache?45000:60000):run.status==='queued'?90000:180000"),'Run metadata and job details must use state-aware refresh intervals to limit public API traffic.');
+assert.ok(app.includes("const metadataInterval=activeRun?.status==='in_progress'?(listCache?45000:60000):activeRun?.status==='queued'?90000:(listCache?120000:180000)")&&app.includes("const jobsInterval=run.status==='in_progress'?(jobsCache?45000:60000):run.status==='queued'?90000:180000"),'Run metadata and job details must use state-aware refresh intervals to limit public API traffic.');
 assert.ok(app.includes("setTimeout(()=>controller.abort(),6000)")&&app.includes("const candidates=(latestRuns||[]).filter")&&app.includes(".slice(0,5)"),'Progress-manifest fallbacks must be bounded and must not stall the dashboard refresh.');
 assert.ok(html.includes('app.js?v=20261214.4'),'The dashboard JavaScript cache key must advance when the connection logic changes.');
 assert.ok(app.includes("$('progressValue').textContent=queued?'—':indeterminate?'↻':percent===null?'—':percent+'%'"),'The progress ring must distinguish queued, indeterminate and measured progress without showing a false zero.');
