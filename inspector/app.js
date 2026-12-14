@@ -317,7 +317,7 @@
       const now=Date.now();
       const listUrl=API+'/actions/runs?per_page=100';
       const listCache=readApiCache(listUrl);
-      const metadataInterval=listCache?90000:120000;
+      const metadataInterval=activeRun?.status==='in_progress'?(listCache?45000:60000):activeRun?.status==='queued'?90000:(listCache?120000:180000);
       const needRunRefresh=force||!lastRunsFetchAt||now-lastRunsFetchAt>=metadataInterval;
       if(needRunRefresh){
         lastRunsFetchAt=Date.now();
@@ -876,5 +876,5 @@
   refreshTimer=setInterval(()=>{if(document.visibilityState==='visible')refreshDashboard(false);},DASHBOARD_REFRESH_INTERVAL_MS);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshDashboard(true);});
   window.addEventListener('online',()=>refreshDashboard(true));
-  window.addEventListener('pagehide',()=>{if(refreshTimer)window.clearInterval(refreshTimer);},{once:true});
+  window.addEventListener('pageshow',()=>{if(document.visibilityState==='visible')refreshDashboard(true);});
 })();
