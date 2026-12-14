@@ -31,14 +31,19 @@ for(const marker of [
  "Amanecer","Mediodía","Atardecer","Noche","renderPerformanceGraph","renderMemoryGraph","heapUsedMB","structures.length+' edificios · '+candidates.length+' candidatos'"
 ])assert.ok(app.includes(marker),'Missing Inspector Center application feature: '+marker);
 assert.ok(app.includes("let chosenLevel='quick'")&&app.includes("setLevel('quick');bindEvents()"),'Quick must be the default inspection depth.');
+assert.ok(app.includes("const listUrl=API+'/actions/runs?per_page=100'") && app.includes("(list.workflow_runs||[]).filter(isInspectorRun)"),'The dashboard must read the public repository run list and filter the Inspector workflow locally, avoiding a fragile workflow-specific listing route.');
+assert.ok(app.includes("response.status===401||response.status===403") && app.includes("delete publicHeaders.Authorization"),'A stale or under-scoped saved token must not block read-only access to this public repository.');
+assert.ok(app.includes("response.status===429") && app.includes("usedCachedApiResponse=true"),'The dashboard must reuse last-known data during GitHub API rate limiting and label it as saved data.');
+assert.ok(app.includes("setConnection(offline?'Sin internet':'GitHub no disponible'") && app.includes("No se pudo consultar la lista de ejecuciones"),'The connection badge must distinguish a device without Internet from an unavailable GitHub API and expose the cause.');
+assert.ok(html.includes('app.js?v=20261214.1'),'The dashboard JavaScript cache key must advance when the connection logic changes.');
 assert.ok(!app.includes('localStorage'),'The dashboard must not persist GitHub tokens in localStorage.');
 assert.ok(app.includes('Authorization:\'Bearer \'+currentToken'),'The token must be sent only in the direct GitHub API request.');
 assert.ok(app.includes("$('runArtifactsLink').href=run.html_url?")&&app.includes("run.html_url+'#artifacts'"),'The full evidence archive must remain reachable.');
 assert.ok(app.includes("if(!currentToken){openGithubWorkflow();return;}")&&app.includes("window.open(GITHUB_WORKFLOW"),'A no-token user must be able to start from GitHub without creating a personal access token.');
 assert.ok(app.includes("$('evidenceGrid').innerHTML=cards")&&app.includes('previews[phase.id]'),'The run card must render available before/after previews inline.');
-assert.ok(app.includes("const jobsInterval=currentToken?12000:(jobsCache?.etag?12000:120000)"),'The selected run must refresh live GitHub job steps, with a rate-limit-safe fallback when conditional requests are unavailable.');
+assert.ok(app.includes("const jobsInterval=currentToken?12000:(jobsCache?.etag?60000:120000)"),'Unauthenticated GitHub job reads must be spaced out to protect the public API rate limit.');
 assert.ok(app.includes("If-None-Match")&&app.includes("response.status===304"),'GitHub API polling must reuse ETags so unchanged data does not consume the API rate limit.');
-assert.ok(app.includes("const metadataInterval=currentToken?25000:(listCache?.etag?12000:120000)"),'The active-run list must refresh automatically without over-polling an unauthenticated API.');
+assert.ok(app.includes("const metadataInterval=currentToken?25000:(listCache?.etag?60000:120000)"),'The active-run list must refresh automatically without over-polling an unauthenticated API.');
 assert.ok(app.includes("$('progressValue').textContent=queued?'—':indeterminate?'↻':percent===null?'—':percent+'%'"),'The progress ring must distinguish queued, indeterminate and measured progress without showing a false zero.');
 assert.ok(app.includes("runningGuide.title")&&app.includes("runningGuide.detail")&&app.includes('Tiempo en esta fase'),'The status panel must explain the active phase and elapsed time.');
 assert.ok(app.includes("v!==null&&v!==undefined&&v!==''")&&app.includes("raw===null||raw===undefined||raw===''"),'Missing telemetry values must remain unavailable, never be plotted as zero.');
