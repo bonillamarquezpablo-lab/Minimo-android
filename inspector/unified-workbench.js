@@ -33,7 +33,7 @@
       sections:[["telemetria","Evolución"]] },
     { id:"world", label:"Mundo y gráficos", hint:"Revisa el mundo, las islas y su aspecto.",
       description:"Terreno, estructuras, objetos, agua, luz y comparaciones visuales.",
-      sections:[["mundo","Revisión 3D"],["radar","Islas"],["comparativa","Aspecto"]] },
+      sections:[["mundo","Revisión 3D"],["radar","Islas"]] },
     { id:"people", label:"Personajes y fauna", hint:"Comprueba cómo se comportan los seres del mundo.",
       description:"Patrullas, animales, diálogos, estado y memoria de los personajes.",
       sections:[["patrulla-exploradores","Patrulla"],["inteligencia-npc","Personajes"]] },
@@ -222,18 +222,25 @@
         <button class="wb-primary-tab" id="wbTabButtonHistoria" role="tab" type="button" data-wb-tab="historia" aria-controls="wbTabHistoria" aria-selected="false" tabindex="-1">5. Historia y actualizaciones</button>
       </nav>
       <section class="wb-primary-panel" id="wbTabPartida" role="tabpanel" aria-labelledby="wbTabButtonPartida" data-wb-panel="partida">
-        <div class="wb-pane-intro"><span class="wb-pane-kicker">JUEGA Y MIDE</span><h3>Tu partida real</h3><p>Abre el juego desde aquí, juega con normalidad y toma una muestra cuando notes un tirón. Esta medición es independiente del informe que guarda la aplicación instalada.</p></div>
+        <div class="wb-pane-intro"><span class="wb-pane-kicker">BANCO DE PRUEBAS EN VIVO</span><h3>Prueba el juego con telemetría real</h3><p>Abre la partida dentro de este centro, juega con normalidad, toma muestras cuando detectes un tirón y termina la sesión para generar aquí mismo su informe completo.</p></div>
         <div id="wbGameSessionSlot"></div>
       </section>
       <section class="wb-primary-panel" id="wbTabInforme" role="tabpanel" aria-labelledby="wbTabButtonInforme" data-wb-panel="informe" hidden>
-        <div class="wb-pane-intro"><span class="wb-pane-kicker">REGISTRO DE LA APLICACIÓN</span><h3>Informe de la partida instalada</h3><p>Consulta la partida guardada por la aplicación en este dispositivo y perfil del navegador. No se mezcla con la sesión abierta dentro del Inspector.</p></div>
-        <div id="wbReportArchiveSlot"></div>
+        <div class="wb-pane-intro"><span class="wb-pane-kicker">INFORME DE LA SESIÓN MEDIDA</span><h3>Informe de tu partida del Inspector</h3><p>Aquí aparece el informe generado al terminar la partida que has probado desde el apartado Partida. Incluye las muestras, incidencias, métricas y límites de medición de esa misma sesión.</p></div>
+        <section class="wb-live-session-report" id="wbLiveSessionReport" aria-live="polite">
+          <div class="wb-live-report-state" id="wbLiveReportState">Todavía no hay una sesión finalizada desde este Inspector.</div>
+          <div class="wb-live-report-content" id="wbLiveReportContent"></div>
+          <div class="wb-live-report-actions"><button class="wb-button" id="wbLiveReportExport" type="button" disabled>Exportar informe completo</button></div>
+        </section>
+        <details class="wb-archived-reports">
+          <summary>Historial anterior e informes importados</summary>
+          <p>Este archivo conserva los informes registrados previamente por el juego o importados. No sustituye al informe de la partida medida desde este Inspector.</p>
+          <div id="wbReportArchiveSlot"></div>
+        </details>
       </section>
       <section class="wb-primary-panel" id="wbTabCapturas" role="tabpanel" aria-labelledby="wbTabButtonCapturas" data-wb-panel="capturas" hidden>
-        <div class="wb-pane-intro"><span class="wb-pane-kicker">EVIDENCIAS VISUALES</span><h3>Capturas</h3><p>Imágenes guardadas de tu partida y capturas generadas por las pruebas automáticas.</p>
-          <button class="wb-capture-open-game" type="button" data-wb-go-partida>Ir a Partida y abrir el juego <span aria-hidden="true">→</span></button>
-        </div>
-        <div id="wbCaptureGallerySlot" class="wb-capture-section"></div><div id="wbCaptureEvidenceSlot" class="wb-capture-section"></div>
+        <div class="wb-pane-intro"><span class="wb-pane-kicker">COMPARACIÓN VISUAL ENTRE VERSIONES</span><h3>Antes y después</h3><p>Compara los cambios del juego con la misma zona, cámara y hora del día. El barrido horizontal revela la versión nueva sobre la anterior.</p></div>
+        <div id="wbCaptureComparisonSlot" class="wb-capture-comparison-slot"></div>
       </section>
       <section class="wb-primary-panel" id="wbTabHerramientas" role="tabpanel" aria-labelledby="wbTabButtonHerramientas" data-wb-panel="herramientas" hidden>
         <div class="wb-pane-intro"><span class="wb-pane-kicker">SISTEMAS AVANZADOS</span><h3>Más herramientas</h3><p>Todos los sistemas siguen aquí. Abre solamente el bloque que necesites.</p></div>
@@ -279,13 +286,8 @@
       const actionRow=live.querySelector(".live-diagnostic-actions");
       if(device&&actionRow)actionRow.append(device);
       const card=live.querySelector(".live-diagnostic-card");
-      move(live.querySelector("#captureVaultTitle")?.closest(".capture-vault"),"wbCaptureGallerySlot");
-      const evidence=sections.get("control")?.querySelector("#evidenceGrid");
-      if(evidence){
-        const heading=evidence.previousElementSibling;
-        if(heading&&heading.classList.contains("panel-title"))move(heading,"wbCaptureEvidenceSlot");
-        move(evidence,"wbCaptureEvidenceSlot");
-      }
+      // Manual game screenshots do not belong in Capturas. That tab is reserved for
+      // deterministic before/after version comparisons; automatic test evidence stays in Tests.
       if(card){
         const metrics=card.querySelector(".live-diagnostic-grid");
         if(metrics){
@@ -314,12 +316,12 @@
 
     if(report){
       const title=report.querySelector("#wbHomeTitle"), intro=title?.nextElementSibling;
-      if(title)title.textContent="Informe de tu partida instalada";
-      if(intro)intro.textContent="Este informe procede del registro local que guarda la aplicación cuando juegas y terminas una sesión en este dispositivo y perfil del navegador. No mezcla las mediciones de la partida abierta dentro del Inspector.";
+      if(title)title.textContent="Historial anterior de partidas";
+      if(intro)intro.textContent="Archivo histórico de los informes registrados por el juego o importados. El informe principal de esta pestaña se genera desde la sesión medida en Partida.";
       const meta=report.querySelector("#wbReportMeta");
-      if(meta)meta.textContent="El informe aparecerá aquí cuando la aplicación instalada haya guardado y cerrado una partida.";
+      if(meta)meta.textContent="Este archivo se conserva separado de las sesiones nuevas del Inspector.";
       const archiveText=report.querySelector("#wbReportMore > p");
-      if(archiveText)archiveText.textContent="El historial pertenece a este dispositivo y perfil del navegador. Para incorporar partidas de otro dispositivo, descarga allí el informe JSON e impórtalo aquí.";
+      if(archiveText)archiveText.textContent="Los informes archivados pertenecen a este navegador y perfil. Las nuevas sesiones del Inspector aparecen arriba, sin mezclarse con este historial.";
     }
 
     const host=home.querySelector("#wbSingleToolGroups");
@@ -340,6 +342,7 @@
       quickAccess.append(shortcuts);
       host.append(quickAccess);
     }
+    move(sections.get("comparativa"),"wbCaptureComparisonSlot");
     const footer=main.querySelector(":scope > .footer");if(footer)move(footer,"wbToolsFooterSlot");
 
     const buttons=Array.from(home.querySelectorAll("[data-wb-tab]"));
@@ -367,11 +370,6 @@
       });
     });
     activate("partida");
-    home.querySelector("[data-wb-go-partida]")?.addEventListener("click",()=>{
-      activate("partida");
-      const start=home.querySelector("#liveGameStart");
-      if(start){start.scrollIntoView({behavior:"smooth",block:"center"});start.focus({preventScroll:true});}
-    });
 
     home.querySelectorAll(".wb-mode-card[data-open-page]").forEach(button=>{
       button.addEventListener("click",()=>{
@@ -1547,6 +1545,124 @@
     });
   }
 
+  const LIVE_REPORT_DB_NAME="elsn-inspector-live-reports";
+  const LIVE_REPORT_DB_VERSION=1;
+  const LIVE_REPORT_STORE="sessions";
+  let latestInspectorLiveReport=null;
+
+  function openLiveReportDb(){
+    return new Promise((resolve,reject)=>{
+      if(!window.indexedDB)return reject(new Error("IndexedDB no está disponible en este navegador."));
+      const request=indexedDB.open(LIVE_REPORT_DB_NAME,LIVE_REPORT_DB_VERSION);
+      request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains(LIVE_REPORT_STORE))db.createObjectStore(LIVE_REPORT_STORE,{keyPath:"sessionId"});};
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error||new Error("No se pudo abrir el archivo de informes del Inspector."));
+    });
+  }
+  async function saveInspectorLiveReport(report){
+    const db=await openLiveReportDb();
+    try{
+      await new Promise((resolve,reject)=>{
+        const tx=db.transaction(LIVE_REPORT_STORE,"readwrite");
+        tx.objectStore(LIVE_REPORT_STORE).put(report);
+        tx.oncomplete=resolve;
+        tx.onerror=()=>reject(tx.error||new Error("No se pudo guardar el informe de esta sesión."));
+        tx.onabort=()=>reject(tx.error||new Error("Se canceló el guardado del informe."));
+      });
+    }finally{db.close();}
+  }
+  async function loadInspectorLiveReports(){
+    const db=await openLiveReportDb();
+    try{
+      return await new Promise((resolve,reject)=>{
+        const tx=db.transaction(LIVE_REPORT_STORE,"readonly");
+        const request=tx.objectStore(LIVE_REPORT_STORE).getAll();
+        request.onsuccess=()=>resolve((request.result||[]).sort((a,b)=>Date.parse(b.finishedAt||b.generatedAt||0)-Date.parse(a.finishedAt||a.generatedAt||0)));
+        request.onerror=()=>reject(request.error||new Error("No se pudieron leer los informes del Inspector."));
+      });
+    }finally{db.close();}
+  }
+  function liveReportValue(value,suffix=""){
+    return finite(value)===null?"Sin medir":fmt(value,2)+suffix;
+  }
+  function renderInspectorLiveReport(report){
+    const state=$("wbLiveReportState"),host=$("wbLiveReportContent"),exportButton=$("wbLiveReportExport");
+    if(!state||!host)return;
+    if(!report){
+      state.textContent="Todavía no hay una sesión finalizada desde este Inspector. Abre el juego en Partida, toma muestras y termina la sesión para generar el informe.";
+      host.replaceChildren();if(exportButton)exportButton.disabled=true;return;
+    }
+    latestInspectorLiveReport=report;
+    const finding=report.sessionFinding||{},latest=report.latest||{},game=latest.game||{},measurements=game.measurements||{},timing=game.frameTiming||{};
+    const summary=report.summary||{};
+    const heading=node("div","wb-live-report-heading");
+    heading.append(node("span","wb-card-eyebrow","INFORME GENERADO DESDE PARTIDA"));
+    heading.append(node("h3","",report.gameBuild?"Build "+report.gameBuild:"Sesión de juego medida"));
+    heading.append(node("p","",niceDate(report.startedAt||report.sessionStartedAt)+" — "+niceDate(report.finishedAt||report.generatedAt)));
+    const grid=node("div","wb-live-report-grid");
+    const metrics=[
+      ["Muestras válidas",String(report.sampleCount??report.samples?.length??report.recentSamples?.length??0)],
+      ["FPS medios",liveReportValue(summary.averageFps??summary.fps?.average??measurements.fps)],
+      ["Frame time p95",liveReportValue(summary.medianP95Ms??finding.medianP95Ms??timing.p95Ms," ms")],
+      ["Frame time p99",liveReportValue(summary.medianP99Ms??finding.medianP99Ms??timing.p99Ms," ms")],
+      ["CPU · mundo",liveReportValue(summary.worldUpdateMedianMs??finding.medianWorldUpdateMs??measurements.worldUpdateMs," ms")],
+      ["CPU · render",liveReportValue(summary.renderCpuMedianMs??finding.medianRenderCpuMs??measurements.renderCpuMs," ms")],
+      ["GPU · fotograma",liveReportValue(summary.gpuFrameMedianMs??finding.medianGpuFrameMs??measurements.gpuFrameMs," ms")],
+      ["Errores del juego",String(report.runtimeErrors?.length??0)]
+    ];
+    for(const [label,value] of metrics){const item=node("div","wb-live-report-metric");item.append(node("span","",label),node("strong","",value));grid.append(item);}
+    const verdict=node("div","wb-live-report-verdict");
+    const title=finding.status||finding.evidenceStatus||"sin-datos-suficientes";
+    verdict.append(node("strong","",title.replaceAll("-"," ")));
+    verdict.append(node("p","",finding.interpretation||finding.interpretationNote||"El informe contiene las muestras y el contexto real de la sesión."));
+    if(Array.isArray(finding.possibleCauses)&&finding.possibleCauses.length){
+      const list=node("ul");for(const item of finding.possibleCauses)list.append(node("li","",item));verdict.append(list);
+    }
+    const warnings=[...(report.measurementContract?.limitations||[]),...(report.limitations||[])];
+    if(warnings.length){const details=node("details","wb-live-report-caveats");details.append(node("summary","","Límites y advertencias de la medición"));const ul=node("ul");for(const item of warnings)ul.append(node("li","",item));details.append(ul);verdict.append(details);}
+    host.replaceChildren(heading,grid,verdict);
+    state.textContent="Informe guardado en este navegador · "+String(report.samples?.length??report.sampleCount??0)+" muestras registradas.";
+    if(exportButton)exportButton.disabled=false;
+  }
+  async function initializeInspectorLiveReports(){
+    try{
+      const reports=await loadInspectorLiveReports();
+      renderInspectorLiveReport(reports[0]||null);
+      if(reports.length>1){
+        const host=$("wbLiveReportContent");
+        if(host){
+          const details=node("details","wb-live-report-history");
+          details.append(node("summary","","Sesiones anteriores del Inspector ("+(reports.length-1)+")"));
+          const list=node("div","wb-live-report-history-list");
+          for(const report of reports.slice(1,21)){
+            const row=node("div","wb-live-report-history-row");
+            row.append(node("strong","",niceDate(report.finishedAt||report.generatedAt)));
+            row.append(node("span","",(report.gameBuild||"Build desconocido")+" · "+String(report.sampleCount??report.samples?.length??0)+" muestras"));
+            const open=node("button","wb-button","Ver informe");open.type="button";open.addEventListener("click",()=>renderInspectorLiveReport(report));
+            row.append(open);list.append(row);
+          }
+          details.append(list);host.append(details);
+        }
+      }
+    }catch(error){const state=$("wbLiveReportState");if(state)state.textContent="No se pudo abrir el archivo de informes del Inspector: "+String(error.message||error);}
+  }
+  function exportInspectorLiveReport(){
+    if(!latestInspectorLiveReport)return;
+    const blob=new Blob([JSON.stringify(latestInspectorLiveReport,null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob),link=document.createElement("a");
+    link.href=url;link.download="el-sin-nombre-informe-inspector-"+String(latestInspectorLiveReport.sessionId||Date.now()).replace(/[^a-z0-9_-]/gi,"-")+".json";
+    document.body.appendChild(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  async function receiveInspectorLiveReport(event){
+    const report=event.detail;
+    if(!report||!report.sessionId||!Array.isArray(report.samples))return;
+    renderInspectorLiveReport(report);
+    try{await saveInspectorLiveReport(report);const state=$("wbLiveReportState");if(state)state.textContent+=" · Guardado correctamente.";}
+    catch(error){const state=$("wbLiveReportState");if(state)state.textContent="El informe está visible, pero no se pudo guardar: "+String(error.message||error);}
+    const panel=$("wbTabInforme"),button=$("wbTabButtonInforme");
+    if(panel&&button){button.dataset.hasNewReport="true";button.setAttribute("aria-label","Informe de la sesión disponible");}
+  }
+
   function init() {
     const main=$("inicio");
     if(!main || $("inspector-workbench"))return;
@@ -1556,7 +1672,10 @@
     setUiMode(savedMode === "expert" ? "expert" : "guided");
     bindReportActions();
     loadReport();
-    document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")loadReport();});
+    initializeInspectorLiveReports();
+    $("wbLiveReportExport")?.addEventListener("click",exportInspectorLiveReport);
+    window.addEventListener("elsn-inspector-session-report",receiveInspectorLiveReport);
+    document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){loadReport();initializeInspectorLiveReports();}});
   }
 
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});
