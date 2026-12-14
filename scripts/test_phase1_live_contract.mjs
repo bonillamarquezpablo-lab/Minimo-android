@@ -20,6 +20,10 @@ const renderEnd=source.indexOf('function takeSample()',renderStart);
 assert.ok(renderStart>=0&&renderEnd>renderStart&&!source.slice(renderStart,renderEnd).includes('buildReport('),'The full session report must not be rebuilt during every telemetry refresh.');
 assert.match(source, /totalValidSamples-lastAnalysisSampleCount>=5/,'Expensive session diagnosis must be refreshed less often than the per-second metric display.');
 
+assert.match(source, /new win\.PerformanceObserver/,'Long tasks must be accumulated incrementally instead of rescanning the entire browser performance buffer.');
+assert.match(source, /observer\.observe\(\{ entryTypes:\['longtask'\] \}\)/);
+assert.doesNotMatch(source, /getEntriesByType\(['"]longtask['"]\)/,'Live sampling must not rescan all long-task entries on every interval.');
+assert.match(source, /stopLongTaskObserver\(false\)/,'Long-task observation must pause when the Inspector is hidden or the measured session is stopped.');
 assert.match(source, /__elSinNombreWaterDebugSnapshot/);
 assert.match(source, /liveDownloadReport/);
 assert.match(source, /function finishLiveSession/);
