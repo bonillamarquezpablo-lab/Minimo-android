@@ -1058,3 +1058,7 @@ body.inspector-guided .panel-title h3{font-size:1rem}
   .capture-phase-card{transition:none}
   .capture-phase-card:hover:not(:disabled){transform:none}
 }
+
+.capture-compare-stage{cursor:ew-resize;touch-action:pan-y;user-select:none}
+.capture-compare-stage.is-dragging{cursor:grabbing}
+.capture-compare-stage:fullscreen{cursor:ew-resize}
