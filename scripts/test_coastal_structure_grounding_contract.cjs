@@ -49,7 +49,7 @@ assert.ok(builder.includes("renderedTerrainSurfaceAt(x,z),tower=newGroup('NorseC
 
 assert.match(source,/structure-grounding\.json/);
 assert.match(source,/for\(const filename of \['manifest\.json','structure-grounding\.json'\]\)/,'The structure audit must publish the manifest consumed by Inspector agents and keep its legacy report filename.');
-assert.match(source,/path\.join\(OUT,'manifest\.json'\)/,'The unified Inspector requires artifacts/structure-grounding/manifest.json.');
+assert.match(source,/path\.join\(OUT,filename\)/,'Both required structure report filenames must be written atomically.');
 assert.match(source,/testRendererOnlyMutations:true/);
 assert.match(source,/productionDataModified:false/);
 assert.match(html,/findLevelHutFooting\(cx,cz,scale,preferredIslandIndex=-1\)/);
