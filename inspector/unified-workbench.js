@@ -213,14 +213,91 @@
     const page=node("section","workbench-page workbench-home-page wb-five-dashboard");
     page.id="workbench-home";
     page.innerHTML=`
-      <header class="wb-five-heading"><div class="workbench-kicker">EL SIN NOMBRE · CENTRO DE INSPECCIÓN</div><h2>Centro de Inspección</h2><p>La partida primero. Todo lo demás, ordenado y a mano cuando lo necesites.</p></header>
-      <nav class="wb-primary-nav" role="tablist" aria-label="Apartados del Centro de Inspección">
-        <button class="wb-primary-tab" id="wbTabButtonPartida" role="tab" type="button" data-wb-tab="partida" aria-controls="wbTabPartida" aria-selected="true" tabindex="0">1. Partida</button>
-        <button class="wb-primary-tab" id="wbTabButtonInforme" role="tab" type="button" data-wb-tab="informe" aria-controls="wbTabInforme" aria-selected="false" tabindex="-1">2. Informe</button>
-        <button class="wb-primary-tab" id="wbTabButtonCapturas" role="tab" type="button" data-wb-tab="capturas" aria-controls="wbTabCapturas" aria-selected="false" tabindex="-1">3. Capturas</button>
-        <button class="wb-primary-tab" id="wbTabButtonHerramientas" role="tab" type="button" data-wb-tab="herramientas" aria-controls="wbTabHerramientas" aria-selected="false" tabindex="-1">4. Más herramientas</button>
-        <button class="wb-primary-tab" id="wbTabButtonHistoria" role="tab" type="button" data-wb-tab="historia" aria-controls="wbTabHistoria" aria-selected="false" tabindex="-1">5. Historia y actualizaciones</button>
-      </nav>
+      <section class="wb-inspector-cover" id="wbInspectorHome" aria-label="Inicio del Centro de Inspección">
+        <svg class="wb-inspector-cartography" viewBox="0 0 900 1200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <g fill="none" stroke="currentColor" stroke-width="1">
+            <path d="M-40 185C105 102 146 245 260 195s145-104 236-37 122 42 195-5 138-24 250 42"/>
+            <path d="M-55 220C95 130 155 284 270 226s143-99 224-35 122 46 197-1 135-23 255 40"/>
+            <path d="M-45 258C104 169 165 320 286 263s140-92 216-31 125 46 202 4 131-21 245 37"/>
+            <path d="M-60 702c104-72 153-5 228-38s99-143 184-107 100 118 188 85 145-110 246-50 120 22 192-6"/>
+            <path d="M-50 740c113-76 163-8 238-41s102-139 180-104 106 120 190 90 143-108 241-51 123 26 193-3"/>
+            <path d="M-35 780c112-77 165-9 244-43s105-133 179-101 110 119 193 91 142-106 238-51 125 28 191 0"/>
+            <path d="M-45 1000c120-66 177 5 256-37s104-130 195-89 109 105 190 68 136-101 235-41 133 29 188-5"/>
+          </g>
+          <g fill="none" stroke="currentColor" stroke-width="1.2">
+            <path d="M520-20c-18 110 55 142 30 242s-93 99-78 190 96 114 61 203-106 110-71 195 104 119 66 221-87 133-50 223"/>
+            <path d="M553-20c-16 108 57 143 31 246s-91 98-76 188 94 113 59 203-105 109-70 193 103 118 65 218-86 132-49 222"/>
+            <path d="M589-20c-14 110 58 146 32 251s-88 97-73 185 92 113 57 202-103 108-68 191 101 116 63 214-84 131-47 219"/>
+          </g>
+        </svg>
+        <header class="wb-inspector-cover-heading">
+          <div class="wb-cover-rule" aria-hidden="true"><i></i><b>✧</b><i></i></div>
+          <h2>CENTRO DE INSPECCIÓN</h2>
+          <div class="wb-cover-rule wb-cover-rule-bottom" aria-hidden="true"><i></i><b>✧</b><i></i></div>
+        </header>
+
+        <nav class="wb-cover-primary" aria-label="Apartados principales">
+          <button class="wb-cover-card wb-cover-card-game" id="wbTabButtonPartida" type="button" data-wb-tab="partida" aria-controls="wbTabPartida" aria-pressed="false">
+            <span class="wb-cover-card-ornament" aria-hidden="true"></span>
+            <svg class="wb-cover-card-icon wb-cover-compass" viewBox="0 0 180 180" aria-hidden="true">
+              <circle cx="90" cy="90" r="73"/><circle cx="90" cy="90" r="63"/><circle cx="90" cy="90" r="48"/><circle cx="90" cy="90" r="15"/>
+              <path d="M90 8v28M90 144v28M8 90h28M144 90h28M31 31l20 20M129 129l20 20M149 31l-20 20M51 129l-20 20"/>
+              <path d="m90 19 8 25-8 12-8-12 8-25ZM90 161l-8-25 8-12 8 12-8 25ZM19 90l25-8 12 8-12 8-25-8ZM161 90l-25 8-12-8 12-8 25 8Z"/>
+              <path d="m90 52 13 38-13 38-13-38 13-38Z M52 90l38-13 38 13-38 13-38-13Z"/>
+              <path d="M90 58 99 90 90 122 81 90Z" class="wb-compass-needle"/>
+              <path d="M66 66 114 114M114 66 66 114M90 34v12M90 134v12M34 90h12M134 90h12"/>
+              <circle cx="90" cy="90" r="4"/>
+            </svg>
+            <span class="wb-cover-card-divider" aria-hidden="true"></span>
+            <span class="wb-cover-card-label">PARTIDA</span>
+            <span class="wb-cover-card-subtitle">Prueba el mundo en directo</span>
+          </button>
+
+          <button class="wb-cover-card wb-cover-card-report" id="wbTabButtonInforme" type="button" data-wb-tab="informe" aria-controls="wbTabInforme" aria-pressed="false">
+            <span class="wb-cover-card-ornament" aria-hidden="true"></span>
+            <svg class="wb-cover-card-icon wb-cover-chart" viewBox="0 0 180 180" aria-hidden="true">
+              <path d="M28 25v126h126M36 135h28V99H36zM78 135h28V76H78zM120 135h28V52h-28z"/>
+              <path d="m40 82 37-34 25 18 42-43M126 23h18v18"/>
+              <path d="M51 28v107M79 28v107M107 28v107M135 28v107" class="wb-chart-grid"/>
+            </svg>
+            <span class="wb-cover-card-divider" aria-hidden="true"></span>
+            <span class="wb-cover-card-label">INFORME</span>
+            <span class="wb-cover-card-subtitle">Resultados y diagnóstico</span>
+          </button>
+
+          <button class="wb-cover-card wb-cover-card-captures" id="wbTabButtonCapturas" type="button" data-wb-tab="capturas" aria-controls="wbTabCapturas" aria-pressed="false">
+            <span class="wb-cover-card-ornament" aria-hidden="true"></span>
+            <svg class="wb-cover-card-icon wb-cover-aperture" viewBox="0 0 180 180" aria-hidden="true">
+              <circle cx="90" cy="90" r="55"/><circle cx="90" cy="90" r="38"/>
+              <path d="M90 21v19M90 140v19M21 90h19M140 90h19M41 41l14 14M125 125l14 14M139 41l-14 14M55 125l-14 14"/>
+              <path d="m90 46 17 30-17 30-17-30 17-30ZM134 76l-34 5-18 29 34-4 18-30ZM118 130l-14-32-35-4 14 32 35 4Z"/>
+              <circle cx="90" cy="90" r="7"/>
+              <path d="M54 26h-22v22M126 26h22v22M54 154H32v-22M126 154h22v-22"/>
+            </svg>
+            <span class="wb-cover-card-divider" aria-hidden="true"></span>
+            <span class="wb-cover-card-label">CAPTURAS</span>
+            <span class="wb-cover-card-subtitle">Antes y después del mundo</span>
+          </button>
+        </nav>
+
+        <details class="wb-cover-tools">
+          <summary><span>MÁS HERRAMIENTAS</span><i aria-hidden="true"></i></summary>
+          <div class="wb-cover-tools-content">
+            <p>Abre las herramientas avanzadas de mundo, personajes, fauna, rendimiento y pruebas automáticas.</p>
+            <div class="wb-cover-tool-shortcuts">
+              <button type="button" data-wb-open-group="world">Mundo 3D <span>↗</span></button>
+              <button type="button" data-wb-open-group="people">Personajes y fauna <span>↗</span></button>
+              <button type="button" data-wb-open-group="tests">Pruebas automáticas <span>↗</span></button>
+            </div>
+            <button class="wb-cover-open-tools" id="wbTabButtonHerramientas" type="button" data-wb-tab="herramientas" aria-controls="wbTabHerramientas" aria-pressed="false">Abrir todas las herramientas <span>→</span></button>
+          </div>
+        </details>
+
+        <button class="wb-cover-history" id="wbTabButtonHistoria" type="button" data-wb-tab="historia" aria-controls="wbTabHistoria" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.64 6.36M3 4v7h7M12 7v5l3 2"/></svg>
+          <span>Historia y actualizaciones</span>
+        </button>
+      </section>
       <section class="wb-primary-panel" id="wbTabPartida" role="tabpanel" aria-labelledby="wbTabButtonPartida" data-wb-panel="partida">
         <div class="wb-pane-intro"><span class="wb-pane-kicker">BANCO DE PRUEBAS EN VIVO</span><h3>Prueba el juego con telemetría real</h3><p>Abre la partida dentro de este centro, juega con normalidad, toma muestras cuando detectes un tirón y termina la sesión para generar aquí mismo su informe completo.</p></div>
         <div id="wbGameSessionSlot"></div>
@@ -347,29 +424,29 @@
 
     const buttons=Array.from(home.querySelectorAll("[data-wb-tab]"));
     const panels=Array.from(home.querySelectorAll("[data-wb-panel]"));
+    const dashboard=home.querySelector("#wbInspectorHome");
     const activate=(id,focus=false)=>{
-      if(!panels.some(panel=>panel.dataset.wbPanel===id))return false;
+      const isHome=id==="inicio";
+      if(!isHome&&!panels.some(panel=>panel.dataset.wbPanel===id))return false;
+      if(dashboard)dashboard.hidden=!isHome;
       buttons.forEach(button=>{
-        const active=button.dataset.wbTab===id;button.setAttribute("aria-selected",String(active));button.tabIndex=active?0:-1;
+        const active=!isHome&&button.dataset.wbTab===id;
+        button.setAttribute("aria-pressed",String(active));
         if(active&&focus)button.focus();
       });
-      panels.forEach(panel=>panel.hidden=panel.dataset.wbPanel!==id);
+      panels.forEach(panel=>panel.hidden=isHome||panel.dataset.wbPanel!==id);
       try{sessionStorage.setItem("elsn-inspector-primary-tab",id);}catch(_){}
       if(id==="historia")window.dispatchEvent(new CustomEvent("elsn-inspector-history-open"));
+      if(focus&&isHome)dashboard?.querySelector(".wb-cover-card")?.focus();
+      window.scrollTo({top:0,behavior:focus?"smooth":"auto"});
       return true;
     };
-    buttons.forEach((button,index)=>{
-      button.addEventListener("click",()=>activate(button.dataset.wbTab));
-      button.addEventListener("keydown",event=>{
-        let next=null;
-        if(event.key==="ArrowRight")next=(index+1)%buttons.length;
-        else if(event.key==="ArrowLeft")next=(index-1+buttons.length)%buttons.length;
-        else if(event.key==="Home")next=0;
-        else if(event.key==="End")next=buttons.length-1;
-        if(next!==null){event.preventDefault();activate(buttons[next].dataset.wbTab,true);}
-      });
-    });
-    activate("partida");
+    buttons.forEach(button=>button.addEventListener("click",()=>activate(button.dataset.wbTab)));
+    home.querySelectorAll("[data-wb-home]").forEach(button=>button.addEventListener("click",()=>activate("inicio",true)));
+    home.querySelectorAll("[data-wb-open-group]").forEach(button=>button.addEventListener("click",()=>{
+      window.__ELSN_INSPECTOR_NAV__?.(button.dataset.wbOpenGroup);
+    }));
+    activate("inicio");
 
     home.querySelectorAll(".wb-mode-card[data-open-page]").forEach(button=>{
       button.addEventListener("click",()=>{
@@ -556,7 +633,8 @@
       return {
         average:finite(fps.average)??(fpsValues.length?fpsValues.reduce((a,b)=>a+b,0)/fpsValues.length:null),
         minimum:finite(fps.minimum)??(fpsValues.length?Math.min(...fpsValues):null),
-        p95:finite(frame.p95Median)??median(valuesAt(samples,"frameTiming.p95Ms")),
+        p95:finite(frame.p95M        <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
+edian)??median(valuesAt(samples,"frameTiming.p95Ms")),
         meshes:median(valuesAt(samples,"scene.meshCount")),
         heap:finite((summary.memory||{}).jsHeapUsedMedianMB),
         errors:Array.isArray(report.runtimeErrors)?report.runtimeErrors.length:0
@@ -569,7 +647,8 @@
       ["FPS medios",diff(now.average,before.average)],
       ["FPS mínimos",diff(now.minimum,before.minimum)],
       ["Frame time p95",diff(now.p95,before.p95,true)],
-      ["Mallas medias",now.meshes===null||before.meshes===null?"Sin datos":(now.meshes===before.meshes?"Sin cambio":"Cambio · "+fmt(now.meshes-before.meshes,0)+" mallas; no implica mejora por sí solo")],
+      ["Mallas medias",now.meshes===null||before.meshes===null?"Sin datos":(now.meshes===before.meshes?"Sin cambio":"Cambio · "+fmt(now.meshes-before.meshes,0)+" mallas; no imp        <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
+lica mejora por sí solo")],
       ["Memoria JavaScript",diff(now.heap,before.heap,true)],
       ["Errores JavaScript",diff(now.errors,before.errors,true)]
     ];
@@ -595,7 +674,8 @@
     if(poor&&!gpuValues.length)
       items.push(reportFinding("critical","Falta evidencia para separar CPU y GPU","La sesión muestra inestabilidad, pero no hay tiempo GPU válido. Activar el perfilador opcional en una segunda sesión comparable."));
     if(!items.length)
-      items.push(reportFinding("info","Sin correlaciones suficientes","Se necesitan muestras simultáneas y suficientes para relacionar carga gráfica, actualización del mundo y tiempos de fotograma."));
+      items.push(reportFinding("info","Sin correlaciones suficientes","Se necesitan muestras simultáneas y suficient        <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
+es para relacionar carga gráfica, actualización del mundo y tiempos de fotograma."));
     host.innerHTML=items.join("");
   }
 
@@ -615,7 +695,8 @@
       const parsed = JSON.parse(body);
       latestPatrolRaw = parsed;
       const core = window.ELSN_NPC_AGENT_CORE;
-      if (!core || typeof core.analyzeObserverPatrol !== "function") throw new Error("El análisis de patrulla no está disponible.");
+      if (!core || typeof core.analyzeObserve        <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
+rPatrol !== "function") throw new Error("El análisis de patrulla no está disponible.");
       const analyzed = core.analyzeObserverPatrol(parsed, currentBuild);
       if (!analyzed) throw new Error("El informe publicado no corresponde a una patrulla compatible.");
       return analyzed;
@@ -633,7 +714,8 @@
         const safeName = String(agent.name || "agent").toLowerCase().replace(/[^a-z0-9_-]/g, "-").slice(0, 36);
         const evidence = {
           source: "observer-patrol",
-          patrolRunId: patrol.runId,
+          patrolRunId: patrol        <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
+.runId,
           patrolRunSha: patrol.runSha,
           patrolBuild: patrol.build,
           renderer: patrol.renderer,
