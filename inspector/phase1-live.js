@@ -47,6 +47,60 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     if (target) target.textContent = value;
   }
 
+  let longTaskObserver = null;
+  let longTaskObservedWindow = null;
+  let longTaskTotals = { supported:false, count:null, totalDurationMs:null, maximumDurationMs:null };
+
+  function stopLongTaskObserver(reset = false) {
+    if (longTaskObserver) {
+      try { longTaskObserver.disconnect(); } catch (_) {}
+    }
+    longTaskObserver = null;
+    if (reset) {
+      longTaskObservedWindow = null;
+      longTaskTotals = { supported:false, count:null, totalDurationMs:null, maximumDurationMs:null };
+    }
+  }
+
+  function observeLongTasks(win, reset = false) {
+    if (reset || longTaskObservedWindow !== win) {
+      stopLongTaskObserver(true);
+      longTaskObservedWindow = win;
+      longTaskTotals = { supported:false, count:null, totalDurationMs:null, maximumDurationMs:null };
+    }
+    if (longTaskObserver || !win || typeof win.PerformanceObserver !== 'function') return;
+    const totals = { supported:true, count:0, totalDurationMs:0, maximumDurationMs:0 };
+    try {
+      const observer = new win.PerformanceObserver(list => {
+        for (const entry of list.getEntries()) {
+          const duration = Number(entry.duration);
+          if (!Number.isFinite(duration) || duration < 0) continue;
+          totals.count++;
+          totals.totalDurationMs += duration;
+          totals.maximumDurationMs = Math.max(totals.maximumDurationMs, duration);
+        }
+      });
+      observer.observe({ entryTypes:['longtask'] });
+      longTaskTotals = totals;
+      longTaskObserver = observer;
+    } catch (_) {
+      longTaskTotals = { supported:false, count:null, totalDurationMs:null, maximumDurationMs:null };
+    }
+  }
+
+  function currentLongTaskSummary(win) {
+    if (longTaskObservedWindow !== win) observeLongTasks(win,true);
+    else if (!longTaskObserver && document.visibilityState === 'visible') observeLongTasks(win,false);
+    return {
+      supported:longTaskTotals.supported,
+      count:longTaskTotals.count,
+      totalDurationMs:Number.isFinite(longTaskTotals.totalDurationMs)
+        ? Number(longTaskTotals.totalDurationMs.toFixed(2)) : null,
+      maximumDurationMs:Number.isFinite(longTaskTotals.maximumDurationMs)
+        ? Number(longTaskTotals.maximumDurationMs.toFixed(2)) : null
+    };
+  }
+
   function recordHistorySample(sample) {
     history.push(sample);
     totalValidSamples++;
@@ -138,16 +192,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
       if (unchangedWorldPolls >= 3 && game.gameStarted === true && document.visibilityState === 'visible') {
         qualityWarnings.push('El contador de actualización del mundo no avanza en tres lecturas; puede existir una pausa o telemetría detenida.');
       }
-      const longTasks = typeof win.performance?.getEntriesByType === 'function'
-        ? win.performance.getEntriesByType('longtask') : null;
-      const longTaskSummary = Array.isArray(longTasks)
-        ? {
-            supported: true,
-            count: longTasks.length,
-            totalDurationMs: Number(longTasks.reduce((sum, entry) => sum + (Number(entry.duration) || 0), 0).toFixed(2)),
-            maximumDurationMs: longTasks.length ? Number(Math.max(...longTasks.map(entry => Number(entry.duration) || 0)).toFixed(2)) : 0
-          }
-        : { supported: false, count: null, totalDurationMs: null, maximumDurationMs: null };
+      const longTaskSummary = currentLongTaskSummary(win);
       let waterDiagnostics = { available: false, timings: null, note: 'The game did not expose its water debug snapshot.' };
       if (typeof win.__elSinNombreWaterDebugSnapshot === 'function') {
         try {
@@ -733,6 +778,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
       pausedDurationMs += Math.max(0,Date.now()-samplingPausedAt);
       samplingPausedAt = null;
     }
+    stopLongTaskObserver(false);
     $('liveGameStop').disabled = true;
     $('liveGameSample').disabled = !lastSnapshot;
     $('worldInspectionCapture').disabled = !lastSnapshot||lastSnapshot.game?.gameStarted!==true;
@@ -750,6 +796,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     lastReadError = null;
     lastWorldInspection = null;
     lastWorldInspectionAnalysis = null;
+    stopLongTaskObserver(true);
     $('worldInspectionCapture').disabled = true;
     $('worldInspectionDownload').disabled = true;
     $('worldInspectionJson').textContent = 'Sin captura todavía.';
@@ -817,6 +864,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     $('worldInspectionCapture').disabled = true;
     $('worldInspectionStatus').textContent = 'Juego cargado. La captura del mundo se habilitará cuando el motor termine de arrancar.';
     setStatus('Juego cargado. Esperando a que el mundo esté listo para medir y capturar.');
+    observeLongTasks(frame.contentWindow,true);
     beginWaitingForGame();
   });
   frame.addEventListener('error', () => {
@@ -842,6 +890,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
         samplingPausedAt = Date.now();
         backgroundPauseCount++;
       }
+      stopLongTaskObserver(false);
       setStatus('Medición pausada en segundo plano para no sesgar los resultados ni consumir recursos.');
       return;
     }
