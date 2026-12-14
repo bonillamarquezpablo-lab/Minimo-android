@@ -331,6 +331,13 @@
       }
       panel.append(content);host.append(panel);
     }
+    const shortcuts=report?.querySelector(".wb-mode-section");
+    if(shortcuts){
+      const quickAccess=node("details","wb-single-tool-group wb-quick-access");
+      quickAccess.append(node("summary","","Accesos rápidos"));
+      quickAccess.append(shortcuts);
+      host.append(quickAccess);
+    }
     const footer=main.querySelector(":scope > .footer");if(footer)move(footer,"wbToolsFooterSlot");
 
     const buttons=Array.from(home.querySelectorAll("[data-wb-tab]"));
@@ -359,6 +366,13 @@
     });
     activate("partida");
 
+    home.querySelectorAll(".wb-mode-card[data-open-page]").forEach(button=>{
+      button.addEventListener("click",()=>{
+        const page=Number(button.dataset.openPage);
+        const subview=button.dataset.openSubview||undefined;
+        window.__ELSN_INSPECTOR_NAV__?.(page,subview);
+      });
+    });
     window.__ELSN_INSPECTOR_NAV__=(groupId,subviewId)=>{
       const index=typeof groupId==="number"?groupId-1:groups.findIndex(group=>group.id===groupId);
       const group=groups[index];if(!group)return false;
