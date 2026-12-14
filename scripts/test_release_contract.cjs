@@ -360,7 +360,7 @@ assert.ok(unifiedInspector.includes('move(sections.get("comparativa"),"wbCapture
 assert.ok(!unifiedInspector.includes("data-wb-go-partida") && !unifiedInspector.includes("wbCaptureGallerySlot"),"Capturas must not offer a game launcher or manual gameplay screenshot gallery.");
 assert.ok(unifiedInspector.includes("elsn-inspector-session-report") && unifiedInspector.includes("elsn-inspector-live-reports") && unifiedInspector.includes("wbLiveSessionReport"),"The main session report must be generated and saved directly from a measured Inspector gameplay session.");
 assert.ok(unifiedInspectorCss.includes('.wb-evidence-list') && unifiedInspectorCss.includes('.wb-evidence-row'),"World evidence and session comparisons must use readable compact layouts.");
-assert.ok(html.includes('id="compareZone"') && html.includes('id="compareRange"') && html.includes('id="beforeImage"') && html.includes('id="afterImage"'),"The visual comparison view must let the user choose a zone and scrub before/after.");
+assert.ok(unifiedInspectorHtml.includes('id="compareZone"') && unifiedInspectorHtml.includes('id="compareRange"') && unifiedInspectorHtml.includes('id="beforeImage"') && unifiedInspectorHtml.includes('id="afterImage"'),"The visual comparison view must let the user choose a zone and scrub before/after.");
 assert.ok(html.includes('phase1-live.js?v=9') && html.includes('app.js?v=20261214.3'),"Live telemetry and zone comparison scripts must use fresh cache keys.");
 
 const npcCoreWithIntelligence=fs.readFileSync('scripts/npc-agent-core.js','utf8');
