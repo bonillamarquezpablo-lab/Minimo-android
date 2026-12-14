@@ -2,39 +2,35 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-13T15:18:55.944Z",
+  "generatedAt": "2026-12-14T01:28:20.754Z",
   "run": {
-    "id": "49125304922",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/49125304922",
-    "commit": "e0960a6cf15f151f0ba7cf8e7f86c2f4fbe7c52d",
+    "id": "49187766195",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/49187766195",
+    "commit": "738f581dd499800fbcc5b240f11e11ee752303ea",
     "ref": "refs/heads/main"
   },
   "summary": {
-    "inspectionLevel": "deep",
+    "inspectionLevel": "complete",
     "phases": 11,
     "passed": 3,
-    "failed": 8,
-    "skipped": 0,
+    "failed": 6,
+    "skipped": 2,
     "unknown": 0,
     "evidenceMissing": [
-      "artifacts/structure-grounding/manifest.json"
+      "artifacts/hrafn-before-after/manifest.json"
     ],
     "faunaVerdict": "captured",
     "faunaFailures": 0,
     "invalidFaunaRasters": 0,
-    "warriors": null,
-    "civilians": null,
-    "hostileWarriors": null,
-    "missingNpcRosters": [
-      "warriors",
-      "civilians",
-      "hostileEntities"
-    ],
-    "nearbyWarriors": null,
-    "visibleGlbWarriors": null,
-    "invisibleWarriors": null,
-    "nearbyCivilians": null,
-    "invisibleCivilians": null
+    "warriors": 27,
+    "civilians": 8,
+    "hostileWarriors": 21,
+    "missingNpcRosters": [],
+    "nearbyWarriors": 6,
+    "visibleGlbWarriors": 6,
+    "invisibleWarriors": 0,
+    "nearbyCivilians": 3,
+    "invisibleCivilians": 0
   },
   "agents": [
     {
@@ -69,7 +65,7 @@
       "findings": [
         {
           "metric": "sceneCaptures",
-          "value": 0,
+          "value": 51,
           "unit": "captures"
         },
         {
@@ -98,6 +94,36 @@
           "unit": "views"
         },
         {
+          "metric": "warriorRoster",
+          "value": 27,
+          "unit": "actors"
+        },
+        {
+          "metric": "nearbyGlbWarriorsVisible",
+          "value": 6,
+          "unit": "warriors"
+        },
+        {
+          "metric": "nearbyWarriorsWithoutBody",
+          "value": 0,
+          "unit": "warriors"
+        },
+        {
+          "metric": "civilianRoster",
+          "value": 8,
+          "unit": "actors"
+        },
+        {
+          "metric": "nearbyCiviliansWithoutBody",
+          "value": 0,
+          "unit": "civilians"
+        },
+        {
+          "metric": "hostileWarriorRoster",
+          "value": 21,
+          "unit": "actors"
+        },
+        {
           "status": "visual-judgement-pending",
           "message": "La ausencia de fallos automáticos no equivale por sí sola a una revisión visual humana; se conservan las imágenes y sus métricas de raster para comprobarlas."
         }
@@ -116,8 +142,18 @@
         "floating/intersecting objects",
         "textures readiness"
       ],
-      "status": "insufficient-data",
-      "findings": [],
+      "status": "evidence-found",
+      "findings": [
+        {
+          "metric": "groundingVerdict",
+          "value": "fail",
+          "unit": "verdict"
+        },
+        {
+          "status": "issue-candidate",
+          "message": "The grounding audit did not return a clean verdict. Inspect the exact objects and coordinates before proposing a repair."
+        }
+      ],
       "guardrail": "Do not reposition, delete or rebuild world objects without object-level evidence and a regression capture."
     },
     {
@@ -136,36 +172,36 @@
           "status": "failed-phase",
           "phase": "Arranque del juego y modelo vikingo real",
           "result": "failed",
-          "durationMs": 87315,
+          "durationMs": 466486,
           "error": "exit=1 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Texturas, carga y preparación de cámara",
           "result": "failed",
-          "durationMs": 124152,
+          "durationMs": 110046,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Cimentación, estructuras y simulación de reparación en entorno desechable",
           "result": "failed",
-          "durationMs": 82583,
+          "durationMs": 76399,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Referencias costeras, agua, visibilidad y capturas de entorno",
           "result": "failed",
-          "durationMs": 80320,
+          "durationMs": 95668,
           "error": "exit=1 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Inventario completo, identidades y cámaras desde el agua",
-          "result": "failed",
-          "durationMs": 82003,
-          "error": "exit=1 signal=none"
+          "result": "timed_out",
+          "durationMs": 1207114,
+          "error": "Exceeded phase timeout of 1200000 ms. The child did not close after SIGKILL."
         },
         {
           "status": "failed-phase",
@@ -175,18 +211,20 @@
           "error": "exit=1 signal=none"
         },
         {
-          "status": "failed-phase",
-          "phase": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
-          "result": "failed",
-          "durationMs": 173341,
-          "error": "exit=1 signal=none"
-        },
-        {
-          "status": "failed-phase",
-          "phase": "Informe visual ANTES/DESPUÉS y mapas de diferencias",
-          "result": "failed",
-          "durationMs": 42,
-          "error": "exit=1 signal=none"
+          "status": "npc-visuals-measured",
+          "phase": "complete-warrior-civilian-and-hostile-roster",
+          "missingRosters": [],
+          "warriors": 27,
+          "unrenderableWarriors": 0,
+          "civilians": 8,
+          "unrenderableCivilians": 0,
+          "hostileWarriors": 21,
+          "unrenderableHostileWarriors": 0,
+          "nearbyWarriors": 6,
+          "visibleGlbWarriors": 6,
+          "invisibleWarriors": 0,
+          "nearbyCivilians": 3,
+          "invisibleCivilians": 0
         }
       ],
       "guardrail": "Skipped phases are not passes. Missing test evidence never counts as a successful validation."
@@ -230,7 +268,7 @@
       "priority": "P1",
       "owner": "npc-validation",
       "title": "Investigar fase fallida: Inventario completo, identidades y cámaras desde el agua",
-      "evidence": "exit=1 signal=none",
+      "evidence": "Exceeded phase timeout of 1200000 ms. The child did not close after SIGKILL.",
       "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
     },
     {
@@ -242,28 +280,12 @@
       "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
     },
     {
-      "id": "investigate-scripts-hrafn-before-after-mjs",
-      "priority": "P1",
-      "owner": "npc-validation",
-      "title": "Investigar fase fallida: Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
-      "evidence": "exit=1 signal=none",
-      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
-    },
-    {
-      "id": "investigate-scripts-create-hrafn-ab-report-py",
-      "priority": "P1",
-      "owner": "npc-validation",
-      "title": "Investigar fase fallida: Informe visual ANTES/DESPUÉS y mapas de diferencias",
-      "evidence": "exit=1 signal=none",
-      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
-    },
-    {
-      "id": "collect-warrior-visual-evidence",
+      "id": "inspect-world-grounding",
       "priority": "P2",
-      "owner": "npc-validation",
-      "title": "Recoger evidencia visual de todos los guerreros y aldeanos cercanos",
-      "evidence": "El informe de sesión no incluye getGameNpcVisualDiagnostics.",
-      "nextAction": "Ejecutar la inspección bajo demanda y conservar la imagen de la cámara del juego junto al inventario de cuerpos, mallas y animaciones."
+      "owner": "npc-world-geometry",
+      "title": "Revisar objetos señalados por la auditoría de cimentación",
+      "evidence": "grounding.verdict=fail",
+      "nextAction": "Obtener IDs, coordenadas y mallas exactas; no aplicar cambios globales."
     },
     {
       "id": "collect-performance-evidence",
