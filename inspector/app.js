@@ -18,7 +18,7 @@
   const number=(v,d=1)=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v).toLocaleString('es-ES',{maximumFractionDigits:d}):'—';
   const formatElapsed=ms=>{if(!Number.isFinite(ms)||ms<0)return '—';const s=Math.round(ms/1000);if(s<60)return s+' s';const m=Math.floor(s/60),r=s%60;return m+' min '+String(r).padStart(2,'0')+' s';};
   let chosenLevel='quick',activeRun=null,progressData=null,jobsData=null,activePhase='dawn',activeCompareZone='',comparePosition=50,differenceVisible=false,radarData=null,selectedIsland=null,selectedStructure=null;
-  let currentToken='',refreshTimer=null,fetchBusy=false,launching=false,latestRuns=[],activeRuns=[],selectedRunId=null,lastError=null,lastRunsFetchAt=0,lastJobsFetchAt=0,jobsRunId=null,usedCachedApiResponse=false;
+  let currentToken='',refreshTimer=null,fetchBusy=false,refreshQueued=false,launching=false,latestRuns=[],activeRuns=[],selectedRunId=null,lastError=null,lastRunsFetchAt=0,lastJobsFetchAt=0,jobsRunId=null,lastProgressFetchAt=0,progressRunId=null,progressRunStatus=null,usedCachedApiResponse=false;
   let lastApiFailure='';
   const API_CACHE_PREFIX='elsn-inspector-public-api:';
   const apiResponseCache=new Map();
@@ -312,7 +312,7 @@
     $('lastGoodRun').textContent='INFORME #'+(source.run_number||'—');
   }
   async function refreshDashboard(force=false){
-    if(fetchBusy&&!force)return;fetchBusy=true;usedCachedApiResponse=false;
+    if(fetchBusy){if(force)refreshQueued=true;return;}fetchBusy=true;usedCachedApiResponse=false;
     try{
       const now=Date.now();
       const listUrl=API+'/actions/runs?per_page=100';
@@ -337,8 +337,16 @@
         $('updatedAt').textContent='Sin ejecuciones recientes';
         setConnection(usedCachedApiResponse?'Datos guardados':'GitHub conectado',!usedCachedApiResponse,usedCachedApiResponse?(lastApiFailure||'Se muestran los últimos datos disponibles del navegador.'):'Lectura pública de GitHub verificada.');lastError=null;return;
       }
-      const manifest=await fetchProgress(run);
-      progressData=manifest;
+      const progressInterval=run.status==='in_progress'?15000:run.status==='queued'?45000:180000;
+      const shouldRefreshProgress=force||progressRunId!==run.id||progressRunStatus!==run.status||now-lastProgressFetchAt>=progressInterval;
+      let manifest=progressData&&progressRunId===run.id?progressData:null;
+      if(shouldRefreshProgress){
+        lastProgressFetchAt=Date.now();
+        manifest=await fetchProgress(run);
+        progressData=manifest;
+        progressRunId=run.id;
+        progressRunStatus=run.status;
+      }
       if(hasUsableReport(manifest)){lastGoodManifest=manifest;lastGoodRun=run;lastGoodLookupAt=Date.now();}
       else await loadLastGoodManifest(run.id,force&&!lastGoodManifest);
       const displayManifest=composeDisplayManifest(manifest,lastGoodManifest);
@@ -349,7 +357,7 @@
       // "Preparación" card on screen for minutes.
       const jobsUrl=API+'/actions/runs/'+run.id+'/jobs?per_page=100';
       const jobsCache=readApiCache(jobsUrl);
-      const jobsInterval=jobsCache?90000:120000;
+      const jobsInterval=run.status==='in_progress'?(jobsCache?45000:60000):run.status==='queued'?90000:180000;
       const shouldRefreshJobs=force||jobsRunId!==run.id||now-lastJobsFetchAt>=jobsInterval;
       if(shouldRefreshJobs){
         lastJobsFetchAt=Date.now();
@@ -376,7 +384,7 @@
         $('runPhaseTitle').textContent='Runner activo · detalle pendiente';
         $('runPhaseDescription').textContent=jobsError
           ?'GitHub no ha permitido leer los pasos ('+jobsError.message+'). La ejecución sigue marcada como activa; no se inventa un porcentaje.'
-          :'El runner está activo, pero GitHub aún no ha devuelto sus pasos. Se volverán a consultar en 12 segundos.';
+          :'El runner está activo, pero GitHub aún no ha devuelto sus pasos. Se volverán a consultar en 15 segundos.';
         $('progressValue').textContent='↻';
         $('progressValue').classList.add('is-spinning');
         $('runPhaseStatus').textContent='EN CURSO';
@@ -398,7 +406,10 @@
       setConnection(offline?'Sin internet':'GitHub no disponible',false,'No se pudo consultar la lista de ejecuciones: '+String(error&&error.message||error));
       $('updatedAt').textContent='No se pudo actualizar: '+error.message;
       if(!activeRun)$('runPhaseDescription').textContent='No se pudo consultar GitHub. Comprueba la conexión e inténtalo de nuevo.';
-    }finally{fetchBusy=false;}
+    }finally{
+      fetchBusy=false;
+      if(refreshQueued){refreshQueued=false;window.setTimeout(()=>refreshDashboard(true),0);}
+    }
   }
   async function findNewDispatch(existingIds,ref,clickedAt){
     const until=Date.now()+35000;
@@ -860,7 +871,10 @@
     $('refreshNow').addEventListener('click',()=>refreshDashboard(true));
     $('artifactsLink').addEventListener('click',()=>{if(activeRun?.html_url)window.open(activeRun.html_url+'#artifacts','_blank','noopener');});
   }
+  const DASHBOARD_REFRESH_INTERVAL_MS=15000;
   loadSessionToken();setLevel('quick');bindEvents();refreshDashboard(true);
-  refreshTimer=setInterval(()=>refreshDashboard(false),12000);
+  refreshTimer=setInterval(()=>{if(document.visibilityState==='visible')refreshDashboard(false);},DASHBOARD_REFRESH_INTERVAL_MS);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshDashboard(true);});
+  window.addEventListener('online',()=>refreshDashboard(true));
+  window.addEventListener('pagehide',()=>{if(refreshTimer)window.clearInterval(refreshTimer);},{once:true});
 })();
