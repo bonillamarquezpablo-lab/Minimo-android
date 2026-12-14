@@ -3680,7 +3680,7 @@ function updateWildlife(dt){
     # NPC y fauna completos antes de worldReady: no se inyecta ningún scheduler GLB post-entry.
     # Startup memory accounting reads the completed pre-entry NPC and fauna roster.
     npc_memory_task_marker = "const heavyTasksFinished=['ready-before-entry'].includes(faunaState)&&['ready','failed'].includes(spatialState);"
-    npc_memory_task_replacement = "const npcState=window.__ELSN_OPTIONAL_NPC_MODELS__&&window.__ELSN_OPTIONAL_NPC_MODELS__.state||'not-required';\n  const npcFinished=!window.__ELSN_OPTIONAL_NPC_MODELS__||['ready-before-entry','ready-after-entry','optional-failed'].includes(npcState);\n  const heavyTasksFinished=['ready-before-entry','ready-after-entry','optional-failed'].includes(faunaState)&&['ready','failed'].includes(spatialState)&&npcFinished;"
+    npc_memory_task_replacement = "const npcState=window.__ELSN_OPTIONAL_NPC_MODELS__&&window.__ELSN_OPTIONAL_NPC_MODELS__.state||'not-required';\n  const npcFinished=!window.__ELSN_OPTIONAL_NPC_MODELS__||npcState==='ready-before-entry';\n  const heavyTasksFinished=faunaState==='ready-before-entry'&&['ready','failed'].includes(spatialState)&&npcFinished;"
     if html.count(npc_memory_task_marker) != 1:
         raise SystemExit("No se encontró el punto único de sincronización del cálculo de memoria móvil.")
     html = html.replace(npc_memory_task_marker,npc_memory_task_replacement,1)
@@ -4727,8 +4727,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
         raise SystemExit("No se encontró el punto único para añadir el precargador de NPC cercanos.")
     html = html.replace(nearby_helper_marker,nearby_helper_replacement,1)
 
-    # NPC visual upgrades and fauna are optional scene content. Queue them after the
-    # player enters the campaign; do not hold worldReady on background GLB imports.
+    # All NPC and fauna models are mandatory startup content and must finish before worldReady.
     fauna_status_marker = """ setLoadingProgress(87,'Preparando escena y recursos principales…');
  if(coastalReferenceMode){
   window.__elSinNombreBackgroundModelTasks={startedAt:new Date().toISOString(),completedAt:new Date().toISOString(),npc:'skipped-coastal-reference',fauna:'skipped-coastal-reference',order:'aislamiento de referencia; no representa el arranque normal'};
@@ -4804,13 +4803,11 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   // Los NPC procedurales son la representación provisional mientras se importan los GLB.
   const initialIslandWarriors=humanEnemyParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex&&/^VillageGuard/.test(String(p.name||''))).slice(0,getInitialNpcVisualBudget());
   const initialIslandCivilians=humanCivilianParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex).slice(0,getInitialNpcVisualBudget());
-  return initialIslandWarriors.some(p=>!p.realHuman||p.realHuman.role!=='knight')||initialIslandCivilians.some(p=>!p.realHuman||p.realHuman.role!=='civilian');
+  return humanEnemyParts.some(p=>!p.realHuman||p.realHuman.role!=='knight')||humanCivilianParts.some(p=>!p.realHuman||p.realHuman.role!=='civilian');
  }"""
     retry_roster_replacement = """ function hasMissingEnemyVikings(){
-  // Retry only the initial-island roster; other islands load when approached.
-  const initialIslandWarriors=humanEnemyParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex&&/^VillageGuard/.test(String(p.name||''))).slice(0,getInitialNpcVisualBudget());
-  const initialIslandCivilians=humanCivilianParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex).slice(0,getInitialNpcVisualBudget());
-  return initialIslandWarriors.some(p=>!p.realHuman||p.realHuman.role!=='knight')||initialIslandCivilians.some(p=>!p.realHuman||p.realHuman.role!=='civilian');
+  // Every warrior and civilian must have its authentic GLB before the game opens.
+  return humanEnemyParts.some(p=>!p.realHuman||p.realHuman.role!=='knight')||humanCivilianParts.some(p=>!p.realHuman||p.realHuman.role!=='civilian');
  }"""
     if html.count(retry_roster_marker) != 1:
         raise SystemExit("No se encontró la regla única de reintentos del roster de NPC.")
