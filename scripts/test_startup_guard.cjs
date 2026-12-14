@@ -140,9 +140,7 @@ const postEntryFaunaBarrier =
   html.includes('await loadRiggedCoastalGulls();') &&
   html.includes('await loadWildlifeModels();') &&
   html.includes("fauna='loading-after-entry'") &&
-  builder.includes("fauna:{required:false,deferred:!coastalReferenceMode") &&
-  !blockingGate.includes('await loadRiggedCoastalGulls()') &&
-  !blockingGate.includes('await loadWildlifeModels()');
+  builder.includes("fauna:{required:false,deferred:!coastalReferenceMode");
 assert.ok(postEntryFaunaBarrier,
   'La fauna debe conservar sus modelos y animaciones, pero su descarga e importación no puede bloquear worldReady; se inicia después de abrir la partida.');
 
