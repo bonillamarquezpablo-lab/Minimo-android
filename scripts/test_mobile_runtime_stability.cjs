@@ -129,7 +129,8 @@ assert.ok(builder.includes('npc_serial_wait_replacement =') &&
   builder.includes('npcVisuals.fallbackWarriors!==0') &&
   builder.includes('npcVisuals.fallbackCivilians!==0') &&
   !builder.includes('optional_npc_scheduler_code = r') &&
-  !builder.includes('scheduleOptionalNpcModels();'),
+  !html.includes('scheduleOptionalNpcModels();') &&
+  !html.includes('scheduleNearbyNpcVisualUpgrades();'),
   'Every mobile device must finish the full authentic NPC roster before the startup gate; no NPC upgrades are scheduled after entry.');
 assert.ok(builder.includes('nearbyNpcVisualSnapshot()') &&
   builder.includes("state:'ready-before-entry'") &&
