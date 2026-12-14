@@ -151,7 +151,7 @@ assert.ok(builder.includes('progress_replacement = progress_replacement.replace(
   builder.includes("const panel=document.getElementById('elsnStartupProgressPanel');if(panel)panel.remove();"),
   'Late loader progress must be ignored after the game starts instead of recreating the startup HUD.');
 const handoffStart=builder.indexOf('startup_handoff_replacement = "');
-const handoffEnd=builder.indexOf('";',handoffStart);
+const handoffEnd=builder.indexOf('\n',handoffStart);
 const handoff=handoffStart>=0&&handoffEnd>handoffStart?builder.slice(handoffStart,handoffEnd):'';
 assert.ok(handoff.includes("startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();") &&
   handoff.includes("window.__ELSN_STARTUP_PROGRESS_TIMER__=null;") &&
