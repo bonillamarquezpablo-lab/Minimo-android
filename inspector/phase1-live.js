@@ -13,124 +13,17 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
   let sampleTimer = null;
   let waitTimer = null;
   let sessionStartedAt = null;
+  let sessionId = null;
   let lastSnapshot = null;
   let lastWorldUpdateCount = null;
   let unchangedWorldPolls = 0;
   let lastReadError = null;
   let lastWorldInspection = null;
   let lastWorldInspectionAnalysis = null;
-  const SCREENSHOT_DB = 'elsn-inspector-capture-vault';
-  const SCREENSHOT_STORE = 'screenshots';
-  const SCREENSHOT_LIMIT = 40;
   const INCIDENT_DB = 'elsn-inspector-incident-vault';
   const INCIDENT_STORE = 'incidents';
   const INCIDENT_LIMIT = 20;
-  let screenshotUrls = [];
   let latestIncident = null;
-
-  function openScreenshotDb() {
-    return new Promise((resolve,reject) => {
-      if (!window.indexedDB) return reject(new Error('Este navegador no permite guardar capturas localmente.'));
-      const request = indexedDB.open(SCREENSHOT_DB,1);
-      request.onupgradeneeded = () => {
-        const db = request.result;
-        if (!db.objectStoreNames.contains(SCREENSHOT_STORE)) db.createObjectStore(SCREENSHOT_STORE,{keyPath:'id',autoIncrement:true});
-      };
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error || new Error('No se pudo abrir la galería local.'));
-    });
-  }
-
-  async function saveScreenshotBlob(blob,metadata) {
-    const db = await openScreenshotDb();
-    return new Promise((resolve,reject) => {
-      const tx = db.transaction(SCREENSHOT_STORE,'readwrite');
-      const store = tx.objectStore(SCREENSHOT_STORE);
-      const request = store.add({...metadata,blob});
-      let savedId=null;
-      request.onsuccess = () => { savedId=request.result; };
-      request.onerror = () => { db.close(); reject(request.error || new Error('No se pudo guardar la imagen.')); };
-      tx.oncomplete = () => { db.close(); resolve(savedId); };
-      tx.onerror = () => { db.close(); reject(tx.error || new Error('Falló el guardado de la captura.')); };
-      tx.onabort = () => { db.close(); reject(tx.error || new Error('Se canceló el guardado de la captura.')); };
-    });
-  }
-
-  async function listScreenshots() {
-    const db = await openScreenshotDb();
-    return new Promise((resolve,reject) => {
-      const tx = db.transaction(SCREENSHOT_STORE,'readonly');
-      const request = tx.objectStore(SCREENSHOT_STORE).getAll();
-      let items=[];
-      request.onsuccess = () => { items=(request.result||[]).sort((a,b)=>b.id-a.id).slice(0,SCREENSHOT_LIMIT); };
-      request.onerror = () => { db.close(); reject(request.error || new Error('No se pudo leer la galería.')); };
-      tx.oncomplete = () => { db.close(); resolve(items); };
-      tx.onerror = () => { db.close(); reject(tx.error || new Error('Falló la lectura de la galería.')); };
-      tx.onabort = () => { db.close(); reject(tx.error || new Error('Se canceló la lectura de la galería.')); };
-    });
-  }
-
-  async function deleteScreenshot(id) {
-    const db = await openScreenshotDb();
-    return new Promise((resolve,reject) => {
-      const tx = db.transaction(SCREENSHOT_STORE,'readwrite');
-      tx.objectStore(SCREENSHOT_STORE).delete(Number(id));
-      tx.oncomplete = () => { db.close(); resolve(); };
-      tx.onerror = () => { db.close(); reject(tx.error || new Error('No se pudo borrar la captura.')); };
-    });
-  }
-
-  async function renderScreenshotVault() {
-    const host=$('captureVaultGrid');
-    if(!host)return;
-    screenshotUrls.forEach(url=>URL.revokeObjectURL(url));
-    screenshotUrls=[];
-    try {
-      const items=await listScreenshots();
-      if(!items.length){host.innerHTML='<div class="capture-vault-empty">Todavía no hay capturas guardadas. Abre el juego y pulsa «Guardar captura».</div>';return;}
-      host.replaceChildren();
-      for(const item of items){
-        const url=URL.createObjectURL(item.blob);screenshotUrls.push(url);
-        const card=document.createElement('article');card.className='capture-vault-card';
-        const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener';link.title='Abrir captura en grande';
-        const img=document.createElement('img');img.src=url;img.alt='Captura de partida '+new Date(item.capturedAt).toLocaleString('es-ES');img.loading='lazy';link.appendChild(img);
-        const foot=document.createElement('div');foot.className='capture-vault-card-foot';
-        const time=document.createElement('span');time.textContent=new Date(item.capturedAt).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'});
-        const remove=document.createElement('button');remove.type='button';remove.textContent='Borrar';remove.addEventListener('click',async()=>{await deleteScreenshot(item.id);await renderScreenshotVault();$('captureVaultStatus').textContent='Captura eliminada de este navegador.';});
-        foot.append(time,remove);card.append(link,foot);host.appendChild(card);
-      }
-    } catch(error) {
-      host.innerHTML='<div class="capture-vault-empty">No se pudo abrir la galería: '+String(error.message||error)+'</div>';
-    }
-  }
-
-  async function captureGameScreenshot() {
-    const button=$('captureGameScreenshot');
-    button.disabled=true;
-    $('captureVaultStatus').textContent='Capturando el fotograma actual…';
-    try {
-      const sample=readSnapshot();
-      lastSnapshot=sample;
-      if(!sample||sample.game.gameStarted!==true)throw new Error('Primero abre la partida y espera a que el mundo esté listo.');
-      const win=frame?.contentWindow;
-      const captureFrame=win&&win.__ELSN_INSPECTOR_CAPTURE_FRAME__;
-      if(typeof captureFrame!=='function')throw new Error('El capturador seguro no está disponible en esta carga. Cierra y vuelve a abrir la partida desde el Inspector.');
-      const captured=await captureFrame();
-      const blob=captured&&captured.blob;
-      const width=Number(captured&&captured.width)||0;
-      const height=Number(captured&&captured.height)||0;
-      if(!blob||typeof blob.size!=='number'||blob.size<2048)throw new Error('El motor no entregó una imagen válida. No se ha guardado nada.');
-      if(width<1||height<1)throw new Error('La imagen no tiene dimensiones válidas. No se ha guardado nada.');
-      const capturedAt=new Date().toISOString();
-      await saveScreenshotBlob(blob,{capturedAt,width,height,build:captured.build||'EL SIN NOMBRE',source:'Inspector Center'});
-      await renderScreenshotVault();
-      $('captureVaultStatus').textContent='Captura guardada en este navegador · '+width+' × '+height+' · '+(blob.size/1024).toFixed(0)+' KB.';
-      return true;
-    } catch(error) {
-      $('captureVaultStatus').textContent='No se ha guardado ninguna imagen: '+String(error.message||error);
-      return false;
-    } finally {button.disabled=!lastSnapshot||lastSnapshot.game?.gameStarted!==true;}
-  }
 
   const fmt = (value, digits = 1, suffix = '') =>
     value === null || value === undefined || !Number.isFinite(Number(value))
@@ -371,11 +264,9 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
       $('worldInspectionStatus').textContent = 'Leyendo la escena Babylon.js…';
       const snapshot = win.getGameWorldInspectionSnapshot({ includeMeshes: true, maxMeshes: 6000, maxActors: 180 });
       renderWorldInspection(snapshot);
-      const screenshotSaved = await captureGameScreenshot();
       $('worldInspectionStatus').textContent =
-        'Captura puntual completada · ' + new Date(snapshot.capturedAt).toLocaleTimeString('es-ES') +
-        ' · ' + snapshot.scene.meshCount + ' mallas inspeccionadas · ' +
-        (screenshotSaved ? 'fotograma guardado en la galería local.' : 'fotograma no disponible; el informe JSON sí se ha generado.');
+        'Inspección puntual completada · ' + new Date(snapshot.capturedAt).toLocaleTimeString('es-ES') +
+        ' · ' + snapshot.scene.meshCount + ' mallas inspeccionadas · informe de mundo disponible para exportar.';
     } catch (error) {
       $('worldInspectionStatus').textContent = String(error?.message || error);
     } finally {
@@ -570,35 +461,89 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
 
 
   function buildReport(latest = lastSnapshot) {
+    const samples=history.map(sample=>{
+      const game=sample.game||{},m=game.measurements||{},timing=game.frameTiming||{};
+      return {
+        ...sample,
+        fps:m.fps??null,
+        targetFps:DEFAULT_TARGET_FPS,
+        frameTiming:{p50Ms:timing.p50Ms??null,p95Ms:timing.p95Ms??null,p99Ms:timing.p99Ms??null,maxMs:timing.maxMs??null},
+        cpu:{worldUpdateMs:m.worldUpdateMs??null,renderCpuMs:m.renderCpuMs??null},
+        gpu:{frameMs:m.gpuFrameMs??null},
+        scene:{meshCount:m.meshCount??null,totalVertices:m.totalVertices??null,drawCalls:m.drawCalls??null,activeMeshes:m.activeMeshes??null},
+        memory:{jsHeapUsedMB:m.jsHeapUsedMB??null,jsHeapLimitMB:m.jsHeapLimitMB??null},
+        subsystems:sample.waterDiagnostics?.timings||null
+      };
+    });
+    const finding=sessionAnalysis();
+    const vals=key=>samples.map(item=>Number(item[key])).filter(Number.isFinite).sort((a,b)=>a-b);
+    const median=values=>values.length?(values.length%2?values[(values.length-1)/2]:(values[values.length/2-1]+values[values.length/2])/2):null;
+    const fpsValues=vals('fps');
+    const p95Values=samples.map(item=>item.frameTiming.p95Ms).filter(Number.isFinite).sort((a,b)=>a-b);
+    const p99Values=samples.map(item=>item.frameTiming.p99Ms).filter(Number.isFinite).sort((a,b)=>a-b);
+    const worldValues=samples.map(item=>item.cpu.worldUpdateMs).filter(Number.isFinite).sort((a,b)=>a-b);
+    const renderValues=samples.map(item=>item.cpu.renderCpuMs).filter(Number.isFinite).sort((a,b)=>a-b);
+    const gpuValues=samples.map(item=>item.gpu.frameMs).filter(Number.isFinite).sort((a,b)=>a-b);
+    const avgFps=fpsValues.length?fpsValues.reduce((a,b)=>a+b,0)/fpsValues.length:null;
+    const finishedAt=new Date().toISOString();
     return {
-      schemaVersion: DIAGNOSTIC_SCHEMA_VERSION,
-      project: 'EL SIN NOMBRE',
-      sessionStartedAt,
-      generatedAt: new Date().toISOString(),
-      sampleIntervalMs: SAMPLE_INTERVAL_MS,
-      sampleCount: history.length,
-      objective: { fps: DEFAULT_TARGET_FPS, frameBudgetMs: Number((1000 / DEFAULT_TARGET_FPS).toFixed(3)) },
-      sessionFinding: sessionAnalysis(),
-      latest,
-      worldInspection: lastWorldInspection,
-      worldInspectionAnalysis: lastWorldInspectionAnalysis,
-      recentSamples: history.slice(-60),
-      measurementContract: {
-        fpsAndFrameTiming: 'Game runtime. Real device measurements only when the game itself is running on that device.',
-        cpuTimings: 'JavaScript/Babylon wall-clock stage durations, not operating-system CPU utilization.',
-        gpuTiming: 'Optional Babylon EngineInstrumentation timer. Null means not measured; it is never treated as 0 ms.',
-        memory: 'Only JavaScript heap exposed by Chromium, not Android system RAM or GPU VRAM.',
-        deviceIdentity: 'The device checkbox is a user declaration, not hardware attestation.',
-        temperature: 'Android SoC/GPU temperature is not exposed by this web page.'
+      schemaVersion:DIAGNOSTIC_SCHEMA_VERSION,
+      project:'EL SIN NOMBRE',
+      reportSource:'inspector-live-session',
+      sessionId:sessionId||('inspector-'+Date.now().toString(36)),
+      startedAt:sessionStartedAt||finishedAt,
+      sessionStartedAt:sessionStartedAt||finishedAt,
+      finishedAt,generatedAt:finishedAt,status:'completed',
+      gameBuild:latest?.gameBuild||null,
+      gameUrl:latest?.gameUrl||null,
+      sampleIntervalMs:SAMPLE_INTERVAL_MS,
+      sampleCount:samples.length,
+      objective:{fps:DEFAULT_TARGET_FPS,frameBudgetMs:Number((1000/DEFAULT_TARGET_FPS).toFixed(3))},
+      summary:{
+        averageFps:avgFps===null?null:Number(avgFps.toFixed(2)),
+        minimumFps:fpsValues.length?Math.min(...fpsValues):null,
+        medianP95Ms:median(p95Values),medianP99Ms:median(p99Values),
+        worldUpdateMedianMs:median(worldValues),renderCpuMedianMs:median(renderValues),gpuFrameMedianMs:median(gpuValues),
+        validIntervals:samples.filter(item=>item.fps!==null&&item.frameTiming.p95Ms!==null).length,
+        durationSeconds:samples.length>1?Math.max(0,(Date.parse(samples[samples.length-1].capturedAt)-Date.parse(samples[0].capturedAt))/1000):0
       },
-      limitations: [
-        'Chromium CI / SwiftShader results are emulation and cannot be presented as Galaxy S26 Ultra GPU performance.',
-        'Browser APIs do not expose total CPU utilization, Android system RAM usage, VRAM usage or SoC/GPU temperature.',
-        'A GPU timer value is shown only when the optional profiler is enabled and Babylon publishes a valid counter.',
-        'A single session can produce a probable finding; confirmation requires at least two independent sessions.',
-        'Visual quality requires synchronized captures and inspection; FPS alone cannot prove a visual defect.'
+      sessionFinding:finding,
+      latest,
+      worldInspection:lastWorldInspection,
+      worldInspectionAnalysis:lastWorldInspectionAnalysis,
+      samples,recentSamples:samples.slice(-60),
+      measurementContract:{
+        fpsAndFrameTiming:'Métricas medidas por el runtime del juego durante la sesión abierta dentro del Inspector.',
+        cpuTimings:'Duraciones de etapas JavaScript/Babylon; no equivalen al uso total de CPU del sistema operativo.',
+        gpuTiming:'El tiempo GPU solo se presenta cuando el perfilador opcional publica una medición válida.',
+        memory:'Solo heap JavaScript expuesto por Chromium; no es la RAM total ni la VRAM.',
+        deviceIdentity:'La casilla del dispositivo es una declaración del usuario, no una autenticación física.',
+        temperature:'El navegador no expone temperatura del SoC/GPU.'
+      },
+      limitations:[
+        'Las medidas de CPU son duraciones de etapas JavaScript/Babylon, no porcentaje global del procesador.',
+        'El navegador no expone RAM total de Android, VRAM, temperatura de SoC/GPU ni carga de sistema.',
+        'La medición GPU es nula cuando no hay un contador válido; no se sustituye por cero.',
+        'Las ejecuciones CI con SwiftShader son emulación y no representan el rendimiento físico de la Adreno 840.',
+        'Una sesión permite señalar indicios; la confirmación de una causa requiere repetir la prueba en condiciones equivalentes.'
       ]
     };
+  }
+  function finishLiveSession(){
+    if(!sessionStartedAt||!history.length){
+      setStatus('Todavía no hay muestras de una partida real para generar el informe.');
+      return;
+    }
+    takeSample();
+    stopSampling();
+    const report=buildReport(lastSnapshot);
+    window.dispatchEvent(new CustomEvent('elsn-inspector-session-report',{detail:report}));
+    $('liveGameStart').disabled=false;
+    $('liveGameStop').disabled=true;
+    $('liveCaptureIncident').disabled=!latestIncident;
+    $('liveGameSample').disabled=true;
+    setStatus('Informe generado · '+report.sampleCount+' muestras · ya está disponible en la pestaña Informe.');
+    const node=$('liveDiagnosticJson');if(node)node.textContent=JSON.stringify(report,null,2);
   }
 
   function render(sample) {
@@ -680,6 +625,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
   function startSampling() {
     if (sampleTimer) return;
     sessionStartedAt = new Date().toISOString();
+    sessionId = window.crypto&&typeof window.crypto.randomUUID==='function'?window.crypto.randomUUID():'inspector-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
     history.length = 0;
     lastWorldUpdateCount = null;
     unchangedWorldPolls = 0;
@@ -696,7 +642,6 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     waitTimer = null;
     $('liveGameStop').disabled = true;
     $('liveGameSample').disabled = !lastSnapshot;
-    $('captureGameScreenshot').disabled = !lastSnapshot||lastSnapshot.game?.gameStarted!==true;
     $('worldInspectionCapture').disabled = !lastSnapshot||lastSnapshot.game?.gameStarted!==true;
     setStatus('Medición detenida · ' + history.length + ' intervalos válidos conservados en esta sesión.');
   }
@@ -705,6 +650,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     stopSampling();
     history.length = 0;
     sessionStartedAt = null;
+    sessionId = null;
     lastSnapshot = null;
     lastReadError = null;
     lastWorldInspection = null;
@@ -722,8 +668,6 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     $('liveGameStop').disabled = true;
     lastWorldUpdateCount = null;
     unchangedWorldPolls = 0;
-    $('captureGameScreenshot').disabled = true;
-    $('captureVaultStatus').textContent='Abre la partida; la captura se habilitará cuando el mundo esté listo.';
     const profiler = $('liveEnableGpuProfiler').checked;
     const query = profiler ? '?phase1-diagnostics=1&profile=1&inspector-capture=2' : '?phase1-diagnostics=1&inspector-capture=2';
     frame.src = '../guest/' + query;
@@ -744,23 +688,17 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
         $('liveGameSample').disabled = false;
         $('liveCaptureIncident').disabled = false;
         $('worldInspectionCapture').disabled = false;
-        $('captureGameScreenshot').disabled = false;
-        $('captureVaultStatus').textContent='Partida lista. Ya puedes guardar capturas de la escena.';
         startSampling();
       } else if (elapsed >= 180000) {
         window.clearInterval(waitTimer);
         waitTimer = null;
-        $('captureVaultStatus').textContent='Todavía no hay una partida activa. Inicia la partida y vuelve a intentarlo.';
-        $('captureGameScreenshot').disabled=true;
         setStatus(lastReadError || 'No se ha detectado una partida activa en tres minutos. No se han inventado métricas.');
       }
     }, SAMPLE_INTERVAL_MS);
   }
 
-  $('captureGameScreenshot').addEventListener('click',captureGameScreenshot);
   $('liveCaptureIncident').addEventListener('click',captureIncident);
   $('liveIncidentDownload').addEventListener('click',downloadLatestIncident);
-  renderScreenshotVault();
   loadLatestIncident();
   $('liveGameStart').addEventListener('click', beginGameLoad);
   $('worldInspectionCapture').addEventListener('click', captureWorldInspection);
@@ -775,38 +713,24 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
   $('liveGameSample').addEventListener('click', takeSample);
-  $('liveGameStop').addEventListener('click', stopSampling);
+  $('liveGameStop').addEventListener('click', finishLiveSession);
   frame.addEventListener('load', () => {
     if ($('liveGameFrameWrap').hidden) return;
     $('liveGameStart').disabled = false;
     $('liveGameSample').disabled = true;
     $('liveCaptureIncident').disabled = true;
     $('worldInspectionCapture').disabled = true;
-    $('captureGameScreenshot').disabled = true;
-    $('captureVaultStatus').textContent='Juego abierto. Esperando a que el motor confirme que la partida está lista…';
     $('worldInspectionStatus').textContent = 'Juego cargado. La captura del mundo se habilitará cuando el motor termine de arrancar.';
     setStatus('Juego cargado. Esperando a que el mundo esté listo para medir y capturar.');
     beginWaitingForGame();
   });
   frame.addEventListener('error', () => {
     $('worldInspectionCapture').disabled = true;
-    $('captureGameScreenshot').disabled = true;
     $('liveCaptureIncident').disabled = true;
     $('liveGameStart').disabled = false;
     setStatus('No se pudo cargar el juego en el Inspector. Puedes volver a intentarlo.');
   });
-  $('liveDownloadReport').addEventListener('click', () => {
-    const report = buildReport();
-    const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'el-sin-nombre-diagnostico-' + new Date().toISOString().replace(/[:.]/g, '-') + '.json';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  });
+  $('liveDownloadReport').addEventListener('click',finishLiveSession);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') setStatus('Medición pausada en segundo plano para evitar datos sesgados.');
     else if (sampleTimer) takeSample();
