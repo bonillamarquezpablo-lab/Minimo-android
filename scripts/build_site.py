@@ -1413,33 +1413,35 @@ def main() -> None:
         raise SystemExit("No se encontró el escaneo único de islas de hierba antes de aplicar sus transformaciones.")
     html = html.replace(grass_current_island_marker, grass_current_island_replacement, 1)
 
-    initial_grass_marker = """ // Toda la hierba del perfil seleccionado se construye antes de abrir la partida.
- // En Calidad quedan preparadas las 13 islas; en Rendimiento se conserva el perfil ya elegido.
+    initial_grass_marker = """ // La hierba existe únicamente en Calidad y solo en un radio local alrededor del jugador.
+ // Rendimiento no crea geometría, buffers ni materiales de hierba.
+ if(!isPerformanceMode){
+  const initialGrassIslandIndex=landIslandIndex(player.root.position.x,player.root.position.z);
+  grassStreamActiveIslandIndex=initialGrassIslandIndex;
+  grassStreamCenterX=player.root.position.x;grassStreamCenterZ=player.root.position.z;
+  const initialGrassStartedAt=performance.now();
+  await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);
+  recordStartupTask('Hierba 3D inicial de Calidad',initialGrassStartedAt,performance.now(),'ready',{clumps:grassInstanceCount,batches:grassBatchCount,island:initialGrassIslandIndex});
+  console.info('Hierba cercana de la isla inicial preparada.',{profile:activeGraphicsProfile,island:land[initialGrassIslandIndex]&&land[initialGrassIslandIndex].name,clumps:grassInstanceCount,batches:grassBatchCount,radiusMeters:92});
+ }else{
+  grassStreamActiveIslandIndex=-1;grassDebugClumpCount=0;grassDebugBatchCount=0;grassDebugIslandStats.length=0;
+  console.info('Hierba desactivada en modo Rendimiento.');
+ }"""
+    initial_grass_replacement = """ // Toda la hierba de Calidad de las 13 islas se genera bajo la pantalla de carga.
  const initialGrassIslandIndex=landIslandIndex(player.root.position.x,player.root.position.z);
  if(!Number.isInteger(initialGrassIslandIndex)||!land[initialGrassIslandIndex])throw new Error('No se pudo identificar la isla inicial para completar su hierba.');
  grassStreamActiveIslandIndex=initialGrassIslandIndex;
  grassStreamCenterX=land[initialGrassIslandIndex].x;grassStreamCenterZ=land[initialGrassIslandIndex].z;
  const initialGrassStartedAt=performance.now();
- await createRealGrass();
+ if(!isPerformanceMode)await createRealGrass();
  const grassIslandsReady=grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length;
- const grassIslandsIncomplete=grassDebugIslandStats.filter(stat=>Number(stat.placed)<Number(stat.target));
- window.__ELSN_GRASS_ALL_ISLANDS_PRELOADED__=isPerformanceMode||(grassIslandsReady===land.length&&grassIslandsIncomplete.length===0);
- if(!isPerformanceMode&&!window.__ELSN_GRASS_ALL_ISLANDS_PRELOADED__)throw new Error('RECURSO OBLIGATORIO: hierba 3D incompleta antes de entrar '+JSON.stringify({islandsReady:grassIslandsReady,islandsRequired:land.length,incomplete:grassIslandsIncomplete.slice(0,8)}));
+ const grassIslandsIncomplete=grassDebugIslandStats.filter(stat=>Number(stat.placed)<Number(stat.target)||Number(stat.fillPct)<100);
+ window.__ELSN_GRASS_ALL_ISLANDS_PRELOADED__=isPerformanceMode||(grassIslandsReady===land.length&&grassIslandsIncomplete.length===0&&qualityGrassBatchesByIsland.size===land.length);
+ if(!isPerformanceMode&&!window.__ELSN_GRASS_ALL_ISLANDS_PRELOADED__)throw new Error('RECURSO OBLIGATORIO: hierba 3D incompleta antes de entrar '+JSON.stringify({islandsReady:grassIslandsReady,islandsRequired:land.length,residentFields:qualityGrassBatchesByIsland.size,incomplete:grassIslandsIncomplete.slice(0,8)}));
  for(const batch of qualityGrassLodBatches){if(batch.mesh&&!batch.mesh.isDisposed?.())batch.mesh.isVisible=batch.islandIndex===initialGrassIslandIndex;}
  qualityGrassVisibleBatchCount=(qualityGrassBatchesByIsland.get(initialGrassIslandIndex)||[]).length;
- recordStartupTask('Hierba 3D de las 13 islas',initialGrassStartedAt,performance.now(),'ready',{clumps:grassInstanceCount,batches:grassBatchCount,islandsReady:isPerformanceMode?land.length:grassIslandsReady,islandsRequired:land.length,profile:activeGraphicsProfile,wind:'gpu-vertex-displacement'});
- console.info('Hierba de todas las islas preparada antes de abrir la partida.',{profile:activeGraphicsProfile,islandsReady:isPerformanceMode?land.length:grassIslandsReady,clumps:grassInstanceCount,batches:grassBatchCount,mode:isPerformanceMode?'profile-has-no-grass':'all-islands-resident'});"""
-    initial_grass_replacement = """ // La isla inicial se prepara con toda su superficie interior útil antes de abrir la partida.
- const initialGrassIslandIndex=landIslandIndex(player.root.position.x,player.root.position.z);
- if(!Number.isInteger(initialGrassIslandIndex)||!land[initialGrassIslandIndex])throw new Error('No se pudo identificar la isla inicial para completar su hierba.');
- grassStreamActiveIslandIndex=initialGrassIslandIndex;
- grassStreamCenterX=land[initialGrassIslandIndex].x;grassStreamCenterZ=land[initialGrassIslandIndex].z;
- const initialGrassStartedAt=performance.now();
- await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);
- const initialGrassStats=grassDebugIslandStats.find(stat=>Number(stat.islandIndex)===initialGrassIslandIndex)||null;
- if(!initialGrassStats||Number(initialGrassStats.placed)<Number(initialGrassStats.target)||Number(initialGrassStats.fillPct)<100)throw new Error('La cobertura completa de hierba de la isla inicial quedó incompleta: '+JSON.stringify(initialGrassStats));
- recordStartupTask('Hierba 3D de isla inicial',initialGrassStartedAt,performance.now(),'ready',{clumps:grassInstanceCount,batches:grassBatchCount,island:initialGrassIslandIndex,coverage:'full-usable-island',fillPct:initialGrassStats.fillPct,target:initialGrassStats.target,placed:initialGrassStats.placed,profile:activeGraphicsProfile,wind:'gpu-vertex-displacement'});
- console.info('Toda la superficie interior útil de la isla inicial tiene hierba; las demás islas se generan al acercarse.',{profile:activeGraphicsProfile,island:land[initialGrassIslandIndex].name,clumps:grassInstanceCount,batches:grassBatchCount,coverage:'full-usable-island',fillPct:initialGrassStats.fillPct});"""
+ recordStartupTask('Hierba 3D completa · 13 islas',initialGrassStartedAt,performance.now(),'ready',{clumps:grassInstanceCount,batches:grassBatchCount,islandsReady:isPerformanceMode?land.length:grassIslandsReady,islandsRequired:land.length,profile:activeGraphicsProfile,coverage:'full-usable-islands',wind:'gpu-vertex-displacement'});
+ console.info('Hierba completa de las 13 islas preparada y residente antes de entrar.',{profile:activeGraphicsProfile,islandsReady:isPerformanceMode?land.length:grassIslandsReady,clumps:grassInstanceCount,batches:grassBatchCount,mode:isPerformanceMode?'profile-has-no-grass':'all-islands-resident'});"""
 
     if html.count(initial_grass_marker) != 1:
         raise SystemExit("No se encontró el bloque único de hierba inicial que desactivaba Rendimiento.")
@@ -2450,7 +2452,7 @@ function setLoadingProgress(value,label){
     # the old grass scan here, because it is replaced by the shared cache below.
 
     # Prepare only the active island's local grass patch before entry; other islands are streamed on approach.
-    grass_coverage_marker = "const safeLandRadius=island.r*.70;\n   const centerX=island.x,centerZ=island.z;\n   const radius=safeLandRadius;\n   const areaFraction=1;"
+    grass_coverage_marker = "const safeLandRadius=island.r*.70;\n   const centerX=Number.isFinite(focusX)?focusX:island.x,centerZ=Number.isFinite(focusZ)?focusZ:island.z;\n   const radius=Math.min(92,safeLandRadius);\n   const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));"
     grass_coverage_replacement = "const hasCentralSettlement=settlements.some(point=>Math.hypot(point[0]-island.x,point[1]-island.z)<=island.r*.15);\n   const safeLandRadius=island.r*(hasCentralSettlement?.88:.70);\n   const centerX=island.x,centerZ=island.z;\n   const radius=safeLandRadius;\n   const areaFraction=1;"
     if html.count(grass_coverage_marker) != 1:
         raise SystemExit("No se encontró exactamente una generación local de hierba para convertirla en cobertura completa.")
