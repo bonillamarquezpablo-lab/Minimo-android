@@ -9,6 +9,22 @@ const inspectorHtml = fs.readFileSync("inspector/index.html", "utf8");
 const workbenchCss = fs.readFileSync("inspector/unified-workbench.css", "utf8");
 new vm.Script(source, { filename: "scripts/game-session-recorder.js" });
 new vm.Script(workbench, { filename: "inspector/unified-workbench.js" });
+const historySource = fs.readFileSync("inspector/game-history.js", "utf8");
+new vm.Script(historySource, { filename: "inspector/game-history.js" });
+for (const tab of ["partida","informe","capturas","herramientas","historia"])
+  assert.ok(workbench.includes('data-wb-tab="' + tab + '"') && workbench.includes('data-wb-panel="' + tab + '"'),
+    "The five-part Inspector navigation must retain both tab and panel: " + tab);
+for (const id of ["liveGameStart","liveGameSample","liveCaptureIncident","liveGameStop","captureVaultGrid","evidenceGrid","wbReportArchiveSlot","wbSingleToolGroups"])
+  assert.ok(workbench.includes(id), "The reorganized Inspector must retain the existing feature: " + id);
+assert.ok(workbench.includes('activate("partida")'), "The Inspector must open on the real gameplay tab.");
+assert.ok(historySource.includes("api.github.com/repos/bonillamarquezpablo-lab/Minimo-android/commits") &&
+  historySource.includes("PAGE_SIZE=30") && historySource.includes("wbGameHistoryMore"),
+  "The history tab must page through the full GitHub commit history rather than a hardcoded selection.");
+assert.ok(inspectorHtml.includes('game-history.js?v=1'), "The full project history loader must be included in the Inspector.");
+assert.ok(workbench.includes("registro local que guarda la aplicación") &&
+  workbench.includes("no hay informes de partidas guardados por la aplicación instalada"),
+  "The installed-app report must be clearly separated from the embedded Inspector test session.");
+
 assert.ok(workbench.includes('id="wbReportMeta"'), "The latest-session render target must exist so rendering cannot stop after writing the FPS cards.");
 for (const id of ["wbReportDiagnosis","wbDiagnosisHeadline","wbDiagnosisStages","wbDiagnosisMoments","wbDiagnosisAction","wbDiagnosisEvidence"])
   assert.ok(workbench.includes(id), "The guided diagnosis view must render " + id + ".");
@@ -27,7 +43,7 @@ assert.ok(workbench.includes("Long Animation Frames") && workbench.includes("jsH
   "The Inspector must surface browser long-animation-frame attribution and the JavaScript heap growth trend.");
 assert.ok(workbench.includes("timeoutFallbackSamples") && workbench.includes("healthSnapshotReadP95Ms") && workbench.includes("subsystemSnapshotReadP95Ms"),
   "The Inspector must show timeout-fallback coverage and separate health-snapshot/subsystem read costs.");
-assert.ok(inspectorHtml.includes("unified-workbench.css?v=11") && inspectorHtml.includes("unified-workbench.js?v=20"),
+assert.ok(inspectorHtml.includes("unified-workbench.css?v=12") && inspectorHtml.includes("unified-workbench.js?v=21"),
   "Inspector cache versions must point to the new diagnostic layout.");
 const loadReportStart = workbench.indexOf("  async function loadReport() {");
 const loadReportEnd = workbench.indexOf("\n  async function persistImportedReport", loadReportStart);
