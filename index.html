@@ -2475,6 +2475,40 @@ async function removeStrayDebugGeometry(targetScene){
   if(fps<24)console.info('Diagnóstico de rendimiento (calidad bloqueada; sin reducción automática)',{fps:Math.round(fps),targetFrameRate,renderDpr:qualityDprCurrent,shadowMap:currentShadowSize,meshes:scene.meshes.length,vegetationMerge:staticMergeStats});
  }
  const scene=new B.Scene(engine);
+ // The Inspector asks for one frame only when the user presses "Guardar captura".
+ // Copy it during Babylon's post-render callback so preserveDrawingBuffer can stay
+ // disabled in normal play; no per-frame capture work is added to the game loop.
+ if(new URLSearchParams(window.location.search).has('phase1-diagnostics')){
+  window.__ELSN_INSPECTOR_CAPTURE_FRAME__=()=>new Promise((resolve,reject)=>{
+   let observer=null,settled=false;
+   const finish=(error,result)=>{
+    if(settled)return;
+    settled=true;
+    window.clearTimeout(timer);
+    if(observer)scene.onAfterRenderObservable.remove(observer);
+    if(error)reject(error);else resolve(result);
+   };
+   const timer=window.setTimeout(()=>finish(new Error('El motor no dibujó un nuevo fotograma en cinco segundos.')),5000);
+   if(!scene.onAfterRenderObservable||typeof scene.onAfterRenderObservable.add!=='function'){
+    finish(new Error('Babylon no ofrece el punto seguro de captura.'));return;
+   }
+   observer=scene.onAfterRenderObservable.add(()=>{
+    try{
+     const width=Math.max(1,canvas.width||engine.getRenderWidth());
+     const height=Math.max(1,canvas.height||engine.getRenderHeight());
+     const copy=document.createElement('canvas');
+     copy.width=width;copy.height=height;
+     const context=copy.getContext('2d',{alpha:false});
+     if(!context)throw new Error('No se pudo crear el lienzo temporal de captura.');
+     context.drawImage(canvas,0,0,width,height);
+     copy.toBlob(blob=>{
+      if(!blob||blob.size<2048){finish(new Error('El fotograma capturado está vacío o incompleto.'));return;}
+      finish(null,{blob,width,height,build:document.querySelector('meta[name="el-sin-nombre-build"]')?.content||null});
+     },'image/png');
+    }catch(error){finish(error);}
+   });
+  });
+ }
  // Babylon notifies us once a texture is registered with the scene. This preserves the
  // getter-only DynamicTexture export and records origin evidence before textures are used.
  const captureKnownDynamicTextureCreators={
