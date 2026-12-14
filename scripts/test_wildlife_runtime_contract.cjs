@@ -196,30 +196,36 @@ assert.ok(html.includes("if(realBirds.length===5)")&&
   html.includes("if(i<4)await yieldStartupFrame()")&&
   html.includes("El GLB debe crear cinco gaviotas completas")&&
   builder.includes("if(realGulls!==5)throw new Error('La bandada GLB no está completa:")&&
-  builder.includes('await loadRiggedCoastalGulls();'),
-  'The five-gull flock is required and fully mounted behind the loading screen before the first playable view.');
+  builder.includes('await loadRiggedCoastalGulls();')&&
+  html.includes("state:'loading-after-entry'"),
+  'The five-gull flock remains mandatory, but its GLB import must run after worldReady rather than block the first playable view.');
+const optionalFaunaStart=html.indexOf('const startOptionalFauna=async()=>{');
+const optionalGullLoad=html.indexOf('await loadRiggedCoastalGulls()',optionalFaunaStart);
+const optionalWildlifeLoad=html.indexOf('await loadWildlifeModels()',optionalFaunaStart);
 assert.ok(html.includes("for(let i=0;i<5;i++)") &&
   html.includes("scheduleOptionalFauna") &&
-  html.includes("loadWildlifeModels()") &&
-  html.includes("loadRiggedCoastalGulls()"),
-  'All three terrestrial species and all five real gulls remain in the runtime roster; their GLB imports finish before the campaign selector is released.');
+  optionalFaunaStart>=0 && optionalGullLoad>optionalFaunaStart &&
+  optionalWildlifeLoad>optionalGullLoad &&
+  html.includes("loadWildlifeModels()"),
+  'All three terrestrial species and five real gulls remain in the runtime roster and are loaded progressively after entry.');
 const wildlifeGateStart=builder.indexOf('startup_gate_code = """');
 const wildlifeGateEnd=builder.indexOf('\n"""',wildlifeGateStart+'startup_gate_code = """'.length);
 const wildlifeGate=wildlifeGateStart>=0&&wildlifeGateEnd>wildlifeGateStart?builder.slice(wildlifeGateStart,wildlifeGateEnd):'';
 const wildlifeGateBarrierEnd=wildlifeGate.indexOf("window.__ELSN_STARTUP_RESOURCE_GATE__=");
 const wildlifeStartupBarrier=wildlifeGateBarrierEnd>=0?wildlifeGate.slice(0,wildlifeGateBarrierEnd):'';
 assert.ok(wildlifeGate.includes("id:'initial-coast'")&&wildlifeGate.includes("id:'initial-view'")&&
-  wildlifeGate.includes("fauna:{required:!coastalReferenceMode")&&wildlifeGate.includes("complete:coastalReferenceMode===true||(window.__elSinNombreBackgroundModelTasks?.fauna==='ready-before-entry'")&&wildlifeGate.includes("audioRequiredForEntry:false")&&
+  wildlifeGate.includes("fauna:{required:false,deferred:!coastalReferenceMode")&&wildlifeGate.includes("gullsRequiredForWorld:true")&&wildlifeGate.includes("audioRequiredForEntry:false")&&
   !wildlifeStartupBarrier.includes("await loadWildlifeModels()")&&!wildlifeStartupBarrier.includes("await loadRiggedCoastalGulls()")&&
   wildlifeStartupBarrier.includes("await buildSpatialSelectionOctree()"),
-  'The final startup resource gate requires the full preloaded fauna roster and completes spatial indexing under the loading screen; audio and remote coast work remain outside the critical path.');
+  'The first playable view does not wait for optional fauna GLBs; the full wildlife roster remains required at runtime and spatial indexing is prepared before entry.');
 assert.ok(builder.includes('fauna_status_replacement =')&&
-  builder.includes("fauna:'loading-before-entry'")&&
-  builder.includes("task.npc='ready-before-entry';task.fauna='ready-before-entry'")&&
+  builder.includes("fauna:'queued-after-entry'")&&
+  builder.includes("state:'queued-after-entry'")&&
   builder.includes('await loadRiggedCoastalGulls();')&&
   builder.includes('await loadWildlifeModels();')&&
-  builder.includes("if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')"),
-  'The full wildlife roster and visible NPC GLBs must finish during the loading screen; the post-entry fauna path is guarded from running after successful pre-entry loading.');
+  !builder.includes("fauna:'loading-before-entry'")&&
+  !builder.includes("task.npc='ready-before-entry';task.fauna='ready-before-entry'"),
+  'Wildlife remains enabled in the game but its GLBs are queued for progressive post-entry loading.');
 assert.ok(html.includes('prepareWildlifeSpawnSpecsNearPlayer')&&html.includes('spawn-points-ready')&&
   html.includes('const distance=11+((attempt*5+kindIndex*3)%13)*1.45')&&
   html.includes('canWildlifeMove(x,z,definition.collisionRadius)'),
