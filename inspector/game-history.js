@@ -2,12 +2,43 @@
   "use strict";
   const API="https://api.github.com/repos/bonillamarquezpablo-lab/Minimo-android/commits";
   const PAGE_SIZE=30;
+  const CACHE_KEY="elsn-inspector-game-history-v1";
+  const CACHE_LIMIT=120;
   function initializeHistory(){
   const status=document.getElementById("wbGameHistoryStatus");
   const list=document.getElementById("wbGameHistoryList");
   const more=document.getElementById("wbGameHistoryMore");
   if(!status||!list||!more)return;
   let page=1,loading=false,finished=false,started=false;
+  function readStoredHistory(){
+    try{
+      const data=JSON.parse(localStorage.getItem(CACHE_KEY)||"[]");
+      return Array.isArray(data)?data.filter(item=>item&&typeof item==="object"&&item.sha):[];
+    }catch(_){return [];}
+  }
+  let storedHistory=readStoredHistory();
+  function rememberHistoryPage(pageNumber,items){
+    const compact=items.map(item=>({
+      sha:typeof item.sha==="string"?item.sha:"",
+      html_url:typeof item.html_url==="string"?item.html_url:"",
+      author:item.author&&typeof item.author==="object"?{login:item.author.login||""}:null,
+      commit:{
+        message:String(item.commit&&item.commit.message||""),
+        author:item.commit&&item.commit.author?{name:item.commit.author.name||"",date:item.commit.author.date||""}:null,
+        committer:item.commit&&item.commit.committer?{name:item.commit.committer.name||"",date:item.commit.committer.date||""}:null
+      }
+    })).filter(item=>item.sha);
+    const existing=pageNumber===1?[]:storedHistory.slice();
+    const seen=new Set(existing.map(item=>item.sha));
+    for(const item of compact)if(!seen.has(item.sha)){existing.push(item);seen.add(item.sha);}
+    if(pageNumber===1){
+      const current=new Set(compact.map(item=>item.sha));
+      const older=storedHistory.filter(item=>!current.has(item.sha));
+      existing.push(...older.filter(item=>!seen.has(item.sha)));
+    }
+    storedHistory=existing.slice(0,CACHE_LIMIT);
+    try{localStorage.setItem(CACHE_KEY,JSON.stringify(storedHistory));}catch(_){}
+  }
   const dateLabel=value=>{
     const date=new Date(value);
     return Number.isNaN(date.getTime())?"Fecha no disponible":date.toLocaleString("es-ES",{dateStyle:"medium",timeStyle:"short"});
@@ -49,29 +80,45 @@
     if(loading||finished)return;
     loading=true;more.disabled=true;more.textContent="Cargando…";
     status.textContent=page===1?"Consultando la historia completa del proyecto…":"Buscando actualizaciones anteriores…";
+    const requestedPage=page;
     const controller=new AbortController();
-    const timer=window.setTimeout(()=>controller.abort(),15000);
+    const timer=window.setTimeout(()=>controller.abort(),12000);
     try{
-      const response=await fetch(API+"?per_page="+PAGE_SIZE+"&page="+page,{
-        method:"GET",cache:"no-store",headers:{Accept:"application/vnd.github+json"},signal:controller.signal
+      // Public GET without custom headers: avoid unnecessary CORS preflights.
+      const response=await fetch(API+"?per_page="+PAGE_SIZE+"&page="+requestedPage,{
+        method:"GET",mode:"cors",credentials:"omit",cache:"no-store",signal:controller.signal
       });
       if(!response.ok){
-        if(response.status===403||response.status===429)throw new Error("GitHub ha limitado temporalmente las consultas. Puedes volver a intentarlo más tarde.");
+        if(response.status===403||response.status===429)throw new Error("GitHub ha limitado temporalmente las consultas ("+response.status+").");
         throw new Error("GitHub respondió con el estado "+response.status+".");
       }
       const items=await response.json();
       if(!Array.isArray(items))throw new Error("GitHub no devolvió una lista de cambios válida.");
       items.forEach(appendCommit);
+      rememberHistoryPage(requestedPage,items);
       if(items.length<PAGE_SIZE)finished=true;
-      page+=1;
+      page=requestedPage+1;
       const total=list.childElementCount;
       status.textContent=total+" cambios cargados"+(finished?". Has llegado al primer registro disponible del repositorio.":". Puedes seguir retrocediendo hasta el primer cambio.");
       more.hidden=finished;
       more.textContent="Cargar actualizaciones anteriores";
       if(!total)status.textContent="El repositorio no ha devuelto cambios en el historial.";
     }catch(error){
-      status.textContent="No se pudo cargar el historial: "+String(error&&error.message||error);
-      more.hidden=false;more.textContent=page===1?"Reintentar historial":"Reintentar carga";
+      const start=(requestedPage-1)*PAGE_SIZE;
+      const fallback=storedHistory.slice(start,start+PAGE_SIZE);
+      if(fallback.length){
+        fallback.forEach(appendCommit);
+        page=requestedPage+1;
+        if(fallback.length<PAGE_SIZE||storedHistory.length<=requestedPage*PAGE_SIZE)finished=true;
+        const total=list.childElementCount;
+        status.textContent=total+" cambios mostrados desde la copia guardada del navegador. No se pudo actualizar GitHub: "+(controller.signal.aborted?"tiempo de espera agotado":String(error&&error.message||error));
+        more.hidden=finished;
+        more.textContent="Cargar actualizaciones anteriores";
+      }else{
+        status.textContent="No se pudo cargar el historial: "+(controller.signal.aborted?"GitHub no respondió en 12 segundos.":String(error&&error.message||error));
+        more.hidden=false;
+        more.textContent=page===1?"Reintentar historial":"Reintentar carga";
+      }
     }finally{
       window.clearTimeout(timer);loading=false;more.disabled=false;
     }
