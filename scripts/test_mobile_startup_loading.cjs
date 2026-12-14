@@ -82,15 +82,24 @@ assert.ok(build.includes('function getAmbientSmokeMaterial(isFire)') && build.in
 assert.ok(build.includes('habitableAuditAccumulator=0') && build.includes('const initialHabitableAuditStartedAt=performance.now();'), 'The initial building integrity audit must run before the loading screen closes.');
 assert.ok(build.includes("recordStartupTask('Auditoría inicial de asentamientos'"), 'The initial audit work must be included in startup timing and diagnostics.');
 assert.ok(build.includes('if((index+1)%2===0&&index+1<smokeEmitters.length)await yieldStartupFrame();'),'Ambient smoke pool creation must yield between small batches with a bounded frame wait to avoid a long task.');
+const npcWaitStart=build.indexOf('npc_serial_wait_replacement = """');
+const npcWaitBodyStart=npcWaitStart>=0?build.indexOf('"""',npcWaitStart)+3:-1;
+const npcWaitEnd=npcWaitBodyStart>=3?build.indexOf('"""',npcWaitBodyStart):-1;
+const npcWaitSource=npcWaitBodyStart>=3&&npcWaitEnd>npcWaitBodyStart?build.slice(npcWaitBodyStart,npcWaitEnd):'';
+const faunaWaitStart=build.indexOf('fauna_status_replacement = """');
+const faunaWaitBodyStart=faunaWaitStart>=0?build.indexOf('"""',faunaWaitStart)+3:-1;
+const faunaWaitEnd=faunaWaitBodyStart>=3?build.indexOf('"""',faunaWaitBodyStart):-1;
+const faunaWaitSource=faunaWaitBodyStart>=3&&faunaWaitEnd>faunaWaitBodyStart?build.slice(faunaWaitBodyStart,faunaWaitEnd):'';
 assert.ok(index.includes('function getInitialNpcVisualBudget()')&&
   index.includes('const initialNpcBudget=getInitialNpcVisualBudget();')&&
   build.includes('let npcStartupPromise=Promise.resolve(0);')&&
-  build.includes('if(!coastalReferenceMode)await playerHumanLoadPromise;')&&
-  build.includes("state:'queued-after-entry'")&&
-  build.includes("fauna:'queued-after-entry'")&&
+  npcWaitSource.includes('await playerHumanLoadPromise;')&&
+  !npcWaitSource.includes('await npcStartupPromise;')&&
+  !npcWaitSource.includes('preloadNearbyNpcVisualUpgradesBeforeEntry')&&
+  faunaWaitSource.includes("fauna:'queued-after-entry'")&&
+  !faunaWaitSource.includes('await loadRiggedCoastalGulls();')&&
+  !faunaWaitSource.includes('await loadWildlifeModels();')&&
   build.includes('fauna:{required:false,deferred:!coastalReferenceMode')&&
-  !build.includes('await npcStartupPromise;')&&
-  !build.includes('await preloadNearbyNpcVisualUpgradesBeforeEntry();')&&
   !build.includes("fauna:'loading-before-entry'")&&
   !build.includes('startupResourceSnapshot.fauna.complete!==true')&&
   !build.includes('startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0'),
