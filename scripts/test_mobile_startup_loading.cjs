@@ -92,18 +92,18 @@ const faunaWaitEnd=faunaWaitBodyStart>=3?build.indexOf('"""',faunaWaitBodyStart)
 const faunaWaitSource=faunaWaitBodyStart>=3&&faunaWaitEnd>faunaWaitBodyStart?build.slice(faunaWaitBodyStart,faunaWaitEnd):'';
 assert.ok(index.includes('function getInitialNpcVisualBudget()')&&
   index.includes('const initialNpcBudget=getInitialNpcVisualBudget();')&&
-  build.includes('let npcStartupPromise=Promise.resolve(0);')&&
-  npcWaitSource.includes('await playerHumanLoadPromise;')&&
-  !npcWaitSource.includes('await npcStartupPromise;')&&
-  !npcWaitSource.includes('preloadNearbyNpcVisualUpgradesBeforeEntry')&&
-  faunaWaitSource.includes("fauna:'queued-after-entry'")&&
-  !faunaWaitSource.includes('await loadRiggedCoastalGulls();')&&
-  !faunaWaitSource.includes('await loadWildlifeModels();')&&
-  build.includes('fauna:{required:false,deferred:!coastalReferenceMode')&&
-  !build.includes("fauna:'loading-before-entry'")&&
-  !build.includes('startupResourceSnapshot.fauna.complete!==true')&&
-  !build.includes('startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0'),
-  'Only the protagonist and the playable first zone may block entry; NPC upgrades and fauna must be queued for the running game.'); 
+  npcWaitSource.includes('await Promise.all([playerHumanLoadPromise,npcStartupPromise]);')&&
+  npcWaitSource.includes('npcVisuals.fallbackWarriors!==0')&&
+  npcWaitSource.includes('npcVisuals.fallbackCivilians!==0')&&
+  faunaWaitSource.includes("fauna:'loading-before-entry'")&&
+  faunaWaitSource.includes('await loadRiggedCoastalGulls();')&&
+  faunaWaitSource.includes('await loadWildlifeModels();')&&
+  faunaWaitSource.includes("fauna='ready-before-entry'")&&
+  build.includes('fauna:{required:!coastalReferenceMode,deferred:false')&&
+  build.includes('startupResourceSnapshot.fauna.complete')&&
+  build.includes('startupResourceSnapshot.npcVisuals.fallbackWarriors!==0')&&
+  !build.includes('optional_npc_scheduler_code = r'),
+  'The complete NPC roster and fauna must finish before entry; the final resource gate and strict 60 FPS check must reject incomplete scenes.'); 
 assert.ok(index.includes('function scheduleNearbyNpcVisualUpgrades(delayMs=0)')&&
   index.includes('requestIdleCallback(dispatchRun,{timeout:8000})')&&
   index.includes('idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000)')&&
@@ -120,11 +120,12 @@ const beginSagaAt=index.indexOf('function beginSaga(){');
 const beginSagaSource=beginSagaAt>=0?index.slice(beginSagaAt,beginSagaAt+900):'';
 assert.ok(beginSagaSource.includes('gameStarted=true;')&&
   !beginSagaSource.includes('scheduleNearbyNpcVisualUpgrades(')&&
-  build.includes("begin_saga_startup_replacement = \"GameplayMusic.start();startGameplayEntryWarmup();scheduleOptionalNpcModels();}\"")&&
-  build.includes("state:'queued-after-entry'")&&
-  build.includes("state.state='loading-after-entry'")&&
-  build.includes('scheduleNearbyNpcVisualUpgrades();'),
-  'The nearby NPC GLB upgrades must start only after the game is running, while procedural fallback actors remain visible.');
+  !build.includes('scheduleOptionalNpcModels();')&&
+  !build.includes('optional_npc_scheduler_code = r')&&
+  build.includes("begin_saga_startup_replacement = \"GameplayMusic.start();startGameplayEntryWarmup();}\"")&&
+  build.includes("npcVisuals.fallbackWarriors!==0")&&
+  build.includes("fauna:'loading-before-entry'"),
+  'The game handoff must not launch NPC or wildlife model loads; all of them must be ready before 60 FPS is tested.');
 assert.ok(recorder.includes('modelLoading')&&recorder.includes('startupDiagnostics: report.startupDiagnostics || null')&&
   recorder.includes('npcVisuals:sample.modelLoading.npcVisuals||null'),
   'Emergency reports must keep model-load and real-versus-fallback actor evidence even when the page is closed early.');
