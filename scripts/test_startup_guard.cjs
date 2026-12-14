@@ -104,14 +104,14 @@ for(const marker of [
 ]) assert.ok(barrier.includes(marker),'Falta una dependencia de arranque obligatorio/medido: '+marker);
 
 assert.match(html,/throw new Error\('RECURSO OBLIGATORIO: Vikingo protagonista/);
-assert.match(html,/const warriorPartsToLoad=humanEnemyParts\.filter\(p=>p\.root&&landIslandIndex\(p\.root\.position\.x,p\.root\.position\.z\)===initialTerrainIslandIndex&&\/\^VillageGuard\/\.test\(String\(p\.name\|\|''\)\)\)\.slice\(0,initialNpcBudget\)/,'Only guards on the initial island are required before entry.');
+assert.match(html,/const warriorPartsToLoad=humanEnemyParts\.filter\(p=>p\.root\);/,'Every warrior in the world roster must be loaded before entry.');
 assert.match(html,/function getInitialNpcVisualBudget\(\)/);
 assert.match(html,/const initialNpcBudget=getInitialNpcVisualBudget\(\)/);
-assert.match(html,/const civilianPartsToLoad=humanCivilianParts\.filter\(p=>p\.root&&landIslandIndex\(p\.root\.position\.x,p\.root\.position\.z\)===initialTerrainIslandIndex\)\.slice\(0,initialNpcBudget\)/,'Only civilians on the initial island are required before entry.');
-assert.match(html,/const requiredWarriors=humanEnemyParts\.filter\(p=>p\.root&&landIslandIndex\(p\.root\.position\.x,p\.root\.position\.z\)===initialTerrainIslandIndex&&\/\^VillageGuard\/\.test\(String\(p\.name\|\|''\)\)\)\.slice\(0,initialNpcBudget\)/);
-assert.match(html,/const requiredCivilians=humanCivilianParts\.filter\(p=>p\.root&&landIslandIndex\(p\.root\.position\.x,p\.root\.position\.z\)===initialTerrainIslandIndex\)\.slice\(0,initialNpcBudget\)/);
+assert.match(html,/const civilianPartsToLoad=humanCivilianParts\.filter\(p=>p\.root\);/,'Every civilian in the world roster must be loaded before entry.');
+assert.match(html,/const requiredWarriors=humanEnemyParts\.filter\(p=>p\.root\);/);
+assert.match(html,/const requiredCivilians=humanCivilianParts\.filter\(p=>p\.root\);/);
 assert.match(html,/window\.__ELSN_DEFERRED_WARRIOR_PARTS__=deferredWarriors/);
-assert.doesNotMatch(html,/for\(const parts of deferredWarriors\)await instantiateWarrior\(parts\)/);
+assert.match(html,/for\(const parts of deferredWarriors\)await instantiateWarrior\(parts\)/,'Every remaining warrior must be mounted before the startup gate opens.');
 assert.match(html,/function scheduleNearbyNpcVisualUpgrades\(delayMs=0\)/);
 assert.match(html,/window\.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot/);
 assert.match(html,/const requiredReady=loadedWarriors===warriorTotal&&loadedCivilians===civilianTotal&&warriorTotal>0&&civilianTotal>0/,'The pre-entry roster check must require every selected initial-island actor GLB.');
@@ -134,18 +134,19 @@ assert.ok(builder.includes('viking_resolver_pattern') &&
 assert.match(html,/function disposeLateGlbResult\(result,model,stage\)/);
 assert.match(html,/pending\.then\(result=>\{if\(timedOut\)disposeLateGlbResult\(result,model,stage\);?\},\(\)=>\{\}\)/,
   'Timed-out SceneLoader imports must be disposed if Babylon resolves them late.');
-const postEntryFaunaBarrier =
-  html.includes('const startOptionalFauna=async()=>{') &&
-  html.includes("state:'loading-after-entry'") &&
-  html.includes('await loadRiggedCoastalGulls();') &&
-  html.includes('await loadWildlifeModels();') &&
-  html.includes("fauna='loading-after-entry'") &&
-  builder.includes("fauna:{required:false,deferred:!coastalReferenceMode");
-assert.ok(postEntryFaunaBarrier,
-  'La fauna debe conservar sus modelos y animaciones, pero su descarga e importación no puede bloquear worldReady; se inicia después de abrir la partida.');
+const preEntryFaunaBarrier =
+  builder.includes("fauna_status_replacement =") &&
+  builder.includes("fauna:'loading-before-entry'") &&
+  builder.includes('await loadRiggedCoastalGulls();') &&
+  builder.includes('await loadWildlifeModels();') &&
+  builder.includes("fauna='ready-before-entry'") &&
+  builder.includes("fauna:{required:!coastalReferenceMode,deferred:false") &&
+  builder.includes("window.__elSinNombreBackgroundModelTasks && window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry'");
+assert.ok(preEntryFaunaBarrier,
+  'La fauna completa debe quedar descargada, importada y montada antes de worldReady; ninguna carga de fauna debe iniciarse tras entrar.');
 
  
-// 0.6.368: test build-time transformations because the generated HUD/scheduler are injected by build_site.py.
+// Test build-time transformations: the loading handoff must release only after all assets are ready.
 assert.ok(builder.includes('progress_replacement = progress_replacement.replace(') &&
   builder.includes("if(document.body.classList.contains('game-running')){") &&
   builder.includes("const panel=document.getElementById('elsnStartupProgressPanel');if(panel)panel.remove();"),
@@ -157,11 +158,11 @@ assert.ok(handoff.includes("startupProgressPanel=document.getElementById('elsnSt
   handoff.includes("window.__ELSN_STARTUP_PROGRESS_TIMER__=null;") &&
   !handoff.includes("scheduleOptionalNpcModels();") &&
   handoff.includes("startupTaskCurrent='inicio de la partida';") &&
-  builder.includes('optional_npc_scheduler_code = r') &&
-  builder.includes('function scheduleOptionalNpcModels(){') &&
-  builder.includes("state:'queued-after-entry'") &&
-  builder.includes("state.state='loading-after-entry'"),
-  'The gameplay handoff must only release the HUD after the initial NPC and wildlife pre-entry queues have completed.');
+  !builder.includes('optional_npc_scheduler_code = r') &&
+  !builder.includes('function scheduleOptionalNpcModels(){') &&
+  builder.includes("fauna:'loading-before-entry'") &&
+  builder.includes("entryAllowed=ready&&performanceWithinTarget"),
+  'The gameplay handoff must wait for all NPC and wildlife GLBs and a passing 60 FPS gate before releasing the loading screen.');
 const gameplayTransition = builder.slice(builder.indexOf('gameplay_transition_replacement = '), builder.indexOf('if html.count(gameplay_transition_marker)', builder.indexOf('gameplay_transition_replacement = ')));
 assert.ok(gameplayTransition.includes("document.body.classList.remove('booting','boot-failed','intro-open')") &&
   gameplayTransition.includes("document.body.classList.add('game-running')") &&
@@ -222,20 +223,22 @@ assert.match(html,/async function saveCivilianHumanCache\(blob\)[\s\S]*?caches\.
 assert.match(html,/RECURSO OBLIGATORIO: escena y shaders · agotado el plazo de 10 minutos/);
 assert.match(html,/timer=setTimeout\(\(\)=>controller\.abort\(\),45000\)/);
 
-// The protagonist is required before entry; procedural NPC bodies stay visible while GLB upgrades are queued after entry.
+// The protagonist and every authentic NPC GLB are required before entry; no placeholder bodies may remain.
 assert.doesNotMatch(html,/setTimeout\(startDeferredWorldModels/);
 assert.doesNotMatch(html,/function startDeferredWorldModels\(\)/,'No debe existir una segunda ruta duplicada de carga de NPC.');
 assert.ok(builder.includes('npc_serial_wait_replacement =') &&
-  builder.includes('if(!coastalReferenceMode)await playerHumanLoadPromise;') &&
-  builder.includes("state:'queued-after-entry'") &&
-  builder.includes('function scheduleOptionalNpcModels(){'),
-  'Only the protagonist and initial playable view may block entry; NPC GLB upgrades must run after entry while procedural bodies remain active.');
+  builder.includes('await Promise.all([playerHumanLoadPromise,npcStartupPromise]);') &&
+  builder.includes("npcVisuals.fallbackWarriors!==0") &&
+  builder.includes("npcVisuals.fallbackCivilians!==0") &&
+  builder.includes("state:'ready-before-entry'") &&
+  !builder.includes('optional_npc_scheduler_code = r'),
+  'The protagonist and every warrior/civilian GLB must be mounted before entry, with zero procedural fallback characters.');
 
 // Keep the constrained-device budgets and Quality grass behavior.
 assert.match(html,/function getInitialNpcVisualBudget\(\)/);
 assert.match(html,/return isTouchDevice\|\|isUltraLowEndMobile\|\|isGalaxyA12LowEndMobile\|\|isGalaxyA12NachoPerformance\?1:3/,'The startup actor budget must use declared device and GPU capability flags.');
 assert.ok(!/\blowMemory\b/.test(html),'The startup budget must not reference the removed/undefined lowMemory variable.');
-assert.match(html,/const civilianPartsToLoad=humanCivilianParts\.filter\(p=>p\.root&&landIslandIndex\(p\.root\.position\.x,p\.root\.position\.z\)===initialTerrainIslandIndex\)\.slice\(0,initialNpcBudget\)/);
+assert.match(html,/const civilianPartsToLoad=humanCivilianParts\.filter\(p=>p\.root\);/);
 assert.ok(builder.includes('await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);') &&
   builder.includes("terrainPreparedIslandCount:islandTerrainPrepared.size") && builder.includes("terrainReadyForInitialIsland:!!islandTerrainMeshes[initialTerrainIslandIndex]") && builder.includes("terrainFarLodsReady:islandFarTerrainMeshes.filter(Boolean).length+islandTerrainPrepared.size>=land.length") && builder.includes("terrainStreamingMode:'active-island-plus-nearby-streaming'") && builder.includes("await ensureIslandTerrain(initialTerrainIslandIndex)") && builder.includes("window.__ELSN_FAR_TERRAIN_WARMUP__=") && builder.includes("scheduleIslandContentStreaming(nextIndex)") && builder.includes("releaseDistantIslandTerrain(focus)") &&
   builder.includes("grassStreamingReady:grassInstanceCount>0&&grassBatchCount>0&&grassStreamActiveIslandIndex>=0&&qualityGrassBatchesByIsland.has(grassStreamActiveIslandIndex)") &&
@@ -338,4 +341,4 @@ assert.match(sw,/contentType\.includes\("text\/html"\)/);
   sw.includes('url.pathname.endsWith("/scripts/npc-dialogue.css")'),
   'Los módulos ligeros precargados deben servirse desde SHELL_CACHE, no solo figurar en la lista de instalación.');
 
-console.log('OK: protagonist + initial-island NPC + scene/shaders block entry; complete fauna loads after worldReady without blocking campaign entry.');
+console.log('OK: protagonist + full NPC roster + full fauna + scene/shaders + strict 60 FPS gate block entry; no model loads are scheduled after worldReady.');
