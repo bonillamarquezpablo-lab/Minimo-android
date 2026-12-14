@@ -354,8 +354,8 @@
     const until=Date.now()+35000;
     while(Date.now()<until){
       try{
-        const list=await apiGet(API+'/actions/workflows/'+WORKFLOW+'/runs?per_page=15');
-        const found=(list.workflow_runs||[]).find(r=>!existingIds.has(r.id)&&r.event==='workflow_dispatch'&&r.head_branch===ref&&Date.parse(r.created_at)>=clickedAt-90000);
+        const list=await apiGet(API+'/actions/runs?per_page=100');
+        const found=(list.workflow_runs||[]).filter(isInspectorRun).find(r=>!existingIds.has(r.id)&&r.event==='workflow_dispatch'&&r.head_branch===ref&&Date.parse(r.created_at)>=clickedAt-90000);
         if(found){activeRun=found;selectedRunId=found.id;renderRunShell(found);return found;}
       }catch(_){}
       await new Promise(resolve=>setTimeout(resolve,2200));
