@@ -110,8 +110,8 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     $('captureVaultStatus').textContent='Capturando el fotograma actual…';
     try {
       const sample=readSnapshot();
-      if(!sample||sample.game.gameStarted!==true)throw new Error('Primero abre la partida y espera a que el mundo esté listo.');
       lastSnapshot=sample;
+      if(!sample||sample.game.gameStarted!==true)throw new Error('Primero abre la partida y espera a que el mundo esté listo.');
       const win=frame?.contentWindow;
       const captureFrame=win&&win.__ELSN_INSPECTOR_CAPTURE_FRAME__;
       if(typeof captureFrame!=='function')throw new Error('El capturador seguro no está disponible en esta carga. Cierra y vuelve a abrir la partida desde el Inspector.');
