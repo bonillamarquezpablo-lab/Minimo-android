@@ -38,6 +38,8 @@ assert.ok(gameHtml.includes("if(new URLSearchParams(window.location.search).has(
 assert.ok(liveDiagnostics.includes("const MAX_SAMPLES = 900") && liveDiagnostics.includes("totalValidSampleCount") && liveDiagnostics.includes("droppedSampleCount") && liveDiagnostics.includes("sampleRetention"),"Long gameplay sessions must retain a bounded fifteen-minute window and disclose all omitted sample counts.");
 assert.ok(liveDiagnostics.includes("excludedBackgroundDurationMs") && liveDiagnostics.includes("backgroundPauseCount"),"Session duration must exclude time spent in a background tab.");
 assert.ok(liveDiagnostics.includes("liveSnapshotDiagnostic(sample, analysis)") && !liveDiagnostics.slice(liveDiagnostics.indexOf("function render(sample, forceAnalysis = false)"),liveDiagnostics.indexOf("function takeSample()")).includes("buildReport("),"The live telemetry view must not rebuild and stringify the full report every second.");
+assert.ok(workbench.includes("Muestras conservadas") && workbench.includes("Muestras válidas totales") && workbench.includes("Muestras descartadas") && workbench.includes("Tiempo en segundo plano excluido") && workbench.includes("wb-live-report-coverage"),"The session report must expose retention coverage and excluded background time in plain language.");
+
 assert.ok(liveDiagnostics.includes("function finishLiveSession()") &&
   liveDiagnostics.includes("elsn-inspector-session-report") &&
   liveDiagnostics.includes("sessionId:sessionId") &&
@@ -161,7 +163,7 @@ assert.ok(workbench.includes("Long Animation Frames") && workbench.includes("jsH
   "The Inspector must surface browser long-animation-frame attribution and the JavaScript heap growth trend.");
 assert.ok(workbench.includes("timeoutFallbackSamples") && workbench.includes("healthSnapshotReadP95Ms") && workbench.includes("subsystemSnapshotReadP95Ms"),
   "The Inspector must show timeout-fallback coverage and separate health-snapshot/subsystem read costs.");
-assert.ok(inspectorHtml.includes("unified-workbench.css?v=15") && inspectorHtml.includes("unified-workbench.js?v=23"),
+assert.ok(inspectorHtml.includes("unified-workbench.css?v=16") && inspectorHtml.includes("unified-workbench.js?v=24"),
   "Inspector cache versions must point to the new diagnostic layout.");
 const loadReportStart = workbench.indexOf("  async function loadReport() {");
 const loadReportEnd = workbench.indexOf("\n  async function persistImportedReport", loadReportStart);
@@ -329,6 +331,6 @@ console.log("post-match performance diagnosis: PASS");
 assert.ok(inspectorHtml.includes('diagnostic-triage-core.js?v=1') &&
   inspectorHtml.indexOf('diagnostic-triage-core.js?v=1') < inspectorHtml.indexOf('../scripts/npc-agent-core.js') &&
   inspectorHtml.includes('npc-agents.js?v=4') &&
-  inspectorHtml.includes('unified-workbench.css?v=15') &&
-  inspectorHtml.includes('unified-workbench.js?v=23'),
+  inspectorHtml.includes('unified-workbench.css?v=16') &&
+  inspectorHtml.includes('unified-workbench.js?v=24'),
   "The live session report must use the shared triage module and current Inspector asset versions.");
