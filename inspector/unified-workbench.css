@@ -722,3 +722,6 @@ body.inspector-guided .panel-title h3{font-size:1rem}
  .wb-capture-comparison-slot .compare-layout{grid-template-columns:minmax(0,1fr)}
  .wb-capture-comparison-slot .compare-controls{width:100%}
 }
+
+.wb-live-report-coverage{margin:0;padding:10px 12px;border:1px solid rgba(145,165,189,.16);border-radius:11px;background:rgba(7,18,30,.4);color:#aebdca;font-size:.72rem;line-height:1.55}
+@media(max-width:650px){.wb-live-report-coverage{font-size:.7rem;padding:9px 10px}}
