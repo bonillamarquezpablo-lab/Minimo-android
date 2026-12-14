@@ -115,7 +115,22 @@ async function main(){fs.mkdirSync(OUT,{recursive:true});let browser=null,page=n
  await runPhase('continue into startup',async()=>{await page.locator('#continueUnnamed').waitFor({state:'visible',timeout:30000});await page.locator('#continueUnnamed').click();});
  await runPhase('wait for world and player startup readiness',()=>page.waitForFunction(()=>window.__ELSN_TEST__&&window.__elSinNombreStartupSmoke?.worldReady===true,undefined,{timeout:180000,polling:500}));
  await runPhase('open introduction and select new game',async()=>{await page.locator('#intro.open').waitFor({state:'visible',timeout:60000});await page.locator('#newGameChoice').click();});
- await runPhase('wait for campaign scene to become active',()=>page.waitForFunction(()=>document.body.classList.contains('game-running')&&document.querySelector('#intro')?.getAttribute('aria-hidden')==='true',undefined,{timeout:30000,polling:250}));manifest.startupDurationMs=Date.now()-started;
+ await runPhase('wait for campaign scene to become active',()=>page.waitForFunction(()=>{
+  const intro=document.querySelector('#intro');
+  const warmup=window.__ELSN_GAMEPLAY_ENTRY_WARMUP__;
+  const coverStyle=intro?getComputedStyle(intro):null;
+  const coverRect=intro?.getBoundingClientRect();
+  // During beginSaga the menu cover intentionally remains visible while the first gameplay
+  // camera stabilizes. Accept that explicit hand-off state instead of requiring aria-hidden
+  // to flip before the warmup has finished.
+  const coveredWarmup=warmup?.active===true&&
+   document.body.classList.contains('game-entry-stabilizing')&&
+   intro?.getAttribute('aria-hidden')==='false'&&
+   coverStyle?.display!=='none'&&
+   coverRect?.width>0&&coverRect?.height>0;
+  return document.body.classList.contains('game-running')&&
+   (intro?.getAttribute('aria-hidden')==='true'||coveredWarmup);
+ },undefined,{timeout:30000,polling:10}));manifest.startupDurationMs=Date.now()-started;
  const prepared=await runPhase('set and verify single camera position',()=>page.evaluate(shot=>{const api=window.__ELSN_TEST__,base=shot.camera||shot;let camera={...base};if(Number.isInteger(shot.islandIndex)){const island=api.islands[shot.islandIndex];if(!island)throw new Error('No existe la isla '+shot.islandIndex);camera={x:island.x+base.x,y:base.y,z:island.z+base.z,targetX:island.x+base.targetX,targetY:base.targetY,targetZ:island.z+base.targetZ};}const lock=api.setCamera(camera);api.setWaterState({time:shot.time??37,tide:shot.tide??'natural'});const auditIslandIndex=api.islands.reduce((best,island,index)=>Math.hypot(island.x-camera.targetX,island.z-camera.targetZ)<Math.hypot(api.islands[best].x-camera.targetX,api.islands[best].z-camera.targetZ)?index:best,0);return {camera,lock,auditIslandIndex};},shot));
  manifest.camera=prepared.camera;manifest.cameraLock=prepared.lock;
  // Defer the boat-approach screenshot until the scene has warmed; early WebGL/CDP captures can stall on a cold renderer.
