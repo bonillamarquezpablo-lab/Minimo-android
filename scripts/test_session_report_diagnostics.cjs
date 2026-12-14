@@ -135,7 +135,7 @@ assert.ok(workbench.includes("Long Animation Frames") && workbench.includes("jsH
   "The Inspector must surface browser long-animation-frame attribution and the JavaScript heap growth trend.");
 assert.ok(workbench.includes("timeoutFallbackSamples") && workbench.includes("healthSnapshotReadP95Ms") && workbench.includes("subsystemSnapshotReadP95Ms"),
   "The Inspector must show timeout-fallback coverage and separate health-snapshot/subsystem read costs.");
-assert.ok(inspectorHtml.includes("unified-workbench.css?v=13") && inspectorHtml.includes("unified-workbench.js?v=21"),
+assert.ok(inspectorHtml.includes("unified-workbench.css?v=14") && inspectorHtml.includes("unified-workbench.js?v=22"),
   "Inspector cache versions must point to the new diagnostic layout.");
 const loadReportStart = workbench.indexOf("  async function loadReport() {");
 const loadReportEnd = workbench.indexOf("\n  async function persistImportedReport", loadReportStart);
@@ -303,6 +303,6 @@ console.log("post-match performance diagnosis: PASS");
 assert.ok(inspectorHtml.includes('diagnostic-triage-core.js?v=1') &&
   inspectorHtml.indexOf('diagnostic-triage-core.js?v=1') < inspectorHtml.indexOf('../scripts/npc-agent-core.js') &&
   inspectorHtml.includes('npc-agents.js?v=4') &&
-  inspectorHtml.includes('unified-workbench.css?v=13') &&
-  inspectorHtml.includes('unified-workbench.js?v=21'),
+  inspectorHtml.includes('unified-workbench.css?v=14') &&
+  inspectorHtml.includes('unified-workbench.js?v=22'),
   "The live session report must use the shared triage module and current Inspector asset versions.");
