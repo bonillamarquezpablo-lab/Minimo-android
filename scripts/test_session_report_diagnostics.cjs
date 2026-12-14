@@ -79,7 +79,7 @@ assert.ok(workbench.includes('activate("partida")'), "The Inspector must open on
 assert.ok(historySource.includes("api.github.com/repos/bonillamarquezpablo-lab/Minimo-android/commits") &&
   historySource.includes("PAGE_SIZE=30") && historySource.includes("wbGameHistoryMore"),
   "The history tab must page through the full GitHub commit history rather than a hardcoded selection.");
-assert.ok(inspectorHtml.includes('game-history.js?v=1'), "The full project history loader must be included in the Inspector.");
+assert.ok(inspectorHtml.includes('game-history.js?v=2'), "The full project history loader must be included in the Inspector.");
 assert.ok(inspectorHtml.includes('id="captureVaultGrid"') && workbench.includes('closest(".capture-vault")'),
   "The local screenshot gallery must remain present and be moved into the Captures tab.");
 assert.ok(workbench.includes("registro local que guarda la aplicación") &&
