@@ -7,7 +7,7 @@
 <meta name="description" content="Centro de inspección de EL SIN NOMBRE: informes, rendimiento, mundo, personajes y pruebas.">
 <title>Inspector Center · EL SIN NOMBRE</title>
 <link rel="stylesheet" href="style.css?v=phase1-live-6">
-<link rel="stylesheet" href="unified-workbench.css?v=14">
+<link rel="stylesheet" href="unified-workbench.css?v=15">
 </head>
 <body>
 <div class="app-shell">
@@ -130,28 +130,20 @@
 
     <section class="section" id="diagnostico-en-vivo">
       <div class="section-heading">
-        <div><div class="section-kicker">MEDICIÓN EN DIRECTO</div><h2>Mide la fluidez del juego</h2><p>Abre el juego en este panel y juega como siempre. El centro irá midiendo los FPS y los tiempos de fotograma para localizar los tirones.</p></div>
+        <div><div class="section-kicker">MEDICIÓN EN DIRECTO</div><h2>Mide la fluidez del juego</h2><p>Abre el juego dentro del centro de inspección. La telemetría pertenece a esta partida y el informe se genera al terminar la sesión.</p></div>
         <span class="section-index">SESIÓN LOCAL</span>
       </div>
       <article class="chart-card live-diagnostic-card">
         <div class="live-diagnostic-actions">
-          <button class="primary" id="liveGameStart" type="button">Abrir el juego y medir</button>
+          <button class="primary" id="liveGameStart" type="button">Abrir partida real</button>
           <button class="small-button" id="liveGameSample" type="button" disabled>Tomar muestra</button>
           <button class="small-button" id="liveCaptureIncident" type="button" disabled>Guardar incidencia</button>
-          <button class="small-button" id="liveGameStop" type="button" disabled>Detener medición</button>
+          <button class="small-button" id="liveGameStop" type="button" disabled>Terminar y generar informe</button>
           <label class="live-device-confirm"><input id="livePhysicalDevice" type="checkbox"> Estoy midiendo en mi Galaxy S26 Ultra</label><label class="live-device-confirm expert-only"><input id="liveEnableGpuProfiler" type="checkbox"> Medición avanzada de GPU (puede añadir carga)</label><span id="liveDiagnosticStatus" role="status" aria-live="polite">Esperando que abras el juego.</span>
         </div>
         <div class="live-game-frame-wrap" id="liveGameFrameWrap" hidden>
           <iframe id="liveGameFrame" title="EL SIN NOMBRE · sesión de medición" loading="lazy" allow="fullscreen; gamepad" referrerpolicy="strict-origin-when-cross-origin"></iframe>
         </div>
-        <section class="capture-vault" aria-labelledby="captureVaultTitle">
-          <div class="capture-vault-head">
-            <div><span class="section-kicker">GALERÍA LOCAL</span><h3 id="captureVaultTitle">Capturas de tu partida</h3><p>Guarda imágenes del juego en este navegador y vuelve a verlas cuando regreses al Inspector.</p></div>
-            <button class="primary" id="captureGameScreenshot" type="button" disabled>Guardar captura</button>
-          </div>
-          <div id="captureVaultStatus" class="capture-vault-status" role="status" aria-live="polite">Abre el juego para habilitar las capturas.</div>
-          <div id="captureVaultGrid" class="capture-vault-grid"><div class="capture-vault-empty">Todavía no hay capturas guardadas.</div></div>
-        </section>
         <div class="live-diagnostic-grid">
           <div><span>FPS del juego</span><strong id="liveFps">—</strong></div>
           <div><span>Frame time p50</span><strong id="liveP50">—</strong></div>
@@ -188,7 +180,7 @@
           </div>
         </section>
         <div class="live-diagnostic-note" id="liveDiagnosticSource">Los datos aparecerán cuando el juego esté iniciado.</div>
-        <div class="live-diagnostic-actions"><button class="small-button" id="liveDownloadReport" type="button">Descargar informe JSON</button></div>
+        <div class="live-diagnostic-actions"><button class="small-button" id="liveDownloadReport" type="button">Exportar datos de sesión (JSON)</button></div>
         <p class="live-diagnostic-note">El navegador no ofrece temperatura del SoC/GPU, uso total de CPU, RAM total ni VRAM. El indicador de dispositivo es una declaración manual, no una comprobación técnica. Los resultados de CI/SwiftShader no representan la GPU real del teléfono.</p>
         <details class="technical"><summary>Ver evidencia de esta sesión</summary><pre id="liveDiagnosticJson">Sin muestras todavía.</pre></details>
       </article>
@@ -309,6 +301,10 @@
         <span class="section-index">S26 ULTRA · A/B</span>
       </div>
       <article class="panel compare-panel">
+        <div class="compare-selectors">
+          <label for="compareZone">Zona del mundo</label><select id="compareZone" aria-label="Zona del mundo para comparar"><option value="">Cargando zonas disponibles…</option></select>
+          <span class="compare-zone-meta" id="compareZoneMeta">Las zonas aparecerán cuando haya una comparación profunda completa.</span>
+        </div>
         <div class="panel-title"><h3><span id="phaseName">Amanecer</span> <span class="muted" id="phaseTime">06:00</span></h3><span class="step-label"><span id="beforeBuild">—</span> → <span id="afterBuild">—</span></span></div>
         <div class="phase-tabs" role="group" aria-label="Fase horaria">
           <button class="phase-tab" data-phase="dawn" type="button" aria-pressed="true"><span class="phase-thumb"><img alt="" loading="lazy"><span class="phase-placeholder">Pendiente</span><svg class="sky-art dawn" viewBox="0 0 120 52" aria-hidden="true"><path d="M0 39 Q30 34 60 39 T120 39M0 46 Q30 41 60 46 T120 46" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="2"/><circle cx="60" cy="31" r="10" fill="#f3c27c"/></svg></span><strong>Amanecer</strong><small>06:00 · luz fría</small></button>
@@ -334,7 +330,7 @@
             <div class="phase-stats"><div class="phase-stat"><span>Lectura de esta fase</span><strong id="phaseMeta">0 / 4 fases disponibles</strong></div><div class="phase-stat"><span>Prueba visual</span><strong>Capturas sincronizadas</strong></div></div>
           </aside>
         </div>
-        <div class="compare-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><span>Las imágenes se capturan con la misma semilla, cámara y hora del día. El comparador usa pruebas de Chromium; las diferencias de píxeles son evidencia visual, no una valoración automática de calidad.</span></div>
+        <div class="compare-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><span>Las dos versiones se capturan con la misma semilla, punto de cámara, zona y hora. Las imágenes automáticas sirven para detectar cambios visuales; las diferencias de píxeles son evidencia, no una valoración subjetiva de calidad.</span></div>
       </article>
     </section>
 
@@ -402,7 +398,7 @@
 <script src="../scripts/npc-agent-core.js" defer></script>
 <script src="../scripts/npc-agent-runtime.js" defer></script>
 <script src="npc-agents.js?v=4" defer></script>
-<script src="unified-workbench.js?v=22" defer></script>
+<script src="unified-workbench.js?v=23" defer></script>
 <script src="game-history.js?v=3" defer></script>
 </body>
 </html>
