@@ -113,7 +113,7 @@ assert.ok(builder.includes("playerGroundNormalSampling:window.__ELSN_PLAYER_GROU
   validator.includes('"playerGroundNormalSampling:window.__ELSN_PLAYER_GROUND_NORMAL_DIAGNOSTICS__"'),
   'The runtime report must expose the bounded ground-normal sampler counters without running a diagnostic scan every frame.');
 assert.ok(builder.includes('qualityGrassDensity'), 'The release must keep its full-density Quality grass field.');
-assert.ok(builder.includes('grass_coverage_marker') && builder.includes('grass_coverage_replacement') && builder.includes('const centerX=Number.isFinite(focusX)?focusX:island.x') && builder.includes('const radius=Math.min(92,safeLandRadius);') && builder.includes('grassDistribution:grassDebugIslandStats.map'), 'The initial grass patch must remain bounded to a safe 92 m player-centered radius and expose per-island target/placed coverage for acceptance.');
+assert.ok(builder.includes('grass_coverage_marker') && builder.includes('grass_coverage_replacement') && builder.includes('const centerX=island.x,centerZ=island.z') && builder.includes('const radius=safeLandRadius;') && builder.includes('const areaFraction=1;') && builder.includes('await createRealGrass();') && builder.includes('grassAllIslandsPreloaded:window.__ELSN_GRASS_ALL_ISLANDS_PRELOADED__===true') && builder.includes('grassCoverageIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length') && builder.includes('grassPreloadedIslands:qualityGrassBatchesByIsland.size') && builder.includes('startupResourceSnapshot.world.grassCoverageIslandCount!==13'), 'Quality must generate complete grass coverage on all 13 islands and keep every field resident before entry.');
 assert.ok(builder.includes("const qualityRuntimeAdaptiveActive=!isPerformanceMode;") &&
   builder.includes("const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.72).toFixed(3))));") &&
   builder.includes("gpu-pressure-inferred") && builder.includes("cpu-bound-native-resolution-preserved") &&
@@ -124,8 +124,8 @@ const optionalNpcEnd=builder.indexOf('\n"""',optionalNpcStart+'optional_npc_sche
 const optionalNpcScheduler=optionalNpcStart>=0&&optionalNpcEnd>optionalNpcStart?builder.slice(optionalNpcStart,optionalNpcEnd):'';
 assert.ok(builder.includes('npc_serial_wait_replacement =') &&
   builder.includes('await Promise.all([playerHumanLoadPromise,npcStartupPromise]);') &&
-  builder.includes('const warriorPartsToLoad=humanEnemyParts.filter(p=>p.root);') &&
-  builder.includes('const civilianPartsToLoad=humanCivilianParts.filter(p=>p.root);') &&
+  html.includes('const warriorPartsToLoad=humanEnemyParts.filter(p=>p.root);') &&
+  html.includes('const civilianPartsToLoad=humanCivilianParts.filter(p=>p.root);') &&
   builder.includes('npcVisuals.fallbackWarriors!==0') &&
   builder.includes('npcVisuals.fallbackCivilians!==0') &&
   !builder.includes('optional_npc_scheduler_code = r') &&
@@ -136,7 +136,7 @@ assert.ok(builder.includes('nearbyNpcVisualSnapshot()') &&
   builder.includes("fauna:{required:!coastalReferenceMode,deferred:false") &&
   builder.includes('startupResourceSnapshot.npcVisuals.fallbackWarriors!==0') &&
   builder.includes('startupResourceSnapshot.npcVisuals.fallbackCivilians!==0') &&
-  builder.includes("fauna:'loading-before-entry'") &&
+  builder.includes("fauna='loading-before-entry'") &&
   builder.includes('await loadRiggedCoastalGulls();') &&
   builder.includes('await loadWildlifeModels();') &&
   !builder.includes('optional_npc_scheduler_code = r'),
@@ -278,7 +278,7 @@ assert.ok(builder.includes('npc_serial_wait_replacement =') &&
   builder.includes('await Promise.all([playerHumanLoadPromise,npcStartupPromise]);') &&
   builder.includes('npcVisuals.fallbackWarriors!==0') &&
   builder.includes('npcVisuals.fallbackCivilians!==0') &&
-  builder.includes("fauna:'loading-before-entry'") &&
+  builder.includes("fauna='loading-before-entry'") &&
   !builder.includes('scheduleOptionalNpcModels();') &&
   !builder.includes('optional_npc_scheduler_code = r'),
   'Mobile startup must withhold worldReady until all NPC and fauna GLBs are loaded and mounted.');
