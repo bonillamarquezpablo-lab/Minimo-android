@@ -3570,8 +3570,9 @@ function updateWildlife(dt){
     const belongsToInitialView=mesh=>{
      let inFrustum=false;try{if(frustumPlanes&&typeof mesh.isInFrustum==='function')inFrustum=!!mesh.isInFrustum(frustumPlanes);}catch(_){}
      let center=null;try{center=mesh.getBoundingInfo?.().boundingBox?.centerWorld||mesh.getAbsolutePosition?.()||mesh.position;}catch(_){}
-     const onInitialIsland=!!(activeIsland&&center&&Number.isFinite(center.x)&&Number.isFinite(center.z)&&Math.hypot(center.x-activeIsland.x,center.z-activeIsland.z)<=activeIsland.r*1.12);
-     return inFrustum||onInitialIsland;
+     const startupAnchor=player.root&&player.root.position?player.root.position:activeCamera.position;
+     const withinInitialPlayableRadius=!!(startupAnchor&&center&&Number.isFinite(center.x)&&Number.isFinite(center.z)&&Number.isFinite(startupAnchor.x)&&Number.isFinite(startupAnchor.z)&&Math.hypot(center.x-startupAnchor.x,center.z-startupAnchor.z)<=92);
+     return inFrustum||withinInitialPlayableRadius;
     };
     // Compile the current island and the initial camera frustum only. Other island
     // variants remain deferred until their meshes enter the active streaming region.
@@ -3616,7 +3617,7 @@ function updateWildlife(dt){
      await yieldStartupFrame();
     }
     if(failures.length)throw new Error('Falló la compilación de shaders de la isla inicial: '+JSON.stringify(failures));
-    const readiness={startupViewComplete:true,completeBeforeMenu:true,status:'initial-island-and-view-ready',scope:'active island and initial camera frustum material vertex-feature variants',activeIslandIndex,activeIslandName:activeIsland?.name||null,sceneMeshes:meshes.length,enabledMeshes,startupMeshes:startupCriticalMeshes.length,deferredMeshes,uniqueMaterials:seen.size,materialVariants:variants.length,compiledMaterialVariants:compiled,skippedMaterialVariants:skipped,deferredMaterialVariants:deferredVariants.size,pendingMaterialVariants:0,failedMaterialVariants:0,unmaterialedMeshes,meshesWithoutGeometry,batchSize,elapsedMs:Number((performance.now()-started).toFixed(1))};
+    const readiness={startupViewComplete:true,completeBeforeMenu:true,status:'initial-island-and-view-ready',scope:'initial camera frustum plus 92 m playable radius around player; distant materials compile on demand',activeIslandIndex,activeIslandName:activeIsland?.name||null,startupPlayableRadiusMeters:92,sceneMeshes:meshes.length,enabledMeshes,startupMeshes:startupCriticalMeshes.length,deferredMeshes,uniqueMaterials:seen.size,materialVariants:variants.length,compiledMaterialVariants:compiled,skippedMaterialVariants:skipped,deferredMaterialVariants:deferredVariants.size,pendingMaterialVariants:0,failedMaterialVariants:0,unmaterialedMeshes,meshesWithoutGeometry,batchSize,elapsedMs:Number((performance.now()-started).toFixed(1))};
     if(compiled+skipped!==variants.length)throw new Error('La compilación de shaders no cubrió todas las variantes de la isla inicial: '+JSON.stringify(readiness));
     window.__ELSN_STARTUP_SHADER_READINESS__=readiness;return readiness;
    };
