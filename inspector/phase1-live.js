@@ -647,7 +647,8 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
   }
 
   function beginGameLoad() {
-    stopSampling();
+    if(sessionStartedAt&&sampleTimer)finishLiveSession();
+    else stopSampling();
     history.length = 0;
     sessionStartedAt = null;
     sessionId = null;
@@ -730,7 +731,15 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     $('liveGameStart').disabled = false;
     setStatus('No se pudo cargar el juego en el Inspector. Puedes volver a intentarlo.');
   });
-  $('liveDownloadReport').addEventListener('click',finishLiveSession);
+  $('liveDownloadReport').addEventListener('click',()=>{
+    const report=buildReport(lastSnapshot);
+    report.status='snapshot';
+    report.finishedAt=null;
+    const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob),link=document.createElement('a');
+    link.href=url;link.download='el-sin-nombre-muestra-inspector-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';
+    document.body.appendChild(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') setStatus('Medición pausada en segundo plano para evitar datos sesgados.');
     else if (sampleTimer) takeSample();
