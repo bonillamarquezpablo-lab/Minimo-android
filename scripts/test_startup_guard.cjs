@@ -136,7 +136,7 @@ assert.match(html,/pending\.then\(result=>\{if\(timedOut\)disposeLateGlbResult\(
   'Timed-out SceneLoader imports must be disposed if Babylon resolves them late.');
 const preEntryFaunaBarrier =
   builder.includes("fauna_status_replacement =") &&
-  builder.includes("fauna:'loading-before-entry'") &&
+  builder.includes("fauna='loading-before-entry'") &&
   builder.includes('await loadRiggedCoastalGulls();') &&
   builder.includes('await loadWildlifeModels();') &&
   builder.includes("fauna='ready-before-entry'") &&
@@ -160,7 +160,7 @@ assert.ok(handoff.includes("startupProgressPanel=document.getElementById('elsnSt
   handoff.includes("startupTaskCurrent='inicio de la partida';") &&
   !builder.includes('optional_npc_scheduler_code = r') &&
   !builder.includes('function scheduleOptionalNpcModels(){') &&
-  builder.includes("fauna:'loading-before-entry'") &&
+  builder.includes("fauna='loading-before-entry'") &&
   builder.includes("entryAllowed=ready&&performanceWithinTarget"),
   'The gameplay handoff must wait for all NPC and wildlife GLBs and a passing 60 FPS gate before releasing the loading screen.');
 const gameplayTransition = builder.slice(builder.indexOf('gameplay_transition_replacement = '), builder.indexOf('if html.count(gameplay_transition_marker)', builder.indexOf('gameplay_transition_replacement = ')));
@@ -214,7 +214,7 @@ assert.ok(builder.includes('audio_gate_start = " startupAudioPreload.then(result
   builder.includes("audioRequiredForEntry:false") &&
   !builder.includes("audio_wait_start = ("),
   'La precarga de efectos y música debe permanecer observable en segundo plano y no bloquear la barrera inicial.');
-assert.ok(builder.includes("fauna:'loading-before-entry'")&&
+assert.ok(builder.includes("fauna='loading-before-entry'")&&
   builder.includes("await loadRiggedCoastalGulls();")&&
   builder.includes("await loadWildlifeModels();")&&
   builder.includes("fauna='ready-before-entry'")&&
@@ -263,7 +263,7 @@ assert.ok(builder.includes('await createRealGrass();') &&
   builder.includes("startupResourceSnapshot.world.grassPreloadedIslands!==13") &&
   builder.includes("startupResourceSnapshot.world.coastalIslandCount!==13"),
   'La barrera debe exigir terreno, bosques, vegetación, hierba, costas y rompientes de las 13 islas antes de permitir jugar.');
-assert.ok(builder.includes("fauna:'loading-before-entry'")&&builder.includes("fauna='ready-before-entry'")&&
+assert.ok(builder.includes("fauna='loading-before-entry'")&&builder.includes("fauna='ready-before-entry'")&&
   builder.includes("await loadRiggedCoastalGulls();")&&builder.includes("await loadWildlifeModels();")&&
   builder.includes("startupResourceFailures.push('cinco gaviotas y tres animales 3D')")&&
   builder.includes("if(!coastalReferenceMode&&window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')"),
