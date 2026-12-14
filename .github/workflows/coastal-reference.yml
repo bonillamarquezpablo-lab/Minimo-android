@@ -76,6 +76,19 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Compute the stable external asset cache fingerprint
+        id: asset_cache_fingerprint
+        run: echo "fingerprint=$(python scripts/asset_cache_fingerprint.py)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore verified external game assets
+        uses: actions/cache@v4
+        with:
+          path: .asset-cache/
+          key: el-sin-nombre-assets-${{ runner.os }}-${{ runner.arch }}-${{ steps.asset_cache_fingerprint.outputs.fingerprint }}-${{ github.run_id }}
+          restore-keys: |
+            el-sin-nombre-assets-${{ runner.os }}-${{ runner.arch }}-${{ steps.asset_cache_fingerprint.outputs.fingerprint }}-
+            el-sin-nombre-assets-${{ runner.os }}-${{ runner.arch }}-
+
       - name: Resolve the exact baseline commit for before/after
         if: (github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0')
         id: baseline
@@ -170,6 +183,13 @@ jobs:
 
       - name: Build the complete game and packaged assets
         run: python scripts/build_site.py
+
+      - name: Save downloaded assets even when another resource fails
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .asset-cache/
+          key: el-sin-nombre-assets-${{ runner.os }}-${{ runner.arch }}-${{ steps.asset_cache_fingerprint.outputs.fingerprint }}-${{ github.run_id }}
 
       - name: Install Playwright and Chromium
         run: |
