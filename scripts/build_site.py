@@ -1540,7 +1540,7 @@ def main() -> None:
         raise SystemExit("No se encontró la función única de cambio de espuma costera.")
     html = html.replace(tidal_sync_marker,tidal_sync_replacement,1)
 
-    foam_reset_marker = "if(foamDue){tidalFoamWorkElapsed=tidalFoamAccumulator;tidalFoamAccumulator=0;tidalFoamWorkPending=true;for(const foam of tidalFoamMeshes)foam._norseUpdateColumn=0;}"
+    foam_reset_marker = "if(foamDue){tidalFoamWorkElapsed=tidalFoamAccumulator;tidalFoamAccumulator=0;tidalFoamWorkPending=true;const activeFoam=tidalFoamMeshes.find(foam=>foam.index===activeTidalFoamIslandIndex);if(activeFoam)activeFoam._norseUpdateColumn=0;}"
     foam_reset_replacement = "if(foamDue){tidalFoamWorkElapsed=tidalFoamAccumulator;tidalFoamAccumulator=0;tidalFoamWorkPending=true;const activeFoam=tidalFoamMeshes.find(foam=>foam.index===activeTidalFoamIslandIndex);if(activeFoam)activeFoam._norseUpdateColumn=0;}"
     if html.count(foam_reset_marker) != 1:
         raise SystemExit("No se encontró el reinicio único del cursor de espuma.")
