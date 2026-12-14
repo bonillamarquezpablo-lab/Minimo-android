@@ -190,43 +190,44 @@ assert.ok(builder.includes('wildlife_spawn_count_marker = "const animalCount=isP
   builder.includes('wildlife_spawn_count_replacement = "const animalCount=idx===0?3:0;"'),
   'The release builder must retain the three terrestrial animals in Performance without reducing their visual models.');
 assert.match(validator,/wildlife/i);
-assert.ok(html.includes("if(!coastalReferenceMode){")&&!html.includes("if(!coastalReferenceMode&&!isPerformanceMode){"),
-  'Terrestrial fauna and the five high-detail gulls must remain enabled in both Quality and Performance; only their loading time moves after entry.');
+assert.ok(html.includes("function loadWildlifeModels()")&&html.includes("function loadRiggedCoastalGulls()")&&
+  html.includes("const animalCount=isPerformanceMode?0:(idx===0?3:0);")&&
+  builder.includes('wildlife_spawn_count_replacement = "const animalCount=idx===0?3:0;"'),
+  'Terrestrial fauna and all five high-detail gulls must stay enabled in both graphics profiles; the release must not remove them to improve startup.');
 assert.ok(html.includes("if(realBirds.length===5)")&&
   html.includes("if(i<4)await yieldStartupFrame()")&&
   html.includes("El GLB debe crear cinco gaviotas completas")&&
-  html.includes("const startOptionalFauna=async()=>{")&&
   html.includes("await loadRiggedCoastalGulls();")&&
   html.includes("await loadWildlifeModels();")&&
-  html.includes("state:'loading-after-entry'"),
-  'The five-gull flock and terrestrial fauna must keep their full GLB models and validations, but load after worldReady rather than block the first playable view.');
-const optionalFaunaStart=html.indexOf('const startOptionalFauna=async()=>{');
-const optionalGullLoad=html.indexOf('await loadRiggedCoastalGulls()',optionalFaunaStart);
-const optionalWildlifeLoad=html.indexOf('await loadWildlifeModels()',optionalFaunaStart);
+  builder.includes("fauna:'loading-before-entry'")&&
+  builder.includes("fauna='ready-before-entry'"),
+  'The complete five-gull flock and three terrestrial GLBs must be downloaded, imported and mounted under the loading screen before entry.');
+const faunaPreloadStart=builder.indexOf('fauna_status_replacement = """');
+const preEntryGullLoad=builder.indexOf('await loadRiggedCoastalGulls();',faunaPreloadStart);
+const preEntryWildlifeLoad=builder.indexOf('await loadWildlifeModels();',faunaPreloadStart);
 assert.ok(html.includes("for(let i=0;i<5;i++)") &&
-  html.includes("scheduleOptionalFauna") &&
-  optionalFaunaStart>=0 && optionalGullLoad>optionalFaunaStart &&
-  optionalWildlifeLoad>optionalGullLoad &&
-  html.includes("loadWildlifeModels()"),
-  'All three terrestrial species and five real gulls remain in the runtime roster and are loaded progressively after entry.');
+  faunaPreloadStart>=0 && preEntryGullLoad>faunaPreloadStart &&
+  preEntryWildlifeLoad>preEntryGullLoad &&
+  builder.includes("fauna:{required:!coastalReferenceMode,deferred:false") &&
+  builder.includes("fauna!=='ready-before-entry'"),
+  'The startup build must complete the gull flock and terrestrial animals before worldReady and must suppress the legacy post-entry recovery loader when preloading succeeds.');
 const wildlifeGateStart=builder.indexOf('startup_gate_code = """');
 const wildlifeGateEnd=builder.indexOf('\n"""',wildlifeGateStart+'startup_gate_code = """'.length);
 const wildlifeGate=wildlifeGateStart>=0&&wildlifeGateEnd>wildlifeGateStart?builder.slice(wildlifeGateStart,wildlifeGateEnd):'';
 const wildlifeGateBarrierEnd=wildlifeGate.indexOf("window.__ELSN_STARTUP_RESOURCE_GATE__=");
 const wildlifeStartupBarrier=wildlifeGateBarrierEnd>=0?wildlifeGate.slice(0,wildlifeGateBarrierEnd):'';
 assert.ok(wildlifeGate.includes("id:'initial-coast'")&&wildlifeGate.includes("id:'initial-view'")&&
-  wildlifeGate.includes("fauna:{required:false,deferred:!coastalReferenceMode")&&wildlifeGate.includes("gullsRequiredForWorld:true")&&wildlifeGate.includes("audioRequiredForEntry:false")&&
+  wildlifeGate.includes("fauna:{required:!coastalReferenceMode,deferred:false")&&wildlifeGate.includes("gullsRequiredForWorld:true")&&wildlifeGate.includes("audioRequiredForEntry:false")&&
   !wildlifeStartupBarrier.includes("await loadWildlifeModels()")&&!wildlifeStartupBarrier.includes("await loadRiggedCoastalGulls()")&&
   wildlifeStartupBarrier.includes("await buildSpatialSelectionOctree()"),
   'The first playable view does not wait for optional fauna GLBs; the full wildlife roster remains required at runtime and spatial indexing is prepared before entry.');
 assert.ok(builder.includes('fauna_status_replacement =')&&
-  builder.includes("fauna:'queued-after-entry'")&&
-  builder.includes("state:'queued-after-entry'")&&
+  builder.includes("fauna:'loading-before-entry'")&&
+  builder.includes("fauna='ready-before-entry'")&&
   builder.includes('await loadRiggedCoastalGulls();')&&
   builder.includes('await loadWildlifeModels();')&&
-  !builder.includes("fauna:'loading-before-entry'")&&
-  !builder.includes("task.npc='ready-before-entry';task.fauna='ready-before-entry'"),
-  'Wildlife remains enabled in the game but its GLBs are queued for progressive post-entry loading.');
+  builder.includes("fauna!=='ready-before-entry'"),
+  'Wildlife GLBs must be mounted before entry; the fallback recovery path must not reload them after the successful preload.');
 assert.ok(html.includes('prepareWildlifeSpawnSpecsNearPlayer')&&html.includes('spawn-points-ready')&&
   html.includes('const distance=11+((attempt*5+kindIndex*3)%13)*1.45')&&
   html.includes('canWildlifeMove(x,z,definition.collisionRadius)'),
@@ -235,15 +236,17 @@ assert.ok(html.includes('centerX:initialGullFocus.x')&&
   html.includes('b.root.position.x=b.centerX+Math.cos(a)*b.radius')&&
   html.includes('b.root.position.z=b.centerZ+Math.sin(a)*b.radius'),
   'The gull flock must remain anchored to the active player area.');
-assert.ok(html.includes('function scheduleNearbyNpcVisualUpgrades(delayMs=0)')&&
+assert.ok(html.includes('function nearbyNpcVisualSnapshot()')&&
   html.includes('window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot')&&
-  html.includes('nearbyNpcVisualUpgradeStats.upgraded++'),
-  'NPC fallback bodies must be upgraded one at a time near the player and expose the result to telemetry.');
-const faunaScheduler=html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched"));
-assert.ok(faunaScheduler.includes("idleFallbackTimer=setTimeout(dispatchStart,6000)")&&
-  faunaScheduler.includes("let idleDispatchStarted=false")&&
-  faunaScheduler.includes("if(idleDispatchStarted)return"),
-  'The guarded fauna recovery queue must have a one-shot timer fallback when requestIdleCallback is starved.');
+  html.includes('fallbackWarriors:fallback(humanEnemyParts')&&
+  html.includes('fallbackCivilians:fallback(humanCivilianParts')&&
+  builder.includes('npcVisuals.fallbackWarriors!==0')&&
+  builder.includes('npcVisuals.fallbackCivilians!==0'),
+  'The startup resource gate must inspect the entire NPC roster and fail if any procedural fallback remains.');
+assert.ok(builder.includes('post_entry_fauna_marker =')&&
+  builder.includes("if(!coastalReferenceMode&&window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')")&&
+  builder.includes("if(window.__elSinNombreBackgroundModelTasks && window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry')"),
+  'The legacy fauna recovery path must stay closed whenever the full fauna preload succeeds.');
 assert.ok(builder.includes("const softwareSkinningRenderer=/SwiftShader|llvmpipe|software/i.test(graphicsRenderer)") && builder.includes("const forceCpuSkinning=window.__ELSN_FORCE_CPU_SKINNING__===true,forceGpuSkinning=window.__ELSN_FORCE_GPU_SKINNING__===true") && builder.includes("if(forceCpuSkinning&&forceGpuSkinning)throw new Error") && builder.includes("const useCpuSkinning=forceCpuSkinning") && builder.includes("mesh.computeBonesUsingShaders=!useCpuSkinning") && builder.includes("mesh.makeGeometryUnique()") && builder.includes("geometryUsers!==1") && builder.includes("geometryIsolation:gullGeometryIsolation") && builder.includes("mesh.alwaysSelectAsActiveMesh=true") && builder.includes("skeleton.prepare()"), "GPU skinning is the runtime default on every renderer; CPU skinning is opt-in diagnostics only. Mutually exclusive CPU/GPU overrides exist and skinned meshes avoid stale-bounds frustum culling.");
 assert.ok(builder.includes("const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&softwareSkinningRenderer)") && !builder.includes("const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&(isTouchDevice||softwareSkinningRenderer))"), "Hardware mobile devices must use GPU skinning by default; CPU skinning remains an explicit diagnostic override and a software-renderer fallback only.");
 assert.ok(builder.includes('wildlife_clearance_marker =') && builder.includes('naturalShrubs.some(b=>Math.hypot(x-b.x,z-b.z)<(b.radius||.9)+3.0)') && builder.includes('rocks.some(r=>Math.hypot(x-r.x,z-r.z)<(r.radius||.8)+2.2)'), 'Animal spawn points must not be hidden inside broadleaf shrubs or resource rocks.');
