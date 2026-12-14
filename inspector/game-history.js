@@ -27,8 +27,9 @@
     const entry=make("article","wb-history-entry");
     const head=make("div","wb-history-entry-head");
     head.append(make("span","wb-history-kind",version?"Versión del juego":"Actualización del proyecto"));
-    const author=commit.author&&commit.author.name?commit.author.name:"Equipo del proyecto";
-    const date=commit.author&&commit.author.date?commit.author.date:commit.committer&&commit.committer.date;
+    const authorInfo=commit.author||commit.committer||{};
+    const author=commit.commit.author&&commit.commit.author.name?commit.commit.author.name:(authorInfo.login||"Equipo del proyecto");
+    const date=commit.commit.author&&commit.commit.author.date?commit.commit.author.date:(commit.commit.committer&&commit.commit.committer.date);
     head.append(make("time","wb-history-meta",dateLabel(date)+" · "+author));
     entry.append(head,make("h4","",subject));
     if(body)entry.append(make("p","",body));
