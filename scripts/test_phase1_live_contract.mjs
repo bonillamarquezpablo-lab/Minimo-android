@@ -11,26 +11,28 @@ assert.doesNotMatch(source, /canvas\.getContext\(/, 'The inspector must not requ
 assert.match(source, /visibilityState/);
 assert.match(source, /__elSinNombreWaterDebugSnapshot/);
 assert.match(source, /liveDownloadReport/);
-assert.match(source, /captureGameScreenshot/);
+assert.match(source, /function finishLiveSession/);
+assert.match(source, /elsn-inspector-session-report/);
+assert.match(source, /reportSource:'inspector-live-session'/);
+assert.doesNotMatch(source, /captureGameScreenshot|captureVaultGrid|renderScreenshotVault/);
 assert.match(source, /indexedDB\.open/);
-assert.match(source, /renderScreenshotVault/);
 assert.match(source, /180000/);
 for (const id of [
   'liveP50','liveP95','liveP99','liveWorldCpu','liveRenderCpu','liveGpu',
   'liveSceneRender','liveDrawCalls','liveActiveMeshes','liveRenderSize','liveHeap',
-  'liveEnableGpuProfiler','liveDownloadReport','captureGameScreenshot','captureVaultStatus','captureVaultGrid','liveFindingStatus','liveFindingSeverity','liveFindingPriority','liveFindingInterpretation','liveFindingCauses','liveFindingNextSteps'
+  'liveEnableGpuProfiler','liveDownloadReport','liveFindingStatus','liveFindingSeverity','liveFindingPriority','liveFindingInterpretation','liveFindingCauses','liveFindingNextSteps'
 ]) {
   assert.ok(html.includes('id="' + id + '"'), 'Inspector HTML is missing ' + id);
   assert.ok(source.includes("'" + id + "'"), 'Inspector script does not use ' + id);
 }
-assert.match(html, /phase1-live\.js\?v=8/);
+assert.match(html, /phase1-live\.js\?v=9/);
+assert.doesNotMatch(html, /captureGameScreenshot|captureVaultGrid/);
 
 assert.match(source, /getGameWorldInspectionSnapshot/);
 assert.match(source, /maxMeshes: 6000, maxActors: 180/);
 assert.match(source, /analyzeWorldInspectionSnapshot/);
 assert.match(source, /captureWorldInspection/);
 assert.match(source, /renderWildlifeInspection/);
-assert.match(source, /captureGameScreenshot/);
 assert.ok(html.includes('id="wildlifeInspectionGrid"'));
 for (const id of ['worldInspectionCapture','worldIslandsCount','worldMeshCount','worldStructureCount','worldUnsafeCount','worldActorCount','worldShipCrewCount','worldPendingTextures','worldAnimationGroups','worldCollisionCount','worldInvalidTransformCount','worldColliderCount','worldTerrainRange','worldInspectionJson','worldInspectionDownload']) {
   assert.ok(html.includes('id="' + id + '"'), 'Inspector HTML is missing ' + id);
