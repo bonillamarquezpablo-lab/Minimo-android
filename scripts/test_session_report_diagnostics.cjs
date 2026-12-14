@@ -46,9 +46,13 @@ const frameLoadEnd=liveDiagnostics.indexOf("\n  frame.addEventListener('error'",
 assert.ok(frameLoadStart>=0&&frameLoadEnd>frameLoadStart,"The embedded game load handler must remain testable.");
 const frameLoad=liveDiagnostics.slice(frameLoadStart,frameLoadEnd);
 assert.ok(frameLoad.includes("$('liveGameSample').disabled = true") &&
-  frameLoad.includes("$('liveGameStop').disabled = true") &&
   frameLoad.includes("beginWaitingForGame();"),
-  "Live sampling and finalization must remain disabled until telemetry confirms that the game is ready.");
+  "Live sampling must remain disabled until telemetry confirms that the game is ready.");
+const beginGameLoadStart=liveDiagnostics.indexOf("function beginGameLoad()");
+const beginGameLoadEnd=liveDiagnostics.indexOf("function beginWaitingForGame()",beginGameLoadStart);
+assert.ok(beginGameLoadStart>=0&&beginGameLoadEnd>beginGameLoadStart&&
+  liveDiagnostics.slice(beginGameLoadStart,beginGameLoadEnd).includes("$('liveGameStop').disabled = true"),
+  "The report-finalization button must remain disabled during game loading.");
 assert.ok(inspectorHtml.includes('game-history.js?v=3') &&
   inspectorHtml.includes('phase1-live.js?v=9') &&
   inspectorHtml.includes('app.js?v=20261214.3'),
