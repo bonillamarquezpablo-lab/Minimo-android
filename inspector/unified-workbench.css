@@ -683,12 +683,42 @@ body.inspector-guided .panel-title h3{font-size:1rem}
  .wb-history-entry{padding:12px}
 }
 
-.wb-capture-open-game{
- display:inline-flex;align-items:center;justify-content:center;gap:9px;
- margin-top:12px;min-height:42px;padding:10px 15px;
- border:1px solid rgba(218,180,112,.58);border-radius:11px;
- background:rgba(218,180,112,.12);color:#f3d49a;
- font:800 .86rem/1.2 inherit;cursor:pointer;touch-action:manipulation
+/* Live Inspector session report: kept separate from historical game-recorder reports. */
+.wb-live-session-report{display:grid;gap:13px;margin:0 0 16px;padding:15px;border:1px solid rgba(218,177,123,.3);border-radius:15px;background:linear-gradient(145deg,rgba(20,36,52,.96),rgba(8,20,33,.94));min-width:0}
+.wb-live-report-state{color:#b8c5d2;font-size:.8rem;line-height:1.55}
+.wb-live-report-heading h3{margin:5px 0;color:#f3e5ce;font-size:1.05rem}
+.wb-live-report-heading p{margin:0;color:#9eafbf;font-size:.75rem;line-height:1.5}
+.wb-live-report-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.wb-live-report-metric{min-width:0;padding:10px;border:1px solid rgba(145,165,189,.16);border-radius:11px;background:rgba(7,18,30,.62)}
+.wb-live-report-metric span{display:block;color:#9aabba;font-size:.66rem;line-height:1.35}
+.wb-live-report-metric strong{display:block;margin-top:5px;color:#f4dfbb;font-size:1rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.wb-live-report-verdict{padding:12px;border:1px solid rgba(145,165,189,.16);border-radius:11px;background:rgba(7,18,30,.48)}
+.wb-live-report-verdict>strong{display:block;color:#e3c18d;text-transform:capitalize;font-size:.82rem}
+.wb-live-report-verdict p,.wb-live-report-verdict li{color:#b8c5d2;font-size:.75rem;line-height:1.5}
+.wb-live-report-verdict ul{margin:8px 0 0;padding-left:19px}
+.wb-live-report-caveats{margin-top:10px;color:#aab8c5;font-size:.74rem}
+.wb-live-report-caveats summary{cursor:pointer;color:#d9bd92;font-weight:750}
+.wb-live-report-caveats ul{margin:8px 0 0}
+.wb-live-report-actions{display:flex;justify-content:flex-end}
+.wb-live-report-history{padding-top:10px;border-top:1px solid rgba(145,165,189,.16)}
+.wb-live-report-history>summary{color:#d9bd92;font-size:.77rem;font-weight:800;cursor:pointer}
+.wb-live-report-history-list{display:grid;gap:8px;margin-top:9px}
+.wb-live-report-history-row{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;padding:9px 10px;border:1px solid rgba(145,165,189,.14);border-radius:10px}
+.wb-live-report-history-row strong{color:#e5eaf0;font-size:.74rem}
+.wb-live-report-history-row span{color:#9eafbf;font-size:.69rem}
+.wb-archived-reports{margin-top:16px;padding:12px;border:1px solid rgba(145,165,189,.16);border-radius:13px;background:rgba(8,20,33,.35)}
+.wb-archived-reports>summary{color:#b8c5d2;font-size:.77rem;font-weight:800;cursor:pointer}
+.wb-archived-reports>p{margin:9px 0 12px;color:#92a4b5;font-size:.72rem;line-height:1.5}
+.wb-capture-comparison-slot{min-width:0}
+.wb-capture-comparison-slot>.section{margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+.wb-capture-comparison-slot>.section>.section-heading{display:none}
+.wb-capture-comparison-slot .compare-panel{margin:0}
+@media(max-width:650px){
+ .wb-live-report-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .wb-live-report-metric{padding:9px}
+ .wb-live-report-metric strong{font-size:.94rem}
+ .wb-live-report-actions .wb-button{width:100%;min-height:44px}
+ .wb-live-report-history-row{align-items:flex-start}
+ .wb-capture-comparison-slot .compare-layout{grid-template-columns:minmax(0,1fr)}
+ .wb-capture-comparison-slot .compare-controls{width:100%}
 }
-.wb-capture-open-game:focus-visible{outline:2px solid #f3d49a;outline-offset:3px}
-.wb-capture-open-game:active{transform:translateY(1px)}
