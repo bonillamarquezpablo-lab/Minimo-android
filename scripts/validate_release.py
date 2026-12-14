@@ -886,6 +886,7 @@ def main() -> None:
         "targetFps:60,minimumPlayableFps:60",
         "targetFrameBudgetMs:1000/60,frameBudgetMs:1000/60",
         "const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||60,stabilityFrameBudgetMs=1000/minimumPlayableFps;",
+        "entryWarmup.requiredStableFrames=120",
         "entryWarmup.stableFrames>=entryWarmup.requiredStableFrames",
     )
     missing_startup_entry_warmup = [marker for marker in startup_entry_warmup_markers if marker not in index_html]
