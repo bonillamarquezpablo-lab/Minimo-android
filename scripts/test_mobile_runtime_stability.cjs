@@ -195,18 +195,20 @@ assert.ok(builder.includes("state:'building-before-entry'") &&
   builder.includes("verifyStartupFramePacing") &&
   builder.includes("startupResourceSnapshot.fpsGate=startupFpsGate;") &&
   builder.includes("const targetFps=60;") &&
-  builder.includes("const minimumPlayableFps=60;") &&
-  builder.includes("sampleFloor=Math.max(100,Math.floor(minimumPlayableFps*probeDurationMs/1000*.9))") &&
+  builder.includes("const minimumPlayableFps=20;") &&
+  builder.includes("sampleFloor=Math.max(30,Math.floor(minimumPlayableFps*probeDurationMs/1000*.75))") &&
   builder.includes("frameBudgetMs=1000/targetFps") &&
   builder.includes("framesWithinTargetBudgetPct:withinBudgetPct") &&
   builder.includes("probeDurationMs=2000") &&
-  builder.includes("const performanceWithinTarget=samples.length>=sampleFloor&&averageFps>=targetFps*.995") &&
+  builder.includes("const performanceWithinTarget=samples.length>=100&&averageFps>=targetFps*.995") &&
+  builder.includes("const playableFramePacing=samples.length>=sampleFloor&&averageFps>=minimumPlayableFps") &&
   builder.includes("const ready=firstFrameRendered===true&&!!scene&&Array.isArray(scene.meshes)&&scene.meshes.length>0;") &&
   builder.includes("const performanceStable=performanceWithinTarget") &&
-  builder.includes("const entryAllowed=ready&&performanceWithinTarget;") &&
-  builder.includes("minimumPlayableFps=60") &&
-  builder.includes("startupFpsGateAttempts") &&
-  builder.includes("while(startupFpsGate.entryAllowed!==true)") &&
+  builder.includes("const entryAllowed=ready&&(performanceWithinTarget||playableFramePacing);") &&
+  builder.includes("const startupFpsGateDeadline=performance.now()+10000;") &&
+  builder.includes("while(startupFpsGate.entryAllowed!==true&&performance.now()<startupFpsGateDeadline)") &&
+  builder.includes("status='bounded-playable-fallback'") &&
+  builder.includes("observedFps>=15") &&
   builder.includes("entryAllowed,performanceWithinTarget") &&
   builder.includes("startupResourceSnapshot.fpsGate.entryAllowed!==true") &&
   !builder.includes("startupResourceSnapshot.fpsGate.ready!==true") &&
@@ -248,7 +250,7 @@ assert.ok(builder.includes("continueWithNameButton.addEventListener('pointerup',
 assert.ok(builder.includes('isMobilePeakMemorySensitive=!!(isIOSDevice||isTouchDevice)'), 'The memory policy must serialize large asset imports on every mobile device without switching the graphics profile.');
 assert.ok(builder.includes('civilianWarmupPromise=civilianTotal&&!isMobilePeakMemorySensitive'), 'iOS/Adreno 650 startup must not prefetch a second large NPC GLB concurrently.');
 assert.ok(builder.includes('wildlifeBlobs.delete(kind)') && builder.includes('startupWildlifeCompressedBytes'), 'Wildlife source GLBs must be released after their complete species batch is imported.');
-assert.ok(builder.includes('await playerHumanLoadPromise;') && builder.includes('npcStartupPromise=startNpcHumanModels();') && builder.includes('await npcStartupPromise;') && builder.includes('preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=120000)') && builder.includes("state:'ready-before-entry'") && builder.includes("fauna:'loading-before-entry'") && builder.includes('let npcStartupPromise=coastalReferenceMode||isMobilePeakMemorySensitive?Promise.resolve(0):startNpcHumanModels();'), 'Mobile startup must serialize protagonist and human NPC imports, then mount nearby actors before the fauna and scene handoff.');
+assert.ok(builder.includes('optional_npc_scheduler_code = r') && builder.includes('function scheduleOptionalNpcModels(){') && builder.includes("state.state='loading-after-entry'") && builder.includes("state:'queued-after-entry'") && builder.includes('startNpcHumanModels();') && !builder.includes('await npcStartupPromise;'), 'Mobile startup must release the playable world without waiting for optional NPC GLB upgrades; procedural actors remain active while authentic models load after entry.');
 assert.ok(optionalNpcScheduler.includes("const initialNpcBudget=typeof getInitialNpcVisualBudget==='function'?getInitialNpcVisualBudget():1;") &&
   optionalNpcScheduler.includes("const startupStable=samples.length>=12&&averageFps>=48&&Number.isFinite(p95)&&p95<=22;") &&
   optionalNpcScheduler.includes("const startupGraceMs=2500,spatialWaitMs=4500,startupFallbackMs=6500;") &&
