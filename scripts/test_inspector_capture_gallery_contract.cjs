@@ -22,6 +22,7 @@ assert.ok(workbench.includes("LABORATORIO VISUAL · COMPARACIÓN A/B") &&
 assert.ok(workbench.includes('dashboard.hidden=!isHome') && workbench.includes('panel.inert=hidden') && !workbench.includes("Estudia cada cambio del mundo"),
  "Capturas must open as a separate screen and contain only one visual-lab introduction.");
 assert.ok(app.includes("fullscreen.hidden=!enabled") && app.includes("La vista se activará cuando haya capturas verificadas."), "The empty viewer must not offer inactive full-screen actions.");
+assert.ok(app.indexOf("setCompareControlsEnabled(false);")<app.indexOf("function renderCompare(manifest)"), "The comparison controls must start disabled before the first evidence manifest is available.");
 assert.ok(app.includes("function setCompareControlsEnabled") && app.includes("if(sliderPanel)sliderPanel.hidden=!enabled") && app.includes("setCompareControlsEnabled(false)"),
  "The comparison slider and presets must disappear while images are unavailable and return when verified evidence exists.");
 assert.ok(workbenchCss.includes(".wb-inspector-cover[hidden]") && workbenchCss.includes("body.wb-inspector-immersive .app-shell") && workbenchCss.includes("max-width:none"),
