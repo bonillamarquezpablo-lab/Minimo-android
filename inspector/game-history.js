@@ -2,6 +2,7 @@
   "use strict";
   const API="https://api.github.com/repos/bonillamarquezpablo-lab/Minimo-android/commits";
   const PAGE_SIZE=30;
+  function initializeHistory(){
   const status=document.getElementById("wbGameHistoryStatus");
   const list=document.getElementById("wbGameHistoryList");
   const more=document.getElementById("wbGameHistoryMore");
@@ -76,4 +77,7 @@
   window.addEventListener("elsn-inspector-history-open",()=>{
     if(!started){started=true;void loadNext();}
   });
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initializeHistory,{once:true});
+  else initializeHistory();
 })();
