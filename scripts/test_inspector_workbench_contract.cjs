@@ -40,7 +40,7 @@ assert.ok(js.includes("La mediana del percentil 95 por ventana"),"The report mus
 assert.ok(js.includes('activate("partida")') && js.includes("Empezar por una tarea"),"The Inspector must open on the real-game tab and preserve its previous task shortcuts inside the report.");
 for(const marker of ['data-open-page="1"','data-open-page="2"','data-open-page="3"','data-open-page="4"','data-open-subview="patrulla-exploradores"','¿Va fluido?','¿Cómo está el mundo?','¿Funcionan personajes y animales?','¿Quieres comprobar un cambio?','label:"Rendimiento"','label:"Mundo y gráficos"','label:"Personajes y fauna"'])
   assert.ok(js.includes(marker),"The simplified home must expose the four unified task areas: "+marker);
-assert.ok(js.includes('sections:[["mundo","Revisión 3D"],["radar","Islas"],["comparativa","Aspecto"]]'),"World review, island radar and visual comparison must remain accessible in one area.");
+assert.ok(js.includes('sections:[["mundo","Revisión 3D"],["radar","Islas"]]') && js.includes('move(sections.get("comparativa"),"wbCaptureComparisonSlot")'),"The visual before/after comparator must live in Capturas, separately from the world-tools accordion.");
 assert.ok(!js.includes('data-open-page="5"') && !js.includes('wb-mode-card wb-mode-visual'),"Redundant fifth visual shortcut must be removed while the comparison subview remains available.");
 for(const marker of ['function setUiMode(mode)','inspector-guided','inspector-expert','window.__ELSN_INSPECTOR_NAV__','data-ui-mode'])
   assert.ok(js.includes(marker),"The guided/expert mode controller is missing: "+marker);
@@ -55,7 +55,14 @@ assert.ok(js.includes("diagnosticTriage.tasks") && js.includes("acceptanceCriter
 assert.ok(js.includes("api.submitTask") && js.includes("verificationRequired: true") && js.includes("bridgeStatus"),"Completed reports must dispatch idempotent investigative tasks and disclose whether an external agent is connected.");
 console.log("Evidence-first triage queue and specialist task handoff: PASS");
 
-assert.ok(html.includes("unified-workbench.css?v=14") && html.includes("unified-workbench.js?v=22"),"The refreshed incident queue assets must not be hidden behind stale browser cache keys.");
+assert.ok(js.includes("elsn-inspector-session-report") && js.includes("reportSource") && js.includes("saveInspectorLiveReport"),"The live Inspector session must generate and persist its own report, separately from old game-recorder sessions.");
+assert.ok(js.includes("elsn-inspector-live-reports") && js.includes("loadInspectorLiveReports"),"Inspector-created reports must remain available locally between visits.");
+assert.ok(js.includes("wbLiveReportExport") && js.includes("exportInspectorLiveReport"),"The live-session report must be exportable from the Informe tab.");
+assert.ok(js.includes("move(sections.get(\"comparativa\"),\"wbCaptureComparisonSlot\")") && js.includes("COMPARACIÓN VISUAL ENTRE VERSIONES"),"Capturas must contain the before/after comparison workspace.");
+assert.ok(!js.includes("wbCaptureGallerySlot") && !js.includes("wbCaptureEvidenceSlot") && !js.includes("data-wb-go-partida"),"Capturas must not contain the manual game gallery, automatic test evidence, or a button to open the game.");
+assert.ok(!js.includes("closest(\".capture-vault\")"),"Manual in-game screenshot storage must not be moved into the Capturas tab.");
+
+assert.ok(html.includes("unified-workbench.css?v=15") && html.includes("unified-workbench.js?v=23"),"The refreshed incident queue and live-report assets must not be hidden behind stale browser cache keys.");
 
 const incidentQueuePosition=js.indexOf('id="wbIncidentQueue"');
 const longReportPosition=js.indexOf('id="wbReportMore"');
@@ -64,13 +71,13 @@ assert.ok(js.includes('["verified","needs-verification"].includes(task.status)')
 assert.ok(js.includes('triageStatus || specialist.status'),"The specialist card must show the diagnostic review state without overwriting its original evidence classification.");
 
 assert.ok(js.includes("function legacyReportPage()") && js.includes("function reportPage()"),"The full diagnostic report must remain available inside the single-screen interface.");
-for(const marker of ["wb-five-dashboard","wbGameSessionSlot","wbReportArchiveSlot","wbCaptureGallerySlot","wbCaptureEvidenceSlot","wbSingleToolGroups","wbToolsFooterSlot","Abrir partida real","Tomar muestra","Terminar y guardar"])
+for(const marker of ["wb-five-dashboard","wbGameSessionSlot","wbReportArchiveSlot","wbLiveSessionReport","wbLiveReportState","wbLiveReportContent","wbCaptureComparisonSlot","wbSingleToolGroups","wbToolsFooterSlot","Abrir partida real","Tomar muestra","Terminar y generar informe"])
   assert.ok(js.includes(marker),"The unified single-screen workflow is missing: "+marker);
 assert.ok(js.includes("liveGameStart") && js.includes("liveCaptureIncident") && html.includes('id="liveIncidentDownload"'),"The single-screen flow must use the existing measurement, incident capture and export controls.");
 assert.ok(js.includes("for(const group of groups)") && js.includes("wb-single-tool-group"),"Existing world, performance, character and test tools must remain accessible in one expandable tool area.");
 for(const marker of [".wb-five-heading",".wb-primary-nav",".wb-primary-tab",".wb-primary-panel",".wb-game-advanced",".wb-history-entry"])
   assert.ok(css.includes(marker),"The compact single-screen Inspector styling is missing: "+marker);
-assert.ok(html.includes("unified-workbench.css?v=14") && html.includes("unified-workbench.js?v=22"),"The simplified Inspector assets must use fresh cache keys.");
+assert.ok(html.includes("unified-workbench.css?v=15") && html.includes("unified-workbench.js?v=23"),"The simplified Inspector assets must use fresh cache keys.");
 console.log("Five-tab Inspector navigation, expandable existing tools and full report preservation: PASS");
 
 assert.ok(html.includes('id="liveGameFrameWrap" hidden') && css.includes(".wb-primary-panel[hidden]{display:none!important}"),"The game frame must remain collapsed until the player starts a measurement and inactive main tabs must stay hidden.");
