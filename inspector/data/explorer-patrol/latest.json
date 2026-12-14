@@ -3,16 +3,16 @@
   "project": "EL SIN NOMBRE",
   "level": 1,
   "mode": "test-only-camera-observation-and-physical-guard-routes",
-  "startedAt": "2026-12-14T01:16:28.105Z",
-  "finishedAt": "2026-12-14T01:19:34.848Z",
+  "startedAt": "2026-12-14T01:35:06.955Z",
+  "finishedAt": "2026-12-14T01:38:21.671Z",
   "build": null,
   "renderer": "Chromium headless + ANGLE SwiftShader",
   "query": "?test=1",
   "run": {
-    "id": "49190483017",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/49190483017",
+    "id": "49192583767",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/49192583767",
     "branch": "366/merge",
-    "sha": "5733db3243e2e9f83d801464e3232734860aed8d"
+    "sha": "62e78005c79ec5ad50ee3f5be7ecdff993113131"
   },
   "world": {
     "expectedIslands": 13,
@@ -31,1207 +31,173 @@
     "worldReady": false,
     "bootFailed": false,
     "bodyClass": "booting",
-    "loadingText": "Preparando la costa y los reflejos de la isla inicial…",
+    "loadingText": "Preparando personajes y fauna antes de entrar…",
     "loadingHelp": null,
     "wildlifeStartupTrace": {
-      "state": "ready-before-entry",
-      "capturedAt": "2026-12-14T01:18:30.715Z",
-      "islandIndex": 0,
-      "islandName": "Isla del Cuervo",
-      "focus": {
-        "x": -47,
-        "z": 8
-      },
-      "requested": 3,
-      "placed": 3,
-      "placement": "near-player-safe-ground",
-      "spawnSpecs": [
-        {
-          "kind": "deer",
-          "x": -36,
-          "z": 8,
-          "distance": 11,
-          "islandIndex": 0
-        },
-        {
-          "kind": "stag",
-          "x": -30.6,
-          "z": -11.53,
-          "distance": 25.5,
-          "islandIndex": 0
-        },
-        {
-          "kind": "wolf",
-          "x": -21.3,
-          "z": 16.11,
-          "distance": 26.9,
-          "islandIndex": 0
-        }
-      ],
-      "startedAt": "2026-12-14T01:18:30.715Z",
-      "species": [
-        {
-          "kind": "deer",
-          "state": "ready",
-          "requested": 1,
-          "bytes": 709168,
-          "meshes": 7,
-          "skinnedVertices": 4276,
-          "bones": 48,
-          "textures": 0
-        },
-        {
-          "kind": "stag",
-          "state": "ready",
-          "requested": 1,
-          "bytes": 737560,
-          "meshes": 6,
-          "skinnedVertices": 7435,
-          "bones": 40,
-          "textures": 0
-        },
-        {
-          "kind": "wolf",
-          "state": "ready",
-          "requested": 1,
-          "bytes": 652392,
-          "meshes": 4,
-          "skinnedVertices": 3994,
-          "bones": 53,
-          "textures": 0
-        }
-      ],
-      "downloadedBytes": 2099120,
-      "loaded": 3,
-      "finishedAt": "2026-12-14T01:18:38.703Z",
-      "gulls": 5,
+      "kind": null,
+      "stage": "idle",
+      "startedAt": 0,
+      "updatedAt": 0,
+      "lastError": null,
       "history": []
     },
-    "wildlifeReadiness": [
-      {
-        "kind": "deer",
-        "state": "ready",
-        "island": 0,
-        "meshes": 7,
-        "skinnedVertices": 4276,
-        "skinningMode": "cpu",
-        "skinRoots": [
-          {
-            "skin": 0,
-            "rootNode": 0,
-            "rootName": "RootNode"
-          }
-        ],
-        "bones": 48,
-        "textures": 0,
-        "textureWaitMs": 0.1
-      },
-      {
-        "kind": "stag",
-        "state": "ready",
-        "island": 0,
-        "meshes": 6,
-        "skinnedVertices": 7435,
-        "skinningMode": "cpu",
-        "skinRoots": [
-          {
-            "skin": 0,
-            "rootNode": 0,
-            "rootName": "RootNode"
-          }
-        ],
-        "bones": 40,
-        "textures": 0,
-        "textureWaitMs": 0
-      },
-      {
-        "kind": "wolf",
-        "state": "ready",
-        "island": 0,
-        "meshes": 4,
-        "skinnedVertices": 3994,
-        "skinningMode": "cpu",
-        "skinRoots": [
-          {
-            "skin": 0,
-            "rootNode": 0,
-            "rootName": "RootNode"
-          }
-        ],
-        "bones": 53,
-        "textures": 0,
-        "textureWaitMs": 0
-      }
-    ],
+    "wildlifeReadiness": [],
     "glbStageTimings": [
       {
-        "model": "Árbol 3D · Pino silvestre",
+        "model": "Árbol 3D · Roble PBR 2K",
         "stage": "importación Babylon",
-        "durationMs": 185,
-        "bytes": 2105648,
+        "durationMs": 314,
+        "bytes": 1811640,
         "ok": true,
-        "at": "2026-12-14T01:16:41.343Z"
+        "at": "2026-12-14T01:35:29.237Z"
       },
       {
         "model": "Árbol 3D · Pícea de Noruega",
         "stage": "importación Babylon",
-        "durationMs": 179,
+        "durationMs": 325,
         "bytes": 2073360,
         "ok": true,
-        "at": "2026-12-14T01:16:41.396Z"
+        "at": "2026-12-14T01:35:29.306Z"
       },
       {
-        "model": "Árbol 3D · Roble PBR 2K",
+        "model": "Árbol 3D · Pino silvestre",
         "stage": "importación Babylon",
-        "durationMs": 400,
-        "bytes": 1811640,
+        "durationMs": 120,
+        "bytes": 2105648,
         "ok": true,
-        "at": "2026-12-14T01:16:41.622Z"
+        "at": "2026-12-14T01:35:29.370Z"
       },
       {
         "model": "Vikingo",
         "stage": "importación Babylon",
-        "durationMs": 8449,
+        "durationMs": 11785,
         "bytes": 14068192,
         "ok": true,
-        "at": "2026-12-14T01:17:36.660Z"
+        "at": "2026-12-14T01:36:58.570Z"
       },
       {
         "model": "Vikingo",
         "stage": "montaje y rig",
-        "durationMs": 36,
+        "durationMs": 38,
         "bytes": 14068192,
         "ok": true,
-        "at": "2026-12-14T01:17:36.696Z"
+        "at": "2026-12-14T01:36:58.608Z"
       },
       {
         "model": "El caballero acorazado",
         "stage": "importación Babylon",
-        "durationMs": 2522,
+        "durationMs": 6532,
         "bytes": 14617576,
         "ok": true,
-        "at": "2026-12-14T01:17:49.801Z"
+        "at": "2026-12-14T01:37:26.344Z"
       },
       {
         "model": "Caballero VillageGuard0_0",
         "stage": "instanciación y montaje",
-        "durationMs": 223,
+        "durationMs": 335,
         "bytes": 14617576,
         "ok": true,
-        "at": "2026-12-14T01:17:50.027Z"
+        "at": "2026-12-14T01:37:26.682Z"
       },
       {
         "model": "Caballero VillageGuard0_1",
         "stage": "instanciación y montaje",
-        "durationMs": 135,
+        "durationMs": 336,
         "bytes": 14617576,
         "ok": true,
-        "at": "2026-12-14T01:17:51.208Z"
+        "at": "2026-12-14T01:37:28.164Z"
       },
       {
         "model": "Caballero VillageGuard0_2",
         "stage": "instanciación y montaje",
-        "durationMs": 227,
+        "durationMs": 273,
         "bytes": 14617576,
         "ok": true,
-        "at": "2026-12-14T01:17:51.482Z"
+        "at": "2026-12-14T01:37:28.451Z"
       },
       {
         "model": "El modelo independiente de los aldeanos",
         "stage": "importación Babylon",
-        "durationMs": 7767,
+        "durationMs": 18556,
         "bytes": 11354468,
         "ok": true,
-        "at": "2026-12-14T01:17:59.265Z"
+        "at": "2026-12-14T01:37:47.023Z"
       },
       {
         "model": "Aldeano Villager_0_0",
         "stage": "instanciación y montaje",
-        "durationMs": 138,
+        "durationMs": 268,
         "bytes": 11354468,
         "ok": true,
-        "at": "2026-12-14T01:17:59.403Z"
+        "at": "2026-12-14T01:37:47.292Z"
       },
       {
         "model": "Aldeano Villager_0_1",
         "stage": "instanciación y montaje",
-        "durationMs": 81,
+        "durationMs": 189,
         "bytes": 11354468,
         "ok": true,
-        "at": "2026-12-14T01:17:59.554Z"
+        "at": "2026-12-14T01:37:47.536Z"
       },
       {
         "model": "Vikingo",
         "stage": "espera total de protagonista",
-        "durationMs": 42901,
+        "durationMs": 87820,
         "bytes": 14068192,
         "ok": true,
-        "at": "2026-12-14T01:17:59.570Z"
+        "at": "2026-12-14T01:37:47.557Z"
       },
       {
         "model": "NPC cercano VillageGuard2_0",
         "stage": "mejora GLB diferida",
-        "durationMs": 113,
+        "durationMs": 297,
         "bytes": 14617576,
         "ok": true,
-        "at": "2026-12-14T01:18:02.078Z"
+        "at": "2026-12-14T01:37:48.291Z"
       },
       {
         "model": "NPC cercano Villager_2_1",
         "stage": "mejora GLB diferida",
-        "durationMs": 112,
+        "durationMs": 261,
         "bytes": 11354468,
         "ok": true,
-        "at": "2026-12-14T01:18:03.240Z"
+        "at": "2026-12-14T01:38:04.320Z"
       },
       {
         "model": "NPC cercano VillageGuard2_2",
         "stage": "mejora GLB diferida",
-        "durationMs": 142,
+        "durationMs": 313,
         "bytes": 14617576,
         "ok": true,
-        "at": "2026-12-14T01:18:04.178Z"
-      },
-      {
-        "model": "NPC cercano Villager_2_0",
-        "stage": "mejora GLB diferida",
-        "durationMs": 142,
-        "bytes": 11354468,
-        "ok": true,
-        "at": "2026-12-14T01:18:16.422Z"
-      },
-      {
-        "model": "NPC cercano VillageGuard2_1",
-        "stage": "mejora GLB diferida",
-        "durationMs": 165,
-        "bytes": 14617576,
-        "ok": true,
-        "at": "2026-12-14T01:18:22.908Z"
-      },
-      {
-        "model": "Gaviotas",
-        "stage": "importación Babylon",
-        "durationMs": 145,
-        "bytes": 3547104,
-        "ok": true,
-        "at": "2026-12-14T01:18:27.706Z"
-      },
-      {
-        "model": "Fauna deer",
-        "stage": "importación Babylon",
-        "durationMs": 35,
-        "bytes": 709168,
-        "ok": true,
-        "at": "2026-12-14T01:18:30.803Z"
-      },
-      {
-        "model": "Fauna stag",
-        "stage": "importación Babylon",
-        "durationMs": 80,
-        "bytes": 737560,
-        "ok": true,
-        "at": "2026-12-14T01:18:38.426Z"
-      },
-      {
-        "model": "Fauna wolf",
-        "stage": "importación Babylon",
-        "durationMs": 36,
-        "bytes": 652392,
-        "ok": true,
-        "at": "2026-12-14T01:18:38.684Z"
+        "at": "2026-12-14T01:38:21.579Z"
       }
     ],
-    "glbResources": [
-      {
-        "name": "http://127.0.0.1:4175/assets/models/wildlife/Deer.glb",
-        "durationMs": 6,
-        "transferSize": 709468,
-        "encodedBodySize": 709168,
-        "responseStart": 122491.9,
-        "responseEnd": 122495
-      },
-      {
-        "name": "http://127.0.0.1:4175/assets/models/wildlife/Stag.glb",
-        "durationMs": 8.6,
-        "transferSize": 737860,
-        "encodedBodySize": 737560,
-        "responseStart": 129877.5,
-        "responseEnd": 129882.70000000001
-      },
-      {
-        "name": "http://127.0.0.1:4175/assets/models/wildlife/Wolf.glb",
-        "durationMs": 9.6,
-        "transferSize": 652692,
-        "encodedBodySize": 652392,
-        "responseStart": 130258.6,
-        "responseEnd": 130263.9
-      }
-    ],
+    "glbResources": [],
     "startupErrors": {
       "consoleErrors": [],
       "runtimeErrors": [],
       "unhandledRejections": []
     },
-    "frameDiagnostics": {
-      "enabled": true,
-      "supportedTypes": [
-        "long-animation-frame",
-        "longtask"
-      ],
-      "unsupportedTypes": [],
-      "maxDurationMs": 33219.2,
-      "entries": [
-        {
-          "type": "longtask",
-          "startTimeMs": 130423.5,
-          "durationMs": 51,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 130655.5,
-          "durationMs": 3404,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 134060,
-          "durationMs": 11809,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 145870.3,
-          "durationMs": 56,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "long-animation-frame",
-          "startTimeMs": 129873.7,
-          "durationMs": 88,
-          "blockingDurationMs": 37.9,
-          "renderStartMs": 129874.2,
-          "styleAndLayoutStartMs": 129960.8,
-          "scripts": [
-            {
-              "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js",
-              "sourceFunctionName": "",
-              "invoker": "FrameRequestCallback",
-              "invokerType": "user-callback",
-              "durationMs": 86.3,
-              "forcedStyleAndLayoutDurationMs": 0
-            }
-          ],
-          "attribution": []
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 146234.4,
-          "durationMs": 177,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 146913.8,
-          "durationMs": 695,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 147609.7,
-          "durationMs": 92,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "long-animation-frame",
-          "startTimeMs": 129962.6,
-          "durationMs": 15905.4,
-          "blockingDurationMs": 15189.3,
-          "renderStartMs": 134060.5,
-          "styleAndLayoutStartMs": 145866.9,
-          "scripts": [
-            {
-              "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js",
-              "sourceFunctionName": "",
-              "invoker": "Cache.put.then",
-              "invokerType": "resolve-promise",
-              "durationMs": 7.1,
-              "forcedStyleAndLayoutDurationMs": 0
-            },
-            {
-              "sourceURL": "http://127.0.0.1:4175/assets/vendor/babylon.js",
-              "sourceFunctionName": "e",
-              "invoker": "XMLHttpRequest.onreadystatechange",
-              "invokerType": "event-listener",
-              "durationMs": 74.2,
-              "forcedStyleAndLayoutDurationMs": 0
-            },
-            {
-              "sourceURL": "http://127.0.0.1:4175/assets/vendor/babylon.js",
-              "sourceFunctionName": "e",
-              "invoker": "XMLHttpRequest.onreadystatechange",
-              "invokerType": "event-listener",
-              "durationMs": 50.9,
-              "forcedStyleAndLayoutDurationMs": 0
-            },
-            {
-              "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js",
-              "sourceFunctionName": "",
-              "invoker": "TimerHandler:setTimeout",
-              "invokerType": "user-callback",
-              "durationMs": 3404.5,
-              "forcedStyleAndLayoutDurationMs": 0
-            },
-            {
-              "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js",
-              "sourceFunctionName": "",
-              "invoker": "FrameRequestCallback",
-              "invokerType": "user-callback",
-              "durationMs": 11794.1,
-              "forcedStyleAndLayoutDurationMs": 0
-            },
-            {
-              "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js",
-              "sourceFunctionName": "",
-              "invoker": "FrameRequestCallback",
-              "invokerType": "user-callback",
-              "durationMs": 11.8,
-              "forcedStyleAndLayoutDurationMs": 0
-            }
-          ],
-          "attribution": []
-        },
-        {
-          "type": "long-animation-frame",
-          "startTimeMs": 145869.7,
-          "durationMs": 56.2,
-          "blockingDurationMs": 5.6,
-          "renderStartMs": 145870.7,
-          "styleAndLayoutStartMs": 145925.1,
-          "scripts": [
-            {
-              "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js",
-              "sourceFunctionName": "",
-              "invoker": "FrameRequestCallback",
-              "invokerType": "user-callback",
-              "durationMs": 52.9,
-              "forcedStyleAndLayoutDurationMs": 0
-            }
-          ],
-          "attribution": []
-        },
-        {
-          "type": "long-animation-frame",
-          "startTimeMs": 147724.1,
-          "durationMs": 59,
-          "blockingDurationMs": 0,
-          "renderStartMs": 147781.9,
-          "styleAndLayoutStartMs": 147782.7,
-          "scripts": [],
-          "attribution": []
-        },
-        {
-          "type": "long-animation-frame",
-          "startTimeMs": 145926.3,
-          "durationMs": 1775.5,
-          "blockingDurationMs": 865.5,
-          "renderStartMs": 147610,
-          "styleAndLayoutStartMs": 147700.9,
-          "scripts": [
-            {
-              "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js",
-              "sourceFunctionName": "",
-              "invoker": "TimerHandler:setTimeout",
-              "invokerType": "user-callback",
-              "durationMs": 177.9,
-              "forcedStyleAndLayoutDurationMs": 0
-            },
-            {
-              "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js",
-              "sourceFunctionName": "",
-              "invoker": "TimerHandler:setTimeout",
-              "invokerType": "user-callback",
-              "durationMs": 695.9,
-              "forcedStyleAndLayoutDurationMs": 0
-            },
-            {
-              "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js",
-              "sourceFunctionName": "",
-              "invoker": "FrameRequestCallback",
-              "invokerType": "user-callback",
-              "durationMs": 89.2,
-              "forcedStyleAndLayoutDurationMs": 0
-            }
-          ],
-          "attribution": []
-        },
-        {
-          "type": "long-animation-frame",
-          "startTimeMs": 147785.6,
-          "durationMs": 79.1,
-          "blockingDurationMs": 0,
-          "renderStartMs": 147863.4,
-          "styleAndLayoutStartMs": 147864.2,
-          "scripts": [],
-          "attribution": []
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 148010.5,
-          "durationMs": 62,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "long-animation-frame",
-          "startTimeMs": 148107.1,
-          "durationMs": 116.1,
-          "blockingDurationMs": 0,
-          "renderStartMs": 148219,
-          "styleAndLayoutStartMs": 148220.1,
-          "scripts": [
-            {
-              "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js",
-              "sourceFunctionName": "",
-              "invoker": "TimerHandler:setTimeout",
-              "invokerType": "user-callback",
-              "durationMs": 7.8,
-              "forcedStyleAndLayoutDurationMs": 0
-            }
-          ],
-          "attribution": []
-        },
-        {
-          "type": "long-animation-frame",
-          "startTimeMs": 148223.5,
-          "durationMs": 58,
-          "blockingDurationMs": 0,
-          "renderStartMs": 148278.9,
-          "styleAndLayoutStartMs": 148281,
-          "scripts": [],
-          "attribution": []
-        },
-        {
-          "type": "long-animation-frame",
-          "startTimeMs": 147919.5,
-          "durationMs": 152.5,
-          "blockingDurationMs": 12,
-          "renderStartMs": 148010.6,
-          "styleAndLayoutStartMs": 148071.6,
-          "scripts": [
-            {
-              "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js",
-              "sourceFunctionName": "",
-              "invoker": "FrameRequestCallback",
-              "invokerType": "user-callback",
-              "durationMs": 60.4,
-              "forcedStyleAndLayoutDurationMs": 0
-            }
-          ],
-          "attribution": []
-        },
-        {
-          "type": "long-animation-frame",
-          "startTimeMs": 148284.5,
-          "durationMs": 106.3,
-          "blockingDurationMs": 0,
-          "renderStartMs": 148389.5,
-          "styleAndLayoutStartMs": 148390.3,
-          "scripts": [],
-          "attribution": []
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 148577.8,
-          "durationMs": 107,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "long-animation-frame",
-          "startTimeMs": 148711.6,
-          "durationMs": 156.1,
-          "blockingDurationMs": 0,
-          "renderStartMs": 148865.9,
-          "styleAndLayoutStartMs": 148866.7,
-          "scripts": [],
-          "attribution": []
-        },
-        {
-          "type": "long-animation-frame",
-          "startTimeMs": 148405.9,
-          "durationMs": 278.6,
-          "blockingDurationMs": 57.2,
-          "renderStartMs": 148577.9,
-          "styleAndLayoutStartMs": 148684,
-          "scripts": [
-            {
-              "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js",
-              "sourceFunctionName": "",
-              "invoker": "FrameRequestCallback",
-              "invokerType": "user-callback",
-              "durationMs": 105.5,
-              "forcedStyleAndLayoutDurationMs": 0
-            }
-          ],
-          "attribution": []
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 148981.7,
-          "durationMs": 7698,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 156682.8,
-          "durationMs": 3730,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "long-animation-frame",
-          "startTimeMs": 148872.8,
-          "durationMs": 7806.4,
-          "blockingDurationMs": 7648.1,
-          "renderStartMs": 148981.7,
-          "styleAndLayoutStartMs": 156678.7,
-          "scripts": [
-            {
-              "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js",
-              "sourceFunctionName": "",
-              "invoker": "FrameRequestCallback",
-              "invokerType": "user-callback",
-              "durationMs": 7696.2,
-              "forcedStyleAndLayoutDurationMs": 0
-            }
-          ],
-          "attribution": []
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 160427.5,
-          "durationMs": 3124,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "long-animation-frame",
-          "startTimeMs": 156680.1,
-          "durationMs": 3732.9,
-          "blockingDurationMs": 3682.2,
-          "renderStartMs": 156683,
-          "styleAndLayoutStartMs": 160409.2,
-          "scripts": [
-            {
-              "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js",
-              "sourceFunctionName": "",
-              "invoker": "FrameRequestCallback",
-              "invokerType": "user-callback",
-              "durationMs": 3724.9,
-              "forcedStyleAndLayoutDurationMs": 0
-            }
-          ],
-          "attribution": []
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 163616.9,
-          "durationMs": 2935,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "long-animation-frame",
-          "startTimeMs": 160413.5,
-          "durationMs": 3138.2,
-          "blockingDurationMs": 3074.2,
-          "renderStartMs": 160427.7,
-          "styleAndLayoutStartMs": 163550.9,
-          "scripts": [
-            {
-              "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js",
-              "sourceFunctionName": "",
-              "invoker": "FrameRequestCallback",
-              "invokerType": "user-callback",
-              "durationMs": 3119.9,
-              "forcedStyleAndLayoutDurationMs": 0
-            }
-          ],
-          "attribution": []
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 166555.8,
-          "durationMs": 190,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "long-animation-frame",
-          "startTimeMs": 163552.2,
-          "durationMs": 2999.7,
-          "blockingDurationMs": 2885.2,
-          "renderStartMs": 163617.3,
-          "styleAndLayoutStartMs": 166548,
-          "scripts": [
-            {
-              "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js",
-              "sourceFunctionName": "",
-              "invoker": "FrameRequestCallback",
-              "invokerType": "user-callback",
-              "durationMs": 2930,
-              "forcedStyleAndLayoutDurationMs": 0
-            }
-          ],
-          "attribution": []
-        },
-        {
-          "type": "long-animation-frame",
-          "startTimeMs": 166552.4,
-          "durationMs": 193.9,
-          "blockingDurationMs": 140.4,
-          "renderStartMs": 166558.7,
-          "styleAndLayoutStartMs": 166745.4,
-          "scripts": [
-            {
-              "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js",
-              "sourceFunctionName": "",
-              "invoker": "FrameRequestCallback",
-              "invokerType": "user-callback",
-              "durationMs": 186.1,
-              "forcedStyleAndLayoutDurationMs": 0
-            }
-          ],
-          "attribution": []
-        },
-        {
-          "type": "long-animation-frame",
-          "startTimeMs": 166789,
-          "durationMs": 80.9,
-          "blockingDurationMs": 0,
-          "renderStartMs": 166868.7,
-          "styleAndLayoutStartMs": 166869.4,
-          "scripts": [],
-          "attribution": []
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 167106.5,
-          "durationMs": 891,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 168012.5,
-          "durationMs": 9029,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "long-animation-frame",
-          "startTimeMs": 166870.4,
-          "durationMs": 1127.4,
-          "blockingDurationMs": 841.3,
-          "renderStartMs": 167106.8,
-          "styleAndLayoutStartMs": 167997.2,
-          "scripts": [
-            {
-              "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js",
-              "sourceFunctionName": "",
-              "invoker": "FrameRequestCallback",
-              "invokerType": "user-callback",
-              "durationMs": 889.6,
-              "forcedStyleAndLayoutDurationMs": 0
-            }
-          ],
-          "attribution": []
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 177071.5,
-          "durationMs": 149,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "long-animation-frame",
-          "startTimeMs": 167998.1,
-          "durationMs": 9043,
-          "blockingDurationMs": 8978.6,
-          "renderStartMs": 168012.5,
-          "styleAndLayoutStartMs": 177039.3,
-          "scripts": [
-            {
-              "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js",
-              "sourceFunctionName": "",
-              "invoker": "FrameRequestCallback",
-              "invokerType": "user-callback",
-              "durationMs": 9026.2,
-              "forcedStyleAndLayoutDurationMs": 0
-            }
-          ],
-          "attribution": []
-        },
-        {
-          "type": "long-animation-frame",
-          "startTimeMs": 177042.3,
-          "durationMs": 174.8,
-          "blockingDurationMs": 97.5,
-          "renderStartMs": 177071.8,
-          "styleAndLayoutStartMs": 177216.3,
-          "scripts": [
-            {
-              "sourceURL": "http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js",
-              "sourceFunctionName": "",
-              "invoker": "FrameRequestCallback",
-              "invokerType": "user-callback",
-              "durationMs": 143.8,
-              "forcedStyleAndLayoutDurationMs": 0
-            }
-          ],
-          "attribution": []
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 178003.8,
-          "durationMs": 6363,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        },
-        {
-          "type": "longtask",
-          "startTimeMs": 184368,
-          "durationMs": 2233,
-          "blockingDurationMs": 0,
-          "renderStartMs": 0,
-          "styleAndLayoutStartMs": 0,
-          "scripts": [],
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerName": "",
-              "containerId": "",
-              "containerSrc": ""
-            }
-          ]
-        }
-      ]
-    },
-    "coastWarmup": {
-      "status": "ready",
-      "budgetMs": 8000,
-      "deadlineExceeded": false,
-      "islandIndex": 0,
-      "stages": [
-        {
-          "name": "syncActiveBeachIsland",
-          "status": "complete",
-          "durationMs": 0.2,
-          "error": null
-        },
-        {
-          "name": "syncActiveTidalFoamIsland",
-          "status": "complete",
-          "durationMs": 0,
-          "error": null
-        },
-        {
-          "name": "syncNordicWaterReflectionIsland",
-          "status": "complete",
-          "durationMs": 76.2,
-          "error": null
-        }
-      ],
-      "waits": [
-        {
-          "label": "después de syncActiveBeachIsland",
-          "durationMs": 90.2,
-          "reason": "90ms-fallback"
-        },
-        {
-          "label": "después de syncActiveTidalFoamIsland",
-          "durationMs": 90.9,
-          "reason": "90ms-fallback"
-        },
-        {
-          "label": "después de syncNordicWaterReflectionIsland",
-          "durationMs": 15121.8,
-          "reason": "animation-frame"
-        }
-      ],
-      "checks": {
-        "seabed": {
-          "label": "Fondo marino",
-          "ready": true,
-          "reason": null,
-          "type": "cf",
-          "enabled": true
-        },
-        "beach": {
-          "label": "Playa",
-          "ready": true,
-          "reason": null,
-          "type": "Object",
-          "enabled": null
-        },
-        "foam": {
-          "label": "Espuma",
-          "ready": true,
-          "reason": null,
-          "type": "cf",
-          "enabled": true
-        },
-        "reflection": {
-          "label": "Reflejo",
-          "ready": true,
-          "reason": null,
-          "meshCount": 183,
-          "shaderCompile": "ready"
-        },
-        "allReady": true
-      },
-      "errors": [],
-      "shaderCompile": {
-        "status": "ready",
-        "parallelExtensionSupported": false,
-        "materialCount": 30,
-        "compiledCount": 30,
-        "failedMaterials": [],
-        "durationMs": 3327.5,
-        "attempts": 1,
-        "maxAttempts": 2,
-        "timeoutMs": 4000
-      },
-      "reflectionTemporarilyDisabled": false
-    },
+    "frameDiagnostics": null,
+    "coastWarmup": null,
     "sceneWarmup": null,
     "resourceGate": null,
     "startupHandoff": null,
     "backgroundModels": {
-      "startedAt": "2026-12-14T01:17:59.571Z",
+      "startedAt": "2026-12-14T01:37:47.559Z",
       "npc": "ready-before-entry",
-      "fauna": "ready-before-entry",
-      "order": "vikingo → NPC de la zona inicial → gaviotas → fauna terrestre → shaders y selector",
-      "completedAt": "2026-12-14T01:18:38.703Z"
+      "fauna": "loading-before-entry",
+      "order": "vikingo → NPC de la zona inicial → gaviotas → fauna terrestre → shaders y selector"
     },
     "sceneSnapshot": {
-      "meshCount": 4670,
-      "transformNodeCount": 1734,
-      "textureCount": 98,
+      "meshCount": 4595,
+      "transformNodeCount": 1072,
+      "textureCount": 87,
       "pendingTextures": 0,
-      "animationGroupCount": 80,
+      "animationGroupCount": 18,
       "waitingItems": 0
     },
-    "captureTimeMs": 186603.1
+    "captureTimeMs": 194480.7
   },
   "gameplay": null,
   "audioNetwork": {
@@ -1454,27 +420,42 @@
         "statusText": "Partial Content"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/mud02.ogg",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves02.ogg",
         "status": 200,
         "statusText": "OK"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/mud02.ogg",
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves02.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/leaves02.ogg",
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/stone01.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/stone01.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/mud02.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/mud02.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/gravel.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
         "status": 200,
         "statusText": "OK"
       },
@@ -1485,23 +466,23 @@
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/stone01.ogg",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/stone01.ogg",
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood02.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood02.ogg",
         "status": 206,
         "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood03.ogg",
+        "status": 200,
+        "statusText": "OK"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
@@ -1515,21 +496,6 @@
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood03.ogg",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood02.ogg",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood03.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood02.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
@@ -1549,21 +515,6 @@
         "statusText": "OK"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
         "status": 200,
         "statusText": "OK"
@@ -1574,7 +525,7 @@
         "statusText": "Partial Content"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
         "status": 206,
         "statusText": "Partial Content"
       },
@@ -1584,22 +535,17 @@
         "statusText": "Partial Content"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
         "status": 206,
         "statusText": "Partial Content"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
         "status": 206,
         "statusText": "Partial Content"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
         "status": 206,
         "statusText": "Partial Content"
       },
@@ -1609,27 +555,37 @@
         "statusText": "OK"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_003.ogg",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_000.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_003.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_heavy_001.ogg",
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
         "status": 200,
         "statusText": "OK"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_heavy_001.ogg",
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_003.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_003.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
@@ -1637,6 +593,16 @@
         "url": "http://127.0.0.1:4175/assets/audio/gameplay/the_weight_of_empire.mp3",
         "status": 200,
         "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_heavy_001.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_heavy_001.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
       }
     ],
     "failures": [
@@ -1660,7 +626,7 @@
   "failures": [
     {
       "phase": "runner",
-      "error": "Error: El arranque no alcanzó worldReady: {\"worldReady\":false,\"bootFailed\":false,\"bodyClass\":\"booting\",\"loadingText\":\"Preparando la costa y los reflejos de la isla inicial…\",\"loadingHelp\":null,\"wildlifeStartupTrace\":{\"state\":\"ready-before-entry\",\"capturedAt\":\"2026-12-14T01:18:30.715Z\",\"islandIndex\":0,\"islandName\":\"Isla del Cuervo\",\"focus\":{\"x\":-47,\"z\":8},\"requested\":3,\"placed\":3,\"placement\":\"near-player-safe-ground\",\"spawnSpecs\":[{\"kind\":\"deer\",\"x\":-36,\"z\":8,\"distance\":11,\"islandIndex\":0},{\"kind\":\"stag\",\"x\":-30.6,\"z\":-11.53,\"distance\":25.5,\"islandIndex\":0},{\"kind\":\"wolf\",\"x\":-21.3,\"z\":16.11,\"distance\":26.9,\"islandIndex\":0}],\"startedAt\":\"2026-12-14T01:18:30.715Z\",\"species\":[{\"kind\":\"deer\",\"state\":\"ready\",\"requested\":1,\"bytes\":709168,\"meshes\":7,\"skinnedVertices\":4276,\"bones\":48,\"textures\":0},{\"kind\":\"stag\",\"state\":\"ready\",\"requested\":1,\"bytes\":737560,\"meshes\":6,\"skinnedVertices\":7435,\"bones\":40,\"textures\":0},{\"kind\":\"wolf\",\"state\":\"ready\",\"requested\":1,\"bytes\":652392,\"meshes\":4,\"skinnedVertices\":3994,\"bones\":53,\"textures\":0}],\"downloadedBytes\":2099120,\"loaded\":3,\"finishedAt\":\"2026-12-14T01:18:38.703Z\",\"gulls\":5,\"history\":[]},\"wildlifeReadiness\":[{\"kind\":\"deer\",\"state\":\"ready\",\"island\":0,\"meshes\":7,\"skinnedVertices\":4276,\"skinningMode\":\"cpu\",\"skinRoots\":[{\"skin\":0,\"rootNode\":0,\"rootName\":\"RootNode\"}],\"bones\":48,\"textures\":0,\"textureWaitMs\":0.1},{\"kind\":\"stag\",\"state\":\"ready\",\"island\":0,\"meshes\":6,\"skinnedVertices\":7435,\"skinningMode\":\"cpu\",\"skinRoots\":[{\"skin\":0,\"rootNode\":0,\"rootName\":\"RootNode\"}],\"bones\":40,\"textures\":0,\"textureWaitMs\":0},{\"kind\":\"wolf\",\"state\":\"ready\",\"island\":0,\"meshes\":4,\"skinnedVertices\":3994,\"skinningMode\":\"cpu\",\"skinRoots\":[{\"skin\":0,\"rootNode\":0,\"rootName\":\"RootNode\"}],\"bones\":53,\"textures\":0,\"textureWaitMs\":0}],\"glbStageTimings\":[{\"model\":\"Árbol 3D · Pino silvestre\",\"stage\":\"importación Babylon\",\"durationMs\":185,\"bytes\":2105648,\"ok\":true,\"at\":\"2026-12-14T01:16:41.343Z\"},{\"model\":\"Árbol 3D · Pícea de Noruega\",\"stage\":\"importación Babylon\",\"durationMs\":179,\"bytes\":2073360,\"ok\":true,\"at\":\"2026-12-14T01:16:41.396Z\"},{\"model\":\"Árbol 3D · Roble PBR 2K\",\"stage\":\"importación Babylon\",\"durationMs\":400,\"bytes\":1811640,\"ok\":true,\"at\":\"2026-12-14T01:16:41.622Z\"},{\"model\":\"Vikingo\",\"stage\":\"importación Babylon\",\"durationMs\":8449,\"bytes\":14068192,\"ok\":true,\"at\":\"2026-12-14T01:17:36.660Z\"},{\"model\":\"Vikingo\",\"stage\":\"montaje y rig\",\"durationMs\":36,\"bytes\":14068192,\"ok\":true,\"at\":\"2026-12-14T01:17:36.696Z\"},{\"model\":\"El caballero acorazado\",\"stage\":\"importación Babylon\",\"durationMs\":2522,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-12-14T01:17:49.801Z\"},{\"model\":\"Caballero VillageGuard0_0\",\"stage\":\"instanciación y montaje\",\"durationMs\":223,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-12-14T01:17:50.027Z\"},{\"model\":\"Caballero VillageGuard0_1\",\"stage\":\"instanciación y montaje\",\"durationMs\":135,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-12-14T01:17:51.208Z\"},{\"model\":\"Caballero VillageGuard0_2\",\"stage\":\"instanciación y montaje\",\"durationMs\":227,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-12-14T01:17:51.482Z\"},{\"model\":\"El modelo independiente de los aldeanos\",\"stage\":\"importación Babylon\",\"durationMs\":7767,\"bytes\":11354468,\"ok\":true,\"at\":\"2026-12-14T01:17:59.265Z\"},{\"model\":\"Aldeano Villager_0_0\",\"stage\":\"instanciación y montaje\",\"durationMs\":138,\"bytes\":11354468,\"ok\":true,\"at\":\"2026-12-14T01:17:59.403Z\"},{\"model\":\"Aldeano Villager_0_1\",\"stage\":\"instanciación y montaje\",\"durationMs\":81,\"bytes\":11354468,\"ok\":true,\"at\":\"2026-12-14T01:17:59.554Z\"},{\"model\":\"Vikingo\",\"stage\":\"espera total de protagonista\",\"durationMs\":42901,\"bytes\":14068192,\"ok\":true,\"at\":\"2026-12-14T01:17:59.570Z\"},{\"model\":\"NPC cercano VillageGuard2_0\",\"stage\":\"mejora GLB diferida\",\"durationMs\":113,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-12-14T01:18:02.078Z\"},{\"model\":\"NPC cercano Villager_2_1\",\"stage\":\"mejora GLB diferida\",\"durationMs\":112,\"bytes\":11354468,\"ok\":true,\"at\":\"2026-12-14T01:18:03.240Z\"},{\"model\":\"NPC cercano VillageGuard2_2\",\"stage\":\"mejora GLB diferida\",\"durationMs\":142,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-12-14T01:18:04.178Z\"},{\"model\":\"NPC cercano Villager_2_0\",\"stage\":\"mejora GLB diferida\",\"durationMs\":142,\"bytes\":11354468,\"ok\":true,\"at\":\"2026-12-14T01:18:16.422Z\"},{\"model\":\"NPC cercano VillageGuard2_1\",\"stage\":\"mejora GLB diferida\",\"durationMs\":165,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-12-14T01:18:22.908Z\"},{\"model\":\"Gaviotas\",\"stage\":\"importación Babylon\",\"durationMs\":145,\"bytes\":3547104,\"ok\":true,\"at\":\"2026-12-14T01:18:27.706Z\"},{\"model\":\"Fauna deer\",\"stage\":\"importación Babylon\",\"durationMs\":35,\"bytes\":709168,\"ok\":true,\"at\":\"2026-12-14T01:18:30.803Z\"},{\"model\":\"Fauna stag\",\"stage\":\"importación Babylon\",\"durationMs\":80,\"bytes\":737560,\"ok\":true,\"at\":\"2026-12-14T01:18:38.426Z\"},{\"model\":\"Fauna wolf\",\"stage\":\"importación Babylon\",\"durationMs\":36,\"bytes\":652392,\"ok\":true,\"at\":\"2026-12-14T01:18:38.684Z\"}],\"glbResources\":[{\"name\":\"http://127.0.0.1:4175/assets/models/wildlife/Deer.glb\",\"durationMs\":6,\"transferSize\":709468,\"encodedBodySize\":709168,\"responseStart\":122491.9,\"responseEnd\":122495},{\"name\":\"http://127.0.0.1:4175/assets/models/wildlife/Stag.glb\",\"durationMs\":8.6,\"transferSize\":737860,\"encodedBodySize\":737560,\"responseStart\":129877.5,\"responseEnd\":129882.70000000001},{\"name\":\"http://127.0.0.1:4175/assets/models/wildlife/Wolf.glb\",\"durationMs\":9.6,\"transferSize\":652692,\"encodedBodySize\":652392,\"responseStart\":130258.6,\"responseEnd\":130263.9}],\"startupErrors\":{\"consoleErrors\":[],\"runtimeErrors\":[],\"unhandledRejections\":[]},\"frameDiagnostics\":{\"enabled\":true,\"supportedTypes\":[\"long-animation-frame\",\"longtask\"],\"unsupportedTypes\":[],\"maxDurationMs\":33219.2,\"entries\":[{\"type\":\"longtask\",\"startTimeMs\":130423.5,\"durationMs\":51,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":130655.5,\"durationMs\":3404,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":134060,\"durationMs\":11809,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":145870.3,\"durationMs\":56,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"long-animation-frame\",\"startTimeMs\":129873.7,\"durationMs\":88,\"blockingDurationMs\":37.9,\"renderStartMs\":129874.2,\"styleAndLayoutStartMs\":129960.8,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":86.3,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"longtask\",\"startTimeMs\":146234.4,\"durationMs\":177,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":146913.8,\"durationMs\":695,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":147609.7,\"durationMs\":92,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"long-animation-frame\",\"startTimeMs\":129962.6,\"durationMs\":15905.4,\"blockingDurationMs\":15189.3,\"renderStartMs\":134060.5,\"styleAndLayoutStartMs\":145866.9,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js\",\"sourceFunctionName\":\"\",\"invoker\":\"Cache.put.then\",\"invokerType\":\"resolve-promise\",\"durationMs\":7.1,\"forcedStyleAndLayoutDurationMs\":0},{\"sourceURL\":\"http://127.0.0.1:4175/assets/vendor/babylon.js\",\"sourceFunctionName\":\"e\",\"invoker\":\"XMLHttpRequest.onreadystatechange\",\"invokerType\":\"event-listener\",\"durationMs\":74.2,\"forcedStyleAndLayoutDurationMs\":0},{\"sourceURL\":\"http://127.0.0.1:4175/assets/vendor/babylon.js\",\"sourceFunctionName\":\"e\",\"invoker\":\"XMLHttpRequest.onreadystatechange\",\"invokerType\":\"event-listener\",\"durationMs\":50.9,\"forcedStyleAndLayoutDurationMs\":0},{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js\",\"sourceFunctionName\":\"\",\"invoker\":\"TimerHandler:setTimeout\",\"invokerType\":\"user-callback\",\"durationMs\":3404.5,\"forcedStyleAndLayoutDurationMs\":0},{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":11794.1,\"forcedStyleAndLayoutDurationMs\":0},{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":11.8,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"long-animation-frame\",\"startTimeMs\":145869.7,\"durationMs\":56.2,\"blockingDurationMs\":5.6,\"renderStartMs\":145870.7,\"styleAndLayoutStartMs\":145925.1,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":52.9,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"long-animation-frame\",\"startTimeMs\":147724.1,\"durationMs\":59,\"blockingDurationMs\":0,\"renderStartMs\":147781.9,\"styleAndLayoutStartMs\":147782.7,\"scripts\":[],\"attribution\":[]},{\"type\":\"long-animation-frame\",\"startTimeMs\":145926.3,\"durationMs\":1775.5,\"blockingDurationMs\":865.5,\"renderStartMs\":147610,\"styleAndLayoutStartMs\":147700.9,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js\",\"sourceFunctionName\":\"\",\"invoker\":\"TimerHandler:setTimeout\",\"invokerType\":\"user-callback\",\"durationMs\":177.9,\"forcedStyleAndLayoutDurationMs\":0},{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js\",\"sourceFunctionName\":\"\",\"invoker\":\"TimerHandler:setTimeout\",\"invokerType\":\"user-callback\",\"durationMs\":695.9,\"forcedStyleAndLayoutDurationMs\":0},{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":89.2,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"long-animation-frame\",\"startTimeMs\":147785.6,\"durationMs\":79.1,\"blockingDurationMs\":0,\"renderStartMs\":147863.4,\"styleAndLayoutStartMs\":147864.2,\"scripts\":[],\"attribution\":[]},{\"type\":\"longtask\",\"startTimeMs\":148010.5,\"durationMs\":62,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"long-animation-frame\",\"startTimeMs\":148107.1,\"durationMs\":116.1,\"blockingDurationMs\":0,\"renderStartMs\":148219,\"styleAndLayoutStartMs\":148220.1,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js\",\"sourceFunctionName\":\"\",\"invoker\":\"TimerHandler:setTimeout\",\"invokerType\":\"user-callback\",\"durationMs\":7.8,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"long-animation-frame\",\"startTimeMs\":148223.5,\"durationMs\":58,\"blockingDurationMs\":0,\"renderStartMs\":148278.9,\"styleAndLayoutStartMs\":148281,\"scripts\":[],\"attribution\":[]},{\"type\":\"long-animation-frame\",\"startTimeMs\":147919.5,\"durationMs\":152.5,\"blockingDurationMs\":12,\"renderStartMs\":148010.6,\"styleAndLayoutStartMs\":148071.6,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":60.4,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"long-animation-frame\",\"startTimeMs\":148284.5,\"durationMs\":106.3,\"blockingDurationMs\":0,\"renderStartMs\":148389.5,\"styleAndLayoutStartMs\":148390.3,\"scripts\":[],\"attribution\":[]},{\"type\":\"longtask\",\"startTimeMs\":148577.8,\"durationMs\":107,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"long-animation-frame\",\"startTimeMs\":148711.6,\"durationMs\":156.1,\"blockingDurationMs\":0,\"renderStartMs\":148865.9,\"styleAndLayoutStartMs\":148866.7,\"scripts\":[],\"attribution\":[]},{\"type\":\"long-animation-frame\",\"startTimeMs\":148405.9,\"durationMs\":278.6,\"blockingDurationMs\":57.2,\"renderStartMs\":148577.9,\"styleAndLayoutStartMs\":148684,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":105.5,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"longtask\",\"startTimeMs\":148981.7,\"durationMs\":7698,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":156682.8,\"durationMs\":3730,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"long-animation-frame\",\"startTimeMs\":148872.8,\"durationMs\":7806.4,\"blockingDurationMs\":7648.1,\"renderStartMs\":148981.7,\"styleAndLayoutStartMs\":156678.7,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":7696.2,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"longtask\",\"startTimeMs\":160427.5,\"durationMs\":3124,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"long-animation-frame\",\"startTimeMs\":156680.1,\"durationMs\":3732.9,\"blockingDurationMs\":3682.2,\"renderStartMs\":156683,\"styleAndLayoutStartMs\":160409.2,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":3724.9,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"longtask\",\"startTimeMs\":163616.9,\"durationMs\":2935,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"long-animation-frame\",\"startTimeMs\":160413.5,\"durationMs\":3138.2,\"blockingDurationMs\":3074.2,\"renderStartMs\":160427.7,\"styleAndLayoutStartMs\":163550.9,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":3119.9,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"longtask\",\"startTimeMs\":166555.8,\"durationMs\":190,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"long-animation-frame\",\"startTimeMs\":163552.2,\"durationMs\":2999.7,\"blockingDurationMs\":2885.2,\"renderStartMs\":163617.3,\"styleAndLayoutStartMs\":166548,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":2930,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"long-animation-frame\",\"startTimeMs\":166552.4,\"durationMs\":193.9,\"blockingDurationMs\":140.4,\"renderStartMs\":166558.7,\"styleAndLayoutStartMs\":166745.4,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":186.1,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"long-animation-frame\",\"startTimeMs\":166789,\"durationMs\":80.9,\"blockingDurationMs\":0,\"renderStartMs\":166868.7,\"styleAndLayoutStartMs\":166869.4,\"scripts\":[],\"attribution\":[]},{\"type\":\"longtask\",\"startTimeMs\":167106.5,\"durationMs\":891,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":168012.5,\"durationMs\":9029,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"long-animation-frame\",\"startTimeMs\":166870.4,\"durationMs\":1127.4,\"blockingDurationMs\":841.3,\"renderStartMs\":167106.8,\"styleAndLayoutStartMs\":167997.2,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":889.6,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"longtask\",\"startTimeMs\":177071.5,\"durationMs\":149,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"long-animation-frame\",\"startTimeMs\":167998.1,\"durationMs\":9043,\"blockingDurationMs\":8978.6,\"renderStartMs\":168012.5,\"styleAndLayoutStartMs\":177039.3,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":9026.2,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"long-animation-frame\",\"startTimeMs\":177042.3,\"durationMs\":174.8,\"blockingDurationMs\":97.5,\"renderStartMs\":177071.8,\"styleAndLayoutStartMs\":177216.3,\"scripts\":[{\"sourceURL\":\"http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.397.js\",\"sourceFunctionName\":\"\",\"invoker\":\"FrameRequestCallback\",\"invokerType\":\"user-callback\",\"durationMs\":143.8,\"forcedStyleAndLayoutDurationMs\":0}],\"attribution\":[]},{\"type\":\"longtask\",\"startTimeMs\":178003.8,\"durationMs\":6363,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]},{\"type\":\"longtask\",\"startTimeMs\":184368,\"durationMs\":2233,\"blockingDurationMs\":0,\"renderStartMs\":0,\"styleAndLayoutStartMs\":0,\"scripts\":[],\"attribution\":[{\"name\":\"unknown\",\"containerType\":\"window\",\"containerName\":\"\",\"containerId\":\"\",\"containerSrc\":\"\"}]}]},\"coastWarmup\":{\"status\":\"ready\",\"budgetMs\":8000,\"deadlineExceeded\":false,\"islandIndex\":0,\"stages\":[{\"name\":\"syncActiveBeachIsland\",\"status\":\"complete\",\"durationMs\":0.2,\"error\":null},{\"name\":\"syncActiveTidalFoamIsland\",\"status\":\"complete\",\"durationMs\":0,\"error\":null},{\"name\":\"syncNordicWaterReflectionIsland\",\"status\":\"complete\",\"durationMs\":76.2,\"error\":null}],\"waits\":[{\"label\":\"después de syncActiveBeachIsland\",\"durationMs\":90.2,\"reason\":\"90ms-fallback\"},{\"label\":\"después de syncActiveTidalFoamIsland\",\"durationMs\":90.9,\"reason\":\"90ms-fallback\"},{\"label\":\"después de syncNordicWaterReflectionIsland\",\"durationMs\":15121.8,\"reason\":\"animation-frame\"}],\"checks\":{\"seabed\":{\"label\":\"Fondo marino\",\"ready\":true,\"reason\":null,\"type\":\"cf\",\"enabled\":true},\"beach\":{\"label\":\"Playa\",\"ready\":true,\"reason\":null,\"type\":\"Object\",\"enabled\":null},\"foam\":{\"label\":\"Espuma\",\"ready\":true,\"reason\":null,\"type\":\"cf\",\"enabled\":true},\"reflection\":{\"label\":\"Reflejo\",\"ready\":true,\"reason\":null,\"meshCount\":183,\"shaderCompile\":\"ready\"},\"allReady\":true},\"errors\":[],\"shaderCompile\":{\"status\":\"ready\",\"parallelExtensionSupported\":false,\"materialCount\":30,\"compiledCount\":30,\"failedMaterials\":[],\"durationMs\":3327.5,\"attempts\":1,\"maxAttempts\":2,\"timeoutMs\":4000},\"reflectionTemporarilyDisabled\":false},\"sceneWarmup\":null,\"resourceGate\":null,\"startupHandoff\":null,\"backgroundModels\":{\"startedAt\":\"2026-12-14T01:17:59.571Z\",\"npc\":\"ready-before-entry\",\"fauna\":\"ready-before-entry\",\"order\":\"vikingo → NPC de la zona inicial → gaviotas → fauna terrestre → shaders y selector\",\"completedAt\":\"2026-12-14T01:18:38.703Z\"},\"sceneSnapshot\":{\"meshCount\":4670,\"transformNodeCount\":1734,\"textureCount\":98,\"pendingTextures\":0,\"animationGroupCount\":80,\"waitingItems\":0},\"captureTimeMs\":186603.1} · page.waitForFunction: Timeout 180000ms exceeded.\n    at startGame (file:///home/runner/work/Minimo-android/Minimo-android/scripts/explorer-patrol.mjs:309:11)\n    at async main (file:///home/runner/work/Minimo-android/Minimo-android/scripts/explorer-patrol.mjs:562:5)"
+      "error": "Error: El arranque no alcanzó worldReady: {\"worldReady\":false,\"bootFailed\":false,\"bodyClass\":\"booting\",\"loadingText\":\"Preparando personajes y fauna antes de entrar…\",\"loadingHelp\":null,\"wildlifeStartupTrace\":{\"kind\":null,\"stage\":\"idle\",\"startedAt\":0,\"updatedAt\":0,\"lastError\":null,\"history\":[]},\"wildlifeReadiness\":[],\"glbStageTimings\":[{\"model\":\"Árbol 3D · Roble PBR 2K\",\"stage\":\"importación Babylon\",\"durationMs\":314,\"bytes\":1811640,\"ok\":true,\"at\":\"2026-12-14T01:35:29.237Z\"},{\"model\":\"Árbol 3D · Pícea de Noruega\",\"stage\":\"importación Babylon\",\"durationMs\":325,\"bytes\":2073360,\"ok\":true,\"at\":\"2026-12-14T01:35:29.306Z\"},{\"model\":\"Árbol 3D · Pino silvestre\",\"stage\":\"importación Babylon\",\"durationMs\":120,\"bytes\":2105648,\"ok\":true,\"at\":\"2026-12-14T01:35:29.370Z\"},{\"model\":\"Vikingo\",\"stage\":\"importación Babylon\",\"durationMs\":11785,\"bytes\":14068192,\"ok\":true,\"at\":\"2026-12-14T01:36:58.570Z\"},{\"model\":\"Vikingo\",\"stage\":\"montaje y rig\",\"durationMs\":38,\"bytes\":14068192,\"ok\":true,\"at\":\"2026-12-14T01:36:58.608Z\"},{\"model\":\"El caballero acorazado\",\"stage\":\"importación Babylon\",\"durationMs\":6532,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-12-14T01:37:26.344Z\"},{\"model\":\"Caballero VillageGuard0_0\",\"stage\":\"instanciación y montaje\",\"durationMs\":335,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-12-14T01:37:26.682Z\"},{\"model\":\"Caballero VillageGuard0_1\",\"stage\":\"instanciación y montaje\",\"durationMs\":336,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-12-14T01:37:28.164Z\"},{\"model\":\"Caballero VillageGuard0_2\",\"stage\":\"instanciación y montaje\",\"durationMs\":273,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-12-14T01:37:28.451Z\"},{\"model\":\"El modelo independiente de los aldeanos\",\"stage\":\"importación Babylon\",\"durationMs\":18556,\"bytes\":11354468,\"ok\":true,\"at\":\"2026-12-14T01:37:47.023Z\"},{\"model\":\"Aldeano Villager_0_0\",\"stage\":\"instanciación y montaje\",\"durationMs\":268,\"bytes\":11354468,\"ok\":true,\"at\":\"2026-12-14T01:37:47.292Z\"},{\"model\":\"Aldeano Villager_0_1\",\"stage\":\"instanciación y montaje\",\"durationMs\":189,\"bytes\":11354468,\"ok\":true,\"at\":\"2026-12-14T01:37:47.536Z\"},{\"model\":\"Vikingo\",\"stage\":\"espera total de protagonista\",\"durationMs\":87820,\"bytes\":14068192,\"ok\":true,\"at\":\"2026-12-14T01:37:47.557Z\"},{\"model\":\"NPC cercano VillageGuard2_0\",\"stage\":\"mejora GLB diferida\",\"durationMs\":297,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-12-14T01:37:48.291Z\"},{\"model\":\"NPC cercano Villager_2_1\",\"stage\":\"mejora GLB diferida\",\"durationMs\":261,\"bytes\":11354468,\"ok\":true,\"at\":\"2026-12-14T01:38:04.320Z\"},{\"model\":\"NPC cercano VillageGuard2_2\",\"stage\":\"mejora GLB diferida\",\"durationMs\":313,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-12-14T01:38:21.579Z\"}],\"glbResources\":[],\"startupErrors\":{\"consoleErrors\":[],\"runtimeErrors\":[],\"unhandledRejections\":[]},\"frameDiagnostics\":null,\"coastWarmup\":null,\"sceneWarmup\":null,\"resourceGate\":null,\"startupHandoff\":null,\"backgroundModels\":{\"startedAt\":\"2026-12-14T01:37:47.559Z\",\"npc\":\"ready-before-entry\",\"fauna\":\"loading-before-entry\",\"order\":\"vikingo → NPC de la zona inicial → gaviotas → fauna terrestre → shaders y selector\"},\"sceneSnapshot\":{\"meshCount\":4595,\"transformNodeCount\":1072,\"textureCount\":87,\"pendingTextures\":0,\"animationGroupCount\":18,\"waitingItems\":0},\"captureTimeMs\":194480.7} · page.waitForFunction: Timeout 180000ms exceeded.\n    at startGame (file:///home/runner/work/Minimo-android/Minimo-android/scripts/explorer-patrol.mjs:309:11)\n    at async main (file:///home/runner/work/Minimo-android/Minimo-android/scripts/explorer-patrol.mjs:562:5)"
     }
   ],
   "verdict": "failed"
