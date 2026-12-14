@@ -6,6 +6,8 @@ const assert = require("node:assert/strict");
 const source = fs.readFileSync("scripts/game-session-recorder.js", "utf8");
 const workbench = fs.readFileSync("inspector/unified-workbench.js", "utf8");
 const inspectorHtml = fs.readFileSync("inspector/index.html", "utf8");
+const liveDiagnostics = fs.readFileSync("inspector/phase1-live.js", "utf8");
+const gameHtml = fs.readFileSync("index.html", "utf8");
 const workbenchCss = fs.readFileSync("inspector/unified-workbench.css", "utf8");
 new vm.Script(source, { filename: "scripts/game-session-recorder.js" });
 new vm.Script(workbench, { filename: "inspector/unified-workbench.js" });
@@ -19,6 +21,35 @@ assert.ok(historySource.includes('const author=commitAuthor.name||githubAuthor.l
   "History entries must tolerate missing GitHub author metadata and use commit or committer fallbacks.");
 assert.doesNotMatch(historySource, /commit\\.commit\\.(?:author|committer)/,
   "The GitHub commit object must not be read through a nonexistent nested commit property.");
+assert.ok(historySource.includes('CACHE_KEY="elsn-inspector-game-history-v1"') &&
+  historySource.includes("rememberHistoryPage") &&
+  historySource.includes("credentials:\"omit\"") &&
+  historySource.includes("mode:\"cors\""),
+  "The project history must use a simple public GET and retain loaded pages for offline reopening.");
+assert.ok(historySource.includes("fallback=storedHistory.slice(start,start+PAGE_SIZE)") &&
+  historySource.includes("carga guardada del navegador"),
+  "The full history reader must render its saved copy when GitHub is unavailable.");
+assert.ok(gameHtml.includes("if(new URLSearchParams(window.location.search).has('phase1-diagnostics'))") &&
+  gameHtml.includes("window.__ELSN_INSPECTOR_CAPTURE_FRAME__=()=>new Promise") &&
+  gameHtml.includes("scene.onAfterRenderObservable.add") &&
+  gameHtml.includes("context.drawImage(canvas,0,0,width,height)") &&
+  gameHtml.includes("copy.toBlob(blob=>"),
+  "The game must expose a one-shot post-render screenshot bridge only in Inspector diagnostic mode.");
+assert.ok(liveDiagnostics.includes("win.__ELSN_INSPECTOR_CAPTURE_FRAME__") &&
+  liveDiagnostics.includes("sample.game.gameStarted!==true") &&
+  liveDiagnostics.includes("inspector-capture=2"),
+  "The Inspector must request the one-shot frame bridge and require a live game before saving a screenshot.");
+const frameLoadStart=liveDiagnostics.indexOf("frame.addEventListener('load', () => {");
+const frameLoadEnd=liveDiagnostics.indexOf("\n  frame.addEventListener('error'",frameLoadStart);
+assert.ok(frameLoadStart>=0&&frameLoadEnd>frameLoadStart,"The embedded game load handler must remain testable.");
+const frameLoad=liveDiagnostics.slice(frameLoadStart,frameLoadEnd);
+assert.ok(frameLoad.includes("$('captureGameScreenshot').disabled = true") &&
+  frameLoad.includes("beginWaitingForGame();"),
+  "The screenshot button must remain disabled until live telemetry confirms that the game is ready.");
+assert.ok(inspectorHtml.includes('game-history.js?v=3') &&
+  inspectorHtml.includes('phase1-live.js?v=8') &&
+  inspectorHtml.includes('app.js?v=20261214.2'),
+  "All fixed Inspector modules must use fresh mobile-browser cache keys.");
 
 async function verifyHistoryAuthorFallbacks(){
   const listeners={};
@@ -272,6 +303,6 @@ console.log("post-match performance diagnosis: PASS");
 assert.ok(inspectorHtml.includes('diagnostic-triage-core.js?v=1') &&
   inspectorHtml.indexOf('diagnostic-triage-core.js?v=1') < inspectorHtml.indexOf('../scripts/npc-agent-core.js') &&
   inspectorHtml.includes('npc-agents.js?v=4') &&
-  inspectorHtml.includes('unified-workbench.css?v=12') &&
+  inspectorHtml.includes('unified-workbench.css?v=13') &&
   inspectorHtml.includes('unified-workbench.js?v=21'),
   "The live session report must use the shared triage module and current Inspector asset versions.");
