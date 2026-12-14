@@ -186,7 +186,7 @@ assert.ok(gateBlock.includes("id:'initial-coast'")&&gateBlock.includes("id:'init
   blockingGate.includes("await resetCampaignForNewGame()")&&
   blockingGate.includes("verifyStartupFramePacing")&&
   gateBlock.includes("startupResourceSnapshot.shaderWarmup.completeBeforeMenu!==true")&&
-  !gateBlock.includes("startupResourceSnapshot.shaderWarmup.deferredMaterialVariants!==0")&&
+  gateBlock.includes("startupResourceSnapshot.shaderWarmup.deferredMaterialVariants!==0")&&
   gateBlock.includes("startupResourceSnapshot.shaderWarmup.pendingMaterialVariants!==0")&&
   gateBlock.includes("startupResourceSnapshot.shaderWarmup.failedMaterialVariants!==0")&&
   builder.includes("scope:'all 13 islands and all preloaded world meshes'")&&
@@ -200,7 +200,7 @@ for(const marker of [
   'if((i/3)%1024===0&&performance.now()-terrainSliceStartedAt>=5.5){await yieldStartupFrame();terrainSliceStartedAt=performance.now();}',
   'await createIslandTerrain(island,index);',
   'async function spawnNaturalVegetationAndFauna(onlyIslandIndex=null){',
-  'await spawnNaturalVegetationAndFauna(initialTerrainIslandIndex);',
+  'await spawnNaturalVegetationAndFauna();',
   'forestPlantSliceStartedAt={value:performance.now()}',
   'if(performance.now()-forestPlantSliceStartedAt.value>=5.5){await yieldStartupFrame();forestPlantSliceStartedAt.value=performance.now();}',
   'tree_push_replacement = "const plantedTree=createTree(x,z,rand(.78,1.12));if(plantedTree)trees.push(plantedTree);if(performance.now()-forestPlantSliceStartedAt.value>=5.5)',
@@ -214,10 +214,13 @@ assert.ok(builder.includes('audio_gate_start = " startupAudioPreload.then(result
   builder.includes("audioRequiredForEntry:false") &&
   !builder.includes("audio_wait_start = ("),
   'La precarga de efectos y música debe permanecer observable en segundo plano y no bloquear la barrera inicial.');
-assert.ok(html.includes("function loadWildlifeModels()")&&html.includes("function loadRiggedCoastalGulls()")&&
-  html.includes("ready-after-entry")&&html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
-  !html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("npcResolved"),
-  'La fauna completa se conserva, comienza tras un margen acotado y se coloca cerca de la isla activa.');
+assert.ok(builder.includes("fauna:'loading-before-entry'")&&
+  builder.includes("await loadRiggedCoastalGulls();")&&
+  builder.includes("await loadWildlifeModels();")&&
+  builder.includes("fauna='ready-before-entry'")&&
+  builder.includes("startupResourceFailures.push('cinco gaviotas y tres animales 3D')")&&
+  builder.includes("if(!coastalReferenceMode&&window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')"),
+  'La fauna completa se prepara bajo la pantalla de carga y cualquier fallo bloquea la entrada; no hay una cola necesaria después de jugar.');
 assert.match(html,/No se pudo identificar un roster obligatorio de guardianes y aldeanos/);
 assert.doesNotMatch(html,/cached=await readVikingFromBrowser\(\)/,'El GLB oficial del protagonista no debe duplicarse en IndexedDB.');
 assert.match(html,/async function saveCivilianHumanCache\(blob\)[\s\S]*?caches\.open\(VIKING_WEB_CACHE\)/,'El GLB civil debe usar Cache API y no duplicarse en IndexedDB.');
