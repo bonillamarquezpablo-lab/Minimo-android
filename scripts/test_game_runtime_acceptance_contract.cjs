@@ -320,17 +320,19 @@ assert.ok(warriorMountBlock.indexOf("mountStartedAt=performance.now();")>=0&&
 assert.match(startupReadiness, /player\.modelReady === true/);
 assert.match(startupReadiness, /player\.fallbackVisible === false/);
 assert.match(startupReadiness, /resourceGate\.ready === true/);
-assert.ok(game.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';") &&
-  game.includes("window.__elSinNombreStartupSmoke.worldReady=true") &&
-  buildSite.includes("fauna:{required:false,deferred:!coastalReferenceMode") &&
+assert.ok(game.includes("window.__elSinNombreStartupSmoke.worldReady=true") &&
+  buildSite.includes("fauna:{required:!coastalReferenceMode,deferred:false") &&
   buildSite.includes('npc_serial_wait_replacement =') &&
-  buildSite.includes('if(!coastalReferenceMode)await playerHumanLoadPromise;') &&
-  buildSite.includes('optional_npc_scheduler_code = r') &&
-  game.includes('const startOptionalFauna=async()=>{') &&
-  game.includes('await loadRiggedCoastalGulls();') &&
-  game.includes('await loadWildlifeModels();') &&
-  game.includes("state:'loading-after-entry'"),
-  'The playable world must become ready without waiting for NPC or wildlife GLBs; their complete models, rigs and animations continue loading after entry.');
+  buildSite.includes('await Promise.all([playerHumanLoadPromise,npcStartupPromise]);') &&
+  buildSite.includes('npcVisuals.fallbackWarriors!==0') &&
+  buildSite.includes('npcVisuals.fallbackCivilians!==0') &&
+  buildSite.includes("fauna:'loading-before-entry'") &&
+  buildSite.includes("fauna='ready-before-entry'") &&
+  buildSite.includes('await loadRiggedCoastalGulls();') &&
+  buildSite.includes('await loadWildlifeModels();') &&
+  !buildSite.includes('optional_npc_scheduler_code = r') &&
+  buildSite.includes('entryAllowed=ready&&performanceWithinTarget'),
+  'The playable world must remain locked until every NPC and wildlife GLB is mounted, zero provisional bodies remain, and the complete scene passes the 60 FPS gate.');
 assert.match(smoke, /automatedVisualAcceptance: false/,
   'Visible NPC dialogue acceptance must remain with the player.'); 
 assert.doesNotMatch(smoke, /npcDialogueApproach|npcDialogueVisibilityWait|__ELSN_NPC_DIALOGUE_SMOKE_RESTORE__/,
