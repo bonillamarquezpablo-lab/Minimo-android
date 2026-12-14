@@ -84,13 +84,17 @@ assert.ok(build.includes("recordStartupTask('Auditoría inicial de asentamientos
 assert.ok(build.includes('if((index+1)%2===0&&index+1<smokeEmitters.length)await yieldStartupFrame();'),'Ambient smoke pool creation must yield between small batches with a bounded frame wait to avoid a long task.');
 assert.ok(index.includes('function getInitialNpcVisualBudget()')&&
   index.includes('const initialNpcBudget=getInitialNpcVisualBudget();')&&
-  build.includes('npcStartupPromise=startNpcHumanModels();')&&build.includes('await npcStartupPromise;')&&
-  build.includes('preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=120000)')&&
-  build.includes('nearbyNpcPreEntryActive?150:2600')&&build.includes('distance>115')&&
-  build.includes("fauna:'loading-before-entry'")&&build.includes('await loadRiggedCoastalGulls();')&&build.includes('gullsRequired:true')&&build.includes('gullsRequired:true')&&
-  build.includes('await loadWildlifeModels();')&&build.includes("task.fauna='ready-before-entry'")&&
-  build.includes('startupResourceSnapshot.fauna.complete!==true')&&build.includes('startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0'),
-  'Mobile startup must complete protagonist, NPCs visible around the initial area, gulls and terrestrial wildlife before the selector is released.');
+  build.includes('let npcStartupPromise=Promise.resolve(0);')&&
+  build.includes('if(!coastalReferenceMode)await playerHumanLoadPromise;')&&
+  build.includes("state:'queued-after-entry'")&&
+  build.includes("fauna:'queued-after-entry'")&&
+  build.includes('fauna:{required:false,deferred:!coastalReferenceMode')&&
+  !build.includes('await npcStartupPromise;')&&
+  !build.includes('await preloadNearbyNpcVisualUpgradesBeforeEntry();')&&
+  !build.includes("fauna:'loading-before-entry'")&&
+  !build.includes('startupResourceSnapshot.fauna.complete!==true')&&
+  !build.includes('startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0'),
+  'Only the protagonist and the playable first zone may block entry; NPC upgrades and fauna must be queued for the running game.'); 
 assert.ok(index.includes('function scheduleNearbyNpcVisualUpgrades(delayMs=0)')&&
   index.includes('requestIdleCallback(dispatchRun,{timeout:8000})')&&
   index.includes('idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000)')&&
@@ -105,10 +109,13 @@ assert.ok(build.includes('idleFallbackTimer=setTimeout(dispatchRun,1500)')&&
 
 const beginSagaAt=index.indexOf('function beginSaga(){');
 const beginSagaSource=beginSagaAt>=0?index.slice(beginSagaAt,beginSagaAt+900):'';
-assert.ok(beginSagaSource.includes('gameStarted=true;')&&!beginSagaSource.includes('scheduleNearbyNpcVisualUpgrades(')&&
-  build.includes('preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=120000)')&&
-  build.includes('startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0'),
-  'Nearby NPC GLB upgrades must be completed before the selector; the campaign handoff must not launch any post-click visual import queue.');
+assert.ok(beginSagaSource.includes('gameStarted=true;')&&
+  beginSagaSource.includes('scheduleOptionalNpcModels();')&&
+  !beginSagaSource.includes('scheduleNearbyNpcVisualUpgrades(')&&
+  build.includes("state:'queued-after-entry'")&&
+  build.includes("state.state='loading-after-entry'")&&
+  build.includes('scheduleNearbyNpcVisualUpgrades();'),
+  'The nearby NPC GLB upgrades must start only after the game is running, while procedural fallback actors remain visible.');
 assert.ok(recorder.includes('modelLoading')&&recorder.includes('startupDiagnostics: report.startupDiagnostics || null')&&
   recorder.includes('npcVisuals:sample.modelLoading.npcVisuals||null'),
   'Emergency reports must keep model-load and real-versus-fallback actor evidence even when the page is closed early.');
