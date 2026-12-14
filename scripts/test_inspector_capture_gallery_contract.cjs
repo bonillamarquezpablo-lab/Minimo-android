@@ -11,7 +11,7 @@ const hrafn=fs.readFileSync("scripts/hrafn-before-after.mjs","utf8");
 const report=fs.readFileSync("scripts/create_hrafn_ab_report.py","utf8");
 const runner=fs.readFileSync("scripts/run-unified-inspector.mjs","utf8");
 
-for(const id of ["compareZone","compareRange","beforeImage","afterImage","differenceImage","phaseName","phaseTime","phaseMeta"])
+for(const id of ["compareZone","compareRange","beforeImage","afterImage","differenceImage","phaseName","phaseTime","phaseMeta","compareZoneCount","comparePhaseCount","compareZoneDelta","compareCaptureState","compareOverallStatus","compareChangedRatio","compareChangedPixels","compareCameraStatus","compareMeanDelta","compareEdgeDelta","compareCaptureStatus","compareVersionPair","compareFullscreen","compareReset"])
  assert.ok(html.includes('id="'+id+'"'),"Before/after comparator control missing: "+id);
 assert.ok(workbench.includes("wbCaptureComparisonSlot") &&
  workbench.includes('move(sections.get("comparativa"),"wbCaptureComparisonSlot")'),
@@ -47,6 +47,11 @@ assert.ok(app.includes("activeCompareZone") &&
  app.includes("compareZone") &&
  app.includes("width='400%'"),
  "The comparison viewer must switch zones and reveal a selected hour from the four-frame contact strip.");
+assert.ok(app.includes("function toggleCompareFullscreen") && app.includes("data-compare-preset") && app.includes("compareChangedRatio") && app.includes("compareZoneDelta"),
+ "The visual lab must expose full-screen review, wipe presets and measured per-zone/per-phase comparison data.");
+assert.ok(html.includes("Laboratorio de capturas") && html.includes("Mostrar mapa de diferencias") && html.includes("Ampliar"),
+ "Capturas must render as a dedicated visual laboratory rather than a basic single-slider panel.");
+
 assert.ok(css.includes(".compare-selectors") &&
  css.includes(".compare-zone-meta") &&
  css.includes(".compare-stage"),
@@ -55,6 +60,14 @@ assert.ok(workbenchCss.includes(".wb-live-session-report") &&
  workbenchCss.includes(".wb-live-report-grid") &&
  workbenchCss.includes(".wb-capture-comparison-slot"),
  "The generated session report and comparison workspace must be styled as separate areas.");
+assert.ok(workbenchCss.includes(".capture-lab-hero") &&
+ workbenchCss.includes(".capture-overview-grid") &&
+ workbenchCss.includes(".capture-zone-select") &&
+ workbenchCss.includes(".capture-phase-card") &&
+ workbenchCss.includes(".capture-compare-stage") &&
+ workbenchCss.includes(".capture-inspector-panel"),
+ "The comparison workspace must have a distinct responsive visual-lab layout.");
+
 assert.ok(/phase1-live\.js\?v=10/.test(html) &&
  /app\.js\?v=20261214\.4/.test(html),
  "The live report and zone comparison scripts must use fresh cache keys.");
