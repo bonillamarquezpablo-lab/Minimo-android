@@ -1786,7 +1786,7 @@ def main() -> None:
  {title:'EL MUNDO',detail:'Dando forma a las islas y a la costa…'},
  {title:'PERSONAJES',detail:'Reuniendo guardianes y guerreros…'},
  {title:'FAUNA',detail:'Despertando la vida de las islas…'},
- {title:'GRÁFICOS',detail:'Encendiendo luz, agua y atmósfera…'},
+ {title:'ESTABILIZACIÓN',detail:'Midiendo la fluidez real antes de abrir el mundo…'},
  {title:'LA PARTIDA',detail:'Todo está preparado para zarpar…'}
 ];
 let startupProgressActiveIndex=-1,startupProgressStageStartedAt=performance.now();
@@ -1798,17 +1798,24 @@ function ensureStartupProgressPanel(){
  style.textContent=[
   '#elsnStartupProgressPanel{position:fixed;inset:0;z-index:2147482000;pointer-events:none;color:#f4ead8;font-family:Georgia,serif}',
   '#elsnStartupProgressPanel *{box-sizing:border-box}',
-  '#elsnStartupProgressPanel::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 17% 39%,rgba(179,137,79,.13),transparent 43%),radial-gradient(ellipse at 82% 18%,rgba(73,124,119,.23),transparent 42%),linear-gradient(180deg,rgba(2,10,13,.02) 0%,rgba(2,10,13,.03) 64%,rgba(2,9,11,.57) 82%,rgba(2,8,10,.94) 100%);pointer-events:none}',
+  '#elsnStartupProgressPanel::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 17% 39%,rgba(179,137,79,.13),transparent 43%),radial-gradient(ellipse at 82% 18%,rgba(73,124,119,.23),transparent 42%),linear-gradient(180deg,rgba(2,10,13,.02) 0%,rgba(2,10,13,.03) 64%,rgba(2,9,11,.57) 82%,rgba(2,8,10,.94) 100%);pointer-events:none;will-change:transform;animation:elsn-sp-atmosphere 28s ease-in-out infinite alternate}',
   '#elsnStartupProgressPanel::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgba(210,173,111,.5),transparent)}',
   '#elsnStartupProgressPanel .elsn-sp-content{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(780px,100%);padding:18px clamp(22px,6vw,68px) calc(20px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(3,11,13,0) 0%,rgba(3,11,13,.46) 22%,rgba(3,11,13,.88) 100%);border-top:1px solid rgba(205,166,102,.24)}',
   '#elsnStartupProgressPanel .elsn-sp-brand{display:flex;align-items:center;gap:9px;margin-bottom:11px;color:rgba(229,203,159,.78);font:700 9px/1.2 system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase}',
-  '#elsnStartupProgressPanel .elsn-sp-mark{display:inline-grid;place-items:center;width:20px;height:20px;border:1px solid rgba(220,181,116,.54);border-radius:50%;color:#e3c18b;font:16px/1 Georgia,serif}',
+  '#elsnStartupProgressPanel .elsn-sp-mark{display:inline-grid;place-items:center;width:20px;height:20px;border:1px solid rgba(220,181,116,.54);border-radius:50%;color:#e3c18b;font:16px/1 Georgia,serif;transform-origin:center;animation:elsn-sp-sigil 14s ease-in-out infinite}',
   '#elsnStartupProgressPanel .elsn-sp-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:10px}',
   '#elsnStartupProgressPanel .elsn-sp-stage{display:block;color:#f1dfc0;font:700 clamp(20px,4vw,29px)/1.05 Georgia,serif;letter-spacing:.075em;text-transform:uppercase;text-shadow:0 2px 18px rgba(0,0,0,.5)}',
   '#elsnStartupProgressPanel .elsn-sp-percent{flex:none;color:#f0d5a7;font:600 20px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums}',
-  '#elsnStartupProgressPanel .elsn-sp-track{height:3px;width:100%;overflow:hidden;background:rgba(255,255,255,.15);box-shadow:0 1px 8px rgba(0,0,0,.35)}',
+  '#elsnStartupProgressPanel .elsn-sp-track{position:relative;height:3px;width:100%;overflow:hidden;background:rgba(255,255,255,.15);box-shadow:0 1px 8px rgba(0,0,0,.35)}',
   '#elsnStartupProgressPanel .elsn-sp-fill{display:block;width:0;height:100%;background:linear-gradient(90deg,#9c7543,#f1d6a1);box-shadow:0 0 14px rgba(221,179,111,.55);transition:width .32s ease-out}',
+  '#elsnStartupProgressPanel .elsn-sp-track::after{content:"";position:absolute;inset:0 auto 0 0;width:24%;background:linear-gradient(90deg,transparent,rgba(255,246,225,.72),transparent);transform:translateX(-130%);animation:elsn-sp-sweep 2.4s ease-in-out infinite;pointer-events:none}',
   '#elsnStartupProgressPanel .elsn-sp-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;color:rgba(244,234,216,.86);font:500 11px/1.35 system-ui,sans-serif}',
+  '#elsnStartupProgressPanel .elsn-sp-performance{margin-top:8px;color:rgba(226,202,163,.86);font:800 9px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.045em;font-variant-numeric:tabular-nums}',
+  '#elsnStartupProgressPanel .elsn-sp-segment.is-active{background:#efd09b;box-shadow:0 0 9px rgba(239,208,155,.45);animation:elsn-sp-pulse 1.8s ease-in-out infinite}',
+  '@keyframes elsn-sp-atmosphere{0%{transform:scale(1) translate3d(-.35%,0,0);opacity:.82}100%{transform:scale(1.035) translate3d(.35%,-.3%,0);opacity:1}}',
+  '@keyframes elsn-sp-sigil{0%,100%{transform:rotate(-5deg);opacity:.78}50%{transform:rotate(5deg);opacity:1}}',
+  '@keyframes elsn-sp-sweep{0%{transform:translateX(-130%)}100%{transform:translateX(520%)}}',
+  '@keyframes elsn-sp-pulse{0%,100%{opacity:.68}50%{opacity:1}}'
   '#elsnStartupProgressPanel .elsn-sp-action{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.015em}',
   '#elsnStartupProgressPanel .elsn-sp-elapsed{flex:none;color:rgba(225,194,143,.78);font-variant-numeric:tabular-nums;letter-spacing:.08em}',
   '#elsnStartupProgressPanel .elsn-sp-segments{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:12px}',
@@ -1818,14 +1825,14 @@ function ensureStartupProgressPanel(){
   '#loading .loadBottom{display:none!important}',
   'body.game-running #elsnStartupProgressPanel{display:none!important;visibility:hidden!important;opacity:0!important}',
   '@media(max-width:480px){#elsnStartupProgressPanel .elsn-sp-content{padding:14px 22px calc(15px + env(safe-area-inset-bottom,0px))}#elsnStartupProgressPanel .elsn-sp-brand{margin-bottom:8px;font-size:8px;letter-spacing:.19em}#elsnStartupProgressPanel .elsn-sp-heading{margin-bottom:8px}#elsnStartupProgressPanel .elsn-sp-stage{font-size:23px}#elsnStartupProgressPanel .elsn-sp-percent{font-size:18px}#elsnStartupProgressPanel .elsn-sp-footer{margin-top:8px;font-size:10px}#elsnStartupProgressPanel .elsn-sp-segments{margin-top:10px;gap:4px}}',
-  '@media(prefers-reduced-motion:reduce){#elsnStartupProgressPanel .elsn-sp-fill,#elsnStartupProgressPanel .elsn-sp-segment{transition:none}}'
+  '@media(prefers-reduced-motion:reduce){#elsnStartupProgressPanel::before,#elsnStartupProgressPanel .elsn-sp-mark,#elsnStartupProgressPanel .elsn-sp-track::after,#elsnStartupProgressPanel .elsn-sp-segment.is-active{animation:none!important}#elsnStartupProgressPanel .elsn-sp-fill,#elsnStartupProgressPanel .elsn-sp-segment{transition:none}}'
  ].join('');
  document.head.appendChild(style);
  panel=document.createElement('section');
  panel.id='elsnStartupProgressPanel';
  panel.setAttribute('role','status');
  panel.setAttribute('aria-live','polite');
- panel.innerHTML='<div class="elsn-sp-content"><div class="elsn-sp-brand"><span class="elsn-sp-mark" aria-hidden="true">ᚠ</span><span>EL SIN NOMBRE · SAGA DEL NORTE</span></div><div class="elsn-sp-heading"><strong class="elsn-sp-stage" id="elsnStartupProgressStage">MOTOR 3D</strong><span class="elsn-sp-percent" id="elsnStartupProgressPercent">0%</span></div><div class="elsn-sp-track" id="elsnStartupProgressTrack" role="progressbar" aria-label="Preparación de la partida" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="elsn-sp-fill" id="elsnStartupProgressFill"></span></div><div class="elsn-sp-footer"><span class="elsn-sp-action" id="elsnStartupProgressAction">Despertando la maquinaria del mundo…</span><span class="elsn-sp-elapsed" id="elsnStartupProgressElapsed">00 s</span></div><div class="elsn-sp-segments" aria-hidden="true">'+startupProgressSteps.map((step,index)=>'<span class="elsn-sp-segment" data-step="'+index+'"></span>').join('')+'</div></div>';
+ panel.innerHTML='<div class="elsn-sp-content"><div class="elsn-sp-brand"><span class="elsn-sp-mark" aria-hidden="true">ᚠ</span><span>EL SIN NOMBRE · SAGA DEL NORTE</span></div><div class="elsn-sp-heading"><strong class="elsn-sp-stage" id="elsnStartupProgressStage">MOTOR 3D</strong><span class="elsn-sp-percent" id="elsnStartupProgressPercent">0%</span></div><div class="elsn-sp-track" id="elsnStartupProgressTrack" role="progressbar" aria-label="Preparación de la partida" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="elsn-sp-fill" id="elsnStartupProgressFill"></span></div><div class="elsn-sp-footer"><span class="elsn-sp-action" id="elsnStartupProgressAction">Despertando la maquinaria del mundo…</span><span class="elsn-sp-elapsed" id="elsnStartupProgressElapsed">00 s</span></div><div class="elsn-sp-performance" id="elsnStartupProgressMetrics">RENDIMIENTO · Preparando la medición de 60 FPS…</div><div class="elsn-sp-segments" aria-hidden="true">'+startupProgressSteps.map((step,index)=>'<span class="elsn-sp-segment" data-step="'+index+'"></span>').join('')+'</div></div>';
  document.body.appendChild(panel);
  if(!window.__ELSN_STARTUP_PROGRESS_TIMER__)window.__ELSN_STARTUP_PROGRESS_TIMER__=window.setInterval(()=>{
   const loading=document.getElementById('loading');
@@ -1858,6 +1865,16 @@ function renderStartupProgress(value,label){
  if(fill)fill.style.width=progress.toFixed(2)+'%';
  if(track)track.setAttribute('aria-valuenow',String(Math.round(progress)));
  if(action)action.textContent=label||step.detail;
+ const metrics=panel.querySelector('#elsnStartupProgressMetrics');
+ const fpsGate=window.__ELSN_STARTUP_FPS_GATE__||null;
+ if(metrics){
+  if(fpsGate&&fpsGate.measured===true){
+   const average=Number.isFinite(Number(fpsGate.averageFps))?Number(fpsGate.averageFps).toFixed(1):'--';
+   const p95=fpsGate.p95FrameMs===null||fpsGate.p95FrameMs===undefined?'--':Number(fpsGate.p95FrameMs).toFixed(1);
+   const within=Number.isFinite(Number(fpsGate.framesWithinTargetBudgetPct))?Number(fpsGate.framesWithinTargetBudgetPct).toFixed(1)+'%':'--';
+   metrics.textContent='RENDIMIENTO REAL · '+average+' FPS · P95 '+p95+' ms · '+within+' EN PRESUPUESTO';
+  }else metrics.textContent='RENDIMIENTO REAL · Midiendo una ventana estable de 60 FPS…';
+ }
  if(elapsed)elapsed.textContent=String(Math.max(0,Math.floor((performance.now()-startupProgressStageStartedAt)/1000))).padStart(2,'0')+' s';
  panel.querySelectorAll('[data-step]').forEach(node=>{
   const current=Number(node.getAttribute('data-step'));
