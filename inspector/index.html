@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#080d16">
 <meta name="description" content="Centro de inspección de EL SIN NOMBRE: informes, rendimiento, mundo, personajes y pruebas.">
 <title>Inspector Center · EL SIN NOMBRE</title>
-<link rel="stylesheet" href="style.css?v=phase1-live-6">
+<link rel="stylesheet" href="style.css?v=phase1-live-7">
 <link rel="stylesheet" href="unified-workbench.css?v=15">
 </head>
 <body>
@@ -180,7 +180,7 @@
           </div>
         </section>
         <div class="live-diagnostic-note" id="liveDiagnosticSource">Los datos aparecerán cuando el juego esté iniciado.</div>
-        <div class="live-diagnostic-actions"><button class="small-button" id="liveDownloadReport" type="button">Exportar datos de sesión (JSON)</button></div>
+        <div class="live-diagnostic-actions"><button class="small-button" id="liveDownloadReport" type="button">Exportar muestra actual (JSON)</button></div>
         <p class="live-diagnostic-note">El navegador no ofrece temperatura del SoC/GPU, uso total de CPU, RAM total ni VRAM. El indicador de dispositivo es una declaración manual, no una comprobación técnica. Los resultados de CI/SwiftShader no representan la GPU real del teléfono.</p>
         <details class="technical"><summary>Ver evidencia de esta sesión</summary><pre id="liveDiagnosticJson">Sin muestras todavía.</pre></details>
       </article>
@@ -320,7 +320,7 @@
               <img id="differenceImage" class="difference-layer" alt="Mapa de diferencias">
               <span class="compare-tag before" id="beforeTag">ANTES</span><span class="compare-tag after" id="afterTag">DESPUÉS</span><span class="compare-divider" id="compareDivider"></span>
             </div>
-            <div class="empty-state" id="compareEmpty"><div><strong>Esperando capturas de comparación</strong>Una inspección profunda publica las ocho imágenes y los cuatro mapas de diferencias para este visor.</div></div>
+            <div class="empty-state" id="compareEmpty"><div><strong>Esperando capturas de comparación</strong>Una inspección profunda publica las imágenes antes y después de cada zona para este visor.</div></div>
           </div>
           <aside class="compare-controls">
             <h3>Comparación táctil</h3><p>Arrastra el control o desliza sobre la imagen para comparar las dos versiones.</p>
@@ -391,8 +391,8 @@
     <button class="guide-finish" id="guideFinish" type="button">Terminar guía</button>
   </aside>
 </div>
-<script src="app.js?v=20261214.2" defer></script>
-<script type="module" src="phase1-live.js?v=8"></script>
+<script src="app.js?v=20261214.3" defer></script>
+<script type="module" src="phase1-live.js?v=9"></script>
 <script src="explorer-patrol.js?v=2" defer></script>
 <script src="../scripts/diagnostic-triage-core.js?v=1" defer></script>
 <script src="../scripts/npc-agent-core.js" defer></script>
