@@ -27,7 +27,7 @@ assert.ok(historySource.includes('CACHE_KEY="elsn-inspector-game-history-v1"') &
   historySource.includes("mode:\"cors\""),
   "The project history must use a simple public GET and retain loaded pages for offline reopening.");
 assert.ok(historySource.includes("fallback=storedHistory.slice(start,start+PAGE_SIZE)") &&
-  historySource.includes("carga guardada del navegador"),
+  historySource.includes("copia guardada del navegador"),
   "The full history reader must render its saved copy when GitHub is unavailable.");
 assert.ok(gameHtml.includes("if(new URLSearchParams(window.location.search).has('phase1-diagnostics'))") &&
   gameHtml.includes("window.__ELSN_INSPECTOR_CAPTURE_FRAME__=()=>new Promise") &&
@@ -110,7 +110,7 @@ assert.ok(workbench.includes('activate("partida")'), "The Inspector must open on
 assert.ok(historySource.includes("api.github.com/repos/bonillamarquezpablo-lab/Minimo-android/commits") &&
   historySource.includes("PAGE_SIZE=30") && historySource.includes("wbGameHistoryMore"),
   "The history tab must page through the full GitHub commit history rather than a hardcoded selection.");
-assert.ok(inspectorHtml.includes('game-history.js?v=2'), "The full project history loader must be included in the Inspector.");
+assert.ok(inspectorHtml.includes('game-history.js?v=3'), "The full project history loader must be included in the Inspector.");
 assert.ok(inspectorHtml.includes('id="captureVaultGrid"') && workbench.includes('closest(".capture-vault")'),
   "The local screenshot gallery must remain present and be moved into the Captures tab.");
 assert.ok(workbench.includes("registro local que guarda la aplicación") &&
@@ -135,7 +135,7 @@ assert.ok(workbench.includes("Long Animation Frames") && workbench.includes("jsH
   "The Inspector must surface browser long-animation-frame attribution and the JavaScript heap growth trend.");
 assert.ok(workbench.includes("timeoutFallbackSamples") && workbench.includes("healthSnapshotReadP95Ms") && workbench.includes("subsystemSnapshotReadP95Ms"),
   "The Inspector must show timeout-fallback coverage and separate health-snapshot/subsystem read costs.");
-assert.ok(inspectorHtml.includes("unified-workbench.css?v=12") && inspectorHtml.includes("unified-workbench.js?v=21"),
+assert.ok(inspectorHtml.includes("unified-workbench.css?v=13") && inspectorHtml.includes("unified-workbench.js?v=21"),
   "Inspector cache versions must point to the new diagnostic layout.");
 const loadReportStart = workbench.indexOf("  async function loadReport() {");
 const loadReportEnd = workbench.indexOf("\n  async function persistImportedReport", loadReportStart);
