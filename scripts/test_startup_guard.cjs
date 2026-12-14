@@ -222,10 +222,14 @@ assert.match(html,/async function saveCivilianHumanCache\(blob\)[\s\S]*?caches\.
 assert.match(html,/RECURSO OBLIGATORIO: escena y shaders · agotado el plazo de 10 minutos/);
 assert.match(html,/timer=setTimeout\(\(\)=>controller\.abort\(\),45000\)/);
 
-// NPC remain mandatory before entry; only ambient fauna may load after the playable screen is released.
+// The protagonist is required before entry; procedural NPC bodies stay visible while GLB upgrades are queued after entry.
 assert.doesNotMatch(html,/setTimeout\(startDeferredWorldModels/);
-assert.doesNotMatch(html,/function startDeferredWorldModels\(\)/,'No debe existir una ruta de carga diferida de NPC obligatorios.');
-assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromise\]\)/);
+assert.doesNotMatch(html,/function startDeferredWorldModels\(\)/,'No debe existir una segunda ruta duplicada de carga de NPC.');
+assert.ok(builder.includes('npc_serial_wait_replacement =') &&
+  builder.includes('if(!coastalReferenceMode)await playerHumanLoadPromise;') &&
+  builder.includes("state:'queued-after-entry'") &&
+  builder.includes('function scheduleOptionalNpcModels(){'),
+  'Only the protagonist and initial playable view may block entry; NPC GLB upgrades must run after entry while procedural bodies remain active.');
 
 // Keep the constrained-device budgets and Quality grass behavior.
 assert.match(html,/function getInitialNpcVisualBudget\(\)/);
