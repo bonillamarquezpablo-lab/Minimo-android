@@ -8,11 +8,19 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
   const $ = id => document.getElementById(id);
   const frame = $('liveGameFrame');
   const history = [];
-  const MAX_SAMPLES = 180;
+  const MAX_SAMPLES = 900; // 15 minutes at one sample per second, with a hard memory bound.
   const SAMPLE_INTERVAL_MS = 1000;
   let sampleTimer = null;
   let waitTimer = null;
   let sessionStartedAt = null;
+  let sessionActive = false;
+  let samplingPausedAt = null;
+  let pausedDurationMs = 0;
+  let backgroundPauseCount = 0;
+  let totalValidSamples = 0;
+  let droppedValidSamples = 0;
+  let lastRenderedAnalysis = null;
+  let lastAnalysisSampleCount = -1;
   let sessionId = null;
   let lastSnapshot = null;
   let lastWorldUpdateCount = null;
@@ -37,6 +45,67 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
   function setMetric(id, value) {
     const target = $(id);
     if (target) target.textContent = value;
+  }
+
+  function recordHistorySample(sample) {
+    history.push(sample);
+    totalValidSamples++;
+    if (history.length > MAX_SAMPLES) {
+      history.shift();
+      droppedValidSamples++;
+    }
+  }
+
+  function resetSessionMeasurements() {
+    history.length = 0;
+    totalValidSamples = 0;
+    droppedValidSamples = 0;
+    pausedDurationMs = 0;
+    backgroundPauseCount = 0;
+    samplingPausedAt = null;
+    lastRenderedAnalysis = null;
+    lastAnalysisSampleCount = -1;
+  }
+
+  function liveSnapshotDiagnostic(sample, analysis) {
+    const game = sample.game || {};
+    const metrics = game.measurements || {};
+    const timing = game.frameTiming || {};
+    return {
+      type: 'live-snapshot',
+      capturedAt: sample.capturedAt,
+      gameBuild: sample.gameBuild || null,
+      gameStarted: game.gameStarted === true,
+      session: {
+        validSamples: totalValidSamples,
+        retainedSamples: history.length,
+        droppedSamples: droppedValidSamples,
+        retentionLimit: MAX_SAMPLES,
+        intervalMs: SAMPLE_INTERVAL_MS
+      },
+      current: {
+        fps: metrics.fps ?? null,
+        frameTiming: {
+          p50Ms: timing.p50Ms ?? null,
+          p95Ms: timing.p95Ms ?? null,
+          p99Ms: timing.p99Ms ?? null,
+          maxMs: timing.maxMs ?? null
+        },
+        worldUpdateMs: metrics.worldUpdateMs ?? null,
+        renderCpuMs: metrics.renderCpuMs ?? null,
+        gpuFrameMs: metrics.gpuFrameMs ?? null,
+        drawCalls: metrics.drawCalls ?? null,
+        activeMeshes: metrics.activeMeshes ?? null,
+        jsHeapUsedMB: metrics.jsHeapUsedMB ?? null
+      },
+      analysis: analysis ? {
+        status: analysis.status,
+        severity: analysis.severity,
+        priority: analysis.priority,
+        interpretation: analysis.interpretation
+      } : null,
+      note: 'Vista rápida de la última lectura. El informe completo se calcula una sola vez al terminar la sesión.'
+    };
   }
 
   function readSnapshot() {
@@ -405,11 +474,8 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
       if(!snapshot)throw new Error(lastReadError||'No se ha podido leer el estado del juego.');
       if(snapshot.game.gameStarted!==true)throw new Error('Inicia una partida antes de guardar una incidencia.');
       lastSnapshot=snapshot;
-      if(snapshot.game.dataQuality.validFrameWindow){
-        history.push(snapshot);
-        if(history.length>MAX_SAMPLES)history.shift();
-      }
-      render(snapshot);
+      if(snapshot.game.dataQuality.validFrameWindow)recordHistorySample(snapshot);
+      render(snapshot,true);
       const capturedAt=new Date().toISOString();
       const sessionId='incident-'+capturedAt.replace(/[^0-9]/g,'').slice(0,17)+'-'+Math.random().toString(36).slice(2,7);
       const report={
@@ -498,6 +564,22 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
       gameUrl:latest?.gameUrl||null,
       sampleIntervalMs:SAMPLE_INTERVAL_MS,
       sampleCount:samples.length,
+      totalValidSampleCount,
+      droppedSampleCount:droppedValidSamples,
+      sampleRetention:{
+        maximumSamples:MAX_SAMPLES,
+        retainedSamples:samples.length,
+        totalValidSamples,
+        droppedSamples:droppedValidSamples,
+        firstRetainedAt:samples[0]?.capturedAt||null,
+        lastRetainedAt:samples[samples.length-1]?.capturedAt||null,
+        retainedWindowSeconds:samples.length>1?Math.max(0,(Date.parse(samples[samples.length-1].capturedAt)-Date.parse(samples[0].capturedAt))/1000):0
+      },
+      measurementVisibility:{
+        backgroundPauseCount,
+        excludedBackgroundDurationMs:Math.round(pausedDurationMs),
+        activeDurationSeconds:Math.max(0,(Date.parse(finishedAt)-Date.parse(sessionStartedAt||finishedAt)-pausedDurationMs)/1000)
+      },
       objective:{fps:DEFAULT_TARGET_FPS,frameBudgetMs:Number((1000/DEFAULT_TARGET_FPS).toFixed(3))},
       summary:{
         averageFps:avgFps===null?null:Number(avgFps.toFixed(2)),
@@ -505,7 +587,8 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
         medianP95Ms:median(p95Values),medianP99Ms:median(p99Values),
         worldUpdateMedianMs:median(worldValues),renderCpuMedianMs:median(renderValues),gpuFrameMedianMs:median(gpuValues),
         validIntervals:samples.filter(item=>item.fps!==null&&item.frameTiming.p95Ms!==null).length,
-        durationSeconds:samples.length>1?Math.max(0,(Date.parse(samples[samples.length-1].capturedAt)-Date.parse(samples[0].capturedAt))/1000):0
+        durationSeconds:Math.max(0,(Date.parse(finishedAt)-Date.parse(sessionStartedAt||finishedAt)-pausedDurationMs)/1000),
+        retainedWindowSeconds:samples.length>1?Math.max(0,(Date.parse(samples[samples.length-1].capturedAt)-Date.parse(samples[0].capturedAt))/1000):0
       },
       sessionFinding:finding,
       latest,
@@ -546,7 +629,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     const node=$('liveDiagnosticJson');if(node)node.textContent=JSON.stringify(report,null,2);
   }
 
-  function render(sample) {
+  function render(sample, forceAnalysis = false) {
     const game = sample.game;
     const values = game.measurements;
     const timing = game.frameTiming;
@@ -563,7 +646,11 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     setMetric('liveRenderSize', values.renderWidth !== null && values.renderHeight !== null
       ? fmt(values.renderWidth, 0) + ' × ' + fmt(values.renderHeight, 0) : '—');
     setMetric('liveHeap', fmt(values.jsHeapUsedMB, 1, ' MB'));
-    const analysis = sessionAnalysis();
+    if (forceAnalysis || !lastRenderedAnalysis || history.length-lastAnalysisSampleCount>=5) {
+      lastRenderedAnalysis = sessionAnalysis();
+      lastAnalysisSampleCount = history.length;
+    }
+    const analysis = lastRenderedAnalysis || sessionAnalysis();
     const statusLabels = {
       'confirmado': 'Confirmado en varias sesiones',
       'probable': 'Incidencia probable',
@@ -593,7 +680,8 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
         ? 'No se ha observado un problema de frame time en los intervalos recogidos.'
         : 'No es posible atribuir una causa todavía; faltan datos o repetición.');
     renderList('liveFindingNextSteps', analysis.recommendedChecks, 'Recoger más muestras comparables.');
-    $('liveDiagnosticJson').textContent = JSON.stringify(buildReport(sample), null, 2);
+    const diagnosticJson = $('liveDiagnosticJson');
+    if (diagnosticJson) diagnosticJson.textContent = JSON.stringify(liveSnapshotDiagnostic(sample, analysis), null, 2);
     $('liveDiagnosticSource').textContent =
       'Origen: juego en navegador · Perfil: ' + (game.graphicsProfile || 'no informado') +
       ' · Diagnóstico GPU: ' + (game.profileDiagnosticsEnabled ? 'instrumentación solicitada' : 'no activada') +
@@ -613,8 +701,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     }
     lastSnapshot = sample;
     if (sample.game.gameStarted === true && sample.game.dataQuality.validFrameWindow) {
-      history.push(sample);
-      if (history.length > MAX_SAMPLES) history.shift();
+      recordHistorySample(sample);
     }
     render(sample);
     setStatus(sample.game.gameStarted === true
@@ -626,7 +713,8 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     if (sampleTimer) return;
     sessionStartedAt = new Date().toISOString();
     sessionId = window.crypto&&typeof window.crypto.randomUUID==='function'?window.crypto.randomUUID():'inspector-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
-    history.length = 0;
+    resetSessionMeasurements();
+    sessionActive = true;
     lastWorldUpdateCount = null;
     unchangedWorldPolls = 0;
     $('liveGameSample').disabled = false;
@@ -640,6 +728,11 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     if (waitTimer) window.clearInterval(waitTimer);
     sampleTimer = null;
     waitTimer = null;
+    sessionActive = false;
+    if (samplingPausedAt !== null) {
+      pausedDurationMs += Math.max(0,Date.now()-samplingPausedAt);
+      samplingPausedAt = null;
+    }
     $('liveGameStop').disabled = true;
     $('liveGameSample').disabled = !lastSnapshot;
     $('worldInspectionCapture').disabled = !lastSnapshot||lastSnapshot.game?.gameStarted!==true;
@@ -649,7 +742,8 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
   function beginGameLoad() {
     if(sessionStartedAt&&sampleTimer)finishLiveSession();
     else stopSampling();
-    history.length = 0;
+    resetSessionMeasurements();
+    sessionActive = false;
     sessionStartedAt = null;
     sessionId = null;
     lastSnapshot = null;
@@ -741,8 +835,25 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     document.body.appendChild(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible') setStatus('Medición pausada en segundo plano para evitar datos sesgados.');
-    else if (sampleTimer) takeSample();
+    if (document.visibilityState !== 'visible') {
+      if (sessionActive && sampleTimer) {
+        window.clearInterval(sampleTimer);
+        sampleTimer = null;
+        samplingPausedAt = Date.now();
+        backgroundPauseCount++;
+      }
+      setStatus('Medición pausada en segundo plano para no sesgar los resultados ni consumir recursos.');
+      return;
+    }
+    if (sessionActive && samplingPausedAt !== null) {
+      pausedDurationMs += Math.max(0,Date.now()-samplingPausedAt);
+      samplingPausedAt = null;
+      takeSample();
+      if (!sampleTimer) sampleTimer = window.setInterval(takeSample,SAMPLE_INTERVAL_MS);
+      setStatus('Medición reanudada · el tiempo en segundo plano queda excluido del informe.');
+    } else if (sampleTimer) {
+      takeSample();
+    }
   });
-  window.addEventListener('beforeunload', stopSampling);
+  window.addEventListener('beforeunload', stopSampling,{once:true});
 })();
