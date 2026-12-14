@@ -3394,6 +3394,8 @@ function updateWildlife(dt){
   startupCampaignPreparation.completedAt=new Date().toISOString();
   recordStartupTask('Estado inicial de nueva partida',campaignResetStartedAt,performance.now(),'ready',{preparedBeforeMenu:true});
  }else{
+  // Test/reference modes deliberately skip save reset, but still pass the guarded new-game handoff.
+  window.__ELSN_NEW_CAMPAIGN_READY__=true;
   startupCampaignPreparation.ready=true;
   startupCampaignPreparation.status='skipped-test-reference';
   startupCampaignPreparation.completedAt=new Date().toISOString();
