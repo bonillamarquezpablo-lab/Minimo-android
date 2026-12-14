@@ -1608,7 +1608,7 @@
       ["CPU · mundo",liveReportValue(summary.worldUpdateMedianMs??finding.medianWorldUpdateMs??measurements.worldUpdateMs," ms")],
       ["CPU · render",liveReportValue(summary.renderCpuMedianMs??finding.medianRenderCpuMs??measurements.renderCpuMs," ms")],
       ["GPU · fotograma",liveReportValue(summary.gpuFrameMedianMs??finding.medianGpuFrameMs??measurements.gpuFrameMs," ms")],
-      ["Errores del juego",String(report.runtimeErrors?.length??0)]
+      ["Duración",liveReportValue(summary.durationSeconds??null," s")]
     ];
     for(const [label,value] of metrics){const item=node("div","wb-live-report-metric");item.append(node("span","",label),node("strong","",value));grid.append(item);}
     const verdict=node("div","wb-live-report-verdict");
@@ -1657,7 +1657,7 @@
     const report=event.detail;
     if(!report||!report.sessionId||!Array.isArray(report.samples))return;
     renderInspectorLiveReport(report);
-    try{await saveInspectorLiveReport(report);const state=$("wbLiveReportState");if(state)state.textContent+=" · Guardado correctamente.";}
+    try{await saveInspectorLiveReport(report);await initializeInspectorLiveReports();const state=$("wbLiveReportState");if(state)state.textContent+=" · Guardado correctamente.";}
     catch(error){const state=$("wbLiveReportState");if(state)state.textContent="El informe está visible, pero no se pudo guardar: "+String(error.message||error);}
     const panel=$("wbTabInforme"),button=$("wbTabButtonInforme");
     if(panel&&button){button.dataset.hasNewReport="true";button.setAttribute("aria-label","Informe de la sesión disponible");}
