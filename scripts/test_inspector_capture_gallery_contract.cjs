@@ -16,8 +16,8 @@ for(const id of ["compareZone","compareRange","beforeImage","afterImage","differ
 assert.ok(workbench.includes("wbCaptureComparisonSlot") &&
  workbench.includes('move(sections.get("comparativa"),"wbCaptureComparisonSlot")'),
  "The Capturas main tab must receive the before/after comparison component.");
-assert.ok(workbench.includes("COMPARACIÓN VISUAL ENTRE VERSIONES") &&
- workbench.includes("El barrido horizontal revela la versión nueva sobre la anterior."),
+assert.ok(workbench.includes("LABORATORIO VISUAL · COMPARACIÓN A/B") &&
+ workbench.includes("Selecciona una zona y una de las cuatro horas"),
  "Capturas must explain its version-comparison purpose.");
 assert.ok(!html.includes('id="captureGameScreenshot"') &&
  !html.includes('id="captureVaultGrid"') &&
