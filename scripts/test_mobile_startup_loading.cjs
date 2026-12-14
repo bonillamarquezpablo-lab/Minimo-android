@@ -180,4 +180,13 @@ assert.ok(index.includes('class="battleAurora"') &&
   index.includes('stroke="#75a99a"') &&
   index.includes('#loading .loadBattlefield .battleAurora'),
   'The loading scene must have a subtle, lightweight animated northern aurora behind the longship, without video, filters or runtime particles.');
+const firstViewWarmupAt=index.indexOf('const sceneReadyTasks=[scene.whenReadyAsync()]');
+const firstViewWarmup=index.slice(firstViewWarmupAt,firstViewWarmupAt+1800);
+assert.ok(firstViewWarmupAt>=0 && !firstViewWarmup.includes('scene.compileMaterialsAsync') &&
+  firstViewWarmup.includes('visibleWarmupTarget=visibleWarmupBaseline+3') &&
+  firstViewWarmup.includes('visibleWarmupFrames<3') &&
+  firstViewWarmup.includes("status:'first-view-ready'") &&
+  firstViewWarmup.includes('remaining materials compile on demand'),
+  'Startup must wait for scene assets and three rendered frames from the initial camera, not compile shaders for every island before opening the selector.');
+
 console.log('MOBILE STARTUP LOADING CONTRACT OK');
