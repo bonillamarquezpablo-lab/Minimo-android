@@ -3,16 +3,16 @@
   "project": "EL SIN NOMBRE",
   "level": 1,
   "mode": "test-only-camera-observation-and-physical-guard-routes",
-  "startedAt": "2026-12-14T01:35:06.955Z",
-  "finishedAt": "2026-12-14T01:38:21.671Z",
+  "startedAt": "2026-12-14T01:44:44.763Z",
+  "finishedAt": "2026-12-14T01:47:59.306Z",
   "build": null,
   "renderer": "Chromium headless + ANGLE SwiftShader",
   "query": "?test=1",
   "run": {
-    "id": "49192583767",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/49192583767",
+    "id": "49193650411",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/49193650411",
     "branch": "366/merge",
-    "sha": "62e78005c79ec5ad50ee3f5be7ecdff993113131"
+    "sha": "d152304309e10e64ade5f5a2fe473acce12186e1"
   },
   "world": {
     "expectedIslands": 13,
@@ -46,130 +46,130 @@
       {
         "model": "Árbol 3D · Roble PBR 2K",
         "stage": "importación Babylon",
-        "durationMs": 314,
+        "durationMs": 250,
         "bytes": 1811640,
         "ok": true,
-        "at": "2026-12-14T01:35:29.237Z"
+        "at": "2026-12-14T01:45:02.453Z"
       },
       {
         "model": "Árbol 3D · Pícea de Noruega",
         "stage": "importación Babylon",
-        "durationMs": 325,
+        "durationMs": 241,
         "bytes": 2073360,
         "ok": true,
-        "at": "2026-12-14T01:35:29.306Z"
+        "at": "2026-12-14T01:45:02.508Z"
       },
       {
         "model": "Árbol 3D · Pino silvestre",
         "stage": "importación Babylon",
-        "durationMs": 120,
+        "durationMs": 94,
         "bytes": 2105648,
         "ok": true,
-        "at": "2026-12-14T01:35:29.370Z"
+        "at": "2026-12-14T01:45:02.557Z"
       },
       {
         "model": "Vikingo",
         "stage": "importación Babylon",
-        "durationMs": 11785,
+        "durationMs": 10247,
         "bytes": 14068192,
         "ok": true,
-        "at": "2026-12-14T01:36:58.570Z"
+        "at": "2026-12-14T01:46:49.206Z"
       },
       {
         "model": "Vikingo",
         "stage": "montaje y rig",
-        "durationMs": 38,
+        "durationMs": 30,
         "bytes": 14068192,
         "ok": true,
-        "at": "2026-12-14T01:36:58.608Z"
+        "at": "2026-12-14T01:46:49.236Z"
       },
       {
         "model": "El caballero acorazado",
         "stage": "importación Babylon",
-        "durationMs": 6532,
+        "durationMs": 2735,
         "bytes": 14617576,
         "ok": true,
-        "at": "2026-12-14T01:37:26.344Z"
+        "at": "2026-12-14T01:47:11.256Z"
       },
       {
         "model": "Caballero VillageGuard0_0",
         "stage": "instanciación y montaje",
-        "durationMs": 335,
+        "durationMs": 479,
         "bytes": 14617576,
         "ok": true,
-        "at": "2026-12-14T01:37:26.682Z"
+        "at": "2026-12-14T01:47:11.737Z"
       },
       {
         "model": "Caballero VillageGuard0_1",
         "stage": "instanciación y montaje",
-        "durationMs": 336,
+        "durationMs": 270,
         "bytes": 14617576,
         "ok": true,
-        "at": "2026-12-14T01:37:28.164Z"
+        "at": "2026-12-14T01:47:12.361Z"
       },
       {
         "model": "Caballero VillageGuard0_2",
         "stage": "instanciación y montaje",
-        "durationMs": 273,
+        "durationMs": 344,
         "bytes": 14617576,
         "ok": true,
-        "at": "2026-12-14T01:37:28.451Z"
+        "at": "2026-12-14T01:47:12.756Z"
       },
       {
         "model": "El modelo independiente de los aldeanos",
         "stage": "importación Babylon",
-        "durationMs": 18556,
+        "durationMs": 12451,
         "bytes": 11354468,
         "ok": true,
-        "at": "2026-12-14T01:37:47.023Z"
+        "at": "2026-12-14T01:47:25.223Z"
       },
       {
         "model": "Aldeano Villager_0_0",
         "stage": "instanciación y montaje",
-        "durationMs": 268,
+        "durationMs": 235,
         "bytes": 11354468,
         "ok": true,
-        "at": "2026-12-14T01:37:47.292Z"
+        "at": "2026-12-14T01:47:25.460Z"
       },
       {
         "model": "Aldeano Villager_0_1",
         "stage": "instanciación y montaje",
-        "durationMs": 189,
+        "durationMs": 153,
         "bytes": 11354468,
         "ok": true,
-        "at": "2026-12-14T01:37:47.536Z"
+        "at": "2026-12-14T01:47:25.714Z"
       },
       {
         "model": "Vikingo",
         "stage": "espera total de protagonista",
-        "durationMs": 87820,
+        "durationMs": 67656,
         "bytes": 14068192,
         "ok": true,
-        "at": "2026-12-14T01:37:47.557Z"
+        "at": "2026-12-14T01:47:25.732Z"
       },
       {
         "model": "NPC cercano VillageGuard2_0",
         "stage": "mejora GLB diferida",
-        "durationMs": 297,
+        "durationMs": 254,
         "bytes": 14617576,
         "ok": true,
-        "at": "2026-12-14T01:37:48.291Z"
+        "at": "2026-12-14T01:47:26.888Z"
       },
       {
         "model": "NPC cercano Villager_2_1",
         "stage": "mejora GLB diferida",
-        "durationMs": 261,
+        "durationMs": 204,
         "bytes": 11354468,
         "ok": true,
-        "at": "2026-12-14T01:38:04.320Z"
+        "at": "2026-12-14T01:47:40.041Z"
       },
       {
         "model": "NPC cercano VillageGuard2_2",
         "stage": "mejora GLB diferida",
-        "durationMs": 313,
+        "durationMs": 261,
         "bytes": 14617576,
         "ok": true,
-        "at": "2026-12-14T01:38:21.579Z"
+        "at": "2026-12-14T01:47:59.235Z"
       }
     ],
     "glbResources": [],
@@ -184,20 +184,20 @@
     "resourceGate": null,
     "startupHandoff": null,
     "backgroundModels": {
-      "startedAt": "2026-12-14T01:37:47.559Z",
+      "startedAt": "2026-12-14T01:47:25.732Z",
       "npc": "ready-before-entry",
       "fauna": "loading-before-entry",
       "order": "vikingo → NPC de la zona inicial → gaviotas → fauna terrestre → shaders y selector"
     },
     "sceneSnapshot": {
-      "meshCount": 4595,
-      "transformNodeCount": 1072,
+      "meshCount": 4584,
+      "transformNodeCount": 1059,
       "textureCount": 87,
       "pendingTextures": 0,
       "animationGroupCount": 18,
       "waitingItems": 0
     },
-    "captureTimeMs": 194480.7
+    "captureTimeMs": 194422.2
   },
   "gameplay": null,
   "audioNetwork": {
@@ -430,9 +430,19 @@
         "statusText": "Partial Content"
       },
       {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/gravel.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/stone01.ogg",
         "status": 200,
         "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/gravel.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/stone01.ogg",
@@ -450,19 +460,9 @@
         "statusText": "Partial Content"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/gravel.ogg",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
         "status": 200,
         "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/gravel.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood01.ogg",
@@ -478,14 +478,14 @@
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood02.ogg",
         "status": 206,
         "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood03.ogg",
-        "status": 200,
-        "statusText": "OK"
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_2.wav",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-footsteps/wood03.ogg",
         "status": 200,
         "statusText": "OK"
       },
@@ -515,6 +515,21 @@
         "statusText": "OK"
       },
       {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
         "status": 200,
         "statusText": "OK"
@@ -525,7 +540,7 @@
         "statusText": "Partial Content"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
         "status": 206,
         "statusText": "Partial Content"
       },
@@ -535,17 +550,22 @@
         "statusText": "Partial Content"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_4.wav",
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
       {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/oga-battle/battle_sound_effects/swish_3.wav",
+        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
@@ -556,36 +576,6 @@
       },
       {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_000.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/kenney-rpg-audio/chop.ogg",
-        "status": 206,
-        "statusText": "Partial Content"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_003.ogg",
-        "status": 200,
-        "statusText": "OK"
-      },
-      {
-        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_003.ogg",
         "status": 206,
         "statusText": "Partial Content"
       },
@@ -600,7 +590,17 @@
         "statusText": "OK"
       },
       {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_003.ogg",
+        "status": 200,
+        "statusText": "OK"
+      },
+      {
         "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_heavy_001.ogg",
+        "status": 206,
+        "statusText": "Partial Content"
+      },
+      {
+        "url": "http://127.0.0.1:4175/assets/audio/cc0-game-sfx/impact-sounds/impactMetal_medium_003.ogg",
         "status": 206,
         "statusText": "Partial Content"
       }
@@ -626,7 +626,7 @@
   "failures": [
     {
       "phase": "runner",
-      "error": "Error: El arranque no alcanzó worldReady: {\"worldReady\":false,\"bootFailed\":false,\"bodyClass\":\"booting\",\"loadingText\":\"Preparando personajes y fauna antes de entrar…\",\"loadingHelp\":null,\"wildlifeStartupTrace\":{\"kind\":null,\"stage\":\"idle\",\"startedAt\":0,\"updatedAt\":0,\"lastError\":null,\"history\":[]},\"wildlifeReadiness\":[],\"glbStageTimings\":[{\"model\":\"Árbol 3D · Roble PBR 2K\",\"stage\":\"importación Babylon\",\"durationMs\":314,\"bytes\":1811640,\"ok\":true,\"at\":\"2026-12-14T01:35:29.237Z\"},{\"model\":\"Árbol 3D · Pícea de Noruega\",\"stage\":\"importación Babylon\",\"durationMs\":325,\"bytes\":2073360,\"ok\":true,\"at\":\"2026-12-14T01:35:29.306Z\"},{\"model\":\"Árbol 3D · Pino silvestre\",\"stage\":\"importación Babylon\",\"durationMs\":120,\"bytes\":2105648,\"ok\":true,\"at\":\"2026-12-14T01:35:29.370Z\"},{\"model\":\"Vikingo\",\"stage\":\"importación Babylon\",\"durationMs\":11785,\"bytes\":14068192,\"ok\":true,\"at\":\"2026-12-14T01:36:58.570Z\"},{\"model\":\"Vikingo\",\"stage\":\"montaje y rig\",\"durationMs\":38,\"bytes\":14068192,\"ok\":true,\"at\":\"2026-12-14T01:36:58.608Z\"},{\"model\":\"El caballero acorazado\",\"stage\":\"importación Babylon\",\"durationMs\":6532,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-12-14T01:37:26.344Z\"},{\"model\":\"Caballero VillageGuard0_0\",\"stage\":\"instanciación y montaje\",\"durationMs\":335,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-12-14T01:37:26.682Z\"},{\"model\":\"Caballero VillageGuard0_1\",\"stage\":\"instanciación y montaje\",\"durationMs\":336,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-12-14T01:37:28.164Z\"},{\"model\":\"Caballero VillageGuard0_2\",\"stage\":\"instanciación y montaje\",\"durationMs\":273,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-12-14T01:37:28.451Z\"},{\"model\":\"El modelo independiente de los aldeanos\",\"stage\":\"importación Babylon\",\"durationMs\":18556,\"bytes\":11354468,\"ok\":true,\"at\":\"2026-12-14T01:37:47.023Z\"},{\"model\":\"Aldeano Villager_0_0\",\"stage\":\"instanciación y montaje\",\"durationMs\":268,\"bytes\":11354468,\"ok\":true,\"at\":\"2026-12-14T01:37:47.292Z\"},{\"model\":\"Aldeano Villager_0_1\",\"stage\":\"instanciación y montaje\",\"durationMs\":189,\"bytes\":11354468,\"ok\":true,\"at\":\"2026-12-14T01:37:47.536Z\"},{\"model\":\"Vikingo\",\"stage\":\"espera total de protagonista\",\"durationMs\":87820,\"bytes\":14068192,\"ok\":true,\"at\":\"2026-12-14T01:37:47.557Z\"},{\"model\":\"NPC cercano VillageGuard2_0\",\"stage\":\"mejora GLB diferida\",\"durationMs\":297,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-12-14T01:37:48.291Z\"},{\"model\":\"NPC cercano Villager_2_1\",\"stage\":\"mejora GLB diferida\",\"durationMs\":261,\"bytes\":11354468,\"ok\":true,\"at\":\"2026-12-14T01:38:04.320Z\"},{\"model\":\"NPC cercano VillageGuard2_2\",\"stage\":\"mejora GLB diferida\",\"durationMs\":313,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-12-14T01:38:21.579Z\"}],\"glbResources\":[],\"startupErrors\":{\"consoleErrors\":[],\"runtimeErrors\":[],\"unhandledRejections\":[]},\"frameDiagnostics\":null,\"coastWarmup\":null,\"sceneWarmup\":null,\"resourceGate\":null,\"startupHandoff\":null,\"backgroundModels\":{\"startedAt\":\"2026-12-14T01:37:47.559Z\",\"npc\":\"ready-before-entry\",\"fauna\":\"loading-before-entry\",\"order\":\"vikingo → NPC de la zona inicial → gaviotas → fauna terrestre → shaders y selector\"},\"sceneSnapshot\":{\"meshCount\":4595,\"transformNodeCount\":1072,\"textureCount\":87,\"pendingTextures\":0,\"animationGroupCount\":18,\"waitingItems\":0},\"captureTimeMs\":194480.7} · page.waitForFunction: Timeout 180000ms exceeded.\n    at startGame (file:///home/runner/work/Minimo-android/Minimo-android/scripts/explorer-patrol.mjs:309:11)\n    at async main (file:///home/runner/work/Minimo-android/Minimo-android/scripts/explorer-patrol.mjs:562:5)"
+      "error": "Error: El arranque no alcanzó worldReady: {\"worldReady\":false,\"bootFailed\":false,\"bodyClass\":\"booting\",\"loadingText\":\"Preparando personajes y fauna antes de entrar…\",\"loadingHelp\":null,\"wildlifeStartupTrace\":{\"kind\":null,\"stage\":\"idle\",\"startedAt\":0,\"updatedAt\":0,\"lastError\":null,\"history\":[]},\"wildlifeReadiness\":[],\"glbStageTimings\":[{\"model\":\"Árbol 3D · Roble PBR 2K\",\"stage\":\"importación Babylon\",\"durationMs\":250,\"bytes\":1811640,\"ok\":true,\"at\":\"2026-12-14T01:45:02.453Z\"},{\"model\":\"Árbol 3D · Pícea de Noruega\",\"stage\":\"importación Babylon\",\"durationMs\":241,\"bytes\":2073360,\"ok\":true,\"at\":\"2026-12-14T01:45:02.508Z\"},{\"model\":\"Árbol 3D · Pino silvestre\",\"stage\":\"importación Babylon\",\"durationMs\":94,\"bytes\":2105648,\"ok\":true,\"at\":\"2026-12-14T01:45:02.557Z\"},{\"model\":\"Vikingo\",\"stage\":\"importación Babylon\",\"durationMs\":10247,\"bytes\":14068192,\"ok\":true,\"at\":\"2026-12-14T01:46:49.206Z\"},{\"model\":\"Vikingo\",\"stage\":\"montaje y rig\",\"durationMs\":30,\"bytes\":14068192,\"ok\":true,\"at\":\"2026-12-14T01:46:49.236Z\"},{\"model\":\"El caballero acorazado\",\"stage\":\"importación Babylon\",\"durationMs\":2735,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-12-14T01:47:11.256Z\"},{\"model\":\"Caballero VillageGuard0_0\",\"stage\":\"instanciación y montaje\",\"durationMs\":479,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-12-14T01:47:11.737Z\"},{\"model\":\"Caballero VillageGuard0_1\",\"stage\":\"instanciación y montaje\",\"durationMs\":270,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-12-14T01:47:12.361Z\"},{\"model\":\"Caballero VillageGuard0_2\",\"stage\":\"instanciación y montaje\",\"durationMs\":344,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-12-14T01:47:12.756Z\"},{\"model\":\"El modelo independiente de los aldeanos\",\"stage\":\"importación Babylon\",\"durationMs\":12451,\"bytes\":11354468,\"ok\":true,\"at\":\"2026-12-14T01:47:25.223Z\"},{\"model\":\"Aldeano Villager_0_0\",\"stage\":\"instanciación y montaje\",\"durationMs\":235,\"bytes\":11354468,\"ok\":true,\"at\":\"2026-12-14T01:47:25.460Z\"},{\"model\":\"Aldeano Villager_0_1\",\"stage\":\"instanciación y montaje\",\"durationMs\":153,\"bytes\":11354468,\"ok\":true,\"at\":\"2026-12-14T01:47:25.714Z\"},{\"model\":\"Vikingo\",\"stage\":\"espera total de protagonista\",\"durationMs\":67656,\"bytes\":14068192,\"ok\":true,\"at\":\"2026-12-14T01:47:25.732Z\"},{\"model\":\"NPC cercano VillageGuard2_0\",\"stage\":\"mejora GLB diferida\",\"durationMs\":254,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-12-14T01:47:26.888Z\"},{\"model\":\"NPC cercano Villager_2_1\",\"stage\":\"mejora GLB diferida\",\"durationMs\":204,\"bytes\":11354468,\"ok\":true,\"at\":\"2026-12-14T01:47:40.041Z\"},{\"model\":\"NPC cercano VillageGuard2_2\",\"stage\":\"mejora GLB diferida\",\"durationMs\":261,\"bytes\":14617576,\"ok\":true,\"at\":\"2026-12-14T01:47:59.235Z\"}],\"glbResources\":[],\"startupErrors\":{\"consoleErrors\":[],\"runtimeErrors\":[],\"unhandledRejections\":[]},\"frameDiagnostics\":null,\"coastWarmup\":null,\"sceneWarmup\":null,\"resourceGate\":null,\"startupHandoff\":null,\"backgroundModels\":{\"startedAt\":\"2026-12-14T01:47:25.732Z\",\"npc\":\"ready-before-entry\",\"fauna\":\"loading-before-entry\",\"order\":\"vikingo → NPC de la zona inicial → gaviotas → fauna terrestre → shaders y selector\"},\"sceneSnapshot\":{\"meshCount\":4584,\"transformNodeCount\":1059,\"textureCount\":87,\"pendingTextures\":0,\"animationGroupCount\":18,\"waitingItems\":0},\"captureTimeMs\":194422.2} · page.waitForFunction: Timeout 180000ms exceeded.\n    at startGame (file:///home/runner/work/Minimo-android/Minimo-android/scripts/explorer-patrol.mjs:309:11)\n    at async main (file:///home/runner/work/Minimo-android/Minimo-android/scripts/explorer-patrol.mjs:562:5)"
     }
   ],
   "verdict": "failed"
