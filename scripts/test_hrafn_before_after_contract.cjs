@@ -3,35 +3,69 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const capture=fs.readFileSync('scripts/hrafn-before-after.mjs','utf8');
 const report=fs.readFileSync('scripts/create_hrafn_ab_report.py','utf8');
+const planner=fs.readFileSync('scripts/scene-capture-inspection.mjs','utf8');
 const inspector=fs.readFileSync('scripts/run-unified-inspector.mjs','utf8');
 const workflow=fs.readFileSync('.github/workflows/coastal-reference.yml','utf8');
-for(const token of ['HRAFN_BEFORE_URL','HRAFN_AFTER_URL',"id: 'dawn'","id: 'noon'","id: 'dusk'","id: 'midnight'","captureCanvas()","clock.pause()","clock.setTime(hour)","__ELSN_CAPTURE_SEED__","prepareCaptureFrame({ timeoutMs: 120000 })","worldReady === true","#chooseQuality","#continueUnnamed","#newGameChoice","sampleGraphicsPerformance","medianFps","medianFrameP95Ms","ANGLE SwiftShader"]){
-  assert.ok(capture.includes(token),'Missing deterministic mobile A/B capture feature: '+token);
-}
+const app=fs.readFileSync('inspector/app.js','utf8');
+const html=fs.readFileSync('inspector/index.html','utf8');
+for(const token of [
+  'HRAFN_BEFORE_URL','HRAFN_AFTER_URL',"id: 'dawn'","id: 'noon'","id: 'dusk'","id: 'midnight'",
+  'captureCanvas()','clock.pause()','clock.setTime(hour)','__ELSN_CAPTURE_SEED__',
+  'typeof window.__ELSN_TEST__.prepareCaptureFrame === \'function\'','worldReady === true','#chooseQuality',
+  '#continueUnnamed','#newGameChoice','sampleGraphicsPerformance','medianFps','medianFrameP95Ms',
+  'ANGLE SwiftShader','expandCapturePlan','createZoneInspectionShots','api.setCamera(camera)',
+  'api.setWaterState({time:hour,tide})','api.sceneViewSnapshot()','cameraVerified',
+  'scripts/scene-capture-plan.json','framesPerBuild','manifest.zones'
+]) assert.ok(capture.includes(token),'Missing deterministic multi-zone A/B capture feature: '+token);
 assert.match(capture,/width: 384, height: 832/);
 assert.match(capture,/deviceScaleFactor = 3\.75/);
 assert.match(capture,/isMobile: true, hasTouch: true/);
 assert.match(capture,/SM-S948B/);
 assert.match(capture,/deviceMemory/);
 assert.match(capture,/hardwareConcurrency/);
-assert.match(capture,/capturePhaseFrame/);
-assert.match(capture,/60000, label \+ ' ' \+ phaseId \+ ' canvas readback'/);
-assert.match(capture,/750\);\s*const captureResult/);
-assert.doesNotMatch(capture.slice(capture.indexOf('async function capturePhaseFrame'),capture.indexOf("if (!beforeUrl")),/api\.render\(\)/,'A/B must not force a duplicate synchronous render on SwiftShader.');
-assert.match(capture,/Page\.captureScreenshot/);
-assert.match(capture,/medianFrameP95Ms/);
-assert.match(capture,/manifest\.builds\.before\.build === manifest\.builds\.after\.build/);
-assert.match(capture,/A\/B comparison refused: before and after resolve to the same game release/);
-for(const token of ['ImageChops.difference','ANTES','DESPUÉS','changedPixelRatio','meanAbsoluteRgbDelta','beforeEdgeEnergy','afterEdgeEnergy','edgeEnergyDeltaPct','Frame time p95 (ms)','DPR efectivo de entrada FSR1','Viewport mismatch','report.md']){
-  assert.ok(report.includes(token),'Missing visual/performance report feature: '+token);
-}
-for(const token of ['scripts/hrafn-before-after.mjs','scripts/create_hrafn_ab_report.py','HRAFN_BEFORE_URL','HRAFN_AFTER_URL','artifacts/hrafn-before-after/report.md','Comparación gráfica móvil S26 Ultra']){
-  assert.ok(inspector.includes(token),'Unified inspector missing A/B phase: '+token);
-}
-for(const token of ['Build the baseline game in an isolated worktree','git rev-parse "$GITHUB_SHA^"','for attempt in $(seq 1 32); do','No distinct buildable baseline found in the 32-commit recovery window','4176','HRAFN_BEFORE_URL:','HRAFN_AFTER_URL: http://127.0.0.1:4175/','artifacts/hrafn-before-after/']){
-  assert.ok(workflow.includes(token),'Workflow missing exact parent baseline/mobile A/B wiring: '+token);
-}
+assert.match(capture,/captureZoneFrame/);
+assert.match(capture,/typeof clock\.pause !== 'function'/);
+assert.doesNotMatch(capture,/api\.render\(\)/,'The A/B capture must not force an extra synchronous full-scene render.');
+assert.match(capture,/60000, label\+' '\+shot\.zoneId\+' '\+phase\.id\+' lectura del lienzo'/);
+assert.match(capture,/await page\.waitForTimeout\(750\)/);
+assert.match(capture,/if\(shots\.length>120\)/);
+assert.match(capture,/if\(manifest\.builds\.before\.build&&manifest\.builds\.after\.build&&manifest\.builds\.before\.build===manifest\.builds\.after\.build\)/);
+assert.match(capture,/Comparación rechazada: antes y después apuntan al mismo build/);
+assert.match(capture,/cameraReadback/);
+assert.match(capture,/framesPerBuild:expected/);
+assert.match(planner,/export function createZoneInspectionShots/);
+assert.match(planner,/zone\.focus === 'water'/);
+assert.match(report,/ImageChops\.difference/);
+assert.match(report,/changedPixelRatio/);
+assert.match(report,/meanAbsoluteRgbDelta/);
+assert.match(report,/beforeEdgeEnergy/);
+assert.match(report,/afterEdgeEnergy/);
+assert.match(report,/edgeEnergyDeltaPct/);
+assert.match(report,/Frame time p95 \(ms\)/);
+assert.match(report,/DPR efectivo de entrada FSR1/);
+assert.match(report,/Viewport mismatch/);
+assert.match(report,/report\.md/);
+assert.match(report,/ANTES/);
+assert.match(report,/DESPUÉS/);
+assert.match(report,/zone_id/);
+assert.match(report,/preview_dir/);
+for(const token of [
+  'scripts/hrafn-before-after.mjs','scripts/create_hrafn_ab_report.py','HRAFN_BEFORE_URL',
+  'HRAFN_AFTER_URL','artifacts/hrafn-before-after/report.md','Comparación gráfica móvil S26 Ultra'
+])assert.ok(inspector.includes(token),'Unified inspector missing A/B phase: '+token);
+assert.ok(inspector.includes('zoneId+\'-\'+kind+\'.jpg\'')||inspector.includes('zoneId+\'-\'+kind'), 'Unified Inspector must publish one before/after/difference strip per zone.');
+assert.match(app,/activeCompareZone/);
+assert.match(app,/setCompareImageFrame/);
+assert.match(app,/compareZone/);
+assert.match(app,/width='400%'/);
+assert.ok(html.includes('id="compareZone"')&&html.includes('id="compareRange"')&&html.includes('id="beforeImage"')&&html.includes('id="afterImage"'),
+  'Capturas must expose the zone selector and horizontal before/after wipe.');
+for(const token of [
+  'Build the baseline game in an isolated worktree','git rev-parse "$GITHUB_SHA^"',
+  'for attempt in $(seq 1 32); do','No distinct buildable baseline found in the 32-commit recovery window',
+  '4176','HRAFN_BEFORE_URL:','HRAFN_AFTER_URL: http://127.0.0.1:4175/','artifacts/hrafn-before-after/'
+])assert.ok(workflow.includes(token),'Workflow missing exact parent baseline/mobile A/B wiring: '+token);
 assert.doesNotMatch(workflow,/feature\/unified-atmosphere-system/);
 assert.doesNotMatch(workflow,/manual-game-test-no-inspector|pull_request\.number\s*[!=]=\s*121/);
 assert.doesNotMatch(workflow,/^    continue-on-error:\s*true$/m);
-console.log('S26 ULTRA MOBILE A/B + PERFORMANCE + VISUAL INSPECTOR CONTRACT OK');
+console.log('MULTI-ZONE A/B + FOUR HOURS + HORIZONTAL WIPE CONTRACT OK');

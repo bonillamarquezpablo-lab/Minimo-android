@@ -3,23 +3,72 @@ const fs=require("node:fs");
 const assert=require("node:assert/strict");
 const html=fs.readFileSync("inspector/index.html","utf8");
 const live=fs.readFileSync("inspector/phase1-live.js","utf8");
+const app=fs.readFileSync("inspector/app.js","utf8");
+const workbench=fs.readFileSync("inspector/unified-workbench.js","utf8");
+const workbenchCss=fs.readFileSync("inspector/unified-workbench.css","utf8");
 const css=fs.readFileSync("inspector/style.css","utf8");
-const game=fs.readFileSync("index.html","utf8");
-for(const id of ["captureGameScreenshot","captureVaultStatus","captureVaultGrid"])
- assert.ok(html.includes('id="'+id+'"'),"Screenshot gallery control missing: "+id);
-for(const marker of ["elsn-inspector-capture-vault","indexedDB.open","saveScreenshotBlob","listScreenshots","deleteScreenshot","renderScreenshotVault","__ELSN_INSPECTOR_CAPTURE_FRAME__","sample.game.gameStarted!==true","No se ha guardado ninguna imagen"])
- assert.ok(live.includes(marker),"Screenshot persistence contract missing: "+marker);
-for(const marker of [".capture-vault",".capture-vault-grid",".capture-vault-card",".capture-vault-empty"])
- assert.ok(css.includes(marker),"Screenshot gallery styling missing: "+marker);
-assert.ok(/style\.css\?v=phase1-live-6/.test(html),"Screenshot gallery CSS must use a fresh cache version.");
-assert.ok(/phase1-live\.js\?v=8/.test(html),"Screenshot gallery script must use a fresh cache version.");
-assert.ok(live.includes("await new Promise((resolve,reject) =>") && live.includes("tx.oncomplete = () => { db.close(); resolve(items); }"),
- "Screenshot reads must resolve only after the IndexedDB transaction completes and the database is closed.");
-assert.ok(game.includes("if(new URLSearchParams(window.location.search).has('phase1-diagnostics'))") &&
- game.includes("scene.onAfterRenderObservable.add") && game.includes("context.drawImage(canvas,0,0,width,height)") &&
- game.includes("copy.toBlob(blob=>") && game.includes("image/png"),
- "The game must expose a one-shot post-render image copy for Inspector captures without enabling preserveDrawingBuffer in normal gameplay.");
-assert.ok(live.includes("beginWaitingForGame") && live.includes("$('captureGameScreenshot').disabled = true") &&
- live.includes("$('captureGameScreenshot').disabled = false"),
- "The capture control must remain disabled until a real active game is detected.");
-console.log("Inspector persistent screenshot gallery contract: PASS");
+const hrafn=fs.readFileSync("scripts/hrafn-before-after.mjs","utf8");
+const report=fs.readFileSync("scripts/create_hrafn_ab_report.py","utf8");
+const runner=fs.readFileSync("scripts/run-unified-inspector.mjs","utf8");
+
+for(const id of ["compareZone","compareRange","beforeImage","afterImage","differenceImage","phaseName","phaseTime","phaseMeta","compareZoneCount","comparePhaseCount","compareZoneDelta","compareCaptureState","compareOverallStatus","compareChangedRatio","compareChangedPixels","compareCameraStatus","compareMeanDelta","compareEdgeDelta","compareCaptureStatus","compareVersionPair","compareFullscreen","compareReset"])
+ assert.ok(html.includes('id="'+id+'"'),"Before/after comparator control missing: "+id);
+assert.ok(workbench.includes("wbCaptureComparisonSlot") &&
+ workbench.includes('move(sections.get("comparativa"),"wbCaptureComparisonSlot")'),
+ "The Capturas main tab must receive the before/after comparison component.");
+assert.ok(workbench.includes("LABORATORIO VISUAL · COMPARACIÓN A/B") &&
+ workbench.includes("Selecciona una zona y una de las cuatro horas"),
+ "Capturas must explain its version-comparison purpose.");
+assert.ok(!html.includes('id="captureGameScreenshot"') &&
+ !html.includes('id="captureVaultGrid"') &&
+ !live.includes("captureGameScreenshot") &&
+ !workbench.includes("wbCaptureGallerySlot") &&
+ !workbench.includes("data-wb-go-partida"),
+ "Capturas must not offer a manual in-game gallery or a button to open the game.");
+assert.ok(!workbench.includes("wbCaptureEvidenceSlot"),
+ "Automatic test evidence must remain with the test tools and not be mixed into version comparison.");
+
+for(const marker of ["elsn-inspector-session-report","function finishLiveSession()","reportSource:'inspector-live-session'","summary:{","samples,recentSamples:samples.slice(-60)"])
+ assert.ok(live.includes(marker),"The live gameplay report pipeline is missing: "+marker);
+assert.ok(workbench.includes("elsn-inspector-live-reports") &&
+ workbench.includes("saveInspectorLiveReport") &&
+ workbench.includes("renderInspectorLiveReport"),
+ "The session report generated from Partida must be saved and displayed in Informe.");
+
+for(const marker of ["expandCapturePlan","createZoneInspectionShots","api.setCamera(camera)","api.setWaterState({time:hour,tide})","api.sceneViewSnapshot()","cameraVerified","manifest.zones","phaseId"])
+ assert.ok(hrafn.includes(marker),"The visual comparison runner must capture deterministic world zones: "+marker);
+for(const marker of ["ImageChops.difference","zone_id","before_previews","after_previews","difference_previews","preview_dir","beforeEdgeEnergy","afterEdgeEnergy"])
+ assert.ok(report.includes(marker),"The multi-zone before/after report is missing: "+marker);
+for(const marker of ["runs/'+STATUS_RUN_ID+'/previews/","zoneId+'-'+kind+'.jpg'","comparisonManifest.zones","previews[zoneId]"])
+ assert.ok(runner.includes(marker),"The unified Inspector must publish every zone's before/after preview: "+marker);
+
+assert.ok(app.includes("activeCompareZone") &&
+ app.includes("setCompareImageFrame") &&
+ app.includes("compareZone") &&
+ app.includes("width='400%'"),
+ "The comparison viewer must switch zones and reveal a selected hour from the four-frame contact strip.");
+assert.ok(app.includes("function toggleCompareFullscreen") && app.includes("data-compare-preset") && app.includes("compareChangedRatio") && app.includes("compareZoneDelta") && app.includes("pointerdown") && app.includes("function setComparePositionFromPointer"),
+ "The visual lab must expose full-screen review, wipe presets and measured per-zone/per-phase comparison data.");
+assert.ok(html.includes("Laboratorio de capturas") && html.includes("Mostrar mapa de diferencias") && html.includes("Ampliar"),
+ "Capturas must render as a dedicated visual laboratory rather than a basic single-slider panel.");
+
+assert.ok(css.includes(".compare-selectors") &&
+ css.includes(".compare-zone-meta") &&
+ css.includes(".compare-stage"),
+ "The zone selector and slider must retain a responsive mobile layout.");
+assert.ok(workbenchCss.includes(".wb-live-session-report") &&
+ workbenchCss.includes(".wb-live-report-grid") &&
+ workbenchCss.includes(".wb-capture-comparison-slot"),
+ "The generated session report and comparison workspace must be styled as separate areas.");
+assert.ok(workbenchCss.includes(".capture-lab-hero") &&
+ workbenchCss.includes(".capture-overview-grid") &&
+ workbenchCss.includes(".capture-zone-select") &&
+ workbenchCss.includes(".capture-phase-card") &&
+ workbenchCss.includes(".capture-compare-stage") &&
+ workbenchCss.includes(".capture-inspector-panel") && workbenchCss.includes("touch-action:pan-y"),
+ "The comparison workspace must have a distinct responsive visual-lab layout.");
+
+assert.ok(/phase1-live\.js\?v=10/.test(html) &&
+ /app\.js\?v=20261214\.6/.test(html),
+ "The live report and zone comparison scripts must use fresh cache keys.");
+console.log("Inspector live-session report + multi-zone before/after Capturas contract: PASS");

@@ -33,7 +33,7 @@
       sections:[["telemetria","Evolución"]] },
     { id:"world", label:"Mundo y gráficos", hint:"Revisa el mundo, las islas y su aspecto.",
       description:"Terreno, estructuras, objetos, agua, luz y comparaciones visuales.",
-      sections:[["mundo","Revisión 3D"],["radar","Islas"],["comparativa","Aspecto"]] },
+      sections:[["mundo","Revisión 3D"],["radar","Islas"]] },
     { id:"people", label:"Personajes y fauna", hint:"Comprueba cómo se comportan los seres del mundo.",
       description:"Patrullas, animales, diálogos, estado y memoria de los personajes.",
       sections:[["patrulla-exploradores","Patrulla"],["inteligencia-npc","Personajes"]] },
@@ -213,31 +213,122 @@
     const page=node("section","workbench-page workbench-home-page wb-five-dashboard");
     page.id="workbench-home";
     page.innerHTML=`
-      <header class="wb-five-heading"><div class="workbench-kicker">EL SIN NOMBRE · CENTRO DE INSPECCIÓN</div><h2>Centro de Inspección</h2><p>La partida primero. Todo lo demás, ordenado y a mano cuando lo necesites.</p></header>
-      <nav class="wb-primary-nav" role="tablist" aria-label="Apartados del Centro de Inspección">
-        <button class="wb-primary-tab" id="wbTabButtonPartida" role="tab" type="button" data-wb-tab="partida" aria-controls="wbTabPartida" aria-selected="true" tabindex="0">1. Partida</button>
-        <button class="wb-primary-tab" id="wbTabButtonInforme" role="tab" type="button" data-wb-tab="informe" aria-controls="wbTabInforme" aria-selected="false" tabindex="-1">2. Informe</button>
-        <button class="wb-primary-tab" id="wbTabButtonCapturas" role="tab" type="button" data-wb-tab="capturas" aria-controls="wbTabCapturas" aria-selected="false" tabindex="-1">3. Capturas</button>
-        <button class="wb-primary-tab" id="wbTabButtonHerramientas" role="tab" type="button" data-wb-tab="herramientas" aria-controls="wbTabHerramientas" aria-selected="false" tabindex="-1">4. Más herramientas</button>
-        <button class="wb-primary-tab" id="wbTabButtonHistoria" role="tab" type="button" data-wb-tab="historia" aria-controls="wbTabHistoria" aria-selected="false" tabindex="-1">5. Historia y actualizaciones</button>
-      </nav>
+      <section class="wb-inspector-cover" id="wbInspectorHome" aria-label="Inicio del Centro de Inspección">
+        <svg class="wb-inspector-cartography" viewBox="0 0 900 1200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <g fill="none" stroke="currentColor" stroke-width="1">
+            <path d="M-40 185C105 102 146 245 260 195s145-104 236-37 122 42 195-5 138-24 250 42"/>
+            <path d="M-55 220C95 130 155 284 270 226s143-99 224-35 122 46 197-1 135-23 255 40"/>
+            <path d="M-45 258C104 169 165 320 286 263s140-92 216-31 125 46 202 4 131-21 245 37"/>
+            <path d="M-60 702c104-72 153-5 228-38s99-143 184-107 100 118 188 85 145-110 246-50 120 22 192-6"/>
+            <path d="M-50 740c113-76 163-8 238-41s102-139 180-104 106 120 190 90 143-108 241-51 123 26 193-3"/>
+            <path d="M-35 780c112-77 165-9 244-43s105-133 179-101 110 119 193 91 142-106 238-51 125 28 191 0"/>
+            <path d="M-45 1000c120-66 177 5 256-37s104-130 195-89 109 105 190 68 136-101 235-41 133 29 188-5"/>
+          </g>
+          <g fill="none" stroke="currentColor" stroke-width="1.2">
+            <path d="M520-20c-18 110 55 142 30 242s-93 99-78 190 96 114 61 203-106 110-71 195 104 119 66 221-87 133-50 223"/>
+            <path d="M553-20c-16 108 57 143 31 246s-91 98-76 188 94 113 59 203-105 109-70 193 103 118 65 218-86 132-49 222"/>
+            <path d="M589-20c-14 110 58 146 32 251s-88 97-73 185 92 113 57 202-103 108-68 191 101 116 63 214-84 131-47 219"/>
+          </g>
+        </svg>
+        <header class="wb-inspector-cover-heading">
+          <div class="wb-cover-rule" aria-hidden="true"><i></i><b>✧</b><i></i></div>
+          <h2>CENTRO DE INSPECCIÓN</h2>
+          <div class="wb-cover-rule wb-cover-rule-bottom" aria-hidden="true"><i></i><b>✧</b><i></i></div>
+        </header>
+
+        <nav class="wb-cover-primary" aria-label="Apartados principales">
+          <button class="wb-cover-card wb-cover-card-game" id="wbTabButtonPartida" type="button" data-wb-tab="partida" aria-controls="wbTabPartida" aria-pressed="false">
+            <span class="wb-cover-card-ornament" aria-hidden="true"></span>
+            <svg class="wb-cover-card-icon wb-cover-compass" viewBox="0 0 180 180" aria-hidden="true">
+              <circle cx="90" cy="90" r="73"/><circle cx="90" cy="90" r="63"/><circle cx="90" cy="90" r="48"/><circle cx="90" cy="90" r="15"/>
+              <path d="M90 8v28M90 144v28M8 90h28M144 90h28M31 31l20 20M129 129l20 20M149 31l-20 20M51 129l-20 20"/>
+              <path d="m90 19 8 25-8 12-8-12 8-25ZM90 161l-8-25 8-12 8 12-8 25ZM19 90l25-8 12 8-12 8-25-8ZM161 90l-25 8-12-8 12-8 25 8Z"/>
+              <path d="m90 52 13 38-13 38-13-38 13-38Z M52 90l38-13 38 13-38 13-38-13Z"/>
+              <path d="M90 58 99 90 90 122 81 90Z" class="wb-compass-needle"/>
+              <path d="M66 66 114 114M114 66 66 114M90 34v12M90 134v12M34 90h12M134 90h12"/>
+              <circle cx="90" cy="90" r="4"/>
+            </svg>
+            <span class="wb-cover-card-divider" aria-hidden="true"></span>
+            <span class="wb-cover-card-label">PARTIDA</span>
+            <span class="wb-cover-card-subtitle">Prueba el mundo en directo</span>
+          </button>
+
+          <button class="wb-cover-card wb-cover-card-report" id="wbTabButtonInforme" type="button" data-wb-tab="informe" aria-controls="wbTabInforme" aria-pressed="false">
+            <span class="wb-cover-card-ornament" aria-hidden="true"></span>
+            <svg class="wb-cover-card-icon wb-cover-chart" viewBox="0 0 180 180" aria-hidden="true">
+              <path d="M28 25v126h126M36 135h28V99H36zM78 135h28V76H78zM120 135h28V52h-28z"/>
+              <path d="m40 82 37-34 25 18 42-43M126 23h18v18"/>
+              <path d="M51 28v107M79 28v107M107 28v107M135 28v107" class="wb-chart-grid"/>
+            </svg>
+            <span class="wb-cover-card-divider" aria-hidden="true"></span>
+            <span class="wb-cover-card-label">INFORME</span>
+            <span class="wb-cover-card-subtitle">Resultados y diagnóstico</span>
+          </button>
+
+          <button class="wb-cover-card wb-cover-card-captures" id="wbTabButtonCapturas" type="button" data-wb-tab="capturas" aria-controls="wbTabCapturas" aria-pressed="false">
+            <span class="wb-cover-card-ornament" aria-hidden="true"></span>
+            <svg class="wb-cover-card-icon wb-cover-aperture" viewBox="0 0 180 180" aria-hidden="true">
+              <circle cx="90" cy="90" r="55"/><circle cx="90" cy="90" r="38"/>
+              <path d="M90 21v19M90 140v19M21 90h19M140 90h19M41 41l14 14M125 125l14 14M139 41l-14 14M55 125l-14 14"/>
+              <path d="m90 46 17 30-17 30-17-30 17-30ZM134 76l-34 5-18 29 34-4 18-30ZM118 130l-14-32-35-4 14 32 35 4Z"/>
+              <circle cx="90" cy="90" r="7"/>
+              <path d="M54 26h-22v22M126 26h22v22M54 154H32v-22M126 154h22v-22"/>
+            </svg>
+            <span class="wb-cover-card-divider" aria-hidden="true"></span>
+            <span class="wb-cover-card-label">CAPTURAS</span>
+            <span class="wb-cover-card-subtitle">Antes y después del mundo</span>
+          </button>
+        </nav>
+
+        <details class="wb-cover-tools">
+          <summary><span>MÁS HERRAMIENTAS</span><i aria-hidden="true"></i></summary>
+          <div class="wb-cover-tools-content">
+            <p>Abre las herramientas avanzadas de mundo, personajes, fauna, rendimiento y pruebas automáticas.</p>
+            <div class="wb-cover-tool-shortcuts">
+              <button type="button" data-wb-open-group="world">Mundo 3D <span>↗</span></button>
+              <button type="button" data-wb-open-group="people">Personajes y fauna <span>↗</span></button>
+              <button type="button" data-wb-open-group="tests">Pruebas automáticas <span>↗</span></button>
+            </div>
+            <button class="wb-cover-open-tools" id="wbTabButtonHerramientas" type="button" data-wb-tab="herramientas" aria-controls="wbTabHerramientas" aria-pressed="false">Abrir todas las herramientas <span>→</span></button>
+          </div>
+        </details>
+
+        <button class="wb-cover-history" id="wbTabButtonHistoria" type="button" data-wb-tab="historia" aria-controls="wbTabHistoria" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.64 6.36M3 4v7h7M12 7v5l3 2"/></svg>
+          <span>Historia y actualizaciones</span>
+        </button>
+      </section>
       <section class="wb-primary-panel" id="wbTabPartida" role="tabpanel" aria-labelledby="wbTabButtonPartida" data-wb-panel="partida">
-        <div class="wb-pane-intro"><span class="wb-pane-kicker">JUEGA Y MIDE</span><h3>Tu partida real</h3><p>Abre el juego desde aquí, juega con normalidad y toma una muestra cuando notes un tirón. Esta medición es independiente del informe que guarda la aplicación instalada.</p></div>
+        <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
+        <div class="wb-pane-intro"><span class="wb-pane-kicker">BANCO DE PRUEBAS EN VIVO</span><h3>Prueba el juego con telemetría real</h3><p>Abre la partida dentro de este centro, juega con normalidad, toma muestras cuando detectes un tirón y termina la sesión para generar aquí mismo su informe completo.</p></div>
         <div id="wbGameSessionSlot"></div>
       </section>
       <section class="wb-primary-panel" id="wbTabInforme" role="tabpanel" aria-labelledby="wbTabButtonInforme" data-wb-panel="informe" hidden>
-        <div class="wb-pane-intro"><span class="wb-pane-kicker">REGISTRO DE LA APLICACIÓN</span><h3>Informe de la partida instalada</h3><p>Consulta la partida guardada por la aplicación en este dispositivo y perfil del navegador. No se mezcla con la sesión abierta dentro del Inspector.</p></div>
-        <div id="wbReportArchiveSlot"></div>
+        <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
+        <div class="wb-pane-intro"><span class="wb-pane-kicker">INFORME DE LA SESIÓN MEDIDA</span><h3>Informe de tu partida del Inspector</h3><p>Aquí aparece el informe generado al terminar la partida que has probado desde el apartado Partida. Incluye las muestras, incidencias, métricas y límites de medición de esa misma sesión.</p></div>
+        <section class="wb-live-session-report" id="wbLiveSessionReport" aria-live="polite">
+          <div class="wb-live-report-state" id="wbLiveReportState">Todavía no hay una sesión finalizada desde este Inspector.</div>
+          <div class="wb-live-report-content" id="wbLiveReportContent"></div>
+          <div class="wb-live-report-actions"><button class="wb-button" id="wbLiveReportExport" type="button" disabled>Exportar informe completo</button></div>
+        </section>
+        <details class="wb-archived-reports">
+          <summary>Historial anterior e informes importados</summary>
+          <p>Este archivo conserva los informes registrados previamente por el juego o importados. No sustituye al informe de la partida medida desde este Inspector.</p>
+          <div id="wbReportArchiveSlot"></div>
+        </details>
       </section>
       <section class="wb-primary-panel" id="wbTabCapturas" role="tabpanel" aria-labelledby="wbTabButtonCapturas" data-wb-panel="capturas" hidden>
-        <div class="wb-pane-intro"><span class="wb-pane-kicker">EVIDENCIAS VISUALES</span><h3>Capturas</h3><p>Imágenes guardadas de tu partida y capturas generadas por las pruebas automáticas.</p></div>
-        <div id="wbCaptureGallerySlot" class="wb-capture-section"></div><div id="wbCaptureEvidenceSlot" class="wb-capture-section"></div>
+        <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
+        <div class="wb-pane-intro"><span class="wb-pane-kicker">LABORATORIO VISUAL · COMPARACIÓN A/B</span><h3>Estudia cada cambio del mundo</h3><p>Selecciona una zona y una de las cuatro horas, amplía la escena, barre entre versiones y revisa las diferencias de píxeles, color y detalle. Esta sección utiliza únicamente las capturas comparativas generadas por las pruebas.</p></div>
+        <div id="wbCaptureComparisonSlot" class="wb-capture-comparison-slot"></div>
       </section>
       <section class="wb-primary-panel" id="wbTabHerramientas" role="tabpanel" aria-labelledby="wbTabButtonHerramientas" data-wb-panel="herramientas" hidden>
+        <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
         <div class="wb-pane-intro"><span class="wb-pane-kicker">SISTEMAS AVANZADOS</span><h3>Más herramientas</h3><p>Todos los sistemas siguen aquí. Abre solamente el bloque que necesites.</p></div>
         <div id="wbSingleToolGroups" class="wb-single-tool-groups"></div><div id="wbToolsFooterSlot"></div>
       </section>
       <section class="wb-primary-panel" id="wbTabHistoria" role="tabpanel" aria-labelledby="wbTabButtonHistoria" data-wb-panel="historia" hidden>
+        <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
         <div class="wb-pane-intro"><span class="wb-pane-kicker">MEMORIA DEL PROYECTO</span><h3>Historia y actualizaciones</h3><p>El recorrido de EL SIN NOMBRE, desde sus primeros cambios hasta la versión actual. Cada entrada enlaza al cambio original.</p></div>
         <div class="wb-history-root" id="wbGameHistoryRoot"><p class="wb-history-status" id="wbGameHistoryStatus" role="status" aria-live="polite">El historial se carga al abrir este apartado.</p><div class="wb-history-list" id="wbGameHistoryList"></div><button class="wb-history-older" id="wbGameHistoryMore" type="button" hidden>Cargar actualizaciones anteriores</button></div>
       </section>`;
@@ -272,18 +363,13 @@
       if(start){start.textContent="Abrir partida real";start.classList.add("wb-single-start");}
       if(sample){sample.textContent="Tomar muestra";sample.classList.add("wb-game-sample");}
       if(incident)incident.textContent="Marcar incidencia";
-      if(stop)stop.textContent="Terminar y guardar";
+      if(stop)stop.textContent="Terminar y generar informe";
       const device=live.querySelector("#livePhysicalDevice")?.closest("label");
       const actionRow=live.querySelector(".live-diagnostic-actions");
       if(device&&actionRow)actionRow.append(device);
       const card=live.querySelector(".live-diagnostic-card");
-      move(live.querySelector("#captureVaultTitle")?.closest(".capture-vault"),"wbCaptureGallerySlot");
-      const evidence=sections.get("control")?.querySelector("#evidenceGrid");
-      if(evidence){
-        const heading=evidence.previousElementSibling;
-        if(heading&&heading.classList.contains("panel-title"))move(heading,"wbCaptureEvidenceSlot");
-        move(evidence,"wbCaptureEvidenceSlot");
-      }
+      // Manual game screenshots do not belong in Capturas. That tab is reserved for
+      // deterministic before/after version comparisons; automatic test evidence stays in Tests.
       if(card){
         const metrics=card.querySelector(".live-diagnostic-grid");
         if(metrics){
@@ -312,12 +398,12 @@
 
     if(report){
       const title=report.querySelector("#wbHomeTitle"), intro=title?.nextElementSibling;
-      if(title)title.textContent="Informe de tu partida instalada";
-      if(intro)intro.textContent="Este informe procede del registro local que guarda la aplicación cuando juegas y terminas una sesión en este dispositivo y perfil del navegador. No mezcla las mediciones de la partida abierta dentro del Inspector.";
+      if(title)title.textContent="Historial anterior de partidas";
+      if(intro)intro.textContent="Archivo histórico de los informes registrados por el juego o importados. El informe principal de esta pestaña se genera desde la sesión medida en Partida.";
       const meta=report.querySelector("#wbReportMeta");
-      if(meta)meta.textContent="El informe aparecerá aquí cuando la aplicación instalada haya guardado y cerrado una partida.";
+      if(meta)meta.textContent="Este archivo se conserva separado de las sesiones nuevas del Inspector.";
       const archiveText=report.querySelector("#wbReportMore > p");
-      if(archiveText)archiveText.textContent="El historial pertenece a este dispositivo y perfil del navegador. Para incorporar partidas de otro dispositivo, descarga allí el informe JSON e impórtalo aquí.";
+      if(archiveText)archiveText.textContent="Los informes archivados pertenecen a este navegador y perfil. Las nuevas sesiones del Inspector aparecen arriba, sin mezclarse con este historial.";
     }
 
     const host=home.querySelector("#wbSingleToolGroups");
@@ -338,33 +424,34 @@
       quickAccess.append(shortcuts);
       host.append(quickAccess);
     }
+    move(sections.get("comparativa"),"wbCaptureComparisonSlot");
     const footer=main.querySelector(":scope > .footer");if(footer)move(footer,"wbToolsFooterSlot");
 
     const buttons=Array.from(home.querySelectorAll("[data-wb-tab]"));
     const panels=Array.from(home.querySelectorAll("[data-wb-panel]"));
+    const dashboard=home.querySelector("#wbInspectorHome");
     const activate=(id,focus=false)=>{
-      if(!panels.some(panel=>panel.dataset.wbPanel===id))return false;
+      const isHome=id==="inicio";
+      if(!isHome&&!panels.some(panel=>panel.dataset.wbPanel===id))return false;
+      if(dashboard)dashboard.hidden=!isHome;
       buttons.forEach(button=>{
-        const active=button.dataset.wbTab===id;button.setAttribute("aria-selected",String(active));button.tabIndex=active?0:-1;
+        const active=!isHome&&button.dataset.wbTab===id;
+        button.setAttribute("aria-pressed",String(active));
         if(active&&focus)button.focus();
       });
-      panels.forEach(panel=>panel.hidden=panel.dataset.wbPanel!==id);
+      panels.forEach(panel=>panel.hidden=isHome||panel.dataset.wbPanel!==id);
       try{sessionStorage.setItem("elsn-inspector-primary-tab",id);}catch(_){}
       if(id==="historia")window.dispatchEvent(new CustomEvent("elsn-inspector-history-open"));
+      if(focus&&isHome)dashboard?.querySelector(".wb-cover-card")?.focus();
+      window.scrollTo({top:0,behavior:focus?"smooth":"auto"});
       return true;
     };
-    buttons.forEach((button,index)=>{
-      button.addEventListener("click",()=>activate(button.dataset.wbTab));
-      button.addEventListener("keydown",event=>{
-        let next=null;
-        if(event.key==="ArrowRight")next=(index+1)%buttons.length;
-        else if(event.key==="ArrowLeft")next=(index-1+buttons.length)%buttons.length;
-        else if(event.key==="Home")next=0;
-        else if(event.key==="End")next=buttons.length-1;
-        if(next!==null){event.preventDefault();activate(buttons[next].dataset.wbTab,true);}
-      });
-    });
-    activate("partida");
+    buttons.forEach(button=>button.addEventListener("click",()=>activate(button.dataset.wbTab)));
+    home.querySelectorAll("[data-wb-home]").forEach(button=>button.addEventListener("click",()=>activate("inicio",true)));
+    home.querySelectorAll("[data-wb-open-group]").forEach(button=>button.addEventListener("click",()=>{
+      window.__ELSN_INSPECTOR_NAV__?.(button.dataset.wbOpenGroup);
+    }));
+    activate("inicio");
 
     home.querySelectorAll(".wb-mode-card[data-open-page]").forEach(button=>{
       button.addEventListener("click",()=>{
@@ -1540,16 +1627,156 @@
     });
   }
 
+  const LIVE_REPORT_DB_NAME="elsn-inspector-live-reports";
+  const LIVE_REPORT_DB_VERSION=1;
+  const LIVE_REPORT_STORE="sessions";
+  let latestInspectorLiveReport=null;
+
+  function openLiveReportDb(){
+    return new Promise((resolve,reject)=>{
+      if(!window.indexedDB)return reject(new Error("IndexedDB no está disponible en este navegador."));
+      const request=indexedDB.open(LIVE_REPORT_DB_NAME,LIVE_REPORT_DB_VERSION);
+      request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains(LIVE_REPORT_STORE))db.createObjectStore(LIVE_REPORT_STORE,{keyPath:"sessionId"});};
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error||new Error("No se pudo abrir el archivo de informes del Inspector."));
+    });
+  }
+  async function saveInspectorLiveReport(report){
+    const db=await openLiveReportDb();
+    try{
+      await new Promise((resolve,reject)=>{
+        const tx=db.transaction(LIVE_REPORT_STORE,"readwrite");
+        tx.objectStore(LIVE_REPORT_STORE).put(report);
+        tx.oncomplete=resolve;
+        tx.onerror=()=>reject(tx.error||new Error("No se pudo guardar el informe de esta sesión."));
+        tx.onabort=()=>reject(tx.error||new Error("Se canceló el guardado del informe."));
+      });
+    }finally{db.close();}
+  }
+  async function loadInspectorLiveReports(){
+    const db=await openLiveReportDb();
+    try{
+      return await new Promise((resolve,reject)=>{
+        const tx=db.transaction(LIVE_REPORT_STORE,"readonly");
+        const request=tx.objectStore(LIVE_REPORT_STORE).getAll();
+        request.onsuccess=()=>resolve((request.result||[]).sort((a,b)=>Date.parse(b.finishedAt||b.generatedAt||0)-Date.parse(a.finishedAt||a.generatedAt||0)));
+        request.onerror=()=>reject(request.error||new Error("No se pudieron leer los informes del Inspector."));
+      });
+    }finally{db.close();}
+  }
+  function liveReportValue(value,suffix=""){
+    return finite(value)===null?"Sin medir":fmt(value,2)+suffix;
+  }
+  function renderInspectorLiveReport(report){
+    const state=$("wbLiveReportState"),host=$("wbLiveReportContent"),exportButton=$("wbLiveReportExport");
+    if(!state||!host)return;
+    if(!report){
+      state.textContent="Todavía no hay una sesión finalizada desde este Inspector. Abre el juego en Partida, toma muestras y termina la sesión para generar el informe.";
+      host.replaceChildren();if(exportButton)exportButton.disabled=true;return;
+    }
+    latestInspectorLiveReport=report;
+    const finding=report.sessionFinding||{},latest=report.latest||{},game=latest.game||{},measurements=game.measurements||{},timing=game.frameTiming||{};
+    const summary=report.summary||{};
+    const heading=node("div","wb-live-report-heading");
+    heading.append(node("span","wb-card-eyebrow","INFORME GENERADO DESDE PARTIDA"));
+    heading.append(node("h3","",report.gameBuild?"Build "+report.gameBuild:"Sesión de juego medida"));
+    heading.append(node("p","",niceDate(report.startedAt||report.sessionStartedAt)+" — "+niceDate(report.finishedAt||report.generatedAt)));
+    const grid=node("div","wb-live-report-grid");
+    const retention=report.sampleRetention||{};
+    const visibility=report.measurementVisibility||{};
+    const retainedCount=report.sampleCount??report.samples?.length??report.recentSamples?.length??0;
+    const totalCount=report.totalValidSampleCount??retention.totalValidSamples??retainedCount;
+    const droppedCount=report.droppedSampleCount??retention.droppedSamples??null;
+    const excludedBackgroundMs=Number(visibility.excludedBackgroundDurationMs);
+    const activeDuration=visibility.activeDurationSeconds??summary.durationSeconds??null;
+    const metrics=[
+      ["Muestras conservadas",String(retainedCount)],
+      ["Muestras válidas totales",String(totalCount)],
+      ["Muestras descartadas",droppedCount===null?"Sin dato":String(droppedCount)],
+      ["FPS medios",liveReportValue(summary.averageFps??summary.fps?.average??measurements.fps)],
+      ["Frame time p95",liveReportValue(summary.medianP95Ms??finding.medianP95Ms??timing.p95Ms," ms")],
+      ["Frame time p99",liveReportValue(summary.medianP99Ms??finding.medianP99Ms??timing.p99Ms," ms")],
+      ["CPU · mundo",liveReportValue(summary.worldUpdateMedianMs??finding.medianWorldUpdateMs??measurements.worldUpdateMs," ms")],
+      ["CPU · render",liveReportValue(summary.renderCpuMedianMs??finding.medianRenderCpuMs??measurements.renderCpuMs," ms")],
+      ["GPU · fotograma",liveReportValue(summary.gpuFrameMedianMs??finding.medianGpuFrameMs??measurements.gpuFrameMs," ms")],
+      ["Tiempo medido",liveReportValue(activeDuration," s")],
+      ["Tiempo en segundo plano excluido",Number.isFinite(excludedBackgroundMs)?liveReportValue(excludedBackgroundMs/1000," s"):"Sin dato"]
+    ];
+    for(const [label,value] of metrics){const item=node("div","wb-live-report-metric");item.append(node("span","",label),node("strong","",value));grid.append(item);}
+    const coverage=node("p","wb-live-report-coverage");
+    const coverageParts=[];
+    if(droppedCount===null)coverageParts.push("Este informe no contiene el detalle de retención de muestras.");
+    else if(droppedCount>0)coverageParts.push("Se conservaron "+retainedCount+" de "+totalCount+" lecturas válidas; "+droppedCount+" lecturas antiguas quedaron fuera de la ventana limitada de memoria.");
+    else coverageParts.push("Se conservaron todas las "+totalCount+" lecturas válidas de esta sesión.");
+    if(Number.isFinite(excludedBackgroundMs)&&excludedBackgroundMs>0)coverageParts.push("Se excluyeron "+liveReportValue(excludedBackgroundMs/1000," s")+" en segundo plano para no sesgar la duración medida.");
+    if(Number(visibility.backgroundPauseCount)>0)coverageParts.push("La medición se pausó "+Number(visibility.backgroundPauseCount)+" vez/veces al ocultar la pestaña.");
+    coverage.textContent=coverageParts.join(" ");
+    const verdict=node("div","wb-live-report-verdict");
+    const title=finding.status||finding.evidenceStatus||"sin-datos-suficientes";
+    verdict.append(node("strong","",title.replaceAll("-"," ")));
+    verdict.append(node("p","",finding.interpretation||finding.interpretationNote||"El informe contiene las muestras y el contexto real de la sesión."));
+    if(Array.isArray(finding.possibleCauses)&&finding.possibleCauses.length){
+      const list=node("ul");for(const item of finding.possibleCauses)list.append(node("li","",item));verdict.append(list);
+    }
+    const warnings=[...(report.measurementContract?.limitations||[]),...(report.limitations||[])];
+    if(warnings.length){const details=node("details","wb-live-report-caveats");details.append(node("summary","","Límites y advertencias de la medición"));const ul=node("ul");for(const item of warnings)ul.append(node("li","",item));details.append(ul);verdict.append(details);}
+    host.replaceChildren(heading,grid,coverage,verdict);
+    state.textContent="Informe guardado en este navegador · "+String(totalCount)+" muestras válidas · "+String(retainedCount)+" conservadas.";
+    if(exportButton)exportButton.disabled=false;
+  }
+  async function initializeInspectorLiveReports(){
+    try{
+      const reports=await loadInspectorLiveReports();
+      renderInspectorLiveReport(reports[0]||null);
+      if(reports.length>1){
+        const host=$("wbLiveReportContent");
+        if(host){
+          const details=node("details","wb-live-report-history");
+          details.append(node("summary","","Sesiones anteriores del Inspector ("+(reports.length-1)+")"));
+          const list=node("div","wb-live-report-history-list");
+          for(const report of reports.slice(1,21)){
+            const row=node("div","wb-live-report-history-row");
+            row.append(node("strong","",niceDate(report.finishedAt||report.generatedAt)));
+            row.append(node("span","",(report.gameBuild||"Build desconocido")+" · "+String(report.sampleCount??report.samples?.length??0)+" muestras"));
+            const open=node("button","wb-button","Ver informe");open.type="button";open.addEventListener("click",()=>renderInspectorLiveReport(report));
+            row.append(open);list.append(row);
+          }
+          details.append(list);host.append(details);
+        }
+      }
+    }catch(error){const state=$("wbLiveReportState");if(state)state.textContent="No se pudo abrir el archivo de informes del Inspector: "+String(error.message||error);}
+  }
+  function exportInspectorLiveReport(){
+    if(!latestInspectorLiveReport)return;
+    const blob=new Blob([JSON.stringify(latestInspectorLiveReport,null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob),link=document.createElement("a");
+    link.href=url;link.download="el-sin-nombre-informe-inspector-"+String(latestInspectorLiveReport.sessionId||Date.now()).replace(/[^a-z0-9_-]/gi,"-")+".json";
+    document.body.appendChild(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  async function receiveInspectorLiveReport(event){
+    const report=event.detail;
+    if(!report||!report.sessionId||!Array.isArray(report.samples))return;
+    renderInspectorLiveReport(report);
+    try{await saveInspectorLiveReport(report);await initializeInspectorLiveReports();const state=$("wbLiveReportState");if(state)state.textContent+=" · Guardado correctamente.";}
+    catch(error){const state=$("wbLiveReportState");if(state)state.textContent="El informe está visible, pero no se pudo guardar: "+String(error.message||error);}
+    const panel=$("wbTabInforme"),button=$("wbTabButtonInforme");
+    if(panel&&button){button.dataset.hasNewReport="true";button.setAttribute("aria-label","Informe de la sesión disponible");}
+  }
+
   function init() {
     const main=$("inicio");
     if(!main || $("inspector-workbench"))return;
+    document.body.classList.add("wb-inspector-immersive");
     buildWorkbench(main);
     let savedMode = "guided";
     try { savedMode = sessionStorage.getItem("elsn-inspector-ui-mode") || "guided"; } catch (_) {}
     setUiMode(savedMode === "expert" ? "expert" : "guided");
     bindReportActions();
     loadReport();
-    document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")loadReport();});
+    initializeInspectorLiveReports();
+    $("wbLiveReportExport")?.addEventListener("click",exportInspectorLiveReport);
+    window.addEventListener("elsn-inspector-session-report",receiveInspectorLiveReport);
+    document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){loadReport();initializeInspectorLiveReports();}});
   }
 
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});

@@ -83,6 +83,10 @@ async function main() {
   assert.match(workflow,/name: 'Inspector único: todas las pruebas, diagnósticos y capturas'/);
   assert.match(workflow,/node scripts\/run-unified-inspector\.mjs/);
   assert.match(workflow,/timeout-minutes: 180/);
+  assert.match(workflow,/id: asset_cache_fingerprint/,'The nightly Inspector must calculate the same stable asset-cache fingerprint as release builds.');
+  assert.match(workflow,/actions\/cache@v4[\s\S]*?path: \.asset-cache\/[\s\S]*?restore-keys:/,'The nightly Inspector must restore verified game assets before trying external downloads.');
+  assert.match(workflow,/el-sin-nombre-assets-\$\{\{ runner\.os \}\}-\$\{\{ runner\.arch \}\}-\$\{\{ steps\.asset_cache_fingerprint\.outputs\.fingerprint \}\}-\$\{\{ github\.run_id \}\}/,'The nightly Inspector must use the same fingerprinted cache namespace as release builds.');
+  assert.match(workflow,/Build the complete game and packaged assets[\s\S]*?Save downloaded assets even when another resource fails[\s\S]*?if: always\(\)/,'The nightly Inspector must save successfully downloaded assets even if a different external asset fails.');
   assert.match(workflow,/cat scripts\/scene-capture-plan\.json/,
     'The workflow must use the shared capture plan instead of duplicating the default plan in YAML.');
   assert.equal(capturePlan.length,13,'The shared capture plan must contain one zone for every island.');

@@ -10,6 +10,11 @@ on:
       - 'scripts/fauna-visual-capture.mjs'
       - 'scripts/create_fauna_contact_sheet.py'
       - 'scripts/run-unified-inspector.mjs'
+      - 'scripts/hrafn-before-after.mjs'
+      - 'scripts/create_hrafn_ab_report.py'
+      - 'scripts/scene-capture-inspection.mjs'
+      - 'scripts/scene-capture-plan.json'
+      - 'scripts/test_hrafn_before_after_contract.cjs'
       - 'scripts/test_fauna_visual_capture_contract.cjs'
       - 'scripts/test_capture_reliability_contract.cjs'
       - 'scripts/test_inspector_capture_skip_contract.cjs'
@@ -75,6 +80,19 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+
+      - name: Compute the stable external asset cache fingerprint
+        id: asset_cache_fingerprint
+        run: echo "fingerprint=$(python scripts/asset_cache_fingerprint.py)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore verified external game assets
+        uses: actions/cache@v4
+        with:
+          path: .asset-cache/
+          key: el-sin-nombre-assets-${{ runner.os }}-${{ runner.arch }}-${{ steps.asset_cache_fingerprint.outputs.fingerprint }}-${{ github.run_id }}
+          restore-keys: |
+            el-sin-nombre-assets-${{ runner.os }}-${{ runner.arch }}-${{ steps.asset_cache_fingerprint.outputs.fingerprint }}-
+            el-sin-nombre-assets-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Resolve the exact baseline commit for before/after
         if: (github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0')
@@ -170,6 +188,13 @@ jobs:
 
       - name: Build the complete game and packaged assets
         run: python scripts/build_site.py
+
+      - name: Save downloaded assets even when another resource fails
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .asset-cache/
+          key: el-sin-nombre-assets-${{ runner.os }}-${{ runner.arch }}-${{ steps.asset_cache_fingerprint.outputs.fingerprint }}-${{ github.run_id }}
 
       - name: Install Playwright and Chromium
         run: |

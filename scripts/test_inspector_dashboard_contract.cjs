@@ -12,7 +12,7 @@ const liveDiagnostics=fs.readFileSync('inspector/phase1-live.js','utf8');
 new vm.Script(app,{filename:'inspector/app.js'});
 const sectionOrder=['control','telemetria','radar','comparativa'].map(id=>html.indexOf('<section class="section" id="'+id+'">'));
 assert.ok(sectionOrder.every((position,index)=>position>=0&&(index===0||position>sectionOrder[index-1])),'The actual page sections must follow the guided-tour order: operations, graphs, island radar, comparison.');
-for(const [id,label] of [['control','PRUEBAS DEL JUEGO'],['telemetria','HISTORIAL DE MEDICIONES'],['radar','MAPA DEL ARCHIPIÉLAGO'],['comparativa','COMPARACIÓN VISUAL']]){
+for(const [id,label] of [['control','PRUEBAS DEL JUEGO'],['telemetria','HISTORIAL DE MEDICIONES'],['radar','MAPA DEL ARCHIPIÉLAGO'],['comparativa','LABORATORIO VISUAL']]){
  const start=html.indexOf('<section class="section" id="'+id+'">');
  const next=html.indexOf('</section>',start);
  assert.ok(html.slice(start,next).includes(label),'Incorrect visual section number for '+id);
@@ -41,10 +41,16 @@ assert.ok(apiGetSource.includes("method:'GET'")&&apiGetSource.includes("mode:'co
 for(const forbidden of ["Authorization","If-None-Match","X-GitHub-Api-Version"])assert.ok(!apiGetSource.includes(forbidden),'Public GitHub reads must not send custom preflight headers: '+forbidden);
 assert.ok(apiGetSource.includes("setTimeout(()=>controller.abort(),9000)")&&apiGetSource.includes("usedCachedApiResponse=true"),'Public API reads must have a bounded timeout and return the last valid response when GitHub is unavailable.');
 assert.ok(app.includes("setConnection(offline?'Sin internet':'GitHub no disponible'") && app.includes("No se pudo consultar la lista de ejecuciones"),'The connection badge must distinguish a device without Internet from an unavailable GitHub API and expose the cause.');
+assert.ok(app.includes("if(fetchBusy){if(force)refreshQueued=true;return;}") && app.includes("if(refreshQueued){refreshQueued=false;window.setTimeout(()=>refreshDashboard(true),0);}"),'Forced refreshes must be coalesced instead of racing and overwriting a newer dashboard state.');
+assert.ok(app.includes("const progressInterval=run.status==='in_progress'?15000:run.status==='queued'?45000:180000;") && app.includes("progressRunStatus!==run.status"),'Progress-manifest polling must adapt to the selected run state and fetch immediately when its state changes.');
+assert.ok(app.includes("const DASHBOARD_REFRESH_INTERVAL_MS=15000;") && app.includes("if(document.visibilityState==='visible')refreshDashboard(false);"),'Background tabs must stop polling while visible dashboards remain responsive.');
+assert.ok(app.includes("window.addEventListener('pageshow',()=>{if(document.visibilityState==='visible')refreshDashboard(true);});"),'The dashboard must resume after browser back-forward cache restoration.');
+
+
 assert.ok(app.includes("function readApiCache(url)")&&app.includes("sessionStorage.setItem(API_CACHE_PREFIX+url"),'A recent public run list must be reusable after a page reload.');
-assert.ok(app.includes("const metadataInterval=listCache?90000:120000")&&app.includes("const jobsInterval=jobsCache?90000:120000"),'Unauthenticated metadata reads must be rate limited while allowing manual refresh.');
+assert.ok(app.includes("const metadataInterval=activeRun?.status==='in_progress'?(listCache?45000:60000):activeRun?.status==='queued'?90000:(listCache?120000:180000)")&&app.includes("const jobsInterval=run.status==='in_progress'?(jobsCache?45000:60000):run.status==='queued'?90000:180000"),'Run metadata and job details must use state-aware refresh intervals to limit public API traffic.');
 assert.ok(app.includes("setTimeout(()=>controller.abort(),6000)")&&app.includes("const candidates=(latestRuns||[]).filter")&&app.includes(".slice(0,5)"),'Progress-manifest fallbacks must be bounded and must not stall the dashboard refresh.');
-assert.ok(html.includes('app.js?v=20261214.2'),'The dashboard JavaScript cache key must advance when the connection logic changes.');
+assert.ok(html.includes('app.js?v=20261214.6'),'The dashboard JavaScript cache key must advance when the connection logic changes.');
 assert.ok(app.includes("$('progressValue').textContent=queued?'—':indeterminate?'↻':percent===null?'—':percent+'%'"),'The progress ring must distinguish queued, indeterminate and measured progress without showing a false zero.');
 assert.ok(app.includes("runningGuide.title")&&app.includes("runningGuide.detail")&&app.includes('Tiempo en esta fase'),'The status panel must explain the active phase and elapsed time.');
 assert.ok(app.includes("v!==null&&v!==undefined&&v!==''")&&app.includes("raw===null||raw===undefined||raw===''"),'Missing telemetry values must remain unavailable, never be plotted as zero.');
@@ -61,7 +67,9 @@ assert.ok(runner.includes('publishComparisonPreviews'),'Unified inspector must p
 assert.ok(runner.includes('m.islands||[]'),'The 13-island inventory must be included in the published run manifest.');
 assert.ok(runner.includes('m.habitableStructures||[]'),'The radar needs measured structure grounding details.');
 assert.ok(runner.includes('m.initialPhysicalAudit?.structuralCandidates||[]'),'The radar needs the scene inventory of structural candidates.');
-for(const phase of ['dawn','noon','dusk','midnight'])assert.ok(previewReport.includes('phase_id + "-before.jpg"')||previewReport.includes('phase_id + "-" + label + ".jpg"'),'Missing compressed visual previews.');
+assert.ok(previewReport.includes('zone_id + "-before.jpg"') && previewReport.includes('zone_id + "-after.jpg"') && previewReport.includes('zone_id + "-difference.jpg"') && previewReport.includes('for zone in zones'),'Missing per-zone compressed before/after/difference contact strips.');
+assert.ok(previewReport.includes('for phase in phases') && previewReport.includes('before_previews.append') && previewReport.includes('after_previews.append'),'Every zone must retain all four synchronized time-of-day captures.');
+assert.ok(previewReport.includes('zone["previews"] = zone_previews'),'The comparison manifest must publish the preview URLs per zone.');
 assert.ok(previewReport.includes('preview_width = 480'),'Preview publication must use bounded image sizes.');
 assert.ok(!/gh[pousr]_[A-Za-z0-9_]{20,}/.test(html+app),'No GitHub credential may be embedded in the static dashboard.');
 assert.ok(sampler.includes('heapUsedMB')&&sampler.includes('heapInitialMB')&&sampler.includes('heapPeakMB'),'Performance sampling must capture entry and post-entry JavaScript heap readings.');

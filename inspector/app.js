@@ -17,8 +17,8 @@
   const niceDate=value=>value?new Date(value).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'}):'—';
   const number=(v,d=1)=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v).toLocaleString('es-ES',{maximumFractionDigits:d}):'—';
   const formatElapsed=ms=>{if(!Number.isFinite(ms)||ms<0)return '—';const s=Math.round(ms/1000);if(s<60)return s+' s';const m=Math.floor(s/60),r=s%60;return m+' min '+String(r).padStart(2,'0')+' s';};
-  let chosenLevel='quick',activeRun=null,progressData=null,jobsData=null,activePhase='dawn',comparePosition=50,differenceVisible=false,radarData=null,selectedIsland=null,selectedStructure=null;
-  let currentToken='',refreshTimer=null,fetchBusy=false,launching=false,latestRuns=[],activeRuns=[],selectedRunId=null,lastError=null,lastRunsFetchAt=0,lastJobsFetchAt=0,jobsRunId=null,usedCachedApiResponse=false;
+  let chosenLevel='quick',activeRun=null,progressData=null,jobsData=null,activePhase='dawn',activeCompareZone='',comparePosition=50,differenceVisible=false,radarData=null,selectedIsland=null,selectedStructure=null;
+  let currentToken='',refreshTimer=null,fetchBusy=false,refreshQueued=false,launching=false,latestRuns=[],activeRuns=[],selectedRunId=null,lastError=null,lastRunsFetchAt=0,lastJobsFetchAt=0,jobsRunId=null,lastProgressFetchAt=0,progressRunId=null,progressRunStatus=null,usedCachedApiResponse=false;
   let lastApiFailure='';
   const API_CACHE_PREFIX='elsn-inspector-public-api:';
   const apiResponseCache=new Map();
@@ -312,12 +312,12 @@
     $('lastGoodRun').textContent='INFORME #'+(source.run_number||'—');
   }
   async function refreshDashboard(force=false){
-    if(fetchBusy&&!force)return;fetchBusy=true;usedCachedApiResponse=false;
+    if(fetchBusy){if(force)refreshQueued=true;return;}fetchBusy=true;usedCachedApiResponse=false;
     try{
       const now=Date.now();
       const listUrl=API+'/actions/runs?per_page=100';
       const listCache=readApiCache(listUrl);
-      const metadataInterval=listCache?90000:120000;
+      const metadataInterval=activeRun?.status==='in_progress'?(listCache?45000:60000):activeRun?.status==='queued'?90000:(listCache?120000:180000);
       const needRunRefresh=force||!lastRunsFetchAt||now-lastRunsFetchAt>=metadataInterval;
       if(needRunRefresh){
         lastRunsFetchAt=Date.now();
@@ -337,8 +337,16 @@
         $('updatedAt').textContent='Sin ejecuciones recientes';
         setConnection(usedCachedApiResponse?'Datos guardados':'GitHub conectado',!usedCachedApiResponse,usedCachedApiResponse?(lastApiFailure||'Se muestran los últimos datos disponibles del navegador.'):'Lectura pública de GitHub verificada.');lastError=null;return;
       }
-      const manifest=await fetchProgress(run);
-      progressData=manifest;
+      const progressInterval=run.status==='in_progress'?15000:run.status==='queued'?45000:180000;
+      const shouldRefreshProgress=force||progressRunId!==run.id||progressRunStatus!==run.status||now-lastProgressFetchAt>=progressInterval;
+      let manifest=progressData&&progressRunId===run.id?progressData:null;
+      if(shouldRefreshProgress){
+        lastProgressFetchAt=Date.now();
+        manifest=await fetchProgress(run);
+        progressData=manifest;
+        progressRunId=run.id;
+        progressRunStatus=run.status;
+      }
       if(hasUsableReport(manifest)){lastGoodManifest=manifest;lastGoodRun=run;lastGoodLookupAt=Date.now();}
       else await loadLastGoodManifest(run.id,force&&!lastGoodManifest);
       const displayManifest=composeDisplayManifest(manifest,lastGoodManifest);
@@ -349,7 +357,7 @@
       // "Preparación" card on screen for minutes.
       const jobsUrl=API+'/actions/runs/'+run.id+'/jobs?per_page=100';
       const jobsCache=readApiCache(jobsUrl);
-      const jobsInterval=jobsCache?90000:120000;
+      const jobsInterval=run.status==='in_progress'?(jobsCache?45000:60000):run.status==='queued'?90000:180000;
       const shouldRefreshJobs=force||jobsRunId!==run.id||now-lastJobsFetchAt>=jobsInterval;
       if(shouldRefreshJobs){
         lastJobsFetchAt=Date.now();
@@ -376,7 +384,7 @@
         $('runPhaseTitle').textContent='Runner activo · detalle pendiente';
         $('runPhaseDescription').textContent=jobsError
           ?'GitHub no ha permitido leer los pasos ('+jobsError.message+'). La ejecución sigue marcada como activa; no se inventa un porcentaje.'
-          :'El runner está activo, pero GitHub aún no ha devuelto sus pasos. Se volverán a consultar en 12 segundos.';
+          :'El runner está activo, pero GitHub aún no ha devuelto sus pasos. Se volverán a consultar en 15 segundos.';
         $('progressValue').textContent='↻';
         $('progressValue').classList.add('is-spinning');
         $('runPhaseStatus').textContent='EN CURSO';
@@ -398,7 +406,10 @@
       setConnection(offline?'Sin internet':'GitHub no disponible',false,'No se pudo consultar la lista de ejecuciones: '+String(error&&error.message||error));
       $('updatedAt').textContent='No se pudo actualizar: '+error.message;
       if(!activeRun)$('runPhaseDescription').textContent='No se pudo consultar GitHub. Comprueba la conexión e inténtalo de nuevo.';
-    }finally{fetchBusy=false;}
+    }finally{
+      fetchBusy=false;
+      if(refreshQueued){refreshQueued=false;window.setTimeout(()=>refreshDashboard(true),0);}
+    }
   }
   async function findNewDispatch(existingIds,ref,clickedAt){
     const until=Date.now()+35000;
@@ -571,34 +582,165 @@
     $('evidenceGrid').classList.toggle('waiting',!ready);
     $('evidenceGrid').setAttribute('aria-label',ready?ready+' de cuatro fases horarias con capturas':'Las capturas de las cuatro horas aún no están disponibles');
   }
+  function setCompareImageFrame(image,url,phaseIndex,isStrip){
+    if(!image)return;
+    if(!url){image.removeAttribute('src');image.style.width='';image.style.left='';image.style.right='';image.style.objectFit='';return;}
+    image.src=url;
+    if(isStrip){
+      image.style.width='400%';
+      image.style.height='100%';
+      image.style.left=(-phaseIndex*100)+'%';
+      image.style.right='auto';
+      image.style.top='0';
+      image.style.bottom='0';
+      image.style.objectFit='fill';
+    }else{
+      image.style.width='100%';
+      image.style.height='100%';
+      image.style.left='0';
+      image.style.right='0';
+      image.style.top='0';
+      image.style.bottom='0';
+      image.style.objectFit='contain';
+    }
+  }
   function renderCompare(manifest){
-    const data=manifest?.results?.beforeAfter,previews=data?.previews||{};
+    const data=manifest?.results?.beforeAfter,previews=data?.previews||{},zones=Array.isArray(data?.zones)?data.zones:[];
     $('beforeBuild').textContent=data?.builds?.before?.build||'—';
     $('afterBuild').textContent=data?.builds?.after?.build||'—';
+    const zoneSelect=$('compareZone');
+    let selectedZone=null,selectedPreviews=null,selectedPhase=null,stripMode=false;
+    if(zones.length){
+      if(!activeCompareZone||!zones.some(zone=>zone.id===activeCompareZone))activeCompareZone=zones[0].id;
+      selectedZone=zones.find(zone=>zone.id===activeCompareZone)||zones[0];
+      selectedPreviews=previews[selectedZone.id]||selectedZone.previews||null;
+      if(zoneSelect){
+        const current=zoneSelect.value;
+        const signature=zones.map(zone=>zone.id+':'+zone.label).join('|');
+        if(zoneSelect.dataset.signature!==signature){
+          zoneSelect.replaceChildren();
+          zones.forEach(zone=>{
+            const option=document.createElement('option');
+            option.value=zone.id;option.textContent=zone.label||zone.id;
+            zoneSelect.appendChild(option);
+          });
+          zoneSelect.dataset.signature=signature;
+        }
+        zoneSelect.disabled=false;
+        zoneSelect.value=selectedZone.id;
+        if(current&&current!==selectedZone.id)zoneSelect.value=selectedZone.id;
+      }
+      const island=Number.isInteger(selectedZone.islandIndex)?' · Isla '+(selectedZone.islandIndex+1):'';
+      $('compareZoneMeta').textContent=(selectedZone.label||selectedZone.id)+island+' · cámara y hora sincronizadas en ambos builds';
+      const phaseRows=selectedZone.phases||selectedPreviews?.phases||[];
+      selectedPhase=phaseRows.find(row=>row.id===activePhase)||null;
+      stripMode=!!(selectedPreviews?.before&&selectedPreviews?.after);
+      const cameraVerified=phase=>!!(phase?.before?.cameraVerified&&phase?.after?.cameraVerified);
+      const availablePhases=phaseRows.filter(cameraVerified).length;
+      const ready=!!cameraVerified(selectedPhase)&&stripMode;
+      const setCompareText=(id,value)=>{const target=$(id);if(target)target.textContent=value;};
+      const phaseIndexForHeading=PHASES.findIndex(phase=>phase.id===activePhase);
+      const phaseComparison=selectedPhase?.comparison||{};
+      const measuredZoneRatios=phaseRows.map(row=>row?.comparison?.changedPixelRatio).filter(value=>value!==null&&value!==undefined&&Number.isFinite(Number(value))).map(Number);
+      const zoneAverage=selectedZone.averageChangedPixelRatio!==null&&selectedZone.averageChangedPixelRatio!==undefined
+        ?Number(selectedZone.averageChangedPixelRatio)
+        :measuredZoneRatios.length?measuredZoneRatios.reduce((sum,value)=>sum+value,0)/measuredZoneRatios.length:null;
+      setCompareText('compareZoneCount',String(zones.length));
+      setCompareText('comparePhaseCount',availablePhases+' / 4');
+      setCompareText('compareZoneDelta',zoneAverage!==null&&zoneAverage!==undefined&&Number.isFinite(Number(zoneAverage))?number(Number(zoneAverage)*100,1)+'%':'—');
+      setCompareText('compareCaptureState',availablePhases===4?'Completa':availablePhases>0?'Parcial':'Pendiente');
+      setCompareText('compareCaptureStateNote',availablePhases+' de 4 horas verificadas');
+      setCompareText('compareOverallStatus',ready?'COMPARACIÓN DISPONIBLE':availablePhases?'EVIDENCIA PARCIAL':'ESPERANDO CAPTURAS');
+      setCompareText('compareChangedRatio',phaseComparison.changedPixelRatio!==null&&phaseComparison.changedPixelRatio!==undefined?number(Number(phaseComparison.changedPixelRatio)*100,1)+'%':'—');
+      setCompareText('compareChangedPixels',phaseComparison.changedPixels!==null&&phaseComparison.changedPixels!==undefined?number(phaseComparison.changedPixels,0)+' de '+number(phaseComparison.totalPixels,0)+' píxeles':'Sin medición disponible');
+      setCompareText('compareCameraStatus',cameraVerified(selectedPhase)?'Verificada en ambos builds':'Pendiente de verificar');
+      setCompareText('compareMeanDelta',phaseComparison.meanAbsoluteRgbDelta!==null&&phaseComparison.meanAbsoluteRgbDelta!==undefined?number(phaseComparison.meanAbsoluteRgbDelta,2)+' / 255 RGB':'—');
+      setCompareText('compareEdgeDelta',phaseComparison.edgeEnergyDeltaPct!==null&&phaseComparison.edgeEnergyDeltaPct!==undefined?(Number(phaseComparison.edgeEnergyDeltaPct)>0?'+':'')+number(phaseComparison.edgeEnergyDeltaPct,1)+'%':'—');
+      setCompareText('compareCaptureStatus',ready?'Lista · cámara verificada':'No disponible para esta hora');
+      setCompareText('compareVersionPair',(data?.builds?.before?.build||'Anterior')+' → '+(data?.builds?.after?.build||'Nueva'));
+      setCompareText('phaseName',PHASES[phaseIndexForHeading]?.label||activePhase);
+      setCompareText('phaseTime',PHASES[phaseIndexForHeading]?.time||'');
+      document.querySelectorAll('[data-phase]').forEach(button=>{
+        const p=PHASES.find(x=>x.id===button.dataset.phase);
+        const row=phaseRows.find(item=>item.id===p?.id);
+        button.disabled=!(row?.before?.cameraVerified&&row?.after?.cameraVerified&&stripMode);
+        button.setAttribute('aria-pressed',String(button.dataset.phase===activePhase));
+        const img=button.querySelector('img');
+        if(img&&selectedPreviews?.after){
+          img.src=selectedPreviews.after;
+          img.style.width='400%';img.style.height='100%';img.style.left=(-PHASES.findIndex(item=>item.id===p.id)*100)+'%';img.style.right='auto';img.style.objectFit='fill';
+          img.alt=(p?.label||'Fase')+' — después · '+selectedZone.label;
+        }
+        const placeholder=button.querySelector('.phase-placeholder');
+        if(placeholder)placeholder.textContent=button.disabled?'Pendiente':'Lista';
+      });
+      if(!ready){
+        setCompareImageFrame($('beforeImage'),null,0,true);
+        setCompareImageFrame($('afterImage'),null,0,true);
+        setCompareImageFrame($('differenceImage'),null,0,true);
+        $('compareEmpty').hidden=false;$('compareStage').hidden=true;
+        $('compareEmpty').innerHTML='<div><strong>Comparación pendiente para esta zona</strong>El informe profundo debe capturar antes y después en las cuatro horas con la misma cámara.</div>';
+        $('phaseMeta').textContent=availablePhases+' / 4 horas disponibles';
+        setCompareText('compareCaptureState','Pendiente');
+        setCompareText('compareCaptureStatus','Esperando esta hora');
+        return;
+      }
+      const phaseIndex=PHASES.findIndex(phase=>phase.id===activePhase);
+      setCompareImageFrame($('beforeImage'),selectedPreviews.before,phaseIndex,true);
+      setCompareImageFrame($('afterImage'),selectedPreviews.after,phaseIndex,true);
+      setCompareImageFrame($('differenceImage'),selectedPreviews.difference,phaseIndex,true);
+      $('compareEmpty').hidden=true;$('compareStage').hidden=false;
+      $('phaseName').textContent=PHASES[phaseIndex]?.label||activePhase;
+      $('phaseTime').textContent=PHASES[phaseIndex]?.time||'';
+      $('beforeTag').textContent='ANTES · '+(data?.builds?.before?.build||'versión anterior');
+      $('afterTag').textContent='DESPUÉS · '+(data?.builds?.after?.build||'candidata');
+      const comparison=selectedPhase?.comparison;
+      const changed=comparison?.changedPixelRatio;
+      $('phaseMeta').textContent='Zona '+(zones.findIndex(zone=>zone.id===selectedZone.id)+1)+' / '+zones.length+' · '+(changed!=null?number(changed*100,1)+'% de píxeles distintos':'4 horas capturadas');
+      updateCompareOverlay();
+      return;
+    }
+
+    // Backward compatibility: older four-phase runs only contain one Hrafn camera.
+    if(zoneSelect){zoneSelect.replaceChildren();const option=document.createElement('option');option.value='';option.textContent='Bahía de Hrafn · versión anterior';zoneSelect.append(option);zoneSelect.disabled=true;}
+    const legacyAvailable=PHASES.filter(phase=>previews[phase.id]?.before&&previews[phase.id]?.after).length;
+    const legacyComparison=data?.phases?.find(phase=>phase.id===activePhase)?.comparison||{};
+    const setLegacyText=(id,value)=>{const target=$(id);if(target)target.textContent=value;};
+    setLegacyText('compareZoneCount','1');
+    setLegacyText('comparePhaseCount',legacyAvailable+' / 4');
+    setLegacyText('compareZoneDelta','—');
+    setLegacyText('compareCaptureState',legacyAvailable===4?'Completa':legacyAvailable?'Parcial':'Pendiente');
+    setLegacyText('compareCaptureStateNote','Comparación heredada de una sola zona');
+    setLegacyText('compareOverallStatus',legacyAvailable?'COMPARACIÓN HEREDADA':'ESPERANDO CAPTURAS');
+    setLegacyText('compareChangedRatio',legacyComparison.changedPixelRatio!=null?number(Number(legacyComparison.changedPixelRatio)*100,1)+'%':'—');
+    setLegacyText('compareChangedPixels',legacyComparison.changedPixels!=null?number(legacyComparison.changedPixels,0)+' de '+number(legacyComparison.totalPixels,0)+' píxeles':'Sin medición disponible');
+    setLegacyText('compareCameraStatus','Datos de cámara no registrados');
+    setLegacyText('compareMeanDelta',legacyComparison.meanAbsoluteRgbDelta!=null?number(legacyComparison.meanAbsoluteRgbDelta,2)+' / 255 RGB':'—');
+    setLegacyText('compareEdgeDelta',legacyComparison.edgeEnergyDeltaPct!=null?number(legacyComparison.edgeEnergyDeltaPct,1)+'%':'—');
+    setLegacyText('compareCaptureStatus',legacyAvailable?'Lista · formato heredado':'No disponible');
+    setLegacyText('compareVersionPair',(data?.builds?.before?.build||'Anterior')+' → '+(data?.builds?.after?.build||'Nueva'));
+    $('compareZoneMeta').textContent='Comparación heredada de una sola zona. Las nuevas inspecciones incluirán más zonas del archipiélago.';
     const ready=PHASES.filter(p=>previews[p.id]?.before&&previews[p.id]?.after);
     document.querySelectorAll('[data-phase]').forEach(button=>{
       const p=PHASES.find(x=>x.id===button.dataset.phase),item=previews[p?.id];
       button.disabled=!(item?.before&&item?.after);
       button.setAttribute('aria-pressed',String(button.dataset.phase===activePhase));
-      const img=button.querySelector('img');
-      if(img&&item?.after){img.src=item.after;img.alt=p.label+' — después';}
-      const placeholder=button.querySelector('.phase-placeholder');
-      if(placeholder)placeholder.textContent=item?.before&&item?.after?'Lista':'Pendiente';
+      const img=button.querySelector('img');if(img&&item?.after){img.src=item.after;img.alt=p.label+' — después';}
+      const placeholder=button.querySelector('.phase-placeholder');if(placeholder)placeholder.textContent=item?.before&&item?.after?'Lista':'Pendiente';
     });
     const selected=previews[activePhase];
     const beforeImage=$('beforeImage'),afterImage=$('afterImage'),differenceImage=$('differenceImage');
     if(!selected?.before||!selected?.after){
-      beforeImage.removeAttribute('src');afterImage.removeAttribute('src');differenceImage.removeAttribute('src');
+      setCompareImageFrame(beforeImage,null,0,false);setCompareImageFrame(afterImage,null,0,false);setCompareImageFrame(differenceImage,null,0,false);
       $('compareEmpty').hidden=false;$('compareStage').hidden=true;
       const source=manifest?._sourceRun,hasRecordedPhases=(data?.phases?.length||0)>0;
       const archive=source?.html_url&&hasRecordedPhases?'<p><a href="'+esc(source.html_url+'#artifacts')+'" target="_blank" rel="noopener">Abrir las capturas completas del informe #'+esc(source.run_number)+' ↗</a></p>':'';
       $('compareEmpty').innerHTML='<div><strong>'+(hasRecordedPhases?'Hay '+data.phases.length+' horarios comparados':'Esperando capturas de comparación')+'</strong>'+(hasRecordedPhases?'El informe contiene la comparación, pero no publicó miniaturas para mostrarlas aquí.':activeRun?.status==='in_progress'?'Las imágenes aún se están preparando.':'Esta ejecución no publicó imágenes de comparación.')+archive+'</div>';
-      $('phaseMeta').textContent=ready.length+' / 4 fases disponibles';
-      return;
+      $('phaseMeta').textContent=ready.length+' / 4 fases disponibles';return;
     }
     $('compareEmpty').hidden=true;$('compareStage').hidden=false;
-    beforeImage.src=selected.before;afterImage.src=selected.after;
-    if(selected.difference)differenceImage.src=selected.difference;else differenceImage.removeAttribute('src');
+    setCompareImageFrame(beforeImage,selected.before,0,false);setCompareImageFrame(afterImage,selected.after,0,false);
+    if(selected.difference)setCompareImageFrame(differenceImage,selected.difference,0,false);else setCompareImageFrame(differenceImage,null,0,false);
     $('phaseName').textContent=PHASES.find(p=>p.id===activePhase)?.label||activePhase;
     $('phaseTime').textContent=PHASES.find(p=>p.id===activePhase)?.time||'';
     $('beforeTag').textContent='ANTES · '+(data?.builds?.before?.build||'versión anterior');
@@ -607,16 +749,85 @@
     $('phaseMeta').textContent=ready.length+' / 4 fases · '+(comparison?.changedPixelRatio!=null?number(comparison.changedPixelRatio*100,1)+'% de píxeles distintos':'comparación visual capturada');
     updateCompareOverlay();
   }
-  function updateCompareOverlay(){
+    function updateCompareOverlay(){
     $('afterImage').style.clipPath='inset(0 '+(100-comparePosition)+'% 0 0)';
     $('compareDivider').style.left=comparePosition+'%';
     $('compareRange').value=String(comparePosition);
-    $('compareStage').classList.toggle('show-difference',differenceVisible&&!!$('differenceImage').src);
+    $('compareStage').classList.toggle('show-difference',differenceVisible&&!!$('differenceImage').getAttribute('src'));
     $('differenceToggle').checked=differenceVisible;
   }
   document.querySelectorAll('[data-phase]').forEach(button=>button.addEventListener('click',()=>{activePhase=button.dataset.phase;document.querySelectorAll('[data-phase]').forEach(x=>x.setAttribute('aria-pressed',String(x===button)));renderCompare(progressData);}));
-  $('compareRange').addEventListener('input',event=>{comparePosition=Number(event.target.value)||50;updateCompareOverlay();});
+  $('compareZone')?.addEventListener('change',event=>{activeCompareZone=event.target.value;renderCompare(progressData);});
+  function syncComparePresetState(){
+    document.querySelectorAll('[data-compare-preset]').forEach(item=>
+      item.setAttribute('aria-pressed',String(Number(item.dataset.comparePreset)===comparePosition)));
+  }
+  $('compareRange').addEventListener('input',event=>{
+    comparePosition=Math.max(0,Math.min(100,Number(event.target.value)||0));
+    syncComparePresetState();
+    updateCompareOverlay();
+  });
+  const compareStagePointer=$('compareStage');
+  let comparePointerId=null;
+  function setComparePositionFromPointer(event){
+    const bounds=compareStagePointer.getBoundingClientRect();
+    if(!bounds.width)return;
+    comparePosition=Math.max(0,Math.min(100,((event.clientX-bounds.left)/bounds.width)*100));
+    syncComparePresetState();
+    updateCompareOverlay();
+  }
+  compareStagePointer?.addEventListener('pointerdown',event=>{
+    if(compareStagePointer.hidden||!event.isPrimary||event.button!==0)return;
+    comparePointerId=event.pointerId;
+    compareStagePointer.classList.add('is-dragging');
+    try{compareStagePointer.setPointerCapture(event.pointerId);}catch(_){}
+    setComparePositionFromPointer(event);
+  });
+  compareStagePointer?.addEventListener('pointermove',event=>{
+    if(comparePointerId===event.pointerId)setComparePositionFromPointer(event);
+  });
+  const stopComparePointer=event=>{
+    if(comparePointerId!==event.pointerId)return;
+    comparePointerId=null;
+    compareStagePointer.classList.remove('is-dragging');
+    try{if(compareStagePointer.hasPointerCapture(event.pointerId))compareStagePointer.releasePointerCapture(event.pointerId);}catch(_){}
+  };
+  compareStagePointer?.addEventListener('pointerup',stopComparePointer);
+  compareStagePointer?.addEventListener('pointercancel',stopComparePointer);
+  compareStagePointer?.addEventListener('lostpointercapture',event=>{
+    if(comparePointerId===event.pointerId){comparePointerId=null;compareStagePointer.classList.remove('is-dragging');}
+  });
   $('differenceToggle').addEventListener('change',event=>{differenceVisible=event.target.checked;updateCompareOverlay();});
+  document.querySelectorAll('[data-compare-preset]').forEach(button=>button.addEventListener('click',()=>{
+    comparePosition=Math.max(0,Math.min(100,Number(button.dataset.comparePreset)||0));
+    document.querySelectorAll('[data-compare-preset]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+    updateCompareOverlay();
+  }));
+  $('compareReset')?.addEventListener('click',()=>{
+    comparePosition=50;
+    differenceVisible=false;
+    document.querySelectorAll('[data-compare-preset]').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.comparePreset==='50')));
+    updateCompareOverlay();
+  });
+  const fullscreenButton=$('compareFullscreen');
+  async function toggleCompareFullscreen(){
+    const stage=$('compareStage');
+    if(!stage||stage.hidden)return;
+    try{
+      if(document.fullscreenElement===stage)await document.exitFullscreen();
+      else if(stage.requestFullscreen)await stage.requestFullscreen();
+    }catch(_){
+      if(fullscreenButton)fullscreenButton.title='El navegador no ha permitido ampliar la comparación.';
+    }
+  }
+  fullscreenButton?.addEventListener('click',toggleCompareFullscreen);
+  document.addEventListener('fullscreenchange',()=>{
+    if(!fullscreenButton)return;
+    const active=document.fullscreenElement===$('compareStage');
+    fullscreenButton.innerHTML=active?'↙ <span>Salir</span>':'⛶ <span>Ampliar</span>';
+    fullscreenButton.setAttribute('aria-label',active?'Salir de pantalla completa':'Ampliar comparación a pantalla completa');
+    fullscreenButton.setAttribute('aria-pressed',String(active));
+  });
 
   function coordinate(item){const x=Number(item?.position?.x??item?.x),z=Number(item?.position?.z??item?.z);return Number.isFinite(x)&&Number.isFinite(z)?{x,z}:null;}
   function measuredGrounding(structure,grounding){
@@ -771,7 +982,10 @@
     $('refreshNow').addEventListener('click',()=>refreshDashboard(true));
     $('artifactsLink').addEventListener('click',()=>{if(activeRun?.html_url)window.open(activeRun.html_url+'#artifacts','_blank','noopener');});
   }
+  const DASHBOARD_REFRESH_INTERVAL_MS=15000;
   loadSessionToken();setLevel('quick');bindEvents();refreshDashboard(true);
-  refreshTimer=setInterval(()=>refreshDashboard(false),12000);
+  refreshTimer=setInterval(()=>{if(document.visibilityState==='visible')refreshDashboard(false);},DASHBOARD_REFRESH_INTERVAL_MS);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshDashboard(true);});
+  window.addEventListener('online',()=>refreshDashboard(true));
+  window.addEventListener('pageshow',()=>{if(document.visibilityState==='visible')refreshDashboard(true);});
 })();
