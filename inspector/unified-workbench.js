@@ -281,7 +281,7 @@
       if(start){start.textContent="Abrir partida real";start.classList.add("wb-single-start");}
       if(sample){sample.textContent="Tomar muestra";sample.classList.add("wb-game-sample");}
       if(incident)incident.textContent="Marcar incidencia";
-      if(stop)stop.textContent="Terminar y guardar";
+      if(stop)stop.textContent="Terminar y generar informe";
       const device=live.querySelector("#livePhysicalDevice")?.closest("label");
       const actionRow=live.querySelector(".live-diagnostic-actions");
       if(device&&actionRow)actionRow.append(device);
