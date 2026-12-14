@@ -223,7 +223,8 @@ assert.ok(builder.includes("state:'building-before-entry'") &&
   builder.includes("startupResourceSnapshot.fpsGate.entryAllowed!==true") &&
   !builder.includes("startupResourceSnapshot.fpsGate.ready!==true") &&
   builder.includes("startupResourceSnapshot.shaderWarmup.completeBeforeMenu!==true") &&
-  builder.includes("scope:'active island and initial camera frustum material vertex-feature variants'") &&
+  builder.includes("startupResourceSnapshot.shaderWarmup.deferredMaterialVariants!==0") &&
+  builder.includes("scope:'all resident island, character, fauna, vegetation, water and world material vertex-feature variants'") &&
   builder.includes("completeBeforeMenu:true") &&
   builder.includes("deferredMaterialVariants:deferredVariants.size") &&
   builder.includes("pendingMaterialVariants:0") &&
@@ -239,7 +240,7 @@ assert.ok(gameplayTransition.includes("document.body.classList.add('game-running
   !gameplayTransition.includes("watchdog-3200ms") &&
   !gameplayTransition.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__") &&
   !gameplayTransition.includes("campaignTransition"),
-  'The new-game handoff is synchronous; the playable area is prepared before the menu and distant shader variants remain a non-blocking idle task.');
+  'The new-game handoff is synchronous; the complete world and every shader variant must be prepared before the menu.');
 const gateStart=builder.indexOf('startup_gate_code = """');
 const gateEnd=builder.indexOf('\n"""',gateStart+'startup_gate_code = """'.length);
 const gate=gateStart>=0&&gateEnd>gateStart?builder.slice(gateStart,gateEnd):'';
