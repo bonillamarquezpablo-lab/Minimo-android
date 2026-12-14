@@ -1815,7 +1815,7 @@ function ensureStartupProgressPanel(){
   '@keyframes elsn-sp-atmosphere{0%{transform:scale(1) translate3d(-.35%,0,0);opacity:.82}100%{transform:scale(1.035) translate3d(.35%,-.3%,0);opacity:1}}',
   '@keyframes elsn-sp-sigil{0%,100%{transform:rotate(-5deg);opacity:.78}50%{transform:rotate(5deg);opacity:1}}',
   '@keyframes elsn-sp-sweep{0%{transform:translateX(-130%)}100%{transform:translateX(520%)}}',
-  '@keyframes elsn-sp-pulse{0%,100%{opacity:.68}50%{opacity:1}}'
+  '@keyframes elsn-sp-pulse{0%,100%{opacity:.68}50%{opacity:1}}',
   '#elsnStartupProgressPanel .elsn-sp-action{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.015em}',
   '#elsnStartupProgressPanel .elsn-sp-elapsed{flex:none;color:rgba(225,194,143,.78);font-variant-numeric:tabular-nums;letter-spacing:.08em}',
   '#elsnStartupProgressPanel .elsn-sp-segments{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:12px}',
