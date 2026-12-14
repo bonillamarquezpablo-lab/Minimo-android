@@ -320,13 +320,14 @@ assert.ok(builder.includes('const grassIslandLimitSquared=onShip?4:1.1881;') &&
   builder.includes('activeBeachIslandNearestRatioSquared<=grassIslandLimitSquared?activeBeachIslandNearestIndex:-1;') &&
   html.includes('activeBeachIslandNearestRatioSquared=bestRatioSquared;') &&
   !builder.includes('grass_stream_marker ='),
-  'Destination-island grass prewarm must reuse the cached nearest island during a longer ship approach.');
-assert.ok(builder.includes('const centerX=Number.isFinite(focusX)?focusX:island.x') &&
-  builder.includes('const radius=Math.min(92,safeLandRadius);') &&
-  builder.includes('const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));') &&
-  builder.includes('await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);') &&
-  builder.includes("grassCoverageIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length"),
-  'Both mobile profiles must prepare only the initial island patch at full local density and stream other islands on approach.');
+  'El acercamiento a una isla debe reutilizar las mallas y los lotes que ya están residentes.');
+assert.ok(builder.includes('const centerX=island.x,centerZ=island.z;') &&
+  builder.includes('const radius=safeLandRadius;') &&
+  builder.includes('const areaFraction=1;') &&
+  builder.includes('await createRealGrass();') &&
+  builder.includes('grassPreloadedIslands:qualityGrassBatchesByIsland.size') &&
+  builder.includes('startupResourceSnapshot.world.grassPreloadedIslands!==13'),
+  'Quality debe preparar la cobertura completa de hierba en las 13 islas antes de entrar y mantenerla residente durante los viajes.');
 const grassReplacementStart=builder.indexOf('grass_recenter_replacement = """');
 const grassReplacementEnd=builder.indexOf('"""',grassReplacementStart+'grass_recenter_replacement = """'.length);
 const grassReplacementBody=grassReplacementStart>=0&&grassReplacementEnd>grassReplacementStart?builder.slice(grassReplacementStart,grassReplacementEnd):'';
