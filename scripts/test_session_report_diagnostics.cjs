@@ -120,7 +120,7 @@ for (const id of ["liveGameStart","liveGameSample","liveCaptureIncident","liveGa
   assert.ok(workbench.includes(id), "The reorganized Inspector must retain the existing feature: " + id);
 assert.ok(inspectorHtml.includes('id="evidenceGrid"'),"Automatic test screenshots must remain present in the existing test evidence area, not be deleted with the old Capturas gallery.");
 assert.ok(inspectorHtml.includes('id="control"') && inspectorHtml.includes('id="evidenceGrid"'),"Automatic test screenshots must remain in the existing test evidence area, not be deleted with the old Capturas gallery.");
-assert.ok(workbench.includes('activate("partida")'), "The Inspector must open on the real gameplay tab.");
+assert.ok(workbench.includes('activate("inicio")') && workbench.includes('data-wb-tab="partida"') && workbench.includes("data-wb-home"), "The Inspector must open on the new cover and keep navigation to the real gameplay section and back.");
 assert.ok(historySource.includes("api.github.com/repos/bonillamarquezpablo-lab/Minimo-android/commits") &&
   historySource.includes("PAGE_SIZE=30") && historySource.includes("wbGameHistoryMore"),
   "The history tab must page through the full GitHub commit history rather than a hardcoded selection.");
