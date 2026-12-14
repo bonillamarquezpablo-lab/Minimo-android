@@ -682,3 +682,13 @@ body.inspector-guided .panel-title h3{font-size:1rem}
  .wb-game-advanced-content{padding:9px}
  .wb-history-entry{padding:12px}
 }
+
+.wb-capture-open-game{
+ display:inline-flex;align-items:center;justify-content:center;gap:9px;
+ margin-top:12px;min-height:42px;padding:10px 15px;
+ border:1px solid rgba(218,180,112,.58);border-radius:11px;
+ background:rgba(218,180,112,.12);color:#f3d49a;
+ font:800 .86rem/1.2 inherit;cursor:pointer;touch-action:manipulation
+}
+.wb-capture-open-game:focus-visible{outline:2px solid #f3d49a;outline-offset:3px}
+.wb-capture-open-game:active{transform:translateY(1px)}
