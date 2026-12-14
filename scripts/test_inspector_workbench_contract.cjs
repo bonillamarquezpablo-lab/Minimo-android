@@ -38,7 +38,7 @@ assert.ok(loadReportSource.includes("await reconcileRecoveryReport(reports)") &&
 assert.ok(css.includes(".wb-quick-read") && css.includes(".wb-report-full"),"The concise summary and collapsed technical report must have their own styles.");
 assert.ok(js.includes("No se usa para decidir qué optimizar hasta calibrar el contador"),"Unverified draw-call counters must not guide optimization.");
 assert.ok(js.includes("La mediana del percentil 95 por ventana"),"The report must explain frame-time percentiles in plain language.");
-assert.ok(js.includes('activate("partida")') && js.includes("Empezar por una tarea"),"The Inspector must open on the real-game tab and preserve its previous task shortcuts inside the report.");
+assert.ok(js.includes('activate("inicio")') && js.includes("Empezar por una tarea") && js.includes('data-wb-tab="partida"'),"The Inspector must open on its new cover while preserving the real-game card and previous task shortcuts inside the report.");
 for(const marker of ['data-open-page="1"','data-open-page="2"','data-open-page="3"','data-open-page="4"','data-open-subview="patrulla-exploradores"','¿Va fluido?','¿Cómo está el mundo?','¿Funcionan personajes y animales?','¿Quieres comprobar un cambio?','label:"Rendimiento"','label:"Mundo y gráficos"','label:"Personajes y fauna"'])
   assert.ok(js.includes(marker),"The simplified home must expose the four unified task areas: "+marker);
 assert.ok(js.includes('sections:[["mundo","Revisión 3D"],["radar","Islas"]]') && js.includes('move(sections.get("comparativa"),"wbCaptureComparisonSlot")'),"The visual before/after comparator must live in Capturas, separately from the world-tools accordion.");
