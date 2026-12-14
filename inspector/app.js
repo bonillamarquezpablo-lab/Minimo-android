@@ -18,11 +18,11 @@
   const number=(v,d=1)=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v).toLocaleString('es-ES',{maximumFractionDigits:d}):'—';
   const formatElapsed=ms=>{if(!Number.isFinite(ms)||ms<0)return '—';const s=Math.round(ms/1000);if(s<60)return s+' s';const m=Math.floor(s/60),r=s%60;return m+' min '+String(r).padStart(2,'0')+' s';};
   let chosenLevel='quick',activeRun=null,progressData=null,jobsData=null,activePhase='dawn',comparePosition=50,differenceVisible=false,radarData=null,selectedIsland=null,selectedStructure=null;
-  let currentToken='',refreshTimer=null,fetchBusy=false,launching=false,latestRuns=[],activeRuns=[],selectedRunId=null,lastError=null,lastRunsFetchAt=0,lastJobsFetchAt=0,jobsRunId=null;
+  let currentToken='',refreshTimer=null,fetchBusy=false,launching=false,latestRuns=[],activeRuns=[],selectedRunId=null,lastError=null,lastRunsFetchAt=0,lastJobsFetchAt=0,jobsRunId=null,usedCachedApiResponse=false;
   const apiResponseCache=new Map();
   let lastGoodManifest=null,lastGoodRun=null,lastGoodLookupAt=0;
 
-  function setConnection(text,online){$('connection').textContent=text;$('connection').classList.toggle('online',!!online);}
+  function setConnection(text,online,detail=''){$('connection').textContent=text;$('connection').classList.toggle('online',!!online);$('connection').title=detail;$('connection').setAttribute('aria-label',detail?text+'. '+detail:text);}
   function setMessage(text,type=''){const node=$('launchMessage');node.textContent=text;node.className='inline-state'+(type?' '+type:'');}
   function setLevel(level){
     chosenLevel=level;
@@ -198,8 +198,21 @@
     const cached=apiResponseCache.get(url);
     if(currentToken)headers.Authorization='Bearer '+currentToken;
     if(cached?.etag)headers['If-None-Match']=cached.etag;
-    const response=await fetch(url,{headers,cache:'no-store'});
+    let response=await fetch(url,{headers,cache:'no-store'});
+    // All Inspector read endpoints are public. If a saved token has expired or
+    // lacks Actions read permission, retry anonymously before declaring failure.
+    if((response.status===401||response.status===403)&&currentToken){
+      const publicHeaders={...headers};
+      delete publicHeaders.Authorization;
+      response=await fetch(url,{headers:publicHeaders,cache:'no-store'});
+    }
     if(response.status===304&&cached)return cached.data;
+    // Keep the last known public result during GitHub rate limiting; clearly mark
+    // the UI as using saved data instead of reporting a false live connection.
+    if((response.status===403||response.status===429)&&cached){
+      usedCachedApiResponse=true;
+      return cached.data;
+    }
     if(!response.ok)throw new Error('GitHub API '+response.status);
     const data=await response.json();
     apiResponseCache.set(url,{etag:response.headers.get('ETag')||'',data});
@@ -249,17 +262,17 @@
     $('lastGoodRun').textContent='INFORME #'+(source.run_number||'—');
   }
   async function refreshDashboard(force=false){
-    if(fetchBusy&&!force)return;fetchBusy=true;
+    if(fetchBusy&&!force)return;fetchBusy=true;usedCachedApiResponse=false;
     try{
       const now=Date.now();
-      const listUrl=API+'/actions/workflows/'+WORKFLOW+'/runs?per_page=50';
+      const listUrl=API+'/actions/runs?per_page=100';
       const listCache=apiResponseCache.get(listUrl);
-      const metadataInterval=currentToken?25000:(listCache?.etag?12000:120000);
+      const metadataInterval=currentToken?25000:(listCache?.etag?60000:120000);
       const needRunRefresh=force||!lastRunsFetchAt||now-lastRunsFetchAt>=metadataInterval;
       if(needRunRefresh){
         lastRunsFetchAt=Date.now();
         const list=await apiGet(listUrl);
-        latestRuns=list.workflow_runs||[];
+        latestRuns=(list.workflow_runs||[]).filter(isInspectorRun);
         activeRuns=latestRuns.filter(run=>isInspectorRun(run)&&['in_progress','queued','waiting','requested'].includes(run.status));
         activeRun=findLatestInspectorRun(latestRuns);
         selectedRunId=activeRun?.id??null;
@@ -272,7 +285,7 @@
         const display=composeDisplayManifest(null,lastGoodManifest);renderLastGoodNotice(display);
         renderRunShell(null);renderEvidence(display);renderCompare(display);renderRadar(display);renderTelemetry(display);
         $('updatedAt').textContent='Sin ejecuciones recientes';
-        setConnection('GitHub conectado',true);lastError=null;return;
+        setConnection(usedCachedApiResponse?'Datos guardados':'GitHub conectado',!usedCachedApiResponse,usedCachedApiResponse?'GitHub está limitando temporalmente las consultas; se muestran los últimos datos disponibles.':'');lastError=null;return;
       }
       const manifest=await fetchProgress(run);
       progressData=manifest;
@@ -286,7 +299,7 @@
       // "Preparación" card on screen for minutes.
       const jobsUrl=API+'/actions/runs/'+run.id+'/jobs?per_page=100';
       const jobsCache=apiResponseCache.get(jobsUrl);
-      const jobsInterval=currentToken?12000:(jobsCache?.etag?12000:120000);
+      const jobsInterval=currentToken?12000:(jobsCache?.etag?60000:120000);
       const shouldRefreshJobs=force||jobsRunId!==run.id||now-lastJobsFetchAt>=jobsInterval;
       if(shouldRefreshJobs){
         lastJobsFetchAt=Date.now();
@@ -328,9 +341,11 @@
       }
       $('updatedAt').textContent='Actualizado '+new Date().toLocaleTimeString('es-ES')+' · '+(phases.length?'telemetría interna':allSteps.length?'pasos de GitHub Actions':'estado de ejecución');
       // The run card links to the workflow directly; no separate artifacts element exists.
-      setConnection('GitHub conectado',true);lastError=null;
+      setConnection(usedCachedApiResponse?'Datos guardados':'GitHub conectado',!usedCachedApiResponse,usedCachedApiResponse?'GitHub está limitando temporalmente las consultas; se muestran los últimos datos disponibles.':'');lastError=null;
     }catch(error){
-      lastError=error;setConnection('Sin conexión',false);
+      lastError=error;
+      const offline=typeof navigator!=='undefined'&&navigator.onLine===false;
+      setConnection(offline?'Sin internet':'GitHub no disponible',false,'No se pudo consultar la lista de ejecuciones: '+error.message);
       $('updatedAt').textContent='No se pudo actualizar: '+error.message;
       if(!activeRun)$('runPhaseDescription').textContent='No se pudo consultar GitHub. Comprueba la conexión e inténtalo de nuevo.';
     }finally{fetchBusy=false;}
@@ -339,8 +354,8 @@
     const until=Date.now()+35000;
     while(Date.now()<until){
       try{
-        const list=await apiGet(API+'/actions/workflows/'+WORKFLOW+'/runs?per_page=15');
-        const found=(list.workflow_runs||[]).find(r=>!existingIds.has(r.id)&&r.event==='workflow_dispatch'&&r.head_branch===ref&&Date.parse(r.created_at)>=clickedAt-90000);
+        const list=await apiGet(API+'/actions/runs?per_page=100');
+        const found=(list.workflow_runs||[]).filter(isInspectorRun).find(r=>!existingIds.has(r.id)&&r.event==='workflow_dispatch'&&r.head_branch===ref&&Date.parse(r.created_at)>=clickedAt-90000);
         if(found){activeRun=found;selectedRunId=found.id;renderRunShell(found);return found;}
       }catch(_){}
       await new Promise(resolve=>setTimeout(resolve,2200));
