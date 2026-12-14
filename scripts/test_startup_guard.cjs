@@ -239,16 +239,28 @@ assert.match(html,/function getInitialNpcVisualBudget\(\)/);
 assert.match(html,/return isTouchDevice\|\|isUltraLowEndMobile\|\|isGalaxyA12LowEndMobile\|\|isGalaxyA12NachoPerformance\?1:3/,'The startup actor budget must use declared device and GPU capability flags.');
 assert.ok(!/\blowMemory\b/.test(html),'The startup budget must not reference the removed/undefined lowMemory variable.');
 assert.match(html,/const civilianPartsToLoad=humanCivilianParts\.filter\(p=>p\.root\);/);
-assert.ok(builder.includes('await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);') &&
-  builder.includes("terrainPreparedIslandCount:islandTerrainPrepared.size") && builder.includes("terrainReadyForInitialIsland:!!islandTerrainMeshes[initialTerrainIslandIndex]") && builder.includes("terrainFarLodsReady:islandFarTerrainMeshes.filter(Boolean).length+islandTerrainPrepared.size>=land.length") && builder.includes("terrainStreamingMode:'active-island-plus-nearby-streaming'") && builder.includes("await ensureIslandTerrain(initialTerrainIslandIndex)") && builder.includes("window.__ELSN_FAR_TERRAIN_WARMUP__=") && builder.includes("scheduleIslandContentStreaming(nextIndex)") && builder.includes("releaseDistantIslandTerrain(focus)") &&
-  builder.includes("grassStreamingReady:grassInstanceCount>0&&grassBatchCount>0&&grassStreamActiveIslandIndex>=0&&qualityGrassBatchesByIsland.has(grassStreamActiveIslandIndex)") &&
-  builder.includes("coastalLoadMode:'active-island-plus-nearby-streaming'") &&
-  builder.includes("id:'active-island-coast'") &&
+assert.ok(builder.includes('await createRealGrass(null,null,null);') &&
+  builder.includes("terrainPreparedIslandCount:islandTerrainPrepared.size") &&
+  builder.includes("terrainReadyForInitialIsland:!!islandTerrainMeshes[initialTerrainIslandIndex]") &&
+  builder.includes("terrainFarLodsReady:islandTerrainMeshes.filter(Boolean).length===land.length") &&
+  builder.includes("terrainStreamingMode:'all-islands-preloaded-before-entry'") &&
+  builder.includes("await ensureIslandTerrain(index)") &&
+  builder.includes("fullTerrainPreparationStartedAt") &&
+  builder.includes("fullWorldPreparationStartedAt") &&
+  builder.includes("await plantForestForIsland(index,false)") &&
+  builder.includes("await spawnNaturalVegetationAndFauna(index)") &&
+  builder.includes("window.__ELSN_FULL_WORLD_PREPARED__=true") &&
+  builder.includes("scheduleIslandContentStreaming(nextIndex)") &&
+  builder.includes("releaseDistantIslandTerrain(focus)") &&
+  builder.includes("grassStreamingReady:isPerformanceMode||qualityGrassBatchesByIsland.size===land.length") &&
+  builder.includes("coastalLoadMode:'all-islands-preloaded-before-entry'") &&
+  builder.includes("coastalFoamIslandCount:new Set(tidalFoamMeshes.map(item=>item.index)).size") &&
+  builder.includes("preparedFoam===land.length") &&
   builder.includes("prepareActiveCoastalIslandSystemsBeforeEntry") &&
   builder.includes('const animalCount=idx===0?3:0;') &&
   builder.includes('fauna_schedule_replacement =') &&
   builder.includes("fauna:{required:!coastalReferenceMode"),
-  'The package must prepare only the active island at startup and keep full fauna available through nearby streaming.');
+  'The package must prepare terrain, forest, vegetation, grass and coast for all 13 islands before releasing entry.');
 assert.match(html,/const animalCount=isPerformanceMode\?0:\(idx===0\?3:0\);/);
 assert.ok(html.includes("if(elapsedSinceEntry<15000||(!spatialResolved&&elapsedSinceEntry<26000)){")&&!html.slice(html.indexOf("const scheduleOptionalFauna=()=>{"),html.indexOf("let optionalFaunaScheduleDispatched")).includes("averageFps<52")&&
   html.includes("window.requestIdleCallback")&&builder.includes('fauna_schedule_replacement =')&&
