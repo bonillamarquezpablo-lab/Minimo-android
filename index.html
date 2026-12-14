@@ -14340,14 +14340,22 @@ function update(dt){
     // En el juego real la pantalla de carga permanece hasta que Babylon declara lista la escena completa.
     const sceneReadyTimeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('RECURSO OBLIGATORIO: escena y shaders · agotado el plazo de 10 minutos')),600000));
     const sceneReadyTasks=[scene.whenReadyAsync()];
-    if(typeof scene.compileMaterialsAsync==='function')sceneReadyTasks.push(scene.compileMaterialsAsync());
+    // No compilar de forma síncrona los materiales de todas las islas: el primer render
+    // ya prepara progresivamente los materiales visibles desde la cámara inicial. La
+    // compilación global puede retener el selector durante minutos en GPUs móviles o CI.
     await Promise.race([Promise.all(sceneReadyTasks),sceneReadyTimeout]);
+    const visibleWarmupBaseline=startupWarmupRenderCount,visibleWarmupTarget=visibleWarmupBaseline+3,visibleWarmupDeadline=performance.now()+20000;
+    while(startupWarmupRenderCount<visibleWarmupTarget&&performance.now()<visibleWarmupDeadline){
+     await new Promise(resolve=>setTimeout(resolve,80));
+    }
+    const visibleWarmupFrames=startupWarmupRenderCount-visibleWarmupBaseline;
+    if(visibleWarmupFrames<3)throw new Error('RECURSO OBLIGATORIO: primera vista · no se completaron tres fotogramas de preparación.');
     await yieldStartupFrame();await yieldStartupFrame();
     try{if(typeof scene.getWaitingItemsCount==='function')waitingItemsAfter=scene.getWaitingItemsCount();}catch(_){waitingItemsAfter=null;}
-    sceneWarmupStatus='ready';
-    window.__elSinNombreStartupSceneWarmup={profile:activeGraphicsProfile,status:sceneWarmupStatus,durationMs:Number((performance.now()-sceneWarmupStartedAt).toFixed(2)),waitingItemsBefore,waitingItemsAfter,blocking:true,warmupFrames:2};
-    recordStartupTask('Shaders, texturas y escena',sceneWarmupStartedAt,performance.now(),'ready',{waitingItemsBefore,waitingItemsAfter});
-    console.info('Escena gráfica completa preparada antes de abrir la partida.',window.__elSinNombreStartupSceneWarmup);
+    sceneWarmupStatus='first-view-ready';
+    window.__elSinNombreStartupSceneWarmup={profile:activeGraphicsProfile,status:sceneWarmupStatus,durationMs:Number((performance.now()-sceneWarmupStartedAt).toFixed(2)),waitingItemsBefore,waitingItemsAfter,blocking:true,warmupFrames:visibleWarmupFrames,shaderCompilation:'visible-camera-view-first; remaining materials compile on demand'};
+    recordStartupTask('Primera vista, shaders y texturas visibles',sceneWarmupStartedAt,performance.now(),'ready',{waitingItemsBefore,waitingItemsAfter,warmupFrames:visibleWarmupFrames});
+    console.info('Primera vista gráfica preparada; los materiales de otras islas se compilan cuando entran en cámara.',window.__elSinNombreStartupSceneWarmup);
    }
   }
   if(engine&&typeof engine.resize==='function')engine.resize();
