@@ -179,7 +179,7 @@ assert.ok(builder.includes("timer=setTimeout(()=>{if(rafId&&typeof cancelAnimati
 assert.ok(builder.includes('mobile_memory_policy_marker') && builder.includes('isMobilePeakMemorySensitive'), 'Memory-sensitive scheduling must be independent from the selected graphics profile.');
 assert.ok(builder.includes('GLB_IDENTITY_COMPARE_CHUNK_BYTES=256*1024'), 'GLB identity checks must compare bounded chunks instead of duplicating full files into ArrayBuffers.');
 assert.ok(builder.includes('player_import_start_marker') && builder.includes('let playerHumanLoadPromise=Promise.resolve(null);'), 'The protagonist GLB import must be deferred until static world construction has finished.');
-const activeIslandStreamingMarkers=['ensureIslandTerrain(index)','scheduleIslandContentStreaming(index)','islandTerrainMeshes[index]=mesh',"terrainStreamingMode:'active-island-plus-nearby-streaming'",'isFarLod?28:Math.min(360','ensureIslandFarTerrain(index)','syncActiveBeachIsland();','syncActiveTidalFoamIsland();'];
+const activeIslandStreamingMarkers=['ensureIslandTerrain(index)','scheduleIslandContentStreaming(index)','islandTerrainMeshes[index]=mesh',"terrainStreamingMode:'all-islands-preloaded-before-entry'",'isFarLod?28:Math.min(360','ensureIslandFarTerrain(index)','syncActiveBeachIsland();','syncActiveTidalFoamIsland();'];
 assert.ok(activeIslandStreamingMarkers.every(marker=>builder.includes(marker)), 'The active island streaming contract is incomplete. Missing: '+activeIslandStreamingMarkers.filter(marker=>!builder.includes(marker)).join(', '));
 assert.ok(builder.includes('recordStartupTask(\'Geometría de costa de isla activa\''), 'Initial coastline construction must be measured as a loading task.');
 assert.ok(builder.includes('syncNordicWaterReflectionIsland();') && builder.includes('Lista inicial de reflejos nórdicos'), 'The first full-scene reflection-list scan must complete during loading, not the first gameplay frame.');
@@ -189,6 +189,7 @@ assert.ok(builder.includes('fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFra
 const beginSagaStart=html.indexOf("} function beginSaga()");
 const beginSagaEnd=html.indexOf("let newSagaStarting",beginSagaStart);
 const beginSaga=beginSagaStart>=0&&beginSagaEnd>beginSagaStart?html.slice(beginSagaStart,beginSagaEnd):'';
+assert.ok(html.includes('if(now-last<1000/60-.25)return;') && html.includes('Objetivo: 60 FPS.') && html.includes('60 FPS requiere ≤16,7 ms.'), 'The render loop must enforce a real 60 FPS ceiling and report the matching frame budget.');
 assert.ok(html.includes('const startupWarmupIntervalMs=400;') &&
   html.includes('const startupWarmupRenderDue=firstFrameRendered&&!startupAssetsReady&&!gameStarted&&!document.hidden&&now>=startupWarmupRenderNextAt;') &&
   html.includes('if(!firstFrameRendered||startupAssetsReady||gameStarted||startupProbeActive||startupWarmupRenderDue){') &&
@@ -306,7 +307,7 @@ assert.ok(builder.includes('const grassIslandLimitSquared=onShip?4:1.1881;') &&
 assert.ok(builder.includes('const centerX=Number.isFinite(focusX)?focusX:island.x') &&
   builder.includes('const radius=Math.min(92,safeLandRadius);') &&
   builder.includes('const areaFraction=Math.min(1,(radius*radius)/(safeLandRadius*safeLandRadius));') &&
-  builder.includes('await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);') &&
+  builder.includes('await createRealGrass(null,null,null);') &&
   builder.includes("grassCoverageIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length"),
   'Both mobile profiles must prepare only the initial island patch at full local density and stream other islands on approach.');
 const grassReplacementStart=builder.indexOf('grass_recenter_replacement = """');
@@ -366,7 +367,7 @@ assert.ok(gameplayEntryWarmupEnd>gameplayEntryWarmupStart && !/}\s*}\s*$/.test(g
 assert.ok(gameplayEntryWarmupSource.includes("state:'warming-gameplay-camera'") &&
   gameplayEntryWarmupSource.includes('maxDurationMs:12000') &&
   gameplayEntryWarmupSource.includes('targetFps:60') &&
-  gameplayEntryWarmupSource.includes('minimumPlayableFps:60')&&gameplayEntryWarmupSource.includes('requiredStableFrames:5') &&
+  gameplayEntryWarmupSource.includes('minimumPlayableFps:60')&&gameplayEntryWarmupSource.includes('requiredStableFrames:120') &&
   gameplayEntryWarmupSource.includes("shaderCompileStatus:'precompiled-before-selector'") &&
   !gameplayEntryWarmupSource.includes('scene.compileMaterialsAsync()') &&
   html.includes("finishGameplayEntryWarmup('stable-playable-fps')") &&
@@ -376,7 +377,7 @@ assert.ok(gameplayEntryWarmupSource.includes("state:'warming-gameplay-camera'") 
   html.includes('state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs);') &&
   html.includes('clearTimeout(state.timeoutHandle);state.timeoutHandle=null;') &&
   html.includes('startGameplayEntryWarmup();'),
-  'The first gameplay simulation remains covered until five consecutive frames meet the strict 60 FPS floor; the 12-second interval only repeats the wait message and never opens a slower scene.');
+  'The first gameplay simulation remains covered until 120 consecutive frames meet the strict 60 FPS floor; the 12-second interval only repeats the wait message and never opens a slower scene.');
 assert.ok(smoke.includes("const coveredWarmup = warmup?.active === true") &&
   smoke.includes("coverStyle?.display !== 'none'") &&
   smoke.includes("coverRect?.width > 0 && coverRect?.height > 0") &&
@@ -391,9 +392,9 @@ assert.ok(html.includes('body.game-entry-stabilizing #intro') &&
   html.includes('const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||60,stabilityFrameBudgetMs=1000/minimumPlayableFps;') &&
   html.includes('const stableFrame=rawFrameMs<=stabilityFrameBudgetMs+.10&&lastRenderCpuMs<=stabilityFrameBudgetMs+.10;') &&
   !html.includes('(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0)'),
-  html.includes('entryWarmup.requiredStableFrames=5') &&
+  html.includes('entryWarmup.requiredStableFrames=120') &&
   html.includes('entryWarmup.stableFrames>=entryWarmup.requiredStableFrames'),
-  'The first gameplay camera must warm behind a cover; reveal requires five consecutive frames at 60 FPS after the complete pre-entry asset gate.');
+  'The first gameplay camera must warm behind a cover; reveal requires 120 consecutive frames at 60 FPS after the complete pre-entry asset gate.');
 const npcVisibilityCullStart=html.indexOf('function updateNpcShadowLod(dt)');
 const npcVisibilityCullEnd=html.indexOf('function worldEntityVisualDue(',npcVisibilityCullStart);
 const npcVisibilityCullSource=npcVisibilityCullStart>=0&&npcVisibilityCullEnd>npcVisibilityCullStart
