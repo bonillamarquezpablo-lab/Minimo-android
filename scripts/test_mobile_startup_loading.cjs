@@ -165,7 +165,11 @@ assert.ok(index.includes('class="battleLongship"') &&
   index.includes('class="battleWaterline"') &&
   index.includes('@keyframes battle-ship-rock') &&
   index.includes('@keyframes battle-gull-cross') &&
-  index.includes('@keyframes battle-water-drift'),
+  index.includes('@keyframes battle-water-glide') &&
+  index.includes('battleLongshipPortrait') &&
+  index.includes('battleMoonPortrait') &&
+  index.includes('battleGullsPortrait') &&
+  index.includes('battleMoonRune'),
   'The battlefield loading artwork must animate the longship, seabirds, clouds and sea without video or runtime particle systems.');
 assert.ok(index.includes('@media(prefers-reduced-motion:reduce)') &&
   index.includes('battleLongship,#loading .loadBattlefield .battleSail') &&
