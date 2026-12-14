@@ -199,7 +199,7 @@ assert.ok(html.includes("if(realBirds.length===5)")&&
   html.includes("El GLB debe crear cinco gaviotas completas")&&
   html.includes("await loadRiggedCoastalGulls();")&&
   html.includes("await loadWildlifeModels();")&&
-  builder.includes("fauna:'loading-before-entry'")&&
+  builder.includes("fauna='loading-before-entry'")&&
   builder.includes("fauna='ready-before-entry'"),
   'The complete five-gull flock and three terrestrial GLBs must be downloaded, imported and mounted under the loading screen before entry.');
 const faunaPreloadStart=builder.indexOf('fauna_status_replacement = """');
@@ -222,7 +222,7 @@ assert.ok(wildlifeGate.includes("id:'initial-coast'")&&wildlifeGate.includes("id
   wildlifeStartupBarrier.includes("await buildSpatialSelectionOctree()"),
   'The first playable view does not wait for optional fauna GLBs; the full wildlife roster remains required at runtime and spatial indexing is prepared before entry.');
 assert.ok(builder.includes('fauna_status_replacement =')&&
-  builder.includes("fauna:'loading-before-entry'")&&
+  builder.includes("fauna='loading-before-entry'")&&
   builder.includes("fauna='ready-before-entry'")&&
   builder.includes('await loadRiggedCoastalGulls();')&&
   builder.includes('await loadWildlifeModels();')&&
