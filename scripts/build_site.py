@@ -1491,8 +1491,8 @@ def main() -> None:
  }"""
     coastal_lifecycle_replacement = """ function ensureActiveCoastalIslandSystems(index){
   if(!Number.isInteger(index)||index<0||index>=land.length)return;
-  if(!coastalSeabedMeshes[index])buildCoastalSeabed(land[index],index);
-  if(!livingBeachLayers[index])buildLivingBeachLayer(land[index],index);
+  if(!coastalSeabedMeshes[index]){if(gameStarted)throw new Error('RECURSO OBLIGATORIO: el fondo marino de la isla '+(index+1)+' no estaba residente al entrar.');buildCoastalSeabed(land[index],index);}
+  if(!livingBeachLayers[index]){if(gameStarted)throw new Error('RECURSO OBLIGATORIO: la playa de la isla '+(index+1)+' no estaba residente al entrar.');buildLivingBeachLayer(land[index],index);}
   setCoastalIslandSystemsVisible(index,true);
  }
  function disposeActiveCoastalIslandSystems(index){
@@ -1528,7 +1528,7 @@ def main() -> None:
   activeTidalFoamIslandIndex=nextIndex;
   if(nextIndex>=0){
    const activeFoam=tidalFoamMeshes.find(foam=>foam.index===nextIndex);
-   if(!activeFoam)throw new Error('RECURSO OBLIGATORIO: la espuma de la isla '+(nextIndex+1)+' no estaba precargada antes de entrar.');
+   if(!activeFoam){if(gameStarted)throw new Error('RECURSO OBLIGATORIO: la espuma de la isla '+(nextIndex+1)+' no estaba precargada antes de entrar.');buildTidalFoam(land[nextIndex],nextIndex);if(!tidalFoamMeshes.some(foam=>foam.index===nextIndex))throw new Error('No se pudo preparar la espuma costera de la isla '+(nextIndex+1)+'.');}
    setCoastalIslandSystemsVisible(nextIndex,true);
   }
  }
