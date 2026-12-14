@@ -267,8 +267,8 @@
       const intro=live.querySelector(".section-heading p");
       if(heading)heading.textContent="Partida real";
       if(intro)intro.textContent="Abre el juego desde aquí. Juega como siempre y pulsa «Tomar muestra» para guardar una lectura cuando detectes un tirón.";
-      const start=move("liveGameStart","wbGameSessionSlot"), sample=move("liveGameSample","wbGameSessionSlot");
-      const incident=move("liveCaptureIncident","wbGameSessionSlot"), stop=move("liveGameStop","wbGameSessionSlot");
+      const start=live.querySelector("#liveGameStart"), sample=live.querySelector("#liveGameSample");
+      const incident=live.querySelector("#liveCaptureIncident"), stop=live.querySelector("#liveGameStop");
       if(start){start.textContent="Abrir partida real";start.classList.add("wb-single-start");}
       if(sample){sample.textContent="Tomar muestra";sample.classList.add("wb-game-sample");}
       if(incident)incident.textContent="Marcar incidencia";
@@ -357,9 +357,7 @@
         if(next!==null){event.preventDefault();activate(buttons[next].dataset.wbTab,true);}
       });
     });
-    let initial="partida";
-    try{const saved=sessionStorage.getItem("elsn-inspector-primary-tab");if(panels.some(panel=>panel.dataset.wbPanel===saved))initial=saved;}catch(_){}
-    activate(initial);
+    activate("partida");
 
     window.__ELSN_INSPECTOR_NAV__=(groupId,subviewId)=>{
       const index=typeof groupId==="number"?groupId-1:groups.findIndex(group=>group.id===groupId);
