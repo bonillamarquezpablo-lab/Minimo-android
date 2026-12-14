@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { expandCapturePlan, createZoneInspectionShots } from './scene-capture-inspection.mjs';
 
 const beforeUrl = process.env.HRAFN_BEFORE_URL;
 const afterUrl = process.env.HRAFN_AFTER_URL;
@@ -52,49 +53,86 @@ const phases = [
 ];
 
 
-async function capturePhaseFrame(page, hour, label, phaseId) {
-  const clockState = await withTimeout(page.evaluate(hour => {
+async function captureZoneFrame(page, shot, phase, label) {
+  const prepared = await withTimeout(page.evaluate(({camera, hour, tide}) => {
     const clock = window.__ELSN_ATMOSPHERE_CONTROLS;
     const api = window.__ELSN_TEST__;
-    if (!clock || !api || typeof api.captureCanvas !== 'function') {
-      throw new Error('Atmosphere clock or game capture API is unavailable.');
+    if (!clock || !api || typeof api.setCamera !== 'function' ||
+        typeof api.setWaterState !== 'function' || typeof api.sceneViewSnapshot !== 'function' ||
+        typeof api.captureCanvas !== 'function') {
+      throw new Error('El juego no expone todas las API necesarias para la captura por zona.');
     }
     clock.pause();
-    return clock.setTime(hour);
-  }, hour), 15000, label + ' ' + phaseId + ' clock update');
-  // Let the normal render loop present the changed lighting. Do not force a second
-  // synchronous scene.render(): on SwiftShader that duplicates the heaviest frame
-  // and can block the Playwright protocol for tens of seconds.
-  await page.waitForTimeout(750);
+    const clockState = clock.setTime(hour);
+    api.setCamera(camera);
+    api.setWaterState({time:hour,tide});
+    api.render();
+    const cameraReadback = api.sceneViewSnapshot();
+    const actualPosition = cameraReadback?.camera || null;
+    const actualTarget = cameraReadback?.target || null;
+    const near = (a,b) => Number.isFinite(Number(a)) && Number.isFinite(Number(b)) && Math.abs(Number(a)-Number(b)) <= .20;
+    const cameraVerified = !!actualPosition && !!actualTarget &&
+      near(actualPosition.x,camera.x) && near(actualPosition.y,camera.y) && near(actualPosition.z,camera.z) &&
+      near(actualTarget.x,camera.targetX) && near(actualTarget.y,camera.targetY) && near(actualTarget.z,camera.targetZ);
+    if (!cameraVerified) {
+      throw new Error('La cámara no alcanzó la zona solicitada: '+JSON.stringify({expected:camera,actual:cameraReadback}));
+    }
+    return {clockState,cameraReadback,cameraVerified};
+  }, {camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural'}), 20000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara');
+
+  // Capture after a normal game frame has had time to present the new view and lighting.
+  await page.waitForTimeout(500);
   const captureResult = await withTimeout(page.evaluate(() => {
     const api = window.__ELSN_TEST__;
-    if (!api || typeof api.captureCanvas !== 'function') {
-      throw new Error('The game canvas capture API is unavailable.');
-    }
-    let dataUrl = null, canvasError = null;
-    try { dataUrl = api.captureCanvas(); }
-    catch (error) { canvasError = String(error?.message || error); }
-    return { dataUrl, canvasError };
-  }), 60000, label + ' ' + phaseId + ' canvas readback');
-  const match = /^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(captureResult.dataUrl || '');
-  let bytes = match ? Buffer.from(match[1], 'base64') : null;
-  let method = 'game-canvas-readback';
-  const valid = value => Buffer.isBuffer(value) && value.length > 10000 &&
-    value.subarray(0, 8).toString('hex') === '89504e470d0a1a0a';
-  if (!valid(bytes)) {
-    const session = await withTimeout(page.context().newCDPSession(page), 5000, 'CDP session creation');
-    try {
-      const shot = await withTimeout(session.send('Page.captureScreenshot', {
-        format: 'png', fromSurface: true, captureBeyondViewport: false, optimizeForSpeed: true
-      }), 15000, label + ' ' + phaseId + ' compositor capture');
-      bytes = Buffer.from(shot.data || '', 'base64');
-      method = 'cdp-composited-frame';
-    } finally {
-      await withTimeout(session.detach(), 2000, 'CDP session detach').catch(() => {});
-    }
+    if (!api || typeof api.captureCanvas !== 'function') throw new Error('La API de captura del juego no está disponible.');
+    let dataUrl=null,canvasError=null;
+    try{dataUrl=api.captureCanvas();}catch(error){canvasError=String(error?.message||error);}
+    return {dataUrl,canvasError};
+  }), 60000, label+' '+shot.zoneId+' '+phase.id+' lectura del lienzo');
+  const match=/^data:image\\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(captureResult.dataUrl||'');
+  let bytes=match?Buffer.from(match[1],'base64'):null;
+  let method='game-canvas-readback';
+  const valid=value=>Buffer.isBuffer(value)&&value.length>10000&&value.subarray(0,8).toString('hex')==='89504e470d0a1a0a';
+  if(!valid(bytes)){
+    const session=await withTimeout(page.context().newCDPSession(page),5000,'CDP session creation');
+    try{
+      const shotResult=await withTimeout(session.send('Page.captureScreenshot',{
+        format:'png',fromSurface:true,captureBeyondViewport:false,optimizeForSpeed:true
+      }),15000,label+' '+shot.zoneId+' '+phase.id+' compositor capture');
+      bytes=Buffer.from(shotResult.data||'','base64');method='cdp-composited-frame';
+    }finally{await withTimeout(session.detach(),2000,'CDP session detach').catch(()=>{});}
   }
-  if (!valid(bytes)) throw new Error(label + ' ' + phaseId + ': neither WebGL readback nor compositor returned a valid PNG. Canvas: ' + (captureResult.canvasError || 'invalid/empty PNG'));
-  return { clockState, bytes, method };
+  if(!valid(bytes))throw new Error(label+' '+shot.zoneId+' '+phase.id+': no se obtuvo un PNG válido. '+(captureResult.canvasError||'Lectura vacía.'));
+  return {bytes,method,...prepared};
+}
+
+async function buildComparisonShots(page) {
+  const runtime = await page.evaluate(() => {
+    const api=window.__ELSN_TEST__;
+    if(!api||!Array.isArray(api.islands))throw new Error('El juego no publicó el inventario real de islas.');
+    return {islands:api.islands.map(island=>({name:island.name,x:Number(island.x),z:Number(island.z),r:Number(island.r)}))};
+  });
+  const planPath=path.resolve('scripts/scene-capture-plan.json');
+  const sourcePlan=JSON.parse(fs.readFileSync(planPath,'utf8'));
+  const expanded=expandCapturePlan(sourcePlan);
+  const shots=[];
+  const zones=[];
+  for(const request of expanded.zones){
+    const zone={...request.zone,focus:'terrain',angles:[45],times:[6],tides:['natural'],includeOverview:false,includeTopDown:false};
+    const zoneRecord={id:request.id,label:zone.label||request.label||request.id,islandIndex:zone.islandIndex??null,phases:[]};
+    for(const phase of phases){
+      const phaseRequest={...request,id:request.id+'-'+phase.id,zone:{...zone,times:[phase.hour]}};
+      const created=createZoneInspectionShots(phaseRequest,runtime.islands,[]);
+      const shot=created.shots[0];
+      if(!shot)throw new Error('No se pudo crear una cámara de comparación para '+request.id+' · '+phase.id);
+      shots.push({...shot,zoneId:request.id,zoneLabel:zoneRecord.label,islandIndex:zone.islandIndex??null,phaseId:phase.id,hour:phase.hour});
+      zoneRecord.phases.push({id:phase.id,hour:phase.hour,before:null,after:null,comparison:null});
+    }
+    zones.push(zoneRecord);
+  }
+  if(!shots.length)throw new Error('El plan de capturas no contiene zonas comparables.');
+  if(shots.length>120)throw new Error('El comparador superaría el presupuesto seguro de 120 imágenes por versión: '+shots.length);
+  return {shots,zones,islands:runtime.islands,planPath};
 }
 
 if (!beforeUrl || !afterUrl) {
@@ -384,62 +422,98 @@ let before = null;
 let after = null;
 try {
   fs.mkdirSync(output, { recursive: true });
-  const beforeCaptures = [];
-  const afterCaptures = [];
 
-  // Do not keep two complete 13-island worlds rendering at once. Sequential
-  // capture preserves the same seed, viewport and clock phases while halving
-  // peak WebGL/CPU pressure on SwiftShader.
+  // One baseline camera per zone and hour is resolved from the actual island
+  // coordinates. The exact same camera list is replayed on the candidate build.
   before = await bootGame('before', beforeUrl);
-  for (const phase of phases) {
-    const shot = await capture(before.page, 'before', phase);
-    beforeCaptures.push(shot);
-    manifest.builds.before.captures = beforeCaptures.slice();
+  const comparisonPlan = await buildComparisonShots(before.page);
+  manifest.islands = comparisonPlan.islands;
+  manifest.zones = comparisonPlan.zones;
+  manifest.capturePlan = {
+    source: 'scripts/scene-capture-plan.json',
+    zones: comparisonPlan.zones.length,
+    phasesPerZone: phases.length,
+    viewsPerZoneAndPhase: 1,
+    framesPerBuild: comparisonPlan.shots.length
+  };
+  manifest.builds.before.captures = [];
+  saveManifest();
+
+  for (const shot of comparisonPlan.shots) {
+    const phase=phases.find(item=>item.id===shot.phaseId);
+    const result=await captureZoneFrame(before.page,shot,phase,'before');
+    const relative=path.join('before',shot.zoneId,shot.phaseId+'.png');
+    const target=path.join(output,relative);
+    fs.mkdirSync(path.dirname(target),{recursive:true});
+    fs.writeFileSync(target,result.bytes);
+    const capture={zoneId:shot.zoneId,zoneLabel:shot.zoneLabel,islandIndex:shot.islandIndex,phase:shot.phaseId,hour:phase.hour,
+      file:relative.replaceAll(path.sep,'/'),bytes:result.bytes.length,method:result.method,
+      camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,
+      clock:result.clockState,tide:shot.tide||'natural'};
+    manifest.builds.before.captures.push(capture);
+    const zone=manifest.zones.find(item=>item.id===shot.zoneId);
+    const row=zone?.phases.find(item=>item.id===shot.phaseId);
+    if(row)row.before=capture;
     saveManifest();
-    console.log('[HRAFN_AB_CAPTURE] before/' + phase.id + ' bytes=' + shot.bytes + ' method=' + shot.method);
+    console.log('[HRAFN_ZONE_CAPTURE] before '+shot.zoneId+'/'+shot.phaseId+' '+result.bytes.length+' bytes');
   }
   await safeClosePage(before.page);
-  before = null;
+  before=null;
 
   after = await bootGame('after', afterUrl);
-  if (manifest.builds.before.build && manifest.builds.after.build && manifest.builds.before.build === manifest.builds.after.build) {
-    throw new Error('A/B comparison refused: before and after resolve to the same game release ' + manifest.builds.after.build + '.');
+  if(manifest.builds.before.build&&manifest.builds.after.build&&manifest.builds.before.build===manifest.builds.after.build){
+    throw new Error('Comparación rechazada: antes y después apuntan al mismo build '+manifest.builds.after.build+'.');
   }
-  for (const phase of phases) {
-    const shot = await capture(after.page, 'after', phase);
-    afterCaptures.push(shot);
-    manifest.builds.after.captures = afterCaptures.slice();
+  manifest.builds.after.captures=[];
+  for(const shot of comparisonPlan.shots){
+    const phase=phases.find(item=>item.id===shot.phaseId);
+    const result=await captureZoneFrame(after.page,shot,phase,'after');
+    const relative=path.join('after',shot.zoneId,shot.phaseId+'.png');
+    const target=path.join(output,relative);
+    fs.mkdirSync(path.dirname(target),{recursive:true});
+    fs.writeFileSync(target,result.bytes);
+    const capture={zoneId:shot.zoneId,zoneLabel:shot.zoneLabel,islandIndex:shot.islandIndex,phase:shot.phaseId,hour:phase.hour,
+      file:relative.replaceAll(path.sep,'/'),bytes:result.bytes.length,method:result.method,
+      camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,
+      clock:result.clockState,tide:shot.tide||'natural'};
+    manifest.builds.after.captures.push(capture);
+    const zone=manifest.zones.find(item=>item.id===shot.zoneId);
+    const row=zone?.phases.find(item=>item.id===shot.phaseId);
+    if(row)row.after=capture;
     saveManifest();
-    console.log('[HRAFN_AB_CAPTURE] after/' + phase.id + ' bytes=' + shot.bytes + ' method=' + shot.method);
+    console.log('[HRAFN_ZONE_CAPTURE] after '+shot.zoneId+'/'+shot.phaseId+' '+result.bytes.length+' bytes');
   }
   await safeClosePage(after.page);
-  after = null;
+  after=null;
 
-  manifest.phases = phases.map((phase, index) => ({
-    id: phase.id,
-    hour: phase.hour,
-    before: beforeCaptures[index],
-    after: afterCaptures[index]
+  manifest.phases=phases.map(phase=>({
+    id:phase.id,hour:phase.hour,
+    capturedZones:manifest.zones.filter(zone=>zone.phases.some(row=>row.id===phase.id&&row.before?.cameraVerified&&row.after?.cameraVerified)).length
   }));
-  if (manifest.builds.before.pageErrors?.length || manifest.builds.after.pageErrors?.length ||
-      manifest.builds.before.consoleErrors?.length || manifest.builds.after.consoleErrors?.length) {
-    manifest.warnings.push('One or more page or console errors were recorded; inspect the build diagnostics before accepting the comparison.');
+  const expected=manifest.capturePlan.framesPerBuild;
+  const beforeCount=manifest.builds.before.captures.filter(item=>item.cameraVerified).length;
+  const afterCount=manifest.builds.after.captures.filter(item=>item.cameraVerified).length;
+  if(beforeCount!==expected||afterCount!==expected)throw new Error('Comparación incompleta: antes '+beforeCount+'/'+expected+', después '+afterCount+'/'+expected+'.');
+  if(manifest.builds.before.pageErrors?.length||manifest.builds.after.pageErrors?.length||
+     manifest.builds.before.consoleErrors?.length||manifest.builds.after.consoleErrors?.length){
+    manifest.warnings.push('Se registraron errores de página o consola; revisar antes de aceptar la comparación.');
   }
+  manifest.warnings.push('La comparación de esta ejecución usa Chromium + ANGLE SwiftShader. No equivale a una medición ni captura física de la GPU Adreno.');
+  manifest.finishedAt=new Date().toISOString();
   saveManifest();
-  console.log('[HRAFN_AB_RESULT] ' + JSON.stringify({
-    captured: manifest.phases.length,
-    seed: captureSeed,
-    viewport,
-    sequentialBuildCapture: true,
-    output
+  console.log('[HRAFN_AB_RESULT] '+JSON.stringify({
+    zones:manifest.zones.length,phases:manifest.phases.length,
+    framesPerBuild:expected,before:beforeCount,after:afterCount,
+    seed:captureSeed,viewport,renderer:manifest.renderer
   }));
-} catch (error) {
-  manifest.failure = String(error && error.stack || error);
+}catch(error){
+  manifest.failure=String(error&&error.stack||error);
+  manifest.finishedAt=new Date().toISOString();
   saveManifest();
-  console.error('[HRAFN_AB_FATAL]', manifest.failure);
-  process.exitCode = 1;
-} finally {
-  if (before?.page) await safeClosePage(before.page);
-  if (after?.page) await safeClosePage(after.page);
+  console.error('[HRAFN_AB_FATAL]',manifest.failure);
+  process.exitCode=1;
+}finally{
+  if(before?.page)await safeClosePage(before.page);
+  if(after?.page)await safeClosePage(after.page);
   await safeCloseBrowser(browser);
 }
