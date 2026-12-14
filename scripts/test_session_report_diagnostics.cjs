@@ -14,6 +14,61 @@ new vm.Script(historySource, { filename: "inspector/game-history.js" });
 assert.ok(historySource.includes("function initializeHistory()") &&
   historySource.includes('document.addEventListener("DOMContentLoaded",initializeHistory,{once:true})'),
   "The history loader must wait for the Inspector workbench DOM before querying its tab controls.");
+assert.ok(historySource.includes('const author=commitAuthor.name||githubAuthor.login||commitCommitter.name||"Equipo del proyecto"') &&
+  historySource.includes("const date=commitAuthor.date||commitCommitter.date;"),
+  "History entries must tolerate missing GitHub author metadata and use commit or committer fallbacks.");
+assert.doesNotMatch(historySource, /commit\\.commit\\.(?:author|committer)/,
+  "The GitHub commit object must not be read through a nonexistent nested commit property.");
+
+async function verifyHistoryAuthorFallbacks(){
+  const listeners={};
+  const nodes={};
+  const list={
+    children:[],
+    append(...items){this.children.push(...items);},
+    get childElementCount(){return this.children.length;}
+  };
+  const makeNode=tag=>({
+    tagName:tag,children:[],textContent:"",className:"",
+    append(...items){this.children.push(...items);}
+  });
+  const more={
+    hidden:false,disabled:false,textContent:"",
+    addEventListener(name,callback){this[name]=callback;}
+  };
+  const status={textContent:""};
+  nodes.wbGameHistoryStatus=status;
+  nodes.wbGameHistoryList=list;
+  nodes.wbGameHistoryMore=more;
+  const documentStub={
+    readyState:"complete",
+    getElementById(id){return nodes[id]||null;},
+    createElement:makeNode
+  };
+  const sampleCommits=[
+    {sha:"123456789abc",html_url:"https://github.com/example/commit/1",
+      commit:{message:"Commit sin autor GitHub",author:null,committer:{name:"Autor de respaldo",date:"2026-12-01T10:00:00Z"}},author:null},
+    {sha:"abcdef123456",html_url:"https://github.com/example/commit/2",
+      commit:{message:"Commit con autor",author:{name:"Autora normal",date:"2026-12-02T11:00:00Z"},committer:null},author:{login:"login-normal"}}
+  ];
+  const context={
+    document:documentStub,
+    window:{addEventListener(name,callback){listeners[name]=callback;},setTimeout,clearTimeout},
+    AbortController,Date,Promise,
+    fetch:async()=>({ok:true,status:200,json:async()=>sampleCommits})
+  };
+  vm.runInNewContext(historySource,context,{filename:"inspector/game-history.js"});
+  listeners["elsn-inspector-history-open"]();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(list.childElementCount,2,"Both history entries must render even when GitHub omits an author.");
+  const times=[];
+  const walk=node=>{if(node.tagName==="time")times.push(node.textContent);(node.children||[]).forEach(walk);};
+  list.children.forEach(walk);
+  assert.ok(times.some(value=>value.includes("Autor de respaldo")),"A missing GitHub user must fall back to the commit committer.");
+  assert.ok(times.some(value=>value.includes("Autora normal")),"A normal Git commit author must still display correctly.");
+}
+verifyHistoryAuthorFallbacks().then(()=>console.log("Inspector history author fallback: PASS"))
+  .catch(error=>{console.error(error);process.exitCode=1;});
 
 for (const tab of ["partida","informe","capturas","herramientas","historia"])
   assert.ok(workbench.includes('data-wb-tab="' + tab + '"') && workbench.includes('data-wb-panel="' + tab + '"'),
@@ -24,7 +79,7 @@ assert.ok(workbench.includes('activate("partida")'), "The Inspector must open on
 assert.ok(historySource.includes("api.github.com/repos/bonillamarquezpablo-lab/Minimo-android/commits") &&
   historySource.includes("PAGE_SIZE=30") && historySource.includes("wbGameHistoryMore"),
   "The history tab must page through the full GitHub commit history rather than a hardcoded selection.");
-assert.ok(inspectorHtml.includes('game-history.js?v=1'), "The full project history loader must be included in the Inspector.");
+assert.ok(inspectorHtml.includes('game-history.js?v=2'), "The full project history loader must be included in the Inspector.");
 assert.ok(inspectorHtml.includes('id="captureVaultGrid"') && workbench.includes('closest(".capture-vault")'),
   "The local screenshot gallery must remain present and be moved into the Captures tab.");
 assert.ok(workbench.includes("registro local que guarda la aplicación") &&

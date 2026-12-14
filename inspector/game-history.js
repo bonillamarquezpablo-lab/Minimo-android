@@ -19,7 +19,11 @@
     return element;
   };
   function appendCommit(item){
-    const commit=item&&item.commit||{};
+    item=item&&typeof item==="object"?item:{};
+    const commit=item.commit&&typeof item.commit==="object"?item.commit:{};
+    const commitAuthor=commit.author&&typeof commit.author==="object"?commit.author:{};
+    const commitCommitter=commit.committer&&typeof commit.committer==="object"?commit.committer:{};
+    const githubAuthor=item.author&&typeof item.author==="object"?item.author:{};
     const message=String(commit.message||"Actualización sin descripción");
     const parts=message.split(/\r?\n/);
     const subject=parts.shift()||"Actualización";
@@ -28,18 +32,17 @@
     const entry=make("article","wb-history-entry");
     const head=make("div","wb-history-entry-head");
     head.append(make("span","wb-history-kind",version?"Versión del juego":"Actualización del proyecto"));
-    const authorInfo=commit.author||commit.committer||{};
-    const author=commit.commit.author&&commit.commit.author.name?commit.commit.author.name:(authorInfo.login||"Equipo del proyecto");
-    const date=commit.commit.author&&commit.commit.author.date?commit.commit.author.date:(commit.commit.committer&&commit.commit.committer.date);
+    const author=commitAuthor.name||githubAuthor.login||commitCommitter.name||"Equipo del proyecto";
+    const date=commitAuthor.date||commitCommitter.date;
     head.append(make("time","wb-history-meta",dateLabel(date)+" · "+author));
     entry.append(head,make("h4","",subject));
     if(body)entry.append(make("p","",body));
     const foot=make("div","wb-history-entry-foot");
-    if(item.html_url){
+    if(typeof item.html_url==="string"&&item.html_url){
       const link=make("a","","Ver cambio original ↗");
       link.href=item.html_url;link.target="_blank";link.rel="noopener noreferrer";foot.append(link);
     }
-    foot.append(make("span","wb-history-sha",(item.sha||"").slice(0,12)));
+    foot.append(make("span","wb-history-sha",(typeof item.sha==="string"?item.sha:"").slice(0,12)));
     entry.append(foot);list.append(entry);
   }
   async function loadNext(){
