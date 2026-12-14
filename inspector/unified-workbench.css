@@ -668,8 +668,13 @@ body.inspector-guided .panel-title h3{font-size:1rem}
 .wb-history-older{min-height:42px;padding:10px 14px;border:1px solid rgba(218,177,123,.32);border-radius:11px;background:rgba(198,143,82,.12);color:#f0d7b4;font:inherit;font-size:.78rem;font-weight:800;cursor:pointer}
 .wb-history-older:disabled{opacity:.55;cursor:wait}
 @media(max-width:650px){
- .wb-primary-nav{margin-left:-5px;margin-right:-5px;padding-left:5px;padding-right:5px}
- .wb-primary-tab{min-height:40px;padding:8px 11px;font-size:.73rem}
+ .wb-primary-nav{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;
+  margin-left:-5px;margin-right:-5px;padding:9px 5px 11px;
+  overflow:visible;overscroll-behavior:initial
+ }
+ .wb-primary-tab{width:100%;min-width:0;min-height:44px;padding:8px 7px;font-size:.73rem;line-height:1.25;white-space:normal;text-align:center}
+ .wb-primary-tab[data-wb-tab="historia"]{grid-column:1/-1}
  .wb-pane-intro{padding:14px}
  .wb-game-quick-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
  .wb-game-quick-metrics>div{padding:10px}
