@@ -1600,17 +1600,35 @@
     heading.append(node("h3","",report.gameBuild?"Build "+report.gameBuild:"Sesión de juego medida"));
     heading.append(node("p","",niceDate(report.startedAt||report.sessionStartedAt)+" — "+niceDate(report.finishedAt||report.generatedAt)));
     const grid=node("div","wb-live-report-grid");
+    const retention=report.sampleRetention||{};
+    const visibility=report.measurementVisibility||{};
+    const retainedCount=report.sampleCount??report.samples?.length??report.recentSamples?.length??0;
+    const totalCount=report.totalValidSampleCount??retention.totalValidSamples??retainedCount;
+    const droppedCount=report.droppedSampleCount??retention.droppedSamples??null;
+    const excludedBackgroundMs=Number(visibility.excludedBackgroundDurationMs);
+    const activeDuration=visibility.activeDurationSeconds??summary.durationSeconds??null;
     const metrics=[
-      ["Muestras válidas",String(report.sampleCount??report.samples?.length??report.recentSamples?.length??0)],
+      ["Muestras conservadas",String(retainedCount)],
+      ["Muestras válidas totales",String(totalCount)],
+      ["Muestras descartadas",droppedCount===null?"Sin dato":String(droppedCount)],
       ["FPS medios",liveReportValue(summary.averageFps??summary.fps?.average??measurements.fps)],
       ["Frame time p95",liveReportValue(summary.medianP95Ms??finding.medianP95Ms??timing.p95Ms," ms")],
       ["Frame time p99",liveReportValue(summary.medianP99Ms??finding.medianP99Ms??timing.p99Ms," ms")],
       ["CPU · mundo",liveReportValue(summary.worldUpdateMedianMs??finding.medianWorldUpdateMs??measurements.worldUpdateMs," ms")],
       ["CPU · render",liveReportValue(summary.renderCpuMedianMs??finding.medianRenderCpuMs??measurements.renderCpuMs," ms")],
       ["GPU · fotograma",liveReportValue(summary.gpuFrameMedianMs??finding.medianGpuFrameMs??measurements.gpuFrameMs," ms")],
-      ["Duración",liveReportValue(summary.durationSeconds??null," s")]
+      ["Tiempo medido",liveReportValue(activeDuration," s")],
+      ["Tiempo en segundo plano excluido",Number.isFinite(excludedBackgroundMs)?liveReportValue(excludedBackgroundMs/1000," s"):"Sin dato"]
     ];
     for(const [label,value] of metrics){const item=node("div","wb-live-report-metric");item.append(node("span","",label),node("strong","",value));grid.append(item);}
+    const coverage=node("p","wb-live-report-coverage");
+    const coverageParts=[];
+    if(droppedCount===null)coverageParts.push("Este informe no contiene el detalle de retención de muestras.");
+    else if(droppedCount>0)coverageParts.push("Se conservaron "+retainedCount+" de "+totalCount+" lecturas válidas; "+droppedCount+" lecturas antiguas quedaron fuera de la ventana limitada de memoria.");
+    else coverageParts.push("Se conservaron todas las "+totalCount+" lecturas válidas de esta sesión.");
+    if(Number.isFinite(excludedBackgroundMs)&&excludedBackgroundMs>0)coverageParts.push("Se excluyeron "+liveReportValue(excludedBackgroundMs/1000," s")+" en segundo plano para no sesgar la duración medida.");
+    if(Number(visibility.backgroundPauseCount)>0)coverageParts.push("La medición se pausó "+Number(visibility.backgroundPauseCount)+" vez/veces al ocultar la pestaña.");
+    coverage.textContent=coverageParts.join(" ");
     const verdict=node("div","wb-live-report-verdict");
     const title=finding.status||finding.evidenceStatus||"sin-datos-suficientes";
     verdict.append(node("strong","",title.replaceAll("-"," ")));
@@ -1620,8 +1638,8 @@
     }
     const warnings=[...(report.measurementContract?.limitations||[]),...(report.limitations||[])];
     if(warnings.length){const details=node("details","wb-live-report-caveats");details.append(node("summary","","Límites y advertencias de la medición"));const ul=node("ul");for(const item of warnings)ul.append(node("li","",item));details.append(ul);verdict.append(details);}
-    host.replaceChildren(heading,grid,verdict);
-    state.textContent="Informe guardado en este navegador · "+String(report.samples?.length??report.sampleCount??0)+" muestras registradas.";
+    host.replaceChildren(heading,grid,coverage,verdict);
+    state.textContent="Informe guardado en este navegador · "+String(totalCount)+" muestras válidas · "+String(retainedCount)+" conservadas.";
     if(exportButton)exportButton.disabled=false;
   }
   async function initializeInspectorLiveReports(){
