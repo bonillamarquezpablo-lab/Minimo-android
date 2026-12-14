@@ -48,7 +48,7 @@ for (const marker of [
   'worldPreparationCoordinator.run([',
   "id:'initial-coast'",
   "id:'initial-view'",
-  "coastalLoadMode:'active-island-plus-nearby-streaming'",
+  "coastalLoadMode:'all-islands-preloaded-before-entry'",
   "id:'active-island-coast'",
   'audioRequiredForEntry:false',
   'meshSelectionStaticIndexedMeshCount:spatialSelectionStats.staticIndexedMeshCount',
