@@ -626,6 +626,7 @@
           });
           zoneSelect.dataset.signature=signature;
         }
+        zoneSelect.disabled=false;
         zoneSelect.value=selectedZone.id;
         if(current&&current!==selectedZone.id)zoneSelect.value=selectedZone.id;
       }
@@ -634,7 +635,28 @@
       const phaseRows=selectedZone.phases||selectedPreviews?.phases||[];
       selectedPhase=phaseRows.find(row=>row.id===activePhase)||null;
       stripMode=!!(selectedPreviews?.before&&selectedPreviews?.after);
-      const ready=!!selectedPhase?.before?.cameraVerified&&!!selectedPhase?.after?.cameraVerified&&stripMode;
+      const cameraVerified=phase=>!!(phase?.before?.cameraVerified&&phase?.after?.cameraVerified);
+      const availablePhases=phaseRows.filter(cameraVerified).length;
+      const ready=!!cameraVerified(selectedPhase)&&stripMode;
+      const setCompareText=(id,value)=>{const target=$(id);if(target)target.textContent=value;};
+      const phaseIndexForHeading=PHASES.findIndex(phase=>phase.id===activePhase);
+      const phaseComparison=selectedPhase?.comparison||{};
+      const zoneAverage=selectedZone.averageChangedPixelRatio;
+      setCompareText('compareZoneCount',String(zones.length));
+      setCompareText('comparePhaseCount',availablePhases+' / 4');
+      setCompareText('compareZoneDelta',zoneAverage!==null&&zoneAverage!==undefined&&Number.isFinite(Number(zoneAverage))?number(Number(zoneAverage)*100,1)+'%':'—');
+      setCompareText('compareCaptureState',availablePhases===4?'Completa':availablePhases>0?'Parcial':'Pendiente');
+      setCompareText('compareCaptureStateNote',availablePhases+' de 4 horas verificadas');
+      setCompareText('compareOverallStatus',ready?'COMPARACIÓN DISPONIBLE':availablePhases?'EVIDENCIA PARCIAL':'ESPERANDO CAPTURAS');
+      setCompareText('compareChangedRatio',phaseComparison.changedPixelRatio!==null&&phaseComparison.changedPixelRatio!==undefined?number(Number(phaseComparison.changedPixelRatio)*100,1)+'%':'—');
+      setCompareText('compareChangedPixels',phaseComparison.changedPixels!==null&&phaseComparison.changedPixels!==undefined?number(phaseComparison.changedPixels,0)+' de '+number(phaseComparison.totalPixels,0)+' píxeles':'Sin medición disponible');
+      setCompareText('compareCameraStatus',cameraVerified(selectedPhase)?'Verificada en ambos builds':'Pendiente de verificar');
+      setCompareText('compareMeanDelta',phaseComparison.meanAbsoluteRgbDelta!==null&&phaseComparison.meanAbsoluteRgbDelta!==undefined?number(phaseComparison.meanAbsoluteRgbDelta,2)+' / 255 RGB':'—');
+      setCompareText('compareEdgeDelta',phaseComparison.edgeEnergyDeltaPct!==null&&phaseComparison.edgeEnergyDeltaPct!==undefined?(Number(phaseComparison.edgeEnergyDeltaPct)>0?'+':'')+number(phaseComparison.edgeEnergyDeltaPct,1)+'%':'—');
+      setCompareText('compareCaptureStatus',ready?'Lista · cámara verificada':'No disponible para esta hora');
+      setCompareText('compareVersionPair',(data?.builds?.before?.build||'Anterior')+' → '+(data?.builds?.after?.build||'Nueva'));
+      setCompareText('phaseName',PHASES[phaseIndexForHeading]?.label||activePhase);
+      setCompareText('phaseTime',PHASES[phaseIndexForHeading]?.time||'');
       document.querySelectorAll('[data-phase]').forEach(button=>{
         const p=PHASES.find(x=>x.id===button.dataset.phase);
         const row=phaseRows.find(item=>item.id===p?.id);
@@ -655,7 +677,9 @@
         setCompareImageFrame($('differenceImage'),null,0,true);
         $('compareEmpty').hidden=false;$('compareStage').hidden=true;
         $('compareEmpty').innerHTML='<div><strong>Comparación pendiente para esta zona</strong>El informe profundo debe capturar antes y después en las cuatro horas con la misma cámara.</div>';
-        $('phaseMeta').textContent='0 / 4 horas disponibles';
+        $('phaseMeta').textContent=availablePhases+' / 4 horas disponibles';
+        setCompareText('compareCaptureState','Pendiente');
+        setCompareText('compareCaptureStatus','Esperando esta hora');
         return;
       }
       const phaseIndex=PHASES.findIndex(phase=>phase.id===activePhase);
@@ -676,6 +700,22 @@
 
     // Backward compatibility: older four-phase runs only contain one Hrafn camera.
     if(zoneSelect){zoneSelect.replaceChildren();const option=document.createElement('option');option.value='';option.textContent='Bahía de Hrafn · versión anterior';zoneSelect.append(option);zoneSelect.disabled=true;}
+    const legacyAvailable=PHASES.filter(phase=>previews[phase.id]?.before&&previews[phase.id]?.after).length;
+    const legacyComparison=data?.phases?.find(phase=>phase.id===activePhase)?.comparison||{};
+    const setLegacyText=(id,value)=>{const target=$(id);if(target)target.textContent=value;};
+    setLegacyText('compareZoneCount','1');
+    setLegacyText('comparePhaseCount',legacyAvailable+' / 4');
+    setLegacyText('compareZoneDelta','—');
+    setLegacyText('compareCaptureState',legacyAvailable===4?'Completa':legacyAvailable?'Parcial':'Pendiente');
+    setLegacyText('compareCaptureStateNote','Comparación heredada de una sola zona');
+    setLegacyText('compareOverallStatus',legacyAvailable?'COMPARACIÓN HEREDADA':'ESPERANDO CAPTURAS');
+    setLegacyText('compareChangedRatio',legacyComparison.changedPixelRatio!=null?number(Number(legacyComparison.changedPixelRatio)*100,1)+'%':'—');
+    setLegacyText('compareChangedPixels',legacyComparison.changedPixels!=null?number(legacyComparison.changedPixels,0)+' de '+number(legacyComparison.totalPixels,0)+' píxeles':'Sin medición disponible');
+    setLegacyText('compareCameraStatus','Datos de cámara no registrados');
+    setLegacyText('compareMeanDelta',legacyComparison.meanAbsoluteRgbDelta!=null?number(legacyComparison.meanAbsoluteRgbDelta,2)+' / 255 RGB':'—');
+    setLegacyText('compareEdgeDelta',legacyComparison.edgeEnergyDeltaPct!=null?number(legacyComparison.edgeEnergyDeltaPct,1)+'%':'—');
+    setLegacyText('compareCaptureStatus',legacyAvailable?'Lista · formato heredado':'No disponible');
+    setLegacyText('compareVersionPair',(data?.builds?.before?.build||'Anterior')+' → '+(data?.builds?.after?.build||'Nueva'));
     $('compareZoneMeta').textContent='Comparación heredada de una sola zona. Las nuevas inspecciones incluirán más zonas del archipiélago.';
     const ready=PHASES.filter(p=>previews[p.id]?.before&&previews[p.id]?.after);
     document.querySelectorAll('[data-phase]').forEach(button=>{
@@ -717,6 +757,36 @@
   $('compareZone')?.addEventListener('change',event=>{activeCompareZone=event.target.value;renderCompare(progressData);});
   $('compareRange').addEventListener('input',event=>{comparePosition=Number(event.target.value)||50;updateCompareOverlay();});
   $('differenceToggle').addEventListener('change',event=>{differenceVisible=event.target.checked;updateCompareOverlay();});
+  document.querySelectorAll('[data-compare-preset]').forEach(button=>button.addEventListener('click',()=>{
+    comparePosition=Math.max(0,Math.min(100,Number(button.dataset.comparePreset)||0));
+    document.querySelectorAll('[data-compare-preset]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+    updateCompareOverlay();
+  }));
+  $('compareReset')?.addEventListener('click',()=>{
+    comparePosition=50;
+    differenceVisible=false;
+    document.querySelectorAll('[data-compare-preset]').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.comparePreset==='50')));
+    updateCompareOverlay();
+  });
+  const fullscreenButton=$('compareFullscreen');
+  async function toggleCompareFullscreen(){
+    const stage=$('compareStage');
+    if(!stage||stage.hidden)return;
+    try{
+      if(document.fullscreenElement===stage)await document.exitFullscreen();
+      else if(stage.requestFullscreen)await stage.requestFullscreen();
+    }catch(_){
+      if(fullscreenButton)fullscreenButton.title='El navegador no ha permitido ampliar la comparación.';
+    }
+  }
+  fullscreenButton?.addEventListener('click',toggleCompareFullscreen);
+  document.addEventListener('fullscreenchange',()=>{
+    if(!fullscreenButton)return;
+    const active=document.fullscreenElement===$('compareStage');
+    fullscreenButton.innerHTML=active?'↙ <span>Salir</span>':'⛶ <span>Ampliar</span>';
+    fullscreenButton.setAttribute('aria-label',active?'Salir de pantalla completa':'Ampliar comparación a pantalla completa');
+    fullscreenButton.setAttribute('aria-pressed',String(active));
+  });
 
   function coordinate(item){const x=Number(item?.position?.x??item?.x),z=Number(item?.position?.z??item?.z);return Number.isFinite(x)&&Number.isFinite(z)?{x,z}:null;}
   function measuredGrounding(structure,grounding){
