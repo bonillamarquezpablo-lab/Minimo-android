@@ -111,8 +111,10 @@ verifyHistoryAuthorFallbacks().then(()=>console.log("Inspector history author fa
 for (const tab of ["partida","informe","capturas","herramientas","historia"])
   assert.ok(workbench.includes('data-wb-tab="' + tab + '"') && workbench.includes('data-wb-panel="' + tab + '"'),
     "The five-part Inspector navigation must retain both tab and panel: " + tab);
-for (const id of ["liveGameStart","liveGameSample","liveCaptureIncident","liveGameStop","evidenceGrid","wbReportArchiveSlot","wbSingleToolGroups"])
+for (const id of ["liveGameStart","liveGameSample","liveCaptureIncident","liveGameStop","wbReportArchiveSlot","wbSingleToolGroups"])
   assert.ok(workbench.includes(id), "The reorganized Inspector must retain the existing feature: " + id);
+assert.ok(inspectorHtml.includes('id="evidenceGrid"'),"Automatic test screenshots must remain present in the existing test evidence area, not be deleted with the old Capturas gallery.");
+assert.ok(workbench.includes('sections:[["control","Pruebas automáticas"]]'),"Automatic test screenshots must remain grouped with automated tests.");
 assert.ok(workbench.includes('activate("partida")'), "The Inspector must open on the real gameplay tab.");
 assert.ok(historySource.includes("api.github.com/repos/bonillamarquezpablo-lab/Minimo-android/commits") &&
   historySource.includes("PAGE_SIZE=30") && historySource.includes("wbGameHistoryMore"),
