@@ -646,7 +646,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     setMetric('liveRenderSize', values.renderWidth !== null && values.renderHeight !== null
       ? fmt(values.renderWidth, 0) + ' × ' + fmt(values.renderHeight, 0) : '—');
     setMetric('liveHeap', fmt(values.jsHeapUsedMB, 1, ' MB'));
-    if (forceAnalysis || !lastRenderedAnalysis || history.length-lastAnalysisSampleCount>=5) {
+    if (forceAnalysis || !lastRenderedAnalysis || totalValidSamples-lastAnalysisSampleCount>=5) {
       lastRenderedAnalysis = sessionAnalysis();
       lastAnalysisSampleCount = history.length;
     }
@@ -740,7 +740,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
   }
 
   function beginGameLoad() {
-    if(sessionStartedAt&&sampleTimer)finishLiveSession();
+    if(sessionActive)finishLiveSession();
     else stopSampling();
     resetSessionMeasurements();
     sessionActive = false;
