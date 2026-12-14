@@ -230,7 +230,9 @@
         <div id="wbReportArchiveSlot"></div>
       </section>
       <section class="wb-primary-panel" id="wbTabCapturas" role="tabpanel" aria-labelledby="wbTabButtonCapturas" data-wb-panel="capturas" hidden>
-        <div class="wb-pane-intro"><span class="wb-pane-kicker">EVIDENCIAS VISUALES</span><h3>Capturas</h3><p>Imágenes guardadas de tu partida y capturas generadas por las pruebas automáticas.</p></div>
+        <div class="wb-pane-intro"><span class="wb-pane-kicker">EVIDENCIAS VISUALES</span><h3>Capturas</h3><p>Imágenes guardadas de tu partida y capturas generadas por las pruebas automáticas.</p>
+          <button class="wb-capture-open-game" type="button" data-wb-go-partida>Ir a Partida y abrir el juego <span aria-hidden="true">→</span></button>
+        </div>
         <div id="wbCaptureGallerySlot" class="wb-capture-section"></div><div id="wbCaptureEvidenceSlot" class="wb-capture-section"></div>
       </section>
       <section class="wb-primary-panel" id="wbTabHerramientas" role="tabpanel" aria-labelledby="wbTabButtonHerramientas" data-wb-panel="herramientas" hidden>
@@ -365,6 +367,11 @@
       });
     });
     activate("partida");
+    home.querySelector("[data-wb-go-partida]")?.addEventListener("click",()=>{
+      activate("partida");
+      const start=home.querySelector("#liveGameStart");
+      if(start){start.scrollIntoView({behavior:"smooth",block:"center"});start.focus({preventScroll:true});}
+    });
 
     home.querySelectorAll(".wb-mode-card[data-open-page]").forEach(button=>{
       button.addEventListener("click",()=>{
