@@ -159,4 +159,16 @@ assert.ok(build.includes("const targetFps=60;") &&
   build.includes("const p95LimitMs=frameBudgetMs*1.10,p99LimitMs=frameBudgetMs*1.50,maximumLimitMs=frameBudgetMs*2;") &&
   build.includes("withinBudgetPct>=90"),
   'The 60 FPS gate must keep a near-60 average while tolerating minor VSync scheduling jitter rather than rejecting a stable 60 Hz device for sub-millisecond timing noise.');
+assert.ok(index.includes('class="battleLongship"') &&
+  index.includes('class="battleGulls"') &&
+  index.includes('class="battleClouds"') &&
+  index.includes('class="battleWaterline"') &&
+  index.includes('@keyframes battle-ship-rock') &&
+  index.includes('@keyframes battle-gull-cross') &&
+  index.includes('@keyframes battle-water-drift'),
+  'The battlefield loading artwork must animate the longship, seabirds, clouds and sea without video or runtime particle systems.');
+assert.ok(index.includes('@media(prefers-reduced-motion:reduce)') &&
+  index.includes('battleLongship,#loading .loadBattlefield .battleSail') &&
+  index.includes('animation:none!important'),
+  'All battlefield motion must respect reduced-motion preferences.');
 console.log('MOBILE STARTUP LOADING CONTRACT OK');
