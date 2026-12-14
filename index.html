@@ -11400,7 +11400,7 @@ function villageHostileDefenders(vl){
  function startGameplayEntryWarmup(){
   const state=window.__ELSN_GAMEPLAY_ENTRY_WARMUP__={
    active:true,state:'warming-gameplay-camera',startedAt:new Date().toISOString(),startedAtPerformance:performance.now(),
-   maxDurationMs:12000,timeoutCount:0,targetFps:60,minimumPlayableFps:60,targetFrameBudgetMs:1000/60,frameBudgetMs:1000/60,stableFrames:0,requiredStableFrames:5,renderedFrames:0,shaderReady:true,timeoutHandle:null,
+   maxDurationMs:12000,timeoutCount:0,targetFps:60,minimumPlayableFps:60,targetFrameBudgetMs:1000/60,frameBudgetMs:1000/60,stableFrames:0,requiredStableFrames:120,renderedFrames:0,shaderReady:true,timeoutHandle:null,
    shaderCompileStatus:'precompiled-before-selector',shaderReadyAt:Number(performance.now().toFixed(1)),
    shaderCompileError:null,waitingItems:null,lastFrameMs:null,lastRenderCpuMs:null
   };
@@ -14135,7 +14135,10 @@ function update(dt){
   }catch(err){reportFrameError('restauración WebGL',err);}
  });
  engine.runRenderLoop(()=>{
-  const now=performance.now(),rawFrameMs=Math.max(0,now-last),dt=Math.max(0,Math.min(.10,rawFrameMs/1000));last=now;
+  const now=performance.now();
+  // Límite real de render: como máximo un fotograma cada 16,67 ms (60 FPS), sin tocar resolución ni calidad.
+  if(now-last<1000/60-.25)return;
+  const rawFrameMs=Math.max(0,now-last),dt=Math.max(0,Math.min(.10,rawFrameMs/1000));last=now;
   const worldUpdateStarted=performance.now();
   const startupProbeActive=window.__ELSN_STARTUP_PERFORMANCE_PROBE_ACTIVE__===true;
   const startupWarmupRenderDue=firstFrameRendered&&!startupAssetsReady&&!gameStarted&&!document.hidden&&now>=startupWarmupRenderNextAt;
@@ -14185,7 +14188,7 @@ function update(dt){
      const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||60,stabilityFrameBudgetMs=1000/minimumPlayableFps;
      // Scene-wide waitingItems also counts streamed assets on distant islands; the initial-view resource gate has already validated critical assets. Do not let optional background downloads hold the player behind the intro.
      const stableFrame=rawFrameMs<=stabilityFrameBudgetMs+.10&&lastRenderCpuMs<=stabilityFrameBudgetMs+.10;
-     entryWarmup.stableFrames=stableFrame?entryWarmup.stableFrames+1:0;entryWarmup.requiredStableFrames=5;entryWarmup.targetFps=60;entryWarmup.stabilityFrameBudgetMs=Number(stabilityFrameBudgetMs.toFixed(2));entryWarmup.lastObservedFps=rawFrameMs>0?Number((1000/rawFrameMs).toFixed(1)):0;
+     entryWarmup.stableFrames=stableFrame?entryWarmup.stableFrames+1:0;entryWarmup.requiredStableFrames=120;entryWarmup.targetFps=60;entryWarmup.stabilityFrameBudgetMs=Number(stabilityFrameBudgetMs.toFixed(2));entryWarmup.lastObservedFps=rawFrameMs>0?Number((1000/rawFrameMs).toFixed(1)):0;
      if(entryWarmup.shaderReady&&entryWarmup.stableFrames>=entryWarmup.requiredStableFrames&&entryWarmup.lastObservedFps>=minimumPlayableFps)finishGameplayEntryWarmup('stable-playable-fps');
     }
     if(startupWarmupRenderDue){
@@ -14210,7 +14213,7 @@ function update(dt){
   if(fpsHudTime>=.55){try{
    const measured=engine.getFps(),meter=document.getElementById('fpsMeter');
    const ordered=Array.from(fpsFrameSamples.subarray(0,fpsFrameSampleCount)).sort((a,b)=>a-b),p95=ordered.length?ordered[Math.min(ordered.length-1,Math.floor((ordered.length-1)*.95))]:0;
-   if(meter){meter.textContent=Math.round(measured)+' FPS';meter.style.color=measured>=116?'#94d8a0':measured>=90?'#e6c27f':'#ff9a83';meter.title='Objetivo: 120 FPS. Tiempo de fotograma P95: '+p95.toFixed(1)+' ms (120 FPS requiere ≤8,3 ms). DPR de renderizado: '+qualityDprCurrent.toFixed(2)+'.';}
+   if(meter){meter.textContent=Math.round(measured)+' FPS';meter.style.color=measured>=59?'#94d8a0':measured>=45?'#e6c27f':'#ff9a83';meter.title='Objetivo: 60 FPS. Tiempo de fotograma P95: '+p95.toFixed(1)+' ms (60 FPS requiere ≤16,7 ms). DPR de renderizado: '+qualityDprCurrent.toFixed(2)+'.';}
   }catch(err){reportFrameError('contador FPS',err);}fpsHudTime=0;}
  });
  function resizeGameViewport(){
