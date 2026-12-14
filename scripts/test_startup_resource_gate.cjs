@@ -234,13 +234,13 @@ assert.ok(html.includes("let player=null;") &&
   html.includes("function getWaterFocusPosition(){") &&
   html.includes("const focus=getActorWorldFocusPosition();"),
   'Water and coast render callbacks must safely wait for player initialization instead of throwing a temporal-dead-zone ReferenceError.');
-assert.ok(html.includes("targetFps:60,minimumPlayableFps:20") &&
-  html.includes("requiredStableFrames:5") &&
-  html.includes("const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||20,stabilityFrameBudgetMs=1000/minimumPlayableFps;") &&
+assert.ok(html.includes("targetFps:60,minimumPlayableFps:60") &&
+  html.includes("requiredStableFrames:120") &&
+  html.includes("const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||60,stabilityFrameBudgetMs=1000/minimumPlayableFps;") &&
   html.includes("const stableFrame=rawFrameMs<=stabilityFrameBudgetMs+.10&&lastRenderCpuMs<=stabilityFrameBudgetMs+.10;") &&
   html.includes("entryWarmup.lastObservedFps>=minimumPlayableFps") &&
   html.includes("finishGameplayEntryWarmup('stable-playable-fps')") &&
   !html.includes("(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0)") &&
   !html.includes("finishGameplayEntryWarmup('bounded-timeout')"),
-  'The game must target 60 FPS but release the gameplay cover after five stable frames at the 20 FPS playable floor; optional off-island downloads must not block the player.');
-console.log('STARTUP RESOURCE GATE OK: full initial-island grass/coast, safe pre-player startup, sequential fauna imports, 20 FPS playable entry floor and 60 FPS target.');
+  'The game must keep the gameplay cover until 120 consecutive frames meet the strict 60 FPS entry floor; optional off-island downloads must not block the player.');
+console.log('STARTUP RESOURCE GATE OK: full initial-island grass/coast, safe pre-player startup, sequential fauna imports, two-second strict 60 FPS gameplay entry stability.');

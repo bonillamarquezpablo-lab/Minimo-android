@@ -11335,13 +11335,13 @@ function villageHostileDefenders(vl){
    for(const [selector,display] of Object.entries(state.originalDisplay||{})){const node=introOverlay.querySelector(selector);if(node)node.style.display=display;}
    introOverlay.style.background='';introOverlay.style.backdropFilter='';
   }
-  if(typeof recordStartupTask==='function')recordStartupTask('Estabilización de la primera vista',state.startedAtPerformance,performance.now(),reason==='stable-playable-fps'?'ready':reason==='bypassed-test-renderer'?'test-only':'bounded-timeout',{reason,stableFrames:state.stableFrames,observedFps:state.lastObservedFps||null,targetFps:state.targetFps||60,minimumPlayableFps:state.minimumPlayableFps||20,compileStatus:state.shaderCompileStatus,compileError:state.shaderCompileError||null});
+  if(typeof recordStartupTask==='function')recordStartupTask('Estabilización de la primera vista',state.startedAtPerformance,performance.now(),reason==='stable-playable-fps'?'ready':reason==='bypassed-test-renderer'?'test-only':'bounded-timeout',{reason,stableFrames:state.stableFrames,observedFps:state.lastObservedFps||null,targetFps:state.targetFps||60,minimumPlayableFps:state.minimumPlayableFps||60,compileStatus:state.shaderCompileStatus,compileError:state.shaderCompileError||null});
   console.info('EL SIN NOMBRE: estabilización de entrada terminada.',window.__ELSN_GAMEPLAY_ENTRY_WARMUP__);
  }
  function startGameplayEntryWarmup(){
   const state=window.__ELSN_GAMEPLAY_ENTRY_WARMUP__={
    active:true,state:'warming-gameplay-camera',startedAt:new Date().toISOString(),startedAtPerformance:performance.now(),
-   maxDurationMs:12000,timeoutCount:0,targetFps:60,minimumPlayableFps:20,targetFrameBudgetMs:1000/60,frameBudgetMs:1000/20,stableFrames:0,requiredStableFrames:5,renderedFrames:0,shaderReady:true,timeoutHandle:null,
+   maxDurationMs:12000,timeoutCount:0,targetFps:60,minimumPlayableFps:60,targetFrameBudgetMs:1000/60,frameBudgetMs:1000/60,stableFrames:0,requiredStableFrames:120,renderedFrames:0,shaderReady:true,timeoutHandle:null,
    shaderCompileStatus:'precompiled-before-selector',shaderReadyAt:Number(performance.now().toFixed(1)),
    shaderCompileError:null,waitingItems:null,lastFrameMs:null,lastRenderCpuMs:null
   };
@@ -14123,10 +14123,10 @@ function update(dt){
      entryWarmup.lastFrameMs=Number(rawFrameMs.toFixed(2));
      entryWarmup.lastRenderCpuMs=Number(lastRenderCpuMs.toFixed(2));
      try{entryWarmup.waitingItems=typeof scene.getWaitingItemsCount==='function'?scene.getWaitingItemsCount():0;}catch(_){entryWarmup.waitingItems=null;}
-     const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||20,stabilityFrameBudgetMs=1000/minimumPlayableFps;
+     const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||60,stabilityFrameBudgetMs=1000/minimumPlayableFps;
      // Scene-wide waitingItems also counts streamed assets on distant islands; the initial-view resource gate has already validated critical assets. Do not let optional background downloads hold the player behind the intro.
      const stableFrame=rawFrameMs<=stabilityFrameBudgetMs+.10&&lastRenderCpuMs<=stabilityFrameBudgetMs+.10;
-     entryWarmup.stableFrames=stableFrame?entryWarmup.stableFrames+1:0;entryWarmup.requiredStableFrames=5;entryWarmup.targetFps=60;entryWarmup.stabilityFrameBudgetMs=Number(stabilityFrameBudgetMs.toFixed(2));entryWarmup.lastObservedFps=rawFrameMs>0?Number((1000/rawFrameMs).toFixed(1)):0;
+     entryWarmup.stableFrames=stableFrame?entryWarmup.stableFrames+1:0;entryWarmup.requiredStableFrames=120;entryWarmup.targetFps=60;entryWarmup.stabilityFrameBudgetMs=Number(stabilityFrameBudgetMs.toFixed(2));entryWarmup.lastObservedFps=rawFrameMs>0?Number((1000/rawFrameMs).toFixed(1)):0;
      if(entryWarmup.shaderReady&&entryWarmup.stableFrames>=entryWarmup.requiredStableFrames&&entryWarmup.lastObservedFps>=minimumPlayableFps)finishGameplayEntryWarmup('stable-playable-fps');
     }
     if(startupWarmupRenderDue){
