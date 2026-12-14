@@ -14,13 +14,15 @@ new vm.Script(historySource, { filename: "inspector/game-history.js" });
 for (const tab of ["partida","informe","capturas","herramientas","historia"])
   assert.ok(workbench.includes('data-wb-tab="' + tab + '"') && workbench.includes('data-wb-panel="' + tab + '"'),
     "The five-part Inspector navigation must retain both tab and panel: " + tab);
-for (const id of ["liveGameStart","liveGameSample","liveCaptureIncident","liveGameStop","captureVaultGrid","evidenceGrid","wbReportArchiveSlot","wbSingleToolGroups"])
+for (const id of ["liveGameStart","liveGameSample","liveCaptureIncident","liveGameStop","evidenceGrid","wbReportArchiveSlot","wbSingleToolGroups"])
   assert.ok(workbench.includes(id), "The reorganized Inspector must retain the existing feature: " + id);
 assert.ok(workbench.includes('activate("partida")'), "The Inspector must open on the real gameplay tab.");
 assert.ok(historySource.includes("api.github.com/repos/bonillamarquezpablo-lab/Minimo-android/commits") &&
   historySource.includes("PAGE_SIZE=30") && historySource.includes("wbGameHistoryMore"),
   "The history tab must page through the full GitHub commit history rather than a hardcoded selection.");
 assert.ok(inspectorHtml.includes('game-history.js?v=1'), "The full project history loader must be included in the Inspector.");
+assert.ok(inspectorHtml.includes('id="captureVaultGrid"') && workbench.includes('closest(".capture-vault")'),
+  "The local screenshot gallery must remain present and be moved into the Captures tab.");
 assert.ok(workbench.includes("registro local que guarda la aplicación") &&
   workbench.includes("no hay informes de partidas guardados por la aplicación instalada"),
   "The installed-app report must be clearly separated from the embedded Inspector test session.");
