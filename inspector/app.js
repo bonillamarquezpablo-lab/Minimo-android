@@ -758,7 +758,45 @@
   }
   document.querySelectorAll('[data-phase]').forEach(button=>button.addEventListener('click',()=>{activePhase=button.dataset.phase;document.querySelectorAll('[data-phase]').forEach(x=>x.setAttribute('aria-pressed',String(x===button)));renderCompare(progressData);}));
   $('compareZone')?.addEventListener('change',event=>{activeCompareZone=event.target.value;renderCompare(progressData);});
-  $('compareRange').addEventListener('input',event=>{comparePosition=Number(event.target.value)||50;updateCompareOverlay();});
+  function syncComparePresetState(){
+    document.querySelectorAll('[data-compare-preset]').forEach(item=>
+      item.setAttribute('aria-pressed',String(Number(item.dataset.comparePreset)===comparePosition)));
+  }
+  $('compareRange').addEventListener('input',event=>{
+    comparePosition=Math.max(0,Math.min(100,Number(event.target.value)||0));
+    syncComparePresetState();
+    updateCompareOverlay();
+  });
+  const compareStagePointer=$('compareStage');
+  let comparePointerId=null;
+  function setComparePositionFromPointer(event){
+    const bounds=compareStagePointer.getBoundingClientRect();
+    if(!bounds.width)return;
+    comparePosition=Math.max(0,Math.min(100,((event.clientX-bounds.left)/bounds.width)*100));
+    syncComparePresetState();
+    updateCompareOverlay();
+  }
+  compareStagePointer?.addEventListener('pointerdown',event=>{
+    if(compareStagePointer.hidden||!event.isPrimary||event.button!==0)return;
+    comparePointerId=event.pointerId;
+    compareStagePointer.classList.add('is-dragging');
+    try{compareStagePointer.setPointerCapture(event.pointerId);}catch(_){}
+    setComparePositionFromPointer(event);
+  });
+  compareStagePointer?.addEventListener('pointermove',event=>{
+    if(comparePointerId===event.pointerId)setComparePositionFromPointer(event);
+  });
+  const stopComparePointer=event=>{
+    if(comparePointerId!==event.pointerId)return;
+    comparePointerId=null;
+    compareStagePointer.classList.remove('is-dragging');
+    try{if(compareStagePointer.hasPointerCapture(event.pointerId))compareStagePointer.releasePointerCapture(event.pointerId);}catch(_){}
+  };
+  compareStagePointer?.addEventListener('pointerup',stopComparePointer);
+  compareStagePointer?.addEventListener('pointercancel',stopComparePointer);
+  compareStagePointer?.addEventListener('lostpointercapture',event=>{
+    if(comparePointerId===event.pointerId){comparePointerId=null;compareStagePointer.classList.remove('is-dragging');}
+  });
   $('differenceToggle').addEventListener('change',event=>{differenceVisible=event.target.checked;updateCompareOverlay();});
   document.querySelectorAll('[data-compare-preset]').forEach(button=>button.addEventListener('click',()=>{
     comparePosition=Math.max(0,Math.min(100,Number(button.dataset.comparePreset)||0));
