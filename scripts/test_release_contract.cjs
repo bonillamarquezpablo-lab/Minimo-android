@@ -44,7 +44,7 @@ assert.ok(buildSite.includes("worldPreparationCoordinator.run([") &&
   !startupGateBarrier.includes("await loadWildlifeModels()")&&!startupGateBarrier.includes("await loadRiggedCoastalGulls()")&&
   startupGateBarrier.includes("await buildSpatialSelectionOctree()")&&
   !startupGate.includes("await startupAudioPreload")&&!startupGate.includes("await startupMusicPreload")&&
-  buildSite.includes("fauna:'loading-before-entry'")&&buildSite.includes("fauna='ready-before-entry'")&&
+  buildSite.includes("fauna='loading-before-entry'")&&buildSite.includes("fauna='ready-before-entry'")&&
   buildSite.includes("await Promise.all([playerHumanLoadPromise,npcStartupPromise]);")&&
   buildSite.includes("npcVisuals.fallbackWarriors!==0")&&
   !buildSite.includes("optional_npc_scheduler_code = r")&&
@@ -91,7 +91,7 @@ assert.ok(coastInsertionAt>=0&&
   !buildSite.includes("optional_npc_scheduler_code = r")&&
   !buildSite.includes("scheduleOptionalNpcModels();")&&
   buildSite.includes("fauna_status_replacement =")&&
-  buildSite.includes("fauna:'loading-before-entry'")&&
+  buildSite.includes("fauna='loading-before-entry'")&&
   buildSite.includes("fauna='ready-before-entry'")&&
   buildSite.includes("npcVisuals.fallbackWarriors!==0")&&
   buildSite.includes("await loadRiggedCoastalGulls();")&&
