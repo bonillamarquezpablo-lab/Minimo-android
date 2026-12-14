@@ -190,22 +190,25 @@ assert.match(html,/if\(coastalDiagnosticOverrides\.disableNearWaterDetail\)retur
 assert.match(html,/diagnosticOceanDepthTintColors=oceanDepthVertexColors\.slice\(\)/,"Ocean depth tint diagnostics must preserve and restore the original RGB buffer independently from alpha.");
 assert.match(html,/const waterFarStep=isPerformanceMode\?[^;]*isTouchDevice\?\.22/,"Far-ocean geometry updates should be throttled on touch devices while local waves retain detail.");
 assert.match(html,/async function createRealGrass\(onlyIslandIndex=null,focusX=null,focusZ=null,staging=false\)/,"The deterministic grass generator must remain shared by all island builds.");
-assert.ok(buildSite.includes('const radius=Math.min(92,safeLandRadius);'),'The initial grass build and later staged island patches must remain bounded to a 92 m radius.');
+assert.ok(buildSite.includes('const radius=safeLandRadius;') && buildSite.includes('const areaFraction=1;') && buildSite.includes('const centerX=island.x,centerZ=island.z;') && buildSite.includes('await createRealGrass();') && buildSite.includes('window.__ELSN_GRASS_ALL_ISLANDS_PRELOADED__'), 'Quality grass must cover each full safe island area and be preloaded before entry.');
 assert.ok(buildSite.includes('const centerX=Number.isFinite(focusX)?focusX:island.x'),'Grass placement must center on the active player focus, with stable island-center fallback.');
 assert.match(html,/const grassStartupSliceBudgetMs=isConstrainedMobile\?8:12/,"The loading screen must yield grass generation to the browser's frame scheduler.");
 assert.match(html,/if\(isPerformanceMode\)return;/,"Performance must retain its existing grass-generation policy.");
 assert.match(html,/function updateActiveIslandGrass\(dt\)/,"Active-island grass visibility and LOD control must remain available.");
 assert.match(html,/const show=batch\.islandIndex===visibleGrassIslandIndex/,"Only the occupied island's prebuilt batches may be visible.");
 assert.match(html,/grassStream:\{activeIslandIndex:grassStreamActiveIslandIndex,pending:!!grassStreamPromise,builds:grassStreamBuildCount,sameIslandSkips:grassSameIslandSkipCount\}/,"Grass diagnostics must continue to report the prebuilt island index.");
-assert.ok(buildSite.includes("await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ)") &&
+assert.ok(buildSite.includes("await createRealGrass();") &&
+  buildSite.includes("window.__ELSN_GRASS_ALL_ISLANDS_PRELOADED__") &&
   buildSite.includes("grassPreloadedIslands:qualityGrassBatchesByIsland.size") &&
   buildSite.includes("grassCoverageIslandCount:grassDebugIslandStats.filter(stat=>Number(stat.placed)>0).length") &&
+  buildSite.includes("grassAllIslandsPreloaded:window.__ELSN_GRASS_ALL_ISLANDS_PRELOADED__===true") &&
+  buildSite.includes("startupResourceSnapshot.world.grassCoverageIslandCount!==13") &&
   html.includes("async function streamActiveIslandGrass(index,focusX,focusZ,force=false)") &&
   html.includes("qualityGrassBatchesByIsland.has(index)") &&
   html.includes("if(!force&&qualityGrassBatchesByIsland.has(index))") &&
   buildSite.includes('grass_visibility_cache_replacement = "const qualityGrassLodBatches=[];const qualityGrassBatchesByIsland=new Map();') &&
   buildSite.includes('qualityGrassBatchesByIsland.set(batch.islandIndex,islandBatches);'),
-  "The generated release must prepare only the initial island patch and stream other island patches when needed.");
+  "The generated release must finish and retain all 13 complete grass fields before entry; travel may only switch the visible prebuilt island.");
 assert.ok(buildSite.includes('grass_recenter_replacement = """  const sameIsland=currentIsland===grassStreamActiveIslandIndex;') &&
   buildSite.includes('streamActiveIslandGrass(currentIsland,focus.x,focus.z)') &&
   buildSite.includes('if(!sameIsland&&!grassStreamPromise)') &&
