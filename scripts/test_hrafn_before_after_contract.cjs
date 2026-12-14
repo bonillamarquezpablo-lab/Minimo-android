@@ -11,7 +11,7 @@ const html=fs.readFileSync('inspector/index.html','utf8');
 for(const token of [
   'HRAFN_BEFORE_URL','HRAFN_AFTER_URL',"id: 'dawn'","id: 'noon'","id: 'dusk'","id: 'midnight'",
   'captureCanvas()','clock.pause()','clock.setTime(hour)','__ELSN_CAPTURE_SEED__',
-  'prepareCaptureFrame({ timeoutMs: 120000 })','worldReady === true','#chooseQuality',
+  'typeof window.__ELSN_TEST__.prepareCaptureFrame === \'function\'','worldReady === true','#chooseQuality',
   '#continueUnnamed','#newGameChoice','sampleGraphicsPerformance','medianFps','medianFrameP95Ms',
   'ANGLE SwiftShader','expandCapturePlan','createZoneInspectionShots','api.setCamera(camera)',
   'api.setWaterState({time:hour,tide})','api.sceneViewSnapshot()','cameraVerified',
@@ -24,8 +24,10 @@ assert.match(capture,/SM-S948B/);
 assert.match(capture,/deviceMemory/);
 assert.match(capture,/hardwareConcurrency/);
 assert.match(capture,/captureZoneFrame/);
+assert.match(capture,/typeof clock\.pause !== 'function'/);
+assert.doesNotMatch(capture,/api\.render\(\)/,'The A/B capture must not force an extra synchronous full-scene render.');
 assert.match(capture,/60000, label\+' '\+shot\.zoneId\+' '\+phase\.id\+' lectura del lienzo'/);
-assert.match(capture,/await page\.waitForTimeout\(500\)/);
+assert.match(capture,/await page\.waitForTimeout\(750\)/);
 assert.match(capture,/if\(shots\.length>120\)/);
 assert.match(capture,/if\(manifest\.builds\.before\.build&&manifest\.builds\.after\.build&&manifest\.builds\.before\.build===manifest\.builds\.after\.build\)/);
 assert.match(capture,/Comparación rechazada: antes y después apuntan al mismo build/);
