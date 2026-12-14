@@ -4628,7 +4628,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
         raise SystemExit("No se encontró la espera única del protagonista y el roster NPC.")
     html = html.replace(npc_parallel_wait_marker, npc_serial_wait_replacement, 1)
     npc_ready_status_marker = "if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='ready-before-entry';"
-    npc_ready_status_replacement = "if(window.__elSinNombreBackgroundModelTasks&&!coastalReferenceMode)window.__elSinNombreBackgroundModelTasks.npc='queued-after-entry';"
+    npc_ready_status_replacement = "if(window.__elSinNombreBackgroundModelTasks&&!coastalReferenceMode)window.__elSinNombreBackgroundModelTasks.npc='ready-before-entry';"
     if html.count(npc_ready_status_marker) != 1:
         raise SystemExit("No se encontró el estado único de finalización NPC previo a la entrada.")
     html = html.replace(npc_ready_status_marker,npc_ready_status_replacement,1)
@@ -4729,7 +4729,14 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
 
     # NPC visual upgrades and fauna are optional scene content. Queue them after the
     # player enters the campaign; do not hold worldReady on background GLB imports.
-    fauna_status_marker = """ setLoadingProgress(87,'Preparando toda la fauna antes de entrar…');
+    fauna_status_marker = """ setLoadingProgress(87,'Preparando escena y recursos principales…');
+ if(coastalReferenceMode){
+  window.__elSinNombreBackgroundModelTasks={startedAt:new Date().toISOString(),completedAt:new Date().toISOString(),npc:'skipped-coastal-reference',fauna:'skipped-coastal-reference',order:'aislamiento de referencia; no representa el arranque normal'};
+ }else{
+  window.__elSinNombreBackgroundModelTasks={startedAt:new Date().toISOString(),npc:'blocking-required',fauna:'queued-after-entry',order:'Vikingo protagonista obligatorio; GLB de NPC y fauna ambiental diferidos hasta después de worldReady'};
+ }
+ setLoadingProgress(97,coastalReferenceMode?'Preparando shaders y texturas de costa…':'Preparando shaders y texturas principales…');"""
+    fauna_status_replacement = """ setLoadingProgress(87,'Preparando toda la fauna antes de entrar…');
  if(coastalReferenceMode){
   window.__elSinNombreBackgroundModelTasks=Object.assign({},window.__elSinNombreBackgroundModelTasks||{},{startedAt:new Date().toISOString(),completedAt:new Date().toISOString(),npc:'skipped-coastal-reference',fauna:'skipped-coastal-reference',order:'aislamiento de referencia; no representa el arranque normal'});
  }else{
@@ -4749,29 +4756,12 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   recordStartupTask('Fauna completa · gaviotas, ciervo, venado y lobo',faunaStartedAt,performance.now(),'ready',{gulls:realGulls,terrestrialAnimals:ambientFauna.length,requestedWildlife});
  }
  setLoadingProgress(97,coastalReferenceMode?'Preparando shaders y texturas de costa…':'Preparando shaders, texturas y modelos completos…');"""
-    fauna_status_replacement = """ setLoadingProgress(87,'Terminando la primera zona…');
- if(coastalReferenceMode){
-  window.__elSinNombreBackgroundModelTasks={startedAt:new Date().toISOString(),completedAt:new Date().toISOString(),npc:'skipped-coastal-reference',fauna:'skipped-coastal-reference',order:'aislamiento de referencia; no representa el arranque normal'};
- }else{
-  const queuedAt=new Date().toISOString();
-  window.__elSinNombreBackgroundModelTasks=Object.assign({},window.__elSinNombreBackgroundModelTasks||{},{
-   startedAt:queuedAt,queuedAt,npc:'queued-after-entry',fauna:'queued-after-entry',
-   order:'protagonista e isla inicial antes de entrar; guerreros, aldeanos, gaviotas y fauna terrestre se incorporan progresivamente durante la partida'
-  });
-  window.__ELSN_OPTIONAL_NPC_MODELS__=Object.assign({},window.__ELSN_OPTIONAL_NPC_MODELS__||{},{
-   state:'queued-after-entry',scheduleStarted:false,deferred:true,queuedAt
-  });
-  window.__ELSN_WILDLIFE_STARTUP_TRACE__=Object.assign({},window.__ELSN_WILDLIFE_STARTUP_TRACE__||{},{
-   state:'queued-after-entry',queuedAt,requested:3,loaded:ambientFauna.length
-  });
- }
- setLoadingProgress(96,'Preparando el menú de partida…');"""
     if html.count(fauna_status_marker) != 1:
         raise SystemExit("No se encontró el bloque único de estado para fauna antes de la entrada.")
     html = html.replace(fauna_status_marker,fauna_status_replacement,1)
 
     # Avoid a second post-entry fauna import after the pre-entry asset barrier succeeded.
-    post_entry_fauna_marker = """ if(!coastalReferenceMode){
+    post_entry_fauna_marker = """ if(!coastalReferenceMode&&window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry'){
   const startOptionalFauna=async()=>{"""
     post_entry_fauna_replacement = """ if(!coastalReferenceMode&&window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry'){
   const startOptionalFauna=async()=>{"""
@@ -4797,21 +4787,18 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
         raise SystemExit("No se encontró el indicador único de carga diferida de fauna para sincronizarlo con el estado real.")
     html = html.replace(fauna_diagnostic_marker,fauna_diagnostic_replacement,1)
 
-    # Validate that only the protagonist blocks entry. All other visual GLBs are queued
-    # for bounded post-entry loading; none may be awaited by the boot handoff.
-    if "if(!coastalReferenceMode)await playerHumanLoadPromise;" not in html:
-        raise SystemExit("El modelo real del protagonista debe seguir siendo obligatorio antes de entrar.")
-    if "await npcStartupPromise;" in html or "await preloadNearbyNpcVisualUpgradesBeforeEntry();" in html:
-        raise SystemExit("Una mejora visual de NPC sigue bloqueando la entrada.")
-    if "await loadRiggedCoastalGulls();" in html or "await loadWildlifeModels();" in html:
-        post_entry_fauna_start=html.find("const startOptionalFauna=async()=>{")
-        if post_entry_fauna_start<0 or html.find("await loadRiggedCoastalGulls();")<post_entry_fauna_start or html.find("await loadWildlifeModels();")<post_entry_fauna_start:
-            raise SystemExit("La carga de fauna se ha vuelto a introducir en la barrera previa a la entrada.")
+    # Entry must wait for the protagonist, every NPC GLB and the complete fauna roster.
+    if "await Promise.all([playerHumanLoadPromise,npcStartupPromise]);" not in html:
+        raise SystemExit("La entrada debe esperar al protagonista y al roster completo de NPC.")
+    if "window.__ELSN_PREENTRY_NPC_VISUALS__" not in html or "npcVisuals.fallbackWarriors!==0" not in html or "npcVisuals.fallbackCivilians!==0" not in html:
+        raise SystemExit("No se permite abrir la partida con cuerpos provisionales de NPC.")
+    if "await loadRiggedCoastalGulls();" not in html or "await loadWildlifeModels();" not in html or "fauna='ready-before-entry'" not in html:
+        raise SystemExit("Las cinco gaviotas y los tres animales terrestres deben estar montados antes de entrar.")
     begin_saga_start=html.find("function beginSaga(){")
     begin_saga_end=html.find("\\n",begin_saga_start)
     begin_saga_source=html[begin_saga_start:begin_saga_end if begin_saga_end>=0 else begin_saga_start+2000]
-    if begin_saga_start<0 or "scheduleOptionalNpcModels();" not in begin_saga_source:
-        raise SystemExit("Las mejoras de NPC deben iniciarse después de que comience la partida.")
+    if begin_saga_start<0 or "scheduleOptionalNpcModels();" in begin_saga_source or "scheduleNearbyNpcVisualUpgrades();" in begin_saga_source:
+        raise SystemExit("No se permite iniciar cargas de modelos después de entrar.")
 
     retry_roster_marker = """ function hasMissingEnemyVikings(){
   // Los NPC procedurales son la representación provisional mientras se importan los GLB.
