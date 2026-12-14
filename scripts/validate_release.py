@@ -882,6 +882,15 @@ def main() -> None:
         fail("La medición de fotogramas renderizados y la referencia de pantallas de alta frecuencia están incompletas: " + ", ".join(missing_fps_pacing))
     if "nextRenderAt" in index_html or "frameIntervalMs" in index_html:
         fail("El perfil Calidad no puede limitar el bucle de renderizado a 60 Hz; debe seguir la frecuencia real de la pantalla.")
+    startup_entry_warmup_markers = (
+        "targetFps:60,minimumPlayableFps:60",
+        "targetFrameBudgetMs:1000/60,frameBudgetMs:1000/60",
+        "const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||60,stabilityFrameBudgetMs=1000/minimumPlayableFps;",
+        "entryWarmup.stableFrames>=entryWarmup.requiredStableFrames",
+    )
+    missing_startup_entry_warmup = [marker for marker in startup_entry_warmup_markers if marker not in index_html]
+    if missing_startup_entry_warmup or "minimumPlayableFps:20" in index_html or "minimumPlayableFps)||20" in index_html:
+        fail("La segunda barrera de entrada debe exigir cinco fotogramas consecutivos a 60 FPS; no se permite un suelo de 20 FPS.")
     if "meshSelectionStaticWorldMatrixFreezeMs:spatialSelectionStats.staticWorldMatrixFreezeMs" not in index_html or "meshSelectionStaticWorldMatrixFreezeErrors:spatialSelectionStats.staticWorldMatrixFreezeErrors" not in index_html or "meshSelectionActorBoundsGroupCount:spatialSelectionStats.actorBoundsGroupCount" not in index_html or "meshSelectionActorBoundsGroupsCulled:spatialSelectionStats.actorBoundsGroupsCulled" not in index_html:
         fail("La telemetría de congelación de matrices estáticas debe registrar coste y errores.")
     if "fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;" not in index_html or "gameplayAgeSeconds:startupTimeline.gameStartedAt?" not in index_html or "gameplaySamples:fpsFrameSampleCount" not in index_html or "gameplaySampleWarmup:fpsFrameSampleCount<90" not in index_html:
