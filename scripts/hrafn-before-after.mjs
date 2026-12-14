@@ -57,7 +57,8 @@ async function captureZoneFrame(page, shot, phase, label) {
   const prepared = await withTimeout(page.evaluate(({camera, hour, tide}) => {
     const clock = window.__ELSN_ATMOSPHERE_CONTROLS;
     const api = window.__ELSN_TEST__;
-    if (!clock || !api || typeof api.setCamera !== 'function' ||
+    if (!clock || typeof clock.pause !== 'function' || typeof clock.setTime !== 'function' ||
+        !api || typeof api.setCamera !== 'function' ||
         typeof api.setWaterState !== 'function' || typeof api.sceneViewSnapshot !== 'function' ||
         typeof api.captureCanvas !== 'function') {
       throw new Error('El juego no expone todas las API necesarias para la captura por zona.');
@@ -66,7 +67,6 @@ async function captureZoneFrame(page, shot, phase, label) {
     const clockState = clock.setTime(hour);
     api.setCamera(camera);
     api.setWaterState({time:hour,tide});
-    api.render();
     const cameraReadback = api.sceneViewSnapshot();
     const actualPosition = cameraReadback?.camera || null;
     const actualTarget = cameraReadback?.target || null;
@@ -81,7 +81,8 @@ async function captureZoneFrame(page, shot, phase, label) {
   }, {camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural'}), 20000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara');
 
   // Capture after a normal game frame has had time to present the new view and lighting.
-  await page.waitForTimeout(500);
+  // Let the normal render loop present the new camera and lighting; never force an extra full-scene render.
+  await page.waitForTimeout(750);
   const captureResult = await withTimeout(page.evaluate(() => {
     const api = window.__ELSN_TEST__;
     if (!api || typeof api.captureCanvas !== 'function') throw new Error('La API de captura del juego no está disponible.');
@@ -89,7 +90,7 @@ async function captureZoneFrame(page, shot, phase, label) {
     try{dataUrl=api.captureCanvas();}catch(error){canvasError=String(error?.message||error);}
     return {dataUrl,canvasError};
   }), 60000, label+' '+shot.zoneId+' '+phase.id+' lectura del lienzo');
-  const match=/^data:image\\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(captureResult.dataUrl||'');
+  const match=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(captureResult.dataUrl||'');
   let bytes=match?Buffer.from(match[1],'base64'):null;
   let method='game-canvas-readback';
   const valid=value=>Buffer.isBuffer(value)&&value.length>10000&&value.subarray(0,8).toString('hex')==='89504e470d0a1a0a';
