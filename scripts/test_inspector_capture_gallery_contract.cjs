@@ -55,7 +55,7 @@ assert.ok(workbenchCss.includes(".wb-live-session-report") &&
  workbenchCss.includes(".wb-live-report-grid") &&
  workbenchCss.includes(".wb-capture-comparison-slot"),
  "The generated session report and comparison workspace must be styled as separate areas.");
-assert.ok(/phase1-live\.js\?v=9/.test(html) &&
- /app\.js\?v=20261214\.3/.test(html),
+assert.ok(/phase1-live\.js\?v=10/.test(html) &&
+ /app\.js\?v=20261214\.4/.test(html),
  "The live report and zone comparison scripts must use fresh cache keys.");
 console.log("Inspector live-session report + multi-zone before/after Capturas contract: PASS");
