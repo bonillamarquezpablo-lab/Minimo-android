@@ -227,7 +227,7 @@ assert.ok(startupGate.includes("audioRequiredForEntry:false")&&
   html.includes("await loadWildlifeModels();")&&html.includes("await loadRiggedCoastalGulls();"),
   "Sound and fauna continue in the background without blocking entry.");
 assert.match(html,/startupAudioPreload\.then\(/,"Audio preload progress must continue to be observable.");
-assert.ok(buildSite.includes("recordStartupTask('Hierba 3D de isla inicial'"),"The full initial-island grass coverage must be included in startup timing.");
+assert.ok(buildSite.includes("recordStartupTask('Hierba 3D completa · 13 islas'"),"The full initial-island grass coverage must be included in startup timing.");
 assert.match(html,/grassMesh\.setEnabled\(!staging\)/,"Staging batches must remain disabled until a complete set is prepared.");
 assert.match(html,/grassBuildSliceBudgetMs=staging\?\(isTouchDevice\?3\.5:6\)/,"Staging CPU work must remain bounded.");
 console.log('OK: separate seabed, translucent moving water film, white foam, wet sand and detailed multi-scale ocean surface.');
