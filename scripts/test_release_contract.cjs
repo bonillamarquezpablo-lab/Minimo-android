@@ -264,7 +264,7 @@ assert.match(validator,/La defensa naval debe estar conectada al bucle/);
 assert.doesNotMatch(validator,/STARTUP_SCENE_WARMUP_TIMEOUT_MS=2200/,"The release validator must not retain the obsolete 2.2-second camera-only warm-up policy.");
 assert.ok(indexHtml.includes("audioPreloadResult=await NorseAudio.preloadAll(30000)"),"The required audio barrier must retry a still-pending first preload without skipping any sound effect.");
 assert.match(validator,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromise\]\)/);
-assert.match(validator,/sceneReadyTasks=\[waitForInitialViewReadiness\(\)\]/);
+assert.match(validator,/sceneReadyTasks=\[scene\.whenReadyAsync\(\),waitForInitialViewReadiness\(\)\]/);
 assert.ok(validator.includes('"sceneReadyTasks=[scene.whenReadyAsync(true)" in runtime_source'),'The release validator must reject a whole-scene readiness wait in the generated runtime.');
 assert.ok(buildSite.includes("initial_view_marker") &&
   buildSite.includes("stableReadySamples") &&
@@ -272,7 +272,7 @@ assert.ok(buildSite.includes("initial_view_marker") &&
   buildSite.includes("startupCriticalMeshes") &&
   buildSite.includes("checkedStartupMeshes:checkedMeshes") &&
   buildSite.includes("mesh.isReady(true)") &&
-  buildSite.includes("scope:'active island and initial camera frustum material vertex-feature variants'"),
+  buildSite.includes("scope:'all 13 islands and all preloaded world meshes'"),
   "The startup barrier must sample readiness for enabled meshes in the active island and initial camera view before exposing the campaign selector.");
 assert.ok(buildSite.includes("window.__ELSN_STARTUP_SCENE_READINESS__={...lastDiagnostic,status:'ready'") &&
   buildSite.includes("criticalReadiness.checkedStartupMeshes") &&
@@ -295,7 +295,7 @@ assert.ok(buildSite.includes("full_scene_compile_marker") &&
   buildSite.includes("completeBeforeMenu:true") &&
   buildSite.includes("deferredMaterialVariants:deferredVariants.size") &&
   buildSite.includes("pendingMaterialVariants:0") &&
-  buildSite.includes("scope:'active island and initial camera view'") &&
+  buildSite.includes("scope:'all world meshes, materials, textures and shaders'") &&
   !buildSite.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__") &&
   !indexHtml.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__"),
   "Every active-island shader variant must be completed before the selector; distant-island variants are compiled when those islands stream into range.");
@@ -431,9 +431,17 @@ assert.ok(buildSite.includes('async function buildSpatialSelectionOctree()') &&
   !buildSite.includes('Promise.resolve().then(()=>buildSpatialSelectionOctree())'),
   "The full time-sliced spatial index is completed and validated behind the loading screen, with a safe fallback.");
 assert.ok(indexHtml.includes("function getInitialNpcVisualBudget()") &&
-  indexHtml.includes("function scheduleNearbyNpcVisualUpgrades(delayMs=0)") &&
-  buildSite.includes("scheduleNearbyNpcVisualUpgrades()"),
-  "Touch NPC GLBs must begin with a small required set and then upgrade nearby fallback actors incrementally.");
+  buildSite.includes('npc_serial_wait_replacement =') &&
+  buildSite.includes('await Promise.all([playerHumanLoadPromise,npcStartupPromise]);') &&
+  buildSite.includes('for(const parts of deferredWarriors)await instantiateWarrior(parts)') &&
+  buildSite.includes('window.__ELSN_DEFERRED_WARRIOR_PARTS__=[];') &&
+  buildSite.includes("mode:'all-preloaded-before-entry'") &&
+  buildSite.includes("window.__ELSN_PREENTRY_NPC_VISUALS__") &&
+  buildSite.includes("npcVisuals.fallbackWarriors!==0") &&
+  buildSite.includes("npcVisuals.fallbackCivilians!==0") &&
+  !buildSite.includes('scheduleNearbyNpcVisualUpgrades()') &&
+  !buildSite.includes('scheduleOptionalNpcModels();'),
+  "All real warrior and civilian GLBs must be mounted before gameplay; no provisional body may be upgraded later.");
 assert.ok(startupGate.includes("id:'initial-view'")&&
   buildSite.includes("waitForInitialViewReadiness")&&
   buildSite.includes("compileStartupViewMaterialVariants")&&
