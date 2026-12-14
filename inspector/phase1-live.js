@@ -47,10 +47,12 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
       const tx = db.transaction(SCREENSHOT_STORE,'readwrite');
       const store = tx.objectStore(SCREENSHOT_STORE);
       const request = store.add({...metadata,blob});
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error || new Error('No se pudo guardar la imagen.'));
-      tx.oncomplete = () => db.close();
+      let savedId=null;
+      request.onsuccess = () => { savedId=request.result; };
+      request.onerror = () => { db.close(); reject(request.error || new Error('No se pudo guardar la imagen.')); };
+      tx.oncomplete = () => { db.close(); resolve(savedId); };
       tx.onerror = () => { db.close(); reject(tx.error || new Error('Falló el guardado de la captura.')); };
+      tx.onabort = () => { db.close(); reject(tx.error || new Error('Se canceló el guardado de la captura.')); };
     });
   }
 
@@ -59,10 +61,12 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     return new Promise((resolve,reject) => {
       const tx = db.transaction(SCREENSHOT_STORE,'readonly');
       const request = tx.objectStore(SCREENSHOT_STORE).getAll();
-      request.onsuccess = () => resolve((request.result||[]).sort((a,b)=>b.id-a.id).slice(0,SCREENSHOT_LIMIT));
-      request.onerror = () => reject(request.error || new Error('No se pudo leer la galería.'));
-      tx.oncomplete = () => db.close();
+      let items=[];
+      request.onsuccess = () => { items=(request.result||[]).sort((a,b)=>b.id-a.id).slice(0,SCREENSHOT_LIMIT); };
+      request.onerror = () => { db.close(); reject(request.error || new Error('No se pudo leer la galería.')); };
+      tx.oncomplete = () => { db.close(); resolve(items); };
       tx.onerror = () => { db.close(); reject(tx.error || new Error('Falló la lectura de la galería.')); };
+      tx.onabort = () => { db.close(); reject(tx.error || new Error('Se canceló la lectura de la galería.')); };
     });
   }
 
@@ -105,20 +109,27 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     button.disabled=true;
     $('captureVaultStatus').textContent='Capturando el fotograma actual…';
     try {
-      const doc=frame?.contentDocument;
-      const canvas=doc?.querySelector('canvas');
-      if(!canvas||!canvas.width||!canvas.height)throw new Error('No se encuentra el lienzo 3D. Espera a que la partida esté visible.');
-      const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error('El navegador no ha podido exportar el fotograma. Puede que el motor no conserve el búfer de dibujo.')),'image/png'));
-      if(blob.size<2048)throw new Error('La imagen generada está vacía o incompleta. No se ha guardado.');
+      const sample=readSnapshot();
+      lastSnapshot=sample;
+      if(!sample||sample.game.gameStarted!==true)throw new Error('Primero abre la partida y espera a que el mundo esté listo.');
+      const win=frame?.contentWindow;
+      const captureFrame=win&&win.__ELSN_INSPECTOR_CAPTURE_FRAME__;
+      if(typeof captureFrame!=='function')throw new Error('El capturador seguro no está disponible en esta carga. Cierra y vuelve a abrir la partida desde el Inspector.');
+      const captured=await captureFrame();
+      const blob=captured&&captured.blob;
+      const width=Number(captured&&captured.width)||0;
+      const height=Number(captured&&captured.height)||0;
+      if(!blob||typeof blob.size!=='number'||blob.size<2048)throw new Error('El motor no entregó una imagen válida. No se ha guardado nada.');
+      if(width<1||height<1)throw new Error('La imagen no tiene dimensiones válidas. No se ha guardado nada.');
       const capturedAt=new Date().toISOString();
-      await saveScreenshotBlob(blob,{capturedAt,width:canvas.width,height:canvas.height,build:'EL SIN NOMBRE',source:'Inspector Center'});
+      await saveScreenshotBlob(blob,{capturedAt,width,height,build:captured.build||'EL SIN NOMBRE',source:'Inspector Center'});
       await renderScreenshotVault();
-      $('captureVaultStatus').textContent='Captura guardada en este navegador · '+canvas.width+' × '+canvas.height+' · '+(blob.size/1024).toFixed(0)+' KB.';
+      $('captureVaultStatus').textContent='Captura guardada en este navegador · '+width+' × '+height+' · '+(blob.size/1024).toFixed(0)+' KB.';
       return true;
     } catch(error) {
       $('captureVaultStatus').textContent='No se ha guardado ninguna imagen: '+String(error.message||error);
       return false;
-    } finally {button.disabled=false;}
+    } finally {button.disabled=!lastSnapshot||lastSnapshot.game?.gameStarted!==true;}
   }
 
   const fmt = (value, digits = 1, suffix = '') =>
@@ -685,6 +696,8 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     waitTimer = null;
     $('liveGameStop').disabled = true;
     $('liveGameSample').disabled = !lastSnapshot;
+    $('captureGameScreenshot').disabled = !lastSnapshot||lastSnapshot.game?.gameStarted!==true;
+    $('worldInspectionCapture').disabled = !lastSnapshot||lastSnapshot.game?.gameStarted!==true;
     setStatus('Medición detenida · ' + history.length + ' intervalos válidos conservados en esta sesión.');
   }
 
@@ -709,8 +722,10 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     $('liveGameStop').disabled = true;
     lastWorldUpdateCount = null;
     unchangedWorldPolls = 0;
+    $('captureGameScreenshot').disabled = true;
+    $('captureVaultStatus').textContent='Abre la partida; la captura se habilitará cuando el mundo esté listo.';
     const profiler = $('liveEnableGpuProfiler').checked;
-    const query = profiler ? '?phase1-diagnostics=1&profile=1' : '?phase1-diagnostics=1';
+    const query = profiler ? '?phase1-diagnostics=1&profile=1&inspector-capture=2' : '?phase1-diagnostics=1&inspector-capture=2';
     frame.src = '../guest/' + query;
     setStatus(profiler
       ? 'Cargando el juego con instrumentación GPU opcional. Puede añadir algo de carga al diagnóstico.'
@@ -726,10 +741,17 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
       if (sample && sample.game.gameStarted === true) {
         window.clearInterval(waitTimer);
         waitTimer = null;
+        $('liveGameSample').disabled = false;
+        $('liveCaptureIncident').disabled = false;
+        $('worldInspectionCapture').disabled = false;
+        $('captureGameScreenshot').disabled = false;
+        $('captureVaultStatus').textContent='Partida lista. Ya puedes guardar capturas de la escena.';
         startSampling();
       } else if (elapsed >= 180000) {
         window.clearInterval(waitTimer);
         waitTimer = null;
+        $('captureVaultStatus').textContent='Todavía no hay una partida activa. Inicia la partida y vuelve a intentarlo.';
+        $('captureGameScreenshot').disabled=true;
         setStatus(lastReadError || 'No se ha detectado una partida activa en tres minutos. No se han inventado métricas.');
       }
     }, SAMPLE_INTERVAL_MS);
@@ -757,12 +779,13 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
   frame.addEventListener('load', () => {
     if ($('liveGameFrameWrap').hidden) return;
     $('liveGameStart').disabled = false;
-    $('liveGameSample').disabled = false;
-    $('liveCaptureIncident').disabled = false;
-    $('worldInspectionCapture').disabled = false;
-    $('captureGameScreenshot').disabled = false;
-    $('worldInspectionStatus').textContent = 'Juego cargado. La captura del mundo está disponible cuando el motor termine de arrancar.';
-    setStatus('Juego cargado. Inicia una partida; la medición comenzará automáticamente cuando el motor lo confirme.');
+    $('liveGameSample').disabled = true;
+    $('liveCaptureIncident').disabled = true;
+    $('worldInspectionCapture').disabled = true;
+    $('captureGameScreenshot').disabled = true;
+    $('captureVaultStatus').textContent='Juego abierto. Esperando a que el motor confirme que la partida está lista…';
+    $('worldInspectionStatus').textContent = 'Juego cargado. La captura del mundo se habilitará cuando el motor termine de arrancar.';
+    setStatus('Juego cargado. Esperando a que el mundo esté listo para medir y capturar.');
     beginWaitingForGame();
   });
   frame.addEventListener('error', () => {
