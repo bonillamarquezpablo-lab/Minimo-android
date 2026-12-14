@@ -299,10 +299,12 @@
         </button>
       </section>
       <section class="wb-primary-panel" id="wbTabPartida" role="tabpanel" aria-labelledby="wbTabButtonPartida" data-wb-panel="partida">
+        <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
         <div class="wb-pane-intro"><span class="wb-pane-kicker">BANCO DE PRUEBAS EN VIVO</span><h3>Prueba el juego con telemetría real</h3><p>Abre la partida dentro de este centro, juega con normalidad, toma muestras cuando detectes un tirón y termina la sesión para generar aquí mismo su informe completo.</p></div>
         <div id="wbGameSessionSlot"></div>
       </section>
       <section class="wb-primary-panel" id="wbTabInforme" role="tabpanel" aria-labelledby="wbTabButtonInforme" data-wb-panel="informe" hidden>
+        <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
         <div class="wb-pane-intro"><span class="wb-pane-kicker">INFORME DE LA SESIÓN MEDIDA</span><h3>Informe de tu partida del Inspector</h3><p>Aquí aparece el informe generado al terminar la partida que has probado desde el apartado Partida. Incluye las muestras, incidencias, métricas y límites de medición de esa misma sesión.</p></div>
         <section class="wb-live-session-report" id="wbLiveSessionReport" aria-live="polite">
           <div class="wb-live-report-state" id="wbLiveReportState">Todavía no hay una sesión finalizada desde este Inspector.</div>
@@ -316,14 +318,17 @@
         </details>
       </section>
       <section class="wb-primary-panel" id="wbTabCapturas" role="tabpanel" aria-labelledby="wbTabButtonCapturas" data-wb-panel="capturas" hidden>
+        <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
         <div class="wb-pane-intro"><span class="wb-pane-kicker">LABORATORIO VISUAL · COMPARACIÓN A/B</span><h3>Estudia cada cambio del mundo</h3><p>Selecciona una zona y una de las cuatro horas, amplía la escena, barre entre versiones y revisa las diferencias de píxeles, color y detalle. Esta sección utiliza únicamente las capturas comparativas generadas por las pruebas.</p></div>
         <div id="wbCaptureComparisonSlot" class="wb-capture-comparison-slot"></div>
       </section>
       <section class="wb-primary-panel" id="wbTabHerramientas" role="tabpanel" aria-labelledby="wbTabButtonHerramientas" data-wb-panel="herramientas" hidden>
+        <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
         <div class="wb-pane-intro"><span class="wb-pane-kicker">SISTEMAS AVANZADOS</span><h3>Más herramientas</h3><p>Todos los sistemas siguen aquí. Abre solamente el bloque que necesites.</p></div>
         <div id="wbSingleToolGroups" class="wb-single-tool-groups"></div><div id="wbToolsFooterSlot"></div>
       </section>
       <section class="wb-primary-panel" id="wbTabHistoria" role="tabpanel" aria-labelledby="wbTabButtonHistoria" data-wb-panel="historia" hidden>
+        <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
         <div class="wb-pane-intro"><span class="wb-pane-kicker">MEMORIA DEL PROYECTO</span><h3>Historia y actualizaciones</h3><p>El recorrido de EL SIN NOMBRE, desde sus primeros cambios hasta la versión actual. Cada entrada enlaza al cambio original.</p></div>
         <div class="wb-history-root" id="wbGameHistoryRoot"><p class="wb-history-status" id="wbGameHistoryStatus" role="status" aria-live="polite">El historial se carga al abrir este apartado.</p><div class="wb-history-list" id="wbGameHistoryList"></div><button class="wb-history-older" id="wbGameHistoryMore" type="button" hidden>Cargar actualizaciones anteriores</button></div>
       </section>`;
@@ -1766,6 +1771,7 @@ rPatrol !== "function") throw new Error("El análisis de patrulla no está dispo
   function init() {
     const main=$("inicio");
     if(!main || $("inspector-workbench"))return;
+    document.body.classList.add("wb-inspector-immersive");
     buildWorkbench(main);
     let savedMode = "guided";
     try { savedMode = sessionStorage.getItem("elsn-inspector-ui-mode") || "guided"; } catch (_) {}
