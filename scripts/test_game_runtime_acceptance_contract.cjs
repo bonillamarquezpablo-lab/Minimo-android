@@ -322,14 +322,15 @@ assert.match(startupReadiness, /player\.fallbackVisible === false/);
 assert.match(startupReadiness, /resourceGate\.ready === true/);
 assert.ok(game.includes("window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';") &&
   game.includes("window.__elSinNombreStartupSmoke.worldReady=true") &&
-  buildSite.includes('fauna_status_replacement =') &&
-  buildSite.includes("fauna:'loading-before-entry'") &&
-  buildSite.includes("task.npc='ready-before-entry';task.fauna='ready-before-entry'") &&
-  buildSite.includes('preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=120000)') &&
-  buildSite.includes('await loadRiggedCoastalGulls();') &&
-  buildSite.includes('await loadWildlifeModels();') &&
-  buildSite.includes("window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry'"),
-  'The build must move NPC, gull and terrestrial wildlife loading into the pre-selector barrier and suppress the old post-entry fallback after success.');
+  buildSite.includes("fauna:{required:false,deferred:!coastalReferenceMode") &&
+  buildSite.includes('npc_serial_wait_replacement =') &&
+  buildSite.includes('if(!coastalReferenceMode)await playerHumanLoadPromise;') &&
+  buildSite.includes('optional_npc_scheduler_code = r') &&
+  game.includes('const startOptionalFauna=async()=>{') &&
+  game.includes('await loadRiggedCoastalGulls();') &&
+  game.includes('await loadWildlifeModels();') &&
+  game.includes("state:'loading-after-entry'"),
+  'The playable world must become ready without waiting for NPC or wildlife GLBs; their complete models, rigs and animations continue loading after entry.');
 assert.match(smoke, /automatedVisualAcceptance: false/,
   'Visible NPC dialogue acceptance must remain with the player.'); 
 assert.doesNotMatch(smoke, /npcDialogueApproach|npcDialogueVisibilityWait|__ELSN_NPC_DIALOGUE_SMOKE_RESTORE__/,
