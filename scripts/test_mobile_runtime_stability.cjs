@@ -48,7 +48,7 @@ for (const marker of [
   'worldPreparationCoordinator.run([',
   "id:'initial-coast'",
   "id:'initial-view'",
-  "coastalLoadMode:'active-island-plus-nearby-streaming'",
+  "coastalLoadMode:'preloaded-13-islands'",
   "id:'active-island-coast'",
   'audioRequiredForEntry:false',
   'meshSelectionStaticIndexedMeshCount:spatialSelectionStats.staticIndexedMeshCount',
@@ -179,8 +179,22 @@ assert.ok(builder.includes("timer=setTimeout(()=>{if(rafId&&typeof cancelAnimati
 assert.ok(builder.includes('mobile_memory_policy_marker') && builder.includes('isMobilePeakMemorySensitive'), 'Memory-sensitive scheduling must be independent from the selected graphics profile.');
 assert.ok(builder.includes('GLB_IDENTITY_COMPARE_CHUNK_BYTES=256*1024'), 'GLB identity checks must compare bounded chunks instead of duplicating full files into ArrayBuffers.');
 assert.ok(builder.includes('player_import_start_marker') && builder.includes('let playerHumanLoadPromise=Promise.resolve(null);'), 'The protagonist GLB import must be deferred until static world construction has finished.');
-const activeIslandStreamingMarkers=['ensureIslandTerrain(index)','scheduleIslandContentStreaming(index)','islandTerrainMeshes[index]=mesh',"terrainStreamingMode:'active-island-plus-nearby-streaming'",'isFarLod?28:Math.min(360','ensureIslandFarTerrain(index)','syncActiveBeachIsland();','syncActiveTidalFoamIsland();'];
-assert.ok(activeIslandStreamingMarkers.every(marker=>builder.includes(marker)), 'The active island streaming contract is incomplete. Missing: '+activeIslandStreamingMarkers.filter(marker=>!builder.includes(marker)).join(', '));
+const activeIslandStreamingMarkers=[
+  'ensureIslandTerrain(index)',
+  'await ensureIslandTerrain(initialTerrainIslandIndex)',
+  "mode:'full-13-islands-resident'",
+  "const allIslandTerrainReady=islandTerrainPrepared.size===land.length",
+  'await plantForestForIsland(forestIslandIndex,false)',
+  'await spawnNaturalVegetationAndFauna();',
+  'vegetationPreparedIslands.size!==land.length',
+  'await createRealGrass();',
+  "grassIslandsReady===land.length",
+  "coastalLoadMode:'preloaded-13-islands'",
+  'syncActiveBeachIsland();',
+  'syncActiveTidalFoamIsland();'
+];
+assert.ok(activeIslandStreamingMarkers.every(marker=>builder.includes(marker)), 'La precarga completa de las 13 islas está incompleta. Falta: '+activeIslandStreamingMarkers.filter(marker=>!builder.includes(marker)).join(', '));
+assert.ok(builder.includes('function releaseDistantIslandTerrain(focus){')&&builder.includes('// Todas las 13 islas se mantienen residentes desde el arranque.')&&builder.includes('return 0;'), 'El terreno completo de las islas no debe descargarse ni reconstruirse después de entrar.');
 assert.ok(builder.includes('recordStartupTask(\'Geometría de costa de isla activa\''), 'Initial coastline construction must be measured as a loading task.');
 assert.ok(builder.includes('syncNordicWaterReflectionIsland();') && builder.includes('Lista inicial de reflejos nórdicos'), 'The first full-scene reflection-list scan must complete during loading, not the first gameplay frame.');
 
@@ -222,7 +236,8 @@ assert.ok(builder.includes("state:'building-before-entry'") &&
   builder.includes("startupResourceSnapshot.fpsGate.entryAllowed!==true") &&
   !builder.includes("startupResourceSnapshot.fpsGate.ready!==true") &&
   builder.includes("startupResourceSnapshot.shaderWarmup.completeBeforeMenu!==true") &&
-  builder.includes("scope:'active island and initial camera frustum material vertex-feature variants'") &&
+  builder.includes("scope:'all 13 islands and all preloaded world meshes'") &&
+  builder.includes('belongsToInitialView=mesh=>true;') &&
   builder.includes("completeBeforeMenu:true") &&
   builder.includes("deferredMaterialVariants:deferredVariants.size") &&
   builder.includes("pendingMaterialVariants:0") &&
@@ -267,15 +282,18 @@ assert.ok(builder.includes('npc_serial_wait_replacement =') &&
   !builder.includes('scheduleOptionalNpcModels();') &&
   !builder.includes('optional_npc_scheduler_code = r'),
   'Mobile startup must withhold worldReady until all NPC and fauna GLBs are loaded and mounted.');
-assert.ok(optionalNpcScheduler.includes("const initialNpcBudget=typeof getInitialNpcVisualBudget==='function'?getInitialNpcVisualBudget():1;") &&
-  optionalNpcScheduler.includes("const startupStable=samples.length>=12&&averageFps>=48&&Number.isFinite(p95)&&p95<=22;") &&
-  optionalNpcScheduler.includes("const startupGraceMs=2500,spatialWaitMs=4500,startupFallbackMs=6500;") &&
-  optionalNpcScheduler.includes("if(elapsedSinceEntry<startupGraceMs||(!spatialReady&&elapsedSinceEntry<spatialWaitMs)||(!startupStable&&elapsedSinceEntry<startupFallbackMs)){") &&
-  optionalNpcScheduler.includes("requestedWarriors=requiredWarriors.length") &&
-  optionalNpcScheduler.includes("requestedCivilians=requiredCivilians.length") &&
-  !optionalNpcScheduler.includes('faunaReady') && !optionalNpcScheduler.includes('averageFps<') &&
-  builder.includes('scheduleNearbyNpcVisualUpgrades()'),
-  'The post-entry NPC upgrade must use the loader-matched initial mobile roster and a bounded spatial-index handoff without waiting for fauna or an FPS threshold.');
+assert.ok(builder.includes('npc_serial_wait_replacement =') &&
+  builder.includes('await Promise.all([playerHumanLoadPromise,npcStartupPromise]);') &&
+  builder.includes('for(const parts of deferredWarriors)await instantiateWarrior(parts)') &&
+  builder.includes('window.__ELSN_DEFERRED_WARRIOR_PARTS__=[];') &&
+  builder.includes("mode:'all-preloaded-before-entry'") &&
+  builder.includes("npcVisuals.fallbackWarriors!==0") &&
+  builder.includes("npcVisuals.fallbackCivilians!==0") &&
+  builder.includes("window.__ELSN_PREENTRY_NPC_VISUALS__") &&
+  !builder.includes('scheduleOptionalNpcModels();') &&
+  !builder.includes('optional_npc_scheduler_code = r') &&
+  !builder.includes('scheduleNearbyNpcVisualUpgrades()'),
+  'Every warrior/civilian GLB must be mounted before entry; no model-upgrade queue may start after the game is revealed.');
 assert.ok(html.includes('timer=setTimeout(()=>controller.abort(),120000)') && html.includes('Promise.race([readCivilianHumanCache(),new Promise(resolve=>setTimeout(()=>resolve(null),4000))])') && html.includes("LoadAssetContainerAsync('',objectUrl,scene,null,'.glb'),blob.size,120000)"), 'Deferred NPC downloads and imports must have bounded timeouts, and a slow Service Worker cache lookup must not stall civilian loading.');
 assert.ok(builder.includes('prepareAmbientSmokePuffs') && builder.includes("await prepareAmbientSmokePuffs();"), 'Smoke particle meshes and materials must be prepared during loading rather than the first ambient update.');
 assert.ok(builder.includes('habitableAuditAccumulator=0'), 'The periodic structure audit must not force a full repair scan on the first gameplay frame.');
