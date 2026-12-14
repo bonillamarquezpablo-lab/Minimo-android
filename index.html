@@ -10328,7 +10328,7 @@ function createRealWeapon(type='axe'){
  // but the eye now reads individual tufts and depth rather than a flat green carpet.
  // Keep the count outside createRealGrass(): grassMesh itself is local to that builder.
  let grassInstanceCount=0,grassBatchCount=0,grassWindAccumulator=0,grassWindClock=0,grassStreamBuildCount=0,grassSameIslandSkipCount=0;const grassWindMeshes=[];let grassWindBasePositions=null,grassWindPositions=null;
- const qualityGrassLodBatches=[];let qualityGrassLodAccumulator=0,qualityGrassVisibleBatchCount=0;const GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;let grassStagingResources=null;
+ const qualityGrassLodBatches=[];const qualityGrassBatchesByIsland=new Map();let qualityGrassLodAccumulator=0,qualityGrassVisibleBatchCount=0;const GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;let grassStagingResources=null;
  let grassBatchMaterial=null,grassStreamActiveIslandIndex=-2,grassStreamPromise=null,grassStreamCenterX=NaN,grassStreamCenterZ=NaN;
  async function createRealGrass(onlyIslandIndex=null,focusX=null,focusZ=null,staging=false){
   const buildGrassBatches=[],buildGrassMeshes=[],buildGrassIslandStats=[];
@@ -10572,6 +10572,7 @@ function createRealWeapon(type='axe'){
   const completedGrassBuild={batches:buildGrassBatches,meshes:buildGrassMeshes,material:gm,count,batchCount:grassBatches.size,islandStats:buildGrassIslandStats};
   if(staging){grassStagingResources=null;return completedGrassBuild;}
   qualityGrassLodBatches.push(...buildGrassBatches);
+  for(const batch of buildGrassBatches){let islandBatches=qualityGrassBatchesByIsland.get(batch.islandIndex);if(!islandBatches){islandBatches=[];qualityGrassBatchesByIsland.set(batch.islandIndex,islandBatches);}islandBatches.push(batch);}
   grassInstanceCount=count;grassBatchCount=grassBatches.size;
   // Publica únicamente el recuento real ya generado para el panel ?debug=1.
   grassDebugClumpCount=count;grassDebugBatchCount=grassBatches.size;
@@ -10593,6 +10594,22 @@ function createRealWeapon(type='axe'){
   }
   if(!force&&qualityGrassBatchesByIsland.has(index)){
    // The destination island is already fully prepared. Switch visibility without rebuilding geometry.
+   const islandBatches=qualityGrassBatchesByIsland.get(index)||[];
+   grassStreamActiveIslandIndex=index;
+   grassStreamCenterX=Number.isFinite(focusX)?focusX:(land[index]?.x||0);
+   grassStreamCenterZ=Number.isFinite(focusZ)?focusZ:(land[index]?.z||0);
+   let visibleBatches=0;
+   for(const batch of qualityGrassLodBatches){
+    const show=batch.islandIndex===index;
+    if(batch.mesh&&!batch.mesh.isDisposed?.()&&batch.mesh.isVisible!==show)batch.mesh.isVisible=show;
+    if(show)visibleBatches++;
+   }
+   qualityGrassVisibleBatchCount=visibleBatches||islandBatches.length;
+   qualityGrassLodAccumulator=.22;
+   return true;
+  }
+  if(!force&&qualityGrassBatchesByIsland.has(index)){
+   // Cada isla ya está preparada bajo la pantalla de carga: viajar solo cambia visibilidad.
    const islandBatches=qualityGrassBatchesByIsland.get(index)||[];
    grassStreamActiveIslandIndex=index;
    grassStreamCenterX=Number.isFinite(focusX)?focusX:(land[index]?.x||0);
