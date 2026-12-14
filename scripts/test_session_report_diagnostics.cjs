@@ -11,6 +11,10 @@ new vm.Script(source, { filename: "scripts/game-session-recorder.js" });
 new vm.Script(workbench, { filename: "inspector/unified-workbench.js" });
 const historySource = fs.readFileSync("inspector/game-history.js", "utf8");
 new vm.Script(historySource, { filename: "inspector/game-history.js" });
+assert.ok(historySource.includes("function initializeHistory()") &&
+  historySource.includes('document.addEventListener("DOMContentLoaded",initializeHistory,{once:true})'),
+  "The history loader must wait for the Inspector workbench DOM before querying its tab controls.");
+
 for (const tab of ["partida","informe","capturas","herramientas","historia"])
   assert.ok(workbench.includes('data-wb-tab="' + tab + '"') && workbench.includes('data-wb-panel="' + tab + '"'),
     "The five-part Inspector navigation must retain both tab and panel: " + tab);
