@@ -938,12 +938,15 @@ def main() -> None:
         fail("La versión móvil debe escalonar GLB, liberar fuentes ya importadas y registrar memoria sin alterar Calidad: " + ", ".join(missing_mobile_memory))
     if "if(elapsedSinceEntry<30000||!frameBudgetReady||!spatialReady||!faunaReady)" in index_html:
         fail("La carga GLB de NPC no puede depender circularmente de FPS, fauna o índice espacial.")
-    if ("startupStable=samples.length>=12&&averageFps>=48&&Number.isFinite(p95)&&p95<=22" not in index_html or
-        "startupGraceMs=2500,spatialWaitMs=4500,startupFallbackMs=6500" not in index_html or
-        "elapsedSinceEntry<spatialWaitMs" not in index_html or
-        "const initialNpcBudget=typeof getInitialNpcVisualBudget==='function'?getInitialNpcVisualBudget():1;" not in index_html or
-        "function scheduleNearbyNpcVisualUpgrades(delayMs=0)" not in index_html):
-        fail("La carga de modelos NPC debe esperar estabilidad inicial, conservar un límite temporal y completar los NPC cercanos progresivamente.")
+    if ("const initialNpcBudget=getInitialNpcVisualBudget();" not in index_html or
+        "for(const parts of deferredWarriors)await instantiateWarrior(parts)" not in index_html or
+        "window.__ELSN_DEFERRED_WARRIOR_PARTS__=[];" not in index_html or
+        "mode:'all-preloaded-before-entry'" not in index_html or
+        "window.__ELSN_PREENTRY_NPC_VISUALS__" not in index_html or
+        "npcVisuals.fallbackWarriors!==0" not in index_html or
+        "npcVisuals.fallbackCivilians!==0" not in index_html or
+        "scheduleNearbyNpcVisualUpgrades()" in index_html):
+        fail("Todos los modelos definitivos de guerreros y aldeanos deben estar montados antes de entrar; no se permiten sustitutos ni mejoras GLB posteriores.")
     if "modelLoading" not in read_text("scripts/game-session-recorder.js") or "wildlifeStartup" not in read_text("scripts/game-session-recorder.js") or "npcVisuals" not in read_text("scripts/game-session-recorder.js"):
         fail("Los informes deben conservar la evidencia de carga de NPC, fauna y gaviotas.")
     if ("spatialIndexBuilt=await buildSpatialSelectionOctree()" not in index_html or
@@ -1103,29 +1106,39 @@ def main() -> None:
     for marker in ("modelLoading", "wildlifeStartup", "gullStartup", "npcVisuals", "startupDiagnostics: report.startupDiagnostics || null", "startupScriptLoads: Array.isArray(report.startupScriptLoads)", "runtimeErrors: Array.isArray(report.runtimeErrors)"):
         if marker not in recovery_recorder_source:
             fail("El informe de emergencia debe conservar evidencia de carga de fauna, gaviotas y NPC: " + marker)
-    if "startupResourceSnapshot.world.islands!==13" not in gate_body or "startupResourceSnapshot.world.terrainPreparedIslandCount<1" not in gate_body or "startupResourceSnapshot.world.terrainReadyForInitialIsland!==true" not in gate_body or "startupResourceSnapshot.world.terrainStreamingMode!=='active-island-plus-nearby-streaming'" not in gate_body or "startupResourceSnapshot.world.grassClumps<=0" not in gate_body or "startupResourceSnapshot.world.grassCoverageIslandCount<1" not in gate_body or "startupResourceSnapshot.world.grassPreloadedIslands<1" not in gate_body or "startupResourceSnapshot.world.grassStreamingReady!==true" not in gate_body:
-        fail("La entrada debe confirmar terreno y vegetación preparados en la isla inicial, sin exigir los 13 terrenos residentes.")
-    if "startupResourceSnapshot.world.coastalIslandCount<1" not in gate_body or "startupResourceSnapshot.world.coastalReadyForActiveIsland!==true" not in gate_body or "coastalLoadMode:'active-island-plus-nearby-streaming'" not in gate_body or "id:'active-island-coast'" not in gate_body:
-        fail("La entrada debe confirmar playa, fondo marino y espuma de la isla activa.")
+    if ("startupResourceSnapshot.world.islands!==13" not in gate_body or
+        "startupResourceSnapshot.world.terrainPreparedIslandCount!==13" not in gate_body or
+        "startupResourceSnapshot.world.terrainAllIslandsReady" not in gate_body or
+        "startupResourceSnapshot.world.forestPreparedIslandCount!==13" not in gate_body or
+        "startupResourceSnapshot.world.vegetationPreparedIslandCount!==13" not in gate_body or
+        "terrainStreamingMode:'full-13-islands-resident'" not in gate_body or
+        "startupResourceSnapshot.world.grassClumps<=0" not in gate_body or
+        "startupResourceSnapshot.world.grassCoverageIslandCount!==13" not in gate_body or
+        "startupResourceSnapshot.world.grassPreloadedIslands!==13" not in gate_body):
+        fail("La entrada debe confirmar los 13 terrenos completos, los 13 bosques, la vegetación y la hierba de Calidad residentes antes de mostrar la partida.")
+    if ("startupResourceSnapshot.world.coastalIslandCount!==13" not in gate_body or
+        "startupResourceSnapshot.world.coastalReadyForAllIslands!==true" not in gate_body or
+        "coastalLoadMode:'preloaded-13-islands'" not in gate_body):
+        fail("La entrada debe confirmar costas, fondos marinos y rompientes preparadas en las 13 islas.")
     if "status:'queued-after-entry'" not in index_html or "heavyTasksFinished" not in index_html or "window.requestIdleCallback(run,{timeout:12000})" not in index_html or "await yieldMemorySlice()" not in index_html or "const startupMemoryTextures=new Set()" in index_html:
         fail("La estimación completa de memoria debe ejecutarse en fragmentos idle después de las tareas pesadas, no antes de entrar.")
     if "sceneReadyTasks=[scene.whenReadyAsync(true)" in runtime_source:
-        fail("El runtime no debe esperar a que todas las mallas del mundo estén listas antes del selector; solo debe bloquear por la vista inicial.")
-    # All currently registered world material/vertex-feature variants must compile
-    # beneath the loading screen; CI must reject any post-entry shader queue.
+        fail("La espera global debe usar la barrera completa de recursos, no la variante de espera incompleta de Babylon.")
+    # Every registered world mesh and material variant must be ready beneath the loading screen.
     shader_warmup_markers = (
-        "const sceneReadyTasks=[waitForInitialViewReadiness()];",
+        "const sceneReadyTasks=[scene.whenReadyAsync(),waitForInitialViewReadiness()];",
         "const compileStartupViewMaterialVariants=async()=>{",
         "const variants=[],seen=new Map(),deferredVariants=new Set();",
         "forceCompilationAsync(item.mesh,{useInstances:item.useInstances})",
-        "completeBeforeMenu:true",
+        "completeWorldBeforeMenu:true",
         "deferredMaterialVariants:deferredVariants.size",
         "pendingMaterialVariants:0",
-        "scope:'active island and initial camera frustum material vertex-feature variants'",
+        "scope:'all 13 islands and all preloaded world meshes'",
+        "belongsToInitialView=mesh=>true;",
         "for(let index=0;index<startupCriticalMeshes.length;index++)",
     )
     if any(marker not in runtime_source for marker in shader_warmup_markers) or "scene.compileMaterialsAsync()" in runtime_source:
-        fail("El runtime debe compilar y verificar las variantes de shaders de la isla activa y la vista inicial antes del selector; las islas lejanas se preparan al aproximarse.")
+        fail("El runtime debe compilar y verificar shaders de las 13 islas y todos los recursos del mundo antes de abrir la partida; no se admiten shaders diferidos.")
     if "__ELSN_DEFERRED_WORLD_SHADER_WARMUP__" in runtime_source or "__ELSN_DEFERRED_WORLD_SHADER_WARMUP__" in index_html or "startDeferredShaderWarmup" in runtime_source:
         fail("No se permite ninguna cola de compilación de shaders después de entrar en la partida.")
 
@@ -1619,7 +1632,7 @@ def main() -> None:
     if "function buildShoreFoam(" in index_html or "const shorelineWaves=[]" in index_html:
         fail("El helper buildShoreFoam sin uso debe desaparecer únicamente en el último hito.")
     scene_readiness_start = runtime_source.find("const waitForInitialViewReadiness=async()=>{")
-    scene_readiness_end = runtime_source.find("const sceneReadyTasks=[waitForInitialViewReadiness()];", scene_readiness_start)
+    scene_readiness_end = runtime_source.find("const sceneReadyTasks=[scene.whenReadyAsync(),waitForInitialViewReadiness()];", scene_readiness_start)
     scene_readiness_body = runtime_source[scene_readiness_start:scene_readiness_end] if scene_readiness_start >= 0 and scene_readiness_end > scene_readiness_start else ""
     if (not scene_readiness_body or
         "while(performance.now()-started<600000)" not in scene_readiness_body or
@@ -1629,7 +1642,7 @@ def main() -> None:
         "startupCriticalMeshes.length" not in scene_readiness_body or
         "for(let index=0;index<startupCriticalMeshes.length;index++)" not in scene_readiness_body or
         "checkedStartupMeshes:checkedMeshes" not in scene_readiness_body or
-        "scope:'active island and initial camera view'" not in scene_readiness_body or
+        "scope:'all world meshes, materials, textures and shaders'" not in scene_readiness_body or
         "activeData[index]" in scene_readiness_body or
         "sceneReadyTimeout" in scene_readiness_body or
         "requestAnimationFrame(()=>requestAnimationFrame(resolve))" in scene_readiness_body):
@@ -1638,8 +1651,15 @@ def main() -> None:
         fail("La generación de vegetación debe ceder el control según tiempo real de CPU.")
     if "const occupiedGridCells=new Uint8Array(gridSide*gridSide)" not in index_html or "const terrainHashCache=new Map()," not in index_html:
         fail("La generación del terreno y la hierba debe reutilizar buffers compactos y hashes deterministas.")
-    if "await ensureIslandTerrain(initialTerrainIslandIndex)" not in index_html or "createIslandTerrain(is,i);" in index_html or "releaseDistantIslandTerrain(focus)" not in index_html or "scheduleIslandContentStreaming(nextIndex)" not in index_html or "await plantForestForIsland(initialForestIslandIndex,true)" not in index_html:
-        fail("El mundo debe construir el terreno y el bosque completos de la isla inicial, transmitir las islas cercanas y liberar el terreno lejano sin precargar las 13 islas.")
+    if ("await ensureIslandTerrain(initialTerrainIslandIndex)" not in index_html or
+        "for(let islandIndex=0;islandIndex<land.length;islandIndex++)" not in index_html or
+        "const allIslandTerrainReady=islandTerrainPrepared.size===land.length" not in index_html or
+        "mode:'full-13-islands-resident'" not in index_html or
+        "await plantForestForIsland(forestIslandIndex,false)" not in index_html or
+        "await spawnNaturalVegetationAndFauna();" not in index_html or
+        "vegetationPreparedIslands.size!==land.length" not in index_html or
+        "return 0;" not in index_html):
+        fail("Terrenos completos, bosques, vegetación y recursos deben permanecer residentes en las 13 islas; el viaje no puede crear ni reconstruir contenido.")
     if "const initialGrassIslandIndex=landIslandIndex(player.root.position.x,player.root.position.z);" not in index_html or "await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ);" not in index_html or "async function createRealGrass(onlyIslandIndex=null,focusX=null,focusZ=null,staging=false)" not in index_html or "if(onlyIslandIndex!==null&&islandIndex!==onlyIslandIndex)continue;" not in index_html or "const centerX=island.x,centerZ=island.z" not in index_html or "const radius=safeLandRadius;" not in index_html or "const areaFraction=1;" not in index_html or "qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)" not in index_html or "window.__ELSN_GRASS_WIND__" not in index_html or "mode:'gpu-vertex-displacement'" not in index_html or "class NordicGrassWindPlugin" not in index_html or "grassInitialIslandComplete:grassDebugIslandStats.some" not in index_html or "grassCoverageMode:'full-usable-island'" not in index_html:
         fail("La isla inicial debe recibir cobertura completa de hierba dentro del terreno seguro, mantener densidad/viento y transmitir las demás islas por proximidad.")
     grass_update_start=index_html.index("function updateActiveIslandGrass(dt){")
