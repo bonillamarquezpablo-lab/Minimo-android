@@ -1136,15 +1136,17 @@ body.preflight.audio-gate #modeSelect{display:none!important}
 #loading .loadBattlefield{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:#09191e}
 #loading .loadBattlefield svg{display:block;width:100%;height:100%;opacity:.94}
 #loading .loadBattlefield .battleRidge{fill:none;stroke:rgba(222,225,211,.22);stroke-width:3}
-#loading .loadBattlefield .battleMist{fill:none;stroke:rgba(191,210,204,.15);stroke-width:20;stroke-linecap:round;stroke-dasharray:110 74;animation:battle-water-drift 32s linear infinite}
+#loading .loadBattlefield .battleMist{fill:none;stroke:rgba(191,210,204,.19);stroke-width:20;stroke-linecap:round;transform-box:view-box;animation:battle-water-glide 28s ease-in-out infinite alternate}
 #loading .loadBattlefield .battleClouds{transform-box:view-box;animation:battle-cloud-drift 64s ease-in-out infinite alternate;will-change:transform}
 #loading .loadBattlefield .battleFarRidge{transform-box:view-box;transform-origin:800px 450px;animation:battle-ridge-drift 38s ease-in-out infinite alternate}
 #loading .loadBattlefield .battleLongship{transform-box:view-box;transform-origin:1068px 542px;animation:battle-ship-rock 7.5s ease-in-out infinite;will-change:transform}
 #loading .loadBattlefield .battleSail{transform-box:fill-box;transform-origin:left center;animation:battle-sail-breathe 6s ease-in-out infinite}
 #loading .loadBattlefield .battleMoonGlow{transform-box:fill-box;transform-origin:center;animation:battle-moon-breathe 12s ease-in-out infinite}
-#loading .loadBattlefield .battleWaterline{stroke-dasharray:54 38;animation:battle-water-drift 24s linear infinite}
+#loading .loadBattlefield .battleMoonRune{transform-box:fill-box;transform-origin:center;animation:battle-rune-turn 90s linear infinite}
+#loading .loadBattlefield .battleWaterline{stroke-dasharray:54 38;transform-box:view-box;animation:battle-water-glide 24s ease-in-out infinite alternate}
 #loading .loadBattlefield .battleGulls{transform-box:view-box;animation:battle-gull-cross 36s linear infinite;will-change:transform}
-@keyframes battle-water-drift{to{stroke-dashoffset:-420}}
+@keyframes battle-water-glide{0%{transform:translateX(-11px)}100%{transform:translateX(11px)}}
+@keyframes battle-rune-turn{to{transform:rotate(360deg)}}
 @keyframes battle-cloud-drift{0%{transform:translateX(-22px)}100%{transform:translateX(38px)}}
 @keyframes battle-ridge-drift{0%{transform:translateX(-7px)}100%{transform:translateX(9px)}}
 @keyframes battle-ship-rock{0%,100%{transform:rotate(-.7deg) translateY(1px)}50%{transform:rotate(.7deg) translateY(-2px)}}
@@ -1201,6 +1203,14 @@ body.boot-failed #loading:before,body.boot-failed #loading:after,body.boot-faile
 body.boot-failed #loading .loadHero{display:none!important}
 body.boot-failed #loading .loadBottom{width:min(520px,calc(100% - 20px))!important;margin:auto!important;padding:24px!important;border:1px solid rgba(210,170,105,.65)!important;border-radius:12px!important;background:linear-gradient(145deg,rgba(21,39,40,.98),rgba(7,17,19,.99))!important;box-shadow:0 20px 65px #000b!important}
 @media(max-width:600px) and (orientation:portrait){
+ /* Portrait composition keeps the longship, moon and gulls inside the narrow mobile crop. */
+ #loading .loadBattlefield .battleLongshipPortrait{transform-box:view-box;transform-origin:0 0;transform:translate(-180px,48px) scale(.82)}
+ #loading .loadBattlefield .battleMoonPortrait{transform:translateX(-430px)}
+ #loading .loadBattlefield .battleGullsPortrait{transform:translateX(550px)}
+ #loading:before{background:
+  linear-gradient(90deg,rgba(2,8,11,.68) 0%,rgba(3,12,15,.36) 46%,rgba(3,12,15,.14) 76%,rgba(2,8,11,.30) 100%),
+  linear-gradient(0deg,rgba(2,7,9,.82) 0%,transparent 35%,rgba(3,10,13,.08) 68%,rgba(2,8,10,.26) 100%),
+  radial-gradient(ellipse at 50% 40%,transparent 12%,rgba(0,0,0,.12) 66%,rgba(0,0,0,.38) 100%)}
  #loading .loadHero{justify-content:center!important;padding:calc(env(safe-area-inset-top,0px) + 28px) 22px 14px!important}
  #loading .loadHero > strong{font-size:clamp(43px,12vw,72px)!important;max-width:82vw!important}
  #loading .loadNorseEmblem{top:18%!important;right:20px!important;width:clamp(74px,21vw,112px)!important;max-width:24vw!important;transform:none!important;opacity:.72!important}
@@ -1226,7 +1236,8 @@ body.boot-failed #loading .loadBottom{width:min(520px,calc(100% - 20px))!importa
  #loading .loadPulse{animation:none!important}
  #loading .loadBattlefield .battleMist,#loading .loadBattlefield .battleClouds,#loading .loadBattlefield .battleFarRidge,
  #loading .loadBattlefield .battleLongship,#loading .loadBattlefield .battleSail,#loading .loadBattlefield .battleMoonGlow,
- #loading .loadBattlefield .battleWaterline,#loading .loadBattlefield .battleGulls{animation:none!important;will-change:auto!important}
+ #loading .loadBattlefield .battleWaterline,#loading .loadBattlefield .battleGulls,
+  #loading .loadBattlefield .battleMoonRune{animation:none!important;will-change:auto!important}
 }
 
 /* La capa cinematográfica solo existe durante el arranque. Al iniciar la campaña debe desaparecer. */
@@ -1372,17 +1383,22 @@ body.game-running #loading{display:none!important;visibility:hidden!important;op
    <filter id="battleSoft"><feGaussianBlur stdDeviation="15"/></filter>
   </defs>
   <rect width="1600" height="900" fill="url(#battleSky)"/>
-  <circle class="battleMoonGlow" cx="1245" cy="208" r="230" fill="url(#battleMoon)"/>
-  <circle cx="1245" cy="208" r="66" fill="#d8c8a7" opacity=".52"/>
+  <g class="battleMoonPortrait">
+   <circle class="battleMoonGlow" cx="1245" cy="208" r="230" fill="url(#battleMoon)"/>
+   <circle class="battleMoonRune" cx="1245" cy="208" r="91" fill="none" stroke="#e4c78f" stroke-opacity=".20" stroke-width="2" stroke-dasharray="3 13"/>
+   <circle cx="1245" cy="208" r="66" fill="#d8c8a7" opacity=".52"/>
+  </g>
   <g class="battleClouds" fill="#c1c9bd" opacity=".12">
    <path d="M-70 235q95-42 190 0 52-38 112-4 74-8 104 42-170 24-406 6z"/>
    <path d="M810 176q92-40 176 3 62-34 119 7 62 4 91 45-194 18-390 1z"/>
    <path d="M1280 330q84-37 160 0 58-26 113 10 54 3 82 35-168 17-355 0z"/>
   </g>
-  <g class="battleGulls" fill="none" stroke="#e4dfcd" stroke-width="5" stroke-linecap="round" stroke-opacity=".48">
-   <path d="M120 262q23-22 46 0 23-22 46 0"/>
-   <path d="M220 300q17-16 34 0 17-16 34 0" opacity=".72"/>
-   <path d="M310 245q14-13 28 0 14-13 28 0" opacity=".58"/>
+  <g class="battleGullsPortrait">
+   <g class="battleGulls" fill="none" stroke="#e4dfcd" stroke-width="5" stroke-linecap="round" stroke-opacity=".48">
+    <path d="M120 262q23-22 46 0 23-22 46 0"/>
+    <path d="M220 300q17-16 34 0 17-16 34 0" opacity=".72"/>
+    <path d="M310 245q14-13 28 0 14-13 28 0" opacity=".58"/>
+   </g>
   </g>
   <path class="battleFarRidge" d="M0 600 120 506 225 545 390 345 500 480 650 275 790 480 930 328 1060 491 1190 298 1325 470 1460 350 1600 448V680H0Z" fill="url(#battlePeak)" opacity=".86"/>
   <path d="m346 398 44-53 42 66-42-20-15 28zm262-54 42-69 61 91-60-38-18 25zm326 20 56-36 49 58-49-22-25 17zm250-16 49-50 44 65-48-27-17 22z" fill="#c1c6b8" opacity=".28"/>
@@ -1391,6 +1407,7 @@ body.game-running #loading{display:none!important;visibility:hidden!important;op
   <path class="battleMist" d="M-20 626Q280 592 520 630T1020 620T1640 625" />
   <path class="battleWaterline" d="M0 690Q260 656 520 682T1040 675T1600 666" fill="none" stroke="#9aa9a0" stroke-opacity=".15" stroke-width="4"/>
   <path class="battleWaterline" d="M0 756Q360 714 700 746T1600 730" fill="none" stroke="#aeb5a7" stroke-opacity=".10" stroke-width="3"/>
+  <g class="battleLongshipPortrait">
   <g class="battleLongship">
   <g transform="translate(795 450)" opacity=".90">
    <path d="M-75 190Q190 240 620 188L570 245Q265 296-25 242Z" fill="#071215" stroke="#b68b56" stroke-opacity=".52" stroke-width="5"/>
@@ -1412,6 +1429,7 @@ body.game-running #loading{display:none!important;visibility:hidden!important;op
    </g>
    <path d="M250-70 250-112 277-91 250-81 223-91Z" fill="#9a4035" stroke="#d7af75" stroke-width="3"/>
    <path d="M250-112V-70" stroke="#d7af75" stroke-width="3"/>
+  </g>
   </g>
   </g>
   <path d="M0 840Q300 795 530 836T1040 821T1600 816V900H0Z" fill="#030b0e" opacity=".65"/>
