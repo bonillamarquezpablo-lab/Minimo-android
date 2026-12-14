@@ -3500,7 +3500,7 @@ function updateWildlife(dt){
   if(startupResourceSnapshot.world.fullWorldPrepared!==true||startupResourceSnapshot.world.forestPreparedIslandCount!==13||startupResourceSnapshot.world.vegetationPreparedIslandCount!==13)startupResourceFailures.push('bosque o vegetación de alguna isla pendiente');
   if(startupResourceSnapshot.world.grassPreloadRequired&&(startupResourceSnapshot.world.grassCoverageIslandCount!==13||startupResourceSnapshot.world.grassPreloadedIslands!==13||startupResourceSnapshot.world.grassStreamingReady!==true||startupResourceSnapshot.world.grassCoverageMode!=='all-islands-full-usable-area'||startupResourceSnapshot.world.grassDistribution.some(item=>Number(item.fillPct)<100)))startupResourceFailures.push('hierba completa de las 13 islas pendiente');
   if(startupResourceSnapshot.world.coastalIslandCount!==13||startupResourceSnapshot.world.coastalBeachIslandCount!==13||startupResourceSnapshot.world.coastalFoamIslandCount!==13||startupResourceSnapshot.world.coastalReadyForActiveIsland!==true||startupResourceSnapshot.world.coastalLoadMode!=='all-islands-preloaded-before-entry')startupResourceFailures.push('costa o espuma de alguna isla pendiente');
-  if(!startupResourceSnapshot.shaderWarmup||startupResourceSnapshot.shaderWarmup.completeBeforeMenu!==true||startupResourceSnapshot.shaderWarmup.pendingMaterialVariants!==0||startupResourceSnapshot.shaderWarmup.failedMaterialVariants!==0)startupResourceFailures.push('shaders de la isla inicial pendientes antes del menú');
+  if(!startupResourceSnapshot.shaderWarmup||startupResourceSnapshot.shaderWarmup.completeBeforeMenu!==true||startupResourceSnapshot.shaderWarmup.deferredMaterialVariants!==0||startupResourceSnapshot.shaderWarmup.pendingMaterialVariants!==0||startupResourceSnapshot.shaderWarmup.failedMaterialVariants!==0)startupResourceFailures.push('shaders de la isla inicial pendientes antes del menú');
   if(!startupResourceSnapshot.campaignReset||startupResourceSnapshot.campaignReset.ready!==true||window.__ELSN_NEW_CAMPAIGN_READY__!==true)startupResourceFailures.push('estado de nueva partida no preparado antes del menú');
   if(!startupResourceSnapshot.fpsGate||startupResourceSnapshot.fpsGate.entryAllowed!==true)startupResourceFailures.push('el render inicial no ha respondido antes del menú: '+JSON.stringify(startupResourceSnapshot.fpsGate));
  }
@@ -3516,7 +3516,7 @@ function updateWildlife(dt){
         raise SystemExit("La descarga de modelos de fauna debe ejecutarse en serie.")
     # NPC and fauna GLBs must be complete before this final gate.
     startup_gate_barrier_code = startup_gate_code.split("window.__ELSN_STARTUP_RESOURCE_GATE__=", 1)[0]
-    if "audioRequiredForEntry:false" not in startup_gate_code or "await buildSpatialSelectionOctree()" not in startup_gate_barrier_code or "await scene.whenReadyAsync()" in startup_gate_barrier_code or "await loadWildlifeModels()" in startup_gate_barrier_code or "await loadRiggedCoastalGulls()" in startup_gate_barrier_code or "await startupAudioPreload" in startup_gate_barrier_code or "await startupMusicPreload" in startup_gate_barrier_code or "grassStreamingReady!==true" not in startup_gate_code or "terrainPreparedIslandCount!==13" not in startup_gate_code or "terrainReadyForInitialIsland!==true" not in startup_gate_code or "terrainStreamingMode!=='all-islands-preloaded-before-entry'" not in startup_gate_code or "grassCoverageIslandCount!==13" not in startup_gate_code or "grassPreloadedIslands!==13" not in startup_gate_code or "coastalIslandCount!==13" not in startup_gate_code or "coastalReadyForActiveIsland!==true" not in startup_gate_code or "coastalLoadMode:'all-islands-preloaded-before-entry'" not in startup_gate_code or "id:'active-island-coast'" not in startup_gate_code or "await resetCampaignForNewGame()" not in startup_gate_code or "verifyStartupFramePacing" not in startup_gate_code or "startupResourceSnapshot.shaderWarmup.completeBeforeMenu!==true" not in startup_gate_code or "startupResourceSnapshot.shaderWarmup.pendingMaterialVariants!==0" not in startup_gate_code or "startupResourceSnapshot.shaderWarmup.pendingMaterialVariants!==0" not in startup_gate_code:
+    if "audioRequiredForEntry:false" not in startup_gate_code or "await buildSpatialSelectionOctree()" not in startup_gate_barrier_code or "await scene.whenReadyAsync()" in startup_gate_barrier_code or "await loadWildlifeModels()" in startup_gate_barrier_code or "await loadRiggedCoastalGulls()" in startup_gate_barrier_code or "await startupAudioPreload" in startup_gate_barrier_code or "await startupMusicPreload" in startup_gate_barrier_code or "grassStreamingReady!==true" not in startup_gate_code or "terrainPreparedIslandCount!==13" not in startup_gate_code or "terrainReadyForInitialIsland!==true" not in startup_gate_code or "terrainStreamingMode!=='all-islands-preloaded-before-entry'" not in startup_gate_code or "grassCoverageIslandCount!==13" not in startup_gate_code or "grassPreloadedIslands!==13" not in startup_gate_code or "coastalIslandCount!==13" not in startup_gate_code or "coastalReadyForActiveIsland!==true" not in startup_gate_code or "coastalLoadMode:'all-islands-preloaded-before-entry'" not in startup_gate_code or "id:'active-island-coast'" not in startup_gate_code or "await resetCampaignForNewGame()" not in startup_gate_code or "verifyStartupFramePacing" not in startup_gate_code or "startupResourceSnapshot.shaderWarmup.completeBeforeMenu!==true" not in startup_gate_code or "startupResourceSnapshot.shaderWarmup.pendingMaterialVariants!==0" not in startup_gate_code or "startupResourceSnapshot.shaderWarmup.deferredMaterialVariants!==0" not in startup_gate_code:
         raise SystemExit("La barrera inicial debe preparar campaña, modelos, shaders y estabilidad de 60 FPS antes del menú.")
     if "await createRealGrass(null,null,null);" not in html or "const radius=safeLandRadius;" not in html or "const areaFraction=1;" not in html or "coverage:'all-islands-full-usable-area'" not in html or "qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)" not in html:
         raise SystemExit("La hierba debe cubrir toda la superficie útil de las 13 islas antes de entrar y cambiar solo la visibilidad al viajar.")
@@ -3557,14 +3557,13 @@ function updateWildlife(dt){
 
     # The user explicitly prefers a longer loading screen over entering an incomplete world.
     # Babylon 9 exposes shader compilation on each Material, not Scene.compileMaterialsAsync().
-    # Compile one representative mesh for each material + vertex-feature variant required by the active island and first camera view.
+    # The complete archipelago is resident before entry, so compile every material + vertex-feature variant now.
     full_scene_compile_marker = "if(typeof scene.compileMaterialsAsync==='function')sceneReadyTasks.push(scene.compileMaterialsAsync());"
     full_scene_compile_replacement = "sceneReadyTasks.push(compileStartupViewMaterialVariants().then(result=>{recordStartupTask('Compilación de shaders de la vista inicial',startupShaderWarmupStartedAt,performance.now(),'ready',result);return result;}));"
     if html.count(full_scene_compile_marker) != 1:
         raise SystemExit("La barrera de mundo completo necesita exactamente una marca de compilación global de materiales.")
 
-    # Compile the active island and initial view under the startup screen. Distant-island
-    # terrain and NPC variants are prewarmed as those islands enter the streaming radius.
+    # Compile all resident world meshes under the startup screen. No distant-island shader variant is left for travel.
     initial_view_marker = "const sceneReadyTasks=[scene.whenReadyAsync()];"
     initial_view_replacement = r"""const startupCriticalMeshes=[];
    const compileStartupViewMaterialVariants=async()=>{
@@ -3574,7 +3573,7 @@ function updateWildlife(dt){
     const activeIsland=land[activeIslandIndex]||null,activeCamera=scene.activeCamera||camera;
     let frustumPlanes=null;
     try{activeCamera.getViewMatrix(true);activeCamera.getProjectionMatrix(true);if(B.Frustum?.GetPlanes)frustumPlanes=B.Frustum.GetPlanes(activeCamera.getTransformationMatrix());}catch(_){}
-    let enabledMeshes=0,unmaterialedMeshes=0,meshesWithoutGeometry=0,deferredMeshes=0;
+    let enabledMeshes=0,disabledMeshes=0,unmaterialedMeshes=0,meshesWithoutGeometry=0,deferredMeshes=0;
     const meshVariantSignature=mesh=>{
      let kinds=[];try{if(typeof mesh.getVerticesDataKinds==='function')kinds=mesh.getVerticesDataKinds()||[];}catch(_){}
      const useInstances=!!(mesh.hasInstances||(Array.isArray(mesh.instances)&&mesh.instances.length)||mesh.hasThinInstances);
@@ -3588,20 +3587,15 @@ function updateWildlife(dt){
      const withinInitialPlayableRadius=!!(startupAnchor&&center&&Number.isFinite(center.x)&&Number.isFinite(center.z)&&Number.isFinite(startupAnchor.x)&&Number.isFinite(startupAnchor.z)&&Math.hypot(center.x-startupAnchor.x,center.z-startupAnchor.z)<=92);
      return inFrustum||withinInitialPlayableRadius;
     };
-    // Compile the current island and the initial camera frustum only. Other island
-    // variants remain deferred until their meshes enter the active streaming region.
+    // Compile every resident island and actor, including currently hidden meshes, before gameplay.
     for(let index=0;index<meshes.length;index++){
      const mesh=meshes[index];if(!mesh||mesh.isDisposed&&mesh.isDisposed())continue;
      let enabled=true;try{if(typeof mesh.isEnabled==='function')enabled=mesh.isEnabled(true)!==false;}catch(_){}
-     if(!enabled)continue;
+     if(enabled)enabledMeshes++;else disabledMeshes++;
      const totalVertices=typeof mesh.getTotalVertices==='function'?Number(mesh.getTotalVertices()):NaN;
      if(Number.isFinite(totalVertices)&&totalVertices<=0){meshesWithoutGeometry++;continue;}
      const rootMaterial=mesh.material,materials=rootMaterial?(Array.isArray(rootMaterial.subMaterials)?rootMaterial.subMaterials.filter(Boolean):[rootMaterial]):[],signature=meshVariantSignature(mesh);
-     if(!belongsToInitialView(mesh)){
-      deferredMeshes++;for(const material of materials){if(material&&!material.isDisposed?.())deferredVariants.add(String(material.name||material.id||'material')+'|'+signature);}
-      if((index&127)===0)await yieldStartupFrame();continue;
-     }
-     enabledMeshes++;startupCriticalMeshes.push(mesh);
+     startupCriticalMeshes.push(mesh);
      if(!rootMaterial){unmaterialedMeshes++;continue;}
      if(!materials.length)continue;
      const useInstances=!!(mesh.hasInstances||(Array.isArray(mesh.instances)&&mesh.instances.length)||mesh.hasThinInstances);
@@ -3631,7 +3625,7 @@ function updateWildlife(dt){
      await yieldStartupFrame();
     }
     if(failures.length)throw new Error('Falló la compilación de shaders de la isla inicial: '+JSON.stringify(failures));
-    const readiness={startupViewComplete:true,completeBeforeMenu:true,status:'initial-island-and-view-ready',scope:'active island and initial camera frustum material vertex-feature variants',detailScope:'initial camera frustum plus 92 m playable radius around player; distant materials compile on demand',activeIslandIndex,activeIslandName:activeIsland?.name||null,startupPlayableRadiusMeters:92,sceneMeshes:meshes.length,enabledMeshes,startupMeshes:startupCriticalMeshes.length,deferredMeshes,uniqueMaterials:seen.size,materialVariants:variants.length,compiledMaterialVariants:compiled,skippedMaterialVariants:skipped,deferredMaterialVariants:deferredVariants.size,pendingMaterialVariants:0,failedMaterialVariants:0,unmaterialedMeshes,meshesWithoutGeometry,batchSize,elapsedMs:Number((performance.now()-started).toFixed(1))};
+    const readiness={startupViewComplete:true,completeBeforeMenu:true,status:'all-world-material-variants-ready',scope:'all resident island, character, fauna, vegetation, water and world material vertex-feature variants',detailScope:'all resident world meshes, including hidden meshes; no shader compilation is deferred until travel',activeIslandIndex,activeIslandName:activeIsland?.name||null,sceneMeshes:meshes.length,enabledMeshes,disabledMeshes,startupMeshes:startupCriticalMeshes.length,deferredMeshes,uniqueMaterials:seen.size,materialVariants:variants.length,compiledMaterialVariants:compiled,skippedMaterialVariants:skipped,deferredMaterialVariants:deferredVariants.size,pendingMaterialVariants:0,failedMaterialVariants:0,unmaterialedMeshes,meshesWithoutGeometry,batchSize,elapsedMs:Number((performance.now()-started).toFixed(1))};
     if(compiled+skipped!==variants.length)throw new Error('La compilación de shaders no cubrió todas las variantes de la isla inicial: '+JSON.stringify(readiness));
     window.__ELSN_STARTUP_SHADER_READINESS__=readiness;return readiness;
    };
