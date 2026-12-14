@@ -261,8 +261,20 @@ def main() -> None:
         "this.quality === 'high' && !this.isTouchDevice",
         "this.quality === 'low' || this.isTouchDevice",
     )
-    if "wildlifeInspectionGrid" not in inspector_html or "renderWildlifeInspection" not in inspector_live_source or "visualIntegrity" not in inspector_live_source or "wildlife-inspection-card" not in inspector_style_source or "captureGameScreenshot()" not in inspector_live_source:
-        raise SystemExit("Inspector Center is missing the individual wildlife cards, visual evidence or linked screenshot capture.")
+    comparison_capture_source = read_text("scripts/hrafn-before-after.mjs")
+    comparison_report_source = read_text("scripts/create_hrafn_ab_report.py")
+    if (
+        "wildlifeInspectionGrid" not in inspector_html
+        or "renderWildlifeInspection" not in inspector_live_source
+        or "visualIntegrity" not in inspector_live_source
+        or "wildlife-inspection-card" not in inspector_style_source
+        or "function finishLiveSession()" not in inspector_live_source
+        or "elsn-inspector-session-report" not in inspector_live_source
+        or "captureZoneFrame" not in comparison_capture_source
+        or "manifest.zones" not in comparison_capture_source
+        or 'zone["previews"] = zone_previews' not in comparison_report_source
+    ):
+        raise SystemExit("Inspector Center is missing wildlife inspection evidence, the live-session report or the multi-zone before/after comparison pipeline.")
     missing_atmosphere_markers = [marker for marker in atmosphere_markers if marker not in atmosphere_source]
     if missing_atmosphere_markers:
         fail("El sistema atmosférico unificado está incompleto: " + ", ".join(missing_atmosphere_markers))
