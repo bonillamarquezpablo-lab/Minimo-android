@@ -258,10 +258,15 @@
     }
   }
   async function fetchProgress(run){
+    const controller=new AbortController();
+    const timeout=window.setTimeout(()=>controller.abort(),6000);
     try{
-      const response=await fetch(RAW+'/runs/'+run.id+'.json?cache='+Date.now(),{cache:'no-store'});
+      const response=await fetch(RAW+'/runs/'+run.id+'.json?cache='+Date.now(),{
+        method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal
+      });
       if(response.ok)return await response.json();
     }catch(_){}
+    finally{window.clearTimeout(timeout);}
     return null;
   }
   function findLatestInspectorRun(runs){
@@ -273,8 +278,14 @@
   function hasUsableReport(manifest){return !!(manifest?.finishedAt&&((manifest.results?.custom?.islands?.length||0)>0||(manifest.results?.beforeAfter?.phases?.length||0)>0||Object.keys(manifest.results?.beforeAfter?.previews||{}).length>0));}
   async function loadLastGoodManifest(excludeRunId=null,force=false){
     if(!force&&lastGoodManifest&&lastGoodRun&&Date.now()-lastGoodLookupAt<180000)return lastGoodManifest;
-    const candidates=(latestRuns||[]).filter(r=>r.id!==excludeRunId&&r.status==='completed'&&(r.name?.includes('Inspector único')||r.path?.includes(WORKFLOW))).slice(0,15);
-    for(const candidate of candidates){try{const report=await fetchProgress(candidate);if(hasUsableReport(report)){lastGoodManifest=report;lastGoodRun=candidate;lastGoodLookupAt=Date.now();return report;}}catch(_){}}
+    const candidates=(latestRuns||[]).filter(r=>r.id!==excludeRunId&&r.status==='completed'&&(r.name?.includes('Inspector único')||r.path?.includes(WORKFLOW))).slice(0,5);
+    const reports=await Promise.all(candidates.map(async candidate=>({candidate,report:await fetchProgress(candidate)})));
+    for(const item of reports){
+      if(hasUsableReport(item.report)){
+        lastGoodManifest=item.report;lastGoodRun=item.candidate;lastGoodLookupAt=Date.now();
+        return item.report;
+      }
+    }
     lastGoodLookupAt=Date.now();return lastGoodManifest;
   }
   function composeDisplayManifest(live,fallback){
@@ -380,7 +391,7 @@
       }
       $('updatedAt').textContent='Actualizado '+new Date().toLocaleTimeString('es-ES')+' · '+(phases.length?'telemetría interna':allSteps.length?'pasos de GitHub Actions':'estado de ejecución');
       // The run card links to the workflow directly; no separate artifacts element exists.
-      setConnection(usedCachedApiResponse?'Datos guardados':'GitHub conectado',!usedCachedApiResponse,usedCachedApiResponse?'GitHub está limitando temporalmente las consultas; se muestran los últimos datos disponibles.':'');lastError=null;
+      setConnection(usedCachedApiResponse?'Datos guardados':'GitHub conectado',!usedCachedApiResponse,usedCachedApiResponse?(lastApiFailure||'Se muestran los últimos datos guardados.'):'Lectura pública de GitHub verificada.');lastError=null;
     }catch(error){
       lastError=error;
       const offline=typeof navigator!=='undefined'&&navigator.onLine===false;
