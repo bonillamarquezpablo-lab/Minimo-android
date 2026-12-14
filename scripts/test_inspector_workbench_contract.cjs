@@ -37,7 +37,7 @@ assert.ok(loadReportSource.includes("await reconcileRecoveryReport(reports)") &&
 assert.ok(css.includes(".wb-quick-read") && css.includes(".wb-report-full"),"The concise summary and collapsed technical report must have their own styles.");
 assert.ok(js.includes("No se usa para decidir qué optimizar hasta calibrar el contador"),"Unverified draw-call counters must not guide optimization.");
 assert.ok(js.includes("La mediana del percentil 95 por ventana"),"The report must explain frame-time percentiles in plain language.");
-assert.ok(js.includes("Resumen del juego") && js.includes("Empezar por una tarea"),"The default Inspector page must lead with the latest session summary and keep task shortcuts.");
+assert.ok(js.includes('activate("partida")') && js.includes("Empezar por una tarea"),"The Inspector must open on the real-game tab and preserve its previous task shortcuts inside the report.");
 for(const marker of ['data-open-page="1"','data-open-page="2"','data-open-page="3"','data-open-page="4"','data-open-subview="patrulla-exploradores"','¿Va fluido?','¿Cómo está el mundo?','¿Funcionan personajes y animales?','¿Quieres comprobar un cambio?','label:"Rendimiento"','label:"Mundo y gráficos"','label:"Personajes y fauna"'])
   assert.ok(js.includes(marker),"The simplified home must expose the four unified task areas: "+marker);
 assert.ok(js.includes('sections:[["mundo","Revisión 3D"],["radar","Islas"],["comparativa","Aspecto"]]'),"World review, island radar and visual comparison must remain accessible in one area.");
@@ -48,14 +48,14 @@ for(const marker of ['.wb-mode-grid','.wb-mode-card','.workbench-modebar','@keyf
   assert.ok(css.includes(marker),"The dynamic all-in-one visual system is missing: "+marker);
 assert.ok(js.includes('wbReportMore') && js.includes('Abrir todas las comprobaciones y herramientas avanzadas'),"Advanced reports, specialist evidence and raw data must remain available behind one disclosure.");
 
-console.log("Unified four-area Inspector command center + complete advanced session report: PASS");
+console.log("Five-area Inspector command center + complete advanced session report: PASS");
 
 assert.ok(js.includes('id="wbIncidentQueue"') && js.includes("renderDiagnosticIncidentQueue"),"The workbench must show a short evidence-first incident queue before the specialist detail cards.");
 assert.ok(js.includes("diagnosticTriage.tasks") && js.includes("acceptanceCriteria") && js.includes("requiredEvidence"),"Specialist tasks must be grounded in evidence and have explicit closure criteria.");
 assert.ok(js.includes("api.submitTask") && js.includes("verificationRequired: true") && js.includes("bridgeStatus"),"Completed reports must dispatch idempotent investigative tasks and disclose whether an external agent is connected.");
 console.log("Evidence-first triage queue and specialist task handoff: PASS");
 
-assert.ok(html.includes("unified-workbench.css?v=11") && html.includes("unified-workbench.js?v=20"),"The refreshed incident queue assets must not be hidden behind stale browser cache keys.");
+assert.ok(html.includes("unified-workbench.css?v=12") && html.includes("unified-workbench.js?v=21"),"The refreshed incident queue assets must not be hidden behind stale browser cache keys.");
 
 const incidentQueuePosition=js.indexOf('id="wbIncidentQueue"');
 const longReportPosition=js.indexOf('id="wbReportMore"');
@@ -64,14 +64,14 @@ assert.ok(js.includes('["verified","needs-verification"].includes(task.status)')
 assert.ok(js.includes('triageStatus || specialist.status'),"The specialist card must show the diagnostic review state without overwriting its original evidence classification.");
 
 assert.ok(js.includes("function legacyReportPage()") && js.includes("function reportPage()"),"The full diagnostic report must remain available inside the single-screen interface.");
-for(const marker of ["wb-single-dashboard","wbPrimaryActions","wbSecondaryActions","wbSingleTools","wbSingleToolGroups","wbLatestReadSlot","wbIncidentSlot","Empezar análisis","Guardar diagnóstico"])
+for(const marker of ["wb-five-dashboard","wbGameSessionSlot","wbReportArchiveSlot","wbCaptureGallerySlot","wbCaptureEvidenceSlot","wbSingleToolGroups","wbToolsFooterSlot","Abrir partida real","Tomar muestra","Terminar y guardar"])
   assert.ok(js.includes(marker),"The unified single-screen workflow is missing: "+marker);
 assert.ok(js.includes("liveGameStart") && js.includes("liveCaptureIncident") && js.includes("liveIncidentDownload"),"The single-screen flow must use the existing measurement, incident capture and export controls.");
 assert.ok(js.includes("for (const group of groups)") && js.includes("wb-single-tool-group"),"Existing world, performance, character and test tools must remain accessible in one expandable tool area.");
-for(const marker of [".wb-single-dashboard",".wb-single-workflow",".wb-single-tools",".wb-single-archive",".wb-single-secondary-actions"])
+for(const marker of [".wb-five-heading",".wb-primary-nav",".wb-primary-tab",".wb-primary-panel",".wb-game-advanced",".wb-history-entry"])
   assert.ok(css.includes(marker),"The compact single-screen Inspector styling is missing: "+marker);
-assert.ok(html.includes("unified-workbench.css?v=11") && html.includes("unified-workbench.js?v=20"),"The simplified Inspector assets must use fresh cache keys.");
-console.log("Single-screen guided Inspector workflow, expandable existing tools and full report preservation: PASS");
+assert.ok(html.includes("unified-workbench.css?v=12") && html.includes("unified-workbench.js?v=21"),"The simplified Inspector assets must use fresh cache keys.");
+console.log("Five-tab Inspector navigation, expandable existing tools and full report preservation: PASS");
 
-assert.ok(css.includes(".wb-single-frame .live-game-frame-wrap[hidden]{display:none!important}"),"The game frame must remain collapsed until the player starts a measurement.");
+assert.ok(html.includes('id="liveGameFrameWrap" hidden') && css.includes(".wb-primary-panel[hidden]{display:none!important}"),"The game frame must remain collapsed until the player starts a measurement and inactive main tabs must stay hidden.");
 assert.ok(css.includes(".topbar .guide-fab{display:none!important}"),"The old long guided tour must not crowd the new simple home screen.");
