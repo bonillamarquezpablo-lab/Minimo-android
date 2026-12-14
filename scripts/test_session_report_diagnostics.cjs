@@ -60,7 +60,7 @@ assert.ok(beginGameLoadStart>=0&&beginGameLoadEnd>beginGameLoadStart&&
   "The report-finalization button must remain disabled during game loading.");
 assert.ok(inspectorHtml.includes('game-history.js?v=3') &&
   inspectorHtml.includes('phase1-live.js?v=10') &&
-  inspectorHtml.includes('app.js?v=20261214.6'),
+  inspectorHtml.includes('app.js?v=20261214.7'),
   "All fixed Inspector modules must use fresh mobile-browser cache keys.");
 
 async function verifyHistoryAuthorFallbacks(){
@@ -121,6 +121,11 @@ for (const id of ["liveGameStart","liveGameSample","liveCaptureIncident","liveGa
 assert.ok(inspectorHtml.includes('id="evidenceGrid"'),"Automatic test screenshots must remain present in the existing test evidence area, not be deleted with the old Capturas gallery.");
 assert.ok(inspectorHtml.includes('id="control"') && inspectorHtml.includes('id="evidenceGrid"'),"Automatic test screenshots must remain in the existing test evidence area, not be deleted with the old Capturas gallery.");
 assert.ok(workbench.includes('activate("inicio")') && workbench.includes('data-wb-tab="partida"') && workbench.includes("data-wb-home"), "The Inspector must open on the new cover and keep navigation to the real gameplay section and back.");
+assert.ok(workbench.includes("dashboard.inert=!isHome") && workbench.includes("panel.inert=hidden") && workbench.includes('home.dataset.activeScreen=id'),"Each Inspector area must be a mutually exclusive, accessible screen.");
+assert.ok(!workbench.includes("Estudia cada cambio del mundo") && workbench.includes("wbCaptureComparisonSlot"),"Capturas must use its single integrated laboratory heading rather than stacked duplicate introductions.");
+assert.ok(workbenchCss.includes(".wb-inspector-cover[hidden]") && workbenchCss.includes("display:none!important"),"The cover must not remain visible under a selected section.");
+assert.ok(workbenchCss.includes(".capture-slider-panel[hidden]") && workbenchCss.includes(".capture-empty-state"),"Unusable comparison controls must be hidden until visual evidence exists.");
+
 assert.ok(historySource.includes("api.github.com/repos/bonillamarquezpablo-lab/Minimo-android/commits") &&
   historySource.includes("PAGE_SIZE=30") && historySource.includes("wbGameHistoryMore"),
   "The history tab must page through the full GitHub commit history rather than a hardcoded selection.");
@@ -163,7 +168,7 @@ assert.ok(workbench.includes("Long Animation Frames") && workbench.includes("jsH
   "The Inspector must surface browser long-animation-frame attribution and the JavaScript heap growth trend.");
 assert.ok(workbench.includes("timeoutFallbackSamples") && workbench.includes("healthSnapshotReadP95Ms") && workbench.includes("subsystemSnapshotReadP95Ms"),
   "The Inspector must show timeout-fallback coverage and separate health-snapshot/subsystem read costs.");
-assert.ok(inspectorHtml.includes("unified-workbench.css?v=19") && inspectorHtml.includes("unified-workbench.js?v=25"),
+assert.ok(inspectorHtml.includes("unified-workbench.css?v=20") && inspectorHtml.includes("unified-workbench.js?v=26"),
   "Inspector cache versions must point to the new diagnostic layout.");
 const loadReportStart = workbench.indexOf("  async function loadReport() {");
 const loadReportEnd = workbench.indexOf("\n  async function persistImportedReport", loadReportStart);
@@ -331,6 +336,6 @@ console.log("post-match performance diagnosis: PASS");
 assert.ok(inspectorHtml.includes('diagnostic-triage-core.js?v=1') &&
   inspectorHtml.indexOf('diagnostic-triage-core.js?v=1') < inspectorHtml.indexOf('../scripts/npc-agent-core.js') &&
   inspectorHtml.includes('npc-agents.js?v=4') &&
-  inspectorHtml.includes('unified-workbench.css?v=19') &&
-  inspectorHtml.includes('unified-workbench.js?v=25'),
+  inspectorHtml.includes('unified-workbench.css?v=20') &&
+  inspectorHtml.includes('unified-workbench.js?v=26'),
   "The live session report must use the shared triage module and current Inspector asset versions.");
