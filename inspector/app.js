@@ -641,7 +641,10 @@
       const setCompareText=(id,value)=>{const target=$(id);if(target)target.textContent=value;};
       const phaseIndexForHeading=PHASES.findIndex(phase=>phase.id===activePhase);
       const phaseComparison=selectedPhase?.comparison||{};
-      const zoneAverage=selectedZone.averageChangedPixelRatio;
+      const measuredZoneRatios=phaseRows.map(row=>row?.comparison?.changedPixelRatio).filter(value=>value!==null&&value!==undefined&&Number.isFinite(Number(value))).map(Number);
+      const zoneAverage=selectedZone.averageChangedPixelRatio!==null&&selectedZone.averageChangedPixelRatio!==undefined
+        ?Number(selectedZone.averageChangedPixelRatio)
+        :measuredZoneRatios.length?measuredZoneRatios.reduce((sum,value)=>sum+value,0)/measuredZoneRatios.length:null;
       setCompareText('compareZoneCount',String(zones.length));
       setCompareText('comparePhaseCount',availablePhases+' / 4');
       setCompareText('compareZoneDelta',zoneAverage!==null&&zoneAverage!==undefined&&Number.isFinite(Number(zoneAverage))?number(Number(zoneAverage)*100,1)+'%':'—');
