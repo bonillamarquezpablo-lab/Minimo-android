@@ -19,6 +19,8 @@
   const formatElapsed=ms=>{if(!Number.isFinite(ms)||ms<0)return '—';const s=Math.round(ms/1000);if(s<60)return s+' s';const m=Math.floor(s/60),r=s%60;return m+' min '+String(r).padStart(2,'0')+' s';};
   let chosenLevel='quick',activeRun=null,progressData=null,jobsData=null,activePhase='dawn',comparePosition=50,differenceVisible=false,radarData=null,selectedIsland=null,selectedStructure=null;
   let currentToken='',refreshTimer=null,fetchBusy=false,launching=false,latestRuns=[],activeRuns=[],selectedRunId=null,lastError=null,lastRunsFetchAt=0,lastJobsFetchAt=0,jobsRunId=null,usedCachedApiResponse=false;
+  let lastApiFailure='';
+  const API_CACHE_PREFIX='elsn-inspector-public-api:';
   const apiResponseCache=new Map();
   let lastGoodManifest=null,lastGoodRun=null,lastGoodLookupAt=0;
 
@@ -193,30 +195,67 @@
   }
   function statusName(s){return ({pending:'Pendiente',queued:'En cola',running:'En curso',in_progress:'En curso',skipped:'Omitida',failed:'Fallida'})[s]||s||'Pendiente';}
 
+  function readApiCache(url){
+    let cached=apiResponseCache.get(url);
+    if(cached?.data)return cached;
+    try{
+      const raw=sessionStorage.getItem(API_CACHE_PREFIX+url);
+      if(raw){
+        const stored=JSON.parse(raw);
+        if(stored&&stored.data&&Date.now()-Number(stored.savedAt||0)<7*24*60*60*1000){
+          cached={data:stored.data,savedAt:stored.savedAt||0};
+          apiResponseCache.set(url,cached);
+          return cached;
+        }
+      }
+    }catch(_){}
+    return null;
+  }
+  function writeApiCache(url,data){
+    const cached={data,savedAt:Date.now()};
+    apiResponseCache.set(url,cached);
+    // Keep only the public run list between visits. Job details remain in memory
+    // to avoid growing session storage with large workflow payloads.
+    if(url.endsWith('/actions/runs?per_page=100')){
+      try{
+        const serialized=JSON.stringify(cached);
+        if(serialized.length<1800000)sessionStorage.setItem(API_CACHE_PREFIX+url,serialized);
+      }catch(_){}
+    }
+  }
   async function apiGet(url){
-    const headers={Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
-    const cached=apiResponseCache.get(url);
-    if(currentToken)headers.Authorization='Bearer '+currentToken;
-    if(cached?.etag)headers['If-None-Match']=cached.etag;
-    let response=await fetch(url,{headers,cache:'no-store'});
-    // All Inspector read endpoints are public. If a saved token has expired or
-    // lacks Actions read permission, retry anonymously before declaring failure.
-    if((response.status===401||response.status===403)&&currentToken){
-      const publicHeaders={...headers};
-      delete publicHeaders.Authorization;
-      response=await fetch(url,{headers:publicHeaders,cache:'no-store'});
+    const cached=readApiCache(url);
+    const controller=new AbortController();
+    const timeout=window.setTimeout(()=>controller.abort(),9000);
+    try{
+      // These are public read-only endpoints. Send a plain CORS GET: custom
+      // headers and stored credentials trigger a browser preflight and can make
+      // the dashboard appear offline even though the public API is reachable.
+      const response=await fetch(url,{
+        method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal
+      });
+      if(response.status===304&&cached)return cached.data;
+      if((response.status===403||response.status===429)&&cached){
+        usedCachedApiResponse=true;
+        lastApiFailure='GitHub está limitando temporalmente las consultas ('+response.status+').';
+        return cached.data;
+      }
+      if(!response.ok)throw new Error('GitHub API '+response.status);
+      const data=await response.json();
+      writeApiCache(url,data);
+      lastApiFailure='';
+      return data;
+    }catch(error){
+      if(cached){
+        usedCachedApiResponse=true;
+        lastApiFailure=controller.signal.aborted?'La consulta a GitHub agotó el tiempo de espera.':String(error&&error.message||error);
+        return cached.data;
+      }
+      if(controller.signal.aborted)throw new Error('GitHub no respondió en 9 segundos.');
+      throw error;
+    }finally{
+      window.clearTimeout(timeout);
     }
-    if(response.status===304&&cached)return cached.data;
-    // Keep the last known public result during GitHub rate limiting; clearly mark
-    // the UI as using saved data instead of reporting a false live connection.
-    if((response.status===403||response.status===429)&&cached){
-      usedCachedApiResponse=true;
-      return cached.data;
-    }
-    if(!response.ok)throw new Error('GitHub API '+response.status);
-    const data=await response.json();
-    apiResponseCache.set(url,{etag:response.headers.get('ETag')||'',data});
-    return data;
   }
   async function fetchProgress(run){
     try{
@@ -266,8 +305,8 @@
     try{
       const now=Date.now();
       const listUrl=API+'/actions/runs?per_page=100';
-      const listCache=apiResponseCache.get(listUrl);
-      const metadataInterval=currentToken?25000:(listCache?.etag?60000:120000);
+      const listCache=readApiCache(listUrl);
+      const metadataInterval=listCache?90000:120000;
       const needRunRefresh=force||!lastRunsFetchAt||now-lastRunsFetchAt>=metadataInterval;
       if(needRunRefresh){
         lastRunsFetchAt=Date.now();
@@ -285,7 +324,7 @@
         const display=composeDisplayManifest(null,lastGoodManifest);renderLastGoodNotice(display);
         renderRunShell(null);renderEvidence(display);renderCompare(display);renderRadar(display);renderTelemetry(display);
         $('updatedAt').textContent='Sin ejecuciones recientes';
-        setConnection(usedCachedApiResponse?'Datos guardados':'GitHub conectado',!usedCachedApiResponse,usedCachedApiResponse?'GitHub está limitando temporalmente las consultas; se muestran los últimos datos disponibles.':'');lastError=null;return;
+        setConnection(usedCachedApiResponse?'Datos guardados':'GitHub conectado',!usedCachedApiResponse,usedCachedApiResponse?(lastApiFailure||'Se muestran los últimos datos disponibles del navegador.'):'Lectura pública de GitHub verificada.');lastError=null;return;
       }
       const manifest=await fetchProgress(run);
       progressData=manifest;
@@ -298,8 +337,8 @@
       // Poll the public Actions jobs endpoint frequently instead of leaving a stale
       // "Preparación" card on screen for minutes.
       const jobsUrl=API+'/actions/runs/'+run.id+'/jobs?per_page=100';
-      const jobsCache=apiResponseCache.get(jobsUrl);
-      const jobsInterval=currentToken?12000:(jobsCache?.etag?60000:120000);
+      const jobsCache=readApiCache(jobsUrl);
+      const jobsInterval=jobsCache?90000:120000;
       const shouldRefreshJobs=force||jobsRunId!==run.id||now-lastJobsFetchAt>=jobsInterval;
       if(shouldRefreshJobs){
         lastJobsFetchAt=Date.now();
@@ -345,7 +384,7 @@
     }catch(error){
       lastError=error;
       const offline=typeof navigator!=='undefined'&&navigator.onLine===false;
-      setConnection(offline?'Sin internet':'GitHub no disponible',false,'No se pudo consultar la lista de ejecuciones: '+error.message);
+      setConnection(offline?'Sin internet':'GitHub no disponible',false,'No se pudo consultar la lista de ejecuciones: '+String(error&&error.message||error));
       $('updatedAt').textContent='No se pudo actualizar: '+error.message;
       if(!activeRun)$('runPhaseDescription').textContent='No se pudo consultar GitHub. Comprueba la conexión e inténtalo de nuevo.';
     }finally{fetchBusy=false;}
