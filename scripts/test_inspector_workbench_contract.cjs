@@ -55,7 +55,7 @@ assert.ok(js.includes("diagnosticTriage.tasks") && js.includes("acceptanceCriter
 assert.ok(js.includes("api.submitTask") && js.includes("verificationRequired: true") && js.includes("bridgeStatus"),"Completed reports must dispatch idempotent investigative tasks and disclose whether an external agent is connected.");
 console.log("Evidence-first triage queue and specialist task handoff: PASS");
 
-assert.ok(html.includes("unified-workbench.css?v=13") && html.includes("unified-workbench.js?v=21"),"The refreshed incident queue assets must not be hidden behind stale browser cache keys.");
+assert.ok(html.includes("unified-workbench.css?v=14") && html.includes("unified-workbench.js?v=22"),"The refreshed incident queue assets must not be hidden behind stale browser cache keys.");
 
 const incidentQueuePosition=js.indexOf('id="wbIncidentQueue"');
 const longReportPosition=js.indexOf('id="wbReportMore"');
@@ -70,7 +70,7 @@ assert.ok(js.includes("liveGameStart") && js.includes("liveCaptureIncident") && 
 assert.ok(js.includes("for(const group of groups)") && js.includes("wb-single-tool-group"),"Existing world, performance, character and test tools must remain accessible in one expandable tool area.");
 for(const marker of [".wb-five-heading",".wb-primary-nav",".wb-primary-tab",".wb-primary-panel",".wb-game-advanced",".wb-history-entry"])
   assert.ok(css.includes(marker),"The compact single-screen Inspector styling is missing: "+marker);
-assert.ok(html.includes("unified-workbench.css?v=13") && html.includes("unified-workbench.js?v=21"),"The simplified Inspector assets must use fresh cache keys.");
+assert.ok(html.includes("unified-workbench.css?v=14") && html.includes("unified-workbench.js?v=22"),"The simplified Inspector assets must use fresh cache keys.");
 console.log("Five-tab Inspector navigation, expandable existing tools and full report preservation: PASS");
 
 assert.ok(html.includes('id="liveGameFrameWrap" hidden') && css.includes(".wb-primary-panel[hidden]{display:none!important}"),"The game frame must remain collapsed until the player starts a measurement and inactive main tabs must stay hidden.");
