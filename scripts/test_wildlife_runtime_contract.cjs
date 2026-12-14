@@ -265,8 +265,10 @@ assert.ok(builder.includes("wildlifeAiDecisionTicks++") &&
   builder.includes("wildlifeCollisionChecks++") &&
   builder.includes("near?.10:(mid?.18:.32)") &&
   builder.includes("decisionsPerSecond") &&
-  builder.includes("root.position.x+=vx*frameDt"),
-  'Expensive animal terrain/collision decisions must run at a bounded cadence while skeletal animation and smooth root integration continue every frame.');
+  builder.includes("const nextX=root.position.x+vx*frameDt,nextZ=root.position.z+vz*frameDt;") &&
+  builder.includes("tryLandSegment(root.position.x,root.position.z,nextX,nextZ,animal.collisionRadius,animal)") &&
+  builder.includes("root.position.x=nextX;root.position.z=nextZ;"),
+  'Expensive AI decisions must run at a bounded cadence while every frame integrates only a terrain- and collision-validated fauna movement step.');
 assert.ok(builder.includes("skinRoots:(sourceJson.skins||[]).map") &&
   builder.includes("skinRoots:animal.skinRoots||[]"),
   'Each loaded terrestrial animal must expose the actual source GLB skin root used by Babylon.');
@@ -343,10 +345,34 @@ vm.runInNewContext(html.slice(playerBlockStart,playerBlockEnd)+'\nthis.__blocksP
 assert.equal(playerCollisionSandbox.__blocksPlayerAt(0,0,.75),true,'A player position inside the animal body must be blocked.');
 assert.equal(playerCollisionSandbox.__blocksPlayerAt(8,0,.75),false,'The player must remain free to move outside the animal collision radius.');
 assert.equal(playerCollisionSandbox.wildlifePlayerCollisionBlocks,1,'Blocked player-animal contacts must be recorded.');
-assert.ok(html.includes('if(!isLand(x,z)||wildlifeBlocksPlayerAt(x,z,radius))return false;') &&
+assert.ok(html.includes('if(!isLand(x,z)||wildlifeBlocksActorAt(x,z,radius,movingAnimal,fromX,fromZ))return false;') &&
   builder.includes('playerCollisionChecks:wildlifePlayerCollisionChecks') &&
   builder.includes('playerCollisionBlocks:wildlifePlayerCollisionBlocks'),
   'Player locomotion must query real terrestrial bodies and expose collision telemetry.');
+
+
+const actorBlockStart=html.indexOf(' function wildlifeBlocksActorAt(');
+const actorBlockEnd=html.indexOf(' function canWildlifeMoveForAnimal(',actorBlockStart);
+assert.ok(actorBlockStart>=0&&actorBlockEnd>actorBlockStart,'The shared wildlife/player movement collision gate must remain independently testable.');
+const movingAnimal={root:{position:{x:1,y:0,z:0},isDisposed(){return false;},isEnabled(){return true;}},collisionRadius:1.28};
+const actorCollisionSandbox={
+ ambientFauna:[movingAnimal],onShip:false,ship:{position:{x:0,z:0}},
+ player:{root:{position:{x:0,z:0}}},wildlifePlayerCollisionChecks:0,wildlifePlayerCollisionBlocks:0
+};
+vm.runInNewContext(html.slice(playerBlockStart,actorBlockEnd)+'\nthis.__blocksActorAt=wildlifeBlocksActorAt;',actorCollisionSandbox);
+assert.equal(actorCollisionSandbox.__blocksActorAt(1,0,1.28,movingAnimal,1,0),true,'An animal must not move farther into the player collision volume.');
+assert.equal(actorCollisionSandbox.__blocksActorAt(1.5,0,1.28,movingAnimal,1,0),false,'An animal already overlapping the player must be allowed to move out.');
+assert.ok(html.includes('function tryLandMove(x,z,radius=.75,fromX=null,fromZ=null,movingAnimal=null){') &&
+  html.includes('function tryLandSegment(fromX,fromZ,toX,toZ,radius=.72,movingAnimal=null){') &&
+  html.includes('tryLandMove(x,z,radius,px,pz,movingAnimal)'), 'Every point of a fauna movement segment must use the shared collision resolver and ignore only the moving animal itself.');
+const integrationStart=builder.indexOf('const vx=Number(animal._wildlifeVelocityX)||0,vz=Number(animal._wildlifeVelocityZ)||0;');
+const integrationEnd=builder.indexOf('// Heading rotation is written only',integrationStart);
+const integration=integrationStart>=0&&integrationEnd>integrationStart?builder.slice(integrationStart,integrationEnd):'';
+assert.ok(integration.includes('tryLandSegment(root.position.x,root.position.z,nextX,nextZ,animal.collisionRadius,animal)') &&
+  integration.includes('animal._wildlifeLastMoveAccepted=false;') &&
+  integration.includes("playWildlifeAnimation(animal,'idle');") &&
+  integration.includes("animal._wildlifeLastMoveBlockedReason=groundSafe?'blocked-during-integration':'unsafe-ground-during-integration';") &&
+  !integration.includes('root.position.x+=vx*frameDt'), 'Each live fauna integration step must recheck the complete path and stop movement/Walk animation when a collision blocks it.');
 
 assert.ok(html.includes('gameplayEntryWarmup:window.__ELSN_GAMEPLAY_ENTRY_WARMUP__||null') &&
   html.includes("wildlifeRuntimeDiagnostics:typeof window.__ELSN_WILDLIFE_DIAGNOSTICS__?.getSnapshot==='function'?window.__ELSN_WILDLIFE_DIAGNOSTICS__.getSnapshot():null") &&

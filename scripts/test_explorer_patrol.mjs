@@ -170,18 +170,19 @@ assert.ok(buildSite.includes('candidateGridFactor=hasCentralSettlement?2.40:2.50
   buildSite.includes('highHeadroomQualityMobile?22:48') &&
   buildSite.includes('highHeadroomQualityMobile?64:136') &&
   buildSite.includes('grass_force_stream_signature_replacement = "async function streamActiveIslandGrass(index,focusX,focusZ,force=false){"') &&
-  buildSite.includes('grass_force_stream_probe_replacement = "await streamActiveIslandGrass(islandIndex,island.x,island.z,true);"'),
-  "Settlement islands must retain their expanded safe sampling radius, prior physical spacing, bounded extra attempts and flagship LOD while preserving the complete patrol stream.");
+  buildSite.includes('grass_force_stream_probe_replacement = "if(islandIndex!==grassStreamActiveIslandIndex)await streamActiveIslandGrass(islandIndex,island.x,island.z);"'),
+  "Settlement islands must retain their expanded safe sampling radius, prior physical spacing, bounded extra attempts and flagship LOD while the patrol reuses the prebuilt island grass cache.");
 assert.match(patrol, /terrainOrSlope/);
 assert.match(patrol, /worldColliderClearance/);
 assert.match(patrol, /report\.world\.grassStreaming = grassStreaming/);
 assert.match(patrol, /global\.grassStreaming\?\.supported === true/);
 assert.match(patrol, /grassStreamingComplete/);
 assert.ok(gameHtml.includes("streamGrassAcrossArchipelago:async()=>") &&
-  gameHtml.includes("mode:'sequential-one-island-resident'") &&
+  gameHtml.includes("mode:'sequential-streaming-validation'") &&
+  gameHtml.includes("residentIslandCount:typeof qualityGrassBatchesByIsland!=='undefined'?qualityGrassBatchesByIsland.size:0") &&
   gameHtml.includes("const previousIslandIndex=grassStreamActiveIslandIndex") &&
   gameHtml.includes("await streamActiveIslandGrass(previousIslandIndex,previousIsland.x,previousIsland.z)"),
-  "The patrol must verify all island grass by bounded sequential streaming and restore the previously active island without claiming simultaneous residency.");
+  "The patrol must stream through all thirteen islands sequentially and restore the original visible island; full archipelago residency is not required at startup.");
 assert.ok(gameHtml.includes("groundDynamics:GroundDynamics.counts()") &&
   gameHtml.includes("getMaxShoreStepMetrics()") &&
   gameHtml.includes("grassByIsland:land.map") &&

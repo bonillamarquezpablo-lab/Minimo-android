@@ -6,7 +6,7 @@ const BASE_URL=process.env.STRUCTURE_TEST_URL||'http://127.0.0.1:4176/';
 const OUT=path.resolve('artifacts/structure-grounding');
 const startedAt=Date.now();
 const report={schema:2,startedAt:new Date().toISOString(),finishedAt:null,build:null,renderer:'Chromium headless + ANGLE SwiftShader',mode:'full normal-campaign runtime structure audit plus automatic-repair observation in a disposable test renderer',testRendererOnlyMutations:true,productionDataModified:false,phases:[],consoleErrors:[],pageErrors:[],baseline:null,postAutomaticAudit:null,runtimeRepairSimulation:null,habitableStructures:null,settlementHouses:null,settlementCamps:null,garrisons:null,rocks:null,summary:null,screenshot:null,verdict:'not-run',failure:null};
-function writeReport(){fs.mkdirSync(OUT,{recursive:true});const tmp=path.join(OUT,'structure-grounding.json.tmp');fs.writeFileSync(tmp,JSON.stringify(report,null,2)+'\n');fs.renameSync(tmp,path.join(OUT,'structure-grounding.json'));}
+function writeReport(){fs.mkdirSync(OUT,{recursive:true});const serialized=JSON.stringify(report,null,2)+'\n';for(const filename of ['manifest.json','structure-grounding.json']){const tmp=path.join(OUT,filename+'.tmp');fs.writeFileSync(tmp,serialized);fs.renameSync(tmp,path.join(OUT,filename));}}
 function delay(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
 async function bounded(value,ms){return Promise.race([Promise.resolve(value),delay(ms).then(()=>null)]);}
 async function captureCompositedPage(page,file,{gameCanvas=false}={}){

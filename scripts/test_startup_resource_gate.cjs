@@ -118,23 +118,31 @@ for (const legacyWaterSymbol of [
     'The generated GPU runtime must not retain stale CPU water cadence variable: ' + legacyWaterSymbol);
 }
 assert.ok(html.includes("startupResourceSnapshot.world.grassClumps<=0"));
-assert.ok(html.includes("startupResourceSnapshot.world.grassCoverageIslandCount<1") &&
-  html.includes("startupResourceSnapshot.world.grassStreamingReady!==true") &&
+assert.ok(html.includes("startupResourceSnapshot.world.grassInitialIslandComplete!==true") &&
+  html.includes("startupResourceSnapshot.world.grassCoverageMode!=='full-usable-island'") &&
+  html.includes("const radius=safeLandRadius;") &&
+  html.includes("const areaFraction=1;") &&
   html.includes("await createRealGrass(initialGrassIslandIndex,grassStreamCenterX,grassStreamCenterZ)") &&
-  html.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)") &&
-  html.includes("GRASS_STREAM_RECENTER_DISTANCE=isTouchDevice?58:46;"),
-  'La barrera debe comprobar cobertura de streaming para las 13 islas y un parche local de hierba listo antes de entrar.');
+  html.includes("qualityGrassBatchesByIsland.get(visibleGrassIslandIndex)"),
+  'La isla inicial debe tener cobertura completa de hierba y las demás deben conservar el streaming progresivo por proximidad.');
+// Terrain streaming is injected before makeViking(); its island selector must use the shared spawn coordinates, not player.root.
+const initialSpawnDeclaration=html.indexOf("const NEW_CAMPAIGN_SPAWN={x:-47,z:8};");
+const initialTerrainSelection=html.indexOf("const initialTerrainIslandIndex=landIslandIndex(NEW_CAMPAIGN_SPAWN.x,NEW_CAMPAIGN_SPAWN.z);");
+const playerCreation=html.indexOf("player=makeViking('PabloTheNameless',false)");
+assert.ok(initialSpawnDeclaration>=0&&initialTerrainSelection>initialSpawnDeclaration&&playerCreation>initialSpawnDeclaration&&
+  !html.includes("const initialTerrainIslandIndex=landIslandIndex(player.root.position.x,player.root.position.z);"),
+  'Initial terrain must use the canonical spawn coordinates before the player object is created.');
 const startupGateStart=html.indexOf("const worldPreparationCoordinator=window.ELSNWorldStartupCoordinator;");
 const startupGateEnd=html.indexOf("setLoadingProgress(98,'Comprobando que todo está listo…');",startupGateStart);
 const startupGate=startupGateStart>=0&&startupGateEnd>startupGateStart?html.slice(startupGateStart,startupGateEnd):'';
-assert.ok(startupGate.includes("id:'initial-coast'")&&startupGate.includes("id:'initial-view'")&&
-  startupGate.includes("coastalLoadMode:'lazy-per-island'")&&
+assert.ok(startupGate.includes("id:'initial-coast'")&&startupGate.includes("id:'active-island-coast'")&&startupGate.includes("id:'initial-view'")&&
+  startupGate.includes("coastalLoadMode:'active-island-plus-nearby-streaming'")&&
   startupGate.includes("fauna:{required:!coastalReferenceMode")&&
   startupGate.includes("npcVisuals:window.__ELSN_PREENTRY_NPC_VISUALS__||null")&&
   startupGate.includes("startupResourceSnapshot.fauna.complete!==true")&&
   startupGate.includes("startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0")&&
   startupGate.includes("audioRequiredForEntry:false"),
-  'The startup gate must verify that the initial coast, playable view, nearby NPC visuals, all three land animals and five gulls are ready before entry; only audio and distant islands remain optional.');
+  'La barrera debe esperar la costa, la primera vista, los NPC y la fauna de la isla inicial sin precargar las otras doce islas.');
 assert.ok(startupGate.includes("criticalReadiness=window.__ELSN_STARTUP_SCENE_READINESS__") &&
   startupGate.includes("criticalReadiness.checkedStartupMeshes") &&
   startupGate.includes("criticalReadiness.notReadyMeshCount") &&
@@ -167,8 +175,8 @@ const blockingStartupGateEnd=startupGate.indexOf("recordStartupTask('Barrera ini
 const blockingStartupGate=blockingStartupGateEnd>=0?startupGate.slice(0,blockingStartupGateEnd):'';
 assert.ok(!blockingStartupGate.includes("await loadWildlifeModels()")&&!blockingStartupGate.includes("await loadRiggedCoastalGulls()")&&
   blockingStartupGate.includes("await buildSpatialSelectionOctree()")&&!blockingStartupGate.includes("await startupAudioPreload")&&
-  !blockingStartupGate.includes("await startupMusicPreload")&&!blockingStartupGate.includes("forceCompilationAsync")&&html.includes("compileStartupViewMaterialVariants")&&html.includes("forceCompilationAsync(item.mesh")&&html.includes("waitForInitialViewReadiness")&&html.includes("startupCriticalMeshes")&&html.includes("scope:'all registered world meshes and material vertex-feature variants'")&&html.includes("completeBeforeMenu:true")&&html.includes("deferredMaterialVariants:0")&&!html.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__"),
-  'The final loading gate also builds the spatial index and validates every enabled scene mesh across all 13 islands before exposing gameplay.');
+  !blockingStartupGate.includes("await startupMusicPreload")&&!blockingStartupGate.includes("forceCompilationAsync")&&html.includes("compileStartupViewMaterialVariants")&&html.includes("forceCompilationAsync(item.mesh")&&html.includes("waitForInitialViewReadiness")&&html.includes("startupCriticalMeshes")&&html.includes("scope:'active island and initial camera frustum material vertex-feature variants'")&&html.includes("completeBeforeMenu:true")&&html.includes("deferredMaterialVariants:deferredVariants.size")&&!html.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__"),
+  'The final loading gate builds the spatial index and validates active-island/initial-view mesh variants; distant-island variants are prepared when streamed in.');
 assert.ok(html.includes("window.__ELSN_OPTIONAL_NPC_MODELS__={state:'ready-before-entry'")&&
   html.includes("preloadNearbyNpcVisualUpgradesBeforeEntry")&&
   html.includes("if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')"),
@@ -197,9 +205,13 @@ assert.ok(sw.includes('const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildli
 assert.ok(sw.includes('WILDLIFE_MODEL_CACHE].includes(key)'),
   'Service Worker activation must preserve the persistent wildlife model cache.');
 assert.ok(startupGate.includes("id:'initial-coast'") &&
-  startupGate.includes("coastalLoadMode:'lazy-per-island'") &&
-  startupGate.includes("startupResourceSnapshot.world.islands!==13"),
-  'The first coast remains ready at entry, while the other twelve are prepared lazily as the player travels.');
+  startupGate.includes("id:'active-island-coast'") &&
+  startupGate.includes("coastalLoadMode:'active-island-plus-nearby-streaming'") &&
+  startupGate.includes("startupResourceSnapshot.world.islands!==13") &&
+  startupGate.includes("startupResourceSnapshot.world.coastalReadyForActiveIsland!==true") &&
+  startupGate.includes("startupResourceSnapshot.world.grassInitialIslandComplete!==true") &&
+  startupGate.includes("startupResourceSnapshot.world.grassCoverageMode!=='full-usable-island'"),
+  'Only the initial island must be fully resident before entry; all thirteen islands remain defined and distant islands stream on approach.');
 assert.ok(html.includes("function setCoastalIslandSystemsVisible(index,visible)") &&
   html.includes("coastalSeabedMeshes[index]") &&
   html.includes("livingBeachLayers[index]") &&
@@ -216,4 +228,19 @@ assert.ok(html.includes("const instantiateKind=async kind=>{") &&
   html.includes("wildlifeBlobs.delete(kind);") &&
   !html.includes("await Promise.all(kinds.map(async kind=>"),
   'Wildlife GLBs must download, import, and release one species at a time in both graphics profiles.');
-console.log('STARTUP RESOURCE GATE OK: same-origin fauna, persistent cache, HTMLAudio streaming and bounded coastal readiness fallback.');
+assert.ok(html.includes("let player=null;") &&
+  html.includes("player=makeViking('PabloTheNameless',false)") &&
+  html.includes("function getActorWorldFocusPosition(){") &&
+  html.includes("function getWaterFocusPosition(){") &&
+  html.includes("const focus=getActorWorldFocusPosition();"),
+  'Water and coast render callbacks must safely wait for player initialization instead of throwing a temporal-dead-zone ReferenceError.');
+assert.ok(html.includes("targetFps:60,minimumPlayableFps:20") &&
+  html.includes("requiredStableFrames:5") &&
+  html.includes("const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||20,stabilityFrameBudgetMs=1000/minimumPlayableFps;") &&
+  html.includes("const stableFrame=rawFrameMs<=stabilityFrameBudgetMs+.10&&lastRenderCpuMs<=stabilityFrameBudgetMs+.10;") &&
+  html.includes("entryWarmup.lastObservedFps>=minimumPlayableFps") &&
+  html.includes("finishGameplayEntryWarmup('stable-playable-fps')") &&
+  !html.includes("(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0)") &&
+  !html.includes("finishGameplayEntryWarmup('bounded-timeout')"),
+  'The game must target 60 FPS but release the gameplay cover after five stable frames at the 20 FPS playable floor; optional off-island downloads must not block the player.');
+console.log('STARTUP RESOURCE GATE OK: full initial-island grass/coast, safe pre-player startup, sequential fauna imports, 20 FPS playable entry floor and 60 FPS target.');

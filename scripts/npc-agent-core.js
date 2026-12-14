@@ -649,9 +649,13 @@
     const grassStreaming = {
       supported: grassSource.supported === true,
       mode: bounded(grassSource.mode || "not-reported", 80),
+      preloaded: /preloaded-all-islands/i.test(String(grassSource.mode || "")) &&
+        finiteMetric(grassSource.residentIslandCount) === 13,
       sequential: /sequential/i.test(String(grassSource.mode || "")),
       islandCount: finiteMetric(grassSource.islandCount),
       streamedIslands: finiteMetric(grassSource.streamedIslands),
+      residentIslands: finiteMetric(grassSource.residentIslandCount),
+      residentBatches: finiteMetric(grassSource.residentBatchCount),
       measuredIslands: grassRows.length,
       measuredGrassIslands: measuredGrassRows.length,
       targetInstances: totalGrassTarget,
@@ -708,7 +712,8 @@
         observationCoverageComplete && !physicalRouteComplete ? "13/13 significa que se verificaron puntos de cámara; no demuestra por sí solo el desplazamiento físico de NPCs." : "",
         physicalRouteComplete ? "Las rutas físicas verificadas corresponden a recorridos locales de defensores en cada isla; no prueban navegación entre islas ni viajes en drakkar." :
           "Este informe no acredita que se hayan completado rutas físicas de NPCs.",
-        grassStreaming.sequential ? "La hierba se comprobó mediante streaming secuencial: las 13 islas se procesaron, pero no se afirma que toda su vegetación permaneciera residente simultáneamente." : "",
+        grassStreaming.preloaded ? "La hierba de las 13 islas se verificó como residente simultáneamente antes de entrar." :
+          (grassStreaming.sequential ? "La hierba se comprobó mediante streaming secuencial: las 13 islas se procesaron, pero no se afirma que toda su vegetación permaneciera residente simultáneamente." : ""),
         grassStreaming.belowTargetIslands.length ? "La colocación de hierba quedó por debajo del objetivo en " + grassStreaming.belowTargetIslands.length + " de " + grassStreaming.measuredGrassIslands + " islas medidas. El informe conserva los rechazos por terreno, pendiente, separación y obstáculos; el porcentaje bajo el objetivo no se declara por sí solo un defecto." : "",
         grassStreaming.attemptBudgetExhaustedIslands.length ? "El generador agotó su presupuesto de intentos en " + grassStreaming.attemptBudgetExhaustedIslands.length + " islas; hay que revisar esas muestras antes de dar por completa la cobertura." : "",
         "Los nombres y especialidades de esta patrulla se conservan tal como fueron publicados; no se reasignan automáticamente a las especialidades del análisis de partida."
