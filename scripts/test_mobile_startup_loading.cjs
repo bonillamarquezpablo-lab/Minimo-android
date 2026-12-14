@@ -148,4 +148,10 @@ assert.ok(campaignUiStyle.includes('.campaignNew{') &&
   campaignUiStyle.includes('.campaignLoad{'),
   'New campaign and saved campaign choices must have distinct, legible visual states.');
 
+assert.ok(build.includes("@keyframes elsn-sp-atmosphere") &&
+  build.includes("@keyframes elsn-sp-sweep") &&
+  build.includes("elsnStartupProgressMetrics") &&
+  build.includes("RENDIMIENTO REAL") &&
+  build.includes("window.__ELSN_STARTUP_FPS_GATE__"),
+  'The loading HUD must animate with low-cost compositor effects and expose measured FPS/P95 while the 60 FPS entry gate is still closed.');
 console.log('MOBILE STARTUP LOADING CONTRACT OK');
