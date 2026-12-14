@@ -134,16 +134,17 @@ assert.ok(builder.includes('viking_resolver_pattern') &&
 assert.match(html,/function disposeLateGlbResult\(result,model,stage\)/);
 assert.match(html,/pending\.then\(result=>\{if\(timedOut\)disposeLateGlbResult\(result,model,stage\);?\},\(\)=>\{\}\)/,
   'Timed-out SceneLoader imports must be disposed if Babylon resolves them late.');
-const preEntryFaunaBarrier =
-  builder.includes('fauna_status_replacement =') &&
-  builder.includes("fauna:'loading-before-entry'") &&
-  builder.includes('await loadRiggedCoastalGulls();') &&
-  builder.includes('await loadWildlifeModels();') &&
-  builder.includes("task.npc='ready-before-entry';task.fauna='ready-before-entry'") &&
-  builder.includes("startupResourceSnapshot.fauna.complete!==true") &&
-  builder.includes("if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')");
-assert.ok(preEntryFaunaBarrier,
-  'La barrera de arranque debe terminar de montar gaviotas y fauna terrestre antes de mostrar el selector; la ruta diferida solo puede quedar como recuperación si la precarga previa no termina.');
+const postEntryFaunaBarrier =
+  html.includes('const startOptionalFauna=async()=>{') &&
+  html.includes("state:'loading-after-entry'") &&
+  html.includes('await loadRiggedCoastalGulls();') &&
+  html.includes('await loadWildlifeModels();') &&
+  html.includes("fauna='loading-after-entry'") &&
+  builder.includes("fauna:{required:false,deferred:!coastalReferenceMode") &&
+  !blockingGate.includes('await loadRiggedCoastalGulls()') &&
+  !blockingGate.includes('await loadWildlifeModels()');
+assert.ok(postEntryFaunaBarrier,
+  'La fauna debe conservar sus modelos y animaciones, pero su descarga e importación no puede bloquear worldReady; se inicia después de abrir la partida.');
 
  
 // 0.6.368: test build-time transformations because the generated HUD/scheduler are injected by build_site.py.
@@ -158,9 +159,10 @@ assert.ok(handoff.includes("startupProgressPanel=document.getElementById('elsnSt
   handoff.includes("window.__ELSN_STARTUP_PROGRESS_TIMER__=null;") &&
   !handoff.includes("scheduleOptionalNpcModels();") &&
   handoff.includes("startupTaskCurrent='inicio de la partida';") &&
-  builder.includes('preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=120000)') &&
-  builder.includes("fauna:'loading-before-entry'") &&
-  builder.includes("task.npc='ready-before-entry';task.fauna='ready-before-entry'"),
+  builder.includes('optional_npc_scheduler_code = r') &&
+  builder.includes('function scheduleOptionalNpcModels(){') &&
+  builder.includes("state:'queued-after-entry'") &&
+  builder.includes("state.state='loading-after-entry'"),
   'The gameplay handoff must only release the HUD after the initial NPC and wildlife pre-entry queues have completed.');
 const gameplayTransition = builder.slice(builder.indexOf('gameplay_transition_replacement = '), builder.indexOf('if html.count(gameplay_transition_marker)', builder.indexOf('gameplay_transition_replacement = ')));
 assert.ok(gameplayTransition.includes("document.body.classList.remove('booting','boot-failed','intro-open')") &&
