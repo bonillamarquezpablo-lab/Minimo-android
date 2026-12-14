@@ -38,16 +38,19 @@ const startupGateBarrierEnd=startupGate.indexOf("window.__ELSN_STARTUP_RESOURCE_
 const startupGateBarrier=startupGateBarrierEnd>=0?startupGate.slice(0,startupGateBarrierEnd):'';
 assert.ok(buildSite.includes("worldPreparationCoordinator.run([") &&
   startupGate.includes("id:'initial-coast'")&&startupGate.includes("id:'initial-view'")&&
-  startupGate.includes("fauna:{required:false,deferred:!coastalReferenceMode")&&startupGate.includes("gullsRequiredForWorld:true")&&startupGate.includes("audioRequiredForEntry:false")&&
+  startupGate.includes("fauna:{required:!coastalReferenceMode,deferred:false")&&startupGate.includes("gullsRequiredForWorld:true")&&startupGate.includes("audioRequiredForEntry:false")&&
   !startupGate.includes("id:'fauna'")&&!startupGate.includes("id:'spatial-index'")&&
   !startupGate.includes("id:'all-scene-readiness'")&&
   !startupGateBarrier.includes("await loadWildlifeModels()")&&!startupGateBarrier.includes("await loadRiggedCoastalGulls()")&&
   startupGateBarrier.includes("await buildSpatialSelectionOctree()")&&
   !startupGate.includes("await startupAudioPreload")&&!startupGate.includes("await startupMusicPreload")&&
-  buildSite.includes("fauna:'queued-after-entry'")&&buildSite.includes("state:'queued-after-entry'")&&
+  buildSite.includes("fauna:'loading-before-entry'")&&buildSite.includes("fauna='ready-before-entry'")&&
+  buildSite.includes("await Promise.all([playerHumanLoadPromise,npcStartupPromise]);")&&
+  buildSite.includes("npcVisuals.fallbackWarriors!==0")&&
+  !buildSite.includes("optional_npc_scheduler_code = r")&&
   !buildSite.includes("Promise.resolve().then(()=>buildSpatialSelectionOctree())")&&
   !buildSite.includes("window.__ELSN_SPATIAL_BUILD_PROMISE__=spatialBuildPromise"),
-  "La entrada solo espera al mundo jugable inicial; fauna completa e índice espacial mantienen sus validaciones sin bloquear la carga crítica.");
+  "La entrada espera el reparto y la fauna completos, el índice espacial y la escena; el audio continúa sin bloquear y el render debe superar los 60 FPS.");
 assert.ok(buildSite.includes("window.__ELSN_STARTUP_HANDOFF__={phase:'entered'") &&
   buildSite.includes("phase='reveal-selector'") && buildSite.includes("phase='world-ready'") &&
   buildSite.includes("window.__ELSN_STARTUP_RESOURCE_GATE__.ready!==true") &&
@@ -84,14 +87,17 @@ assert.ok(buildSite.includes('html = html.replace(fauna_scene_marker, startup_co
   "Initial coastal warm-up must be inserted before the complete scene/shader readiness barrier.");
 const coastInsertionAt=buildSite.indexOf("html = html.replace(fauna_scene_marker, startup_coast_warmup_code");
 assert.ok(coastInsertionAt>=0&&
-  buildSite.includes("fauna:{required:false,deferred:!coastalReferenceMode")&&
-  buildSite.includes("optional_npc_scheduler_code = r")&&
-  buildSite.includes("function scheduleOptionalNpcModels(){")&&
-  indexHtml.includes("const startOptionalFauna=async()=>{")&&
-  indexHtml.includes("await loadRiggedCoastalGulls();")&&
-  indexHtml.includes("await loadWildlifeModels();")&&
-  indexHtml.includes("fauna='loading-after-entry'"),
-  "The world gate must release the playable island without waiting for optional wildlife/NPC GLBs; full fauna and NPC visuals must continue loading after entry.");
+  buildSite.includes("fauna:{required:!coastalReferenceMode,deferred:false")&&
+  !buildSite.includes("optional_npc_scheduler_code = r")&&
+  !buildSite.includes("scheduleOptionalNpcModels();")&&
+  buildSite.includes("fauna_status_replacement =")&&
+  buildSite.includes("fauna:'loading-before-entry'")&&
+  buildSite.includes("fauna='ready-before-entry'")&&
+  buildSite.includes("npcVisuals.fallbackWarriors!==0")&&
+  buildSite.includes("await loadRiggedCoastalGulls();")&&
+  buildSite.includes("await loadWildlifeModels();")&&
+  buildSite.includes("fauna!=='ready-before-entry'"),
+  "All required NPC and fauna GLBs must be completed beneath the loading screen; the legacy post-entry recovery queue must remain closed after success.");
 assert.ok(buildSite.includes("coast:window.__ELSN_INITIAL_COAST_WARMUP__||null")&&
   buildSite.includes("!['ready','degraded','degraded-timeout'].includes(startupResourceSnapshot.coast.status)"),
   "The startup gate must accept a reported degraded coast after the 8-second recovery deadline.");
