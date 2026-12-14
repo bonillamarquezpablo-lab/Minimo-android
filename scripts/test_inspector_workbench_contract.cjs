@@ -4,6 +4,7 @@ const assert=require("node:assert/strict");
 const html=fs.readFileSync("inspector/index.html","utf8");
 const js=fs.readFileSync("inspector/unified-workbench.js","utf8");
 const css=fs.readFileSync("inspector/unified-workbench.css","utf8");
+const live=fs.readFileSync("inspector/phase1-live.js","utf8");
 new Function(js);
 for(const id of ["diagnostico-en-vivo","telemetria","mundo","radar","comparativa","inteligencia-npc","patrulla-exploradores","control"])
   assert.ok(html.includes('id="'+id+'"'),"Existing Inspector capability must remain: "+id);
@@ -55,7 +56,7 @@ assert.ok(js.includes("diagnosticTriage.tasks") && js.includes("acceptanceCriter
 assert.ok(js.includes("api.submitTask") && js.includes("verificationRequired: true") && js.includes("bridgeStatus"),"Completed reports must dispatch idempotent investigative tasks and disclose whether an external agent is connected.");
 console.log("Evidence-first triage queue and specialist task handoff: PASS");
 
-assert.ok(js.includes("elsn-inspector-session-report") && js.includes("reportSource") && js.includes("saveInspectorLiveReport"),"The live Inspector session must generate and persist its own report, separately from old game-recorder sessions.");
+assert.ok(js.includes("elsn-inspector-session-report") && live.includes("reportSource:'inspector-live-session'") && js.includes("saveInspectorLiveReport"),"The live Inspector session must generate and persist its own report, separately from old game-recorder sessions.");
 assert.ok(js.includes("elsn-inspector-live-reports") && js.includes("loadInspectorLiveReports"),"Inspector-created reports must remain available locally between visits.");
 assert.ok(js.includes("wbLiveReportExport") && js.includes("exportInspectorLiveReport"),"The live-session report must be exportable from the Informe tab.");
 assert.ok(js.includes("move(sections.get(\"comparativa\"),\"wbCaptureComparisonSlot\")") && js.includes("COMPARACIÓN VISUAL ENTRE VERSIONES"),"Capturas must contain the before/after comparison workspace.");
