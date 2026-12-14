@@ -239,7 +239,7 @@
         </details>
       </section>
       <section class="wb-primary-panel" id="wbTabCapturas" role="tabpanel" aria-labelledby="wbTabButtonCapturas" data-wb-panel="capturas" hidden>
-        <div class="wb-pane-intro"><span class="wb-pane-kicker">COMPARACIÓN VISUAL ENTRE VERSIONES</span><h3>Antes y después</h3><p>Compara los cambios del juego con la misma zona, cámara y hora del día. El barrido horizontal revela la versión nueva sobre la anterior.</p></div>
+        <div class="wb-pane-intro"><span class="wb-pane-kicker">LABORATORIO VISUAL · COMPARACIÓN A/B</span><h3>Estudia cada cambio del mundo</h3><p>Selecciona una zona y una de las cuatro horas, amplía la escena, barre entre versiones y revisa las diferencias de píxeles, color y detalle. Esta sección utiliza únicamente las capturas comparativas generadas por las pruebas.</p></div>
         <div id="wbCaptureComparisonSlot" class="wb-capture-comparison-slot"></div>
       </section>
       <section class="wb-primary-panel" id="wbTabHerramientas" role="tabpanel" aria-labelledby="wbTabButtonHerramientas" data-wb-panel="herramientas" hidden>
