@@ -69,10 +69,10 @@ assert.ok(smoke.includes('const IDENTITY_START_WAIT_MS = 45000') && smoke.includ
 assert.ok(build.includes('identityStartupTriggered=false') && build.includes("continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:true})"), 'The identity start controls must be idempotent and pointer-safe.');
 assert.ok(build.includes('GLB_IDENTITY_COMPARE_CHUNK_BYTES=256*1024'),'Mobile model integrity checks must compare GLB files in bounded memory blocks.');
 assert.ok(build.includes('let playerHumanLoadPromise=Promise.resolve(null);') && build.includes('playerHumanLoadPromise=loadHumanViking();'), 'Large protagonist GLB import must start only after the static world has been constructed.');
-assert.ok(build.includes('ensureIslandTerrain(index)') && build.includes('await ensureIslandTerrain(initialTerrainIslandIndex)') && build.includes('scheduleIslandContentStreaming(index)') && build.includes('releaseDistantIslandTerrain(focus)') && build.includes('terrainReadyForInitialIsland') && build.includes('terrainFarLodsReady') && build.includes('window.__ELSN_FAR_TERRAIN_WARMUP__=') && build.includes('isFarLod?28:Math.min(360') && build.includes('syncActiveBeachIsland();') && build.includes('syncActiveTidalFoamIsland();'), 'The first island beach and foam must be prepared before player entry.');
+assert.ok(build.includes('ensureIslandTerrain(index)') && build.includes('await ensureIslandTerrain(initialTerrainIslandIndex)') && build.includes('for(let islandIndex=0;islandIndex<land.length;islandIndex++)') && build.includes('const allIslandTerrainReady=islandTerrainPrepared.size===land.length') && build.includes("mode:'full-13-islands-resident'") && build.includes('await plantForestForIsland(forestIslandIndex,false)') && build.includes('await spawnNaturalVegetationAndFauna();') && build.includes('await createRealGrass();') && build.includes("grassIslandsReady===land.length") && build.includes("coastalLoadMode:'preloaded-13-islands'") && build.includes('syncActiveBeachIsland();') && build.includes('syncActiveTidalFoamIsland();'), 'All 13 island terrains, forests, plants, grass and coasts must be resident before gameplay starts.');
 assert.ok(build.includes('if(nextIndex>=0&&bestRatioSquared<=4)scheduleIslandContentStreaming(nextIndex);') && !build.includes('if(bestIndex>=0&&bestRatioSquared<=4)scheduleIslandContentStreaming(bestIndex);'), 'Active-island streaming must use the index calculated by syncActiveBeachIsland; an undefined index must never abort startup.');
  assert.ok(build.includes('const startupCriticalMeshes=[];\n   const compileStartupViewMaterialVariants=async()=>{')&&build.includes('for(let index=0;index<startupCriticalMeshes.length;index++)'), 'The shared startup mesh list must be declared in the outer readiness scope, not hidden inside the compiler.');
-assert.ok(build.includes('compileStartupViewMaterialVariants')&&build.includes('forceCompilationAsync(item.mesh,{useInstances:item.useInstances})')&&build.includes('waitForInitialViewReadiness')&&build.includes('const variants=[],seen=new Map(),deferredVariants=new Set();')&&build.includes('completeBeforeMenu:true')&&build.includes('deferredMaterialVariants:deferredVariants.size')&&build.includes('pendingMaterialVariants:0')&&build.includes("scope:'active island and initial camera frustum material vertex-feature variants'")&&build.includes('belongsToInitialView=mesh=>')&&!build.includes('startDeferredShaderWarmup')&&!build.includes('__ELSN_DEFERRED_WORLD_SHADER_WARMUP__'), 'The active island and initial camera shader variants must be compiled before the selector; distant island variants remain deferred until streaming.');
+assert.ok(build.includes('compileStartupViewMaterialVariants')&&build.includes('forceCompilationAsync(item.mesh,{useInstances:item.useInstances})')&&build.includes('waitForInitialViewReadiness')&&build.includes('const variants=[],seen=new Map(),deferredVariants=new Set();')&&build.includes('scene.whenReadyAsync()')&&build.includes('completeWorldBeforeMenu:true')&&build.includes('deferredMaterialVariants:deferredVariants.size')&&build.includes('pendingMaterialVariants:0')&&build.includes("scope:'all 13 islands and all preloaded world meshes'")&&build.includes('belongsToInitialView=mesh=>true;')&&build.includes('startupResourceSnapshot.shaderWarmup.deferredMaterialVariants!==0')&&!build.includes('startDeferredShaderWarmup')&&!build.includes('__ELSN_DEFERRED_WORLD_SHADER_WARMUP__'), 'All 13 islands and all world shader variants must be prepared and verified before the selector; no distant variants may be deferred.');
 assert.ok(build.includes('syncNordicWaterReflectionIsland();'), 'The active island reflection list must be prepared before the first rendered gameplay frame.');
 assert.ok(build.includes('civilianWarmupPromise=civilianTotal&&!isMobilePeakMemorySensitive'),'The mobile startup must not prefetch both NPC GLBs simultaneously on iOS/Adreno 650.');
 assert.ok(build.includes('wildlifeBlobs.delete(kind)'),'Each wildlife GLB source must be released after all its actors are instantiated.');
@@ -104,17 +104,17 @@ assert.ok(index.includes('function getInitialNpcVisualBudget()')&&
   build.includes('startupResourceSnapshot.npcVisuals.fallbackWarriors!==0')&&
   !build.includes('optional_npc_scheduler_code = r'),
   'The complete NPC roster and fauna must finish before entry; the final resource gate and strict 60 FPS check must reject incomplete scenes.'); 
-assert.ok(index.includes('function scheduleNearbyNpcVisualUpgrades(delayMs=0)')&&
-  index.includes('requestIdleCallback(dispatchRun,{timeout:8000})')&&
-  index.includes('idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000)')&&
-  index.includes('window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot'),
-  'Nearby procedural NPCs must be upgraded one at a time in bounded idle windows with a one-shot timeout fallback and expose visual-readiness telemetry.');
-assert.ok(build.includes('idleFallbackTimer=setTimeout(dispatchRun,1500)')&&
-  build.includes('spatialIndexBuilt=await buildSpatialSelectionOctree()')&&
+assert.ok(build.includes("window.__ELSN_OPTIONAL_NPC_MODELS__={state:coastalReferenceMode?'skipped-coastal-reference':'ready-before-entry'")&&
+  build.includes("window.__ELSN_DEFERRED_WARRIOR_PARTS__=[];")&&
+  build.includes("mode:'all-preloaded-before-entry'")&&
+  !build.includes('scheduleNearbyNpcVisualUpgrades()')&&!build.includes('scheduleOptionalNpcModels();'),
+  'Los guerreros y aldeanos definitivos se montan antes de entrar y no se actualizan con una cola posterior.');
+assert.ok(build.includes('spatialIndexBuilt=await buildSpatialSelectionOctree()')&&
   build.includes("state:'building-before-entry'")&&
-  build.includes("['ready','failed','failed-before-entry','already-ready','unavailable'].includes(spatialState)")&&
+  build.includes("spatialIndexState.state='failed-before-entry'")&&
+  build.includes("spatialResult={ready:spatialIndexState.state==='ready',deferred:false")&&
   !build.includes('setTimeout(scheduleSpatialIndex,300)'),
-  'Optional NPC imports retain their one-shot idle fallback, while the spatial index is fully prepared before gameplay rather than queued after entry.');
+  'The complete spatial index must be prepared before gameplay and must not be queued after entry.');
 
 const beginSagaAt=index.indexOf('function beginSaga(){');
 const beginSagaSource=beginSagaAt>=0?index.slice(beginSagaAt,beginSagaAt+900):'';
@@ -197,13 +197,12 @@ assert.ok(index.includes('class="battleAurora"') &&
   index.includes('stroke="#75a99a"') &&
   index.includes('#loading .loadBattlefield .battleAurora'),
   'The loading scene must have a subtle, lightweight animated northern aurora behind the longship, without video, filters or runtime particles.');
-const globalMaterialWarmupMarker="if(typeof scene.compileMaterialsAsync==='function')sceneReadyTasks.push(scene.compileMaterialsAsync());";
-assert.ok(index.includes(globalMaterialWarmupMarker) &&
+assert.ok(build.includes('const sceneReadyTasks=[scene.whenReadyAsync(),waitForInitialViewReadiness()];') &&
   build.includes('const compileStartupViewMaterialVariants=async()=>') &&
-  build.includes('Math.hypot(center.x-startupAnchor.x,center.z-startupAnchor.z)<=92') &&
-  build.includes('return inFrustum||withinInitialPlayableRadius;') &&
-  build.includes('startupPlayableRadiusMeters:92') &&
-  build.includes('waitForInitialViewReadiness'),
-  'The release builder must replace the global material barrier with validated shader preparation for the first camera view and a 92 m start zone; distant materials stay deferred without lowering scene quality.');
+  build.includes('belongsToInitialView=mesh=>true;') &&
+  build.includes("scope:'all 13 islands and all preloaded world meshes'") &&
+  build.includes('startupResourceSnapshot.shaderWarmup.deferredMaterialVariants!==0') &&
+  build.includes("terrainStreamingMode:'full-13-islands-resident'"),
+  'El builder espera a las 13 islas y compila todos los shaders/materiales antes de abrir el selector.');
 
 console.log('MOBILE STARTUP LOADING CONTRACT OK');
