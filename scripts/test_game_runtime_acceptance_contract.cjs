@@ -308,7 +308,13 @@ assert.ok(smoke.includes("'wildlife-world-capture.png'") &&
   smoke.includes('preEntryCompletion.npcVisuals?.nearbyFallbackCount,0') &&
   smoke.includes('preEntryCompletion.fauna?.complete,true'),
   'Required wildlife and human NPC visual evidence must prove that all required GLBs were ready before entry.');
-assert.ok(game.includes("const lowMemoryNpcBudget=!!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance);"), 'The deferred NPC readiness callback must define its low-memory budget in the callback scope.');
+assert.ok(game.includes("for(const parts of deferredWarriors)await instantiateWarrior(parts)") &&
+  game.includes("window.__ELSN_DEFERRED_WARRIOR_PARTS__=[];") &&
+  game.includes("window.__ELSN_DEFERRED_WARRIOR_DIAGNOSTICS__={queued:0,loaded:loadedWarriors,mode:'all-preloaded-before-entry'}") &&
+  game.includes("window.__ELSN_PREENTRY_NPC_VISUALS__") &&
+  game.includes("fallbackWarriors:fallback(humanEnemyParts") &&
+  game.includes("fallbackCivilians:fallback(humanCivilianParts"),
+  'The complete roster of authentic warriors and civilians must be mounted and checked before entry; no low-memory post-entry model upgrade is accepted.');
 const warriorMountStart=game.indexOf("const instantiateWarrior=async(parts)=>{");
 const warriorMountEnd=game.indexOf("// Calidad precarga el GLB civil",warriorMountStart);
 const warriorMountBlock=warriorMountStart>=0&&warriorMountEnd>warriorMountStart?game.slice(warriorMountStart,warriorMountEnd):'';
