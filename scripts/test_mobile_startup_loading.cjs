@@ -110,8 +110,8 @@ assert.ok(build.includes('idleFallbackTimer=setTimeout(dispatchRun,1500)')&&
 const beginSagaAt=index.indexOf('function beginSaga(){');
 const beginSagaSource=beginSagaAt>=0?index.slice(beginSagaAt,beginSagaAt+900):'';
 assert.ok(beginSagaSource.includes('gameStarted=true;')&&
-  beginSagaSource.includes('scheduleOptionalNpcModels();')&&
   !beginSagaSource.includes('scheduleNearbyNpcVisualUpgrades(')&&
+  build.includes("begin_saga_startup_replacement = \"GameplayMusic.start();startGameplayEntryWarmup();scheduleOptionalNpcModels();}\"")&&
   build.includes("state:'queued-after-entry'")&&
   build.includes("state.state='loading-after-entry'")&&
   build.includes('scheduleNearbyNpcVisualUpgrades();'),
