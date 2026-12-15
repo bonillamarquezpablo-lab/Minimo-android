@@ -57,6 +57,8 @@ def main() -> None:
         font = ImageFont.load_default()
     gallery_dir = OUT / "gallery"
     gallery_dir.mkdir(parents=True, exist_ok=True)
+    gallery_thumb_dir = gallery_dir / "thumbs"
+    gallery_thumb_dir.mkdir(parents=True, exist_ok=True)
     gallery_items = []
     purpose_labels = {
         "zone-overview": "Panorámica",
@@ -101,6 +103,8 @@ def main() -> None:
             image_digest = hashlib.sha256(gallery_path.read_bytes()).hexdigest()
             thumb = original.copy()
             thumb.thumbnail((THUMB_W, THUMB_H), Image.Resampling.LANCZOS)
+            thumbnail_path = gallery_thumb_dir / gallery_filename
+            thumb.save(thumbnail_path, format="JPEG", quality=78, optimize=True, progressive=True)
             tile = Image.new("RGB", (THUMB_W, THUMB_H), BG)
             tile.paste(thumb, ((THUMB_W - thumb.width) // 2, (THUMB_H - thumb.height) // 2))
             sheet.paste(tile, (x, y + LABEL_H))
@@ -116,6 +120,7 @@ def main() -> None:
         gallery_items.append({
             "id": str(entry.get("id") or safe_name),
             "file": "gallery/" + gallery_filename,
+            "thumbnail": "gallery/thumbs/" + gallery_filename,
             "title": subject_name,
             "subject": subject_name,
             "code": str(subject.get("code") or ""),
@@ -257,6 +262,7 @@ def main() -> None:
                          "- contact-sheet.png: índice visual completo en columnas legibles",
                          "- gallery-index.json: catálogo de capturas con categorías, cámara y rutas JPEG completas",
                          "- gallery/: imágenes JPEG individuales de alta resolución, sin recortar",
+                         "- gallery/thumbs/: miniaturas ligeras para la galería de navegación",
                          "- vision-review-index.json: inventario, diagnósticos, zonas y relación completa de capturas",
                          "- manifest.json: datos originales de ejecución y telemetría",
                          "- PNG individuales: cada cámara con su identificador y objetivo", ""])
