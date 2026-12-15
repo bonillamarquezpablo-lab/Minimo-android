@@ -597,6 +597,13 @@
     const gallery=manifest?.results?.custom?.gallery;
     const items=Array.isArray(gallery?.items)?gallery.items.filter(item=>safeGalleryUrl(item.url)):[];
     captureGalleryItems=items;
+    const runKey=String(gallery?.runId||manifest?._sourceRun?.id||activeRun?.id||'');
+    if(runKey&&runKey!==captureGalleryRunKey){
+      captureGalleryRunKey=runKey;
+      captureGalleryVisibleLimit=12;
+      captureGalleryCategory='all';
+      captureGalleryZone='all';
+    }
     const captured=Number(gallery?.captured??items.length)||0;
     const planned=Number(gallery?.planned)||captured;
     const failed=Number(gallery?.failed)||0;
@@ -677,9 +684,11 @@
       }).join('');
       grid.querySelectorAll('[data-gallery-open]').forEach(button=>button.addEventListener('click',()=>openCaptureGalleryImage(Number(button.dataset.galleryOpen))));
       grid.querySelectorAll('[data-gallery-download]').forEach(button=>button.addEventListener('click',()=>downloadCaptureGalleryImage(Number(button.dataset.galleryDownload),button)));
-      $('captureGalleryNote').textContent=gallery?.complete
-        ?'Galería completa · '+captured+' capturas originales. Las miniaturas se cargan al desplazarte; el original se abre solo al seleccionarlo.'
-        :'Galería parcial · '+captured+'/'+planned+' guardadas · '+failed+' fallidas · '+unattempted+' sin ejecutar.';
+      $('captureGalleryNote').textContent=(gallery?.complete
+        ?'Galería completa · '+captured+' capturas a resolución completa.'
+        :'Galería parcial · '+captured+'/'+planned+' guardadas · '+failed+' fallidas · '+unattempted+' sin ejecutar.')+
+        (gallery?.publicationFailed?' · '+gallery.publicationFailed+' archivo(s) no pudieron publicarse.':'')+
+        ' Las miniaturas se cargan al desplazarte; la imagen completa solo al abrirla.';
     }
     const more=$('captureGalleryLoadMore');
     if(more){
