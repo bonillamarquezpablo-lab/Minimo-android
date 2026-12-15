@@ -319,7 +319,6 @@
       </section>
       <section class="wb-primary-panel" id="wbTabCapturas" role="tabpanel" aria-labelledby="wbTabButtonCapturas" data-wb-panel="capturas" hidden>
         <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
-        <div class="wb-pane-intro"><span class="wb-pane-kicker">LABORATORIO VISUAL · COMPARACIÓN A/B</span><h3>Estudia cada cambio del mundo</h3><p>Selecciona una zona y una de las cuatro horas, amplía la escena, barre entre versiones y revisa las diferencias de píxeles, color y detalle. Esta sección utiliza únicamente las capturas comparativas generadas por las pruebas.</p></div>
         <div id="wbCaptureComparisonSlot" class="wb-capture-comparison-slot"></div>
       </section>
       <section class="wb-primary-panel" id="wbTabHerramientas" role="tabpanel" aria-labelledby="wbTabButtonHerramientas" data-wb-panel="herramientas" hidden>
@@ -433,13 +432,24 @@
     const activate=(id,focus=false)=>{
       const isHome=id==="inicio";
       if(!isHome&&!panels.some(panel=>panel.dataset.wbPanel===id))return false;
-      if(dashboard)dashboard.hidden=!isHome;
+      home.dataset.activeScreen=id;
+      if(dashboard){
+        dashboard.hidden=!isHome;
+        dashboard.setAttribute("aria-hidden",String(!isHome));
+        dashboard.inert=!isHome;
+      }
+      document.body.dataset.inspectorScreen=id;
       buttons.forEach(button=>{
         const active=!isHome&&button.dataset.wbTab===id;
         button.setAttribute("aria-pressed",String(active));
         if(active&&focus)button.focus();
       });
-      panels.forEach(panel=>panel.hidden=isHome||panel.dataset.wbPanel!==id);
+      panels.forEach(panel=>{
+        const hidden=isHome||panel.dataset.wbPanel!==id;
+        panel.hidden=hidden;
+        panel.setAttribute("aria-hidden",String(hidden));
+        panel.inert=hidden;
+      });
       try{sessionStorage.setItem("elsn-inspector-primary-tab",id);}catch(_){}
       if(id==="historia")window.dispatchEvent(new CustomEvent("elsn-inspector-history-open"));
       if(focus&&isHome)dashboard?.querySelector(".wb-cover-card")?.focus();
