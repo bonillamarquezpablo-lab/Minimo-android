@@ -11333,6 +11333,7 @@ function villageHostileDefenders(vl){
   const state=window.__ELSN_GAMEPLAY_ENTRY_WARMUP__;
   if(!state||!state.active)return;
   if(state.timeoutHandle!==null&&state.timeoutHandle!==undefined){clearTimeout(state.timeoutHandle);state.timeoutHandle=null;}
+  if(state.fallbackButton){state.fallbackButton.remove();state.fallbackButton=null;}
   state.active=false;state.state=reason;state.finishedAt=new Date().toISOString();
   state.durationMs=Number((performance.now()-state.startedAtPerformance).toFixed(1));
   state.finalStableFrames=state.stableFrames;
@@ -11344,7 +11345,8 @@ function villageHostileDefenders(vl){
    for(const [selector,display] of Object.entries(state.originalDisplay||{})){const node=introOverlay.querySelector(selector);if(node)node.style.display=display;}
    introOverlay.style.background='';introOverlay.style.backdropFilter='';
   }
-  if(typeof recordStartupTask==='function')recordStartupTask('Estabilización de la primera vista',state.startedAtPerformance,performance.now(),reason==='stable-playable-fps'?'ready':reason==='bypassed-test-renderer'?'test-only':'bounded-timeout',{reason,stableFrames:state.stableFrames,observedFps:state.lastObservedFps||null,targetFps:state.targetFps||60,minimumPlayableFps:state.minimumPlayableFps||50,compileStatus:state.shaderCompileStatus,compileError:state.shaderCompileError||null});
+  const startupOutcome=reason==='stable-playable-fps'?'ready':reason==='bounded-average-fps'?'ready-average-floor':reason==='bypassed-test-renderer'?'test-only':reason==='user-accepted-current-performance'?'user-accepted-below-floor':'bounded-timeout';
+  if(typeof recordStartupTask==='function')recordStartupTask('Estabilización de la primera vista',state.startedAtPerformance,performance.now(),startupOutcome,{reason,stableFrames:state.stableFrames,observedFps:state.lastObservedFps||null,targetFps:state.targetFps||60,minimumPlayableFps:state.minimumPlayableFps||50,stabilityWindow:state.stabilityWindow||null,userAcceptedBelowFloor:reason==='user-accepted-current-performance',compileStatus:state.shaderCompileStatus,compileError:state.shaderCompileError||null});
   console.info('EL SIN NOMBRE: estabilización de entrada terminada.',window.__ELSN_GAMEPLAY_ENTRY_WARMUP__);
  }
  function startGameplayEntryWarmup(){
@@ -11376,13 +11378,36 @@ function villageHostileDefenders(vl){
   // exclusivamente del siguiente fotograma para retirar la portada de seguridad.
   const reportEntryWarmupWait=()=>{
    if(!state.active)return;
+   state.timeoutHandle=null;
    state.timeoutCount++;
-   state.state='waiting-for-stable-frame-pacing';
-   const observedFrameMs=Number(state.lastFrameMs)||0;
-   const observedFps=observedFrameMs>0?Math.min(240,1000/observedFrameMs):0;
+   const minimumPlayableFps=Number(state.minimumPlayableFps)||50;
+   const samples=Number(state.stabilityWindow?.samples)||0;
+   const observedFps=Number(state.lastObservedFps)||0;
+   // At the deadline, accept a complete 60-frame sample when its average already meets 50 FPS.
+   // The stricter P95/57-of-60 test remains the normal path; this bounded fallback avoids waiting forever on isolated spikes.
+   if(samples>=60&&observedFps>=minimumPlayableFps){
+    state.fallbackReason='average-playable-floor-at-deadline';
+    finishGameplayEntryWarmup('bounded-average-fps');
+    return;
+   }
+   state.state='waiting-for-user-performance-confirmation';
    const story=introOverlay&&introOverlay.querySelector('.introStory');
-   if(story)story.textContent='El mundo está preparado. Esperando '+state.requiredStableFrames+' fotogramas estables a '+state.minimumPlayableFps+' FPS como mínimo'+(observedFps>0?' · '+Math.round(observedFps)+' FPS medidos':'')+'. La partida no se mostrará hasta estabilizarse.';
-   state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs);
+   if(story&&introOverlay){
+    const measured=observedFps>0?observedFps.toFixed(1)+' FPS de media':'todavía sin medición suficiente';
+    story.textContent='El mundo ya está preparado, pero no se ha confirmado el mínimo de '+minimumPlayableFps+' FPS ('+measured+'). No vamos a seguir esperando sin darte una salida: puedes entrar con el rendimiento actual.';
+    let button=state.fallbackButton;
+    if(!button){
+     button=document.createElement('button');
+     button.type='button';
+     button.className='introEntryFallbackButton';
+     button.textContent='ENTRAR CON EL RENDIMIENTO ACTUAL';
+     button.setAttribute('aria-label','Entrar con el rendimiento actual aunque no se haya confirmado el mínimo de 50 FPS');
+     button.style.cssText='display:block;width:min(380px,100%);min-height:58px;margin:14px auto 0;padding:14px 18px;border:1px solid #e1bd7b;border-radius:4px;background:linear-gradient(180deg,#a97842,#684326);color:#fff3db;font:900 13px system-ui,sans-serif;letter-spacing:1.2px;touch-action:manipulation;';
+     button.addEventListener('click',()=>finishGameplayEntryWarmup('user-accepted-current-performance'),{once:true});
+     story.insertAdjacentElement('afterend',button);
+     state.fallbackButton=button;
+    }
+   }
   };
   state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs);
   // Las variantes registradas ya superaron la barrera de shaders antes del selector.
