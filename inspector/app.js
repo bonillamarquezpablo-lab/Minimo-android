@@ -677,7 +677,8 @@
       image.style.bottom='0';
       image.style.objectFit='contain';
     }
-    if(forceReload||image.getAttribute('src')!==safeUrl){
+    const currentSrc=(image.getAttribute('src')||'').split(/[?#]/)[0];
+    if(forceReload||currentSrc!==safeUrl){
       image.src=safeUrl+(safeUrl.includes('?')?'&':'?')+'refresh='+Date.now();
     }else if(image.complete&&image.naturalWidth>0){
       image.dataset.captureState='ready';
