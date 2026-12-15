@@ -907,6 +907,19 @@ def main() -> None:
     missing_startup_entry_warmup = [marker for marker in startup_entry_warmup_markers if marker not in index_html]
     if missing_startup_entry_warmup:
         fail("La segunda barrera de entrada debe exigir 120 fotogramas consecutivos a un mínimo de 50 FPS y conservar el objetivo de 60 FPS.")
+    startup_fps_gate_markers = (
+        "const targetFps=60;",
+        "const minimumPlayableFps=50;",
+        "const playableFrameBudgetMs=1000/minimumPlayableFps;",
+        "const performanceWithinPlayableFloor=samples.length>=sampleFloor&&averageFps>=minimumPlayableFps*.995",
+        "const performanceStable=performanceWithinPlayableFloor",
+        "const entryAllowed=ready&&performanceWithinPlayableFloor;",
+        "Esperando un render estable de al menos 50 FPS (objetivo 60) antes de continuar…",
+    )
+    missing_startup_fps_gate = [marker for marker in startup_fps_gate_markers if marker not in index_html]
+    if missing_startup_fps_gate:
+        fail("La preparación previa al menú debe permitir 50 FPS estables como mínimo y conservar el objetivo de 60 FPS.")
+
     if "meshSelectionStaticWorldMatrixFreezeMs:spatialSelectionStats.staticWorldMatrixFreezeMs" not in index_html or "meshSelectionStaticWorldMatrixFreezeErrors:spatialSelectionStats.staticWorldMatrixFreezeErrors" not in index_html or "meshSelectionActorBoundsGroupCount:spatialSelectionStats.actorBoundsGroupCount" not in index_html or "meshSelectionActorBoundsGroupsCulled:spatialSelectionStats.actorBoundsGroupsCulled" not in index_html:
         fail("La telemetría de congelación de matrices estáticas debe registrar coste y errores.")
     if "fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;" not in index_html or "gameplayAgeSeconds:startupTimeline.gameStartedAt?" not in index_html or "gameplaySamples:fpsFrameSampleCount" not in index_html or "gameplaySampleWarmup:fpsFrameSampleCount<90" not in index_html:
