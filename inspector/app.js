@@ -701,10 +701,11 @@
         const url=safeGalleryUrl(item.url),thumbnail=safeGalleryUrl(item.thumbnail)||url,title=String(item.title||item.subject||'Captura');
         const zone=captureGalleryZoneName(item),purpose=String(item.purposeLabel||item.categoryLabel||'Captura');
         const dimensions=Number(item.width)>0&&Number(item.height)>0?Number(item.width)+' × '+Number(item.height):'Resolución original';
+        const thumbnailRatio=Number(item.width)>0&&Number(item.height)>0?Math.max(.25,Math.min(3,Number(item.width)/Number(item.height))).toFixed(5):'1.77778';
         const absoluteIndex=items.indexOf(item);
         return '<article class="capture-gallery-card">'+
           '<button class="capture-gallery-open" type="button" data-gallery-open="'+absoluteIndex+'" aria-label="Abrir '+esc(title)+'">'+
-            '<span class="capture-gallery-thumb"><img src="'+esc(thumbnail)+'" alt="'+esc(title)+'" loading="lazy" decoding="async" width="320" height="180"></span>'+
+            '<span class="capture-gallery-thumb" style="--gallery-ratio:'+thumbnailRatio+'"><img src="'+esc(thumbnail)+'" alt="'+esc(title)+'" loading="lazy" decoding="async" width="320" height="180"></span>'+
             '<span class="capture-gallery-card-copy"><strong>'+esc(title)+'</strong><small>'+esc(zone)+'</small><span>'+esc(purpose)+' · '+esc(dimensions)+'</span></span>'+
           '</button>'+
           '<button class="capture-gallery-card-download" type="button" data-gallery-download="'+absoluteIndex+'">Guardar imagen completa</button>'+
