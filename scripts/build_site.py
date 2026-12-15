@@ -8610,13 +8610,13 @@ function getWorldPhaseTimingSnapshot(){
         )
 
     results = []
-    cover_asset_relative = "assets/cover/el-sin-nombre-cover.jpg"
+    cover_asset_relative = "assets/cover/el-sin-nombre-cover.webp"
     cover_source = ROOT / cover_asset_relative
     if not cover_source.is_file():
         raise SystemExit(f"Falta la portada suministrada: {cover_asset_relative}")
     cover_bytes = cover_source.read_bytes()
-    if not cover_bytes.startswith(b"\xff\xd8\xff") or len(cover_bytes) > 400_000:
-        raise SystemExit("La portada debe ser un JPEG válido y mantenerse por debajo de 400 KB.")
+    if not (cover_bytes.startswith(b"RIFF") and cover_bytes[8:12] == b"WEBP") or len(cover_bytes) > 400_000:
+        raise SystemExit("La portada debe ser un WebP válido y mantenerse por debajo de 400 KB.")
     cover_target = DIST / cover_asset_relative
     cover_target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(cover_source, cover_target)
