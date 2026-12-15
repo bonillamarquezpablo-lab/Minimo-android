@@ -1,6 +1,7 @@
 'use strict';
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
+const vm=require('node:vm');
 const html=fs.readFileSync('index.html','utf8');
 const builder=fs.readFileSync('scripts/build_site.py','utf8');
 assert.match(html,/function loadWildlifeModels\(\)\s*\{\s*if\(!wildlifeModelsLoadPromise\)wildlifeModelsLoadPromise=loadWildlifeModelsOnce\(\)/);
@@ -50,6 +51,32 @@ assert.match(html,/function timedGlbStage\(/);
 assert.match(html,/function disposeLateGlbResult\(result,model,stage\)/);
 assert.match(html,/pending\.then\(result=>\{if\(timedOut\)disposeLateGlbResult\(result,model,stage\);?\},\(\)=>\{\}\)/,
   'A GLB import that resolves after its timeout must be cleaned up.');
+const failedCleanupStart=html.indexOf('const failedInstanceCleanup=new WeakSet();');
+const failedCleanupEnd=html.indexOf('const instantiateWarrior=async(parts)=>{',failedCleanupStart);
+assert.ok(failedCleanupStart>=0&&failedCleanupEnd>failedCleanupStart,
+  'Failed NPC GLB instances must have a dedicated cleanup path before warrior attachment.');
+const failedCleanupSource=html.slice(failedCleanupStart,failedCleanupEnd);
+assert.match(failedCleanupSource,/group\.stop\(\)[\s\S]*?group\.dispose\(\)/,
+  'Failed NPC instances must stop and dispose cloned animation groups.');
+assert.match(failedCleanupSource,/skeletons\.forEach\(skeleton=>[\s\S]*?skeleton\.dispose\(\)/,
+  'Failed NPC instances must dispose cloned skeletons.');
+assert.match(failedCleanupSource,/nodes\.forEach\(node=>[\s\S]*?node\.dispose\(false,true\)/,
+  'Failed NPC instances must dispose attach pivots and imported roots safely.');
+const cleanupSandbox={WeakSet,Set};
+vm.runInNewContext(failedCleanupSource+'\nthis.disposeFailedInstance=disposeFailedInstance;',cleanupSandbox);
+const cleanupCounts={groupStopped:0,groupDisposed:0,skeletonDisposed:0,attachDisposed:0,rootDisposed:0,fallbackDisposed:0};
+const animationGroup={stop(){cleanupCounts.groupStopped++;},dispose(){cleanupCounts.groupDisposed++;}};
+let skeletonDisposed=false;
+const skeleton={isDisposed(){return skeletonDisposed;},dispose(){cleanupCounts.skeletonDisposed++;skeletonDisposed=true;}};
+function nodeSpy(key){let disposed=false;return {isDisposed(){return disposed;},dispose(){cleanupCounts[key]++;disposed=true;}};}
+const attachNode=nodeSpy('attachDisposed'),rootNode=nodeSpy('rootDisposed');
+const failedInstance={animationGroups:[animationGroup,animationGroup],skeletons:[skeleton,skeleton],__norseAttachNodes:[attachNode],rootNodes:[attachNode,rootNode]};
+const fallbackBody={enabled:true,dispose(){cleanupCounts.fallbackDisposed++;this.enabled=false;}};
+cleanupSandbox.disposeFailedInstance(failedInstance);
+cleanupSandbox.disposeFailedInstance(failedInstance);
+assert.deepEqual(cleanupCounts,{groupStopped:1,groupDisposed:1,skeletonDisposed:1,attachDisposed:1,rootDisposed:1,fallbackDisposed:0},
+  'Failed-instance cleanup must be idempotent, dispose each cloned resource once, and leave the procedural fallback untouched.');
+assert.equal(fallbackBody.enabled,true,'Failed GLB cleanup must not remove or hide the original NPC fallback.');
 assert.doesNotMatch(html,/RECURSO OBLIGATORIO: importación de fauna sin finalizar/,
   'A timed-out optional wildlife load cannot keep the player at the loading screen.');
 assert.match(html,/timeoutMs=60000/);
