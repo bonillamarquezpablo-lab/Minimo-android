@@ -903,10 +903,15 @@ def main() -> None:
         "if(window.__ELSN_STARTUP_FPS_GATE__?.status==='bypassed-test-renderer'){",
         "finishGameplayEntryWarmup('bypassed-test-renderer')",
         "entryWarmup.stableFrames>=entryWarmup.requiredStableFrames",
+        "maxDurationMs:12000",
+        "finishGameplayEntryWarmup('bounded-timeout')",
     )
     missing_startup_entry_warmup = [marker for marker in startup_entry_warmup_markers if marker not in index_html]
     if missing_startup_entry_warmup:
         fail("La segunda barrera de entrada debe exigir 120 fotogramas consecutivos a un mínimo de 50 FPS y conservar el objetivo de 60 FPS.")
+    if "state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs);" in index_html:
+        fail("La espera de estabilización no puede reiniciarse indefinidamente; debe abrir la partida al agotarse el plazo.")
+
     startup_fps_gate_markers = (
         "const targetFps=60;",
         "const minimumPlayableFps=50;",
