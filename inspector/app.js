@@ -17,7 +17,7 @@
   const niceDate=value=>value?new Date(value).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'}):'—';
   const number=(v,d=1)=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v).toLocaleString('es-ES',{maximumFractionDigits:d}):'—';
   const formatElapsed=ms=>{if(!Number.isFinite(ms)||ms<0)return '—';const s=Math.round(ms/1000);if(s<60)return s+' s';const m=Math.floor(s/60),r=s%60;return m+' min '+String(r).padStart(2,'0')+' s';};
-  let chosenLevel='quick',activeRun=null,progressData=null,jobsData=null,activePhase='dawn',activeCompareZone='',comparePosition=50,compareMode='wipe',differenceVisible=false,radarData=null,selectedIsland=null,selectedStructure=null,captureGalleryCategory='all',captureGalleryZone='all',captureGallerySort='zone',captureGalleryVisibleLimit=12,captureGalleryItems=[],captureGalleryDisplayManifest=null,captureGalleryRunKey='',galleryDialogCurrentIndex=-1;
+  let chosenLevel='quick',activeRun=null,progressData=null,jobsData=null,activePhase='dawn',activeCompareZone='',comparePosition=50,compareMode='wipe',compareFrameRatio=9/16,differenceVisible=false,radarData=null,selectedIsland=null,selectedStructure=null,captureGalleryCategory='all',captureGalleryZone='all',captureGallerySort='zone',captureGalleryVisibleLimit=12,captureGalleryItems=[],captureGalleryDisplayManifest=null,captureGalleryRunKey='',galleryDialogCurrentIndex=-1;
   let currentToken='',refreshTimer=null,fetchBusy=false,refreshQueued=false,launching=false,latestRuns=[],activeRuns=[],selectedRunId=null,lastError=null,lastRunsFetchAt=0,lastJobsFetchAt=0,jobsRunId=null,lastProgressFetchAt=0,progressRunId=null,progressRunStatus=null,usedCachedApiResponse=false;
   let lastApiFailure='';
   const API_CACHE_PREFIX='elsn-inspector-public-api:';
@@ -980,6 +980,17 @@
       updateCaptureDownloadButtons();
     }
   }
+  function setCompareStageRatio(comparison){
+    const width=Number(comparison?.width),height=Number(comparison?.height);
+    if(!(Number.isFinite(width)&&Number.isFinite(height)&&width>0&&height>0))return;
+    compareFrameRatio=width/height;
+    const safeRatio=Math.max(.25,Math.min(3,compareFrameRatio));
+    const sideRatio=safeRatio>1?safeRatio/2:safeRatio*2;
+    const stage=$('compareStage');
+    stage?.style.setProperty('--capture-frame-ratio',safeRatio.toFixed(5));
+    stage?.style.setProperty('--capture-side-ratio',sideRatio.toFixed(5));
+    stage?.classList.toggle('capture-side-stacked',safeRatio>1);
+  }
   function setCompareMode(mode){
     compareMode=mode==='side'?'side':'wipe';
     const stage=$('compareStage');
@@ -1068,6 +1079,7 @@
       const setCompareText=(id,value)=>{const target=$(id);if(target)target.textContent=value;};
       const phaseIndexForHeading=PHASES.findIndex(phase=>phase.id===activePhase);
       const phaseComparison=selectedPhase?.comparison||{};
+      setCompareStageRatio(phaseComparison);
       const measuredZoneRatios=phaseRows.map(row=>row?.comparison?.changedPixelRatio).filter(value=>value!==null&&value!==undefined&&Number.isFinite(Number(value))).map(Number);
       const zoneAverage=selectedZone.averageChangedPixelRatio!==null&&selectedZone.averageChangedPixelRatio!==undefined
         ?Number(selectedZone.averageChangedPixelRatio)
@@ -1200,6 +1212,7 @@
     $('beforeTag').textContent='ANTES · '+(data?.builds?.before?.build||'versión anterior');
     $('afterTag').textContent='DESPUÉS · '+(data?.builds?.after?.build||'candidata');
     const comparison=data?.phases?.find(p=>p.id===activePhase)?.comparison;
+    setCompareStageRatio(comparison);
     $('phaseMeta').textContent=ready.length+' / 4 fases · '+(comparison?.changedPixelRatio!=null?number(comparison.changedPixelRatio*100,1)+'% de píxeles distintos':'comparación visual capturada');
     updateCompareOverlay();
   }
