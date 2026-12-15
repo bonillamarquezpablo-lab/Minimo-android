@@ -27,6 +27,8 @@ const manifest = {
   capturedAt: new Date().toISOString(),
   url: BASE_URL + '?playertest=1&debug=1&test=1',
   renderer: null,
+  runnerWebglPreflight: null,
+  engineWebglContextReuse: null,
   mobileCssViewport: MOBILE_PROFILE,
   deviceScaleFactor: Number.isFinite(DEVICE_SCALE_FACTOR) ? DEVICE_SCALE_FACTOR : 1,
   navigationMs: null,
@@ -351,6 +353,20 @@ async function main() {
       timeout: 90000
     });
     manifest.navigationMs = Number((performance.now() - stepStartedAt).toFixed(1));
+    manifest.runnerWebglPreflight = await page.evaluate(() => {
+      const canvas=document.getElementById('renderCanvas');
+      if(!canvas)return{available:false,reason:'renderCanvas missing before startup'};
+      const options={alpha:true,antialias:true,depth:true,stencil:true,preserveDrawingBuffer:true,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false};
+      let context=null,kind=null;
+      try{context=canvas.getContext('webgl2',options);if(context)kind='webgl2';}catch(error){return{available:false,reason:'webgl2 context creation threw: '+String(error?.message||error)};}
+      if(!context){try{context=canvas.getContext('webgl',options);if(context)kind='webgl';}catch(error){return{available:false,reason:'webgl context creation threw: '+String(error?.message||error)};}}
+      if(!context)return{available:false,reason:'Chromium returned null for WebGL2 and WebGL on renderCanvas'};
+      window.__ELSN_SMOKE_RUNNER_WEBGL_CONTEXT__=context;
+      const extension=context.getExtension('WEBGL_debug_renderer_info');
+      return{available:true,kind,attributes:context.getContextAttributes(),renderer:extension?String(context.getParameter(extension.UNMASKED_RENDERER_WEBGL)):String(context.getParameter(context.RENDERER)),version:String(context.getParameter(context.VERSION))};
+    });
+    assert.ok(manifest.runnerWebglPreflight.available,
+      'Fallo del runner: Chromium no pudo crear WebGL en renderCanvas antes de iniciar el juego: '+JSON.stringify(manifest.runnerWebglPreflight));
 
     // Follow the real first-run/returning-player flow. Returning players already have
     // an identity and the game moves directly from the profile selector into booting;
@@ -494,6 +510,14 @@ async function main() {
       recorder: window.__elSinNombreStartupSmoke || null
     }));
     manifest.bootstrap = bootstrap;
+    manifest.engineWebglContextReuse = await page.evaluate(() => {
+      const scene=window.BABYLON?.EngineStore?.LastCreatedScene||window.__ELSN_FAUNA_CAPTURE_SCENE__||null;
+      const engine=scene&&typeof scene.getEngine==='function'?scene.getEngine():null;
+      const runnerContext=window.__ELSN_SMOKE_RUNNER_WEBGL_CONTEXT__||null;
+      return{engineCreated:!!engine,runnerContextCreated:!!runnerContext,reusedRunnerContext:!!engine&&!!runnerContext&&engine._gl===runnerContext,engineVersion:engine?._gl?.getParameter?.(engine._gl.VERSION)||null};
+    });
+    assert.ok(manifest.engineWebglContextReuse.engineCreated&&manifest.engineWebglContextReuse.reusedRunnerContext,
+      'Babylon no inició sobre el contexto WebGL que el runner preinicializó: '+JSON.stringify(manifest.engineWebglContextReuse)+' · '+JSON.stringify(bootstrap));
     assert.ok(bootstrap.helperReady,
       'El juego mostró un fallo antes de preparar el modelo protagonista: ' +
       JSON.stringify(bootstrap));
@@ -1133,6 +1157,15 @@ async function main() {
     manifest.worldUpdateWaitMs = Number((performance.now() - worldUpdateWaitStartedAt).toFixed(1));
     manifest.worldUpdateCountAtCapture = await page.evaluate(() =>
       window.getGameHealthDebug()?.worldUpdateCount ?? null);
+    try {
+      await page.waitForFunction(() => {
+        const resolution=window.__ELSN_RENDER_RESOLUTION?.();
+        return Number(resolution?.renderWidth)>1&&Number(resolution?.renderHeight)>1;
+      }, undefined, {timeout:3000,polling:50});
+    } catch (error) {
+      const state=await page.evaluate(()=>({resolution:window.__ELSN_RENDER_RESOLUTION?.()||null,canvas:(()=>{const c=document.getElementById('renderCanvas');return c?{width:c.width,height:c.height,clientWidth:c.clientWidth,clientHeight:c.clientHeight}:null;})(),worldUpdateCount:window.getGameHealthDebug?.()?.worldUpdateCount??null}));
+      throw new Error('Babylon no dimensionó el framebuffer por encima de 1×1 tras la espera acotada de resize: '+JSON.stringify(state)+' · '+String(error?.message||error));
+    }
     const renderResolution=await page.evaluate(()=>window.__ELSN_RENDER_RESOLUTION?.()||null);
     assert.ok(renderResolution,'Falta la telemetría del framebuffer de Babylon.');
     assert.ok(Number.isFinite(renderResolution.renderWidth)&&Number.isFinite(renderResolution.renderHeight)&&renderResolution.renderWidth>0&&renderResolution.renderHeight>0,

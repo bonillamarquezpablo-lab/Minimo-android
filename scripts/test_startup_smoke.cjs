@@ -17,5 +17,13 @@ assert.match(smoke,/querySelector\('#loadHelp'\)\?\.textContent/,
   'The browser smoke must expose the resource/phase error shown to the player.');
 assert.match(smoke,/timeout: 180000/,
   'The startup wait must have a bounded, explicit deadline.');
+assert.ok(smoke.includes('runnerWebglPreflight') &&
+  smoke.includes('Fallo del runner: Chromium no pudo crear WebGL') &&
+  smoke.includes('window.__ELSN_SMOKE_RUNNER_WEBGL_CONTEXT__=context') &&
+  smoke.includes('reusedRunnerContext:!!engine&&!!runnerContext&&engine._gl===runnerContext') &&
+  smoke.includes('Babylon no inició sobre el contexto WebGL que el runner preinicializó') &&
+  smoke.includes('Babylon no dimensionó el framebuffer por encima de 1×1 tras la espera acotada de resize') &&
+  smoke.includes('{timeout:3000,polling:50}'),
+  'The browser smoke must separate runner WebGL capability from Babylon startup and verify that Babylon reuses the actual canvas context.');
 
 console.log('OK: startup error recorder and player.modelReady check are installed.');
