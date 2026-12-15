@@ -70,6 +70,8 @@ const renderLoopEnd = builder.indexOf('\n', renderLoopStart);
 const renderLoopReplacement = renderLoopStart >= 0 && renderLoopEnd > renderLoopStart ? builder.slice(renderLoopStart, renderLoopEnd) : '';
 assert.ok(html.includes('startupProbeActive=window.__ELSN_STARTUP_PERFORMANCE_PROBE_ACTIVE__===true;') &&
   probe.includes('const targetFps=60;') &&
+  gate.includes('const maxStartupFpsGateAttempts=4;') &&
+  gate.includes('startupFpsGate.allowAfterTimeout=true') &&
   !probe.includes('adaptRenderQuality') &&
   renderLoopReplacement.includes('if(!startupProbeActive)adaptRenderQuality(dt,rawFrameMs);'),
   'The startup probe must measure full update+render at the device target without changing render quality during the sample.');
