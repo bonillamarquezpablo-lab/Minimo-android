@@ -64,6 +64,8 @@ assert.ok(app.includes("['in_progress','queued','waiting','requested'].includes(
 assert.ok(css.includes('.active-run-card.selected')&&css.includes('.active-run-track.is-running'),'Active executions need clear selection and a live visual state.');
 for(const marker of ['@media(max-width:720px)','evidence-inline','evidence-pair','progress-ring strong.is-spinning','guide-panel','guide-focus','guide-fab','phase-placeholder','compare-stage','radar-map','metric-card','chart-card','chart-target','chart-help','prefers-reduced-motion'])assert.ok(css.includes(marker),'Missing responsive visual system: '+marker);
 assert.ok(runner.includes('publishComparisonPreviews'),'Unified inspector must publish web-readable A/B previews.');
+assert.ok(runner.includes("comparisonPreviewPersistence") && runner.includes("previewPersistence") && runner.includes("capturePersistence"),'The run manifest must state where its comparison images were saved.');
+assert.ok(runner.includes("GitHub no guardó") && runner.includes("Guardar capturas en el historial del Inspector") && runner.includes("status='published'"),'Failed preview uploads must remain visible as failed evidence and block a false success report.');
 assert.ok(runner.includes('m.islands||[]'),'The 13-island inventory must be included in the published run manifest.');
 assert.ok(runner.includes('m.habitableStructures||[]'),'The radar needs measured structure grounding details.');
 assert.ok(runner.includes('m.initialPhysicalAudit?.structuralCandidates||[]'),'The radar needs the scene inventory of structural candidates.');
