@@ -110,6 +110,6 @@ assert.ok(contactSheet.includes("gallery/thumbs/") && contactSheet.includes("qua
 assert.ok(runner.includes("GitHub Git Data API") && runner.includes("createImageBlob") && runner.includes("base_tree:parent.tree.sha"),"Gallery images and their index must be published in a single verified Git tree update.");
 assert.ok(hrafn.includes("page.screenshot") && hrafn.includes("scale:'device'") && report.includes("preview_width = 1280"),"A/B previews must capture at device pixel density and use high-resolution contact strips.");
 assert.ok(customCapture.includes("page.screenshot") && customCapture.includes("scale:'device'") && customCapture.includes("captureMethod") && customCapture.includes("pngWidth") && customCapture.includes("Math.abs(capturedAspect-sourceAspect)<0.02") && customCapture.includes("pngWidth>=640"),"Scene screenshots must use device-pixel capture and validate useful resolution and aspect ratio without rejecting internal render scaling.");
-console.log("Full-resolution scene gallery, mobile 16:9 A/B comparison and image publishing contracts: PASS");
+console.log("Full-resolution scene gallery, native-aspect A/B comparison and image publishing contracts: PASS");
 
 console.log("Capturas image persistence, remote load recovery, per-image download and compact workspace contract: PASS");
