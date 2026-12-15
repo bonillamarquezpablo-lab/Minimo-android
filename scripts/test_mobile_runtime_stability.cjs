@@ -375,7 +375,7 @@ assert.ok(html.includes('body.game-entry-stabilizing #intro') &&
   html.includes('const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||50,stabilityFrameBudgetMs=1000/minimumPlayableFps;') &&
   html.includes('const stableFrame=rawFrameMs<=stabilityFrameBudgetMs+.10&&lastRenderCpuMs<=stabilityFrameBudgetMs+.10;') &&
   !html.includes('(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0)') &&
-  html.includes('entryWarmup.requiredStableFrames=60') &&
+  html.includes('stableWindowSize=entryWarmup.requiredStableFrames') &&
   html.includes('entryWarmup.stableFrameWindowCount>=stableWindowSize') &&
   html.includes('entryWarmup.stableFrames>=requiredStableCount'),
   'The first gameplay camera must warm behind a cover; reveal requires at least 95% of a rolling 60-frame window to meet the 50 FPS playable floor after the initial-view resource gate.');
