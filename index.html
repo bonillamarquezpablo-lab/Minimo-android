@@ -11378,6 +11378,7 @@ function villageHostileDefenders(vl){
   // exclusivamente del siguiente fotograma para retirar la portada de seguridad.
   const reportEntryWarmupWait=()=>{
    if(!state.active)return;
+   state.timeoutHandle=null;
    state.timeoutCount++;
    const elapsedMs=performance.now()-state.startedAtPerformance;
    const observedFrameMs=Number(state.lastFrameMs)||0;
