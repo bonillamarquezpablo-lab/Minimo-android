@@ -592,11 +592,14 @@
     const node=$('compareSaveStatus');
     if(node)node.textContent=String(message||'');
   }
-  function setCompareEmpty(title,message,showRetry=false){
-    const heading=$('compareEmptyTitle'),body=$('compareEmptyMessage'),retry=$('compareRetry');
+  function setCompareEmpty(title,message,showRetry=false,archiveUrl=''){
+    const heading=$('compareEmptyTitle'),body=$('compareEmptyMessage'),retry=$('compareRetry'),archive=$('compareArchiveLink');
     if(heading)heading.textContent=title;
     if(body)body.textContent=message;
     if(retry)retry.hidden=!showRetry;
+    const prefix='https://github.com/'+OWNER+'/'+REPO+'/actions/runs/';
+    const safeArchive=typeof archiveUrl==='string'&&archiveUrl.startsWith(prefix)&&/^https:\/\/github\.com\//.test(archiveUrl)?archiveUrl:'';
+    if(archive){archive.hidden=!safeArchive;if(safeArchive)archive.href=safeArchive;}
     if($('compareEmpty'))$('compareEmpty').hidden=false;
     if($('compareStage'))$('compareStage').hidden=true;
   }
@@ -616,7 +619,8 @@
     }
     $('compareOverallStatus').textContent='CAPTURA NO DISPONIBLE';
     setCompareControlsEnabled(false);
-    setCompareEmpty('No se pudo cargar la captura','El archivo no está disponible en el historial remoto. Pulsa Reintentar carga para volver a comprobarlo.',true);
+    const source=progressData?._sourceRun;
+    setCompareEmpty('No se pudo cargar la captura','El archivo no está disponible en el historial remoto. Pulsa Reintentar carga para volver a comprobarlo.',true,source?.html_url?source.html_url+'#artifacts':'');
     setCaptureSaveStatus('No se pueden descargar imágenes hasta recuperar la captura.');
   }
   function updateCaptureAssetStatus(){
@@ -867,8 +871,13 @@
             ?'Se muestran las últimas capturas guardadas del informe anterior.'
             :manifest?.level!=='deep'
               ?'Esta ejecución no genera comparativas. Inicia una inspección en nivel Profundo para crear y guardar capturas.'
-              :'Las imágenes ANTES y DESPUÉS aparecerán aquí cuando finalice la publicación de capturas.';
-        setCompareEmpty('Capturas pendientes',message,false);
+              :activeRun?.status==='in_progress'
+                ?'La inspección sigue en curso. Las imágenes aparecerán cuando termine la captura y se guarden en el historial.'
+                :activeRun?.status==='queued'
+                  ?'La inspección está en cola. Las capturas aparecerán cuando se ejecute el nivel Profundo.'
+                  :'La inspección terminó sin imágenes publicadas. Revisa los archivos de la ejecución.';
+        const archiveUrl=manifest?._sourceRun?.html_url?manifest._sourceRun.html_url+'#artifacts':'';
+        setCompareEmpty('Capturas pendientes',message,false,archiveUrl);
         $('phaseMeta').textContent=availablePhases+' / 4 horas disponibles';
         setCompareText('compareCaptureState',persistence?.status==='failed'?'No guardadas':'Pendiente');
         setCompareText('compareCaptureStatus','Esperando archivos');
@@ -937,7 +946,7 @@
       setCompareImageFrame(beforeImage,null,0,false);setCompareImageFrame(afterImage,null,0,false);setCompareImageFrame(differenceImage,null,0,false);
       const source=manifest?._sourceRun,hasRecordedPhases=(data?.phases?.length||0)>0;
       const archiveMessage=hasRecordedPhases&&source?.run_number?'El informe #'+source.run_number+' contiene horarios comparados, pero no hay miniaturas accesibles para el visor.':'Esta ejecución todavía no tiene imágenes guardadas.';
-      setCompareEmpty('Capturas no disponibles',archiveMessage,true);
+      setCompareEmpty('Capturas no disponibles',archiveMessage,true,source?.html_url?source.html_url+'#artifacts':'');
       $('phaseMeta').textContent=ready.length+' / 4 fases disponibles';return;
     }
     setCompareControlsEnabled(true,!!selected.difference);
