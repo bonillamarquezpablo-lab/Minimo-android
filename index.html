@@ -11344,13 +11344,13 @@ function villageHostileDefenders(vl){
    for(const [selector,display] of Object.entries(state.originalDisplay||{})){const node=introOverlay.querySelector(selector);if(node)node.style.display=display;}
    introOverlay.style.background='';introOverlay.style.backdropFilter='';
   }
-  if(typeof recordStartupTask==='function')recordStartupTask('Estabilización de la primera vista',state.startedAtPerformance,performance.now(),reason==='stable-playable-fps'?'ready':reason==='bypassed-test-renderer'?'test-only':'bounded-timeout',{reason,stableFrames:state.stableFrames,observedFps:state.lastObservedFps||null,targetFps:state.targetFps||60,minimumPlayableFps:state.minimumPlayableFps||50,compileStatus:state.shaderCompileStatus,compileError:state.shaderCompileError||null});
+  if(typeof recordStartupTask==='function')recordStartupTask('Estabilización de la primera vista',state.startedAtPerformance,performance.now(),reason==='stable-playable-fps'?'ready':reason==='bypassed-test-renderer'?'test-only':'bounded-timeout',{reason,stableFrames:state.stableFrames,observedFps:state.lastObservedFps||null,averageFrameMs:state.averageFrameMs||null,frameP95Ms:state.frameP95Ms||null,averageRenderCpuMs:state.averageRenderCpuMs||null,renderCpuP95Ms:state.renderCpuP95Ms||null,targetFps:state.targetFps||60,minimumPlayableFps:state.minimumPlayableFps||50,compileStatus:state.shaderCompileStatus,compileError:state.shaderCompileError||null});
   console.info('EL SIN NOMBRE: estabilización de entrada terminada.',window.__ELSN_GAMEPLAY_ENTRY_WARMUP__);
  }
  function startGameplayEntryWarmup(){
   const state=window.__ELSN_GAMEPLAY_ENTRY_WARMUP__={
    active:true,state:'warming-gameplay-camera',startedAt:new Date().toISOString(),startedAtPerformance:performance.now(),
-   maxDurationMs:12000,timeoutCount:0,targetFps:60,minimumPlayableFps:50,targetFrameBudgetMs:1000/60,minimumPlayableFrameBudgetMs:1000/50,frameBudgetMs:1000/50,stableFrames:0,requiredStableFrames:120,renderedFrames:0,shaderReady:true,timeoutHandle:null,
+   statusRefreshMs:3000,timeoutCount:0,targetFps:60,minimumPlayableFps:50,targetFrameBudgetMs:1000/60,minimumPlayableFrameBudgetMs:1000/50,frameBudgetMs:1000/50,stableFrames:0,requiredStableFrames:120,renderedFrames:0,frameSamples:[],sampleWindowSize:120,shaderReady:true,timeoutHandle:null,
    shaderCompileStatus:'precompiled-before-selector',shaderReadyAt:Number(performance.now().toFixed(1)),
    shaderCompileError:null,waitingItems:null,lastFrameMs:null,lastRenderCpuMs:null
   };
@@ -11378,13 +11378,13 @@ function villageHostileDefenders(vl){
    if(!state.active)return;
    state.timeoutCount++;
    state.state='waiting-for-stable-frame-pacing';
-   const observedFrameMs=Number(state.lastFrameMs)||0;
-   const observedFps=observedFrameMs>0?Math.min(240,1000/observedFrameMs):0;
+   const observedFps=Number(state.lastObservedFps)||0;
+   const sampleCount=state.frameSamples?.length||0;
    const story=introOverlay&&introOverlay.querySelector('.introStory');
-   if(story)story.textContent='El mundo está preparado. Esperando '+state.requiredStableFrames+' fotogramas estables a '+state.minimumPlayableFps+' FPS como mínimo'+(observedFps>0?' · '+Math.round(observedFps)+' FPS medidos':'')+'. La partida no se mostrará hasta estabilizarse.';
-   state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs);
+   if(story)story.textContent='Comprobando estabilidad a 50 FPS: '+sampleCount+'/'+state.sampleWindowSize+' fotogramas'+(observedFps>0?' · '+Math.round(observedFps)+' FPS medios':'')+'. Se permiten pequeños tirones sin bajar la calidad.';
+   state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.statusRefreshMs);
   };
-  state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs);
+  state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.statusRefreshMs);
   // Las variantes registradas ya superaron la barrera de shaders antes del selector.
   // Aquí solo se calienta la cámara real con renders normales, sin abrir otra cola de compilación.
  }
@@ -14133,10 +14133,23 @@ function update(dt){
      entryWarmup.lastRenderCpuMs=Number(lastRenderCpuMs.toFixed(2));
      try{entryWarmup.waitingItems=typeof scene.getWaitingItemsCount==='function'?scene.getWaitingItemsCount():0;}catch(_){entryWarmup.waitingItems=null;}
      const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||50,stabilityFrameBudgetMs=1000/minimumPlayableFps;
-     // Scene-wide waitingItems also counts streamed assets on distant islands; the initial-view resource gate has already validated critical assets. Do not let optional background downloads hold the player behind the intro.
-     const stableFrame=rawFrameMs<=stabilityFrameBudgetMs+.10&&lastRenderCpuMs<=stabilityFrameBudgetMs+.10;
-     entryWarmup.stableFrames=stableFrame?entryWarmup.stableFrames+1:0;entryWarmup.requiredStableFrames=120;entryWarmup.targetFps=60;entryWarmup.stabilityFrameBudgetMs=Number(stabilityFrameBudgetMs.toFixed(2));entryWarmup.lastObservedFps=rawFrameMs>0?Number((1000/rawFrameMs).toFixed(1)):0;
-     if(entryWarmup.shaderReady&&entryWarmup.stableFrames>=entryWarmup.requiredStableFrames&&entryWarmup.lastObservedFps>=minimumPlayableFps)finishGameplayEntryWarmup('stable-playable-fps');
+     // Una ventana móvil de dos segundos evita que un único tirón reinicie toda la espera.
+     // La media debe alcanzar 50 FPS y el 95% de las muestras debe mantenerse cerca del límite.
+     const sampleWindow=entryWarmup.frameSamples;
+     sampleWindow.push({frameMs:rawFrameMs,renderCpuMs:lastRenderCpuMs});
+     if(sampleWindow.length>entryWarmup.sampleWindowSize)sampleWindow.shift();
+     if(sampleWindow.length>=entryWarmup.sampleWindowSize){
+      const frameTimes=sampleWindow.map(sample=>sample.frameMs),renderCpuTimes=sampleWindow.map(sample=>sample.renderCpuMs);
+      const averageFrameMs=frameTimes.reduce((sum,value)=>sum+value,0)/frameTimes.length;
+      const averageRenderCpuMs=renderCpuTimes.reduce((sum,value)=>sum+value,0)/renderCpuTimes.length;
+      const percentile95=values=>{const ordered=values.slice().sort((a,b)=>a-b);return ordered[Math.min(ordered.length-1,Math.ceil(ordered.length*.95)-1)]||0;};
+      const frameP95Ms=percentile95(frameTimes),renderCpuP95Ms=percentile95(renderCpuTimes),allowedP95Ms=stabilityFrameBudgetMs*1.10;
+      const stableWindow=averageFrameMs<=stabilityFrameBudgetMs+.10&&frameP95Ms<=allowedP95Ms&&averageRenderCpuMs<=stabilityFrameBudgetMs+.10&&renderCpuP95Ms<=allowedP95Ms;
+      entryWarmup.stableFrames=stableWindow?entryWarmup.requiredStableFrames:0;entryWarmup.targetFps=60;entryWarmup.stabilityFrameBudgetMs=Number(stabilityFrameBudgetMs.toFixed(2));
+      entryWarmup.averageFrameMs=Number(averageFrameMs.toFixed(2));entryWarmup.frameP95Ms=Number(frameP95Ms.toFixed(2));entryWarmup.averageRenderCpuMs=Number(averageRenderCpuMs.toFixed(2));entryWarmup.renderCpuP95Ms=Number(renderCpuP95Ms.toFixed(2));
+      entryWarmup.lastObservedFps=averageFrameMs>0?Number((1000/averageFrameMs).toFixed(1)):0;
+      if(entryWarmup.shaderReady&&stableWindow&&entryWarmup.lastObservedFps>=minimumPlayableFps)finishGameplayEntryWarmup('stable-playable-fps');
+     }
     }
     if(startupWarmupRenderDue){
      startupWarmupRenderCount++;
