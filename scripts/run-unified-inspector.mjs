@@ -386,6 +386,7 @@ async function main(){
       exitCode:sceneGalleryPersistence.status==='published'?0:1,
       error:sceneGalleryPersistence.status==='published'?null:(sceneGalleryPersistence.error||('Galería parcial: '+sceneGalleryPersistence.assets+' archivos publicados.'))
     });
+    statusSha=null;
     writeJson(path.join(OUT,'manifest.json'),{schema:1,startedAt,level:INSPECTOR_LEVEL,phases,finishedAt:null});
   }else{
     sceneGalleryPersistence.reason=SKIP_VISUAL_CAPTURES?'La captura visual se omitió en esta ejecución.':'La galería completa requiere el nivel Completo o Profundo.';
@@ -458,6 +459,9 @@ async function main(){
       ]:[])
     ]
   };
+  // Comparison previews and gallery uploads create Git commits on inspector-status.
+  // Refresh the progress-record SHA before the final status write to avoid a stale-blob conflict.
+  statusSha=null;
   writeJson(path.join(OUT,'manifest.json'),report);
   const lines=[
     '# EL SIN NOMBRE — Inspector único','',
