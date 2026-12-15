@@ -787,49 +787,48 @@ body.preflight.audio-gate #modeSelect{display:none!important}
 #mapCoords{font-size:8.5px;min-height:22px;display:flex;align-items:center;justify-content:center;}
 #map.expanded{width:min(94vw,1040px);max-height:78dvh;}
 
-/* 0.6.398 — portada ilustrada de EL SIN NOMBRE. La imagen y el botón comparten un marco 9:16. */
+/* 0.6.399 — portada limpia, una sola ilustración y acceso visible en móviles. */
 #audioGate{background:#071317!important}
 #audioGate .audioGateBackdrop{
  position:absolute;inset:0;z-index:0;pointer-events:none;
- background-color:#071317;
- background-image:linear-gradient(180deg,rgba(4,13,17,.60),rgba(4,12,16,.70)),url("./assets/cover/el-sin-nombre-cover.webp");
- background-position:center 38%;background-size:cover;background-repeat:no-repeat;
+ background:
+  radial-gradient(ellipse at 50% 42%,rgba(34,54,57,.38) 0%,rgba(7,19,23,.82) 62%,#03090c 100%);
 }
 #audioGate .audioGatePoster{
  position:absolute;z-index:2;left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%);
  width:min(100vw,56.25dvh);height:min(100dvh,177.7778vw);
  max-width:100vw;max-height:100dvh;aspect-ratio:9/16;overflow:hidden;
+ background:#071317;
 }
 #audioGate .audioGateArtwork{
  position:absolute;inset:0;display:block;width:100%;height:100%;
- object-fit:fill;object-position:center;user-select:none;-webkit-user-drag:none;
+ object-fit:contain;object-position:center;user-select:none;-webkit-user-drag:none;
 }
 #audioGate #audioGateStart{
- position:absolute!important;left:20.5%!important;top:89.7%!important;
- width:59%!important;height:7%!important;min-height:0!important;
- margin:0!important;padding:0!important;display:block!important;
- border:0!important;border-radius:4px!important;
- background:transparent!important;box-shadow:none!important;
- color:transparent!important;font:0/0 system-ui!important;
- letter-spacing:0!important;text-shadow:none!important;
- cursor:pointer!important;touch-action:manipulation!important;
- -webkit-tap-highlight-color:transparent!important;
+ position:absolute!important;z-index:4!important;left:50%!important;top:auto!important;
+ right:auto!important;bottom:max(18px,calc(env(safe-area-inset-bottom,0px) + 12px))!important;
+ transform:translateX(-50%)!important;
+ width:min(84vw,340px)!important;height:auto!important;min-height:56px!important;
+ margin:0!important;padding:0 24px!important;display:flex!important;
+ align-items:center!important;justify-content:center!important;
+ border:1px solid #f0d39a!important;border-radius:7px!important;
+ background:linear-gradient(180deg,#c59a5b 0%,#a8753d 48%,#704526 100%)!important;
+ box-shadow:0 8px 26px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,245,219,.58),0 0 0 1px rgba(232,194,128,.22)!important;
+ color:#fff1d2!important;font:950 13px/1 system-ui,sans-serif!important;
+ letter-spacing:2px!important;text-align:center!important;text-shadow:0 2px 5px rgba(42,25,11,.85)!important;
+ cursor:pointer!important;touch-action:manipulation!important;-webkit-tap-highlight-color:transparent!important;
 }
 #audioGate #audioGateStart:focus-visible{
- outline:3px solid #f3d9a8!important;outline-offset:3px!important;
- background:rgba(255,230,174,.08)!important;
+ outline:3px solid #fff0cb!important;outline-offset:4px!important;
+ box-shadow:0 0 0 7px rgba(239,207,153,.22),0 8px 26px rgba(0,0,0,.62)!important;
 }
-#audioGate #audioGateStart:active{background:rgba(255,230,174,.12)!important}
+#audioGate #audioGateStart:active{transform:translate(-50%,2px)!important;filter:brightness(1.08)}
 #audioGate #audioGateStart:disabled{
- display:grid!important;place-items:center!important;
- border:1px solid rgba(238,207,146,.75)!important;
- background:rgba(8,18,20,.88)!important;
- color:#f3dfb8!important;font:900 11px/1 system-ui,sans-serif!important;
- letter-spacing:1.5px!important;text-shadow:0 2px 6px #000!important;
-}
-#audioGate .audioGateVisuallyHidden{
- position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;
- overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ border-color:rgba(238,207,146,.85)!important;
+ background:linear-gradient(180deg,#8a6c45,#4a3424)!important;
+ color:#f3dfb8!important;font:900 12px/1 system-ui,sans-serif!important;
+ letter-spacing:1.6px!important;
 }
 </style>
 <!-- EL SIN NOMBRE 0.6.185: hosted HTTPS build; engine, models, environment and Foley are bundled on the same origin. -->
@@ -1275,11 +1274,9 @@ body.game-running #loading{display:none!important;visibility:hidden!important;op
 <div id="audioGate" role="dialog" aria-modal="true" aria-label="Portada de EL SIN NOMBRE">
  <div class="audioGateBackdrop" aria-hidden="true"></div>
  <div class="audioGatePoster">
-  <img class="audioGateArtwork" src="./assets/cover/el-sin-nombre-cover.webp" alt="" fetchpriority="high" decoding="async" draggable="false">
-  <button id="audioGateStart" type="button" aria-label="Entrar al mundo" title="Entrar al mundo">
-   <span class="audioGateVisuallyHidden">ENTRAR AL MUNDO</span>
-  </button>
+  <img class="audioGateArtwork" src="./assets/cover/el-sin-nombre-cover.webp" alt="Un guerrero nórdico y un lobo frente a la costa" fetchpriority="high" decoding="async" draggable="false">
  </div>
+ <button id="audioGateStart" type="button" aria-label="Entrar al mundo" title="Entrar al mundo">ENTRAR AL MUNDO</button>
 </div>
 
 <div id="modeSelect" role="dialog" aria-modal="true" aria-label="Elegir perfil gráfico">
