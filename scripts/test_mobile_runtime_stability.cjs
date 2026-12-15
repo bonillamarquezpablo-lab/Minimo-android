@@ -350,7 +350,7 @@ assert.ok(gameplayEntryWarmupSource.includes("state:'warming-gameplay-camera'") 
   gameplayEntryWarmupSource.includes('targetFps:60') &&
   gameplayEntryWarmupSource.includes('minimumPlayableFps:50')&&gameplayEntryWarmupSource.includes('minimumPlayableFrameBudgetMs:1000/50')&&gameplayEntryWarmupSource.includes('requiredStableFrames:120') &&
   gameplayEntryWarmupSource.includes('frameSamples:[],sampleWindowSize:120') &&
-  gameplayEntryWarmupSource.includes("if(window.__ELSN_STARTUP_FPS_GATE__?.status==='bypassed-test-renderer'){ ") &&
+  gameplayEntryWarmupSource.includes("if(window.__ELSN_STARTUP_FPS_GATE__?.status==='bypassed-test-renderer'){") &&
   gameplayEntryWarmupSource.includes("finishGameplayEntryWarmup('bypassed-test-renderer')") &&
   gameplayEntryWarmupSource.includes("shaderCompileStatus:'precompiled-before-selector'") &&
   !gameplayEntryWarmupSource.includes('scene.compileMaterialsAsync()') &&
