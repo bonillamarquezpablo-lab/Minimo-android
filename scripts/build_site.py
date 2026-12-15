@@ -3431,7 +3431,8 @@ function updateWildlife(dt){
    const performanceWithinTarget=samples.length>=sampleFloor&&averageFps>=targetFps*.995&&p95<=p95LimitMs&&p99<=p99LimitMs&&maximum<=maximumLimitMs&&withinBudgetPct>=95;
    const playableFrameBudgetMs=1000/minimumPlayableFps;
    const withinPlayableBudgetPct=samples.length?Number((samples.filter(value=>value<=playableFrameBudgetMs+.15).length/samples.length*100).toFixed(1)):0;
-   const performanceWithinPlayableFloor=samples.length>=sampleFloor&&averageFps>=minimumPlayableFps*.995&&p95<=playableFrameBudgetMs&&p99<=playableFrameBudgetMs*1.10&&maximum<=playableFrameBudgetMs*2&&withinPlayableBudgetPct>=95;
+   const playableP95LimitMs=playableFrameBudgetMs*1.10,playableP99LimitMs=playableFrameBudgetMs*1.50,playableMaximumLimitMs=playableFrameBudgetMs*4,playableBudgetPctFloor=90;
+   const performanceWithinPlayableFloor=samples.length>=sampleFloor&&averageFps>=minimumPlayableFps*.995&&p95<=playableP95LimitMs&&p99<=playableP99LimitMs&&maximum<=playableMaximumLimitMs&&withinPlayableBudgetPct>=playableBudgetPctFloor;
     const performanceStable=performanceWithinPlayableFloor;
    const ready=firstFrameRendered===true&&!!scene&&Array.isArray(scene.meshes)&&scene.meshes.length>0;
    const entryAllowed=ready&&performanceWithinPlayableFloor;
@@ -3448,7 +3449,8 @@ function updateWildlife(dt){
  let startupFpsGateAttempts=1;
  if(!startupFpsGate.ready)throw new Error('No se pudo medir la primera vista antes de abrir el menú: '+JSON.stringify(startupFpsGate));
  while(startupFpsGate.entryAllowed!==true){
-  setLoadingProgress(97,'Esperando un render estable de al menos 50 FPS (objetivo 60) antes de continuar…');
+  const measuredFps=Number(startupFpsGate.averageFps)||0;
+  setLoadingProgress(97,'Esperando al menos 50 FPS (objetivo 60) · '+(measuredFps>0?measuredFps.toFixed(1)+' FPS medidos':'midiendo el primer render')+'…');
   await new Promise(resolve=>setTimeout(resolve,1000));
   startupFpsGate=await verifyStartupFramePacing();
   startupFpsGateAttempts++;
