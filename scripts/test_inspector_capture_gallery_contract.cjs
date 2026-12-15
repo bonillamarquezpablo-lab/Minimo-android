@@ -80,7 +80,7 @@ assert.ok(workbenchCss.includes(".capture-lab-hero") &&
  workbenchCss.includes(".capture-inspector-panel") && workbenchCss.includes("touch-action:pan-y"),
  "The comparison workspace must have a distinct responsive visual-lab layout.");
 
-assert.ok(/phase1-live\.js\?v=11/.test(html) &&
+assert.ok(/phase1-live\.js\?v=12/.test(html) &&
  /app\.js\?v=20261214\.7/.test(html),
  "The live report and zone comparison scripts must use fresh cache keys.");
 console.log("Inspector live-session report + multi-zone before/after Capturas contract: PASS");
