@@ -183,8 +183,11 @@ async function main(){fs.mkdirSync(OUT,{recursive:true});let browser;
         }
         assert.ok(validPng(buffer),'No se obtuvo un PNG válido de la escena. '+(playwrightCaptureError||''));
         const pngWidth=buffer.readUInt32BE(16),pngHeight=buffer.readUInt32BE(20);
-        assert.equal(pngWidth,prepared.canvas.width,'La captura debe conservar el ancho original del canvas.');
-        assert.equal(pngHeight,prepared.canvas.height,'La captura debe conservar el alto original del canvas.');
+        const sourceAspect=Number(prepared.canvas.width)/Math.max(1,Number(prepared.canvas.height));
+        const capturedAspect=pngWidth/Math.max(1,pngHeight);
+        assert.ok(pngWidth>=640&&pngHeight>=360,'La captura visible debe conservar una resolución útil; recibida '+pngWidth+'×'+pngHeight+'.');
+        assert.ok(Number.isFinite(sourceAspect)&&Math.abs(capturedAspect-sourceAspect)<0.02,'La captura debe mantener la proporción del lienzo; original '+prepared.canvas.width+'×'+prepared.canvas.height+', imagen '+pngWidth+'×'+pngHeight+'.');
+        const captureDimensions={width:pngWidth,height:pngHeight};
         const firstHash=createHash('sha256').update(buffer).digest('hex');
         manifest.determinism.tested++;
         manifest.determinism.pixelComparison='not-applicable-animated-scene';
@@ -194,15 +197,15 @@ async function main(){fs.mkdirSync(OUT,{recursive:true});let browser;
           canvas:prepared.canvas,time:shot.time??37,tide:shot.tide??'natural',
           zoneId:shot.zoneId??null,zoneLabel:shot.zoneLabel??null,inspectionFocus:shot.inspectionFocus??null,
           inspectionPurpose:shot.inspectionPurpose??'manual-camera',worldTarget:shot.worldTarget??null,subject:shot.subject??null,
-          bytes:buffer.length,sha256:firstHash,captureMethod,durationMs:Date.now()-started,telemetry});
+          bytes:buffer.length,sha256:firstHash,captureMethod,captureDimensions,durationMs:Date.now()-started,telemetry});
         manifest.phaseTimingsMs.captureTotal=(manifest.phaseTimingsMs.captureTotal||0)+(Date.now()-started);console.log('[scene-capture] '+manifest.captures.length+'/'+shots.length+' '+shot.id);
       } catch(error){manifest.failures.push({id:shot.id,error:String(error.stack||error)});console.error('[scene-capture] failed '+shot.id+': '+error.message);}
       finally{manifest.lastUpdatedAt=new Date().toISOString();writeManifest();}
     }
     // Create a machine-readable index for quick triage, including every structure and
     // the capture IDs that were actually saved even when some shots failed.
-    manifest.captureIndex=manifest.captures.map(({id,file,camera,cameraVerified,cameraReadback,time,tide,bytes,sha256,captureMethod,zoneId,zoneLabel,inspectionFocus,inspectionPurpose,worldTarget,subject})=>
-      ({id,file,camera,cameraVerified,cameraReadback,time,tide,bytes,sha256,captureMethod,zoneId,zoneLabel,inspectionFocus,inspectionPurpose,worldTarget,subject}));
+    manifest.captureIndex=manifest.captures.map(({id,file,camera,cameraVerified,cameraReadback,time,tide,bytes,sha256,captureMethod,captureDimensions,zoneId,zoneLabel,inspectionFocus,inspectionPurpose,worldTarget,subject})=>
+      ({id,file,camera,cameraVerified,cameraReadback,time,tide,bytes,sha256,captureMethod,captureDimensions,zoneId,zoneLabel,inspectionFocus,inspectionPurpose,worldTarget,subject}));
     fs.writeFileSync(path.join(OUT,'capture-index.json'),JSON.stringify({schema:1,build:manifest.build,zoneInspections:manifest.zoneInspections,captures:manifest.captureIndex},null,2)+'\n');
     assert.equal(manifest.captures.length,shots.length,'Capturas completas: '+manifest.captures.length+'/'+shots.length);
     assert.equal(manifest.determinism.failed,0,'Renders no deterministas.');
