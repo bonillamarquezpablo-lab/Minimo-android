@@ -896,17 +896,30 @@ def main() -> None:
     if "nextRenderAt" in index_html or "frameIntervalMs" in index_html:
         fail("El perfil Calidad no puede limitar el bucle de renderizado a 60 Hz; debe seguir la frecuencia real de la pantalla.")
     startup_entry_warmup_markers = (
-        "targetFps:60,minimumPlayableFps:60",
-        "targetFrameBudgetMs:1000/60,frameBudgetMs:1000/60",
-        "const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||60,stabilityFrameBudgetMs=1000/minimumPlayableFps;",
+        "targetFps:60,minimumPlayableFps:50",
+        "targetFrameBudgetMs:1000/60,minimumPlayableFrameBudgetMs:1000/50,frameBudgetMs:1000/50",
+        "const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||50,stabilityFrameBudgetMs=1000/minimumPlayableFps;",
         "entryWarmup.requiredStableFrames=120",
         "if(window.__ELSN_STARTUP_FPS_GATE__?.status==='bypassed-test-renderer'){",
         "finishGameplayEntryWarmup('bypassed-test-renderer')",
         "entryWarmup.stableFrames>=entryWarmup.requiredStableFrames",
     )
     missing_startup_entry_warmup = [marker for marker in startup_entry_warmup_markers if marker not in index_html]
-    if missing_startup_entry_warmup or "minimumPlayableFps:20" in index_html or "minimumPlayableFps)||20" in index_html:
-        fail("La segunda barrera de entrada debe exigir 120 fotogramas consecutivos a 60 FPS; no se permite un suelo de 20 FPS.")
+    if missing_startup_entry_warmup:
+        fail("La segunda barrera de entrada debe exigir 120 fotogramas consecutivos a un mínimo de 50 FPS y conservar el objetivo de 60 FPS.")
+    startup_fps_gate_markers = (
+        "const targetFps=60;",
+        "const minimumPlayableFps=50;",
+        "const playableFrameBudgetMs=1000/minimumPlayableFps;",
+        "const performanceWithinPlayableFloor=samples.length>=sampleFloor&&averageFps>=minimumPlayableFps*.995",
+        "const performanceStable=performanceWithinPlayableFloor",
+        "const entryAllowed=ready&&performanceWithinPlayableFloor;",
+        "Esperando un render estable de al menos 50 FPS (objetivo 60) antes de continuar…",
+    )
+    missing_startup_fps_gate = [marker for marker in startup_fps_gate_markers if marker not in index_html]
+    if missing_startup_fps_gate:
+        fail("La preparación previa al menú debe permitir 50 FPS estables como mínimo y conservar el objetivo de 60 FPS.")
+
     if "meshSelectionStaticWorldMatrixFreezeMs:spatialSelectionStats.staticWorldMatrixFreezeMs" not in index_html or "meshSelectionStaticWorldMatrixFreezeErrors:spatialSelectionStats.staticWorldMatrixFreezeErrors" not in index_html or "meshSelectionActorBoundsGroupCount:spatialSelectionStats.actorBoundsGroupCount" not in index_html or "meshSelectionActorBoundsGroupsCulled:spatialSelectionStats.actorBoundsGroupsCulled" not in index_html:
         fail("La telemetría de congelación de matrices estáticas debe registrar coste y errores.")
     if "fpsFrameSamples.fill(0);fpsFrameSampleCount=0;fpsFrameSampleCursor=0;" not in index_html or "gameplayAgeSeconds:startupTimeline.gameStartedAt?" not in index_html or "gameplaySamples:fpsFrameSampleCount" not in index_html or "gameplaySampleWarmup:fpsFrameSampleCount<90" not in index_html:
