@@ -371,16 +371,18 @@ assert.ok(smoke.includes("const coveredWarmup = warmup?.active === true") &&
   smoke.includes('campaignMenuHidden') &&
   smoke.includes("{ timeout: 20000, polling: 10 }") &&
   smoke.includes("window.__ELSN_GAMEPLAY_ENTRY_WARMUP__?.active !== true"),
-  'The gameplay smoke must verify that the stabilizing cover has a rendered visible box, allow its full 12-second bound plus scheduling margin, keep menu actions hidden and wait for the cover to clear before inspecting gameplay.');
+  'The gameplay smoke must verify that the stabilizing cover has a rendered visible box, allow the rolling two-second warm-up plus scheduling margin, keep menu actions hidden and wait for the cover to clear before inspecting gameplay.');
 assert.ok(html.includes('body.game-entry-stabilizing #intro') &&
   html.includes('body.game-entry-stabilizing #hud') &&
   html.includes('if(gameStarted){') &&
   html.includes('const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||50,stabilityFrameBudgetMs=1000/minimumPlayableFps;') &&
-  html.includes('const stableFrame=rawFrameMs<=stabilityFrameBudgetMs+.10&&lastRenderCpuMs<=stabilityFrameBudgetMs+.10;') &&
+  html.includes('frameSamples:[],sampleWindowSize:120') &&
+  html.includes('const sampleWindow=entryWarmup.frameSamples;') &&
+  html.includes('const stableWindow=averageFrameMs<=stabilityFrameBudgetMs+.10&&frameP95Ms<=allowedP95Ms&&averageRenderCpuMs<=stabilityFrameBudgetMs+.10&&renderCpuP95Ms<=allowedP95Ms;') &&
   !html.includes('(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0)') &&
-  html.includes('entryWarmup.requiredStableFrames=120') &&
-  html.includes('entryWarmup.stableFrames>=entryWarmup.requiredStableFrames'),
-  'The first gameplay camera must warm behind a cover; reveal requires 120 consecutive frames at the playable 50 FPS floor after the initial-view resource gate.');
+  html.includes('requiredStableFrames:120') &&
+  html.includes("finishGameplayEntryWarmup('stable-playable-fps')"),
+  'The first gameplay camera must warm behind a cover; reveal requires a rolling two-second window averaging at least 50 FPS, with small isolated hitches tolerated after initial resources are ready.');
 const npcVisibilityCullStart=html.indexOf('function updateNpcShadowLod(dt)');
 const npcVisibilityCullEnd=html.indexOf('function worldEntityVisualDue(',npcVisibilityCullStart);
 const npcVisibilityCullSource=npcVisibilityCullStart>=0&&npcVisibilityCullEnd>npcVisibilityCullStart
