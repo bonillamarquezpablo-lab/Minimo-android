@@ -133,12 +133,12 @@ async function publishComparisonPreviews(){
 async function publishSceneCaptureGallery(){
   const root=path.resolve('artifacts/custom-scene-captures');
   const sourceIndex=readJson(path.join(root,'gallery-index.json'));
-  const result={status:'failed',runId:STATUS_RUN_ID||null,branch:STATUS_BRANCH,planned:0,captured:0,failed:0,unattempted:0,assets:0,items:[],indexUrl:'',errors:[]};
+  const result={status:'failed',runId:STATUS_RUN_ID||null,branch:STATUS_BRANCH,planned:0,captured:0,generated:0,failed:0,unattempted:0,assets:0,items:[],indexUrl:'',errors:[]};
   try{
     if(!STATUS_TOKEN||!STATUS_REPOSITORY||!STATUS_RUN_ID)throw new Error('No hay credenciales de GitHub para publicar la galería.');
     if(!sourceIndex||!Array.isArray(sourceIndex.items))throw new Error('No existe gallery-index.json o su catálogo está incompleto.');
     result.planned=Number(sourceIndex.planned)||sourceIndex.items.length;
-    result.captured=Number(sourceIndex.captured)||sourceIndex.items.length;
+    result.generated=Number(sourceIndex.captured)||sourceIndex.items.length;
     result.failed=Number(sourceIndex.failed)||0;
     result.unattempted=Number(sourceIndex.unattempted)||0;
     if(!sourceIndex.items.length)throw new Error('La inspección no produjo ninguna imagen para la galería.');
@@ -176,15 +176,19 @@ async function publishSceneCaptureGallery(){
     }
     await Promise.all(Array.from({length:Math.min(workers,sourceIndex.items.length)},()=>uploadWorker()));
     const publishedItems=result.items.filter(Boolean);
+    result.captured=publishedItems.length;
+    result.failed+=result.errors.length;
     const publishedIndex={
       ...sourceIndex,
       runId:STATUS_RUN_ID,
       branch:STATUS_BRANCH,
       publishedAt:new Date().toISOString(),
       captured:publishedItems.length,
-      originalCaptured:result.captured,
+      generated:result.generated,
+      failed:result.failed,
       publishedAssets:result.assets,
       publicationErrors:result.errors,
+      complete:!!sourceIndex.complete&&publishedItems.length===sourceIndex.items.length&&result.errors.length===0,
       items:publishedItems
     };
     const indexBytes=Buffer.from(JSON.stringify(publishedIndex,null,2)+'\n');
@@ -235,9 +239,13 @@ async function publishSceneCaptureGallery(){
     result.publishedAt=new Date().toISOString();
     console.log('[INSPECTOR_SCENE_GALLERY_PUBLISHED] '+JSON.stringify({runId:STATUS_RUN_ID,planned:result.planned,captured:result.captured,publishedAssets:result.assets,failed:result.failed,unattempted:result.unattempted,publicationErrors:result.errors.length,status:result.status}));
   }catch(error){
-    result.status=result.assets?'partial':'failed';
+    result.unpublishedBlobs=result.assets;
+    result.assets=0;
+    result.captured=0;
+    result.items=[];
+    result.status='failed';
     result.error=String(error?.message||error);
-    console.error('[INSPECTOR_SCENE_GALLERY_PUBLISH_FAILED] '+JSON.stringify({runId:STATUS_RUN_ID,assets:result.assets,error:result.error}));
+    console.error('[INSPECTOR_SCENE_GALLERY_PUBLISH_FAILED] '+JSON.stringify({runId:STATUS_RUN_ID,unpublishedBlobs:result.unpublishedBlobs,error:result.error}));
   }
   return result;
 }
