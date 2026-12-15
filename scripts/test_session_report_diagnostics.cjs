@@ -74,16 +74,16 @@ const frameLoadStart=liveDiagnostics.indexOf("frame.addEventListener('load', () 
 const frameLoadEnd=liveDiagnostics.indexOf("\n  frame.addEventListener('error'",frameLoadStart);
 assert.ok(frameLoadStart>=0&&frameLoadEnd>frameLoadStart,"The embedded game load handler must remain testable.");
 const frameLoad=liveDiagnostics.slice(frameLoadStart,frameLoadEnd);
-assert.ok(frameLoad.includes("$('liveGameSample').disabled = true") &&
+assert.ok(frameLoad.includes("setLiveControls('waiting')") &&
   frameLoad.includes("beginWaitingForGame();"),
   "Live sampling must remain disabled until telemetry confirms that the game is ready.");
 const beginGameLoadStart=liveDiagnostics.indexOf("function beginGameLoad()");
 const beginGameLoadEnd=liveDiagnostics.indexOf("function beginWaitingForGame()",beginGameLoadStart);
 assert.ok(beginGameLoadStart>=0&&beginGameLoadEnd>beginGameLoadStart&&
-  liveDiagnostics.slice(beginGameLoadStart,beginGameLoadEnd).includes("$('liveGameStop').disabled = true"),
+  liveDiagnostics.slice(beginGameLoadStart,beginGameLoadEnd).includes("setLiveControls('loading')"),
   "The report-finalization button must remain disabled during game loading.");
 assert.ok(inspectorHtml.includes('game-history.js?v=3') &&
-  inspectorHtml.includes('phase1-live.js?v=11') &&
+  inspectorHtml.includes('phase1-live.js?v=12') &&
   inspectorHtml.includes('app.js?v=20261214.7'),
   "All fixed Inspector modules must use fresh mobile-browser cache keys.");
 
@@ -192,7 +192,7 @@ assert.ok(workbench.includes("Long Animation Frames") && workbench.includes("jsH
   "The Inspector must surface browser long-animation-frame attribution and the JavaScript heap growth trend.");
 assert.ok(workbench.includes("timeoutFallbackSamples") && workbench.includes("healthSnapshotReadP95Ms") && workbench.includes("subsystemSnapshotReadP95Ms"),
   "The Inspector must show timeout-fallback coverage and separate health-snapshot/subsystem read costs.");
-assert.ok(inspectorHtml.includes("unified-workbench.css?v=20") && inspectorHtml.includes("unified-workbench.js?v=27"),
+assert.ok(inspectorHtml.includes("unified-workbench.css?v=21") && inspectorHtml.includes("unified-workbench.js?v=28"),
   "Inspector cache versions must point to the new diagnostic layout.");
 const loadReportStart = workbench.indexOf("  async function loadReport() {");
 const loadReportEnd = workbench.indexOf("\n  async function persistImportedReport", loadReportStart);
@@ -360,6 +360,6 @@ console.log("post-match performance diagnosis: PASS");
 assert.ok(inspectorHtml.includes('diagnostic-triage-core.js?v=1') &&
   inspectorHtml.indexOf('diagnostic-triage-core.js?v=1') < inspectorHtml.indexOf('../scripts/npc-agent-core.js') &&
   inspectorHtml.includes('npc-agents.js?v=4') &&
-  inspectorHtml.includes('unified-workbench.css?v=20') &&
-  inspectorHtml.includes('unified-workbench.js?v=27'),
+  inspectorHtml.includes('unified-workbench.css?v=21') &&
+  inspectorHtml.includes('unified-workbench.js?v=28'),
   "The live session report must use the shared triage module and current Inspector asset versions.");
