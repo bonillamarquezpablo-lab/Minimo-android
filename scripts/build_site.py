@@ -2842,6 +2842,9 @@ function updateWildlife(dt){
         if(!isSafeIslandGroundPoint(homeIsland,nx,nz,Infinity,1.05,.52)){blockedBy='unsafe-ground';continue;}
         wildlifeCollisionChecks++;
         if(!canWildlifeMoveForAnimal(animal,nx,nz)){blockedBy='occupied-by-world-or-animal';continue;}
+        const frameProbeX=root.position.x+Math.sin(candidateHeading)*speed*frameDt;
+        const frameProbeZ=root.position.z+Math.cos(candidateHeading)*speed*frameDt;
+        if(!tryLandSegment(root.position.x,root.position.z,frameProbeX,frameProbeZ,animal.collisionRadius,animal)){blockedBy='blocked-by-collision-resolver';continue;}
         selectedHeading=candidateHeading;break;
        }
        if(selectedHeading!==null){
@@ -2870,10 +2873,34 @@ function updateWildlife(dt){
      if(segmentClear){
       root.position.x=nextX;root.position.z=nextZ;
      }else{
-      animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;
-      animal._wildlifeLastMoveAccepted=false;
-      animal._wildlifeLastMoveBlockedReason=groundSafe?'blocked-during-integration':'unsafe-ground-during-integration';
-      playWildlifeAnimation(animal,'idle');
+      // The coarse steering probe can miss a tree/building or terrain edge that
+      // the full movement resolver catches. Re-route immediately instead of
+      // leaving a healthy animal stopped until a later AI decision.
+      let recoveredHeading=null;
+      const recoverySpeed=animal.flee>0?WILDLIFE_MODEL_DEFS[animal.kind].runSpeed:WILDLIFE_MODEL_DEFS[animal.kind].walkSpeed;
+      for(const offset of wildlifeSteeringOffsets.slice(1)){
+       const candidateHeading=animal.heading+offset;
+       const candidateX=root.position.x+Math.sin(candidateHeading)*recoverySpeed*frameDt;
+       const candidateZ=root.position.z+Math.cos(candidateHeading)*recoverySpeed*frameDt;
+       if(!isSafeIslandGroundPoint(homeIsland,candidateX,candidateZ,Infinity,1.05,.52))continue;
+       if(!canWildlifeMoveForAnimal(animal,root.position.x+Math.sin(candidateHeading)*recoverySpeed*.12,root.position.z+Math.cos(candidateHeading)*recoverySpeed*.12))continue;
+       if(!tryLandSegment(root.position.x,root.position.z,candidateX,candidateZ,animal.collisionRadius,animal))continue;
+       recoveredHeading=candidateHeading;break;
+      }
+      if(recoveredHeading!==null){
+       animal.heading=recoveredHeading;
+       animal._wildlifeVelocityX=Math.sin(recoveredHeading)*recoverySpeed;
+       animal._wildlifeVelocityZ=Math.cos(recoveredHeading)*recoverySpeed;
+       animal._wildlifeLastMoveAccepted=true;
+       animal._wildlifeLastMoveBlockedReason='replanned-after-integration-block';
+       root.rotation.y=recoveredHeading;
+       playWildlifeAnimation(animal,animal.flee>0?'run':'walk');
+      }else{
+       animal._wildlifeVelocityX=0;animal._wildlifeVelocityZ=0;
+       animal._wildlifeLastMoveAccepted=false;
+       animal._wildlifeLastMoveBlockedReason=groundSafe?'blocked-during-integration':'unsafe-ground-during-integration';
+       playWildlifeAnimation(animal,'idle');
+      }
      }
     }
     // Heading rotation is written only when an AI decision changes it above.
