@@ -817,27 +817,7 @@
       return;
     }
     $('compareOverallStatus').textContent='CAPTURA NO DISPONIBLE';
-    function setCompareMode(mode){
-    compareMode=mode==='side'?'side':'wipe';
-    const stage=$('compareStage');
-    stage?.classList.toggle('compare-side-by-side',compareMode==='side');
-    document.querySelectorAll('[data-compare-mode]').forEach(button=>{
-      button.setAttribute('aria-pressed',String(button.dataset.compareMode===compareMode));
-    });
-    const sliderPanel=document.querySelector('.capture-slider-panel');
-    if(sliderPanel)sliderPanel.hidden=compareMode==='side'||$('compareRange').disabled;
-    const differenceLabel=document.querySelector('.capture-difference-toggle');
-    if(differenceLabel)differenceLabel.hidden=compareMode==='side'||$('differenceToggle').disabled;
-    if(compareMode==='side'){
-      differenceVisible=false;
-      $('afterImage').style.clipPath='none';
-      $('differenceToggle').checked=false;
-      $('compareStage')?.classList.remove('show-difference');
-    }else{
-      updateCompareOverlay();
-    }
-  }
-  setCompareControlsEnabled(false);
+    setCompareControlsEnabled(false);
     const source=progressData?._sourceRun;
     setCompareEmpty('No se pudo cargar la captura','El archivo no está disponible en el historial remoto. Pulsa Reintentar carga para volver a comprobarlo.',true,source?.html_url?source.html_url+'#artifacts':'');
     setCaptureSaveStatus('No se pueden descargar imágenes hasta recuperar la captura.');
@@ -983,6 +963,26 @@
     }finally{
       if(button){button.textContent=kind==='before'?'Descargar ANTES':kind==='after'?'Descargar DESPUÉS':'Descargar diferencias';}
       updateCaptureDownloadButtons();
+    }
+  }
+  function setCompareMode(mode){
+    compareMode=mode==='side'?'side':'wipe';
+    const stage=$('compareStage');
+    stage?.classList.toggle('compare-side-by-side',compareMode==='side');
+    document.querySelectorAll('[data-compare-mode]').forEach(button=>{
+      button.setAttribute('aria-pressed',String(button.dataset.compareMode===compareMode));
+    });
+    const sliderPanel=document.querySelector('.capture-slider-panel');
+    if(sliderPanel)sliderPanel.hidden=compareMode==='side'||$('compareRange').disabled;
+    const differenceLabel=document.querySelector('.capture-difference-toggle');
+    if(differenceLabel)differenceLabel.hidden=compareMode==='side'||$('differenceToggle').disabled;
+    if(compareMode==='side'){
+      differenceVisible=false;
+      $('afterImage').style.clipPath='none';
+      $('differenceToggle').checked=false;
+      stage?.classList.remove('show-difference');
+    }else{
+      updateCompareOverlay();
     }
   }
   function setCompareControlsEnabled(enabled,hasDifference=false){
