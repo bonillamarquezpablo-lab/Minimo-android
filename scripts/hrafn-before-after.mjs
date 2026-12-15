@@ -99,7 +99,7 @@ async function captureZoneFrame(page, shot, phase, label) {
       try{dataUrl=api.captureCanvas();}catch(error){canvasError=String(error?.message||error);}
       return {dataUrl,canvasError};
     }),60000,label+' '+shot.zoneId+' '+phase.id+' canvas fallback');
-    const match=/^data:image\\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(captureResult.dataUrl||'');
+    const match=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(captureResult.dataUrl||'');
     bytes=match?Buffer.from(match[1],'base64'):null;
     canvasError=captureResult.canvasError||canvasError;
   }
