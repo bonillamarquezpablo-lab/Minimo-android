@@ -11377,12 +11377,15 @@ function villageHostileDefenders(vl){
   const reportEntryWarmupWait=()=>{
    if(!state.active)return;
    state.timeoutCount++;
-   state.state='waiting-for-stable-frame-pacing';
+   state.state='bounded-timeout';
    const observedFrameMs=Number(state.lastFrameMs)||0;
    const observedFps=observedFrameMs>0?Math.min(240,1000/observedFrameMs):0;
    const story=introOverlay&&introOverlay.querySelector('.introStory');
-   if(story)story.textContent='El mundo está preparado. Esperando '+state.requiredStableFrames+' fotogramas estables a '+state.minimumPlayableFps+' FPS como mínimo'+(observedFps>0?' · '+Math.round(observedFps)+' FPS medidos':'')+'. La partida no se mostrará hasta estabilizarse.';
-   state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs);
+   if(story)story.textContent='La vista está tardando más de lo previsto. Entraremos y seguiremos vigilando el rendimiento.';
+   state.timeoutHandle=null;
+   console.warn('EL SIN NOMBRE: se agotó la espera de estabilización; se abre la partida sin declarar 50 FPS estables.',{stableFrames:state.stableFrames,requiredStableFrames:state.requiredStableFrames,observedFps:Number(observedFps.toFixed(1)),lastRenderCpuMs:state.lastRenderCpuMs});
+   finishGameplayEntryWarmup('bounded-timeout');
+   msg('La partida se ha abierto, pero aún no se han alcanzado 50 FPS estables.');
   };
   state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs);
   // Las variantes registradas ya superaron la barrera de shaders antes del selector.
