@@ -27,7 +27,7 @@ assert.match(capture,/captureZoneFrame/);
 assert.match(capture,/typeof clock\.pause !== 'function'/);
 assert.doesNotMatch(capture,/api\.render\(\)/,'The A/B capture must not force an extra synchronous full-scene render.');
 assert.match(capture,/page\.screenshot\(\{type:'png',clip:bounds,scale:'device'/);
-assert.match(capture,/60000, label\+' '\+shot\.zoneId\+' '\+phase\.id\+' canvas fallback'/);
+assert.match(capture,/60000,\s*label\+' '\+shot\.zoneId\+' '\+phase\.id\+' canvas fallback'/);
 assert.match(capture,/readUInt32BE\(16\)>=640&&value\.readUInt32BE\(20\)>=360/);
 assert.match(capture,/await page\.waitForTimeout\(750\)/);
 assert.match(capture,/if\(shots\.length>120\)/);
