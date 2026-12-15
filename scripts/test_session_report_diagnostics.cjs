@@ -46,6 +46,30 @@ assert.ok(liveDiagnostics.includes("function finishLiveSession()") &&
   liveDiagnostics.includes("samples,recentSamples:samples.slice(-60)") &&
   liveDiagnostics.includes("sessionFinding:finding"),
   "The Inspector must finalize the measured live session and emit a complete report with its own samples and analysis.");
+const sampleRecorderStart=liveDiagnostics.indexOf("  function recordHistorySample(sample) {");
+const sampleRecorderEnd=liveDiagnostics.indexOf("\n  function resetSessionMeasurements()",sampleRecorderStart);
+assert.ok(sampleRecorderStart>=0&&sampleRecorderEnd>sampleRecorderStart,"The live sample recorder must remain independently testable.");
+const sampleRecorder=liveDiagnostics.slice(sampleRecorderStart,sampleRecorderEnd);
+assert.ok(sampleRecorder.includes("totalCapturedSamples++")&&sampleRecorder.includes("totalValidSamples++")&&sampleRecorder.includes("invalidEvidenceSamples++")&&sampleRecorder.includes("droppedSamples++"),
+  "Every readable gameplay snapshot must be retained, while complete frame windows and partial evidence are counted separately.");
+const takeSampleStart=liveDiagnostics.indexOf("  function takeSample() {");
+const takeSampleEnd=liveDiagnostics.indexOf("\n  function startSampling()",takeSampleStart);
+assert.ok(takeSampleStart>=0&&takeSampleEnd>takeSampleStart,"The live sample action must remain independently testable.");
+const takeSampleSource=liveDiagnostics.slice(takeSampleStart,takeSampleEnd);
+assert.ok(takeSampleSource.includes("if (sample.game.gameStarted === true) recordHistorySample(sample)")&&!takeSampleSource.includes("&& sample.game.dataQuality.validFrameWindow"),
+  "A sample with readable FPS but incomplete frame-time percentiles must still be stored as partial evidence.");
+const finishStart=liveDiagnostics.indexOf("  function finishLiveSession(){");
+const finishEnd=liveDiagnostics.indexOf("\n  function render(sample",finishStart);
+assert.ok(finishStart>=0&&finishEnd>finishStart,"The session finalizer must remain independently testable.");
+const finishSource=liveDiagnostics.slice(finishStart,finishEnd);
+assert.ok(finishSource.indexOf("takeSample()")<finishSource.indexOf("buildReport(lastSnapshot)")&&!finishSource.includes("!history.length"),
+  "Finalization must take one last reading and must not refuse to generate a report merely because there are no complete frame windows.");
+const reportBuildStart=liveDiagnostics.indexOf("  function buildReport(latest = lastSnapshot) {");
+const reportBuildEnd=liveDiagnostics.indexOf("\n  function finishLiveSession()",reportBuildStart);
+assert.ok(reportBuildStart>=0&&reportBuildEnd>reportBuildStart,"The live report builder must remain independently testable.");
+const reportBuildSource=liveDiagnostics.slice(reportBuildStart,reportBuildEnd);
+assert.ok(reportBuildSource.includes("totalValidSampleCount:totalValidSamples")&&reportBuildSource.includes("totalCapturedSampleCount")&&reportBuildSource.includes("invalidEvidenceSampleCount")&&!reportBuildSource.includes("totalValidSampleCount,"),
+  "The report must bind its valid-sample count to the real counter and preserve captured versus partial-reading totals.");
 const frameLoadStart=liveDiagnostics.indexOf("frame.addEventListener('load', () => {");
 const frameLoadEnd=liveDiagnostics.indexOf("\n  frame.addEventListener('error'",frameLoadStart);
 assert.ok(frameLoadStart>=0&&frameLoadEnd>frameLoadStart,"The embedded game load handler must remain testable.");
@@ -59,7 +83,7 @@ assert.ok(beginGameLoadStart>=0&&beginGameLoadEnd>beginGameLoadStart&&
   liveDiagnostics.slice(beginGameLoadStart,beginGameLoadEnd).includes("$('liveGameStop').disabled = true"),
   "The report-finalization button must remain disabled during game loading.");
 assert.ok(inspectorHtml.includes('game-history.js?v=3') &&
-  inspectorHtml.includes('phase1-live.js?v=10') &&
+  inspectorHtml.includes('phase1-live.js?v=11') &&
   inspectorHtml.includes('app.js?v=20261214.7'),
   "All fixed Inspector modules must use fresh mobile-browser cache keys.");
 
@@ -168,7 +192,7 @@ assert.ok(workbench.includes("Long Animation Frames") && workbench.includes("jsH
   "The Inspector must surface browser long-animation-frame attribution and the JavaScript heap growth trend.");
 assert.ok(workbench.includes("timeoutFallbackSamples") && workbench.includes("healthSnapshotReadP95Ms") && workbench.includes("subsystemSnapshotReadP95Ms"),
   "The Inspector must show timeout-fallback coverage and separate health-snapshot/subsystem read costs.");
-assert.ok(inspectorHtml.includes("unified-workbench.css?v=20") && inspectorHtml.includes("unified-workbench.js?v=26"),
+assert.ok(inspectorHtml.includes("unified-workbench.css?v=20") && inspectorHtml.includes("unified-workbench.js?v=27"),
   "Inspector cache versions must point to the new diagnostic layout.");
 const loadReportStart = workbench.indexOf("  async function loadReport() {");
 const loadReportEnd = workbench.indexOf("\n  async function persistImportedReport", loadReportStart);
@@ -337,5 +361,5 @@ assert.ok(inspectorHtml.includes('diagnostic-triage-core.js?v=1') &&
   inspectorHtml.indexOf('diagnostic-triage-core.js?v=1') < inspectorHtml.indexOf('../scripts/npc-agent-core.js') &&
   inspectorHtml.includes('npc-agents.js?v=4') &&
   inspectorHtml.includes('unified-workbench.css?v=20') &&
-  inspectorHtml.includes('unified-workbench.js?v=26'),
+  inspectorHtml.includes('unified-workbench.js?v=27'),
   "The live session report must use the shared triage module and current Inspector asset versions.");
