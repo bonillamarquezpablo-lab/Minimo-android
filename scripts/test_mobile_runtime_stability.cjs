@@ -354,13 +354,13 @@ assert.ok(gameplayEntryWarmupSource.includes("state:'warming-gameplay-camera'") 
   gameplayEntryWarmupSource.includes("shaderCompileStatus:'precompiled-before-selector'") &&
   !gameplayEntryWarmupSource.includes('scene.compileMaterialsAsync()') &&
   html.includes("finishGameplayEntryWarmup('stable-playable-fps')") &&
-  !html.includes("finishGameplayEntryWarmup('bounded-timeout')") &&
+  html.includes("finishGameplayEntryWarmup('bounded-timeout')") &&
   html.includes("const reportEntryWarmupWait=()=>{") &&
-  html.includes("state.state='waiting-for-stable-frame-pacing';") &&
+  html.includes("state.state='bounded-timeout-entry';") &&
   html.includes('state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs);') &&
   html.includes('clearTimeout(state.timeoutHandle);state.timeoutHandle=null;') &&
   html.includes('startGameplayEntryWarmup();'),
-  'The first gameplay simulation remains covered until 120 consecutive frames meet the 50 FPS playable floor while retaining a 60 FPS target; the 12-second interval only repeats the wait message.');
+  'The first gameplay simulation remains covered until 120 consecutive frames meet the 50 FPS playable floor while retaining a 60 FPS target; a single 12-second deadline releases the cover if 50 FPS stability is not reached.');
 assert.ok(smoke.includes("const coveredWarmup = warmup?.active === true") &&
   smoke.includes("coverStyle?.display !== 'none'") &&
   smoke.includes("coverRect?.width > 0 && coverRect?.height > 0") &&
