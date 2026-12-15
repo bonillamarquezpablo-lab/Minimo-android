@@ -3446,12 +3446,19 @@ function updateWildlife(dt){
  setLoadingProgress(97,'Comprobando que el render inicial responde…');
  let startupFpsGate=await verifyStartupFramePacing();
  let startupFpsGateAttempts=1;
+ const maxStartupFpsGateAttempts=4;
  if(!startupFpsGate.ready)throw new Error('No se pudo medir la primera vista antes de abrir el menú: '+JSON.stringify(startupFpsGate));
- while(startupFpsGate.entryAllowed!==true){
-  setLoadingProgress(97,'Esperando un render estable de al menos 50 FPS (objetivo 60) antes de continuar…');
+ while(startupFpsGate.entryAllowed!==true&&startupFpsGateAttempts<maxStartupFpsGateAttempts){
+  setLoadingProgress(97,'Comprobando estabilidad a 50 FPS antes de continuar…');
   await new Promise(resolve=>setTimeout(resolve,1000));
   startupFpsGate=await verifyStartupFramePacing();
   startupFpsGateAttempts++;
+ }
+ if(startupFpsGate.entryAllowed!==true){
+  startupFpsGate.allowAfterTimeout=true;
+  startupFpsGate.status='entry-ready-with-performance-warning';
+  startupFpsGate.warning='No se alcanzaron 50 FPS estables durante las cuatro comprobaciones.';
+  console.warn('EL SIN NOMBRE: mundo y recursos listos; se permite abrir el menú con aviso de rendimiento.',startupFpsGate);
  }
  startupFpsGate.probeAttempts=startupFpsGateAttempts;
  startupResourceSnapshot.fpsGate=startupFpsGate;
@@ -3471,7 +3478,7 @@ function updateWildlife(dt){
   if(startupResourceSnapshot.world.coastalIslandCount<1||startupResourceSnapshot.world.coastalReadyForActiveIsland!==true)startupResourceFailures.push('playa, fondo marino o espuma pendientes en la isla inicial');
   if(!startupResourceSnapshot.shaderWarmup||startupResourceSnapshot.shaderWarmup.completeBeforeMenu!==true||startupResourceSnapshot.shaderWarmup.pendingMaterialVariants!==0||startupResourceSnapshot.shaderWarmup.failedMaterialVariants!==0)startupResourceFailures.push('shaders de la isla inicial pendientes antes del menú');
   if(!startupResourceSnapshot.campaignReset||startupResourceSnapshot.campaignReset.ready!==true||window.__ELSN_NEW_CAMPAIGN_READY__!==true)startupResourceFailures.push('estado de nueva partida no preparado antes del menú');
-  if(!startupResourceSnapshot.fpsGate||startupResourceSnapshot.fpsGate.entryAllowed!==true)startupResourceFailures.push('el render inicial no ha respondido antes del menú: '+JSON.stringify(startupResourceSnapshot.fpsGate));
+  if(!startupResourceSnapshot.fpsGate||(startupResourceSnapshot.fpsGate.entryAllowed!==true&&startupResourceSnapshot.fpsGate.allowAfterTimeout!==true))startupResourceFailures.push('el render inicial no ha respondido antes del menú: '+JSON.stringify(startupResourceSnapshot.fpsGate));
  }
  window.__ELSN_STARTUP_RESOURCE_GATE__={ready:startupResourceFailures.length===0,checkedAt:new Date().toISOString(),resources:startupResourceSnapshot,failures:startupResourceFailures,coastalReferenceMode:!!coastalReferenceMode,startupTimeline:getStartupTimelineSnapshot()};
  if(startupResourceFailures.length)throw new Error('RECURSO OBLIGATORIO: barrera inicial de recursos · '+startupResourceFailures.join(' · '));
