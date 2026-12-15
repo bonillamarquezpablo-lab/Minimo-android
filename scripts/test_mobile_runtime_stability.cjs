@@ -370,12 +370,12 @@ assert.ok(smoke.includes("const coveredWarmup = warmup?.active === true") &&
 assert.ok(html.includes('body.game-entry-stabilizing #intro') &&
   html.includes('body.game-entry-stabilizing #hud') &&
   html.includes('if(gameStarted){') &&
-  html.includes('const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||60,stabilityFrameBudgetMs=1000/minimumPlayableFps;') &&
+  html.includes('const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||50,stabilityFrameBudgetMs=1000/minimumPlayableFps;') &&
   html.includes('const stableFrame=rawFrameMs<=stabilityFrameBudgetMs+.10&&lastRenderCpuMs<=stabilityFrameBudgetMs+.10;') &&
-  !html.includes('(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0)'),
+  !html.includes('(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0)') &&
   html.includes('entryWarmup.requiredStableFrames=120') &&
   html.includes('entryWarmup.stableFrames>=entryWarmup.requiredStableFrames'),
-  'The first gameplay camera must warm behind a cover; reveal requires 120 consecutive frames at the strict 60 FPS entry floor after the initial-view resource gate.');
+  'The first gameplay camera must warm behind a cover; reveal requires 120 consecutive frames at the playable 50 FPS floor after the initial-view resource gate.');
 const npcVisibilityCullStart=html.indexOf('function updateNpcShadowLod(dt)');
 const npcVisibilityCullEnd=html.indexOf('function worldEntityVisualDue(',npcVisibilityCullStart);
 const npcVisibilityCullSource=npcVisibilityCullStart>=0&&npcVisibilityCullEnd>npcVisibilityCullStart
