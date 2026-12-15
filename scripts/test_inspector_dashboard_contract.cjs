@@ -87,7 +87,7 @@ assert.ok(app.includes("window.__ELSN_INSPECTOR_NAV__") && app.includes("step.mo
 assert.ok(html.includes('<header class="topbar">')&&html.indexOf('id="guideFab"')<html.indexOf('</header>'),'Help must be opened from the top header.');
 assert.ok(!html.includes('id="guideStart"')&&!app.includes("$('guideStart').addEventListener"),'The page must not show a guide launch card.');
 assert.ok(app.includes("activeRun?.status==='in_progress'?'La prueba aún está trabajando."),'Empty performance charts must explain that the inspection is still running.');
-assert.ok(app.includes("activeRun?.status==='in_progress'?'Las imágenes aún se están preparando."),'An empty comparison must distinguish waiting from a failed/missing result.');
+assert.ok(app.includes("activeRun?.status==='in_progress'") && app.includes("La inspección sigue en curso.") && app.includes("La inspección terminó sin imágenes publicadas."),'An empty comparison must distinguish waiting from a finished run without captures.');
 assert.ok(app.includes("activeRun?.status==='in_progress'?'El inspector aún no ha llegado al inventario del mundo."),'The radar must explain when its data is still being collected.');
 assert.ok(app.includes('function hasUsableReport(manifest)')&&app.includes('function loadLastGoodManifest')&&app.includes('function composeDisplayManifest'),'The dashboard must keep the latest finished report while a new run is active.');
 assert.ok(app.includes('renderLastGoodNotice')&&html.includes('id="lastGoodNotice"'),'The dashboard must identify the source of retained data.');
