@@ -192,7 +192,7 @@ async function publishSceneCaptureGallery(){
     await Promise.all(Array.from({length:Math.min(workers,sourceIndex.items.length)},()=>uploadWorker()));
     const publishedItems=result.items.filter(Boolean);
     result.captured=publishedItems.length;
-    result.failed+=result.errors.length;
+    result.publicationFailed=result.errors.length;
     const publishedIndex={
       ...sourceIndex,
       runId:STATUS_RUN_ID,
@@ -201,6 +201,7 @@ async function publishSceneCaptureGallery(){
       captured:publishedItems.length,
       generated:result.generated,
       failed:result.failed,
+      publicationFailed:result.publicationFailed,
       publishedAssets:result.assets,
       publicationErrors:result.errors,
       complete:!!sourceIndex.complete&&publishedItems.length===sourceIndex.items.length&&result.assets===sourceIndex.items.length*2&&result.errors.length===0,
