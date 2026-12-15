@@ -1885,3 +1885,6 @@ body.wb-inspector-immersive .workbench-home-page{
   .capture-phase-card-copy small{font-size:.43rem}
   .capture-save-menu>summary{font-size:.52rem}
 }
+
+.capture-archive-link{display:inline-flex;align-self:center;margin-top:8px;color:#d9bd92;font-size:.62rem;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.capture-archive-link[hidden]{display:none!important}
