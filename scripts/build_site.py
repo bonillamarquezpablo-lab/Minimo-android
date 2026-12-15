@@ -3471,16 +3471,31 @@ function updateWildlife(dt){
   }
  };
  setLoadingProgress(97,'Comprobando que el render inicial responde…');
+ const startupFpsGateStartedAt=performance.now();
  let startupFpsGate=await verifyStartupFramePacing();
  let startupFpsGateAttempts=1;
+ const startupFpsGateMaxAttempts=4;
  if(!startupFpsGate.ready)throw new Error('No se pudo medir la primera vista antes de abrir el menú: '+JSON.stringify(startupFpsGate));
- while(startupFpsGate.entryAllowed!==true){
+ while(startupFpsGate.entryAllowed!==true&&startupFpsGateAttempts<startupFpsGateMaxAttempts){
   setLoadingProgress(97,'Esperando un render estable de al menos 50 FPS (objetivo 60) antes de continuar…');
   await new Promise(resolve=>setTimeout(resolve,1000));
   startupFpsGate=await verifyStartupFramePacing();
   startupFpsGateAttempts++;
  }
+ if(startupFpsGate.entryAllowed!==true){
+  startupFpsGate={
+   ...startupFpsGate,
+   entryAllowed:true,
+   performanceStable:false,
+   degradedEntry:true,
+   status:'bounded-entry-below-50fps',
+   fallbackReason:'El render inicial no alcanzó 50 FPS estables tras cuatro comprobaciones. Se permite acceder sin reducir los gráficos.'
+  };
+  window.__ELSN_STARTUP_FPS_GATE__=startupFpsGate;
+  console.warn('EL SIN NOMBRE: se agotaron las comprobaciones limitadas de FPS; se mantiene la calidad gráfica y se permite la entrada.',startupFpsGate);
+ }
  startupFpsGate.probeAttempts=startupFpsGateAttempts;
+ recordStartupTask('Comprobación de FPS de entrada',startupFpsGateStartedAt,performance.now(),startupFpsGate.degradedEntry?'degraded':'ready',startupFpsGate);
  startupResourceSnapshot.fpsGate=startupFpsGate;
  const startupResourceFailures=[];
  if(!coastalReferenceMode){
