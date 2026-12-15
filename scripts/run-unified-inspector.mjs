@@ -339,7 +339,7 @@ async function main(){
   await runNodePhase('Texturas, carga y preparación de cámara','scripts/texture-readiness-smoke.mjs',{...common,CAPTURE_PLAN_JSON:PLAN,CAPTURE_TEXTURE_TIMEOUT_MS:'30000',CAPTURE_CANVAS_TIMEOUT_MS:'15000',CAPTURE_CDP_TIMEOUT_MS:'8000',CAPTURE_SKIP_TEXTURE_SCREENSHOT:'1'},10*60*1000);
   await runNodePhase('Cimentación, estructuras y simulación de reparación en entorno desechable','scripts/coastal-structure-grounding-smoke.mjs',common,15*60*1000);
   await runNodePhase('Referencias costeras, agua, visibilidad y capturas de entorno','scripts/coastal-reference.mjs',common,35*60*1000);
-  await runNodePhase('Inventario completo, identidades y cámaras desde el agua','scripts/custom-scene-capture.mjs',{...common,CAPTURE_PLAN_JSON:PLAN},20*60*1000);
+  await runNodePhase('Inventario completo, identidades y cámaras desde el agua','scripts/custom-scene-capture.mjs',{...common,CAPTURE_PLAN_JSON:PLAN},35*60*1000);
   await runNodePhase('Capturas visuales y diagnóstico de fauna terrestre','scripts/fauna-visual-capture.mjs',common,20*60*1000);
   await runPythonPhase('Lámina e informe visual de fauna','scripts/create_fauna_contact_sheet.py','artifacts/fauna-visual-captures');
   // These two report builders read separate artifact folders, so they can safely run together.
@@ -347,6 +347,25 @@ async function main(){
     runPythonPhase('Informe visual unificado de estructuras','scripts/create_scene_capture_contact_sheet.py','artifacts/custom-scene-captures'),
     runPythonPhase('Lámina de referencias costeras','scripts/create_coastal_contact_sheet.py','artifacts/coastal-reference')
   ]);
+
+  let sceneGalleryPersistence={status:'not-required',planned:0,captured:0,failed:0,unattempted:0,assets:0,items:[],indexUrl:''};
+  if(INSPECTOR_LEVEL!=='quick'&&!SKIP_VISUAL_CAPTURES){
+    const publishStarted=Date.now();
+    sceneGalleryPersistence=await publishSceneCaptureGallery();
+    phases.push({
+      name:'Publicar galería de capturas originales',
+      script:'GitHub Git Data API',
+      startedAt:new Date(publishStarted).toISOString(),
+      finishedAt:new Date().toISOString(),
+      status:sceneGalleryPersistence.status==='published'?'passed':'failed',
+      durationMs:Date.now()-publishStarted,
+      exitCode:sceneGalleryPersistence.status==='published'?0:1,
+      error:sceneGalleryPersistence.status==='published'?null:(sceneGalleryPersistence.error||('Galería parcial: '+sceneGalleryPersistence.assets+' archivos publicados.'))
+    });
+    writeJson(path.join(OUT,'manifest.json'),{schema:1,startedAt,level:INSPECTOR_LEVEL,phases,finishedAt:null});
+  }else{
+    sceneGalleryPersistence.reason=SKIP_VISUAL_CAPTURES?'La captura visual se omitió en esta ejecución.':'La galería completa requiere el nivel Completo o Profundo.';
+  }
 
   // The mobile A/B comparator is part of deep inspections only.
   // Complete inspections must not fabricate an unavailable before-image baseline.
@@ -371,7 +390,8 @@ async function main(){
   const custom=summaryFrom('artifacts/custom-scene-captures/manifest.json',m=>({
     build:m.build,islands:m.islands||[],counts:m.auditSummary,structures:m.initialPhysicalAudit?.structuralCandidates||[],
     inspectionErrors:m.initialPhysicalAudit?.errors||{},shots:{planned:m.expandedShotCount,captured:m.captures?.length,failed:m.failures?.length},
-    zones:m.zoneInspections,readiness:m.readiness,textures:m.initialPhysicalAudit?.textures,water:m.initialPhysicalAudit?.water,environment:m.initialPhysicalAudit?.environment
+    zones:m.zoneInspections,readiness:m.readiness,textures:m.initialPhysicalAudit?.textures,water:m.initialPhysicalAudit?.water,environment:m.initialPhysicalAudit?.environment,
+    gallery:sceneGalleryPersistence
   }));
   const fauna=summaryFrom('artifacts/fauna-visual-captures/fauna-visual-summary.json',m=>({
     verdict:m.verdict,animalCount:m.animalCount,captureCount:m.captureCount,warnings:m.warnings||[],failures:m.failures||[],
@@ -393,7 +413,7 @@ async function main(){
     schema:1,mode:'tiered-single-entrypoint-inspection',level:INSPECTOR_LEVEL,readOnlyForMainCapture:true,visualCapturesSkipped:SKIP_VISUAL_CAPTURES,
     note:SKIP_VISUAL_CAPTURES?'Pasada temporal de compilación y auditoría de arranque: las capturas costeras, las panorámicas de escena y la comparación Hrafn se han omitido; el código de captura permanece intacto.':'Las comprobaciones de reparación se ejecutan en navegadores de prueba desechables; no modifican la partida ni los archivos publicados.',
     startedAt,finishedAt:new Date().toISOString(),durationMs:Date.now()-started,
-    baseUrl:BASE_URL,phases,capturePersistence:comparisonPreviewPersistence,results:{player,texture,grounding,coastal,custom,fauna,beforeAfter},
+    baseUrl:BASE_URL,phases,capturePersistence:comparisonPreviewPersistence,captureGalleryPersistence:sceneGalleryPersistence,results:{player,texture,grounding,coastal,custom,fauna,beforeAfter},
     files:[
       'player-startup/manifest.json','texture-readiness-smoke/manifest.json',
       'structure-grounding/manifest.json',
@@ -402,7 +422,7 @@ async function main(){
       ...(SKIP_VISUAL_CAPTURES?[]:[
         'coastal-reference/manifest.json','custom-scene-captures/manifest.json',
         'custom-scene-captures/inspection-report.md','custom-scene-captures/contact-sheet.png',
-        'custom-scene-captures/vision-review-index.json'
+        'custom-scene-captures/vision-review-index.json','custom-scene-captures/gallery-index.json','custom-scene-captures/gallery/'
       ]),
       ...(INSPECTOR_LEVEL==='deep'&&!SKIP_VISUAL_CAPTURES?[
         'hrafn-before-after/manifest.json','hrafn-before-after/report.md',
@@ -439,7 +459,12 @@ async function main(){
     const rig=animal.role==='ambient-bird'?('Vuelo '+(animal.flightRig?.partCount??'—')+'/'+(animal.flightRig?.expectedPartCount??'—')+' · '+(animal.flightRig?.animationPlaying?'activo':'detenido')):'Óseo';
     lines.push('| '+animal.id+' | '+animal.kind+' | '+rig+' | '+(animal.visibleMeshCount??'—')+'/'+(animal.meshCount??'—')+' | '+(animal.skinnedVertices??'—')+' | '+(animal.boneCount??'—')+' | '+(animal.textures??'—')+' | '+(animal.animationGroups??'—')+' | '+[d.width??'—',d.height??'—',d.depth??'—'].join(' × ')+' |');
   }
-    lines.push('','## Inventario de estructuras','',
+    lines.push('','## Galería de capturas','',
+    '- Imágenes originales publicadas: **'+(custom?.gallery?.assets??0)+'**',
+    '- Planificadas: **'+(custom?.gallery?.planned??0)+'** · Fallidas: **'+(custom?.gallery?.failed??0)+'** · Sin ejecutar: **'+(custom?.gallery?.unattempted??0)+'**',
+    '- Estado de la galería: **'+(custom?.gallery?.status||'no disponible')+'**',
+    '- Índice: **'+(custom?.gallery?.indexUrl||'no publicado')+'**','',
+    '## Inventario de estructuras','',
     '- Islas: **'+(custom?.counts?.islands??'no disponible')+'**',
     '- Objetos estructurales candidatos: **'+(custom?.structures?.length??'no disponible')+'**',
     '- Cabañas registradas: **'+(custom?.counts?.huts??'no disponible')+'**',
