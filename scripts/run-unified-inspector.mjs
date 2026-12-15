@@ -109,7 +109,7 @@ async function publishComparisonPreviews(){
         const response=await fetch(endpoint,{method:'PUT',headers,body:JSON.stringify(payload)});
         if(!response.ok)throw new Error('GitHub no guardó '+filename+': HTTP '+response.status+' '+(await response.text()).slice(0,350));
         const saved=await response.json();
-        if(!saved.content?.sha)throw new Error('GitHub no confirmó el archivo guardado: '+filename);
+        if(!saved.content?.sha&&!saved.commit?.sha)throw new Error('GitHub no confirmó el archivo guardado: '+filename);
         previews[zoneId][kind]='https://raw.githubusercontent.com/'+STATUS_REPOSITORY+'/'+STATUS_BRANCH+'/'+relative;
         published++;
       }
