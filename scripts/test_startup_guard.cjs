@@ -184,14 +184,14 @@ assert.ok(gateBlock.includes("id:'initial-coast'")&&gateBlock.includes("id:'init
   !blockingGate.includes("await startupMusicPreload")&&
   blockingGate.includes("await resetCampaignForNewGame()")&&
   blockingGate.includes("verifyStartupFramePacing")&&
-  blockingGate.includes("const minimumPlayableFps=60;")&&
+  blockingGate.includes("const minimumPlayableFps=50;") &&\n  blockingGate.includes("const targetFps=60;") &&\n  blockingGate.includes("const performanceWithinPlayableFloor=")&&
   blockingGate.includes("if(playerStartupTestEnabled||testModeEnabled||coastalReferenceMode)")&&
   gateBlock.includes("startupResourceSnapshot.shaderWarmup.completeBeforeMenu!==true")&&
   !gateBlock.includes("startupResourceSnapshot.shaderWarmup.deferredMaterialVariants!==0")&&
   gateBlock.includes("startupResourceSnapshot.shaderWarmup.pendingMaterialVariants!==0")&&
   gateBlock.includes("startupResourceSnapshot.shaderWarmup.failedMaterialVariants!==0")&&
   builder.includes("scope:'active island and initial camera frustum material vertex-feature variants'"),
-  'La barrera de arranque prepara campaña y shaders, exige 60 FPS reales en dispositivo y limita el bypass a los modos de prueba.');
+  'La barrera de arranque prepara campaña y shaders, permite 50 FPS estables como mínimo y conserva el objetivo de 60 FPS; el bypass sigue limitado a pruebas.');
 
  
 // 0.6.369: heavy world construction must yield instead of monopolizing the main thread.
