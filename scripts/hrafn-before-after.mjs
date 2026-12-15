@@ -83,12 +83,14 @@ async function captureZoneFrame(page, shot, phase, label) {
   // Capture after a normal game frame has had time to present the new view and lighting.
   // Let the normal render loop present the new camera and lighting; never force an extra full-scene render.
   await page.waitForTimeout(750);
-  const valid=value=>Buffer.isBuffer(value)&&value.length>10000&&value.subarray(0,8).toString('hex')==='89504e470d0a1a0a';
-  let bytes=null,method='playwright-canvas-screenshot',canvasError=null;
+  const valid=value=>Buffer.isBuffer(value)&&value.length>10000&&value.subarray(0,8).toString('hex')==='89504e470d0a1a0a'&&value.readUInt32BE(16)>=640&&value.readUInt32BE(20)>=360;
+  let bytes=null,method='playwright-device-scale-canvas-screenshot',canvasError=null;
   try{
     const canvas=page.locator('#renderCanvas');
     await withTimeout(canvas.waitFor({state:'visible',timeout:10000}),12000,label+' canvas visible');
-    bytes=await withTimeout(canvas.screenshot({type:'png',animations:'disabled',timeout:30000}),35000,label+' native canvas screenshot');
+    const bounds=await withTimeout(canvas.boundingBox(),5000,label+' canvas bounds');
+    if(!bounds||bounds.width<1||bounds.height<1)throw new Error('El lienzo no tiene un área visible.');
+    bytes=await withTimeout(page.screenshot({type:'png',clip:bounds,scale:'device',animations:'disabled',timeout:30000}),35000,label+' device-scale canvas screenshot');
   }catch(error){canvasError=String(error?.message||error);}
   if(!valid(bytes)){
     method='game-canvas-readback';
