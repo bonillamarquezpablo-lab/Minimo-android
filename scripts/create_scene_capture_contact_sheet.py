@@ -261,7 +261,8 @@ def main() -> None:
                          "- manifest.json: datos originales de ejecución y telemetría",
                          "- PNG individuales: cada cámara con su identificador y objetivo", ""])
     (OUT / "inspection-report.md").write_text("\n".join(report_lines), encoding="utf-8")
-    print(f"SCENE CONTACT SHEET OK: {target} ({width}x{height}; {len(available)} captures)")\n    print(f"SCENE GALLERY OK: {len(gallery_items)}/{planned} full-resolution JPEGs in {gallery_dir}")
+    print(f"SCENE CONTACT SHEET OK: {target} ({width}x{height}; {len(available)} captures)")
+    print(f"SCENE GALLERY OK: {len(gallery_items)}/{planned} full-resolution JPEGs in {gallery_dir}")
     if missing:
         print("WARN Missing PNGs: " + ", ".join(missing))
 
