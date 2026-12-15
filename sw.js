@@ -233,7 +233,8 @@ self.addEventListener("fetch", event => {
 
   // Offline startup also needs the generated manifest and the two soundtrack files.
   // They are precached with the shell so a first offline launch does not depend on a prior audio play.
-  if (url.pathname.endsWith("/assets/asset-manifest.json") ||
+  if (url.pathname.endsWith("/assets/cover/1797294211002.jpg") ||
+      url.pathname.endsWith("/assets/asset-manifest.json") ||
       url.pathname.endsWith("/assets/audio/menu/winter_s_final_toll.mp3") ||
       url.pathname.endsWith("/assets/audio/gameplay/the_weight_of_empire.mp3") ||
       url.pathname.endsWith("/assets/textures/sand-color.jpg") ||
