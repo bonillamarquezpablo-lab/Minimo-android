@@ -55,8 +55,28 @@ jobs:
           node --check scripts/publish-explorer-patrol.mjs
           node scripts/test_explorer_patrol.mjs
 
+      - name: Compute the stable external asset cache fingerprint
+        id: asset_cache_fingerprint
+        run: echo "fingerprint=$(python scripts/asset_cache_fingerprint.py)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore verified external game assets
+        uses: actions/cache@v4
+        with:
+          path: .asset-cache/
+          key: el-sin-nombre-assets-${{ runner.os }}-${{ runner.arch }}-${{ steps.asset_cache_fingerprint.outputs.fingerprint }}-${{ github.run_id }}
+          restore-keys: |
+            el-sin-nombre-assets-${{ runner.os }}-${{ runner.arch }}-${{ steps.asset_cache_fingerprint.outputs.fingerprint }}-
+            el-sin-nombre-assets-${{ runner.os }}-${{ runner.arch }}-
+
       - name: Build the complete test game
         run: python scripts/build_site.py
+
+      - name: Save downloaded assets even when another resource fails
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .asset-cache/
+          key: el-sin-nombre-assets-${{ runner.os }}-${{ runner.arch }}-${{ steps.asset_cache_fingerprint.outputs.fingerprint }}-${{ github.run_id }}
 
       - name: Install Playwright and Chromium
         run: |

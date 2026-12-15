@@ -143,6 +143,7 @@ REQUIRED_FILES = (
     *MANIFESTS,
     "icon.svg",
     "assets/asset-manifest.json",
+    "assets/cover/el-sin-nombre-cover.webp",
     "assets/environmentSpecular.env",
     "assets/textures/sand-color.jpg",
     "assets/textures/sand-normal-gl.jpg",
