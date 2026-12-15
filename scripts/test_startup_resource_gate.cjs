@@ -243,6 +243,9 @@ assert.ok(html.includes("targetFps:60,minimumPlayableFps:50") &&
   html.includes("percentile95(renderTimes)<=stabilityFrameBudgetMs+.10") &&
   html.includes("entryWarmup.lastObservedFps>=minimumPlayableFps") &&
   html.includes("finishGameplayEntryWarmup('stable-playable-fps')") &&
+  html.includes("finishGameplayEntryWarmup('bounded-average-fps')") &&
+  html.includes("finishGameplayEntryWarmup('user-accepted-current-performance')") &&
+  html.includes("button.textContent='ENTRAR CON EL RENDIMIENTO ACTUAL'") &&
   !html.includes("(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0)") &&
   !html.includes("finishGameplayEntryWarmup('bounded-timeout')"),
   'The game must enter after a rolling 60-frame window demonstrates at least 50 FPS average and stable frame/render timing, allowing isolated spikes without lowering visual quality.');
