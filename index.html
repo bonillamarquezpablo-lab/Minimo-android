@@ -6657,8 +6657,7 @@ void main(void){
    lastError:nearbyNpcVisualUpgradeStats.lastError,updatedAt:nearbyNpcVisualUpgradeStats.updatedAt
   };
  }
- window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot;
- const failedNearbyVisualUpgradeCleanup=new WeakSet();
+const failedNearbyVisualUpgradeCleanup=new WeakSet();
 function disposeFailedNearbyVisualUpgrade(instance){
  if(!instance||(typeof instance!=="object"&&typeof instance!=="function")||failedNearbyVisualUpgradeCleanup.has(instance))return;
  failedNearbyVisualUpgradeCleanup.add(instance);
@@ -6669,7 +6668,8 @@ function disposeFailedNearbyVisualUpgrade(instance){
  skeletons.forEach(skeleton=>{if(!skeleton||isDisposed(skeleton)||typeof skeleton.dispose!=="function")return;try{skeleton.dispose();}catch(_){}});
  nodes.forEach(node=>{if(!node||isDisposed(node)||typeof node.dispose!=="function")return;try{node.dispose(false,true);}catch(_){}});
 }
-function scheduleNearbyNpcVisualUpgrades(delayMs=0){
+ window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot;
+ function scheduleNearbyNpcVisualUpgrades(delayMs=0){
   if(nearbyNpcVisualUpgradeTimer)clearTimeout(nearbyNpcVisualUpgradeTimer);
   nearbyNpcVisualUpgradeTimer=setTimeout(()=>{
    nearbyNpcVisualUpgradeTimer=null;
