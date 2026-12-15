@@ -786,6 +786,51 @@ body.preflight.audio-gate #modeSelect{display:none!important}
 #map{width:clamp(164px,42vw,190px);border-width:2px;}
 #mapCoords{font-size:8.5px;min-height:22px;display:flex;align-items:center;justify-content:center;}
 #map.expanded{width:min(94vw,1040px);max-height:78dvh;}
+
+/* 0.6.398 — portada ilustrada de EL SIN NOMBRE. La imagen y el botón comparten un marco 9:16. */
+#audioGate{background:#071317!important}
+#audioGate .audioGateBackdrop{
+ position:absolute;inset:0;z-index:0;pointer-events:none;
+ background-color:#071317;
+ background-image:linear-gradient(180deg,rgba(4,13,17,.60),rgba(4,12,16,.70)),url("./assets/cover/el-sin-nombre-cover.jpg");
+ background-position:center 38%;background-size:cover;background-repeat:no-repeat;
+}
+#audioGate .audioGatePoster{
+ position:absolute;z-index:2;left:50%;bottom:0;transform:translateX(-50%);
+ width:min(100vw,56.25dvh);height:min(100dvh,177.7778vw);
+ max-width:100vw;max-height:100dvh;aspect-ratio:9/16;overflow:hidden;
+}
+#audioGate .audioGateArtwork{
+ position:absolute;inset:0;display:block;width:100%;height:100%;
+ object-fit:fill;object-position:center;user-select:none;-webkit-user-drag:none;
+}
+#audioGate #audioGateStart{
+ position:absolute!important;left:20.5%!important;top:89.7%!important;
+ width:59%!important;height:7%!important;min-height:0!important;
+ margin:0!important;padding:0!important;display:block!important;
+ border:0!important;border-radius:4px!important;
+ background:transparent!important;box-shadow:none!important;
+ color:transparent!important;font:0/0 system-ui!important;
+ letter-spacing:0!important;text-shadow:none!important;
+ cursor:pointer!important;touch-action:manipulation!important;
+ -webkit-tap-highlight-color:transparent!important;
+}
+#audioGate #audioGateStart:focus-visible{
+ outline:3px solid #f3d9a8!important;outline-offset:3px!important;
+ background:rgba(255,230,174,.08)!important;
+}
+#audioGate #audioGateStart:active{background:rgba(255,230,174,.12)!important}
+#audioGate #audioGateStart:disabled{
+ display:grid!important;place-items:center!important;
+ border:1px solid rgba(238,207,146,.75)!important;
+ background:rgba(8,18,20,.88)!important;
+ color:#f3dfb8!important;font:900 11px/1 system-ui,sans-serif!important;
+ letter-spacing:1.5px!important;text-shadow:0 2px 6px #000!important;
+}
+#audioGate .audioGateVisuallyHidden{
+ position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;
+ overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important;
+}
 </style>
 <!-- EL SIN NOMBRE 0.6.185: hosted HTTPS build; engine, models, environment and Foley are bundled on the same origin. -->
 <!-- Audio Foley CC0: TinyWorlds (OGA Footsteps) y Ogrebane (OGA Battle); índices de distribución Mcamento8/open-game-sfx-index. -->
@@ -1227,84 +1272,13 @@ body.game-running #loading{display:none!important;visibility:hidden!important;op
 </svg>
 
 <canvas id="renderCanvas"></canvas>
-<div id="audioGate" role="dialog" aria-modal="true" aria-label="Entrar en el mundo de EL SIN NOMBRE">
- <div class="audioGateScene" aria-hidden="true">
-  <svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" focusable="false">
-   <defs>
-    <linearGradient id="titleSky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#101d27"/><stop offset=".48" stop-color="#34484b"/><stop offset="1" stop-color="#172d31"/></linearGradient>
-    <linearGradient id="titleSea" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#476064"/><stop offset=".28" stop-color="#173943"/><stop offset="1" stop-color="#07171d"/></linearGradient>
-    <linearGradient id="titlePeak" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#99a39b"/><stop offset=".22" stop-color="#526568"/><stop offset="1" stop-color="#1d3539"/></linearGradient>
-    <linearGradient id="titleSail" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e0d3b4"/><stop offset=".55" stop-color="#aa9671"/><stop offset="1" stop-color="#635744"/></linearGradient>
-    <linearGradient id="titleHull" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#98633d"/><stop offset=".35" stop-color="#513724"/><stop offset="1" stop-color="#101b1d"/></linearGradient>
-    <radialGradient id="titleMoon"><stop stop-color="#f2d9a7" stop-opacity=".78"/><stop offset=".42" stop-color="#d6c39b" stop-opacity=".25"/><stop offset="1" stop-color="#d6c39b" stop-opacity="0"/></radialGradient>
-    <linearGradient id="titleFire" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe6a0"/><stop offset=".48" stop-color="#d77b36"/><stop offset="1" stop-color="#7b3024"/></linearGradient>
-    <pattern id="titleWaterLines" width="190" height="52" patternUnits="userSpaceOnUse"><path d="M0 16q35-9 72 0t92 0M40 42q30-7 62 0t82 0" fill="none" stroke="#a9bbb1" stroke-opacity=".16" stroke-width="2"/></pattern>
-   </defs>
-   <rect width="1920" height="1080" fill="url(#titleSky)"/>
-   <circle cx="1480" cy="244" r="280" fill="url(#titleMoon)"/>
-   <circle cx="1480" cy="244" r="72" fill="#e6d5af" opacity=".50"/>
-   <path d="M-80 170Q230 5 480 168T980 116T1450 80T2000 165" fill="none" stroke="#9eb2a5" stroke-opacity=".12" stroke-width="44"/>
-   <path d="M-80 194Q220 55 480 192T990 143T1480 117T2000 200" fill="none" stroke="#c0c5a8" stroke-opacity=".085" stroke-width="17"/>
-   <g fill="#e6d9bd" opacity=".65">
-    <circle cx="136" cy="170" r="2"/><circle cx="268" cy="105" r="2"/><circle cx="412" cy="220" r="2"/><circle cx="566" cy="112" r="2"/><circle cx="713" cy="172" r="2"/><circle cx="866" cy="79" r="2"/><circle cx="1008" cy="210" r="2"/><circle cx="1167" cy="126" r="2"/><circle cx="1295" cy="92" r="2"/><circle cx="1613" cy="98" r="2"/><circle cx="1778" cy="178" r="2"/><circle cx="1860" cy="288" r="2"/>
-   </g>
-   <path d="M-80 655 110 514 238 556 405 356 514 493 678 280 813 477 952 346 1086 516 1247 320 1372 470 1510 353 1642 478 1780 379 2000 529V790H-80Z" fill="url(#titlePeak)"/>
-   <path d="m345 430 60-74 50 88-55-25-22 36zm276-90 58-60 60 102-65-39-18 24zm282 56 49-51 50 78-52-28-22 24zm311-34 52-63 63 86-62-36-22 24zm260 18 38-47 46 66-44-25-19 19z" fill="#d0d2c4" opacity=".58"/>
-   <path d="M-80 680 160 569 308 622 496 475 630 600 807 446 957 612 1124 468 1262 601 1457 438 1618 594 1805 468 2000 600V790H-80Z" fill="#263f42"/>
-   <path d="M-70 704Q280 654 520 697T1040 685T1510 677T1990 690V1080H-70Z" fill="url(#titleSea)"/>
-   <rect x="0" y="705" width="1920" height="375" fill="url(#titleWaterLines)" opacity=".7"/>
-   <path d="M0 766Q270 726 530 762T1050 746T1550 751T1920 739" fill="none" stroke="#b9c8bd" stroke-opacity=".24" stroke-width="4"/>
-   <path d="M0 853Q290 821 580 850T1120 835T1640 845T1920 831" fill="none" stroke="#d3d2bc" stroke-opacity=".12" stroke-width="3"/>
-   <path d="M0 936Q300 899 620 928T1210 918T1920 901" fill="none" stroke="#b8c5b7" stroke-opacity=".10" stroke-width="3"/>
-   <g transform="translate(790 385)">
-    <path d="M-58 530Q300 584 815 523L746 620Q390 704 25 626Z" fill="#060f13" stroke="#c39b65" stroke-width="8"/>
-    <path d="M-42 536Q342 584 797 525L752 579Q392 647 4 579Z" fill="url(#titleHull)" stroke="#4d3525" stroke-width="5"/>
-    <path d="M-14 585Q383 641 770 579M-2 611Q380 665 747 608" fill="none" stroke="#b88950" stroke-opacity=".68" stroke-width="7"/>
-    <path d="M-47 532Q-106 490-116 435Q-78 464-24 480" fill="none" stroke="#9e7445" stroke-width="19"/>
-    <path d="M777 526Q844 474 874 412Q900 383 924 409Q889 426 867 464L817 541" fill="#151f20" stroke="#b68d5a" stroke-width="9"/>
-    <path d="M-50 532H806" fill="none" stroke="#d0a66a" stroke-width="16"/>
-    <path d="M360 533V-5" stroke="#131c1d" stroke-width="21"/>
-    <path d="M371 16Q585 33 714 294L371 294Z" fill="url(#titleSail)" stroke="#4c4333" stroke-width="10"/>
-    <path d="M380 39 679 278M374 102 615 294M371 170 552 294M371 294H714" fill="none" stroke="#75654b" stroke-opacity=".78" stroke-width="7"/>
-    <path d="M360-5 360-65 394-38 360-27 330-43Z" fill="#813c32" stroke="#d1aa6e" stroke-width="5"/>
-    <path d="M360-64V-4" stroke="#d1aa6e" stroke-width="5"/>
-    <g fill="#7a5234" stroke="#e0bf83" stroke-width="6">
-     <circle cx="72" cy="547" r="43"/><circle cx="164" cy="553" r="43"/><circle cx="256" cy="559" r="43"/><circle cx="348" cy="562" r="43"/><circle cx="440" cy="561" r="43"/><circle cx="532" cy="557" r="43"/><circle cx="624" cy="548" r="43"/><circle cx="716" cy="538" r="43"/>
-    </g>
-    <g fill="none" stroke="#e4d1aa" stroke-opacity=".82" stroke-width="5">
-     <path d="M72 516v62m-31-31h62M164 522v62m-31-31h62M256 528v62m-31-31h62M348 531v62m-31-31h62M440 530v62m-31-31h62M532 526v62m-31-31h62M624 517v62m-31-31h62M716 507v62m-31-31h62"/>
-    </g>
-    <g stroke="#101a1b" stroke-width="8">
-     <path d="M34 578 5 663M126 585 100 677M218 590 199 689M310 594 295 697M402 595 395 699M494 591 501 692M586 583 609 680M678 572 718 661"/>
-    </g>
-    <path d="M-75 526q-36-20-54-57 34 12 61 36" fill="#a37a4d" stroke="#30251c" stroke-width="7"/>
-   </g>
-   <g transform="translate(1690 612)">
-    <path d="M0 95V-100" stroke="#161d1b" stroke-width="11"/>
-    <path d="M5-92 104-50 5-10Z" fill="#873d32" stroke="#d4ad71" stroke-width="4"/>
-    <path d="M-44 96 0 32 43 96Z" fill="url(#titleFire)" opacity=".9"/>
-    <path d="M-23 100 0 51 23 100Z" fill="#f2d59a"/>
-    <path d="M-74 109H74" stroke="#22221c" stroke-width="13"/>
-   </g>
-   <path d="M0 1010Q350 944 650 992T1260 986T1920 957V1080H0Z" fill="#081316" opacity=".76"/>
-   <g fill="#080f11" opacity=".90">
-    <path d="M0 880h70l-26-65-24 25-13-57-15 69-19-8zm1840 0h80l-28-75-22 30-17-53-21 63-15-5z"/>
-    <path d="M80 930h30l-20-59-17 24-11-42-12 45-9-4zm1690-18h40l-18-64-16 27-12-40-15 49-10-4z"/>
-   </g>
-  </svg>
- </div>
- <div class="audioGateShade" aria-hidden="true"></div>
- <div class="audioGateCard">
-  <div class="audioGateTopline"><span class="audioGateCrest">ᛟ</span><span>SAGA DEL NORTE</span><i></i><b>CAPÍTULO I</b></div>
-  <div class="audioGateCopy">
-   <div class="audioGateEyebrow">UN HOMBRE SIN TIERRA · UNA SAGA POR FORJAR</div>
-   <h1>EL SIN <span>NOMBRE</span></h1>
-   <p class="audioGateTagline">LA COSTA TE ESPERA.</p>
-   <p class="audioGateStory">Forja tu destino. Reúne a tu clan. Conquista el norte.</p>
-   <button id="audioGateStart" type="button"><span>ENTRAR EN EL MUNDO</span><b aria-hidden="true">ᛟ</b></button>
-   <div class="audioGateFooter"><span>EXPLORA</span><i></i><span>SOBREVIVE</span><i></i><span>CONQUISTA</span></div>
-  </div>
-  <div class="audioGateSeal" aria-hidden="true"><span>ᛟ</span><small>EL NORTE RECUERDA</small></div>
+<div id="audioGate" role="dialog" aria-modal="true" aria-label="Portada de EL SIN NOMBRE">
+ <div class="audioGateBackdrop" aria-hidden="true"></div>
+ <div class="audioGatePoster">
+  <img class="audioGateArtwork" src="./assets/cover/el-sin-nombre-cover.jpg" alt="" fetchpriority="high" decoding="async" draggable="false">
+  <button id="audioGateStart" type="button" aria-label="Entrar al mundo" title="Entrar al mundo">
+   <span class="audioGateVisuallyHidden">ENTRAR AL MUNDO</span>
+  </button>
  </div>
 </div>
 
