@@ -584,7 +584,9 @@
   }
   function safeComparisonUrl(value){
     const prefix=RAW+'/';
-    return typeof value==='string'&&value.startsWith(prefix)&&/\\.(?:jpg|jpeg|png)(?:[?#].*)?$/i.test(value)&&!value.includes('..')?value:'';
+    if(typeof value!=='string'||!value.startsWith(prefix)||value.includes('..'))return '';
+    const clean=value.split(/[?#]/)[0].toLowerCase();
+    return ['.jpg','.jpeg','.png'].some(extension=>clean.endsWith(extension))?value:'';
   }
   function setCaptureSaveStatus(message){
     const node=$('compareSaveStatus');
@@ -704,7 +706,8 @@
       finally{window.clearTimeout(timeout);}
       if(!response.ok)throw new Error('El servidor respondió '+response.status+'.');
       const sourceBlob=await response.blob();
-      if(!sourceBlob.size||!/^image\\/(?:jpeg|png|webp)$/i.test(sourceBlob.type||''))throw new Error('El archivo recibido no es una imagen válida.');
+      const mime=(sourceBlob.type||'').toLowerCase();
+      if(!sourceBlob.size||!['image/jpeg','image/png','image/webp'].includes(mime))throw new Error('El archivo recibido no es una imagen válida.');
       let downloadBlob=sourceBlob;
       let extension=sourceBlob.type==='image/png'?'png':sourceBlob.type==='image/webp'?'webp':'jpg';
       if(image.dataset.captureStrip==='1'&&typeof createImageBitmap==='function'){
