@@ -130,6 +130,117 @@ async function publishComparisonPreviews(){
   }
   return result;
 }
+async function publishSceneCaptureGallery(){
+  const root=path.resolve('artifacts/custom-scene-captures');
+  const sourceIndex=readJson(path.join(root,'gallery-index.json'));
+  const result={status:'failed',runId:STATUS_RUN_ID||null,branch:STATUS_BRANCH,planned:0,captured:0,failed:0,unattempted:0,assets:0,items:[],indexUrl:'',errors:[]};
+  try{
+    if(!STATUS_TOKEN||!STATUS_REPOSITORY||!STATUS_RUN_ID)throw new Error('No hay credenciales de GitHub para publicar la galería.');
+    if(!sourceIndex||!Array.isArray(sourceIndex.items))throw new Error('No existe gallery-index.json o su catálogo está incompleto.');
+    result.planned=Number(sourceIndex.planned)||sourceIndex.items.length;
+    result.captured=Number(sourceIndex.captured)||sourceIndex.items.length;
+    result.failed=Number(sourceIndex.failed)||0;
+    result.unattempted=Number(sourceIndex.unattempted)||0;
+    if(!sourceIndex.items.length)throw new Error('La inspección no produjo ninguna imagen para la galería.');
+
+    const headers={Accept:'application/vnd.github+json',Authorization:'Bearer '+STATUS_TOKEN,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};
+    const blobs=[];
+    const workers=4;
+    let cursor=0;
+    async function uploadWorker(){
+      while(cursor<sourceIndex.items.length){
+        const index=cursor++;
+        const item=sourceIndex.items[index];
+        try{
+          const filename=path.basename(String(item.file||''));
+          if(!filename||filename==='.'||filename==='..'||!filename.toLowerCase().endsWith('.jpg'))throw new Error('Nombre JPEG no válido.');
+          const file=path.join(root,'gallery',filename);
+          if(!fs.existsSync(file))throw new Error('No existe el archivo '+filename+'.');
+          const bytes=fs.readFileSync(file);
+          if(bytes.length<512||bytes[0]!==0xff||bytes[1]!==0xd8)throw new Error('JPEG vacío o inválido: '+filename+'.');
+          const response=await fetch('https://api.github.com/repos/'+STATUS_REPOSITORY+'/git/blobs',{
+            method:'POST',headers,body:JSON.stringify({content:bytes.toString('base64'),encoding:'base64'})
+          });
+          if(!response.ok)throw new Error('GitHub rechazó '+filename+': HTTP '+response.status+' '+(await response.text()).slice(0,200));
+          const blob=await response.json();
+          if(!blob.sha)throw new Error('GitHub no confirmó el archivo '+filename+'.');
+          const relative='runs/'+STATUS_RUN_ID+'/gallery/'+filename;
+          blobs.push({path:relative,mode:'100644',type:'blob',sha:blob.sha});
+          const rawUrl='https://raw.githubusercontent.com/'+STATUS_REPOSITORY+'/'+STATUS_BRANCH+'/'+relative;
+          result.items[index]={...item,file:relative,url:rawUrl};
+          result.assets++;
+        }catch(error){
+          result.errors.push({id:item?.id||null,error:String(error?.message||error)});
+        }
+      }
+    }
+    await Promise.all(Array.from({length:Math.min(workers,sourceIndex.items.length)},()=>uploadWorker()));
+    const publishedItems=result.items.filter(Boolean);
+    const publishedIndex={
+      ...sourceIndex,
+      runId:STATUS_RUN_ID,
+      branch:STATUS_BRANCH,
+      publishedAt:new Date().toISOString(),
+      captured:publishedItems.length,
+      originalCaptured:result.captured,
+      publishedAssets:result.assets,
+      publicationErrors:result.errors,
+      items:publishedItems
+    };
+    const indexBytes=Buffer.from(JSON.stringify(publishedIndex,null,2)+'\n');
+    const indexBlobResponse=await fetch('https://api.github.com/repos/'+STATUS_REPOSITORY+'/git/blobs',{
+      method:'POST',headers,body:JSON.stringify({content:indexBytes.toString('base64'),encoding:'base64'})
+    });
+    if(!indexBlobResponse.ok)throw new Error('GitHub no guardó el índice de la galería: HTTP '+indexBlobResponse.status+' '+(await indexBlobResponse.text()).slice(0,240));
+    const indexBlob=await indexBlobResponse.json();
+    if(!indexBlob.sha)throw new Error('GitHub no confirmó el índice de la galería.');
+    const indexPath='runs/'+STATUS_RUN_ID+'/gallery/index.json';
+    blobs.push({path:indexPath,mode:'100644',type:'blob',sha:indexBlob.sha});
+
+    let committed=false,lastCommitError=null;
+    for(let attempt=0;attempt<4&&!committed;attempt++){
+      const refResponse=await fetch('https://api.github.com/repos/'+STATUS_REPOSITORY+'/git/ref/heads/'+encodeURIComponent(STATUS_BRANCH),{headers,cache:'no-store'});
+      if(!refResponse.ok)throw new Error('No se pudo consultar la rama de galería: HTTP '+refResponse.status);
+      const refData=await refResponse.json();
+      const parentSha=refData.object?.sha;
+      if(!parentSha)throw new Error('La rama de galería no tiene un commit principal.');
+      const parentResponse=await fetch('https://api.github.com/repos/'+STATUS_REPOSITORY+'/git/commits/'+parentSha,{headers,cache:'no-store'});
+      if(!parentResponse.ok)throw new Error('No se pudo leer el commit de galería: HTTP '+parentResponse.status);
+      const parent=await parentResponse.json();
+      const treeResponse=await fetch('https://api.github.com/repos/'+STATUS_REPOSITORY+'/git/trees',{
+        method:'POST',headers,body:JSON.stringify({base_tree:parent.tree.sha,tree:blobs})
+      });
+      if(!treeResponse.ok)throw new Error('No se pudo preparar la galería en GitHub: HTTP '+treeResponse.status+' '+(await treeResponse.text()).slice(0,240));
+      const tree=await treeResponse.json();
+      if(!tree.sha)throw new Error('GitHub no confirmó el árbol de la galería.');
+      const commitResponse=await fetch('https://api.github.com/repos/'+STATUS_REPOSITORY+'/git/commits',{
+        method:'POST',headers,body:JSON.stringify({message:'Publish scene capture gallery for Inspector run '+STATUS_RUN_ID,tree:tree.sha,parents:[parentSha]})
+      });
+      if(!commitResponse.ok)throw new Error('No se pudo crear el commit de la galería: HTTP '+commitResponse.status+' '+(await commitResponse.text()).slice(0,240));
+      const commit=await commitResponse.json();
+      if(!commit.sha)throw new Error('GitHub no confirmó el commit de la galería.');
+      const updateResponse=await fetch('https://api.github.com/repos/'+STATUS_REPOSITORY+'/git/refs/heads/'+encodeURIComponent(STATUS_BRANCH),{
+        method:'PATCH',headers,body:JSON.stringify({sha:commit.sha,force:false})
+      });
+      if(updateResponse.ok)committed=true;
+      else{
+        lastCommitError='HTTP '+updateResponse.status+' '+(await updateResponse.text()).slice(0,240);
+        if(updateResponse.status!==409&&updateResponse.status!==422)throw new Error('No se pudo publicar la galería: '+lastCommitError);
+      }
+    }
+    if(!committed)throw new Error('La rama de galería cambió durante la publicación; no se pudo confirmar el commit. '+(lastCommitError||''));
+    result.indexUrl='https://raw.githubusercontent.com/'+STATUS_REPOSITORY+'/'+STATUS_BRANCH+'/runs/'+STATUS_RUN_ID+'/gallery/index.json';
+    result.status=result.errors.length||result.assets!==sourceIndex.items.length||!sourceIndex.complete?'partial':'published';
+    result.complete=result.status==='published';
+    result.publishedAt=new Date().toISOString();
+    console.log('[INSPECTOR_SCENE_GALLERY_PUBLISHED] '+JSON.stringify({runId:STATUS_RUN_ID,planned:result.planned,captured:result.captured,publishedAssets:result.assets,failed:result.failed,unattempted:result.unattempted,publicationErrors:result.errors.length,status:result.status}));
+  }catch(error){
+    result.status=result.assets?'partial':'failed';
+    result.error=String(error?.message||error);
+    console.error('[INSPECTOR_SCENE_GALLERY_PUBLISH_FAILED] '+JSON.stringify({runId:STATUS_RUN_ID,assets:result.assets,error:result.error}));
+  }
+  return result;
+}
 function signalChildProcessTree(child,signal){
   if(process.platform!=='win32'&&Number.isInteger(child?.pid)){
     try{process.kill(-child.pid,signal);return true;}
