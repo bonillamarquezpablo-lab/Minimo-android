@@ -11,7 +11,9 @@ assert.doesNotMatch(source, /canvas\.getContext\(/, 'The inspector must not requ
 assert.match(source, /visibilityState/);
 assert.match(source, /const MAX_SAMPLES = 900/,'A live session must retain up to fifteen minutes of one-second samples.');
 assert.match(source, /function recordHistorySample\(sample\)/,'Sample retention must be centralized and counted.');
-assert.match(source, /droppedValidSamples/,'A bounded report must disclose when older samples have been evicted.');
+assert.match(source, /droppedSamples/,'A bounded report must disclose when older captured readings have been evicted.');
+assert.match(source, /invalidEvidenceSamples/,'Incomplete frame-time windows must be retained and counted separately from valid samples.');
+assert.match(source, /totalCapturedSamples/,'The report must distinguish all captured readings from those with complete frame-time evidence.');
 assert.match(source, /samplingPausedAt/);
 assert.match(source, /excludedBackgroundDurationMs/,'Background-tab time must be excluded from active gameplay duration.');
 assert.match(source, /liveSnapshotDiagnostic\(sample, analysis\)/,'The live JSON panel must use a compact current snapshot rather than serializing the full report every second.');
