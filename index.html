@@ -11377,12 +11377,15 @@ function villageHostileDefenders(vl){
   const reportEntryWarmupWait=()=>{
    if(!state.active)return;
    state.timeoutCount++;
-   state.state='waiting-for-stable-frame-pacing';
+   state.state='bounded-timeout-entry';
    const observedFrameMs=Number(state.lastFrameMs)||0;
    const observedFps=observedFrameMs>0?Math.min(240,1000/observedFrameMs):0;
    const story=introOverlay&&introOverlay.querySelector('.introStory');
-   if(story)story.textContent='El mundo está preparado. Esperando '+state.requiredStableFrames+' fotogramas estables a '+state.minimumPlayableFps+' FPS como mínimo'+(observedFps>0?' · '+Math.round(observedFps)+' FPS medidos':'')+'. La partida no se mostrará hasta estabilizarse.';
-   state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs);
+   if(story)story.textContent='La isla está lista. Entrando con el mejor rendimiento disponible'+(observedFps>0?' · '+Math.round(observedFps)+' FPS medidos':'')+'…';
+   // Never trap the player behind the intro forever on a device that cannot
+   // sustain the 50 FPS warmup floor. Keep the 60 FPS engine target; record
+   // the timeout honestly and let gameplay begin after this single deadline.
+   finishGameplayEntryWarmup('bounded-timeout');
   };
   state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs);
   // Las variantes registradas ya superaron la barrera de shaders antes del selector.
