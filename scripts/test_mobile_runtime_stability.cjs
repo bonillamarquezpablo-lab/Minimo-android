@@ -208,7 +208,9 @@ assert.ok(builder.includes("state:'building-before-entry'") &&
   builder.includes("const entryAllowed=ready&&performanceWithinPlayableFloor;") &&
   builder.includes("minimumPlayableFps=50") &&
   builder.includes("startupFpsGateAttempts") &&
-  builder.includes("while(startupFpsGate.entryAllowed!==true)") &&
+  builder.includes("const startupFpsGateMaxWaitMs=12000;") &&
+  builder.includes("while(startupFpsGate.entryAllowed!==true&&performance.now()-startupFpsGateStartedAt<startupFpsGateMaxWaitMs)") &&
+  builder.includes("startupFpsGate.fallback='bounded-timeout-below-50fps'") &&
   builder.includes("entryAllowed,performanceWithinTarget,performanceWithinPlayableFloor") &&
   builder.includes("startupResourceSnapshot.fpsGate.entryAllowed!==true") &&
   !builder.includes("startupResourceSnapshot.fpsGate.ready!==true") &&
