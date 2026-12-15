@@ -105,7 +105,9 @@ for(const marker of ["publishSceneCaptureGallery","gallery-index.json","Git Data
 assert.ok(workbenchCss.includes(".capture-gallery-grid") && workbenchCss.includes(".capture-gallery-thumb") && workbenchCss.includes(".capture-image-dialog"),"The gallery needs a responsive thumbnail grid and a full-size image viewer.");
 assert.ok(workbenchCss.includes("aspect-ratio:16/9!important") && workbenchCss.includes("height:auto!important"),"The before/after viewer must preserve the scene's 16:9 image ratio on phones.");
 assert.ok(contactSheet.includes("THUMB_W, THUMB_H = 320, 180") && contactSheet.includes("COLUMNS = 3") && contactSheet.includes("gallery-index.json") && contactSheet.includes("gallery_items.append"),"The generated gallery must keep full-resolution files and a categorized index.");
-assert.ok(hrafn.includes("canvas.screenshot") && hrafn.includes("preview_width = 1280"),"A/B previews must use native browser capture and high-resolution contact strips.");
+assert.ok(contactSheet.includes("gallery/thumbs/") && contactSheet.includes("quality=78"),"The gallery must publish separate lightweight thumbnails instead of downloading all full-size images at once.");
+assert.ok(runner.includes("GitHub Git Data API") && runner.includes("createImageBlob") && runner.includes("base_tree:parent.tree.sha"),"Gallery images and their index must be published in a single verified Git tree update.");
+assert.ok(hrafn.includes("canvas.screenshot") && report.includes("preview_width = 1280"),"A/B previews must use native browser capture and high-resolution contact strips.");
 assert.ok(customCapture.includes("canvas.screenshot") && customCapture.includes("captureMethod") && customCapture.includes("pngWidth"),"Scene screenshots must avoid base64 transfers when Chromium can capture the live canvas and preserve the original frame size.");
 console.log("Full-resolution scene gallery, mobile 16:9 A/B comparison and image publishing contracts: PASS");
 
