@@ -903,6 +903,8 @@ def main() -> None:
         "if(window.__ELSN_STARTUP_FPS_GATE__?.status==='bypassed-test-renderer'){",
         "finishGameplayEntryWarmup('bypassed-test-renderer')",
         "entryWarmup.stableFrames>=entryWarmup.requiredStableFrames",
+        "const stableFrame=rawFrameMs<=stabilityFrameBudgetMs+.10;",
+        "finishGameplayEntryWarmup('entered-with-performance-warning')",
     )
     missing_startup_entry_warmup = [marker for marker in startup_entry_warmup_markers if marker not in index_html]
     if missing_startup_entry_warmup:
@@ -915,6 +917,8 @@ def main() -> None:
         "const performanceStable=performanceWithinPlayableFloor",
         "const entryAllowed=ready&&performanceWithinPlayableFloor;",
         "Esperando un render estable de al menos 50 FPS (objetivo 60) antes de continuar…",
+        "const maxStartupFpsGateAttempts=4;",
+        "startupFpsGate.allowAfterTimeout=true",
     )
     missing_startup_fps_gate = [marker for marker in startup_fps_gate_markers if marker not in index_html]
     if missing_startup_fps_gate:
