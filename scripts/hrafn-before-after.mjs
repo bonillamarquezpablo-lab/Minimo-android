@@ -83,17 +83,26 @@ async function captureZoneFrame(page, shot, phase, label) {
   // Capture after a normal game frame has had time to present the new view and lighting.
   // Let the normal render loop present the new camera and lighting; never force an extra full-scene render.
   await page.waitForTimeout(750);
-  const captureResult = await withTimeout(page.evaluate(() => {
-    const api = window.__ELSN_TEST__;
-    if (!api || typeof api.captureCanvas !== 'function') throw new Error('La API de captura del juego no está disponible.');
-    let dataUrl=null,canvasError=null;
-    try{dataUrl=api.captureCanvas();}catch(error){canvasError=String(error?.message||error);}
-    return {dataUrl,canvasError};
-  }), 60000, label+' '+shot.zoneId+' '+phase.id+' lectura del lienzo');
-  const match=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(captureResult.dataUrl||'');
-  let bytes=match?Buffer.from(match[1],'base64'):null;
-  let method='game-canvas-readback';
   const valid=value=>Buffer.isBuffer(value)&&value.length>10000&&value.subarray(0,8).toString('hex')==='89504e470d0a1a0a';
+  let bytes=null,method='playwright-canvas-screenshot',canvasError=null;
+  try{
+    const canvas=page.locator('#renderCanvas');
+    await withTimeout(canvas.waitFor({state:'visible',timeout:10000}),12000,label+' canvas visible');
+    bytes=await withTimeout(canvas.screenshot({type:'png',animations:'disabled',timeout:30000}),35000,label+' native canvas screenshot');
+  }catch(error){canvasError=String(error?.message||error);}
+  if(!valid(bytes)){
+    method='game-canvas-readback';
+    const captureResult=await withTimeout(page.evaluate(()=>{
+      const api=window.__ELSN_TEST__;
+      if(!api||typeof api.captureCanvas!=='function')throw new Error('La API de captura del juego no está disponible.');
+      let dataUrl=null,canvasError=null;
+      try{dataUrl=api.captureCanvas();}catch(error){canvasError=String(error?.message||error);}
+      return {dataUrl,canvasError};
+    }),60000,label+' '+shot.zoneId+' '+phase.id+' canvas fallback');
+    const match=/^data:image\\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(captureResult.dataUrl||'');
+    bytes=match?Buffer.from(match[1],'base64'):null;
+    canvasError=captureResult.canvasError||canvasError;
+  }
   if(!valid(bytes)){
     const session=await withTimeout(page.context().newCDPSession(page),5000,'CDP session creation');
     try{
@@ -103,7 +112,7 @@ async function captureZoneFrame(page, shot, phase, label) {
       bytes=Buffer.from(shotResult.data||'','base64');method='cdp-composited-frame';
     }finally{await withTimeout(session.detach(),2000,'CDP session detach').catch(()=>{});}
   }
-  if(!valid(bytes))throw new Error(label+' '+shot.zoneId+' '+phase.id+': no se obtuvo un PNG válido. '+(captureResult.canvasError||'Lectura vacía.'));
+  if(!valid(bytes))throw new Error(label+' '+shot.zoneId+' '+phase.id+': no se obtuvo un PNG válido. '+(canvasError||'Lectura vacía.'));
   return {bytes,method,...prepared};
 }
 
