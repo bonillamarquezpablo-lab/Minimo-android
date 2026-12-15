@@ -78,9 +78,9 @@ assert.deepEqual(cleanupCounts,{groupStopped:1,groupDisposed:1,skeletonDisposed:
   'Failed-instance cleanup must be idempotent, dispose each cloned resource once, and leave the procedural fallback untouched.');
 assert.equal(fallbackBody.enabled,true,'Failed GLB cleanup must not remove or hide the original NPC fallback.');
 const nearbyCleanupStart=html.indexOf('const failedNearbyVisualUpgradeCleanup=new WeakSet();');
-const nearbyCleanupEnd=html.indexOf('function scheduleNearbyNpcVisualUpgrades(delayMs=0){',nearbyCleanupStart);
+const nearbyCleanupEnd=html.indexOf('\n}\\n window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot;',nearbyCleanupStart);
 assert.ok(nearbyCleanupStart>=0&&nearbyCleanupEnd>nearbyCleanupStart,'Nearby NPC visual upgrades must have an isolated failure-cleanup helper.');
-const nearbyCleanupSource=html.slice(nearbyCleanupStart,nearbyCleanupEnd);
+const nearbyCleanupSource=html.slice(nearbyCleanupStart,nearbyCleanupEnd+2);
 assert.match(nearbyCleanupSource,/group\.stop\(\)[\s\S]*?group\.dispose\(\)/,'A failed nearby upgrade must dispose cloned animation groups, not only stop them.');
 assert.match(nearbyCleanupSource,/skeletons\.forEach\(skeleton=>[\s\S]*?skeleton\.dispose\(\)/,'A failed nearby upgrade must dispose cloned skeletons.');
 assert.match(nearbyCleanupSource,/nodes\.forEach\(node=>[\s\S]*?node\.dispose\(false,true\)/,'A failed nearby upgrade must dispose only its cloned pivots and imported roots.');
