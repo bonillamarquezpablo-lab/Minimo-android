@@ -85,9 +85,9 @@ assert.ok(/phase1-live\.js\?v=12/.test(html) &&
  "The live report and zone comparison scripts must use fresh cache keys.");
 console.log("Inspector live-session report + multi-zone before/after Capturas contract: PASS");
 
-for(const id of ["compareDownloadBefore","compareDownloadAfter","compareDownloadDifference","compareRetry","compareSaveStatus","compareAssetStatus","compareEmptyTitle","compareEmptyMessage"])
+for(const id of ["compareDownloadBefore","compareDownloadAfter","compareDownloadDifference","compareRetry","compareSaveStatus","compareAssetStatus","compareEmptyTitle","compareEmptyMessage","compareArchiveLink"])
  assert.ok(html.includes('id="'+id+'"'),"Capturas must expose the saved-image control/state: "+id);
-for(const marker of ["function safeComparisonUrl","function downloadCurrentCapture","function showCompareImageFailure","function setCompareEmpty","createImageBitmap"])
+for(const marker of ["function safeComparisonUrl","function downloadCurrentCapture","function showCompareImageFailure","function setCompareEmpty","createImageBitmap","safeArchive","compareArchiveLink"])
  assert.ok(app.includes(marker),"Capture recovery/download contract missing: "+marker);
 for(const marker of ["comparisonPreviewPersistence","previewPersistence","capturePersistence","GitHub no guardó","Guardar capturas en el historial del Inspector","status='published'"])
  assert.ok(runner.includes(marker),"Capture persistence must be explicit and fail closed: "+marker);
