@@ -2069,3 +2069,17 @@ body.wb-inspector-immersive .workbench-home-page{
   .capture-dialog-footer{align-items:flex-start;flex-direction:column}
   .capture-dialog-download{width:100%;text-align:center}
 }
+
+.capture-gallery-card-download,.capture-dialog-download{
+  appearance:none;font-family:inherit;cursor:pointer;text-align:center
+}
+.capture-gallery-card-download:disabled,.capture-dialog-download:disabled{opacity:.55;cursor:wait}
+.capture-phase-card .phase-thumb .sky-art{display:none!important}
+.capture-compare-stage:fullscreen{
+  position:fixed;left:50%;top:50%;right:auto;bottom:auto;
+  width:min(100vw,177.78vh);height:min(100vh,56.25vw)!important;
+  min-height:0;max-height:none;aspect-ratio:16/9!important;
+  transform:translate(-50%,-50%);border:0;border-radius:0;
+  background:#02070d;box-shadow:none
+}
+.capture-compare-stage:fullscreen img{height:100%;max-height:none}
