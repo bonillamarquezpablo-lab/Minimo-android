@@ -564,23 +564,46 @@
     return typeof value==='string'&&value.startsWith(prefix)?value:'';
   }
   function renderEvidence(manifest){
-    const previews=manifest?.results?.beforeAfter?.previews||{};
-    let ready=0;
-    const cards=PHASES.map(phase=>{
-      const row=previews[phase.id]||{};
-      const before=safeEvidenceUrl(row.before),after=safeEvidenceUrl(row.after);
-      if(before||after)ready++;
-      const visual=(before||after)
-        ?'<div class="evidence-pair">'+(before?'<a href="'+esc(before)+'" target="_blank" rel="noopener"><img src="'+esc(before)+'" alt="'+phase.label+' · antes" loading="lazy"><span>ANTES</span></a>':'<div class="evidence-missing">ANTES pendiente</div>')+(after?'<a href="'+esc(after)+'" target="_blank" rel="noopener"><img src="'+esc(after)+'" alt="'+phase.label+' · después" loading="lazy"><span>DESPUÉS</span></a>':'<div class="evidence-missing">DESPUÉS pendiente</div>')+'</div>'
-        :'<div class="evidence-empty-tile">'+(manifest?._isLastGood?'Incluida en el informe anterior':activeRun?.status==='in_progress'?'Preparando captura':'Sin captura')+'</div>'; 
-      return '<article class="evidence-card"><div class="evidence-card-head"><strong>'+phase.label+'</strong><small>'+phase.time+'</small></div>'+visual+'</article>';
-    }).join('');
+    const data=manifest?.results?.beforeAfter;
+    const zones=Array.isArray(data?.zones)?data.zones:[];
+    const previews=data?.previews||{};
+    let readyPairs=0,totalPairs=0,readyImages=0;
+    const pairCard=(zoneLabel,phase,zonePreviews,phaseRow)=>{
+      const before=getPhaseCaptureUrl(zonePreviews,'before',phase.id);
+      const after=getPhaseCaptureUrl(zonePreviews,'after',phase.id);
+      const verified=!!(phaseRow?.before?.cameraVerified&&phaseRow?.after?.cameraVerified);
+      const valid=verified&&!!before&&!!after;
+      totalPairs++;
+      if(before)readyImages++;
+      if(after)readyImages++;
+      if(valid)readyPairs++;
+      const imageLink=(url,label,side)=>url
+        ?'<a class="evidence-image-link" href="'+esc(url)+'" target="_blank" rel="noopener" aria-label="Abrir imagen '+side+' de '+esc(zoneLabel)+' · '+esc(phase.label)+'"><img src="'+esc(url)+'" alt="'+esc(zoneLabel)+' · '+esc(phase.label)+' · '+side+'" loading="lazy" decoding="async"><span>'+side+'</span></a>'
+        :'<div class="evidence-missing">'+label+' pendiente</div>';
+      return '<article class="evidence-card'+(valid?' is-ready':' is-partial')+'"><div class="evidence-card-head"><strong>'+esc(phase.label)+'</strong><small>'+esc(phase.time)+'</small></div><div class="evidence-pair">'+imageLink(before,'ANTES','ANTES')+imageLink(after,'DESPUÉS','DESPUÉS')+'</div><small class="evidence-card-state">'+(valid?'Cámara verificada':before||after?'Imagen parcial':'Sin imágenes')+'</small></article>';
+    };
+    let html='';
+    if(zones.length){
+      html=zones.map((zone,index)=>{
+        const zonePreviews=previews[zone.id]||zone.previews||{};
+        const phaseRows=Array.isArray(zone.phases)?zone.phases:[];
+        const firstPairCount=readyPairs;
+        const cards=PHASES.map(phase=>pairCard(zone.label||zone.id,phase,zonePreviews,phaseRows.find(row=>row.id===phase.id))).join('');
+        const zoneReady=readyPairs-firstPairCount;
+        const island=Number.isInteger(zone.islandIndex)?' · Isla '+(zone.islandIndex+1):'';
+        return '<details class="evidence-zone" '+(index===0?'open':'')+'><summary><span>'+esc(zone.label||zone.id)+esc(island)+'</span><small>'+zoneReady+'/4 horas</small></summary><div class="evidence-zone-grid">'+cards+'</div></details>';
+      }).join('');
+    }else{
+      // Backward compatibility with earlier single-zone four-hour reports.
+      const legacy=PHASES.map(phase=>pairCard('Bahía de Hrafn',phase,previews[phase.id]||{},null)).join('');
+      html=legacy;
+    }
     const source=manifest?._sourceRun;
-    const archiveLink=!ready&&source?.html_url?'<a class="evidence-archive-link" href="'+esc(source.html_url+'#artifacts')+'" target="_blank" rel="noopener">Ver capturas y archivos del informe #'+esc(source.run_number)+'</a>':'';
-    $('evidenceGrid').innerHTML=cards+archiveLink;
-    $('evidenceStatus').textContent=ready+'/4 horas con imágenes';
-    $('evidenceGrid').classList.toggle('waiting',!ready);
-    $('evidenceGrid').setAttribute('aria-label',ready?ready+' de cuatro fases horarias con capturas':'Las capturas de las cuatro horas aún no están disponibles');
+    const archiveLink=source?.html_url?'<a class="evidence-archive-link" href="'+esc(source.html_url+'#artifacts')+'" target="_blank" rel="noopener">Abrir archivos originales y el informe completo</a>':'';
+    $('evidenceGrid').innerHTML=html+archiveLink;
+    $('evidenceStatus').textContent=readyPairs+' / '+totalPairs+' pares · '+readyImages+' imágenes cargadas';
+    $('evidenceGrid').classList.toggle('waiting',!readyImages);
+    $('evidenceGrid').setAttribute('aria-label',readyImages?readyPairs+' pares antes y después con '+readyImages+' imágenes':'Las capturas todavía no están disponibles');
   }
   function safeComparisonUrl(value){
     const prefix=RAW+'/';
