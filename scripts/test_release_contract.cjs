@@ -422,6 +422,20 @@ assert.ok(serviceWorker.includes('"./assets/cover/1797294211002.jpg"') && coverR
 assert.ok(serviceWorker.includes('url.pathname.endsWith("/scripts/world-startup-coordinator.js")') && serviceWorker.includes('cacheFirst(request, SHELL_CACHE)'),
   "The world startup coordinator must be served from the shell cache so offline reload can pass the required resource gate.");
 
+const coverBackdropStart=indexHtml.indexOf('#audioGate .audioGateBackdrop{');
+const coverBackdropEnd=indexHtml.indexOf('}',coverBackdropStart);
+const coverBackdropCss=coverBackdropStart>=0&&coverBackdropEnd>coverBackdropStart
+  ?indexHtml.slice(coverBackdropStart,coverBackdropEnd+1):"";
+assert.ok(coverBackdropCss.includes('url("./assets/cover/1797294211002.jpg")') &&
+  coverBackdropCss.includes('center/cover no-repeat') &&
+  coverBackdropCss.includes('filter:blur('),
+  "The intro must fill unused screen edges with a softened copy of the original artwork.");
+assert.ok(indexHtml.includes('object-fit:contain;object-position:center') &&
+  indexHtml.includes('left:19.5%!important;top:90%!important') &&
+  indexHtml.includes('width:61%!important;height:8%!important'),
+  "The original cover must remain sharp, undistorted and keep its integrated entry button aligned.");
+
+
 
 assert.ok(buildSite.includes('async function buildSpatialSelectionOctree()') &&
   buildSite.includes('spatialIndexBuilt=await buildSpatialSelectionOctree()') &&
