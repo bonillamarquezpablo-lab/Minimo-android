@@ -347,9 +347,13 @@ assert.ok(gameplayEntryWarmupEnd>gameplayEntryWarmupStart && !/}\s*}\s*$/.test(g
   'The gameplay-entry warmup helper must close exactly once before beginSaga; it must not remain nested in resetWorldForNewGame.');
 assert.ok(gameplayEntryWarmupSource.includes("state:'warming-gameplay-camera'") &&
   gameplayEntryWarmupSource.includes('maxDurationMs:12000') &&
+  gameplayEntryWarmupSource.includes('maxTotalWaitMs:12000') &&
+  gameplayEntryWarmupSource.includes('hardTimeoutMs:30000') &&
   gameplayEntryWarmupSource.includes('targetFps:60') &&
-  gameplayEntryWarmupSource.includes('minimumPlayableFps:50')&&gameplayEntryWarmupSource.includes('minimumPlayableFrameBudgetMs:1000/50')&&gameplayEntryWarmupSource.includes('requiredStableFrames:60') &&
-  gameplayEntryWarmupSource.includes('maxTotalWaitMs:12000')&&gameplayEntryWarmupSource.includes('hardTimeoutMs:30000') &&
+  gameplayEntryWarmupSource.includes('minimumPlayableFps:50') &&
+  gameplayEntryWarmupSource.includes('minimumPlayableFrameBudgetMs:1000/50') &&
+  gameplayEntryWarmupSource.includes('requiredStableFrames:60') &&
+  gameplayEntryWarmupSource.includes('stabilitySamples:[]') &&
   gameplayEntryWarmupSource.includes("if(window.__ELSN_STARTUP_FPS_GATE__?.status==='bypassed-test-renderer'){") &&
   gameplayEntryWarmupSource.includes("finishGameplayEntryWarmup('bypassed-test-renderer')") &&
   gameplayEntryWarmupSource.includes("shaderCompileStatus:'precompiled-before-selector'") &&
@@ -357,12 +361,13 @@ assert.ok(gameplayEntryWarmupSource.includes("state:'warming-gameplay-camera'") 
   html.includes("finishGameplayEntryWarmup('stable-playable-fps')") &&
   html.includes("finishGameplayEntryWarmup('bounded-timeout')") &&
   html.includes("finishGameplayEntryWarmup('render-stalled-timeout')") &&
-  html.includes("const reportEntryWarmupWait=()=>{") &&
+  html.includes("if(elapsedMs>=state.maxTotalWaitMs&&hasRenderedFrame)") &&
+  html.includes("if(elapsedMs>=state.hardTimeoutMs&&!hasRenderedFrame)") &&
   html.includes("state.state=hasRenderedFrame?'waiting-for-stable-frame-pacing':'waiting-for-first-render';") &&
   html.includes('setTimeout(reportEntryWarmupWait,Math.min(state.maxDurationMs,remainingMs));') &&
   html.includes('clearTimeout(state.timeoutHandle);state.timeoutHandle=null;') &&
   html.includes('startGameplayEntryWarmup();'),
-  'The first gameplay simulation must release after 60 frames at the 50 FPS floor or after a bounded wait; a renderer that never draws must fail explicitly.');
+  'The gameplay gate must reach 50 FPS through a rolling 60-frame window, release after a 12-second bounded wait if a real frame exists, and fail explicitly after 30 seconds if the renderer never draws.');
 assert.ok(smoke.includes("const coveredWarmup = warmup?.active === true") &&
   smoke.includes("coverStyle?.display !== 'none'") &&
   smoke.includes("coverRect?.width > 0 && coverRect?.height > 0") &&
@@ -375,11 +380,17 @@ assert.ok(html.includes('body.game-entry-stabilizing #intro') &&
   html.includes('body.game-entry-stabilizing #hud') &&
   html.includes('if(gameStarted){') &&
   html.includes('const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||50,stabilityFrameBudgetMs=1000/minimumPlayableFps;') &&
-  html.includes('const stableFrame=rawFrameMs<=stabilityFrameBudgetMs+.10&&lastRenderCpuMs<=stabilityFrameBudgetMs+.10;') &&
-  !html.includes('(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0)') &&
+  html.includes('const samples=entryWarmup.stabilitySamples||(entryWarmup.stabilitySamples=[]);') &&
+  html.includes('if(samples.length>60)samples.shift();') &&
+  html.includes('const stableWindow=samples.length===60&&playableSamples>=57&&averageFrameMs<=stabilityFrameBudgetMs+.10') &&
+  html.includes('percentile95(frameTimes)<=stabilityFrameBudgetMs+.10') &&
+  html.includes('percentile95(renderTimes)<=stabilityFrameBudgetMs+.10') &&
+  html.includes('entryWarmup.stableFrames=playableSamples') &&
   html.includes('entryWarmup.requiredStableFrames=60') &&
-  html.includes('entryWarmup.stableFrames>=entryWarmup.requiredStableFrames'),
-  'The first gameplay camera must warm behind a cover; reveal requires 60 consecutive frames at the playable 50 FPS floor unless the bounded recovery opens after a successful render.');
+  !html.includes('const stableFrame=rawFrameMs<=stabilityFrameBudgetMs+.10&&lastRenderCpuMs<=stabilityFrameBudgetMs+.10;') &&
+  !html.includes('entryWarmup.requiredStableFrames=120') &&
+  !html.includes('(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0)'),
+  'The first gameplay camera must warm behind a cover; reveal requires a rolling 60-frame window, at least 57 playable samples, a 50 FPS average and acceptable P95 frame/render times.');
 const npcVisibilityCullStart=html.indexOf('function updateNpcShadowLod(dt)');
 const npcVisibilityCullEnd=html.indexOf('function worldEntityVisualDue(',npcVisibilityCullStart);
 const npcVisibilityCullSource=npcVisibilityCullStart>=0&&npcVisibilityCullEnd>npcVisibilityCullStart

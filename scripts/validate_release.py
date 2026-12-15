@@ -900,17 +900,24 @@ def main() -> None:
         "targetFrameBudgetMs:1000/60,minimumPlayableFrameBudgetMs:1000/50,frameBudgetMs:1000/50",
         "const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||50,stabilityFrameBudgetMs=1000/minimumPlayableFps;",
         "entryWarmup.requiredStableFrames=60",
+        "stabilitySamples:[]",
         "maxTotalWaitMs:12000",
         "hardTimeoutMs:30000",
+        "const samples=entryWarmup.stabilitySamples||(entryWarmup.stabilitySamples=[]);",
+        "const stableWindow=samples.length===60&&playableSamples>=57&&averageFrameMs<=stabilityFrameBudgetMs+.10",
+        "percentile95(frameTimes)<=stabilityFrameBudgetMs+.10",
+        "percentile95(renderTimes)<=stabilityFrameBudgetMs+.10",
+        "finishGameplayEntryWarmup('stable-playable-fps')",
         "finishGameplayEntryWarmup('bounded-timeout')",
         "finishGameplayEntryWarmup('render-stalled-timeout')",
+        "if(elapsedMs>=state.maxTotalWaitMs&&hasRenderedFrame)",
+        "if(elapsedMs>=state.hardTimeoutMs&&!hasRenderedFrame)",
         "if(window.__ELSN_STARTUP_FPS_GATE__?.status==='bypassed-test-renderer'){",
         "finishGameplayEntryWarmup('bypassed-test-renderer')",
-        "entryWarmup.stableFrames>=entryWarmup.requiredStableFrames",
     )
     missing_startup_entry_warmup = [marker for marker in startup_entry_warmup_markers if marker not in index_html]
     if missing_startup_entry_warmup:
-        fail("La segunda barrera debe validar 60 fotogramas a 50 FPS y disponer de una salida limitada si el renderizado no se estabiliza.")
+        fail("La segunda barrera debe validar una ventana móvil de 60 fotogramas a 50 FPS, liberar tras 12 segundos si ya hay imagen y fallar explícitamente si no se renderiza nada en 30 segundos.")
     startup_fps_gate_markers = (
         "const targetFps=60;",
         "const minimumPlayableFps=50;",
