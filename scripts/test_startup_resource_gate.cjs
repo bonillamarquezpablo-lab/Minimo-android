@@ -236,11 +236,14 @@ assert.ok(html.includes("let player=null;") &&
   'Water and coast render callbacks must safely wait for player initialization instead of throwing a temporal-dead-zone ReferenceError.');
 assert.ok(html.includes("targetFps:60,minimumPlayableFps:50") &&
   html.includes("requiredStableFrames:120") &&
+  html.includes("maxDurationMs:12000") &&
   html.includes("const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||50,stabilityFrameBudgetMs=1000/minimumPlayableFps;") &&
   html.includes("const stableFrame=rawFrameMs<=stabilityFrameBudgetMs+.10&&lastRenderCpuMs<=stabilityFrameBudgetMs+.10;") &&
   html.includes("entryWarmup.lastObservedFps>=minimumPlayableFps") &&
   html.includes("finishGameplayEntryWarmup('stable-playable-fps')") &&
-  !html.includes("(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0)") &&
-  !html.includes("finishGameplayEntryWarmup('bounded-timeout')"),
-  'The game must keep the gameplay cover until 120 consecutive frames meet the playable 50 FPS entry floor while retaining a 60 FPS target; optional off-island downloads must not block the player.');
-console.log('STARTUP RESOURCE GATE OK: full initial-island grass/coast, safe pre-player startup, sequential fauna imports, stable 50 FPS gameplay entry with a 60 FPS target.');
+  html.includes("finishGameplayEntryWarmup('bounded-timeout')") &&
+  html.includes("La partida se ha abierto, pero aún no se han alcanzado 50 FPS estables.") &&
+  !html.includes("state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs);") &&
+  !html.includes("(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0)"),
+  'The game must seek 120 consecutive frames at a 50 FPS playable floor (60 FPS target), but release the gameplay cover after a bounded 12-second wait instead of trapping the player forever.');
+console.log('STARTUP RESOURCE GATE OK: full initial-island grass/coast, safe pre-player startup, sequential fauna imports, 50 FPS playable floor, 60 FPS target and bounded entry wait.');
