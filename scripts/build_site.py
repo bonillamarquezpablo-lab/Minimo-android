@@ -8611,29 +8611,21 @@ function getWorldPhaseTimingSnapshot(){
         )
 
     results = []
-    cover_asset_relative = "assets/cover/el-sin-nombre-cover.webp"
-    cover_parts = [
-        ROOT / "assets" / "cover" / f"poster-part-{part:02d}.b64"
-        for part in range(1, 9)
-    ]
-    missing_cover_parts = [str(path.relative_to(ROOT)) for path in cover_parts if not path.is_file()]
-    if missing_cover_parts:
-        raise SystemExit("Faltan segmentos de la portada: " + ", ".join(missing_cover_parts))
-    try:
-        cover_encoded = "".join(path.read_text(encoding="ascii").strip() for path in cover_parts)
-        cover_bytes = base64.b64decode(cover_encoded, validate=True)
-    except (OSError, UnicodeError, ValueError) as error:
-        raise SystemExit(f"No se pudo reconstruir la portada optimizada: {error}")
-    if not (cover_bytes.startswith(b"RIFF") and cover_bytes[8:12] == b"WEBP") or len(cover_bytes) > 400_000:
-        raise SystemExit("La portada reconstruida no es un WebP válido o supera 400 KB.")
+    cover_asset_relative = "assets/cover/1797294211002.jpg"
+    cover_source = ROOT / cover_asset_relative
+    if not cover_source.is_file():
+        raise SystemExit(f"Falta la portada original de alta resolución: {cover_asset_relative}")
+    cover_bytes = cover_source.read_bytes()
+    if cover_bytes[:3] != bytes((255, 216, 255)) or len(cover_bytes) > 2_000_000:
+        raise SystemExit("La portada original no es un JPEG válido o supera 2 MB.")
     cover_target = DIST / cover_asset_relative
     cover_target.parent.mkdir(parents=True, exist_ok=True)
-    cover_target.write_bytes(cover_bytes)
+    shutil.copy2(cover_source, cover_target)
     results.append({
         "path": cover_asset_relative,
         "bytes": len(cover_bytes),
         "sha256": hashlib.sha256(cover_bytes).hexdigest(),
-        "source": "user-provided: EL SIN NOMBRE launch artwork",
+        "source": "user-provided: original high-resolution EL SIN NOMBRE launch artwork",
     })
     atmosphere_bytes = atmosphere_target.read_bytes()
     results.append({
