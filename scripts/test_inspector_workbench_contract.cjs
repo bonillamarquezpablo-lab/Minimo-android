@@ -72,7 +72,7 @@ assert.ok(css.includes("body.wb-inspector-immersive .app-shell") && css.includes
 assert.ok(!js.includes("wbCaptureGallerySlot") && !js.includes("wbCaptureEvidenceSlot") && !js.includes("data-wb-go-partida"),"Capturas must not contain the manual game gallery, automatic test evidence, or a button to open the game.");
 assert.ok(!js.includes("closest(\".capture-vault\")"),"Manual in-game screenshot storage must not be moved into the Capturas tab.");
 
-assert.ok(html.includes("unified-workbench.css?v=20") && html.includes("unified-workbench.js?v=27"),"The refreshed incident queue and live-report assets must not be hidden behind stale browser cache keys.");
+assert.ok(html.includes("unified-workbench.css?v=21") && html.includes("unified-workbench.js?v=28"),"The refreshed incident queue and live-report assets must not be hidden behind stale browser cache keys.");
 assert.ok(js.includes("wb-live-report-coverage") && js.includes("Muestras descartadas"),"The live Inspector report must expose sample retention coverage and discarded readings.");
 
 
@@ -86,10 +86,13 @@ assert.ok(js.includes("function legacyReportPage()") && js.includes("function re
 for(const marker of ["wb-five-dashboard","wbGameSessionSlot","wbReportArchiveSlot","wbLiveSessionReport","wbLiveReportState","wbLiveReportContent","wbCaptureComparisonSlot","wbSingleToolGroups","wbToolsFooterSlot","Abrir partida real","Tomar muestra","Terminar y generar informe"])
   assert.ok(js.includes(marker),"The unified single-screen workflow is missing: "+marker);
 assert.ok(js.includes("liveGameStart") && js.includes("liveCaptureIncident") && html.includes('id="liveIncidentDownload"'),"The single-screen flow must use the existing measurement, incident capture and export controls.");
+assert.ok(js.includes("wb-live-primary-action") && js.includes("wb-live-secondary-actions") && js.includes("wb-live-options"),"The live controls must be grouped into a compact, touch-friendly action bar.");
+assert.ok(js.includes("Entra al mundo: medimos automáticamente."),"The live session instructions must be concise and explain automatic sampling.");
+assert.ok(css.includes(".wb-live-control-stack") && css.includes(".wb-live-secondary-actions") && css.includes(".wb-live-statusline"),"The live action bar must have dedicated mobile-first styling.");
 assert.ok(js.includes("for(const group of groups)") && js.includes("wb-single-tool-group"),"Existing world, performance, character and test tools must remain accessible in one expandable tool area.");
 for(const marker of [".wb-five-heading",".wb-primary-nav",".wb-primary-tab",".wb-primary-panel",".wb-game-advanced",".wb-history-entry"])
   assert.ok(css.includes(marker),"The compact single-screen Inspector styling is missing: "+marker);
-assert.ok(html.includes("unified-workbench.css?v=20") && html.includes("unified-workbench.js?v=27"),"The simplified Inspector assets must use fresh cache keys.");
+assert.ok(html.includes("unified-workbench.css?v=21") && html.includes("unified-workbench.js?v=28"),"The simplified Inspector assets must use fresh cache keys.");
 console.log("Five-tab Inspector navigation, expandable existing tools and full report preservation: PASS");
 
 assert.ok(html.includes('id="liveGameFrameWrap" hidden') && css.includes(".wb-primary-panel[hidden]{display:none!important}"),"The game frame must remain collapsed until the player starts a measurement and inactive main tabs must stay hidden.");
