@@ -43,10 +43,10 @@ assert.ok(indexHtml.includes('class="audioGatePoster"') &&
   indexHtml.indexOf('id="audioGateStart"') > indexHtml.indexOf('class="audioGatePoster"'),
   'The launch cover must use the supplied artwork and retain an accessible, functional start button.');
 assert.ok(builder.includes('cover_asset_relative = "assets/cover/1797294211002.jpg"') &&
-  builder.includes('cover_bytes.startswith(b"\\\\xff\\\\xd8\\\\xff")') &&
+  builder.includes('cover_bytes[:3] != bytes((255, 216, 255))') &&
   builder.includes('hashlib.sha256(cover_bytes).hexdigest()'),
   'The supplied cover must be copied into the release package and included in its asset fingerprint.');
-assert.ok((serviceWorker.match(/".\/assets\/cover\/el-sin-nombre-cover\.webp"/g) || []).length >= 2,
+assert.ok((serviceWorker.match(/".\\/assets\\/cover\\/1797294211002\\.jpg"/g) || []).length >= 2,
   'The launch cover must be cached as a required resource for offline startup.');
 for (const id of ['audioGate','modeSelect','identitySetup','loading','intro']) {
   assert.ok(indexHtml.includes('id="' + id + '"'), 'The established startup screen must remain present: ' + id);
