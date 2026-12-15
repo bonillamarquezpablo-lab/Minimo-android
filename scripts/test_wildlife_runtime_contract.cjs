@@ -380,6 +380,11 @@ assert.ok(integration.includes('tryLandSegment(root.position.x,root.position.z,n
   !integration.includes('root.position.x+=vx*frameDt'),
   'Wildlife integration must re-check the full movement path, immediately try alternate collision-free headings after a block, and only stop when no safe route exists.');
 
+assert.ok(builder.includes('const frameProbeX=root.position.x+Math.sin(candidateHeading)*speed*frameDt;') &&
+  builder.includes('const frameProbeZ=root.position.z+Math.cos(candidateHeading)*speed*frameDt;') &&
+  builder.includes('tryLandSegment(root.position.x,root.position.z,frameProbeX,frameProbeZ,animal.collisionRadius,animal)'),
+  'Normal fauna steering must validate candidate steps with the same full collision resolver used during live integration.');
+
 assert.ok(html.includes('gameplayEntryWarmup:window.__ELSN_GAMEPLAY_ENTRY_WARMUP__||null') &&
   html.includes("wildlifeRuntimeDiagnostics:typeof window.__ELSN_WILDLIFE_DIAGNOSTICS__?.getSnapshot==='function'?window.__ELSN_WILDLIFE_DIAGNOSTICS__.getSnapshot():null") &&
   builder.includes('gameplayEntryWarmup:health?.gameplayEntryWarmup??null') &&
