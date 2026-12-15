@@ -17,7 +17,7 @@
   const niceDate=value=>value?new Date(value).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'}):'—';
   const number=(v,d=1)=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v).toLocaleString('es-ES',{maximumFractionDigits:d}):'—';
   const formatElapsed=ms=>{if(!Number.isFinite(ms)||ms<0)return '—';const s=Math.round(ms/1000);if(s<60)return s+' s';const m=Math.floor(s/60),r=s%60;return m+' min '+String(r).padStart(2,'0')+' s';};
-  let chosenLevel='quick',activeRun=null,progressData=null,jobsData=null,activePhase='dawn',activeCompareZone='',comparePosition=50,differenceVisible=false,radarData=null,selectedIsland=null,selectedStructure=null,captureGalleryCategory='all',captureGalleryZone='all',captureGalleryVisibleLimit=12,captureGalleryItems=[],captureGalleryDisplayManifest=null,captureGalleryRunKey='',galleryDialogCurrentIndex=-1;
+  let chosenLevel='quick',activeRun=null,progressData=null,jobsData=null,activePhase='dawn',activeCompareZone='',comparePosition=50,differenceVisible=false,radarData=null,selectedIsland=null,selectedStructure=null,captureGalleryCategory='all',captureGalleryZone='all',captureGallerySort='zone',captureGalleryVisibleLimit=12,captureGalleryItems=[],captureGalleryDisplayManifest=null,captureGalleryRunKey='',galleryDialogCurrentIndex=-1;
   let currentToken='',refreshTimer=null,fetchBusy=false,refreshQueued=false,launching=false,latestRuns=[],activeRuns=[],selectedRunId=null,lastError=null,lastRunsFetchAt=0,lastJobsFetchAt=0,jobsRunId=null,lastProgressFetchAt=0,progressRunId=null,progressRunStatus=null,usedCachedApiResponse=false;
   let lastApiFailure='';
   const API_CACHE_PREFIX='elsn-inspector-public-api:';
@@ -600,6 +600,13 @@
     captureGalleryDisplayManifest=manifest;
     const gallery=manifest?.results?.custom?.gallery;
     const items=Array.isArray(gallery?.items)?gallery.items.filter(item=>safeGalleryUrl(item.url)):[];
+    const byText=(a,b)=>String(a||'').localeCompare(String(b||''),'es',{sensitivity:'base'});
+    items.sort((a,b)=>{
+      if(captureGallerySort==='recent')return (Date.parse(b.capturedAt||'')||0)-(Date.parse(a.capturedAt||'')||0);
+      if(captureGallerySort==='name')return byText(a.title||a.subject,b.title||b.subject);
+      if(captureGallerySort==='type')return byText(a.categoryLabel||a.purposeLabel,b.categoryLabel||b.purposeLabel)||byText(a.zone,b.zone);
+      return byText(a.zone,b.zone)||byText(a.title||a.subject,b.title||b.subject);
+    });
     captureGalleryItems=items;
     const runKey=String(gallery?.runId||manifest?._sourceRun?.id||activeRun?.id||'');
     if(runKey&&runKey!==captureGalleryRunKey){
@@ -607,6 +614,7 @@
       captureGalleryVisibleLimit=12;
       captureGalleryCategory='all';
       captureGalleryZone='all';
+      captureGallerySort='zone';
     }
     const captured=Number(gallery?.captured??items.length)||0;
     const planned=Number(gallery?.planned)||captured;
@@ -753,6 +761,11 @@
   });
   $('captureGalleryZone')?.addEventListener('change',event=>{
     captureGalleryZone=event.target.value||'all';
+    captureGalleryVisibleLimit=12;
+    renderCaptureGallery(captureGalleryDisplayManifest);
+  });
+  $('captureGallerySort')?.addEventListener('change',event=>{
+    captureGallerySort=event.target.value||'zone';
     captureGalleryVisibleLimit=12;
     renderCaptureGallery(captureGalleryDisplayManifest);
   });
