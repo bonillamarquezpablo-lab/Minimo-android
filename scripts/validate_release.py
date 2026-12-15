@@ -915,10 +915,11 @@ def main() -> None:
         "const targetFps=60;",
         "const minimumPlayableFps=50;",
         "const playableFrameBudgetMs=1000/minimumPlayableFps;",
-        "const performanceWithinPlayableFloor=samples.length>=sampleFloor&&averageFps>=minimumPlayableFps*.995",
+        "const playableP95LimitMs=playableFrameBudgetMs*1.10,playableP99LimitMs=playableFrameBudgetMs*1.50,playableMaximumLimitMs=playableFrameBudgetMs*4,playableBudgetPctFloor=90;",
+        "const performanceWithinPlayableFloor=samples.length>=sampleFloor&&averageFps>=minimumPlayableFps*.995&&p95<=playableP95LimitMs&&p99<=playableP99LimitMs&&maximum<=playableMaximumLimitMs&&withinPlayableBudgetPct>=playableBudgetPctFloor;",
         "const performanceStable=performanceWithinPlayableFloor",
         "const entryAllowed=ready&&performanceWithinPlayableFloor;",
-        "Esperando un render estable de al menos 50 FPS (objetivo 60) antes de continuar…",
+        "Esperando al menos 50 FPS (objetivo 60) · ",
     )
     missing_startup_fps_gate = [marker for marker in startup_fps_gate_markers if marker not in index_html]
     if missing_startup_fps_gate:
