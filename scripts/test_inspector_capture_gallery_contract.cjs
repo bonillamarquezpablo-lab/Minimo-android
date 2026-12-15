@@ -10,6 +10,8 @@ const css=fs.readFileSync("inspector/style.css","utf8");
 const hrafn=fs.readFileSync("scripts/hrafn-before-after.mjs","utf8");
 const report=fs.readFileSync("scripts/create_hrafn_ab_report.py","utf8");
 const runner=fs.readFileSync("scripts/run-unified-inspector.mjs","utf8");
+const contactSheet=fs.readFileSync("scripts/create_scene_capture_contact_sheet.py","utf8");
+const customCapture=fs.readFileSync("scripts/custom-scene-capture.mjs","utf8");
 
 for(const id of ["compareZone","compareRange","beforeImage","afterImage","differenceImage","phaseName","phaseTime","phaseMeta","compareZoneCount","comparePhaseCount","compareZoneDelta","compareCaptureState","compareOverallStatus","compareChangedRatio","compareChangedPixels","compareCameraStatus","compareMeanDelta","compareEdgeDelta","compareCaptureStatus","compareVersionPair","compareFullscreen","compareReset"])
  assert.ok(html.includes('id="'+id+'"'),"Before/after comparator control missing: "+id);
@@ -94,4 +96,17 @@ for(const marker of ["comparisonPreviewPersistence","previewPersistence","captur
 assert.ok(app.includes("image.onload") && app.includes("image.onerror") && app.includes("compareRetry"),"Remote capture loading must detect missing images and provide a retry.");
 assert.ok(app.includes("link.download="),"Each captured image must have a direct local download filename.");
 assert.ok(workbenchCss.includes(".capture-save-menu") && workbenchCss.includes(".capture-metrics") && workbenchCss.includes(".capture-asset-status"),"Capturas must use a compact viewer with save controls and collapsed measurements.");
+for(const id of ["captureGalleryPanel","captureGalleryGrid","captureGalleryCategory","captureGalleryZone","captureGalleryLoadMore","captureImageDialog","captureDialogImage","captureDialogDownload"])
+ assert.ok(html.includes('id="'+id+'"'),"The real capture gallery is missing UI control: "+id);
+for(const marker of ["function renderCaptureGallery","function safeGalleryUrl","function openCaptureGalleryImage","captureGalleryDisplayManifest","renderCaptureGallery(displayManifest)"])
+ assert.ok(app.includes(marker),"The gallery workflow is missing: "+marker);
+for(const marker of ["publishSceneCaptureGallery","gallery-index.json","Git Data API","captureGalleryPersistence","gallery/"])
+ assert.ok(runner.includes(marker),"Original capture gallery persistence is missing: "+marker);
+assert.ok(workbenchCss.includes(".capture-gallery-grid") && workbenchCss.includes(".capture-gallery-thumb") && workbenchCss.includes(".capture-image-dialog"),"The gallery needs a responsive thumbnail grid and a full-size image viewer.");
+assert.ok(workbenchCss.includes("aspect-ratio:16/9!important") && workbenchCss.includes("height:auto!important"),"The before/after viewer must preserve the scene's 16:9 image ratio on phones.");
+assert.ok(contactSheet.includes("THUMB_W, THUMB_H = 320, 180") && contactSheet.includes("COLUMNS = 3") && contactSheet.includes("gallery-index.json") && contactSheet.includes("gallery_items.append"),"The generated gallery must keep full-resolution files and a categorized index.");
+assert.ok(hrafn.includes("canvas.screenshot") && hrafn.includes("preview_width = 1280"),"A/B previews must use native browser capture and high-resolution contact strips.");
+assert.ok(customCapture.includes("canvas.screenshot") && customCapture.includes("captureMethod") && customCapture.includes("pngWidth"),"Scene screenshots must avoid base64 transfers when Chromium can capture the live canvas and preserve the original frame size.");
+console.log("Full-resolution scene gallery, mobile 16:9 A/B comparison and image publishing contracts: PASS");
+
 console.log("Capturas image persistence, remote load recovery, per-image download and compact workspace contract: PASS");
