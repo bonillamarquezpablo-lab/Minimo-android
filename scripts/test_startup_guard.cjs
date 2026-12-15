@@ -184,6 +184,9 @@ assert.ok(gateBlock.includes("id:'initial-coast'")&&gateBlock.includes("id:'init
   !blockingGate.includes("await startupMusicPreload")&&
   blockingGate.includes("await resetCampaignForNewGame()")&&
   blockingGate.includes("verifyStartupFramePacing")&&
+  blockingGate.includes("const startupFpsGateMaxWaitMs=12000;")&&
+  blockingGate.includes("performance.now()-startupFpsGateStartedAt<startupFpsGateMaxWaitMs")&&
+  blockingGate.includes("startupFpsGate.fallback='bounded-timeout-below-50fps'")&&
   blockingGate.includes("const minimumPlayableFps=50;") && blockingGate.includes("const targetFps=60;") && blockingGate.includes("const performanceWithinPlayableFloor=")&&
   blockingGate.includes("if(playerStartupTestEnabled||testModeEnabled||coastalReferenceMode)")&&
   gateBlock.includes("startupResourceSnapshot.shaderWarmup.completeBeforeMenu!==true")&&
