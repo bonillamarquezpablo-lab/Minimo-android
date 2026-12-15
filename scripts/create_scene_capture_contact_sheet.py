@@ -145,7 +145,11 @@ def main() -> None:
                        outline=(100, 115, 120), width=1)
 
     planned = int(manifest.get("expandedShotCount") or manifest.get("requestedPlanCount") or len(captures))
-    failed_count = len(manifest.get("failures") or [])
+    failed_count = len(manifest.get("failures") or []) + len(missing)
+    gallery_failures = list(manifest.get("failures") or []) + [
+        {"id": None, "file": filename, "error": "El archivo PNG no existe en el directorio de capturas."}
+        for filename in missing
+    ]
     gallery_index = {
         "schema": 2,
         "build": build,
@@ -158,7 +162,7 @@ def main() -> None:
         "unattempted": max(0, planned - len(gallery_items) - failed_count),
         "complete": len(gallery_items) == planned and failed_count == 0,
         "items": gallery_items,
-        "failures": manifest.get("failures") or [],
+        "failures": gallery_failures,
         "missingFiles": missing,
     }
     (OUT / "gallery-index.json").write_text(
