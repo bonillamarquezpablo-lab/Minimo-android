@@ -83,7 +83,7 @@ assert.ok(js.includes('["verified","needs-verification"].includes(task.status)')
 assert.ok(js.includes('triageStatus || specialist.status'),"The specialist card must show the diagnostic review state without overwriting its original evidence classification.");
 
 assert.ok(js.includes("function legacyReportPage()") && js.includes("function reportPage()"),"The full diagnostic report must remain available inside the single-screen interface.");
-for(const marker of ["wb-five-dashboard","wbGameSessionSlot","wbReportArchiveSlot","wbLiveSessionReport","wbLiveReportState","wbLiveReportContent","wbCaptureComparisonSlot","wbSingleToolGroups","wbToolsFooterSlot","Abrir partida real","Tomar muestra","Terminar y generar informe"])
+for(const marker of ["wb-five-dashboard","wbGameSessionSlot","wbReportArchiveSlot","wbLiveSessionReport","wbLiveReportState","wbLiveReportContent","wbCaptureComparisonSlot","wbSingleToolGroups","wbToolsFooterSlot","Abrir partida real","Capturar muestra","Terminar y generar informe"])
   assert.ok(js.includes(marker),"The unified single-screen workflow is missing: "+marker);
 assert.ok(js.includes("liveGameStart") && js.includes("liveCaptureIncident") && html.includes('id="liveIncidentDownload"'),"The single-screen flow must use the existing measurement, incident capture and export controls.");
 assert.ok(js.includes("wb-live-primary-action") && js.includes("wb-live-secondary-actions") && js.includes("wb-live-options"),"The live controls must be grouped into a compact, touch-friendly action bar.");
