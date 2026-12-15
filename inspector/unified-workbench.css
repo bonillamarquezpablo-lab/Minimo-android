@@ -1664,3 +1664,24 @@ body.wb-inspector-immersive .workbench-home-page{
     font-size:.69rem;
   }
 }
+
+
+/* Live session controls: clear touch targets, one primary action and two compact action rows. */
+.wb-live-control-stack{display:grid!important;grid-template-columns:minmax(0,1fr);gap:0;align-items:stretch}
+.wb-live-primary-action #liveGameStart{display:flex;width:100%;min-height:52px;margin:0!important;align-items:center;justify-content:center;border-radius:14px;font-size:.96rem;font-weight:850}
+.wb-live-secondary-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.wb-live-secondary-actions button{width:100%;min-width:0;min-height:45px;margin:0!important;padding:9px 10px;border-radius:11px;font-size:.76rem;line-height:1.2}
+.wb-live-secondary-actions #liveGameStop{grid-column:1/-1;border-color:rgba(220,177,119,.4);color:#efd5ad;background:rgba(154,108,58,.17)}
+.wb-live-control-stack button:disabled{opacity:.48;filter:saturate(.6);cursor:not-allowed;transform:none!important}
+.wb-live-control-stack button:focus-visible{outline:2px solid #e3b777;outline-offset:3px}
+.wb-live-statusline{min-width:0;margin-top:9px;padding:8px 10px;border:1px solid rgba(145,165,189,.15);border-radius:10px;background:rgba(5,16,28,.58)}
+.wb-live-status-text{display:block;min-width:0;margin:0!important;color:#c0ccda;font-size:.73rem;line-height:1.35;overflow-wrap:anywhere}
+.wb-live-options{margin-top:7px;border-top:1px solid rgba(145,165,189,.1)}
+.wb-live-options>summary{padding:9px 2px;color:#9eafbf;font-size:.7rem;font-weight:750;cursor:pointer}
+.wb-live-options-body{display:grid;gap:8px;padding:2px 3px 8px}
+.wb-live-options-body label{display:flex;align-items:center;gap:7px;color:#aab8c7;font-size:.7rem}
+.wb-live-options-body input{accent-color:#d6ad78}
+@media(max-width:420px){
+ .wb-live-secondary-actions button{font-size:.71rem;padding:8px 6px}
+ .wb-live-primary-action #liveGameStart{min-height:49px}
+}
