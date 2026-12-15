@@ -96,7 +96,7 @@ for(const marker of ["comparisonPreviewPersistence","previewPersistence","captur
 assert.ok(app.includes("image.onload") && app.includes("image.onerror") && app.includes("compareRetry"),"Remote capture loading must detect missing images and provide a retry.");
 assert.ok(app.includes("link.download="),"Each captured image must have a direct local download filename.");
 assert.ok(workbenchCss.includes(".capture-save-menu") && workbenchCss.includes(".capture-metrics") && workbenchCss.includes(".capture-asset-status"),"Capturas must use a compact viewer with save controls and collapsed measurements.");
-for(const id of ["captureGalleryPanel","captureGalleryGrid","captureGalleryCategory","captureGalleryZone","captureGalleryLoadMore","captureImageDialog","captureDialogImage","captureDialogDownload"])
+for(const id of ["captureGalleryPanel","captureGalleryGrid","captureGalleryCategory","captureGalleryZone","captureGallerySort","captureGalleryLoadMore","captureImageDialog","captureDialogImage","captureDialogDownload"])
  assert.ok(html.includes('id="'+id+'"'),"The real capture gallery is missing UI control: "+id);
 for(const marker of ["function renderCaptureGallery","function safeGalleryUrl","function openCaptureGalleryImage","captureGalleryDisplayManifest","renderCaptureGallery(displayManifest)"])
  assert.ok(app.includes(marker),"The gallery workflow is missing: "+marker);
@@ -108,7 +108,7 @@ assert.ok(contactSheet.includes("THUMB_W, THUMB_H = 320, 180") && contactSheet.i
 assert.ok(contactSheet.includes("gallery/thumbs/") && contactSheet.includes("quality=78"),"The gallery must publish separate lightweight thumbnails instead of downloading all full-size images at once.");
 assert.ok(runner.includes("GitHub Git Data API") && runner.includes("createImageBlob") && runner.includes("base_tree:parent.tree.sha"),"Gallery images and their index must be published in a single verified Git tree update.");
 assert.ok(hrafn.includes("canvas.screenshot") && report.includes("preview_width = 1280"),"A/B previews must use native browser capture and high-resolution contact strips.");
-assert.ok(customCapture.includes("canvas.screenshot") && customCapture.includes("captureMethod") && customCapture.includes("pngWidth"),"Scene screenshots must avoid base64 transfers when Chromium can capture the live canvas and preserve the original frame size.");
+assert.ok(customCapture.includes("canvas.screenshot") && customCapture.includes("captureMethod") && customCapture.includes("pngWidth") && customCapture.includes("Math.abs(capturedAspect-sourceAspect)<0.02") && customCapture.includes("pngWidth>=640"),"Scene screenshots must use a native canvas capture and validate useful resolution and aspect ratio without rejecting internal render scaling.");
 console.log("Full-resolution scene gallery, mobile 16:9 A/B comparison and image publishing contracts: PASS");
 
 console.log("Capturas image persistence, remote load recovery, per-image download and compact workspace contract: PASS");
