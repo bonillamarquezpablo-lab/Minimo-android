@@ -899,14 +899,17 @@ def main() -> None:
         "targetFps:60,minimumPlayableFps:50",
         "targetFrameBudgetMs:1000/60,minimumPlayableFrameBudgetMs:1000/50,frameBudgetMs:1000/50",
         "const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||50,stabilityFrameBudgetMs=1000/minimumPlayableFps;",
-        "entryWarmup.requiredStableFrames=120",
+        "requiredStableFrames:120",
+        "frameSamples:[],sampleWindowSize:120",
+        "const sampleWindow=entryWarmup.frameSamples;",
+        "const stableWindow=averageFrameMs<=stabilityFrameBudgetMs+.10&&frameP95Ms<=allowedP95Ms&&averageRenderCpuMs<=stabilityFrameBudgetMs+.10&&renderCpuP95Ms<=allowedP95Ms;",
         "if(window.__ELSN_STARTUP_FPS_GATE__?.status==='bypassed-test-renderer'){",
         "finishGameplayEntryWarmup('bypassed-test-renderer')",
-        "entryWarmup.stableFrames>=entryWarmup.requiredStableFrames",
+        "finishGameplayEntryWarmup('stable-playable-fps')",
     )
     missing_startup_entry_warmup = [marker for marker in startup_entry_warmup_markers if marker not in index_html]
     if missing_startup_entry_warmup:
-        fail("La segunda barrera de entrada debe exigir 120 fotogramas consecutivos a un mínimo de 50 FPS y conservar el objetivo de 60 FPS.")
+        fail("La segunda barrera debe aceptar una ventana móvil de 120 fotogramas, con media mínima de 50 FPS y pequeños tirones aislados permitidos.")
     startup_fps_gate_markers = (
         "const targetFps=60;",
         "const minimumPlayableFps=50;",
