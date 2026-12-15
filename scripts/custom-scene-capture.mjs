@@ -169,11 +169,13 @@ async function main(){fs.mkdirSync(OUT,{recursive:true});let browser;
         // round-trip through page.evaluate duplicates memory and makes each capture slow.
         // Fall back to the game's canvas API if Playwright cannot capture the visible canvas.
         let buffer=null,captureMethod='playwright-canvas-screenshot',playwrightCaptureError=null;
-        const validPng=value=>Buffer.isBuffer(value)&&value.length>1000&&value.subarray(0,8).toString('hex')==='89504e470d0a1a0a';
+        const validPng=value=>Buffer.isBuffer(value)&&value.length>1000&&value.subarray(0,8).toString('hex')==='89504e470d0a1a0a'&&value.readUInt32BE(16)>=640&&value.readUInt32BE(20)>=360;
         try{
           const canvas=page.locator('#renderCanvas');
           await canvas.waitFor({state:'visible',timeout:10000});
-          buffer=await canvas.screenshot({type:'png',animations:'disabled',timeout:60000});
+          const bounds=await canvas.boundingBox();
+          if(!bounds||bounds.width<1||bounds.height<1)throw new Error('El lienzo no tiene un área visible.');
+          buffer=await page.screenshot({type:'png',clip:bounds,scale:'device',animations:'disabled',timeout:60000});
         }catch(error){playwrightCaptureError=String(error?.message||error);}
         if(!validPng(buffer)){
           captureMethod='game-canvas-readback';
