@@ -652,6 +652,11 @@
     image.dataset.captureStrip=isStrip?'1':'0';
     image.onload=()=>{
       if(image.dataset.captureUrl!==safeUrl)return;
+      if(image.dataset.captureStrip==='1'&&(image.naturalWidth<PHASES.length||image.naturalWidth%PHASES.length!==0||image.naturalHeight<1)){
+        image.dataset.captureState='failed';
+        showCompareImageFailure(image.id);
+        return;
+      }
       image.dataset.captureState='ready';
       updateCaptureAssetStatus();
     };
@@ -711,20 +716,35 @@
       if(!sourceBlob.size||!['image/jpeg','image/png','image/webp'].includes(mime))throw new Error('El archivo recibido no es una imagen válida.');
       let downloadBlob=sourceBlob;
       let extension=sourceBlob.type==='image/png'?'png':sourceBlob.type==='image/webp'?'webp':'jpg';
-      if(image.dataset.captureStrip==='1'&&typeof createImageBitmap==='function'){
-        const bitmap=await createImageBitmap(sourceBlob);
+      if(image.dataset.captureStrip==='1'){
+        let drawable=null,dispose=()=>{};
+        if(typeof createImageBitmap==='function'){
+          drawable=await createImageBitmap(sourceBlob);
+          dispose=()=>drawable?.close?.();
+        }else{
+          const temporaryUrl=URL.createObjectURL(sourceBlob);
+          const temporaryImage=new Image();
+          try{
+            temporaryImage.src=temporaryUrl;
+            if(typeof temporaryImage.decode==='function')await temporaryImage.decode();
+            else await new Promise((resolve,reject)=>{temporaryImage.onload=resolve;temporaryImage.onerror=()=>reject(new Error('No se pudo leer la imagen para recortarla.'));});
+            drawable=temporaryImage;
+          }finally{
+            dispose=()=>URL.revokeObjectURL(temporaryUrl);
+          }
+        }
         try{
-          const frameWidth=Math.floor(bitmap.width/PHASES.length);
-          if(frameWidth<1)throw new Error('La tira de capturas tiene un tamaño incorrecto.');
+          const frameWidth=Math.floor(drawable.width/PHASES.length);
+          if(frameWidth<1||drawable.width%PHASES.length!==0)throw new Error('La tira de capturas tiene un tamaño incorrecto.');
           const canvas=document.createElement('canvas');
-          canvas.width=frameWidth;canvas.height=bitmap.height;
+          canvas.width=frameWidth;canvas.height=drawable.height;
           const context=canvas.getContext('2d');
           if(!context)throw new Error('No se pudo preparar la imagen para guardarla.');
           const phaseIndex=Math.max(0,PHASES.findIndex(phase=>phase.id===activePhase));
-          context.drawImage(bitmap,phaseIndex*frameWidth,0,frameWidth,bitmap.height,0,0,frameWidth,bitmap.height);
+          context.drawImage(drawable,phaseIndex*frameWidth,0,frameWidth,drawable.height,0,0,frameWidth,drawable.height);
           downloadBlob=await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('No se pudo generar la imagen descargable.')),'image/png'));
           extension='png';
-        }finally{bitmap.close?.();}
+        }finally{dispose();}
       }
       const objectUrl=URL.createObjectURL(downloadBlob);
       const zone=String(activeCompareZone||'hrafn').replace(/[^a-z0-9_-]/gi,'-').slice(0,36);
