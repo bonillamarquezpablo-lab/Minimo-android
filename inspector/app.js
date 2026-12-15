@@ -589,6 +589,10 @@
     const clean=value.split(/[?#]/)[0];
     return clean.includes('/gallery/')&&clean.toLowerCase().endsWith('.jpg')?value:'';
   }
+  function safeGalleryIndexUrl(value){
+    const prefix=RAW+'/runs/';
+    return typeof value==='string'&&value.startsWith(prefix)&&value.includes('/gallery/index.json')&&!value.includes('..')?value:'';
+  }
   function captureGalleryZoneName(item){
     return String(item?.zone||item?.zoneLabel||item?.zoneId||'Zona sin identificar');
   }
@@ -641,8 +645,8 @@
         });
         zoneSelect.dataset.signature=signature;
         captureGalleryZone=zones.includes(previous)?previous:'all';
-        zoneSelect.value=captureGalleryZone;
       }
+      zoneSelect.value=captureGalleryZone;
     }
     const categorySelect=$('captureGalleryCategory');
     if(categorySelect)categorySelect.value=captureGalleryCategory;
@@ -663,7 +667,8 @@
             :activeRun?.status==='in_progress'
               ?'La inspección sigue preparando las imágenes. Aparecerán aquí cuando se guarden.'
               :'Inicia una inspección en nivel Completo o Profundo para generar la galería.';
-      grid.innerHTML='<div class="capture-gallery-empty"><strong>Galería no disponible todavía</strong><span>'+esc(message)+'</span>'+(gallery?.indexUrl?'<a href="'+esc(gallery.indexUrl)+'" target="_blank" rel="noopener">Abrir índice de galería</a>':'')+'</div>';
+      const indexUrl=safeGalleryIndexUrl(gallery?.indexUrl);
+      grid.innerHTML='<div class="capture-gallery-empty"><strong>Galería no disponible todavía</strong><span>'+esc(message)+'</span>'+(indexUrl?'<a href="'+esc(indexUrl)+'" target="_blank" rel="noopener">Abrir índice de galería</a>':'')+'</div>';
       $('captureGalleryNote').textContent=gallery?.error||'Las capturas se publican en el historial del Inspector después de generarse.';
     }else if(!filtered.length){
       grid.innerHTML='<div class="capture-gallery-empty"><strong>No hay imágenes en este filtro</strong><span>Prueba otra zona o tipo de vista.</span></div>';
