@@ -362,7 +362,6 @@ assert.ok(gameplayEntryWarmupSource.includes("state:'warming-gameplay-camera'") 
   html.includes("finishGameplayEntryWarmup('bounded-average-fps')") &&
   html.includes("finishGameplayEntryWarmup('user-accepted-current-performance')") &&
   html.includes("button.textContent=label") &&
-  html.includes("button.textContent=label") &&
   html.includes("state.state='waiting-for-user-performance-confirmation';") &&
   html.includes("if(sampleCount>=60&&observedFps>=(Number(state.minimumPlayableFps)||50))") &&
   html.includes("addRecoveryButton('ENTRAR CON EL RENDIMIENTO ACTUAL'") &&
