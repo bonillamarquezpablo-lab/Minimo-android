@@ -72,36 +72,63 @@ function readJson(file){
   try{return JSON.parse(fs.readFileSync(file,'utf8'));}catch{return null;}
 }
 async function publishComparisonPreviews(){
-  if(!STATUS_TOKEN||!STATUS_REPOSITORY||!STATUS_RUN_ID)return {};
   const root=path.resolve('artifacts/hrafn-before-after/previews');
   const comparisonManifest=readJson(path.resolve('artifacts/hrafn-before-after/manifest.json'))||{};
   const zones=Array.isArray(comparisonManifest.zones)?comparisonManifest.zones:[];
   const previews={};
-  const headers={Accept:'application/vnd.github+json',Authorization:'Bearer '+STATUS_TOKEN,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};
   let published=0;
-  for(const zone of zones){
-    const zoneId=String(zone.id||'').replace(/[^a-zA-Z0-9_-]/g,'-').slice(0,48);
-    if(!zoneId)continue;
-    previews[zoneId]={label:zone.label||zoneId,islandIndex:zone.islandIndex??null};
-    for(const kind of ['before','after','difference']){
-      const filename=zoneId+'-'+kind+'.jpg';
-      const file=path.join(root,filename);
-      if(!fs.existsSync(file))throw new Error('Missing zone comparison preview: '+filename);
-      const relative='runs/'+STATUS_RUN_ID+'/previews/'+filename;
-      const endpoint='https://api.github.com/repos/'+STATUS_REPOSITORY+'/contents/'+relative;
-      const existing=await fetch(endpoint+'?ref='+encodeURIComponent(STATUS_BRANCH),{headers,cache:'no-store'});
-      const payload={message:'Publish '+zoneId+' '+kind+' comparison preview for run '+STATUS_RUN_ID,content:fs.readFileSync(file).toString('base64'),branch:STATUS_BRANCH};
-      if(existing.ok){const previous=await existing.json();if(previous.sha)payload.sha=previous.sha;}
-      else if(existing.status!==404)throw new Error('Could not inspect existing preview '+relative+': HTTP '+existing.status);
-      const response=await fetch(endpoint,{method:'PUT',headers,body:JSON.stringify(payload)});
-      if(!response.ok)throw new Error('Could not publish preview '+relative+': HTTP '+response.status+' '+(await response.text()).slice(0,350));
-      previews[zoneId][kind]='https://raw.githubusercontent.com/'+STATUS_REPOSITORY+'/'+STATUS_BRANCH+'/'+relative;
-      published++;
+  const result={status:'failed',runId:STATUS_RUN_ID||null,branch:STATUS_BRANCH,zones:0,assets:0,previews,error:null};
+  try{
+    if(!STATUS_TOKEN||!STATUS_REPOSITORY||!STATUS_RUN_ID)throw new Error('No hay credenciales de GitHub para guardar las capturas en el historial.');
+    if(comparisonManifest.failure)throw new Error('La captura A/B terminó con errores: '+String(comparisonManifest.failure).slice(0,260));
+    if(!comparisonManifest.finishedAt)throw new Error('La captura A/B no tiene una fecha de finalización válida.');
+    if(!zones.length)throw new Error('La captura A/B no contiene ninguna zona.');
+    const expected=Number(comparisonManifest.capturePlan?.framesPerBuild);
+    const beforeCount=(comparisonManifest.builds?.before?.captures||[]).filter(item=>item.cameraVerified===true).length;
+    const afterCount=(comparisonManifest.builds?.after?.captures||[]).filter(item=>item.cameraVerified===true).length;
+    if(!Number.isInteger(expected)||expected<1||beforeCount!==expected||afterCount!==expected){
+      throw new Error('Capturas incompletas: antes '+beforeCount+'/'+(expected||'?')+' · después '+afterCount+'/'+(expected||'?')+'.');
     }
-    previews[zoneId].phases=(zone.phases||[]).map(phase=>({id:phase.id,hour:phase.hour,comparison:phase.comparison||null}));
+    const headers={Accept:'application/vnd.github+json',Authorization:'Bearer '+STATUS_TOKEN,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};
+    for(const zone of zones){
+      const zoneId=String(zone.id||'').replace(/[^a-zA-Z0-9_-]/g,'-').slice(0,48);
+      if(!zoneId)throw new Error('Se encontró una zona sin identificador.');
+      previews[zoneId]={label:zone.label||zoneId,islandIndex:zone.islandIndex??null};
+      for(const kind of ['before','after','difference']){
+        const filename=zoneId+'-'+kind+'.jpg';
+        const file=path.join(root,filename);
+        if(!fs.existsSync(file))throw new Error('No existe la captura que se debe guardar: '+filename);
+        const bytes=fs.readFileSync(file);
+        if(bytes.length<512||bytes[0]!==0xff||bytes[1]!==0xd8)throw new Error('La captura no es un JPEG válido: '+filename+' ('+bytes.length+' bytes).');
+        const relative='runs/'+STATUS_RUN_ID+'/previews/'+filename;
+        const endpoint='https://api.github.com/repos/'+STATUS_REPOSITORY+'/contents/'+relative;
+        const existing=await fetch(endpoint+'?ref='+encodeURIComponent(STATUS_BRANCH),{headers,cache:'no-store'});
+        const payload={message:'Save '+zoneId+' '+kind+' preview for inspection run '+STATUS_RUN_ID,content:bytes.toString('base64'),branch:STATUS_BRANCH};
+        if(existing.ok){const previous=await existing.json();if(previous.sha)payload.sha=previous.sha;}
+        else if(existing.status!==404)throw new Error('No se pudo comprobar el historial para '+filename+': HTTP '+existing.status);
+        const response=await fetch(endpoint,{method:'PUT',headers,body:JSON.stringify(payload)});
+        if(!response.ok)throw new Error('GitHub no guardó '+filename+': HTTP '+response.status+' '+(await response.text()).slice(0,350));
+        const saved=await response.json();
+        if(!saved.content?.sha&&!saved.commit?.sha)throw new Error('GitHub no confirmó el archivo guardado: '+filename);
+        previews[zoneId][kind]='https://raw.githubusercontent.com/'+STATUS_REPOSITORY+'/'+STATUS_BRANCH+'/'+relative;
+        published++;
+      }
+      previews[zoneId].phases=(zone.phases||[]).map(phase=>({id:phase.id,hour:phase.hour,comparison:phase.comparison||null}));
+    }
+    result.status='published';
+    result.zones=Object.keys(previews).length;
+    result.assets=published;
+    result.previews=previews;
+    result.publishedAt=new Date().toISOString();
+    console.log('[INSPECTOR_PREVIEWS_PUBLISHED] '+JSON.stringify({runId:STATUS_RUN_ID,zones:result.zones,assets:published,status:result.status}));
+  }catch(error){
+    result.zones=Object.keys(previews).length;
+    result.assets=published;
+    result.previews=previews;
+    result.error=String(error?.message||error);
+    console.error('[INSPECTOR_PREVIEW_PUBLISH_FAILED] '+JSON.stringify(result));
   }
-  console.log('[INSPECTOR_PREVIEWS_PUBLISHED] '+JSON.stringify({runId:STATUS_RUN_ID,zones:Object.keys(previews).length,assets:published}));
-  return previews;
+  return result;
 }
 function signalChildProcessTree(child,signal){
   if(process.platform!=='win32'&&Number.isInteger(child?.pid)){
@@ -219,7 +246,17 @@ async function main(){
   },35*60*1000);
   await runPythonPhase('Informe visual ANTES/DESPUÉS y mapas de diferencias','scripts/create_hrafn_ab_report.py','artifacts/hrafn-before-after');
 
-  const comparisonPreviews=await publishComparisonPreviews().catch(error=>{console.error('[INSPECTOR_PREVIEW_PUBLISH_FAILED]',String(error?.message||error));return {};});
+  let comparisonPreviewPersistence={status:'not-required',zones:0,assets:0,previews:{}};
+  if(INSPECTOR_LEVEL==='deep'&&!SKIP_VISUAL_CAPTURES){
+    comparisonPreviewPersistence=await publishComparisonPreviews();
+    if(comparisonPreviewPersistence.status!=='published'){
+      phases.push({name:'Guardar capturas en el historial del Inspector',script:'GitHub Contents API',startedAt:new Date().toISOString(),finishedAt:new Date().toISOString(),status:'failed',durationMs:0,exitCode:1,error:comparisonPreviewPersistence.error||'No se confirmó el guardado de las capturas.'});
+      writeJson(path.join(OUT,'manifest.json'),{schema:1,startedAt,level:INSPECTOR_LEVEL,phases,finishedAt:null});
+    }
+  } else {
+    comparisonPreviewPersistence.reason=SKIP_VISUAL_CAPTURES?'La captura visual se omitió en esta ejecución.':'La comparación A/B solo se genera en el nivel Profundo.';
+  }
+  const comparisonPreviews=comparisonPreviewPersistence.previews||{};
   const custom=summaryFrom('artifacts/custom-scene-captures/manifest.json',m=>({
     build:m.build,islands:m.islands||[],counts:m.auditSummary,structures:m.initialPhysicalAudit?.structuralCandidates||[],
     inspectionErrors:m.initialPhysicalAudit?.errors||{},shots:{planned:m.expandedShotCount,captured:m.captures?.length,failed:m.failures?.length},
@@ -239,13 +276,13 @@ async function main(){
     builds:Object.fromEntries(['before','after'].map(label=>{const build=m.builds?.[label]||{};return [label,{build:build.build||null,performance:build.performance||null,captureCount:build.captures?.length||0}];})),
     phases:m.phases?.map(p=>({id:p.id,hour:p.hour,capturedZones:p.capturedZones||0})),
     zones:(m.zones||[]).map(zone=>({id:zone.id,label:zone.label,islandIndex:zone.islandIndex,phases:zone.phases||[]})),
-    previews:comparisonPreviews,warnings:m.warnings,failure:m.failure
+    previews:comparisonPreviews,previewPersistence:comparisonPreviewPersistence,warnings:m.warnings,failure:m.failure
   }));
   const report={
     schema:1,mode:'tiered-single-entrypoint-inspection',level:INSPECTOR_LEVEL,readOnlyForMainCapture:true,visualCapturesSkipped:SKIP_VISUAL_CAPTURES,
     note:SKIP_VISUAL_CAPTURES?'Pasada temporal de compilación y auditoría de arranque: las capturas costeras, las panorámicas de escena y la comparación Hrafn se han omitido; el código de captura permanece intacto.':'Las comprobaciones de reparación se ejecutan en navegadores de prueba desechables; no modifican la partida ni los archivos publicados.',
     startedAt,finishedAt:new Date().toISOString(),durationMs:Date.now()-started,
-    baseUrl:BASE_URL,phases,results:{player,texture,grounding,coastal,custom,fauna,beforeAfter},
+    baseUrl:BASE_URL,phases,capturePersistence:comparisonPreviewPersistence,results:{player,texture,grounding,coastal,custom,fauna,beforeAfter},
     files:[
       'player-startup/manifest.json','texture-readiness-smoke/manifest.json',
       'structure-grounding/manifest.json',

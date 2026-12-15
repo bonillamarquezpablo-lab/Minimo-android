@@ -12,7 +12,7 @@ const liveDiagnostics=fs.readFileSync('inspector/phase1-live.js','utf8');
 new vm.Script(app,{filename:'inspector/app.js'});
 const sectionOrder=['control','telemetria','radar','comparativa'].map(id=>html.indexOf('<section class="section" id="'+id+'">'));
 assert.ok(sectionOrder.every((position,index)=>position>=0&&(index===0||position>sectionOrder[index-1])),'The actual page sections must follow the guided-tour order: operations, graphs, island radar, comparison.');
-for(const [id,label] of [['control','PRUEBAS DEL JUEGO'],['telemetria','HISTORIAL DE MEDICIONES'],['radar','MAPA DEL ARCHIPIÉLAGO'],['comparativa','LABORATORIO VISUAL']]){
+for(const [id,label] of [['control','PRUEBAS DEL JUEGO'],['telemetria','HISTORIAL DE MEDICIONES'],['radar','MAPA DEL ARCHIPIÉLAGO'],['comparativa','CAPTURAS GUARDADAS']]){
  const start=html.indexOf('<section class="section" id="'+id+'">');
  const next=html.indexOf('</section>',start);
  assert.ok(html.slice(start,next).includes(label),'Incorrect visual section number for '+id);
@@ -50,7 +50,7 @@ assert.ok(app.includes("window.addEventListener('pageshow',()=>{if(document.visi
 assert.ok(app.includes("function readApiCache(url)")&&app.includes("sessionStorage.setItem(API_CACHE_PREFIX+url"),'A recent public run list must be reusable after a page reload.');
 assert.ok(app.includes("const metadataInterval=activeRun?.status==='in_progress'?(listCache?45000:60000):activeRun?.status==='queued'?90000:(listCache?120000:180000)")&&app.includes("const jobsInterval=run.status==='in_progress'?(jobsCache?45000:60000):run.status==='queued'?90000:180000"),'Run metadata and job details must use state-aware refresh intervals to limit public API traffic.');
 assert.ok(app.includes("setTimeout(()=>controller.abort(),6000)")&&app.includes("const candidates=(latestRuns||[]).filter")&&app.includes(".slice(0,5)"),'Progress-manifest fallbacks must be bounded and must not stall the dashboard refresh.');
-assert.ok(html.includes('app.js?v=20261214.7'),'The dashboard JavaScript cache key must advance when the connection logic changes.');
+assert.ok(html.includes('app.js?v=20261215.1'),'The dashboard JavaScript cache key must advance when the connection logic changes.');
 assert.ok(app.includes("$('progressValue').textContent=queued?'—':indeterminate?'↻':percent===null?'—':percent+'%'"),'The progress ring must distinguish queued, indeterminate and measured progress without showing a false zero.');
 assert.ok(app.includes("runningGuide.title")&&app.includes("runningGuide.detail")&&app.includes('Tiempo en esta fase'),'The status panel must explain the active phase and elapsed time.');
 assert.ok(app.includes("v!==null&&v!==undefined&&v!==''")&&app.includes("raw===null||raw===undefined||raw===''"),'Missing telemetry values must remain unavailable, never be plotted as zero.');
@@ -64,6 +64,8 @@ assert.ok(app.includes("['in_progress','queued','waiting','requested'].includes(
 assert.ok(css.includes('.active-run-card.selected')&&css.includes('.active-run-track.is-running'),'Active executions need clear selection and a live visual state.');
 for(const marker of ['@media(max-width:720px)','evidence-inline','evidence-pair','progress-ring strong.is-spinning','guide-panel','guide-focus','guide-fab','phase-placeholder','compare-stage','radar-map','metric-card','chart-card','chart-target','chart-help','prefers-reduced-motion'])assert.ok(css.includes(marker),'Missing responsive visual system: '+marker);
 assert.ok(runner.includes('publishComparisonPreviews'),'Unified inspector must publish web-readable A/B previews.');
+assert.ok(runner.includes("comparisonPreviewPersistence") && runner.includes("previewPersistence") && runner.includes("capturePersistence"),'The run manifest must state where its comparison images were saved.');
+assert.ok(runner.includes("GitHub no guardó") && runner.includes("Guardar capturas en el historial del Inspector") && runner.includes("status='published'"),'Failed preview uploads must remain visible as failed evidence and block a false success report.');
 assert.ok(runner.includes('m.islands||[]'),'The 13-island inventory must be included in the published run manifest.');
 assert.ok(runner.includes('m.habitableStructures||[]'),'The radar needs measured structure grounding details.');
 assert.ok(runner.includes('m.initialPhysicalAudit?.structuralCandidates||[]'),'The radar needs the scene inventory of structural candidates.');
@@ -85,7 +87,7 @@ assert.ok(app.includes("window.__ELSN_INSPECTOR_NAV__") && app.includes("step.mo
 assert.ok(html.includes('<header class="topbar">')&&html.indexOf('id="guideFab"')<html.indexOf('</header>'),'Help must be opened from the top header.');
 assert.ok(!html.includes('id="guideStart"')&&!app.includes("$('guideStart').addEventListener"),'The page must not show a guide launch card.');
 assert.ok(app.includes("activeRun?.status==='in_progress'?'La prueba aún está trabajando."),'Empty performance charts must explain that the inspection is still running.');
-assert.ok(app.includes("activeRun?.status==='in_progress'?'Las imágenes aún se están preparando."),'An empty comparison must distinguish waiting from a failed/missing result.');
+assert.ok(app.includes("activeRun?.status==='in_progress'") && app.includes("La inspección sigue en curso.") && app.includes("La inspección terminó sin imágenes publicadas."),'An empty comparison must distinguish waiting from a finished run without captures.');
 assert.ok(app.includes("activeRun?.status==='in_progress'?'El inspector aún no ha llegado al inventario del mundo."),'The radar must explain when its data is still being collected.');
 assert.ok(app.includes('function hasUsableReport(manifest)')&&app.includes('function loadLastGoodManifest')&&app.includes('function composeDisplayManifest'),'The dashboard must keep the latest finished report while a new run is active.');
 assert.ok(app.includes('renderLastGoodNotice')&&html.includes('id="lastGoodNotice"'),'The dashboard must identify the source of retained data.');
