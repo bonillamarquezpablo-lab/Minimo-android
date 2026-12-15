@@ -192,6 +192,12 @@ assert.ok(gateBlock.includes("id:'initial-coast'")&&gateBlock.includes("id:'init
   gateBlock.includes("startupResourceSnapshot.shaderWarmup.failedMaterialVariants!==0")&&
   builder.includes("scope:'active island and initial camera frustum material vertex-feature variants'"),
   'La barrera de arranque prepara campaña y shaders, permite 50 FPS estables como mínimo y conserva el objetivo de 60 FPS; el bypass sigue limitado a pruebas.');
+assert.ok(blockingGate.includes("const startupFpsGateMaxAttempts=4;")&&
+  blockingGate.includes("startupFpsGateAttempts<startupFpsGateMaxAttempts")&&
+  blockingGate.includes("status:'bounded-entry-below-50fps'")&&
+  blockingGate.includes("degradedEntry:true")&&
+  blockingGate.includes("performanceStable:false"),
+  'La comprobación de FPS no puede bloquear indefinidamente: tras cuatro intentos conserva el diagnóstico y permite entrar sin reducir la calidad.');
 
  
 // 0.6.369: heavy world construction must yield instead of monopolizing the main thread.
