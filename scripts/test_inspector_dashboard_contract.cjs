@@ -71,7 +71,7 @@ assert.ok(runner.includes('m.habitableStructures||[]'),'The radar needs measured
 assert.ok(runner.includes('m.initialPhysicalAudit?.structuralCandidates||[]'),'The radar needs the scene inventory of structural candidates.');
 assert.ok(previewReport.includes('phasePreviews = {"before": {}, "after": {}, "difference": {}}') && previewReport.includes('save_full_resolution_preview') && previewReport.includes('quality=preview_jpeg_quality, subsampling=0') && previewReport.includes('for zone in zones'),'Missing per-zone full-resolution before/after/difference images.');
 assert.ok(previewReport.includes('phase_previews["before"][phase_id]') && previewReport.includes('phase_previews["after"][phase_id]') && previewReport.includes('phase_previews["difference"][phase_id]'),'Every zone must retain all four synchronized time-of-day captures as separate original-resolution files.');
-assert.ok(previewReport.includes('zone["previews"] = zone_previews'),'The comparison manifest must publish the preview URLs per zone.');
+assert.ok(previewReport.includes('zone["phasePreviews"] = phase_previews'),'The comparison manifest must publish the preview URLs per zone.');
 assert.ok(previewReport.includes('contact_sheet_width = 480') && previewReport.includes('make_contact_preview'),'Only the contact sheet may be reduced; gallery images must keep their source dimensions.');
 assert.ok(!/gh[pousr]_[A-Za-z0-9_]{20,}/.test(html+app),'No GitHub credential may be embedded in the static dashboard.');
 assert.ok(sampler.includes('heapUsedMB')&&sampler.includes('heapInitialMB')&&sampler.includes('heapPeakMB'),'Performance sampling must capture entry and post-entry JavaScript heap readings.');
