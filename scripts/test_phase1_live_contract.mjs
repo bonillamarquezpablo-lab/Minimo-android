@@ -28,7 +28,14 @@ assert.doesNotMatch(source, /getEntriesByType\(['"]longtask['"]\)/,'Live samplin
 assert.match(source, /stopLongTaskObserver\(false\)/,'Long-task observation must pause when the Inspector is hidden or the measured session is stopped.');
 assert.match(source, /__elSinNombreWaterDebugSnapshot/);
 assert.match(source, /liveDownloadReport/);
+assert.match(source, /Abrir otra partida/,'A new run is only offered after the previous session has ended.');
 assert.match(source, /function finishLiveSession/);
+assert.ok(source.includes("function setLiveControls(state)"),'Live buttons must follow an explicit session state machine.');
+for (const state of ['loading','waiting','running','finished','error']) assert.ok(source.includes("setLiveControls('"+state+"')"), 'Missing live button state: '+state);
+const frameLoad=source.slice(source.indexOf("frame.addEventListener('load'"),source.indexOf("frame.addEventListener('error'"));
+assert.ok(frameLoad.includes("setLiveControls('waiting')"),'The start button must stay locked while waiting for the actual game session.');
+assert.ok(!frameLoad.includes("liveGameStart').disabled = false"),'Loading the iframe must not re-enable the start button and allow accidental reloads.');
+
 assert.match(source, /elsn-inspector-session-report/);
 assert.match(source, /reportSource:'inspector-live-session'/);
 assert.doesNotMatch(source, /captureGameScreenshot|captureVaultGrid|renderScreenshotVault/);
@@ -42,7 +49,7 @@ for (const id of [
   assert.ok(html.includes('id="' + id + '"'), 'Inspector HTML is missing ' + id);
   assert.ok(source.includes("'" + id + "'"), 'Inspector script does not use ' + id);
 }
-assert.match(html, /phase1-live\.js\?v=11/);
+assert.match(html, /phase1-live\.js\?v=12/);
 assert.doesNotMatch(html, /captureGameScreenshot|captureVaultGrid/);
 
 assert.match(source, /getGameWorldInspectionSnapshot/);
