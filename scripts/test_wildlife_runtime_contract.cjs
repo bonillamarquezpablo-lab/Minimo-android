@@ -369,10 +369,16 @@ const integrationStart=builder.indexOf('const vx=Number(animal._wildlifeVelocity
 const integrationEnd=builder.indexOf('// Heading rotation is written only',integrationStart);
 const integration=integrationStart>=0&&integrationEnd>integrationStart?builder.slice(integrationStart,integrationEnd):'';
 assert.ok(integration.includes('tryLandSegment(root.position.x,root.position.z,nextX,nextZ,animal.collisionRadius,animal)') &&
+  integration.includes('for(const offset of wildlifeSteeringOffsets.slice(1))') &&
+  integration.includes('const candidateX=root.position.x+Math.sin(candidateHeading)*recoverySpeed*frameDt;') &&
+  integration.includes('tryLandSegment(root.position.x,root.position.z,candidateX,candidateZ,animal.collisionRadius,animal)') &&
+  integration.includes('animal._wildlifeLastMoveAccepted=true;') &&
+  integration.includes("animal._wildlifeLastMoveBlockedReason='replanned-after-integration-block';") &&
   integration.includes('animal._wildlifeLastMoveAccepted=false;') &&
   integration.includes("playWildlifeAnimation(animal,'idle');") &&
   integration.includes("animal._wildlifeLastMoveBlockedReason=groundSafe?'blocked-during-integration':'unsafe-ground-during-integration';") &&
-  !integration.includes('root.position.x+=vx*frameDt'), 'Each live fauna integration step must recheck the complete path and stop movement/Walk animation when a collision blocks it.');
+  !integration.includes('root.position.x+=vx*frameDt'),
+  'Wildlife integration must re-check the full movement path, immediately try alternate collision-free headings after a block, and only stop when no safe route exists.');
 
 assert.ok(html.includes('gameplayEntryWarmup:window.__ELSN_GAMEPLAY_ENTRY_WARMUP__||null') &&
   html.includes("wildlifeRuntimeDiagnostics:typeof window.__ELSN_WILDLIFE_DIAGNOSTICS__?.getSnapshot==='function'?window.__ELSN_WILDLIFE_DIAGNOSTICS__.getSnapshot():null") &&
