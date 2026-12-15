@@ -53,7 +53,7 @@ for(const token of [
   'scripts/hrafn-before-after.mjs','scripts/create_hrafn_ab_report.py','HRAFN_BEFORE_URL',
   'HRAFN_AFTER_URL','artifacts/hrafn-before-after/report.md','Comparación gráfica móvil S26 Ultra'
 ])assert.ok(inspector.includes(token),'Unified inspector missing A/B phase: '+token);
-assert.ok(inspector.includes('zoneId+\'-\'+kind+\'.jpg\'')||inspector.includes('zoneId+\'-\'+kind'), 'Unified Inspector must publish one before/after/difference strip per zone.');
+assert.ok(inspector.includes("zoneId+'/'+phaseId+'-'+kind+'.jpg'") && inspector.includes('full-resolution-per-zone-per-hour'), 'Unified Inspector must publish each full-resolution hour separately per zone.');
 assert.match(app,/activeCompareZone/);
 assert.match(app,/setCompareImageFrame/);
 assert.match(app,/compareZone/);
