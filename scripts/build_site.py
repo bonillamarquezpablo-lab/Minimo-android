@@ -3443,16 +3443,22 @@ function updateWildlife(dt){
   }
  };
  setLoadingProgress(97,'Comprobando que el render inicial responde…');
- let startupFpsGate=await verifyStartupFramePacing();
- let startupFpsGateAttempts=1;
+ const startupFpsGateStartedAt=performance.now();let startupFpsGate=await verifyStartupFramePacing();
+ let startupFpsGateAttempts=1;const startupFpsGateMaxAttempts=4;
  if(!startupFpsGate.ready)throw new Error('No se pudo medir la primera vista antes de abrir el menú: '+JSON.stringify(startupFpsGate));
- while(startupFpsGate.entryAllowed!==true){
+ while(startupFpsGate.entryAllowed!==true&&startupFpsGateAttempts<startupFpsGateMaxAttempts){
   setLoadingProgress(97,'Esperando un render sostenido de 60 FPS antes de continuar…');
   await new Promise(resolve=>setTimeout(resolve,1000));
   startupFpsGate=await verifyStartupFramePacing();
   startupFpsGateAttempts++;
  }
  startupFpsGate.probeAttempts=startupFpsGateAttempts;
+ startupFpsGate.maxProbeAttempts=startupFpsGateMaxAttempts;
+ startupFpsGate.totalElapsedMs=Number((performance.now()-startupFpsGateStartedAt).toFixed(1));
+ if(startupFpsGate.entryAllowed!==true&&startupFpsGate.ready){
+  startupFpsGate={...startupFpsGate,entryAllowed:true,targetReached:false,status:'below-60fps-bounded-entry',entryPolicy:'bounded-playable-entry-after-four-probes'};
+  console.warn('EL SIN NOMBRE: se permite entrar tras cuatro mediciones; el objetivo de 60 FPS no se alcanzó.',startupFpsGate);
+ }
  startupResourceSnapshot.fpsGate=startupFpsGate;
  const startupResourceFailures=[];
  if(!coastalReferenceMode){

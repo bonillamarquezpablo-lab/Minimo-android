@@ -6435,6 +6435,16 @@ void main(void){
   // Load a small NPC set from the island where the player starts; the rest stream by proximity.
   return isTouchDevice||isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance?1:3;
  }
+ const failedInstanceCleanup=new WeakSet();
+ const disposeFailedInstance=inst=>{
+  if(!inst||(typeof inst!=='object'&&typeof inst!=='function')||failedInstanceCleanup.has(inst))return;
+  failedInstanceCleanup.add(inst);
+  const groups=new Set(inst.animationGroups||[]),skeletons=new Set(inst.skeletons||[]),nodes=new Set([...(inst.__norseAttachNodes||[]).slice().reverse(),...(inst.rootNodes||[])]);
+  const isDisposed=resource=>{try{return typeof resource.isDisposed==='function'&&resource.isDisposed();}catch(_){return false;}};
+  groups.forEach(group=>{if(!group)return;try{group.stop();}catch(_){}try{group.dispose();}catch(_){}});
+  skeletons.forEach(skeleton=>{if(!skeleton||isDisposed(skeleton)||typeof skeleton.dispose!=='function')return;try{skeleton.dispose();}catch(_){}});
+  nodes.forEach(node=>{if(!node||isDisposed(node)||typeof node.dispose!=='function')return;try{node.dispose(false,true);}catch(_){}});
+ };
  async function loadEnemyHumanCharacters(){
   if(enemyHumanLoadPromise)return enemyHumanLoadPromise;
   enemyHumanLoadPromise=(async()=>{
@@ -6496,16 +6506,6 @@ void main(void){
     finally{URL.revokeObjectURL(objectUrl);}
     if(!container||typeof container.instantiateModelsToScene!=='function')throw new Error(label+': Babylon no creó un contenedor GLB válido.');
     return container;
-   };
-   const failedInstanceCleanup=new WeakSet();
-   const disposeFailedInstance=inst=>{
-    if(!inst||(typeof inst!=='object'&&typeof inst!=='function')||failedInstanceCleanup.has(inst))return;
-    failedInstanceCleanup.add(inst);
-    const groups=new Set(inst.animationGroups||[]),skeletons=new Set(inst.skeletons||[]),nodes=new Set([...(inst.__norseAttachNodes||[]).slice().reverse(),...(inst.rootNodes||[])]);
-    const isDisposed=resource=>{try{return typeof resource.isDisposed==='function'&&resource.isDisposed();}catch(_){return false;}};
-    groups.forEach(group=>{if(!group)return;try{group.stop();}catch(_){}try{group.dispose();}catch(_){}});
-    skeletons.forEach(skeleton=>{if(!skeleton||isDisposed(skeleton)||typeof skeleton.dispose!=='function')return;try{skeleton.dispose();}catch(_){}});
-    nodes.forEach(node=>{if(!node||isDisposed(node)||typeof node.dispose!=='function')return;try{node.dispose(false,true);}catch(_){}});
    };
    const instantiateWarrior=async(parts)=>{
     if(!knightContainer||!parts)return;
@@ -6716,11 +6716,7 @@ void main(void){
      const message=String(error&&error.message||error).slice(0,220);
      nearbyNpcVisualUpgradeStats.failed++;nearbyNpcVisualUpgradeStats.lastError=message;
      candidate.parts.__norseVisualUpgradeRetryAt=performance.now()+20000;
-     if(instance){
-      try{(instance.animationGroups||[]).forEach(group=>group.stop());}catch(_){}
-      try{(instance.__norseAttachNodes||[]).forEach(node=>{try{node.dispose(false,true);}catch(_){}});}catch(_){}
-      try{(instance.rootNodes||[]).forEach(node=>{try{node.dispose(false,true);}catch(_){}});}catch(_){}
-     }
+     disposeFailedInstance(instance);
      recordGlbTiming('NPC cercano '+candidate.name,'mejora GLB diferida',performance.now()-started,candidate.role==='knight'?enemyHumanSourceBytes:civilianHumanSourceBytes,false);
      recordStartupTask('Mejora GLB NPC cercano',started,performance.now(),'failed',{name:candidate.name,role:candidate.role,message});
      console.warn('No se pudo mejorar el modelo del NPC cercano '+candidate.name+':',error);
@@ -11334,6 +11330,7 @@ function villageHostileDefenders(vl){
   if(!state||!state.active)return;
   if(state.timeoutHandle!==null&&state.timeoutHandle!==undefined){clearTimeout(state.timeoutHandle);state.timeoutHandle=null;}
   state.active=false;state.state=reason;state.finishedAt=new Date().toISOString();
+  state.targetReached=reason==='stable-playable-fps';state.boundedFallback=reason==='bounded-timeout-below-target';
   state.durationMs=Number((performance.now()-state.startedAtPerformance).toFixed(1));
   state.finalStableFrames=state.stableFrames;
   document.body.classList.remove('game-entry-stabilizing');
@@ -11344,8 +11341,10 @@ function villageHostileDefenders(vl){
    for(const [selector,display] of Object.entries(state.originalDisplay||{})){const node=introOverlay.querySelector(selector);if(node)node.style.display=display;}
    introOverlay.style.background='';introOverlay.style.backdropFilter='';
   }
-  if(typeof recordStartupTask==='function')recordStartupTask('Estabilización de la primera vista',state.startedAtPerformance,performance.now(),reason==='stable-playable-fps'?'ready':reason==='bypassed-test-renderer'?'test-only':'bounded-timeout',{reason,stableFrames:state.stableFrames,observedFps:state.lastObservedFps||null,targetFps:state.targetFps||60,minimumPlayableFps:state.minimumPlayableFps||60,compileStatus:state.shaderCompileStatus,compileError:state.shaderCompileError||null});
-  console.info('EL SIN NOMBRE: estabilización de entrada terminada.',window.__ELSN_GAMEPLAY_ENTRY_WARMUP__);
+  if(typeof recordStartupTask==='function')recordStartupTask('Estabilización de la primera vista',state.startedAtPerformance,performance.now(),reason==='stable-playable-fps'?'ready':reason==='bypassed-test-renderer'?'test-only':state.boundedFallback?'degraded':'incomplete',{reason,stableFrames:state.stableFrames,observedFps:state.lastObservedFps||null,targetFps:state.targetFps||60,minimumPlayableFps:state.minimumPlayableFps||60,targetReached:state.targetReached,boundedFallback:state.boundedFallback,compileStatus:state.shaderCompileStatus,compileError:state.shaderCompileError||null});
+  const report={...window.__ELSN_GAMEPLAY_ENTRY_WARMUP__};
+  if(state.boundedFallback)console.warn('EL SIN NOMBRE: se liberó la portada tras el límite de estabilización; los 60 FPS no se alcanzaron.',report);
+  else console.info('EL SIN NOMBRE: estabilización de entrada terminada.',report);
  }
  function startGameplayEntryWarmup(){
   const state=window.__ELSN_GAMEPLAY_ENTRY_WARMUP__={
@@ -11377,12 +11376,8 @@ function villageHostileDefenders(vl){
   const reportEntryWarmupWait=()=>{
    if(!state.active)return;
    state.timeoutCount++;
-   state.state='waiting-for-stable-frame-pacing';
-   const observedFrameMs=Number(state.lastFrameMs)||0;
-   const observedFps=observedFrameMs>0?Math.min(240,1000/observedFrameMs):0;
-   const story=introOverlay&&introOverlay.querySelector('.introStory');
-   if(story)story.textContent='El mundo está preparado. Esperando '+state.requiredStableFrames+' fotogramas estables a '+state.minimumPlayableFps+' FPS como mínimo'+(observedFps>0?' · '+Math.round(observedFps)+' FPS medidos':'')+'. La partida no se mostrará hasta estabilizarse.';
-   state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs);
+   state.state='bounded-timeout-below-target';
+   finishGameplayEntryWarmup('bounded-timeout-below-target');
   };
   state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs);
   // Las variantes registradas ya superaron la barrera de shaders antes del selector.

@@ -75,6 +75,15 @@ assert.ok(html.includes("startupResourceSnapshot.world.islands!==13"));
 
 assert.ok(html.includes("coast:window.__ELSN_INITIAL_COAST_WARMUP__||null"),
   'The startup report must include measured initial beach, seabed, foam and reflection readiness.');
+
+assert.ok(html.includes('const startupFpsGateMaxAttempts=4') &&
+  html.includes('while(startupFpsGate.entryAllowed!==true&&startupFpsGateAttempts<startupFpsGateMaxAttempts)') &&
+  !html.includes('while(startupFpsGate.entryAllowed!==true){') &&
+  html.includes("status:'below-60fps-bounded-entry'") &&
+  html.includes("entryPolicy:'bounded-playable-entry-after-four-probes'") &&
+  html.includes('performanceWithinTarget') && html.includes('targetReached:false') &&
+  html.includes('startupFpsGate.totalElapsedMs='),
+  'The pre-entry FPS measurement must stop after four real probes, record a below-target result honestly, and allow the prepared world to open instead of retrying forever.');
 assert.ok(html.includes("!['ready','degraded','degraded-timeout'].includes(startupResourceSnapshot.coast.status)"),
   'The final gate must accept a diagnosed degraded coast after its fixed deadline.');
 assert.ok(html.includes("budgetMs:coastBudgetMs")&&html.includes("degraded-timeout")&&
@@ -240,7 +249,9 @@ assert.ok(html.includes("targetFps:60,minimumPlayableFps:60") &&
   html.includes("const stableFrame=rawFrameMs<=stabilityFrameBudgetMs+.10&&lastRenderCpuMs<=stabilityFrameBudgetMs+.10;") &&
   html.includes("entryWarmup.lastObservedFps>=minimumPlayableFps") &&
   html.includes("finishGameplayEntryWarmup('stable-playable-fps')") &&
+  html.includes("finishGameplayEntryWarmup('bounded-timeout-below-target')") &&
+  html.includes("state.state='bounded-timeout-below-target';") &&
   !html.includes("(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0)") &&
-  !html.includes("finishGameplayEntryWarmup('bounded-timeout')"),
-  'The game must keep the gameplay cover until 120 consecutive frames meet the strict 60 FPS entry floor; optional off-island downloads must not block the player.');
-console.log('STARTUP RESOURCE GATE OK: full initial-island grass/coast, safe pre-player startup, sequential fauna imports, two-second strict 60 FPS gameplay entry stability.');
+  (html.match(/state\.timeoutHandle=setTimeout\(reportEntryWarmupWait,state\.maxDurationMs\)/g)||[]).length===1,
+  'The gameplay cover must end after 120 consecutive strict 60 FPS frames or one bounded 12-second fallback; optional off-island downloads must not block the player.');
+console.log('STARTUP RESOURCE GATE OK: full initial-island grass/coast, safe pre-player startup, sequential fauna imports, bounded real 60 FPS probes, and honest below-target entry fallback.');

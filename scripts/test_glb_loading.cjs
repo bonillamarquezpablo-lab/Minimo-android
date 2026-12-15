@@ -52,9 +52,9 @@ assert.match(html,/function disposeLateGlbResult\(result,model,stage\)/);
 assert.match(html,/pending\.then\(result=>\{if\(timedOut\)disposeLateGlbResult\(result,model,stage\);?\},\(\)=>\{\}\)/,
   'A GLB import that resolves after its timeout must be cleaned up.');
 const failedCleanupStart=html.indexOf('const failedInstanceCleanup=new WeakSet();');
-const failedCleanupEnd=html.indexOf('const instantiateWarrior=async(parts)=>{',failedCleanupStart);
+const failedCleanupEnd=html.indexOf('async function loadEnemyHumanCharacters(){',failedCleanupStart);
 assert.ok(failedCleanupStart>=0&&failedCleanupEnd>failedCleanupStart,
-  'Failed NPC GLB instances must have a dedicated cleanup path before warrior attachment.');
+  'Failed NPC GLB instances must have a shared cleanup helper before the async character loader.');
 const failedCleanupSource=html.slice(failedCleanupStart,failedCleanupEnd);
 assert.match(failedCleanupSource,/group\.stop\(\)[\s\S]*?group\.dispose\(\)/,
   'Failed NPC instances must stop and dispose cloned animation groups.');
@@ -62,6 +62,9 @@ assert.match(failedCleanupSource,/skeletons\.forEach\(skeleton=>[\s\S]*?skeleton
   'Failed NPC instances must dispose cloned skeletons.');
 assert.match(failedCleanupSource,/nodes\.forEach\(node=>[\s\S]*?node\.dispose\(false,true\)/,
   'Failed NPC instances must dispose attach pivots and imported roots safely.');
+const nearbyUpgradeCatch=html.slice(html.indexOf('function scheduleNearbyNpcVisualUpgrades('),html.indexOf('async function importEnemyHumanFile('));
+assert.match(nearbyUpgradeCatch,/catch\(error\)\{[\s\S]*?disposeFailedInstance\(instance\)/,
+  'The nearby NPC visual-upgrade failure path must use the shared idempotent cleanup helper.');
 const cleanupSandbox={WeakSet,Set};
 vm.runInNewContext(failedCleanupSource+'\nthis.disposeFailedInstance=disposeFailedInstance;',cleanupSandbox);
 const cleanupCounts={groupStopped:0,groupDisposed:0,skeletonDisposed:0,attachDisposed:0,rootDisposed:0,fallbackDisposed:0};

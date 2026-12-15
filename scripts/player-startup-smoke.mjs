@@ -284,6 +284,7 @@ async function main() {
       args: [
         '--use-gl=angle',
         '--use-angle=swiftshader',
+        '--enable-unsafe-swiftshader',
         '--enable-webgl',
         '--ignore-gpu-blocklist',
         '--ignore-certificate-errors',
