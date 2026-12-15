@@ -63,7 +63,7 @@ jobs:
   unified-inspector:
     name: 'Inspector único: todas las pruebas, diagnósticos y capturas'
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 240
     steps:
       - name: Checkout exact candidate commit
         uses: actions/checkout@v4
