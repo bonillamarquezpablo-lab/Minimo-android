@@ -99,7 +99,7 @@ def main() -> None:
         with Image.open(image_path) as source:
             original = source.convert("RGB")
             original_size = original.size
-            original.save(gallery_path, format="JPEG", quality=90, optimize=True, progressive=True, subsampling=0)
+            original.save(gallery_path, format="JPEG", quality=94, optimize=True, progressive=True, subsampling=0)
             image_digest = hashlib.sha256(gallery_path.read_bytes()).hexdigest()
             thumb = original.copy()
             thumb.thumbnail((THUMB_W, THUMB_H), Image.Resampling.LANCZOS)
