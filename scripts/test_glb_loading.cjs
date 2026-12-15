@@ -77,6 +77,28 @@ cleanupSandbox.disposeFailedInstance(failedInstance);
 assert.deepEqual(cleanupCounts,{groupStopped:1,groupDisposed:1,skeletonDisposed:1,attachDisposed:1,rootDisposed:1,fallbackDisposed:0},
   'Failed-instance cleanup must be idempotent, dispose each cloned resource once, and leave the procedural fallback untouched.');
 assert.equal(fallbackBody.enabled,true,'Failed GLB cleanup must not remove or hide the original NPC fallback.');
+const nearbyCleanupStart=html.indexOf('const failedNearbyVisualUpgradeCleanup=new WeakSet();');
+const nearbyCleanupEnd=html.indexOf('function scheduleNearbyNpcVisualUpgrades(delayMs=0){',nearbyCleanupStart);
+assert.ok(nearbyCleanupStart>=0&&nearbyCleanupEnd>nearbyCleanupStart,'Nearby NPC visual upgrades must have an isolated failure-cleanup helper.');
+const nearbyCleanupSource=html.slice(nearbyCleanupStart,nearbyCleanupEnd);
+assert.match(nearbyCleanupSource,/group\.stop\(\)[\s\S]*?group\.dispose\(\)/,'A failed nearby upgrade must dispose cloned animation groups, not only stop them.');
+assert.match(nearbyCleanupSource,/skeletons\.forEach\(skeleton=>[\s\S]*?skeleton\.dispose\(\)/,'A failed nearby upgrade must dispose cloned skeletons.');
+assert.match(nearbyCleanupSource,/nodes\.forEach\(node=>[\s\S]*?node\.dispose\(false,true\)/,'A failed nearby upgrade must dispose only its cloned pivots and imported roots.');
+assert.match(html,/if\(instance\)disposeFailedNearbyVisualUpgrade\(instance\)/,'The nearby-upgrade failure path must use the dedicated cleanup helper.');
+const nearbyCleanupSandbox={WeakSet,Set};
+vm.runInNewContext(nearbyCleanupSource+'\nthis.disposeFailedNearbyVisualUpgrade=disposeFailedNearbyVisualUpgrade;',nearbyCleanupSandbox);
+const nearbyCleanupCounts={groupStopped:0,groupDisposed:0,skeletonDisposed:0,attachDisposed:0,rootDisposed:0};
+const nearbyGroup={stop(){nearbyCleanupCounts.groupStopped++;},dispose(){nearbyCleanupCounts.groupDisposed++;}};
+const nearbySkeleton={disposed:false,isDisposed(){return this.disposed;},dispose(){nearbyCleanupCounts.skeletonDisposed++;this.disposed=true;}};
+function nearbyNode(key){let disposed=false;return{isDisposed(){return disposed;},dispose(){nearbyCleanupCounts[key]++;disposed=true;}};}
+const nearbyAttach=nearbyNode('attachDisposed'),nearbyRoot=nearbyNode('rootDisposed');
+const nearbyFailedInstance={animationGroups:[nearbyGroup,nearbyGroup],skeletons:[nearbySkeleton,nearbySkeleton],__norseAttachNodes:[nearbyAttach],rootNodes:[nearbyAttach,nearbyRoot]};
+nearbyCleanupSandbox.disposeFailedNearbyVisualUpgrade(nearbyFailedInstance);
+nearbyCleanupSandbox.disposeFailedNearbyVisualUpgrade(nearbyFailedInstance);
+assert.deepEqual(nearbyCleanupCounts,{groupStopped:1,groupDisposed:1,skeletonDisposed:1,attachDisposed:1,rootDisposed:1},
+ 'Nearby failed-instance cleanup must be idempotent and dispose every cloned resource exactly once.');
+assert.equal(fallbackBody.enabled,true,'Nearby cleanup must leave the procedural NPC fallback untouched.');
+
 assert.doesNotMatch(html,/RECURSO OBLIGATORIO: importación de fauna sin finalizar/,
   'A timed-out optional wildlife load cannot keep the player at the loading screen.');
 assert.match(html,/timeoutMs=60000/);

@@ -6658,7 +6658,18 @@ void main(void){
   };
  }
  window.__ELSN_NPC_VISUAL_DIAGNOSTICS__=nearbyNpcVisualSnapshot;
- function scheduleNearbyNpcVisualUpgrades(delayMs=0){
+ const failedNearbyVisualUpgradeCleanup=new WeakSet();
+function disposeFailedNearbyVisualUpgrade(instance){
+ if(!instance||(typeof instance!=="object"&&typeof instance!=="function")||failedNearbyVisualUpgradeCleanup.has(instance))return;
+ failedNearbyVisualUpgradeCleanup.add(instance);
+ const groups=new Set(instance.animationGroups||[]),skeletons=new Set(instance.skeletons||[]);
+ const nodes=new Set([...(instance.__norseAttachNodes||[]).slice().reverse(),...(instance.rootNodes||[])]);
+ const isDisposed=resource=>{try{return typeof resource.isDisposed==="function"&&resource.isDisposed();}catch(_){return false;}};
+ groups.forEach(group=>{if(!group)return;try{group.stop();}catch(_){}try{group.dispose();}catch(_){}});
+ skeletons.forEach(skeleton=>{if(!skeleton||isDisposed(skeleton)||typeof skeleton.dispose!=="function")return;try{skeleton.dispose();}catch(_){}});
+ nodes.forEach(node=>{if(!node||isDisposed(node)||typeof node.dispose!=="function")return;try{node.dispose(false,true);}catch(_){}});
+}
+function scheduleNearbyNpcVisualUpgrades(delayMs=0){
   if(nearbyNpcVisualUpgradeTimer)clearTimeout(nearbyNpcVisualUpgradeTimer);
   nearbyNpcVisualUpgradeTimer=setTimeout(()=>{
    nearbyNpcVisualUpgradeTimer=null;
@@ -6716,11 +6727,7 @@ void main(void){
      const message=String(error&&error.message||error).slice(0,220);
      nearbyNpcVisualUpgradeStats.failed++;nearbyNpcVisualUpgradeStats.lastError=message;
      candidate.parts.__norseVisualUpgradeRetryAt=performance.now()+20000;
-     if(instance){
-      try{(instance.animationGroups||[]).forEach(group=>group.stop());}catch(_){}
-      try{(instance.__norseAttachNodes||[]).forEach(node=>{try{node.dispose(false,true);}catch(_){}});}catch(_){}
-      try{(instance.rootNodes||[]).forEach(node=>{try{node.dispose(false,true);}catch(_){}});}catch(_){}
-     }
+     if(instance)disposeFailedNearbyVisualUpgrade(instance);
      recordGlbTiming('NPC cercano '+candidate.name,'mejora GLB diferida',performance.now()-started,candidate.role==='knight'?enemyHumanSourceBytes:civilianHumanSourceBytes,false);
      recordStartupTask('Mejora GLB NPC cercano',started,performance.now(),'failed',{name:candidate.name,role:candidate.role,message});
      console.warn('No se pudo mejorar el modelo del NPC cercano '+candidate.name+':',error);
