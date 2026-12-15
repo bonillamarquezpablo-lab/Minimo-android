@@ -346,21 +346,21 @@ assert.ok(html.includes("updateHUD();updateWeaponPanel();updateProgressPanel();u
 assert.ok(gameplayEntryWarmupEnd>gameplayEntryWarmupStart && !/}\s*}\s*$/.test(gameplayEntryWarmupSource),
   'The gameplay-entry warmup helper must close exactly once before beginSaga; it must not remain nested in resetWorldForNewGame.');
 assert.ok(gameplayEntryWarmupSource.includes("state:'warming-gameplay-camera'") &&
-  gameplayEntryWarmupSource.includes('maxDurationMs:12000') &&
+  gameplayEntryWarmupSource.includes('maxDurationMs:3000') &&
   gameplayEntryWarmupSource.includes('targetFps:60') &&
-  gameplayEntryWarmupSource.includes('minimumPlayableFps:50')&&gameplayEntryWarmupSource.includes('minimumPlayableFrameBudgetMs:1000/50')&&gameplayEntryWarmupSource.includes('requiredStableFrames:120') &&
+  gameplayEntryWarmupSource.includes('minimumPlayableFps:50')&&gameplayEntryWarmupSource.includes('minimumPlayableFrameBudgetMs:1000/50')&&gameplayEntryWarmupSource.includes('requiredStableFrames:60') && gameplayEntryWarmupSource.includes('requiredStablePercent:95') && gameplayEntryWarmupSource.includes('stableFrameWindow:new Array(60).fill(false)') &&
   gameplayEntryWarmupSource.includes("if(window.__ELSN_STARTUP_FPS_GATE__?.status==='bypassed-test-renderer'){") &&
   gameplayEntryWarmupSource.includes("finishGameplayEntryWarmup('bypassed-test-renderer')") &&
   gameplayEntryWarmupSource.includes("shaderCompileStatus:'precompiled-before-selector'") &&
   !gameplayEntryWarmupSource.includes('scene.compileMaterialsAsync()') &&
-  html.includes("finishGameplayEntryWarmup('stable-playable-fps')") &&
+  html.includes("entryWarmup.stableFrameWindowCount>=stableWindowSize") && html.includes("entryWarmup.stableFrames>=requiredStableCount") && html.includes("finishGameplayEntryWarmup('stable-playable-fps')") &&
   !html.includes("finishGameplayEntryWarmup('bounded-timeout')") &&
   html.includes("const reportEntryWarmupWait=()=>{") &&
   html.includes("state.state='waiting-for-stable-frame-pacing';") &&
   html.includes('state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs);') &&
   html.includes('clearTimeout(state.timeoutHandle);state.timeoutHandle=null;') &&
   html.includes('startGameplayEntryWarmup();'),
-  'The first gameplay simulation remains covered until 120 consecutive frames meet the 50 FPS playable floor while retaining a 60 FPS target; the 12-second interval only repeats the wait message.');
+  'The first gameplay simulation remains covered until a rolling 60-frame window is at least 95% stable at the 50 FPS playable floor while retaining a 60 FPS target; wait text refreshes every 3 seconds.');
 assert.ok(smoke.includes("const coveredWarmup = warmup?.active === true") &&
   smoke.includes("coverStyle?.display !== 'none'") &&
   smoke.includes("coverRect?.width > 0 && coverRect?.height > 0") &&
@@ -368,7 +368,7 @@ assert.ok(smoke.includes("const coveredWarmup = warmup?.active === true") &&
   smoke.includes('campaignMenuHidden') &&
   smoke.includes("{ timeout: 20000, polling: 10 }") &&
   smoke.includes("window.__ELSN_GAMEPLAY_ENTRY_WARMUP__?.active !== true"),
-  'The gameplay smoke must verify that the stabilizing cover has a rendered visible box, allow its full 12-second bound plus scheduling margin, keep menu actions hidden and wait for the cover to clear before inspecting gameplay.');
+  'The gameplay smoke must verify that the stabilizing cover has a rendered visible box, allow the 3-second status refresh interval plus scheduling margin, keep menu actions hidden and wait for the cover to clear before inspecting gameplay.');
 assert.ok(html.includes('body.game-entry-stabilizing #intro') &&
   html.includes('body.game-entry-stabilizing #hud') &&
   html.includes('if(gameStarted){') &&
