@@ -356,16 +356,33 @@
       const heading=live.querySelector(".section-heading h2");
       const intro=live.querySelector(".section-heading p");
       if(heading)heading.textContent="Partida real";
-      if(intro)intro.textContent="Abre el juego desde aquí. Juega como siempre y pulsa «Tomar muestra» para guardar una lectura cuando detectes un tirón.";
+      if(intro)intro.textContent="Entra al mundo: medimos automáticamente. Marca los tirones y finaliza para guardar el informe.";
       const start=live.querySelector("#liveGameStart"), sample=live.querySelector("#liveGameSample");
       const incident=live.querySelector("#liveCaptureIncident"), stop=live.querySelector("#liveGameStop");
       if(start){start.textContent="Abrir partida real";start.classList.add("wb-single-start");}
-      if(sample){sample.textContent="Tomar muestra";sample.classList.add("wb-game-sample");}
-      if(incident)incident.textContent="Marcar incidencia";
-      if(stop)stop.textContent="Terminar y generar informe";
+      if(sample){sample.textContent="Capturar muestra";sample.classList.add("wb-game-sample");}
+      if(incident)incident.textContent="Marcar tirón";
+      if(stop)stop.textContent="Finalizar y guardar informe";
       const device=live.querySelector("#livePhysicalDevice")?.closest("label");
+      const profiler=live.querySelector("#liveEnableGpuProfiler")?.closest("label");
       const actionRow=live.querySelector(".live-diagnostic-actions");
-      if(device&&actionRow)actionRow.append(device);
+      if(actionRow&&start&&sample&&incident&&stop){
+        const primary=node("div","wb-live-primary-action");
+        const secondary=node("div","wb-live-secondary-actions");
+        const statusLine=node("div","wb-live-statusline");
+        const options=node("details","wb-live-options");
+        const optionsSummary=node("summary","","Opciones de medición");
+        const optionsBody=node("div","wb-live-options-body");
+        const status=actionRow.querySelector("#liveDiagnosticStatus");
+        primary.append(start);
+        secondary.append(sample,incident,stop);
+        if(status){statusLine.append(status);status.classList.add("wb-live-status-text");}
+        options.append(optionsSummary,optionsBody);
+        if(device)optionsBody.append(device);
+        if(profiler)optionsBody.append(profiler);
+        actionRow.classList.add("wb-live-control-stack");
+        actionRow.replaceChildren(primary,secondary,statusLine,options);
+      }
       const card=live.querySelector(".live-diagnostic-card");
       // Manual game screenshots do not belong in Capturas. That tab is reserved for
       // deterministic before/after version comparisons; automatic test evidence stays in Tests.
