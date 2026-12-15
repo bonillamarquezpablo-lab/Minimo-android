@@ -17,7 +17,7 @@
   const niceDate=value=>value?new Date(value).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'}):'—';
   const number=(v,d=1)=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v).toLocaleString('es-ES',{maximumFractionDigits:d}):'—';
   const formatElapsed=ms=>{if(!Number.isFinite(ms)||ms<0)return '—';const s=Math.round(ms/1000);if(s<60)return s+' s';const m=Math.floor(s/60),r=s%60;return m+' min '+String(r).padStart(2,'0')+' s';};
-  let chosenLevel='quick',activeRun=null,progressData=null,jobsData=null,activePhase='dawn',activeCompareZone='',comparePosition=50,differenceVisible=false,radarData=null,selectedIsland=null,selectedStructure=null,captureGalleryCategory='all',captureGalleryZone='all',captureGalleryVisibleLimit=12,captureGalleryItems=[];
+  let chosenLevel='quick',activeRun=null,progressData=null,jobsData=null,activePhase='dawn',activeCompareZone='',comparePosition=50,differenceVisible=false,radarData=null,selectedIsland=null,selectedStructure=null,captureGalleryCategory='all',captureGalleryZone='all',captureGalleryVisibleLimit=12,captureGalleryItems=[],captureGalleryDisplayManifest=null;
   let currentToken='',refreshTimer=null,fetchBusy=false,refreshQueued=false,launching=false,latestRuns=[],activeRuns=[],selectedRunId=null,lastError=null,lastRunsFetchAt=0,lastJobsFetchAt=0,jobsRunId=null,lastProgressFetchAt=0,progressRunId=null,progressRunStatus=null,usedCachedApiResponse=false;
   let lastApiFailure='';
   const API_CACHE_PREFIX='elsn-inspector-public-api:';
@@ -593,6 +593,7 @@
     return String(item?.zone||item?.zoneLabel||item?.zoneId||'Zona sin identificar');
   }
   function renderCaptureGallery(manifest){
+    captureGalleryDisplayManifest=manifest;
     const gallery=manifest?.results?.custom?.gallery;
     const items=Array.isArray(gallery?.items)?gallery.items.filter(item=>safeGalleryUrl(item.url)):[];
     captureGalleryItems=items;
@@ -707,7 +708,7 @@
   $('captureGalleryCategory')?.addEventListener('change',event=>{
     captureGalleryCategory=event.target.value||'all';
     captureGalleryVisibleLimit=12;
-    renderCaptureGallery(progressData);
+    renderCaptureGallery(captureGalleryDisplayManifest);
   });
   $('captureGalleryZone')?.addEventListener('change',event=>{
     captureGalleryZone=event.target.value||'all';
