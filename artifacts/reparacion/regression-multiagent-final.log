@@ -1,0 +1,265 @@
+Started 2026-12-15T04:52:02.243833+00:00
+$ node scripts/test_atmosphere_system.cjs
+OK unified atmosphere: 24-hour solar arc, twilight, moon/night state, configurable 300-second clock, layered clouds, stars, optional god rays, bloom, adaptive shadows and pooled hearth lighting.
+
+EXIT 0
+$ node scripts/test_beach_state.cjs
+BeachState tests passed.
+
+EXIT 0
+$ node scripts/test_campaign_reset_responsiveness.cjs
+PRE-MENU CAMPAIGN PREPARATION: PASS (reset, GLB roster, all registered world shaders and device frame gate before selector; no post-entry shader queue or post-tap loading).
+
+EXIT 0
+$ node scripts/test_campaign_screen_responsiveness.cjs
+Campaign screen responsiveness: PASS
+
+EXIT 0
+$ node scripts/test_capture_reliability_contract.cjs
+CAPTURE RELIABILITY + ZONE INSPECTION CONTRACT OK
+
+EXIT 0
+$ node scripts/test_cc0_texture_pack.cjs
+OK: CC0 texture ZIP extraction validates JPEG bytes and fails closed.
+
+EXIT 0
+$ node scripts/test_coastal_geometry.cjs
+COASTAL GEOMETRY CONTRACT OK: 13 islands, four coastal meshes, rendered-ground cabins, nine anchored garrisons and multi-scale ocean waves.
+
+EXIT 0
+$ node scripts/test_coastal_interaction.cjs
+COASTAL INTERACTION TESTS PASSED: seabed continuity, shallow-water opacity, film height and irregular edge coverage.
+
+EXIT 0
+$ node scripts/test_coastal_mesh_continuity.cjs
+COASTAL MESH CONTINUITY CONTRACT OK: single seabed profile, 5 cm seam audit, GPU ocean and centralized release version.
+
+EXIT 0
+$ node scripts/test_coastal_reference_contract.cjs
+COASTAL REFERENCE CONTRACT OK
+
+EXIT 0
+$ node scripts/test_coastal_structure_grounding_contract.cjs
+COASTAL STRUCTURE GROUNDING CONTRACT OK
+OK: live local minimap, compass heading, coordinates and integrated follow/ship camera controls.
+OK: Hrafn source transform, safe camp placement, rendered-ground + high-tide contract and before/after captures.
+
+EXIT 0
+$ node scripts/test_fauna_visual_capture_contract.cjs
+Fauna visual capture contract: PASS (live animal inventory, rig, texture and animation diagnostics, plus four camera-verified views per animal).
+
+EXIT 0
+$ node scripts/test_forest_gull_assets.cjs
+OK: bosque PBR íntegro; vuelo de gaviotas optimizado con aceptación visual y muestreo acotado.
+{
+  "models": [
+    {
+      "file": "assets/models/forest/mature-scots-pine-tree.glb",
+      "bytes": 2105648,
+      "meshes": 18,
+      "materials": 2,
+      "textures": 2,
+      "images": 2
+    },
+    {
+      "file": "assets/models/forest/mature-norway-spruce-tree.glb",
+      "bytes": 2073360,
+      "meshes": 94,
+      "materials": 2,
+      "textures": 2,
+      "images": 2
+    },
+    {
+      "file": "assets/models/forest/oak-textured.glb",
+      "bytes": 1811640,
+      "meshes": 1,
+      "materials": 1,
+      "textures": 3,
+      "images": 3
+    }
+  ],
+  "gullBytes": 3547104,
+  "gullTriangles": 2994,
+  "gullMaterials": 1
+}
+
+EXIT 0
+$ node scripts/test_game_runtime_acceptance_contract.cjs
+Game runtime and offline Service Worker acceptance contract: PASS
+
+EXIT 0
+$ node scripts/test_glb_loading.cjs
+OK: timed GLB stages clean up late imports; initial-island NPCs, fauna and gulls gate entry, while off-island warriors stream by proximity.
+
+EXIT 0
+$ node scripts/test_graphics_quality_contract.cjs
+OK graphics quality: Babylon native rendering cadence, GPU-aware reversible resolution, native 2x MSAA, preserved mobile-high atmosphere, water and shadow pipelines.
+
+EXIT 0
+$ node scripts/test_hrafn_before_after_contract.cjs
+MULTI-ZONE A/B + FOUR HOURS + HORIZONTAL WIPE CONTRACT OK
+
+EXIT 0
+$ node scripts/test_inspector_capture_gallery_contract.cjs
+Inspector live-session report + multi-zone before/after Capturas contract: PASS
+
+EXIT 0
+$ node scripts/test_inspector_capture_skip_contract.cjs
+FULL VISUAL INSPECTOR — manual/scheduled plus scoped fauna-path push only; optional local skip mode retained.
+
+EXIT 0
+$ node scripts/test_inspector_dashboard_contract.cjs
+Inspector Center ordered guide, last-good state, live gauges, chart animation and radar visuals: OK
+Recoverable live incident capture and shared triage integration: PASS
+
+EXIT 0
+$ node scripts/test_inspector_phase1_packaging.cjs
+Inspector Phase 1 dependencies and guest launch route: PASS
+
+EXIT 0
+$ node scripts/test_inspector_workbench_contract.cjs
+Five-area Inspector command center + complete advanced session report: PASS
+Evidence-first triage queue and specialist task handoff: PASS
+Five-tab Inspector navigation, expandable existing tools and full report preservation: PASS
+
+EXIT 0
+$ node scripts/test_inspector_workflows_contract.cjs
+Inspector workflow routing and baseline fallback contract: OK
+Inspector workflow has no external visual AI dependency: OK
+
+EXIT 0
+$ node scripts/test_island_campaign.cjs
+OK: 13 islands, 12 projected settlement huts, naval systems, and live dry-land audit for every roofed structure.
+
+EXIT 0
+$ node scripts/test_mobile_runtime_stability.cjs
+OK mobile runtime stability: stale texture protection, incremental structure discovery, mobile AI cadence, per-frame draw-call telemetry, all visual systems and Quality profile retained.
+
+EXIT 0
+$ node scripts/test_mobile_startup_loading.cjs
+MOBILE STARTUP LOADING CONTRACT OK
+
+EXIT 0
+$ node scripts/test_navigation_suite_contract.cjs
+NAVIGATION SUITE TESTS PASSED: preserved menu/camera controls, bounded scene retry, visibility recovery and pagehide cleanup.
+
+EXIT 0
+$ node scripts/test_npc_agent_core.cjs
+NPC agent core contract: all checks passed.
+
+EXIT 0
+$ node scripts/test_npc_agent_dashboard_contract.cjs
+NPC specialist dashboard and task-queue contracts: OK
+
+EXIT 0
+$ node scripts/test_npc_dialogue_core.cjs
+NPC systems contract: PASS (NPC-only locomotion, threat assessment, combat intent, formations and attack telegraphs).
+
+EXIT 0
+$ node scripts/test_player_startup_flow_contract.cjs
+PLAYER STARTUP FLOW CONTRACT OK: first-run and returning-player paths are both explicit.
+
+EXIT 0
+$ node scripts/test_quality_spatial_selection.cjs
+OK Babylon spatial selection: safe static Octree, dynamic meshes tracked separately, no false dynamic-frustum claim, native Quality resolution and antialiasing retained.
+
+EXIT 0
+$ node scripts/test_release_contract.cjs
+OK: release validator, HUD, service worker, build and deployment use one synchronized version.
+
+EXIT 0
+$ node scripts/test_scene_capture_efficiency_contract.cjs
+SCENE CAPTURE EFFICIENCY CONTRACT PASSED: all 13 islands, 102 bounded camera-verified PNGs, no false animated-frame hash failures.
+
+EXIT 0
+$ node scripts/test_session_recorder_idle_contract.cjs
+session recorder idle-performance contract: PASS
+
+EXIT 0
+$ node scripts/test_session_report_diagnostics.cjs
+DEBUG_PHASE_COSTS [{"id":"npc-update","label":"Personajes e inteligencia","source":"Fase del mundo","samples":160,"lastMs":7,"meanMs":8.5,"p95Ms":null,"p99Ms":null,"maxMs":14},{"id":"water-update","label":"Agua y costa","source":"Fase del mundo","samples":160,"lastMs":1,"meanMs":0.9,"p95Ms":null,"p99Ms":null,"maxMs":2},{"id":"maintenance:npcOverlayMaintenance","label":"Anclajes y recuperación visual de NPC","source":"Mantenimiento previo al mundo","samples":160,"lastMs":1.1,"meanMs":0.9,"p95Ms":1.4,"p99Ms":1.8,"maxMs":2.5},{"id":"maintenance:enemyVisualRecovery","label":"Recuperación visual de enemigos","source":"Mantenimiento previo al mundo","samples":160,"lastMs":0.8,"meanMs":0.7,"p95Ms":1.2,"p99Ms":1.5,"maxMs":2.1},{"id":"maintenance:gullFlight","label":"Vuelo de gaviotas","source":"Mantenimiento previo al mundo","samples":160,"lastMs":0.08,"meanMs":0.07,"p95Ms":0.12,"p99Ms":0.16,"maxMs":0.4}]
+post-match performance diagnosis: PASS
+Inspector history author fallback: PASS
+
+EXIT 0
+$ node scripts/test_startup_guard.cjs
+OK: protagonist + initial-island NPC + scene/shaders block entry; complete fauna loads after worldReady without blocking campaign entry.
+
+EXIT 0
+$ node scripts/test_startup_readiness_core.cjs
+Startup readiness core: PASS
+
+EXIT 0
+$ node scripts/test_startup_resource_gate.cjs
+STARTUP RESOURCE GATE OK: full initial-island grass/coast, safe pre-player startup, sequential fauna imports, two-second strict 60 FPS gameplay entry stability.
+
+EXIT 0
+$ node scripts/test_startup_smoke.cjs
+OK: startup error recorder and player.modelReady check are installed.
+
+EXIT 0
+$ node scripts/test_subsystem_performance_contract.cjs
+SUBSYSTEM PERFORMANCE CONTRACT: PASS (world phases, pre-world maintenance, atmosphere, hearths, wildlife, NPC dialogue, CPU and GPU timing).
+
+EXIT 0
+$ node scripts/test_sw_install_resilience.cjs
+SERVICE WORKER INSTALL RESILIENCE: PASS (optional failures isolated; incomplete core cannot activate).
+
+EXIT 0
+$ node scripts/test_texture_readiness_contract.cjs
+TEXTURE READINESS SMOKE CONTRACT OK
+
+EXIT 0
+$ node scripts/test_water_diagnostics.cjs
+OK: canonical water surface and continuous LOD contracts.
+
+EXIT 0
+$ node scripts/test_water_shore.cjs
+OK: separate seabed, translucent moving water film, white foam, wet sand and detailed multi-scale ocean surface.
+
+EXIT 0
+$ node scripts/test_wildlife_rig_contract.cjs
+WILDLIFE RIG CONTRACT: PASS (single skinning pass, one bounds scan, correct scale/grounding, mobile frustum culling).
+WILDLIFE CACHE CONTRACT: PASS (repaired GLBs accepted; malformed/legacy cache entries rejected).
+
+EXIT 0
+$ node scripts/test_wildlife_runtime_contract.cjs
+WILDLIFE RUNTIME CONTRACT: PASS (3 complete terrestrial species, 5 real gulls, GLB integrity, skeletons, clips, textures, transactional cleanup and pre-entry loading).
+
+EXIT 0
+$ node scripts/test_world_startup_coordinator.cjs
+World startup coordinator contracts: PASS
+
+EXIT 0
+$ node scripts/test_autonomous_lab_agents.mjs
+Autonomous specialist agent contracts: OK
+
+EXIT 0
+$ node scripts/test_autonomous_repair.mjs
+Guarded repair contracts passed; branch-free and read-only publication boundary verified.
+
+EXIT 0
+$ node scripts/test_explorer_patrol.mjs
+Level 1 explorer patrol contracts passed.
+
+EXIT 0
+$ node scripts/test_phase1_build_diagnostics.mjs
+Phase 1 build-time instrumentation contracts: OK
+
+EXIT 0
+$ node scripts/test_phase1_diagnostics_core.mjs
+Phase 1 diagnostic core contracts: OK
+
+EXIT 0
+$ node scripts/test_phase1_live_contract.mjs
+Phase 1 live inspector + Phase 2 world inspection contracts: OK
+
+EXIT 0
+$ node scripts/test_phase2_build_contract.mjs
+Phase 2 world inspection build and offline contracts: OK
+
+EXIT 0
+$ node scripts/test_phase2_world_inspection.mjs
+Phase 2 Babylon world inspection contracts: OK
+
+EXIT 0

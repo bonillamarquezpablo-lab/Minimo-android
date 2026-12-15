@@ -413,6 +413,12 @@ assert.ok(serviceWorker.includes('"./assets/vendor/babylon.js"') && serviceWorke
   "The shell install must pre-cache Babylon, the glTF loader and meshopt so offline reload can boot.");
 assert.ok(serviceWorker.includes('url.pathname.endsWith("/assets/vendor/babylon.js")') && serviceWorker.includes('cacheFirst(request, SHELL_CACHE)'),
   "Core Babylon assets must be served from the shell cache on offline reload.");
+
+const coverRouteStart=serviceWorker.indexOf('url.pathname.endsWith("/assets/cover/1797294211002.jpg")');
+const coverRouteEnd=serviceWorker.indexOf('if (url.pathname.includes("/assets/"))',coverRouteStart);
+const coverRoute=coverRouteStart>=0&&coverRouteEnd>coverRouteStart?serviceWorker.slice(coverRouteStart,coverRouteEnd):"";
+assert.ok(serviceWorker.includes('"./assets/cover/1797294211002.jpg"') && coverRoute.includes("cacheFirst(request, SHELL_CACHE)"),
+  "The original cover must be precached and served from SHELL_CACHE when the game is reopened offline.");
 assert.ok(serviceWorker.includes('url.pathname.endsWith("/scripts/world-startup-coordinator.js")') && serviceWorker.includes('cacheFirst(request, SHELL_CACHE)'),
   "The world startup coordinator must be served from the shell cache so offline reload can pass the required resource gate.");
 

@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "capturedAt": "2026-12-15T04:25:58.819Z",
+  "url": "https://localhost:4175/?playertest=1&debug=1&test=1",
+  "renderer": null,
+  "mobileCssViewport": false,
+  "deviceScaleFactor": 1,
+  "navigationMs": 215.1,
+  "helperReadyMs": null,
+  "firstAttemptMs": null,
+  "retryMs": null,
+  "identityPreferencePersisted": null,
+  "cachedIdentityPreferencePersisted": null,
+  "cachedStartupWaitDiagnostic": null,
+  "serviceWorkerBeforeOfflineReload": null,
+  "serviceWorkerAfterOfflineReload": null,
+  "offlineReload": null,
+  "worldUpdateWaitMs": null,
+  "worldUpdateWaitDiagnostic": null,
+  "totalMs": 3000.9,
+  "initialState": null,
+  "finalState": null,
+  "glbResponses": [],
+  "glbFailures": [],
+  "requestFailures": [],
+  "consoleErrors": [
+    "EL SIN NOMBRE startGame failed Error: WebGL not supported\n    at new Gs (https://localhost:4175/assets/vendor/babylon.js:1:372443)\n    at new IR (https://localhost:4175/assets/vendor/babylon.js:1:1710914)\n    at startGame (https://localhost:4175/assets/runtime/el-sin-nombre-runtime-0.6.400.js:904:15)\n    at async bootEngine (https://localhost:4175/assets/runtime/el-sin-nombre-runtime-0.6.400.js:368:4)",
+    "EL SIN NOMBRE boot error Error: WebGL not supported\n    at new Gs (https://localhost:4175/assets/vendor/babylon.js:1:372443)\n    at new IR (https://localhost:4175/assets/vendor/babylon.js:1:1710914)\n    at startGame (https://localhost:4175/assets/runtime/el-sin-nombre-runtime-0.6.400.js:904:15)\n    at async bootEngine (https://localhost:4175/assets/runtime/el-sin-nombre-runtime-0.6.400.js:368:4)",
+    "EL SIN NOMBRE · detalle de arranque: Babylon.js se descargó, pero el juego falló al construir la escena: WebGL not supported. Puedes volver a intentarlo.Comprueba Internet y abre el juego con un navegador actualizado compatible con WebGL."
+  ],
+  "pageErrors": [],
+  "failure": "AssertionError [ERR_ASSERTION]: El juego mostró un fallo antes de preparar el modelo protagonista: {\"helperReady\":false,\"bootFailed\":true,\"loadHelp\":\"El arranque se ha detenido. Pulsa REINTENTAR para volver a cargar la partida guardada. Detalle técnico: Babylon.js se descargó, pero el juego falló al construir la escena: WebGL not supported. Puedes volver a intentarlo.Comprueba Internet y abre el juego con un navegador actualizado compatible con WebGL.\",\"recorder\":{\"startedAt\":\"2026-12-15T04:25:59.443Z\",\"consoleErrors\":[{\"at\":\"2026-12-15T04:26:01.720Z\",\"message\":\"EL SIN NOMBRE startGame failed WebGL not supported\"},{\"at\":\"2026-12-15T04:26:01.726Z\",\"message\":\"EL SIN NOMBRE boot error WebGL not supported\"},{\"at\":\"2026-12-15T04:26:01.726Z\",\"message\":\"EL SIN NOMBRE · detalle de arranque: Babylon.js se descargó, pero el juego falló al construir la escena: WebGL not supported. Puedes volver a intentarlo.Comprueba Internet y abre el juego con un navegador actualizado compatible con WebGL.\"}],\"runtimeErrors\":[],\"unhandledRejections\":[],\"worldReady\":false,\"playerModelReady\":false,\"completedAt\":null}}\n    at main (file:///root/Minimo-android/scripts/player-startup-smoke.mjs:496:12)",
+  "deviceProfile": {
+    "name": "Desktop Chromium",
+    "viewport": "960x540 CSS px",
+    "deviceScaleFactor": 1
+  },
+  "preflightState": {
+    "bodyClass": "identity-setup",
+    "identityAriaHidden": "false",
+    "identityVisible": true,
+    "continueUnnamedVisible": true,
+    "modeAriaHidden": "true",
+    "booting": false,
+    "bootFailed": false,
+    "loadingVisible": false,
+    "identityStored": false,
+    "legacyCampaignStored": false
+  },
+  "identityFlow": "first-run-anonymous",
+  "identityStartCount": 1,
+  "loadingScreenLayoutCapture": "captured",
+  "menuFlowMs": 2366.4,
+  "bootstrap": {
+    "helperReady": false,
+    "bootFailed": true,
+    "loadHelp": "El arranque se ha detenido. Pulsa REINTENTAR para volver a cargar la partida guardada. Detalle técnico: Babylon.js se descargó, pero el juego falló al construir la escena: WebGL not supported. Puedes volver a intentarlo.Comprueba Internet y abre el juego con un navegador actualizado compatible con WebGL.",
+    "recorder": {
+      "startedAt": "2026-12-15T04:25:59.443Z",
+      "consoleErrors": [
+        {
+          "at": "2026-12-15T04:26:01.720Z",
+          "message": "EL SIN NOMBRE startGame failed WebGL not supported"
+        },
+        {
+          "at": "2026-12-15T04:26:01.726Z",
+          "message": "EL SIN NOMBRE boot error WebGL not supported"
+        },
+        {
+          "at": "2026-12-15T04:26:01.726Z",
+          "message": "EL SIN NOMBRE · detalle de arranque: Babylon.js se descargó, pero el juego falló al construir la escena: WebGL not supported. Puedes volver a intentarlo.Comprueba Internet y abre el juego con un navegador actualizado compatible con WebGL."
+        }
+      ],
+      "runtimeErrors": [],
+      "unhandledRejections": [],
+      "worldReady": false,
+      "playerModelReady": false,
+      "completedAt": null
+    }
+  }
+}
