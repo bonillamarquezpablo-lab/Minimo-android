@@ -17,7 +17,7 @@
   const niceDate=value=>value?new Date(value).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'}):'—';
   const number=(v,d=1)=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v).toLocaleString('es-ES',{maximumFractionDigits:d}):'—';
   const formatElapsed=ms=>{if(!Number.isFinite(ms)||ms<0)return '—';const s=Math.round(ms/1000);if(s<60)return s+' s';const m=Math.floor(s/60),r=s%60;return m+' min '+String(r).padStart(2,'0')+' s';};
-  let chosenLevel='quick',activeRun=null,progressData=null,jobsData=null,activePhase='dawn',activeCompareZone='',comparePosition=50,differenceVisible=false,radarData=null,selectedIsland=null,selectedStructure=null,captureGalleryCategory='all',captureGalleryZone='all',captureGalleryVisibleLimit=12,captureGalleryItems=[],captureGalleryDisplayManifest=null;
+  let chosenLevel='quick',activeRun=null,progressData=null,jobsData=null,activePhase='dawn',activeCompareZone='',comparePosition=50,differenceVisible=false,radarData=null,selectedIsland=null,selectedStructure=null,captureGalleryCategory='all',captureGalleryZone='all',captureGalleryVisibleLimit=12,captureGalleryItems=[],captureGalleryDisplayManifest=null,captureGalleryRunKey='',galleryDialogCurrentIndex=-1;
   let currentToken='',refreshTimer=null,fetchBusy=false,refreshQueued=false,launching=false,latestRuns=[],activeRuns=[],selectedRunId=null,lastError=null,lastRunsFetchAt=0,lastJobsFetchAt=0,jobsRunId=null,lastProgressFetchAt=0,progressRunId=null,progressRunStatus=null,usedCachedApiResponse=false;
   let lastApiFailure='';
   const API_CACHE_PREFIX='elsn-inspector-public-api:';
@@ -663,19 +663,20 @@
       $('captureGalleryNote').textContent='Filtro aplicado · '+items.length+' imágenes en la galería.';
     }else{
       grid.innerHTML=visible.map((item,index)=>{
-        const url=safeGalleryUrl(item.url),title=String(item.title||item.subject||'Captura');
+        const url=safeGalleryUrl(item.url),thumbnail=safeGalleryUrl(item.thumbnail)||url,title=String(item.title||item.subject||'Captura');
         const zone=captureGalleryZoneName(item),purpose=String(item.purposeLabel||item.categoryLabel||'Captura');
         const dimensions=Number(item.width)>0&&Number(item.height)>0?Number(item.width)+' × '+Number(item.height):'Resolución original';
         const absoluteIndex=items.indexOf(item);
         return '<article class="capture-gallery-card">'+
           '<button class="capture-gallery-open" type="button" data-gallery-open="'+absoluteIndex+'" aria-label="Abrir '+esc(title)+'">'+
-            '<span class="capture-gallery-thumb"><img src="'+esc(url)+'" alt="'+esc(title)+'" loading="lazy" decoding="async" width="'+esc(item.width||16)+'" height="'+esc(item.height||9)+'"></span>'+
+            '<span class="capture-gallery-thumb"><img src="'+esc(thumbnail)+'" alt="'+esc(title)+'" loading="lazy" decoding="async" width="320" height="180"></span>'+
             '<span class="capture-gallery-card-copy"><strong>'+esc(title)+'</strong><small>'+esc(zone)+'</small><span>'+esc(purpose)+' · '+esc(dimensions)+'</span></span>'+
           '</button>'+
-          '<a class="capture-gallery-card-download" href="'+esc(url)+'" download="el-sin-nombre-'+esc(item.id||('captura-'+(index+1)))+'.jpg">Guardar original</a>'+
+          '<button class="capture-gallery-card-download" type="button" data-gallery-download="'+absoluteIndex+'">Guardar imagen completa</button>'+
         '</article>';
       }).join('');
       grid.querySelectorAll('[data-gallery-open]').forEach(button=>button.addEventListener('click',()=>openCaptureGalleryImage(Number(button.dataset.galleryOpen))));
+      grid.querySelectorAll('[data-gallery-download]').forEach(button=>button.addEventListener('click',()=>downloadCaptureGalleryImage(Number(button.dataset.galleryDownload),button)));
       $('captureGalleryNote').textContent=gallery?.complete
         ?'Galería completa · '+captured+' capturas originales. Las miniaturas se cargan al desplazarte; el original se abre solo al seleccionarlo.'
         :'Galería parcial · '+captured+'/'+planned+' guardadas · '+failed+' fallidas · '+unattempted+' sin ejecutar.';
@@ -699,12 +700,38 @@
       item.purposeLabel||item.categoryLabel||'Vista de inspección',
       Number(item.width)>0&&Number(item.height)>0?Number(item.width)+' × '+Number(item.height)+' píxeles':'Resolución original'
     ].join(' · ');
-    const download=$('captureDialogDownload');
-    download.href=url;
-    download.download='el-sin-nombre-'+String(item.id||'captura').replace(/[^a-z0-9_-]/gi,'-')+'.jpg';
+    galleryDialogCurrentIndex=index;
     const dialog=$('captureImageDialog');
     if(dialog&&!dialog.open)dialog.showModal();
   }
+  async function downloadCaptureGalleryImage(index,button=null){
+    const item=captureGalleryItems[index],url=safeGalleryUrl(item?.url);
+    if(!item||!url)return;
+    const originalText=button?.textContent;
+    if(button){button.disabled=true;button.textContent='Preparando…';}
+    try{
+      const controller=new AbortController();
+      const timeout=window.setTimeout(()=>controller.abort(),25000);
+      let response;
+      try{response=await fetch(url,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal});}
+      finally{window.clearTimeout(timeout);}
+      if(!response.ok)throw new Error('El servidor respondió '+response.status+'.');
+      const blob=await response.blob();
+      if(!blob.size||!['image/jpeg','image/png','image/webp'].includes((blob.type||'').toLowerCase()))throw new Error('El archivo recibido no es una imagen válida.');
+      const objectUrl=URL.createObjectURL(blob);
+      const link=document.createElement('a');
+      const filename=String(item.id||'captura').replace(/[^a-z0-9_-]/gi,'-');
+      link.href=objectUrl;link.download='el-sin-nombre-'+filename+'.jpg';
+      document.body.appendChild(link);link.click();link.remove();
+      window.setTimeout(()=>URL.revokeObjectURL(objectUrl),2000);
+      $('captureGalleryNote').textContent='Imagen completa guardada · '+String(item.title||item.subject||'Captura')+'.';
+    }catch(error){
+      $('captureGalleryNote').textContent='No se pudo guardar la imagen: '+String(error?.message||error);
+    }finally{
+      if(button){button.disabled=false;button.textContent=originalText||'Guardar imagen completa';}
+    }
+  }
+  $('captureDialogDownload')?.addEventListener('click',()=>downloadCaptureGalleryImage(galleryDialogCurrentIndex,$('captureDialogDownload')));
   $('captureGalleryCategory')?.addEventListener('change',event=>{
     captureGalleryCategory=event.target.value||'all';
     captureGalleryVisibleLimit=12;
@@ -713,15 +740,19 @@
   $('captureGalleryZone')?.addEventListener('change',event=>{
     captureGalleryZone=event.target.value||'all';
     captureGalleryVisibleLimit=12;
-    renderCaptureGallery(progressData);
+    renderCaptureGallery(captureGalleryDisplayManifest);
   });
   $('captureGalleryLoadMore')?.addEventListener('click',()=>{
     captureGalleryVisibleLimit+=12;
-    renderCaptureGallery(progressData);
+    renderCaptureGallery(captureGalleryDisplayManifest);
   });
   $('captureDialogClose')?.addEventListener('click',()=>$('captureImageDialog')?.close());
   $('captureImageDialog')?.addEventListener('click',event=>{
     if(event.target===$('captureImageDialog'))$('captureImageDialog').close();
+  });
+  $('captureImageDialog')?.addEventListener('close',()=>{
+    $('captureDialogImage').removeAttribute('src');
+    galleryDialogCurrentIndex=-1;
   });
   function safeComparisonUrl(value){
     const prefix=RAW+'/';
