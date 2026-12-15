@@ -208,7 +208,9 @@ assert.ok(builder.includes("state:'building-before-entry'") &&
   builder.includes("const entryAllowed=ready&&performanceWithinPlayableFloor;") &&
   builder.includes("minimumPlayableFps=50") &&
   builder.includes("startupFpsGateAttempts") &&
-  builder.includes("while(startupFpsGate.entryAllowed!==true)") &&
+  builder.includes("while(startupFpsGate.entryAllowed!==true&&startupFpsGateAttempts<maxStartupFpsGateAttempts)") &&
+  builder.includes("const maxStartupFpsGateAttempts=4;") &&
+  builder.includes("startupFpsGate.allowAfterTimeout=true") &&
   builder.includes("entryAllowed,performanceWithinTarget,performanceWithinPlayableFloor") &&
   builder.includes("startupResourceSnapshot.fpsGate.entryAllowed!==true") &&
   !builder.includes("startupResourceSnapshot.fpsGate.ready!==true") &&
@@ -356,11 +358,12 @@ assert.ok(gameplayEntryWarmupSource.includes("state:'warming-gameplay-camera'") 
   html.includes("finishGameplayEntryWarmup('stable-playable-fps')") &&
   !html.includes("finishGameplayEntryWarmup('bounded-timeout')") &&
   html.includes("const reportEntryWarmupWait=()=>{") &&
-  html.includes("state.state='waiting-for-stable-frame-pacing';") &&
+  html.includes("state.warning='50-fps-stability-not-reached';") &&
+  html.includes("finishGameplayEntryWarmup('entered-with-performance-warning')") &&
   html.includes('state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs);') &&
   html.includes('clearTimeout(state.timeoutHandle);state.timeoutHandle=null;') &&
   html.includes('startGameplayEntryWarmup();'),
-  'The first gameplay simulation remains covered until 120 consecutive frames meet the 50 FPS playable floor while retaining a 60 FPS target; the 12-second interval only repeats the wait message.');
+  'The first gameplay view waits for 120 consecutive frames at 50 FPS, then releases with a performance warning after 12 seconds instead of blocking forever.');
 assert.ok(smoke.includes("const coveredWarmup = warmup?.active === true") &&
   smoke.includes("coverStyle?.display !== 'none'") &&
   smoke.includes("coverRect?.width > 0 && coverRect?.height > 0") &&
@@ -377,7 +380,7 @@ assert.ok(html.includes('body.game-entry-stabilizing #intro') &&
   !html.includes('(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0)') &&
   html.includes('entryWarmup.requiredStableFrames=120') &&
   html.includes('entryWarmup.stableFrames>=entryWarmup.requiredStableFrames'),
-  'The first gameplay camera must warm behind a cover; reveal requires 120 consecutive frames at the playable 50 FPS floor after the initial-view resource gate.');
+  'The first gameplay camera must warm behind a cover; reveal requires 120 consecutive RAF frames at the playable 50 FPS floor after the initial-view resource gate, without double-counting render CPU time.');
 const npcVisibilityCullStart=html.indexOf('function updateNpcShadowLod(dt)');
 const npcVisibilityCullEnd=html.indexOf('function worldEntityVisualDue(',npcVisibilityCullStart);
 const npcVisibilityCullSource=npcVisibilityCullStart>=0&&npcVisibilityCullEnd>npcVisibilityCullStart
