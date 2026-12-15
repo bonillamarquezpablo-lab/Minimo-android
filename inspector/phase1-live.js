@@ -893,7 +893,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     const profiler = $('liveEnableGpuProfiler').checked;
     const query = profiler ? '?phase1-diagnostics=1&profile=1&inspector-capture=2' : '?phase1-diagnostics=1&inspector-capture=2';
     setLiveControls('loading');
-    frame.src = '../guest/' + query + '&inspector-session=' + Date.now();
+    frame.src = '../guest/' + query;
     setStatus(profiler
       ? 'Cargando el juego con instrumentación GPU opcional. Puede añadir algo de carga al diagnóstico.'
       : 'Cargando el juego en modo normal. Se medirá el rendimiento sin activar el perfilador detallado.');
