@@ -243,7 +243,7 @@ assert.ok(html.includes("targetFps:60,minimumPlayableFps:50") &&
   html.includes("finishGameplayEntryWarmup('stable-playable-fps')") &&
   html.includes("finishGameplayEntryWarmup('bounded-timeout')") &&
   html.includes("La partida se ha abierto, pero aún no se han alcanzado 50 FPS estables.") &&
-  !html.includes("state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs);") &&
+  (html.match(/state.timeoutHandle=setTimeout\\(reportEntryWarmupWait,state.maxDurationMs\\);/g)||[]).length===1 &&
   !html.includes("(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0)"),
   'The game must seek 120 consecutive frames at a 50 FPS playable floor (60 FPS target), but release the gameplay cover after a bounded 12-second wait instead of trapping the player forever.');
 console.log('STARTUP RESOURCE GATE OK: full initial-island grass/coast, safe pre-player startup, sequential fauna imports, 50 FPS playable floor, 60 FPS target and bounded entry wait.');
