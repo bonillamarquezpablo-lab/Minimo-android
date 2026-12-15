@@ -359,15 +359,22 @@ assert.ok(gameplayEntryWarmupSource.includes("state:'warming-gameplay-camera'") 
   gameplayEntryWarmupSource.includes("shaderCompileStatus:'precompiled-before-selector'") &&
   !gameplayEntryWarmupSource.includes('scene.compileMaterialsAsync()') &&
   html.includes("finishGameplayEntryWarmup('stable-playable-fps')") &&
-  html.includes("finishGameplayEntryWarmup('bounded-timeout')") &&
-  html.includes("finishGameplayEntryWarmup('render-stalled-timeout')") &&
-  html.includes("if(elapsedMs>=state.maxTotalWaitMs&&hasRenderedFrame)") &&
+  html.includes("finishGameplayEntryWarmup('bounded-average-fps')") &&
+  html.includes("finishGameplayEntryWarmup('user-accepted-current-performance')") &&
+  html.includes("button.textContent=label") &&
+  html.includes("button.textContent=label") &&
+  html.includes("state.state='waiting-for-user-performance-confirmation';") &&
+  html.includes("if(sampleCount>=60&&observedFps>=(Number(state.minimumPlayableFps)||50))") &&
+  html.includes("addRecoveryButton('ENTRAR CON EL RENDIMIENTO ACTUAL'") &&
   html.includes("if(elapsedMs>=state.hardTimeoutMs&&!hasRenderedFrame)") &&
-  html.includes("state.state=hasRenderedFrame?'waiting-for-stable-frame-pacing':'waiting-for-first-render';") &&
+  html.includes("state.state='renderer-stalled-retry-required';") &&
+  html.includes("addRecoveryButton('REINTENTAR CARGA'") &&
+  html.includes('window.location.reload()') &&
   html.includes('setTimeout(reportEntryWarmupWait,Math.min(state.maxDurationMs,remainingMs));') &&
   html.includes('clearTimeout(state.timeoutHandle);state.timeoutHandle=null;') &&
+  html.includes('state.fallbackButton.remove();state.fallbackButton=null;') &&
   html.includes('startGameplayEntryWarmup();'),
-  'The gameplay gate must reach 50 FPS through a rolling 60-frame window, release after a 12-second bounded wait if a real frame exists, and fail explicitly after 30 seconds if the renderer never draws.');
+  'The gameplay gate must require a rolling 60-frame window averaging at least 50 FPS, present an explicit entry choice below the floor after 12 seconds, and show a reload recovery action after 30 seconds with no rendered frame.');
 assert.ok(smoke.includes("const coveredWarmup = warmup?.active === true") &&
   smoke.includes("coverStyle?.display !== 'none'") &&
   smoke.includes("coverRect?.width > 0 && coverRect?.height > 0") &&
