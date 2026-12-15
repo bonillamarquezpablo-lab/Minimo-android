@@ -2147,3 +2147,42 @@ body.wb-inspector-immersive .workbench-home-page{
     grid-template-rows:repeat(2,minmax(0,1fr))
   }
 }
+
+
+/* Respect each capture's own pixel ratio; the emulated S26 frames are portrait. */
+.capture-gallery-thumb{aspect-ratio:var(--gallery-ratio,16/9)}
+.capture-compare-stage{
+  width:min(100%,calc(min(72svh,760px)*var(--capture-frame-ratio,1.77778)));
+  height:auto!important;
+  min-height:0!important;
+  max-height:min(72svh,760px);
+  aspect-ratio:var(--capture-frame-ratio,1.77778)!important;
+  margin-inline:auto;
+}
+.capture-compare-stage.compare-side-by-side{
+  width:min(100%,calc(min(72svh,760px)*var(--capture-side-ratio,3.55556)));
+  height:auto!important;
+  aspect-ratio:var(--capture-side-ratio,3.55556)!important;
+}
+.capture-compare-stage.compare-side-by-side .capture-compare-frame{
+  width:100%;
+  height:auto;
+  aspect-ratio:var(--capture-frame-ratio,1.77778);
+}
+.capture-compare-stage.compare-side-by-side.capture-side-stacked{
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:repeat(2,minmax(0,1fr));
+}
+.capture-compare-stage:fullscreen{
+  --capture-full-ratio:var(--capture-frame-ratio,1.77778);
+  width:min(100vw,calc(100vh*var(--capture-full-ratio)));
+  height:min(100vh,calc(100vw/var(--capture-full-ratio)))!important;
+  max-height:none;
+  aspect-ratio:var(--capture-full-ratio)!important;
+}
+.capture-compare-stage.compare-side-by-side:fullscreen{
+  --capture-full-ratio:var(--capture-side-ratio,3.55556);
+  width:min(100vw,calc(100vh*var(--capture-full-ratio)));
+  height:min(100vh,calc(100vw/var(--capture-full-ratio)))!important;
+  aspect-ratio:var(--capture-full-ratio)!important;
+}
