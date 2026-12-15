@@ -202,7 +202,9 @@ assert.ok(builder.includes("state:'building-before-entry'") &&
   builder.includes("probeDurationMs=2000") &&
   builder.includes("const performanceWithinTarget=samples.length>=sampleFloor&&averageFps>=targetFps*.995") &&
   builder.includes("const ready=firstFrameRendered===true&&!!scene&&Array.isArray(scene.meshes)&&scene.meshes.length>0;") &&
-  builder.includes("const playableFrameBudgetMs=1000/minimumPlayableFps;") &&\n  builder.includes("const performanceWithinPlayableFloor=samples.length>=sampleFloor&&averageFps>=minimumPlayableFps*.995") &&\n  builder.includes("const performanceStable=performanceWithinPlayableFloor") &&
+  builder.includes("const playableFrameBudgetMs=1000/minimumPlayableFps;") &&
+  builder.includes("const performanceWithinPlayableFloor=samples.length>=sampleFloor&&averageFps>=minimumPlayableFps*.995") &&
+  builder.includes("const performanceStable=performanceWithinPlayableFloor") &&
   builder.includes("const entryAllowed=ready&&performanceWithinPlayableFloor;") &&
   builder.includes("minimumPlayableFps=50") &&
   builder.includes("startupFpsGateAttempts") &&
