@@ -7,7 +7,7 @@
 <meta name="description" content="Centro de inspección de EL SIN NOMBRE: informes, rendimiento, mundo, personajes y pruebas.">
 <title>Inspector Center · EL SIN NOMBRE</title>
 <link rel="stylesheet" href="style.css?v=phase1-live-7">
-<link rel="stylesheet" href="unified-workbench.css?v=22">
+<link rel="stylesheet" href="unified-workbench.css?v=23">
 </head>
 <body>
 <div class="app-shell">
@@ -301,6 +301,45 @@
         <span class="section-index">ANTES / DESPUÉS</span>
       </div>
       <article class="panel compare-panel capture-lab">
+        <section class="capture-gallery" id="captureGalleryPanel" aria-labelledby="captureGalleryTitle">
+          <header class="capture-gallery-header">
+            <div>
+              <span class="capture-lab-kicker">ARCHIVO VISUAL DE LA INSPECCIÓN</span>
+              <h3 id="captureGalleryTitle">Galería de capturas</h3>
+              <p>Abre cualquier imagen en grande o guarda el original completo.</p>
+            </div>
+            <span class="capture-gallery-state" id="captureGalleryState">Esperando imágenes</span>
+          </header>
+          <div class="capture-gallery-stats" aria-label="Resumen de la galería">
+            <div><strong id="captureGalleryCaptured">0</strong><span>Guardadas</span></div>
+            <div><strong id="captureGalleryPlanned">0</strong><span>Previstas</span></div>
+            <div><strong id="captureGalleryFailed">0</strong><span>Fallidas</span></div>
+            <div><strong id="captureGalleryUnattempted">0</strong><span>Sin ejecutar</span></div>
+          </div>
+          <div class="capture-gallery-toolbar">
+            <label for="captureGalleryCategory">TIPO DE VISTA
+              <select id="captureGalleryCategory">
+                <option value="all">Todas</option>
+                <option value="panorama">Panorámicas</option>
+                <option value="structures">Estructuras</option>
+                <option value="water">Desde el agua</option>
+                <option value="other">Otras vistas</option>
+              </select>
+            </label>
+            <label for="captureGalleryZone">ZONA
+              <select id="captureGalleryZone"><option value="all">Todas las zonas</option></select>
+            </label>
+            <span class="capture-gallery-visible" id="captureGalleryVisible">0 imágenes</span>
+          </div>
+          <div class="capture-gallery-grid" id="captureGalleryGrid" aria-live="polite">
+            <div class="capture-gallery-empty">Las imágenes originales aparecerán aquí al terminar una inspección completa.</div>
+          </div>
+          <div class="capture-gallery-more-row">
+            <button class="capture-gallery-more" id="captureGalleryLoadMore" type="button" hidden>Mostrar más capturas</button>
+          </div>
+          <p class="capture-gallery-note" id="captureGalleryNote">Las miniaturas se cargan al desplazarte. La imagen grande se abre solo cuando la seleccionas.</p>
+        </section>
+
         <header class="capture-lab-hero">
           <div class="capture-lab-heading">
             <span class="capture-lab-kicker">COMPARACIÓN VISUAL</span>
@@ -419,6 +458,19 @@
           <p class="capture-method-note">El mapa resalta los píxeles que han cambiado; no decide por sí solo si un cambio es una mejora o un deterioro.</p>
           <p class="capture-method-note">Las dos versiones se capturan con la misma semilla, punto de cámara, zona y hora. Las diferencias de píxeles sirven como evidencia visual; no son una puntuación automática de calidad.</p>
         </details>
+        <dialog class="capture-image-dialog" id="captureImageDialog" aria-labelledby="captureDialogTitle">
+          <div class="capture-dialog-toolbar">
+            <span>CAPTURA ORIGINAL</span>
+            <button class="capture-dialog-close" id="captureDialogClose" type="button" aria-label="Cerrar imagen">×</button>
+          </div>
+          <div class="capture-dialog-image-wrap">
+            <img id="captureDialogImage" alt="Captura original de la inspección">
+          </div>
+          <footer class="capture-dialog-footer">
+            <div><h3 id="captureDialogTitle">Captura</h3><p id="captureDialogMeta">Imagen a resolución original</p></div>
+            <a class="capture-dialog-download" id="captureDialogDownload" href="#" download>Guardar original</a>
+          </footer>
+        </dialog>
       </article>
     </section>
 
@@ -479,7 +531,7 @@
     <button class="guide-finish" id="guideFinish" type="button">Terminar guía</button>
   </aside>
 </div>
-<script src="app.js?v=20261215.1" defer></script>
+<script src="app.js?v=20261215.2" defer></script>
 <script type="module" src="phase1-live.js?v=12"></script>
 <script src="explorer-patrol.js?v=2" defer></script>
 <script src="../scripts/diagnostic-triage-core.js?v=1" defer></script>
