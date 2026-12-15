@@ -8616,7 +8616,7 @@ function getWorldPhaseTimingSnapshot(){
     if not cover_source.is_file():
         raise SystemExit(f"Falta la portada original de alta resolución: {cover_asset_relative}")
     cover_bytes = cover_source.read_bytes()
-    if not cover_bytes.startswith(b"\\xff\\xd8\\xff") or len(cover_bytes) > 2_000_000:
+    if cover_bytes[:3] != bytes((255, 216, 255)) or len(cover_bytes) > 2_000_000:
         raise SystemExit("La portada original no es un JPEG válido o supera 2 MB.")
     cover_target = DIST / cover_asset_relative
     cover_target.parent.mkdir(parents=True, exist_ok=True)
