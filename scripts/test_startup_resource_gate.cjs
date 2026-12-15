@@ -243,4 +243,9 @@ assert.ok(html.includes("targetFps:60,minimumPlayableFps:50") &&
   !html.includes("(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0)") &&
   !html.includes("finishGameplayEntryWarmup('bounded-timeout')"),
   'The game must keep the gameplay cover until 120 consecutive frames meet the playable 50 FPS entry floor while retaining a 60 FPS target; optional off-island downloads must not block the player.');
+assert.ok(html.includes("state.state='bounded-timeout-entry'") &&
+  html.includes("finishGameplayEntryWarmup('bounded-timeout')") &&
+  html.includes("state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs)") &&
+  !html.includes("state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs);\n  };\n  state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs);\n  //"),
+  'The warmup must release the entry cover once after its 12-second deadline instead of repeating forever.');
 console.log('STARTUP RESOURCE GATE OK: full initial-island grass/coast, safe pre-player startup, sequential fauna imports, stable 50 FPS gameplay entry with a 60 FPS target.');
