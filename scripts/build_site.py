@@ -8610,6 +8610,22 @@ function getWorldPhaseTimingSnapshot(){
         )
 
     results = []
+    cover_asset_relative = "assets/cover/el-sin-nombre-cover.jpg"
+    cover_source = ROOT / cover_asset_relative
+    if not cover_source.is_file():
+        raise SystemExit(f"Falta la portada suministrada: {cover_asset_relative}")
+    cover_bytes = cover_source.read_bytes()
+    if not cover_bytes.startswith(b"\\xff\\xd8\\xff") or len(cover_bytes) > 400_000:
+        raise SystemExit("La portada debe ser un JPEG válido y mantenerse por debajo de 400 KB.")
+    cover_target = DIST / cover_asset_relative
+    cover_target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(cover_source, cover_target)
+    results.append({
+        "path": cover_asset_relative,
+        "bytes": len(cover_bytes),
+        "sha256": hashlib.sha256(cover_bytes).hexdigest(),
+        "source": "user-provided: EL SIN NOMBRE launch artwork",
+    })
     atmosphere_bytes = atmosphere_target.read_bytes()
     results.append({
         "path": "scripts/nordic/atmosphere-system.js",
