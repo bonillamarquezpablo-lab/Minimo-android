@@ -66,7 +66,7 @@ for(const marker of ['@media(max-width:720px)','evidence-inline','evidence-pair'
 assert.ok(runner.includes('publishComparisonPreviews'),'Unified inspector must publish web-readable A/B previews.');
 assert.ok(runner.includes("comparisonPreviewPersistence") && runner.includes("previewPersistence") && runner.includes("capturePersistence"),'The run manifest must state where its comparison images were saved.');
 assert.ok(runner.includes("publishSceneCaptureGallery") && runner.includes("gallery-index.json") && runner.includes("Git Data API"),'The unified Inspector must publish the full capture gallery as a single verified commit.');
-assert.ok(html.includes('id="captureGalleryGrid"') && app.includes("function renderCaptureGallery"),'The Inspector must display a real filterable capture gallery rather than requiring users to download an artifact ZIP.');
+assert.ok(html.includes('id="captureGalleryGrid"') && html.includes('id="captureGallerySort"') && app.includes("function renderCaptureGallery"),'The Inspector must display a real filterable capture gallery rather than requiring users to download an artifact ZIP.');
 assert.ok(runner.includes("GitHub no guardó") && runner.includes("Guardar capturas en el historial del Inspector") && runner.includes("status='published'"),'Failed preview uploads must remain visible as failed evidence and block a false success report.');
 assert.ok(runner.includes('m.islands||[]'),'The 13-island inventory must be included in the published run manifest.');
 assert.ok(runner.includes('m.habitableStructures||[]'),'The radar needs measured structure grounding details.');
