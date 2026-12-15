@@ -2,19 +2,21 @@
 """Create a compact visual index for all automated scene-inspection captures."""
 from __future__ import annotations
 
+import hashlib
 import json
 import math
+import re
 import sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("artifacts/custom-scene-captures")
 MANIFEST = OUT / "manifest.json"
-THUMB_W, THUMB_H = 224, 126
-LABEL_H = 42
+THUMB_W, THUMB_H = 320, 180
+LABEL_H = 54
 GAP = 8
 HEADER_H = 58
-COLUMNS = 5
+COLUMNS = 3
 BG = (15, 20, 24)
 PANEL = (31, 40, 45)
 TEXT = (242, 238, 225)
@@ -49,7 +51,20 @@ def main() -> None:
     height = HEADER_H + GAP + rows * (tile_h + GAP)
     sheet = Image.new("RGB", (width, height), BG)
     draw = ImageDraw.Draw(sheet)
-    font = ImageFont.load_default()
+    try:
+        font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 13)
+    except OSError:
+        font = ImageFont.load_default()
+    gallery_dir = OUT / "gallery"
+    gallery_dir.mkdir(parents=True, exist_ok=True)
+    gallery_items = []
+    purpose_labels = {
+        "zone-overview": "Panorámica",
+        "zone-water-overview": "Panorámica desde el agua",
+        "structure-high-oblique": "Vista elevada",
+        "structure-low-oblique": "Vista a nivel",
+        "structure-water-observation": "Vista desde el agua",
+    }
 
     build = manifest.get("build") or "unknown build"
     draw.text((8, 8), f"EL SIN NOMBRE · AUTOMATED SCENE INSPECTION · {len(available)} CAPTURES",
@@ -71,18 +86,80 @@ def main() -> None:
         purpose = entry.get("inspectionPurpose") or "manual-camera"
         title = str(subject.get("name") or zone)
         code = str(subject.get("code") or entry.get("id") or "")
-        line1 = f"{title[:29]}  [{code[:16]}]"
-        line2 = f"{purpose[:25]} · {zone[:24]}"
-        draw.text((x + 5, y + 5), line1[:43], fill=TEXT, font=font)
-        draw.text((x + 5, y + 22), line2[:43], fill=MUTED, font=font)
+        purpose_label = purpose_labels.get(purpose, purpose.replace("-", " ").capitalize())
+        line1 = f"{title}  [{code}]"
+        line2 = f"{purpose_label} · {zone}"
+        draw.text((x + 7, y + 5), line1, fill=TEXT, font=font)
+        draw.text((x + 7, y + 27), line2, fill=MUTED, font=font)
+        safe_name = re.sub(r"[^a-zA-Z0-9_-]+", "-", str(entry.get("id") or code or f"capture-{index+1}")).strip("-")[:100]
+        gallery_filename = (safe_name or f"capture-{index+1}") + ".jpg"
+        gallery_path = gallery_dir / gallery_filename
         with Image.open(image_path) as source:
-            thumb = source.convert("RGB")
+            original = source.convert("RGB")
+            original_size = original.size
+            original.save(gallery_path, format="JPEG", quality=90, optimize=True, progressive=True, subsampling=0)
+            image_digest = hashlib.sha256(gallery_path.read_bytes()).hexdigest()
+            thumb = original.copy()
             thumb.thumbnail((THUMB_W, THUMB_H), Image.Resampling.LANCZOS)
             tile = Image.new("RGB", (THUMB_W, THUMB_H), BG)
             tile.paste(thumb, ((THUMB_W - thumb.width) // 2, (THUMB_H - thumb.height) // 2))
             sheet.paste(tile, (x, y + LABEL_H))
+        subject_name = str(subject.get("name") or title)
+        if "water" in purpose:
+            category, category_label = "water", "Desde el agua"
+        elif "overview" in purpose:
+            category, category_label = "panorama", "Panorámica"
+        elif "structure" in purpose:
+            category, category_label = "structures", "Estructuras"
+        else:
+            category, category_label = "other", "Otras vistas"
+        gallery_items.append({
+            "id": str(entry.get("id") or safe_name),
+            "file": "gallery/" + gallery_filename,
+            "title": subject_name,
+            "subject": subject_name,
+            "code": str(subject.get("code") or ""),
+            "zone": str(zone),
+            "zoneId": str(entry.get("zoneId") or ""),
+            "purpose": purpose,
+            "purposeLabel": purpose_label,
+            "category": category,
+            "categoryLabel": category_label,
+            "capturedAt": entry.get("capturedAt"),
+            "time": entry.get("time"),
+            "tide": entry.get("tide"),
+            "cameraVerified": bool(entry.get("cameraVerified")),
+            "camera": entry.get("camera"),
+            "worldTarget": entry.get("worldTarget"),
+            "width": original_size[0],
+            "height": original_size[1],
+            "bytes": gallery_path.stat().st_size,
+            "sha256": image_digest
+        })
         draw.rectangle((x, y + LABEL_H, x + THUMB_W - 1, y + LABEL_H + THUMB_H - 1),
                        outline=(100, 115, 120), width=1)
+
+    planned = int(manifest.get("expandedShotCount") or manifest.get("requestedPlanCount") or len(captures))
+    failed_count = len(manifest.get("failures") or [])
+    gallery_index = {
+        "schema": 2,
+        "build": build,
+        "capturedAt": manifest.get("capturedAt"),
+        "finishedAt": manifest.get("finishedAt"),
+        "viewport": manifest.get("viewport") or {},
+        "planned": planned,
+        "captured": len(gallery_items),
+        "failed": failed_count,
+        "unattempted": max(0, planned - len(gallery_items) - failed_count),
+        "complete": len(gallery_items) == planned and failed_count == 0,
+        "items": gallery_items,
+        "failures": manifest.get("failures") or [],
+        "missingFiles": missing,
+    }
+    (OUT / "gallery-index.json").write_text(
+        json.dumps(gallery_index, ensure_ascii=False, indent=2) + "\\n",
+        encoding="utf-8",
+    )
 
     target = OUT / "contact-sheet.png"
     sheet.save(target, format="PNG", optimize=True)
@@ -99,6 +176,7 @@ def main() -> None:
         "sceneInspection": manifest.get("initialPhysicalAudit") or {},
         "unifiedInspection": manifest.get("unifiedInspection") or {},
         "captures": manifest.get("captureIndex") or [],
+        "gallery": gallery_index,
     }
     (OUT / "vision-review-index.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2) + "\n",
@@ -176,12 +254,14 @@ def main() -> None:
         report_lines.extend(f"- Consola: {error}" for error in (manifest.get("consoleErrors") or []))
         report_lines.extend(f"- Página: {error}" for error in (manifest.get("pageErrors") or []))
     report_lines.extend(["", "## Archivos incluidos", "",
-                         "- contact-sheet.png: todas las vistas en una sola lámina",
+                         "- contact-sheet.png: índice visual completo en columnas legibles",
+                         "- gallery-index.json: catálogo de capturas con categorías, cámara y rutas JPEG completas",
+                         "- gallery/: imágenes JPEG individuales de alta resolución, sin recortar",
                          "- vision-review-index.json: inventario, diagnósticos, zonas y relación completa de capturas",
                          "- manifest.json: datos originales de ejecución y telemetría",
                          "- PNG individuales: cada cámara con su identificador y objetivo", ""])
     (OUT / "inspection-report.md").write_text("\n".join(report_lines), encoding="utf-8")
-    print(f"SCENE CONTACT SHEET OK: {target} ({width}x{height}; {len(available)} captures)")
+    print(f"SCENE CONTACT SHEET OK: {target} ({width}x{height}; {len(available)} captures)")\n    print(f"SCENE GALLERY OK: {len(gallery_items)}/{planned} full-resolution JPEGs in {gallery_dir}")
     if missing:
         print("WARN Missing PNGs: " + ", ".join(missing))
 
