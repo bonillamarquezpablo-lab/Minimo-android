@@ -49,9 +49,9 @@ assert.ok(workbench.includes("elsn-inspector-live-reports") &&
 
 for(const marker of ["expandCapturePlan","createZoneInspectionShots","api.setCamera(camera)","api.setWaterState({time:hour,tide})","api.sceneViewSnapshot()","cameraVerified","manifest.zones","phaseId"])
  assert.ok(hrafn.includes(marker),"The visual comparison runner must capture deterministic world zones: "+marker);
-for(const marker of ["ImageChops.difference","zone_id","before_previews","after_previews","difference_previews","preview_dir","beforeEdgeEnergy","afterEdgeEnergy"])
+for(const marker of ["ImageChops.difference","zone_id","phasePreviews","save_full_resolution_preview","preview_dir","beforeEdgeEnergy","afterEdgeEnergy"])
  assert.ok(report.includes(marker),"The multi-zone before/after report is missing: "+marker);
-for(const marker of ["runs/'+STATUS_RUN_ID+'/previews/","zoneId+'-'+kind+'.jpg'","comparisonManifest.zones","previews[zoneId]"])
+for(const marker of ["runs/'+STATUS_RUN_ID+'/previews/","phaseId+'-'+kind+'.jpg'","comparisonManifest.zones","previews[zoneId]"])
  assert.ok(runner.includes(marker),"The unified Inspector must publish every zone's before/after preview: "+marker);
 
 assert.ok(app.includes("activeCompareZone") &&
