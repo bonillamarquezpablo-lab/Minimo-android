@@ -346,18 +346,24 @@ assert.ok(html.includes("updateHUD();updateWeaponPanel();updateProgressPanel();u
 assert.ok(gameplayEntryWarmupEnd>gameplayEntryWarmupStart && !/}\s*}\s*$/.test(gameplayEntryWarmupSource),
   'The gameplay-entry warmup helper must close exactly once before beginSaga; it must not remain nested in resetWorldForNewGame.');
 assert.ok(gameplayEntryWarmupSource.includes("state:'warming-gameplay-camera'") &&
-  gameplayEntryWarmupSource.includes('maxDurationMs:12000') &&
+  gameplayEntryWarmupSource.includes('statusRefreshMs:3000') &&
   gameplayEntryWarmupSource.includes('targetFps:60') &&
   gameplayEntryWarmupSource.includes('minimumPlayableFps:50')&&gameplayEntryWarmupSource.includes('minimumPlayableFrameBudgetMs:1000/50')&&gameplayEntryWarmupSource.includes('requiredStableFrames:120') &&
-  gameplayEntryWarmupSource.includes("if(window.__ELSN_STARTUP_FPS_GATE__?.status==='bypassed-test-renderer'){") &&
+  gameplayEntryWarmupSource.includes('frameSamples:[],sampleWindowSize:120') &&
+  gameplayEntryWarmupSource.includes("if(window.__ELSN_STARTUP_FPS_GATE__?.status==='bypassed-test-renderer'){ ") &&
   gameplayEntryWarmupSource.includes("finishGameplayEntryWarmup('bypassed-test-renderer')") &&
   gameplayEntryWarmupSource.includes("shaderCompileStatus:'precompiled-before-selector'") &&
   !gameplayEntryWarmupSource.includes('scene.compileMaterialsAsync()') &&
+  html.includes("const sampleWindow=entryWarmup.frameSamples;") &&
+  html.includes("const stableWindow=averageFrameMs<=stabilityFrameBudgetMs+.10&&frameP95Ms<=allowedP95Ms&&averageRenderCpuMs<=stabilityFrameBudgetMs+.10&&renderCpuP95Ms<=allowedP95Ms;") &&
   html.includes("finishGameplayEntryWarmup('stable-playable-fps')") &&
   !html.includes("finishGameplayEntryWarmup('bounded-timeout')") &&
   html.includes("const reportEntryWarmupWait=()=>{") &&
   html.includes("state.state='waiting-for-stable-frame-pacing';") &&
-  html.includes('state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs);') &&
+  html.includes('state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.statusRefreshMs);') &&
+  html.includes('clearTimeout(state.timeoutHandle);state.timeoutHandle=null;') &&
+  html.includes('startGameplayEntryWarmup();'),
+  'The first gameplay simulation remains covered until a rolling 120-frame window sustains the 50 FPS floor; isolated hitches do not reset the full warm-up, and the 3-second timer only refreshes the status message.');') &&
   html.includes('clearTimeout(state.timeoutHandle);state.timeoutHandle=null;') &&
   html.includes('startGameplayEntryWarmup();'),
   'The first gameplay simulation remains covered until 120 consecutive frames meet the 50 FPS playable floor while retaining a 60 FPS target; the 12-second interval only repeats the wait message.');
