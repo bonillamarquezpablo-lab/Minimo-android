@@ -185,7 +185,7 @@ assert.ok(html.includes('const startupWarmupIntervalMs=400;') &&
   html.includes('if(!firstFrameRendered||startupAssetsReady||gameStarted||startupProbeActive||startupWarmupRenderDue){') &&
   html.includes("state:'complete-before-menu'") &&
   !html.includes('if(gameStarted||startupProbeActive){'),
-  'The loading screen must progressively submit prepared world assets to the renderer without advancing gameplay simulation before the strict 60 FPS entry gate.');
+  'The loading screen must progressively submit prepared world assets to the renderer without advancing gameplay simulation before the 50 FPS playable gate, while retaining a 60 FPS target.');
 assert.ok(builder.includes("state:'building-before-entry'") &&
   builder.includes("spatialIndexBuilt=await buildSpatialSelectionOctree()") &&
   builder.includes("spatialIndexState.state='failed-before-entry'") &&
@@ -195,19 +195,19 @@ assert.ok(builder.includes("state:'building-before-entry'") &&
   builder.includes("verifyStartupFramePacing") &&
   builder.includes("startupResourceSnapshot.fpsGate=startupFpsGate;") &&
   builder.includes("const targetFps=60;") &&
-  builder.includes("const minimumPlayableFps=60;") &&
+  builder.includes("const minimumPlayableFps=50;") &&
   builder.includes("sampleFloor=Math.max(100,Math.floor(minimumPlayableFps*probeDurationMs/1000*.9))") &&
   builder.includes("frameBudgetMs=1000/targetFps") &&
   builder.includes("framesWithinTargetBudgetPct:withinBudgetPct") &&
   builder.includes("probeDurationMs=2000") &&
   builder.includes("const performanceWithinTarget=samples.length>=sampleFloor&&averageFps>=targetFps*.995") &&
   builder.includes("const ready=firstFrameRendered===true&&!!scene&&Array.isArray(scene.meshes)&&scene.meshes.length>0;") &&
-  builder.includes("const performanceStable=performanceWithinTarget") &&
-  builder.includes("const entryAllowed=ready&&performanceWithinTarget;") &&
-  builder.includes("minimumPlayableFps=60") &&
+  builder.includes("const playableFrameBudgetMs=1000/minimumPlayableFps;") &&\n  builder.includes("const performanceWithinPlayableFloor=samples.length>=sampleFloor&&averageFps>=minimumPlayableFps*.995") &&\n  builder.includes("const performanceStable=performanceWithinPlayableFloor") &&
+  builder.includes("const entryAllowed=ready&&performanceWithinPlayableFloor;") &&
+  builder.includes("minimumPlayableFps=50") &&
   builder.includes("startupFpsGateAttempts") &&
   builder.includes("while(startupFpsGate.entryAllowed!==true)") &&
-  builder.includes("entryAllowed,performanceWithinTarget") &&
+  builder.includes("entryAllowed,performanceWithinTarget,performanceWithinPlayableFloor") &&
   builder.includes("startupResourceSnapshot.fpsGate.entryAllowed!==true") &&
   !builder.includes("startupResourceSnapshot.fpsGate.ready!==true") &&
   builder.includes("startupResourceSnapshot.shaderWarmup.completeBeforeMenu!==true") &&
