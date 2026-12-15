@@ -19,7 +19,7 @@ if not zones:
 phase_ids = [str(phase["id"]) for phase in phases]
 preview_dir = root / "previews"
 preview_dir.mkdir(parents=True, exist_ok=True)
-preview_width = 480
+preview_width = 1280
 zone_summaries = []
 
 def safe_id(value):
@@ -125,7 +125,7 @@ for zone in zones:
                 raise SystemExit("Preview frame size mismatch in zone " + zone_id)
             strip.paste(image, (width * index, 0))
         target = preview_dir / name
-        strip.save(target, quality=84, optimize=True, progressive=True)
+        strip.save(target, quality=92, optimize=True, progressive=True, subsampling=0)
         return target.name
 
     zone_previews = {
@@ -141,7 +141,7 @@ for zone in zones:
         first.paste(image, (image.width * index, 0))
     for index, image in enumerate(after_previews):
         first.paste(image, (image.width * index, image.height))
-    first.save(root / comparison_name, quality=88, optimize=True)
+    first.save(root / comparison_name, quality=92, optimize=True, subsampling=0)
 
     average_changed = sum(phase_stats) / len(phase_stats)
     zone_summaries.append({
