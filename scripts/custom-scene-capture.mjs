@@ -178,7 +178,7 @@ async function main(){fs.mkdirSync(OUT,{recursive:true});let browser;
         if(!validPng(buffer)){
           captureMethod='game-canvas-readback';
           const framePng=await page.evaluate(()=>window.__ELSN_TEST__.captureCanvas());
-          const frameMatch=/^data:image\\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(framePng||'');
+          const frameMatch=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(framePng||'');
           if(frameMatch)buffer=Buffer.from(frameMatch[1],'base64');
         }
         assert.ok(validPng(buffer),'No se obtuvo un PNG válido de la escena. '+(playwrightCaptureError||''));
