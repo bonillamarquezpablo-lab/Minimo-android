@@ -69,10 +69,10 @@ assert.ok(runner.includes("GitHub no guardó") && runner.includes("Guardar captu
 assert.ok(runner.includes('m.islands||[]'),'The 13-island inventory must be included in the published run manifest.');
 assert.ok(runner.includes('m.habitableStructures||[]'),'The radar needs measured structure grounding details.');
 assert.ok(runner.includes('m.initialPhysicalAudit?.structuralCandidates||[]'),'The radar needs the scene inventory of structural candidates.');
-assert.ok(previewReport.includes('zone_id + "-before.jpg"') && previewReport.includes('zone_id + "-after.jpg"') && previewReport.includes('zone_id + "-difference.jpg"') && previewReport.includes('for zone in zones'),'Missing per-zone compressed before/after/difference contact strips.');
-assert.ok(previewReport.includes('for phase in phases') && previewReport.includes('before_previews.append') && previewReport.includes('after_previews.append'),'Every zone must retain all four synchronized time-of-day captures.');
+assert.ok(previewReport.includes('phasePreviews = {"before": {}, "after": {}, "difference": {}}') && previewReport.includes('save_full_resolution_preview') && previewReport.includes('quality=preview_jpeg_quality, subsampling=0') && previewReport.includes('for zone in zones'),'Missing per-zone full-resolution before/after/difference images.');
+assert.ok(previewReport.includes('phase_previews["before"][phase_id]') && previewReport.includes('phase_previews["after"][phase_id]') && previewReport.includes('phase_previews["difference"][phase_id]'),'Every zone must retain all four synchronized time-of-day captures as separate original-resolution files.');
 assert.ok(previewReport.includes('zone["previews"] = zone_previews'),'The comparison manifest must publish the preview URLs per zone.');
-assert.ok(previewReport.includes('preview_width = 480'),'Preview publication must use bounded image sizes.');
+assert.ok(previewReport.includes('contact_sheet_width = 480') && previewReport.includes('make_contact_preview'),'Only the contact sheet may be reduced; gallery images must keep their source dimensions.');
 assert.ok(!/gh[pousr]_[A-Za-z0-9_]{20,}/.test(html+app),'No GitHub credential may be embedded in the static dashboard.');
 assert.ok(sampler.includes('heapUsedMB')&&sampler.includes('heapInitialMB')&&sampler.includes('heapPeakMB'),'Performance sampling must capture entry and post-entry JavaScript heap readings.');
 assert.ok(sampler.includes('__ELSN_INSPECTOR_HEAP_TRACE')&&sampler.includes('setInterval(capture, 250)'),'The heap chart must sample the entry transition as well as the stable play window.');
