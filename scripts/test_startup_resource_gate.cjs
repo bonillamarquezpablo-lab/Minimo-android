@@ -2,6 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
+const vm = require('node:vm');
 
 const indexPath = path.resolve('dist/index.html');
 const manifestPath = path.resolve('dist/assets/asset-manifest.json');
@@ -236,11 +237,32 @@ assert.ok(html.includes("let player=null;") &&
   'Water and coast render callbacks must safely wait for player initialization instead of throwing a temporal-dead-zone ReferenceError.');
 assert.ok(html.includes("targetFps:60,minimumPlayableFps:50") &&
   html.includes("requiredStableFrames:120") &&
+  html.includes("requiredStableFrameRatio:.90") &&
   html.includes("const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||50,stabilityFrameBudgetMs=1000/minimumPlayableFps;") &&
   html.includes("const stableFrame=rawFrameMs<=stabilityFrameBudgetMs+.10&&lastRenderCpuMs<=stabilityFrameBudgetMs+.10;") &&
-  html.includes("entryWarmup.lastObservedFps>=minimumPlayableFps") &&
+  html.includes("updateGameplayEntryStability(entryWarmup,stableFrame,rawFrameMs,minimumPlayableFps)") &&
   html.includes("finishGameplayEntryWarmup('stable-playable-fps')") &&
+  !html.includes("stableFrame?entryWarmup.stableFrames+1:0") &&
   !html.includes("(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0)") &&
   !html.includes("finishGameplayEntryWarmup('bounded-timeout')"),
-  'The game must keep the gameplay cover until 120 consecutive frames meet the playable 50 FPS entry floor while retaining a 60 FPS target; optional off-island downloads must not block the player.');
-console.log('STARTUP RESOURCE GATE OK: full initial-island grass/coast, safe pre-player startup, sequential fauna imports, stable 50 FPS gameplay entry with a 60 FPS target.');
+  'The game must preserve 60 FPS as its target and enter at a stable 50 FPS floor using a rolling 120-frame window that tolerates occasional spikes.');
+const gateStart=html.indexOf("function updateGameplayEntryStability(");
+const gateEnd=html.indexOf("\n function finishGameplayEntryWarmup(",gateStart);
+assert.ok(gateStart>=0&&gateEnd>gateStart,'The rolling gameplay entry gate must be present and testable.');
+const gateSandbox={};
+vm.runInNewContext(html.slice(gateStart,gateEnd)+"\nthis.updateGameplayEntryStability=updateGameplayEntryStability;",gateSandbox);
+const makeGateState=()=>({frameSamples:[]});
+let gateState=makeGateState(),gateReady=false;
+for(let i=0;i<120;i++)gateReady=gateSandbox.updateGameplayEntryStability(gateState,true,18,50);
+assert.equal(gateReady,true,'120 playable frames must open the gate.');
+gateState=makeGateState();
+for(let i=0;i<120;i++)gateReady=gateSandbox.updateGameplayEntryStability(gateState,i>=12, i>=12?18:35,50);
+assert.equal(gateReady,true,'12 isolated frame spikes in a 120-frame window must not trap the player.');
+gateState=makeGateState();
+for(let i=0;i<120;i++)gateReady=gateSandbox.updateGameplayEntryStability(gateState,i>=13, i>=13?18:35,50);
+assert.equal(gateReady,false,'More than 10% unstable frames must keep the player behind the cover.');
+gateState=makeGateState();
+for(let i=0;i<119;i++)gateSandbox.updateGameplayEntryStability(gateState,true,18,50);
+gateReady=gateSandbox.updateGameplayEntryStability(gateState,false,18,50);
+assert.equal(gateReady,false,'The current frame must also be playable before entry.');
+console.log('STARTUP RESOURCE GATE OK: 60 FPS target, rolling 50 FPS floor, transient spikes tolerated without lowering graphics.');
