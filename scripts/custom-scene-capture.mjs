@@ -165,15 +165,26 @@ async function main(){fs.mkdirSync(OUT,{recursive:true});let browser;
             canvas:{width:document.getElementById('renderCanvas')?.width,height:document.getElementById('renderCanvas')?.height}};
         },{shot});
         const capturedAt=new Date().toISOString();
-        // Water, foam, flags and vegetation are intentionally animated. Validate one
-        // camera-verified rendered frame instead of requiring two successive frames
-        // to have identical pixels (which would reject correct animation).
-        const framePng=await page.evaluate(()=>window.__ELSN_TEST__.captureCanvas());
-        const frameMatch=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(framePng||'');
-        assert.ok(frameMatch,'No se obtuvo un PNG de la escena.');
-        const buffer=Buffer.from(frameMatch[1],'base64');
-        assert.ok(buffer.length>1000,'PNG vacío o incompleto.');
-        assert.equal(buffer.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+        // Prefer Chromium's native canvas screenshot: a full 1600×900 dataURL/base64
+        // round-trip through page.evaluate duplicates memory and makes each capture slow.
+        // Fall back to the game's canvas API if Playwright cannot capture the visible canvas.
+        let buffer=null,captureMethod='playwright-canvas-screenshot',playwrightCaptureError=null;
+        const validPng=value=>Buffer.isBuffer(value)&&value.length>1000&&value.subarray(0,8).toString('hex')==='89504e470d0a1a0a';
+        try{
+          const canvas=page.locator('#renderCanvas');
+          await canvas.waitFor({state:'visible',timeout:10000});
+          buffer=await canvas.screenshot({type:'png',animations:'disabled',timeout:60000});
+        }catch(error){playwrightCaptureError=String(error?.message||error);}
+        if(!validPng(buffer)){
+          captureMethod='game-canvas-readback';
+          const framePng=await page.evaluate(()=>window.__ELSN_TEST__.captureCanvas());
+          const frameMatch=/^data:image\\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(framePng||'');
+          if(frameMatch)buffer=Buffer.from(frameMatch[1],'base64');
+        }
+        assert.ok(validPng(buffer),'No se obtuvo un PNG válido de la escena. '+(playwrightCaptureError||''));
+        const pngWidth=buffer.readUInt32BE(16),pngHeight=buffer.readUInt32BE(20);
+        assert.equal(pngWidth,prepared.canvas.width,'La captura debe conservar el ancho original del canvas.');
+        assert.equal(pngHeight,prepared.canvas.height,'La captura debe conservar el alto original del canvas.');
         const firstHash=createHash('sha256').update(buffer).digest('hex');
         manifest.determinism.tested++;
         manifest.determinism.pixelComparison='not-applicable-animated-scene';
@@ -183,15 +194,15 @@ async function main(){fs.mkdirSync(OUT,{recursive:true});let browser;
           canvas:prepared.canvas,time:shot.time??37,tide:shot.tide??'natural',
           zoneId:shot.zoneId??null,zoneLabel:shot.zoneLabel??null,inspectionFocus:shot.inspectionFocus??null,
           inspectionPurpose:shot.inspectionPurpose??'manual-camera',worldTarget:shot.worldTarget??null,subject:shot.subject??null,
-          bytes:buffer.length,sha256:firstHash,durationMs:Date.now()-started,telemetry});
+          bytes:buffer.length,sha256:firstHash,captureMethod,durationMs:Date.now()-started,telemetry});
         manifest.phaseTimingsMs.captureTotal=(manifest.phaseTimingsMs.captureTotal||0)+(Date.now()-started);console.log('[scene-capture] '+manifest.captures.length+'/'+shots.length+' '+shot.id);
       } catch(error){manifest.failures.push({id:shot.id,error:String(error.stack||error)});console.error('[scene-capture] failed '+shot.id+': '+error.message);}
       finally{manifest.lastUpdatedAt=new Date().toISOString();writeManifest();}
     }
     // Create a machine-readable index for quick triage, including every structure and
     // the capture IDs that were actually saved even when some shots failed.
-    manifest.captureIndex=manifest.captures.map(({id,file,camera,cameraVerified,cameraReadback,time,tide,bytes,sha256,zoneId,zoneLabel,inspectionFocus,inspectionPurpose,worldTarget,subject})=>
-      ({id,file,camera,cameraVerified,cameraReadback,time,tide,bytes,sha256,zoneId,zoneLabel,inspectionFocus,inspectionPurpose,worldTarget,subject}));
+    manifest.captureIndex=manifest.captures.map(({id,file,camera,cameraVerified,cameraReadback,time,tide,bytes,sha256,captureMethod,zoneId,zoneLabel,inspectionFocus,inspectionPurpose,worldTarget,subject})=>
+      ({id,file,camera,cameraVerified,cameraReadback,time,tide,bytes,sha256,captureMethod,zoneId,zoneLabel,inspectionFocus,inspectionPurpose,worldTarget,subject}));
     fs.writeFileSync(path.join(OUT,'capture-index.json'),JSON.stringify({schema:1,build:manifest.build,zoneInspections:manifest.zoneInspections,captures:manifest.captureIndex},null,2)+'\n');
     assert.equal(manifest.captures.length,shots.length,'Capturas completas: '+manifest.captures.length+'/'+shots.length);
     assert.equal(manifest.determinism.failed,0,'Renders no deterministas.');
