@@ -2186,3 +2186,14 @@ body.wb-inspector-immersive .workbench-home-page{
   height:min(100vh,calc(100vw/var(--capture-full-ratio)))!important;
   aspect-ratio:var(--capture-full-ratio)!important;
 }
+
+@media(max-width:700px){
+  .capture-compare-stage.compare-side-by-side:not(.capture-side-stacked){
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-rows:auto;
+  }
+  .capture-compare-stage.compare-side-by-side.capture-side-stacked{
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:repeat(2,minmax(0,1fr));
+  }
+}
