@@ -245,10 +245,14 @@ assert.ok(html.includes("targetFps:60,minimumPlayableFps:50") &&
   html.includes("percentile95(frameTimes)<=stabilityFrameBudgetMs+.10") &&
   html.includes("percentile95(renderTimes)<=stabilityFrameBudgetMs+.10") &&
   html.includes("finishGameplayEntryWarmup('stable-playable-fps')") &&
-  html.includes("finishGameplayEntryWarmup('bounded-timeout')") &&
-  html.includes("finishGameplayEntryWarmup('render-stalled-timeout')") &&
-  html.includes("if(elapsedMs>=state.maxTotalWaitMs&&hasRenderedFrame)") &&
+  html.includes("finishGameplayEntryWarmup('bounded-average-fps')") &&
+  html.includes("finishGameplayEntryWarmup('user-accepted-current-performance')") &&
+  html.includes("if(sampleCount>=60&&observedFps>=(Number(state.minimumPlayableFps)||50))") &&
+  html.includes("addRecoveryButton('ENTRAR CON EL RENDIMIENTO ACTUAL'") &&
   html.includes("if(elapsedMs>=state.hardTimeoutMs&&!hasRenderedFrame)") &&
+  html.includes("state.state='renderer-stalled-retry-required';") &&
+  html.includes("addRecoveryButton('REINTENTAR CARGA'") &&
+  html.includes("window.location.reload()") &&
   !html.includes("(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0)"),
   'The gate should validate a rolling 60-frame 50 FPS window, release after a bounded 12-second wait once the renderer has drawn, and report a renderer stall at 30 seconds.');
 console.log('STARTUP RESOURCE GATE OK: full initial-island grass/coast, safe pre-player startup, sequential fauna imports, stable 50 FPS gameplay entry with a 60 FPS target.');
