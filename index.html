@@ -11329,20 +11329,6 @@ function villageHostileDefenders(vl){
   }
   updateHUD();updateWeaponPanel();updateProgressPanel();updateChapterTracker();drawMap();
  }
- function updateGameplayEntryStability(state,stableFrame,rawFrameMs,minimumPlayableFps=50){
-  const windowSize=120,requiredRatio=.90;
-  if(!Array.isArray(state.frameSamples))state.frameSamples=[];
-  state.frameSamples.push(stableFrame?1:0);
-  if(state.frameSamples.length>windowSize)state.frameSamples.shift();
-  state.sampledFrames=state.frameSamples.length;
-  state.stableFrames=state.frameSamples.reduce((sum,value)=>sum+value,0);
-  state.requiredStableFrames=windowSize;
-  state.requiredStableFrameRatio=requiredRatio;
-  state.requiredStableFrameCount=Math.ceil(windowSize*requiredRatio);
-  state.stableFrameRatio=state.sampledFrames?state.stableFrames/state.sampledFrames:0;
-  state.lastObservedFps=rawFrameMs>0?Number((1000/rawFrameMs).toFixed(1)):0;
-  return state.sampledFrames>=windowSize&&state.stableFrames>=state.requiredStableFrameCount&&state.frameSamples[state.frameSamples.length-1]===1&&state.lastObservedFps>=minimumPlayableFps;
- }
  function finishGameplayEntryWarmup(reason){
   const state=window.__ELSN_GAMEPLAY_ENTRY_WARMUP__;
   if(!state||!state.active)return;
@@ -11401,6 +11387,20 @@ function villageHostileDefenders(vl){
   state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs);
   // Las variantes registradas ya superaron la barrera de shaders antes del selector.
   // Aquí solo se calienta la cámara real con renders normales, sin abrir otra cola de compilación.
+ }
+ function updateGameplayEntryStability(state,stableFrame,rawFrameMs,minimumPlayableFps=50){
+  const windowSize=120,requiredRatio=.90;
+  if(!Array.isArray(state.frameSamples))state.frameSamples=[];
+  state.frameSamples.push(stableFrame?1:0);
+  if(state.frameSamples.length>windowSize)state.frameSamples.shift();
+  state.sampledFrames=state.frameSamples.length;
+  state.stableFrames=state.frameSamples.reduce((sum,value)=>sum+value,0);
+  state.requiredStableFrames=windowSize;
+  state.requiredStableFrameRatio=requiredRatio;
+  state.requiredStableFrameCount=Math.ceil(windowSize*requiredRatio);
+  state.stableFrameRatio=state.sampledFrames?state.stableFrames/state.sampledFrames:0;
+  state.lastObservedFps=rawFrameMs>0?Number((1000/rawFrameMs).toFixed(1)):0;
+  return state.sampledFrames>=windowSize&&state.stableFrames>=state.requiredStableFrameCount&&state.frameSamples[state.frameSamples.length-1]===1&&state.lastObservedFps>=minimumPlayableFps;
  }
  function beginSaga(){MenuMusic.stop();if(!gameStarted){startupTimeline.gameStartedAt=performance.now();startupTimeline.gameStartElapsedMs=Number((startupTimeline.gameStartedAt-startupTimelineBootAt).toFixed(1));}gameStarted=true;startupTaskCurrent='inicio de la partida';document.body.classList.remove('booting','boot-failed','intro-open');document.body.classList.add('game-running');NorseAudio.unlock();if(introOverlay){introOverlay.classList.remove('open');introOverlay.setAttribute('aria-hidden','true');}try{engine.resize();scene.activeCamera=camera;updateCamera(1/60);updateHUD();}catch(startViewError){console.warn('La vista se ajustará en el siguiente fotograma:',startViewError);}msg('La costa te espera.');GameplayMusic.start();startGameplayEntryWarmup();}
  let newSagaStarting=false;
