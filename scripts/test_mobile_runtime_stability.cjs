@@ -364,6 +364,7 @@ assert.ok(gameplayEntryWarmupSource.includes("state:'warming-gameplay-camera'") 
   html.includes("finishGameplayEntryWarmup('user-accepted-current-performance')") &&
   html.includes("button.textContent='ENTRAR CON EL RENDIMIENTO ACTUAL'") &&
   html.includes('state.fallbackButton.remove();state.fallbackButton=null;') &&
+  html.includes('max-height:90dvh!important;overflow:auto!important;') &&
   html.includes("state.state='waiting-for-user-performance-confirmation';") &&
   html.includes('state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs);') &&
   !waitCallbackSource.includes('setTimeout(') &&
