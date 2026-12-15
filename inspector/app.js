@@ -702,7 +702,7 @@
       setCaptureSaveStatus('La imagen todavía no está lista para descargar.');
       return;
     }
-    const button=$('compareDownload'+(kind==='difference'?'Difference':kind==='before'?'Before':'After'));
+    const button=$(({before:'compareDownloadBefore',after:'compareDownloadAfter',difference:'compareDownloadDifference'})[kind]);
     if(button){button.disabled=true;button.textContent='Descargando…';}
     try{
       const controller=new AbortController();
