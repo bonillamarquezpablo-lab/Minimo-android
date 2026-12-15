@@ -363,10 +363,7 @@ assert.ok(gameplayEntryWarmupSource.includes("state:'warming-gameplay-camera'") 
   html.includes('state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.statusRefreshMs);') &&
   html.includes('clearTimeout(state.timeoutHandle);state.timeoutHandle=null;') &&
   html.includes('startGameplayEntryWarmup();'),
-  'The first gameplay simulation remains covered until a rolling 120-frame window sustains the 50 FPS floor; isolated hitches do not reset the full warm-up, and the 3-second timer only refreshes the status message.');') &&
-  html.includes('clearTimeout(state.timeoutHandle);state.timeoutHandle=null;') &&
-  html.includes('startGameplayEntryWarmup();'),
-  'The first gameplay simulation remains covered until 120 consecutive frames meet the 50 FPS playable floor while retaining a 60 FPS target; the 12-second interval only repeats the wait message.');
+  'The first gameplay simulation remains covered until a rolling 120-frame window sustains the 50 FPS floor; isolated hitches do not reset the full warm-up, and the 3-second timer only refreshes the status message.');
 assert.ok(smoke.includes("const coveredWarmup = warmup?.active === true") &&
   smoke.includes("coverStyle?.display !== 'none'") &&
   smoke.includes("coverRect?.width > 0 && coverRect?.height > 0") &&
