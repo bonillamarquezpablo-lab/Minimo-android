@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.error import URLError, HTTPError
+import base64
 import hashlib
 import json
 import math
@@ -8611,15 +8612,23 @@ function getWorldPhaseTimingSnapshot(){
 
     results = []
     cover_asset_relative = "assets/cover/el-sin-nombre-cover.webp"
-    cover_source = ROOT / cover_asset_relative
-    if not cover_source.is_file():
-        raise SystemExit(f"Falta la portada suministrada: {cover_asset_relative}")
-    cover_bytes = cover_source.read_bytes()
+    cover_parts = [
+        ROOT / "assets" / "cover" / f"poster-part-{part:02d}.b64"
+        for part in range(1, 9)
+    ]
+    missing_cover_parts = [str(path.relative_to(ROOT)) for path in cover_parts if not path.is_file()]
+    if missing_cover_parts:
+        raise SystemExit("Faltan segmentos de la portada: " + ", ".join(missing_cover_parts))
+    try:
+        cover_encoded = "".join(path.read_text(encoding="ascii").strip() for path in cover_parts)
+        cover_bytes = base64.b64decode(cover_encoded, validate=True)
+    except (OSError, UnicodeError, ValueError) as error:
+        raise SystemExit(f"No se pudo reconstruir la portada optimizada: {error}")
     if not (cover_bytes.startswith(b"RIFF") and cover_bytes[8:12] == b"WEBP") or len(cover_bytes) > 400_000:
-        raise SystemExit("La portada debe ser un WebP válido y mantenerse por debajo de 400 KB.")
+        raise SystemExit("La portada reconstruida no es un WebP válido o supera 400 KB.")
     cover_target = DIST / cover_asset_relative
     cover_target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(cover_source, cover_target)
+    cover_target.write_bytes(cover_bytes)
     results.append({
         "path": cover_asset_relative,
         "bytes": len(cover_bytes),
