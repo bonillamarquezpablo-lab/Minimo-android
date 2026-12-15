@@ -203,7 +203,9 @@ assert.ok(builder.includes("state:'building-before-entry'") &&
   builder.includes("const performanceWithinTarget=samples.length>=sampleFloor&&averageFps>=targetFps*.995") &&
   builder.includes("const ready=firstFrameRendered===true&&!!scene&&Array.isArray(scene.meshes)&&scene.meshes.length>0;") &&
   builder.includes("const playableFrameBudgetMs=1000/minimumPlayableFps;") &&
-  builder.includes("const performanceWithinPlayableFloor=samples.length>=sampleFloor&&averageFps>=minimumPlayableFps*.995") &&
+  builder.includes("const playableP95LimitMs=playableFrameBudgetMs*1.10,playableP99LimitMs=playableFrameBudgetMs*1.50,playableMaximumLimitMs=playableFrameBudgetMs*4,playableBudgetPctFloor=90;") &&
+  builder.includes("const performanceWithinPlayableFloor=samples.length>=sampleFloor&&averageFps>=minimumPlayableFps*.995&&p95<=playableP95LimitMs&&p99<=playableP99LimitMs&&maximum<=playableMaximumLimitMs&&withinPlayableBudgetPct>=playableBudgetPctFloor;") &&
+  builder.includes("Esperando al menos 50 FPS (objetivo 60) · ") &&
   builder.includes("const performanceStable=performanceWithinPlayableFloor") &&
   builder.includes("const entryAllowed=ready&&performanceWithinPlayableFloor;") &&
   builder.includes("minimumPlayableFps=50") &&
