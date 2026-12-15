@@ -275,7 +275,16 @@
     const selected=live.find(run=>String(run.id)===String(selectedRunId));
     return selected||live.find(run=>run.status==='in_progress')||live[0]||matching[0]||null;
   }
-  function hasUsableReport(manifest){return !!(manifest?.finishedAt&&((manifest.results?.custom?.islands?.length||0)>0||(manifest.results?.beforeAfter?.phases?.length||0)>0||Object.keys(manifest.results?.beforeAfter?.previews||{}).length>0));}
+  function hasUsableReport(manifest){
+    if(!manifest?.finishedAt)return false;
+    const custom=manifest.results?.custom||{};
+    const gallery=custom.gallery||manifest.captureGalleryPersistence||{};
+    return (custom.islands?.length||0)>0||
+      (custom.structures?.length||0)>0||
+      (gallery.generated||gallery.captured||gallery.items?.length||0)>0||
+      (manifest.results?.beforeAfter?.phases?.length||0)>0||
+      Object.keys(manifest.results?.beforeAfter?.previews||{}).length>0;
+  }
   async function loadLastGoodManifest(excludeRunId=null,force=false){
     if(!force&&lastGoodManifest&&lastGoodRun&&Date.now()-lastGoodLookupAt<180000)return lastGoodManifest;
     const candidates=(latestRuns||[]).filter(r=>r.id!==excludeRunId&&r.status==='completed'&&(r.name?.includes('Inspector único')||r.path?.includes(WORKFLOW))).slice(0,5);
@@ -291,7 +300,13 @@
   function composeDisplayManifest(live,fallback){
     if(!fallback)return live?{...live,_sourceRun:activeRun,_isLastGood:false}:null;
     const lr=live?.results||{},old=fallback.results||{};
-    const custom=((lr.custom?.islands?.length||0)>0||(lr.custom?.structures?.length||0)>0)?lr.custom:old.custom;
+    const liveCustom=lr.custom||{},oldCustom=old.custom||{};
+    const hasLiveInventory=(liveCustom.islands?.length||0)>0||(liveCustom.structures?.length||0)>0;
+    const custom={
+      ...oldCustom,
+      ...(hasLiveInventory?liveCustom:{}),
+      ...(liveCustom.gallery?{gallery:liveCustom.gallery}:{})
+    };
     const lba=lr.beforeAfter||{},oba=old.beforeAfter||{};
     const hasVisual=(lba.phases?.length||0)>0||Object.keys(lba.previews||{}).length>0||!!lba.builds?.after?.performance?.samples?.length;
     const beforeAfter=hasVisual?{...oba,...lba,previews:{...(oba.previews||{}),...(lba.previews||{})},builds:{...(oba.builds||{}),...(lba.builds||{})},phases:lba.phases?.length?lba.phases:oba.phases}:oba;
@@ -993,7 +1008,9 @@
     if(difference)difference.disabled=!enabled||!hasDifference;
     document.querySelectorAll('[data-compare-preset]').forEach(button=>{button.disabled=!enabled;});
     const viewerHint=document.querySelector('.capture-viewer-toolbar strong');
-    if(viewerHint)viewerHint.textContent=enabled?'Arrastra la línea para descubrir el cambio':'La vista se activará cuando haya capturas verificadas.';
+    if(viewerHint)viewerHint.textContent=!enabled
+      ?'La vista se activará cuando haya capturas verificadas.'
+      :compareMode==='side'?'Revisa las dos imágenes completas, una junto a la otra.':'Arrastra la línea para descubrir el cambio.';
     const sliderPanel=document.querySelector('.capture-slider-panel');
     if(sliderPanel)sliderPanel.hidden=!enabled||compareMode==='side';
     const differenceLabel=document.querySelector('.capture-difference-toggle');
@@ -1224,7 +1241,7 @@
     updateCompareOverlay();
   }
   compareStagePointer?.addEventListener('pointerdown',event=>{
-    if(compareStagePointer.hidden||!event.isPrimary||event.button!==0)return;
+    if(compareMode==='side'||compareStagePointer.hidden||!event.isPrimary||event.button!==0)return;
     comparePointerId=event.pointerId;
     compareStagePointer.classList.add('is-dragging');
     try{compareStagePointer.setPointerCapture(event.pointerId);}catch(_){}
