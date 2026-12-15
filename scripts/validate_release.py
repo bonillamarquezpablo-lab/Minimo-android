@@ -921,7 +921,7 @@ def main() -> None:
     )
     missing_startup_entry_warmup = [marker for marker in startup_entry_warmup_markers if marker not in index_html]
     if missing_startup_entry_warmup:
-        fail("La segunda barrera debe validar una ventana móvil de 60 fotogramas a 50 FPS, liberar tras 12 segundos si ya hay imagen y fallar explícitamente si no se renderiza nada en 30 segundos.")
+        fail("La segunda barrera debe validar una ventana móvil de 60 fotogramas a 50 FPS, ofrecer una entrada manual tras 12 segundos si no alcanza el mínimo y permitir reintentar si no se renderiza nada en 30 segundos.")
     startup_fps_gate_markers = (
         "const targetFps=60;",
         "const minimumPlayableFps=50;",
