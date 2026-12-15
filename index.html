@@ -11333,6 +11333,7 @@ function villageHostileDefenders(vl){
   const state=window.__ELSN_GAMEPLAY_ENTRY_WARMUP__;
   if(!state||!state.active)return;
   if(state.timeoutHandle!==null&&state.timeoutHandle!==undefined){clearTimeout(state.timeoutHandle);state.timeoutHandle=null;}
+  if(state.fallbackButton){state.fallbackButton.remove();state.fallbackButton=null;}
   state.active=false;state.state=reason;state.finishedAt=new Date().toISOString();
   state.durationMs=Number((performance.now()-state.startedAtPerformance).toFixed(1));
   state.finalStableFrames=state.stableFrames;
@@ -11344,8 +11345,8 @@ function villageHostileDefenders(vl){
    for(const [selector,display] of Object.entries(state.originalDisplay||{})){const node=introOverlay.querySelector(selector);if(node)node.style.display=display;}
    introOverlay.style.background='';introOverlay.style.backdropFilter='';
   }
-  const startupOutcome=reason==='stable-playable-fps'?'ready':reason==='bypassed-test-renderer'?'test-only':reason==='bounded-timeout'?'degraded':'failed';
-  if(typeof recordStartupTask==='function')recordStartupTask('Estabilización de la primera vista',state.startedAtPerformance,performance.now(),startupOutcome,{reason,stableFrames:state.stableFrames,observedFps:state.lastObservedFps||null,targetFps:state.targetFps||60,minimumPlayableFps:state.minimumPlayableFps||50,stabilityWindow:state.stabilityWindow||null,performanceFloorMissed:state.performanceFloorMissed===true,renderStalled:reason==='render-stalled-timeout',compileStatus:state.shaderCompileStatus,compileError:state.shaderCompileError||null});
+  const startupOutcome=reason==='stable-playable-fps'?'ready':reason==='bounded-average-fps'?'ready-average-floor':reason==='bypassed-test-renderer'?'test-only':reason==='user-accepted-current-performance'?'user-accepted-below-floor':'degraded';
+  if(typeof recordStartupTask==='function')recordStartupTask('Estabilización de la primera vista',state.startedAtPerformance,performance.now(),startupOutcome,{reason,stableFrames:state.stableFrames,observedFps:state.lastObservedFps||null,targetFps:state.targetFps||60,minimumPlayableFps:state.minimumPlayableFps||50,stabilityWindow:state.stabilityWindow||null,performanceFloorMissed:state.performanceFloorMissed===true,userAcceptedBelowFloor:reason==='user-accepted-current-performance',compileStatus:state.shaderCompileStatus,compileError:state.shaderCompileError||null});
   console.info('EL SIN NOMBRE: estabilización de entrada terminada.',window.__ELSN_GAMEPLAY_ENTRY_WARMUP__);
  }
  function startGameplayEntryWarmup(){
@@ -11382,25 +11383,43 @@ function villageHostileDefenders(vl){
    const observedFrameMs=Number(state.lastFrameMs)||0;
    const observedFps=Number(state.lastObservedFps)||(observedFrameMs>0?Math.min(240,1000/observedFrameMs):0);
    const hasRenderedFrame=state.renderedFrames>0&&Number.isFinite(Number(state.lastRenderCpuMs));
-   // Keep the 50 FPS entry floor, but never leave a prepared world hidden indefinitely.
-   // If the renderer has produced a real frame, the 12-second deadline releases the cover without reducing quality.
+   const story=introOverlay&&introOverlay.querySelector('.introStory');
+   const addRecoveryButton=(label,action,ariaLabel)=>{
+    if(!story||!introOverlay||state.fallbackButton)return;
+    const button=document.createElement('button');
+    button.type='button';button.className='introEntryFallbackButton';button.textContent=label;
+    button.setAttribute('aria-label',ariaLabel);
+    button.style.cssText='display:block;width:min(420px,100%);min-height:58px;margin:14px auto 0;padding:14px 18px;border:1px solid #e1bd7b;border-radius:4px;background:linear-gradient(180deg,#a97842,#684326);color:#fff3db;font:900 13px system-ui,sans-serif;letter-spacing:1.2px;touch-action:manipulation;';
+    button.addEventListener('click',action,{once:true});
+    story.insertAdjacentElement('afterend',button);state.fallbackButton=button;
+   };
+   // At 12 seconds, keep the 50 FPS floor: accept an average of at least 50 FPS, otherwise ask the player.
    if(elapsedMs>=state.maxTotalWaitMs&&hasRenderedFrame){
+    const sampleCount=Number(state.stabilityWindow?.samples)||0;
+    if(sampleCount>=60&&observedFps>=(Number(state.minimumPlayableFps)||50)){
+     state.fallbackReason='average-playable-floor-at-deadline';
+     finishGameplayEntryWarmup('bounded-average-fps');
+     return;
+    }
     state.performanceFloorMissed=true;
-    state.state='opening-after-bounded-wait';
-    finishGameplayEntryWarmup('bounded-timeout');
-    msg('La isla está preparada. No se han mantenido 50 FPS estables en 12 segundos; se abre la partida sin reducir la calidad gráfica.');
+    state.state='waiting-for-user-performance-confirmation';
+    if(story)story.textContent='El mundo ya ha dibujado la isla, pero no se ha confirmado el mínimo de 50 FPS ('+(observedFps>0?observedFps.toFixed(1)+' FPS de media':'sin medición suficiente')+'). Puedes seguir con el rendimiento actual o esperar a que se estabilice.';
+    addRecoveryButton('ENTRAR CON EL RENDIMIENTO ACTUAL',()=>finishGameplayEntryWarmup('user-accepted-current-performance'),'Entrar con el rendimiento actual aunque no se haya confirmado el mínimo de 50 FPS');
+    // Do not schedule another timer. The frame window keeps running; if 50 FPS stabilizes later it opens automatically.
     return;
    }
-   // A renderer that has not produced even one frame is a different failure: do not expose a blank world as playable.
+   // A renderer that has not drawn anything by 30 seconds must not reveal a blank scene.
    if(elapsedMs>=state.hardTimeoutMs&&!hasRenderedFrame){
-    state.renderStalled=true;
-    state.state='renderer-not-producing-frames';
-    finishGameplayEntryWarmup('render-stalled-timeout');
-    msg('El motor gráfico no ha conseguido dibujar la escena en 30 segundos. Reinicia el juego o prueba otro navegador.');
+    state.renderStalled=true;state.state='renderer-stalled-retry-required';state.timeoutHandle=null;
+    if(story)story.textContent='El mundo terminó de prepararse, pero el motor gráfico no ha dibujado ninguna imagen en 30 segundos. No vamos a dejarte esperando: reinicia la carga para intentarlo de nuevo.';
+    if(typeof recordStartupTask==='function'&&!state.failureRecorded){
+     state.failureRecorded=true;
+     recordStartupTask('Estabilización de la primera vista',state.startedAtPerformance,performance.now(),'failed',{reason:'render-stalled-timeout',renderedFrames:state.renderedFrames,targetFps:state.targetFps,minimumPlayableFps:state.minimumPlayableFps});
+    }
+    addRecoveryButton('REINTENTAR CARGA',()=>window.location.reload(),'Reintentar la carga del juego');
     return;
    }
    state.state=hasRenderedFrame?'waiting-for-stable-frame-pacing':'waiting-for-first-render';
-   const story=introOverlay&&introOverlay.querySelector('.introStory');
    if(story)story.textContent=hasRenderedFrame
     ?'El mundo está preparado. Buscando 50 FPS estables como mínimo (objetivo 60 FPS)'+(observedFps>0?' · '+Math.round(observedFps)+' FPS medidos':'')+'.'
     :'El mundo está preparado. Esperando a que el motor gráfico dibuje la primera imagen…';
