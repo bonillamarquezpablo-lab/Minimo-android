@@ -899,14 +899,23 @@ def main() -> None:
         "targetFps:60,minimumPlayableFps:50",
         "targetFrameBudgetMs:1000/60,minimumPlayableFrameBudgetMs:1000/50,frameBudgetMs:1000/50",
         "const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||50,stabilityFrameBudgetMs=1000/minimumPlayableFps;",
-        "entryWarmup.requiredStableFrames=120",
+        "entryWarmup.requiredStableFrames=60",
+        "const samples=entryWarmup.stabilitySamples||(entryWarmup.stabilitySamples=[]);",
+        "const stableWindow=samples.length===60&&playableSamples>=57&&averageFrameMs<=stabilityFrameBudgetMs+.10",
+        "percentile95(frameTimes)<=stabilityFrameBudgetMs+.10",
+        "percentile95(renderTimes)<=stabilityFrameBudgetMs+.10",
         "if(window.__ELSN_STARTUP_FPS_GATE__?.status==='bypassed-test-renderer'){",
         "finishGameplayEntryWarmup('bypassed-test-renderer')",
-        "entryWarmup.stableFrames>=entryWarmup.requiredStableFrames",
+        "finishGameplayEntryWarmup('stable-playable-fps')",
+        "finishGameplayEntryWarmup('bounded-average-fps')",
+        "finishGameplayEntryWarmup('user-accepted-current-performance')",
+        "button.textContent='ENTRAR CON EL RENDIMIENTO ACTUAL'",
+        "state.timeoutHandle=setTimeout(reportEntryWarmupWait,state.maxDurationMs);",
+        "state.state='waiting-for-user-performance-confirmation';",
     )
     missing_startup_entry_warmup = [marker for marker in startup_entry_warmup_markers if marker not in index_html]
     if missing_startup_entry_warmup:
-        fail("La segunda barrera de entrada debe exigir 120 fotogramas consecutivos a un mínimo de 50 FPS y conservar el objetivo de 60 FPS.")
+        fail("La segunda barrera de entrada debe usar una ventana móvil de 60 fotogramas a 50 FPS como mínimo y ofrecer una salida visible al terminar los 12 segundos.")
     startup_fps_gate_markers = (
         "const targetFps=60;",
         "const minimumPlayableFps=50;",
