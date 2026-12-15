@@ -42,7 +42,7 @@ for (const id of [
   assert.ok(html.includes('id="' + id + '"'), 'Inspector HTML is missing ' + id);
   assert.ok(source.includes("'" + id + "'"), 'Inspector script does not use ' + id);
 }
-assert.match(html, /phase1-live\.js\?v=10/);
+assert.match(html, /phase1-live\.js\?v=11/);
 assert.doesNotMatch(html, /captureGameScreenshot|captureVaultGrid/);
 
 assert.match(source, /getGameWorldInspectionSnapshot/);
