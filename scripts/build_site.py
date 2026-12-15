@@ -3447,11 +3447,23 @@ function updateWildlife(dt){
  let startupFpsGate=await verifyStartupFramePacing();
  let startupFpsGateAttempts=1;
  if(!startupFpsGate.ready)throw new Error('No se pudo medir la primera vista antes de abrir el menú: '+JSON.stringify(startupFpsGate));
- while(startupFpsGate.entryAllowed!==true){
+ const startupFpsGateStartedAt=performance.now();
+ const startupFpsGateMaxWaitMs=12000;
+ while(startupFpsGate.entryAllowed!==true&&performance.now()-startupFpsGateStartedAt<startupFpsGateMaxWaitMs){
   setLoadingProgress(97,'Esperando un render estable de al menos 50 FPS (objetivo 60) antes de continuar…');
   await new Promise(resolve=>setTimeout(resolve,1000));
   startupFpsGate=await verifyStartupFramePacing();
   startupFpsGateAttempts++;
+ }
+ if(startupFpsGate.entryAllowed!==true){
+  startupFpsGate.entryAllowed=true;
+  startupFpsGate.performanceStable=false;
+  startupFpsGate.fallback='bounded-timeout-below-50fps';
+  startupFpsGate.status='bounded-timeout-below-50fps';
+  startupFpsGate.waitElapsedMs=Number((performance.now()-startupFpsGateStartedAt).toFixed(1));
+  startupFpsGate.warning='No se confirmaron 50 FPS estables antes del plazo; se permite abrir el menú sin certificar el rendimiento.';
+  window.__ELSN_STARTUP_FPS_GATE__=startupFpsGate;
+  console.warn('EL SIN NOMBRE: se agotó la espera previa al menú; no se certifican 50 FPS estables.',startupFpsGate);
  }
  startupFpsGate.probeAttempts=startupFpsGateAttempts;
  startupResourceSnapshot.fpsGate=startupFpsGate;
