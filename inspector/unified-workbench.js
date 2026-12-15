@@ -300,7 +300,7 @@
       </section>
       <section class="wb-primary-panel" id="wbTabPartida" role="tabpanel" aria-labelledby="wbTabButtonPartida" data-wb-panel="partida">
         <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
-        <div class="wb-pane-intro"><span class="wb-pane-kicker">BANCO DE PRUEBAS EN VIVO</span><h3>Prueba el juego con telemetría real</h3><p>Abre la partida dentro de este centro, juega con normalidad, toma muestras cuando detectes un tirón y termina la sesión para generar aquí mismo su informe completo.</p></div>
+        <div class="wb-pane-intro"><span class="wb-pane-kicker">PRUEBA EN VIVO</span><h3>Partida y medición</h3><p>Abre el juego y juega. Medimos automáticamente; marca los tirones y finaliza para guardar el informe.</p></div>
         <div id="wbGameSessionSlot"></div>
       </section>
       <section class="wb-primary-panel" id="wbTabInforme" role="tabpanel" aria-labelledby="wbTabButtonInforme" data-wb-panel="informe" hidden>
