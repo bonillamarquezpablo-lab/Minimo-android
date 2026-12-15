@@ -920,6 +920,9 @@ def main() -> None:
         "const performanceStable=performanceWithinPlayableFloor",
         "const entryAllowed=ready&&performanceWithinPlayableFloor;",
         "Esperando un render estable de al menos 50 FPS (objetivo 60) antes de continuar…",
+        "const startupFpsGateMaxWaitMs=12000;",
+        "performance.now()-startupFpsGateStartedAt<startupFpsGateMaxWaitMs",
+        "startupFpsGate.fallback='bounded-timeout-below-50fps'",
     )
     missing_startup_fps_gate = [marker for marker in startup_fps_gate_markers if marker not in index_html]
     if missing_startup_fps_gate:
