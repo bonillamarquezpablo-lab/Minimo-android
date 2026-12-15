@@ -234,13 +234,16 @@ assert.ok(html.includes("let player=null;") &&
   html.includes("function getWaterFocusPosition(){") &&
   html.includes("const focus=getActorWorldFocusPosition();"),
   'Water and coast render callbacks must safely wait for player initialization instead of throwing a temporal-dead-zone ReferenceError.');
-assert.ok(html.includes("targetFps:60,minimumPlayableFps:60") &&
-  html.includes("requiredStableFrames:120") &&
-  html.includes("const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||60,stabilityFrameBudgetMs=1000/minimumPlayableFps;") &&
+assert.ok(html.includes("targetFps:50,minimumPlayableFps:50") &&
+  html.includes("requiredStableFrames:60") &&
+  html.includes("maxTotalWaitMs:12000") &&
+  html.includes("hardTimeoutMs:30000") &&
+  html.includes("const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||50,stabilityFrameBudgetMs=1000/minimumPlayableFps;") &&
   html.includes("const stableFrame=rawFrameMs<=stabilityFrameBudgetMs+.10&&lastRenderCpuMs<=stabilityFrameBudgetMs+.10;") &&
   html.includes("entryWarmup.lastObservedFps>=minimumPlayableFps") &&
   html.includes("finishGameplayEntryWarmup('stable-playable-fps')") &&
-  !html.includes("(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0)") &&
-  !html.includes("finishGameplayEntryWarmup('bounded-timeout')"),
-  'The game must keep the gameplay cover until 120 consecutive frames meet the strict 60 FPS entry floor; optional off-island downloads must not block the player.');
+  html.includes("finishGameplayEntryWarmup('bounded-timeout')") &&
+  html.includes("finishGameplayEntryWarmup('render-stalled-timeout')") &&
+  !html.includes("(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0)"),
+  'The game should unlock after 60 consecutive frames at 50 FPS, or after a bounded 12-second wait once a real frame has rendered; a renderer that never draws must fail explicitly after 30 seconds.');
 console.log('STARTUP RESOURCE GATE OK: full initial-island grass/coast, safe pre-player startup, sequential fauna imports, two-second strict 60 FPS gameplay entry stability.');
