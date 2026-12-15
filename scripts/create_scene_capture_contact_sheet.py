@@ -157,7 +157,7 @@ def main() -> None:
         "missingFiles": missing,
     }
     (OUT / "gallery-index.json").write_text(
-        json.dumps(gallery_index, ensure_ascii=False, indent=2) + "\\n",
+        json.dumps(gallery_index, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
 
