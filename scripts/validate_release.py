@@ -897,16 +897,20 @@ def main() -> None:
         fail("El perfil Calidad no puede limitar el bucle de renderizado a 60 Hz; debe seguir la frecuencia real de la pantalla.")
     startup_entry_warmup_markers = (
         "targetFps:60,minimumPlayableFps:50",
-        "targetFrameBudgetMs:1000/60,minimumPlayableFrameBudgetMs:1000/50,frameBudgetMs:1000/50",
+        "minimumPlayableFrameBudgetMs:1000/50",
+        "requiredStableFrames:60",
+        "requiredStablePercent:95",
+        "stableFrameWindow:new Array(60).fill(false)",
         "const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||50,stabilityFrameBudgetMs=1000/minimumPlayableFps;",
-        "entryWarmup.requiredStableFrames=120",
+        "const stableWindow=entryWarmup.stableFrameWindow,stableWindowSize=entryWarmup.requiredStableFrames",
+        "entryWarmup.stableFrameWindowCount>=stableWindowSize",
+        "entryWarmup.stableFrames>=requiredStableCount",
         "if(window.__ELSN_STARTUP_FPS_GATE__?.status==='bypassed-test-renderer'){",
         "finishGameplayEntryWarmup('bypassed-test-renderer')",
-        "entryWarmup.stableFrames>=entryWarmup.requiredStableFrames",
     )
     missing_startup_entry_warmup = [marker for marker in startup_entry_warmup_markers if marker not in index_html]
     if missing_startup_entry_warmup:
-        fail("La segunda barrera de entrada debe exigir 120 fotogramas consecutivos a un mínimo de 50 FPS y conservar el objetivo de 60 FPS.")
+        fail("La segunda barrera debe aceptar una ventana de 60 fotogramas con al menos un 95 % a 50 FPS, manteniendo el objetivo de 60 FPS.")
     startup_fps_gate_markers = (
         "const targetFps=60;",
         "const minimumPlayableFps=50;",
