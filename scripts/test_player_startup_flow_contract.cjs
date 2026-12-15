@@ -6,6 +6,7 @@ const smoke = fs.readFileSync('scripts/player-startup-smoke.mjs', 'utf8');
 const indexHtml = fs.readFileSync('index.html', 'utf8');
 
 const builder = fs.readFileSync('scripts/build_site.py', 'utf8');
+const serviceWorker = fs.readFileSync('sw.js', 'utf8');
 assert.ok(builder.includes('offline_audio_gate_marker =') &&
   builder.includes('offline_audio_gate_replacement =') &&
   builder.includes("runtime_source.count(offline_audio_gate_marker) != 1") &&
@@ -36,6 +37,16 @@ assert.ok(builder.includes("startup_campaign_focus_marker") &&
   'The campaign selector must receive keyboard focus only after the load handoff and clear the busy state.');
 assert.ok(builder.includes("document.getElementById('loading')?.setAttribute('aria-busy','true')"),
   'Loading must announce its active state to assistive technology.');
+assert.ok(indexHtml.includes('class="audioGatePoster"') &&
+  indexHtml.includes('class="audioGateArtwork" src="./assets/cover/el-sin-nombre-cover.jpg"') &&
+  indexHtml.includes('id="audioGateStart" type="button" aria-label="Entrar al mundo"'),
+  'The launch cover must use the supplied artwork and retain an accessible, functional start button.');
+assert.ok(builder.includes('cover_asset_relative = "assets/cover/el-sin-nombre-cover.jpg"') &&
+  builder.includes('hashlib.sha256(cover_bytes).hexdigest()'),
+  'The supplied cover must be copied into the release package and included in its asset fingerprint.');
+assert.ok(serviceWorker.includes('"./assets/cover/el-sin-nombre-cover.jpg"') &&
+  serviceWorker.includes('"./assets/cover/el-sin-nombre-cover.jpg"'),
+  'The launch cover must be cached as a required resource for offline startup.');
 for (const id of ['audioGate','modeSelect','identitySetup','loading','intro']) {
   assert.ok(indexHtml.includes('id="' + id + '"'), 'The established startup screen must remain present: ' + id);
 }
