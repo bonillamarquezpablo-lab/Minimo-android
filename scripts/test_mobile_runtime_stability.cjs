@@ -185,7 +185,7 @@ assert.ok(html.includes('const startupWarmupIntervalMs=400;') &&
   html.includes('if(!firstFrameRendered||startupAssetsReady||gameStarted||startupProbeActive||startupWarmupRenderDue){') &&
   html.includes("state:'complete-before-menu'") &&
   !html.includes('if(gameStarted||startupProbeActive){'),
-  'The loading screen must progressively submit prepared world assets to the renderer without advancing gameplay simulation before the strict 60 FPS entry gate.');
+  'The loading screen must progressively submit prepared world assets to the renderer without advancing gameplay simulation before the 50 FPS playable gate, while retaining a 60 FPS target.');
 assert.ok(builder.includes("state:'building-before-entry'") &&
   builder.includes("spatialIndexBuilt=await buildSpatialSelectionOctree()") &&
   builder.includes("spatialIndexState.state='failed-before-entry'") &&
@@ -195,22 +195,31 @@ assert.ok(builder.includes("state:'building-before-entry'") &&
   builder.includes("verifyStartupFramePacing") &&
   builder.includes("startupResourceSnapshot.fpsGate=startupFpsGate;") &&
   builder.includes("const targetFps=60;") &&
-  builder.includes("const minimumPlayableFps=60;") &&
+  builder.includes("const minimumPlayableFps=50;") &&
   builder.includes("sampleFloor=Math.max(100,Math.floor(minimumPlayableFps*probeDurationMs/1000*.9))") &&
   builder.includes("frameBudgetMs=1000/targetFps") &&
   builder.includes("framesWithinTargetBudgetPct:withinBudgetPct") &&
   builder.includes("probeDurationMs=2000") &&
   builder.includes("const performanceWithinTarget=samples.length>=sampleFloor&&averageFps>=targetFps*.995") &&
   builder.includes("const ready=firstFrameRendered===true&&!!scene&&Array.isArray(scene.meshes)&&scene.meshes.length>0;") &&
-  builder.includes("const performanceStable=performanceWithinTarget") &&
-  builder.includes("const entryAllowed=ready&&performanceWithinTarget;") &&
-  builder.includes("minimumPlayableFps=60") &&
+  builder.includes("const playableFrameBudgetMs=1000/minimumPlayableFps;") &&
+  builder.includes("const performanceWithinPlayableFloor=samples.length>=sampleFloor&&averageFps>=minimumPlayableFps*.995") &&
+  builder.includes("const performanceStable=performanceWithinPlayableFloor") &&
+  builder.includes("const entryAllowed=ready&&performanceWithinPlayableFloor;") &&
+  builder.includes("minimumPlayableFps=50") &&
   builder.includes("startupFpsGateAttempts") &&
-  builder.includes("startupFpsGateMaxAttempts=4") &&
+  builder.includes("const startupFpsGateMaxAttempts=4;") &&
   builder.includes("while(startupFpsGate.entryAllowed!==true&&startupFpsGateAttempts<startupFpsGateMaxAttempts)") &&
-  builder.includes("status:'below-60fps-bounded-entry'") &&
-  builder.includes("entryPolicy:'bounded-playable-entry-after-four-probes'") &&
-  builder.includes("entryAllowed,performanceWithinTarget") &&
+  builder.includes("status:'bounded-entry-below-50fps'") &&
+  builder.includes("degradedEntry:true") &&
+  builder.includes("performanceStable:false") &&
+  builder.includes("targetReached:false") &&
+  builder.includes("maxProbeAttempts=startupFpsGateMaxAttempts") &&
+  builder.includes("const startupFpsGateProbeHistory=[]") &&
+  builder.includes("startupFpsGateProbeHistory.push({...startupFpsGate})") &&
+  builder.includes("startupFpsGate.probeHistory=startupFpsGateProbeHistory") &&
+  !builder.includes("while(startupFpsGate.entryAllowed!==true){") &&
+  builder.includes("entryAllowed,performanceWithinTarget,performanceWithinPlayableFloor") &&
   builder.includes("startupResourceSnapshot.fpsGate.entryAllowed!==true") &&
   !builder.includes("startupResourceSnapshot.fpsGate.ready!==true") &&
   builder.includes("startupResourceSnapshot.shaderWarmup.completeBeforeMenu!==true") &&
@@ -349,22 +358,26 @@ assert.ok(gameplayEntryWarmupEnd>gameplayEntryWarmupStart && !/}\s*}\s*$/.test(g
 assert.ok(gameplayEntryWarmupSource.includes("state:'warming-gameplay-camera'") &&
   gameplayEntryWarmupSource.includes('maxDurationMs:12000') &&
   gameplayEntryWarmupSource.includes('targetFps:60') &&
-  gameplayEntryWarmupSource.includes('minimumPlayableFps:60')&&gameplayEntryWarmupSource.includes('requiredStableFrames:120') &&
+  gameplayEntryWarmupSource.includes('minimumPlayableFps:50')&&gameplayEntryWarmupSource.includes('minimumPlayableFrameBudgetMs:1000/50')&&gameplayEntryWarmupSource.includes('requiredStableFrames:120,targetStableFrames:0,requiredTargetStableFrames:120') &&
+  gameplayEntryWarmupSource.includes('maxTotalWaitMs:12000')&&gameplayEntryWarmupSource.includes('hardTimeoutMs:30000') &&
   gameplayEntryWarmupSource.includes("if(window.__ELSN_STARTUP_FPS_GATE__?.status==='bypassed-test-renderer'){") &&
   gameplayEntryWarmupSource.includes("finishGameplayEntryWarmup('bypassed-test-renderer')") &&
   gameplayEntryWarmupSource.includes("finishGameplayEntryWarmup('bounded-timeout-below-target')") &&
-  html.includes("state.targetReached=reason==='stable-playable-fps'") &&
+  html.includes("state.targetReached=reason==='stable-playable-fps'&&state.targetStableFrames>=state.requiredTargetStableFrames") &&
   html.includes('state.boundedFallback=reason===\'bounded-timeout-below-target\'') &&
-  gameplayEntryWarmupSource.includes("state.state='bounded-timeout-below-target';") &&
+  gameplayEntryWarmupSource.includes("state.state='opening-after-bounded-wait';") &&
   gameplayEntryWarmupSource.includes("shaderCompileStatus:'precompiled-before-selector'") &&
   !gameplayEntryWarmupSource.includes('scene.compileMaterialsAsync()') &&
   html.includes("finishGameplayEntryWarmup('stable-playable-fps')") &&
+  html.includes("finishGameplayEntryWarmup('stable-playable-floor')") &&
+  html.includes("finishGameplayEntryWarmup('bounded-timeout-below-target')") &&
+  html.includes("finishGameplayEntryWarmup('render-stalled-timeout')") &&
   html.includes("const reportEntryWarmupWait=()=>{") &&
-  html.includes("state.state='bounded-timeout-below-target';") &&
-  (gameplayEntryWarmupSource.match(/state\.timeoutHandle=setTimeout\(reportEntryWarmupWait,state\.maxDurationMs\)/g)||[]).length===1 &&
+  html.includes("state.state=hasRenderedFrame?'waiting-for-stable-frame-pacing':'waiting-for-first-render';") &&
+  html.includes('setTimeout(reportEntryWarmupWait,Math.min(state.maxDurationMs,remainingMs));') &&
   html.includes('clearTimeout(state.timeoutHandle);state.timeoutHandle=null;') &&
   html.includes('startGameplayEntryWarmup();'),
-  'The first gameplay simulation remains covered until 120 consecutive 60 FPS frames or the single 12-second bounded fallback, which must report that the target was missed.');
+  'The gameplay cover proves 120 consecutive target frames before claiming 60 FPS, marks a stable 50 FPS floor as degraded, and bounds both slow-render and no-render exits.');
 assert.ok(smoke.includes("const coveredWarmup = warmup?.active === true") &&
   smoke.includes("coverStyle?.display !== 'none'") &&
   smoke.includes("coverRect?.width > 0 && coverRect?.height > 0") &&
@@ -376,12 +389,14 @@ assert.ok(smoke.includes("const coveredWarmup = warmup?.active === true") &&
 assert.ok(html.includes('body.game-entry-stabilizing #intro') &&
   html.includes('body.game-entry-stabilizing #hud') &&
   html.includes('if(gameStarted){') &&
-  html.includes('const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||60,stabilityFrameBudgetMs=1000/minimumPlayableFps;') &&
+  html.includes('const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||50,stabilityFrameBudgetMs=1000/minimumPlayableFps,targetFrameBudgetMs=1000/(Number(entryWarmup.targetFps)||60);') &&
   html.includes('const stableFrame=rawFrameMs<=stabilityFrameBudgetMs+.10&&lastRenderCpuMs<=stabilityFrameBudgetMs+.10;') &&
-  !html.includes('(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0)'),
-  html.includes('entryWarmup.requiredStableFrames=120') &&
+  html.includes('const targetStableFrame=rawFrameMs<=targetFrameBudgetMs+.10&&lastRenderCpuMs<=targetFrameBudgetMs+.10;') &&
+  html.includes('entryWarmup.targetStableFrames=targetStableFrame?entryWarmup.targetStableFrames+1:0;') &&
+  !html.includes('(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0)') &&
+  html.includes('requiredStableFrames:120,targetStableFrames:0,requiredTargetStableFrames:120') &&
   html.includes('entryWarmup.stableFrames>=entryWarmup.requiredStableFrames'),
-  'The first gameplay camera must warm behind a cover; reveal requires 120 consecutive frames at the strict 60 FPS entry floor after the initial-view resource gate.');
+  'The first gameplay camera warms behind a cover; 120 consecutive 50 FPS-floor frames or 120 strict target frames may finish it, and only the strict target path reports 60 FPS achieved.');
 const npcVisibilityCullStart=html.indexOf('function updateNpcShadowLod(dt)');
 const npcVisibilityCullEnd=html.indexOf('function worldEntityVisualDue(',npcVisibilityCullStart);
 const npcVisibilityCullSource=npcVisibilityCullStart>=0&&npcVisibilityCullEnd>npcVisibilityCullStart

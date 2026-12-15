@@ -36,7 +36,7 @@ for(const marker of [
   'window.__ELSN_GPU_CONTEXT_LIFECYCLE=gpuContextLifecycle;',
   "perfGpuPending.length=0;perfGpuActiveQuery=null;perfGpuExtension=null;perfGpuMode='unavailable';perfGpuDisjoint=false;",
   'physicalPixelCoveragePct',
-  'fullNativeResolution:renderWidth===physicalPixelWidth&&renderHeight===physicalPixelHeight',
+  'fullNativeResolution:drawingBufferAvailable&&renderWidth===physicalPixelWidth&&renderHeight===physicalPixelHeight',
   'EL SIN NOMBRE: estabilidad por debajo del objetivo de 60 FPS.',
   'renderPipeline.samples=Math.max(1,Math.min(qualityLabEnabled?qualityLabRequestedMsaa:(isTouchDevice?(highHeadroomQualityMobile?2:1):4),maxSamples))',
   'renderPipeline.sharpen.edgeAmount=.34',
@@ -61,7 +61,7 @@ assert.ok(!adaptiveCode.includes('qualityDprSlowSamples') && !adaptiveCode.inclu
 assert.ok(builder.includes('let lastWorldUpdateMs=0,lastRenderCpuMs=0;'), 'Shared frame-loop timing bindings must remain available after the Quality-scale change.');
 assert.ok(builder.includes('targetFrameRate=isPerformanceMode?30:60') && builder.includes('renderDpr:qualityDprCurrent') && builder.includes('qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)'), 'Performance diagnostics must retain the 60 FPS Quality target and report adaptive internal render scale.');
 assert.ok(builder.includes('frame_loop_replacement = frame_loop_marker') && builder.includes('frame_clock_replacement = frame_clock_marker') && !builder.includes('frameIntervalMs=1000/targetFrameRate') && !builder.includes('if(now+.5<nextRenderAt)return'), 'Quality must not throttle Babylon rendering below the display refresh rate.');
-assert.ok(builder.includes('window.__ELSN_RENDER_RESOLUTION=()=>') && builder.includes('engine.getRenderWidth()') && builder.includes('engine.getRenderHeight()') && builder.includes('physicalPixelWidth') && builder.includes('physicalPixelHeight') && builder.includes('physicalPixelCoveragePct'), 'The runtime must report actual framebuffer dimensions and physical-panel pixel coverage.');
+assert.ok(builder.includes('window.__ELSN_RENDER_RESOLUTION=()=>') && builder.includes('engine._gl?.drawingBufferWidth') && builder.includes('engine._gl?.drawingBufferHeight') && builder.includes('drawingBufferAvailable') && builder.includes('physicalPixelWidth') && builder.includes('physicalPixelHeight') && builder.includes('physicalPixelCoveragePct') && builder.includes('contextLost:!!engine._gl?.isContextLost?.()'), 'The runtime must report the actual WebGL screen drawing buffer and context-loss state without clamping an unavailable buffer into a plausible 1x1 framebuffer.');
 assert.ok(builder.includes('qualityLabFsr1Requested') && builder.includes('const fsr1InputScale=.87;') && builder.includes('if(fsr1Candidate){'), 'FSR1 must remain available behind the explicit debug opt-in.');
 const lab=fs.readFileSync('scripts/quality-render-lab.js','utf8');
 for(const marker of ['BENCHMARK_MS=15000','PRESETS=[1.8,2.1,2.5,3.0,3.75]','CROP_ZOOM=2','p95<14','p95>18','navigator.clipboard.writeText'])assert.ok(lab.includes(marker),'Missing quality lab feature: '+marker);

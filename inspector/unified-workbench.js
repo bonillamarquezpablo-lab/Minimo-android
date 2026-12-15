@@ -300,7 +300,7 @@
       </section>
       <section class="wb-primary-panel" id="wbTabPartida" role="tabpanel" aria-labelledby="wbTabButtonPartida" data-wb-panel="partida">
         <button class="wb-back-home" type="button" data-wb-home><span aria-hidden="true">←</span> Volver al centro</button>
-        <div class="wb-pane-intro"><span class="wb-pane-kicker">BANCO DE PRUEBAS EN VIVO</span><h3>Prueba el juego con telemetría real</h3><p>Abre la partida dentro de este centro, juega con normalidad, toma muestras cuando detectes un tirón y termina la sesión para generar aquí mismo su informe completo.</p></div>
+        <div class="wb-pane-intro"><span class="wb-pane-kicker">PRUEBA EN VIVO</span><h3>Partida y medición</h3><p>Abre el juego y juega. Medimos automáticamente; marca los tirones y finaliza para guardar el informe.</p></div>
         <div id="wbGameSessionSlot"></div>
       </section>
       <section class="wb-primary-panel" id="wbTabInforme" role="tabpanel" aria-labelledby="wbTabButtonInforme" data-wb-panel="informe" hidden>
@@ -356,16 +356,33 @@
       const heading=live.querySelector(".section-heading h2");
       const intro=live.querySelector(".section-heading p");
       if(heading)heading.textContent="Partida real";
-      if(intro)intro.textContent="Abre el juego desde aquí. Juega como siempre y pulsa «Tomar muestra» para guardar una lectura cuando detectes un tirón.";
+      if(intro)intro.textContent="Entra al mundo: medimos automáticamente. Marca los tirones y finaliza para guardar el informe.";
       const start=live.querySelector("#liveGameStart"), sample=live.querySelector("#liveGameSample");
       const incident=live.querySelector("#liveCaptureIncident"), stop=live.querySelector("#liveGameStop");
       if(start){start.textContent="Abrir partida real";start.classList.add("wb-single-start");}
-      if(sample){sample.textContent="Tomar muestra";sample.classList.add("wb-game-sample");}
-      if(incident)incident.textContent="Marcar incidencia";
-      if(stop)stop.textContent="Terminar y generar informe";
+      if(sample){sample.textContent="Capturar muestra";sample.classList.add("wb-game-sample");}
+      if(incident)incident.textContent="Marcar tirón";
+      if(stop)stop.textContent="Finalizar y guardar informe";
       const device=live.querySelector("#livePhysicalDevice")?.closest("label");
+      const profiler=live.querySelector("#liveEnableGpuProfiler")?.closest("label");
       const actionRow=live.querySelector(".live-diagnostic-actions");
-      if(device&&actionRow)actionRow.append(device);
+      if(actionRow&&start&&sample&&incident&&stop){
+        const primary=node("div","wb-live-primary-action");
+        const secondary=node("div","wb-live-secondary-actions");
+        const statusLine=node("div","wb-live-statusline");
+        const options=node("details","wb-live-options");
+        const optionsSummary=node("summary","","Opciones de medición");
+        const optionsBody=node("div","wb-live-options-body");
+        const status=actionRow.querySelector("#liveDiagnosticStatus");
+        primary.append(start);
+        secondary.append(sample,incident,stop);
+        if(status){statusLine.append(status);status.classList.add("wb-live-status-text");}
+        options.append(optionsSummary,optionsBody);
+        if(device)optionsBody.append(device);
+        if(profiler)optionsBody.append(profiler);
+        actionRow.classList.add("wb-live-control-stack");
+        actionRow.replaceChildren(primary,secondary,statusLine,options);
+      }
       const card=live.querySelector(".live-diagnostic-card");
       // Manual game screenshots do not belong in Capturas. That tab is reserved for
       // deterministic before/after version comparisons; automatic test evidence stays in Tests.
@@ -1695,13 +1712,17 @@
     const retention=report.sampleRetention||{};
     const visibility=report.measurementVisibility||{};
     const retainedCount=report.sampleCount??report.samples?.length??report.recentSamples?.length??0;
-    const totalCount=report.totalValidSampleCount??retention.totalValidSamples??retainedCount;
+    const capturedCount=report.totalCapturedSampleCount??retention.totalCapturedSamples??retainedCount;
+    const validCount=report.totalValidSampleCount??retention.totalValidSamples??null;
+    const partialCount=report.invalidEvidenceSampleCount??retention.invalidEvidenceSamples??null;
     const droppedCount=report.droppedSampleCount??retention.droppedSamples??null;
     const excludedBackgroundMs=Number(visibility.excludedBackgroundDurationMs);
     const activeDuration=visibility.activeDurationSeconds??summary.durationSeconds??null;
     const metrics=[
       ["Muestras conservadas",String(retainedCount)],
-      ["Muestras válidas totales",String(totalCount)],
+      ["Lecturas capturadas",String(capturedCount)],
+      ["Muestras válidas totales",validCount===null?"Sin dato":String(validCount)],
+      ["Lecturas parciales",partialCount===null?"Sin dato":String(partialCount)],
       ["Muestras descartadas",droppedCount===null?"Sin dato":String(droppedCount)],
       ["FPS medios",liveReportValue(summary.averageFps??summary.fps?.average??measurements.fps)],
       ["Frame time p95",liveReportValue(summary.medianP95Ms??finding.medianP95Ms??timing.p95Ms," ms")],
@@ -1715,9 +1736,10 @@
     for(const [label,value] of metrics){const item=node("div","wb-live-report-metric");item.append(node("span","",label),node("strong","",value));grid.append(item);}
     const coverage=node("p","wb-live-report-coverage");
     const coverageParts=[];
-    if(droppedCount===null)coverageParts.push("Este informe no contiene el detalle de retención de muestras.");
-    else if(droppedCount>0)coverageParts.push("Se conservaron "+retainedCount+" de "+totalCount+" lecturas válidas; "+droppedCount+" lecturas antiguas quedaron fuera de la ventana limitada de memoria.");
-    else coverageParts.push("Se conservaron todas las "+totalCount+" lecturas válidas de esta sesión.");
+    if(droppedCount===null)coverageParts.push("Este informe no contiene el detalle de retención de lecturas.");
+    else if(droppedCount>0)coverageParts.push("Se conservaron "+retainedCount+" de "+capturedCount+" lecturas capturadas; "+droppedCount+" lecturas antiguas quedaron fuera de la ventana limitada de memoria.");
+    else coverageParts.push("Se conservaron todas las "+capturedCount+" lecturas capturadas de esta sesión.");
+    if(validCount!==null)coverageParts.push(validCount+" lecturas incluyen una ventana completa de tiempos de fotograma"+(partialCount!==null?" y "+partialCount+" se conservaron como evidencia parcial.":".") );
     if(Number.isFinite(excludedBackgroundMs)&&excludedBackgroundMs>0)coverageParts.push("Se excluyeron "+liveReportValue(excludedBackgroundMs/1000," s")+" en segundo plano para no sesgar la duración medida.");
     if(Number(visibility.backgroundPauseCount)>0)coverageParts.push("La medición se pausó "+Number(visibility.backgroundPauseCount)+" vez/veces al ocultar la pestaña.");
     coverage.textContent=coverageParts.join(" ");

@@ -17,8 +17,10 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
   let samplingPausedAt = null;
   let pausedDurationMs = 0;
   let backgroundPauseCount = 0;
+  let totalCapturedSamples = 0;
   let totalValidSamples = 0;
-  let droppedValidSamples = 0;
+  let invalidEvidenceSamples = 0;
+  let droppedSamples = 0;
   let lastRenderedAnalysis = null;
   let lastAnalysisSampleCount = -1;
   let sessionId = null;
@@ -32,6 +34,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
   const INCIDENT_STORE = 'incidents';
   const INCIDENT_LIMIT = 20;
   let latestIncident = null;
+  let incidentCaptureInProgress = false;
 
   const fmt = (value, digits = 1, suffix = '') =>
     value === null || value === undefined || !Number.isFinite(Number(value))
@@ -39,7 +42,57 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
 
   function setStatus(message) {
     const target = $('liveDiagnosticStatus');
-    if (target) target.textContent = message;
+    if (!target) return;
+    const full = String(message || '');
+    let visible = full;
+    let match;
+    if ((match = full.match(/^Informe generado · (\d+) lecturas guardadas · (\d+) con ventana/))) {
+      visible = 'Informe listo · ' + match[1] + ' muestras · ' + match[2] + ' completas';
+    } else if ((match = full.match(/^Muestra guardada · (\d+) lecturas conservadas/))) {
+      visible = 'Muestra guardada · ' + match[1] + ' lecturas';
+    } else if (full.startsWith('Cargando el juego')) {
+      visible = 'Cargando partida…';
+    } else if (full.startsWith('Juego cargado. Esperando')) {
+      visible = 'Esperando a que entres en partida…';
+    } else if (full.startsWith('Juego cargado, pero')) {
+      visible = 'Entra en una partida para empezar a medir.';
+    } else if (full.startsWith('Medición detenida')) {
+      visible = 'Medición detenida · ' + history.length + ' lecturas';
+    } else if (full.startsWith('Medición reanudada')) {
+      visible = 'Medición reanudada · segundo plano excluido';
+    } else if (full.startsWith('Medición pausada:')) {
+      visible = 'Medición pausada · vuelve al juego';
+    } else if (full.startsWith('No se ha detectado una partida activa')) {
+      visible = 'No se detectó partida · pulsa Reintentar';
+    } else if (full.startsWith('No se pudo cargar el juego')) {
+      visible = 'No se pudo cargar · pulsa Reintentar';
+    }
+    if (visible.length > 112) visible = visible.slice(0,109).trimEnd() + '…';
+    target.textContent = visible;
+    target.title = full;
+    target.setAttribute('aria-label', full);
+  }
+
+  function setLiveControls(state) {
+    const start = $('liveGameStart');
+    const sample = $('liveGameSample');
+    const incident = $('liveCaptureIncident');
+    const stop = $('liveGameStop');
+    if (!start || !sample || !incident || !stop) return;
+    const states = {
+      idle: ['Abrir partida real', false, true, true, true],
+      loading: ['Cargando partida…', true, true, true, true],
+      waiting: ['Esperando partida…', true, true, true, true],
+      running: ['Partida abierta', true, false, incidentCaptureInProgress, false],
+      finished: ['Abrir otra partida', false, true, true, true],
+      error: ['Reintentar partida', false, true, true, true]
+    };
+    const config = states[state] || states.idle;
+    start.textContent = config[0];
+    start.disabled = config[1];
+    sample.disabled = config[2];
+    incident.disabled = config[3];
+    stop.disabled = config[4];
   }
 
   function setMetric(id, value) {
@@ -103,17 +156,21 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
 
   function recordHistorySample(sample) {
     history.push(sample);
-    totalValidSamples++;
+    totalCapturedSamples++;
+    if (sample?.game?.dataQuality?.validFrameWindow === true) totalValidSamples++;
+    else invalidEvidenceSamples++;
     if (history.length > MAX_SAMPLES) {
       history.shift();
-      droppedValidSamples++;
+      droppedSamples++;
     }
   }
 
   function resetSessionMeasurements() {
     history.length = 0;
+    totalCapturedSamples = 0;
     totalValidSamples = 0;
-    droppedValidSamples = 0;
+    invalidEvidenceSamples = 0;
+    droppedSamples = 0;
     pausedDurationMs = 0;
     backgroundPauseCount = 0;
     samplingPausedAt = null;
@@ -131,9 +188,11 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
       gameBuild: sample.gameBuild || null,
       gameStarted: game.gameStarted === true,
       session: {
+        capturedSamples: totalCapturedSamples,
         validSamples: totalValidSamples,
+        incompleteEvidenceSamples: invalidEvidenceSamples,
         retainedSamples: history.length,
-        droppedSamples: droppedValidSamples,
+        droppedSamples,
         retentionLimit: MAX_SAMPLES,
         intervalMs: SAMPLE_INTERVAL_MS
       },
@@ -181,7 +240,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
       const memory = win.performance?.memory || null;
       const game = normalizeGameTelemetry(health, win.navigator || {}, {
         memory,
-        physicalDeviceUserDeclared: $('livePhysicalDevice').checked,
+        physicalDeviceUserDeclared: $('livePhysicalDevice')?.checked === true,
         environment: 'browser'
       });
       const worldCount = game.worldUpdateCount;
@@ -512,14 +571,16 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
   async function captureIncident() {
     const button=$('liveCaptureIncident');
     if(!button || button.disabled)return;
+    incidentCaptureInProgress=true;
     button.disabled=true;
-    $('liveIncidentStatus').textContent='Capturando el estado y las lecturas recientes…';
+    button.textContent='Guardando…';
+    $('liveIncidentStatus').textContent='Guardando incidencia…';
     try{
       const snapshot=readSnapshot();
       if(!snapshot)throw new Error(lastReadError||'No se ha podido leer el estado del juego.');
       if(snapshot.game.gameStarted!==true)throw new Error('Inicia una partida antes de guardar una incidencia.');
       lastSnapshot=snapshot;
-      if(snapshot.game.dataQuality.validFrameWindow)recordHistorySample(snapshot);
+      if(snapshot.game.gameStarted===true)recordHistorySample(snapshot);
       render(snapshot,true);
       const capturedAt=new Date().toISOString();
       const sessionId='incident-'+capturedAt.replace(/[^0-9]/g,'').slice(0,17)+'-'+Math.random().toString(36).slice(2,7);
@@ -557,7 +618,11 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
       $('liveIncidentStatus').textContent='Expediente guardado y recuperable · '+report.samples.length+' lecturas de contexto · '+triage.summary.incidentCount+' incidencias · '+triage.summary.evidenceGaps+' faltas de evidencia.';
     }catch(error){
       $('liveIncidentStatus').textContent='No se ha guardado el expediente: '+String(error?.message||error);
-    }finally{button.disabled=false;}
+    }finally{
+      incidentCaptureInProgress=false;
+      button.textContent='Marcar tirón';
+      button.disabled=!sessionActive;
+    }
   }
 
   function downloadIncident(incident) {
@@ -604,18 +669,22 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
       sessionId:sessionId||('inspector-'+Date.now().toString(36)),
       startedAt:sessionStartedAt||finishedAt,
       sessionStartedAt:sessionStartedAt||finishedAt,
-      finishedAt,generatedAt:finishedAt,status:'completed',
+      finishedAt,generatedAt:finishedAt,status:totalValidSamples>0?'completed':(samples.length?'partial':'insufficient-data'),
       gameBuild:latest?.gameBuild||null,
       gameUrl:latest?.gameUrl||null,
       sampleIntervalMs:SAMPLE_INTERVAL_MS,
       sampleCount:samples.length,
-      totalValidSampleCount,
-      droppedSampleCount:droppedValidSamples,
+      totalCapturedSampleCount:totalCapturedSamples,
+      totalValidSampleCount:totalValidSamples,
+      invalidEvidenceSampleCount:invalidEvidenceSamples,
+      droppedSampleCount:droppedSamples,
       sampleRetention:{
         maximumSamples:MAX_SAMPLES,
         retainedSamples:samples.length,
+        totalCapturedSamples,
         totalValidSamples,
-        droppedSamples:droppedValidSamples,
+        invalidEvidenceSamples,
+        droppedSamples,
         firstRetainedAt:samples[0]?.capturedAt||null,
         lastRetainedAt:samples[samples.length-1]?.capturedAt||null,
         retainedWindowSeconds:samples.length>1?Math.max(0,(Date.parse(samples[samples.length-1].capturedAt)-Date.parse(samples[0].capturedAt))/1000):0
@@ -636,6 +705,13 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
         retainedWindowSeconds:samples.length>1?Math.max(0,(Date.parse(samples[samples.length-1].capturedAt)-Date.parse(samples[0].capturedAt))/1000):0
       },
       sessionFinding:finding,
+      captureDiagnostics:{
+        readableSamples:samples.length,
+        totalCapturedSamples,
+        validFrameTimingSamples:totalValidSamples,
+        incompleteFrameTimingSamples:invalidEvidenceSamples,
+        lastReadError:lastReadError||null
+      },
       latest,
       worldInspection:lastWorldInspection,
       worldInspectionAnalysis:lastWorldInspectionAnalysis,
@@ -658,19 +734,23 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     };
   }
   function finishLiveSession(){
-    if(!sessionStartedAt||!history.length){
-      setStatus('Todavía no hay muestras de una partida real para generar el informe.');
+    if(!sessionStartedAt){
+      setStatus('No hay una sesión de medición iniciada desde el Inspector.');
       return;
     }
-    takeSample();
+    if(document.visibilityState==='visible')takeSample();
     stopSampling();
     const report=buildReport(lastSnapshot);
+    report.status=report.totalValidSampleCount>0?'completed':(report.sampleCount>0?'partial':'insufficient-data');
+    report.captureDiagnostics=Object.assign({},report.captureDiagnostics||{},{
+      finishReadError:report.sampleCount===0?(lastReadError||'No se pudo obtener ninguna lectura legible del juego.'):null,
+      finishReason:report.totalValidSampleCount>0?'complete-frame-window':(report.sampleCount>0?'partial-telemetry':'no-readable-snapshot')
+    });
     window.dispatchEvent(new CustomEvent('elsn-inspector-session-report',{detail:report}));
-    $('liveGameStart').disabled=false;
-    $('liveGameStop').disabled=true;
-    $('liveCaptureIncident').disabled=!latestIncident;
-    $('liveGameSample').disabled=true;
-    setStatus('Informe generado · '+report.sampleCount+' muestras · ya está disponible en la pestaña Informe.');
+    setLiveControls('finished');
+    setStatus(report.sampleCount>0
+      ?'Informe generado · '+report.sampleCount+' lecturas guardadas · '+report.totalValidSampleCount+' con ventana de fotogramas completa · disponible en Informe.'
+      :'Informe generado sin lecturas · '+(report.captureDiagnostics.finishReadError||'No hay telemetría legible.')+' · revisa el estado de conexión del juego.');
     const node=$('liveDiagnosticJson');if(node)node.textContent=JSON.stringify(report,null,2);
   }
 
@@ -745,13 +825,17 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
       return;
     }
     lastSnapshot = sample;
-    if (sample.game.gameStarted === true && sample.game.dataQuality.validFrameWindow) {
-      recordHistorySample(sample);
-    }
+    if (sample.game.gameStarted === true) recordHistorySample(sample);
     render(sample);
-    setStatus(sample.game.gameStarted === true
-      ? 'Midiendo · ' + history.length + ' intervalos válidos · lectura ' + new Date(sample.capturedAt).toLocaleTimeString('es-ES')
-      : 'Juego cargado, pero todavía no hay una partida activa. Inicia la partida para medir.');
+    if (sample.game.gameStarted === true) {
+      const evidence = sample.game.dataQuality.validFrameWindow
+        ? totalValidSamples + ' ventanas de fotogramas completas'
+        : 'lectura parcial guardada; frame time todavía incompleto';
+      setStatus('Muestra guardada · ' + history.length + ' lecturas conservadas · ' + evidence +
+        ' · ' + new Date(sample.capturedAt).toLocaleTimeString('es-ES'));
+    } else {
+      setStatus('Juego cargado, pero todavía no hay una partida activa. Inicia la partida para medir.');
+    }
   }
 
   function startSampling() {
@@ -762,8 +846,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     sessionActive = true;
     lastWorldUpdateCount = null;
     unchangedWorldPolls = 0;
-    $('liveGameSample').disabled = false;
-    $('liveGameStop').disabled = false;
+    setLiveControls('running');
     takeSample();
     sampleTimer = window.setInterval(takeSample, SAMPLE_INTERVAL_MS);
   }
@@ -803,15 +886,13 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     $('worldInspectionStatus').textContent = 'Cargando el juego…';
     $('liveDiagnosticJson').textContent = 'Esperando a que el juego publique los datos.';
     $('liveGameFrameWrap').hidden = false;
-    $('liveGameStart').disabled = true;
-    $('liveGameSample').disabled = true;
-    $('liveCaptureIncident').disabled = true;
     $('liveIncidentDownload').disabled = !latestIncident;
-    $('liveGameStop').disabled = true;
+    setLiveControls('loading');
     lastWorldUpdateCount = null;
     unchangedWorldPolls = 0;
     const profiler = $('liveEnableGpuProfiler').checked;
     const query = profiler ? '?phase1-diagnostics=1&profile=1&inspector-capture=2' : '?phase1-diagnostics=1&inspector-capture=2';
+    setLiveControls('loading');
     frame.src = '../guest/' + query;
     setStatus(profiler
       ? 'Cargando el juego con instrumentación GPU opcional. Puede añadir algo de carga al diagnóstico.'
@@ -827,18 +908,18 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
       if (sample && sample.game.gameStarted === true) {
         window.clearInterval(waitTimer);
         waitTimer = null;
-        $('liveGameSample').disabled = false;
-        $('liveCaptureIncident').disabled = false;
         $('worldInspectionCapture').disabled = false;
         startSampling();
       } else if (elapsed >= 180000) {
         window.clearInterval(waitTimer);
         waitTimer = null;
+        setLiveControls('error');
         setStatus(lastReadError || 'No se ha detectado una partida activa en tres minutos. No se han inventado métricas.');
       }
     }, SAMPLE_INTERVAL_MS);
   }
 
+  setLiveControls('idle');
   $('liveCaptureIncident').addEventListener('click',captureIncident);
   $('liveIncidentDownload').addEventListener('click',downloadLatestIncident);
   loadLatestIncident();
@@ -858,9 +939,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
   $('liveGameStop').addEventListener('click', finishLiveSession);
   frame.addEventListener('load', () => {
     if ($('liveGameFrameWrap').hidden) return;
-    $('liveGameStart').disabled = false;
-    $('liveGameSample').disabled = true;
-    $('liveCaptureIncident').disabled = true;
+    setLiveControls('waiting');
     $('worldInspectionCapture').disabled = true;
     $('worldInspectionStatus').textContent = 'Juego cargado. La captura del mundo se habilitará cuando el motor termine de arrancar.';
     setStatus('Juego cargado. Esperando a que el mundo esté listo para medir y capturar.');
@@ -869,8 +948,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
   });
   frame.addEventListener('error', () => {
     $('worldInspectionCapture').disabled = true;
-    $('liveCaptureIncident').disabled = true;
-    $('liveGameStart').disabled = false;
+    setLiveControls('error');
     setStatus('No se pudo cargar el juego en el Inspector. Puedes volver a intentarlo.');
   });
   $('liveDownloadReport').addEventListener('click',()=>{

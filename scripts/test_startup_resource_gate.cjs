@@ -79,10 +79,12 @@ assert.ok(html.includes("coast:window.__ELSN_INITIAL_COAST_WARMUP__||null"),
 assert.ok(html.includes('const startupFpsGateMaxAttempts=4') &&
   html.includes('while(startupFpsGate.entryAllowed!==true&&startupFpsGateAttempts<startupFpsGateMaxAttempts)') &&
   !html.includes('while(startupFpsGate.entryAllowed!==true){') &&
-  html.includes("status:'below-60fps-bounded-entry'") &&
-  html.includes("entryPolicy:'bounded-playable-entry-after-four-probes'") &&
-  html.includes('performanceWithinTarget') && html.includes('targetReached:false') &&
-  html.includes('startupFpsGate.totalElapsedMs='),
+  html.includes("status:'bounded-entry-below-50fps'") &&
+  html.includes('performanceWithinTarget') && html.includes('performanceWithinPlayableFloor') &&
+  html.includes('targetReached:false') &&
+  html.includes('startupFpsGate.totalElapsedMs=') &&
+  html.includes('startupFpsGateProbeHistory.push({...startupFpsGate})') &&
+  html.includes('startupFpsGate.probeHistory=startupFpsGateProbeHistory'),
   'The pre-entry FPS measurement must stop after four real probes, record a below-target result honestly, and allow the prepared world to open instead of retrying forever.');
 assert.ok(html.includes("!['ready','degraded','degraded-timeout'].includes(startupResourceSnapshot.coast.status)"),
   'The final gate must accept a diagnosed degraded coast after its fixed deadline.');
@@ -243,15 +245,22 @@ assert.ok(html.includes("let player=null;") &&
   html.includes("function getWaterFocusPosition(){") &&
   html.includes("const focus=getActorWorldFocusPosition();"),
   'Water and coast render callbacks must safely wait for player initialization instead of throwing a temporal-dead-zone ReferenceError.');
-assert.ok(html.includes("targetFps:60,minimumPlayableFps:60") &&
-  html.includes("requiredStableFrames:120") &&
-  html.includes("const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||60,stabilityFrameBudgetMs=1000/minimumPlayableFps;") &&
+assert.ok(html.includes("targetFps:60,minimumPlayableFps:50") &&
+  html.includes("requiredStableFrames:120,targetStableFrames:0,requiredTargetStableFrames:120") &&
+  html.includes("maxTotalWaitMs:12000") &&
+  html.includes("hardTimeoutMs:30000") &&
+  html.includes("const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||50,stabilityFrameBudgetMs=1000/minimumPlayableFps,targetFrameBudgetMs=1000/(Number(entryWarmup.targetFps)||60);") &&
   html.includes("const stableFrame=rawFrameMs<=stabilityFrameBudgetMs+.10&&lastRenderCpuMs<=stabilityFrameBudgetMs+.10;") &&
-  html.includes("entryWarmup.lastObservedFps>=minimumPlayableFps") &&
+  html.includes("entryWarmup.targetStableFrames>=entryWarmup.requiredTargetStableFrames") &&
+  html.includes("entryWarmup.stableFrames>=entryWarmup.requiredStableFrames&&entryWarmup.lastObservedFps>=minimumPlayableFps") &&
   html.includes("finishGameplayEntryWarmup('stable-playable-fps')") &&
+  html.includes("finishGameplayEntryWarmup('stable-playable-floor')") &&
   html.includes("finishGameplayEntryWarmup('bounded-timeout-below-target')") &&
-  html.includes("state.state='bounded-timeout-below-target';") &&
-  !html.includes("(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0)") &&
-  (html.match(/state\.timeoutHandle=setTimeout\(reportEntryWarmupWait,state\.maxDurationMs\)/g)||[]).length===1,
-  'The gameplay cover must end after 120 consecutive strict 60 FPS frames or one bounded 12-second fallback; optional off-island downloads must not block the player.');
-console.log('STARTUP RESOURCE GATE OK: full initial-island grass/coast, safe pre-player startup, sequential fauna imports, bounded real 60 FPS probes, and honest below-target entry fallback.');
+  html.includes("finishGameplayEntryWarmup('render-stalled-timeout')") &&
+  html.includes("state.boundedFallback=reason==='bounded-timeout-below-target'") &&
+  html.includes("state.targetReached=reason==='stable-playable-fps'&&state.targetStableFrames>=state.requiredTargetStableFrames") &&
+  html.includes("state.state=hasRenderedFrame?'waiting-for-stable-frame-pacing':'waiting-for-first-render'") &&
+  html.includes('setTimeout(reportEntryWarmupWait,Math.min(state.maxDurationMs,remainingMs));') &&
+  !html.includes("(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0)"),
+  'The gameplay barrier separately requires 120 strict target frames, marks the 50 FPS floor as degraded, and has bounded 12-second quality and 30-second render-stall exits.');
+console.log('STARTUP RESOURCE GATE OK: required world resources, independent 60 FPS target and 50 FPS floor, measured diagnostics, and bounded gameplay recovery.');
