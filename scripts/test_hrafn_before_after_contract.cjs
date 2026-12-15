@@ -68,4 +68,8 @@ for(const token of [
 assert.doesNotMatch(workflow,/feature\/unified-atmosphere-system/);
 assert.doesNotMatch(workflow,/manual-game-test-no-inspector|pull_request\.number\s*[!=]=\s*121/);
 assert.doesNotMatch(workflow,/^    continue-on-error:\s*true$/m);
-assert.match(report,/phasePreviews/);\nassert.match(report,/quality=preview_jpeg_quality, subsampling=0/);\nassert.match(inspector,/framesPerBuild/);\nassert.match(capture,/await new Promise\(resolve=>requestAnimationFrame/);\nconsole.log('MULTI-ZONE A/B + FOUR HOURS + FULL-RESOLUTION CAPTURE CONTRACT OK');
+assert.match(report,/phasePreviews/);
+assert.match(report,/quality=preview_jpeg_quality, subsampling=0/);
+assert.match(inspector,/framesPerBuild/);
+assert.match(capture,/await new Promise\(resolve=>requestAnimationFrame/);
+console.log('MULTI-ZONE A/B + FOUR HOURS + FULL-RESOLUTION CAPTURE CONTRACT OK');
