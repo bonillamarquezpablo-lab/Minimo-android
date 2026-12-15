@@ -986,11 +986,12 @@
     if(!(Number.isFinite(width)&&Number.isFinite(height)&&width>0&&height>0))return;
     compareFrameRatio=width/height;
     const safeRatio=Math.max(.25,Math.min(3,compareFrameRatio));
-    const sideRatio=safeRatio>1?safeRatio/2:safeRatio*2;
+    const stackSideBySide=safeRatio>1&&!!window.matchMedia?.('(max-width:700px)').matches;
+    const sideRatio=stackSideBySide?safeRatio/2:safeRatio*2;
     const stage=$('compareStage');
     stage?.style.setProperty('--capture-frame-ratio',safeRatio.toFixed(5));
     stage?.style.setProperty('--capture-side-ratio',sideRatio.toFixed(5));
-    stage?.classList.toggle('capture-side-stacked',safeRatio>1);
+    stage?.classList.toggle('capture-side-stacked',stackSideBySide);
   }
   function setCompareMode(mode){
     compareMode=mode==='side'?'side':'wipe';
