@@ -247,7 +247,7 @@ assert.ok(html.includes("targetFps:60,minimumPlayableFps:50") &&
   !html.includes("finishGameplayEntryWarmup('bounded-timeout')"),
   'The game must preserve 60 FPS as its target and enter at a stable 50 FPS floor using a rolling 120-frame window that tolerates occasional spikes.');
 const gateStart=html.indexOf("function updateGameplayEntryStability(");
-const gateEnd=html.indexOf("\n function finishGameplayEntryWarmup(",gateStart);
+const gateEnd=html.indexOf("\n function beginSaga(){",gateStart);
 assert.ok(gateStart>=0&&gateEnd>gateStart,'The rolling gameplay entry gate must be present and testable.');
 const gateSandbox={};
 vm.runInNewContext(html.slice(gateStart,gateEnd)+"\nthis.updateGameplayEntryStability=updateGameplayEntryStability;",gateSandbox);
