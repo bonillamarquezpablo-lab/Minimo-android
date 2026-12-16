@@ -1344,7 +1344,7 @@ def main() -> None:
     }
     getClassName(){return 'NordicGrassWindPlugin';}
     isCompatible(shaderLanguage){return shaderLanguage===B.ShaderLanguage.GLSL;}
-    prepareDefines(defines){defines.NORSE_GRASS_WIND=true;}
+    prepareDefines(defines,_scene,mesh){defines.NORSE_GRASS_WIND=true;if(mesh&&mesh.hasThinInstances===true)defines.INSTANCES=true;}
     getUniforms(){
      return {
       ubo:[{name:'grassWindTime',size:1,type:'float'},{name:'grassWindStrength',size:1,type:'float'}],
