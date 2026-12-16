@@ -201,6 +201,7 @@ async function readStartupSnapshot(page) {
       visualActors,
       player:window.__ELSN_PLAYER_STARTUP_SMOKE__?.state?.()||null,
       resourceGate:window.__ELSN_STARTUP_RESOURCE_GATE__||null,
+      coastWarmup:window.__ELSN_INITIAL_COAST_WARMUP__||null,
       scene:scene?{
         available:true,meshCount:scene.meshes?.length||0,transformNodeCount:scene.transformNodes?.length||0,
         materialCount:scene.materials?.length||0,textureCount:scene.textures?.length||0,
