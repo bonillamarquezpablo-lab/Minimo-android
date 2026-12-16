@@ -220,6 +220,8 @@ async function readStartupSnapshot(page) {
         landInventory:summarizeActors(world?.actors?.wildlife),
         birdInventory:summarizeActors(world?.actors?.ambientBirds)
       },
+      wildlifeStartupTrace:safe(()=>window.__ELSN_WILDLIFE_STARTUP_TRACE__||null),
+      glbTimings:safe(()=>window.__elSinNombreGlbTimings||null),
       sceneWarmup:window.__elSinNombreStartupSceneWarmup||null,
       backgroundModels:window.__elSinNombreBackgroundModelTasks||null,
       optionalNpcModels:window.__ELSN_OPTIONAL_NPC_MODELS__||null,
