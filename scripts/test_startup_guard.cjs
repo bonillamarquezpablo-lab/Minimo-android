@@ -238,6 +238,13 @@ assert.ok(wildlifeDownload.includes('https://cdn.jsdelivr.net/gh/trebeljahr/quat
   wildlifeDownload.includes('controller.abort()')&&
   wildlifeDownload.includes('30000'),
   'Los GLB de fauna deben descargarse desde dos fuentes fijadas y tener un timeout efectivo durante la respuesta y la lectura del cuerpo.');
+const reflectionStart=html.indexOf(' function syncNordicWaterReflectionIsland(){');
+const reflectionEnd=html.indexOf('\n try{\n  if(B.MirrorTexture',reflectionStart);
+const reflectionBuilder=reflectionStart>=0&&reflectionEnd>reflectionStart?html.slice(reflectionStart,reflectionEnd):'';
+assert.ok(reflectionBuilder.includes("mesh.computeWorldMatrix(false)")&&
+  !reflectionBuilder.includes("mesh.computeWorldMatrix(true)")&&
+  reflectionBuilder.includes("await yieldWaterReflectionBuildFrame()"),
+  'El barrido de reflejos debe recalcular solo matrices Babylon sucias y ceder el hilo entre lotes; forzar matrices completas en miles de mallas bloquea worldReady.');
 
 // NPC remain mandatory before entry; only ambient fauna may load after the playable screen is released.
 assert.doesNotMatch(html,/setTimeout\(startDeferredWorldModels/);
