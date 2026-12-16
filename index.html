@@ -5921,7 +5921,7 @@ void main(void){
  let enemyHumanContainer=null,civilianHumanContainer=null,enemyHumanLoadPromise=null,enemyHumanSourceBytes=0,civilianHumanSourceBytes=0;
 
 const startupCriticalModelPrefetch=new Map();
-const startupModelPrefetchReport={status:'starting',startedAt:new Date().toISOString(),items:{}};
+const startupModelPrefetchReport={status:'starting',startedAt:new Date().toISOString(),startedAtPerformance:performance.now(),items:{}};
 window.__ELSN_STARTUP_MODEL_PREFETCH__=startupModelPrefetchReport;
 function prefetchStartupCriticalModel(url,label){
  const key=new URL(url,document.baseURI).href;
