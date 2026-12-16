@@ -228,7 +228,7 @@ const initialViewFilter=shaderMeshLoop.indexOf("if(!belongsToInitialView(mesh)){
 const materialSignature=shaderMeshLoop.indexOf("const signature=meshVariantSignature(mesh);");
 assert.ok(shaderWarmupSource.includes("const knownMeshIslandIndex=mesh=>")&&
   shaderWarmupSource.includes("mesh?.metadata?.islandIndex")&&
-  shaderWarmupSource.includes("/^NordicGroundCover_(\\d+)_/")&&
+  shaderWarmupSource.includes("NordicGroundCover|IslandHeightfield")&&
   shaderWarmupSource.includes("islandIndexHint===activeIslandIndex")&&
   shaderWarmupSource.includes("islandIndexHint!==null&&/^NordicGroundCover_/")&&
   shaderMeshLoop.includes("progress.processedSceneMeshes=index+1")&&
