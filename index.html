@@ -4388,7 +4388,44 @@ void main(void){
   return {update,reset,setFootprintStrength:value=>footprintMaterial.setFloat('footprintStrength',Math.max(0,Number(value)||0)),counts:()=>({imprints:footprintAtlas.activePixels(),footprintAtlas:footprintAtlas.dimensions(),particles:particles.reduce((count,item)=>count+(item.life>0?1:0),0),imprintDrawCalls:1,splashDrawCalls:1,footstepsEmitted,footstepAttempts,footstepOutsideLand,beachSteps,footstepsWaterSide,wetSteps,shorelineSolveMisses,waterParticlesEmitted,wetParticlesAlive:particles.reduce((count,item)=>count+(item.life>0&&item.wet?1:0),0),lastFootstepSegmentLength:Number(lastFootstepSegmentLength.toFixed(3)),pendingStepDistance:Number(stepDistance.toFixed(3)),beachWorkBudgetMs:BEACH_WORK_BUDGET_MS,beachWorkPending:!!beachWorkLayer,beachWorkLastSliceMs,beachWorkMaxSliceMs:Number(beachWorkMaxSliceMs.toFixed(3)),beachWorkCellsProcessed})};
  })(); const tidalFoamMeshes=[];
  let tidalFoamLastUpdateMs=0,tidalFoamMaxUpdateMs=0;
- function buildTidalFoam(island,index){
+  // Construcción cooperativa de la rompiente: conserva la malla de Calidad completa,
+  // pero cede el hilo principal entre lotes para que el arranque y el render sigan vivos.
+  let tidalFoamBuildGeneration=0,tidalFoamBuildPromise=null;
+  function yieldTidalFoamBuildFrame(){
+   return new Promise(resolve=>{
+    let settled=false;
+    const finish=()=>{if(settled)return;settled=true;resolve();};
+    try{if(typeof requestAnimationFrame==='function')requestAnimationFrame(finish);}catch(_){}
+    setTimeout(finish,48);
+   });
+  }
+  async function computeTidalFoamNormals(positions,indices,generation){
+   const normals=new Float32Array(positions.length);
+   for(let offset=0;offset+2<indices.length;offset+=3){
+    const i1=indices[offset],i2=indices[offset+1],i3=indices[offset+2];
+    const p1=i1*3,p2=i2*3,p3=i3*3;
+    const p1p2x=positions[p1]-positions[p2],p1p2y=positions[p1+1]-positions[p2+1],p1p2z=positions[p1+2]-positions[p2+2];
+    const p3p2x=positions[p3]-positions[p2],p3p2y=positions[p3+1]-positions[p2+1],p3p2z=positions[p3+2]-positions[p2+2];
+    const nx=p1p2y*p3p2z-p1p2z*p3p2y,ny=p1p2z*p3p2x-p1p2x*p3p2z,nz=p1p2x*p3p2y-p1p2y*p3p2x;
+    normals[p1]+=nx;normals[p1+1]+=ny;normals[p1+2]+=nz;
+    normals[p2]+=nx;normals[p2+1]+=ny;normals[p2+2]+=nz;
+    normals[p3]+=nx;normals[p3+1]+=ny;normals[p3+2]+=nz;
+    if(offset>0&&offset%12288===0){
+     await yieldTidalFoamBuildFrame();
+     if(generation!==tidalFoamBuildGeneration)return null;
+    }
+   }
+   for(let offset=0;offset<normals.length;offset+=3){
+    const length=Math.hypot(normals[offset],normals[offset+1],normals[offset+2]);
+    if(length>1e-20){normals[offset]/=length;normals[offset+1]/=length;normals[offset+2]/=length;}
+    if(offset>0&&offset%12288===0){
+     await yieldTidalFoamBuildFrame();
+     if(generation!==tidalFoamBuildGeneration)return null;
+    }
+   }
+   return normals;
+  }
+ async function buildTidalFoam(island,index,generation=tidalFoamBuildGeneration){
   // Calidad usa la malla costera densa; Rendimiento conserva una rompiente más ligera,
   // pero nunca elimina por completo el oleaje blanco junto a la playa.
   const segments=isPerformanceMode?(isConstrainedMobile?112:160):Math.max(512,Math.min(2048,Math.ceil(Math.PI*2*island.r/.30)));
@@ -4431,21 +4468,25 @@ void main(void){
     colors[color]=.98;colors[color+1]=.99;colors[color+2]=1;
     colors[color+3]=0;
    }
+   if(col>0&&col%64===0){await yieldTidalFoamBuildFrame();if(generation!==tidalFoamBuildGeneration)return false;}
   }
   const foamAlphaMask=new Float32Array(cols*rows);
-  for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
-   const vertex=row*cols+col,shoreOffset=radialOffsets[row];
-   const innerFade=smooth01((shoreOffset+1.12)/.24),outerFade=1-smooth01((shoreOffset-1.20)/.24);
-   const whiteFoamProfile=Math.exp(-(((shoreOffset-.16)/.58)**2));
-   const lace=smooth01((foamPattern[vertex]-.20)/.40);
-   foamAlphaMask[vertex]=whiteFoamProfile*innerFade*outerFade*lace;
+  for(let row=0;row<rows;row++){
+   for(let col=0;col<cols;col++){
+    const vertex=row*cols+col,shoreOffset=radialOffsets[row];
+    const innerFade=smooth01((shoreOffset+1.12)/.24),outerFade=1-smooth01((shoreOffset-1.20)/.24);
+    const whiteFoamProfile=Math.exp(-(((shoreOffset-.16)/.58)**2));
+    const lace=smooth01((foamPattern[vertex]-.20)/.40);
+    foamAlphaMask[vertex]=whiteFoamProfile*innerFade*outerFade*lace;
+   }
+   if(row>0)await yieldTidalFoamBuildFrame();
   }
   for(let row=0;row<rows-1;row++)for(let col=0;col<segments;col++){
    const a=row*cols+col,b=a+1,c=a+cols,d=c+1;
    indices[cursor++]=a;indices[cursor++]=b;indices[cursor++]=c;
    indices[cursor++]=b;indices[cursor++]=d;indices[cursor++]=c;
   }
-  const normals=[];B.VertexData.ComputeNormals(positions,indices,normals);
+  const normals=await computeTidalFoamNormals(positions,indices,generation);if(!normals)return false;
   const mesh=new B.Mesh('ContinuousOrganicShoreFoam_'+index,scene),data=new B.VertexData();
   data.positions=positions;data.indices=indices;data.normals=normals;data.uvs=foamUvs;data.colors=colors;data.applyToMesh(mesh,true);
   const material=new B.StandardMaterial('OrganicShoreFoamMaterial_'+index,scene);
@@ -4483,13 +4524,14 @@ void main(void){
     const alpha=edge*(.10+.42*Math.max(lobe,shoulder));
     waveBodyColors[color]=.32;waveBodyColors[color+1]=.50;waveBodyColors[color+2]=.55;waveBodyColors[color+3]=alpha;
    }
+   if(col>0&&col%64===0){await yieldTidalFoamBuildFrame();if(generation!==tidalFoamBuildGeneration)return false;}
   }
   for(let row=0;row<waveBodyRows-1;row++)for(let col=0;col<segments;col++){
    const a=row*cols+col,b=a+1,c=a+cols,d=c+1;
    waveBodyIndices[waveBodyCursor++]=a;waveBodyIndices[waveBodyCursor++]=b;waveBodyIndices[waveBodyCursor++]=c;
    waveBodyIndices[waveBodyCursor++]=b;waveBodyIndices[waveBodyCursor++]=d;waveBodyIndices[waveBodyCursor++]=c;
   }
-  const waveBodyNormals=[];B.VertexData.ComputeNormals(waveBodyPositions,waveBodyIndices,waveBodyNormals);
+  const waveBodyNormals=await computeTidalFoamNormals(waveBodyPositions,waveBodyIndices,generation);if(!waveBodyNormals)return false;
   const waveBodyMesh=new B.Mesh('VolumetricShoreBreaker_'+index,scene),waveBodyData=new B.VertexData();
   waveBodyData.positions=waveBodyPositions;waveBodyData.indices=waveBodyIndices;waveBodyData.normals=waveBodyNormals;waveBodyData.uvs=waveBodyUvs;waveBodyData.colors=waveBodyColors;waveBodyData.applyToMesh(waveBodyMesh,true);
   const waveBodyMaterial=new B.StandardMaterial('VolumetricShoreBreakerMaterial_'+index,scene);
@@ -4529,6 +4571,7 @@ void main(void){
     washColors[color+2]=row>=washRows-2?.99:.92;
     washColors[color+3]=0;
    }
+   if(col>0&&col%64===0){await yieldTidalFoamBuildFrame();if(generation!==tidalFoamBuildGeneration)return false;}
   }
   for(let row=0;row<washRows-1;row++)for(let col=0;col<segments;col++){
    const a=row*cols+col,b=a+1,c=(row+1)*cols+col,d=c+1;
@@ -4545,7 +4588,7 @@ void main(void){
    washPattern[last]=washPattern[first];
    if(washDiagnosticDepths)washDiagnosticDepths[last]=washDiagnosticDepths[first];
   }
-  const washNormals=[];B.VertexData.ComputeNormals(washPositions,washIndices,washNormals);
+  const washNormals=await computeTidalFoamNormals(washPositions,washIndices,generation);if(!washNormals)return false;
   const washMesh=new B.Mesh('ShoreBreakerWash_'+index,scene),washData=new B.VertexData();
   washData.positions=washPositions;washData.indices=washIndices;washData.normals=washNormals;washData.uvs=washUvs;washData.colors=washColors;washData.applyToMesh(washMesh,true);
   const washMaterial=new B.StandardMaterial('ShoreBreakerWaterFilmMaterial_'+index,scene);
@@ -4573,15 +4616,26 @@ void main(void){
  let activeTidalFoamIslandIndex=-2;
  function syncActiveTidalFoamIsland(){
   const focus=getActorWorldFocusPosition();
-  if(!focus||!Number.isFinite(focus.x)||!Number.isFinite(focus.z))return;
+  if(!focus||!Number.isFinite(focus.x)||!Number.isFinite(focus.z))return Promise.resolve(false);
   const nextIndex=activeBeachIslandIndex;
-  if(nextIndex===activeTidalFoamIslandIndex)return;
+  const hasCompletedMesh=tidalFoamMeshes.some(item=>item&&item.index===nextIndex);
+  if(nextIndex===activeTidalFoamIslandIndex&&(hasCompletedMesh||nextIndex<0||tidalFoamBuildPromise))return tidalFoamBuildPromise||Promise.resolve(true);
   while(tidalFoamMeshes.length){
    const previous=tidalFoamMeshes.pop();
-   try{previous.mesh.dispose(false,true);if(previous.washMesh)previous.washMesh.dispose(false,true);}catch(_){try{previous.mesh.dispose();if(previous.washMesh)previous.washMesh.dispose();}catch(__){}}
+   for(const mesh of [previous.mesh,previous.waveBodyMesh,previous.washMesh]){
+    try{mesh?.material?.dispose(false,false);}catch(_){}
+    try{mesh?.dispose(false,false);}catch(_){}
+   }
   }
   activeTidalFoamIslandIndex=nextIndex;
-  if(nextIndex>=0)buildTidalFoam(land[nextIndex],nextIndex);
+  const generation=++tidalFoamBuildGeneration;
+  if(nextIndex<0){tidalFoamBuildPromise=null;return Promise.resolve(true);}
+  const pending=buildTidalFoam(land[nextIndex],nextIndex,generation);
+  tidalFoamBuildPromise=pending.finally(()=>{if(generation===tidalFoamBuildGeneration)tidalFoamBuildPromise=null;});
+  // animateWater may request the same promise without awaiting it; attach a handler while
+  // preserving rejection for the explicit startup barrier and diagnostic caller.
+  tidalFoamBuildPromise.catch(()=>{});
+  return tidalFoamBuildPromise;
  }
  
 
@@ -14712,8 +14766,8 @@ function update(dt){
    }
    return {name,checkedVertices:checked,toleranceMeters:tolerance,violationCount:violations,maxAboveProfileMeters:Number(maxAbove.toFixed(4)),samples};
   }
-  function auditIslandGeometry(){return auditIslandGeometryScoped(null);}
-  function auditIslandGeometryScoped(onlyIslandIndex=null){
+  async function auditIslandGeometry(){return await auditIslandGeometryScoped(null);}
+  async function auditIslandGeometryScoped(onlyIslandIndex=null){
    const started=performance.now(),results=[],savedFoams=new Set(tidalFoamMeshes.map(foam=>foam.index));
    const islandIndexes=Number.isInteger(onlyIslandIndex)?[onlyIslandIndex]:Array.from({length:land.length},(_,index)=>index);
    if(islandIndexes.some(index=>index<0||index>=land.length))throw new RangeError('Invalid island index for coastal geometry audit: '+onlyIslandIndex);
@@ -14721,7 +14775,7 @@ function update(dt){
     const island=land[index],madeBeach=!livingBeachLayers[index],madeSeabed=!coastalSeabedMeshes[index],madeFoam=!savedFoams.has(index);
     if(madeSeabed)buildCoastalSeabed(island,index);
     if(madeBeach)buildLivingBeachLayer(island,index);
-    if(madeFoam)buildTidalFoam(island,index);
+    if(madeFoam){const generation=++tidalFoamBuildGeneration;await buildTidalFoam(island,index,generation);}
     const terrain=islandTerrainMeshes[index],seabed=coastalSeabedMeshes[index],beach=livingBeachLayers[index],foam=tidalFoamMeshes.find(item=>item.index===index);
     const meshes=[
      coastalAuditMesh(island,index,'IslandHeightfield',terrain?.getVerticesData(B.VertexBuffer.PositionKind),terrain?.getIndices(),{offsetX:island.x,offsetY:terrain?.position?.y||0,offsetZ:island.z,jumpThresholdMeters:1.0}),
