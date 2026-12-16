@@ -8,6 +8,8 @@ const gameSource=fs.readFileSync('index.html','utf8');
 const atmosphere=fs.readFileSync('scripts/nordic/atmosphere-system.js','utf8');
 const qualityLab=fs.readFileSync('scripts/quality-render-lab.js','utf8');
 
+assert.ok(gameSource.includes('const meshSnapshot=scene.meshes.slice();') && gameSource.includes('const batchSize=isTouchDevice?72:128;') && gameSource.includes('await yieldWaterReflectionBuildFrame();') && gameSource.includes("mode:'time-sliced-no-quality-reduction'"), 'Water reflection setup must be time-sliced without discarding geometry or reducing visual quality.');
+
 for(const marker of [
   'highTierGpuMatch=',
   'highHeadroomQualityMobile=',
@@ -43,8 +45,6 @@ for(const marker of [
   'list.length<180',
   'nordicWaterMirror.refreshRate=isTouchDevice?12:8',
   'shadowMap.refreshRate=isConstrainedMobile?14:(isPerformanceMode?10:(highHeadroomQualityMobile?10:4))',
-  'reflectionFilteredMeshCount',
-  'tinyReflectionDetail=vertexCount<96',
   'size=highHeadroomQualityMobile?1024:512',
   'highHeadroomQualityMobile?2048:1024',
   'const size=highHeadroomQualityMobile?512:256',
