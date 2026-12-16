@@ -9068,7 +9068,16 @@ function createRealWeapon(type='axe'){
  function syncNordicWaterReflectionIsland(){
   if(!nordicWaterMirror||isPerformanceMode)return Promise.resolve(false);
   const islandIndex=activeBeachIslandIndex;
-  if(islandIndex===activeWaterReflectionIslandIndex)return Promise.resolve(true);
+  if(islandIndex===activeWaterReflectionIslandIndex){
+   // The actor may return to the last completed island while another island is still
+   // being scanned. Invalidate that pending generation so it cannot publish stale geometry.
+   if(requestedWaterReflectionIslandIndex!==-2&&requestedWaterReflectionIslandIndex!==islandIndex){
+    waterReflectionBuildGeneration++;
+    requestedWaterReflectionIslandIndex=-2;
+    nordicWaterReflectionBuildPromise=null;
+   }
+   return Promise.resolve(true);
+  }
   if(islandIndex===requestedWaterReflectionIslandIndex&&nordicWaterReflectionBuildPromise)return nordicWaterReflectionBuildPromise;
   const generation=++waterReflectionBuildGeneration;
   requestedWaterReflectionIslandIndex=islandIndex;
