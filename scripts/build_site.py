@@ -3632,6 +3632,13 @@ function updateWildlife(dt){
     let frustumPlanes=null;
     try{activeCamera.getViewMatrix(true);activeCamera.getProjectionMatrix(true);if(B.Frustum?.GetPlanes)frustumPlanes=B.Frustum.GetPlanes(activeCamera.getTransformationMatrix());}catch(_){}
     let enabledMeshes=0,unmaterialedMeshes=0,meshesWithoutGeometry=0,deferredMeshes=0;
+    const knownMeshIslandIndex=mesh=>{
+     const metadataIndex=Number(mesh?.metadata?.islandIndex);
+     if(Number.isInteger(metadataIndex)&&metadataIndex>=0&&metadataIndex<land.length)return metadataIndex;
+     const name=String(mesh?.name||'');
+     const match=/^(?:NordicGroundCover|IslandHeightfield|LivingCoastalSand|NordicSubmergedSand|ContinuousOrganicShoreFoam|VolumetricShoreBreaker|ShoreBreakerWash)_(\d+)(?:_|$)/.exec(name);
+     return match?Number(match[1]):null;
+    };
     const meshVariantSignature=mesh=>{
      let kinds=[];try{if(typeof mesh.getVerticesDataKinds==='function')kinds=mesh.getVerticesDataKinds()||[];}catch(_){}
      const useInstances=!!(mesh.hasInstances||(Array.isArray(mesh.instances)&&mesh.instances.length)||mesh.hasThinInstances);
@@ -3639,24 +3646,46 @@ function updateWildlife(dt){
      return JSON.stringify({className:typeof mesh.getClassName==='function'?mesh.getClassName():'mesh',vertexKinds:kinds.slice().sort(),bones,numBoneInfluencers:Number(mesh.numBoneInfluencers)||0,computeBonesUsingShaders:mesh.computeBonesUsingShaders!==false,morph,useVertexColors:mesh.useVertexColors===true,hasVertexAlpha:mesh.hasVertexAlpha===true,useInstances,thinInstances:!!mesh.hasThinInstances});
     };
     const belongsToInitialView=mesh=>{
+     const islandIndexHint=knownMeshIslandIndex(mesh);
+     // The complete authored initial island is mandatory; avoid recalculating
+     // bounds/frustum data for its thousands of individual scene components.
+     if(islandIndexHint===activeIslandIndex)return true;
+     // Remote grass batches can contain many thin instances and are streamed
+     // with their island; they are not part of the initial island's shader gate.
+     if(islandIndexHint!==null&&/^NordicGroundCover_/.test(String(mesh?.name||'')))return false;
      let inFrustum=false;try{if(frustumPlanes&&typeof mesh.isInFrustum==='function')inFrustum=!!mesh.isInFrustum(frustumPlanes);}catch(_){}
+     if(inFrustum)return true;
+     if(islandIndexHint!==null)return false;
      let center=null;try{center=mesh.getBoundingInfo?.().boundingBox?.centerWorld||mesh.getAbsolutePosition?.()||mesh.position;}catch(_){}
      const onInitialIsland=!!(activeIsland&&center&&Number.isFinite(center.x)&&Number.isFinite(center.z)&&Math.hypot(center.x-activeIsland.x,center.z-activeIsland.z)<=activeIsland.r*1.12);
-     return inFrustum||onInitialIsland;
+     return onInitialIsland;
     };
     // Compile the current island and the initial camera frustum only. Other island
     // variants remain deferred until their meshes enter the active streaming region.
     for(let index=0;index<meshes.length;index++){
-     const mesh=meshes[index];progress.processedSceneMeshes=index+1;if(!mesh||mesh.isDisposed&&mesh.isDisposed())continue;
+     const mesh=meshes[index];
+     progress.processedSceneMeshes=index+1;
+     progress.currentMesh=String(mesh?.name||mesh?.id||'mesh').slice(0,100);
+     if((index&31)===0){
+      progress.lastProgressAt=new Date().toISOString();
+      // Use a task-queue yield here rather than waiting on another render frame:
+      // shader collection must still progress when a heavy first frame is delayed.
+      await new Promise(resolve=>setTimeout(resolve,0));
+     }
+     if(!mesh||mesh.isDisposed&&mesh.isDisposed())continue;
      let enabled=true;try{if(typeof mesh.isEnabled==='function')enabled=mesh.isEnabled(true)!==false;}catch(_){}
      if(!enabled)continue;
+     if(!belongsToInitialView(mesh)){
+      deferredMeshes++;
+      const deferredRootMaterial=mesh.material;
+      const deferredMaterials=deferredRootMaterial?(Array.isArray(deferredRootMaterial.subMaterials)?deferredRootMaterial.subMaterials.filter(Boolean):[deferredRootMaterial]):[];
+      for(const material of deferredMaterials){if(material&&!material.isDisposed?.())deferredVariants.add(String(material.name||material.id||'material'));}
+      continue;
+     }
      const totalVertices=typeof mesh.getTotalVertices==='function'?Number(mesh.getTotalVertices()):NaN;
      if(Number.isFinite(totalVertices)&&totalVertices<=0){meshesWithoutGeometry++;continue;}
-     const rootMaterial=mesh.material,materials=rootMaterial?(Array.isArray(rootMaterial.subMaterials)?rootMaterial.subMaterials.filter(Boolean):[rootMaterial]):[],signature=meshVariantSignature(mesh);
-     if(!belongsToInitialView(mesh)){
-      deferredMeshes++;for(const material of materials){if(material&&!material.isDisposed?.())deferredVariants.add(String(material.name||material.id||'material')+'|'+signature);}
-      if((index&127)===0)await yieldStartupFrame();continue;
-     }
+     const rootMaterial=mesh.material,materials=rootMaterial?(Array.isArray(rootMaterial.subMaterials)?rootMaterial.subMaterials.filter(Boolean):[rootMaterial]):[];
+     const signature=meshVariantSignature(mesh);
      enabledMeshes++;startupCriticalMeshes.push(mesh);progress.startupMeshes=startupCriticalMeshes.length;progress.materialVariants=variants.length;progress.lastProgressAt=new Date().toISOString();
      if(!rootMaterial){unmaterialedMeshes++;continue;}
      if(!materials.length)continue;
@@ -3666,7 +3695,6 @@ function updateWildlife(dt){
       let used=seen.get(material);if(!used){used=new Set();seen.set(material,used);}
       if(used.has(signature))continue;used.add(signature);variants.push({material,mesh,useInstances,signature});
      }
-     if((index&127)===0)await yieldStartupFrame();
     }
     if(!startupCriticalMeshes.length)throw new Error('No hay mallas habilitadas en la isla inicial ni en la primera vista para validar la preparación gráfica.');
     if(!variants.length)throw new Error('No se encontraron variantes de materiales para preparar la isla inicial.');
