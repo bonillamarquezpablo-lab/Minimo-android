@@ -223,6 +223,8 @@ async function readStartupSnapshot(page) {
       wildlifeStartupTrace:safe(()=>window.__ELSN_WILDLIFE_STARTUP_TRACE__||null),
       glbTimings:safe(()=>window.__elSinNombreGlbTimings||null),
       sceneWarmup:window.__elSinNombreStartupSceneWarmup||null,
+      coastWarmup:window.__ELSN_INITIAL_COAST_WARMUP__||null,
+      activeCoastReady:window.__ELSN_ACTIVE_COASTAL_ISLAND_READY__||null,
       backgroundModels:window.__elSinNombreBackgroundModelTasks||null,
       optionalNpcModels:window.__ELSN_OPTIONAL_NPC_MODELS__||null,
       newCampaignPrepared:window.__ELSN_NEW_CAMPAIGN_READY__===true,
