@@ -2,6 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const capture=fs.readFileSync('scripts/hrafn-before-after.mjs','utf8');
+const sceneCapture=fs.readFileSync('scripts/custom-scene-capture.mjs','utf8');
 const report=fs.readFileSync('scripts/create_hrafn_ab_report.py','utf8');
 const planner=fs.readFileSync('scripts/scene-capture-inspection.mjs','utf8');
 const inspector=fs.readFileSync('scripts/run-unified-inspector.mjs','utf8');
@@ -71,5 +72,5 @@ assert.doesNotMatch(workflow,/^    continue-on-error:\s*true$/m);
 assert.match(report,/phasePreviews/);
 assert.match(report,/quality=preview_jpeg_quality, subsampling=0/);
 assert.match(inspector,/framesPerBuild/);
-assert.match(capture,/await new Promise\(resolve=>requestAnimationFrame/);
+assert.match(sceneCapture,/await new Promise\(resolve=>requestAnimationFrame/,'Full-resolution scene captures must wait for the browser to present the selected camera before readback.');
 console.log('MULTI-ZONE A/B + FOUR HOURS + FULL-RESOLUTION CAPTURE CONTRACT OK');
