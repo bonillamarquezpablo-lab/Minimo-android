@@ -273,7 +273,7 @@ def main() -> None:
         or "elsn-inspector-session-report" not in inspector_live_source
         or "captureZoneFrame" not in comparison_capture_source
         or "manifest.zones" not in comparison_capture_source
-        or 'zone["previews"] = zone_previews' not in comparison_report_source
+        or 'zone["phasePreviews"] = phase_previews' not in comparison_report_source
     ):
         raise SystemExit("Inspector Center is missing wildlife inspection evidence, the live-session report or the multi-zone before/after comparison pipeline.")
     missing_atmosphere_markers = [marker for marker in atmosphere_markers if marker not in atmosphere_source]
