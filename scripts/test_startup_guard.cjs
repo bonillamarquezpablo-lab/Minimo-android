@@ -228,7 +228,16 @@ assert.match(html,/No se pudo identificar un roster obligatorio de guardianes y 
 assert.doesNotMatch(html,/cached=await readVikingFromBrowser\(\)/,'El GLB oficial del protagonista no debe duplicarse en IndexedDB.');
 assert.match(html,/async function saveCivilianHumanCache\(blob\)[\s\S]*?caches\.open\(VIKING_WEB_CACHE\)/,'El GLB civil debe usar Cache API y no duplicarse en IndexedDB.');
 assert.match(html,/RECURSO OBLIGATORIO: escena y shaders · agotado el plazo de 10 minutos/);
-assert.match(html,/timer=setTimeout\(\(\)=>controller\.abort\(\),45000\)/);
+const wildlifeDownloadStart=html.indexOf('async function downloadWildlifeBlob(kind){');
+const wildlifeDownloadEnd=html.indexOf('\n function playWildlifeAnimation',wildlifeDownloadStart);
+const wildlifeDownload=wildlifeDownloadStart>=0&&wildlifeDownloadEnd>wildlifeDownloadStart?html.slice(wildlifeDownloadStart,wildlifeDownloadEnd):'';
+assert.ok(wildlifeDownload.includes('https://cdn.jsdelivr.net/gh/trebeljahr/quaternius-showcase@')&&
+  wildlifeDownload.includes('WILDLIFE_ASSET_ROOT+file')&&
+  wildlifeDownload.includes('Promise.race([request,timeout])')&&
+  wildlifeDownload.includes('Promise.race([responseBlobWithProgress')&&
+  wildlifeDownload.includes('controller.abort()')&&
+  wildlifeDownload.includes('30000'),
+  'Los GLB de fauna deben descargarse desde dos fuentes fijadas y tener un timeout efectivo durante la respuesta y la lectura del cuerpo.');
 
 // NPC remain mandatory before entry; only ambient fauna may load after the playable screen is released.
 assert.doesNotMatch(html,/setTimeout\(startDeferredWorldModels/);
