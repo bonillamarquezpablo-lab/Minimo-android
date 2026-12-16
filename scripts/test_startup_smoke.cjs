@@ -39,4 +39,6 @@ assert.ok(smoke.includes('runnerWebglPreflight') &&
   smoke.includes('{timeout:3000,polling:50}'),
   'The browser smoke must separate runner WebGL capability from Babylon startup and verify that Babylon reuses the actual canvas context.');
 
+assert.match(smoke,/coastWarmup:window\.__ELSN_INITIAL_COAST_WARMUP__/,'Startup failure snapshots must preserve coast and reflection diagnostics.');
+assert.match(smoke,/activeCoastReady:window\.__ELSN_ACTIVE_COASTAL_ISLAND_READY__/,'Startup smoke must report the pre-entry coast readiness result.');
 console.log('OK: startup error recorder and player.modelReady check are installed.');
