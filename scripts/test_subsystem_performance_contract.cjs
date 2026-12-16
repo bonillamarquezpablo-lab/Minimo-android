@@ -242,6 +242,9 @@ assert.ok(builder.includes('let grassWindCachedFrameId=-1,grassWindCachedTime=0;
   !grassWindBindingBlock.includes('performance.now()'),
   'GPU grass wind time must be sampled once per Babylon scene frame, not once for each material/submesh bind.');
 
+assert.ok(grassWindBindingBlock.includes('prepareDefines(defines,_scene,mesh){') &&
+  grassWindBindingBlock.includes('if(mesh&&mesh.hasThinInstances===true)defines.INSTANCES=true;'),
+  'Thin-instanced grass must declare Babylon INSTANCES before instanceColor and world-matrix attributes are compiled.');
 const waterAnimatorStart=builder.indexOf('water_animation_replacement = r"""');
 const waterAnimatorEnd=builder.indexOf('water_gpu_required_markers',waterAnimatorStart);
 assert.ok(builder.includes('water_gpu_required_markers') &&
