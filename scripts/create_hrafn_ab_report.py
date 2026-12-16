@@ -19,7 +19,8 @@ if not zones:
 phase_ids = [str(phase["id"]) for phase in phases]
 preview_dir = root / "previews"
 preview_dir.mkdir(parents=True, exist_ok=True)
-preview_width = 480
+contact_sheet_width = 480
+preview_jpeg_quality = 95
 zone_summaries = []
 
 def safe_id(value):
@@ -33,10 +34,16 @@ def load_rgb(relative):
     with Image.open(path) as image:
         return image.convert("RGB")
 
-def fit_preview(image):
-    scale = min(1.0, preview_width / image.width)
+def make_contact_preview(image):
+    scale = min(1.0, contact_sheet_width / image.width)
     size = (max(1, round(image.width * scale)), max(1, round(image.height * scale)))
     return image.resize(size, Image.Resampling.LANCZOS)
+
+def save_full_resolution_preview(image, filename):
+    target = preview_dir / filename
+    image.save(target, format="JPEG", quality=preview_jpeg_quality, subsampling=0,
+               optimize=True, progressive=True)
+    return target.name
 
 report_lines = [
     "# EL SIN NOMBRE — Comparación visual por zonas y horas",
@@ -57,10 +64,10 @@ for zone in zones:
     zone_id = safe_id(zone.get("id"))
     zone_label = str(zone.get("label") or zone_id)
     phase_rows = {str(row.get("id")): row for row in (zone.get("phases") or [])}
-    before_previews = []
-    after_previews = []
-    difference_previews = []
+    contact_before = []
+    contact_after = []
     phase_stats = []
+    phase_previews = {"before": {}, "after": {}, "difference": {}}
     before_size = None
 
     for phase in phases:
@@ -104,9 +111,19 @@ for zone in zones:
         }
         phase_stats.append(changed_ratio)
 
-        before_previews.append(fit_preview(before))
-        after_previews.append(fit_preview(after))
-        difference_previews.append(fit_preview(enhanced))
+        # Viewer assets stay at the original capture dimensions. Only the separate
+        # report contact sheet is downscaled; it is never used by the interactive viewer.
+        phase_previews["before"][phase_id] = save_full_resolution_preview(
+            before, zone_id + "-" + phase_id + "-before.jpg"
+        )
+        phase_previews["after"][phase_id] = save_full_resolution_preview(
+            after, zone_id + "-" + phase_id + "-after.jpg"
+        )
+        phase_previews["difference"][phase_id] = save_full_resolution_preview(
+            enhanced, zone_id + "-" + phase_id + "-difference.jpg"
+        )
+        contact_before.append(make_contact_preview(before))
+        contact_after.append(make_contact_preview(after))
 
         report_lines.append(
             "| " + zone_label + " · " + phase_id + " | " +
@@ -115,33 +132,15 @@ for zone in zones:
             "before/after + wipe |"
         )
 
-    def save_strip(images, name):
-        if not images:
-            raise SystemExit("Cannot create an empty comparison preview: " + name)
-        width, height = images[0].size
-        strip = Image.new("RGB", (width * len(images), height), "#07101b")
-        for index, image in enumerate(images):
-            if image.size != (width, height):
-                raise SystemExit("Preview frame size mismatch in zone " + zone_id)
-            strip.paste(image, (width * index, 0))
-        target = preview_dir / name
-        strip.save(target, quality=84, optimize=True, progressive=True)
-        return target.name
-
-    zone_previews = {
-        "before": save_strip(before_previews, zone_id + "-before.jpg"),
-        "after": save_strip(after_previews, zone_id + "-after.jpg"),
-        "difference": save_strip(difference_previews, zone_id + "-difference.jpg")
-    }
-    zone["previews"] = zone_previews
+    zone["phasePreviews"] = phase_previews
     comparison_name = "comparison-" + zone_id + ".jpg"
-    # A compact report sheet: first row BEFORE, second row AFTER, four hours left to right.
-    first = Image.new("RGB", (before_previews[0].width * 4, before_previews[0].height * 2), "#07101b")
-    for index, image in enumerate(before_previews):
-        first.paste(image, (image.width * index, 0))
-    for index, image in enumerate(after_previews):
-        first.paste(image, (image.width * index, image.height))
-    first.save(root / comparison_name, quality=88, optimize=True)
+    # Contact sheet only: it is deliberately separate from the full-resolution viewer assets.
+    contact = Image.new("RGB", (contact_before[0].width * 4, contact_before[0].height * 2), "#07101b")
+    for index, image in enumerate(contact_before):
+        contact.paste(image, (image.width * index, 0))
+    for index, image in enumerate(contact_after):
+        contact.paste(image, (image.width * index, image.height))
+    contact.save(root / comparison_name, quality=90, optimize=True, progressive=True)
 
     average_changed = sum(phase_stats) / len(phase_stats)
     zone_summaries.append({
@@ -150,7 +149,7 @@ for zone in zones:
         "islandIndex": zone.get("islandIndex"),
         "phases": len(phase_stats),
         "averageChangedPixelRatio": round(average_changed, 6),
-        "previews": zone_previews,
+        "phasePreviews": phase_previews,
         "comparisonImage": comparison_name
     })
 

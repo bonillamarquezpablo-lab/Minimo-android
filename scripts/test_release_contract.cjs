@@ -243,7 +243,7 @@ assert.ok(buildSite.includes("for relative, (url, minimum, kind) in grab3d_downl
 assert.ok(buildSite.includes("const targetFrameRate=isPerformanceMode?30:60;") && buildSite.includes("renderedFps=measured") && buildSite.includes("fpsHudTime+=rawFrameMs/1000;fpsHudFrames++"),"The Quality runtime must report rendered FPS against a 60 FPS Quality / 30 FPS Performance target without imposing a lower render cadence.");
 assert.ok(buildSite.includes("frame_loop_replacement = frame_loop_marker") && buildSite.includes("frame_clock_replacement = frame_clock_marker"),"The Babylon loop must remain uncapped and render at the available device refresh rate.");
 assert.ok(buildSite.includes("highHeadroomQualityMobile?2048:1024"),"High-headroom phones must get higher-resolution sand textures.");
-assert.ok(buildSite.includes("reflectionFilteredMeshCount") && buildSite.includes("thinInstanceBatch") && buildSite.includes("list.length<180"),"Water reflections must filter non-essential foliage, instance batches and limit pass submissions.");
+assert.ok(indexHtml.includes("const meshSnapshot=scene.meshes.slice();") && indexHtml.includes("const batchSize=isTouchDevice?24:40;") && indexHtml.includes("await yieldWaterReflectionBuildFrame();") && indexHtml.includes("mode:'time-sliced-no-quality-reduction'"),"Water reflection lists must be built in batches across frames without deleting reflected scene content or reducing reflection quality.");
 assert.ok(buildSite.includes("renderPipeline.sharpen.edgeAmount=.34") && buildSite.includes("renderPipeline.samples=Math.max(1,Math.min(qualityLabEnabled?qualityLabRequestedMsaa:(isTouchDevice?(highHeadroomQualityMobile?2:1):4),maxSamples))"),"Mobile quality uses native 2x MSAA and restrained sharpening.");
 assert.ok(buildSite.includes("nordicWaterMirror.refreshRate=isTouchDevice?12:8"),"Mobile water reflections must be throttled to protect frame time.");
 assert.ok(buildSite.includes("highHeadroomQualityMobile,reportedMemory"),"The atmosphere system must receive the detected flagship GPU tier.");
@@ -361,7 +361,7 @@ assert.ok(!unifiedInspector.includes("data-wb-go-partida") && !unifiedInspector.
 assert.ok(unifiedInspector.includes("elsn-inspector-session-report") && unifiedInspector.includes("elsn-inspector-live-reports") && unifiedInspector.includes("wbLiveSessionReport"),"The main session report must be generated and saved directly from a measured Inspector gameplay session.");
 assert.ok(unifiedInspectorCss.includes('.wb-evidence-list') && unifiedInspectorCss.includes('.wb-evidence-row'),"World evidence and session comparisons must use readable compact layouts.");
 assert.ok(unifiedInspectorHtml.includes('id="compareZone"') && unifiedInspectorHtml.includes('id="compareRange"') && unifiedInspectorHtml.includes('id="beforeImage"') && unifiedInspectorHtml.includes('id="afterImage"'),"The visual comparison view must let the user choose a zone and scrub before/after.");
-assert.ok(unifiedInspectorHtml.includes('phase1-live.js?v=12') && unifiedInspectorHtml.includes('app.js?v=20261215.1'),"Live telemetry and zone comparison scripts must use fresh cache keys.");
+assert.ok(unifiedInspectorHtml.includes('phase1-live.js?v=12') && unifiedInspectorHtml.includes('app.js?v=20261215.2'),"Live telemetry and zone comparison scripts must use fresh cache keys.");
 
 const npcCoreWithIntelligence=fs.readFileSync('scripts/npc-agent-core.js','utf8');
 assert.ok(npcCoreWithIntelligence.includes('function analyzeSessionIntelligence(report, events, historicalReports)'),"Specialists must analyze the current session using real recorded evidence.");
@@ -421,6 +421,20 @@ assert.ok(serviceWorker.includes('"./assets/cover/1797294211002.jpg"') && coverR
   "The original cover must be precached and served from SHELL_CACHE when the game is reopened offline.");
 assert.ok(serviceWorker.includes('url.pathname.endsWith("/scripts/world-startup-coordinator.js")') && serviceWorker.includes('cacheFirst(request, SHELL_CACHE)'),
   "The world startup coordinator must be served from the shell cache so offline reload can pass the required resource gate.");
+
+const coverBackdropStart=indexHtml.indexOf('#audioGate .audioGateBackdrop{');
+const coverBackdropEnd=indexHtml.indexOf('}',coverBackdropStart);
+const coverBackdropCss=coverBackdropStart>=0&&coverBackdropEnd>coverBackdropStart
+  ?indexHtml.slice(coverBackdropStart,coverBackdropEnd+1):"";
+assert.ok(coverBackdropCss.includes('url("./assets/cover/1797294211002.jpg")') &&
+  coverBackdropCss.includes('center/cover no-repeat') &&
+  coverBackdropCss.includes('filter:blur('),
+  "The intro must fill unused screen edges with a softened copy of the original artwork.");
+assert.ok(indexHtml.includes('object-fit:contain;object-position:center') &&
+  indexHtml.includes('left:19.5%!important;top:90%!important') &&
+  indexHtml.includes('width:61%!important;height:8%!important'),
+  "The original cover must remain sharp, undistorted and keep its integrated entry button aligned.");
+
 
 
 assert.ok(buildSite.includes('async function buildSpatialSelectionOctree()') &&

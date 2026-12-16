@@ -8,9 +8,9 @@ const beforeUrl = process.env.HRAFN_BEFORE_URL;
 const afterUrl = process.env.HRAFN_AFTER_URL;
 const output = path.resolve(process.env.HRAFN_COMPARE_OUT || 'artifacts/hrafn-before-after');
 const captureSeed = Number.parseInt(process.env.HRAFN_CAPTURE_SEED || process.env.CAPTURE_SEED || '20261110', 10) >>> 0;
-const viewport = { width: 384, height: 832 };
-const deviceScaleFactor = 3.75;
-const deviceProfile = { name: 'Samsung Galaxy S26 Ultra (emulado)', model: 'SM-S948B', deviceScaleFactor, deviceMemoryGB: 12, hardwareConcurrency: 8, touch: true, rendererLimit: 'CI usa ANGLE SwiftShader, no la GPU Adreno física' };
+const viewport = { width: 852, height: 480 };
+const deviceScaleFactor = 2;
+const deviceProfile = { name: 'Samsung Galaxy S26 Ultra (emulado en horizontal)', model: 'SM-S948B', orientation: 'landscape', viewport, deviceScaleFactor, deviceMemoryGB: 12, hardwareConcurrency: 8, touch: true, rendererLimit: 'CI usa ANGLE SwiftShader, no la GPU Adreno física' };
 
 async function withTimeout(promise, timeoutMs, label) {
   let timer;

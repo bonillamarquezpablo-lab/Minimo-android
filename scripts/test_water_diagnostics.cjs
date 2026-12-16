@@ -45,4 +45,17 @@ assert.ok(html.includes('function getWaterLodBoundaryDiagnostics(requestedRadius
 assert.ok(html.includes('waterLodBoundary:getWaterLodBoundaryDiagnostics()'));
 assert.ok(html.includes('function waterDetailFadeAt(x,z,radius=WATER_DETAIL_RADIUS)'),'The shared LOD fade must accept an explicit mobile boundary radius.');
 assert.ok(html.includes('waterLodBoundary90:getWaterLodBoundaryDiagnostics(90)'),'Coastal diagnostics must explicitly cover the 90 m mobile LOD boundary.');
+const reflectionStart=html.indexOf('let nordicWaterReflectionBuildPromise=null,requestedWaterReflectionIslandIndex=-2,waterReflectionBuildGeneration=0;');
+assert.ok(reflectionStart>=0,'Water reflection list construction must be incremental and generation-aware.');
+const reflectionBuilder=html.slice(reflectionStart,html.indexOf("\n try{\n  if(B.MirrorTexture",reflectionStart));
+assert.match(reflectionBuilder,/const meshSnapshot=scene\.meshes\.slice\(\)/,'Reflection work must use a stable mesh snapshot.');
+assert.match(reflectionBuilder,/const batchSize=isTouchDevice\?24:40/,'Reflection work must be split into bounded batches for touch devices and desktop.');
+assert.match(reflectionBuilder,/await yieldWaterReflectionBuildFrame\(\)/,'Reflection batches must yield to the render loop.');
+assert.match(reflectionBuilder,/nordicWaterMirror\.renderList=nextRenderList/,'The completed reflection list must be swapped atomically; partial lists are not exposed.');
+assert.match(reflectionBuilder,/mode:'time-sliced-no-quality-reduction'/,'The reflection optimization must retain the full original selection rules.');
+const build=fs.readFileSync('scripts/build_site.py','utf8');
+assert.match(build,/const runCoastStage=async\(name,work\)=>/,'Generated startup must understand asynchronous coast stages.');
+assert.match(build,/await runCoastStage\('syncNordicWaterReflectionIsland'/,'Startup must wait for the full incremental reflection list before shader warmup.');
+assert.match(reflectionBuilder,/requestedWaterReflectionIslandIndex!==-2&&requestedWaterReflectionIslandIndex!==islandIndex/,'A return to the last completed island must cancel an in-flight build for a stale island.');
+assert.match(reflectionBuilder,/waterReflectionBuildGeneration\+\+/, 'A stale reflection generation must be invalidated before it can publish.');
 console.log('OK: canonical water surface and continuous LOD contracts.');

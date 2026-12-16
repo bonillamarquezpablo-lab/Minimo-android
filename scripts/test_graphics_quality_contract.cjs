@@ -8,6 +8,8 @@ const gameSource=fs.readFileSync('index.html','utf8');
 const atmosphere=fs.readFileSync('scripts/nordic/atmosphere-system.js','utf8');
 const qualityLab=fs.readFileSync('scripts/quality-render-lab.js','utf8');
 
+assert.ok(gameSource.includes('const meshSnapshot=scene.meshes.slice();') && gameSource.includes('const batchSize=isTouchDevice?24:40;') && gameSource.includes('await yieldWaterReflectionBuildFrame();') && gameSource.includes("mode:'time-sliced-no-quality-reduction'"), 'Water reflection setup must be time-sliced without discarding geometry or reducing visual quality.');
+
 for(const marker of [
   'highTierGpuMatch=',
   'highHeadroomQualityMobile=',
@@ -36,20 +38,27 @@ for(const marker of [
   'window.__ELSN_GPU_CONTEXT_LIFECYCLE=gpuContextLifecycle;',
   "perfGpuPending.length=0;perfGpuActiveQuery=null;perfGpuExtension=null;perfGpuMode='unavailable';perfGpuDisjoint=false;",
   'physicalPixelCoveragePct',
-  'fullNativeResolution:renderWidth===physicalPixelWidth&&renderHeight===physicalPixelHeight',
+  'fullNativeResolution:drawingBufferAvailable&&renderWidth===physicalPixelWidth&&renderHeight===physicalPixelHeight',
   'EL SIN NOMBRE: estabilidad por debajo del objetivo de 60 FPS.',
   'renderPipeline.samples=Math.max(1,Math.min(qualityLabEnabled?qualityLabRequestedMsaa:(isTouchDevice?(highHeadroomQualityMobile?2:1):4),maxSamples))',
   'renderPipeline.sharpen.edgeAmount=.34',
-  'list.length<180',
   'nordicWaterMirror.refreshRate=isTouchDevice?12:8',
   'shadowMap.refreshRate=isConstrainedMobile?14:(isPerformanceMode?10:(highHeadroomQualityMobile?10:4))',
-  'reflectionFilteredMeshCount',
-  'tinyReflectionDetail=vertexCount<96',
   'size=highHeadroomQualityMobile?1024:512',
   'highHeadroomQualityMobile?2048:1024',
   'const size=highHeadroomQualityMobile?512:256',
   'highHeadroomQualityMobile,reportedMemory',
 ]) assert.ok(builder.includes(marker),'Missing graphics-quality guardrail: '+marker);
+
+const reflectionStart=gameSource.indexOf('let nordicWaterReflectionBuildPromise=null,requestedWaterReflectionIslandIndex=-2,waterReflectionBuildGeneration=0;');
+const reflectionEnd=gameSource.indexOf("\n try{\n  if(B.MirrorTexture",reflectionStart);
+assert.ok(reflectionStart>=0&&reflectionEnd>reflectionStart,'The active-island water reflection builder must be present in source.');
+const reflectionBuilder=gameSource.slice(reflectionStart,reflectionEnd);
+for(const marker of ['const meshSnapshot=scene.meshes.slice();','const batchSize=isTouchDevice?24:40;','await yieldWaterReflectionBuildFrame();',"mode:'time-sliced-no-quality-reduction'","nordicWaterMirror.renderList=nextRenderList"])
+ assert.ok(reflectionBuilder.includes(marker),'Missing full-quality time-sliced reflection guardrail: '+marker);
+for(const forbidden of ['foliageMesh','thinInstanceBatch','tinyReflectionDetail','list.length<180','reflectionFilteredMeshCount'])
+ assert.ok(!reflectionBuilder.includes(forbidden),'Water reflections must retain all original scene detail; found destructive filter: '+forbidden);
+
 
 assert.ok(builder.includes('qualityDprCurrent=qualityDpr') && builder.includes('qualityRuntimeAdaptiveActive=!isPerformanceMode;') && builder.includes('const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.72).toFixed(3))));') && builder.includes('qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)') && builder.includes('qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)') && builder.includes('physicalPixelCoveragePct'), 'Quality must use real adaptive internal resolution with a bounded high-quality floor and report actual physical-pixel coverage.');
 assert.ok(builder.includes('highHeadroomQualityMobile?22:48') && builder.includes('highHeadroomQualityMobile?64:136'), 'Flagship Quality must use earlier grass LOD at 22 m / 64 m while preserving every tuft and the full near-detail geometry.');
@@ -61,7 +70,7 @@ assert.ok(!adaptiveCode.includes('qualityDprSlowSamples') && !adaptiveCode.inclu
 assert.ok(builder.includes('let lastWorldUpdateMs=0,lastRenderCpuMs=0;'), 'Shared frame-loop timing bindings must remain available after the Quality-scale change.');
 assert.ok(builder.includes('targetFrameRate=isPerformanceMode?30:60') && builder.includes('renderDpr:qualityDprCurrent') && builder.includes('qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)'), 'Performance diagnostics must retain the 60 FPS Quality target and report adaptive internal render scale.');
 assert.ok(builder.includes('frame_loop_replacement = frame_loop_marker') && builder.includes('frame_clock_replacement = frame_clock_marker') && !builder.includes('frameIntervalMs=1000/targetFrameRate') && !builder.includes('if(now+.5<nextRenderAt)return'), 'Quality must not throttle Babylon rendering below the display refresh rate.');
-assert.ok(builder.includes('window.__ELSN_RENDER_RESOLUTION=()=>') && builder.includes('engine.getRenderWidth()') && builder.includes('engine.getRenderHeight()') && builder.includes('physicalPixelWidth') && builder.includes('physicalPixelHeight') && builder.includes('physicalPixelCoveragePct'), 'The runtime must report actual framebuffer dimensions and physical-panel pixel coverage.');
+assert.ok(builder.includes('window.__ELSN_RENDER_RESOLUTION=()=>') && builder.includes('engine._gl?.drawingBufferWidth') && builder.includes('engine._gl?.drawingBufferHeight') && builder.includes('drawingBufferAvailable') && builder.includes('physicalPixelWidth') && builder.includes('physicalPixelHeight') && builder.includes('physicalPixelCoveragePct') && builder.includes('contextLost:!!engine._gl?.isContextLost?.()'), 'The runtime must report the actual WebGL screen drawing buffer and context-loss state without clamping an unavailable buffer into a plausible 1x1 framebuffer.');
 assert.ok(builder.includes('qualityLabFsr1Requested') && builder.includes('const fsr1InputScale=.87;') && builder.includes('if(fsr1Candidate){'), 'FSR1 must remain available behind the explicit debug opt-in.');
 const lab=fs.readFileSync('scripts/quality-render-lab.js','utf8');
 for(const marker of ['BENCHMARK_MS=15000','PRESETS=[1.8,2.1,2.5,3.0,3.75]','CROP_ZOOM=2','p95<14','p95>18','navigator.clipboard.writeText'])assert.ok(lab.includes(marker),'Missing quality lab feature: '+marker);
