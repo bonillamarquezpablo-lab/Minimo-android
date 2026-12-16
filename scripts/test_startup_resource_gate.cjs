@@ -35,6 +35,19 @@ const requiredWildlife = [
   'assets/models/wildlife/Wolf.glb'
 ];
 
+const modelPrefetchStart=html.indexOf("const startupCriticalModelPrefetchEntries=[");
+const npcLoaderStart=html.indexOf("async function loadEnemyHumanCharacters(");
+assert.ok(modelPrefetchStart>=0&&npcLoaderStart>modelPrefetchStart&&
+  html.includes("function prefetchStartupCriticalModel(url,label)")&&
+  html.includes("function takePrefetchedStartupModel(url,label)")&&
+  html.includes("ENEMY_HUMAN_GLB_URL,'caballero acorazado'")&&
+  html.includes("CIVILIAN_HUMAN_GLB_URL,'aldeano riggeado'")&&
+  html.includes("Seagull.glb")&&html.includes("assets/models/wildlife/")&&
+  html.includes("takePrefetchedStartupModel(resolvedUrl.href,label)")&&
+  html.includes("takePrefetchedStartupModel(gullUrl,'Gaviotas')")&&
+  html.includes("takePrefetchedStartupModel(localPrefetchUrl,'Fauna '+kind)")&&
+  html.includes("window.__ELSN_STARTUP_MODEL_PREFETCH__"),
+  'Los GLB obligatorios de protagonista secundario, gaviotas y fauna deben comenzar a descargarse en segundo plano antes de la fase de montaje NPC y reutilizar sus blobs sin repetir la descarga.');
 for (const asset of requiredWildlife) {
   assert.ok(assetPaths.has(asset), 'Asset manifest is missing ' + asset);
   const minimumBytes = asset.endsWith('/Seagull.glb') ? 50000 : 100000;
