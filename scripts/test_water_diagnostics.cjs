@@ -49,7 +49,7 @@ const reflectionStart=html.indexOf('let nordicWaterReflectionBuildPromise=null,r
 assert.ok(reflectionStart>=0,'Water reflection list construction must be incremental and generation-aware.');
 const reflectionBuilder=html.slice(reflectionStart,html.indexOf("\n try{\n  if(B.MirrorTexture",reflectionStart));
 assert.match(reflectionBuilder,/const meshSnapshot=scene\.meshes\.slice\(\)/,'Reflection work must use a stable mesh snapshot.');
-assert.match(reflectionBuilder,/const batchSize=isTouchDevice\?72:128/,'Reflection work must be split into bounded batches for touch devices and desktop.');
+assert.match(reflectionBuilder,/const batchSize=isTouchDevice\?24:40/,'Reflection work must be split into bounded batches for touch devices and desktop.');
 assert.match(reflectionBuilder,/await yieldWaterReflectionBuildFrame\(\)/,'Reflection batches must yield to the render loop.');
 assert.match(reflectionBuilder,/nordicWaterMirror\.renderList=nextRenderList/,'The completed reflection list must be swapped atomically; partial lists are not exposed.');
 assert.match(reflectionBuilder,/mode:'time-sliced-no-quality-reduction'/,'The reflection optimization must retain the full original selection rules.');
