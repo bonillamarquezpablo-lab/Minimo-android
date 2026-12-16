@@ -80,6 +80,7 @@ cleanupSandbox.disposeFailedInstance(failedInstance);
 assert.deepEqual(cleanupCounts,{groupStopped:1,groupDisposed:1,skeletonDisposed:1,attachDisposed:1,rootDisposed:1,fallbackDisposed:0},
   'Failed-instance cleanup must be idempotent, dispose each cloned resource once, and leave the procedural fallback untouched.');
 assert.equal(fallbackBody.enabled,true,'Failed GLB cleanup must not remove or hide the original NPC fallback.');
+assert.match(html,/disposeFailedInstance\(instance\)/,'Nearby failed GLB upgrades must dispose cloned animation groups, skeletons and attachment roots through the shared idempotent cleanup helper.');
 assert.doesNotMatch(html,/RECURSO OBLIGATORIO: importación de fauna sin finalizar/,
   'A timed-out optional wildlife load cannot keep the player at the loading screen.');
 assert.match(html,/timeoutMs=60000/);
