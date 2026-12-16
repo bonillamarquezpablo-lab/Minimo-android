@@ -41,7 +41,7 @@ assert.ok(modelPrefetchStart>=0&&npcLoaderStart>modelPrefetchStart&&
   html.includes("function prefetchStartupCriticalModel(url,label)")&&
   html.includes("function takePrefetchedStartupModel(url,label)")&&
   html.includes("ENEMY_HUMAN_GLB_URL,'caballero acorazado'")&&
-  html.includes("CIVILIAN_HUMAN_GLB_URL,'aldeano riggeado'")&&
+  html.includes("CIVILIAN_HUMAN_GLB_URL,'aldeano riggeado'")&&html.includes('isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance')&&
   html.includes("Seagull.glb")&&html.includes("assets/models/wildlife/")&&
   html.includes("takePrefetchedStartupModel(resolvedUrl.href,label)")&&
   html.includes("takePrefetchedStartupModel(gullUrl,'Gaviotas')")&&
