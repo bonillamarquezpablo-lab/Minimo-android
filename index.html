@@ -5153,6 +5153,14 @@ void main(void){
  async function downloadWildlifeBlob(kind){
   const definition=WILDLIFE_MODEL_DEFS[kind];if(!definition)throw new Error('Especie desconocida: '+kind);
   const file=encodeURIComponent(definition.file);
+  const localPrefetchUrl=new URL('./assets/models/wildlife/'+file,document.baseURI).href;
+  const prefetchedWildlifeBlob=await takePrefetchedStartupModel(localPrefetchUrl,'Fauna '+kind);
+  if(prefetchedWildlifeBlob){
+   markWildlifeStartupTrace(kind,'blob-from-startup-prefetch',{bytes:prefetchedWildlifeBlob.size});
+   if(!await isValidWildlifeGLB(prefetchedWildlifeBlob,kind))throw new Error(kind+': el GLB precargado no supera la validación del rig.');
+   void saveWildlifeModelCache(kind,prefetchedWildlifeBlob);
+   return prefetchedWildlifeBlob;
+  }
   const urls=[
    WILDLIFE_ASSET_ROOT+file,
    'https://cdn.jsdelivr.net/gh/trebeljahr/quaternius-showcase@'+WILDLIFE_SOURCE_COMMIT+'/public/glb/animals_pack/'+file
@@ -5911,6 +5919,51 @@ void main(void){
  const CIVILIAN_HUMAN_GLB_URL=new URL('./assets/models/man-base-character-rigged.glb',document.baseURI).href;
  const CIVILIAN_HUMAN_CACHE_KEY='norse-peasant-man-rigged-glb-v3';
  let enemyHumanContainer=null,civilianHumanContainer=null,enemyHumanLoadPromise=null,enemyHumanSourceBytes=0,civilianHumanSourceBytes=0;
+
+const startupCriticalModelPrefetch=new Map();
+const startupModelPrefetchReport={status:'starting',startedAt:new Date().toISOString(),items:{}};
+window.__ELSN_STARTUP_MODEL_PREFETCH__=startupModelPrefetchReport;
+function prefetchStartupCriticalModel(url,label){
+ const key=new URL(url,document.baseURI).href;
+ if(startupCriticalModelPrefetch.has(key))return startupCriticalModelPrefetch.get(key);
+ const started=performance.now(),controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),120000);
+ startupModelPrefetchReport.items[label]={status:'fetching',url:key,startedAt:new Date().toISOString()};
+ const pending=(async()=>{
+  const response=await fetch(key,{mode:'same-origin',cache:'force-cache',credentials:'same-origin',signal:controller.signal,headers:{'Accept':'model/gltf-binary,application/octet-stream,*/*'}});
+  if(!response.ok)throw new Error(label+': HTTP '+response.status);
+  const blob=await response.blob();
+  if(!await isValidGLB(blob))throw new Error(label+': el archivo descargado no es un GLB válido.');
+  startupModelPrefetchReport.items[label]={status:'ready',url:key,bytes:blob.size,durationMs:Number((performance.now()-started).toFixed(1)),readyAt:new Date().toISOString()};
+  return blob;
+ })().catch(error=>{
+  startupModelPrefetchReport.items[label]={status:'failed',url:key,error:String(error&&error.message||error).slice(0,180),durationMs:Number((performance.now()-started).toFixed(1))};
+  console.info('La precarga temprana del modelo se omitió; el cargador conservará su descarga de recuperación:',label,error);
+  return null;
+ }).finally(()=>clearTimeout(timer));
+ startupCriticalModelPrefetch.set(key,pending);
+ return pending;
+}
+async function takePrefetchedStartupModel(url,label){
+ const key=new URL(url,document.baseURI).href,pending=startupCriticalModelPrefetch.get(key);
+ if(!pending)return null;
+ const blob=await pending;
+ startupCriticalModelPrefetch.delete(key);
+ if(blob){
+  const item=startupModelPrefetchReport.items[label]||{};
+  startupModelPrefetchReport.items[label]={...item,status:'consumed',consumedAt:new Date().toISOString()};
+ }
+ return blob;
+}
+const startupCriticalModelPrefetchEntries=[
+ [ENEMY_HUMAN_GLB_URL,'caballero acorazado'],
+ [CIVILIAN_HUMAN_GLB_URL,'aldeano riggeado'],
+ [new URL('./assets/models/Seagull.glb',document.baseURI).href,'cinco gaviotas'],
+ ...Object.entries(WILDLIFE_MODEL_DEFS).map(([kind,definition])=>[new URL('./assets/models/wildlife/'+definition.file,document.baseURI).href,'fauna '+kind])
+];
+startupCriticalModelPrefetchEntries.forEach(([url,label])=>{void prefetchStartupCriticalModel(url,label);});
+startupModelPrefetchReport.status='fetching-in-background';
+
  const enemyModelFileInput=document.getElementById('enemyModelFile');
  const civilianModelFileInput=document.getElementById('civilianModelFile');
  const chooseCivilianModelButton=document.getElementById('chooseCivilianModel');
@@ -6550,6 +6603,8 @@ void main(void){
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),120000);
     try{
      const resolvedUrl=new URL(url,document.baseURI);
+     const prefetchedBlob=await takePrefetchedStartupModel(resolvedUrl.href,label);
+     if(prefetchedBlob){setAssetLoadingProgress('enemy',100,label+' · preparado en paralelo');return prefetchedBlob;}
      const sameOrigin=resolvedUrl.origin===location.origin;
      const response=await fetch(resolvedUrl.href,{mode:sameOrigin?'same-origin':'cors',cache:sameOrigin?'force-cache':'no-cache',credentials:sameOrigin?'same-origin':'omit',signal:controller.signal,headers:{'Accept':'model/gltf-binary,application/octet-stream,*/*'}});
      if(response.type==='opaque')throw new Error('Grab3D bloqueó el acceso CORS al archivo.');
@@ -10799,9 +10854,12 @@ function createRealWeapon(type='axe'){
    setLoadingProgress(94,'Descargando el modelo de gaviotas…');
    const controller=new AbortController(),downloadTimer=setTimeout(()=>controller.abort(),45000);
    let response,blob;try{
-    response=await fetch(gullUrl,{mode:'cors',cache:'force-cache',credentials:'omit',signal:controller.signal});
-    if(!response.ok)throw new Error('HTTP '+response.status);
-    blob=await responseBlobWithProgress(response,'Cargando fauna alada · gaviotas',68,70);
+    blob=await takePrefetchedStartupModel(gullUrl,'Gaviotas');
+    if(!blob){
+     response=await fetch(gullUrl,{mode:'cors',cache:'force-cache',credentials:'omit',signal:controller.signal});
+     if(!response.ok)throw new Error('HTTP '+response.status);
+     blob=await responseBlobWithProgress(response,'Cargando fauna alada · gaviotas',68,70);
+    }
     markGullStage('download-ready',{bytes:blob.size});
     recordStartupTask('Descarga del GLB de gaviotas',gullStartupStartedAt,performance.now(),'ready',{bytes:blob.size});
    }catch(error){if(error&&error.name==='AbortError')throw new Error('Gaviotas: descarga agotó el plazo de 45 segundos.');throw error;}
