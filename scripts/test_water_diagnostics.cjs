@@ -56,4 +56,6 @@ assert.match(reflectionBuilder,/mode:'time-sliced-no-quality-reduction'/,'The re
 const build=fs.readFileSync('scripts/build_site.py','utf8');
 assert.match(build,/const runCoastStage=async\(name,work\)=>/,'Generated startup must understand asynchronous coast stages.');
 assert.match(build,/await runCoastStage\('syncNordicWaterReflectionIsland'/,'Startup must wait for the full incremental reflection list before shader warmup.');
+assert.match(reflectionBuilder,/requestedWaterReflectionIslandIndex!==-2&&requestedWaterReflectionIslandIndex!==islandIndex/,'A return to the last completed island must cancel an in-flight build for a stale island.');
+assert.match(reflectionBuilder,/waterReflectionBuildGeneration\+\+/, 'A stale reflection generation must be invalidated before it can publish.');
 console.log('OK: canonical water surface and continuous LOD contracts.');
