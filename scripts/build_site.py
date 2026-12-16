@@ -6803,7 +6803,7 @@ function getFrameMaintenanceTimingSnapshot(){
     # Compare the actual rendered height surfaces at their shared X/Z coordinates.
     # The 5 cm limit applies to seams between adjacent meshes, not to natural slopes
     # between neighbouring vertices inside one mesh.
-    coastal_continuity_marker = "  function auditIslandGeometry(){return auditIslandGeometryScoped(null);}"
+    coastal_continuity_marker = "  async function auditIslandGeometry(){return await auditIslandGeometryScoped(null);}"
     coastal_continuity_code = r"""
   function coastalMeshTriangleHeightAtXZ(positions,rows,cols,centerX,centerZ,x,z){
    if(!positions||rows<2||cols<2||positions.length<rows*cols*3)return null;
