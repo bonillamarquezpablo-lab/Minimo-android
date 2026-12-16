@@ -218,6 +218,24 @@ assert.ok(!blockingStartupGate.includes("await loadWildlifeModels()")&&!blocking
   blockingStartupGate.includes("await buildSpatialSelectionOctree()")&&!blockingStartupGate.includes("await startupAudioPreload")&&
   !blockingStartupGate.includes("await startupMusicPreload")&&!blockingStartupGate.includes("forceCompilationAsync")&&html.includes("compileStartupViewMaterialVariants")&&html.includes("forceCompilationAsync(item.mesh")&&html.includes("waitForInitialViewReadiness")&&html.includes("startupCriticalMeshes")&&html.includes("scope:'active island and initial camera frustum material vertex-feature variants'")&&html.includes("completeBeforeMenu:true")&&html.includes("deferredMaterialVariants:deferredVariants.size")&&!html.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__"),
   'The final loading gate builds the spatial index and validates active-island/initial-view mesh variants; distant-island variants are prepared when streamed in.');
+const shaderWarmupStart=html.indexOf("const startupCriticalMeshes=[];");
+const shaderWarmupEnd=html.indexOf("const startupShaderWarmupStartedAt",shaderWarmupStart);
+const shaderWarmupSource=shaderWarmupStart>=0&&shaderWarmupEnd>shaderWarmupStart?html.slice(shaderWarmupStart,shaderWarmupEnd):'';
+const shaderMeshLoopStart=shaderWarmupSource.indexOf("for(let index=0;index<meshes.length;index++){");
+const shaderMeshLoopEnd=shaderWarmupSource.indexOf("if(!startupCriticalMeshes.length)",shaderMeshLoopStart);
+const shaderMeshLoop=shaderMeshLoopStart>=0&&shaderMeshLoopEnd>shaderMeshLoopStart?shaderWarmupSource.slice(shaderMeshLoopStart,shaderMeshLoopEnd):'';
+const initialViewFilter=shaderMeshLoop.indexOf("if(!belongsToInitialView(mesh)){");
+const materialSignature=shaderMeshLoop.indexOf("const signature=meshVariantSignature(mesh);");
+assert.ok(shaderWarmupSource.includes("const knownMeshIslandIndex=mesh=>")&&
+  shaderWarmupSource.includes("mesh?.metadata?.islandIndex")&&
+  shaderWarmupSource.includes("/^NordicGroundCover_(\\d+)_/")&&
+  shaderWarmupSource.includes("islandIndexHint===activeIslandIndex")&&
+  shaderWarmupSource.includes("islandIndexHint!==null&&/^NordicGroundCover_/")&&
+  shaderMeshLoop.includes("progress.processedSceneMeshes=index+1")&&
+  shaderMeshLoop.includes("progress.currentMesh=String(mesh?.name||mesh?.id||'mesh').slice(0,100)")&&
+  shaderMeshLoop.includes("await new Promise(resolve=>setTimeout(resolve,0))")&&
+  initialViewFilter>=0&&materialSignature>initialViewFilter,
+  'Shader warm-up must skip remote grass batches cheaply, expose collection progress, yield without waiting for a rendered frame, and calculate expensive vertex signatures only after filtering to the initial view.');
 assert.ok(html.includes("window.__ELSN_OPTIONAL_NPC_MODELS__={state:'ready-before-entry'")&&
   html.includes("preloadNearbyNpcVisualUpgradesBeforeEntry")&&
   html.includes("if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')"),
