@@ -1530,11 +1530,13 @@ def main() -> None:
   const focus=getActorWorldFocusPosition();
   if(!focus||!Number.isFinite(focus.x)||!Number.isFinite(focus.z))return Promise.resolve(false);
   const nextIndex=activeBeachIslandIndex;
-  const hasCompletedMesh=tidalFoamMeshes.some(item=>item&&item.index===nextIndex);
-  if(nextIndex===activeTidalFoamIslandIndex&&(hasCompletedMesh||nextIndex<0||tidalFoamBuildPromise))return tidalFoamBuildPromise||Promise.resolve(true);
-  if(activeTidalFoamIslandIndex>=0&&activeTidalFoamIslandIndex!==nextIndex)setCoastalIslandSystemsVisible(activeTidalFoamIslandIndex,false);
-  activeTidalFoamIslandIndex=nextIndex;
-  if(nextIndex<0){++tidalFoamBuildGeneration;tidalFoamBuildPromise=null;return Promise.resolve(true);}
+  if(nextIndex!==activeTidalFoamIslandIndex){
+   if(activeTidalFoamIslandIndex>=0)setCoastalIslandSystemsVisible(activeTidalFoamIslandIndex,false);
+   activeTidalFoamIslandIndex=nextIndex;
+   ++tidalFoamBuildGeneration;
+   tidalFoamBuildPromise=null;
+  }else if(tidalFoamBuildPromise)return tidalFoamBuildPromise;
+  if(nextIndex<0)return Promise.resolve(true);
   ensureActiveCoastalIslandSystems(nextIndex);
   const activeFoam=tidalFoamMeshes.find(item=>item&&item.index===nextIndex);
   setCoastalIslandSystemsVisible(nextIndex,true);
