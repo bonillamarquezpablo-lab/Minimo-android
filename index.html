@@ -6459,7 +6459,8 @@ void main(void){
    const warriorTotal=warriorPartsToLoad.length,civilianTotal=civilianPartsToLoad.length,homeGuardTotal=warriorTotal,total=warriorTotal+civilianTotal;
    if(!total){setAssetLoadingProgress('enemy',100,'No hay personajes secundarios pendientes.');return 0;}
    setAssetLoadingProgress('enemy',2,'Preparando guardianes, aldeanos y guerreros…');
-   await purgeLegacyVikingWarriorCache();
+   // Cache cleanup is maintenance, never a dependency of entering the game.
+   void purgeLegacyVikingWarriorCache();
    const failures=[];let loadedWarriors=0,loadedCivilians=0,loadedHomeGuards=0,knightContainer=null;
    const report=(text,ok=false)=>{
     setAssetLoadingProgress('enemy',ok?100:Math.min(95,Math.max(2,assetLoadProgress.enemy||2)),text);
@@ -6539,7 +6540,7 @@ void main(void){
     catch(cacheError){console.info('La consulta de caché de aldeanos falló; se usará la descarga validada:',cacheError);}
     if(blob)source='caché propia de aldeanos';
     if(blob&&!await isValidGLB(blob)){console.warn('Caché de aldeanos inválida; se volverá a descargar.');blob=null;}
-    if(!blob){report('Preparando en paralelo el modelo humano de los aldeanos…');const downloaded=await downloadCivilianGLB();blob=downloaded.blob;source='Grab3D · Man Base Mesh rigged · '+downloaded.url;await saveCivilianHumanCache(blob);}
+    if(!blob){report('Preparando en paralelo el modelo humano de los aldeanos…');const downloaded=await downloadCivilianGLB();blob=downloaded.blob;source='Grab3D · Man Base Mesh rigged · '+downloaded.url;void saveCivilianHumanCache(blob);}
     if(playerHumanBlob&&await sameBlobBytes(blob,playerHumanBlob))throw new Error('Bloqueado: el modelo de aldeanos coincide con el protagonista.');
     return {blob,source};
    })().then(value=>({value}),error=>({error})):null;
@@ -6548,14 +6549,17 @@ void main(void){
     if(warriorTotal){
      try{
       let knightBlob=null,knightSource='';
-      const cachedKnight=await readEnemyHumanCache();
+      // IndexedDB may be blocked by another tab or a slow browser. Use it opportunistically,
+      // but never let a cache lookup hold the required character import indefinitely.
+      const cachedKnight=await Promise.race([readEnemyHumanCache(),new Promise(resolve=>setTimeout(()=>resolve(null),1800))]);
       if(cachedKnight&&await isValidGLB(cachedKnight)){knightBlob=cachedKnight;knightSource='caché propia del caballero';}
       if(knightBlob&&playerHumanBlob&&await sameBlobBytes(knightBlob,playerHumanBlob)){
        console.warn('Caché descartada: era exactamente el GLB del protagonista, no el caballero.');knightBlob=null;knightSource='caché contaminada descartada';
       }
       if(!knightBlob){report('Descargando el caballero acorazado para los guardianes…');knightBlob=await downloadGLB(ENEMY_HUMAN_GLB_URL,'Descarga del caballero acorazado');
        if(playerHumanBlob&&await sameBlobBytes(knightBlob,playerHumanBlob))throw new Error('Grab3D devolvió el mismo GLB del protagonista en la URL del caballero; se ha bloqueado para no duplicar tu personaje.');
-       await saveEnemyHumanCache(knightBlob);knightSource='Grab3D · Armored Knight';
+       // The validated GLB is already in memory; persistence must not hold up Babylon import.
+       void saveEnemyHumanCache(knightBlob);knightSource='Grab3D · Armored Knight';
       }
       enemyHumanSourceBytes=knightBlob.size;knightContainer=await containerFromBlob(knightBlob,'El caballero acorazado');enemyHumanContainer=knightContainer;
       console.info('Knight GLB ready',{source:knightSource,bytes:knightBlob.size,asset:ENEMY_HUMAN_GLB_URL});
@@ -6583,7 +6587,7 @@ void main(void){
       if(!civilianBlob){
        civilianBlob=await readCivilianHumanCache();civilianSource=civilianBlob?'caché propia de aldeanos':'';
        if(civilianBlob&&!await isValidGLB(civilianBlob)){console.warn('Caché de aldeanos inválida; se volverá a descargar.');civilianBlob=null;}
-       if(!civilianBlob){report('Localizando el modelo humano rigged de los aldeanos…');const downloaded=await downloadCivilianGLB();civilianBlob=downloaded.blob;civilianSource='Grab3D · Man Base Mesh rigged · '+downloaded.url;await saveCivilianHumanCache(civilianBlob);}
+       if(!civilianBlob){report('Localizando el modelo humano rigged de los aldeanos…');const downloaded=await downloadCivilianGLB();civilianBlob=downloaded.blob;civilianSource='Grab3D · Man Base Mesh rigged · '+downloaded.url;void saveCivilianHumanCache(civilianBlob);}
       }
       if(playerHumanBlob&&await sameBlobBytes(civilianBlob,playerHumanBlob))throw new Error('Bloqueado: el modelo de aldeanos coincide con el protagonista.');
       civilianHumanSourceBytes=civilianBlob.size;const civilianContainer=await containerFromBlob(civilianBlob,'El modelo independiente de los aldeanos');civilianHumanContainer=civilianContainer;
