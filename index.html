@@ -5152,15 +5152,30 @@ void main(void){
  }
  async function downloadWildlifeBlob(kind){
   const definition=WILDLIFE_MODEL_DEFS[kind];if(!definition)throw new Error('Especie desconocida: '+kind);
-  const url=WILDLIFE_ASSET_ROOT+encodeURIComponent(definition.file),controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
-  try{
-   const response=await fetch(url,{mode:'cors',cache:'force-cache',credentials:'omit',signal:controller.signal,headers:{'Accept':'model/gltf-binary,application/octet-stream,*/*'}});
-   if(response.type==='opaque'||!response.ok)throw new Error(kind+': GLB HTTP '+(response.status||'CORS'));
-   const blob=await responseBlobWithProgress(response,'Cargando modelo animal · '+kind.toUpperCase(),68,70);
-   if(!await isValidGLB(blob))throw new Error(kind+': archivo GLB no válido.');
-   return blob;
-  }catch(err){if(err&&err.name==='AbortError')throw new Error(kind+': descarga agotada.');throw err;}
-  finally{clearTimeout(timer);}
+  const file=encodeURIComponent(definition.file);
+  const urls=[
+   WILDLIFE_ASSET_ROOT+file,
+   'https://cdn.jsdelivr.net/gh/trebeljahr/quaternius-showcase@'+WILDLIFE_SOURCE_COMMIT+'/public/glb/animals_pack/'+file
+  ];
+  const failures=[];
+  for(let index=0;index<urls.length;index++){
+   const url=urls[index],controller=new AbortController();
+   let timer=null;
+   const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(new Error(kind+': tiempo agotado descargando desde '+(index===0?'GitHub Raw':'jsDelivr')+'.'));},30000);});
+   try{
+    const request=fetch(url,{mode:'cors',cache:'force-cache',credentials:'omit',signal:controller.signal,headers:{'Accept':'model/gltf-binary,application/octet-stream,*/*'}});
+    const response=await Promise.race([request,timeout]);
+    if(response.type==='opaque'||!response.ok)throw new Error(kind+': GLB HTTP '+(response.status||'CORS')+' desde '+(index===0?'GitHub Raw':'jsDelivr'));
+    const blob=await Promise.race([responseBlobWithProgress(response,'Cargando modelo animal · '+kind.toUpperCase(),68,70),timeout]);
+    if(!await isValidGLB(blob))throw new Error(kind+': archivo GLB no válido.');
+    return blob;
+   }catch(err){
+    controller.abort();
+    failures.push(String(err&&err.message||err).slice(0,180));
+    console.warn('Fuente de fauna no disponible; se probará la siguiente:',{kind,source:index===0?'GitHub Raw':'jsDelivr',error:failures[failures.length-1]});
+   }finally{if(timer!==null)clearTimeout(timer);}
+  }
+  throw new Error(kind+': no se pudo descargar el GLB desde las dos fuentes fijadas. '+failures.join(' | '));
  }
  function playWildlifeAnimation(animal,mode){
   const target=mode==='run'?animal.clips.run:(mode==='walk'?animal.clips.walk:animal.clips.idle);
