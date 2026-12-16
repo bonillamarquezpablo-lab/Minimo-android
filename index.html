@@ -9056,31 +9056,76 @@ function createRealWeapon(type='axe'){
  // Reflejo exclusivo del mar: espejo de baja resolución con las islas y el cielo del propio juego.
  // No utiliza environmentSpecular.env, que contiene un entorno urbano genérico.
  let nordicWaterMirror=null,activeWaterReflectionIslandIndex=-2;
+ let nordicWaterReflectionBuildPromise=null,requestedWaterReflectionIslandIndex=-2,waterReflectionBuildGeneration=0;
+ function yieldWaterReflectionBuildFrame(){
+  return new Promise(resolve=>{
+   let settled=false;
+   const finish=()=>{if(settled)return;settled=true;resolve();};
+   try{requestAnimationFrame(finish);}catch(_){}
+   setTimeout(finish,32);
+  });
+ }
  function syncNordicWaterReflectionIsland(){
-  if(!nordicWaterMirror||isPerformanceMode)return;
+  if(!nordicWaterMirror||isPerformanceMode)return Promise.resolve(false);
   const islandIndex=activeBeachIslandIndex;
-  if(islandIndex===activeWaterReflectionIslandIndex)return;
-  activeWaterReflectionIslandIndex=islandIndex;
-  const list=nordicWaterMirror.renderList||(nordicWaterMirror.renderList=[]);
-  list.length=0;
-  // El espejo solo dibuja el entorno de la isla activa; antes incluía las trece islas
-  // en cada pase fuera de pantalla, aunque el jugador estuviera lejos de ellas.
-  for(const mesh of scene.meshes){
-   if(!mesh||mesh===ground||mesh===vesselSprayMesh||mesh.material===M.water)continue;
-   if(mesh.name&&(/^(VesselWaterSprayBatch|DrakkarWake_)/.test(mesh.name)))continue;
-   if(mesh.isVisible===false||mesh.visibility===0)continue;
-   if(mesh===skyDome||mesh===sunHalo||mesh===sunDisc){list.push(mesh);continue;}
-   if(islandIndex<0)continue;
+  if(islandIndex===activeWaterReflectionIslandIndex)return Promise.resolve(true);
+  if(islandIndex===requestedWaterReflectionIslandIndex&&nordicWaterReflectionBuildPromise)return nordicWaterReflectionBuildPromise;
+  const generation=++waterReflectionBuildGeneration;
+  requestedWaterReflectionIslandIndex=islandIndex;
+  const meshSnapshot=scene.meshes.slice();
+  const nextRenderList=[];
+  const island=islandIndex>=0?land[islandIndex]:null;
+  const batchSize=isTouchDevice?72:128;
+  const startedAt=performance.now();
+  const build=async()=>{
    try{
-    if(typeof mesh.computeWorldMatrix==='function')mesh.computeWorldMatrix(true);
-    const bounds=mesh.getBoundingInfo&&mesh.getBoundingInfo();
-    const center=bounds&&bounds.boundingBox?bounds.boundingBox.centerWorld:(mesh.getAbsolutePosition&&mesh.getAbsolutePosition());
-    if(!center)continue;
-    const island=land[islandIndex],dx=center.x-island.x,dz=center.z-island.z,reach=island.r+26;
-    if(dx*dx+dz*dz<reach*reach)list.push(mesh);
-   }catch(_){}
-  }
-  console.info('Nordic water reflection island updated',{islandIndex,reflectedMeshes:list.length});
+    for(let offset=0;offset<meshSnapshot.length;offset+=batchSize){
+     if(generation!==waterReflectionBuildGeneration)return false;
+     const end=Math.min(meshSnapshot.length,offset+batchSize);
+     for(let meshIndex=offset;meshIndex<end;meshIndex++){
+      const mesh=meshSnapshot[meshIndex];
+      if(!mesh||mesh===ground||mesh===vesselSprayMesh||mesh.material===M.water)continue;
+      if(mesh.name&&(/^(VesselWaterSprayBatch|DrakkarWake_)/.test(mesh.name)))continue;
+      if(mesh.isVisible===false||mesh.visibility===0)continue;
+      if(mesh===skyDome||mesh===sunHalo||mesh===sunDisc){nextRenderList.push(mesh);continue;}
+      if(!island)continue;
+      try{
+       if(typeof mesh.computeWorldMatrix==='function')mesh.computeWorldMatrix(true);
+       const bounds=mesh.getBoundingInfo&&mesh.getBoundingInfo();
+       const center=bounds&&bounds.boundingBox?bounds.boundingBox.centerWorld:(mesh.getAbsolutePosition&&mesh.getAbsolutePosition());
+       if(!center)continue;
+       const dx=center.x-island.x,dz=center.z-island.z,reach=island.r+26;
+       if(dx*dx+dz*dz<reach*reach)nextRenderList.push(mesh);
+      }catch(_){}
+     }
+     await yieldWaterReflectionBuildFrame();
+    }
+    if(generation!==waterReflectionBuildGeneration||!nordicWaterMirror)return false;
+    nordicWaterMirror.renderList=nextRenderList;
+    activeWaterReflectionIslandIndex=islandIndex;
+    requestedWaterReflectionIslandIndex=-2;
+    console.info('Nordic water reflection island updated',{
+     islandIndex,reflectedMeshes:nextRenderList.length,
+     scannedMeshes:meshSnapshot.length,durationMs:Number((performance.now()-startedAt).toFixed(1)),
+     mode:'time-sliced-no-quality-reduction'
+    });
+    return true;
+   }catch(error){
+    if(generation===waterReflectionBuildGeneration){
+     requestedWaterReflectionIslandIndex=-2;
+     console.warn('Nordic water reflection list build failed; previous list retained.',error);
+    }
+    return false;
+   }
+  };
+  const promise=build().finally(()=>{
+   if(generation===waterReflectionBuildGeneration&&nordicWaterReflectionBuildPromise===promise){
+    nordicWaterReflectionBuildPromise=null;
+    requestedWaterReflectionIslandIndex=-2;
+   }
+  });
+  nordicWaterReflectionBuildPromise=promise;
+  return promise;
  }
  try{
   if(B.MirrorTexture&&B.Plane&&!isPerformanceMode){
