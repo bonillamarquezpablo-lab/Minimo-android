@@ -1504,36 +1504,54 @@ def main() -> None:
     tidal_sync_marker = """ let activeTidalFoamIslandIndex=-2;
  function syncActiveTidalFoamIsland(){
   const focus=getActorWorldFocusPosition();
-  if(!focus||!Number.isFinite(focus.x)||!Number.isFinite(focus.z))return;
+  if(!focus||!Number.isFinite(focus.x)||!Number.isFinite(focus.z))return Promise.resolve(false);
   const nextIndex=activeBeachIslandIndex;
-  if(nextIndex===activeTidalFoamIslandIndex)return;
+  const hasCompletedMesh=tidalFoamMeshes.some(item=>item&&item.index===nextIndex);
+  if(nextIndex===activeTidalFoamIslandIndex&&(hasCompletedMesh||nextIndex<0||tidalFoamBuildPromise))return tidalFoamBuildPromise||Promise.resolve(true);
   while(tidalFoamMeshes.length){
    const previous=tidalFoamMeshes.pop();
-   try{previous.mesh.dispose(false,true);if(previous.washMesh)previous.washMesh.dispose(false,true);}catch(_){try{previous.mesh.dispose();if(previous.washMesh)previous.washMesh.dispose();}catch(__){}}
+   for(const mesh of [previous.mesh,previous.waveBodyMesh,previous.washMesh]){
+    try{mesh?.material?.dispose(false,false);}catch(_){}
+    try{mesh?.dispose(false,false);}catch(_){}
+   }
   }
   activeTidalFoamIslandIndex=nextIndex;
-  if(nextIndex>=0)buildTidalFoam(land[nextIndex],nextIndex);
+  const generation=++tidalFoamBuildGeneration;
+  if(nextIndex<0){tidalFoamBuildPromise=null;return Promise.resolve(true);}
+  const pending=buildTidalFoam(land[nextIndex],nextIndex,generation);
+  tidalFoamBuildPromise=pending.finally(()=>{if(generation===tidalFoamBuildGeneration)tidalFoamBuildPromise=null;});
+  // animateWater may request the same promise without awaiting it; attach a handler while
+  // preserving rejection for the explicit startup barrier and diagnostic caller.
+  tidalFoamBuildPromise.catch(()=>{});
+  return tidalFoamBuildPromise;
  }"""
     tidal_sync_replacement = """ let activeTidalFoamIslandIndex=-2;
  function syncActiveTidalFoamIsland(){
   const focus=getActorWorldFocusPosition();
-  if(!focus||!Number.isFinite(focus.x)||!Number.isFinite(focus.z))return;
+  if(!focus||!Number.isFinite(focus.x)||!Number.isFinite(focus.z))return Promise.resolve(false);
   const nextIndex=activeBeachIslandIndex;
-  if(nextIndex===activeTidalFoamIslandIndex)return;
-  if(activeTidalFoamIslandIndex>=0)setCoastalIslandSystemsVisible(activeTidalFoamIslandIndex,false);
+  const hasCompletedMesh=tidalFoamMeshes.some(item=>item&&item.index===nextIndex);
+  if(nextIndex===activeTidalFoamIslandIndex&&(hasCompletedMesh||nextIndex<0||tidalFoamBuildPromise))return tidalFoamBuildPromise||Promise.resolve(true);
+  if(activeTidalFoamIslandIndex>=0&&activeTidalFoamIslandIndex!==nextIndex)setCoastalIslandSystemsVisible(activeTidalFoamIslandIndex,false);
   activeTidalFoamIslandIndex=nextIndex;
-  if(nextIndex>=0){
-   let activeFoam=tidalFoamMeshes.find(foam=>foam.index===nextIndex);
-   if(!activeFoam){buildTidalFoam(land[nextIndex],nextIndex);activeFoam=tidalFoamMeshes.find(foam=>foam.index===nextIndex);}
-   setCoastalIslandSystemsVisible(nextIndex,true);
-  }
+  if(nextIndex<0){++tidalFoamBuildGeneration;tidalFoamBuildPromise=null;return Promise.resolve(true);}
+  ensureActiveCoastalIslandSystems(nextIndex);
+  const activeFoam=tidalFoamMeshes.find(item=>item&&item.index===nextIndex);
+  setCoastalIslandSystemsVisible(nextIndex,true);
+  if(activeFoam)return Promise.resolve(true);
+  const generation=++tidalFoamBuildGeneration;
+  const pending=buildTidalFoam(land[nextIndex],nextIndex,generation);
+  tidalFoamBuildPromise=pending.finally(()=>{if(generation===tidalFoamBuildGeneration)tidalFoamBuildPromise=null;});
+  // The animation loop may request the same build without awaiting it.
+  tidalFoamBuildPromise.catch(()=>{});
+  return tidalFoamBuildPromise;
  }
  async function prepareActiveCoastalIslandSystemsBeforeEntry(){
   const started=performance.now(),index=activeBeachIslandIndex;
   if(!Number.isInteger(index)||index<0||index>=land.length)throw new Error('No se pudo identificar la isla inicial para preparar su costa.');
   ensureActiveCoastalIslandSystems(index);
-  let foam=tidalFoamMeshes.find(item=>item.index===index);
-  if(!foam){buildTidalFoam(land[index],index);foam=tidalFoamMeshes.find(item=>item.index===index);}
+  await syncActiveTidalFoamIsland();
+  const foam=tidalFoamMeshes.find(item=>item.index===index);
   const ready=!!coastalSeabedMeshes[index]&&!!livingBeachLayers[index]&&!!foam;
   if(!ready)throw new Error('Costa incompleta en la isla inicial '+(index+1)+': fondo, playa o espuma sin preparar.');
   setCoastalIslandSystemsVisible(index,true);
