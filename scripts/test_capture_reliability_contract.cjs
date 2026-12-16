@@ -82,7 +82,7 @@ async function main() {
   assert.match(fs.readFileSync('scripts/create_scene_capture_contact_sheet.py','utf8'),/sceneInspection/);
   assert.match(workflow,/name: 'Inspector único: todas las pruebas, diagnósticos y capturas'/);
   assert.match(workflow,/node scripts\/run-unified-inspector\.mjs/);
-  assert.match(workflow,/timeout-minutes: 180/);
+  assert.match(workflow,/timeout-minutes: 240/);
   assert.match(workflow,/id: asset_cache_fingerprint/,'The nightly Inspector must calculate the same stable asset-cache fingerprint as release builds.');
   assert.match(workflow,/actions\/cache@v4[\s\S]*?path: \.asset-cache\/[\s\S]*?restore-keys:/,'The nightly Inspector must restore verified game assets before trying external downloads.');
   assert.match(workflow,/el-sin-nombre-assets-\$\{\{ runner\.os \}\}-\$\{\{ runner\.arch \}\}-\$\{\{ steps\.asset_cache_fingerprint\.outputs\.fingerprint \}\}-\$\{\{ github\.run_id \}\}/,'The nightly Inspector must use the same fingerprinted cache namespace as release builds.');
