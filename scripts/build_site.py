@@ -3598,6 +3598,7 @@ function updateWildlife(dt){
     initial_view_replacement = r"""const startupCriticalMeshes=[];
    const compileStartupViewMaterialVariants=async()=>{
     const started=performance.now(),meshes=Array.isArray(scene.meshes)?scene.meshes:[];
+    const progress=window.__ELSN_STARTUP_SHADER_COMPILATION_PROGRESS__={status:'collecting',startedAt:new Date().toISOString(),startedAtPerformance:started,totalSceneMeshes:meshes.length,processedSceneMeshes:0,startupMeshes:0,materialVariants:0,compiledVariants:0,skippedVariants:0,currentMaterial:null,currentMesh:null,lastProgressAt:new Date().toISOString()};
     const variants=[],seen=new Map(),deferredVariants=new Set();
     const activeIslandIndex=Number.isInteger(activeBeachIslandIndex)&&activeBeachIslandIndex>=0&&activeBeachIslandIndex<land.length?activeBeachIslandIndex:landIslandIndex(player.root.position.x,player.root.position.z);
     const activeIsland=land[activeIslandIndex]||null,activeCamera=scene.activeCamera||camera;
@@ -3619,7 +3620,7 @@ function updateWildlife(dt){
     // Compile the current island and the initial camera frustum only. Other island
     // variants remain deferred until their meshes enter the active streaming region.
     for(let index=0;index<meshes.length;index++){
-     const mesh=meshes[index];if(!mesh||mesh.isDisposed&&mesh.isDisposed())continue;
+     const mesh=meshes[index];progress.processedSceneMeshes=index+1;if(!mesh||mesh.isDisposed&&mesh.isDisposed())continue;
      let enabled=true;try{if(typeof mesh.isEnabled==='function')enabled=mesh.isEnabled(true)!==false;}catch(_){}
      if(!enabled)continue;
      const totalVertices=typeof mesh.getTotalVertices==='function'?Number(mesh.getTotalVertices()):NaN;
@@ -3629,7 +3630,7 @@ function updateWildlife(dt){
       deferredMeshes++;for(const material of materials){if(material&&!material.isDisposed?.())deferredVariants.add(String(material.name||material.id||'material')+'|'+signature);}
       if((index&127)===0)await yieldStartupFrame();continue;
      }
-     enabledMeshes++;startupCriticalMeshes.push(mesh);
+     enabledMeshes++;startupCriticalMeshes.push(mesh);progress.startupMeshes=startupCriticalMeshes.length;progress.materialVariants=variants.length;progress.lastProgressAt=new Date().toISOString();
      if(!rootMaterial){unmaterialedMeshes++;continue;}
      if(!materials.length)continue;
      const useInstances=!!(mesh.hasInstances||(Array.isArray(mesh.instances)&&mesh.instances.length)||mesh.hasThinInstances);
@@ -3643,8 +3644,9 @@ function updateWildlife(dt){
     if(!startupCriticalMeshes.length)throw new Error('No hay mallas habilitadas en la isla inicial ni en la primera vista para validar la preparación gráfica.');
     if(!variants.length)throw new Error('No se encontraron variantes de materiales para preparar la isla inicial.');
     const batchSize=1;let compiled=0,skipped=0;const failures=[];
+    progress.status='compiling';progress.materialVariants=variants.length;
     for(let offset=0;offset<variants.length;offset+=batchSize){
-     const item=variants[offset],materialName=String(item.material.name||item.material.id||item.material.getClassName?.()||'material').slice(0,100);
+     const item=variants[offset],materialName=String(item.material.name||item.material.id||item.material.getClassName?.()||'material').slice(0,100);progress.currentMaterial=materialName;progress.currentMesh=String(item.mesh.name||item.mesh.id||'mesh').slice(0,100);progress.compiledVariants=compiled;progress.skippedVariants=skipped;progress.lastProgressAt=new Date().toISOString();
      if(item.material.isDisposed&&item.material.isDisposed()||item.mesh.isDisposed&&item.mesh.isDisposed()){skipped++;continue;}
      try{
       if(typeof item.material.forceCompilationAsync!=='function'){
@@ -3661,7 +3663,7 @@ function updateWildlife(dt){
     if(failures.length)throw new Error('Falló la compilación de shaders de la isla inicial: '+JSON.stringify(failures));
     const readiness={startupViewComplete:true,completeBeforeMenu:true,status:'initial-island-and-view-ready',scope:'active island and initial camera frustum material vertex-feature variants',activeIslandIndex,activeIslandName:activeIsland?.name||null,sceneMeshes:meshes.length,enabledMeshes,startupMeshes:startupCriticalMeshes.length,deferredMeshes,uniqueMaterials:seen.size,materialVariants:variants.length,compiledMaterialVariants:compiled,skippedMaterialVariants:skipped,deferredMaterialVariants:deferredVariants.size,pendingMaterialVariants:0,failedMaterialVariants:0,unmaterialedMeshes,meshesWithoutGeometry,batchSize,elapsedMs:Number((performance.now()-started).toFixed(1))};
     if(compiled+skipped!==variants.length)throw new Error('La compilación de shaders no cubrió todas las variantes de la isla inicial: '+JSON.stringify(readiness));
-    window.__ELSN_STARTUP_SHADER_READINESS__=readiness;return readiness;
+    window.__ELSN_STARTUP_SHADER_READINESS__=readiness;Object.assign(progress,{status:'ready',compiledVariants:compiled,skippedVariants:skipped,currentMaterial:null,currentMesh:null,finishedAt:new Date().toISOString(),readiness});return readiness;
    };
    const startupShaderWarmupStartedAt=performance.now();
    const waitForInitialViewReadiness=async()=>{
