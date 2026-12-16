@@ -29,6 +29,16 @@ assert.ok(builder.includes('wildlife_spawn_count_replacement = "const animalCoun
 assert.match(html,/const assetUrl=urls\[index\],controller=new AbortController\(\),timeout=setTimeout\(\(\)=>controller\.abort\(\),30000\)/);
 assert.doesNotMatch(html,/const warriorPartsToLoad=isPerformanceMode\s*\?\s*\[\]/);
 assert.doesNotMatch(html,/const civilianPartsToLoad=isPerformanceMode\s*\?\s*\[\]/);
+const npcLoaderStart=html.indexOf('async function loadEnemyHumanCharacters(){');
+const npcLoaderEnd=html.indexOf(' let nearbyNpcVisualUpgradeTimer',npcLoaderStart);
+const npcLoaderSource=npcLoaderStart>=0&&npcLoaderEnd>npcLoaderStart?html.slice(npcLoaderStart,npcLoaderEnd):'';
+assert.ok(npcLoaderSource.length>0&&
+  !npcLoaderSource.includes('await purgeLegacyVikingWarriorCache();')&&
+  /Promise\\.race\\(\\[readEnemyHumanCache\\(\\),new Promise\\(resolve=>setTimeout\\(\\(\\)=>resolve\\(null\\),1800\\)\\)\\]\\)/.test(npcLoaderSource)&&
+  !npcLoaderSource.includes('await saveEnemyHumanCache(knightBlob)')&&
+  !npcLoaderSource.includes('await saveCivilianHumanCache(blob)')&&
+  !npcLoaderSource.includes('await saveCivilianHumanCache(civilianBlob)'),
+  'Legacy cache cleanup and optional NPC cache reads/writes must not block required GLB mounting or world entry.');
 assert.ok(html.includes('const initialNpcBudget=getInitialNpcVisualBudget();')&&
   html.includes("const warriorPartsToLoad=humanEnemyParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex&&/^VillageGuard/.test(String(p.name||''))).slice(0,initialNpcBudget);")&&
   html.includes('const civilianPartsToLoad=humanCivilianParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex).slice(0,initialNpcBudget);')&&
