@@ -14513,9 +14513,13 @@ function update(dt){
    }else{
     // En el juego real la pantalla de carga permanece hasta que Babylon declara lista la escena completa.
     const sceneReadyTimeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('RECURSO OBLIGATORIO: escena y shaders · agotado el plazo de 10 minutos')),600000));
-    const sceneReadyTasks=[scene.whenReadyAsync()];
-    if(typeof scene.compileMaterialsAsync==='function')sceneReadyTasks.push(scene.compileMaterialsAsync());
-    await Promise.race([Promise.all(sceneReadyTasks),sceneReadyTimeout]);
+    // La barrera de entrada valida los recursos de la escena y los materiales visibles
+    // mediante whenReadyAsync + fotogramas reales. No compilar aquí todos los materiales
+    // de las 13 islas: compileMaterialsAsync() recorre miles de mallas fuera de cámara y
+    // puede retener el menú durante minutos en SwiftShader y móviles. Babylon compila bajo
+    // demanda los shaders de la vista inicial; el resto se prepara al entrar y al cambiar
+    // de zona, sin reducir geometría, vegetación ni calidad.
+    await Promise.race([scene.whenReadyAsync(),sceneReadyTimeout]);
     await yieldStartupFrame();await yieldStartupFrame();
     try{if(typeof scene.getWaitingItemsCount==='function')waitingItemsAfter=scene.getWaitingItemsCount();}catch(_){waitingItemsAfter=null;}
     sceneWarmupStatus='ready';
