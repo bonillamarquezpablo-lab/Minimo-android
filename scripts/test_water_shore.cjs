@@ -38,7 +38,11 @@ for(const metric of ["foamActiveSegments","foamSegmentCapacity","foamValidInters
 }
 assert.ok(html.includes('tidalFoamLastUpdateMs=performance.now()-foamWorkStarted'));
 assert.match(html,/Resaca: .*foamActiveSegments/);
-assert.match(html,/function buildTidalFoam\(island,index\)/);
+assert.match(html,/async function buildTidalFoam\(island,index,generation=tidalFoamBuildGeneration\)/,"The full-density shore breaker must be built cooperatively without changing its mesh budget.");
+assert.match(html,/async function computeTidalFoamNormals\(positions,indices,generation\)/,"The coast normal field must be built in cancellable frame-sized slices.");
+assert.match(html,/await yieldTidalFoamBuildFrame\(\)/,"Coastal mesh generation must yield to the render loop.");
+assert.match(html,/let tidalFoamBuildGeneration=0,tidalFoamBuildPromise=null/,"A single generation-aware coastal build must prevent stale or duplicate foam meshes.");
+assert.match(buildSite,/await runCoastStage\('syncActiveTidalFoamIsland'/,"Startup must await the cooperative coastal mesh before publishing worldReady.");
 assert.match(html,/FOAM_TERRAIN_PROFILE_ROWS=41/,"The active coast must precompute a sub-metre terrain profile without reducing geometry density.");
 assert.match(html,/function sampleTidalFoamTerrainProfile\(foam,col,radius\)/,"Animated coast layers must interpolate cached terrain heights.");
 assert.match(html,/function cachedShorelineFoamRadius\(foam,col,t=oceanTime\)/,"The moving shoreline solver must reuse cached terrain heights.");
@@ -51,7 +55,8 @@ assert.match(html,/const measuredBackwashVelocity=Number\.isFinite\(previousShor
 assert.match(html,/const shorelineBandFade=smooth01\(\(radialOffsetFromShore\+1\.50\)\/\.18\)\*\(1-smooth01\(\(radialOffsetFromShore-\.58\)\/\.22\)\)/,"Visible foam must fade at the shoreline-band edge.");
 assert.match(html,/const trailingFoam=residual\*washTrailingProfile\[vertex\]\*\(\.18\+\.30\*backwashStrength\)\*exposedSandContact/,"Backwash strength must control exposed-sand residual foam.");
 assert.match(html,/physicalBackwashVelocity:\{implemented:true,unit:'m\/s'/,"The coast must report measured backwash speed in metres per second.");
-assert.match(html,/B\.VertexData\.ComputeNormals\(waveBodyPositions,waveBodyIndices,waveBodyNormals\)/,"The volumetric wave must receive a smooth initial normal field.");
+assert.match(html,/await computeTidalFoamNormals\(waveBodyPositions,waveBodyIndices,generation\)/,"The volumetric wave must receive a smooth, incrementally computed initial normal field.");
+assert.doesNotMatch(html,/B\.VertexData\.ComputeNormals\(waveBodyPositions,waveBodyIndices,waveBodyNormals\)/,"The full volumetric coast must not perform an unbounded synchronous normal build during startup.");
 assert.match(html,/foam.waveBodyNormalRefreshCounter>=\(isTouchDevice\?4:2\)/,"Moving breaker normals are refreshed at a throttled cadence instead of remaining frozen.");
 assert.match(html,/for\(const foam of tidalFoamMeshes\)/);
 const animateStart=html.indexOf("function animateWater(dt)");
