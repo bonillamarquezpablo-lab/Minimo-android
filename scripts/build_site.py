@@ -3617,7 +3617,7 @@ function updateWildlife(dt){
     full_scene_compile_marker = "if(typeof scene.compileMaterialsAsync==='function')sceneReadyTasks.push(scene.compileMaterialsAsync());"
     full_scene_compile_replacement = "sceneReadyTasks.push(compileStartupViewMaterialVariants().then(result=>{recordStartupTask('Compilación de shaders de la vista inicial',startupShaderWarmupStartedAt,performance.now(),'ready',result);return result;}));"
     if html.count(full_scene_compile_marker) != 1:
-        raise SystemExit("La barrera de mundo completo necesita exactamente una marca de compilación global de materiales.")
+        raise SystemExit("Falta la marca de plantilla que el generador sustituye por la compilación acotada de shaders de la isla inicial.")
 
     # Compile the active island and initial view under the startup screen. Distant-island
     # terrain and NPC variants are prewarmed as those islands enter the streaming radius.
@@ -3767,7 +3767,7 @@ function updateWildlife(dt){
         raise SystemExit("No se encontró la única barrera de disponibilidad de escena para sustituirla por la comprobación de mundo completo.")
     html = html.replace(initial_view_marker, initial_view_replacement, 1)
     if html.count(full_scene_compile_marker) != 1:
-        raise SystemExit("No se encontró la única marca de compilación global de materiales para sustituirla.")
+        raise SystemExit("No se encontró la marca de plantilla de shaders de la isla inicial para sustituirla.")
     html = html.replace(full_scene_compile_marker, full_scene_compile_replacement, 1)
 
     # On touch devices, keep the full NPC GLB upgrade out of the fauna import window.
