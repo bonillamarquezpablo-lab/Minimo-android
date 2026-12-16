@@ -56,7 +56,11 @@ assert.match(html,/const shorelineBandFade=smooth01\(\(radialOffsetFromShore\+1\
 assert.match(html,/const trailingFoam=residual\*washTrailingProfile\[vertex\]\*\(\.18\+\.30\*backwashStrength\)\*exposedSandContact/,"Backwash strength must control exposed-sand residual foam.");
 assert.match(html,/physicalBackwashVelocity:\{implemented:true,unit:'m\/s'/,"The coast must report measured backwash speed in metres per second.");
 assert.match(html,/await computeTidalFoamNormals\(waveBodyPositions,waveBodyIndices,generation\)/,"The volumetric wave must receive a smooth, incrementally computed initial normal field.");
-assert.doesNotMatch(html,/B\.VertexData\.ComputeNormals\(waveBodyPositions,waveBodyIndices,waveBodyNormals\)/,"The full volumetric coast must not perform an unbounded synchronous normal build during startup.");
+const tidalFoamStart=html.indexOf("async function buildTidalFoam(island,index,generation=tidalFoamBuildGeneration)");
+const tidalFoamEnd=html.indexOf("let activeTidalFoamIslandIndex=-2;",tidalFoamStart);
+assert.ok(tidalFoamStart>=0&&tidalFoamEnd>tidalFoamStart,"The asynchronous coastal builder must have an explicit, auditable scope.");
+assert.doesNotMatch(html.slice(tidalFoamStart,tidalFoamEnd),/B\.VertexData\.ComputeNormals\(/,"Startup geometry must not invoke unbounded synchronous Babylon normal calculation.");
+assert.match(html,/B\.VertexData\.ComputeNormals\(waveBodyPositions,waveBodyIndices,waveBodyNormals\)/,"The existing throttled runtime normal refresh must remain enabled after startup.");
 assert.match(html,/foam.waveBodyNormalRefreshCounter>=\(isTouchDevice\?4:2\)/,"Moving breaker normals are refreshed at a throttled cadence instead of remaining frozen.");
 assert.match(html,/for\(const foam of tidalFoamMeshes\)/);
 const animateStart=html.indexOf("function animateWater(dt)");
