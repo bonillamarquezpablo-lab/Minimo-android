@@ -2,10 +2,10 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-15T20:55:14.044Z",
+  "generatedAt": "2026-12-16T13:07:24.186Z",
   "run": {
-    "id": "49638814086",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/49638814086",
+    "id": "49796818786",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/49796818786",
     "commit": "0a5e832ca19d476d2a3830f699c85b191c2a90d8",
     "ref": "refs/heads/main"
   },
@@ -65,7 +65,7 @@
       "findings": [
         {
           "metric": "sceneCaptures",
-          "value": 62,
+          "value": 33,
           "unit": "captures"
         },
         {
@@ -172,35 +172,35 @@
           "status": "failed-phase",
           "phase": "Texturas, carga y preparación de cámara",
           "result": "failed",
-          "durationMs": 85762,
+          "durationMs": 114542,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Cimentación, estructuras y simulación de reparación en entorno desechable",
           "result": "failed",
-          "durationMs": 72560,
+          "durationMs": 106082,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Referencias costeras, agua, visibilidad y capturas de entorno",
           "result": "failed",
-          "durationMs": 70804,
+          "durationMs": 147705,
           "error": "exit=1 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Inventario completo, identidades y cámaras desde el agua",
           "result": "timed_out",
-          "durationMs": 1207106,
+          "durationMs": 1207113,
           "error": "Exceeded phase timeout of 1200000 ms. The child did not close after SIGKILL."
         },
         {
           "status": "failed-phase",
           "phase": "Lámina de referencias costeras",
           "result": "failed",
-          "durationMs": 39,
+          "durationMs": 57,
           "error": "exit=1 signal=none"
         },
         {
