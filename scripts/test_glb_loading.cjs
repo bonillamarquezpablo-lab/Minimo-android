@@ -7,6 +7,16 @@ const builder=fs.readFileSync('scripts/build_site.py','utf8');
 assert.match(html,/function loadWildlifeModels\(\)\s*\{\s*if\(!wildlifeModelsLoadPromise\)wildlifeModelsLoadPromise=loadWildlifeModelsOnce\(\)/);
 assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromise\]\)/);
 assert.match(html,/const npcStartupPromise=coastalReferenceMode\?Promise\.resolve\(0\):startNpcHumanModels\(\)/);
+const wildlifeDownloadStart=html.indexOf('async function downloadWildlifeBlob(kind){');
+const wildlifeDownloadEnd=html.indexOf('\n function playWildlifeAnimation',wildlifeDownloadStart);
+const wildlifeDownload=wildlifeDownloadStart>=0&&wildlifeDownloadEnd>wildlifeDownloadStart?html.slice(wildlifeDownloadStart,wildlifeDownloadEnd):'';
+assert.ok(wildlifeDownload.includes('https://cdn.jsdelivr.net/gh/trebeljahr/quaternius-showcase@')&&
+  wildlifeDownload.includes('WILDLIFE_ASSET_ROOT+file')&&
+  wildlifeDownload.includes('Promise.race([request,timeout])')&&
+  wildlifeDownload.includes('Promise.race([responseBlobWithProgress')&&
+  wildlifeDownload.includes('controller.abort()')&&
+  wildlifeDownload.includes('30000'),
+  'La descarga de cada GLB de fauna debe tener dos fuentes fijadas, timeout real también durante la lectura del cuerpo y cancelación antes de bloquear el arranque.');
 assert.match(html,/if\(!requiredReady\)throw new Error\('NPC iniciales incompletos antes de entrar/);
 const startupGateStart=builder.indexOf('startup_gate_code = """');
 const startupGateEnd=builder.indexOf('\n"""',startupGateStart+'startup_gate_code = """'.length);
