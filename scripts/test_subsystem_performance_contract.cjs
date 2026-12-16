@@ -162,7 +162,7 @@ const reflectionStart=gameHtml.indexOf('let nordicWaterReflectionBuildPromise=nu
 const reflectionEnd=gameHtml.indexOf("\n try{\n  if(B.MirrorTexture",reflectionStart);
 assert.ok(reflectionStart>=0&&reflectionEnd>reflectionStart,'The full-detail time-sliced water reflection builder must be present in game source.');
 const reflectionBuilder=gameHtml.slice(reflectionStart,reflectionEnd);
-for(const marker of ['const meshSnapshot=scene.meshes.slice();','const batchSize=isTouchDevice?72:128;','await yieldWaterReflectionBuildFrame();',"mode:'time-sliced-no-quality-reduction'","nordicWaterMirror.renderList=nextRenderList"])
+for(const marker of ['const meshSnapshot=scene.meshes.slice();','const batchSize=isTouchDevice?24:40;','await yieldWaterReflectionBuildFrame();',"mode:'time-sliced-no-quality-reduction'","nordicWaterMirror.renderList=nextRenderList"])
  assert.ok(reflectionBuilder.includes(marker),'Missing full-quality reflection scheduling: '+marker);
 for(const forbidden of ['foliageMesh','thinInstanceBatch','tinyReflectionDetail','list.length<180','reflectionFilteredMeshCount'])
  assert.ok(!reflectionBuilder.includes(forbidden),'Water reflections must keep all eligible scene detail; found content filter: '+forbidden);
