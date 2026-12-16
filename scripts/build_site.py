@@ -2124,7 +2124,7 @@ function setLoadingProgress(value,label){
         raise SystemExit("No se encontró el punto único para persistir cada GLB de fauna validado.")
     html = html.replace(wildlife_blob_ready, wildlife_blob_persist, 1)
 
-    wildlife_stream_read_marker = "    const blob=await responseBlobWithProgress(response,'Cargando modelo animal · '+kind.toUpperCase(),68,70);"
+    wildlife_stream_read_marker = "    const blob=await Promise.race([responseBlobWithProgress(response,'Cargando modelo animal · '+kind.toUpperCase(),68,70),timeout]);"
     wildlife_stream_read_replacement = "    markWildlifeStartupTrace(kind,'network-response-ready',{status:response.status});\n    markWildlifeStartupTrace(kind,'glb-stream-read');\n"+wildlife_stream_read_marker
     if html.count(wildlife_stream_read_marker) != 1:
         raise SystemExit("No se encontró el punto único de lectura del cuerpo GLB de fauna.")
