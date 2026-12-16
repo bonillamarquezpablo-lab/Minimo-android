@@ -42,7 +42,6 @@ for(const marker of [
   'EL SIN NOMBRE: estabilidad por debajo del objetivo de 60 FPS.',
   'renderPipeline.samples=Math.max(1,Math.min(qualityLabEnabled?qualityLabRequestedMsaa:(isTouchDevice?(highHeadroomQualityMobile?2:1):4),maxSamples))',
   'renderPipeline.sharpen.edgeAmount=.34',
-  'list.length<180',
   'nordicWaterMirror.refreshRate=isTouchDevice?12:8',
   'shadowMap.refreshRate=isConstrainedMobile?14:(isPerformanceMode?10:(highHeadroomQualityMobile?10:4))',
   'size=highHeadroomQualityMobile?1024:512',
@@ -50,6 +49,16 @@ for(const marker of [
   'const size=highHeadroomQualityMobile?512:256',
   'highHeadroomQualityMobile,reportedMemory',
 ]) assert.ok(builder.includes(marker),'Missing graphics-quality guardrail: '+marker);
+
+const reflectionStart=gameSource.indexOf('let nordicWaterReflectionBuildPromise=null,requestedWaterReflectionIslandIndex=-2,waterReflectionBuildGeneration=0;');
+const reflectionEnd=gameSource.indexOf("\n try{\n  if(B.MirrorTexture",reflectionStart);
+assert.ok(reflectionStart>=0&&reflectionEnd>reflectionStart,'The active-island water reflection builder must be present in source.');
+const reflectionBuilder=gameSource.slice(reflectionStart,reflectionEnd);
+for(const marker of ['const meshSnapshot=scene.meshes.slice();','const batchSize=isTouchDevice?72:128;','await yieldWaterReflectionBuildFrame();',"mode:'time-sliced-no-quality-reduction'","nordicWaterMirror.renderList=nextRenderList"])
+ assert.ok(reflectionBuilder.includes(marker),'Missing full-quality time-sliced reflection guardrail: '+marker);
+for(const forbidden of ['foliageMesh','thinInstanceBatch','tinyReflectionDetail','list.length<180','reflectionFilteredMeshCount'])
+ assert.ok(!reflectionBuilder.includes(forbidden),'Water reflections must retain all original scene detail; found destructive filter: '+forbidden);
+
 
 assert.ok(builder.includes('qualityDprCurrent=qualityDpr') && builder.includes('qualityRuntimeAdaptiveActive=!isPerformanceMode;') && builder.includes('const qualityDprAdaptiveFloor=Math.min(qualityDpr,Math.max(isTouchDevice?1.15:1.0,Number((qualityDpr*.72).toFixed(3))));') && builder.includes('qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)') && builder.includes('qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive)') && builder.includes('physicalPixelCoveragePct'), 'Quality must use real adaptive internal resolution with a bounded high-quality floor and report actual physical-pixel coverage.');
 assert.ok(builder.includes('highHeadroomQualityMobile?22:48') && builder.includes('highHeadroomQualityMobile?64:136'), 'Flagship Quality must use earlier grass LOD at 22 m / 64 m while preserving every tuft and the full near-detail geometry.');
