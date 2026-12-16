@@ -57,7 +57,8 @@ for(const marker of ["runs/'+STATUS_RUN_ID+'/previews/","phaseId+'-'+kind+'.jpg'
 assert.ok(app.includes("activeCompareZone") &&
  app.includes("setCompareImageFrame") &&
  app.includes("compareZone") &&
- app.includes("comparisonMode==='side-by-side'") && app.includes("phasePreviews"),
+ app.includes("comparisonMode==='side-by-side'") &&
+ app.includes("function getPhaseCaptureUrl") && app.includes("getPhaseCaptureUrl(selectedPreviews,'before',activePhase)") && app.includes("getPhaseCaptureUrl(selectedPreviews,'after',activePhase)"),
  "The comparison viewer must switch zones and reveal a selected hour from the four-frame contact strip.");
 assert.ok(app.includes("function toggleCompareFullscreen") && app.includes("data-compare-preset") && app.includes("compareChangedRatio") && app.includes("compareZoneDelta") && app.includes("pointerdown") && app.includes("function setComparePositionFromPointer"),
  "The visual lab must expose full-screen review, wipe presets and measured per-zone/per-phase comparison data.");
