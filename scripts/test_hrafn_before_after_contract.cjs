@@ -17,8 +17,8 @@ for(const token of [
   'api.setWaterState({time:hour,tide})','api.sceneViewSnapshot()','cameraVerified',
   'scripts/scene-capture-plan.json','framesPerBuild','manifest.zones'
 ]) assert.ok(capture.includes(token),'Missing deterministic multi-zone A/B capture feature: '+token);
-assert.match(capture,/width: 384, height: 832/);
-assert.match(capture,/deviceScaleFactor = 3\.75/);
+assert.match(capture,/width: 852, height: 480/);
+assert.match(capture,/deviceScaleFactor = 2/);
 assert.match(capture,/isMobile: true, hasTouch: true/);
 assert.match(capture,/SM-S948B/);
 assert.match(capture,/deviceMemory/);
@@ -53,11 +53,11 @@ for(const token of [
   'scripts/hrafn-before-after.mjs','scripts/create_hrafn_ab_report.py','HRAFN_BEFORE_URL',
   'HRAFN_AFTER_URL','artifacts/hrafn-before-after/report.md','Comparación gráfica móvil S26 Ultra'
 ])assert.ok(inspector.includes(token),'Unified inspector missing A/B phase: '+token);
-assert.ok(inspector.includes('zoneId+\'-\'+kind+\'.jpg\'')||inspector.includes('zoneId+\'-\'+kind'), 'Unified Inspector must publish one before/after/difference strip per zone.');
+assert.ok(inspector.includes("zoneId+'/'+phaseId+'-'+kind+'.jpg'") && inspector.includes('full-resolution-per-zone-per-hour'), 'Unified Inspector must publish each full-resolution hour separately per zone.');
 assert.match(app,/activeCompareZone/);
 assert.match(app,/setCompareImageFrame/);
 assert.match(app,/compareZone/);
-assert.match(app,/width='400%'/);
+assert.match(app,/comparisonMode==='side-by-side'/);
 assert.ok(html.includes('id="compareZone"')&&html.includes('id="compareRange"')&&html.includes('id="beforeImage"')&&html.includes('id="afterImage"'),
   'Capturas must expose the zone selector and horizontal before/after wipe.');
 for(const token of [
@@ -68,4 +68,8 @@ for(const token of [
 assert.doesNotMatch(workflow,/feature\/unified-atmosphere-system/);
 assert.doesNotMatch(workflow,/manual-game-test-no-inspector|pull_request\.number\s*[!=]=\s*121/);
 assert.doesNotMatch(workflow,/^    continue-on-error:\s*true$/m);
-console.log('MULTI-ZONE A/B + FOUR HOURS + HORIZONTAL WIPE CONTRACT OK');
+assert.match(report,/phasePreviews/);
+assert.match(report,/quality=preview_jpeg_quality, subsampling=0/);
+assert.match(inspector,/framesPerBuild/);
+assert.match(capture,/await new Promise\(resolve=>requestAnimationFrame/);
+console.log('MULTI-ZONE A/B + FOUR HOURS + FULL-RESOLUTION CAPTURE CONTRACT OK');
