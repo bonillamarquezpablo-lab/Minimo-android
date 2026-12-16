@@ -34,7 +34,7 @@ const npcLoaderEnd=html.indexOf(' let nearbyNpcVisualUpgradeTimer',npcLoaderStar
 const npcLoaderSource=npcLoaderStart>=0&&npcLoaderEnd>npcLoaderStart?html.slice(npcLoaderStart,npcLoaderEnd):'';
 assert.ok(npcLoaderSource.length>0&&
   !npcLoaderSource.includes('await purgeLegacyVikingWarriorCache();')&&
-  /Promise\\.race\\(\\[readEnemyHumanCache\\(\\),new Promise\\(resolve=>setTimeout\\(\\(\\)=>resolve\\(null\\),1800\\)\\)\\]\\)/.test(npcLoaderSource)&&
+  /Promise\.race\(\[readEnemyHumanCache\(\),new Promise\(resolve=>setTimeout\(\(\)=>resolve\(null\),1800\)\)\]\)/.test(npcLoaderSource)&&
   !npcLoaderSource.includes('await saveEnemyHumanCache(knightBlob)')&&
   !npcLoaderSource.includes('await saveCivilianHumanCache(blob)')&&
   !npcLoaderSource.includes('await saveCivilianHumanCache(civilianBlob)'),
