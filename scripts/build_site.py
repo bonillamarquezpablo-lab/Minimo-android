@@ -2118,20 +2118,27 @@ function setLoadingProgress(value,label){
         raise SystemExit("No se encontró la cabecera de descarga de fauna.")
     html = html.replace(wildlife_download_head, wildlife_download_cached, 1)
 
-    wildlife_blob_ready = "   if(!await isValidGLB(blob))throw new Error(kind+': archivo GLB no válido.');\n   return blob;"
-    wildlife_blob_persist = "   markWildlifeStartupTrace(kind,'glb-validation');if(!await isValidWildlifeGLB(blob,kind))throw new Error(kind+': archivo GLB no válido o rig sin reparar.');\n   markWildlifeStartupTrace(kind,'cache-persist');await saveWildlifeModelCache(kind,blob);\n   markWildlifeStartupTrace(kind,'blob-ready',{bytes:blob.size});return blob;"
+    wildlife_blob_ready = "    if(!await isValidGLB(blob))throw new Error(kind+': archivo GLB no válido.');\n    return blob;"
+    wildlife_blob_persist = "    markWildlifeStartupTrace(kind,'glb-validation');if(!await isValidWildlifeGLB(blob,kind))throw new Error(kind+': archivo GLB no válido o rig sin reparar.');\n    markWildlifeStartupTrace(kind,'cache-persist');await saveWildlifeModelCache(kind,blob);\n    markWildlifeStartupTrace(kind,'blob-ready',{bytes:blob.size});return blob;"
     if html.count(wildlife_blob_ready) != 1:
         raise SystemExit("No se encontró el punto único para persistir cada GLB de fauna validado.")
     html = html.replace(wildlife_blob_ready, wildlife_blob_persist, 1)
 
-    wildlife_stream_read_marker = "   const blob=await responseBlobWithProgress(response,'Cargando modelo animal · '+kind.toUpperCase(),68,70);"
-    wildlife_stream_read_replacement = "   markWildlifeStartupTrace(kind,'network-response-ready',{status:response.status});\n   markWildlifeStartupTrace(kind,'glb-stream-read');\n"+wildlife_stream_read_marker
+    wildlife_stream_read_marker = "    const blob=await responseBlobWithProgress(response,'Cargando modelo animal · '+kind.toUpperCase(),68,70);"
+    wildlife_stream_read_replacement = "    markWildlifeStartupTrace(kind,'network-response-ready',{status:response.status});\n    markWildlifeStartupTrace(kind,'glb-stream-read');\n"+wildlife_stream_read_marker
     if html.count(wildlife_stream_read_marker) != 1:
         raise SystemExit("No se encontró el punto único de lectura del cuerpo GLB de fauna.")
     html = html.replace(wildlife_stream_read_marker, wildlife_stream_read_replacement, 1)
 
-    wildlife_download_catch_marker = "  }catch(err){if(err&&err.name==='AbortError')throw new Error(kind+': descarga agotada.');throw err;}"
-    wildlife_download_catch_replacement = "  }catch(err){markWildlifeStartupTrace(kind,'download-failed',{error:String(err&&err.message||err).slice(0,180)});if(err&&err.name==='AbortError')throw new Error(kind+': descarga agotada.');throw err;}"
+    wildlife_download_catch_marker = """   }catch(err){
+    controller.abort();
+    failures.push(String(err&&err.message||err).slice(0,180));
+    console.warn('Fuente de fauna no disponible; se probará la siguiente:',{kind,source:index===0?'GitHub Raw':'jsDelivr',error:failures[failures.length-1]});"""
+    wildlife_download_catch_replacement = """   }catch(err){
+    markWildlifeStartupTrace(kind,'download-failed',{error:String(err&&err.message||err).slice(0,180)});
+    controller.abort();
+    failures.push(String(err&&err.message||err).slice(0,180));
+    console.warn('Fuente de fauna no disponible; se probará la siguiente:',{kind,source:index===0?'GitHub Raw':'jsDelivr',error:failures[failures.length-1]});"""
     if html.count(wildlife_download_catch_marker) != 1:
         raise SystemExit("No se encontró el catch único de descarga GLB de fauna.")
     html = html.replace(wildlife_download_catch_marker, wildlife_download_catch_replacement, 1)
