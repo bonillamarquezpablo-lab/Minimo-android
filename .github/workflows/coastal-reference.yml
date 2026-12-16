@@ -62,6 +62,8 @@ concurrency:
 jobs:
   unified-inspector:
     name: 'Inspector único: todas las pruebas, diagnósticos y capturas'
+    environment:
+      name: inspector-status-publish
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
