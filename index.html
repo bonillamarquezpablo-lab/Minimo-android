@@ -4406,7 +4406,8 @@ void main(void){
     const p1=i1*3,p2=i2*3,p3=i3*3;
     const p1p2x=positions[p1]-positions[p2],p1p2y=positions[p1+1]-positions[p2+1],p1p2z=positions[p1+2]-positions[p2+2];
     const p3p2x=positions[p3]-positions[p2],p3p2y=positions[p3+1]-positions[p2+1],p3p2z=positions[p3+2]-positions[p2+2];
-    const nx=p1p2y*p3p2z-p1p2z*p3p2y,ny=p1p2z*p3p2x-p1p2x*p3p2z,nz=p1p2x*p3p2y-p1p2y*p3p2x;
+    const faceX=p1p2y*p3p2z-p1p2z*p3p2y,faceY=p1p2z*p3p2x-p1p2x*p3p2z,faceZ=p1p2x*p3p2y-p1p2y*p3p2x;
+    const faceLength=Math.hypot(faceX,faceY,faceZ)||1,nx=faceX/faceLength,ny=faceY/faceLength,nz=faceZ/faceLength;
     normals[p1]+=nx;normals[p1+1]+=ny;normals[p1+2]+=nz;
     normals[p2]+=nx;normals[p2+1]+=ny;normals[p2+2]+=nz;
     normals[p3]+=nx;normals[p3+1]+=ny;normals[p3+2]+=nz;
