@@ -2966,10 +2966,19 @@ function updateWildlife(dt){
    try{performance.measure('elsn:coast:'+name,'elsn:coast:'+name+':start','elsn:coast:'+name+':end');performance.clearMarks('elsn:coast:'+name+':start');performance.clearMarks('elsn:coast:'+name+':end');performance.clearMeasures('elsn:coast:'+name);}catch(_){}
    return durationMs;
   };
-  const runCoastStage=(name,work)=>{
+  const runCoastStage=async(name,work)=>{
    const startedAt=performance.now();coastMark(name,'start');
-   try{const value=work();coastMeasure(name,startedAt,'complete',null);return value;}
-   catch(error){const message=String(error&&error.message||error).slice(0,240);coastReport.errors.push({stage:name,message});coastMeasure(name,startedAt,'error',message);return null;}
+   try{
+    const value=work();
+    const resolved=value&&typeof value.then==='function'?await value:value;
+    coastMeasure(name,startedAt,'complete',null);
+    return resolved;
+   }catch(error){
+    const message=String(error&&error.message||error).slice(0,240);
+    coastReport.errors.push({stage:name,message});
+    coastMeasure(name,startedAt,'error',message);
+    return null;
+   }
   };
   const yieldStartupCoastFrame=(label)=>new Promise(resolve=>{
    const startedAt=performance.now();let settled=false;
@@ -3146,7 +3155,7 @@ function updateWildlife(dt){
    runCoastStage('syncActiveTidalFoamIsland',()=>syncActiveTidalFoamIsland());
    await yieldStartupCoastFrame('después de syncActiveTidalFoamIsland');
    if(coastAborted)return;
-   runCoastStage('syncNordicWaterReflectionIsland',()=>syncNordicWaterReflectionIsland());
+   await runCoastStage('syncNordicWaterReflectionIsland',()=>syncNordicWaterReflectionIsland());
    const compilePromise=startReflectionShaderWarmup();
    await yieldStartupCoastFrame('después de syncNordicWaterReflectionIsland');
    if(coastAborted)return;
