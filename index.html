@@ -9178,7 +9178,7 @@ function createRealWeapon(type='axe'){
       if(mesh===skyDome||mesh===sunHalo||mesh===sunDisc){nextRenderList.push(mesh);continue;}
       if(!island)continue;
       try{
-       if(typeof mesh.computeWorldMatrix==='function')mesh.computeWorldMatrix(true);
+       if(typeof mesh.computeWorldMatrix==='function')mesh.computeWorldMatrix(false);
        const bounds=mesh.getBoundingInfo&&mesh.getBoundingInfo();
        const center=bounds&&bounds.boundingBox?bounds.boundingBox.centerWorld:(mesh.getAbsolutePosition&&mesh.getAbsolutePosition());
        if(!center)continue;
