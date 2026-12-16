@@ -48,7 +48,7 @@ assert.ok(modelPrefetchStart>=0&&npcLoaderStart>modelPrefetchStart&&
   html.includes("takePrefetchedStartupModel(localPrefetchUrl,'Fauna '+kind)")&&
   html.includes("window.__ELSN_STARTUP_MODEL_PREFETCH__"),
   'Los GLB obligatorios de protagonista secundario, gaviotas y fauna deben comenzar a descargarse en segundo plano antes de la fase de montaje NPC y reutilizar sus blobs sin repetir la descarga.');
-assert.ok((html.match(/Promise\\.race\\(\\[readCivilianHumanCache\\(\\)/g)||[]).length>=2&&
+assert.ok(html.split("Promise.race([readCivilianHumanCache(),").length>=3&&
   !html.includes("civilianBlob=await readCivilianHumanCache()"),
   'La lectura de caché de aldeanos debe estar limitada también en la ruta móvil secuencial; nunca puede bloquear indefinidamente la carga obligatoria.');
 assert.ok(html.includes("setTimeout(()=>controller.abort(),120000)")&&
