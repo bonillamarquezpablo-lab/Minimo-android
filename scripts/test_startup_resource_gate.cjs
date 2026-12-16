@@ -61,6 +61,15 @@ assert.ok(html.includes("wildlifeCacheOperation") &&
   html.includes("cache-write") &&
   html.includes("window.__ELSN_WILDLIFE_STARTUP_TRACE__"),
   'Persistent wildlife cache reads and writes must be bounded and expose their live stage, so a stalled Cache API cannot hold startup indefinitely.');
+const wildlifeInstantiationStart=html.indexOf("async function instantiateWildlifeAnimal(");
+const wildlifeInstantiationEnd=html.indexOf("function loadWildlifeModels(",wildlifeInstantiationStart);
+assert.ok(wildlifeInstantiationStart>=0&&wildlifeInstantiationEnd>wildlifeInstantiationStart,
+  'The wildlife importer must remain a separately inspectable startup stage.');
+const wildlifeInstantiation=html.slice(wildlifeInstantiationStart,wildlifeInstantiationEnd);
+assert.ok(!/await yieldStartupFrame\\(\\)/.test(wildlifeInstantiation.slice(0,wildlifeInstantiation.indexOf("timedGlbStage("))) &&
+  wildlifeInstantiation.includes("babylon-import-start") &&
+  wildlifeInstantiation.includes("timedGlbStage('Fauna '+kind,'importación Babylon'"),
+  'Animal GLB import must not wait on a render-frame yield before starting the bounded Babylon import; its live stage must be observable.');
 assert.ok(html.includes("glb-container-inspection") &&
   html.includes("babylon-import-ready") &&
   html.includes("texture-readiness") &&
