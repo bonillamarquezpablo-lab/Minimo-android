@@ -159,7 +159,7 @@ assert.ok(builder.includes('const targetFrameRate=isPerformanceMode?30:60;'), 'T
 assert.ok(builder.includes("Math.min(deviceDpr,isTouchDevice?(highHeadroomQualityMobile?deviceDpr:1.45):1.65)"), 'Mobile Quality must retain its original full-resolution scale.');
 assert.ok(builder.includes("const mirrorSize=isTouchDevice?(isConstrainedMobile?384:640):1024") && builder.includes("nordicWaterMirror.refreshRate=isTouchDevice?12:8"), 'The water reflection resolution and refresh cadence must remain at their original full-quality settings.');
 const reflectionStart=gameHtml.indexOf('let nordicWaterReflectionBuildPromise=null,requestedWaterReflectionIslandIndex=-2,waterReflectionBuildGeneration=0;');
-const reflectionEnd=gameHtml.indexOf("\\n try{\\n  if(B.MirrorTexture",reflectionStart);
+const reflectionEnd=gameHtml.indexOf("\n try{\n  if(B.MirrorTexture",reflectionStart);
 assert.ok(reflectionStart>=0&&reflectionEnd>reflectionStart,'The full-detail time-sliced water reflection builder must be present in game source.');
 const reflectionBuilder=gameHtml.slice(reflectionStart,reflectionEnd);
 for(const marker of ['const meshSnapshot=scene.meshes.slice();','const batchSize=isTouchDevice?72:128;','await yieldWaterReflectionBuildFrame();',"mode:'time-sliced-no-quality-reduction'","nordicWaterMirror.renderList=nextRenderList"])
