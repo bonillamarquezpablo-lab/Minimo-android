@@ -5957,7 +5957,7 @@ async function takePrefetchedStartupModel(url,label){
 }
 const startupCriticalModelPrefetchEntries=[
  [ENEMY_HUMAN_GLB_URL,'caballero acorazado'],
- [CIVILIAN_HUMAN_GLB_URL,'aldeano riggeado'],
+ ...((isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance)?[]:[[CIVILIAN_HUMAN_GLB_URL,'aldeano riggeado']]),
  [new URL('./assets/models/Seagull.glb',document.baseURI).href,'cinco gaviotas'],
  ...Object.entries(WILDLIFE_MODEL_DEFS).map(([kind,definition])=>[new URL('./assets/models/wildlife/'+definition.file,document.baseURI).href,'fauna '+kind])
 ];
