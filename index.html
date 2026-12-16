@@ -9091,7 +9091,9 @@ function createRealWeapon(type='axe'){
   const meshSnapshot=scene.meshes.slice();
   const nextRenderList=[];
   const island=islandIndex>=0?land[islandIndex]:null;
-  const batchSize=isTouchDevice?72:128;
+  // Keep each reflection scan slice small enough to yield before a long frame can starve
+  // the coastal-startup deadline; every eligible mesh still enters the same render list.
+  const batchSize=isTouchDevice?24:40;
   const startedAt=performance.now();
   const build=async()=>{
    try{
