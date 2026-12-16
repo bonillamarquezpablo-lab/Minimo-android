@@ -5114,8 +5114,8 @@ void main(void){
  async function instantiateWildlifeAnimal(kind,x,z,size=1,index=0,homeIslandIndex=landIslandIndex(x,z)){
   const animalStageStartedAt=performance.now();
   setLoadingProgress(93,'Preparando '+String(kind).toUpperCase()+' · modelo y esqueleto…');
-  await yieldStartupFrame();
-  const blob=wildlifeBlobs.get(kind);if(!blob)return null;
+  if(typeof markWildlifeStartupTrace==='function')markWildlifeStartupTrace(kind,'animal-import-queued',{index,homeIslandIndex});
+  const blob=wildlifeBlobs.get(kind);if(!blob){if(typeof markWildlifeStartupTrace==='function')markWildlifeStartupTrace(kind,'animal-blob-missing');return null;}
   const homeIsland=land[homeIslandIndex];
   if(!homeIsland||!isSafeIslandGroundPoint(homeIsland,x,z,Infinity,1.05,.52))return null;
   let imported=null,objectUrl=null,actor=null;
@@ -5123,7 +5123,7 @@ void main(void){
    // Import each GLB independently into the live scene; never clone a skinned mesh/skeleton.
    objectUrl=URL.createObjectURL(blob);
    setLoadingProgress(93.2,'Importando rig animal · '+String(kind).toUpperCase()+'…');
-   await yieldStartupFrame();
+   if(typeof markWildlifeStartupTrace==='function')markWildlifeStartupTrace(kind,'babylon-import-start',{bytes:blob.size,index,homeIslandIndex});
    imported=await timedGlbStage('Fauna '+kind,'importación Babylon',()=>B.SceneLoader.ImportMeshAsync('',objectUrl,'',scene,undefined,'.glb'),blob.size);
    const allNodes=[...(imported.transformNodes||[]),...(imported.meshes||[])],nodeSet=new Set(allNodes),unique=[...new Set(allNodes)];
    const roots=unique.filter(node=>!node.parent||!nodeSet.has(node.parent));
