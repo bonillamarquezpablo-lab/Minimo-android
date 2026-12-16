@@ -6710,7 +6710,7 @@ startupModelPrefetchReport.status='fetching-in-background';
       let civilianBlob=null,civilianSource='';
       if(civilianWarmupPromise){const warmed=await civilianWarmupPromise;if(warmed.error)throw warmed.error;if(warmed.value){civilianBlob=warmed.value.blob;civilianSource=warmed.value.source;}}
       if(!civilianBlob){
-       civilianBlob=await readCivilianHumanCache();civilianSource=civilianBlob?'caché propia de aldeanos':'';
+       civilianBlob=await Promise.race([readCivilianHumanCache(),new Promise(resolve=>setTimeout(()=>resolve(null),4000))]);civilianSource=civilianBlob?'caché propia de aldeanos':'';
        if(civilianBlob&&!await isValidGLB(civilianBlob)){console.warn('Caché de aldeanos inválida; se volverá a descargar.');civilianBlob=null;}
        if(!civilianBlob){report('Localizando el modelo humano rigged de los aldeanos…');const downloaded=await downloadCivilianGLB();civilianBlob=downloaded.blob;civilianSource='Grab3D · Man Base Mesh rigged · '+downloaded.url;void saveCivilianHumanCache(civilianBlob);}
       }
