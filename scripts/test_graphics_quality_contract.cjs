@@ -8,7 +8,7 @@ const gameSource=fs.readFileSync('index.html','utf8');
 const atmosphere=fs.readFileSync('scripts/nordic/atmosphere-system.js','utf8');
 const qualityLab=fs.readFileSync('scripts/quality-render-lab.js','utf8');
 
-assert.ok(gameSource.includes('const meshSnapshot=scene.meshes.slice();') && gameSource.includes('const batchSize=isTouchDevice?72:128;') && gameSource.includes('await yieldWaterReflectionBuildFrame();') && gameSource.includes("mode:'time-sliced-no-quality-reduction'"), 'Water reflection setup must be time-sliced without discarding geometry or reducing visual quality.');
+assert.ok(gameSource.includes('const meshSnapshot=scene.meshes.slice();') && gameSource.includes('const batchSize=isTouchDevice?24:40;') && gameSource.includes('await yieldWaterReflectionBuildFrame();') && gameSource.includes("mode:'time-sliced-no-quality-reduction'"), 'Water reflection setup must be time-sliced without discarding geometry or reducing visual quality.');
 
 for(const marker of [
   'highTierGpuMatch=',
@@ -54,7 +54,7 @@ const reflectionStart=gameSource.indexOf('let nordicWaterReflectionBuildPromise=
 const reflectionEnd=gameSource.indexOf("\n try{\n  if(B.MirrorTexture",reflectionStart);
 assert.ok(reflectionStart>=0&&reflectionEnd>reflectionStart,'The active-island water reflection builder must be present in source.');
 const reflectionBuilder=gameSource.slice(reflectionStart,reflectionEnd);
-for(const marker of ['const meshSnapshot=scene.meshes.slice();','const batchSize=isTouchDevice?72:128;','await yieldWaterReflectionBuildFrame();',"mode:'time-sliced-no-quality-reduction'","nordicWaterMirror.renderList=nextRenderList"])
+for(const marker of ['const meshSnapshot=scene.meshes.slice();','const batchSize=isTouchDevice?24:40;','await yieldWaterReflectionBuildFrame();',"mode:'time-sliced-no-quality-reduction'","nordicWaterMirror.renderList=nextRenderList"])
  assert.ok(reflectionBuilder.includes(marker),'Missing full-quality time-sliced reflection guardrail: '+marker);
 for(const forbidden of ['foliageMesh','thinInstanceBatch','tinyReflectionDetail','list.length<180','reflectionFilteredMeshCount'])
  assert.ok(!reflectionBuilder.includes(forbidden),'Water reflections must retain all original scene detail; found destructive filter: '+forbidden);
