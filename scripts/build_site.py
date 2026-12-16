@@ -3147,12 +3147,12 @@ function updateWildlife(dt){
   }
   const runCoastPreparation=async()=>{
    setLoadingProgress(94,'Preparando la costa y los reflejos de la isla inicial…');
-   runCoastStage('syncActiveBeachIsland',()=>syncActiveBeachIsland());
+   await runCoastStage('syncActiveBeachIsland',()=>syncActiveBeachIsland());
    await yieldStartupCoastFrame('después de syncActiveBeachIsland');
    if(coastAborted)return;
    coastReport.islandIndex=activeBeachIslandIndex;
    if(coastReport.islandIndex<0){coastReport.errors.push({stage:'isla inicial',message:'activeBeachIslandIndex es '+coastReport.islandIndex});return;}
-   runCoastStage('syncActiveTidalFoamIsland',()=>syncActiveTidalFoamIsland());
+   await runCoastStage('syncActiveTidalFoamIsland',()=>syncActiveTidalFoamIsland());
    await yieldStartupCoastFrame('después de syncActiveTidalFoamIsland');
    if(coastAborted)return;
    await runCoastStage('syncNordicWaterReflectionIsland',()=>syncNordicWaterReflectionIsland());
