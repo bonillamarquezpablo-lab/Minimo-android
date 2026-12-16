@@ -66,7 +66,7 @@ const wildlifeInstantiationEnd=html.indexOf("function loadWildlifeModels(",wildl
 assert.ok(wildlifeInstantiationStart>=0&&wildlifeInstantiationEnd>wildlifeInstantiationStart,
   'The wildlife importer must remain a separately inspectable startup stage.');
 const wildlifeInstantiation=html.slice(wildlifeInstantiationStart,wildlifeInstantiationEnd);
-assert.ok(!/await yieldStartupFrame\\(\\)/.test(wildlifeInstantiation.slice(0,wildlifeInstantiation.indexOf("timedGlbStage("))) &&
+assert.ok(!wildlifeInstantiation.slice(0,wildlifeInstantiation.indexOf("timedGlbStage(")).includes("await yieldStartupFrame(") &&
   wildlifeInstantiation.includes("babylon-import-start") &&
   wildlifeInstantiation.includes("timedGlbStage('Fauna '+kind,'importación Babylon'"),
   'Animal GLB import must not wait on a render-frame yield before starting the bounded Babylon import; its live stage must be observable.');
