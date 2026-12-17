@@ -574,7 +574,7 @@
       const verified=!!(phaseRow?.before?.cameraVerified&&phaseRow?.after?.cameraVerified);
       totalPairs++;
       const imageLink=(url,label,side)=>url
-        ?'<a class="evidence-image-link" data-evidence-side="'+side+'" href="'+esc(url)+'" target="_blank" rel="noopener" aria-label="Abrir imagen '+side+' de '+esc(zoneLabel)+' · '+esc(phase.label)+'"><img data-evidence-image="true" data-evidence-pair="'+esc(pairKey)+'" data-evidence-side="'+side+'" src="'+esc(url)+'" alt="'+esc(zoneLabel)+' · '+esc(phase.label)+' · '+side+'" loading="lazy" decoding="async"><span>'+side+'</span><small class="evidence-image-state">Comprobando…</small></a>'
+        ?'<a class="evidence-image-link" data-evidence-side="'+side+'" href="'+esc(url)+'" target="_blank" rel="noopener" aria-label="Abrir imagen '+side+' de '+esc(zoneLabel)+' · '+esc(phase.label)+'"><img data-evidence-image="true" data-evidence-key="'+esc(pairKey)+'" data-evidence-side="'+side+'" src="'+esc(url)+'" alt="'+esc(zoneLabel)+' · '+esc(phase.label)+' · '+side+'" loading="lazy" decoding="async"><span>'+side+'</span><small class="evidence-image-state">Comprobando…</small></a>'
         :'<div class="evidence-missing">'+label+' no generada</div>';
       if(before)totalImages++;
       if(after)totalImages++;
@@ -724,6 +724,8 @@
       if(empty)empty.hidden=false;
       if(status)status.textContent='Captura rechazada: falta una imagen íntegra de la pareja.';
       $('compareOverallStatus').textContent='CAPTURA NO VÁLIDA';
+      const source=progressData?._sourceRun;
+      setCompareEmpty('No se pudo verificar la captura','Una imagen no se ha podido cargar o no alcanza la resolución mínima. Pulsa Reintentar para volver a comprobar los archivos.',true,source?.html_url?source.html_url+'#artifacts':'');
       return;
     }
     if(ready){
@@ -1000,6 +1002,7 @@
         return;
       }
       setCompareControlsEnabled(false);
+      $('compareOverallStatus').textContent='VERIFICANDO IMÁGENES';
       setCaptureSaveStatus('Comprobando integridad de las imágenes originales…');
       setCompareEmpty('Verificando capturas','La cámara ya está verificada. Se están cargando los dos PNG originales y comprobando sus dimensiones.',false);
       const phaseIndex=PHASES.findIndex(phase=>phase.id===activePhase);
