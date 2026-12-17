@@ -5,10 +5,62 @@ import vm from 'node:vm';
 const source = fs.readFileSync(new URL('./operation-trace-core.js', import.meta.url), 'utf8');
 const timers = new Map();
 let nextTimer = 1;
+
 function IDBObjectStore() { this.name = 'villagers'; }
-IDBObjectStore.prototype.get = function () { return { addEventListener() {} }; };
+IDBObjectStore.prototype.get = function () {
+  const handlers = {};
+  return { addEventListener(name, callback) {
+    handlers[name] = callback;
+    if (name === 'success') queueMicrotask(() => handlers.success?.());
+  } };
+};
+
+class FakeXMLHttpRequest {
+  constructor() { this.listeners = new Map(); this.status = 200; this.response = null; }
+  addEventListener(name, callback) {
+    if (!this.listeners.has(name)) this.listeners.set(name, new Set());
+    this.listeners.get(name).add(callback);
+  }
+  removeEventListener(name, callback) { this.listeners.get(name)?.delete(callback); }
+  dispatch(name) { for (const callback of this.listeners.get(name) || []) callback.call(this, { type: name, target: this }); }
+  open(method, url) { this.method = method; this.url = url; return this; }
+  send() { queueMicrotask(() => this.dispatch('loadend')); }
+}
+
+const pendingImports = [];
+const scene = { name: 'test-scene' };
+const SceneLoader = {
+  ImportMeshAsync(...args) {
+    return new Promise(resolve => pendingImports.push(() => resolve({ meshes: [], args })));
+  },
+  LoadAssetContainerAsync() { return Promise.resolve({ meshes: [] }); },
+  AppendAsync() { return Promise.resolve(undefined); }
+};
+
+class FakeResponse {
+  constructor(url) { this.url = url; this.status = 200; }
+  blob() { return Promise.resolve({ type: 'model/gltf-binary' }); }
+}
+class FakeURL extends URL {
+  static createObjectURL(blob) {
+    const id = ++FakeURL.nextId;
+    FakeURL.blobs.set('blob:https://game.invalid/' + id, blob);
+    return 'blob:https://game.invalid/' + id;
+  }
+  static revokeObjectURL(url) { FakeURL.blobs.delete(String(url)); }
+}
+FakeURL.nextId = 0;
+FakeURL.blobs = new Map();
+
 const context = {
   IDBObjectStore,
+  XMLHttpRequest: FakeXMLHttpRequest,
+  BABYLON: { SceneLoader },
+  Response: FakeResponse,
+  URL: FakeURL,
+  location: { href: 'https://game.invalid/' },
+  fetch: async () => ({ status: 200 }),
+  addEventListener() {},
   performance: { now: (() => { let n = 0; return () => (n += 10); })() },
   setTimeout(fn) { const id = nextTimer++; timers.set(id, fn); return id; },
   clearTimeout(id) { timers.delete(id); },
@@ -16,32 +68,40 @@ const context = {
   Promise,
   Map,
   Set,
+  WeakMap,
   Object,
   Array,
   Number,
   String,
   Math,
   Error,
-  console
+  console,
+  queueMicrotask
 };
 context.globalThis = context;
+context.window = context;
 vm.runInNewContext(source, context);
 const trace = context.ELSN_OPERATION_TRACE;
 assert.ok(trace, 'runtime tracing API must attach');
 assert.equal(trace.version, 1);
 
+let report = trace.snapshot();
+assert.equal(report.observers.xhr, true, 'XMLHttpRequest must be intercepted automatically');
+assert.equal(report.observers.babylon, true, 'Babylon SceneLoader must be intercepted automatically');
+assert.equal(report.observers.fetch, true, 'fetch must be intercepted automatically');
+
 const store = new context.IDBObjectStore();
 store.get('villager-17');
 store.get('villager-17');
-assert.ok(trace.snapshot().records.some(item => item.code === 'duplicate-operation-overlap' && item.operation === 'indexeddb.get'),
+assert.ok(trace.snapshot().records.some(item =>
+  item.code === 'duplicate-operation-overlap' && item.operation === 'indexeddb.get'),
   'repeated reads of the same IndexedDB key must be detected automatically');
 
 const first = trace.begin('cache.read', { key: 'villagers' });
 const second = trace.begin('cache.read', { key: 'villagers' });
-let report = trace.snapshot();
+report = trace.snapshot();
 assert.ok(report.counters.duplicate >= 1, 'overlapping identical operations must be detected');
 assert.ok(report.records.some(item => item.code === 'duplicate-operation-overlap'));
-
 first.end();
 second.fail(new Error('cache unavailable'));
 report = trace.snapshot();
@@ -56,21 +116,96 @@ report = trace.snapshot();
 assert.ok(report.records.some(item => item.code === 'cache-read-timeout'));
 assert.ok(report.records.every(item => typeof item.type === 'string'), 'records must be structured');
 
-const bounded = trace.snapshot();
+const cursorBeforeGlb = trace.snapshot().cursor;
+const firstImport = context.BABYLON.SceneLoader.ImportMeshAsync('', 'https://cdn.example/models/', 'wolf.glb', scene);
+const secondImport = context.BABYLON.SceneLoader.ImportMeshAsync('', 'https://cdn.example/models/', 'wolf.glb', scene);
+report = trace.snapshot();
+assert.ok(report.records.some(item => item.code === 'duplicate-operation-overlap' &&
+  item.operation === 'babylon.ImportMeshAsync'), 'overlapping imports of the same GLB must be detected');
+assert.ok(report.active.some(item => item.operation === 'babylon.ImportMeshAsync' &&
+  item.details.assetFormat === 'glb' && item.details.resourceKey === 'https://cdn.example/models/wolf.glb'),
+  'active GLB imports must expose a stable resource identity');
+assert.ok(report.active.some(item => typeof item.details.origin === 'string' && item.details.origin.length > 0),
+  'GLB imports must retain the initiating call-site stack');
+for (const complete of pendingImports.splice(0)) complete();
+await Promise.all([firstImport, secondImport]);
+
+await context.BABYLON.SceneLoader.LoadAssetContainerAsync(
+  'https://cdn.example/models/', 'deer.glb', scene);
+await context.BABYLON.SceneLoader.AppendAsync(
+  'https://cdn.example/models/', 'village.glb', scene);
+report = trace.snapshot({ since: cursorBeforeGlb });
+assert.ok(report.records.some(item => item.operation === 'babylon.LoadAssetContainerAsync'));
+assert.ok(report.records.some(item => item.operation === 'babylon.AppendAsync'));
+assert.ok(report.records.some(item => item.operation === 'babylon.ImportMeshAsync' &&
+  item.type === 'operation-finish' && item.status === 'ok'),
+  'Babylon import completions must be recorded');
+
+const xhrCursor = trace.snapshot().cursor;
+const xhrOne = new context.XMLHttpRequest();
+xhrOne.open('GET', 'https://cdn.example/models/wolf.glb');
+xhrOne.send();
+const xhrTwo = new context.XMLHttpRequest();
+xhrTwo.open('GET', 'https://cdn.example/models/wolf.glb');
+xhrTwo.send();
+report = trace.snapshot({ since: xhrCursor });
+assert.ok(report.records.some(item => item.code === 'duplicate-operation-overlap' &&
+  item.operation === 'network.xhr'), 'duplicate GLB XHR requests must be detected');
+assert.ok(report.records.some(item => item.operation === 'network.xhr' &&
+  item.transport === 'xhr' && item.assetFormat === 'glb'));
+
+const fetchResponse = await context.fetch('https://cdn.example/models/boar.glb');
+assert.equal(fetchResponse.status, 200);
+const response = new context.Response('https://cdn.example/models/wolf.glb');
+const blob = await response.blob();
+const objectUrl = context.URL.createObjectURL(blob);
+const blobImport = context.BABYLON.SceneLoader.LoadAssetContainerAsync('', objectUrl, scene);
+report = trace.snapshot();
+const blobImportStart = report.records.find(item => item.operation === 'babylon.LoadAssetContainerAsync' &&
+  item.type === 'operation-start' && item.sourceKind === 'blob');
+assert.ok(blobImportStart, 'GLB imports through blob URLs must be traced');
+assert.equal(blobImportStart.resourceKey, 'https://cdn.example/models/wolf.glb',
+  'blob imports must remain correlated with the original fetched resource');
+assert.ok(blobImportStart.blobId, 'blob imports must expose a bounded, local blob identity');
+await blobImport;
+context.URL.revokeObjectURL(objectUrl);
+
+const afterCurrentCursor = trace.snapshot().cursor;
+assert.equal(trace.snapshot({ since: afterCurrentCursor }).records.length, 0,
+  'incremental snapshots must not repeat records already consumed');
+const newSpan = trace.begin('incremental.probe');
+newSpan.end();
+const incremental = trace.snapshot({ since: afterCurrentCursor });
+assert.ok(incremental.records.length > 0 && incremental.records.every(item => item.seq > afterCurrentCursor),
+  'incremental snapshots must contain only events newer than their cursor');
+assert.equal(incremental.sessionId, trace.sessionId, 'all records must belong to one trace session');
+
+const boundedCursor = trace.snapshot().cursor;
 for (let i = 0; i < 300; i++) trace.begin('bounded.' + i).end();
-assert.ok(trace.snapshot().records.length <= 240, 'record buffer must remain bounded');
-assert.ok(trace.snapshot().counters.dropped > 0, 'dropped evidence must be counted');
+report = trace.snapshot();
+assert.ok(report.records.length <= 240, 'record buffer must remain bounded');
+assert.ok(report.counters.dropped > 0, 'dropped evidence must be counted');
+const afterOverflow = trace.snapshot({ since: boundedCursor });
+assert.ok(afterOverflow.droppedSinceCursor > 0,
+  'incremental snapshots must disclose events evicted before the next sample could collect them');
 
 const gameEntry = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const inspector = fs.readFileSync(new URL('../inspector/phase1-live.js', import.meta.url), 'utf8');
 const serviceWorker = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-assert.ok(gameEntry.includes('./scripts/operation-trace-core.js?v=1'), 'the game entry must load the tracer before runtime work');
-assert.ok(inspector.includes('win.ELSN_OPERATION_TRACE.snapshot()'), 'Inspector samples must retain runtime operation traces');
-assert.ok(inspector.includes('operationTrace:'), 'operation traces must be included in exported session evidence');
+assert.ok(gameEntry.includes('./scripts/operation-trace-core.js?v=1'),
+  'the game entry must load the tracer before runtime work');
+assert.ok(inspector.includes('snapshot({ since: operationTraceCursor })'),
+  'Inspector samples must consume only new operation trace events');
+assert.ok(inspector.includes('operationTrace:'),
+  'operation traces must be included in exported session evidence');
+assert.ok(inspector.includes('operationTraceSessionId'),
+  'the Inspector must reset the cursor when the player starts a new trace session');
 const traceShellEntry = '"./scripts/operation-trace-core.js?v=1"';
 assert.ok(serviceWorker.includes(traceShellEntry), 'the tracer must be precached for offline startup');
-assert.ok(serviceWorker.includes('url.pathname.endsWith("/scripts/operation-trace-core.js")'), 'the tracer must be served from the offline shell cache');
+assert.ok(serviceWorker.includes('url.pathname.endsWith("/scripts/operation-trace-core.js")'),
+  'the tracer must be served from the offline shell cache');
 const requiredShell = serviceWorker.split('const REQUIRED_SHELL_FILES = [')[1]?.split('];')[0] || '';
-assert.ok(requiredShell.includes(traceShellEntry), 'the tracer must be a required offline shell resource');
+assert.ok(requiredShell.includes(traceShellEntry),
+  'the tracer must be a required offline shell resource');
 
-console.log('Operation tracing core and Inspector integration: PASS');
+console.log('Operation tracing core, GLB/XHR instrumentation and incremental Inspector integration: PASS');
