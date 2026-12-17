@@ -432,12 +432,13 @@
   async function launchInspection(){
     if(launching)return;
     saveToken();
-    if(!currentToken){openGithubWorkflow();return;}
+    if(!currentToken){setCaptureLaunchStatus('Abriendo GitHub: elige la rama candidata ya seleccionada y confirma el nivel Profundo.');openGithubWorkflow();return;}
     const ref=$('targetBranch').value.trim()||'main';
     const beforeRef=$('beforeRef').value.trim();
-    if(!/^[A-Za-z0-9._/-]+$/.test(ref)){setMessage('La rama contiene caracteres no válidos.','error');return;}
+    if(!/^[A-Za-z0-9._/-]+$/.test(ref)){setMessage('La rama contiene caracteres no válidos.','error');setCaptureLaunchStatus('No se pudo iniciar: el nombre de la rama no es válido.');return;}
     launching=true;$('launchButton').disabled=true;if($('captureNewButton'))$('captureNewButton').disabled=true;$('launchButton').innerHTML='<span class="spin"></span> Enviando auditoría…';
     setMessage('Enviando la orden a GitHub Actions desde esta página…');
+    setCaptureLaunchStatus('Enviando inspección profunda · rama '+ref+' · 13 islas · cuatro horas · ANTES / DESPUÉS.');
     const existingIds=new Set(latestRuns.map(run=>run.id)),clickedAt=Date.now();
     const inputs={inspection_level:chosenLevel};
     if(beforeRef)inputs.before_ref=beforeRef;
@@ -449,10 +450,11 @@
       });
       if(!response.ok){const body=await response.text();throw new Error('GitHub rechazó el inicio ('+response.status+'): '+body.slice(0,260));}
       setMessage('Solicitud aceptada. Localizando la ejecución y conectando su progreso…','success');
+      setCaptureLaunchStatus('GitHub aceptó la inspección. Buscando la ejecución y sus primeras capturas…');
       const run=await findNewDispatch(existingIds,ref,clickedAt);
-      if(run){setMessage('Auditoría iniciada correctamente. El progreso se actualizará en esta misma página.','success');await refreshDashboard(true);}
-      else{setMessage('GitHub aceptó la orden, pero todavía no ha publicado el identificador de ejecución. Se está comprobando el estado en segundo plano.','success');await refreshDashboard(true);}
-    }catch(error){setMessage(error.message,'error');}
+      if(run){setMessage('Auditoría iniciada correctamente. El progreso se actualizará en esta misma página.','success');setCaptureLaunchStatus('Inspección profunda iniciada · ejecución #'+(run.run_number||run.id)+'. Las capturas aparecerán cuando pasen integridad y guardado.');await refreshDashboard(true);}
+      else{setMessage('GitHub aceptó la orden, pero todavía no ha publicado el identificador de ejecución. Se está comprobando el estado en segundo plano.','success');setCaptureLaunchStatus('Solicitud aceptada; esperando a que GitHub publique el número de ejecución.');await refreshDashboard(true);}
+    }catch(error){setMessage(error.message,'error');setCaptureLaunchStatus('No se pudo iniciar la inspección: '+error.message);}
     finally{launching=false;$('launchButton').disabled=false;if($('captureNewButton'))$('captureNewButton').disabled=false;$('launchButton').innerHTML='Iniciar inspección <span aria-hidden="true">↗</span>';}
   }
   $('launchButton').addEventListener('click',launchInspection);
@@ -1403,7 +1405,8 @@
     $('artifactsLink').addEventListener('click',()=>{if(activeRun?.html_url)window.open(activeRun.html_url+'#artifacts','_blank','noopener');});
     $('captureNewButton')?.addEventListener('click',()=>{
       setCaptureTab('all');
-      setCaptureLaunchStatus('Preparando una inspección profunda: 13 islas, cuatro horas y comparación ANTES / DESPUÉS.');
+      $('targetBranch').value='feat/coastal-texture-capture-lab';
+      setCaptureLaunchStatus('Preparando inspección profunda de la candidata costera: 13 islas, cuatro horas y comparación ANTES / DESPUÉS.');
       setLevel('deep');
       launchInspection();
     });
