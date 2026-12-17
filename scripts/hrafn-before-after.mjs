@@ -80,6 +80,7 @@ async function captureZoneFrame(page, shot, phase, label) {
        !Number.isFinite(Number(barrier.finalFrame))||Number(barrier.finalFrame)<=Number(barrier.initialFrame)){
       throw new Error('No llegó un fotograma real después de cambiar la cámara; se rechaza la captura: '+JSON.stringify(barrier));
     }
+    if(barrier.method!=='babylon-render-loop-frame-counter')throw new Error('La barrera de captura no procede del contador de render de Babylon: '+JSON.stringify(barrier));
     const presented=api.sceneViewSnapshot();
     if(Number(presented?.renderedFrames)<Number(barrier.finalFrame))throw new Error('La lectura de cámara no coincide con la barrera de render: '+JSON.stringify({barrier,presented}));
     if(!cameraMatches(presented))throw new Error('La cámara cambió antes de presentar el fotograma: '+JSON.stringify({expected:camera,actual:presented}));
