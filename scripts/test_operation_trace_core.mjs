@@ -29,11 +29,29 @@ class FakeXMLHttpRequest {
 
 const pendingImports = [];
 const scene = { name: 'test-scene' };
+class FakeAssetContainer {
+  constructor() {
+    this.meshes = [{ name: 'wolf-mesh' }];
+    this.skeletons = [{ name: 'wolf-rig' }];
+    this.animationGroups = [{ name: 'wolf-idle' }];
+  }
+  instantiateModelsToScene() {
+    return {
+      rootNodes: [{ name: 'wolf-root' }],
+      skeletons: this.skeletons,
+      animationGroups: this.animationGroups
+    };
+  }
+  addAllToScene() {}
+}
 const SceneLoader = {
   ImportMeshAsync(...args) {
-    return new Promise(resolve => pendingImports.push(() => resolve({ meshes: [], args })));
+    return new Promise(resolve => pendingImports.push(() => resolve({
+      meshes: [{ name: 'imported-mesh' }], skeletons: [{ name: 'imported-rig' }],
+      animationGroups: [{ name: 'imported-idle' }], args
+    })));
   },
-  LoadAssetContainerAsync() { return Promise.resolve({ meshes: [] }); },
+  LoadAssetContainerAsync() { return Promise.resolve(new FakeAssetContainer()); },
   AppendAsync() { return Promise.resolve(undefined); }
 };
 
@@ -55,7 +73,7 @@ FakeURL.blobs = new Map();
 const context = {
   IDBObjectStore,
   XMLHttpRequest: FakeXMLHttpRequest,
-  BABYLON: { SceneLoader },
+  BABYLON: { SceneLoader, AssetContainer: FakeAssetContainer },
   Response: FakeResponse,
   URL: FakeURL,
   location: { href: 'https://game.invalid/' },
@@ -160,6 +178,7 @@ const response = new context.Response('https://cdn.example/models/wolf.glb');
 const blob = await response.blob();
 const objectUrl = context.URL.createObjectURL(blob);
 const blobImport = context.BABYLON.SceneLoader.LoadAssetContainerAsync('', objectUrl, scene);
+const blobContainer = await blobImport;
 report = trace.snapshot();
 const blobImportStart = report.records.find(item => item.operation === 'babylon.LoadAssetContainerAsync' &&
   item.type === 'operation-start' && item.sourceKind === 'blob');
@@ -167,7 +186,22 @@ assert.ok(blobImportStart, 'GLB imports through blob URLs must be traced');
 assert.equal(blobImportStart.resourceKey, 'https://cdn.example/models/wolf.glb',
   'blob imports must remain correlated with the original fetched resource');
 assert.ok(blobImportStart.blobId, 'blob imports must expose a bounded, local blob identity');
-await blobImport;
+const blobImportFinish = report.records.find(item => item.operation === 'babylon.LoadAssetContainerAsync' &&
+  item.type === 'operation-finish' && item.status === 'ok');
+assert.equal(blobImportFinish.meshCount, 1, 'GLB import completion must record model resource counts');
+const instance = blobContainer.instantiateModelsToScene(name => name + '_instance', false);
+assert.equal(instance.rootNodes.length, 1);
+report = trace.snapshot();
+const mountFinish = report.records.find(item => item.operation === 'babylon.instantiateModelsToScene' &&
+  item.type === 'operation-finish' && item.status === 'ok');
+assert.ok(mountFinish, 'AssetContainer model instantiation must be recorded as a separate mount phase');
+assert.equal(mountFinish.resourceKey, 'https://cdn.example/models/wolf.glb',
+  'the character mount phase must retain the original GLB resource identity');
+assert.equal(mountFinish.parentOperationId, blobImportFinish.id,
+  'the character mount phase must be linked to the GLB import that created its container');
+assert.equal(mountFinish.rootNodeCount, 1);
+assert.equal(mountFinish.skeletonCount, 1);
+assert.equal(mountFinish.animationGroupCount, 1);
 context.URL.revokeObjectURL(objectUrl);
 
 const afterCurrentCursor = trace.snapshot().cursor;
