@@ -119,8 +119,6 @@
             <div class="progress-ring"><svg viewBox="0 0 72 72" aria-hidden="true"><circle class="track" cx="36" cy="36" r="30"/><circle class="value" id="progressCircle" cx="36" cy="36" r="30"/></svg><strong id="progressValue" aria-label="Progreso">—</strong></div>
             <div class="progress-copy"><span class="run-phase-status" id="runPhaseStatus">PREPARANDO</span><strong id="runPhaseTitle">Preparando el entorno</strong><p id="runPhaseDescription">La auditoría está consultando GitHub Actions.</p><div class="progress-track"><span id="progressTrack"></span></div></div>
           </div>
-          <div class="panel-title"><h3>Imágenes del resultado</h3><span class="step-label" id="evidenceStatus">Esperando imágenes</span></div>
-          <div class="evidence-inline" id="evidenceGrid" aria-live="polite"><div class="evidence-empty">Las capturas aparecerán aquí automáticamente cuando estén listas.</div></div>
           <div class="panel-title run-actions-title"><h3>Qué está comprobando</h3><span class="run-links"><a id="runArtifactsLink" href="#" target="_blank" rel="noopener">Todos los archivos ↗</a><a id="runTechnicalLink" href="#" target="_blank" rel="noopener">Logs ↗</a></span></div>
           <div class="step-list" id="stepList"><div class="empty-state"><div><strong>Conectando con el inspector</strong>Los pasos aparecerán aquí, uno por uno.</div></div></div>
           <div class="footer-meta"><span id="updatedAt">Actualizando automáticamente</span><button class="small-button" id="refreshNow" type="button">Actualizar ahora</button></div>
@@ -300,6 +298,13 @@
         <div><div class="section-kicker">CAPTURAS GUARDADAS</div><h2>Capturas</h2><p>Compara versiones y descarga la imagen que necesites.</p></div>
         <span class="section-index">ANTES / DESPUÉS</span>
       </div>
+      <nav class="capture-subnav" id="captureSubnav" role="tablist" aria-label="Vistas del laboratorio de capturas">
+        <button type="button" class="capture-subnav-tab is-active" data-capture-tab="all" role="tab" aria-selected="true">Todas</button>
+        <button type="button" class="capture-subnav-tab" data-capture-tab="comparativas" role="tab" aria-selected="false">Comparativas</button>
+        <button type="button" class="capture-subnav-tab" data-capture-tab="evidencias" role="tab" aria-selected="false">Evidencias</button>
+        <button type="button" class="capture-subnav-tab" data-capture-tab="rendimiento" role="tab" aria-selected="false">Rendimiento</button>
+      </nav>
+      <div id="captureComparisonPanel" data-capture-panel="comparativas">
       <article class="panel compare-panel capture-lab">
         <header class="capture-lab-hero">
           <div class="capture-lab-heading">
@@ -421,6 +426,31 @@
           <p class="capture-method-note">Las dos versiones se capturan con la misma semilla, punto de cámara, zona y hora. Las diferencias de píxeles sirven como evidencia visual; no son una puntuación automática de calidad.</p>
         </details>
       </article>
+      </div>
+
+      <section class="capture-gallery-panel" id="captureEvidencePanel" data-capture-panel="evidencias" aria-labelledby="captureEvidenceTitle">
+        <div class="capture-gallery-heading">
+          <div><span class="capture-viewer-label">ARCHIVO DE INSPECCIÓN</span><h3 id="captureEvidenceTitle">Galería de evidencias</h3>
+            <p>Originales ANTES y DESPUÉS agrupados por isla y hora. Una pareja solo se considera válida cuando ambas imágenes cargan y pasan sus verificaciones.</p>
+          </div>
+          <span class="capture-gallery-status" id="evidenceStatus" role="status" aria-live="polite">Esperando imágenes verificadas</span>
+        </div>
+        <div class="evidence-inline capture-evidence-grid" id="evidenceGrid" aria-live="polite">
+          <div class="evidence-empty">Las capturas aparecerán aquí cuando termine una inspección profunda y se validen sus archivos.</div>
+        </div>
+      </section>
+
+      <section class="capture-performance-panel" id="capturePerformancePanel" data-capture-panel="rendimiento" aria-labelledby="capturePerformanceTitle" hidden>
+        <div class="capture-gallery-heading">
+          <div><span class="capture-viewer-label">MEDICIÓN DE LOS DOS BUILDS</span><h3 id="capturePerformanceTitle">Rendimiento antes / después</h3>
+            <p>Comparación del entorno de inspección. Las cifras de SwiftShader son una emulación de laboratorio, no una medición de la GPU Adreno física.</p>
+          </div>
+          <span class="capture-gallery-status" id="capturePerformanceStatus">Esperando informe profundo</span>
+        </div>
+        <div class="capture-performance-grid" id="capturePerformanceGrid">
+          <div class="evidence-empty">Las métricas aparecerán cuando exista una comparación A/B completa.</div>
+        </div>
+      </section>
     </section>
 
 
