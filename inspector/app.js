@@ -19,6 +19,7 @@
   const formatElapsed=ms=>{if(!Number.isFinite(ms)||ms<0)return '—';const s=Math.round(ms/1000);if(s<60)return s+' s';const m=Math.floor(s/60),r=s%60;return m+' min '+String(r).padStart(2,'0')+' s';};
   let chosenLevel='quick',activeRun=null,progressData=null,jobsData=null,activePhase='dawn',activeCompareZone='',comparePosition=50,differenceVisible=false,comparisonMode='wipe',activeCaptureTab='all',radarData=null,selectedIsland=null,selectedStructure=null;
   let currentToken='',refreshTimer=null,fetchBusy=false,refreshQueued=false,launching=false,latestRuns=[],activeRuns=[],selectedRunId=null,lastError=null,lastRunsFetchAt=0,lastJobsFetchAt=0,jobsRunId=null,lastProgressFetchAt=0,progressRunId=null,progressRunStatus=null,usedCachedApiResponse=false;
+  let captureGallerySignature='';
   let lastApiFailure='';
   const API_CACHE_PREFIX='elsn-inspector-public-api:';
   const apiResponseCache=new Map();
@@ -651,6 +652,24 @@
     if(!gallery||!meta)return;
     const data=manifest?.results?.beforeAfter||{},zones=Array.isArray(data.zones)?data.zones:[];
     const previews=data.previews||{},persistence=data.previewPersistence||manifest?.capturePersistence||{};
+    const signature=JSON.stringify({
+      level:manifest?.level||null,finishedAt:manifest?.finishedAt||null,runId:manifest?._sourceRun?.id||activeRun?.id||null,
+      runStatus:activeRun?.status||null,persistence:persistence.status||'pending',
+      zones:zones.map(zone=>{
+        const zonePreviews=previews[zone.id]||zone.previews||{};
+        return {id:zone.id,label:zone.label,islandIndex:zone.islandIndex,
+          phases:(Array.isArray(zone.phases)?zone.phases:[]).map(row=>({
+            id:row.id,beforeVerified:row?.before?.cameraVerified===true,afterVerified:row?.after?.cameraVerified===true,
+            before:getPhaseCaptureUrl(zonePreviews,'before',row.id),after:getPhaseCaptureUrl(zonePreviews,'after',row.id),
+            delta:row?.comparison?.changedPixelRatio??null
+          }))};
+      })
+    });
+    if(signature===captureGallerySignature){
+      updateCaptureGalleryLoadState();
+      return;
+    }
+    captureGallerySignature=signature;
     let verifiedPairs=0,totalPairs=0,validReferences=0;
     const zoneHtml=zones.map((zone,index)=>{
       const zonePreviews=previews[zone.id]||zone.previews||{};
@@ -702,7 +721,7 @@
     }
     const expected=zones.length*PHASES.length;
     const quota=$('captureQuotaLabel');
-    if(quota)quota.textContent=expected?verifiedPairs+' / '+expected+' parejas verificadas · '+validReferences+' archivos referenciados':'Sin capturas verificadas';
+    if(quota)quota.textContent=expected?verifiedPairs+' / '+expected+' parejas con cámara verificada · '+validReferences+' archivos referenciados':'Sin capturas verificadas';
   }
   function renderCapturePerformance(data){
     const builds=data?.builds||{},before=builds.before?.performance||{},after=builds.after?.performance||{};
@@ -712,7 +731,7 @@
     set('captureBeforeP95',fmt(before.medianFrameP95Ms,'ms',2));set('captureAfterP95',fmt(after.medianFrameP95Ms,'ms',2));
     set('captureBeforeWorldCpu',fmt(before.medianWorldUpdateCpuMs,'ms',2));set('captureAfterWorldCpu',fmt(after.medianWorldUpdateCpuMs,'ms',2));
     set('captureBeforeDrawCalls',fmt(before.medianDrawCalls,'',0));set('captureAfterDrawCalls',fmt(after.medianDrawCalls,'',0));
-    const renderer=data?.renderer||before.gpuRenderer||after.gpuRenderer||'Sin datos de renderizador';
+    const renderer=data?.renderer||after.gpuRenderer||before.gpuRenderer||'Sin datos de renderizador';
     set('captureRendererLabel',renderer);
     const note=$('capturePerformanceNote');
     if(note)note.textContent=renderer.includes('SwiftShader')
