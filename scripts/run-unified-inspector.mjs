@@ -83,6 +83,8 @@ async function publishComparisonPreviews(){
     if(comparisonManifest.failure)throw new Error('La captura A/B terminó con errores: '+String(comparisonManifest.failure).slice(0,260));
     if(!comparisonManifest.finishedAt)throw new Error('La captura A/B no tiene una fecha de finalización válida.');
     if(!zones.length)throw new Error('La captura A/B no contiene ninguna zona.');
+    const integrity=comparisonManifest.captureValidation||{};
+    if(integrity.status!=='passed')throw new Error('Las capturas no superaron la validación de integridad: '+JSON.stringify(integrity));
     const expected=Number(comparisonManifest.capturePlan?.framesPerBuild);
     const beforeCount=(comparisonManifest.builds?.before?.captures||[]).filter(item=>item.cameraVerified===true).length;
     const afterCount=(comparisonManifest.builds?.after?.captures||[]).filter(item=>item.cameraVerified===true).length;
@@ -101,6 +103,7 @@ async function publishComparisonPreviews(){
         const phaseId=String(phase.id||'');
         const row=rows.find(item=>item.id===phaseId);
         if(!row?.before?.cameraVerified||!row?.after?.cameraVerified)throw new Error('Cámara no verificada en '+zoneId+'/'+phaseId+'.');
+        if(row.captureValidation?.cameraVerified!==true||row.captureValidation?.renderFrameBarrierVerified!==true)throw new Error('Integridad o fotograma no verificado en '+zoneId+'/'+phaseId+'.');
         for(const kind of ['before','after','difference']){
           const filename=fullResolution[kind]?.[phaseId];
           if(typeof filename!=='string'||path.basename(filename)!==filename)throw new Error('Falta el nombre de la imagen de resolución completa: '+zoneId+'/'+phaseId+'/'+kind);
@@ -285,6 +288,7 @@ async function main(){
     capturePlan:m.capturePlan||null,
     builds:Object.fromEntries(['before','after'].map(label=>{const build=m.builds?.[label]||{};return [label,{build:build.build||null,performance:build.performance||null,captureCount:build.captures?.length||0}];})),
     phases:m.phases?.map(p=>({id:p.id,hour:p.hour,capturedZones:p.capturedZones||0})),
+    captureValidation:m.captureValidation||null,
     zones:(m.zones||[]).map(zone=>({id:zone.id,label:zone.label,islandIndex:zone.islandIndex,phases:zone.phases||[]})),
     previews:comparisonPreviews,previewPersistence:comparisonPreviewPersistence,warnings:m.warnings,failure:m.failure
   }));
