@@ -128,6 +128,69 @@
     try { Object.defineProperty(tracedFetch, '__elsnTraceWrapped', { value: true }); root.fetch = tracedFetch; return true; }
     catch (_) { return false; }
   }
+  function fingerprint(value) {
+    let source = '';
+    try {
+      source = typeof value === 'string' || typeof value === 'number' ? String(value)
+        : value && typeof value === 'object' && typeof value.url === 'string' ? value.url
+        : value === undefined ? 'all' : Object.prototype.toString.call(value);
+    } catch (_) { source = typeof value; }
+    let hash = 2166136261;
+    for (let i = 0; i < source.length; i++) { hash ^= source.charCodeAt(i); hash = Math.imul(hash, 16777619); }
+    return (hash >>> 0).toString(16);
+  }
+  function installIndexedDBObserver() {
+    const proto = root.IDBObjectStore && root.IDBObjectStore.prototype;
+    if (!proto) return false;
+    let installed = false;
+    for (const method of ['get', 'getKey', 'getAll', 'getAllKeys', 'count', 'openCursor', 'openKeyCursor']) {
+      const original = proto[method];
+      if (typeof original !== 'function' || original.__elsnTraceWrapped) continue;
+      function tracedIDBRead() {
+        const store = clean(this && this.name || 'unknown-store', 100);
+        const key = 'idb:' + store + ':' + fingerprint(arguments[0]);
+        const span = begin('indexeddb.' + method, { key, slowMs: 1200, detectRapidRepeat: true });
+        let request;
+        try { request = original.apply(this, arguments); }
+        catch (error) { span.fail(error); throw error; }
+        if (request && typeof request.addEventListener === 'function') {
+          request.addEventListener('success', () => span.end(), { once: true });
+          request.addEventListener('error', () => span.fail(request.error || new Error('IndexedDB read failed')), { once: true });
+        } else span.end();
+        return request;
+      }
+      try {
+        Object.defineProperty(tracedIDBRead, '__elsnTraceWrapped', { value: true });
+        proto[method] = tracedIDBRead;
+        installed = true;
+      } catch (_) { /* A locked browser prototype simply disables this observer. */ }
+    }
+    return installed;
+  }
+  function installCacheObserver() {
+    const prototypes = [root.Cache && root.Cache.prototype, root.CacheStorage && root.CacheStorage.prototype].filter(Boolean);
+    let installed = false;
+    for (const proto of prototypes) {
+      for (const method of ['match', 'matchAll', 'keys', 'put', 'add', 'addAll', 'delete']) {
+        const original = proto[method];
+        if (typeof original !== 'function' || original.__elsnTraceWrapped) continue;
+        function tracedCacheOperation() {
+          const key = 'cache-api:' + method + ':' + fingerprint(arguments[0]);
+          const span = begin('cache.' + method, { key, slowMs: 1200, timeoutMs: 15000, detectRapidRepeat: true });
+          let result;
+          try { result = original.apply(this, arguments); }
+          catch (error) { span.fail(error); throw error; }
+          return Promise.resolve(result).then(value => { span.end(); return value; }, error => { span.fail(error); throw error; });
+        }
+        try {
+          Object.defineProperty(tracedCacheOperation, '__elsnTraceWrapped', { value: true });
+          proto[method] = tracedCacheOperation;
+          installed = true;
+        } catch (_) { /* A locked browser prototype simply disables this observer. */ }
+      }
+    }
+    return installed;
+  }
   function installErrorObservers() {
     if (typeof root.addEventListener !== 'function' || root.__ELSN_OPERATION_TRACE_ERRORS__) return;
     root.__ELSN_OPERATION_TRACE_ERRORS__ = true;
@@ -143,5 +206,5 @@
   const api = Object.freeze({ version: VERSION, begin, run, reportAnomaly, snapshot, clear,
     installFetchObserver, installErrorObservers });
   root.ELSN_OPERATION_TRACE = api;
-  try { installFetchObserver(); installErrorObservers(); } catch (_) { /* Optional observers are best-effort. */ }
+  try { installFetchObserver(); installIndexedDBObserver(); installCacheObserver(); installErrorObservers(); } catch (_) { /* Optional observers are best-effort. */ }
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this));
