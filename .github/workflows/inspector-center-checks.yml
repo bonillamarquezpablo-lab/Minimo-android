@@ -16,7 +16,7 @@ on:
       - 'scripts/npc-agent-runtime.js'
       - 'scripts/npc-agent-core.js'
   pull_request:
-    branches: [main]
+    branches: [main, release/elsn-0.6.407-final]
     paths:
       - 'inspector/**'
       - 'index.html'
