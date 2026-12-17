@@ -471,7 +471,7 @@
           detectRapidRepeat: true, captureOrigin: true,
           details: { transport: 'babylon', loaderMethod: method, resourceKey: resource.key,
             resourceUrl: resource.url, assetFormat: descriptor.format, sourceKind: resource.kind,
-            sceneName: descriptor.sceneName, meshNames: descriptor.meshNames }
+            blobId: resource.blobId || null, sceneName: descriptor.sceneName, meshNames: descriptor.meshNames }
         });
         let result;
         try { result = original.apply(this, arguments); }
