@@ -230,8 +230,8 @@ assert.ok(gameEntry.includes('./scripts/operation-trace-core.js?v=1'),
   'the game entry must load the tracer before runtime work');
 assert.ok(inspector.includes('snapshot({ since: operationTraceCursor })'),
   'Inspector samples must consume only new operation trace events');
-assert.ok(inspector.includes('operationTrace:'),
-  'operation traces must be included in exported session evidence');
+assert.ok(inspector.includes('        operationTrace,') && inspector.includes('operationTraceCursor'),
+  'incremental operation traces must be included in exported session evidence');
 assert.ok(inspector.includes('operationTraceSessionId'),
   'the Inspector must reset the cursor when the player starts a new trace session');
 const traceShellEntry = '"./scripts/operation-trace-core.js?v=1"';
