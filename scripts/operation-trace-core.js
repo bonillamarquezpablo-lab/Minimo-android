@@ -115,12 +115,12 @@
     function tracedFetch(input, init) {
       let url = '';
       try { url = typeof input === 'string' ? input : input && input.url || ''; } catch (_) {}
-      const span = begin('fetch', { key: 'fetch:' + clean(url, 220), slowMs: 2500, detectRapidRepeat: true });
+      const span = begin('fetch', { key: 'fetch:' + clean(url, 220), slowMs: 2500, timeoutMs: 15000, detectRapidRepeat: true });
       let result;
       try { result = original.apply(this, arguments); }
       catch (error) { span.fail(error); throw error; }
       return Promise.resolve(result).then(response => {
-        if (!response || response.ok === false) span.fail(new Error('HTTP ' + (response && response.status)));
+        if (!response || Number(response.status) >= 400) span.fail(new Error('HTTP ' + (response && response.status)));
         else span.end();
         return response;
       }, error => { span.fail(error); throw error; });
