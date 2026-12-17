@@ -4286,6 +4286,20 @@ function updateWildlife(dt){
     dialogue_style_target = DIST / "scripts" / "npc-dialogue.css"
     shutil.copy2(dialogue_style_source, dialogue_style_target)
 
+    # Runtime operation tracing is part of the player shell as well as Inspector reports.
+    operation_trace_source = ROOT / "scripts" / "operation-trace-core.js"
+    if not operation_trace_source.is_file():
+        raise SystemExit("Falta scripts/operation-trace-core.js; no se puede publicar una build con telemetría incompleta.")
+    operation_trace_check = subprocess.run(
+        [node, "--check", str(operation_trace_source)], capture_output=True, text=True,
+    )
+    if operation_trace_check.returncode != 0:
+        raise SystemExit("Runtime operation trace JavaScript syntax validation failed:\\n" + operation_trace_check.stderr)
+    operation_trace_target = DIST / "scripts" / "operation-trace-core.js"
+    operation_trace_target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(operation_trace_source, operation_trace_target)
+    print("OK scripts/operation-trace-core.js: telemetría runtime validada y empaquetada.")
+
     # The Inspector's Phase 1 ES module imports these helpers from ../scripts/.
     # They are not part of the player shell, so copy them explicitly into dist.
     for script_name in ("diagnostic-triage-core.js", "phase1-diagnostics-core.mjs", "phase2-world-inspection-core.mjs"):
