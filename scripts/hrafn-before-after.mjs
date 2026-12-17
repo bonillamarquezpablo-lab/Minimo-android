@@ -601,9 +601,9 @@ try {
     const relative=path.join('after',shot.zoneId,shot.phaseId+'.png');
     const target=path.join(output,relative);
     fs.mkdirSync(path.dirname(target),{recursive:true});
-    fs.writeFileSync(target,result.bytes);
+    fs.writeFileSync(target,result.buffer);
     const capture={zoneId:shot.zoneId,zoneLabel:shot.zoneLabel,islandIndex:shot.islandIndex,phase:shot.phaseId,hour:phase.hour,
-      file:relative.replaceAll(path.sep,'/'),bytes:result.bytes,width:result.width,height:result.height,sha256:result.sha256,
+      file:relative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
       camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,
       visualAudit:result.visualAudit,clock:result.clockState,tide:shot.tide||'natural'};
