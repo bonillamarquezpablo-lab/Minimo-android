@@ -15,6 +15,8 @@
   const activeInfo = new Map();
   const observerState = { fetch: false, xhr: false, indexedDb: false, cache: false, blobUrls: false, babylon: false, errors: false };
   const objectUrlIds = new Map();
+  const objectUrlInfo = new Map();
+  const blobSources = new WeakMap();
   const blobIdentities = new WeakMap();
   let nextBlobId = 0;
   let sequence = 0;
@@ -43,9 +45,12 @@
     const raw = String(value == null ? '' : value).trim().slice(0, 2400);
     if (!raw) return { key: 'unknown-resource', url: null, kind: 'unknown', format: modelFormat(base) };
     if (/^blob:/i.test(raw)) {
-      const blobId = objectUrlIds.get(raw);
+      const info = objectUrlInfo.get(raw);
+      const blobId = objectUrlIds.get(raw) || info && info.blobId;
       const identity = blobId || ('url-' + fingerprint(raw));
-      return { key: 'blob:' + identity, url: 'blob:' + identity, kind: 'blob', format: modelFormat(raw, base) };
+      return { key: info && info.sourceKey || 'blob:' + identity,
+        url: info && info.sourceUrl || 'blob:' + identity, kind: 'blob',
+        blobId: identity, format: modelFormat(raw, base) || info && info.format || null };
     }
     if (/^data:/i.test(raw)) {
       const identity = raw.length + '-' + fingerprint(raw.slice(0, 512));
@@ -70,7 +75,7 @@
   function sanitizeDetails(details) {
     if (!details || typeof details !== 'object') return {};
     const allowed = ['transport', 'resourceKey', 'resourceUrl', 'assetFormat', 'loaderMethod',
-      'httpMethod', 'sceneName', 'meshNames', 'sourceKind', 'blobId'];
+      'httpMethod', 'sceneName', 'meshNames', 'sourceKind', 'blobId', 'origin'];
     const safe = {};
     for (const key of allowed) {
       if (!(key in details)) continue;
@@ -266,8 +271,15 @@
         const original = proto[method];
         if (typeof original !== 'function' || original.__elsnTraceWrapped) continue;
         function tracedCacheOperation() {
-          const key = 'cache-api:' + method + ':' + fingerprint(arguments[0]);
-          const span = begin('cache.' + method, { key, slowMs: 1200, timeoutMs: 15000, detectRapidRepeat: true });
+          let requestUrl = '';
+          try { requestUrl = arguments[0] && arguments[0].url || arguments[0] || ''; } catch (_) {}
+          const resource = describeResource(requestUrl);
+          const span = begin('cache.' + method, {
+            key: 'cache-api:' + method + ':' + resource.key,
+            slowMs: 1200, timeoutMs: 15000, detectRapidRepeat: true,
+            details: { transport: 'cache-api', resourceKey: resource.key,
+              resourceUrl: resource.url, assetFormat: resource.format, sourceKind: resource.kind }
+          });
           let result;
           try { result = original.apply(this, arguments); }
           catch (error) { span.fail(error); throw error; }
@@ -356,6 +368,27 @@
       return observerState.xhr;
     } catch (_) { return false; }
   }
+  function installResponseBlobObserver() {
+    const proto = root.Response && root.Response.prototype;
+    if (!proto || typeof proto.blob !== 'function') return false;
+    if (proto.blob.__elsnTraceWrapped) return true;
+    const original = proto.blob;
+    function tracedResponseBlob() {
+      const responseUrl = clean(this && this.url || '', 2400);
+      let result;
+      try { result = original.apply(this, arguments); }
+      catch (error) { throw error; }
+      return Promise.resolve(result).then(blob => {
+        if (blob && typeof blob === 'object' && responseUrl) blobSources.set(blob, responseUrl);
+        return blob;
+      });
+    }
+    try {
+      Object.defineProperty(tracedResponseBlob, '__elsnTraceWrapped', { value: true });
+      proto.blob = tracedResponseBlob;
+      return proto.blob === tracedResponseBlob;
+    } catch (_) { return false; }
+  }
   function installBlobUrlObserver() {
     const URLCtor = root.URL;
     if (!URLCtor || typeof URLCtor.createObjectURL !== 'function' || typeof URLCtor.revokeObjectURL !== 'function') return false;
@@ -367,14 +400,24 @@
       if (object && typeof object === 'object') {
         let id = blobIdentities.get(object);
         if (!id) { id = 'blob-' + (++nextBlobId); blobIdentities.set(object, id); }
+        const sourceUrl = blobSources.get(object) || '';
+        const source = sourceUrl ? describeResource(sourceUrl) : null;
         objectUrlIds.set(String(url), id);
-        while (objectUrlIds.size > 256) objectUrlIds.delete(objectUrlIds.keys().next().value);
+        objectUrlInfo.set(String(url), { blobId: id,
+          sourceKey: source && source.key || null, sourceUrl: source && source.url || null,
+          format: source && source.format || modelFormat(object.type) });
+        while (objectUrlIds.size > 256) {
+          const oldest = objectUrlIds.keys().next().value;
+          objectUrlIds.delete(oldest);
+          objectUrlInfo.delete(oldest);
+        }
       }
       return url;
     }
     function tracedRevokeObjectURL(url) {
       const result = originalRevoke.apply(this, arguments);
       objectUrlIds.delete(String(url));
+      objectUrlInfo.delete(String(url));
       return result;
     }
     try {
@@ -466,7 +509,7 @@
     return true;
   }
   const api = Object.freeze({ version: VERSION, sessionId, begin, run, reportAnomaly, snapshot, clear,
-    installFetchObserver, installXMLHttpRequestObserver, installBlobUrlObserver,
+    installFetchObserver, installXMLHttpRequestObserver, installResponseBlobObserver, installBlobUrlObserver,
     installBabylonSceneLoaderObserver, installErrorObservers });
   root.ELSN_OPERATION_TRACE = api;
   try {
@@ -474,6 +517,7 @@
     installIndexedDBObserver();
     installCacheObserver();
     installXMLHttpRequestObserver();
+    installResponseBlobObserver();
     installBlobUrlObserver();
     observerState.babylon = installBabylonSceneLoaderObserver();
     if (!observerState.babylon) scheduleBabylonSceneLoaderObserver();
