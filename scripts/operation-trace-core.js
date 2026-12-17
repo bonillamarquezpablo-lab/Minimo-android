@@ -73,7 +73,6 @@
     const timeoutMs = Number(options.timeoutMs);
     if (Number.isFinite(timeoutMs) && timeoutMs > 0) {
       timer = root.setTimeout(() => {
-        counters.timedOut++;
         finish('timeout', new Error('Diagnostic timeout after ' + timeoutMs + ' ms'));
       }, timeoutMs);
     }
