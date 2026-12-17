@@ -19,6 +19,7 @@
   const blobSources = new WeakMap();
   const blobIdentities = new WeakMap();
   let nextBlobId = 0;
+  let nextMountId = 0;
   let sequence = 0;
   const sessionId = 'trace-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
   let babylonInstallTimer = null;
@@ -75,7 +76,9 @@
   function sanitizeDetails(details) {
     if (!details || typeof details !== 'object') return {};
     const allowed = ['transport', 'resourceKey', 'resourceUrl', 'assetFormat', 'loaderMethod',
-      'httpMethod', 'sceneName', 'meshNames', 'sourceKind', 'blobId', 'origin'];
+      'httpMethod', 'sceneName', 'meshNames', 'sourceKind', 'blobId', 'origin',
+      'meshCount', 'transformNodeCount', 'skeletonCount', 'animationGroupCount', 'rootNodeCount',
+      'parentOperationId', 'phase'];
     const safe = {};
     for (const key of allowed) {
       if (!(key in details)) continue;
@@ -158,6 +161,7 @@
       id,
       end: () => finish('ok'),
       fail: error => finish('failed', error),
+      annotate: patch => Object.assign(details, sanitizeDetails(patch)),
       snapshot: () => ({ id, operation: label, key, elapsedMs: Number(Math.max(0, now() - started).toFixed(1)), finished })
     });
   }
@@ -283,7 +287,14 @@
           let result;
           try { result = original.apply(this, arguments); }
           catch (error) { span.fail(error); throw error; }
-          return Promise.resolve(result).then(value => { span.end(); return value; }, error => { span.fail(error); throw error; });
+          return Promise.resolve(result).then(value => {
+          span.annotate(resultCounts(value));
+          if (method === 'LoadAssetContainerAsync' && value && typeof value === 'object') {
+            instrumentAssetContainer(value, descriptor, span.id);
+          }
+          span.end();
+          return value;
+        }, error => { span.fail(error); throw error; });
         }
         try {
           Object.defineProperty(tracedCacheOperation, '__elsnTraceWrapped', { value: true });
@@ -453,6 +464,59 @@
     let sceneName = '';
     try { sceneName = clean(scene && (scene.name || scene.uid) || '', 100); } catch (_) {}
     return { resource, format, sceneName, meshNames };
+  }
+  function resultCounts(value, fallback) {
+    const primary = value && typeof value === 'object' ? value : {};
+    const secondary = fallback && typeof fallback === 'object' ? fallback : {};
+    const length = (object, key) => Array.isArray(object[key]) ? object[key].length : 0;
+    return {
+      rootNodeCount: length(primary, 'rootNodes') || length(secondary, 'rootNodes'),
+      meshCount: length(primary, 'meshes') || length(secondary, 'meshes'),
+      transformNodeCount: length(primary, 'transformNodes') || length(secondary, 'transformNodes'),
+      skeletonCount: length(primary, 'skeletons') || length(secondary, 'skeletons'),
+      animationGroupCount: length(primary, 'animationGroups') || length(secondary, 'animationGroups')
+    };
+  }
+  function instrumentAssetContainer(container, descriptor, parentOperationId) {
+    if (!container || typeof container !== 'object' || container.__elsnOperationMountTrace) return false;
+    const methods = ['instantiateModelsToScene', 'addAllToScene'];
+    let installed = false;
+    for (const method of methods) {
+      const original = container[method];
+      if (typeof original !== 'function' || original.__elsnTraceWrapped) continue;
+      function tracedContainerMount() {
+        const mountId = ++nextMountId;
+        const span = begin('babylon.' + method, {
+          key: 'babylon-mount:' + descriptor.resource.key + ':' + mountId,
+          slowMs: 1200, detectRapidRepeat: false, captureOrigin: true,
+          details: { transport: 'babylon', loaderMethod: method, phase: 'character-instantiation',
+            resourceKey: descriptor.resource.key, resourceUrl: descriptor.resource.url,
+            assetFormat: descriptor.format, sourceKind: descriptor.resource.kind,
+            blobId: descriptor.resource.blobId || null, sceneName: descriptor.sceneName,
+            parentOperationId }
+        });
+        let result;
+        const complete = value => {
+          span.annotate(resultCounts(value, container));
+          span.end();
+          return value;
+        };
+        try { result = original.apply(this, arguments); }
+        catch (error) { span.fail(error); throw error; }
+        if (result && typeof result.then === 'function') {
+          return Promise.resolve(result).then(complete, error => { span.fail(error); throw error; });
+        }
+        complete(result);
+        return result;
+      }
+      try {
+        Object.defineProperty(tracedContainerMount, '__elsnTraceWrapped', { value: true });
+        container[method] = tracedContainerMount;
+        if (container[method] === tracedContainerMount) installed = true;
+      } catch (_) { /* A frozen container keeps its import trace but cannot expose its mount span. */ }
+    }
+    try { Object.defineProperty(container, '__elsnOperationMountTrace', { value: true, configurable: true }); } catch (_) {}
+    return installed;
   }
   function installBabylonSceneLoaderObserver() {
     const loader = root.BABYLON && root.BABYLON.SceneLoader;
