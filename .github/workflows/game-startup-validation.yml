@@ -48,6 +48,7 @@ jobs:
           node scripts/test_wildlife_runtime_contract.cjs
           node scripts/test_mobile_startup_loading.cjs
           node scripts/test_startup_smoke.cjs
+          node scripts/test_runtime_telemetry_contract.cjs
           node scripts/test_atmosphere_system.cjs
           node scripts/test_scene_capture_efficiency_contract.cjs
           node scripts/test_coastal_structure_grounding_contract.cjs
