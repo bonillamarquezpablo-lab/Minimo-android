@@ -51,6 +51,13 @@ assert.ok(app.includes("function readApiCache(url)")&&app.includes("sessionStora
 assert.ok(app.includes("const metadataInterval=activeRun?.status==='in_progress'?(listCache?45000:60000):activeRun?.status==='queued'?90000:(listCache?120000:180000)")&&app.includes("const jobsInterval=run.status==='in_progress'?(jobsCache?45000:60000):run.status==='queued'?90000:180000"),'Run metadata and job details must use state-aware refresh intervals to limit public API traffic.');
 assert.ok(app.includes("setTimeout(()=>controller.abort(),6000)")&&app.includes("const candidates=(latestRuns||[]).filter")&&app.includes(".slice(0,5)"),'Progress-manifest fallbacks must be bounded and must not stall the dashboard refresh.');
 assert.ok(html.includes('app.js?v=20261217-capture-lab'),'The dashboard JavaScript cache key must advance when the connection logic changes.');
+assert.ok(html.includes('id="captureSubnav"') &&
+ html.includes('id="captureComparisonPanel"') &&
+ html.includes('id="captureEvidencePanel"') &&
+ html.includes('id="capturePerformancePanel"') &&
+ app.includes("function setCaptureTab(tab)") &&
+ app.includes("function renderCapturePerformance(data)"),
+ "The Capturas workspace must provide working comparison, evidence and before/after performance views.");
 assert.ok(app.includes("$('progressValue').textContent=queued?'—':indeterminate?'↻':percent===null?'—':percent+'%'"),'The progress ring must distinguish queued, indeterminate and measured progress without showing a false zero.');
 assert.ok(app.includes("runningGuide.title")&&app.includes("runningGuide.detail")&&app.includes('Tiempo en esta fase'),'The status panel must explain the active phase and elapsed time.');
 assert.ok(app.includes("v!==null&&v!==undefined&&v!==''")&&app.includes("raw===null||raw===undefined||raw===''"),'Missing telemetry values must remain unavailable, never be plotted as zero.');
