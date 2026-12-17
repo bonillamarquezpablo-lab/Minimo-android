@@ -4741,14 +4741,21 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   if(wildlifeSpawnSpecs.length!==3||!['deer','stag','wolf'].every(kind=>wildlifeSpawnSpecs.some(spec=>spec.kind===kind)))throw new Error('La preparación no conservó las tres especies terrestres; se esperaban ciervo, venado y lobo: '+JSON.stringify(spawnPreparation));
   const kinds=[...new Set(wildlifeSpawnSpecs.map(spec=>spec.kind))];
   let loaded=0,completedSpecs=0;
-  const instantiateKind=async kind=>{
+  const wildlifeDownloads=await Promise.all(kinds.map(async kind=>{
    const kindTrace={kind,state:'downloading',requested:wildlifeSpawnSpecs.filter(spec=>spec.kind===kind).length};
    trace.species.push(kindTrace);
    const blob=await downloadWildlifeBlob(kind);
    wildlifeBlobs.set(kind,blob);
    startupWildlifeCompressedBytes+=blob.size;
    trace.downloadedBytes=startupWildlifeCompressedBytes;
-   kindTrace.state='importing';kindTrace.bytes=blob.size;
+   kindTrace.state='downloaded';kindTrace.bytes=blob.size;
+   return {kind,kindTrace};
+  }));
+  const instantiateKind=async kind=>{
+   const kindTrace=wildlifeDownloads.find(item=>item.kind===kind)?.kindTrace;
+   const blob=wildlifeBlobs.get(kind);
+   if(!blob)throw new Error('RECURSO OBLIGATORIO: falta el GLB descargado de '+kind+'.');
+   kindTrace.state='importing';
    const specs=wildlifeSpawnSpecs.map((spec,sourceIndex)=>({spec,sourceIndex})).filter(item=>item.spec.kind===kind);
    for(const item of specs){
     const spec=item.spec,modelStarted=performance.now(),animal=await instantiateWildlifeAnimal(spec.kind,spec.x,spec.z,spec.size,item.sourceIndex,spec.homeIslandIndex);
