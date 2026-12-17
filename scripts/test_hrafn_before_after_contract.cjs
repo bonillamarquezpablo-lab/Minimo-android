@@ -32,7 +32,7 @@ assert.match(capture,/api\.waitForRenderFrame\(\{timeoutMs:15000,minFrames:2\}\)
   'Every A/B frame must wait for two actual Babylon render-loop frames after changing camera, time and tide.');
 assert.match(capture,/function inspectPngBuffer\(bytes\)/);
 assert.match(capture,/createHash\('sha256'\)/);
-assert.match(capture,/cameraReadback\.viewport/);
+assert.match(capture,/const viewport=cameraReadback\?\.viewport/);
 assert.match(capture,/frameBarrier:result\.frameBarrier/);
 assert.match(capture,/function assertRuntimeClean\(build,label\)/);
 assert.match(capture,/build\?\.pageErrors/,'The A/B runtime gate must read the pageErrors field actually persisted in each build manifest.');
