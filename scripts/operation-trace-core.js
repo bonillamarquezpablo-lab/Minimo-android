@@ -211,7 +211,7 @@
       const resource = describeResource(url);
       const span = begin('network.fetch', {
         key: 'network:' + resource.key, slowMs: resource.format ? 2500 : SLOW_OPERATION_MS,
-        timeoutMs: 15000, detectRapidRepeat: true, captureOrigin: !!resource.format,
+        timeoutMs: resource.format ? 120000 : 15000, detectRapidRepeat: true, captureOrigin: !!resource.format,
         details: { transport: 'fetch', resourceKey: resource.key, resourceUrl: resource.url,
           assetFormat: resource.format, sourceKind: resource.kind }
       });
@@ -335,11 +335,11 @@
     function tracedSend() {
       const info = requestInfo.get(this);
       let span = null;
-      let cleanup = () => {};
       if (info && typeof this.addEventListener === 'function') {
         const resource = info.resource;
         span = begin('network.xhr', {
           key: 'network:' + resource.key, slowMs: resource.format ? 2500 : SLOW_OPERATION_MS,
+          timeoutMs: resource.format ? 120000 : 15000,
           detectRapidRepeat: true, captureOrigin: !!resource.format,
           details: { transport: 'xhr', httpMethod: info.method, resourceKey: resource.key,
             resourceUrl: resource.url, assetFormat: resource.format, sourceKind: resource.kind }
@@ -349,13 +349,13 @@
         const remove = (name, handler) => {
           try { this.removeEventListener(name, handler); } catch (_) {}
         };
-        const finish = status => {
+        const finish = (status, failure) => {
           if (!span) return;
           const current = span;
           span = null;
           for (const pair of detach) remove(pair[0], pair[1]);
           detach.length = 0;
-          if (status === 'error') current.fail(new Error('XMLHttpRequest network error'));
+          if (status === 'error') current.fail(failure || new Error('XMLHttpRequest network error'));
           else if (status === 'abort') current.fail(new Error('XMLHttpRequest aborted'));
           else if (status === 'timeout') current.fail(new Error('XMLHttpRequest timed out'));
           else {
@@ -383,13 +383,12 @@
             this.addEventListener(pair[0], pair[1]);
             detach.push(pair);
           }
-          cleanup = () => finish('loadend');
         } catch (_) {
           finish('loadend');
         }
       }
       try { return originalSend.apply(this, arguments); }
-      catch (error) { cleanup(); throw error; }
+      catch (error) { if (span) finish('error', error); throw error; }
     }
     try {
       Object.defineProperty(tracedOpen, '__elsnTraceWrapped', { value: true });
