@@ -36,6 +36,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Test bounded runtime operation tracing and anomaly detection
+        run: node scripts/test_operation_trace_core.mjs
+
       - name: Test offline navigation suite and four camera modes
         run: node scripts/test_navigation_suite_contract.cjs
 
