@@ -4,6 +4,9 @@ on:
     branches: [main]
     paths:
       - 'scripts/phase1-diagnostics-core.mjs'
+      - 'scripts/runtime-telemetry.js'
+      - 'scripts/diagnostic-triage-core.js'
+      - 'scripts/test_runtime_telemetry_contract.cjs'
       - 'scripts/test_phase1_diagnostics_core.mjs'
       - 'scripts/test_phase1_live_contract.mjs'
       - 'scripts/test_phase1_build_diagnostics.mjs'
@@ -17,6 +20,9 @@ on:
     branches: ['phase1/diagnostic-foundation']
     paths:
       - 'scripts/phase1-diagnostics-core.mjs'
+      - 'scripts/runtime-telemetry.js'
+      - 'scripts/diagnostic-triage-core.js'
+      - 'scripts/test_runtime_telemetry_contract.cjs'
       - 'scripts/test_phase1_diagnostics_core.mjs'
       - 'scripts/test_phase1_live_contract.mjs'
       - 'scripts/test_phase1_build_diagnostics.mjs'
@@ -52,6 +58,8 @@ jobs:
         run: node scripts/test_phase1_diagnostics_core.mjs
       - name: Test live Inspector contract
         run: node scripts/test_phase1_live_contract.mjs
+      - name: Test runtime cache and resource instrumentation
+        run: node --check scripts/runtime-telemetry.js && node scripts/test_runtime_telemetry_contract.cjs
       - name: Test build-time profiling guard
         run: node scripts/test_phase1_build_diagnostics.mjs
       - name: Validate build script syntax
