@@ -85,7 +85,7 @@ assert.ok(/phase1-live\.js\?v=12/.test(html) &&
  /app\.js\?v=20261217-capture-lab/.test(html),
  "The live report and zone comparison scripts must use fresh cache keys.");
 assert.ok(app.includes("function getPhaseCaptureUrl") && app.includes("evidence-zone-grid") && app.includes("evidence-card-state"),"The gallery must group full-resolution pairs by island and hour.");
-assert.ok(app.includes("function verifyCapturePair") && app.includes("frameBarrier?.ready===true") &&
+assert.ok(app.includes("function verifyCapturePair") && app.includes("frameBarrier?.ready!==true") &&
  app.includes("sha256") && app.includes("naturalWidth<640") && app.includes("naturalHeight<360"),
  "The gallery must reject pairs with missing integrity metadata, absent render barriers or undersized image readbacks.");
 assert.ok(app.includes("function bindEvidenceImageValidation") && app.includes("dataset.captureState='failed'") &&
