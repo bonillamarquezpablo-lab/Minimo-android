@@ -27,7 +27,7 @@ assert.match(capture,/hardwareConcurrency/);
 assert.match(capture,/captureZoneFrame/);
 assert.match(capture,/typeof clock\.pause !== 'function'/);
 assert.doesNotMatch(capture,/api\.render\(\)/,'The A/B capture must not force an extra synchronous full-scene render.');
-assert.match(capture,/60000, label\+' '\+shot\.zoneId\+' '\+phase\.id\+' lectura del lienzo'/);
+assert.match(capture,/60000,label\+' '\+shot\.zoneId\+' '\+phase\.id\+' lectura del lienzo'/);
 assert.match(capture,/api\.waitForRenderFrame\(\{timeoutMs:15000,minFrames:2\}\)/,
   'Every A/B frame must wait for two actual Babylon render-loop frames after changing camera, time and tide.');
 assert.match(capture,/function inspectPngBuffer\(bytes\)/);
