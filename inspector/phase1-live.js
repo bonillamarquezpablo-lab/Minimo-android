@@ -273,6 +273,8 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
         visible: document.visibilityState === 'visible',
         game,
         longTasks: longTaskSummary,
+        operationTrace: typeof win.ELSN_OPERATION_TRACE?.snapshot === 'function'
+          ? win.ELSN_OPERATION_TRACE.snapshot() : { available: false, note: 'El runtime no expone el rastreador de operaciones.' },
         waterDiagnostics,
         qualityWarnings,
         gameBuild: win.document.querySelector('meta[name="el-sin-nombre-build"]')?.content || null,
