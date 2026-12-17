@@ -107,6 +107,12 @@ jobs:
             BASE_REF="$DISPATCH_BASE_REF"
             git fetch --no-tags origin "$BASE_REF"
             BASE_SHA="$(git rev-parse FETCH_HEAD)"
+          elif [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/feat/inspector-coastal-texture-ab-capture" ]; then
+            # The coastal A/B baseline must be the exact clean pre-texture release,
+            # not an older 0.6.407 ancestor from the feature branch's diverged history.
+            BASE_REF="release/elsn-0.6.407-final"
+            git fetch --no-tags origin "$BASE_REF"
+            BASE_SHA="$(git rev-parse FETCH_HEAD)"
           else
             BASE_REF="$GITHUB_SHA^"
             BASE_SHA="$(git rev-parse "$GITHUB_SHA^")"
