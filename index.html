@@ -3214,7 +3214,7 @@ startupModelPrefetchReport.status='fetching-in-background';
  let oceanTime=0,waterAccumulator=0,waterNormalAccumulator=0,waterFarAccumulator=0,tidalFoamAccumulator=0,tidalFoamWorkPending=false,tidalFoamWorkElapsed=0;
  const TIDAL_FOAM_UPDATE_STEP=isTouchDevice?(isPerformanceMode?1/18:1/15):1/30;
  const TIDAL_FOAM_WORK_SLICE_MS=isTouchDevice?1.35:2.0;
- let debugForcedTideOffset=null;
+ let debugForcedTideOffset=null,testWaterCaptureFreeze=false;
  const TIDE_PERIOD_SECONDS=240,TIDE_NATURAL_AMPLITUDE=.10;
  function tideOffsetAt(t=oceanTime){if(Number.isFinite(debugForcedTideOffset))return debugForcedTideOffset;return Math.sin((t/TIDE_PERIOD_SECONDS)*Math.PI*2)*TIDE_NATURAL_AMPLITUDE;}
  const waterVertexStep=isPerformanceMode?(isUltraLowEndMobile?1/6:(isGalaxyA12NachoPerformance?1/5:(isGalaxyA12LowEndMobile?1/7:(isConstrainedMobile?1/8:(isTouchDevice?1/30:1/30))))):(isTouchDevice?1/30:1/40);
@@ -3405,6 +3405,7 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
   return values[lo]+(values[hi]-values[lo])*t;
  }
  function animateWater(dt){
+  if(testModeEnabled&&testWaterCaptureFreeze)dt=0;
   oceanTime+=dt;updateWaterWaveTime(oceanTime);waterAccumulator+=dt;waterNormalAccumulator+=dt;waterFarAccumulator+=dt;tidalFoamAccumulator+=dt;
   syncActiveBeachIsland();
 
@@ -15371,7 +15372,8 @@ function update(dt){
     return {island:village.name,islandIndex:village.landIndex,outpostX:root?Number(root.x.toFixed(2)):null,outpostZ:root?Number(root.z.toFixed(2)):null,outpostErrorMeters:Number(outpostErrorMeters.toFixed(4)),guardErrorMeters:Number(guardErrorMeters.toFixed(4)),flagErrorMeters:Number(flagErrorMeters.toFixed(4)),maximumAnchorErrorMeters:Number(Math.max(outpostErrorMeters,guardErrorMeters,flagErrorMeters).toFixed(4))};
    }),
    sheetOpacityDepth:()=>getSheetOpacityDepthDiagnostics(),
-   setWaterState:({time,tide})=>{
+   setWaterState:({time,tide,freeze=false})=>{
+    testWaterCaptureFreeze=freeze===true;
     const tideOffset=tide==='natural'?null:(tide==='high'?.28:(tide==='low'?-.28:Number(tide)));
     if(tideOffset!==null&&!Number.isFinite(tideOffset))throw new Error('Marea no válida: '+String(tide));
     debugForcedTideOffset=tideOffset;oceanTime=Number(time)||0;
