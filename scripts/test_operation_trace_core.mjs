@@ -6,10 +6,10 @@ const source = fs.readFileSync(new URL('./operation-trace-core.js', import.meta.
 const timers = new Map();
 let nextTimer = 1;
 
-function IDBObjectStore() { this.name = 'villagers'; }
+function IDBObjectStore() { this.name = 'villagers'; this.resultToReturn = null; }
 IDBObjectStore.prototype.get = function () {
   const handlers = {};
-  return { addEventListener(name, callback) {
+  return { result: this.resultToReturn, addEventListener(name, callback) {
     handlers[name] = callback;
     if (name === 'success') queueMicrotask(() => handlers.success?.());
   } };
@@ -55,9 +55,10 @@ const SceneLoader = {
   AppendAsync() { return Promise.resolve(undefined); }
 };
 
+class FakeBlob { constructor(type = 'model/gltf-binary') { this.type = type; } }
 class FakeResponse {
   constructor(url) { this.url = url; this.status = 200; }
-  blob() { return Promise.resolve({ type: 'model/gltf-binary' }); }
+  blob() { return Promise.resolve(new FakeBlob()); }
 }
 class FakeURL extends URL {
   static createObjectURL(blob) {
@@ -75,6 +76,7 @@ const context = {
   XMLHttpRequest: FakeXMLHttpRequest,
   BABYLON: { SceneLoader, AssetContainer: FakeAssetContainer },
   Response: FakeResponse,
+  Blob: FakeBlob,
   URL: FakeURL,
   location: { href: 'https://game.invalid/' },
   fetch: async () => ({ status: 200 }),
@@ -174,6 +176,24 @@ assert.ok(report.records.some(item => item.operation === 'network.xhr' &&
 
 const fetchResponse = await context.fetch('https://cdn.example/models/boar.glb');
 assert.equal(fetchResponse.status, 200);
+
+const idbBlob = new context.Blob();
+store.resultToReturn = idbBlob;
+const idbCursor = trace.snapshot().cursor;
+store.get('cached-wolf-glb');
+await Promise.resolve();
+const idbUrl = context.URL.createObjectURL(idbBlob);
+await context.BABYLON.SceneLoader.LoadAssetContainerAsync('', idbUrl, scene, null, '.glb');
+const idbTrace = trace.snapshot({ since: idbCursor });
+const idbReadFinish = idbTrace.records.find(item => item.operation === 'indexeddb.get' &&
+  item.type === 'operation-finish' && item.blobId);
+const idbModelImport = idbTrace.records.find(item => item.operation === 'babylon.LoadAssetContainerAsync' &&
+  item.type === 'operation-start' && item.blobId);
+assert.ok(idbReadFinish, 'IndexedDB reads returning a GLB Blob must expose its stable identity');
+assert.equal(idbModelImport?.blobId, idbReadFinish.blobId,
+  'the GLB identity from IndexedDB must be preserved through Blob URL creation into Babylon');
+context.URL.revokeObjectURL(idbUrl);
+
 const response = new context.Response('https://cdn.example/models/wolf.glb');
 const blob = await response.blob();
 const objectUrl = context.URL.createObjectURL(blob);
@@ -234,6 +254,8 @@ assert.ok(inspector.includes('        operationTrace,') && inspector.includes('o
   'incremental operation traces must be included in exported session evidence');
 assert.ok(inspector.includes('operationTraceSessionId'),
   'the Inspector must reset the cursor when the player starts a new trace session');
+assert.ok(inspector.includes('latestAnomalies') && inspector.includes('traceSummary'),
+  'the live Inspector quick diagnostic must surface recent operation anomalies and observer status');
 const traceShellEntry = '"./scripts/operation-trace-core.js?v=1"';
 assert.ok(serviceWorker.includes(traceShellEntry), 'the tracer must be precached for offline startup');
 assert.ok(serviceWorker.includes('url.pathname.endsWith("/scripts/operation-trace-core.js")'),
