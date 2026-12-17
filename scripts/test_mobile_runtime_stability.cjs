@@ -432,9 +432,10 @@ assert.ok(builder.includes('gull_material_registry_replacement = "    const real
   builder.includes('gull_material_style_end = gull_scale_marker') &&
   builder.includes('html = html[:style_start] + html[style_end:]'),
   'The five gull instances must retain the native source material and colour while preserving the deterministic Fly-pose reset and shared geometry registry.');
-assert.ok(builder.includes('for(const kind of kinds)await instantiateKind(kind);') &&
-  !builder.includes('const wildlifeDownloads=await Promise.all(kinds.map(async kind=>({kind,blob:await downloadWildlifeBlob(kind)})))'),
-  'All three terrestrial wildlife species must download and import sequentially in both graphics profiles.');
+assert.ok(builder.includes('const wildlifeDownloads=await Promise.all(kinds.map(async kind=>{') &&
+  builder.includes('for(const kind of kinds)await instantiateKind(kind);') &&
+  builder.includes('wildlifeBlobs.delete(kind);'),
+  'Terrestrial wildlife downloads overlap to avoid serial network stalls, while GLB rig imports remain sequential to bound peak scene memory.');
 assert.ok(builder.includes('const referenceFlightRig=realBirds.length?realBirds[0].flightRig:null;') &&
   builder.includes('visualRoot.rotationQuaternion=referenceQuaternion.clone();') &&
   builder.includes('bodyAxis=referenceFlightRig.bodyAxis.clone();'),
