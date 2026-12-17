@@ -5,7 +5,10 @@ import vm from 'node:vm';
 const source = fs.readFileSync(new URL('./operation-trace-core.js', import.meta.url), 'utf8');
 const timers = new Map();
 let nextTimer = 1;
+function IDBObjectStore() { this.name = 'villagers'; }
+IDBObjectStore.prototype.get = function () { return { addEventListener() {} }; };
 const context = {
+  IDBObjectStore,
   performance: { now: (() => { let n = 0; return () => (n += 10); })() },
   setTimeout(fn) { const id = nextTimer++; timers.set(id, fn); return id; },
   clearTimeout(id) { timers.delete(id); },
@@ -26,6 +29,12 @@ vm.runInNewContext(source, context);
 const trace = context.ELSN_OPERATION_TRACE;
 assert.ok(trace, 'runtime tracing API must attach');
 assert.equal(trace.version, 1);
+
+const store = new context.IDBObjectStore();
+store.get('villager-17');
+store.get('villager-17');
+assert.ok(trace.snapshot().records.some(item => item.code === 'duplicate-operation-overlap' && item.operation === 'indexeddb.get'),
+  'repeated reads of the same IndexedDB key must be detected automatically');
 
 const first = trace.begin('cache.read', { key: 'villagers' });
 const second = trace.begin('cache.read', { key: 'villagers' });
