@@ -85,6 +85,24 @@ assert.ok(/phase1-live\.js\?v=12/.test(html) &&
  /app\.js\?v=20261215\.2/.test(html),
  "The live report and zone comparison scripts must use fresh cache keys.");
 assert.ok(app.includes("function getPhaseCaptureUrl") && app.includes("evidence-zone-grid") && app.includes("evidence-card-state"),"The gallery must group full-resolution pairs by island and hour.");
+assert.ok(app.includes("function verifyCapturePair") && app.includes("frameBarrier?.ready===true") &&
+ app.includes("sha256") && app.includes("naturalWidth<640") && app.includes("naturalHeight<360"),
+ "The gallery must reject pairs with missing integrity metadata, absent render barriers or undersized image readbacks.");
+assert.ok(app.includes("function bindEvidenceImageValidation") && app.includes("dataset.captureState='failed'") &&
+ app.includes("updateEvidenceLoadedSummary"),
+ "Gallery counters must update only after each lazy-loaded original image has actually decoded.");
+assert.ok(app.includes("function setCaptureTab") && app.includes("data-capture-panel") &&
+ app.includes("function renderCapturePerformance"),
+ "Capturas tabs must switch real comparison, evidence and before/after performance panels.");
+assert.ok(html.includes('data-capture-tab="all"') && html.includes('data-capture-tab="comparativas"') &&
+ html.includes('data-capture-tab="evidencias"') && html.includes('data-capture-tab="rendimiento"'),
+ "Capturas must expose the four working navigation views shown in the reference.");
+assert.ok(html.includes('id="captureEvidencePanel"') && html.includes('id="capturePerformancePanel"') &&
+ html.includes('id="capturePerformanceGrid"'),
+ "The capture gallery and performance comparison must exist inside the Capturas workspace.");
+assert.ok(css.includes(".capture-subnav-tab.is-active") && css.includes(".capture-performance-grid") &&
+ workbenchCss.includes(".wb-capture-comparison-slot"),
+ "The capture workspace must retain a responsive, styled tab strip and performance grid.");
 console.log("Inspector live-session report + multi-zone full-resolution Capturas contract: PASS");
 
 for(const id of ["compareDownloadBefore","compareDownloadAfter","compareDownloadDifference","compareRetry","compareSaveStatus","compareAssetStatus","compareEmptyTitle","compareEmptyMessage","compareArchiveLink"])
