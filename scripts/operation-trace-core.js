@@ -238,6 +238,15 @@
     for (let i = 0; i < source.length; i++) { hash ^= source.charCodeAt(i); hash = Math.imul(hash, 16777619); }
     return (hash >>> 0).toString(16);
   }
+  function identifyBlob(blob) {
+    if (!blob || typeof blob !== 'object') return null;
+    let id = blobIdentities.get(blob);
+    if (!id) {
+      id = 'blob-' + (++nextBlobId);
+      blobIdentities.set(blob, id);
+    }
+    return id;
+  }
   function installIndexedDBObserver() {
     const proto = root.IDBObjectStore && root.IDBObjectStore.prototype;
     if (!proto) return false;
@@ -253,7 +262,18 @@
         try { request = original.apply(this, arguments); }
         catch (error) { span.fail(error); throw error; }
         if (request && typeof request.addEventListener === 'function') {
-          request.addEventListener('success', () => span.end(), { once: true });
+          request.addEventListener('success', () => {
+            try {
+              const value = request.result;
+              const blob = typeof root.Blob === 'function'
+                ? value instanceof root.Blob ? value
+                  : value && value.blob instanceof root.Blob ? value.blob : null
+                : null;
+              if (blob) span.annotate({ blobId: identifyBlob(blob),
+                assetFormat: modelFormat(blob.type), sourceKind: 'indexeddb-blob' });
+            } catch (_) { /* IndexedDB tracing must not inspect or mutate application values. */ }
+            span.end();
+          }, { once: true });
           request.addEventListener('error', () => span.fail(request.error || new Error('IndexedDB read failed')), { once: true });
         } else span.end();
         return request;
@@ -410,8 +430,7 @@
     function tracedCreateObjectURL(object) {
       const url = originalCreate.apply(this, arguments);
       if (object && typeof object === 'object') {
-        let id = blobIdentities.get(object);
-        if (!id) { id = 'blob-' + (++nextBlobId); blobIdentities.set(object, id); }
+        const id = identifyBlob(object);
         const sourceUrl = blobSources.get(object) || '';
         const source = sourceUrl ? describeResource(sourceUrl) : null;
         objectUrlIds.set(String(url), id);
