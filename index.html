@@ -2097,9 +2097,9 @@ async function removeStrayDebugGeometry(targetScene){
  const testModeEnabled=new URLSearchParams(window.location.search).get('test')==='1';
 // Quaternius Ultimate Animated Animals (CC0): rigged GLB models with their own animal animation clips.
 // Source files are pinned to an immutable revision; no sphere/capsule animal placeholders are used.
-const WILDLIFE_SOURCE_COMMIT='0128ca510d653bb04d6d1e4885bd8890b5050b4f';
-const WILDLIFE_ASSET_ROOT='https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/'+WILDLIFE_SOURCE_COMMIT+'/public/glb/animals_pack/';
-const WILDLIFE_MODEL_DEFS={deer:{file:'Deer.glb',height:1.42,walkSpeed:.68,runSpeed:3.25,collisionRadius:1.28},stag:{file:'Stag.glb',height:1.78,walkSpeed:.82,runSpeed:3.85,collisionRadius:1.58},wolf:{file:'Wolf.glb',height:.82,walkSpeed:1.05,runSpeed:4.05,collisionRadius:.92}};
+ const WILDLIFE_SOURCE_COMMIT='0128ca510d653bb04d6d1e4885bd8890b5050b4f';
+ const WILDLIFE_ASSET_ROOT='https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/'+WILDLIFE_SOURCE_COMMIT+'/public/glb/animals_pack/';
+ const WILDLIFE_MODEL_DEFS={deer:{file:'Deer.glb',height:1.42,walkSpeed:.68,runSpeed:3.25,collisionRadius:1.28},stag:{file:'Stag.glb',height:1.78,walkSpeed:.82,runSpeed:3.85,collisionRadius:1.58},wolf:{file:'Wolf.glb',height:.82,walkSpeed:1.05,runSpeed:4.05,collisionRadius:.92}};
 const startupCriticalModelPrefetch=new Map();
 const startupModelPrefetchReport={status:'starting',startedAt:new Date().toISOString(),startedAtPerformance:performance.now(),items:{}};
 window.__ELSN_STARTUP_MODEL_PREFETCH__=startupModelPrefetchReport;
