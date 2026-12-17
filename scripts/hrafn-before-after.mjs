@@ -116,7 +116,7 @@ async function captureZoneFrame(page, shot, phase, label) {
       throw new Error('La cámara no alcanzó la zona solicitada: '+JSON.stringify({expected:camera,actual:cameraReadback}));
     }
     const clockReadback = typeof clock.getState === 'function' ? clock.getState() : clockState;
-    const actualHour = Number(clockReadback?.hour ?? clockReadback?.time ?? clockState?.hour ?? clockState?.time);
+    const actualHour = Number(clockReadback?.timeOfDay ?? clockReadback?.hour ?? clockReadback?.time ?? clockState?.timeOfDay ?? clockState?.hour ?? clockState?.time);
     if (Number.isFinite(actualHour) && Math.abs(actualHour-hour)>0.01) {
       throw new Error('El reloj no alcanzó la hora solicitada: '+JSON.stringify({expected:hour,actual:clockReadback}));
     }
