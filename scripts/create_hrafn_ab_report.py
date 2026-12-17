@@ -51,6 +51,12 @@ def validate_capture_record(record, expected_hour, label):
         raise SystemExit("Clock phase mismatch in capture: " + label)
     if record.get("tide") != "natural":
         raise SystemExit("Unexpected tide state in capture: " + label)
+    water = record.get("waterReadback") or {}
+    water_time = float(water.get("oceanTime", -999))
+    if abs(water_time - float(expected_hour)) > 0.01:
+        raise SystemExit("Internal ocean clock mismatch: " + label)
+    if (water.get("tide") or {}).get("mode") != "natural":
+        raise SystemExit("Internal tide state mismatch: " + label)
     if int(record.get("width", 0)) < 640 or int(record.get("height", 0)) < 360:
         raise SystemExit("Capture resolution is below 640x360: " + label)
     filename = record.get("file")
@@ -95,6 +101,12 @@ def validate_camera_pair(before, after, label):
             raise SystemExit("Camera mismatch on " + field + ": " + label)
     if before.get("tide") != after.get("tide") or before.get("hour") != after.get("hour"):
         raise SystemExit("Clock/tide mismatch: " + label)
+    before_water = before.get("waterReadback") or {}
+    after_water = after.get("waterReadback") or {}
+    if abs(float(before_water.get("oceanTime", -999)) - float(after_water.get("oceanTime", -999))) > 0.01:
+        raise SystemExit("Internal water clock mismatch: " + label)
+    if (before_water.get("tide") or {}).get("mode") != (after_water.get("tide") or {}).get("mode"):
+        raise SystemExit("Internal tide mode mismatch: " + label)
 
 def load_rgb(relative):
     path = root / relative
