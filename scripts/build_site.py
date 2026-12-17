@@ -8188,20 +8188,25 @@ function getWorldPhaseTimingSnapshot(){
     runtime_attributes = runtime_tag_source[len("<script"):runtime_open_end].strip()
     runtime_source = runtime_tag_source[runtime_open_end + 1:-len("</script>")]
 
-    # Final safety gate after all HTML transforms: the externalized runtime must not
-    # retain any legacy parallel wildlife download path. Serialize each species source
-    # blob and yield between them; the subsequent GLB instantiation queue stays serial too.
-    wildlife_parallel_download = "  await Promise.all(kinds.map(async kind=>{try{wildlifeBlobs.set(kind,await downloadWildlifeBlob(kind));}catch(err){console.warn('Modelo animal no disponible ('+kind+'):',err);}}));"
-    wildlife_serial_download = """  for(let kindIndex=0;kindIndex<kinds.length;kindIndex++){
-   const kind=kinds[kindIndex];
-   try{wildlifeBlobs.set(kind,await downloadWildlifeBlob(kind));}
-   catch(err){console.warn('Modelo animal no disponible ('+kind+'):',err);}
-   if(kindIndex+1<kinds.length)await yieldSpatialWorkFrame();
-  }"""
-    if wildlife_parallel_download in runtime_source:
-        runtime_source = runtime_source.replace(wildlife_parallel_download,wildlife_serial_download,1)
-    if "await Promise.all(kinds.map(async kind=>" in runtime_source:
-        raise SystemExit("El runtime externalizado aún conserva una descarga paralela de fauna.")
+    # Final safety gate after all HTML transforms: network downloads may overlap,
+    # but the expensive Babylon GLB rig imports must remain strictly sequential.
+    # This validates the generated runtime (not only the HTML template) before publishing.
+    wildlife_download_marker = "const wildlifeDownloads=await Promise.all(kinds.map(async kind=>{"
+    wildlife_import_marker = "for(const kind of kinds)await instantiateKind(kind);"
+    wildlife_blob_release_marker = "wildlifeBlobs.delete(kind);"
+    wildlife_download_start = runtime_source.find(wildlife_download_marker)
+    wildlife_import_start = runtime_source.find(wildlife_import_marker)
+    wildlife_release_start = runtime_source.find(wildlife_blob_release_marker)
+    if wildlife_download_start < 0 or wildlife_import_start < 0 or wildlife_release_start < wildlife_import_start:
+        raise SystemExit("El runtime externalizado debe descargar la fauna en paralelo, importar los rigs en serie y liberar cada Blob después de importarlo.")
+    wildlife_download_end = runtime_source.find("const instantiateKind=async kind=>{", wildlife_download_start)
+    if wildlife_download_end < 0 or wildlife_download_end <= wildlife_download_start:
+        raise SystemExit("No se pudo aislar el bloque de descarga paralela de fauna del montaje de rigs.")
+    wildlife_download_stage = runtime_source[wildlife_download_start:wildlife_download_end]
+    if "await downloadWildlifeBlob(kind)" not in wildlife_download_stage or "instantiateWildlifeAnimal(" in wildlife_download_stage:
+        raise SystemExit("La descarga paralela de fauna no debe importar ni montar rigs dentro de sus tareas concurrentes.")
+    if "kindTrace.state='importing';" not in runtime_source or "kindTrace.state='ready';" not in runtime_source:
+        raise SystemExit("El runtime externalizado perdió la telemetría de importación secuencial de fauna.")
     if "window.__ELSN_WILDLIFE_STARTUP_TRACE__" not in runtime_source:
         raise SystemExit("El runtime externalizado perdió la telemetría de subfases de fauna.")
 
