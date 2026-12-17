@@ -186,6 +186,30 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     const game = sample.game || {};
     const metrics = game.measurements || {};
     const timing = game.frameTiming || {};
+    const trace = sample.operationTrace || {};
+    const traceRecords = Array.isArray(trace.records) ? trace.records : [];
+    const traceAnomalies = traceRecords.filter(record => record && record.type === 'anomaly');
+    const traceActive = Array.isArray(trace.active) ? trace.active : [];
+    const traceSummary = {
+      available: trace.available === true,
+      sessionId: trace.sessionId || null,
+      cursor: trace.cursor ?? null,
+      droppedSinceCursor: Number(trace.droppedSinceCursor) || 0,
+      counters: trace.counters || null,
+      observers: trace.observers || null,
+      active: traceActive.slice(0, 20).map(item => ({
+        id: item.id, operation: item.operation, key: item.key,
+        elapsedMs: item.elapsedMs, resourceKey: item.details?.resourceKey || null,
+        assetFormat: item.details?.assetFormat || null, loaderMethod: item.details?.loaderMethod || null
+      })),
+      latestAnomalies: traceAnomalies.slice(-12).map(item => ({
+        at: item.at, code: item.code, severity: item.severity,
+        operation: item.operation, key: item.key, intervalMs: item.intervalMs,
+        durationMs: item.durationMs, resourceKey: item.resourceKey || null,
+        assetFormat: item.assetFormat || null, loaderMethod: item.loaderMethod || null,
+        origin: item.origin || null, message: item.message || null
+      }))
+    };
     return {
       type: 'live-snapshot',
       capturedAt: sample.capturedAt,
@@ -221,7 +245,8 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
         priority: analysis.priority,
         interpretation: analysis.interpretation
       } : null,
-      note: 'Vista rápida de la última lectura. El informe completo se calcula una sola vez al terminar la sesión.'
+      operationTrace: traceSummary,
+      note: 'La telemetría de operaciones muestra duplicaciones, errores y fases de carga/importación/montaje. El informe completo se calcula una sola vez al terminar la sesión.'
     };
   }
 
