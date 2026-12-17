@@ -201,13 +201,15 @@ const blobImport = context.BABYLON.SceneLoader.LoadAssetContainerAsync('', objec
 const blobContainer = await blobImport;
 report = trace.snapshot();
 const blobImportStart = report.records.find(item => item.operation === 'babylon.LoadAssetContainerAsync' &&
-  item.type === 'operation-start' && item.sourceKind === 'blob');
+  item.type === 'operation-start' && item.sourceKind === 'blob' &&
+  item.resourceKey === 'https://cdn.example/models/wolf.glb');
 assert.ok(blobImportStart, 'GLB imports through blob URLs must be traced');
 assert.equal(blobImportStart.resourceKey, 'https://cdn.example/models/wolf.glb',
   'blob imports must remain correlated with the original fetched resource');
 assert.ok(blobImportStart.blobId, 'blob imports must expose a bounded, local blob identity');
 const blobImportFinish = report.records.find(item => item.operation === 'babylon.LoadAssetContainerAsync' &&
-  item.type === 'operation-finish' && item.status === 'ok');
+  item.type === 'operation-finish' && item.status === 'ok' &&
+  item.resourceKey === blobImportStart.resourceKey && item.blobId === blobImportStart.blobId);
 assert.equal(blobImportFinish.meshCount, 1, 'GLB import completion must record model resource counts');
 const instance = blobContainer.instantiateModelsToScene(name => name + '_instance', false);
 assert.equal(instance.rootNodes.length, 1);
