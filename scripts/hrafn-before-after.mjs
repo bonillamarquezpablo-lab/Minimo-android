@@ -77,6 +77,11 @@ function inspectCameraPair(before, after, label) {
   if (before.tide !== after.tide || before.hour !== after.hour) {
     throw new Error(label + ': marea u hora distintas entre ANTES y DESPUÉS.');
   }
+  const waterTimeBefore=Number(before.waterReadback?.oceanTime),waterTimeAfter=Number(after.waterReadback?.oceanTime);
+  if(!Number.isFinite(waterTimeBefore)||!Number.isFinite(waterTimeAfter)||Math.abs(waterTimeBefore-waterTimeAfter)>.01||
+     before.waterReadback?.tide?.mode!==after.waterReadback?.tide?.mode){
+    throw new Error(label+': estado interno del agua distinto entre ANTES y DESPUÉS.');
+  }
   const fields = ['x', 'y', 'z', 'targetX', 'targetY', 'targetZ'];
   for (const field of fields) {
     const a = Number(before.camera?.[field]);
@@ -104,7 +109,7 @@ async function captureZoneFrame(page, shot, phase, label) {
     clock.pause();
     const clockState = clock.setTime(hour);
     api.setCamera(camera);
-    api.setWaterState({time:hour,tide});
+    api.setWaterState({time:hour,tide,freeze:true});
     const cameraReadback = api.sceneViewSnapshot();
     const actualPosition = cameraReadback?.camera || null;
     const actualTarget = cameraReadback?.target || null;
@@ -125,9 +130,20 @@ async function captureZoneFrame(page, shot, phase, label) {
 
   // Wait for the regular Babylon render loop; never force an extra full-scene render.
   await page.waitForTimeout(750);
-  const captureResult = await withTimeout(page.evaluate(async () => {
+  const captureResult = await withTimeout(page.evaluate(async ({expectedHour,expectedTide}) => {
     const api = window.__ELSN_TEST__;
-    if (!api || typeof api.captureCanvas !== 'function') throw new Error('La API de captura del juego no está disponible.');
+    if (!api || typeof api.captureCanvas !== 'function' || typeof api.snapshot !== 'function') {
+      throw new Error('La API de captura o la lectura del estado real del agua no está disponible.');
+    }
+    const waterReadback=api.snapshot();
+    const actualWaterTime=Number(waterReadback?.oceanTime);
+    const expectedTideMode=expectedTide==='natural'?'natural':expectedTide==='high'?'forced-high':'forced-low';
+    if(!Number.isFinite(actualWaterTime)||Math.abs(actualWaterTime-expectedHour)>.01){
+      throw new Error('El reloj interno del oleaje no está congelado en la fase solicitada: '+JSON.stringify({expectedHour,actualWaterTime,waterReadback}));
+    }
+    if(waterReadback?.tide?.mode!==expectedTideMode){
+      throw new Error('La marea real no coincide con la solicitada: '+JSON.stringify({expectedTideMode,waterReadback}));
+    }
     let dataUrl=null,canvasError=null,visualAudit=null;
     try {
       dataUrl=api.captureCanvas();
@@ -165,8 +181,8 @@ async function captureZoneFrame(page, shot, phase, label) {
       canvasError=String(error?.message||error);
       dataUrl=null;
     }
-    return {dataUrl,canvasError,visualAudit};
-  }), 60000, label+' '+shot.zoneId+' '+phase.id+' lectura y validación visual');
+    return {dataUrl,canvasError,visualAudit,waterReadback};
+  },{expectedHour:phase.hour,expectedTide:shot.tide||'natural'}), 60000, label+' '+shot.zoneId+' '+phase.id+' lectura y validación visual');
   const match=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(captureResult.dataUrl||'');
   let bytes=match?Buffer.from(match[1],'base64'):null;
   let method='game-canvas-readback';
@@ -188,7 +204,7 @@ async function captureZoneFrame(page, shot, phase, label) {
   if(captureResult.visualAudit && (captureResult.visualAudit.width!==pngAudit.width||captureResult.visualAudit.height!==pngAudit.height)){
     throw new Error(label+' '+shot.zoneId+' '+phase.id+': dimensiones distintas entre decodificación y PNG.');
   }
-  return {buffer:bytes,method,...pngAudit,visualAudit:captureResult.visualAudit||null,...prepared};
+  return {buffer:bytes,method,...pngAudit,visualAudit:captureResult.visualAudit||null,waterReadback:captureResult.waterReadback,...prepared};
 }
 
 async function buildComparisonShots(page) {
@@ -576,7 +592,7 @@ try {
       file:relative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
       camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,
-      visualAudit:result.visualAudit,clock:result.clockState,tide:shot.tide||'natural'};
+      visualAudit:result.visualAudit,waterReadback:result.waterReadback,clock:result.clockState,tide:shot.tide||'natural'};
     manifest.builds.before.captures.push(capture);
     const zone=manifest.zones.find(item=>item.id===shot.zoneId);
     const row=zone?.phases.find(item=>item.id===shot.phaseId);
