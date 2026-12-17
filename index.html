@@ -5178,7 +5178,7 @@ void main(void){
   root.computeWorldMatrix(true);
   return {root,x,z,radius:.9*size,homeIslandIndex,groundY};
  }
- const ambientFauna=[],wildlifeSpawnSpecs=[],wildlifeBlobs=new Map();
+ // Quaternius Ultimate Animated Animals: los modelos y el prefetch se inicializan al entrar en startGame.\n const ambientFauna=[],wildlifeSpawnSpecs=[],wildlifeBlobs=new Map();
  let wildlifePlayerCollisionChecks=0,wildlifePlayerCollisionBlocks=0,wildlifeMoveIgnoreActor=null;
  function chooseWildlifeClips(groups){
   const playable=(groups||[]).filter(group=>group&&Array.isArray(group.targetedAnimations)&&group.targetedAnimations.length>0);
