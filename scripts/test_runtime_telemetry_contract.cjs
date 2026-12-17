@@ -132,6 +132,7 @@ async function main() {
   const indexHtml = fs.readFileSync(path.join(process.cwd(), "index.html"), "utf8");
   const buildScript = fs.readFileSync(path.join(process.cwd(), "scripts/build_site.py"), "utf8");
   const inspector = fs.readFileSync(path.join(process.cwd(), "inspector/phase1-live.js"), "utf8");
+  const agents = fs.readFileSync(path.join(process.cwd(), "inspector/npc-agents.js"), "utf8");
   const workflow = fs.readFileSync(path.join(process.cwd(), ".github/workflows/validate-pr.yml"), "utf8");
   const serviceWorker = fs.readFileSync(path.join(process.cwd(), "sw.js"), "utf8");
   assert.match(indexHtml, /scripts\/runtime-telemetry\.js\?v=__ELSN_GAME_VERSION__/,
@@ -140,7 +141,9 @@ async function main() {
     "The production site build must package the runtime module.");
   assert.match(inspector, /__ELSN_RUNTIME_TELEMETRY__/,
     "The Inspector must collect telemetry directly from the game frame.");
-  assert.match(serviceWorker, /runtime-telemetry\\.js\\?v=__ELSN_GAME_VERSION__-runtime-telemetry1/,
+  assert.match(agents, /"Eira":\s*"performance"/,
+    "Triage issues assigned to Eira must enter her actual specialist queue.");
+  assert.match(serviceWorker, /runtime-telemetry\.js\?v=__ELSN_GAME_VERSION__-runtime-telemetry1/,
     "The runtime telemetry module must be part of the offline shell and mandatory shell cache.");
   assert.match(workflow, /test_runtime_telemetry_contract\.cjs/,
     "The telemetry contract must run in pull-request validation.");
