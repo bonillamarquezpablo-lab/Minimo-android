@@ -9,6 +9,7 @@ const inspector=fs.readFileSync('scripts/run-unified-inspector.mjs','utf8');
 const workflow=fs.readFileSync('.github/workflows/coastal-reference.yml','utf8');
 const app=fs.readFileSync('inspector/app.js','utf8');
 const html=fs.readFileSync('inspector/index.html','utf8');
+const game=fs.readFileSync('index.html','utf8');
 for(const token of [
   'HRAFN_BEFORE_URL','HRAFN_AFTER_URL',"id: 'dawn'","id: 'noon'","id: 'dusk'","id: 'midnight'",
   'captureCanvas()','clock.pause()','clock.setTime(hour)','__ELSN_CAPTURE_SEED__',
@@ -41,8 +42,8 @@ assert.match(capture,/inspectPng/);
 assert.match(capture,/inspectCameraPair/);
 assert.match(capture,/createHash\('sha256'\)/);
 assert.match(capture,/stdDev<2\.2/);
-assert.match(capture,/testWaterCaptureFreeze=freeze===true/);
-assert.match(capture,/testModeEnabled&&testWaterCaptureFreeze/);
+assert.match(game,/testWaterCaptureFreeze=freeze===true/);
+assert.match(game,/testModeEnabled&&testWaterCaptureFreeze/);
 assert.match(capture,/freeze:true/);
 assert.match(capture,/waterReadback=api\.snapshot\(\)/);
 assert.match(capture,/waterReadback\?\.tide\?\.mode/);
