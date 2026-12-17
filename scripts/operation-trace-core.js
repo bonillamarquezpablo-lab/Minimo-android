@@ -149,7 +149,7 @@
       function tracedIDBRead() {
         const store = clean(this && this.name || 'unknown-store', 100);
         const key = 'idb:' + store + ':' + fingerprint(arguments[0]);
-        const span = begin('indexeddb.' + method, { key, slowMs: 1200, detectRapidRepeat: true });
+        const span = begin('indexeddb.' + method, { key, slowMs: 1200, timeoutMs: 10000, detectRapidRepeat: true });
         let request;
         try { request = original.apply(this, arguments); }
         catch (error) { span.fail(error); throw error; }
