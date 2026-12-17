@@ -15,6 +15,20 @@ phases = manifest.get("phases") or []
 zones = manifest.get("zones") or []
 if len(phases) != 4:
     raise SystemExit("Expected four complete day/night comparison phases.")
+if len(zones) != 26:
+    raise SystemExit("Expected 26 coastal views (13 islands × two material-focused profiles).")
+capture_plan = manifest.get("capturePlan") or {}
+if capture_plan.get("expectedFramesPerBuild") != 104 or capture_plan.get("framesPerBuild") != 104:
+    raise SystemExit("The coastal A/B capture plan is incomplete; expected exactly 104 views per build.")
+for build_name in ("before", "after"):
+    build = manifest.get("builds", {}).get(build_name) or {}
+    captures = build.get("captures") or []
+    if not build.get("build") or len(captures) != 104:
+        raise SystemExit("Build " + build_name + " is missing its verified version or one of 104 original PNGs.")
+if manifest["builds"]["before"]["build"] == manifest["builds"]["after"]["build"]:
+    raise SystemExit("ANTES and DESPUÉS must reference two distinct game builds.")
+if manifest.get("failures"):
+    raise SystemExit("The A/B capture manifest contains failures; refusing to publish an incomplete gallery.")
 if not zones:
     raise SystemExit("No se encontró ninguna zona para la comparación visual.")
 phase_ids = [str(phase["id"]) for phase in phases]
@@ -59,6 +73,12 @@ def validate_capture_record(record, expected_hour, label):
         raise SystemExit("PNG header dimensions mismatch: " + label)
     with Image.open(path) as image:
         image.verify()
+    with Image.open(path) as image:
+        gray = image.convert("L")
+        deviation = ImageStat.Stat(gray).stddev[0]
+        low, high = gray.getextrema()
+        if deviation < 2.2 or high - low < 9:
+            raise SystemExit("Capture is visually blank or nearly uniform: " + label)
     return path
 
 def validate_camera_pair(before, after, label):
