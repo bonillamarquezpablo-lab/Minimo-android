@@ -20,6 +20,12 @@ assert.match(html,/windRillTrough=1\.0-smoothstep\(\.08,\.43,windRill\)/,
   'Dry beach relief must preserve soft ripple troughs.');
 assert.match(html,/vec3 wetColor=dryColor\*vec3\(\.84,\.82,\.76\)/,
   'The wet sand must remain naturally darker than dry sand.');
+assert.match(html,/image\.src='\.\/assets\/textures\/sand-color\.jpg'/,
+  'The existing photogrammetric coastal sand albedo must remain the source reference.');
+assert.match(html,/new B\.Texture\('\.\/assets\/textures\/sand-normal-gl\.jpg'/,
+  'The existing physical sand normal map must remain enabled.');
+assert.match(html,/new B\.Texture\('\.\/assets\/textures\/sand-roughness\.jpg'/,
+  'The existing sand roughness map must remain available for the coastal material.');
 assert.match(html,/washMaterial\.bumpTexture=M\.water\.bumpTexture\|\|albedoNormalWater/,
   'The existing animated water-film normal detail must remain enabled.');
 assert.match(html,/updateOceanDepthGradient\(\)/);
