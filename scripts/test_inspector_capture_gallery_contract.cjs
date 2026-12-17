@@ -85,6 +85,29 @@ assert.ok(/phase1-live\.js\?v=12/.test(html) &&
  /app\.js\?v=20261215\.2/.test(html),
  "The live report and zone comparison scripts must use fresh cache keys.");
 assert.ok(app.includes("function getPhaseCaptureUrl") && app.includes("evidence-zone-grid") && app.includes("evidence-card-state"),"The gallery must group full-resolution pairs by island and hour.");
+
+for(const id of ["captureQuotaLabel","captureEvidenceGallery","captureGalleryStatus","captureNewButton","captureCompareButton","captureLaunchStatus","captureRendererLabel","captureBeforeFps","captureAfterFps"])
+ assert.ok(html.includes('id="'+id+'"'),"Capture Lab UI control missing: "+id);
+for(const tab of ["all","comparisons","evidence","performance"])
+ assert.ok(html.includes('data-capture-tab="'+tab+'"'),"Capture Lab tab missing: "+tab);
+assert.ok(app.includes("function setCaptureTab") && app.includes("function renderCaptureGallery") &&
+ app.includes("function renderCapturePerformance"),"The Capture Lab tabs must control live gallery and performance data.");
+assert.ok(app.includes("function updateCaptureGalleryLoadState") &&
+ app.includes("data-asset-state") && app.includes("naturalWidth<640"),
+ "Gallery pairs must report actual image load/size state, not count URLs as loaded evidence.");
+assert.ok(app.includes("const bothReferenced") && app.includes("primary.every(image=>image.dataset.captureState==='ready')") &&
+ app.includes("setCompareControlsEnabled(false,false)"),
+ "The before/after wipe must remain disabled and hidden until both original images are fully loaded.");
+assert.ok(app.includes("captureNewButton") && app.includes("setLevel('deep')") && app.includes("launchInspection()"),
+ "Nueva captura must start the Deep comparison flow, not create a decorative screenshot.");
+assert.ok(app.includes("cameraVerified") && app.includes("renderCaptureGallery"),
+ "The evidence gallery must use the camera-verification result for each A/B pair.");
+assert.ok(css.includes(".capture-tabs") && css.includes(".capture-evidence-zone-grid") &&
+ css.includes(".capture-performance-grid") && css.includes(".capture-bottom-actions"),
+ "The Capture Lab must have responsive styles for tabs, full-resolution gallery and performance.");
+assert.ok(/style\.css\?v=20261217-capture-lab-1/.test(html) &&
+ /app\.js\?v=20261217-capture-lab-1/.test(html),
+ "Capture Lab assets must use fresh cache keys to prevent stale mobile UI.");
 console.log("Inspector live-session report + multi-zone full-resolution Capturas contract: PASS");
 
 for(const id of ["compareDownloadBefore","compareDownloadAfter","compareDownloadDifference","compareRetry","compareSaveStatus","compareAssetStatus","compareEmptyTitle","compareEmptyMessage","compareArchiveLink"])
