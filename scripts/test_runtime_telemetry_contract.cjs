@@ -141,6 +141,20 @@ async function main() {
     "The production site build must package the runtime module.");
   assert.match(inspector, /__ELSN_RUNTIME_TELEMETRY__/,
     "The Inspector must collect telemetry directly from the game frame.");
+  assert.match(inspector, /function readRuntimeTelemetry\(win\)/,
+    "The Inspector must read runtime diagnostics independently of the world-health API.");
+  assert.match(inspector, /if \(typeof win\.getGameHealthDebug !== 'function'\)[\s\S]*if \(!runtimeTelemetry\) return null;[\s\S]*gameStarted: false/,
+    "The Inspector must preserve telemetry samples while the game is still booting.");
+  assert.match(inspector, /MAX_STARTUP_TELEMETRY_SAMPLES = 180/,
+    "Startup evidence must use a hard-bounded three-minute buffer.");
+  assert.match(inspector, /startupTelemetrySamples\.push\(sample\)/,
+    "The Inspector must retain pre-world startup telemetry.");
+  assert.match(inspector, /const bufferedStartupSamples = startupTelemetrySamples\.splice\([\s\S]*for \(const startupSample of bufferedStartupSamples\) recordHistorySample\(startupSample\)/,
+    "Startup telemetry must survive the live-session measurement reset.");
+  assert.match(inspector, /if \(elapsed >= 180000\) \{[\s\S]*flushStartupTelemetrySamples\(\)/,
+    "A stalled startup must keep its diagnostic evidence when the Inspector times out.");
+  assert.match(inspector, /sessionId !== lastRuntimeTelemetrySessionId[\s\S]*lastRuntimeTelemetrySequence = 0/,
+    "Incremental event cursors must reset when a newly loaded game creates a telemetry session.");
   assert.match(agents, /"Eira":\s*"performance"/,
     "Triage issues assigned to Eira must enter her actual specialist queue.");
   assert.match(serviceWorker, /runtime-telemetry\.js\?v=__ELSN_GAME_VERSION__-runtime-telemetry1/,
