@@ -59,30 +59,29 @@ async function captureZoneFrame(page, shot, phase, label) {
     const api = window.__ELSN_TEST__;
     if (!clock || typeof clock.pause !== 'function' || typeof clock.setTime !== 'function' ||
         !api || typeof api.setCamera !== 'function' || typeof api.setWaterState !== 'function' ||
-        typeof api.sceneViewSnapshot !== 'function' || typeof api.captureCanvas !== 'function') {
+        typeof api.sceneViewSnapshot !== 'function' || typeof api.waitForRenderFrame !== 'function' || typeof api.captureCanvas !== 'function') {
       throw new Error('El juego no expone todas las API necesarias para la captura por zona.');
     }
     clock.pause();
     const clockState=clock.setTime(hour);
     api.setCamera(camera);
     api.setWaterState({time:hour,tide});
-    const initial=api.sceneViewSnapshot(),initialFrame=Number(initial?.renderFrameCount);
+    const initial=api.sceneViewSnapshot();
     const near=(a,b,tolerance=.20)=>Number.isFinite(Number(a))&&Number.isFinite(Number(b))&&Math.abs(Number(a)-Number(b))<=tolerance;
     const cameraMatches=snapshot=>{
       const p=snapshot?.camera,t=snapshot?.target;
       return !!p&&!!t&&near(p.x,camera.x)&&near(p.y,camera.y)&&near(p.z,camera.z)&&
         near(t.x,camera.targetX)&&near(t.y,camera.targetY)&&near(t.z,camera.targetZ);
     };
-    if(!Number.isFinite(initialFrame))throw new Error('No existe contador real de fotogramas para verificar la captura.');
+    if(!Number.isFinite(Number(initial?.renderedFrames)))throw new Error('No existe contador real de fotogramas para verificar la captura.');
     if(!cameraMatches(initial))throw new Error('La cámara no alcanzó el punto solicitado: '+JSON.stringify({expected:camera,actual:initial}));
-    const deadline=performance.now()+12000;
-    let presented=null;
-    while(performance.now()<deadline){
-      await new Promise(resolve=>requestAnimationFrame(resolve));
-      const current=api.sceneViewSnapshot();
-      if(Number(current?.renderFrameCount)>initialFrame){presented=current;break;}
+    const barrier=await api.waitForRenderFrame({timeoutMs:12000,minFrames:2});
+    if(!barrier?.ready||!Number.isFinite(Number(barrier.initialFrame))||
+       !Number.isFinite(Number(barrier.finalFrame))||Number(barrier.finalFrame)<=Number(barrier.initialFrame)){
+      throw new Error('No llegó un fotograma real después de cambiar la cámara; se rechaza la captura: '+JSON.stringify(barrier));
     }
-    if(!presented)throw new Error('No llegó un fotograma real después de cambiar la cámara; se rechaza la captura.');
+    const presented=api.sceneViewSnapshot();
+    if(Number(presented?.renderedFrames)<Number(barrier.finalFrame))throw new Error('La lectura de cámara no coincide con la barrera de render: '+JSON.stringify({barrier,presented}));
     if(!cameraMatches(presented))throw new Error('La cámara cambió antes de presentar el fotograma: '+JSON.stringify({expected:camera,actual:presented}));
     const observedTime=Number(clock.getState?.()?.timeOfDay??clockState?.timeOfDay);
     if(Number.isFinite(observedTime)&&Math.abs(observedTime-hour)>.01)throw new Error('El reloj no llegó a la hora solicitada: '+JSON.stringify({expected:hour,actual:observedTime}));
@@ -91,7 +90,7 @@ async function captureZoneFrame(page, shot, phase, label) {
     if(canvasWidth<640||canvasHeight<360||renderWidth<640||renderHeight<360)throw new Error('Resolución insuficiente: '+JSON.stringify({canvasWidth,canvasHeight,renderWidth,renderHeight}));
     return {
       clockState:clock.getState?.()||clockState,cameraReadback:presented,cameraVerified:true,
-      frameBarrier:{method:'render-loop-frame-counter',before:initialFrame,after:Number(presented.renderFrameCount),delta:Number(presented.renderFrameCount)-initialFrame},
+      frameBarrier:{method:barrier.method,before:Number(barrier.initialFrame),after:Number(barrier.finalFrame),delta:Number(barrier.observedFrames),elapsedMs:Number(barrier.elapsedMs||0)},
       canvas:{width:canvasWidth,height:canvasHeight,renderWidth,renderHeight}
     };
   },{camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural'}),20000,label+' '+shot.zoneId+' '+shot.phaseId+' preparación y barrera de cámara');
