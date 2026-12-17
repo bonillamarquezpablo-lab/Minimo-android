@@ -100,7 +100,22 @@ async function publishComparisonPreviews(){
       for(const phase of phases){
         const phaseId=String(phase.id||'');
         const row=rows.find(item=>item.id===phaseId);
-        if(!row?.before?.cameraVerified||!row?.after?.cameraVerified)throw new Error('Cámara no verificada en '+zoneId+'/'+phaseId+'.');
+        const captureValid=capture=>!!capture&&capture.cameraVerified===true&&
+          /^[a-f0-9]{64}$/i.test(String(capture.sha256||''))&&Number(capture.bytes)>=10000&&
+          Number.isInteger(Number(capture.width))&&Number(capture.width)>=640&&
+          Number.isInteger(Number(capture.height))&&Number(capture.height)>=360&&
+          capture.frameBarrier?.ready===true&&Number(capture.captureSeed)===Number(comparisonManifest.captureSeed);
+        if(!captureValid(row?.before)||!captureValid(row?.after))throw new Error('Integridad, resolución o barrera de render no verificada en '+zoneId+'/'+phaseId+'.');
+        if(row.before.width!==row.after.width||row.before.height!==row.after.height||
+           Number(row.before.hour)!==Number(row.after.hour)||row.before.tide!==row.after.tide){
+          throw new Error('La pareja A/B no conserva viewport, hora y marea en '+zoneId+'/'+phaseId+'.');
+        }
+        const close=(a,b)=>Number.isFinite(Number(a))&&Number.isFinite(Number(b))&&Math.abs(Number(a)-Number(b))<=.20;
+        for(const key of ['camera','target'])for(const axis of ['x','y','z']){
+          if(!close(row.before.cameraReadback?.[key]?.[axis],row.after.cameraReadback?.[key]?.[axis])){
+            throw new Error('La cámara real no coincide en '+zoneId+'/'+phaseId+' · '+key+'.'+axis+'.');
+          }
+        }
         for(const kind of ['before','after','difference']){
           const filename=fullResolution[kind]?.[phaseId];
           if(typeof filename!=='string'||path.basename(filename)!==filename)throw new Error('Falta el nombre de la imagen de resolución completa: '+zoneId+'/'+phaseId+'/'+kind);
@@ -281,8 +296,8 @@ async function main(){
   const coastal=summaryFrom('artifacts/coastal-reference/manifest.json',m=>({captureCount:m.captures?.length,atmosphereAudit:m.atmosphereAudit,atmosphereCaptureCount:m.atmosphereCaptures?.length,structureVisibility:m.structureVisibility?.length,failure:m.failure}));
   const player=summaryFrom('artifacts/player-startup/manifest.json',m=>({modelReady:m.finalState?.modelReady,realPlayerMeshCount:m.finalState?.realPlayerMeshCount,failure:m.failure,npcVisualDiagnostics:m.npcVisualDiagnostics||null,visualActorAcceptance:m.visualActorAcceptance||null,warriorGameCameraCapture:m.visualActorAcceptance?.warriorGameCameraCapture||null}));
   const beforeAfter=summaryFrom('artifacts/hrafn-before-after/manifest.json',m=>({
-    method:m.method,seed:m.captureSeed,deviceProfile:m.deviceProfile,renderer:m.renderer,
-    capturePlan:m.capturePlan||null,
+    method:m.method,seed:m.captureSeed,captureSeed:m.captureSeed,captureIntegrity:m.captureIntegrity||null,
+    deviceProfile:m.deviceProfile,renderer:m.renderer,capturePlan:m.capturePlan||null,
     builds:Object.fromEntries(['before','after'].map(label=>{const build=m.builds?.[label]||{};return [label,{build:build.build||null,performance:build.performance||null,captureCount:build.captures?.length||0}];})),
     phases:m.phases?.map(p=>({id:p.id,hour:p.hour,capturedZones:p.capturedZones||0})),
     zones:(m.zones||[]).map(zone=>({id:zone.id,label:zone.label,islandIndex:zone.islandIndex,phases:zone.phases||[]})),
