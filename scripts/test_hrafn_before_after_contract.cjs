@@ -35,6 +35,8 @@ assert.match(capture,/createHash\('sha256'\)/);
 assert.match(capture,/cameraReadback\.viewport/);
 assert.match(capture,/frameBarrier:result\.frameBarrier/);
 assert.match(capture,/function assertRuntimeClean\(build,label\)/);
+assert.match(capture,/build\?\.pageErrors/,'The A/B runtime gate must read the pageErrors field actually persisted in each build manifest.');
+assert.match(capture,/build\?\.consoleErrors/,'The A/B runtime gate must reject captured console errors from both builds.');
 assert.match(capture,/captureIntegrity=\{status:'verified'/);
 assert.match(capture,/row\.before\?\.sha256/);
 assert.match(report,/hashlib\.sha256\(raw\)\.hexdigest\(\)/);
