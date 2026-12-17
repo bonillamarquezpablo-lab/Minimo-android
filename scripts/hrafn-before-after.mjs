@@ -564,8 +564,8 @@ try {
   const beforeCount=manifest.builds.before.captures.filter(item=>item.cameraVerified).length;
   const afterCount=manifest.builds.after.captures.filter(item=>item.cameraVerified).length;
   if(beforeCount!==expected||afterCount!==expected)throw new Error('Comparación incompleta: antes '+beforeCount+'/'+expected+', después '+afterCount+'/'+expected+'.');
-  assertRuntimeClean(before,'ANTES');
-  assertRuntimeClean(after,'DESPUÉS');
+  assertRuntimeClean(manifest.builds.before,'ANTES');
+  assertRuntimeClean(manifest.builds.after,'DESPUÉS');
   const unmatched=manifest.zones.flatMap(zone=>zone.phases.filter(row=>
     !row.before?.cameraVerified||!row.after?.cameraVerified||
     !/^[a-f0-9]{64}$/i.test(row.before?.sha256||'')||!/^[a-f0-9]{64}$/i.test(row.after?.sha256||'')||
