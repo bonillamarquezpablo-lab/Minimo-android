@@ -63,8 +63,14 @@ assert.ok(trace.snapshot().counters.dropped > 0, 'dropped evidence must be count
 
 const gameEntry = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const inspector = fs.readFileSync(new URL('../inspector/phase1-live.js', import.meta.url), 'utf8');
+const serviceWorker = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 assert.ok(gameEntry.includes('./scripts/operation-trace-core.js?v=1'), 'the game entry must load the tracer before runtime work');
 assert.ok(inspector.includes('win.ELSN_OPERATION_TRACE.snapshot()'), 'Inspector samples must retain runtime operation traces');
 assert.ok(inspector.includes('operationTrace:'), 'operation traces must be included in exported session evidence');
+const traceShellEntry = '"./scripts/operation-trace-core.js?v=1"';
+assert.ok(serviceWorker.includes(traceShellEntry), 'the tracer must be precached for offline startup');
+assert.ok(serviceWorker.includes('url.pathname.endsWith("/scripts/operation-trace-core.js")'), 'the tracer must be served from the offline shell cache');
+const requiredShell = serviceWorker.split('const REQUIRED_SHELL_FILES = [')[1]?.split('];')[0] || '';
+assert.ok(requiredShell.includes(traceShellEntry), 'the tracer must be a required offline shell resource');
 
 console.log('Operation tracing core and Inspector integration: PASS');
