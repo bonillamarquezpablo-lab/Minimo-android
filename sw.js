@@ -2,7 +2,7 @@
 const SHELL_CACHE = "el-sin-nombre-shell-__ELSN_GAME_VERSION__-telemetry1";
 const ASSET_CACHE = "el-sin-nombre-assets-pending-build-__ELSN_GAME_VERSION__";
 const WILDLIFE_MODEL_CACHE = "el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root";
-const SHELL_FILES = ["./index.html", "./guest.html", "./guest/index.html", "./invitado/index.html", "./manifest.webmanifest", "./guest-manifest.webmanifest", "./invitado-manifest.webmanifest", "./guest-file-manifest.webmanifest", "./scripts/nordic/beach-state.js", "./scripts/nordic/coastal-interaction.js", "./scripts/nordic/navigation-suite.js", "./scripts/nordic/atmosphere-system.js", "./scripts/nordic/world-inspection.js", "./scripts/world-startup-coordinator.js", "./scripts/npc-agent-core.js", "./scripts/npc-agent-runtime.js", "./scripts/game-session-recorder.js?v=__ELSN_GAME_VERSION__-session-audit1", "./scripts/npc-village-brain-core.js?v=__ELSN_GAME_VERSION__", "./scripts/npc-village-brain-core.js", "./scripts/npc-dialogue-core.js", "./scripts/npc-dialogue-runtime.js", "./scripts/npc-dialogue.css", "./assets/runtime/el-sin-nombre-runtime-__ELSN_GAME_VERSION__.js", "./assets/asset-manifest.json",
+const SHELL_FILES = ["./index.html", "./guest.html", "./guest/index.html", "./invitado/index.html", "./manifest.webmanifest", "./guest-manifest.webmanifest", "./invitado-manifest.webmanifest", "./guest-file-manifest.webmanifest", "./scripts/nordic/beach-state.js", "./scripts/nordic/coastal-interaction.js", "./scripts/nordic/navigation-suite.js", "./scripts/nordic/atmosphere-system.js", "./scripts/nordic/world-inspection.js", "./scripts/world-startup-coordinator.js", "./scripts/npc-agent-core.js", "./scripts/npc-agent-runtime.js", "./scripts/operation-trace-core.js?v=1", "./scripts/game-session-recorder.js?v=__ELSN_GAME_VERSION__-session-audit1", "./scripts/npc-village-brain-core.js?v=__ELSN_GAME_VERSION__", "./scripts/npc-village-brain-core.js", "./scripts/npc-dialogue-core.js", "./scripts/npc-dialogue-runtime.js", "./scripts/npc-dialogue.css", "./assets/runtime/el-sin-nombre-runtime-__ELSN_GAME_VERSION__.js", "./assets/asset-manifest.json",
   "./assets/cover/1797294211002.jpg", "./assets/audio/menu/winter_s_final_toll.mp3", "./assets/audio/gameplay/the_weight_of_empire.mp3", "./assets/textures/sand-color.jpg", "./assets/textures/sand-normal-gl.jpg", "./assets/textures/sand-roughness.jpg", "./assets/environmentSpecular.env", "./assets/vendor/babylon.js", "./assets/vendor/babylonjs.loaders.min.js", "./assets/vendor/meshopt_decoder.js", "./icon.svg"];
 
 // A new worker must not replace a working offline shell until every game-critical
@@ -19,6 +19,7 @@ const REQUIRED_SHELL_FILES = [
   "./scripts/world-startup-coordinator.js",
   "./scripts/npc-agent-core.js",
   "./scripts/npc-agent-runtime.js",
+  "./scripts/operation-trace-core.js?v=1",
   "./scripts/game-session-recorder.js?v=__ELSN_GAME_VERSION__-session-audit1",
   "./scripts/npc-village-brain-core.js?v=__ELSN_GAME_VERSION__",
   "./scripts/npc-village-brain-core.js",
@@ -212,7 +213,7 @@ self.addEventListener("fetch", event => {
 
   // The Nordic simulation modules are part of the offline game shell, not generic media assets.
   // Serve them from the shell cache first so a cached game never boots without its runtime APIs.
-  if (url.pathname.includes("/scripts/nordic/") || url.pathname.endsWith("/scripts/world-startup-coordinator.js") || url.pathname.endsWith("/scripts/npc-agent-core.js") || url.pathname.endsWith("/scripts/npc-agent-runtime.js") || url.pathname.endsWith("/scripts/game-session-recorder.js") || url.pathname.endsWith("/scripts/npc-village-brain-core.js") || url.pathname.endsWith("/scripts/npc-dialogue-core.js") || url.pathname.endsWith("/scripts/npc-dialogue-runtime.js") || url.pathname.endsWith("/scripts/npc-dialogue.css")) {
+  if (url.pathname.includes("/scripts/nordic/") || url.pathname.endsWith("/scripts/world-startup-coordinator.js") || url.pathname.endsWith("/scripts/npc-agent-core.js") || url.pathname.endsWith("/scripts/npc-agent-runtime.js") || url.pathname.endsWith("/scripts/operation-trace-core.js") || url.pathname.endsWith("/scripts/game-session-recorder.js") || url.pathname.endsWith("/scripts/npc-village-brain-core.js") || url.pathname.endsWith("/scripts/npc-dialogue-core.js") || url.pathname.endsWith("/scripts/npc-dialogue-runtime.js") || url.pathname.endsWith("/scripts/npc-dialogue.css")) {
     event.respondWith(cacheFirst(request, SHELL_CACHE).catch(() => Response.error()));
     return;
   }

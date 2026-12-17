@@ -28,6 +28,9 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
   let lastWorldUpdateCount = null;
   let unchangedWorldPolls = 0;
   let lastReadError = null;
+  let operationTraceSessionId = null;
+  let operationTraceCursor = 0;
+  const operationTraceAnomalyHistory = [];
   let lastWorldInspection = null;
   let lastWorldInspectionAnalysis = null;
   const INCIDENT_DB = 'elsn-inspector-incident-vault';
@@ -167,6 +170,9 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
 
   function resetSessionMeasurements() {
     history.length = 0;
+    operationTraceSessionId = null;
+    operationTraceCursor = 0;
+    operationTraceAnomalyHistory.length = 0;
     totalCapturedSamples = 0;
     totalValidSamples = 0;
     invalidEvidenceSamples = 0;
@@ -182,6 +188,29 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     const game = sample.game || {};
     const metrics = game.measurements || {};
     const timing = game.frameTiming || {};
+    const trace = sample.operationTrace || {};
+    const traceAnomalies = operationTraceAnomalyHistory;
+    const traceActive = Array.isArray(trace.active) ? trace.active : [];
+    const traceSummary = {
+      available: trace.available === true,
+      sessionId: trace.sessionId || null,
+      cursor: trace.cursor ?? null,
+      droppedSinceCursor: Number(trace.droppedSinceCursor) || 0,
+      counters: trace.counters || null,
+      observers: trace.observers || null,
+      active: traceActive.slice(0, 20).map(item => ({
+        id: item.id, operation: item.operation, key: item.key,
+        elapsedMs: item.elapsedMs, resourceKey: item.details?.resourceKey || null,
+        assetFormat: item.details?.assetFormat || null, loaderMethod: item.details?.loaderMethod || null
+      })),
+      latestAnomalies: traceAnomalies.slice(-12).map(item => ({
+        at: item.at, code: item.code, severity: item.severity,
+        operation: item.operation, key: item.key, intervalMs: item.intervalMs,
+        durationMs: item.durationMs, resourceKey: item.resourceKey || null,
+        assetFormat: item.assetFormat || null, loaderMethod: item.loaderMethod || null,
+        origin: item.origin || null, message: item.message || null
+      }))
+    };
     return {
       type: 'live-snapshot',
       capturedAt: sample.capturedAt,
@@ -217,7 +246,8 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
         priority: analysis.priority,
         interpretation: analysis.interpretation
       } : null,
-      note: 'Vista rápida de la última lectura. El informe completo se calcula una sola vez al terminar la sesión.'
+      operationTrace: traceSummary,
+      note: 'La telemetría de operaciones muestra duplicaciones, errores y fases de carga/importación/montaje. El informe completo se calcula una sola vez al terminar la sesión.'
     };
   }
 
@@ -252,6 +282,34 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
         qualityWarnings.push('El contador de actualización del mundo no avanza en tres lecturas; puede existir una pausa o telemetría detenida.');
       }
       const longTaskSummary = currentLongTaskSummary(win);
+      let operationTrace = { available: false, note: 'El runtime no expone el rastreador de operaciones.' };
+      try {
+        const traceApi = win.ELSN_OPERATION_TRACE;
+        if (typeof traceApi?.snapshot === 'function') {
+          const traceSessionId = traceApi.sessionId || null;
+          if (traceSessionId !== operationTraceSessionId) {
+            operationTraceSessionId = traceSessionId;
+            operationTraceCursor = 0;
+            operationTraceAnomalyHistory.length = 0;
+          }
+          const nextTrace = traceApi.snapshot({ since: operationTraceCursor });
+          if (nextTrace && typeof nextTrace === 'object') {
+            operationTrace = nextTrace;
+            if (Array.isArray(nextTrace.records)) {
+              for (const record of nextTrace.records) {
+                if (record && record.type === 'anomaly') operationTraceAnomalyHistory.push(record);
+              }
+              if (operationTraceAnomalyHistory.length > 40) {
+                operationTraceAnomalyHistory.splice(0, operationTraceAnomalyHistory.length - 40);
+              }
+            }
+            const nextCursor = Number(nextTrace.cursor);
+            if (Number.isFinite(nextCursor) && nextCursor >= 0) operationTraceCursor = nextCursor;
+          }
+        }
+      } catch (traceError) {
+        operationTrace = { available: false, note: String(traceError?.message || traceError).slice(0, 240) };
+      }
       let waterDiagnostics = { available: false, timings: null, note: 'The game did not expose its water debug snapshot.' };
       if (typeof win.__elSinNombreWaterDebugSnapshot === 'function') {
         try {
@@ -273,6 +331,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
         visible: document.visibilityState === 'visible',
         game,
         longTasks: longTaskSummary,
+        operationTrace,
         waterDiagnostics,
         qualityWarnings,
         gameBuild: win.document.querySelector('meta[name="el-sin-nombre-build"]')?.content || null,
