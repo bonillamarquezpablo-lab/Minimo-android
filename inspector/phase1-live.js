@@ -30,6 +30,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
   let lastReadError = null;
   let operationTraceSessionId = null;
   let operationTraceCursor = 0;
+  const operationTraceAnomalyHistory = [];
   let lastWorldInspection = null;
   let lastWorldInspectionAnalysis = null;
   const INCIDENT_DB = 'elsn-inspector-incident-vault';
@@ -171,6 +172,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     history.length = 0;
     operationTraceSessionId = null;
     operationTraceCursor = 0;
+    operationTraceAnomalyHistory.length = 0;
     totalCapturedSamples = 0;
     totalValidSamples = 0;
     invalidEvidenceSamples = 0;
@@ -187,8 +189,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     const metrics = game.measurements || {};
     const timing = game.frameTiming || {};
     const trace = sample.operationTrace || {};
-    const traceRecords = Array.isArray(trace.records) ? trace.records : [];
-    const traceAnomalies = traceRecords.filter(record => record && record.type === 'anomaly');
+    const traceAnomalies = operationTraceAnomalyHistory;
     const traceActive = Array.isArray(trace.active) ? trace.active : [];
     const traceSummary = {
       available: trace.available === true,
@@ -289,10 +290,19 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
           if (traceSessionId !== operationTraceSessionId) {
             operationTraceSessionId = traceSessionId;
             operationTraceCursor = 0;
+            operationTraceAnomalyHistory.length = 0;
           }
           const nextTrace = traceApi.snapshot({ since: operationTraceCursor });
           if (nextTrace && typeof nextTrace === 'object') {
             operationTrace = nextTrace;
+            if (Array.isArray(nextTrace.records)) {
+              for (const record of nextTrace.records) {
+                if (record && record.type === 'anomaly') operationTraceAnomalyHistory.push(record);
+              }
+              if (operationTraceAnomalyHistory.length > 40) {
+                operationTraceAnomalyHistory.splice(0, operationTraceAnomalyHistory.length - 40);
+              }
+            }
             const nextCursor = Number(nextTrace.cursor);
             if (Number.isFinite(nextCursor) && nextCursor >= 0) operationTraceCursor = nextCursor;
           }
