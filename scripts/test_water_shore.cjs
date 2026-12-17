@@ -10,9 +10,9 @@ assert.match(html,/seaGradient\.addColorStop\(0,'#183b43'\)/,
   'Open water must use the deep blue-green tone from the supplied reference.');
 assert.match(html,/seaGradient\.addColorStop\(\.34,'#102e37'\)/,
   'The ocean body must retain the darker blue-green trough colour.');
-assert.match(html,/const len=18\+Math\.random\(\)\*76/,
+assert.match(html,/len=18\+Math\.random\(\)\*76/,
   'Water albedo must include broader irregular wind-shaped wave shoulders.');
-assert.match(html,/const len=24\+Math\.random\(\)\*112/,
+assert.match(html,/len=24\+Math\.random\(\)\*112/,
   'Water albedo must include sparse long capillary reflections.');
 assert.match(html,/windRillCrest=smoothstep\(\.57,\.91,windRill\)/,
   'Dry beach relief must preserve broken wind-ripple crests.');
