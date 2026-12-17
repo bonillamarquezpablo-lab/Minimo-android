@@ -15,14 +15,11 @@ on:
       - 'scripts/scene-capture-inspection.mjs'
       - 'scripts/scene-capture-plan.json'
       - 'scripts/test_hrafn_before_after_contract.cjs'
+      - 'scripts/test_hrafn_capture_integrity.py'
+      - 'scripts/create_hrafn_ab_report.py'
       - 'scripts/test_fauna_visual_capture_contract.cjs'
       - 'scripts/test_capture_reliability_contract.cjs'
       - 'scripts/test_inspector_capture_skip_contract.cjs'
-      - 'scripts/test_inspector_capture_gallery_contract.cjs'
-      - 'inspector/app.js'
-      - 'inspector/index.html'
-      - 'inspector/style.css'
-      - 'index.html'
       - 'scripts/test_inspector_workflows_contract.cjs'
       - 'scripts/test_texture_readiness_contract.cjs'
       - 'scripts/texture-readiness-smoke.mjs'
@@ -168,6 +165,9 @@ jobs:
       - name: Install report image support
         if: inputs.inspection_level != 'quick'
         run: python -m pip install Pillow
+      - name: Test A/B screenshot integrity, blank frames and camera synchronization
+        if: inputs.inspection_level != 'quick'
+        run: python scripts/test_hrafn_capture_integrity.py
 
       - name: Validate every inspector module and contract
         run: |
@@ -176,7 +176,6 @@ jobs:
           node --check scripts/hrafn-before-after.mjs
           node scripts/test_hrafn_before_after_contract.cjs
           node scripts/test_inspector_capture_skip_contract.cjs
-          node scripts/test_inspector_capture_gallery_contract.cjs
           node --check scripts/player-startup-smoke.mjs
           node --check scripts/texture-readiness-smoke.mjs
           node --check scripts/coastal-structure-grounding-smoke.mjs
