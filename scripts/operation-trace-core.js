@@ -12,6 +12,15 @@
   const active = new Map();
   const recent = new Map();
   const counters = { started: 0, completed: 0, failed: 0, timedOut: 0, duplicate: 0, slow: 0, dropped: 0 };
+  const activeInfo = new Map();
+  const observerState = { fetch: false, xhr: false, indexedDb: false, cache: false, blobUrls: false, babylon: false, errors: false };
+  const objectUrlIds = new Map();
+  const blobIdentities = new WeakMap();
+  let nextBlobId = 0;
+  let sequence = 0;
+  const sessionId = 'trace-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+  let babylonInstallTimer = null;
+  let babylonInstallAttempts = 0;
   const now = () => {
     try { return root.performance && typeof root.performance.now === 'function' ? root.performance.now() : Date.now(); }
     catch (_) { return Date.now(); }
@@ -21,8 +30,67 @@
   };
   const clean = (value, max = 180) => String(value == null ? '' : value)
     .replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max);
+  function modelFormat() {
+    for (const value of arguments) {
+      const match = String(value == null ? '' : value).match(/\.(glb|gltf)(?:$|[?#\s])/i);
+      if (match) return match[1].toLowerCase();
+      if (/^\s*\.glb\s*$/i.test(String(value || ''))) return 'glb';
+      if (/^\s*\.gltf\s*$/i.test(String(value || ''))) return 'gltf';
+    }
+    return null;
+  }
+  function describeResource(value, base) {
+    const raw = String(value == null ? '' : value).trim().slice(0, 2400);
+    if (!raw) return { key: 'unknown-resource', url: null, kind: 'unknown', format: modelFormat(base) };
+    if (/^blob:/i.test(raw)) {
+      const blobId = objectUrlIds.get(raw);
+      const identity = blobId || ('url-' + fingerprint(raw));
+      return { key: 'blob:' + identity, url: 'blob:' + identity, kind: 'blob', format: modelFormat(raw, base) };
+    }
+    if (/^data:/i.test(raw)) {
+      const identity = raw.length + '-' + fingerprint(raw.slice(0, 512));
+      return { key: 'data:' + identity, url: 'data:embedded-' + identity, kind: 'data', format: modelFormat(raw, base) };
+    }
+    try {
+      const URLCtor = root.URL;
+      if (typeof URLCtor === 'function') {
+        const parsed = new URLCtor(raw, base || (root.location && root.location.href) || undefined);
+        parsed.username = '';
+        parsed.password = '';
+        parsed.search = '';
+        parsed.hash = '';
+        const url = parsed.origin && parsed.origin !== 'null'
+          ? parsed.origin + parsed.pathname : parsed.href;
+        return { key: url.slice(0, 360), url: url.slice(0, 360), kind: 'url', format: modelFormat(raw, base) };
+      }
+    } catch (_) { /* Keep a safe, query-free relative key when URL parsing is unavailable. */ }
+    const withoutQuery = raw.split('#')[0].split('?')[0].slice(0, 360);
+    return { key: withoutQuery, url: withoutQuery, kind: 'relative', format: modelFormat(raw, base) };
+  }
+  function sanitizeDetails(details) {
+    if (!details || typeof details !== 'object') return {};
+    const allowed = ['transport', 'resourceKey', 'resourceUrl', 'assetFormat', 'loaderMethod',
+      'httpMethod', 'sceneName', 'meshNames', 'sourceKind', 'blobId'];
+    const safe = {};
+    for (const key of allowed) {
+      if (!(key in details)) continue;
+      const value = details[key];
+      if (Array.isArray(value)) safe[key] = value.slice(0, 8).map(item => clean(item, 100));
+      else if (typeof value === 'number' && Number.isFinite(value)) safe[key] = value;
+      else if (typeof value === 'boolean' || value === null) safe[key] = value;
+      else if (value !== undefined) safe[key] = clean(value, key === 'resourceUrl' ? 360 : 180);
+    }
+    return safe;
+  }
+  function captureOrigin() {
+    try {
+      const stack = String(new Error().stack || '').split('\n').slice(1)
+        .filter(line => !/operation-trace-core\.js|tracedFetch|tracedXhr|tracedSceneLoader/i.test(line));
+      return stack.slice(0, 4).map(line => clean(line, 180)).join(' <- ') || null;
+    } catch (_) { return null; }
+  }
   const push = record => {
-    records.push(Object.assign({ at: stamp() }, record));
+    records.push(Object.assign({ at: stamp(), seq: ++sequence }, record));
     if (records.length > LIMIT) { records.shift(); counters.dropped++; }
     try {
       if (typeof root.dispatchEvent === 'function' && typeof root.CustomEvent === 'function') {
@@ -32,6 +100,8 @@
   };
   const keyFor = (name, key) => clean(key == null ? name : key, 220);
   function begin(name, options = {}) {
+    const details = sanitizeDetails(options.details);
+    if (options.captureOrigin) details.origin = captureOrigin();
     const label = clean(name, 100) || 'unnamed-operation';
     const key = keyFor(label, options.key);
     const started = now();
@@ -40,17 +110,19 @@
     const concurrent = active.get(key);
     if (concurrent && concurrent.size) {
       counters.duplicate++;
-      push({ type: 'anomaly', code: 'duplicate-operation-overlap', severity: 'warning',
-        operation: label, key, activeCount: concurrent.size, previousOperationIds: Array.from(concurrent).slice(0, 4) });
+      push(Object.assign({ type: 'anomaly', code: 'duplicate-operation-overlap', severity: 'warning',
+        operation: label, key, activeCount: concurrent.size, previousOperationIds: Array.from(concurrent).slice(0, 4) }, details));
     } else if (previous && started - previous.started <= DUPLICATE_WINDOW_MS && options.detectRapidRepeat !== false) {
       counters.duplicate++;
-      push({ type: 'anomaly', code: 'rapid-duplicate-operation', severity: 'info',
-        operation: label, key, intervalMs: Number((started - previous.started).toFixed(1)) });
+      push(Object.assign({ type: 'anomaly', code: 'rapid-duplicate-operation', severity: 'info',
+        operation: label, key, intervalMs: Number((started - previous.started).toFixed(1)) }, details));
     }
+    if (!recent.has(key) && recent.size >= LIMIT * 2) recent.delete(recent.keys().next().value);
     recent.set(key, { started, id });
     if (!active.has(key)) active.set(key, new Set());
     active.get(key).add(id);
-    push({ type: 'operation-start', id, operation: label, key });
+    activeInfo.set(id, { id, operation: label, key, started, details });
+    push(Object.assign({ type: 'operation-start', id, operation: label, key }, details));
     let finished = false;
     let timer = null;
     const finish = (status, error) => {
@@ -60,14 +132,15 @@
       const durationMs = Math.max(0, now() - started);
       const group = active.get(key);
       if (group) { group.delete(id); if (!group.size) active.delete(key); }
+      activeInfo.delete(id);
       counters[status === 'ok' ? 'completed' : status === 'timeout' ? 'timedOut' : 'failed']++;
       if (durationMs >= (Number(options.slowMs) || SLOW_OPERATION_MS)) {
         counters.slow++;
-        push({ type: 'anomaly', code: 'slow-operation', severity: 'warning', id, operation: label, key, durationMs: Number(durationMs.toFixed(1)) });
+        push(Object.assign({ type: 'anomaly', code: 'slow-operation', severity: 'warning', id, operation: label, key, durationMs: Number(durationMs.toFixed(1)) }, details));
       }
       const result = { type: 'operation-finish', id, operation: label, key, status, durationMs: Number(durationMs.toFixed(1)),
         error: error ? clean(error.message || error, 260) : null };
-      push(result);
+      push(Object.assign(result, details));
       return result;
     };
     const timeoutMs = Number(options.timeoutMs);
@@ -103,19 +176,36 @@
       durationMs: Number.isFinite(Number(details.durationMs)) ? Number(details.durationMs) : null,
       message: clean(details.message || '', 260), evidence: details.evidence && typeof details.evidence === 'object' ? details.evidence : null });
   }
-  function snapshot() {
-    return { schema: VERSION, capturedAt: stamp(), counters: Object.assign({}, counters),
-      active: Array.from(active.entries()).flatMap(([key, ids]) => Array.from(ids).map(id => ({ key, id }))),
-      records: records.slice(-LIMIT) };
+  function snapshot(options = {}) {
+    const hasCursor = options && Number.isFinite(Number(options.since));
+    const since = hasCursor ? Math.max(0, Number(options.since)) : null;
+    const selected = since === null ? records.slice(-LIMIT) : records.filter(record => record.seq > since);
+    const firstSequence = records.length ? records[0].seq : sequence + 1;
+    const droppedSinceCursor = since === null ? 0 : Math.max(0, firstSequence - since - 1);
+    return { available: true, schema: VERSION, sessionId, capturedAt: stamp(), cursor: sequence,
+      droppedSinceCursor, counters: Object.assign({}, counters), observers: Object.assign({}, observerState),
+      active: Array.from(activeInfo.values()).map(item => ({
+        id: item.id, operation: item.operation, key: item.key,
+        elapsedMs: Number(Math.max(0, now() - item.started).toFixed(1)),
+        details: Object.assign({}, item.details)
+      })),
+      records: selected.slice(-LIMIT) };
   }
   function clear() { records.length = 0; recent.clear(); }
   function installFetchObserver() {
-    if (typeof root.fetch !== 'function' || root.fetch.__elsnTraceWrapped) return false;
+    if (typeof root.fetch !== 'function') return false;
+    if (root.fetch.__elsnTraceWrapped) return true;
     const original = root.fetch;
     function tracedFetch(input, init) {
       let url = '';
       try { url = typeof input === 'string' ? input : input && input.url || ''; } catch (_) {}
-      const span = begin('fetch', { key: 'fetch:' + clean(url, 220), slowMs: 2500, timeoutMs: 15000, detectRapidRepeat: true });
+      const resource = describeResource(url);
+      const span = begin('network.fetch', {
+        key: 'network:' + resource.key, slowMs: resource.format ? 2500 : SLOW_OPERATION_MS,
+        timeoutMs: 15000, detectRapidRepeat: true, captureOrigin: !!resource.format,
+        details: { transport: 'fetch', resourceKey: resource.key, resourceUrl: resource.url,
+          assetFormat: resource.format, sourceKind: resource.kind }
+      });
       let result;
       try { result = original.apply(this, arguments); }
       catch (error) { span.fail(error); throw error; }
@@ -125,7 +215,7 @@
         return response;
       }, error => { span.fail(error); throw error; });
     }
-    try { Object.defineProperty(tracedFetch, '__elsnTraceWrapped', { value: true }); root.fetch = tracedFetch; return true; }
+    try { Object.defineProperty(tracedFetch, '__elsnTraceWrapped', { value: true }); root.fetch = tracedFetch; observerState.fetch = true; return true; }
     catch (_) { return false; }
   }
   function fingerprint(value) {
@@ -165,6 +255,7 @@
         installed = true;
       } catch (_) { /* A locked browser prototype simply disables this observer. */ }
     }
+    observerState.indexedDb = installed;
     return installed;
   }
   function installCacheObserver() {
@@ -189,10 +280,179 @@
         } catch (_) { /* A locked browser prototype simply disables this observer. */ }
       }
     }
+    observerState.cache = installed;
     return installed;
   }
+  function installXMLHttpRequestObserver() {
+    const proto = root.XMLHttpRequest && root.XMLHttpRequest.prototype;
+    if (!proto || typeof proto.open !== 'function' || typeof proto.send !== 'function') return false;
+    if (proto.send.__elsnTraceWrapped && proto.open.__elsnTraceWrapped) return true;
+    const originalOpen = proto.open;
+    const originalSend = proto.send;
+    const requestInfo = new WeakMap();
+    function tracedOpen(method, url) {
+      const result = originalOpen.apply(this, arguments);
+      const resource = describeResource(url);
+      requestInfo.set(this, { method: clean(method, 16).toUpperCase(), resource });
+      return result;
+    }
+    function tracedSend() {
+      const info = requestInfo.get(this);
+      let span = null;
+      let cleanup = () => {};
+      if (info && typeof this.addEventListener === 'function') {
+        const resource = info.resource;
+        span = begin('network.xhr', {
+          key: 'network:' + resource.key, slowMs: resource.format ? 2500 : SLOW_OPERATION_MS,
+          detectRapidRepeat: true, captureOrigin: !!resource.format,
+          details: { transport: 'xhr', httpMethod: info.method, resourceKey: resource.key,
+            resourceUrl: resource.url, assetFormat: resource.format, sourceKind: resource.kind }
+        });
+        let terminalEvent = null;
+        const detach = [];
+        const remove = (name, handler) => {
+          try { this.removeEventListener(name, handler); } catch (_) {}
+        };
+        const finish = status => {
+          if (!span) return;
+          const current = span;
+          span = null;
+          for (const pair of detach) remove(pair[0], pair[1]);
+          detach.length = 0;
+          if (status === 'error') current.fail(new Error('XMLHttpRequest network error'));
+          else if (status === 'abort') current.fail(new Error('XMLHttpRequest aborted'));
+          else if (status === 'timeout') current.fail(new Error('XMLHttpRequest timed out'));
+          else {
+            let code = 0;
+            try { code = Number(this.status) || 0; } catch (_) {}
+            if (code >= 400) current.fail(new Error('HTTP ' + code));
+            else current.end();
+          }
+        };
+        const onLoadEnd = () => finish(terminalEvent || 'loadend');
+        const onError = () => { terminalEvent = 'error'; finish('error'); };
+        const onAbort = () => { terminalEvent = 'abort'; finish('abort'); };
+        const onTimeout = () => { terminalEvent = 'timeout'; finish('timeout'); };
+        const handlers = [['loadend', onLoadEnd], ['error', onError], ['abort', onAbort], ['timeout', onTimeout]];
+        try {
+          for (const pair of handlers) {
+            this.addEventListener(pair[0], pair[1]);
+            detach.push(pair);
+          }
+          cleanup = () => finish('loadend');
+        } catch (_) {
+          finish('loadend');
+        }
+      }
+      try { return originalSend.apply(this, arguments); }
+      catch (error) { cleanup(); throw error; }
+    }
+    try {
+      Object.defineProperty(tracedOpen, '__elsnTraceWrapped', { value: true });
+      Object.defineProperty(tracedSend, '__elsnTraceWrapped', { value: true });
+      proto.open = tracedOpen;
+      proto.send = tracedSend;
+      observerState.xhr = proto.open === tracedOpen && proto.send === tracedSend;
+      return observerState.xhr;
+    } catch (_) { return false; }
+  }
+  function installBlobUrlObserver() {
+    const URLCtor = root.URL;
+    if (!URLCtor || typeof URLCtor.createObjectURL !== 'function' || typeof URLCtor.revokeObjectURL !== 'function') return false;
+    if (URLCtor.createObjectURL.__elsnTraceWrapped && URLCtor.revokeObjectURL.__elsnTraceWrapped) return true;
+    const originalCreate = URLCtor.createObjectURL;
+    const originalRevoke = URLCtor.revokeObjectURL;
+    function tracedCreateObjectURL(object) {
+      const url = originalCreate.apply(this, arguments);
+      if (object && typeof object === 'object') {
+        let id = blobIdentities.get(object);
+        if (!id) { id = 'blob-' + (++nextBlobId); blobIdentities.set(object, id); }
+        objectUrlIds.set(String(url), id);
+        while (objectUrlIds.size > 256) objectUrlIds.delete(objectUrlIds.keys().next().value);
+      }
+      return url;
+    }
+    function tracedRevokeObjectURL(url) {
+      const result = originalRevoke.apply(this, arguments);
+      objectUrlIds.delete(String(url));
+      return result;
+    }
+    try {
+      Object.defineProperty(tracedCreateObjectURL, '__elsnTraceWrapped', { value: true });
+      Object.defineProperty(tracedRevokeObjectURL, '__elsnTraceWrapped', { value: true });
+      URLCtor.createObjectURL = tracedCreateObjectURL;
+      URLCtor.revokeObjectURL = tracedRevokeObjectURL;
+      observerState.blobUrls = URLCtor.createObjectURL === tracedCreateObjectURL && URLCtor.revokeObjectURL === tracedRevokeObjectURL;
+      return observerState.blobUrls;
+    } catch (_) { return false; }
+  }
+  function babylonResource(method, args) {
+    const importCall = method === 'ImportMeshAsync';
+    const rootUrl = String(args[importCall ? 1 : 0] == null ? '' : args[importCall ? 1 : 0]);
+    const fileName = String(args[importCall ? 2 : 1] == null ? '' : args[importCall ? 2 : 1]);
+    const extension = importCall ? args[5] : args[4];
+    const format = modelFormat(fileName, rootUrl, extension);
+    if (!format) return null;
+    const resource = describeResource(fileName || rootUrl, rootUrl);
+    resource.format = format;
+    const scene = args[importCall ? 3 : 2];
+    const rawMeshes = importCall ? args[0] : null;
+    const meshNames = Array.isArray(rawMeshes) ? rawMeshes.slice(0, 8).map(value => clean(value, 80))
+      : typeof rawMeshes === 'string' ? [clean(rawMeshes, 80)] : [];
+    let sceneName = '';
+    try { sceneName = clean(scene && (scene.name || scene.uid) || '', 100); } catch (_) {}
+    return { resource, format, sceneName, meshNames };
+  }
+  function installBabylonSceneLoaderObserver() {
+    const loader = root.BABYLON && root.BABYLON.SceneLoader;
+    if (!loader) return false;
+    let installed = false;
+    for (const method of ['ImportMeshAsync', 'LoadAssetContainerAsync', 'AppendAsync']) {
+      const original = loader[method];
+      if (typeof original !== 'function') continue;
+      if (original.__elsnTraceWrapped) { installed = true; continue; }
+      function tracedSceneLoader() {
+        const descriptor = babylonResource(method, arguments);
+        if (!descriptor) return original.apply(this, arguments);
+        const resource = descriptor.resource;
+        const span = begin('babylon.' + method, {
+          key: 'babylon:' + resource.key, slowMs: 4000, timeoutMs: 120000,
+          detectRapidRepeat: true, captureOrigin: true,
+          details: { transport: 'babylon', loaderMethod: method, resourceKey: resource.key,
+            resourceUrl: resource.url, assetFormat: descriptor.format, sourceKind: resource.kind,
+            sceneName: descriptor.sceneName, meshNames: descriptor.meshNames }
+        });
+        let result;
+        try { result = original.apply(this, arguments); }
+        catch (error) { span.fail(error); throw error; }
+        return Promise.resolve(result).then(value => { span.end(); return value; }, error => { span.fail(error); throw error; });
+      }
+      try {
+        Object.defineProperty(tracedSceneLoader, '__elsnTraceWrapped', { value: true });
+        loader[method] = tracedSceneLoader;
+        if (loader[method] === tracedSceneLoader) installed = true;
+      } catch (_) { /* A non-writable loader method remains explicitly unobserved. */ }
+    }
+    observerState.babylon = installed;
+    return installed;
+  }
+  function scheduleBabylonSceneLoaderObserver() {
+    if (observerState.babylon) return true;
+    if (babylonInstallTimer !== null || typeof root.setTimeout !== 'function') return false;
+    const poll = () => {
+      babylonInstallTimer = null;
+      if (installBabylonSceneLoaderObserver()) return;
+      babylonInstallAttempts++;
+      if (babylonInstallAttempts < 600) babylonInstallTimer = root.setTimeout(poll, 100);
+      else reportAnomaly('custom', { severity: 'warning', operation: 'babylon-observer-install',
+        message: 'No se encontró Babylon.SceneLoader en 60 segundos; las importaciones GLB no están siendo interceptadas.' });
+    };
+    babylonInstallTimer = root.setTimeout(poll, 100);
+    return false;
+  }
   function installErrorObservers() {
-    if (typeof root.addEventListener !== 'function' || root.__ELSN_OPERATION_TRACE_ERRORS__) return;
+    if (typeof root.addEventListener !== 'function') return false;
+    if (root.__ELSN_OPERATION_TRACE_ERRORS__) { observerState.errors = true; return true; }
     root.__ELSN_OPERATION_TRACE_ERRORS__ = true;
     root.addEventListener('unhandledrejection', event => {
       reportAnomaly('custom', { severity: 'critical', operation: 'unhandledrejection',
@@ -202,9 +462,21 @@
       reportAnomaly('custom', { severity: 'critical', operation: 'window-error',
         message: clean(event && (event.message || event.error && event.error.message) || 'Unknown window error', 260) });
     });
+    observerState.errors = true;
+    return true;
   }
-  const api = Object.freeze({ version: VERSION, begin, run, reportAnomaly, snapshot, clear,
-    installFetchObserver, installErrorObservers });
+  const api = Object.freeze({ version: VERSION, sessionId, begin, run, reportAnomaly, snapshot, clear,
+    installFetchObserver, installXMLHttpRequestObserver, installBlobUrlObserver,
+    installBabylonSceneLoaderObserver, installErrorObservers });
   root.ELSN_OPERATION_TRACE = api;
-  try { installFetchObserver(); installIndexedDBObserver(); installCacheObserver(); installErrorObservers(); } catch (_) { /* Optional observers are best-effort. */ }
+  try {
+    installFetchObserver();
+    installIndexedDBObserver();
+    installCacheObserver();
+    installXMLHttpRequestObserver();
+    installBlobUrlObserver();
+    observerState.babylon = installBabylonSceneLoaderObserver();
+    if (!observerState.babylon) scheduleBabylonSceneLoaderObserver();
+    installErrorObservers();
+  } catch (_) { /* Optional observers are best-effort. */ }
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this));
