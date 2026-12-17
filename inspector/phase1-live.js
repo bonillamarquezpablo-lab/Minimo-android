@@ -28,6 +28,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
   let lastWorldUpdateCount = null;
   let unchangedWorldPolls = 0;
   let lastReadError = null;
+  let lastRuntimeTelemetrySequence = 0;
   let lastWorldInspection = null;
   let lastWorldInspectionAnalysis = null;
   const INCIDENT_DB = 'elsn-inspector-incident-vault';
@@ -267,11 +268,22 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
           waterDiagnostics = { available: false, timings: null, note: String(waterError?.message || waterError) };
         }
       }
+      let runtimeTelemetry = null;
+      try {
+        const telemetry = win.__ELSN_RUNTIME_TELEMETRY__;
+        if (telemetry && typeof telemetry.snapshot === "function") {
+          runtimeTelemetry = telemetry.snapshot({ sinceSequence: lastRuntimeTelemetrySequence, maxEvents: 24 });
+          if (runtimeTelemetry && Number.isFinite(runtimeTelemetry.lastSequence)) lastRuntimeTelemetrySequence = runtimeTelemetry.lastSequence;
+        }
+      } catch (telemetryError) {
+        runtimeTelemetry = { available: false, error: String(telemetryError?.message || telemetryError).slice(0, 180) };
+      }
       lastReadError = null;
       return {
         capturedAt: new Date().toISOString(),
         visible: document.visibilityState === 'visible',
         game,
+        runtimeTelemetry,
         longTasks: longTaskSummary,
         waterDiagnostics,
         qualityWarnings,
