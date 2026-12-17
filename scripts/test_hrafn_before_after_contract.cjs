@@ -28,7 +28,7 @@ assert.match(capture,/captureZoneFrame/);
 assert.match(capture,/typeof clock\.pause !== 'function'/);
 assert.doesNotMatch(capture,/api\.render\(\)/,'The A/B capture must not force an extra synchronous full-scene render.');
 assert.match(capture,/60000, label\+' '\+shot\.zoneId\+' '\+phase\.id\+' lectura del lienzo'/);
-assert.match(capture,/waitForRenderFrame/,'Every A/B frame must use the game's native render-frame barrier.');
+assert.match(capture,/waitForRenderFrame/,"Every A/B frame must use the game native render-frame barrier.");
 assert.match(capture,/babylon-render-loop-frame-counter/,'The capture manifest must record the actual Babylon barrier method.');
 assert.match(capture,/No llegó un fotograma real/,'A capture must fail closed if Babylon does not present a new frame.');
 assert.match(capture,/readUInt32BE\(16\)/,'PNG dimensions must be decoded from the image header.');
