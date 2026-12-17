@@ -463,9 +463,9 @@ try {
     fs.mkdirSync(path.dirname(target),{recursive:true});
     fs.writeFileSync(target,result.bytes);
     const capture={zoneId:shot.zoneId,zoneLabel:shot.zoneLabel,islandIndex:shot.islandIndex,phase:shot.phaseId,hour:phase.hour,
-      file:relative.replaceAll(path.sep,'/'),bytes:result.bytes.length,method:result.method,
+      file:relative.replaceAll(path.sep,'/'),bytes:result.bytes.length,sha256:result.sha256,png:result.png,method:result.method,
       camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,
-      clock:result.clockState,tide:shot.tide||'natural'};
+      frameBarrier:result.frameBarrier,canvas:result.canvas,clock:result.clockState,tide:shot.tide||'natural'};
     manifest.builds.before.captures.push(capture);
     const zone=manifest.zones.find(item=>item.id===shot.zoneId);
     const row=zone?.phases.find(item=>item.id===shot.phaseId);
@@ -489,9 +489,9 @@ try {
     fs.mkdirSync(path.dirname(target),{recursive:true});
     fs.writeFileSync(target,result.bytes);
     const capture={zoneId:shot.zoneId,zoneLabel:shot.zoneLabel,islandIndex:shot.islandIndex,phase:shot.phaseId,hour:phase.hour,
-      file:relative.replaceAll(path.sep,'/'),bytes:result.bytes.length,method:result.method,
+      file:relative.replaceAll(path.sep,'/'),bytes:result.bytes.length,sha256:result.sha256,png:result.png,method:result.method,
       camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,
-      clock:result.clockState,tide:shot.tide||'natural'};
+      frameBarrier:result.frameBarrier,canvas:result.canvas,clock:result.clockState,tide:shot.tide||'natural'};
     manifest.builds.after.captures.push(capture);
     const zone=manifest.zones.find(item=>item.id===shot.zoneId);
     const row=zone?.phases.find(item=>item.id===shot.phaseId);
