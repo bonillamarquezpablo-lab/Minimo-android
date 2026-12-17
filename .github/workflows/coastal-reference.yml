@@ -5,7 +5,7 @@ on:
   # Run on push only when the Inspector/capture implementation itself changes.
   # General game builds and unrelated runtime edits do not launch the full cloud lab.
   push:
-    branches: [main]
+    branches: [main, feat/coastal-reference-texture-pass]
     paths:
       - 'scripts/fauna-visual-capture.mjs'
       - 'scripts/create_fauna_contact_sheet.py'
@@ -18,6 +18,11 @@ on:
       - 'scripts/test_fauna_visual_capture_contract.cjs'
       - 'scripts/test_capture_reliability_contract.cjs'
       - 'scripts/test_inspector_capture_skip_contract.cjs'
+      - 'scripts/test_inspector_capture_gallery_contract.cjs'
+      - 'inspector/app.js'
+      - 'inspector/index.html'
+      - 'inspector/style.css'
+      - 'index.html'
       - 'scripts/test_inspector_workflows_contract.cjs'
       - 'scripts/test_texture_readiness_contract.cjs'
       - 'scripts/texture-readiness-smoke.mjs'
@@ -97,7 +102,7 @@ jobs:
             el-sin-nombre-assets-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Resolve the exact baseline commit for before/after
-        if: (github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0')
+        if: (github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/coastal-reference-texture-pass')
         id: baseline
         shell: bash
         env:
@@ -120,7 +125,7 @@ jobs:
           echo "Hrafn baseline: $BASE_REF ($BASE_SHA)"
 
       - name: Build the baseline game in an isolated worktree
-        if: (github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0')
+        if: (github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/coastal-reference-texture-pass')
         env:
           HRAFN_BASE_SHA: ${{ steps.baseline.outputs.sha }}
         run: |
@@ -171,6 +176,7 @@ jobs:
           node --check scripts/hrafn-before-after.mjs
           node scripts/test_hrafn_before_after_contract.cjs
           node scripts/test_inspector_capture_skip_contract.cjs
+          node scripts/test_inspector_capture_gallery_contract.cjs
           node --check scripts/player-startup-smoke.mjs
           node --check scripts/texture-readiness-smoke.mjs
           node --check scripts/coastal-structure-grounding-smoke.mjs
@@ -207,7 +213,7 @@ jobs:
 
       - name: Start candidate game server (and baseline only for Deep)
         env:
-          INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
+          INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/coastal-reference-texture-pass' && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
         run: |
           if [ "$INSPECTOR_LEVEL" = "deep" ]; then
             python3 -m http.server 4176 --directory "$RUNNER_TEMP/hrafn-before-dist" > /tmp/elsn-hrafn-before-http.log 2>&1 &
@@ -230,11 +236,11 @@ jobs:
       - name: Run the single unified inspector
         env:
           INSPECTOR_TEST_URL: http://127.0.0.1:4175/
-          HRAFN_BEFORE_URL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0')) && 'http://127.0.0.1:4176/' || '' }}
+          HRAFN_BEFORE_URL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/coastal-reference-texture-pass')) && 'http://127.0.0.1:4176/' || '' }}
           HRAFN_AFTER_URL: http://127.0.0.1:4175/
           CAPTURE_PLAN_INPUT: ${{ inputs.capture_plan }}
           CAPTURE_SEED: '20261110'
-          INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
+          INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/coastal-reference-texture-pass' && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
           INSPECTOR_GITHUB_TOKEN: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && github.token || '' }}
           INSPECTOR_STATUS_BRANCH: inspector-status
         run: |

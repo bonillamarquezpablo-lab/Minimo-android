@@ -15,7 +15,7 @@ const mainTriggers=workflow.slice(workflow.indexOf('on:\n'),workflow.indexOf('\n
 const pushStart=mainTriggers.indexOf('  push:')+'  push:'.length;
 const pushEnd=mainTriggers.indexOf('  # Runs the complete cloud lab');
 const scopedPush=mainTriggers.slice(pushStart,pushEnd);
-assert.ok(scopedPush.includes('branches: [main]')&&scopedPush.includes('paths:'),'Push-triggered fauna inspection must be scoped to its implementation paths.');
+assert.ok(scopedPush.includes('branches: [main, feat/coastal-reference-texture-pass]')&&scopedPush.includes('paths:'),'Push-triggered fauna inspection must be scoped to its implementation paths.');
 for(const file of ['scripts/fauna-visual-capture.mjs','scripts/create_fauna_contact_sheet.py','scripts/run-unified-inspector.mjs','scripts/test_fauna_visual_capture_contract.cjs','scripts/test_capture_reliability_contract.cjs','scripts/test_inspector_capture_skip_contract.cjs','scripts/test_inspector_workflows_contract.cjs','.github/workflows/coastal-reference.yml']){
   assert.ok(scopedPush.includes(file),'Missing scoped fauna path: '+file);
 }
@@ -33,7 +33,11 @@ assert.ok(workflow.includes("github.event_name == 'workflow_dispatch' && inputs.
 assert.ok(workflow.includes("github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0'"),'The scheduled Sunday Deep audit must resolve an A/B baseline.');
 assert.match(mainTriggers,/schedule:/,'The Inspector must run on its unattended schedule.');
 assert.match(workflow,/timezone: 'Europe\/Madrid'/,'Nightly runs must follow the Madrid time zone.');
-assert.ok(workflow.includes("INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}"),'Manual runs default to Quick, nightly and scoped Inspector/capture pushes to Complete and Sunday runs to Deep.');
+assert.ok(workflow.includes("github.event_name == 'push' && github.ref == 'refs/heads/feat/coastal-reference-texture-pass'") &&
+  (workflow.match(/github\.event_name == 'push' && github\.ref == 'refs\/heads\/feat\/coastal-reference-texture-pass'/g)||[]).length >= 4,
+  'Only the dedicated coastal texture test branch may request a Deep baseline and A/B capture on push.');
+assert.ok(workflow.includes("INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/coastal-reference-texture-pass' && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}"),
+  'Manual runs default to Quick, ordinary scoped pushes to Complete, the dedicated texture-test branch to Deep, and Sunday runs to Deep.');
 assert.match(workflow,/git fetch --no-tags origin "\$BASE_REF"/);
 assert.match(workflow,/git rev-parse "\$GITHUB_SHA\^"/);
 assert.match(workflow,/for attempt in \$\(seq 1 32\); do/);

@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
+import hashlib
 import json
+import math
 import re
 import sys
 from datetime import datetime, timezone
@@ -16,6 +18,8 @@ if len(phases) != 4:
     raise SystemExit("Expected four complete day/night comparison phases.")
 if not zones:
     raise SystemExit("No se encontró ninguna zona para la comparación visual.")
+if (manifest.get("captureIntegrity") or {}).get("status") != "verified":
+    raise SystemExit("La comparación no supera la puerta de integridad; no se generará una galería válida.");
 phase_ids = [str(phase["id"]) for phase in phases]
 preview_dir = root / "previews"
 preview_dir.mkdir(parents=True, exist_ok=True)
@@ -27,12 +31,59 @@ def safe_id(value):
     text = re.sub(r"[^a-zA-Z0-9_-]", "-", str(value or "zone"))
     return text[:48] or "zone"
 
-def load_rgb(relative):
-    path = root / relative
-    if not path.is_file():
-        raise SystemExit("Missing comparison image: " + str(path))
+def load_rgb(capture, zone_id, phase_id, side):
+    relative = str(capture.get("file") or "")
+    path = (root / relative).resolve()
+    if root.resolve() not in path.parents or not path.is_file():
+        raise SystemExit("Missing or unsafe comparison image: " + str(path))
+    raw = path.read_bytes()
+    expected_hash = str(capture.get("sha256") or "").lower()
+    actual_hash = hashlib.sha256(raw).hexdigest()
+    if not re.fullmatch(r"[a-f0-9]{64}", expected_hash) or actual_hash != expected_hash:
+        raise SystemExit("SHA-256 mismatch for " + zone_id + "/" + phase_id + "/" + side)
     with Image.open(path) as image:
-        return image.convert("RGB")
+        image.verify()
+    with Image.open(path) as image:
+        if image.format != "PNG":
+            raise SystemExit("Original evidence must remain a PNG: " + relative)
+        if image.width != int(capture.get("width") or 0) or image.height != int(capture.get("height") or 0):
+            raise SystemExit("PNG dimension metadata mismatch: " + relative)
+        if image.width < 640 or image.height < 360:
+            raise SystemExit("PNG dimensions below evidence minimum: " + relative)
+        rgb = image.convert("RGB")
+    gray = rgb.convert("L")
+    deviation = ImageStat.Stat(gray).stddev[0]
+    histogram = gray.histogram()
+    populated_bins = sum(1 for count in histogram if count > 0)
+    mean_luminance = ImageStat.Stat(gray).mean[0]
+    if deviation < 4.0 or populated_bins < 24 or mean_luminance < 2.0 or mean_luminance > 253.0:
+        raise SystemExit("Blank, flat or corrupted-looking frame rejected: " + relative +
+                         " (stddev=" + str(round(deviation, 2)) +
+                         ", bins=" + str(populated_bins) +
+                         ", mean=" + str(round(mean_luminance, 2)) + ")")
+    return rgb
+
+def ensure_synced_pair(before, after, zone_id, phase_id, manifest_seed):
+    for side, capture in (("before", before), ("after", after)):
+        if capture.get("cameraVerified") is not True:
+            raise SystemExit("Camera verification missing for " + zone_id + "/" + phase_id + "/" + side)
+        barrier = capture.get("frameBarrier") or {}
+        if barrier.get("ready") is not True:
+            raise SystemExit("Babylon render-frame barrier missing for " + zone_id + "/" + phase_id + "/" + side)
+        if int(capture.get("captureSeed", -1)) != int(manifest_seed):
+            raise SystemExit("Capture seed mismatch for " + zone_id + "/" + phase_id + "/" + side)
+    if before.get("width") != after.get("width") or before.get("height") != after.get("height"):
+        raise SystemExit("Viewport mismatch in " + zone_id + "/" + phase_id)
+    if before.get("hour") != after.get("hour") or before.get("tide") != after.get("tide"):
+        raise SystemExit("Clock or tide mismatch in " + zone_id + "/" + phase_id)
+    before_view = (before.get("cameraReadback") or {})
+    after_view = (after.get("cameraReadback") or {})
+    for key in ("camera", "target"):
+        for axis in ("x", "y", "z"):
+            a = (before_view.get(key) or {}).get(axis)
+            b = (after_view.get(key) or {}).get(axis)
+            if a is None or b is None or abs(float(a) - float(b)) > 0.20:
+                raise SystemExit("Actual camera " + key + "." + axis + " mismatch in " + zone_id + "/" + phase_id)
 
 def make_contact_preview(image):
     scale = min(1.0, contact_sheet_width / image.width)
@@ -75,8 +126,9 @@ for zone in zones:
         row = phase_rows.get(phase_id)
         if not row or not row.get("before") or not row.get("after"):
             raise SystemExit("Missing before/after record for zone " + zone_id + " · " + phase_id)
-        before = load_rgb(row["before"]["file"])
-        after = load_rgb(row["after"]["file"])
+        ensure_synced_pair(row["before"], row["after"], zone_id, phase_id, manifest.get("captureSeed"))
+        before = load_rgb(row["before"], zone_id, phase_id, "before")
+        after = load_rgb(row["after"], zone_id, phase_id, "after")
         if before.size != after.size:
             raise SystemExit(
                 "Viewport mismatch in " + zone_id + "/" + phase_id +
@@ -191,6 +243,13 @@ report_lines.extend([
 ])
 manifest["zoneSummaries"] = zone_summaries
 manifest["reportGeneratedAt"] = datetime.now(timezone.utc).isoformat()
+manifest["captureIntegrity"]["reportValidation"] = {
+    "status": "verified",
+    "pngSha256": "all originals rehashed",
+    "dimensions": "matched across every A/B pair",
+    "pixelVariance": "all frames passed non-blank checks",
+    "cameraClockTide": "all pairs synchronized"
+}
 manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 (root / "report.md").write_text("\n".join(report_lines) + "\n", encoding="utf-8")
 print("HRAFN A/B report created: " + str(len(zones)) + " zones × four day/night phases, with horizontal wipe strips and difference maps.")

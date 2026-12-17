@@ -2692,25 +2692,44 @@ startupModelPrefetchReport.status='fetching-in-background';
    for(let i=0;i<Math.round(5200*densityScale);i++){ctx.fillStyle=accents[i%accents.length];ctx.globalAlpha=.08+Math.random()*.24;let r=.3+Math.random()*(style==='stone'?3:1.8);ctx.beginPath();ctx.arc(Math.random()*size,Math.random()*size,r,0,Math.PI*2);ctx.fill();}
    if(style==='stone')for(let i=0;i<30;i++){ctx.strokeStyle=accents[i%accents.length];ctx.globalAlpha=.18;ctx.lineWidth=.7;ctx.beginPath();let x=Math.random()*size,y=Math.random()*size;ctx.moveTo(x,y);ctx.lineTo(x+8+Math.random()*28,y-5+Math.random()*12);ctx.stroke();}
   }else if(style==='water'){
-   const seaGradient=ctx.createLinearGradient(0,0,size,size);
-   seaGradient.addColorStop(0,'#438593');seaGradient.addColorStop(.42,'#286777');seaGradient.addColorStop(1,'#1b4d5d');
+   // Deep, cold North Atlantic colour: dark blue-green body with restrained silver reflections.
+   const seaGradient=ctx.createLinearGradient(size*.08,0,size*.92,size);
+   seaGradient.addColorStop(0,'#183b43');seaGradient.addColorStop(.34,'#102e37');
+   seaGradient.addColorStop(.72,'#0c2932');seaGradient.addColorStop(1,'#173943');
    ctx.fillStyle=seaGradient;ctx.fillRect(0,0,size,size);
-   for(let i=0;i<1450;i++){
-    const x=Math.random()*size,y=Math.random()*size,len=8+Math.random()*42,curve=(Math.random()-.5)*8;
-    ctx.strokeStyle=accents[i%accents.length];ctx.globalAlpha=.10+Math.random()*.23;ctx.lineWidth=.45+Math.random()*1.35;
-    ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x+len*.28,y+curve,x+len*.72,y-curve,x+len,y+curve*.2);ctx.stroke();
+   // Broad wind-shaped wave shoulders. Paired dark troughs and soft cool highlights
+   // create the layered, irregular surface seen in the supplied open-water reference.
+   for(let i=0;i<1180;i++){
+    const x=Math.random()*size,y=Math.random()*size,len=18+Math.random()*76;
+    const curve=(Math.random()-.5)*12,phase=Math.random();
+    ctx.lineCap='round';
+    ctx.strokeStyle=phase>.52?'#78969a':'#071e26';
+    ctx.globalAlpha=phase>.52?.055+Math.random()*.105:.12+Math.random()*.15;
+    ctx.lineWidth=phase>.52?.55+Math.random()*1.9:1+Math.random()*3.2;
+    ctx.beginPath();ctx.moveTo(x,y);
+    ctx.bezierCurveTo(x+len*.22,y+curve*.35,x+len*.58,y-curve,x+len,y+curve*.16);
+    ctx.stroke();
    }
-   for(let i=0;i<210;i++){
-    const x=Math.random()*size,y=Math.random()*size,len=22+Math.random()*86;
-    const gradient=ctx.createLinearGradient(x,y,x+len,y+2);
-    gradient.addColorStop(0,'rgba(190,224,218,0)');gradient.addColorStop(.5,'rgba(190,224,218,'+(.08+Math.random()*.13)+')');gradient.addColorStop(1,'rgba(190,224,218,0)');
-    ctx.strokeStyle=gradient;ctx.lineWidth=.7+Math.random()*1.8;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+len*.5,y-2-Math.random()*3,x+len,y+1);ctx.stroke();
+   // Fine capillary ripples catch light in broken, non-uniform streaks.
+   for(let i=0;i<360;i++){
+    const x=Math.random()*size,y=Math.random()*size,len=24+Math.random()*112;
+    const gradient=ctx.createLinearGradient(x,y,x+len,y+1);
+    gradient.addColorStop(0,'rgba(174,205,202,0)');
+    gradient.addColorStop(.24,'rgba(174,205,202,'+(.035+Math.random()*.045)+')');
+    gradient.addColorStop(.56,'rgba(205,220,211,'+(.075+Math.random()*.12)+')');
+    gradient.addColorStop(1,'rgba(174,205,202,0)');
+    ctx.strokeStyle=gradient;ctx.lineWidth=.45+Math.random()*1.15;
+    ctx.beginPath();ctx.moveTo(x,y);
+    ctx.quadraticCurveTo(x+len*.48,y-1-Math.random()*4,x+len,y+1);
+    ctx.stroke();
    }
-   for(let i=0;i<520;i++){
-    const x=Math.random()*size,y=Math.random()*size,r=.4+Math.random()*1.4;
-    ctx.fillStyle=i%3?'rgba(173,211,207,.22)':'rgba(226,235,220,.32)';
-    ctx.beginPath();ctx.ellipse(x,y,r*2,r,Math.random()*Math.PI,0,Math.PI*2);ctx.fill();
+   // Sparse pinprick reflections; avoid the glitter/noise look of a tiled water image.
+   for(let i=0;i<310;i++){
+    const x=Math.random()*size,y=Math.random()*size,r=.25+Math.random()*.95;
+    ctx.fillStyle=i%4?'rgba(151,187,185,.14)':'rgba(224,231,218,.25)';
+    ctx.beginPath();ctx.ellipse(x,y,r*2.4,r,Math.random()*Math.PI,0,Math.PI*2);ctx.fill();
    }
+   ctx.lineCap='butt';
   }else if(style==='leaf'){
    for(let i=0;i<900;i++){ctx.fillStyle=accents[i%accents.length];ctx.globalAlpha=.12+Math.random()*.24;ctx.beginPath();ctx.ellipse(Math.random()*size,Math.random()*size,1+Math.random()*4,1+Math.random()*2,Math.random()*3,0,Math.PI*2);ctx.fill();}
   }else if(style==='thatch'){
@@ -4035,7 +4054,8 @@ void main(void){
  float windRill=.5+.5*sin(dot(worldXZ,vec2(.83,.56))*1.46+(windWarp-.5)*3.2);
  float windRillMask=(1.0-smoothstep(.12,.66,humidity))*(1.0-smoothstep(.18,.88,water));
  // Evita las bandas sinusoidales repetidas visibles desde cámara baja; el relieve PBR conserva el grano.
- color*=1.0+(windRill-.5)*.012*windRillMask;
+ float windRillCrest=smoothstep(.57,.91,windRill),windRillTrough=1.0-smoothstep(.08,.43,windRill);
+ color*=1.0+(windRillCrest*.018-windRillTrough*.009)*windRillMask;
   // Fine capillary ripples add subtle directional detail to saturated sand.
   float capillaryWarp=noise21(rotateUv(worldXZ*.74,.52)+vec2(6.3,2.8));
   float capillary=.5+.5*sin(dot(worldXZ,vec2(.91,-.41))*5.4+(capillaryWarp-.5)*2.8-beachTime*.34);
@@ -15193,7 +15213,19 @@ function update(dt){
     const position=playerPos(),cameraPosition=camera.position;
     let target=null;try{const value=camera.getTarget?.();if(value)target={x:Number(value.x.toFixed(3)),y:Number(value.y.toFixed(3)),z:Number(value.z.toFixed(3))};}catch(_){}
     if(!target){const direction=camera.getDirection(B.Axis.Z);target={x:Number((cameraPosition.x+direction.x*10).toFixed(3)),y:Number((cameraPosition.y+direction.y*10).toFixed(3)),z:Number((cameraPosition.z+direction.z*10).toFixed(3))};}
-    return {player:{x:Number(position.x.toFixed(3)),y:Number(position.y.toFixed(3)),z:Number(position.z.toFixed(3))},camera:{x:Number(cameraPosition.x.toFixed(3)),y:Number(cameraPosition.y.toFixed(3)),z:Number(cameraPosition.z.toFixed(3)),yaw:Number(cameraYaw.toFixed(4)),pitch:Number(cameraPitch.toFixed(4)),distance:Number(cameraDistance.toFixed(3)),fov:Number(camera.fov.toFixed(4))},target,viewport:{width:engine.getRenderWidth(),height:engine.getRenderHeight(),cssWidth:document.getElementById('renderCanvas')?.clientWidth||0,cssHeight:document.getElementById('renderCanvas')?.clientHeight||0},onShip};
+    return {player:{x:Number(position.x.toFixed(3)),y:Number(position.y.toFixed(3)),z:Number(position.z.toFixed(3))},camera:{x:Number(cameraPosition.x.toFixed(3)),y:Number(cameraPosition.y.toFixed(3)),z:Number(cameraPosition.z.toFixed(3)),yaw:Number(cameraYaw.toFixed(4)),pitch:Number(cameraPitch.toFixed(4)),distance:Number(cameraDistance.toFixed(3)),fov:Number(camera.fov.toFixed(4))},target,viewport:{width:engine.getRenderWidth(),height:engine.getRenderHeight(),cssWidth:document.getElementById('renderCanvas')?.clientWidth||0,cssHeight:document.getElementById('renderCanvas')?.clientHeight||0},renderedFrames,onShip};
+   },
+   waitForRenderFrame:async({timeoutMs=12000,minFrames=2}={})=>{
+    if(!testModeEnabled)throw new Error('Render-frame barrier is available only in test mode.');
+    const started=performance.now(),budget=Math.max(500,Math.min(60000,Number(timeoutMs)||12000));
+    const required=Math.max(1,Math.min(30,Number(minFrames)||2)),initialFrame=renderedFrames;
+    const deadline=started+budget;
+    while(performance.now()<deadline){
+     await new Promise(resolve=>requestAnimationFrame(resolve));
+     const current=renderedFrames,observed=current-initialFrame;
+     if(observed>=required)return {ready:true,initialFrame,finalFrame:current,observedFrames:observed,requiredFrames:required,elapsedMs:Number((performance.now()-started).toFixed(1)),method:'babylon-render-loop-frame-counter'};
+    }
+    return {ready:false,initialFrame,finalFrame:renderedFrames,observedFrames:renderedFrames-initialFrame,requiredFrames:required,elapsedMs:Number((performance.now()-started).toFixed(1)),method:'babylon-render-loop-frame-counter'};
    },
    projectWorldPoint:({x,y,z})=>{
     const width=engine.getRenderWidth(),height=engine.getRenderHeight();
