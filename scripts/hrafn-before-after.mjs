@@ -65,7 +65,7 @@ function inspectPng(buffer, label) {
     throw new Error(label + ': resolución no válida (' + width + '×' + height + ').');
   }
   return {
-    width, height, bytes: buffer.length,
+    width, height, byteLength: buffer.length,
     sha256: createHash('sha256').update(buffer).digest('hex')
   };
 }
@@ -188,7 +188,7 @@ async function captureZoneFrame(page, shot, phase, label) {
   if(captureResult.visualAudit && (captureResult.visualAudit.width!==pngAudit.width||captureResult.visualAudit.height!==pngAudit.height)){
     throw new Error(label+' '+shot.zoneId+' '+phase.id+': dimensiones distintas entre decodificación y PNG.');
   }
-  return {bytes,method,...pngAudit,visualAudit:captureResult.visualAudit||null,...prepared};
+  return {buffer:bytes,method,...pngAudit,visualAudit:captureResult.visualAudit||null,...prepared};
 }
 
 async function buildComparisonShots(page) {
@@ -571,9 +571,9 @@ try {
     const relative=path.join('before',shot.zoneId,shot.phaseId+'.png');
     const target=path.join(output,relative);
     fs.mkdirSync(path.dirname(target),{recursive:true});
-    fs.writeFileSync(target,result.bytes);
+    fs.writeFileSync(target,result.buffer);
     const capture={zoneId:shot.zoneId,zoneLabel:shot.zoneLabel,islandIndex:shot.islandIndex,phase:shot.phaseId,hour:phase.hour,
-      file:relative.replaceAll(path.sep,'/'),bytes:result.bytes,width:result.width,height:result.height,sha256:result.sha256,
+      file:relative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
       camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,
       visualAudit:result.visualAudit,clock:result.clockState,tide:shot.tide||'natural'};
@@ -582,7 +582,7 @@ try {
     const row=zone?.phases.find(item=>item.id===shot.phaseId);
     if(row)row.before=capture;
     saveManifest();
-    console.log('[HRAFN_ZONE_CAPTURE] before '+shot.zoneId+'/'+shot.phaseId+' '+result.bytes.length+' bytes');
+    console.log('[HRAFN_ZONE_CAPTURE] before '+shot.zoneId+'/'+shot.phaseId+' '+result.byteLength+' bytes');
   }
   await safeClosePage(before.page);
   before=null;
@@ -613,7 +613,7 @@ try {
     if(row)row.after=capture;
     if(row?.before)inspectCameraPair(row.before,row.after,shot.zoneId+'/'+shot.phaseId);
     saveManifest();
-    console.log('[HRAFN_ZONE_CAPTURE] after '+shot.zoneId+'/'+shot.phaseId+' '+result.bytes.length+' bytes');
+    console.log('[HRAFN_ZONE_CAPTURE] after '+shot.zoneId+'/'+shot.phaseId+' '+result.byteLength+' bytes');
   }
   await safeClosePage(after.page);
   after=null;
