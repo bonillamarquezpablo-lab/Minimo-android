@@ -3,6 +3,25 @@ const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const html=fs.readFileSync('index.html','utf8');
 const buildSite=fs.readFileSync('scripts/build_site.py','utf8');
+
+// Coastal reference acceptance: dark wind-driven Atlantic water and natural sand relief.
+// These are material-only changes; geometry, foam simulation and quality tiers stay intact.
+assert.match(html,/seaGradient\.addColorStop\(0,'#183b43'\)/,
+  'Open water must use the deep blue-green tone from the supplied reference.');
+assert.match(html,/seaGradient\.addColorStop\(\.34,'#102e37'\)/,
+  'The ocean body must retain the darker blue-green trough colour.');
+assert.match(html,/const len=18\+Math\.random\(\)\*76/,
+  'Water albedo must include broader irregular wind-shaped wave shoulders.');
+assert.match(html,/const len=24\+Math\.random\(\)\*112/,
+  'Water albedo must include sparse long capillary reflections.');
+assert.match(html,/windRillCrest=smoothstep\(\.57,\.91,windRill\)/,
+  'Dry beach relief must preserve broken wind-ripple crests.');
+assert.match(html,/windRillTrough=1\.0-smoothstep\(\.08,\.43,windRill\)/,
+  'Dry beach relief must preserve soft ripple troughs.');
+assert.match(html,/vec3 wetColor=dryColor\*vec3\(\.84,\.82,\.76\)/,
+  'The wet sand must remain naturally darker than dry sand.');
+assert.match(html,/washMaterial\.bumpTexture=M\.water\.bumpTexture\|\|albedoNormalWater/,
+  'The existing animated water-film normal detail must remain enabled.');
 assert.match(html,/updateOceanDepthGradient\(\)/);
 assert.match(html,/const physicalDepth=window\.NorseCoastalInteraction\.waterDepth\(waterlineY,seabedY\)/,
   "Ocean vertex alpha must be derived from the vertical gap between sea level and the rendered seabed, not a radial island-distance mask.");
