@@ -48,7 +48,7 @@ def validate_capture(record, label):
     barrier = record.get("frameBarrier") or {}
     before_frame = barrier.get("before")
     after_frame = barrier.get("after")
-    if barrier.get("method") != "render-loop-frame-counter" or not isinstance(before_frame, (int, float)) or not isinstance(after_frame, (int, float)) or after_frame <= before_frame:
+    if barrier.get("method") != "babylon-render-loop-frame-counter" or not isinstance(before_frame, (int, float)) or not isinstance(after_frame, (int, float)) or after_frame <= before_frame:
         raise SystemExit("No newly presented Babylon render frame was verified: " + label)
     path = safe_capture_path(record.get("file"))
     expected_hash = str(record.get("sha256") or "").lower()
