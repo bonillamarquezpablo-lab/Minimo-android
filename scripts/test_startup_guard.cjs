@@ -99,9 +99,17 @@ for(const marker of [
   'const npcStartupPromise=coastalReferenceMode?Promise.resolve(0):startNpcHumanModels();',
   'await Promise.all([playerHumanLoadPromise,npcStartupPromise])',
   'scene.whenReadyAsync()',
-  'scene.compileMaterialsAsync()',
   'sceneReadyTimeout'
 ]) assert.ok(barrier.includes(marker),'Falta una dependencia de arranque obligatorio/medido: '+marker);
+
+// The HTML marker is a build-time template anchor only. build_site.py must replace it
+// with bounded material-variant compilation for the active island and initial camera view;
+// the published runtime must never call Scene.compileMaterialsAsync() across all 13 islands.
+assert.ok(barrier.includes("if(typeof scene.compileMaterialsAsync==='function')sceneReadyTasks.push(scene.compileMaterialsAsync());") &&
+  builder.includes("full_scene_compile_replacement = \"sceneReadyTasks.push(compileStartupViewMaterialVariants()") &&
+  builder.includes("const sceneReadyTasks=[waitForInitialViewReadiness()];") &&
+  !builder.includes("full_scene_compile_replacement = \"sceneReadyTasks.push(scene.compileMaterialsAsync()"),
+  'La marca de plantilla debe convertirse en compilación acotada de shaders de la isla inicial, nunca en compilación global de las 13 islas.');
 
 assert.match(html,/throw new Error\('RECURSO OBLIGATORIO: Vikingo protagonista/);
 assert.match(html,/const warriorPartsToLoad=humanEnemyParts\.filter\(p=>p\.root&&landIslandIndex\(p\.root\.position\.x,p\.root\.position\.z\)===initialTerrainIslandIndex&&\/\^VillageGuard\/\.test\(String\(p\.name\|\|''\)\)\)\.slice\(0,initialNpcBudget\)/,'Only guards on the initial island are required before entry.');
@@ -228,7 +236,23 @@ assert.match(html,/No se pudo identificar un roster obligatorio de guardianes y 
 assert.doesNotMatch(html,/cached=await readVikingFromBrowser\(\)/,'El GLB oficial del protagonista no debe duplicarse en IndexedDB.');
 assert.match(html,/async function saveCivilianHumanCache\(blob\)[\s\S]*?caches\.open\(VIKING_WEB_CACHE\)/,'El GLB civil debe usar Cache API y no duplicarse en IndexedDB.');
 assert.match(html,/RECURSO OBLIGATORIO: escena y shaders · agotado el plazo de 10 minutos/);
-assert.match(html,/timer=setTimeout\(\(\)=>controller\.abort\(\),45000\)/);
+const wildlifeDownloadStart=html.indexOf('async function downloadWildlifeBlob(kind){');
+const wildlifeDownloadEnd=html.indexOf('\n function playWildlifeAnimation',wildlifeDownloadStart);
+const wildlifeDownload=wildlifeDownloadStart>=0&&wildlifeDownloadEnd>wildlifeDownloadStart?html.slice(wildlifeDownloadStart,wildlifeDownloadEnd):'';
+assert.ok(wildlifeDownload.includes('https://cdn.jsdelivr.net/gh/trebeljahr/quaternius-showcase@')&&
+  wildlifeDownload.includes('WILDLIFE_ASSET_ROOT+file')&&
+  wildlifeDownload.includes('Promise.race([request,timeout])')&&
+  wildlifeDownload.includes('Promise.race([responseBlobWithProgress')&&
+  wildlifeDownload.includes('controller.abort()')&&
+  wildlifeDownload.includes('30000'),
+  'Los GLB de fauna deben descargarse desde dos fuentes fijadas y tener un timeout efectivo durante la respuesta y la lectura del cuerpo.');
+const reflectionStart=html.indexOf(' function syncNordicWaterReflectionIsland(){');
+const reflectionEnd=html.indexOf('\n try{\n  if(B.MirrorTexture',reflectionStart);
+const reflectionBuilder=reflectionStart>=0&&reflectionEnd>reflectionStart?html.slice(reflectionStart,reflectionEnd):'';
+assert.ok(reflectionBuilder.includes("mesh.computeWorldMatrix(false)")&&
+  !reflectionBuilder.includes("mesh.computeWorldMatrix(true)")&&
+  reflectionBuilder.includes("await yieldWaterReflectionBuildFrame()"),
+  'El barrido de reflejos debe recalcular solo matrices Babylon sucias y ceder el hilo entre lotes; forzar matrices completas en miles de mallas bloquea worldReady.');
 
 // NPC remain mandatory before entry; only ambient fauna may load after the playable screen is released.
 assert.doesNotMatch(html,/setTimeout\(startDeferredWorldModels/);

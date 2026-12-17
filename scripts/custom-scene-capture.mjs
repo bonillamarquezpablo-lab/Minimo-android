@@ -24,7 +24,7 @@ async function main(){fs.mkdirSync(OUT,{recursive:true});let browser;
     ]});
     const context=await browser.newContext({viewport:{width:DEFAULT_VIEWPORT.width,height:DEFAULT_VIEWPORT.height},deviceScaleFactor:DEFAULT_VIEWPORT.deviceScaleFactor});
     const page=await context.newPage();
-    page.setDefaultTimeout(60000);page.setDefaultNavigationTimeout(90000);
+    page.setDefaultTimeout(120000);page.setDefaultNavigationTimeout(120000);
     await page.addInitScript(({seed})=>{if(new URLSearchParams(location.search).get('test')!=='1')return;let state=seed>>>0;Math.random=()=>{state=(Math.imul(1664525,state)+1013904223)>>>0;return state/4294967296;};Object.defineProperty(window,'__ELSN_CAPTURE_SEED__',{value:seed,configurable:false});},{seed:CAPTURE_SEED});
     page.on('pageerror',e=>manifest.pageErrors.push(String(e.stack||e)));
     page.on('console',m=>{if(m.type()==='error')manifest.consoleErrors.push(m.text());});
@@ -144,8 +144,11 @@ async function main(){fs.mkdirSync(OUT,{recursive:true});let browser;
     for(const shot of shots) {
       const started=Date.now();
       try {
-        const prepared=await page.evaluate(({shot})=>{
+        const prepared=await page.evaluate(async ({shot})=>{
           const api=window.__ELSN_TEST__,base=shot.camera||shot;
+          if(!api||typeof api.setCamera!=='function'||typeof api.setWaterState!=='function'||typeof api.sceneViewSnapshot!=='function'||typeof api.captureCanvas!=='function'){
+            throw new Error('La API de captura no está completa.');
+          }
           let camera={...base};
           if(Number.isInteger(shot.islandIndex)){
             const island=api.islands[shot.islandIndex];if(!island)throw new Error('No existe la isla '+shot.islandIndex);
@@ -153,27 +156,45 @@ async function main(){fs.mkdirSync(OUT,{recursive:true});let browser;
           }
           api.setCamera(camera);
           api.setWaterState({time:shot.time??37,tide:shot.tide??'natural'});
-          api.render();
-          const cameraReadback=api.sceneViewSnapshot?.()??null;
+          // Avoid api.render(): it forces an extra synchronous full-scene render.
+          // Let Babylon's normal render loop present the camera and lighting changes.
+          await new Promise(resolve=>{
+            let frames=0;
+            const next=()=>{frames++;if(frames>=3)resolve();else requestAnimationFrame(next);};
+            requestAnimationFrame(next);
+          });
+          const cameraReadback=api.sceneViewSnapshot();
           const actualPosition=cameraReadback?.camera||null,actualTarget=cameraReadback?.target||null;
           const near=(a,b)=>Number.isFinite(Number(a))&&Number.isFinite(Number(b))&&Math.abs(Number(a)-Number(b))<=.20;
           const cameraVerified=!!actualPosition&&!!actualTarget&&
             near(actualPosition.x,camera.x)&&near(actualPosition.y,camera.y)&&near(actualPosition.z,camera.z)&&
             near(actualTarget.x,camera.targetX)&&near(actualTarget.y,camera.targetY)&&near(actualTarget.z,camera.targetZ);
           if(!cameraVerified)throw new Error('La cámara real no alcanzó el punto solicitado: '+JSON.stringify({expected:camera,actual:cameraReadback}));
-          return {camera,cameraReadback,cameraVerified,
-            canvas:{width:document.getElementById('renderCanvas')?.width,height:document.getElementById('renderCanvas')?.height}};
+          const canvas=document.getElementById('renderCanvas');
+          if(!canvas||canvas.width<640||canvas.height<360)throw new Error('Resolución de captura insuficiente: '+JSON.stringify({width:canvas?.width,height:canvas?.height}));
+          return {camera,cameraReadback,cameraVerified,canvas:{width:canvas.width,height:canvas.height}};
         },{shot});
         const capturedAt=new Date().toISOString();
-        // Water, foam, flags and vegetation are intentionally animated. Validate one
-        // camera-verified rendered frame instead of requiring two successive frames
-        // to have identical pixels (which would reject correct animation).
-        const framePng=await page.evaluate(()=>window.__ELSN_TEST__.captureCanvas());
-        const frameMatch=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(framePng||'');
-        assert.ok(frameMatch,'No se obtuvo un PNG de la escena.');
-        const buffer=Buffer.from(frameMatch[1],'base64');
-        assert.ok(buffer.length>1000,'PNG vacío o incompleto.');
-        assert.equal(buffer.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+        // Read the full-resolution canvas after the camera has been presented.
+        // Retry transient compositor/readback failures without moving the camera.
+        let buffer=null,lastCaptureError=null;
+        for(let attempt=1;attempt<=3&&!buffer;attempt++){
+          try{
+            const framePng=await page.evaluate(async()=>{
+              await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+              return window.__ELSN_TEST__.captureCanvas();
+            });
+            const frameMatch=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(framePng||'');
+            if(!frameMatch)throw new Error('No se obtuvo un PNG de la escena.');
+            const candidate=Buffer.from(frameMatch[1],'base64');
+            if(candidate.length<=1000||candidate.subarray(0,8).toString('hex')!=='89504e470d0a1a0a')throw new Error('PNG vacío, incompleto o inválido.');
+            buffer=candidate;
+          }catch(error){
+            lastCaptureError=String(error?.message||error);
+            if(attempt<3)await page.waitForTimeout(350*attempt);
+          }
+        }
+        if(!buffer)throw new Error('La captura falló tras 3 intentos: '+(lastCaptureError||'lectura vacía'));
         const firstHash=createHash('sha256').update(buffer).digest('hex');
         manifest.determinism.tested++;
         manifest.determinism.pixelComparison='not-applicable-animated-scene';

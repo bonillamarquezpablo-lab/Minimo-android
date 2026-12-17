@@ -35,6 +35,27 @@ const requiredWildlife = [
   'assets/models/wildlife/Wolf.glb'
 ];
 
+const modelPrefetchStart=html.indexOf("const startupCriticalModelPrefetchEntries=[");
+const npcLoaderStart=html.indexOf("async function loadEnemyHumanCharacters(");
+assert.ok(modelPrefetchStart>=0&&npcLoaderStart>modelPrefetchStart&&
+  html.includes("function prefetchStartupCriticalModel(url,label)")&&
+  html.includes("function takePrefetchedStartupModel(url,label)")&&
+  html.includes("ENEMY_HUMAN_GLB_URL,'caballero acorazado'")&&
+  html.includes("CIVILIAN_HUMAN_GLB_URL,'aldeano riggeado'")&&html.includes('isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance')&&
+  html.includes("Seagull.glb")&&html.includes("assets/models/wildlife/")&&
+  html.includes("takePrefetchedStartupModel(resolvedUrl.href,label)")&&
+  html.includes("takePrefetchedStartupModel(gullUrl,'Gaviotas')")&&
+  html.includes("takePrefetchedStartupModel(localPrefetchUrl,'Fauna '+kind)")&&
+  html.includes("window.__ELSN_STARTUP_MODEL_PREFETCH__"),
+  'Los GLB obligatorios de protagonista secundario, gaviotas y fauna deben comenzar a descargarse en segundo plano antes de la fase de montaje NPC y reutilizar sus blobs sin repetir la descarga.');
+assert.ok(html.split("Promise.race([readCivilianHumanCache(),").length>=3&&
+  !html.includes("civilianBlob=await readCivilianHumanCache()"),
+  'La lectura de caché de aldeanos debe estar limitada también en la ruta móvil secuencial; nunca puede bloquear indefinidamente la carga obligatoria.');
+assert.ok(html.includes("setTimeout(()=>controller.abort(),120000)")&&
+  html.includes("if(prefetchedBlob){setAssetLoadingProgress('enemy',100")&&
+  html.includes("if(!blob){")&&html.includes("if(prefetchedWildlifeBlob){"),
+  'La precarga debe tener un timeout finito y conservar la descarga normal de recuperación cuando un blob temprano no esté disponible.');
+
 for (const asset of requiredWildlife) {
   assert.ok(assetPaths.has(asset), 'Asset manifest is missing ' + asset);
   const minimumBytes = asset.endsWith('/Seagull.glb') ? 50000 : 100000;
@@ -61,6 +82,15 @@ assert.ok(html.includes("wildlifeCacheOperation") &&
   html.includes("cache-write") &&
   html.includes("window.__ELSN_WILDLIFE_STARTUP_TRACE__"),
   'Persistent wildlife cache reads and writes must be bounded and expose their live stage, so a stalled Cache API cannot hold startup indefinitely.');
+const wildlifeInstantiationStart=html.indexOf("async function instantiateWildlifeAnimal(");
+const wildlifeInstantiationEnd=html.indexOf("function loadWildlifeModels(",wildlifeInstantiationStart);
+assert.ok(wildlifeInstantiationStart>=0&&wildlifeInstantiationEnd>wildlifeInstantiationStart,
+  'The wildlife importer must remain a separately inspectable startup stage.');
+const wildlifeInstantiation=html.slice(wildlifeInstantiationStart,wildlifeInstantiationEnd);
+assert.ok(!wildlifeInstantiation.slice(0,wildlifeInstantiation.indexOf("timedGlbStage(")).includes("await yieldStartupFrame(") &&
+  wildlifeInstantiation.includes("babylon-import-start") &&
+  wildlifeInstantiation.includes("timedGlbStage('Fauna '+kind,'importación Babylon'"),
+  'Animal GLB import must not wait on a render-frame yield before starting the bounded Babylon import; its live stage must be observable.');
 assert.ok(html.includes("glb-container-inspection") &&
   html.includes("babylon-import-ready") &&
   html.includes("texture-readiness") &&
@@ -75,6 +105,17 @@ assert.ok(html.includes("startupResourceSnapshot.world.islands!==13"));
 
 assert.ok(html.includes("coast:window.__ELSN_INITIAL_COAST_WARMUP__||null"),
   'The startup report must include measured initial beach, seabed, foam and reflection readiness.');
+
+assert.ok(html.includes('const startupFpsGateMaxAttempts=4') &&
+  html.includes('while(startupFpsGate.entryAllowed!==true&&startupFpsGateAttempts<startupFpsGateMaxAttempts)') &&
+  !html.includes('while(startupFpsGate.entryAllowed!==true){') &&
+  html.includes("status:'bounded-entry-below-50fps'") &&
+  html.includes('performanceWithinTarget') && html.includes('performanceWithinPlayableFloor') &&
+  html.includes('targetReached:false') &&
+  html.includes('startupFpsGate.totalElapsedMs=') &&
+  html.includes('startupFpsGateProbeHistory.push({...startupFpsGate})') &&
+  html.includes('startupFpsGate.probeHistory=startupFpsGateProbeHistory'),
+  'The pre-entry FPS measurement must stop after four real probes, record a below-target result honestly, and allow the prepared world to open instead of retrying forever.');
 assert.ok(html.includes("!['ready','degraded','degraded-timeout'].includes(startupResourceSnapshot.coast.status)"),
   'The final gate must accept a diagnosed degraded coast after its fixed deadline.');
 assert.ok(html.includes("budgetMs:coastBudgetMs")&&html.includes("degraded-timeout")&&
@@ -177,6 +218,24 @@ assert.ok(!blockingStartupGate.includes("await loadWildlifeModels()")&&!blocking
   blockingStartupGate.includes("await buildSpatialSelectionOctree()")&&!blockingStartupGate.includes("await startupAudioPreload")&&
   !blockingStartupGate.includes("await startupMusicPreload")&&!blockingStartupGate.includes("forceCompilationAsync")&&html.includes("compileStartupViewMaterialVariants")&&html.includes("forceCompilationAsync(item.mesh")&&html.includes("waitForInitialViewReadiness")&&html.includes("startupCriticalMeshes")&&html.includes("scope:'active island and initial camera frustum material vertex-feature variants'")&&html.includes("completeBeforeMenu:true")&&html.includes("deferredMaterialVariants:deferredVariants.size")&&!html.includes("__ELSN_DEFERRED_WORLD_SHADER_WARMUP__"),
   'The final loading gate builds the spatial index and validates active-island/initial-view mesh variants; distant-island variants are prepared when streamed in.');
+const shaderWarmupStart=html.indexOf("const startupCriticalMeshes=[];");
+const shaderWarmupEnd=html.indexOf("const startupShaderWarmupStartedAt",shaderWarmupStart);
+const shaderWarmupSource=shaderWarmupStart>=0&&shaderWarmupEnd>shaderWarmupStart?html.slice(shaderWarmupStart,shaderWarmupEnd):'';
+const shaderMeshLoopStart=shaderWarmupSource.indexOf("for(let index=0;index<meshes.length;index++){");
+const shaderMeshLoopEnd=shaderWarmupSource.indexOf("if(!startupCriticalMeshes.length)",shaderMeshLoopStart);
+const shaderMeshLoop=shaderMeshLoopStart>=0&&shaderMeshLoopEnd>shaderMeshLoopStart?shaderWarmupSource.slice(shaderMeshLoopStart,shaderMeshLoopEnd):'';
+const initialViewFilter=shaderMeshLoop.indexOf("if(!belongsToInitialView(mesh)){");
+const materialSignature=shaderMeshLoop.indexOf("const signature=meshVariantSignature(mesh);");
+assert.ok(shaderWarmupSource.includes("const knownMeshIslandIndex=mesh=>")&&
+  shaderWarmupSource.includes("mesh?.metadata?.islandIndex")&&
+  shaderWarmupSource.includes("NordicGroundCover|IslandHeightfield")&&
+  shaderWarmupSource.includes("islandIndexHint===activeIslandIndex")&&
+  shaderWarmupSource.includes("islandIndexHint!==null&&/^NordicGroundCover_/")&&
+  shaderMeshLoop.includes("progress.processedSceneMeshes=index+1")&&
+  shaderMeshLoop.includes("progress.currentMesh=String(mesh?.name||mesh?.id||'mesh').slice(0,100)")&&
+  shaderMeshLoop.includes("await new Promise(resolve=>setTimeout(resolve,0))")&&
+  initialViewFilter>=0&&materialSignature>initialViewFilter,
+  'Shader warm-up must skip remote grass batches cheaply, expose collection progress, yield without waiting for a rendered frame, and calculate expensive vertex signatures only after filtering to the initial view.');
 assert.ok(html.includes("window.__ELSN_OPTIONAL_NPC_MODELS__={state:'ready-before-entry'")&&
   html.includes("preloadNearbyNpcVisualUpgradesBeforeEntry")&&
   html.includes("if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')"),
@@ -222,12 +281,12 @@ assert.ok(html.includes("function setCoastalIslandSystemsVisible(index,visible)"
 assert.ok(html.includes("if(foam.index!==activeTidalFoamIslandIndex)continue;") &&
   html.includes("const activeFoam=tidalFoamMeshes.find(foam=>foam.index===activeTidalFoamIslandIndex)"),
   'Only the active island foam may be updated each water tick.');
-assert.ok(html.includes("const instantiateKind=async kind=>{") &&
+assert.ok(html.includes("const wildlifeDownloads=await Promise.all(kinds.map(async kind=>") &&
   html.includes("const blob=await downloadWildlifeBlob(kind);") &&
   html.includes("for(const kind of kinds)await instantiateKind(kind);") &&
   html.includes("wildlifeBlobs.delete(kind);") &&
-  !html.includes("await Promise.all(kinds.map(async kind=>"),
-  'Wildlife GLBs must download, import, and release one species at a time in both graphics profiles.');
+  html.includes("kindTrace.state='importing';"),
+  'Wildlife GLB downloads may overlap, but rig imports and scene attachment must remain sequential and release each compressed blob.');
 assert.ok(html.includes("let player=null;") &&
   html.includes("player=makeViking('PabloTheNameless',false)") &&
   html.includes("function getActorWorldFocusPosition(){") &&
@@ -235,15 +294,21 @@ assert.ok(html.includes("let player=null;") &&
   html.includes("const focus=getActorWorldFocusPosition();"),
   'Water and coast render callbacks must safely wait for player initialization instead of throwing a temporal-dead-zone ReferenceError.');
 assert.ok(html.includes("targetFps:60,minimumPlayableFps:50") &&
-  html.includes("requiredStableFrames:60") &&
+  html.includes("requiredStableFrames:120,targetStableFrames:0,requiredTargetStableFrames:120") &&
   html.includes("maxTotalWaitMs:12000") &&
   html.includes("hardTimeoutMs:30000") &&
-  html.includes("const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||50,stabilityFrameBudgetMs=1000/minimumPlayableFps;") &&
+  html.includes("const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||50,stabilityFrameBudgetMs=1000/minimumPlayableFps,targetFrameBudgetMs=1000/(Number(entryWarmup.targetFps)||60);") &&
   html.includes("const stableFrame=rawFrameMs<=stabilityFrameBudgetMs+.10&&lastRenderCpuMs<=stabilityFrameBudgetMs+.10;") &&
-  html.includes("entryWarmup.lastObservedFps>=minimumPlayableFps") &&
+  html.includes("entryWarmup.targetStableFrames>=entryWarmup.requiredTargetStableFrames") &&
+  html.includes("entryWarmup.stableFrames>=entryWarmup.requiredStableFrames&&entryWarmup.lastObservedFps>=minimumPlayableFps") &&
   html.includes("finishGameplayEntryWarmup('stable-playable-fps')") &&
-  html.includes("finishGameplayEntryWarmup('bounded-timeout')") &&
+  html.includes("finishGameplayEntryWarmup('stable-playable-floor')") &&
+  html.includes("finishGameplayEntryWarmup('bounded-timeout-below-target')") &&
   html.includes("finishGameplayEntryWarmup('render-stalled-timeout')") &&
+  html.includes("state.boundedFallback=reason==='bounded-timeout-below-target'") &&
+  html.includes("state.targetReached=reason==='stable-playable-fps'&&state.targetStableFrames>=state.requiredTargetStableFrames") &&
+  html.includes("state.state=hasRenderedFrame?'waiting-for-stable-frame-pacing':'waiting-for-first-render'") &&
+  html.includes('setTimeout(reportEntryWarmupWait,Math.min(state.maxDurationMs,remainingMs));') &&
   !html.includes("(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0)"),
-  'The game should unlock after 60 consecutive frames at 50 FPS, or after a bounded 12-second wait once a real frame has rendered; a renderer that never draws must fail explicitly after 30 seconds.');
-console.log('STARTUP RESOURCE GATE OK: full initial-island grass/coast, safe pre-player startup, sequential fauna imports, stable 50 FPS gameplay entry with a 60 FPS target.');
+  'The gameplay barrier separately requires 120 strict target frames, marks the 50 FPS floor as degraded, and has bounded 12-second quality and 30-second render-stall exits.');
+console.log('STARTUP RESOURCE GATE OK: required world resources, independent 60 FPS target and 50 FPS floor, measured diagnostics, and bounded gameplay recovery.');

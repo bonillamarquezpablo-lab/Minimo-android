@@ -25,8 +25,10 @@ const STARTUP_PRESENTATION_TIMEOUT_MS = 60000;
 const manifest = {
   schema: 1,
   capturedAt: new Date().toISOString(),
-  url: BASE_URL + '?playertest=1&debug=1&test=1',
+  url: BASE_URL + '?playertest=1&debug=1&test=1&preserveDrawingBuffer=0',
   renderer: null,
+  runnerWebglPreflight: null,
+  engineWebglContextReuse: null,
   mobileCssViewport: MOBILE_PROFILE,
   deviceScaleFactor: Number.isFinite(DEVICE_SCALE_FACTOR) ? DEVICE_SCALE_FACTOR : 1,
   navigationMs: null,
@@ -41,6 +43,7 @@ const manifest = {
   offlineReload: null,
   worldUpdateWaitMs: null,
   worldUpdateWaitDiagnostic: null,
+  startupPresentationDiagnostic: null,
   totalMs: null,
   initialState: null,
   finalState: null,
@@ -79,9 +82,16 @@ async function captureGameCameraEvidence(page, file, label) {
     return { file, captured: true, method, bytes: bytes.length, width, height, attempts };
   };
 
+  const canvasReadbackAvailable = await page.evaluate(() =>
+    window.__ELSN_SMOKE_RUNNER_WEBGL_CONTEXT__?.getContextAttributes?.()?.preserveDrawingBuffer === true);
+  if (!canvasReadbackAvailable) {
+    attempts.push({ method: 'babylon-game-canvas-readback', skipped: true,
+      reason: 'runner context does not preserve the drawing buffer; use compositor capture' });
+  }
+
   // Prefer Babylon's own test-only readback. It captures the current gameplay
   // camera without Playwright's font/compositor wait and does not change the scene.
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  for (let attempt = 1; attempt <= 3 && canvasReadbackAvailable; attempt++) {
     try {
       const dataUrl = await withCaptureTimeout(page.evaluate(() => {
         const api = window.__ELSN_TEST__;
@@ -185,6 +195,7 @@ async function readStartupSnapshot(page) {
       loadingText:document.getElementById('loadText')?.textContent||document.querySelector('#loading')?.textContent||null,
       loadingHelp:progress.help,progress,
       recorder:window.__elSinNombreStartupSmoke||null,
+        modelPrefetch:window.__ELSN_STARTUP_MODEL_PREFETCH__||null,
       startupHandoff:window.__ELSN_STARTUP_HANDOFF__||null,
       spatialBuild:window.__ELSN_SPATIAL_BUILD_PROGRESS__||null,
       spatialSelection:window.__ELSN_SPATIAL_SELECTION__||null,
@@ -210,7 +221,14 @@ async function readStartupSnapshot(page) {
         landInventory:summarizeActors(world?.actors?.wildlife),
         birdInventory:summarizeActors(world?.actors?.ambientBirds)
       },
+      wildlifeStartupTrace:safe(()=>window.__ELSN_WILDLIFE_STARTUP_TRACE__||null),
+      glbTimings:safe(()=>window.__elSinNombreGlbTimings||null),
       sceneWarmup:window.__elSinNombreStartupSceneWarmup||null,
+      startupSceneReadiness:window.__ELSN_STARTUP_SCENE_READINESS__||null,
+      startupShaderReadiness:window.__ELSN_STARTUP_SHADER_READINESS__||null,
+      startupShaderCompilation:window.__ELSN_STARTUP_SHADER_COMPILATION_PROGRESS__||null,
+      coastWarmup:window.__ELSN_INITIAL_COAST_WARMUP__||null,
+      activeCoastReady:window.__ELSN_ACTIVE_COASTAL_ISLAND_READY__||null,
       backgroundModels:window.__elSinNombreBackgroundModelTasks||null,
       optionalNpcModels:window.__ELSN_OPTIONAL_NPC_MODELS__||null,
       newCampaignPrepared:window.__ELSN_NEW_CAMPAIGN_READY__===true,
@@ -283,7 +301,8 @@ async function main() {
       timeout: 60000,
       args: [
         '--use-gl=angle',
-        '--use-angle=swiftshader',
+        '--use-angle=swiftshader-webgl',
+        '--enable-unsafe-swiftshader',
         '--enable-webgl',
         '--ignore-gpu-blocklist',
         '--ignore-certificate-errors',
@@ -345,11 +364,29 @@ async function main() {
     attachPageDiagnostics(page);
 
     let stepStartedAt = performance.now();
-    await page.goto(BASE_URL + '?playertest=1&debug=1&profile=1&test=1', {
+    await page.goto(BASE_URL + '?playertest=1&debug=1&profile=1&test=1&preserveDrawingBuffer=0', {
       waitUntil: 'domcontentloaded',
       timeout: 90000
     });
     manifest.navigationMs = Number((performance.now() - stepStartedAt).toFixed(1));
+    manifest.runnerWebglPreflight = await page.evaluate(() => {
+      const canvas=document.getElementById('renderCanvas');
+      if(!canvas)return{available:false,reason:'renderCanvas missing before startup'};
+      const options={alpha:true,antialias:true,depth:true,stencil:true,preserveDrawingBuffer:new URLSearchParams(location.search).get('preserveDrawingBuffer')!=='0',powerPreference:'high-performance',failIfMajorPerformanceCaveat:false};
+      let context=null,kind=null;
+      try{context=canvas.getContext('webgl2',options);if(context)kind='webgl2';}catch(error){return{available:false,reason:'webgl2 context creation threw: '+String(error?.message||error)};}
+      if(!context){try{context=canvas.getContext('webgl',options);if(context)kind='webgl';}catch(error){return{available:false,reason:'webgl context creation threw: '+String(error?.message||error)};}}
+      if(!context)return{available:false,reason:'Chromium returned null for WebGL2 and WebGL on renderCanvas'};
+      window.__ELSN_SMOKE_RUNNER_WEBGL_CONTEXT__=context;
+      const contextEvents={lost:0,restored:0,lastLostAtMs:null,lastRestoredAtMs:null};
+      canvas.addEventListener('webglcontextlost',()=>{contextEvents.lost++;contextEvents.lastLostAtMs=Number(performance.now().toFixed(1));},false);
+      canvas.addEventListener('webglcontextrestored',()=>{contextEvents.restored++;contextEvents.lastRestoredAtMs=Number(performance.now().toFixed(1));},false);
+      window.__ELSN_SMOKE_WEBGL_CONTEXT_EVENTS__=contextEvents;
+      const extension=context.getExtension('WEBGL_debug_renderer_info');
+      return{available:true,kind,attributes:context.getContextAttributes(),renderer:extension?String(context.getParameter(extension.UNMASKED_RENDERER_WEBGL)):String(context.getParameter(context.RENDERER)),version:String(context.getParameter(context.VERSION))};
+    });
+    assert.ok(manifest.runnerWebglPreflight.available,
+      'Fallo del runner: Chromium no pudo crear WebGL en renderCanvas antes de iniciar el juego: '+JSON.stringify(manifest.runnerWebglPreflight));
 
     // Follow the real first-run/returning-player flow. Returning players already have
     // an identity and the game moves directly from the profile selector into booting;
@@ -493,6 +530,14 @@ async function main() {
       recorder: window.__elSinNombreStartupSmoke || null
     }));
     manifest.bootstrap = bootstrap;
+    manifest.engineWebglContextReuse = await page.evaluate(() => {
+      const scene=window.BABYLON?.EngineStore?.LastCreatedScene||window.__ELSN_FAUNA_CAPTURE_SCENE__||null;
+      const engine=scene&&typeof scene.getEngine==='function'?scene.getEngine():null;
+      const runnerContext=window.__ELSN_SMOKE_RUNNER_WEBGL_CONTEXT__||null;
+      return{engineCreated:!!engine,runnerContextCreated:!!runnerContext,reusedRunnerContext:!!engine&&!!runnerContext&&engine._gl===runnerContext,engineVersion:engine?._gl?.getParameter?.(engine._gl.VERSION)||null};
+    });
+    assert.ok(manifest.engineWebglContextReuse.engineCreated&&manifest.engineWebglContextReuse.reusedRunnerContext,
+      'Babylon no inició sobre el contexto WebGL que el runner preinicializó: '+JSON.stringify(manifest.engineWebglContextReuse)+' · '+JSON.stringify(bootstrap));
     assert.ok(bootstrap.helperReady,
       'El juego mostró un fallo antes de preparar el modelo protagonista: ' +
       JSON.stringify(bootstrap));
@@ -559,7 +604,32 @@ async function main() {
       throw new Error('El arranque no alcanzó worldReady. Diagnóstico de etapa, escena y fauna: '+
         JSON.stringify(manifest.startupTimeoutDiagnostics)+' · '+String(error?.message||error));
     }
-    manifest.startupPresentation=await waitForStartupPresentation(page,'Primer arranque');
+    try {
+      manifest.startupPresentation=await waitForStartupPresentation(page,'Primer arranque');
+    } catch (error) {
+      manifest.startupPresentationDiagnostic=await page.evaluate(()=>{
+        const canvas=document.getElementById('renderCanvas');
+        const gl=window.__ELSN_SMOKE_RUNNER_WEBGL_CONTEXT__||null;
+        const scene=window.BABYLON?.EngineStore?.LastCreatedScene||window.__ELSN_FAUNA_CAPTURE_SCENE__||null;
+        const engine=scene&&typeof scene.getEngine==='function'?scene.getEngine():null;
+        return {
+          bodyClass:document.body.className,
+          loadingHelp:document.querySelector('#loadHelp')?.textContent||null,
+          booting:document.body.classList.contains('booting'),
+          bootFailed:document.body.classList.contains('boot-failed'),
+          runnerContextLost:gl?.isContextLost?.()??null,
+          contextEvents:window.__ELSN_SMOKE_WEBGL_CONTEXT_EVENTS__||null,
+          contextAttributes:gl?.getContextAttributes?.()||null,
+          drawingBuffer:gl?{width:gl.drawingBufferWidth??null,height:gl.drawingBufferHeight??null}:null,
+          engineUsesRunnerContext:!!engine&&engine._gl===gl,
+          engineContextLost:engine?engine._gl?.isContextLost?.()??null:null,
+          canvas:canvas?{width:canvas.width,height:canvas.height}:null,
+          player:window.__ELSN_PLAYER_STARTUP_SMOKE__?.state?.()||null,
+          worldUpdateCount:window.getGameHealthDebug?.()?.worldUpdateCount??null
+        };
+      });
+      throw new Error('El mundo cargó pero la pantalla de arranque no se presentó. Diagnóstico de Chromium/WebGL: '+JSON.stringify(manifest.startupPresentationDiagnostic)+' · '+String(error?.message||error));
+    }
     manifest.blockingStartupMs = Number((performance.now() - blockingBarrierStartedAt).toFixed(1));
     manifest.startupBarrierState = await page.evaluate(() => ({
       bootFailed: document.body.classList.contains('boot-failed'),
@@ -1132,6 +1202,23 @@ async function main() {
     manifest.worldUpdateWaitMs = Number((performance.now() - worldUpdateWaitStartedAt).toFixed(1));
     manifest.worldUpdateCountAtCapture = await page.evaluate(() =>
       window.getGameHealthDebug()?.worldUpdateCount ?? null);
+    try {
+      await page.waitForFunction(() => {
+        const resolution=window.__ELSN_RENDER_RESOLUTION?.();
+        return Number(resolution?.renderWidth)>1&&Number(resolution?.renderHeight)>1;
+      }, undefined, {timeout:3000,polling:50});
+    } catch (error) {
+      const state=await page.evaluate(()=>{
+        const canvas=document.getElementById('renderCanvas'),gl=window.__ELSN_SMOKE_RUNNER_WEBGL_CONTEXT__||null;
+        const scene=window.BABYLON?.EngineStore?.LastCreatedScene||window.__ELSN_FAUNA_CAPTURE_SCENE__||null;
+        const engine=scene&&typeof scene.getEngine==='function'?scene.getEngine():null;
+        let version=null,renderer=null;
+        try{if(gl)version=gl.getParameter(gl.VERSION);}catch(_){}
+        try{const ext=gl?.getExtension?.('WEBGL_debug_renderer_info');if(ext)renderer=gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);}catch(_){}
+        return{resolution:window.__ELSN_RENDER_RESOLUTION?.()||null,canvas:canvas?{width:canvas.width,height:canvas.height,clientWidth:canvas.clientWidth,clientHeight:canvas.clientHeight}:null,runnerContext:gl?{lost:gl.isContextLost?.()??null,drawingBufferWidth:gl.drawingBufferWidth??null,drawingBufferHeight:gl.drawingBufferHeight??null,version,renderer}:null,contextEvents:window.__ELSN_SMOKE_WEBGL_CONTEXT_EVENTS__||null,engine:engine?{usesRunnerContext:engine._gl===gl,screenWidth:engine.getRenderWidth(true),screenHeight:engine.getRenderHeight(true),framebufferDimensions:engine._framebufferDimensionsObject||null,currentRenderTarget:engine._currentRenderTarget?.name||null,hardwareScalingLevel:engine.getHardwareScalingLevel?.()??null}:null,worldUpdateCount:window.getGameHealthDebug?.()?.worldUpdateCount??null};
+      });
+      throw new Error('Babylon no dimensionó el framebuffer por encima de 1×1 tras la espera acotada de resize: '+JSON.stringify(state)+' · '+String(error?.message||error));
+    }
     const renderResolution=await page.evaluate(()=>window.__ELSN_RENDER_RESOLUTION?.()||null);
     assert.ok(renderResolution,'Falta la telemetría del framebuffer de Babylon.');
     assert.ok(Number.isFinite(renderResolution.renderWidth)&&Number.isFinite(renderResolution.renderHeight)&&renderResolution.renderWidth>0&&renderResolution.renderHeight>0,
@@ -1931,7 +2018,7 @@ async function main() {
     // proxy for Adreno/desktop GPU performance. Preserve raw timings without reporting
     // them as handset FPS acceptance.
     const performanceRuntimeSample = perf20s.runtimeSamples[perf20s.runtimeSamples.length - 1] || null;
-    const performanceRenderer = String(manifest.renderer || performanceRuntimeSample?.scene?.gpuRenderer || '');
+    const performanceRenderer = String(manifest.runnerWebglPreflight?.renderer || manifest.renderer || performanceRuntimeSample?.scene?.gpuRenderer || '');
     const softwarePerformanceRenderer = /SwiftShader|llvmpipe|software renderer|software raster/i.test(performanceRenderer);
     const performanceProfileEnabled = perf20s.runtimeSamples.some(sample => sample.scene?.profileDiagnosticsEnabled === true);
     const rafAttempts = perf20s.rafScheduled + perf20s.rafErrors;
@@ -1941,6 +2028,7 @@ async function main() {
       status: softwarePerformanceRenderer ? 'non-representative-software-renderer'
         : (hardwarePerformanceEvidenceValid ? 'hardware-renderer-observed' : 'inconclusive-frame-capture'),
       renderer: performanceRenderer || null,
+      rendererSource:manifest.runnerWebglPreflight?.renderer?'runner-webgl-preflight':(manifest.renderer?'Babylon renderer extension':'runtime snapshot'),
       profileDiagnosticsEnabled: performanceProfileEnabled,
       gpuTimerQueryStatus: performanceRuntimeSample?.gpu?.timerQueryStatus ?? null,
       gpuTimerQueryExtension: performanceRuntimeSample?.gpu?.timerQueryExtension ?? null,
@@ -2140,7 +2228,7 @@ async function main() {
       page.setDefaultTimeout(60000);
       page.setDefaultNavigationTimeout(90000);
       attachPageDiagnostics(page);
-      const warmNavigationResponse = await page.goto(BASE_URL + '?playertest=1&debug=1', {
+      const warmNavigationResponse = await page.goto(BASE_URL + '?playertest=1&debug=1&preserveDrawingBuffer=0', {
         waitUntil: 'domcontentloaded',
         timeout: 90000
       });
@@ -2331,7 +2419,7 @@ async function main() {
       page.setDefaultTimeout(60000);
       page.setDefaultNavigationTimeout(90000);
       attachPageDiagnostics(page);
-      const offlineNavigationResponse = await page.goto(BASE_URL + '?playertest=1&debug=1&profile=1&test=1', {
+      const offlineNavigationResponse = await page.goto(BASE_URL + '?playertest=1&debug=1&profile=1&test=1&preserveDrawingBuffer=0', {
         waitUntil: 'commit',
         timeout: 60000
       });

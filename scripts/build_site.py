@@ -1344,7 +1344,7 @@ def main() -> None:
     }
     getClassName(){return 'NordicGrassWindPlugin';}
     isCompatible(shaderLanguage){return shaderLanguage===B.ShaderLanguage.GLSL;}
-    prepareDefines(defines){defines.NORSE_GRASS_WIND=true;}
+    prepareDefines(defines,_scene,mesh){defines.NORSE_GRASS_WIND=true;if(mesh&&mesh.hasThinInstances===true)defines.INSTANCES=true;}
     getUniforms(){
      return {
       ubo:[{name:'grassWindTime',size:1,type:'float'},{name:'grassWindStrength',size:1,type:'float'}],
@@ -1504,36 +1504,56 @@ def main() -> None:
     tidal_sync_marker = """ let activeTidalFoamIslandIndex=-2;
  function syncActiveTidalFoamIsland(){
   const focus=getActorWorldFocusPosition();
-  if(!focus||!Number.isFinite(focus.x)||!Number.isFinite(focus.z))return;
+  if(!focus||!Number.isFinite(focus.x)||!Number.isFinite(focus.z))return Promise.resolve(false);
   const nextIndex=activeBeachIslandIndex;
-  if(nextIndex===activeTidalFoamIslandIndex)return;
+  const hasCompletedMesh=tidalFoamMeshes.some(item=>item&&item.index===nextIndex);
+  if(nextIndex===activeTidalFoamIslandIndex&&(hasCompletedMesh||nextIndex<0||tidalFoamBuildPromise))return tidalFoamBuildPromise||Promise.resolve(true);
   while(tidalFoamMeshes.length){
    const previous=tidalFoamMeshes.pop();
-   try{previous.mesh.dispose(false,true);if(previous.washMesh)previous.washMesh.dispose(false,true);}catch(_){try{previous.mesh.dispose();if(previous.washMesh)previous.washMesh.dispose();}catch(__){}}
+   for(const mesh of [previous.mesh,previous.waveBodyMesh,previous.washMesh]){
+    try{mesh?.material?.dispose(false,false);}catch(_){}
+    try{mesh?.dispose(false,false);}catch(_){}
+   }
   }
   activeTidalFoamIslandIndex=nextIndex;
-  if(nextIndex>=0)buildTidalFoam(land[nextIndex],nextIndex);
+  const generation=++tidalFoamBuildGeneration;
+  if(nextIndex<0){tidalFoamBuildPromise=null;return Promise.resolve(true);}
+  const pending=buildTidalFoam(land[nextIndex],nextIndex,generation);
+  tidalFoamBuildPromise=pending.finally(()=>{if(generation===tidalFoamBuildGeneration)tidalFoamBuildPromise=null;});
+  // animateWater may request the same promise without awaiting it; attach a handler while
+  // preserving rejection for the explicit startup barrier and diagnostic caller.
+  tidalFoamBuildPromise.catch(()=>{});
+  return tidalFoamBuildPromise;
  }"""
     tidal_sync_replacement = """ let activeTidalFoamIslandIndex=-2;
  function syncActiveTidalFoamIsland(){
   const focus=getActorWorldFocusPosition();
-  if(!focus||!Number.isFinite(focus.x)||!Number.isFinite(focus.z))return;
+  if(!focus||!Number.isFinite(focus.x)||!Number.isFinite(focus.z))return Promise.resolve(false);
   const nextIndex=activeBeachIslandIndex;
-  if(nextIndex===activeTidalFoamIslandIndex)return;
-  if(activeTidalFoamIslandIndex>=0)setCoastalIslandSystemsVisible(activeTidalFoamIslandIndex,false);
-  activeTidalFoamIslandIndex=nextIndex;
-  if(nextIndex>=0){
-   let activeFoam=tidalFoamMeshes.find(foam=>foam.index===nextIndex);
-   if(!activeFoam){buildTidalFoam(land[nextIndex],nextIndex);activeFoam=tidalFoamMeshes.find(foam=>foam.index===nextIndex);}
-   setCoastalIslandSystemsVisible(nextIndex,true);
-  }
+  if(nextIndex!==activeTidalFoamIslandIndex){
+   if(activeTidalFoamIslandIndex>=0)setCoastalIslandSystemsVisible(activeTidalFoamIslandIndex,false);
+   activeTidalFoamIslandIndex=nextIndex;
+   ++tidalFoamBuildGeneration;
+   tidalFoamBuildPromise=null;
+  }else if(tidalFoamBuildPromise)return tidalFoamBuildPromise;
+  if(nextIndex<0)return Promise.resolve(true);
+  ensureActiveCoastalIslandSystems(nextIndex);
+  const activeFoam=tidalFoamMeshes.find(item=>item&&item.index===nextIndex);
+  setCoastalIslandSystemsVisible(nextIndex,true);
+  if(activeFoam)return Promise.resolve(true);
+  const generation=++tidalFoamBuildGeneration;
+  const pending=buildTidalFoam(land[nextIndex],nextIndex,generation);
+  tidalFoamBuildPromise=pending.finally(()=>{if(generation===tidalFoamBuildGeneration)tidalFoamBuildPromise=null;});
+  // The animation loop may request the same build without awaiting it.
+  tidalFoamBuildPromise.catch(()=>{});
+  return tidalFoamBuildPromise;
  }
  async function prepareActiveCoastalIslandSystemsBeforeEntry(){
   const started=performance.now(),index=activeBeachIslandIndex;
   if(!Number.isInteger(index)||index<0||index>=land.length)throw new Error('No se pudo identificar la isla inicial para preparar su costa.');
   ensureActiveCoastalIslandSystems(index);
-  let foam=tidalFoamMeshes.find(item=>item.index===index);
-  if(!foam){buildTidalFoam(land[index],index);foam=tidalFoamMeshes.find(item=>item.index===index);}
+  await syncActiveTidalFoamIsland();
+  const foam=tidalFoamMeshes.find(item=>item.index===index);
   const ready=!!coastalSeabedMeshes[index]&&!!livingBeachLayers[index]&&!!foam;
   if(!ready)throw new Error('Costa incompleta en la isla inicial '+(index+1)+': fondo, playa o espuma sin preparar.');
   setCoastalIslandSystemsVisible(index,true);
@@ -2098,20 +2118,27 @@ function setLoadingProgress(value,label){
         raise SystemExit("No se encontró la cabecera de descarga de fauna.")
     html = html.replace(wildlife_download_head, wildlife_download_cached, 1)
 
-    wildlife_blob_ready = "   if(!await isValidGLB(blob))throw new Error(kind+': archivo GLB no válido.');\n   return blob;"
-    wildlife_blob_persist = "   markWildlifeStartupTrace(kind,'glb-validation');if(!await isValidWildlifeGLB(blob,kind))throw new Error(kind+': archivo GLB no válido o rig sin reparar.');\n   markWildlifeStartupTrace(kind,'cache-persist');await saveWildlifeModelCache(kind,blob);\n   markWildlifeStartupTrace(kind,'blob-ready',{bytes:blob.size});return blob;"
+    wildlife_blob_ready = "    if(!await isValidGLB(blob))throw new Error(kind+': archivo GLB no válido.');\n    return blob;"
+    wildlife_blob_persist = "    markWildlifeStartupTrace(kind,'glb-validation');if(!await isValidWildlifeGLB(blob,kind))throw new Error(kind+': archivo GLB no válido o rig sin reparar.');\n    markWildlifeStartupTrace(kind,'cache-persist-scheduled');void saveWildlifeModelCache(kind,blob);\n    markWildlifeStartupTrace(kind,'blob-ready',{bytes:blob.size});return blob;"
     if html.count(wildlife_blob_ready) != 1:
         raise SystemExit("No se encontró el punto único para persistir cada GLB de fauna validado.")
     html = html.replace(wildlife_blob_ready, wildlife_blob_persist, 1)
 
-    wildlife_stream_read_marker = "   const blob=await responseBlobWithProgress(response,'Cargando modelo animal · '+kind.toUpperCase(),68,70);"
-    wildlife_stream_read_replacement = "   markWildlifeStartupTrace(kind,'network-response-ready',{status:response.status});\n   markWildlifeStartupTrace(kind,'glb-stream-read');\n"+wildlife_stream_read_marker
+    wildlife_stream_read_marker = "    const blob=await Promise.race([responseBlobWithProgress(response,'Cargando modelo animal · '+kind.toUpperCase(),68,70),timeout]);"
+    wildlife_stream_read_replacement = "    markWildlifeStartupTrace(kind,'network-response-ready',{status:response.status});\n    markWildlifeStartupTrace(kind,'glb-stream-read');\n"+wildlife_stream_read_marker
     if html.count(wildlife_stream_read_marker) != 1:
         raise SystemExit("No se encontró el punto único de lectura del cuerpo GLB de fauna.")
     html = html.replace(wildlife_stream_read_marker, wildlife_stream_read_replacement, 1)
 
-    wildlife_download_catch_marker = "  }catch(err){if(err&&err.name==='AbortError')throw new Error(kind+': descarga agotada.');throw err;}"
-    wildlife_download_catch_replacement = "  }catch(err){markWildlifeStartupTrace(kind,'download-failed',{error:String(err&&err.message||err).slice(0,180)});if(err&&err.name==='AbortError')throw new Error(kind+': descarga agotada.');throw err;}"
+    wildlife_download_catch_marker = """   }catch(err){
+    controller.abort();
+    failures.push(String(err&&err.message||err).slice(0,180));
+    console.warn('Fuente de fauna no disponible; se probará la siguiente:',{kind,source:index===0?'GitHub Raw':'jsDelivr',error:failures[failures.length-1]});"""
+    wildlife_download_catch_replacement = """   }catch(err){
+    markWildlifeStartupTrace(kind,'download-failed',{error:String(err&&err.message||err).slice(0,180)});
+    controller.abort();
+    failures.push(String(err&&err.message||err).slice(0,180));
+    console.warn('Fuente de fauna no disponible; se probará la siguiente:',{kind,source:index===0?'GitHub Raw':'jsDelivr',error:failures[failures.length-1]});"""
     if html.count(wildlife_download_catch_marker) != 1:
         raise SystemExit("No se encontró el catch único de descarga GLB de fauna.")
     html = html.replace(wildlife_download_catch_marker, wildlife_download_catch_replacement, 1)
@@ -2966,10 +2993,19 @@ function updateWildlife(dt){
    try{performance.measure('elsn:coast:'+name,'elsn:coast:'+name+':start','elsn:coast:'+name+':end');performance.clearMarks('elsn:coast:'+name+':start');performance.clearMarks('elsn:coast:'+name+':end');performance.clearMeasures('elsn:coast:'+name);}catch(_){}
    return durationMs;
   };
-  const runCoastStage=(name,work)=>{
+  const runCoastStage=async(name,work)=>{
    const startedAt=performance.now();coastMark(name,'start');
-   try{const value=work();coastMeasure(name,startedAt,'complete',null);return value;}
-   catch(error){const message=String(error&&error.message||error).slice(0,240);coastReport.errors.push({stage:name,message});coastMeasure(name,startedAt,'error',message);return null;}
+   try{
+    const value=work();
+    const resolved=value&&typeof value.then==='function'?await value:value;
+    coastMeasure(name,startedAt,'complete',null);
+    return resolved;
+   }catch(error){
+    const message=String(error&&error.message||error).slice(0,240);
+    coastReport.errors.push({stage:name,message});
+    coastMeasure(name,startedAt,'error',message);
+    return null;
+   }
   };
   const yieldStartupCoastFrame=(label)=>new Promise(resolve=>{
    const startedAt=performance.now();let settled=false;
@@ -3138,15 +3174,15 @@ function updateWildlife(dt){
   }
   const runCoastPreparation=async()=>{
    setLoadingProgress(94,'Preparando la costa y los reflejos de la isla inicial…');
-   runCoastStage('syncActiveBeachIsland',()=>syncActiveBeachIsland());
+   await runCoastStage('syncActiveBeachIsland',()=>syncActiveBeachIsland());
    await yieldStartupCoastFrame('después de syncActiveBeachIsland');
    if(coastAborted)return;
    coastReport.islandIndex=activeBeachIslandIndex;
    if(coastReport.islandIndex<0){coastReport.errors.push({stage:'isla inicial',message:'activeBeachIslandIndex es '+coastReport.islandIndex});return;}
-   runCoastStage('syncActiveTidalFoamIsland',()=>syncActiveTidalFoamIsland());
+   await runCoastStage('syncActiveTidalFoamIsland',()=>syncActiveTidalFoamIsland());
    await yieldStartupCoastFrame('después de syncActiveTidalFoamIsland');
    if(coastAborted)return;
-   runCoastStage('syncNordicWaterReflectionIsland',()=>syncNordicWaterReflectionIsland());
+   await runCoastStage('syncNordicWaterReflectionIsland',()=>syncNordicWaterReflectionIsland());
    const compilePromise=startReflectionShaderWarmup();
    await yieldStartupCoastFrame('después de syncNordicWaterReflectionIsland');
    if(coastAborted)return;
@@ -3431,7 +3467,7 @@ function updateWildlife(dt){
  startupResourceSnapshot.campaignReset=startupCampaignPreparation;
  const verifyStartupFramePacing=async()=>{
   if(playerStartupTestEnabled||testModeEnabled||coastalReferenceMode){
-   const bypass={ready:true,entryAllowed:true,performanceWithinTarget:null,status:'bypassed-test-renderer',scope:'test-renderer-not-a-device-measurement',testOnly:true,targetFps:60,samples:0,measured:false,reason:'CI/test mode does not certify physical GPU frame pacing'};
+   const bypass={ready:true,entryAllowed:true,performanceWithinTarget:null,targetReached:null,status:'bypassed-test-renderer',scope:'test-renderer-not-a-device-measurement',testOnly:true,targetFps:60,samples:0,measured:false,reason:'CI/test mode does not certify physical GPU frame pacing'};
    window.__ELSN_STARTUP_FPS_GATE__=bypass;
    return bypass;
   }
@@ -3462,7 +3498,7 @@ function updateWildlife(dt){
     const performanceStable=performanceWithinPlayableFloor;
    const ready=firstFrameRendered===true&&!!scene&&Array.isArray(scene.meshes)&&scene.meshes.length>0;
    const entryAllowed=ready&&performanceWithinPlayableFloor;
-   const result={ready,entryAllowed,performanceWithinTarget,performanceWithinPlayableFloor,performanceStable,minimumPlayableFps,withinPlayableBudgetPct,status:!ready?'initial-render-unavailable':(performanceWithinTarget?'passed-60fps':(performanceWithinPlayableFloor?'passed-50fps-playable-floor':'below-50fps-playable-floor')),scope:'pre-entry-render-only-world-simulation-paused',testOnly:false,targetFps,samples:samples.length,requiredSamples:sampleFloor,measured:true,durationMs:Number((performance.now()-probeStartedAt).toFixed(1)),averageFps:Number(averageFps.toFixed(2)),p95FrameMs:Number.isFinite(p95)?Number(p95.toFixed(2)):null,p99FrameMs:Number.isFinite(p99)?Number(p99.toFixed(2)):null,maxFrameMs:Number.isFinite(maximum)?Number(maximum.toFixed(2)):null,frameBudgetMs:Number(frameBudgetMs.toFixed(2)),playableFrameBudgetMs:Number(playableFrameBudgetMs.toFixed(2)),framesWithinTargetBudgetPct:withinBudgetPct,framesWithinPlayableBudgetPct:withinPlayableBudgetPct,graphicsProfile:activeGraphicsProfile,renderDpr:Number(qualityDprCurrent.toFixed(2)),worldUpdateMs:Number(lastWorldUpdateMs.toFixed(2)),renderCpuMs:Number(lastRenderCpuMs.toFixed(2))};
+   const result={ready,entryAllowed,performanceWithinTarget,performanceWithinPlayableFloor,performanceStable,targetReached:performanceWithinTarget,withinPlayableBudgetPct,status:!ready?'initial-render-unavailable':(performanceWithinTarget?'passed-60fps':(performanceWithinPlayableFloor?'passed-50fps-playable-floor':'below-50fps-playable-floor')),scope:'pre-entry-render-only-world-simulation-paused',testOnly:false,targetFps,minimumPlayableFps,samples:samples.length,requiredSamples:sampleFloor,measured:true,durationMs:Number((performance.now()-probeStartedAt).toFixed(1)),averageFps:Number(averageFps.toFixed(2)),p95FrameMs:Number.isFinite(p95)?Number(p95.toFixed(2)):null,p99FrameMs:Number.isFinite(p99)?Number(p99.toFixed(2)):null,maxFrameMs:Number.isFinite(maximum)?Number(maximum.toFixed(2)):null,frameBudgetMs:Number(frameBudgetMs.toFixed(2)),playableFrameBudgetMs:Number(playableFrameBudgetMs.toFixed(2)),framesWithinTargetBudgetPct:withinBudgetPct,framesWithinPlayableBudgetPct:withinPlayableBudgetPct,graphicsProfile:activeGraphicsProfile,renderDpr:Number(qualityDprCurrent.toFixed(2)),worldUpdateMs:Number(lastWorldUpdateMs.toFixed(2)),renderCpuMs:Number(lastRenderCpuMs.toFixed(2))};
    window.__ELSN_STARTUP_FPS_GATE__=result;
    return result;
   }finally{
@@ -3472,7 +3508,9 @@ function updateWildlife(dt){
  };
  setLoadingProgress(97,'Comprobando que el render inicial responde…');
  const startupFpsGateStartedAt=performance.now();
+ const startupFpsGateProbeHistory=[];
  let startupFpsGate=await verifyStartupFramePacing();
+ startupFpsGateProbeHistory.push({...startupFpsGate});
  let startupFpsGateAttempts=1;
  const startupFpsGateMaxAttempts=4;
  if(!startupFpsGate.ready)throw new Error('No se pudo medir la primera vista antes de abrir el menú: '+JSON.stringify(startupFpsGate));
@@ -3480,6 +3518,7 @@ function updateWildlife(dt){
   setLoadingProgress(97,'Esperando un render estable de al menos 50 FPS (objetivo 60) antes de continuar…');
   await new Promise(resolve=>setTimeout(resolve,1000));
   startupFpsGate=await verifyStartupFramePacing();
+  startupFpsGateProbeHistory.push({...startupFpsGate});
   startupFpsGateAttempts++;
  }
  if(startupFpsGate.entryAllowed!==true){
@@ -3487,6 +3526,7 @@ function updateWildlife(dt){
    ...startupFpsGate,
    entryAllowed:true,
    performanceStable:false,
+    targetReached:false,
    degradedEntry:true,
    status:'bounded-entry-below-50fps',
    fallbackReason:'El render inicial no alcanzó 50 FPS estables tras cuatro comprobaciones. Se permite acceder sin reducir los gráficos.'
@@ -3495,7 +3535,10 @@ function updateWildlife(dt){
   console.warn('EL SIN NOMBRE: se agotaron las comprobaciones limitadas de FPS; se mantiene la calidad gráfica y se permite la entrada.',startupFpsGate);
  }
  startupFpsGate.probeAttempts=startupFpsGateAttempts;
- recordStartupTask('Comprobación de FPS de entrada',startupFpsGateStartedAt,performance.now(),startupFpsGate.degradedEntry?'degraded':'ready',startupFpsGate);
+ startupFpsGate.maxProbeAttempts=startupFpsGateMaxAttempts;
+ startupFpsGate.totalElapsedMs=Number((performance.now()-startupFpsGateStartedAt).toFixed(1));
+ startupFpsGate.probeHistory=startupFpsGateProbeHistory;
+  recordStartupTask('Comprobación de FPS de entrada',startupFpsGateStartedAt,performance.now(),startupFpsGate.status==='bypassed-test-renderer'?'test-only':startupFpsGate.performanceWithinTarget===true?'ready':'degraded',startupFpsGate);
  startupResourceSnapshot.fpsGate=startupFpsGate;
  const startupResourceFailures=[];
  if(!coastalReferenceMode){
@@ -3574,7 +3617,7 @@ function updateWildlife(dt){
     full_scene_compile_marker = "if(typeof scene.compileMaterialsAsync==='function')sceneReadyTasks.push(scene.compileMaterialsAsync());"
     full_scene_compile_replacement = "sceneReadyTasks.push(compileStartupViewMaterialVariants().then(result=>{recordStartupTask('Compilación de shaders de la vista inicial',startupShaderWarmupStartedAt,performance.now(),'ready',result);return result;}));"
     if html.count(full_scene_compile_marker) != 1:
-        raise SystemExit("La barrera de mundo completo necesita exactamente una marca de compilación global de materiales.")
+        raise SystemExit("Falta la marca de plantilla que el generador sustituye por la compilación acotada de shaders de la isla inicial.")
 
     # Compile the active island and initial view under the startup screen. Distant-island
     # terrain and NPC variants are prewarmed as those islands enter the streaming radius.
@@ -3582,12 +3625,20 @@ function updateWildlife(dt){
     initial_view_replacement = r"""const startupCriticalMeshes=[];
    const compileStartupViewMaterialVariants=async()=>{
     const started=performance.now(),meshes=Array.isArray(scene.meshes)?scene.meshes:[];
+    const progress=window.__ELSN_STARTUP_SHADER_COMPILATION_PROGRESS__={status:'collecting',startedAt:new Date().toISOString(),startedAtPerformance:started,totalSceneMeshes:meshes.length,processedSceneMeshes:0,startupMeshes:0,materialVariants:0,compiledVariants:0,skippedVariants:0,currentMaterial:null,currentMesh:null,lastProgressAt:new Date().toISOString()};
     const variants=[],seen=new Map(),deferredVariants=new Set();
     const activeIslandIndex=Number.isInteger(activeBeachIslandIndex)&&activeBeachIslandIndex>=0&&activeBeachIslandIndex<land.length?activeBeachIslandIndex:landIslandIndex(player.root.position.x,player.root.position.z);
     const activeIsland=land[activeIslandIndex]||null,activeCamera=scene.activeCamera||camera;
     let frustumPlanes=null;
     try{activeCamera.getViewMatrix(true);activeCamera.getProjectionMatrix(true);if(B.Frustum?.GetPlanes)frustumPlanes=B.Frustum.GetPlanes(activeCamera.getTransformationMatrix());}catch(_){}
     let enabledMeshes=0,unmaterialedMeshes=0,meshesWithoutGeometry=0,deferredMeshes=0;
+    const knownMeshIslandIndex=mesh=>{
+     const metadataIndex=Number(mesh?.metadata?.islandIndex);
+     if(Number.isInteger(metadataIndex)&&metadataIndex>=0&&metadataIndex<land.length)return metadataIndex;
+     const name=String(mesh?.name||'');
+     const match=/^(?:NordicGroundCover|IslandHeightfield|LivingCoastalSand|NordicSubmergedSand|ContinuousOrganicShoreFoam|VolumetricShoreBreaker|ShoreBreakerWash)_(\d+)(?:_|$)/.exec(name);
+     return match?Number(match[1]):null;
+    };
     const meshVariantSignature=mesh=>{
      let kinds=[];try{if(typeof mesh.getVerticesDataKinds==='function')kinds=mesh.getVerticesDataKinds()||[];}catch(_){}
      const useInstances=!!(mesh.hasInstances||(Array.isArray(mesh.instances)&&mesh.instances.length)||mesh.hasThinInstances);
@@ -3595,25 +3646,47 @@ function updateWildlife(dt){
      return JSON.stringify({className:typeof mesh.getClassName==='function'?mesh.getClassName():'mesh',vertexKinds:kinds.slice().sort(),bones,numBoneInfluencers:Number(mesh.numBoneInfluencers)||0,computeBonesUsingShaders:mesh.computeBonesUsingShaders!==false,morph,useVertexColors:mesh.useVertexColors===true,hasVertexAlpha:mesh.hasVertexAlpha===true,useInstances,thinInstances:!!mesh.hasThinInstances});
     };
     const belongsToInitialView=mesh=>{
+     const islandIndexHint=knownMeshIslandIndex(mesh);
+     // The complete authored initial island is mandatory; avoid recalculating
+     // bounds/frustum data for its thousands of individual scene components.
+     if(islandIndexHint===activeIslandIndex)return true;
+     // Remote grass batches can contain many thin instances and are streamed
+     // with their island; they are not part of the initial island's shader gate.
+     if(islandIndexHint!==null&&/^NordicGroundCover_/.test(String(mesh?.name||'')))return false;
      let inFrustum=false;try{if(frustumPlanes&&typeof mesh.isInFrustum==='function')inFrustum=!!mesh.isInFrustum(frustumPlanes);}catch(_){}
+     if(inFrustum)return true;
+     if(islandIndexHint!==null)return false;
      let center=null;try{center=mesh.getBoundingInfo?.().boundingBox?.centerWorld||mesh.getAbsolutePosition?.()||mesh.position;}catch(_){}
      const onInitialIsland=!!(activeIsland&&center&&Number.isFinite(center.x)&&Number.isFinite(center.z)&&Math.hypot(center.x-activeIsland.x,center.z-activeIsland.z)<=activeIsland.r*1.12);
-     return inFrustum||onInitialIsland;
+     return onInitialIsland;
     };
     // Compile the current island and the initial camera frustum only. Other island
     // variants remain deferred until their meshes enter the active streaming region.
     for(let index=0;index<meshes.length;index++){
-     const mesh=meshes[index];if(!mesh||mesh.isDisposed&&mesh.isDisposed())continue;
+     const mesh=meshes[index];
+     progress.processedSceneMeshes=index+1;
+     progress.currentMesh=String(mesh?.name||mesh?.id||'mesh').slice(0,100);
+     if((index&31)===0){
+      progress.lastProgressAt=new Date().toISOString();
+      // Use a task-queue yield here rather than waiting on another render frame:
+      // shader collection must still progress when a heavy first frame is delayed.
+      await new Promise(resolve=>setTimeout(resolve,0));
+     }
+     if(!mesh||mesh.isDisposed&&mesh.isDisposed())continue;
      let enabled=true;try{if(typeof mesh.isEnabled==='function')enabled=mesh.isEnabled(true)!==false;}catch(_){}
      if(!enabled)continue;
+     if(!belongsToInitialView(mesh)){
+      deferredMeshes++;
+      const deferredRootMaterial=mesh.material;
+      const deferredMaterials=deferredRootMaterial?(Array.isArray(deferredRootMaterial.subMaterials)?deferredRootMaterial.subMaterials.filter(Boolean):[deferredRootMaterial]):[];
+      for(const material of deferredMaterials){if(material&&!material.isDisposed?.())deferredVariants.add(String(material.name||material.id||'material'));}
+      continue;
+     }
      const totalVertices=typeof mesh.getTotalVertices==='function'?Number(mesh.getTotalVertices()):NaN;
      if(Number.isFinite(totalVertices)&&totalVertices<=0){meshesWithoutGeometry++;continue;}
-     const rootMaterial=mesh.material,materials=rootMaterial?(Array.isArray(rootMaterial.subMaterials)?rootMaterial.subMaterials.filter(Boolean):[rootMaterial]):[],signature=meshVariantSignature(mesh);
-     if(!belongsToInitialView(mesh)){
-      deferredMeshes++;for(const material of materials){if(material&&!material.isDisposed?.())deferredVariants.add(String(material.name||material.id||'material')+'|'+signature);}
-      if((index&127)===0)await yieldStartupFrame();continue;
-     }
-     enabledMeshes++;startupCriticalMeshes.push(mesh);
+     const rootMaterial=mesh.material,materials=rootMaterial?(Array.isArray(rootMaterial.subMaterials)?rootMaterial.subMaterials.filter(Boolean):[rootMaterial]):[];
+     const signature=meshVariantSignature(mesh);
+     enabledMeshes++;startupCriticalMeshes.push(mesh);progress.startupMeshes=startupCriticalMeshes.length;progress.materialVariants=variants.length;progress.lastProgressAt=new Date().toISOString();
      if(!rootMaterial){unmaterialedMeshes++;continue;}
      if(!materials.length)continue;
      const useInstances=!!(mesh.hasInstances||(Array.isArray(mesh.instances)&&mesh.instances.length)||mesh.hasThinInstances);
@@ -3622,13 +3695,13 @@ function updateWildlife(dt){
       let used=seen.get(material);if(!used){used=new Set();seen.set(material,used);}
       if(used.has(signature))continue;used.add(signature);variants.push({material,mesh,useInstances,signature});
      }
-     if((index&127)===0)await yieldStartupFrame();
     }
     if(!startupCriticalMeshes.length)throw new Error('No hay mallas habilitadas en la isla inicial ni en la primera vista para validar la preparación gráfica.');
     if(!variants.length)throw new Error('No se encontraron variantes de materiales para preparar la isla inicial.');
     const batchSize=1;let compiled=0,skipped=0;const failures=[];
+    progress.status='compiling';progress.materialVariants=variants.length;
     for(let offset=0;offset<variants.length;offset+=batchSize){
-     const item=variants[offset],materialName=String(item.material.name||item.material.id||item.material.getClassName?.()||'material').slice(0,100);
+     const item=variants[offset],materialName=String(item.material.name||item.material.id||item.material.getClassName?.()||'material').slice(0,100);progress.currentMaterial=materialName;progress.currentMesh=String(item.mesh.name||item.mesh.id||'mesh').slice(0,100);progress.compiledVariants=compiled;progress.skippedVariants=skipped;progress.lastProgressAt=new Date().toISOString();
      if(item.material.isDisposed&&item.material.isDisposed()||item.mesh.isDisposed&&item.mesh.isDisposed()){skipped++;continue;}
      try{
       if(typeof item.material.forceCompilationAsync!=='function'){
@@ -3645,7 +3718,7 @@ function updateWildlife(dt){
     if(failures.length)throw new Error('Falló la compilación de shaders de la isla inicial: '+JSON.stringify(failures));
     const readiness={startupViewComplete:true,completeBeforeMenu:true,status:'initial-island-and-view-ready',scope:'active island and initial camera frustum material vertex-feature variants',activeIslandIndex,activeIslandName:activeIsland?.name||null,sceneMeshes:meshes.length,enabledMeshes,startupMeshes:startupCriticalMeshes.length,deferredMeshes,uniqueMaterials:seen.size,materialVariants:variants.length,compiledMaterialVariants:compiled,skippedMaterialVariants:skipped,deferredMaterialVariants:deferredVariants.size,pendingMaterialVariants:0,failedMaterialVariants:0,unmaterialedMeshes,meshesWithoutGeometry,batchSize,elapsedMs:Number((performance.now()-started).toFixed(1))};
     if(compiled+skipped!==variants.length)throw new Error('La compilación de shaders no cubrió todas las variantes de la isla inicial: '+JSON.stringify(readiness));
-    window.__ELSN_STARTUP_SHADER_READINESS__=readiness;return readiness;
+    window.__ELSN_STARTUP_SHADER_READINESS__=readiness;Object.assign(progress,{status:'ready',compiledVariants:compiled,skippedVariants:skipped,currentMaterial:null,currentMesh:null,finishedAt:new Date().toISOString(),readiness});return readiness;
    };
    const startupShaderWarmupStartedAt=performance.now();
    const waitForInitialViewReadiness=async()=>{
@@ -3694,7 +3767,7 @@ function updateWildlife(dt){
         raise SystemExit("No se encontró la única barrera de disponibilidad de escena para sustituirla por la comprobación de mundo completo.")
     html = html.replace(initial_view_marker, initial_view_replacement, 1)
     if html.count(full_scene_compile_marker) != 1:
-        raise SystemExit("No se encontró la única marca de compilación global de materiales para sustituirla.")
+        raise SystemExit("No se encontró la marca de plantilla de shaders de la isla inicial para sustituirla.")
     html = html.replace(full_scene_compile_marker, full_scene_compile_replacement, 1)
 
     # On touch devices, keep the full NPC GLB upgrade out of the fauna import window.
@@ -4553,13 +4626,19 @@ function updateWildlife(dt){
   const physicalDpr=Math.max(1,Number(window.devicePixelRatio)||deviceDpr);
   const cssWidth=Math.max(1,Math.round(canvas.clientWidth||canvas.width/physicalDpr));
   const cssHeight=Math.max(1,Math.round(canvas.clientHeight||canvas.height/physicalDpr));
-  const renderWidth=Math.max(1,Math.round(engine.getRenderWidth()));
-  const renderHeight=Math.max(1,Math.round(engine.getRenderHeight()));
+  // Read the actual WebGL drawing buffer: Babylon may expose a 1x1 framebuffer
+  // override while internal render targets are active. Zero stays visible as
+  // unavailable instead of being clamped into a plausible-looking 1x1 result.
+  const rawDrawingBufferWidth=Number(engine._gl?.drawingBufferWidth);
+  const rawDrawingBufferHeight=Number(engine._gl?.drawingBufferHeight);
+  const renderWidth=Number.isFinite(rawDrawingBufferWidth)?Math.round(rawDrawingBufferWidth):0;
+  const renderHeight=Number.isFinite(rawDrawingBufferHeight)?Math.round(rawDrawingBufferHeight):0;
+  const drawingBufferAvailable=renderWidth>0&&renderHeight>0;
   const physicalPixelWidth=Math.max(1,Math.round(cssWidth*physicalDpr));
   const physicalPixelHeight=Math.max(1,Math.round(cssHeight*physicalDpr));
   const renderPixels=renderWidth*renderHeight,physicalPixels=physicalPixelWidth*physicalPixelHeight;
-  const physicalPixelCoveragePct=Number((renderPixels/Math.max(1,physicalPixels)*100).toFixed(2));
-  return {profile:activeGraphicsProfile,devicePixelRatio:physicalDpr,engineDeviceDpr:deviceDpr,renderDpr:qualityDprCurrent,qualityDprDefault,highHeadroomQualityMobile,constrainedHardware,reportedMemory,hardwareConcurrency:Number(navigator.hardwareConcurrency)||null,gpuRenderer:graphicsRenderer,gpuVendor:graphicsVendor,webglVersion:graphicsVersion,cssWidth,cssHeight,renderWidth,renderHeight,physicalPixelWidth,physicalPixelHeight,renderPixels,physicalPixels,physicalPixelCoveragePct,fullNativeResolution:renderWidth===physicalPixelWidth&&renderHeight===physicalPixelHeight,qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive),qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive),minimumRenderDpr:qualityDprAdaptiveFloor,adaptiveResolution:typeof window.__ELSN_ADAPTIVE_RESOLUTION__==='function'?window.__ELSN_ADAPTIVE_RESOLUTION__():null};
+  const physicalPixelCoveragePct=drawingBufferAvailable?Number((renderPixels/Math.max(1,physicalPixels)*100).toFixed(2)):null;
+  return {profile:activeGraphicsProfile,devicePixelRatio:physicalDpr,engineDeviceDpr:deviceDpr,renderDpr:qualityDprCurrent,qualityDprDefault,highHeadroomQualityMobile,constrainedHardware,reportedMemory,hardwareConcurrency:Number(navigator.hardwareConcurrency)||null,gpuRenderer:graphicsRenderer,gpuVendor:graphicsVendor,webglVersion:graphicsVersion,drawingBufferAvailable,contextLost:!!engine._gl?.isContextLost?.(),cssWidth,cssHeight,renderWidth,renderHeight,physicalPixelWidth,physicalPixelHeight,renderPixels,physicalPixels,physicalPixelCoveragePct,fullNativeResolution:drawingBufferAvailable&&renderWidth===physicalPixelWidth&&renderHeight===physicalPixelHeight,qualityScaleFixed:!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive),qualityScaleAdaptive:!!(qualityRuntimeAdaptiveActive||qualityLabAdaptiveActive),minimumRenderDpr:qualityDprAdaptiveFloor,adaptiveResolution:typeof window.__ELSN_ADAPTIVE_RESOLUTION__==='function'?window.__ELSN_ADAPTIVE_RESOLUTION__():null};
  };"""
     if html.count(render_scale_marker) != 1:
         raise SystemExit("No se encontró el punto único de inicialización de resolución del motor.")
@@ -4662,14 +4741,21 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
   if(wildlifeSpawnSpecs.length!==3||!['deer','stag','wolf'].every(kind=>wildlifeSpawnSpecs.some(spec=>spec.kind===kind)))throw new Error('La preparación no conservó las tres especies terrestres; se esperaban ciervo, venado y lobo: '+JSON.stringify(spawnPreparation));
   const kinds=[...new Set(wildlifeSpawnSpecs.map(spec=>spec.kind))];
   let loaded=0,completedSpecs=0;
-  const instantiateKind=async kind=>{
+  const wildlifeDownloads=await Promise.all(kinds.map(async kind=>{
    const kindTrace={kind,state:'downloading',requested:wildlifeSpawnSpecs.filter(spec=>spec.kind===kind).length};
    trace.species.push(kindTrace);
    const blob=await downloadWildlifeBlob(kind);
    wildlifeBlobs.set(kind,blob);
    startupWildlifeCompressedBytes+=blob.size;
    trace.downloadedBytes=startupWildlifeCompressedBytes;
-   kindTrace.state='importing';kindTrace.bytes=blob.size;
+   kindTrace.state='downloaded';kindTrace.bytes=blob.size;
+   return {kind,kindTrace};
+  }));
+  const instantiateKind=async kind=>{
+   const kindTrace=wildlifeDownloads.find(item=>item.kind===kind)?.kindTrace;
+   const blob=wildlifeBlobs.get(kind);
+   if(!blob)throw new Error('RECURSO OBLIGATORIO: falta el GLB descargado de '+kind+'.');
+   kindTrace.state='importing';
    const specs=wildlifeSpawnSpecs.map((spec,sourceIndex)=>({spec,sourceIndex})).filter(item=>item.spec.kind===kind);
    for(const item of specs){
     const spec=item.spec,modelStarted=performance.now(),animal=await instantiateWildlifeAnimal(spec.kind,spec.x,spec.z,spec.size,item.sourceIndex,spec.homeIslandIndex);
@@ -5004,7 +5090,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     capture_buffer_marker = "preserveDrawingBuffer:testModeEnabled"
     if html.count(capture_buffer_marker) != 1:
         raise SystemExit("No se encontró la configuración única de captura del motor.")
-    html = html.replace(capture_buffer_marker, "preserveDrawingBuffer:testModeEnabled||new URLSearchParams(window.location.search).get('debug')==='1'", 1)
+    html = html.replace(capture_buffer_marker, "preserveDrawingBuffer:(testModeEnabled||new URLSearchParams(window.location.search).get('debug')==='1')&&new URLSearchParams(window.location.search).get('preserveDrawingBuffer')!=='0'", 1)
 
     quality_lab_marker = " const skyTexture=new B.DynamicTexture('NordicCloudSky'"
     quality_lab_path = ROOT / "scripts" / "quality-render-lab.js"
@@ -6629,8 +6715,8 @@ function getFrameMaintenanceTimingSnapshot(){
 
     coastal_profile_replacements = (
         (
-            "if(mesh===skyDome||mesh===sunHalo||mesh===sunDisc){list.push(mesh);continue;}",
-            "if(mesh===skyDome||mesh===sunHalo||mesh===sunDisc||(window.__ELSN_ATMOSPHERE&&(mesh===window.__ELSN_ATMOSPHERE.moonDisc||mesh===window.__ELSN_ATMOSPHERE.moonHalo))){list.push(mesh);continue;}",
+            "if(mesh===skyDome||mesh===sunHalo||mesh===sunDisc){nextRenderList.push(mesh);continue;}",
+            "if(mesh===skyDome||mesh===sunHalo||mesh===sunDisc||(window.__ELSN_ATMOSPHERE&&(mesh===window.__ELSN_ATMOSPHERE.moonDisc||mesh===window.__ELSN_ATMOSPHERE.moonHalo))){nextRenderList.push(mesh);continue;}",
             "moon disc and halo in the existing Nordic water mirror",
         ),
         (
@@ -6669,21 +6755,9 @@ function getFrameMaintenanceTimingSnapshot(){
             "probe.position=v(land[0].x,.42,land[0].z+land[0].r*1.40);",
             "sonda flotante dentro del alcance de cámara",
         ),
-        (
-            "if(typeof mesh.computeWorldMatrix==='function')mesh.computeWorldMatrix(true);\n    const bounds=mesh.getBoundingInfo&&mesh.getBoundingInfo();\n    const center=bounds&&bounds.boundingBox?bounds.boundingBox.centerWorld:(mesh.getAbsolutePosition&&mesh.getAbsolutePosition());\n    if(!center)continue;\n    const island=land[islandIndex],dx=center.x-island.x,dz=center.z-island.z,reach=island.r+26;",
-            "if(typeof mesh.computeWorldMatrix==='function')mesh.computeWorldMatrix(true);\n    const bounds=mesh.getBoundingInfo&&mesh.getBoundingInfo();\n    const center=bounds&&bounds.boundingBox?bounds.boundingBox.centerWorld:(mesh.getAbsolutePosition&&mesh.getAbsolutePosition());\n    if(!center)continue;\n    const meshName=String(mesh.name||'');\n    const vertexCount=Number(mesh.getTotalVertices&&mesh.getTotalVertices())||0;\n    const worldExtent=bounds?.boundingBox?.extendSizeWorld||bounds?.boundingBox?.extendSize;\n    const maxExtent=worldExtent?Math.max(worldExtent.x,worldExtent.y,worldExtent.z):Infinity;\n    const foliageMesh=/(?:grass|foliage|leaf|leaves|branch|needle|shrub|bush|flower|fern|plant)/i.test(meshName);\n    const thinInstanceBatch=(Number(mesh.thinInstanceCount)||0)>0;\n    const majorReflector=/(?:tree|pine|oak|rock|boulder|hut|house|hall|tower|outpost|ship|drakkar|viking|player|guard|warrior|raider|terrain|ground|beach|coast)/i.test(meshName);\n    const tinyReflectionDetail=vertexCount<96&&maxExtent<.85&&!majorReflector;\n    if(foliageMesh||thinInstanceBatch||tinyReflectionDetail){reflectionFilteredMeshCount++;continue;}\n    const island=land[islandIndex],dx=center.x-island.x,dz=center.z-island.z,reach=island.r+26;",
-            "Filter foliage batches and tiny details out of the water mirror while retaining major silhouettes",
-        ),
-        (
-            "  list.length=0;",
-            "  list.length=0;let reflectionFilteredMeshCount=0;",
-            "count filtered reflection meshes",
-        ),
-        (
-            "  console.info('Nordic water reflection island updated',{islandIndex,reflectedMeshes:list.length});",
-            "  console.info('Nordic water reflection island updated',{islandIndex,reflectedMeshes:list.length,filteredFoliageAndTinyDetails:reflectionFilteredMeshCount});",
-            "report reflection culling effectiveness",
-        ),
+
+
+
         (
             "if(shadowMap)shadowMap.refreshRate=isConstrainedMobile?14:(isPerformanceMode?10:2);",
             "if(shadowMap)shadowMap.refreshRate=isConstrainedMobile?14:(isPerformanceMode?10:(highHeadroomQualityMobile?3:4));",
@@ -6699,21 +6773,9 @@ function getFrameMaintenanceTimingSnapshot(){
             "renderPipeline.samples=Math.max(1,Math.min(qualityLabEnabled?qualityLabRequestedMsaa:(isTouchDevice?(highHeadroomQualityMobile?2:1):4),maxSamples));",
             "enable 2x MSAA on high-headroom touch devices",
         ),
-        (
-            "  list.length=0;let reflectionFilteredMeshCount=0;",
-            "  list.length=0;let reflectionFilteredMeshCount=0,reflectionLimitDiscardedMeshCount=0;",
-            "count filtered reflection meshes",
-        ),
-        (
-            "if(dx*dx+dz*dz<reach*reach)list.push(mesh);",
-            "if(dx*dx+dz*dz<reach*reach){if(list.length<180)list.push(mesh);else reflectionLimitDiscardedMeshCount++;}",
-            "preserve the original 180-object reflection submission budget",
-        ),
-        (
-            "  console.info('Nordic water reflection island updated',{islandIndex,reflectedMeshes:list.length,filteredFoliageAndTinyDetails:reflectionFilteredMeshCount});",
-            "  console.info('Nordic water reflection island updated',{islandIndex,reflectedMeshes:list.length,filteredFoliageAndTinyDetails:reflectionFilteredMeshCount,reflectionLimitDiscardedMeshCount});",
-            "report water-reflection draw-list cap",
-        ),
+
+
+
         (
             "const mirrorSize=isTouchDevice?(isConstrainedMobile?384:640):1024;",
             "const mirrorSize=isTouchDevice?(isConstrainedMobile?384:640):1024;",
@@ -6783,7 +6845,7 @@ function getFrameMaintenanceTimingSnapshot(){
     # Compare the actual rendered height surfaces at their shared X/Z coordinates.
     # The 5 cm limit applies to seams between adjacent meshes, not to natural slopes
     # between neighbouring vertices inside one mesh.
-    coastal_continuity_marker = "  function auditIslandGeometry(){return auditIslandGeometryScoped(null);}"
+    coastal_continuity_marker = "  async function auditIslandGeometry(){return await auditIslandGeometryScoped(null);}"
     coastal_continuity_code = r"""
   function coastalMeshTriangleHeightAtXZ(positions,rows,cols,centerX,centerZ,x,z){
    if(!positions||rows<2||cols<2||positions.length<rows*cols*3)return null;
@@ -8126,20 +8188,26 @@ function getWorldPhaseTimingSnapshot(){
     runtime_attributes = runtime_tag_source[len("<script"):runtime_open_end].strip()
     runtime_source = runtime_tag_source[runtime_open_end + 1:-len("</script>")]
 
-    # Final safety gate after all HTML transforms: the externalized runtime must not
-    # retain any legacy parallel wildlife download path. Serialize each species source
-    # blob and yield between them; the subsequent GLB instantiation queue stays serial too.
-    wildlife_parallel_download = "  await Promise.all(kinds.map(async kind=>{try{wildlifeBlobs.set(kind,await downloadWildlifeBlob(kind));}catch(err){console.warn('Modelo animal no disponible ('+kind+'):',err);}}));"
-    wildlife_serial_download = """  for(let kindIndex=0;kindIndex<kinds.length;kindIndex++){
-   const kind=kinds[kindIndex];
-   try{wildlifeBlobs.set(kind,await downloadWildlifeBlob(kind));}
-   catch(err){console.warn('Modelo animal no disponible ('+kind+'):',err);}
-   if(kindIndex+1<kinds.length)await yieldSpatialWorkFrame();
-  }"""
-    if wildlife_parallel_download in runtime_source:
-        runtime_source = runtime_source.replace(wildlife_parallel_download,wildlife_serial_download,1)
-    if "await Promise.all(kinds.map(async kind=>" in runtime_source:
-        raise SystemExit("El runtime externalizado aún conserva una descarga paralela de fauna.")
+    # Final safety gate after all HTML transforms: network downloads may overlap,
+    # but the expensive Babylon GLB rig imports must remain strictly sequential.
+    # This validates the generated runtime (not only the HTML template) before publishing.
+    wildlife_download_marker = "const wildlifeDownloads=await Promise.all(kinds.map(async kind=>{"
+    wildlife_instantiator_marker = "const instantiateKind=async kind=>{"
+    wildlife_import_marker = "for(const kind of kinds)await instantiateKind(kind);"
+    wildlife_blob_release_marker = "wildlifeBlobs.delete(kind);"
+    wildlife_download_start = runtime_source.find(wildlife_download_marker)
+    wildlife_instantiator_start = runtime_source.find(wildlife_instantiator_marker, wildlife_download_start)
+    wildlife_import_start = runtime_source.find(wildlife_import_marker, wildlife_instantiator_start)
+    wildlife_release_start = runtime_source.find(wildlife_blob_release_marker, wildlife_instantiator_start)
+    if (wildlife_download_start < 0 or wildlife_instantiator_start < wildlife_download_start or
+            wildlife_import_start < wildlife_instantiator_start or
+            wildlife_release_start < wildlife_instantiator_start or wildlife_release_start >= wildlife_import_start):
+        raise SystemExit("El runtime externalizado debe descargar la fauna en paralelo, liberar cada Blob dentro de su importación y ejecutar el bucle de rigs en serie.")
+    wildlife_download_stage = runtime_source[wildlife_download_start:wildlife_instantiator_start]
+    if "await downloadWildlifeBlob(kind)" not in wildlife_download_stage or "instantiateWildlifeAnimal(" in wildlife_download_stage:
+        raise SystemExit("La descarga paralela de fauna no debe importar ni montar rigs dentro de sus tareas concurrentes.")
+    if "kindTrace.state='importing';" not in runtime_source or "kindTrace.state='ready';" not in runtime_source:
+        raise SystemExit("El runtime externalizado perdió la telemetría de importación secuencial de fauna.")
     if "window.__ELSN_WILDLIFE_STARTUP_TRACE__" not in runtime_source:
         raise SystemExit("El runtime externalizado perdió la telemetría de subfases de fauna.")
 

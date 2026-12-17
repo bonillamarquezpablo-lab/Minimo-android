@@ -273,7 +273,7 @@ def main() -> None:
         or "elsn-inspector-session-report" not in inspector_live_source
         or "captureZoneFrame" not in comparison_capture_source
         or "manifest.zones" not in comparison_capture_source
-        or 'zone["previews"] = zone_previews' not in comparison_report_source
+        or 'zone["phasePreviews"] = phase_previews' not in comparison_report_source
     ):
         raise SystemExit("Inspector Center is missing wildlife inspection evidence, the live-session report or the multi-zone before/after comparison pipeline.")
     missing_atmosphere_markers = [marker for marker in atmosphere_markers if marker not in atmosphere_source]
@@ -783,7 +783,11 @@ def main() -> None:
         "const mirrorSize=isTouchDevice?(isConstrainedMobile?384:640):1024",
         "nordicWaterMirror.refreshRate=isTouchDevice?12:8",
         "shadowMap.refreshRate=isConstrainedMobile?14:(isPerformanceMode?10:(highHeadroomQualityMobile?10:4))",
-        "list.length<180",
+        "const meshSnapshot=scene.meshes.slice();",
+        "const batchSize=isTouchDevice?24:40;",
+        "await yieldWaterReflectionBuildFrame();",
+        "mode:'time-sliced-no-quality-reduction'",
+        "nordicWaterMirror.renderList=nextRenderList",
     )
     missing_mobile_gpu_budget = [marker for marker in mobile_gpu_budget_markers if marker not in index_html]
     if missing_mobile_gpu_budget:
@@ -898,19 +902,24 @@ def main() -> None:
     startup_entry_warmup_markers = (
         "targetFps:60,minimumPlayableFps:50",
         "targetFrameBudgetMs:1000/60,minimumPlayableFrameBudgetMs:1000/50,frameBudgetMs:1000/50",
-        "const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||50,stabilityFrameBudgetMs=1000/minimumPlayableFps;",
-        "entryWarmup.requiredStableFrames=60",
+        "const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||50,stabilityFrameBudgetMs=1000/minimumPlayableFps,targetFrameBudgetMs=1000/(Number(entryWarmup.targetFps)||60);",
+        "requiredStableFrames:120,targetStableFrames:0,requiredTargetStableFrames:120",
+        "entryWarmup.targetStableFrames>=entryWarmup.requiredTargetStableFrames",
+        "entryWarmup.stableFrames>=entryWarmup.requiredStableFrames&&entryWarmup.lastObservedFps>=minimumPlayableFps",
+        "finishGameplayEntryWarmup('stable-playable-fps')",
+        "finishGameplayEntryWarmup('stable-playable-floor')",
         "maxTotalWaitMs:12000",
         "hardTimeoutMs:30000",
-        "finishGameplayEntryWarmup('bounded-timeout')",
+        "finishGameplayEntryWarmup('bounded-timeout-below-target')",
         "finishGameplayEntryWarmup('render-stalled-timeout')",
+        "state.targetReached=reason==='stable-playable-fps'&&state.targetStableFrames>=state.requiredTargetStableFrames",
         "if(window.__ELSN_STARTUP_FPS_GATE__?.status==='bypassed-test-renderer'){",
         "finishGameplayEntryWarmup('bypassed-test-renderer')",
         "entryWarmup.stableFrames>=entryWarmup.requiredStableFrames",
     )
     missing_startup_entry_warmup = [marker for marker in startup_entry_warmup_markers if marker not in index_html]
     if missing_startup_entry_warmup:
-        fail("La segunda barrera debe validar 60 fotogramas a 50 FPS y disponer de una salida limitada si el renderizado no se estabiliza.")
+        fail("La segunda barrera debe separar 120 fotogramas estrictos de objetivo a 60 FPS del suelo jugable de 50 FPS y disponer de salidas limitadas para ritmo lento y ausencia de render.")
     startup_fps_gate_markers = (
         "const targetFps=60;",
         "const minimumPlayableFps=50;",
@@ -923,6 +932,10 @@ def main() -> None:
         "startupFpsGateAttempts<startupFpsGateMaxAttempts",
         "status:'bounded-entry-below-50fps'",
         "degradedEntry:true",
+        "targetReached:performanceWithinTarget",
+        "const startupFpsGateProbeHistory=[]",
+        "startupFpsGateProbeHistory.push({...startupFpsGate})",
+        "startupFpsGate.probeHistory=startupFpsGateProbeHistory",
     )
     missing_startup_fps_gate = [marker for marker in startup_fps_gate_markers if marker not in index_html]
     if missing_startup_fps_gate:
@@ -1051,7 +1064,7 @@ def main() -> None:
         fail("La hierba instanciada debe actualizarse en ambos perfiles y limitarse a la isla activa.")
     if "function syncNordicWaterReflectionIsland()" not in index_html or "syncNordicWaterReflectionIsland();" not in index_html or "activeWaterReflectionIslandIndex" not in index_html:
         fail("El espejo del agua debe actualizarse solo con la isla activa.")
-    if "const mirrorSize=isTouchDevice?(isConstrainedMobile?384:640):1024" not in index_html or "nordicWaterMirror.updateSamplingMode(B.Texture.TRILINEAR_SAMPLINGMODE)" not in index_html or "anisotropicFilteringLevel=Math.min(8,maxAnisotropy)" not in index_html or "reflectionFilteredMeshCount" not in index_html or "tinyReflectionDetail=vertexCount<96" not in index_html or "list.length<180" not in index_html or "reflectionLimitDiscardedMeshCount" not in index_html or "nordicWaterMirror.refreshRate=isTouchDevice?12:8" not in index_html:
+    if "const mirrorSize=isTouchDevice?(isConstrainedMobile?384:640):1024" not in index_html or "nordicWaterMirror.updateSamplingMode(B.Texture.TRILINEAR_SAMPLINGMODE)" not in index_html or "anisotropicFilteringLevel=Math.min(8,maxAnisotropy)" not in index_html or "const meshSnapshot=scene.meshes.slice();" not in index_html or "const batchSize=isTouchDevice?24:40;" not in index_html or "await yieldWaterReflectionBuildFrame();" not in index_html or "mode:'time-sliced-no-quality-reduction'" not in index_html or "nordicWaterMirror.renderList=nextRenderList" not in index_html or "nordicWaterMirror.refreshRate=isTouchDevice?12:8" not in index_html:
         fail("El reflejo de Calidad debe conservar la resolución, el presupuesto visual y la cadencia originales.")
     if "renderPipeline.samples=Math.max(1,Math.min(qualityLabEnabled?qualityLabRequestedMsaa:(isTouchDevice?(highHeadroomQualityMobile?2:1):4),maxSamples))" not in index_html or "renderPipeline.sharpen.edgeAmount=.34" not in index_html or "shadowMap.refreshRate=isConstrainedMobile?14:(isPerformanceMode?10:(highHeadroomQualityMobile?10:4))" not in index_html:
         fail("El perfil móvil de gama alta debe usar MSAA nativo, nitidez moderada, sombras cacheadas y reflejos filtrados.")
@@ -1095,8 +1108,8 @@ def main() -> None:
         fail("El grupo NPC de la isla inicial debe estar preparado; los demás guerreros se transmiten por proximidad.")
     if "const WILDLIFE_ASSET_ROOT=new URL('./assets/models/wildlife/',document.baseURI).href;" not in index_html or "https://raw.githubusercontent.com/nishit47/Blender-Pre-vis-Pipeline" in index_html:
         fail("Los GLB de ciervo, ciervo macho y lobo deben servirse desde el paquete local, no desde GitHub Raw.")
-    if "for(const kind of kinds)await instantiateKind(kind);" not in index_html or "RECURSO OBLIGATORIO: fauna " not in index_html or "wildlifeBlobs.delete(kind);" not in index_html:
-        fail("La fauna debe descargarse, importarse y liberar cada GLB de forma secuencial en ambos perfiles, sin solapar especies.")
+    if "const wildlifeDownloads=await Promise.all(kinds.map(async kind=>" not in index_html or "for(const kind of kinds)await instantiateKind(kind);" not in index_html or "RECURSO OBLIGATORIO: fauna " not in index_html or "wildlifeBlobs.delete(kind);" not in index_html:
+        fail("Los tres GLB de fauna deben descargarse en paralelo y montarse secuencialmente, liberando cada Blob después de importar su rig.")
     if "if(realBirds.length===5)" not in index_html or "Fauna obligatoria: las gaviotas GLB no se pudieron completar antes de entrar" not in index_html or "throw err;" not in index_html or "await loadRiggedCoastalGulls();" not in index_html or "fauna:'loading-before-entry'" not in index_html:
         fail("El cargador debe completar las cinco gaviotas antes de entrar y propagar cualquier fallo para no iniciar una partida incompleta.")
     if "startupResourceGate" in index_html or "window.__ELSN_STARTUP_RESOURCE_GATE__" not in index_html or "startupResourceFailures.length" not in index_html:

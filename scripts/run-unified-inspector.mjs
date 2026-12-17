@@ -90,37 +90,47 @@ async function publishComparisonPreviews(){
       throw new Error('Capturas incompletas: antes '+beforeCount+'/'+(expected||'?')+' · después '+afterCount+'/'+(expected||'?')+'.');
     }
     const headers={Accept:'application/vnd.github+json',Authorization:'Bearer '+STATUS_TOKEN,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};
+    const phases=Array.isArray(comparisonManifest.phases)?comparisonManifest.phases:[];
     for(const zone of zones){
       const zoneId=String(zone.id||'').replace(/[^a-zA-Z0-9_-]/g,'-').slice(0,48);
       if(!zoneId)throw new Error('Se encontró una zona sin identificador.');
-      previews[zoneId]={label:zone.label||zoneId,islandIndex:zone.islandIndex??null};
-      for(const kind of ['before','after','difference']){
-        const filename=zoneId+'-'+kind+'.jpg';
-        const file=path.join(root,filename);
-        if(!fs.existsSync(file))throw new Error('No existe la captura que se debe guardar: '+filename);
-        const bytes=fs.readFileSync(file);
-        if(bytes.length<512||bytes[0]!==0xff||bytes[1]!==0xd8)throw new Error('La captura no es un JPEG válido: '+filename+' ('+bytes.length+' bytes).');
-        const relative='runs/'+STATUS_RUN_ID+'/previews/'+filename;
-        const endpoint='https://api.github.com/repos/'+STATUS_REPOSITORY+'/contents/'+relative;
-        const existing=await fetch(endpoint+'?ref='+encodeURIComponent(STATUS_BRANCH),{headers,cache:'no-store'});
-        const payload={message:'Save '+zoneId+' '+kind+' preview for inspection run '+STATUS_RUN_ID,content:bytes.toString('base64'),branch:STATUS_BRANCH};
-        if(existing.ok){const previous=await existing.json();if(previous.sha)payload.sha=previous.sha;}
-        else if(existing.status!==404)throw new Error('No se pudo comprobar el historial para '+filename+': HTTP '+existing.status);
-        const response=await fetch(endpoint,{method:'PUT',headers,body:JSON.stringify(payload)});
-        if(!response.ok)throw new Error('GitHub no guardó '+filename+': HTTP '+response.status+' '+(await response.text()).slice(0,350));
-        const saved=await response.json();
-        if(!saved.content?.sha&&!saved.commit?.sha)throw new Error('GitHub no confirmó el archivo guardado: '+filename);
-        previews[zoneId][kind]='https://raw.githubusercontent.com/'+STATUS_REPOSITORY+'/'+STATUS_BRANCH+'/'+relative;
-        published++;
+      const rows=Array.isArray(zone.phases)?zone.phases:[];
+      const fullResolution=zone.phasePreviews||{};
+      previews[zoneId]={label:zone.label||zoneId,islandIndex:zone.islandIndex??null,before:{},after:{},difference:{}};
+      for(const phase of phases){
+        const phaseId=String(phase.id||'');
+        const row=rows.find(item=>item.id===phaseId);
+        if(!row?.before?.cameraVerified||!row?.after?.cameraVerified)throw new Error('Cámara no verificada en '+zoneId+'/'+phaseId+'.');
+        for(const kind of ['before','after','difference']){
+          const filename=fullResolution[kind]?.[phaseId];
+          if(typeof filename!=='string'||path.basename(filename)!==filename)throw new Error('Falta el nombre de la imagen de resolución completa: '+zoneId+'/'+phaseId+'/'+kind);
+          const file=path.join(root,filename);
+          if(!fs.existsSync(file))throw new Error('No existe la captura que se debe guardar: '+filename);
+          const bytes=fs.readFileSync(file);
+          if(bytes.length<512||bytes[0]!==0xff||bytes[1]!==0xd8)throw new Error('La captura no es un JPEG válido: '+filename+' ('+bytes.length+' bytes).');
+          const relative='runs/'+STATUS_RUN_ID+'/previews/'+zoneId+'/'+phaseId+'-'+kind+'.jpg';
+          const endpoint='https://api.github.com/repos/'+STATUS_REPOSITORY+'/contents/'+relative;
+          const existing=await fetch(endpoint+'?ref='+encodeURIComponent(STATUS_BRANCH),{headers,cache:'no-store'});
+          const payload={message:'Save full-resolution '+zoneId+' '+phaseId+' '+kind+' capture for run '+STATUS_RUN_ID,content:bytes.toString('base64'),branch:STATUS_BRANCH};
+          if(existing.ok){const previous=await existing.json();if(previous.sha)payload.sha=previous.sha;}
+          else if(existing.status!==404)throw new Error('No se pudo comprobar el historial para '+relative+': HTTP '+existing.status);
+          const response=await fetch(endpoint,{method:'PUT',headers,body:JSON.stringify(payload)});
+          if(!response.ok)throw new Error('GitHub no guardó '+relative+': HTTP '+response.status+' '+(await response.text()).slice(0,350));
+          const saved=await response.json();
+          if(!saved.content?.sha&&!saved.commit?.sha)throw new Error('GitHub no confirmó el archivo guardado: '+relative);
+          previews[zoneId][kind][phaseId]='https://raw.githubusercontent.com/'+STATUS_REPOSITORY+'/'+STATUS_BRANCH+'/'+relative;
+          published++;
+        }
       }
-      previews[zoneId].phases=(zone.phases||[]).map(phase=>({id:phase.id,hour:phase.hour,comparison:phase.comparison||null}));
+      previews[zoneId].phases=rows.map(phase=>({id:phase.id,hour:phase.hour,comparison:phase.comparison||null}));
     }
     result.status='published';
     result.zones=Object.keys(previews).length;
     result.assets=published;
     result.previews=previews;
     result.publishedAt=new Date().toISOString();
-    console.log('[INSPECTOR_PREVIEWS_PUBLISHED] '+JSON.stringify({runId:STATUS_RUN_ID,zones:result.zones,assets:published,status:result.status}));
+    result.assetMode='full-resolution-per-zone-per-hour';
+    console.log('[INSPECTOR_PREVIEWS_PUBLISHED] '+JSON.stringify({runId:STATUS_RUN_ID,zones:result.zones,assets:published,status:result.status,assetMode:result.assetMode}));
   }catch(error){
     result.zones=Object.keys(previews).length;
     result.assets=published;
@@ -228,7 +238,7 @@ async function main(){
   await runNodePhase('Texturas, carga y preparación de cámara','scripts/texture-readiness-smoke.mjs',{...common,CAPTURE_PLAN_JSON:PLAN,CAPTURE_TEXTURE_TIMEOUT_MS:'30000',CAPTURE_CANVAS_TIMEOUT_MS:'15000',CAPTURE_CDP_TIMEOUT_MS:'8000',CAPTURE_SKIP_TEXTURE_SCREENSHOT:'1'},10*60*1000);
   await runNodePhase('Cimentación, estructuras y simulación de reparación en entorno desechable','scripts/coastal-structure-grounding-smoke.mjs',common,15*60*1000);
   await runNodePhase('Referencias costeras, agua, visibilidad y capturas de entorno','scripts/coastal-reference.mjs',common,35*60*1000);
-  await runNodePhase('Inventario completo, identidades y cámaras desde el agua','scripts/custom-scene-capture.mjs',{...common,CAPTURE_PLAN_JSON:PLAN},20*60*1000);
+  await runNodePhase('Inventario completo, identidades y cámaras desde el agua','scripts/custom-scene-capture.mjs',{...common,CAPTURE_PLAN_JSON:PLAN},70*60*1000);
   await runNodePhase('Capturas visuales y diagnóstico de fauna terrestre','scripts/fauna-visual-capture.mjs',common,20*60*1000);
   await runPythonPhase('Lámina e informe visual de fauna','scripts/create_fauna_contact_sheet.py','artifacts/fauna-visual-captures');
   // These two report builders read separate artifact folders, so they can safely run together.

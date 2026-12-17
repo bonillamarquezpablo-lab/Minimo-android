@@ -213,6 +213,11 @@ assert.ok(builder.includes("state:'building-before-entry'") &&
   builder.includes("status:'bounded-entry-below-50fps'") &&
   builder.includes("degradedEntry:true") &&
   builder.includes("performanceStable:false") &&
+  builder.includes("targetReached:false") &&
+  builder.includes("maxProbeAttempts=startupFpsGateMaxAttempts") &&
+  builder.includes("const startupFpsGateProbeHistory=[]") &&
+  builder.includes("startupFpsGateProbeHistory.push({...startupFpsGate})") &&
+  builder.includes("startupFpsGate.probeHistory=startupFpsGateProbeHistory") &&
   !builder.includes("while(startupFpsGate.entryAllowed!==true){") &&
   builder.includes("entryAllowed,performanceWithinTarget,performanceWithinPlayableFloor") &&
   builder.includes("startupResourceSnapshot.fpsGate.entryAllowed!==true") &&
@@ -353,21 +358,26 @@ assert.ok(gameplayEntryWarmupEnd>gameplayEntryWarmupStart && !/}\s*}\s*$/.test(g
 assert.ok(gameplayEntryWarmupSource.includes("state:'warming-gameplay-camera'") &&
   gameplayEntryWarmupSource.includes('maxDurationMs:12000') &&
   gameplayEntryWarmupSource.includes('targetFps:60') &&
-  gameplayEntryWarmupSource.includes('minimumPlayableFps:50')&&gameplayEntryWarmupSource.includes('minimumPlayableFrameBudgetMs:1000/50')&&gameplayEntryWarmupSource.includes('requiredStableFrames:60') &&
+  gameplayEntryWarmupSource.includes('minimumPlayableFps:50')&&gameplayEntryWarmupSource.includes('minimumPlayableFrameBudgetMs:1000/50')&&gameplayEntryWarmupSource.includes('requiredStableFrames:120,targetStableFrames:0,requiredTargetStableFrames:120') &&
   gameplayEntryWarmupSource.includes('maxTotalWaitMs:12000')&&gameplayEntryWarmupSource.includes('hardTimeoutMs:30000') &&
   gameplayEntryWarmupSource.includes("if(window.__ELSN_STARTUP_FPS_GATE__?.status==='bypassed-test-renderer'){") &&
   gameplayEntryWarmupSource.includes("finishGameplayEntryWarmup('bypassed-test-renderer')") &&
+  gameplayEntryWarmupSource.includes("finishGameplayEntryWarmup('bounded-timeout-below-target')") &&
+  html.includes("state.targetReached=reason==='stable-playable-fps'&&state.targetStableFrames>=state.requiredTargetStableFrames") &&
+  html.includes('state.boundedFallback=reason===\'bounded-timeout-below-target\'') &&
+  gameplayEntryWarmupSource.includes("state.state='opening-after-bounded-wait';") &&
   gameplayEntryWarmupSource.includes("shaderCompileStatus:'precompiled-before-selector'") &&
   !gameplayEntryWarmupSource.includes('scene.compileMaterialsAsync()') &&
   html.includes("finishGameplayEntryWarmup('stable-playable-fps')") &&
-  html.includes("finishGameplayEntryWarmup('bounded-timeout')") &&
+  html.includes("finishGameplayEntryWarmup('stable-playable-floor')") &&
+  html.includes("finishGameplayEntryWarmup('bounded-timeout-below-target')") &&
   html.includes("finishGameplayEntryWarmup('render-stalled-timeout')") &&
   html.includes("const reportEntryWarmupWait=()=>{") &&
   html.includes("state.state=hasRenderedFrame?'waiting-for-stable-frame-pacing':'waiting-for-first-render';") &&
   html.includes('setTimeout(reportEntryWarmupWait,Math.min(state.maxDurationMs,remainingMs));') &&
   html.includes('clearTimeout(state.timeoutHandle);state.timeoutHandle=null;') &&
   html.includes('startGameplayEntryWarmup();'),
-  'The first gameplay simulation must release after 60 frames at the 50 FPS floor or after a bounded wait; a renderer that never draws must fail explicitly.');
+  'The gameplay cover proves 120 consecutive target frames before claiming 60 FPS, marks a stable 50 FPS floor as degraded, and bounds both slow-render and no-render exits.');
 assert.ok(smoke.includes("const coveredWarmup = warmup?.active === true") &&
   smoke.includes("coverStyle?.display !== 'none'") &&
   smoke.includes("coverRect?.width > 0 && coverRect?.height > 0") &&
@@ -379,12 +389,14 @@ assert.ok(smoke.includes("const coveredWarmup = warmup?.active === true") &&
 assert.ok(html.includes('body.game-entry-stabilizing #intro') &&
   html.includes('body.game-entry-stabilizing #hud') &&
   html.includes('if(gameStarted){') &&
-  html.includes('const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||50,stabilityFrameBudgetMs=1000/minimumPlayableFps;') &&
+  html.includes('const minimumPlayableFps=Number(entryWarmup.minimumPlayableFps)||50,stabilityFrameBudgetMs=1000/minimumPlayableFps,targetFrameBudgetMs=1000/(Number(entryWarmup.targetFps)||60);') &&
   html.includes('const stableFrame=rawFrameMs<=stabilityFrameBudgetMs+.10&&lastRenderCpuMs<=stabilityFrameBudgetMs+.10;') &&
+  html.includes('const targetStableFrame=rawFrameMs<=targetFrameBudgetMs+.10&&lastRenderCpuMs<=targetFrameBudgetMs+.10;') &&
+  html.includes('entryWarmup.targetStableFrames=targetStableFrame?entryWarmup.targetStableFrames+1:0;') &&
   !html.includes('(entryWarmup.waitingItems===null||entryWarmup.waitingItems===0)') &&
-  html.includes('entryWarmup.requiredStableFrames=60') &&
+  html.includes('requiredStableFrames:120,targetStableFrames:0,requiredTargetStableFrames:120') &&
   html.includes('entryWarmup.stableFrames>=entryWarmup.requiredStableFrames'),
-  'The first gameplay camera must warm behind a cover; reveal requires 60 consecutive frames at the playable 50 FPS floor unless the bounded recovery opens after a successful render.');
+  'The first gameplay camera warms behind a cover; 120 consecutive 50 FPS-floor frames or 120 strict target frames may finish it, and only the strict target path reports 60 FPS achieved.');
 const npcVisibilityCullStart=html.indexOf('function updateNpcShadowLod(dt)');
 const npcVisibilityCullEnd=html.indexOf('function worldEntityVisualDue(',npcVisibilityCullStart);
 const npcVisibilityCullSource=npcVisibilityCullStart>=0&&npcVisibilityCullEnd>npcVisibilityCullStart
@@ -420,9 +432,10 @@ assert.ok(builder.includes('gull_material_registry_replacement = "    const real
   builder.includes('gull_material_style_end = gull_scale_marker') &&
   builder.includes('html = html[:style_start] + html[style_end:]'),
   'The five gull instances must retain the native source material and colour while preserving the deterministic Fly-pose reset and shared geometry registry.');
-assert.ok(builder.includes('for(const kind of kinds)await instantiateKind(kind);') &&
-  !builder.includes('const wildlifeDownloads=await Promise.all(kinds.map(async kind=>({kind,blob:await downloadWildlifeBlob(kind)})))'),
-  'All three terrestrial wildlife species must download and import sequentially in both graphics profiles.');
+assert.ok(builder.includes('const wildlifeDownloads=await Promise.all(kinds.map(async kind=>{') &&
+  builder.includes('for(const kind of kinds)await instantiateKind(kind);') &&
+  builder.includes('wildlifeBlobs.delete(kind);'),
+  'Terrestrial wildlife downloads overlap to avoid serial network stalls, while GLB rig imports remain sequential to bound peak scene memory.');
 assert.ok(builder.includes('const referenceFlightRig=realBirds.length?realBirds[0].flightRig:null;') &&
   builder.includes('visualRoot.rotationQuaternion=referenceQuaternion.clone();') &&
   builder.includes('bodyAxis=referenceFlightRig.bodyAxis.clone();'),
