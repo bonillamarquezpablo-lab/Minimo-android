@@ -28,6 +28,8 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
   let lastWorldUpdateCount = null;
   let unchangedWorldPolls = 0;
   let lastReadError = null;
+  let operationTraceSessionId = null;
+  let operationTraceCursor = 0;
   let lastWorldInspection = null;
   let lastWorldInspectionAnalysis = null;
   const INCIDENT_DB = 'elsn-inspector-incident-vault';
@@ -167,6 +169,8 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
 
   function resetSessionMeasurements() {
     history.length = 0;
+    operationTraceSessionId = null;
+    operationTraceCursor = 0;
     totalCapturedSamples = 0;
     totalValidSamples = 0;
     invalidEvidenceSamples = 0;
@@ -252,6 +256,25 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
         qualityWarnings.push('El contador de actualización del mundo no avanza en tres lecturas; puede existir una pausa o telemetría detenida.');
       }
       const longTaskSummary = currentLongTaskSummary(win);
+      let operationTrace = { available: false, note: 'El runtime no expone el rastreador de operaciones.' };
+      try {
+        const traceApi = win.ELSN_OPERATION_TRACE;
+        if (typeof traceApi?.snapshot === 'function') {
+          const traceSessionId = traceApi.sessionId || null;
+          if (traceSessionId !== operationTraceSessionId) {
+            operationTraceSessionId = traceSessionId;
+            operationTraceCursor = 0;
+          }
+          const nextTrace = traceApi.snapshot({ since: operationTraceCursor });
+          if (nextTrace && typeof nextTrace === 'object') {
+            operationTrace = nextTrace;
+            const nextCursor = Number(nextTrace.cursor);
+            if (Number.isFinite(nextCursor) && nextCursor >= 0) operationTraceCursor = nextCursor;
+          }
+        }
+      } catch (traceError) {
+        operationTrace = { available: false, note: String(traceError?.message || traceError).slice(0, 240) };
+      }
       let waterDiagnostics = { available: false, timings: null, note: 'The game did not expose its water debug snapshot.' };
       if (typeof win.__elSinNombreWaterDebugSnapshot === 'function') {
         try {
@@ -273,8 +296,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
         visible: document.visibilityState === 'visible',
         game,
         longTasks: longTaskSummary,
-        operationTrace: typeof win.ELSN_OPERATION_TRACE?.snapshot === 'function'
-          ? win.ELSN_OPERATION_TRACE.snapshot() : { available: false, note: 'El runtime no expone el rastreador de operaciones.' },
+        operationTrace,
         waterDiagnostics,
         qualityWarnings,
         gameBuild: win.document.querySelector('meta[name="el-sin-nombre-build"]')?.content || null,
