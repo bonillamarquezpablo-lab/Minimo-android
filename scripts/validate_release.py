@@ -1108,8 +1108,8 @@ def main() -> None:
         fail("El grupo NPC de la isla inicial debe estar preparado; los demás guerreros se transmiten por proximidad.")
     if "const WILDLIFE_ASSET_ROOT=new URL('./assets/models/wildlife/',document.baseURI).href;" not in index_html or "https://raw.githubusercontent.com/nishit47/Blender-Pre-vis-Pipeline" in index_html:
         fail("Los GLB de ciervo, ciervo macho y lobo deben servirse desde el paquete local, no desde GitHub Raw.")
-    if "for(const kind of kinds)await instantiateKind(kind);" not in index_html or "RECURSO OBLIGATORIO: fauna " not in index_html or "wildlifeBlobs.delete(kind);" not in index_html:
-        fail("La fauna debe descargarse, importarse y liberar cada GLB de forma secuencial en ambos perfiles, sin solapar especies.")
+    if "const wildlifeDownloads=await Promise.all(kinds.map(async kind=>" not in index_html or "for(const kind of kinds)await instantiateKind(kind);" not in index_html or "RECURSO OBLIGATORIO: fauna " not in index_html or "wildlifeBlobs.delete(kind);" not in index_html:
+        fail("Los tres GLB de fauna deben descargarse en paralelo y montarse secuencialmente, liberando cada Blob después de importar su rig.")
     if "if(realBirds.length===5)" not in index_html or "Fauna obligatoria: las gaviotas GLB no se pudieron completar antes de entrar" not in index_html or "throw err;" not in index_html or "await loadRiggedCoastalGulls();" not in index_html or "fauna:'loading-before-entry'" not in index_html:
         fail("El cargador debe completar las cinco gaviotas antes de entrar y propagar cualquier fallo para no iniciar una partida incompleta.")
     if "startupResourceGate" in index_html or "window.__ELSN_STARTUP_RESOURCE_GATE__" not in index_html or "startupResourceFailures.length" not in index_html:
