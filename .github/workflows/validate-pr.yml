@@ -2,7 +2,7 @@ name: Validate EL SIN NOMBRE pull requests
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'feat/coastal-reference-texture-pass']
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
