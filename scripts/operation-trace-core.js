@@ -341,7 +341,15 @@
             else current.end();
           }
         };
-        const onLoadEnd = () => finish(terminalEvent || 'loadend');
+        const onLoadEnd = () => {
+          try {
+            if (this.response && typeof this.response === 'object' && info.resource.url &&
+                (typeof root.Blob !== 'function' || this.response instanceof root.Blob)) {
+              blobSources.set(this.response, info.resource.url);
+            }
+          } catch (_) { /* Blob correlation is best-effort; the XHR trace remains valid. */ }
+          finish(terminalEvent || 'loadend');
+        };
         const onError = () => { terminalEvent = 'error'; finish('error'); };
         const onAbort = () => { terminalEvent = 'abort'; finish('abort'); };
         const onTimeout = () => { terminalEvent = 'timeout'; finish('timeout'); };
@@ -434,9 +442,9 @@
     const rootUrl = String(args[importCall ? 1 : 0] == null ? '' : args[importCall ? 1 : 0]);
     const fileName = String(args[importCall ? 2 : 1] == null ? '' : args[importCall ? 2 : 1]);
     const extension = importCall ? args[5] : args[4];
-    const format = modelFormat(fileName, rootUrl, extension);
-    if (!format) return null;
     const resource = describeResource(fileName || rootUrl, rootUrl);
+    const format = modelFormat(fileName, rootUrl, extension) || resource.format;
+    if (!format) return null;
     resource.format = format;
     const scene = args[importCall ? 3 : 2];
     const rawMeshes = importCall ? args[0] : null;
