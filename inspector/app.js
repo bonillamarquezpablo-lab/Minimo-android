@@ -892,9 +892,62 @@
     }
   }
 
+  function setCaptureTab(tab){
+    const allowed=['all','comparativas','evidencias','rendimiento'];
+    const selected=allowed.includes(tab)?tab:'all';
+    document.querySelectorAll('[data-capture-tab]').forEach(button=>{
+      const active=button.dataset.captureTab===selected;
+      button.classList.toggle('is-active',active);
+      button.setAttribute('aria-selected',String(active));
+    });
+    document.querySelectorAll('[data-capture-panel]').forEach(panel=>{
+      const visible=selected==='all'||panel.dataset.capturePanel===selected;
+      panel.hidden=!visible;
+      panel.setAttribute('aria-hidden',String(!visible));
+    });
+  }
+  document.querySelectorAll('[data-capture-tab]').forEach(button=>
+    button.addEventListener('click',()=>setCaptureTab(button.dataset.captureTab)));
+  setCaptureTab('all');
+
+  function renderCapturePerformance(data){
+    const grid=$('capturePerformanceGrid'),status=$('capturePerformanceStatus');
+    if(!grid)return;
+    const before=data?.builds?.before?.performance||{},after=data?.builds?.after?.performance||{};
+    const rows=[
+      {label:'FPS mediana',key:'medianFps',unit:'FPS',direction:'higher',digits:1},
+      {label:'FPS mínimo',key:'minimumFps',unit:'FPS',direction:'higher',digits:1},
+      {label:'Frame time p95',key:'medianFrameP95Ms',unit:'ms',direction:'lower',digits:2},
+      {label:'Frame time p99',key:'medianFrameP99Ms',unit:'ms',direction:'lower',digits:2},
+      {label:'CPU · actualización del mundo',key:'medianWorldUpdateCpuMs',unit:'ms',direction:'lower',digits:2},
+      {label:'CPU · envío a render',key:'medianRenderSubmissionCpuMs',unit:'ms',direction:'lower',digits:2},
+      {label:'Draw calls',key:'medianDrawCalls',unit:'',direction:'lower',digits:0},
+      {label:'Heap JavaScript máximo',key:'heapPeakMB',unit:'MB',direction:'lower',digits:1}
+    ];
+    const hasData=rows.some(row=>Number.isFinite(Number(before[row.key]))&&Number.isFinite(Number(after[row.key])));
+    if(!hasData){
+      grid.innerHTML='<div class="evidence-empty">No hay mediciones A/B disponibles. Ejecuta una inspección Profunda.</div>';
+      if(status)status.textContent='Sin mediciones A/B';
+      return;
+    }
+    const card=row=>{
+      const a=Number(before[row.key]),b=Number(after[row.key]);
+      const validA=before[row.key]!==null&&before[row.key]!==undefined&&Number.isFinite(a);
+      const validB=after[row.key]!==null&&after[row.key]!==undefined&&Number.isFinite(b);
+      if(!validA||!validB)return '<article class="capture-performance-metric is-unknown"><span>'+esc(row.label)+'</span><strong>—</strong><small>Lectura incompleta</small></article>';
+      const delta=b-a,improved=row.direction==='higher'?delta>0:delta<0;
+      const deltaText=(delta>0?'+':'')+number(delta,row.digits)+(row.unit?' '+row.unit:'');
+      return '<article class="capture-performance-metric '+(Math.abs(delta)<.00001?'is-neutral':improved?'is-improved':'is-regressed')+'"><span>'+esc(row.label)+'</span><div><strong>'+esc(number(a,row.digits)+(row.unit?' '+row.unit:''))+'</strong><i>→</i><strong>'+esc(number(b,row.digits)+(row.unit?' '+row.unit:''))+'</strong></div><small>'+esc(deltaText)+' · '+(Math.abs(delta)<.00001?'sin variación':improved?'mejora':'aumento')+'</small></article>';
+    };
+    grid.innerHTML=rows.map(card).join('');
+    const renderer=data?.renderer||before?.gpuRenderer||after?.gpuRenderer||'Renderizador no declarado';
+    if(status)status.textContent=renderer.includes('SwiftShader')?'Laboratorio SwiftShader · no es Adreno físico':'Renderizador: '+renderer;
+  }
+
   setCompareControlsEnabled(false);
   function renderCompare(manifest,forceRetry=false){
     const data=manifest?.results?.beforeAfter,previews=data?.previews||{},zones=Array.isArray(data?.zones)?data.zones:[];
+    renderCapturePerformance(data);
     $('beforeBuild').textContent=data?.builds?.before?.build||'—';
     $('afterBuild').textContent=data?.builds?.after?.build||'—';
     const zoneSelect=$('compareZone');
