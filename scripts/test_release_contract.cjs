@@ -106,7 +106,7 @@ assert.ok(wildlifeDefinitionsAt>=0&&wildlifePrefetchAt>wildlifeDefinitionsAt&&wi
   wildlifePrefetchAt<indexHtml.indexOf('const ambientFauna=')&&
   wildlifePrefetchBlock.includes('Object.entries(WILDLIFE_MODEL_DEFS)')&&
   wildlifePrefetchBlock.includes("ENEMY_HUMAN_GLB_URL,'caballero acorazado'")&&
-  wildlifePrefetchBlock.includes("CIVILIAN_HUMAN_GLB_URL,'aldeano riggeado'")&&
+  indexHtml.includes("CIVILIAN_HUMAN_GLB_URL,'aldeano riggeado'")&&indexHtml.indexOf("prefetchStartupCriticalModel(CIVILIAN_HUMAN_GLB_URL,'aldeano riggeado')")>indexHtml.indexOf('const isGalaxyA12NachoPerformance=')&&
   wildlifePrefetchBlock.includes('Seagull.glb')&&
   'Los GLB del caballero, aldeano, gaviotas y las tres especies terrestres deben precargarse al principio y sus cargadores deben consumir el blob anticipado sin duplicar la descarga.');
 assert.ok(startupSmoke.includes('modelPrefetch:window.__ELSN_STARTUP_MODEL_PREFETCH__||null'),
