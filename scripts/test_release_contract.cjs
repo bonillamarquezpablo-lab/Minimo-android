@@ -96,6 +96,22 @@ assert.ok(buildSite.includes("coast:window.__ELSN_INITIAL_COAST_WARMUP__||null")
   "The startup gate must accept a reported degraded coast after the 8-second recovery deadline.");
 
 
+const wildlifeDefinitionsAt=indexHtml.indexOf('const WILDLIFE_MODEL_DEFS=');
+const wildlifePrefetchAt=indexHtml.indexOf('const startupCriticalModelPrefetch=new Map();');
+const wildlifePrefetchEndMarker="startupModelPrefetchReport.status='fetching-in-background';";
+const wildlifePrefetchEndAt=indexHtml.indexOf(wildlifePrefetchEndMarker,wildlifePrefetchAt)+wildlifePrefetchEndMarker.length;
+const wildlifeDownloadAt=indexHtml.indexOf('async function downloadWildlifeBlob(kind){');
+const wildlifePrefetchBlock=wildlifePrefetchAt>=0&&wildlifePrefetchEndAt>wildlifePrefetchAt?indexHtml.slice(wildlifePrefetchAt,wildlifePrefetchEndAt):'';
+assert.ok(wildlifeDefinitionsAt>=0&&wildlifePrefetchAt>wildlifeDefinitionsAt&&wildlifePrefetchAt<wildlifeDownloadAt&&
+  wildlifePrefetchAt<indexHtml.indexOf('const ambientFauna=')&&
+  wildlifePrefetchBlock.includes('Object.entries(WILDLIFE_MODEL_DEFS)')&&
+  !wildlifePrefetchBlock.includes('ENEMY_HUMAN_GLB_URL')&&
+  !wildlifePrefetchBlock.includes('CIVILIAN_HUMAN_GLB_URL')&&
+  !wildlifePrefetchBlock.includes('Seagull.glb'),
+  'Los tres GLB terrestres deben precargarse al principio del arranque; no se deben descargar en segundo plano los GLB humanos o las gaviotas que tienen cargadores propios.');
+assert.ok(startupSmoke.includes('modelPrefetch:window.__ELSN_STARTUP_MODEL_PREFETCH__||null'),
+  'El smoke de arranque debe conservar el estado de cada precarga temprana para diagnosticar descargas pendientes.');
+
 const sourceVersionToken="__ELSN_GAME_VERSION__";
 const htmlVersion=indexHtml.split('name="el-sin-nombre-build" content="')[1]?.split('"')[0];
 const titleVersion=indexHtml.split('Capítulo I: Un hombre sin tierra · ')[1]?.split('<')[0];
