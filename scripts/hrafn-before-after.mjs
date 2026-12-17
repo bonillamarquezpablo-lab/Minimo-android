@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { createHash } from 'node:crypto';
 import { expandCapturePlan, createZoneInspectionShots } from './scene-capture-inspection.mjs';
 
 const beforeUrl = process.env.HRAFN_BEFORE_URL;
@@ -53,43 +54,99 @@ const phases = [
 ];
 
 
+function inspectPngBuffer(bytes) {
+  if (!Buffer.isBuffer(bytes) || bytes.length < 10000 ||
+      bytes.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') {
+    throw new Error('El archivo de captura no es un PNG completo o tiene menos de 10 KB.');
+  }
+  if (bytes.length < 24 || bytes.toString('ascii', 12, 16) !== 'IHDR') {
+    throw new Error('El PNG no contiene una cabecera IHDR válida.');
+  }
+  const width=bytes.readUInt32BE(16),height=bytes.readUInt32BE(20);
+  if(width<640||height<360)throw new Error('Resolución de captura insuficiente: '+width+'×'+height+'.');
+  return {width,height,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')};
+}
+
+function assertRuntimeClean(build,label) {
+  const pageErrors=Array.isArray(build?.errors)?build.errors:[];
+  const consoleErrors=Array.isArray(build?.consoleErrors)?build.consoleErrors:[];
+  if(pageErrors.length||consoleErrors.length){
+    const sample={
+      pageErrors:pageErrors.slice(0,8),
+      consoleErrors:consoleErrors.slice(0,12),
+      pageErrorCount:pageErrors.length,
+      consoleErrorCount:consoleErrors.length
+    };
+    throw new Error(label+' contiene errores de JavaScript o consola; se rechaza la evidencia: '+JSON.stringify(sample));
+  }
+}
+
 async function captureZoneFrame(page, shot, phase, label) {
-  const prepared = await withTimeout(page.evaluate(({camera, hour, tide}) => {
-    const clock = window.__ELSN_ATMOSPHERE_CONTROLS;
-    const api = window.__ELSN_TEST__;
-    if (!clock || typeof clock.pause !== 'function' || typeof clock.setTime !== 'function' ||
-        !api || typeof api.setCamera !== 'function' ||
-        typeof api.setWaterState !== 'function' || typeof api.sceneViewSnapshot !== 'function' ||
-        typeof api.captureCanvas !== 'function') {
+  const prepared = await withTimeout(page.evaluate(async ({camera, hour, tide}) => {
+    const clock=window.__ELSN_ATMOSPHERE_CONTROLS;
+    const api=window.__ELSN_TEST__;
+    if(!clock||typeof clock.pause!=='function'||typeof clock.setTime!=='function'||
+       !api||typeof api.setCamera!=='function'||typeof api.setWaterState!=='function'||
+       typeof api.sceneViewSnapshot!=='function'||typeof api.captureCanvas!=='function'){
       throw new Error('El juego no expone todas las API necesarias para la captura por zona.');
     }
     clock.pause();
-    const clockState = clock.setTime(hour);
+    clock.setTime(hour);
     api.setCamera(camera);
     api.setWaterState({time:hour,tide});
-    const cameraReadback = api.sceneViewSnapshot();
-    const actualPosition = cameraReadback?.camera || null;
-    const actualTarget = cameraReadback?.target || null;
-    const near = (a,b) => Number.isFinite(Number(a)) && Number.isFinite(Number(b)) && Math.abs(Number(a)-Number(b)) <= .20;
-    const cameraVerified = !!actualPosition && !!actualTarget &&
-      near(actualPosition.x,camera.x) && near(actualPosition.y,camera.y) && near(actualPosition.z,camera.z) &&
-      near(actualTarget.x,camera.targetX) && near(actualTarget.y,camera.targetY) && near(actualTarget.z,camera.targetZ);
-    if (!cameraVerified) {
-      throw new Error('La cámara no alcanzó la zona solicitada: '+JSON.stringify({expected:camera,actual:cameraReadback}));
+    let frameBarrier=null;
+    if(typeof api.waitForRenderFrame==='function'){
+      frameBarrier=await api.waitForRenderFrame({timeoutMs:15000,minFrames:2});
+    }else if(typeof api.prepareCaptureFrame==='function'){
+      // Compatibility with the older baseline build: it includes a Babylon render-loop
+      // barrier plus a read-only texture-readiness inventory.
+      const legacy=await api.prepareCaptureFrame({timeoutMs:30000,maxFrames:150});
+      frameBarrier={
+        ready:legacy?.ready===true&&legacy?.sceneReady===true,
+        initialFrame:null,finalFrame:null,observedFrames:legacy?.convergence?.gameRenderFrames??0,
+        requiredFrames:1,elapsedMs:legacy?.elapsedMs??null,
+        method:'legacy-prepareCaptureFrame-with-texture-readiness',
+        textureReadiness:legacy?.textureDiagnostics||null
+      };
+    }else{
+      throw new Error('El juego no expone una barrera de fotograma real de Babylon.');
     }
-    return {clockState,cameraReadback,cameraVerified};
-  }, {camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural'}), 20000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara');
+    if(!frameBarrier?.ready){
+      throw new Error('Babylon no presentó los fotogramas necesarios después de cambiar la cámara: '+JSON.stringify(frameBarrier));
+    }
+    const cameraReadback=api.sceneViewSnapshot();
+    const actualPosition=cameraReadback?.camera||null,actualTarget=cameraReadback?.target||null;
+    const near=(a,b)=>Number.isFinite(Number(a))&&Number.isFinite(Number(b))&&Math.abs(Number(a)-Number(b))<=.20;
+    const cameraVerified=!!actualPosition&&!!actualTarget&&
+      near(actualPosition.x,camera.x)&&near(actualPosition.y,camera.y)&&near(actualPosition.z,camera.z)&&
+      near(actualTarget.x,camera.targetX)&&near(actualTarget.y,camera.targetY)&&near(actualTarget.z,camera.targetZ);
+    if(!cameraVerified)throw new Error('La cámara real no alcanzó el punto solicitado tras renderizar: '+JSON.stringify({expected:camera,actual:cameraReadback}));
+    const viewport=cameraReadback?.viewport||{};
+    if(Number(viewport.width)<640||Number(viewport.height)<360){
+      throw new Error('Babylon informa un viewport de captura insuficiente: '+JSON.stringify(viewport));
+    }
+    const currentClock=clock.getState?.()||null;
+    const clockReadback=currentClock||null;
+    const observedHour=Number(clockReadback?.timeOfDay??clockReadback?.hour);
+    if(Number.isFinite(observedHour)&&Math.abs(observedHour-hour)>.02){
+      throw new Error('El reloj atmosférico no coincide con la fase solicitada: '+JSON.stringify({expectedHour:hour,clock:clockReadback}));
+    }
+    const canvas=document.getElementById('renderCanvas');
+    if(!canvas||canvas.width<640||canvas.height<360)throw new Error('El lienzo WebGL tiene una resolución insuficiente.');
+    return {clockState:clockReadback||{requestedHour:hour},cameraReadback,cameraVerified,frameBarrier,
+      canvas:{width:canvas.width,height:canvas.height},viewport:{width:Number(viewport.width),height:Number(viewport.height)}};
+  }, {camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural'}), 45000,
+  label+' '+shot.zoneId+' '+shot.phaseId+' barrera y verificación de cámara');
 
-  // Capture after a normal game frame has had time to present the new view and lighting.
-  // Let the normal render loop present the new camera and lighting; never force an extra full-scene render.
-  await page.waitForTimeout(750);
-  const captureResult = await withTimeout(page.evaluate(() => {
-    const api = window.__ELSN_TEST__;
-    if (!api || typeof api.captureCanvas !== 'function') throw new Error('La API de captura del juego no está disponible.');
+  const captureResult=await withTimeout(page.evaluate(async()=>{
+    const api=window.__ELSN_TEST__;
+    if(!api||typeof api.captureCanvas!=='function')throw new Error('La API de captura del juego no está disponible.');
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     let dataUrl=null,canvasError=null;
     try{dataUrl=api.captureCanvas();}catch(error){canvasError=String(error?.message||error);}
     return {dataUrl,canvasError};
-  }), 60000, label+' '+shot.zoneId+' '+phase.id+' lectura del lienzo');
+  }),60000,label+' '+shot.zoneId+' '+phase.id+' lectura del lienzo');
+
   const match=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(captureResult.dataUrl||'');
   let bytes=match?Buffer.from(match[1],'base64'):null;
   let method='game-canvas-readback';
@@ -103,8 +160,16 @@ async function captureZoneFrame(page, shot, phase, label) {
       bytes=Buffer.from(shotResult.data||'','base64');method='cdp-composited-frame';
     }finally{await withTimeout(session.detach(),2000,'CDP session detach').catch(()=>{});}
   }
-  if(!valid(bytes))throw new Error(label+' '+shot.zoneId+' '+phase.id+': no se obtuvo un PNG válido. '+(captureResult.canvasError||'Lectura vacía.'));
-  return {bytes,method,...prepared};
+  let png;
+  try{png=inspectPngBuffer(bytes);}catch(error){
+    throw new Error(label+' '+shot.zoneId+' '+phase.id+': captura rechazada: '+String(error?.message||error)+
+      ' '+(captureResult.canvasError||''));
+  }
+  if(png.width!==prepared.viewport.width||png.height!==prepared.viewport.height){
+    throw new Error(label+' '+shot.zoneId+' '+phase.id+': el PNG ('+png.width+'×'+png.height+
+      ') no coincide con el viewport Babylon ('+prepared.viewport.width+'×'+prepared.viewport.height+').');
+  }
+  return {bytes,method,...prepared,png};
 }
 
 async function buildComparisonShots(page) {
@@ -448,9 +513,11 @@ try {
     fs.mkdirSync(path.dirname(target),{recursive:true});
     fs.writeFileSync(target,result.bytes);
     const capture={zoneId:shot.zoneId,zoneLabel:shot.zoneLabel,islandIndex:shot.islandIndex,phase:shot.phaseId,hour:phase.hour,
-      file:relative.replaceAll(path.sep,'/'),bytes:result.bytes.length,method:result.method,
+      file:relative.replaceAll(path.sep,'/'),bytes:result.png.bytes,width:result.png.width,height:result.png.height,
+      sha256:result.png.sha256,method:result.method,
       camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,
-      clock:result.clockState,tide:shot.tide||'natural'};
+      frameBarrier:result.frameBarrier,viewport:result.viewport,canvas:result.canvas,
+      clock:result.clockState,tide:shot.tide||'natural',captureSeed};
     manifest.builds.before.captures.push(capture);
     const zone=manifest.zones.find(item=>item.id===shot.zoneId);
     const row=zone?.phases.find(item=>item.id===shot.phaseId);
@@ -474,9 +541,11 @@ try {
     fs.mkdirSync(path.dirname(target),{recursive:true});
     fs.writeFileSync(target,result.bytes);
     const capture={zoneId:shot.zoneId,zoneLabel:shot.zoneLabel,islandIndex:shot.islandIndex,phase:shot.phaseId,hour:phase.hour,
-      file:relative.replaceAll(path.sep,'/'),bytes:result.bytes.length,method:result.method,
+      file:relative.replaceAll(path.sep,'/'),bytes:result.png.bytes,width:result.png.width,height:result.png.height,
+      sha256:result.png.sha256,method:result.method,
       camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,
-      clock:result.clockState,tide:shot.tide||'natural'};
+      frameBarrier:result.frameBarrier,viewport:result.viewport,canvas:result.canvas,
+      clock:result.clockState,tide:shot.tide||'natural',captureSeed};
     manifest.builds.after.captures.push(capture);
     const zone=manifest.zones.find(item=>item.id===shot.zoneId);
     const row=zone?.phases.find(item=>item.id===shot.phaseId);
@@ -495,10 +564,19 @@ try {
   const beforeCount=manifest.builds.before.captures.filter(item=>item.cameraVerified).length;
   const afterCount=manifest.builds.after.captures.filter(item=>item.cameraVerified).length;
   if(beforeCount!==expected||afterCount!==expected)throw new Error('Comparación incompleta: antes '+beforeCount+'/'+expected+', después '+afterCount+'/'+expected+'.');
-  if(manifest.builds.before.pageErrors?.length||manifest.builds.after.pageErrors?.length||
-     manifest.builds.before.consoleErrors?.length||manifest.builds.after.consoleErrors?.length){
-    manifest.warnings.push('Se registraron errores de página o consola; revisar antes de aceptar la comparación.');
-  }
+  assertRuntimeClean(before,'ANTES');
+  assertRuntimeClean(after,'DESPUÉS');
+  const unmatched=manifest.zones.flatMap(zone=>zone.phases.filter(row=>
+    !row.before?.cameraVerified||!row.after?.cameraVerified||
+    !/^[a-f0-9]{64}$/i.test(row.before?.sha256||'')||!/^[a-f0-9]{64}$/i.test(row.after?.sha256||'')||
+    row.before?.width!==row.after?.width||row.before?.height!==row.after?.height||
+    row.before?.tide!==row.after?.tide||
+    Math.abs(Number(row.before?.hour)-Number(row.after?.hour))>.01
+  ).map(row=>zone.id+'/'+row.id));
+  if(unmatched.length)throw new Error('Parejas de capturas sin integridad, resolución o sincronización verificadas: '+unmatched.join(', '));
+  manifest.captureIntegrity={status:'verified',pairs:manifest.zones.reduce((sum,zone)=>sum+zone.phases.length,0),
+    checkedFields:['cameraVerified','sha256','width','height','hour','tide','frameBarrier'],
+    beforeRuntimeErrors:0,afterRuntimeErrors:0};
   manifest.warnings.push('La comparación de esta ejecución usa Chromium + ANGLE SwiftShader. No equivale a una medición ni captura física de la GPU Adreno.');
   manifest.finishedAt=new Date().toISOString();
   saveManifest();
