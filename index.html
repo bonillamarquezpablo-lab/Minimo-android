@@ -2139,7 +2139,6 @@ async function takePrefetchedStartupModel(url,label){
 }
 const startupCriticalModelPrefetchEntries=[
  [ENEMY_HUMAN_GLB_URL,'caballero acorazado'],
- ...((isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance)?[]:[[CIVILIAN_HUMAN_GLB_URL,'aldeano riggeado']]),
  [new URL('./assets/models/Seagull.glb',document.baseURI).href,'cinco gaviotas'],
  ...Object.entries(WILDLIFE_MODEL_DEFS).map(([kind,definition])=>[
   new URL('./assets/models/wildlife/'+definition.file,document.baseURI).href,
@@ -2483,6 +2482,7 @@ startupModelPrefetchReport.status='fetching-in-background';
  const isUltraLowEndMobile=!!(isPerformanceMode&&isTouchDevice&&(legacyLowEndGpuMatch||redmi8aHardwareMatch||(reportedMemory>0&&reportedMemory<=2)));
  const isGalaxyA12LowEndMobile=!!(isPerformanceMode&&isTouchDevice&&(galaxyA12HardwareMatch||galaxyA12GpuMatch));
  const isGalaxyA12NachoPerformance=!!(isPerformanceMode&&isTouchDevice&&(galaxyA12NachoHardwareMatch||galaxyA12NachoGpuMatch));
+ if(!(isUltraLowEndMobile||isGalaxyA12LowEndMobile||isGalaxyA12NachoPerformance))void prefetchStartupCriticalModel(CIVILIAN_HUMAN_GLB_URL,'aldeano riggeado');
  const shadowMapSize=isPerformanceMode?(isConstrainedMobile?256:(isTouchDevice?512:1024)):(isTouchDevice?2048:(reportedMemory>=8?3072:2048));
  let shadowGen=null,currentShadowSize=shadowMapSize;
  // CALIDAD conserva la configuración completa. RENDIMIENTO reduce el coste gráfico,
