@@ -681,3 +681,13 @@ h1{font-size:clamp(27px,3.4vw,42px);line-height:1.02;margin:7px 0 6px;letter-spa
  .compare-stage{aspect-ratio:480/980;max-height:68vh}
  .compare-controls{padding:12px}
 }
+
+
+/* Evidence cards report the real remote-image load/validation state. */
+.evidence-image-link .evidence-image-state{position:absolute;left:5px;right:5px;top:5px;bottom:auto;max-width:calc(100% - 10px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 5px;border-radius:5px;background:#07111ddd;color:#d9e7f2;font-size:8px;font-weight:750}
+.evidence-image-link.is-image-valid .evidence-image-state{background:#123d32e8;color:#a8f0cd}
+.evidence-image-link.is-image-invalid{border:1px solid #a34a55;background:#2c1119}
+.evidence-image-link.is-image-invalid img{opacity:.12}
+.evidence-image-link.is-image-invalid .evidence-image-state{background:#5b1824;color:#ffd2d7}
+.evidence-card.is-checking .evidence-card-state{color:var(--muted)}
+.evidence-card.is-partial .evidence-card-state{color:#e5ba79}
