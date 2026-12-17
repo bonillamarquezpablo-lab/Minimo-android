@@ -38,6 +38,12 @@ assert.match(capture,/if\(shots\.length>120\)/);
 assert.match(capture,/if\(manifest\.builds\.before\.build&&manifest\.builds\.after\.build&&manifest\.builds\.before\.build===manifest\.builds\.after\.build\)/);
 assert.match(capture,/Comparación rechazada: antes y después apuntan al mismo build/);
 assert.match(capture,/cameraReadback/);
+assert.match(capture,/renderFrameCount/);
+assert.match(capture,/render-loop-frame-counter/);
+assert.match(capture,/No llegó un fotograma real/);
+assert.match(capture,/readUInt32BE\\(16\\)/);
+assert.match(capture,/aspectDelta/);
+assert.match(capture,/sha256/);
 assert.match(capture,/framesPerBuild:expected/);
 assert.match(planner,/export function createZoneInspectionShots/);
 assert.match(planner,/zone\.focus === 'water'/);
@@ -81,6 +87,8 @@ assert.match(report,/def camera_sync_delta/,'Before and after camera position an
 assert.match(report,/A\/B camera mismatch exceeds 20 cm/,'Mismatched A/B cameras must be rejected.');
 assert.match(report,/No newly presented Babylon render frame was verified/,'Capture reports must require the render-frame barrier.');
 assert.match(report,/manifest\["captureValidation"\]/,'The final report must summarize capture-integrity validation.');
+for(const marker of ['def validate_capture','SHA-256 mismatch','blank, frozen or uniformly rendered','def camera_sync_delta','A/B camera mismatch exceeds 20 cm','No newly presented Babylon render frame was verified','captureValidation'])
+ assert.ok(report.includes(marker),'Missing A/B evidence integrity gate: '+marker);
 assert.match(report,/phasePreviews/);
 assert.match(report,/quality=preview_jpeg_quality, subsampling=0/);
 assert.match(inspector,/framesPerBuild/);
