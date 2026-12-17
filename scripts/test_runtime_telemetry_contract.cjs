@@ -22,7 +22,7 @@ function makeRequest() {
 
 function makeRoot() {
   const eventListeners = new Map();
-  let resolveFetch;
+  const fetchResolvers = [];
   const root = {
     document: {
       querySelector(selector) {
@@ -42,10 +42,10 @@ function makeRoot() {
       eventListeners.get(type).push(callback);
     },
     fetch() {
-      return new Promise(resolve => { resolveFetch = resolve; });
+      return new Promise(resolve => { fetchResolvers.push(resolve); });
     },
     resolveFetch(value) {
-      if (resolveFetch) resolveFetch(value);
+      while (fetchResolvers.length) fetchResolvers.shift()(value);
     },
     Cache: class Cache {
       match() { return Promise.resolve(null); }
