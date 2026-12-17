@@ -54,57 +54,72 @@ const phases = [
 
 
 async function captureZoneFrame(page, shot, phase, label) {
-  const prepared = await withTimeout(page.evaluate(({camera, hour, tide}) => {
+  const prepared = await withTimeout(page.evaluate(async ({camera, hour, tide}) => {
     const clock = window.__ELSN_ATMOSPHERE_CONTROLS;
     const api = window.__ELSN_TEST__;
     if (!clock || typeof clock.pause !== 'function' || typeof clock.setTime !== 'function' ||
-        !api || typeof api.setCamera !== 'function' ||
-        typeof api.setWaterState !== 'function' || typeof api.sceneViewSnapshot !== 'function' ||
-        typeof api.captureCanvas !== 'function') {
+        !api || typeof api.setCamera !== 'function' || typeof api.setWaterState !== 'function' ||
+        typeof api.sceneViewSnapshot !== 'function' || typeof api.captureCanvas !== 'function') {
       throw new Error('El juego no expone todas las API necesarias para la captura por zona.');
     }
     clock.pause();
-    const clockState = clock.setTime(hour);
+    const clockState=clock.setTime(hour);
     api.setCamera(camera);
     api.setWaterState({time:hour,tide});
-    const cameraReadback = api.sceneViewSnapshot();
-    const actualPosition = cameraReadback?.camera || null;
-    const actualTarget = cameraReadback?.target || null;
-    const near = (a,b) => Number.isFinite(Number(a)) && Number.isFinite(Number(b)) && Math.abs(Number(a)-Number(b)) <= .20;
-    const cameraVerified = !!actualPosition && !!actualTarget &&
-      near(actualPosition.x,camera.x) && near(actualPosition.y,camera.y) && near(actualPosition.z,camera.z) &&
-      near(actualTarget.x,camera.targetX) && near(actualTarget.y,camera.targetY) && near(actualTarget.z,camera.targetZ);
-    if (!cameraVerified) {
-      throw new Error('La cámara no alcanzó la zona solicitada: '+JSON.stringify({expected:camera,actual:cameraReadback}));
+    const initial=api.sceneViewSnapshot(),initialFrame=Number(initial?.renderFrameCount);
+    const near=(a,b,tolerance=.20)=>Number.isFinite(Number(a))&&Number.isFinite(Number(b))&&Math.abs(Number(a)-Number(b))<=tolerance;
+    const cameraMatches=snapshot=>{
+      const p=snapshot?.camera,t=snapshot?.target;
+      return !!p&&!!t&&near(p.x,camera.x)&&near(p.y,camera.y)&&near(p.z,camera.z)&&
+        near(t.x,camera.targetX)&&near(t.y,camera.targetY)&&near(t.z,camera.targetZ);
+    };
+    if(!Number.isFinite(initialFrame))throw new Error('No existe contador real de fotogramas para verificar la captura.');
+    if(!cameraMatches(initial))throw new Error('La cámara no alcanzó el punto solicitado: '+JSON.stringify({expected:camera,actual:initial}));
+    const deadline=performance.now()+12000;
+    let presented=null;
+    while(performance.now()<deadline){
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      const current=api.sceneViewSnapshot();
+      if(Number(current?.renderFrameCount)>initialFrame){presented=current;break;}
     }
-    return {clockState,cameraReadback,cameraVerified};
-  }, {camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural'}), 20000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara');
+    if(!presented)throw new Error('No llegó un fotograma real después de cambiar la cámara; se rechaza la captura.');
+    if(!cameraMatches(presented))throw new Error('La cámara cambió antes de presentar el fotograma: '+JSON.stringify({expected:camera,actual:presented}));
+    const observedTime=Number(clock.getState?.()?.timeOfDay??clockState?.timeOfDay);
+    if(Number.isFinite(observedTime)&&Math.abs(observedTime-hour)>.01)throw new Error('El reloj no llegó a la hora solicitada: '+JSON.stringify({expected:hour,actual:observedTime}));
+    const canvas=document.getElementById('renderCanvas'),canvasWidth=Number(canvas?.width)||0,canvasHeight=Number(canvas?.height)||0;
+    const renderWidth=Number(presented?.viewport?.width)||canvasWidth,renderHeight=Number(presented?.viewport?.height)||canvasHeight;
+    if(canvasWidth<640||canvasHeight<360||renderWidth<640||renderHeight<360)throw new Error('Resolución insuficiente: '+JSON.stringify({canvasWidth,canvasHeight,renderWidth,renderHeight}));
+    return {
+      clockState:clock.getState?.()||clockState,cameraReadback:presented,cameraVerified:true,
+      frameBarrier:{method:'render-loop-frame-counter',before:initialFrame,after:Number(presented.renderFrameCount),delta:Number(presented.renderFrameCount)-initialFrame},
+      canvas:{width:canvasWidth,height:canvasHeight,renderWidth,renderHeight}
+    };
+  },{camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural'}),20000,label+' '+shot.zoneId+' '+shot.phaseId+' preparación y barrera de cámara');
 
-  // Capture after a normal game frame has had time to present the new view and lighting.
-  // Let the normal render loop present the new camera and lighting; never force an extra full-scene render.
-  await page.waitForTimeout(750);
-  const captureResult = await withTimeout(page.evaluate(() => {
-    const api = window.__ELSN_TEST__;
-    if (!api || typeof api.captureCanvas !== 'function') throw new Error('La API de captura del juego no está disponible.');
+  const captureResult=await withTimeout(page.evaluate(()=>{
+    const api=window.__ELSN_TEST__;
+    if(!api||typeof api.captureCanvas!=='function')throw new Error('La API de captura del juego no está disponible.');
     let dataUrl=null,canvasError=null;
     try{dataUrl=api.captureCanvas();}catch(error){canvasError=String(error?.message||error);}
     return {dataUrl,canvasError};
-  }), 60000, label+' '+shot.zoneId+' '+phase.id+' lectura del lienzo');
+  }),60000,label+' '+shot.zoneId+' '+phase.id+' lectura del lienzo');
   const match=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(captureResult.dataUrl||'');
-  let bytes=match?Buffer.from(match[1],'base64'):null;
-  let method='game-canvas-readback';
-  const valid=value=>Buffer.isBuffer(value)&&value.length>10000&&value.subarray(0,8).toString('hex')==='89504e470d0a1a0a';
+  let bytes=match?Buffer.from(match[1],'base64'):null,method='game-canvas-readback';
+  const valid=value=>Buffer.isBuffer(value)&&value.length>10000&&value.length>=24&&value.subarray(0,8).toString('hex')==='89504e470d0a1a0a';
   if(!valid(bytes)){
     const session=await withTimeout(page.context().newCDPSession(page),5000,'CDP session creation');
     try{
-      const shotResult=await withTimeout(session.send('Page.captureScreenshot',{
-        format:'png',fromSurface:true,captureBeyondViewport:false,optimizeForSpeed:true
-      }),15000,label+' '+shot.zoneId+' '+phase.id+' compositor capture');
-      bytes=Buffer.from(shotResult.data||'','base64');method='cdp-composited-frame';
+      const screenshot=await withTimeout(session.send('Page.captureScreenshot',{format:'png',fromSurface:true,captureBeyondViewport:false,optimizeForSpeed:true}),15000,label+' '+shot.zoneId+' '+phase.id+' compositor capture');
+      bytes=Buffer.from(screenshot.data||'','base64');method='cdp-composited-frame';
     }finally{await withTimeout(session.detach(),2000,'CDP session detach').catch(()=>{});}
   }
-  if(!valid(bytes))throw new Error(label+' '+shot.zoneId+' '+phase.id+': no se obtuvo un PNG válido. '+(captureResult.canvasError||'Lectura vacía.'));
-  return {bytes,method,...prepared};
+  if(!valid(bytes))throw new Error(label+' '+shot.zoneId+' '+phase.id+': PNG inválido. '+(captureResult.canvasError||'Lectura vacía.'));
+  const png={width:bytes.readUInt32BE(16),height:bytes.readUInt32BE(20)};
+  if(png.width<640||png.height<360)throw new Error('Resolución PNG insuficiente: '+JSON.stringify(png));
+  const aspectDelta=Math.abs(png.width/png.height-prepared.canvas.width/prepared.canvas.height);
+  if(aspectDelta>.015)throw new Error('El PNG no conserva la relación de aspecto del lienzo: '+JSON.stringify({png,canvas:prepared.canvas}));
+  const crypto=await import('node:crypto'),sha256=crypto.createHash('sha256').update(bytes).digest('hex');
+  return {bytes,method,png,sha256,...prepared};
 }
 
 async function buildComparisonShots(page) {
