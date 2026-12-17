@@ -52,4 +52,10 @@ for (let i = 0; i < 300; i++) trace.begin('bounded.' + i).end();
 assert.ok(trace.snapshot().records.length <= 240, 'record buffer must remain bounded');
 assert.ok(trace.snapshot().counters.dropped > 0, 'dropped evidence must be counted');
 
-console.log('Operation tracing core: PASS');
+const gameEntry = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const inspector = fs.readFileSync(new URL('../inspector/phase1-live.js', import.meta.url), 'utf8');
+assert.ok(gameEntry.includes('./scripts/operation-trace-core.js?v=1'), 'the game entry must load the tracer before runtime work');
+assert.ok(inspector.includes('win.ELSN_OPERATION_TRACE.snapshot()'), 'Inspector samples must retain runtime operation traces');
+assert.ok(inspector.includes('operationTrace:'), 'operation traces must be included in exported session evidence');
+
+console.log('Operation tracing core and Inspector integration: PASS');
