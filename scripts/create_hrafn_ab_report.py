@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import hashlib
 import json
 import re
 import sys
@@ -27,6 +28,54 @@ def safe_id(value):
     text = re.sub(r"[^a-zA-Z0-9_-]", "-", str(value or "zone"))
     return text[:48] or "zone"
 
+def validate_capture_record(record, expected_hour, label):
+    if not isinstance(record, dict):
+        raise SystemExit("Missing capture record: " + label)
+    if record.get("cameraVerified") is not True:
+        raise SystemExit("Unverified camera in capture: " + label)
+    if int(record.get("hour", -1)) != int(expected_hour):
+        raise SystemExit("Clock phase mismatch in capture: " + label)
+    if record.get("tide") != "natural":
+        raise SystemExit("Unexpected tide state in capture: " + label)
+    if int(record.get("width", 0)) < 640 or int(record.get("height", 0)) < 360:
+        raise SystemExit("Capture resolution is below 640x360: " + label)
+    filename = record.get("file")
+    if not isinstance(filename, str) or not filename or ".." in Path(filename).parts:
+        raise SystemExit("Unsafe or missing capture path: " + label)
+    path = root / filename
+    if not path.is_file():
+        raise SystemExit("Missing comparison image: " + str(path))
+    raw = path.read_bytes()
+    if len(raw) != int(record.get("bytes", -1)):
+        raise SystemExit("Capture byte count mismatch: " + label)
+    digest = hashlib.sha256(raw).hexdigest()
+    if digest != record.get("sha256"):
+        raise SystemExit("Capture SHA-256 mismatch: " + label)
+    if raw[:8] != bytes.fromhex("89504e470d0a1a0a") or len(raw) < 24:
+        raise SystemExit("Capture is not a valid PNG: " + label)
+    png_width = int.from_bytes(raw[16:20], "big")
+    png_height = int.from_bytes(raw[20:24], "big")
+    if (png_width, png_height) != (int(record["width"]), int(record["height"])):
+        raise SystemExit("PNG header dimensions mismatch: " + label)
+    with Image.open(path) as image:
+        image.verify()
+    return path
+
+def validate_camera_pair(before, after, label):
+    fields = ("x", "y", "z", "targetX", "targetY", "targetZ")
+    first = before.get("camera") or {}
+    second = after.get("camera") or {}
+    for field in fields:
+        try:
+            a = float(first[field])
+            b = float(second[field])
+        except (KeyError, TypeError, ValueError):
+            raise SystemExit("Missing camera coordinate " + field + ": " + label)
+        if abs(a - b) > 0.001:
+            raise SystemExit("Camera mismatch on " + field + ": " + label)
+    if before.get("tide") != after.get("tide") or before.get("hour") != after.get("hour"):
+        raise SystemExit("Clock/tide mismatch: " + label)
+
 def load_rgb(relative):
     path = root / relative
     if not path.is_file():
@@ -51,6 +100,8 @@ report_lines = [
     "- Método: " + str(manifest.get("method", "same-seed same-camera A/B capture")),
     "- Semilla determinista: " + str(manifest.get("captureSeed", "not recorded")),
     "- Zonas revisadas: " + str(len(zones)),
+    "- Enfoque: prueba A/B de texturas costeras (espuma/rompiente y transición arena húmeda/seca)",
+    "- Integridad: cámara, marea, hora, resolución, PNG y SHA-256 verificados para cada imagen",
     "- Horas por zona: Amanecer 06:00, mediodía 12:00, atardecer 18:00 y noche 00:00",
     "- Renderer: " + str(manifest.get("renderer", "not recorded")),
     "",
@@ -75,8 +126,12 @@ for zone in zones:
         row = phase_rows.get(phase_id)
         if not row or not row.get("before") or not row.get("after"):
             raise SystemExit("Missing before/after record for zone " + zone_id + " · " + phase_id)
-        before = load_rgb(row["before"]["file"])
-        after = load_rgb(row["after"]["file"])
+        pair_label = zone_id + " · " + phase_id
+        before_path = validate_capture_record(row["before"], phase.get("hour"), pair_label + " ANTES")
+        after_path = validate_capture_record(row["after"], phase.get("hour"), pair_label + " DESPUÉS")
+        validate_camera_pair(row["before"], row["after"], pair_label)
+        before = load_rgb(str(before_path.relative_to(root)))
+        after = load_rgb(str(after_path.relative_to(root)))
         if before.size != after.size:
             raise SystemExit(
                 "Viewport mismatch in " + zone_id + "/" + phase_id +
@@ -176,9 +231,13 @@ for label, before_value, after_value in (
 
 report_lines.extend([
     "",
+    "## Integridad de la evidencia",
+    "",
+    "Cada pareja ANTES/DESPUÉS ha superado comprobación de resolución, integridad PNG, tamaño de archivo, SHA-256, hora, marea y coordenadas idénticas de cámara. Una pareja incompleta o distinta detiene el informe en lugar de producir una comparativa engañosa.",
+    "",
     "## Interpretación",
     "",
-    "El barrido horizontal muestra la misma escena antes y después. El mapa de diferencias amplifica los píxeles modificados. Los cambios pueden proceder de geometría, materiales, iluminación, vegetación o animación; requieren revisión visual y no equivalen por sí solos a una valoración automática de calidad.",
+    "El barrido horizontal muestra la misma zona costera antes y después. El mapa de diferencias amplifica los píxeles modificados. Los cambios miden diferencia visual; no equivalen por sí solos a una valoración automática de calidad.",
     "",
     "Renderer de CI: ANGLE SwiftShader (software). El perfil móvil es una emulación y no mide la GPU Adreno física.",
     "",
