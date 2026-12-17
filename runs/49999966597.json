@@ -47,10 +47,11 @@
       "name": "Inventario completo, identidades y cámaras desde el agua",
       "script": "scripts/custom-scene-capture.mjs",
       "startedAt": "2026-12-17T07:31:08.085Z",
-      "status": "running",
-      "durationMs": null,
+      "status": "timed_out",
+      "durationMs": 1207109,
       "exitCode": null,
-      "error": null
+      "error": "Exceeded phase timeout of 1200000 ms. The child did not close after SIGKILL.",
+      "finishedAt": "2026-12-17T07:51:15.194Z"
     }
   ],
   "finishedAt": null
