@@ -425,7 +425,8 @@
   }
   function openGithubWorkflow(){
     window.open(GITHUB_WORKFLOW,'_blank','noopener');
-    setMessage('GitHub se ha abierto. Elige la rama y el nivel de auditoría. Rápido viene seleccionado; el Inspector solo se ejecutará cuando confirmes “Run workflow”. No necesitas un token.','success');
+    setMessage('GitHub se ha abierto. Selecciona la rama candidata y el nivel Profundo; confirma “Run workflow” para iniciar la comparación A/B. No necesitas un token.','success');
+    setCaptureLaunchStatus('GitHub se ha abierto. Selecciona la rama candidata y el nivel Profundo para iniciar la captura A/B.');
   }
   async function launchInspection(){
     if(launching)return;
@@ -1054,12 +1055,12 @@
         return;
       }
       setCompareControlsEnabled(false,false);
+      $('compareEmpty').hidden=false;$('compareStage').hidden=true;
+      $('compareStage').dataset.ready='false';
       const phaseIndex=PHASES.findIndex(phase=>phase.id===activePhase);
       setCompareImageFrame($('beforeImage'),phaseBeforeUrl,phaseIndex,legacyStripMode,forceRetry);
       setCompareImageFrame($('afterImage'),phaseAfterUrl,phaseIndex,legacyStripMode,forceRetry);
       setCompareImageFrame($('differenceImage'),phaseDifferenceUrl,phaseIndex,legacyStripMode,forceRetry);
-      $('compareEmpty').hidden=false;$('compareStage').hidden=true;
-      $('compareStage').dataset.ready='false';
       const persistence=data?.previewPersistence||manifest?.capturePersistence;
       const sourceLabel=manifest?._isLastGood&&manifest?._sourceRun?' · informe #'+(manifest._sourceRun.run_number||'anterior'):'';
       if(persistence?.status==='published'){
