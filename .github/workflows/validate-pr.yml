@@ -35,6 +35,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install report image support
+        run: python -m pip install Pillow
 
       - name: Validate persistent Codex team configuration
         run: python scripts/test_codex_team_setup.py
@@ -50,6 +52,10 @@ jobs:
 
       - name: Test deterministic coastal reference hooks
         run: node scripts/test_coastal_reference_contract.cjs
+      - name: Test multi-zone A/B capture integrity and report contracts
+        run: node scripts/test_hrafn_before_after_contract.cjs && python scripts/test_hrafn_capture_integrity.py
+      - name: Test Inspector capture gallery, comparison and mobile controls
+        run: node --check inspector/app.js && node scripts/test_inspector_capture_gallery_contract.cjs
 
       - name: Test bounded startup scene warm-up
         run: node scripts/test_startup_guard.cjs
