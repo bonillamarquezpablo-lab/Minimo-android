@@ -105,10 +105,10 @@ const wildlifePrefetchBlock=wildlifePrefetchAt>=0&&wildlifePrefetchEndAt>wildlif
 assert.ok(wildlifeDefinitionsAt>=0&&wildlifePrefetchAt>wildlifeDefinitionsAt&&wildlifePrefetchAt<wildlifeDownloadAt&&
   wildlifePrefetchAt<indexHtml.indexOf('const ambientFauna=')&&
   wildlifePrefetchBlock.includes('Object.entries(WILDLIFE_MODEL_DEFS)')&&
-  !wildlifePrefetchBlock.includes('ENEMY_HUMAN_GLB_URL')&&
-  !wildlifePrefetchBlock.includes('CIVILIAN_HUMAN_GLB_URL')&&
-  !wildlifePrefetchBlock.includes('Seagull.glb'),
-  'Los tres GLB terrestres deben precargarse al principio del arranque; no se deben descargar en segundo plano los GLB humanos o las gaviotas que tienen cargadores propios.');
+  wildlifePrefetchBlock.includes("ENEMY_HUMAN_GLB_URL,'caballero acorazado'")&&
+  wildlifePrefetchBlock.includes("CIVILIAN_HUMAN_GLB_URL,'aldeano riggeado'")&&
+  wildlifePrefetchBlock.includes('Seagull.glb')&&
+  'Los GLB del caballero, aldeano, gaviotas y las tres especies terrestres deben precargarse al principio y sus cargadores deben consumir el blob anticipado sin duplicar la descarga.');
 assert.ok(startupSmoke.includes('modelPrefetch:window.__ELSN_STARTUP_MODEL_PREFETCH__||null'),
   'El smoke de arranque debe conservar el estado de cada precarga temprana para diagnosticar descargas pendientes.');
 
