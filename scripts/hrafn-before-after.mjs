@@ -68,7 +68,7 @@ function inspectPngBuffer(bytes) {
 }
 
 function assertRuntimeClean(build,label) {
-  const pageErrors=Array.isArray(build?.errors)?build.errors:[];
+  const pageErrors=Array.isArray(build?.pageErrors)?build.pageErrors:[];
   const consoleErrors=Array.isArray(build?.consoleErrors)?build.consoleErrors:[];
   if(pageErrors.length||consoleErrors.length){
     const sample={
