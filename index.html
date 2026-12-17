@@ -1258,6 +1258,8 @@ body.boot-failed #loading .loadBottom{width:min(520px,calc(100% - 20px))!importa
 body.game-running #loading{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
 
 </style>
+<!-- Local-only, bounded runtime diagnostics; does not alter startup readiness. -->
+<script src="./scripts/operation-trace-core.js?v=1"></script>
 </head>
 <body class="preflight audio-gate">
 <svg id="norseIconLibrary" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
