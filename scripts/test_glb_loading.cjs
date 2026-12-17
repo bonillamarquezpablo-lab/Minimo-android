@@ -7,6 +7,14 @@ const builder=fs.readFileSync('scripts/build_site.py','utf8');
 assert.match(html,/function loadWildlifeModels\(\)\s*\{\s*if\(!wildlifeModelsLoadPromise\)wildlifeModelsLoadPromise=loadWildlifeModelsOnce\(\)/);
 assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromise\]\)/);
 assert.match(html,/const npcStartupPromise=coastalReferenceMode\?Promise\.resolve\(0\):startNpcHumanModels\(\)/);
+
+const protagonistCacheStart=html.indexOf('async function saveVikingToBrowser(blob,originLabel){');
+const protagonistCacheEnd=html.indexOf('\n const VIKING_WEB_CACHE=',protagonistCacheStart);
+const protagonistCache=protagonistCacheStart>=0&&protagonistCacheEnd>protagonistCacheStart
+  ?html.slice(protagonistCacheStart,protagonistCacheEnd):'';
+assert.ok(protagonistCache.includes("if(source==='paquete local'||source.includes('descarga automática'))return true;")&&
+  protagonistCache.indexOf("if(source==='paquete local'")<protagonistCache.indexOf('return saveVikingToWebCache(blob);'),
+  'El GLB oficial del protagonista ya está en la caché versionada del Service Worker: no se debe bloquear el arranque escribiéndolo otra vez en Cache API; los archivos elegidos manualmente conservan su caché propia.');
 const wildlifeDownloadStart=html.indexOf('async function downloadWildlifeBlob(kind){');
 const wildlifeDownloadEnd=html.indexOf('\n function playWildlifeAnimation',wildlifeDownloadStart);
 const wildlifeDownload=wildlifeDownloadStart>=0&&wildlifeDownloadEnd>wildlifeDownloadStart?html.slice(wildlifeDownloadStart,wildlifeDownloadEnd):'';
