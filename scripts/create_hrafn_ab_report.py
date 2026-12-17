@@ -24,6 +24,7 @@ preview_dir.mkdir(parents=True, exist_ok=True)
 contact_sheet_width = 480
 preview_jpeg_quality = 95
 zone_summaries = []
+capture_quality = []
 
 def safe_id(value):
     text = re.sub(r"[^a-zA-Z0-9_-]", "-", str(value or "zone"))
@@ -120,10 +121,10 @@ report_lines = [
     "- Método: " + str(manifest.get("method", "same-seed same-camera A/B capture")),
     "- Semilla determinista: " + str(manifest.get("captureSeed", "not recorded")),
     "- Zonas revisadas: " + str(len(zones)),
-    "- Integridad de capturas: SHA-256, dimensiones, contenido visual y fotograma de render verificados,",
+    "- Integridad de capturas: SHA-256, dimensiones, contenido visual y fotograma de render verificados",
     "- Horas por zona: Amanecer 06:00, mediodía 12:00, atardecer 18:00 y noche 00:00",
     "- Renderer: " + str(manifest.get("renderer", "not recorded")),
-    "- Validación A/B: " + str(len(zones) * len(phases)) + " parejas con cámara y render verificados,",
+    "- Validación A/B: " + str(len(zones) * len(phases)) + " parejas con cámara y render verificados",
     "",
     "ANTES y DESPUÉS usan la misma cámara, zona, semilla y hora en ambos builds. Los originales completos se conservan en before/ y after/.",
     "",
@@ -140,7 +141,6 @@ for zone in zones:
     phase_stats = []
     phase_previews = {"before": {}, "after": {}, "difference": {}}
     before_size = None
-    capture_quality = []
 
     for phase in phases:
         phase_id = str(phase["id"])
