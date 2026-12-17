@@ -646,7 +646,8 @@
     if(meta){
       const verified=Number(meta.dataset.verifiedPairs)||0,total=Number(meta.dataset.totalPairs)||0;
       const persistence=meta.dataset.persistence==='published'?' · guardado confirmado':meta.dataset.persistence==='failed'?' · guardado no confirmado':' · publicación pendiente';
-      meta.textContent=verified+' / '+total+' parejas verificadas · '+loadedPairs+' completas en pantalla · '+loadedImages+'/'+totalImages+' imágenes cargadas'+(failedImages?' · '+failedImages+' con error':'')+persistence;
+      const integrity=meta.dataset.integrity==='passed'?' · integridad SHA/render OK':meta.dataset.integrity==='failed'?' · integridad rechazada':' · integridad pendiente';
+      meta.textContent=verified+' / '+total+' parejas con cámara verificada · '+loadedPairs+' completas en pantalla · '+loadedImages+'/'+totalImages+' imágenes cargadas'+(failedImages?' · '+failedImages+' con error':'')+persistence+integrity;
     }
   }
   function renderCaptureGallery(manifest){
@@ -684,12 +685,15 @@
         totalPairs++;if(pairValid)verifiedPairs++;
         if(before)validReferences++;if(after)validReferences++;
         const pairId=zone.id+'-'+phase.id;
-        const status=pairValid?'Cámara verificada · carga pendiente':cameraVerified?'Cámara verificada · faltan archivos':'Sin verificación de cámara';
+        const validation=row?.captureValidation||{};
+        const cameraDelta=Number.isFinite(Number(validation.cameraSyncDeltaMeters))?number(Number(validation.cameraSyncDeltaMeters)*100,1)+' cm':'—';
+        const frameDelta=validation.renderFrameBarrierVerified===true?'fotograma real OK':'barrera pendiente';
+        const status=pairValid?'Cámara verificada · '+(validation.cameraVerified===true?'pareja sincronizada':'metadatos parciales'):'Sin verificación de cámara';
         return '<article class="capture-evidence-card" data-capture-pair="'+esc(pairId)+'" data-camera-verified="'+String(cameraVerified)+'">'+
           '<div class="capture-evidence-card-head"><strong>'+esc(PHASES.find(item=>item.id===phase.id)?.label||phase.label||phase.id)+'</strong><small>'+esc(phase.time)+'</small></div>'+
           '<div class="capture-evidence-pair">'+captureImageMarkup(before,zone.label||zone.id,pairId,'ANTES')+captureImageMarkup(after,zone.label||zone.id,pairId,'DESPUÉS')+'</div>'+
           '<small class="capture-gallery-pair-state">'+esc(status)+'</small>'+
-          '<div class="capture-gallery-meta">'+(row?.comparison?.changedPixelRatio!=null?number(Number(row.comparison.changedPixelRatio)*100,1)+'% de píxeles distintos':'Sin mapa de diferencias')+'</div>'+
+          '<div class="capture-gallery-meta">'+(row?.comparison?.changedPixelRatio!=null?number(Number(row.comparison.changedPixelRatio)*100,1)+'% de píxeles distintos':'Sin mapa de diferencias')+' · cámara Δ '+cameraDelta+' · '+frameDelta+'</div>'+
           '</article>';
       }).join('');
       const island=Number.isInteger(zone.islandIndex)?' · Isla '+(zone.islandIndex+1):'';
@@ -699,6 +703,7 @@
     meta.dataset.verifiedPairs=String(verifiedPairs);
     meta.dataset.totalPairs=String(totalPairs);
     meta.dataset.persistence=String(persistence.status||'pending');
+    meta.dataset.integrity=data?.captureValidation?.status==='passed'?'passed':data?.captureValidation?.status==='failed'?'failed':'pending';
     if(zones.length){
       gallery.innerHTML=zoneHtml;
       gallery.querySelectorAll('img[data-gallery-image]').forEach(image=>{
