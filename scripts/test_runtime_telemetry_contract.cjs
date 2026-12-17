@@ -133,12 +133,15 @@ async function main() {
   const buildScript = fs.readFileSync(path.join(process.cwd(), "scripts/build_site.py"), "utf8");
   const inspector = fs.readFileSync(path.join(process.cwd(), "inspector/phase1-live.js"), "utf8");
   const workflow = fs.readFileSync(path.join(process.cwd(), ".github/workflows/validate-pr.yml"), "utf8");
+  const serviceWorker = fs.readFileSync(path.join(process.cwd(), "sw.js"), "utf8");
   assert.match(indexHtml, /scripts\/runtime-telemetry\.js\?v=__ELSN_GAME_VERSION__/,
     "The runtime hook must load before game initialization.");
   assert.match(buildScript, /runtime-telemetry\.js/,
     "The production site build must package the runtime module.");
   assert.match(inspector, /__ELSN_RUNTIME_TELEMETRY__/,
     "The Inspector must collect telemetry directly from the game frame.");
+  assert.match(serviceWorker, /runtime-telemetry\\.js\\?v=__ELSN_GAME_VERSION__-runtime-telemetry1/,
+    "The runtime telemetry module must be part of the offline shell and mandatory shell cache.");
   assert.match(workflow, /test_runtime_telemetry_contract\.cjs/,
     "The telemetry contract must run in pull-request validation.");
 
