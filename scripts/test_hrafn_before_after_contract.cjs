@@ -33,7 +33,7 @@ assert.match(capture,/if\(shots\.length>120\)/);
 assert.match(capture,/if\(!manifest\.builds\.before\.build\|\|!manifest\.builds\.after\.build\)/);
 assert.match(capture,/Comparación rechazada: antes y después apuntan al mismo build/);
 assert.match(capture,/cameraReadback/);
-assert.match(capture,/profilesPerIsland: viewProfiles\.length/);
+assert.match(capture,/profilesPerIsland: comparisonPlan\.profileCount/);
 assert.match(capture,/shots\.length!==104/);
 assert.match(capture,/surf-foam/);
 assert.match(capture,/wet-dry-transition/);
