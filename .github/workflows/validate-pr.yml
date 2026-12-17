@@ -78,6 +78,8 @@ jobs:
         run: node scripts/test_session_recorder_idle_contract.cjs
       - name: Test actionable post-match performance reports
         run: node scripts/test_session_report_diagnostics.cjs
+      - name: Test runtime cache, duplicate-read and Inspector telemetry
+        run: node --check scripts/runtime-telemetry.js && node scripts/test_runtime_telemetry_contract.cjs
 
       - name: Test adaptive graphics quality without sacrificing Performance profile
         run: node scripts/test_graphics_quality_contract.cjs

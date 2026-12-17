@@ -28,6 +28,10 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
   let lastWorldUpdateCount = null;
   let unchangedWorldPolls = 0;
   let lastReadError = null;
+  let lastRuntimeTelemetrySequence = 0;
+  let lastRuntimeTelemetrySessionId = null;
+  const startupTelemetrySamples = [];
+  const MAX_STARTUP_TELEMETRY_SAMPLES = 180;
   let lastWorldInspection = null;
   let lastWorldInspectionAnalysis = null;
   const INCIDENT_DB = 'elsn-inspector-incident-vault';
@@ -154,6 +158,13 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     };
   }
 
+  function flushStartupTelemetrySamples() {
+    if (!startupTelemetrySamples.length) return 0;
+    const pending = startupTelemetrySamples.splice(0, startupTelemetrySamples.length);
+    for (const sample of pending) recordHistorySample(sample);
+    return pending.length;
+  }
+
   function recordHistorySample(sample) {
     history.push(sample);
     totalCapturedSamples++;
@@ -221,6 +232,23 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     };
   }
 
+  function readRuntimeTelemetry(win) {
+    try {
+      const telemetry = win && win.__ELSN_RUNTIME_TELEMETRY__;
+      if (!telemetry || typeof telemetry.snapshot !== "function") return null;
+      const sessionId = telemetry.sessionId || null;
+      if (sessionId !== lastRuntimeTelemetrySessionId) {
+        lastRuntimeTelemetrySessionId = sessionId;
+        lastRuntimeTelemetrySequence = 0;
+      }
+      const snapshot = telemetry.snapshot({ sinceSequence: lastRuntimeTelemetrySequence, maxEvents: 24 });
+      if (snapshot && Number.isFinite(snapshot.lastSequence)) lastRuntimeTelemetrySequence = snapshot.lastSequence;
+      return snapshot;
+    } catch (telemetryError) {
+      return { available: false, error: String(telemetryError?.message || telemetryError).slice(0, 180) };
+    }
+  }
+
   function readSnapshot() {
     try {
       const win = frame?.contentWindow;
@@ -228,9 +256,28 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
         lastReadError = 'El juego todavía no está disponible o no comparte el origen del Inspector.';
         return null;
       }
+      const runtimeTelemetry = readRuntimeTelemetry(win);
       if (typeof win.getGameHealthDebug !== 'function') {
         lastReadError = 'El juego no ha publicado getGameHealthDebug().';
-        return null;
+        if (!runtimeTelemetry) return null;
+        const build = win.document.querySelector('meta[name="el-sin-nombre-build"]')?.content || null;
+        return {
+          capturedAt: new Date().toISOString(),
+          visible: document.visibilityState === 'visible',
+          game: {
+            gameStarted: false,
+            measurements: {},
+            frameTiming: {},
+            dataQuality: { validFrameWindow: false, warnings: ['El motor todavía no ha publicado getGameHealthDebug().'] },
+            worldUpdateCount: null
+          },
+          runtimeTelemetry,
+          longTasks: currentLongTaskSummary(win),
+          waterDiagnostics: { available: false, timings: null, note: 'World health API not ready.' },
+          qualityWarnings: ['El juego todavía no ha publicado su API de salud; se conserva la telemetría temprana del arranque.'],
+          gameBuild: build,
+          gameUrl: win.location.href
+        };
       }
       const health = win.getGameHealthDebug();
       if (!health || typeof health !== 'object') {
@@ -272,6 +319,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
         capturedAt: new Date().toISOString(),
         visible: document.visibilityState === 'visible',
         game,
+        runtimeTelemetry,
         longTasks: longTaskSummary,
         waterDiagnostics,
         qualityWarnings,
@@ -840,9 +888,11 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
 
   function startSampling() {
     if (sampleTimer) return;
+    const bufferedStartupSamples = startupTelemetrySamples.splice(0, startupTelemetrySamples.length);
     sessionStartedAt = new Date().toISOString();
     sessionId = window.crypto&&typeof window.crypto.randomUUID==='function'?window.crypto.randomUUID():'inspector-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
     resetSessionMeasurements();
+    for (const startupSample of bufferedStartupSamples) recordHistorySample(startupSample);
     sessionActive = true;
     lastWorldUpdateCount = null;
     unchangedWorldPolls = 0;
@@ -871,6 +921,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
   function beginGameLoad() {
     if(sessionActive)finishLiveSession();
     else stopSampling();
+    startupTelemetrySamples.length = 0;
     resetSessionMeasurements();
     sessionActive = false;
     sessionStartedAt = null;
@@ -905,16 +956,26 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     waitTimer = window.setInterval(() => {
       elapsed += SAMPLE_INTERVAL_MS;
       const sample = readSnapshot();
-      if (sample && sample.game.gameStarted === true) {
-        window.clearInterval(waitTimer);
-        waitTimer = null;
-        $('worldInspectionCapture').disabled = false;
-        startSampling();
-      } else if (elapsed >= 180000) {
+      if (sample) {
+        lastSnapshot = sample;
+        if (sample.game?.gameStarted === true) {
+          window.clearInterval(waitTimer);
+          waitTimer = null;
+          $('worldInspectionCapture').disabled = false;
+          startSampling();
+          return;
+        }
+        if (sample.runtimeTelemetry) {
+          startupTelemetrySamples.push(sample);
+          if (startupTelemetrySamples.length > MAX_STARTUP_TELEMETRY_SAMPLES) startupTelemetrySamples.shift();
+        }
+      }
+      if (elapsed >= 180000) {
+        flushStartupTelemetrySamples();
         window.clearInterval(waitTimer);
         waitTimer = null;
         setLiveControls('error');
-        setStatus(lastReadError || 'No se ha detectado una partida activa en tres minutos. No se han inventado métricas.');
+        setStatus(lastReadError || 'No se ha detectado una partida activa en tres minutos. Se han conservado las lecturas de caché y recursos para descargar el informe.');
       }
     }, SAMPLE_INTERVAL_MS);
   }

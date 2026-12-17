@@ -133,7 +133,11 @@
       "npc-performance": "performance",
       "npc-visual-quality": "water-coast",
       "npc-world-geometry": "terrain-structures",
-      "npc-validation": "materials-lighting"
+      "npc-validation": "materials-lighting",
+      "Eira": "performance",
+      "Sól": "water-coast",
+      "Ulf": "terrain-structures",
+      "Týr": "materials-lighting"
     };
     let queued = 0;
     for (const task of report.tasks.slice(0, 40)) {
@@ -230,7 +234,8 @@
       performance: "npc-performance",
       "water-coast": "npc-visual-quality",
       "terrain-structures": "npc-world-geometry",
-      "materials-lighting": "npc-validation"
+      "materials-lighting": "npc-validation",
+      "asset-loading": "npc-performance"
     };
     for (const specialist of analysis.specialists) {
       const article = make("article", "chart-card");

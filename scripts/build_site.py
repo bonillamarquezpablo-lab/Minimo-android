@@ -4317,6 +4317,19 @@ function updateWildlife(dt){
     startup_coordinator_target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(startup_coordinator_source, startup_coordinator_target)
 
+    # Read-only runtime self-diagnostics: cache, IndexedDB, fetch/XHR and long-task telemetry.
+    runtime_telemetry_source = ROOT / "scripts" / "runtime-telemetry.js"
+    if not runtime_telemetry_source.is_file():
+        raise SystemExit("Falta scripts/runtime-telemetry.js; no se puede empaquetar el diagnóstico del runtime.")
+    runtime_telemetry_check = subprocess.run(
+        [node, "--check", str(runtime_telemetry_source)], capture_output=True, text=True,
+    )
+    if runtime_telemetry_check.returncode != 0:
+        raise SystemExit("Runtime telemetry JavaScript syntax validation failed:\\n" + runtime_telemetry_check.stderr)
+    runtime_telemetry_target = DIST / "scripts" / "runtime-telemetry.js"
+    runtime_telemetry_target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(runtime_telemetry_source, runtime_telemetry_target)
+
     navigation_tag = '<script src="./scripts/nordic/navigation-suite.js" defer></script>'
     if navigation_tag not in html:
         if "</body>" not in html:
