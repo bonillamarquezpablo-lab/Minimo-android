@@ -287,14 +287,7 @@
           let result;
           try { result = original.apply(this, arguments); }
           catch (error) { span.fail(error); throw error; }
-          return Promise.resolve(result).then(value => {
-          span.annotate(resultCounts(value));
-          if (method === 'LoadAssetContainerAsync' && value && typeof value === 'object') {
-            instrumentAssetContainer(value, descriptor, span.id);
-          }
-          span.end();
-          return value;
-        }, error => { span.fail(error); throw error; });
+          return Promise.resolve(result).then(value => { span.end(); return value; }, error => { span.fail(error); throw error; });
         }
         try {
           Object.defineProperty(tracedCacheOperation, '__elsnTraceWrapped', { value: true });
@@ -540,7 +533,14 @@
         let result;
         try { result = original.apply(this, arguments); }
         catch (error) { span.fail(error); throw error; }
-        return Promise.resolve(result).then(value => { span.end(); return value; }, error => { span.fail(error); throw error; });
+        return Promise.resolve(result).then(value => {
+          span.annotate(resultCounts(value));
+          if (method === 'LoadAssetContainerAsync' && value && typeof value === 'object') {
+            instrumentAssetContainer(value, descriptor, span.id);
+          }
+          span.end();
+          return value;
+        }, error => { span.fail(error); throw error; });
       }
       try {
         Object.defineProperty(tracedSceneLoader, '__elsnTraceWrapped', { value: true });
