@@ -185,9 +185,6 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
     pausedDurationMs = 0;
     backgroundPauseCount = 0;
     samplingPausedAt = null;
-    startupTelemetrySamples.length = 0;
-    lastRuntimeTelemetrySequence = 0;
-    lastRuntimeTelemetrySessionId = null;
     lastRenderedAnalysis = null;
     lastAnalysisSampleCount = -1;
   }
@@ -891,9 +888,11 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
 
   function startSampling() {
     if (sampleTimer) return;
+    const bufferedStartupSamples = startupTelemetrySamples.splice(0, startupTelemetrySamples.length);
     sessionStartedAt = new Date().toISOString();
     sessionId = window.crypto&&typeof window.crypto.randomUUID==='function'?window.crypto.randomUUID():'inspector-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
     resetSessionMeasurements();
+    for (const startupSample of bufferedStartupSamples) recordHistorySample(startupSample);
     sessionActive = true;
     lastWorldUpdateCount = null;
     unchangedWorldPolls = 0;
@@ -922,6 +921,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
   function beginGameLoad() {
     if(sessionActive)finishLiveSession();
     else stopSampling();
+    startupTelemetrySamples.length = 0;
     resetSessionMeasurements();
     sessionActive = false;
     sessionStartedAt = null;
@@ -959,7 +959,6 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
       if (sample) {
         lastSnapshot = sample;
         if (sample.game?.gameStarted === true) {
-          flushStartupTelemetrySamples();
           window.clearInterval(waitTimer);
           waitTimer = null;
           $('worldInspectionCapture').disabled = false;
