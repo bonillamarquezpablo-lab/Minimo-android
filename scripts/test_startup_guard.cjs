@@ -101,6 +101,12 @@ for(const marker of [
   'scene.whenReadyAsync()',
   'sceneReadyTimeout'
 ]) assert.ok(barrier.includes(marker),'Falta una dependencia de arranque obligatorio/medido: '+marker);
+assert.match(html,/function recordNpcStartupTrace\(stage,details=\{\}\)/);
+assert.match(html,/window\.__ELSN_NPC_STARTUP_TRACE__/);
+assert.match(html,/babylon-import:start/);
+assert.match(html,/knight-instance:start/);
+assert.match(html,/civilian-instance:start/);
+assert.match(fs.readFileSync('scripts/player-startup-smoke.mjs','utf8'),/npcStartupTrace:window\.__ELSN_NPC_STARTUP_TRACE__/);
 
 // The HTML marker is a build-time template anchor only. build_site.py must replace it
 // with bounded material-variant compilation for the active island and initial camera view;
