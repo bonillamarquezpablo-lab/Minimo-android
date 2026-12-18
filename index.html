@@ -5988,6 +5988,18 @@ void main(void){
  const ENEMY_HUMAN_CACHE_KEY='armored-knight-rigged-glb-v6';
  const CIVILIAN_HUMAN_CACHE_KEY='norse-peasant-man-rigged-glb-v3';
  let enemyHumanContainer=null,civilianHumanContainer=null,enemyHumanLoadPromise=null,enemyHumanSourceBytes=0,civilianHumanSourceBytes=0;
+ const npcStartupTrace=window.__ELSN_NPC_STARTUP_TRACE__={state:'idle',stage:'not-started',startedAt:null,updatedAt:null,history:[]};
+ function recordNpcStartupTrace(stage,details={}){
+  const now=new Date().toISOString();
+  if(!npcStartupTrace.startedAt)npcStartupTrace.startedAt=now;
+  npcStartupTrace.state=/failed|error/.test(String(stage))?'failed':(/ready|complete/.test(String(stage))?'ready':'loading');
+  npcStartupTrace.stage=String(stage);
+  npcStartupTrace.updatedAt=now;
+  npcStartupTrace.history.push({stage:String(stage),at:now,elapsedMs:Number((performance.now()-(npcStartupTrace.startedAtPerformance||performance.now())).toFixed(1)),...details});
+  if(npcStartupTrace.history.length>100)npcStartupTrace.history.splice(0,npcStartupTrace.history.length-100);
+  if(!npcStartupTrace.startedAtPerformance)npcStartupTrace.startedAtPerformance=performance.now();
+  console.info('[NPC_STARTUP_TRACE]',{stage:String(stage),...details});
+ }
 
 
 
@@ -6599,7 +6611,8 @@ void main(void){
   nodes.forEach(node=>{if(!node||isDisposed(node)||typeof node.dispose!=='function')return;try{node.dispose(false,true);}catch(_){}});
  };
  async function loadEnemyHumanCharacters(){
-  if(enemyHumanLoadPromise)return enemyHumanLoadPromise;
+  if(enemyHumanLoadPromise){recordNpcStartupTrace('loader:reuse-existing-promise');return enemyHumanLoadPromise;}
+  recordNpcStartupTrace('loader:begin',{enemyParts:humanEnemyParts.length,civilianParts:humanCivilianParts.length});
   enemyHumanLoadPromise=(async()=>{
    // Importar primero guardianes y aldeanos de la isla inicial; los demás actores quedan en cola por proximidad.
    // La importación se mantiene secuencial en móviles para contener los picos de memoria.
@@ -6630,8 +6643,10 @@ void main(void){
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),120000);
     try{
      const resolvedUrl=new URL(url,document.baseURI);
+     recordNpcStartupTrace('model-prefetch-await',{label,url:resolvedUrl.href});
      const prefetchedBlob=await takePrefetchedStartupModel(resolvedUrl.href,label);
-     if(prefetchedBlob){setAssetLoadingProgress('enemy',100,label+' · preparado en paralelo');return prefetchedBlob;}
+     if(prefetchedBlob){recordNpcStartupTrace('model-prefetch-ready',{label,bytes:prefetchedBlob.size});setAssetLoadingProgress('enemy',100,label+' · preparado en paralelo');return prefetchedBlob;}
+     recordNpcStartupTrace('model-prefetch-miss',{label});
      const sameOrigin=resolvedUrl.origin===location.origin;
      const response=await fetch(resolvedUrl.href,{mode:sameOrigin?'same-origin':'cors',cache:sameOrigin?'force-cache':'no-cache',credentials:sameOrigin?'same-origin':'omit',signal:controller.signal,headers:{'Accept':'model/gltf-binary,application/octet-stream,*/*'}});
      if(response.type==='opaque')throw new Error('Grab3D bloqueó el acceso CORS al archivo.');
@@ -6657,9 +6672,14 @@ void main(void){
    };
    const containerFromBlob=async(blob,label)=>{
     const objectUrl=URL.createObjectURL(blob);let container;
-    try{container=await timedGlbStage(label,'importación Babylon',()=>B.SceneLoader.LoadAssetContainerAsync('',objectUrl,scene,null,'.glb'),blob.size,120000);}
-    catch(err){throw new Error(label+' descargado, pero Babylon no pudo importarlo: '+(err&&err.message?err.message:String(err)));}
-    finally{URL.revokeObjectURL(objectUrl);}
+    recordNpcStartupTrace('babylon-import:start',{label,bytes:blob.size,meshCount:scene.meshes?.length||0});
+    try{
+     container=await timedGlbStage(label,'importación Babylon',()=>B.SceneLoader.LoadAssetContainerAsync('',objectUrl,scene,null,'.glb'),blob.size,120000);
+     recordNpcStartupTrace('babylon-import:ready',{label,bytes:blob.size,meshes:container?.meshes?.length||0,skeletons:container?.skeletons?.length||0,animationGroups:container?.animationGroups?.length||0});
+    }catch(err){
+     recordNpcStartupTrace('babylon-import:failed',{label,bytes:blob.size,error:String(err&&err.message||err)});
+     throw new Error(label+' descargado, pero Babylon no pudo importarlo: '+(err&&err.message?err.message:String(err)));
+    }finally{URL.revokeObjectURL(objectUrl);}
     if(!container||typeof container.instantiateModelsToScene!=='function')throw new Error(label+': Babylon no creó un contenedor GLB válido.');
     return container;
    };
@@ -6669,9 +6689,11 @@ void main(void){
     if(parts.realHuman&&parts.realHuman.role==='knight'){loadedWarriors++;if(isHomeGuard)loadedHomeGuards++;return;}
     const modelIndex=Math.max(0,warriorPartsToLoad.indexOf(parts)),mountStartedAt=performance.now();
     let inst=null;
+    recordNpcStartupTrace('knight-instance:start',{name:parts.name||'guard',index:modelIndex});
     try{
      inst=knightContainer.instantiateModelsToScene(name=>name+'_ArmoredKnight_'+modelIndex,false);
      attachEnemyHumanModel(parts,inst,modelIndex,'knight');
+     recordNpcStartupTrace('knight-instance:ready',{name:parts.name||'guard',index:modelIndex,meshes:inst?.rootNodes?.length||0});
      recordGlbTiming('Caballero '+(parts.name||modelIndex),'instanciación y montaje',performance.now()-mountStartedAt,enemyHumanSourceBytes,true);
      loadedWarriors++;if(isHomeGuard)loadedHomeGuards++;
     }catch(err){
@@ -6688,8 +6710,11 @@ void main(void){
     let blob=null,source='';
     // Cache API can be delayed by a busy Service Worker during mobile entry. Bound
     // the cache lookup so the civilian GLB download can start alongside the knight.
-    try{blob=await Promise.race([readCivilianHumanCache(),new Promise(resolve=>setTimeout(()=>resolve(null),4000))]);}
-    catch(cacheError){console.info('La consulta de caché de aldeanos falló; se usará la descarga validada:',cacheError);}
+    try{
+     recordNpcStartupTrace('civilian-cache-lookup:start');
+     blob=await Promise.race([readCivilianHumanCache(),new Promise(resolve=>setTimeout(()=>resolve(null),4000))]);
+     recordNpcStartupTrace('civilian-cache-lookup:complete',{cacheHit:!!blob,bytes:blob?.size||0});
+    }catch(cacheError){recordNpcStartupTrace('civilian-cache-lookup:failed',{error:String(cacheError?.message||cacheError)});console.info('La consulta de caché de aldeanos falló; se usará la descarga validada:',cacheError);}
     if(blob)source='caché propia de aldeanos';
     if(blob&&!await isValidGLB(blob)){console.warn('Caché de aldeanos inválida; se volverá a descargar.');blob=null;}
     if(!blob){report('Preparando en paralelo el modelo humano de los aldeanos…');const downloaded=await downloadCivilianGLB();blob=downloaded.blob;source='Grab3D · Man Base Mesh rigged · '+downloaded.url;void saveCivilianHumanCache(blob);}
@@ -6703,7 +6728,9 @@ void main(void){
       let knightBlob=null,knightSource='';
       // IndexedDB may be blocked by another tab or a slow browser. Use it opportunistically,
       // but never let a cache lookup hold the required character import indefinitely.
+      recordNpcStartupTrace('knight-cache-lookup:start');
       const cachedKnight=await Promise.race([readEnemyHumanCache(),new Promise(resolve=>setTimeout(()=>resolve(null),1800))]);
+      recordNpcStartupTrace('knight-cache-lookup:complete',{cacheHit:!!cachedKnight,bytes:cachedKnight?.size||0});
       if(cachedKnight&&await isValidGLB(cachedKnight)){knightBlob=cachedKnight;knightSource='caché propia del caballero';}
       if(knightBlob&&playerHumanBlob&&await sameBlobBytes(knightBlob,playerHumanBlob)){
        console.warn('Caché descartada: era exactamente el GLB del protagonista, no el caballero.');knightBlob=null;knightSource='caché contaminada descartada';
@@ -6713,7 +6740,10 @@ void main(void){
        // The validated GLB is already in memory; persistence must not hold up Babylon import.
        void saveEnemyHumanCache(knightBlob);knightSource='Grab3D · Armored Knight';
       }
-      enemyHumanSourceBytes=knightBlob.size;knightContainer=await containerFromBlob(knightBlob,'El caballero acorazado');enemyHumanContainer=knightContainer;
+      enemyHumanSourceBytes=knightBlob.size;
+      recordNpcStartupTrace('knight-container:import-requested',{source:knightSource,bytes:knightBlob.size});
+      knightContainer=await containerFromBlob(knightBlob,'El caballero acorazado');enemyHumanContainer=knightContainer;
+      recordNpcStartupTrace('knight-container:assigned',{source:knightSource,bytes:knightBlob.size});
       console.info('Knight GLB ready',{source:knightSource,bytes:knightBlob.size,asset:ENEMY_HUMAN_GLB_URL});
      }catch(knightError){
       const reason=(knightError&&knightError.message)?knightError.message:String(knightError||'error desconocido');
@@ -6747,7 +6777,8 @@ void main(void){
        const parts=civilianPartsToLoad[i];if(parts.realHuman&&parts.realHuman.role==='civilian'){loadedCivilians++;continue;}
        let inst=null;
        const mountStartedAt=performance.now();
-       try{inst=civilianContainer.instantiateModelsToScene(name=>name+'_Peasant_'+i,false);attachEnemyHumanModel(parts,inst,i,'civilian');recordGlbTiming('Aldeano '+(parts.name||i),'instanciación y montaje',performance.now()-mountStartedAt,civilianHumanSourceBytes,true);loadedCivilians++;}
+       recordNpcStartupTrace('civilian-instance:start',{name:parts.name||('civilian-'+i),index:i});
+       try{inst=civilianContainer.instantiateModelsToScene(name=>name+'_Peasant_'+i,false);attachEnemyHumanModel(parts,inst,i,'civilian');recordNpcStartupTrace('civilian-instance:ready',{name:parts.name||('civilian-'+i),index:i,meshes:inst?.rootNodes?.length||0});recordGlbTiming('Aldeano '+(parts.name||i),'instanciación y montaje',performance.now()-mountStartedAt,civilianHumanSourceBytes,true);loadedCivilians++;}
        catch(err){const reason=(err&&err.message)?err.message:String(err||'error desconocido');recordGlbTiming('Aldeano '+(parts.name||i),'instanciación y montaje',performance.now()-mountStartedAt,civilianHumanSourceBytes,false);failures.push((parts.name||('aldeano '+i))+': '+reason);console.error('No se pudo montar el aldeano '+i,reason,err);disposeFailedInstance(inst);}
        await yieldMobileFrame();
       }
@@ -6775,9 +6806,11 @@ void main(void){
     const requiredReady=loadedWarriors===warriorTotal&&loadedCivilians===civilianTotal&&warriorTotal>0&&civilianTotal>0;
     console.info('Complete Norse NPC roster ready before entry',{loadedWarriors,warriorTotal,loadedCivilians,civilianTotal,failures:failures.length,firstVillageDefendersFirst:true,civiliansBeforeDistantWarriors:true,loadedHomeGuards,homeGuardTotal,requiredReady});
     if(!requiredReady)throw new Error('NPC iniciales incompletos antes de entrar: guerreros '+loadedWarriors+'/'+warriorTotal+', aldeanos '+loadedCivilians+'/'+civilianTotal+'. '+failures.slice(0,3).join(' · '));
+    recordNpcStartupTrace('roster:ready',{loadedWarriors,warriorTotal,loadedCivilians,civilianTotal});
     return loaded;
    }catch(err){
     const detail=(err&&err.message)?err.message:String(err||'error desconocido');
+    recordNpcStartupTrace('roster:failed',{error:detail,loadedWarriors,warriorTotal,loadedCivilians,civilianTotal});
     const text='PERSONAJES SECUNDARIOS 3D NO CARGADOS: '+detail;
     showCivilianModelInstaller(humanCivilianParts.length>0);
     console.error(text,err);report('Fallo de personajes obligatorios. Pulsa REINTENTAR.',false);if(modelStatusText)modelStatusText.textContent=text;setModelStatus(text,!gameStarted);setAssetLoadingProgress('enemy',100,'Fallaron personajes obligatorios.');throw new Error(text);
@@ -14094,6 +14127,7 @@ function update(dt){
  function startNpcHumanModels(){
   if(enemyHumanModelsStarted)return enemyHumanLoadTask;
   enemyHumanModelsStarted=true;
+  recordNpcStartupTrace('npc-roster:load-requested');
   console.info('Preparando modelos humanos GLB de guardianes y aldeanos como mejora visual del roster.');
   const npcLoadStarted=performance.now();startupTaskCurrent='GLB caballeros y aldeanos';
   enemyHumanLoadTask=loadEnemyHumanCharacters().then(value=>{
@@ -14106,8 +14140,14 @@ function update(dt){
    const readyCivilians=requiredCivilians.filter(p=>p.realHuman&&p.realHuman.role==='civilian').length;
    window.__elSinNombreStartupNpcRoster={requiredWarriors:requiredWarriors.length,readyWarriors,requiredCivilians:requiredCivilians.length,readyCivilians,lowMemoryNpcBudget,ready:readyWarriors===requiredWarriors.length&&readyCivilians===requiredCivilians.length};
    if(!window.__elSinNombreStartupNpcRoster.ready)throw new Error('Roster humano completo incompleto: '+readyWarriors+'/'+requiredWarriors.length+' guerreros y '+readyCivilians+'/'+requiredCivilians.length+' aldeanos.');
-   recordStartupTask('GLB caballeros y aldeanos',npcLoadStarted,performance.now(),'ready',window.__elSinNombreStartupNpcRoster);return value;
-  },error=>{recordStartupTask('GLB caballeros y aldeanos',npcLoadStarted,performance.now(),'failed',{message:String(error&&error.message||error)});throw error;});
+   recordStartupTask('GLB caballeros y aldeanos',npcLoadStarted,performance.now(),'ready',window.__elSinNombreStartupNpcRoster);
+   recordNpcStartupTrace('npc-roster:verified-ready',window.__elSinNombreStartupNpcRoster);
+   return value;
+  },error=>{
+   recordNpcStartupTrace('npc-roster:verification-failed',{message:String(error&&error.message||error)});
+   recordStartupTask('GLB caballeros y aldeanos',npcLoadStarted,performance.now(),'failed',{message:String(error&&error.message||error)});
+   throw error;
+  });
   return enemyHumanLoadTask;
  }
 
@@ -15113,7 +15153,39 @@ function update(dt){
   }
   const captureTexturePropertyNames=new Set(['diffuseTexture','ambientTexture','opacityTexture','reflectionTexture','emissiveTexture','specularTexture','bumpTexture','lightmapTexture','refractionTexture','albedoTexture','metallicTexture','roughnessTexture','metallicReflectanceTexture','microSurfaceTexture','reflectivityTexture','environmentBRDFTexture','baseTexture','normalTexture','occlusionTexture','opacityFresnelTexture','detailMap','transmissionTexture','thicknessTexture','iridescenceTexture','iridescenceThicknessTexture','sheenTexture','clearCoatTexture','clearCoatBumpTexture','clearCoatTintTexture','anisotropyTexture','baseWeightTexture','baseDiffuseTexture','baseRoughnessTexture','baseColorTexture','metalnessTexture','normalMapTexture','projectionTexture','renderTargetTexture']);
   function reportTextureCaptureProgress(stage,details={}){if(!testModeEnabled)return;const payload={stage,atMs:Number(performance.now().toFixed(1)),...details};window.__ELSN_CAPTURE_PROGRESS__=payload;console.info('[TEXTURE_CAPTURE_PROGRESS]',payload);}
-  async function captureTextureReadinessSnapshot(){const snapshotStartedAt=performance.now();reportTextureCaptureProgress('texture-snapshot:start',{sceneMeshes:scene.meshes?.length||0,sceneMaterials:scene.materials?.length||0,sceneTextures:scene.textures?.length||0});
+  async function captureTextureReadinessSnapshot(){
+   const callbacks=Array.isArray(engine._activeRenderLoops)?engine._activeRenderLoops.slice():[];
+   const wasRunning=callbacks.length>0;
+   let stopped=false,result=null,scanError=null,callbacksRestored=0;
+   const restoreErrors=[];
+   try{
+    if(wasRunning){engine.stopRenderLoop();stopped=true;}
+    result=await captureTextureReadinessSnapshotBody();
+   }catch(error){scanError=error;}
+   finally{
+    if(stopped){
+     for(const callback of callbacks){
+      if(typeof callback!=='function')continue;
+      try{engine.runRenderLoop(callback);callbacksRestored++;}
+      catch(error){restoreErrors.push(String(error?.message||error));}
+     }
+    }
+    if(result?.report){
+     result.report.renderLoopSuspension={
+      wasRunning,stopped,callbacksBefore:callbacks.length,
+      callbacksRestored,restored:!stopped||callbacksRestored===callbacks.length,
+      restoreErrors
+     };
+    }
+   }
+   if(scanError){
+    if(restoreErrors.length)scanError.message=String(scanError.message||scanError)+' · Render-loop restore: '+restoreErrors.join('; ');
+    throw scanError;
+   }
+   if(restoreErrors.length)throw new Error('No se pudieron restaurar todos los callbacks del render tras la inspección de texturas: '+restoreErrors.join('; '));
+   return result;
+  }
+  async function captureTextureReadinessSnapshotBody(){const snapshotStartedAt=performance.now();reportTextureCaptureProgress('texture-snapshot:start',{sceneMeshes:scene.meshes?.length||0,sceneMaterials:scene.materials?.length||0,sceneTextures:scene.textures?.length||0});
    const activeCamera=scene.activeCamera||camera;let frustumPlanes=null,frustumCheckAvailable=false;try{activeCamera.getViewMatrix(true);activeCamera.getProjectionMatrix(true);if(B.Frustum?.GetPlanes){frustumPlanes=B.Frustum.GetPlanes(activeCamera.getTransformationMatrix());frustumCheckAvailable=!!frustumPlanes;}}catch(_){}
    let activeSet=null;try{const list=scene.getActiveMeshes?.();if(list){const rows=list.data&&Number.isFinite(list.length)?list.data.slice(0,list.length):(Array.isArray(list)?list:[]);activeSet=new Set(rows);}}catch(_){}
    const textures=new Set((scene.textures||[]).filter(t=>t&&!t.isDisposed?.())),usage=new Map(),visibleMaterials=new Set(),meshForMaterial=new Map(),scanState={errors:[],materialsScanned:new Set(),meshesScanned:0,referenceRootsScanned:0,walkedObjects:0,yieldCount:0,yieldedMs:0,budgetExceeded:false},scanBudgetMs=15000,snapshotDeadline=snapshotStartedAt+scanBudgetMs;let scanYieldStarted=performance.now();const yieldScan=async(force=false)=>{if(performance.now()>=snapshotDeadline){scanState.budgetExceeded=true;reportTextureCaptureProgress('texture-snapshot:budget-exceeded',{scanBudgetMs,walkedObjects:scanState.walkedObjects,materialsScanned:scanState.materialsScanned.size,meshesScanned:scanState.meshesScanned,referenceRootsScanned:scanState.referenceRootsScanned});return;}if(!force&&scanState.walkedObjects%120!==0&&performance.now()-scanYieldStarted<8)return;const started=performance.now();await new Promise(resolve=>setTimeout(resolve,0));scanState.yieldCount++;scanState.yieldedMs+=performance.now()-started;scanYieldStarted=performance.now();if(performance.now()>=snapshotDeadline)scanState.budgetExceeded=true;};
