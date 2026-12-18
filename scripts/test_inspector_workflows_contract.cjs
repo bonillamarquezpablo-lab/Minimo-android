@@ -19,7 +19,9 @@ for(const file of ['scripts/fauna-visual-capture.mjs','scripts/create_fauna_cont
   assert.ok(scopedPush.includes(file),'Missing scoped fauna path: '+file);
 }
 assert.ok(!/^  pull_request:/m.test(mainTriggers),'Pull requests must not launch the full Inspector.');
-assert.doesNotMatch(scopedPush,/scripts\/build_site\.py|scripts\/test_mobile_startup_loading\.cjs|scripts\/test_wildlife_runtime_contract\.cjs/,'General build and runtime changes must not launch the full cloud lab.');
+// build_site.py is included only because this candidate uses it to emit the Inspector's
+// live rock-grounding diagnostics; unrelated mobile/wildlife runtime tests remain excluded.
+assert.doesNotMatch(scopedPush,/scripts\/test_mobile_startup_loading\.cjs|scripts\/test_wildlife_runtime_contract\.cjs/,'Unrelated mobile and wildlife runtime changes must not launch the full cloud lab.');
 const hrafnTriggers=hrafn.slice(hrafn.indexOf('on:\n'),hrafn.indexOf('\npermissions:'));
 assert.ok(hrafnTriggers.includes('workflow_dispatch:')&&!/^  pull_request:/m.test(hrafnTriggers),'Hrafn measurements must also be manual-only.');
 assert.match(validate,/pull_request:/,'Ordinary pull-request validation must remain enabled.');
