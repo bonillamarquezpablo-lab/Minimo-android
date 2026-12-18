@@ -13,6 +13,7 @@ function isCompletedStartupSnapshot(snapshot) {
   const spatial = resources.spatialIndex;
   const scene = resources.scene;
   const fauna = resources.fauna;
+  const npcRoster = resources.npcRoster;
   const npcVisuals = resources.npcVisuals;
   const clean = value => Array.isArray(value) && value.length === 0;
   const criticalSceneReady = scene?.criticalMeshesReady === true &&
@@ -32,8 +33,8 @@ function isCompletedStartupSnapshot(snapshot) {
     resources.audioRequiredForEntry === false &&
     fauna?.required === true &&
     fauna?.complete === true &&
-    npcVisuals?.ready === true &&
-    Number(npcVisuals.nearbyFallbackCount) === 0 &&
+    npcRoster?.gameplayReady === true &&
+    npcVisuals?.gameplayActorsReady === true &&
     player.modelReady === true &&
     player.loading === false &&
     Number(player.realPlayerMeshCount) > 0 &&
