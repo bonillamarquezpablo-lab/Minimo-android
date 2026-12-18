@@ -14159,8 +14159,8 @@ function update(dt){
   return initialIslandWarriors.some(p=>!p.realHuman||p.realHuman.role!=='knight')||initialIslandCivilians.some(p=>!p.realHuman||p.realHuman.role!=='civilian');
  }
  async function retryMissingEnemyVikings(){
-  // Evitar descargas/importaciones de NPC una vez abierta la campaña.
-  if(gameStarted||!enemyHumanModelsStarted)return false;
+  // Los reintentos post-entrada se serializan con enemyHumanRetryPromise y la promesa del loader.
+  if(!enemyHumanModelsStarted)return false;
   if(enemyHumanRetryPromise)return enemyHumanRetryPromise;
   if(!navigator.onLine||!hasMissingEnemyVikings())return false;
   enemyHumanRetryPromise=(async()=>{
@@ -14169,13 +14169,28 @@ function update(dt){
    if(!navigator.onLine||!hasMissingEnemyVikings())return !hasMissingEnemyVikings();
    enemyHumanLoadPromise=null;
    await loadEnemyHumanCharacters();
-   return !hasMissingEnemyVikings();
+   const complete=!hasMissingEnemyVikings();
+   if(complete){
+    const budget=getInitialNpcVisualBudget();
+    const warriors=humanEnemyParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex&&/^VillageGuard/.test(String(p.name||''))).slice(0,budget);
+    const civilians=humanCivilianParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex).slice(0,budget);
+    const readyWarriors=warriors.filter(p=>p.realHuman&&p.realHuman.role==='knight').length;
+    const readyCivilians=civilians.filter(p=>p.realHuman&&p.realHuman.role==='civilian').length;
+    const roster=window.__elSinNombreStartupNpcRoster||{};
+    Object.assign(roster,{state:'ready-after-entry',gameplayReady:true,modelsReady:readyWarriors===warriors.length&&readyCivilians===civilians.length,ready:readyWarriors===warriors.length&&readyCivilians===civilians.length,requiredWarriors:warriors.length,readyWarriors,requiredCivilians:civilians.length,readyCivilians,deferred:false,finishedAt:new Date().toISOString()});
+    window.__elSinNombreStartupNpcRoster=roster;
+    if(window.__ELSN_OPTIONAL_NPC_MODELS__){window.__ELSN_OPTIONAL_NPC_MODELS__.state=roster.modelsReady?'ready-after-entry':'optional-failed';window.__ELSN_OPTIONAL_NPC_MODELS__.finishedAt=roster.finishedAt;window.__ELSN_OPTIONAL_NPC_MODELS__.deferred=false;}
+    if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc=roster.modelsReady?'ready-after-entry':'optional-failed';
+    recordStartupTask('Reintento de mejora GLB NPC',performance.now(),performance.now(),roster.modelsReady?'ready-after-entry':'optional-failed',roster);
+    if(roster.modelsReady&&typeof scheduleNearbyNpcVisualUpgrades==='function')scheduleNearbyNpcVisualUpgrades();
+   }
+   return complete;
   })();
   try{return await enemyHumanRetryPromise;}
   finally{enemyHumanRetryPromise=null;}
  }
  function scheduleMissingEnemyVikingsRetry(delay=12000){
-  if(gameStarted||!enemyHumanModelsStarted||enemyHumanRetryAttempts>=3||enemyHumanRetryScheduled||!hasMissingEnemyVikings())return;
+  if(!enemyHumanModelsStarted||enemyHumanRetryAttempts>=3||enemyHumanRetryScheduled||!hasMissingEnemyVikings())return;
   enemyHumanRetryScheduled=true;enemyHumanRetryAttempts++;
   setTimeout(async()=>{
    enemyHumanRetryScheduled=false;
@@ -14183,8 +14198,8 @@ function update(dt){
    if(hasMissingEnemyVikings())scheduleMissingEnemyVikingsRetry([30000,60000,90000][Math.min(2,enemyHumanRetryAttempts-1)]);
   },delay);
  }
- window.addEventListener('online',()=>{if(!gameStarted&&enemyHumanModelsStarted)setTimeout(retryMissingEnemyVikings,1800);});
- document.addEventListener('visibilitychange',()=>{if(!gameStarted&&!document.hidden&&navigator.onLine&&enemyHumanModelsStarted)setTimeout(retryMissingEnemyVikings,2200);});
+ window.addEventListener('online',()=>{if(enemyHumanModelsStarted)setTimeout(retryMissingEnemyVikings,1800);});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator.onLine&&enemyHumanModelsStarted)setTimeout(retryMissingEnemyVikings,2200);});
  // Reintentos serializados: un fallo de red no deja los modelos provisionales sin otra oportunidad,
  // pero tampoco crea descargas duplicadas que consuman memoria de GPU y RAM en el móvil.
 
