@@ -3825,8 +3825,8 @@ function updateWildlife(dt){
     }
     Promise.resolve(npcStartupPromise).then(()=>{
      const roster=window.__elSinNombreStartupNpcRoster||{};
-     roster.deferred=false;roster.state='ready-after-entry';
-     state.state='ready-after-entry';state.finishedAt=new Date().toISOString();
+     roster.gameplayReady=true;roster.modelsReady=roster.ready===true;roster.deferred=false;roster.state=roster.modelsReady?'ready-after-entry':'optional-failed';roster.finishedAt=new Date().toISOString();
+     state.state=roster.modelsReady?'ready-after-entry':'optional-failed';state.finishedAt=roster.finishedAt;
      if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='ready-after-entry';
      recordStartupTask('Mejora GLB inicial de NPC cercanos',npcLoadStarted,performance.now(),'ready-after-entry',roster);
      if(typeof scheduleNearbyNpcVisualUpgrades==='function')scheduleNearbyNpcVisualUpgrades();
