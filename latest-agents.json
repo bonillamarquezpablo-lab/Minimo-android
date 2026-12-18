@@ -2,39 +2,35 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-18T01:38:35.941Z",
+  "generatedAt": "2026-12-18T07:19:10.691Z",
   "run": {
-    "id": "49972774915",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/49972774915",
-    "commit": "05928486165e09c53720fe9f089b327551c6da3d",
-    "ref": "refs/heads/feat/inspector-coastal-texture-ab-capture"
+    "id": "50242006341",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/50242006341",
+    "commit": "0a5e832ca19d476d2a3830f699c85b191c2a90d8",
+    "ref": "refs/heads/main"
   },
   "summary": {
-    "inspectionLevel": "deep",
-    "phases": 5,
-    "passed": 0,
-    "failed": 4,
-    "skipped": 0,
-    "unknown": 1,
+    "inspectionLevel": "complete",
+    "phases": 11,
+    "passed": 4,
+    "failed": 5,
+    "skipped": 2,
+    "unknown": 0,
     "evidenceMissing": [
       "artifacts/hrafn-before-after/manifest.json"
     ],
-    "faunaVerdict": null,
+    "faunaVerdict": "captured",
     "faunaFailures": 0,
     "invalidFaunaRasters": 0,
-    "warriors": null,
-    "civilians": null,
-    "hostileWarriors": null,
-    "missingNpcRosters": [
-      "warriors",
-      "civilians",
-      "hostileEntities"
-    ],
-    "nearbyWarriors": null,
-    "visibleGlbWarriors": null,
-    "invisibleWarriors": null,
-    "nearbyCivilians": null,
-    "invisibleCivilians": null
+    "warriors": 27,
+    "civilians": 8,
+    "hostileWarriors": 21,
+    "missingNpcRosters": [],
+    "nearbyWarriors": 6,
+    "visibleGlbWarriors": 6,
+    "invisibleWarriors": 0,
+    "nearbyCivilians": 3,
+    "invisibleCivilians": 0
   },
   "agents": [
     {
@@ -69,7 +65,7 @@
       "findings": [
         {
           "metric": "sceneCaptures",
-          "value": 4,
+          "value": 38,
           "unit": "captures"
         },
         {
@@ -78,8 +74,54 @@
           "unit": "captures"
         },
         {
-          "status": "visual-evidence-missing",
-          "message": "No se ha conectado al análisis el manifiesto visual de fauna ni el inventario bajo demanda de guerreros."
+          "metric": "sceneContactSheet",
+          "value": "available",
+          "unit": "artifact"
+        },
+        {
+          "metric": "faunaVerdict",
+          "value": "captured",
+          "unit": "verdict"
+        },
+        {
+          "metric": "faunaActors",
+          "value": 8,
+          "unit": "actors"
+        },
+        {
+          "metric": "faunaViews",
+          "value": 40,
+          "unit": "views"
+        },
+        {
+          "metric": "warriorRoster",
+          "value": 27,
+          "unit": "actors"
+        },
+        {
+          "metric": "nearbyGlbWarriorsVisible",
+          "value": 6,
+          "unit": "warriors"
+        },
+        {
+          "metric": "nearbyWarriorsWithoutBody",
+          "value": 0,
+          "unit": "warriors"
+        },
+        {
+          "metric": "civilianRoster",
+          "value": 8,
+          "unit": "actors"
+        },
+        {
+          "metric": "nearbyCiviliansWithoutBody",
+          "value": 0,
+          "unit": "civilians"
+        },
+        {
+          "metric": "hostileWarriorRoster",
+          "value": 21,
+          "unit": "actors"
         },
         {
           "status": "visual-judgement-pending",
@@ -128,51 +170,60 @@
       "findings": [
         {
           "status": "failed-phase",
-          "phase": "Arranque del juego y modelo vikingo real",
-          "result": "failed",
-          "durationMs": 284599,
-          "error": "exit=1 signal=none"
-        },
-        {
-          "status": "failed-phase",
           "phase": "Texturas, carga y preparación de cámara",
           "result": "failed",
-          "durationMs": 145943,
+          "durationMs": 190919,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Cimentación, estructuras y simulación de reparación en entorno desechable",
           "result": "failed",
-          "durationMs": 102786,
+          "durationMs": 95938,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Referencias costeras, agua, visibilidad y capturas de entorno",
           "result": "failed",
-          "durationMs": 96678,
+          "durationMs": 99916,
           "error": "exit=1 signal=none"
         },
         {
-          "status": "unknown-phase-status",
+          "status": "failed-phase",
           "phase": "Inventario completo, identidades y cámaras desde el agua",
-          "result": "running",
-          "error": null
+          "result": "timed_out",
+          "durationMs": 1207113,
+          "error": "Exceeded phase timeout of 1200000 ms. The child did not close after SIGKILL."
+        },
+        {
+          "status": "failed-phase",
+          "phase": "Lámina de referencias costeras",
+          "result": "failed",
+          "durationMs": 51,
+          "error": "exit=1 signal=none"
+        },
+        {
+          "status": "npc-visuals-measured",
+          "phase": "complete-warrior-civilian-and-hostile-roster",
+          "missingRosters": [],
+          "warriors": 27,
+          "unrenderableWarriors": 0,
+          "civilians": 8,
+          "unrenderableCivilians": 0,
+          "hostileWarriors": 21,
+          "unrenderableHostileWarriors": 0,
+          "nearbyWarriors": 6,
+          "visibleGlbWarriors": 6,
+          "invisibleWarriors": 0,
+          "nearbyCivilians": 3,
+          "invisibleCivilians": 0
         }
       ],
       "guardrail": "Skipped phases are not passes. Missing test evidence never counts as a successful validation."
     }
   ],
   "tasks": [
-    {
-      "id": "investigate-scripts-player-startup-smoke-mjs",
-      "priority": "P1",
-      "owner": "npc-validation",
-      "title": "Investigar fase fallida: Arranque del juego y modelo vikingo real",
-      "evidence": "exit=1 signal=none",
-      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
-    },
     {
       "id": "investigate-scripts-texture-readiness-smoke-mjs",
       "priority": "P1",
@@ -198,12 +249,20 @@
       "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
     },
     {
-      "id": "collect-warrior-visual-evidence",
-      "priority": "P2",
+      "id": "investigate-scripts-custom-scene-capture-mjs",
+      "priority": "P1",
       "owner": "npc-validation",
-      "title": "Recoger evidencia visual de todos los guerreros y aldeanos cercanos",
-      "evidence": "El informe de sesión no incluye getGameNpcVisualDiagnostics.",
-      "nextAction": "Ejecutar la inspección bajo demanda y conservar la imagen de la cámara del juego junto al inventario de cuerpos, mallas y animaciones."
+      "title": "Investigar fase fallida: Inventario completo, identidades y cámaras desde el agua",
+      "evidence": "Exceeded phase timeout of 1200000 ms. The child did not close after SIGKILL.",
+      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
+    },
+    {
+      "id": "investigate-scripts-create-coastal-contact-sheet-py",
+      "priority": "P1",
+      "owner": "npc-validation",
+      "title": "Investigar fase fallida: Lámina de referencias costeras",
+      "evidence": "exit=1 signal=none",
+      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
     },
     {
       "id": "inspect-world-grounding",
@@ -220,14 +279,6 @@
       "title": "Completar evidencia de rendimiento comparable",
       "evidence": "No se ha localizado una métrica FPS válida en el manifiesto Hrafn.",
       "nextAction": "Comprobar el contrato del perfilador y mantener separados los resultados emulados de los obtenidos en Adreno."
-    },
-    {
-      "id": "collect-visual-evidence",
-      "priority": "P2",
-      "owner": "npc-visual-quality",
-      "title": "Completar capturas visuales sincronizadas",
-      "evidence": "No se ha encontrado la lámina de escena esperada.",
-      "nextAction": "Repetir las cámaras y hora de captura; no inferir calidad visual de una ejecución sin imágenes."
     }
   ],
   "autonomy": {
