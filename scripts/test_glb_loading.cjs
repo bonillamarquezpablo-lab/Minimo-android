@@ -25,7 +25,7 @@ assert.ok(wildlifeDownload.includes('https://cdn.jsdelivr.net/gh/trebeljahr/quat
   wildlifeDownload.includes('controller.abort()')&&
   wildlifeDownload.includes('30000'),
   'La descarga de cada GLB de fauna debe tener dos fuentes fijadas, timeout real también durante la lectura del cuerpo y cancelación antes de bloquear el arranque.');
-assert.match(html,/if\(!requiredReady\)throw new Error\('NPC iniciales incompletos antes de entrar/);
+assert.match(html,/if\(!requiredReady\)throw new Error\('NPC iniciales incompletos tras el montaje GLB/);
 const startupGateStart=builder.indexOf('startup_gate_code = """');
 const startupGateEnd=builder.indexOf('\n"""',startupGateStart+'startup_gate_code = """'.length);
 const startupGate=startupGateStart>=0&&startupGateEnd>startupGateStart?builder.slice(startupGateStart,startupGateEnd):'';
