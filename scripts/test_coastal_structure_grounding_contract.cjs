@@ -93,8 +93,11 @@ assert.match(source,/unexpectedOffshoreStructures/);
 assert.match(source,/unexpectedOffshoreStructures===0/);
 assert.match(source,/unregisteredStructuralCandidatesAfter/);
 assert.match(source,/offshoreIslandCount===13/);
-assert.ok(source.includes('Number(item.gapMeters)>.02') && source.includes('Number(item.gapMeters)<-.85'),
-  'Rock grounding must distinguish an air gap (floating) from intentional terrain penetration and still reject excessive burial.');
+assert.ok(source.includes('Number(item.gapMeters)>.02') && source.includes('Number(item.burialFraction)>.65'),
+  'Rock grounding must distinguish air gaps from proportional burial measured against each actual boulder mesh height.');
+assert.match(builder,/const topY=Number\(bounds\?\.maximumWorld\?\.y/);
+assert.match(builder,/burialFraction=Number\.isFinite\(heightMeters\)/);
+assert.match(source,/Number\.isFinite\(burial\)\|\|burial>\.65/);
 assert.match(source,/report\.offshoreAudit=settled\.offshore/);
 assert.match(source,/offshoreRootsScanned/);
 assert.match(source,/structuralCandidates/);
