@@ -663,8 +663,10 @@ async function main() {
     manifest.glbStageTimings = await page.evaluate(() => (window.__elSinNombreGlbTimings || []).slice(-40));
     assert.ok(manifest.glbStageTimings.length > 0, 'GLB stage timing evidence is missing.');
     assert.ok(manifest.glbStageTimings.some(item => item.model === 'Vikingo' && item.stage === 'montaje y rig' && item.ok), 'The protagonist rig-attachment timing was not recorded.');
-    const npcMountTimings = manifest.glbStageTimings.filter(item => /^(Caballero|Aldeano) /.test(item.model) && item.stage === 'instanciación y montaje' && item.ok);
-    assert.ok(npcMountTimings.length >= 2, 'The mobile and desktop startup must mount the initial human NPC GLBs before entry: ' + JSON.stringify(npcMountTimings));
+    const preEntryNpcMountTimings = manifest.glbStageTimings.filter(item => /^(Caballero|Aldeano) /.test(item.model) && item.stage === 'instanciación y montaje' && item.ok);
+    manifest.preEntryNpcGlbMountTimings = preEntryNpcMountTimings;
+    assert.equal(preEntryNpcMountTimings.length, 0,
+      'Los GLB secundarios no deben importarse ni montarse antes de entrar; los cuerpos procedurales conservan el roster jugable: ' + JSON.stringify(preEntryNpcMountTimings));
     await page.waitForFunction(() => {
       const readiness=window.__ELSN_AUDIO_READINESS__;
       return readiness?.soundEffects?.status !== 'loading' &&
@@ -2088,10 +2090,50 @@ async function main() {
     };
     assert.deepEqual(postEntryFaunaWork,{calls:[],network:[],resources:[]},
       'La fauna completa debe seguir precargada; no debe competir con los GLB NPC después de entrar: '+JSON.stringify(postEntryFaunaWork));
-    const npcUpgradeState=await page.evaluate(()=>window.__ELSN_OPTIONAL_NPC_MODELS__?.state||null);
-    manifest.postEntryAudit.npcUpgradeState=npcUpgradeState;
+    let npcUpgradeState=await page.evaluate(()=>window.__ELSN_OPTIONAL_NPC_MODELS__?.state||null);
+    manifest.postEntryAudit.npcUpgradeStateAt20s=npcUpgradeState;
     assert.ok(['loading-after-entry','ready-after-entry','optional-failed'].includes(npcUpgradeState),
       'El scheduler de mejora visual NPC no arrancó después de entrar: '+String(npcUpgradeState));
+    try {
+      await page.waitForFunction(() => {
+        const state=window.__ELSN_OPTIONAL_NPC_MODELS__?.state;
+        return state==='ready-after-entry'||state==='optional-failed';
+      }, undefined, {timeout:180000,polling:250});
+    } catch (error) {
+      const diagnostic=await page.evaluate(()=>({
+        optionalNpcModels:window.__ELSN_OPTIONAL_NPC_MODELS__||null,
+        backgroundTasks:window.__elSinNombreBackgroundModelTasks||null,
+        roster:window.__elSinNombreStartupNpcRoster||null,
+        npcVisuals:window.__ELSN_NPC_VISUAL_DIAGNOSTICS__?.()||null,
+        npcStartupTrace:window.__ELSN_NPC_STARTUP_TRACE__||null,
+        glbTimings:window.__elSinNombreGlbTimings||null,
+        world:window.getGameHealthDebug?.()||null
+      }));
+      manifest.postEntryAudit.npcUpgradeTimeoutDiagnostic=diagnostic;
+      await fs.promises.writeFile(path.join(OUT,'npc-upgrade-timeout-diagnostics.json'),JSON.stringify(diagnostic,null,2));
+      throw new Error('La mejora GLB NPC no alcanzó un estado terminal después de entrar. Diagnóstico: '+JSON.stringify(diagnostic)+' · '+String(error?.message||error));
+    }
+    const npcUpgradeEvidence=await page.evaluate(()=>({
+      state:window.__ELSN_OPTIONAL_NPC_MODELS__?.state||null,
+      optional:window.__ELSN_OPTIONAL_NPC_MODELS__||null,
+      roster:window.__elSinNombreStartupNpcRoster||null,
+      visuals:window.__ELSN_NPC_VISUAL_DIAGNOSTICS__?.()||null,
+      timings:(window.__elSinNombreGlbTimings||[]).slice(-80),
+      trace:window.__ELSN_NPC_STARTUP_TRACE__||null
+    }));
+    npcUpgradeState=npcUpgradeEvidence.state;
+    manifest.postEntryAudit.npcUpgradeState=npcUpgradeState;
+    manifest.postEntryAudit.npcUpgradeEvidence=npcUpgradeEvidence;
+    assert.equal(npcUpgradeState,'ready-after-entry',
+      'La mejora visual GLB de guardianes y aldeanos debe completarse después de la entrada, sin bloquearla: '+JSON.stringify(npcUpgradeEvidence));
+    assert.equal(npcUpgradeEvidence.roster?.gameplayReady,true,
+      'El roster NPC debe conservar sus actores jugables: '+JSON.stringify(npcUpgradeEvidence.roster));
+    assert.equal(npcUpgradeEvidence.roster?.modelsReady,true,
+      'Los GLB humanos iniciales no quedaron montados después de entrar: '+JSON.stringify(npcUpgradeEvidence.roster));
+    const postEntryNpcMountTimings=npcUpgradeEvidence.timings.filter(item=>/^(Caballero|Aldeano) /.test(String(item.model||''))&&item.stage==='instanciación y montaje'&&item.ok);
+    manifest.postEntryAudit.postEntryNpcMountTimings=postEntryNpcMountTimings;
+    assert.ok(postEntryNpcMountTimings.length>=2,
+      'Faltan las dos pruebas de montaje GLB independiente de caballero y aldeano después de entrar: '+JSON.stringify({postEntryNpcMountTimings,npcUpgradeEvidence}));
     const preEntryCompletion=await page.evaluate(()=>{
       const resources=window.__ELSN_STARTUP_RESOURCE_GATE__?.resources||{};
       return {
