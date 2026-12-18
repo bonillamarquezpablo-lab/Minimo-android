@@ -651,9 +651,10 @@ async function main() {
     assert.equal(startupResources.engineReady, true, 'El motor Babylon no figura como listo.');
     assert.equal(startupResources.gltfImporterReady, true, 'El importador GLB no figura como listo.');
     assert.equal(startupResources.protagonistReady, true, 'El protagonista GLB no figura como listo.');
-    assert.equal(startupResources.npcRoster?.ready,true,'El roster NPC debe terminar sus GLB antes de abrir el selector: '+JSON.stringify(startupResources.npcRoster));
-    assert.equal(startupResources.npcVisuals?.ready,true,'Los NPC visibles de la zona inicial deben estar montados antes de entrar: '+JSON.stringify(startupResources.npcVisuals));
-    assert.equal(startupResources.npcVisuals?.nearbyFallbackCount,0,'No deben quedar NPC provisionales en el radio inicial: '+JSON.stringify(startupResources.npcVisuals));
+    assert.equal(startupResources.npcRoster?.gameplayReady,true,'Los actores NPC deben existir y poder jugar antes de abrir el selector: '+JSON.stringify(startupResources.npcRoster));
+    assert.equal(startupResources.npcRoster?.modelsReady,false,'Los GLB secundarios no deben bloquear la entrada: '+JSON.stringify(startupResources.npcRoster));
+    assert.equal(startupResources.npcVisuals?.gameplayActorsReady,true,'Los actores NPC deben conservar cuerpos jugables en la zona inicial: '+JSON.stringify(startupResources.npcVisuals));
+    assert.equal(startupResources.npcVisuals?.modelsReady,false,'La mejora GLB se difiere sin perder los actores provisionales: '+JSON.stringify(startupResources.npcVisuals));
     assert.equal(startupResources.audioRequiredForEntry, false,
       'Los efectos y las dos pistas de audio no deben bloquear la primera entrada.');
     assert.equal(startupResources.music?.decodedToAudioBuffer, false,
@@ -777,8 +778,8 @@ async function main() {
       'No se ha identificado la isla activa que recibe el parche de hierba.');
     manifest.memoryEstimate = await page.evaluate(() => window.__elSinNombreStartupMemoryEstimate || null);
     const npcRoster = await page.evaluate(() => window.__elSinNombreStartupNpcRoster || null);
-    assert.ok(npcRoster && npcRoster.ready === true,
-      'Los modelos humanos del roster inicial deben estar listos antes de entrar: ' + JSON.stringify(npcRoster));
+    assert.ok(npcRoster && npcRoster.gameplayReady === true && npcRoster.modelsReady === false,
+      'Los actores NPC deben mantener su cuerpo de juego y dejar los GLB para después de entrar: ' + JSON.stringify(npcRoster));
 
     const secureOrigin = new URL(BASE_URL).protocol === 'https:';
     manifest.identityPreferencePersisted = await page.evaluate(() => {
@@ -1134,7 +1135,7 @@ async function main() {
     assert.equal(manifest.campaignStartAcknowledgement.shaderWarmup?.pendingMaterialVariants, 0, 'No debe quedar ninguna compilación de shader pendiente en la vista inicial.');
     assert.equal(manifest.campaignStartAcknowledgement.shaderWarmup?.failedMaterialVariants, 0, 'No puede quedar ninguna variante de shader fallida.');
     assert.equal(manifest.campaignStartAcknowledgement.faunaState, 'ready-before-entry', 'La fauna debe estar lista antes del clic.');
-    assert.equal(manifest.campaignStartAcknowledgement.npcState, 'ready-before-entry', 'Los NPC deben estar listos antes del clic.');
+    assert.equal(manifest.campaignStartAcknowledgement.npcState, 'queued-after-entry', 'Los GLB secundarios deben quedar en cola para después del clic.');
     assert.equal(manifest.campaignStartAcknowledgement.startupFpsGate?.status, 'bypassed-test-renderer', 'CI/SwiftShader debe declarar que no certifica los 60 FPS del dispositivo físico.');
     // Wait until the stabilization cover has been removed; only then should the intro be hidden.
     await page.waitForFunction(() => document.body.classList.contains('game-running') &&
@@ -2075,13 +2076,22 @@ async function main() {
     const entryAt=Number(manifest.postEntryAudit.entryAt);
     assert.ok(Number.isFinite(entryAt)&&entryAt>0,'El auditor debe registrar el instante exacto de entrada a la partida.');
     const postEntryOptionalWork={
-      calls:manifest.postEntryAudit.calls.filter(item=>isPlannedOptionalGlb(item.value)),
-      network:manifest.postEntryAudit.network.filter(item=>isPlannedOptionalGlb(item.value)),
-      resources:manifest.postEntryAudit.resources.filter(item=>isPlannedOptionalGlb(item.name))
+      calls:manifest.postEntryAudit.calls.filter(item=>isPlannedNpcGlb(item.value)),
+      network:manifest.postEntryAudit.network.filter(item=>isPlannedNpcGlb(item.value)),
+      resources:manifest.postEntryAudit.resources.filter(item=>isPlannedNpcGlb(item.name))
     };
-    manifest.postEntryAudit.postEntryOptionalWork=postEntryOptionalWork;
-    assert.deepEqual(postEntryOptionalWork,{calls:[],network:[],resources:[]},
-      'No se permite importar, descargar ni crear GLB de guerreros, NPC o fauna después de entrar: '+JSON.stringify(postEntryOptionalWork));
+    manifest.postEntryAudit.postEntryNpcVisualUpgradeWork=postEntryOptionalWork;
+    const postEntryFaunaWork={
+      calls:manifest.postEntryAudit.calls.filter(item=>isPlannedFaunaGlb(item.value)),
+      network:manifest.postEntryAudit.network.filter(item=>isPlannedFaunaGlb(item.value)),
+      resources:manifest.postEntryAudit.resources.filter(item=>isPlannedFaunaGlb(item.name))
+    };
+    assert.deepEqual(postEntryFaunaWork,{calls:[],network:[],resources:[]},
+      'La fauna completa debe seguir precargada; no debe competir con los GLB NPC después de entrar: '+JSON.stringify(postEntryFaunaWork));
+    const npcUpgradeState=await page.evaluate(()=>window.__ELSN_OPTIONAL_NPC_MODELS__?.state||null);
+    manifest.postEntryAudit.npcUpgradeState=npcUpgradeState;
+    assert.ok(['loading-after-entry','ready-after-entry','optional-failed'].includes(npcUpgradeState),
+      'El scheduler de mejora visual NPC no arrancó después de entrar: '+String(npcUpgradeState));
     const preEntryCompletion=await page.evaluate(()=>({
       tasks:window.__elSinNombreBackgroundModelTasks||null,
       roster:window.__elSinNombreStartupNpcRoster||null,
@@ -2089,16 +2099,16 @@ async function main() {
       fauna:window.__ELSN_STARTUP_RESOURCE_GATE__?.resources?.fauna||null
     }));
     manifest.preEntryCompletion=preEntryCompletion;
-    assert.equal(preEntryCompletion.tasks?.npc,'ready-before-entry',
-      'Los modelos humanos de NPC no terminaron antes de la entrada: '+JSON.stringify(preEntryCompletion));
+    assert.equal(preEntryCompletion.tasks?.npc,'queued-after-entry',
+      'Los GLB NPC deben quedar pendientes de mejora progresiva después de la entrada: '+JSON.stringify(preEntryCompletion));
     assert.equal(preEntryCompletion.tasks?.fauna,'ready-before-entry',
       'La fauna no terminó antes de la entrada: '+JSON.stringify(preEntryCompletion));
-    assert.equal(preEntryCompletion.roster?.ready,true,
-      'El roster humano obligatorio sigue incompleto: '+JSON.stringify(preEntryCompletion.roster));
-    assert.equal(preEntryCompletion.npcVisuals?.ready,true,
-      'Quedan NPC visibles de la zona inicial pendientes: '+JSON.stringify(preEntryCompletion.npcVisuals));
-    assert.equal(preEntryCompletion.npcVisuals?.nearbyFallbackCount,0,
-      'Hay NPC visibles con cuerpo provisional al empezar la partida: '+JSON.stringify(preEntryCompletion.npcVisuals));
+    assert.equal(preEntryCompletion.roster?.gameplayReady,true,
+      'Los actores de juego NPC no están disponibles: '+JSON.stringify(preEntryCompletion.roster));
+    assert.equal(preEntryCompletion.roster?.modelsReady,false,
+      'La importación GLB NPC no debe bloquear el arranque: '+JSON.stringify(preEntryCompletion.roster));
+    assert.equal(preEntryCompletion.npcVisuals?.gameplayActorsReady,true,
+      'Los actores NPC visibles deben tener cuerpos procedurales funcionales: '+JSON.stringify(preEntryCompletion.npcVisuals));
     assert.equal(preEntryCompletion.fauna?.complete,true,
       'La barrera no confirmó todos los animales antes de entrar: '+JSON.stringify(preEntryCompletion.fauna));
     const startupHudAfterEntry=await page.evaluate(()=>{
