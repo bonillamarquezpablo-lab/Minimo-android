@@ -15,7 +15,6 @@ on:
       - 'scripts/test_glb_loading.cjs'
       - 'scripts/test_release_contract.cjs'
       - 'scripts/test_mobile_runtime_stability.cjs'
-      - 'scripts/test_mobile_startup_loading.cjs'
       - 'scripts/player-startup-smoke.mjs'
       - 'scripts/startup-readiness-core.cjs'
       - 'scripts/hrafn-before-after.mjs'
