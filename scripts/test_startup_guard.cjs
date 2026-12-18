@@ -153,7 +153,7 @@ const preEntryFaunaBarrier =
   builder.includes("fauna:'loading-before-entry'") &&
   builder.includes('await loadRiggedCoastalGulls();') &&
   builder.includes('await loadWildlifeModels();') &&
-  builder.includes("task.npc='ready-before-entry';task.fauna='ready-before-entry'") &&
+  builder.includes("task.npc='queued-after-entry';task.fauna='ready-before-entry'") &&
   builder.includes("startupResourceSnapshot.fauna.complete!==true") &&
   builder.includes("if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')");
 assert.ok(preEntryFaunaBarrier,
@@ -170,12 +170,14 @@ const handoffEnd=builder.indexOf('";',handoffStart);
 const handoff=handoffStart>=0&&handoffEnd>handoffStart?builder.slice(handoffStart,handoffEnd):'';
 assert.ok(handoff.includes("startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();") &&
   handoff.includes("window.__ELSN_STARTUP_PROGRESS_TIMER__=null;") &&
-  !handoff.includes("scheduleOptionalNpcModels();") &&
+  handoff.includes("scheduleOptionalNpcModels();") &&
   handoff.includes("startupTaskCurrent='inicio de la partida';") &&
-  builder.includes('preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=120000)') &&
+  builder.includes("state:'queued-after-entry'") &&
+  builder.includes("gameplayActorsReady") &&
   builder.includes("fauna:'loading-before-entry'") &&
-  builder.includes("task.npc='ready-before-entry';task.fauna='ready-before-entry'"),
-  'The gameplay handoff must only release the HUD after the initial NPC and wildlife pre-entry queues have completed.');
+  builder.includes("task.npc='queued-after-entry';task.fauna='ready-before-entry'") &&
+  builder.includes('scheduleOptionalNpcModels();'),
+  'The gameplay handoff must release the prepared world and start the serialized post-entry NPC GLB upgrade.');
 const gameplayTransition = builder.slice(builder.indexOf('gameplay_transition_replacement = '), builder.indexOf('if html.count(gameplay_transition_marker)', builder.indexOf('gameplay_transition_replacement = ')));
 assert.ok(gameplayTransition.includes("document.body.classList.remove('booting','boot-failed','intro-open')") &&
   gameplayTransition.includes("document.body.classList.add('game-running')") &&
@@ -260,10 +262,11 @@ assert.ok(reflectionBuilder.includes("mesh.computeWorldMatrix(false)")&&
   reflectionBuilder.includes("await yieldWaterReflectionBuildFrame()"),
   'El barrido de reflejos debe recalcular solo matrices Babylon sucias y ceder el hilo entre lotes; forzar matrices completas en miles de mallas bloquea worldReady.');
 
-// NPC remain mandatory before entry; only ambient fauna may load after the playable screen is released.
+// Gameplay actors remain mandatory before entry; their GLB visual upgrades are serialized after entry.
 assert.doesNotMatch(html,/setTimeout\(startDeferredWorldModels/);
 assert.doesNotMatch(html,/function startDeferredWorldModels\(\)/,'No debe existir una ruta de carga diferida de NPC obligatorios.');
 assert.match(html,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromise\]\)/);
+assert.ok(builder.includes("let npcStartupPromise=Promise.resolve(0);") && builder.includes("npc='queued-after-entry'") && builder.includes("gameplayActorsReady"), 'Generated startup must not await secondary NPC GLBs before worldReady.');
 
 // Keep the constrained-device budgets and Quality grass behavior.
 assert.match(html,/function getInitialNpcVisualBudget\(\)/);
