@@ -290,7 +290,12 @@ assert.match(deployWorkflow,/uses: actions\/deploy-pages@v5/,"The release must p
 assert.match(validator,/La defensa naval debe estar conectada al bucle/);
 assert.doesNotMatch(validator,/STARTUP_SCENE_WARMUP_TIMEOUT_MS=2200/,"The release validator must not retain the obsolete 2.2-second camera-only warm-up policy.");
 assert.ok(indexHtml.includes("audioPreloadResult=await NorseAudio.preloadAll(30000)"),"The required audio barrier must retry a still-pending first preload without skipping any sound effect.");
-assert.match(validator,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromise\]\)/);
+assert.match(validator,/await playerHumanLoadPromise;/);
+assert.match(validator,/let npcStartupPromise=Promise\.resolve\(0\);/);
+assert.match(validator,/scheduleOptionalNpcModels\(\);/);
+assert.match(validator,/task\.npc='queued-after-entry';task\.fauna='ready-before-entry'/);
+assert.doesNotMatch(validator,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromise\]\)/,
+  "The release validator must never require secondary NPC GLB imports to block player entry.");
 assert.match(validator,/sceneReadyTasks=\[waitForInitialViewReadiness\(\)\]/);
 assert.ok(validator.includes('"sceneReadyTasks=[scene.whenReadyAsync(true)" in runtime_source'),'The release validator must reject a whole-scene readiness wait in the generated runtime.');
 assert.ok(buildSite.includes("initial_view_marker") &&
