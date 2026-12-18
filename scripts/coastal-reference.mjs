@@ -256,13 +256,31 @@ async function main() {
         const a = window.__ELSN_ATMOSPHERE;
         const result = controls.setTime(hour);
         window.__ELSN_TEST__?.render();
+        const sunDiscVisible = !!a.sunDisc && Number(a.sunDisc.visibility) > 0.001;
+        const moonDiscVisible = !!a.moonDisc && Number(a.moonDisc.visibility) > 0.001;
+        const directLight = a.sunLight;
+        const directLightColor = directLight ? {
+          r: Number(directLight.diffuse.r.toFixed(3)),
+          g: Number(directLight.diffuse.g.toFixed(3)),
+          b: Number(directLight.diffuse.b.toFixed(3))
+        } : null;
         return {
           ...result,
-          sunEnabled: !!a.sunLight.isEnabled(),
-          moonEnabled: !!a.moonLight?.isEnabled(),
-          shaderReady: a.skyMaterial.isReady(a.skyDome),
-          sunDirection: { x: a.sunLight.direction.x, y: a.sunLight.direction.y, z: a.sunLight.direction.z },
-          moonIntensity: a.moonLight ? a.moonLight.intensity : 0
+          // The runtime deliberately reuses one directional-light slot for both
+          // sun and moon. "moonEnabled" therefore describes the visible lunar disc,
+          // not a second Babylon light that the engine does not create.
+          sunEnabled: !!directLight?.isEnabled(),
+          sunDiscVisible,
+          moonEnabled: moonDiscVisible,
+          moonDiscVisible,
+          directLightIntensity: Number(directLight?.intensity || 0),
+          directLightColor,
+          sharedDirectionalLight: !!directLight && !a.moonLight,
+          shaderReady: !!a.skyMaterial?.isReady(a.skyDome),
+          sunDirection: directLight ? {
+            x: directLight.direction.x, y: directLight.direction.y, z: directLight.direction.z
+          } : null,
+          moonIntensity: Number(directLight?.intensity || 0)
         };
       }, phase.hour);
       assert.ok(state.shaderReady, 'Atmosphere shader lost readiness at ' + phase.id);
