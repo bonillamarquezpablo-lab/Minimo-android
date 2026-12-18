@@ -2092,12 +2092,15 @@ async function main() {
     manifest.postEntryAudit.npcUpgradeState=npcUpgradeState;
     assert.ok(['loading-after-entry','ready-after-entry','optional-failed'].includes(npcUpgradeState),
       'El scheduler de mejora visual NPC no arrancó después de entrar: '+String(npcUpgradeState));
-    const preEntryCompletion=await page.evaluate(()=>({
-      tasks:window.__elSinNombreBackgroundModelTasks||null,
-      roster:window.__elSinNombreStartupNpcRoster||null,
-      npcVisuals:window.__ELSN_PREENTRY_NPC_VISUALS__||null,
-      fauna:window.__ELSN_STARTUP_RESOURCE_GATE__?.resources?.fauna||null
-    }));
+    const preEntryCompletion=await page.evaluate(()=>{
+      const resources=window.__ELSN_STARTUP_RESOURCE_GATE__?.resources||{};
+      return {
+        tasks:{npc:resources.npcRoster?.state||null,fauna:resources.fauna?.state||null},
+        roster:resources.npcRoster||null,
+        npcVisuals:resources.npcVisuals||null,
+        fauna:resources.fauna||null
+      };
+    });
     manifest.preEntryCompletion=preEntryCompletion;
     assert.equal(preEntryCompletion.tasks?.npc,'queued-after-entry',
       'Los GLB NPC deben quedar pendientes de mejora progresiva después de la entrada: '+JSON.stringify(preEntryCompletion));
