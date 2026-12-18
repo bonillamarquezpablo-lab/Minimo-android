@@ -130,6 +130,9 @@ assert.ok(captureRunner.includes("id: 'dawn'"),'The scene inspector must capture
 assert.ok(captureRunner.includes("id: 'noon'"),'The scene inspector must capture noon.');
 assert.ok(captureRunner.includes("id: 'dusk'"),'The scene inspector must capture dusk.');
 assert.ok(captureRunner.includes("id: 'midnight'"),'The scene inspector must capture midnight.');
+assert.ok(captureRunner.includes('state.sharedDirectionalLight'),'The night audit must respect the single shared directional-light slot.');
+assert.ok(captureRunner.includes('state.sunDiscVisible') && captureRunner.includes('state.moonDiscVisible'),'The night audit must inspect the visible sun and moon discs, not a nonexistent second directional light.');
+assert.ok(captureRunner.includes('state.directLightColor?.b > state.directLightColor?.r'),'The midnight audit must verify cool lunar direct-light colour.');
 assert.match(html,/const vegetationTrailPaths=\[\],packedTrailMeshes=\[\]/, 'The game must keep direct references to its packed-trail meshes for deterministic test isolation.');
 assert.match(html,/packedTrailMeshes\.push\(mesh\)/, 'Every generated packed trail must be registered for the test-only A/B capture.');
 assert.match(html,/setPackedTrailVisible:\(enabled\)=>\{const trails=packedTrailMeshes/, 'The test-only API must isolate the packed-earth ribbon without changing normal gameplay.');
