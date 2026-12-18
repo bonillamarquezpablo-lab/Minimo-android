@@ -8153,7 +8153,7 @@ function getWorldPhaseTimingSnapshot(){
                     for line_number in range(start_line, end_line + 1)
                 )
             raise SystemExit(
-                "JavaScript sintácticamente inválido después de aplicar las correcciones costeras:\\n"
+                "JavaScript sintácticamente inválido después de aplicar las correcciones costeras:\n"
                 + transformed_check.stderr + context
             )
     print("OK submerged seabed profile is applied once; 5 cm cross-mesh continuity audit is installed and syntax-checked.")
