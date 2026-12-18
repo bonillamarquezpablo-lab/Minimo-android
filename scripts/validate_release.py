@@ -699,9 +699,18 @@ def main() -> None:
     if ("manifest.wildlifeCache={status:'preloaded-before-entry'};" not in startup_smoke_source or
         "const preEntryCompletion=await page.evaluate" not in startup_smoke_source or
         "tasks?.fauna,'ready-before-entry'" not in startup_smoke_source or
-        "postEntryOptionalWork" not in startup_smoke_source or
-        "assert.deepEqual(postEntryOptionalWork,{calls:[],network:[],resources:[]}" not in startup_smoke_source):
-        fail("El smoke debe demostrar que NPC, fauna y gaviotas terminan antes de entrar y que ningún GLB se descarga/importa después del inicio.")
+        "preEntryCompletion.roster?.gameplayReady,true" not in startup_smoke_source or
+        "preEntryCompletion.npcVisuals?.gameplayActorsReady,true" not in startup_smoke_source or
+        "preEntryCompletion.fauna?.complete,true" not in startup_smoke_source or
+        "const postEntryFaunaWork={" not in startup_smoke_source or
+        "assert.deepEqual(postEntryFaunaWork,{calls:[],network:[],resources:[]}" not in startup_smoke_source or
+        "manifest.postEntryAudit.postEntryNpcVisualUpgradeWork=postEntryOptionalWork;" not in startup_smoke_source or
+        "assert.equal(npcUpgradeState,'ready-after-entry'" not in startup_smoke_source or
+        "postEntryNpcMountTimings.length>=2" not in startup_smoke_source or
+        "assert.equal(unexpectedPostEntry.calls.length,0" not in startup_smoke_source or
+        "assert.equal(unexpectedPostEntry.network.length,0" not in startup_smoke_source or
+        "assert.equal(unexpectedPostEntry.resources.length,0" not in startup_smoke_source):
+        fail("El smoke debe probar NPC jugables antes de entrar, fauna y gaviotas completas sin recargas posteriores, y mejoras GLB NPC asíncronas completadas sin bloquear la entrada.")
     if ("caches.open('el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root')" not in fauna_visual_source
             or "for(const species of ['Deer.glb','Stag.glb','Wolf.glb'])" not in fauna_visual_source):
         fail("La aceptación visual posterior debe inspeccionar la caché v4 de fauna y sus tres especies terrestres.")

@@ -115,6 +115,20 @@ assert.ok(wildlifeDefinitionsAt>=0&&wildlifePrefetchAt>wildlifeDefinitionsAt&&wi
   'Los GLB del caballero, aldeano, gaviotas y las tres especies terrestres deben precargarse al principio y sus cargadores deben consumir el blob anticipado sin duplicar la descarga.');
 assert.ok(startupSmoke.includes('modelPrefetch:window.__ELSN_STARTUP_MODEL_PREFETCH__||null'),
   'El smoke de arranque debe conservar el estado de cada precarga temprana para diagnosticar descargas pendientes.');
+assert.ok(startupSmoke.includes("manifest.wildlifeCache={status:'preloaded-before-entry'};")&&
+  startupSmoke.includes("const preEntryCompletion=await page.evaluate")&&
+  startupSmoke.includes("tasks?.fauna,'ready-before-entry'")&&
+  startupSmoke.includes("requiredWildlifeCacheModels=['Deer.glb','Stag.glb','Wolf.glb']")&&
+  startupSmoke.includes("assert.deepEqual(postEntryFaunaWork,{calls:[],network:[],resources:[]}")&&
+  startupSmoke.includes("postEntryNpcVisualUpgradeWork=postEntryOptionalWork")&&
+  startupSmoke.includes("postEntryOptionalWork.calls.length>=2")&&
+  startupSmoke.includes("assert.equal(npcUpgradeState,'ready-after-entry'")&&
+  startupSmoke.includes("assert.equal(unexpectedPostEntry.resources.length,0"),
+  "The startup smoke must prove cached fauna before entry, no post-entry fauna work, playable NPC actors at entry, and two asynchronous NPC GLB upgrades after entry.");
+assert.ok(validator.includes("tasks?.fauna,'ready-before-entry'")&&
+  validator.includes("assert.deepEqual(postEntryFaunaWork,{calls:[],network:[],resources:[]}")&&
+  validator.includes("postEntryNpcMountTimings.length>=2"),
+  "The Python release gate must agree with the real startup smoke policy instead of forbidding intentional asynchronous NPC visual upgrades.");
 
 const sourceVersionToken="__ELSN_GAME_VERSION__";
 const htmlVersion=indexHtml.split('name="el-sin-nombre-build" content="')[1]?.split('"')[0];
@@ -381,7 +395,7 @@ assert.ok(!unifiedInspector.includes("data-wb-go-partida") && !unifiedInspector.
 assert.ok(unifiedInspector.includes("elsn-inspector-session-report") && unifiedInspector.includes("elsn-inspector-live-reports") && unifiedInspector.includes("wbLiveSessionReport"),"The main session report must be generated and saved directly from a measured Inspector gameplay session.");
 assert.ok(unifiedInspectorCss.includes('.wb-evidence-list') && unifiedInspectorCss.includes('.wb-evidence-row'),"World evidence and session comparisons must use readable compact layouts.");
 assert.ok(unifiedInspectorHtml.includes('id="compareZone"') && unifiedInspectorHtml.includes('id="compareRange"') && unifiedInspectorHtml.includes('id="beforeImage"') && unifiedInspectorHtml.includes('id="afterImage"'),"The visual comparison view must let the user choose a zone and scrub before/after.");
-assert.ok(unifiedInspectorHtml.includes('phase1-live.js?v=12') && unifiedInspectorHtml.includes('app.js?v=20261217.1'),"Live telemetry and zone comparison scripts must use fresh cache keys.");
+assert.ok(unifiedInspectorHtml.includes('phase1-live.js?v=12') && unifiedInspectorHtml.includes('app.js?v=20261218.1'),"Live telemetry and zone comparison scripts must use fresh cache keys.");
 
 const npcCoreWithIntelligence=fs.readFileSync('scripts/npc-agent-core.js','utf8');
 assert.ok(npcCoreWithIntelligence.includes('function analyzeSessionIntelligence(report, events, historicalReports)'),"Specialists must analyze the current session using real recorded evidence.");

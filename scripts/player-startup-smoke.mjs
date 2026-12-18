@@ -1165,7 +1165,18 @@ async function main() {
     assert.equal(manifest.preEntryFauna.resourceGate?.required,true);
     assert.equal(manifest.preEntryFauna.resourceGate?.complete,true);
     assert.equal(manifest.preEntryFauna.pendingTasks,'ready', 'La preparación de la vista inicial no terminó: '+JSON.stringify(manifest.preEntryFauna));
+    const wildlifeCacheSnapshot=manifest.serviceWorkerBeforeOfflineReload?.wildlifeCache||{};
+    const wildlifeCacheEntries=Array.isArray(wildlifeCacheSnapshot.entries)?wildlifeCacheSnapshot.entries:[];
+    const requiredWildlifeCacheModels=['Deer.glb','Stag.glb','Wolf.glb'];
+    const missingWildlifeCacheModels=requiredWildlifeCacheModels.filter(species=>
+      !wildlifeCacheEntries.some(entry=>String(entry).endsWith('/'+species)));
+    assert.equal(wildlifeCacheSnapshot.name,'el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root',
+      'La fauna debe usar la caché persistente v4: '+JSON.stringify(wildlifeCacheSnapshot));
+    assert.deepEqual(missingWildlifeCacheModels,[],
+      'Faltan modelos terrestres en la caché persistente antes de aceptar el arranque: '+JSON.stringify({wildlifeCacheEntries,missingWildlifeCacheModels}));
     manifest.wildlifeCache={status:'preloaded-before-entry'};
+    manifest.wildlifeCache.cacheName=wildlifeCacheSnapshot.name;
+    manifest.wildlifeCache.entries=wildlifeCacheEntries;
     // Snapshot only after an actual campaign has started and the world update loop has run.
     // game-running is set synchronously by beginSaga(); wait for at least one real update tick
     // so the capture cannot race the first render-loop callback.
@@ -2090,6 +2101,8 @@ async function main() {
     };
     assert.deepEqual(postEntryFaunaWork,{calls:[],network:[],resources:[]},
       'La fauna completa debe seguir precargada; no debe competir con los GLB NPC después de entrar: '+JSON.stringify(postEntryFaunaWork));
+    assert.ok(postEntryOptionalWork.calls.length>=2,
+      'Los dos GLB NPC deben montarse mediante mejoras asíncronas posteriores a la entrada: '+JSON.stringify(postEntryOptionalWork));
     let npcUpgradeState=await page.evaluate(()=>window.__ELSN_OPTIONAL_NPC_MODELS__?.state||null);
     manifest.postEntryAudit.npcUpgradeStateAt20s=npcUpgradeState;
     assert.ok(['loading-after-entry','ready-after-entry','optional-failed'].includes(npcUpgradeState),
@@ -2146,7 +2159,8 @@ async function main() {
     manifest.preEntryCompletion=preEntryCompletion;
     assert.equal(preEntryCompletion.tasks?.npc,'queued-after-entry',
       'Los GLB NPC deben quedar pendientes de mejora progresiva después de la entrada: '+JSON.stringify(preEntryCompletion));
-    assert.equal(preEntryCompletion.tasks?.fauna,'ready-before-entry',
+    const tasks=preEntryCompletion.tasks;
+    assert.equal(tasks?.fauna,'ready-before-entry',
       'La fauna no terminó antes de la entrada: '+JSON.stringify(preEntryCompletion));
     assert.equal(preEntryCompletion.roster?.gameplayReady,true,
       'Los actores de juego NPC no están disponibles: '+JSON.stringify(preEntryCompletion.roster));
