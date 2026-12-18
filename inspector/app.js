@@ -112,6 +112,13 @@
     const stamp=Date.parse(run.run_started_at||run.created_at||'');
     return Number.isFinite(stamp)?'hace '+formatElapsed(Date.now()-stamp):'tiempo no disponible';
   }
+  function publicationApprovalPending(run=activeRun){
+    if(!run||run.status!=='waiting')return false;
+    const jobs=Array.isArray(jobsData?.jobs)?jobsData.jobs:[];
+    const inspection=jobs.find(job=>String(job.name||'').includes('Inspector único: todas las pruebas'));
+    const publisher=jobs.find(job=>String(job.name||'').includes('Publicar informes y capturas en historial protegido'));
+    return inspection?.status==='completed'&&publisher?.status==='waiting';
+  }
   function renderActiveRuns(){
     activeRuns=(latestRuns||[]).filter(run=>isInspectorRun(run)&&['in_progress','queued','waiting','requested'].includes(run.status))
       .sort((a,b)=>Date.parse(b.created_at||0)-Date.parse(a.created_at||0));
@@ -132,9 +139,11 @@
     }
     list.innerHTML=activeRuns.map(run=>{
       const info=statusInfo(run),selected=run.id===activeRun?.id;
-      const line=run.status==='in_progress'?'En marcha '+runAgeLabel(run):'En cola '+runAgeLabel(run);
+      const publicationPending=selected&&publicationApprovalPending(run);
+      const label=publicationPending?'Publicación pendiente':info.label;
+      const line=publicationPending?'Pruebas terminadas · esperando aprobación':run.status==='in_progress'?'En marcha '+runAgeLabel(run):'En cola '+runAgeLabel(run);
       return '<button type="button" class="active-run-card '+(selected?'selected':'')+'" data-active-run="'+esc(run.id)+'" aria-pressed="'+String(selected)+'">'+
-        '<span class="active-run-top"><strong class="active-run-number">#'+esc(run.run_number)+'</strong><span class="active-run-status '+info.kind+'"><i></i>'+info.label+'</span><span class="active-run-time">'+esc(line)+'</span></span>'+
+        '<span class="active-run-top"><strong class="active-run-number">#'+esc(run.run_number)+'</strong><span class="active-run-status '+info.kind+'"><i></i>'+label+'</span><span class="active-run-time">'+esc(line)+'</span></span>'+
         '<span class="active-run-branch">'+esc(run.head_branch||'Rama desconocida')+' <span>· '+esc(String(run.head_sha||'').slice(0,8))+'</span></span>'+
         '<span class="active-run-track '+(run.status==='in_progress'?'is-running':'is-queued')+'"><i></i></span>'+
         '<span class="active-run-bottom"><span>'+(run.event==='pull_request'?'Pull request':run.event==='workflow_dispatch'?'Iniciada desde el panel':'Ejecución automática')+'</span><b>'+(selected?'DETALLE ABIERTO':'VER DETALLE →')+'</b></span></button>';
@@ -165,7 +174,8 @@
     const done=normalized.filter(p=>['passed','completed','skipped'].includes(p.status)).length;
     const failed=normalized.filter(p=>p.status==='failed'||p.status==='timed_out').length;
     const running=normalized.find(p=>p.status==='running'||p.status==='in_progress');
-    const queued=['queued','waiting','requested'].includes(activeRun?.status);
+    const publicationPending=publicationApprovalPending(activeRun);
+    const queued=['queued','waiting','requested'].includes(activeRun?.status)&&!publicationPending;
     const percent=normalized.length?Math.round(done/normalized.length*100):null;
     const indeterminate=!queued&&activeRun?.status==='in_progress'&&done===0;
     $('progressValue').textContent=queued?'—':indeterminate?'↻':percent===null?'—':percent+'%';
@@ -174,10 +184,12 @@
     $('progressTrack').style.width=indeterminate?'':(percent??0)+'%';
     $('progressTrack').classList.toggle('indeterminate',indeterminate);
     const runningGuide=running?phaseGuide(running.name):null;
-    $('runPhaseStatus').textContent=queued?'EN COLA':running?(failed?'EN CURSO · CON AVISOS':'EN CURSO'):failed?'REVISAR':done===normalized.length&&normalized.length?'COMPLETADA':'PREPARANDO';
-    $('runPhaseTitle').textContent=queued?'Esperando a que GitHub asigne un runner':running?runningGuide.title:failed?failed+' comprobación(es) necesitan revisión':done===normalized.length&&normalized.length?'Inspección completada':'Preparando la siguiente fase';
-    $('runPhaseDescription').textContent=queued
-      ?'La prueba está en cola. Todavía no ha empezado; el porcentaje aparecerá cuando GitHub publique sus pasos.'
+    $('runPhaseStatus').textContent=publicationPending?'PRUEBAS TERMINADAS · PUBLICACIÓN PENDIENTE':queued?'EN COLA':running?(failed?'EN CURSO · CON AVISOS':'EN CURSO'):failed?'REVISAR':done===normalized.length&&normalized.length?'COMPLETADA':'PREPARANDO';
+    $('runPhaseTitle').textContent=publicationPending?'Inspección completada; falta aprobar el guardado del historial':queued?'Esperando a que GitHub asigne un runner':running?runningGuide.title:failed?failed+' comprobación(es) necesitan revisión':done===normalized.length&&normalized.length?'Inspección completada':'Preparando la siguiente fase';
+    $('runPhaseDescription').textContent=publicationPending
+      ?'Las pruebas ya han terminado y los informes están empaquetados. El historial y la galería se guardarán cuando se apruebe la publicación protegida.'
+      :queued
+        ?'La prueba está en cola. Todavía no ha empezado; el porcentaje aparecerá cuando GitHub publique sus pasos.'
       :running
         ?runningGuide.detail+' Tiempo en esta fase: '+formatElapsed(Date.now()-Date.parse(running.startedAt||new Date().toISOString()))+'. '+(done?done+' fase(s) terminadas.':'Aún no hay fases terminadas; mostramos actividad, no un 0% engañoso.')
         :failed?'Hay resultados que necesitan revisión. Abre los pasos para ver cuáles.':done===normalized.length&&normalized.length?'Todas las fases publicadas han terminado.':'Los pasos aparecerán aquí conforme avance la prueba.';
@@ -364,6 +376,7 @@
         try{
           jobs=await apiGet(jobsUrl);
           jobsData=jobs;jobsRunId=run.id;lastJobsFetchAt=Date.now();
+          renderActiveRuns();
         }catch(error){
           jobsError=error;
           if(jobsData&&jobsRunId===run.id)jobs=jobsData;
