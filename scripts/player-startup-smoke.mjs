@@ -1165,7 +1165,12 @@ async function main() {
     assert.equal(manifest.preEntryFauna.resourceGate?.required,true);
     assert.equal(manifest.preEntryFauna.resourceGate?.complete,true);
     assert.equal(manifest.preEntryFauna.pendingTasks,'ready', 'La preparación de la vista inicial no terminó: '+JSON.stringify(manifest.preEntryFauna));
-    const wildlifeCacheSnapshot=manifest.serviceWorkerBeforeOfflineReload?.wildlifeCache||{};
+    const wildlifeCacheSnapshot=await page.evaluate(async()=>{
+      const name='el-sin-nombre-models-wildlife-0128ca5105-v4-neutral-scene-root';
+      if(!('caches' in window)||typeof caches.open!=='function')throw new Error('Cache Storage no está disponible en este origen.');
+      const cache=await caches.open(name);
+      return {name,entries:(await cache.keys()).map(request=>new URL(request.url).pathname)};
+    });
     const wildlifeCacheEntries=Array.isArray(wildlifeCacheSnapshot.entries)?wildlifeCacheSnapshot.entries:[];
     const requiredWildlifeCacheModels=['Deer.glb','Stag.glb','Wolf.glb'];
     const missingWildlifeCacheModels=requiredWildlifeCacheModels.filter(species=>
