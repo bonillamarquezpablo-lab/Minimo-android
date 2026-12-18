@@ -84,13 +84,17 @@ assert.ok(buildSite.includes('html = html.replace(fauna_scene_marker, startup_co
 const coastInsertionAt=buildSite.indexOf("html = html.replace(fauna_scene_marker, startup_coast_warmup_code");
 assert.ok(coastInsertionAt>=0&&buildSite.includes("fauna_status_replacement =")&&
   buildSite.includes("fauna:'loading-before-entry'")&&
-  buildSite.includes("await preloadNearbyNpcVisualUpgradesBeforeEntry()")&&
   buildSite.includes("await loadRiggedCoastalGulls();")&&
   buildSite.includes("await loadWildlifeModels();")&&
-  buildSite.includes("task.npc='ready-before-entry';task.fauna='ready-before-entry'")&&
+  buildSite.includes("task.npc='queued-after-entry';task.fauna='ready-before-entry'")&&
+  buildSite.includes("state:'queued-after-entry',gameplayReady:true,modelsReady:false")&&
+  buildSite.includes("await playerHumanLoadPromise;")&&
+  buildSite.includes("let npcStartupPromise=Promise.resolve(0);")&&
+  buildSite.includes("scheduleOptionalNpcModels();")&&
+  !buildSite.includes("await preloadNearbyNpcVisualUpgradesBeforeEntry(")&&
   buildSite.includes("post_entry_fauna_replacement =")&&
   buildSite.includes("window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry'"),
-  "The complete mandatory NPC, gull and terrestrial-fauna roster must be prepared before campaign entry; the post-entry path is only a guarded recovery.");
+  "The protagonist and gameplay-ready NPC actors must gate entry; secondary NPC GLBs upgrade after entry, while five gulls and three terrestrial animals complete the pre-entry fauna gate.");
 assert.ok(buildSite.includes("coast:window.__ELSN_INITIAL_COAST_WARMUP__||null")&&
   buildSite.includes("!['ready','degraded','degraded-timeout'].includes(startupResourceSnapshot.coast.status)"),
   "The startup gate must accept a reported degraded coast after the 8-second recovery deadline.");
