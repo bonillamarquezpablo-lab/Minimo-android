@@ -277,6 +277,10 @@ async function main() {
           directLightColor,
           sharedDirectionalLight: !!directLight && !a.moonLight,
           shaderReady: !!a.skyMaterial?.isReady(a.skyDome),
+          directLightDirection: directLight ? {
+            x: directLight.direction.x, y: directLight.direction.y, z: directLight.direction.z
+          } : null,
+          // Retained aliases keep earlier report readers compatible.
           sunDirection: directLight ? {
             x: directLight.direction.x, y: directLight.direction.y, z: directLight.direction.z
           } : null,
