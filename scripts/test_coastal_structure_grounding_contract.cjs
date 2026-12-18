@@ -97,7 +97,7 @@ assert.ok(source.includes('Number(item.gapMeters)>.02') && source.includes('Numb
   'Rock grounding must distinguish air gaps from proportional burial measured against each actual boulder mesh height.');
 assert.match(builder,/const topY=Number\(bounds\?\.maximumWorld\?\.y/);
 assert.match(builder,/burialFraction=Number\.isFinite\(heightMeters\)/);
-assert.match(source,/Number\.isFinite\(burial\)\|\|burial>\.65/);
+assert.match(source,/!Number\.isFinite\(burial\)\|\|burial>\.65/);
 assert.match(source,/report\.offshoreAudit=settled\.offshore/);
 assert.match(source,/offshoreRootsScanned/);
 assert.match(source,/structuralCandidates/);
