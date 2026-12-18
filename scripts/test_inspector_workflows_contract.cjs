@@ -15,7 +15,7 @@ const pushStart=mainTriggers.indexOf('  push:')+'  push:'.length;
 const pushEnd=mainTriggers.indexOf('  # Runs the complete cloud lab');
 const scopedPush=mainTriggers.slice(pushStart,pushEnd);
 assert.ok(scopedPush.includes('branches: [main, feat/inspector-coastal-texture-ab-capture]')&&scopedPush.includes('paths:'),'Push-triggered Inspector/capture audits must be limited to main and the explicit 0.6.408 texture candidate branch plus implementation paths.');
-for(const file of ['scripts/fauna-visual-capture.mjs','scripts/create_fauna_contact_sheet.py','scripts/run-unified-inspector.mjs','scripts/player-startup-smoke.mjs','scripts/startup-readiness-core.cjs','scripts/test_fauna_visual_capture_contract.cjs','scripts/test_capture_reliability_contract.cjs','scripts/test_inspector_capture_skip_contract.cjs','scripts/test_inspector_workflows_contract.cjs','scripts/publish-inspector-status.mjs','scripts/test_inspector_status_publication_contract.cjs','.github/workflows/coastal-reference.yml']){
+for(const file of ['scripts/fauna-visual-capture.mjs','scripts/create_fauna_contact_sheet.py','scripts/run-unified-inspector.mjs','scripts/player-startup-smoke.mjs','scripts/startup-readiness-core.cjs','scripts/test_fauna_visual_capture_contract.cjs','scripts/test_capture_reliability_contract.cjs','scripts/test_inspector_capture_skip_contract.cjs','scripts/test_inspector_workflows_contract.cjs','scripts/test_inspector_dashboard_contract.cjs','scripts/publish-inspector-status.mjs','scripts/test_inspector_status_publication_contract.cjs','.github/workflows/coastal-reference.yml']){
   assert.ok(scopedPush.includes(file),'Missing scoped fauna path: '+file);
 }
 assert.ok(!/^  pull_request:/m.test(mainTriggers),'Pull requests must not launch the full Inspector.');
