@@ -23,8 +23,6 @@ on:
       - 'scripts/test_inspector_workflows_contract.cjs'
       - 'scripts/test_texture_readiness_contract.cjs'
       - 'scripts/texture-readiness-smoke.mjs'
-      - 'index.html'
-      - 'scripts/build_site.py'
       - 'scripts/coastal-reference.mjs'
       - 'scripts/coastal-structure-grounding-smoke.mjs'
       - 'scripts/nordic/atmosphere-system.js'
