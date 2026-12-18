@@ -3432,8 +3432,8 @@ function updateWildlife(dt){
   engineReady:!!(window.BABYLON&&window.BABYLON.Engine),
   gltfImporterReady:!!(window.BABYLON&&window.BABYLON.SceneLoader&&window.BABYLON.GLTFFileLoader),
   protagonistReady:!!realPlayerReady,
-  npcRoster:window.__elSinNombreStartupNpcRoster||null,
-  npcVisuals:window.__ELSN_PREENTRY_NPC_VISUALS__||null,
+  npcRoster:window.__elSinNombreStartupNpcRoster?{...window.__elSinNombreStartupNpcRoster}:null,
+  npcVisuals:window.__ELSN_PREENTRY_NPC_VISUALS__?{...window.__ELSN_PREENTRY_NPC_VISUALS__}:null,
   fauna:{required:!coastalReferenceMode,state:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'loading-before-entry',requested:wildlifeSpawnSpecs.length,loaded:ambientFauna.length,loadedGulls:ambientBirds.filter(b=>b.real).length,gullsRequired:true,complete:coastalReferenceMode===true||(window.__elSinNombreBackgroundModelTasks?.fauna==='ready-before-entry'&&ambientFauna.length===wildlifeSpawnSpecs.length&&ambientBirds.filter(b=>b.real).length===5)},
   soundEffects:audioReadiness.soundEffects,
   music:audioReadiness.music,
@@ -3837,7 +3837,8 @@ function updateWildlife(dt){
      state.state='optional-failed';state.error=message;state.finishedAt=new Date().toISOString();
      if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc='optional-failed';
      recordStartupTask('Mejora GLB de guardianes y aldeanos',npcLoadStarted,performance.now(),'optional-failed',{message,initialNpcBudget});
-     console.warn('Los NPC mantienen sus cuerpos procedurales; falló la mejora GLB diferida:',error);
+     console.warn('Los NPC mantienen sus cuerpos de juego; se programará otro intento de mejora GLB:',error);
+     if(typeof scheduleMissingEnemyVikingsRetry==='function')scheduleMissingEnemyVikingsRetry(12000);
     });
    };
    let idleDispatchStarted=false,idleFallbackTimer=0;
