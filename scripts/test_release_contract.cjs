@@ -88,7 +88,7 @@ assert.ok(coastInsertionAt>=0&&buildSite.includes("fauna_status_replacement =")&
   buildSite.includes("await loadWildlifeModels();")&&
   buildSite.includes("task.npc='queued-after-entry';task.fauna='ready-before-entry'")&&
   buildSite.includes("state:'queued-after-entry',gameplayReady:true,modelsReady:false")&&
-  buildSite.includes("if(!gameplayReady)throw new Error('El roster de juego inicial no tiene cuerpos de juego disponibles:")&&
+  buildSite.includes("if(!gameplayReady)throw new Error('El roster de juego inicial no tiene cuerpos, IA y colisiones disponibles:")&&
   buildSite.includes("await playerHumanLoadPromise;")&&
   buildSite.includes("let npcStartupPromise=Promise.resolve(0);")&&
   buildSite.includes("scheduleOptionalNpcModels();")&&
@@ -297,7 +297,7 @@ assert.match(validator,/scheduleOptionalNpcModels\(\);/);
 assert.match(validator,/task\.npc='queued-after-entry';task\.fauna='ready-before-entry'/);
 assert.doesNotMatch(validator,/await Promise\.all\(\[playerHumanLoadPromise,npcStartupPromise\]\)/,
   "The release validator must never require secondary NPC GLB imports to block player entry.");
-assert.match(validator,/if\(!gameplayReady\)throw new Error\('El roster de juego inicial no tiene cuerpos de juego disponibles:/);
+assert.match(validator,/if\(!gameplayReady\)throw new Error\('El roster de juego inicial no tiene cuerpos, IA y colisiones disponibles:/);
 assert.doesNotMatch(validator,/if\(!requiredReady\)/,
   "The release validator must follow the generated procedural-roster guard, not a removed GLB readiness variable.");
 assert.match(validator,/sceneReadyTasks=\[waitForInitialViewReadiness\(\)\]/);
