@@ -319,6 +319,11 @@ async function main() {
         captureAttempts: atmosphereCapture.attempts,
         daylight: state.daylight, twilight: state.twilight, night: state.night,
         sunEnabled: state.sunEnabled, moonEnabled: state.moonEnabled,
+        sunDiscVisible: state.sunDiscVisible, moonDiscVisible: state.moonDiscVisible,
+        sharedDirectionalLight: state.sharedDirectionalLight,
+        directLightIntensity: state.directLightIntensity,
+        directLightColor: state.directLightColor,
+        directLightDirection: state.directLightDirection,
         moonIntensity: state.moonIntensity,
         sunDirection: state.sunDirection
       });
