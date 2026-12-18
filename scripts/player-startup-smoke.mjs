@@ -196,6 +196,7 @@ async function readStartupSnapshot(page) {
       loadingHelp:progress.help,progress,
       recorder:window.__elSinNombreStartupSmoke||null,
         modelPrefetch:window.__ELSN_STARTUP_MODEL_PREFETCH__||null,
+      npcStartupTrace:window.__ELSN_NPC_STARTUP_TRACE__||null,
       startupHandoff:window.__ELSN_STARTUP_HANDOFF__||null,
       spatialBuild:window.__ELSN_SPATIAL_BUILD_PROGRESS__||null,
       spatialSelection:window.__ELSN_SPATIAL_SELECTION__||null,
