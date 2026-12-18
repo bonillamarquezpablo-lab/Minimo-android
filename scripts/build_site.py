@@ -8141,7 +8141,7 @@ function getWorldPhaseTimingSnapshot(){
             for stderr_line in transformed_check.stderr.splitlines():
                 if "game-inline-transformed.js:" not in stderr_line:
                     continue
-                match = re.search(r":(\\d+)(?::\\d+)?\\s*$", stderr_line)
+                match = re.search(r":(\d+)(?::\d+)?\s*$", stderr_line)
                 if match:
                     error_line = int(match.group(1))
                     break
@@ -8149,7 +8149,7 @@ function getWorldPhaseTimingSnapshot(){
             if error_line is not None:
                 start_line = max(1, error_line - 12)
                 end_line = min(len(transformed_lines), error_line + 12)
-                context = "\\n--- Contexto del JavaScript transformado ---\\n" + "\\n".join(
+                context = "\n--- Contexto del JavaScript transformado ---\n" + "\n".join(
                     f"{line_number}: {transformed_lines[line_number - 1]}"
                     for line_number in range(start_line, end_line + 1)
                 )
