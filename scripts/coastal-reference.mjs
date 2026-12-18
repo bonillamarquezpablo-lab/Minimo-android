@@ -291,7 +291,15 @@ async function main() {
         assert.ok(state.sunEnabled && !state.moonEnabled, 'At noon only the sun light should be active.');
       }
       if (phase.id === 'midnight') {
-        assert.ok(!state.sunEnabled && state.moonEnabled, 'At midnight the sun must be off and moonlight must be active.');
+        assert.ok(
+          state.sharedDirectionalLight &&
+          state.sunEnabled &&
+          !state.sunDiscVisible &&
+          state.moonDiscVisible &&
+          state.directLightIntensity > 0 &&
+          state.directLightColor?.b > state.directLightColor?.r,
+          'At midnight the solar disc must be hidden while the shared directional slot provides cool lunar illumination: ' + JSON.stringify(state)
+        );
       }
       await page.waitForTimeout(120);
       const phaseFile = 'atmosphere/atmosphere-' + phase.id + '.png';
