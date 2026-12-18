@@ -11,7 +11,6 @@ on:
       - 'scripts/create_fauna_contact_sheet.py'
       - 'scripts/run-unified-inspector.mjs'
       - 'scripts/publish-inspector-status.mjs'
-      - 'scripts/build_site.py'
       - 'index.html'
       - 'scripts/test_glb_loading.cjs'
       - 'scripts/test_release_contract.cjs'
@@ -337,7 +336,7 @@ jobs:
   publish-inspector-status:
     name: 'Publicar informes y capturas en historial protegido'
     needs: unified-inspector
-    if: always() && needs.unified-inspector.result != 'cancelled'
+    if: always() && needs.unified-inspector.result == 'success'
     runs-on: ubuntu-24.04
     environment:
       name: inspector-status-publish

@@ -22,6 +22,8 @@ assert.match(inspectorJob,/INSPECTOR_DEFER_STATUS_PUBLISH: '1'/,
 assert.match(inspectorJob,/el-sin-nombre-status-payload-/,
   'The diagnostic job must package a final manifest for the publisher.');
 assert.match(publisherJob,/needs: unified-inspector/);
+assert.match(publisherJob,/if: always\(\) && needs\.unified-inspector\.result == 'success'/,
+  'A failed diagnostic preflight must not leave the approval environment waiting.');
 assert.match(publisherJob,/environment:\s*\n\s+name: inspector-status-publish/,
   'Only the history publisher must require approval.');
 assert.match(publisherJob,/permissions:\s*\n\s+contents: write/);
