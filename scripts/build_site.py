@@ -4061,8 +4061,11 @@ function updateWildlife(dt){
      mesh.computeWorldMatrix?.(true);
      const bounds=mesh.getBoundingInfo?.()?.boundingBox;
      const bottomY=Number(bounds?.minimumWorld?.y??(mesh.position.y-mesh.scaling.y*.5));
+     const topY=Number(bounds?.maximumWorld?.y??(mesh.position.y+mesh.scaling.y*.5));
      const terrainY=renderedTerrainSurfaceAt(rock.x,rock.z);
-     return {index,x:Number(rock.x.toFixed(3)),z:Number(rock.z.toFixed(3)),bottomY:Number(bottomY.toFixed(4)),renderedTerrainY:Number(terrainY.toFixed(4)),gapMeters:Number((bottomY-terrainY).toFixed(4)),valid:Number.isFinite(bottomY)&&Number.isFinite(terrainY)};
+     const heightMeters=topY-bottomY;
+     const burialFraction=Number.isFinite(heightMeters)&&heightMeters>0?Math.max(0,(terrainY-bottomY)/heightMeters):null;
+     return {index,x:Number(rock.x.toFixed(3)),z:Number(rock.z.toFixed(3)),bottomY:Number(bottomY.toFixed(4)),topY:Number(topY.toFixed(4)),heightMeters:Number(heightMeters.toFixed(4)),burialFraction:burialFraction===null?null:Number(burialFraction.toFixed(4)),renderedTerrainY:Number(terrainY.toFixed(4)),gapMeters:Number((bottomY-terrainY).toFixed(4)),valid:Number.isFinite(bottomY)&&Number.isFinite(topY)&&heightMeters>0&&Number.isFinite(terrainY)};
     }),"""
     if html.count(rock_audit_marker) != 1:
         raise SystemExit("No se encontró la API de auditoría para anclar rocas.")
