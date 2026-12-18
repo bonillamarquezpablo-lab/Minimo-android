@@ -7,8 +7,7 @@ const center=fs.readFileSync('.github/workflows/inspector-center-checks.yml','ut
 const hrafn=fs.readFileSync('.github/workflows/hrafn-geometry-measurements.yml','utf8');
 const validate=fs.readFileSync('.github/workflows/validate-pr.yml','utf8');
 const deploy=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8');
-assert.match(workflow,/cancel-in-progress: true/);
-assert.ok(workflow.includes("github.event_name == 'push' && github.event.before || github.sha"),'A new push must supersede its preceding candidate run.');
+assert.match(workflow,/cancel-in-progress: false/);
 assert.match(workflow,/group: scene-capture-s26-graphics-.*github\.sha/);
 assert.match(workflow,/workflow_dispatch:/);
 const mainTriggers=workflow.slice(workflow.indexOf('on:\n'),workflow.indexOf('\npermissions:'));

@@ -67,10 +67,9 @@ permissions:
   contents: write
 
 concurrency:
-  # A newer push supersedes the prior run for that same branch transition.
-  # github.event.before matches the SHA used by the run being superseded.
-  group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name == 'push' && github.event.before || github.sha }}
-  cancel-in-progress: true
+  # Keep active deep graphics audits intact; each commit has its own queued run.
+  group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
 
 jobs:
   unified-inspector:
