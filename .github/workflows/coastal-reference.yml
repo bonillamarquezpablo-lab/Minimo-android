@@ -81,6 +81,8 @@ jobs:
   unified-inspector:
     name: 'Inspector único: todas las pruebas, diagnósticos y capturas'
     runs-on: ubuntu-24.04
+    environment:
+      name: inspector-status-publish
     timeout-minutes: 240
     steps:
       - name: Checkout exact candidate commit
