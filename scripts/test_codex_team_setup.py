@@ -118,7 +118,7 @@ if re.search(r"(?m)^    environment:", diagnostic_job):
     fail("the coastal diagnostic job must run before publication approval")
 if "environment:\n      name: inspector-status-publish" not in publisher_job[1]:
     fail("the coastal Inspector publisher must wait for the inspector publication approval environment")
-if not re.search(r"(?m)^    contents: write$", publisher_job[1]):
+if "permissions:\\n      contents: write" not in publisher_job[1]:
     fail("only the protected publisher may receive repository write permission")
 
 patrol_workflow = require_file(ROOT / ".github/workflows/explorer-patrol.yml")
