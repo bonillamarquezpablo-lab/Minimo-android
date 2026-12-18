@@ -84,13 +84,19 @@ assert.ok(build.includes("recordStartupTask('Auditoría inicial de asentamientos
 assert.ok(build.includes('if((index+1)%2===0&&index+1<smokeEmitters.length)await yieldStartupFrame();'),'Ambient smoke pool creation must yield between small batches with a bounded frame wait to avoid a long task.');
 assert.ok(index.includes('function getInitialNpcVisualBudget()')&&
   index.includes('const initialNpcBudget=getInitialNpcVisualBudget();')&&
-  build.includes('npcStartupPromise=startNpcHumanModels();')&&build.includes('await npcStartupPromise;')&&
-  build.includes('preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=120000)')&&
-  build.includes('nearbyNpcPreEntryActive?150:2600')&&build.includes('distance>115')&&
-  build.includes("fauna:'loading-before-entry'")&&build.includes('await loadRiggedCoastalGulls();')&&build.includes('gullsRequired:true')&&build.includes('gullsRequired:true')&&
-  build.includes('await loadWildlifeModels();')&&build.includes("task.fauna='ready-before-entry'")&&
-  build.includes('startupResourceSnapshot.fauna.complete!==true')&&build.includes('startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0'),
-  'Mobile startup must complete protagonist, NPCs visible around the initial area, gulls and terrestrial wildlife before the selector is released.');
+  build.includes('await playerHumanLoadPromise;')&&
+  build.includes("let npcStartupPromise=Promise.resolve(0);")&&
+  build.includes('npcStartupPromise=startNpcHumanModels();')&&
+  build.includes("state.state='loading-after-entry'")&&
+  build.includes("state.state=roster.modelsReady?'ready-after-entry':'optional-failed'")&&
+  build.includes("state:'queued-after-entry',gameplayActorsReady,modelsReady:false")&&
+  build.includes("if(!gameStarted||document.hidden){setTimeout(poll,1200);return;}")&&
+  build.includes("fauna:'loading-before-entry'")&&build.includes('await loadRiggedCoastalGulls();')&&
+  build.includes('gullsRequired:true')&&build.includes('await loadWildlifeModels();')&&
+  build.includes("task.fauna='ready-before-entry'")&&
+  build.includes('startupResourceSnapshot.fauna.complete!==true')&&
+  !build.includes('startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0'),
+  'Mobile startup must gate entry on the protagonist, gameplay-ready procedural NPC actors, five gulls and three terrestrial animals; authentic NPC GLB visuals must upgrade after entry.');
 assert.ok(index.includes('function scheduleNearbyNpcVisualUpgrades(delayMs=0)')&&
   index.includes('requestIdleCallback(dispatchRun,{timeout:8000})')&&
   index.includes('idleFallbackTimer=setTimeout(()=>dispatchRun({didTimeout:true,timeRemaining:()=>0}),9000)')&&
