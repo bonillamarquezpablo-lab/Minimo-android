@@ -10,6 +10,8 @@ on:
       - 'scripts/fauna-visual-capture.mjs'
       - 'scripts/create_fauna_contact_sheet.py'
       - 'scripts/run-unified-inspector.mjs'
+      - 'scripts/player-startup-smoke.mjs'
+      - 'scripts/startup-readiness-core.cjs'
       - 'scripts/hrafn-before-after.mjs'
       - 'scripts/create_hrafn_ab_report.py'
       - 'scripts/scene-capture-inspection.mjs'
@@ -50,14 +52,25 @@ on:
         required: false
         type: string
         default: ''
+      run_specialist_agents:
+        description: 'Actívalo solo cuando quieras ejecutar la fase 2 (agentes especialistas).'
+        required: false
+        type: boolean
+        default: false
+      publish_inspector_artifacts:
+        description: 'Actívalo solo cuando quieras publicar los paquetes de evidencias de la fase 6.'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 concurrency:
-  # Manual runs are isolated by selected branch and exact commit.
-  group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
-  cancel-in-progress: false
+  # A newer push supersedes the prior run for that same branch transition.
+  # github.event.before matches the SHA used by the run being superseded.
+  group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name == 'push' && github.event.before || github.sha }}
+  cancel-in-progress: true
 
 jobs:
   unified-inspector:
@@ -97,7 +110,7 @@ jobs:
             el-sin-nombre-assets-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Resolve the exact baseline commit for before/after
-        if: (github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')
+        if: (github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0')
         id: baseline
         shell: bash
         env:
@@ -107,7 +120,7 @@ jobs:
             BASE_REF="$DISPATCH_BASE_REF"
             git fetch --no-tags origin "$BASE_REF"
             BASE_SHA="$(git rev-parse FETCH_HEAD)"
-          elif [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/feat/inspector-coastal-texture-ab-capture" ]; then
+          elif [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$GITHUB_REF" = "refs/heads/feat/inspector-coastal-texture-ab-capture" ]; then
             # The coastal A/B baseline must be the exact clean pre-texture release,
             # not an older 0.6.407 ancestor from the feature branch's diverged history.
             BASE_REF="release/elsn-0.6.407-final"
@@ -126,7 +139,7 @@ jobs:
           echo "Hrafn baseline: $BASE_REF ($BASE_SHA)"
 
       - name: Build the baseline game in an isolated worktree
-        if: (github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')
+        if: (github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0')
         env:
           HRAFN_BASE_SHA: ${{ steps.baseline.outputs.sha }}
         run: |
@@ -213,7 +226,7 @@ jobs:
 
       - name: Start candidate game server (and baseline only for Deep)
         env:
-          INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
+          INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'complete') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
         run: |
           if [ "$INSPECTOR_LEVEL" = "deep" ]; then
             python3 -m http.server 4176 --directory "$RUNNER_TEMP/hrafn-before-dist" > /tmp/elsn-hrafn-before-http.log 2>&1 &
@@ -236,11 +249,11 @@ jobs:
       - name: Run the single unified inspector
         env:
           INSPECTOR_TEST_URL: http://127.0.0.1:4175/
-          HRAFN_BEFORE_URL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')) && 'http://127.0.0.1:4176/' || '' }}
+          HRAFN_BEFORE_URL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0')) && 'http://127.0.0.1:4176/' || '' }}
           HRAFN_AFTER_URL: http://127.0.0.1:4175/
           CAPTURE_PLAN_INPUT: ${{ inputs.capture_plan }}
           CAPTURE_SEED: '20261110'
-          INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
+          INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'complete') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
           INSPECTOR_GITHUB_TOKEN: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && github.token || '' }}
           INSPECTOR_STATUS_BRANCH: inspector-status
         run: |
@@ -252,18 +265,18 @@ jobs:
           node scripts/run-unified-inspector.mjs
 
       - name: Run autonomous specialist NPCs
-        if: always()
+        if: always() && (inputs.run_specialist_agents == true || (github.event_name != 'workflow_dispatch' && !(github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')))
         env:
           INSPECTOR_GITHUB_TOKEN: ${{ github.token }}
           INSPECTOR_STATUS_BRANCH: inspector-status
         run: node scripts/autonomous-lab-agents.mjs
 
       - name: Validate autonomous specialist agent contracts
-        if: always()
+        if: always() && (inputs.run_specialist_agents == true || (github.event_name != 'workflow_dispatch' && !(github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')))
         run: node scripts/test_autonomous_lab_agents.mjs
 
       - name: Upload diagnostic manifests before the visual bundle
-        if: always()
+        if: always() && (inputs.publish_inspector_artifacts == true || (github.event_name != 'workflow_dispatch' && !(github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')))
         uses: actions/upload-artifact@v4
         with:
           name: el-sin-nombre-diagnostics-${{ github.sha }}
@@ -284,7 +297,7 @@ jobs:
           compression-level: 1
 
       - name: Upload the complete inspection, captures and reports
-        if: always()
+        if: always() && (inputs.publish_inspector_artifacts == true || (github.event_name != 'workflow_dispatch' && !(github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')))
         uses: actions/upload-artifact@v4
         with:
           name: el-sin-nombre-inspector-unico-${{ github.sha }}

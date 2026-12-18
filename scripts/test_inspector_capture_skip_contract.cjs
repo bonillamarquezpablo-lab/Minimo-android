@@ -19,6 +19,8 @@ for(const file of [
   'scripts/fauna-visual-capture.mjs',
   'scripts/create_fauna_contact_sheet.py',
   'scripts/run-unified-inspector.mjs',
+  'scripts/player-startup-smoke.mjs',
+  'scripts/startup-readiness-core.cjs',
   'scripts/hrafn-before-after.mjs',
   'scripts/create_hrafn_ab_report.py',
   'scripts/scene-capture-inspection.mjs',
@@ -40,4 +42,8 @@ for(const step of ['Install Playwright and Chromium','Start candidate game serve
   assert.ok(p>=0,'Missing full inspector step: '+step);
   assert.doesNotMatch(workflow.slice(p,p+220),/if:.*pull_request\.number/);
 }
-console.log('FULL VISUAL INSPECTOR — manual/scheduled plus narrowly scoped fauna and coastal A/B push branches; optional local skip mode retained.');
+assert.match(workflow,/inputs\.run_specialist_agents == true/,'The specialist-agent stage must be explicitly opt-in.');
+assert.match(workflow,/inputs\.publish_inspector_artifacts == true/,'Phase-6 artifact publication must be explicitly opt-in.');
+assert.ok(workflow.includes("github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'complete'"),'The candidate must use the Complete inspection level.');
+assert.match(runner,/function phaseDiagnostic\(script\)/,'Failed child phases must expose their own diagnostic manifest.');
+console.log('PHASE 1 — candidate Complete inspection only; specialist agents and phase-6 artifact publication are opt-in.');
