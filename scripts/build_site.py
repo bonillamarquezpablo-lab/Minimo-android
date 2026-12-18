@@ -4987,7 +4987,6 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
    window.__ELSN_WILDLIFE_STARTUP_TRACE__.gulls=gullCount;
   }
   recordStartupTask('Fauna inicial antes de entrar',preEntryContentStartedAt,performance.now(),'ready',{animals:ambientFauna.length,gulls:gullCount,npcVisuals:'queued-after-entry'});
- } 
  }
  setLoadingProgress(97,coastalReferenceMode?'Preparando shaders y texturas de costa…':'Preparando shaders y texturas principales…');"""
     if html.count(fauna_status_marker) != 1:
