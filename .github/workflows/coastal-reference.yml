@@ -279,7 +279,7 @@ jobs:
         run: node scripts/test_autonomous_lab_agents.mjs
 
       - name: Upload diagnostic manifests before the visual bundle
-        if: always() && (inputs.publish_inspector_artifacts == true || (github.event_name != 'workflow_dispatch' && !(github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')))
+        if: always() && (inputs.publish_inspector_artifacts == true || github.event_name == 'push' || (github.event_name != 'workflow_dispatch' && !(github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')))
         uses: actions/upload-artifact@v4
         with:
           name: el-sin-nombre-diagnostics-${{ github.sha }}
@@ -300,7 +300,7 @@ jobs:
           compression-level: 1
 
       - name: Upload the complete inspection, captures and reports
-        if: always() && (inputs.publish_inspector_artifacts == true || (github.event_name != 'workflow_dispatch' && !(github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')))
+        if: always() && (inputs.publish_inspector_artifacts == true || github.event_name == 'push' || (github.event_name != 'workflow_dispatch' && !(github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')))
         uses: actions/upload-artifact@v4
         with:
           name: el-sin-nombre-inspector-unico-${{ github.sha }}
