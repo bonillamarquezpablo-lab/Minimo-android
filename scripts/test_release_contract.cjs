@@ -130,6 +130,13 @@ assert.ok(validator.includes("tasks?.fauna,'ready-before-entry'")&&
   validator.includes("assert.deepEqual(postEntryFaunaWork,{calls:[],network:[],resources:[]}")&&
   validator.includes("postEntryNpcMountTimings.length>=2"),
   "The Python release gate must agree with the real startup smoke policy instead of forbidding intentional asynchronous NPC visual upgrades.");
+assert.ok(validator.includes("startupResourceSnapshot.npcRoster.gameplayReady!==true")&&
+  validator.includes("startupResourceSnapshot.npcVisuals.gameplayActorsReady!==true")&&
+  validator.includes("window.__elSinNombreStartupNpcRoster={state:'queued-after-entry',gameplayReady:true")&&
+  validator.includes("task.npc='queued-after-entry';task.fauna='ready-before-entry'")&&
+  !validator.includes('"startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0"')&&
+  !validator.includes('"await preloadNearbyNpcVisualUpgradesBeforeEntry()"'),
+  "The release gate must accept gameplay-ready NPC actors with optional GLB visual upgrades queued after entry, while still requiring complete pre-entry fauna.");
 
 const sourceVersionToken="__ELSN_GAME_VERSION__";
 const htmlVersion=indexHtml.split('name="el-sin-nombre-build" content="')[1]?.split('"')[0];
