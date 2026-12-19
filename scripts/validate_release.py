@@ -1795,8 +1795,12 @@ def main() -> None:
         fail("El presupuesto de hierba de Rendimiento y la fauna completa deben conservarse; el audio se publica en segundo plano y no bloquea worldReady.")
     if "const civilianWarmupPromise=civilianTotal&&!isMobilePeakMemorySensitive?" not in index_html or "const warmed=await civilianWarmupPromise" not in index_html or "if(!civilianBlob){" not in index_html:
         fail("La preparación de aldeanos debe reutilizar la promesa compartida cuando hay margen y cargarla en serie en móviles sensibles a memoria.")
-    if "if(isMobilePeakMemorySensitive){" not in index_html or "await playerHumanLoadPromise;" not in index_html or "let npcStartupPromise=Promise.resolve(0);" not in index_html or "scheduleOptionalNpcModels();" not in index_html:
-        fail("El arranque móvil debe completar primero el GLB del protagonista y programar la mejora NPC fuera de la ruta crítica.")
+    if ("await playerHumanLoadPromise;" not in index_html or
+        "let npcStartupPromise=Promise.resolve(0);" not in index_html or
+        "window.__ELSN_OPTIONAL_NPC_MODELS__={state:'queued-after-entry'" not in index_html or
+        "if(window.__ELSN_OPTIONAL_NPC_MODELS__?.state==='queued-after-entry'&&typeof scheduleOptionalNpcModels==='function')scheduleOptionalNpcModels();" not in index_html or
+        "const civilianWarmupPromise=civilianTotal&&!isMobilePeakMemorySensitive?" not in index_html):
+        fail("El GLB del protagonista debe bloquear la entrada; las mejoras GLB NPC se programan después y la precarga paralela de aldeanos queda desactivada en móviles sensibles a memoria.")
     if "const useCpuSkinning=forceCpuSkinning||(!forceGpuSkinning&&softwareSkinningRenderer)" not in index_html or "skinningMode:useCpuSkinning?'cpu':'gpu'" not in index_html:
         fail("La fauna debe usar GPU skinning en hardware móvil y reservar CPU para diagnóstico explícito o renderizadores software.")
     wildlife_import_start = index_html.find("async function instantiateWildlifeAnimal(")
