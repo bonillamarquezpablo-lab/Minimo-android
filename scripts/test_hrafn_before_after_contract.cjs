@@ -9,13 +9,14 @@ const inspector=fs.readFileSync('scripts/run-unified-inspector.mjs','utf8');
 const workflow=fs.readFileSync('.github/workflows/coastal-reference.yml','utf8');
 const app=fs.readFileSync('inspector/app.js','utf8');
 const html=fs.readFileSync('inspector/index.html','utf8');
+const game=fs.readFileSync('index.html','utf8');
 for(const token of [
   'HRAFN_BEFORE_URL','HRAFN_AFTER_URL',"id: 'dawn'","id: 'noon'","id: 'dusk'","id: 'midnight'",
   'captureCanvas()','clock.pause()','clock.setTime(hour)','__ELSN_CAPTURE_SEED__',
   'typeof window.__ELSN_TEST__.prepareCaptureFrame === \'function\'','worldReady === true','#chooseQuality',
   '#continueUnnamed','#newGameChoice','sampleGraphicsPerformance','medianFps','medianFrameP95Ms',
   'ANGLE SwiftShader','expandCapturePlan','createZoneInspectionShots','api.setCamera(camera)',
-  'api.setWaterState({time:hour,tide})','api.sceneViewSnapshot()','cameraVerified',
+  'api.setWaterState({time:hour,tide,freeze:true})','api.sceneViewSnapshot()','cameraVerified',
   'scripts/scene-capture-plan.json','framesPerBuild','manifest.zones'
 ]) assert.ok(capture.includes(token),'Missing deterministic multi-zone A/B capture feature: '+token);
 assert.match(capture,/width: 852, height: 480/);
@@ -27,13 +28,34 @@ assert.match(capture,/hardwareConcurrency/);
 assert.match(capture,/captureZoneFrame/);
 assert.match(capture,/typeof clock\.pause !== 'function'/);
 assert.doesNotMatch(capture,/api\.render\(\)/,'The A/B capture must not force an extra synchronous full-scene render.');
-assert.match(capture,/60000, label\+' '\+shot\.zoneId\+' '\+phase\.id\+' lectura del lienzo'/);
+assert.match(capture,/60000, label\+' '\+shot\.zoneId\+' '\+phase\.id\+' lectura y validación visual'/);
 assert.match(capture,/await page\.waitForTimeout\(750\)/);
 assert.match(capture,/if\(shots\.length>120\)/);
-assert.match(capture,/if\(manifest\.builds\.before\.build&&manifest\.builds\.after\.build&&manifest\.builds\.before\.build===manifest\.builds\.after\.build\)/);
+assert.match(capture,/if\(!manifest\.builds\.before\.build\|\|!manifest\.builds\.after\.build\)/);
 assert.match(capture,/Comparación rechazada: antes y después apuntan al mismo build/);
 assert.match(capture,/cameraReadback/);
-assert.match(capture,/framesPerBuild:expected/);
+assert.match(capture,/profilesPerIsland: comparisonPlan\.profileCount/);
+assert.match(capture,/shots\.length!==104/);
+assert.match(capture,/surf-foam/);
+assert.match(capture,/wet-dry-transition/);
+assert.match(capture,/inspectPng/);
+assert.match(capture,/inspectCameraPair/);
+assert.match(capture,/createHash\('sha256'\)/);
+assert.match(capture,/stdDev<2\.2/);
+assert.match(game,/testWaterCaptureFreeze=freeze===true/);
+assert.match(game,/testModeEnabled&&testWaterCaptureFreeze/);
+assert.match(capture,/freeze:true/);
+assert.match(capture,/waterReadback=api\.snapshot\(\)/);
+assert.match(capture,/waterReadback\?\.tide\?\.mode/);
+assert.match(capture,/estado interno del agua distinto/);
+assert.match(report,/Internal ocean clock mismatch/);
+assert.match(report,/Internal tide mode mismatch/);
+assert.match(report,/def validate_capture_record/);
+assert.match(report,/def validate_camera_pair/);
+assert.match(report,/SHA-256 mismatch/);
+assert.match(report,/PNG header dimensions mismatch/);
+assert.match(report,/visually blank or nearly uniform/);
+assert.match(capture,/expectedFramesPerBuild: 104/);
 assert.match(planner,/export function createZoneInspectionShots/);
 assert.match(planner,/zone\.focus === 'water'/);
 assert.match(report,/ImageChops\.difference/);

@@ -5,11 +5,18 @@ on:
   # Run on push only when the Inspector/capture implementation itself changes.
   # General game builds and unrelated runtime edits do not launch the full cloud lab.
   push:
-    branches: [main]
+    branches: [main, feat/inspector-coastal-texture-ab-capture]
     paths:
       - 'scripts/fauna-visual-capture.mjs'
       - 'scripts/create_fauna_contact_sheet.py'
       - 'scripts/run-unified-inspector.mjs'
+      - 'scripts/publish-inspector-status.mjs'
+      - 'index.html'
+      - 'scripts/test_glb_loading.cjs'
+      - 'scripts/test_release_contract.cjs'
+      - 'scripts/test_mobile_runtime_stability.cjs'
+      - 'scripts/player-startup-smoke.mjs'
+      - 'scripts/startup-readiness-core.cjs'
       - 'scripts/hrafn-before-after.mjs'
       - 'scripts/create_hrafn_ab_report.py'
       - 'scripts/scene-capture-inspection.mjs'
@@ -19,8 +26,16 @@ on:
       - 'scripts/test_capture_reliability_contract.cjs'
       - 'scripts/test_inspector_capture_skip_contract.cjs'
       - 'scripts/test_inspector_workflows_contract.cjs'
+      - 'scripts/test_inspector_dashboard_contract.cjs'
+      - 'scripts/test_inspector_status_publication_contract.cjs'
       - 'scripts/test_texture_readiness_contract.cjs'
       - 'scripts/texture-readiness-smoke.mjs'
+      - 'scripts/coastal-reference.mjs'
+      - 'scripts/coastal-structure-grounding-smoke.mjs'
+      - 'scripts/nordic/atmosphere-system.js'
+      - 'scripts/test_coastal_reference_contract.cjs'
+      - 'scripts/test_coastal_structure_grounding_contract.cjs'
+      - 'scripts/test_startup_guard.cjs'
       - '.github/workflows/coastal-reference.yml'
   # Runs the complete cloud lab nightly and a deep A/B pass every Sunday.
   schedule:
@@ -50,21 +65,31 @@ on:
         required: false
         type: string
         default: ''
+      run_specialist_agents:
+        description: 'Actívalo solo cuando quieras ejecutar la fase 2 (agentes especialistas).'
+        required: false
+        type: boolean
+        default: false
+      publish_inspector_artifacts:
+        description: 'Actívalo solo cuando quieras publicar los paquetes de evidencias de la fase 6.'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 concurrency:
-  # Manual runs are isolated by selected branch and exact commit.
+  # Keep active deep graphics audits intact; each commit has its own queued run.
   group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
   unified-inspector:
     name: 'Inspector único: todas las pruebas, diagnósticos y capturas'
-    environment:
-      name: inspector-status-publish
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     timeout-minutes: 240
     steps:
       - name: Checkout exact candidate commit
@@ -105,6 +130,12 @@ jobs:
         run: |
           if [ -n "$DISPATCH_BASE_REF" ]; then
             BASE_REF="$DISPATCH_BASE_REF"
+            git fetch --no-tags origin "$BASE_REF"
+            BASE_SHA="$(git rev-parse FETCH_HEAD)"
+          elif [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$GITHUB_REF" = "refs/heads/feat/inspector-coastal-texture-ab-capture" ]; then
+            # The coastal A/B baseline must be the exact clean pre-texture release,
+            # not an older 0.6.407 ancestor from the feature branch's diverged history.
+            BASE_REF="release/elsn-0.6.407-final"
             git fetch --no-tags origin "$BASE_REF"
             BASE_SHA="$(git rev-parse FETCH_HEAD)"
           else
@@ -168,6 +199,8 @@ jobs:
         run: |
           python scripts/inspect_structure_repair_source.py
           node --check scripts/run-unified-inspector.mjs
+          node --check scripts/publish-inspector-status.mjs
+          node scripts/test_inspector_status_publication_contract.cjs
           node --check scripts/hrafn-before-after.mjs
           node scripts/test_hrafn_before_after_contract.cjs
           node scripts/test_inspector_capture_skip_contract.cjs
@@ -207,7 +240,7 @@ jobs:
 
       - name: Start candidate game server (and baseline only for Deep)
         env:
-          INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
+          INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'complete') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
         run: |
           if [ "$INSPECTOR_LEVEL" = "deep" ]; then
             python3 -m http.server 4176 --directory "$RUNNER_TEMP/hrafn-before-dist" > /tmp/elsn-hrafn-before-http.log 2>&1 &
@@ -234,9 +267,10 @@ jobs:
           HRAFN_AFTER_URL: http://127.0.0.1:4175/
           CAPTURE_PLAN_INPUT: ${{ inputs.capture_plan }}
           CAPTURE_SEED: '20261110'
-          INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
-          INSPECTOR_GITHUB_TOKEN: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && github.token || '' }}
+          INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'complete') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
+          INSPECTOR_GITHUB_TOKEN: ''
           INSPECTOR_STATUS_BRANCH: inspector-status
+          INSPECTOR_DEFER_STATUS_PUBLISH: '1'
         run: |
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ -n "$CAPTURE_PLAN_INPUT" ]; then
             export CAPTURE_PLAN_JSON="$CAPTURE_PLAN_INPUT"
@@ -245,19 +279,8 @@ jobs:
           fi
           node scripts/run-unified-inspector.mjs
 
-      - name: Run autonomous specialist NPCs
-        if: always()
-        env:
-          INSPECTOR_GITHUB_TOKEN: ${{ github.token }}
-          INSPECTOR_STATUS_BRANCH: inspector-status
-        run: node scripts/autonomous-lab-agents.mjs
-
-      - name: Validate autonomous specialist agent contracts
-        if: always()
-        run: node scripts/test_autonomous_lab_agents.mjs
-
       - name: Upload diagnostic manifests before the visual bundle
-        if: always()
+        if: always() && (inputs.publish_inspector_artifacts == true || github.event_name == 'push' || (github.event_name != 'workflow_dispatch' && !(github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')))
         uses: actions/upload-artifact@v4
         with:
           name: el-sin-nombre-diagnostics-${{ github.sha }}
@@ -278,7 +301,7 @@ jobs:
           compression-level: 1
 
       - name: Upload the complete inspection, captures and reports
-        if: always()
+        if: always() && (inputs.publish_inspector_artifacts == true || github.event_name == 'push' || (github.event_name != 'workflow_dispatch' && !(github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')))
         uses: actions/upload-artifact@v4
         with:
           name: el-sin-nombre-inspector-unico-${{ github.sha }}
@@ -296,3 +319,63 @@ jobs:
           retention-days: 30
           compression-level: 0
         continue-on-error: true
+
+      - name: Package status manifest and A/B previews for protected publication
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: el-sin-nombre-status-payload-${{ github.run_id }}
+          path: |
+            artifacts/unified-inspector/manifest.json
+            artifacts/unified-inspector/inspection-report.md
+            artifacts/hrafn-before-after/manifest.json
+            artifacts/hrafn-before-after/previews/
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 0
+
+  publish-inspector-status:
+    name: 'Publicar informes y capturas en historial protegido'
+    needs: unified-inspector
+    if: always() && needs.unified-inspector.result == 'success'
+    runs-on: ubuntu-24.04
+    environment:
+      name: inspector-status-publish
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout the exact candidate commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Download status payload
+        id: status_payload
+        uses: actions/download-artifact@v4
+        with:
+          name: el-sin-nombre-status-payload-${{ github.run_id }}
+          path: artifacts
+
+      - name: Run autonomous specialist NPCs
+        if: always() && steps.status_payload.outcome == 'success' && (inputs.run_specialist_agents == true || (github.event_name != 'workflow_dispatch' && !(github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')))
+        env:
+          INSPECTOR_GITHUB_TOKEN: ${{ github.token }}
+          INSPECTOR_STATUS_BRANCH: inspector-status
+        run: node scripts/autonomous-lab-agents.mjs
+
+      - name: Validate autonomous specialist agent contracts
+        if: always() && steps.status_payload.outcome == 'success' && (inputs.run_specialist_agents == true || (github.event_name != 'workflow_dispatch' && !(github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')))
+        run: node scripts/test_autonomous_lab_agents.mjs
+
+      - name: Publish final inspection manifest and verified capture gallery
+        if: always() && steps.status_payload.outcome == 'success'
+        env:
+          INSPECTOR_GITHUB_TOKEN: ${{ github.token }}
+          INSPECTOR_STATUS_BRANCH: inspector-status
+        run: node scripts/publish-inspector-status.mjs

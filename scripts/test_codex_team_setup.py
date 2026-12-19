@@ -109,11 +109,17 @@ if "Quality graphics profile regression contract" not in workflow or "Performanc
     fail("validate-pr.yml must report Quality and Performance profile contracts independently")
 
 coastal_workflow = require_file(ROOT / ".github/workflows/coastal-reference.yml")
-if not re.search(
-    r"(?ms)^  unified-inspector:\n(?:(?!^  [A-Za-z0-9_-]+:).)*?^    environment:\n      name: inspector-status-publish$",
-    coastal_workflow,
-):
-    fail("the autonomous coastal inspector must wait for the inspector publication approval environment")
+inspector_job = coastal_workflow.split("\n  unified-inspector:\n", 1)
+publisher_job = coastal_workflow.split("\n  publish-inspector-status:\n", 1)
+if len(inspector_job) != 2 or len(publisher_job) != 2:
+    fail("the coastal Inspector and its protected publisher must be separate jobs")
+diagnostic_job = inspector_job[1].split("\n  publish-inspector-status:\n", 1)[0]
+if re.search(r"(?m)^    environment:", diagnostic_job):
+    fail("the coastal diagnostic job must run before publication approval")
+if "environment:\n      name: inspector-status-publish" not in publisher_job[1]:
+    fail("the coastal Inspector publisher must wait for the inspector publication approval environment")
+if "permissions:\n      contents: write" not in publisher_job[1]:
+    fail("only the protected publisher may receive repository write permission")
 
 patrol_workflow = require_file(ROOT / ".github/workflows/explorer-patrol.yml")
 publisher_job = patrol_workflow.split("\n  publish-report:\n", 1)

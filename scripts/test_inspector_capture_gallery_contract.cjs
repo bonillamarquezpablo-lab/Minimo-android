@@ -47,7 +47,7 @@ assert.ok(workbench.includes("elsn-inspector-live-reports") &&
  workbench.includes("renderInspectorLiveReport"),
  "The session report generated from Partida must be saved and displayed in Informe.");
 
-for(const marker of ["expandCapturePlan","createZoneInspectionShots","api.setCamera(camera)","api.setWaterState({time:hour,tide})","api.sceneViewSnapshot()","cameraVerified","manifest.zones","phaseId"])
+for(const marker of ["expandCapturePlan","createZoneInspectionShots","api.setCamera(camera)","api.setWaterState({time:hour,tide,freeze:true})","api.sceneViewSnapshot()","cameraVerified","manifest.zones","phaseId"])
  assert.ok(hrafn.includes(marker),"The visual comparison runner must capture deterministic world zones: "+marker);
 for(const marker of ["ImageChops.difference","zone_id","phasePreviews","save_full_resolution_preview","preview_dir","beforeEdgeEnergy","afterEdgeEnergy"])
  assert.ok(report.includes(marker),"The multi-zone before/after report is missing: "+marker);
@@ -82,9 +82,24 @@ assert.ok(workbenchCss.includes(".capture-lab-hero") &&
  "The comparison workspace must have a distinct responsive visual-lab layout.");
 
 assert.ok(/phase1-live\.js\?v=12/.test(html) &&
- /app\.js\?v=20261215\.2/.test(html),
+ /app\.js\?v=20261218\.1/.test(html),
  "The live report and zone comparison scripts must use fresh cache keys.");
 assert.ok(app.includes("function getPhaseCaptureUrl") && app.includes("evidence-zone-grid") && app.includes("evidence-card-state"),"The gallery must group full-resolution pairs by island and hour.");
+
+for(const marker of ["data-evidence-image","data-evidence-key","image.onerror","naturalWidth>=640","naturalHeight>=360","ready.length===2&&verified","is-image-invalid","pares verificados"])
+ assert.ok(app.includes(marker),"The gallery must verify real image loads and camera metadata before counting evidence: "+marker);
+assert.ok(app.includes("grid.querySelectorAll('[data-evidence-pair]')") &&
+ app.includes("grid.querySelectorAll('img[data-evidence-image]')"),
+ "The gallery must keep pair cards separate from their two image elements while updating asynchronous load status.");
+assert.ok(app.includes("COMPARACIÓN VERIFICADA") &&
+ app.includes("setCompareControlsEnabled(false);") &&
+ app.includes("Comprobando integridad de las imágenes originales"),
+ "The before/after viewer must keep its controls disabled until both original images are successfully decoded.");
+
+for(const marker of ["expectedFramesPerBuild: 104","profilesPerIsland: comparisonPlan.profileCount","coast-island-","surf-foam","wet-dry-transition","cameraVerified","visualAudit","sha256:result.sha256","inspectCameraPair(row.before,row.after","clockReadback?.timeOfDay"])
+ assert.ok(hrafn.includes(marker),"Coastal A/B capture must verify the same camera and capture complete texture views: "+marker);
+for(const marker of ["def validate_capture_record","def validate_camera_pair","SHA-256 mismatch","PNG header dimensions mismatch","Camera mismatch on","Clock/tide mismatch"])
+ assert.ok(report.includes(marker),"The comparison report must reject corrupted or mismatched A/B source images: "+marker);
 console.log("Inspector live-session report + multi-zone full-resolution Capturas contract: PASS");
 
 for(const id of ["compareDownloadBefore","compareDownloadAfter","compareDownloadDifference","compareRetry","compareSaveStatus","compareAssetStatus","compareEmptyTitle","compareEmptyMessage","compareArchiveLink"])

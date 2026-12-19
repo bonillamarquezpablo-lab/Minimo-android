@@ -2692,25 +2692,44 @@ startupModelPrefetchReport.status='fetching-in-background';
    for(let i=0;i<Math.round(5200*densityScale);i++){ctx.fillStyle=accents[i%accents.length];ctx.globalAlpha=.08+Math.random()*.24;let r=.3+Math.random()*(style==='stone'?3:1.8);ctx.beginPath();ctx.arc(Math.random()*size,Math.random()*size,r,0,Math.PI*2);ctx.fill();}
    if(style==='stone')for(let i=0;i<30;i++){ctx.strokeStyle=accents[i%accents.length];ctx.globalAlpha=.18;ctx.lineWidth=.7;ctx.beginPath();let x=Math.random()*size,y=Math.random()*size;ctx.moveTo(x,y);ctx.lineTo(x+8+Math.random()*28,y-5+Math.random()*12);ctx.stroke();}
   }else if(style==='water'){
-   const seaGradient=ctx.createLinearGradient(0,0,size,size);
-   seaGradient.addColorStop(0,'#438593');seaGradient.addColorStop(.42,'#286777');seaGradient.addColorStop(1,'#1b4d5d');
+   // Deep, cold North Atlantic colour: dark blue-green body with restrained silver reflections.
+   const seaGradient=ctx.createLinearGradient(size*.08,0,size*.92,size);
+   seaGradient.addColorStop(0,'#183b43');seaGradient.addColorStop(.34,'#102e37');
+   seaGradient.addColorStop(.72,'#0c2932');seaGradient.addColorStop(1,'#173943');
    ctx.fillStyle=seaGradient;ctx.fillRect(0,0,size,size);
-   for(let i=0;i<1450;i++){
-    const x=Math.random()*size,y=Math.random()*size,len=8+Math.random()*42,curve=(Math.random()-.5)*8;
-    ctx.strokeStyle=accents[i%accents.length];ctx.globalAlpha=.10+Math.random()*.23;ctx.lineWidth=.45+Math.random()*1.35;
-    ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x+len*.28,y+curve,x+len*.72,y-curve,x+len,y+curve*.2);ctx.stroke();
+   // Broad wind-shaped wave shoulders. Paired dark troughs and soft cool highlights
+   // create the layered, irregular surface seen in the supplied open-water reference.
+   for(let i=0;i<1180;i++){
+    const x=Math.random()*size,y=Math.random()*size,len=18+Math.random()*76;
+    const curve=(Math.random()-.5)*12,phase=Math.random();
+    ctx.lineCap='round';
+    ctx.strokeStyle=phase>.52?'#78969a':'#071e26';
+    ctx.globalAlpha=phase>.52?.055+Math.random()*.105:.12+Math.random()*.15;
+    ctx.lineWidth=phase>.52?.55+Math.random()*1.9:1+Math.random()*3.2;
+    ctx.beginPath();ctx.moveTo(x,y);
+    ctx.bezierCurveTo(x+len*.22,y+curve*.35,x+len*.58,y-curve,x+len,y+curve*.16);
+    ctx.stroke();
    }
-   for(let i=0;i<210;i++){
-    const x=Math.random()*size,y=Math.random()*size,len=22+Math.random()*86;
-    const gradient=ctx.createLinearGradient(x,y,x+len,y+2);
-    gradient.addColorStop(0,'rgba(190,224,218,0)');gradient.addColorStop(.5,'rgba(190,224,218,'+(.08+Math.random()*.13)+')');gradient.addColorStop(1,'rgba(190,224,218,0)');
-    ctx.strokeStyle=gradient;ctx.lineWidth=.7+Math.random()*1.8;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+len*.5,y-2-Math.random()*3,x+len,y+1);ctx.stroke();
+   // Fine capillary ripples catch light in broken, non-uniform streaks.
+   for(let i=0;i<360;i++){
+    const x=Math.random()*size,y=Math.random()*size,len=24+Math.random()*112;
+    const gradient=ctx.createLinearGradient(x,y,x+len,y+1);
+    gradient.addColorStop(0,'rgba(174,205,202,0)');
+    gradient.addColorStop(.24,'rgba(174,205,202,'+(.035+Math.random()*.045)+')');
+    gradient.addColorStop(.56,'rgba(205,220,211,'+(.075+Math.random()*.12)+')');
+    gradient.addColorStop(1,'rgba(174,205,202,0)');
+    ctx.strokeStyle=gradient;ctx.lineWidth=.45+Math.random()*1.15;
+    ctx.beginPath();ctx.moveTo(x,y);
+    ctx.quadraticCurveTo(x+len*.48,y-1-Math.random()*4,x+len,y+1);
+    ctx.stroke();
    }
-   for(let i=0;i<520;i++){
-    const x=Math.random()*size,y=Math.random()*size,r=.4+Math.random()*1.4;
-    ctx.fillStyle=i%3?'rgba(173,211,207,.22)':'rgba(226,235,220,.32)';
-    ctx.beginPath();ctx.ellipse(x,y,r*2,r,Math.random()*Math.PI,0,Math.PI*2);ctx.fill();
+   // Sparse pinprick reflections; avoid the glitter/noise look of a tiled water image.
+   for(let i=0;i<310;i++){
+    const x=Math.random()*size,y=Math.random()*size,r=.25+Math.random()*.95;
+    ctx.fillStyle=i%4?'rgba(151,187,185,.14)':'rgba(224,231,218,.25)';
+    ctx.beginPath();ctx.ellipse(x,y,r*2.4,r,Math.random()*Math.PI,0,Math.PI*2);ctx.fill();
    }
+   ctx.lineCap='butt';
   }else if(style==='leaf'){
    for(let i=0;i<900;i++){ctx.fillStyle=accents[i%accents.length];ctx.globalAlpha=.12+Math.random()*.24;ctx.beginPath();ctx.ellipse(Math.random()*size,Math.random()*size,1+Math.random()*4,1+Math.random()*2,Math.random()*3,0,Math.PI*2);ctx.fill();}
   }else if(style==='thatch'){
@@ -3195,7 +3214,7 @@ startupModelPrefetchReport.status='fetching-in-background';
  let oceanTime=0,waterAccumulator=0,waterNormalAccumulator=0,waterFarAccumulator=0,tidalFoamAccumulator=0,tidalFoamWorkPending=false,tidalFoamWorkElapsed=0;
  const TIDAL_FOAM_UPDATE_STEP=isTouchDevice?(isPerformanceMode?1/18:1/15):1/30;
  const TIDAL_FOAM_WORK_SLICE_MS=isTouchDevice?1.35:2.0;
- let debugForcedTideOffset=null;
+ let debugForcedTideOffset=null,testWaterCaptureFreeze=false;
  const TIDE_PERIOD_SECONDS=240,TIDE_NATURAL_AMPLITUDE=.10;
  function tideOffsetAt(t=oceanTime){if(Number.isFinite(debugForcedTideOffset))return debugForcedTideOffset;return Math.sin((t/TIDE_PERIOD_SECONDS)*Math.PI*2)*TIDE_NATURAL_AMPLITUDE;}
  const waterVertexStep=isPerformanceMode?(isUltraLowEndMobile?1/6:(isGalaxyA12NachoPerformance?1/5:(isGalaxyA12LowEndMobile?1/7:(isConstrainedMobile?1/8:(isTouchDevice?1/30:1/30))))):(isTouchDevice?1/30:1/40);
@@ -3386,6 +3405,7 @@ function waterSurfaceNormalAt(x,z,t=oceanTime,step=.25,fadeRadius=WATER_DETAIL_R
   return values[lo]+(values[hi]-values[lo])*t;
  }
  function animateWater(dt){
+  if(testModeEnabled&&testWaterCaptureFreeze)dt=0;
   oceanTime+=dt;updateWaterWaveTime(oceanTime);waterAccumulator+=dt;waterNormalAccumulator+=dt;waterFarAccumulator+=dt;tidalFoamAccumulator+=dt;
   syncActiveBeachIsland();
 
@@ -4035,7 +4055,8 @@ void main(void){
  float windRill=.5+.5*sin(dot(worldXZ,vec2(.83,.56))*1.46+(windWarp-.5)*3.2);
  float windRillMask=(1.0-smoothstep(.12,.66,humidity))*(1.0-smoothstep(.18,.88,water));
  // Evita las bandas sinusoidales repetidas visibles desde cámara baja; el relieve PBR conserva el grano.
- color*=1.0+(windRill-.5)*.012*windRillMask;
+ float windRillCrest=smoothstep(.57,.91,windRill),windRillTrough=1.0-smoothstep(.08,.43,windRill);
+ color*=1.0+(windRillCrest*.018-windRillTrough*.009)*windRillMask;
   // Fine capillary ripples add subtle directional detail to saturated sand.
   float capillaryWarp=noise21(rotateUv(worldXZ*.74,.52)+vec2(6.3,2.8));
   float capillary=.5+.5*sin(dot(worldXZ,vec2(.91,-.41))*5.4+(capillaryWarp-.5)*2.8-beachTime*.34);
@@ -5967,6 +5988,18 @@ void main(void){
  const ENEMY_HUMAN_CACHE_KEY='armored-knight-rigged-glb-v6';
  const CIVILIAN_HUMAN_CACHE_KEY='norse-peasant-man-rigged-glb-v3';
  let enemyHumanContainer=null,civilianHumanContainer=null,enemyHumanLoadPromise=null,enemyHumanSourceBytes=0,civilianHumanSourceBytes=0;
+ const npcStartupTrace=window.__ELSN_NPC_STARTUP_TRACE__={state:'idle',stage:'not-started',startedAt:null,updatedAt:null,history:[]};
+ function recordNpcStartupTrace(stage,details={}){
+  const now=new Date().toISOString();
+  if(!npcStartupTrace.startedAt)npcStartupTrace.startedAt=now;
+  npcStartupTrace.state=/failed|error/.test(String(stage))?'failed':(/ready|complete/.test(String(stage))?'ready':'loading');
+  npcStartupTrace.stage=String(stage);
+  npcStartupTrace.updatedAt=now;
+  npcStartupTrace.history.push({stage:String(stage),at:now,elapsedMs:Number((performance.now()-(npcStartupTrace.startedAtPerformance||performance.now())).toFixed(1)),...details});
+  if(npcStartupTrace.history.length>100)npcStartupTrace.history.splice(0,npcStartupTrace.history.length-100);
+  if(!npcStartupTrace.startedAtPerformance)npcStartupTrace.startedAtPerformance=performance.now();
+  console.info('[NPC_STARTUP_TRACE]',{stage:String(stage),...details});
+ }
 
 
 
@@ -6578,7 +6611,8 @@ void main(void){
   nodes.forEach(node=>{if(!node||isDisposed(node)||typeof node.dispose!=='function')return;try{node.dispose(false,true);}catch(_){}});
  };
  async function loadEnemyHumanCharacters(){
-  if(enemyHumanLoadPromise)return enemyHumanLoadPromise;
+  if(enemyHumanLoadPromise){recordNpcStartupTrace('loader:reuse-existing-promise');return enemyHumanLoadPromise;}
+  recordNpcStartupTrace('loader:begin',{enemyParts:humanEnemyParts.length,civilianParts:humanCivilianParts.length});
   enemyHumanLoadPromise=(async()=>{
    // Importar primero guardianes y aldeanos de la isla inicial; los demás actores quedan en cola por proximidad.
    // La importación se mantiene secuencial en móviles para contener los picos de memoria.
@@ -6609,8 +6643,10 @@ void main(void){
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),120000);
     try{
      const resolvedUrl=new URL(url,document.baseURI);
+     recordNpcStartupTrace('model-prefetch-await',{label,url:resolvedUrl.href});
      const prefetchedBlob=await takePrefetchedStartupModel(resolvedUrl.href,label);
-     if(prefetchedBlob){setAssetLoadingProgress('enemy',100,label+' · preparado en paralelo');return prefetchedBlob;}
+     if(prefetchedBlob){recordNpcStartupTrace('model-prefetch-ready',{label,bytes:prefetchedBlob.size});setAssetLoadingProgress('enemy',100,label+' · preparado en paralelo');return prefetchedBlob;}
+     recordNpcStartupTrace('model-prefetch-miss',{label});
      const sameOrigin=resolvedUrl.origin===location.origin;
      const response=await fetch(resolvedUrl.href,{mode:sameOrigin?'same-origin':'cors',cache:sameOrigin?'force-cache':'no-cache',credentials:sameOrigin?'same-origin':'omit',signal:controller.signal,headers:{'Accept':'model/gltf-binary,application/octet-stream,*/*'}});
      if(response.type==='opaque')throw new Error('Grab3D bloqueó el acceso CORS al archivo.');
@@ -6636,9 +6672,14 @@ void main(void){
    };
    const containerFromBlob=async(blob,label)=>{
     const objectUrl=URL.createObjectURL(blob);let container;
-    try{container=await timedGlbStage(label,'importación Babylon',()=>B.SceneLoader.LoadAssetContainerAsync('',objectUrl,scene,null,'.glb'),blob.size,120000);}
-    catch(err){throw new Error(label+' descargado, pero Babylon no pudo importarlo: '+(err&&err.message?err.message:String(err)));}
-    finally{URL.revokeObjectURL(objectUrl);}
+    recordNpcStartupTrace('babylon-import:start',{label,bytes:blob.size,meshCount:scene.meshes?.length||0});
+    try{
+     container=await timedGlbStage(label,'importación Babylon',()=>B.SceneLoader.LoadAssetContainerAsync('',objectUrl,scene,null,'.glb'),blob.size,120000);
+     recordNpcStartupTrace('babylon-import:ready',{label,bytes:blob.size,meshes:container?.meshes?.length||0,skeletons:container?.skeletons?.length||0,animationGroups:container?.animationGroups?.length||0});
+    }catch(err){
+     recordNpcStartupTrace('babylon-import:failed',{label,bytes:blob.size,error:String(err&&err.message||err)});
+     throw new Error(label+' descargado, pero Babylon no pudo importarlo: '+(err&&err.message?err.message:String(err)));
+    }finally{URL.revokeObjectURL(objectUrl);}
     if(!container||typeof container.instantiateModelsToScene!=='function')throw new Error(label+': Babylon no creó un contenedor GLB válido.');
     return container;
    };
@@ -6648,9 +6689,11 @@ void main(void){
     if(parts.realHuman&&parts.realHuman.role==='knight'){loadedWarriors++;if(isHomeGuard)loadedHomeGuards++;return;}
     const modelIndex=Math.max(0,warriorPartsToLoad.indexOf(parts)),mountStartedAt=performance.now();
     let inst=null;
+    recordNpcStartupTrace('knight-instance:start',{name:parts.name||'guard',index:modelIndex});
     try{
      inst=knightContainer.instantiateModelsToScene(name=>name+'_ArmoredKnight_'+modelIndex,false);
      attachEnemyHumanModel(parts,inst,modelIndex,'knight');
+     recordNpcStartupTrace('knight-instance:ready',{name:parts.name||'guard',index:modelIndex,meshes:inst?.rootNodes?.length||0});
      recordGlbTiming('Caballero '+(parts.name||modelIndex),'instanciación y montaje',performance.now()-mountStartedAt,enemyHumanSourceBytes,true);
      loadedWarriors++;if(isHomeGuard)loadedHomeGuards++;
     }catch(err){
@@ -6667,8 +6710,11 @@ void main(void){
     let blob=null,source='';
     // Cache API can be delayed by a busy Service Worker during mobile entry. Bound
     // the cache lookup so the civilian GLB download can start alongside the knight.
-    try{blob=await Promise.race([readCivilianHumanCache(),new Promise(resolve=>setTimeout(()=>resolve(null),4000))]);}
-    catch(cacheError){console.info('La consulta de caché de aldeanos falló; se usará la descarga validada:',cacheError);}
+    try{
+     recordNpcStartupTrace('civilian-cache-lookup:start');
+     blob=await Promise.race([readCivilianHumanCache(),new Promise(resolve=>setTimeout(()=>resolve(null),4000))]);
+     recordNpcStartupTrace('civilian-cache-lookup:complete',{cacheHit:!!blob,bytes:blob?.size||0});
+    }catch(cacheError){recordNpcStartupTrace('civilian-cache-lookup:failed',{error:String(cacheError?.message||cacheError)});console.info('La consulta de caché de aldeanos falló; se usará la descarga validada:',cacheError);}
     if(blob)source='caché propia de aldeanos';
     if(blob&&!await isValidGLB(blob)){console.warn('Caché de aldeanos inválida; se volverá a descargar.');blob=null;}
     if(!blob){report('Preparando en paralelo el modelo humano de los aldeanos…');const downloaded=await downloadCivilianGLB();blob=downloaded.blob;source='Grab3D · Man Base Mesh rigged · '+downloaded.url;void saveCivilianHumanCache(blob);}
@@ -6682,7 +6728,9 @@ void main(void){
       let knightBlob=null,knightSource='';
       // IndexedDB may be blocked by another tab or a slow browser. Use it opportunistically,
       // but never let a cache lookup hold the required character import indefinitely.
+      recordNpcStartupTrace('knight-cache-lookup:start');
       const cachedKnight=await Promise.race([readEnemyHumanCache(),new Promise(resolve=>setTimeout(()=>resolve(null),1800))]);
+      recordNpcStartupTrace('knight-cache-lookup:complete',{cacheHit:!!cachedKnight,bytes:cachedKnight?.size||0});
       if(cachedKnight&&await isValidGLB(cachedKnight)){knightBlob=cachedKnight;knightSource='caché propia del caballero';}
       if(knightBlob&&playerHumanBlob&&await sameBlobBytes(knightBlob,playerHumanBlob)){
        console.warn('Caché descartada: era exactamente el GLB del protagonista, no el caballero.');knightBlob=null;knightSource='caché contaminada descartada';
@@ -6692,7 +6740,10 @@ void main(void){
        // The validated GLB is already in memory; persistence must not hold up Babylon import.
        void saveEnemyHumanCache(knightBlob);knightSource='Grab3D · Armored Knight';
       }
-      enemyHumanSourceBytes=knightBlob.size;knightContainer=await containerFromBlob(knightBlob,'El caballero acorazado');enemyHumanContainer=knightContainer;
+      enemyHumanSourceBytes=knightBlob.size;
+      recordNpcStartupTrace('knight-container:import-requested',{source:knightSource,bytes:knightBlob.size});
+      knightContainer=await containerFromBlob(knightBlob,'El caballero acorazado');enemyHumanContainer=knightContainer;
+      recordNpcStartupTrace('knight-container:assigned',{source:knightSource,bytes:knightBlob.size});
       console.info('Knight GLB ready',{source:knightSource,bytes:knightBlob.size,asset:ENEMY_HUMAN_GLB_URL});
      }catch(knightError){
       const reason=(knightError&&knightError.message)?knightError.message:String(knightError||'error desconocido');
@@ -6726,7 +6777,8 @@ void main(void){
        const parts=civilianPartsToLoad[i];if(parts.realHuman&&parts.realHuman.role==='civilian'){loadedCivilians++;continue;}
        let inst=null;
        const mountStartedAt=performance.now();
-       try{inst=civilianContainer.instantiateModelsToScene(name=>name+'_Peasant_'+i,false);attachEnemyHumanModel(parts,inst,i,'civilian');recordGlbTiming('Aldeano '+(parts.name||i),'instanciación y montaje',performance.now()-mountStartedAt,civilianHumanSourceBytes,true);loadedCivilians++;}
+       recordNpcStartupTrace('civilian-instance:start',{name:parts.name||('civilian-'+i),index:i});
+       try{inst=civilianContainer.instantiateModelsToScene(name=>name+'_Peasant_'+i,false);attachEnemyHumanModel(parts,inst,i,'civilian');recordNpcStartupTrace('civilian-instance:ready',{name:parts.name||('civilian-'+i),index:i,meshes:inst?.rootNodes?.length||0});recordGlbTiming('Aldeano '+(parts.name||i),'instanciación y montaje',performance.now()-mountStartedAt,civilianHumanSourceBytes,true);loadedCivilians++;}
        catch(err){const reason=(err&&err.message)?err.message:String(err||'error desconocido');recordGlbTiming('Aldeano '+(parts.name||i),'instanciación y montaje',performance.now()-mountStartedAt,civilianHumanSourceBytes,false);failures.push((parts.name||('aldeano '+i))+': '+reason);console.error('No se pudo montar el aldeano '+i,reason,err);disposeFailedInstance(inst);}
        await yieldMobileFrame();
       }
@@ -6753,10 +6805,12 @@ void main(void){
     }
     const requiredReady=loadedWarriors===warriorTotal&&loadedCivilians===civilianTotal&&warriorTotal>0&&civilianTotal>0;
     console.info('Complete Norse NPC roster ready before entry',{loadedWarriors,warriorTotal,loadedCivilians,civilianTotal,failures:failures.length,firstVillageDefendersFirst:true,civiliansBeforeDistantWarriors:true,loadedHomeGuards,homeGuardTotal,requiredReady});
-    if(!requiredReady)throw new Error('NPC iniciales incompletos antes de entrar: guerreros '+loadedWarriors+'/'+warriorTotal+', aldeanos '+loadedCivilians+'/'+civilianTotal+'. '+failures.slice(0,3).join(' · '));
+    if(!requiredReady)throw new Error('NPC iniciales incompletos tras el montaje GLB: guerreros '+loadedWarriors+'/'+warriorTotal+', aldeanos '+loadedCivilians+'/'+civilianTotal+'. '+failures.slice(0,3).join(' · '));
+    recordNpcStartupTrace('roster:ready',{loadedWarriors,warriorTotal,loadedCivilians,civilianTotal});
     return loaded;
    }catch(err){
     const detail=(err&&err.message)?err.message:String(err||'error desconocido');
+    recordNpcStartupTrace('roster:failed',{error:detail,loadedWarriors,warriorTotal,loadedCivilians,civilianTotal});
     const text='PERSONAJES SECUNDARIOS 3D NO CARGADOS: '+detail;
     showCivilianModelInstaller(humanCivilianParts.length>0);
     console.error(text,err);report('Fallo de personajes obligatorios. Pulsa REINTENTAR.',false);if(modelStatusText)modelStatusText.textContent=text;setModelStatus(text,!gameStarted);setAssetLoadingProgress('enemy',100,'Fallaron personajes obligatorios.');throw new Error(text);
@@ -14073,6 +14127,7 @@ function update(dt){
  function startNpcHumanModels(){
   if(enemyHumanModelsStarted)return enemyHumanLoadTask;
   enemyHumanModelsStarted=true;
+  recordNpcStartupTrace('npc-roster:load-requested');
   console.info('Preparando modelos humanos GLB de guardianes y aldeanos como mejora visual del roster.');
   const npcLoadStarted=performance.now();startupTaskCurrent='GLB caballeros y aldeanos';
   enemyHumanLoadTask=loadEnemyHumanCharacters().then(value=>{
@@ -14085,8 +14140,14 @@ function update(dt){
    const readyCivilians=requiredCivilians.filter(p=>p.realHuman&&p.realHuman.role==='civilian').length;
    window.__elSinNombreStartupNpcRoster={requiredWarriors:requiredWarriors.length,readyWarriors,requiredCivilians:requiredCivilians.length,readyCivilians,lowMemoryNpcBudget,ready:readyWarriors===requiredWarriors.length&&readyCivilians===requiredCivilians.length};
    if(!window.__elSinNombreStartupNpcRoster.ready)throw new Error('Roster humano completo incompleto: '+readyWarriors+'/'+requiredWarriors.length+' guerreros y '+readyCivilians+'/'+requiredCivilians.length+' aldeanos.');
-   recordStartupTask('GLB caballeros y aldeanos',npcLoadStarted,performance.now(),'ready',window.__elSinNombreStartupNpcRoster);return value;
-  },error=>{recordStartupTask('GLB caballeros y aldeanos',npcLoadStarted,performance.now(),'failed',{message:String(error&&error.message||error)});throw error;});
+   recordStartupTask('GLB caballeros y aldeanos',npcLoadStarted,performance.now(),'ready',window.__elSinNombreStartupNpcRoster);
+   recordNpcStartupTrace('npc-roster:verified-ready',window.__elSinNombreStartupNpcRoster);
+   return value;
+  },error=>{
+   recordNpcStartupTrace('npc-roster:verification-failed',{message:String(error&&error.message||error)});
+   recordStartupTask('GLB caballeros y aldeanos',npcLoadStarted,performance.now(),'failed',{message:String(error&&error.message||error)});
+   throw error;
+  });
   return enemyHumanLoadTask;
  }
 
@@ -14098,8 +14159,8 @@ function update(dt){
   return initialIslandWarriors.some(p=>!p.realHuman||p.realHuman.role!=='knight')||initialIslandCivilians.some(p=>!p.realHuman||p.realHuman.role!=='civilian');
  }
  async function retryMissingEnemyVikings(){
-  // Evitar descargas/importaciones de NPC una vez abierta la campaña.
-  if(gameStarted||!enemyHumanModelsStarted)return false;
+  // Los reintentos post-entrada se serializan con enemyHumanRetryPromise y la promesa del loader.
+  if(!enemyHumanModelsStarted)return false;
   if(enemyHumanRetryPromise)return enemyHumanRetryPromise;
   if(!navigator.onLine||!hasMissingEnemyVikings())return false;
   enemyHumanRetryPromise=(async()=>{
@@ -14108,13 +14169,28 @@ function update(dt){
    if(!navigator.onLine||!hasMissingEnemyVikings())return !hasMissingEnemyVikings();
    enemyHumanLoadPromise=null;
    await loadEnemyHumanCharacters();
-   return !hasMissingEnemyVikings();
+   const complete=!hasMissingEnemyVikings();
+   if(complete){
+    const budget=getInitialNpcVisualBudget();
+    const warriors=humanEnemyParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex&&/^VillageGuard/.test(String(p.name||''))).slice(0,budget);
+    const civilians=humanCivilianParts.filter(p=>p.root&&landIslandIndex(p.root.position.x,p.root.position.z)===initialTerrainIslandIndex).slice(0,budget);
+    const readyWarriors=warriors.filter(p=>p.realHuman&&p.realHuman.role==='knight').length;
+    const readyCivilians=civilians.filter(p=>p.realHuman&&p.realHuman.role==='civilian').length;
+    const roster=window.__elSinNombreStartupNpcRoster||{};
+    Object.assign(roster,{state:'ready-after-entry',gameplayReady:true,modelsReady:readyWarriors===warriors.length&&readyCivilians===civilians.length,ready:readyWarriors===warriors.length&&readyCivilians===civilians.length,requiredWarriors:warriors.length,readyWarriors,requiredCivilians:civilians.length,readyCivilians,deferred:false,finishedAt:new Date().toISOString()});
+    window.__elSinNombreStartupNpcRoster=roster;
+    if(window.__ELSN_OPTIONAL_NPC_MODELS__){window.__ELSN_OPTIONAL_NPC_MODELS__.state=roster.modelsReady?'ready-after-entry':'optional-failed';window.__ELSN_OPTIONAL_NPC_MODELS__.finishedAt=roster.finishedAt;window.__ELSN_OPTIONAL_NPC_MODELS__.deferred=false;}
+    if(window.__elSinNombreBackgroundModelTasks)window.__elSinNombreBackgroundModelTasks.npc=roster.modelsReady?'ready-after-entry':'optional-failed';
+    recordStartupTask('Reintento de mejora GLB NPC',performance.now(),performance.now(),roster.modelsReady?'ready-after-entry':'optional-failed',roster);
+    if(roster.modelsReady&&typeof scheduleNearbyNpcVisualUpgrades==='function')scheduleNearbyNpcVisualUpgrades();
+   }
+   return complete;
   })();
   try{return await enemyHumanRetryPromise;}
   finally{enemyHumanRetryPromise=null;}
  }
  function scheduleMissingEnemyVikingsRetry(delay=12000){
-  if(gameStarted||!enemyHumanModelsStarted||enemyHumanRetryAttempts>=3||enemyHumanRetryScheduled||!hasMissingEnemyVikings())return;
+  if(!enemyHumanModelsStarted||enemyHumanRetryAttempts>=3||enemyHumanRetryScheduled||!hasMissingEnemyVikings())return;
   enemyHumanRetryScheduled=true;enemyHumanRetryAttempts++;
   setTimeout(async()=>{
    enemyHumanRetryScheduled=false;
@@ -14122,8 +14198,8 @@ function update(dt){
    if(hasMissingEnemyVikings())scheduleMissingEnemyVikingsRetry([30000,60000,90000][Math.min(2,enemyHumanRetryAttempts-1)]);
   },delay);
  }
- window.addEventListener('online',()=>{if(!gameStarted&&enemyHumanModelsStarted)setTimeout(retryMissingEnemyVikings,1800);});
- document.addEventListener('visibilitychange',()=>{if(!gameStarted&&!document.hidden&&navigator.onLine&&enemyHumanModelsStarted)setTimeout(retryMissingEnemyVikings,2200);});
+ window.addEventListener('online',()=>{if(enemyHumanModelsStarted)setTimeout(retryMissingEnemyVikings,1800);});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator.onLine&&enemyHumanModelsStarted)setTimeout(retryMissingEnemyVikings,2200);});
  // Reintentos serializados: un fallo de red no deja los modelos provisionales sin otra oportunidad,
  // pero tampoco crea descargas duplicadas que consuman memoria de GPU y RAM en el móvil.
 
@@ -15092,7 +15168,39 @@ function update(dt){
   }
   const captureTexturePropertyNames=new Set(['diffuseTexture','ambientTexture','opacityTexture','reflectionTexture','emissiveTexture','specularTexture','bumpTexture','lightmapTexture','refractionTexture','albedoTexture','metallicTexture','roughnessTexture','metallicReflectanceTexture','microSurfaceTexture','reflectivityTexture','environmentBRDFTexture','baseTexture','normalTexture','occlusionTexture','opacityFresnelTexture','detailMap','transmissionTexture','thicknessTexture','iridescenceTexture','iridescenceThicknessTexture','sheenTexture','clearCoatTexture','clearCoatBumpTexture','clearCoatTintTexture','anisotropyTexture','baseWeightTexture','baseDiffuseTexture','baseRoughnessTexture','baseColorTexture','metalnessTexture','normalMapTexture','projectionTexture','renderTargetTexture']);
   function reportTextureCaptureProgress(stage,details={}){if(!testModeEnabled)return;const payload={stage,atMs:Number(performance.now().toFixed(1)),...details};window.__ELSN_CAPTURE_PROGRESS__=payload;console.info('[TEXTURE_CAPTURE_PROGRESS]',payload);}
-  async function captureTextureReadinessSnapshot(){const snapshotStartedAt=performance.now();reportTextureCaptureProgress('texture-snapshot:start',{sceneMeshes:scene.meshes?.length||0,sceneMaterials:scene.materials?.length||0,sceneTextures:scene.textures?.length||0});
+  async function captureTextureReadinessSnapshot(){
+   const callbacks=Array.isArray(engine._activeRenderLoops)?engine._activeRenderLoops.slice():[];
+   const wasRunning=callbacks.length>0;
+   let stopped=false,result=null,scanError=null,callbacksRestored=0;
+   const restoreErrors=[];
+   try{
+    if(wasRunning){engine.stopRenderLoop();stopped=true;}
+    result=await captureTextureReadinessSnapshotBody();
+   }catch(error){scanError=error;}
+   finally{
+    if(stopped){
+     for(const callback of callbacks){
+      if(typeof callback!=='function')continue;
+      try{engine.runRenderLoop(callback);callbacksRestored++;}
+      catch(error){restoreErrors.push(String(error?.message||error));}
+     }
+    }
+    if(result?.report){
+     result.report.renderLoopSuspension={
+      wasRunning,stopped,callbacksBefore:callbacks.length,
+      callbacksRestored,restored:!stopped||callbacksRestored===callbacks.length,
+      restoreErrors
+     };
+    }
+   }
+   if(scanError){
+    if(restoreErrors.length)scanError.message=String(scanError.message||scanError)+' · Render-loop restore: '+restoreErrors.join('; ');
+    throw scanError;
+   }
+   if(restoreErrors.length)throw new Error('No se pudieron restaurar todos los callbacks del render tras la inspección de texturas: '+restoreErrors.join('; '));
+   return result;
+  }
+  async function captureTextureReadinessSnapshotBody(){const snapshotStartedAt=performance.now();reportTextureCaptureProgress('texture-snapshot:start',{sceneMeshes:scene.meshes?.length||0,sceneMaterials:scene.materials?.length||0,sceneTextures:scene.textures?.length||0});
    const activeCamera=scene.activeCamera||camera;let frustumPlanes=null,frustumCheckAvailable=false;try{activeCamera.getViewMatrix(true);activeCamera.getProjectionMatrix(true);if(B.Frustum?.GetPlanes){frustumPlanes=B.Frustum.GetPlanes(activeCamera.getTransformationMatrix());frustumCheckAvailable=!!frustumPlanes;}}catch(_){}
    let activeSet=null;try{const list=scene.getActiveMeshes?.();if(list){const rows=list.data&&Number.isFinite(list.length)?list.data.slice(0,list.length):(Array.isArray(list)?list:[]);activeSet=new Set(rows);}}catch(_){}
    const textures=new Set((scene.textures||[]).filter(t=>t&&!t.isDisposed?.())),usage=new Map(),visibleMaterials=new Set(),meshForMaterial=new Map(),scanState={errors:[],materialsScanned:new Set(),meshesScanned:0,referenceRootsScanned:0,walkedObjects:0,yieldCount:0,yieldedMs:0,budgetExceeded:false},scanBudgetMs=15000,snapshotDeadline=snapshotStartedAt+scanBudgetMs;let scanYieldStarted=performance.now();const yieldScan=async(force=false)=>{if(performance.now()>=snapshotDeadline){scanState.budgetExceeded=true;reportTextureCaptureProgress('texture-snapshot:budget-exceeded',{scanBudgetMs,walkedObjects:scanState.walkedObjects,materialsScanned:scanState.materialsScanned.size,meshesScanned:scanState.meshesScanned,referenceRootsScanned:scanState.referenceRootsScanned});return;}if(!force&&scanState.walkedObjects%120!==0&&performance.now()-scanYieldStarted<8)return;const started=performance.now();await new Promise(resolve=>setTimeout(resolve,0));scanState.yieldCount++;scanState.yieldedMs+=performance.now()-started;scanYieldStarted=performance.now();if(performance.now()>=snapshotDeadline)scanState.budgetExceeded=true;};
@@ -15351,7 +15459,8 @@ function update(dt){
     return {island:village.name,islandIndex:village.landIndex,outpostX:root?Number(root.x.toFixed(2)):null,outpostZ:root?Number(root.z.toFixed(2)):null,outpostErrorMeters:Number(outpostErrorMeters.toFixed(4)),guardErrorMeters:Number(guardErrorMeters.toFixed(4)),flagErrorMeters:Number(flagErrorMeters.toFixed(4)),maximumAnchorErrorMeters:Number(Math.max(outpostErrorMeters,guardErrorMeters,flagErrorMeters).toFixed(4))};
    }),
    sheetOpacityDepth:()=>getSheetOpacityDepthDiagnostics(),
-   setWaterState:({time,tide})=>{
+   setWaterState:({time,tide,freeze=false})=>{
+    testWaterCaptureFreeze=freeze===true;
     const tideOffset=tide==='natural'?null:(tide==='high'?.28:(tide==='low'?-.28:Number(tide)));
     if(tideOffset!==null&&!Number.isFinite(tideOffset))throw new Error('Marea no válida: '+String(tide));
     debugForcedTideOffset=tideOffset;oceanTime=Number(time)||0;

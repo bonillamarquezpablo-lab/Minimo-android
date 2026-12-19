@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { chromium } from 'playwright';
 import { expandCapturePlan, createZoneInspectionShots } from './scene-capture-inspection.mjs';
 
@@ -52,6 +53,48 @@ const phases = [
   { id: 'midnight', hour: 0 }
 ];
 
+function inspectPng(buffer, label) {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 10000 ||
+      buffer.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a' || buffer.length < 24) {
+    throw new Error(label + ': PNG vacío, incompleto o inválido.');
+  }
+  const width = buffer.readUInt32BE(16);
+  const height = buffer.readUInt32BE(20);
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 640 || height < 360 ||
+      width > 8192 || height > 8192) {
+    throw new Error(label + ': resolución no válida (' + width + '×' + height + ').');
+  }
+  return {
+    width, height, byteLength: buffer.length,
+    sha256: createHash('sha256').update(buffer).digest('hex')
+  };
+}
+
+function inspectCameraPair(before, after, label) {
+  if (!before?.cameraVerified || !after?.cameraVerified) {
+    throw new Error(label + ': cámara sin verificar en uno de los dos builds.');
+  }
+  if (before.tide !== after.tide || before.hour !== after.hour) {
+    throw new Error(label + ': marea u hora distintas entre ANTES y DESPUÉS.');
+  }
+  const waterTimeBefore=Number(before.waterReadback?.oceanTime),waterTimeAfter=Number(after.waterReadback?.oceanTime);
+  if(!Number.isFinite(waterTimeBefore)||!Number.isFinite(waterTimeAfter)||Math.abs(waterTimeBefore-waterTimeAfter)>.01||
+     before.waterReadback?.tide?.mode!==after.waterReadback?.tide?.mode){
+    throw new Error(label+': estado interno del agua distinto entre ANTES y DESPUÉS.');
+  }
+  const fields = ['x', 'y', 'z', 'targetX', 'targetY', 'targetZ'];
+  for (const field of fields) {
+    const a = Number(before.camera?.[field]);
+    const b = Number(after.camera?.[field]);
+    if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a - b) > 0.001) {
+      throw new Error(label + ': cámara distinta entre builds en ' + field + ' (' + a + ' vs ' + b + ').');
+    }
+  }
+  if (before.width !== after.width || before.height !== after.height) {
+    throw new Error(label + ': resolución distinta entre builds.');
+  }
+  return true;
+}
 
 async function captureZoneFrame(page, shot, phase, label) {
   const prepared = await withTimeout(page.evaluate(({camera, hour, tide}) => {
@@ -66,7 +109,7 @@ async function captureZoneFrame(page, shot, phase, label) {
     clock.pause();
     const clockState = clock.setTime(hour);
     api.setCamera(camera);
-    api.setWaterState({time:hour,tide});
+    api.setWaterState({time:hour,tide,freeze:true});
     const cameraReadback = api.sceneViewSnapshot();
     const actualPosition = cameraReadback?.camera || null;
     const actualTarget = cameraReadback?.target || null;
@@ -77,34 +120,91 @@ async function captureZoneFrame(page, shot, phase, label) {
     if (!cameraVerified) {
       throw new Error('La cámara no alcanzó la zona solicitada: '+JSON.stringify({expected:camera,actual:cameraReadback}));
     }
-    return {clockState,cameraReadback,cameraVerified};
+    const clockReadback = typeof clock.getState === 'function' ? clock.getState() : clockState;
+    const actualHour = Number(clockReadback?.timeOfDay ?? clockReadback?.hour ?? clockReadback?.time ?? clockState?.timeOfDay ?? clockState?.hour ?? clockState?.time);
+    if (Number.isFinite(actualHour) && Math.abs(actualHour-hour)>0.01) {
+      throw new Error('El reloj no alcanzó la hora solicitada: '+JSON.stringify({expected:hour,actual:clockReadback}));
+    }
+    return {clockState:clockReadback||clockState,cameraReadback,cameraVerified};
   }, {camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural'}), 20000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara');
 
-  // Capture after a normal game frame has had time to present the new view and lighting.
-  // Let the normal render loop present the new camera and lighting; never force an extra full-scene render.
+  // Wait for the regular Babylon render loop; never force an extra full-scene render.
   await page.waitForTimeout(750);
-  const captureResult = await withTimeout(page.evaluate(() => {
+  const captureResult = await withTimeout(page.evaluate(async ({expectedHour,expectedTide}) => {
     const api = window.__ELSN_TEST__;
-    if (!api || typeof api.captureCanvas !== 'function') throw new Error('La API de captura del juego no está disponible.');
-    let dataUrl=null,canvasError=null;
-    try{dataUrl=api.captureCanvas();}catch(error){canvasError=String(error?.message||error);}
-    return {dataUrl,canvasError};
-  }), 60000, label+' '+shot.zoneId+' '+phase.id+' lectura del lienzo');
+    if (!api || typeof api.captureCanvas !== 'function' || typeof api.snapshot !== 'function') {
+      throw new Error('La API de captura o la lectura del estado real del agua no está disponible.');
+    }
+    const waterReadback=api.snapshot();
+    const actualWaterTime=Number(waterReadback?.oceanTime);
+    const expectedTideMode=expectedTide==='natural'?'natural':expectedTide==='high'?'forced-high':'forced-low';
+    if(!Number.isFinite(actualWaterTime)||Math.abs(actualWaterTime-expectedHour)>.01){
+      throw new Error('El reloj interno del oleaje no está congelado en la fase solicitada: '+JSON.stringify({expectedHour,actualWaterTime,waterReadback}));
+    }
+    if(waterReadback?.tide?.mode!==expectedTideMode){
+      throw new Error('La marea real no coincide con la solicitada: '+JSON.stringify({expectedTideMode,waterReadback}));
+    }
+    let dataUrl=null,canvasError=null,visualAudit=null;
+    try {
+      dataUrl=api.captureCanvas();
+      if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/png;base64,')) {
+        throw new Error('captureCanvas no devolvió un PNG.');
+      }
+      const image = new Image();
+      image.src = dataUrl;
+      if (typeof image.decode === 'function') await image.decode();
+      else await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('No se pudo decodificar el PNG.'));});
+      const width=image.naturalWidth,height=image.naturalHeight;
+      if(width<640||height<360)throw new Error('La imagen decodificada tiene una resolución insuficiente.');
+      const sample=document.createElement('canvas');
+      sample.width=64;sample.height=36;
+      const context=sample.getContext('2d',{willReadFrequently:true});
+      if(!context)throw new Error('No se pudo analizar el contenido visual de la captura.');
+      context.drawImage(image,0,0,sample.width,sample.height);
+      const pixels=context.getImageData(0,0,sample.width,sample.height).data;
+      let sum=0,sumSquares=0,nonDark=0,min=255,max=0;
+      const count=sample.width*sample.height;
+      for(let i=0;i<pixels.length;i+=4){
+        const luma=.2126*pixels[i]+.7152*pixels[i+1]+.0722*pixels[i+2];
+        sum+=luma;sumSquares+=luma*luma;
+        if(luma>12)nonDark++;
+        if(luma<min)min=luma;if(luma>max)max=luma;
+      }
+      const mean=sum/count,variance=Math.max(0,sumSquares/count-mean*mean),stdDev=Math.sqrt(variance);
+      visualAudit={width,height,sampleWidth:sample.width,sampleHeight:sample.height,
+        meanLuma:Number(mean.toFixed(2)),stdDevLuma:Number(stdDev.toFixed(2)),
+        nonDarkRatio:Number((nonDark/count).toFixed(4)),rangeLuma:max-min};
+      if(stdDev<2.2||max-min<9||nonDark/count<.025){
+        throw new Error('La captura parece vacía, negra o casi uniforme: '+JSON.stringify(visualAudit));
+      }
+    } catch(error) {
+      canvasError=String(error?.message||error);
+      dataUrl=null;
+    }
+    return {dataUrl,canvasError,visualAudit,waterReadback};
+  },{expectedHour:phase.hour,expectedTide:shot.tide||'natural'}), 60000, label+' '+shot.zoneId+' '+phase.id+' lectura y validación visual');
   const match=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(captureResult.dataUrl||'');
   let bytes=match?Buffer.from(match[1],'base64'):null;
   let method='game-canvas-readback';
-  const valid=value=>Buffer.isBuffer(value)&&value.length>10000&&value.subarray(0,8).toString('hex')==='89504e470d0a1a0a';
-  if(!valid(bytes)){
+  let pngAudit=null;
+  try { pngAudit=inspectPng(bytes,label+' '+shot.zoneId+' '+phase.id); }
+  catch (_) { bytes=null; }
+  if(!bytes){
     const session=await withTimeout(page.context().newCDPSession(page),5000,'CDP session creation');
     try{
       const shotResult=await withTimeout(session.send('Page.captureScreenshot',{
         format:'png',fromSurface:true,captureBeyondViewport:false,optimizeForSpeed:true
       }),15000,label+' '+shot.zoneId+' '+phase.id+' compositor capture');
-      bytes=Buffer.from(shotResult.data||'','base64');method='cdp-composited-frame';
+      bytes=Buffer.from(shotResult.data||'','base64');
+      pngAudit=inspectPng(bytes,label+' '+shot.zoneId+' '+phase.id+' compositor');
+      method='cdp-composited-frame';
     }finally{await withTimeout(session.detach(),2000,'CDP session detach').catch(()=>{});}
   }
-  if(!valid(bytes))throw new Error(label+' '+shot.zoneId+' '+phase.id+': no se obtuvo un PNG válido. '+(captureResult.canvasError||'Lectura vacía.'));
-  return {bytes,method,...prepared};
+  if(!pngAudit)pngAudit=inspectPng(bytes,label+' '+shot.zoneId+' '+phase.id);
+  if(captureResult.visualAudit && (captureResult.visualAudit.width!==pngAudit.width||captureResult.visualAudit.height!==pngAudit.height)){
+    throw new Error(label+' '+shot.zoneId+' '+phase.id+': dimensiones distintas entre decodificación y PNG.');
+  }
+  return {buffer:bytes,method,...pngAudit,visualAudit:captureResult.visualAudit||null,waterReadback:captureResult.waterReadback,...prepared};
 }
 
 async function buildComparisonShots(page) {
@@ -116,24 +216,59 @@ async function buildComparisonShots(page) {
   const planPath=path.resolve('scripts/scene-capture-plan.json');
   const sourcePlan=JSON.parse(fs.readFileSync(planPath,'utf8'));
   const expanded=expandCapturePlan(sourcePlan);
+  const expectedIndexes=[...new Set(expanded.zones.map(request=>request.zone?.islandIndex).filter(Number.isInteger))].sort((a,b)=>a-b);
+  if(expectedIndexes.length!==13||expectedIndexes.some((value,index)=>value!==index)){
+    throw new Error('El plan costero debe conservar cobertura explícita de las 13 islas: '+JSON.stringify(expectedIndexes));
+  }
+  if(runtime.islands.length!==13)throw new Error('El runtime publicó '+runtime.islands.length+' islas; se esperaban 13 para la prueba costera.');
   const shots=[];
   const zones=[];
-  for(const request of expanded.zones){
-    const zone={...request.zone,focus:'terrain',angles:[45],times:[6],tides:['natural'],includeOverview:false,includeTopDown:false};
-    const zoneRecord={id:request.id,label:zone.label||request.label||request.id,islandIndex:zone.islandIndex??null,phases:[]};
-    for(const phase of phases){
-      const phaseRequest={...request,id:request.id+'-'+phase.id,zone:{...zone,times:[phase.hour]}};
-      const created=createZoneInspectionShots(phaseRequest,runtime.islands,[]);
-      const shot=created.shots[0];
-      if(!shot)throw new Error('No se pudo crear una cámara de comparación para '+request.id+' · '+phase.id);
-      shots.push({...shot,zoneId:request.id,zoneLabel:zoneRecord.label,islandIndex:zone.islandIndex??null,phaseId:phase.id,hour:phase.hour});
-      zoneRecord.phases.push({id:phase.id,hour:phase.hour,before:null,after:null,comparison:null});
+  const viewProfiles=[
+    {id:'surf-foam',label:'Espuma y rompiente',cameraRadius:1.62,cameraHeight:3.4,targetRadius:.965,targetHeight:.16},
+    {id:'wet-dry-transition',label:'Arena húmeda y seca',cameraRadius:2.08,cameraHeight:7.0,targetRadius:.88,targetHeight:.42}
+  ];
+  for(const islandIndex of expectedIndexes){
+    const island=runtime.islands[islandIndex];
+    if(!island||![island.x,island.z,island.r].every(Number.isFinite)||island.r<4){
+      throw new Error('Geometría costera no válida para isla '+(islandIndex+1)+': '+JSON.stringify(island));
     }
-    zones.push(zoneRecord);
+    const angleDegrees=(45+islandIndex*137.508)%360;
+    const angle=angleDegrees*Math.PI/180;
+    const radialX=Math.sin(angle),radialZ=Math.cos(angle);
+    for(const profile of viewProfiles){
+      const zoneId='coast-island-'+String(islandIndex+1).padStart(2,'0')+'-'+profile.id;
+      const zoneLabel='Isla '+String(islandIndex+1).padStart(2,'0')+' — '+profile.label;
+      const target={
+        x:island.x+radialX*island.r*profile.targetRadius,
+        y:profile.targetHeight,
+        z:island.z+radialZ*island.r*profile.targetRadius
+      };
+      const camera={
+        x:island.x+radialX*island.r*profile.cameraRadius,
+        y:profile.cameraHeight,
+        z:island.z+radialZ*island.r*profile.cameraRadius,
+        targetX:target.x,targetY:target.y,targetZ:target.z
+      };
+      const zoneRecord={id:zoneId,label:zoneLabel,islandIndex,capturePurpose:profile.id,
+        cameraAngleDegrees:Number(angleDegrees.toFixed(3)),phases:[]};
+      for(const phase of phases){
+        const id=zoneId+'-'+phase.id;
+        shots.push({
+          id,camera:{...camera},time:phase.hour,tide:'natural',zoneId,zoneLabel,
+          islandIndex,phaseId:phase.id,hour:phase.hour,
+          inspectionFocus:'coast',
+          inspectionPurpose:profile.id,
+          worldTarget:{...target},
+          cameraAngleDegrees:Number(angleDegrees.toFixed(3))
+        });
+        zoneRecord.phases.push({id:phase.id,hour:phase.hour,before:null,after:null,comparison:null});
+      }
+      zones.push(zoneRecord);
+    }
   }
-  if(!shots.length)throw new Error('El plan de capturas no contiene zonas comparables.');
+  if(shots.length!==104)throw new Error('Presupuesto costero inesperado: se requieren 104 vistas (13 islas × 2 perfiles × 4 horas), se generaron '+shots.length+'.');
   if(shots.length>120)throw new Error('El comparador superaría el presupuesto seguro de 120 imágenes por versión: '+shots.length);
-  return {shots,zones,islands:runtime.islands,planPath};
+  return {shots,zones,islands:runtime.islands,planPath,profileCount:viewProfiles.length};
 }
 
 if (!beforeUrl || !afterUrl) {
@@ -162,7 +297,8 @@ const browser = await chromium.launch({
 const manifest = {
   schema: 2,
   createdAt: new Date().toISOString(),
-  method: 'same-seed-same-browser-same-S26-Ultra-mobile-emulation-same-game-state-four-clock-phases-plus-performance-sampling',
+  method: 'coastal-material-ab-same-seed-same-browser-same-camera-per-island-same-tide-four-clock-phases-full-resolution-png-audit',
+  capturePurpose: 'water-surf-foam-wet-sand-dry-sand-transition',
   renderer: 'Chromium headless + ANGLE SwiftShader (software; no es benchmark físico del S26 Ultra)',
   deviceProfile,
   viewport: { ...viewport, deviceScaleFactor },
@@ -432,10 +568,15 @@ try {
   manifest.zones = comparisonPlan.zones;
   manifest.capturePlan = {
     source: 'scripts/scene-capture-plan.json',
+    sourceRole: '13-island-canonical-world-index',
+    purpose: 'coastal-texture-ab',
     zones: comparisonPlan.zones.length,
+    islandCount: comparisonPlan.islands.length,
+    profilesPerIsland: comparisonPlan.profileCount,
     phasesPerZone: phases.length,
     viewsPerZoneAndPhase: 1,
-    framesPerBuild: comparisonPlan.shots.length
+    framesPerBuild: comparisonPlan.shots.length,
+    expectedFramesPerBuild: 104
   };
   manifest.builds.before.captures = [];
   saveManifest();
@@ -446,23 +587,27 @@ try {
     const relative=path.join('before',shot.zoneId,shot.phaseId+'.png');
     const target=path.join(output,relative);
     fs.mkdirSync(path.dirname(target),{recursive:true});
-    fs.writeFileSync(target,result.bytes);
+    fs.writeFileSync(target,result.buffer);
     const capture={zoneId:shot.zoneId,zoneLabel:shot.zoneLabel,islandIndex:shot.islandIndex,phase:shot.phaseId,hour:phase.hour,
-      file:relative.replaceAll(path.sep,'/'),bytes:result.bytes.length,method:result.method,
+      file:relative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
+      method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
       camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,
-      clock:result.clockState,tide:shot.tide||'natural'};
+      visualAudit:result.visualAudit,waterReadback:result.waterReadback,clock:result.clockState,tide:shot.tide||'natural'};
     manifest.builds.before.captures.push(capture);
     const zone=manifest.zones.find(item=>item.id===shot.zoneId);
     const row=zone?.phases.find(item=>item.id===shot.phaseId);
     if(row)row.before=capture;
     saveManifest();
-    console.log('[HRAFN_ZONE_CAPTURE] before '+shot.zoneId+'/'+shot.phaseId+' '+result.bytes.length+' bytes');
+    console.log('[HRAFN_ZONE_CAPTURE] before '+shot.zoneId+'/'+shot.phaseId+' '+result.byteLength+' bytes');
   }
   await safeClosePage(before.page);
   before=null;
 
   after = await bootGame('after', afterUrl);
-  if(manifest.builds.before.build&&manifest.builds.after.build&&manifest.builds.before.build===manifest.builds.after.build){
+  if(!manifest.builds.before.build||!manifest.builds.after.build){
+    throw new Error('Comparación rechazada: ambos builds deben publicar un identificador de versión verificable.');
+  }
+  if(manifest.builds.before.build===manifest.builds.after.build){
     throw new Error('Comparación rechazada: antes y después apuntan al mismo build '+manifest.builds.after.build+'.');
   }
   manifest.builds.after.captures=[];
@@ -472,17 +617,19 @@ try {
     const relative=path.join('after',shot.zoneId,shot.phaseId+'.png');
     const target=path.join(output,relative);
     fs.mkdirSync(path.dirname(target),{recursive:true});
-    fs.writeFileSync(target,result.bytes);
+    fs.writeFileSync(target,result.buffer);
     const capture={zoneId:shot.zoneId,zoneLabel:shot.zoneLabel,islandIndex:shot.islandIndex,phase:shot.phaseId,hour:phase.hour,
-      file:relative.replaceAll(path.sep,'/'),bytes:result.bytes.length,method:result.method,
+      file:relative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
+      method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
       camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,
-      clock:result.clockState,tide:shot.tide||'natural'};
+      visualAudit:result.visualAudit,clock:result.clockState,tide:shot.tide||'natural'};
     manifest.builds.after.captures.push(capture);
     const zone=manifest.zones.find(item=>item.id===shot.zoneId);
     const row=zone?.phases.find(item=>item.id===shot.phaseId);
     if(row)row.after=capture;
+    if(row?.before)inspectCameraPair(row.before,row.after,shot.zoneId+'/'+shot.phaseId);
     saveManifest();
-    console.log('[HRAFN_ZONE_CAPTURE] after '+shot.zoneId+'/'+shot.phaseId+' '+result.bytes.length+' bytes');
+    console.log('[HRAFN_ZONE_CAPTURE] after '+shot.zoneId+'/'+shot.phaseId+' '+result.byteLength+' bytes');
   }
   await safeClosePage(after.page);
   after=null;

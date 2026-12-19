@@ -12,10 +12,29 @@ assert.ok(triggers.includes('workflow_dispatch:'),'The full Inspector must have 
 const pushStart=triggers.indexOf('  push:')+'  push:'.length;
 const pushEnd=triggers.indexOf('  # Runs the complete cloud lab');
 const pushBlock=triggers.slice(pushStart,pushEnd);
-assert.ok(pushBlock.includes('branches: [main]')&&pushBlock.includes('paths:'),'Automatic Inspector runs must be restricted to the fauna-capture implementation paths.');
-for(const file of ['scripts/fauna-visual-capture.mjs','scripts/create_fauna_contact_sheet.py','scripts/run-unified-inspector.mjs','scripts/test_fauna_visual_capture_contract.cjs','.github/workflows/coastal-reference.yml']){
-  assert.ok(pushBlock.includes(file),'Scoped fauna capture trigger is missing path: '+file);
+// The full cloud lab is intentionally limited to main plus the named coastal A/B
+// candidate branch, and remains filtered to explicit Inspector/capture paths.
+assert.ok(pushBlock.includes('branches: [main, feat/inspector-coastal-texture-ab-capture]')&&pushBlock.includes('paths:'),'Automatic Inspector runs must be restricted to main and the explicit coastal A/B candidate branch plus Inspector implementation paths.');
+for(const file of [
+  'scripts/fauna-visual-capture.mjs',
+  'scripts/create_fauna_contact_sheet.py',
+  'scripts/run-unified-inspector.mjs',
+  'scripts/player-startup-smoke.mjs',
+  'scripts/startup-readiness-core.cjs',
+  'scripts/hrafn-before-after.mjs',
+  'scripts/create_hrafn_ab_report.py',
+  'scripts/scene-capture-inspection.mjs',
+  'scripts/scene-capture-plan.json',
+  'scripts/test_hrafn_before_after_contract.cjs',
+  'scripts/test_fauna_visual_capture_contract.cjs',
+  'scripts/test_capture_reliability_contract.cjs',
+  'scripts/test_inspector_capture_skip_contract.cjs',
+  'scripts/test_inspector_workflows_contract.cjs',
+  '.github/workflows/coastal-reference.yml'
+]){
+  assert.ok(pushBlock.includes(file),'Scoped Inspector/capture trigger is missing path: '+file);
 }
+assert.doesNotMatch(pushBlock,/scripts\/build_site\.py|scripts\/test_mobile_startup_loading\.cjs|scripts\/test_wildlife_runtime_contract\.cjs/,'General game build and runtime changes must not launch the full cloud lab.');
 assert.ok(!/^  pull_request:/m.test(triggers),'Pull requests must not launch the full Inspector.');
 assert.doesNotMatch(workflow,/manual-game-test-no-inspector|Record temporary inspector bypass|pull_request\.number\s*[!=]=\s*121/);
 for(const step of ['Install Playwright and Chromium','Start candidate game server (and baseline only for Deep)','Run the single unified inspector']){
@@ -23,4 +42,8 @@ for(const step of ['Install Playwright and Chromium','Start candidate game serve
   assert.ok(p>=0,'Missing full inspector step: '+step);
   assert.doesNotMatch(workflow.slice(p,p+220),/if:.*pull_request\.number/);
 }
-console.log('FULL VISUAL INSPECTOR — manual/scheduled plus scoped fauna-path push only; optional local skip mode retained.');
+assert.match(workflow,/inputs\.run_specialist_agents == true/,'The specialist-agent stage must be explicitly opt-in.');
+assert.match(workflow,/inputs\.publish_inspector_artifacts == true/,'Phase-6 artifact publication must be explicitly opt-in.');
+assert.ok(workflow.includes("github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'complete'"),'The candidate must use the Complete inspection level.');
+assert.match(runner,/function phaseDiagnostic\(script\)/,'Failed child phases must expose their own diagnostic manifest.');
+console.log('PHASE 1 — candidate Complete inspection only; specialist agents and phase-6 artifact publication are opt-in.');

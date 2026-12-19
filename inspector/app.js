@@ -112,6 +112,13 @@
     const stamp=Date.parse(run.run_started_at||run.created_at||'');
     return Number.isFinite(stamp)?'hace '+formatElapsed(Date.now()-stamp):'tiempo no disponible';
   }
+  function publicationApprovalPending(run=activeRun){
+    if(!run||run.status!=='waiting')return false;
+    const jobs=Array.isArray(jobsData?.jobs)?jobsData.jobs:[];
+    const inspection=jobs.find(job=>String(job.name||'').includes('Inspector único: todas las pruebas'));
+    const publisher=jobs.find(job=>String(job.name||'').includes('Publicar informes y capturas en historial protegido'));
+    return inspection?.status==='completed'&&publisher?.status==='waiting';
+  }
   function renderActiveRuns(){
     activeRuns=(latestRuns||[]).filter(run=>isInspectorRun(run)&&['in_progress','queued','waiting','requested'].includes(run.status))
       .sort((a,b)=>Date.parse(b.created_at||0)-Date.parse(a.created_at||0));
@@ -132,9 +139,11 @@
     }
     list.innerHTML=activeRuns.map(run=>{
       const info=statusInfo(run),selected=run.id===activeRun?.id;
-      const line=run.status==='in_progress'?'En marcha '+runAgeLabel(run):'En cola '+runAgeLabel(run);
+      const publicationPending=selected&&publicationApprovalPending(run);
+      const label=publicationPending?'Publicación pendiente':info.label;
+      const line=publicationPending?'Pruebas terminadas · esperando aprobación':run.status==='in_progress'?'En marcha '+runAgeLabel(run):'En cola '+runAgeLabel(run);
       return '<button type="button" class="active-run-card '+(selected?'selected':'')+'" data-active-run="'+esc(run.id)+'" aria-pressed="'+String(selected)+'">'+
-        '<span class="active-run-top"><strong class="active-run-number">#'+esc(run.run_number)+'</strong><span class="active-run-status '+info.kind+'"><i></i>'+info.label+'</span><span class="active-run-time">'+esc(line)+'</span></span>'+
+        '<span class="active-run-top"><strong class="active-run-number">#'+esc(run.run_number)+'</strong><span class="active-run-status '+info.kind+'"><i></i>'+label+'</span><span class="active-run-time">'+esc(line)+'</span></span>'+
         '<span class="active-run-branch">'+esc(run.head_branch||'Rama desconocida')+' <span>· '+esc(String(run.head_sha||'').slice(0,8))+'</span></span>'+
         '<span class="active-run-track '+(run.status==='in_progress'?'is-running':'is-queued')+'"><i></i></span>'+
         '<span class="active-run-bottom"><span>'+(run.event==='pull_request'?'Pull request':run.event==='workflow_dispatch'?'Iniciada desde el panel':'Ejecución automática')+'</span><b>'+(selected?'DETALLE ABIERTO':'VER DETALLE →')+'</b></span></button>';
@@ -165,7 +174,8 @@
     const done=normalized.filter(p=>['passed','completed','skipped'].includes(p.status)).length;
     const failed=normalized.filter(p=>p.status==='failed'||p.status==='timed_out').length;
     const running=normalized.find(p=>p.status==='running'||p.status==='in_progress');
-    const queued=['queued','waiting','requested'].includes(activeRun?.status);
+    const publicationPending=publicationApprovalPending(activeRun);
+    const queued=['queued','waiting','requested'].includes(activeRun?.status)&&!publicationPending;
     const percent=normalized.length?Math.round(done/normalized.length*100):null;
     const indeterminate=!queued&&activeRun?.status==='in_progress'&&done===0;
     $('progressValue').textContent=queued?'—':indeterminate?'↻':percent===null?'—':percent+'%';
@@ -174,10 +184,12 @@
     $('progressTrack').style.width=indeterminate?'':(percent??0)+'%';
     $('progressTrack').classList.toggle('indeterminate',indeterminate);
     const runningGuide=running?phaseGuide(running.name):null;
-    $('runPhaseStatus').textContent=queued?'EN COLA':running?(failed?'EN CURSO · CON AVISOS':'EN CURSO'):failed?'REVISAR':done===normalized.length&&normalized.length?'COMPLETADA':'PREPARANDO';
-    $('runPhaseTitle').textContent=queued?'Esperando a que GitHub asigne un runner':running?runningGuide.title:failed?failed+' comprobación(es) necesitan revisión':done===normalized.length&&normalized.length?'Inspección completada':'Preparando la siguiente fase';
-    $('runPhaseDescription').textContent=queued
-      ?'La prueba está en cola. Todavía no ha empezado; el porcentaje aparecerá cuando GitHub publique sus pasos.'
+    $('runPhaseStatus').textContent=publicationPending?'PRUEBAS TERMINADAS · PUBLICACIÓN PENDIENTE':queued?'EN COLA':running?(failed?'EN CURSO · CON AVISOS':'EN CURSO'):failed?'REVISAR':done===normalized.length&&normalized.length?'COMPLETADA':'PREPARANDO';
+    $('runPhaseTitle').textContent=publicationPending?'Inspección completada; falta aprobar el guardado del historial':queued?'Esperando a que GitHub asigne un runner':running?runningGuide.title:failed?failed+' comprobación(es) necesitan revisión':done===normalized.length&&normalized.length?'Inspección completada':'Preparando la siguiente fase';
+    $('runPhaseDescription').textContent=publicationPending
+      ?'Las pruebas ya han terminado y los informes están empaquetados. El historial y la galería se guardarán cuando se apruebe la publicación protegida.'
+      :queued
+        ?'La prueba está en cola. Todavía no ha empezado; el porcentaje aparecerá cuando GitHub publique sus pasos.'
       :running
         ?runningGuide.detail+' Tiempo en esta fase: '+formatElapsed(Date.now()-Date.parse(running.startedAt||new Date().toISOString()))+'. '+(done?done+' fase(s) terminadas.':'Aún no hay fases terminadas; mostramos actividad, no un 0% engañoso.')
         :failed?'Hay resultados que necesitan revisión. Abre los pasos para ver cuáles.':done===normalized.length&&normalized.length?'Todas las fases publicadas han terminado.':'Los pasos aparecerán aquí conforme avance la prueba.';
@@ -364,6 +376,7 @@
         try{
           jobs=await apiGet(jobsUrl);
           jobsData=jobs;jobsRunId=run.id;lastJobsFetchAt=Date.now();
+          renderActiveRuns();
         }catch(error){
           jobsError=error;
           if(jobsData&&jobsRunId===run.id)jobs=jobsData;
@@ -567,43 +580,98 @@
     const data=manifest?.results?.beforeAfter;
     const zones=Array.isArray(data?.zones)?data.zones:[];
     const previews=data?.previews||{};
-    let readyPairs=0,totalPairs=0,readyImages=0;
-    const pairCard=(zoneLabel,phase,zonePreviews,phaseRow)=>{
+    let totalPairs=0,totalImages=0;
+    const pairCard=(zoneLabel,phase,zonePreviews,phaseRow,pairKey)=>{
       const before=getPhaseCaptureUrl(zonePreviews,'before',phase.id);
       const after=getPhaseCaptureUrl(zonePreviews,'after',phase.id);
       const verified=!!(phaseRow?.before?.cameraVerified&&phaseRow?.after?.cameraVerified);
-      const valid=verified&&!!before&&!!after;
       totalPairs++;
-      if(before)readyImages++;
-      if(after)readyImages++;
-      if(valid)readyPairs++;
       const imageLink=(url,label,side)=>url
-        ?'<a class="evidence-image-link" href="'+esc(url)+'" target="_blank" rel="noopener" aria-label="Abrir imagen '+side+' de '+esc(zoneLabel)+' · '+esc(phase.label)+'"><img src="'+esc(url)+'" alt="'+esc(zoneLabel)+' · '+esc(phase.label)+' · '+side+'" loading="lazy" decoding="async"><span>'+side+'</span></a>'
-        :'<div class="evidence-missing">'+label+' pendiente</div>';
-      return '<article class="evidence-card'+(valid?' is-ready':' is-partial')+'"><div class="evidence-card-head"><strong>'+esc(phase.label)+'</strong><small>'+esc(phase.time)+'</small></div><div class="evidence-pair">'+imageLink(before,'ANTES','ANTES')+imageLink(after,'DESPUÉS','DESPUÉS')+'</div><small class="evidence-card-state">'+(valid?'Cámara verificada':before||after?'Imagen parcial':'Sin imágenes')+'</small></article>';
+        ?'<a class="evidence-image-link" data-evidence-side="'+side+'" href="'+esc(url)+'" target="_blank" rel="noopener" aria-label="Abrir imagen '+side+' de '+esc(zoneLabel)+' · '+esc(phase.label)+'"><img data-evidence-image="true" data-evidence-key="'+esc(pairKey)+'" data-evidence-side="'+side+'" src="'+esc(url)+'" alt="'+esc(zoneLabel)+' · '+esc(phase.label)+' · '+side+'" loading="lazy" decoding="async"><span>'+side+'</span><small class="evidence-image-state">Comprobando…</small></a>'
+        :'<div class="evidence-missing">'+label+' no generada</div>';
+      if(before)totalImages++;
+      if(after)totalImages++;
+      return '<article class="evidence-card is-checking" data-evidence-pair="'+esc(pairKey)+'" data-camera-verified="'+String(verified)+'"><div class="evidence-card-head"><strong>'+esc(phase.label)+'</strong><small>'+esc(phase.time)+'</small></div><div class="evidence-pair">'+imageLink(before,'ANTES','ANTES')+imageLink(after,'DESPUÉS','DESPUÉS')+'</div><small class="evidence-card-state" aria-live="polite">Verificando las dos imágenes y la cámara…</small></article>';
     };
     let html='';
     if(zones.length){
       html=zones.map((zone,index)=>{
         const zonePreviews=previews[zone.id]||zone.previews||{};
         const phaseRows=Array.isArray(zone.phases)?zone.phases:[];
-        const firstPairCount=readyPairs;
-        const cards=PHASES.map(phase=>pairCard(zone.label||zone.id,phase,zonePreviews,phaseRows.find(row=>row.id===phase.id))).join('');
-        const zoneReady=readyPairs-firstPairCount;
+        const firstPairIndex=totalPairs;
+        const cards=PHASES.map(phase=>pairCard(zone.label||zone.id,phase,zonePreviews,phaseRows.find(row=>row.id===phase.id),'pair-'+index+'-'+phase.id)).join('');
+        const zonePairCount=totalPairs-firstPairIndex;
         const island=Number.isInteger(zone.islandIndex)?' · Isla '+(zone.islandIndex+1):'';
-        return '<details class="evidence-zone" '+(index===0?'open':'')+'><summary><span>'+esc(zone.label||zone.id)+esc(island)+'</span><small>'+zoneReady+'/4 horas</small></summary><div class="evidence-zone-grid">'+cards+'</div></details>';
+        return '<details class="evidence-zone" '+(index===0?'open':'')+' data-evidence-zone="'+index+'"><summary><span>'+esc(zone.label||zone.id)+esc(island)+'</span><small data-evidence-zone-count>0/'+zonePairCount+' pares verificados</small></summary><div class="evidence-zone-grid">'+cards+'</div></details>';
       }).join('');
     }else{
-      // Backward compatibility with earlier single-zone four-hour reports.
-      const legacy=PHASES.map(phase=>pairCard('Bahía de Hrafn',phase,previews[phase.id]||{},null)).join('');
+      const legacy=PHASES.map((phase,index)=>pairCard('Bahía de Hrafn',phase,previews[phase.id]||{},null,'legacy-'+index)).join('');
       html=legacy;
     }
     const source=manifest?._sourceRun;
-    const archiveLink=source?.html_url?'<a class="evidence-archive-link" href="'+esc(source.html_url+'#artifacts')+'" target="_blank" rel="noopener">Abrir archivos originales y el informe completo</a>':'';
-    $('evidenceGrid').innerHTML=html+archiveLink;
-    $('evidenceStatus').textContent=readyPairs+' / '+totalPairs+' pares · '+readyImages+' imágenes cargadas';
-    $('evidenceGrid').classList.toggle('waiting',!readyImages);
-    $('evidenceGrid').setAttribute('aria-label',readyImages?readyPairs+' pares antes y después con '+readyImages+' imágenes':'Las capturas todavía no están disponibles');
+    const runPrefix='https://github.com/'+OWNER+'/'+REPO+'/actions/runs/';
+    const archiveUrl=typeof source?.html_url==='string'&&source.html_url.startsWith(runPrefix)?source.html_url+'#artifacts':'';
+    const archiveLink=archiveUrl?'<a class="evidence-archive-link" href="'+esc(archiveUrl)+'" target="_blank" rel="noopener">Abrir archivos originales y el informe completo</a>':'';
+    const grid=$('evidenceGrid');
+    grid.innerHTML=html+archiveLink;
+    const updateCounts=()=>{
+      let verifiedPairs=0,loadedImages=0,failedImages=0;
+      grid.querySelectorAll('[data-evidence-pair]').forEach(card=>{
+        const images=[...card.querySelectorAll('img[data-evidence-image]')];
+        const ready=images.filter(image=>image.dataset.evidenceState==='ready');
+        const failed=images.filter(image=>image.dataset.evidenceState==='failed');
+        loadedImages+=ready.length;failedImages+=failed.length;
+        const verified=card.dataset.cameraVerified==='true';
+        const complete=images.length===2&&ready.length===2&&verified;
+        card.classList.toggle('is-ready',complete);
+        card.classList.toggle('is-partial',!complete);
+        card.classList.toggle('is-checking',images.some(image=>!['ready','failed'].includes(image.dataset.evidenceState)));
+        const state=card.querySelector('.evidence-card-state');
+        if(state)state.textContent=complete?'Par verificado · cámara y 2 PNG íntegros'
+          :failed.length?'Error de archivo · '+failed.length+' imagen(es) no válidas'
+          :!verified?'Imágenes cargadas · falta verificar la cámara'
+          :ready.length+'/2 imágenes cargadas · esperando la pareja completa';
+        if(complete)verifiedPairs++;
+      });
+      grid.querySelectorAll('[data-evidence-zone]').forEach(zone=>{
+        const cards=[...zone.querySelectorAll('[data-evidence-pair]')];
+        const count=cards.filter(card=>card.classList.contains('is-ready')).length;
+        const label=zone.querySelector('[data-evidence-zone-count]');
+        if(label)label.textContent=count+'/'+cards.length+' pares verificados';
+      });
+      $('evidenceStatus').textContent=verifiedPairs+' / '+totalPairs+' pares verificados · '+loadedImages+' / '+totalImages+' imágenes íntegras'+(failedImages?' · '+failedImages+' fallidas':'');
+      grid.classList.toggle('waiting',verifiedPairs===0);
+      grid.setAttribute('aria-label',verifiedPairs
+        ?verifiedPairs+' pares antes y después comprobados; '+loadedImages+' imágenes cargadas'
+        :'Las capturas todavía no han superado la verificación de imagen y cámara');
+    };
+    const validateImage=image=>{
+      const finish=(valid,reason)=>{
+        if(image.dataset.evidenceState==='ready'||image.dataset.evidenceState==='failed')return;
+        const link=image.closest('a');
+        image.dataset.evidenceState=valid?'ready':'failed';
+        if(link){
+          link.classList.toggle('is-image-valid',valid);
+          link.classList.toggle('is-image-invalid',!valid);
+          const state=link.querySelector('.evidence-image-state');
+          if(state)state.textContent=valid?image.naturalWidth+'×'+image.naturalHeight:reason||'Imagen no válida';
+          if(!valid)link.removeAttribute('href');
+        }
+        updateCounts();
+      };
+      const loaded=()=>{
+        const valid=image.naturalWidth>=640&&image.naturalHeight>=360;
+        finish(valid,valid?'':'Resolución insuficiente');
+      };
+      image.addEventListener('load',loaded,{once:true});
+      image.addEventListener('error',()=>finish(false,'No se pudo cargar'),{once:true});
+      if(image.complete){
+        if(image.naturalWidth>0)loaded();
+        else finish(false,'Archivo no disponible');
+      }
+    };
+    grid.querySelectorAll('img[data-evidence-image]').forEach(validateImage);
+    updateCounts();
   }
   function safeComparisonUrl(value){
     const prefix=RAW+'/';
@@ -661,15 +729,30 @@
     const required=[before,after].filter(image=>image?.dataset.captureUrl);
     const failed=required.some(image=>image.dataset.captureState==='failed');
     const ready=required.length===2&&required.every(image=>image.dataset.captureState==='ready');
-    const status=$('compareAssetStatus');
-    if(failed)return;
-    if(ready){
-      if(status)status.textContent='Imágenes cargadas y disponibles para guardar.';
-      if($('compareStage'))$('compareStage').hidden=false;
-      if($('compareEmpty'))$('compareEmpty').hidden=true;
+    const differenceReady=!!difference?.dataset.captureUrl&&difference.dataset.captureState==='ready';
+    const status=$('compareAssetStatus'),stage=$('compareStage'),empty=$('compareEmpty');
+    if(failed){
+      setCompareControlsEnabled(false);
+      if(stage)stage.hidden=true;
+      if(empty)empty.hidden=false;
+      if(status)status.textContent='Captura rechazada: falta una imagen íntegra de la pareja.';
+      $('compareOverallStatus').textContent='CAPTURA NO VÁLIDA';
+      const source=progressData?._sourceRun;
+      setCompareEmpty('No se pudo verificar la captura','Una imagen no se ha podido cargar o no alcanza la resolución mínima. Pulsa Reintentar para volver a comprobar los archivos.',true,source?.html_url?source.html_url+'#artifacts':'');
       return;
     }
-    if(required.length&&status)status.textContent='Cargando imágenes guardadas…';
+    if(ready){
+      setCompareControlsEnabled(true,differenceReady);
+      if(status)status.textContent='Las dos imágenes originales están cargadas y superan la comprobación de resolución.';
+      if(stage){stage.hidden=false;stage.dataset.ready='true';}
+      if(empty)empty.hidden=true;
+      $('compareOverallStatus').textContent='COMPARACIÓN VERIFICADA';
+      return;
+    }
+    setCompareControlsEnabled(false);
+    if(stage){stage.hidden=true;stage.dataset.ready='false';}
+    if(empty)empty.hidden=false;
+    if(required.length&&status)status.textContent='Comprobando archivos ANTES y DESPUÉS…';
   }
   function setCompareImageFrame(image,url,phaseIndex,isStrip,forceReload=false){
     if(!image)return;
@@ -688,7 +771,11 @@
     image.dataset.captureStrip=isStrip?'1':'0';
     image.onload=()=>{
       if(image.dataset.captureUrl!==safeUrl)return;
-      if(image.dataset.captureStrip==='1'&&(image.naturalWidth<PHASES.length||image.naturalWidth%PHASES.length!==0||image.naturalHeight<1)){
+      const strip=image.dataset.captureStrip==='1';
+      const valid=strip
+        ?image.naturalWidth>=PHASES.length*640&&image.naturalWidth%PHASES.length===0&&image.naturalHeight>=360
+        :image.naturalWidth>=640&&image.naturalHeight>=360;
+      if(!valid){
         image.dataset.captureState='failed';
         showCompareImageFailure(image.id);
         return;
@@ -927,13 +1014,14 @@
         setCaptureSaveStatus(persistence?.status==='failed'?'El último guardado falló: '+String(persistence.error||'error de almacenamiento'):'Las descargas se activan al cargar las imágenes.');
         return;
       }
-      setCompareControlsEnabled(true,!!phaseDifferenceUrl);
+      setCompareControlsEnabled(false);
+      $('compareOverallStatus').textContent='VERIFICANDO IMÁGENES';
+      setCaptureSaveStatus('Comprobando integridad de las imágenes originales…');
+      setCompareEmpty('Verificando capturas','La cámara ya está verificada. Se están cargando los dos PNG originales y comprobando sus dimensiones.',false);
       const phaseIndex=PHASES.findIndex(phase=>phase.id===activePhase);
       setCompareImageFrame($('beforeImage'),phaseBeforeUrl,phaseIndex,legacyStripMode,forceRetry);
       setCompareImageFrame($('afterImage'),phaseAfterUrl,phaseIndex,legacyStripMode,forceRetry);
       setCompareImageFrame($('differenceImage'),phaseDifferenceUrl,phaseIndex,legacyStripMode,forceRetry);
-      $('compareEmpty').hidden=true;$('compareStage').hidden=false;
-      $('compareStage').dataset.ready='true';
       const persistence=data?.previewPersistence||manifest?.capturePersistence;
       const sourceLabel=manifest?._isLastGood&&manifest?._sourceRun?' · informe #'+(manifest._sourceRun.run_number||'anterior'):'';
       if(persistence?.status==='published'){
@@ -993,9 +1081,8 @@
       setCompareEmpty('Capturas no disponibles',archiveMessage,true,source?.html_url?source.html_url+'#artifacts':'');
       $('phaseMeta').textContent=ready.length+' / 4 fases disponibles';return;
     }
-    setCompareControlsEnabled(true,!!selected.difference);
-    $('compareEmpty').hidden=true;$('compareStage').hidden=false;
-    $('compareStage').dataset.ready='true';
+    setCompareControlsEnabled(false);
+    setCompareEmpty('Verificando capturas','Comprobando que ambas imágenes originales se pueden cargar correctamente.',false);
     setCompareImageFrame(beforeImage,selected.before,0,false,forceRetry);setCompareImageFrame(afterImage,selected.after,0,false,forceRetry);
     if(selected.difference)setCompareImageFrame(differenceImage,selected.difference,0,false,forceRetry);else setCompareImageFrame(differenceImage,null,0,false);
     $('phaseName').textContent=PHASES.find(p=>p.id===activePhase)?.label||activePhase;

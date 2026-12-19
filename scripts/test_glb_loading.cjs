@@ -25,7 +25,7 @@ assert.ok(wildlifeDownload.includes('https://cdn.jsdelivr.net/gh/trebeljahr/quat
   wildlifeDownload.includes('controller.abort()')&&
   wildlifeDownload.includes('30000'),
   'La descarga de cada GLB de fauna debe tener dos fuentes fijadas, timeout real también durante la lectura del cuerpo y cancelación antes de bloquear el arranque.');
-assert.match(html,/if\(!requiredReady\)throw new Error\('NPC iniciales incompletos antes de entrar/);
+assert.match(html,/if\(!requiredReady\)throw new Error\('NPC iniciales incompletos tras el montaje GLB/);
 const startupGateStart=builder.indexOf('startup_gate_code = """');
 const startupGateEnd=builder.indexOf('\n"""',startupGateStart+'startup_gate_code = """'.length);
 const startupGate=startupGateStart>=0&&startupGateEnd>startupGateStart?builder.slice(startupGateStart,startupGateEnd):'';
@@ -37,11 +37,15 @@ assert.ok(startupGate.includes("id:'initial-coast'")&&startupGate.includes("id:'
   'La fauna debe terminar de cargarse antes de abrir el selector; solo el audio y el índice espacial siguen fuera de la barrera.');
 assert.ok(builder.includes('fauna_status_replacement =')&&
   builder.includes("fauna:'loading-before-entry'")&&
-  builder.includes('preloadNearbyNpcVisualUpgradesBeforeEntry(timeoutMs=120000)')&&
   builder.includes('await loadWildlifeModels();')&&builder.includes('await loadRiggedCoastalGulls();')&&
-  builder.includes("task.npc='ready-before-entry';task.fauna='ready-before-entry'")&&
+  builder.includes("task.npc='queued-after-entry';task.fauna='ready-before-entry'")&&
+  builder.includes("state:'queued-after-entry',gameplayReady:true,modelsReady:false")&&
+  builder.includes("await playerHumanLoadPromise;")&&
+  builder.includes("let npcStartupPromise=Promise.resolve(0);")&&
+  builder.includes("scheduleOptionalNpcModels();")&&
+  !builder.includes("await preloadNearbyNpcVisualUpgradesBeforeEntry(")&&
   builder.includes("if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')"),
-  'Los modelos humanos, las cinco gaviotas y los tres animales deben terminar detrás de la pantalla de carga; el fallback posterior queda bloqueado tras una precarga correcta.');
+  'El protagonista y los actores procedurales funcionales deben estar listos antes de entrar; los GLB visuales secundarios se mejoran en segundo plano, mientras las cinco gaviotas y los tres animales completan la barrera previa.');
 assert.ok(builder.includes('wildlife_spawn_count_replacement = "const animalCount=idx===0?3:0;"'),
   'Los tres animales terrestres deben mantenerse preparados en ambos perfiles.');
 assert.match(html,/const assetUrl=urls\[index\],controller=new AbortController\(\),timeout=setTimeout\(\(\)=>controller\.abort\(\),30000\)/);
@@ -115,4 +119,4 @@ assert.match(html,/timeoutMs=60000/);
 assert.match(html,/agotó el plazo de '\+timeoutMs\+' ms/);
 assert.match(html,/window\.__elSinNombreGlbTimings=glbTimingRecords/);
 assert.match(html,/originalFallback:true/);
-console.log('OK: timed GLB stages clean up late imports; initial-island NPCs, fauna and gulls gate entry, while off-island warriors stream by proximity.');
+console.log('OK: protagonist and gameplay-ready NPC fallbacks gate entry; secondary NPC GLBs upgrade after entry; all five gulls and three terrestrial animals are checked before the selector.');
