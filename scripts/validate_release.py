@@ -1145,19 +1145,20 @@ def main() -> None:
         fail("Los GLB y shaders deben terminar antes del coordinador de entrada; el audio y las costas remotas siguen fuera de la barrera.")
     if "await buildSpatialSelectionOctree()" not in blocking_gate_body:
         fail("El índice espacial validado debe completarse antes de mostrar la partida.")
-    if "startupResourceSnapshot.fauna.complete!==true" not in gate_body or "startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0" not in gate_body:
+    if "startupResourceSnapshot.fauna.complete!==true" not in gate_body or "startupResourceSnapshot.npcRoster.gameplayReady!==true" not in gate_body or "startupResourceSnapshot.npcVisuals.gameplayActorsReady!==true" not in gate_body:
         fail("La entrada debe exigir fauna completa y cero NPC provisionales en el radio inicial.")
     pre_entry_fauna_start = index_html.find("fauna:'loading-before-entry'")
     pre_entry_fauna_end = index_html.find("setLoadingProgress(97,coastalReferenceMode?", pre_entry_fauna_start)
     pre_entry_fauna_body = index_html[pre_entry_fauna_start:pre_entry_fauna_end] if pre_entry_fauna_start >= 0 and pre_entry_fauna_end > pre_entry_fauna_start else ""
     if (pre_entry_fauna_start < 0 or pre_entry_fauna_end <= pre_entry_fauna_start or
-        "await preloadNearbyNpcVisualUpgradesBeforeEntry()" not in pre_entry_fauna_body or
+        "window.__elSinNombreStartupNpcRoster={state:'queued-after-entry',gameplayReady:true" not in pre_entry_fauna_body or
+        "window.__ELSN_PREENTRY_NPC_VISUALS__=Object.assign({state:'queued-after-entry',gameplayActorsReady,modelsReady:false},npcSnapshot)" not in pre_entry_fauna_body or
         "await loadRiggedCoastalGulls()" not in pre_entry_fauna_body or
         "await loadWildlifeModels()" not in pre_entry_fauna_body or
-        "task.npc='ready-before-entry';task.fauna='ready-before-entry'" not in pre_entry_fauna_body or
+        "task.npc='queued-after-entry';task.fauna='ready-before-entry'" not in pre_entry_fauna_body or
         "if(realGulls!==5)" not in pre_entry_fauna_body or
         "requestedWildlife!==3" not in pre_entry_fauna_body):
-        fail("El selector debe esperar los NPC visibles, las cinco gaviotas y los tres animales terrestres antes de abrir la partida.")
+        fail("La entrada debe exigir actores NPC funcionales, las cinco gaviotas y los tres animales terrestres; las mejoras visuales GLB de NPC secundarios se cargan después de entrar.")
     if "if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')" not in index_html:
         fail("La ruta de recuperación no debe volver a iniciar descargas de fauna tras una precarga correcta.");
     if ("if(window.__elSinNombreBackgroundModelTasks && window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry')" not in index_html or
