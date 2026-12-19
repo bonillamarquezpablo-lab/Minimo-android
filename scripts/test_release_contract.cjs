@@ -140,6 +140,11 @@ assert.ok(validator.includes("startupResourceSnapshot.npcRoster.gameplayReady!==
 assert.ok(validator.includes('pre_entry_fauna_start = index_html.find("const preEntryContentStartedAt=performance.now();")')&&
   validator.includes('pre_entry_fauna_end = index_html.find("setLoadingProgress(97,coastalReferenceMode?", pre_entry_fauna_start)'),
   "The pre-entry validation slice must start before the NPC readiness snapshot so it includes both NPC and fauna checks.");
+assert.ok(validator.includes('"window.__ELSN_OPTIONAL_NPC_MODELS__={state:\'queued-after-entry\'"')&&
+  validator.includes('"const civilianWarmupPromise=civilianTotal&&!isMobilePeakMemorySensitive?"')&&
+  validator.includes("if(window.__ELSN_OPTIONAL_NPC_MODELS__?.state==='queued-after-entry'&&typeof scheduleOptionalNpcModels==='function')scheduleOptionalNpcModels();")&&
+  !validator.includes('"if(isMobilePeakMemorySensitive){"'),
+  "Mobile NPC release checks must validate the current deferred-upgrade scheduler and memory-aware load path, not a retired conditional.");
 
 const sourceVersionToken="__ELSN_GAME_VERSION__";
 const htmlVersion=indexHtml.split('name="el-sin-nombre-build" content="')[1]?.split('"')[0];
