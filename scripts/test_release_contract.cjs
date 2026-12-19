@@ -137,6 +137,9 @@ assert.ok(validator.includes("startupResourceSnapshot.npcRoster.gameplayReady!==
   !validator.includes('"startupResourceSnapshot.npcVisuals.nearbyFallbackCount!==0"')&&
   !validator.includes('"await preloadNearbyNpcVisualUpgradesBeforeEntry()"'),
   "The release gate must accept gameplay-ready NPC actors with optional GLB visual upgrades queued after entry, while still requiring complete pre-entry fauna.");
+assert.ok(validator.includes('pre_entry_fauna_start = index_html.find("const preEntryContentStartedAt=performance.now();")')&&
+  validator.includes('pre_entry_fauna_end = index_html.find("setLoadingProgress(97,coastalReferenceMode?", pre_entry_fauna_start)'),
+  "The pre-entry validation slice must start before the NPC readiness snapshot so it includes both NPC and fauna checks.");
 
 const sourceVersionToken="__ELSN_GAME_VERSION__";
 const htmlVersion=indexHtml.split('name="el-sin-nombre-build" content="')[1]?.split('"')[0];
