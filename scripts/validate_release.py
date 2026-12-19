@@ -1147,7 +1147,7 @@ def main() -> None:
         fail("El índice espacial validado debe completarse antes de mostrar la partida.")
     if "startupResourceSnapshot.fauna.complete!==true" not in gate_body or "startupResourceSnapshot.npcRoster.gameplayReady!==true" not in gate_body or "startupResourceSnapshot.npcVisuals.gameplayActorsReady!==true" not in gate_body:
         fail("La entrada debe exigir fauna completa y cero NPC provisionales en el radio inicial.")
-    pre_entry_fauna_start = index_html.find("fauna:'loading-before-entry'")
+    pre_entry_fauna_start = index_html.find("const preEntryContentStartedAt=performance.now();")
     pre_entry_fauna_end = index_html.find("setLoadingProgress(97,coastalReferenceMode?", pre_entry_fauna_start)
     pre_entry_fauna_body = index_html[pre_entry_fauna_start:pre_entry_fauna_end] if pre_entry_fauna_start >= 0 and pre_entry_fauna_end > pre_entry_fauna_start else ""
     if (pre_entry_fauna_start < 0 or pre_entry_fauna_end <= pre_entry_fauna_start or
