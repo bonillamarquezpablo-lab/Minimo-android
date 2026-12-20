@@ -1001,7 +1001,7 @@ def main() -> None:
         "recordStartupTask('Piscinas de humo ambiental'",
         "const reflectionWarmupPromise=syncNordicWaterReflectionIsland()",
         "recordStartupTask('Lista inicial de reflejos nórdicos'",
-        "Promise.resolve(reflectionWarmupPromise).then("
+        "Promise.resolve(reflectionWarmupPromise).then(",
         "habitableAuditAccumulator=0",
         "if(!source.puffs)createAmbientSmokePuffs(source,si);",
         "continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:true})",
