@@ -61,7 +61,7 @@ assert.match(report,/def validate_camera_pair/);
 assert.match(report,/SHA-256 mismatch/);
 assert.match(report,/PNG header dimensions mismatch/);
 assert.match(report,/visually blank or nearly uniform/);
-assert.match(capture,/expectedFramesPerBuild: 104/);
+assert.ok(capture.includes("expectedFramesPerBuild: captureScope==='single-coast-zone'?4:104"),'The manifest must preserve the correct frame count for each capture scope.');
 assert.match(planner,/export function createZoneInspectionShots/);
 assert.match(planner,/zone\.focus === 'water'/);
 assert.match(report,/ImageChops\.difference/);
