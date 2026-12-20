@@ -35,6 +35,7 @@ async function main() {
   assert.match(runner,/page\.addInitScript/);
   assert.match(runner,/Math\.imul\(1664525,state\)\+1013904223/);
   assert.match(runner,/prepareCaptureFrame\(\{timeoutMs:120000\}\)/);
+  assert.match(html,/waitForRenderFrame:async/,'Repeated visual captures must wait for a single render-loop frame without rescanning all scene materials and textures.');
   assert.match(runner,/createHash\('sha256'\)/);
   assert.match(runner,/pixelComparison='not-applicable-animated-scene'/);
   assert.match(runner,/const framePng=await page\.evaluate/);

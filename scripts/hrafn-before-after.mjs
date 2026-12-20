@@ -146,8 +146,9 @@ async function captureZoneFrame(page, shot, phase, label) {
     // Wait for Babylon to render at least one real frame after the camera and water clock changed.
     // The previous fixed 750 ms delay was shorter than one software-rendered frame on SwiftShader.
     // prepareCaptureFrame exists in both the 0.6.407 baseline and the candidate test API.
-    const frameBarrier=await api.prepareCaptureFrame({timeoutMs:60000,maxFrames:300});
-    if(frameBarrier?.ready!==true||Number(frameBarrier?.frameBarrier?.gameRenderFrames)<1){
+    if(typeof api.waitForRenderFrame!=='function')throw new Error('El juego no expone la barrera ligera de fotograma.');
+    const frameBarrier=await api.waitForRenderFrame({timeoutMs:60000});
+    if(frameBarrier?.ready!==true||Number(frameBarrier?.framesDelta)<1){
       throw new Error('No se presentó un fotograma nuevo después de fijar cámara y agua: '+JSON.stringify(frameBarrier));
     }
     return {clockState:clockReadback||clockState,cameraReadback,cameraVerified,waterReadback,frameBarrier};
