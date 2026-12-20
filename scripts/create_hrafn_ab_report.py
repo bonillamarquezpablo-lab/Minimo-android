@@ -13,18 +13,29 @@ manifest_path = root / "manifest.json"
 manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 phases = manifest.get("phases") or []
 zones = manifest.get("zones") or []
+capture_plan = manifest.get("capturePlan") or {}
+capture_scope = str(capture_plan.get("scope") or "full")
+expected_frames = int(capture_plan.get("expectedFramesPerBuild") or 0)
+expected_zones = int(capture_plan.get("zones") or 0)
 if len(phases) != 4:
     raise SystemExit("Expected four complete day/night comparison phases.")
-if len(zones) != 26:
-    raise SystemExit("Expected 26 coastal views (13 islands × two material-focused profiles).")
-capture_plan = manifest.get("capturePlan") or {}
-if capture_plan.get("expectedFramesPerBuild") != 104 or capture_plan.get("framesPerBuild") != 104:
-    raise SystemExit("The coastal A/B capture plan is incomplete; expected exactly 104 views per build.")
+if capture_scope == "single-coast-zone":
+    if expected_frames != 4 or expected_zones != 1 or capture_plan.get("sourceCoverageIslandCount") != 13:
+        raise SystemExit("The single-zone smoke must contain four captures and retain the verified 13-island source index.")
+elif capture_scope == "full":
+    if expected_frames != 104 or expected_zones != 26:
+        raise SystemExit("The full coastal A/B capture must contain 26 zones and 104 views per build.")
+else:
+    raise SystemExit("Unknown coastal A/B capture scope: " + capture_scope)
+if len(zones) != expected_zones:
+    raise SystemExit("The coastal A/B zone count does not match the declared capture scope.")
+if capture_plan.get("framesPerBuild") != expected_frames:
+    raise SystemExit("The coastal A/B capture plan is incomplete; expected " + str(expected_frames) + " views per build.")
 for build_name in ("before", "after"):
     build = manifest.get("builds", {}).get(build_name) or {}
     captures = build.get("captures") or []
-    if not build.get("build") or len(captures) != 104:
-        raise SystemExit("Build " + build_name + " is missing its verified version or one of 104 original PNGs.")
+    if not build.get("build") or len(captures) != expected_frames:
+        raise SystemExit("Build " + build_name + " is missing its verified version or one of " + str(expected_frames) + " original PNGs.")
 if manifest["builds"]["before"]["build"] == manifest["builds"]["after"]["build"]:
     raise SystemExit("ANTES and DESPUÉS must reference two distinct game builds.")
 if manifest.get("failures"):
