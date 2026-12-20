@@ -34,7 +34,8 @@ for(const file of [
 ]){
   assert.ok(pushBlock.includes(file),'Scoped Inspector/capture trigger is missing path: '+file);
 }
-assert.doesNotMatch(pushBlock,/scripts\/build_site\.py|scripts\/test_mobile_startup_loading\.cjs|scripts\/test_wildlife_runtime_contract\.cjs/,'General game build and runtime changes must not launch the full cloud lab.');
+assert.ok(pushBlock.includes('scripts/build_site.py'),'Changes to the generated-game builder must launch the candidate Inspector so startup and render regressions are exercised.');
+assert.doesNotMatch(pushBlock,/scripts\/test_mobile_startup_loading\.cjs|scripts\/test_wildlife_runtime_contract\.cjs/,'Unrelated runtime and gameplay tests must not launch the full cloud lab.');
 assert.ok(!/^  pull_request:/m.test(triggers),'Pull requests must not launch the full Inspector.');
 assert.doesNotMatch(workflow,/manual-game-test-no-inspector|Record temporary inspector bypass|pull_request\.number\s*[!=]=\s*121/);
 for(const step of ['Install Playwright and Chromium','Start candidate game server (and baseline only for Deep)','Run the single unified inspector']){
