@@ -126,6 +126,8 @@ assert.ok(startupSmoke.includes("manifest.wildlifeCache={status:'preloaded-befor
   startupSmoke.includes("assert.equal(npcUpgradeState,'ready-after-entry'")&&
   startupSmoke.includes("assert.equal(unexpectedPostEntry.resources.length,0"),
   "The startup smoke must prove cached fauna before entry, no post-entry fauna work, playable NPC actors at entry, and two asynchronous NPC GLB upgrades after entry.");
+assert.ok(validator.includes('"Promise.resolve(reflectionWarmupPromise).then("'),
+  "The release gate must keep the asynchronous reflection warmup check as an independent marker, not concatenate it with the next startup assertion.");
 assert.ok(validator.includes("tasks?.fauna,'ready-before-entry'")&&
   validator.includes("assert.deepEqual(postEntryFaunaWork,{calls:[],network:[],resources:[]}")&&
   validator.includes("postEntryNpcMountTimings.length>=2"),
