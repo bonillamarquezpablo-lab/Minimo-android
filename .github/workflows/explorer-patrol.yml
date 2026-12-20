@@ -6,7 +6,7 @@ on:
   # Execute the 13-island patrol on every game/runtime PR so startup regressions
   # are caught before a candidate can be merged or published.
   pull_request:
-    branches: [main, release/elsn-0.6.407-final]
+    branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'index.html'
@@ -19,7 +19,6 @@ on:
     branches:
       - level1/explorer-patrol
       - fix/coast-startup-timeout-0.6.364
-      - feat/inspector-coastal-texture-ab-capture
 
 permissions:
   contents: read

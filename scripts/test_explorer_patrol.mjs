@@ -224,8 +224,8 @@ assert.doesNotMatch(patrol, /window\.BABYLON.*new BABYLON|scene\.createPickingRa
 assert.match(workflow, /schedule:/);
 assert.match(workflow, /0 \*\/6 \* \* \*/);
 assert.match(workflow, /workflow_dispatch:/);
-assert.ok(workflow.includes('feat/inspector-coastal-texture-ab-capture'), 'The 0.6.408 candidate branch must run the physical patrol.');
-assert.ok(workflow.includes('release/elsn-0.6.407-final'), 'The 0.6.408 release PR target must run the physical patrol.');
+assert.ok(!workflow.includes('feat/inspector-coastal-texture-ab-capture'), 'The 0.6.408 candidate patrol is owned by the sequential unified Inspector workflow; do not launch a duplicate runner.');
+assert.ok(!workflow.includes('release/elsn-0.6.407-final'), 'The 0.6.408 candidate PR must not launch a second copy of the physical patrol.');
 assert.match(workflow, /PATROL_TEST_URL: http:\/\/127\.0\.0\.1:4175\//);
 assert.match(workflow, /node scripts\/explorer-patrol\.mjs/);
 assert.ok(workflow.includes('node scripts/validate_explorer_patrol_report.mjs'), 'Patrol reports must pass the 13-island and four-specialist validator.');

@@ -16,6 +16,8 @@ on:
       - 'scripts/validate_explorer_patrol_report.mjs'
       - 'scripts/test_explorer_patrol.mjs'
       - 'scripts/test_explorer_patrol_report.mjs'
+      - 'scripts/test_npc_agent_core.cjs'
+      - 'scripts/test_npc_agent_dashboard_contract.cjs'
       - 'index.html'
       - 'scripts/test_glb_loading.cjs'
       - 'scripts/test_release_contract.cjs'
@@ -254,6 +256,8 @@ jobs:
           node --check scripts/validate_explorer_patrol_report.mjs
           node scripts/test_explorer_patrol.mjs
           node scripts/test_explorer_patrol_report.mjs
+          node scripts/test_npc_agent_core.cjs
+          node scripts/test_npc_agent_dashboard_contract.cjs
           node scripts/test_inspector_dashboard_contract.cjs
           node scripts/test_inspector_workbench_contract.cjs
           node scripts/test_inspector_workflows_contract.cjs
@@ -325,7 +329,6 @@ jobs:
 
       - name: Validate specialist patrol coverage and evidence
         if: always()
-        env:
         run: node scripts/validate_explorer_patrol_report.mjs
 
       - name: Upload diagnostic manifests before the visual bundle
@@ -432,7 +435,7 @@ jobs:
 
       - name: Validate autonomous specialist agent contracts
         if: always() && steps.status_payload.outcome == 'success' && (inputs.run_specialist_agents == true || github.event_name != 'workflow_dispatch')
-        run: node scripts/test_autonomous_lab_agents.mjs
+        run: node scripts/test_npc_agent_core.cjs && node scripts/test_npc_agent_dashboard_contract.cjs && node scripts/test_autonomous_lab_agents.mjs
 
       - name: Publish final inspection manifest and verified capture gallery
         if: always() && steps.status_payload.outcome == 'success'
