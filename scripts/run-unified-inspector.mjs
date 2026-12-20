@@ -363,10 +363,14 @@ async function main(){
   }));
   const report={
     schema:1,mode:'tiered-single-entrypoint-inspection',level:INSPECTOR_LEVEL,readOnlyForMainCapture:true,visualCapturesSkipped:SKIP_VISUAL_CAPTURES,
-    note:SKIP_VISUAL_CAPTURES?'Pasada temporal de compilación y auditoría de arranque: las capturas costeras, las panorámicas de escena y la comparación Hrafn se han omitido; el código de captura permanece intacto.':'Las comprobaciones de reparación se ejecutan en navegadores de prueba desechables; no modifican la partida ni los archivos publicados.',
+    note:INSPECTOR_CAPTURE_ONLY==='ab-smoke'?'Validación dirigida del comparador: una zona costera, cuatro fases y comparación entre builds. La inspección general queda separada para no bloquear esta prueba inicial.':SKIP_VISUAL_CAPTURES?'Pasada temporal de compilación y auditoría de arranque: las capturas costeras, las panorámicas de escena y la comparación Hrafn se han omitido; el código de captura permanece intacto.':'Las comprobaciones de reparación se ejecutan en navegadores de prueba desechables; no modifican la partida ni los archivos publicados.',
     startedAt,finishedAt:new Date().toISOString(),durationMs:Date.now()-started,
     baseUrl:BASE_URL,phases,capturePersistence:comparisonPreviewPersistence,results:{player,texture,grounding,coastal,custom,fauna,beforeAfter},
-    files:[
+    files:INSPECTOR_CAPTURE_ONLY==='ab-smoke' ? [
+      'hrafn-before-after/manifest.json','hrafn-before-after/report.md','hrafn-before-after/before/','hrafn-before-after/after/',
+      'hrafn-before-after/comparison-dawn.jpg','hrafn-before-after/comparison-noon.jpg','hrafn-before-after/comparison-dusk.jpg','hrafn-before-after/comparison-midnight.jpg',
+      'hrafn-before-after/difference-dawn.png','hrafn-before-after/difference-noon.png','hrafn-before-after/difference-dusk.png','hrafn-before-after/difference-midnight.png'
+    ] : [
       'player-startup/manifest.json','texture-readiness-smoke/manifest.json',
       'structure-grounding/manifest.json',
       'fauna-visual-captures/manifest.json','fauna-visual-captures/fauna-visual-summary.json',
