@@ -97,7 +97,7 @@ assert.ok(app.includes("COMPARACIÓN VERIFICADA") &&
  app.includes("Comprobando integridad de las imágenes originales"),
  "The before/after viewer must keep its controls disabled until both original images are successfully decoded.");
 
-for(const marker of ["expectedFramesPerBuild: 104","profilesPerIsland: comparisonPlan.profileCount","coast-island-","surf-foam","wet-dry-transition","cameraVerified","visualAudit","sha256:result.sha256","inspectCameraPair(row.before,row.after","clockReadback?.timeOfDay"])
+for(const marker of ["expectedFramesPerBuild: captureScope==='single-coast-zone'?4:104","selectedIndexes=captureScope==='single-coast-zone'?[0]:expectedIndexes","sourceCoverageIslandCount:expectedIndexes.length","profilesPerIsland: comparisonPlan.profileCount","coast-island-","surf-foam","wet-dry-transition","cameraVerified","visualAudit","sha256:result.sha256","inspectCameraPair(row.before,row.after","clockReadback?.timeOfDay"])
  assert.ok(hrafn.includes(marker),"Coastal A/B capture must verify the same camera and capture complete texture views: "+marker);
 for(const marker of ["def validate_capture_record","def validate_camera_pair","SHA-256 mismatch","PNG header dimensions mismatch","Camera mismatch on","Clock/tide mismatch"])
  assert.ok(report.includes(marker),"The comparison report must reject corrupted or mismatched A/B source images: "+marker);
