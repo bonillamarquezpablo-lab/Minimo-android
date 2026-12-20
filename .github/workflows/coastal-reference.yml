@@ -80,9 +80,11 @@ permissions:
   contents: write
 
 concurrency:
-  # Keep active deep graphics audits intact; each commit has its own queued run.
-  group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
-  cancel-in-progress: false
+  # One inspection slot per branch/PR: newer commits replace stale candidate inspections.
+  # Do not include github.sha; that creates a separate group for every commit and lets
+  # expensive, superseded scene inspections pile up concurrently.
+  group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref_name || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   unified-inspector:
