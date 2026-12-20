@@ -79,12 +79,12 @@ on:
         type: string
         default: ''
       run_specialist_agents:
-        description: 'Actívalo solo cuando quieras ejecutar la fase 2 (agentes especialistas).'
+        description: 'En la rama candidata y en inspecciones nocturnas se ejecuta automáticamente; actívalo también en ejecuciones manuales.'
         required: false
         type: boolean
         default: false
       publish_inspector_artifacts:
-        description: 'Actívalo solo cuando quieras publicar los paquetes de evidencias de la fase 6.'
+        description: 'En la rama candidata se publican las evidencias; actívalo también en ejecuciones manuales.'
         required: false
         type: boolean
         default: false
@@ -96,7 +96,7 @@ concurrency:
   # One inspection slot per branch/PR: newer commits replace stale candidate inspections.
   # Do not include github.sha; that creates a separate group for every commit and lets
   # expensive, superseded scene inspections pile up concurrently.
-  group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref_name || github.ref }}-v4
+  group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref_name || github.ref }}-v5
   cancel-in-progress: true
 
 jobs:
@@ -326,7 +326,6 @@ jobs:
       - name: Validate specialist patrol coverage and evidence
         if: always()
         env:
-          EXPECTED_PATROL_BUILD: ${{ steps.asset_cache_fingerprint.outcome == 'success' && github.sha || github.sha }}
         run: node scripts/validate_explorer_patrol_report.mjs
 
       - name: Upload diagnostic manifests before the visual bundle
