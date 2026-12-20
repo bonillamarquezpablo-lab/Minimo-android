@@ -34,6 +34,8 @@ assert.match(capture,/if\(shots\.length>120\)/);
 assert.match(capture,/if\(!manifest\.builds\.before\.build\|\|!manifest\.builds\.after\.build\)/);
 assert.match(capture,/Comparación rechazada: antes y después apuntan al mismo build/);
 assert.match(capture,/cameraReadback/);
+assert.equal((capture.match(/visualAudit:result\.visualAudit,waterReadback:result\.waterReadback,clock:result\.clockState/g)||[]).length,2,
+  'Both baseline and candidate capture records must persist the actual water snapshot before A/B comparison.');
 assert.match(capture,/profilesPerIsland: comparisonPlan\.profileCount/);
 assert.match(capture,/shots\.length!==expectedFramesPerBuild/);
 assert.ok(capture.includes('HRAFN_CAPTURE_SCOPE')&&capture.includes("expectedFramesPerBuild=selectedIndexes.length*selectedProfiles.length*phases.length"),'Capture scope must be bounded and its image budget derived from the selected zones/profiles.');
