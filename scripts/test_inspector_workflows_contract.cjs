@@ -8,6 +8,8 @@ const hrafn=fs.readFileSync('.github/workflows/hrafn-geometry-measurements.yml',
 const validate=fs.readFileSync('.github/workflows/validate-pr.yml','utf8');
 const deploy=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8');
 assert.match(workflow,/cancel-in-progress: true/);
+assert.match(workflow,/group: scene-capture-s26-graphics-.*github\\.ref_name.*-v5/,'The inspector concurrency generation must advance when a stale run blocks the previous generation.');
+assert.match(workflow,/timeout --signal=TERM --kill-after=20s 12m node scripts\\/explorer-patrol\\.mjs/,'The specialist patrol must have a hard runtime limit so a blocked browser evaluation cannot hold the branch inspection slot indefinitely.');
 assert.match(workflow,/group: scene-capture-s26-graphics-.*github\.ref_name/);
 assert.doesNotMatch(workflow,/group: scene-capture-s26-graphics-.*github\.sha/);
 assert.match(workflow,/permissions:\n\s+actions: write\n\s+contents: read/);
@@ -57,7 +59,7 @@ assert.match(specialistStep,/inputs\.run_specialist_agents == true \|\| github\.
 assert.match(specialistTestStep,/inputs\.run_specialist_agents == true \|\| github\.event_name != 'workflow_dispatch'/,'Agent contract tests must run whenever the candidate/scheduled specialist analysis runs.');
 assert.match(workflow,/Run physical specialist patrol across all 13 islands/);
 assert.match(workflow,/Validate specialist patrol coverage and evidence/);
-assert.match(workflow,/id: physical_patrol[\s\S]*?if: always\(\) && steps\.physical_patrol\.outcome != 'skipped'/,'Patrol validation must not fail when an earlier contract/build failure prevents the patrol from starting.');
+assert.match(workflow,/id: physical_patrol[\s\S]*?if: always\(\) && steps\.physical_patrol\.outcome == 'success'/,'Patrol report validation only runs after the patrol produces a successful report; upstream failures must not cascade into ENOENT.');
 assert.match(workflow,/id: unified_inspector[\s\S]*?node scripts\/run-unified-inspector\.mjs[\s\S]*?id: physical_patrol[\s\S]*?steps\.unified_inspector\.outcome == 'success'/,'Physical patrol must not continue after a newer commit cancels or fails the unified inspector; otherwise it blocks the next candidate run.');
 assert.ok(workflow.includes('node scripts/explorer-patrol.mjs'));
 assert.ok(workflow.includes('node scripts/validate_explorer_patrol_report.mjs'));
