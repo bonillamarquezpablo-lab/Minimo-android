@@ -56,6 +56,7 @@ assert.match(capture,/estado interno del agua distinto/);
 assert.match(report,/Internal ocean clock mismatch/);
 assert.match(report,/Internal tide mode mismatch/);
 assert.match(report,/def validate_capture_record/);
+assert.ok(report.includes('capture_scope == "single-coast-zone"')&&report.includes('expected_frames != 4')&&report.includes('expected_frames != 104'),'The A/B report builder must accept the four-frame smoke and preserve strict 104-frame full mode.');
 assert.match(report,/def validate_camera_pair/);
 assert.match(report,/SHA-256 mismatch/);
 assert.match(report,/PNG header dimensions mismatch/);
