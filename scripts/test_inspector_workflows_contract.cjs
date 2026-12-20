@@ -10,6 +10,8 @@ const deploy=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8');
 assert.match(workflow,/cancel-in-progress: true/);
 assert.match(workflow,/group: scene-capture-s26-graphics-.*github\.ref_name/);
 assert.doesNotMatch(workflow,/group: scene-capture-s26-graphics-.*github\.sha/);
+assert.match(workflow,/permissions:\n\s+actions: write\n\s+contents: read/);
+assert.match(workflow,/name: Cancel superseded push inspections on this branch[\s\S]*?if: github\.event_name == 'push'[\s\S]*?gh run cancel/,'A new branch push must clean up legacy in-progress push inspections without cancelling manual/scheduled Deep runs.');
 assert.match(workflow,/workflow_dispatch:/);
 const mainTriggers=workflow.slice(workflow.indexOf('on:\n'),workflow.indexOf('\npermissions:'));
 const pushStart=mainTriggers.indexOf('  push:')+'  push:'.length;
