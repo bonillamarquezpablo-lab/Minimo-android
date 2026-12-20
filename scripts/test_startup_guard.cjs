@@ -19,6 +19,11 @@ assert.ok(qualityLab.includes('const FRAME_WATCHDOG_MS=BENCHMARK_MS+2000') &&
   qualityLab.includes("frameWaitStatus,frames:"),
   'El benchmark de render debe tener watchdog, cancelar el RAF pendiente y marcar como incompleta cualquier medición que no complete sus 15 segundos.');
 
+assert.match(startupSmoke,/const STARTUP_RESTART_TIMEOUT_MS = 900000;/,
+  'The startup smoke must allow the full scene/shader readiness window rather than timing out before the runtime gate.');
+assert.match(startupSmoke,/worldStartupCoordinator:safe\(\(\)=>window\.ELSNWorldStartupCoordinator\?\.snapshot\?\.\(\),null\)/,
+  'A startup timeout must include the coordinator step and its last diagnostic state.');
+
 assert.ok(startupSmoke.includes('const scheduleNextFrame = label =>') &&
   startupSmoke.includes('const observeFrame = now =>') &&
   startupSmoke.includes('rafId = requestAnimationFrame(observeFrame)') &&
