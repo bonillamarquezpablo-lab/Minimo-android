@@ -145,7 +145,7 @@ async function captureZoneFrame(page, shot, phase, label) {
     };
     // Wait for Babylon to render at least one real frame after the camera and water clock changed.
     // The previous fixed 750 ms delay was shorter than one software-rendered frame on SwiftShader.
-    // prepareCaptureFrame exists in both the 0.6.407 baseline and the candidate test API.
+    // The isolated-baseline workflow injects this same lightweight test hook into 0.6.407.
     if(typeof api.waitForRenderFrame!=='function')throw new Error('El juego no expone la barrera ligera de fotograma.');
     const frameBarrier=await api.waitForRenderFrame({timeoutMs:60000});
     if(frameBarrier?.ready!==true||Number(frameBarrier?.framesDelta)<1){

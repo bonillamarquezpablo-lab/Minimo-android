@@ -121,6 +121,9 @@ for(const token of [
   'download_deadline = time.monotonic() + 300','timeout 45m','4176','HRAFN_BEFORE_URL:',
   'HRAFN_AFTER_URL: http://127.0.0.1:4175/','artifacts/hrafn-before-after/'
 ])assert.ok(workflow.includes(token),'Workflow missing exact parent baseline/mobile A/B wiring: '+token);
+assert.ok(workflow.includes('BASELINE_GAME_SCRIPT="$RUNNER_TEMP/hrafn-before-source/index.html"'),'The exact baseline worktree must receive the compatibility-only game test hook.');
+assert.ok(workflow.includes('game_source.count(frame_hook) != 1'),'The compatibility patch must verify its baseline insertion point.');
+assert.ok(workflow.includes('waitForRenderFrame:async({timeoutMs=60000}={})=>'),'The baseline test build must expose the same lightweight frame barrier as the candidate.');
 assert.doesNotMatch(workflow,/feature\/unified-atmosphere-system/);
 assert.doesNotMatch(workflow,/manual-game-test-no-inspector|pull_request\.number\s*[!=]=\s*121/);
 assert.doesNotMatch(workflow,/^    continue-on-error:\s*true$/m);

@@ -224,11 +224,13 @@ jobs:
             # trickled bytes could keep the baseline step alive for hours. Apply a build-only
             # deadline patch in this isolated worktree; no game code or assets are changed.
             BASELINE_BUILD_SCRIPT="$RUNNER_TEMP/hrafn-before-source/scripts/build_site.py"
-            python - "$BASELINE_BUILD_SCRIPT" <<'PY'
+            BASELINE_GAME_SCRIPT="$RUNNER_TEMP/hrafn-before-source/index.html"
+            python - "$BASELINE_BUILD_SCRIPT" "$BASELINE_GAME_SCRIPT" <<'PY'
           from pathlib import Path
           import sys
           
           path = Path(sys.argv[1])
+          game_path = Path(sys.argv[2])
           source = path.read_text(encoding="utf-8")
           replacements = [
               (
@@ -254,6 +256,33 @@ jobs:
               source = source.replace(old, new, 1)
           path.write_text(source, encoding="utf-8")
           print("Applied 5-minute total download deadlines to baseline asset downloads.")
+
+          # The 0.6.407 release predates the lightweight test-only frame barrier.
+          # Inject the exact same hook into this temporary baseline worktree only.
+          game_source = game_path.read_text(encoding="utf-8")
+          frame_hook = "prepareCaptureFrame:async({timeoutMs=20000,maxFrames=120}={})=>prepareCaptureFrameForCamera({timeoutMs,maxFrames}),"
+          wait_hook = """   waitForRenderFrame:async({timeoutMs=60000}={})=>{
+              if(!testModeEnabled)throw new Error('Render-frame wait is available only in test mode.');
+              const started=performance.now(),budget=Math.max(1000,Math.min(120000,Number(timeoutMs)||60000));
+              const deadline=started+budget,initialFrame=renderedFrames;
+              while(renderedFrames<=initialFrame&&performance.now()<deadline){
+               await new Promise(resolve=>setTimeout(resolve,100));
+              }
+              const currentFrame=renderedFrames,framesDelta=currentFrame-initialFrame,elapsedMs=Number((performance.now()-started).toFixed(1));
+              return {ready:framesDelta>0,initialFrame,currentFrame,framesDelta,elapsedMs,
+                renderLoopCount:Array.isArray(engine._activeRenderLoops)?engine._activeRenderLoops.length:0,
+                method:'lightweight-render-loop-frame-counter'};
+             },
+          """
+          if "waitForRenderFrame:async" not in game_source:
+              if game_source.count(frame_hook) != 1:
+                  raise SystemExit(f"Baseline frame-hook marker expected once; found {game_source.count(frame_hook)}")
+              game_source = game_source.replace(frame_hook, wait_hook + frame_hook, 1)
+              game_path.write_text(game_source, encoding="utf-8")
+              print("Injected lightweight render-frame barrier into isolated baseline test build.")
+          else:
+              print("Baseline already exposes lightweight render-frame barrier; no compatibility patch needed.")
+
           PY
             echo "Building exact baseline $BASELINE_SHA with bounded asset downloads (maximum 45 minutes)."
             if timeout 45m python "$BASELINE_BUILD_SCRIPT"; then
