@@ -8,7 +8,8 @@ const hrafn=fs.readFileSync('.github/workflows/hrafn-geometry-measurements.yml',
 const validate=fs.readFileSync('.github/workflows/validate-pr.yml','utf8');
 const deploy=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8');
 assert.match(workflow,/cancel-in-progress: true/);
-assert.match(workflow,/group: scene-capture-s26-graphics-.*github\.sha/);
+assert.match(workflow,/group: scene-capture-s26-graphics-.*github\.ref_name/);
+assert.doesNotMatch(workflow,/group: scene-capture-s26-graphics-.*github\.sha/);
 assert.match(workflow,/workflow_dispatch:/);
 const mainTriggers=workflow.slice(workflow.indexOf('on:\n'),workflow.indexOf('\npermissions:'));
 const pushStart=mainTriggers.indexOf('  push:')+'  push:'.length;
