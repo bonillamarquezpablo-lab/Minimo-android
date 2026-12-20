@@ -96,7 +96,7 @@ concurrency:
   # One inspection slot per branch/PR: newer commits replace stale candidate inspections.
   # Do not include github.sha; that creates a separate group for every commit and lets
   # expensive, superseded scene inspections pile up concurrently.
-  group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref_name || github.ref }}-v5
+  group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref_name || github.ref }}-v6
   cancel-in-progress: true
 
 jobs:
