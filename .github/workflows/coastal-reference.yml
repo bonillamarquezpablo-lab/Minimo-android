@@ -304,6 +304,7 @@ jobs:
           exit 1
 
       - name: Run the single unified inspector
+        id: unified_inspector
         env:
           INSPECTOR_TEST_URL: http://127.0.0.1:4175/
           HRAFN_BEFORE_URL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')) && 'http://127.0.0.1:4176/' || '' }}
@@ -324,7 +325,7 @@ jobs:
 
       - name: Run physical specialist patrol across all 13 islands
         id: physical_patrol
-        if: always() && steps.candidate_server.outcome == 'success'
+        if: always() && steps.candidate_server.outcome == 'success' && steps.unified_inspector.outcome == 'success'
         env:
           PATROL_TEST_URL: http://127.0.0.1:4175/
         run: node scripts/explorer-patrol.mjs
