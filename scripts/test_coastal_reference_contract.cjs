@@ -197,8 +197,9 @@ assert.match(contactSheet, /no-continuous-shore-foam/);
 assert.match(contactSheet, /ridge-occlusion__t037__natural__no-island-shadows\.png/, 'The contact sheet must include a shadow-isolation A/B panel.');
 assert.match(captureRunner, /setIslandShadowReceiving\(false\)/, 'The ridge A/B frame must isolate the main-island shadow receiver.');
 assert.match(html, /setIslandShadowReceiving:\(enabled\)=>/, 'Shadow isolation must remain available only through the test-mode hook.');
-assert.ok(workflow.includes('cancel-in-progress: false'),
-  'A new commit must not cancel an active deep graphics audit; keep the latest pending run.');
+assert.ok(workflow.includes('cancel-in-progress: true'),
+  'A newer candidate commit must replace a superseded inspection on the same branch.');
+assert.match(workflow,/group: scene-capture-s26-graphics-\$\{\{ github\.event\.pull_request\.number \|\| github\.ref_name \|\| github\.ref \}\}/);
 
 // The coast solver and static foam profile caches are guarded by the assertions above.
 
