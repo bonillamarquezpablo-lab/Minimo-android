@@ -110,6 +110,16 @@ export function validatePatrolReport(report, options = {}) {
         !['critical', 'warning'].includes(issue.severity))) {
       errors.push('El especialista ' + id + ' contiene incidencias sin clasificación válida.');
     }
+    if (id === 'ulf' && agent.issues.some(issue => {
+      const evidence = issue && issue.evidence;
+      return !isRecord(evidence) ||
+        !['habitable', 'houses', 'camps', 'garrisons'].includes(evidence.source) ||
+        typeof evidence.name !== 'string' || !evidence.name.trim() ||
+        finite(evidence.islandIndex) === null || finite(evidence.islandIndex) < 0 || finite(evidence.islandIndex) >= EXPECTED_ISLANDS ||
+        finite(evidence.x) === null || finite(evidence.z) === null;
+    })) {
+      errors.push('Ulf contiene incidencias sin origen, isla y coordenadas verificables.');
+    }
     if (agent.missing.length) warnings.push(id + ': ' + agent.missing.length + ' lectura(s) no disponibles; se mantienen como desconocidas.');
   }
   if (!Array.isArray(report.consoleErrors)) warnings.push('La patrulla no incluyó el registro de errores de consola.');

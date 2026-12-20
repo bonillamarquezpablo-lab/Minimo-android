@@ -462,21 +462,59 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
       const measuredValues = Object.entries(measurements)
         .filter(([key, value]) => key !== 'supportPointGaps' && typeof value === 'number');
       const islandIndex = finite(row.islandIndex ?? row.nearestIslandIndex);
+      const rowName = row.name || row.kind ||
+        (group.id === 'houses'
+          ? (row.village || 'Aldea') + ' · cabaña ' + (Number.isInteger(row.buildingIndex) ? row.buildingIndex + 1 : 'sin índice')
+          : row.village || 'Estructura');
       const base = {
         source: group.id,
         islandIndex,
-        name: row.name || row.kind || 'Estructura',
+        name: rowName,
         kind: row.kind || null,
+        village: row.village || null,
+        buildingIndex: Number.isInteger(row.buildingIndex) ? row.buildingIndex : null,
+        nearestIsland: row.nearestIsland || row.island || null,
+        nearestIslandIndex: finite(row.nearestIslandIndex ?? row.islandIndex),
         x: finite(row.x),
         z: finite(row.z),
+        safe: typeof row.safe === 'boolean' ? row.safe : null,
+        status: row.status || null,
+        reason: row.reason || null,
+        enabled: typeof row.enabled === 'boolean' ? row.enabled : null,
+        lastAction: row.lastAction || null,
+        distanceToCameraMeters: finite(row.distanceToCameraMeters),
+        dryLandMarginMeters: finite(row.dryLandMarginMeters ?? row.dryLandFootprintMarginMeters),
+        cause: row.cause || null,
+        footingCorners: Array.isArray(row.footingCorners) ? row.footingCorners : [],
+        footingMeshBaseY: finite(row.footingMeshBaseY),
+        footingMeshBaseGapMeters: finite(row.footingMeshBaseGapMeters),
+        footingMeshFootprintCorners: Array.isArray(row.footingMeshFootprintCorners) ? row.footingMeshFootprintCorners : [],
+        visualCenterOffsetMeters: finite(row.visualCenterOffsetMeters),
+        measurements
+      };
+      const issueEvidence = {
+        source: group.id, name: rowName, islandIndex,
+        village: base.village, buildingIndex: base.buildingIndex,
+        nearestIsland: base.nearestIsland, x: base.x, z: base.z,
+        cause: base.cause, reason: base.reason, safe: base.safe,
+        enabled: base.enabled, lastAction: base.lastAction,
+        dryLandMarginMeters: base.dryLandMarginMeters,
+        footingCorners: base.footingCorners,
+        footingMeshBaseGapMeters: base.footingMeshBaseGapMeters,
+        footingMeshFootprintCorners: base.footingMeshFootprintCorners,
+        visualCenterOffsetMeters: base.visualCenterOffsetMeters,
         measurements
       };
       if (group.id === 'habitable' && row.safe === false && row.enabled === true) {
         ulfIssues.push({
-          severity: 'critical',
-          title: 'Estructura insegura visible',
-          detail: (row.name || row.kind || 'Estructura') + ' continúa visible según la auditoría de cimentación.',
-          islandIndex
+          severity: 'warning',
+          title: 'Cimentación sin validar en prueba aislada',
+          detail: rowName + ' está marcada como insegura (' + (row.reason || row.status || 'motivo no disponible') +
+            '). La patrulla lee la auditoría sin aplicar reparaciones; enabled=' + String(row.enabled) +
+            ', última acción=' + String(row.lastAction || 'no indicada') +
+            '. Esto requiere revisar la reparación del juego normal antes de afirmar que la estructura aparece visible al jugador.',
+          islandIndex,
+          evidence: issueEvidence
         });
       }
       if (!measuredValues.length && measurements.maximumSupportPointGapMeters === undefined) continue;
@@ -486,11 +524,14 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
       );
       uLfMeasured.push({ ...base, gapMeters: gap });
       if (gap > 0.02) {
+        const location = [base.village, Number.isInteger(base.buildingIndex) ? 'cabaña ' + (base.buildingIndex + 1) : null, base.nearestIsland].filter(Boolean).join(' · ');
         ulfIssues.push({
           severity: 'critical',
           title: 'Estructura fuera de tolerancia de 2 cm',
-          detail: (row.name || row.kind || 'Estructura') + ' presenta ' + (gap * 100).toFixed(1) + ' cm de diferencia en una medición explícita de apoyo.',
-          islandIndex
+          detail: rowName + (location ? ' (' + location + ')' : '') + ' presenta ' + (gap * 100).toFixed(1) +
+            ' cm de diferencia en una medición explícita de apoyo. Causa: ' + (base.cause || 'no clasificada') + '.',
+          islandIndex,
+          evidence: issueEvidence
         });
       }
     }

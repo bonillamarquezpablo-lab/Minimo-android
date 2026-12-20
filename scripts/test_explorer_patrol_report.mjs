@@ -49,6 +49,23 @@ assert.equal(valid.valid, true);
 assert.equal(valid.summary.observedIslands, 13);
 assert.equal(valid.summary.completedRoutes, 13);
 
+const missingUlfEvidence = fixture();
+missingUlfEvidence.agents[2].issues = [{
+  severity: 'critical', title: 'Cimentación fuera de tolerancia',
+  detail: 'La medida supera el umbral.', islandIndex: 0
+}];
+assert.equal(validatePatrolReport(missingUlfEvidence, { expectedBuild: build }).valid, false,
+  'Ulf findings must retain a real source, island and world coordinates.');
+
+const verifiedUlfEvidence = fixture();
+verifiedUlfEvidence.agents[2].issues = [{
+  severity: 'critical', title: 'Cimentación fuera de tolerancia',
+  detail: 'La medida supera el umbral.', islandIndex: 0,
+  evidence: { source: 'houses', name: 'Aldea · cabaña 1', islandIndex: 0, x: 13.69, z: -4.35, cause: 'foundation-base-offset' }
+}];
+assert.equal(validatePatrolReport(verifiedUlfEvidence, { expectedBuild: build }).valid, true,
+  'Ulf findings with source, island and coordinates must remain valid evidence.');
+
 const missingRoute = fixture();
 missingRoute.world.physicalRoutes.pop();
 assert.equal(validatePatrolReport(missingRoute, { expectedBuild: build }).valid, false);

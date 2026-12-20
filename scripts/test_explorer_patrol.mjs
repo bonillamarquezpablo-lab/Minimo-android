@@ -141,6 +141,11 @@ assert.match(patrol, /SwiftShader p95 as labelled CI evidence/);
 assert.doesNotMatch(patrol, /p95 !== null && p95 > \(1000 \/ 60\)/, 'SwiftShader timing must not be reported as physical mobile GPU performance.');
 
 assert.match(patrol, /movementSupported/);
+assert.ok(patrol.includes("title: 'Cimentación sin validar en prueba aislada'") &&
+  patrol.includes('La patrulla lee la auditoría sin aplicar reparaciones') &&
+  patrol.includes('evidence: issueEvidence') &&
+  patrol.includes('footingMeshFootprintCorners'),
+  'Ulf must distinguish test-only retained structures from confirmed player-visible defects and preserve the exact foundation evidence.');
 assert.match(patrol, /const movementSupported = \['walkRoute','moveNpcAlongPath','moveAgentTo','navigateNpc'\]/);
 assert.match(patrol, /global\.movementSupported === true/);
 assert.doesNotMatch(patrol, /typeof window\.__ELSN_TEST__\?\.\[name\]/);
