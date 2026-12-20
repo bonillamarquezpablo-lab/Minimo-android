@@ -5004,10 +5004,10 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
 
     # Do not let the legacy post-entry scheduler erase a fauna roster that has
     # already been downloaded, imported and mounted behind the loading screen.
-    fauna_ready_guard_marker = """ if(window.__elSinNombreBackgroundModelTasks){
+    fauna_ready_guard_marker = """ if(!coastalReferenceMode&&window.__elSinNombreBackgroundModelTasks){
   window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';
  }"""
-    fauna_ready_guard_replacement = """ if(window.__elSinNombreBackgroundModelTasks && window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry'){
+    fauna_ready_guard_replacement = """ if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks && window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry'){
   window.__elSinNombreBackgroundModelTasks.fauna='queued-after-entry';
  }"""
     if html.count(fauna_ready_guard_marker) != 1:

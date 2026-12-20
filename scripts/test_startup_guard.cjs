@@ -166,6 +166,9 @@ const preEntryFaunaBarrier =
   builder.includes("if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')");
 assert.ok(preEntryFaunaBarrier,
   'La barrera de arranque debe terminar de montar gaviotas y fauna terrestre antes de mostrar el selector; la ruta diferida solo puede quedar como recuperación si la precarga previa no termina.');
+assert.ok(builder.includes('fauna_ready_guard_marker = """ if(!coastalReferenceMode&&window.__elSinNombreBackgroundModelTasks){') &&
+  builder.includes("fauna_ready_guard_replacement = \"\"\" if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks && window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry')"),
+  'El builder debe preservar tanto el estado de referencia costera como la fauna ya preparada antes de la entrada.');
 
  
 // 0.6.368: test build-time transformations because the generated HUD/scheduler are injected by build_site.py.
