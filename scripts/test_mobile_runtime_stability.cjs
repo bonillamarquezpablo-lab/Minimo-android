@@ -285,14 +285,23 @@ assert.ok(optionalNpcScheduler.includes("const initialNpcBudget=typeof getInitia
   builder.includes('scheduleNearbyNpcVisualUpgrades()'),
   'The post-entry NPC upgrade must use the loader-matched initial mobile roster and a bounded spatial-index handoff without waiting for fauna or an FPS threshold.');
 assert.ok(html.includes('timer=setTimeout(()=>controller.abort(),120000)') && html.includes('Promise.race([readCivilianHumanCache(),new Promise(resolve=>setTimeout(()=>resolve(null),4000))])') && html.includes("LoadAssetContainerAsync('',objectUrl,scene,null,'.glb'),blob.size,120000)"), 'Deferred NPC downloads and imports must have bounded timeouts, and a slow Service Worker cache lookup must not stall civilian loading.');
-assert.ok(builder.includes('prepareAmbientSmokePuffs') && builder.includes("await prepareAmbientSmokePuffs();"), 'Smoke particle meshes and materials must be prepared during loading rather than the first ambient update.');
+assert.ok(builder.includes("state:'building-during-loading'") &&
+  builder.includes('const smokeWarmupPromise=prepareAmbientSmokePuffs();') &&
+  builder.includes('Promise.resolve(smokeWarmupPromise).then(') &&
+  builder.includes("recordStartupTask('Piscinas de humo ambiental'") &&
+  !builder.includes("await prepareAmbientSmokePuffs();"),
+  'Smoke particle meshes and materials must prewarm during loading in a time-sliced background task that never blocks worldReady.');
 assert.ok(builder.includes('habitableAuditAccumulator=0'), 'The periodic structure audit must not force a full repair scan on the first gameplay frame.');
 assert.ok(html.includes('habitableAuditAccumulator>=habitableAuditInterval') &&
   html.includes('auditHabitableStructures(true)') &&
   builder.includes("structureAudit:'runtime-cadence'") &&
   !builder.includes("const initialHabitableAudit=auditHabitableStructures(true)"),
   'Habitable structures must remain audited and repaired on the existing runtime cadence without blocking worldReady during a full-scene startup scan.');
-assert.ok(builder.includes("recordStartupTask('Auditoría inicial de asentamientos'"), 'The startup report must record the initial structure-integrity pass.');
+assert.ok(builder.includes("structureAudit:'runtime-cadence'") &&
+  html.includes('habitableAuditAccumulator>=habitableAuditInterval') &&
+  html.includes('auditHabitableStructures(true)') &&
+  !builder.includes("const initialHabitableAudit=auditHabitableStructures(true)"),
+  'The complete structure-integrity repair remains active on runtime cadence and is excluded from the blocking worldReady path.');
 assert.ok(builder.includes('if(!source.puffs)createAmbientSmokePuffs(source,si);'), 'The ambient update may only create a late smoke pool as a fallback; prewarmed emitters must reuse it.');
 const optionalFaunaStart=html.indexOf('const startOptionalFauna=async()=>{');
 const gullImportPosition=html.indexOf('await loadRiggedCoastalGulls();',optionalFaunaStart);
