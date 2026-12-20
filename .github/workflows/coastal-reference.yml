@@ -110,8 +110,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          gh run list --workflow coastal-reference.yml --branch "$GITHUB_REF_NAME" --status in_progress --json databaseId,event --limit 100 \
-            | jq -r --argjson current "$GITHUB_RUN_ID" '.[] | select(.databaseId != $current and .event == "push") | .databaseId' \
+          gh run list --workflow coastal-reference.yml --branch "$GITHUB_REF_NAME" --json databaseId,event,status --limit 100 \
+            | jq -r --argjson current "$GITHUB_RUN_ID" '.[] | select(.databaseId != $current and .event == "push" and (.status == "in_progress" or .status == "queued" or .status == "pending")) | .databaseId' \
             | while read -r run_id; do
                 [ -n "$run_id" ] || continue
                 echo "Cancelling superseded Inspector run $run_id on $GITHUB_REF_NAME"
