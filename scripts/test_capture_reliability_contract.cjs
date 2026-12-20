@@ -25,7 +25,7 @@ async function main() {
   assert.ok(pushBranchNames.includes('main'), 'Production changes must continue to be validated on main.');
   assert.match(workflow,/group: scene-capture-s26-graphics-\$\{\{ github\.event\.pull_request\.number \|\| github\.ref_name \|\| github\.ref \}\}/);
   assert.match(workflow,/cancel-in-progress: true/);
-  assert.doesNotMatch(workflow,/group: scene-capture-s26-graphics-.*github\\.sha/);
+  assert.ok(!workflow.includes('group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref_name || github.ref }}-${{ github.sha }}'),'Inspector concurrency groups must not be unique per commit.');
   assert.match(workflow,/GITHUB_EVENT_NAME/);
   assert.match(workflow,/workflow_dispatch/);
   assert.doesNotMatch(workflow,/if: false # Phase 1/);
