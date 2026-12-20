@@ -77,10 +77,11 @@ assert.ok(build.includes('syncNordicWaterReflectionIsland();'), 'The active isla
 assert.ok(build.includes('civilianWarmupPromise=civilianTotal&&!isMobilePeakMemorySensitive'),'The mobile startup must not prefetch both NPC GLBs simultaneously on iOS/Adreno 650.');
 assert.ok(build.includes('wildlifeBlobs.delete(kind)'),'Each wildlife GLB source must be released after all its actors are instantiated.');
 assert.ok(build.includes('npcStartupPromise=startNpcHumanModels();'),'Protagonist and NPC GLB imports must be staged on memory-sensitive mobile devices.');
-assert.ok(build.includes('async function prepareAmbientSmokePuffs()') && build.includes("await prepareAmbientSmokePuffs();"),'All existing ambient smoke pools must be prepared before releasing the loading screen.');
+const smokeWarmupStart=build.indexOf('smoke_warmup_replacement = ');
+const smokeWarmupEnd=build.indexOf('if html.count(smoke_warmup_marker)',smokeWarmupStart);
+const smokeWarmup=smokeWarmupStart>=0&&smokeWarmupEnd>smokeWarmupStart?build.slice(smokeWarmupStart,smokeWarmupEnd):'';
+assert.ok(smokeWarmup.includes("state:'building-during-loading'") && smokeWarmup.includes("const smokeWarmupPromise=prepareAmbientSmokePuffs()") && smokeWarmup.includes("Promise.resolve(smokeWarmupPromise).then(") && smokeWarmup.includes("const reflectionWarmupPromise=syncNordicWaterReflectionIsland()") && smokeWarmup.includes("Promise.resolve(reflectionWarmupPromise).then(") && !smokeWarmup.includes("await prepareAmbientSmokePuffs()") && !smokeWarmup.includes("await reflectionWarmupPromise") && smokeWarmup.includes("structureAudit:'runtime-cadence'"), 'Smoke pools and water reflections must prewarm asynchronously during loading, while the full structure audit remains on runtime cadence and none may block worldReady.');
 assert.ok(build.includes('function getAmbientSmokeMaterial(isFire)') && build.includes("M.smoke.clone('AmbientFireSmokeShared')") && build.includes("M.smoke.clone('AmbientChimneySmokeShared')") && build.includes('const material=getAmbientSmokeMaterial(source.fire===true);'),'Ambient smoke must reuse two appearance-matched materials instead of cloning one material per puff.');
-assert.ok(build.includes('habitableAuditAccumulator=0') && build.includes('const initialHabitableAuditStartedAt=performance.now();'), 'The initial building integrity audit must run before the loading screen closes.');
-assert.ok(build.includes("recordStartupTask('Auditoría inicial de asentamientos'"), 'The initial audit work must be included in startup timing and diagnostics.');
 assert.ok(build.includes('if((index+1)%2===0&&index+1<smokeEmitters.length)await yieldStartupFrame();'),'Ambient smoke pool creation must yield between small batches with a bounded frame wait to avoid a long task.');
 assert.ok(index.includes('function getInitialNpcVisualBudget()')&&
   index.includes('const initialNpcBudget=getInitialNpcVisualBudget();')&&
