@@ -183,6 +183,18 @@ assert.ok(handoff.includes("startupProgressPanel=document.getElementById('elsnSt
   builder.includes("task.npc='queued-after-entry';task.fauna='ready-before-entry'") &&
   builder.includes('scheduleOptionalNpcModels();'),
   'The gameplay handoff must release the prepared world and start the serialized post-entry NPC GLB upgrade.');
+const smokeWarmupStart=builder.indexOf('smoke_warmup_replacement = ');
+const smokeWarmupEnd=builder.indexOf('if html.count(smoke_warmup_marker)',smokeWarmupStart);
+const smokeWarmup=smokeWarmupStart>=0&&smokeWarmupEnd>smokeWarmupStart?builder.slice(smokeWarmupStart,smokeWarmupEnd):'';
+assert.ok(smokeWarmup.includes("queued-after-world-ready")&&
+  !smokeWarmup.includes("await prepareAmbientSmokePuffs()")&&
+  !smokeWarmup.includes("auditHabitableStructures(true)")&&
+  !smokeWarmup.includes("syncNordicWaterReflectionIsland()")&&
+  handoff.includes("window.__ELSN_STARTUP_DEFERRED_MAINTENANCE__")&&
+  handoff.includes("if(!gameStarted||document.hidden)")&&
+  handoff.includes("setTimeout(startDeferredMaintenance,700)")&&
+  handoff.includes("prepareAmbientSmokePuffs()"),
+  'Optional smoke pools, full structure audit and reflection warmup must not block worldReady; smoke pools are deferred until gameplay, structure audit stays on its existing runtime cadence, and reflections stay in the render loop.');
 const gameplayTransition = builder.slice(builder.indexOf('gameplay_transition_replacement = '), builder.indexOf('if html.count(gameplay_transition_marker)', builder.indexOf('gameplay_transition_replacement = ')));
 assert.ok(gameplayTransition.includes("document.body.classList.remove('booting','boot-failed','intro-open')") &&
   gameplayTransition.includes("document.body.classList.add('game-running')") &&
