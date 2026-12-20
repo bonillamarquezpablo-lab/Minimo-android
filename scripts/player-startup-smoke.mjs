@@ -18,8 +18,9 @@ const startedAt = performance.now();
 // On mobile the real game can occupy the main thread for several seconds while bootEngine builds the first scene.
 // The input handler may already have fired; give Chromium time to resume and evaluate the queued assertion.
 const IDENTITY_START_WAIT_MS = 45000;
-// Full world boot takes ~134–166 s on the CI SwiftShader runner; keep a bounded 4-minute restart window.
-const STARTUP_RESTART_TIMEOUT_MS = 240000;
+// The game may spend several minutes constructing the first world before its separate 10-minute shader/readiness gate begins.
+// Keep the smoke bounded, but do not abort at 4 minutes while the supported scene-warmup barrier is still running.
+const STARTUP_RESTART_TIMEOUT_MS = 900000;
 // SwiftShader may take longer than a physical GPU to compile and draw the first complete world frame.
 const STARTUP_PRESENTATION_TIMEOUT_MS = 60000;
 const manifest = {
@@ -198,6 +199,7 @@ async function readStartupSnapshot(page) {
         modelPrefetch:window.__ELSN_STARTUP_MODEL_PREFETCH__||null,
       npcStartupTrace:window.__ELSN_NPC_STARTUP_TRACE__||null,
       startupHandoff:window.__ELSN_STARTUP_HANDOFF__||null,
+      worldStartupCoordinator:safe(()=>window.ELSNWorldStartupCoordinator?.snapshot?.(),null),
       spatialBuild:window.__ELSN_SPATIAL_BUILD_PROGRESS__||null,
       spatialSelection:window.__ELSN_SPATIAL_SELECTION__||null,
       visualActors,
