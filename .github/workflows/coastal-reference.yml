@@ -197,7 +197,8 @@ jobs:
           fi
           BASELINE_SHA="$HRAFN_BASE_SHA"
           BASELINE_BUILT=0
-          for attempt in $(seq 1 32); do
+          # The configured baseline is the exact pre-texture release; do not silently substitute an older game build.
+          for attempt in 1; do
             git worktree add --detach "$RUNNER_TEMP/hrafn-before-source" "$BASELINE_SHA"
             # Reuse downloaded assets only when baseline and candidate declare the same verified asset contract.
             # The shared cache keeps the original build faithful while avoiding a second network download.
@@ -219,7 +220,43 @@ jobs:
               BASELINE_SHA="$NEXT_SHA"
               continue
             fi
-            if python "$RUNNER_TEMP/hrafn-before-source/scripts/build_site.py"; then
+            # The old release builder previously had only an idle socket timeout. A server that
+            # trickled bytes could keep the baseline step alive for hours. Apply a build-only
+            # deadline patch in this isolated worktree; no game code or assets are changed.
+            BASELINE_BUILD_SCRIPT="$RUNNER_TEMP/hrafn-before-source/scripts/build_site.py"
+            python - "$BASELINE_BUILD_SCRIPT" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+source = path.read_text(encoding="utf-8")
+replacements = [
+    (
+        "    last_error = None\\n    for attempt in range(1, 5):",
+        "    last_error = None\\n    download_deadline = time.monotonic() + 300\\n    for attempt in range(1, 5):\\n        if time.monotonic() >= download_deadline:\\n            break",
+    ),
+    (
+        "                while True:\\n                    chunk = response.read(1024 * 1024)",
+        "                while True:\\n                    if time.monotonic() >= download_deadline:\\n                        raise TimeoutError(f'Asset exceeded 5-minute total download limit: {url}')\\n                    chunk = response.read(1024 * 1024)",
+    ),
+    (
+        "            for api_attempt in range(1, 4):",
+        "            api_deadline = time.monotonic() + 300\\n            for api_attempt in range(1, 4):\\n                if time.monotonic() >= api_deadline:\\n                    break",
+    ),
+    (
+        "                        while True:\\n                            chunk = response.read(1024 * 1024)",
+        "                        while True:\\n                            if time.monotonic() >= api_deadline:\\n                                raise TimeoutError(f'GitHub API asset exceeded 5-minute total download limit: {source_name}')\\n                            chunk = response.read(1024 * 1024)",
+    ),
+]
+for old, new in replacements:
+    if source.count(old) != 1:
+        raise SystemExit(f"Baseline download guard expected one match; found {source.count(old)} for {old!r}")
+    source = source.replace(old, new, 1)
+path.write_text(source, encoding="utf-8")
+print("Applied 5-minute total download deadlines to baseline asset downloads.")
+PY
+            echo "Building exact baseline $BASELINE_SHA with bounded asset downloads (maximum 45 minutes)."
+            if timeout 45m python "$BASELINE_BUILD_SCRIPT"; then
               BASELINE_BUILT=1
               break
             fi
