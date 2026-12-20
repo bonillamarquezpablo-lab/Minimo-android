@@ -265,7 +265,7 @@ jobs:
             break
           done
           if [ "$BASELINE_BUILT" -ne 1 ]; then
-            echo "No distinct buildable baseline found in the 32-commit recovery window."
+            echo "Exact pre-texture baseline could not be built within the 45-minute limit."
             exit 1
           fi
           echo "Hrafn A/B baseline selected: $BASELINE_SHA (release $BASELINE_VERSION; candidate $CANDIDATE_VERSION)"
