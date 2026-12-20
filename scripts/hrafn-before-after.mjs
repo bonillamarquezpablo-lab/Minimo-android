@@ -100,7 +100,7 @@ function inspectCameraPair(before, after, label) {
 
 async function captureZoneFrame(page, shot, phase, label) {
   const captureStartedAt=Date.now();
-  const prepared = await withTimeout(page.evaluate(({camera, hour, tide}) => {
+  const prepared = await withTimeout(page.evaluate(async ({camera, hour, tide}) => {
     const clock = window.__ELSN_ATMOSPHERE_CONTROLS;
     const api = window.__ELSN_TEST__;
     if (!clock || typeof clock.pause !== 'function' || typeof clock.setTime !== 'function' ||
@@ -143,11 +143,15 @@ async function captureZoneFrame(page, shot, phase, label) {
       tide:rawWaterReadback?.tide||{mode:expectedTideMode,verification:'setWaterState-acknowledged-legacy'},
       clockVerification:Number.isFinite(actualWaterTime)?'snapshot-readback':'setWaterState-acknowledged-legacy'
     };
-    return {clockState:clockReadback||clockState,cameraReadback,cameraVerified,waterReadback};
-  }, {camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural'}), 20000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara');
-
-  // Do not request another game render; capture the buffer produced by the regular Babylon loop.
-  await page.waitForTimeout(750);
+    // Wait for Babylon to render at least one real frame after the camera and water clock changed.
+    // The previous fixed 750 ms delay was shorter than one software-rendered frame on SwiftShader.
+    // prepareCaptureFrame exists in both the 0.6.407 baseline and the candidate test API.
+    const frameBarrier=await api.prepareCaptureFrame({timeoutMs:60000,maxFrames:300});
+    if(frameBarrier?.ready!==true||Number(frameBarrier?.frameBarrier?.gameRenderFrames)<1){
+      throw new Error('No se presentó un fotograma nuevo después de fijar cámara y agua: '+JSON.stringify(frameBarrier));
+    }
+    return {clockState:clockReadback||clockState,cameraReadback,cameraVerified,waterReadback,frameBarrier};
+  }, {camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural'}), 90000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara y fotograma');
 
   const canvas=page.locator('#renderCanvas');
   const canvasInfo=await withTimeout(canvas.evaluate(element=>({width:element.width,height:element.height})),5000,label+' canvas dimensions');
@@ -190,7 +194,7 @@ async function captureZoneFrame(page, shot, phase, label) {
         reader.readAsDataURL(blob);
       });
       return {dataUrl,source};
-    }),20000,label+' '+shot.zoneId+' '+phase.id+' asynchronous Blob capture');
+    }),35000,label+' '+shot.zoneId+' '+phase.id+' asynchronous Blob capture');
     const match=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(blobResult?.dataUrl||'');
     if(!match)throw new Error('The async Blob channel did not return a PNG data URL.');
     acceptPng(Buffer.from(match[1],'base64'),blobResult.source||'native-canvas-blob-compat');
@@ -639,7 +643,7 @@ try {
       file:relative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
       camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,
-      visualAudit:result.visualAudit,waterReadback:result.waterReadback,captureMs:result.captureMs,captureErrors:result.captureErrors,clock:result.clockState,tide:shot.tide||'natural'};
+      visualAudit:result.visualAudit,waterReadback:result.waterReadback,captureMs:result.captureMs,captureErrors:result.captureErrors,frameBarrier:result.frameBarrier,clock:result.clockState,tide:shot.tide||'natural'};
     manifest.builds.before.captures.push(capture);
     const zone=manifest.zones.find(item=>item.id===shot.zoneId);
     const row=zone?.phases.find(item=>item.id===shot.phaseId);
@@ -669,7 +673,7 @@ try {
       file:relative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
       camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,
-      visualAudit:result.visualAudit,waterReadback:result.waterReadback,captureMs:result.captureMs,captureErrors:result.captureErrors,clock:result.clockState,tide:shot.tide||'natural'};
+      visualAudit:result.visualAudit,waterReadback:result.waterReadback,captureMs:result.captureMs,captureErrors:result.captureErrors,frameBarrier:result.frameBarrier,clock:result.clockState,tide:shot.tide||'natural'};
     manifest.builds.after.captures.push(capture);
     const zone=manifest.zones.find(item=>item.id===shot.zoneId);
     const row=zone?.phases.find(item=>item.id===shot.phaseId);

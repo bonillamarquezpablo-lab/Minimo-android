@@ -42,7 +42,11 @@ assert.match(capture,/page\.screenshot\(\{type:'png',fullPage:false,animations:'
 assert.match(capture,/legacy canvas readback/,'The expensive data-URL method may only be used as a bounded last-resort fallback.');
 assert.match(capture,/captureMs:Date\.now\(\)-captureStartedAt/);
 assert.match(capture,/captureScope==='single-coast-zone'[\s\S]*?skipReason/,'The one-zone smoke must not report SwiftShader FPS as a device benchmark.');
-assert.match(capture,/await page\.waitForTimeout\(750\)/);
+assert.match(capture,/api\.prepareCaptureFrame\(\{timeoutMs:60000,maxFrames:300\}\)/,'Every A/B frame must wait for a real Babylon render-loop frame after its camera and water state change.');
+assert.match(capture,/frameBarrier\?\.ready!==true/);
+assert.match(capture,/preparación de cámara y fotograma/);
+assert.match(capture,/frameBarrier:result\.frameBarrier/);
+assert.match(capture,/asynchronous Blob capture'\)/,'The asynchronous Blob channel must allow enough time for a complete software-rendered frame.');
 assert.match(capture,/if\(shots\.length>120\)/);
 assert.match(capture,/if\(!manifest\.builds\.before\.build\|\|!manifest\.builds\.after\.build\)/);
 assert.match(capture,/Comparación rechazada: antes y después apuntan al mismo build/);
