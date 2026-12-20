@@ -121,6 +121,9 @@ assert.ok(barrier.includes("if(typeof scene.compileMaterialsAsync==='function')s
   builder.includes("const sceneReadyTasks=[waitForInitialViewReadiness()];") &&
   !builder.includes("full_scene_compile_replacement = \"sceneReadyTasks.push(scene.compileMaterialsAsync()"),
   'La marca de plantilla debe convertirse en compilación acotada de shaders de la isla inicial, nunca en compilación global de las 13 islas.');
+assert.ok(builder.includes("alreadyReady=typeof item.material.isReady==='function'&&item.material.isReady(item.mesh,item.useInstances)") &&
+  builder.includes("if(alreadyReady){skipped++;continue;}"),
+  'Las variantes que Babylon ya declara listas no deben volver a compilarse.');
 
 assert.match(html,/throw new Error\('RECURSO OBLIGATORIO: Vikingo protagonista/);
 assert.match(html,/const warriorPartsToLoad=humanEnemyParts\.filter\(p=>p\.root&&landIslandIndex\(p\.root\.position\.x,p\.root\.position\.z\)===initialTerrainIslandIndex&&\/\^VillageGuard\/\.test\(String\(p\.name\|\|''\)\)\)\.slice\(0,initialNpcBudget\)/,'Only guards on the initial island are required before entry.');

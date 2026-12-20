@@ -216,7 +216,7 @@ async function buildComparisonShots(page) {
   const planPath=path.resolve('scripts/scene-capture-plan.json');
   const sourcePlan=JSON.parse(fs.readFileSync(planPath,'utf8'));
   const expanded=expandCapturePlan(sourcePlan);
-  const expectedIndexes=[...new Set(expanded.zones.map(request=>request.zone?.islandIndex).filter(Number.isInteger))].sort((a,b)=>a-b);
+  const expectedIndexes=[...new Set(expanded.zones.map(zone=>zone.islandIndex).filter(Number.isInteger))].sort((a,b)=>a-b);
   if(expectedIndexes.length!==13||expectedIndexes.some((value,index)=>value!==index)){
     throw new Error('El plan costero debe conservar cobertura explícita de las 13 islas: '+JSON.stringify(expectedIndexes));
   }

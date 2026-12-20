@@ -9,6 +9,8 @@ async function main() {
   const workflow = fs.readFileSync('.github/workflows/coastal-reference.yml', 'utf8');
   const capturePlan = JSON.parse(fs.readFileSync('scripts/scene-capture-plan.json', 'utf8'));
   const textureSmoke = fs.readFileSync('scripts/texture-readiness-smoke.mjs', 'utf8');
+  const coastalReference = fs.readFileSync('scripts/coastal-reference.mjs', 'utf8');
+  const hrafnCapture = fs.readFileSync('scripts/hrafn-before-after.mjs', 'utf8');
   const unifiedRunner = fs.readFileSync('scripts/run-unified-inspector.mjs', 'utf8');
   const planner = await import('./scene-capture-inspection.mjs');
 
@@ -74,6 +76,14 @@ async function main() {
   assert.match(textureSmoke,/visualCaptureDeferred===true/);
   assert.match(unifiedRunner,/CAPTURE_SKIP_TEXTURE_SCREENSHOT:'1'/);
   assert.match(textureSmoke,/zone\.observationPoint/);
+  assert.doesNotMatch(textureSmoke,/\['coastalGeometry','auditIslandGeometry'/,
+    'Texture readiness must not repeat the expensive geometry audit owned by coastal-reference.');
+  assert.match(coastalReference,/auditIslandGeometry\(\)/,
+    'The dedicated coastal-reference phase must retain the full 13-island geometry audit.');
+  assert.match(html,/if\(!coastalReferenceMode&&window\.__elSinNombreBackgroundModelTasks\)/,
+    'The coast-only fauna state must not be overwritten by the normal gameplay queue.');
+  assert.match(hrafnCapture,/expanded\.zones\.map\(zone=>zone\.islandIndex\)/,
+    'The A/B capture must read islandIndex from normalized zone records.');
   assert.doesNotMatch(runner,/api\.(?:auditIslandGeometry|habitableStructureAudit|auditOffshoreStructures|coastalSceneInventory|settlementGrounding)\(/,
     'The runner must call the one unified inspector, not hidden individual audit functions.');
   assert.match(html,/auditOffshoreStructuralRoots\(offshoreLimit\)/);

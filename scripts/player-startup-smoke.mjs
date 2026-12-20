@@ -252,7 +252,13 @@ async function waitForWorldReadyWithRecovery(page, phase) {
       window.__elSinNombreStartupSmoke?.worldReady === true ||
       document.body.classList.contains('boot-failed'),
     undefined, { timeout: STARTUP_RESTART_TIMEOUT_MS, polling: 250 });
-    return { recoveredAfterWaitTimeout: false, waitTimeoutMs: STARTUP_RESTART_TIMEOUT_MS,
+    const bootFailed = await page.evaluate(() => document.body.classList.contains('boot-failed')).catch(() => false);
+    if (bootFailed) {
+      const snapshot = await readStartupSnapshot(page);
+      return { recoveredAfterWaitTimeout: false, bootFailed: true, waitTimeoutMs: STARTUP_RESTART_TIMEOUT_MS,
+        elapsedMs: Number((performance.now() - startedAt).toFixed(1)), snapshot };
+    }
+    return { recoveredAfterWaitTimeout: false, bootFailed: false, waitTimeoutMs: STARTUP_RESTART_TIMEOUT_MS,
       elapsedMs: Number((performance.now() - startedAt).toFixed(1)), snapshot: null };
   } catch (error) {
     const snapshot = await readStartupSnapshot(page);
@@ -594,6 +600,10 @@ async function main() {
     const blockingBarrierStartedAt = performance.now();
     try {
       manifest.startupWait = await waitForWorldReadyWithRecovery(page,'El arranque');
+      if(manifest.startupWait.bootFailed){
+        manifest.startupTimeoutDiagnostics=manifest.startupWait.snapshot;
+        throw new Error('El arranque activó boot-failed antes de worldReady: '+JSON.stringify(manifest.startupWait.snapshot));
+      }
       if(manifest.startupWait.recoveredAfterWaitTimeout){
         manifest.startupRecoveredFromDelayedEvaluation = true;
       }

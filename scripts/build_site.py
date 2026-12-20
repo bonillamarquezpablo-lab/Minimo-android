@@ -3704,9 +3704,9 @@ function updateWildlife(dt){
      const item=variants[offset],materialName=String(item.material.name||item.material.id||item.material.getClassName?.()||'material').slice(0,100);progress.currentMaterial=materialName;progress.currentMesh=String(item.mesh.name||item.mesh.id||'mesh').slice(0,100);progress.compiledVariants=compiled;progress.skippedVariants=skipped;progress.lastProgressAt=new Date().toISOString();
      if(item.material.isDisposed&&item.material.isDisposed()||item.mesh.isDisposed&&item.mesh.isDisposed()){skipped++;continue;}
      try{
+      let alreadyReady=false;try{alreadyReady=typeof item.material.isReady==='function'&&item.material.isReady(item.mesh,item.useInstances);}catch(_){}
+      if(alreadyReady){skipped++;continue;}
       if(typeof item.material.forceCompilationAsync!=='function'){
-       const alreadyReady=typeof item.material.isReady==='function'&&item.material.isReady(item.mesh,item.useInstances);
-       if(alreadyReady){skipped++;continue;}
        throw new Error('El material no ofrece forceCompilationAsync y tampoco está listo.');
       }
       await item.material.forceCompilationAsync(item.mesh,{useInstances:item.useInstances});
