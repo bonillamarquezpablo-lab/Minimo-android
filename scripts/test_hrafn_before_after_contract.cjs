@@ -85,8 +85,9 @@ assert.ok(html.includes('id="compareZone"')&&html.includes('id="compareRange"')&
   'Capturas must expose the zone selector and horizontal before/after wipe.');
 for(const token of [
   'Build the baseline game in an isolated worktree','git rev-parse "$GITHUB_SHA^"',
-  'for attempt in $(seq 1 32); do','No distinct buildable baseline found in the 32-commit recovery window',
-  '4176','HRAFN_BEFORE_URL:','HRAFN_AFTER_URL: http://127.0.0.1:4175/','artifacts/hrafn-before-after/'
+  'for attempt in 1; do','Exact pre-texture baseline could not be built within the 45-minute limit',
+  'download_deadline = time.monotonic() + 300','timeout 45m','4176','HRAFN_BEFORE_URL:',
+  'HRAFN_AFTER_URL: http://127.0.0.1:4175/','artifacts/hrafn-before-after/'
 ])assert.ok(workflow.includes(token),'Workflow missing exact parent baseline/mobile A/B wiring: '+token);
 assert.doesNotMatch(workflow,/feature\/unified-atmosphere-system/);
 assert.doesNotMatch(workflow,/manual-game-test-no-inspector|pull_request\.number\s*[!=]=\s*121/);
