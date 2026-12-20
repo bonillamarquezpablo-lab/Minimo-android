@@ -5998,26 +5998,9 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
  window.__ELSN_STARTUP_HANDOFF__.phase='world-ready';
  window.__ELSN_STARTUP_HANDOFF__.updatedAt=performance.now();
  window.__elSinNombreStartupSmoke.worldReady=true;
- // Optional smoke-pool prebuild must never hold worldReady or the campaign selector.
- // The live loop can create nearby puffs lazily; finish the remaining pool after play begins.
+ // Background pools may still be finishing, but they never hold the world-ready handoff.
  const deferredMaintenance=window.__ELSN_STARTUP_DEFERRED_MAINTENANCE__;
- if(deferredMaintenance&&!deferredMaintenance.started){
-  deferredMaintenance.started=true;
-  const startDeferredMaintenance=()=>{
-   if(!gameStarted||document.hidden){setTimeout(startDeferredMaintenance,700);return;}
-   const smokeStartedAt=performance.now();
-   Promise.resolve().then(()=>prepareAmbientSmokePuffs()).then(puffs=>{
-    deferredMaintenance.smokePuffs='ready';deferredMaintenance.puffs=puffs;
-    deferredMaintenance.completedAt=performance.now();
-    recordStartupTask('Piscinas de humo ambiental (segundo plano)',smokeStartedAt,performance.now(),'ready',{emitters:smokeEmitters.length,puffs});
-   }).catch(error=>{
-    deferredMaintenance.smokePuffs='failed';
-    deferredMaintenance.error=String(error&&error.message||error).slice(0,240);
-    recordStartupTask('Piscinas de humo ambiental (segundo plano)',smokeStartedAt,performance.now(),'partial',{error:deferredMaintenance.error});
-   });
-  };
-  setTimeout(startDeferredMaintenance,700);
- }"""
+ if(deferredMaintenance){deferredMaintenance.state='world-ready';deferredMaintenance.worldReadyAt=performance.now();}"""
     if html.count(startup_handoff_marker) != 1:
         raise SystemExit("No se encontró el punto único de cierre de la barrera de recursos para asegurar la presentación del selector.")
     html = html.replace(startup_handoff_marker,startup_handoff_replacement,1)
@@ -6259,7 +6242,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     html = html.replace(smoke_distance_marker,smoke_distance_replacement,1)
 
     smoke_warmup_marker = " let sceneWarmupStatus='unavailable';"
-    smoke_warmup_replacement = " window.__ELSN_STARTUP_DEFERRED_MAINTENANCE__={state:'queued-after-world-ready',smokePuffs:'pending',structureAudit:'runtime-cadence',waterReflection:'render-loop'};\n const reflectionWarmupStartedAt=performance.now();\n const reflectionWarmupPromise=syncNordicWaterReflectionIsland();\n recordStartupTask('Lista inicial de reflejos nórdicos',reflectionWarmupStartedAt,performance.now(),'scheduled',{islandIndex:activeBeachIslandIndex});\n Promise.resolve(reflectionWarmupPromise).then(reflectionReady=>recordStartupTask('Lista inicial de reflejos nórdicos',reflectionWarmupStartedAt,performance.now(),reflectionReady===true?'ready':'deferred',{islandIndex:activeWaterReflectionIslandIndex,reflectedMeshes:nordicWaterMirror&&nordicWaterMirror.renderList?nordicWaterMirror.renderList.length:0})).catch(error=>recordStartupTask('Lista inicial de reflejos nórdicos',reflectionWarmupStartedAt,performance.now(),'deferred',{error:String(error&&error.message||error).slice(0,180)}));\n let sceneWarmupStatus='unavailable';"
+    smoke_warmup_replacement = " window.__ELSN_STARTUP_DEFERRED_MAINTENANCE__={state:'building-during-loading',smokePuffs:'building',structureAudit:'runtime-cadence',waterReflection:'render-loop'};\n const smokeWarmupStartedAt=performance.now();\n const smokeWarmupPromise=prepareAmbientSmokePuffs();\n recordStartupTask('Piscinas de humo ambiental',smokeWarmupStartedAt,performance.now(),'scheduled',{emitters:smokeEmitters.length});\n Promise.resolve(smokeWarmupPromise).then(puffs=>{window.__ELSN_STARTUP_DEFERRED_MAINTENANCE__.smokePuffs='ready';window.__ELSN_STARTUP_DEFERRED_MAINTENANCE__.puffs=puffs;recordStartupTask('Piscinas de humo ambiental',smokeWarmupStartedAt,performance.now(),'ready',{emitters:smokeEmitters.length,puffs});}).catch(error=>{window.__ELSN_STARTUP_DEFERRED_MAINTENANCE__.smokePuffs='partial';window.__ELSN_STARTUP_DEFERRED_MAINTENANCE__.error=String(error&&error.message||error).slice(0,180);recordStartupTask('Piscinas de humo ambiental',smokeWarmupStartedAt,performance.now(),'partial',{error:window.__ELSN_STARTUP_DEFERRED_MAINTENANCE__.error});});\n const reflectionWarmupStartedAt=performance.now();\n const reflectionWarmupPromise=syncNordicWaterReflectionIsland();\n recordStartupTask('Lista inicial de reflejos nórdicos',reflectionWarmupStartedAt,performance.now(),'scheduled',{islandIndex:activeBeachIslandIndex});\n Promise.resolve(reflectionWarmupPromise).then(reflectionReady=>recordStartupTask('Lista inicial de reflejos nórdicos',reflectionWarmupStartedAt,performance.now(),reflectionReady===true?'ready':'deferred',{islandIndex:activeWaterReflectionIslandIndex,reflectedMeshes:nordicWaterMirror&&nordicWaterMirror.renderList?nordicWaterMirror.renderList.length:0})).catch(error=>recordStartupTask('Lista inicial de reflejos nórdicos',reflectionWarmupStartedAt,performance.now(),'deferred',{error:String(error&&error.message||error).slice(0,180)}));\n let sceneWarmupStatus='unavailable';"
     if html.count(smoke_warmup_marker) != 1:
         raise SystemExit("No se encontró el inicio único de la barrera de shaders para preparar primero los efectos ambientales.")
     html = html.replace(smoke_warmup_marker, smoke_warmup_replacement, 1)
