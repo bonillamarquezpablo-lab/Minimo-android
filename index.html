@@ -14842,20 +14842,22 @@ function update(dt){
    if(waveBody&&!diagnosticWaveBodyVisibility.has(waveBody))diagnosticWaveBodyVisibility.set(waveBody,{visible:waveBody.isVisible,enabled:typeof waveBody.isEnabled==='function'?waveBody.isEnabled():true});
   };
   const getSheetOpacityDepthDiagnostics=()=>{
-   const threshold=.03,depths=[],alphas=[];
+   const threshold=.03,depths=[],alphas=[];let sampledVertexCount=0,minSampledDepth=Infinity,maxSampledDepth=-Infinity;
+   const activeFoam=tidalFoamMeshes.find(foam=>foam.index===activeTidalFoamIslandIndex)||null;
    for(const foam of tidalFoamMeshes){
     if(foam.index!==activeTidalFoamIslandIndex||!foam.washDiagnosticDepths)continue;
     for(let vertex=0;vertex<foam.washDiagnosticDepths.length;vertex++){
      const depth=foam.washDiagnosticDepths[vertex],alpha=foam.washColors[vertex*4+3];
-     if(Number.isFinite(depth)&&depth>threshold&&Number.isFinite(alpha)){
-      depths.push(depth);alphas.push(alpha);
+     if(Number.isFinite(depth)&&Number.isFinite(alpha)){
+      sampledVertexCount++;minSampledDepth=Math.min(minSampledDepth,depth);maxSampledDepth=Math.max(maxSampledDepth,depth);
+      if(depth>threshold){depths.push(depth);alphas.push(alpha);}
      }
     }
    }
    let alphaSum=0,zeroAlpha=0,maxAlpha=0;
    for(const alpha of alphas){alphaSum+=alpha;if(alpha<=1e-5)zeroAlpha++;maxAlpha=Math.max(maxAlpha,alpha);}
-   const materialAlpha=tidalFoamMeshes.find(foam=>foam.index===activeTidalFoamIslandIndex)?.washMesh.material?.alpha??null;
-   return {implemented:true,activeTidalFoamIslandIndex,thresholdDepthMeters:threshold,submergedVertices:depths.length,zeroAlphaVertices:zeroAlpha,nonZeroAlphaVertices:depths.length-zeroAlpha,zeroAlphaFraction:depths.length?zeroAlpha/depths.length:null,meanVertexAlpha:alphas.length?alphaSum/alphas.length:null,maxVertexAlpha:alphas.length?maxAlpha:null,materialAlpha,maxEffectiveAlpha:alphas.length&&Number.isFinite(materialAlpha)?maxAlpha*materialAlpha:null,allVerticesOverThresholdTransparent:depths.length>0&&zeroAlpha===depths.length,depthRangeMeters:depths.length?{min:Math.min(...depths),max:Math.max(...depths)}:null};
+   const materialAlpha=activeFoam?.washMesh.material?.alpha??null;
+   return {implemented:true,activeTidalFoamIslandIndex,thresholdDepthMeters:threshold,submergedVertices:depths.length,zeroAlphaVertices:zeroAlpha,nonZeroAlphaVertices:depths.length-zeroAlpha,zeroAlphaFraction:depths.length?zeroAlpha/depths.length:null,meanVertexAlpha:alphas.length?alphaSum/alphas.length:null,maxVertexAlpha:alphas.length?maxAlpha:null,materialAlpha,maxEffectiveAlpha:alphas.length&&Number.isFinite(materialAlpha)?maxAlpha*materialAlpha:null,allVerticesOverThresholdTransparent:depths.length>0&&zeroAlpha===depths.length,depthRangeMeters:depths.length?{min:Math.min(...depths),max:Math.max(...depths)}:null,sampledVertexCount,minSampledDepthMeters:Number.isFinite(minSampledDepth)?minSampledDepth:null,maxSampledDepthMeters:Number.isFinite(maxSampledDepth)?maxSampledDepth:null,updatedColumns:Number.isInteger(activeFoam?._norseUpdateColumn)?Math.min(activeFoam._norseUpdateColumn,activeFoam.segments):0,totalColumns:activeFoam?.segments??0,updatePending:tidalFoamWorkPending,workComplete:!!activeFoam&&!tidalFoamWorkPending&&activeFoam._norseUpdateColumn===0};
   };
 
   const coastalAuditPercentile=(values,p)=>{
