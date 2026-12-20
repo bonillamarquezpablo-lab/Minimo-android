@@ -39,7 +39,7 @@ assert.match(capture,/if\(shots\.length>120\)/);
 assert.match(capture,/if\(!manifest\.builds\.before\.build\|\|!manifest\.builds\.after\.build\)/);
 assert.match(capture,/Comparación rechazada: antes y después apuntan al mismo build/);
 assert.match(capture,/cameraReadback/);
-assert.equal((capture.match(/visualAudit:result\.visualAudit,waterReadback:result\.waterReadback,clock:result\.clockState/g)||[]).length,2,
+assert.equal((capture.match(/visualAudit:result\.visualAudit,waterReadback:result\.waterReadback,captureMs:result\.captureMs,clock:result\.clockState/g)||[]).length,2,
   'Both baseline and candidate capture records must persist the actual water snapshot before A/B comparison.');
 assert.match(capture,/profilesPerIsland: comparisonPlan\.profileCount/);
 assert.match(capture,/shots\.length!==expectedFramesPerBuild/);
@@ -51,7 +51,7 @@ assert.match(capture,/wet-dry-transition/);
 assert.match(capture,/inspectPng/);
 assert.match(capture,/inspectCameraPair/);
 assert.match(capture,/createHash\('sha256'\)/);
-assert.match(capture,/stdDev<2\.2/);
+assert.match(report,/deviation < 2\.2/,'The report builder must perform the strict nonblank-pixel audit after compositor capture.');
 assert.match(game,/testWaterCaptureFreeze=freeze===true/);
 assert.match(game,/testModeEnabled&&testWaterCaptureFreeze/);
 assert.match(capture,/freeze:true/);
