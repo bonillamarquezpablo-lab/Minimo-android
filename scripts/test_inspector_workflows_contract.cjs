@@ -47,7 +47,9 @@ assert.ok(workflow.includes("github.event_name == 'push' && github.ref == 'refs/
 assert.ok(workflow.split("(github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')").length-1>=3,"Candidate pushes must resolve/build and serve the pre-texture baseline for A/B capture.");
 assert.match(workflow,/inputs\.run_specialist_agents == true/,'Specialists require explicit opt-in.');
 assert.match(workflow,/inputs\.publish_inspector_artifacts == true/,'Phase-6 artifact publication requires explicit opt-in.');
-assert.match(workflow,/for attempt in \$\(seq 1 32\); do/);
+assert.match(workflow,/for attempt in 1; do/,'The exact pre-texture release must be built once, without silently substituting older releases.');
+assert.ok(workflow.includes('download_deadline = time.monotonic() + 300'),'Baseline asset downloads must have a total deadline.');
+assert.match(workflow,/timeout 45m/,'The complete baseline build must have a bounded runtime.');
 assert.match(workflow,/CANDIDATE_VERSION=/);
 assert.ok(workflow.includes('CANDIDATE_ASSET_CACHE_FINGERPRINT="$(python scripts/asset_cache_fingerprint.py)"'));
 assert.ok(workflow.includes('BASELINE_ASSET_CACHE_FINGERPRINT="$(cd "$RUNNER_TEMP/hrafn-before-source" && python scripts/asset_cache_fingerprint.py)"'));
@@ -55,7 +57,7 @@ assert.ok(workflow.includes('if [ "$CANDIDATE_ASSET_CACHE_FINGERPRINT" = "$BASEL
 assert.ok(workflow.includes('ln -s "$GITHUB_WORKSPACE/.asset-cache" "$RUNNER_TEMP/hrafn-before-source/.asset-cache"'),'The baseline may share cached resources only when both asset-contract fingerprints match.');
 assert.match(workflow,/BASELINE_VERSION=/);
 assert.match(workflow,/Skipping baseline .*same game release/);
-assert.match(workflow,/No distinct buildable baseline found in the 32-commit recovery window/);
+assert.match(workflow,/Exact pre-texture baseline could not be built within the 45-minute limit/);
 assert.match(workflow,/node scripts\/test_graphics_quality_contract\.cjs/);
 const specialistStep=workflow.split('      - name: Run autonomous specialist NPCs')[1].split('\n      - name:')[0];
 const specialistTestStep=workflow.split('      - name: Validate autonomous specialist agent contracts')[1].split('\n      - name:')[0];
