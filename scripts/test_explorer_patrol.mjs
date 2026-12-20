@@ -224,13 +224,19 @@ assert.doesNotMatch(patrol, /window\.BABYLON.*new BABYLON|scene\.createPickingRa
 assert.match(workflow, /schedule:/);
 assert.match(workflow, /0 \*\/6 \* \* \*/);
 assert.match(workflow, /workflow_dispatch:/);
+assert.ok(workflow.includes('feat/inspector-coastal-texture-ab-capture'), 'The 0.6.408 candidate branch must run the physical patrol.');
+assert.ok(workflow.includes('release/elsn-0.6.407-final'), 'The 0.6.408 release PR target must run the physical patrol.');
 assert.match(workflow, /PATROL_TEST_URL: http:\/\/127\.0\.0\.1:4175\//);
 assert.match(workflow, /node scripts\/explorer-patrol\.mjs/);
+assert.ok(workflow.includes('node scripts/validate_explorer_patrol_report.mjs'), 'Patrol reports must pass the 13-island and four-specialist validator.');
+assert.ok(workflow.includes('validation.json'), 'The report validator output must be archived with the patrol report.');
 assert.match(workflow, /node scripts\/publish-explorer-patrol\.mjs/);
 assert.match(workflow, /actions\/upload-artifact@v4/);
 
 assert.match(publisher, /inspector\/data\/explorer-patrol\/latest\.json/);
 assert.match(publisher, /inspector\/data\/explorer-patrol\/runs\//);
+assert.ok(publisher.includes("validationPath = 'artifacts/explorer-patrol/validation.json'"), 'The publisher must require a successful validation report.');
+assert.ok(publisher.includes("-validation.json"), 'The validated patrol gate must be archived per run.');
 assert.match(publisher, /inspector-status/);
 
 assert.match(inspectorHtml, /id="patrulla-exploradores"/);
