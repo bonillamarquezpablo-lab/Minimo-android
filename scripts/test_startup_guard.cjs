@@ -235,7 +235,8 @@ assert.ok(gateBlock.includes("id:'initial-coast'")&&gateBlock.includes("id:'init
   !gateBlock.includes("startupResourceSnapshot.shaderWarmup.deferredMaterialVariants!==0")&&
   gateBlock.includes("startupResourceSnapshot.shaderWarmup.pendingMaterialVariants!==0")&&
   gateBlock.includes("startupResourceSnapshot.shaderWarmup.failedMaterialVariants!==0")&&
-  builder.includes("scope:'active island and initial camera frustum material vertex-feature variants'"),
+  builder.includes("scope:'active island and initial camera frustum material vertex-feature variants'")&&
+  builder.includes("if(islandIndexHint!==null&&islandIndexHint!==activeIslandIndex)return false;"),
   'La barrera de arranque prepara campaña y shaders, permite 50 FPS estables como mínimo y conserva el objetivo de 60 FPS; el bypass sigue limitado a pruebas.');
 assert.ok(blockingGate.includes("const startupFpsGateMaxAttempts=4;")&&
   blockingGate.includes("startupFpsGateAttempts<startupFpsGateMaxAttempts")&&
@@ -288,7 +289,9 @@ const reflectionEnd=html.indexOf('\n try{\n  if(B.MirrorTexture',reflectionStart
 const reflectionBuilder=reflectionStart>=0&&reflectionEnd>reflectionStart?html.slice(reflectionStart,reflectionEnd):'';
 assert.ok(reflectionBuilder.includes("mesh.computeWorldMatrix(false)")&&
   !reflectionBuilder.includes("mesh.computeWorldMatrix(true)")&&
-  reflectionBuilder.includes("await yieldWaterReflectionBuildFrame()"),
+  reflectionBuilder.includes("await yieldWaterReflectionBuildFrame()")&&
+  html.includes("return new Promise(resolve=>setTimeout(resolve,0))")&&
+  !html.includes("try{requestAnimationFrame(finish);}catch(_){}"),
   'El barrido de reflejos debe recalcular solo matrices Babylon sucias y ceder el hilo entre lotes; forzar matrices completas en miles de mallas bloquea worldReady.');
 
 // Gameplay actors remain mandatory before entry; their GLB visual upgrades are serialized after entry.
