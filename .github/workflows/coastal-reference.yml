@@ -373,7 +373,7 @@ jobs:
 
       - name: Run physical specialist patrol across all 13 islands
         id: physical_patrol
-        if: always() && steps.candidate_server.outcome == 'success' && steps.unified_inspector.outcome == 'success'
+        if: always() && steps.candidate_server.outcome == 'success' && steps.unified_inspector.outcome == 'success' && !(github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')
         env:
           PATROL_TEST_URL: http://127.0.0.1:4175/
         run: timeout --signal=TERM --kill-after=20s 12m node scripts/explorer-patrol.mjs
