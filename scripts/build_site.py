@@ -3647,18 +3647,23 @@ function updateWildlife(dt){
     };
     const belongsToInitialView=mesh=>{
      const islandIndexHint=knownMeshIslandIndex(mesh);
-     // The complete authored initial island is mandatory; avoid recalculating
-     // bounds/frustum data for its thousands of individual scene components.
-     if(islandIndexHint===activeIslandIndex)return true;
-     // Remote grass batches can contain many thin instances and are streamed
-     // with their island; they are not part of the initial island's shader gate.
-     if(islandIndexHint!==null&&/^NordicGroundCover_/.test(String(mesh?.name||'')))return false;
-     let inFrustum=false;try{if(frustumPlanes&&typeof mesh.isInFrustum==='function')inFrustum=!!mesh.isInFrustum(frustumPlanes);}catch(_){}
+     // Distant-island meshes are prewarmed as their islands enter the streaming radius.
+     // On the initial island, compile only geometry that can contribute to the first
+     // camera view. Treating every mesh on the island as mandatory caused thousands of
+     // off-screen bounds checks on SwiftShader before the campaign menu.
+     if(islandIndexHint!==null&&islandIndexHint!==activeIslandIndex)return false;
+     let inFrustum=false;
+     try{
+      if(frustumPlanes&&typeof mesh.isInFrustum==='function')inFrustum=!!mesh.isInFrustum(frustumPlanes);
+     }catch(_){}
      if(inFrustum)return true;
+     // Keep the conservative proximity fallback only for untagged scene roots;
+     // explicitly island-tagged meshes outside the camera frustum stay deferred.
      if(islandIndexHint!==null)return false;
-     let center=null;try{center=mesh.getBoundingInfo?.().boundingBox?.centerWorld||mesh.getAbsolutePosition?.()||mesh.position;}catch(_){}
-     const onInitialIsland=!!(activeIsland&&center&&Number.isFinite(center.x)&&Number.isFinite(center.z)&&Math.hypot(center.x-activeIsland.x,center.z-activeIsland.z)<=activeIsland.r*1.12);
-     return onInitialIsland;
+     let center=null;
+     try{center=mesh.getBoundingInfo?.().boundingBox?.centerWorld||mesh.getAbsolutePosition?.()||mesh.position;}catch(_){}
+     return !!(activeIsland&&center&&Number.isFinite(center.x)&&Number.isFinite(center.z)&&
+      Math.hypot(center.x-activeIsland.x,center.z-activeIsland.z)<=activeIsland.r*1.12);
     };
     // Compile the current island and the initial camera frustum only. Other island
     // variants remain deferred until their meshes enter the active streaming region.
