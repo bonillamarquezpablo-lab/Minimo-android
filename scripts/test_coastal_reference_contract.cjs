@@ -207,4 +207,8 @@ assert.ok(workflow.includes('cancel-in-progress: false'),
 assert.ok(builder.includes('water_gpu_required_markers') && builder.includes('class NordicWaterGpuPlugin'),
   'The release build must install and validate the GPU ocean path.');
 assert.match(captureRunner, /waterGpu\?\.materialReady/);
+assert.match(html,/workComplete:!!activeFoam&&!tidalFoamWorkPending&&activeFoam\._norseUpdateColumn===0/,
+  'The sheet alpha probe must expose when every progressive angular slice has finished.');
+assert.match(captureRunner,/diagnostics\.workComplete !== true[\s\S]*?requestAnimationFrame/,
+  'The coastal probe must yield frames until the sheet update is complete before evaluating submerged alpha.');
 assert.match(captureRunner, /dynamicPositionUploads/);
