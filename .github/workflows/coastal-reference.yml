@@ -105,6 +105,7 @@ jobs:
 
       - name: Cancel superseded push inspections on this branch
         if: github.event_name == 'push'
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
