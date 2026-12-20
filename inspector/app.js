@@ -1097,7 +1097,7 @@
     const stage=$('compareStage'),sideBySide=comparisonMode==='side-by-side';
     if(!stage)return;
     stage.classList.toggle('is-side-by-side',sideBySide);
-    $('afterImage').style.clipPath=sideBySide?'none':'inset(0 '+(100-comparePosition)+'% 0 0)';
+    $('afterImage').style.clipPath=sideBySide?'none':'inset(0 0 0 '+comparePosition+'%)';
     $('compareDivider').style.left=comparePosition+'%';
     $('compareDivider').hidden=sideBySide;
     $('compareRange').value=String(comparePosition);
