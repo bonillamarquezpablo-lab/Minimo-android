@@ -645,7 +645,7 @@ try {
       file:relative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
       camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,
-      visualAudit:result.visualAudit,clock:result.clockState,tide:shot.tide||'natural'};
+      visualAudit:result.visualAudit,waterReadback:result.waterReadback,clock:result.clockState,tide:shot.tide||'natural'};
     manifest.builds.after.captures.push(capture);
     const zone=manifest.zones.find(item=>item.id===shot.zoneId);
     const row=zone?.phases.find(item=>item.id===shot.phaseId);
