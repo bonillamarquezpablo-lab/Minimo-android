@@ -8,8 +8,8 @@ const hrafn=fs.readFileSync('.github/workflows/hrafn-geometry-measurements.yml',
 const validate=fs.readFileSync('.github/workflows/validate-pr.yml','utf8');
 const deploy=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8');
 assert.match(workflow,/cancel-in-progress: true/);
-assert.match(workflow,/group: scene-capture-s26-graphics-.*github\\.ref_name.*-v5/,'The inspector concurrency generation must advance when a stale run blocks the previous generation.');
-assert.match(workflow,/timeout --signal=TERM --kill-after=20s 12m node scripts\\/explorer-patrol\\.mjs/,'The specialist patrol must have a hard runtime limit so a blocked browser evaluation cannot hold the branch inspection slot indefinitely.');
+assert.ok(workflow.includes("${{ github.event.pull_request.number || github.ref_name || github.ref }}-v5"),'The inspector concurrency generation must advance when a stale run blocks the previous generation.');
+assert.ok(workflow.includes("timeout --signal=TERM --kill-after=20s 12m node scripts/explorer-patrol.mjs"),'The specialist patrol must have a hard runtime limit so a blocked browser evaluation cannot hold the branch inspection slot indefinitely.');
 assert.match(workflow,/group: scene-capture-s26-graphics-.*github\.ref_name/);
 assert.doesNotMatch(workflow,/group: scene-capture-s26-graphics-.*github\.sha/);
 assert.match(workflow,/permissions:\n\s+actions: write\n\s+contents: read/);
