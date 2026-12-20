@@ -54,6 +54,8 @@ assert.doesNotMatch(smoke,/capture camera baseline PNG before convergence/);
 assert.ok(smoke.indexOf("audit and repair structures in disposable test renderer")<smoke.indexOf("const convergenceResult=await runPhase('wait for render and texture convergence'"));assert.ok(smoke.indexOf("wait for render and texture convergence")<smoke.indexOf("const auditCalls=[['offshoreStructures'"));
 assert.ok(smoke.indexOf("manifest.verdict=verdict();")<smoke.indexOf("const auditCalls=[['offshoreStructures'"));
 assert.match(smoke,/__captureTimedOut/);
+assert.match(smoke,/page\.evaluate\(async \(\{method,args\}\)=>/,'Coastal inspection wrappers must await async test APIs instead of serializing Promises as empty objects.');
+assert.match(smoke,/const value=await fn\(\.\.\.args\)/,'The geometry audit must resolve its Promise before the island-count gate is evaluated.');
 
 assert.match(smoke,/CAPTURE_CANVAS_TIMEOUT_MS/);assert.match(smoke,/CAPTURE_CDP_TIMEOUT_MS/);assert.match(smoke,/Number\(process\.env\.CAPTURE_CANVAS_TIMEOUT_MS\)\|\|15000/);assert.match(smoke,/Number\(process\.env\.CAPTURE_CDP_TIMEOUT_MS\)\|\|8000/);assert.match(smoke,/afterFailure\?15000:CANVAS_CAPTURE_TIMEOUT_MS/);assert.match(smoke,/afterFailure\?8000:CDP_CAPTURE_TIMEOUT_MS/);
 assert.match(smoke,/verifiedSafeRelocationCount/);
