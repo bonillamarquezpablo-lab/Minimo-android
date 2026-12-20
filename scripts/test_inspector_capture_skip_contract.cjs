@@ -47,6 +47,6 @@ for(const step of ['Install Playwright and Chromium','Start candidate game serve
 }
 assert.match(workflow,/inputs\.run_specialist_agents == true/,'The specialist-agent stage must be explicitly opt-in.');
 assert.match(workflow,/inputs\.publish_inspector_artifacts == true/,'Phase-6 artifact publication must be explicitly opt-in.');
-assert.ok(workflow.includes("github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'complete'"),'The candidate must use the Complete inspection level.');
+assert.ok(workflow.includes("github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'deep'"),'The texture candidate push must run the Deep before/after inspection.');
 assert.match(runner,/function phaseDiagnostic\(script\)/,'Failed child phases must expose their own diagnostic manifest.');
-console.log('PHASE 1 — candidate Complete inspection only; specialist agents and phase-6 artifact publication are opt-in.');
+console.log('Candidate Deep A/B inspection runs on every texture-candidate push; specialist agents and phase-6 artifact publication remain opt-in.');
