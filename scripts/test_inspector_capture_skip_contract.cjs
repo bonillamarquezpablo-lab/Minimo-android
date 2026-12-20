@@ -19,6 +19,8 @@ for(const file of [
   'scripts/fauna-visual-capture.mjs',
   'scripts/create_fauna_contact_sheet.py',
   'scripts/run-unified-inspector.mjs',
+  'scripts/build_site.py',
+  'scripts/validate_release.py',
   'scripts/player-startup-smoke.mjs',
   'scripts/startup-readiness-core.cjs',
   'scripts/hrafn-before-after.mjs',
