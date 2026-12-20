@@ -170,13 +170,18 @@ assert.ok(builder.includes('progress_replacement = progress_replacement.replace(
   builder.includes("if(document.body.classList.contains('game-running')){") &&
   builder.includes("const panel=document.getElementById('elsnStartupProgressPanel');if(panel)panel.remove();"),
   'Late loader progress must be ignored after the game starts instead of recreating the startup HUD.');
-const handoffStart=builder.indexOf('startup_handoff_replacement = "');
-const handoffEnd=builder.indexOf('";',handoffStart);
-const handoff=handoffStart>=0&&handoffEnd>handoffStart?builder.slice(handoffStart,handoffEnd):'';
-assert.ok(handoff.includes("startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();") &&
-  handoff.includes("window.__ELSN_STARTUP_PROGRESS_TIMER__=null;") &&
-  handoff.includes("scheduleOptionalNpcModels();") &&
-  handoff.includes("startupTaskCurrent='inicio de la partida';") &&
+const gameplayHandoffStart=builder.indexOf('startup_handoff_replacement = "');
+const gameplayHandoffEnd=builder.indexOf('";',gameplayHandoffStart);
+const gameplayHandoff=gameplayHandoffStart>=0&&gameplayHandoffEnd>gameplayHandoffStart?builder.slice(gameplayHandoffStart,gameplayHandoffEnd):'';
+const worldReadyHandoffMarker='startup_handoff_replacement = """';
+const worldReadyHandoffStart=builder.lastIndexOf(worldReadyHandoffMarker);
+const worldReadyHandoffContentStart=worldReadyHandoffStart>=0?worldReadyHandoffStart+worldReadyHandoffMarker.length:-1;
+const worldReadyHandoffEnd=worldReadyHandoffContentStart>=0?builder.indexOf('"""',worldReadyHandoffContentStart):-1;
+const worldReadyHandoff=worldReadyHandoffContentStart>=0&&worldReadyHandoffEnd>worldReadyHandoffContentStart?builder.slice(worldReadyHandoffContentStart,worldReadyHandoffEnd):'';
+assert.ok(gameplayHandoff.includes("startupProgressPanel=document.getElementById('elsnStartupProgressPanel');if(startupProgressPanel)startupProgressPanel.remove();") &&
+  gameplayHandoff.includes("window.__ELSN_STARTUP_PROGRESS_TIMER__=null;") &&
+  gameplayHandoff.includes("scheduleOptionalNpcModels();") &&
+  gameplayHandoff.includes("startupTaskCurrent='inicio de la partida';") &&
   builder.includes("state:'queued-after-entry'") &&
   builder.includes("gameplayActorsReady") &&
   builder.includes("fauna:'loading-before-entry'") &&
@@ -190,10 +195,10 @@ assert.ok(smokeWarmup.includes("queued-after-world-ready")&&
   !smokeWarmup.includes("await prepareAmbientSmokePuffs()")&&
   !smokeWarmup.includes("auditHabitableStructures(true)")&&
   !smokeWarmup.includes("syncNordicWaterReflectionIsland()")&&
-  handoff.includes("window.__ELSN_STARTUP_DEFERRED_MAINTENANCE__")&&
-  handoff.includes("if(!gameStarted||document.hidden)")&&
-  handoff.includes("setTimeout(startDeferredMaintenance,700)")&&
-  handoff.includes("prepareAmbientSmokePuffs()"),
+  worldReadyHandoff.includes("window.__ELSN_STARTUP_DEFERRED_MAINTENANCE__")&&
+  worldReadyHandoff.includes("if(!gameStarted||document.hidden)")&&
+  worldReadyHandoff.includes("setTimeout(startDeferredMaintenance,700)")&&
+  worldReadyHandoff.includes("prepareAmbientSmokePuffs()"),
   'Optional smoke pools, full structure audit and reflection warmup must not block worldReady; smoke pools are deferred until gameplay, structure audit stays on its existing runtime cadence, and reflections stay in the render loop.');
 const gameplayTransition = builder.slice(builder.indexOf('gameplay_transition_replacement = '), builder.indexOf('if html.count(gameplay_transition_marker)', builder.indexOf('gameplay_transition_replacement = ')));
 assert.ok(gameplayTransition.includes("document.body.classList.remove('booting','boot-failed','intro-open')") &&
