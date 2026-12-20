@@ -46,6 +46,8 @@ async function safeCloseBrowser(browser) {
   }
 }
 
+const captureScope=process.env.HRAFN_CAPTURE_SCOPE==='single-coast-zone'?'single-coast-zone':'full';
+
 const phases = [
   { id: 'dawn', hour: 6 },
   { id: 'noon', hour: 12 },
@@ -243,7 +245,9 @@ async function buildComparisonShots(page) {
     {id:'surf-foam',label:'Espuma y rompiente',cameraRadius:1.62,cameraHeight:3.4,targetRadius:.965,targetHeight:.16},
     {id:'wet-dry-transition',label:'Arena húmeda y seca',cameraRadius:2.08,cameraHeight:7.0,targetRadius:.88,targetHeight:.42}
   ];
-  for(const islandIndex of expectedIndexes){
+  const selectedIndexes=captureScope==='single-coast-zone'?[0]:expectedIndexes;
+  const selectedProfiles=captureScope==='single-coast-zone'?viewProfiles.slice(0,1):viewProfiles;
+  for(const islandIndex of selectedIndexes){
     const island=runtime.islands[islandIndex];
     if(!island||![island.x,island.z,island.r].every(Number.isFinite)||island.r<4){
       throw new Error('Geometría costera no válida para isla '+(islandIndex+1)+': '+JSON.stringify(island));
@@ -251,7 +255,7 @@ async function buildComparisonShots(page) {
     const angleDegrees=(45+islandIndex*137.508)%360;
     const angle=angleDegrees*Math.PI/180;
     const radialX=Math.sin(angle),radialZ=Math.cos(angle);
-    for(const profile of viewProfiles){
+    for(const profile of selectedProfiles){
       const zoneId='coast-island-'+String(islandIndex+1).padStart(2,'0')+'-'+profile.id;
       const zoneLabel='Isla '+String(islandIndex+1).padStart(2,'0')+' — '+profile.label;
       const target={
@@ -282,9 +286,10 @@ async function buildComparisonShots(page) {
       zones.push(zoneRecord);
     }
   }
-  if(shots.length!==104)throw new Error('Presupuesto costero inesperado: se requieren 104 vistas (13 islas × 2 perfiles × 4 horas), se generaron '+shots.length+'.');
+  const expectedFramesPerBuild=selectedIndexes.length*selectedProfiles.length*phases.length;
+  if(shots.length!==expectedFramesPerBuild)throw new Error('Presupuesto costero inesperado: se esperaban '+expectedFramesPerBuild+' vistas para el alcance '+captureScope+', se generaron '+shots.length+'.');
   if(shots.length>120)throw new Error('El comparador superaría el presupuesto seguro de 120 imágenes por versión: '+shots.length);
-  return {shots,zones,islands:runtime.islands,planPath,profileCount:viewProfiles.length};
+  return {shots,zones,islands:runtime.islands,planPath,profileCount:selectedProfiles.length,scope:captureScope,sourceCoverageIslandCount:expectedIndexes.length};
 }
 
 if (!beforeUrl || !afterUrl) {
@@ -586,13 +591,15 @@ try {
     source: 'scripts/scene-capture-plan.json',
     sourceRole: '13-island-canonical-world-index',
     purpose: 'coastal-texture-ab',
+    scope: comparisonPlan.scope,
+    sourceCoverageIslandCount: comparisonPlan.sourceCoverageIslandCount,
     zones: comparisonPlan.zones.length,
     islandCount: comparisonPlan.islands.length,
     profilesPerIsland: comparisonPlan.profileCount,
     phasesPerZone: phases.length,
     viewsPerZoneAndPhase: 1,
     framesPerBuild: comparisonPlan.shots.length,
-    expectedFramesPerBuild: 104
+    expectedFramesPerBuild: captureScope==='single-coast-zone'?4:104
   };
   manifest.builds.before.captures = [];
   saveManifest();
