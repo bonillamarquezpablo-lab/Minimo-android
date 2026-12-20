@@ -14,6 +14,16 @@ function finite(value) {
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
 }
+function hasEvidence(value, depth = 0) {
+  if (depth > 8 || value === null || value === undefined) return false;
+  if (typeof value === 'boolean') return true;
+  if (typeof value === 'number') return Number.isFinite(value);
+  if (typeof value === 'string') return value.trim().length > 0;
+  if (Array.isArray(value)) return value.some(item => hasEvidence(item, depth + 1));
+  if (isRecord(value)) return Object.values(value).some(item => hasEvidence(item, depth + 1));
+  return false;
+}
+
 function routeIsComplete(route) {
   const minimum = finite(route?.minimumTravelMeters);
   return route?.accepted === true &&
@@ -93,7 +103,7 @@ export function validatePatrolReport(report, options = {}) {
     }
     if (typeof agent.name !== 'string' || !agent.name.trim() ||
         typeof agent.summary !== 'string' || !agent.summary.trim() ||
-        !isRecord(agent.readings) || !Array.isArray(agent.issues) || !Array.isArray(agent.missing)) {
+        !isRecord(agent.readings) || !hasEvidence(agent.readings) || !Array.isArray(agent.issues) || !Array.isArray(agent.missing)) {
       errors.push('El informe del especialista ' + id + ' está vacío o incompleto.');
     }
     if (agent.issues.some(issue => !isRecord(issue) || typeof issue.title !== 'string' || !issue.title.trim() ||
