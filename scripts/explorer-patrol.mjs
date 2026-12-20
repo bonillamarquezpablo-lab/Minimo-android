@@ -669,6 +669,8 @@ async function main() {
       report: OUT
     }));
   }
-  if (report.verdict === 'failed' || report.failures.length) process.exitCode = 1;
+  if (report.verdict === 'failed' || report.failures.length ||
+      report.world.observedIslands !== 13 || report.world.physicalRouteComplete !== true ||
+      report.world.physicalRoutes.length !== 13) process.exitCode = 1;
 }
 main();

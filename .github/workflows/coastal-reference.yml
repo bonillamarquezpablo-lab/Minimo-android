@@ -11,6 +11,11 @@ on:
       - 'scripts/create_fauna_contact_sheet.py'
       - 'scripts/run-unified-inspector.mjs'
       - 'scripts/publish-inspector-status.mjs'
+      - 'scripts/explorer-patrol.mjs'
+      - 'scripts/publish-explorer-patrol.mjs'
+      - 'scripts/validate_explorer_patrol_report.mjs'
+      - 'scripts/test_explorer_patrol.mjs'
+      - 'scripts/test_explorer_patrol_report.mjs'
       - 'index.html'
       - 'scripts/test_glb_loading.cjs'
       - 'scripts/test_release_contract.cjs'
@@ -244,6 +249,11 @@ jobs:
           node scripts/test_capture_reliability_contract.cjs
           node --check scripts/fauna-visual-capture.mjs
           node scripts/test_fauna_visual_capture_contract.cjs
+          node --check scripts/explorer-patrol.mjs
+          node --check scripts/publish-explorer-patrol.mjs
+          node --check scripts/validate_explorer_patrol_report.mjs
+          node scripts/test_explorer_patrol.mjs
+          node scripts/test_explorer_patrol_report.mjs
           node scripts/test_inspector_dashboard_contract.cjs
           node scripts/test_inspector_workbench_contract.cjs
           node scripts/test_inspector_workflows_contract.cjs
@@ -266,6 +276,7 @@ jobs:
           node -e "const fs=require('node:fs');const {chromium}=require('playwright');const executable=chromium.executablePath();if(!fs.existsSync(executable))throw new Error('Chromium binary missing: '+executable);console.log('Chromium ready:',executable)"
 
       - name: Start candidate game server (and baseline only for Deep)
+        id: candidate_server
         env:
           INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
         run: |
@@ -306,6 +317,18 @@ jobs:
           fi
           node scripts/run-unified-inspector.mjs
 
+      - name: Run physical specialist patrol across all 13 islands
+        if: always() && steps.candidate_server.outcome == 'success'
+        env:
+          PATROL_TEST_URL: http://127.0.0.1:4175/
+        run: node scripts/explorer-patrol.mjs
+
+      - name: Validate specialist patrol coverage and evidence
+        if: always()
+        env:
+          EXPECTED_PATROL_BUILD: ${{ steps.asset_cache_fingerprint.outcome == 'success' && github.sha || github.sha }}
+        run: node scripts/validate_explorer_patrol_report.mjs
+
       - name: Upload diagnostic manifests before the visual bundle
         if: always() && (inputs.publish_inspector_artifacts == true || github.event_name == 'push' || (github.event_name != 'workflow_dispatch' && !(github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')))
         uses: actions/upload-artifact@v4
@@ -323,6 +346,7 @@ jobs:
             artifacts/custom-scene-captures/inspection-report.md
             artifacts/fauna-visual-captures/
             artifacts/autonomous-agents/
+            artifacts/explorer-patrol/
           if-no-files-found: warn
           retention-days: 30
           compression-level: 1
@@ -342,6 +366,7 @@ jobs:
             artifacts/fauna-visual-captures/
             artifacts/hrafn-before-after/
             artifacts/autonomous-agents/
+            artifacts/explorer-patrol/
           if-no-files-found: warn
           retention-days: 30
           compression-level: 0
@@ -357,6 +382,7 @@ jobs:
             artifacts/unified-inspector/inspection-report.md
             artifacts/hrafn-before-after/manifest.json
             artifacts/hrafn-before-after/previews/
+            artifacts/explorer-patrol/
           if-no-files-found: warn
           retention-days: 30
           compression-level: 0
@@ -389,15 +415,24 @@ jobs:
           name: el-sin-nombre-status-payload-${{ github.run_id }}
           path: artifacts
 
+      - name: Publish the physical patrol report to Inspector Center
+        if: always() && steps.status_payload.outcome == 'success'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          PATROL_STATUS_BRANCH: inspector-status
+        run: node scripts/publish-explorer-patrol.mjs
+
       - name: Run autonomous specialist NPCs
-        if: always() && steps.status_payload.outcome == 'success' && (inputs.run_specialist_agents == true || (github.event_name != 'workflow_dispatch' && !(github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')))
+        if: always() && steps.status_payload.outcome == 'success' && (inputs.run_specialist_agents == true || github.event_name != 'workflow_dispatch')
         env:
           INSPECTOR_GITHUB_TOKEN: ${{ github.token }}
           INSPECTOR_STATUS_BRANCH: inspector-status
         run: node scripts/autonomous-lab-agents.mjs
 
       - name: Validate autonomous specialist agent contracts
-        if: always() && steps.status_payload.outcome == 'success' && (inputs.run_specialist_agents == true || (github.event_name != 'workflow_dispatch' && !(github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')))
+        if: always() && steps.status_payload.outcome == 'success' && (inputs.run_specialist_agents == true || github.event_name != 'workflow_dispatch')
         run: node scripts/test_autonomous_lab_agents.mjs
 
       - name: Publish final inspection manifest and verified capture gallery

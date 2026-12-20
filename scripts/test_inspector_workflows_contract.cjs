@@ -53,8 +53,13 @@ assert.match(workflow,/No distinct buildable baseline found in the 32-commit rec
 assert.match(workflow,/node scripts\/test_graphics_quality_contract\.cjs/);
 const specialistStep=workflow.split('      - name: Run autonomous specialist NPCs')[1].split('\n      - name:')[0];
 const specialistTestStep=workflow.split('      - name: Validate autonomous specialist agent contracts')[1].split('\n      - name:')[0];
-assert.match(specialistStep,/inputs\.run_specialist_agents == true/,'The specialist phase must require explicit opt-in.');
-assert.match(specialistTestStep,/inputs\.run_specialist_agents == true/,'Agent contracts must only run when specialists are explicitly enabled.');
+assert.match(specialistStep,/inputs\.run_specialist_agents == true \|\| github\.event_name != 'workflow_dispatch'/,'Specialist analysis must run on candidate pushes and scheduled inspections, while manual runs remain opt-in.');
+assert.match(specialistTestStep,/inputs\.run_specialist_agents == true \|\| github\.event_name != 'workflow_dispatch'/,'Agent contract tests must run whenever the candidate/scheduled specialist analysis runs.');
+assert.match(workflow,/Run physical specialist patrol across all 13 islands/);
+assert.match(workflow,/Validate specialist patrol coverage and evidence/);
+assert.match(workflow,/node scripts\\/explorer-patrol\.mjs/);
+assert.match(workflow,/node scripts\\/validate_explorer_patrol_report\.mjs/);
+assert.match(workflow,/Publish the physical patrol report to Inspector Center/);
 assert.doesNotMatch(specialistStep,/continue-on-error: true/,'A specialist crash must fail the workflow rather than silently pass.');
 assert.doesNotMatch(specialistTestStep,/continue-on-error: true/,'Agent contract tests must be a blocking gate.');
 assert.match(workflow,/node scripts\/test_hrafn_before_after_contract\.cjs/);

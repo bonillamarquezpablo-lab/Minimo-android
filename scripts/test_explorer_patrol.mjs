@@ -111,6 +111,10 @@ assert.ok(gameHtml.includes("const directClear=tryLandSegment(current.x,current.
   gameHtml.includes("collisionAwareSliding:true"),
   "Patrol pathfinding must use the same collision-aware sliding resolver as live NPC movement when a straight edge is blocked.");
 assert.match(patrol, /physicalRoutes\.every\(physicalNpcRoutePassed\)/);
+assert.ok(patrol.includes("report.world.observedIslands !== 13") &&
+  patrol.includes("report.world.physicalRouteComplete !== true") &&
+  patrol.includes("report.world.physicalRoutes.length !== 13"),
+  "A patrol without 13 verified observations and 13 completed physical routes must fail closed.");
 assert.ok(patrol.includes("page.locator('#intro.open').waitFor("));
 assert.match(patrol, /await newGame\.waitFor\(\{ state: 'visible'/);
 assert.match(patrol, /sceneViewSnapshot/);
