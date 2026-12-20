@@ -481,6 +481,9 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
         status: row.status || null,
         reason: row.reason || null,
         enabled: typeof row.enabled === 'boolean' ? row.enabled : null,
+        footingPlacementValid: typeof row.footingPlacementValid === 'boolean' ? row.footingPlacementValid : null,
+        footingPlacementRequested: row.footingPlacementRequested && typeof row.footingPlacementRequested === 'object' ? row.footingPlacementRequested : null,
+        footingPlacementActual: row.footingPlacementActual && typeof row.footingPlacementActual === 'object' ? row.footingPlacementActual : null,
         lastAction: row.lastAction || null,
         distanceToCameraMeters: finite(row.distanceToCameraMeters),
         dryLandMarginMeters: finite(row.dryLandMarginMeters ?? row.dryLandFootprintMarginMeters),
@@ -497,7 +500,11 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
         village: base.village, buildingIndex: base.buildingIndex,
         nearestIsland: base.nearestIsland, x: base.x, z: base.z,
         cause: base.cause, reason: base.reason, safe: base.safe,
-        enabled: base.enabled, lastAction: base.lastAction,
+        enabled: base.enabled,
+        footingPlacementValid: base.footingPlacementValid,
+        footingPlacementRequested: base.footingPlacementRequested,
+        footingPlacementActual: base.footingPlacementActual,
+        lastAction: base.lastAction,
         dryLandMarginMeters: base.dryLandMarginMeters,
         footingCorners: base.footingCorners,
         footingMeshBaseGapMeters: base.footingMeshBaseGapMeters,
@@ -505,6 +512,15 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
         visualCenterOffsetMeters: base.visualCenterOffsetMeters,
         measurements
       };
+      if (group.id === 'houses' && row.footingPlacementValid === false && row.enabled !== true) {
+        ulfIssues.push({
+          severity: 'warning',
+          title: 'Cabaña sin emplazamiento seguro en prueba aislada',
+          detail: rowName + ' no encontró una huella de apoyo que cumpla la tolerancia de 2 cm y el margen de terreno seco. La cabaña aparece deshabilitada en esta escena de prueba. La medición no demuestra que sea visible al jugador ni sustituye la comprobación de la reparación automática en la partida normal.',
+          islandIndex,
+          evidence: issueEvidence
+        });
+      }
       if (group.id === 'habitable' && row.safe === false && row.enabled === true) {
         ulfIssues.push({
           severity: 'warning',
@@ -527,7 +543,9 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
         ...base,
         gapMeters: gap,
         validationState: houseVisibilityNotConfirmed
-          ? (row.enabled === false ? 'hidden-in-isolated-test-awaiting-runtime-repair-check' : 'visibility-not-verified')
+          ? (row.enabled === false && row.footingPlacementValid === false
+              ? 'disabled-no-safe-footing-found-awaiting-runtime-repair-check'
+              : row.enabled === false ? 'hidden-in-isolated-test-awaiting-runtime-repair-check' : 'visibility-not-verified')
           : 'measured'
       });
       if (houseVisibilityNotConfirmed) {

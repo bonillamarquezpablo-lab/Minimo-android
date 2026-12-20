@@ -23,6 +23,14 @@ assert.ok(patrol.includes("const houseVisibilityNotConfirmed = group.id === 'hou
   patrol.includes("if (houseVisibilityNotConfirmed)"),
   'Ulf must preserve support-gap measurements but withhold critical gameplay classification until a hut is confirmed visible in the real game.');
 
+assert.ok(patrol.includes("footingPlacementValid: typeof row.footingPlacementValid === 'boolean' ? row.footingPlacementValid : null") &&
+  patrol.includes('footingPlacementRequested: row.footingPlacementRequested') &&
+  patrol.includes('footingPlacementActual: row.footingPlacementActual') &&
+  patrol.includes("title: 'Cabaña sin emplazamiento seguro en prueba aislada'") &&
+  patrol.includes('disabled-no-safe-footing-found-awaiting-runtime-repair-check') &&
+  patrol.includes('La medición no demuestra que sea visible al jugador'),
+  'Ulf must preserve failed safe-placement data and report it as an isolated-test warning, never as a confirmed visible gameplay defect.');
+
 assert.match(patrol, /\?test=1/);
 assert.match(patrol, /window\.__ELSN_TEST__/);
 assert.match(patrol, /api\.setCamera\(camera\)/);
