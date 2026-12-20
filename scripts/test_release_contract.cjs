@@ -132,6 +132,9 @@ assert.ok(validator.includes("tasks?.fauna,'ready-before-entry'")&&
   validator.includes("assert.deepEqual(postEntryFaunaWork,{calls:[],network:[],resources:[]}")&&
   validator.includes("postEntryNpcMountTimings.length>=2"),
   "The Python release gate must agree with the real startup smoke policy instead of forbidding intentional asynchronous NPC visual upgrades.");
+assert.ok(validator.includes("if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks && window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry')")&&
+   validator.includes("faunaBackgroundLoad:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'not-started'"),
+   "The release gate must preserve coastal-reference fauna isolation and accept the ready-before-entry guard emitted by the builder.");
 assert.ok(validator.includes("startupResourceSnapshot.npcRoster.gameplayReady!==true")&&
   validator.includes("startupResourceSnapshot.npcVisuals.gameplayActorsReady!==true")&&
   validator.includes("window.__elSinNombreStartupNpcRoster={state:'queued-after-entry',gameplayReady:true")&&

@@ -1166,7 +1166,7 @@ def main() -> None:
         fail("La entrada debe exigir actores NPC funcionales, las cinco gaviotas y los tres animales terrestres; las mejoras visuales GLB de NPC secundarios se cargan después de entrar.")
     if "if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks?.fauna!=='ready-before-entry')" not in index_html:
         fail("La ruta de recuperación no debe volver a iniciar descargas de fauna tras una precarga correcta.");
-    if ("if(window.__elSinNombreBackgroundModelTasks && window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry')" not in index_html or
+    if ("if(!coastalReferenceMode && window.__elSinNombreBackgroundModelTasks && window.__elSinNombreBackgroundModelTasks.fauna!=='ready-before-entry')" not in index_html or
         "faunaBackgroundLoad:window.__elSinNombreBackgroundModelTasks&&window.__elSinNombreBackgroundModelTasks.fauna||'not-started'" not in index_html):
         fail("La carga diferida no puede borrar el estado de fauna preparada antes de entrar; el informe debe mostrar el estado real.")
     if "ready-after-entry" not in index_html or "loading-after-entry" not in index_html:
