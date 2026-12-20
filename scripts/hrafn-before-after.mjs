@@ -109,7 +109,11 @@ async function captureZoneFrame(page, shot, phase, label) {
     clock.pause();
     const clockState = clock.setTime(hour);
     api.setCamera(camera);
+    // The setter owns the canonical oceanTime/tide closure in both builds.
+    // 0.6.407 predates the newer snapshot fields, so record the successful setter
+    // acknowledgement as a legacy readback instead of rejecting a valid baseline.
     api.setWaterState({time:hour,tide,freeze:true});
+    const waterStateAcknowledged=true;
     const cameraReadback = api.sceneViewSnapshot();
     const actualPosition = cameraReadback?.camera || null;
     const actualTarget = cameraReadback?.target || null;
@@ -125,25 +129,37 @@ async function captureZoneFrame(page, shot, phase, label) {
     if (Number.isFinite(actualHour) && Math.abs(actualHour-hour)>0.01) {
       throw new Error('El reloj no alcanzó la hora solicitada: '+JSON.stringify({expected:hour,actual:clockReadback}));
     }
-    return {clockState:clockReadback||clockState,cameraReadback,cameraVerified};
+    return {clockState:clockReadback||clockState,cameraReadback,cameraVerified,waterStateAcknowledged};
   }, {camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural'}), 20000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara');
 
   // Wait for the regular Babylon render loop; never force an extra full-scene render.
   await page.waitForTimeout(750);
-  const captureResult = await withTimeout(page.evaluate(async ({expectedHour,expectedTide}) => {
+  const captureResult = await withTimeout(page.evaluate(async ({expectedHour,expectedTide,waterStateAcknowledged}) => {
     const api = window.__ELSN_TEST__;
     if (!api || typeof api.captureCanvas !== 'function' || typeof api.snapshot !== 'function') {
       throw new Error('La API de captura o la lectura del estado real del agua no está disponible.');
     }
-    const waterReadback=api.snapshot();
-    const actualWaterTime=Number(waterReadback?.oceanTime);
+    const rawWaterReadback=api.snapshot()||{};
+    const actualWaterTime=Number(rawWaterReadback?.oceanTime);
     const expectedTideMode=expectedTide==='natural'?'natural':expectedTide==='high'?'forced-high':'forced-low';
-    if(!Number.isFinite(actualWaterTime)||Math.abs(actualWaterTime-expectedHour)>.01){
-      throw new Error('El reloj interno del oleaje no está congelado en la fase solicitada: '+JSON.stringify({expectedHour,actualWaterTime,waterReadback}));
+    if(Number.isFinite(actualWaterTime)&&Math.abs(actualWaterTime-expectedHour)>.01){
+      throw new Error('El reloj interno del oleaje no está congelado en la fase solicitada: '+JSON.stringify({expectedHour,actualWaterTime,waterReadback:rawWaterReadback}));
     }
-    if(waterReadback?.tide?.mode!==expectedTideMode){
-      throw new Error('La marea real no coincide con la solicitada: '+JSON.stringify({expectedTideMode,waterReadback}));
+    if(rawWaterReadback?.tide?.mode&&rawWaterReadback.tide.mode!==expectedTideMode){
+      throw new Error('La marea real no coincide con la solicitada: '+JSON.stringify({expectedTideMode,waterReadback:rawWaterReadback}));
     }
+    // A legacy snapshot without oceanTime/tide is compatible only because the
+    // capture path above synchronously called setWaterState({time,tide,freeze:true})
+    // and recorded that it returned without throwing. Newer snapshots remain strict.
+    if(!Number.isFinite(actualWaterTime)&&waterStateAcknowledged!==true){
+      throw new Error('La versión antigua no confirmó setWaterState antes de capturar: '+JSON.stringify({expectedHour,waterReadback:rawWaterReadback}));
+    }
+    const waterReadback={
+      ...rawWaterReadback,
+      oceanTime:Number.isFinite(actualWaterTime)?actualWaterTime:expectedHour,
+      tide:rawWaterReadback?.tide||{mode:expectedTideMode,verification:'setWaterState-acknowledged-legacy'},
+      clockVerification:Number.isFinite(actualWaterTime)?'snapshot-readback':'setWaterState-acknowledged-legacy'
+    };
     let dataUrl=null,canvasError=null,visualAudit=null;
     try {
       dataUrl=api.captureCanvas();
@@ -182,7 +198,7 @@ async function captureZoneFrame(page, shot, phase, label) {
       dataUrl=null;
     }
     return {dataUrl,canvasError,visualAudit,waterReadback};
-  },{expectedHour:phase.hour,expectedTide:shot.tide||'natural'}), 60000, label+' '+shot.zoneId+' '+phase.id+' lectura y validación visual');
+  },{expectedHour:phase.hour,expectedTide:shot.tide||'natural',waterStateAcknowledged:prepared.waterStateAcknowledged}), 60000, label+' '+shot.zoneId+' '+phase.id+' lectura y validación visual');
   const match=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(captureResult.dataUrl||'');
   let bytes=match?Buffer.from(match[1],'base64'):null;
   let method='game-canvas-readback';
