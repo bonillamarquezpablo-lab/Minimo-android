@@ -7,7 +7,7 @@ const center=fs.readFileSync('.github/workflows/inspector-center-checks.yml','ut
 const hrafn=fs.readFileSync('.github/workflows/hrafn-geometry-measurements.yml','utf8');
 const validate=fs.readFileSync('.github/workflows/validate-pr.yml','utf8');
 const deploy=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8');
-assert.match(workflow,/cancel-in-progress: false/);
+assert.match(workflow,/cancel-in-progress: true/);
 assert.match(workflow,/group: scene-capture-s26-graphics-.*github\.sha/);
 assert.match(workflow,/workflow_dispatch:/);
 const mainTriggers=workflow.slice(workflow.indexOf('on:\n'),workflow.indexOf('\npermissions:'));
@@ -15,13 +15,13 @@ const pushStart=mainTriggers.indexOf('  push:')+'  push:'.length;
 const pushEnd=mainTriggers.indexOf('  # Runs the complete cloud lab');
 const scopedPush=mainTriggers.slice(pushStart,pushEnd);
 assert.ok(scopedPush.includes('branches: [main, feat/inspector-coastal-texture-ab-capture]')&&scopedPush.includes('paths:'),'Push-triggered Inspector/capture audits must be limited to main and the explicit 0.6.408 texture candidate branch plus implementation paths.');
-for(const file of ['scripts/fauna-visual-capture.mjs','scripts/create_fauna_contact_sheet.py','scripts/run-unified-inspector.mjs','scripts/player-startup-smoke.mjs','scripts/startup-readiness-core.cjs','scripts/test_fauna_visual_capture_contract.cjs','scripts/test_capture_reliability_contract.cjs','scripts/test_inspector_capture_skip_contract.cjs','scripts/test_inspector_workflows_contract.cjs','scripts/test_inspector_dashboard_contract.cjs','scripts/publish-inspector-status.mjs','scripts/test_inspector_status_publication_contract.cjs','.github/workflows/coastal-reference.yml']){
+for(const file of ['scripts/fauna-visual-capture.mjs','scripts/create_fauna_contact_sheet.py','scripts/run-unified-inspector.mjs','scripts/player-startup-smoke.mjs','scripts/startup-readiness-core.cjs','scripts/test_fauna_visual_capture_contract.cjs','scripts/test_capture_reliability_contract.cjs','scripts/test_inspector_capture_skip_contract.cjs','scripts/test_inspector_workflows_contract.cjs','scripts/test_inspector_dashboard_contract.cjs','scripts/publish-inspector-status.mjs','scripts/test_inspector_status_publication_contract.cjs','scripts/build_site.py','.github/workflows/coastal-reference.yml']){
   assert.ok(scopedPush.includes(file),'Missing scoped fauna path: '+file);
 }
 assert.ok(!/^  pull_request:/m.test(mainTriggers),'Pull requests must not launch the full Inspector.');
 // Generic game builds stay on the ordinary PR pipeline; only the Inspector's own code
 // and capture implementation can trigger the expensive cloud lab.
-assert.doesNotMatch(scopedPush,/scripts\/build_site\.py|scripts\/test_mobile_startup_loading\.cjs|scripts\/test_wildlife_runtime_contract\.cjs/,'General game build and runtime changes must not launch the full cloud lab.');
+assert.doesNotMatch(scopedPush,/scripts\\/test_mobile_startup_loading\\.cjs|scripts\\/test_wildlife_runtime_contract\\.cjs/,'Unrelated runtime and gameplay tests must not launch the full cloud lab.');
 const hrafnTriggers=hrafn.slice(hrafn.indexOf('on:\n'),hrafn.indexOf('\npermissions:'));
 assert.ok(hrafnTriggers.includes('workflow_dispatch:')&&!/^  pull_request:/m.test(hrafnTriggers),'Hrafn measurements must also be manual-only.');
 assert.match(validate,/pull_request:/,'Ordinary pull-request validation must remain enabled.');
