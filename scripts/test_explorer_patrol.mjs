@@ -14,6 +14,14 @@ const gameHtml = fs.readFileSync('index.html', 'utf8');
 const buildSite = fs.readFileSync('scripts/build_site.py', 'utf8');
 const startupGuard = fs.readFileSync('scripts/test_startup_guard.cjs', 'utf8');
 const faunaCapture = fs.readFileSync('scripts/fauna-visual-capture.mjs', 'utf8');
+assert.ok(gameHtml.includes("const enabled=typeof group.isEnabled==='function'?group.isEnabled():group.isVisible!==false") &&
+  gameHtml.includes("footingPlacementValid:footingPlacement?footingPlacement.valid===true:null") &&
+  gameHtml.includes("lastAction:group.__habitableStructureAudit?.lastAction||null"),
+  'The hut audit must expose actual visibility and automatic-repair state so diagnostic-only disabled huts cannot be called player-visible defects.');
+assert.ok(patrol.includes("const houseVisibilityNotConfirmed = group.id === 'houses' && row.enabled !== true;") &&
+  patrol.includes("hidden-in-isolated-test-awaiting-runtime-repair-check") &&
+  patrol.includes("if (houseVisibilityNotConfirmed)"),
+  'Ulf must preserve support-gap measurements but withhold critical gameplay classification until a hut is confirmed visible in the real game.');
 
 assert.match(patrol, /\?test=1/);
 assert.match(patrol, /window\.__ELSN_TEST__/);
