@@ -26,7 +26,7 @@ function phaseLevel(name){
   return 2;
 }
 function phaseSkipReason(name){
-  if(INSPECTOR_CAPTURE_ONLY==='ab-smoke'&&!/Comparación gráfica móvil S26 Ultra ANTES\\/DESPUÉS|Informe visual ANTES\\/DESPUÉS/.test(name)){
+  if(INSPECTOR_CAPTURE_ONLY==='ab-smoke'&&!/Comparación gráfica móvil S26 Ultra ANTES\/DESPUÉS|Informe visual ANTES\/DESPUÉS/.test(name)){
     return 'Ejecución dirigida: se omite la inspección general para validar primero el comparador A/B costero.';
   }
   if(SKIP_VISUAL_CAPTURES&&phaseLevel(name)>1){
