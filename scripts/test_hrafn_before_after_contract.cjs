@@ -35,7 +35,10 @@ assert.match(capture,/if\(!manifest\.builds\.before\.build\|\|!manifest\.builds\
 assert.match(capture,/Comparación rechazada: antes y después apuntan al mismo build/);
 assert.match(capture,/cameraReadback/);
 assert.match(capture,/profilesPerIsland: comparisonPlan\.profileCount/);
-assert.match(capture,/shots\.length!==104/);
+assert.match(capture,/shots\.length!==expectedFramesPerBuild/);
+assert.ok(capture.includes('HRAFN_CAPTURE_SCOPE')&&capture.includes("expectedFramesPerBuild=selectedIndexes.length*selectedProfiles.length*phases.length"),'Capture scope must be bounded and its image budget derived from the selected zones/profiles.');
+assert.ok(capture.includes("selectedIndexes=captureScope==='single-coast-zone'?[0]:expectedIndexes")&&capture.includes("selectedProfiles=captureScope==='single-coast-zone'?viewProfiles.slice(0,1):viewProfiles"),'Smoke mode must capture one real coastal zone while retaining full-scope defaults.');
+assert.ok(capture.includes("expectedFramesPerBuild: captureScope==='single-coast-zone'?4:104"),'The manifest must declare 4 smoke frames or 104 full-scope frames per build.');
 assert.match(capture,/surf-foam/);
 assert.match(capture,/wet-dry-transition/);
 assert.match(capture,/inspectPng/);
