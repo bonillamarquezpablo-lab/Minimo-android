@@ -54,8 +54,8 @@ for(const step of ['Install Playwright and Chromium','Start candidate game serve
 assert.match(workflow,/inputs\.run_specialist_agents == true/,'Manual specialist runs must remain explicitly selectable.');
 assert.match(workflow,/Run physical specialist patrol across all 13 islands/,'The 0.6.408 candidate must run the physical specialist patrol after the unified Inspector.');
 assert.match(workflow,/Validate specialist patrol coverage and evidence/,'The patrol report must be validated before publication.');
-assert.match(workflow,/node scripts\\/explorer-patrol\.mjs/,'The physical patrol runner must be executed in the candidate workflow.');
-assert.match(workflow,/artifacts\\/explorer-patrol\\//,'The patrol report must be included in the published evidence package.');
+assert.ok(workflow.includes('node scripts/explorer-patrol.mjs'),'The physical patrol runner must be executed in the candidate workflow.');
+assert.ok(workflow.includes('artifacts/explorer-patrol/'),'The patrol report must be included in the published evidence package.');
 assert.match(workflow,/github\.event_name != 'workflow_dispatch'/,'Specialist analysis must run automatically on candidate pushes and scheduled inspections.');
 assert.match(workflow,/inputs\.publish_inspector_artifacts == true/,'Phase-6 artifact publication must be explicitly opt-in.');
 assert.ok(workflow.includes("github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'deep'"),'The texture candidate push must run the Deep before/after inspection.');
