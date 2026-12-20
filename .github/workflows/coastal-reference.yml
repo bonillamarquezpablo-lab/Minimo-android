@@ -199,6 +199,17 @@ jobs:
           BASELINE_BUILT=0
           for attempt in $(seq 1 32); do
             git worktree add --detach "$RUNNER_TEMP/hrafn-before-source" "$BASELINE_SHA"
+            # Reuse downloaded assets only when baseline and candidate declare the same verified asset contract.
+            # The shared cache keeps the original build faithful while avoiding a second network download.
+            mkdir -p "$GITHUB_WORKSPACE/.asset-cache"
+            CANDIDATE_ASSET_CACHE_FINGERPRINT="$(python scripts/asset_cache_fingerprint.py)"
+            BASELINE_ASSET_CACHE_FINGERPRINT="$(cd "$RUNNER_TEMP/hrafn-before-source" && python scripts/asset_cache_fingerprint.py)"
+            if [ "$CANDIDATE_ASSET_CACHE_FINGERPRINT" = "$BASELINE_ASSET_CACHE_FINGERPRINT" ]; then
+              ln -s "$GITHUB_WORKSPACE/.asset-cache" "$RUNNER_TEMP/hrafn-before-source/.asset-cache"
+              echo "Baseline shares the verified external asset cache ($CANDIDATE_ASSET_CACHE_FINGERPRINT)."
+            else
+              echo "Baseline asset contract differs; keeping its cache isolated."
+            fi
             BASELINE_VERSION="$(tr -d '[:space:]' < "$RUNNER_TEMP/hrafn-before-source/VERSION")"
             if [ "$BASELINE_VERSION" = "$CANDIDATE_VERSION" ]; then
               echo "Skipping baseline $BASELINE_SHA: it is the same game release $BASELINE_VERSION as the candidate."

@@ -49,6 +49,9 @@ assert.match(workflow,/inputs\.run_specialist_agents == true/,'Specialists requi
 assert.match(workflow,/inputs\.publish_inspector_artifacts == true/,'Phase-6 artifact publication requires explicit opt-in.');
 assert.match(workflow,/for attempt in \$\(seq 1 32\); do/);
 assert.match(workflow,/CANDIDATE_VERSION=/);
+assert.match(workflow,/CANDIDATE_ASSET_CACHE_FINGERPRINT=.*asset_cache_fingerprint\\.py/);
+assert.match(workflow,/BASELINE_ASSET_CACHE_FINGERPRINT=.*asset_cache_fingerprint\\.py/);
+assert.match(workflow,/if \\[ "\\$CANDIDATE_ASSET_CACHE_FINGERPRINT" = "\\$BASELINE_ASSET_CACHE_FINGERPRINT" \\]; then[\\s\\S]*?ln -s "\\$GITHUB_WORKSPACE\\/\\.asset-cache" "\\$RUNNER_TEMP\\/hrafn-before-source\\/\\.asset-cache"/,'The baseline may share cached resources only when both asset-contract fingerprints match.');
 assert.match(workflow,/BASELINE_VERSION=/);
 assert.match(workflow,/Skipping baseline .*same game release/);
 assert.match(workflow,/No distinct buildable baseline found in the 32-commit recovery window/);
