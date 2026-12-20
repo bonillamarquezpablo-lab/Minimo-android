@@ -443,7 +443,7 @@ jobs:
   publish-inspector-status:
     name: 'Publicar informes y capturas en historial protegido'
     needs: unified-inspector
-    if: always() && needs.unified-inspector.result == 'success'
+    if: always() && needs.unified-inspector.result != 'cancelled'
     runs-on: ubuntu-24.04
     environment:
       name: inspector-status-publish
@@ -469,7 +469,7 @@ jobs:
           path: artifacts
 
       - name: Publish the physical patrol report to Inspector Center
-        if: always() && steps.status_payload.outcome == 'success'
+        if: always() && needs.unified-inspector.result == 'success' && steps.status_payload.outcome == 'success'
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -478,14 +478,14 @@ jobs:
         run: node scripts/publish-explorer-patrol.mjs
 
       - name: Run autonomous specialist NPCs
-        if: always() && steps.status_payload.outcome == 'success' && (inputs.run_specialist_agents == true || github.event_name != 'workflow_dispatch')
+        if: always() && needs.unified-inspector.result == 'success' && steps.status_payload.outcome == 'success' && (inputs.run_specialist_agents == true || github.event_name != 'workflow_dispatch')
         env:
           INSPECTOR_GITHUB_TOKEN: ${{ github.token }}
           INSPECTOR_STATUS_BRANCH: inspector-status
         run: node scripts/autonomous-lab-agents.mjs
 
       - name: Validate autonomous specialist agent contracts
-        if: always() && steps.status_payload.outcome == 'success' && (inputs.run_specialist_agents == true || github.event_name != 'workflow_dispatch')
+        if: always() && needs.unified-inspector.result == 'success' && steps.status_payload.outcome == 'success' && (inputs.run_specialist_agents == true || github.event_name != 'workflow_dispatch')
         run: node scripts/test_npc_agent_core.cjs && node scripts/test_npc_agent_dashboard_contract.cjs && node scripts/test_autonomous_lab_agents.mjs
 
       - name: Publish final inspection manifest and verified capture gallery

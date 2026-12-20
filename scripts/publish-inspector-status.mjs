@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 
 const ROOT=process.cwd();
 const RUN_ID=process.env.GITHUB_RUN_ID||'';
@@ -44,29 +45,85 @@ async function putFile(relativePath,bytes,message){
   return saved.content?.sha||saved.commit?.sha;
 }
 
+async function publishPartialComparisonPreviews(manifest,comparison){
+  const result={status:'failed',runId:RUN_ID,branch:BRANCH,zones:0,assets:0,previews:{},partial:true,completeness:'partial',complete:false,error:null};
+  try{
+    const root=path.resolve('artifacts/hrafn-before-after');
+    const zones=Array.isArray(comparison.zones)?comparison.zones:[];
+    if(!zones.length)throw new Error('No hay zonas registradas en el manifiesto A/B parcial.');
+    const publishedByZone={};
+    const errors=[];
+    for(const zone of zones){
+      const zoneId=String(zone.id||'').replace(/[^a-zA-Z0-9_-]/g,'-').slice(0,48);
+      if(!zoneId)continue;
+      const rows=Array.isArray(zone.phases)?zone.phases:[];
+      const preview={label:zone.label||zoneId,islandIndex:zone.islandIndex??null,before:{},after:{},difference:{}};
+      for(const row of rows){
+        const phaseId=String(row.id||'');
+        if(!/^[a-zA-Z0-9_-]+$/.test(phaseId))continue;
+        // A single valid side is still preserved in history. The gallery enables the
+        // slider only when both sides of that phase are present and camera-verified.
+        for(const kind of ['before','after']){
+          const capture=row[kind];
+          if(!capture||capture.cameraVerified!==true||typeof capture.file!=='string')continue;
+          try{
+            if(path.isAbsolute(capture.file)||capture.file.split(/[\\/]+/).includes('..'))throw new Error('ruta no válida');
+            const imagePath=path.resolve(root,capture.file);
+            if(!imagePath.startsWith(root+path.sep)||!fs.existsSync(imagePath))throw new Error('archivo no encontrado');
+            const bytes=fs.readFileSync(imagePath);
+            if(bytes.length<10000||bytes.subarray(0,8).toString('hex')!=='89504e470d0a1a0a')throw new Error('PNG inválido');
+            const width=bytes.readUInt32BE(16),height=bytes.readUInt32BE(20);
+            if(width!==Number(capture.width)||height!==Number(capture.height))throw new Error('resolución incorrecta');
+            const digest=createHash('sha256').update(bytes).digest('hex');
+            if(capture.sha256&&digest!==capture.sha256)throw new Error('SHA-256 incorrecto');
+            const relative='runs/'+RUN_ID+'/previews/'+zoneId+'/'+phaseId+'-'+kind+'.png';
+            await putFile(relative,bytes,'Preserve verified partial '+zoneId+' '+phaseId+' '+kind+' PNG for run '+RUN_ID);
+            preview[kind][phaseId]='https://raw.githubusercontent.com/'+REPOSITORY+'/'+BRANCH+'/'+relative;
+            result.assets++;
+          }catch(error){
+            errors.push(zoneId+'/'+phaseId+'/'+kind+': '+String(error?.message||error));
+          }
+        }
+      }
+      preview.phases=rows.map(row=>({id:row.id,hour:row.hour,comparison:row.comparison||null}));
+      if(Object.keys(preview.before).length||Object.keys(preview.after).length)publishedByZone[zoneId]=preview;
+    }
+    result.previews=publishedByZone;
+    result.zones=Object.keys(publishedByZone).length;
+    if(result.assets===0)throw new Error(errors.join('; ')||'No hay PNG parciales verificados que se puedan publicar.');
+    result.publishedAt=new Date().toISOString();
+    result.assetMode='verified-original-png-partial';
+    result.incompleteReason=String(comparison.failure||manifest.failure||'La inspección A/B terminó antes de completar todas las fases.');
+    result.error=errors.length?errors.join('; '):null;
+    result.status='published';
+    console.log('[INSPECTOR_PARTIAL_PREVIEWS_PUBLISHED] '+JSON.stringify({runId:RUN_ID,zones:result.zones,assets:result.assets,status:result.status,complete:false}));
+  }catch(error){
+    result.error=String(error?.message||error);
+    console.error('[INSPECTOR_PARTIAL_PREVIEW_PUBLISH_FAILED] '+JSON.stringify(result));
+  }
+  return result;
+}
+
 async function publishComparisonPreviews(manifest){
-  const result={
-    status:'not-required',runId:RUN_ID,branch:BRANCH,zones:0,assets:0,previews:{},error:null
-  };
+  const result={status:'not-required',runId:RUN_ID,branch:BRANCH,zones:0,assets:0,previews:{},error:null,complete:true,completeness:'complete'};
   if(manifest.level!=='deep'||manifest.visualCapturesSkipped===true)return result;
+
+  const comparison=readJson(path.resolve('artifacts/hrafn-before-after/manifest.json'))||{};
+  const zones=Array.isArray(comparison.zones)?comparison.zones:[];
+  const expected=Number(comparison.capturePlan?.framesPerBuild);
+  const beforeCount=(comparison.builds?.before?.captures||[]).filter(item=>item.cameraVerified===true).length;
+  const afterCount=(comparison.builds?.after?.captures||[]).filter(item=>item.cameraVerified===true).length;
+  const captureSetComplete=Number.isInteger(expected)&&expected>0&&zones.length>0&&
+    beforeCount===expected&&afterCount===expected&&!comparison.failure&&!!comparison.finishedAt;
+  if(!captureSetComplete)return publishPartialComparisonPreviews(manifest,comparison);
 
   result.status='failed';
   try{
     const root=path.resolve('artifacts/hrafn-before-after/previews');
-    const comparison=readJson(path.resolve('artifacts/hrafn-before-after/manifest.json'))||{};
-    const zones=Array.isArray(comparison.zones)?comparison.zones:[];
-    if(comparison.failure)throw new Error('La captura A/B terminó con errores: '+String(comparison.failure).slice(0,260));
-    if(!comparison.finishedAt)throw new Error('La captura A/B no tiene fecha de finalización.');
     if(!zones.length)throw new Error('La captura A/B no contiene ninguna zona.');
-    const expected=Number(comparison.capturePlan?.framesPerBuild);
-    const beforeCount=(comparison.builds?.before?.captures||[]).filter(item=>item.cameraVerified===true).length;
-    const afterCount=(comparison.builds?.after?.captures||[]).filter(item=>item.cameraVerified===true).length;
-    if(!Number.isInteger(expected)||expected<1||beforeCount!==expected||afterCount!==expected){
-      throw new Error('Capturas incompletas: antes '+beforeCount+'/'+(expected||'?')+' · después '+afterCount+'/'+(expected||'?')+'.');
-    }
-    const phases=Array.isArray(comparison.phases)?comparison.phases:[];
     const previews={};
     let published=0;
+    const phases=Array.isArray(comparison.phases)?comparison.phases:[];
     for(const zone of zones){
       const zoneId=String(zone.id||'').replace(/[^a-zA-Z0-9_-]/g,'-').slice(0,48);
       if(!zoneId)throw new Error('Se encontró una zona sin identificador.');
@@ -77,20 +134,14 @@ async function publishComparisonPreviews(manifest){
         const phaseId=String(phase.id||'');
         if(!/^[a-zA-Z0-9_-]+$/.test(phaseId))throw new Error('Identificador de fase no válido.');
         const row=rows.find(item=>item.id===phaseId);
-        if(!row?.before?.cameraVerified||!row?.after?.cameraVerified){
-          throw new Error('Cámara no verificada en '+zoneId+'/'+phaseId+'.');
-        }
+        if(!row?.before?.cameraVerified||!row?.after?.cameraVerified)throw new Error('Cámara no verificada en '+zoneId+'/'+phaseId+'.');
         for(const kind of ['before','after','difference']){
           const filename=fullResolution[kind]?.[phaseId];
-          if(typeof filename!=='string'||path.basename(filename)!==filename){
-            throw new Error('Falta el nombre de la imagen de resolución completa: '+zoneId+'/'+phaseId+'/'+kind);
-          }
+          if(typeof filename!=='string'||path.basename(filename)!==filename)throw new Error('Falta el nombre de la imagen de resolución completa: '+zoneId+'/'+phaseId+'/'+kind);
           const imagePath=path.join(root,filename);
           if(!fs.existsSync(imagePath))throw new Error('No existe la captura que se debe guardar: '+filename);
           const bytes=fs.readFileSync(imagePath);
-          if(bytes.length<512||bytes[0]!==0xff||bytes[1]!==0xd8){
-            throw new Error('La captura no es un JPEG válido: '+filename+' ('+bytes.length+' bytes).');
-          }
+          if(bytes.length<512||bytes[0]!==0xff||bytes[1]!==0xd8)throw new Error('La captura no es un JPEG válido: '+filename+' ('+bytes.length+' bytes).');
           const relative='runs/'+RUN_ID+'/previews/'+zoneId+'/'+phaseId+'-'+kind+'.jpg';
           await putFile(relative,bytes,'Save verified '+zoneId+' '+phaseId+' '+kind+' capture for run '+RUN_ID);
           previews[zoneId][kind][phaseId]='https://raw.githubusercontent.com/'+REPOSITORY+'/'+BRANCH+'/'+relative;
@@ -105,9 +156,12 @@ async function publishComparisonPreviews(manifest){
     result.previews=previews;
     result.publishedAt=new Date().toISOString();
     result.assetMode='full-resolution-per-zone-per-hour';
+    result.complete=true;
     console.log('[INSPECTOR_PREVIEWS_PUBLISHED] '+JSON.stringify({runId:RUN_ID,zones:result.zones,assets:published,status:result.status}));
   }catch(error){
-    result.error=String(error?.message||error);
+    const partial=await publishPartialComparisonPreviews(manifest,comparison);
+    if(partial.status==='published')return partial;
+    result.error=String(error?.message||error)+(partial.error?'; partial fallback: '+partial.error:'');
     console.error('[INSPECTOR_PREVIEW_PUBLISH_FAILED] '+JSON.stringify(result));
   }
   return result;

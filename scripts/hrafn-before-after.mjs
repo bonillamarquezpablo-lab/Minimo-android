@@ -99,13 +99,14 @@ function inspectCameraPair(before, after, label) {
 }
 
 async function captureZoneFrame(page, shot, phase, label) {
+  const captureStartedAt=Date.now();
   const prepared = await withTimeout(page.evaluate(({camera, hour, tide}) => {
     const clock = window.__ELSN_ATMOSPHERE_CONTROLS;
     const api = window.__ELSN_TEST__;
     if (!clock || typeof clock.pause !== 'function' || typeof clock.setTime !== 'function' ||
         !api || typeof api.setCamera !== 'function' ||
         typeof api.setWaterState !== 'function' || typeof api.sceneViewSnapshot !== 'function' ||
-        typeof api.captureCanvas !== 'function') {
+        typeof api.snapshot !== 'function') {
       throw new Error('El juego no expone todas las API necesarias para la captura por zona.');
     }
     clock.pause();
@@ -131,98 +132,109 @@ async function captureZoneFrame(page, shot, phase, label) {
     if (Number.isFinite(actualHour) && Math.abs(actualHour-hour)>0.01) {
       throw new Error('El reloj no alcanzó la hora solicitada: '+JSON.stringify({expected:hour,actual:clockReadback}));
     }
-    return {clockState:clockReadback||clockState,cameraReadback,cameraVerified,waterStateAcknowledged};
-  }, {camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural'}), 20000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara');
-
-  // Wait for the regular Babylon render loop; never force an extra full-scene render.
-  await page.waitForTimeout(750);
-  const captureResult = await withTimeout(page.evaluate(async ({expectedHour,expectedTide,waterStateAcknowledged}) => {
-    const api = window.__ELSN_TEST__;
-    if (!api || typeof api.captureCanvas !== 'function' || typeof api.snapshot !== 'function') {
-      throw new Error('La API de captura o la lectura del estado real del agua no está disponible.');
-    }
     const rawWaterReadback=api.snapshot()||{};
     const actualWaterTime=Number(rawWaterReadback?.oceanTime);
-    const expectedTideMode=expectedTide==='natural'?'natural':expectedTide==='high'?'forced-high':'forced-low';
-    if(Number.isFinite(actualWaterTime)&&Math.abs(actualWaterTime-expectedHour)>.01){
-      throw new Error('El reloj interno del oleaje no está congelado en la fase solicitada: '+JSON.stringify({expectedHour,actualWaterTime,waterReadback:rawWaterReadback}));
+    const expectedTideMode=tide==='natural'?'natural':tide==='high'?'forced-high':'forced-low';
+    if(Number.isFinite(actualWaterTime)&&Math.abs(actualWaterTime-hour)>.01){
+      throw new Error('El reloj interno del oleaje no está congelado en la fase solicitada: '+JSON.stringify({expectedHour:hour,actualWaterTime,waterReadback:rawWaterReadback}));
     }
     if(rawWaterReadback?.tide?.mode&&rawWaterReadback.tide.mode!==expectedTideMode){
       throw new Error('La marea real no coincide con la solicitada: '+JSON.stringify({expectedTideMode,waterReadback:rawWaterReadback}));
     }
-    // A legacy snapshot without oceanTime/tide is compatible only because the
-    // capture path above synchronously called setWaterState({time,tide,freeze:true})
-    // and recorded that it returned without throwing. Newer snapshots remain strict.
     if(!Number.isFinite(actualWaterTime)&&waterStateAcknowledged!==true){
-      throw new Error('La versión antigua no confirmó setWaterState antes de capturar: '+JSON.stringify({expectedHour,waterReadback:rawWaterReadback}));
+      throw new Error('La versión antigua no confirmó setWaterState antes de capturar: '+JSON.stringify({expectedHour:hour,waterReadback:rawWaterReadback}));
     }
     const waterReadback={
       ...rawWaterReadback,
-      oceanTime:Number.isFinite(actualWaterTime)?actualWaterTime:expectedHour,
+      oceanTime:Number.isFinite(actualWaterTime)?actualWaterTime:hour,
       tide:rawWaterReadback?.tide||{mode:expectedTideMode,verification:'setWaterState-acknowledged-legacy'},
       clockVerification:Number.isFinite(actualWaterTime)?'snapshot-readback':'setWaterState-acknowledged-legacy'
     };
-    let dataUrl=null,canvasError=null,visualAudit=null;
-    try {
-      dataUrl=api.captureCanvas();
-      if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/png;base64,')) {
-        throw new Error('captureCanvas no devolvió un PNG.');
-      }
-      const image = new Image();
-      image.src = dataUrl;
-      if (typeof image.decode === 'function') await image.decode();
-      else await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('No se pudo decodificar el PNG.'));});
-      const width=image.naturalWidth,height=image.naturalHeight;
-      if(width<640||height<360)throw new Error('La imagen decodificada tiene una resolución insuficiente.');
-      const sample=document.createElement('canvas');
-      sample.width=64;sample.height=36;
-      const context=sample.getContext('2d',{willReadFrequently:true});
-      if(!context)throw new Error('No se pudo analizar el contenido visual de la captura.');
-      context.drawImage(image,0,0,sample.width,sample.height);
-      const pixels=context.getImageData(0,0,sample.width,sample.height).data;
-      let sum=0,sumSquares=0,nonDark=0,min=255,max=0;
-      const count=sample.width*sample.height;
-      for(let i=0;i<pixels.length;i+=4){
-        const luma=.2126*pixels[i]+.7152*pixels[i+1]+.0722*pixels[i+2];
-        sum+=luma;sumSquares+=luma*luma;
-        if(luma>12)nonDark++;
-        if(luma<min)min=luma;if(luma>max)max=luma;
-      }
-      const mean=sum/count,variance=Math.max(0,sumSquares/count-mean*mean),stdDev=Math.sqrt(variance);
-      visualAudit={width,height,sampleWidth:sample.width,sampleHeight:sample.height,
-        meanLuma:Number(mean.toFixed(2)),stdDevLuma:Number(stdDev.toFixed(2)),
-        nonDarkRatio:Number((nonDark/count).toFixed(4)),rangeLuma:max-min};
-      if(stdDev<2.2||max-min<9||nonDark/count<.025){
-        throw new Error('La captura parece vacía, negra o casi uniforme: '+JSON.stringify(visualAudit));
-      }
-    } catch(error) {
-      canvasError=String(error?.message||error);
-      dataUrl=null;
+    return {clockState:clockReadback||clockState,cameraReadback,cameraVerified,waterStateAcknowledged,waterReadback};
+  }, {camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural'}), 20000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara');
+
+  // Let Babylon present the selected camera through its normal render loop.
+  // Never force an extra synchronous scene.render() for screenshot generation.
+  await page.waitForTimeout(750);
+
+  const canvas=page.locator('#renderCanvas');
+  const canvasInfo=await withTimeout(canvas.evaluate(element=>({width:element.width,height:element.height})),5000,label+' canvas dimensions');
+  const bounds=await withTimeout(canvas.boundingBox(),5000,label+' canvas bounds');
+  if(!bounds||bounds.width<1||bounds.height<1)throw new Error(label+' '+shot.zoneId+' '+phase.id+': el canvas no está visible para captura.');
+  if(!Number.isInteger(canvasInfo.width)||!Number.isInteger(canvasInfo.height)||canvasInfo.width<640||canvasInfo.height<360){
+    throw new Error(label+' '+shot.zoneId+' '+phase.id+': resolución del canvas no válida '+JSON.stringify(canvasInfo));
+  }
+
+  let bytes=null,method='',pngAudit=null;
+  let compositorError=null,playwrightError=null;
+  // Primary path: capture the already-composited canvas surface through CDP.
+  // This avoids canvas.toDataURL(), base64 re-encoding, Image.decode() and getImageData(),
+  // which blocked for 60 seconds under ANGLE SwiftShader in the previous run.
+  let session=null;
+  try{
+    session=await withTimeout(page.context().newCDPSession(page),5000,'CDP session creation');
+    const shotResult=await withTimeout(session.send('Page.captureScreenshot',{
+      format:'png',
+      fromSurface:true,
+      captureBeyondViewport:false,
+      optimizeForSpeed:true,
+      clip:{x:bounds.x,y:bounds.y,width:bounds.width,height:bounds.height,scale:deviceScaleFactor}
+    }),30000,label+' '+shot.zoneId+' '+phase.id+' compositor canvas capture');
+    bytes=Buffer.from(shotResult.data||'','base64');
+    pngAudit=inspectPng(bytes,label+' '+shot.zoneId+' '+phase.id+' compositor');
+    if(pngAudit.width!==canvasInfo.width||pngAudit.height!==canvasInfo.height){
+      throw new Error('El compositor devolvió '+pngAudit.width+'×'+pngAudit.height+' pero el canvas mide '+canvasInfo.width+'×'+canvasInfo.height+'.');
     }
-    return {dataUrl,canvasError,visualAudit,waterReadback};
-  },{expectedHour:phase.hour,expectedTide:shot.tide||'natural',waterStateAcknowledged:prepared.waterStateAcknowledged}), 60000, label+' '+shot.zoneId+' '+phase.id+' lectura y validación visual');
-  const match=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(captureResult.dataUrl||'');
-  let bytes=match?Buffer.from(match[1],'base64'):null;
-  let method='game-canvas-readback';
-  let pngAudit=null;
-  try { pngAudit=inspectPng(bytes,label+' '+shot.zoneId+' '+phase.id); }
-  catch (_) { bytes=null; }
+    method='cdp-canvas-composited-frame';
+  }catch(error){
+    compositorError=String(error?.message||error);
+    bytes=null;pngAudit=null;
+  }finally{
+    if(session)await withTimeout(session.detach(),2000,'CDP session detach').catch(()=>{});
+  }
+
+  // Secondary path: Playwright screenshots the canvas element at device resolution.
   if(!bytes){
-    const session=await withTimeout(page.context().newCDPSession(page),5000,'CDP session creation');
     try{
-      const shotResult=await withTimeout(session.send('Page.captureScreenshot',{
-        format:'png',fromSurface:true,captureBeyondViewport:false,optimizeForSpeed:true
-      }),15000,label+' '+shot.zoneId+' '+phase.id+' compositor capture');
-      bytes=Buffer.from(shotResult.data||'','base64');
-      pngAudit=inspectPng(bytes,label+' '+shot.zoneId+' '+phase.id+' compositor');
-      method='cdp-composited-frame';
-    }finally{await withTimeout(session.detach(),2000,'CDP session detach').catch(()=>{});}
+      bytes=await withTimeout(canvas.screenshot({type:'png',scale:'device',animations:'allow',timeout:25000}),30000,
+        label+' '+shot.zoneId+' '+phase.id+' Playwright canvas screenshot');
+      pngAudit=inspectPng(bytes,label+' '+shot.zoneId+' '+phase.id+' Playwright canvas');
+      if(pngAudit.width!==canvasInfo.width||pngAudit.height!==canvasInfo.height){
+        throw new Error('Playwright devolvió '+pngAudit.width+'×'+pngAudit.height+' pero el canvas mide '+canvasInfo.width+'×'+canvasInfo.height+'.');
+      }
+      method='playwright-canvas-screenshot';
+    }catch(error){
+      playwrightError=String(error?.message||error);
+      bytes=null;pngAudit=null;
+    }
   }
-  if(!pngAudit)pngAudit=inspectPng(bytes,label+' '+shot.zoneId+' '+phase.id);
-  if(captureResult.visualAudit && (captureResult.visualAudit.width!==pngAudit.width||captureResult.visualAudit.height!==pngAudit.height)){
-    throw new Error(label+' '+shot.zoneId+' '+phase.id+': dimensiones distintas entre decodificación y PNG.');
+
+  // Last-resort compatibility path for older Chromium builds. It has a strict timeout
+  // so a blocked data-URL readback cannot hold the whole inspection for another minute.
+  if(!bytes){
+    const dataUrl=await withTimeout(page.evaluate(()=>window.__ELSN_TEST__?.captureCanvas?.()||null),20000,
+      label+' '+shot.zoneId+' '+phase.id+' legacy canvas readback');
+    const match=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl||'');
+    if(!match){
+      throw new Error(label+' '+shot.zoneId+' '+phase.id+': no se pudo extraer el canvas. CDP: '+(compositorError||'n/d')+' · Playwright: '+(playwrightError||'n/d'));
+    }
+    bytes=Buffer.from(match[1],'base64');
+    pngAudit=inspectPng(bytes,label+' '+shot.zoneId+' '+phase.id+' legacy readback');
+    if(pngAudit.width!==canvasInfo.width||pngAudit.height!==canvasInfo.height){
+      throw new Error('La lectura heredada devolvió una resolución distinta de la del canvas.');
+    }
+    method='game-canvas-readback-fallback';
   }
-  return {buffer:bytes,method,...pngAudit,visualAudit:captureResult.visualAudit||null,waterReadback:captureResult.waterReadback,...prepared};
+
+  return {
+    buffer:bytes,
+    method,
+    ...pngAudit,
+    visualAudit:{method:'Pillow report audit',pending:true},
+    waterReadback:prepared.waterReadback,
+    captureMs:Date.now()-captureStartedAt,
+    ...prepared
+  };
 }
 
 async function buildComparisonShots(page) {
@@ -539,7 +551,9 @@ async function bootGame(label, url) {
     }
     return trace.samples;
   });
-  const performance = await sampleGraphicsPerformance(page, label, startupHeapTrace);
+  const performance = captureScope==='single-coast-zone'
+    ? {label,sampleCount:0,skipped:true,skipReason:'El humo A/B de una zona valida capturas, no mide rendimiento con SwiftShader; las mediciones de GPU se realizan en una prueba dedicada.'}
+    : await sampleGraphicsPerformance(page, label, startupHeapTrace);
   manifest.builds[label] = {
     url,
     build: readiness.build,
@@ -615,7 +629,7 @@ try {
       file:relative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
       camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,
-      visualAudit:result.visualAudit,waterReadback:result.waterReadback,clock:result.clockState,tide:shot.tide||'natural'};
+      visualAudit:result.visualAudit,waterReadback:result.waterReadback,captureMs:result.captureMs,clock:result.clockState,tide:shot.tide||'natural'};
     manifest.builds.before.captures.push(capture);
     const zone=manifest.zones.find(item=>item.id===shot.zoneId);
     const row=zone?.phases.find(item=>item.id===shot.phaseId);
@@ -645,7 +659,7 @@ try {
       file:relative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
       camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,
-      visualAudit:result.visualAudit,waterReadback:result.waterReadback,clock:result.clockState,tide:shot.tide||'natural'};
+      visualAudit:result.visualAudit,waterReadback:result.waterReadback,captureMs:result.captureMs,clock:result.clockState,tide:shot.tide||'natural'};
     manifest.builds.after.captures.push(capture);
     const zone=manifest.zones.find(item=>item.id===shot.zoneId);
     const row=zone?.phases.find(item=>item.id===shot.phaseId);

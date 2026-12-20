@@ -75,6 +75,9 @@ const statusPayloadStep=workflow.split('      - name: Package status manifest an
 assert.ok(statusPayloadStep.includes('artifacts/explorer-patrol/'), 'The protected publisher must receive the physical patrol report and its validation gate.');
 assert.doesNotMatch(workflow,/\n\s+env:\s*\n\s+run:/,'Workflow steps must not contain empty env mappings.');
 assert.match(workflow,/Publish the physical patrol report to Inspector Center/);
+const statusPublisher=workflow.split('  publish-inspector-status:')[1]||'';
+assert.match(statusPublisher,/if: always\(\) && needs\.unified-inspector\.result != 'cancelled'/,'The protected status publisher must preserve partial evidence even when the unified inspection fails.');
+assert.match(statusPublisher,/needs\.unified-inspector\.result == 'success' && steps\.status_payload\.outcome == 'success'/,'Physical patrol publication and specialist agents must remain success-gated.');
 assert.doesNotMatch(specialistStep,/continue-on-error: true/,'A specialist crash must fail the workflow rather than silently pass.');
 assert.doesNotMatch(specialistTestStep,/continue-on-error: true/,'Agent contract tests must be a blocking gate.');
 assert.match(workflow,/node scripts\/test_hrafn_before_after_contract\.cjs/);

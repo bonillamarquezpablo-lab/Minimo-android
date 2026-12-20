@@ -995,7 +995,9 @@
         setCompareImageFrame($('afterImage'),null,0,true);
         setCompareImageFrame($('differenceImage'),null,0,true);
         const persistence=data?.previewPersistence||manifest?.capturePersistence;
-        const message=persistence?.status==='failed'
+        const message=persistence?.status==='published'&&persistence?.completeness==='partial'
+          ?'Se han guardado las capturas válidas de esta ejecución, pero la comparación quedó incompleta. Revisa las fases disponibles.'
+          :persistence?.status==='failed'
           ?'Las capturas se generaron, pero no se confirmó su guardado: '+String(persistence.error||'error de almacenamiento')
           :manifest?._isLastGood
             ?'Se muestran las últimas capturas guardadas del informe anterior.'
@@ -1009,9 +1011,9 @@
         const archiveUrl=manifest?._sourceRun?.html_url?manifest._sourceRun.html_url+'#artifacts':'';
         setCompareEmpty('Capturas pendientes',message,false,archiveUrl);
         $('phaseMeta').textContent=availablePhases+' / 4 horas disponibles';
-        setCompareText('compareCaptureState',persistence?.status==='failed'?'No guardadas':'Pendiente');
+        setCompareText('compareCaptureState',persistence?.status==='failed'?'No guardadas':persistence?.completeness==='partial'?'Parciales':'Pendiente');
         setCompareText('compareCaptureStatus','Esperando archivos');
-        setCaptureSaveStatus(persistence?.status==='failed'?'El último guardado falló: '+String(persistence.error||'error de almacenamiento'):'Las descargas se activan al cargar las imágenes.');
+        setCaptureSaveStatus(persistence?.status==='failed'?'El último guardado falló: '+String(persistence.error||'error de almacenamiento'):persistence?.completeness==='partial'?'Capturas parciales guardadas · '+(persistence.assets||0)+' archivos.':'Las descargas se activan al cargar las imágenes.');
         return;
       }
       setCompareControlsEnabled(false);
@@ -1025,8 +1027,9 @@
       const persistence=data?.previewPersistence||manifest?.capturePersistence;
       const sourceLabel=manifest?._isLastGood&&manifest?._sourceRun?' · informe #'+(manifest._sourceRun.run_number||'anterior'):'';
       if(persistence?.status==='published'){
-        setCaptureSaveStatus('Guardadas en el historial · '+(persistence.assets||0)+' archivos · '+(persistence.zones||zones.length)+' zonas'+sourceLabel+'.');
-        $('compareOverallStatus').textContent='CAPTURAS GUARDADAS';
+        const partial=persistence?.completeness==='partial';
+        setCaptureSaveStatus((partial?'Capturas parciales guardadas · ':'Guardadas en el historial · ')+(persistence.assets||0)+' archivos · '+(persistence.zones||zones.length)+' zonas'+sourceLabel+'.');
+        $('compareOverallStatus').textContent=partial?'CAPTURAS PARCIALES GUARDADAS':'CAPTURAS GUARDADAS';
       }else if(manifest?._isLastGood){
         setCaptureSaveStatus('Mostrando las últimas capturas guardadas'+sourceLabel+'.');
       }else if(persistence?.status==='failed'){
