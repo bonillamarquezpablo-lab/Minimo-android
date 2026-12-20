@@ -255,7 +255,7 @@ jobs:
           path.write_text(source, encoding="utf-8")
           print("Applied 5-minute total download deadlines to baseline asset downloads.")
           PY
-                      echo "Building exact baseline $BASELINE_SHA with bounded asset downloads (maximum 45 minutes)."
+            echo "Building exact baseline $BASELINE_SHA with bounded asset downloads (maximum 45 minutes)."
             if timeout 45m python "$BASELINE_BUILD_SCRIPT"; then
               BASELINE_BUILT=1
               break
