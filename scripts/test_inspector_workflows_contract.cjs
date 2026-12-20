@@ -58,6 +58,7 @@ assert.match(specialistTestStep,/inputs\.run_specialist_agents == true \|\| gith
 assert.match(workflow,/Run physical specialist patrol across all 13 islands/);
 assert.match(workflow,/Validate specialist patrol coverage and evidence/);
 assert.match(workflow,/id: physical_patrol[\s\S]*?if: always\(\) && steps\.physical_patrol\.outcome != 'skipped'/,'Patrol validation must not fail when an earlier contract/build failure prevents the patrol from starting.');
+assert.match(workflow,/id: unified_inspector[\s\S]*?node scripts\/run-unified-inspector\.mjs[\s\S]*?id: physical_patrol[\s\S]*?steps\.unified_inspector\.outcome == 'success'/,'Physical patrol must not continue after a newer commit cancels or fails the unified inspector; otherwise it blocks the next candidate run.');
 assert.ok(workflow.includes('node scripts/explorer-patrol.mjs'));
 assert.ok(workflow.includes('node scripts/validate_explorer_patrol_report.mjs'));
 assert.ok(workflow.includes('node scripts/test_npc_agent_core.cjs') && workflow.includes('node scripts/test_npc_agent_dashboard_contract.cjs'), 'All four specialist identities, task routing and runtime contracts must be validated.');
