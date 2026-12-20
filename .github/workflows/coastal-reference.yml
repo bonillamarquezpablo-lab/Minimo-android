@@ -85,7 +85,7 @@ concurrency:
   # One inspection slot per branch/PR: newer commits replace stale candidate inspections.
   # Do not include github.sha; that creates a separate group for every commit and lets
   # expensive, superseded scene inspections pile up concurrently.
-  group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref_name || github.ref }}-v3
+  group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref_name || github.ref }}-v4
   cancel-in-progress: true
 
 jobs:
@@ -111,12 +111,13 @@ jobs:
         shell: bash
         run: |
           gh run list --workflow coastal-reference.yml --branch "$GITHUB_REF_NAME" --json databaseId,event,status --limit 100 \
-            | jq -r --argjson current "$GITHUB_RUN_ID" '.[] | select(.databaseId != $current and .event == "push" and (.status == "in_progress" or .status == "queued" or .status == "pending")) | .databaseId' \
+            | jq -r --arg current "$GITHUB_RUN_ID" '.[] | select((.databaseId | tostring | tonumber) < ($current | tonumber) and .event == "push" and (.status == "in_progress" or .status == "queued" or .status == "pending")) | .databaseId' \
             | while read -r run_id; do
                 [ -n "$run_id" ] || continue
                 echo "Cancelling superseded Inspector run $run_id on $GITHUB_REF_NAME"
-                gh run cancel "$run_id" || true
+                gh run cancel "$run_id" --repo "$GITHUB_REPOSITORY" || true
               done
+          echo "Superseded push cleanup completed for run $GITHUB_RUN_ID."
 
       - name: Set up Python
         uses: actions/setup-python@v5
