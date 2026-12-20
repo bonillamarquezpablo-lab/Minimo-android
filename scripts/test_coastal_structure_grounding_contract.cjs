@@ -273,6 +273,11 @@ assert.ok(html.includes("const highTideSafe=highTideDryMarginMeters>=.22"));
 assert.ok(html.includes("const distanceToCoastMeters=Number.isFinite(shorelineRadius)"));
 assert.ok(/footingMeshBaseGapMeters=/.test(html));
 assert.ok(/maximumStructuralBaseGapMeters=/.test(html));
+assert.ok(html.includes("const maximumStructuralBaseGapMeters=footingMeshBaseGapMeters===null?maximumFootingGapMeters:Math.max(maximumFootingGapMeters,footingMeshBaseGapMeters);") &&
+  !html.includes("Number(footingMeshBaseGapMeters??Infinity)"),
+  'A missing optional foundation mesh must not be interpreted as an infinite structural gap.');
+assert.ok(html.includes("enabled,footingPlacementValid:footingPlacement?footingPlacement.valid===true:null"),
+  'The hut grounding report must expose enabled/placement state for the real-runtime repair check.');
 assert.ok(html.includes("visualCenterOffsetMeters"));
 assert.ok(html.includes("const supportPoints=(group?.__groundingSupportMeshes||[])"));
 assert.ok(html.includes("supportPoints:measure?.samples?.filter(point=>point.name)||[]"));
