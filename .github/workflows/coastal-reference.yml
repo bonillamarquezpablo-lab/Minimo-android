@@ -99,7 +99,7 @@ concurrency:
   # One inspection slot per branch/PR: newer commits replace stale candidate inspections.
   # Do not include github.sha; that creates a separate group for every commit and lets
   # expensive, superseded scene inspections pile up concurrently.
-  group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref_name || github.ref }}-v4
+  group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref_name || github.ref }}-v5
   cancel-in-progress: true
 
 jobs:
@@ -328,10 +328,10 @@ jobs:
         if: always() && steps.candidate_server.outcome == 'success' && steps.unified_inspector.outcome == 'success'
         env:
           PATROL_TEST_URL: http://127.0.0.1:4175/
-        run: node scripts/explorer-patrol.mjs
+        run: timeout --signal=TERM --kill-after=20s 12m node scripts/explorer-patrol.mjs
 
       - name: Validate specialist patrol coverage and evidence
-        if: always() && steps.physical_patrol.outcome != 'skipped'
+        if: always() && steps.physical_patrol.outcome == 'success'
         run: node scripts/validate_explorer_patrol_report.mjs
 
       - name: Upload diagnostic manifests before the visual bundle
