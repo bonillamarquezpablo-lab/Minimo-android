@@ -194,7 +194,8 @@ const smokeWarmup=smokeWarmupStart>=0&&smokeWarmupEnd>smokeWarmupStart?builder.s
 assert.ok(smokeWarmup.includes("queued-after-world-ready")&&
   !smokeWarmup.includes("await prepareAmbientSmokePuffs()")&&
   !smokeWarmup.includes("auditHabitableStructures(true)")&&
-  !smokeWarmup.includes("syncNordicWaterReflectionIsland()")&&
+  smokeWarmup.includes("const reflectionWarmupPromise=syncNordicWaterReflectionIsland()")&&
+  !smokeWarmup.includes("await reflectionWarmupPromise")&&
   worldReadyHandoff.includes("window.__ELSN_STARTUP_DEFERRED_MAINTENANCE__")&&
   worldReadyHandoff.includes("if(!gameStarted||document.hidden)")&&
   worldReadyHandoff.includes("setTimeout(startDeferredMaintenance,700)")&&
