@@ -28,6 +28,10 @@ assert.match(capture,/hardwareConcurrency/);
 assert.match(capture,/captureZoneFrame/);
 assert.match(capture,/typeof clock\.pause !== 'function'/);
 assert.doesNotMatch(capture,/api\.render\(\)/,'The A/B capture must not force an extra synchronous full-scene render.');
+assert.match(capture,/captureCanvasBlob/,'A/B capture must use the asynchronous preserved-canvas Blob channel first.');
+assert.match(capture,/reader\.readAsDataURL\(blob\)/);
+assert.match(capture,/full-viewport compositor capture/);
+assert.match(capture,/JSON\.stringify\(captureErrors\)/,'A failed capture must report each independent capture-channel error.');
 assert.match(capture,/Page\.captureScreenshot/,'A/B capture must read the already-composited canvas rather than serializing it through toDataURL first.');
 assert.match(capture,/clip:\{x:bounds\.x,y:bounds\.y,width:bounds\.width,height:bounds\.height,scale:deviceScaleFactor\}/);
 assert.match(capture,/canvas\.screenshot\(\{type:'png',scale:'device',animations:'allow'/,'Playwright canvas screenshot must remain as a fallback at device-pixel resolution.');
@@ -39,7 +43,7 @@ assert.match(capture,/if\(shots\.length>120\)/);
 assert.match(capture,/if\(!manifest\.builds\.before\.build\|\|!manifest\.builds\.after\.build\)/);
 assert.match(capture,/Comparación rechazada: antes y después apuntan al mismo build/);
 assert.match(capture,/cameraReadback/);
-assert.equal((capture.match(/visualAudit:result\.visualAudit,waterReadback:result\.waterReadback,captureMs:result\.captureMs,clock:result\.clockState/g)||[]).length,2,
+assert.equal((capture.match(/visualAudit:result\.visualAudit,waterReadback:result\.waterReadback,captureMs:result\.captureMs,captureErrors:result\.captureErrors,clock:result\.clockState/g)||[]).length,2,
   'Both baseline and candidate capture records must persist the actual water snapshot before A/B comparison.');
 assert.match(capture,/profilesPerIsland: comparisonPlan\.profileCount/);
 assert.match(capture,/shots\.length!==expectedFramesPerBuild/);

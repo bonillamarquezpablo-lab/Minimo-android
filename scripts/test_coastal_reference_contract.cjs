@@ -30,6 +30,8 @@ assert.doesNotMatch(html, /const groundDebugEnabled=testModeEnabled/,
 assert.match(html, /if\(testModeEnabled\)\{[\s\S]*?window\.__ELSN_TEST__=/,
   'The test hooks must only be created when ?test=1 is present');
 assert.match(html, /preserveDrawingBuffer:testModeEnabled/, 'Only test mode may preserve the WebGL drawing buffer for PNG readback');
+assert.match(html,/captureCanvasBlob:\(\)=>new Promise/,'Test-mode WebGL capture must expose a non-blocking Blob readback without replacing the legacy capture API.');
+assert.match(html,/targetCanvas\.toBlob\(/);
 for (const api of ['setCamera:', 'setIslandShadowReceiving:', 'setWaterState:', 'diagnostics:', 'snapshot:', 'stop:', 'render:', 'captureCanvas:']) {
   assert.ok(html.includes(api), `Missing deterministic test hook: ${api}`);
 }

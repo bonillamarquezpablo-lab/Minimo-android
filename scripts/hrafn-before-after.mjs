@@ -112,11 +112,7 @@ async function captureZoneFrame(page, shot, phase, label) {
     clock.pause();
     const clockState = clock.setTime(hour);
     api.setCamera(camera);
-    // The setter owns the canonical oceanTime/tide closure in both builds.
-    // 0.6.407 predates the newer snapshot fields, so record the successful setter
-    // acknowledgement as a legacy readback instead of rejecting a valid baseline.
     api.setWaterState({time:hour,tide,freeze:true});
-    const waterStateAcknowledged=true;
     const cameraReadback = api.sceneViewSnapshot();
     const actualPosition = cameraReadback?.camera || null;
     const actualTarget = cameraReadback?.target || null;
@@ -141,89 +137,91 @@ async function captureZoneFrame(page, shot, phase, label) {
     if(rawWaterReadback?.tide?.mode&&rawWaterReadback.tide.mode!==expectedTideMode){
       throw new Error('La marea real no coincide con la solicitada: '+JSON.stringify({expectedTideMode,waterReadback:rawWaterReadback}));
     }
-    if(!Number.isFinite(actualWaterTime)&&waterStateAcknowledged!==true){
-      throw new Error('La versión antigua no confirmó setWaterState antes de capturar: '+JSON.stringify({expectedHour:hour,waterReadback:rawWaterReadback}));
-    }
     const waterReadback={
       ...rawWaterReadback,
       oceanTime:Number.isFinite(actualWaterTime)?actualWaterTime:hour,
       tide:rawWaterReadback?.tide||{mode:expectedTideMode,verification:'setWaterState-acknowledged-legacy'},
       clockVerification:Number.isFinite(actualWaterTime)?'snapshot-readback':'setWaterState-acknowledged-legacy'
     };
-    return {clockState:clockReadback||clockState,cameraReadback,cameraVerified,waterStateAcknowledged,waterReadback};
+    return {clockState:clockReadback||clockState,cameraReadback,cameraVerified,waterReadback};
   }, {camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural'}), 20000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara');
 
-  // Let Babylon present the selected camera through its normal render loop.
-  // Never force an extra synchronous scene.render() for screenshot generation.
+  // Do not request another game render; capture the buffer produced by the regular Babylon loop.
   await page.waitForTimeout(750);
 
   const canvas=page.locator('#renderCanvas');
   const canvasInfo=await withTimeout(canvas.evaluate(element=>({width:element.width,height:element.height})),5000,label+' canvas dimensions');
-  const bounds=await withTimeout(canvas.boundingBox(),5000,label+' canvas bounds');
-  if(!bounds||bounds.width<1||bounds.height<1)throw new Error(label+' '+shot.zoneId+' '+phase.id+': el canvas no está visible para captura.');
   if(!Number.isInteger(canvasInfo.width)||!Number.isInteger(canvasInfo.height)||canvasInfo.width<640||canvasInfo.height<360){
     throw new Error(label+' '+shot.zoneId+' '+phase.id+': resolución del canvas no válida '+JSON.stringify(canvasInfo));
   }
 
   let bytes=null,method='',pngAudit=null;
-  let compositorError=null,playwrightError=null;
-  // Primary path: capture the already-composited canvas surface through CDP.
-  // This avoids canvas.toDataURL(), base64 re-encoding, Image.decode() and getImageData(),
-  // which blocked for 60 seconds under ANGLE SwiftShader in the previous run.
-  let session=null;
-  try{
-    session=await withTimeout(page.context().newCDPSession(page),5000,'CDP session creation');
-    const shotResult=await withTimeout(session.send('Page.captureScreenshot',{
-      format:'png',
-      fromSurface:true,
-      captureBeyondViewport:false,
-      optimizeForSpeed:true,
-      clip:{x:bounds.x,y:bounds.y,width:bounds.width,height:bounds.height,scale:deviceScaleFactor}
-    }),30000,label+' '+shot.zoneId+' '+phase.id+' compositor canvas capture');
-    bytes=Buffer.from(shotResult.data||'','base64');
-    pngAudit=inspectPng(bytes,label+' '+shot.zoneId+' '+phase.id+' compositor');
-    if(pngAudit.width!==canvasInfo.width||pngAudit.height!==canvasInfo.height){
-      throw new Error('El compositor devolvió '+pngAudit.width+'×'+pngAudit.height+' pero el canvas mide '+canvasInfo.width+'×'+canvasInfo.height+'.');
+  const captureErrors={blob:null,cdp:null,playwright:null,legacy:null};
+  const acceptPng=(candidate,captureMethod)=>{
+    const audit=inspectPng(candidate,label+' '+shot.zoneId+' '+phase.id+' '+captureMethod);
+    if(audit.width!==canvasInfo.width||audit.height!==canvasInfo.height){
+      throw new Error(captureMethod+' devolvió '+audit.width+'×'+audit.height+' pero el canvas mide '+canvasInfo.width+'×'+canvasInfo.height+'.');
     }
-    method='cdp-canvas-composited-frame';
-  }catch(error){
-    compositorError=String(error?.message||error);
-    bytes=null;pngAudit=null;
-  }finally{
-    if(session)await withTimeout(session.detach(),2000,'CDP session detach').catch(()=>{});
+    bytes=candidate;pngAudit=audit;method=captureMethod;
+  };
+
+  // Primary path: asynchronous Blob encoding. Unlike toDataURL(), this does not synchronously
+  // serialize the whole preserved WebGL drawing buffer on the page's main thread.
+  try{
+    const dataUrl=await withTimeout(page.evaluate(async()=>{
+      const api=window.__ELSN_TEST__;
+      if(typeof api?.captureCanvasBlob!=='function')throw new Error('captureCanvasBlob is not available in this test build.');
+      const blob=await api.captureCanvasBlob();
+      if(!(blob instanceof Blob)||blob.size<10000)throw new Error('captureCanvasBlob returned an empty or invalid Blob.');
+      return await new Promise((resolve,reject)=>{
+        const reader=new FileReader();
+        reader.onload=()=>resolve(String(reader.result||''));
+        reader.onerror=()=>reject(new Error('FileReader could not encode the captured PNG Blob.'));
+        reader.readAsDataURL(blob);
+      });
+    }),20000,label+' '+shot.zoneId+' '+phase.id+' asynchronous Blob capture');
+    const match=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl||'');
+    if(!match)throw new Error('The async Blob channel did not return a PNG data URL.');
+    acceptPng(Buffer.from(match[1],'base64'),'game-canvas-async-blob');
+  }catch(error){captureErrors.blob=String(error?.message||error);}
+
+  // First fallback: capture the complete viewport compositor surface without a crop rectangle.
+  // The target game canvas fills the mobile viewport, and omitting clip avoids a second layout/readback path.
+  if(!bytes){
+    let session=null;
+    try{
+      session=await withTimeout(page.context().newCDPSession(page),3000,'CDP session creation');
+      const result=await withTimeout(session.send('Page.captureScreenshot',{
+        format:'png',fromSurface:true,captureBeyondViewport:false,optimizeForSpeed:true
+      }),12000,label+' '+shot.zoneId+' '+phase.id+' full-viewport compositor capture');
+      if(!result?.data)throw new Error('CDP returned no screenshot data.');
+      acceptPng(Buffer.from(result.data,'base64'),'cdp-viewport-composited-frame');
+    }catch(error){captureErrors.cdp=String(error?.message||error);}
+    finally{if(session)await withTimeout(session.detach(),1500,'CDP session detach').catch(()=>{});}
   }
 
-  // Secondary path: Playwright screenshots the canvas element at device resolution.
+  // Second fallback: Playwright captures the viewport (not the canvas element) at device scale.
   if(!bytes){
     try{
-      bytes=await withTimeout(canvas.screenshot({type:'png',scale:'device',animations:'allow',timeout:25000}),30000,
-        label+' '+shot.zoneId+' '+phase.id+' Playwright canvas screenshot');
-      pngAudit=inspectPng(bytes,label+' '+shot.zoneId+' '+phase.id+' Playwright canvas');
-      if(pngAudit.width!==canvasInfo.width||pngAudit.height!==canvasInfo.height){
-        throw new Error('Playwright devolvió '+pngAudit.width+'×'+pngAudit.height+' pero el canvas mide '+canvasInfo.width+'×'+canvasInfo.height+'.');
-      }
-      method='playwright-canvas-screenshot';
-    }catch(error){
-      playwrightError=String(error?.message||error);
-      bytes=null;pngAudit=null;
-    }
+      const screenshot=await withTimeout(page.screenshot({type:'png',fullPage:false,animations:'disabled',timeout:10000}),12000,
+        label+' '+shot.zoneId+' '+phase.id+' Playwright viewport screenshot');
+      acceptPng(screenshot,'playwright-viewport-screenshot');
+    }catch(error){captureErrors.playwright=String(error?.message||error);}
   }
 
-  // Last-resort compatibility path for older Chromium builds. It has a strict timeout
-  // so a blocked data-URL readback cannot hold the whole inspection for another minute.
+  // Last compatibility fallback: retain the old synchronous data-URL API, but never let it stall the run.
   if(!bytes){
-    const dataUrl=await withTimeout(page.evaluate(()=>window.__ELSN_TEST__?.captureCanvas?.()||null),20000,
-      label+' '+shot.zoneId+' '+phase.id+' legacy canvas readback');
-    const match=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl||'');
-    if(!match){
-      throw new Error(label+' '+shot.zoneId+' '+phase.id+': no se pudo extraer el canvas. CDP: '+(compositorError||'n/d')+' · Playwright: '+(playwrightError||'n/d'));
-    }
-    bytes=Buffer.from(match[1],'base64');
-    pngAudit=inspectPng(bytes,label+' '+shot.zoneId+' '+phase.id+' legacy readback');
-    if(pngAudit.width!==canvasInfo.width||pngAudit.height!==canvasInfo.height){
-      throw new Error('La lectura heredada devolvió una resolución distinta de la del canvas.');
-    }
-    method='game-canvas-readback-fallback';
+    try{
+      const dataUrl=await withTimeout(page.evaluate(()=>window.__ELSN_TEST__?.captureCanvas?.()||null),8000,
+        label+' '+shot.zoneId+' '+phase.id+' legacy canvas readback');
+      const match=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl||'');
+      if(!match)throw new Error('The legacy canvas API did not return a PNG data URL.');
+      acceptPng(Buffer.from(match[1],'base64'),'game-canvas-legacy-readback');
+    }catch(error){captureErrors.legacy=String(error?.message||error);}
+  }
+
+  if(!bytes){
+    throw new Error(label+' '+shot.zoneId+' '+phase.id+': todos los canales de captura fallaron. '+JSON.stringify(captureErrors));
   }
 
   return {
@@ -233,6 +231,7 @@ async function captureZoneFrame(page, shot, phase, label) {
     visualAudit:{method:'Pillow report audit',pending:true},
     waterReadback:prepared.waterReadback,
     captureMs:Date.now()-captureStartedAt,
+    captureErrors,
     ...prepared
   };
 }
@@ -629,7 +628,7 @@ try {
       file:relative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
       camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,
-      visualAudit:result.visualAudit,waterReadback:result.waterReadback,captureMs:result.captureMs,clock:result.clockState,tide:shot.tide||'natural'};
+      visualAudit:result.visualAudit,waterReadback:result.waterReadback,captureMs:result.captureMs,captureErrors:result.captureErrors,clock:result.clockState,tide:shot.tide||'natural'};
     manifest.builds.before.captures.push(capture);
     const zone=manifest.zones.find(item=>item.id===shot.zoneId);
     const row=zone?.phases.find(item=>item.id===shot.phaseId);
@@ -659,7 +658,7 @@ try {
       file:relative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
       camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,
-      visualAudit:result.visualAudit,waterReadback:result.waterReadback,captureMs:result.captureMs,clock:result.clockState,tide:shot.tide||'natural'};
+      visualAudit:result.visualAudit,waterReadback:result.waterReadback,captureMs:result.captureMs,captureErrors:result.captureErrors,clock:result.clockState,tide:shot.tide||'natural'};
     manifest.builds.after.captures.push(capture);
     const zone=manifest.zones.find(item=>item.id===shot.zoneId);
     const row=zone?.phases.find(item=>item.id===shot.phaseId);
