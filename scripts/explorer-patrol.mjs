@@ -522,7 +522,22 @@ function classifyAgents(global, islandRows, physicalRouteComplete = false) {
         ...measuredValues.map(([, value]) => Math.abs(value)),
         measurements.maximumSupportPointGapMeters || 0
       );
-      uLfMeasured.push({ ...base, gapMeters: gap });
+      const houseVisibilityNotConfirmed = group.id === 'houses' && row.enabled !== true;
+      uLfMeasured.push({
+        ...base,
+        gapMeters: gap,
+        validationState: houseVisibilityNotConfirmed
+          ? (row.enabled === false ? 'hidden-in-isolated-test-awaiting-runtime-repair-check' : 'visibility-not-verified')
+          : 'measured'
+      });
+      if (houseVisibilityNotConfirmed) {
+        if (gap > 0.02) {
+          ulfMissing.push(row.enabled === false
+            ? rowName + ': la prueba aislada la encontró deshabilitada; la diferencia de ' + (gap * 100).toFixed(1) + ' cm no demuestra un defecto visible en la partida. Falta validar la reparación automática del juego normal.'
+            : rowName + ': no se pudo verificar si la estructura está visible al jugador; la diferencia de apoyo queda pendiente de confirmación.');
+        }
+        continue;
+      }
       if (gap > 0.02) {
         const location = [base.village, Number.isInteger(base.buildingIndex) ? 'cabaña ' + (base.buildingIndex + 1) : null, base.nearestIsland].filter(Boolean).join(' · ');
         ulfIssues.push({
