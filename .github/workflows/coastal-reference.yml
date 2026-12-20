@@ -16,6 +16,7 @@ on:
       - 'scripts/validate_explorer_patrol_report.mjs'
       - 'scripts/test_explorer_patrol.mjs'
       - 'scripts/test_explorer_patrol_report.mjs'
+      - '.github/workflows/explorer-patrol.yml'
       - 'scripts/test_npc_agent_core.cjs'
       - 'scripts/test_npc_agent_dashboard_contract.cjs'
       - 'index.html'
@@ -322,13 +323,14 @@ jobs:
           node scripts/run-unified-inspector.mjs
 
       - name: Run physical specialist patrol across all 13 islands
+        id: physical_patrol
         if: always() && steps.candidate_server.outcome == 'success'
         env:
           PATROL_TEST_URL: http://127.0.0.1:4175/
         run: node scripts/explorer-patrol.mjs
 
       - name: Validate specialist patrol coverage and evidence
-        if: always()
+        if: always() && steps.physical_patrol.outcome != 'skipped'
         run: node scripts/validate_explorer_patrol_report.mjs
 
       - name: Upload diagnostic manifests before the visual bundle
