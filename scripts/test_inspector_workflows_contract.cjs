@@ -42,7 +42,7 @@ assert.match(workflow,/git fetch --no-tags origin "\$BASE_REF"/);
 assert.match(workflow,/git rev-parse "\$GITHUB_SHA\^"/);
 assert.ok(workflow.includes('BASE_REF="release/elsn-0.6.407-final"'),'The 0.6.408 A/B candidate must use the exact clean 0.6.407 release as its pre-texture baseline.');
 assert.ok(workflow.includes("github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'deep'"),'Every new texture-candidate push must run the Deep A/B capture.');
-assert.equal(workflow.split("(github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')").length-1>=3,"Candidate pushes must resolve/build and serve the pre-texture baseline for A/B capture.");
+assert.ok(workflow.split("(github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')").length-1>=3,"Candidate pushes must resolve/build and serve the pre-texture baseline for A/B capture.");
 assert.match(workflow,/inputs\.run_specialist_agents == true/,'Specialists require explicit opt-in.');
 assert.match(workflow,/inputs\.publish_inspector_artifacts == true/,'Phase-6 artifact publication requires explicit opt-in.');
 assert.match(workflow,/for attempt in \$\(seq 1 32\); do/);
