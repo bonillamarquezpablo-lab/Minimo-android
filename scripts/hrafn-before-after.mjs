@@ -168,21 +168,32 @@ async function captureZoneFrame(page, shot, phase, label) {
   // Primary path: asynchronous Blob encoding. Unlike toDataURL(), this does not synchronously
   // serialize the whole preserved WebGL drawing buffer on the page's main thread.
   try{
-    const dataUrl=await withTimeout(page.evaluate(async()=>{
+    const blobResult=await withTimeout(page.evaluate(async()=>{
       const api=window.__ELSN_TEST__;
-      if(typeof api?.captureCanvasBlob!=='function')throw new Error('captureCanvasBlob is not available in this test build.');
-      const blob=await api.captureCanvasBlob();
-      if(!(blob instanceof Blob)||blob.size<10000)throw new Error('captureCanvasBlob returned an empty or invalid Blob.');
-      return await new Promise((resolve,reject)=>{
+      const targetCanvas=document.getElementById('renderCanvas');
+      if(!targetCanvas)throw new Error('Render canvas is missing in this test build.');
+      // New candidates expose a named API; the 0.6.407 baseline predates it.
+      // Use the native canvas Blob channel on that historical build instead of
+      // rejecting the comparison before trying the same asynchronous WebGL readback.
+      const source=typeof api?.captureCanvasBlob==='function'?'game-test-api-blob':'native-canvas-blob-compat';
+      const blob=source==='game-test-api-blob'
+        ?await api.captureCanvasBlob()
+        :await new Promise((resolve,reject)=>{
+          try{targetCanvas.toBlob(value=>value?resolve(value):reject(new Error('HTMLCanvasElement.toBlob returned an empty Blob')),'image/png');}
+          catch(error){reject(error);}
+        });
+      if(!(blob instanceof Blob)||blob.size<10000)throw new Error('The asynchronous canvas channel returned an empty or invalid Blob.');
+      const dataUrl=await new Promise((resolve,reject)=>{
         const reader=new FileReader();
         reader.onload=()=>resolve(String(reader.result||''));
         reader.onerror=()=>reject(new Error('FileReader could not encode the captured PNG Blob.'));
         reader.readAsDataURL(blob);
       });
+      return {dataUrl,source};
     }),20000,label+' '+shot.zoneId+' '+phase.id+' asynchronous Blob capture');
-    const match=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl||'');
+    const match=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(blobResult?.dataUrl||'');
     if(!match)throw new Error('The async Blob channel did not return a PNG data URL.');
-    acceptPng(Buffer.from(match[1],'base64'),'game-canvas-async-blob');
+    acceptPng(Buffer.from(match[1],'base64'),blobResult.source||'native-canvas-blob-compat');
   }catch(error){captureErrors.blob=String(error?.message||error);}
 
   // First fallback: capture the complete viewport compositor surface without a crop rectangle.
