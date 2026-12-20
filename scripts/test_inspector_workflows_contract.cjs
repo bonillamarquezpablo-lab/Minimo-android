@@ -37,11 +37,12 @@ assert.ok(workflow.includes("github.event_name == 'workflow_dispatch' && inputs.
 assert.ok(workflow.includes("github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0'"),'The scheduled Sunday Deep audit must resolve an A/B baseline.');
 assert.match(mainTriggers,/schedule:/,'The Inspector must run on its unattended schedule.');
 assert.match(workflow,/timezone: 'Europe\/Madrid'/,'Nightly runs must follow the Madrid time zone.');
-assert.ok(workflow.includes("INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'complete') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}"),'Manual runs default to Quick, candidate and nightly pushes use Complete, and Sunday retains Deep.');
+assert.ok(workflow.includes("INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}"),'Manual runs default to Quick, the texture candidate push and Sunday schedule run Deep, and ordinary pushes stay Complete.');
 assert.match(workflow,/git fetch --no-tags origin "\$BASE_REF"/);
 assert.match(workflow,/git rev-parse "\$GITHUB_SHA\^"/);
 assert.ok(workflow.includes('BASE_REF="release/elsn-0.6.407-final"'),'The 0.6.408 A/B candidate must use the exact clean 0.6.407 release as its pre-texture baseline.');
-assert.ok(!workflow.includes("github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'deep'"),'The candidate push must not enable Deep A/B during Phase 1.');
+assert.ok(workflow.includes("github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'deep'"),'Every new texture-candidate push must run the Deep A/B capture.');
+assert.equal(workflow.split("(github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')").length-1,3,"Candidate pushes must resolve/build and serve the pre-texture baseline for A/B capture.");
 assert.match(workflow,/inputs\.run_specialist_agents == true/,'Specialists require explicit opt-in.');
 assert.match(workflow,/inputs\.publish_inspector_artifacts == true/,'Phase-6 artifact publication requires explicit opt-in.');
 assert.match(workflow,/for attempt in \$\(seq 1 32\); do/);
