@@ -45,7 +45,7 @@ assert.match(capture,/captureScope==='single-coast-zone'[\s\S]*?skipReason/,'The
 assert.match(capture,/api\.waitForRenderFrame\(\{timeoutMs:60000\}\)/,'Each A/B image must wait for a new Babylon render-loop frame without repeating the full texture inventory.');
 assert.match(capture,/typeof api\.waitForRenderFrame!=='function'/);
 assert.match(capture,/frameBarrier\?\.ready!==true\|\|Number\(frameBarrier\?\.framesDelta\)<1/);
-assert.match(capture,/api\.prepareCaptureFrame\(\{timeoutMs:120000\}\)/,'The full startup readiness/texture audit must still run once per build.');
+assert.match(capture,/api\.prepareCaptureFrame\(\{\s*timeoutMs:\s*120000\s*\}\)/,'The full startup readiness/texture audit must still run once per build.');
 assert.match(capture,/frameBarrier\?\.ready!==true/);
 assert.match(capture,/preparación de cámara y fotograma/);
 assert.match(capture,/frameBarrier:result\.frameBarrier/);
