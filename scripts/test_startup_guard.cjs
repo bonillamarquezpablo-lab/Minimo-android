@@ -191,16 +191,16 @@ assert.ok(gameplayHandoff.includes("startupProgressPanel=document.getElementById
 const smokeWarmupStart=builder.indexOf('smoke_warmup_replacement = ');
 const smokeWarmupEnd=builder.indexOf('if html.count(smoke_warmup_marker)',smokeWarmupStart);
 const smokeWarmup=smokeWarmupStart>=0&&smokeWarmupEnd>smokeWarmupStart?builder.slice(smokeWarmupStart,smokeWarmupEnd):'';
-assert.ok(smokeWarmup.includes("queued-after-world-ready")&&
+assert.ok(smokeWarmup.includes("building-during-loading")&&
+  smokeWarmup.includes("const smokeWarmupPromise=prepareAmbientSmokePuffs()")&&
+  smokeWarmup.includes("Promise.resolve(smokeWarmupPromise).then(")&&
   !smokeWarmup.includes("await prepareAmbientSmokePuffs()")&&
   !smokeWarmup.includes("auditHabitableStructures(true)")&&
   smokeWarmup.includes("const reflectionWarmupPromise=syncNordicWaterReflectionIsland()")&&
   !smokeWarmup.includes("await reflectionWarmupPromise")&&
   worldReadyHandoff.includes("window.__ELSN_STARTUP_DEFERRED_MAINTENANCE__")&&
-  worldReadyHandoff.includes("if(!gameStarted||document.hidden)")&&
-  worldReadyHandoff.includes("setTimeout(startDeferredMaintenance,700)")&&
-  worldReadyHandoff.includes("prepareAmbientSmokePuffs()"),
-  'Optional smoke pools, full structure audit and reflection warmup must not block worldReady; smoke pools are deferred until gameplay, structure audit stays on its existing runtime cadence, and reflections stay in the render loop.');
+  worldReadyHandoff.includes("deferredMaintenance.state='world-ready'"),
+  'Smoke pools and water reflections must prewarm asynchronously during loading; the full structure audit remains on runtime cadence and none may block worldReady.');
 const gameplayTransition = builder.slice(builder.indexOf('gameplay_transition_replacement = '), builder.indexOf('if html.count(gameplay_transition_marker)', builder.indexOf('gameplay_transition_replacement = ')));
 assert.ok(gameplayTransition.includes("document.body.classList.remove('booting','boot-failed','intro-open')") &&
   gameplayTransition.includes("document.body.classList.add('game-running')") &&
