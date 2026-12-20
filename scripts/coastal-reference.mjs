@@ -350,24 +350,44 @@ async function main() {
       const d = window.__ELSN_TEST__?.diagnostics?.();
       return Number.isInteger(d?.activeTidalFoamIslandIndex) && d.activeTidalFoamIslandIndex >= 0;
     }, undefined, { timeout: 45000, polling: 200 });
-    const beachWarmup = await page.evaluate(() => {
+    const beachWarmup = await page.evaluate(async () => {
       const api = window.__ELSN_TEST__;
       let diagnostics = null;
+      let totalFramesWaited = 0;
       for (let pass = 0; pass < 4; pass++) {
         api.setWaterState({ time: 37 + pass * 0.25, tide: 'natural' });
         diagnostics = api.sheetOpacityDepth();
-        if (diagnostics.submergedVertices > 0) break;
+        const deadline = performance.now() + 12000;
+        while (diagnostics.workComplete !== true &&
+          totalFramesWaited < 600 && performance.now() < deadline) {
+          await new Promise(resolve => requestAnimationFrame(resolve));
+          totalFramesWaited++;
+          diagnostics = api.sheetOpacityDepth();
+        }
+        if (diagnostics.workComplete === true && diagnostics.submergedVertices > 0) {
+          return { ...diagnostics, framesWaited: totalFramesWaited, completedPass: pass };
+        }
       }
-      return diagnostics;
+      return { ...diagnostics, framesWaited: totalFramesWaited, completedPass: null };
     });
     manifest.beachWarmup = {
       durationMs: Number((performance.now() - stepStartedAt).toFixed(1)),
       thresholdDepthMeters: beachWarmup.thresholdDepthMeters,
       submergedVertices: beachWarmup.submergedVertices,
-      depthRangeMeters: beachWarmup.depthRangeMeters
+      depthRangeMeters: beachWarmup.depthRangeMeters,
+      sampledVertexCount: beachWarmup.sampledVertexCount,
+      maximumSampledDepthMeters: beachWarmup.maxSampledDepthMeters,
+      updatedColumns: beachWarmup.updatedColumns,
+      totalColumns: beachWarmup.totalColumns,
+      workComplete: beachWarmup.workComplete,
+      framesWaited: beachWarmup.framesWaited,
+      completedPass: beachWarmup.completedPass
     };
+    assert.equal(beachWarmup.workComplete, true,
+      'La actualización progresiva de la lámina no terminó antes de medir sus vértices: ' + JSON.stringify(manifest.beachWarmup));
     assert.ok(beachWarmup.submergedVertices > 0,
-      'La sonda de la lámina no encontró vértices sumergidos más de 3 cm; la prueba no puede aislar alpha.');
+      'La sonda completa de la lámina no encontró vértices sumergidos más de 3 cm; profundidad máxima medida: ' +
+      String(beachWarmup.maxSampledDepthMeters) + ' m.');
     console.log('[coastal-reference] wash depth probes populated: ' + beachWarmup.submergedVertices + ' submerged vertices');
 
     stepStartedAt = performance.now();
