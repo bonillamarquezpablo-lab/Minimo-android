@@ -48,7 +48,7 @@ assert.match(capture,/freeze:true/);
 assert.match(capture,/rawWaterReadback=api\.snapshot\(\)/);
 assert.match(capture,/waterStateAcknowledged!==true/);
 assert.match(capture,/setWaterState-acknowledged-legacy/);
-assert.match(capture,/waterReadback\?\.tide\?\.mode/);
+assert.match(capture,/rawWaterReadback\?\.tide\?\.mode/);
 assert.match(capture,/estado interno del agua distinto/);
 assert.match(report,/Internal ocean clock mismatch/);
 assert.match(report,/Internal tide mode mismatch/);
