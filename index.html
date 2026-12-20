@@ -2151,7 +2151,7 @@ startupModelPrefetchReport.status='fetching-in-background';
  const coastalReferenceMode=new URLSearchParams(window.location.search).get('coastref')==='1';
  const playerStartupTestEnabled=new URLSearchParams(window.location.search).get('playertest')==='1';
  const groundDebugEnabled=new URLSearchParams(window.location.search).get('grounddebug')==='1';
- const coastalDiagnosticsEnabled=groundDebugEnabled||testModeEnabled;
+ const coastalDiagnosticsEnabled=groundDebugEnabled||testModeEnabled||coastalReferenceMode;
   // Solo ?test=1: interruptores de aislamiento para capturas A/B; nunca activos en juego normal.
   const coastalDiagnosticOverrides={disableShortVertexWaves:false,disableNearWaterDetail:false};
  const realPlayerArmTuningEnabled=true;
@@ -9252,12 +9252,10 @@ function createRealWeapon(type='axe'){
  let nordicWaterMirror=null,activeWaterReflectionIslandIndex=-2;
  let nordicWaterReflectionBuildPromise=null,requestedWaterReflectionIslandIndex=-2,waterReflectionBuildGeneration=0;
  function yieldWaterReflectionBuildFrame(){
-  return new Promise(resolve=>{
-   let settled=false;
-   const finish=()=>{if(settled)return;settled=true;resolve();};
-   try{requestAnimationFrame(finish);}catch(_){}
-   setTimeout(finish,32);
-  });
+  // Reflection-list construction is background scene preparation, not animation.
+  // Yield to the browser task queue so it progresses even when SwiftShader renders
+  // below 1 FPS; waiting on requestAnimationFrame couples every batch to FPS.
+  return new Promise(resolve=>setTimeout(resolve,0));
  }
  function syncNordicWaterReflectionIsland(){
   if(!nordicWaterMirror||isPerformanceMode)return Promise.resolve(false);
