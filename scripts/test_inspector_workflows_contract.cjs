@@ -88,6 +88,10 @@ assert.ok(rs.includes("const INSPECTOR_LEVEL=process.env.INSPECTOR_LEVEL||'quick
 assert.ok(rs.includes("if(/Arranque del juego y modelo vikingo real/.test(name))return 1;"),'Quick must contain only the startup check.');
 assert.ok(rs.includes("if(/Texturas, carga y preparación de cámara|Cimentación, estructuras|Referencias costeras|Inventario completo|Capturas visuales y diagnóstico de fauna|Lámina e informe visual de fauna|Informe visual unificado|Lámina de referencias/.test(name))return 2;"),'Complete must add the world, wildlife and graphics audit.');
 assert.ok(rs.includes("return 3;")&&rs.includes("Informe visual ANTES"),'Deep must add the before/after and performance comparison.');
+assert.ok(rs.includes("INSPECTOR_CAPTURE_ONLY==='ab-smoke'")&&rs.includes('Ejecución dirigida'),'The candidate capture smoke must bypass unrelated serial world inspections.');
+assert.ok(rs.includes("HRAFN_CAPTURE_SCOPE:process.env.HRAFN_CAPTURE_SCOPE||'full'"),'The unified inspector must pass bounded/full capture scope to the A/B worker.');
+assert.ok(workflow.includes("HRAFN_CAPTURE_SCOPE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'single-coast-zone' || 'full' }}"),'Candidate pushes must begin with one coastal zone; manual and scheduled audits must preserve all-island coverage.');
+assert.ok(workflow.includes("INSPECTOR_CAPTURE_ONLY: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'ab-smoke' || '' }}"),'Candidate pushes must run the bounded A/B path directly.');
 assert.ok(rs.includes("phaseLevel(name)>LEVEL_RANK[INSPECTOR_LEVEL]"),'The selected inspection level must skip higher-cost phases.');
 assert.ok(rs.includes("child.once('exit'"),'Inspector phases must settle on child exit rather than waiting for inherited stdio close.');
 console.log('Inspector workflow routing and baseline fallback contract: OK');
