@@ -132,6 +132,6 @@ const bootStart=capture.indexOf('async function bootGame',sampleStart);
 assert.ok(sampleStart>=0&&bootStart>sampleStart,'Performance sampler function must remain discoverable.');
 const performanceSampler=capture.slice(sampleStart,bootStart);
 assert.doesNotMatch(performanceSampler,/__elSinNombreWaterDebugSnapshot/,'The A/B performance sampler must not trigger a second full health/water diagnostic pass for every sample.');
-assert.match(performanceSampler,/waterUpdateMs: runtime\\.waterUpdateMs/,'Water update timing must come from the already-collected health snapshot.');
-assert.match(performanceSampler,/waterNormalMs: runtime\\.waterNormalMs/,'Water normal timing must come from the already-collected health snapshot.');
+assert.match(performanceSampler,/waterUpdateMs: runtime\.waterUpdateMs/,'Water update timing must come from the already-collected health snapshot.');
+assert.match(performanceSampler,/waterNormalMs: runtime\.waterNormalMs/,'Water normal timing must come from the already-collected health snapshot.');
 console.log('MULTI-ZONE A/B + FOUR HOURS + FULL-RESOLUTION CAPTURE CONTRACT OK');
