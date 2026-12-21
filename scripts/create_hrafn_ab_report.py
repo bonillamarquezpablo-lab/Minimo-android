@@ -17,7 +17,12 @@ capture_plan = manifest.get("capturePlan") or {}
 capture_scope = str(capture_plan.get("scope") or "full")
 expected_frames = int(capture_plan.get("expectedFramesPerBuild") or 0)
 expected_zones = int(capture_plan.get("zones") or 0)
-if len(phases) != 4:
+if capture_scope == "single-view":
+    if expected_frames not in (1, 4) or expected_zones != 1 or capture_plan.get("sourceCoverageIslandCount") != 13:
+        raise SystemExit("A manual single-view capture must contain one or four views for one selected island and retain the 13-island world index.")
+    if len(phases) != expected_frames:
+        raise SystemExit("The manual single-view phase list does not match its requested capture count.")
+elif len(phases) != 4:
     raise SystemExit("Expected four complete day/night comparison phases.")
 if capture_scope == "single-coast-zone":
     if expected_frames != 4 or expected_zones != 1 or capture_plan.get("sourceCoverageIslandCount") != 13:
@@ -25,7 +30,7 @@ if capture_scope == "single-coast-zone":
 elif capture_scope == "full":
     if expected_frames != 104 or expected_zones != 26:
         raise SystemExit("The full coastal A/B capture must contain 26 zones and 104 views per build.")
-else:
+elif capture_scope != "single-view":
     raise SystemExit("Unknown coastal A/B capture scope: " + capture_scope)
 if len(zones) != expected_zones:
     raise SystemExit("The coastal A/B zone count does not match the declared capture scope.")
