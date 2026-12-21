@@ -20,9 +20,9 @@ assert.match(sandTextureBlock[0],/wind ripples/);
 assert.match(sandTextureBlock[0],/pebbles/);
 assert.match(sandTextureBlock[0],/tileable:true/,
   "The runtime material must report that its wrapped texture builder is active.");
-assert.match(buildSite,/const size=isPerformanceMode\\?\\(isConstrainedMobile\\?512:768\\):1024/,
+assert.ok(buildSite.includes("const size=isPerformanceMode?(isConstrainedMobile?512:768):1024;"),
   "The site builder must recognize the canonical seamless sand texture source marker.");
-assert.match(buildSite,/const size=isPerformanceMode\\?\\(isConstrainedMobile\\?512:768\\):\\(highHeadroomQualityMobile\\?2048:1024\\)/,
+assert.ok(buildSite.includes("const size=isPerformanceMode?(isConstrainedMobile?512:768):(highHeadroomQualityMobile?2048:1024);"),
   "The build-time high-headroom selector must promote capable phones to 2K.");
 assert.match(sandTextureBlock[0],/const size=isPerformanceMode\?\(isConstrainedMobile\?512:768\):1024;/,
   "The source must retain the canonical marker for the high-headroom 2K sand tier.");
