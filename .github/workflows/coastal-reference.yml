@@ -209,11 +209,25 @@ jobs:
           echo "sha=$BASE_SHA" >> "$GITHUB_OUTPUT"
           echo "Hrafn baseline: $BASE_REF ($BASE_SHA)"
 
+      - name: Restore the exact pre-texture baseline build
+        id: baseline_build_cache
+        if: (github.event_name == 'workflow_dispatch' && (inputs.inspection_level == 'deep' || inputs.capture_only == true)) || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')
+        uses: actions/cache@v4
+        with:
+          path: .cache/hrafn-before-dist
+          key: el-sin-nombre-baseline-dist-${{ steps.baseline.outputs.sha }}-${{ steps.asset_cache_fingerprint.outputs.fingerprint }}
+
       - name: Build the baseline game in an isolated worktree
         if: (github.event_name == 'workflow_dispatch' && (inputs.inspection_level == 'deep' || inputs.capture_only == true)) || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')
         env:
           HRAFN_BASE_SHA: ${{ steps.baseline.outputs.sha }}
         run: |
+          if [ -s "$GITHUB_WORKSPACE/.cache/hrafn-before-dist/index.html" ]; then
+            mkdir -p "$RUNNER_TEMP/hrafn-before-dist"
+            cp -a "$GITHUB_WORKSPACE/.cache/hrafn-before-dist/." "$RUNNER_TEMP/hrafn-before-dist/"
+            echo "Restored exact pre-texture baseline build from the commit-keyed cache."
+            exit 0
+          fi
           CANDIDATE_VERSION="$(tr -d '[:space:]' < VERSION)"
           if [ -z "$CANDIDATE_VERSION" ]; then
             echo "Cannot determine the candidate game version from VERSION."
@@ -355,6 +369,8 @@ jobs:
           echo "Hrafn A/B baseline selected: $BASELINE_SHA (release $BASELINE_VERSION; candidate $CANDIDATE_VERSION)"
           mv "$RUNNER_TEMP/hrafn-before-source/dist" "$RUNNER_TEMP/hrafn-before-dist"
           test -s "$RUNNER_TEMP/hrafn-before-dist/index.html"
+          mkdir -p "$GITHUB_WORKSPACE/.cache/hrafn-before-dist"
+          cp -a "$RUNNER_TEMP/hrafn-before-dist/." "$GITHUB_WORKSPACE/.cache/hrafn-before-dist/"
 
       - name: Install report image support
         if: inputs.inspection_level != 'quick'
@@ -395,7 +411,15 @@ jobs:
           node scripts/test_inspector_workflows_contract.cjs
           node scripts/test_graphics_quality_contract.cjs
 
+      - name: Restore the exact candidate build
+        id: candidate_build_cache
+        uses: actions/cache@v4
+        with:
+          path: dist
+          key: el-sin-nombre-candidate-dist-${{ github.sha }}-${{ steps.asset_cache_fingerprint.outputs.fingerprint }}
+
       - name: Build the complete game and packaged assets
+        if: steps.candidate_build_cache.outputs.cache-hit != 'true'
         run: python scripts/build_site.py
 
       - name: Save downloaded assets even when another resource fails
