@@ -1006,6 +1006,13 @@
       const island=Number.isInteger(selectedZone.islandIndex)?' · Isla '+(selectedZone.islandIndex+1):'';
       $('compareZoneMeta').textContent=(selectedZone.label||selectedZone.id)+island+' · cámara y hora sincronizadas en ambos builds';
       const phaseRows=selectedZone.phases||selectedPreviews?.phases||[];
+      const usablePhase=row=>!!(row?.before?.cameraVerified&&row?.after?.cameraVerified&&
+        getPhaseCaptureUrl(selectedPreviews,'before',row.id)&&getPhaseCaptureUrl(selectedPreviews,'after',row.id));
+      if(!phaseRows.some(row=>row.id===activePhase&&usablePhase(row))){
+        const firstAvailable=phaseRows.find(usablePhase);
+        if(firstAvailable)activePhase=firstAvailable.id;
+      }
+      document.querySelectorAll('[data-phase]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.phase===activePhase)));
       selectedPhase=phaseRows.find(row=>row.id===activePhase)||null;
       const legacyStripMode=typeof selectedPreviews?.before==='string'&&typeof selectedPreviews?.after==='string';
       const phaseBeforeUrl=getPhaseCaptureUrl(selectedPreviews,'before',activePhase);
@@ -1023,10 +1030,10 @@
         ?Number(selectedZone.averageChangedPixelRatio)
         :measuredZoneRatios.length?measuredZoneRatios.reduce((sum,value)=>sum+value,0)/measuredZoneRatios.length:null;
       setCompareText('compareZoneCount',String(zones.length));
-      setCompareText('comparePhaseCount',availablePhases+' / 4');
+      setCompareText('comparePhaseCount',availablePhases+' / '+phaseRows.length);
       setCompareText('compareZoneDelta',zoneAverage!==null&&zoneAverage!==undefined&&Number.isFinite(Number(zoneAverage))?number(Number(zoneAverage)*100,1)+'%':'—');
-      setCompareText('compareCaptureState',availablePhases===4?'Completa':availablePhases>0?'Parcial':'Pendiente');
-      setCompareText('compareCaptureStateNote',availablePhases+' de 4 horas verificadas');
+      setCompareText('compareCaptureState',availablePhases===phaseRows.length&&phaseRows.length>0?'Completa':availablePhases>0?'Parcial':'Pendiente');
+      setCompareText('compareCaptureStateNote',availablePhases+' de '+phaseRows.length+' horas verificadas');
       setCompareText('compareOverallStatus',ready?'COMPARACIÓN DISPONIBLE':availablePhases?'EVIDENCIA PARCIAL':'ESPERANDO CAPTURAS');
       setCompareText('compareChangedRatio',phaseComparison.changedPixelRatio!==null&&phaseComparison.changedPixelRatio!==undefined?number(Number(phaseComparison.changedPixelRatio)*100,1)+'%':'—');
       setCompareText('compareChangedPixels',phaseComparison.changedPixels!==null&&phaseComparison.changedPixels!==undefined?number(phaseComparison.changedPixels,0)+' de '+number(phaseComparison.totalPixels,0)+' píxeles':'Sin medición disponible');
@@ -1078,7 +1085,7 @@
                   :'La inspección terminó sin imágenes publicadas. Revisa los archivos de la ejecución.';
         const archiveUrl=manifest?._sourceRun?.html_url?manifest._sourceRun.html_url+'#artifacts':'';
         setCompareEmpty('Capturas pendientes',message,false,archiveUrl);
-        $('phaseMeta').textContent=availablePhases+' / 4 horas disponibles';
+        $('phaseMeta').textContent=availablePhases+' / '+phaseRows.length+' horas disponibles';
         setCompareText('compareCaptureState',persistence?.status==='failed'?'No guardadas':persistence?.completeness==='partial'?'Parciales':'Pendiente');
         setCompareText('compareCaptureStatus','Esperando archivos');
         setCaptureSaveStatus(persistence?.status==='failed'?'El último guardado falló: '+String(persistence.error||'error de almacenamiento'):persistence?.completeness==='partial'?'Capturas parciales guardadas · '+(persistence.assets||0)+' archivos.':'Las descargas se activan al cargar las imágenes.');
@@ -1096,6 +1103,10 @@
       const sourceLabel=manifest?._isLastGood&&manifest?._sourceRun?' · informe #'+(manifest._sourceRun.run_number||'anterior'):'';
       if(persistence?.status==='published'){
         const partial=persistence?.completeness==='partial';
+        const captureRunStatus=$('captureRunStatus');
+        if(captureRunStatus)captureRunStatus.textContent=partial
+          ?'Captura parcial guardada. Las imágenes válidas ya están disponibles en esta galería.'
+          :'Captura guardada en el historial. Puedes abrirla, mover el deslizador o descargar las imágenes.';
         setCaptureSaveStatus((partial?'Capturas parciales guardadas · ':'Guardadas en el historial · ')+(persistence.assets||0)+' archivos · '+(persistence.zones||zones.length)+' zonas'+sourceLabel+'.');
         $('compareOverallStatus').textContent=partial?'CAPTURAS PARCIALES GUARDADAS':'CAPTURAS GUARDADAS';
       }else if(manifest?._isLastGood){
@@ -1110,7 +1121,7 @@
       $('afterTag').textContent='DESPUÉS · '+(data?.builds?.after?.build||'candidata');
       const comparison=selectedPhase?.comparison;
       const changed=comparison?.changedPixelRatio;
-      $('phaseMeta').textContent='Zona '+(zones.findIndex(zone=>zone.id===selectedZone.id)+1)+' / '+zones.length+' · '+(changed!=null?number(changed*100,1)+'% de píxeles distintos':'4 horas capturadas');
+      $('phaseMeta').textContent='Zona '+(zones.findIndex(zone=>zone.id===selectedZone.id)+1)+' / '+zones.length+' · '+(changed!=null?number(changed*100,1)+'% de píxeles distintos':availablePhases+' horas capturadas');
       updateCompareOverlay();
       return;
     }
