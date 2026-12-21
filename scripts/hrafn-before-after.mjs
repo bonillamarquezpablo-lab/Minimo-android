@@ -677,7 +677,7 @@ async function bootGame(label, url) {
       readiness: prepared,
       clock: clock.getState?.() || null
     };
-  }, ['single-view','capture-batch'].includes(captureScope));
+  }, ['single-view','capture-batch','matched-original-16'].includes(captureScope));
 
   const startupHeapTrace = await page.evaluate(() => {
     const trace = window.__ELSN_INSPECTOR_HEAP_TRACE;
@@ -694,7 +694,7 @@ async function bootGame(label, url) {
     }
     return trace.samples;
   });
-  const performance = ['single-coast-zone','single-view','capture-batch'].includes(captureScope)
+  const performance = ['single-coast-zone','single-view','capture-batch','matched-original-16'].includes(captureScope)
     ? {label,sampleCount:0,skipped:true,skipReason:'La captura puntual guarda evidencia visual; no ejecuta mediciones FPS ni diagnósticos de rendimiento.'}
     : await sampleGraphicsPerformance(page, label, startupHeapTrace);
   manifest.builds[label] = {
