@@ -8,6 +8,7 @@ on:
   push:
     branches: [main, feat/inspector-coastal-texture-ab-capture]
     paths:
+      - '.github/workflows/coastal-reference.yml'
       - 'scripts/fauna-visual-capture.mjs'
       - 'scripts/create_fauna_contact_sheet.py'
       - 'scripts/publish-inspector-status.mjs'
@@ -522,7 +523,7 @@ jobs:
           compression-level: 0
         continue-on-error: true
 
-      - name: Package status manifest and A/B previews for protected publication
+      - name: Package status manifest, original captures and previews for automatic publication
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -531,6 +532,8 @@ jobs:
             artifacts/unified-inspector/manifest.json
             artifacts/unified-inspector/inspection-report.md
             artifacts/hrafn-before-after/manifest.json
+            artifacts/hrafn-before-after/before/
+            artifacts/hrafn-before-after/after/
             artifacts/hrafn-before-after/previews/
             artifacts/explorer-patrol/
           if-no-files-found: warn
@@ -538,13 +541,11 @@ jobs:
           compression-level: 0
 
   publish-inspector-status:
-    name: 'Publicar informes y capturas en historial protegido'
+    name: 'Guardar automáticamente informes y capturas en el historial'
     needs: unified-inspector
     # Publish verified partial captures even when a later Inspector phase fails.
-    if: always()
+    if: always() && github.event_name != 'pull_request' && (github.ref_name == 'main' || github.ref_name == 'feat/inspector-single-view-capture' || github.ref_name == 'feat/inspector-coastal-texture-ab-capture')
     runs-on: ubuntu-24.04
-    environment:
-      name: inspector-status-publish
     timeout-minutes: 60
     permissions:
       contents: write
