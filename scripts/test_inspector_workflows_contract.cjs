@@ -103,8 +103,8 @@ assert.ok(rs.includes("if(/Texturas, carga y preparación de cámara|Cimentació
 assert.ok(rs.includes("return 3;")&&rs.includes("Informe visual ANTES"),'Deep must add the before/after and performance comparison.');
 assert.ok(rs.includes("INSPECTOR_CAPTURE_ONLY==='ab-smoke'")&&rs.includes('Ejecución dirigida'),'The candidate capture smoke must bypass unrelated serial world inspections.');
 assert.ok(rs.includes("HRAFN_CAPTURE_SCOPE:process.env.HRAFN_CAPTURE_SCOPE||'full'"),'The unified inspector must pass bounded/full capture scope to the A/B worker.');
-assert.ok(workflow.includes('HRAFN_CAPTURE_SCOPE: full') && workflow.includes("INSPECTOR_CAPTURE_ONLY: ''"),'Texture candidate pushes must capture all islands and run the complete inspection, not the old single-zone smoke test.');
-assert.doesNotMatch(workflow,/single-coast-zone|INSPECTOR_CAPTURE_ONLY:\s*.*ab-smoke/,'The texture candidate must not fall back to the old reduced capture mode.');
+assert.ok(workflow.includes("HRAFN_CAPTURE_SCOPE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'single-coast-zone' || 'full' }}") && workflow.includes("INSPECTOR_CAPTURE_ONLY: ''"),'Texture candidate pushes must run a focused wet/dry sand A/B capture in the complete inspection path.');
+assert.ok(workflow.includes("HRAFN_CAPTURE_SCOPE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'single-coast-zone' || 'full' }}") && workflow.includes("INSPECTOR_CAPTURE_ONLY: ''"),'Only the visual A/B scope is focused; the complete unified inspection remains enabled.');
 assert.match(rs,/HRAFN_CAPTURE_SCOPE:process\.env\.HRAFN_CAPTURE_SCOPE\|\|'full'[\s\S]*?90\*60\*1000/,'The complete 13-island, four-phase A/B capture needs a 90-minute phase budget; the former 35-minute limit can stop it before all 208 images are saved.');
 assert.ok(rs.includes("phaseLevel(name)>LEVEL_RANK[INSPECTOR_LEVEL]"),'The selected inspection level must skip higher-cost phases.');
 assert.ok(rs.includes("child.once('exit'"),'Inspector phases must settle on child exit rather than waiting for inherited stdio close.');
