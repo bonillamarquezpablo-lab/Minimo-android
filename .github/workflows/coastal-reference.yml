@@ -1,5 +1,6 @@
 name: Laboratorio nocturno y agentes especialistas — EL SIN NOMBRE
-# Optional graphics audit: run only when a visual or structural change needs evidence.
+# Full-world audit: run only when game rendering, assets or world simulation changes.
+# Inspector UI/capture-runner edits are covered by PR contracts and the manual capture-only path.
 
 on:
   # Run on push only when the Inspector/capture implementation itself changes.
@@ -9,7 +10,6 @@ on:
     paths:
       - 'scripts/fauna-visual-capture.mjs'
       - 'scripts/create_fauna_contact_sheet.py'
-      - 'scripts/run-unified-inspector.mjs'
       - 'scripts/publish-inspector-status.mjs'
       - 'scripts/explorer-patrol.mjs'
       - 'scripts/publish-explorer-patrol.mjs'
@@ -22,26 +22,16 @@ on:
       - 'index.html'
       - 'scripts/test_glb_loading.cjs'
       - 'scripts/test_release_contract.cjs'
-      - 'inspector/app.js'
-      - 'inspector/index.html'
-      - 'inspector/style.css'
-      - 'inspector/unified-workbench.css'
-      - 'scripts/test_inspector_capture_gallery_contract.cjs'
       - 'scripts/test_session_report_diagnostics.cjs'
       - 'scripts/build_site.py'
       - 'scripts/validate_release.py'
       - 'scripts/test_mobile_runtime_stability.cjs'
       - 'scripts/player-startup-smoke.mjs'
       - 'scripts/startup-readiness-core.cjs'
-      - 'scripts/hrafn-before-after.mjs'
-      - 'scripts/create_hrafn_ab_report.py'
       - 'scripts/scene-capture-inspection.mjs'
       - 'scripts/scene-capture-plan.json'
-      - 'scripts/test_hrafn_before_after_contract.cjs'
       - 'scripts/test_fauna_visual_capture_contract.cjs'
       - 'scripts/test_capture_reliability_contract.cjs'
-      - 'scripts/test_inspector_capture_skip_contract.cjs'
-      - 'scripts/test_inspector_workflows_contract.cjs'
       - 'scripts/test_inspector_dashboard_contract.cjs'
       - 'scripts/test_inspector_status_publication_contract.cjs'
       - 'scripts/test_texture_readiness_contract.cjs'
@@ -53,7 +43,6 @@ on:
       - 'scripts/test_coastal_reference_contract.cjs'
       - 'scripts/test_coastal_structure_grounding_contract.cjs'
       - 'scripts/test_startup_guard.cjs'
-      - '.github/workflows/coastal-reference.yml'
   # Runs the complete cloud lab nightly and a deep A/B pass every Sunday.
   schedule:
     - cron: '17 2 * * *'
