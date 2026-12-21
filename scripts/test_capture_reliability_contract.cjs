@@ -32,7 +32,10 @@ async function main() {
   assert.doesNotMatch(unifiedJob,/^\s+concurrency:/m,
     'The unified Inspector must start immediately and cancel stale runs itself.');
   assert.match(publisherJob,/^\s+concurrency:\s*\n\s+group:\s*inspector-status-publication-/m,
-    'Only the short history-publication job is serialized to protect shared status-branch writes.');
+  assert.doesNotMatch(publisherJob,/^\s+concurrency:/m,'The history publisher must not queue behind a branch lock; it must recover concurrent writes with bounded retries.');
+  const publisherSource=fs.readFileSync('scripts/publish-inspector-status.mjs','utf8');
+  assert.match(publisherSource,/const maxAttempts=8/,'Concurrent status-branch updates must be recovered by bounded retries.');
+  assert.match(publisherSource,/INSPECTOR_STATUS_WRITE_RETRY/,'The publisher must retry GitHub HTTP 409 branch-tip conflicts.');
   assert.match(workflow,/name: Cancel superseded push inspections on this branch[\s\S]*?gh run list --workflow coastal-reference\.yml[\s\S]*?gh run cancel/,
     'A new candidate run must start and cancel older queued/running runs before doing expensive work.');
   assert.ok(!workflow.includes('group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref_name || github.ref }}-${{ github.sha }}'),'Inspector concurrency groups must not be unique per commit.');
