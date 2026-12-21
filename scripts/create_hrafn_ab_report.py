@@ -27,6 +27,30 @@ elif len(phases) != 4:
 if capture_scope == "single-coast-zone":
     if expected_frames != 4 or expected_zones != 1 or capture_plan.get("sourceCoverageIslandCount") != 13:
         raise SystemExit("The single-zone smoke must contain four captures and retain the verified 13-island source index.")
+elif capture_scope == "island-coast-40":
+    selected_islands = capture_plan.get("selectedIslands") or []
+    selected_profiles = capture_plan.get("selectedProfiles") or []
+    actual_islands = sorted({int(zone.get("islandIndex", -1)) for zone in zones})
+    actual_profiles = sorted({str(zone.get("capturePurpose") or "") for zone in zones})
+    if expected_frames != 40 or expected_zones != 10 or capture_plan.get("sourceCoverageIslandCount") != 13:
+        raise SystemExit("The island-only beach comparison must contain 40 views across ten zones and retain the verified 13-island source index.")
+    if selected_islands != [1] or selected_profiles != ["surf-foam", "wet-dry-transition"]:
+        raise SystemExit("The island-only beach comparison must select only island 1 and both coastal viewpoints.")
+    if actual_islands != [0] or actual_profiles != ["surf-foam", "wet-dry-transition"] or len(phases) != 4:
+        raise SystemExit("The island-only beach comparison contains another island, a missing coastal viewpoint or an incomplete time cycle.")
+    angles_by_profile = {"surf-foam": set(), "wet-dry-transition": set()}
+    expected_phase_ids = {str(phase.get("id")) for phase in phases}
+    for zone in zones:
+        profile = str(zone.get("capturePurpose") or "")
+        if profile not in angles_by_profile or len(zone.get("phases") or []) != 4:
+            raise SystemExit("Every island 1 camera zone must contain four matching time phases.")
+        if {str(row.get("id")) for row in (zone.get("phases") or [])} != expected_phase_ids:
+            raise SystemExit("An island 1 camera zone is missing a matching time phase.")
+        if "-view-" not in str(zone.get("id") or ""):
+            raise SystemExit("Every island-only capture must identify its local beach viewpoint.")
+        angles_by_profile[profile].add(round(float(zone.get("cameraAngleDegrees")), 3))
+    if any(len(angles) != 5 for angles in angles_by_profile.values()):
+        raise SystemExit("The island-only comparison must use five distinct nearby camera angles for each coastal viewpoint.")
 elif capture_scope == "full":
     if expected_frames != 104 or expected_zones != 26:
         raise SystemExit("The full coastal A/B capture must contain 26 zones and 104 views per build.")
@@ -71,7 +95,7 @@ elif capture_scope == "matched-original-16":
                 for key in ("x", "y", "z", "targetX", "targetY", "targetZ"):
                     if key not in reference or key not in camera or abs(float(reference[key]) - float(camera[key])) > 0.001:
                         raise SystemExit("A close-up camera differs from its stored original coordinate: " + key)
-elif capture_scope != "single-view":
+elif capture_scope not in ("single-view", "island-coast-40"):
     raise SystemExit("Unknown coastal A/B capture scope: " + capture_scope)
 if len(zones) != expected_zones:
     raise SystemExit("The coastal A/B zone count does not match the declared capture scope.")

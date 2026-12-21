@@ -43,8 +43,8 @@ assert.match(capture,/captureSceneScreenshot/,'A/B capture must use Babylon rend
 assert.match(capture,/babylon-render-target-msaa/,'The capture manifest must identify the render-target method and MSAA path.');
 assert.match(capture,/Babylon render-target screenshot/,'Each still must be bounded by a named render-target capture timeout.');
 assert.match(capture,/captureErrors\.renderTarget/,'A failed render-target capture must be recorded explicitly and must not silently fall back to a different camera/frame.');
-assert.match(capture,/captureBackend',\['single-view','capture-batch','matched-original-16'\]\.includes\(captureScope\)\?'canvas':'render-target'/,'Matched captures use the presented canvas.');
-assert.match(capture,/usePresentedCanvas=\['single-view','capture-batch','matched-original-16'\]\.includes\(captureScope\)/,'Matched captures use the presented frame.');
+assert.match(capture,/captureBackend',\['single-view','capture-batch','matched-original-16','island-coast-40'\]\.includes\(captureScope\)\?'canvas':'render-target'/,'Matched captures use the presented canvas.');
+assert.match(capture,/usePresentedCanvas=\['single-view','capture-batch','matched-original-16','island-coast-40'\]\.includes\(captureScope\)/,'Matched captures use the presented frame.');
 assert.match(capture,/api\.renderStaticCaptureFrame\(\)/,'A quick screenshot must render one full-quality static frame after pausing Babylon.');
 assert.match(capture,/await api\.renderStaticCaptureFrame\(\)/,'A quick screenshot must await the asynchronous Babylon-ready frame.');
 assert.match(capture,/frameBarrier\?\.sceneReady!==true/,'A quick screenshot must reject a scene that is not ready.');
@@ -80,8 +80,8 @@ assert.match(readinessBlock,/async \(captureOnlyMode\) =>/,'The browser readines
 assert.match(readinessBlock,/const prepared = captureOnlyMode/,'The browser readiness gate must use the passed capture-only flag.');
 assert.match(readinessBlock,/includes\(captureScope\)\);/,'The Node-side capture mode must be passed into page.evaluate.');
 
-assert.match(capture,/\['single-coast-zone','single-view','capture-batch','matched-original-16'\]\.includes\(captureScope\)/,'Matched mode skips unrelated FPS sampling.');
-assert.match(capture,/\['single-view','capture-batch','matched-original-16'\]\.includes\(captureScope\)/,'Matched mode uses the bounded capture-only scene-readiness gate.');
+assert.match(capture,/\['single-coast-zone','single-view','capture-batch','matched-original-16','island-coast-40'\]\.includes\(captureScope\)/,'Matched mode skips unrelated FPS sampling.');
+assert.match(capture,/\['single-view','capture-batch','matched-original-16','island-coast-40'\]\.includes\(captureScope\)/,'Matched mode uses the bounded capture-only scene-readiness gate.');
 assert.match(capture,/captureMs:Date\.now\(\)-captureStartedAt/);
 assert.match(capture,/captureScope==='single-coast-zone'[\s\S]*?skipReason/,'The one-zone smoke must not report SwiftShader FPS as a device benchmark.');
 assert.match(capture,/api\.stop\(\)/,'The continuous game render loop must pause between still captures.');
@@ -96,7 +96,7 @@ assert.equal((capture.match(/visualAudit:result\.visualAudit,waterReadback:resul
 assert.match(capture,/profilesPerIsland: comparisonPlan\.profileCount/);
 assert.match(capture,/shots\.length!==expectedFramesPerBuild/);
 assert.ok(capture.includes('HRAFN_CAPTURE_SCOPE')&&capture.includes('expectedFramesPerBuild=shots.length'),'Capture scope must be bounded and its image budget derived from the selected shots.');
-assert.ok(capture.includes("selectedIndexes=captureScope==='single-coast-zone'?[0]")&&capture.includes("['single-view','capture-batch'].includes(captureScope)?selectedIslandNumbers.map(value=>value-1)")&&capture.includes("HRAFN_CAPTURE_ISLANDS")&&capture.includes("HRAFN_CAPTURE_PROFILES")&&capture.includes("requestedPhase=process.env.HRAFN_CAPTURE_PHASE||'dawn'"),'The one-view and batch modes must select explicit islands, profiles and hours.');
+assert.ok(capture.includes("selectedIndexes=captureScope==='single-coast-zone'?[0]")&&capture.includes("['single-view','capture-batch','island-coast-40'].includes(captureScope)?selectedIslandNumbers.map(value=>value-1)")&&capture.includes("HRAFN_CAPTURE_ISLANDS")&&capture.includes("HRAFN_CAPTURE_PROFILES")&&capture.includes("requestedPhase=process.env.HRAFN_CAPTURE_PHASE||'dawn'"),'The one-view and batch modes must select explicit islands, profiles and hours.');
 assert.ok(capture.includes("expectedFramesPerBuild: comparisonPlan.shots.length"),'The manifest must declare the number of selected frames rather than assuming a full scan.');
 assert.match(capture,/surf-foam/);
 assert.match(capture,/wet-dry-transition/);
@@ -133,7 +133,7 @@ assert.match(capture,/estado interno del agua distinto/);
 assert.match(report,/Internal ocean clock mismatch/);
 assert.match(report,/Internal tide mode mismatch/);
 assert.match(report,/def validate_capture_record/);
-assert.ok(report.includes('capture_scope == "single-view"')&&report.includes('expected_frames not in (1, 4)')&&report.includes('capture_scope == "single-coast-zone"')&&report.includes('expected_frames != 104')&&report.includes('capture_scope == "capture-batch"')&&report.includes('capture_scope == "matched-original-16"')&&report.includes('referenceCameraVerified')&&report.includes('expected_frames != 16'),'The A/B report builder must validate original-matched camera pairs.');
+assert.ok(report.includes('capture_scope == "single-view"')&&report.includes('expected_frames not in (1, 4)')&&report.includes('capture_scope == "single-coast-zone"')&&report.includes('expected_frames != 104')&&report.includes('capture_scope == "capture-batch"')&&report.includes('capture_scope == "matched-original-16"')&&report.includes('capture_scope == "island-coast-40"')&&report.includes('expected_frames != 40 or expected_zones != 10')&&report.includes('referenceCameraVerified')&&report.includes('expected_frames != 16'),'The A/B report builder must validate original-matched camera pairs.');
 assert.match(report,/def validate_camera_pair/);
 assert.match(report,/SHA-256 mismatch/);
 assert.match(report,/PNG header dimensions mismatch/);
@@ -142,7 +142,7 @@ assert.match(report,/Babylon render-frame barrier missing or not ready/,'Every a
 assert.match(report,/renderFrameBarriersVerified/,'The report must publish the count of verified Babylon frame barriers.');
 assert.match(report,/No newly presented Babylon render frame was verified/,'A canvas PNG must be rejected when the frame counter did not advance.');
 
-assert.ok(capture.includes("expectedFramesPerBuild: comparisonPlan.shots.length")&&capture.includes("selectedIslandIndex: captureScope==='single-view'"),'The manifest must retain the selected island and exact per-build frame count.');
+assert.ok(capture.includes("expectedFramesPerBuild: comparisonPlan.shots.length")&&capture.includes("selectedIslandIndex: ['single-view','island-coast-40'].includes(captureScope)"),'The manifest must retain the selected island and exact per-build frame count.');
 assert.match(planner,/export function createZoneInspectionShots/);
 assert.match(planner,/zone\.focus === 'water'/);
 assert.match(report,/ImageChops\.difference/);
@@ -232,9 +232,12 @@ assert.match(capture,/cameraReadbackMatchesReference\(result\.cameraReadback,sho
 assert.match(capture,/captureScope==='matched-original-16'/);
 assert.ok(capture.includes("!/^coast-island-\\d{2}-(surf-foam|wet-dry-transition)$/.test(zoneId)"),
   'Matched mode must accept the four original coastal zone IDs from the 104-pair archive.');
-assert.match(capture,/selectedIslands: \['capture-batch','matched-original-16'\]\.includes\(captureScope\) \? comparisonPlan\.selectedIslandNumbers : null/);
-assert.match(capture,/selectedProfiles: \['capture-batch','matched-original-16'\]\.includes\(captureScope\) \? comparisonPlan\.selectedProfileIds : null/);
+assert.match(capture,/selectedIslands: \['capture-batch','matched-original-16','island-coast-40'\]\.includes\(captureScope\) \? comparisonPlan\.selectedIslandNumbers : null/);
+assert.match(capture,/selectedProfiles: \['capture-batch','matched-original-16','island-coast-40'\]\.includes\(captureScope\) \? comparisonPlan\.selectedProfileIds : null/);
 assert.match(report,/expected_frames != 16 or expected_zones != 4/);
+assert.match(report,/expected_frames != 40 or expected_zones != 10/);
+assert.match(capture,/cameraOffsetsDegrees=captureScope==='island-coast-40'\?\[-18,-9,0,9,18\]:\[0\]/);
+assert.ok(workflow.includes("capture_island_coast_40:")&&workflow.includes("[island-40-captures]"),'The one-island capture workflow must be selectable and start without the full island patrol.');
 
 // Keep the fast, limited 16-view batch covered by the same A/B contract suite.
 
