@@ -156,6 +156,8 @@ try{
     status:404,headers:{'Access-Control-Allow-Origin':'*'},body:'{}'
   }));
   await page.goto(base+'/inspector/index.html',{waitUntil:'domcontentloaded',timeout:30000});
+  await page.locator('#wbTabButtonCapturas').click();
+  await page.locator('#wbTabCapturas').waitFor({state:'visible',timeout:15000});
   await page.locator('#compareImportZip').setInputFiles(ZIP);
   await page.waitForFunction(()=>document.getElementById('compareImportStatus')?.textContent.includes('Comparación guardada en este dispositivo'),null,{timeout:60000});
   await page.waitForFunction(()=>{
@@ -171,6 +173,8 @@ try{
   await page.locator('#compareZone').selectOption({index:1});
   await page.waitForFunction(()=>document.getElementById('compareStage')?.dataset.ready==='true',null,{timeout:30000});
   await page.reload({waitUntil:'domcontentloaded'});
+  await page.locator('#wbTabButtonCapturas').click();
+  await page.locator('#wbTabCapturas').waitFor({state:'visible',timeout:15000});
   await page.waitForFunction(()=>document.getElementById('compareImportStatus')?.textContent.includes('recuperada automáticamente'),null,{timeout:60000});
   await page.waitForFunction(()=>{
     const stage=document.getElementById('compareStage');
