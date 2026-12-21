@@ -1,6 +1,8 @@
 (() => {
   'use strict';
   const OWNER='bonillamarquezpablo-lab', REPO='Minimo-android', WORKFLOW='coastal-reference.yml';
+  const CAPTURE_BRANCH='feat/inspector-coastal-texture-ab-capture';
+  const CAPTURE_BASELINE='release/elsn-0.6.407-final';
   const STATUS_BRANCH='inspector-status';
   const API='https://api.github.com/repos/'+OWNER+'/'+REPO;
   const GITHUB_WORKFLOW='https://github.com/'+OWNER+'/'+REPO+'/actions/workflows/'+WORKFLOW;
@@ -467,6 +469,72 @@
     finally{launching=false;$('launchButton').disabled=false;$('launchButton').innerHTML='Iniciar inspección <span aria-hidden="true">↗</span>';}
   }
   $('launchButton').addEventListener('click',launchInspection);
+
+  let captureLaunching=false;
+  async function launchSingleCapture(){
+    if(captureLaunching)return;
+    const status=$('captureRunStatus');
+    const button=$('captureRunButton');
+    saveToken();
+    if(!currentToken){
+      const details=$('tokenDetails');
+      if(details)details.open=true;
+      status.textContent='Abre Conexión avanzada, introduce tu token de GitHub con permiso Actions: Read and write y pulsa de nuevo.';
+      $('githubToken')?.focus();
+      return;
+    }
+    const island=Number($('captureIslandIndex')?.value||1);
+    const profile=$('captureProfile')?.value||'wet-dry-transition';
+    const phase=$('capturePhase')?.value||'dawn';
+    if(!Number.isInteger(island)||island<1||island>13||!['wet-dry-transition','surf-foam'].includes(profile)||!['dawn','noon','dusk','midnight','all'].includes(phase)){
+      status.textContent='Revisa la isla, la vista y la hora seleccionadas.';
+      return;
+    }
+    captureLaunching=true;
+    button.disabled=true;
+    button.textContent='Enviando captura…';
+    status.textContent='Preparando una captura puntual para la isla '+island+'…';
+    const existingIds=new Set(latestRuns.map(run=>run.id)),clickedAt=Date.now();
+    const inputs={
+      inspection_level:'deep',
+      capture_only:true,
+      capture_island_index:String(island),
+      capture_profile:profile,
+      capture_phase:phase,
+      before_ref:CAPTURE_BASELINE
+    };
+    try{
+      const response=await fetch(API+'/actions/workflows/'+WORKFLOW+'/dispatches',{
+        method:'POST',
+        headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+currentToken,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'},
+        body:JSON.stringify({ref:CAPTURE_BRANCH,inputs})
+      });
+      if(!response.ok){
+        const body=await response.text();
+        throw new Error('GitHub rechazó la captura ('+response.status+'): '+body.slice(0,260));
+      }
+      activePhase=phase==='all'?'dawn':phase;
+      document.querySelectorAll('[data-phase]').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.phase===activePhase)));
+      status.textContent='Solicitud aceptada. Localizando la captura…';
+      const run=await findNewDispatch(existingIds,CAPTURE_BRANCH,clickedAt);
+      if(run){
+        selectedRunId=run.id;
+        activeRun=run;
+        status.textContent='Captura en marcha · ejecución #'+(run.run_number||run.id)+'. Al terminar aparecerá guardada aquí.';
+        await refreshDashboard(true);
+      }else{
+        status.textContent='GitHub aceptó la captura. El Centro actualizará el estado cuando aparezca la ejecución.';
+        await refreshDashboard(true);
+      }
+    }catch(error){
+      status.textContent='No se pudo iniciar la captura: '+String(error?.message||error);
+    }finally{
+      captureLaunching=false;
+      button.disabled=false;
+      button.textContent='Capturar y guardar';
+    }
+  }
+  $('captureRunButton')?.addEventListener('click',launchSingleCapture);
 
   function metricDelta(before,after,direction){
     if(!Number.isFinite(Number(before))||!Number.isFinite(Number(after)))return {label:'Sin comparación',kind:'neutral'};
