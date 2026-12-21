@@ -410,7 +410,7 @@ jobs:
           INSPECTOR_TEST_URL: http://127.0.0.1:4175/
           HRAFN_BEFORE_URL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')) && 'http://127.0.0.1:4176/' || '' }}
           HRAFN_AFTER_URL: http://127.0.0.1:4175/
-          HRAFN_CAPTURE_SCOPE: full
+          HRAFN_CAPTURE_SCOPE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'single-coast-zone' || 'full' }}
           INSPECTOR_CAPTURE_ONLY: ''
           CAPTURE_PLAN_INPUT: ${{ inputs.capture_plan }}
           CAPTURE_SEED: '20261110'
