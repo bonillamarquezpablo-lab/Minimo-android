@@ -126,10 +126,14 @@ assert.ok(app.includes("async function fetchComparisonProgress") &&
  app.includes("function hasPublishedComparison") &&
  app.includes("publishedComparisonData"),
  "The mobile Inspector must request the small published comparison index before falling back to the full report.");
-assert.ok(publisher.includes("function createCompactComparisonIndex") &&
+assert.ok(publisher.includes("function buildPublishedComparisonIndex(comparison,persistence)") &&
  publisher.includes("runs/'+RUN_ID+'-comparison.json") &&
- publisher.includes("comparisonIndex:comparisonIndexStatus"),
- "The publisher must emit a compact camera-verified index with source capture URLs.");
+ publisher.includes("sourceOriginalRunId:originalRunId") &&
+ publisher.includes("referenceCameraVerified:phase.before?.referenceCameraVerified===true") &&
+ publisher.includes("referenceCameraVerified:phase.after?.referenceCameraVerified===true") &&
+ publisher.includes("previews:persistence?.previews||{}") &&
+ publisher.includes("putFile('comparison-catalog.json'"),
+ "The publisher must emit a compact camera-verified index and automatically link the original archive with matched close-ups.");
 assert.ok(css.includes("#comparativa .capture-compare-stage") &&
  css.includes("aspect-ratio:16/9") &&
  css.includes("max-height:none"),
