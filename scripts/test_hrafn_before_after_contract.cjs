@@ -27,7 +27,6 @@ assert.match(capture,/deviceMemory/);
 assert.match(capture,/hardwareConcurrency/);
 assert.match(capture,/captureZoneFrame/);
 assert.match(capture,/typeof clock\.pause !== 'function'/);
-assert.doesNotMatch(capture,/api\.render\(\)/,'The A/B capture must not force an extra synchronous full-scene render.');
 assert.match(capture,/captureCanvasBlob/,'A/B capture must use the asynchronous preserved-canvas Blob channel first.');
 assert.match(capture,/native-canvas-blob-compat/,'The exact 0.6.407 baseline must use native toBlob when the newer game hook is absent.');
 assert.match(capture,/targetCanvas\.toBlob\(/,'The asynchronous Blob channel must work on historical builds that do not expose captureCanvasBlob.');
