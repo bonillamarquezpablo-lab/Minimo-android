@@ -262,10 +262,16 @@ assert.match(workflow,/required_frame_flags = \("sceneReadyWaitMs", "frameEndSig
 
 
 // The focused capture batch must see the sand and foam at inspection distance.
-assert.match(capture,/\{id:'surf-foam'[^\n]*cameraRadius:closeupMode\?1\.12:1\.24,cameraHeight:closeupMode\?1\.35:1\.8,targetRadius:closeupMode\?1\.04:\.98,targetHeight:\.12/,
-  'Foam comparison must use a low, close shoreline camera.');
-assert.match(capture,/\{id:'wet-dry-transition'[^\n]*cameraRadius:closeupMode\?1\.10:1\.32,cameraHeight:closeupMode\?1\.8:3\.0,targetRadius:closeupMode\?1\.02:\.78,targetHeight:\.18/,
-  'Wet/dry comparison must inspect the sand boundary at close range.');
+assert.match(capture,/\{id:'surf-foam'[^\n]*closeupCameraOffsetMeters:-1\.0,closeupTargetOffsetMeters:8\.5,closeupCameraHeight:1\.7/,
+  'Foam comparison must start just inland and look outward across the wet sand to the sea.');
+assert.match(capture,/\{id:'wet-dry-transition'[^\n]*closeupCameraOffsetMeters:-1\.0,closeupTargetOffsetMeters:5\.0,closeupCameraHeight:1\.9/,
+  'Wet/dry comparison must inspect the shoreline from the landward side.');
+assert.match(capture,/const shoreRadius=island\.r\*\.92/);
+assert.match(capture,/targetRadialDistance=closeupMode\?shoreRadius\+profile\.closeupTargetOffsetMeters/);
+assert.match(capture,/cameraRadialDistance=closeupMode\?shoreRadius\+profile\.closeupCameraOffsetMeters/);
+assert.match(report,/geometry\.get\("direction"\) != "land-to-sea"/);
+assert.match(report,/5\.0 <= camera_distance <= 12\.0/);
+assert.match(report,/targetRadialDistanceMeters.*cameraRadialDistanceMeters/);
 
 
 const workflowTriggers=workflow.slice(workflow.indexOf('on:\n'),workflow.indexOf('\npermissions:'));
@@ -284,8 +290,11 @@ assert.match(capture,/cameraOffsetsDegrees=captureScope==='island-coast-closeup-
 assert.match(capture,/\['island-coast-40','island-coast-closeup-24'\]\.includes\(captureScope\)\?'-view-'/);
 assert.match(report,/capture_scope == "island-coast-closeup-24"/);
 assert.match(report,/expected_frames != 24 or expected_zones != 6/);
-assert.match(report,/2\.5 <= distance <= 6\.0/);
+assert.match(report,/5\.0 <= captured_distance <= 12\.0/);
 assert.ok(workflow.includes("[island-closeup-24-captures]") &&
   workflow.includes("'island-coast-closeup-24'") &&
   workflow.includes("!contains(github.event.head_commit.message, '[island-closeup-24-captures]')"),
   'The close-up capture trigger must use a bounded, one-island workflow and skip all-island patrol.');
+
+assert.match(report,/camera\.get\("referenceCamera"\)/);
+assert.match(report,/1704 × 960 image/);
