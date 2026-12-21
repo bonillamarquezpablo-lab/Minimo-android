@@ -11,6 +11,9 @@ const output = path.resolve(process.env.HRAFN_COMPARE_OUT || 'artifacts/hrafn-be
 const captureSeed = Number.parseInt(process.env.HRAFN_CAPTURE_SEED || process.env.CAPTURE_SEED || '20261110', 10) >>> 0;
 const viewport = { width: 852, height: 480 };
 const deviceScaleFactor = 2;
+// Canvas backing dimensions remain stable for the lifetime of each fixed-size capture page.
+// Cache the first verified read so a heavily loaded software renderer does not need a DOM round-trip per frame.
+const canvasDimensionsByPage = new WeakMap();
 const deviceProfile = { name: 'Samsung Galaxy S26 Ultra (emulado en horizontal)', model: 'SM-S948B', orientation: 'landscape', viewport, deviceScaleFactor, deviceMemoryGB: 12, hardwareConcurrency: 8, touch: true, rendererLimit: 'CI usa ANGLE SwiftShader, no la GPU Adreno física' };
 
 async function withTimeout(promise, timeoutMs, label) {
@@ -178,10 +181,14 @@ async function captureZoneFrame(page, shot, phase, label) {
       preparationMs:Number((performance.now()-renderStarted).toFixed(1))};
   }, {camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural',usePresentedCanvas}), 120000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara y fotograma');
 
-  const canvas=page.locator('#renderCanvas');
-  const canvasInfo=await withTimeout(canvas.evaluate(element=>({width:element.width,height:element.height})),5000,label+' canvas dimensions');
-  if(!Number.isInteger(canvasInfo.width)||!Number.isInteger(canvasInfo.height)||canvasInfo.width<640||canvasInfo.height<360){
-    throw new Error(label+' '+shot.zoneId+' '+phase.id+': resolución del canvas no válida '+JSON.stringify(canvasInfo));
+  let canvasInfo=canvasDimensionsByPage.get(page);
+  if(!canvasInfo){
+    const canvas=page.locator('#renderCanvas');
+    canvasInfo=await withTimeout(canvas.evaluate(element=>({width:element.width,height:element.height})),30000,label+' initial canvas dimensions');
+    if(!Number.isInteger(canvasInfo.width)||!Number.isInteger(canvasInfo.height)||canvasInfo.width<640||canvasInfo.height<360){
+      throw new Error(label+' '+shot.zoneId+' '+phase.id+': resolución del canvas no válida '+JSON.stringify(canvasInfo));
+    }
+    canvasDimensionsByPage.set(page,canvasInfo);
   }
 
   const captureErrors={renderTarget:null};
