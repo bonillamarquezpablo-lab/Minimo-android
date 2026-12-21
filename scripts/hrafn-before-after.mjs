@@ -171,7 +171,7 @@ async function captureZoneFrame(page, shot, phase, label) {
       // Keep Babylon's live loop running between selected views. Stopping it here
       // made the first canvas capture succeed and every following camera time out.
       // The loop is stopped only for the render-target path, not for presented-canvas batches.
-      frameBarrier={...frameBarrier,renderLoopKeptRunning:true,method:'presented-webgl-canvas-toBlob'};
+      frameBarrier={...frameBarrier,renderLoopKeptRunning:true,method:'playwright-composited-canvas-screenshot'};
     }else{
       if(typeof api.captureSceneScreenshot!=='function')throw new Error('El juego no expone captureSceneScreenshot().');
       api.stop();
