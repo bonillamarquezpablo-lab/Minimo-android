@@ -83,8 +83,11 @@ assert.match(workflow,/id: unified_inspector[\s\S]*?node scripts\/run-unified-in
 assert.ok(workflow.includes('node scripts/explorer-patrol.mjs'));
 assert.ok(workflow.includes('node scripts/validate_explorer_patrol_report.mjs'));
 assert.ok(workflow.includes('node scripts/test_npc_agent_core.cjs') && workflow.includes('node scripts/test_npc_agent_dashboard_contract.cjs'), 'All four specialist identities, task routing and runtime contracts must be validated.');
-const statusPayloadStep=workflow.split('      - name: Package status manifest and A/B previews for protected publication')[1].split('\n      - name:')[0];
-assert.ok(statusPayloadStep.includes('artifacts/explorer-patrol/'), 'The protected publisher must receive the physical patrol report and its validation gate.');
+const statusPayloadStep=workflow.split('      - name: Package status manifest, original captures and previews for automatic publication')[1]?.split('\\n      - name:')[0]||'';
+assert.ok(statusPayloadStep.includes('artifacts/explorer-patrol/'), 'The automatic publisher must receive the physical patrol report and its validation gate.');
+assert.ok(statusPayloadStep.includes('artifacts/hrafn-before-after/before/'),'Partial recovery must receive the original BEFORE PNG files.');
+assert.ok(statusPayloadStep.includes('artifacts/hrafn-before-after/after/'),'Partial recovery must receive the original AFTER PNG files.');
+assert.ok(statusPayloadStep.includes('artifacts/hrafn-before-after/previews/'),'The slider gallery must receive the generated comparison previews.');
 assert.doesNotMatch(workflow,/\n\s+env:\s*\n\s+run:/,'Workflow steps must not contain empty env mappings.');
 assert.match(workflow,/Publish the physical patrol report to Inspector Center/);
 const statusPublisher=workflow.split('  publish-inspector-status:')[1]||'';
