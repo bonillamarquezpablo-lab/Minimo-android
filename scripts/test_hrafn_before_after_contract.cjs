@@ -44,6 +44,10 @@ assert.match(capture,/if\(!usePresentedCanvas&&\(pngAudit\.width!==canvasInfo\.w
 assert.match(capture,/if \(before\.width !== after\.width \|\| before\.height !== after\.height\)/,
   'Every ANTES/DESPUÉS camera-hour pair must still have identical actual PNG dimensions.');
 assert.match(capture,/playwright-composited-webgl-canvas/,'Quick captures must be explicitly identified as browser-composited PNGs.');
+assert.match(capture,/page\.locator\('#renderCanvas'\)\.screenshot\(\{[\s\S]*?type:'png',[\s\S]*?scale:'device',[\s\S]*?timeout:80000[\s\S]*?\}\)/,
+  'The quick path must save the full device-resolution canvas PNG through Playwright with a bounded timeout.');
+assert.match(capture,/pngAudit=inspectPng\(bytes,label\+' '\+shot\.zoneId\+' '\+phase\.id\+' playwright-composited-webgl-canvas'\)/,
+  'Every browser-composited PNG must be audited before it is accepted as evidence.');
 assert.doesNotMatch(capture,/api\.captureCanvas\(\)/,'Quick capture must not fall back to synchronous toDataURL readback.');
 assert.match(capture,/const prepared = captureOnlyMode/,'Quick capture modes skip the global texture-readiness inventory using the explicitly passed browser flag.');
 const readinessBlock=capture.slice(capture.indexOf('const readiness = await page.evaluate'),capture.indexOf('const startupHeapTrace',capture.indexOf('const readiness = await page.evaluate')));
