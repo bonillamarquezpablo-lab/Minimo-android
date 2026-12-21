@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "startedAt": "2026-12-21T05:03:50.234Z",
+  "level": "deep",
+  "phases": [
+    {
+      "name": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
+      "script": "scripts/hrafn-before-after.mjs",
+      "startedAt": "2026-12-21T05:03:50.235Z",
+      "status": "failed",
+      "durationMs": 156419,
+      "exitCode": 1,
+      "error": "exit=1 signal=none",
+      "finishedAt": "2026-12-21T05:06:26.656Z"
+    },
+    {
+      "name": "Informe visual ANTES/DESPUÉS y mapas de diferencias",
+      "script": "scripts/create_hrafn_ab_report.py",
+      "startedAt": "2026-12-21T05:06:26.658Z",
+      "status": "failed",
+      "durationMs": 46,
+      "exitCode": 1,
+      "error": "exit=1 signal=none",
+      "finishedAt": "2026-12-21T05:06:26.704Z"
+    },
+    {
+      "name": "Arranque del juego y modelo vikingo real",
+      "script": "scripts/player-startup-smoke.mjs",
+      "startedAt": "2026-12-21T05:06:26.705Z",
+      "status": "running",
+      "durationMs": null,
+      "exitCode": null,
+      "error": null
+    },
+    {
+      "name": "Guardar capturas automáticamente en el historial",
+      "script": "scripts/publish-inspector-status.mjs",
+      "startedAt": "2026-12-21T05:16:49.368Z",
+      "finishedAt": "2026-12-21T05:16:49.368Z",
+      "status": "failed",
+      "durationMs": 3,
+      "exitCode": 1,
+      "error": "No hay zonas registradas en el manifiesto A/B parcial."
+    }
+  ],
+  "finishedAt": null,
+  "capturePersistence": {
+    "status": "failed",
+    "runId": "50732315248",
+    "branch": "inspector-status",
+    "historyPath": "runs/50732315248/previews/",
+    "historyUrl": "https://github.com/bonillamarquezpablo-lab/Minimo-android/tree/inspector-status/runs/50732315248/previews",
+    "historyMode": "automatic-trusted-branch-publication",
+    "zones": 0,
+    "assets": 0,
+    "previews": {},
+    "partial": true,
+    "completeness": "partial",
+    "complete": false,
+    "error": "No hay zonas registradas en el manifiesto A/B parcial."
+  },
+  "statusPublication": {
+    "status": "published",
+    "runId": "50732315248",
+    "branch": "inspector-status",
+    "publishedAt": "2026-12-21T05:16:49.368Z"
+  }
+}
