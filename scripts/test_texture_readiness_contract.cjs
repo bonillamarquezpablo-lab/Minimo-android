@@ -91,4 +91,18 @@ assert.match(smoke,/&&noOffshoreAfter&&offshoreInventoryComplete/);
 assert.match(smoke,/noOffshoreStructures=Number\.isFinite\(Number\(offshore\?\.offshoreCount\)\)&&Number\(offshore\.offshoreCount\)===0/);
 assert.match(smoke,/&&noOffshoreStructures&&noUnregisteredOffshoreCandidates/);
 assert.match(smoke,/The synthetic offshore hut must be discovered and end in a safe state/);
+
+const sandStart=html.indexOf('function makeLivingCoastalSandTexture()');
+const sandEnd=html.indexOf('const texBark=makePatternTexture',sandStart);
+assert.ok(sandStart>=0&&sandEnd>sandStart,'Coastal sand V2 material block must be present.');
+const sandMaterial=html.slice(sandStart,sandEnd);
+assert.match(sandMaterial,/makeGrid\(4\),makeGrid\(16\),makeGrid\(64\),makeGrid\(256\)/,'Sand albedo must use deterministic wrapped multiscale noise.');
+assert.match(sandMaterial,/tileable:true/,'Sand albedo must declare tileable output.');
+assert.match(sandMaterial,/makeCoastalSandNormalMap\(texCoastalSand\)/,'A dedicated normal map must be generated from the V2 albedo.');
+assert.match(sandMaterial,/makeCoastalSandRoughnessMap\(texCoastalSand\)/,'A dedicated matte roughness map must be generated from the V2 albedo.');
+assert.match(sandMaterial,/wrapU=B\.Texture\.WRAP_ADDRESSMODE/);
+assert.match(sandMaterial,/wrapV=B\.Texture\.WRAP_ADDRESSMODE/);
+assert.doesNotMatch(sandMaterial,/bezierCurveTo|createLinearGradient/,'The new sand must not reintroduce visible directional ripple bands.');
+assert.match(html,/M\.sand\.bumpTexture\.level=\.42/,'V2 sand normal relief must remain shallow and matte.');
+
 console.log('TEXTURE READINESS SMOKE CONTRACT OK');
