@@ -199,9 +199,10 @@ assert.match(contactSheet, /no-continuous-shore-foam/);
 assert.match(contactSheet, /ridge-occlusion__t037__natural__no-island-shadows\.png/, 'The contact sheet must include a shadow-isolation A/B panel.');
 assert.match(captureRunner, /setIslandShadowReceiving\(false\)/, 'The ridge A/B frame must isolate the main-island shadow receiver.');
 assert.match(html, /setIslandShadowReceiving:\(enabled\)=>/, 'Shadow isolation must remain available only through the test-mode hook.');
-assert.ok(workflow.includes('cancel-in-progress: true'),
-  'A newer candidate commit must replace a superseded inspection on the same branch.');
-assert.match(workflow,/group: scene-capture-s26-graphics-\$\{\{ github\.event\.pull_request\.number \|\| github\.ref_name \|\| github\.ref \}\}/);
+assert.doesNotMatch(workflow,/^concurrency:|^\s+concurrency:/m,
+  'The Inspector must not wait behind a branch concurrency queue before it can clean up stale runs.');
+assert.match(workflow,/name: Cancel superseded push inspections on this branch[\s\S]*?gh run list --workflow coastal-reference\.yml[\s\S]*?gh run cancel/,
+  'A new candidate run must start immediately and cancel older queued or running pushes before expensive work begins.');
 
 // The coast solver and static foam profile caches are guarded by the assertions above.
 
