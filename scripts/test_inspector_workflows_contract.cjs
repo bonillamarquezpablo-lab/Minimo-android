@@ -7,8 +7,9 @@ const center=fs.readFileSync('.github/workflows/inspector-center-checks.yml','ut
 const hrafn=fs.readFileSync('.github/workflows/hrafn-geometry-measurements.yml','utf8');
 const validate=fs.readFileSync('.github/workflows/validate-pr.yml','utf8');
 const deploy=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8');
-assert.match(workflow,/cancel-in-progress: true/);
-assert.ok(workflow.includes("${{ github.event.pull_request.number || github.ref_name || github.ref }}-v6"),'The inspector concurrency generation must advance when a stale run blocks the previous generation.');
+const unifiedJob=workflow.split('  unified-inspector:')[1].split('\n  publish-inspector-status:')[0];
+assert.match(unifiedJob,/concurrency:\s*\n\s+group: scene-capture-s26-graphics-.*-v7\s*\n\s+cancel-in-progress: true/,'Only the expensive inspection job may hold the branch concurrency slot; protected publication must not block a newer inspection.');
+assert.doesNotMatch(workflow.slice(0,workflow.indexOf('\njobs:')),/^concurrency:/m,'Workflow-level concurrency would also hold the slot while publication awaits approval.');
 assert.ok(workflow.includes("timeout --signal=TERM --kill-after=20s 12m node scripts/explorer-patrol.mjs"),'The specialist patrol must have a hard runtime limit so a blocked browser evaluation cannot hold the branch inspection slot indefinitely.');
 assert.match(workflow,/group: scene-capture-s26-graphics-.*github\.ref_name/);
 assert.doesNotMatch(workflow,/group: scene-capture-s26-graphics-.*github\.sha/);
@@ -95,8 +96,8 @@ assert.ok(rs.includes("if(/Texturas, carga y preparación de cámara|Cimentació
 assert.ok(rs.includes("return 3;")&&rs.includes("Informe visual ANTES"),'Deep must add the before/after and performance comparison.');
 assert.ok(rs.includes("INSPECTOR_CAPTURE_ONLY==='ab-smoke'")&&rs.includes('Ejecución dirigida'),'The candidate capture smoke must bypass unrelated serial world inspections.');
 assert.ok(rs.includes("HRAFN_CAPTURE_SCOPE:process.env.HRAFN_CAPTURE_SCOPE||'full'"),'The unified inspector must pass bounded/full capture scope to the A/B worker.');
-assert.ok(workflow.includes("HRAFN_CAPTURE_SCOPE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'single-coast-zone' || 'full' }}"),'Candidate pushes must begin with one coastal zone; manual and scheduled audits must preserve all-island coverage.');
-assert.ok(workflow.includes("INSPECTOR_CAPTURE_ONLY: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'ab-smoke' || '' }}"),'Candidate pushes must run the bounded A/B path directly.');
+assert.ok(workflow.includes('HRAFN_CAPTURE_SCOPE: full') && workflow.includes("INSPECTOR_CAPTURE_ONLY: ''"),'Texture candidate pushes must capture all islands and run the complete inspection, not the old single-zone smoke test.');
+assert.doesNotMatch(workflow,/single-coast-zone|INSPECTOR_CAPTURE_ONLY:\s*.*ab-smoke/,'The texture candidate must not fall back to the old reduced capture mode.');
 assert.ok(rs.includes("phaseLevel(name)>LEVEL_RANK[INSPECTOR_LEVEL]"),'The selected inspection level must skip higher-cost phases.');
 assert.ok(rs.includes("child.once('exit'"),'Inspector phases must settle on child exit rather than waiting for inherited stdio close.');
 console.log('Inspector workflow routing and baseline fallback contract: OK');
