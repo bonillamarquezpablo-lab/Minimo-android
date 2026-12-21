@@ -2188,3 +2188,24 @@ body.wb-inspector-immersive .workbench-home-page{
   .capture-import-actions{width:100%}
   .capture-import-actions>*{flex:1}
 }
+
+
+/* Comparison viewer: keep the native 16:9 capture ratio on desktop and mobile.
+   This removes the tall empty frame around landscape screenshots on phones. */
+.capture-compare-stage{
+  width:100%;
+  height:auto;
+  min-height:0;
+  max-height:none;
+  aspect-ratio:16/9;
+  overflow:hidden;
+}
+.capture-compare-stage img{object-fit:contain}
+@media(max-width:620px){
+  .capture-compare-stage{
+    height:auto;
+    min-height:0;
+    max-height:none;
+    aspect-ratio:16/9;
+  }
+}
