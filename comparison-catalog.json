@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-21T18:08:28.076Z",
+  "updatedAt": "2026-12-21T18:23:40.517Z",
   "original": {
     "runId": "50818288471",
     "indexPath": "runs/50818288471-comparison.json",
@@ -8,8 +8,8 @@
     "label": "Archivo original · 104 comparaciones"
   },
   "focused": {
-    "runId": "50863486319",
-    "indexPath": "runs/50863486319-comparison.json",
+    "runId": "50866913891",
+    "indexPath": "runs/50866913891-comparison.json",
     "sourceOriginalRunId": "50818288471",
     "pairCount": 16,
     "matchedCameras": true,
