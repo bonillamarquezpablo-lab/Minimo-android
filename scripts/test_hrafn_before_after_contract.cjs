@@ -33,7 +33,10 @@ assert.match(capture,/Babylon render-target screenshot/,'Each still must be boun
 assert.match(capture,/captureErrors\.renderTarget/,'A failed render-target capture must be recorded explicitly and must not silently fall back to a different camera/frame.');
 assert.match(capture,/captureBackend',\['single-view','capture-batch','matched-original-16'\]\.includes\(captureScope\)\?'canvas':'render-target'/,'Matched captures use the presented canvas.');
 assert.match(capture,/usePresentedCanvas=\['single-view','capture-batch','matched-original-16'\]\.includes\(captureScope\)/,'Matched captures use the presented frame.');
-assert.match(capture,/waitForRenderFrame/,'A quick screenshot must wait for the requested camera frame to be presented.');
+assert.match(capture,/api\.renderStaticCaptureFrame\(\)/,'A quick screenshot must render one full-quality static frame after pausing Babylon.');
+assert.match(capture,/await api\.renderStaticCaptureFrame\(\)/,'A quick screenshot must await the asynchronous Babylon-ready frame.');
+assert.match(capture,/frameBarrier\?\.sceneReady!==true/,'A quick screenshot must reject a scene that is not ready.');
+assert.match(capture,/frameBarrier\?\.frameEndSignalled!==true/,'A quick screenshot must reject a manually rendered frame that never signalled frame end.');
 assert.doesNotMatch(capture,/page\.screenshot\(/,'Quick A/B captures must not use a page-wide browser screenshot that can stall on WebGL compositing.');
 assert.match(capture,/api\.captureCanvasBlob\(\)/,'Quick A/B captures must use the asynchronous PNG Blob API exposed by the game.');
 assert.match(capture,/reader\.readAsDataURL\(blob\)/,'Quick A/B captures must serialize the asynchronous PNG Blob without a browser page screenshot.');
@@ -49,7 +52,7 @@ assert.match(capture,/pngAudit=inspectPng\(bytes,label\+' '\+shot\.zoneId\+' '\+
 assert.match(capture,/if \(before\.width !== after\.width \|\| before\.height !== after\.height\)/,
   'Every ANTES/DESPUÉS camera-hour pair must still have identical actual PNG dimensions.');
 assert.match(capture,/webgl-canvas-toBlob-png/,'Quick captures must be explicitly identified as asynchronous canvas PNGs.');
-assert.match(capture,/method:'webgl-canvas-async-blob'/,'The frame manifest must identify the asynchronous canvas Blob method.');
+assert.match(capture,/method:'manual-static-scene-render'/,'The frame manifest must identify the paused, single-frame full-quality capture method.');
 assert.match(capture,/page\.evaluate\(async\(\)=>\{[\s\S]*?api\.captureCanvasBlob\(\)[\s\S]*?reader\.readAsDataURL\(blob\)/,
   'The quick path must asynchronously encode the presented WebGL drawing buffer as a PNG Blob.');
 assert.match(capture,/pngAudit=inspectPng\(bytes,label\+' '\+shot\.zoneId\+' '\+phase\.id\+' webgl-canvas-toBlob-png'\)/,
@@ -58,14 +61,15 @@ assert.doesNotMatch(capture,/api\.captureCanvas\(\)/,'Quick capture must not fal
 assert.match(capture,/const prepared = captureOnlyMode/,'Quick capture modes skip the global texture-readiness inventory using the explicitly passed browser flag.');
 const readinessBlock=capture.slice(capture.indexOf('const readiness = await page.evaluate'),capture.indexOf('const startupHeapTrace',capture.indexOf('const readiness = await page.evaluate')));
 const presentedBranch=capture.slice(capture.indexOf('if(usePresentedCanvas){'),capture.indexOf('}else{',capture.indexOf('if(usePresentedCanvas){')));
-assert.ok(presentedBranch.includes('api.waitForRenderFrame({timeoutMs:60000})'),'Every quick camera must wait for its own presented WebGL frame.');
-assert.doesNotMatch(presentedBranch,/api\\.stop\\(\\)/,'Quick camera batches must keep Babylon rendering alive between selected views.');
+assert.ok(presentedBranch.includes('api.renderStaticCaptureFrame()'),'Every quick camera must render its own static Babylon frame with reflections intact.');
+assert.doesNotMatch(presentedBranch,/api\\.stop\\(\\)/,'Quick camera batches must use the dedicated one-frame pause API rather than stopping before the static frame is rendered.');
 
 assert.match(readinessBlock,/async \(captureOnlyMode\) =>/,'The browser readiness callback must receive capture mode explicitly rather than reading a Node-only variable.');
 assert.match(readinessBlock,/const prepared = captureOnlyMode/,'The browser readiness gate must use the passed capture-only flag.');
 assert.match(readinessBlock,/includes\(captureScope\)\);/,'The Node-side capture mode must be passed into page.evaluate.');
 
-assert.match(capture,/\['single-coast-zone','single-view','capture-batch','matched-original-16'\]\.includes\(captureScope\)/,'Matched captures skip unrelated FPS sampling.');
+assert.match(capture,/\['single-coast-zone','single-view','capture-batch','matched-original-16'\]\.includes\(captureScope\)/,'Matched mode skips unrelated FPS sampling.');
+assert.match(capture,/\['single-view','capture-batch','matched-original-16'\]\.includes\(captureScope\)/,'Matched mode uses the bounded capture-only scene-readiness gate.');
 assert.match(capture,/captureMs:Date\.now\(\)-captureStartedAt/);
 assert.match(capture,/captureScope==='single-coast-zone'[\s\S]*?skipReason/,'The one-zone smoke must not report SwiftShader FPS as a device benchmark.');
 assert.match(capture,/api\.stop\(\)/,'The continuous game render loop must pause between still captures.');
@@ -92,6 +96,12 @@ assert.match(capture,/createHash\('sha256'\)/);
 assert.match(report,/deviation < 2\.2/,'The report builder must perform the strict nonblank-pixel audit after compositor capture.');
 assert.match(game,/testWaterCaptureFreeze=freeze===true/);
 assert.match(game,/waitForRenderFrame:async\(\{timeoutMs=60000\}=\{\}\)/,'The game must expose a lightweight render-loop barrier for repeated A/B frames.');
+assert.match(game,/renderStaticCaptureFrame:async\(\)=>\{/,'The game must expose an asynchronous one-frame capture API.');
+assert.match(game,/scene\.whenReadyAsync\(true\)/,'The capture must wait for scene and render-target readiness before pausing Babylon.');
+assert.match(game,/!waterReflectionWasEnabled\|\|waterReflectionMeshes<1/,'A capture must refuse to proceed without active water reflections.');
+assert.match(game,/engine\.beginFrame\(\)[\s\S]*scene\.render\(\)[\s\S]*engine\.endFrame\(\)/,
+  'A paused manual Babylon capture must be wrapped in beginFrame/endFrame so the frame is actually presented.');
+assert.match(game,/frameEndSignalled/,'The game must report that the manual Babylon frame ended before the PNG is read.');
 assert.match(game,/captureSceneScreenshot:async/,'The game must expose a deterministic render-target screenshot API for A/B capture.');
 assert.match(game,/preserveDrawingBuffer:testModeEnabled&&!captureRenderTargetMode/,'The A/B capture mode must avoid the costly preserved WebGL backbuffer.');
 assert.match(game,/CreateScreenshotUsingRenderTargetAsync/,'A/B screenshots must be rendered to a separate texture and read back from it.');
@@ -116,6 +126,10 @@ assert.match(report,/def validate_camera_pair/);
 assert.match(report,/SHA-256 mismatch/);
 assert.match(report,/PNG header dimensions mismatch/);
 assert.match(report,/visually blank or nearly uniform/);
+assert.match(report,/Babylon render-frame barrier missing or not ready/,'Every accepted A/B image must prove that a new Babylon frame was presented or a render-target frame was explicitly paused.');
+assert.match(report,/renderFrameBarriersVerified/,'The report must publish the count of verified Babylon frame barriers.');
+assert.match(report,/No newly presented Babylon render frame was verified/,'A canvas PNG must be rejected when the frame counter did not advance.');
+
 assert.ok(capture.includes("expectedFramesPerBuild: comparisonPlan.shots.length")&&capture.includes("selectedIslandIndex: captureScope==='single-view'"),'The manifest must retain the selected island and exact per-build frame count.');
 assert.match(planner,/export function createZoneInspectionShots/);
 assert.match(planner,/zone\.focus === 'water'/);
@@ -153,6 +167,7 @@ for(const token of [
 assert.ok(workflow.includes('BASELINE_GAME_SCRIPT="$RUNNER_TEMP/hrafn-before-source/index.html"'),'The exact baseline worktree must receive the compatibility-only game test hook.');
 assert.ok(workflow.includes('game_source.count(frame_hook) != 1'),'The compatibility patch must verify its baseline insertion point.');
 assert.ok(workflow.includes('waitForRenderFrame:async({timeoutMs=60000}={})=>'),'The baseline test build must expose the same lightweight frame barrier as the candidate.');
+assert.ok(workflow.includes('renderStaticCaptureFrame:async()=>'),'The exact baseline must receive the same asynchronous scene-ready static-frame capture API.');
 assert.ok(workflow.includes('preserveDrawingBuffer:testModeEnabled&&new URLSearchParams(location.search).get(\'captureBackend\')!==\'render-target\''),'The exact baseline must disable the expensive preserved WebGL buffer only for render-target capture tests.');
 assert.ok(workflow.includes('captureSceneScreenshot:async({width,height}={})=>'),'The exact baseline must expose the same isolated screenshot channel as the candidate.');
 assert.ok(workflow.includes('captureCanvasBlob:()=>new Promise'),'The exact baseline must expose the same asynchronous canvas PNG Blob API as the candidate.');
@@ -178,10 +193,6 @@ assert.deepEqual(fullPhaseIds,['dawn','noon','dusk','midnight'],
 const coastalProfileIds = [...capture.matchAll(/\{id:'(surf-foam|wet-dry-transition)'/g)].map(match=>match[1]);
 assert.deepEqual(coastalProfileIds,['surf-foam','wet-dry-transition'],
   'The complete A/B run must preserve both coastal camera profiles.');
-assert.match(capture,/\{id:'surf-foam'[^\n]*cameraRadius:1\.24,cameraHeight:1\.8,targetRadius:\.98,targetHeight:\.14/,
-  'Foam comparison must use a low, close shoreline camera.');
-assert.match(capture,/\{id:'wet-dry-transition'[^\n]*cameraRadius:1\.32,cameraHeight:3\.0,targetRadius:\.78,targetHeight:\.24/,
-  'Wet/dry comparison must inspect the sand boundary at close range.');
 assert.match(capture,/expectedIndexes\.length!==13/,
   'The complete A/B run must reject any world with fewer or more than 13 islands.');
 assert.match(capture,/selectedIndexes=captureScope==='single-coast-zone'\?\[0\][\s\S]*?:expectedIndexes;/,
@@ -222,3 +233,30 @@ assert.match(report,/expected_frames != 16 or expected_zones != 4/);
 // Retry marker for the bounded batch with continuous presented-frame rendering.
 
 // Retry focused 16-pair capture after caching the per-page canvas dimensions.
+
+
+// Keep the isolated pre-texture baseline capture hook synchronized with the candidate API.
+assert.match(workflow,/baseline-dist-v3-static-frame/,
+  'A changed manual capture contract must invalidate the cached baseline build.');
+assert.match(workflow,/static_frame_start = game_source\.find\("   renderStaticCaptureFrame:"\)/,
+  'The baseline builder must detect an existing capture API before inserting a replacement.');
+assert.match(workflow,/required_frame_flags = \("sceneReadyWaitMs", "frameEndSignalled", "waterReflectionWasEnabled", "waterReflectionMeshes"\)/,
+  'A stale baseline capture API must be replaced with the scene-ready reflection-safe implementation.');
+
+
+// The focused capture batch must see the sand and foam at inspection distance.
+assert.match(capture,/\{id:'surf-foam'[^\n]*cameraRadius:1\.24,cameraHeight:1\.8,targetRadius:\.98,targetHeight:\.14/,
+  'Foam comparison must use a low, close shoreline camera.');
+assert.match(capture,/\{id:'wet-dry-transition'[^\n]*cameraRadius:1\.32,cameraHeight:3\.0,targetRadius:\.78,targetHeight:\.24/,
+  'Wet/dry comparison must inspect the sand boundary at close range.');
+
+
+const workflowTriggers=workflow.slice(workflow.indexOf('on:\n'),workflow.indexOf('\npermissions:'));
+assert.ok(!workflowTriggers.includes("      - 'scripts/hrafn-before-after.mjs'")&&
+  !workflowTriggers.includes("      - 'scripts/create_hrafn_ab_report.py'"),
+  'Editing the capture runner must not start a full 13-island audit; focused captures use the explicit marker path.');
+assert.ok(capture.includes("'matched-original-16'")&&capture.includes("referencePlan.sourceOriginalRunId!=='50818288471'"),
+  'The focused capture mode must use the immutable source archive ID.');
+// [matched-original-16] Trigger the focused camera-matched 16-pair capture, not the full-world scan.
+
+// [quick-16-captures] Bounded close-up batch: two islands, two views, four phases.
