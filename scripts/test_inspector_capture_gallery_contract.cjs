@@ -97,6 +97,27 @@ assert.ok(app.includes("COMPARACIÓN VERIFICADA") &&
 for(const marker of ["expectedFramesPerBuild: comparisonPlan.shots.length","selectedIndexes=captureScope==='single-coast-zone'?[0]",":['single-view','capture-batch'].includes(captureScope)?selectedIslandNumbers.map(value=>value-1):expectedIndexes","requestedProfile=process.env.HRAFN_CAPTURE_PROFILE||'wet-dry-transition'","requestedPhase=process.env.HRAFN_CAPTURE_PHASE||'dawn'","sourceCoverageIslandCount:expectedIndexes.length","profilesPerIsland: comparisonPlan.profileCount","coast-island-","surf-foam","wet-dry-transition","cameraVerified","visualAudit","sha256:result.sha256","inspectCameraPair(row.before,row.after","clockReadback?.timeOfDay"])
 console.log("Inspector live-session report + Capturas UI contract: PASS");
 
+function matchingTagEnd(source, start, tag) {
+  const pattern = new RegExp(`<\\/?${tag}\\b[^>]*>`, "ig");
+  pattern.lastIndex = start;
+  let depth = 0;
+  let match;
+  while ((match = pattern.exec(source))) {
+    if (match[0].startsWith("</")) depth--;
+    else if (!match[0].endsWith("/>")) depth++;
+    if (depth === 0) return pattern.lastIndex;
+  }
+  return -1;
+}
+const comparePanelStart = html.indexOf('<article class="panel compare-panel capture-lab">');
+const comparePanelEnd = matchingTagEnd(html, comparePanelStart, "article");
+const quickCaptureStart = html.indexOf('<article class="panel capture-request-panel"');
+const quickCaptureEnd = matchingTagEnd(html, quickCaptureStart, "article");
+assert.ok(comparePanelStart >= 0 && comparePanelEnd > comparePanelStart &&
+  quickCaptureStart > comparePanelEnd && quickCaptureEnd > quickCaptureStart,
+  "Quick capture must be a separate sibling panel after the complete comparator, never nested in its measurements.");
+
+
 for(const id of ["compareDownloadBefore","compareDownloadAfter","compareDownloadDifference","compareRetry","compareSaveStatus","compareAssetStatus","compareEmptyTitle","compareEmptyMessage","compareArchiveLink"])
  assert.ok(html.includes('id="'+id+'"'),"Capturas must expose the saved-image control/state: "+id);
 for(const marker of ["function safeComparisonUrl","function downloadCurrentCapture","function showCompareImageFailure","function setCompareEmpty","createImageBitmap","safeArchive","compareArchiveLink"])
