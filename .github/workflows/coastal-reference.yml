@@ -33,7 +33,6 @@ on:
       - 'scripts/test_texture_readiness_contract.cjs'
       - 'scripts/test_sand_material_v2_contract.cjs'
       - 'scripts/test_hrafn_before_after_contract.cjs'
-      - 'scripts/create_hrafn_ab_report.py'
       - 'scripts/test_hrafn_capture_integrity.py'
       - 'scripts/texture-readiness-smoke.mjs'
       - 'scripts/coastal-reference.mjs'
