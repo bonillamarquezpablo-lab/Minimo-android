@@ -40,6 +40,10 @@ assert.match(capture,/presented-webgl-canvas-toBlob/,'The quick capture manifest
 assert.match(capture,/presented-webgl-canvas-toDataURL/,'The legacy baseline fallback must be identifiable in the manifest.');
 assert.match(capture,/const prepared = captureOnlyMode/,'Quick capture modes skip the global texture-readiness inventory using the explicitly passed browser flag.');
 const readinessBlock=capture.slice(capture.indexOf('const readiness = await page.evaluate'),capture.indexOf('const startupHeapTrace',capture.indexOf('const readiness = await page.evaluate')));
+const presentedBranch=capture.slice(capture.indexOf('if(usePresentedCanvas){'),capture.indexOf('}else{',capture.indexOf('if(usePresentedCanvas){')));
+assert.ok(presentedBranch.includes('api.waitForRenderFrame({timeoutMs:60000})'),'Every quick camera must wait for its own presented WebGL frame.');
+assert.doesNotMatch(presentedBranch,/api\\.stop\\(\\)/,'Quick camera batches must keep Babylon rendering alive between selected views.');
+
 assert.match(readinessBlock,/async \(captureOnlyMode\) =>/,'The browser readiness callback must receive capture mode explicitly rather than reading a Node-only variable.');
 assert.match(readinessBlock,/const prepared = captureOnlyMode/,'The browser readiness gate must use the passed capture-only flag.');
 assert.match(readinessBlock,/includes\(captureScope\)\);/,'The Node-side capture mode must be passed into page.evaluate.');
