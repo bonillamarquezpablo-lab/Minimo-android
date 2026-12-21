@@ -46,7 +46,7 @@ async function putFile(relativePath,bytes,message){
 }
 
 async function publishPartialComparisonPreviews(manifest,comparison){
-  const result={status:'failed',runId:RUN_ID,branch:BRANCH,zones:0,assets:0,previews:{},partial:true,completeness:'partial',complete:false,error:null};
+  const result={status:'failed',runId:RUN_ID,branch:BRANCH,historyPath:'runs/'+RUN_ID+'/previews/',historyUrl:'https://github.com/'+REPOSITORY+'/tree/'+BRANCH+'/runs/'+RUN_ID+'/previews',zones:0,assets:0,previews:{},partial:true,completeness:'partial',complete:false,error:null};
   try{
     const root=path.resolve('artifacts/hrafn-before-after');
     const zones=Array.isArray(comparison.zones)?comparison.zones:[];
@@ -105,7 +105,7 @@ async function publishPartialComparisonPreviews(manifest,comparison){
 }
 
 async function publishComparisonPreviews(manifest){
-  const result={status:'not-required',runId:RUN_ID,branch:BRANCH,zones:0,assets:0,previews:{},error:null,complete:true,completeness:'complete'};
+  const result={status:'not-required',runId:RUN_ID,branch:BRANCH,historyPath:'runs/'+RUN_ID+'/previews/',historyUrl:'https://github.com/'+REPOSITORY+'/tree/'+BRANCH+'/runs/'+RUN_ID+'/previews',zones:0,assets:0,previews:{},error:null,complete:true,completeness:'complete'};
   if(manifest.level!=='deep'||manifest.visualCapturesSkipped===true)return result;
 
   const comparison=readJson(path.resolve('artifacts/hrafn-before-after/manifest.json'))||{};
