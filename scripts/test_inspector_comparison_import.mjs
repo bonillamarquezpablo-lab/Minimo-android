@@ -264,8 +264,15 @@ try{
   await remotePage.locator('#compareRange').evaluate(el=>{el.value='63';el.dispatchEvent(new Event('input',{bubbles:true}));});
   assert.match(await remotePage.locator('#afterImage').evaluate(el=>el.style.clipPath),/63%/,'Remote published images must drive the comparison slider.');
   const remoteBox=await remotePage.locator('#compareStage').boundingBox();
+  const remoteStyle=await remotePage.locator('#compareStage').evaluate(el=>({
+    aspectRatio:getComputedStyle(el).aspectRatio,
+    height:getComputedStyle(el).height,
+    minHeight:getComputedStyle(el).minHeight,
+    maxHeight:getComputedStyle(el).maxHeight,
+    parentDisplay:getComputedStyle(el.parentElement).display
+  }));
   assert.ok(remoteBox&&Math.abs(remoteBox.width/remoteBox.height-16/9)<0.12,
-    'Mobile comparison viewer must keep its 16:9 capture ratio without tall empty bands.');
+    'Mobile comparison viewer must keep its 16:9 capture ratio without tall empty bands: '+JSON.stringify({remoteBox,remoteStyle}));
   await remoteContext.close();
 
   if(pageErrors.length)throw new Error('Inspector browser errors: '+pageErrors.join(' | '));
