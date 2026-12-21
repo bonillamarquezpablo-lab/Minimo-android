@@ -296,5 +296,5 @@ assert.ok(workflow.includes("[island-closeup-24-captures]") &&
   workflow.includes("!contains(github.event.head_commit.message, '[island-closeup-24-captures]')"),
   'The close-up capture trigger must use a bounded, one-island workflow and skip all-island patrol.');
 
-assert.match(report,/camera\.get\("referenceCamera"\)/);
+assert.match(report,/row\.get\("referenceCamera"\)/);
 assert.match(report,/1704 × 960 image/);
