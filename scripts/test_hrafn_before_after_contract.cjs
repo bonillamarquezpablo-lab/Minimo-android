@@ -261,6 +261,7 @@ assert.match(workflow,/required_frame_flags = \("sceneReadyWaitMs", "frameEndSig
   'A stale baseline capture API must be replaced with the scene-ready reflection-safe implementation.');
 
 
+// A verified UI/camera test pass permits the bounded Island 1 shoreline recapture.
 // The focused capture batch must see the sand and foam at inspection distance.
 assert.match(capture,/\{id:'surf-foam'[^\n]*closeupCameraOffsetMeters:-1\.0,closeupTargetOffsetMeters:8\.5,closeupCameraHeight:1\.7/,
   'Foam comparison must start just inland and look outward across the wet sand to the sea.');
