@@ -45,6 +45,7 @@ on:
       - 'scripts/test_inspector_dashboard_contract.cjs'
       - 'scripts/test_inspector_status_publication_contract.cjs'
       - 'scripts/test_texture_readiness_contract.cjs'
+      - 'scripts/test_sand_material_v2_contract.cjs'
       - 'scripts/texture-readiness-smoke.mjs'
       - 'scripts/coastal-reference.mjs'
       - 'scripts/coastal-structure-grounding-smoke.mjs'
@@ -346,6 +347,7 @@ jobs:
           node --check scripts/custom-scene-capture.mjs
           node scripts/test_scene_capture_efficiency_contract.cjs
           node scripts/test_texture_readiness_contract.cjs
+          node scripts/test_sand_material_v2_contract.cjs
           node scripts/test_coastal_structure_grounding_contract.cjs
           node scripts/test_coastal_geometry.cjs
           node scripts/test_capture_reliability_contract.cjs
