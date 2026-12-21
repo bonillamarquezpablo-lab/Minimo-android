@@ -2,6 +2,7 @@
 """Exercise the current HRAFN A/B manifest gate, including scene readiness, reflections and frame-end evidence."""
 import hashlib
 import json
+import math
 import subprocess
 import sys
 import tempfile
@@ -19,9 +20,8 @@ PHASES = [
 ]
 
 
-def write_png(path: Path, variant: int, blank: bool = False) -> dict:
+def write_png(path: Path, variant: int, blank: bool = False, size=(640, 360)) -> dict:
     path.parent.mkdir(parents=True, exist_ok=True)
-    size = (640, 360)
     if blank:
         image = Image.new("RGB", size, (0, 0, 0))
     else:
@@ -136,6 +136,77 @@ def create_fixture(root: Path) -> dict:
     return manifest
 
 
+def create_closeup_fixture(root: Path) -> dict:
+    root.mkdir(parents=True, exist_ok=True)
+    zones = []
+    before_captures, after_captures = [], []
+    phases = list(PHASES)
+    phase_profiles = [
+        ("surf-foam", 63.7, 1.7, 0.14),
+        ("wet-dry-transition", 60.2, 1.9, 0.24),
+    ]
+    for profile, target_radius, camera_y, target_y in phase_profiles:
+        for view_index, angle_degrees in enumerate((23, 45, 67), start=1):
+            angle = math.radians(angle_degrees)
+            camera_radius = 54.2
+            radial_x, radial_z = math.sin(angle), math.cos(angle)
+            camera = {
+                "x": camera_radius * radial_x, "y": camera_y, "z": camera_radius * radial_z,
+                "targetX": target_radius * radial_x, "targetY": target_y, "targetZ": target_radius * radial_z,
+            }
+            distance = math.sqrt(sum((camera[a] - camera[b]) ** 2 for a, b in (("x", "targetX"), ("y", "targetY"), ("z", "targetZ"))))
+            zone_id = f"coast-island-01-{profile}-view-{view_index:02d}"
+            zone = {
+                "id": zone_id, "label": zone_id, "islandIndex": 0, "capturePurpose": profile,
+                "cameraAngleDegrees": angle_degrees,
+                "cameraGeometry": {
+                    "direction": "land-to-sea", "shoreRadiusMeters": 55.2,
+                    "cameraRadialDistanceMeters": camera_radius, "targetRadialDistanceMeters": target_radius,
+                    "cameraDistanceMeters": distance,
+                },
+                "phases": [],
+            }
+            for index, phase in enumerate(phases):
+                before_path = root / "before" / zone_id / (phase["id"] + ".png")
+                after_path = root / "after" / zone_id / (phase["id"] + ".png")
+                before = write_png(before_path, index, size=(1704, 960))
+                after = write_png(after_path, index + 1, size=(1704, 960))
+                before["file"] = before_path.relative_to(root).as_posix()
+                after["file"] = after_path.relative_to(root).as_posix()
+                for record, side in ((before, "before"), (after, "after")):
+                    record.update({
+                        "hour": phase["hour"], "tide": "natural",
+                        "waterReadback": {"oceanTime": phase["hour"], "tide": {"mode": "natural"}},
+                        "camera": dict(camera), "cameraVerified": True,
+                        "frameBarrier": frame_barrier("manual-static-scene-render" if side == "before" else "paused-loop-babylon-render-target-msaa"),
+                        "method": "webgl-canvas-toBlob-png" if side == "before" else "babylon-render-target-msaa",
+                        "cameraProfile": profile, "cameraAngleDegrees": angle_degrees,
+                    })
+                before_captures.append(before)
+                after_captures.append(after)
+                zone["phases"].append({
+                    "id": phase["id"], "hour": phase["hour"], "before": before, "after": after, "comparison": None,
+                })
+            zones.append(zone)
+    manifest = {
+        "schema": 3, "method": "same-runtime-camera-replay-closeup-regression-fixture",
+        "captureSeed": 20261221, "renderer": "fixture", "phases": phases, "zones": zones,
+        "capturePlan": {
+            "scope": "island-coast-closeup-24", "sourceCoverageIslandCount": 13,
+            "zones": 6, "framesPerBuild": 24, "expectedFramesPerBuild": 24,
+            "selectedIslandIndex": 0, "selectedIslands": [1],
+            "selectedProfiles": ["surf-foam", "wet-dry-transition"], "selectedPhase": "all",
+            "cameraMatching": "same-runtime-camera-replay",
+        },
+        "builds": {
+            "before": {"build": "0.6.407", "captures": before_captures, "performance": {}},
+            "after": {"build": "0.6.409", "captures": after_captures, "performance": {}},
+        },
+        "beforeUrl": "http://127.0.0.1:4176/", "afterUrl": "http://127.0.0.1:4175/",
+    }
+    (root / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    return manifest
+
 def run_report(root: Path) -> subprocess.CompletedProcess:
     return subprocess.run(
         [sys.executable, str(REPORT), str(root)],
@@ -246,7 +317,30 @@ def main() -> None:
         assert hash_result.returncode != 0, "A hash-mismatched screenshot must fail."
         assert "Capture SHA-256 mismatch" in hash_result.stdout
 
-    print("HRAFN capture integrity: PNG, SHA-256, blank-frame, camera-sync and Babylon frame-barrier tests PASS")
+        # Reproduce the six-zone Island 1 close-up manifest emitted by same-runtime camera replay.
+        closeup_root = Path(directory) / "closeup"
+        closeup_manifest = create_closeup_fixture(closeup_root)
+        closeup_result = run_report(closeup_root)
+        if closeup_result.returncode != 0:
+            raise AssertionError("A valid 24-view Island 1 close-up bundle was rejected:\\n" + closeup_result.stdout)
+        closeup_saved = json.loads((closeup_root / "manifest.json").read_text(encoding="utf-8"))
+        closeup_validation = closeup_saved.get("captureValidation") or {}
+        assert closeup_validation.get("status") == "passed"
+        assert closeup_validation.get("verifiedPairs") == 24
+        assert closeup_validation.get("verifiedImages") == 48
+        assert closeup_validation.get("sha256VerifiedImages") == 48
+        assert closeup_validation.get("renderFrameBarriersVerified") == 48
+
+        # Both builds must use the same camera; a missing row-level reference is valid only when both captures carry it.
+        closeup_manifest["zones"][0]["phases"][0]["after"]["camera"]["x"] += 1
+        (closeup_root / "manifest.json").write_text(json.dumps(closeup_manifest, indent=2), encoding="utf-8")
+        closeup_camera_result = run_report(closeup_root)
+        assert closeup_camera_result.returncode != 0, "A close-up pair with a different replayed camera must fail."
+        assert "The before/after close-up camera was not replayed exactly" in closeup_camera_result.stdout
+
+        # Close-up output must not require row.referenceCamera when the camera exists on both image records.
+
+    print("HRAFN capture integrity: PNG, SHA-256, blank-frame, camera-sync, close-up camera replay and Babylon frame-barrier tests PASS")
 
 
 if __name__ == "__main__":

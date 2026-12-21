@@ -90,9 +90,23 @@ elif capture_scope == "island-coast-closeup-24":
                     raise SystemExit("A close-up capture has an unverified camera.")
                 if int(capture.get("width", 0)) != 1704 or int(capture.get("height", 0)) != 960:
                     raise SystemExit("Every close-up capture must retain the full 1704 × 960 image.")
-            camera = row.get("referenceCamera") or {}
-            if not all(key in camera for key in ("x", "y", "z", "targetX", "targetY", "targetZ")):
-                raise SystemExit("The shared camera coordinates are missing from a close-up comparison.")
+            before_camera = before.get("camera") or {}
+            after_camera = after.get("camera") or {}
+            # Same-runtime close-ups store the shared coordinates on each capture.
+            # Original-camera-matched runs may additionally carry a row-level referenceCamera.
+            camera = row.get("referenceCamera") or before_camera
+            required_camera_fields = ("x", "y", "z", "targetX", "targetY", "targetZ")
+            if not all(key in camera for key in required_camera_fields) or not all(key in after_camera for key in required_camera_fields):
+                raise SystemExit("The before/after camera coordinates are missing from a close-up comparison.")
+            for key in required_camera_fields:
+                try:
+                    shared_value = float(camera[key])
+                    before_value = float(before_camera[key])
+                    after_value = float(after_camera[key])
+                except (KeyError, TypeError, ValueError):
+                    raise SystemExit("Invalid shared camera coordinate in a close-up comparison: " + key)
+                if abs(shared_value - before_value) > 0.001 or abs(shared_value - after_value) > 0.001:
+                    raise SystemExit("The before/after close-up camera was not replayed exactly on " + key)
             captured_distance = math.sqrt(sum((float(camera[key]) - float(camera[target])) ** 2 for key, target in
                 (("x", "targetX"), ("y", "targetY"), ("z", "targetZ"))))
             if not 5.0 <= captured_distance <= 12.0:
