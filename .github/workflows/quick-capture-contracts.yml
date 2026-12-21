@@ -21,6 +21,7 @@ on:
       - 'scripts/test_inspector_workflows_contract.cjs'
       - 'scripts/test_inspector_capture_skip_contract.cjs'
       - 'scripts/test_inspector_status_publication_contract.cjs'
+      - 'scripts/test_session_report_diagnostics.cjs'
       - 'scripts/test_inspector_dashboard_contract.cjs'
       - 'scripts/test_inspector_workbench_contract.cjs'
       - 'index.html'
@@ -44,6 +45,7 @@ on:
       - 'scripts/test_inspector_workflows_contract.cjs'
       - 'scripts/test_inspector_capture_skip_contract.cjs'
       - 'scripts/test_inspector_status_publication_contract.cjs'
+      - 'scripts/test_session_report_diagnostics.cjs'
       - 'scripts/test_inspector_dashboard_contract.cjs'
       - 'scripts/test_inspector_workbench_contract.cjs'
       - 'index.html'
@@ -98,6 +100,9 @@ jobs:
 
       - name: Test protected capture publication
         run: node scripts/test_inspector_status_publication_contract.cjs
+
+      - name: Test session report diagnostics
+        run: node scripts/test_session_report_diagnostics.cjs
 
       - name: Test Inspector dashboard and workbench integration
         run: node scripts/test_inspector_dashboard_contract.cjs && node scripts/test_inspector_workbench_contract.cjs
