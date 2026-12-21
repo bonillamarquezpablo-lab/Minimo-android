@@ -25,8 +25,14 @@ async function main() {
   assert.ok(pushBranches, 'The inspector workflow must keep an explicit push trigger.');
   const pushBranchNames = pushBranches[1].split(',').map(branch => branch.trim());
   assert.ok(pushBranchNames.includes('main'), 'Production changes must continue to be validated on main.');
-  assert.doesNotMatch(workflow,/^concurrency:|^\s+concurrency:/m,
-    'The inspection must not wait behind a branch concurrency queue before it can clean up stale runs.');
+  const unifiedJob=workflow.split('  unified-inspector:')[1]?.split('\n  publish-inspector-status:')[0]||'';
+  const publisherJob=workflow.split('  publish-inspector-status:')[1]||'';
+  assert.doesNotMatch(workflow,/^concurrency:/m,
+    'The full inspection must not wait behind a workflow-wide concurrency queue before it can clean up stale runs.');
+  assert.doesNotMatch(unifiedJob,/^\s+concurrency:/m,
+    'The unified Inspector must start immediately and cancel stale runs itself.');
+  assert.match(publisherJob,/^\s+concurrency:\s*\n\s+group:\s*inspector-status-publication-/m,
+    'Only the short history-publication job is serialized to protect shared status-branch writes.');
   assert.match(workflow,/name: Cancel superseded push inspections on this branch[\s\S]*?gh run list --workflow coastal-reference\.yml[\s\S]*?gh run cancel/,
     'A new candidate run must start and cancel older queued/running runs before doing expensive work.');
   assert.ok(!workflow.includes('group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref_name || github.ref }}-${{ github.sha }}'),'Inspector concurrency groups must not be unique per commit.');
