@@ -194,49 +194,50 @@ async function captureZoneFrame(page, shot, phase, label) {
   const captureErrors={renderTarget:null};
   let captureResult=null,bytes=null,pngAudit=null;
   try{
-    captureResult=await withTimeout(page.evaluate(async({width,height,usePresentedCanvas})=>{
-      const api=window.__ELSN_TEST__;
-      if(usePresentedCanvas){
-        const started=performance.now();
-        if(typeof api?.captureCanvasBlob==='function'){
-          const blob=await api.captureCanvasBlob();
-          if(!blob||blob.type!=='image/png'||blob.size<10000)throw new Error('El lienzo presentado devolvió un PNG vacío o inválido.');
-          const dataUrl=await new Promise((resolve,reject)=>{
-            const reader=new FileReader();
-            reader.onload=()=>resolve(String(reader.result||''));
-            reader.onerror=()=>reject(new Error('No se pudo leer el PNG del lienzo presentado.'));
-            reader.readAsDataURL(blob);
-          });
-          return {dataUrl,width,height,elapsedMs:Number((performance.now()-started).toFixed(1)),method:'presented-webgl-canvas-toBlob'};
-        }
-        // The pre-texture baseline predates captureCanvasBlob; keep it comparable with its legacy PNG path.
-        const dataUrl=api.captureCanvas();
-        if(typeof dataUrl!=='string'||!dataUrl.startsWith('data:image/png;base64,'))throw new Error('El lienzo presentado no devolvió un PNG válido.');
-        return {dataUrl,width,height,elapsedMs:Number((performance.now()-started).toFixed(1)),method:'presented-webgl-canvas-toDataURL'};
+    if(usePresentedCanvas){
+      // Capture the browser-composited canvas element instead of reading the WebGL
+      // backbuffer through synchronous toDataURL(). The latter can stall for a
+      // minute or more on the large pre-texture scene under SwiftShader.
+      const screenshotStartedAt=Date.now();
+      bytes=await withTimeout(
+        page.locator('#renderCanvas').screenshot({
+          type:'png',
+          scale:'device',
+          timeout:80000
+        }),
+        85000,
+        label+' '+shot.zoneId+' '+phase.id+' browser-composited WebGL canvas screenshot'
+      );
+      const elapsedMs=Date.now()-screenshotStartedAt;
+      pngAudit=inspectPng(bytes,label+' '+shot.zoneId+' '+phase.id+' playwright-composited-webgl-canvas');
+      captureResult={
+        method:'playwright-composited-webgl-canvas',
+        elapsedMs,
+        samples:null
+      };
+    }else{
+      captureResult=await withTimeout(page.evaluate(async({width,height})=>{
+        const api=window.__ELSN_TEST__;
+        if(typeof api?.captureSceneScreenshot!=='function')throw new Error('Babylon render-target capture API is unavailable.');
+        return await api.captureSceneScreenshot({width,height});
+      },{width:canvasInfo.width,height:canvasInfo.height}),65000,
+        label+' '+shot.zoneId+' '+phase.id+' Babylon render-target screenshot');
+      const dataUrl=captureResult?.dataUrl||'';
+      const prefix='data:image/png;base64,';
+      if(!dataUrl.startsWith(prefix))throw new Error('Babylon render-target capture did not return a PNG data URL.');
+      const encoded=dataUrl.slice(prefix.length);
+      if(!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))throw new Error('Babylon render-target PNG payload is malformed.');
+      bytes=Buffer.from(encoded,'base64');
+      pngAudit=inspectPng(bytes,label+' '+shot.zoneId+' '+phase.id+' babylon-render-target-msaa');
+      if(pngAudit.width!==canvasInfo.width||pngAudit.height!==canvasInfo.height){
+        throw new Error('Render-target capture returned '+pngAudit.width+'×'+pngAudit.height+' but requested canvas size was '+canvasInfo.width+'×'+canvasInfo.height+'.');
       }
-      if(typeof api?.captureSceneScreenshot!=='function')throw new Error('Babylon render-target capture API is unavailable.');
-      return await api.captureSceneScreenshot({width,height});
-    },{width:canvasInfo.width,height:canvasInfo.height,usePresentedCanvas}),65000,
-      label+' '+shot.zoneId+' '+phase.id+(usePresentedCanvas?' presented WebGL canvas screenshot':' Babylon render-target screenshot'));
-    const dataUrl=captureResult?.dataUrl||'';
-    const prefix='data:image/png;base64,';
-    if(!dataUrl.startsWith(prefix))throw new Error('Babylon render-target capture did not return a PNG data URL.');
-    const encoded=dataUrl.slice(prefix.length);
-    if(!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))throw new Error('Babylon render-target PNG payload is malformed.');
-    bytes=Buffer.from(encoded,'base64');
-    pngAudit=inspectPng(bytes,label+' '+shot.zoneId+' '+phase.id+' '+(usePresentedCanvas?'presented-webgl-canvas':'babylon-render-target-msaa'));
-    // A presented WebGL canvas may resize while the renderer adjusts its internal
-    // resolution. The PNG header is authoritative for this path; canvasInfo is only
-    // the initial cached size. The paired ANTES/DESPUÉS check below enforces matching
-    // dimensions for each camera/hour without rejecting a valid resized canvas.
-    if(!usePresentedCanvas&&(pngAudit.width!==canvasInfo.width||pngAudit.height!==canvasInfo.height)){
-      throw new Error('Render-target capture returned '+pngAudit.width+'×'+pngAudit.height+' but requested canvas size was '+canvasInfo.width+'×'+canvasInfo.height+'.');
     }
   }catch(error){
     captureErrors.renderTarget=String(error?.message||error);
     throw new Error(label+' '+shot.zoneId+' '+phase.id+': screenshot capture failed. '+JSON.stringify(captureErrors));
   }
-  const method=captureResult.method||(usePresentedCanvas?'presented-webgl-canvas-toBlob':'babylon-render-target-msaa');
+  const method=captureResult.method||(usePresentedCanvas?'playwright-composited-webgl-canvas':'babylon-render-target-msaa');
   return {
     buffer:bytes,method,...pngAudit,
     visualAudit:{method:'Pillow report audit',pending:true},
