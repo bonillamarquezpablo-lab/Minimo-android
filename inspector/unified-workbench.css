@@ -2209,3 +2209,23 @@ body.wb-inspector-immersive .workbench-home-page{
     aspect-ratio:16/9;
   }
 }
+
+
+/* High-specificity mobile override: the medieval workbench used to force this
+   landscape A/B stage into a tall portrait frame. */
+#comparativa .capture-compare-stage{
+  width:100%;
+  height:auto;
+  min-height:0;
+  max-height:none;
+  aspect-ratio:16/9;
+}
+#comparativa .capture-compare-stage img{object-fit:contain}
+@media(max-width:620px){
+  #comparativa .capture-compare-stage{
+    height:auto;
+    min-height:0;
+    max-height:none;
+    aspect-ratio:16/9;
+  }
+}
