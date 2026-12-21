@@ -10,6 +10,18 @@ const workflow=fs.readFileSync('.github/workflows/coastal-reference.yml','utf8')
 const app=fs.readFileSync('inspector/app.js','utf8');
 const html=fs.readFileSync('inspector/index.html','utf8');
 const game=fs.readFileSync('index.html','utf8');
+const focusedPlan=JSON.parse(fs.readFileSync('scripts/hrafn-focused-original-16.json','utf8'));
+assert.equal(focusedPlan.schema,1,'The focused camera plan must use the supported schema.');
+assert.equal(focusedPlan.sourceOriginalRunId,'50818288471','The 16 close-ups must remain linked to the preserved 104-capture archive.');
+assert.equal(focusedPlan.expectedPairs,16,'The focused run must produce exactly 16 before/after pairs.');
+assert.deepEqual(focusedPlan.selectedIslands,[5,6],'The focused run must retain the two original sand-island selections.');
+assert.deepEqual(focusedPlan.selectedProfiles,['surf-foam','wet-dry-transition'],'The focused run must cover foam and the wet/dry sand boundary.');
+assert.equal(focusedPlan.zones.length,4,'The focused run must contain four matched camera zones.');
+assert.ok(focusedPlan.zones.every(zone=>zone.phases?.length===4),'Every matched zone must contain all four original lighting phases.');
+const cameraFields=['x','y','z','targetX','targetY','targetZ'];
+assert.ok(focusedPlan.zones.every(zone=>zone.phases.every(phase=>cameraFields.every(field=>Number.isFinite(phase.camera?.[field])))),
+  'Every focused phase must carry the six original camera coordinates.');
+
 for(const token of [
   'HRAFN_BEFORE_URL','HRAFN_AFTER_URL',"id: 'dawn'","id: 'noon'","id: 'dusk'","id: 'midnight'",
   'captureCanvasBlob()','clock.pause()','clock.setTime(hour)','__ELSN_CAPTURE_SEED__',
@@ -218,6 +230,8 @@ assert.match(capture,/captureScope==='capture-batch'&&selectedProfileIds.length!
 assert.match(capture,/referencePlan\.sourceOriginalRunId!=='50818288471'/);
 assert.match(capture,/cameraReadbackMatchesReference\(result\.cameraReadback,shot\.referenceCamera\)/);
 assert.match(capture,/captureScope==='matched-original-16'/);
+assert.ok(capture.includes("!/^coast-island-\\d{2}-(surf-foam|wet-dry-transition)$/.test(zoneId)"),
+  'Matched mode must accept the four original coastal zone IDs from the 104-pair archive.');
 assert.match(capture,/selectedIslands: \['capture-batch','matched-original-16'\]\.includes\(captureScope\) \? comparisonPlan\.selectedIslandNumbers : null/);
 assert.match(capture,/selectedProfiles: \['capture-batch','matched-original-16'\]\.includes\(captureScope\) \? comparisonPlan\.selectedProfileIds : null/);
 assert.match(report,/expected_frames != 16 or expected_zones != 4/);
