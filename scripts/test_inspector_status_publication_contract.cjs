@@ -21,19 +21,33 @@ assert.match(inspectorJob,/INSPECTOR_DEFER_STATUS_PUBLISH: '1'/,
   'Deep image publication must be deferred until the protected job.');
 assert.match(inspectorJob,/el-sin-nombre-status-payload-/,
   'The diagnostic job must package a final manifest for the publisher.');
+const statusPayloadStep=inspectorJob.split('Package status manifest, original captures and previews for automatic publication')[1]||'';
+assert.match(statusPayloadStep,/artifacts\\/hrafn-before-after\\/before\\//,
+  'The publisher must receive original BEFORE PNGs so valid partial captures can be recovered.');
+assert.match(statusPayloadStep,/artifacts\\/hrafn-before-after\\/after\\//,
+  'The publisher must receive original AFTER PNGs so valid partial captures can be recovered.');
+assert.match(statusPayloadStep,/artifacts\\/hrafn-before-after\\/previews\\//,
+  'The publisher must receive the generated comparison previews for the slider gallery.');
 assert.match(publisherJob,/needs: unified-inspector/);
-assert.match(publisherJob,/^\s*if:\s*always\(\)\s*$/m,
-  'The protected publisher must run when a status artifact exists, even after failed Inspector phases, so verified partial captures can be recovered.');
+assert.match(publisherJob,/^\s*if:\s*always\(\)\s*&&/m,
+  'The automatic publisher must run when a status artifact exists, even after failed Inspector phases, so verified partial captures can be recovered.');
 assert.doesNotMatch(publisherJob,/^    if:.*needs\.unified-inspector\.result == 'success'/m,
   'A later Inspector failure must not block publication of already verified partial captures.');
-assert.match(publisherJob,/environment:\s*\n\s+name: inspector-status-publish/,
-  'Only the history publisher must require approval.');
+assert.doesNotMatch(publisherJob,/^\s*environment:/m,
+  'The permanent capture publisher must not wait for a manual Environment approval.');
+assert.match(publisherJob,/github\.event_name != 'pull_request'/,
+  'Only trusted push, schedule and manual workflow-dispatch runs may publish to the permanent history.');
+assert.match(publisherJob,/github\.ref_name == 'main'[\s\S]*?feat\/inspector-single-view-capture[\s\S]*?feat\/inspector-coastal-texture-ab-capture/,
+  'Permanent publication must be restricted to the trusted Inspector branches.');
+assert.match(publisherJob,/permissions:\s*\n\s+contents: write/);
 assert.match(publisherJob,/permissions:\s*\n\s+contents: write/);
 assert.match(publisherJob,/actions\/download-artifact@v4/);
 assert.match(publisherJob,/INSPECTOR_GITHUB_TOKEN: \$\{\{ github\.token \}\}/);
 assert.match(publisherJob,/node scripts\/publish-inspector-status\.mjs/);
-assert.match(runner,/status='pending-approval'/,
-  'Deep runs must record deferred publication as pending, not as a test failure.');
+assert.match(runner,/status='pending-publication'/,
+  'Deep runs must record the automatic publication handoff as pending, not as a test failure.');
+assert.match(runner,/se guardarán automáticamente en el historial del Centro de Inspección/);
+assert.doesNotMatch(runner,/pending-approval|cuando se apruebe la publicación protegida/);
 assert.match(runner,/comparisonPreviewPersistence\.status==='failed'/,
   'Only an actual failed publication may mark the inspection phase as failed.');
 assert.match(publisher,/cameraVerified/);
@@ -45,5 +59,7 @@ assert.match(publisher,/completeness:'partial'/);
 assert.ok(publisher.includes("const runPath='runs/'+RUN_ID+'.json';"),
   'The protected job must persist the completed run manifest.');
 assert.match(dashboard,/function publicationApprovalPending\(run=activeRun\)/);
-assert.match(dashboard,/PRUEBAS TERMINADAS · PUBLICACIÓN PENDIENTE/);
-console.log('Protected Inspector publication gate contract: OK');
+assert.match(dashboard,/function publicationSaving\(run=activeRun\)/);
+assert.match(dashboard,/GUARDANDO CAPTURAS EN EL HISTORIAL/);
+assert.match(dashboard,/El Centro está guardando las imágenes verificadas/);
+console.log('Automatic Inspector history publication contract: OK');
