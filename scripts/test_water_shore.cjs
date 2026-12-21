@@ -9,14 +9,15 @@ const buildSite=fs.readFileSync('scripts/build_site.py','utf8');
 // The V2 sand albedo uses deterministic wrapped multiscale noise, fine grain and scattered micro-pebbles.
 const sandTextureBlock=html.match(/function makeLivingCoastalSandTexture\(\)\{[\s\S]*?return tex;\n \}/);
 assert.ok(sandTextureBlock,"The living coastal sand texture builder must remain a single auditable block.");
-assert.match(sandTextureBlock[0],/makeGrid\(4\),makeGrid\(16\),makeGrid\(64\),makeGrid\(256\)/,
-  "The sand albedo must use deterministic multiscale noise with periodic sampling.");
+assert.match(sandTextureBlock[0],/ctx\.fillStyle='#a4927b';ctx\.fillRect\(0,0,size,size\)/,
+  "The V2 sand must start from a uniform mineral base instead of a directional colour gradient.");
 assert.doesNotMatch(sandTextureBlock[0],/createLinearGradient/,
   "A diagonal background gradient creates a visible repeat seam.");
-assert.match(sandTextureBlock[0],/const sample=\(grid,x,y\)=>/,
-  "Multiscale sand noise must interpolate wrapped grid samples.");
-assert.match(sandTextureBlock[0],/fine granular detail/);
-assert.match(sandTextureBlock[0],/scattered micro-pebbles/);
+assert.match(sandTextureBlock[0],/repeatMark/,
+  "Every fine grain, pebble and fiber must wrap safely across all four texture edges.");
+assert.match(sandTextureBlock[0],/fine mineral grains/);
+assert.match(sandTextureBlock[0],/sparse pebbles/);
+assert.match(sandTextureBlock[0],/repeatingWaveBands:false/);
 assert.doesNotMatch(sandTextureBlock[0],/bezierCurveTo|createLinearGradient/,
   "V2 sand must not introduce directional ripple bands or non-periodic gradients.");
 assert.match(sandTextureBlock[0],/tileable:true/,
