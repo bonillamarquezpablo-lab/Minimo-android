@@ -116,6 +116,10 @@ assert.match(report,/def validate_camera_pair/);
 assert.match(report,/SHA-256 mismatch/);
 assert.match(report,/PNG header dimensions mismatch/);
 assert.match(report,/visually blank or nearly uniform/);
+assert.match(report,/Babylon render-frame barrier missing or not ready/,'Every accepted A/B image must prove that a new Babylon frame was presented or a render-target frame was explicitly paused.');
+assert.match(report,/renderFrameBarriersVerified/,'The report must publish the count of verified Babylon frame barriers.');
+assert.match(report,/No newly presented Babylon render frame was verified/,'A canvas PNG must be rejected when the frame counter did not advance.');
+
 assert.ok(capture.includes("expectedFramesPerBuild: comparisonPlan.shots.length")&&capture.includes("selectedIslandIndex: captureScope==='single-view'"),'The manifest must retain the selected island and exact per-build frame count.');
 assert.match(planner,/export function createZoneInspectionShots/);
 assert.match(planner,/zone\.focus === 'water'/);

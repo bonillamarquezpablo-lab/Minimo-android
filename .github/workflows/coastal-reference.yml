@@ -35,7 +35,6 @@ on:
       - 'scripts/test_hrafn_before_after_contract.cjs'
       - 'scripts/create_hrafn_ab_report.py'
       - 'scripts/test_hrafn_capture_integrity.py'
-      - '.github/workflows/coastal-reference.yml'
       - 'scripts/texture-readiness-smoke.mjs'
       - 'scripts/coastal-reference.mjs'
       - 'scripts/coastal-structure-grounding-smoke.mjs'
