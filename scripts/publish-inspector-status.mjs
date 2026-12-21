@@ -267,7 +267,7 @@ async function main(){
     }));
     if(sourceComparison.capturePlan?.scope==='matched-original-16'){
       const sourceOriginalRunId=String(sourceComparison.capturePlan.sourceOriginalRunId||'');
-      if(!/^\\d+$/.test(sourceOriginalRunId))throw new Error('La comparación de primeros planos no declara un ID de archivo original válido.');
+      if(!/^\d+$/.test(sourceOriginalRunId))throw new Error('La comparación de primeros planos no declara un ID de archivo original válido.');
       const catalog={
         schema:1,updatedAt:new Date().toISOString(),
         original:{runId:sourceOriginalRunId,indexPath:'runs/'+sourceOriginalRunId+'-comparison.json',pairCount:104,label:'Archivo original · 104 comparaciones'},
@@ -275,7 +275,7 @@ async function main(){
           selectedIslands:sourceComparison.capturePlan.selectedIslands||[5,6],
           selectedProfiles:sourceComparison.capturePlan.selectedProfiles||['surf-foam','wet-dry-transition']}
       };
-      await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\\n'),
+      await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\n'),
         'Link original 104-image archive with its 16 matched close-up comparisons');
       comparisonCatalogStatus={status:'published',path:'comparison-catalog.json',originalRunId:sourceOriginalRunId,focusedRunId:RUN_ID};
       console.log('[INSPECTOR_COMPARISON_CATALOG_PUBLISHED] '+JSON.stringify(comparisonCatalogStatus));
