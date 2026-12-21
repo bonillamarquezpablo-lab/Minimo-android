@@ -2553,3 +2553,32 @@ body.wb-inspector-immersive .workbench-home-page{
   .capture-time-choice>strong{font-size:.47rem}
   .capture-time-choice>small{font-size:.42rem}
 }
+
+
+/* Put secondary selectors behind a fold so the visual comparison leads the page. */
+.capture-comparison-options{
+  border:1px solid rgba(125,154,176,.26);
+  border-radius:9px;
+  background:rgba(10,17,23,.28);
+}
+.capture-comparison-options>summary{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:9px 11px;
+  color:#bdcbd3;
+  font-size:.66rem;
+  font-weight:800;
+  cursor:pointer;
+  list-style:none;
+}
+.capture-comparison-options>summary::-webkit-details-marker{display:none}
+.capture-comparison-options>summary:after{content:"+";margin-left:auto;color:#e0bb6b}
+.capture-comparison-options[open]>summary:after{content:"−"}
+.capture-comparison-options>summary span{margin-left:auto;color:#879ba8;font-size:.58rem;font-weight:600}
+.capture-comparison-options .capture-compact-selectors{padding:0 10px 10px}
+.capture-comparison-options .capture-import-details{margin-top:8px}
+.capture-comparison-options .capture-active-heading{padding-top:8px}
+@media(max-width:700px){
+  .capture-comparison-options>summary{padding:8px 9px}
+}
