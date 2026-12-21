@@ -20,6 +20,7 @@
   const number=(v,d=1)=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v).toLocaleString('es-ES',{maximumFractionDigits:d}):'—';
   const formatElapsed=ms=>{if(!Number.isFinite(ms)||ms<0)return '—';const s=Math.round(ms/1000);if(s<60)return s+' s';const m=Math.floor(s/60),r=s%60;return m+' min '+String(r).padStart(2,'0')+' s';};
   let chosenLevel='quick',activeRun=null,progressData=null,jobsData=null,activePhase='dawn',activeCompareZone='',comparePosition=50,differenceVisible=false,comparisonMode='wipe',radarData=null,selectedIsland=null,selectedStructure=null;
+  let publishedComparisonData=null,publishedComparisonRun=null,lastPublishedComparisonLookupAt=0;
   let importedComparison=null;
   const importedComparisonObjectUrls=new Set();
   let currentToken='',refreshTimer=null,fetchBusy=false,refreshQueued=false,launching=false,latestRuns=[],activeRuns=[],selectedRunId=null,lastError=null,lastRunsFetchAt=0,lastJobsFetchAt=0,jobsRunId=null,lastProgressFetchAt=0,progressRunId=null,progressRunStatus=null,usedCachedApiResponse=false;
@@ -296,6 +297,41 @@
     finally{window.clearTimeout(timeout);}
     return null;
   }
+  async function fetchComparisonProgress(run){
+    if(!run?.id)return null;
+    const controller=new AbortController();
+    const timeout=window.setTimeout(()=>controller.abort(),9000);
+    try{
+      const response=await fetch(RAW+'/runs/'+run.id+'-comparison.json?cache='+Date.now(),{
+        method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal
+      });
+      if(response.ok)return await response.json();
+    }catch(_){}
+    finally{window.clearTimeout(timeout);}
+    return null;
+  }
+  async function loadPublishedComparison(preferredRun=null,force=false){
+    if(!force&&publishedComparisonData&&Date.now()-lastPublishedComparisonLookupAt<120000)return publishedComparisonData;
+    const candidates=[
+      ...(preferredRun?.status==='completed'?[preferredRun]:[]),
+      ...(latestRuns||[]).filter(run=>run.status==='completed'&&isInspectorRun(run)&&
+        (!preferredRun||String(run.id)!==String(preferredRun.id)))
+    ].filter((run,index,all)=>all.findIndex(item=>String(item.id)===String(run.id))===index).slice(0,5);
+    const records=await Promise.all(candidates.map(async candidate=>({
+      candidate,record:await fetchComparisonProgress(candidate)
+    })));
+    for(const item of records){
+      const comparison=item.record?.results?.beforeAfter||item.record?.beforeAfter||item.record;
+      if(hasPublishedComparison(comparison)){
+        publishedComparisonData=comparison;
+        publishedComparisonRun=item.candidate;
+        lastPublishedComparisonLookupAt=Date.now();
+        return comparison;
+      }
+    }
+    lastPublishedComparisonLookupAt=Date.now();
+    return publishedComparisonData;
+  }
   function findLatestInspectorRun(runs){
     const matching=(runs||[]).filter(isInspectorRun);
     const live=matching.filter(run=>['in_progress','queued','waiting','requested'].includes(run.status));
@@ -357,6 +393,10 @@
         renderRunShell(activeRun);
       }
       const run=activeRun;
+      const comparisonNeedsRefresh=!publishedComparisonData||
+        (run?.status==='completed'&&String(publishedComparisonRun?.id)!==String(run.id))||
+        Date.now()-lastPublishedComparisonLookupAt>120000;
+      await loadPublishedComparison(run,comparisonNeedsRefresh);
       if(!run){
         await loadLastGoodManifest(null,force&&!lastGoodManifest);
         const display=composeDisplayManifest(null,lastGoodManifest);renderLastGoodNotice(display);
@@ -769,6 +809,18 @@
       return safeComparisonUrl(typeof entry==='string'?entry:entry?.url);
     }
     return '';
+  }
+  function hasPublishedComparison(data){
+    const zones=Array.isArray(data?.zones)?data.zones:[];
+    if(!zones.length||data?.previewPersistence?.status!=='published')return false;
+    const previews=data.previews||{};
+    return zones.some(zone=>{
+      const source=previews[zone.id]||zone.previews||{};
+      return (zone.phases||[]).some(phase=>
+        phase?.before?.cameraVerified===true&&phase?.after?.cameraVerified===true&&
+        !!getPhaseCaptureUrl(source,'before',phase.id)&&!!getPhaseCaptureUrl(source,'after',phase.id)
+      );
+    });
   }
 
   async function readComparisonZipEntry(bytes,entry){
@@ -1353,20 +1405,18 @@
 
   setCompareControlsEnabled(false);
   function renderCompare(manifest,forceRetry=false){
-    const publishedData=manifest?.results?.beforeAfter;
-    const publishedReady=publishedData?.previewPersistence?.status==='published'&&
-      publishedData?.previewPersistence?.completeness==='complete'&&
-      Array.isArray(publishedData.zones)&&publishedData.zones.length>0&&
-      Object.keys(publishedData.previews||{}).length===publishedData.zones.length;
-    // The latest trusted Inspector publication is the default source. A manually
-    // imported ZIP remains a fallback for offline or archived comparisons.
+    const reportComparison=manifest?.results?.beforeAfter;
+    const publishedData=hasPublishedComparison(publishedComparisonData)?publishedComparisonData:reportComparison;
+    const publishedReady=hasPublishedComparison(publishedData)&&publishedData?.previewPersistence?.completeness==='complete';
+    // The compact trusted history index is preferred; the full report is the
+    // backward-compatible fallback. A local ZIP is only used when neither exists.
     const data=publishedReady?publishedData:(importedComparison||publishedData);
     const previews=data?.previews||{},zones=Array.isArray(data?.zones)?data.zones:[];
     const automaticStatus=$('compareImportStatus');
     if(automaticStatus&&publishedReady){
       const verifiedPairs=publishedData.zones.reduce((total,zone)=>
         total+(Array.isArray(zone.phases)?zone.phases.filter(row=>row?.before?.cameraVerified&&row?.after?.cameraVerified).length:0),0);
-      automaticStatus.textContent='Comparación cargada automáticamente · '+zones.length+' zonas · '+verifiedPairs+' parejas verificadas · '+(publishedData.builds?.before?.build||'ANTES')+' → '+(publishedData.builds?.after?.build||'DESPUÉS')+'. El ZIP solo es un respaldo opcional.';
+      automaticStatus.textContent='Comparación cargada automáticamente · '+zones.length+' zonas · '+verifiedPairs+' parejas verificadas · '+(publishedData.builds?.before?.build||'ANTES')+' → '+(publishedData.builds?.after?.build||'DESPUÉS')+'. No hace falta importar el ZIP.';
     }
     const persistence=data?.previewPersistence||manifest?.capturePersistence;
     const historyLink=$('compareHistoryLink');
