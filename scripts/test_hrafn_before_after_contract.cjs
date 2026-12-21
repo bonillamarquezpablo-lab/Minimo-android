@@ -47,7 +47,9 @@ assert.match(capture,/stopped-loop-single-full-quality-scene-render/,'The manife
 assert.ok(capture.includes("), 120000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara y fotograma');"),
   'The outer timeout must bound the manual render fallback without aborting at the old 90-second limit.');
 assert.match(capture,/typeof api\.stop!=='function'/);
-assert.match(capture,/frameBarrier\.renderLoopStopped!==true/);
+assert.match(capture,/renderLoopStopped:true/,'Each capture must record that the continuous render loop was stopped.');
+const stopAt=capture.indexOf('api.stop();'),manualRenderAt=capture.indexOf('api.render();',stopAt);
+assert.ok(stopAt>=0&&manualRenderAt>stopAt,'The loop must be stopped before the full-quality manual scene render.');
 assert.match(capture,/api\.prepareCaptureFrame\(\{\s*timeoutMs:\s*120000\s*\}\)/,'The full startup readiness/texture audit must still run once per build.');
 assert.match(capture,/preparación de cámara y fotograma/);
 assert.match(capture,/frameBarrier:result\.frameBarrier/);
