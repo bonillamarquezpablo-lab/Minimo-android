@@ -1888,3 +1888,344 @@ body.wb-inspector-immersive .workbench-home-page{
 
 .capture-archive-link{display:inline-flex;align-self:center;margin-top:8px;color:#d9bd92;font-size:.62rem;font-weight:800;text-decoration:underline;text-underline-offset:3px}
 .capture-archive-link[hidden]{display:none!important}
+
+
+/* =========================================================
+   CAPTURAS · rediseño medieval oscuro y oro
+   Mantiene intactos los IDs, la lógica de datos y el visor A/B.
+   ========================================================= */
+#comparativa{
+  position:relative;
+  isolation:isolate;
+  margin-top:42px;
+  padding:clamp(16px,2.5vw,30px);
+  border:1px solid rgba(190,158,103,.42);
+  border-radius:8px;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(151,119,65,.14),transparent 42%),
+    radial-gradient(ellipse at 100% 100%,rgba(100,77,43,.12),transparent 38%),
+    linear-gradient(155deg,#171715 0%,#101214 52%,#171612 100%);
+  box-shadow:0 24px 70px rgba(0,0,0,.42),inset 0 0 0 4px rgba(174,142,88,.055),inset 0 0 38px rgba(0,0,0,.32);
+}
+#comparativa:before,#comparativa:after{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  pointer-events:none;
+  width:78px;height:78px;
+  opacity:.45;
+  background:
+    linear-gradient(90deg,transparent 46%,#a78b59 47% 49%,transparent 50%),
+    linear-gradient(0deg,transparent 46%,#a78b59 47% 49%,transparent 50%);
+}
+#comparativa:before{top:8px;left:8px;border-top:1px solid #a78b59;border-left:1px solid #a78b59}
+#comparativa:after{right:8px;bottom:8px;border-right:1px solid #a78b59;border-bottom:1px solid #a78b59}
+#comparativa>.capture-page-heading{
+  margin:0 0 22px;
+  padding:10px 8px 20px;
+  border-bottom:1px solid rgba(191,160,105,.34);
+}
+#comparativa>.capture-page-heading .section-kicker{color:#c6a96d;letter-spacing:.2em}
+#comparativa>.capture-page-heading .section-kicker:before{background:#c6a96d}
+#comparativa>.capture-page-heading h2{
+  color:#e4d3ad;
+  font-family:Georgia,"Times New Roman",serif;
+  font-size:clamp(2.4rem,6vw,4.1rem);
+  font-weight:500;
+  letter-spacing:.045em;
+  text-transform:uppercase;
+}
+#comparativa>.capture-page-heading p{color:#b6aa91;font-size:.88rem}
+#comparativa>.capture-page-heading .section-index{color:#c0a36a}
+#comparativa .capture-request-panel,
+#comparativa .capture-lab{
+  border:1px solid rgba(183,151,94,.42);
+  border-radius:7px;
+  background:linear-gradient(145deg,rgba(32,32,29,.97),rgba(17,19,20,.98) 60%,rgba(28,25,20,.97));
+  box-shadow:0 14px 36px rgba(0,0,0,.28),inset 0 0 0 3px rgba(192,160,101,.045);
+}
+#comparativa .capture-request-panel{
+  padding:18px 20px;
+  margin-bottom:18px;
+}
+#comparativa .capture-request-heading h3,
+#comparativa .capture-lab-heading h3{
+  color:#e4d4b0;
+  font-family:Georgia,"Times New Roman",serif;
+  letter-spacing:.025em;
+}
+#comparativa .capture-request-heading p,
+#comparativa .capture-lab-heading p{color:#b4aa96}
+#comparativa .capture-lab{
+  gap:17px;
+  padding:clamp(15px,2.4vw,27px);
+  border-color:rgba(193,162,105,.58);
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(161,128,72,.13),transparent 43%),
+    linear-gradient(155deg,rgba(31,30,26,.99),rgba(13,16,18,.99) 58%,rgba(25,23,19,.99));
+}
+#comparativa .capture-lab:before{
+  content:"";
+  position:absolute;inset:7px;
+  border:1px solid rgba(192,160,101,.18);
+  pointer-events:none;
+}
+#comparativa .capture-lab-hero{border-bottom-color:rgba(192,160,101,.28)}
+#comparativa .capture-lab-kicker,
+#comparativa .capture-step-index,
+#comparativa .capture-viewer-label{color:#c6a96d}
+#comparativa .capture-lab-heading h3{font-size:clamp(1.7rem,3vw,2.5rem);color:#e8d8b7}
+#comparativa .capture-overall-status{
+  border-color:rgba(183,151,94,.36);
+  background:rgba(112,87,46,.16);
+  color:#d5c18f;
+}
+#comparativa .capture-build-pair small{color:#a99b7c}
+#comparativa .capture-build-pair strong{color:#e2d4b4}
+#comparativa .capture-build-pair i{color:#c5a76c}
+#comparativa .capture-zone-select{
+  border-color:rgba(187,154,96,.3);
+  border-radius:5px;
+  background:rgba(13,16,17,.74);
+}
+#comparativa .capture-zone-copy h4,
+#comparativa .capture-section-heading h4,
+#comparativa .capture-active-heading h4{color:#e4d5b5}
+#comparativa .capture-zone-copy p,
+#comparativa .capture-phase-hint{color:#a99e89}
+#comparativa .capture-zone-control label{color:#c3a76f}
+#comparativa .capture-zone-control select{
+  border-color:rgba(189,157,99,.42);
+  border-radius:5px;
+  background:#202321;
+  color:#e7dcc3;
+}
+#comparativa .capture-phase-card{
+  grid-template-columns:minmax(0,1fr);
+  justify-items:stretch;
+  gap:5px;
+  min-height:76px;
+  padding:10px 12px;
+  border-color:rgba(184,153,99,.27);
+  border-radius:5px;
+  background:linear-gradient(145deg,#24231f,#171a1b);
+}
+#comparativa .capture-phase-card .phase-thumb{display:none}
+#comparativa .capture-phase-card-copy strong{color:#e0d2b2;font-size:.78rem;text-transform:uppercase}
+#comparativa .capture-phase-card-copy small{color:#b2a487}
+#comparativa .capture-phase-state{color:#927c54}
+#comparativa .capture-phase-card[aria-pressed=true]{
+  border-color:#c3a66b;
+  background:linear-gradient(145deg,#4a3d27,#28251f);
+  box-shadow:inset 0 0 0 1px rgba(207,177,116,.22),0 0 18px rgba(185,147,78,.12);
+}
+#comparativa .capture-phase-card[aria-pressed=true] .capture-phase-card-copy strong,
+#comparativa .capture-phase-card[aria-pressed=true] .capture-phase-state{color:#f0d9a4}
+#comparativa .capture-active-heading{border-top-color:rgba(192,160,101,.24)}
+#comparativa .capture-active-meta{border-color:rgba(189,157,99,.28);background:rgba(94,73,39,.2);color:#d6c18f}
+#comparativa .capture-viewer-toolbar{
+  border-color:rgba(187,154,96,.3);
+  border-radius:5px;
+  background:rgba(12,15,16,.88);
+}
+#comparativa .capture-viewer-toolbar strong{color:#e0d4b9}
+#comparativa .capture-tool-button{
+  border-color:rgba(190,157,97,.42);
+  border-radius:4px;
+  background:linear-gradient(145deg,#3b3426,#242321);
+  color:#e0d1ad;
+}
+#comparativa .capture-tool-button:hover{background:linear-gradient(145deg,#5a492b,#302b21)}
+#comparativa .capture-compare-stage{
+  min-height:340px;
+  max-height:720px;
+  aspect-ratio:16/9;
+  border:1px solid rgba(194,161,101,.58);
+  border-radius:3px;
+  background:#090c0d;
+  box-shadow:0 14px 35px rgba(0,0,0,.38),inset 0 0 0 3px rgba(194,161,101,.08);
+}
+#comparativa .capture-compare-stage img{object-fit:cover}
+#comparativa .compare-tag{
+  border:1px solid rgba(206,178,125,.42);
+  border-radius:2px;
+  background:rgba(15,17,17,.84);
+  color:#ead9b4;
+}
+#comparativa .compare-divider{
+  width:3px;
+  background:linear-gradient(180deg,transparent,#e2c47e 10%,#e2c47e 90%,transparent);
+  box-shadow:0 0 13px rgba(224,190,112,.55);
+}
+#comparativa .compare-divider:after{
+  width:48px;height:48px;
+  border:2px solid #d5b777;
+  background:radial-gradient(circle,#4b3b22,#171817 72%);
+  box-shadow:0 0 0 4px rgba(0,0,0,.4),0 0 20px rgba(211,174,99,.28);
+}
+#comparativa .capture-stage-corner{color:#d0b77f}
+#comparativa .capture-empty-state{
+  min-height:300px;
+  border:1px dashed rgba(190,157,98,.32);
+  border-radius:3px;
+  background:radial-gradient(ellipse at 50% 40%,rgba(128,99,48,.12),transparent 58%),rgba(8,11,12,.54);
+  color:#b5aa94;
+}
+#comparativa .capture-empty-state strong{color:#e5d5b3;font-family:Georgia,"Times New Roman",serif;font-size:1.35rem}
+#comparativa .capture-asset-status{color:#a99d85}
+#comparativa .capture-slider-panel{
+  border-color:rgba(190,157,98,.25);
+  border-radius:4px;
+  background:rgba(11,14,15,.72);
+}
+#comparativa .capture-slider-panel input{accent-color:#c7a86a}
+#comparativa .capture-request-panel .capture-lab-kicker{color:#c6a96d}
+#comparativa .capture-request-fields select{
+  border-color:rgba(189,157,99,.35);
+  border-radius:4px;
+  background:#202321;
+  color:#e7dcc3;
+}
+#comparativa .capture-request-actions .primary{
+  background:linear-gradient(135deg,#d9c18a,#a9864d);
+  color:#201b12;
+  box-shadow:0 8px 20px rgba(158,123,62,.2);
+}
+#comparativa .capture-request-note,
+#comparativa .capture-request-actions span{color:#b4a88f}
+#comparativa .evidence-inline{gap:13px}
+#comparativa .evidence-zone{
+  border:1px solid rgba(190,157,98,.28);
+  border-radius:4px;
+  background:rgba(12,15,15,.64);
+}
+#comparativa .evidence-zone>summary{color:#e0d1af}
+#comparativa .evidence-card{
+  border:1px solid rgba(190,157,98,.25);
+  border-radius:4px;
+  background:linear-gradient(145deg,#24231f,#141718);
+}
+#comparativa .evidence-card-head strong{color:#e2d3b1}
+#comparativa .evidence-card-head small,
+#comparativa .evidence-card-state{color:#ac9c7c}
+#comparativa .evidence-image-link{border-radius:2px}
+#comparativa .evidence-image-link img{aspect-ratio:16/9;object-fit:cover}
+#comparativa .evidence-image-link span{background:rgba(16,17,16,.85);color:#ead9b4}
+#comparativa .evidence-archive-link{color:#d6b879}
+#comparativa .capture-request-panel label{color:#c3b28e}
+@media(max-width:700px){
+  #comparativa{padding:12px 10px;margin-left:-6px;margin-right:-6px}
+  #comparativa>.capture-page-heading{align-items:flex-start}
+  #comparativa .capture-lab-hero{display:grid;gap:12px}
+  #comparativa .capture-lab-identity{justify-items:start}
+  #comparativa .capture-build-pair>span{text-align:left}
+  #comparativa .capture-zone-select{grid-template-columns:minmax(0,1fr);gap:10px}
+  #comparativa .capture-phase-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #comparativa .capture-phase-card{min-height:62px}
+  #comparativa .capture-viewer-toolbar{align-items:flex-start;flex-direction:column}
+  #comparativa .capture-viewer-tools{display:flex;flex-wrap:wrap;width:100%}
+  #comparativa .capture-compare-stage{min-height:220px;aspect-ratio:4/3}
+  #comparativa .capture-empty-state{min-height:230px}
+}
+@media(prefers-reduced-motion:reduce){
+  #comparativa .capture-phase-card{transition:none}
+}
+
+.capture-nav-tabs{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:2px;
+  margin:-5px 0 20px;
+  padding:4px;
+  border:1px solid rgba(190,157,98,.42);
+  background:rgba(9,12,13,.78);
+  box-shadow:inset 0 0 0 2px rgba(190,157,98,.05);
+}
+.capture-nav-tabs a{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:43px;
+  padding:8px 10px;
+  color:#b9ad91;
+  text-decoration:none;
+  text-transform:uppercase;
+  font-size:.7rem;
+  font-weight:850;
+  letter-spacing:.045em;
+  border-right:1px solid rgba(190,157,98,.2);
+}
+.capture-nav-tabs a:last-child{border-right:0}
+.capture-nav-tabs a:hover,.capture-nav-tabs a:focus-visible,
+.capture-nav-tabs a[aria-current=page]{
+  color:#f0dfb8;
+  background:linear-gradient(180deg,rgba(168,133,70,.25),rgba(99,76,39,.14));
+  box-shadow:inset 0 -2px #c5a66b;
+  outline:none;
+}
+#evidenceGrid{scroll-margin-top:100px}
+#compareStage{scroll-margin-top:100px}
+@media(max-width:520px){
+ .capture-nav-tabs a{min-height:40px;padding:7px 3px;font-size:.57rem;letter-spacing:0}
+}
+
+
+/* Local, verified before/after archive import for the coastal comparison viewer. */
+.capture-import-strip{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  margin:12px 0 16px;padding:14px 16px;border:1px solid rgba(216,179,107,.34);
+  border-radius:12px;background:linear-gradient(130deg,rgba(216,179,107,.09),rgba(8,18,28,.32));
+}
+.capture-import-copy{min-width:0;display:grid;gap:5px}
+.capture-import-copy>strong{color:var(--gold,#d8b36b);font-size:13px;font-weight:850}
+.capture-import-copy p{margin:0;color:var(--muted,#a9b5bc);font-size:12px;line-height:1.45}
+.capture-import-status{color:#e8d2a4!important}
+.capture-import-actions{display:flex;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap}
+.capture-import-pick{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.capture-import-actions button[hidden]{display:none}
+@media(max-width:680px){
+  .capture-import-strip{align-items:stretch;flex-direction:column;gap:10px;padding:12px}
+  .capture-import-actions{width:100%}
+  .capture-import-actions>*{flex:1}
+}
+
+
+/* Comparison viewer: keep the native 16:9 capture ratio on desktop and mobile.
+   This removes the tall empty frame around landscape screenshots on phones. */
+.capture-compare-stage{
+  width:100%;
+  height:auto;
+  min-height:0;
+  max-height:none;
+  aspect-ratio:16/9;
+  overflow:hidden;
+}
+.capture-compare-stage img{object-fit:contain}
+@media(max-width:620px){
+  .capture-compare-stage{
+    height:auto;
+    min-height:0;
+    max-height:none;
+    aspect-ratio:16/9;
+  }
+}
+
+
+/* High-specificity mobile override: the medieval workbench used to force this
+   landscape A/B stage into a tall portrait frame. */
+#comparativa .capture-compare-stage{
+  width:100%;
+  height:auto;
+  min-height:0;
+  max-height:none;
+  aspect-ratio:16/9;
+}
+#comparativa .capture-compare-stage img{object-fit:contain}
+@media(max-width:620px){
+  #comparativa .capture-compare-stage{
+    height:auto;
+    min-height:0;
+    max-height:none;
+    aspect-ratio:16/9;
+  }
+}
