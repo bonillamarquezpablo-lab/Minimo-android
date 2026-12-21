@@ -335,7 +335,7 @@ async function buildComparisonShots(page) {
   const expectedFramesPerBuild=shots.length;
   if(shots.length!==expectedFramesPerBuild)throw new Error('Presupuesto costero inesperado: se esperaban '+expectedFramesPerBuild+' vistas para el alcance '+captureScope+', se generaron '+shots.length+'.');
   if(shots.length>120)throw new Error('El comparador superaría el presupuesto seguro de 120 imágenes por versión: '+shots.length);
-  return {shots,zones,islands:runtime.islands,planPath,profileCount:selectedProfiles.length,scope:captureScope,sourceCoverageIslandCount:expectedIndexes.length};
+  return {shots,zones,islands:runtime.islands,planPath,profileCount:selectedProfiles.length,scope:captureScope,sourceCoverageIslandCount:expectedIndexes.length,selectedIslandNumbers,selectedProfileIds};
 }
 
 if (!beforeUrl || !afterUrl) {
@@ -653,8 +653,8 @@ try {
     expectedFramesPerBuild: comparisonPlan.shots.length,
     selectedIslandIndex: captureScope==='single-view' ? comparisonPlan.shots[0]?.islandIndex ?? null : null,
     selectedProfile: captureScope==='single-view' ? comparisonPlan.shots[0]?.inspectionPurpose ?? null : null,
-    selectedIslands: captureScope==='capture-batch' ? selectedIslandNumbers : null,
-    selectedProfiles: captureScope==='capture-batch' ? selectedProfileIds : null,
+    selectedIslands: captureScope==='capture-batch' ? comparisonPlan.selectedIslandNumbers : null,
+    selectedProfiles: captureScope==='capture-batch' ? comparisonPlan.selectedProfileIds : null,
     selectedPhase: ['single-view','capture-batch'].includes(captureScope) ? requestedPhase : 'all'
   };
   manifest.builds.before.captures = [];
