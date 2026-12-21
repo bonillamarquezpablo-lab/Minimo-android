@@ -168,7 +168,7 @@ async function publishComparisonPreviews(manifest){
 }
 
 async function main(){
-  if(!RUN_ID||!REPOSITORY||!TOKEN)throw new Error('Faltan GITHUB_RUN_ID, GITHUB_REPOSITORY o el token protegido.');
+  if(!RUN_ID||!REPOSITORY||!TOKEN)throw new Error('Faltan GITHUB_RUN_ID, GITHUB_REPOSITORY o el token de GitHub con permiso de escritura.');
   const manifestPath=path.resolve('artifacts/unified-inspector/manifest.json');
   const manifest=readJson(manifestPath);
   if(!manifest)throw new Error('No se encontró el manifiesto final del Inspector: '+manifestPath);
@@ -182,7 +182,7 @@ async function main(){
   }
 
   if(manifest.level==='deep'&&manifest.visualCapturesSkipped!==true){
-    const phaseName='Guardar capturas en historial protegido';
+    const phaseName='Guardar capturas automáticamente en el historial';
     const row={
       name:phaseName,script:'scripts/publish-inspector-status.mjs',
       startedAt:new Date().toISOString(),finishedAt:new Date().toISOString(),
