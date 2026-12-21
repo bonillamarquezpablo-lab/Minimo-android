@@ -29,7 +29,7 @@ assert.ok(statusPayloadStep.includes('artifacts/hrafn-before-after/after/'),
 assert.ok(statusPayloadStep.includes('artifacts/hrafn-before-after/previews/'),
   'The publisher must receive the generated comparison previews for the slider gallery.');
 assert.match(publisherJob,/needs: unified-inspector/);
-assert.match(publisherJob,/concurrency:\s*\n\s+group:\s*inspector-status-publication-/,'History writers must be serialized so concurrent runs cannot overwrite each other.');
+assert.doesNotMatch(publisherJob,/^\\s+concurrency:/m,'The publisher resolves concurrent history conflicts through bounded retries without delaying Inspector cleanup.');
 assert.match(publisherJob,/^\s*if:\s*always\(\)\s*&&/m,
   'The automatic publisher must run when a status artifact exists, even after failed Inspector phases, so verified partial captures can be recovered.');
 assert.doesNotMatch(publisherJob,/^    if:.*needs\.unified-inspector\.result == 'success'/m,
