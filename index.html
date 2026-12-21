@@ -2752,92 +2752,68 @@ startupModelPrefetchReport.status='fetching-in-background';
  const texGrass=makePatternTexture('Detailed grass albedo','#617a48',['#a4b96e','#49683c','#c1c18a','#3a5a40'],'grass',isPerformanceMode?(isConstrainedMobile?512:1024):2048,true);
  const texSand=makePatternTexture('Pebbled sand albedo','#ad9870',['#dfc99b','#786c55','#e8d9b8'],'sand',isPerformanceMode?(isConstrainedMobile?256:512):1024,true);
  function makeLivingCoastalSandTexture(){
-  // High-memory devices get a 2K canvas; constrained phones keep the existing lightweight tier.
+  // v2: arena mineral fina y uniforme, sin bandas de ondas que revelen el mosaico.
+  // Se mantiene el mismo presupuesto de textura por perfil y el pintado en GPU de Babylon.
   const size=isPerformanceMode?(isConstrainedMobile?512:768):1024;
-  const tex=new B.DynamicTexture('LivingCoastalSandAlbedo',{width:size,height:size},scene,true),ctx=tex.getContext();
+  const tex=new B.DynamicTexture('LivingCoastalSandAlbedoV2',{width:size,height:size},scene,true),ctx=tex.getContext();
   let seed=42671;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
-  // A constant base avoids the old corner-to-corner gradient, which created a visible tile seam.
-  ctx.fillStyle='#b69a6b';ctx.fillRect(0,0,size,size);
+  ctx.fillStyle='#a4927b';ctx.fillRect(0,0,size,size);
   const repeatMark=(draw,x,y,pad=48)=>{
    for(const ox of [-size,0,size])for(const oy of [-size,0,size]){
     if(x+ox>-pad&&x+ox<size+pad&&y+oy>-pad&&y+oy<size+pad)draw(x+ox,y+oy);
    }
   };
-  // Broad, softly blended wet/dry variation. Every patch is wrapped across all four edges.
-  for(let i=0;i<Math.round(size*.035);i++){
-   const x=random()*size,y=random()*size,r=34+random()*128;
-   const dark=random()>.48,alpha=.025+random()*.045;
+  // Variación mineral muy suave: no sustituye al estado dinámico de arena seca/húmeda.
+  for(let i=0;i<Math.round(size*.026);i++){
+   const x=random()*size,y=random()*size,r=26+random()*92;
+   const dark=random()>.5,alpha=.018+random()*.035;
    repeatMark((px,py)=>{
     const g=ctx.createRadialGradient(px,py,r*.04,px,py,r);
-    g.addColorStop(0,dark?`rgba(70,58,43,${alpha})`:`rgba(239,219,179,${alpha})`);
-    g.addColorStop(.58,dark?`rgba(88,72,52,${alpha*.48})`:`rgba(227,204,160,${alpha*.48})`);
-    g.addColorStop(1,'rgba(182,154,107,0)');
+    g.addColorStop(0,dark?`rgba(91,76,59,${alpha})`:`rgba(240,226,201,${alpha})`);
+    g.addColorStop(.62,dark?`rgba(110,91,69,${alpha*.45})`:`rgba(225,207,176,${alpha*.45})`);
+    g.addColorStop(1,'rgba(164,146,123,0)');
     ctx.fillStyle=g;ctx.beginPath();ctx.arc(px,py,r,0,Math.PI*2);ctx.fill();
    },x,y,r+2);
   }
-  // Fine mineral grain and shell-sized flecks.
-  for(let i=0;i<Math.round(size*size/105);i++){
-   const x=random()*size,y=random()*size,r=.25+random()*1.25,light=random()>.53;
-   const fill=light?(random()>.5?'#ead7b0':'#d8c39a'):(random()>.5?'#786b53':'#927c5a');
-   const alpha=.10+random()*.20,rx=r*(.7+random()*1.8),ry=r*(.45+random()),rotation=random()*Math.PI;
+  // Arena fina y granos minerales de tamaño irregular.
+  const grainColors=['#d2c3a7','#c5b394','#b8a78d','#94836f','#827563','#6f685c','#e0d3bd'];
+  for(let i=0;i<Math.round(size*size/64);i++){
+   const x=random()*size,y=random()*size,r=.22+random()*1.35;
+   const fill=grainColors[Math.floor(random()*grainColors.length)];
+   const alpha=.10+random()*.25,rx=r*(.65+random()*1.65),ry=r*(.42+random()*.92),rotation=random()*Math.PI;
    repeatMark((px,py)=>{
     ctx.fillStyle=fill;ctx.globalAlpha=alpha;ctx.beginPath();ctx.ellipse(px,py,rx,ry,rotation,0,Math.PI*2);ctx.fill();
    },x,y,4);
   }
-  // Wind-shaped shallow ripple crests, broken and irregular rather than straight repeated bands.
-  for(let i=0;i<Math.round(size*.72);i++){
-   const x=random()*size,y=random()*size,len=18+random()*132,amp=.8+random()*5.4;
-   const stroke=i%3===0?'#ead8b2':'#766348',alpha=.045+random()*.085,width=.35+random()*.85;
-   repeatMark((px,py)=>{
-    ctx.strokeStyle=stroke;ctx.globalAlpha=alpha;ctx.lineWidth=width;ctx.lineCap='round';
-    ctx.beginPath();ctx.moveTo(px,py);
-    ctx.bezierCurveTo(px+len*.24,py-amp,px+len*.64,py+amp,px+len,py+amp*.12);ctx.stroke();
-   },x,y,140);
-  }
-  // Restore full draw opacity before the pebble and fiber detail layers.
   ctx.globalAlpha=1;
-  // Small scattered mineral pebbles add scale without creating large repeated landmarks.
-  for(let i=0;i<Math.round(size*.075);i++){
-   const x=random()*size,y=random()*size,rx=1.0+random()*3.2,ry=rx*(.48+random()*.48),rotation=random()*Math.PI;
-   const stone=['#6f6a5d','#8d806b','#b8a98d','#d5c7aa','#55564f'][Math.floor(random()*5)];
+  // Piedrecillas pequeñas y dispersas: sin puntos grandes que se repitan a distancia.
+  for(let i=0;i<Math.round(size*.085);i++){
+   const x=random()*size,y=random()*size,rx=.55+random()*2.05,ry=rx*(.48+random()*.48),rotation=random()*Math.PI;
+   const stone=['#6f6a61','#898174','#aaa08e','#c5b89f','#55564f','#d3c8b3'][Math.floor(random()*6)];
    repeatMark((px,py)=>{
     ctx.save();ctx.translate(px,py);ctx.rotate(rotation);
-    ctx.fillStyle='rgba(45,37,29,.16)';ctx.beginPath();ctx.ellipse(1.0,1.1,rx*1.12,ry*1.12,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='rgba(45,37,29,.13)';ctx.beginPath();ctx.ellipse(.7,.8,rx*1.08,ry*1.08,0,0,Math.PI*2);ctx.fill();
     ctx.fillStyle=stone;ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle='rgba(239,224,193,.24)';ctx.lineWidth=.55;ctx.beginPath();ctx.ellipse(-rx*.12,-ry*.2,rx*.62,ry*.45,0,Math.PI*1.05,Math.PI*1.82);ctx.stroke();
+    ctx.strokeStyle='rgba(239,228,207,.20)';ctx.lineWidth=.45;ctx.beginPath();ctx.ellipse(-rx*.12,-ry*.2,rx*.58,ry*.40,0,Math.PI*1.05,Math.PI*1.82);ctx.stroke();
     ctx.restore();
-   },x,y,6);
+   },x,y,5);
   }
-  // Sparse organic fibers and tiny shell scratches.
-  for(let i=0;i<Math.round(size*.025);i++){
-   const x=random()*size,y=random()*size,len=3+random()*12,slope=(random()-.5)*2.1;
-   const stroke=random()>.5?'rgba(75,61,43,.32)':'rgba(224,205,170,.34)',width=.45+random()*.65;
+  // Fibras muy escasas para romper la uniformidad sin formar líneas ni bandas.
+  for(let i=0;i<Math.round(size*.012);i++){
+   const x=random()*size,y=random()*size,len=2+random()*7,slope=(random()-.5)*1.6;
+   const stroke=random()>.5?'rgba(75,61,43,.23)':'rgba(224,205,170,.25)',width=.35+random()*.45;
    repeatMark((px,py)=>{
     ctx.strokeStyle=stroke;ctx.lineWidth=width;
     ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+len,py+slope);ctx.stroke();
-   },x,y,14);
+   },x,y,9);
   }
   ctx.globalAlpha=1;tex.update(false);tex.updateSamplingMode(B.Texture.TRILINEAR_SAMPLINGMODE);
   tex.anisotropicFilteringLevel=maxAnisotropy;tex.wrapU=B.Texture.WRAP_ADDRESSMODE;tex.wrapV=B.Texture.WRAP_ADDRESSMODE;
-  console.info('Coastal sand albedo ready',{size,tileable:true,profile:isPerformanceMode?'performance':'quality',layers:['wet-dry breakup','mineral grain','wind ripples','pebbles']});
+  console.info('Coastal sand material v2 ready',{size,tileable:true,profile:isPerformanceMode?'performance':'quality',layers:['subtle mineral variation','fine grains','small pebbles'],repeatingWaveBands:false});
   return tex;
  }
  const texCoastalSand=makeLivingCoastalSandTexture();
- function blendCc0CoastalSand(target){
-  const image=new Image();
-  image.onload=()=>{
-   try{
-    const size=target.getSize().width,ctx=target.getContext();
-    ctx.save();ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=.66;
-    ctx.drawImage(image,0,0,size,size);ctx.restore();target.update(false);
-    console.info('CC0 coastal sand albedo blended',{source:'ambientCG Ground 060',license:'CC0 1.0',width:size,height:size});
-   }catch(error){console.warn('No se pudo mezclar la textura fotogramétrica; se mantiene la arena procedural.',error);}
-  };
-  image.onerror=()=>console.warn('No se pudo cargar ambientCG Ground 060; se mantiene la textura procedural.');
-  image.src='./assets/textures/sand-color.jpg';
- }
- blendCc0CoastalSand(texCoastalSand);
- const texCoastalSandNormalPbr=new B.Texture('./assets/textures/sand-normal-gl.jpg',scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE);
+  const texCoastalSandNormalPbr=new B.Texture('./assets/textures/sand-normal-gl.jpg',scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE);
  const texCoastalSandRoughnessPbr=new B.Texture('./assets/textures/sand-roughness.jpg',scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE);
  [texCoastalSandNormalPbr,texCoastalSandRoughnessPbr].forEach(texture=>{
   texture.wrapU=B.Texture.WRAP_ADDRESSMODE;texture.wrapV=B.Texture.WRAP_ADDRESSMODE;
