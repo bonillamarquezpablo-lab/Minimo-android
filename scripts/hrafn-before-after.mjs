@@ -50,7 +50,7 @@ async function safeCloseBrowser(browser) {
 }
 
 const captureScope=process.env.HRAFN_CAPTURE_SCOPE||'full';
-if(!['full','single-coast-zone','single-view','capture-batch'].includes(captureScope)){
+if(!['full','single-coast-zone','single-view','capture-batch','matched-original-16'].includes(captureScope)){
   throw new Error('HRAFN_CAPTURE_SCOPE must be full, single-coast-zone, single-view or capture-batch.');
 }
 const allPhases = [
@@ -104,15 +104,39 @@ function inspectCameraPair(before, after, label) {
       throw new Error(label + ': cámara distinta entre builds en ' + field + ' (' + a + ' vs ' + b + ').');
     }
   }
+  if(before.referenceRunId||after.referenceRunId){
+    if(before.referenceRunId!==after.referenceRunId||before.referenceZoneId!==after.referenceZoneId||
+       before.referenceCameraVerified!==true||after.referenceCameraVerified!==true){
+      throw new Error(label+': una de las capturas no coincide con la cámara guardada en el archivo original.');
+    }
+    const reference=before.referenceCamera||after.referenceCamera;
+    for(const field of fields){
+      if(!Number.isFinite(Number(reference?.[field]))||
+         Math.abs(Number(before.camera?.[field])-Number(reference[field]))>.001||
+         Math.abs(Number(after.camera?.[field])-Number(reference[field]))>.001){
+        throw new Error(label+': la cámara ya no coincide exactamente con la referencia original en '+field+'.');
+      }
+    }
+  }
   if (before.width !== after.width || before.height !== after.height) {
     throw new Error(label + ': resolución distinta entre builds.');
   }
   return true;
 }
 
+function cameraReadbackMatchesReference(readback,reference,tolerance=.002){
+  const actualCamera=readback?.camera||{},actualTarget=readback?.target||{};
+  const values=[
+    [actualCamera.x,reference?.x],[actualCamera.y,reference?.y],[actualCamera.z,reference?.z],
+    [actualTarget.x,reference?.targetX],[actualTarget.y,reference?.targetY],[actualTarget.z,reference?.targetZ]
+  ];
+  return values.every(([actual,expected])=>Number.isFinite(Number(actual))&&Number.isFinite(Number(expected))&&
+    Math.abs(Number(actual)-Number(expected))<=tolerance);
+}
+
 async function captureZoneFrame(page, shot, phase, label) {
   const captureStartedAt=Date.now();
-  const usePresentedCanvas=['single-view','capture-batch'].includes(captureScope);
+  const usePresentedCanvas=['single-view','capture-batch','matched-original-16'].includes(captureScope);
   const prepared = await withTimeout(page.evaluate(async ({camera, hour, tide, usePresentedCanvas}) => {
     const clock = window.__ELSN_ATMOSPHERE_CONTROLS;
     const api = window.__ELSN_TEST__;
@@ -277,6 +301,56 @@ async function buildComparisonShots(page) {
     throw new Error('El plan costero debe conservar cobertura explícita de las 13 islas: '+JSON.stringify(expectedIndexes));
   }
   if(runtime.islands.length!==13)throw new Error('El runtime publicó '+runtime.islands.length+' islas; se esperaban 13 para la prueba costera.');
+  const focusedCameraPlanFile=process.env.HRAFN_CAPTURE_CAMERA_PLAN_FILE||'';
+  if(captureScope==='matched-original-16'){
+    if(!focusedCameraPlanFile)throw new Error('Falta HRAFN_CAPTURE_CAMERA_PLAN_FILE para reproducir los 16 encuadres originales.');
+    const referencePath=path.resolve(focusedCameraPlanFile);
+    const referencePlan=JSON.parse(fs.readFileSync(referencePath,'utf8'));
+    if(referencePlan.schema!==1||referencePlan.sourceOriginalRunId!=='50818288471'||referencePlan.expectedPairs!==16||!Array.isArray(referencePlan.zones)){
+      throw new Error('El plan de referencia no corresponde al archivo original verificado de 104 parejas.');
+    }
+    const shots=[],zones=[],seen=new Set(),selectedIslandNumbers=[...(referencePlan.selectedIslands||[])],selectedProfileIds=[...(referencePlan.selectedProfiles||[])];
+    for(const sourceZone of referencePlan.zones){
+      const zoneId=String(sourceZone.id||'');
+      const profile=String(sourceZone.profile||'');
+      if(!/^coast-island-\\d{2}-(surf-foam|wet-dry-transition)$/.test(zoneId)||!['surf-foam','wet-dry-transition'].includes(profile)){
+        throw new Error('Zona o perfil no válido en el plan de cámaras originales: '+zoneId);
+      }
+      if(seen.has(zoneId))throw new Error('Zona duplicada en el plan de cámaras originales: '+zoneId);
+      seen.add(zoneId);
+      const islandIndex=Number(sourceZone.islandIndex);
+      if(!Number.isInteger(islandIndex)||islandIndex<0||islandIndex>=13)throw new Error('Índice de isla no válido: '+zoneId);
+      const rows=Array.isArray(sourceZone.phases)?sourceZone.phases:[];
+      if(rows.length!==4)throw new Error('La zona '+zoneId+' debe contener las cuatro horas originales.');
+      const zoneRecord={id:zoneId,label:sourceZone.label||zoneId,islandIndex,capturePurpose:profile,
+        cameraAngleDegrees:Number(sourceZone.cameraAngleDegrees),sourceOriginalRunId:referencePlan.sourceOriginalRunId,
+        sourceOriginalZoneId:zoneId,phases:[]};
+      for(const row of rows){
+        const phaseId=String(row.id||''),phase=allPhases.find(item=>item.id===phaseId);
+        const camera=row.camera||{};
+        const fields=['x','y','z','targetX','targetY','targetZ'];
+        if(!phase||Number(row.hour)!==phase.hour||!fields.every(key=>Number.isFinite(Number(camera[key])))){
+          throw new Error('Hora o cámara original inválida: '+zoneId+'/'+phaseId);
+        }
+        if(row.tide!=='natural')throw new Error('La marea original debe ser natural: '+zoneId+'/'+phaseId);
+        const savedCamera=Object.fromEntries(fields.map(key=>[key,Number(camera[key])]));
+        shots.push({id:zoneId+'-'+phaseId,camera:savedCamera,time:phase.hour,tide:'natural',zoneId,zoneLabel:zoneRecord.label,
+          islandIndex,phaseId,hour:phase.hour,inspectionFocus:'coast',inspectionPurpose:profile,
+          worldTarget:{x:savedCamera.targetX,y:savedCamera.targetY,z:savedCamera.targetZ},
+          cameraAngleDegrees:Number(row.cameraAngleDegrees??sourceZone.cameraAngleDegrees),
+          referenceCamera:{...savedCamera},sourceOriginalRunId:referencePlan.sourceOriginalRunId,sourceOriginalZoneId:zoneId});
+        zoneRecord.phases.push({id:phaseId,hour:phase.hour,before:null,after:null,comparison:null,
+          sourceOriginalRunId:referencePlan.sourceOriginalRunId,sourceOriginalZoneId:zoneId});
+      }
+      zones.push(zoneRecord);
+    }
+    if(zones.length!==4||shots.length!==16||selectedIslandNumbers.length!==2||selectedProfileIds.length!==2){
+      throw new Error('El plan enlazado debe contener 4 zonas y exactamente 16 parejas.');
+    }
+    return {shots,zones,islands:runtime.islands,planPath:referencePath,profileCount:2,scope:captureScope,
+      sourceCoverageIslandCount:13,selectedIslandNumbers,selectedProfileIds,sourceOriginalRunId:referencePlan.sourceOriginalRunId};
+  }
+  if(focusedCameraPlanFile)throw new Error('El plan de cámaras originales solo puede usarse con matched-original-16.');
   const shots=[];
   const zones=[];
   const viewProfiles=[
@@ -671,11 +745,13 @@ try {
   manifest.islands = comparisonPlan.islands;
   manifest.zones = comparisonPlan.zones;
   manifest.capturePlan = {
-    source: 'scripts/scene-capture-plan.json',
+    source: comparisonPlan.planPath || 'scripts/scene-capture-plan.json',
     sourceRole: '13-island-canonical-world-index',
     purpose: 'coastal-texture-ab',
     scope: comparisonPlan.scope,
     sourceCoverageIslandCount: comparisonPlan.sourceCoverageIslandCount,
+    sourceOriginalRunId:comparisonPlan.sourceOriginalRunId||null,
+    cameraMatching:comparisonPlan.sourceOriginalRunId?'exact-original-camera-readback':'same-runtime-camera-replay',
     zones: comparisonPlan.zones.length,
     islandCount: comparisonPlan.islands.length,
     profilesPerIsland: comparisonPlan.profileCount,
@@ -685,9 +761,9 @@ try {
     expectedFramesPerBuild: comparisonPlan.shots.length,
     selectedIslandIndex: captureScope==='single-view' ? comparisonPlan.shots[0]?.islandIndex ?? null : null,
     selectedProfile: captureScope==='single-view' ? comparisonPlan.shots[0]?.inspectionPurpose ?? null : null,
-    selectedIslands: captureScope==='capture-batch' ? comparisonPlan.selectedIslandNumbers : null,
-    selectedProfiles: captureScope==='capture-batch' ? comparisonPlan.selectedProfileIds : null,
-    selectedPhase: ['single-view','capture-batch'].includes(captureScope) ? requestedPhase : 'all'
+    selectedIslands: ['capture-batch','matched-original-16'].includes(captureScope) ? comparisonPlan.selectedIslandNumbers : null,
+    selectedProfiles: ['capture-batch','matched-original-16'].includes(captureScope) ? comparisonPlan.selectedProfileIds : null,
+    selectedPhase: captureScope==='matched-original-16'?'all':(['single-view','capture-batch'].includes(captureScope) ? requestedPhase : 'all')
   };
   manifest.builds.before.captures = [];
   saveManifest();
@@ -695,6 +771,8 @@ try {
   for (const shot of comparisonPlan.shots) {
     const phase=phases.find(item=>item.id===shot.phaseId);
     const result=await captureZoneFrame(before.page,shot,phase,'before');
+    const referenceCameraVerified=shot.referenceCamera?cameraReadbackMatchesReference(result.cameraReadback,shot.referenceCamera):null;
+    if(shot.referenceCamera&&!referenceCameraVerified)throw new Error(shot.zoneId+'/'+shot.phaseId+': la cámara ANTES no coincide con la posición guardada en la captura original.');
     const relative=path.join('before',shot.zoneId,shot.phaseId+'.png');
     const target=path.join(output,relative);
     fs.mkdirSync(path.dirname(target),{recursive:true});
@@ -703,6 +781,8 @@ try {
       file:relative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
       camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,
+      referenceRunId:shot.sourceOriginalRunId||null,referenceZoneId:shot.sourceOriginalZoneId||null,
+      referenceCamera:shot.referenceCamera||null,referenceCameraVerified,
       visualAudit:result.visualAudit,waterReadback:result.waterReadback,captureMs:result.captureMs,captureErrors:result.captureErrors,frameBarrier:result.frameBarrier,clock:result.clockState,tide:shot.tide||'natural'};
     manifest.builds.before.captures.push(capture);
     const zone=manifest.zones.find(item=>item.id===shot.zoneId);
@@ -725,6 +805,8 @@ try {
   for(const shot of comparisonPlan.shots){
     const phase=phases.find(item=>item.id===shot.phaseId);
     const result=await captureZoneFrame(after.page,shot,phase,'after');
+    const referenceCameraVerified=shot.referenceCamera?cameraReadbackMatchesReference(result.cameraReadback,shot.referenceCamera):null;
+    if(shot.referenceCamera&&!referenceCameraVerified)throw new Error(shot.zoneId+'/'+shot.phaseId+': la cámara DESPUÉS no coincide con la posición guardada en la captura original.');
     const relative=path.join('after',shot.zoneId,shot.phaseId+'.png');
     const target=path.join(output,relative);
     fs.mkdirSync(path.dirname(target),{recursive:true});
@@ -733,6 +815,8 @@ try {
       file:relative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
       camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,
+      referenceRunId:shot.sourceOriginalRunId||null,referenceZoneId:shot.sourceOriginalZoneId||null,
+      referenceCamera:shot.referenceCamera||null,referenceCameraVerified,
       visualAudit:result.visualAudit,waterReadback:result.waterReadback,captureMs:result.captureMs,captureErrors:result.captureErrors,frameBarrier:result.frameBarrier,clock:result.clockState,tide:shot.tide||'natural'};
     manifest.builds.after.captures.push(capture);
     const zone=manifest.zones.find(item=>item.id===shot.zoneId);

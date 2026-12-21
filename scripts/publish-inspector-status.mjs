@@ -168,35 +168,68 @@ async function publishComparisonPreviews(manifest){
 }
 
 function buildPublishedComparisonIndex(comparison,persistence){
+  const originalRunId=comparison?.capturePlan?.sourceOriginalRunId||null;
   const zones=(Array.isArray(comparison?.zones)?comparison.zones:[]).map(zone=>({
     id:zone.id,
     label:zone.label||zone.id,
     islandIndex:zone.islandIndex??null,
+    sourceOriginalRunId:zone.sourceOriginalRunId||originalRunId,
+    sourceOriginalZoneId:zone.sourceOriginalZoneId||zone.id,
+    cameraProfile:zone.capturePurpose||null,
+    cameraAngleDegrees:Number.isFinite(Number(zone.cameraAngleDegrees))?Number(zone.cameraAngleDegrees):null,
     phases:(Array.isArray(zone.phases)?zone.phases:[]).map(phase=>({
       id:phase.id,
       hour:phase.hour??null,
       before:{
         cameraVerified:phase.before?.cameraVerified===true,
         width:phase.before?.width??null,
-        height:phase.before?.height??null
+        height:phase.before?.height??null,
+        referenceCameraVerified:phase.before?.referenceCameraVerified===true
       },
       after:{
         cameraVerified:phase.after?.cameraVerified===true,
         width:phase.after?.width??null,
-        height:phase.after?.height??null
+        height:phase.after?.height??null,
+        referenceCameraVerified:phase.after?.referenceCameraVerified===true
       },
+      referenceCamera:phase.before?.referenceCamera||phase.before?.camera||null,
       comparison:phase.comparison||null
     }))
   }));
+  const builds=comparison?.builds||{};
   return {
     schema:1,
     runId:RUN_ID,
     generatedAt:new Date().toISOString(),
-    builds:comparison?.builds||{},
-    phases:Array.isArray(comparison?.phases)?comparison.phases:[],
+    sourceOriginalRunId:originalRunId,
+    capturePlan:{
+      scope:comparison?.capturePlan?.scope||null,
+      selectedIslands:comparison?.capturePlan?.selectedIslands||null,
+      selectedProfiles:comparison?.capturePlan?.selectedProfiles||null,
+      referenceRunId:originalRunId,
+      cameraMatching:comparison?.capturePlan?.cameraMatching||null,
+      framesPerBuild:comparison?.capturePlan?.framesPerBuild??null
+    },
+    builds:{
+      before:{build:builds.before?.build||null},
+      after:{build:builds.after?.build||null}
+    },
+    phases:(Array.isArray(comparison?.phases)?comparison.phases:[]).map(phase=>({
+      id:phase.id,hour:phase.hour,capturedZones:phase.capturedZones??null
+    })),
     zones,
     previews:persistence?.previews||{},
-    previewPersistence:persistence
+    previewPersistence:{
+      status:persistence?.status||'failed',
+      completeness:persistence?.completeness||'unknown',
+      complete:persistence?.complete===true,
+      zones:persistence?.zones??zones.length,
+      assets:persistence?.assets??0,
+      historyUrl:persistence?.historyUrl||null,
+      publishedAt:persistence?.publishedAt||null,
+      assetMode:persistence?.assetMode||null,
+      error:persistence?.error||null
+    }
   };
 }
 
@@ -208,6 +241,7 @@ async function main(){
   const started=Date.now();
 
   const persistence=await publishComparisonPreviews(manifest);
+  let comparisonCatalogStatus={status:'not-required',path:null};
   manifest.capturePersistence=persistence;
   if(manifest.results?.beforeAfter){
     manifest.results.beforeAfter.previews=persistence.previews||{};
@@ -231,6 +265,21 @@ async function main(){
         phase.before.cameraVerified&&phase.after.cameraVerified).length,0),
       assets:persistence.assets||0,indexPath
     }));
+    if(sourceComparison.capturePlan?.scope==='matched-original-16'){
+      const sourceOriginalRunId=String(sourceComparison.capturePlan.sourceOriginalRunId||'');
+      if(!/^\\d+$/.test(sourceOriginalRunId))throw new Error('La comparación de primeros planos no declara un ID de archivo original válido.');
+      const catalog={
+        schema:1,updatedAt:new Date().toISOString(),
+        original:{runId:sourceOriginalRunId,indexPath:'runs/'+sourceOriginalRunId+'-comparison.json',pairCount:104,label:'Archivo original · 104 comparaciones'},
+        focused:{runId:RUN_ID,indexPath:indexPath,sourceOriginalRunId,pairCount:16,matchedCameras:true,
+          selectedIslands:sourceComparison.capturePlan.selectedIslands||[5,6],
+          selectedProfiles:sourceComparison.capturePlan.selectedProfiles||['surf-foam','wet-dry-transition']}
+      };
+      await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\\n'),
+        'Link original 104-image archive with its 16 matched close-up comparisons');
+      comparisonCatalogStatus={status:'published',path:'comparison-catalog.json',originalRunId:sourceOriginalRunId,focusedRunId:RUN_ID};
+      console.log('[INSPECTOR_COMPARISON_CATALOG_PUBLISHED] '+JSON.stringify(comparisonCatalogStatus));
+    }
   }
 
   if(manifest.level==='deep'&&manifest.visualCapturesSkipped!==true){
@@ -260,7 +309,8 @@ async function main(){
   }
 
   manifest.statusPublication={
-    status:'published',runId:RUN_ID,branch:BRANCH,publishedAt:new Date().toISOString()
+    status:'published',runId:RUN_ID,branch:BRANCH,publishedAt:new Date().toISOString(),
+    comparisonCatalog:comparisonCatalogStatus
   };
   const runPath='runs/'+RUN_ID+'.json';
   await putFile(runPath,Buffer.from(JSON.stringify(manifest,null,2)+'\n'),'Publish final Inspector report for run '+RUN_ID);
