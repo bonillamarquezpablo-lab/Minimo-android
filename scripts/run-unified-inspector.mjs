@@ -26,8 +26,8 @@ function phaseLevel(name){
   return 2;
 }
 function phaseSkipReason(name){
-  if(INSPECTOR_CAPTURE_ONLY==='ab-smoke'&&!/Comparación gráfica móvil S26 Ultra ANTES\/DESPUÉS|Informe visual ANTES\/DESPUÉS/.test(name)){
-    return 'Ejecución dirigida: se omite la inspección general para validar primero el comparador A/B costero.';
+  if(['ab-smoke','capture-only'].includes(INSPECTOR_CAPTURE_ONLY)&&!/Comparación gráfica móvil S26 Ultra ANTES\/DESPUÉS|Informe visual ANTES\/DESPUÉS/.test(name)){
+    return 'Captura puntual: se omite la inspección general y el recorrido de islas.';
   }
   if(SKIP_VISUAL_CAPTURES&&phaseLevel(name)>1){
     return 'Visual capture phases temporarily bypassed for this candidate smoke run.';
