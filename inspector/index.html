@@ -7,7 +7,7 @@
 <meta name="description" content="Centro de inspección de EL SIN NOMBRE: informes, rendimiento, mundo, personajes y pruebas.">
 <title>Inspector Center · EL SIN NOMBRE</title>
 <link rel="stylesheet" href="style.css?v=phase1-live-9">
-<link rel="stylesheet" href="unified-workbench.css?v=23">
+<link rel="stylesheet" href="unified-workbench.css?v=24">
 </head>
 <body>
 <div class="app-shell">
@@ -297,57 +297,14 @@
 
     <section class="section" id="comparativa">
       <div class="section-heading capture-page-heading">
-        <div><div class="section-kicker">CAPTURAS GUARDADAS</div><h2>Capturas</h2><p>Haz una captura puntual y consulta aquí todo lo que hayas guardado.</p></div>
+        <div><div class="section-kicker">CAPTURAS GUARDADAS</div><h2>Sistema de captura</h2><p>Compara versiones, guarda nuevas vistas y revisa el historial reciente.</p></div>
         <span class="section-index">ANTES / DESPUÉS</span>
       </div>
       <nav class="capture-nav-tabs" aria-label="Secciones de capturas">
         <a href="#comparativa" aria-current="page">Todas</a>
         <a href="#compareStage">Comparativas</a>
-        <a href="#evidenceGrid">Evidencias</a>
-        <a href="#telemetria">Rendimiento</a>
-      </nav>
-      <details class="panel capture-request-panel" aria-labelledby="captureRequestTitle">
-        <summary class="capture-request-summary">
-          <div class="capture-request-heading">
-            <div><span class="capture-lab-kicker">CAPTURA RÁPIDA</span><h3 id="captureRequestTitle">Nueva captura</h3><p>Una isla · una vista · una hora</p></div>
-            <span class="capture-request-toggle" aria-hidden="true">Configurar</span>
-          </div>
-        </summary>
-        <div class="capture-request-content">
-        <div class="capture-request-fields">
-          <label>Isla
-            <select id="captureIslandIndex">
-              <option value="1">Isla 1</option><option value="2">Isla 2</option><option value="3">Isla 3</option>
-              <option value="4">Isla 4</option><option value="5">Isla 5</option><option value="6">Isla 6</option>
-              <option value="7">Isla 7</option><option value="8">Isla 8</option><option value="9">Isla 9</option>
-              <option value="10">Isla 10</option><option value="11">Isla 11</option><option value="12">Isla 12</option>
-              <option value="13">Isla 13</option>
-            </select>
-          </label>
-          <label>Vista
-            <select id="captureProfile">
-              <option value="wet-dry-transition">Arena húmeda y seca</option>
-              <option value="surf-foam">Espuma y rompiente</option>
-            </select>
-          </label>
-          <label>Hora
-            <select id="capturePhase">
-              <option value="dawn">Amanecer</option>
-              <option value="noon">Mediodía</option>
-              <option value="dusk">Atardecer</option>
-              <option value="midnight">Noche</option>
-              <option value="all">Las cuatro horas</option>
-            </select>
-          </label>
-        </div>
-        <div class="capture-request-actions">
-          <button class="primary" id="captureRunButton" type="button">Capturar y guardar</button>
-          <span id="captureRunStatus" role="status" aria-live="polite">Por defecto: 2 imágenes (ANTES y DESPUÉS). Las cuatro horas generan 8 imágenes.</span>
-        </div>
-        <p class="capture-request-note">Primera vez: autoriza GitHub en Ajustes avanzados. Las imágenes se guardan en el historial.</p>
-        </div>
-      </details>
-      <article class="panel compare-panel capture-lab">
+        <a href="#captureRecentViews">Historial</a>
+        <a href="#telemetria">Rendimient      <article class="panel compare-panel capture-lab">
         <header class="capture-lab-hero">
           <div class="capture-lab-heading">
             <span class="capture-lab-kicker">COMPARACIÓN VISUAL</span>
@@ -413,7 +370,16 @@
         <div class="capture-visual-column">
           <div class="capture-viewer-toolbar">
             <div><span class="capture-viewer-label">VISOR</span><strong>Desliza para comparar las dos versiones</strong></div>
-            <div class="capture-viewer-tools">
+
+          </div>
+          <div class="compare-stage capture-compare-stage" id="compareStage" hidden>
+            <img id="beforeImage" alt="Escena ANTES">
+            <img id="afterImage" class="after-layer" alt="Escena DESPUÉS">
+            <img id="differenceImage" class="difference-layer" alt="Mapa de diferencias">
+            <span class="compare-tag before" id="beforeTag">ANTES</span><span class="compare-tag after" id="afterTag">DESPUÉS</span><span class="compare-divider" id="compareDivider"></span>
+            <span class="capture-stage-corner">CÁMARA SINCRONIZADA</span>
+          </div>
+          <div class="capture-viewer-tools-row">            <div class="capture-viewer-tools">
               <details class="capture-save-menu" id="compareDownloadMenu">
                 <summary>Guardar imagen</summary>
                 <div class="capture-save-menu-content">
@@ -426,15 +392,7 @@
               </details>
               <button class="capture-tool-button" id="compareSideBySide" type="button" aria-pressed="false">Lado a lado</button>
               <button class="capture-tool-button" id="compareFullscreen" type="button" aria-label="Ampliar comparación a pantalla completa">⛶ <span>Ampliar</span></button>
-            </div>
-          </div>
-          <div class="compare-stage capture-compare-stage" id="compareStage" hidden>
-            <img id="beforeImage" alt="Escena ANTES">
-            <img id="afterImage" class="after-layer" alt="Escena DESPUÉS">
-            <img id="differenceImage" class="difference-layer" alt="Mapa de diferencias">
-            <span class="compare-tag before" id="beforeTag">ANTES</span><span class="compare-tag after" id="afterTag">DESPUÉS</span><span class="compare-divider" id="compareDivider"></span>
-            <span class="capture-stage-corner">CÁMARA SINCRONIZADA</span>
-          </div>
+            </div></div>
           <div class="empty-state capture-empty-state" id="compareEmpty">
             <div>
               <strong id="compareEmptyTitle">Esperando capturas</strong>
@@ -484,6 +442,59 @@
           <p class="capture-method-note">El mapa resalta los píxeles que han cambiado; no decide por sí solo si un cambio es una mejora o un deterioro.</p>
           <p class="capture-method-note">Las dos versiones se capturan con la misma semilla, punto de cámara, zona y hora. Las diferencias de píxeles sirven como evidencia visual; no son una puntuación automática de calidad.</p>
         </details>
+      </article>
+      <article class="panel capture-request-panel" aria-labelledby="captureRequestTitle">
+        <div class="capture-request-heading">
+          <div><span class="capture-lab-kicker">CAPTURA RÁPIDA</span><h3 id="captureRequestTitle">Nueva captura</h3></div>
+        </div>
+        <div class="capture-request-fields capture-quick-fields">
+          <label>Isla
+            <select id="captureIslandIndex">
+              <option value="1">Isla 1</option><option value="2">Isla 2</option><option value="3">Isla 3</option>
+              <option value="4">Isla 4</option><option value="5">Isla 5</option><option value="6">Isla 6</option>
+              <option value="7">Isla 7</option><option value="8">Isla 8</option><option value="9">Isla 9</option>
+              <option value="10">Isla 10</option><option value="11">Isla 11</option><option value="12">Isla 12</option>
+              <option value="13">Isla 13</option>
+            </select>
+          </label>
+          <label>Vista
+            <select id="captureProfile">
+              <option value="wet-dry-transition">Arena húmeda y seca</option>
+              <option value="surf-foam">Espuma y rompiente</option>
+            </select>
+          </label>
+        </div>
+        <div class="capture-phase-picker">
+          <div class="capture-phase-picker-heading"><strong>Hora del día</strong><button class="capture-time-all" type="button" data-capture-phase-choice="all" aria-pressed="false">Las cuatro horas</button></div>
+          <select id="capturePhase" class="capture-phase-native" aria-hidden="true" tabindex="-1">
+            <option value="dawn">Amanecer</option>
+            <option value="noon">Mediodía</option>
+            <option value="dusk">Atardecer</option>
+            <option value="midnight">Noche</option>
+            <option value="all">Las cuatro horas</option>
+          </select>
+          <div class="capture-time-choices" role="group" aria-label="Elige la hora de la captura">
+            <button class="capture-time-choice" type="button" data-capture-phase-choice="dawn" aria-pressed="true"><span aria-hidden="true">◔</span><strong>Amanecer</strong><small>06:00</small></button>
+            <button class="capture-time-choice" type="button" data-capture-phase-choice="noon" aria-pressed="false"><span aria-hidden="true">☀</span><strong>Mediodía</strong><small>12:00</small></button>
+            <button class="capture-time-choice" type="button" data-capture-phase-choice="dusk" aria-pressed="false"><span aria-hidden="true">◒</span><strong>Atardecer</strong><small>18:00</small></button>
+            <button class="capture-time-choice" type="button" data-capture-phase-choice="midnight" aria-pressed="false"><span aria-hidden="true">☾</span><strong>Noche</strong><small>00:00</small></button>
+          </div>
+        </div>
+        <div class="capture-request-actions">
+          <button class="primary" id="captureRunButton" type="button"><span aria-hidden="true">◉</span> Capturar y guardar</button>
+          <span id="captureRunStatus" role="status" aria-live="polite">Se guardan ANTES y DESPUÉS con la misma cámara.</span>
+        </div>
+      </article>
+
+      <section class="capture-recent-section" id="captureRecentViews" aria-labelledby="captureRecentTitle">
+        <div class="capture-recent-heading">
+          <div><span class="capture-lab-kicker">HISTORIAL RECIENTE</span><h3 id="captureRecentTitle">Vistas guardadas</h3></div>
+          <span id="captureRecentMeta" aria-live="polite">Esperando capturas verificadas</span>
+        </div>
+        <div class="capture-recent-grid" id="captureRecentGrid" aria-live="polite">
+          <div class="capture-recent-empty">Las vistas aparecerán aquí cuando se guarde una comparación verificada.</div>
+        </div>
+      </section>s>
       </article>
     </section>
 
@@ -544,7 +555,7 @@
     <button class="guide-finish" id="guideFinish" type="button">Terminar guía</button>
   </aside>
 </div>
-<script src="app.js?v=20261221.4" defer></script>
+<script src="app.js?v=20261221.5" defer></script>
 <script type="module" src="phase1-live.js?v=12"></script>
 <script src="explorer-patrol.js?v=2" defer></script>
 <script src="../scripts/diagnostic-triage-core.js?v=1" defer></script>

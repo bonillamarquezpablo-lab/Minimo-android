@@ -670,6 +670,20 @@
     }
   }
   $('captureRunButton')?.addEventListener('click',launchSingleCapture);
+  const capturePhaseSelect=$('capturePhase');
+  function syncCapturePhaseChoices(){
+    const selected=capturePhaseSelect?.value||'dawn';
+    document.querySelectorAll('[data-capture-phase-choice]').forEach(button=>
+      button.setAttribute('aria-pressed',String(button.dataset.capturePhaseChoice===selected)));
+  }
+  document.querySelectorAll('[data-capture-phase-choice]').forEach(button=>button.addEventListener('click',()=>{
+    if(!capturePhaseSelect)return;
+    capturePhaseSelect.value=button.dataset.capturePhaseChoice||'dawn';
+    capturePhaseSelect.dispatchEvent(new Event('change',{bubbles:true}));
+    syncCapturePhaseChoices();
+  }));
+  capturePhaseSelect?.addEventListener('change',syncCapturePhaseChoices);
+  syncCapturePhaseChoices();
 
   function metricDelta(before,after,direction){
     if(!Number.isFinite(Number(before))||!Number.isFinite(Number(after)))return {label:'Sin comparación',kind:'neutral'};
@@ -892,6 +906,48 @@
     }
     return '';
   }
+  function renderRecentCaptureViews(data){
+    const grid=$('captureRecentGrid');
+    const meta=$('captureRecentMeta');
+    if(!grid)return;
+    const zones=Array.isArray(data?.zones)?data.zones:[];
+    const previews=data?.previews||{};
+    const entries=[];
+    for(const zone of zones){
+      const zonePreviews=previews[zone.id]||zone.previews||{};
+      const rows=Array.isArray(zone.phases)?zone.phases:[];
+      const row=rows.find(item=>
+        item?.before?.cameraVerified===true&&item?.after?.cameraVerified===true&&
+        getPhaseCaptureUrl(zonePreviews,'before',item.id)&&getPhaseCaptureUrl(zonePreviews,'after',item.id)
+      );
+      if(!row)continue;
+      const phase=PHASES.find(item=>item.id===row.id);
+      if(!phase)continue;
+      const island=Number.isInteger(zone.islandIndex)?'Isla '+(zone.islandIndex+1):'Vista guardada';
+      const view=String(zone.label||zone.id||'Vista').replace(/^Isla\s+\d+\s*[—-]\s*/i,'').replace(/\s*[—-]\s*encuadre\s+\d+(?:\/\d+)?$/i,'').trim();
+      entries.push({zoneId:String(zone.id),phaseId:row.id,island,view:view||'Vista de costa',phase:phase.label,time:phase.time,src:getPhaseCaptureUrl(zonePreviews,'after',row.id)});
+    }
+    const selected=entries.slice(0,4);
+    if(meta)meta.textContent=selected.length?selected.length+' vistas verificadas':'Esperando capturas verificadas';
+    if(!selected.length){
+      grid.innerHTML='<div class="capture-recent-empty">Las vistas aparecerán aquí cuando se guarde una comparación verificada.</div>';
+      return;
+    }
+    grid.innerHTML=selected.map(item=>
+      '<button class="capture-recent-card" type="button" data-recent-zone="'+esc(item.zoneId)+'" data-recent-phase="'+esc(item.phaseId)+'" aria-label="Abrir '+esc(item.island+' · '+item.view+' · '+item.phase)+'">'+
+        '<span class="capture-recent-image"><img src="'+esc(item.src)+'" alt="'+esc(item.island+' · '+item.view)+'" loading="lazy" decoding="async"><span>DESPUÉS</span></span>'+
+        '<span class="capture-recent-card-copy"><strong>'+esc(item.island)+'</strong><small>'+esc(item.view)+'</small><small>'+esc(item.phase)+' · '+esc(item.time)+'</small></span>'+
+      '</button>'
+    ).join('');
+    grid.querySelectorAll('[data-recent-zone]').forEach(button=>button.addEventListener('click',()=>{
+      activeCompareZone=button.dataset.recentZone||'';
+      activePhase=button.dataset.recentPhase||'dawn';
+      document.querySelectorAll('[data-phase]').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.phase===activePhase)));
+      renderCompare(progressData);
+      $('compareStage')?.scrollIntoView({behavior:'smooth',block:'center'});
+    }));
+  }
+
   function hasPublishedComparison(data){
     const zones=Array.isArray(data?.zones)?data.zones:[];
     if(!zones.length||data?.previewPersistence?.status!=='published')return false;
@@ -1494,6 +1550,7 @@
     // backward-compatible fallback. A local ZIP is only used when neither exists.
     const data=publishedReady?publishedData:(importedComparison||publishedData);
     const previews=data?.previews||{},zones=Array.isArray(data?.zones)?data.zones:[];
+    renderRecentCaptureViews(data);
     const automaticStatus=$('compareImportStatus');
     if(automaticStatus&&publishedReady){
       const verifiedPairs=countVerifiedComparisonPairs(publishedData);
