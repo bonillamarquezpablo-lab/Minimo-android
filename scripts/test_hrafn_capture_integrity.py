@@ -182,6 +182,15 @@ def main() -> None:
         assert barrier_result.returncode != 0, "A capture without a Babylon frame barrier must fail."
         assert "Babylon render-frame barrier missing or not ready" in barrier_result.stdout
 
+        # Render-target stills must prove that their temporary render loop was stopped.
+        manifest = create_fixture(root)
+        render_target_record = manifest["zones"][0]["phases"][0]["after"]
+        render_target_record["frameBarrier"]["renderLoopStopped"] = False
+        (root / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+        render_loop_result = run_report(root)
+        assert render_loop_result.returncode != 0, "A render-target still without a stopped-loop record must fail."
+        assert "did not record its paused render loop" in render_loop_result.stdout
+
         # Hash corruption must also be rejected.
         manifest = create_fixture(root)
         manifest["zones"][0]["phases"][0]["after"]["sha256"] = "0" * 64
