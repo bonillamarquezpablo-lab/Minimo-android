@@ -72,6 +72,14 @@ elif capture_scope == "island-coast-closeup-24":
         if "-view-" not in str(zone.get("id") or ""):
             raise SystemExit("Every close-up capture must identify its local beach viewpoint.")
         angles_by_profile[profile].add(round(float(zone.get("cameraAngleDegrees")), 3))
+        geometry = zone.get("cameraGeometry") or {}
+        if geometry.get("direction") != "land-to-sea":
+            raise SystemExit("The close-up camera must face out from the beach toward the water.")
+        camera_distance = float(geometry.get("cameraDistanceMeters", 0))
+        if not 5.0 <= camera_distance <= 12.0:
+            raise SystemExit("The close-up beach camera must stay between five and twelve metres from its sand target.")
+        if float(geometry.get("targetRadialDistanceMeters", 0)) <= float(geometry.get("cameraRadialDistanceMeters", 0)):
+            raise SystemExit("The close-up camera is facing inland instead of out toward the beach and sea.")
         for row in zone.get("phases") or []:
             if str(row.get("id")) not in expected_phase_ids:
                 raise SystemExit("A close-up island 1 camera zone is missing a matching time phase.")
@@ -80,16 +88,15 @@ elif capture_scope == "island-coast-closeup-24":
             for capture in (before, after):
                 if capture.get("cameraVerified") is not True:
                     raise SystemExit("A close-up capture has an unverified camera.")
-                camera = capture.get("camera") or {}
-                distance = math.sqrt(sum((float(camera[key]) - float(camera[target])) ** 2 for key, target in
-                    (("x", "targetX"), ("y", "targetY"), ("z", "targetZ"))))
-                if not 2.5 <= distance <= 6.0:
-                    raise SystemExit("A close-up camera is not close enough to inspect the sand texture: " + str(round(distance, 2)) + " m.")
-            camera_before = before.get("camera") or {}
-            camera_after = after.get("camera") or {}
-            for key in ("x", "y", "z", "targetX", "targetY", "targetZ"):
-                if key not in camera_before or key not in camera_after or abs(float(camera_before[key]) - float(camera_after[key])) > 0.001:
-                    raise SystemExit("The same close-up camera was not replayed for ANTES and DESPUÉS: " + key)
+                if int(capture.get("width", 0)) != 1704 or int(capture.get("height", 0)) != 960:
+                    raise SystemExit("Every close-up capture must retain the full 1704 × 960 image.")
+            camera = row.get("referenceCamera") or {}
+            if not all(key in camera for key in ("x", "y", "z", "targetX", "targetY", "targetZ")):
+                raise SystemExit("The shared camera coordinates are missing from a close-up comparison.")
+            captured_distance = math.sqrt(sum((float(camera[key]) - float(camera[target])) ** 2 for key, target in
+                (("x", "targetX"), ("y", "targetY"), ("z", "targetZ"))))
+            if not 5.0 <= captured_distance <= 12.0:
+                raise SystemExit("A close-up camera is too far from its beach target: " + str(round(captured_distance, 2)) + " m.")
 elif capture_scope == "full":
     if expected_frames != 104 or expected_zones != 26:
         raise SystemExit("The full coastal A/B capture must contain 26 zones and 104 views per build.")

@@ -356,8 +356,8 @@ async function buildComparisonShots(page) {
   const closeupMode=captureScope==='island-coast-closeup-24';
   const viewProfiles=[
     // The close-up run puts the camera about five metres from the sand target.
-    {id:'surf-foam',label:'Espuma y rompiente',cameraRadius:closeupMode?1.12:1.24,cameraHeight:closeupMode?1.35:1.8,targetRadius:closeupMode?1.04:.98,targetHeight:.12},
-    {id:'wet-dry-transition',label:'Arena húmeda y seca',cameraRadius:closeupMode?1.10:1.32,cameraHeight:closeupMode?1.8:3.0,targetRadius:closeupMode?1.02:.78,targetHeight:.18}
+    {id:'surf-foam',label:'Espuma y rompiente',cameraRadius:1.24,cameraHeight:1.8,targetRadius:.98,targetHeight:.14,closeupCameraOffsetMeters:-1.0,closeupTargetOffsetMeters:8.5,closeupCameraHeight:1.7},
+    {id:'wet-dry-transition',label:'Arena húmeda y seca',cameraRadius:1.32,cameraHeight:3.0,targetRadius:.78,targetHeight:.24,closeupCameraOffsetMeters:-1.0,closeupTargetOffsetMeters:5.0,closeupCameraHeight:1.9}
   ];
   const selectedIslandNumber=Number.parseInt(process.env.HRAFN_CAPTURE_ISLAND_INDEX||'1',10);
   if(['single-view','island-coast-40','island-coast-closeup-24'].includes(captureScope)&&(!Number.isInteger(selectedIslandNumber)||selectedIslandNumber<1||selectedIslandNumber>13)){
@@ -415,19 +415,30 @@ async function buildComparisonShots(page) {
         const viewSuffix=['island-coast-40','island-coast-closeup-24'].includes(captureScope)?'-view-'+String(viewIndex+1).padStart(2,'0'):'';
         const zoneId='coast-island-'+String(islandIndex+1).padStart(2,'0')+'-'+profile.id+viewSuffix;
         const zoneLabel='Isla '+String(islandIndex+1).padStart(2,'0')+' — '+profile.label+(['island-coast-40','island-coast-closeup-24'].includes(captureScope)?' — encuadre '+(viewIndex+1)+'/'+cameraOffsetsDegrees.length:'');
+        const shoreRadius=island.r*.92;
+        const cameraRadialDistance=closeupMode?shoreRadius+profile.closeupCameraOffsetMeters:island.r*profile.cameraRadius;
+        const targetRadialDistance=closeupMode?shoreRadius+profile.closeupTargetOffsetMeters:island.r*profile.targetRadius;
         const target={
-          x:island.x+radialX*island.r*profile.targetRadius,
+          x:island.x+radialX*targetRadialDistance,
           y:profile.targetHeight,
-          z:island.z+radialZ*island.r*profile.targetRadius
+          z:island.z+radialZ*targetRadialDistance
         };
         const camera={
-          x:island.x+radialX*island.r*profile.cameraRadius,
-          y:profile.cameraHeight,
-          z:island.z+radialZ*island.r*profile.cameraRadius,
+          x:island.x+radialX*cameraRadialDistance,
+          y:closeupMode?profile.closeupCameraHeight:profile.cameraHeight,
+          z:island.z+radialZ*cameraRadialDistance,
           targetX:target.x,targetY:target.y,targetZ:target.z
         };
         const zoneRecord={id:zoneId,label:zoneLabel,islandIndex,capturePurpose:profile.id,
-          cameraAngleDegrees:Number(angleDegrees.toFixed(3)),phases:[]};
+          cameraAngleDegrees:Number(angleDegrees.toFixed(3)),
+          ...(closeupMode?{cameraGeometry:{
+            direction:'land-to-sea',
+            shoreRadiusMeters:Number(shoreRadius.toFixed(3)),
+            cameraRadialDistanceMeters:Number(cameraRadialDistance.toFixed(3)),
+            targetRadialDistanceMeters:Number(targetRadialDistance.toFixed(3)),
+            cameraDistanceMeters:Number(Math.hypot(target.x-camera.x,target.y-camera.y,target.z-camera.z).toFixed(3))
+          }}:{}),
+          phases:[]};
         for(const phase of phases){
           const id=zoneId+'-'+phase.id;
           shots.push({

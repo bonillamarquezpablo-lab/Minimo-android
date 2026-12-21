@@ -60,7 +60,7 @@ console.log("Evidence-first triage queue and specialist task handoff: PASS");
 assert.ok(js.includes("elsn-inspector-session-report") && live.includes("reportSource:'inspector-live-session'") && js.includes("saveInspectorLiveReport"),"The live Inspector session must generate and persist its own report, separately from old game-recorder sessions.");
 assert.ok(js.includes("elsn-inspector-live-reports") && js.includes("loadInspectorLiveReports"),"Inspector-created reports must remain available locally between visits.");
 assert.ok(js.includes("wbLiveReportExport") && js.includes("exportInspectorLiveReport"),"The live-session report must be exportable from the Informe tab.");
-assert.ok(js.includes("move(sections.get(\"comparativa\"),\"wbCaptureComparisonSlot\")") && html.includes("<h3>Antes / después</h3>") && html.includes('id="compareDownloadBefore"'),"Capturas must contain the single before/after laboratory and its comparison workspace.");
+assert.ok(js.includes("move(sections.get(\"comparativa\"),\"wbCaptureComparisonSlot\")") && html.includes("<h3>Visor de comparación: antes / después</h3>") && html.includes('id="compareDownloadBefore"'),"Capturas must contain the single before/after laboratory and its comparison workspace.");
 const compareCardPosition=html.indexOf('<article class="panel compare-panel capture-lab">');
 const quickCapturePosition=html.indexOf('<article class="panel capture-request-panel"');
 const recentCapturePosition=html.indexOf('id="captureRecentGrid"');
