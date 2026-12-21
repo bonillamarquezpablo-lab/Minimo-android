@@ -81,7 +81,7 @@ assert.match(readinessBlock,/const prepared = captureOnlyMode/,'The browser read
 assert.match(readinessBlock,/includes\(captureScope\)\);/,'The Node-side capture mode must be passed into page.evaluate.');
 
 assert.match(capture,/\['single-coast-zone','single-view','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24'\]\.includes\(captureScope\)/,'Matched mode skips unrelated FPS sampling.');
-assert.match(capture,/\['single-view','capture-batch','matched-original-16','island-coast-40'\]\.includes\(captureScope\)/,'Matched mode uses the bounded capture-only scene-readiness gate.');
+assert.match(capture,/\['single-view','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24'\]\.includes\(captureScope\)/,'Matched mode uses the bounded capture-only scene-readiness gate.');
 assert.match(capture,/captureMs:Date\.now\(\)-captureStartedAt/);
 assert.match(capture,/captureScope==='single-coast-zone'[\s\S]*?skipReason/,'The one-zone smoke must not report SwiftShader FPS as a device benchmark.');
 assert.match(capture,/api\.stop\(\)/,'The continuous game render loop must pause between still captures.');
