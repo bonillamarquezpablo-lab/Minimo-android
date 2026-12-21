@@ -162,7 +162,7 @@ assert.match(capture,/if\(shots\.length!==expectedFramesPerBuild\)/,
 
 console.log('MULTI-ZONE A/B + FOUR HOURS + FULL-RESOLUTION CAPTURE CONTRACT OK');
 
-\n// The fast batch is exactly two canonical islands x two coastal views x four hours.
+// The fast batch is exactly two canonical islands x two coastal views x four hours.
 assert.match(capture,/captureScope==='capture-batch'&&selectedIslandNumbers.length!==2/);
 assert.match(capture,/captureScope==='capture-batch'&&selectedProfileIds.length!==2/);
 assert.match(capture,/selectedIslands: captureScope==='capture-batch' \? comparisonPlan\.selectedIslandNumbers : null/);
