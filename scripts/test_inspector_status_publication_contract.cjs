@@ -10,7 +10,7 @@ const dashboard=fs.readFileSync('inspector/app.js','utf8');
 const inspectorJob=workflow.split('  unified-inspector:')[1]?.split('  publish-inspector-status:')[0]||'';
 const publisherJob=workflow.split('  publish-inspector-status:')[1]||'';
 assert.ok(inspectorJob,'Missing unprotected Inspector diagnostic job.');
-assert.ok(publisherJob,'Missing protected publication job.');
+assert.ok(publisherJob,'Missing automatic publication job.');
 assert.doesNotMatch(inspectorJob,/^\s*environment:/m,
   'The diagnostic job must not wait for the publication approval.');
 assert.match(inspectorJob,/permissions:\s*\n\s+actions: write\s*\n\s+contents: read/,
@@ -29,8 +29,8 @@ assert.match(statusPayloadStep,/artifacts\\/hrafn-before-after\\/after\\//,
 assert.match(statusPayloadStep,/artifacts\\/hrafn-before-after\\/previews\\//,
   'The publisher must receive the generated comparison previews for the slider gallery.');
 assert.match(publisherJob,/needs: unified-inspector/);
-assert.match(publisherJob,/^\s*if:\s*always\(\)\s*$/m,
-  'The protected publisher must run when a status artifact exists, even after failed Inspector phases, so verified partial captures can be recovered.');
+assert.match(publisherJob,/^\s*if:\s*always\(\)\s*&&/m,
+  'The automatic publisher must run when a status artifact exists, even after failed Inspector phases, so verified partial captures can be recovered.');
 assert.doesNotMatch(publisherJob,/^    if:.*needs\.unified-inspector\.result == 'success'/m,
   'A later Inspector failure must not block publication of already verified partial captures.');
 assert.doesNotMatch(publisherJob,/^\s*environment:/m,
