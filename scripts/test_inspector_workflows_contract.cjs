@@ -8,6 +8,13 @@ const hrafn=fs.readFileSync('.github/workflows/hrafn-geometry-measurements.yml',
 const validate=fs.readFileSync('.github/workflows/validate-pr.yml','utf8');
 const deploy=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8');
 const unifiedJob=workflow.split('  unified-inspector:')[1].split('\n  publish-inspector-status:')[0];
+const abCaptureStart=rs.indexOf("await runNodePhase('Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS");
+const abReportStart=rs.indexOf("await runPythonPhase('Informe visual ANTES/DESPUÉS");
+const generalInspectionStart=rs.indexOf("await runNodePhase('Arranque del juego y modelo vikingo real");
+assert.ok(abCaptureStart>=0&&abReportStart>abCaptureStart&&generalInspectionStart>abReportStart,
+  'The full coastal A/B capture and its image-integrity report must run before secondary inspection phases, so hours of other diagnostics cannot block the requested evidence.');
+assert.match(unifiedJob,/timeout-minutes:\s*360/,
+  'The full hosted inspection needs a six-hour outer ceiling to cover the bounded baseline build and the serial phase budgets without cutting off evidence publication.');
 assert.doesNotMatch(workflow,/^concurrency:/m,'A concurrency queue can prevent the cleanup step from starting and cancelling stale candidate runs.');
 assert.doesNotMatch(unifiedJob,/^\s+concurrency:/m,'The unified Inspector must start immediately and cancel stale runs itself; a per-job queue can leave the newest candidate pending forever.');
 assert.match(workflow,/gh run list --workflow coastal-reference\.yml[\s\S]*?\.status == "in_progress" or \.status == "queued" or \.status == "pending"[\s\S]*?gh run cancel/,'The first inspection step must cancel older queued and running candidate pushes without touching protected publication waits.');
