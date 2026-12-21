@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "startedAt": "2026-12-21T13:56:28.272Z",
+  "level": "deep",
+  "phases": [
+    {
+      "name": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
+      "script": "scripts/hrafn-before-after.mjs",
+      "startedAt": "2026-12-21T13:56:28.273Z",
+      "status": "running",
+      "durationMs": null,
+      "exitCode": null,
+      "error": null
+    },
+    {
+      "name": "Guardar capturas automáticamente en el historial",
+      "script": "scripts/publish-inspector-status.mjs",
+      "startedAt": "2026-12-21T13:59:29.157Z",
+      "finishedAt": "2026-12-21T13:59:29.158Z",
+      "status": "failed",
+      "durationMs": 4,
+      "exitCode": 1,
+      "error": "No hay PNG parciales verificados que se puedan publicar."
+    }
+  ],
+  "finishedAt": null,
+  "capturePersistence": {
+    "status": "failed",
+    "runId": "50816092929",
+    "branch": "inspector-status",
+    "historyPath": "runs/50816092929/previews/",
+    "historyUrl": "https://github.com/bonillamarquezpablo-lab/Minimo-android/tree/inspector-status/runs/50816092929/previews",
+    "historyMode": "automatic-trusted-branch-publication",
+    "zones": 0,
+    "assets": 0,
+    "previews": {},
+    "partial": true,
+    "completeness": "partial",
+    "complete": false,
+    "error": "No hay PNG parciales verificados que se puedan publicar."
+  },
+  "statusPublication": {
+    "status": "published",
+    "runId": "50816092929",
+    "branch": "inspector-status",
+    "publishedAt": "2026-12-21T13:59:29.158Z"
+  }
+}
