@@ -2794,6 +2794,8 @@ startupModelPrefetchReport.status='fetching-in-background';
     ctx.bezierCurveTo(px+len*.24,py-amp,px+len*.64,py+amp,px+len,py+amp*.12);ctx.stroke();
    },x,y,140);
   }
+  // Restore full draw opacity before the pebble and fiber detail layers.
+  ctx.globalAlpha=1;
   // Small scattered mineral pebbles add scale without creating large repeated landmarks.
   for(let i=0;i<Math.round(size*.075);i++){
    const x=random()*size,y=random()*size,rx=1.0+random()*3.2,ry=rx*(.48+random()*.48),rotation=random()*Math.PI;
