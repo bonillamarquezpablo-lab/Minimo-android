@@ -51,7 +51,7 @@ async function safeCloseBrowser(browser) {
 
 const captureScope=process.env.HRAFN_CAPTURE_SCOPE||'full';
 if(!['full','single-coast-zone','single-view','capture-batch','matched-original-16'].includes(captureScope)){
-  throw new Error('HRAFN_CAPTURE_SCOPE must be full, single-coast-zone, single-view or capture-batch.');
+  throw new Error('HRAFN_CAPTURE_SCOPE must be full, single-coast-zone, single-view, capture-batch or matched-original-16.');
 }
 const allPhases = [
   { id: 'dawn', hour: 6 },
