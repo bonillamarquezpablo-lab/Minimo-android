@@ -20,6 +20,46 @@ function readJson(file){
   try{return JSON.parse(fs.readFileSync(file,'utf8'));}catch{return null;}
 }
 
+function createCompactComparisonIndex(manifest){
+  const source=manifest?.results?.beforeAfter;
+  if(!Array.isArray(source?.zones)||!source.zones.length)return null;
+  const cameraFields=['x','y','z','targetX','targetY','targetZ'];
+  const compactCapture=capture=>{
+    if(!capture)return null;
+    const camera=capture.camera&&typeof capture.camera==='object'
+      ?Object.fromEntries(cameraFields.filter(key=>Number.isFinite(Number(capture.camera[key])))
+        .map(key=>[key,Number(capture.camera[key])])):null;
+    return {cameraVerified:capture.cameraVerified===true,...(camera?{camera}:{})};
+  };
+  const zones=source.zones.map(zone=>({
+    id:zone.id,label:zone.label||zone.id,
+    islandIndex:Number.isInteger(zone.islandIndex)?zone.islandIndex:null,
+    averageChangedPixelRatio:Number.isFinite(Number(zone.averageChangedPixelRatio))?Number(zone.averageChangedPixelRatio):null,
+    phases:(Array.isArray(zone.phases)?zone.phases:[]).map(phase=>({
+      id:phase.id,hour:phase.hour,
+      before:compactCapture(phase.before),after:compactCapture(phase.after),
+      comparison:phase.comparison||null
+    }))
+  }));
+  const persistence=source.previewPersistence||manifest.capturePersistence||{};
+  return {
+    schema:1,runId:RUN_ID,finishedAt:manifest.finishedAt||new Date().toISOString(),
+    builds:{before:{build:source.builds?.before?.build||null},after:{build:source.builds?.after?.build||null}},
+    capturePlan:{
+      scope:source.capturePlan?.scope||null,selectedIslands:source.capturePlan?.selectedIslands||null,
+      selectedProfiles:source.capturePlan?.selectedProfiles||null,framesPerBuild:source.capturePlan?.framesPerBuild||null
+    },
+    zones,previews:source.previews||persistence.previews||{},
+    previewPersistence:{
+      status:persistence.status||'failed',completeness:persistence.completeness||'unknown',
+      complete:persistence.complete===true,zones:persistence.zones??zones.length,
+      assets:persistence.assets??0,historyUrl:persistence.historyUrl||null,
+      publishedAt:persistence.publishedAt||null,assetMode:persistence.assetMode||null,
+      error:persistence.error||null
+    }
+  };
+}
+
 async function putFile(relativePath,bytes,message){
   const endpoint=API+relativePath;
   const existing=await fetch(endpoint+'?ref='+encodeURIComponent(BRANCH),{headers:HEADERS,cache:'no-store'});
@@ -207,16 +247,32 @@ async function main(){
     }
   }
 
+  const compactIndex=createCompactComparisonIndex(manifest);
+  const comparisonIndexStatus={status:'not-required',path:null,error:null};
+  if(compactIndex&&persistence.status==='published'){
+    comparisonIndexStatus.path='runs/'+RUN_ID+'-comparison.json';
+    try{
+      await putFile(comparisonIndexStatus.path,Buffer.from(JSON.stringify(compactIndex)+'\n'),
+        'Publish compact automatic comparison index for run '+RUN_ID);
+      comparisonIndexStatus.status='published';
+    }catch(error){
+      comparisonIndexStatus.status='failed';
+      comparisonIndexStatus.error=String(error?.message||error);
+      console.error('[INSPECTOR_COMPARISON_INDEX_PUBLISH_FAILED] '+JSON.stringify(comparisonIndexStatus));
+    }
+  }
   manifest.statusPublication={
-    status:'published',runId:RUN_ID,branch:BRANCH,publishedAt:new Date().toISOString()
+    status:'published',runId:RUN_ID,branch:BRANCH,publishedAt:new Date().toISOString(),
+    comparisonIndex:comparisonIndexStatus
   };
   const runPath='runs/'+RUN_ID+'.json';
   await putFile(runPath,Buffer.from(JSON.stringify(manifest,null,2)+'\n'),'Publish final Inspector report for run '+RUN_ID);
   console.log('[INSPECTOR_STATUS_PUBLISHED] '+JSON.stringify({
     runId:RUN_ID,level:manifest.level,phaseCount:manifest.phases?.length||0,
-    previewStatus:persistence.status,previewAssets:persistence.assets||0,runPath
+    previewStatus:persistence.status,previewAssets:persistence.assets||0,
+    comparisonIndex:comparisonIndexStatus.status,runPath
   }));
-  if(persistence.status==='failed')process.exitCode=2;
+  if(persistence.status==='failed'||comparisonIndexStatus.status==='failed')process.exitCode=2;
 }
 
 main().catch(error=>{
