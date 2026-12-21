@@ -6,22 +6,21 @@ const buildSite=fs.readFileSync('scripts/build_site.py','utf8');
 
 // Coastal reference acceptance: dark wind-driven Atlantic water and natural sand relief.
 // These are material-only changes; geometry, foam simulation and quality tiers stay intact.
-// The generated sand albedo must wrap its broad colour breakup, grains, ripples and pebbles.
+// The V2 sand albedo uses deterministic wrapped multiscale noise, fine grain and scattered micro-pebbles.
 const sandTextureBlock=html.match(/function makeLivingCoastalSandTexture\(\)\{[\s\S]*?return tex;\n \}/);
 assert.ok(sandTextureBlock,"The living coastal sand texture builder must remain a single auditable block.");
-assert.match(sandTextureBlock[0],/ctx\.fillStyle='#b69a6b';ctx\.fillRect\(0,0,size,size\)/,
-  "The tileable sand must start from a constant base, not a corner-to-corner gradient.");
+assert.match(sandTextureBlock[0],/makeGrid\(4\),makeGrid\(16\),makeGrid\(64\),makeGrid\(256\)/,
+  "The sand albedo must use deterministic multiscale noise with periodic sampling.");
 assert.doesNotMatch(sandTextureBlock[0],/createLinearGradient/,
   "A diagonal background gradient creates a visible repeat seam.");
-assert.match(sandTextureBlock[0],/repeatMark/,
-  "Every procedural sand feature must use the wrap-aware drawing helper.");
-assert.match(sandTextureBlock[0],/wet-dry breakup/);
-assert.match(sandTextureBlock[0],/wind ripples/);
-assert.match(sandTextureBlock[0],/pebbles/);
+assert.match(sandTextureBlock[0],/const sample=\(grid,x,y\)=>/,
+  "Multiscale sand noise must interpolate wrapped grid samples.");
+assert.match(sandTextureBlock[0],/fine granular detail/);
+assert.match(sandTextureBlock[0],/scattered micro-pebbles/);
+assert.doesNotMatch(sandTextureBlock[0],/bezierCurveTo|createLinearGradient/,
+  "V2 sand must not introduce directional ripple bands or non-periodic gradients.");
 assert.match(sandTextureBlock[0],/tileable:true/,
   "The runtime material must report that its wrapped texture builder is active.");
-assert.ok(sandTextureBlock[0].includes("const stroke=random()>.5?"),"Organic sand fibers must choose their appearance before wrapped copies are drawn.");
-assert.ok(sandTextureBlock[0].includes("ctx.strokeStyle=stroke;ctx.lineWidth=width;"),"Wrapped fiber copies must reuse identical precomputed colour and width.");
 assert.ok(buildSite.includes("const size=isPerformanceMode?(isConstrainedMobile?512:768):1024;"),
   "The site builder must recognize the canonical seamless sand texture source marker.");
 assert.ok(buildSite.includes("const size=isPerformanceMode?(isConstrainedMobile?512:768):(highHeadroomQualityMobile?2048:1024);"),
@@ -44,12 +43,14 @@ assert.match(html,/windRillTrough=1\.0-smoothstep\(\.08,\.43,windRill\)/,
   'Dry beach relief must preserve soft ripple troughs.');
 assert.match(html,/vec3 wetColor=dryColor\*vec3\(\.84,\.82,\.76\)/,
   'The wet sand must remain naturally darker than dry sand.');
-assert.match(html,/image\.src='\.\/assets\/textures\/sand-color\.jpg'/,
-  'The existing photogrammetric coastal sand albedo must remain the source reference.');
-assert.match(html,/new B\.Texture\('\.\/assets\/textures\/sand-normal-gl\.jpg'/,
-  'The existing physical sand normal map must remain enabled.');
-assert.match(html,/new B\.Texture\('\.\/assets\/textures\/sand-roughness\.jpg'/,
-  'The existing sand roughness map must remain available for the coastal material.');
+assert.match(html,/function makeCoastalSandNormalMap\(source\)/,
+  'V2 sand must generate a matching normal map from its own albedo.');
+assert.match(html,/const texCoastalSandNormalPbr=makeCoastalSandNormalMap\(texCoastalSand\)/,
+  'The generated V2 normal map must be bound to the coast material.');
+assert.match(html,/function makeCoastalSandRoughnessMap\(source\)/,
+  'V2 sand must generate its own matte roughness map.');
+assert.match(html,/const texCoastalSandRoughnessPbr=makeCoastalSandRoughnessMap\(texCoastalSand\)/,
+  'The generated V2 roughness map must be bound to the coast shader.');
 assert.match(html,/washMaterial\.bumpTexture=M\.water\.bumpTexture\|\|albedoNormalWater/,
   'The existing animated water-film normal detail must remain enabled.');
 assert.match(html,/updateOceanDepthGradient\(\)/);
