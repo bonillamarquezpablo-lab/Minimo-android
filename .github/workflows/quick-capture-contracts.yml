@@ -24,6 +24,7 @@ on:
       - 'scripts/test_session_report_diagnostics.cjs'
       - 'scripts/test_inspector_dashboard_contract.cjs'
       - 'scripts/test_inspector_workbench_contract.cjs'
+      - 'scripts/test_inspector_comparison_import.mjs'
       - 'index.html'
   pull_request:
     branches: [feat/inspector-coastal-texture-ab-capture]
@@ -76,6 +77,12 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Install browser and image fixture dependencies
+        run: |
+          python -m pip install --disable-pip-version-check Pillow
+          npm install --no-save --no-package-lock playwright@1.58.2
+          npx playwright install chromium
+
       - name: Check JavaScript and Python syntax
         run: |
           node --check scripts/hrafn-before-after.mjs
@@ -91,6 +98,9 @@ jobs:
 
       - name: Test Inspector capture controls and history gallery
         run: node scripts/test_inspector_capture_gallery_contract.cjs
+
+      - name: Test comparison import, slider and automatic restore in Chromium
+        run: node scripts/test_inspector_comparison_import.mjs
 
       - name: Test capture-only workflow routing and caches
         run: node scripts/test_inspector_workflows_contract.cjs
