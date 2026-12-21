@@ -7,7 +7,7 @@
 <meta name="description" content="Centro de inspección de EL SIN NOMBRE: informes, rendimiento, mundo, personajes y pruebas.">
 <title>Inspector Center · EL SIN NOMBRE</title>
 <link rel="stylesheet" href="style.css?v=phase1-live-9">
-<link rel="stylesheet" href="unified-workbench.css?v=22">
+<link rel="stylesheet" href="unified-workbench.css?v=23">
 </head>
 <body>
 <div class="app-shell">
@@ -306,42 +306,6 @@
         <a href="#evidenceGrid">Evidencias</a>
         <a href="#telemetria">Rendimiento</a>
       </nav>
-      <article class="panel capture-request-panel" aria-labelledby="captureRequestTitle">
-        <div class="capture-request-heading">
-          <div><span class="capture-lab-kicker">CAPTURA RÁPIDA</span><h3 id="captureRequestTitle">Nueva captura</h3><p>Elige una isla, una vista y una hora. Solo se captura esa selección; no se recorre el resto del mundo ni se ejecutan las otras pruebas.</p></div>
-        </div>
-        <div class="capture-request-fields">
-          <label>Isla
-            <select id="captureIslandIndex">
-              <option value="1">Isla 1</option><option value="2">Isla 2</option><option value="3">Isla 3</option>
-              <option value="4">Isla 4</option><option value="5">Isla 5</option><option value="6">Isla 6</option>
-              <option value="7">Isla 7</option><option value="8">Isla 8</option><option value="9">Isla 9</option>
-              <option value="10">Isla 10</option><option value="11">Isla 11</option><option value="12">Isla 12</option>
-              <option value="13">Isla 13</option>
-            </select>
-          </label>
-          <label>Vista
-            <select id="captureProfile">
-              <option value="wet-dry-transition">Arena húmeda y seca</option>
-              <option value="surf-foam">Espuma y rompiente</option>
-            </select>
-          </label>
-          <label>Hora
-            <select id="capturePhase">
-              <option value="dawn">Amanecer</option>
-              <option value="noon">Mediodía</option>
-              <option value="dusk">Atardecer</option>
-              <option value="midnight">Noche</option>
-              <option value="all">Las cuatro horas</option>
-            </select>
-          </label>
-        </div>
-        <div class="capture-request-actions">
-          <button class="primary" id="captureRunButton" type="button">Capturar y guardar</button>
-          <span id="captureRunStatus" role="status" aria-live="polite">Por defecto: 2 imágenes (ANTES y DESPUÉS). Las cuatro horas generan 8 imágenes.</span>
-        </div>
-        <p class="capture-request-note">La primera vez tendrás que autorizar el inicio directo de GitHub en Ajustes avanzados. Las imágenes se guardarán en el historial del Centro.</p>
-      </article>
       <article class="panel compare-panel capture-lab">
         <header class="capture-lab-hero">
           <div class="capture-lab-heading">
@@ -387,7 +351,7 @@
         <div class="capture-import-strip" role="group" aria-labelledby="compareImportTitle">
           <div class="capture-import-copy">
             <strong id="compareImportTitle">Comparación con tus capturas originales</strong>
-            <p>Las comparaciones verificadas de la última inspección se cargan aquí automáticamente. No tienes que importar nada. El ZIP de 16 parejas queda como respaldo opcional para abrir una comparativa archivada.</p>
+            <p>Las 104 parejas originales y las 16 tomas cercanas se cargan automáticamente. El ZIP queda como respaldo opcional.</p>
             <p class="capture-import-status" id="compareImportStatus" role="status" aria-live="polite">Aún no has importado el paquete de comparación.</p>
           </div>
           <div class="capture-import-actions">
@@ -455,6 +419,42 @@
           <summary>Mediciones y resumen de capturas</summary>
           <div class="capture-overview-grid" aria-label="Resumen de la comparación">
             <article class="capture-overview-metric"><span>ZONAS</span><strong id="compareZoneCount">—</strong><small>Encuadres del archipiélago</small></article>
+      <article class="panel capture-request-panel" aria-labelledby="captureRequestTitle">
+        <div class="capture-request-heading">
+          <div><span class="capture-lab-kicker">CAPTURA RÁPIDA</span><h3 id="captureRequestTitle">Nueva captura</h3><p>Elige isla, vista y hora. Solo se captura esa selección.</p></div>
+        </div>
+        <div class="capture-request-fields">
+          <label>Isla
+            <select id="captureIslandIndex">
+              <option value="1">Isla 1</option><option value="2">Isla 2</option><option value="3">Isla 3</option>
+              <option value="4">Isla 4</option><option value="5">Isla 5</option><option value="6">Isla 6</option>
+              <option value="7">Isla 7</option><option value="8">Isla 8</option><option value="9">Isla 9</option>
+              <option value="10">Isla 10</option><option value="11">Isla 11</option><option value="12">Isla 12</option>
+              <option value="13">Isla 13</option>
+            </select>
+          </label>
+          <label>Vista
+            <select id="captureProfile">
+              <option value="wet-dry-transition">Arena húmeda y seca</option>
+              <option value="surf-foam">Espuma y rompiente</option>
+            </select>
+          </label>
+          <label>Hora
+            <select id="capturePhase">
+              <option value="dawn">Amanecer</option>
+              <option value="noon">Mediodía</option>
+              <option value="dusk">Atardecer</option>
+              <option value="midnight">Noche</option>
+              <option value="all">Las cuatro horas</option>
+            </select>
+          </label>
+        </div>
+        <div class="capture-request-actions">
+          <button class="primary" id="captureRunButton" type="button">Capturar y guardar</button>
+          <span id="captureRunStatus" role="status" aria-live="polite">Por defecto: 2 imágenes (ANTES y DESPUÉS). Las cuatro horas generan 8 imágenes.</span>
+        </div>
+        <p class="capture-request-note">La primera vez tendrás que autorizar el inicio directo de GitHub en Ajustes avanzados. Las imágenes se guardarán en el historial del Centro.</p>
+      </article>
             <article class="capture-overview-metric"><span>HORAS</span><strong id="comparePhaseCount">—</strong><small>De cuatro condiciones de luz</small></article>
             <article class="capture-overview-metric"><span>DIFERENCIA DE ZONA</span><strong id="compareZoneDelta">—</strong><small>Píxeles modificados</small></article>
             <article class="capture-overview-metric"><span>ESTADO</span><strong id="compareCaptureState">Pendiente</strong><small id="compareCaptureStateNote">Esperando evidencia visual</small></article>
