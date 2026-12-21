@@ -2819,6 +2819,7 @@ startupModelPrefetchReport.status='fetching-in-background';
   console.info('Coastal sand albedo ready',{size,tileable:true,profile:isPerformanceMode?'performance':'quality',layers:['wet-dry breakup','mineral grain','wind ripples','pebbles']});
   return tex;
  }
+ const texCoastalSand=makeLivingCoastalSandTexture();
  function blendCc0CoastalSand(target){
   const image=new Image();
   image.onload=()=>{
