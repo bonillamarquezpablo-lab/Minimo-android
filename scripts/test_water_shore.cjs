@@ -20,12 +20,12 @@ assert.match(sandTextureBlock[0],/wind ripples/);
 assert.match(sandTextureBlock[0],/pebbles/);
 assert.match(sandTextureBlock[0],/tileable:true/,
   "The runtime material must report that its wrapped texture builder is active.");
-assert.match(buildSite,/const size=isPerformanceMode\\?\\(isConstrainedMobile\\?512:\\(isTouchDevice\\?768:1024\\)\\):\\(isTouchDevice\\?\\(reportedMemory>=8\\?2048:1024\\):2048\\)/,
-  "The site builder must recognize and preserve the seamless sand texture quality tiers.");
-assert.match(buildSite,/highHeadroomQualityMobile\\?2048:1024/,
+assert.match(buildSite,/const size=isPerformanceMode\\?\\(isConstrainedMobile\\?512:768\\):1024/,
+  "The site builder must recognize the canonical seamless sand texture source marker.");
+assert.match(buildSite,/const size=isPerformanceMode\\?\\(isConstrainedMobile\\?512:768\\):\\(highHeadroomQualityMobile\\?2048:1024\\)/,
   "The build-time high-headroom selector must promote capable phones to 2K.");
-assert.match(sandTextureBlock[0],/reportedMemory>=8\?2048:1024/,
-  "High-memory touch devices get the 2K sand tier while lower-memory phones stay lighter.");
+assert.match(sandTextureBlock[0],/const size=isPerformanceMode\?\(isConstrainedMobile\?512:768\):1024;/,
+  "The source must retain the canonical marker for the high-headroom 2K sand tier.");
 
 assert.match(html,/seaGradient\.addColorStop\(0,'#183b43'\)/,
   'Open water must use the deep blue-green tone from the supplied reference.');
