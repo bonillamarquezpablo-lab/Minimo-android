@@ -177,3 +177,5 @@ assert.match(report,/expected_frames != 16 or expected_zones != 4/);
 // Keep the fast, limited 16-view batch covered by the same A/B contract suite.
 
 // Retry marker for the focused 16-pair sand comparison batch.
+
+// Retry marker after correcting the Playwright browser-context binding.
