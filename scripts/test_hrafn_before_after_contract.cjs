@@ -39,11 +39,14 @@ assert.match(capture,/scale:'device'/,'Quick A/B screenshots must retain the dev
 assert.match(capture,/playwright-composited-webgl-canvas/,'The manifest must identify browser-composited screenshot capture.');
 assert.match(capture,/browser-composited WebGL canvas screenshot/,'Each presented-canvas screenshot must have a bounded, named timeout.');
 assert.match(capture,/captureCanvas\(\)/,'The legacy pre-texture baseline must retain its compatible canvas PNG fallback.');
-assert.match(capture,/if\(!usePresentedCanvas&&\(pngAudit\.width!==canvasInfo\.width\|\|pngAudit\.height!==canvasInfo\.height\)\)/,
-  'A presented canvas may change render resolution after the initial cached dimensions; validate its real PNG dimensions instead of rejecting a valid frame.');
+assert.match(capture,/if\(pngAudit\.width!==canvasInfo\.width\|\|pngAudit\.height!==canvasInfo\.height\)/,
+  'The full render-target path must still validate its requested output dimensions.');
+assert.match(capture,/pngAudit=inspectPng\(bytes,label\+' '\+shot\.zoneId\+' '\+phase\.id\+' playwright-composited-webgl-canvas'\)/,
+  'The browser screenshot path must validate the actual PNG header dimensions and payload.');
 assert.match(capture,/if \(before\.width !== after\.width \|\| before\.height !== after\.height\)/,
   'Every ANTES/DESPUÉS camera-hour pair must still have identical actual PNG dimensions.');
 assert.match(capture,/playwright-composited-webgl-canvas/,'Quick captures must be explicitly identified as browser-composited PNGs.');
+assert.match(capture,/method:'playwright-composited-canvas-screenshot'/,'The frame manifest must identify the browser-composited screenshot method.');
 assert.match(capture,/page\.locator\('#renderCanvas'\)\.screenshot\(\{[\s\S]*?type:'png',[\s\S]*?scale:'device',[\s\S]*?timeout:80000[\s\S]*?\}\)/,
   'The quick path must save the full device-resolution canvas PNG through Playwright with a bounded timeout.');
 assert.match(capture,/pngAudit=inspectPng\(bytes,label\+' '\+shot\.zoneId\+' '\+phase\.id\+' playwright-composited-webgl-canvas'\)/,
