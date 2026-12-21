@@ -34,23 +34,24 @@ assert.match(capture,/captureErrors\.renderTarget/,'A failed render-target captu
 assert.match(capture,/captureBackend',\['single-view','capture-batch'\]\.includes\(captureScope\)\?'canvas':'render-target'/,'Quick single-view and batch captures use the presented canvas.');
 assert.match(capture,/usePresentedCanvas=\['single-view','capture-batch'\]\.includes\(captureScope\)/,'Quick single-view and batch captures use the presented frame.');
 assert.match(capture,/waitForRenderFrame/,'A quick screenshot must wait for the requested camera frame to be presented.');
-assert.match(capture,/page\.screenshot\(/,'Quick A/B captures must use a browser-level screenshot instead of waiting for an animated element to become stable.');
-assert.match(capture,/clip:canvasRect/,'Quick A/B screenshots must be clipped to the live render-canvas bounds.');
+assert.doesNotMatch(capture,/page\.screenshot\(/,'Quick A/B captures must not use a page-wide browser screenshot that can stall on WebGL compositing.');
+assert.match(capture,/api\.captureCanvasBlob\(\)/,'Quick A/B captures must use the asynchronous PNG Blob API exposed by the game.');
+assert.match(capture,/reader\.readAsDataURL\(blob\)/,'Quick A/B captures must serialize the asynchronous PNG Blob without a browser page screenshot.');
 assert.doesNotMatch(capture,/page\.locator\('#renderCanvas'\)\.screenshot\(/,'An animated WebGL canvas must not use element screenshot stability waits.');
-assert.match(capture,/scale:'device'/,'Quick A/B screenshots must retain the device-pixel resolution.');
-assert.match(capture,/playwright-composited-webgl-canvas-clip/,'The manifest must identify browser-composited canvas-clipped screenshot capture.');
-assert.match(capture,/browser page screenshot clipped to WebGL canvas/,'Each page-level canvas screenshot must have a bounded, named timeout.');
+assert.match(capture,/blob\.type!=='image\/png'/,'Quick A/B captures must validate that the canvas Blob is a PNG before accepting it.');
+assert.match(capture,/webgl-canvas-toBlob-png/,'The manifest must identify asynchronous WebGL canvas PNG Blob capture.');
+assert.match(capture,/async WebGL canvas Blob PNG/,'Each asynchronous canvas Blob capture must have a bounded, named timeout.');
 assert.match(capture,/captureCanvas\(\)/,'The legacy pre-texture baseline must retain its compatible canvas PNG fallback.');
 assert.match(capture,/if\(pngAudit\.width!==canvasInfo\.width\|\|pngAudit\.height!==canvasInfo\.height\)/,
   'The full render-target path must still validate its requested output dimensions.');
-assert.match(capture,/pngAudit=inspectPng\(bytes,label\+' '\+shot\.zoneId\+' '\+phase\.id\+' playwright-composited-webgl-canvas-clip'\)/,
+assert.match(capture,/pngAudit=inspectPng\(bytes,label\+' '\+shot\.zoneId\+' '\+phase\.id\+' webgl-canvas-toBlob-png'\)/,
   'The browser screenshot path must validate the actual PNG header dimensions and payload.');
 assert.match(capture,/if \(before\.width !== after\.width \|\| before\.height !== after\.height\)/,
   'Every ANTES/DESPUÉS camera-hour pair must still have identical actual PNG dimensions.');
-assert.match(capture,/playwright-composited-webgl-canvas-clip/,'Quick captures must be explicitly identified as browser-composited canvas PNGs.');
-assert.match(capture,/method:'playwright-composited-canvas-screenshot'/,'The frame manifest must identify the browser-composited screenshot method.');
-assert.match(capture,/page\.screenshot\(\{[\s\S]*?type:'png',[\s\S]*?clip:canvasRect,[\s\S]*?scale:'device',[\s\S]*?timeout:80000[\s\S]*?\}\)/,
-  'The quick path must save the live canvas crop at device-pixel resolution through a bounded page screenshot.');
+assert.match(capture,/webgl-canvas-toBlob-png/,'Quick captures must be explicitly identified as asynchronous canvas PNGs.');
+assert.match(capture,/method:'webgl-canvas-async-blob'/,'The frame manifest must identify the asynchronous canvas Blob method.');
+assert.match(capture,/page\.evaluate\(async\(\)=>\{[\s\S]*?api\.captureCanvasBlob\(\)[\s\S]*?reader\.readAsDataURL\(blob\)/,
+  'The quick path must asynchronously encode the presented WebGL drawing buffer as a PNG Blob.');
 assert.match(capture,/pngAudit=inspectPng\(bytes,label\+' '\+shot\.zoneId\+' '\+phase\.id\+' playwright-composited-webgl-canvas-clip'\)/,
   'Every browser-composited PNG must be audited before it is accepted as evidence.');
 assert.doesNotMatch(capture,/api\.captureCanvas\(\)/,'Quick capture must not fall back to synchronous toDataURL readback.');
