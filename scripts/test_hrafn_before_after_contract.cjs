@@ -31,15 +31,15 @@ assert.match(capture,/captureSceneScreenshot/,'A/B capture must use Babylon rend
 assert.match(capture,/babylon-render-target-msaa/,'The capture manifest must identify the render-target method and MSAA path.');
 assert.match(capture,/Babylon render-target screenshot/,'Each still must be bounded by a named render-target capture timeout.');
 assert.match(capture,/captureErrors\.renderTarget/,'A failed render-target capture must be recorded explicitly and must not silently fall back to a different camera/frame.');
-assert.match(capture,/captureBackend',captureScope==='single-view'\?'canvas':'render-target'/,'Single-view mode uses the already-presented canvas, while full audits retain the render-target backend.');
-assert.match(capture,/usePresentedCanvas=captureScope==='single-view'/,'The quick mode must use a single selected, already-presented frame.');
+assert.match(capture,/captureBackend',\['single-view','capture-batch'\]\.includes\(captureScope\)\?'canvas':'render-target'/,'Quick single-view and batch captures use the presented canvas.');
+assert.match(capture,/usePresentedCanvas=\['single-view','capture-batch'\]\.includes\(captureScope\)/,'Quick single-view and batch captures use the presented frame.');
 assert.match(capture,/waitForRenderFrame/,'A quick screenshot must wait for the requested camera frame to be presented.');
 assert.match(capture,/captureCanvasBlob/,'The current candidate should read the presented canvas asynchronously.');
 assert.match(capture,/captureCanvas\(\)/,'The legacy pre-texture baseline must retain its compatible canvas PNG fallback.');
 assert.match(capture,/presented-webgl-canvas-toBlob/,'The quick capture manifest must identify asynchronous canvas readback.');
 assert.match(capture,/presented-webgl-canvas-toDataURL/,'The legacy baseline fallback must be identifiable in the manifest.');
-assert.match(capture,/const prepared = captureScope==='single-view'/,'Single-view mode must skip the global texture-readiness inventory.');
-assert.match(capture,/\['single-coast-zone','single-view'\]\.includes\(captureScope\)/,'Single-view mode must skip unrelated FPS sampling.');
+assert.match(capture,/const prepared = \['single-view','capture-batch'\]\.includes\(captureScope\)/,'Quick capture modes skip the global texture-readiness inventory.');
+assert.match(capture,/\['single-coast-zone','single-view','capture-batch'\]\.includes\(captureScope\)/,'Quick capture modes skip unrelated FPS sampling.');
 assert.match(capture,/captureMs:Date\.now\(\)-captureStartedAt/);
 assert.match(capture,/captureScope==='single-coast-zone'[\s\S]*?skipReason/,'The one-zone smoke must not report SwiftShader FPS as a device benchmark.');
 assert.match(capture,/api\.stop\(\)/,'The continuous game render loop must pause between still captures.');
@@ -54,7 +54,7 @@ assert.equal((capture.match(/visualAudit:result\.visualAudit,waterReadback:resul
 assert.match(capture,/profilesPerIsland: comparisonPlan\.profileCount/);
 assert.match(capture,/shots\.length!==expectedFramesPerBuild/);
 assert.ok(capture.includes('HRAFN_CAPTURE_SCOPE')&&capture.includes('expectedFramesPerBuild=shots.length'),'Capture scope must be bounded and its image budget derived from the selected shots.');
-assert.ok(capture.includes("selectedIndexes=captureScope==='single-coast-zone'?[0]")&&capture.includes(":captureScope==='single-view'?[selectedIslandNumber-1]")&&capture.includes("requestedProfile=process.env.HRAFN_CAPTURE_PROFILE||'wet-dry-transition'")&&capture.includes("requestedPhase=process.env.HRAFN_CAPTURE_PHASE||'dawn'"),'The one-view mode must use the requested island, camera profile and hour while retaining full-scope defaults.');
+assert.ok(capture.includes("selectedIndexes=captureScope==='single-coast-zone'?[0]")&&capture.includes("['single-view','capture-batch'].includes(captureScope)?selectedIslandNumbers.map(value=>value-1)")&&capture.includes("HRAFN_CAPTURE_ISLANDS")&&capture.includes("HRAFN_CAPTURE_PROFILES")&&capture.includes("requestedPhase=process.env.HRAFN_CAPTURE_PHASE||'dawn'"),'The one-view and batch modes must select explicit islands, profiles and hours.');
 assert.ok(capture.includes("expectedFramesPerBuild: comparisonPlan.shots.length"),'The manifest must declare the number of selected frames rather than assuming a full scan.');
 assert.match(capture,/surf-foam/);
 assert.match(capture,/wet-dry-transition/);
@@ -83,7 +83,7 @@ assert.match(capture,/estado interno del agua distinto/);
 assert.match(report,/Internal ocean clock mismatch/);
 assert.match(report,/Internal tide mode mismatch/);
 assert.match(report,/def validate_capture_record/);
-assert.ok(report.includes('capture_scope == "single-view"')&&report.includes('expected_frames not in (1, 4)')&&report.includes('capture_scope == "single-coast-zone"')&&report.includes('expected_frames != 104'),'The A/B report builder must accept one-view, four-hour, one-zone and full 104-frame modes.');
+assert.ok(report.includes('capture_scope == "single-view"')&&report.includes('expected_frames not in (1, 4)')&&report.includes('capture_scope == "single-coast-zone"')&&report.includes('expected_frames != 104')&&report.includes('capture_scope == "capture-batch"')&&report.includes('expected_frames != 16'),'The A/B report builder must accept single, 16-view batch and full 104-frame modes.');
 assert.match(report,/def validate_camera_pair/);
 assert.match(report,/SHA-256 mismatch/);
 assert.match(report,/PNG header dimensions mismatch/);
@@ -153,7 +153,7 @@ assert.match(capture,/expectedIndexes\.length!==13/,
   'The complete A/B run must reject any world with fewer or more than 13 islands.');
 assert.match(capture,/selectedIndexes=captureScope==='single-coast-zone'\?\[0\][\s\S]*?:expectedIndexes;/,
   'Full capture scope must select every canonical island, not a single-view subset.');
-assert.match(capture,/selectedProfiles=captureScope==='single-coast-zone'[\s\S]*?:viewProfiles;/,
+assert.match(capture,/selectedProfileIds=captureScope==='capture-batch'[\s\S]*?selectedProfiles=viewProfiles\.filter/,
   'Full capture scope must retain both coastal camera profiles.');
 assert.equal(13*coastalProfileIds.length*fullPhaseIds.length,104,
   'The full coastal A/B run must generate exactly 104 frames per build.');
@@ -161,3 +161,10 @@ assert.match(capture,/if\(shots\.length!==expectedFramesPerBuild\)/,
   'The runner must fail if the actual frame count differs from the planned capture budget.');
 
 console.log('MULTI-ZONE A/B + FOUR HOURS + FULL-RESOLUTION CAPTURE CONTRACT OK');
+
+\n// The fast batch is exactly two canonical islands x two coastal views x four hours.
+assert.match(capture,/captureScope==='capture-batch'&&selectedIslandNumbers.length!==2/);
+assert.match(capture,/captureScope==='capture-batch'&&selectedProfileIds.length!==2/);
+assert.match(capture,/selectedIslands: captureScope==='capture-batch' \? comparisonPlan\.selectedIslandNumbers : null/);
+assert.match(capture,/selectedProfiles: captureScope==='capture-batch' \? comparisonPlan\.selectedProfileIds : null/);
+assert.match(report,/expected_frames != 16 or expected_zones != 4/);
