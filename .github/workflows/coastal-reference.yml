@@ -202,7 +202,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .cache/hrafn-before-dist
-          key: el-sin-nombre-baseline-dist-${{ steps.baseline.outputs.sha }}-${{ steps.asset_cache_fingerprint.outputs.fingerprint }}
+          key: el-sin-nombre-baseline-dist-v3-static-frame-${{ steps.baseline.outputs.sha }}-${{ steps.asset_cache_fingerprint.outputs.fingerprint }}
 
       - name: Build the baseline game in an isolated worktree
         if: (github.event_name == 'workflow_dispatch' && (inputs.inspection_level == 'deep' || inputs.capture_only == true)) || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')
@@ -371,7 +371,19 @@ jobs:
                      renderLoopCountBefore,renderMs:Number((performance.now()-started).toFixed(2)),method:'manual-static-scene-render'};
                   },
           """
-          if "renderStaticCaptureFrame:()=>" not in game_source:
+          static_frame_start = game_source.find("   renderStaticCaptureFrame:")
+          static_frame_end = game_source.find(static_frame_marker, static_frame_start if static_frame_start >= 0 else 0)
+          if static_frame_start >= 0:
+              if static_frame_end < 0:
+                  raise SystemExit("Baseline static-frame function exists but its boundary marker was not found.")
+              existing_frame = game_source[static_frame_start:static_frame_end]
+              required_frame_flags = ("sceneReadyWaitMs", "frameEndSignalled", "waterReflectionWasEnabled", "waterReflectionMeshes")
+              if not all(flag in existing_frame for flag in required_frame_flags):
+                  game_source = game_source[:static_frame_start] + static_frame_hook + game_source[static_frame_end:]
+                  print("Replaced stale baseline static-frame API with the scene-ready, reflection-safe implementation.")
+              else:
+                  print("Baseline static-frame API already matches the current capture contract.")
+          else:
               if game_source.count(static_frame_marker) != 1:
                   raise SystemExit(f"Baseline static-frame insertion point expected once; found {game_source.count(static_frame_marker)}")
               game_source = game_source.replace(static_frame_marker, static_frame_hook + static_frame_marker, 1)
