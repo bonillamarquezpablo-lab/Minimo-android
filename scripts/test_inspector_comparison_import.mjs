@@ -237,18 +237,48 @@ try{
       headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'},
       body:JSON.stringify(body)});
   });
+  const archiveRunId=8088;
+  const archiveZones=Array.from({length:26},(_,index)=>{
+    const id='archive-zone-'+String(index+1).padStart(2,'0');
+    return {id,label:'Isla '+(index+1)+' — archivo original '+(index<13?'espuma':'arena'),islandIndex:index%13,
+      phases:remoteRows.map(row=>({...row}))};
+  });
+  const archivePreviews=Object.fromEntries(archiveZones.map(zone=>[zone.id,{...publishedUrls}]));
+  const archiveIndex={
+    schema:1,runId:String(archiveRunId),builds:remoteManifest.results.beforeAfter.builds,
+    zones:archiveZones,previews:archivePreviews,
+    previewPersistence:{status:'published',completeness:'complete',complete:true,zones:26,assets:312,
+      historyUrl:'https://github.com/bonillamarquezpablo-lab/Minimo-android/tree/inspector-status/runs/'+archiveRunId+'/previews'}
+  };
+  const focusZones=Array.from({length:4},(_,index)=>{
+    const id='focus-zone-'+(index+1);
+    return {id,label:'Isla '+(index<2?5:6)+' — '+(index%2?'Arena húmeda y seca':'Espuma y rompiente'),islandIndex:index<2?4:5,
+      sourceOriginalRunId:String(archiveRunId),sourceOriginalZoneId:'archive-zone-'+String(index+1).padStart(2,'0'),
+      phases:remoteRows.map(row=>({...row,before:{...row.before,referenceCameraVerified:true},after:{...row.after,referenceCameraVerified:true}}))};
+  });
+  const focusPreviews=Object.fromEntries(focusZones.map(zone=>[zone.id,{...publishedUrls}]));
+  const focusIndex={
+    schema:1,runId:String(remoteRunId),sourceOriginalRunId:String(archiveRunId),
+    capturePlan:{scope:'matched-original-16',referenceRunId:String(archiveRunId)},
+    builds:remoteManifest.results.beforeAfter.builds,zones:focusZones,previews:focusPreviews,
+    previewPersistence:{status:'published',completeness:'complete',complete:true,zones:4,assets:48,
+      historyUrl:remoteManifest.results.beforeAfter.previewPersistence.historyUrl}
+  };
+  const catalog={schema:1,original:{runId:String(archiveRunId),pairCount:104,indexPath:'runs/'+archiveRunId+'-comparison.json'},
+    focused:{runId:String(remoteRunId),sourceOriginalRunId:String(archiveRunId),pairCount:16,matchedCameras:true,indexPath:'runs/'+remoteRunId+'-comparison.json'}};
   await remotePage.route('https://raw.githubusercontent.com/**',route=>{
     const url=new URL(route.request().url());
-    if(url.pathname.endsWith('/runs/'+remoteRunId+'-comparison.json')){
-      const compactIndex={
-        schema:1,runId:String(remoteRunId),finishedAt:remoteManifest.finishedAt,
-        builds:remoteManifest.results.beforeAfter.builds,
-        zones:remoteManifest.results.beforeAfter.zones,
-        previews:remoteManifest.results.beforeAfter.previews,
-        previewPersistence:remoteManifest.results.beforeAfter.previewPersistence
-      };
+    if(url.pathname.endsWith('/comparison-catalog.json')){
       return route.fulfill({status:200,contentType:'application/json',
-        headers:{'Access-Control-Allow-Origin':'*','Cache-Control':'no-store'},body:JSON.stringify(compactIndex)});
+        headers:{'Access-Control-Allow-Origin':'*','Cache-Control':'no-store'},body:JSON.stringify(catalog)});
+    }
+    if(url.pathname.endsWith('/runs/'+archiveRunId+'-comparison.json')){
+      return route.fulfill({status:200,contentType:'application/json',
+        headers:{'Access-Control-Allow-Origin':'*','Cache-Control':'no-store'},body:JSON.stringify(archiveIndex)});
+    }
+    if(url.pathname.endsWith('/runs/'+remoteRunId+'-comparison.json')){
+      return route.fulfill({status:200,contentType:'application/json',
+        headers:{'Access-Control-Allow-Origin':'*','Cache-Control':'no-store'},body:JSON.stringify(focusIndex)});
     }
     const filename=url.pathname.split('/inspector-status/')[1];
     const payload=imagePayloads.get(filename);
@@ -266,8 +296,10 @@ try{
     const before=document.getElementById('beforeImage'),after=document.getElementById('afterImage');
     return stage?.dataset.ready==='true'&&before?.naturalWidth===1704&&after?.naturalWidth===1704;
   },null,{timeout:30000});
-  assert.equal(await remotePage.locator('#compareZone option').count(),1,'Published remote zone must load without a ZIP.');
-  assert.match(await remotePage.locator('#compareImportStatus').textContent(),/4 parejas verificadas/);
+  assert.equal(await remotePage.locator('#compareZone option').count(),30,'The original 104 set and the matched 16 close-ups must appear together without a ZIP.');
+  assert.match(await remotePage.locator('#compareImportStatus').textContent(),/Archivo original: 104 parejas/);
+  assert.match(await remotePage.locator('#compareImportStatus').textContent(),/Primeros planos enlazados: 16 parejas/);
+  assert.match(await remotePage.locator('#compareZone option').first().textContent(),/^PRIMER PLANO ·/);
   await remotePage.locator('#compareRange').evaluate(el=>{el.value='63';el.dispatchEvent(new Event('input',{bubbles:true}));});
   assert.match(await remotePage.locator('#afterImage').evaluate(el=>el.style.clipPath),/63%/,'Remote published images must drive the comparison slider.');
   const remoteBox=await remotePage.locator('#compareStage').boundingBox();
