@@ -990,6 +990,15 @@
   setCompareControlsEnabled(false);
   function renderCompare(manifest,forceRetry=false){
     const data=manifest?.results?.beforeAfter,previews=data?.previews||{},zones=Array.isArray(data?.zones)?data.zones:[];
+    const persistence=data?.previewPersistence||manifest?.capturePersistence;
+    const historyLink=$('compareHistoryLink');
+    if(historyLink){
+      const prefix='https://github.com/'+OWNER+'/'+REPO+'/tree/inspector-status/runs/';
+      const url=typeof persistence?.historyUrl==='string'&&persistence.historyUrl.startsWith(prefix)&&persistence.historyUrl.endsWith('/previews')
+        ?persistence.historyUrl:'';
+      historyLink.href=url||'#';
+      historyLink.hidden=!url;
+    }
     $('beforeBuild').textContent=data?.builds?.before?.build||'—';
     $('afterBuild').textContent=data?.builds?.after?.build||'—';
     const zoneSelect=$('compareZone');
