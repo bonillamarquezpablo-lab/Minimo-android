@@ -136,3 +136,6 @@ assert.ok(css.includes("#comparativa .capture-compare-stage") &&
  css.includes("max-height:none"),
  "The exact 16:9 override must win over legacy mobile stage-height rules.");
 console.log("Compact history index and mobile 16:9 override contract: PASS");
+
+assert.ok(html.includes('id="captureRecentGrid"')&&app.includes("function renderRecentCaptureViews"),
+  "The recent-capture strip must be a view of verified A/B comparison pairs, not a second manual screenshot vault.");

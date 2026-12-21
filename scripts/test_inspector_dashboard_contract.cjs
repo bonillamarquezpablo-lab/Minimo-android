@@ -119,3 +119,10 @@ assert.ok(app.includes('navigator.storage?.estimate?.()')&&app.includes('storage
 console.log("Recoverable live incident capture and shared triage integration: PASS");
 
 assert.ok(liveDiagnostics.includes("samples:(()=>{const context=history.slice(-14)") && liveDiagnostics.includes("context.push(snapshot)"),"The manual incident export must include the exact current reading even when it is not a valid frame window.");
+
+assert.ok(app.includes("function renderRecentCaptureViews")&&app.includes("getPhaseCaptureUrl(zonePreviews,'after',row.id)")&&app.includes("item?.before?.cameraVerified===true&&item?.after?.cameraVerified===true"),
+  "Recent view cards must be built only from before/after image pairs with verified cameras.");
+assert.ok(app.includes("data-recent-zone")&&app.includes("activeCompareZone=button.dataset.recentZone"),
+  "Selecting a recent view must open that same verified camera and hour in the main comparison slider.");
+assert.ok(app.includes("data-capture-phase-choice")&&app.includes("capturePhaseSelect.dispatchEvent(new Event('change'"),
+  "Quick capture time buttons must continue to drive the original selector used by the GitHub workflow.");

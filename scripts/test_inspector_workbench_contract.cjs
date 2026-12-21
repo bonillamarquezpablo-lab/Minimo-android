@@ -2,6 +2,7 @@
 const fs=require("node:fs");
 const assert=require("node:assert/strict");
 const html=fs.readFileSync("inspector/index.html","utf8");
+const app=fs.readFileSync("inspector/app.js","utf8");
 const js=fs.readFileSync("inspector/unified-workbench.js","utf8");
 const css=fs.readFileSync("inspector/unified-workbench.css","utf8");
 const live=fs.readFileSync("inspector/phase1-live.js","utf8");
@@ -60,6 +61,20 @@ assert.ok(js.includes("elsn-inspector-session-report") && live.includes("reportS
 assert.ok(js.includes("elsn-inspector-live-reports") && js.includes("loadInspectorLiveReports"),"Inspector-created reports must remain available locally between visits.");
 assert.ok(js.includes("wbLiveReportExport") && js.includes("exportInspectorLiveReport"),"The live-session report must be exportable from the Informe tab.");
 assert.ok(js.includes("move(sections.get(\"comparativa\"),\"wbCaptureComparisonSlot\")") && html.includes("<h3>Antes / después</h3>") && html.includes('id="compareDownloadBefore"'),"Capturas must contain the single before/after laboratory and its comparison workspace.");
+const compareCardPosition=html.indexOf('<article class="panel compare-panel capture-lab">');
+const quickCapturePosition=html.indexOf('<article class="panel capture-request-panel"');
+const recentCapturePosition=html.indexOf('id="captureRecentGrid"');
+assert.ok(compareCardPosition>=0&&quickCapturePosition>compareCardPosition&&recentCapturePosition>quickCapturePosition,
+  "Capturas must follow the reference order: comparator, quick capture, then recent verified views.");
+assert.ok(html.indexOf('id="evidenceGrid"')<html.indexOf('<section class="section" id="comparativa">'),
+  "Automatic test evidence stays in Tests; Capturas gets its own verified comparison-view strip.");
+assert.ok(html.includes('data-capture-phase-choice="dawn"')&&html.includes('data-capture-phase-choice="noon"')&&html.includes('data-capture-phase-choice="dusk"')&&html.includes('data-capture-phase-choice="midnight"')&&html.includes('data-capture-phase-choice="all"'),
+  "The compact quick capture must keep the four time choices and the all-hours option.");
+assert.ok(app.includes("function renderRecentCaptureViews")&&app.includes("renderRecentCaptureViews(data)"),
+  "The recent views must be populated from the comparison archive without adding a separate screenshot vault.");
+assert.ok(css.includes(".capture-recent-grid")&&css.includes(".capture-time-choice")&&css.includes(".capture-viewer-tools-row"),
+  "The reference capture layout needs recent-view cards, compact time choices and controls below the image.");
+
 assert.ok(js.includes("wb-inspector-cover") && js.includes("wb-cover-primary") && js.includes("wb-cover-card-game") && js.includes("wb-cover-card-report") && js.includes("wb-cover-card-captures"),"The Inspector must open on the medieval cover with the three primary section cards.");
 assert.ok(js.includes("wb-cover-tools") && js.includes("data-wb-open-group") && js.includes("wb-cover-history"),"The cover must retain expandable advanced tools and the separate project history entry.");
 assert.ok(js.includes('activate("inicio")') && js.includes('buttons.forEach(button=>button.addEventListener("click",()=>activate(button.dataset.wbTab)))') && js.includes('data-wb-home'),"Primary cards and return controls must navigate without removing any of the five sections.");
@@ -72,7 +87,7 @@ assert.ok(css.includes("body.wb-inspector-immersive .app-shell") && css.includes
 assert.ok(!js.includes("wbCaptureGallerySlot") && !js.includes("wbCaptureEvidenceSlot") && !js.includes("data-wb-go-partida"),"Capturas must not contain the manual game gallery, automatic test evidence, or a button to open the game.");
 assert.ok(!js.includes("closest(\".capture-vault\")"),"Manual in-game screenshot storage must not be moved into the Capturas tab.");
 
-assert.ok(html.includes("unified-workbench.css?v=22") && html.includes("unified-workbench.js?v=28"),"The refreshed incident queue and live-report assets must not be hidden behind stale browser cache keys.");
+assert.ok(html.includes("unified-workbench.css?v=24") && html.includes("unified-workbench.js?v=28"),"The refreshed capture UI and live-report assets must not be hidden behind stale browser cache keys.");
 assert.ok(js.includes("wb-live-report-coverage") && js.includes("Muestras descartadas"),"The live Inspector report must expose sample retention coverage and discarded readings.");
 
 
