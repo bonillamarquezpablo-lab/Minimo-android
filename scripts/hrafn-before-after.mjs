@@ -276,8 +276,10 @@ async function buildComparisonShots(page) {
   const shots=[];
   const zones=[];
   const viewProfiles=[
-    {id:'surf-foam',label:'Espuma y rompiente',cameraRadius:1.62,cameraHeight:3.4,targetRadius:.965,targetHeight:.16},
-    {id:'wet-dry-transition',label:'Arena húmeda y seca',cameraRadius:2.08,cameraHeight:7.0,targetRadius:.88,targetHeight:.42}
+    // Low shoreline shots: keep the foam edge and sand grains large enough to inspect.
+    {id:'surf-foam',label:'Espuma y rompiente',cameraRadius:1.24,cameraHeight:1.8,targetRadius:.98,targetHeight:.14},
+    // Close oblique view across the wet/dry boundary, rather than a distant island overview.
+    {id:'wet-dry-transition',label:'Arena húmeda y seca',cameraRadius:1.32,cameraHeight:3.0,targetRadius:.78,targetHeight:.24}
   ];
   const selectedIslandNumber=Number.parseInt(process.env.HRAFN_CAPTURE_ISLAND_INDEX||'1',10);
   if(captureScope==='single-view'&&(!Number.isInteger(selectedIslandNumber)||selectedIslandNumber<1||selectedIslandNumber>13)){
