@@ -88,7 +88,8 @@ assert.ok(statusPayloadStep.includes('artifacts/explorer-patrol/'), 'The protect
 assert.doesNotMatch(workflow,/\n\s+env:\s*\n\s+run:/,'Workflow steps must not contain empty env mappings.');
 assert.match(workflow,/Publish the physical patrol report to Inspector Center/);
 const statusPublisher=workflow.split('  publish-inspector-status:')[1]||'';
-assert.match(statusPublisher,/if: always\(\) && needs\.unified-inspector\.result == 'success'/,'The protected publisher must run only after the unified Inspector succeeds, avoiding unnecessary approval waits on failed attempts.');
+assert.match(statusPublisher,/if: always\(\)/,'The protected publisher must still collect verified partial captures when a later inspection phase fails.');
+assert.match(statusPublisher,/Publish final inspection manifest and verified capture gallery[\s\S]*?if: always\(\) && steps\.status_payload\.outcome == 'success'/,'The protected publisher must only publish a gallery after the status payload has been downloaded successfully.');
 assert.match(statusPublisher,/needs\.unified-inspector\.result == 'success' && steps\.status_payload\.outcome == 'success'/,'Physical patrol publication and specialist agents must remain success-gated.');
 assert.doesNotMatch(specialistStep,/continue-on-error: true/,'A specialist crash must fail the workflow rather than silently pass.');
 assert.doesNotMatch(specialistTestStep,/continue-on-error: true/,'Agent contract tests must be a blocking gate.');
