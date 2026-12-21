@@ -300,7 +300,7 @@
   }
   async function fetchComparisonIndex(runId){
     const id=String(runId||'');
-    if(!/^\\d+$/.test(id))return null;
+    if(!/^\d+$/.test(id))return null;
     const controller=new AbortController();
     const timeout=window.setTimeout(()=>controller.abort(),9000);
     try{
@@ -358,7 +358,7 @@
       const catalog=await response.json();
       const originalId=String(catalog?.original?.runId||'');
       const focusedId=String(catalog?.focused?.runId||'');
-      if(catalog?.schema!==1||!/^\\d+$/.test(originalId)||!/^\\d+$/.test(focusedId)||
+      if(catalog?.schema!==1||!/^\d+$/.test(originalId)||!/^\d+$/.test(focusedId)||
          catalog?.focused?.matchedCameras!==true||String(catalog?.focused?.sourceOriginalRunId||'')!==originalId||
          Number(catalog?.original?.pairCount)!==104||Number(catalog?.focused?.pairCount)!==16)return false;
       const [original,focused]=await Promise.all([fetchComparisonIndex(originalId),fetchComparisonIndex(focusedId)]);
