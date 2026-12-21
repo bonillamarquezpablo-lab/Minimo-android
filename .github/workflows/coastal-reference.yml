@@ -95,13 +95,6 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  # One inspection slot per branch/PR: newer commits replace stale candidate inspections.
-  # Do not include github.sha; that creates a separate group for every commit and lets
-  # expensive, superseded scene inspections pile up concurrently.
-  group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref_name || github.ref }}-v6
-  cancel-in-progress: true
-
 jobs:
   unified-inspector:
     name: 'Inspector único: todas las pruebas, diagnósticos y capturas'
@@ -110,6 +103,11 @@ jobs:
       actions: write
       contents: read
     timeout-minutes: 240
+    # Solo se reserva un turno mientras se ejecuta la inspección pesada.
+    # La aprobación de publicación queda fuera del bloqueo para no detener la siguiente revisión.
+    concurrency:
+      group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref_name || github.ref }}-v7
+      cancel-in-progress: true
     steps:
       - name: Checkout exact candidate commit
         uses: actions/checkout@v4
