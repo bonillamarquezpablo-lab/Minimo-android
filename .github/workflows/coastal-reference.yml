@@ -336,7 +336,19 @@ jobs:
                   raise SystemExit(f"Baseline screenshot API insertion point expected once; found {game_source.count(capture_marker)}")
               game_source = game_source.replace(capture_marker, capture_hook + capture_marker, 1)
           game_path.write_text(game_source, encoding="utf-8")
-          print("Injected matching Babylon render-target capture into the isolated pre-texture baseline.")
+          
+          # The quick A/B path now reads the presented WebGL drawing buffer through
+          # HTMLCanvasElement.toBlob(). Provide the same asynchronous PNG API to the
+          # immutable 0.6.407 baseline without changing its shipped source.
+          blob_marker = "   captureCanvas:()=>{const targetCanvas=document.getElementById('renderCanvas');"
+          blob_hook = """   captureCanvasBlob:()=>new Promise((resolve,reject)=>{const targetCanvas=document.getElementById('renderCanvas');if(!targetCanvas){reject(new Error('Render canvas is missing'));return;}try{targetCanvas.toBlob(blob=>blob?resolve(blob):reject(new Error('WebGL canvas toBlob returned an empty Blob')),'image/png');}catch(error){reject(error);}}),
+          """
+          if "captureCanvasBlob:" not in game_source:
+              if game_source.count(blob_marker) != 1:
+                  raise SystemExit(f"Baseline canvas Blob API insertion point expected once; found {game_source.count(blob_marker)}")
+              game_source = game_source.replace(blob_marker, blob_hook + blob_marker, 1)
+          game_path.write_text(game_source, encoding="utf-8")
+          print("Injected asynchronous canvas PNG Blob capture into the isolated pre-texture baseline.")
 
           PY
             echo "Building exact baseline $BASELINE_SHA with bounded asset downloads (maximum 45 minutes)."
