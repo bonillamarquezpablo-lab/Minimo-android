@@ -549,12 +549,12 @@ async function bootGame(label, url) {
     { timeout: 30000, polling: 250 }
   );
 
-  const readiness = await page.evaluate(async () => {
+  const readiness = await page.evaluate(async (captureOnlyMode) => {
     const api = window.__ELSN_TEST__;
     if (!api || typeof api.prepareCaptureFrame !== 'function') {
       throw new Error('The game test API does not expose prepareCaptureFrame().');
     }
-    const prepared = ['single-view','capture-batch'].includes(captureScope)
+    const prepared = captureOnlyMode
       ? {ready:true,verdict:'capture-only',method:'selected-camera-frame-barrier'}
       : await api.prepareCaptureFrame({ timeoutMs: 120000 });
     const clock = window.__ELSN_ATMOSPHERE_CONTROLS;
@@ -571,7 +571,7 @@ async function bootGame(label, url) {
       readiness: prepared,
       clock: clock.getState?.() || null
     };
-  });
+  }, ['single-view','capture-batch'].includes(captureScope));
 
   const startupHeapTrace = await page.evaluate(() => {
     const trace = window.__ELSN_INSPECTOR_HEAP_TRACE;
