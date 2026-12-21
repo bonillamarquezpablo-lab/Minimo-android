@@ -31,7 +31,6 @@ async function main() {
     'The full inspection must not wait behind a workflow-wide concurrency queue before it can clean up stale runs.');
   assert.doesNotMatch(unifiedJob,/^\s+concurrency:/m,
     'The unified Inspector must start immediately and cancel stale runs itself.');
-  assert.match(publisherJob,/^\s+concurrency:\s*\n\s+group:\s*inspector-status-publication-/m,
   assert.doesNotMatch(publisherJob,/^\s+concurrency:/m,'The history publisher must not queue behind a branch lock; it must recover concurrent writes with bounded retries.');
   const publisherSource=fs.readFileSync('scripts/publish-inspector-status.mjs','utf8');
   assert.match(publisherSource,/const maxAttempts=8/,'Concurrent status-branch updates must be recovered by bounded retries.');
