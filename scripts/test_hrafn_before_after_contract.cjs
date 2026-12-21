@@ -44,7 +44,8 @@ assert.match(capture,/captureScope==='single-coast-zone'[\s\S]*?skipReason/,'The
 assert.match(capture,/api\.waitForRenderFrame\(\{timeoutMs:8000\}\)/,'A/B capture should briefly prefer a naturally presented frame.');
 assert.match(capture,/api\.render\(\)/,'A stalled software render loop must fall back to one full-quality scene render instead of timing out and losing the capture.');
 assert.match(capture,/synchronous-scene-render-fallback-preserving-quality/,'The fallback must be explicitly identified in the capture manifest.');
-assert.match(capture,/preparación de cámara y fotograma'\), 120000/,'The outer timeout must bound the manual render fallback without aborting at the old 90-second limit.');
+assert.ok(capture.includes("), 120000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara y fotograma');"),
+  'The outer timeout must bound the manual render fallback without aborting at the old 90-second limit.');
 assert.match(capture,/typeof api\.waitForRenderFrame!=='function'/);
 assert.match(capture,/frameBarrier\?\.ready!==true\|\|Number\(frameBarrier\?\.framesDelta\)<1/);
 assert.match(capture,/api\.prepareCaptureFrame\(\{\s*timeoutMs:\s*120000\s*\}\)/,'The full startup readiness/texture audit must still run once per build.');
