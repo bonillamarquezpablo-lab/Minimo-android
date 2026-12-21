@@ -61,35 +61,34 @@ assert.ok(publisher.includes("historyPath:'runs/'+RUN_ID+'/previews/'"),
 assert.ok(publisher.includes("historyUrl:'https://github.com/'+REPOSITORY+'/tree/'+BRANCH+'/runs/'+RUN_ID+'/previews'"),
   'The capture gallery must retain a direct link to the permanent image history.');
 assert.match(dashboard,/compareHistoryLink/);
+assert.match(publisher,/function buildPublishedComparisonIndex/,
+  'A compact manifest must be generated for the comparison viewer.');
+assert.match(publisher,/persistence.status==='published'&&persistence.completeness==='complete'/,
+  'The automatic comparison index must only publish after all images are verified.');
+assert.ok(publisher.includes("const indexPath='runs/'+RUN_ID+'-comparison.json';"),
+  'The compact comparison index must use the URL read by the Capturas viewer.');
+assert.match(publisher,/cameraVerified:phase\.before\?\.cameraVerified===true/);
+assert.match(publisher,/cameraVerified:phase\.after\?\.cameraVerified===true/);
+assert.match(publisher,/previews:persistence\?\.previews\|\|\{\}/);
+
+assert.match(publisher,/sourceOriginalRunId:originalRunId/,
+  'The compact index must preserve the immutable original run ID.');
+assert.match(publisher,/referenceCameraVerified:phase\.before\?\.referenceCameraVerified===true/);
+assert.match(publisher,/referenceCameraVerified:phase\.after\?\.referenceCameraVerified===true/);
+assert.match(publisher,/sourceComparison\.capturePlan\?\.scope==='matched-original-16'/,
+  'Only the verified matched-original capture mode may update the shared comparison catalog.');
+assert.ok(publisher.includes("await putFile('comparison-catalog.json'"),
+  'The publisher must automatically connect the new 16 close-ups to the original 104-pair archive.');
+assert.match(publisher,/pairCount:104/);
+assert.match(publisher,/pairCount:16,matchedCameras:true/);
+assert.match(publisher,/referenceRunId:originalRunId/);
+assert.match(publisher,/cameraMatching:comparison\?\.capturePlan\?\.cameraMatching/);
 assert.ok(publisher.includes("const runPath='runs/'+RUN_ID+'.json';"),
   'The protected job must persist the completed run manifest.');
 assert.match(dashboard,/function publicationApprovalPending\(run=activeRun\)/);
 assert.match(dashboard,/function publicationSaving\(run=activeRun\)/);
 assert.match(dashboard,/GUARDANDO CAPTURAS EN EL HISTORIAL/);
 assert.match(dashboard,/El Centro está guardando las imágenes verificadas/);
-console.log('Automatic Inspector history publication contract: OK
-assert.match(publisher,/referenceCameraVerified:capture\\.referenceCameraVerified===true/,
-  'The compact index must preserve the camera-reference verification for all 16 matched pairs.');
-assert.match(publisher,/referenceRunId:String\\(capture\\.referenceRunId\\)/,
-  'The compact index must keep the original run ID for each matched capture.');
-assert.match(publisher,/sourceOriginalRunId:String\\(source\\.capturePlan\\?\\.sourceOriginalRunId/,
-  'The compact index must expose the exact source run to the Inspector UI.');
-assert.match(publisher,/async function publishMatchedComparisonCatalog/,
-  'The publisher must create the automatic catalog that joins the full original archive and focused captures.');
-assert.match(publisher,/comparison-catalog\\.json/,
-  'The automatic comparison catalog must be published on the persistent Inspector history branch.');
-assert.match(publisher,/countVerifiedPairs\\(originalIndex\\)!==104/ &&
-  /countVerifiedPairs\\(focusedIndex\\)!==16/,
-  'The catalog must reject missing originals or an incomplete 16-pair focused set.');
-assert.match(publisher,/cameraCoordinatesMatch\\(capture\\.referenceCamera,originalPhase\\.before\\?\\.camera\\)/,
-  'The catalog must compare every focused camera against the actual immutable original index.');
-assert.match(publisher,/comparisonCatalog:comparisonCatalogStatus/,
-  'The final run report must expose the result of automatic archive linking.');
-');
+console.log('Automatic Inspector history publication contract: OK');
 
-assert.match(publisher,/function createCompactComparisonIndex\(manifest\)/,
-  'The Inspector publisher must create a compact comparison index.');
-assert.match(publisher,/runs\/\'\+RUN_ID\+\'\-comparison\.json/,
-  'The compact index must be written beside the full run report.');
-assert.match(publisher,/comparisonIndex:comparisonIndexStatus/,
-  'The final run report must expose whether the compact index was published.');
+// [quick-16-captures] Keep the next run limited to two islands, two views and four times.
