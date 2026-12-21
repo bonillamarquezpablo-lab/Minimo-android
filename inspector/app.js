@@ -20,6 +20,10 @@
   const number=(v,d=1)=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v).toLocaleString('es-ES',{maximumFractionDigits:d}):'—';
   const formatElapsed=ms=>{if(!Number.isFinite(ms)||ms<0)return '—';const s=Math.round(ms/1000);if(s<60)return s+' s';const m=Math.floor(s/60),r=s%60;return m+' min '+String(r).padStart(2,'0')+' s';};
   let chosenLevel='quick',activeRun=null,progressData=null,jobsData=null,activePhase='dawn',activeCompareZone='',comparePosition=50,differenceVisible=false,comparisonMode='wipe',radarData=null,selectedIsland=null,selectedStructure=null;
+  let publishedComparisonData=null,publishedComparisonRun=null,lastPublishedComparisonLookupAt=0;
+  let originalComparisonData=null,focusedComparisonData=null,comparisonCatalog=null,lastCatalogLookupAt=0;
+  let importedComparison=null;
+  const importedComparisonObjectUrls=new Set();
   let currentToken='',refreshTimer=null,fetchBusy=false,refreshQueued=false,launching=false,latestRuns=[],activeRuns=[],selectedRunId=null,lastError=null,lastRunsFetchAt=0,lastJobsFetchAt=0,jobsRunId=null,lastProgressFetchAt=0,progressRunId=null,progressRunStatus=null,usedCachedApiResponse=false;
   let lastApiFailure='';
   const API_CACHE_PREFIX='elsn-inspector-public-api:';
@@ -294,6 +298,122 @@
     finally{window.clearTimeout(timeout);}
     return null;
   }
+  async function fetchComparisonIndex(runId){
+    const id=String(runId||'');
+    if(!/^\\d+$/.test(id))return null;
+    const controller=new AbortController();
+    const timeout=window.setTimeout(()=>controller.abort(),9000);
+    try{
+      const response=await fetch(RAW+'/runs/'+id+'-comparison.json?cache='+Date.now(),{
+        method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal
+      });
+      if(response.ok)return await response.json();
+    }catch(_){}
+    finally{window.clearTimeout(timeout);}
+    return null;
+  }
+  function countVerifiedComparisonPairs(data){
+    return (data?.zones||[]).reduce((total,zone)=>total+
+      (Array.isArray(zone.phases)?zone.phases.filter(row=>row?.before?.cameraVerified===true&&row?.after?.cameraVerified===true).length:0),0);
+  }
+  function mergePublishedComparisonSets(original,focused,catalog){
+    const namespace=(data,prefix,label)=>{
+      const previews={};
+      const zones=(data.zones||[]).map(zone=>{
+        const id=prefix+':'+zone.id;
+        previews[id]=data.previews?.[zone.id]||zone.previews||{};
+        return {...zone,id,label:label+' · '+(zone.label||zone.id)};
+      });
+      return {zones,previews};
+    };
+    const detail=namespace(focused,'focus','PRIMER PLANO');
+    const archive=namespace(original,'original','ARCHIVO ORIGINAL');
+    const zones=[...detail.zones,...archive.zones];
+    return {
+      schema:1,runId:focused.runId,builds:focused.builds||original.builds,
+      zones,previews:{...detail.previews,...archive.previews},
+      sourceSets:{
+        originalRunId:String(original.runId),originalPairCount:countVerifiedComparisonPairs(original),
+        focusedRunId:String(focused.runId),focusedPairCount:countVerifiedComparisonPairs(focused),
+        matchedCameras:true
+      },
+      previewPersistence:{
+        status:'published',completeness:'complete',complete:true,zones:zones.length,
+        assets:Number(focused.previewPersistence?.assets||0)+Number(original.previewPersistence?.assets||0),
+        historyUrl:focused.previewPersistence?.historyUrl||original.previewPersistence?.historyUrl||null,
+        publishedAt:focused.previewPersistence?.publishedAt||original.previewPersistence?.publishedAt||null,
+        assetMode:'linked-original-archive-and-matched-closeups'
+      },
+      capturePlan:focused.capturePlan||null
+    };
+  }
+  async function loadComparisonCatalog(force=false){
+    if(!force&&originalComparisonData&&focusedComparisonData&&Date.now()-lastCatalogLookupAt<120000)return true;
+    lastCatalogLookupAt=Date.now();
+    try{
+      const response=await fetch(RAW+'/comparison-catalog.json?cache='+Date.now(),{
+        method:'GET',mode:'cors',credentials:'omit',cache:'no-store'
+      });
+      if(!response.ok)return false;
+      const catalog=await response.json();
+      const originalId=String(catalog?.original?.runId||'');
+      const focusedId=String(catalog?.focused?.runId||'');
+      if(catalog?.schema!==1||!/^\\d+$/.test(originalId)||!/^\\d+$/.test(focusedId)||
+         catalog?.focused?.matchedCameras!==true||String(catalog?.focused?.sourceOriginalRunId||'')!==originalId||
+         Number(catalog?.original?.pairCount)!==104||Number(catalog?.focused?.pairCount)!==16)return false;
+      const [original,focused]=await Promise.all([fetchComparisonIndex(originalId),fetchComparisonIndex(focusedId)]);
+      if(!hasPublishedComparison(original)||!hasPublishedComparison(focused))return false;
+      if(String(original.runId)!==originalId||String(focused.runId)!==focusedId||
+         String(focused.sourceOriginalRunId||focused.capturePlan?.referenceRunId||'')!==originalId||
+         countVerifiedComparisonPairs(original)!==104||countVerifiedComparisonPairs(focused)!==16)return false;
+      const referencePairs=(focused.zones||[]).reduce((total,zone)=>total+
+        (zone.phases||[]).filter(row=>row?.before?.referenceCameraVerified===true&&row?.after?.referenceCameraVerified===true).length,0);
+      if(referencePairs!==16)return false;
+      comparisonCatalog=catalog;
+      originalComparisonData=original;
+      focusedComparisonData=focused;
+      publishedComparisonData=mergePublishedComparisonSets(original,focused,catalog);
+      publishedComparisonRun={id:focusedId,status:'completed',name:'Comparación cercana enlazada al archivo original'};
+      lastPublishedComparisonLookupAt=Date.now();
+      return true;
+    }catch(_){return false;}
+  }
+  async function fetchComparisonProgress(run){
+    if(!run?.id)return null;
+    const controller=new AbortController();
+    const timeout=window.setTimeout(()=>controller.abort(),9000);
+    try{
+      const response=await fetch(RAW+'/runs/'+run.id+'-comparison.json?cache='+Date.now(),{
+        method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal
+      });
+      if(response.ok)return await response.json();
+    }catch(_){}
+    finally{window.clearTimeout(timeout);}
+    return null;
+  }
+  async function loadPublishedComparison(preferredRun=null,force=false){
+    if(!force&&publishedComparisonData&&Date.now()-lastPublishedComparisonLookupAt<120000)return publishedComparisonData;
+    if(await loadComparisonCatalog(force))return publishedComparisonData;
+    const candidates=[
+      ...(preferredRun?.status==='completed'?[preferredRun]:[]),
+      ...(latestRuns||[]).filter(run=>run.status==='completed'&&isInspectorRun(run)&&
+        (!preferredRun||String(run.id)!==String(preferredRun.id)))
+    ].filter((run,index,all)=>all.findIndex(item=>String(item.id)===String(run.id))===index).slice(0,5);
+    const records=await Promise.all(candidates.map(async candidate=>({
+      candidate,record:await fetchComparisonProgress(candidate)
+    })));
+    for(const item of records){
+      const comparison=item.record?.results?.beforeAfter||item.record?.beforeAfter||item.record;
+      if(hasPublishedComparison(comparison)){
+        publishedComparisonData=comparison;
+        publishedComparisonRun=item.candidate;
+        lastPublishedComparisonLookupAt=Date.now();
+        return comparison;
+      }
+    }
+    lastPublishedComparisonLookupAt=Date.now();
+    return publishedComparisonData;
+  }
   function findLatestInspectorRun(runs){
     const matching=(runs||[]).filter(isInspectorRun);
     const live=matching.filter(run=>['in_progress','queued','waiting','requested'].includes(run.status));
@@ -355,6 +475,10 @@
         renderRunShell(activeRun);
       }
       const run=activeRun;
+      const comparisonNeedsRefresh=!publishedComparisonData||
+        (run?.status==='completed'&&String(publishedComparisonRun?.id)!==String(run.id))||
+        Date.now()-lastPublishedComparisonLookupAt>120000;
+      await loadPublishedComparison(run,comparisonNeedsRefresh);
       if(!run){
         await loadLastGoodManifest(null,force&&!lastGoodManifest);
         const display=composeDisplayManifest(null,lastGoodManifest);renderLastGoodNotice(display);
@@ -753,6 +877,7 @@
     updateCounts();
   }
   function safeComparisonUrl(value){
+    if(typeof value==='string'&&importedComparisonObjectUrls.has(value))return value;
     const prefix=RAW+'/';
     if(typeof value!=='string'||!value.startsWith(prefix)||value.includes('..'))return '';
     const clean=value.split(/[?#]/)[0].toLowerCase();
@@ -767,6 +892,379 @@
     }
     return '';
   }
+  function hasPublishedComparison(data){
+    const zones=Array.isArray(data?.zones)?data.zones:[];
+    if(!zones.length||data?.previewPersistence?.status!=='published')return false;
+    const previews=data.previews||{};
+    return zones.some(zone=>{
+      const source=previews[zone.id]||zone.previews||{};
+      return (zone.phases||[]).some(phase=>
+        phase?.before?.cameraVerified===true&&phase?.after?.cameraVerified===true&&
+        !!getPhaseCaptureUrl(source,'before',phase.id)&&!!getPhaseCaptureUrl(source,'after',phase.id)
+      );
+    });
+  }
+
+  async function readComparisonZipEntry(bytes,entry){
+    const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+    const offset=Number(entry.localOffset);
+    if(!Number.isInteger(offset)||offset<0||offset+30>bytes.length||view.getUint32(offset,true)!==0x04034b50){
+      throw new Error('El ZIP contiene una entrada dañada: '+entry.name);
+    }
+    const nameLength=view.getUint16(offset+26,true),extraLength=view.getUint16(offset+28,true);
+    const start=offset+30+nameLength+extraLength;
+    const end=start+entry.compressedSize;
+    if(end>bytes.length)throw new Error('La imagen está incompleta dentro del ZIP: '+entry.name);
+    const compressed=bytes.subarray(start,end);
+    let output;
+    if(entry.method===0){
+      output=compressed.slice();
+    }else if(entry.method===8){
+      if(typeof DecompressionStream!=='function')throw new Error('Este navegador no permite abrir ZIP directamente. Actualiza Chrome e inténtalo otra vez.');
+      const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      output=new Uint8Array(await new Response(stream).arrayBuffer());
+    }else{
+      throw new Error('El ZIP usa un método de compresión no compatible ('+entry.method+').');
+    }
+    if(output.length!==entry.uncompressedSize)throw new Error('La imagen no se pudo descomprimir completa: '+entry.name);
+    return output;
+  }
+  function parseComparisonZipDirectory(bytes){
+    const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+    const minimum=Math.max(0,bytes.length-65557);
+    let eocd=-1;
+    for(let i=bytes.length-22;i>=minimum;i--){
+      if(view.getUint32(i,true)===0x06054b50){eocd=i;break;}
+    }
+    if(eocd<0)throw new Error('No encuentro la estructura ZIP. Comprueba que has elegido el paquete de comparación.');
+    const disk=view.getUint16(eocd+4,true),directoryDisk=view.getUint16(eocd+6,true);
+    const diskEntries=view.getUint16(eocd+8,true),entryCount=view.getUint16(eocd+10,true);
+    const directorySize=view.getUint32(eocd+12,true),directoryOffset=view.getUint32(eocd+16,true);
+    if(disk!==0||directoryDisk!==0||diskEntries!==entryCount||entryCount===0xffff||directoryOffset===0xffffffff||directorySize===0xffffffff){
+      throw new Error('El ZIP está dividido en partes o usa ZIP64; selecciona el paquete de 16 parejas.');
+    }
+    if(directoryOffset+directorySize>bytes.length)throw new Error('El índice del ZIP está incompleto.');
+    const decoder=new TextDecoder('utf-8');
+    const entries=new Map();
+    let cursor=directoryOffset;
+    for(let i=0;i<entryCount;i++){
+      if(cursor+46>bytes.length||view.getUint32(cursor,true)!==0x02014b50)throw new Error('No se puede leer el índice del ZIP.');
+      const flags=view.getUint16(cursor+8,true);
+      if(flags&1)throw new Error('El ZIP está protegido con contraseña.');
+      const method=view.getUint16(cursor+10,true);
+      const compressedSize=view.getUint32(cursor+20,true),uncompressedSize=view.getUint32(cursor+24,true);
+      const nameLength=view.getUint16(cursor+28,true),extraLength=view.getUint16(cursor+30,true),commentLength=view.getUint16(cursor+32,true);
+      const localOffset=view.getUint32(cursor+42,true);
+      const name=decoder.decode(bytes.subarray(cursor+46,cursor+46+nameLength));
+      if(!name.endsWith('/')){
+        if(compressedSize===0xffffffff||uncompressedSize===0xffffffff||localOffset===0xffffffff)throw new Error('El ZIP usa una entrada ZIP64 no compatible: '+name);
+        entries.set(name,{name,method,compressedSize,uncompressedSize,localOffset});
+      }
+      cursor+=46+nameLength+extraLength+commentLength;
+    }
+    if(!entries.size)throw new Error('El ZIP no contiene archivos.');
+    return entries;
+  }
+  const COMPARISON_CACHE_DB='elsn-inspector-coastal-comparison';
+  const COMPARISON_CACHE_STORE='archive';
+  const COMPARISON_CACHE_KEY='verified-16-pairs';
+  const COMPARISON_PHASES=['dawn','noon','dusk','midnight'];
+
+  function openComparisonCache(){
+    return new Promise((resolve,reject)=>{
+      if(!window.indexedDB){reject(new Error('Este navegador no permite guardar la comparación en el dispositivo.'));return;}
+      let request;
+      try{request=indexedDB.open(COMPARISON_CACHE_DB,1);}catch(error){reject(error);return;}
+      request.onupgradeneeded=()=>{
+        if(!request.result.objectStoreNames.contains(COMPARISON_CACHE_STORE))request.result.createObjectStore(COMPARISON_CACHE_STORE);
+      };
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error||new Error('No se pudo abrir el almacenamiento local.'));
+      request.onblocked=()=>reject(new Error('Cierra otras pestañas del Inspector y vuelve a intentarlo.'));
+    });
+  }
+  async function saveComparison(record){
+    const db=await openComparisonCache();
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction(COMPARISON_CACHE_STORE,'readwrite');
+      tx.objectStore(COMPARISON_CACHE_STORE).put(record,COMPARISON_CACHE_KEY);
+      tx.oncomplete=()=>{db.close();resolve(true);};
+      tx.onerror=()=>{db.close();reject(tx.error||new Error('No se pudo guardar la comparación en este dispositivo.'));};
+      tx.onabort=()=>{db.close();reject(tx.error||new Error('Chrome canceló el guardado local.'));};
+    });
+  }
+  async function readSavedComparison(){
+    const db=await openComparisonCache();
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction(COMPARISON_CACHE_STORE,'readonly');
+      const request=tx.objectStore(COMPARISON_CACHE_STORE).get(COMPARISON_CACHE_KEY);
+      request.onsuccess=()=>resolve(request.result||null);
+      request.onerror=()=>reject(request.error||new Error('No se pudo recuperar la comparación guardada.'));
+      tx.oncomplete=()=>db.close();
+      tx.onerror=()=>{db.close();reject(tx.error||new Error('Falló la lectura del archivo guardado.'));};
+    });
+  }
+  async function deleteSavedComparison(){
+    const db=await openComparisonCache();
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction(COMPARISON_CACHE_STORE,'readwrite');
+      tx.objectStore(COMPARISON_CACHE_STORE).delete(COMPARISON_CACHE_KEY);
+      tx.oncomplete=()=>{db.close();resolve(true);};
+      tx.onerror=()=>{db.close();reject(tx.error||new Error('No se pudo borrar la comparación local.'));};
+    });
+  }
+  async function sha256Hex(bytes){
+    const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+    return Array.from(digest,value=>value.toString(16).padStart(2,'0')).join('');
+  }
+  async function validateImageBlob(blob,kind,label,expectedSha=null){
+    if(!(blob instanceof Blob)||blob.size<10000)throw new Error('Imagen vacía o dañada: '+label);
+    const bytes=new Uint8Array(await blob.arrayBuffer()),png=kind!=='difference';
+    const signatureOk=png
+      ?bytes.length>24&&bytes[0]===137&&bytes[1]===80&&bytes[2]===78&&bytes[3]===71
+      :bytes.length>4&&bytes[0]===255&&bytes[1]===216&&bytes[2]!==0&&bytes[bytes.length-2]===255&&bytes[bytes.length-1]===217;
+    if(!signatureOk)throw new Error('Formato de imagen incorrecto: '+label);
+    const bitmap=await createImageBitmap(blob),width=bitmap.width,height=bitmap.height;
+    bitmap.close?.();
+    if(width!==1704||height!==960)throw new Error('La imagen no mide 1704 × 960: '+label);
+    const digest=await sha256Hex(bytes);
+    if(expectedSha&&digest!==expectedSha)throw new Error('No coincide la huella de seguridad: '+label);
+    return {sha256:digest,size:blob.size};
+  }
+  function parseComparisonZipDirectory(bytes){
+    const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),minimum=Math.max(0,bytes.length-65557);
+    let eocd=-1;
+    for(let i=bytes.length-22;i>=minimum;i--){if(view.getUint32(i,true)===0x06054b50){eocd=i;break;}}
+    if(eocd<0)throw new Error('No encuentro la estructura ZIP. Elige el paquete de 16 parejas.');
+    const disk=view.getUint16(eocd+4,true),directoryDisk=view.getUint16(eocd+6,true);
+    const diskEntries=view.getUint16(eocd+8,true),entryCount=view.getUint16(eocd+10,true);
+    const directorySize=view.getUint32(eocd+12,true),directoryOffset=view.getUint32(eocd+16,true);
+    if(disk!==0||directoryDisk!==0||diskEntries!==entryCount||entryCount===0xffff||directoryOffset===0xffffffff||directorySize===0xffffffff){
+      throw new Error('El ZIP está dividido en partes o usa ZIP64.');
+    }
+    if(entryCount<16||entryCount>1000||directoryOffset+directorySize>bytes.length)throw new Error('El índice ZIP no es válido.');
+    const decoder=new TextDecoder('utf-8'),entries=new Map();
+    let cursor=directoryOffset,total=0;
+    for(let i=0;i<entryCount;i++){
+      if(cursor+46>bytes.length||view.getUint32(cursor,true)!==0x02014b50)throw new Error('No se puede leer el índice del ZIP.');
+      const flags=view.getUint16(cursor+8,true);
+      if(flags&1)throw new Error('El ZIP está protegido con contraseña.');
+      const method=view.getUint16(cursor+10,true),compressedSize=view.getUint32(cursor+20,true),uncompressedSize=view.getUint32(cursor+24,true);
+      const nameLength=view.getUint16(cursor+28,true),extraLength=view.getUint16(cursor+30,true),commentLength=view.getUint16(cursor+32,true);
+      const localOffset=view.getUint32(cursor+42,true),name=decoder.decode(bytes.subarray(cursor+46,cursor+46+nameLength));
+      if(!name.endsWith('/')){
+        if(compressedSize===0xffffffff||uncompressedSize===0xffffffff||localOffset===0xffffffff)throw new Error('El ZIP usa ZIP64.');
+        if(name.startsWith('/')||name.split(/[\\/]+/).includes('..')||entries.has(name))throw new Error('Ruta o archivo duplicado dentro del ZIP.');
+        entries.set(name,{name,method,compressedSize,uncompressedSize,localOffset});total+=uncompressedSize;
+      }
+      cursor+=46+nameLength+extraLength+commentLength;
+    }
+    if(!entries.size||total>180000000)throw new Error('El contenido del ZIP supera el límite permitido.');
+    return entries;
+  }
+  async function readComparisonZipEntry(bytes,entry){
+    const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),offset=Number(entry.localOffset);
+    if(!Number.isInteger(offset)||offset<0||offset+30>bytes.length||view.getUint32(offset,true)!==0x04034b50)throw new Error('Entrada ZIP dañada: '+entry.name);
+    if(entry.uncompressedSize>50000000)throw new Error('Archivo demasiado grande: '+entry.name);
+    const first=offset+30+view.getUint16(offset+26,true)+view.getUint16(offset+28,true),last=first+entry.compressedSize;
+    if(last>bytes.length)throw new Error('La imagen está incompleta: '+entry.name);
+    const compressed=bytes.subarray(first,last);
+    let output;
+    if(entry.method===0)output=compressed.slice();
+    else if(entry.method===8){
+      if(typeof DecompressionStream!=='function')throw new Error('Actualiza Chrome para importar este ZIP.');
+      output=new Uint8Array(await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    }else throw new Error('Método ZIP no compatible: '+entry.method);
+    if(output.length!==entry.uncompressedSize)throw new Error('No se pudo descomprimir: '+entry.name);
+    return output;
+  }
+  function buildComparisonView(record,urlSet){
+    const previews={},zones=Array.isArray(record?.zones)?record.zones:[];
+    for(const zone of zones)previews[zone.id]={label:zone.label,islandIndex:zone.islandIndex,before:{},after:{},difference:{},phases:(zone.phases||[]).map(row=>({id:row.id,hour:row.hour,comparison:row.comparison||null}))};
+    for(const image of record.images||[]){
+      if(!previews[image.zoneId]||!COMPARISON_PHASES.includes(image.phase)||!['before','after','difference'].includes(image.kind)||!(image.blob instanceof Blob))continue;
+      const url=URL.createObjectURL(image.blob);urlSet.add(url);previews[image.zoneId][image.kind][image.phase]=url;
+    }
+    return {
+      builds:record.builds||{before:{build:'0.6.407'},after:{build:'0.6.409'}},
+      capturePlan:record.capturePlan||null,zones,previews,
+      previewPersistence:{status:'published',completeness:'complete',zones:zones.length,assets:(record.images||[]).length,historyUrl:null,assetMode:'verified-local-indexeddb-archive',sourceArchiveName:record.sourceArchiveName||'capturas-originales.zip',savedAt:record.savedAt||null}
+    };
+  }
+  async function restoreSavedComparison(){
+    const status=$('compareImportStatus'),reset=$('compareImportReset');
+    try{
+      const record=await readSavedComparison();
+      if(!record)return false;
+      const v=record.verification||{};
+      if(record.schema!==1||v.status!=='passed'||v.archiveImages!==104||v.archiveHashesVerified!==104||
+        v.selectedPairs!==16||v.selectedImages!==32||v.cameraMatches!==16||
+        !Array.isArray(record.images)||record.images.length!==48||!Array.isArray(record.zones)||record.zones.length!==4){
+        throw new Error('La comparación guardada no ha superado las comprobaciones. Vuelve a importar el ZIP de 16 parejas.');
+      }
+      const seen=new Set(),zoneIds=new Set(record.zones.map(zone=>zone.id));
+      for(const image of record.images){
+        const key=image.zoneId+'/'+image.phase+'/'+image.kind;
+        if(seen.has(key)||!zoneIds.has(image.zoneId)||!COMPARISON_PHASES.includes(image.phase))throw new Error('Hay imágenes duplicadas o mal asignadas.');
+        seen.add(key);
+        const audit=await validateImageBlob(image.blob,image.kind,key,image.sha256);
+        if(audit.size!==image.size)throw new Error('Tamaño de imagen incorrecto: '+key);
+      }
+      if(seen.size!==48)throw new Error('No están las 48 imágenes verificadas.');
+      const newUrls=new Set(),view=buildComparisonView(record,newUrls);
+      for(const oldUrl of importedComparisonObjectUrls)URL.revokeObjectURL(oldUrl);
+      importedComparisonObjectUrls.clear();
+      for(const url of newUrls)importedComparisonObjectUrls.add(url);
+      importedComparison=view;activeCompareZone='';activePhase='dawn';differenceVisible=false;comparePosition=50;
+      if($('compareRange'))$('compareRange').value='50';
+      if($('differenceToggle'))$('differenceToggle').checked=false;
+      if(reset)reset.hidden=false;
+      if(status)status.textContent='Comparación recuperada automáticamente · 16 parejas · 48 imágenes verificadas.';
+      renderCompare(progressData,true);
+      return true;
+    }catch(error){
+      if(status)status.textContent='No se pudo recuperar la comparación guardada: '+String(error?.message||error);
+      return false;
+    }
+  }
+  async function importComparisonArchive(file){
+    const status=$('compareImportStatus'),input=$('compareImportZip'),reset=$('compareImportReset');
+    if(!file)return;
+    const newUrls=new Set(),storedImages=[];
+    try{
+      if(!/\.zip$/i.test(file.name||''))throw new Error('Selecciona el ZIP de las 16 parejas, no el archivo de las 104 capturas.');
+      if(file.size<1000000||file.size>250000000)throw new Error('El tamaño del ZIP no coincide con el paquete esperado.');
+      if(status)status.textContent='Comprobando las 104 originales y las 16 parejas…';
+      const bytes=new Uint8Array(await file.arrayBuffer()),entries=parseComparisonZipDirectory(bytes);
+      const findEntry=suffix=>{
+        const matches=[...entries.values()].filter(entry=>entry.name===suffix||entry.name.endsWith('/'+suffix));
+        if(matches.length!==1)throw new Error('Falta un archivo único dentro del ZIP: '+suffix);
+        return matches[0];
+      };
+      const readJson=async suffix=>{
+        const entry=findEntry(suffix);
+        if(entry.uncompressedSize>12000000)throw new Error('El manifiesto supera el tamaño permitido.');
+        return JSON.parse(new TextDecoder().decode(await readComparisonZipEntry(bytes,entry)));
+      };
+      const [viewer,manifest,verification]=await Promise.all([readJson('viewer-data.json'),readJson('manifest.json'),readJson('verification.json')]);
+      const validation=manifest?.captureValidation||{};
+      if(verification?.status!=='passed'||verification.archiveImages!==104||verification.archiveHashesVerified!==104||
+        verification.selectedPairs!==16||verification.selectedImages!==32||verification.cameraMatches!==16||verification.resolution!=='1704x960'||
+        validation.status!=='passed'||validation.verifiedPairs!==16||validation.verifiedImages!==32||
+        validation.sha256VerifiedImages!==32||validation.sourceArchiveVerifiedImages!==104||
+        validation.cameraSynchronizedPairs!==16||validation.resolution!=='1704x960'){
+        throw new Error('El paquete no contiene la verificación completa de las 104 capturas y las 16 parejas.');
+      }
+      const pairs=Array.isArray(viewer?.pairs)?viewer.pairs:[];
+      if(pairs.length!==16)throw new Error('Se esperaban 16 parejas exactas y el ZIP contiene '+pairs.length+'.');
+      const manifestZones=new Map((manifest.zones||[]).map(zone=>[zone.id,zone]));
+      const previews={},zoneMap=new Map(),seenPairs=new Set();
+      let checkedPngs=0,checkedDiffs=0;
+      for(const pair of pairs){
+        if(!pair.zoneId||!COMPARISON_PHASES.includes(pair.phase))throw new Error('Zona u hora no válida dentro del ZIP.');
+        const pairKey=pair.zoneId+'/'+pair.phase;
+        if(seenPairs.has(pairKey))throw new Error('Pareja repetida: '+pairKey);
+        seenPairs.add(pairKey);
+        if(pair.cameraVerified!==true||!/^1704\s*[×x]\s*960$/.test(String(pair.resolution||'')))throw new Error('Cámara o resolución no verificadas: '+pairKey);
+        const sourceZone=manifestZones.get(pair.zoneId),sourcePhase=sourceZone?.phases?.find(row=>row.id===pair.phase);
+        if(!sourcePhase?.before?.cameraVerified||!sourcePhase?.after?.cameraVerified)throw new Error('Falta verificación de cámara: '+pairKey);
+        for(const key of ['x','y','z','targetX','targetY','targetZ']){
+          const a=Number(sourcePhase.before.camera?.[key]),b=Number(sourcePhase.after.camera?.[key]);
+          if(!Number.isFinite(a)||!Number.isFinite(b)||Math.abs(a-b)>.001)throw new Error('Las cámaras no coinciden: '+pairKey);
+        }
+        const captures={};
+        for(const kind of ['before','after']){
+          const capture=sourcePhase[kind];
+          if(typeof capture?.file!=='string'||capture.file!==pair[kind]||!capture.file.startsWith(kind+'/')||capture.file.split(/[\\/]+/).includes('..'))throw new Error('Ruta de imagen no coincide con el manifiesto.');
+          const imageBytes=await readComparisonZipEntry(bytes,findEntry(capture.file));
+          if(imageBytes.length!==Number(capture.bytes))throw new Error('Tamaño incorrecto: '+capture.file);
+          const blob=new Blob([imageBytes],{type:'image/png'});
+          const audit=await validateImageBlob(blob,kind,pairKey+'/'+kind,capture.sha256);
+          const url=URL.createObjectURL(blob);newUrls.add(url);captures[kind]=url;
+          storedImages.push({zoneId:pair.zoneId,phase:pair.phase,kind,blob,sha256:audit.sha256,size:audit.size});
+          checkedPngs++;
+        }
+        const differencePath='previews/'+pair.zoneId+'-'+pair.phase+'-difference.jpg';
+        const diffBytes=await readComparisonZipEntry(bytes,findEntry(differencePath));
+        const diffBlob=new Blob([diffBytes],{type:'image/jpeg'});
+        const diffAudit=await validateImageBlob(diffBlob,'difference',pairKey+'/difference');
+        const diffUrl=URL.createObjectURL(diffBlob);newUrls.add(diffUrl);captures.difference=diffUrl;
+        storedImages.push({zoneId:pair.zoneId,phase:pair.phase,kind:'difference',blob:diffBlob,sha256:diffAudit.sha256,size:diffAudit.size});
+        checkedDiffs++;
+        let zone=zoneMap.get(pair.zoneId);
+        if(!zone){
+          zone={id:pair.zoneId,label:pair.zoneLabel||pair.zoneId,islandIndex:Number(pair.island)-1,phases:[]};
+          zoneMap.set(pair.zoneId,zone);
+          previews[pair.zoneId]={label:zone.label,islandIndex:zone.islandIndex,before:{},after:{},difference:{},phases:[]};
+        }
+        const comparison=sourcePhase.comparison||{changedPixelRatio:Number(pair.changedPixelRatio)||null,meanAbsoluteRgbDelta:Number(pair.meanAbsoluteRgbDelta)||null};
+        zone.phases.push({id:pair.phase,hour:Number(pair.hour),before:{cameraVerified:true,camera:sourcePhase.before.camera},after:{cameraVerified:true,camera:sourcePhase.after.camera},comparison});
+        previews[pair.zoneId].before[pair.phase]=captures.before;
+        previews[pair.zoneId].after[pair.phase]=captures.after;
+        previews[pair.zoneId].difference[pair.phase]=captures.difference;
+      }
+      if(checkedPngs!==32||checkedDiffs!==16||zoneMap.size!==4||seenPairs.size!==16)throw new Error('No se han validado las 32 capturas, los 16 mapas y las cuatro zonas.');
+      for(const zone of zoneMap.values()){
+        if(zone.phases.length!==4||COMPARISON_PHASES.some(phase=>!zone.phases.some(row=>row.id===phase)))throw new Error('Falta una hora en '+zone.id+'.');
+        zone.phases.sort((a,b)=>COMPARISON_PHASES.indexOf(a.id)-COMPARISON_PHASES.indexOf(b.id));
+        const values=zone.phases.map(row=>Number(row.comparison?.changedPixelRatio)).filter(Number.isFinite);
+        zone.averageChangedPixelRatio=values.length?values.reduce((sum,value)=>sum+value,0)/values.length:null;
+        previews[zone.id].phases=zone.phases.map(row=>({id:row.id,hour:row.hour,comparison:row.comparison}));
+      }
+      const next={
+        builds:{before:{build:String(viewer.beforeBuild||verification.beforeBuild||'0.6.407').split('·')[0].trim()},after:{build:String(viewer.afterBuild||verification.afterBuild||'0.6.409').split('·')[0].trim()}},
+        capturePlan:manifest.capturePlan,zones:[...zoneMap.values()],previews,
+        previewPersistence:{status:'published',completeness:'complete',zones:4,assets:storedImages.length,historyUrl:null,assetMode:'local-original-zip-import'}
+      };
+      const storageBytes=storedImages.reduce((sum,image)=>sum+image.size,0);
+      let cacheSaved=false,storagePersisted=false,cacheWarning='';
+      try{
+        const estimate=await navigator.storage?.estimate?.();
+        if(estimate?.quota&&estimate?.usage!==undefined&&estimate.quota-estimate.usage<storageBytes*1.15)throw new Error('No hay suficiente espacio libre en Chrome para guardar las 48 imágenes.');
+        try{storagePersisted=await navigator.storage?.persist?.()===true;}catch(_){}
+        await saveComparison({
+          schema:1,savedAt:new Date().toISOString(),sourceArchiveName:file.name||'ELSN-comparativa-16-parejas.zip',
+          verification:{status:'passed',archiveImages:104,archiveHashesVerified:104,selectedPairs:16,selectedImages:32,cameraMatches:16},
+          builds:next.builds,capturePlan:manifest.capturePlan,zones:next.zones,images:storedImages,storageBytes,storagePersisted
+        });
+        cacheSaved=true;
+      }catch(error){cacheWarning=String(error?.message||error);}
+      for(const oldUrl of importedComparisonObjectUrls)URL.revokeObjectURL(oldUrl);
+      importedComparisonObjectUrls.clear();
+      for(const url of newUrls)importedComparisonObjectUrls.add(url);
+      importedComparison=next;activeCompareZone='';activePhase='dawn';differenceVisible=false;comparePosition=50;
+      if($('compareRange'))$('compareRange').value='50';
+      if($('differenceToggle'))$('differenceToggle').checked=false;
+      if(reset)reset.hidden=false;
+      renderCompare(progressData,true);
+      if(status)status.textContent=cacheSaved
+        ?'Comparación guardada en este dispositivo · 16 parejas · 48 imágenes · se recuperará automáticamente la próxima vez.'+(storagePersisted?'':' Chrome no garantizó almacenamiento permanente.')
+        :'Comparación cargada para esta sesión · 16 parejas · 48 imágenes. No se pudo guardar para la próxima visita: '+cacheWarning;
+      if(input)input.value='';
+    }catch(error){
+      for(const url of newUrls)URL.revokeObjectURL(url);
+      if(status)status.textContent='No se pudo importar el ZIP: '+String(error?.message||error);
+      if(input)input.value='';
+    }
+  }
+  $('compareImportZip')?.addEventListener('change',event=>{
+    const file=event.target.files?.[0];
+    importComparisonArchive(file);
+  });
+  $('compareImportReset')?.addEventListener('click',async()=>{
+    for(const oldUrl of importedComparisonObjectUrls)URL.revokeObjectURL(oldUrl);
+    importedComparisonObjectUrls.clear();
+    importedComparison=null;activeCompareZone='';
+    try{
+      await deleteSavedComparison();
+      if($('compareImportStatus'))$('compareImportStatus').textContent='Comparación borrada de este dispositivo. Mostrando el historial normal.';
+    }catch(error){
+      if($('compareImportStatus'))$('compareImportStatus').textContent='No se pudo borrar la comparación local: '+String(error?.message||error);
+    }
+    renderCompare(progressData,true);
+  });
+
+
   function setCaptureSaveStatus(message){
     const node=$('compareSaveStatus');
     if(node)node.textContent=String(message||'');
@@ -886,7 +1384,7 @@
     }
     const currentSrc=(image.getAttribute('src')||'').split(/[?#]/)[0];
     if(forceReload||currentSrc!==safeUrl){
-      image.src=safeUrl+(safeUrl.includes('?')?'&':'?')+'refresh='+Date.now();
+      image.src=importedComparisonObjectUrls.has(safeUrl)?safeUrl:(safeUrl+(safeUrl.includes('?')?'&':'?')+'refresh='+Date.now());
     }else if(image.complete&&image.naturalWidth>0){
       image.dataset.captureState='ready';
       updateCaptureAssetStatus();
@@ -989,7 +1487,22 @@
 
   setCompareControlsEnabled(false);
   function renderCompare(manifest,forceRetry=false){
-    const data=manifest?.results?.beforeAfter,previews=data?.previews||{},zones=Array.isArray(data?.zones)?data.zones:[];
+    const reportComparison=manifest?.results?.beforeAfter;
+    const publishedData=hasPublishedComparison(publishedComparisonData)?publishedComparisonData:reportComparison;
+    const publishedReady=hasPublishedComparison(publishedData)&&publishedData?.previewPersistence?.completeness==='complete';
+    // The compact trusted history index is preferred; the full report is the
+    // backward-compatible fallback. A local ZIP is only used when neither exists.
+    const data=publishedReady?publishedData:(importedComparison||publishedData);
+    const previews=data?.previews||{},zones=Array.isArray(data?.zones)?data.zones:[];
+    const automaticStatus=$('compareImportStatus');
+    if(automaticStatus&&publishedReady){
+      const verifiedPairs=countVerifiedComparisonPairs(publishedData);
+      if(publishedData.sourceSets){
+        automaticStatus.textContent='Archivo original: '+publishedData.sourceSets.originalPairCount+' parejas · Primeros planos enlazados: '+publishedData.sourceSets.focusedPairCount+' parejas · '+zones.length+' zonas cargadas · '+(publishedData.builds?.before?.build||'ANTES')+' → '+(publishedData.builds?.after?.build||'DESPUÉS')+'. Todo listo; no hace falta importar ningún ZIP.';
+      }else{
+        automaticStatus.textContent='Comparación cargada automáticamente · '+zones.length+' zonas · '+verifiedPairs+' parejas verificadas · '+(publishedData.builds?.before?.build||'ANTES')+' → '+(publishedData.builds?.after?.build||'DESPUÉS')+'. No hace falta importar el ZIP.';
+      }
+    }
     const persistence=data?.previewPersistence||manifest?.capturePersistence;
     const historyLink=$('compareHistoryLink');
     if(historyLink){
@@ -1446,7 +1959,7 @@
     $('artifactsLink').addEventListener('click',()=>{if(activeRun?.html_url)window.open(activeRun.html_url+'#artifacts','_blank','noopener');});
   }
   const DASHBOARD_REFRESH_INTERVAL_MS=15000;
-  loadSessionToken();setLevel('quick');bindEvents();refreshDashboard(true);
+  loadSessionToken();setLevel('quick');bindEvents();refreshDashboard(true);restoreSavedComparison();
   refreshTimer=setInterval(()=>{if(document.visibilityState==='visible')refreshDashboard(false);},DASHBOARD_REFRESH_INTERVAL_MS);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshDashboard(true);});
   window.addEventListener('online',()=>refreshDashboard(true));
