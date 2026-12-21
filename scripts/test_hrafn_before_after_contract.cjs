@@ -12,7 +12,7 @@ const html=fs.readFileSync('inspector/index.html','utf8');
 const game=fs.readFileSync('index.html','utf8');
 for(const token of [
   'HRAFN_BEFORE_URL','HRAFN_AFTER_URL',"id: 'dawn'","id: 'noon'","id: 'dusk'","id: 'midnight'",
-  'captureCanvas()','clock.pause()','clock.setTime(hour)','__ELSN_CAPTURE_SEED__',
+  'captureCanvasBlob()','clock.pause()','clock.setTime(hour)','__ELSN_CAPTURE_SEED__',
   'typeof window.__ELSN_TEST__.prepareCaptureFrame === \'function\'','worldReady === true','#chooseQuality',
   '#continueUnnamed','#newGameChoice','sampleGraphicsPerformance','medianFps','medianFrameP95Ms',
   'ANGLE SwiftShader','expandCapturePlan','createZoneInspectionShots','api.setCamera(camera)',
@@ -41,7 +41,7 @@ assert.doesNotMatch(capture,/page\.locator\('#renderCanvas'\)\.screenshot\(/,'An
 assert.match(capture,/blob\.type!=='image\/png'/,'Quick A/B captures must validate that the canvas Blob is a PNG before accepting it.');
 assert.match(capture,/webgl-canvas-toBlob-png/,'The manifest must identify asynchronous WebGL canvas PNG Blob capture.');
 assert.match(capture,/async WebGL canvas Blob PNG/,'Each asynchronous canvas Blob capture must have a bounded, named timeout.');
-assert.match(capture,/captureCanvas\(\)/,'The legacy pre-texture baseline must retain its compatible canvas PNG fallback.');
+assert.match(capture,/captureCanvasBlob\(\)/,'The quick capture path must expose its asynchronous canvas PNG Blob API.');
 assert.match(capture,/if\(pngAudit\.width!==canvasInfo\.width\|\|pngAudit\.height!==canvasInfo\.height\)/,
   'The full render-target path must still validate its requested output dimensions.');
 assert.match(capture,/pngAudit=inspectPng\(bytes,label\+' '\+shot\.zoneId\+' '\+phase\.id\+' webgl-canvas-toBlob-png'\)/,
