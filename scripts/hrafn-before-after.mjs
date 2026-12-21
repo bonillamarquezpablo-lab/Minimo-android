@@ -319,7 +319,6 @@ async function sampleGraphicsPerformance(page, label, startupHeapTrace = []) {
   const collect = async () => withTimeout(page.evaluate(() => {
     if (typeof window.getGameHealthDebug !== 'function') throw new Error('getGameHealthDebug() is unavailable.');
     const health = window.getGameHealthDebug(), runtime = health.runtime || {}, fsr = window.__ELSN_FSR1 || null, renderResolution = runtime.renderResolution || window.__ELSN_RENDER_RESOLUTION?.() || null;
-    const water = typeof window.__elSinNombreWaterDebugSnapshot === 'function' ? window.__elSinNombreWaterDebugSnapshot() : null;
     const memory = performance.memory && typeof performance.memory === 'object' ? performance.memory : null;
     const toMB = value => value!==null&&value!==undefined&&Number.isFinite(Number(value)) ? Number((Number(value) / 1048576).toFixed(2)) : null;
     return {
@@ -340,7 +339,8 @@ async function sampleGraphicsPerformance(page, label, startupHeapTrace = []) {
         effectiveSourceDpr:typeof fsr.effectiveSourceDpr==='function'?fsr.effectiveSourceDpr():null,
         source:typeof fsr.source==='function'?fsr.source():null, output:typeof fsr.output==='function'?fsr.output():null,
         reason:fsr.reason||null } : null,
-      waterTimings: water?.timings || null
+      waterUpdateMs: runtime.waterUpdateMs ?? null,
+      waterNormalMs: runtime.waterNormalMs ?? null
     };
   }), 10000, label + ' graphics telemetry sample');
   const initial = await collect();
