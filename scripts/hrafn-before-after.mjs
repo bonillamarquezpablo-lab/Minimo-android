@@ -216,7 +216,8 @@ async function buildComparisonShots(page) {
     {id:'wet-dry-transition',label:'Arena húmeda y seca',cameraRadius:2.08,cameraHeight:7.0,targetRadius:.88,targetHeight:.42}
   ];
   const selectedIndexes=captureScope==='single-coast-zone'?[0]:expectedIndexes;
-  const selectedProfiles=captureScope==='single-coast-zone'?viewProfiles.slice(0,1):viewProfiles;
+  // The focused coastal texture smoke must inspect the wet/dry sand boundary, not the foam overview.
+  const selectedProfiles=captureScope==='single-coast-zone'?viewProfiles.filter(profile=>profile.id==='wet-dry-transition'):viewProfiles;
   for(const islandIndex of selectedIndexes){
     const island=runtime.islands[islandIndex];
     if(!island||![island.x,island.z,island.r].every(Number.isFinite)||island.r<4){
