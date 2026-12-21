@@ -1453,7 +1453,7 @@ def main() -> None:
         "LivingCoastalSandAlbedoV2" not in index_html or "ctx.fillStyle='#a4927b'" not in index_html or
         "repeatingWaveBands:false" not in index_html or "blendCc0CoastalSand" in index_html or
         "M.sand.bumpTexture=texCoastalSandNormalPbr;" not in index_html or
-        "M.sand.bumpTexture.level=.72;" not in index_html or "sandRoughSampler" not in index_html):
+        "M.sand.bumpTexture.level=.42;" not in index_html or "sandRoughSampler" not in index_html):
         fail("La arena debe usar el albedo mineral V2 sin bandas repetidas y sus mapas normal y rugosidad generados desde el mismo albedo.")
     if "function buildLivingBeachLayer(island,index)" not in index_html or "function updateBeach(dt,focusX,focusZ)" not in index_html:
         fail("Falta la capa de playa con humedad y espuma residual dinámica.")
