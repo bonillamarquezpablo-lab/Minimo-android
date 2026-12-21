@@ -55,6 +55,10 @@ assert.match(publisher,/full-resolution-per-zone-per-hour/);
 assert.match(publisher,/publishPartialComparisonPreviews/,'The publisher must preserve valid PNGs from incomplete A/B runs.');
 assert.match(publisher,/verified-original-png-partial/);
 assert.match(publisher,/capture\.sha256/,'Partial PNG publication must verify the image digest before storing it.');
+assert.match(publisher,/const maxAttempts=8/,'The persistent status publisher must retry GitHub branch-tip conflicts instead of dropping a complete capture set.');
+assert.match(publisher,/INSPECTOR_STATUS_WRITE_RETRY/,'The publisher must log and retry HTTP 409 writes caused by concurrent history commits.');
+assert.match(publisher,/await new Promise\\(resolve=>setTimeout\\(resolve,waitMs\\)\\)/,'History writes must back off between conflict retries.');
+assert.match(publisher,/INSPECTOR_FULL_PREVIEW_PUBLISH_FAILED/,'A full-resolution preview failure must be visible instead of silently appearing as successful partial publication.');
 assert.match(publisher,/completeness:'partial'/);
 assert.ok(publisher.includes("historyPath:'runs/'+RUN_ID+'/previews/'"),
   'The publication manifest must identify the permanent folder that stores this run’s images.');
