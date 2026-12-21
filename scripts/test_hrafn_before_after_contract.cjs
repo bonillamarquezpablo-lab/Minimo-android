@@ -34,6 +34,8 @@ assert.match(capture,/captureErrors\.renderTarget/,'A failed render-target captu
 assert.match(capture,/captureBackend',\['single-view','capture-batch'\]\.includes\(captureScope\)\?'canvas':'render-target'/,'Quick single-view and batch captures use the presented canvas.');
 assert.match(capture,/usePresentedCanvas=\['single-view','capture-batch'\]\.includes\(captureScope\)/,'Quick single-view and batch captures use the presented frame.');
 assert.match(capture,/api\.renderStaticCaptureFrame\(\)/,'A quick screenshot must render one full-quality static frame after pausing Babylon.');
+assert.match(capture,/await api\.renderStaticCaptureFrame\(\)/,'A quick screenshot must await the asynchronous Babylon-ready frame.');
+assert.match(capture,/frameBarrier\?\.sceneReady!==true/,'A quick screenshot must reject a scene that is not ready.');
 assert.match(capture,/frameBarrier\?\.frameEndSignalled!==true/,'A quick screenshot must reject a manually rendered frame that never signalled frame end.');
 assert.doesNotMatch(capture,/page\.screenshot\(/,'Quick A/B captures must not use a page-wide browser screenshot that can stall on WebGL compositing.');
 assert.match(capture,/api\.captureCanvasBlob\(\)/,'Quick A/B captures must use the asynchronous PNG Blob API exposed by the game.');
@@ -93,7 +95,9 @@ assert.match(capture,/createHash\('sha256'\)/);
 assert.match(report,/deviation < 2\.2/,'The report builder must perform the strict nonblank-pixel audit after compositor capture.');
 assert.match(game,/testWaterCaptureFreeze=freeze===true/);
 assert.match(game,/waitForRenderFrame:async\(\{timeoutMs=60000\}=\{\}\)/,'The game must expose a lightweight render-loop barrier for repeated A/B frames.');
-assert.match(game,/renderStaticCaptureFrame:\(\)=>\{/,'The game must expose a one-frame static capture API that retains water reflections.');
+assert.match(game,/renderStaticCaptureFrame:async\(\)=>\{/,'The game must expose an asynchronous one-frame capture API.');
+assert.match(game,/scene\.whenReadyAsync\(true\)/,'The capture must wait for scene and render-target readiness before pausing Babylon.');
+assert.match(game,/waterReflectionWasEnabled!==true[\s\S]*waterReflectionMeshes<1/,'A capture must refuse to proceed without active water reflections.');
 assert.match(game,/engine\.beginFrame\(\)[\s\S]*scene\.render\(\)[\s\S]*engine\.endFrame\(\)/,
   'A paused manual Babylon capture must be wrapped in beginFrame/endFrame so the frame is actually presented.');
 assert.match(game,/frameEndSignalled/,'The game must report that the manual Babylon frame ended before the PNG is read.');
