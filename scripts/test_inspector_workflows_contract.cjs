@@ -79,7 +79,7 @@ assert.ok(workflow.includes("inputs.capture_only == true && 'single-view' || 'fu
 assert.ok(workflow.includes("if: always() && inputs.capture_only != true && steps.candidate_server.outcome == 'success' && steps.unified_inspector.outcome == 'success'"),'The physical specialist patrol must run after full audits but not single captures.');
 assert.match(workflow,/Validate specialist patrol coverage and evidence/);
 assert.match(workflow,/id: physical_patrol[\s\S]*?if: always\(\) && inputs\.capture_only != true && steps\.physical_patrol\.outcome == 'success'/,'Patrol report validation only runs after a successful patrol and is skipped in capture-only mode.');
-assert.match(workflow,/id: unified_inspector[\s\S]*?node scripts\/run-unified-inspector\.mjs[\s\S]*?id: physical_patrol[\s\S]*?inputs\.capture_only != true && steps\.unified_inspector\.outcome == 'success'/,'Physical patrol must not continue after a failed inspection and must be omitted for capture-only runs.');
+assert.match(workflow,/id: unified_inspector[\s\S]*?node scripts\/run-unified-inspector\.mjs[\s\S]*?id: physical_patrol[\s\S]*?inputs\.capture_only != true && steps\.candidate_server\.outcome == 'success' && steps\.unified_inspector\.outcome == 'success'/,'Physical patrol must wait for the candidate server and successful full inspection, and must be omitted for capture-only runs.');
 assert.ok(workflow.includes('node scripts/explorer-patrol.mjs'));
 assert.ok(workflow.includes('node scripts/validate_explorer_patrol_report.mjs'));
 assert.ok(workflow.includes('node scripts/test_npc_agent_core.cjs') && workflow.includes('node scripts/test_npc_agent_dashboard_contract.cjs'), 'All four specialist identities, task routing and runtime contracts must be validated.');
