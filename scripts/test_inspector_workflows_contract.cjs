@@ -98,6 +98,7 @@ assert.ok(rs.includes("INSPECTOR_CAPTURE_ONLY==='ab-smoke'")&&rs.includes('Ejecu
 assert.ok(rs.includes("HRAFN_CAPTURE_SCOPE:process.env.HRAFN_CAPTURE_SCOPE||'full'"),'The unified inspector must pass bounded/full capture scope to the A/B worker.');
 assert.ok(workflow.includes('HRAFN_CAPTURE_SCOPE: full') && workflow.includes("INSPECTOR_CAPTURE_ONLY: ''"),'Texture candidate pushes must capture all islands and run the complete inspection, not the old single-zone smoke test.');
 assert.doesNotMatch(workflow,/single-coast-zone|INSPECTOR_CAPTURE_ONLY:\s*.*ab-smoke/,'The texture candidate must not fall back to the old reduced capture mode.');
+assert.match(rs,/HRAFN_CAPTURE_SCOPE:process\.env\.HRAFN_CAPTURE_SCOPE\|\|'full'[\s\S]*?90\*60\*1000/,'The complete 13-island, four-phase A/B capture needs a 90-minute phase budget; the former 35-minute limit can stop it before all 208 images are saved.');
 assert.ok(rs.includes("phaseLevel(name)>LEVEL_RANK[INSPECTOR_LEVEL]"),'The selected inspection level must skip higher-cost phases.');
 assert.ok(rs.includes("child.once('exit'"),'Inspector phases must settle on child exit rather than waiting for inherited stdio close.');
 console.log('Inspector workflow routing and baseline fallback contract: OK');
