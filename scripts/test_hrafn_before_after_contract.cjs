@@ -230,6 +230,8 @@ assert.match(capture,/captureScope==='capture-batch'&&selectedProfileIds.length!
 assert.match(capture,/referencePlan\.sourceOriginalRunId!=='50818288471'/);
 assert.match(capture,/cameraReadbackMatchesReference\(result\.cameraReadback,shot\.referenceCamera\)/);
 assert.match(capture,/captureScope==='matched-original-16'/);
+assert.ok(capture.includes("!/^coast-island-\\d{2}-(surf-foam|wet-dry-transition)$/.test(zoneId)"),
+  'Matched mode must accept the four original coastal zone IDs from the 104-pair archive.');
 assert.match(capture,/selectedIslands: \['capture-batch','matched-original-16'\]\.includes\(captureScope\) \? comparisonPlan\.selectedIslandNumbers : null/);
 assert.match(capture,/selectedProfiles: \['capture-batch','matched-original-16'\]\.includes\(captureScope\) \? comparisonPlan\.selectedProfileIds : null/);
 assert.match(report,/expected_frames != 16 or expected_zones != 4/);
