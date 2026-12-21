@@ -35,6 +35,8 @@ for(const file of ['scripts/run-unified-inspector.mjs','scripts/hrafn-before-aft
   assert.ok(!scopedPush.includes(file),'Capture UI/orchestration changes must not launch the full-world audit: '+file);
 }
 assert.ok(scopedPush.includes('scripts/test_hrafn_before_after_contract.cjs'),'Only the bounded A/B batch contract may trigger the candidate capture workflow.');
+assert.ok(scopedPush.includes('scripts/hrafn-before-after.mjs')&&scopedPush.includes('scripts/create_hrafn_ab_report.py'),'Changes to the A/B capture engine and report must launch the candidate Inspector.');
+assert.ok(scopedPush.includes('.github/workflows/coastal-reference.yml'),'Changes to the unified capture workflow must be able to trigger their own validation run.');
 assert.ok(workflow.includes("contains(github.event.head_commit.message, '[quick-16-captures]')")&&workflow.includes("&& 'capture-batch'"),'The quick batch must require the explicit marker and use capture-batch scope.');
 assert.ok(workflow.includes("HRAFN_CAPTURE_ISLANDS:")&&workflow.includes("&& '1,2'")&&workflow.includes("HRAFN_CAPTURE_PROFILES:")&&workflow.includes("&& 'surf-foam,wet-dry-transition'"),'The quick batch must select exactly two islands and both coastal views.');
 assert.ok(!/^  pull_request:/m.test(mainTriggers),'Pull requests must not launch the full Inspector.');
