@@ -27,6 +27,7 @@ assert.ok(buildSite.includes("const size=isPerformanceMode?(isConstrainedMobile?
 assert.match(sandTextureBlock[0],/const size=isPerformanceMode\?\(isConstrainedMobile\?512:768\):1024;/,
   "The source must retain the canonical marker for the high-headroom 2K sand tier.");
 
+assert.ok(html.includes('const texCoastalSand=makeLivingCoastalSandTexture();'), 'The procedural coastal sand texture must be instantiated before the shore shader uses it.');
 assert.match(html,/seaGradient\.addColorStop\(0,'#183b43'\)/,
   'Open water must use the deep blue-green tone from the supplied reference.');
 assert.match(html,/seaGradient\.addColorStop\(\.34,'#102e37'\)/,
