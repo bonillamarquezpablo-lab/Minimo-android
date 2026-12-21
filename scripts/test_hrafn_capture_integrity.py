@@ -52,6 +52,7 @@ def frame_barrier(method: str) -> dict:
             "method": method,
             "renderLoopStopped": True,
             "manualFrameRendered": True,
+            "sceneReady": True,
             "frameEndSignalled": True,
             "waterReflectionDisabled": False,
             "waterReflectionWasEnabled": True,
@@ -184,6 +185,24 @@ def main() -> None:
         frame_end_result = run_report(root)
         assert frame_end_result.returncode != 0, "A manual frame without endFrame must be rejected."
         assert "did not close the Babylon frame" in frame_end_result.stdout
+
+        # Scene and render-target textures must be ready before a manual frame is accepted.
+        manifest = create_fixture(root)
+        manifest["zones"][0]["phases"][0]["before"]["frameBarrier"]["sceneReady"] = False
+        (root / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+        scene_ready_result = run_report(root)
+        assert scene_ready_result.returncode != 0, "A manual frame before scene readiness must fail."
+        assert "started before the Babylon scene and render targets were ready" in scene_ready_result.stdout
+
+        # The manual frame must keep an active water reflection list.
+        manifest = create_fixture(root)
+        barrier = manifest["zones"][0]["phases"][0]["before"]["frameBarrier"]
+        barrier["waterReflectionWasEnabled"] = False
+        barrier["waterReflectionMeshes"] = 0
+        (root / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+        reflection_ready_result = run_report(root)
+        assert reflection_ready_result.returncode != 0, "A manual frame without a live water reflection target must fail."
+        assert "did not prove that water reflections were active" in reflection_ready_result.stdout
 
         # A camera mismatch must fail even when both source images are valid.
         manifest = create_fixture(root)
