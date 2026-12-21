@@ -2752,14 +2752,30 @@ startupModelPrefetchReport.status='fetching-in-background';
  const texGrass=makePatternTexture('Detailed grass albedo','#617a48',['#a4b96e','#49683c','#c1c18a','#3a5a40'],'grass',isPerformanceMode?(isConstrainedMobile?512:1024):2048,true);
  const texSand=makePatternTexture('Pebbled sand albedo','#ad9870',['#dfc99b','#786c55','#e8d9b8'],'sand',isPerformanceMode?(isConstrainedMobile?256:512):1024,true);
  function makeLivingCoastalSandTexture(){
-  const size=isPerformanceMode?(isConstrainedMobile?512:768):1024;
-  const tex=new B.DynamicTexture('LivingCoastalSandAlbedo',{width:size,height:size},scene,true),ctx=tex.getContext();
+  // High-memory devices get a 2K canvas; constrained phones keep the existing lightweight tier.
+  const size=isPerformanceMode?(isConstrainedMobile?512:(isTouchDevice?768:1024)):(isTouchDevice?(reportedMemory>=8?2048:1024):2048);
+  const tex=new B.DynamicTexture('LivingCoastalSandAlbedo_Tileable2K',{width:size,height:size},scene,true),ctx=tex.getContext();
   let seed=42671;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
-  const gradient=ctx.createLinearGradient(0,0,size,size);
-  gradient.addColorStop(0,'#c4aa7d');gradient.addColorStop(.48,'#b69a6b');gradient.addColorStop(1,'#a98e64');
-  ctx.fillStyle=gradient;ctx.fillRect(0,0,size,size);
-  const repeatMark=(draw,x,y,pad=48)=>{for(const ox of [-size,0,size])for(const oy of [-size,0,size])if(x+ox>-pad&&x+ox<size+pad&&y+oy>-pad&&y+oy<size+pad)draw(x+ox,y+oy);};
-  // Fine mineral grain, shell fragments and tiny darker basalt flecks at several scales.
+  // A constant base avoids the old corner-to-corner gradient, which created a visible tile seam.
+  ctx.fillStyle='#b69a6b';ctx.fillRect(0,0,size,size);
+  const repeatMark=(draw,x,y,pad=48)=>{
+   for(const ox of [-size,0,size])for(const oy of [-size,0,size]){
+    if(x+ox>-pad&&x+ox<size+pad&&y+oy>-pad&&y+oy<size+pad)draw(x+ox,y+oy);
+   }
+  };
+  // Broad, softly blended wet/dry variation. Every patch is wrapped across all four edges.
+  for(let i=0;i<Math.round(size*.035);i++){
+   const x=random()*size,y=random()*size,r=34+random()*128;
+   const dark=random()>.48,alpha=.025+random()*.045;
+   repeatMark((px,py)=>{
+    const g=ctx.createRadialGradient(px,py,r*.04,px,py,r);
+    g.addColorStop(0,dark?`rgba(70,58,43,${alpha})`:`rgba(239,219,179,${alpha})`);
+    g.addColorStop(.58,dark?`rgba(88,72,52,${alpha*.48})`:`rgba(227,204,160,${alpha*.48})`);
+    g.addColorStop(1,'rgba(182,154,107,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(px,py,r,0,Math.PI*2);ctx.fill();
+   },x,y,r+2);
+  }
+  // Fine mineral grain and shell-sized flecks.
   for(let i=0;i<Math.round(size*size/105);i++){
    const x=random()*size,y=random()*size,r=.25+random()*1.25,light=random()>.53;
    const fill=light?(random()>.5?'#ead7b0':'#d8c39a'):(random()>.5?'#786b53':'#927c5a');
@@ -2768,29 +2784,41 @@ startupModelPrefetchReport.status='fetching-in-background';
     ctx.fillStyle=fill;ctx.globalAlpha=alpha;ctx.beginPath();ctx.ellipse(px,py,rx,ry,rotation,0,Math.PI*2);ctx.fill();
    },x,y,4);
   }
-  // Low wind-built ripples: shallow, broken curves rather than a repeated striped pattern.
-  for(let i=0;i<Math.round(size*.78);i++){
-   const x=random()*size,y=random()*size,len=8+random()*70,amp=.6+random()*2.7;
-   const stroke=i%3===0?'#e4d0a5':'#806e4d',alpha=.055+random()*.10,width=.35+random()*.75;
+  // Wind-shaped shallow ripple crests, broken and irregular rather than straight repeated bands.
+  for(let i=0;i<Math.round(size*.72);i++){
+   const x=random()*size,y=random()*size,len=18+random()*132,amp=.8+random()*5.4;
+   const stroke=i%3===0?'#ead8b2':'#766348',alpha=.045+random()*.085,width=.35+random()*.85;
    repeatMark((px,py)=>{
-    ctx.strokeStyle=stroke;ctx.globalAlpha=alpha;ctx.lineWidth=width;
-    ctx.beginPath();ctx.moveTo(px,py);ctx.bezierCurveTo(px+len*.28,py-amp,px+len*.68,py+amp,px+len,py+amp*.15);ctx.stroke();
-   },x,y,76);
+    ctx.strokeStyle=stroke;ctx.globalAlpha=alpha;ctx.lineWidth=width;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(px,py);
+    ctx.bezierCurveTo(px+len*.24,py-amp,px+len*.64,py+amp,px+len,py+amp*.12);ctx.stroke();
+   },x,y,140);
   }
-  for(let i=0;i<Math.round(size*.20);i++){
-   const x=random()*size,y=random()*size,len=2+random()*8;
-   const stroke=i%2?'#efe0bd':'#675a45',alpha=.12+random()*.16,width=.45+random()*.8,slope=(random()-.5)*1.8;
+  // Small scattered mineral pebbles add scale without creating large repeated landmarks.
+  for(let i=0;i<Math.round(size*.075);i++){
+   const x=random()*size,y=random()*size,rx=1.0+random()*3.2,ry=rx*(.48+random()*.48),rotation=random()*Math.PI;
+   const stone=['#6f6a5d','#8d806b','#b8a98d','#d5c7aa','#55564f'][Math.floor(random()*5)];
    repeatMark((px,py)=>{
-    ctx.strokeStyle=stroke;ctx.globalAlpha=alpha;ctx.lineWidth=width;
-    ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+len,py+slope);ctx.stroke();
-   },x,y,12);
+    ctx.save();ctx.translate(px,py);ctx.rotate(rotation);
+    ctx.fillStyle='rgba(45,37,29,.16)';ctx.beginPath();ctx.ellipse(1.0,1.1,rx*1.12,ry*1.12,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=stone;ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='rgba(239,224,193,.24)';ctx.lineWidth=.55;ctx.beginPath();ctx.ellipse(-rx*.12,-ry*.2,rx*.62,ry*.45,0,Math.PI*1.05,Math.PI*1.82);ctx.stroke();
+    ctx.restore();
+   },x,y,6);
+  }
+  // Sparse organic fibers and tiny shell scratches.
+  for(let i=0;i<Math.round(size*.025);i++){
+   const x=random()*size,y=random()*size,len=3+random()*12,slope=(random()-.5)*2.1;
+   repeatMark((px,py)=>{
+    ctx.strokeStyle=random()>.5?'rgba(75,61,43,.32)':'rgba(224,205,170,.34)';
+    ctx.lineWidth=.45+random()*.65;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+len,py+slope);ctx.stroke();
+   },x,y,14);
   }
   ctx.globalAlpha=1;tex.update(false);tex.updateSamplingMode(B.Texture.TRILINEAR_SAMPLINGMODE);
-  tex.anisotropicFilteringLevel=maxAnisotropy;tex.wrapU=B.Texture.WRAP_ADDRESSMODE;tex.wrapV=B.Texture.WRAP_ADDRESSMODE;return tex;
+  tex.anisotropicFilteringLevel=maxAnisotropy;tex.wrapU=B.Texture.WRAP_ADDRESSMODE;tex.wrapV=B.Texture.WRAP_ADDRESSMODE;
+  console.info('Coastal sand albedo ready',{size,tileable:true,profile:isPerformanceMode?'performance':'quality',layers:['wet-dry breakup','mineral grain','wind ripples','pebbles']});
+  return tex;
  }
- const texCoastalSand=makeLivingCoastalSandTexture();
- // CC0 photogrammetry overlay. The procedural grain remains underneath as a fallback
- // and the shader blends several transformed UV scales to avoid obvious tile repetition.
  function blendCc0CoastalSand(target){
   const image=new Image();
   image.onload=()=>{
