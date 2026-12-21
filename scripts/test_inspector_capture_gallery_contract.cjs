@@ -90,7 +90,7 @@ assert.ok(workbenchCss.includes(".capture-lab-hero") &&
  "The comparison workspace must have a distinct responsive visual-lab layout.");
 
 assert.ok(/phase1-live\.js\?v=12/.test(html) &&
- /app\.js\?v=20261221\.4/.test(html),
+ /app\.js\?v=20261221\.5/.test(html),
  "The live report and zone comparison scripts must use fresh cache keys.");
 assert.ok(app.includes("function getPhaseCaptureUrl") && app.includes("evidence-zone-grid") && app.includes("evidence-card-state"),"The gallery must group full-resolution pairs by island and hour.");
 
@@ -136,3 +136,6 @@ assert.ok(css.includes("#comparativa .capture-compare-stage") &&
  css.includes("max-height:none"),
  "The exact 16:9 override must win over legacy mobile stage-height rules.");
 console.log("Compact history index and mobile 16:9 override contract: PASS");
+
+assert.ok(html.includes('id="captureRecentGrid"')&&app.includes("function renderRecentCaptureViews"),
+  "The recent-capture strip must be a view of verified A/B comparison pairs, not a second manual screenshot vault.");

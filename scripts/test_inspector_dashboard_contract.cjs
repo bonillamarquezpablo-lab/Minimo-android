@@ -50,7 +50,7 @@ assert.ok(app.includes("window.addEventListener('pageshow',()=>{if(document.visi
 assert.ok(app.includes("function readApiCache(url)")&&app.includes("sessionStorage.setItem(API_CACHE_PREFIX+url"),'A recent public run list must be reusable after a page reload.');
 assert.ok(app.includes("const metadataInterval=activeRun?.status==='in_progress'?(listCache?45000:60000):activeRun?.status==='queued'?90000:(listCache?120000:180000)")&&app.includes("const jobsInterval=run.status==='in_progress'?(jobsCache?45000:60000):run.status==='queued'?90000:180000"),'Run metadata and job details must use state-aware refresh intervals to limit public API traffic.');
 assert.ok(app.includes("setTimeout(()=>controller.abort(),6000)")&&app.includes("const candidates=(latestRuns||[]).filter")&&app.includes(".slice(0,5)"),'Progress-manifest fallbacks must be bounded and must not stall the dashboard refresh.');
-assert.ok(html.includes('app.js?v=20261221.4'),'The dashboard JavaScript cache key must advance when the connection logic changes.');
+assert.ok(html.includes('app.js?v=20261221.5'),'The dashboard JavaScript cache key must advance when the connection logic changes.');
 assert.ok(app.includes("$('progressValue').textContent=queued?'—':indeterminate?'↻':percent===null?'—':percent+'%'"),'The progress ring must distinguish queued, indeterminate and measured progress without showing a false zero.');
 assert.ok(app.includes("runningGuide.title")&&app.includes("runningGuide.detail")&&app.includes('Tiempo en esta fase'),'The status panel must explain the active phase and elapsed time.');
 assert.ok(app.includes("v!==null&&v!==undefined&&v!==''")&&app.includes("raw===null||raw===undefined||raw===''"),'Missing telemetry values must remain unavailable, never be plotted as zero.');
@@ -119,3 +119,10 @@ assert.ok(app.includes('navigator.storage?.estimate?.()')&&app.includes('storage
 console.log("Recoverable live incident capture and shared triage integration: PASS");
 
 assert.ok(liveDiagnostics.includes("samples:(()=>{const context=history.slice(-14)") && liveDiagnostics.includes("context.push(snapshot)"),"The manual incident export must include the exact current reading even when it is not a valid frame window.");
+
+assert.ok(app.includes("function renderRecentCaptureViews")&&app.includes("getPhaseCaptureUrl(zonePreviews,'after',row.id)")&&app.includes("item?.before?.cameraVerified===true&&item?.after?.cameraVerified===true"),
+  "Recent view cards must be built only from before/after image pairs with verified cameras.");
+assert.ok(app.includes("data-recent-zone")&&app.includes("activeCompareZone=button.dataset.recentZone"),
+  "Selecting a recent view must open that same verified camera and hour in the main comparison slider.");
+assert.ok(app.includes("data-capture-phase-choice")&&app.includes("capturePhaseSelect.dispatchEvent(new Event('change'"),
+  "Quick capture time buttons must continue to drive the original selector used by the GitHub workflow.");
