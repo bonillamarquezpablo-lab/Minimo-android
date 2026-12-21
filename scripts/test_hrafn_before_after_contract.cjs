@@ -45,14 +45,14 @@ assert.match(capture,/captureCanvas\(\)/,'The legacy pre-texture baseline must r
 assert.match(capture,/if\(pngAudit\.width!==canvasInfo\.width\|\|pngAudit\.height!==canvasInfo\.height\)/,
   'The full render-target path must still validate its requested output dimensions.');
 assert.match(capture,/pngAudit=inspectPng\(bytes,label\+' '\+shot\.zoneId\+' '\+phase\.id\+' webgl-canvas-toBlob-png'\)/,
-  'The browser screenshot path must validate the actual PNG header dimensions and payload.');
+  'The asynchronous Blob path must validate the actual PNG header dimensions and payload.');
 assert.match(capture,/if \(before\.width !== after\.width \|\| before\.height !== after\.height\)/,
   'Every ANTES/DESPUÉS camera-hour pair must still have identical actual PNG dimensions.');
 assert.match(capture,/webgl-canvas-toBlob-png/,'Quick captures must be explicitly identified as asynchronous canvas PNGs.');
 assert.match(capture,/method:'webgl-canvas-async-blob'/,'The frame manifest must identify the asynchronous canvas Blob method.');
 assert.match(capture,/page\.evaluate\(async\(\)=>\{[\s\S]*?api\.captureCanvasBlob\(\)[\s\S]*?reader\.readAsDataURL\(blob\)/,
   'The quick path must asynchronously encode the presented WebGL drawing buffer as a PNG Blob.');
-assert.match(capture,/pngAudit=inspectPng\(bytes,label\+' '\+shot\.zoneId\+' '\+phase\.id\+' playwright-composited-webgl-canvas-clip'\)/,
+assert.match(capture,/pngAudit=inspectPng\(bytes,label\+' '\+shot\.zoneId\+' '\+phase\.id\+' webgl-canvas-toBlob-png'\)/,
   'Every browser-composited PNG must be audited before it is accepted as evidence.');
 assert.doesNotMatch(capture,/api\.captureCanvas\(\)/,'Quick capture must not fall back to synchronous toDataURL readback.');
 assert.match(capture,/const prepared = captureOnlyMode/,'Quick capture modes skip the global texture-readiness inventory using the explicitly passed browser flag.');
@@ -155,6 +155,7 @@ assert.ok(workflow.includes('game_source.count(frame_hook) != 1'),'The compatibi
 assert.ok(workflow.includes('waitForRenderFrame:async({timeoutMs=60000}={})=>'),'The baseline test build must expose the same lightweight frame barrier as the candidate.');
 assert.ok(workflow.includes('preserveDrawingBuffer:testModeEnabled&&new URLSearchParams(location.search).get(\'captureBackend\')!==\'render-target\''),'The exact baseline must disable the expensive preserved WebGL buffer only for render-target capture tests.');
 assert.ok(workflow.includes('captureSceneScreenshot:async({width,height}={})=>'),'The exact baseline must expose the same isolated screenshot channel as the candidate.');
+assert.ok(workflow.includes('captureCanvasBlob:()=>new Promise'),'The exact baseline must expose the same asynchronous canvas PNG Blob API as the candidate.');
 assert.ok(workflow.includes('CreateScreenshotUsingRenderTargetAsync'),'The baseline compatibility layer must use Babylon render-target screenshots, not a canvas Blob fallback.');
 assert.doesNotMatch(workflow,/feature\/unified-atmosphere-system/);
 assert.doesNotMatch(workflow,/manual-game-test-no-inspector|pull_request\.number\s*[!=]=\s*121/);
