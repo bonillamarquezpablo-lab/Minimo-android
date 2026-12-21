@@ -313,7 +313,7 @@ async function buildComparisonShots(page) {
     for(const sourceZone of referencePlan.zones){
       const zoneId=String(sourceZone.id||'');
       const profile=String(sourceZone.profile||'');
-      if(!/^coast-island-\\d{2}-(surf-foam|wet-dry-transition)$/.test(zoneId)||!['surf-foam','wet-dry-transition'].includes(profile)){
+      if(!/^coast-island-\d{2}-(surf-foam|wet-dry-transition)$/.test(zoneId)||!['surf-foam','wet-dry-transition'].includes(profile)){
         throw new Error('Zona o perfil no válido en el plan de cámaras originales: '+zoneId);
       }
       if(seen.has(zoneId))throw new Error('Zona duplicada en el plan de cámaras originales: '+zoneId);
