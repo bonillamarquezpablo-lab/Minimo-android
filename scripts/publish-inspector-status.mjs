@@ -223,7 +223,7 @@ async function main(){
       manifest.results?.beforeAfter||{};
     const comparisonIndex=buildPublishedComparisonIndex(sourceComparison,persistence);
     const indexPath='runs/'+RUN_ID+'-comparison.json';
-    await putFile(indexPath,Buffer.from(JSON.stringify(comparisonIndex,null,2)+'\\n'),
+    await putFile(indexPath,Buffer.from(JSON.stringify(comparisonIndex,null,2)),
       'Publish compact automatic comparison index for run '+RUN_ID);
     console.log('[INSPECTOR_COMPARISON_INDEX_PUBLISHED] '+JSON.stringify({
       runId:RUN_ID,zones:comparisonIndex.zones.length,
