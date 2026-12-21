@@ -2130,3 +2130,41 @@ body.wb-inspector-immersive .workbench-home-page{
 @media(prefers-reduced-motion:reduce){
   #comparativa .capture-phase-card{transition:none}
 }
+
+.capture-nav-tabs{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:2px;
+  margin:-5px 0 20px;
+  padding:4px;
+  border:1px solid rgba(190,157,98,.42);
+  background:rgba(9,12,13,.78);
+  box-shadow:inset 0 0 0 2px rgba(190,157,98,.05);
+}
+.capture-nav-tabs a{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:43px;
+  padding:8px 10px;
+  color:#b9ad91;
+  text-decoration:none;
+  text-transform:uppercase;
+  font-size:.7rem;
+  font-weight:850;
+  letter-spacing:.045em;
+  border-right:1px solid rgba(190,157,98,.2);
+}
+.capture-nav-tabs a:last-child{border-right:0}
+.capture-nav-tabs a:hover,.capture-nav-tabs a:focus-visible,
+.capture-nav-tabs a[aria-current=page]{
+  color:#f0dfb8;
+  background:linear-gradient(180deg,rgba(168,133,70,.25),rgba(99,76,39,.14));
+  box-shadow:inset 0 -2px #c5a66b;
+  outline:none;
+}
+#evidenceGrid{scroll-margin-top:100px}
+#compareStage{scroll-margin-top:100px}
+@media(max-width:520px){
+ .capture-nav-tabs a{min-height:40px;padding:7px 3px;font-size:.57rem;letter-spacing:0}
+}
