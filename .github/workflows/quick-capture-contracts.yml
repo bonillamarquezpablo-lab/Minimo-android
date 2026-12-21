@@ -87,6 +87,7 @@ jobs:
         run: |
           node --check scripts/hrafn-before-after.mjs
           node --check scripts/run-unified-inspector.mjs
+          node --check scripts/publish-inspector-status.mjs
           node --check inspector/app.js
           python -m py_compile scripts/create_hrafn_ab_report.py
 
