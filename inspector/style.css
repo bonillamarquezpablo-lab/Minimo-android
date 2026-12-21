@@ -691,3 +691,17 @@ h1{font-size:clamp(27px,3.4vw,42px);line-height:1.02;margin:7px 0 6px;letter-spa
 .evidence-image-link.is-image-invalid .evidence-image-state{background:#5b1824;color:#ffd2d7}
 .evidence-card.is-checking .evidence-card-state{color:var(--muted)}
 .evidence-card.is-partial .evidence-card-state{color:#e5ba79}
+
+
+/* Fast one-view capture controls inside the dedicated Capturas screen. */
+.capture-request-panel{padding:clamp(14px,2.4vw,22px);margin:0 0 16px}
+.capture-request-heading h3{margin:5px 0 6px;font-size:clamp(18px,2vw,23px)}
+.capture-request-heading p{margin:0;color:var(--muted);max-width:760px;line-height:1.55}
+.capture-request-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.capture-request-fields label{display:grid;gap:7px;color:var(--muted);font-size:12px;font-weight:750}
+.capture-request-fields select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:11px;padding:0 12px;background:var(--panel-2,var(--panel));color:var(--text);font:inherit}
+.capture-request-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
+.capture-request-actions .primary{min-height:44px}
+#captureRunStatus{font-size:12px;color:var(--muted);line-height:1.45}
+.capture-request-note{font-size:11px;color:var(--muted);margin:10px 0 0;line-height:1.45}
+@media(max-width:650px){.capture-request-fields{grid-template-columns:1fr;gap:9px}.capture-request-actions{align-items:stretch}.capture-request-actions .primary{width:100%}}

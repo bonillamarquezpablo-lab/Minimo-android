@@ -46,14 +46,23 @@ async function safeCloseBrowser(browser) {
   }
 }
 
-const captureScope=process.env.HRAFN_CAPTURE_SCOPE==='single-coast-zone'?'single-coast-zone':'full';
-
-const phases = [
+const captureScope=process.env.HRAFN_CAPTURE_SCOPE||'full';
+if(!['full','single-coast-zone','single-view'].includes(captureScope)){
+  throw new Error('HRAFN_CAPTURE_SCOPE must be full, single-coast-zone or single-view.');
+}
+const allPhases = [
   { id: 'dawn', hour: 6 },
   { id: 'noon', hour: 12 },
   { id: 'dusk', hour: 18 },
   { id: 'midnight', hour: 0 }
 ];
+const requestedPhase=process.env.HRAFN_CAPTURE_PHASE||'dawn';
+if(captureScope==='single-view'&&!['all',...allPhases.map(phase=>phase.id)].includes(requestedPhase)){
+  throw new Error('HRAFN_CAPTURE_PHASE must be dawn, noon, dusk, midnight or all.');
+}
+const phases=captureScope==='single-view'&&requestedPhase!=='all'
+  ?allPhases.filter(phase=>phase.id===requestedPhase)
+  :allPhases;
 
 function inspectPng(buffer, label) {
   if (!Buffer.isBuffer(buffer) || buffer.length < 10000 ||
@@ -100,7 +109,8 @@ function inspectCameraPair(before, after, label) {
 
 async function captureZoneFrame(page, shot, phase, label) {
   const captureStartedAt=Date.now();
-  const prepared = await withTimeout(page.evaluate(async ({camera, hour, tide}) => {
+  const usePresentedCanvas=captureScope==='single-view';
+  const prepared = await withTimeout(page.evaluate(async ({camera, hour, tide, usePresentedCanvas}) => {
     const clock = window.__ELSN_ATMOSPHERE_CONTROLS;
     const api = window.__ELSN_TEST__;
     if (!clock || typeof clock.pause !== 'function' || typeof clock.setTime !== 'function' ||
@@ -143,18 +153,28 @@ async function captureZoneFrame(page, shot, phase, label) {
       tide:rawWaterReadback?.tide||{mode:expectedTideMode,verification:'setWaterState-acknowledged-legacy'},
       clockVerification:Number.isFinite(actualWaterTime)?'snapshot-readback':'setWaterState-acknowledged-legacy'
     };
-    // Freeze the continuous game loop for the comparison session, then draw one complete
-    // Babylon scene frame on demand for each selected hour. This prevents SwiftShader from
-    // competing with its own live RAF loop during PNG readback. The scene itself is unchanged:
-    // same full-resolution canvas, meshes, materials, shadows, water and reflection pipeline.
-    // Only simulation between still captures is paused; every phase gets its own fresh scene render.
-    if(typeof api.stop!=='function'||typeof api.captureSceneScreenshot!=='function')throw new Error('El juego no expone la captura Babylon por textura temporal.');
+    // A one-view request uses the WebGL frame already presented after camera/time selection.
+    // Full A/B audits retain the separate Babylon render-target + MSAA reference path.
+    if(typeof api.stop!=='function')throw new Error('El juego no expone stop() en su API de captura.');
     const renderStarted=performance.now();
-    api.stop();
-    const frameBarrier={ready:true,renderLoopStopped:true,method:'paused-loop-babylon-render-target-msaa'};
+    let frameBarrier;
+    if(usePresentedCanvas){
+      if(typeof api.waitForRenderFrame!=='function'||
+        (typeof api.captureCanvasBlob!=='function'&&typeof api.captureCanvas!=='function')){
+        throw new Error('El juego no expone las API de captura del lienzo presentado.');
+      }
+      frameBarrier=await api.waitForRenderFrame({timeoutMs:60000});
+      if(frameBarrier?.ready!==true)throw new Error('La cámara seleccionada no llegó a presentarse en un fotograma completo.');
+      api.stop();
+      frameBarrier={...frameBarrier,renderLoopStopped:true,method:'presented-webgl-canvas-toBlob'};
+    }else{
+      if(typeof api.captureSceneScreenshot!=='function')throw new Error('El juego no expone captureSceneScreenshot().');
+      api.stop();
+      frameBarrier={ready:true,renderLoopStopped:true,method:'paused-loop-babylon-render-target-msaa'};
+    }
     return {clockState:clockReadback||clockState,cameraReadback,cameraVerified,waterReadback,frameBarrier,
       preparationMs:Number((performance.now()-renderStarted).toFixed(1))};
-  }, {camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural'}), 120000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara y fotograma');
+  }, {camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural',usePresentedCanvas}), 120000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara y fotograma');
 
   const canvas=page.locator('#renderCanvas');
   const canvasInfo=await withTimeout(canvas.evaluate(element=>({width:element.width,height:element.height})),5000,label+' canvas dimensions');
@@ -165,27 +185,45 @@ async function captureZoneFrame(page, shot, phase, label) {
   const captureErrors={renderTarget:null};
   let captureResult=null,bytes=null,pngAudit=null;
   try{
-    captureResult=await withTimeout(page.evaluate(async({width,height})=>{
+    captureResult=await withTimeout(page.evaluate(async({width,height,usePresentedCanvas})=>{
       const api=window.__ELSN_TEST__;
+      if(usePresentedCanvas){
+        const started=performance.now();
+        if(typeof api?.captureCanvasBlob==='function'){
+          const blob=await api.captureCanvasBlob();
+          if(!blob||blob.type!=='image/png'||blob.size<10000)throw new Error('El lienzo presentado devolvió un PNG vacío o inválido.');
+          const dataUrl=await new Promise((resolve,reject)=>{
+            const reader=new FileReader();
+            reader.onload=()=>resolve(String(reader.result||''));
+            reader.onerror=()=>reject(new Error('No se pudo leer el PNG del lienzo presentado.'));
+            reader.readAsDataURL(blob);
+          });
+          return {dataUrl,width,height,elapsedMs:Number((performance.now()-started).toFixed(1)),method:'presented-webgl-canvas-toBlob'};
+        }
+        // The pre-texture baseline predates captureCanvasBlob; keep it comparable with its legacy PNG path.
+        const dataUrl=api.captureCanvas();
+        if(typeof dataUrl!=='string'||!dataUrl.startsWith('data:image/png;base64,'))throw new Error('El lienzo presentado no devolvió un PNG válido.');
+        return {dataUrl,width,height,elapsedMs:Number((performance.now()-started).toFixed(1)),method:'presented-webgl-canvas-toDataURL'};
+      }
       if(typeof api?.captureSceneScreenshot!=='function')throw new Error('Babylon render-target capture API is unavailable.');
       return await api.captureSceneScreenshot({width,height});
-    },{width:canvasInfo.width,height:canvasInfo.height}),65000,
-      label+' '+shot.zoneId+' '+phase.id+' Babylon render-target screenshot');
+    },{width:canvasInfo.width,height:canvasInfo.height,usePresentedCanvas}),65000,
+      label+' '+shot.zoneId+' '+phase.id+(usePresentedCanvas?' presented WebGL canvas screenshot':' Babylon render-target screenshot'));
     const dataUrl=captureResult?.dataUrl||'';
     const prefix='data:image/png;base64,';
     if(!dataUrl.startsWith(prefix))throw new Error('Babylon render-target capture did not return a PNG data URL.');
     const encoded=dataUrl.slice(prefix.length);
     if(!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))throw new Error('Babylon render-target PNG payload is malformed.');
     bytes=Buffer.from(encoded,'base64');
-    pngAudit=inspectPng(bytes,label+' '+shot.zoneId+' '+phase.id+' babylon-render-target-msaa');
+    pngAudit=inspectPng(bytes,label+' '+shot.zoneId+' '+phase.id+' '+(usePresentedCanvas?'presented-webgl-canvas':'babylon-render-target-msaa'));
     if(pngAudit.width!==canvasInfo.width||pngAudit.height!==canvasInfo.height){
       throw new Error('Babylon render target returned '+pngAudit.width+'×'+pngAudit.height+' but canvas is '+canvasInfo.width+'×'+canvasInfo.height+'.');
     }
   }catch(error){
     captureErrors.renderTarget=String(error?.message||error);
-    throw new Error(label+' '+shot.zoneId+' '+phase.id+': Babylon render-target capture failed. '+JSON.stringify(captureErrors));
+    throw new Error(label+' '+shot.zoneId+' '+phase.id+': screenshot capture failed. '+JSON.stringify(captureErrors));
   }
-  const method=captureResult.method||'babylon-render-target-msaa';
+  const method=captureResult.method||(usePresentedCanvas?'presented-webgl-canvas-toBlob':'babylon-render-target-msaa');
   return {
     buffer:bytes,method,...pngAudit,
     visualAudit:{method:'Pillow report audit',pending:true},
@@ -215,9 +253,22 @@ async function buildComparisonShots(page) {
     {id:'surf-foam',label:'Espuma y rompiente',cameraRadius:1.62,cameraHeight:3.4,targetRadius:.965,targetHeight:.16},
     {id:'wet-dry-transition',label:'Arena húmeda y seca',cameraRadius:2.08,cameraHeight:7.0,targetRadius:.88,targetHeight:.42}
   ];
-  const selectedIndexes=captureScope==='single-coast-zone'?[0]:expectedIndexes;
-  // The focused coastal texture smoke must inspect the wet/dry sand boundary, not the foam overview.
-  const selectedProfiles=captureScope==='single-coast-zone'?viewProfiles.filter(profile=>profile.id==='wet-dry-transition'):viewProfiles;
+  const selectedIslandNumber=Number.parseInt(process.env.HRAFN_CAPTURE_ISLAND_INDEX||'1',10);
+  if(captureScope==='single-view'&&(!Number.isInteger(selectedIslandNumber)||selectedIslandNumber<1||selectedIslandNumber>13)){
+    throw new Error('HRAFN_CAPTURE_ISLAND_INDEX must be an island number from 1 to 13.');
+  }
+  const selectedIndexes=captureScope==='single-coast-zone'?[0]
+    :captureScope==='single-view'?[selectedIslandNumber-1]:expectedIndexes;
+  // The existing one-zone smoke keeps its wet/dry view; manual captures can choose either coastal camera.
+  const requestedProfile=process.env.HRAFN_CAPTURE_PROFILE||'wet-dry-transition';
+  if(captureScope==='single-view'&&!viewProfiles.some(profile=>profile.id===requestedProfile)){
+    throw new Error('HRAFN_CAPTURE_PROFILE must be wet-dry-transition or surf-foam.');
+  }
+  const selectedProfiles=captureScope==='single-coast-zone'
+    ?viewProfiles.filter(profile=>profile.id==='wet-dry-transition')
+    :captureScope==='single-view'
+      ?viewProfiles.filter(profile=>profile.id===requestedProfile)
+      :viewProfiles;
   for(const islandIndex of selectedIndexes){
     const island=runtime.islands[islandIndex];
     if(!island||![island.x,island.z,island.r].every(Number.isFinite)||island.r<4){
@@ -257,7 +308,7 @@ async function buildComparisonShots(page) {
       zones.push(zoneRecord);
     }
   }
-  const expectedFramesPerBuild=selectedIndexes.length*selectedProfiles.length*phases.length;
+  const expectedFramesPerBuild=shots.length;
   if(shots.length!==expectedFramesPerBuild)throw new Error('Presupuesto costero inesperado: se esperaban '+expectedFramesPerBuild+' vistas para el alcance '+captureScope+', se generaron '+shots.length+'.');
   if(shots.length>120)throw new Error('El comparador superaría el presupuesto seguro de 120 imágenes por versión: '+shots.length);
   return {shots,zones,islands:runtime.islands,planPath,profileCount:selectedProfiles.length,scope:captureScope,sourceCoverageIslandCount:expectedIndexes.length};
@@ -392,7 +443,7 @@ async function bootGame(label, url) {
 
   const target = new URL(url);
   target.searchParams.set('test', '1');
-  target.searchParams.set('captureBackend','render-target');
+  target.searchParams.set('captureBackend',captureScope==='single-view'?'canvas':'render-target');
   target.searchParams.delete('coastref');
   await page.goto(target.href, { waitUntil: 'domcontentloaded', timeout: 90000 });
 
@@ -479,7 +530,9 @@ async function bootGame(label, url) {
     if (!api || typeof api.prepareCaptureFrame !== 'function') {
       throw new Error('The game test API does not expose prepareCaptureFrame().');
     }
-    const prepared = await api.prepareCaptureFrame({ timeoutMs: 120000 });
+    const prepared = captureScope==='single-view'
+      ? {ready:true,verdict:'capture-only',method:'one-selected-camera-frame-barrier'}
+      : await api.prepareCaptureFrame({ timeoutMs: 120000 });
     const clock = window.__ELSN_ATMOSPHERE_CONTROLS;
     if (!clock || typeof clock.pause !== 'function' || typeof clock.setTime !== 'function') {
       throw new Error('The atmosphere clock does not expose pause() and setTime().');
@@ -511,8 +564,8 @@ async function bootGame(label, url) {
     }
     return trace.samples;
   });
-  const performance = captureScope==='single-coast-zone'
-    ? {label,sampleCount:0,skipped:true,skipReason:'El humo A/B de una zona valida capturas, no mide rendimiento con SwiftShader; las mediciones de GPU se realizan en una prueba dedicada.'}
+  const performance = ['single-coast-zone','single-view'].includes(captureScope)
+    ? {label,sampleCount:0,skipped:true,skipReason:'La captura puntual guarda evidencia visual; no ejecuta mediciones FPS ni diagnósticos de rendimiento.'}
     : await sampleGraphicsPerformance(page, label, startupHeapTrace);
   manifest.builds[label] = {
     url,
@@ -573,7 +626,10 @@ try {
     phasesPerZone: phases.length,
     viewsPerZoneAndPhase: 1,
     framesPerBuild: comparisonPlan.shots.length,
-    expectedFramesPerBuild: captureScope==='single-coast-zone'?4:104
+    expectedFramesPerBuild: comparisonPlan.shots.length,
+    selectedIslandIndex: captureScope==='single-view' ? comparisonPlan.shots[0]?.islandIndex ?? null : null,
+    selectedProfile: captureScope==='single-view' ? comparisonPlan.shots[0]?.inspectionPurpose ?? null : null,
+    selectedPhase: captureScope==='single-view' ? requestedPhase : 'all'
   };
   manifest.builds.before.captures = [];
   saveManifest();

@@ -16,6 +16,12 @@ for(const id of ["compareZone","compareRange","beforeImage","afterImage","differ
 assert.ok(workbench.includes("wbCaptureComparisonSlot") &&
  workbench.includes('move(sections.get("comparativa"),"wbCaptureComparisonSlot")'),
  "The Capturas main tab must receive the before/after comparison component.");
+for(const id of ["captureIslandIndex","captureProfile","capturePhase","captureRunButton","captureRunStatus"])
+ assert.ok(html.includes('id="'+id+'"'),"The one-view capture form is missing "+id);
+assert.ok(app.includes("async function launchSingleCapture")&&app.includes("capture_only:true")&&
+ app.includes("CAPTURE_BRANCH='feat/inspector-single-view-capture'")&&
+ app.includes("CAPTURE_BASELINE='release/elsn-0.6.407-final'"),
+ "The capture form must dispatch a one-view request against the correct candidate and baseline.");
 assert.ok(html.includes("<h3>Antes / después</h3>") && html.includes('id="compareDownloadBefore"') &&
  workbench.includes("wbCaptureComparisonSlot") &&
  html.includes("compareZone") && html.includes("compareRange"),
@@ -97,7 +103,7 @@ assert.ok(app.includes("COMPARACIÓN VERIFICADA") &&
  app.includes("Comprobando integridad de las imágenes originales"),
  "The before/after viewer must keep its controls disabled until both original images are successfully decoded.");
 
-for(const marker of ["expectedFramesPerBuild: captureScope==='single-coast-zone'?4:104","selectedIndexes=captureScope==='single-coast-zone'?[0]:expectedIndexes","sourceCoverageIslandCount:expectedIndexes.length","profilesPerIsland: comparisonPlan.profileCount","coast-island-","surf-foam","wet-dry-transition","cameraVerified","visualAudit","sha256:result.sha256","inspectCameraPair(row.before,row.after","clockReadback?.timeOfDay"])
+for(const marker of ["expectedFramesPerBuild: comparisonPlan.shots.length","selectedIndexes=captureScope==='single-coast-zone'?[0]",":captureScope==='single-view'?[selectedIslandNumber-1]","requestedProfile=process.env.HRAFN_CAPTURE_PROFILE||'wet-dry-transition'","requestedPhase=process.env.HRAFN_CAPTURE_PHASE||'dawn'","sourceCoverageIslandCount:expectedIndexes.length","profilesPerIsland: comparisonPlan.profileCount","coast-island-","surf-foam","wet-dry-transition","cameraVerified","visualAudit","sha256:result.sha256","inspectCameraPair(row.before,row.after","clockReadback?.timeOfDay"])
  assert.ok(hrafn.includes(marker),"Coastal A/B capture must verify the same camera and capture complete texture views: "+marker);
 for(const marker of ["def validate_capture_record","def validate_camera_pair","SHA-256 mismatch","PNG header dimensions mismatch","Camera mismatch on","Clock/tide mismatch"])
  assert.ok(report.includes(marker),"The comparison report must reject corrupted or mismatched A/B source images: "+marker);

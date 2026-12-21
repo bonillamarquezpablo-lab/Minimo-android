@@ -1,5 +1,6 @@
 name: Laboratorio nocturno y agentes especialistas — EL SIN NOMBRE
-# Optional graphics audit: run only when a visual or structural change needs evidence.
+# Full-world audit: run only when game rendering, assets or world simulation changes.
+# Inspector UI/capture-runner edits are covered by PR contracts and the manual capture-only path.
 
 on:
   # Run on push only when the Inspector/capture implementation itself changes.
@@ -9,7 +10,6 @@ on:
     paths:
       - 'scripts/fauna-visual-capture.mjs'
       - 'scripts/create_fauna_contact_sheet.py'
-      - 'scripts/run-unified-inspector.mjs'
       - 'scripts/publish-inspector-status.mjs'
       - 'scripts/explorer-patrol.mjs'
       - 'scripts/publish-explorer-patrol.mjs'
@@ -22,28 +22,14 @@ on:
       - 'index.html'
       - 'scripts/test_glb_loading.cjs'
       - 'scripts/test_release_contract.cjs'
-      - 'inspector/app.js'
-      - 'inspector/index.html'
-      - 'inspector/style.css'
-      - 'inspector/unified-workbench.css'
-      - 'scripts/test_inspector_capture_gallery_contract.cjs'
-      - 'scripts/test_session_report_diagnostics.cjs'
       - 'scripts/build_site.py'
       - 'scripts/validate_release.py'
       - 'scripts/test_mobile_runtime_stability.cjs'
       - 'scripts/player-startup-smoke.mjs'
       - 'scripts/startup-readiness-core.cjs'
-      - 'scripts/hrafn-before-after.mjs'
-      - 'scripts/create_hrafn_ab_report.py'
       - 'scripts/scene-capture-inspection.mjs'
       - 'scripts/scene-capture-plan.json'
-      - 'scripts/test_hrafn_before_after_contract.cjs'
       - 'scripts/test_fauna_visual_capture_contract.cjs'
-      - 'scripts/test_capture_reliability_contract.cjs'
-      - 'scripts/test_inspector_capture_skip_contract.cjs'
-      - 'scripts/test_inspector_workflows_contract.cjs'
-      - 'scripts/test_inspector_dashboard_contract.cjs'
-      - 'scripts/test_inspector_status_publication_contract.cjs'
       - 'scripts/test_texture_readiness_contract.cjs'
       - 'scripts/test_sand_material_v2_contract.cjs'
       - 'scripts/texture-readiness-smoke.mjs'
@@ -53,7 +39,6 @@ on:
       - 'scripts/test_coastal_reference_contract.cjs'
       - 'scripts/test_coastal_structure_grounding_contract.cjs'
       - 'scripts/test_startup_guard.cjs'
-      - '.github/workflows/coastal-reference.yml'
   # Runs the complete cloud lab nightly and a deep A/B pass every Sunday.
   schedule:
     - cron: '17 2 * * *'
@@ -72,6 +57,36 @@ on:
           - complete
           - deep
         default: quick
+      capture_only:
+        description: 'Genera solo una comparación A/B de una isla, cámara y hora. No ejecuta la auditoría general ni la patrulla.'
+        required: false
+        type: boolean
+        default: false
+      capture_island_index:
+        description: 'Número de isla para la captura puntual.'
+        required: false
+        type: choice
+        options: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13']
+        default: '1'
+      capture_profile:
+        description: 'Vista costera para la captura puntual.'
+        required: false
+        type: choice
+        options:
+          - wet-dry-transition
+          - surf-foam
+        default: wet-dry-transition
+      capture_phase:
+        description: 'Hora para la captura puntual. Todas genera las cuatro horas de la vista elegida.'
+        required: false
+        type: choice
+        options:
+          - dawn
+          - noon
+          - dusk
+          - midnight
+          - all
+        default: dawn
       before_ref:
         description: 'Rama o etiqueta que sirve como ANTES de la comparación visual.'
         required: false
@@ -151,7 +166,7 @@ jobs:
             el-sin-nombre-assets-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Resolve the exact baseline commit for before/after
-        if: (github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')
+        if: (github.event_name == 'workflow_dispatch' && (inputs.inspection_level == 'deep' || inputs.capture_only == true)) || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')
         id: baseline
         shell: bash
         env:
@@ -179,11 +194,25 @@ jobs:
           echo "sha=$BASE_SHA" >> "$GITHUB_OUTPUT"
           echo "Hrafn baseline: $BASE_REF ($BASE_SHA)"
 
+      - name: Restore the exact pre-texture baseline build
+        id: baseline_build_cache
+        if: (github.event_name == 'workflow_dispatch' && (inputs.inspection_level == 'deep' || inputs.capture_only == true)) || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')
+        uses: actions/cache@v4
+        with:
+          path: .cache/hrafn-before-dist
+          key: el-sin-nombre-baseline-dist-${{ steps.baseline.outputs.sha }}-${{ steps.asset_cache_fingerprint.outputs.fingerprint }}
+
       - name: Build the baseline game in an isolated worktree
-        if: (github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')
+        if: (github.event_name == 'workflow_dispatch' && (inputs.inspection_level == 'deep' || inputs.capture_only == true)) || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')
         env:
           HRAFN_BASE_SHA: ${{ steps.baseline.outputs.sha }}
         run: |
+          if [ -s "$GITHUB_WORKSPACE/.cache/hrafn-before-dist/index.html" ]; then
+            mkdir -p "$RUNNER_TEMP/hrafn-before-dist"
+            cp -a "$GITHUB_WORKSPACE/.cache/hrafn-before-dist/." "$RUNNER_TEMP/hrafn-before-dist/"
+            echo "Restored exact pre-texture baseline build from the commit-keyed cache."
+            exit 0
+          fi
           CANDIDATE_VERSION="$(tr -d '[:space:]' < VERSION)"
           if [ -z "$CANDIDATE_VERSION" ]; then
             echo "Cannot determine the candidate game version from VERSION."
@@ -325,6 +354,8 @@ jobs:
           echo "Hrafn A/B baseline selected: $BASELINE_SHA (release $BASELINE_VERSION; candidate $CANDIDATE_VERSION)"
           mv "$RUNNER_TEMP/hrafn-before-source/dist" "$RUNNER_TEMP/hrafn-before-dist"
           test -s "$RUNNER_TEMP/hrafn-before-dist/index.html"
+          mkdir -p "$GITHUB_WORKSPACE/.cache/hrafn-before-dist"
+          cp -a "$RUNNER_TEMP/hrafn-before-dist/." "$GITHUB_WORKSPACE/.cache/hrafn-before-dist/"
 
       - name: Install report image support
         if: inputs.inspection_level != 'quick'
@@ -365,7 +396,15 @@ jobs:
           node scripts/test_inspector_workflows_contract.cjs
           node scripts/test_graphics_quality_contract.cjs
 
+      - name: Restore the exact candidate build
+        id: candidate_build_cache
+        uses: actions/cache@v4
+        with:
+          path: dist
+          key: el-sin-nombre-candidate-dist-${{ github.sha }}-${{ steps.asset_cache_fingerprint.outputs.fingerprint }}
+
       - name: Build the complete game and packaged assets
+        if: steps.candidate_build_cache.outputs.cache-hit != 'true'
         run: python scripts/build_site.py
 
       - name: Save downloaded assets even when another resource fails
@@ -384,7 +423,7 @@ jobs:
       - name: Start candidate game server (and baseline only for Deep)
         id: candidate_server
         env:
-          INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
+          INSPECTOR_LEVEL: ${{ (github.event_name == 'workflow_dispatch' && inputs.capture_only == true && 'deep') || inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
         run: |
           if [ "$INSPECTOR_LEVEL" = "deep" ]; then
             python3 -m http.server 4176 --directory "$RUNNER_TEMP/hrafn-before-dist" > /tmp/elsn-hrafn-before-http.log 2>&1 &
@@ -408,13 +447,16 @@ jobs:
         id: unified_inspector
         env:
           INSPECTOR_TEST_URL: http://127.0.0.1:4175/
-          HRAFN_BEFORE_URL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')) && 'http://127.0.0.1:4176/' || '' }}
+          HRAFN_BEFORE_URL: ${{ ((github.event_name == 'workflow_dispatch' && (inputs.inspection_level == 'deep' || inputs.capture_only == true)) || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')) && 'http://127.0.0.1:4176/' || '' }}
           HRAFN_AFTER_URL: http://127.0.0.1:4175/
-          HRAFN_CAPTURE_SCOPE: full
-          INSPECTOR_CAPTURE_ONLY: ''
+          HRAFN_CAPTURE_SCOPE: ${{ github.event_name == 'workflow_dispatch' && inputs.capture_only == true && 'single-view' || 'full' }}
+          HRAFN_CAPTURE_ISLAND_INDEX: ${{ inputs.capture_island_index || '1' }}
+          HRAFN_CAPTURE_PROFILE: ${{ inputs.capture_profile || 'wet-dry-transition' }}
+          HRAFN_CAPTURE_PHASE: ${{ inputs.capture_phase || 'dawn' }}
+          INSPECTOR_CAPTURE_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.capture_only == true && 'capture-only' || '' }}
           CAPTURE_PLAN_INPUT: ${{ inputs.capture_plan }}
           CAPTURE_SEED: '20261110'
-          INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
+          INSPECTOR_LEVEL: ${{ (github.event_name == 'workflow_dispatch' && inputs.capture_only == true && 'deep') || inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
           INSPECTOR_GITHUB_TOKEN: ''
           INSPECTOR_STATUS_BRANCH: inspector-status
           INSPECTOR_DEFER_STATUS_PUBLISH: '1'
@@ -428,13 +470,13 @@ jobs:
 
       - name: Run physical specialist patrol across all 13 islands
         id: physical_patrol
-        if: always() && steps.candidate_server.outcome == 'success' && steps.unified_inspector.outcome == 'success'
+        if: always() && inputs.capture_only != true && steps.candidate_server.outcome == 'success' && steps.unified_inspector.outcome == 'success'
         env:
           PATROL_TEST_URL: http://127.0.0.1:4175/
         run: timeout --signal=TERM --kill-after=20s 12m node scripts/explorer-patrol.mjs
 
       - name: Validate specialist patrol coverage and evidence
-        if: always() && steps.physical_patrol.outcome == 'success'
+        if: always() && inputs.capture_only != true && steps.physical_patrol.outcome == 'success'
         run: node scripts/validate_explorer_patrol_report.mjs
 
       - name: Upload diagnostic manifests before the visual bundle
@@ -525,7 +567,7 @@ jobs:
           path: artifacts
 
       - name: Publish the physical patrol report to Inspector Center
-        if: always() && needs.unified-inspector.result == 'success' && steps.status_payload.outcome == 'success'
+        if: always() && inputs.capture_only != true && needs.unified-inspector.result == 'success' && steps.status_payload.outcome == 'success'
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
