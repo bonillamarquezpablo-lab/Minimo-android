@@ -47,8 +47,8 @@ async function safeCloseBrowser(browser) {
 }
 
 const captureScope=process.env.HRAFN_CAPTURE_SCOPE||'full';
-if(!['full','single-coast-zone','single-view'].includes(captureScope)){
-  throw new Error('HRAFN_CAPTURE_SCOPE must be full, single-coast-zone or single-view.');
+if(!['full','single-coast-zone','single-view','capture-batch'].includes(captureScope)){
+  throw new Error('HRAFN_CAPTURE_SCOPE must be full, single-coast-zone, single-view or capture-batch.');
 }
 const allPhases = [
   { id: 'dawn', hour: 6 },
@@ -57,10 +57,10 @@ const allPhases = [
   { id: 'midnight', hour: 0 }
 ];
 const requestedPhase=process.env.HRAFN_CAPTURE_PHASE||'dawn';
-if(captureScope==='single-view'&&!['all',...allPhases.map(phase=>phase.id)].includes(requestedPhase)){
+if(['single-view','capture-batch'].includes(captureScope)&&!['all',...allPhases.map(phase=>phase.id)].includes(requestedPhase)){
   throw new Error('HRAFN_CAPTURE_PHASE must be dawn, noon, dusk, midnight or all.');
 }
-const phases=captureScope==='single-view'&&requestedPhase!=='all'
+const phases=['single-view','capture-batch'].includes(captureScope)&&requestedPhase!=='all'
   ?allPhases.filter(phase=>phase.id===requestedPhase)
   :allPhases;
 
@@ -109,7 +109,7 @@ function inspectCameraPair(before, after, label) {
 
 async function captureZoneFrame(page, shot, phase, label) {
   const captureStartedAt=Date.now();
-  const usePresentedCanvas=captureScope==='single-view';
+  const usePresentedCanvas=['single-view','capture-batch'].includes(captureScope);
   const prepared = await withTimeout(page.evaluate(async ({camera, hour, tide, usePresentedCanvas}) => {
     const clock = window.__ELSN_ATMOSPHERE_CONTROLS;
     const api = window.__ELSN_TEST__;
@@ -257,18 +257,42 @@ async function buildComparisonShots(page) {
   if(captureScope==='single-view'&&(!Number.isInteger(selectedIslandNumber)||selectedIslandNumber<1||selectedIslandNumber>13)){
     throw new Error('HRAFN_CAPTURE_ISLAND_INDEX must be an island number from 1 to 13.');
   }
+  const parseIslandList=(raw,fallback)=>{
+    const values=String(raw||fallback).split(',').map(value=>Number.parseInt(value.trim(),10));
+    if(!values.length||values.some(value=>!Number.isInteger(value)||value<1||value>13)||new Set(values).size!==values.length){
+      throw new Error('HRAFN_CAPTURE_ISLANDS must contain unique island numbers from 1 to 13.');
+    }
+    return values;
+  };
+  const selectedIslandNumbers=captureScope==='capture-batch'
+    ?parseIslandList(process.env.HRAFN_CAPTURE_ISLANDS,'1,2')
+    :captureScope==='single-view'?[selectedIslandNumber]
+    :expectedIndexes.map(index=>index+1);
+  if(captureScope==='capture-batch'&&selectedIslandNumbers.length!==2){
+    throw new Error('capture-batch requires exactly two selected islands to keep the 16-view budget.');
+  }
   const selectedIndexes=captureScope==='single-coast-zone'?[0]
-    :captureScope==='single-view'?[selectedIslandNumber-1]:expectedIndexes;
-  // The existing one-zone smoke keeps its wet/dry view; manual captures can choose either coastal camera.
+    :['single-view','capture-batch'].includes(captureScope)?selectedIslandNumbers.map(value=>value-1):expectedIndexes;
+  // The batch uses both canonical coastal profiles and all four phases for exact 104-set matching.
   const requestedProfile=process.env.HRAFN_CAPTURE_PROFILE||'wet-dry-transition';
   if(captureScope==='single-view'&&!viewProfiles.some(profile=>profile.id===requestedProfile)){
     throw new Error('HRAFN_CAPTURE_PROFILE must be wet-dry-transition or surf-foam.');
   }
-  const selectedProfiles=captureScope==='single-coast-zone'
-    ?viewProfiles.filter(profile=>profile.id==='wet-dry-transition')
-    :captureScope==='single-view'
-      ?viewProfiles.filter(profile=>profile.id===requestedProfile)
-      :viewProfiles;
+  const parseProfileList=(raw,fallback)=>{
+    const values=String(raw||fallback).split(',').map(value=>value.trim());
+    if(!values.length||values.some(value=>!viewProfiles.some(profile=>profile.id===value))||new Set(values).size!==values.length){
+      throw new Error('HRAFN_CAPTURE_PROFILES must contain unique valid coastal profiles.');
+    }
+    return values;
+  };
+  const selectedProfileIds=captureScope==='capture-batch'
+    ?parseProfileList(process.env.HRAFN_CAPTURE_PROFILES,'surf-foam,wet-dry-transition')
+    :captureScope==='single-view'?[requestedProfile]
+    :captureScope==='single-coast-zone'?['wet-dry-transition']:viewProfiles.map(profile=>profile.id);
+  if(captureScope==='capture-batch'&&selectedProfileIds.length!==2){
+    throw new Error('capture-batch requires both coastal profiles to keep the 16-view budget.');
+  }
+  const selectedProfiles=viewProfiles.filter(profile=>selectedProfileIds.includes(profile.id));
   for(const islandIndex of selectedIndexes){
     const island=runtime.islands[islandIndex];
     if(!island||![island.x,island.z,island.r].every(Number.isFinite)||island.r<4){
@@ -443,7 +467,7 @@ async function bootGame(label, url) {
 
   const target = new URL(url);
   target.searchParams.set('test', '1');
-  target.searchParams.set('captureBackend',captureScope==='single-view'?'canvas':'render-target');
+  target.searchParams.set('captureBackend',['single-view','capture-batch'].includes(captureScope)?'canvas':'render-target');
   target.searchParams.delete('coastref');
   await page.goto(target.href, { waitUntil: 'domcontentloaded', timeout: 90000 });
 
@@ -530,8 +554,8 @@ async function bootGame(label, url) {
     if (!api || typeof api.prepareCaptureFrame !== 'function') {
       throw new Error('The game test API does not expose prepareCaptureFrame().');
     }
-    const prepared = captureScope==='single-view'
-      ? {ready:true,verdict:'capture-only',method:'one-selected-camera-frame-barrier'}
+    const prepared = ['single-view','capture-batch'].includes(captureScope)
+      ? {ready:true,verdict:'capture-only',method:'selected-camera-frame-barrier'}
       : await api.prepareCaptureFrame({ timeoutMs: 120000 });
     const clock = window.__ELSN_ATMOSPHERE_CONTROLS;
     if (!clock || typeof clock.pause !== 'function' || typeof clock.setTime !== 'function') {
@@ -564,7 +588,7 @@ async function bootGame(label, url) {
     }
     return trace.samples;
   });
-  const performance = ['single-coast-zone','single-view'].includes(captureScope)
+  const performance = ['single-coast-zone','single-view','capture-batch'].includes(captureScope)
     ? {label,sampleCount:0,skipped:true,skipReason:'La captura puntual guarda evidencia visual; no ejecuta mediciones FPS ni diagnósticos de rendimiento.'}
     : await sampleGraphicsPerformance(page, label, startupHeapTrace);
   manifest.builds[label] = {
@@ -629,7 +653,9 @@ try {
     expectedFramesPerBuild: comparisonPlan.shots.length,
     selectedIslandIndex: captureScope==='single-view' ? comparisonPlan.shots[0]?.islandIndex ?? null : null,
     selectedProfile: captureScope==='single-view' ? comparisonPlan.shots[0]?.inspectionPurpose ?? null : null,
-    selectedPhase: captureScope==='single-view' ? requestedPhase : 'all'
+    selectedIslands: captureScope==='capture-batch' ? selectedIslandNumbers : null,
+    selectedProfiles: captureScope==='capture-batch' ? selectedProfileIds : null,
+    selectedPhase: ['single-view','capture-batch'].includes(captureScope) ? requestedPhase : 'all'
   };
   manifest.builds.before.captures = [];
   saveManifest();
