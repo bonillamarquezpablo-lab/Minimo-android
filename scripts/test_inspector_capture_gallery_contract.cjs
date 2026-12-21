@@ -122,3 +122,13 @@ assert.ok(css.includes("#comparativa .capture-compare-stage") &&
  css.includes("max-height:none"),
  "The exact 16:9 override must win over legacy mobile stage-height rules.");
 console.log("Compact history index and mobile 16:9 override contract: PASS");
+
+
+assert.ok(html.indexOf('<article class="panel compare-panel capture-lab">')>=0 &&
+  html.indexOf('<article class="panel compare-panel capture-lab">')<html.indexOf('<article class="panel capture-request-panel"'),
+  "The verified before/after comparator must be the first workspace panel; quick capture follows it.");
+assert.ok(html.includes('unified-workbench.css?v=23') &&
+  workbenchCss.includes('#comparativa .capture-compact-selectors') &&
+  workbenchCss.includes('@media(max-width:760px)') &&
+  workbenchCss.includes('#comparativa .capture-phase-tabs'),
+  "The compact mobile-first capture layout must ship with a fresh CSS cache key.");
