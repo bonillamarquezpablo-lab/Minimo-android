@@ -167,6 +167,39 @@ async function publishComparisonPreviews(manifest){
   return result;
 }
 
+function buildPublishedComparisonIndex(comparison,persistence){
+  const zones=(Array.isArray(comparison?.zones)?comparison.zones:[]).map(zone=>({
+    id:zone.id,
+    label:zone.label||zone.id,
+    islandIndex:zone.islandIndex??null,
+    phases:(Array.isArray(zone.phases)?zone.phases:[]).map(phase=>({
+      id:phase.id,
+      hour:phase.hour??null,
+      before:{
+        cameraVerified:phase.before?.cameraVerified===true,
+        width:phase.before?.width??null,
+        height:phase.before?.height??null
+      },
+      after:{
+        cameraVerified:phase.after?.cameraVerified===true,
+        width:phase.after?.width??null,
+        height:phase.after?.height??null
+      },
+      comparison:phase.comparison||null
+    }))
+  }));
+  return {
+    schema:1,
+    runId:RUN_ID,
+    generatedAt:new Date().toISOString(),
+    builds:comparison?.builds||{},
+    phases:Array.isArray(comparison?.phases)?comparison.phases:[],
+    zones,
+    previews:persistence?.previews||{},
+    previewPersistence:persistence
+  };
+}
+
 async function main(){
   if(!RUN_ID||!REPOSITORY||!TOKEN)throw new Error('Faltan GITHUB_RUN_ID, GITHUB_REPOSITORY o el token de GitHub con permiso de escritura.');
   const manifestPath=path.resolve('artifacts/unified-inspector/manifest.json');
@@ -179,6 +212,25 @@ async function main(){
   if(manifest.results?.beforeAfter){
     manifest.results.beforeAfter.previews=persistence.previews||{};
     manifest.results.beforeAfter.previewPersistence=persistence;
+  }
+
+  // The Inspector reads a compact, public comparison index separately from the
+  // detailed run report. Publish it only after every full-resolution A/B image
+  // has been saved and verified, so the mobile viewer can load captures directly
+  // without a manual ZIP import or downloading the entire report.
+  if(persistence.status==='published'&&persistence.completeness==='complete'){
+    const sourceComparison=readJson(path.resolve('artifacts/hrafn-before-after/manifest.json'))||
+      manifest.results?.beforeAfter||{};
+    const comparisonIndex=buildPublishedComparisonIndex(sourceComparison,persistence);
+    const indexPath='runs/'+RUN_ID+'-comparison.json';
+    await putFile(indexPath,Buffer.from(JSON.stringify(comparisonIndex,null,2)+'\\n'),
+      'Publish compact automatic comparison index for run '+RUN_ID);
+    console.log('[INSPECTOR_COMPARISON_INDEX_PUBLISHED] '+JSON.stringify({
+      runId:RUN_ID,zones:comparisonIndex.zones.length,
+      verifiedPairs:comparisonIndex.zones.reduce((sum,zone)=>sum+zone.phases.filter(phase=>
+        phase.before.cameraVerified&&phase.after.cameraVerified).length,0),
+      assets:persistence.assets||0,indexPath
+    }));
   }
 
   if(manifest.level==='deep'&&manifest.visualCapturesSkipped!==true){
