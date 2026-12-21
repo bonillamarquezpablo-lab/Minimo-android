@@ -163,7 +163,7 @@ async function captureZoneFrame(page, shot, phase, label) {
     let frameBarrier;
     if(usePresentedCanvas){
       if(typeof api.waitForRenderFrame!=='function'||
-        (typeof api.captureCanvasBlob!=='function'&&typeof api.captureCanvas!=='function')){
+        typeof api.captureCanvasBlob!=='function'){
         throw new Error('El juego no expone las API de captura del lienzo presentado.');
       }
       frameBarrier=await api.waitForRenderFrame({timeoutMs:60000});
@@ -249,7 +249,7 @@ async function captureZoneFrame(page, shot, phase, label) {
     captureErrors.renderTarget=String(error?.message||error);
     throw new Error(label+' '+shot.zoneId+' '+phase.id+': screenshot capture failed. '+JSON.stringify(captureErrors));
   }
-  const method=captureResult.method||(usePresentedCanvas?'playwright-composited-webgl-canvas':'babylon-render-target-msaa');
+  const method=captureResult.method||(usePresentedCanvas?'webgl-canvas-toBlob-png':'babylon-render-target-msaa');
   return {
     buffer:bytes,method,...pngAudit,
     visualAudit:{method:'Pillow report audit',pending:true},
@@ -518,7 +518,7 @@ async function bootGame(label, url) {
     await page.waitForFunction(
       () => !!window.__ELSN_TEST__ &&
         typeof window.__ELSN_TEST__.prepareCaptureFrame === 'function' &&
-        typeof window.__ELSN_TEST__.captureCanvas === 'function',
+        typeof window.__ELSN_TEST__.captureCanvasBlob === 'function',
       undefined,
       { timeout: 30000, polling: 250 }
     );
@@ -587,8 +587,8 @@ async function bootGame(label, url) {
     if (!clock || typeof clock.pause !== 'function' || typeof clock.setTime !== 'function') {
       throw new Error('The atmosphere clock does not expose pause() and setTime().');
     }
-    if (typeof api.captureCanvas !== 'function') {
-      throw new Error('The game test API does not expose captureCanvas().');
+    if (typeof api.captureCanvasBlob !== 'function') {
+      throw new Error('The game test API does not expose asynchronous captureCanvasBlob().');
     }
     return {
       build: api.build || null,
