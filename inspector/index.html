@@ -419,6 +419,29 @@
           <summary>Mediciones y resumen de capturas</summary>
           <div class="capture-overview-grid" aria-label="Resumen de la comparación">
             <article class="capture-overview-metric"><span>ZONAS</span><strong id="compareZoneCount">—</strong><small>Encuadres del archipiélago</small></article>
+      
+            <article class="capture-overview-metric"><span>HORAS</span><strong id="comparePhaseCount">—</strong><small>De cuatro condiciones de luz</small></article>
+            <article class="capture-overview-metric"><span>DIFERENCIA DE ZONA</span><strong id="compareZoneDelta">—</strong><small>Píxeles modificados</small></article>
+            <article class="capture-overview-metric"><span>ESTADO</span><strong id="compareCaptureState">Pendiente</strong><small id="compareCaptureStateNote">Esperando evidencia visual</small></article>
+          </div>
+          <aside class="compare-controls capture-inspector-panel">
+            <div class="capture-delta-feature">
+              <span>PIXELES DIFERENTES</span>
+              <strong id="compareChangedRatio">—</strong>
+              <small id="compareChangedPixels">Sin medición disponible</small>
+            </div>
+            <div class="capture-detail-list">
+              <div><span>Sincronización de cámara</span><strong id="compareCameraStatus">Pendiente</strong></div>
+              <div><span>Variación media de color</span><strong id="compareMeanDelta">—</strong></div>
+              <div><span>Cambio de detalle visual</span><strong id="compareEdgeDelta">—</strong></div>
+              <div><span>Estado de esta captura</span><strong id="compareCaptureStatus">Pendiente de datos</strong></div>
+              <div><span>Referencia</span><strong id="compareVersionPair">Antes → Después</strong></div>
+            </div>
+          </aside>
+          <p class="capture-method-note">El mapa resalta los píxeles que han cambiado; no decide por sí solo si un cambio es una mejora o un deterioro.</p>
+          <p class="capture-method-note">Las dos versiones se capturan con la misma semilla, punto de cámara, zona y hora. Las diferencias de píxeles sirven como evidencia visual; no son una puntuación automática de calidad.</p>
+        </details>
+      </article>
       <article class="panel capture-request-panel" aria-labelledby="captureRequestTitle">
         <div class="capture-request-heading">
           <div><span class="capture-lab-kicker">CAPTURA RÁPIDA</span><h3 id="captureRequestTitle">Nueva captura</h3><p>Elige isla, vista y hora. Solo se captura esa selección.</p></div>
@@ -454,28 +477,6 @@
           <span id="captureRunStatus" role="status" aria-live="polite">Por defecto: 2 imágenes (ANTES y DESPUÉS). Las cuatro horas generan 8 imágenes.</span>
         </div>
         <p class="capture-request-note">La primera vez tendrás que autorizar el inicio directo de GitHub en Ajustes avanzados. Las imágenes se guardarán en el historial del Centro.</p>
-      </article>
-            <article class="capture-overview-metric"><span>HORAS</span><strong id="comparePhaseCount">—</strong><small>De cuatro condiciones de luz</small></article>
-            <article class="capture-overview-metric"><span>DIFERENCIA DE ZONA</span><strong id="compareZoneDelta">—</strong><small>Píxeles modificados</small></article>
-            <article class="capture-overview-metric"><span>ESTADO</span><strong id="compareCaptureState">Pendiente</strong><small id="compareCaptureStateNote">Esperando evidencia visual</small></article>
-          </div>
-          <aside class="compare-controls capture-inspector-panel">
-            <div class="capture-delta-feature">
-              <span>PIXELES DIFERENTES</span>
-              <strong id="compareChangedRatio">—</strong>
-              <small id="compareChangedPixels">Sin medición disponible</small>
-            </div>
-            <div class="capture-detail-list">
-              <div><span>Sincronización de cámara</span><strong id="compareCameraStatus">Pendiente</strong></div>
-              <div><span>Variación media de color</span><strong id="compareMeanDelta">—</strong></div>
-              <div><span>Cambio de detalle visual</span><strong id="compareEdgeDelta">—</strong></div>
-              <div><span>Estado de esta captura</span><strong id="compareCaptureStatus">Pendiente de datos</strong></div>
-              <div><span>Referencia</span><strong id="compareVersionPair">Antes → Después</strong></div>
-            </div>
-          </aside>
-          <p class="capture-method-note">El mapa resalta los píxeles que han cambiado; no decide por sí solo si un cambio es una mejora o un deterioro.</p>
-          <p class="capture-method-note">Las dos versiones se capturan con la misma semilla, punto de cámara, zona y hora. Las diferencias de píxeles sirven como evidencia visual; no son una puntuación automática de calidad.</p>
-        </details>
       </article>
     </section>
 
