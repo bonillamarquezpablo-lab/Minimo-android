@@ -101,6 +101,8 @@ def validate_capture_record(record, expected_hour, label):
     if method == "manual-static-scene-render":
         if barrier.get("renderLoopStopped") is not True or barrier.get("manualFrameRendered") is not True:
             raise SystemExit("Manual static capture did not render one frame with Babylon paused: " + label)
+        if barrier.get("frameEndSignalled") is not True:
+            raise SystemExit("Manual static capture did not close the Babylon frame: " + label)
         if barrier.get("waterReflectionDisabled") is not False:
             raise SystemExit("Manual static capture unexpectedly disabled water reflections: " + label)
     elif method == "webgl-canvas-async-blob":
