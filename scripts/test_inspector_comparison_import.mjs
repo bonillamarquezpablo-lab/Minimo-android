@@ -290,7 +290,7 @@ try{
   await remotePage.goto(base+'/inspector/index.html',{waitUntil:'domcontentloaded',timeout:30000});
   await remotePage.locator('#wbTabButtonCapturas').click();
   await remotePage.locator('#wbTabCapturas').waitFor({state:'visible',timeout:15000});
-  await remotePage.waitForFunction(()=>document.getElementById('compareImportStatus')?.textContent.includes('Comparación cargada automáticamente'),null,{timeout:30000});
+  await remotePage.waitForFunction(()=>document.getElementById('compareImportStatus')?.textContent.includes('Archivo original: 104 parejas'),null,{timeout:30000});
   await remotePage.waitForFunction(()=>{
     const stage=document.getElementById('compareStage');
     const before=document.getElementById('beforeImage'),after=document.getElementById('afterImage');
