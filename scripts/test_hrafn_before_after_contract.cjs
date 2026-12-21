@@ -34,6 +34,7 @@ assert.match(capture,/captureErrors\.renderTarget/,'A failed render-target captu
 assert.match(capture,/captureBackend',\['single-view','capture-batch'\]\.includes\(captureScope\)\?'canvas':'render-target'/,'Quick single-view and batch captures use the presented canvas.');
 assert.match(capture,/usePresentedCanvas=\['single-view','capture-batch'\]\.includes\(captureScope\)/,'Quick single-view and batch captures use the presented frame.');
 assert.match(capture,/api\.renderStaticCaptureFrame\(\)/,'A quick screenshot must render one full-quality static frame after pausing Babylon.');
+assert.match(capture,/frameBarrier\?\.frameEndSignalled!==true/,'A quick screenshot must reject a manually rendered frame that never signalled frame end.');
 assert.doesNotMatch(capture,/page\.screenshot\(/,'Quick A/B captures must not use a page-wide browser screenshot that can stall on WebGL compositing.');
 assert.match(capture,/api\.captureCanvasBlob\(\)/,'Quick A/B captures must use the asynchronous PNG Blob API exposed by the game.');
 assert.match(capture,/reader\.readAsDataURL\(blob\)/,'Quick A/B captures must serialize the asynchronous PNG Blob without a browser page screenshot.');
@@ -93,6 +94,9 @@ assert.match(report,/deviation < 2\.2/,'The report builder must perform the stri
 assert.match(game,/testWaterCaptureFreeze=freeze===true/);
 assert.match(game,/waitForRenderFrame:async\(\{timeoutMs=60000\}=\{\}\)/,'The game must expose a lightweight render-loop barrier for repeated A/B frames.');
 assert.match(game,/renderStaticCaptureFrame:\(\)=>\{/,'The game must expose a one-frame static capture API that retains water reflections.');
+assert.match(game,/engine\.beginFrame\(\)[\s\S]*scene\.render\(\)[\s\S]*engine\.endFrame\(\)/,
+  'A paused manual Babylon capture must be wrapped in beginFrame/endFrame so the frame is actually presented.');
+assert.match(game,/frameEndSignalled/,'The game must report that the manual Babylon frame ended before the PNG is read.');
 assert.match(game,/captureSceneScreenshot:async/,'The game must expose a deterministic render-target screenshot API for A/B capture.');
 assert.match(game,/preserveDrawingBuffer:testModeEnabled&&!captureRenderTargetMode/,'The A/B capture mode must avoid the costly preserved WebGL backbuffer.');
 assert.match(game,/CreateScreenshotUsingRenderTargetAsync/,'A/B screenshots must be rendered to a separate texture and read back from it.');
