@@ -171,9 +171,12 @@ async function captureZoneFrame(page, shot, phase, label) {
       return await api.captureSceneScreenshot({width,height});
     },{width:canvasInfo.width,height:canvasInfo.height}),65000,
       label+' '+shot.zoneId+' '+phase.id+' Babylon render-target screenshot');
-    const match=/^data:image\\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(captureResult?.dataUrl||'');
-    if(!match)throw new Error('Babylon render-target capture did not return a PNG data URL.');
-    bytes=Buffer.from(match[1],'base64');
+    const dataUrl=captureResult?.dataUrl||'';
+    const prefix='data:image/png;base64,';
+    if(!dataUrl.startsWith(prefix))throw new Error('Babylon render-target capture did not return a PNG data URL.');
+    const encoded=dataUrl.slice(prefix.length);
+    if(!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))throw new Error('Babylon render-target PNG payload is malformed.');
+    bytes=Buffer.from(encoded,'base64');
     pngAudit=inspectPng(bytes,label+' '+shot.zoneId+' '+phase.id+' babylon-render-target-msaa');
     if(pngAudit.width!==canvasInfo.width||pngAudit.height!==canvasInfo.height){
       throw new Error('Babylon render target returned '+pngAudit.width+'×'+pngAudit.height+' but canvas is '+canvasInfo.width+'×'+canvasInfo.height+'.');
