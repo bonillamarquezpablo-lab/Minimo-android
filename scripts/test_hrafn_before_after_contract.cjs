@@ -204,7 +204,7 @@ assert.match(capture,/initial canvas dimensions/);
 // The fast batch is exactly two canonical islands x two coastal views x four hours.
 assert.match(capture,/captureScope==='capture-batch'&&selectedIslandNumbers.length!==2/);
 assert.match(capture,/captureScope==='capture-batch'&&selectedProfileIds.length!==2/);
-assert.match(capture,/referencePlan\.sourceOriginalRunId==='50818288471'/);
+assert.match(capture,/referencePlan\.sourceOriginalRunId!=='50818288471'/);
 assert.match(capture,/cameraReadbackMatchesReference\(result\.cameraReadback,shot\.referenceCamera\)/);
 assert.match(capture,/captureScope==='matched-original-16'/);
 assert.match(capture,/selectedIslands: \['capture-batch','matched-original-16'\]\.includes\(captureScope\) \? comparisonPlan\.selectedIslandNumbers : null/);
