@@ -139,10 +139,10 @@ async function publishComparisonPreviews(){
   let published=0;
   const result={status:'failed',runId:STATUS_RUN_ID||null,branch:STATUS_BRANCH,zones:0,assets:0,previews,error:null};
   if(!STATUS_TOKEN&&process.env.INSPECTOR_DEFER_STATUS_PUBLISH==='1'){
-    result.status='pending-approval';
+    result.status='pending-publication';
     result.deferred=true;
     result.zones=zones.length;
-    result.reason='Las capturas verificadas se guardarán en el historial cuando se apruebe la publicación protegida.';
+    result.reason='Las capturas verificadas se guardarán automáticamente en el historial del Centro de Inspección al finalizar este paso.';
     return result;
   }
   try{
