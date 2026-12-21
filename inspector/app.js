@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const OWNER='bonillamarquezpablo-lab', REPO='Minimo-android', WORKFLOW='coastal-reference.yml';
-  const CAPTURE_BRANCH='feat/inspector-single-view-capture';
+  const CAPTURE_BRANCH='feat/inspector-coastal-texture-ab-capture';
   const CAPTURE_BASELINE='release/elsn-0.6.407-final';
   const STATUS_BRANCH='inspector-status';
   const API='https://api.github.com/repos/'+OWNER+'/'+REPO;
