@@ -2825,8 +2825,8 @@ startupModelPrefetchReport.status='fetching-in-background';
   const stepX=Math.max(1,Math.round(sw/size)),stepY=Math.max(1,Math.round(sh/size));
   for(let y=0;y<size;y++)for(let x=0;x<size;x++){
    const px=Math.floor((x+.5)*sw/size),py=Math.floor((y+.5)*sh/size);
-   const dx=(luminance(px+stepX,py)-luminance(px-stepX,py))*1.65;
-   const dy=(luminance(px,py+stepY)-luminance(px,py-stepY))*1.65;
+   const dx=(luminance(px+stepX,py)-luminance(px-stepX,py))*0.95;
+   const dy=(luminance(px,py+stepY)-luminance(px,py-stepY))*0.95;
    let nx=-dx,ny=-dy,nz=1,length=Math.hypot(nx,ny,nz)||1;
    nx/=length;ny/=length;nz/=length;
    const i=(y*size+x)*4;
@@ -2896,7 +2896,7 @@ startupModelPrefetchReport.status='fetching-in-background';
  }
  const normalGrass=makeDetailNormal('Grass normal detail',13,.56),normalSand=makeDetailNormal('Sand normal detail',29,.30),normalStone=makeDetailNormal('Stone normal detail',41,.72),normalCloth=makeDetailNormal('Wool normal detail',57,.30),normalLeather=makeDetailNormal('Leather normal detail',73,.42),normalWood=makeDetailNormal('Timber normal detail',89,.42);
  normalGrass.level=.42;normalSand.level=.24;normalStone.level=.48;normalCloth.level=.22;normalLeather.level=.34;normalWood.level=.30;
- [M.grass,M.grass2,M.darkGrass].forEach(m=>m.bumpTexture=normalGrass);M.sand.bumpTexture=texCoastalSandNormalPbr;M.sand.bumpTexture.level=.42;
+ [M.grass,M.grass2,M.darkGrass].forEach(m=>m.bumpTexture=normalGrass);M.sand.bumpTexture=texCoastalSandNormalPbr;M.sand.bumpTexture.level=.72;
  [M.stone,M.stoneLight].forEach(m=>m.bumpTexture=normalStone);
  [M.tunic,M.red,M.blueCloth,M.greenCloth,M.ochreCloth,M.fur].forEach(m=>m.bumpTexture=normalCloth);
  M.leather.bumpTexture=normalLeather;[M.wood,M.woodLight,M.woodDark,M.bark,M.thatch,M.birch,M.hutWoodAmber,M.hutWoodWeathered,M.hutWoodDeep,M.hutThatchGold,M.hutThatchShade].forEach(m=>m.bumpTexture=normalWood);M.hutStone.bumpTexture=normalStone;M.hutMoss.bumpTexture=normalGrass;
@@ -3013,7 +3013,7 @@ startupModelPrefetchReport.status='fetching-in-background';
 
  const albedoNormalTerrain=makeAlbedoNormal('Albedo-derived terrain normal',texTerrain,.48,512,true),albedoNormalGrass=makeAlbedoNormal('Albedo-derived grass normal',texGrass,.72,512,true),albedoNormalSand=makeAlbedoNormal('Albedo-derived sand normal',texCoastalSand,.72,512,true),albedoNormalStone=makeAlbedoNormal('Albedo-derived stone normal',texStone,.86,384),albedoNormalWood=makeAlbedoNormal('Albedo-derived timber normal',texWood,.90,384),albedoNormalBark=makeAlbedoNormal('Albedo-derived bark normal',texBark,.82,384),albedoNormalCloth=makeAlbedoNormal('Albedo-derived wool normal',texCloth,.34,256),albedoNormalLeather=makeAlbedoNormal('Albedo-derived leather normal',texLeather,.52,256),albedoNormalWater=makeAlbedoNormal('Albedo-derived water normal',texWater,.23,256);
  [M.grass,M.grass2,M.darkGrass].forEach(m=>{m.bumpTexture=albedoNormalGrass;m.bumpTexture.level=.44;});
- M.sand.bumpTexture=texCoastalSandNormalPbr;M.sand.bumpTexture.level=.42;
+ M.sand.bumpTexture=texCoastalSandNormalPbr;M.sand.bumpTexture.level=.72;
  [M.stone,M.stoneLight].forEach(m=>{m.bumpTexture=albedoNormalStone;m.bumpTexture.level=.48;});
  [M.wood,M.woodLight,M.woodDark].forEach(m=>{m.bumpTexture=albedoNormalWood;m.bumpTexture.level=.34;});
  [M.bark,M.birch].forEach(m=>{m.bumpTexture=albedoNormalBark;m.bumpTexture.level=.36;});
