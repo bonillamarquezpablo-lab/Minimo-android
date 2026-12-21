@@ -238,3 +238,10 @@ assert.match(workflow,/static_frame_start = game_source\.find\("   renderStaticC
   'The baseline builder must detect an existing capture API before inserting a replacement.');
 assert.match(workflow,/required_frame_flags = \("sceneReadyWaitMs", "frameEndSignalled", "waterReflectionWasEnabled", "waterReflectionMeshes"\)/,
   'A stale baseline capture API must be replaced with the scene-ready reflection-safe implementation.');
+
+
+// The focused capture batch must see the sand and foam at inspection distance.
+assert.match(capture,/\{id:'surf-foam'[^\n]*cameraRadius:1\.24,cameraHeight:1\.8,targetRadius:\.98,targetHeight:\.14/,
+  'Foam comparison must use a low, close shoreline camera.');
+assert.match(capture,/\{id:'wet-dry-transition'[^\n]*cameraRadius:1\.32,cameraHeight:3\.0,targetRadius:\.78,targetHeight:\.24/,
+  'Wet/dry comparison must inspect the sand boundary at close range.');
