@@ -16,6 +16,12 @@ for(const id of ["compareZone","compareRange","beforeImage","afterImage","differ
 assert.ok(workbench.includes("wbCaptureComparisonSlot") &&
  workbench.includes('move(sections.get("comparativa"),"wbCaptureComparisonSlot")'),
  "The Capturas main tab must receive the before/after comparison component.");
+for(const id of ["captureIslandIndex","captureProfile","capturePhase","captureRunButton","captureRunStatus"])
+ assert.ok(html.includes('id="'+id+'"'),"The one-view capture form is missing "+id);
+assert.ok(app.includes("async function launchSingleCapture")&&app.includes("capture_only:true")&&
+ app.includes("CAPTURE_BRANCH='feat/inspector-coastal-texture-ab-capture'")&&
+ app.includes("CAPTURE_BASELINE='release/elsn-0.6.407-final'"),
+ "The capture form must dispatch a one-view request against the correct candidate and baseline.");
 assert.ok(html.includes("<h3>Antes / después</h3>") && html.includes('id="compareDownloadBefore"') &&
  workbench.includes("wbCaptureComparisonSlot") &&
  html.includes("compareZone") && html.includes("compareRange"),
