@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the current HRAFN A/B manifest gate, including scene readiness, reflections and frame-end evidence."""
+"""Exercise HRAFN A/B integrity, including the 24-view Island 1 same-runtime-camera replay path."""
 import hashlib
 import json
 import math
