@@ -96,13 +96,15 @@ const sandStart=html.indexOf('function makeLivingCoastalSandTexture()');
 const sandEnd=html.indexOf('const texBark=makePatternTexture',sandStart);
 assert.ok(sandStart>=0&&sandEnd>sandStart,'Coastal sand V2 material block must be present.');
 const sandMaterial=html.slice(sandStart,sandEnd);
-assert.match(sandMaterial,/makeGrid\(4\),makeGrid\(16\),makeGrid\(64\),makeGrid\(256\)/,'Sand albedo must use deterministic wrapped multiscale noise.');
+assert.match(sandMaterial,/ctx\.fillStyle='#a4927b';ctx\.fillRect\(0,0,size,size\)/,'Sand albedo must start from a constant mineral base.');
 assert.match(sandMaterial,/tileable:true/,'Sand albedo must declare tileable output.');
 assert.match(sandMaterial,/makeCoastalSandNormalMap\(texCoastalSand\)/,'A dedicated normal map must be generated from the V2 albedo.');
 assert.match(sandMaterial,/makeCoastalSandRoughnessMap\(texCoastalSand\)/,'A dedicated matte roughness map must be generated from the V2 albedo.');
 assert.match(sandMaterial,/wrapU=B\.Texture\.WRAP_ADDRESSMODE/);
 assert.match(sandMaterial,/wrapV=B\.Texture\.WRAP_ADDRESSMODE/);
+assert.match(sandMaterial,/repeatMark/,'All fine grains and pebbles must wrap around tile edges.');
+assert.match(sandMaterial,/repeatingWaveBands:false/,'The new sand must explicitly exclude repeated wave bands.');
 assert.doesNotMatch(sandMaterial,/bezierCurveTo|createLinearGradient/,'The new sand must not reintroduce visible directional ripple bands.');
-assert.match(html,/M\.sand\.bumpTexture\.level=\.42/,'V2 sand normal relief must remain shallow and matte.');
+assert.match(html,/M\.sand\.bumpTexture\.level=\.72/,'V2 sand normal relief must remain shallow and matte.');
 
 console.log('TEXTURE READINESS SMOKE CONTRACT OK');
