@@ -705,3 +705,23 @@ h1{font-size:clamp(27px,3.4vw,42px);line-height:1.02;margin:7px 0 6px;letter-spa
 #captureRunStatus{font-size:12px;color:var(--muted);line-height:1.45}
 .capture-request-note{font-size:11px;color:var(--muted);margin:10px 0 0;line-height:1.45}
 @media(max-width:650px){.capture-request-fields{grid-template-columns:1fr;gap:9px}.capture-request-actions{align-items:stretch}.capture-request-actions .primary{width:100%}}
+
+
+/* The comparison stage must follow the actual 1704x960 evidence ratio.
+   Keep the selector specific enough to override legacy phone-height rules. */
+#comparativa .capture-compare-stage{
+  width:100%;
+  height:auto;
+  min-height:0;
+  max-height:none;
+  aspect-ratio:16/9;
+}
+#comparativa .capture-compare-stage img{object-fit:contain}
+@media(max-width:620px){
+  #comparativa .capture-compare-stage{
+    height:auto;
+    min-height:0;
+    max-height:none;
+    aspect-ratio:16/9;
+  }
+}
