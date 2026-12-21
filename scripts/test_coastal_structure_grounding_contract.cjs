@@ -106,7 +106,7 @@ assert.match(source,/visibleOffshoreStructuresAfter/);
 assert.match(source,/mode:'full normal-campaign runtime structure audit plus automatic-repair observation in a disposable test renderer'/);
 assert.match(source,/report\.baseline=baseline;report\.repairPass=repairPass;report\.postAutomaticAudit=settled/);
 assert.match(source,/fullRuntimeStructureGate/);
-assert.match(workflow,/timeout-minutes: 240/);
+assert.match(workflow,/timeout-minutes: 360/);
 assert.match(fs.readFileSync('scripts/run-unified-inspector.mjs','utf8'),/scripts\/coastal-structure-grounding-smoke\.mjs/);
 assert.match(source,/offshoreStructuresAfter:report\.summary\.offshoreStructures/);
 assert.match(source,/gate\.unexpectedOffshoreStructures===0/);
