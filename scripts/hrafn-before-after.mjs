@@ -360,6 +360,9 @@ async function buildComparisonShots(page) {
     {id:'wet-dry-transition',label:'Arena húmeda y seca',cameraRadius:1.32,cameraHeight:3.0,targetRadius:.78,targetHeight:.24,closeupCameraOffsetMeters:-1.0,closeupTargetOffsetMeters:5.0,closeupCameraHeight:1.9}
   ];
   const selectedIslandNumber=Number.parseInt(process.env.HRAFN_CAPTURE_ISLAND_INDEX||'1',10);
+  if(closeupMode&&selectedIslandNumber!==1){
+    throw new Error('La tanda de primeros planos está limitada exclusivamente a la Isla 1.');
+  }
   if(['single-view','island-coast-40','island-coast-closeup-24'].includes(captureScope)&&(!Number.isInteger(selectedIslandNumber)||selectedIslandNumber<1||selectedIslandNumber>13)){
     throw new Error('HRAFN_CAPTURE_ISLAND_INDEX must be an island number from 1 to 13.');
   }
