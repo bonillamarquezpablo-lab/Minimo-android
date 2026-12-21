@@ -61,6 +61,17 @@ assert.ok(publisher.includes("historyPath:'runs/'+RUN_ID+'/previews/'"),
 assert.ok(publisher.includes("historyUrl:'https://github.com/'+REPOSITORY+'/tree/'+BRANCH+'/runs/'+RUN_ID+'/previews'"),
   'The capture gallery must retain a direct link to the permanent image history.');
 assert.match(dashboard,/compareHistoryLink/);
+assert.match(publisher,/function buildPublishedComparisonIndex/,
+  'A compact manifest must be generated for the comparison viewer.');
+assert.match(publisher,/persistence.status==='published'&&persistence.completeness==='complete'/,
+  'The automatic comparison index must only publish after all images are verified.');
+assert.ok(publisher.includes("const indexPath='runs/'+RUN_ID+'-comparison.json';"),
+  'The compact comparison index must use the URL read by the Capturas viewer.');
+assert.match(publisher,/cameraVerified:phase\.before\?\.cameraVerified===true/);
+assert.match(publisher,/cameraVerified:phase\.after\?\.cameraVerified===true/);
+assert.match(publisher,/previews:persistence\?\.previews\|\|\{\}/);
+assert.match(dashboard,/fetchComparisonProgress/);
+assert.match(dashboard,/runs\/'\+run\.id\+'-comparison\.json/);
 assert.ok(publisher.includes("const runPath='runs/'+RUN_ID+'.json';"),
   'The protected job must persist the completed run manifest.');
 assert.match(dashboard,/function publicationApprovalPending\(run=activeRun\)/);
