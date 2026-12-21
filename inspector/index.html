@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#080d16">
 <meta name="description" content="Centro de inspección de EL SIN NOMBRE: informes, rendimiento, mundo, personajes y pruebas.">
 <title>Inspector Center · EL SIN NOMBRE</title>
-<link rel="stylesheet" href="style.css?v=phase1-live-8">
+<link rel="stylesheet" href="style.css?v=phase1-live-9">
 <link rel="stylesheet" href="unified-workbench.css?v=22">
 </head>
 <body>
@@ -300,6 +300,12 @@
         <div><div class="section-kicker">CAPTURAS GUARDADAS</div><h2>Capturas</h2><p>Haz una captura puntual y consulta aquí todo lo que hayas guardado.</p></div>
         <span class="section-index">ANTES / DESPUÉS</span>
       </div>
+      <nav class="capture-nav-tabs" aria-label="Secciones de capturas">
+        <a href="#comparativa" aria-current="page">Todas</a>
+        <a href="#compareStage">Comparativas</a>
+        <a href="#evidenceGrid">Evidencias</a>
+        <a href="#telemetria">Rendimiento</a>
+      </nav>
       <article class="panel capture-request-panel" aria-labelledby="captureRequestTitle">
         <div class="capture-request-heading">
           <div><span class="capture-lab-kicker">CAPTURA RÁPIDA</span><h3 id="captureRequestTitle">Nueva captura</h3><p>Elige una isla, una vista y una hora. Solo se captura esa selección; no se recorre el resto del mundo ni se ejecutan las otras pruebas.</p></div>
@@ -376,6 +382,19 @@
               <button class="phase-tab capture-phase-card" data-phase="midnight" type="button" aria-pressed="false"><span class="phase-thumb"><img alt="" loading="lazy"><span class="phase-placeholder">Pendiente</span><svg class="sky-art midnight" viewBox="0 0 120 52" aria-hidden="true"><path d="M0 40 Q30 35 60 40 T120 40" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="2"/><path d="M63 8a13 13 0 1 0 13 18A11 11 0 0 1 63 8Z" fill="#bed4f9"/></svg></span><span class="capture-phase-card-copy"><strong>Noche</strong><small>00:00</small></span><span class="capture-phase-state">04</span></button>
             </div>
           </section>
+        </div>
+
+        <div class="capture-import-strip" role="group" aria-labelledby="compareImportTitle">
+          <div class="capture-import-copy">
+            <strong id="compareImportTitle">Comparación con tus capturas originales</strong>
+            <p>Las comparaciones verificadas de la última inspección se cargan aquí automáticamente. No tienes que importar nada. El ZIP de 16 parejas queda como respaldo opcional para abrir una comparativa archivada.</p>
+            <p class="capture-import-status" id="compareImportStatus" role="status" aria-live="polite">Aún no has importado el paquete de comparación.</p>
+          </div>
+          <div class="capture-import-actions">
+            <label class="capture-tool-button capture-import-pick" for="compareImportZip">Abrir ZIP de respaldo</label>
+            <input id="compareImportZip" type="file" accept=".zip,application/zip" hidden>
+            <button class="capture-tool-button" id="compareImportReset" type="button" hidden>Borrar ZIP guardado en este dispositivo</button>
+          </div>
         </div>
 
         <div class="capture-active-heading">
@@ -517,7 +536,7 @@
     <button class="guide-finish" id="guideFinish" type="button">Terminar guía</button>
   </aside>
 </div>
-<script src="app.js?v=20261220.1" defer></script>
+<script src="app.js?v=20261221.3" defer></script>
 <script type="module" src="phase1-live.js?v=12"></script>
 <script src="explorer-patrol.js?v=2" defer></script>
 <script src="../scripts/diagnostic-triage-core.js?v=1" defer></script>
