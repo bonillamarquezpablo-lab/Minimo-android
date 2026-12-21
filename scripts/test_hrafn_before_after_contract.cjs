@@ -236,7 +236,7 @@ assert.match(capture,/selectedIslands: \['capture-batch','matched-original-16','
 assert.match(capture,/selectedProfiles: \['capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24'\]\.includes\(captureScope\) \? comparisonPlan\.selectedProfileIds : null/);
 assert.match(report,/expected_frames != 16 or expected_zones != 4/);
 assert.match(report,/expected_frames != 40 or expected_zones != 10/);
-assert.match(capture,/cameraOffsetsDegrees=captureScope==='island-coast-40'\?\[-18,-9,0,9,18\]:\[0\]/);
+assert.match(capture,/cameraOffsetsDegrees=captureScope==='island-coast-closeup-24'\?\[-22,0,22\]:captureScope==='island-coast-40'\?\[-18,-9,0,9,18\]:\[0\]/);
 assert.ok(workflow.includes("capture_island_coast_40:")&&workflow.includes("[island-40-captures]")&&workflow.includes("inputs.capture_island_coast_40 == true")&&workflow.includes("island-coast-40")&&workflow.includes("inputs.capture_island_coast_40 != true")&&workflow.includes("(inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true) && 'deep'")&&workflow.includes("!contains(github.event.head_commit.message, '[island-40-captures]')"),'The one-island capture workflow must resolve its baseline, use the bounded scope and skip the full island patrol.');
 
 // Keep the fast, limited 16-view batch covered by the same A/B contract suite.
