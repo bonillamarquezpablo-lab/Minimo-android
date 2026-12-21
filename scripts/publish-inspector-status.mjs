@@ -22,27 +22,42 @@ function readJson(file){
 
 async function putFile(relativePath,bytes,message){
   const endpoint=API+relativePath;
-  const existing=await fetch(endpoint+'?ref='+encodeURIComponent(BRANCH),{headers:HEADERS,cache:'no-store'});
-  const payload={
-    message,
-    content:Buffer.from(bytes).toString('base64'),
-    branch:BRANCH
-  };
-  if(existing.ok){
-    const previous=await existing.json();
-    if(previous.sha)payload.sha=previous.sha;
-  }else if(existing.status!==404){
-    throw new Error('No se pudo consultar '+relativePath+': HTTP '+existing.status);
+  const content=Buffer.from(bytes).toString('base64');
+  const maxAttempts=8;
+  for(let attempt=1;attempt<=maxAttempts;attempt++){
+    const existing=await fetch(endpoint+'?ref='+encodeURIComponent(BRANCH),{headers:HEADERS,cache:'no-store'});
+    const payload={message,content,branch:BRANCH};
+    if(existing.ok){
+      const previous=await existing.json();
+      if(previous.sha)payload.sha=previous.sha;
+    }else if(existing.status!==404){
+      const detail=(await existing.text()).slice(0,500);
+      if([409,502,503,504].includes(existing.status)&&attempt<maxAttempts){
+        const waitMs=Math.min(250*attempt*attempt,4000);
+        console.warn('[INSPECTOR_STATUS_READ_RETRY] '+JSON.stringify({path:relativePath,attempt,status:existing.status,waitMs}));
+        await new Promise(resolve=>setTimeout(resolve,waitMs));
+        continue;
+      }
+      throw new Error('No se pudo consultar '+relativePath+': HTTP '+existing.status+' '+detail);
+    }
+    const response=await fetch(endpoint,{method:'PUT',headers:HEADERS,body:JSON.stringify(payload)});
+    if(response.ok){
+      const saved=await response.json();
+      if(!saved.content?.sha&&!saved.commit?.sha){
+        throw new Error('GitHub no confirmó el guardado de '+relativePath+'.');
+      }
+      return saved.content?.sha||saved.commit?.sha;
+    }
+    const detail=(await response.text()).slice(0,500);
+    if([409,502,503,504].includes(response.status)&&attempt<maxAttempts){
+      const waitMs=Math.min(250*attempt*attempt,4000);
+      console.warn('[INSPECTOR_STATUS_WRITE_RETRY] '+JSON.stringify({path:relativePath,attempt,status:response.status,waitMs}));
+      await new Promise(resolve=>setTimeout(resolve,waitMs));
+      continue;
+    }
+    throw new Error('GitHub no guardó '+relativePath+': HTTP '+response.status+' '+detail);
   }
-  const response=await fetch(endpoint,{method:'PUT',headers:HEADERS,body:JSON.stringify(payload)});
-  if(!response.ok){
-    throw new Error('GitHub no guardó '+relativePath+': HTTP '+response.status+' '+(await response.text()).slice(0,500));
-  }
-  const saved=await response.json();
-  if(!saved.content?.sha&&!saved.commit?.sha){
-    throw new Error('GitHub no confirmó el guardado de '+relativePath+'.');
-  }
-  return saved.content?.sha||saved.commit?.sha;
+  throw new Error('Se agotaron los reintentos para '+relativePath+'.');
 }
 
 async function publishPartialComparisonPreviews(manifest,comparison){
@@ -159,9 +174,13 @@ async function publishComparisonPreviews(manifest){
     result.complete=true;
     console.log('[INSPECTOR_PREVIEWS_PUBLISHED] '+JSON.stringify({runId:RUN_ID,zones:result.zones,assets:published,status:result.status}));
   }catch(error){
+    const fullResolutionError=String(error?.message||error);
+    console.error('[INSPECTOR_FULL_PREVIEW_PUBLISH_FAILED] '+JSON.stringify({
+      runId:RUN_ID,zones:zones.length,assets:result.assets,error:fullResolutionError
+    }));
     const partial=await publishPartialComparisonPreviews(manifest,comparison);
     if(partial.status==='published')return partial;
-    result.error=String(error?.message||error)+(partial.error?'; partial fallback: '+partial.error:'');
+    result.error=fullResolutionError+(partial.error?'; partial fallback: '+partial.error:'');
     console.error('[INSPECTOR_PREVIEW_PUBLISH_FAILED] '+JSON.stringify(result));
   }
   return result;
