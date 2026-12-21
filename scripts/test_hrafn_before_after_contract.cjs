@@ -72,6 +72,8 @@ assert.ok(capture.includes("expectedFramesPerBuild: comparisonPlan.shots.length"
 assert.match(capture,/surf-foam/);
 assert.match(capture,/wet-dry-transition/);
 assert.match(capture,/inspectPng/);
+assert.match(capture,/width < 640 \|\| height < 360/,
+  'A dynamically resized presented-canvas PNG must still pass the real-image minimum resolution check.');
 assert.match(capture,/inspectCameraPair/);
 assert.match(capture,/createHash\('sha256'\)/);
 assert.match(report,/deviation < 2\.2/,'The report builder must perform the strict nonblank-pixel audit after compositor capture.');
