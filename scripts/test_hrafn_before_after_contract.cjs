@@ -143,21 +143,21 @@ assert.doesNotMatch(performanceSampler,/__elSinNombreWaterDebugSnapshot/,'The A/
 assert.match(performanceSampler,/waterUpdateMs: runtime\.waterUpdateMs/,'Water update timing must come from the already-collected health snapshot.');
 assert.match(performanceSampler,/waterNormalMs: runtime\.waterNormalMs/,'Water normal timing must come from the already-collected health snapshot.');
 // Guard the full coastal audit budget: 13 islands × 2 coastal views × 4 clock phases = 104 frames per build.
-const fullPhaseIds = [...capture.matchAll(/\\{ id: '(dawn|noon|dusk|midnight)', hour: \\d+ \\}/g)].map(match=>match[1]);
+const fullPhaseIds = [...capture.matchAll(/\{ id: '(dawn|noon|dusk|midnight)', hour: \d+ \}/g)].map(match=>match[1]);
 assert.deepEqual(fullPhaseIds,['dawn','noon','dusk','midnight'],
   'The complete A/B run must preserve all four clock phases.');
-const coastalProfileIds = [...capture.matchAll(/\\{id:'(surf-foam|wet-dry-transition)'/g)].map(match=>match[1]);
+const coastalProfileIds = [...capture.matchAll(/\{id:'(surf-foam|wet-dry-transition)'/g)].map(match=>match[1]);
 assert.deepEqual(coastalProfileIds,['surf-foam','wet-dry-transition'],
   'The complete A/B run must preserve both coastal camera profiles.');
-assert.match(capture,/expectedIndexes\\.length!==13/,
+assert.match(capture,/expectedIndexes\.length!==13/,
   'The complete A/B run must reject any world with fewer or more than 13 islands.');
-assert.match(capture,/selectedIndexes=captureScope==='single-coast-zone'\\?\\[0\\][\\s\\S]*?:expectedIndexes;/,
+assert.match(capture,/selectedIndexes=captureScope==='single-coast-zone'\?\[0\][\s\S]*?:expectedIndexes;/,
   'Full capture scope must select every canonical island, not a single-view subset.');
-assert.match(capture,/selectedProfiles=captureScope==='single-coast-zone'[\\s\\S]*?:viewProfiles;/,
+assert.match(capture,/selectedProfiles=captureScope==='single-coast-zone'[\s\S]*?:viewProfiles;/,
   'Full capture scope must retain both coastal camera profiles.');
 assert.equal(13*coastalProfileIds.length*fullPhaseIds.length,104,
   'The full coastal A/B run must generate exactly 104 frames per build.');
-assert.match(capture,/if\\(shots\\.length!==expectedFramesPerBuild\\)/,
+assert.match(capture,/if\(shots\.length!==expectedFramesPerBuild\)/,
   'The runner must fail if the actual frame count differs from the planned capture budget.');
 
 console.log('MULTI-ZONE A/B + FOUR HOURS + FULL-RESOLUTION CAPTURE CONTRACT OK');
