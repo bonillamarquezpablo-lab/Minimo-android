@@ -348,18 +348,25 @@ jobs:
                   raise SystemExit(f"Baseline canvas Blob API insertion point expected once; found {game_source.count(blob_marker)}")
               game_source = game_source.replace(blob_marker, blob_hook + blob_marker, 1)
           static_frame_marker = "   render:()=>scene.render(),"
-          static_frame_hook = """   renderStaticCaptureFrame:()=>{
+          static_frame_hook = """   renderStaticCaptureFrame:async()=>{
                    if(!testModeEnabled)throw new Error('Static capture frame is available only in test mode.');
+                   const readinessStarted=performance.now();
+                   if(typeof scene.whenReadyAsync==='function')await scene.whenReadyAsync(true);
+                   else if(typeof scene.isReady!=='function'||!scene.isReady(true))throw new Error('Babylon scene readiness is unavailable.');
+                   const sceneReady=typeof scene.isReady==='function'&&scene.isReady(true);
+                   if(!sceneReady)throw new Error('Babylon scene and render targets are not ready.');
+                   const sceneReadyWaitMs=Number((performance.now()-readinessStarted).toFixed(2));
                    const renderLoopCountBefore=Array.isArray(engine._activeRenderLoops)?engine._activeRenderLoops.length:0;
                    if(renderLoopCountBefore>0)engine.stopRenderLoop();
                    const waterReflectionWasEnabled=!!(nordicWaterMirror&&M.water.reflectionTexture===nordicWaterMirror);
                    const waterReflectionMeshes=nordicWaterMirror?.renderList?.length||0;
+                   if(!waterReflectionWasEnabled||waterReflectionMeshes<1)throw new Error('Baseline capture has no active water reflection target.');
                    const started=performance.now();
                    if(typeof engine.beginFrame!=='function'||typeof engine.endFrame!=='function')throw new Error('Babylon beginFrame/endFrame unavailable for baseline capture.');
                    let frameStarted=false,frameEndSignalled=false;
                    try{engine.beginFrame();frameStarted=true;scene.render();}
                    finally{if(frameStarted){engine.endFrame();frameEndSignalled=true;}}
-                   return {ready:true,renderLoopStopped:!Array.isArray(engine._activeRenderLoops)||engine._activeRenderLoops.length===0,
+                   return {ready:true,sceneReady,sceneReadyWaitMs,renderLoopStopped:!Array.isArray(engine._activeRenderLoops)||engine._activeRenderLoops.length===0,
                      manualFrameRendered:true,frameEndSignalled,waterReflectionDisabled:false,waterReflectionWasEnabled,waterReflectionMeshes,
                      renderLoopCountBefore,renderMs:Number((performance.now()-started).toFixed(2)),method:'manual-static-scene-render'};
                   },
