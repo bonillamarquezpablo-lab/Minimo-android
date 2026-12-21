@@ -43,6 +43,34 @@ elif capture_scope == "capture-batch":
         raise SystemExit("The quick capture batch does not match the selected islands and coastal views.")
     if len(phases) != 4:
         raise SystemExit("The quick capture batch must include all four matching clock phases.")
+elif capture_scope == "matched-original-16":
+    selected_islands = capture_plan.get("selectedIslands") or []
+    selected_profiles = capture_plan.get("selectedProfiles") or []
+    actual_islands = sorted({int(zone.get("islandIndex", -1)) for zone in zones})
+    actual_profiles = sorted({str(zone.get("capturePurpose") or "") for zone in zones})
+    reference_run = str(capture_plan.get("sourceOriginalRunId") or "")
+    if expected_frames != 16 or expected_zones != 4 or capture_plan.get("sourceCoverageIslandCount") != 13:
+        raise SystemExit("The matched close-up set must contain 16 views across four zones and retain the 13-island source index.")
+    if reference_run != "50818288471" or selected_islands != [5, 6] or selected_profiles != ["surf-foam", "wet-dry-transition"]:
+        raise SystemExit("The matched close-up set must point to the immutable original 104-pair archive and its selected cameras.")
+    if actual_islands != [4, 5] or actual_profiles != ["surf-foam", "wet-dry-transition"]:
+        raise SystemExit("The matched close-up zones do not match islands 5 and 6 and both coastal profiles.")
+    if capture_plan.get("cameraMatching") != "exact-original-camera-readback" or len(phases) != 4:
+        raise SystemExit("The matched close-up set must verify all four original camera phases.")
+    for zone in zones:
+        if zone.get("sourceOriginalRunId") != reference_run or zone.get("sourceOriginalZoneId") != zone.get("id"):
+            raise SystemExit("A close-up zone is not linked to its exact original zone.")
+        for row in zone.get("phases") or []:
+            before, after = row.get("before") or {}, row.get("after") or {}
+            for capture in (before, after):
+                if (capture.get("referenceRunId") != reference_run or capture.get("referenceZoneId") != zone.get("id") or
+                    capture.get("referenceCameraVerified") is not True or capture.get("cameraVerified") is not True):
+                    raise SystemExit("A close-up capture does not prove its original camera position.")
+                reference = capture.get("referenceCamera") or {}
+                camera = capture.get("camera") or {}
+                for key in ("x", "y", "z", "targetX", "targetY", "targetZ"):
+                    if key not in reference or key not in camera or abs(float(reference[key]) - float(camera[key])) > 0.001:
+                        raise SystemExit("A close-up camera differs from its stored original coordinate: " + key)
 elif capture_scope != "single-view":
     raise SystemExit("Unknown coastal A/B capture scope: " + capture_scope)
 if len(zones) != expected_zones:
