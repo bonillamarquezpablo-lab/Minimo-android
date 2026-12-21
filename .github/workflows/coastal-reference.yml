@@ -355,9 +355,12 @@ jobs:
                    const waterReflectionWasEnabled=!!(nordicWaterMirror&&M.water.reflectionTexture===nordicWaterMirror);
                    const waterReflectionMeshes=nordicWaterMirror?.renderList?.length||0;
                    const started=performance.now();
-                   scene.render();
+                   if(typeof engine.beginFrame!=='function'||typeof engine.endFrame!=='function')throw new Error('Babylon beginFrame/endFrame unavailable for baseline capture.');
+                   let frameStarted=false,frameEndSignalled=false;
+                   try{engine.beginFrame();frameStarted=true;scene.render();}
+                   finally{if(frameStarted){engine.endFrame();frameEndSignalled=true;}}
                    return {ready:true,renderLoopStopped:!Array.isArray(engine._activeRenderLoops)||engine._activeRenderLoops.length===0,
-                     manualFrameRendered:true,waterReflectionDisabled:false,waterReflectionWasEnabled,waterReflectionMeshes,
+                     manualFrameRendered:true,frameEndSignalled,waterReflectionDisabled:false,waterReflectionWasEnabled,waterReflectionMeshes,
                      renderLoopCountBefore,renderMs:Number((performance.now()-started).toFixed(2)),method:'manual-static-scene-render'};
                   },
           """
