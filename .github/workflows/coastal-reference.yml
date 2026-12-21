@@ -496,7 +496,8 @@ jobs:
   publish-inspector-status:
     name: 'Publicar informes y capturas en historial protegido'
     needs: unified-inspector
-    if: always() && needs.unified-inspector.result == 'success'
+    # Publish verified partial captures even when a later Inspector phase fails.
+    if: always()
     runs-on: ubuntu-24.04
     environment:
       name: inspector-status-publish
