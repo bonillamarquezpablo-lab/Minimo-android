@@ -7,7 +7,7 @@ const buildSite=fs.readFileSync('scripts/build_site.py','utf8');
 // Coastal reference acceptance: dark wind-driven Atlantic water and natural sand relief.
 // These are material-only changes; geometry, foam simulation and quality tiers stay intact.
 // The generated sand albedo must wrap its broad colour breakup, grains, ripples and pebbles.
-const sandTextureBlock=html.match(/function makeLivingCoastalSandTexture\(\)\{[\s\S]*?\n \}\n function blendCc0CoastalSand/);
+const sandTextureBlock=html.match(/function makeLivingCoastalSandTexture\(\)\{[\s\S]*?return tex;\n \}/);
 assert.ok(sandTextureBlock,"The living coastal sand texture builder must remain a single auditable block.");
 assert.match(sandTextureBlock[0],/ctx\.fillStyle='#b69a6b';ctx\.fillRect\(0,0,size,size\)/,
   "The tileable sand must start from a constant base, not a corner-to-corner gradient.");
