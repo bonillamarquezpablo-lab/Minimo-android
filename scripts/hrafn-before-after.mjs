@@ -148,14 +148,12 @@ async function captureZoneFrame(page, shot, phase, label) {
     // competing with its own live RAF loop during PNG readback. The scene itself is unchanged:
     // same full-resolution canvas, meshes, materials, shadows, water and reflection pipeline.
     // Only simulation between still captures is paused; every phase gets its own fresh scene render.
-    if(typeof api.stop!=='function'||typeof api.render!=='function')throw new Error('El juego no expone los controles de pausa y render necesarios para capturar.');
+    if(typeof api.stop!=='function'||typeof api.captureSceneScreenshot!=='function')throw new Error('El juego no expone la captura Babylon por textura temporal.');
     const renderStarted=performance.now();
     api.stop();
-    api.render();
-    const frameBarrier={ready:true,framesDelta:0,manualFrameRendered:true,renderLoopStopped:true,
-      elapsedMs:Number((performance.now()-renderStarted).toFixed(1)),
-      method:'stopped-loop-single-full-quality-scene-render'};
-    return {clockState:clockReadback||clockState,cameraReadback,cameraVerified,waterReadback,frameBarrier};
+    const frameBarrier={ready:true,renderLoopStopped:true,method:'paused-loop-babylon-render-target-msaa'};
+    return {clockState:clockReadback||clockState,cameraReadback,cameraVerified,waterReadback,frameBarrier,
+      preparationMs:Number((performance.now()-renderStarted).toFixed(1))};
   }, {camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural'}), 120000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara y fotograma');
 
   const canvas=page.locator('#renderCanvas');
@@ -164,95 +162,33 @@ async function captureZoneFrame(page, shot, phase, label) {
     throw new Error(label+' '+shot.zoneId+' '+phase.id+': resolución del canvas no válida '+JSON.stringify(canvasInfo));
   }
 
-  let bytes=null,method='',pngAudit=null;
-  const captureErrors={blob:null,cdp:null,playwright:null,legacy:null};
-  const acceptPng=(candidate,captureMethod)=>{
-    const audit=inspectPng(candidate,label+' '+shot.zoneId+' '+phase.id+' '+captureMethod);
-    if(audit.width!==canvasInfo.width||audit.height!==canvasInfo.height){
-      throw new Error(captureMethod+' devolvió '+audit.width+'×'+audit.height+' pero el canvas mide '+canvasInfo.width+'×'+canvasInfo.height+'.');
-    }
-    bytes=candidate;pngAudit=audit;method=captureMethod;
-  };
-
-  // Primary path: asynchronous Blob encoding. Unlike toDataURL(), this does not synchronously
-  // serialize the whole preserved WebGL drawing buffer on the page's main thread.
+  const captureErrors={renderTarget:null};
+  let captureResult=null,bytes=null,pngAudit=null;
   try{
-    const blobResult=await withTimeout(page.evaluate(async()=>{
+    captureResult=await withTimeout(page.evaluate(async({width,height})=>{
       const api=window.__ELSN_TEST__;
-      const targetCanvas=document.getElementById('renderCanvas');
-      if(!targetCanvas)throw new Error('Render canvas is missing in this test build.');
-      // New candidates expose a named API; the 0.6.407 baseline predates it.
-      // Use the native canvas Blob channel on that historical build instead of
-      // rejecting the comparison before trying the same asynchronous WebGL readback.
-      const source=typeof api?.captureCanvasBlob==='function'?'game-test-api-blob':'native-canvas-blob-compat';
-      const blob=source==='game-test-api-blob'
-        ?await api.captureCanvasBlob()
-        :await new Promise((resolve,reject)=>{
-          try{targetCanvas.toBlob(value=>value?resolve(value):reject(new Error('HTMLCanvasElement.toBlob returned an empty Blob')),'image/png');}
-          catch(error){reject(error);}
-        });
-      if(!(blob instanceof Blob)||blob.size<10000)throw new Error('The asynchronous canvas channel returned an empty or invalid Blob.');
-      const dataUrl=await new Promise((resolve,reject)=>{
-        const reader=new FileReader();
-        reader.onload=()=>resolve(String(reader.result||''));
-        reader.onerror=()=>reject(new Error('FileReader could not encode the captured PNG Blob.'));
-        reader.readAsDataURL(blob);
-      });
-      return {dataUrl,source};
-    }),35000,label+' '+shot.zoneId+' '+phase.id+' asynchronous Blob capture');
-    const match=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(blobResult?.dataUrl||'');
-    if(!match)throw new Error('The async Blob channel did not return a PNG data URL.');
-    acceptPng(Buffer.from(match[1],'base64'),blobResult.source||'native-canvas-blob-compat');
-  }catch(error){captureErrors.blob=String(error?.message||error);}
-
-  // First fallback: capture the complete viewport compositor surface without a crop rectangle.
-  // The target game canvas fills the mobile viewport, and omitting clip avoids a second layout/readback path.
-  if(!bytes){
-    let session=null;
-    try{
-      session=await withTimeout(page.context().newCDPSession(page),3000,'CDP session creation');
-      const result=await withTimeout(session.send('Page.captureScreenshot',{
-        format:'png',fromSurface:true,captureBeyondViewport:false,optimizeForSpeed:true
-      }),12000,label+' '+shot.zoneId+' '+phase.id+' full-viewport compositor capture');
-      if(!result?.data)throw new Error('CDP returned no screenshot data.');
-      acceptPng(Buffer.from(result.data,'base64'),'cdp-viewport-composited-frame');
-    }catch(error){captureErrors.cdp=String(error?.message||error);}
-    finally{if(session)await withTimeout(session.detach(),1500,'CDP session detach').catch(()=>{});}
+      if(typeof api?.captureSceneScreenshot!=='function')throw new Error('Babylon render-target capture API is unavailable.');
+      return await api.captureSceneScreenshot({width,height});
+    },{width:canvasInfo.width,height:canvasInfo.height}),65000,
+      label+' '+shot.zoneId+' '+phase.id+' Babylon render-target screenshot');
+    const match=/^data:image\\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(captureResult?.dataUrl||'');
+    if(!match)throw new Error('Babylon render-target capture did not return a PNG data URL.');
+    bytes=Buffer.from(match[1],'base64');
+    pngAudit=inspectPng(bytes,label+' '+shot.zoneId+' '+phase.id+' babylon-render-target-msaa');
+    if(pngAudit.width!==canvasInfo.width||pngAudit.height!==canvasInfo.height){
+      throw new Error('Babylon render target returned '+pngAudit.width+'×'+pngAudit.height+' but canvas is '+canvasInfo.width+'×'+canvasInfo.height+'.');
+    }
+  }catch(error){
+    captureErrors.renderTarget=String(error?.message||error);
+    throw new Error(label+' '+shot.zoneId+' '+phase.id+': Babylon render-target capture failed. '+JSON.stringify(captureErrors));
   }
-
-  // Second fallback: Playwright captures the viewport (not the canvas element) at device scale.
-  if(!bytes){
-    try{
-      const screenshot=await withTimeout(page.screenshot({type:'png',fullPage:false,animations:'disabled',timeout:10000}),12000,
-        label+' '+shot.zoneId+' '+phase.id+' Playwright viewport screenshot');
-      acceptPng(screenshot,'playwright-viewport-screenshot');
-    }catch(error){captureErrors.playwright=String(error?.message||error);}
-  }
-
-  // Last compatibility fallback: retain the old synchronous data-URL API, but never let it stall the run.
-  if(!bytes){
-    try{
-      const dataUrl=await withTimeout(page.evaluate(()=>window.__ELSN_TEST__?.captureCanvas?.()||null),8000,
-        label+' '+shot.zoneId+' '+phase.id+' legacy canvas readback');
-      const match=/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl||'');
-      if(!match)throw new Error('The legacy canvas API did not return a PNG data URL.');
-      acceptPng(Buffer.from(match[1],'base64'),'game-canvas-legacy-readback');
-    }catch(error){captureErrors.legacy=String(error?.message||error);}
-  }
-
-  if(!bytes){
-    throw new Error(label+' '+shot.zoneId+' '+phase.id+': todos los canales de captura fallaron. '+JSON.stringify(captureErrors));
-  }
-
+  const method=captureResult.method||'babylon-render-target-msaa';
   return {
-    buffer:bytes,
-    method,
-    ...pngAudit,
+    buffer:bytes,method,...pngAudit,
     visualAudit:{method:'Pillow report audit',pending:true},
-    waterReadback:prepared.waterReadback,
-    captureMs:Date.now()-captureStartedAt,
-    captureErrors,
-    ...prepared
+    waterReadback:prepared.waterReadback,captureMs:Date.now()-captureStartedAt,captureErrors,
+    frameBarrier:{...prepared.frameBarrier,screenshotElapsedMs:captureResult.elapsedMs,samples:captureResult.samples},
+    cameraReadback:prepared.cameraReadback,cameraVerified:prepared.cameraVerified,clockState:prepared.clockState
   };
 }
 
@@ -452,6 +388,7 @@ async function bootGame(label, url) {
 
   const target = new URL(url);
   target.searchParams.set('test', '1');
+  target.searchParams.set('captureBackend','render-target');
   target.searchParams.delete('coastref');
   await page.goto(target.href, { waitUntil: 'domcontentloaded', timeout: 90000 });
 
