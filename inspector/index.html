@@ -7,7 +7,7 @@
 <meta name="description" content="Centro de inspección de EL SIN NOMBRE: informes, rendimiento, mundo, personajes y pruebas.">
 <title>Inspector Center · EL SIN NOMBRE</title>
 <link rel="stylesheet" href="style.css?v=phase1-live-9">
-<link rel="stylesheet" href="unified-workbench.css?v=22">
+<link rel="stylesheet" href="unified-workbench.css?v=23">
 </head>
 <body>
 <div class="app-shell">
@@ -306,10 +306,14 @@
         <a href="#evidenceGrid">Evidencias</a>
         <a href="#telemetria">Rendimiento</a>
       </nav>
-      <article class="panel capture-request-panel" aria-labelledby="captureRequestTitle">
-        <div class="capture-request-heading">
-          <div><span class="capture-lab-kicker">CAPTURA RÁPIDA</span><h3 id="captureRequestTitle">Nueva captura</h3><p>Elige una isla, una vista y una hora. Solo se captura esa selección; no se recorre el resto del mundo ni se ejecutan las otras pruebas.</p></div>
-        </div>
+      <details class="panel capture-request-panel" aria-labelledby="captureRequestTitle">
+        <summary class="capture-request-summary">
+          <div class="capture-request-heading">
+            <div><span class="capture-lab-kicker">CAPTURA RÁPIDA</span><h3 id="captureRequestTitle">Nueva captura</h3><p>Una isla · una vista · una hora</p></div>
+            <span class="capture-request-toggle" aria-hidden="true">Configurar</span>
+          </div>
+        </summary>
+        <div class="capture-request-content">
         <div class="capture-request-fields">
           <label>Isla
             <select id="captureIslandIndex">
@@ -340,8 +344,9 @@
           <button class="primary" id="captureRunButton" type="button">Capturar y guardar</button>
           <span id="captureRunStatus" role="status" aria-live="polite">Por defecto: 2 imágenes (ANTES y DESPUÉS). Las cuatro horas generan 8 imágenes.</span>
         </div>
-        <p class="capture-request-note">La primera vez tendrás que autorizar el inicio directo de GitHub en Ajustes avanzados. Las imágenes se guardarán en el historial del Centro.</p>
-      </article>
+        <p class="capture-request-note">Primera vez: autoriza GitHub en Ajustes avanzados. Las imágenes se guardan en el historial.</p>
+        </div>
+      </details>
       <article class="panel compare-panel capture-lab">
         <header class="capture-lab-hero">
           <div class="capture-lab-heading">
@@ -384,18 +389,21 @@
           </section>
         </div>
 
-        <div class="capture-import-strip" role="group" aria-labelledby="compareImportTitle">
-          <div class="capture-import-copy">
-            <strong id="compareImportTitle">Comparación con tus capturas originales</strong>
-            <p>Las comparaciones verificadas de la última inspección se cargan aquí automáticamente. No tienes que importar nada. El ZIP de 16 parejas queda como respaldo opcional para abrir una comparativa archivada.</p>
-            <p class="capture-import-status" id="compareImportStatus" role="status" aria-live="polite">Aún no has importado el paquete de comparación.</p>
+        <details class="capture-import-details">
+          <summary><strong>Importar ZIP original (opcional)</strong><span>Respaldo manual</span></summary>
+          <div class="capture-import-strip" role="group" aria-labelledby="compareImportTitle">
+            <div class="capture-import-copy">
+              <strong id="compareImportTitle">Comparación con tus capturas originales</strong>
+              <p>Las comparaciones verificadas se cargan automáticamente. Usa el ZIP solo para abrir una comparativa archivada.</p>
+              <p class="capture-import-status" id="compareImportStatus" role="status" aria-live="polite">Aún no has importado el paquete de comparación.</p>
+            </div>
+            <div class="capture-import-actions">
+              <label class="capture-tool-button capture-import-pick" for="compareImportZip">Abrir ZIP de respaldo</label>
+              <input id="compareImportZip" type="file" accept=".zip,application/zip" hidden>
+              <button class="capture-tool-button" id="compareImportReset" type="button" hidden>Borrar ZIP guardado en este dispositivo</button>
+            </div>
           </div>
-          <div class="capture-import-actions">
-            <label class="capture-tool-button capture-import-pick" for="compareImportZip">Abrir ZIP de respaldo</label>
-            <input id="compareImportZip" type="file" accept=".zip,application/zip" hidden>
-            <button class="capture-tool-button" id="compareImportReset" type="button" hidden>Borrar ZIP guardado en este dispositivo</button>
-          </div>
-        </div>
+        </details>
 
         <div class="capture-active-heading">
           <div><h4><span id="phaseName">Amanecer</span> <small id="phaseTime">06:00</small></h4></div>
