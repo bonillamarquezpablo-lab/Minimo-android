@@ -105,6 +105,6 @@ assert.match(sandMaterial,/wrapV=B\.Texture\.WRAP_ADDRESSMODE/);
 assert.match(sandMaterial,/repeatMark/,'All fine grains and pebbles must wrap around tile edges.');
 assert.match(sandMaterial,/repeatingWaveBands:false/,'The new sand must explicitly exclude repeated wave bands.');
 assert.doesNotMatch(sandMaterial,/bezierCurveTo|createLinearGradient/,'The new sand must not reintroduce visible directional ripple bands.');
-assert.match(html,/M\.sand\.bumpTexture\.level=\.42/,'V2 sand normal relief must remain shallow and matte.');
+assert.match(html,/M\.sand\.bumpTexture\.level=\.72/,'V2 sand normal relief must remain shallow and matte.');
 
 console.log('TEXTURE READINESS SMOKE CONTRACT OK');
