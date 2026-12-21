@@ -2168,3 +2168,23 @@ body.wb-inspector-immersive .workbench-home-page{
 @media(max-width:520px){
  .capture-nav-tabs a{min-height:40px;padding:7px 3px;font-size:.57rem;letter-spacing:0}
 }
+
+
+/* Local, verified before/after archive import for the coastal comparison viewer. */
+.capture-import-strip{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  margin:12px 0 16px;padding:14px 16px;border:1px solid rgba(216,179,107,.34);
+  border-radius:12px;background:linear-gradient(130deg,rgba(216,179,107,.09),rgba(8,18,28,.32));
+}
+.capture-import-copy{min-width:0;display:grid;gap:5px}
+.capture-import-copy>strong{color:var(--gold,#d8b36b);font-size:13px;font-weight:850}
+.capture-import-copy p{margin:0;color:var(--muted,#a9b5bc);font-size:12px;line-height:1.45}
+.capture-import-status{color:#e8d2a4!important}
+.capture-import-actions{display:flex;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap}
+.capture-import-pick{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.capture-import-actions button[hidden]{display:none}
+@media(max-width:680px){
+  .capture-import-strip{align-items:stretch;flex-direction:column;gap:10px;padding:12px}
+  .capture-import-actions{width:100%}
+  .capture-import-actions>*{flex:1}
+}
