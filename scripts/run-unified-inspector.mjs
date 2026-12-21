@@ -306,6 +306,17 @@ function summaryFrom(file,selector){
 async function main(){
   fs.mkdirSync(OUT,{recursive:true});
   const common={PLAYER_TEST_URL:BASE_URL,CAPTURE_TEST_URL:BASE_URL,STRUCTURE_TEST_URL:BASE_URL,COASTAL_TEST_URL:BASE_URL};
+  // Priorizar la evidencia que pide esta candidata: capturar ANTES/DESPUÉS
+  // nada más arrancar el Inspector, antes de diagnósticos secundarios que pueden tardar horas.
+  // La inspección general continúa después; no se elimina ninguna prueba ni se reduce calidad.
+  await runNodePhase('Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias','scripts/hrafn-before-after.mjs',{
+    HRAFN_BEFORE_URL,HRAFN_AFTER_URL,
+    HRAFN_COMPARE_OUT:'artifacts/hrafn-before-after',
+    HRAFN_CAPTURE_SEED:process.env.CAPTURE_SEED||'20261110',
+    HRAFN_CAPTURE_SCOPE:process.env.HRAFN_CAPTURE_SCOPE||'full'
+  },90*60*1000);
+  await runPythonPhase('Informe visual ANTES/DESPUÉS y mapas de diferencias','scripts/create_hrafn_ab_report.py','artifacts/hrafn-before-after');
+
   await runNodePhase('Arranque del juego y modelo vikingo real','scripts/player-startup-smoke.mjs',common,20*60*1000);
   await runNodePhase('Texturas, carga y preparación de cámara','scripts/texture-readiness-smoke.mjs',{...common,CAPTURE_PLAN_JSON:PLAN,CAPTURE_TEXTURE_TIMEOUT_MS:'30000',CAPTURE_CANVAS_TIMEOUT_MS:'15000',CAPTURE_CDP_TIMEOUT_MS:'8000',CAPTURE_SKIP_TEXTURE_SCREENSHOT:'1'},10*60*1000);
   await runNodePhase('Cimentación, estructuras y simulación de reparación en entorno desechable','scripts/coastal-structure-grounding-smoke.mjs',common,15*60*1000);
@@ -319,15 +330,6 @@ async function main(){
     runPythonPhase('Lámina de referencias costeras','scripts/create_coastal_contact_sheet.py','artifacts/coastal-reference')
   ]);
 
-  // The mobile A/B comparator is part of deep inspections only.
-  // Complete inspections must not fabricate an unavailable before-image baseline.
-  await runNodePhase('Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias','scripts/hrafn-before-after.mjs',{
-    HRAFN_BEFORE_URL,HRAFN_AFTER_URL,
-    HRAFN_COMPARE_OUT:'artifacts/hrafn-before-after',
-    HRAFN_CAPTURE_SEED:process.env.CAPTURE_SEED||'20261110',
-    HRAFN_CAPTURE_SCOPE:process.env.HRAFN_CAPTURE_SCOPE||'full'
-  },90*60*1000);
-  await runPythonPhase('Informe visual ANTES/DESPUÉS y mapas de diferencias','scripts/create_hrafn_ab_report.py','artifacts/hrafn-before-after');
 
   let comparisonPreviewPersistence={status:'not-required',zones:0,assets:0,previews:{}};
   if(INSPECTOR_LEVEL==='deep'&&!SKIP_VISUAL_CAPTURES){
