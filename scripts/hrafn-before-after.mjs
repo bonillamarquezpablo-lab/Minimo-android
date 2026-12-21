@@ -171,7 +171,7 @@ async function captureZoneFrame(page, shot, phase, label) {
       // Keep Babylon's live loop running between selected views. Stopping it here
       // made the first canvas capture succeed and every following camera time out.
       // The loop is stopped only for the render-target path, not for presented-canvas batches.
-      frameBarrier={...frameBarrier,renderLoopKeptRunning:true,method:'playwright-composited-canvas-screenshot'};
+      frameBarrier={...frameBarrier,renderLoopKeptRunning:true,method:'webgl-canvas-async-blob'};
     }else{
       if(typeof api.captureSceneScreenshot!=='function')throw new Error('El juego no expone captureSceneScreenshot().');
       api.stop();
@@ -195,37 +195,35 @@ async function captureZoneFrame(page, shot, phase, label) {
   let captureResult=null,bytes=null,pngAudit=null;
   try{
     if(usePresentedCanvas){
-      // Capture the browser-composited canvas by clipping the page screenshot to
-      // its live DOM rectangle. Element screenshots wait for the element to become
-      // stable; a continuously-rendering WebGL canvas never becomes stable.
-      // Page-level clipping avoids that impossible wait and avoids synchronous
-      // WebGL backbuffer readback through toDataURL().
-      const screenshotStartedAt=Date.now();
-      const canvasRect=await withTimeout(page.evaluate(()=>{
-        const canvas=document.querySelector('#renderCanvas');
-        if(!(canvas instanceof HTMLCanvasElement))throw new Error('The game render canvas is unavailable.');
-        const rect=canvas.getBoundingClientRect();
-        if(!(rect.width>=640&&rect.height>=360))throw new Error('The game render canvas has invalid on-screen bounds '+JSON.stringify({width:rect.width,height:rect.height}));
-        if(rect.left<0||rect.top<0||rect.right>window.innerWidth+1||rect.bottom>window.innerHeight+1){
-          throw new Error('The game render canvas is not fully inside the captured viewport '+JSON.stringify({left:rect.left,top:rect.top,right:rect.right,bottom:rect.bottom,viewportWidth:window.innerWidth,viewportHeight:window.innerHeight}));
+      // Read the already-presented WebGL canvas through its asynchronous PNG Blob API.
+      // The quick capture backend enables preserveDrawingBuffer for this canvas path;
+      // toBlob avoids both Playwright's page-wide compositor screenshot and synchronous
+      // toDataURL readback, which stalled after the first animated WebGL capture.
+      const blobCaptureStartedAt=Date.now();
+      const blobPayload=await withTimeout(page.evaluate(async()=>{
+        const api=window.__ELSN_TEST__;
+        if(typeof api?.captureCanvasBlob!=='function')throw new Error('The game does not expose captureCanvasBlob().');
+        const blob=await api.captureCanvasBlob();
+        if(!(blob instanceof Blob)||blob.type!=='image/png'||blob.size<10000){
+          throw new Error('The presented WebGL canvas returned an invalid PNG Blob: '+JSON.stringify({type:blob?.type,size:blob?.size}));
         }
-        return {x:rect.left,y:rect.top,width:rect.width,height:rect.height};
-      }),15000,label+' '+shot.zoneId+' '+phase.id+' render canvas bounds');
-      bytes=await withTimeout(
-        page.screenshot({
-          type:'png',
-          clip:canvasRect,
-          scale:'device',
-          timeout:80000
-        }),
-        85000,
-        label+' '+shot.zoneId+' '+phase.id+' browser page screenshot clipped to WebGL canvas'
-      );
-      const elapsedMs=Date.now()-screenshotStartedAt;
-      pngAudit=inspectPng(bytes,label+' '+shot.zoneId+' '+phase.id+' playwright-composited-webgl-canvas-clip');
+        const dataUrl=await new Promise((resolve,reject)=>{
+          const reader=new FileReader();
+          reader.onload=()=>resolve(reader.result);
+          reader.onerror=()=>reject(reader.error||new Error('Could not read the WebGL canvas PNG Blob.'));
+          reader.readAsDataURL(blob);
+        });
+        return {dataUrl,blobBytes:blob.size};
+      }),60000,label+' '+shot.zoneId+' '+phase.id+' async WebGL canvas Blob PNG');
+      const dataUrl=blobPayload?.dataUrl||'';
+      const prefix='data:image/png;base64,';
+      if(!dataUrl.startsWith(prefix))throw new Error('The asynchronous WebGL canvas capture did not return a PNG data URL.');
+      bytes=Buffer.from(dataUrl.slice(prefix.length),'base64');
+      if(bytes.length!==blobPayload.blobBytes)throw new Error('The WebGL canvas PNG Blob changed size during transfer.');
+      const elapsedMs=Date.now()-blobCaptureStartedAt;
+      pngAudit=inspectPng(bytes,label+' '+shot.zoneId+' '+phase.id+' webgl-canvas-toBlob-png');
       captureResult={
-        method:'playwright-composited-webgl-canvas-clip',
-        canvasRect,
+        method:'webgl-canvas-toBlob-png',
         elapsedMs,
         samples:null
       };
