@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import hashlib
+import math
 import json
 import re
 import sys
@@ -51,6 +52,44 @@ elif capture_scope == "island-coast-40":
         angles_by_profile[profile].add(round(float(zone.get("cameraAngleDegrees")), 3))
     if any(len(angles) != 5 for angles in angles_by_profile.values()):
         raise SystemExit("The island-only comparison must use five distinct nearby camera angles for each coastal viewpoint.")
+elif capture_scope == "island-coast-closeup-24":
+    selected_islands = capture_plan.get("selectedIslands") or []
+    selected_profiles = capture_plan.get("selectedProfiles") or []
+    actual_islands = sorted({int(zone.get("islandIndex", -1)) for zone in zones})
+    actual_profiles = sorted({str(zone.get("capturePurpose") or "") for zone in zones})
+    if expected_frames != 24 or expected_zones != 6 or capture_plan.get("sourceCoverageIslandCount") != 13:
+        raise SystemExit("The close-up beach comparison must contain 24 views across six zones and retain the verified 13-island source index.")
+    if selected_islands != [1] or selected_profiles != ["surf-foam", "wet-dry-transition"]:
+        raise SystemExit("The close-up beach comparison must select only island 1 and both coastal viewpoints.")
+    if actual_islands != [0] or actual_profiles != ["surf-foam", "wet-dry-transition"] or len(phases) != 4:
+        raise SystemExit("The close-up beach comparison contains another island, a missing coastal viewpoint or an incomplete time cycle.")
+    angles_by_profile = {"surf-foam": set(), "wet-dry-transition": set()}
+    expected_phase_ids = {str(phase.get("id")) for phase in phases}
+    for zone in zones:
+        profile = str(zone.get("capturePurpose") or "")
+        if profile not in angles_by_profile or len(zone.get("phases") or []) != 4:
+            raise SystemExit("Every close-up island 1 camera zone must contain four matching time phases.")
+        if "-view-" not in str(zone.get("id") or ""):
+            raise SystemExit("Every close-up capture must identify its local beach viewpoint.")
+        angles_by_profile[profile].add(round(float(zone.get("cameraAngleDegrees")), 3))
+        for row in zone.get("phases") or []:
+            if str(row.get("id")) not in expected_phase_ids:
+                raise SystemExit("A close-up island 1 camera zone is missing a matching time phase.")
+            before = row.get("before") or {}
+            after = row.get("after") or {}
+            for capture in (before, after):
+                if capture.get("cameraVerified") is not True:
+                    raise SystemExit("A close-up capture has an unverified camera.")
+                camera = capture.get("camera") or {}
+                distance = math.sqrt(sum((float(camera[key]) - float(camera[target])) ** 2 for key, target in
+                    (("x", "targetX"), ("y", "targetY"), ("z", "targetZ"))))
+                if not 2.5 <= distance <= 6.0:
+                    raise SystemExit("A close-up camera is not close enough to inspect the sand texture: " + str(round(distance, 2)) + " m.")
+            camera_before = before.get("camera") or {}
+            camera_after = after.get("camera") or {}
+            for key in ("x", "y", "z", "targetX", "targetY", "targetZ"):
+                if key not in camera_before or key not in camera_after or abs(float(camera_before[key]) - float(camera_after[key])) > 0.001:
+                    raise SystemExit("The same close-up camera was not replayed for ANTES and DESPUÉS: " + key)
 elif capture_scope == "full":
     if expected_frames != 104 or expected_zones != 26:
         raise SystemExit("The full coastal A/B capture must contain 26 zones and 104 views per build.")
@@ -95,7 +134,7 @@ elif capture_scope == "matched-original-16":
                 for key in ("x", "y", "z", "targetX", "targetY", "targetZ"):
                     if key not in reference or key not in camera or abs(float(reference[key]) - float(camera[key])) > 0.001:
                         raise SystemExit("A close-up camera differs from its stored original coordinate: " + key)
-elif capture_scope not in ("single-view", "island-coast-40"):
+elif capture_scope not in ("single-view", "island-coast-40", "island-coast-closeup-24"):
     raise SystemExit("Unknown coastal A/B capture scope: " + capture_scope)
 if len(zones) != expected_zones:
     raise SystemExit("The coastal A/B zone count does not match the declared capture scope.")

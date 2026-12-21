@@ -50,8 +50,8 @@ async function safeCloseBrowser(browser) {
 }
 
 const captureScope=process.env.HRAFN_CAPTURE_SCOPE||'full';
-if(!['full','single-coast-zone','single-view','capture-batch','matched-original-16','island-coast-40'].includes(captureScope)){
-  throw new Error('HRAFN_CAPTURE_SCOPE must be full, single-coast-zone, single-view, capture-batch, matched-original-16 or island-coast-40.');
+if(!['full','single-coast-zone','single-view','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24'].includes(captureScope)){
+  throw new Error('HRAFN_CAPTURE_SCOPE must be full, single-coast-zone, single-view, capture-batch, matched-original-16, island-coast-40 or island-coast-closeup-24.');
 }
 const allPhases = [
   { id: 'dawn', hour: 6 },
@@ -136,7 +136,7 @@ function cameraReadbackMatchesReference(readback,reference,tolerance=.002){
 
 async function captureZoneFrame(page, shot, phase, label) {
   const captureStartedAt=Date.now();
-  const usePresentedCanvas=['single-view','capture-batch','matched-original-16','island-coast-40'].includes(captureScope);
+  const usePresentedCanvas=['single-view','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24'].includes(captureScope);
   const prepared = await withTimeout(page.evaluate(async ({camera, hour, tide, usePresentedCanvas}) => {
     const clock = window.__ELSN_ATMOSPHERE_CONTROLS;
     const api = window.__ELSN_TEST__;
@@ -353,14 +353,14 @@ async function buildComparisonShots(page) {
   if(focusedCameraPlanFile)throw new Error('El plan de cámaras originales solo puede usarse con matched-original-16.');
   const shots=[];
   const zones=[];
+  const closeupMode=captureScope==='island-coast-closeup-24';
   const viewProfiles=[
-    // Low shoreline shots: keep the foam edge and sand grains large enough to inspect.
-    {id:'surf-foam',label:'Espuma y rompiente',cameraRadius:1.24,cameraHeight:1.8,targetRadius:.98,targetHeight:.14},
-    // Close oblique view across the wet/dry boundary, rather than a distant island overview.
-    {id:'wet-dry-transition',label:'Arena húmeda y seca',cameraRadius:1.32,cameraHeight:3.0,targetRadius:.78,targetHeight:.24}
+    // The close-up run puts the camera about five metres from the sand target.
+    {id:'surf-foam',label:'Espuma y rompiente',cameraRadius:closeupMode?1.12:1.24,cameraHeight:closeupMode?1.35:1.8,targetRadius:closeupMode?1.04:.98,targetHeight:.12},
+    {id:'wet-dry-transition',label:'Arena húmeda y seca',cameraRadius:closeupMode?1.10:1.32,cameraHeight:closeupMode?1.8:3.0,targetRadius:closeupMode?1.02:.78,targetHeight:.18}
   ];
   const selectedIslandNumber=Number.parseInt(process.env.HRAFN_CAPTURE_ISLAND_INDEX||'1',10);
-  if(['single-view','island-coast-40'].includes(captureScope)&&(!Number.isInteger(selectedIslandNumber)||selectedIslandNumber<1||selectedIslandNumber>13)){
+  if(['single-view','island-coast-40','island-coast-closeup-24'].includes(captureScope)&&(!Number.isInteger(selectedIslandNumber)||selectedIslandNumber<1||selectedIslandNumber>13)){
     throw new Error('HRAFN_CAPTURE_ISLAND_INDEX must be an island number from 1 to 13.');
   }
   const parseIslandList=(raw,fallback)=>{
@@ -372,13 +372,13 @@ async function buildComparisonShots(page) {
   };
   const selectedIslandNumbers=captureScope==='capture-batch'
     ?parseIslandList(process.env.HRAFN_CAPTURE_ISLANDS,'1,2')
-    :['single-view','island-coast-40'].includes(captureScope)?[selectedIslandNumber]
+    :['single-view','island-coast-40','island-coast-closeup-24'].includes(captureScope)?[selectedIslandNumber]
     :expectedIndexes.map(index=>index+1);
   if(captureScope==='capture-batch'&&selectedIslandNumbers.length!==2){
     throw new Error('capture-batch requires exactly two selected islands to keep the 16-view budget.');
   }
   const selectedIndexes=captureScope==='single-coast-zone'?[0]
-    :['single-view','capture-batch','island-coast-40'].includes(captureScope)?selectedIslandNumbers.map(value=>value-1):expectedIndexes;
+    :['single-view','capture-batch','island-coast-40','island-coast-closeup-24'].includes(captureScope)?selectedIslandNumbers.map(value=>value-1):expectedIndexes;
   // The batch uses both canonical coastal profiles and all four phases for exact 104-set matching.
   const requestedProfile=process.env.HRAFN_CAPTURE_PROFILE||'wet-dry-transition';
   if(captureScope==='single-view'&&!viewProfiles.some(profile=>profile.id===requestedProfile)){
@@ -406,15 +406,15 @@ async function buildComparisonShots(page) {
     }
     const baseAngleDegrees=(45+islandIndex*137.508)%360;
     // Keep every view on one coastal sector; nearby angle offsets avoid scanning unrelated shores.
-    const cameraOffsetsDegrees=captureScope==='island-coast-40'?[-18,-9,0,9,18]:[0];
+    const cameraOffsetsDegrees=captureScope==='island-coast-closeup-24'?[-22,0,22]:captureScope==='island-coast-40'?[-18,-9,0,9,18]:[0];
     for(const [viewIndex,angleOffsetDegrees] of cameraOffsetsDegrees.entries()){
       const angleDegrees=(baseAngleDegrees+angleOffsetDegrees+360)%360;
       const angle=angleDegrees*Math.PI/180;
       const radialX=Math.sin(angle),radialZ=Math.cos(angle);
       for(const profile of selectedProfiles){
-        const viewSuffix=captureScope==='island-coast-40'?'-view-'+String(viewIndex+1).padStart(2,'0'):'';
+        const viewSuffix=['island-coast-40','island-coast-closeup-24'].includes(captureScope)?'-view-'+String(viewIndex+1).padStart(2,'0'):'';
         const zoneId='coast-island-'+String(islandIndex+1).padStart(2,'0')+'-'+profile.id+viewSuffix;
-        const zoneLabel='Isla '+String(islandIndex+1).padStart(2,'0')+' — '+profile.label+(captureScope==='island-coast-40'?' — encuadre '+(viewIndex+1)+'/'+cameraOffsetsDegrees.length:'');
+        const zoneLabel='Isla '+String(islandIndex+1).padStart(2,'0')+' — '+profile.label+(['island-coast-40','island-coast-closeup-24'].includes(captureScope)?' — encuadre '+(viewIndex+1)+'/'+cameraOffsetsDegrees.length:'');
         const target={
           x:island.x+radialX*island.r*profile.targetRadius,
           y:profile.targetHeight,
@@ -579,7 +579,7 @@ async function bootGame(label, url) {
 
   const target = new URL(url);
   target.searchParams.set('test', '1');
-  target.searchParams.set('captureBackend',['single-view','capture-batch','matched-original-16','island-coast-40'].includes(captureScope)?'canvas':'render-target');
+  target.searchParams.set('captureBackend',['single-view','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24'].includes(captureScope)?'canvas':'render-target');
   target.searchParams.delete('coastref');
   await page.goto(target.href, { waitUntil: 'domcontentloaded', timeout: 90000 });
 
@@ -683,7 +683,7 @@ async function bootGame(label, url) {
       readiness: prepared,
       clock: clock.getState?.() || null
     };
-  }, ['single-view','capture-batch','matched-original-16','island-coast-40'].includes(captureScope));
+  }, ['single-view','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24'].includes(captureScope));
 
   const startupHeapTrace = await page.evaluate(() => {
     const trace = window.__ELSN_INSPECTOR_HEAP_TRACE;
@@ -700,7 +700,7 @@ async function bootGame(label, url) {
     }
     return trace.samples;
   });
-  const performance = ['single-coast-zone','single-view','capture-batch','matched-original-16','island-coast-40'].includes(captureScope)
+  const performance = ['single-coast-zone','single-view','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24'].includes(captureScope)
     ? {label,sampleCount:0,skipped:true,skipReason:'La captura puntual guarda evidencia visual; no ejecuta mediciones FPS ni diagnósticos de rendimiento.'}
     : await sampleGraphicsPerformance(page, label, startupHeapTrace);
   manifest.builds[label] = {
@@ -765,11 +765,11 @@ try {
     viewsPerZoneAndPhase: 1,
     framesPerBuild: comparisonPlan.shots.length,
     expectedFramesPerBuild: comparisonPlan.shots.length,
-    selectedIslandIndex: ['single-view','island-coast-40'].includes(captureScope) ? comparisonPlan.shots[0]?.islandIndex ?? null : null,
+    selectedIslandIndex: ['single-view','island-coast-40','island-coast-closeup-24'].includes(captureScope) ? comparisonPlan.shots[0]?.islandIndex ?? null : null,
     selectedProfile: captureScope==='single-view' ? comparisonPlan.shots[0]?.inspectionPurpose ?? null : null,
-    selectedIslands: ['capture-batch','matched-original-16','island-coast-40'].includes(captureScope) ? comparisonPlan.selectedIslandNumbers : null,
-    selectedProfiles: ['capture-batch','matched-original-16','island-coast-40'].includes(captureScope) ? comparisonPlan.selectedProfileIds : null,
-    selectedPhase: ['matched-original-16','island-coast-40'].includes(captureScope)?'all':(['single-view','capture-batch'].includes(captureScope) ? requestedPhase : 'all')
+    selectedIslands: ['capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24'].includes(captureScope) ? comparisonPlan.selectedIslandNumbers : null,
+    selectedProfiles: ['capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24'].includes(captureScope) ? comparisonPlan.selectedProfileIds : null,
+    selectedPhase: ['matched-original-16','island-coast-40','island-coast-closeup-24'].includes(captureScope)?'all':(['single-view','capture-batch'].includes(captureScope) ? requestedPhase : 'all')
   };
   manifest.builds.before.captures = [];
   saveManifest();
