@@ -8,8 +8,9 @@ const hrafn=fs.readFileSync('.github/workflows/hrafn-geometry-measurements.yml',
 const validate=fs.readFileSync('.github/workflows/validate-pr.yml','utf8');
 const deploy=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8');
 const unifiedJob=workflow.split('  unified-inspector:')[1].split('\n  publish-inspector-status:')[0];
-assert.match(unifiedJob,/concurrency:\s*\n\s+group: scene-capture-s26-graphics-.*-v7\s*\n\s+cancel-in-progress: true/,'Only the expensive inspection job may hold the branch concurrency slot; protected publication must not block a newer inspection.');
-assert.doesNotMatch(workflow.slice(0,workflow.indexOf('\njobs:')),/^concurrency:/m,'Workflow-level concurrency would also hold the slot while publication awaits approval.');
+assert.doesNotMatch(workflow,/^concurrency:/m,'A concurrency queue can prevent the cleanup step from starting and cancelling stale candidate runs.');
+assert.doesNotMatch(unifiedJob,/^\s+concurrency:/m,'The unified Inspector must start immediately and cancel stale runs itself; a per-job queue can leave the newest candidate pending forever.');
+assert.match(workflow,/gh run list --workflow coastal-reference\.yml[\s\S]*?\.status == "in_progress" or \.status == "queued" or \.status == "pending"[\s\S]*?gh run cancel/,'The first inspection step must cancel older queued and running candidate pushes without touching protected publication waits.');
 assert.ok(workflow.includes("timeout --signal=TERM --kill-after=20s 12m node scripts/explorer-patrol.mjs"),'The specialist patrol must have a hard runtime limit so a blocked browser evaluation cannot hold the branch inspection slot indefinitely.');
 assert.match(workflow,/group: scene-capture-s26-graphics-.*github\.ref_name/);
 assert.doesNotMatch(workflow,/group: scene-capture-s26-graphics-.*github\.sha/);
