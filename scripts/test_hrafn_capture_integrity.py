@@ -142,13 +142,13 @@ def create_closeup_fixture(root: Path) -> dict:
     before_captures, after_captures = [], []
     phases = list(PHASES)
     phase_profiles = [
-        ("surf-foam", 63.7, 1.7, 0.14),
-        ("wet-dry-transition", 60.2, 1.9, 0.24),
+        ("surf-foam", 58.0, 1.15, 0.08),
+        ("wet-dry-transition", 56.6, 0.95, 0.08),
     ]
     for profile, target_radius, camera_y, target_y in phase_profiles:
         for view_index, angle_degrees in enumerate((23, 45, 67), start=1):
             angle = math.radians(angle_degrees)
-            camera_radius = 54.2
+            camera_radius = 54.0
             radial_x, radial_z = math.sin(angle), math.cos(angle)
             camera = {
                 "x": camera_radius * radial_x, "y": camera_y, "z": camera_radius * radial_z,
