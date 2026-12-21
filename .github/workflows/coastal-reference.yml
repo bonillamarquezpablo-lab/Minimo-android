@@ -19,7 +19,6 @@ on:
       - 'scripts/test_explorer_patrol.mjs'
       - 'scripts/test_explorer_patrol_report.mjs'
       - '.github/workflows/explorer-patrol.yml'
-      - '.github/workflows/coastal-reference.yml'
       - 'scripts/test_npc_agent_core.cjs'
       - 'scripts/test_npc_agent_dashboard_contract.cjs'
       - 'index.html'
