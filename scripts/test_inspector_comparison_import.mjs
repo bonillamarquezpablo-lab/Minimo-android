@@ -122,6 +122,7 @@ try{
   entries.push({name:'elsn-comparativa-16-parejas/manifest.json',data:Buffer.from(JSON.stringify(manifest))});
   entries.push({name:'elsn-comparativa-16-parejas/viewer-data.json',data:Buffer.from(JSON.stringify(viewer))});
   entries.push({name:'elsn-comparativa-16-parejas/verification.json',data:Buffer.from(JSON.stringify(verification))});
+  entries.push({name:'elsn-comparativa-16-parejas/fixture-padding.bin',data:crypto.randomBytes(512000)});
   fs.writeFileSync(ZIP,makeZip(entries));
 
   server=http.createServer((req,res)=>{
