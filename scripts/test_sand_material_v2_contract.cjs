@@ -29,7 +29,7 @@ assert.match(maps,/makeCoastalSandNormalMap\(texCoastalSand\)/);
 assert.match(maps,/makeCoastalSandRoughnessMap\(texCoastalSand\)/);
 assert.match(maps,/wrapU=B\.Texture\.WRAP_ADDRESSMODE/);
 assert.match(maps,/wrapV=B\.Texture\.WRAP_ADDRESSMODE/);
-assert.match(game,/M\.sand\.bumpTexture=texCoastalSandNormalPbr;M\.sand\.bumpTexture\.level=\.72/);
+assert.match(game,/M\.sand\.bumpTexture=texCoastalSandNormalPbr;M\.sand\.bumpTexture\.level=\.42/);
 assert.match(game,/M\.sand\.roughness=\.985/);
 assert.match(game,/coastalSeabedMaterial\.albedoTexture=texCoastalSand/);
 assert.match(game,/coastalSeabedMaterial\.bumpTexture=texCoastalSandNormalPbr/);
