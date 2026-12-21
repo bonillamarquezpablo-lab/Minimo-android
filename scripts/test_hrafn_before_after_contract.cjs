@@ -43,7 +43,7 @@ assert.match(capture,/browser page screenshot clipped to WebGL canvas/,'Each pag
 assert.match(capture,/captureCanvas\(\)/,'The legacy pre-texture baseline must retain its compatible canvas PNG fallback.');
 assert.match(capture,/if\(pngAudit\.width!==canvasInfo\.width\|\|pngAudit\.height!==canvasInfo\.height\)/,
   'The full render-target path must still validate its requested output dimensions.');
-assert.match(capture,/pngAudit=inspectPng\(bytes,label\+' '\+shot\.zoneId\+' '\+phase\.id\+' playwright-composited-webgl-canvas'\)/,
+assert.match(capture,/pngAudit=inspectPng\(bytes,label\+' '\+shot\.zoneId\+' '\+phase\.id\+' playwright-composited-webgl-canvas-clip'\)/,
   'The browser screenshot path must validate the actual PNG header dimensions and payload.');
 assert.match(capture,/if \(before\.width !== after\.width \|\| before\.height !== after\.height\)/,
   'Every ANTES/DESPUÉS camera-hour pair must still have identical actual PNG dimensions.');
@@ -51,7 +51,7 @@ assert.match(capture,/playwright-composited-webgl-canvas-clip/,'Quick captures m
 assert.match(capture,/method:'playwright-composited-canvas-screenshot'/,'The frame manifest must identify the browser-composited screenshot method.');
 assert.match(capture,/page\.screenshot\(\{[\s\S]*?type:'png',[\s\S]*?clip:canvasRect,[\s\S]*?scale:'device',[\s\S]*?timeout:80000[\s\S]*?\}\)/,
   'The quick path must save the live canvas crop at device-pixel resolution through a bounded page screenshot.');
-assert.match(capture,/pngAudit=inspectPng\(bytes,label\+' '\+shot\.zoneId\+' '\+phase\.id\+' playwright-composited-webgl-canvas'\)/,
+assert.match(capture,/pngAudit=inspectPng\(bytes,label\+' '\+shot\.zoneId\+' '\+phase\.id\+' playwright-composited-webgl-canvas-clip'\)/,
   'Every browser-composited PNG must be audited before it is accepted as evidence.');
 assert.doesNotMatch(capture,/api\.captureCanvas\(\)/,'Quick capture must not fall back to synchronous toDataURL readback.');
 assert.match(capture,/const prepared = captureOnlyMode/,'Quick capture modes skip the global texture-readiness inventory using the explicitly passed browser flag.');
