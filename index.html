@@ -2783,6 +2783,7 @@ startupModelPrefetchReport.status='fetching-in-background';
     ctx.fillStyle=color;ctx.globalAlpha=alpha;ctx.beginPath();ctx.ellipse(px,py,rx,ry,rotation,0,Math.PI*2);ctx.fill();
    },x,y,3);
   }
+  ctx.globalAlpha=1;
   // Small scattered pebbles and shell fragments provide scale, but remain sparse at normal viewing distance.
   for(let i=0;i<Math.round(size*.085);i++){
    const x=random()*size,y=random()*size,rx=.85+random()*2.2,ry=rx*(.48+random()*.48),rotation=random()*Math.PI;
