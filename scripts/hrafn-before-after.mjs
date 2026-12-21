@@ -50,8 +50,8 @@ async function safeCloseBrowser(browser) {
 }
 
 const captureScope=process.env.HRAFN_CAPTURE_SCOPE||'full';
-if(!['full','single-coast-zone','single-view','capture-batch'].includes(captureScope)){
-  throw new Error('HRAFN_CAPTURE_SCOPE must be full, single-coast-zone, single-view or capture-batch.');
+if(!['full','single-coast-zone','single-view','capture-batch','matched-original-16'].includes(captureScope)){
+  throw new Error('HRAFN_CAPTURE_SCOPE must be full, single-coast-zone, single-view, capture-batch or matched-original-16.');
 }
 const allPhases = [
   { id: 'dawn', hour: 6 },
@@ -104,15 +104,39 @@ function inspectCameraPair(before, after, label) {
       throw new Error(label + ': cámara distinta entre builds en ' + field + ' (' + a + ' vs ' + b + ').');
     }
   }
+  if(before.referenceRunId||after.referenceRunId){
+    if(before.referenceRunId!==after.referenceRunId||before.referenceZoneId!==after.referenceZoneId||
+       before.referenceCameraVerified!==true||after.referenceCameraVerified!==true){
+      throw new Error(label+': una de las capturas no coincide con la cámara guardada en el archivo original.');
+    }
+    const reference=before.referenceCamera||after.referenceCamera;
+    for(const field of fields){
+      if(!Number.isFinite(Number(reference?.[field]))||
+         Math.abs(Number(before.camera?.[field])-Number(reference[field]))>.001||
+         Math.abs(Number(after.camera?.[field])-Number(reference[field]))>.001){
+        throw new Error(label+': la cámara ya no coincide exactamente con la referencia original en '+field+'.');
+      }
+    }
+  }
   if (before.width !== after.width || before.height !== after.height) {
     throw new Error(label + ': resolución distinta entre builds.');
   }
   return true;
 }
 
+function cameraReadbackMatchesReference(readback,reference,tolerance=.002){
+  const actualCamera=readback?.camera||{},actualTarget=readback?.target||{};
+  const values=[
+    [actualCamera.x,reference?.x],[actualCamera.y,reference?.y],[actualCamera.z,reference?.z],
+    [actualTarget.x,reference?.targetX],[actualTarget.y,reference?.targetY],[actualTarget.z,reference?.targetZ]
+  ];
+  return values.every(([actual,expected])=>Number.isFinite(Number(actual))&&Number.isFinite(Number(expected))&&
+    Math.abs(Number(actual)-Number(expected))<=tolerance);
+}
+
 async function captureZoneFrame(page, shot, phase, label) {
   const captureStartedAt=Date.now();
-  const usePresentedCanvas=['single-view','capture-batch'].includes(captureScope);
+  const usePresentedCanvas=['single-view','capture-batch','matched-original-16'].includes(captureScope);
   const prepared = await withTimeout(page.evaluate(async ({camera, hour, tide, usePresentedCanvas}) => {
     const clock = window.__ELSN_ATMOSPHERE_CONTROLS;
     const api = window.__ELSN_TEST__;
@@ -162,16 +186,21 @@ async function captureZoneFrame(page, shot, phase, label) {
     const renderStarted=performance.now();
     let frameBarrier;
     if(usePresentedCanvas){
-      if(typeof api.waitForRenderFrame!=='function'||
+      if(typeof api.renderStaticCaptureFrame!=='function'||
         typeof api.captureCanvasBlob!=='function'){
-        throw new Error('El juego no expone las API de captura del lienzo presentado.');
+        throw new Error('El juego no expone las API de fotograma estático y PNG Blob.');
       }
-      frameBarrier=await api.waitForRenderFrame({timeoutMs:60000});
-      if(frameBarrier?.ready!==true)throw new Error('La cámara seleccionada no llegó a presentarse en un fotograma completo.');
-      // Keep Babylon's live loop running between selected views. Stopping it here
-      // made the first canvas capture succeed and every following camera time out.
-      // The loop is stopped only for the render-target path, not for presented-canvas batches.
-      frameBarrier={...frameBarrier,renderLoopKeptRunning:true,method:'webgl-canvas-async-blob'};
+      // Render exactly one full-quality scene frame, then keep Babylon stopped while
+      // the browser reads the preserved drawing buffer. This prevents SwiftShader from
+      // competing with PNG encoding across thousands of scene meshes/reflection meshes.
+      frameBarrier=await api.renderStaticCaptureFrame();
+      if(frameBarrier?.ready!==true||frameBarrier?.sceneReady!==true||frameBarrier?.renderLoopStopped!==true||
+        frameBarrier?.manualFrameRendered!==true||frameBarrier?.frameEndSignalled!==true||
+        frameBarrier?.waterReflectionDisabled!==false||frameBarrier?.waterReflectionWasEnabled!==true||
+        Number(frameBarrier?.waterReflectionMeshes)<1){
+        throw new Error('El fotograma estático no conserva los reflejos o no detuvo el render continuo: '+JSON.stringify(frameBarrier));
+      }
+      frameBarrier={...frameBarrier,method:'manual-static-scene-render'};
     }else{
       if(typeof api.captureSceneScreenshot!=='function')throw new Error('El juego no expone captureSceneScreenshot().');
       api.stop();
@@ -195,10 +224,9 @@ async function captureZoneFrame(page, shot, phase, label) {
   let captureResult=null,bytes=null,pngAudit=null;
   try{
     if(usePresentedCanvas){
-      // Read the already-presented WebGL canvas through its asynchronous PNG Blob API.
-      // The quick capture backend enables preserveDrawingBuffer for this canvas path;
-      // toBlob avoids both Playwright's page-wide compositor screenshot and synchronous
-      // toDataURL readback, which stalled after the first animated WebGL capture.
+      // Read a single manually rendered, full-quality WebGL frame through PNG Blob.
+      // Babylon has been stopped after the frame was drawn, so SwiftShader does not
+      // spend more time rendering while the browser encodes the preserved buffer.
       const blobCaptureStartedAt=Date.now();
       const blobPayload=await withTimeout(page.evaluate(async()=>{
         const api=window.__ELSN_TEST__;
@@ -273,6 +301,56 @@ async function buildComparisonShots(page) {
     throw new Error('El plan costero debe conservar cobertura explícita de las 13 islas: '+JSON.stringify(expectedIndexes));
   }
   if(runtime.islands.length!==13)throw new Error('El runtime publicó '+runtime.islands.length+' islas; se esperaban 13 para la prueba costera.');
+  const focusedCameraPlanFile=process.env.HRAFN_CAPTURE_CAMERA_PLAN_FILE||'';
+  if(captureScope==='matched-original-16'){
+    if(!focusedCameraPlanFile)throw new Error('Falta HRAFN_CAPTURE_CAMERA_PLAN_FILE para reproducir los 16 encuadres originales.');
+    const referencePath=path.resolve(focusedCameraPlanFile);
+    const referencePlan=JSON.parse(fs.readFileSync(referencePath,'utf8'));
+    if(referencePlan.schema!==1||referencePlan.sourceOriginalRunId!=='50818288471'||referencePlan.expectedPairs!==16||!Array.isArray(referencePlan.zones)){
+      throw new Error('El plan de referencia no corresponde al archivo original verificado de 104 parejas.');
+    }
+    const shots=[],zones=[],seen=new Set(),selectedIslandNumbers=[...(referencePlan.selectedIslands||[])],selectedProfileIds=[...(referencePlan.selectedProfiles||[])];
+    for(const sourceZone of referencePlan.zones){
+      const zoneId=String(sourceZone.id||'');
+      const profile=String(sourceZone.profile||'');
+      if(!/^coast-island-\\d{2}-(surf-foam|wet-dry-transition)$/.test(zoneId)||!['surf-foam','wet-dry-transition'].includes(profile)){
+        throw new Error('Zona o perfil no válido en el plan de cámaras originales: '+zoneId);
+      }
+      if(seen.has(zoneId))throw new Error('Zona duplicada en el plan de cámaras originales: '+zoneId);
+      seen.add(zoneId);
+      const islandIndex=Number(sourceZone.islandIndex);
+      if(!Number.isInteger(islandIndex)||islandIndex<0||islandIndex>=13)throw new Error('Índice de isla no válido: '+zoneId);
+      const rows=Array.isArray(sourceZone.phases)?sourceZone.phases:[];
+      if(rows.length!==4)throw new Error('La zona '+zoneId+' debe contener las cuatro horas originales.');
+      const zoneRecord={id:zoneId,label:sourceZone.label||zoneId,islandIndex,capturePurpose:profile,
+        cameraAngleDegrees:Number(sourceZone.cameraAngleDegrees),sourceOriginalRunId:referencePlan.sourceOriginalRunId,
+        sourceOriginalZoneId:zoneId,phases:[]};
+      for(const row of rows){
+        const phaseId=String(row.id||''),phase=allPhases.find(item=>item.id===phaseId);
+        const camera=row.camera||{};
+        const fields=['x','y','z','targetX','targetY','targetZ'];
+        if(!phase||Number(row.hour)!==phase.hour||!fields.every(key=>Number.isFinite(Number(camera[key])))){
+          throw new Error('Hora o cámara original inválida: '+zoneId+'/'+phaseId);
+        }
+        if(row.tide!=='natural')throw new Error('La marea original debe ser natural: '+zoneId+'/'+phaseId);
+        const savedCamera=Object.fromEntries(fields.map(key=>[key,Number(camera[key])]));
+        shots.push({id:zoneId+'-'+phaseId,camera:savedCamera,time:phase.hour,tide:'natural',zoneId,zoneLabel:zoneRecord.label,
+          islandIndex,phaseId,hour:phase.hour,inspectionFocus:'coast',inspectionPurpose:profile,
+          worldTarget:{x:savedCamera.targetX,y:savedCamera.targetY,z:savedCamera.targetZ},
+          cameraAngleDegrees:Number(row.cameraAngleDegrees??sourceZone.cameraAngleDegrees),
+          referenceCamera:{...savedCamera},sourceOriginalRunId:referencePlan.sourceOriginalRunId,sourceOriginalZoneId:zoneId});
+        zoneRecord.phases.push({id:phaseId,hour:phase.hour,before:null,after:null,comparison:null,
+          sourceOriginalRunId:referencePlan.sourceOriginalRunId,sourceOriginalZoneId:zoneId});
+      }
+      zones.push(zoneRecord);
+    }
+    if(zones.length!==4||shots.length!==16||selectedIslandNumbers.length!==2||selectedProfileIds.length!==2){
+      throw new Error('El plan enlazado debe contener 4 zonas y exactamente 16 parejas.');
+    }
+    return {shots,zones,islands:runtime.islands,planPath:referencePath,profileCount:2,scope:captureScope,
+      sourceCoverageIslandCount:13,selectedIslandNumbers,selectedProfileIds,sourceOriginalRunId:referencePlan.sourceOriginalRunId};
+  }
+  if(focusedCameraPlanFile)throw new Error('El plan de cámaras originales solo puede usarse con matched-original-16.');
   const shots=[];
   const zones=[];
   const viewProfiles=[
@@ -495,7 +573,7 @@ async function bootGame(label, url) {
 
   const target = new URL(url);
   target.searchParams.set('test', '1');
-  target.searchParams.set('captureBackend',['single-view','capture-batch'].includes(captureScope)?'canvas':'render-target');
+  target.searchParams.set('captureBackend',['single-view','capture-batch','matched-original-16'].includes(captureScope)?'canvas':'render-target');
   target.searchParams.delete('coastref');
   await page.goto(target.href, { waitUntil: 'domcontentloaded', timeout: 90000 });
 
@@ -599,7 +677,7 @@ async function bootGame(label, url) {
       readiness: prepared,
       clock: clock.getState?.() || null
     };
-  }, ['single-view','capture-batch'].includes(captureScope));
+  }, ['single-view','capture-batch','matched-original-16'].includes(captureScope));
 
   const startupHeapTrace = await page.evaluate(() => {
     const trace = window.__ELSN_INSPECTOR_HEAP_TRACE;
@@ -616,7 +694,7 @@ async function bootGame(label, url) {
     }
     return trace.samples;
   });
-  const performance = ['single-coast-zone','single-view','capture-batch'].includes(captureScope)
+  const performance = ['single-coast-zone','single-view','capture-batch','matched-original-16'].includes(captureScope)
     ? {label,sampleCount:0,skipped:true,skipReason:'La captura puntual guarda evidencia visual; no ejecuta mediciones FPS ni diagnósticos de rendimiento.'}
     : await sampleGraphicsPerformance(page, label, startupHeapTrace);
   manifest.builds[label] = {
@@ -667,11 +745,13 @@ try {
   manifest.islands = comparisonPlan.islands;
   manifest.zones = comparisonPlan.zones;
   manifest.capturePlan = {
-    source: 'scripts/scene-capture-plan.json',
+    source: comparisonPlan.planPath || 'scripts/scene-capture-plan.json',
     sourceRole: '13-island-canonical-world-index',
     purpose: 'coastal-texture-ab',
     scope: comparisonPlan.scope,
     sourceCoverageIslandCount: comparisonPlan.sourceCoverageIslandCount,
+    sourceOriginalRunId:comparisonPlan.sourceOriginalRunId||null,
+    cameraMatching:comparisonPlan.sourceOriginalRunId?'exact-original-camera-readback':'same-runtime-camera-replay',
     zones: comparisonPlan.zones.length,
     islandCount: comparisonPlan.islands.length,
     profilesPerIsland: comparisonPlan.profileCount,
@@ -681,9 +761,9 @@ try {
     expectedFramesPerBuild: comparisonPlan.shots.length,
     selectedIslandIndex: captureScope==='single-view' ? comparisonPlan.shots[0]?.islandIndex ?? null : null,
     selectedProfile: captureScope==='single-view' ? comparisonPlan.shots[0]?.inspectionPurpose ?? null : null,
-    selectedIslands: captureScope==='capture-batch' ? comparisonPlan.selectedIslandNumbers : null,
-    selectedProfiles: captureScope==='capture-batch' ? comparisonPlan.selectedProfileIds : null,
-    selectedPhase: ['single-view','capture-batch'].includes(captureScope) ? requestedPhase : 'all'
+    selectedIslands: ['capture-batch','matched-original-16'].includes(captureScope) ? comparisonPlan.selectedIslandNumbers : null,
+    selectedProfiles: ['capture-batch','matched-original-16'].includes(captureScope) ? comparisonPlan.selectedProfileIds : null,
+    selectedPhase: captureScope==='matched-original-16'?'all':(['single-view','capture-batch'].includes(captureScope) ? requestedPhase : 'all')
   };
   manifest.builds.before.captures = [];
   saveManifest();
@@ -691,6 +771,8 @@ try {
   for (const shot of comparisonPlan.shots) {
     const phase=phases.find(item=>item.id===shot.phaseId);
     const result=await captureZoneFrame(before.page,shot,phase,'before');
+    const referenceCameraVerified=shot.referenceCamera?cameraReadbackMatchesReference(result.cameraReadback,shot.referenceCamera):null;
+    if(shot.referenceCamera&&!referenceCameraVerified)throw new Error(shot.zoneId+'/'+shot.phaseId+': la cámara ANTES no coincide con la posición guardada en la captura original.');
     const relative=path.join('before',shot.zoneId,shot.phaseId+'.png');
     const target=path.join(output,relative);
     fs.mkdirSync(path.dirname(target),{recursive:true});
@@ -699,6 +781,8 @@ try {
       file:relative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
       camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,
+      referenceRunId:shot.sourceOriginalRunId||null,referenceZoneId:shot.sourceOriginalZoneId||null,
+      referenceCamera:shot.referenceCamera||null,referenceCameraVerified,
       visualAudit:result.visualAudit,waterReadback:result.waterReadback,captureMs:result.captureMs,captureErrors:result.captureErrors,frameBarrier:result.frameBarrier,clock:result.clockState,tide:shot.tide||'natural'};
     manifest.builds.before.captures.push(capture);
     const zone=manifest.zones.find(item=>item.id===shot.zoneId);
@@ -721,6 +805,8 @@ try {
   for(const shot of comparisonPlan.shots){
     const phase=phases.find(item=>item.id===shot.phaseId);
     const result=await captureZoneFrame(after.page,shot,phase,'after');
+    const referenceCameraVerified=shot.referenceCamera?cameraReadbackMatchesReference(result.cameraReadback,shot.referenceCamera):null;
+    if(shot.referenceCamera&&!referenceCameraVerified)throw new Error(shot.zoneId+'/'+shot.phaseId+': la cámara DESPUÉS no coincide con la posición guardada en la captura original.');
     const relative=path.join('after',shot.zoneId,shot.phaseId+'.png');
     const target=path.join(output,relative);
     fs.mkdirSync(path.dirname(target),{recursive:true});
@@ -729,6 +815,8 @@ try {
       file:relative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
       camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,
+      referenceRunId:shot.sourceOriginalRunId||null,referenceZoneId:shot.sourceOriginalZoneId||null,
+      referenceCamera:shot.referenceCamera||null,referenceCameraVerified,
       visualAudit:result.visualAudit,waterReadback:result.waterReadback,captureMs:result.captureMs,captureErrors:result.captureErrors,frameBarrier:result.frameBarrier,clock:result.clockState,tide:shot.tide||'natural'};
     manifest.builds.after.captures.push(capture);
     const zone=manifest.zones.find(item=>item.id===shot.zoneId);
