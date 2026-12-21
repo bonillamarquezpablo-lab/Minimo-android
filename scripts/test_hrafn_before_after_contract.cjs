@@ -171,6 +171,12 @@ assert.match(capture,/if\(shots\.length!==expectedFramesPerBuild\)/,
 
 console.log('MULTI-ZONE A/B + FOUR HOURS + FULL-RESOLUTION CAPTURE CONTRACT OK');
 
+// Canvas size is immutable at the fixed mobile viewport, so read and verify it once per page only.
+assert.match(capture,/const canvasDimensionsByPage = new WeakMap\(\)/);
+assert.match(capture,/let canvasInfo=canvasDimensionsByPage\.get\(page\)/);
+assert.match(capture,/canvasDimensionsByPage\.set\(page,canvasInfo\)/);
+assert.match(capture,/initial canvas dimensions/);
+
 // The fast batch is exactly two canonical islands x two coastal views x four hours.
 assert.match(capture,/captureScope==='capture-batch'&&selectedIslandNumbers.length!==2/);
 assert.match(capture,/captureScope==='capture-batch'&&selectedProfileIds.length!==2/);
