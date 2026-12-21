@@ -251,12 +251,12 @@ assert.match(capture,/\{id:'wet-dry-transition'[^\n]*cameraRadius:1\.32,cameraHe
   'Wet/dry comparison must inspect the sand boundary at close range.');
 
 
-const workflowTriggers=workflow.slice(workflow.indexOf('on:\\n'),workflow.indexOf('\\npermissions:'));
+const workflowTriggers=workflow.slice(workflow.indexOf('on:\n'),workflow.indexOf('\npermissions:'));
 assert.ok(!workflowTriggers.includes("      - 'scripts/hrafn-before-after.mjs'")&&
   !workflowTriggers.includes("      - 'scripts/create_hrafn_ab_report.py'"),
   'Editing the capture runner must not start a full 13-island audit; focused captures use the explicit marker path.');
-assert.ok(capture.includes("'matched-original-16'")&&capture.includes("sourceOriginalRunId:'50818288471'")===false,
-  'The exact-original 16-pair scope must remain an explicit capture mode.');
+assert.ok(capture.includes("'matched-original-16'")&&capture.includes("referencePlan.sourceOriginalRunId!=='50818288471'"),
+  'The focused capture mode must use the immutable source archive ID.');
 // [matched-original-16] Trigger the focused camera-matched 16-pair capture, not the full-world scan.
 
 // [quick-16-captures] Bounded close-up batch: two islands, two views, four phases.
