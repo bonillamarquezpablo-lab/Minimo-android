@@ -71,6 +71,13 @@ def safe_id(value):
     text = re.sub(r"[^a-zA-Z0-9_-]", "-", str(value or "zone"))
     return text[:48] or "zone"
 
+capture_validation_counts = {
+    "verifiedImages": 0,
+    "sha256VerifiedImages": 0,
+    "renderFrameBarriersVerified": 0,
+    "renderFrameBarrierMethods": {}
+}
+
 def validate_capture_record(record, expected_hour, label):
     if not isinstance(record, dict):
         raise SystemExit("Missing capture record: " + label)
@@ -86,6 +93,26 @@ def validate_capture_record(record, expected_hour, label):
         raise SystemExit("Internal ocean clock mismatch: " + label)
     if (water.get("tide") or {}).get("mode") != "natural":
         raise SystemExit("Internal tide state mismatch: " + label)
+
+    barrier = record.get("frameBarrier") or {}
+    method = str(barrier.get("method") or "")
+    if barrier.get("ready") is not True:
+        raise SystemExit("Babylon render-frame barrier missing or not ready: " + label)
+    if method == "webgl-canvas-async-blob":
+        try:
+            initial_frame = int(barrier.get("initialFrame", -1))
+            current_frame = int(barrier.get("currentFrame", -1))
+            frames_delta = int(barrier.get("framesDelta", 0))
+        except (TypeError, ValueError):
+            raise SystemExit("Invalid Babylon frame counters: " + label)
+        if initial_frame < 0 or current_frame <= initial_frame or frames_delta <= 0 or current_frame - initial_frame != frames_delta:
+            raise SystemExit("No newly presented Babylon render frame was verified: " + label)
+    elif method == "paused-loop-babylon-render-target-msaa":
+        if barrier.get("renderLoopStopped") is not True:
+            raise SystemExit("Babylon render-target capture did not record its paused render loop: " + label)
+    else:
+        raise SystemExit("Unknown or unverified Babylon capture method: " + str(method) + " · " + label)
+
     if int(record.get("width", 0)) < 640 or int(record.get("height", 0)) < 360:
         raise SystemExit("Capture resolution is below 640x360: " + label)
     filename = record.get("file")
@@ -114,6 +141,12 @@ def validate_capture_record(record, expected_hour, label):
         low, high = gray.getextrema()
         if deviation < 2.2 or high - low < 9:
             raise SystemExit("Capture is visually blank or nearly uniform: " + label)
+
+    capture_validation_counts["verifiedImages"] += 1
+    capture_validation_counts["sha256VerifiedImages"] += 1
+    capture_validation_counts["renderFrameBarriersVerified"] += 1
+    methods = capture_validation_counts["renderFrameBarrierMethods"]
+    methods[method] = methods.get(method, 0) + 1
     return path
 
 def validate_camera_pair(before, after, label):
@@ -269,6 +302,15 @@ for zone in zones:
         "comparisonImage": comparison_name
     })
 
+manifest["captureValidation"] = {
+    "status": "passed",
+    "verifiedPairs": len(zones) * len(phases),
+    "verifiedImages": capture_validation_counts["verifiedImages"],
+    "sha256VerifiedImages": capture_validation_counts["sha256VerifiedImages"],
+    "renderFrameBarriersVerified": capture_validation_counts["renderFrameBarriersVerified"],
+    "renderFrameBarrierMethods": capture_validation_counts["renderFrameBarrierMethods"]
+}
+
 report_lines.extend([
     "",
     "## Rendimiento — emulación móvil",
@@ -294,7 +336,7 @@ report_lines.extend([
     "",
     "## Integridad de la evidencia",
     "",
-    "Cada pareja ANTES/DESPUÉS ha superado comprobación de resolución, integridad PNG, tamaño de archivo, SHA-256, hora, marea y coordenadas idénticas de cámara. Una pareja incompleta o distinta detiene el informe en lugar de producir una comparativa engañosa.",
+    "Cada imagen ha superado comprobación de resolución, integridad PNG, tamaño, SHA-256, hora, marea y barrera de fotograma Babylon. También se comprueban las coordenadas idénticas de cámara en cada pareja. Una evidencia incompleta o distinta detiene el informe.",
     "",
     "## Interpretación",
     "",
