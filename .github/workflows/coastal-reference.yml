@@ -604,9 +604,6 @@ jobs:
   publish-inspector-status:
     name: 'Guardar automáticamente informes y capturas en el historial'
     needs: unified-inspector
-    concurrency:
-      group: inspector-status-publication-${{ github.repository }}
-      cancel-in-progress: false
     # Publish verified partial captures even when a later Inspector phase fails.
     if: always() && github.event_name != 'pull_request' && (github.ref_name == 'main' || github.ref_name == 'feat/inspector-single-view-capture' || github.ref_name == 'feat/inspector-coastal-texture-ab-capture')
     runs-on: ubuntu-24.04
