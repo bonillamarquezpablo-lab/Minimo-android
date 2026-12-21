@@ -22,11 +22,11 @@ assert.match(inspectorJob,/INSPECTOR_DEFER_STATUS_PUBLISH: '1'/,
 assert.match(inspectorJob,/el-sin-nombre-status-payload-/,
   'The diagnostic job must package a final manifest for the publisher.');
 const statusPayloadStep=inspectorJob.split('Package status manifest, original captures and previews for automatic publication')[1]||'';
-assert.match(statusPayloadStep,/artifacts\\/hrafn-before-after\\/before\\//,
+assert.ok(statusPayloadStep.includes('artifacts/hrafn-before-after/before/'),
   'The publisher must receive original BEFORE PNGs so valid partial captures can be recovered.');
-assert.match(statusPayloadStep,/artifacts\\/hrafn-before-after\\/after\\//,
+assert.ok(statusPayloadStep.includes('artifacts/hrafn-before-after/after/'),
   'The publisher must receive original AFTER PNGs so valid partial captures can be recovered.');
-assert.match(statusPayloadStep,/artifacts\\/hrafn-before-after\\/previews\\//,
+assert.ok(statusPayloadStep.includes('artifacts/hrafn-before-after/previews/'),
   'The publisher must receive the generated comparison previews for the slider gallery.');
 assert.match(publisherJob,/needs: unified-inspector/);
 assert.match(publisherJob,/^\s*if:\s*always\(\)\s*&&/m,
