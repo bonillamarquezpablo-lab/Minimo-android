@@ -103,11 +103,6 @@ jobs:
       actions: write
       contents: read
     timeout-minutes: 240
-    # Solo se reserva un turno mientras se ejecuta la inspección pesada.
-    # La aprobación de publicación queda fuera del bloqueo para no detener la siguiente revisión.
-    concurrency:
-      group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref_name || github.ref }}-v7
-      cancel-in-progress: true
     steps:
       - name: Checkout exact candidate commit
         uses: actions/checkout@v4
