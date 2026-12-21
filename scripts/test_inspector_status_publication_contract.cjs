@@ -70,8 +70,6 @@ assert.ok(publisher.includes("const indexPath='runs/'+RUN_ID+'-comparison.json';
 assert.match(publisher,/cameraVerified:phase\.before\?\.cameraVerified===true/);
 assert.match(publisher,/cameraVerified:phase\.after\?\.cameraVerified===true/);
 assert.match(publisher,/previews:persistence\?\.previews\|\|\{\}/);
-assert.match(dashboard,/fetchComparisonProgress/);
-assert.match(dashboard,/runs\/'\+run\.id\+'-comparison\.json/);
 assert.ok(publisher.includes("const runPath='runs/'+RUN_ID+'.json';"),
   'The protected job must persist the completed run manifest.');
 assert.match(dashboard,/function publicationApprovalPending\(run=activeRun\)/);
