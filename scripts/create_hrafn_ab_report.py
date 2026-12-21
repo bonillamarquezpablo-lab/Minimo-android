@@ -30,6 +30,19 @@ if capture_scope == "single-coast-zone":
 elif capture_scope == "full":
     if expected_frames != 104 or expected_zones != 26:
         raise SystemExit("The full coastal A/B capture must contain 26 zones and 104 views per build.")
+elif capture_scope == "capture-batch":
+    selected_islands = capture_plan.get("selectedIslands") or []
+    selected_profiles = capture_plan.get("selectedProfiles") or []
+    actual_islands = sorted({int(zone.get("islandIndex", -1)) for zone in zones})
+    actual_profiles = sorted({str(zone.get("capturePurpose") or "") for zone in zones})
+    if expected_frames != 16 or expected_zones != 4 or capture_plan.get("sourceCoverageIslandCount") != 13:
+        raise SystemExit("The quick capture batch must contain 16 views across four zones and retain the 13-island source index.")
+    if selected_islands != [1, 2] or selected_profiles != ["surf-foam", "wet-dry-transition"]:
+        raise SystemExit("The quick capture batch must use the exact first two canonical islands and both coastal views.")
+    if actual_islands != [0, 1] or actual_profiles != ["surf-foam", "wet-dry-transition"]:
+        raise SystemExit("The quick capture batch does not match the selected islands and coastal views.")
+    if len(phases) != 4:
+        raise SystemExit("The quick capture batch must include all four matching clock phases.")
 elif capture_scope != "single-view":
     raise SystemExit("Unknown coastal A/B capture scope: " + capture_scope)
 if len(zones) != expected_zones:
