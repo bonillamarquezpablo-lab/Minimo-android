@@ -15566,12 +15566,24 @@ function update(dt){
      return {dataUrl,width:captureWidth,height:captureHeight,samples,elapsedMs:Number((performance.now()-started).toFixed(1)),method:'babylon-render-target-msaa'};
     }finally{engine.stopRenderLoop(tickOnly);}
    },
-   renderStaticCaptureFrame:()=>{
+   renderStaticCaptureFrame:async()=>{
     if(!testModeEnabled)throw new Error('Static capture frame is available only in test mode.');
+    const readinessStarted=performance.now();
+    if(typeof scene.whenReadyAsync==='function'){
+     await scene.whenReadyAsync(true);
+    }else if(typeof scene.isReady!=='function'||!scene.isReady(true)){
+     throw new Error('Babylon no expone una comprobación completa de preparación de escena y reflejos.');
+    }
+    const sceneReady=typeof scene.isReady==='function'&&scene.isReady(true);
+    if(!sceneReady)throw new Error('La escena o sus texturas de reflejo todavía no están listas para capturar.');
+    const sceneReadyWaitMs=Number((performance.now()-readinessStarted).toFixed(2));
     const renderLoopCountBefore=Array.isArray(engine._activeRenderLoops)?engine._activeRenderLoops.length:0;
     if(renderLoopCountBefore>0)engine.stopRenderLoop();
     const waterReflectionWasEnabled=!!(nordicWaterMirror&&M.water.reflectionTexture===nordicWaterMirror);
     const waterReflectionMeshes=nordicWaterMirror?.renderList?.length||0;
+    if(!waterReflectionWasEnabled||waterReflectionMeshes<1){
+     throw new Error('La captura se ha detenido porque el espejo de agua no está activo o su lista de reflejos está vacía: '+JSON.stringify({waterReflectionWasEnabled,waterReflectionMeshes}));
+    }
     const started=performance.now();
     if(typeof engine.beginFrame!=='function'||typeof engine.endFrame!=='function'){
       throw new Error('Babylon no expone beginFrame/endFrame para cerrar correctamente la captura estática.');
@@ -15587,7 +15599,7 @@ function update(dt){
       frameEndSignalled=true;
      }
     }
-    return {ready:true,renderLoopStopped:!Array.isArray(engine._activeRenderLoops)||engine._activeRenderLoops.length===0,
+    return {ready:true,sceneReady,sceneReadyWaitMs,renderLoopStopped:!Array.isArray(engine._activeRenderLoops)||engine._activeRenderLoops.length===0,
       manualFrameRendered:true,frameEndSignalled,waterReflectionDisabled:false,waterReflectionWasEnabled,waterReflectionMeshes,
       renderLoopCountBefore,renderMs:Number((performance.now()-started).toFixed(2)),method:'manual-static-scene-render'};
    },
