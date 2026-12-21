@@ -70,6 +70,19 @@ assert.ok(publisher.includes("const indexPath='runs/'+RUN_ID+'-comparison.json';
 assert.match(publisher,/cameraVerified:phase\.before\?\.cameraVerified===true/);
 assert.match(publisher,/cameraVerified:phase\.after\?\.cameraVerified===true/);
 assert.match(publisher,/previews:persistence\?\.previews\|\|\{\}/);
+
+assert.match(publisher,/sourceOriginalRunId:originalRunId/,
+  'The compact index must preserve the immutable original run ID.');
+assert.match(publisher,/referenceCameraVerified:phase\.before\?\.referenceCameraVerified===true/);
+assert.match(publisher,/referenceCameraVerified:phase\.after\?\.referenceCameraVerified===true/);
+assert.match(publisher,/sourceComparison\.capturePlan\?\.scope==='matched-original-16'/,
+  'Only the verified matched-original capture mode may update the shared comparison catalog.');
+assert.ok(publisher.includes("await putFile('comparison-catalog.json'"),
+  'The publisher must automatically connect the new 16 close-ups to the original 104-pair archive.');
+assert.match(publisher,/pairCount:104/);
+assert.match(publisher,/pairCount:16,matchedCameras:true/);
+assert.match(publisher,/referenceRunId:originalRunId/);
+assert.match(publisher,/cameraMatching:comparison\?\.capturePlan\?\.cameraMatching/);
 assert.ok(publisher.includes("const runPath='runs/'+RUN_ID+'.json';"),
   'The protected job must persist the completed run manifest.');
 assert.match(dashboard,/function publicationApprovalPending\(run=activeRun\)/);
