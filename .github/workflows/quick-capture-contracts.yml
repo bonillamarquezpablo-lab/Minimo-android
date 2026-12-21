@@ -2,7 +2,7 @@ name: Quick Captures — Inspector contracts
 
 on:
   push:
-    branches: [feat/inspector-single-view-capture]
+    branches: [feat/inspector-single-view-capture, feat/inspector-coastal-texture-ab-capture]
     paths:
       - '.github/workflows/quick-capture-contracts.yml'
       - '.github/workflows/coastal-reference.yml'
