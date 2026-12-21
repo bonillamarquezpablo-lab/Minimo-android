@@ -34,14 +34,17 @@ assert.match(capture,/captureErrors\.renderTarget/,'A failed render-target captu
 assert.match(capture,/captureBackend',\['single-view','capture-batch'\]\.includes\(captureScope\)\?'canvas':'render-target'/,'Quick single-view and batch captures use the presented canvas.');
 assert.match(capture,/usePresentedCanvas=\['single-view','capture-batch'\]\.includes\(captureScope\)/,'Quick single-view and batch captures use the presented frame.');
 assert.match(capture,/waitForRenderFrame/,'A quick screenshot must wait for the requested camera frame to be presented.');
-assert.match(capture,/captureCanvasBlob/,'The current candidate should read the presented canvas asynchronously.');
+assert.match(capture,/page\.locator\('#renderCanvas'\)\.screenshot\(/,'Quick A/B captures must use the browser-composited canvas instead of blocking WebGL readback.');
+assert.match(capture,/scale:'device'/,'Quick A/B screenshots must retain the device-pixel resolution.');
+assert.match(capture,/playwright-composited-webgl-canvas/,'The manifest must identify browser-composited screenshot capture.');
+assert.match(capture,/browser-composited WebGL canvas screenshot/,'Each presented-canvas screenshot must have a bounded, named timeout.');
 assert.match(capture,/captureCanvas\(\)/,'The legacy pre-texture baseline must retain its compatible canvas PNG fallback.');
 assert.match(capture,/if\(!usePresentedCanvas&&\(pngAudit\.width!==canvasInfo\.width\|\|pngAudit\.height!==canvasInfo\.height\)\)/,
   'A presented canvas may change render resolution after the initial cached dimensions; validate its real PNG dimensions instead of rejecting a valid frame.');
 assert.match(capture,/if \(before\.width !== after\.width \|\| before\.height !== after\.height\)/,
   'Every ANTES/DESPUÉS camera-hour pair must still have identical actual PNG dimensions.');
-assert.match(capture,/presented-webgl-canvas-toBlob/,'The quick capture manifest must identify asynchronous canvas readback.');
-assert.match(capture,/presented-webgl-canvas-toDataURL/,'The legacy baseline fallback must be identifiable in the manifest.');
+assert.match(capture,/playwright-composited-webgl-canvas/,'Quick captures must be explicitly identified as browser-composited PNGs.');
+assert.doesNotMatch(capture,/api\.captureCanvas\(\)/,'Quick capture must not fall back to synchronous toDataURL readback.');
 assert.match(capture,/const prepared = captureOnlyMode/,'Quick capture modes skip the global texture-readiness inventory using the explicitly passed browser flag.');
 const readinessBlock=capture.slice(capture.indexOf('const readiness = await page.evaluate'),capture.indexOf('const startupHeapTrace',capture.indexOf('const readiness = await page.evaluate')));
 const presentedBranch=capture.slice(capture.indexOf('if(usePresentedCanvas){'),capture.indexOf('}else{',capture.indexOf('if(usePresentedCanvas){')));
