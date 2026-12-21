@@ -2,21 +2,23 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-20T07:42:25.599Z",
+  "generatedAt": "2026-12-21T07:53:14.054Z",
   "run": {
-    "id": "50594712649",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/50594712649",
+    "id": "50750311688",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/50750311688",
     "commit": "0a5e832ca19d476d2a3830f699c85b191c2a90d8",
     "ref": "refs/heads/main"
   },
   "summary": {
-    "inspectionLevel": "deep",
-    "phases": 12,
+    "inspectionLevel": "complete",
+    "phases": 11,
     "passed": 4,
-    "failed": 8,
-    "skipped": 0,
+    "failed": 5,
+    "skipped": 2,
     "unknown": 0,
-    "evidenceMissing": [],
+    "evidenceMissing": [
+      "artifacts/hrafn-before-after/manifest.json"
+    ],
     "faunaVerdict": "captured",
     "faunaFailures": 0,
     "invalidFaunaRasters": 0,
@@ -63,7 +65,7 @@
       "findings": [
         {
           "metric": "sceneCaptures",
-          "value": 75,
+          "value": 57,
           "unit": "captures"
         },
         {
@@ -170,57 +172,36 @@
           "status": "failed-phase",
           "phase": "Texturas, carga y preparación de cámara",
           "result": "failed",
-          "durationMs": 116735,
+          "durationMs": 118843,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Cimentación, estructuras y simulación de reparación en entorno desechable",
           "result": "failed",
-          "durationMs": 55352,
+          "durationMs": 70444,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Referencias costeras, agua, visibilidad y capturas de entorno",
           "result": "failed",
-          "durationMs": 53016,
+          "durationMs": 69208,
           "error": "exit=1 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Inventario completo, identidades y cámaras desde el agua",
           "result": "timed_out",
-          "durationMs": 1207107,
+          "durationMs": 1207109,
           "error": "Exceeded phase timeout of 1200000 ms. The child did not close after SIGKILL."
         },
         {
           "status": "failed-phase",
           "phase": "Lámina de referencias costeras",
           "result": "failed",
-          "durationMs": 37,
+          "durationMs": 35,
           "error": "exit=1 signal=none"
-        },
-        {
-          "status": "failed-phase",
-          "phase": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
-          "result": "failed",
-          "durationMs": 147243,
-          "error": "exit=1 signal=none"
-        },
-        {
-          "status": "failed-phase",
-          "phase": "Informe visual ANTES/DESPUÉS y mapas de diferencias",
-          "result": "failed",
-          "durationMs": 39,
-          "error": "exit=1 signal=none"
-        },
-        {
-          "status": "failed-phase",
-          "phase": "Guardar capturas en el historial del Inspector",
-          "result": "failed",
-          "durationMs": 0,
-          "error": "La captura A/B terminó con errores: Error: inspecc-48c0-near-01-s0-natural: falta x. debe ser un número válido.\n    at finite (file:///home/runner/work/Minimo-android/Minimo-android/scripts/scene-capture-inspection.mjs:10:39)\n    at validateCamera (file:///home/runner/work/Minimo-android/Minimo-"
         },
         {
           "status": "npc-visuals-measured",
@@ -281,30 +262,6 @@
       "owner": "npc-validation",
       "title": "Investigar fase fallida: Lámina de referencias costeras",
       "evidence": "exit=1 signal=none",
-      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
-    },
-    {
-      "id": "investigate-scripts-hrafn-before-after-mjs",
-      "priority": "P1",
-      "owner": "npc-validation",
-      "title": "Investigar fase fallida: Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
-      "evidence": "exit=1 signal=none",
-      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
-    },
-    {
-      "id": "investigate-scripts-create-hrafn-ab-report-py",
-      "priority": "P1",
-      "owner": "npc-validation",
-      "title": "Investigar fase fallida: Informe visual ANTES/DESPUÉS y mapas de diferencias",
-      "evidence": "exit=1 signal=none",
-      "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
-    },
-    {
-      "id": "investigate-github-contents-api",
-      "priority": "P1",
-      "owner": "npc-validation",
-      "title": "Investigar fase fallida: Guardar capturas en el historial del Inspector",
-      "evidence": "La captura A/B terminó con errores: Error: inspecc-48c0-near-01-s0-natural: falta x. debe ser un número válido.\n    at finite (file:///home/runner/work/Minimo-android/Minimo-android/scripts/scene-capture-inspection.mjs:10:39)\n    at validateCamera (file:///home/runner/work/Minimo-android/Minimo-",
       "nextAction": "Reproducir la fase aislada, revisar sus logs y añadir una prueba de regresión antes de modificar el juego."
     },
     {
