@@ -237,7 +237,7 @@ async function publishMatchedComparisonCatalog(focusedIndex){
   result.status='failed';
   try{
     const originalRunId=String(focusedIndex.sourceOriginalRunId||focusedIndex.capturePlan?.sourceOriginalRunId||'');
-    if(!/^\\d+$/.test(originalRunId))throw new Error('La comparación cercana no identifica el archivo original.');
+    if(!/^\d+$/.test(originalRunId))throw new Error('La comparación cercana no identifica el archivo original.');
     result.originalRunId=originalRunId;
     if(String(focusedIndex.runId)!==String(RUN_ID))throw new Error('El índice cercano pertenece a otra ejecución.');
     if(focusedIndex.previewPersistence?.status!=='published'||countVerifiedPairs(focusedIndex)!==16||
@@ -288,7 +288,7 @@ async function publishMatchedComparisonCatalog(focusedIndex){
     result.path='comparison-catalog.json';
     result.pairCount=verifiedPairs;
     result.cameraMatches=verifiedPairs;
-    await putFile(result.path,Buffer.from(JSON.stringify(catalog,null,2)+'\\n'),
+    await putFile(result.path,Buffer.from(JSON.stringify(catalog,null,2)+'\n'),
       'Publish linked 104-pair archive and 16 matched close-ups');
     result.status='published';
     console.log('[INSPECTOR_COMPARISON_CATALOG_PUBLISHED] '+JSON.stringify({
@@ -347,7 +347,7 @@ async function main(){
   if(compactIndex&&persistence.status==='published'){
     comparisonIndexStatus.path='runs/'+RUN_ID+'-comparison.json';
     try{
-      await putFile(comparisonIndexStatus.path,Buffer.from(JSON.stringify(compactIndex)+'\\n'),
+      await putFile(comparisonIndexStatus.path,Buffer.from(JSON.stringify(compactIndex)+'\n'),
         'Publish compact automatic comparison index for run '+RUN_ID);
       comparisonIndexStatus.status='published';
     }catch(error){
