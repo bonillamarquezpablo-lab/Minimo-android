@@ -29,6 +29,7 @@ assert.ok(statusPayloadStep.includes('artifacts/hrafn-before-after/after/'),
 assert.ok(statusPayloadStep.includes('artifacts/hrafn-before-after/previews/'),
   'The publisher must receive the generated comparison previews for the slider gallery.');
 assert.match(publisherJob,/needs: unified-inspector/);
+assert.match(publisherJob,/concurrency:\s*\n\s+group:\s*inspector-status-publication-/,'History writers must be serialized so concurrent runs cannot overwrite each other.');
 assert.match(publisherJob,/^\s*if:\s*always\(\)\s*&&/m,
   'The automatic publisher must run when a status artifact exists, even after failed Inspector phases, so verified partial captures can be recovered.');
 assert.doesNotMatch(publisherJob,/^    if:.*needs\.unified-inspector\.result == 'success'/m,
@@ -57,7 +58,7 @@ assert.match(publisher,/verified-original-png-partial/);
 assert.match(publisher,/capture\.sha256/,'Partial PNG publication must verify the image digest before storing it.');
 assert.match(publisher,/const maxAttempts=8/,'The persistent status publisher must retry GitHub branch-tip conflicts instead of dropping a complete capture set.');
 assert.match(publisher,/INSPECTOR_STATUS_WRITE_RETRY/,'The publisher must log and retry HTTP 409 writes caused by concurrent history commits.');
-assert.match(publisher,/await new Promise\\(resolve=>setTimeout\\(resolve,waitMs\\)\\)/,'History writes must back off between conflict retries.');
+assert.ok(publisher.includes('await new Promise(resolve=>setTimeout(resolve,waitMs));'),'History writes must back off between conflict retries.');
 assert.match(publisher,/INSPECTOR_FULL_PREVIEW_PUBLISH_FAILED/,'A full-resolution preview failure must be visible instead of silently appearing as successful partial publication.');
 assert.match(publisher,/completeness:'partial'/);
 assert.ok(publisher.includes("historyPath:'runs/'+RUN_ID+'/previews/'"),
