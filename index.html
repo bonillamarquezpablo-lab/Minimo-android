@@ -2754,7 +2754,7 @@ startupModelPrefetchReport.status='fetching-in-background';
  function makeLivingCoastalSandTexture(){
   // High-memory devices get a 2K canvas; constrained phones keep the existing lightweight tier.
   const size=isPerformanceMode?(isConstrainedMobile?512:768):1024;
-  const tex=new B.DynamicTexture('LivingCoastalSandAlbedo_Tileable2K',{width:size,height:size},scene,true),ctx=tex.getContext();
+  const tex=new B.DynamicTexture('LivingCoastalSandAlbedo',{width:size,height:size},scene,true),ctx=tex.getContext();
   let seed=42671;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
   // A constant base avoids the old corner-to-corner gradient, which created a visible tile seam.
   ctx.fillStyle='#b69a6b';ctx.fillRect(0,0,size,size);
