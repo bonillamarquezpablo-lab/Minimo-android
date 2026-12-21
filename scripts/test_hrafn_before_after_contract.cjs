@@ -179,3 +179,5 @@ assert.match(report,/expected_frames != 16 or expected_zones != 4/);
 // Retry marker for the focused 16-pair sand comparison batch.
 
 // Retry marker after correcting the Playwright browser-context binding.
+
+// Retry marker for the focused coastal A/B capture after contract alignment.
