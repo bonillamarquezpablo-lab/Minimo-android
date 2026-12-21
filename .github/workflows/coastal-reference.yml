@@ -276,6 +276,37 @@ jobs:
           else:
               print("Baseline already exposes lightweight render-frame barrier; no compatibility patch needed.")
 
+          # Match the candidate's isolated Babylon render-target screenshot path.
+          preserve_old = "preserveDrawingBuffer:testModeEnabled,"
+          preserve_new = "preserveDrawingBuffer:testModeEnabled&&new URLSearchParams(location.search).get('captureBackend')!=='render-target',"
+          if game_source.count(preserve_old) != 1:
+              raise SystemExit(f"Baseline WebGL buffer option expected once; found {game_source.count(preserve_old)}")
+          game_source = game_source.replace(preserve_old, preserve_new, 1)
+          capture_marker = "   render:()=>scene.render(),"
+          capture_hook = """   captureSceneScreenshot:async({width,height}={})=>{
+              if(!testModeEnabled||new URLSearchParams(location.search).get('captureBackend')!=='render-target')throw new Error('Render-target capture is only available in A/B test mode.');
+              const capture=B.Tools?.CreateScreenshotUsingRenderTargetAsync;
+              if(typeof capture!=='function')throw new Error('Babylon render-target screenshot API is unavailable.');
+              const captureWidth=Math.max(1,Math.floor(Number(width)||engine.getRenderWidth()));
+              const captureHeight=Math.max(1,Math.floor(Number(height)||engine.getRenderHeight()));
+              const reportedSamples=Number(engine.getCaps?.()?.maxMSAASamples||1);
+              const samples=Math.max(1,Math.min(4,Number.isFinite(reportedSamples)?reportedSamples:1));
+              const tickOnly=()=>{},started=performance.now();
+              engine.runRenderLoop(tickOnly);
+              try{
+               const dataUrl=await capture(engine,camera,{width:captureWidth,height:captureHeight},'image/png',samples,false,undefined,true,true,true,undefined,texture=>{texture.useCameraPostProcesses=true;});
+               if(typeof dataUrl!=='string'||!dataUrl.startsWith('data:image/png;base64,'))throw new Error('Babylon render-target did not return a PNG data URL.');
+               return {dataUrl,width:captureWidth,height:captureHeight,samples,elapsedMs:Number((performance.now()-started).toFixed(1)),method:'babylon-render-target-msaa'};
+              }finally{engine.stopRenderLoop(tickOnly);}
+             },
+          """
+          if "captureSceneScreenshot:async" not in game_source:
+              if game_source.count(capture_marker) != 1:
+                  raise SystemExit(f"Baseline screenshot API insertion point expected once; found {game_source.count(capture_marker)}")
+              game_source = game_source.replace(capture_marker, capture_hook + capture_marker, 1)
+          game_path.write_text(game_source, encoding="utf-8")
+          print("Injected matching Babylon render-target capture into the isolated pre-texture baseline.")
+
           PY
             echo "Building exact baseline $BASELINE_SHA with bounded asset downloads (maximum 45 minutes)."
             if timeout 45m python "$BASELINE_BUILD_SCRIPT"; then
