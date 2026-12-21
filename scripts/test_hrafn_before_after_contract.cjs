@@ -54,7 +54,7 @@ assert.equal((capture.match(/visualAudit:result\.visualAudit,waterReadback:resul
 assert.match(capture,/profilesPerIsland: comparisonPlan\.profileCount/);
 assert.match(capture,/shots\.length!==expectedFramesPerBuild/);
 assert.ok(capture.includes('HRAFN_CAPTURE_SCOPE')&&capture.includes('expectedFramesPerBuild=shots.length'),'Capture scope must be bounded and its image budget derived from the selected shots.');
-assert.ok(capture.includes("selectedIndexes=captureScope==='single-coast-zone'?[0]")&&capture.includes("selectedIndexes=captureScope==='single-view'?[selectedIslandNumber-1]")&&capture.includes("requestedProfile=process.env.HRAFN_CAPTURE_PROFILE||'wet-dry-transition'")&&capture.includes("requestedPhase=process.env.HRAFN_CAPTURE_PHASE||'dawn'"),'The one-view mode must use the requested island, camera profile and hour while retaining full-scope defaults.');
+assert.ok(capture.includes("selectedIndexes=captureScope==='single-coast-zone'?[0]")&&capture.includes(":captureScope==='single-view'?[selectedIslandNumber-1]")&&capture.includes("requestedProfile=process.env.HRAFN_CAPTURE_PROFILE||'wet-dry-transition'")&&capture.includes("requestedPhase=process.env.HRAFN_CAPTURE_PHASE||'dawn'"),'The one-view mode must use the requested island, camera profile and hour while retaining full-scope defaults.');
 assert.ok(capture.includes("expectedFramesPerBuild: comparisonPlan.shots.length"),'The manifest must declare the number of selected frames rather than assuming a full scan.');
 assert.match(capture,/surf-foam/);
 assert.match(capture,/wet-dry-transition/);
