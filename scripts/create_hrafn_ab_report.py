@@ -76,8 +76,8 @@ elif capture_scope == "island-coast-closeup-24":
         if geometry.get("direction") != "land-to-sea":
             raise SystemExit("The close-up camera must face out from the beach toward the water.")
         camera_distance = float(geometry.get("cameraDistanceMeters", 0))
-        if not 5.0 <= camera_distance <= 12.0:
-            raise SystemExit("The close-up beach camera must stay between five and twelve metres from its sand target.")
+        if not 2.5 <= camera_distance <= 5.0:
+            raise SystemExit("The shoreline-detail camera must stay between 2.5 and five metres from the foam or wet/dry boundary.")
         if float(geometry.get("targetRadialDistanceMeters", 0)) <= float(geometry.get("cameraRadialDistanceMeters", 0)):
             raise SystemExit("The close-up camera is facing inland instead of out toward the beach and sea.")
         for row in zone.get("phases") or []:
@@ -109,8 +109,8 @@ elif capture_scope == "island-coast-closeup-24":
                     raise SystemExit("The before/after close-up camera was not replayed exactly on " + key)
             captured_distance = math.sqrt(sum((float(camera[key]) - float(camera[target])) ** 2 for key, target in
                 (("x", "targetX"), ("y", "targetY"), ("z", "targetZ"))))
-            if not 5.0 <= captured_distance <= 12.0:
-                raise SystemExit("A close-up camera is too far from its beach target: " + str(round(captured_distance, 2)) + " m.")
+            if not 2.5 <= captured_distance <= 5.0:
+                raise SystemExit("A shoreline-detail camera is outside the 2.5–5 metre inspection range: " + str(round(captured_distance, 2)) + " m.")
 elif capture_scope == "full":
     if expected_frames != 104 or expected_zones != 26:
         raise SystemExit("The full coastal A/B capture must contain 26 zones and 104 views per build.")

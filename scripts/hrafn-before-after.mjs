@@ -355,9 +355,9 @@ async function buildComparisonShots(page) {
   const zones=[];
   const closeupMode=captureScope==='island-coast-closeup-24';
   const viewProfiles=[
-    // Close-up Island 1 camera plan: approach the shore from land and look out to sea [island-closeup-24-captures].
-    {id:'surf-foam',label:'Espuma y rompiente',cameraRadius:1.24,cameraHeight:1.8,targetRadius:.98,targetHeight:.14,closeupCameraOffsetMeters:-1.0,closeupTargetOffsetMeters:8.5,closeupCameraHeight:1.7},
-    {id:'wet-dry-transition',label:'Arena húmeda y seca',cameraRadius:1.32,cameraHeight:3.0,targetRadius:.78,targetHeight:.24,closeupCameraOffsetMeters:-1.0,closeupTargetOffsetMeters:5.0,closeupCameraHeight:1.9}
+    // True shoreline detail: keep the target just beyond the waterline so foam and wet/dry sand fill the frame.
+    {id:'surf-foam',label:'Espuma y rompiente',cameraRadius:1.24,cameraHeight:1.8,targetRadius:.98,targetHeight:.08,closeupCameraOffsetMeters:-1.2,closeupTargetOffsetMeters:2.8,closeupCameraHeight:1.15},
+    {id:'wet-dry-transition',label:'Arena húmeda y seca',cameraRadius:1.32,cameraHeight:3.0,targetRadius:.78,targetHeight:.08,closeupCameraOffsetMeters:-1.2,closeupTargetOffsetMeters:1.4,closeupCameraHeight:.95}
   ];
   const selectedIslandNumber=Number.parseInt(process.env.HRAFN_CAPTURE_ISLAND_INDEX||'1',10);
   if(closeupMode&&selectedIslandNumber!==1){
