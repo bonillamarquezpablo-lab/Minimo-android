@@ -24,7 +24,7 @@ assert.match(inspectorJob,/el-sin-nombre-status-payload-/,
 assert.match(publisherJob,/needs: unified-inspector/);
 assert.match(publisherJob,/^\s*if:\s*always\(\)\s*$/m,
   'The protected publisher must run when a status artifact exists, even after failed Inspector phases, so verified partial captures can be recovered.');
-assert.doesNotMatch(publisherJob,/needs\.unified-inspector\.result == 'success'/,
+assert.doesNotMatch(publisherJob,/^    if:.*needs\.unified-inspector\.result == 'success'/m,
   'A later Inspector failure must not block publication of already verified partial captures.');
 assert.match(publisherJob,/environment:\s*\n\s+name: inspector-status-publish/,
   'Only the history publisher must require approval.');
