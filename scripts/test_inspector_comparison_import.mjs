@@ -239,9 +239,16 @@ try{
   });
   await remotePage.route('https://raw.githubusercontent.com/**',route=>{
     const url=new URL(route.request().url());
-    if(url.pathname.endsWith('/runs/'+remoteRunId+'.json')){
+    if(url.pathname.endsWith('/runs/'+remoteRunId+'-comparison.json')){
+      const compactIndex={
+        schema:1,runId:String(remoteRunId),finishedAt:remoteManifest.finishedAt,
+        builds:remoteManifest.results.beforeAfter.builds,
+        zones:remoteManifest.results.beforeAfter.zones,
+        previews:remoteManifest.results.beforeAfter.previews,
+        previewPersistence:remoteManifest.results.beforeAfter.previewPersistence
+      };
       return route.fulfill({status:200,contentType:'application/json',
-        headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify(remoteManifest)});
+        headers:{'Access-Control-Allow-Origin':'*','Cache-Control':'no-store'},body:JSON.stringify(compactIndex)});
     }
     const filename=url.pathname.split('/inspector-status/')[1];
     const payload=imagePayloads.get(filename);
