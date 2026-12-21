@@ -7,7 +7,6 @@ const app=fs.readFileSync("inspector/app.js","utf8");
 const workbench=fs.readFileSync("inspector/unified-workbench.js","utf8");
 const workbenchCss=fs.readFileSync("inspector/unified-workbench.css","utf8");
 const css=fs.readFileSync("inspector/style.css","utf8");
-const publisher=fs.readFileSync("scripts/publish-inspector-status.mjs","utf8");
 
 for(const id of ["compareZone","compareRange","beforeImage","afterImage","differenceImage","phaseName","phaseTime","phaseMeta","compareZoneCount","comparePhaseCount","compareZoneDelta","compareCaptureState","compareOverallStatus","compareChangedRatio","compareChangedPixels","compareCameraStatus","compareMeanDelta","compareEdgeDelta","compareCaptureStatus","compareVersionPair","compareFullscreen","compareReset"])
  assert.ok(html.includes('id="'+id+'"'),"Before/after comparator control missing: "+id);
@@ -112,11 +111,12 @@ assert.ok(app.includes("async function fetchComparisonProgress") &&
  app.includes("function hasPublishedComparison") &&
  app.includes("publishedComparisonData"),
  "The mobile Inspector must request the small published comparison index before falling back to the full report.");
-assert.ok(publisher.includes("function buildPublishedComparisonIndex") &&
- publisher.includes("runs/'+RUN_ID+'-comparison.json") &&
- publisher.includes("comparisonCatalogStatus") &&
- publisher.includes("comparison-catalog.json"),
- "The publisher must emit a compact camera-verified index with source capture URLs.");
+assert.ok(app.includes("RAW+'/comparison-catalog.json?cache='+Date.now()") &&
+ app.includes("Number(catalog?.original?.pairCount)!==104") &&
+ app.includes("Number(catalog?.focused?.pairCount)!==16") &&
+ app.includes("countVerifiedComparisonPairs(original)!==104") &&
+ app.includes("countVerifiedComparisonPairs(focused)!==16"),
+ "The public Inspector must load only the complete 104-pair original archive plus the 16-pair matched close-up catalog.");
 assert.ok(css.includes("#comparativa .capture-compare-stage") &&
  css.includes("aspect-ratio:16/9") &&
  css.includes("max-height:none"),
