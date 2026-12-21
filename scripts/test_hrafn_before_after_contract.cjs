@@ -38,7 +38,7 @@ assert.match(capture,/captureCanvasBlob/,'The current candidate should read the 
 assert.match(capture,/captureCanvas\(\)/,'The legacy pre-texture baseline must retain its compatible canvas PNG fallback.');
 assert.match(capture,/presented-webgl-canvas-toBlob/,'The quick capture manifest must identify asynchronous canvas readback.');
 assert.match(capture,/presented-webgl-canvas-toDataURL/,'The legacy baseline fallback must be identifiable in the manifest.');
-assert.match(capture,/const prepared = \['single-view','capture-batch'\]\.includes\(captureScope\)/,'Quick capture modes skip the global texture-readiness inventory.');
+assert.match(capture,/const prepared = captureOnlyMode/,'Quick capture modes skip the global texture-readiness inventory using the explicitly passed browser flag.');
 const readinessBlock=capture.slice(capture.indexOf('const readiness = await page.evaluate'),capture.indexOf('const startupHeapTrace',capture.indexOf('const readiness = await page.evaluate')));
 assert.match(readinessBlock,/async \(captureOnlyMode\) =>/,'The browser readiness callback must receive capture mode explicitly rather than reading a Node-only variable.');
 assert.match(readinessBlock,/const prepared = captureOnlyMode/,'The browser readiness gate must use the passed capture-only flag.');
