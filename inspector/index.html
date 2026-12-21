@@ -297,9 +297,45 @@
 
     <section class="section" id="comparativa">
       <div class="section-heading capture-page-heading">
-        <div><div class="section-kicker">CAPTURAS GUARDADAS</div><h2>Capturas</h2><p>Compara versiones y descarga la imagen que necesites.</p></div>
+        <div><div class="section-kicker">CAPTURAS GUARDADAS</div><h2>Capturas</h2><p>Haz una captura puntual y consulta aquí todo lo que hayas guardado.</p></div>
         <span class="section-index">ANTES / DESPUÉS</span>
       </div>
+      <article class="panel capture-request-panel" aria-labelledby="captureRequestTitle">
+        <div class="capture-request-heading">
+          <div><span class="capture-lab-kicker">CAPTURA RÁPIDA</span><h3 id="captureRequestTitle">Nueva captura</h3><p>Elige una isla, una vista y una hora. Solo se captura esa selección; no se recorre el resto del mundo ni se ejecutan las otras pruebas.</p></div>
+        </div>
+        <div class="capture-request-fields">
+          <label>Isla
+            <select id="captureIslandIndex">
+              <option value="1">Isla 1</option><option value="2">Isla 2</option><option value="3">Isla 3</option>
+              <option value="4">Isla 4</option><option value="5">Isla 5</option><option value="6">Isla 6</option>
+              <option value="7">Isla 7</option><option value="8">Isla 8</option><option value="9">Isla 9</option>
+              <option value="10">Isla 10</option><option value="11">Isla 11</option><option value="12">Isla 12</option>
+              <option value="13">Isla 13</option>
+            </select>
+          </label>
+          <label>Vista
+            <select id="captureProfile">
+              <option value="wet-dry-transition">Arena húmeda y seca</option>
+              <option value="surf-foam">Espuma y rompiente</option>
+            </select>
+          </label>
+          <label>Hora
+            <select id="capturePhase">
+              <option value="dawn">Amanecer</option>
+              <option value="noon">Mediodía</option>
+              <option value="dusk">Atardecer</option>
+              <option value="midnight">Noche</option>
+              <option value="all">Las cuatro horas</option>
+            </select>
+          </label>
+        </div>
+        <div class="capture-request-actions">
+          <button class="primary" id="captureRunButton" type="button">Capturar y guardar</button>
+          <span id="captureRunStatus" role="status" aria-live="polite">Por defecto: 2 imágenes (ANTES y DESPUÉS). Las cuatro horas generan 8 imágenes.</span>
+        </div>
+        <p class="capture-request-note">La primera vez tendrás que autorizar el inicio directo de GitHub en Ajustes avanzados. Las imágenes se guardarán en el historial del Centro.</p>
+      </article>
       <article class="panel compare-panel capture-lab">
         <header class="capture-lab-hero">
           <div class="capture-lab-heading">
