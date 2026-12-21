@@ -120,6 +120,10 @@ assert.ok(workflow.includes("inputs.capture_only == true && 'single-view' || 'fu
 assert.match(rs,/HRAFN_CAPTURE_SCOPE:process\.env\.HRAFN_CAPTURE_SCOPE\|\|'full'[\s\S]*?90\*60\*1000/,'The complete 13-island, four-phase A/B capture needs a 90-minute phase budget; the former 35-minute limit can stop it before all 208 images are saved.');
 assert.ok(rs.includes("phaseLevel(name)>LEVEL_RANK[INSPECTOR_LEVEL]"),'The selected inspection level must skip higher-cost phases.');
 assert.ok(rs.includes("child.once('exit'"),'Inspector phases must settle on child exit rather than waiting for inherited stdio close.');
+assert.ok(workflow.includes("fetch-depth: ${{ github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 1 || 0 }}") &&
+  workflow.includes('git fetch --no-tags origin "$BASE_REF"'),
+  'Candidate close-up captures use a shallow checkout and fetch the exact older release baseline explicitly; full main/scheduled audits retain complete history.');
+
 console.log('Inspector workflow routing and baseline fallback contract: OK');
 
 assert.doesNotMatch(workflow,/Run optional read-only multimodal visual review/,'The Inspector must not call an external vision API.');

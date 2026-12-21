@@ -138,7 +138,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 0
+          # Candidate A/B builds fetch only the exact candidate here; the release baseline is fetched explicitly below.
+          fetch-depth: ${{ github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 1 || 0 }}
 
       - name: Cancel superseded push inspections on this branch
         if: github.event_name == 'push'
