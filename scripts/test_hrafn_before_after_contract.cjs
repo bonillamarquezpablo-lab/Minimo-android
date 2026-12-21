@@ -177,6 +177,11 @@ assert.deepEqual(fullPhaseIds,['dawn','noon','dusk','midnight'],
   'The complete A/B run must preserve all four clock phases.');
 const coastalProfileIds = [...capture.matchAll(/\{id:'(surf-foam|wet-dry-transition)'/g)].map(match=>match[1]);
 assert.deepEqual(coastalProfileIds,['surf-foam','wet-dry-transition'],
+
+assert.match(capture,/\{id:'surf-foam'[^\n]*cameraRadius:1\.24,cameraHeight:1\.8,targetRadius:\.98,targetHeight:\.14/,
+ 'Foam comparison must use a low, close shoreline camera.');
+assert.match(capture,/\{id:'wet-dry-transition'[^\n]*cameraRadius:1\.32,cameraHeight:3\.0,targetRadius:\.78,targetHeight:\.24/,
+ 'Wet/dry comparison must inspect the sand boundary at close range.');
   'The complete A/B run must preserve both coastal camera profiles.');
 assert.match(capture,/expectedIndexes\.length!==13/,
   'The complete A/B run must reject any world with fewer or more than 13 islands.');
