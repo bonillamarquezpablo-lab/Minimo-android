@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "startedAt": "2026-12-21T07:21:02.421Z",
+  "level": "complete",
+  "phases": [
+    {
+      "name": "Arranque del juego y modelo vikingo real",
+      "script": "scripts/player-startup-smoke.mjs",
+      "startedAt": "2026-12-21T07:21:02.422Z",
+      "status": "running",
+      "durationMs": null,
+      "exitCode": null,
+      "error": null
+    }
+  ],
+  "finishedAt": null
+}
