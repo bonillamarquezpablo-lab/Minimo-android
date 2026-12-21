@@ -165,8 +165,10 @@ async function captureZoneFrame(page, shot, phase, label) {
       }
       frameBarrier=await api.waitForRenderFrame({timeoutMs:60000});
       if(frameBarrier?.ready!==true)throw new Error('La cámara seleccionada no llegó a presentarse en un fotograma completo.');
-      api.stop();
-      frameBarrier={...frameBarrier,renderLoopStopped:true,method:'presented-webgl-canvas-toBlob'};
+      // Keep Babylon's live loop running between selected views. Stopping it here
+      // made the first canvas capture succeed and every following camera time out.
+      // The loop is stopped only for the render-target path, not for presented-canvas batches.
+      frameBarrier={...frameBarrier,renderLoopKeptRunning:true,method:'presented-webgl-canvas-toBlob'};
     }else{
       if(typeof api.captureSceneScreenshot!=='function')throw new Error('El juego no expone captureSceneScreenshot().');
       api.stop();
