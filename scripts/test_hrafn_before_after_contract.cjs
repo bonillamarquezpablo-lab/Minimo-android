@@ -31,7 +31,15 @@ assert.match(capture,/captureSceneScreenshot/,'A/B capture must use Babylon rend
 assert.match(capture,/babylon-render-target-msaa/,'The capture manifest must identify the render-target method and MSAA path.');
 assert.match(capture,/Babylon render-target screenshot/,'Each still must be bounded by a named render-target capture timeout.');
 assert.match(capture,/captureErrors\.renderTarget/,'A failed render-target capture must be recorded explicitly and must not silently fall back to a different camera/frame.');
-assert.match(capture,/captureBackend','render-target'/,'Both baseline and candidate must use the same capture backend.');
+assert.match(capture,/captureBackend',captureScope==='single-view'\?'canvas':'render-target'/,'Single-view mode uses the already-presented canvas, while full audits retain the render-target backend.');
+assert.match(capture,/usePresentedCanvas=captureScope==='single-view'/,'The quick mode must use a single selected, already-presented frame.');
+assert.match(capture,/waitForRenderFrame/,'A quick screenshot must wait for the requested camera frame to be presented.');
+assert.match(capture,/captureCanvasBlob/,'The current candidate should read the presented canvas asynchronously.');
+assert.match(capture,/captureCanvas\(\)/,'The legacy pre-texture baseline must retain its compatible canvas PNG fallback.');
+assert.match(capture,/presented-webgl-canvas-toBlob/,'The quick capture manifest must identify asynchronous canvas readback.');
+assert.match(capture,/presented-webgl-canvas-toDataURL/,'The legacy baseline fallback must be identifiable in the manifest.');
+assert.match(capture,/const prepared = captureScope==='single-view'/,'Single-view mode must skip the global texture-readiness inventory.');
+assert.match(capture,/\['single-coast-zone','single-view'\]\.includes\(captureScope\)/,'Single-view mode must skip unrelated FPS sampling.');
 assert.match(capture,/captureMs:Date\.now\(\)-captureStartedAt/);
 assert.match(capture,/captureScope==='single-coast-zone'[\s\S]*?skipReason/,'The one-zone smoke must not report SwiftShader FPS as a device benchmark.');
 assert.match(capture,/api\.stop\(\)/,'The continuous game render loop must pause between still captures.');
