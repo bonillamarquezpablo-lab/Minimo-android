@@ -69,6 +69,7 @@ for(const file of [
   assert.ok(!pushBlock.includes(file),'Capture-only implementation must not launch the full-world audit: '+file);
 }
 assert.ok(pushBlock.includes('scripts/test_hrafn_before_after_contract.cjs'),'The dedicated fast batch entry point must be the only A/B capture contract allowed to trigger this branch workflow.');
+assert.ok(pushBlock.includes('scripts/test_hrafn_capture_integrity.py'),'The recovered capture-integrity test must run for the explicit fast batch without treating the report generator as a game-world trigger.');
 assert.ok(workflow.includes("contains(github.event.head_commit.message, '[quick-16-captures]')")&&workflow.includes("&& 'capture-batch'"),'The A/B trigger must require the explicit quick-batch marker and route to capture-only mode.');
 assert.ok(workflow.includes("HRAFN_CAPTURE_ISLANDS:")&&workflow.includes("&& '1,2'" )&&workflow.includes("HRAFN_CAPTURE_PROFILES:")&&workflow.includes("&& 'surf-foam,wet-dry-transition'"),'The quick batch must be limited to two islands and both coastal views.');
 assert.ok(!/^  pull_request:/m.test(triggers),'Pull requests must not launch the full Inspector.');
