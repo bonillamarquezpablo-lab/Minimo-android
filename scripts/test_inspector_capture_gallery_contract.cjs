@@ -23,7 +23,7 @@ assert.ok(app.includes("async function launchSingleCapture")&&app.includes("capt
  app.includes("CAPTURE_BRANCH='feat/inspector-coastal-texture-ab-capture'")&&
  app.includes("CAPTURE_BASELINE='release/elsn-0.6.407-final'"),
  "The capture form must dispatch a one-view request against the correct candidate and baseline.");
-assert.ok(html.includes("<h3>Antes / después</h3>") && html.includes('id="compareDownloadBefore"') &&
+assert.ok(html.includes("<h3>Visor de comparación: antes / después</h3>") && html.includes('id="compareDownloadBefore"') &&
  workbench.includes("wbCaptureComparisonSlot") &&
  html.includes("compareZone") && html.includes("compareRange"),
  "Capturas must retain one clear visual-lab heading and its real zone/time comparison controls.");
