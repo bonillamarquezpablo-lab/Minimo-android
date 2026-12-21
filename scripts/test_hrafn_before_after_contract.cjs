@@ -229,3 +229,12 @@ assert.match(report,/expected_frames != 16 or expected_zones != 4/);
 // Retry marker for the bounded batch with continuous presented-frame rendering.
 
 // Retry focused 16-pair capture after caching the per-page canvas dimensions.
+
+
+// Keep the isolated pre-texture baseline capture hook synchronized with the candidate API.
+assert.match(workflow,/baseline-dist-v3-static-frame/,
+  'A changed manual capture contract must invalidate the cached baseline build.');
+assert.match(workflow,/static_frame_start = game_source\.find\("   renderStaticCaptureFrame:"\)/,
+  'The baseline builder must detect an existing capture API before inserting a replacement.');
+assert.match(workflow,/required_frame_flags = \("sceneReadyWaitMs", "frameEndSignalled", "waterReflectionWasEnabled", "waterReflectionMeshes"\)/,
+  'A stale baseline capture API must be replaced with the scene-ready reflection-safe implementation.');
