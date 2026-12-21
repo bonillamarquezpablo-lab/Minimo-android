@@ -143,19 +143,18 @@ async function captureZoneFrame(page, shot, phase, label) {
       tide:rawWaterReadback?.tide||{mode:expectedTideMode,verification:'setWaterState-acknowledged-legacy'},
       clockVerification:Number.isFinite(actualWaterTime)?'snapshot-readback':'setWaterState-acknowledged-legacy'
     };
-    // Prefer a naturally presented Babylon frame, but do not let a starved software-render
-    // loop block the whole capture. After a short grace period, render exactly one frame
-    // synchronously with the same scene, camera, materials, shadows and water reflection.
-    // This is a capture fallback only: it does not lower quality or disable scene features.
-    if(typeof api.waitForRenderFrame!=='function'||typeof api.render!=='function')throw new Error('El juego no expone los controles de render necesarios para capturar.');
-    let frameBarrier=await api.waitForRenderFrame({timeoutMs:8000});
-    if(frameBarrier?.ready!==true||Number(frameBarrier?.framesDelta)<1){
-      const fallbackStarted=performance.now();
-      api.render();
-      frameBarrier={ready:true,framesDelta:0,manualFrameRendered:true,elapsedMs:Number((performance.now()-fallbackStarted).toFixed(1)),
-        renderLoopCount:Array.isArray(window.__ELSN_TEST__?._activeRenderLoops)?window.__ELSN_TEST__._activeRenderLoops.length:null,
-        method:'synchronous-scene-render-fallback-preserving-quality'};
-    }
+    // Freeze the continuous game loop for the comparison session, then draw one complete
+    // Babylon scene frame on demand for each selected hour. This prevents SwiftShader from
+    // competing with its own live RAF loop during PNG readback. The scene itself is unchanged:
+    // same full-resolution canvas, meshes, materials, shadows, water and reflection pipeline.
+    // Only simulation between still captures is paused; every phase gets its own fresh scene render.
+    if(typeof api.stop!=='function'||typeof api.render!=='function')throw new Error('El juego no expone los controles de pausa y render necesarios para capturar.');
+    const renderStarted=performance.now();
+    api.stop();
+    api.render();
+    const frameBarrier={ready:true,framesDelta:0,manualFrameRendered:true,renderLoopStopped:true,
+      elapsedMs:Number((performance.now()-renderStarted).toFixed(1)),
+      method:'stopped-loop-single-full-quality-scene-render'};
     return {clockState:clockReadback||clockState,cameraReadback,cameraVerified,waterReadback,frameBarrier};
   }, {camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural'}), 120000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara y fotograma');
 
