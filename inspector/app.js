@@ -1353,7 +1353,21 @@
 
   setCompareControlsEnabled(false);
   function renderCompare(manifest,forceRetry=false){
-    const data=importedComparison||manifest?.results?.beforeAfter,previews=data?.previews||{},zones=Array.isArray(data?.zones)?data.zones:[];
+    const publishedData=manifest?.results?.beforeAfter;
+    const publishedReady=publishedData?.previewPersistence?.status==='published'&&
+      publishedData?.previewPersistence?.completeness==='complete'&&
+      Array.isArray(publishedData.zones)&&publishedData.zones.length>0&&
+      Object.keys(publishedData.previews||{}).length===publishedData.zones.length;
+    // The latest trusted Inspector publication is the default source. A manually
+    // imported ZIP remains a fallback for offline or archived comparisons.
+    const data=publishedReady?publishedData:(importedComparison||publishedData);
+    const previews=data?.previews||{},zones=Array.isArray(data?.zones)?data.zones:[];
+    const automaticStatus=$('compareImportStatus');
+    if(automaticStatus&&publishedReady){
+      const verifiedPairs=publishedData.zones.reduce((total,zone)=>
+        total+(Array.isArray(zone.phases)?zone.phases.filter(row=>row?.before?.cameraVerified&&row?.after?.cameraVerified).length:0),0);
+      automaticStatus.textContent='Comparación cargada automáticamente · '+zones.length+' zonas · '+verifiedPairs+' parejas verificadas · '+(publishedData.builds?.before?.build||'ANTES')+' → '+(publishedData.builds?.after?.build||'DESPUÉS')+'. El ZIP solo es un respaldo opcional.';
+    }
     const persistence=data?.previewPersistence||manifest?.capturePersistence;
     const historyLink=$('compareHistoryLink');
     if(historyLink){
