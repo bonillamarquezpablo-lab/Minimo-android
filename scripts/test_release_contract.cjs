@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 
 const validator=fs.readFileSync('scripts/validate_release.py','utf8');
 const indexHtml=fs.readFileSync('index.html','utf8');
+const inspectorApp=fs.readFileSync('inspector/app.js','utf8');
 const buildSite=fs.readFileSync('scripts/build_site.py','utf8');
 const serviceWorker=fs.readFileSync('sw.js','utf8');
 const atmosphereSource=fs.readFileSync('scripts/nordic/atmosphere-system.js','utf8');
@@ -12,6 +13,14 @@ const npcRuntime=fs.readFileSync('scripts/npc-agent-runtime.js','utf8');
 const dialogueRuntime=fs.readFileSync('scripts/npc-dialogue-runtime.js','utf8');
 const deployWorkflow=fs.readFileSync('.github/workflows/deploy-pages.yml','utf8');
 const startupSmoke=fs.readFileSync('scripts/player-startup-smoke.mjs','utf8');
+
+assert.ok(inspectorApp.includes("RAW+'/comparison-catalog.json?cache='+Date.now()") &&
+  inspectorApp.includes("Number(catalog?.original?.pairCount)!==104") &&
+  inspectorApp.includes("Number(catalog?.focused?.pairCount)!==16") &&
+  inspectorApp.includes("countVerifiedComparisonPairs(original)!==104") &&
+  inspectorApp.includes("countVerifiedComparisonPairs(focused)!==16") &&
+  inspectorApp.includes("Todo listo; no hace falta importar ningún ZIP."),
+  "The published Inspector must auto-load the immutable 104-pair archive and 16 exact-camera close-ups without a manual ZIP import.");
 
 const expectedVersion=fs.readFileSync('VERSION','utf8').trim();
 assert.ok(buildSite.includes("window.getGamePerformanceSnapshot=(options={})=>{") &&
