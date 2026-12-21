@@ -6,6 +6,23 @@ const buildSite=fs.readFileSync('scripts/build_site.py','utf8');
 
 // Coastal reference acceptance: dark wind-driven Atlantic water and natural sand relief.
 // These are material-only changes; geometry, foam simulation and quality tiers stay intact.
+// The generated sand albedo must wrap its broad colour breakup, grains, ripples and pebbles.
+const sandTextureBlock=html.match(/function makeLivingCoastalSandTexture\(\)\{[\s\S]*?\n \}\n function blendCc0CoastalSand/);
+assert.ok(sandTextureBlock,"The living coastal sand texture builder must remain a single auditable block.");
+assert.match(sandTextureBlock[0],/ctx\.fillStyle='#b69a6b';ctx\.fillRect\(0,0,size,size\)/,
+  "The tileable sand must start from a constant base, not a corner-to-corner gradient.");
+assert.doesNotMatch(sandTextureBlock[0],/createLinearGradient/,
+  "A diagonal background gradient creates a visible repeat seam.");
+assert.match(sandTextureBlock[0],/repeatMark/,
+  "Every procedural sand feature must use the wrap-aware drawing helper.");
+assert.match(sandTextureBlock[0],/wet-dry breakup/);
+assert.match(sandTextureBlock[0],/wind ripples/);
+assert.match(sandTextureBlock[0],/pebbles/);
+assert.match(sandTextureBlock[0],/tileable:true/,
+  "The runtime material must report that its wrapped texture builder is active.");
+assert.match(sandTextureBlock[0],/reportedMemory>=8\?2048:1024/,
+  "High-memory touch devices get the 2K sand tier while lower-memory phones stay lighter.");
+
 assert.match(html,/seaGradient\.addColorStop\(0,'#183b43'\)/,
   'Open water must use the deep blue-green tone from the supplied reference.');
 assert.match(html,/seaGradient\.addColorStop\(\.34,'#102e37'\)/,
