@@ -384,6 +384,19 @@
           </section>
         </div>
 
+        <div class="capture-import-strip" role="group" aria-labelledby="compareImportTitle">
+          <div class="capture-import-copy">
+            <strong id="compareImportTitle">Comparación con las 104 capturas originales</strong>
+            <p>Importa el paquete de 16 parejas para ver las imágenes originales y las nuevas aquí mismo, con el deslizador. El ZIP se procesa en este navegador; no se sube a Internet.</p>
+            <p class="capture-import-status" id="compareImportStatus" role="status" aria-live="polite">Aún no has importado el paquete de comparación.</p>
+          </div>
+          <div class="capture-import-actions">
+            <label class="capture-tool-button capture-import-pick" for="compareImportZip">Seleccionar ZIP</label>
+            <input id="compareImportZip" type="file" accept=".zip,application/zip" hidden>
+            <button class="capture-tool-button" id="compareImportReset" type="button" hidden>Volver al historial</button>
+          </div>
+        </div>
+
         <div class="capture-active-heading">
           <div><h4><span id="phaseName">Amanecer</span> <small id="phaseTime">06:00</small></h4></div>
           <span class="capture-active-meta" id="phaseMeta">0 / 4 horas disponibles</span>
