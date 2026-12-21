@@ -2809,9 +2809,10 @@ startupModelPrefetchReport.status='fetching-in-background';
   // Sparse organic fibers and tiny shell scratches.
   for(let i=0;i<Math.round(size*.025);i++){
    const x=random()*size,y=random()*size,len=3+random()*12,slope=(random()-.5)*2.1;
+   const stroke=random()>.5?'rgba(75,61,43,.32)':'rgba(224,205,170,.34)',width=.45+random()*.65;
    repeatMark((px,py)=>{
-    ctx.strokeStyle=random()>.5?'rgba(75,61,43,.32)':'rgba(224,205,170,.34)';
-    ctx.lineWidth=.45+random()*.65;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+len,py+slope);ctx.stroke();
+    ctx.strokeStyle=stroke;ctx.lineWidth=width;
+    ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+len,py+slope);ctx.stroke();
    },x,y,14);
   }
   ctx.globalAlpha=1;tex.update(false);tex.updateSamplingMode(B.Texture.TRILINEAR_SAMPLINGMODE);
