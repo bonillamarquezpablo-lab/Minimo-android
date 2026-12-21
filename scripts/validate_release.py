@@ -1449,8 +1449,12 @@ def main() -> None:
         fail("El muestreo optimizado de hierba no conserva la pendiente del terreno deformable.")
     if "function updateHearthFlooding(dt)" not in index_html or "updateHearthFlooding(ambientDt)" not in index_html:
         fail("Las hogueras no reaccionan a la altura del oleaje.")
-    if "const texCoastalSand=makeLivingCoastalSandTexture();" not in index_html or "M.sand.bumpTexture=texCoastalSandNormalPbr;" not in index_html or "M.sand.bumpTexture.level=.72;" not in index_html or "sandRoughSampler" not in index_html:
-        fail("La arena debe utilizar el albedo procedural/CC0, el mapa normal PBR de alto relieve y la rugosidad fotogramétrica.")
+    if ("const texCoastalSand=makeLivingCoastalSandTexture();" not in index_html or
+        "LivingCoastalSandAlbedoV2" not in index_html or "ctx.fillStyle='#a4927b'" not in index_html or
+        "repeatingWaveBands:false" not in index_html or "blendCc0CoastalSand" in index_html or
+        "M.sand.bumpTexture=texCoastalSandNormalPbr;" not in index_html or
+        "M.sand.bumpTexture.level=.72;" not in index_html or "sandRoughSampler" not in index_html):
+        fail("La arena debe usar el albedo mineral V2 sin bandas repetidas, manteniendo el mapa normal PBR y la rugosidad fotogramétrica.")
     if "function buildLivingBeachLayer(island,index)" not in index_html or "function updateBeach(dt,focusX,focusZ)" not in index_html:
         fail("Falta la capa de playa con humedad y espuma residual dinámica.")
     if "redmi8aHardwareMatch" not in index_html or "M2006C3L" not in index_html:
