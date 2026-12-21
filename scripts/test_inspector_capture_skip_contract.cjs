@@ -59,5 +59,7 @@ assert.ok(workflow.includes('artifacts/explorer-patrol/'),'The patrol report mus
 assert.match(workflow,/github\.event_name != 'workflow_dispatch'/,'Specialist analysis must run automatically on candidate pushes and scheduled inspections.');
 assert.match(workflow,/inputs\.publish_inspector_artifacts == true/,'Phase-6 artifact publication must be explicitly opt-in.');
 assert.ok(workflow.includes("github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'deep'"),'The texture candidate push must run the Deep before/after inspection.');
+assert.ok(workflow.includes('HRAFN_CAPTURE_SCOPE: full'),'Candidate pushes must capture all 13 islands and both coastal profiles, not one-zone smoke evidence.');
+assert.ok(workflow.includes("INSPECTOR_CAPTURE_ONLY: ''"),'Candidate pushes must run the full unified inspection phases, not only A/B smoke.');
 assert.match(runner,/function phaseDiagnostic\(script\)/,'Failed child phases must expose their own diagnostic manifest.');
-console.log('Candidate Deep A/B inspection runs on every texture-candidate push; specialist agents and phase-6 artifact publication remain opt-in.');
+console.log('Candidate Deep full-scope inspection, 13-island A/B capture and specialist patrol are enabled on every texture-candidate push.');

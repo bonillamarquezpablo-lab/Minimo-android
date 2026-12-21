@@ -64,7 +64,8 @@ const specialistTestStep=workflow.split('      - name: Validate autonomous speci
 assert.match(specialistStep,/inputs\.run_specialist_agents == true \|\| github\.event_name != 'workflow_dispatch'/,'Specialist analysis must run on candidate pushes and scheduled inspections, while manual runs remain opt-in.');
 assert.match(specialistTestStep,/inputs\.run_specialist_agents == true \|\| github\.event_name != 'workflow_dispatch'/,'Agent contract tests must run whenever the candidate/scheduled specialist analysis runs.');
 assert.match(workflow,/Run physical specialist patrol across all 13 islands/);
-assert.ok(workflow.includes("steps.unified_inspector.outcome == 'success' && !(github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')"),'The one-zone smoke must not launch the separate 13-island patrol.');
+assert.ok(workflow.includes('HRAFN_CAPTURE_SCOPE: full') && workflow.includes("INSPECTOR_CAPTURE_ONLY: ''"),'Texture candidate pushes must use the complete multi-zone A/B and unified inspection path.');
+assert.ok(workflow.includes("if: always() && steps.candidate_server.outcome == 'success' && steps.unified_inspector.outcome == 'success'"),'The physical specialist patrol must run after every successful full candidate inspection.');
 assert.match(workflow,/Validate specialist patrol coverage and evidence/);
 assert.match(workflow,/id: physical_patrol[\s\S]*?if: always\(\) && steps\.physical_patrol\.outcome == 'success'/,'Patrol report validation only runs after the patrol produces a successful report; upstream failures must not cascade into ENOENT.');
 assert.match(workflow,/id: unified_inspector[\s\S]*?node scripts\/run-unified-inspector\.mjs[\s\S]*?id: physical_patrol[\s\S]*?steps\.unified_inspector\.outcome == 'success'/,'Physical patrol must not continue after a newer commit cancels or fails the unified inspector; otherwise it blocks the next candidate run.');

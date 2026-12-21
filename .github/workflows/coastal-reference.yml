@@ -384,8 +384,8 @@ jobs:
           INSPECTOR_TEST_URL: http://127.0.0.1:4175/
           HRAFN_BEFORE_URL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.inspection_level == 'deep') || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')) && 'http://127.0.0.1:4176/' || '' }}
           HRAFN_AFTER_URL: http://127.0.0.1:4175/
-          HRAFN_CAPTURE_SCOPE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'single-coast-zone' || 'full' }}
-          INSPECTOR_CAPTURE_ONLY: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'ab-smoke' || '' }}
+          HRAFN_CAPTURE_SCOPE: full
+          INSPECTOR_CAPTURE_ONLY: ''
           CAPTURE_PLAN_INPUT: ${{ inputs.capture_plan }}
           CAPTURE_SEED: '20261110'
           INSPECTOR_LEVEL: ${{ inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
@@ -402,7 +402,7 @@ jobs:
 
       - name: Run physical specialist patrol across all 13 islands
         id: physical_patrol
-        if: always() && steps.candidate_server.outcome == 'success' && steps.unified_inspector.outcome == 'success' && !(github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')
+        if: always() && steps.candidate_server.outcome == 'success' && steps.unified_inspector.outcome == 'success'
         env:
           PATROL_TEST_URL: http://127.0.0.1:4175/
         run: timeout --signal=TERM --kill-after=20s 12m node scripts/explorer-patrol.mjs
