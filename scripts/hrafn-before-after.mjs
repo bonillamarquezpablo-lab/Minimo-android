@@ -169,9 +169,11 @@ async function captureZoneFrame(page, shot, phase, label) {
       // Render exactly one full-quality scene frame, then keep Babylon stopped while
       // the browser reads the preserved drawing buffer. This prevents SwiftShader from
       // competing with PNG encoding across thousands of scene meshes/reflection meshes.
-      frameBarrier=api.renderStaticCaptureFrame();
-      if(frameBarrier?.ready!==true||frameBarrier?.renderLoopStopped!==true||
-        frameBarrier?.manualFrameRendered!==true||frameBarrier?.frameEndSignalled!==true||frameBarrier?.waterReflectionDisabled!==false){
+      frameBarrier=await api.renderStaticCaptureFrame();
+      if(frameBarrier?.ready!==true||frameBarrier?.sceneReady!==true||frameBarrier?.renderLoopStopped!==true||
+        frameBarrier?.manualFrameRendered!==true||frameBarrier?.frameEndSignalled!==true||
+        frameBarrier?.waterReflectionDisabled!==false||frameBarrier?.waterReflectionWasEnabled!==true||
+        Number(frameBarrier?.waterReflectionMeshes)<1){
         throw new Error('El fotograma estático no conserva los reflejos o no detuvo el render continuo: '+JSON.stringify(frameBarrier));
       }
       frameBarrier={...frameBarrier,method:'manual-static-scene-render'};
