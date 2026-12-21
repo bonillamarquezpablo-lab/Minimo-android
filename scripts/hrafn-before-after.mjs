@@ -159,7 +159,8 @@ async function captureZoneFrame(page, shot, phase, label) {
     const renderStarted=performance.now();
     let frameBarrier;
     if(usePresentedCanvas){
-      if(typeof api.waitForRenderFrame!=='function'||typeof api.captureCanvasBlob!=='function'){
+      if(typeof api.waitForRenderFrame!=='function'||
+        (typeof api.captureCanvasBlob!=='function'&&typeof api.captureCanvas!=='function')){
         throw new Error('El juego no expone las API de captura del lienzo presentado.');
       }
       frameBarrier=await api.waitForRenderFrame({timeoutMs:60000});
@@ -187,17 +188,22 @@ async function captureZoneFrame(page, shot, phase, label) {
     captureResult=await withTimeout(page.evaluate(async({width,height,usePresentedCanvas})=>{
       const api=window.__ELSN_TEST__;
       if(usePresentedCanvas){
-        if(typeof api?.captureCanvasBlob!=='function')throw new Error('Presented WebGL canvas capture API is unavailable.');
         const started=performance.now();
-        const blob=await api.captureCanvasBlob();
-        if(!blob||blob.type!=='image/png'||blob.size<10000)throw new Error('El lienzo presentado devolvió un PNG vacío o inválido.');
-        const dataUrl=await new Promise((resolve,reject)=>{
-          const reader=new FileReader();
-          reader.onload=()=>resolve(String(reader.result||''));
-          reader.onerror=()=>reject(new Error('No se pudo leer el PNG del lienzo presentado.'));
-          reader.readAsDataURL(blob);
-        });
-        return {dataUrl,width,height,elapsedMs:Number((performance.now()-started).toFixed(1)),method:'presented-webgl-canvas-toBlob'};
+        if(typeof api?.captureCanvasBlob==='function'){
+          const blob=await api.captureCanvasBlob();
+          if(!blob||blob.type!=='image/png'||blob.size<10000)throw new Error('El lienzo presentado devolvió un PNG vacío o inválido.');
+          const dataUrl=await new Promise((resolve,reject)=>{
+            const reader=new FileReader();
+            reader.onload=()=>resolve(String(reader.result||''));
+            reader.onerror=()=>reject(new Error('No se pudo leer el PNG del lienzo presentado.'));
+            reader.readAsDataURL(blob);
+          });
+          return {dataUrl,width,height,elapsedMs:Number((performance.now()-started).toFixed(1)),method:'presented-webgl-canvas-toBlob'};
+        }
+        // The pre-texture baseline predates captureCanvasBlob; keep it comparable with its legacy PNG path.
+        const dataUrl=api.captureCanvas();
+        if(typeof dataUrl!=='string'||!dataUrl.startsWith('data:image/png;base64,'))throw new Error('El lienzo presentado no devolvió un PNG válido.');
+        return {dataUrl,width,height,elapsedMs:Number((performance.now()-started).toFixed(1)),method:'presented-webgl-canvas-toDataURL'};
       }
       if(typeof api?.captureSceneScreenshot!=='function')throw new Error('Babylon render-target capture API is unavailable.');
       return await api.captureSceneScreenshot({width,height});
