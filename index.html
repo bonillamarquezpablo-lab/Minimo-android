@@ -2095,6 +2095,7 @@ async function removeStrayDebugGeometry(targetScene){
  const B=window.BABYLON,canvas=document.getElementById('renderCanvas');
  const realPlayerArmDebugEnabled=new URLSearchParams(window.location.search).get('armdebug')==='1';
  const testModeEnabled=new URLSearchParams(window.location.search).get('test')==='1';
+ const captureRenderTargetMode=testModeEnabled&&new URLSearchParams(window.location.search).get('captureBackend')==='render-target';
 // Quaternius Ultimate Animated Animals (CC0): rigged GLB models with their own animal animation clips.
 // Source files are pinned to an immutable revision; no sphere/capsule animal placeholders are used.
   const ENEMY_HUMAN_GLB_URL=new URL('./assets/models/armored-knight-rigged.glb',document.baseURI).href;
@@ -2410,7 +2411,7 @@ startupModelPrefetchReport.status='fetching-in-background';
  }
   
  if(!B||!B.Engine)throw new Error('La librería Babylon.js está incompleta o no es compatible.');
- const engine=new B.Engine(canvas,true,{preserveDrawingBuffer:testModeEnabled,stencil:true,antialias:activeGraphicsProfile!=='performance',powerPreference:'high-performance',failIfMajorPerformanceCaveat:false},false);
+ const engine=new B.Engine(canvas,true,{preserveDrawingBuffer:testModeEnabled&&!captureRenderTargetMode,stencil:true,antialias:activeGraphicsProfile!=='performance',powerPreference:'high-performance',failIfMajorPerformanceCaveat:false},false);
  bootEngineForCleanup=engine;
  // Capture-only scheduler telemetry: prove RAF callbacks keep advancing while the smoke waits.
  const captureRafMonitor={scheduled:0,executed:0,cancelled:0,pending:0,maxOutstanding:0,lastScheduledAtMs:null,lastExecutedAtMs:null,lastCallbackDurationMs:null};
@@ -15478,6 +15479,24 @@ function update(dt){
     debugForcedTideOffset=tideOffset;oceanTime=Number(time)||0;
     waterAccumulator=waterVertexStep;waterNormalAccumulator=waterNormalStep;waterFarAccumulator=waterFarStep;tidalFoamAccumulator=TIDAL_FOAM_UPDATE_STEP;
     animateWater(0);
+   },
+   captureSceneScreenshot:async({width,height}={})=>{
+    if(!testModeEnabled||!captureRenderTargetMode)throw new Error('La captura por textura temporal solo está disponible en el modo de inspección A/B.');
+    const capture=B.Tools?.CreateScreenshotUsingRenderTargetAsync;
+    if(typeof capture!=='function')throw new Error('Babylon.js no expone CreateScreenshotUsingRenderTargetAsync.');
+    const captureWidth=Math.max(1,Math.floor(Number(width)||engine.getRenderWidth()));
+    const captureHeight=Math.max(1,Math.floor(Number(height)||engine.getRenderHeight()));
+    const reportedSamples=Number(engine.getCaps?.()?.maxMSAASamples||1);
+    const samples=Math.max(1,Math.min(4,Number.isFinite(reportedSamples)?reportedSamples:1));
+    const tickOnly=()=>{},started=performance.now();
+    engine.runRenderLoop(tickOnly);
+    try{
+     const dataUrl=await capture(engine,camera,{width:captureWidth,height:captureHeight},'image/png',samples,false,undefined,true,true,true,undefined,texture=>{
+      texture.useCameraPostProcesses=true;
+     });
+     if(typeof dataUrl!=='string'||!dataUrl.startsWith('data:image/png;base64,'))throw new Error('Babylon.js no devolvió una imagen PNG válida desde la textura temporal.');
+     return {dataUrl,width:captureWidth,height:captureHeight,samples,elapsedMs:Number((performance.now()-started).toFixed(1)),method:'babylon-render-target-msaa'};
+    }finally{engine.stopRenderLoop(tickOnly);}
    },
    render:()=>scene.render(),
    captureCanvas:()=>{const targetCanvas=document.getElementById('renderCanvas');if(!targetCanvas)throw new Error('Render canvas is missing');return targetCanvas.toDataURL('image/png');},
