@@ -34,10 +34,12 @@ assert.match(capture,/captureErrors\.renderTarget/,'A failed render-target captu
 assert.match(capture,/captureBackend',\['single-view','capture-batch'\]\.includes\(captureScope\)\?'canvas':'render-target'/,'Quick single-view and batch captures use the presented canvas.');
 assert.match(capture,/usePresentedCanvas=\['single-view','capture-batch'\]\.includes\(captureScope\)/,'Quick single-view and batch captures use the presented frame.');
 assert.match(capture,/waitForRenderFrame/,'A quick screenshot must wait for the requested camera frame to be presented.');
-assert.match(capture,/page\.locator\('#renderCanvas'\)\.screenshot\(/,'Quick A/B captures must use the browser-composited canvas instead of blocking WebGL readback.');
+assert.match(capture,/page\.screenshot\(/,'Quick A/B captures must use a browser-level screenshot instead of waiting for an animated element to become stable.');
+assert.match(capture,/clip:canvasRect/,'Quick A/B screenshots must be clipped to the live render-canvas bounds.');
+assert.doesNotMatch(capture,/page\.locator\('#renderCanvas'\)\.screenshot\(/,'An animated WebGL canvas must not use element screenshot stability waits.');
 assert.match(capture,/scale:'device'/,'Quick A/B screenshots must retain the device-pixel resolution.');
-assert.match(capture,/playwright-composited-webgl-canvas/,'The manifest must identify browser-composited screenshot capture.');
-assert.match(capture,/browser-composited WebGL canvas screenshot/,'Each presented-canvas screenshot must have a bounded, named timeout.');
+assert.match(capture,/playwright-composited-webgl-canvas-clip/,'The manifest must identify browser-composited canvas-clipped screenshot capture.');
+assert.match(capture,/browser page screenshot clipped to WebGL canvas/,'Each page-level canvas screenshot must have a bounded, named timeout.');
 assert.match(capture,/captureCanvas\(\)/,'The legacy pre-texture baseline must retain its compatible canvas PNG fallback.');
 assert.match(capture,/if\(pngAudit\.width!==canvasInfo\.width\|\|pngAudit\.height!==canvasInfo\.height\)/,
   'The full render-target path must still validate its requested output dimensions.');
@@ -45,10 +47,10 @@ assert.match(capture,/pngAudit=inspectPng\(bytes,label\+' '\+shot\.zoneId\+' '\+
   'The browser screenshot path must validate the actual PNG header dimensions and payload.');
 assert.match(capture,/if \(before\.width !== after\.width \|\| before\.height !== after\.height\)/,
   'Every ANTES/DESPUÉS camera-hour pair must still have identical actual PNG dimensions.');
-assert.match(capture,/playwright-composited-webgl-canvas/,'Quick captures must be explicitly identified as browser-composited PNGs.');
+assert.match(capture,/playwright-composited-webgl-canvas-clip/,'Quick captures must be explicitly identified as browser-composited canvas PNGs.');
 assert.match(capture,/method:'playwright-composited-canvas-screenshot'/,'The frame manifest must identify the browser-composited screenshot method.');
-assert.match(capture,/page\.locator\('#renderCanvas'\)\.screenshot\(\{[\s\S]*?type:'png',[\s\S]*?scale:'device',[\s\S]*?timeout:80000[\s\S]*?\}\)/,
-  'The quick path must save the full device-resolution canvas PNG through Playwright with a bounded timeout.');
+assert.match(capture,/page\.screenshot\(\{[\s\S]*?type:'png',[\s\S]*?clip:canvasRect,[\s\S]*?scale:'device',[\s\S]*?timeout:80000[\s\S]*?\}\)/,
+  'The quick path must save the live canvas crop at device-pixel resolution through a bounded page screenshot.');
 assert.match(capture,/pngAudit=inspectPng\(bytes,label\+' '\+shot\.zoneId\+' '\+phase\.id\+' playwright-composited-webgl-canvas'\)/,
   'Every browser-composited PNG must be audited before it is accepted as evidence.');
 assert.doesNotMatch(capture,/api\.captureCanvas\(\)/,'Quick capture must not fall back to synchronous toDataURL readback.');
