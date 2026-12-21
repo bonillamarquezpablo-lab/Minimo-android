@@ -185,3 +185,5 @@ assert.match(report,/expected_frames != 16 or expected_zones != 4/);
 // Retry marker after correcting the Playwright browser-context binding.
 
 // Retry marker for the focused coastal A/B capture after contract alignment.
+
+// Retry marker for the bounded batch with continuous presented-frame rendering.
