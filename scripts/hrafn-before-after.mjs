@@ -46,14 +46,23 @@ async function safeCloseBrowser(browser) {
   }
 }
 
-const captureScope=process.env.HRAFN_CAPTURE_SCOPE==='single-coast-zone'?'single-coast-zone':'full';
-
-const phases = [
+const captureScope=process.env.HRAFN_CAPTURE_SCOPE||'full';
+if(!['full','single-coast-zone','single-view'].includes(captureScope)){
+  throw new Error('HRAFN_CAPTURE_SCOPE must be full, single-coast-zone or single-view.');
+}
+const allPhases = [
   { id: 'dawn', hour: 6 },
   { id: 'noon', hour: 12 },
   { id: 'dusk', hour: 18 },
   { id: 'midnight', hour: 0 }
 ];
+const requestedPhase=process.env.HRAFN_CAPTURE_PHASE||'dawn';
+if(captureScope==='single-view'&&!['all',...allPhases.map(phase=>phase.id)].includes(requestedPhase)){
+  throw new Error('HRAFN_CAPTURE_PHASE must be dawn, noon, dusk, midnight or all.');
+}
+const phases=captureScope==='single-view'&&requestedPhase!=='all'
+  ?allPhases.filter(phase=>phase.id===requestedPhase)
+  :allPhases;
 
 function inspectPng(buffer, label) {
   if (!Buffer.isBuffer(buffer) || buffer.length < 10000 ||
@@ -215,9 +224,22 @@ async function buildComparisonShots(page) {
     {id:'surf-foam',label:'Espuma y rompiente',cameraRadius:1.62,cameraHeight:3.4,targetRadius:.965,targetHeight:.16},
     {id:'wet-dry-transition',label:'Arena húmeda y seca',cameraRadius:2.08,cameraHeight:7.0,targetRadius:.88,targetHeight:.42}
   ];
-  const selectedIndexes=captureScope==='single-coast-zone'?[0]:expectedIndexes;
-  // The focused coastal texture smoke must inspect the wet/dry sand boundary, not the foam overview.
-  const selectedProfiles=captureScope==='single-coast-zone'?viewProfiles.filter(profile=>profile.id==='wet-dry-transition'):viewProfiles;
+  const selectedIslandNumber=Number.parseInt(process.env.HRAFN_CAPTURE_ISLAND_INDEX||'1',10);
+  if(captureScope==='single-view'&&(!Number.isInteger(selectedIslandNumber)||selectedIslandNumber<1||selectedIslandNumber>13)){
+    throw new Error('HRAFN_CAPTURE_ISLAND_INDEX must be an island number from 1 to 13.');
+  }
+  const selectedIndexes=captureScope==='single-coast-zone'?[0]
+    :captureScope==='single-view'?[selectedIslandNumber-1]:expectedIndexes;
+  // The existing one-zone smoke keeps its wet/dry view; manual captures can choose either coastal camera.
+  const requestedProfile=process.env.HRAFN_CAPTURE_PROFILE||'wet-dry-transition';
+  if(captureScope==='single-view'&&!viewProfiles.some(profile=>profile.id===requestedProfile)){
+    throw new Error('HRAFN_CAPTURE_PROFILE must be wet-dry-transition or surf-foam.');
+  }
+  const selectedProfiles=captureScope==='single-coast-zone'
+    ?viewProfiles.filter(profile=>profile.id==='wet-dry-transition')
+    :captureScope==='single-view'
+      ?viewProfiles.filter(profile=>profile.id===requestedProfile)
+      :viewProfiles;
   for(const islandIndex of selectedIndexes){
     const island=runtime.islands[islandIndex];
     if(!island||![island.x,island.z,island.r].every(Number.isFinite)||island.r<4){
@@ -257,7 +279,7 @@ async function buildComparisonShots(page) {
       zones.push(zoneRecord);
     }
   }
-  const expectedFramesPerBuild=selectedIndexes.length*selectedProfiles.length*phases.length;
+  const expectedFramesPerBuild=shots.length;
   if(shots.length!==expectedFramesPerBuild)throw new Error('Presupuesto costero inesperado: se esperaban '+expectedFramesPerBuild+' vistas para el alcance '+captureScope+', se generaron '+shots.length+'.');
   if(shots.length>120)throw new Error('El comparador superaría el presupuesto seguro de 120 imágenes por versión: '+shots.length);
   return {shots,zones,islands:runtime.islands,planPath,profileCount:selectedProfiles.length,scope:captureScope,sourceCoverageIslandCount:expectedIndexes.length};
@@ -573,7 +595,10 @@ try {
     phasesPerZone: phases.length,
     viewsPerZoneAndPhase: 1,
     framesPerBuild: comparisonPlan.shots.length,
-    expectedFramesPerBuild: captureScope==='single-coast-zone'?4:104
+    expectedFramesPerBuild: comparisonPlan.shots.length,
+    selectedIslandIndex: captureScope==='single-view' ? comparisonPlan.shots[0]?.islandIndex ?? null : null,
+    selectedProfile: captureScope==='single-view' ? comparisonPlan.shots[0]?.inspectionPurpose ?? null : null,
+    selectedPhase: captureScope==='single-view' ? requestedPhase : 'all'
   };
   manifest.builds.before.captures = [];
   saveManifest();
