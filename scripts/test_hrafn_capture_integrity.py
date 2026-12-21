@@ -52,6 +52,7 @@ def frame_barrier(method: str) -> dict:
             "method": method,
             "renderLoopStopped": True,
             "manualFrameRendered": True,
+            "frameEndSignalled": True,
             "waterReflectionDisabled": False,
             "waterReflectionWasEnabled": True,
             "waterReflectionMeshes": 1042,
@@ -175,6 +176,14 @@ def main() -> None:
         blank_result = run_report(root)
         assert blank_result.returncode != 0, "A blank frame must be rejected."
         assert "visually blank or nearly uniform" in blank_result.stdout
+
+        # A manual canvas capture must close the Babylon frame before PNG readback.
+        manifest = create_fixture(root)
+        manifest["zones"][0]["phases"][0]["before"]["frameBarrier"]["frameEndSignalled"] = False
+        (root / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+        frame_end_result = run_report(root)
+        assert frame_end_result.returncode != 0, "A manual frame without endFrame must be rejected."
+        assert "did not close the Babylon frame" in frame_end_result.stdout
 
         # A camera mismatch must fail even when both source images are valid.
         manifest = create_fixture(root)
