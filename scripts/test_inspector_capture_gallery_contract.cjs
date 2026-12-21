@@ -10,6 +10,7 @@ const css=fs.readFileSync("inspector/style.css","utf8");
 const hrafn=fs.readFileSync("scripts/hrafn-before-after.mjs","utf8");
 const report=fs.readFileSync("scripts/create_hrafn_ab_report.py","utf8");
 const runner=fs.readFileSync("scripts/run-unified-inspector.mjs","utf8");
+const publisher=fs.readFileSync("scripts/publish-inspector-status.mjs","utf8");
 
 for(const id of ["compareZone","compareRange","beforeImage","afterImage","differenceImage","phaseName","phaseTime","phaseMeta","compareZoneCount","comparePhaseCount","compareZoneDelta","compareCaptureState","compareOverallStatus","compareChangedRatio","compareChangedPixels","compareCameraStatus","compareMeanDelta","compareEdgeDelta","compareCaptureStatus","compareVersionPair","compareFullscreen","compareReset"])
  assert.ok(html.includes('id="'+id+'"'),"Before/after comparator control missing: "+id);
@@ -89,7 +90,7 @@ assert.ok(workbenchCss.includes(".capture-lab-hero") &&
  "The comparison workspace must have a distinct responsive visual-lab layout.");
 
 assert.ok(/phase1-live\.js\?v=12/.test(html) &&
- /app\.js\?v=20261220\.1/.test(html),
+ /app\.js\?v=20261221\.3/.test(html),
  "The live report and zone comparison scripts must use fresh cache keys.");
 assert.ok(app.includes("function getPhaseCaptureUrl") && app.includes("evidence-zone-grid") && app.includes("evidence-card-state"),"The gallery must group full-resolution pairs by island and hour.");
 
@@ -119,3 +120,19 @@ assert.ok(app.includes("image.onload") && app.includes("image.onerror") && app.i
 assert.ok(app.includes("link.download="),"Each captured image must have a direct local download filename.");
 assert.ok(workbenchCss.includes(".capture-save-menu") && workbenchCss.includes(".capture-metrics") && workbenchCss.includes(".capture-asset-status"),"Capturas must use a compact viewer with save controls and collapsed measurements.");
 console.log("Capturas image persistence, remote load recovery, per-image download and compact workspace contract: PASS");
+
+assert.ok(app.includes("async function fetchComparisonProgress") &&
+ app.includes("async function loadPublishedComparison") &&
+ app.includes("function hasPublishedComparison") &&
+ app.includes("publishedComparisonData"),
+ "The mobile Inspector must request the small published comparison index before falling back to the full report.");
+assert.ok(publisher.includes("function buildPublishedComparisonIndex") &&
+ publisher.includes("runs/'+RUN_ID+'-comparison.json") &&
+ publisher.includes("comparisonCatalogStatus") &&
+ publisher.includes("comparison-catalog.json"),
+ "The publisher must emit a compact camera-verified index with source capture URLs.");
+assert.ok(css.includes("#comparativa .capture-compare-stage") &&
+ css.includes("aspect-ratio:16/9") &&
+ css.includes("max-height:none"),
+ "The exact 16:9 override must win over legacy mobile stage-height rules.");
+console.log("Compact history index and mobile 16:9 override contract: PASS");
