@@ -168,3 +168,5 @@ assert.match(capture,/captureScope==='capture-batch'&&selectedProfileIds.length!
 assert.match(capture,/selectedIslands: captureScope==='capture-batch' \? comparisonPlan\.selectedIslandNumbers : null/);
 assert.match(capture,/selectedProfiles: captureScope==='capture-batch' \? comparisonPlan\.selectedProfileIds : null/);
 assert.match(report,/expected_frames != 16 or expected_zones != 4/);
+
+// Keep the fast, limited 16-view batch covered by the same A/B contract suite.
