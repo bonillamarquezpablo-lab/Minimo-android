@@ -41,15 +41,14 @@ assert.match(capture,/page\.screenshot\(\{type:'png',fullPage:false,animations:'
 assert.match(capture,/legacy canvas readback/,'The expensive data-URL method may only be used as a bounded last-resort fallback.');
 assert.match(capture,/captureMs:Date\.now\(\)-captureStartedAt/);
 assert.match(capture,/captureScope==='single-coast-zone'[\s\S]*?skipReason/,'The one-zone smoke must not report SwiftShader FPS as a device benchmark.');
-assert.match(capture,/api\.waitForRenderFrame\(\{timeoutMs:8000\}\)/,'A/B capture should briefly prefer a naturally presented frame.');
-assert.match(capture,/api\.render\(\)/,'A stalled software render loop must fall back to one full-quality scene render instead of timing out and losing the capture.');
-assert.match(capture,/synchronous-scene-render-fallback-preserving-quality/,'The fallback must be explicitly identified in the capture manifest.');
+assert.match(capture,/api\.stop\(\)/,'A/B capture must stop the continuous game render loop before reading pixels.');
+assert.match(capture,/api\.render\(\)/,'Each selected time phase must render one full-quality scene frame after the loop is stopped.');
+assert.match(capture,/stopped-loop-single-full-quality-scene-render/,'The manifest must identify the deterministic single-frame capture path.');
 assert.ok(capture.includes("), 120000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara y fotograma');"),
   'The outer timeout must bound the manual render fallback without aborting at the old 90-second limit.');
-assert.match(capture,/typeof api\.waitForRenderFrame!=='function'/);
-assert.match(capture,/frameBarrier\?\.ready!==true\|\|Number\(frameBarrier\?\.framesDelta\)<1/);
+assert.match(capture,/typeof api\.stop!=='function'/);
+assert.match(capture,/frameBarrier\.renderLoopStopped!==true/);
 assert.match(capture,/api\.prepareCaptureFrame\(\{\s*timeoutMs:\s*120000\s*\}\)/,'The full startup readiness/texture audit must still run once per build.');
-assert.match(capture,/frameBarrier\?\.ready!==true/);
 assert.match(capture,/preparación de cámara y fotograma/);
 assert.match(capture,/frameBarrier:result\.frameBarrier/);
 assert.match(capture,/asynchronous Blob capture'\)/,'The asynchronous Blob channel must allow enough time for a complete software-rendered frame.');
