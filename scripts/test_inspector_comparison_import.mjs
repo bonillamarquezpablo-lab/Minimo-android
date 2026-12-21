@@ -1,0 +1,188 @@
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { chromium } from 'playwright';
+
+const ROOT=process.cwd();
+const TMP=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP||'/tmp','elsn-comparison-browser-'));
+const ZIP=path.join(TMP,'ELSN-comparativa-16-parejas-fixture.zip');
+let server=null,browser=null;
+const pageErrors=[];
+
+function crc32(buffer){
+  let crc=0xffffffff;
+  for(const byte of buffer){
+    crc^=byte;
+    for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);
+  }
+  return (crc^0xffffffff)>>>0;
+}
+function makeZip(entries){
+  const local=[],central=[];
+  let offset=0;
+  for(const entry of entries){
+    const name=Buffer.from(entry.name,'utf8'),data=Buffer.from(entry.data),crc=crc32(data);
+    const header=Buffer.alloc(30);
+    header.writeUInt32LE(0x04034b50,0);header.writeUInt16LE(20,4);
+    header.writeUInt16LE(0,6);header.writeUInt16LE(0,8);
+    header.writeUInt32LE(crc,14);header.writeUInt32LE(data.length,18);
+    header.writeUInt32LE(data.length,22);header.writeUInt16LE(name.length,26);
+    local.push(header,name,data);
+    const record=Buffer.alloc(46);
+    record.writeUInt32LE(0x02014b50,0);record.writeUInt16LE(20,4);record.writeUInt16LE(20,6);
+    record.writeUInt16LE(0,8);record.writeUInt16LE(0,10);record.writeUInt32LE(crc,16);
+    record.writeUInt32LE(data.length,20);record.writeUInt32LE(data.length,24);
+    record.writeUInt16LE(name.length,28);record.writeUInt16LE(0,30);record.writeUInt16LE(0,32);
+    record.writeUInt16LE(0,34);record.writeUInt16LE(0,36);record.writeUInt32LE(0,38);
+    record.writeUInt32LE(offset,42);
+    central.push(record,name);
+    offset+=header.length+name.length+data.length;
+  }
+  const centralBytes=Buffer.concat(central),end=Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50,0);end.writeUInt16LE(0,4);end.writeUInt16LE(0,6);
+  end.writeUInt16LE(entries.length,8);end.writeUInt16LE(entries.length,10);
+  end.writeUInt32LE(centralBytes.length,12);end.writeUInt32LE(offset,16);end.writeUInt16LE(0,20);
+  return Buffer.concat([...local,centralBytes,end]);
+}
+const py=[
+'import sys',
+'from pathlib import Path',
+'from PIL import Image,ImageDraw',
+'out=Path(sys.argv[1]);out.mkdir(parents=True,exist_ok=True)',
+'for seed in range(32):',
+' im=Image.new("RGB",(1704,960),(16+seed*3,45+seed*2,62+seed))',
+' d=ImageDraw.Draw(im)',
+' d.rectangle((0,470,1704,960),fill=(156+seed,131+seed//2,92+seed//3))',
+' for i in range(18):',
+'  y=480+i*24+(seed%5)*3',
+'  d.arc((-200,y-70,1850,y+130),180,360,fill=(220-seed,220-seed,210-seed),width=2+(i%3))',
+' d.ellipse((1180-seed*4,100+seed*2,1320-seed*4,240+seed*2),fill=(238,194,124))',
+' d.text((40,40),"COASTAL FIXTURE "+str(seed),fill=(255,255,255))',
+' im.save(out/("capture-"+str(seed)+".png"),format="PNG",optimize=True)',
+'for seed in range(16):',
+' im=Image.new("RGB",(1704,960),(28+seed*4,18+seed*2,30+seed*3))',
+' d=ImageDraw.Draw(im);d.rectangle((0,0,1703,959),outline=(255,220,100),width=10)',
+' d.text((40,40),"DIFFERENCE "+str(seed),fill=(255,255,255))',
+' im.save(out/("difference-"+str(seed)+".jpg"),format="JPEG",quality=82,optimize=True)'
+].join('\n');
+
+try{
+  const process=spawn('python3',['-c',py,TMP],{stdio:'inherit'});
+  const exitCode=await new Promise((resolve,reject)=>{process.on('error',reject);process.on('exit',resolve);});
+  if(exitCode!==0)throw new Error('Python fixture image generation failed: '+exitCode);
+  const entries=[],phases=[['dawn',6],['noon',12],['dusk',18],['midnight',0]];
+  const zones=[
+    ['coast-island-01-surf-foam','Isla 01 — Espuma y rompiente',1,'surf-foam'],
+    ['coast-island-01-wet-dry-transition','Isla 01 — Arena húmeda y seca',1,'wet-dry-transition'],
+    ['coast-island-02-surf-foam','Isla 02 — Espuma y rompiente',2,'surf-foam'],
+    ['coast-island-02-wet-dry-transition','Isla 02 — Arena húmeda y seca',2,'wet-dry-transition']
+  ];
+  const pairs=[],zoneRecords=[];
+  let imageIndex=0,differenceIndex=0;
+  for(let zi=0;zi<zones.length;zi++){
+    const [zoneId,label,island,profile]=zones[zi],phaseRecords=[];
+    for(let pi=0;pi<phases.length;pi++){
+      const [phase,hour]=phases[pi];
+      const beforePath='before/'+zoneId+'/'+phase+'.png';
+      const afterPath='after/'+zoneId+'/'+phase+'.png';
+      const before=fs.readFileSync(path.join(TMP,'capture-'+imageIndex+'.png'));imageIndex++;
+      const after=fs.readFileSync(path.join(TMP,'capture-'+imageIndex+'.png'));imageIndex++;
+      const diffPath='previews/'+zoneId+'-'+phase+'-difference.jpg';
+      const difference=fs.readFileSync(path.join(TMP,'difference-'+differenceIndex+'.jpg'));differenceIndex++;
+      const camera={x:10+island,y:3.4,z:20+zi,targetX:0,targetY:0.16,targetZ:0};
+      function capture(file,buffer){
+        return {file,bytes:buffer.length,sha256:crypto.createHash('sha256').update(buffer).digest('hex'),
+          width:1704,height:960,camera,cameraVerified:true,hour,tide:'natural',
+          waterReadback:{oceanTime:hour,tide:{mode:'natural'}}};
+      }
+      const bcap=capture(beforePath,before),acap=capture(afterPath,after);
+      phaseRecords.push({id:phase,hour,before:bcap,after:acap,
+        comparison:{changedPixelRatio:0.12+pi*0.01,meanAbsoluteRgbDelta:2.5+pi}});
+      pairs.push({zoneId,zoneLabel:label,island,profile,phase,hour,before:beforePath,after:afterPath,
+        cameraVerified:true,resolution:'1704×960',changedPixelRatio:0.12+pi*0.01,meanAbsoluteRgbDelta:2.5+pi});
+      entries.push({name:'elsn-comparativa-16-parejas/'+beforePath,data:before});
+      entries.push({name:'elsn-comparativa-16-parejas/'+afterPath,data:after});
+      entries.push({name:'elsn-comparativa-16-parejas/'+diffPath,data:difference});
+    }
+    zoneRecords.push({id:zoneId,label,islandIndex:island-1,capturePurpose:profile,phases:phaseRecords});
+  }
+  const manifest={schema:3,builds:{before:{build:'0.6.407'},after:{build:'0.6.409'}},
+    capturePlan:{scope:'capture-batch',selectedIslands:[1,2]},zones:zoneRecords,
+    captureValidation:{status:'passed',verifiedPairs:16,verifiedImages:32,sha256VerifiedImages:32,
+      sourceArchiveVerifiedImages:104,cameraSynchronizedPairs:16,resolution:'1704x960'}};
+  const viewer={title:'EL SIN NOMBRE · Arena costera · Antes / Después',
+    beforeBuild:'0.6.407 · Capturas originales',afterBuild:'0.6.409 · Capturas nuevas',
+    resolution:'1704 × 960',pairs};
+  const verification={status:'passed',archiveImages:104,archiveHashesVerified:104,
+    selectedPairs:16,selectedImages:32,cameraMatches:16,resolution:'1704x960',
+    beforeBuild:'0.6.407',afterBuild:'0.6.409'};
+  entries.push({name:'elsn-comparativa-16-parejas/manifest.json',data:Buffer.from(JSON.stringify(manifest))});
+  entries.push({name:'elsn-comparativa-16-parejas/viewer-data.json',data:Buffer.from(JSON.stringify(viewer))});
+  entries.push({name:'elsn-comparativa-16-parejas/verification.json',data:Buffer.from(JSON.stringify(verification))});
+  fs.writeFileSync(ZIP,makeZip(entries));
+
+  server=http.createServer((req,res)=>{
+    let pathname;
+    try{pathname=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);}catch(_){res.writeHead(400).end();return;}
+    const relative=pathname.replace(/^\/+/,'');
+    const target=path.resolve(ROOT,relative||'index.html');
+    if(!target.startsWith(ROOT+path.sep)&&target!==ROOT){res.writeHead(403).end();return;}
+    fs.readFile(target,(error,data)=>{
+      if(error){res.writeHead(404).end('Not found');return;}
+      const ext=path.extname(target).toLowerCase();
+      const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8',
+        '.css':'text/css; charset=utf-8','.json':'application/json','.svg':'image/svg+xml',
+        '.png':'image/png','.jpg':'image/jpeg'};
+      res.writeHead(200,{'Content-Type':types[ext]||'application/octet-stream','Cache-Control':'no-store'});
+      res.end(data);
+    });
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const base='http://127.0.0.1:'+server.address().port;
+  browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+  const context=await browser.newContext();
+  const page=await context.newPage();
+  page.on('pageerror',error=>pageErrors.push(String(error)));
+  await page.route('https://api.github.com/**',route=>route.fulfill({
+    status:200,contentType:'application/json',
+    headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'},
+    body:JSON.stringify(route.request().url().includes('/actions/runs?')?{workflow_runs:[]}:{jobs:[]})
+  }));
+  await page.route('https://raw.githubusercontent.com/**',route=>route.fulfill({
+    status:404,headers:{'Access-Control-Allow-Origin':'*'},body:'{}'
+  }));
+  await page.goto(base+'/inspector/index.html',{waitUntil:'domcontentloaded',timeout:30000});
+  await page.locator('#compareImportZip').setInputFiles(ZIP);
+  await page.waitForFunction(()=>document.getElementById('compareImportStatus')?.textContent.includes('Comparación guardada en este dispositivo'),null,{timeout:60000});
+  await page.waitForFunction(()=>{
+    const stage=document.getElementById('compareStage');
+    const before=document.getElementById('beforeImage'),after=document.getElementById('afterImage');
+    return stage?.dataset.ready==='true'&&before?.naturalWidth===1704&&after?.naturalWidth===1704;
+  },null,{timeout:60000});
+  assert.equal(await page.locator('#compareZone option').count(),4,'Four coastal zones must be selectable.');
+  assert.equal(await page.locator('[data-phase]:not([disabled])').count(),4,'All four hour tabs must be available.');
+  assert.equal(await page.locator('#differenceToggle').isEnabled(),true,'Difference map control must be available.');
+  await page.locator('#compareRange').evaluate(el=>{el.value='27';el.dispatchEvent(new Event('input',{bubbles:true}));});
+  assert.match(await page.locator('#afterImage').evaluate(el=>el.style.clipPath),/27%/,'Slider must move the comparison boundary.');
+  await page.locator('#compareZone').selectOption({index:1});
+  await page.waitForFunction(()=>document.getElementById('compareStage')?.dataset.ready==='true',null,{timeout:30000});
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>document.getElementById('compareImportStatus')?.textContent.includes('recuperada automáticamente'),null,{timeout:60000});
+  await page.waitForFunction(()=>{
+    const stage=document.getElementById('compareStage');
+    const before=document.getElementById('beforeImage'),after=document.getElementById('afterImage');
+    return stage?.dataset.ready==='true'&&before?.naturalWidth===1704&&after?.naturalWidth===1704;
+  },null,{timeout:60000});
+  assert.equal(await page.locator('#compareZone option').count(),4,'Imported zones must persist after reload.');
+  if(pageErrors.length)throw new Error('Inspector browser errors: '+pageErrors.join(' | '));
+  console.log('INSPECTOR COMPARISON ZIP IMPORT + 48 IMAGES + SLIDER + INDEXEDDB RESTORE: PASS');
+}catch(error){
+  console.error(error?.stack||error);process.exitCode=1;
+}finally{
+  await browser?.close().catch(()=>{});
+  if(server)await new Promise(resolve=>server.close(resolve));
+  fs.rmSync(TMP,{recursive:true,force:true});
+}
