@@ -56,6 +56,11 @@ assert.match(publisher,/publishPartialComparisonPreviews/,'The publisher must pr
 assert.match(publisher,/verified-original-png-partial/);
 assert.match(publisher,/capture\.sha256/,'Partial PNG publication must verify the image digest before storing it.');
 assert.match(publisher,/completeness:'partial'/);
+assert.ok(publisher.includes("historyPath:'runs/'+RUN_ID+'/previews/'"),
+  'The publication manifest must identify the permanent folder that stores this run’s images.');
+assert.ok(publisher.includes("historyUrl:'https://github.com/'+REPOSITORY+'/tree/'+BRANCH+'/runs/'+RUN_ID+'/previews'"),
+  'The capture gallery must retain a direct link to the permanent image history.');
+assert.match(dashboard,/compareHistoryLink/);
 assert.ok(publisher.includes("const runPath='runs/'+RUN_ID+'.json';"),
   'The protected job must persist the completed run manifest.');
 assert.match(dashboard,/function publicationApprovalPending\(run=activeRun\)/);
