@@ -36,6 +36,10 @@ assert.match(capture,/usePresentedCanvas=\['single-view','capture-batch'\]\.incl
 assert.match(capture,/waitForRenderFrame/,'A quick screenshot must wait for the requested camera frame to be presented.');
 assert.match(capture,/captureCanvasBlob/,'The current candidate should read the presented canvas asynchronously.');
 assert.match(capture,/captureCanvas\(\)/,'The legacy pre-texture baseline must retain its compatible canvas PNG fallback.');
+assert.match(capture,/if\(!usePresentedCanvas&&\(pngAudit\.width!==canvasInfo\.width\|\|pngAudit\.height!==canvasInfo\.height\)\)/,
+  'A presented canvas may change render resolution after the initial cached dimensions; validate its real PNG dimensions instead of rejecting a valid frame.');
+assert.match(capture,/if \(before\.width !== after\.width \|\| before\.height !== after\.height\)/,
+  'Every ANTES/DESPUÉS camera-hour pair must still have identical actual PNG dimensions.');
 assert.match(capture,/presented-webgl-canvas-toBlob/,'The quick capture manifest must identify asynchronous canvas readback.');
 assert.match(capture,/presented-webgl-canvas-toDataURL/,'The legacy baseline fallback must be identifiable in the manifest.');
 assert.match(capture,/const prepared = captureOnlyMode/,'Quick capture modes skip the global texture-readiness inventory using the explicitly passed browser flag.');
