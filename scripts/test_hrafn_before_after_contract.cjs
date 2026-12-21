@@ -97,7 +97,7 @@ assert.match(game,/testWaterCaptureFreeze=freeze===true/);
 assert.match(game,/waitForRenderFrame:async\(\{timeoutMs=60000\}=\{\}\)/,'The game must expose a lightweight render-loop barrier for repeated A/B frames.');
 assert.match(game,/renderStaticCaptureFrame:async\(\)=>\{/,'The game must expose an asynchronous one-frame capture API.');
 assert.match(game,/scene\.whenReadyAsync\(true\)/,'The capture must wait for scene and render-target readiness before pausing Babylon.');
-assert.match(game,/waterReflectionWasEnabled!==true[\s\S]*waterReflectionMeshes<1/,'A capture must refuse to proceed without active water reflections.');
+assert.match(game,/!waterReflectionWasEnabled\|\|waterReflectionMeshes<1/,'A capture must refuse to proceed without active water reflections.');
 assert.match(game,/engine\.beginFrame\(\)[\s\S]*scene\.render\(\)[\s\S]*engine\.endFrame\(\)/,
   'A paused manual Babylon capture must be wrapped in beginFrame/endFrame so the frame is actually presented.');
 assert.match(game,/frameEndSignalled/,'The game must report that the manual Babylon frame ended before the PNG is read.');
