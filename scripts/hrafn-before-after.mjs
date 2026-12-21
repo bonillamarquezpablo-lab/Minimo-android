@@ -195,23 +195,37 @@ async function captureZoneFrame(page, shot, phase, label) {
   let captureResult=null,bytes=null,pngAudit=null;
   try{
     if(usePresentedCanvas){
-      // Capture the browser-composited canvas element instead of reading the WebGL
-      // backbuffer through synchronous toDataURL(). The latter can stall for a
-      // minute or more on the large pre-texture scene under SwiftShader.
+      // Capture the browser-composited canvas by clipping the page screenshot to
+      // its live DOM rectangle. Element screenshots wait for the element to become
+      // stable; a continuously-rendering WebGL canvas never becomes stable.
+      // Page-level clipping avoids that impossible wait and avoids synchronous
+      // WebGL backbuffer readback through toDataURL().
       const screenshotStartedAt=Date.now();
+      const canvasRect=await withTimeout(page.evaluate(()=>{
+        const canvas=document.querySelector('#renderCanvas');
+        if(!(canvas instanceof HTMLCanvasElement))throw new Error('The game render canvas is unavailable.');
+        const rect=canvas.getBoundingClientRect();
+        if(!(rect.width>=640&&rect.height>=360))throw new Error('The game render canvas has invalid on-screen bounds '+JSON.stringify({width:rect.width,height:rect.height}));
+        if(rect.left<0||rect.top<0||rect.right>window.innerWidth+1||rect.bottom>window.innerHeight+1){
+          throw new Error('The game render canvas is not fully inside the captured viewport '+JSON.stringify({left:rect.left,top:rect.top,right:rect.right,bottom:rect.bottom,viewportWidth:window.innerWidth,viewportHeight:window.innerHeight}));
+        }
+        return {x:rect.left,y:rect.top,width:rect.width,height:rect.height};
+      }),15000,label+' '+shot.zoneId+' '+phase.id+' render canvas bounds');
       bytes=await withTimeout(
-        page.locator('#renderCanvas').screenshot({
+        page.screenshot({
           type:'png',
+          clip:canvasRect,
           scale:'device',
           timeout:80000
         }),
         85000,
-        label+' '+shot.zoneId+' '+phase.id+' browser-composited WebGL canvas screenshot'
+        label+' '+shot.zoneId+' '+phase.id+' browser page screenshot clipped to WebGL canvas'
       );
       const elapsedMs=Date.now()-screenshotStartedAt;
-      pngAudit=inspectPng(bytes,label+' '+shot.zoneId+' '+phase.id+' playwright-composited-webgl-canvas');
+      pngAudit=inspectPng(bytes,label+' '+shot.zoneId+' '+phase.id+' playwright-composited-webgl-canvas-clip');
       captureResult={
-        method:'playwright-composited-webgl-canvas',
+        method:'playwright-composited-webgl-canvas-clip',
+        canvasRect,
         elapsedMs,
         samples:null
       };
