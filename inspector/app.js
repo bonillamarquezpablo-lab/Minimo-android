@@ -20,6 +20,8 @@
   const number=(v,d=1)=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v).toLocaleString('es-ES',{maximumFractionDigits:d}):'—';
   const formatElapsed=ms=>{if(!Number.isFinite(ms)||ms<0)return '—';const s=Math.round(ms/1000);if(s<60)return s+' s';const m=Math.floor(s/60),r=s%60;return m+' min '+String(r).padStart(2,'0')+' s';};
   let chosenLevel='quick',activeRun=null,progressData=null,jobsData=null,activePhase='dawn',activeCompareZone='',comparePosition=50,differenceVisible=false,comparisonMode='wipe',radarData=null,selectedIsland=null,selectedStructure=null;
+  let importedComparison=null;
+  const importedComparisonObjectUrls=new Set();
   let currentToken='',refreshTimer=null,fetchBusy=false,refreshQueued=false,launching=false,latestRuns=[],activeRuns=[],selectedRunId=null,lastError=null,lastRunsFetchAt=0,lastJobsFetchAt=0,jobsRunId=null,lastProgressFetchAt=0,progressRunId=null,progressRunStatus=null,usedCachedApiResponse=false;
   let lastApiFailure='';
   const API_CACHE_PREFIX='elsn-inspector-public-api:';
@@ -753,6 +755,7 @@
     updateCounts();
   }
   function safeComparisonUrl(value){
+    if(typeof value==='string'&&importedComparisonObjectUrls.has(value))return value;
     const prefix=RAW+'/';
     if(typeof value!=='string'||!value.startsWith(prefix)||value.includes('..'))return '';
     const clean=value.split(/[?#]/)[0].toLowerCase();
@@ -767,6 +770,200 @@
     }
     return '';
   }
+
+  async function readComparisonZipEntry(bytes,entry){
+    const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+    const offset=Number(entry.localOffset);
+    if(!Number.isInteger(offset)||offset<0||offset+30>bytes.length||view.getUint32(offset,true)!==0x04034b50){
+      throw new Error('El ZIP contiene una entrada dañada: '+entry.name);
+    }
+    const nameLength=view.getUint16(offset+26,true),extraLength=view.getUint16(offset+28,true);
+    const start=offset+30+nameLength+extraLength;
+    const end=start+entry.compressedSize;
+    if(end>bytes.length)throw new Error('La imagen está incompleta dentro del ZIP: '+entry.name);
+    const compressed=bytes.subarray(start,end);
+    let output;
+    if(entry.method===0){
+      output=compressed.slice();
+    }else if(entry.method===8){
+      if(typeof DecompressionStream!=='function')throw new Error('Este navegador no permite abrir ZIP directamente. Actualiza Chrome e inténtalo otra vez.');
+      const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      output=new Uint8Array(await new Response(stream).arrayBuffer());
+    }else{
+      throw new Error('El ZIP usa un método de compresión no compatible ('+entry.method+').');
+    }
+    if(output.length!==entry.uncompressedSize)throw new Error('La imagen no se pudo descomprimir completa: '+entry.name);
+    return output;
+  }
+  function parseComparisonZipDirectory(bytes){
+    const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+    const minimum=Math.max(0,bytes.length-65557);
+    let eocd=-1;
+    for(let i=bytes.length-22;i>=minimum;i--){
+      if(view.getUint32(i,true)===0x06054b50){eocd=i;break;}
+    }
+    if(eocd<0)throw new Error('No encuentro la estructura ZIP. Comprueba que has elegido el paquete de comparación.');
+    const disk=view.getUint16(eocd+4,true),directoryDisk=view.getUint16(eocd+6,true);
+    const diskEntries=view.getUint16(eocd+8,true),entryCount=view.getUint16(eocd+10,true);
+    const directorySize=view.getUint32(eocd+12,true),directoryOffset=view.getUint32(eocd+16,true);
+    if(disk!==0||directoryDisk!==0||diskEntries!==entryCount||entryCount===0xffff||directoryOffset===0xffffffff||directorySize===0xffffffff){
+      throw new Error('El ZIP está dividido en partes o usa ZIP64; selecciona el paquete de 16 parejas.');
+    }
+    if(directoryOffset+directorySize>bytes.length)throw new Error('El índice del ZIP está incompleto.');
+    const decoder=new TextDecoder('utf-8');
+    const entries=new Map();
+    let cursor=directoryOffset;
+    for(let i=0;i<entryCount;i++){
+      if(cursor+46>bytes.length||view.getUint32(cursor,true)!==0x02014b50)throw new Error('No se puede leer el índice del ZIP.');
+      const flags=view.getUint16(cursor+8,true);
+      if(flags&1)throw new Error('El ZIP está protegido con contraseña.');
+      const method=view.getUint16(cursor+10,true);
+      const compressedSize=view.getUint32(cursor+20,true),uncompressedSize=view.getUint32(cursor+24,true);
+      const nameLength=view.getUint16(cursor+28,true),extraLength=view.getUint16(cursor+30,true),commentLength=view.getUint16(cursor+32,true);
+      const localOffset=view.getUint32(cursor+42,true);
+      const name=decoder.decode(bytes.subarray(cursor+46,cursor+46+nameLength));
+      if(!name.endsWith('/')){
+        if(compressedSize===0xffffffff||uncompressedSize===0xffffffff||localOffset===0xffffffff)throw new Error('El ZIP usa una entrada ZIP64 no compatible: '+name);
+        entries.set(name,{name,method,compressedSize,uncompressedSize,localOffset});
+      }
+      cursor+=46+nameLength+extraLength+commentLength;
+    }
+    if(!entries.size)throw new Error('El ZIP no contiene archivos.');
+    return entries;
+  }
+  async function importComparisonArchive(file){
+    const status=$('compareImportStatus'),input=$('compareImportZip'),reset=$('compareImportReset');
+    if(!file)return;
+    const newUrls=new Set();
+    try{
+      if(!/\.zip$/i.test(file.name||''))throw new Error('Selecciona el ZIP de la comparativa de 16 parejas.');
+      if(file.size<1000000||file.size>250000000)throw new Error('El tamaño del ZIP no coincide con el paquete esperado.');
+      if(status)status.textContent='Abriendo ZIP y comprobando las 16 parejas…';
+      const bytes=new Uint8Array(await file.arrayBuffer());
+      const entries=parseComparisonZipDirectory(bytes);
+      const findEntry=suffix=>{
+        const matches=[...entries.values()].filter(entry=>entry.name===suffix||entry.name.endsWith('/'+suffix));
+        if(matches.length!==1)throw new Error('Falta un archivo único dentro del ZIP: '+suffix);
+        return matches[0];
+      };
+      const readJson=async suffix=>JSON.parse(new TextDecoder().decode(await readComparisonZipEntry(bytes,findEntry(suffix))));
+      const [viewer,manifest,verification]=await Promise.all([
+        readJson('viewer-data.json'),readJson('manifest.json'),readJson('verification.json')
+      ]);
+      if(verification?.status!=='passed'||verification.archiveImages!==104||verification.archiveHashesVerified!==104||
+        verification.selectedPairs!==16||verification.selectedImages!==32||verification.cameraMatches!==16){
+        throw new Error('El paquete no contiene la verificación completa de las 104 capturas originales y las 16 parejas.');
+      }
+      const pairs=Array.isArray(viewer?.pairs)?viewer.pairs:[];
+      if(pairs.length!==16)throw new Error('Se esperaban 16 parejas exactas y el ZIP contiene '+pairs.length+'.');
+      const manifestZones=new Map((manifest?.zones||[]).map(zone=>[zone.id,zone]));
+      const previews={},zoneMap=new Map();
+      let checkedImages=0;
+      for(const pair of pairs){
+        if(pair.cameraVerified!==true||!/^1704\s*[×x]\s*960$/.test(String(pair.resolution||''))){
+          throw new Error('La cámara o la resolución no están verificadas en '+pair.zoneId+'/'+pair.phase+'.');
+        }
+        const sourceZone=manifestZones.get(pair.zoneId);
+        const sourcePhase=sourceZone?.phases?.find(row=>row.id===pair.phase);
+        if(!sourcePhase?.before?.cameraVerified||!sourcePhase?.after?.cameraVerified){
+          throw new Error('Falta la verificación de cámara para '+pair.zoneId+'/'+pair.phase+'.');
+        }
+        const cameraFields=['x','y','z','targetX','targetY','targetZ'];
+        for(const key of cameraFields){
+          const a=Number(sourcePhase.before.camera?.[key]),b=Number(sourcePhase.after.camera?.[key]);
+          if(!Number.isFinite(a)||!Number.isFinite(b)||Math.abs(a-b)>.001)throw new Error('Las cámaras no coinciden en '+pair.zoneId+'/'+pair.phase+'.');
+        }
+        const captureUrls={};
+        for(const kind of ['before','after']){
+          const capture=sourcePhase[kind];
+          if(typeof capture?.file!=='string'||capture.file!==pair[kind])throw new Error('La ruta de la imagen no coincide con el manifiesto.');
+          const entry=findEntry(capture.file);
+          const imageBytes=await readComparisonZipEntry(bytes,entry);
+          if(imageBytes.length!==Number(capture.bytes)||imageBytes.length<10000)throw new Error('El tamaño de la captura no coincide con el manifiesto.');
+          if(imageBytes[0]!==137||imageBytes[1]!==80||imageBytes[2]!==78||imageBytes[3]!==71)throw new Error('Una captura no es un PNG válido.');
+          const imageView=new DataView(imageBytes.buffer,imageBytes.byteOffset,imageBytes.byteLength);
+          const width=imageView.getUint32(16,false),height=imageView.getUint32(20,false);
+          if(width!==1704||height!==960||width!==Number(capture.width)||height!==Number(capture.height)){
+            throw new Error('Una captura no tiene la resolución 1704 × 960.');
+          }
+          const digestBytes=new Uint8Array(await crypto.subtle.digest('SHA-256',imageBytes));
+          const digest=Array.from(digestBytes,value=>value.toString(16).padStart(2,'0')).join('');
+          if(digest!==capture.sha256)throw new Error('La comprobación de integridad SHA-256 ha fallado en '+pair.zoneId+'/'+pair.phase+'/'+kind+'.');
+          const url=URL.createObjectURL(new Blob([imageBytes],{type:'image/png'}));
+          newUrls.add(url);
+          captureUrls[kind]=url;
+          checkedImages++;
+        }
+        let zone=zoneMap.get(pair.zoneId);
+        if(!zone){
+          zone={id:pair.zoneId,label:pair.zoneLabel||pair.zoneId,islandIndex:Number(pair.island)-1,phases:[]};
+          zoneMap.set(pair.zoneId,zone);
+          previews[pair.zoneId]={label:zone.label,islandIndex:zone.islandIndex,before:{},after:{},difference:{},phases:[]};
+        }
+        const comparison=sourcePhase.comparison||{
+          changedPixelRatio:Number(pair.changedPixelRatio)||null,
+          meanAbsoluteRgbDelta:Number(pair.meanAbsoluteRgbDelta)||null
+        };
+        zone.phases.push({
+          id:pair.phase,hour:Number(pair.hour),
+          before:{cameraVerified:true,camera:sourcePhase.before.camera},
+          after:{cameraVerified:true,camera:sourcePhase.after.camera},
+          comparison
+        });
+        previews[pair.zoneId].before[pair.phase]=captureUrls.before;
+        previews[pair.zoneId].after[pair.phase]=captureUrls.after;
+      }
+      if(checkedImages!==32||zoneMap.size!==4)throw new Error('No se han validado las 32 imágenes de las cuatro zonas.');
+      for(const zone of zoneMap.values()){
+        zone.phases.sort((a,b)=>['dawn','noon','dusk','midnight'].indexOf(a.id)-['dawn','noon','dusk','midnight'].indexOf(b.id));
+        const values=zone.phases.map(row=>Number(row.comparison?.changedPixelRatio)).filter(Number.isFinite);
+        zone.averageChangedPixelRatio=values.length?values.reduce((sum,value)=>sum+value,0)/values.length:null;
+        previews[zone.id].phases=zone.phases.map(row=>({id:row.id,hour:row.hour,comparison:row.comparison}));
+      }
+      const next={
+        builds:{
+          before:{build:String(viewer.beforeBuild||'0.6.407').split('·')[0].trim()},
+          after:{build:String(viewer.afterBuild||'0.6.409').split('·')[0].trim()}
+        },
+        capturePlan:manifest.capturePlan,
+        zones:[...zoneMap.values()],
+        previews,
+        previewPersistence:{status:'published',completeness:'complete',zones:4,assets:32,historyUrl:null,assetMode:'local-original-zip-import'}
+      };
+      for(const oldUrl of importedComparisonObjectUrls)URL.revokeObjectURL(oldUrl);
+      importedComparisonObjectUrls.clear();
+      for(const url of newUrls)importedComparisonObjectUrls.add(url);
+      importedComparison=next;
+      activeCompareZone='';
+      activePhase='dawn';
+      differenceVisible=false;
+      comparePosition=50;
+      if($('compareRange'))$('compareRange').value='50';
+      if($('differenceToggle'))$('differenceToggle').checked=false;
+      if(reset)reset.hidden=false;
+      renderCompare(progressData,true);
+      if(status)status.textContent='Comparativa cargada: 16 parejas · 32 imágenes verificadas · originales del ZIP, sin subirlas a Internet.';
+      if(input)input.value='';
+    }catch(error){
+      for(const url of newUrls)URL.revokeObjectURL(url);
+      if(status)status.textContent='No se pudo importar el ZIP: '+String(error?.message||error);
+      if(input)input.value='';
+    }
+  }
+  $('compareImportZip')?.addEventListener('change',event=>{
+    const file=event.target.files?.[0];
+    importComparisonArchive(file);
+  });
+  $('compareImportReset')?.addEventListener('click',()=>{
+    for(const url of importedComparisonObjectUrls)URL.revokeObjectURL(url);
+    importedComparisonObjectUrls.clear();
+    importedComparison=null;
+    activeCompareZone='';
+    if($('compareImportReset'))$('compareImportReset').hidden=true;
+    if($('compareImportStatus'))$('compareImportStatus').textContent='Mostrando de nuevo las capturas guardadas en el historial del Inspector.';
+    renderCompare(progressData,true);
+  });
+
   function setCaptureSaveStatus(message){
     const node=$('compareSaveStatus');
     if(node)node.textContent=String(message||'');
@@ -886,7 +1083,7 @@
     }
     const currentSrc=(image.getAttribute('src')||'').split(/[?#]/)[0];
     if(forceReload||currentSrc!==safeUrl){
-      image.src=safeUrl+(safeUrl.includes('?')?'&':'?')+'refresh='+Date.now();
+      image.src=importedComparisonObjectUrls.has(safeUrl)?safeUrl:(safeUrl+(safeUrl.includes('?')?'&':'?')+'refresh='+Date.now());
     }else if(image.complete&&image.naturalWidth>0){
       image.dataset.captureState='ready';
       updateCaptureAssetStatus();
@@ -989,7 +1186,7 @@
 
   setCompareControlsEnabled(false);
   function renderCompare(manifest,forceRetry=false){
-    const data=manifest?.results?.beforeAfter,previews=data?.previews||{},zones=Array.isArray(data?.zones)?data.zones:[];
+    const data=importedComparison||manifest?.results?.beforeAfter,previews=data?.previews||{},zones=Array.isArray(data?.zones)?data.zones:[];
     const persistence=data?.previewPersistence||manifest?.capturePersistence;
     const historyLink=$('compareHistoryLink');
     if(historyLink){
