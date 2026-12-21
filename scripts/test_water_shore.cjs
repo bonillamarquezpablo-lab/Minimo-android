@@ -20,6 +20,10 @@ assert.match(sandTextureBlock[0],/wind ripples/);
 assert.match(sandTextureBlock[0],/pebbles/);
 assert.match(sandTextureBlock[0],/tileable:true/,
   "The runtime material must report that its wrapped texture builder is active.");
+const wrappedDraws=[...sandTextureBlock[0].matchAll(/repeatMark\\(\\(px,py\\)=>\\{([\\s\\S]*?)\\},x,y/g)];
+assert.equal(wrappedDraws.length,5,"All five procedural sand detail layers must wrap across texture edges.");
+for(const draw of wrappedDraws)assert.doesNotMatch(draw[1],/random\\(\\)/,
+  "Wrapped copies must reuse identical precomputed detail so opposite edges cannot diverge.");
 assert.ok(buildSite.includes("const size=isPerformanceMode?(isConstrainedMobile?512:768):1024;"),
   "The site builder must recognize the canonical seamless sand texture source marker.");
 assert.ok(buildSite.includes("const size=isPerformanceMode?(isConstrainedMobile?512:768):(highHeadroomQualityMobile?2048:1024);"),
