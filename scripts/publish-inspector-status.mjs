@@ -24,12 +24,21 @@ function createCompactComparisonIndex(manifest){
   const source=manifest?.results?.beforeAfter;
   if(!Array.isArray(source?.zones)||!source.zones.length)return null;
   const cameraFields=['x','y','z','targetX','targetY','targetZ'];
+  const compactCamera=camera=>camera&&typeof camera==='object'
+    ?Object.fromEntries(cameraFields.filter(key=>camera[key]!==null&&camera[key]!==undefined&&Number.isFinite(Number(camera[key])))
+      .map(key=>[key,Number(camera[key])])):null;
   const compactCapture=capture=>{
     if(!capture)return null;
-    const camera=capture.camera&&typeof capture.camera==='object'
-      ?Object.fromEntries(cameraFields.filter(key=>Number.isFinite(Number(capture.camera[key])))
-        .map(key=>[key,Number(capture.camera[key])])):null;
-    return {cameraVerified:capture.cameraVerified===true,...(camera?{camera}:{})};
+    const camera=compactCamera(capture.camera);
+    const referenceCamera=compactCamera(capture.referenceCamera);
+    return {
+      cameraVerified:capture.cameraVerified===true,
+      ...(camera?{camera}:{}),
+      ...(capture.referenceRunId?{referenceRunId:String(capture.referenceRunId)}:{}),
+      ...(capture.referenceZoneId?{referenceZoneId:String(capture.referenceZoneId)}:{}),
+      ...(referenceCamera?{referenceCamera}:{}),
+      referenceCameraVerified:capture.referenceCameraVerified===true
+    };
   };
   const zones=source.zones.map(zone=>({
     id:zone.id,label:zone.label||zone.id,
@@ -45,9 +54,12 @@ function createCompactComparisonIndex(manifest){
   return {
     schema:1,runId:RUN_ID,finishedAt:manifest.finishedAt||new Date().toISOString(),
     builds:{before:{build:source.builds?.before?.build||null},after:{build:source.builds?.after?.build||null}},
+    sourceOriginalRunId:String(source.capturePlan?.sourceOriginalRunId||source.sourceOriginalRunId||'')||null,
     capturePlan:{
       scope:source.capturePlan?.scope||null,selectedIslands:source.capturePlan?.selectedIslands||null,
-      selectedProfiles:source.capturePlan?.selectedProfiles||null,framesPerBuild:source.capturePlan?.framesPerBuild||null
+      selectedProfiles:source.capturePlan?.selectedProfiles||null,framesPerBuild:source.capturePlan?.framesPerBuild||null,
+      sourceOriginalRunId:String(source.capturePlan?.sourceOriginalRunId||source.sourceOriginalRunId||'')||null,
+      cameraMatching:source.capturePlan?.cameraMatching||null
     },
     zones,previews:source.previews||persistence.previews||{},
     previewPersistence:{
@@ -207,6 +219,88 @@ async function publishComparisonPreviews(manifest){
   return result;
 }
 
+function countVerifiedPairs(index){
+  return (index?.zones||[]).reduce((total,zone)=>total+
+    (Array.isArray(zone.phases)?zone.phases.filter(row=>
+      row?.before?.cameraVerified===true&&row?.after?.cameraVerified===true).length:0),0);
+}
+
+function cameraCoordinatesMatch(first,second,tolerance=.001){
+  const fields=['x','y','z','targetX','targetY','targetZ'];
+  return fields.every(key=>Number.isFinite(Number(first?.[key]))&&Number.isFinite(Number(second?.[key]))&&
+    Math.abs(Number(first[key])-Number(second[key]))<=tolerance);
+}
+
+async function publishMatchedComparisonCatalog(focusedIndex){
+  const result={status:'not-required',path:null,originalRunId:null,focusedRunId:RUN_ID,pairCount:0,cameraMatches:0,error:null};
+  if(focusedIndex?.capturePlan?.scope!=='matched-original-16')return result;
+  result.status='failed';
+  try{
+    const originalRunId=String(focusedIndex.sourceOriginalRunId||focusedIndex.capturePlan?.sourceOriginalRunId||'');
+    if(!/^\\d+$/.test(originalRunId))throw new Error('La comparación cercana no identifica el archivo original.');
+    result.originalRunId=originalRunId;
+    if(String(focusedIndex.runId)!==String(RUN_ID))throw new Error('El índice cercano pertenece a otra ejecución.');
+    if(focusedIndex.previewPersistence?.status!=='published'||countVerifiedPairs(focusedIndex)!==16||
+      !Array.isArray(focusedIndex.zones)||focusedIndex.zones.length!==4){
+      throw new Error('La comparación cercana no contiene las 16 parejas publicadas y verificadas.');
+    }
+    const originalUrl='https://raw.githubusercontent.com/'+REPOSITORY+'/'+BRANCH+'/runs/'+originalRunId+'-comparison.json';
+    const originalResponse=await fetch(originalUrl,{method:'GET',cache:'no-store'});
+    if(!originalResponse.ok)throw new Error('No se pudo recuperar el índice original '+originalRunId+': HTTP '+originalResponse.status);
+    const originalIndex=await originalResponse.json();
+    if(String(originalIndex.runId)!==originalRunId||originalIndex.previewPersistence?.status!=='published'||
+      countVerifiedPairs(originalIndex)!==104||!Array.isArray(originalIndex.zones)||originalIndex.zones.length!==26){
+      throw new Error('El archivo original no contiene las 104 parejas publicadas y verificadas.');
+    }
+    const originalZones=new Map(originalIndex.zones.map(zone=>[String(zone.id),zone]));
+    let verifiedPairs=0;
+    for(const zone of focusedIndex.zones){
+      if(!Array.isArray(zone.phases)||zone.phases.length!==4)throw new Error('Faltan horas en '+zone.id+'.');
+      const originalZone=originalZones.get(String(zone.id));
+      if(!originalZone)throw new Error('La zona '+zone.id+' no existe en el archivo original.');
+      const seenPhases=new Set();
+      for(const row of zone.phases){
+        const phaseId=String(row.id||'');
+        if(seenPhases.has(phaseId))throw new Error('Hora duplicada en '+zone.id+'/'+phaseId+'.');
+        seenPhases.add(phaseId);
+        const originalPhase=(originalZone.phases||[]).find(item=>String(item.id)===phaseId);
+        if(!originalPhase)throw new Error('No existe la pareja original '+zone.id+'/'+phaseId+'.');
+        for(const kind of ['before','after']){
+          const capture=row[kind]||{};
+          if(capture.referenceRunId!==originalRunId||capture.referenceZoneId!==String(zone.id)||
+            capture.referenceCameraVerified!==true||capture.cameraVerified!==true){
+            throw new Error('La cámara de referencia no está verificada en '+zone.id+'/'+phaseId+'/'+kind+'.');
+          }
+          if(!cameraCoordinatesMatch(capture.referenceCamera,originalPhase.before?.camera)||
+            !cameraCoordinatesMatch(capture.camera,capture.referenceCamera)){
+            throw new Error('Las coordenadas no coinciden con la captura original en '+zone.id+'/'+phaseId+'/'+kind+'.');
+          }
+        }
+        verifiedPairs++;
+      }
+    }
+    if(verifiedPairs!==16)throw new Error('Solo se han enlazado '+verifiedPairs+' de las 16 parejas originales.');
+    const catalog={
+      schema:1,createdAt:new Date().toISOString(),
+      original:{runId:originalRunId,pairCount:104},
+      focused:{runId:String(RUN_ID),pairCount:16,matchedCameras:true,sourceOriginalRunId:originalRunId}
+    };
+    result.path='comparison-catalog.json';
+    result.pairCount=verifiedPairs;
+    result.cameraMatches=verifiedPairs;
+    await putFile(result.path,Buffer.from(JSON.stringify(catalog,null,2)+'\\n'),
+      'Publish linked 104-pair archive and 16 matched close-ups');
+    result.status='published';
+    console.log('[INSPECTOR_COMPARISON_CATALOG_PUBLISHED] '+JSON.stringify({
+      originalRunId,focusedRunId:RUN_ID,originalPairs:104,focusedPairs:verifiedPairs
+    }));
+  }catch(error){
+    result.error=String(error?.message||error);
+    console.error('[INSPECTOR_COMPARISON_CATALOG_FAILED] '+JSON.stringify(result));
+  }
+  return result;
+}
+
 async function main(){
   if(!RUN_ID||!REPOSITORY||!TOKEN)throw new Error('Faltan GITHUB_RUN_ID, GITHUB_REPOSITORY o el token de GitHub con permiso de escritura.');
   const manifestPath=path.resolve('artifacts/unified-inspector/manifest.json');
@@ -249,10 +343,11 @@ async function main(){
 
   const compactIndex=createCompactComparisonIndex(manifest);
   const comparisonIndexStatus={status:'not-required',path:null,error:null};
+  let comparisonCatalogStatus={status:'not-required',path:null,originalRunId:null,focusedRunId:RUN_ID,pairCount:0,cameraMatches:0,error:null};
   if(compactIndex&&persistence.status==='published'){
     comparisonIndexStatus.path='runs/'+RUN_ID+'-comparison.json';
     try{
-      await putFile(comparisonIndexStatus.path,Buffer.from(JSON.stringify(compactIndex)+'\n'),
+      await putFile(comparisonIndexStatus.path,Buffer.from(JSON.stringify(compactIndex)+'\\n'),
         'Publish compact automatic comparison index for run '+RUN_ID);
       comparisonIndexStatus.status='published';
     }catch(error){
@@ -260,10 +355,13 @@ async function main(){
       comparisonIndexStatus.error=String(error?.message||error);
       console.error('[INSPECTOR_COMPARISON_INDEX_PUBLISH_FAILED] '+JSON.stringify(comparisonIndexStatus));
     }
+    if(comparisonIndexStatus.status==='published'){
+      comparisonCatalogStatus=await publishMatchedComparisonCatalog(compactIndex);
+    }
   }
   manifest.statusPublication={
     status:'published',runId:RUN_ID,branch:BRANCH,publishedAt:new Date().toISOString(),
-    comparisonIndex:comparisonIndexStatus
+    comparisonIndex:comparisonIndexStatus,comparisonCatalog:comparisonCatalogStatus
   };
   const runPath='runs/'+RUN_ID+'.json';
   await putFile(runPath,Buffer.from(JSON.stringify(manifest,null,2)+'\n'),'Publish final Inspector report for run '+RUN_ID);
@@ -272,7 +370,7 @@ async function main(){
     previewStatus:persistence.status,previewAssets:persistence.assets||0,
     comparisonIndex:comparisonIndexStatus.status,runPath
   }));
-  if(persistence.status==='failed'||comparisonIndexStatus.status==='failed')process.exitCode=2;
+  if(persistence.status==='failed'||comparisonIndexStatus.status==='failed'||comparisonCatalogStatus.status==='failed')process.exitCode=2;
 }
 
 main().catch(error=>{
