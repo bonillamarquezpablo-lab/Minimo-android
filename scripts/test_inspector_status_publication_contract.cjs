@@ -77,3 +77,5 @@ assert.match(dashboard,/function publicationSaving\(run=activeRun\)/);
 assert.match(dashboard,/GUARDANDO CAPTURAS EN EL HISTORIAL/);
 assert.match(dashboard,/El Centro está guardando las imágenes verificadas/);
 console.log('Automatic Inspector history publication contract: OK');
+
+// [quick-16-captures] Keep the next run limited to two islands, two views and four times.
