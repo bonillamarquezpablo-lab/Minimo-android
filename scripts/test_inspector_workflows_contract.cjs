@@ -12,9 +12,8 @@ assert.doesNotMatch(workflow,/^concurrency:/m,'A concurrency queue can prevent t
 assert.doesNotMatch(unifiedJob,/^\s+concurrency:/m,'The unified Inspector must start immediately and cancel stale runs itself; a per-job queue can leave the newest candidate pending forever.');
 assert.match(workflow,/gh run list --workflow coastal-reference\.yml[\s\S]*?\.status == "in_progress" or \.status == "queued" or \.status == "pending"[\s\S]*?gh run cancel/,'The first inspection step must cancel older queued and running candidate pushes without touching protected publication waits.');
 assert.ok(workflow.includes("timeout --signal=TERM --kill-after=20s 12m node scripts/explorer-patrol.mjs"),'The specialist patrol must have a hard runtime limit so a blocked browser evaluation cannot hold the branch inspection slot indefinitely.');
-assert.match(workflow,/group: scene-capture-s26-graphics-.*github\.ref_name/);
-assert.doesNotMatch(workflow,/group: scene-capture-s26-graphics-.*github\.sha/);
 assert.match(workflow,/permissions:\n\s+actions: write\n\s+contents: read/);
+assert.doesNotMatch(workflow,/group: scene-capture-s26-graphics-/,'The new-run cleanup is the only branch coordination mechanism; do not reintroduce a blocking concurrency queue.');
 assert.match(workflow,/name: Cancel superseded push inspections on this branch[\s\S]*?if: github\.event_name == 'push'[\s\S]*?--json databaseId,event,status[\s\S]*?\.status == "queued"[\s\S]*?gh run cancel/,'A new branch push must clean up legacy in-progress and queued push inspections without cancelling manual/scheduled Deep runs.');
 assert.match(workflow,/workflow_dispatch:/);
 const mainTriggers=workflow.slice(workflow.indexOf('on:\n'),workflow.indexOf('\npermissions:'));
