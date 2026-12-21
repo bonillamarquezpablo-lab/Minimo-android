@@ -33,7 +33,7 @@ assert.match(capture,/Babylon render-target screenshot/,'Each still must be boun
 assert.match(capture,/captureErrors\.renderTarget/,'A failed render-target capture must be recorded explicitly and must not silently fall back to a different camera/frame.');
 assert.match(capture,/captureBackend',\['single-view','capture-batch'\]\.includes\(captureScope\)\?'canvas':'render-target'/,'Quick single-view and batch captures use the presented canvas.');
 assert.match(capture,/usePresentedCanvas=\['single-view','capture-batch'\]\.includes\(captureScope\)/,'Quick single-view and batch captures use the presented frame.');
-assert.match(capture,/waitForRenderFrame/,'A quick screenshot must wait for the requested camera frame to be presented.');
+assert.match(capture,/api\.renderStaticCaptureFrame\(\)/,'A quick screenshot must render one full-quality static frame after pausing Babylon.');
 assert.doesNotMatch(capture,/page\.screenshot\(/,'Quick A/B captures must not use a page-wide browser screenshot that can stall on WebGL compositing.');
 assert.match(capture,/api\.captureCanvasBlob\(\)/,'Quick A/B captures must use the asynchronous PNG Blob API exposed by the game.');
 assert.match(capture,/reader\.readAsDataURL\(blob\)/,'Quick A/B captures must serialize the asynchronous PNG Blob without a browser page screenshot.');
@@ -58,7 +58,7 @@ assert.doesNotMatch(capture,/api\.captureCanvas\(\)/,'Quick capture must not fal
 assert.match(capture,/const prepared = captureOnlyMode/,'Quick capture modes skip the global texture-readiness inventory using the explicitly passed browser flag.');
 const readinessBlock=capture.slice(capture.indexOf('const readiness = await page.evaluate'),capture.indexOf('const startupHeapTrace',capture.indexOf('const readiness = await page.evaluate')));
 const presentedBranch=capture.slice(capture.indexOf('if(usePresentedCanvas){'),capture.indexOf('}else{',capture.indexOf('if(usePresentedCanvas){')));
-assert.ok(presentedBranch.includes('api.waitForRenderFrame({timeoutMs:60000})'),'Every quick camera must wait for its own presented WebGL frame.');
+assert.ok(presentedBranch.includes('api.renderStaticCaptureFrame()'),'Every quick camera must render its own static Babylon frame with reflections intact.');
 assert.doesNotMatch(presentedBranch,/api\\.stop\\(\\)/,'Quick camera batches must keep Babylon rendering alive between selected views.');
 
 assert.match(readinessBlock,/async \(captureOnlyMode\) =>/,'The browser readiness callback must receive capture mode explicitly rather than reading a Node-only variable.');
@@ -92,6 +92,7 @@ assert.match(capture,/createHash\('sha256'\)/);
 assert.match(report,/deviation < 2\.2/,'The report builder must perform the strict nonblank-pixel audit after compositor capture.');
 assert.match(game,/testWaterCaptureFreeze=freeze===true/);
 assert.match(game,/waitForRenderFrame:async\(\{timeoutMs=60000\}=\{\}\)/,'The game must expose a lightweight render-loop barrier for repeated A/B frames.');
+assert.match(game,/renderStaticCaptureFrame:\(\)=>\{/,'The game must expose a one-frame static capture API that retains water reflections.');
 assert.match(game,/captureSceneScreenshot:async/,'The game must expose a deterministic render-target screenshot API for A/B capture.');
 assert.match(game,/preserveDrawingBuffer:testModeEnabled&&!captureRenderTargetMode/,'The A/B capture mode must avoid the costly preserved WebGL backbuffer.');
 assert.match(game,/CreateScreenshotUsingRenderTargetAsync/,'A/B screenshots must be rendered to a separate texture and read back from it.');
@@ -157,6 +158,7 @@ for(const token of [
 assert.ok(workflow.includes('BASELINE_GAME_SCRIPT="$RUNNER_TEMP/hrafn-before-source/index.html"'),'The exact baseline worktree must receive the compatibility-only game test hook.');
 assert.ok(workflow.includes('game_source.count(frame_hook) != 1'),'The compatibility patch must verify its baseline insertion point.');
 assert.ok(workflow.includes('waitForRenderFrame:async({timeoutMs=60000}={})=>'),'The baseline test build must expose the same lightweight frame barrier as the candidate.');
+assert.ok(workflow.includes('renderStaticCaptureFrame:()=>'),'The exact baseline must receive the same test-only static-frame capture API.');
 assert.ok(workflow.includes('preserveDrawingBuffer:testModeEnabled&&new URLSearchParams(location.search).get(\'captureBackend\')!==\'render-target\''),'The exact baseline must disable the expensive preserved WebGL buffer only for render-target capture tests.');
 assert.ok(workflow.includes('captureSceneScreenshot:async({width,height}={})=>'),'The exact baseline must expose the same isolated screenshot channel as the candidate.');
 assert.ok(workflow.includes('captureCanvasBlob:()=>new Promise'),'The exact baseline must expose the same asynchronous canvas PNG Blob API as the candidate.');

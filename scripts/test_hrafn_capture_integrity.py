@@ -46,6 +46,16 @@ def write_png(path: Path, variant: int, blank: bool = False) -> dict:
 
 
 def frame_barrier(method: str) -> dict:
+    if method == "manual-static-scene-render":
+        return {
+            "ready": True,
+            "method": method,
+            "renderLoopStopped": True,
+            "manualFrameRendered": True,
+            "waterReflectionDisabled": False,
+            "waterReflectionWasEnabled": True,
+            "waterReflectionMeshes": 1042,
+        }
     if method == "webgl-canvas-async-blob":
         return {
             "ready": True,
@@ -82,7 +92,7 @@ def create_fixture(root: Path) -> dict:
                 "waterReadback": {"oceanTime": phase["hour"], "tide": {"mode": "natural"}},
                 "camera": dict(camera),
                 "frameBarrier": frame_barrier(
-                    "webgl-canvas-async-blob" if side == "before"
+                    "manual-static-scene-render" if side == "before"
                     else "paused-loop-babylon-render-target-msaa"
                 ),
                 "method": "webgl-canvas-toBlob-png" if side == "before" else "babylon-render-target-msaa",
@@ -150,7 +160,7 @@ def main() -> None:
         assert validation.get("sha256VerifiedImages") == 8
         assert validation.get("renderFrameBarriersVerified") == 8
         methods = validation.get("renderFrameBarrierMethods") or {}
-        assert methods.get("webgl-canvas-async-blob") == 4
+        assert methods.get("manual-static-scene-render") == 4
         assert methods.get("paused-loop-babylon-render-target-msaa") == 4
 
         # A black frame must be rejected even when its SHA-256 is recomputed correctly.
@@ -190,6 +200,15 @@ def main() -> None:
         render_loop_result = run_report(root)
         assert render_loop_result.returncode != 0, "A render-target still without a stopped-loop record must fail."
         assert "did not record its paused render loop" in render_loop_result.stdout
+
+        # Full-quality capture must not disable water reflections.
+        manifest = create_fixture(root)
+        manual_record = manifest["zones"][0]["phases"][0]["before"]
+        manual_record["frameBarrier"]["waterReflectionDisabled"] = True
+        (root / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+        reflection_result = run_report(root)
+        assert reflection_result.returncode != 0, "A static frame that drops water reflections must fail."
+        assert "unexpectedly disabled water reflections" in reflection_result.stdout
 
         # Hash corruption must also be rejected.
         manifest = create_fixture(root)

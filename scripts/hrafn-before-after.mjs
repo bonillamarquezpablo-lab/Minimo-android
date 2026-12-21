@@ -162,16 +162,19 @@ async function captureZoneFrame(page, shot, phase, label) {
     const renderStarted=performance.now();
     let frameBarrier;
     if(usePresentedCanvas){
-      if(typeof api.waitForRenderFrame!=='function'||
+      if(typeof api.renderStaticCaptureFrame!=='function'||
         typeof api.captureCanvasBlob!=='function'){
-        throw new Error('El juego no expone las API de captura del lienzo presentado.');
+        throw new Error('El juego no expone las API de fotograma estático y PNG Blob.');
       }
-      frameBarrier=await api.waitForRenderFrame({timeoutMs:60000});
-      if(frameBarrier?.ready!==true)throw new Error('La cámara seleccionada no llegó a presentarse en un fotograma completo.');
-      // Keep Babylon's live loop running between selected views. Stopping it here
-      // made the first canvas capture succeed and every following camera time out.
-      // The loop is stopped only for the render-target path, not for presented-canvas batches.
-      frameBarrier={...frameBarrier,renderLoopKeptRunning:true,method:'webgl-canvas-async-blob'};
+      // Render exactly one full-quality scene frame, then keep Babylon stopped while
+      // the browser reads the preserved drawing buffer. This prevents SwiftShader from
+      // competing with PNG encoding across thousands of scene meshes/reflection meshes.
+      frameBarrier=api.renderStaticCaptureFrame();
+      if(frameBarrier?.ready!==true||frameBarrier?.renderLoopStopped!==true||
+        frameBarrier?.manualFrameRendered!==true||frameBarrier?.waterReflectionDisabled!==false){
+        throw new Error('El fotograma estático no conserva los reflejos o no detuvo el render continuo: '+JSON.stringify(frameBarrier));
+      }
+      frameBarrier={...frameBarrier,method:'manual-static-scene-render'};
     }else{
       if(typeof api.captureSceneScreenshot!=='function')throw new Error('El juego no expone captureSceneScreenshot().');
       api.stop();
@@ -195,10 +198,9 @@ async function captureZoneFrame(page, shot, phase, label) {
   let captureResult=null,bytes=null,pngAudit=null;
   try{
     if(usePresentedCanvas){
-      // Read the already-presented WebGL canvas through its asynchronous PNG Blob API.
-      // The quick capture backend enables preserveDrawingBuffer for this canvas path;
-      // toBlob avoids both Playwright's page-wide compositor screenshot and synchronous
-      // toDataURL readback, which stalled after the first animated WebGL capture.
+      // Read a single manually rendered, full-quality WebGL frame through PNG Blob.
+      // Babylon has been stopped after the frame was drawn, so SwiftShader does not
+      // spend more time rendering while the browser encodes the preserved buffer.
       const blobCaptureStartedAt=Date.now();
       const blobPayload=await withTimeout(page.evaluate(async()=>{
         const api=window.__ELSN_TEST__;

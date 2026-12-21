@@ -338,9 +338,8 @@ jobs:
               game_source = game_source.replace(capture_marker, capture_hook + capture_marker, 1)
           game_path.write_text(game_source, encoding="utf-8")
           
-          # The quick A/B path now reads the presented WebGL drawing buffer through
-          # HTMLCanvasElement.toBlob(). Provide the same asynchronous PNG API to the
-          # immutable 0.6.407 baseline without changing its shipped source.
+          # The quick A/B path captures a single manually rendered scene frame.
+          # Add the exact same test-only API to the immutable 0.6.407 baseline.
           blob_marker = "   captureCanvas:()=>{const targetCanvas=document.getElementById('renderCanvas');"
           blob_hook = """   captureCanvasBlob:()=>new Promise((resolve,reject)=>{const targetCanvas=document.getElementById('renderCanvas');if(!targetCanvas){reject(new Error('Render canvas is missing'));return;}try{targetCanvas.toBlob(blob=>blob?resolve(blob):reject(new Error('WebGL canvas toBlob returned an empty Blob')),'image/png');}catch(error){reject(error);}}),
           """
@@ -348,8 +347,26 @@ jobs:
               if game_source.count(blob_marker) != 1:
                   raise SystemExit(f"Baseline canvas Blob API insertion point expected once; found {game_source.count(blob_marker)}")
               game_source = game_source.replace(blob_marker, blob_hook + blob_marker, 1)
+          static_frame_marker = "   render:()=>scene.render(),"
+          static_frame_hook = """   renderStaticCaptureFrame:()=>{
+                   if(!testModeEnabled)throw new Error('Static capture frame is available only in test mode.');
+                   const renderLoopCountBefore=Array.isArray(engine._activeRenderLoops)?engine._activeRenderLoops.length:0;
+                   if(renderLoopCountBefore>0)engine.stopRenderLoop();
+                   const waterReflectionWasEnabled=!!(nordicWaterMirror&&M.water.reflectionTexture===nordicWaterMirror);
+                   const waterReflectionMeshes=nordicWaterMirror?.renderList?.length||0;
+                   const started=performance.now();
+                   scene.render();
+                   return {ready:true,renderLoopStopped:!Array.isArray(engine._activeRenderLoops)||engine._activeRenderLoops.length===0,
+                     manualFrameRendered:true,waterReflectionDisabled:false,waterReflectionWasEnabled,waterReflectionMeshes,
+                     renderLoopCountBefore,renderMs:Number((performance.now()-started).toFixed(2)),method:'manual-static-scene-render'};
+                  },
+          """
+          if "renderStaticCaptureFrame:()=>" not in game_source:
+              if game_source.count(static_frame_marker) != 1:
+                  raise SystemExit(f"Baseline static-frame insertion point expected once; found {game_source.count(static_frame_marker)}")
+              game_source = game_source.replace(static_frame_marker, static_frame_hook + static_frame_marker, 1)
           game_path.write_text(game_source, encoding="utf-8")
-          print("Injected asynchronous canvas PNG Blob capture into the isolated pre-texture baseline.")
+          print("Injected paused single-frame capture with water reflections intact into the isolated pre-texture baseline.")
 
           PY
             echo "Building exact baseline $BASELINE_SHA with bounded asset downloads (maximum 45 minutes)."

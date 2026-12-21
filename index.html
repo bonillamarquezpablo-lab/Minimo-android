@@ -15566,6 +15566,18 @@ function update(dt){
      return {dataUrl,width:captureWidth,height:captureHeight,samples,elapsedMs:Number((performance.now()-started).toFixed(1)),method:'babylon-render-target-msaa'};
     }finally{engine.stopRenderLoop(tickOnly);}
    },
+   renderStaticCaptureFrame:()=>{
+    if(!testModeEnabled)throw new Error('Static capture frame is available only in test mode.');
+    const renderLoopCountBefore=Array.isArray(engine._activeRenderLoops)?engine._activeRenderLoops.length:0;
+    if(renderLoopCountBefore>0)engine.stopRenderLoop();
+    const waterReflectionWasEnabled=!!(nordicWaterMirror&&M.water.reflectionTexture===nordicWaterMirror);
+    const waterReflectionMeshes=nordicWaterMirror?.renderList?.length||0;
+    const started=performance.now();
+    scene.render();
+    return {ready:true,renderLoopStopped:!Array.isArray(engine._activeRenderLoops)||engine._activeRenderLoops.length===0,
+      manualFrameRendered:true,waterReflectionDisabled:false,waterReflectionWasEnabled,waterReflectionMeshes,
+      renderLoopCountBefore,renderMs:Number((performance.now()-started).toFixed(2)),method:'manual-static-scene-render'};
+   },
    render:()=>scene.render(),
    captureCanvas:()=>{const targetCanvas=document.getElementById('renderCanvas');if(!targetCanvas)throw new Error('Render canvas is missing');return targetCanvas.toDataURL('image/png');},
    captureCanvasBlob:()=>new Promise((resolve,reject)=>{const targetCanvas=document.getElementById('renderCanvas');if(!targetCanvas){reject(new Error('Render canvas is missing'));return;}try{targetCanvas.toBlob(blob=>blob?resolve(blob):reject(new Error('WebGL canvas toBlob returned an empty Blob')),'image/png');}catch(error){reject(error);}}),
