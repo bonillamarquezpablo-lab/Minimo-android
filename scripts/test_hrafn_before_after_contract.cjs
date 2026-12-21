@@ -245,3 +245,5 @@ assert.match(capture,/\{id:'surf-foam'[^\n]*cameraRadius:1\.24,cameraHeight:1\.8
   'Foam comparison must use a low, close shoreline camera.');
 assert.match(capture,/\{id:'wet-dry-transition'[^\n]*cameraRadius:1\.32,cameraHeight:3\.0,targetRadius:\.78,targetHeight:\.24/,
   'Wet/dry comparison must inspect the sand boundary at close range.');
+
+// [quick-16-captures] Bounded close-up batch: two islands, two views, four phases.
