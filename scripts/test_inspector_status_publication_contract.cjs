@@ -68,3 +68,10 @@ assert.match(dashboard,/function publicationSaving\(run=activeRun\)/);
 assert.match(dashboard,/GUARDANDO CAPTURAS EN EL HISTORIAL/);
 assert.match(dashboard,/El Centro está guardando las imágenes verificadas/);
 console.log('Automatic Inspector history publication contract: OK');
+
+assert.match(publisher,/function createCompactComparisonIndex\(manifest\)/,
+  'The Inspector publisher must create a compact comparison index.');
+assert.match(publisher,/runs\/\'\+RUN_ID\+\'\-comparison\.json/,
+  'The compact index must be written beside the full run report.');
+assert.match(publisher,/comparisonIndex:comparisonIndexStatus/,
+  'The final run report must expose whether the compact index was published.');
