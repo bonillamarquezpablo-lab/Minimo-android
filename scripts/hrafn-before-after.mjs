@@ -225,8 +225,12 @@ async function captureZoneFrame(page, shot, phase, label) {
     if(!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))throw new Error('Babylon render-target PNG payload is malformed.');
     bytes=Buffer.from(encoded,'base64');
     pngAudit=inspectPng(bytes,label+' '+shot.zoneId+' '+phase.id+' '+(usePresentedCanvas?'presented-webgl-canvas':'babylon-render-target-msaa'));
-    if(pngAudit.width!==canvasInfo.width||pngAudit.height!==canvasInfo.height){
-      throw new Error('Babylon render target returned '+pngAudit.width+'×'+pngAudit.height+' but canvas is '+canvasInfo.width+'×'+canvasInfo.height+'.');
+    // A presented WebGL canvas may resize while the renderer adjusts its internal
+    // resolution. The PNG header is authoritative for this path; canvasInfo is only
+    // the initial cached size. The paired ANTES/DESPUÉS check below enforces matching
+    // dimensions for each camera/hour without rejecting a valid resized canvas.
+    if(!usePresentedCanvas&&(pngAudit.width!==canvasInfo.width||pngAudit.height!==canvasInfo.height)){
+      throw new Error('Render-target capture returned '+pngAudit.width+'×'+pngAudit.height+' but requested canvas size was '+canvasInfo.width+'×'+canvasInfo.height+'.');
     }
   }catch(error){
     captureErrors.renderTarget=String(error?.message||error);
