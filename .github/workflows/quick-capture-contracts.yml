@@ -62,7 +62,7 @@ concurrency:
 jobs:
   capture-contracts:
     name: Validate quick single-view capture
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout exact change
         uses: actions/checkout@v4
