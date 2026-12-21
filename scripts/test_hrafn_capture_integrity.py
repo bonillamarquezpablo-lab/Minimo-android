@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the current HRAFN A/B manifest gate, including Babylon frame evidence."""
+"""Exercise the current HRAFN A/B manifest gate, including Babylon frame-end evidence."""
 import hashlib
 import json
 import subprocess
