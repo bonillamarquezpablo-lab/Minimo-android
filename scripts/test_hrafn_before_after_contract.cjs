@@ -49,7 +49,7 @@ assert.match(capture,/pngAudit=inspectPng\(bytes,label\+' '\+shot\.zoneId\+' '\+
 assert.match(capture,/if \(before\.width !== after\.width \|\| before\.height !== after\.height\)/,
   'Every ANTES/DESPUÉS camera-hour pair must still have identical actual PNG dimensions.');
 assert.match(capture,/webgl-canvas-toBlob-png/,'Quick captures must be explicitly identified as asynchronous canvas PNGs.');
-assert.match(capture,/method:'webgl-canvas-async-blob'/,'The frame manifest must identify the asynchronous canvas Blob method.');
+assert.match(capture,/method:'manual-static-scene-render'/,'The frame manifest must identify the paused, single-frame full-quality capture method.');
 assert.match(capture,/page\.evaluate\(async\(\)=>\{[\s\S]*?api\.captureCanvasBlob\(\)[\s\S]*?reader\.readAsDataURL\(blob\)/,
   'The quick path must asynchronously encode the presented WebGL drawing buffer as a PNG Blob.');
 assert.match(capture,/pngAudit=inspectPng\(bytes,label\+' '\+shot\.zoneId\+' '\+phase\.id\+' webgl-canvas-toBlob-png'\)/,
@@ -59,7 +59,7 @@ assert.match(capture,/const prepared = captureOnlyMode/,'Quick capture modes ski
 const readinessBlock=capture.slice(capture.indexOf('const readiness = await page.evaluate'),capture.indexOf('const startupHeapTrace',capture.indexOf('const readiness = await page.evaluate')));
 const presentedBranch=capture.slice(capture.indexOf('if(usePresentedCanvas){'),capture.indexOf('}else{',capture.indexOf('if(usePresentedCanvas){')));
 assert.ok(presentedBranch.includes('api.renderStaticCaptureFrame()'),'Every quick camera must render its own static Babylon frame with reflections intact.');
-assert.doesNotMatch(presentedBranch,/api\\.stop\\(\\)/,'Quick camera batches must keep Babylon rendering alive between selected views.');
+assert.doesNotMatch(presentedBranch,/api\\.stop\\(\\)/,'Quick camera batches must use the dedicated one-frame pause API rather than stopping before the static frame is rendered.');
 
 assert.match(readinessBlock,/async \(captureOnlyMode\) =>/,'The browser readiness callback must receive capture mode explicitly rather than reading a Node-only variable.');
 assert.match(readinessBlock,/const prepared = captureOnlyMode/,'The browser readiness gate must use the passed capture-only flag.');
