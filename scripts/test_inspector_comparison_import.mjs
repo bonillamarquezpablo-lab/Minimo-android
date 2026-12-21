@@ -182,8 +182,94 @@ try{
     return stage?.dataset.ready==='true'&&before?.naturalWidth===1704&&after?.naturalWidth===1704;
   },null,{timeout:60000});
   assert.equal(await page.locator('#compareZone option').count(),4,'Imported zones must persist after reload.');
+
+  // A separate browser profile proves that a trusted, published Inspector run
+  // loads its captures directly from inspector-status without selecting a ZIP.
+  const remoteContext=await browser.newContext({viewport:{width:393,height:852},isMobile:true,deviceScaleFactor:1});
+  const remotePage=await remoteContext.newPage();
+  remotePage.on('pageerror',error=>pageErrors.push(String(error)));
+  const remoteRunId=9099,zoneId='coast-island-01-close-up';
+  const phaseIds=['dawn','noon','dusk','midnight'];
+  const publishedUrls={before:{},after:{},difference:{}};
+  const imagePayloads=new Map();
+  for(let i=0;i<phaseIds.length;i++){
+    const phase=phaseIds[i];
+    for(const kind of ['before','after','difference']){
+      const isDifference=kind==='difference';
+      const filename='runs/'+remoteRunId+'/previews/'+zoneId+'/'+phase+'-'+kind+(isDifference?'.jpg':'.png');
+      const source=path.join(TMP,isDifference?'difference-'+i+'.jpg':'capture-'+(i*2+(kind==='after'?1:0))+'.png');
+      imagePayloads.set(filename,fs.readFileSync(source));
+      publishedUrls[kind][phase]='https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/'+filename;
+    }
+  }
+  const remoteRows=phaseIds.map((phase,i)=>({
+    id:phase,hour:[6,12,18,0][i],
+    before:{cameraVerified:true,width:1704,height:960},
+    after:{cameraVerified:true,width:1704,height:960},
+    comparison:{changedPixelRatio:.41,meanAbsoluteRgbDelta:8.2}
+  }));
+  const publishedPersistence={
+    status:'published',completeness:'complete',zones:1,assets:12,
+    historyUrl:'https://github.com/bonillamarquezpablo-lab/Minimo-android/tree/inspector-status/runs/'+remoteRunId+'/previews'
+  };
+  const remoteManifest={
+    finishedAt:new Date().toISOString(),level:'deep',
+    builds:{before:{build:'0.6.407'},after:{build:'0.6.409'}},
+    capturePersistence:publishedPersistence,
+    results:{beforeAfter:{
+      builds:{before:{build:'0.6.407'},after:{build:'0.6.409'}},
+      zones:[{id:zoneId,label:'Isla 01 — Arena y espuma · detalle',islandIndex:0,phases:remoteRows}],
+      previews:{[zoneId]:{...publishedUrls,phases:remoteRows.map(row=>({id:row.id,hour:row.hour,comparison:row.comparison}))}},
+      previewPersistence:publishedPersistence
+    }}
+  };
+  const remoteRun={
+    id:remoteRunId,run_number:99,name:'Laboratorio nocturno y agentes especialistas — EL SIN NOMBRE',
+    path:'.github/workflows/coastal-reference.yml',status:'completed',conclusion:'success',
+    created_at:new Date().toISOString(),run_started_at:new Date().toISOString(),
+    html_url:'https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/'+remoteRunId
+  };
+  await remotePage.route('https://api.github.com/**',route=>{
+    const url=new URL(route.request().url());
+    const body=url.pathname.endsWith('/actions/runs')?{workflow_runs:[remoteRun]}:
+      url.pathname.endsWith('/jobs')?{jobs:[]}:{};
+    return route.fulfill({status:200,contentType:'application/json',
+      headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'},
+      body:JSON.stringify(body)});
+  });
+  await remotePage.route('https://raw.githubusercontent.com/**',route=>{
+    const url=new URL(route.request().url());
+    if(url.pathname.endsWith('/runs/'+remoteRunId+'.json')){
+      return route.fulfill({status:200,contentType:'application/json',
+        headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify(remoteManifest)});
+    }
+    const filename=url.pathname.split('/inspector-status/')[1];
+    const payload=imagePayloads.get(filename);
+    return payload
+      ?route.fulfill({status:200,contentType:filename.endsWith('.jpg')?'image/jpeg':'image/png',
+        headers:{'Access-Control-Allow-Origin':'*','Cache-Control':'no-store'},body:payload})
+      :route.fulfill({status:404,headers:{'Access-Control-Allow-Origin':'*'},body:'missing'});
+  });
+  await remotePage.goto(base+'/inspector/index.html',{waitUntil:'domcontentloaded',timeout:30000});
+  await remotePage.locator('#wbTabButtonCapturas').click();
+  await remotePage.locator('#wbTabCapturas').waitFor({state:'visible',timeout:15000});
+  await remotePage.waitForFunction(()=>document.getElementById('compareImportStatus')?.textContent.includes('Comparación cargada automáticamente'),null,{timeout:30000});
+  await remotePage.waitForFunction(()=>{
+    const stage=document.getElementById('compareStage');
+    const before=document.getElementById('beforeImage'),after=document.getElementById('afterImage');
+    return stage?.dataset.ready==='true'&&before?.naturalWidth===1704&&after?.naturalWidth===1704;
+  },null,{timeout:30000});
+  assert.equal(await remotePage.locator('#compareZone option').count(),1,'Published remote zone must load without a ZIP.');
+  assert.match(await remotePage.locator('#compareImportStatus').textContent(),/4 parejas verificadas/);
+  await remotePage.locator('#compareRange').evaluate(el=>{el.value='63';el.dispatchEvent(new Event('input',{bubbles:true}));});
+  assert.match(await remotePage.locator('#afterImage').evaluate(el=>el.style.clipPath),/63%/,'Remote published images must drive the comparison slider.');
+  const remoteBox=await remotePage.locator('#compareStage').boundingBox();
+  assert.ok(remoteBox&&Math.abs(remoteBox.width/remoteBox.height-16/9)<0.12,
+    'Mobile comparison viewer must keep its 16:9 capture ratio without tall empty bands.');
+  await remoteContext.close();
+
   if(pageErrors.length)throw new Error('Inspector browser errors: '+pageErrors.join(' | '));
-  console.log('INSPECTOR COMPARISON ZIP IMPORT + 48 IMAGES + SLIDER + INDEXEDDB RESTORE: PASS');
+  console.log('INSPECTOR COMPARISON: ZIP FALLBACK + INDEXEDDB RESTORE + REMOTE AUTO-LOAD + MOBILE 16:9 SLIDER: PASS');
 }catch(error){
   console.error(error?.stack||error);process.exitCode=1;
 }finally{
