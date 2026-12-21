@@ -6,7 +6,7 @@ on:
   # Run on push only when the Inspector/capture implementation itself changes.
   # General game builds and unrelated runtime edits do not launch the full cloud lab.
   push:
-    branches: [main, feat/inspector-coastal-texture-ab-capture]
+    branches: [main, feat/inspector-coastal-texture-ab-capture, feat/inspector-captures-medieval-ui]
     paths:
       - 'scripts/fauna-visual-capture.mjs'
       - 'scripts/create_fauna_contact_sheet.py'
@@ -436,7 +436,7 @@ jobs:
       - name: Start candidate game server (and baseline only for Deep)
         id: candidate_server
         env:
-          INSPECTOR_LEVEL: ${{ (github.event_name == 'workflow_dispatch' && inputs.capture_only == true && 'deep') || inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
+          INSPECTOR_LEVEL: ${{ (github.event_name == 'workflow_dispatch' && inputs.capture_only == true && 'deep') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-captures-medieval-ui' && contains(github.event.head_commit.message, '[quick-16-captures]') && 'deep') || inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
         run: |
           if [ "$INSPECTOR_LEVEL" = "deep" ]; then
             python3 -m http.server 4176 --directory "$RUNNER_TEMP/hrafn-before-dist" > /tmp/elsn-hrafn-before-http.log 2>&1 &
@@ -460,7 +460,7 @@ jobs:
         id: unified_inspector
         env:
           INSPECTOR_TEST_URL: http://127.0.0.1:4175/
-          HRAFN_BEFORE_URL: ${{ ((github.event_name == 'workflow_dispatch' && (inputs.inspection_level == 'deep' || inputs.capture_only == true)) || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture')) && 'http://127.0.0.1:4176/' || '' }}
+          HRAFN_BEFORE_URL: ${{ ((github.event_name == 'workflow_dispatch' && (inputs.inspection_level == 'deep' || inputs.capture_only == true)) || (github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-captures-medieval-ui' && contains(github.event.head_commit.message, '[quick-16-captures]'))) && 'http://127.0.0.1:4176/' || '' }}
           HRAFN_AFTER_URL: http://127.0.0.1:4175/
           HRAFN_CAPTURE_SCOPE: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[quick-16-captures]') && 'capture-batch' || (github.event_name == 'workflow_dispatch' && inputs.capture_only == true && 'single-view' || 'full') }}
           HRAFN_CAPTURE_ISLAND_INDEX: ${{ inputs.capture_island_index || '1' }}
@@ -471,7 +471,7 @@ jobs:
           INSPECTOR_CAPTURE_ONLY: ${{ ((github.event_name == 'push' && contains(github.event.head_commit.message, '[quick-16-captures]')) || (github.event_name == 'workflow_dispatch' && inputs.capture_only == true)) && 'capture-only' || '' }}
           CAPTURE_PLAN_INPUT: ${{ inputs.capture_plan }}
           CAPTURE_SEED: '20261110'
-          INSPECTOR_LEVEL: ${{ (github.event_name == 'workflow_dispatch' && inputs.capture_only == true && 'deep') || inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
+          INSPECTOR_LEVEL: ${{ (github.event_name == 'workflow_dispatch' && inputs.capture_only == true && 'deep') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-captures-medieval-ui' && contains(github.event.head_commit.message, '[quick-16-captures]') && 'deep') || inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}
           INSPECTOR_GITHUB_TOKEN: ''
           INSPECTOR_STATUS_BRANCH: inspector-status
           INSPECTOR_DEFER_STATUS_PUBLISH: '1'
