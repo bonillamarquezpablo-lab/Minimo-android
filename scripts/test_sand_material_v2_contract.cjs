@@ -14,7 +14,7 @@ const albedo=game.slice(sandStart,normalStart);
 const maps=game.slice(normalStart,barkStart);
 
 assert.match(albedo,/LivingCoastalSandAlbedoV2/);
-assert.match(albedo,/let seed=42671;\s*const random=\\(\\)=>/,'The sand texture must be deterministic across captures.');
+assert.ok(albedo.includes('let seed=42671;') && albedo.includes('const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}'),'The sand texture must be deterministic across captures.');
 assert.match(albedo,/ctx\.fillStyle='#a4927b';ctx\.fillRect\(0,0,size,size\)/,'The sand must start from a constant mineral base without a diagonal gradient.');
 assert.match(albedo,/tileable:true/);
 assert.match(albedo,/repeatMark/);
