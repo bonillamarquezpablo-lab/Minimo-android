@@ -11,6 +11,7 @@ const hrafn=fs.readFileSync("scripts/hrafn-before-after.mjs","utf8");
 const report=fs.readFileSync("scripts/create_hrafn_ab_report.py","utf8");
 const runner=fs.readFileSync("scripts/run-unified-inspector.mjs","utf8");
 const publisher=fs.readFileSync("scripts/publish-inspector-status.mjs","utf8");
+const workflow=fs.readFileSync(".github/workflows/coastal-reference.yml","utf8");
 
 for(const id of ["compareZone","compareRange","beforeImage","afterImage","differenceImage","phaseName","phaseTime","phaseMeta","compareZoneCount","comparePhaseCount","compareZoneDelta","compareCaptureState","compareOverallStatus","compareChangedRatio","compareChangedPixels","compareCameraStatus","compareMeanDelta","compareEdgeDelta","compareCaptureStatus","compareVersionPair","compareFullscreen","compareReset"])
  assert.ok(html.includes('id="'+id+'"'),"Before/after comparator control missing: "+id);
@@ -90,7 +91,7 @@ assert.ok(workbenchCss.includes(".capture-lab-hero") &&
  "The comparison workspace must have a distinct responsive visual-lab layout.");
 
 assert.ok(/phase1-live\.js\?v=12/.test(html) &&
- /app\.js\?v=20261222\.4/.test(html),
+ /app\.js\?v=20261222\.5/.test(html),
  "The live report and zone comparison scripts must use fresh cache keys.");
 assert.ok(app.includes("function getPhaseCaptureUrl") && app.includes("evidence-zone-grid") && app.includes("evidence-card-state"),"The gallery must group full-resolution pairs by island and hour.");
 
@@ -163,4 +164,11 @@ assert.ok(publisher.includes("captureScope==='island-coast-closeup-24'") &&
  publisher.includes("Number(existingCatalog.original.pairCount)!==104") &&
  publisher.includes("Number(existingCatalog.focused.pairCount)!==16"),
  "The publisher must preserve the 104-image archive and matched 16-camera catalogue when publishing recent close-ups.");
+assert.ok(app.includes("allowedLatestScopes=['island-coast-smoke-4','island-coast-closeup-24','island-coast-40','full','single-view','single-coast-zone','capture-batch']") &&
+ publisher.includes("['full','single-view','single-coast-zone','capture-batch'].includes(captureScope)"),
+ "Every supported single-view, single-zone, batch and full comparison must be added to the latest Inspector catalogue slot.");
+assert.ok(workflow.includes("if: always() && github.event_name != 'pull_request'") &&
+ workflow.includes("run: node scripts/publish-inspector-status.mjs") &&
+ workflow.includes("if: always() && steps.status_payload.outcome == 'success'"),
+ "Verified capture artifacts must publish automatically from all non-PR branches and manual/scheduled runs.");
 console.log("Original 104 + matched 16 + independent recent 24 catalogue contract: PASS");
