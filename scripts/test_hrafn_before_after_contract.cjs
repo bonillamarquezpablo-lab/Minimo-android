@@ -395,3 +395,4 @@ assert.match(report,/render_readback\.get\("cameraMode"\) != "free"/,'The compar
 
 // The close-up batch verifies the live Babylon render camera in free mode after every frame.
 // [rerun-after-shebang-fix] Keep full A/B capture workflow on the candidate camera-lock revision.
+// [island-closeup-24-captures] Re-run Island 1 after the shipped PBR binding and tide-state fixes.
