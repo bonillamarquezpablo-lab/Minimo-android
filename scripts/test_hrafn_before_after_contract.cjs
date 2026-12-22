@@ -33,6 +33,7 @@ assert.ok(closeupScopeLine.includes('capture_island_coast_closeup_24')&&closeupS
   closeupOnlyLine.includes('capture_island_coast_closeup_24')&&closeupOnlyLine.includes("'capture-only'"),
   'The dedicated capture must select only Island 1, all four hours and capture-only mode.');
 assert.ok(skipContract.includes('capture_island_coast_closeup_24') && skipContract.includes('[island-closeup-24-captures]'),'The patrol-skip contract must cover the dedicated island-1 24-pair mode.');
+assert.ok(closeupScopeLine.includes('[coastal-smoke-4]')&&closeupScopeLine.includes('island-coast-smoke-4')&&closeupOnlyLine.includes('[coastal-smoke-4]'),'The four-frame smoke marker must dispatch the close-up camera path and skip the world patrol.');
 const focusedCaptureProtection=workflow.split('      - name: Protect focused Island 1 capture from superseded general pushes')[1]?.split('      - name: Set up Python')[0]||'';
 assert.ok(focusedCaptureProtection.includes('CURRENT_RUN_IS_FOCUSED_CAPTURE')&&focusedCaptureProtection.includes('preserving any active focused Island 1 capture')&&focusedCaptureProtection.includes('exit 0'),
   'A newer general push must not cancel the dedicated 24-pair Island 1 capture.');
