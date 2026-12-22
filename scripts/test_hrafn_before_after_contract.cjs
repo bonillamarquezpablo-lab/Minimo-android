@@ -246,7 +246,7 @@ assert.match(report,/Shore foam is not ready/);
 assert.match(report,/full comparison must use a close land-to-sea shoreline view/i);
 assert.match(report,/coastalStatePreparedImages/);
 assert.match(game,/while\(tidalFoamWorkPending\|\|tidalFoamAccumulator>=TIDAL_FOAM_UPDATE_STEP\)/);
-assert.match(buildSite,/VillageGuardIsland\)_(\\d\+\)/);
+assert.ok(buildSite.includes("VillageGuardIsland)_(\\d+)"),'The startup scanner must classify remote guard meshes by their island number.');
 assert.match(buildSite,/if\(islandIndexHint!==null\)return islandIndexHint===activeIslandIndex/);
 assert.match(buildSite,/mesh\.isEnabled\(false\)/);
 assert.match(buildSite,/deferMeshFromStartup\(mesh\)/);
