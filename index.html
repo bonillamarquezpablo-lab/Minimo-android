@@ -4858,7 +4858,10 @@ void main(void){
   const deadline=started+budget;
   const countReadyCells=()=>layer.coastalGroundReady.reduce((count,value)=>count+(value===1?1:0),0);
   const cellsReadyBefore=countReadyCells();
-  const reused=layer.inspectionStatePrepared===true&&!beachWorkLayer&&cellsReadyBefore===layer.coastalState.size;
+  // A new tide/time phase must recalculate wetness even on the same island.
+  const inspectionStateKey=Number(oceanTime).toFixed(4)+':'+(debugForcedTideOffset===null?'natural':Number(debugForcedTideOffset).toFixed(4));
+  const reused=layer.inspectionStatePrepared===true&&layer.inspectionStateKey===inspectionStateKey&&
+   !beachWorkLayer&&cellsReadyBefore===layer.coastalState.size;
   if(!reused){
    if(beachWorkLayer&&beachWorkLayer.index!==islandIndex){
     beachWorkLayer=null;beachWorkCellCursor=0;beachWorkVertexCursor=0;beachWorkCellsProcessed=0;beachWorkScheduled=false;
@@ -4872,6 +4875,7 @@ void main(void){
    if(beachWorkLayer&&beachWorkLayer.index===islandIndex)throw new Error('La preparación de humedad y relieve costero agotó '+budget+' ms en la isla '+(islandIndex+1)+'.');
    if(beachWorkLayer)throw new Error('El cálculo costero terminó en otra isla y no puede aceptarse.');
    layer.inspectionStatePrepared=true;
+   layer.inspectionStateKey=inspectionStateKey;
   }
   if(performance.now()>=deadline)throw new Error('Se agotó el tiempo de preparación costera antes de completar la inspección.');
   await syncActiveTidalFoamIsland();
