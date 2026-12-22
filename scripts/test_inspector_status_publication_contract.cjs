@@ -43,7 +43,7 @@ assert.match(publisherJob,/github\.ref_name == 'main'[\s\S]*?feat\/inspector-sin
 assert.match(publisherJob,/permissions:\s*\n\s+contents: write/);
 assert.match(publisherJob,/permissions:\s*\n\s+contents: write/);
 assert.match(publisherJob,/actions\/download-artifact@v4/);
-assert.match(publisherJob,/actions\/download-artifact@v4[\\s\\S]*?continue-on-error: true/,
+assert.match(publisherJob,/actions\/download-artifact@v4[\s\S]*?continue-on-error: true/,
   'A cancelled run with no uploaded manifest must not turn the automatic publisher into a false failure.');
 assert.match(publisherJob,/INSPECTOR_GITHUB_TOKEN: \$\{\{ github\.token \}\}/);
 assert.match(publisherJob,/node scripts\/publish-inspector-status\.mjs/);
