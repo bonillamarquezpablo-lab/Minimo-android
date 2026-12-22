@@ -17,6 +17,9 @@ const game=fs.readFileSync('index.html','utf8');
 const focusedPlan=JSON.parse(fs.readFileSync('scripts/hrafn-focused-original-16.json','utf8'));
 assert.equal(focusedPlan.schema,1,'The focused camera plan must use the supported schema.');
 assert.ok(skipContract.includes('capture_island_coast_closeup_24') && skipContract.includes('[island-closeup-24-captures]'),'The patrol-skip contract must cover the dedicated island-1 24-pair mode.');
+const focusedCaptureProtection=workflow.split('      - name: Protect focused Island 1 capture from superseded general pushes')[1]?.split('      - name: Set up Python')[0]||'';
+assert.ok(focusedCaptureProtection.includes('CURRENT_RUN_IS_FOCUSED_CAPTURE')&&focusedCaptureProtection.includes('preserving any active focused Island 1 capture')&&focusedCaptureProtection.includes('exit 0'),
+  'A newer general push must not cancel the dedicated 24-pair Island 1 capture.');
 assert.ok(workflowContract.includes('capture_island_coast_closeup_24') && workflowContract.includes('CAPTURE_CLOSEUP_ONLY') && workflowContract.includes('Patrol report validation only runs after a successful patrol and is skipped in capture-only mode.') && workflowContract.includes("'.github/workflows/coastal-reference.yml'") && workflowContract.includes('Capture UI/orchestration changes must not launch the full-world audit') && !workflow.includes("      - '.github/workflows/coastal-reference.yml'"),'The workflow regression contract must protect manual island-1 close-up mode, its fixed plan, patrol exclusion and trigger isolation.');
 assert.equal(focusedPlan.sourceOriginalRunId,'50818288471','The 16 close-ups must remain linked to the preserved 104-capture archive.');
 assert.equal(focusedPlan.expectedPairs,16,'The focused run must produce exactly 16 before/after pairs.');
