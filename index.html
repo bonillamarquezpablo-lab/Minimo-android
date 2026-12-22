@@ -4575,7 +4575,6 @@ void main(void){
    kickSandGrains(x,z,heading,wet,running,groundY);
   }
   const BEACH_STATE_DEFAULTS=Object.freeze({drySeconds:24,foamSeconds:7,foamDeposit:.56});
-  const BEACH_STATE_INTERVAL=1/12;
   const BEACH_WORK_BUDGET_MS=isTouchDevice?1.5:2.0;
   const BEACH_CELL_BUDGET_MS=BEACH_WORK_BUDGET_MS*.68;
   let beachWorkLayer=null,beachWorkCellCursor=0,beachWorkVertexCursor=0,beachWorkScheduled=false;
@@ -4590,7 +4589,7 @@ void main(void){
     const x=layer.island.x+Math.cos(angle)*radius,z=layer.island.z+Math.sin(angle)*radius;
     if(!layer.coastalGroundReady[cell]){layer.coastalGround[cell]=terrainHeightOnIsland(layer.island,x,z);layer.coastalGroundReady[cell]=1;}
     const ground=layer.coastalGround[cell]+(field?terrainDeformationAt(layer.index,x,z):0),waterLevel=coastalWaterHeight(x,z,oceanTime),coverage=smooth01((waterLevel-ground+.035)/.11);
-    const last=layer.coastalCellLastTime[cell],elapsed=last?Math.min(30,Math.max(.001,sliceNow-last)):BEACH_STATE_INTERVAL;layer.coastalCellLastTime[cell]=sliceNow;
+    const last=layer.coastalCellLastTime[cell],elapsed=last?Math.min(30,Math.max(.001,sliceNow-last)):(1/12);layer.coastalCellLastTime[cell]=sliceNow;
     const transition=state.stepCell(cell,coverage,elapsed,BEACH_STATE_DEFAULTS);beachWorkCellsProcessed++;
     if(transition.flooded){const cellSize=state.metersPerCell(row);if(footprintAtlas.eraseRect(x,z,Math.max(.02,cellSize.tangential*.55),Math.max(.02,cellSize.radial*.55)))footprintAtlasDirty=true;}
    }
@@ -4612,8 +4611,8 @@ void main(void){
   }
   function updateBeach(dt,focusX,focusZ){
    if(beachWorkLayer&&beachWorkLayer.index!==activeBeachIslandIndex){beachWorkLayer=null;beachWorkCellCursor=0;beachWorkVertexCursor=0;beachWorkCellsProcessed=0;}
-   beachClock+=dt;if(beachClock<BEACH_STATE_INTERVAL||beachWorkLayer)return;
-   beachClock%=BEACH_STATE_INTERVAL;const layer=livingBeachLayers[activeBeachIslandIndex]||null;if(!layer)return;
+   beachClock+=dt;if(beachClock<(1/12)||beachWorkLayer)return;
+   beachClock%=(1/12);const layer=livingBeachLayers[activeBeachIslandIndex]||null;if(!layer)return;
    beachWorkLayer=layer;beachWorkCellCursor=0;beachWorkVertexCursor=0;beachWorkCellsProcessed=0;beachWorkStartedAt=performance.now();
    if(layer.material){layer.material.setFloat('beachTime',beachWorkStartedAt*.001);const camera=scene.activeCamera;if(camera&&camera.position)layer.material.setVector3('cameraPos',camera.position);}scheduleBeachWorkChunk();
   }
