@@ -178,6 +178,13 @@ def create_closeup_fixture(root: Path) -> dict:
                         "hour": phase["hour"], "tide": "natural",
                         "waterReadback": {"oceanTime": phase["hour"], "tide": {"mode": "natural"}},
                         "camera": dict(camera), "cameraVerified": True,
+                        "cameraReadback": {
+                            "source": "active-babylon-render-camera",
+                            "camera": {"x": camera["x"], "y": camera["y"], "z": camera["z"]},
+                            "target": {"x": camera["targetX"], "y": camera["targetY"], "z": camera["targetZ"]},
+                            "cameraMode": "free",
+                        },
+                        "cameraControlMode": "free",
                         "frameBarrier": frame_barrier("manual-static-scene-render" if side == "before" else "paused-loop-babylon-render-target-msaa"),
                         "method": "webgl-canvas-toBlob-png" if side == "before" else "babylon-render-target-msaa",
                         "cameraProfile": profile, "cameraAngleDegrees": angle_degrees,
@@ -331,7 +338,16 @@ def main() -> None:
         assert closeup_validation.get("sha256VerifiedImages") == 48
         assert closeup_validation.get("renderFrameBarriersVerified") == 48
 
+        # Reject the old failure mode: a camera-follow render must not pass as close-up evidence.
+        bad_camera_manifest = create_closeup_fixture(closeup_root)
+        bad_camera_manifest["zones"][0]["phases"][0]["after"]["cameraControlMode"] = "follow"
+        (closeup_root / "manifest.json").write_text(json.dumps(bad_camera_manifest, indent=2), encoding="utf-8")
+        bad_camera_result = run_report(closeup_root)
+        assert bad_camera_result.returncode != 0, "A close-up image captured while follow mode is active must be rejected."
+        assert "not locked in free mode" in bad_camera_result.stdout
+
         # Both builds must use the same camera; a missing row-level reference is valid only when both captures carry it.
+        closeup_manifest = create_closeup_fixture(closeup_root)
         closeup_manifest["zones"][0]["phases"][0]["after"]["camera"]["x"] += 1
         (closeup_root / "manifest.json").write_text(json.dumps(closeup_manifest, indent=2), encoding="utf-8")
         closeup_camera_result = run_report(closeup_root)

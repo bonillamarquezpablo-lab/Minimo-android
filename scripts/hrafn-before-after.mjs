@@ -146,19 +146,48 @@ async function captureZoneFrame(page, shot, phase, label) {
         typeof api.snapshot !== 'function') {
       throw new Error('El juego no expone todas las API necesarias para la captura por zona.');
     }
+    const cameraControl=window.__ELSN_CAMERA_CONTROL;
+    if(!cameraControl||typeof cameraControl.setMode!=='function'||typeof cameraControl.getMode!=='function'||
+      cameraControl.setMode('free')!==true||cameraControl.getMode()!=='free'){
+      throw new Error('El controlador de cámara no pudo bloquearse en modo libre.');
+    }
     clock.pause();
-    const clockState = clock.setTime(hour);
+    const clockState=clock.setTime(hour);
     api.setCamera(camera);
     api.setWaterState({time:hour,tide,freeze:true});
-    const cameraReadback = api.sceneViewSnapshot();
-    const actualPosition = cameraReadback?.camera || null;
-    const actualTarget = cameraReadback?.target || null;
-    const near = (a,b) => Number.isFinite(Number(a)) && Number.isFinite(Number(b)) && Math.abs(Number(a)-Number(b)) <= .20;
-    const cameraVerified = !!actualPosition && !!actualTarget &&
-      near(actualPosition.x,camera.x) && near(actualPosition.y,camera.y) && near(actualPosition.z,camera.z) &&
-      near(actualTarget.x,camera.targetX) && near(actualTarget.y,camera.targetY) && near(actualTarget.z,camera.targetZ);
-    if (!cameraVerified) {
-      throw new Error('La cámara no alcanzó la zona solicitada: '+JSON.stringify({expected:camera,actual:cameraReadback}));
+    const readActiveRenderCamera=()=>{
+      const BABYLON=window.BABYLON;
+      const activeScene=BABYLON?.EngineStore?.LastCreatedScene||
+        (BABYLON?.Engine?.Instances||[]).flatMap(engine=>engine.scenes||[])
+          .find(candidate=>candidate&&!candidate.isDisposed&&candidate.activeCamera);
+      const activeCamera=activeScene?.activeCamera;
+      if(!activeCamera?.position)throw new Error('La escena no expone la cámara Babylon que está renderizando.');
+      const position=activeCamera.position;
+      let targetVector=null;
+      try{targetVector=activeCamera.getTarget?.()||null;}catch(_){}
+      if(!targetVector&&typeof activeCamera.getDirection==='function'){
+        const direction=activeCamera.getDirection(BABYLON.Axis.Z);
+        const lookDistance=Math.hypot(camera.targetX-camera.x,camera.targetY-camera.y,camera.targetZ-camera.z);
+        targetVector={x:position.x+direction.x*lookDistance,y:position.y+direction.y*lookDistance,z:position.z+direction.z*lookDistance};
+      }
+      if(!targetVector)throw new Error('La cámara Babylon activa no permite verificar su punto de mira.');
+      return {
+        source:'active-babylon-render-camera',
+        camera:{x:Number(position.x.toFixed(3)),y:Number(position.y.toFixed(3)),z:Number(position.z.toFixed(3))},
+        target:{x:Number(targetVector.x.toFixed(3)),y:Number(targetVector.y.toFixed(3)),z:Number(targetVector.z.toFixed(3))},
+        cameraMode:cameraControl.getMode(),
+        activeCameraName:String(activeCamera.name||'camera')
+      };
+    };
+    const near=(a,b)=>Number.isFinite(Number(a))&&Number.isFinite(Number(b))&&Math.abs(Number(a)-Number(b))<=.20;
+    const initialCameraReadback=readActiveRenderCamera();
+    const initialPosition=initialCameraReadback.camera||{};
+    const initialTarget=initialCameraReadback.target||{};
+    const initialCameraVerified=initialCameraReadback.cameraMode==='free'&&
+      near(initialPosition.x,camera.x)&&near(initialPosition.y,camera.y)&&near(initialPosition.z,camera.z)&&
+      near(initialTarget.x,camera.targetX)&&near(initialTarget.y,camera.targetY)&&near(initialTarget.z,camera.targetZ);
+    if(!initialCameraVerified){
+      throw new Error('La cámara activa no alcanzó la posición solicitada: '+JSON.stringify({expected:camera,actual:initialCameraReadback}));
     }
     const clockReadback = typeof clock.getState === 'function' ? clock.getState() : clockState;
     const actualHour = Number(clockReadback?.timeOfDay ?? clockReadback?.hour ?? clockReadback?.time ?? clockState?.timeOfDay ?? clockState?.hour ?? clockState?.time);
@@ -206,7 +235,18 @@ async function captureZoneFrame(page, shot, phase, label) {
       api.stop();
       frameBarrier={ready:true,renderLoopStopped:true,method:'paused-loop-babylon-render-target-msaa'};
     }
-    return {clockState:clockReadback||clockState,cameraReadback,cameraVerified,waterReadback,frameBarrier,
+    const renderedCameraReadback=readActiveRenderCamera();
+    const renderedPosition=renderedCameraReadback.camera||{};
+    const renderedTarget=renderedCameraReadback.target||{};
+    const cameraVerified=renderedCameraReadback.source==='active-babylon-render-camera'&&
+      renderedCameraReadback.cameraMode==='free'&&
+      near(renderedPosition.x,camera.x)&&near(renderedPosition.y,camera.y)&&near(renderedPosition.z,camera.z)&&
+      near(renderedTarget.x,camera.targetX)&&near(renderedTarget.y,camera.targetY)&&near(renderedTarget.z,camera.targetZ);
+    if(!cameraVerified){
+      throw new Error('La cámara real de renderizado cambió antes de guardar la imagen: '+JSON.stringify({expected:camera,actual:renderedCameraReadback}));
+    }
+    return {clockState:clockReadback||clockState,cameraReadback:renderedCameraReadback,cameraVerified,
+      cameraControlMode:cameraControl.getMode(),waterReadback,frameBarrier,
       preparationMs:Number((performance.now()-renderStarted).toFixed(1))};
   }, {camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural',usePresentedCanvas}), 120000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara y fotograma');
 
@@ -800,7 +840,7 @@ try {
     const capture={zoneId:shot.zoneId,zoneLabel:shot.zoneLabel,islandIndex:shot.islandIndex,phase:shot.phaseId,hour:phase.hour,
       file:relative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
-      camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,
+      camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,cameraControlMode:result.cameraControlMode,
       referenceRunId:shot.sourceOriginalRunId||null,referenceZoneId:shot.sourceOriginalZoneId||null,
       referenceCamera:shot.referenceCamera||null,referenceCameraVerified,
       visualAudit:result.visualAudit,waterReadback:result.waterReadback,captureMs:result.captureMs,captureErrors:result.captureErrors,frameBarrier:result.frameBarrier,clock:result.clockState,tide:shot.tide||'natural'};
@@ -834,7 +874,7 @@ try {
     const capture={zoneId:shot.zoneId,zoneLabel:shot.zoneLabel,islandIndex:shot.islandIndex,phase:shot.phaseId,hour:phase.hour,
       file:relative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
-      camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,
+      camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,cameraControlMode:result.cameraControlMode,
       referenceRunId:shot.sourceOriginalRunId||null,referenceZoneId:shot.sourceOriginalZoneId||null,
       referenceCamera:shot.referenceCamera||null,referenceCameraVerified,
       visualAudit:result.visualAudit,waterReadback:result.waterReadback,captureMs:result.captureMs,captureErrors:result.captureErrors,frameBarrier:result.frameBarrier,clock:result.clockState,tide:shot.tide||'natural'};

@@ -88,6 +88,20 @@ elif capture_scope == "island-coast-closeup-24":
             for capture in (before, after):
                 if capture.get("cameraVerified") is not True:
                     raise SystemExit("A close-up capture has an unverified camera.")
+                if capture.get("cameraControlMode") != "free":
+                    raise SystemExit("A close-up capture camera is not locked in free mode.")
+                render_readback = capture.get("cameraReadback") or {}
+                if render_readback.get("source") != "active-babylon-render-camera" or render_readback.get("cameraMode") != "free":
+                    raise SystemExit("A close-up capture did not verify the actual Babylon render camera in free mode.")
+                render_camera = render_readback.get("camera") or {}
+                render_target = render_readback.get("target") or {}
+                requested = capture.get("camera") or {}
+                for requested_key, actual_key in (("x", "x"), ("y", "y"), ("z", "z")):
+                    if requested_key not in requested or actual_key not in render_camera or abs(float(requested[requested_key]) - float(render_camera[actual_key])) > 0.20:
+                        raise SystemExit("The Babylon render camera moved away from its requested position: " + requested_key)
+                for requested_key, actual_key in (("targetX", "x"), ("targetY", "y"), ("targetZ", "z")):
+                    if requested_key not in requested or actual_key not in render_target or abs(float(requested[requested_key]) - float(render_target[actual_key])) > 0.20:
+                        raise SystemExit("The Babylon render camera moved away from its requested look target: " + requested_key)
                 if int(capture.get("width", 0)) != 1704 or int(capture.get("height", 0)) != 960:
                     raise SystemExit("Every close-up capture must retain the full 1704 × 960 image.")
             before_camera = before.get("camera") or {}

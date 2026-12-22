@@ -28,7 +28,7 @@ for(const token of [
   'typeof window.__ELSN_TEST__.prepareCaptureFrame === \'function\'','worldReady === true','#chooseQuality',
   '#continueUnnamed','#newGameChoice','sampleGraphicsPerformance','medianFps','medianFrameP95Ms',
   'ANGLE SwiftShader','expandCapturePlan','createZoneInspectionShots','api.setCamera(camera)',
-  'api.setWaterState({time:hour,tide,freeze:true})','api.sceneViewSnapshot()','cameraVerified',
+  'api.setWaterState({time:hour,tide,freeze:true})','window.__ELSN_CAMERA_CONTROL','setMode(\\'free\\')','activeScene?.activeCamera','active-babylon-render-camera','renderedCameraReadback','cameraVerified',
   'scripts/scene-capture-plan.json','framesPerBuild','manifest.zones'
 ]) assert.ok(capture.includes(token),'Missing deterministic multi-zone A/B capture feature: '+token);
 assert.match(capture,/width: 852, height: 480/);
@@ -91,6 +91,12 @@ assert.match(capture,/if\(shots\.length>120\)/);
 assert.match(capture,/if\(!manifest\.builds\.before\.build\|\|!manifest\.builds\.after\.build\)/);
 assert.match(capture,/Comparación rechazada: antes y después apuntan al mismo build/);
 assert.match(capture,/cameraReadback/);
+assert.match(capture,/cameraControl\.setMode\('free'\)/,'The A/B camera must be locked in free mode before a frame is rendered.');
+assert.match(capture,/activeScene\?\.activeCamera/,'The capture must inspect the real Babylon render camera, not only the player camera state.');
+assert.match(capture,/source:'active-babylon-render-camera'/,'Each image must record which Babylon camera actually produced it.');
+assert.match(capture,/renderedCameraReadback\.cameraMode==='free'/,'The final frame must still use the locked free camera.');
+assert.match(capture,/cameraControlMode:result\.cameraControlMode/,'Both A/B records must persist the verified camera-control mode.');
+
 assert.equal((capture.match(/visualAudit:result\.visualAudit,waterReadback:result\.waterReadback,captureMs:result\.captureMs,captureErrors:result\.captureErrors,frameBarrier:result\.frameBarrier,clock:result\.clockState/g)||[]).length,2,
   'Both baseline and candidate capture records must persist the actual water snapshot before A/B comparison.');
 assert.match(capture,/profilesPerIsland: comparisonPlan\.profileCount/);
