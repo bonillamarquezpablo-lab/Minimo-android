@@ -626,6 +626,9 @@ async function buildComparisonShots(page) {
     }
   }
   const expectedFramesPerBuild=shots.length;
+  if(captureScope==='island-coast-smoke-4'&&shots.length!==4){
+    throw new Error('El modo rápido debe generar exactamente cuatro encuadres por versión; se planificaron '+shots.length+'.');
+  }
   if(shots.length!==expectedFramesPerBuild)throw new Error('Presupuesto costero inesperado: se esperaban '+expectedFramesPerBuild+' vistas para el alcance '+captureScope+', se generaron '+shots.length+'.');
   if(shots.length>120)throw new Error('El comparador superaría el presupuesto seguro de 120 imágenes por versión: '+shots.length);
   return {shots,zones,islands:runtime.islands,planPath,profileCount:selectedProfiles.length,scope:captureScope,sourceCoverageIslandCount:expectedIndexes.length,selectedIslandNumbers,selectedProfileIds};
