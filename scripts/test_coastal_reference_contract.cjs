@@ -135,7 +135,10 @@ assert.match(html,/prepareCoastalPbrTextures:\(options\)=>prepareCoastalPbrTextu
 assert.match(html,/coastalWorkState=\(\)=>\(\{pending:!!beachWorkLayer/,
   'GroundDynamics must expose the private beach work state through its closure API.');
 assert.match(html,/processCoastalWorkChunkForInspection\(\)/);
-assert.match(html,/GroundDynamics\.coastalWorkState\(\)\.pending/);
+assert.match(html,/workState=GroundDynamics\.coastalWorkState\(\)/,
+   'The inspection must obtain queue state through the GroundDynamics closure API.');
+ assert.match(html,/while\(workState\.pending&&workState\.islandIndex===islandIndex/,
+   'The inspection must process only pending work for the selected island.');
 assert.match(html,/GroundDynamics\.processCoastalWorkChunkForInspection\(\)/);
 assert.match(html,/return \{update,reset,cancelBeachWorkForIsland:index=>/);
 assert.match(html,/GroundDynamics\.cancelBeachWorkForIsland\(previousIndex\)/);
