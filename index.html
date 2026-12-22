@@ -2873,6 +2873,7 @@ function makeCoastalSandRoughnessMap(source){
   tex.anisotropicFilteringLevel=maxAnisotropy;tex.wrapU=B.Texture.WRAP_ADDRESSMODE;tex.wrapV=B.Texture.WRAP_ADDRESSMODE;
   return tex;
 }
+const coastalPbrRuntimeTargets={seabedMaterial:null,beachLayers:null};
 const texCoastalSandFallback=makeLivingCoastalSandTexture();
 const texCoastalSandNormalFallback=makeCoastalSandNormalMap(texCoastalSandFallback);
 const texCoastalSandRoughnessFallback=makeCoastalSandRoughnessMap(texCoastalSandFallback);
@@ -3998,6 +3999,7 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
 
  const coastalSeabedMeshes=[];
  const coastalSeabedMaterial=new B.PBRMaterial('NordicSubmergedSandPBR',scene);
+ coastalPbrRuntimeTargets.seabedMaterial=coastalSeabedMaterial;
  coastalSeabedMaterial.albedoTexture=texCoastalSand;
  coastalSeabedMaterial.albedoColor=new B.Color3(1,1,1);
  coastalSeabedMaterial.bumpTexture=texCoastalSandNormalPbr;
@@ -4151,6 +4153,7 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
  // and a moisture/foam state per shoreline sample. It uses the same analytical terrain height,
  // so it never changes the walkable collision profile.
  const livingBeachLayers=new Array(land.length);
+ coastalPbrRuntimeTargets.beachLayers=livingBeachLayers;
 function bindCoastalPbrShaderTextures(material){
  const bindings=Object.freeze({
   sandSampler:texCoastalSand,
@@ -4164,18 +4167,27 @@ function bindCoastalPbrShaderTextures(material){
  return bindings;
 }
 function applyCoastalPbrTexturesToScene(){
- if(!M.sand||!coastalSeabedMaterial||!Array.isArray(livingBeachLayers))return false;
+ // Texture load callbacks can run before the beach and seabed declarations later in
+ // this script. Only touch materials registered so far; later constructors read the
+ // already-swapped texCoastalSand variables and register themselves in this target map.
+ if(!M.sand||!coastalPbrRuntimeTargets)return false;
  texCoastalSand.uScale=7.5;texCoastalSand.vScale=7.5;
  M.sand.diffuseTexture=texCoastalSand;
  M.sand.diffuseColor=new B.Color3(1,1,1);
  M.sand.bumpTexture=texCoastalSandNormalPbr;
  M.sand.bumpTexture.level=.42;
  M.sand.roughness=.985;
- coastalSeabedMaterial.albedoTexture=texCoastalSand;
- coastalSeabedMaterial.albedoColor=new B.Color3(1,1,1);
- coastalSeabedMaterial.bumpTexture=texCoastalSandNormalPbr;
- for(const layer of livingBeachLayers){
-  if(layer?.material)bindCoastalPbrShaderTextures(layer.material);
+ const seabed=coastalPbrRuntimeTargets.seabedMaterial;
+ if(seabed){
+  seabed.albedoTexture=texCoastalSand;
+  seabed.albedoColor=new B.Color3(1,1,1);
+  seabed.bumpTexture=texCoastalSandNormalPbr;
+ }
+ const layers=coastalPbrRuntimeTargets.beachLayers;
+ if(Array.isArray(layers)){
+  for(const layer of layers){
+   if(layer?.material)bindCoastalPbrShaderTextures(layer.material);
+  }
  }
  return true;
 }
