@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "startedAt": "2026-12-22T04:15:32.586Z",
+  "level": "deep",
+  "phases": [
+    {
+      "name": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
+      "script": "scripts/hrafn-before-after.mjs",
+      "startedAt": "2026-12-22T04:15:32.587Z",
+      "status": "running",
+      "durationMs": null,
+      "exitCode": null,
+      "error": null
+    },
+    {
+      "name": "Guardar capturas automáticamente en el historial",
+      "script": "scripts/publish-inspector-status.mjs",
+      "startedAt": "2026-12-22T04:18:46.948Z",
+      "finishedAt": "2026-12-22T04:18:46.948Z",
+      "status": "passed",
+      "durationMs": 12983,
+      "exitCode": 0,
+      "error": null
+    }
+  ],
+  "finishedAt": null,
+  "capturePersistence": {
+    "status": "published",
+    "runId": "50970243351",
+    "branch": "inspector-status",
+    "historyPath": "runs/50970243351/previews/",
+    "historyUrl": "https://github.com/bonillamarquezpablo-lab/Minimo-android/tree/inspector-status/runs/50970243351/previews",
+    "historyMode": "automatic-trusted-branch-publication",
+    "zones": 2,
+    "assets": 6,
+    "previews": {
+      "coast-island-01-surf-foam-view-01": {
+        "label": "Isla 01 — Espuma y rompiente — encuadre 1/3",
+        "islandIndex": 0,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50970243351/previews/coast-island-01-surf-foam-view-01/dawn-before.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50970243351/previews/coast-island-01-surf-foam-view-01/noon-before.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50970243351/previews/coast-island-01-surf-foam-view-01/dusk-before.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50970243351/previews/coast-island-01-surf-foam-view-01/midnight-before.png"
+        },
+        "after": {},
+        "difference": {},
+        "sandDifference": {},
+        "sandMask": {},
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": null
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": null
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": null
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": null
+          }
+        ]
+      },
+      "coast-island-01-wet-dry-transition-view-01": {
+        "label": "Isla 01 — Arena húmeda y seca — encuadre 1/3",
+        "islandIndex": 0,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50970243351/previews/coast-island-01-wet-dry-transition-view-01/dawn-before.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50970243351/previews/coast-island-01-wet-dry-transition-view-01/noon-before.png"
+        },
+        "after": {},
+        "difference": {},
+        "sandDifference": {},
+        "sandMask": {},
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": null
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": null
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": null
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": null
+          }
+        ]
+      }
+    },
+    "partial": true,
+    "completeness": "partial",
+    "complete": false,
+    "error": null,
+    "publishedAt": "2026-12-22T04:18:46.948Z",
+    "assetMode": "verified-original-png-partial",
+    "incompleteReason": "La inspección A/B terminó antes de completar todas las fases."
+  },
+  "statusPublication": {
+    "status": "published",
+    "runId": "50970243351",
+    "branch": "inspector-status",
+    "publishedAt": "2026-12-22T04:18:46.948Z",
+    "comparisonCatalog": {
+      "status": "not-required",
+      "path": null
+    }
+  }
+}
