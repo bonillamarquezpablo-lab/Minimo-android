@@ -40,8 +40,8 @@ assert.doesNotMatch(publisherJob,/^\s*environment:/m,
   'The permanent capture publisher must not wait for a manual Environment approval.');
 assert.match(publisherJob,/github\.event_name != 'pull_request'/,
   'Only trusted push, schedule and manual workflow-dispatch runs may publish to the permanent history.');
-assert.doesNotMatch(publisherJob,/github\.ref_name\s*==/,
-  'Permanent capture publication must not be restricted to a short list of branches; pull-request runs remain excluded.');
+assert.match(publisherJob,/github\.ref_name == 'main'[\s\S]*?feat\/inspector-single-view-capture[\s\S]*?feat\/inspector-coastal-texture-ab-capture/,
+  'Permanent capture publication must be restricted to the three trusted project branches; pull-request runs remain excluded.');
 assert.match(publisherJob,/permissions:\s*\n\s+contents: write/);
 assert.match(publisherJob,/permissions:\s*\n\s+contents: write/);
 assert.match(publisherJob,/actions\/download-artifact@v4/);
