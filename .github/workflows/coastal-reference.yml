@@ -146,21 +146,28 @@ jobs:
           # Candidate A/B builds fetch only the exact candidate here; the release baseline is fetched explicitly below.
           fetch-depth: ${{ github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 1 || 0 }}
 
-      - name: Cancel superseded push inspections on this branch
+      - name: Protect focused Island 1 capture from superseded general pushes
         if: github.event_name == 'push'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
+          CURRENT_RUN_IS_FOCUSED_CAPTURE: ${{ contains(github.event.head_commit.message, '[island-closeup-24-captures]') }}
         shell: bash
         run: |
+          # A new general push must never kill the requested 24-pair Island 1 capture.
+          # The focused capture itself may cancel older runs once it starts.
+          if [ "$CURRENT_RUN_IS_FOCUSED_CAPTURE" != "true" ]; then
+            echo "General push detected; preserving any active focused Island 1 capture."
+            exit 0
+          fi
           gh run list --workflow coastal-reference.yml --branch "$GITHUB_REF_NAME" --json databaseId,event,status --limit 100 \
             | jq -r --arg current "$GITHUB_RUN_ID" '.[] | select((.databaseId | tostring | tonumber) < ($current | tonumber) and .event == "push" and (.status == "in_progress" or .status == "queued" or .status == "pending")) | .databaseId' \
             | while read -r run_id; do
                 [ -n "$run_id" ] || continue
-                echo "Cancelling superseded Inspector run $run_id on $GITHUB_REF_NAME"
+                echo "Cancelling older Inspector run $run_id before focused Island 1 capture"
                 gh run cancel "$run_id" --repo "$GITHUB_REPOSITORY" || true
               done
-          echo "Superseded push cleanup completed for run $GITHUB_RUN_ID."
+          echo "Focused Island 1 capture protection completed for run $GITHUB_RUN_ID."
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -638,6 +645,7 @@ jobs:
       - name: Download status payload
         id: status_payload
         uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           name: el-sin-nombre-status-payload-${{ github.run_id }}
           path: artifacts
