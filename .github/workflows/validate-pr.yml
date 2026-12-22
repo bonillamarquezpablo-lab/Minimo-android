@@ -119,6 +119,9 @@ jobs:
 
       - name: Test BeachState coast and toroidal footprint atlas
         run: node scripts/test_beach_state.cjs
+
+      - name: Test generated coastal sand V2 and live ShaderMaterial bindings
+        run: node scripts/test_sand_material_v2_contract.cjs
       - name: Test 13-island campaign and naval invasion integration
         run: node scripts/test_island_campaign.cjs
 
