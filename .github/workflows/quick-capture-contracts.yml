@@ -15,6 +15,11 @@ on:
       - 'scripts/create_hrafn_ab_report.py'
       - 'scripts/sand_region_comparison.py'
       - 'scripts/test_sand_region_comparison.py'
+      - 'scripts/renderer-evidence.mjs'
+      - 'scripts/test_renderer_evidence.mjs'
+      - 'scripts/test_beach_state.cjs'
+      - 'scripts/test_mobile_runtime_stability.cjs'
+      - 'scripts/test_session_report_diagnostics.cjs'
       - 'scripts/run-unified-inspector.mjs'
       - 'scripts/publish-inspector-status.mjs'
       - 'scripts/test_hrafn_before_after_contract.cjs'
@@ -42,6 +47,11 @@ on:
       - 'scripts/create_hrafn_ab_report.py'
       - 'scripts/sand_region_comparison.py'
       - 'scripts/test_sand_region_comparison.py'
+      - 'scripts/renderer-evidence.mjs'
+      - 'scripts/test_renderer_evidence.mjs'
+      - 'scripts/test_beach_state.cjs'
+      - 'scripts/test_mobile_runtime_stability.cjs'
+      - 'scripts/test_session_report_diagnostics.cjs'
       - 'scripts/run-unified-inspector.mjs'
       - 'scripts/publish-inspector-status.mjs'
       - 'scripts/test_hrafn_before_after_contract.cjs'
@@ -98,6 +108,12 @@ jobs:
 
       - name: Test sand-only image comparison
         run: python scripts/test_sand_region_comparison.py
+
+      - name: Test coastal timing and grass coverage contracts
+        run: node scripts/test_beach_state.cjs && node scripts/test_mobile_runtime_stability.cjs
+
+      - name: Test GPU renderer evidence classification
+        run: node scripts/test_renderer_evidence.mjs
 
       - name: Test fast single-view A/B capture
         run: node scripts/test_hrafn_before_after_contract.cjs
