@@ -576,6 +576,7 @@ async function buildComparisonShots(page) {
     }
     const baseAngleDegrees=(45+islandIndex*137.508)%360;
     // Keep every view on one coastal sector; nearby angle offsets avoid scanning unrelated shores.
+    // smoke-4 is exactly one angle × two coastal profiles × two clock phases = four A/B pairs per build.
     const cameraOffsetsDegrees=captureScope==='island-coast-closeup-24'?[-22,0,22]:captureScope==='island-coast-smoke-4'?[0]:captureScope==='island-coast-40'?[-18,-9,0,9,18]:[0];
     for(const [viewIndex,angleOffsetDegrees] of cameraOffsetsDegrees.entries()){
       const angleDegrees=(baseAngleDegrees+angleOffsetDegrees+360)%360;
