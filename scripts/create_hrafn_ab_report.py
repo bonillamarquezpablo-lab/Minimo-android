@@ -9,6 +9,8 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageEnhance, ImageFilter, ImageStat
 
+from sand_region_comparison import analyze_sand_region
+
 root = Path(sys.argv[1] if len(sys.argv) > 1 else "artifacts/hrafn-before-after")
 manifest_path = root / "manifest.json"
 manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -367,8 +369,8 @@ report_lines = [
     "",
     "ANTES y DESPUÉS usan la misma cámara, zona, semilla y hora en ambos builds. Los originales completos se conservan en before/ y after/.",
     "",
-    "| Zona | Isla | Horas comparadas | Diferencia media de píxeles | Vista |",
-    "|---|---:|---:|---:|---|"
+    "| Zona | Isla | Hora | Diferencia imagen completa | Diferencia solo arena | Vista |",
+    "|---|---:|---:|---:|---:|---|"
 ]
 
 for zone in zones:
@@ -378,7 +380,9 @@ for zone in zones:
     contact_before = []
     contact_after = []
     phase_stats = []
-    phase_previews = {"before": {}, "after": {}, "difference": {}}
+    sand_phase_stats = []
+    sand_coverage_stats = []
+    phase_previews = {"before": {}, "after": {}, "difference": {}, "sandDifference": {}, "sandMask": {}}
     before_size = None
 
     for phase in phases:
@@ -404,6 +408,12 @@ for zone in zones:
 
         difference = ImageChops.difference(before, after)
         enhanced = ImageEnhance.Contrast(difference).enhance(3.0)
+        sand_result = analyze_sand_region(before, after)
+        sand_metrics = sand_result["metrics"]
+        if sand_metrics["changedPixelRatio"] is not None:
+            sand_phase_stats.append(sand_metrics["changedPixelRatio"])
+        if sand_metrics["status"] == "measured":
+            sand_coverage_stats.append(sand_metrics["maskCoveragePct"])
         histogram = difference.convert("L").histogram()
         total_pixels = before.width * before.height
         changed_pixels = sum(histogram[1:])
@@ -422,7 +432,8 @@ for zone in zones:
             "meanAbsoluteRgbDelta": round(mean_rgb_delta, 4),
             "beforeEdgeEnergy": round(before_edge, 4),
             "afterEdgeEnergy": round(after_edge, 4),
-            "edgeEnergyDeltaPct": round(edge_delta, 2) if edge_delta is not None else None
+            "edgeEnergyDeltaPct": round(edge_delta, 2) if edge_delta is not None else None,
+            "sandRegion": sand_metrics
         }
         phase_stats.append(changed_ratio)
 
@@ -437,6 +448,12 @@ for zone in zones:
         phase_previews["difference"][phase_id] = save_full_resolution_preview(
             enhanced, zone_id + "-" + phase_id + "-difference.jpg"
         )
+        phase_previews["sandDifference"][phase_id] = save_full_resolution_preview(
+            sand_result["difference"], zone_id + "-" + phase_id + "-sand-difference.jpg"
+        )
+        phase_previews["sandMask"][phase_id] = save_full_resolution_preview(
+            sand_result["maskPreview"], zone_id + "-" + phase_id + "-sand-mask.jpg"
+        )
         contact_before.append(make_contact_preview(before))
         contact_after.append(make_contact_preview(after))
 
@@ -444,6 +461,7 @@ for zone in zones:
             "| " + zone_label + " · " + phase_id + " | " +
             str(zone.get("islandIndex", "—")) + " | " + str(phase.get("hour")) +
             ":00 | " + str(round(changed_ratio * 100, 2)) + "% | " +
+            (str(round(sand_metrics["changedPixelRatio"] * 100, 2)) + "%" if sand_metrics["changedPixelRatio"] is not None else "n/d") + " | " +
             "before/after + wipe |"
         )
 
@@ -457,15 +475,31 @@ for zone in zones:
         contact.paste(image, (image.width * index, image.height))
     contact.save(root / comparison_name, quality=90, optimize=True, progressive=True)
 
+    # Third contact-sheet row isolates mineral sand changes; water, foam and sky
+    # remain visible only in the two original comparison rows above.
+    contact_sand = Image.new("RGB", (contact_before[0].width * 4, contact_before[0].height), "#07101b")
+    for index, phase in enumerate(phases):
+        phase_id = str(phase["id"])
+        preview_path = root / phase_previews["sandDifference"][phase_id]
+        preview = load_rgb(str(preview_path.relative_to(root)))
+        contact_sand.paste(make_contact_preview(preview), (preview.width * index, 0))
+    sand_comparison_name = "sand-comparison-" + zone_id + ".jpg"
+    contact_sand.save(root / sand_comparison_name, quality=90, optimize=True, progressive=True)
+
     average_changed = sum(phase_stats) / len(phase_stats)
+    average_sand_changed = sum(sand_phase_stats) / len(sand_phase_stats) if sand_phase_stats else None
+    average_sand_coverage = sum(sand_coverage_stats) / len(sand_coverage_stats) if sand_coverage_stats else None
     zone_summaries.append({
         "id": zone_id,
         "label": zone_label,
         "islandIndex": zone.get("islandIndex"),
         "phases": len(phase_stats),
         "averageChangedPixelRatio": round(average_changed, 6),
+        "averageSandChangedPixelRatio": round(average_sand_changed, 6) if average_sand_changed is not None else None,
+        "averageSandMaskCoveragePct": round(average_sand_coverage, 3) if average_sand_coverage is not None else None,
         "phasePreviews": phase_previews,
-        "comparisonImage": comparison_name
+        "comparisonImage": comparison_name,
+        "sandComparisonImage": sand_comparison_name
     })
 
 manifest["captureValidation"] = {
