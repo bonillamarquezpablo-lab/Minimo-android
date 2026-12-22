@@ -3636,7 +3636,7 @@ function updateWildlife(dt){
      const metadataIndex=Number(mesh?.metadata?.islandIndex);
      if(Number.isInteger(metadataIndex)&&metadataIndex>=0&&metadataIndex<land.length)return metadataIndex;
      const name=String(mesh?.name||'');
-     const match=/^(?:NordicGroundCover|IslandHeightfield|LivingCoastalSand|NordicSubmergedSand|ContinuousOrganicShoreFoam|VolumetricShoreFoam|ShoreBreakerWash|VillageGuardIsland)_(\d+)/.exec(name);
+     const match=/^(?:NordicGroundCover|IslandHeightfield|LivingCoastalSand|NordicSubmergedSand|ContinuousOrganicShoreFoam|VolumetricShoreBreaker|ShoreBreakerWash|VillageGuardIsland)_(\d+)/.exec(name);
      if(match)return Number(match[1]);
      const guardMatch=/^VillageGuard(\d+)_/.exec(name);
      return guardMatch?Number(guardMatch[1]):null;
