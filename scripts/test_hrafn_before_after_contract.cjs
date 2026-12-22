@@ -432,9 +432,12 @@ assert.match(report,/targetRadialDistanceMeters.*cameraRadialDistanceMeters/);
 
 
 const workflowTriggers=workflow.slice(workflow.indexOf('on:\n'),workflow.indexOf('\npermissions:'));
-assert.ok(!workflowTriggers.includes("      - 'scripts/hrafn-before-after.mjs'")&&
-  !workflowTriggers.includes("      - 'scripts/create_hrafn_ab_report.py'"),
-  'Editing the capture runner must not start a full 13-island audit; focused captures use the explicit marker path.');
+assert.ok(workflowTriggers.includes("      - 'scripts/hrafn-before-after.mjs'")&&
+  workflowTriggers.includes("      - '.github/workflows/coastal-reference.yml'")&&
+  !workflowTriggers.includes("      - 'scripts/create_hrafn_ab_report.py'")&&
+  workflow.includes("contains(github.event.head_commit.message, '[coastal-smoke-4]')")&&
+  workflow.includes("'island-coast-smoke-4'"),
+  'Capture runner edits must trigger the dedicated marker-scoped four-pair smoke, not an unbounded full-world audit.');
 assert.ok(capture.includes("'matched-original-16'")&&capture.includes("referencePlan.sourceOriginalRunId!=='50818288471'"),
   'The focused capture mode must use the immutable source archive ID.');
 // [matched-original-16] Trigger the focused camera-matched 16-pair capture, not the full-world scan.
