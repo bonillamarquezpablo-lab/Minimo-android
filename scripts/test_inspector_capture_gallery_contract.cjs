@@ -80,7 +80,7 @@ assert.ok(workbenchCss.includes(".capture-lab-hero") &&
  "The comparison workspace must have a distinct responsive visual-lab layout.");
 
 assert.ok(/phase1-live\.js\?v=12/.test(html) &&
- /app\.js\?v=20261221\.4/.test(html),
+ /app\.js\?v=20261222\.2/.test(html),
  "The live report and zone comparison scripts must use fresh cache keys.");
 assert.ok(app.includes("function getPhaseCaptureUrl") && app.includes("evidence-zone-grid") && app.includes("evidence-card-state"),"The gallery must group full-resolution pairs by island and hour.");
 
@@ -137,7 +137,16 @@ assert.ok(app.includes("RAW+'/comparison-catalog.json?cache='+Date.now()") &&
  app.includes("Number(catalog?.focused?.pairCount)!==16") &&
  app.includes("countVerifiedComparisonPairs(original)!==104") &&
  app.includes("countVerifiedComparisonPairs(focused)!==16"),
- "The public Inspector must load only the complete 104-pair original archive plus the 16-pair matched close-up catalog.");
+ "The public Inspector must preserve the complete 104-pair original archive and the 16-pair matched close-up catalog.");
+assert.ok(app.includes("Number(catalog.recent.pairCount)!==24") &&
+ app.includes("catalog.recent.matchedCameras!==false") &&
+ app.includes("recent.capturePlan?.scope!=='island-coast-closeup-24'") &&
+ app.includes("countVerifiedComparisonPairs(recent)!==24"),
+ "The Inspector must validate the 24 recent independent close-ups without claiming they reuse the old reference cameras.");
+assert.ok(app.includes("PRIMEROS PLANOS RECIENTES · INDEPENDIENTES") &&
+ app.includes("recentIndependent:!!recent") &&
+ app.includes("encuadre independiente; no emparejado con las cámaras antiguas"),
+ "Recent close-ups must appear as a distinct, clearly-labelled catalogue group.");
 assert.ok(css.includes("#comparativa .capture-compare-stage") &&
  css.includes("aspect-ratio:16/9") &&
  css.includes("max-height:none"),
