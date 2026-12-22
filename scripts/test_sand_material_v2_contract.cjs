@@ -4,6 +4,8 @@ const fs=require('node:fs');
 
 const game=fs.readFileSync('index.html','utf8');
 const builder=fs.readFileSync('scripts/build_site.py','utf8');
+assert.doesNotMatch(game,/Pebbled sand albedo|const texSand=makePatternTexture/,'The unused legacy pebble-sand texture must not be generated alongside Arena V2.');
+assert.match(game,/M\.sand\.diffuseTexture=texCoastalSand/,'The shared shoreline material must use the V2 albedo instead of the legacy sand texture.');
 const sandStart=game.indexOf('function makeLivingCoastalSandTexture(){');
 const normalStart=game.indexOf('function makeCoastalSandNormalMap(source){',sandStart);
 const roughStart=game.indexOf('function makeCoastalSandRoughnessMap(source){',normalStart);
