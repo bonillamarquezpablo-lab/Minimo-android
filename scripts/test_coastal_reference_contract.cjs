@@ -132,6 +132,11 @@ assert.match(html,/textureMapsReady&&typeof material\?\.hasTexture==='function'/
 assert.match(html,/prepareCoastalPbrTextures:\(options\)=>prepareCoastalPbrTextures\(options\)/,
   'The capture runner must be able to await real PBR map readiness.');
 
+assert.match(html,/coastalWorkState=\(\)=>\(\{pending:!!beachWorkLayer/,
+  'GroundDynamics must expose the private beach work state through its closure API.');
+assert.match(html,/processCoastalWorkChunkForInspection\(\)/);
+assert.match(html,/GroundDynamics\.coastalWorkState\(\)\.pending/);
+assert.match(html,/GroundDynamics\.processCoastalWorkChunkForInspection\(\)/);
 console.log('COASTAL REFERENCE CONTRACT OK');
 
 assert.ok(captureRunner.includes('api.captureCanvas()'),
