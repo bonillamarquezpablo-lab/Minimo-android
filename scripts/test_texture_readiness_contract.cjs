@@ -109,10 +109,10 @@ assert.match(sandMaterial,/source:'ambientCG Ground 060 2K JPG'/,'Arena V2 must 
 for(const file of ['sand-color.jpg','sand-normal-gl.jpg','sand-roughness.jpg']){
   assert.ok(sandMaterial.includes('./assets/textures/'+file),'Arena V2 must load its shipped PBR map: '+file);
 }
-assert.match(sandMaterial,/function loadCoastalPbrTexture\\(url,name,gammaSpace\\)/);
-assert.match(sandMaterial,/function applyCoastalPbrTexturesToScene\\(\\)/);
-assert.match(sandMaterial,/coastalPbrTextureState\\.status==='ready'/);
-assert.match(sandMaterial,/textureMapsReady&&typeof material\\?\\.hasTexture==='function'/);
+assert.ok(sandMaterial.includes('function loadCoastalPbrTexture(url,name,gammaSpace)'), 'PBR files must load through Babylon textures.');
+assert.ok(sandMaterial.includes('function applyCoastalPbrTexturesToScene()'), 'Loaded PBR maps must be applied to the live coastal materials.');
+assert.ok(sandMaterial.includes("coastalPbrTextureState.status==='ready'"), 'Fallback textures must not pass the integration gate.');
+assert.ok(sandMaterial.includes("textureMapsReady&&typeof material?.hasTexture==='function'"), 'The live ShaderMaterial bindings must be validated before captures.');
 assert.doesNotMatch(sandMaterial,/bezierCurveTo|createLinearGradient/,'The new sand must not reintroduce visible directional ripple bands.');
 assert.match(html,/M\.sand\.bumpTexture\.level=\.42/,'V2 sand normal relief must remain shallow and matte.');
 
