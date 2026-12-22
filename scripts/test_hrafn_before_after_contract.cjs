@@ -28,7 +28,7 @@ for(const token of [
   'typeof window.__ELSN_TEST__.prepareCaptureFrame === \'function\'','worldReady === true','#chooseQuality',
   '#continueUnnamed','#newGameChoice','sampleGraphicsPerformance','medianFps','medianFrameP95Ms',
   'ANGLE SwiftShader','expandCapturePlan','createZoneInspectionShots','api.setCamera(camera)',
-  'api.setWaterState({time:hour,tide,freeze:true})','window.__ELSN_CAMERA_CONTROL','setMode(\\'free\\')','activeScene?.activeCamera','active-babylon-render-camera','renderedCameraReadback','cameraVerified',
+  'api.setWaterState({time:hour,tide,freeze:true})','window.__ELSN_CAMERA_CONTROL',"setMode('free')",'activeScene?.activeCamera','active-babylon-render-camera','renderedCameraReadback','cameraVerified',
   'scripts/scene-capture-plan.json','framesPerBuild','manifest.zones'
 ]) assert.ok(capture.includes(token),'Missing deterministic multi-zone A/B capture feature: '+token);
 assert.match(capture,/width: 852, height: 480/);
