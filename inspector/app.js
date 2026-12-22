@@ -1613,7 +1613,7 @@
       const verifiedPairs=countVerifiedComparisonPairs(publishedData);
       if(publishedData.sourceSets){
         const recentSummary=publishedData.sourceSets.recentPairCount
-          ?' · Primeros planos recientes: '+publishedData.sourceSets.recentPairCount+' parejas (independientes)'
+          ?' · Primeros planos recientes: '+publishedData.sourceSets.recentPairCount+' parejas (encuadre independiente; no emparejado con las cámaras antiguas)'
           :'';
         const latestSummary=publishedData.sourceSets.latestPairCount
           ?' · Última tanda automática: '+publishedData.sourceSets.latestPairCount+' parejas'
