@@ -88,7 +88,7 @@ assert.match(capture,/active-capture-progress\.json/,'The capture runner must pu
 assert.match(capture,/publishLiveProgress\(\)/,'The capture runner must publish progress as each image is saved.');
 assert.match(app,/fetchLiveCaptureProgress/,'Inspector must read the live capture progress snapshot.');
 assert.match(app,/Capturas en curso:/,'Inspector must display the current capture percentage and remaining time.');
-assert.match(workflow,/INSPECTOR_GITHUB_TOKEN: \\$\{\\{ github\.token \\}\\}/,'The runner must receive its scoped GitHub token to publish progress.');
+assert.match(workflow,/HRAFN_PROGRESS_GITHUB_TOKEN: \\$\{\\{ github\.token \\}\\}/,'The capture runner must receive a dedicated scoped token for live progress.');
 
 assert.match(capture,/lastCapture/,'The live manifest must identify the most recently saved frame.');
 assert.match(capture,/focusStatus=edgeEnergy>=2\?'clear':edgeEnergy>=\.9\?'review':'soft'/,'Every decoded PNG must carry a sampled focus/sharpness assessment.');
