@@ -32,7 +32,7 @@ assert.match(sandTextureBlock[0],/const size=isPerformanceMode\?\(isConstrainedM
 assert.ok(html.includes('const texCoastalSandFallback=makeLivingCoastalSandTexture();') &&
   html.includes('let texCoastalSand=texCoastalSandFallback;'),
   'The seamless procedural texture must remain available as a safe fallback until the shipped 2K PBR maps load.');
-assert.match(html,/const texCoastalPbrTexturesPromise=Promise\.allSettled/);
+assert.match(html,/const coastalPbrTexturesPromise=Promise\.allSettled/);
 assert.match(html,/source:'ambientCG Ground 060 2K JPG'/);
 for(const file of ['sand-color.jpg','sand-normal-gl.jpg','sand-roughness.jpg']){
   assert.ok(html.includes('./assets/textures/'+file),'The live beach must load the shipped PBR map '+file);
