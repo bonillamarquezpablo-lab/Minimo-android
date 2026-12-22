@@ -232,8 +232,8 @@ assert.match(capture,/if\(shots\.length!==expectedFramesPerBuild\)/,
 
 // Keep the full-world run at 104 views/build across all 13 islands; close-up framing must not reduce coverage.
 // A full A/B capture is not accepted until the actual beach-state grid, wet/dry band and foam are ready.
-assert.match(game,/material\\.__norseCoastalTextureBindings=coastalTextureBindings/,'The A/B capture readiness gate must inspect the exact coastal sampler bindings instead of calling ShaderMaterial.getTexture().');
-assert.match(game,/material\\.hasTexture\\(albedo\\)&&material\\.hasTexture\\(normal\\)&&material\\.hasTexture\\(roughness\\)/,'The A/B capture gate must verify all three actual V2 textures remain attached to the live shader material.');
+assert.ok(game.includes('material.__norseCoastalTextureBindings=coastalTextureBindings'),'The A/B capture readiness gate must inspect the exact coastal sampler bindings instead of calling ShaderMaterial.getTexture().');
+assert.ok(game.includes('material.hasTexture(albedo)&&material.hasTexture(normal)&&material.hasTexture(roughness)'),'The A/B capture gate must verify all three actual V2 textures remain attached to the live shader material.');
 assert.match(game,/async function prepareCoastalBeachStateForInspection/);
 assert.match(game,/coastalGroundReady/);
 assert.match(game,/inspectionStatePrepared/);
