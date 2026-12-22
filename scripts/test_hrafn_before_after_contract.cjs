@@ -15,7 +15,10 @@ const app=fs.readFileSync('inspector/app.js','utf8');
 const html=fs.readFileSync('inspector/index.html','utf8');
 const game=fs.readFileSync('index.html','utf8');
 const focusedPlan=JSON.parse(fs.readFileSync('scripts/hrafn-focused-original-16.json','utf8'));
+const reliabilityContract=fs.readFileSync('scripts/test_capture_reliability_contract.cjs','utf8');
 assert.equal(focusedPlan.schema,1,'The focused camera plan must use the supported schema.');
+assert.ok(reliabilityContract.includes('Protect focused Island 1 capture from superseded general pushes')&&reliabilityContract.includes('CURRENT_RUN_IS_FOCUSED_CAPTURE'),
+  'The capture reliability test must enforce protection of focused Island 1 runs from newer general pushes.');
 const closeupScopeLine=workflow.split('\n').find(line=>line.includes('HRAFN_CAPTURE_SCOPE:'))||'';
 const closeupIslandLine=workflow.split('\n').find(line=>line.includes('HRAFN_CAPTURE_ISLAND_INDEX:'))||'';
 const closeupPhaseLine=workflow.split('\n').find(line=>line.includes('HRAFN_CAPTURE_PHASE:'))||'';
