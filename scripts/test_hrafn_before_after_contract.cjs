@@ -66,6 +66,8 @@ assert.match(capture,/deviceMemory/);
 assert.match(capture,/hardwareConcurrency/);
 assert.match(capture,/captureZoneFrame/);
 assert.match(capture,/api\.setCoastalInspectionIsland\(islandIndex\)/,'Every after-image must activate the actual V2 beach mesh for its own island.');
+assert.ok(game.includes('let coastalInspectionHold=false;')&&game.includes('coastalInspectionHold||beachClock<(1/12)')&&game.includes('setCoastalInspectionHold'),
+  'Coastal inspection must hold automatic background work while the capture verifies the selected beach, then drain the controlled queue.');
 assert.match(capture,/requireCoastalIntegration:label==='after'/,'The candidate must fail instead of accepting an after-image without verified V2 integration.');
 assert.match(capture,/coastalIntegration:result\.coastalIntegration\|\|null/,'Every captured image must preserve evidence of the live V2 material binding.');
 assert.match(capture,/cameraHeight:7\.5,targetHeight:\.08,cameraOffsetMeters:6\.0,targetOffsetMeters:-5\.0/,'The wet/dry comparison must use a close raised view that makes the sand surface legible.');
