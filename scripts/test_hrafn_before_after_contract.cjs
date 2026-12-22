@@ -96,6 +96,7 @@ assert.match(capture,/activeScene\?\.activeCamera/,'The capture must inspect the
 assert.match(capture,/source:'active-babylon-render-camera'/,'Each image must record which Babylon camera actually produced it.');
 assert.match(capture,/renderedCameraReadback\.cameraMode==='free'/,'The final frame must still use the locked free camera.');
 assert.match(capture,/cameraControlMode:result\.cameraControlMode/,'Both A/B records must persist the verified camera-control mode.');
+assert.match(capture,/cameraReadback:prepared\.cameraReadback,cameraVerified:prepared\.cameraVerified,\s*cameraControlMode:prepared\.cameraControlMode/,'The verified free-camera mode read back from Babylon must survive into each saved capture record.');
 
 assert.equal((capture.match(/visualAudit:result\.visualAudit,waterReadback:result\.waterReadback,captureMs:result\.captureMs,captureErrors:result\.captureErrors,frameBarrier:result\.frameBarrier,clock:result\.clockState/g)||[]).length,2,
   'Both baseline and candidate capture records must persist the actual water snapshot before A/B comparison.');

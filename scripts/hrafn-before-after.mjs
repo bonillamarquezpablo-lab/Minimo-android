@@ -324,7 +324,8 @@ async function captureZoneFrame(page, shot, phase, label) {
     visualAudit:{method:'Pillow report audit',pending:true},
     waterReadback:prepared.waterReadback,captureMs:Date.now()-captureStartedAt,captureErrors,
     frameBarrier:{...prepared.frameBarrier,screenshotElapsedMs:captureResult.elapsedMs,samples:captureResult.samples},
-    cameraReadback:prepared.cameraReadback,cameraVerified:prepared.cameraVerified,clockState:prepared.clockState
+    cameraReadback:prepared.cameraReadback,cameraVerified:prepared.cameraVerified,
+    cameraControlMode:prepared.cameraControlMode,clockState:prepared.clockState
   };
 }
 
