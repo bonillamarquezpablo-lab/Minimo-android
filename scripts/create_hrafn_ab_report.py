@@ -128,6 +128,15 @@ elif capture_scope == "island-coast-closeup-24":
 elif capture_scope == "full":
     if expected_frames != 104 or expected_zones != 26:
         raise SystemExit("The full coastal A/B capture must contain 26 zones and 104 views per build.")
+    for zone in zones:
+        geometry = zone.get("cameraGeometry") or {}
+        if geometry.get("direction") != "land-to-sea":
+            raise SystemExit("The full comparison must use a close land-to-sea shoreline view: " + str(zone.get("id")))
+        camera_distance = float(geometry.get("cameraDistanceMeters", 0))
+        if not 2.5 <= camera_distance <= 5.0:
+            raise SystemExit("A full comparison camera is too far from the sand to inspect detail: " + str(zone.get("id")))
+        if float(geometry.get("targetRadialDistanceMeters", 0)) <= float(geometry.get("cameraRadialDistanceMeters", 0)):
+            raise SystemExit("The full comparison camera is facing inland: " + str(zone.get("id")))
 elif capture_scope == "capture-batch":
     selected_islands = capture_plan.get("selectedIslands") or []
     selected_profiles = capture_plan.get("selectedProfiles") or []
@@ -201,6 +210,9 @@ capture_validation_counts = {
     "verifiedImages": 0,
     "sha256VerifiedImages": 0,
     "renderFrameBarriersVerified": 0,
+    "coastalStatePreparedImages": 0,
+    "wetDryContrastVerifiedImages": 0,
+    "coastalFoamReadyImages": 0,
     "renderFrameBarrierMethods": {}
 }
 
@@ -219,6 +231,23 @@ def validate_capture_record(record, expected_hour, label):
         raise SystemExit("Internal ocean clock mismatch: " + label)
     if (water.get("tide") or {}).get("mode") != "natural":
         raise SystemExit("Internal tide state mismatch: " + label)
+
+    if "DESPUÉS" in label:
+        coastal = record.get("coastalStatePrepared") or {}
+        state = coastal.get("state") or {}
+        wet_dry = coastal.get("wetDry") or {}
+        foam = coastal.get("foam") or {}
+        if coastal.get("ready") is not True:
+            raise SystemExit("Coastal beach preparation is not ready; refusing after-image: " + label)
+        if state.get("complete") is not True or int(state.get("readyCells", 0)) != int(state.get("totalCells", -1)) or int(state.get("textureUploads", 0)) < 1:
+            raise SystemExit("Coastal wetness/height state is incomplete; refusing after-image: " + label)
+        if wet_dry.get("contrastVerified") is not True:
+            raise SystemExit("Wet/dry shoreline contrast was not verified; refusing after-image: " + label)
+        if foam.get("ready") is not True or int(foam.get("activeSegments", 0)) < 1:
+            raise SystemExit("Shore foam is not ready; refusing after-image: " + label)
+        capture_validation_counts["coastalStatePreparedImages"] += 1
+        capture_validation_counts["wetDryContrastVerifiedImages"] += 1
+        capture_validation_counts["coastalFoamReadyImages"] += 1
 
     barrier = record.get("frameBarrier") or {}
     method = str(barrier.get("method") or "")
@@ -445,6 +474,9 @@ manifest["captureValidation"] = {
     "verifiedImages": capture_validation_counts["verifiedImages"],
     "sha256VerifiedImages": capture_validation_counts["sha256VerifiedImages"],
     "renderFrameBarriersVerified": capture_validation_counts["renderFrameBarriersVerified"],
+    "coastalStatePreparedImages": capture_validation_counts["coastalStatePreparedImages"],
+    "wetDryContrastVerifiedImages": capture_validation_counts["wetDryContrastVerifiedImages"],
+    "coastalFoamReadyImages": capture_validation_counts["coastalFoamReadyImages"],
     "renderFrameBarrierMethods": capture_validation_counts["renderFrameBarrierMethods"]
 }
 
