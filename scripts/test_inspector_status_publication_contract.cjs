@@ -40,8 +40,8 @@ assert.doesNotMatch(publisherJob,/^\s*environment:/m,
   'The permanent capture publisher must not wait for a manual Environment approval.');
 assert.match(publisherJob,/github\.event_name != 'pull_request'/,
   'Only trusted push, schedule and manual workflow-dispatch runs may publish to the permanent history.');
-assert.match(publisherJob,/github\.ref_name == 'main'[\s\S]*?feat\/inspector-single-view-capture[\s\S]*?feat\/inspector-coastal-texture-ab-capture/,
-  'Permanent publication must be restricted to the trusted Inspector branches.');
+assert.doesNotMatch(publisherJob,/github\.ref_name\s*==/,
+  'Permanent capture publication must not be restricted to a short list of branches; pull-request runs remain excluded.');
 assert.match(publisherJob,/permissions:\s*\n\s+contents: write/);
 assert.match(publisherJob,/permissions:\s*\n\s+contents: write/);
 assert.match(publisherJob,/actions\/download-artifact@v4/);
@@ -85,8 +85,9 @@ assert.match(publisher,/sourceOriginalRunId:originalRunId/,
 assert.match(publisher,/referenceCameraVerified:phase\.before\?\.referenceCameraVerified===true/);
 assert.match(publisher,/referenceCameraVerified:phase\.after\?\.referenceCameraVerified===true/);
 assert.ok(publisher.includes("captureScope==='matched-original-16'") &&
-  publisher.includes("['island-coast-smoke-4','island-coast-closeup-24','island-coast-40'].includes(captureScope)"),
-  'Only verified matched-original or complete supported coastal capture modes may update the shared comparison catalog.');
+  publisher.includes("['island-coast-smoke-4','island-coast-closeup-24','island-coast-40'].includes(captureScope)") &&
+  publisher.includes("['full','single-view','single-coast-zone','capture-batch'].includes(captureScope)"),
+  'Verified matched, coastal, single-view, single-zone, batch and full capture modes may update the shared comparison catalog.');
 assert.ok(publisher.includes("latest={") && publisher.includes("captureScope,matchedCameras:false") &&
   publisher.includes("latestPairCount:catalog.latest.pairCount"),
   'Every complete coastal run must become the Inspector Center latest-capture entry without replacing the 24-pair archive.');
