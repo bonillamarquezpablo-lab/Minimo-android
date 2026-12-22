@@ -87,7 +87,7 @@ assert.ok(workflow.includes("&& 'capture-only' || ''"));
 assert.ok(
   workflow.includes("inputs.capture_island_coast_closeup_24 != true") &&
   workflow.includes("if: always() && inputs.capture_only != true && inputs.capture_matched_original_16 != true && inputs.capture_island_coast_40 != true && inputs.capture_island_coast_closeup_24 != true && !contains(github.event.head_commit.message, '[quick-16-captures]')") &&
-  workflow.includes("!contains(github.event.head_commit.message, '[island-closeup-24-captures]')") &&
+  workflow.includes("!contains(github.event.head_commit.message, '[island-closeup-24-captures]') && !contains(github.event.head_commit.message, '[coastal-smoke-4]')") &&
   workflow.includes("steps.candidate_server.outcome == 'success' && steps.unified_inspector.outcome == 'success'"),
   'The 13-island patrol must be skipped by single-view and island-1 24-pair captures but preserved for full audits.'
 );
@@ -99,7 +99,9 @@ assert.match(
 assert.match(workflow,/Run the single unified inspector/);
 assert.match(runner,/function phaseDiagnostic\(script\)/);
 
+assert.ok(workflow.includes("[coastal-smoke-4]") && workflow.includes("'island-coast-smoke-4'"), 'The four-frame close-up smoke must be routed through the capture-only workflow.');
+
 console.log('Full-world audits remain separate from the single-view capture path.');
 
-assert.ok(workflow.includes("[island-closeup-24-captures]") && workflow.includes("&& !contains(github.event.head_commit.message, '[island-closeup-24-captures]')"),
+assert.ok(workflow.includes("[island-closeup-24-captures]") && workflow.includes("&& !contains(github.event.head_commit.message, '[island-closeup-24-captures]') && !contains(github.event.head_commit.message, '[coastal-smoke-4]')"),
   'The close-up mode must skip the general patrol just like the existing capture-only modes.');
