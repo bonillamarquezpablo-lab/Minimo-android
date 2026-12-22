@@ -6088,17 +6088,25 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
     # The caller must never reach into GroundDynamics' IIFE-local cursors directly.
     beach_cancel_api_marker = "return {update,reset,setFootprintStrength:value=>footprintMaterial.setFloat('footprintStrength',Math.max(0,Number(value)||0)),counts:()=>({"
     beach_cancel_api_replacement = "return {update,reset,cancelBeachWorkForIsland:index=>{if(!Number.isInteger(index)||!beachWorkLayer||beachWorkLayer.index!==index)return false;beachWorkLayer=null;beachWorkCellCursor=0;beachWorkVertexCursor=0;beachWorkScheduled=false;beachWorkCellsProcessed=0;return true;},setFootprintStrength:value=>footprintMaterial.setFloat('footprintStrength',Math.max(0,Number(value)||0)),counts:()=>({"
-    if html.count(beach_cancel_api_marker) != 1:
-        raise SystemExit("No se encontró la API única de GroundDynamics para cancelar el trabajo costero.")
-    html = html.replace(beach_cancel_api_marker, beach_cancel_api_replacement, 1)
-    beach_switch_marker = "if(previousIndex>=0&&previousIndex!==nextIndex)disposeActiveCoastalIslandSystems(previousIndex);"
-    beach_switch_replacement = """if(previousIndex>=0&&previousIndex!==nextIndex){
+    beach_cancel_api_count = html.count("cancelBeachWorkForIsland:index=>")
+    if beach_cancel_api_count == 0:
+        if html.count(beach_cancel_api_marker) != 1:
+            raise SystemExit("No se encontró la API de GroundDynamics ni su punto de inserción único.")
+        html = html.replace(beach_cancel_api_marker, beach_cancel_api_replacement, 1)
+    elif beach_cancel_api_count != 1:
+        raise SystemExit("La API de cancelación de trabajo costero está duplicada.")
+    # Current runtime disposes coastal work through its owning GroundDynamics API.
+    # Older source revisions need the call inserted at the island switch instead.
+    disposal_cancel_marker = "const previousIndex=index;\\n  GroundDynamics.cancelBeachWorkForIsland(previousIndex);"
+    if disposal_cancel_marker not in html:
+        beach_switch_marker = "if(previousIndex>=0&&previousIndex!==nextIndex)disposeActiveCoastalIslandSystems(previousIndex);"
+        beach_switch_replacement = """if(previousIndex>=0&&previousIndex!==nextIndex){
    GroundDynamics.cancelBeachWorkForIsland(previousIndex);
    disposeActiveCoastalIslandSystems(previousIndex);
   }"""
-    if html.count(beach_switch_marker) != 1:
-        raise SystemExit("No se encontró el cambio único de isla costera.")
-    html = html.replace(beach_switch_marker, beach_switch_replacement, 1)
+        if html.count(beach_switch_marker) != 1:
+            raise SystemExit("No se encontró el cambio único de isla costera.")
+        html = html.replace(beach_switch_marker, beach_switch_replacement, 1)
 
     # Use the same live-owner guard for the three runtime DynamicTexture upload paths.
     for old, new, expected in (
