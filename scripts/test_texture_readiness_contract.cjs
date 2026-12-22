@@ -99,12 +99,20 @@ assert.ok(sandStart>=0&&sandEnd>sandStart,'Coastal sand V2 material block must b
 const sandMaterial=html.slice(sandStart,sandEnd);
 assert.match(sandMaterial,/ctx\.fillStyle='#a4927b';ctx\.fillRect\(0,0,size,size\)/,'Sand albedo must start from a constant mineral base.');
 assert.match(sandMaterial,/tileable:true/,'Sand albedo must declare tileable output.');
-assert.match(sandMaterial,/makeCoastalSandNormalMap\(texCoastalSand\)/,'A dedicated normal map must be generated from the V2 albedo.');
-assert.match(sandMaterial,/makeCoastalSandRoughnessMap\(texCoastalSand\)/,'A dedicated matte roughness map must be generated from the V2 albedo.');
+assert.match(sandMaterial,/makeCoastalSandNormalMap\(texCoastalSandFallback\)/,'A dedicated normal map must be generated from the V2 albedo.');
+assert.match(sandMaterial,/makeCoastalSandRoughnessMap\(texCoastalSandFallback\)/,'A dedicated matte roughness map must be generated from the V2 albedo.');
 assert.match(sandMaterial,/wrapU=B\.Texture\.WRAP_ADDRESSMODE/);
 assert.match(sandMaterial,/wrapV=B\.Texture\.WRAP_ADDRESSMODE/);
 assert.match(sandMaterial,/repeatMark/,'All fine grains and pebbles must wrap around tile edges.');
 assert.match(sandMaterial,/repeatingWaveBands:false/,'The new sand must explicitly exclude repeated wave bands.');
+assert.match(sandMaterial,/source:'ambientCG Ground 060 2K JPG'/,'Arena V2 must identify the shipped material source.');
+for(const file of ['sand-color.jpg','sand-normal-gl.jpg','sand-roughness.jpg']){
+  assert.ok(sandMaterial.includes('./assets/textures/'+file),'Arena V2 must load its shipped PBR map: '+file);
+}
+assert.match(sandMaterial,/function loadCoastalPbrTexture\\(url,name,gammaSpace\\)/);
+assert.match(sandMaterial,/function applyCoastalPbrTexturesToScene\\(\\)/);
+assert.match(sandMaterial,/coastalPbrTextureState\\.status==='ready'/);
+assert.match(sandMaterial,/textureMapsReady&&typeof material\\?\\.hasTexture==='function'/);
 assert.doesNotMatch(sandMaterial,/bezierCurveTo|createLinearGradient/,'The new sand must not reintroduce visible directional ripple bands.');
 assert.match(html,/M\.sand\.bumpTexture\.level=\.42/,'V2 sand normal relief must remain shallow and matte.');
 
