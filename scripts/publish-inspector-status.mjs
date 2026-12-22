@@ -295,41 +295,61 @@ async function main(){
       assets:persistence.assets||0,indexPath
     }));
     const captureScope=sourceComparison.capturePlan?.scope;
-    if(captureScope==='matched-original-16'||captureScope==='island-coast-closeup-24'){
+    if(captureScope==='matched-original-16'){
+      const sourceOriginalRunId=String(sourceComparison.capturePlan.sourceOriginalRunId||'');
+      if(!/^\\d+$/.test(sourceOriginalRunId))throw new Error('La comparación de primeros planos no declara un ID de archivo original válido.');
       const existingCatalog=await readPublishedJson('comparison-catalog.json');
-      let catalog=null;
-      if(captureScope==='matched-original-16'){
-        const sourceOriginalRunId=String(sourceComparison.capturePlan.sourceOriginalRunId||'');
-        if(!/^\d+$/.test(sourceOriginalRunId))throw new Error('La comparación de primeros planos no declara un ID de archivo original válido.');
-        catalog={
-          schema:1,updatedAt:new Date().toISOString(),
-          original:{runId:sourceOriginalRunId,indexPath:'runs/'+sourceOriginalRunId+'-comparison.json',pairCount:104,label:'Archivo original · 104 comparaciones'},
-          focused:{runId:RUN_ID,indexPath:indexPath,sourceOriginalRunId,pairCount:16,matchedCameras:true,
-            selectedIslands:sourceComparison.capturePlan.selectedIslands||[5,6],
-            selectedProfiles:sourceComparison.capturePlan.selectedProfiles||['surf-foam','wet-dry-transition']}
-        };
-        if(existingCatalog?.recent)catalog.recent=existingCatalog.recent;
-      }else{
-        const verifiedPairs=comparisonIndex.zones.reduce((sum,zone)=>sum+zone.phases.filter(phase=>
-          phase.before.cameraVerified&&phase.after.cameraVerified).length,0);
-        if(verifiedPairs!==24)throw new Error('Los primeros planos independientes no contienen las 24 parejas verificadas esperadas.');
-        if(!existingCatalog?.original||Number(existingCatalog.original.pairCount)!==104||
-           !existingCatalog?.focused||Number(existingCatalog.focused.pairCount)!==16||
-           existingCatalog.focused.matchedCameras!==true){
-          throw new Error('No se puede enlazar la nueva tanda sin conservar primero el archivo original de 104 y sus 16 cámaras emparejadas.');
-        }
-        catalog={
-          ...existingCatalog,schema:1,updatedAt:new Date().toISOString(),
-          recent:{runId:RUN_ID,indexPath:indexPath,pairCount:24,matchedCameras:false,
-            selectedIslands:sourceComparison.capturePlan.selectedIslands||[1],
-            selectedProfiles:sourceComparison.capturePlan.selectedProfiles||['surf-foam','wet-dry-transition'],
-            label:'Primeros planos recientes · 24 comparaciones independientes'}
-        };
-      }
-      await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\n'),
-        'Preserve 104 original pairs, 16 matched close-ups and latest independent close-ups');
+      const catalog={
+        schema:1,updatedAt:new Date().toISOString(),
+        original:{runId:sourceOriginalRunId,indexPath:'runs/'+sourceOriginalRunId+'-comparison.json',pairCount:104,label:'Archivo original · 104 comparaciones'},
+        focused:{runId:RUN_ID,indexPath:indexPath,sourceOriginalRunId,pairCount:16,matchedCameras:true,
+          selectedIslands:sourceComparison.capturePlan.selectedIslands||[5,6],
+          selectedProfiles:sourceComparison.capturePlan.selectedProfiles||['surf-foam','wet-dry-transition']}
+      };
+      if(existingCatalog?.recent)catalog.recent=existingCatalog.recent;
+      if(existingCatalog?.latest)catalog.latest=existingCatalog.latest;
+      await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\\n'),
+        'Preserve original archive, matched close-ups and latest coastal capture');
       comparisonCatalogStatus={status:'published',path:'comparison-catalog.json',
-        originalRunId:catalog.original.runId,focusedRunId:catalog.focused.runId,recentRunId:catalog.recent?.runId||null};
+        originalRunId:catalog.original.runId,focusedRunId:catalog.focused.runId,recentRunId:catalog.recent?.runId||null,
+        latestRunId:catalog.latest?.runId||null};
+      console.log('[INSPECTOR_COMPARISON_CATALOG_PUBLISHED] '+JSON.stringify(comparisonCatalogStatus));
+    }else if(['island-coast-smoke-4','island-coast-closeup-24','island-coast-40'].includes(captureScope)){
+      const existingCatalog=await readPublishedJson('comparison-catalog.json');
+      if(!existingCatalog?.original||Number(existingCatalog.original.pairCount)!==104||
+         !existingCatalog?.focused||Number(existingCatalog.focused.pairCount)!==16||
+         existingCatalog.focused.matchedCameras!==true){
+        throw new Error('No se puede publicar la última tanda sin conservar el archivo original de 104 y sus 16 cámaras emparejadas.');
+      }
+      const verifiedPairs=comparisonIndex.zones.reduce((sum,zone)=>sum+zone.phases.filter(phase=>
+        phase.before.cameraVerified&&phase.after.cameraVerified).length,0);
+      if(!Number.isInteger(verifiedPairs)||verifiedPairs<1){
+        throw new Error('La última tanda no contiene parejas con ambas cámaras verificadas.');
+      }
+      if(captureScope==='island-coast-smoke-4'&&verifiedPairs!==4){
+        throw new Error('La prueba rápida debe contener exactamente cuatro parejas verificadas.');
+      }
+      if(captureScope==='island-coast-closeup-24'&&verifiedPairs!==24){
+        throw new Error('Los primeros planos independientes no contienen las 24 parejas verificadas esperadas.');
+      }
+      const latest={
+        runId:RUN_ID,indexPath:indexPath,pairCount:verifiedPairs,captureScope,matchedCameras:false,
+        selectedIslands:sourceComparison.capturePlan.selectedIslands||[1],
+        selectedProfiles:sourceComparison.capturePlan.selectedProfiles||['surf-foam','wet-dry-transition'],
+        label:'Última tanda publicada · '+verifiedPairs+' comparaciones independientes'
+      };
+      const catalog={...existingCatalog,schema:1,updatedAt:new Date().toISOString(),latest};
+      if(captureScope==='island-coast-closeup-24'){
+        catalog.recent={runId:RUN_ID,indexPath:indexPath,pairCount:24,matchedCameras:false,
+          selectedIslands:sourceComparison.capturePlan.selectedIslands||[1],
+          selectedProfiles:sourceComparison.capturePlan.selectedProfiles||['surf-foam','wet-dry-transition'],
+          label:'Primeros planos recientes · 24 comparaciones independientes'};
+      }
+      await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\\n'),
+        'Preserve 104 original pairs, 16 matched close-ups and automatically add the latest verified coastal batch');
+      comparisonCatalogStatus={status:'published',path:'comparison-catalog.json',
+        originalRunId:catalog.original.runId,focusedRunId:catalog.focused.runId,recentRunId:catalog.recent?.runId||null,
+        latestRunId:catalog.latest.runId,latestPairCount:catalog.latest.pairCount};
       console.log('[INSPECTOR_COMPARISON_CATALOG_PUBLISHED] '+JSON.stringify(comparisonCatalogStatus));
     }
 
