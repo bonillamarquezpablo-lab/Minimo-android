@@ -756,7 +756,7 @@ async function bootGame(label, url) {
 
   const target = new URL(url);
   target.searchParams.set('test', '1');
-  target.searchParams.set('captureBackend',['single-view','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24'].includes(captureScope)?'canvas':'render-target');
+  target.searchParams.set('captureBackend',['single-view','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope)?'canvas':'render-target');
   target.searchParams.delete('coastref');
   await page.goto(target.href, { waitUntil: 'domcontentloaded', timeout: 90000 });
 
