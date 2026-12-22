@@ -2750,7 +2750,6 @@ startupModelPrefetchReport.status='fetching-in-background';
   texture.uScale=repeat;texture.vScale=repeat;material.specularColor=new B.Color3(.045,.045,.045);
  }
  const texGrass=makePatternTexture('Detailed grass albedo','#617a48',['#a4b96e','#49683c','#c1c18a','#3a5a40'],'grass',isPerformanceMode?(isConstrainedMobile?512:1024):2048,true);
- const texSand=makePatternTexture('Pebbled sand albedo','#ad9870',['#dfc99b','#786c55','#e8d9b8'],'sand',isPerformanceMode?(isConstrainedMobile?256:512):1024,true);
  function makeLivingCoastalSandTexture(){
   // Keep the established device tiers: 1K Quality, 768 Performance and 512 constrained mobile.
   const size=isPerformanceMode?(isConstrainedMobile?512:768):1024;
