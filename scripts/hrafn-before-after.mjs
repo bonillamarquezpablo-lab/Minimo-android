@@ -344,20 +344,33 @@ async function captureZoneFrame(page, shot, phase, label) {
           throw new Error('The presented WebGL canvas returned an invalid PNG Blob: '+JSON.stringify({type:blob?.type,size:blob?.size}));
         }
         const bitmap=await createImageBitmap(blob);
-        const sampleCanvas=document.createElement('canvas');sampleCanvas.width=48;sampleCanvas.height=27;
+        const sampleCanvas=document.createElement('canvas');sampleCanvas.width=96;sampleCanvas.height=54;
         const sampleContext=sampleCanvas.getContext('2d',{willReadFrequently:true});
         sampleContext.drawImage(bitmap,0,0,sampleCanvas.width,sampleCanvas.height);
         const pixels=sampleContext.getImageData(0,0,sampleCanvas.width,sampleCanvas.height).data;
+        const luminance=new Float32Array(sampleCanvas.width*sampleCanvas.height);
         let minLuma=255,maxLuma=0,sumLuma=0,nonFlat=0;const buckets=new Set();
-        for(let i=0;i<pixels.length;i+=4){
-          const luma=Math.round(.2126*pixels[i]+.7152*pixels[i+1]+.0722*pixels[i+2]);
+        for(let pixel=0,index=0;pixel<pixels.length;pixel+=4,index++){
+          const luma=Math.round(.2126*pixels[pixel]+.7152*pixels[pixel+1]+.0722*pixels[pixel+2]);
+          luminance[index]=luma;
           minLuma=Math.min(minLuma,luma);maxLuma=Math.max(maxLuma,luma);sumLuma+=luma;buckets.add(luma>>3);
-          if(pixels[i+3]>0&&luma>4)nonFlat++;
+          if(pixels[pixel+3]>0&&luma>4)nonFlat++;
         }
+        let gradientSum=0,gradientSamples=0;
+        for(let y=0;y<sampleCanvas.height-1;y++){
+          for(let x=0;x<sampleCanvas.width-1;x++){
+            const index=y*sampleCanvas.width+x;
+            gradientSum+=Math.abs(luminance[index+1]-luminance[index])+Math.abs(luminance[index+sampleCanvas.width]-luminance[index]);
+            gradientSamples+=2;
+          }
+        }
+        const edgeEnergy=Number((gradientSum/Math.max(1,gradientSamples)).toFixed(3));
+        const focusStatus=edgeEnergy>=2?'clear':edgeEnergy>=.9?'review':'soft';
         bitmap.close?.();
-        const imageAudit={method:'browser-decode-and-sampled-pixel-audit',sampleWidth:48,sampleHeight:27,
-          minLuma,maxLuma,meanLuma:Number((sumLuma/(pixels.length/4)).toFixed(2)),
-          luminanceBuckets:buckets.size,nonFlatRatio:Number((nonFlat/(pixels.length/4)).toFixed(3)),decoded:true};
+        const imageAudit={method:'browser-decode-pixel-and-focus-audit',sampleWidth:96,sampleHeight:54,
+          minLuma,maxLuma,meanLuma:Number((sumLuma/luminance.length).toFixed(2)),
+          luminanceBuckets:buckets.size,nonFlatRatio:Number((nonFlat/luminance.length).toFixed(3)),
+          edgeEnergy,focusStatus,decoded:true};
         if(maxLuma-minLuma<12||buckets.size<8||imageAudit.nonFlatRatio<.05){
           throw new Error('La imagen PNG se puede decodificar, pero parece vacía, plana o casi negra: '+JSON.stringify(imageAudit));
         }
@@ -563,7 +576,7 @@ async function buildComparisonShots(page) {
     }
     const baseAngleDegrees=(45+islandIndex*137.508)%360;
     // Keep every view on one coastal sector; nearby angle offsets avoid scanning unrelated shores.
-    const cameraOffsetsDegrees=captureScope==='island-coast-closeup-24'?[-22,0,22]:captureScope==='island-coast-40'?[-18,-9,0,9,18]:[0];
+    const cameraOffsetsDegrees=captureScope==='island-coast-closeup-24'?[-22,0,22]:captureScope==='island-coast-smoke-4'?[0]:captureScope==='island-coast-40'?[-18,-9,0,9,18]:[0];
     for(const [viewIndex,angleOffsetDegrees] of cameraOffsetsDegrees.entries()){
       const angleDegrees=(baseAngleDegrees+angleOffsetDegrees+360)%360;
       const angle=angleDegrees*Math.PI/180;
@@ -670,12 +683,28 @@ function saveManifest() {
   const afterVerified=after.filter(item=>item.cameraVerified===true).length;
   const verifiedPairs=(manifest.zones||[]).reduce((sum,zone)=>sum+(zone.phases||[]).filter(row=>row.before?.cameraVerified===true&&row.after?.cameraVerified===true).length,0);
   const missingPairs=(manifest.zones||[]).flatMap(zone=>(zone.phases||[]).filter(row=>row.before?.cameraVerified!==true||row.after?.cameraVerified!==true).map(row=>zone.id+'/'+row.id));
-  manifest.progress={updatedAt:new Date().toISOString(),stage:beforeVerified<expected?'before':afterVerified<expected?'after':'validation',
-    beforeVerified,afterVerified,expected,verifiedPairs,missingPairs};
+  const allCaptures=[...before.map(item=>({...item,build:'before'})),...after.map(item=>({...item,build:'after'}))];
+  const captureDurations=allCaptures.map(item=>Number(item.captureMs)).filter(value=>Number.isFinite(value)&&value>0);
+  const averageCaptureMs=captureDurations.length?Math.round(captureDurations.reduce((sum,value)=>sum+value,0)/captureDurations.length):null;
+  const remainingFrames=Math.max(0,expected*2-beforeVerified-afterVerified);
+  const elapsedMs=Math.max(0,Date.now()-Date.parse(manifest.createdAt));
+  const lastBefore=before[before.length-1]||null,lastAfter=after[after.length-1]||null;
+  const lastCapture=lastAfter?{build:'after',zoneId:lastAfter.zoneId,phase:lastAfter.phase,file:lastAfter.file,captureMs:lastAfter.captureMs}
+    :lastBefore?{build:'before',zoneId:lastBefore.zoneId,phase:lastBefore.phase,file:lastBefore.file,captureMs:lastBefore.captureMs}:null;
+  const focusReviewCaptures=allCaptures.filter(item=>['review','soft'].includes(item.visualAudit?.focusStatus));
+  const stage=beforeVerified<expected?'before':afterVerified<expected?'after':'validation';
+  manifest.progress={updatedAt:new Date().toISOString(),stage,beforeVerified,afterVerified,expected,verifiedPairs,missingPairs,
+    percent:expected?Number(((beforeVerified+afterVerified)/(expected*2)*100).toFixed(1)):0,
+    elapsedMs,averageCaptureMs,remainingFrames,
+    estimatedRemainingMs:averageCaptureMs===null?null:averageCaptureMs*remainingFrames,
+    lastCapture,focusReviewCount:focusReviewCaptures.length};
   const temporary = path.join(output, 'manifest.json.tmp');
   fs.writeFileSync(temporary, JSON.stringify(manifest, null, 2) + '\n');
   fs.renameSync(temporary, path.join(output, 'manifest.json'));
-  console.log('[HRAFN_CAPTURE_PROGRESS] '+JSON.stringify({stage:manifest.progress.stage,before:beforeVerified,after:afterVerified,expected,verifiedPairs,missing:missingPairs.length}));
+  console.log('[HRAFN_CAPTURE_PROGRESS] '+JSON.stringify({stage:manifest.progress.stage,percent:manifest.progress.percent,
+    before:beforeVerified,after:afterVerified,expected,verifiedPairs,missing:missingPairs.length,
+    etaMs:manifest.progress.estimatedRemainingMs,lastCapture:manifest.progress.lastCapture,
+    focusReview:manifest.progress.focusReviewCount}));
 }
 
 
