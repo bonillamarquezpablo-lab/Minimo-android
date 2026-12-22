@@ -163,12 +163,12 @@ async function publishComparisonPreviews(){
       if(!zoneId)throw new Error('Se encontró una zona sin identificador.');
       const rows=Array.isArray(zone.phases)?zone.phases:[];
       const fullResolution=zone.phasePreviews||{};
-      previews[zoneId]={label:zone.label||zoneId,islandIndex:zone.islandIndex??null,before:{},after:{},difference:{}};
+      previews[zoneId]={label:zone.label||zoneId,islandIndex:zone.islandIndex??null,before:{},after:{},difference:{},sandDifference:{},sandMask:{}};
       for(const phase of phases){
         const phaseId=String(phase.id||'');
         const row=rows.find(item=>item.id===phaseId);
         if(!row?.before?.cameraVerified||!row?.after?.cameraVerified)throw new Error('Cámara no verificada en '+zoneId+'/'+phaseId+'.');
-        for(const kind of ['before','after','difference']){
+        for(const kind of ['before','after','difference','sandDifference','sandMask']){
           const filename=fullResolution[kind]?.[phaseId];
           if(typeof filename!=='string'||path.basename(filename)!==filename)throw new Error('Falta el nombre de la imagen de resolución completa: '+zoneId+'/'+phaseId+'/'+kind);
           const file=path.join(root,filename);
@@ -196,7 +196,7 @@ async function publishComparisonPreviews(){
     result.assets=published;
     result.previews=previews;
     result.publishedAt=new Date().toISOString();
-    result.assetMode='full-resolution-per-zone-per-hour';
+    result.assetMode='full-resolution-before-after-scene-difference-and-sand-only-per-zone-per-hour';
     console.log('[INSPECTOR_PREVIEWS_PUBLISHED] '+JSON.stringify({runId:STATUS_RUN_ID,zones:result.zones,assets:published,status:result.status,assetMode:result.assetMode}));
   }catch(error){
     result.zones=Object.keys(previews).length;
