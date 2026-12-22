@@ -264,6 +264,12 @@ const coastalPrepEnd=game.indexOf(' const isLand=(x,z)=>',coastalPrepStart);
 assert.ok(coastalPrepStart>=0&&coastalPrepEnd>coastalPrepStart,
   'The coastal state preparation routine must have a bounded, inspectable scope.');
 const coastalPrepSource=game.slice(coastalPrepStart,coastalPrepEnd);
+assert.match(coastalPrepSource,/const inspectionStepSeconds=1\/12;/,
+  'The capture routine must define its timestep locally; GroundDynamics constants are private to another scope.');
+assert.match(coastalPrepSource,/GroundDynamics\.update\(inspectionStepSeconds\+\.001/,
+  'The coastal inspection must call GroundDynamics with its own local timestep.');
+assert.doesNotMatch(coastalPrepSource,/BEACH_STATE_INTERVAL/,
+  'The capture routine must not reference the private BEACH_STATE_INTERVAL constant.');
 assert.doesNotMatch(coastalPrepSource,/beachWorkLayer|processBeachWorkChunk|beachWorkCellCursor|beachWorkVertexCursor/,
   'Inspection must not access the private GroundDynamics work queue outside its closure.');
 for(const method of ['coastalWorkState','resetCoastalWorkForInspection','processCoastalWorkChunkForInspection']){
