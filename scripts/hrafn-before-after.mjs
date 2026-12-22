@@ -1145,3 +1145,5 @@ try {
   if(after?.page)await safeClosePage(after.page);
   await safeCloseBrowser(browser);
 }
+
+// [coastal-smoke-4] Re-run the four-pair Island 1 A/B validation after fixing Inspector workflow test syntax.
