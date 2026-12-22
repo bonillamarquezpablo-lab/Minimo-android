@@ -371,7 +371,7 @@ async function main(){
         label:'Última captura publicada · '+verifiedPairs+' comparaciones verificadas'
       };
       const catalog={...existingCatalog,schema:1,updatedAt:new Date().toISOString(),latest};
-      await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\\n'),
+      await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\n'),
         'Automatically add the latest verified capture while preserving the original comparison archive');
       comparisonCatalogStatus={status:'published',path:'comparison-catalog.json',
         originalRunId:catalog.original.runId,focusedRunId:catalog.focused.runId,recentRunId:catalog.recent?.runId||null,
