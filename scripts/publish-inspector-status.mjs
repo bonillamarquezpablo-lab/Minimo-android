@@ -20,6 +20,15 @@ function readJson(file){
   try{return JSON.parse(fs.readFileSync(file,'utf8'));}catch{return null;}
 }
 
+async function readPublishedJson(relativePath){
+  const response=await fetch(API+relativePath+'?ref='+encodeURIComponent(BRANCH),{headers:HEADERS,cache:'no-store'});
+  if(response.status===404)return null;
+  if(!response.ok)throw new Error('No se pudo leer '+relativePath+' desde el historial: HTTP '+response.status);
+  const payload=await response.json();
+  if(typeof payload.content!=='string')return null;
+  return JSON.parse(Buffer.from(payload.content.replace(/\s/g,''),'base64').toString('utf8'));
+}
+
 async function putFile(relativePath,bytes,message){
   const endpoint=API+relativePath;
   const content=Buffer.from(bytes).toString('base64');
@@ -284,9 +293,11 @@ async function main(){
         phase.before.cameraVerified&&phase.after.cameraVerified).length,0),
       assets:persistence.assets||0,indexPath
     }));
-    if(sourceComparison.capturePlan?.scope==='matched-original-16'){
+    const captureScope=sourceComparison.capturePlan?.scope;
+    if(captureScope==='matched-original-16'){
       const sourceOriginalRunId=String(sourceComparison.capturePlan.sourceOriginalRunId||'');
       if(!/^\d+$/.test(sourceOriginalRunId))throw new Error('La comparación de primeros planos no declara un ID de archivo original válido.');
+      const existingCatalog=await readPublishedJson('comparison-catalog.json');
       const catalog={
         schema:1,updatedAt:new Date().toISOString(),
         original:{runId:sourceOriginalRunId,indexPath:'runs/'+sourceOriginalRunId+'-comparison.json',pairCount:104,label:'Archivo original · 104 comparaciones'},
@@ -294,9 +305,53 @@ async function main(){
           selectedIslands:sourceComparison.capturePlan.selectedIslands||[5,6],
           selectedProfiles:sourceComparison.capturePlan.selectedProfiles||['surf-foam','wet-dry-transition']}
       };
+      if(existingCatalog?.recent)catalog.recent=existingCatalog.recent;
+      if(existingCatalog?.latest)catalog.latest=existingCatalog.latest;
       await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\n'),
-        'Link original 104-image archive with its 16 matched close-up comparisons');
-      comparisonCatalogStatus={status:'published',path:'comparison-catalog.json',originalRunId:sourceOriginalRunId,focusedRunId:RUN_ID};
+        'Preserve the previous archive and latest verified coastal capture batch');
+      comparisonCatalogStatus={status:'published',path:'comparison-catalog.json',
+        originalRunId:catalog.original.runId,focusedRunId:catalog.focused.runId,
+        recentRunId:catalog.recent?.runId||null,latestRunId:catalog.latest?.runId||null};
+      console.log('[INSPECTOR_COMPARISON_CATALOG_PUBLISHED] '+JSON.stringify(comparisonCatalogStatus));
+    }else if(['island-coast-smoke-4','island-coast-closeup-24','island-coast-40'].includes(captureScope)){
+      const existingCatalog=await readPublishedJson('comparison-catalog.json');
+      if(!existingCatalog?.original||Number(existingCatalog.original.pairCount)!==104||
+         !existingCatalog?.focused||Number(existingCatalog.focused.pairCount)!==16||
+         existingCatalog.focused.matchedCameras!==true){
+        throw new Error('No se puede publicar la última tanda sin conservar el archivo original de 104 y sus 16 cámaras emparejadas.');
+      }
+      const verifiedPairs=comparisonIndex.zones.reduce((sum,zone)=>sum+zone.phases.filter(phase=>
+        phase.before.cameraVerified&&phase.after.cameraVerified).length,0);
+      if(!Number.isInteger(verifiedPairs)||verifiedPairs<1){
+        throw new Error('La última tanda no contiene parejas con ambas cámaras verificadas.');
+      }
+      if(captureScope==='island-coast-smoke-4'&&verifiedPairs!==4){
+        throw new Error('La prueba rápida debe contener exactamente cuatro parejas verificadas.');
+      }
+      if(captureScope==='island-coast-closeup-24'&&verifiedPairs!==24){
+        throw new Error('Los primeros planos independientes no contienen las 24 parejas verificadas esperadas.');
+      }
+      if(captureScope==='island-coast-40'&&verifiedPairs!==40){
+        throw new Error('La tanda costera completa no contiene las 40 parejas verificadas esperadas.');
+      }
+      const latest={
+        runId:RUN_ID,indexPath:indexPath,pairCount:verifiedPairs,captureScope,matchedCameras:false,
+        selectedIslands:sourceComparison.capturePlan.selectedIslands||[1],
+        selectedProfiles:sourceComparison.capturePlan.selectedProfiles||['surf-foam','wet-dry-transition'],
+        label:'Última tanda publicada · '+verifiedPairs+' comparaciones independientes'
+      };
+      const catalog={...existingCatalog,schema:1,updatedAt:new Date().toISOString(),latest};
+      if(captureScope==='island-coast-closeup-24'){
+        catalog.recent={runId:RUN_ID,indexPath:indexPath,pairCount:24,matchedCameras:false,
+          selectedIslands:sourceComparison.capturePlan.selectedIslands||[1],
+          selectedProfiles:sourceComparison.capturePlan.selectedProfiles||['surf-foam','wet-dry-transition'],
+          label:'Primeros planos recientes · 24 comparaciones independientes'};
+      }
+      await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\n'),
+        'Preserve 104 original pairs, 16 matched close-ups and publish latest verified coastal batch');
+      comparisonCatalogStatus={status:'published',path:'comparison-catalog.json',
+        originalRunId:catalog.original.runId,focusedRunId:catalog.focused.runId,
+        recentRunId:catalog.recent?.runId||null,latestRunId:catalog.latest.runId,latestPairCount:catalog.latest.pairCount};
       console.log('[INSPECTOR_COMPARISON_CATALOG_PUBLISHED] '+JSON.stringify(comparisonCatalogStatus));
     }
   }
