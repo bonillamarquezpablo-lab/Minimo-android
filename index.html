@@ -4875,6 +4875,15 @@ void main(void){
   }
   if(performance.now()>=deadline)throw new Error('Se agotó el tiempo de preparación costera antes de completar la inspección.');
   await syncActiveTidalFoamIsland();
+  // The capture runner may stop Babylon's render loop after its first view.
+  // Complete one full foam update here so every later island has real shore geometry too.
+  tidalFoamWorkPending=false;tidalFoamAccumulator=TIDAL_FOAM_UPDATE_STEP;
+  let foamSlices=0;
+  while((tidalFoamWorkPending||tidalFoamAccumulator>=TIDAL_FOAM_UPDATE_STEP)&&performance.now()<deadline){
+   animateWater(0);foamSlices++;
+   if((foamSlices&3)===0)await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  if(tidalFoamWorkPending)throw new Error('La espuma de la rompiente no terminó de prepararse en la isla '+(islandIndex+1)+'.');
   for(let frame=0;frame<3;frame++)await new Promise(resolve=>requestAnimationFrame(resolve));
   const readyCellCount=countReadyCells(),totalCells=layer.coastalState.size;
   const stateComplete=readyCellCount===totalCells&&!beachWorkLayer&&layer.inspectionStatePrepared===true;
