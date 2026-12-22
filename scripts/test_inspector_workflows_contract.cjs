@@ -48,7 +48,6 @@ assert.ok(!/^  pull_request:/m.test(mainTriggers),'Pull requests must not launch
 assert.ok(!scopedPush.includes('scripts/test_mobile_startup_loading.cjs')&&!scopedPush.includes('scripts/test_wildlife_runtime_contract.cjs'),'Unrelated runtime and gameplay tests must not launch the full cloud lab.');
 assert.ok(mainTriggers.includes("'scripts/hrafn-before-after.mjs'"),
   'Capture runner edits must launch the focused capture validation workflow; orchestration-only edits stay out of the full-world audit.');
-  'Capture runner and workflow edits must launch the focused capture validation workflow.');
 const hrafnTriggers=hrafn.slice(hrafn.indexOf('on:\n'),hrafn.indexOf('\npermissions:'));
 assert.ok(hrafnTriggers.includes('workflow_dispatch:')&&!/^  pull_request:/m.test(hrafnTriggers),'Hrafn measurements must also be manual-only.');
 assert.match(validate,/pull_request:/,'Ordinary pull-request validation must remain enabled.');
