@@ -242,6 +242,7 @@ assert.match(game,/coastalPbrTextureState\.status==='ready'/,
 assert.match(game,/function applyCoastalPbrTexturesToScene\(\)/);
 assert.match(capture,/await api\.prepareCoastalPbrTextures\(\{timeoutMs:120000\}\)/,
   'A/B capture must wait for the real maps before it activates and photographs Arena V2.');
+assert.match(capture,/coastalPbrTextures:result\.coastalPbrTextures\|\|null/,'Each saved after-image must preserve the three-map PBR proof.');
 assert.match(capture,/coastalPbrTextures:prepared\.coastalPbrTextures/,
   'The saved A/B evidence must record the exact three PBR source maps.');
 assert.match(capture,/coastalIntegration\.textureMapsReady!==true/,
