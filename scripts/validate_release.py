@@ -1465,6 +1465,8 @@ def main() -> None:
         "coastalWorkState=()=>({pending:!!beachWorkLayer",
         "resetCoastalWorkForInspection",
         "processCoastalWorkChunkForInspection",
+        "return {update,reset,cancelBeachWorkForIsland:index=>",
+        "GroundDynamics.cancelBeachWorkForIsland(previousIndex)",
         "GroundDynamics.coastalWorkState().pending",
         "GroundDynamics.processCoastalWorkChunkForInspection()",
         "const coastalPbrRuntimeTargets={seabedMaterial:null,beachLayers:null}",
