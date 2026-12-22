@@ -363,3 +363,12 @@ assert.ok(inspectorHtml.includes('diagnostic-triage-core.js?v=1') &&
   inspectorHtml.includes('unified-workbench.css?v=25') &&
   inspectorHtml.includes('unified-workbench.js?v=28'),
   "The live session report must use the shared triage module and current Inspector asset versions.");
+
+
+assert.ok(liveDiagnostics.includes("classifyGpuRendererEvidence") &&
+  liveDiagnostics.includes("rendererEvidence"),
+  "The live report must retain the browser-reported GPU identity and its evidence classification.");
+assert.ok(workbench.includes("GPU / renderizador") &&
+  workbench.includes("no sirve para certificar los FPS de la GPU del móvil") &&
+  workbench.includes("no se atribuye esta sesión a un modelo físico"),
+  "The Inspector must distinguish recognized hardware, software rendering and unknown adapters without overstating device verification.");
