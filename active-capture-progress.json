@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "runId": "51116255904",
-  "status": "running",
+  "status": "completed",
   "startedAt": "2026-12-22T16:58:17.208Z",
-  "updatedAt": "2026-12-22T17:23:48.914Z",
+  "updatedAt": "2026-12-22T17:23:51.113Z",
   "capturePlan": {
     "scope": "full",
     "framesPerBuild": 104,
@@ -11,7 +11,7 @@
     "selectedProfiles": null
   },
   "progress": {
-    "updatedAt": "2026-12-22T17:23:48.481Z",
+    "updatedAt": "2026-12-22T17:23:50.645Z",
     "stage": "validation",
     "beforeVerified": 104,
     "afterVerified": 104,
@@ -19,7 +19,7 @@
     "verifiedPairs": 104,
     "missingPairs": [],
     "percent": 100,
-    "elapsedMs": 1531273,
+    "elapsedMs": 1533437,
     "averageCaptureMs": 3944,
     "remainingFrames": 0,
     "estimatedRemainingMs": 0,
