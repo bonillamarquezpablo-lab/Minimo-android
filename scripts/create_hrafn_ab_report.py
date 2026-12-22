@@ -185,7 +185,7 @@ elif capture_scope == "matched-original-16":
                 for key in ("x", "y", "z", "targetX", "targetY", "targetZ"):
                     if key not in reference or key not in camera or abs(float(reference[key]) - float(camera[key])) > 0.001:
                         raise SystemExit("A close-up camera differs from its stored original coordinate: " + key)
-elif capture_scope not in ("single-view", "island-coast-40", "island-coast-closeup-24"):
+elif capture_scope not in ("single-view", "island-coast-40", "island-coast-closeup-24", "island-coast-smoke-4"):
     raise SystemExit("Unknown coastal A/B capture scope: " + capture_scope)
 if len(zones) != expected_zones:
     raise SystemExit("The coastal A/B zone count does not match the declared capture scope.")
