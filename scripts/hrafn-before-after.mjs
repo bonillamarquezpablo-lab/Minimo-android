@@ -86,8 +86,21 @@ function inspectPng(buffer, label) {
 }
 
 function inspectCameraPair(before, after, label) {
-  if(after?.coastalIntegration?.ready!==true||after.coastalIntegration.islandIndex!==after.islandIndex){
-    throw new Error(label+': la arena V2 no quedó confirmada en la isla fotografiada.');
+  if(after?.coastalIntegration?.ready!==true||after.coastalIntegration.islandIndex!==after.islandIndex||
+     after.coastalIntegration.textureMapsReady!==true){
+    throw new Error(label+': la arena V2 no quedó confirmada con sus tres mapas PBR reales en la isla fotografiada.');
+  }
+  const coastalMaps=after.coastalPbrTextures||after.coastalStatePrepared?.textureMaps;
+  const expectedMapFiles={
+    albedo:'./assets/textures/sand-color.jpg',
+    normal:'./assets/textures/sand-normal-gl.jpg',
+    roughness:'./assets/textures/sand-roughness.jpg'
+  };
+  if(coastalMaps?.ready!==true||coastalMaps?.source!=='ambientCG Ground 060 2K JPG'||
+     JSON.stringify(coastalMaps?.files)!==JSON.stringify(expectedMapFiles)||
+     !['albedo','normal','roughness'].every(key=>
+       Number(coastalMaps?.sizes?.[key]?.width)>=1024&&Number(coastalMaps?.sizes?.[key]?.height)>=1024)){
+    throw new Error(label+': se rechaza la captura: los tres mapas PBR no están cargados con la resolución esperada. '+JSON.stringify(coastalMaps));
   }
   if(after?.coastalStatePrepared?.ready!==true||
      after.coastalStatePrepared?.state?.complete!==true||
@@ -163,14 +176,28 @@ async function captureZoneFrame(page, shot, phase, label) {
     }
     clock.pause();
     const clockState=clock.setTime(hour);
+    let coastalPbrTextures=null;
+    if(requireCoastalIntegration){
+      if(typeof api.prepareCoastalPbrTextures!=='function'){
+        throw new Error('El candidato no permite comprobar la carga de los tres mapas PBR de Arena V2.');
+      }
+      coastalPbrTextures=await api.prepareCoastalPbrTextures({timeoutMs:120000});
+      const files=coastalPbrTextures?.files||{};
+      if(coastalPbrTextures?.ready!==true||files.albedo!=='./assets/textures/sand-color.jpg'||
+         files.normal!=='./assets/textures/sand-normal-gl.jpg'||
+         files.roughness!=='./assets/textures/sand-roughness.jpg'){
+        throw new Error('Los mapas PBR reales de Arena V2 no están listos: '+JSON.stringify(coastalPbrTextures));
+      }
+    }
     let coastalIntegration=null;
     if(Number.isInteger(islandIndex)&&typeof api.setCoastalInspectionIsland==='function'){
       coastalIntegration=api.setCoastalInspectionIsland(islandIndex);
     }else if(requireCoastalIntegration){
       throw new Error('El candidato no permite activar y comprobar la arena V2 de la isla '+(islandIndex+1)+'.');
     }
-    if(requireCoastalIntegration&&(coastalIntegration?.ready!==true||coastalIntegration.islandIndex!==islandIndex)){
-      throw new Error('La arena V2 no está integrada y visible en la isla '+(islandIndex+1)+'.');
+    if(requireCoastalIntegration&&(coastalIntegration?.ready!==true||coastalIntegration.islandIndex!==islandIndex||
+      coastalIntegration.textureMapsReady!==true)){
+      throw new Error('La arena V2 no está integrada con sus tres mapas PBR reales en la isla '+(islandIndex+1)+'.');
     }
     api.setCamera(camera);
     api.setWaterState({time:hour,tide,freeze:true});
@@ -271,7 +298,7 @@ async function captureZoneFrame(page, shot, phase, label) {
       throw new Error('La cámara real de renderizado cambió antes de guardar la imagen: '+JSON.stringify({expected:camera,actual:renderedCameraReadback}));
     }
     return {clockState:clockReadback||clockState,cameraReadback:renderedCameraReadback,cameraVerified,
-      cameraControlMode:cameraControl.getMode(),waterReadback,frameBarrier,coastalIntegration,coastalStatePrepared,
+      cameraControlMode:cameraControl.getMode(),waterReadback,frameBarrier,coastalIntegration,coastalPbrTextures,coastalStatePrepared,
       preparationMs:Number((performance.now()-renderStarted).toFixed(1))};
   }, {camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural',usePresentedCanvas,islandIndex:shot.islandIndex,requireCoastalIntegration:label==='after'}), 120000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara y fotograma');
 
@@ -350,7 +377,7 @@ async function captureZoneFrame(page, shot, phase, label) {
     frameBarrier:{...prepared.frameBarrier,screenshotElapsedMs:captureResult.elapsedMs,samples:captureResult.samples},
     cameraReadback:prepared.cameraReadback,cameraVerified:prepared.cameraVerified,
     cameraControlMode:prepared.cameraControlMode,clockState:prepared.clockState,
-    coastalIntegration:prepared.coastalIntegration,coastalStatePrepared:prepared.coastalStatePrepared
+    coastalIntegration:prepared.coastalIntegration,coastalPbrTextures:prepared.coastalPbrTextures,coastalStatePrepared:prepared.coastalStatePrepared
   };
 }
 
