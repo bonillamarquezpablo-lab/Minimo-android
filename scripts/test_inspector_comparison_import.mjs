@@ -320,7 +320,7 @@ try{
   assert.equal(await remotePage.locator('#compareZone option').count(),36,'The original 104 archive, matched 16 close-ups and independent 24 recent views must appear together without a ZIP.');
   assert.match(await remotePage.locator('#compareImportStatus').textContent(),/Archivo original: 104 parejas/);
   assert.match(await remotePage.locator('#compareImportStatus').textContent(),/Primeros planos enlazados: 16 parejas/);
-  assert.match(await remotePage.locator('#compareImportStatus').textContent(),/Nuevos primeros planos: 24 parejas/);
+  assert.match(await remotePage.locator('#compareImportStatus').textContent(),/Primeros planos recientes: 24 parejas/);
   assert.match(await remotePage.locator('#compareImportStatus').textContent(),/encuadre independiente/);
   assert.match(await remotePage.locator('#compareZone option').first().textContent(),/^PRIMEROS PLANOS RECIENTES · INDEPENDIENTES ·/);
   await remotePage.locator('#compareRange').evaluate(el=>{el.value='63';el.dispatchEvent(new Event('input',{bubbles:true}));});
