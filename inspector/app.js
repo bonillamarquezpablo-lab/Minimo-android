@@ -1645,6 +1645,7 @@
       if(differenceScope==='sand'&&!activeDifferenceSandUrl)differenceScope='scene';
       syncDifferenceScopeButtons();
       const phaseComparison=selectedPhase?.comparison||{};
+      const sandRegion=phaseComparison.sandRegion||{};
       const measuredZoneRatios=phaseRows.map(row=>row?.comparison?.changedPixelRatio).filter(value=>value!==null&&value!==undefined&&Number.isFinite(Number(value))).map(Number);
       const zoneAverage=selectedZone.averageChangedPixelRatio!==null&&selectedZone.averageChangedPixelRatio!==undefined
         ?Number(selectedZone.averageChangedPixelRatio)
@@ -1660,6 +1661,8 @@
       setCompareText('compareCameraStatus',cameraVerified(selectedPhase)?'Verificada en ambos builds':'Pendiente de verificar');
       setCompareText('compareMeanDelta',phaseComparison.meanAbsoluteRgbDelta!==null&&phaseComparison.meanAbsoluteRgbDelta!==undefined?number(phaseComparison.meanAbsoluteRgbDelta,2)+' / 255 RGB':'—');
       setCompareText('compareEdgeDelta',phaseComparison.edgeEnergyDeltaPct!==null&&phaseComparison.edgeEnergyDeltaPct!==undefined?(Number(phaseComparison.edgeEnergyDeltaPct)>0?'+':'')+number(phaseComparison.edgeEnergyDeltaPct,1)+'%':'—');
+      setCompareText('compareSandDelta',sandRegion.status==='measured'&&sandRegion.changedPixelRatio!==null&&sandRegion.changedPixelRatio!==undefined?number(Number(sandRegion.changedPixelRatio)*100,1)+'%':sandRegion.status==='insufficient-sand-pixels'?'No medible':'—');
+      setCompareText('compareSandCoverage',sandRegion.maskCoveragePct!==null&&sandRegion.maskCoveragePct!==undefined?number(sandRegion.maskCoveragePct,1)+'% de la imagen':'Sin superficie localizada');
       setCompareText('compareCaptureStatus',ready?'Lista · cámara verificada':'No disponible para esta hora');
       setCompareText('compareVersionPair',(data?.builds?.before?.build||'Anterior')+' → '+(data?.builds?.after?.build||'Nueva'));
       setCompareText('phaseName',PHASES[phaseIndexForHeading]?.label||activePhase);
