@@ -431,6 +431,7 @@ assert.match(report,/2\.5 <= camera_distance <= 5\.0/);
 assert.match(report,/targetRadialDistanceMeters.*cameraRadialDistanceMeters/);
 
 
+// Runner/workflow edits are routed through the bounded smoke marker, never the 13-island patrol.
 const workflowTriggers=workflow.slice(workflow.indexOf('on:\n'),workflow.indexOf('\npermissions:'));
 assert.ok(workflowTriggers.includes("      - 'scripts/hrafn-before-after.mjs'")&&
   workflowTriggers.includes("      - '.github/workflows/coastal-reference.yml'")&&
