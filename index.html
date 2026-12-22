@@ -4163,7 +4163,17 @@ void main(void){
 }`;
   }
   const material=new B.ShaderMaterial('LivingBeachSandMaterial_'+index,scene,'norseLivingBeach',{attributes:['position','normal','uv','color'],uniforms:['world','worldViewProjection','beachTime','shoreFoamStrength','drySandStrength','wetSandStrength','shorelineSmoothness','cameraPos'],samplers:['sandSampler','sandRoughSampler','sandNormalSampler','beachStateSampler']});
-  material.setTexture('sandSampler',texCoastalSand);material.setTexture('sandRoughSampler',texCoastalSandRoughnessPbr);material.setTexture('sandNormalSampler',texCoastalSandNormalPbr);material.setTexture('beachStateSampler',coastalStateTexture);
+  const coastalTextureBindings=Object.freeze({
+   sandSampler:texCoastalSand,
+   sandRoughSampler:texCoastalSandRoughnessPbr,
+   sandNormalSampler:texCoastalSandNormalPbr
+  });
+  material.setTexture('sandSampler',coastalTextureBindings.sandSampler);
+  material.setTexture('sandRoughSampler',coastalTextureBindings.sandRoughSampler);
+  material.setTexture('sandNormalSampler',coastalTextureBindings.sandNormalSampler);
+  material.setTexture('beachStateSampler',coastalStateTexture);
+  // Keep the exact sampler-to-texture mapping inspectable without relying on private Babylon fields.
+  material.__norseCoastalTextureBindings=coastalTextureBindings;
   material.setFloat('beachTime',0);material.setFloat('shoreFoamStrength',.82);material.setFloat('drySandStrength',1);material.setFloat('wetSandStrength',1);material.setFloat('shorelineSmoothness',1);
   material.setVector3('cameraPos',scene.activeCamera&&scene.activeCamera.position?scene.activeCamera.position:v(0,6,0));
   material.backFaceCulling=false;material.alpha=1;material.transparencyMode=B.Material.MATERIAL_ALPHABLEND;material.disableDepthWrite=false;
@@ -4835,10 +4845,14 @@ void main(void){
   if(previousIndex>=0&&previousIndex!==index)disposeActiveCoastalIslandSystems(previousIndex);
   ensureActiveCoastalIslandSystems(index);
   const layer=livingBeachLayers[index],material=layer?.material,mesh=layer?.mesh;
-  const albedo=material?.getTexture?.('sandSampler')||null;
-  const normal=material?.getTexture?.('sandNormalSampler')||null;
-  const roughness=material?.getTexture?.('sandRoughSampler')||null;
-  const bindingsValid=albedo===texCoastalSand&&normal===texCoastalSandNormalPbr&&roughness===texCoastalSandRoughnessPbr;
+  const textureBindings=material?.__norseCoastalTextureBindings||null;
+  const albedo=textureBindings?.sandSampler||null;
+  const normal=textureBindings?.sandNormalSampler||null;
+  const roughness=textureBindings?.sandRoughSampler||null;
+  // ShaderMaterial has no getTexture(name); hasTexture() is Babylon's public live-binding check.
+  const bindingsValid=typeof material?.hasTexture==='function'&&
+   albedo===texCoastalSand&&normal===texCoastalSandNormalPbr&&roughness===texCoastalSandRoughnessPbr&&
+   material.hasTexture(albedo)&&material.hasTexture(normal)&&material.hasTexture(roughness);
   const meshValid=!!mesh&&mesh.name==='LivingCoastalSand_'+index&&mesh.metadata?.livingBeachSurface===true&&mesh.getTotalVertices()>0&&mesh.material===material;
   const ready=!!layer&&!!material&&meshValid&&bindingsValid&&!!mesh.isVisible&&(!mesh.isEnabled||mesh.isEnabled());
   const result={ready,islandIndex:index,meshName:mesh?.name||null,meshVisible:!!mesh?.isVisible,
