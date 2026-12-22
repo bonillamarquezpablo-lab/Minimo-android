@@ -388,7 +388,7 @@
          Number(catalog?.original?.pairCount)!==104||Number(catalog?.focused?.pairCount)!==16)return false;
       if(catalog?.recent&&(!/^[0-9]+$/.test(recentId)||Number(catalog.recent.pairCount)!==24||
          catalog.recent.matchedCameras!==false))return false;
-      const allowedLatestScopes=['island-coast-smoke-4','island-coast-closeup-24','island-coast-40'];
+      const allowedLatestScopes=['island-coast-smoke-4','island-coast-closeup-24','island-coast-40','full','single-view','single-coast-zone','capture-batch'];
       if(catalog?.latest&&(!/^[0-9]+$/.test(latestId)||!Number.isInteger(Number(catalog.latest.pairCount))||
          Number(catalog.latest.pairCount)<1||!allowedLatestScopes.includes(String(catalog.latest.captureScope||''))||
          catalog.latest.matchedCameras!==false))return false;
