@@ -269,6 +269,9 @@ assert.doesNotMatch(coastalPrepSource,/beachWorkLayer|processBeachWorkChunk|beac
 for(const method of ['coastalWorkState','resetCoastalWorkForInspection','processCoastalWorkChunkForInspection']){
   assert.ok(game.includes(method),'GroundDynamics must expose a safe coastal-work bridge: '+method);
 }
+assert.match(game,/return \{update,reset,cancelBeachWorkForIsland:index=>/,
+  'GroundDynamics must cancel queued work before disposing an island beach.');
+assert.match(game,/GroundDynamics\.cancelBeachWorkForIsland\(previousIndex\)/);
 assert.match(game,/async function prepareCoastalBeachStateForInspection/);
 assert.match(game,/coastalGroundReady/);
 assert.match(game,/inspectionStatePrepared/);
