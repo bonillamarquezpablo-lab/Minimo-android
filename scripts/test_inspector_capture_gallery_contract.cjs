@@ -167,8 +167,8 @@ assert.ok(publisher.includes("captureScope==='island-coast-closeup-24'") &&
 assert.ok(app.includes("allowedLatestScopes=['island-coast-smoke-4','island-coast-closeup-24','island-coast-40','full','single-view','single-coast-zone','capture-batch']") &&
  publisher.includes("['full','single-view','single-coast-zone','capture-batch'].includes(captureScope)"),
  "Every supported single-view, single-zone, batch and full comparison must be added to the latest Inspector catalogue slot.");
-assert.ok(workflow.includes("if: always() && github.event_name != 'pull_request'") &&
+assert.ok(workflow.includes("if: always() && github.event_name != 'pull_request' && (github.ref_name == 'main' || github.ref_name == 'feat/inspector-single-view-capture' || github.ref_name == 'feat/inspector-coastal-texture-ab-capture')") &&
  workflow.includes("run: node scripts/publish-inspector-status.mjs") &&
  workflow.includes("if: always() && steps.status_payload.outcome == 'success'"),
- "Verified capture artifacts must publish automatically from all non-PR branches and manual/scheduled runs.");
+ "Verified capture artifacts must publish automatically from every supported run on the trusted Inspector branches; PR runs remain read-only.");
 console.log("Original 104 + matched 16 + independent recent 24 catalogue contract: PASS");
