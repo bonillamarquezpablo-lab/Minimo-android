@@ -5051,7 +5051,7 @@ void main(void){
    !workState.pending&&cellsReadyBefore===layer.coastalState.size;
   if(!reused){
    workState=GroundDynamics.resetCoastalWorkForInspection(islandIndex);
-   GroundDynamics.update(BEACH_STATE_INTERVAL+.001,island.x,island.z,0,0,false,true,false);
+   const inspectionStepSeconds=1/12;GroundDynamics.update(inspectionStepSeconds+.001,island.x,island.z,0,0,false,true,false);
    let slices=0;
    workState=GroundDynamics.coastalWorkState();
    while(workState.pending&&workState.islandIndex===islandIndex&&performance.now()<deadline){
