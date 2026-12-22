@@ -433,6 +433,7 @@ assert.match(report,/targetRadialDistanceMeters.*cameraRadialDistanceMeters/);
 
 // Runner/workflow edits are routed through the bounded smoke marker, never the 13-island patrol.
 // Capture-only routing contracts also protect the dedicated fast four-pair smoke mode.
+// The dedicated workflow path is excluded from generic full-world scans but still runs marked smoke checks.
 const workflowTriggers=workflow.slice(workflow.indexOf('on:\n'),workflow.indexOf('\npermissions:'));
 assert.ok(workflowTriggers.includes("      - 'scripts/hrafn-before-after.mjs'")&&
   workflowTriggers.includes("      - '.github/workflows/coastal-reference.yml'")&&
