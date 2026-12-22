@@ -269,6 +269,15 @@ assert.doesNotMatch(coastalPrepSource,/beachWorkLayer|processBeachWorkChunk|beac
 for(const method of ['coastalWorkState','resetCoastalWorkForInspection','processCoastalWorkChunkForInspection']){
   assert.ok(game.includes(method),'GroundDynamics must expose a safe coastal-work bridge: '+method);
 }
+const coastalResetStart=game.indexOf('function resetCoastalWorkForInspection');
+const coastalResetEnd=game.indexOf('function processCoastalWorkChunkForInspection',coastalResetStart);
+assert.ok(coastalResetStart>=0&&coastalResetEnd>coastalResetStart,
+  'The inspection reset must have a bounded, inspectable scope.');
+const coastalResetSource=game.slice(coastalResetStart,coastalResetEnd);
+assert.match(coastalResetSource,/beachWorkLayer=null;beachWorkCellCursor=0;beachWorkVertexCursor=0/,
+  'A new tide phase must discard any unfinished queue, including one from the same island.');
+assert.match(coastalResetSource,/beachClock=0/,
+  'A new inspection phase must schedule a fresh coastal simulation pass.');
 assert.match(game,/return \{update,reset,cancelBeachWorkForIsland:index=>/,
   'GroundDynamics must cancel queued work before disposing an island beach.');
 assert.match(game,/GroundDynamics\.cancelBeachWorkForIsland\(previousIndex\)/);
