@@ -84,6 +84,12 @@ assert.match(capture,/verifyPersistedCapture\(target,result/,'Every saved PNG mu
 assert.match(capture,/browser-decode-and-sampled-pixel-audit/,'The browser must reject blank or nearly black capture frames before saving them.');
 assert.match(capture,/captureZoneFrameWithRetry/,'Transient capture failures must retry the affected frame instead of restarting the whole batch.');
 assert.match(capture,/estimatedRemainingMs/,'The live manifest must estimate the remaining capture time from verified frame timings.');
+assert.match(capture,/active-capture-progress\.json/,'The capture runner must publish a live progress snapshot for Inspector.');
+assert.match(capture,/publishLiveProgress\(\)/,'The capture runner must publish progress as each image is saved.');
+assert.match(app,/fetchLiveCaptureProgress/,'Inspector must read the live capture progress snapshot.');
+assert.match(app,/Capturas en curso:/,'Inspector must display the current capture percentage and remaining time.');
+assert.match(workflow,/INSPECTOR_GITHUB_TOKEN: \\$\{\\{ github\.token \\}\\}/,'The runner must receive its scoped GitHub token to publish progress.');
+
 assert.match(capture,/lastCapture/,'The live manifest must identify the most recently saved frame.');
 assert.match(capture,/focusStatus=edgeEnergy>=2\?'clear':edgeEnergy>=\.9\?'review':'soft'/,'Every decoded PNG must carry a sampled focus/sharpness assessment.');
 assert.match(capture,/focusReviewCount/,'The progress report must count captures that need a visual focus review.');
