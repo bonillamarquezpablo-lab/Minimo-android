@@ -1,0 +1,3122 @@
+{
+  "schema": 1,
+  "startedAt": "2026-12-22T01:34:35.848Z",
+  "level": "deep",
+  "phases": [
+    {
+      "name": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
+      "script": "scripts/hrafn-before-after.mjs",
+      "startedAt": "2026-12-22T01:34:35.849Z",
+      "status": "passed",
+      "durationMs": 1565371,
+      "exitCode": 0,
+      "error": null,
+      "finishedAt": "2026-12-22T02:00:41.222Z"
+    },
+    {
+      "name": "Informe visual ANTES/DESPUÉS y mapas de diferencias",
+      "script": "scripts/create_hrafn_ab_report.py",
+      "startedAt": "2026-12-22T02:00:41.224Z",
+      "status": "passed",
+      "durationMs": 39741,
+      "exitCode": 0,
+      "error": null,
+      "finishedAt": "2026-12-22T02:01:20.965Z"
+    },
+    {
+      "name": "Arranque del juego y modelo vikingo real",
+      "script": "scripts/player-startup-smoke.mjs",
+      "startedAt": "2026-12-22T02:01:20.966Z",
+      "status": "failed",
+      "durationMs": 940904,
+      "exitCode": 1,
+      "error": "Error: El arranque no alcanzó worldReady. Diagnóstico de etapa, escena y fauna: {\"bodyClass\":\"booting\",\"bootFailed\":false,\"booting\":true,\"introOpen\":false,\"introVisible\":false,\"gameRunning\":false,\"loadingVisible\":true,\"loadingText\":\"Preparando la costa y los reflejos de la isla inicial…\",\"loadingHelp\":null,\"progress\":{\"percent\":\"97%\",\"stage\":\"GRÁFICOS\",\"action\":\"Preparando la costa y los reflejos de la isla inicial…\",\"elapsed\":\"636 s\",\"trackWidth\":null,\"help\":null},\"recorder\":{\"startedAt\":\"2026-12-22T02:01:21.663Z\",\"consoleErrors\":[],\"runtimeErrors\":[],\"unhandledRejections\":[],\"worldReady\":false,\"playerModelReady\":true,\"completedAt\":null,\"playerModelRef\":\"player.modelReady\"},\"modelPrefetch\":{\"status\":\"fetching-in-background\",\"startedAt\":\"2026-12-22T02:01:23.888Z\",\"startedAtPerformance\":2387.899999999907,\"items\":{\"caballero acorazado\":{\"status\":\"ready\",\"url\":\"http://127.0.0.1:4175/assets/models/armored-knight-rigged.glb\",\"bytes\":14617576,\"durationMs\":3141.5,\"readyAt\":\"2026-12-22T02:01:27.029Z\"},\"cinco gaviotas\":{\"status\":\"ready\",\"url\":\"http://127.0.0.1:4175/assets/models/Seagull.glb\",\"bytes\":3547104,\"durationMs\":3119,\"readyAt\":\"2026-12-22T02:01:27.029Z\"},\"fauna deer\":{\"status\":\"ready\",\"url\":\"http://127.0.0.1:4175/assets/models/wildlife/Deer.glb\",\"bytes\":709168,\"durationMs\":3117.9,\"readyAt\":\"2026-12-22T02:01:27.028Z\"},\"fauna stag\":{\"status\":\"ready\",\"url\":\"http://127.0.0.1:4175/assets/models/wildlife/Stag.glb\",\"bytes\":737560,\"durationMs\":3118.3,\"readyAt\":\"2026-12-22T02:01:27.029Z\"},\"fauna wolf\":{\"status\":\"ready\",\"url\":\"http://127.0.0.1:4175/assets/models/wildlife/Wolf.glb\",\"bytes\":652392,\"durationMs\":3117.9,\"readyAt\":\"2026-12-22T02:01:27.029Z\"},\"aldeano riggeado\":{\"status\":\"ready\",\"url\":\"http://127.0.0.1:4175/assets/models/man-base-character-rigged.glb\",\"bytes\":11354468,\"durationMs\":3074,\"readyAt\":\"2026-12-22T02:01:27.029Z\"},\"Gaviotas\":{\"status\":\"consumed\",\"consumedAt\":\"2026-12-22T02:06:01.161Z\"},\"Fauna stag\":{\"status\":\"consumed\",\"consumedAt\":\"2026-12-22T02:06:38.620Z\"},\"Fauna wolf\":{\"status\":\"consumed\",\"consumedAt\":\"2026-12-22T02:06:38.620Z\"},\"Fauna deer\":{\"status\":\"consumed\",\"consumedAt\":\"2026-12-22T02:06:41.430Z\"}}},\"npcStartupTrace\":{\"state\":\"idle\",\"stage\":\"not-started\",\"startedAt\":null,\"updatedAt\":null,\"history\":[]},\"startupHandoff\":null,\"worldStartupCoordinator\":{\"status\":\"idle\",\"startedAt\":null,\"finishedAt\":null,\"durationMs\":null,\"currentStep\":null,\"steps\":[],\"error\":null},\"spatialBuild\":{\"phase\":\"idle\",\"startedAt\":null,\"updatedAt\":2462.3000000000466,\"meshCount\":0,\"initialDynamicCount\":0,\"initialDynamicProcessed\":0,\"classificationProcessed\":0,\"freezeProcessed\":0,\"freezeTotal\":0,\"yieldCount\":0,\"lastYieldMs\":null,\"nativeOctreeBuildMs\":null,\"buildMs\":null,\"error\":null},\"spatialSelection\":null,\"visualActors\":{\"playerClub\":{\"equipped\":\"club\",\"holderExists\":true,\"holderEnabled\":true,\"groupEnabled\":true,\"meshCount\":4,\"visibleMeshCount\":4,\"anchor\":\"club-local-player-anchor\",\"calibrated\":true,\"holderParentIsModelPivot\":true,\"holderHandDistance\":0.08202112428028709,\"holderPosition\":{\"x\":-47.39422607421875,\"y\":2.983506441116333,\"z\":8.244952201843262},\"handPosition\":{\"x\":-47.34068298339844,\"y\":3.0027308464050293,\"z\":8.304037094116211}},\"flightController\":{\"active\":true,\"frameTicks\":298,\"observerTicks\":298,\"renderLoopTicks\":298,\"renderLoopFallbackTicks\":0,\"registeredBirds\":5,\"registeredBirdIds\":[\"RealSeagullActor_0\",\"RealSeagullActor_1\",\"RealSeagullActor_2\",\"RealSeagullActor_3\",\"RealSeagullActor_4\"],\"updatedBirds\":5,\"updateErrors\":0,\"wingUpdateTicks\":298,\"wingUpdateErrors\":0,\"emptyFlockTicks\":0,\"stalledBirds\":0,\"stalledVisualBirds\":0,\"movingBirds\":5,\"worldMatrixRecoveries\":0,\"ancestorMatrixRecoveries\":0,\"visibilityRecoveries\":0,\"lastUpdateSource\":\"scene-observer\",\"lastSkipReason\":\"\",\"lastError\":null,\"lastWingError\":null},\"homeWarriors\":[{\"name\":\"VillageGuard0_0\",\"rootEnabled\":true,\"realHuman\":false,\"meshCount\":0,\"visibleMeshCount\":0,\"bodyEnabled\":false,\"modelRootEnabled\":false},{\"name\":\"VillageGuard0_1\",\"rootEnabled\":true,\"realHuman\":false,\"meshCount\":0,\"visibleMeshCount\":0,\"bodyEnabled\":false,\"modelRootEnabled\":false},{\"name\":\"VillageGuard0_2\",\"rootEnabled\":true,\"realHuman\":false,\"meshCount\":0,\"visibleMeshCount\":0,\"bodyEnabled\":false,\"modelRootEnabled\":false}],\"gulls\":[{\"name\":\"RealSeagullActor_0\",\"rootEnabled\":true,\"position\":{\"x\":-31.150106152687318,\"y\":11.05878270174745,\"z\":16.603771205254564},\"actorWorldPosition\":{\"x\":-31.15010643005371,\"y\":11.058782577514648,\"z\":16.603771209716797},\"visualRootPosition\":{\"x\":-31.12445640563965,\"y\":10.943060874938965,\"z\":16.587594985961914},\"renderedMeshPosition\":{\"x\":-31.12445640563965,\"y\":10.943060874938965,\"z\":16.587594985961914},\"visualPosition\":{\"x\":-31.12445640563965,\"y\":10.943060874938965,\"z\":16.587594985961914},\"phase\":0,\"radius\":18,\"flightElapsed\":599.2971,\"flightUpdateTicks\":198,\"flightLastStepMeters\":9.992954615698894,\"flightLastVisualStepMeters\":9.997318368407486,\"flightSpeedMetersPerSecond\":3.728381593466208,\"flightMode\":\"flap\",\"flightHeadingRadians\":-1.2632942371036455,\"flightPitchRadians\":0.03670865196813456,\"flightBankRadians\":-0.06547919003908043,\"actorParentName\":null,\"visualParentIsActor\":true,\"meshCount\":1,\"visibleMeshCount\":1,\"flightName\":\"Fly_Gull_0\",\"flightPlaying\":true,\"flightCurrentFrame\":13.90155627286731,\"hasFlightRig\":true,\"leftWingPose\":{\"kind\":\"q\",\"x\":0.13832980408821227,\"y\":-0.13515965306840566,\"z\":0.46066151012447587,\"w\":0.8662492161495098},\"rightWingPose\":{\"kind\":\"q\",\"x\":0.13832980408821227,\"y\":0.13515965306840566,\"z\":-0.46066151012447587,\"w\":0.8662492161495098},\"leftWingFallback\":false,\"rightWingFallback\":false},{\"name\":\"RealSeagullActor_1\",\"rootEnabled\":true,\"position\":{\"x\":-54.87234722481734,\"y\":11.13990165162177,\"z\":-9.847536648620894},\"actorWorldPosition\":{\"x\":-54.87234878540039,\"y\":11.139902114868164,\"z\":-9.84753704071045},\"visualRootPosition\":{\"x\":-54.926517486572266,\"y\":10.934496879577637,\"z\":-9.811253547668457},\"renderedMeshPosition\":{\"x\":-54.926517486572266,\"y\":10.934496879577637,\"z\":-9.811253547668457},\"visualPosition\":{\"x\":-54.926517486572266,\"y\":10.934496879577637,\"z\":-9.811253547668457},\"phase\":1.25,\"radius\":20.5,\"flightElapsed\":599.2971,\"flightUpdateTicks\":198,\"flightLastStepMeters\":9.894904039841757,\"flightLastVisualStepMeters\":9.89465254191099,\"flightSpeedMetersPerSecond\":4.281356790282321,\"flightMode\":\"flap\",\"flightHeadingRadians\":1.926624107235378,\"flightPitchRadians\":0.047707056242323784,\"flightBankRadians\":-0.07258884499991694,\"actorParentName\":null,\"visualParentIsActor\":true,\"meshCount\":1,\"visibleMeshCount\":1,\"flightName\":\"Fly_Gull_1\",\"flightPlaying\":true,\"flightCurrentFrame\":15.130519313694094,\"hasFlightRig\":true,\"leftWingPose\":{\"kind\":\"q\",\"x\":0.16465186051826294,\"y\":-0.18408844694696214,\"z\":0.42644167449120735,\"w\":0.8701429342181796},\"rightWingPose\":{\"kind\":\"q\",\"x\":0.16465186051826294,\"y\":0.18408844694696214,\"z\":-0.42644167449120735,\"w\":0.8701429342181796},\"leftWingFallback\":false,\"rightWingFallback\":false},{\"name\":\"RealSeagullActor_2\",\"rootEnabled\":true,\"position\":{\"x\":-52.69404884343752,\"y\":11.897282550885512,\"z\":26.55958216979071},\"actorWorldPosition\":{\"x\":-52.69404983520508,\"y\":11.897282600402832,\"z\":26.559581756591797},\"visualRootPosition\":{\"x\":-52.65150451660156,\"y\":11.686661720275879,\"z\":26.543119430541992},\"renderedMeshPosition\":{\"x\":-52.65150451660156,\"y\":11.686661720275879,\"z\":26.543119430541992},\"visualPosition\":{\"x\":-52.65150451660156,\"y\":11.686661720275879,\"z\":26.543119430541992},\"phase\":2.5,\"radius\":23,\"flightElapsed\":599.2971,\"flightUpdateTicks\":198,\"flightLastStepMeters\":17.042555907860876,\"flightLastVisualStepMeters\":17.040981188057728,\"flightSpeedMetersPerSecond\":5.357271366200249,\"flightMode\":\"glide\",\"flightHeadingRadians\":-1.6146155109627396,\"flightPitchRadians\":-0.05620382291802098,\"flightBankRadians\":-0.08782590388737106,\"actorParentName\":null,\"visualParentIsActor\":true,\"meshCount\":1,\"visibleMeshCount\":1,\"flightName\":\"Fly_Gull_2\",\"flightPlaying\":true,\"flightCurrentFrame\":4.896748712002591,\"hasFlightRig\":true,\"leftWingPose\":{\"kind\":\"q\",\"x\":-0.021409101087850397,\"y\":-0.42925126715344175,\"z\":0.1233284334233898,\"w\":0.8944691888410674},\"rightWingPose\":{\"kind\":\"q\",\"x\":-0.021409101087850397,\"y\":0.42925126715344175,\"z\":-0.1233284334233898,\"w\":0.8944691888410674},\"leftWingFallback\":false,\"rightWingFallback\":false},{\"name\":\"RealSeagullActor_3\",\"rootEnabled\":true,\"position\":{\"x\":-51.44742483504182,\"y\":10.512823764704882,\"z\":-5.57300796694275},\"actorWorldPosition\":{\"x\":-51.447425842285156,\"y\":10.512824058532715,\"z\":-5.573008060455322},\"visualRootPosition\":{\"x\":-51.49720001220703,\"y\":10.305405616760254,\"z\":-5.542312145233154},\"renderedMeshPosition\":{\"x\":-51.49720001220703,\"y\":10.305405616760254,\"z\":-5.542312145233154},\"visualPosition\":{\"x\":-51.49720001220703,\"y\":10.305405616760254,\"z\":-5.542312145233154},\"phase\":3.75,\"radius\":25.5,\"flightElapsed\":599.2971,\"flightUpdateTicks\":198,\"flightLastStepMeters\":22.070653823029478,\"flightLastVisualStepMeters\":22.073196761479267,\"flightSpeedMetersPerSecond\":7.4690439133310615,\"flightMode\":\"glide\",\"flightHeadingRadians\":1.542439253074469,\"flightPitchRadians\":-0.02254771700324637,\"flightBankRadians\":-0.15436316337464812,\"actorParentName\":null,\"visualParentIsActor\":true,\"meshCount\":1,\"visibleMeshCount\":1,\"flightName\":\"Fly_Gull_3\",\"flightPlaying\":true,\"flightCurrentFrame\":12.15419221060074,\"hasFlightRig\":true,\"leftWingPose\":{\"kind\":\"q\",\"x\":0.0880678690810595,\"y\":-0.1319440095495028,\"z\":0.4393771510618166,\"w\":0.8841846691383575},\"rightWingPose\":{\"kind\":\"q\",\"x\":0.0880678690810595,\"y\":0.1319440095495028,\"z\":-0.4393771510618166,\"w\":0.8841846691383575},\"leftWingFallback\":false,\"rightWingFallback\":false},{\"name\":\"RealSeagullActor_4\",\"rootEnabled\":true,\"position\":{\"x\":-59.450150461262076,\"y\":12.101442586578342,\"z\":19.78344150974802},\"actorWorldPosition\":{\"x\":-59.45014953613281,\"y\":12.101442337036133,\"z\":19.7834415435791},\"visualRootPosition\":{\"x\":-59.377037048339844,\"y\":11.898784637451172,\"z\":19.788606643676758},\"renderedMeshPosition\":{\"x\":-59.377037048339844,\"y\":11.898784637451172,\"z\":19.788606643676758},\"visualPosition\":{\"x\":-59.377037048339844,\"y\":11.898784637451172,\"z\":19.788606643676758},\"phase\":5,\"radius\":28,\"flightElapsed\":599.2971,\"flightUpdateTicks\":198,\"flightLastStepMeters\":20.997271901365256,\"flightLastVisualStepMeters\":21.001407742668405,\"flightSpeedMetersPerSecond\":5.9569212024002764,\"flightMode\":\"flap\",\"flightHeadingRadians\":-1.9073095804190128,\"flightPitchRadians\":0.08359059476766864,\"flightBankRadians\":-0.09242646028357132,\"actorParentName\":null,\"visualParentIsActor\":true,\"meshCount\":1,\"visibleMeshCount\":1,\"flightName\":\"Fly_Gull_4\",\"flightPlaying\":true,\"flightCurrentFrame\":16.065557303081732,\"hasFlightRig\":true,\"leftWingPose\":{\"kind\":\"q\",\"x\":0.16393546883434598,\"y\":-0.22708390364402034,\"z\":0.3925139630651589,\"w\":0.8760655344759014},\"rightWingPose\":{\"kind\":\"q\",\"x\":0.16393546883434598,\"y\":0.22708390364402034,\"z\":-0.3925139630651589,\"w\":0.8760655344759014},\"leftWingFallback\":false,\"rightWingFallback\":false}],\"hostiles\":[{\"name\":\"VillageGuard0_0\",\"position\":{\"x\":28.061260796666208,\"y\":1,\"z\":-8.23230288601251},\"rootEnabled\":true,\"bodyEnabled\":true,\"visibleMeshCount\":104,\"meshCount\":104,\"hasRealHuman\":false,\"proceduralFallbackVisible\":false},{\"name\":\"VillageGuard0_1\",\"position\":{\"x\":14.283623920267658,\"y\":3.2625266180105466,\"z\":-6.5598724716500625},\"rootEnabled\":true,\"bodyEnabled\":true,\"visibleMeshCount\":100,\"meshCount\":100,\"hasRealHuman\":false,\"proceduralFallbackVisible\":false},{\"name\":\"VillageGuard0_2\",\"position\":{\"x\":19.795552629162696,\"y\":1.0622162848864305,\"z\":-19.297177653549433},\"rootEnabled\":true,\"bodyEnabled\":true,\"visibleMeshCount\":102,\"meshCount\":102,\"hasRealHuman\":false,\"proceduralFallbackVisible\":false},{\"name\":\"VillageGuard1_0\",\"position\":{\"x\":142.3684879520231,\"y\":1,\"z\":17.115346738469203},\"rootEnabled\":true,\"bodyEnabled\":true,\"visibleMeshCount\":100,\"meshCount\":100,\"hasRealHuman\":false,\"proceduralFallbackVisible\":false},{\"name\":\"VillageGuard1_1\",\"position\":{\"x\":128.59085107562453,\"y\":1,\"z\":18.78777715283165},\"rootEnabled\":t",
+      "diagnostic": {
+        "manifest": "artifacts/player-startup/manifest.json",
+        "available": true,
+        "verdict": null,
+        "failure": "Error: El arranque no alcanzó worldReady. Diagnóstico de etapa, escena y fauna: {\"bodyClass\":\"booting\",\"bootFailed\":false,\"booting\":true,\"introOpen\":false,\"introVisible\":false,\"gameRunning\":false,\"loadingVisible\":true,\"loadingText\":\"Preparando la costa y los reflejos de la isla inicial…\",\"loadingHelp\":null,\"progress\":{\"percent\":\"97%\",\"stage\":\"GRÁFICOS\",\"action\":\"Preparando la costa y los reflejos de la isla inicial…\",\"elapsed\":\"636 s\",\"trackWidth\":null,\"help\":null},\"recorder\":{\"startedAt\":\"2026-12-22T02:01:21.663Z\",\"consoleErrors\":[],\"runtimeErrors\":[],\"unhandledRejections\":[],\"worldReady\":false,\"playerModelReady\":true,\"completedAt\":null,\"playerModelRef\":\"player.modelReady\"},\"modelPrefetch\":{\"status\":\"fetching-in-background\",\"startedAt\":\"2026-12-22T02:01:23.888Z\",\"startedAtPerformance\":2387.899999999907,\"items\":{\"caballero acorazado\":{\"status\":\"ready\",\"url\":\"http://127.0.0.1:4175/assets/models/armored-knight-rigged.glb\",\"bytes\":14617576,\"durationMs\":3141.5,\"readyAt\":\"2026-12-22T02:01:27.029Z\"},\"cinco gaviotas\":{\"status\":\"ready\",\"url\":\"http://127.0.0.1:4175/assets/models/Seagull.glb\",\"bytes\":3547104,\"durationMs\":3119,\"readyAt\":\"2026-12-22T02:01:27.029Z\"},\"fauna deer\":{\"status\":\"ready\",\"url\":\"http://127.0.0.1:4175/assets/models/wildlife/Deer.glb\",\"bytes\":709168,\"durationMs\":3117.9,\"readyAt\":\"2026-12-22T02:01:27.028Z\"},\"fauna stag\":{\"status\":\"ready\",\"url\":\"http://127.0.0.1:4175/assets/models/wildlife/Stag.glb\",\"bytes\":737560,\"durationMs\":3118.3,\"readyAt\":\"2026-12-22T02:01:27.029Z\"},\"fauna wolf\":{\"status\":\"ready\",\"url\":\"http://127.0.0.1:4175/assets/models/wildlife/Wolf.glb\",\"bytes\":652392,\"durationMs\":3117.9,\"readyAt\":\"2026-12-22T02:01:27.029Z\"},\"aldeano riggeado\":{\"status\":\"ready\",\"url\":\"http://127.0.0.1:4175/assets/models/man-base-character-rigged.glb\",\"bytes\":11354468,\"durationMs\":3074,\"readyAt\":\"2026-12-22T02:01:27.029Z\"},\"Gaviotas\":{\"status\":\"consumed\",\"consumedAt\":\"2026-12-22T02:06:01.161Z\"},\"Fauna stag\":{\"status\":\"consumed\",\"consumedAt\":\"2026-12-22T02:06:38.620Z\"},\"Fauna wolf\":{\"status\":\"consumed\",\"consumedAt\":\"2026-12-22T02:06:38.620Z\"},\"Fauna deer\":{\"status\":\"consumed\",\"consumedAt\":\"2026-12-22T02:06:41.430Z\"}}},\"npcStartupTrace\":{\"state\":\"idle\",\"stage\":\"not-started\",\"startedAt\":null,\"updatedAt\":null,\"history\":[]},\"startupHandoff\":null,\"worldStartupCoordinator\":{\"status\":\"idle\",\"startedAt\":null,\"finishedAt\":null,\"durationMs\":null,\"currentStep\":null,\"steps\":[],\"error\":null},\"spatialBuild\":{\"phase\":\"idle\",\"startedAt\":null,\"updatedAt\":2462.3000000000466,\"meshCount\":0,\"initialDynamicCount\":0,\"initialDynamicProcessed\":0,\"classificationProcessed\":0,\"freezeProcessed\":0,\"freezeTotal\":0,\"yieldCount\":0,\"lastYieldMs\":null,\"nativeOctreeBuildMs\":null,\"buildMs\":null,\"error\":null},\"spatialSelection\":null,\"visualActors\":{\"playerClub\":{\"equipped\":\"club\",\"holderExists\":true,\"holderEnabled\":true,\"groupEnabled\":true,\"meshCount\":4,\"visibleMeshCount\":4,\"anchor\":\"club-local-player-anchor\",\"calibrated\":true,\"holderParentIsModelPivot\":true,\"holderHandDistance\":0.08202112428028709,\"holderPosition\":{\"x\":-47.39422607421875,\"y\":2.983506441116333,\"z\":8.244952201843262},\"handPosition\":{\"x\":-47.34068298339844,\"y\":3.0027308464050293,\"z\":8.304037094116211}},\"flightController\":{\"active\":true,\"frameTicks\":298,\"observerTicks\":298,\"renderLoopTicks\":298,\"renderLoopFallbackTicks\":0,\"registeredBirds\":5,\"registeredBirdIds\":[\"RealSeagullActor_0\",\"RealSeagullActor_1\",\"RealSeagullActor_2\",\"RealSeagullActor_3\",\"RealSeagullActor_4\"],\"updatedBirds\":5,\"updateErrors\":0,\"wingUpdateTicks\":298,\"wingUpdateErrors\":0,\"emptyFlockTicks\":0,\"stalledBirds\":0,\"stalledVisualBirds\":0,\"movingBirds\":5,\"worldMatrixRecoveries\":0,\"ancestorMatrixRecoveries\":0,\"visibilityRecoveries\":0,\"lastUpdateSource\":\"scene-observer\",\"lastSkipReason\":\"\",\"lastError\":null,\"lastWingError\":null},\"homeWarriors\":[{\"name\":\"VillageGuard0_0\",\"rootEnabled\":true,\"realHuman\":false,\"meshCount\":0,\"visibleMeshCount\":0,\"bodyEnabled\":false,\"modelRootEnabled\":false},{\"name\":\"VillageGuard0_1\",\"rootEnabled\":true,\"realHuman\":false,\"meshCount\":0,\"visibleMeshCount\":0,\"bodyEnabled\":false,\"modelRootEnabled\":false},{\"name\":\"VillageGuard0_2\",\"rootEnabled\":true,\"realHuman\":false,\"meshCount\":0,\"visibleMeshCount\":0,\"bodyEnabled\":false,\"modelRootEnabled\":false}],\"gulls\":[{\"name\":\"RealSeagullActor_0\",\"rootEnabled\":true,\"position\":{\"x\":-31.150106152687318,\"y\":11.05878270174745,\"z\":16.603771205254564},\"actorWorldPosition\":{\"x\":-31.15010643005371,\"y\":11.058782577514648,\"z\":16.603771209716797},\"visualRootPosition\":{\"x\":-31.12445640563965,\"y\":10.943060874938965,\"z\":16.587594985961914},\"renderedMeshPosition\":{\"x\":-31.12445640563965,\"y\":10.943060874938965,\"z\":16.587594985961914},\"visualPosition\":{\"x\":-31.12445640563965,\"y\":10.943060874938965,\"z\":16.587594985961914},\"phase\":0,\"radius\":18,\"flightElapsed\":599.2971,\"flightUpdateTicks\":198,\"flightLastStepMeters\":9.992954615698894,\"flightLastVisualStepMeters\":9.997318368407486,\"flightSpeedMetersPerSecond\":3.728381593466208,\"flightMode\":\"flap\",\"flightHeadingRadians\":-1.2632942371036455,\"flightPitchRadians\":0.03670865196813456,\"flightBankRadians\":-0.06547919003908043,\"actorParentName\":null,\"visualParentIsActor\":true,\"meshCount\":1,\"visibleMeshCount\":1,\"flightName\":\"Fly_Gull_0\",\"flightPlaying\":true,\"flightCurrentFrame\":13.90155627286731,\"hasFlightRig\":true,\"leftWingPose\":{\"kind\":\"q\",\"x\":0.13832980408821227,\"y\":-0.13515965306840566,\"z\":0.46066151012447587,\"w\":0.8662492161495098},\"rightWingPose\":{\"kind\":\"q\",\"x\":0.13832980408821227,\"y\":0.13515965306840566,\"z\":-0.46066151012447587,\"w\":0.8662492161495098},\"leftWingFallback\":false,\"rightWingFallback\":false},{\"name\":\"RealSeagullActor_1\",\"rootEnabled\":true,\"position\":{\"x\":-54.87234722481734,\"y\":11.13990165162177,\"z\":-9.847536648620894},\"actorWorldPosition\":{\"x\":-54.87234878540039,\"y\":11.139902114868164,\"z\":-9.84753704071045},\"visualRootPosition\":{\"x\":-54.926517486572266,\"y\":10.934496879577637,\"z\":-9.811253547668457},\"renderedMeshPosition\":{\"x\":-54.926517486572266,\"y\":10.934496879577637,\"z\":-9.811253547668457},\"visualPosition\":{\"x\":-54.926517486572266,\"y\":10.934496879577637,\"z\":-9.811253547668457},\"phase\":1.25,\"radius\":20.5,\"flightElapsed\":599.2971,\"flightUpdateTicks\":198,\"flightLastStepMeters\":9.894904039841757,\"flightLastVisualStepMeters\":9.89465254191099,\"flightSpeedMetersPerSecond\":4.281356790282321,\"flightMode\":\"flap\",\"flightHeadingRadians\":1.926624107235378,\"flightPitchRadians\":0.047707056242323784,\"flightBankRadians\":-0.07258884499991694,\"actorParentName\":null,\"visualParentIsActor\":true,\"meshCount\":1,\"visibleMeshCount\":1,\"flightName\":\"Fly_Gull_1\",\"flightPlaying\":true,\"flightCurrentFrame\":15.130519313694094,\"hasFlightRig\":true,\"leftWingPose\":{\"kind\":\"q\",\"x\":0.16465186051826294,\"y\":-0.18408844694696214,\"z\":0.42644167449120735,\"w\":0.8701429342181796},\"rightWingPose\":{\"kind\":\"q\",\"x\":0.16465186051826294,\"y\":0.18408844694696214,\"z\":-0.42644167449120735,\"w\":0.8701429342181796},\"leftWingFallback\":false,\"rightWingFallback\":false},{\"name\":\"RealSeagullActor_2\",\"rootEnabled\":true,\"position\":{\"x\":-52.69404884343752,\"y\":11.897282550885512,\"z\":26.55958216979071},\"actorWorldPosition\":{\"x\":-52.69404983520508,\"y\":11.897282600402832,\"z\":26.559581756591797},\"visualRootPosition\":{\"x\":-52.65150451660156,\"y\":11.686661720275879,\"z\":26.543119430541992},\"renderedMeshPosition\":{\"x\":-52.65150451660156,\"y\":11.686661720275879,\"z\":26.543119430541992},\"visualPosition\":{\"x\":-52.65150451660156,\"y\":11.686661720275879,\"z\":26.543119430541992},\"phase\":2.5,\"radius\":23,\"flightElapsed\":599.2971,\"flightUpdateTicks\":198,\"flightLastStepMeters\":17.042555907860876,\"flightLastVisualStepMeters\":17.040981188057728,\"flightSpeedMetersPerSecond\":5.357271366200249,\"flightMode\":\"glide\",\"flightHeadingRadians\":-1.6146155109627396,\"flightPitchRadians\":-0.05620382291802098,\"flightBankRadians\":-0.08782590388737106,\"actorParentName\":null,\"visualParentIsActor\":true,\"meshCount\":1,\"visibleMeshCount\":1,\"flightName\":\"Fly_Gull_2\",\"flightPlaying\":true,\"flightCurrentFrame\":4.896748712002591,\"hasFlightRig\":true,\"leftWingPose\":{\"kind\":\"q\",\"x\":-0.021409101087850397,\"y\":-0.42925126715344175,\"z\":0.1233284334233898,\"w\":0.8944691888410674},\"rightWingPose\":{\"kind\":\"q\",\"x\":-0.021409101087850397,\"y\":0.42925126715344175,\"z\":-0.1233284334233898,\"w\":0.8944691888410674},\"leftWingFallback\":false,\"rightWingFallback\":false},{\"name\":\"RealSeagullActor_3\",\"rootEnabled\":true,\"position\":{\"x\":-51.44742483504182,\"y\":10.512823764704882,\"z\":-5.57300796694275},\"actorWorldPosition\":{\"x\":-51.447425842285156,\"y\":10.512824058532715,\"z\":-5.573008060455322},\"visualRootPosition\":{\"x\":-51.49720001220703,\"y\":10.305405616760254,\"z\":-5.542312145233154},\"renderedMeshPosition\":{\"x\":-51.49720001220703,\"y\":10.305405616760254,\"z\":-5.542312145233154},\"visualPosition\":{\"x\":-51.49720001220703,\"y\":10.305405616760254,\"z\":-5.542312145233154},\"phase\":3.75,\"radius\":25.5,\"flightElapsed\":599.2971,\"flightUpdateTicks\":198,\"flightLastStepMeters\":22.070653823029478,\"flightLastVisualStepMeters\":22.073196761479267,\"flightSpeedMetersPerSecond\":7.4690439133310615,\"flightMode\":\"glide\",\"flightHeadingRadians\":1.542439253074469,\"flightPitchRadians\":-0.02254771700324637,\"flightBankRadians\":-0.15436316337464812,\"actorParentName\":null,\"visualParentIsActor\":true,\"meshCount\":1,\"visibleMeshCount\":1,\"flightName\":\"Fly_Gull_3\",\"flightPlaying\":true,\"flightCurrentFrame\":12.15419221060074,\"hasFlightRig\":true,\"leftWingPose\":{\"kind\":\"q\",\"x\":0.0880678690810595,\"y\":-0.1319440095495028,\"z\":0.4393771510618166,\"w\":0.8841846691383575},\"rightWingPose\":{\"kind\":\"q\",\"x\":0.0880678690810595,\"y\":0.1319440095495028,\"z\":-0.4393771510618166,\"w\":0.8841846691383575},\"leftWingFallback\":false,\"rightWingFallback\":false},{\"name\":\"RealSeagullActor_4\",\"rootEnabled\":true,\"position\":{\"x\":-59.450150461262076,\"y\":12.101442586578342,\"z\":19.78344150974802},\"actorWorldPosition\":{\"x\":-59.45014953613281,\"y\":12.101442337036133,\"z\":19.7834415435791},\"visualRootPosition\":{\"x\":-59.377037048339844,\"y\":11.898784637451172,\"z\":19.788606643676758},\"renderedMeshPosition\":{\"x\":-59.377037048339844,\"y\":11.898784637451172,\"z\":19.788606643676758},\"visualPosition\":{\"x\":-59.377037048339844,\"y\":11.898784637451172,\"z\":19.788606643676758},\"phase\":5,\"radius\":28,\"flightElapsed\":599.2971,\"flightUpdateTicks\":198,\"flightLastStepMeters\":20.997271901365256,\"flightLastVisualStepMeters\":21.001407742668405,\"flightSpeedMetersPerSecond\":5.9569212024002764,\"flightMode\":\"flap\",\"flightHeadingRadians\":-1.9073095804190128,\"flightPitchRadians\":0.08359059476766864,\"flightBankRadians\":-0.09242646028357132,\"actorParentName\":null,\"visualParentIsActor\":true,\"meshCount\":1,\"visibleMeshCount\":1,\"flightName\":\"Fly_Gull_4\",\"flightPlaying\":true,\"flightCurrentFrame\":16.065557303081732,\"hasFlightRig\":true,\"leftWingPose\":{\"kind\":\"q\",\"x\":0.16393546883434598,\"y\":-0.22708390364402034,\"z\":0.3925139630651589,\"w\":0.8760655344759014},\"rightWingPose\":{\"kind\":\"q\",\"x\":0.16393546883434598,\"y\":0.22708390364402034,\"z\":-0.3925139630651589,\"w\":0.8760655344759014},\"leftWingFallback\":false,\"rightWingFallback\":false}],\"hostiles\":[{\"name\":\"VillageGuard0_0\",\"position\":{\"x\":28.061260796666208,\"y\":1,\"z\":-8.23230288601251},\"rootEnabled\":true,\"bodyEnabled\":true,\"visibleMeshCount\":104,\"meshCount\":104,\"hasRealHuman\":false,\"proceduralFallbackVisible\":false},{\"name\":\"VillageGuard0_1\",\"position\":{\"x\":14.283623920267658,\"y\":3.2625266180105466,\"z\":-6.5598724716500625},\"rootEnabled\":true,\"bodyEnabled\":true,\"visibleMeshCount\":100,\"meshCount\":100,\"hasRealHuman\":false,\"proceduralFallbackVisible\":false},{\"name\":\"VillageGuard0_2\",\"position\":{\"x\":19.795552629162696,\"y\":1.0622162848864305,\"z\":-19.297177653549433},\"rootEnabled\":true,\"bodyEnabled\":true,\"visibleMeshCount\":102,\"meshCount\":102,\"hasRealHuman\":false,\"proceduralFallbackVisible\":false},{\"name\":\"VillageGuard1_0\",\"position\":{\"x\":142.3684879520231,\"y\":1,\"z\":17.115346738469203},\"rootEnabled\":true,\"bodyEnabled\":true,\"visibleMeshCount\":100,\"meshCount\":100,\"hasRealHuman\":false,\"proceduralFallbackVisible\":false},{\"name\":\"VillageGuard1_1\",\"position\":{\"x\":128.59085107562453,\"y\":1,\"z\":18.78777715283165},\"rootEnabled\":t",
+        "startup": {
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "totalMs": 940411.8,
+          "helperReadyMs": 3094.1,
+          "firstAttemptMs": 36,
+          "modelReady": true,
+          "realPlayerMeshCount": 1,
+          "finalState": {
+            "modelReady": true,
+            "realPlayerMeshCount": 1,
+            "fallbackVisible": false,
+            "loading": false
+          },
+          "startupTimeout": {
+            "bodyClass": "booting",
+            "bootFailed": false,
+            "booting": true,
+            "progress": {
+              "percent": "97%",
+              "stage": "GRÁFICOS",
+              "action": "Preparando la costa y los reflejos de la isla inicial…",
+              "elapsed": "636 s",
+              "trackWidth": null,
+              "help": null
+            },
+            "loadingText": "Preparando la costa y los reflejos de la isla inicial…",
+            "loadingHelp": null,
+            "recorder": {
+              "startedAt": "2026-12-22T02:01:21.663Z",
+              "consoleErrors": [],
+              "runtimeErrors": [],
+              "unhandledRejections": [],
+              "worldReady": false,
+              "playerModelReady": true,
+              "completedAt": null,
+              "playerModelRef": "player.modelReady"
+            },
+            "scene": {
+              "available": true,
+              "meshCount": 4604,
+              "transformNodeCount": 1460,
+              "materialCount": 148,
+              "textureCount": 86,
+              "pendingTextures": 0,
+              "animationGroupCount": 60,
+              "playingAnimationGroups": 8,
+              "waitingItems": 0,
+              "fps": 0.32871957152499703
+            },
+            "fauna": {
+              "readiness": {
+                "samples": 0,
+                "ticks": 0,
+                "lastMs": 0,
+                "p50Ms": null,
+                "p95Ms": null,
+                "p99Ms": null,
+                "maxMs": 0,
+                "aiDecisionTicks": 0,
+                "groundChecks": 0,
+                "collisionChecks": 0,
+                "playerCollisionChecks": 0,
+                "playerCollisionBlocks": 0,
+                "decisionsPerSecond": 0,
+                "requested": 3,
+                "loaded": 3,
+                "byKind": {
+                  "deer": 1,
+                  "stag": 1,
+                  "wolf": 1
+                },
+                "rigs": [
+                  {
+                    "id": "WildlifeActor_deer_0",
+                    "kind": "deer",
+                    "skinningMode": "cpu",
+                    "meshCount": 7,
+                    "skinnedVertices": 4276,
+                    "bones": 48,
+                    "activeAnimation": "idle",
+                    "playingGroups": 1,
+                    "position": {
+                      "x": -36,
+                      "y": 4.208,
+                      "z": 8
+                    },
+                    "bodyCenterOffset": {
+                      "x": 0.023,
+                      "z": 0.183
+                    },
+                    "collisionRadius": 1.28,
+                    "velocity": {
+                      "x": 0,
+                      "z": 0
+                    },
+                    "movementAccepted": false,
+                    "blockedReason": null
+                  },
+                  {
+                    "id": "WildlifeActor_stag_1",
+                    "kind": "stag",
+                    "skinningMode": "cpu",
+                    "meshCount": 6,
+                    "skinnedVertices": 7435,
+                    "bones": 40,
+                    "activeAnimation": "idle",
+                    "playingGroups": 1,
+                    "position": {
+                      "x": -30.598,
+                      "y": 9.004,
+                      "z": -11.525
+                    },
+                    "bodyCenterOffset": {
+                      "x": 0.014,
+                      "z": 0.203
+                    },
+                    "collisionRadius": 1.58,
+                    "velocity": {
+                      "x": 0,
+                      "z": 0
+                    },
+                    "movementAccepted": false,
+                    "blockedReason": null
+                  },
+                  {
+                    "id": "WildlifeActor_wolf_2",
+                    "kind": "wolf",
+                    "skinningMode": "cpu",
+                    "meshCount": 4,
+                    "skinnedVertices": 3994,
+                    "bones": 53,
+                    "activeAnimation": "idle",
+                    "playingGroups": 1,
+                    "position": {
+                      "x": -21.298,
+                      "y": 4.068,
+                      "z": 16.108
+                    },
+                    "bodyCenterOffset": {
+                      "x": 0,
+                      "z": -0.024
+                    },
+                    "collisionRadius": 0.92,
+                    "velocity": {
+                      "x": 0,
+                      "z": 0
+                    },
+                    "movementAccepted": false,
+                    "blockedReason": null
+                  }
+                ],
+                "readiness": [
+                  {
+                    "kind": "deer",
+                    "state": "ready",
+                    "island": 0,
+                    "meshes": 7,
+                    "skinnedVertices": 4276,
+                    "skinningMode": "cpu",
+                    "skinRoots": [
+                      {
+                        "skin": 0,
+                        "rootNode": 0,
+                        "rootName": "RootNode"
+                      }
+                    ],
+                    "bones": 48,
+                    "textures": 0,
+                    "textureWaitMs": 0
+                  },
+                  {
+                    "kind": "stag",
+                    "state": "ready",
+                    "island": 0,
+                    "meshes": 6,
+                    "skinnedVertices": 7435,
+                    "skinningMode": "cpu",
+                    "skinRoots": [
+                      {
+                        "skin": 0,
+                        "rootNode": 0,
+                        "rootName": "RootNode"
+                      }
+                    ],
+                    "bones": 40,
+                    "textures": 0,
+                    "textureWaitMs": 0
+                  },
+                  {
+                    "kind": "wolf",
+                    "state": "ready",
+                    "island": 0,
+                    "meshes": 4,
+                    "skinnedVertices": 3994,
+                    "skinningMode": "cpu",
+                    "skinRoots": [
+                      {
+                        "skin": 0,
+                        "rootNode": 0,
+                        "rootName": "RootNode"
+                      }
+                    ],
+                    "bones": 53,
+                    "textures": 0,
+                    "textureWaitMs": 0.1
+                  }
+                ],
+                "complete": true
+              },
+              "actorRoots": [
+                {
+                  "name": "RealSeagullActor_0",
+                  "enabled": true,
+                  "position": {
+                    "x": -31.150106152687318,
+                    "y": 11.05878270174745,
+                    "z": 16.603771205254564
+                  },
+                  "meshCount": 2
+                },
+                {
+                  "name": "RealSeagullActor_1",
+                  "enabled": true,
+                  "position": {
+                    "x": -54.87234722481734,
+                    "y": 11.13990165162177,
+                    "z": -9.847536648620894
+                  },
+                  "meshCount": 2
+                },
+                {
+                  "name": "RealSeagullActor_2",
+                  "enabled": true,
+                  "position": {
+                    "x": -52.69404884343752,
+                    "y": 11.897282550885512,
+                    "z": 26.55958216979071
+                  },
+                  "meshCount": 2
+                },
+                {
+                  "name": "RealSeagullActor_3",
+                  "enabled": true,
+                  "position": {
+                    "x": -51.44742483504182,
+                    "y": 10.512823764704882,
+                    "z": -5.57300796694275
+                  },
+                  "meshCount": 2
+                },
+                {
+                  "name": "RealSeagullActor_4",
+                  "enabled": true,
+                  "position": {
+                    "x": -59.450150461262076,
+                    "y": 12.101442586578342,
+                    "z": 19.78344150974802
+                  },
+                  "meshCount": 2
+                },
+                {
+                  "name": "WildlifeActor_deer_0",
+                  "enabled": true,
+                  "position": {
+                    "x": -36,
+                    "y": 4.208322634172508,
+                    "z": 8
+                  },
+                  "meshCount": 8
+                },
+                {
+                  "name": "WildlifeActor_stag_1",
+                  "enabled": true,
+                  "position": {
+                    "x": -30.598330217543584,
+                    "y": 9.004391020984558,
+                    "z": -11.525245922836827
+                  },
+                  "meshCount": 7
+                },
+                {
+                  "name": "WildlifeActor_wolf_2",
+                  "enabled": true,
+                  "position": {
+                    "x": -21.298426574948405,
+                    "y": 4.068370691046707,
+                    "z": 16.107504145955247
+                  },
+                  "meshCount": 5
+                }
+              ],
+              "landInventory": {
+                "count": 3,
+                "returned": [
+                  {
+                    "name": "WildlifeActor_deer_0",
+                    "kind": "deer",
+                    "meshCount": 8,
+                    "visibleMeshCount": 8,
+                    "boneCount": 48,
+                    "animationGroups": [
+                      {
+                        "name": "AnimalArmature|Attack_Headbutt",
+                        "playing": false,
+                        "targetedAnimations": 22
+                      },
+                      {
+                        "name": "AnimalArmature|Attack_Kick",
+                        "playing": false,
+                        "targetedAnimations": 32
+                      },
+                      {
+                        "name": "AnimalArmature|Death",
+                        "playing": false,
+                        "targetedAnimations": 30
+                      },
+                      {
+                        "name": "AnimalArmature|Eating",
+                        "playing": false,
+                        "targetedAnimations": 23
+                      },
+                      {
+                        "name": "AnimalArmature|Gallop",
+                        "playing": false,
+                        "targetedAnimations": 39
+                      },
+                      {
+                        "name": "AnimalArmature|Gallop_Jump",
+                        "playing": false,
+                        "targetedAnimations": 41
+                      },
+                      {
+                        "name": "AnimalArmature|Idle",
+                        "playing": true,
+                        "targetedAnimations": 23
+                      },
+                      {
+                        "name": "AnimalArmature|Idle_2",
+                        "playing": false,
+                        "targetedAnimations": 23
+                      },
+                      {
+                        "name": "AnimalArmature|Idle_Headlow",
+                        "playing": false,
+                        "targetedAnimations": 23
+                      },
+                      {
+                        "name": "AnimalArmature|Idle_HitReact_Left",
+                        "playing": false,
+                        "targetedAnimations": 20
+                      },
+                      {
+                        "name": "AnimalArmature|Idle_HitReact_Right",
+                        "playing": false,
+                        "targetedAnimations": 21
+                      },
+                      {
+                        "name": "AnimalArmature|Jump_toIdle",
+                        "playing": false,
+                        "targetedAnimations": 41
+                      },
+                      {
+                        "name": "AnimalArmature|Walk",
+                        "playing": false,
+                        "targetedAnimations": 34
+                      }
+                    ],
+                    "textures": {
+                      "count": 0,
+                      "ready": null,
+                      "pending": null,
+                      "unknown": null,
+                      "waitedMs": 0,
+                      "complete": true,
+                      "items": []
+                    },
+                    "flightRig": null
+                  },
+                  {
+                    "name": "WildlifeActor_stag_1",
+                    "kind": "stag",
+                    "meshCount": 7,
+                    "visibleMeshCount": 7,
+                    "boneCount": 40,
+                    "animationGroups": [
+                      {
+                        "name": "AnimalArmature|Attack_Headbutt",
+                        "playing": false,
+                        "targetedAnimations": 22
+                      },
+                      {
+                        "name": "AnimalArmature|Attack_Kick",
+                        "playing": false,
+                        "targetedAnimations": 28
+                      },
+                      {
+                        "name": "AnimalArmature|Death",
+                        "playing": false,
+                        "targetedAnimations": 30
+                      },
+                      {
+                        "name": "AnimalArmature|Eating",
+                        "playing": false,
+                        "targetedAnimations": 19
+                      },
+                      {
+                        "name": "AnimalArmature|Gallop",
+                        "playing": false,
+                        "targetedAnimations": 32
+                      },
+                      {
+                        "name": "AnimalArmature|Gallop_Jump",
+                        "playing": false,
+                        "targetedAnimations": 35
+                      },
+                      {
+                        "name": "AnimalArmature|Idle",
+                        "playing": true,
+                        "targetedAnimations": 21
+                      },
+                      {
+                        "name": "AnimalArmature|Idle_2",
+                        "playing": false,
+                        "targetedAnimations": 21
+                      },
+                      {
+                        "name": "AnimalArmature|Idle_Headlow",
+                        "playing": false,
+                        "targetedAnimations": 23
+                      },
+                      {
+                        "name": "AnimalArmature|Idle_HitReact_Left",
+                        "playing": false,
+                        "targetedAnimations": 20
+                      },
+                      {
+                        "name": "AnimalArmature|Idle_HitReact_Right",
+                        "playing": false,
+                        "targetedAnimations": 21
+                      },
+                      {
+                        "name": "AnimalArmature|Jump_toIdle",
+                        "playing": false,
+                        "targetedAnimations": 35
+                      },
+                      {
+                        "name": "AnimalArmature|Walk",
+                        "playing": false,
+                        "targetedAnimations": 31
+                      }
+                    ],
+                    "textures": {
+                      "count": 0,
+                      "ready": null,
+                      "pending": null,
+                      "unknown": null,
+                      "waitedMs": 0,
+                      "complete": true,
+                      "items": []
+                    },
+                    "flightRig": null
+                  },
+                  {
+                    "name": "WildlifeActor_wolf_2",
+                    "kind": "wolf",
+                    "meshCount": 5,
+                    "visibleMeshCount": 5,
+                    "boneCount": 53,
+                    "animationGroups": [
+                      {
+                        "name": "AnimalArmature|Attack",
+                        "playing": false,
+                        "targetedAnimations": 33
+                      },
+                      {
+                        "name": "AnimalArmature|Death",
+                        "playing": false,
+                        "targetedAnimations": 41
+                      },
+                      {
+                        "name": "AnimalArmature|Eating",
+                        "playing": false,
+                        "targetedAnimations": 29
+                      },
+                      {
+                        "name": "AnimalArmature|Gallop",
+                        "playing": false,
+                        "targetedAnimations": 45
+                      },
+                      {
+                        "name": "AnimalArmature|Gallop_Jump",
+                        "playing": false,
+                        "targetedAnimations": 49
+                      },
+                      {
+                        "name": "AnimalArmature|Idle",
+                        "playing": true,
+                        "targetedAnimations": 25
+                      },
+                      {
+                        "name": "AnimalArmature|Idle_2",
+                        "playing": false,
+                        "targetedAnimations": 28
+                      },
+                      {
+                        "name": "AnimalArmature|Idle_2_HeadLow",
+                        "playing": false,
+                        "targetedAnimations": 27
+                      },
+                      {
+                        "name": "AnimalArmature|Idle_HitReact_Left",
+                        "playing": false,
+                        "targetedAnimations": 31
+                      },
+                      {
+                        "name": "AnimalArmature|Idle_HitReact_Right",
+                        "playing": false,
+                        "targetedAnimations": 32
+                      },
+                      {
+                        "name": "AnimalArmature|Jump_ToIdle",
+                        "playing": false,
+                        "targetedAnimations": 49
+                      },
+                      {
+                        "name": "AnimalArmature|Walk",
+                        "playing": false,
+                        "targetedAnimations": 41
+                      }
+                    ],
+                    "textures": {
+                      "count": 0,
+                      "ready": null,
+                      "pending": null,
+                      "unknown": null,
+                      "waitedMs": 0.1,
+                      "complete": true,
+                      "items": []
+                    },
+                    "flightRig": null
+                  }
+                ]
+              },
+              "birdInventory": {
+                "count": 5,
+                "returned": [
+                  {
+                    "name": "RealSeagullActor_0",
+                    "kind": "gull",
+                    "meshCount": 2,
+                    "visibleMeshCount": 2,
+                    "boneCount": 80,
+                    "animationGroups": [
+                      {
+                        "name": "Idle_Gull_0",
+                        "playing": false,
+                        "targetedAnimations": 160
+                      },
+                      {
+                        "name": "Walk_Gull_0",
+                        "playing": false,
+                        "targetedAnimations": 160
+                      },
+                      {
+                        "name": "Run_Gull_0",
+                        "playing": false,
+                        "targetedAnimations": 160
+                      },
+                      {
+                        "name": "Fly_Gull_0",
+                        "playing": true,
+                        "targetedAnimations": 160
+                      }
+                    ],
+                    "textures": {
+                      "count": null,
+                      "ready": null,
+                      "pending": null,
+                      "unknown": null,
+                      "waitedMs": null,
+                      "complete": null,
+                      "items": []
+                    },
+                    "flightRig": {
+                      "present": true,
+                      "parts": {
+                        "leftWing": true,
+                        "rightWing": true,
+                        "tail": true,
+                        "head": true,
+                        "neck": true,
+                        "leftHindUpLeg": true,
+                        "rightHindUpLeg": true,
+                        "leftHindLeg": true,
+                        "rightHindLeg": true
+                      },
+                      "partCount": 9,
+                      "expectedPartCount": 9,
+                      "complete": true,
+                      "animationGroupName": "Fly_Gull_0",
+                      "animationPlaying": true,
+                      "targetedAnimations": 160,
+                      "speedRatio": 0.88
+                    }
+                  },
+                  {
+                    "name": "RealSeagullActor_1",
+                    "kind": "gull",
+                    "meshCount": 2,
+                    "visibleMeshCount": 2,
+                    "boneCount": 80,
+                    "animationGroups": [
+                      {
+                        "name": "Idle_Gull_1",
+                        "playing": false,
+                        "targetedAnimations": 160
+                      },
+                      {
+                        "name": "Walk_Gull_1",
+                        "playing": false,
+                        "targetedAnimations": 160
+                      },
+                      {
+                        "name": "Run_Gull_1",
+                        "playing": false,
+                        "targetedAnimations": 160
+                      },
+                      {
+                        "name": "Fly_Gull_1",
+                        "playing": true,
+                        "targetedAnimations": 160
+                      }
+                    ],
+                    "textures": {
+                      "count": null,
+                      "ready": null,
+                      "pending": null,
+                      "unknown": null,
+                      "waitedMs": null,
+                      "complete": null,
+                      "items": []
+                    },
+                    "flightRig": {
+                      "present": true,
+                      "parts": {
+                        "leftWing": true,
+                        "rightWing": true,
+                        "tail": true,
+                        "head": true,
+                        "neck": true,
+                        "leftHindUpLeg": true,
+                        "rightHindUpLeg": true,
+                        "leftHindLeg": true,
+                        "rightHindLeg": true
+                      },
+                      "partCount": 9,
+                      "expectedPartCount": 9,
+                      "complete": true,
+                      "animationGroupName": "Fly_Gull_1",
+                      "animationPlaying": true,
+                      "targetedAnimations": 160,
+                      "speedRatio": 0.943
+                    }
+                  },
+                  {
+                    "name": "RealSeagullActor_2",
+                    "kind": "gull",
+                    "meshCount": 2,
+                    "visibleMeshCount": 2,
+                    "boneCount": 80,
+                    "animationGroups": [
+                      {
+                        "name": "Idle_Gull_2",
+                        "playing": false,
+                        "targetedAnimations": 160
+                      },
+                      {
+                        "name": "Walk_Gull_2",
+                        "playing": false,
+                        "targetedAnimations": 160
+                      },
+                      {
+                        "name": "Run_Gull_2",
+                        "playing": false,
+                        "targetedAnimations": 160
+                      },
+                      {
+                        "name": "Fly_Gull_2",
+                        "playing": true,
+                        "targetedAnimations": 160
+                      }
+                    ],
+                    "textures": {
+                      "count": null,
+                      "ready": null,
+                      "pending": null,
+                      "unknown": null,
+                      "waitedMs": null,
+                      "complete": null,
+                      "items": []
+                    },
+                    "flightRig": {
+                      "present": true,
+                      "parts": {
+                        "leftWing": true,
+                        "rightWing": true,
+                        "tail": true,
+                        "head": true,
+                        "neck": true,
+                        "leftHindUpLeg": true,
+                        "rightHindUpLeg": true,
+                        "leftHindLeg": true,
+                        "rightHindLeg": true
+                      },
+                      "partCount": 9,
+                      "expectedPartCount": 9,
+                      "complete": true,
+                      "animationGroupName": "Fly_Gull_2",
+                      "animationPlaying": true,
+                      "targetedAnimations": 160,
+                      "speedRatio": 0.48
+                    }
+                  },
+                  {
+                    "name": "RealSeagullActor_3",
+                    "kind": "gull",
+                    "meshCount": 2,
+                    "visibleMeshCount": 2,
+                    "boneCount": 80,
+                    "animationGroups": [
+                      {
+                        "name": "Idle_Gull_3",
+                        "playing": false,
+                        "targetedAnimations": 160
+                      },
+                      {
+                        "name": "Walk_Gull_3",
+                        "playing": false,
+                        "targetedAnimations": 160
+                      },
+                      {
+                        "name": "Run_Gull_3",
+                        "playing": false,
+                        "targetedAnimations": 160
+                      },
+                      {
+                        "name": "Fly_Gull_3",
+                        "playing": true,
+                        "targetedAnimations": 160
+                      }
+                    ],
+                    "textures": {
+                      "count": null,
+                      "ready": null,
+                      "pending": null,
+                      "unknown": null,
+                      "waitedMs": null,
+                      "complete": null,
+                      "items": []
+                    },
+                    "flightRig": {
+                      "present": true,
+                      "parts": {
+                        "leftWing": true,
+                        "rightWing": true,
+                        "tail": true,
+                        "head": true,
+                        "neck": true,
+                        "leftHindUpLeg": true,
+                        "rightHindUpLeg": true,
+                        "leftHindLeg": true,
+                        "rightHindLeg": true
+                      },
+                      "partCount": 9,
+                      "expectedPartCount": 9,
+                      "complete": true,
+                      "animationGroupName": "Fly_Gull_3",
+                      "animationPlaying": true,
+                      "targetedAnimations": 160,
+                      "speedRatio": 0.48
+                    }
+                  },
+                  {
+                    "name": "RealSeagullActor_4",
+                    "kind": "gull",
+                    "meshCount": 2,
+                    "visibleMeshCount": 2,
+                    "boneCount": 80,
+                    "animationGroups": [
+                      {
+                        "name": "Idle_Gull_4",
+                        "playing": false,
+                        "targetedAnimations": 160
+                      },
+                      {
+                        "name": "Walk_Gull_4",
+                        "playing": false,
+                        "targetedAnimations": 160
+                      },
+                      {
+                        "name": "Run_Gull_4",
+                        "playing": false,
+                        "targetedAnimations": 160
+                      },
+                      {
+                        "name": "Fly_Gull_4",
+                        "playing": true,
+                        "targetedAnimations": 160
+                      }
+                    ],
+                    "textures": {
+                      "count": null,
+                      "ready": null,
+                      "pending": null,
+                      "unknown": null,
+                      "waitedMs": null,
+                      "complete": null,
+                      "items": []
+                    },
+                    "flightRig": {
+                      "present": true,
+                      "parts": {
+                        "leftWing": true,
+                        "rightWing": true,
+                        "tail": true,
+                        "head": true,
+                        "neck": true,
+                        "leftHindUpLeg": true,
+                        "rightHindUpLeg": true,
+                        "leftHindLeg": true,
+                        "rightHindLeg": true
+                      },
+                      "partCount": 9,
+                      "expectedPartCount": 9,
+                      "complete": true,
+                      "animationGroupName": "Fly_Gull_4",
+                      "animationPlaying": true,
+                      "targetedAnimations": 160,
+                      "speedRatio": 0.929
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "startupPresentation": null,
+          "glbFailures": [],
+          "pageErrors": []
+        }
+      },
+      "finishedAt": "2026-12-22T02:17:01.870Z"
+    },
+    {
+      "name": "Texturas, carga y preparación de cámara",
+      "script": "scripts/texture-readiness-smoke.mjs",
+      "startedAt": "2026-12-22T02:17:01.873Z",
+      "status": "running",
+      "durationMs": null,
+      "exitCode": null,
+      "error": null
+    },
+    {
+      "name": "Guardar capturas automáticamente en el historial",
+      "script": "scripts/publish-inspector-status.mjs",
+      "startedAt": "2026-12-22T02:26:35.419Z",
+      "finishedAt": "2026-12-22T02:26:35.419Z",
+      "status": "passed",
+      "durationMs": 505610,
+      "exitCode": 0,
+      "error": null
+    }
+  ],
+  "finishedAt": null,
+  "capturePersistence": {
+    "status": "published",
+    "runId": "50945759074",
+    "branch": "inspector-status",
+    "historyPath": "runs/50945759074/previews/",
+    "historyUrl": "https://github.com/bonillamarquezpablo-lab/Minimo-android/tree/inspector-status/runs/50945759074/previews",
+    "zones": 26,
+    "assets": 312,
+    "previews": {
+      "coast-island-01-surf-foam": {
+        "label": "Isla 01 — Espuma y rompiente",
+        "islandIndex": 0,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-01-surf-foam/dawn-before.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-01-surf-foam/noon-before.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-01-surf-foam/dusk-before.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-01-surf-foam/midnight-before.jpg"
+        },
+        "after": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-01-surf-foam/dawn-after.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-01-surf-foam/noon-after.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-01-surf-foam/dusk-after.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-01-surf-foam/midnight-after.jpg"
+        },
+        "difference": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-01-surf-foam/dawn-difference.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-01-surf-foam/noon-difference.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-01-surf-foam/dusk-difference.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-01-surf-foam/midnight-difference.jpg"
+        },
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 1200797,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.734055,
+              "meanAbsoluteRgbDelta": 6.3289,
+              "beforeEdgeEnergy": 6.1945,
+              "afterEdgeEnergy": 6.1725,
+              "edgeEnergyDeltaPct": -0.36
+            }
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 1206261,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.737395,
+              "meanAbsoluteRgbDelta": 11.722,
+              "beforeEdgeEnergy": 10.3342,
+              "afterEdgeEnergy": 10.011,
+              "edgeEnergyDeltaPct": -3.13
+            }
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 1199730,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.733403,
+              "meanAbsoluteRgbDelta": 6.4741,
+              "beforeEdgeEnergy": 6.5064,
+              "afterEdgeEnergy": 6.4337,
+              "edgeEnergyDeltaPct": -1.12
+            }
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 1179986,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.721333,
+              "meanAbsoluteRgbDelta": 5.3746,
+              "beforeEdgeEnergy": 4.418,
+              "afterEdgeEnergy": 4.5591,
+              "edgeEnergyDeltaPct": 3.19
+            }
+          }
+        ]
+      },
+      "coast-island-01-wet-dry-transition": {
+        "label": "Isla 01 — Arena húmeda y seca",
+        "islandIndex": 0,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-01-wet-dry-transition/dawn-before.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-01-wet-dry-transition/noon-before.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-01-wet-dry-transition/dusk-before.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-01-wet-dry-transition/midnight-before.jpg"
+        },
+        "after": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-01-wet-dry-transition/dawn-after.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-01-wet-dry-transition/noon-after.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-01-wet-dry-transition/dusk-after.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-01-wet-dry-transition/midnight-after.jpg"
+        },
+        "difference": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-01-wet-dry-transition/dawn-difference.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-01-wet-dry-transition/noon-difference.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-01-wet-dry-transition/dusk-difference.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-01-wet-dry-transition/midnight-difference.jpg"
+        },
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 1086918,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.66444,
+              "meanAbsoluteRgbDelta": 5.3782,
+              "beforeEdgeEnergy": 5.9044,
+              "afterEdgeEnergy": 5.8785,
+              "edgeEnergyDeltaPct": -0.44
+            }
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 1093481,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.668452,
+              "meanAbsoluteRgbDelta": 11.6541,
+              "beforeEdgeEnergy": 10.0129,
+              "afterEdgeEnergy": 9.618,
+              "edgeEnergyDeltaPct": -3.94
+            }
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 1085907,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.663822,
+              "meanAbsoluteRgbDelta": 5.459,
+              "beforeEdgeEnergy": 6.2001,
+              "afterEdgeEnergy": 6.0846,
+              "edgeEnergyDeltaPct": -1.86
+            }
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 1068826,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.653381,
+              "meanAbsoluteRgbDelta": 4.6028,
+              "beforeEdgeEnergy": 4.3054,
+              "afterEdgeEnergy": 4.4237,
+              "edgeEnergyDeltaPct": 2.75
+            }
+          }
+        ]
+      },
+      "coast-island-02-surf-foam": {
+        "label": "Isla 02 — Espuma y rompiente",
+        "islandIndex": 1,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-02-surf-foam/dawn-before.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-02-surf-foam/noon-before.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-02-surf-foam/dusk-before.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-02-surf-foam/midnight-before.jpg"
+        },
+        "after": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-02-surf-foam/dawn-after.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-02-surf-foam/noon-after.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-02-surf-foam/dusk-after.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-02-surf-foam/midnight-after.jpg"
+        },
+        "difference": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-02-surf-foam/dawn-difference.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-02-surf-foam/noon-difference.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-02-surf-foam/dusk-difference.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-02-surf-foam/midnight-difference.jpg"
+        },
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 770422,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.470964,
+              "meanAbsoluteRgbDelta": 3.1803,
+              "beforeEdgeEnergy": 3.539,
+              "afterEdgeEnergy": 3.3824,
+              "edgeEnergyDeltaPct": -4.43
+            }
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 883507,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.540094,
+              "meanAbsoluteRgbDelta": 15.5113,
+              "beforeEdgeEnergy": 7.623,
+              "afterEdgeEnergy": 7.5293,
+              "edgeEnergyDeltaPct": -1.23
+            }
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 736278,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.450092,
+              "meanAbsoluteRgbDelta": 2.7149,
+              "beforeEdgeEnergy": 3.4858,
+              "afterEdgeEnergy": 3.4775,
+              "edgeEnergyDeltaPct": -0.24
+            }
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 903095,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.552068,
+              "meanAbsoluteRgbDelta": 3.3471,
+              "beforeEdgeEnergy": 1.6766,
+              "afterEdgeEnergy": 1.6794,
+              "edgeEnergyDeltaPct": 0.17
+            }
+          }
+        ]
+      },
+      "coast-island-02-wet-dry-transition": {
+        "label": "Isla 02 — Arena húmeda y seca",
+        "islandIndex": 1,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-02-wet-dry-transition/dawn-before.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-02-wet-dry-transition/noon-before.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-02-wet-dry-transition/dusk-before.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-02-wet-dry-transition/midnight-before.jpg"
+        },
+        "after": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-02-wet-dry-transition/dawn-after.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-02-wet-dry-transition/noon-after.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-02-wet-dry-transition/dusk-after.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-02-wet-dry-transition/midnight-after.jpg"
+        },
+        "difference": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-02-wet-dry-transition/dawn-difference.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-02-wet-dry-transition/noon-difference.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-02-wet-dry-transition/dusk-difference.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-02-wet-dry-transition/midnight-difference.jpg"
+        },
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 641838,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.39236,
+              "meanAbsoluteRgbDelta": 2.2211,
+              "beforeEdgeEnergy": 3.2905,
+              "afterEdgeEnergy": 3.2877,
+              "edgeEnergyDeltaPct": -0.09
+            }
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 722652,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.441762,
+              "meanAbsoluteRgbDelta": 13.0507,
+              "beforeEdgeEnergy": 7.6558,
+              "afterEdgeEnergy": 7.5575,
+              "edgeEnergyDeltaPct": -1.28
+            }
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 597468,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.365236,
+              "meanAbsoluteRgbDelta": 2.1499,
+              "beforeEdgeEnergy": 3.3856,
+              "afterEdgeEnergy": 3.383,
+              "edgeEnergyDeltaPct": -0.08
+            }
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 725464,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.443481,
+              "meanAbsoluteRgbDelta": 2.6173,
+              "beforeEdgeEnergy": 1.7243,
+              "afterEdgeEnergy": 1.7327,
+              "edgeEnergyDeltaPct": 0.49
+            }
+          }
+        ]
+      },
+      "coast-island-03-surf-foam": {
+        "label": "Isla 03 — Espuma y rompiente",
+        "islandIndex": 2,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-03-surf-foam/dawn-before.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-03-surf-foam/noon-before.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-03-surf-foam/dusk-before.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-03-surf-foam/midnight-before.jpg"
+        },
+        "after": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-03-surf-foam/dawn-after.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-03-surf-foam/noon-after.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-03-surf-foam/dusk-after.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-03-surf-foam/midnight-after.jpg"
+        },
+        "difference": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-03-surf-foam/dawn-difference.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-03-surf-foam/noon-difference.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-03-surf-foam/dusk-difference.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-03-surf-foam/midnight-difference.jpg"
+        },
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 948374,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.579747,
+              "meanAbsoluteRgbDelta": 4.4706,
+              "beforeEdgeEnergy": 3.1284,
+              "afterEdgeEnergy": 3.1306,
+              "edgeEnergyDeltaPct": 0.07
+            }
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 955938,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.584371,
+              "meanAbsoluteRgbDelta": 25.6283,
+              "beforeEdgeEnergy": 6.8925,
+              "afterEdgeEnergy": 6.933,
+              "edgeEnergyDeltaPct": 0.59
+            }
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 761870,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.465736,
+              "meanAbsoluteRgbDelta": 3.0464,
+              "beforeEdgeEnergy": 3.6285,
+              "afterEdgeEnergy": 3.68,
+              "edgeEnergyDeltaPct": 1.42
+            }
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 616383,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.376799,
+              "meanAbsoluteRgbDelta": 2.1313,
+              "beforeEdgeEnergy": 2.5618,
+              "afterEdgeEnergy": 2.6574,
+              "edgeEnergyDeltaPct": 3.73
+            }
+          }
+        ]
+      },
+      "coast-island-03-wet-dry-transition": {
+        "label": "Isla 03 — Arena húmeda y seca",
+        "islandIndex": 2,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-03-wet-dry-transition/dawn-before.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-03-wet-dry-transition/noon-before.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-03-wet-dry-transition/dusk-before.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-03-wet-dry-transition/midnight-before.jpg"
+        },
+        "after": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-03-wet-dry-transition/dawn-after.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-03-wet-dry-transition/noon-after.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-03-wet-dry-transition/dusk-after.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-03-wet-dry-transition/midnight-after.jpg"
+        },
+        "difference": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-03-wet-dry-transition/dawn-difference.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-03-wet-dry-transition/noon-difference.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-03-wet-dry-transition/dusk-difference.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-03-wet-dry-transition/midnight-difference.jpg"
+        },
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 783991,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.479259,
+              "meanAbsoluteRgbDelta": 3.4812,
+              "beforeEdgeEnergy": 3.7853,
+              "afterEdgeEnergy": 3.7356,
+              "edgeEnergyDeltaPct": -1.31
+            }
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 798169,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.487926,
+              "meanAbsoluteRgbDelta": 20.6298,
+              "beforeEdgeEnergy": 8.1097,
+              "afterEdgeEnergy": 8.0611,
+              "edgeEnergyDeltaPct": -0.6
+            }
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 632886,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.386887,
+              "meanAbsoluteRgbDelta": 2.9332,
+              "beforeEdgeEnergy": 4.0169,
+              "afterEdgeEnergy": 4.0857,
+              "edgeEnergyDeltaPct": 1.71
+            }
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 519284,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.317442,
+              "meanAbsoluteRgbDelta": 2.0879,
+              "beforeEdgeEnergy": 2.8042,
+              "afterEdgeEnergy": 2.925,
+              "edgeEnergyDeltaPct": 4.31
+            }
+          }
+        ]
+      },
+      "coast-island-04-surf-foam": {
+        "label": "Isla 04 — Espuma y rompiente",
+        "islandIndex": 3,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-04-surf-foam/dawn-before.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-04-surf-foam/noon-before.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-04-surf-foam/dusk-before.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-04-surf-foam/midnight-before.jpg"
+        },
+        "after": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-04-surf-foam/dawn-after.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-04-surf-foam/noon-after.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-04-surf-foam/dusk-after.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-04-surf-foam/midnight-after.jpg"
+        },
+        "difference": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-04-surf-foam/dawn-difference.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-04-surf-foam/noon-difference.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-04-surf-foam/dusk-difference.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-04-surf-foam/midnight-difference.jpg"
+        },
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 814630,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.497989,
+              "meanAbsoluteRgbDelta": 2.7372,
+              "beforeEdgeEnergy": 3.1671,
+              "afterEdgeEnergy": 3.2218,
+              "edgeEnergyDeltaPct": 1.73
+            }
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 967757,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.591596,
+              "meanAbsoluteRgbDelta": 17.8121,
+              "beforeEdgeEnergy": 6.7963,
+              "afterEdgeEnergy": 6.6113,
+              "edgeEnergyDeltaPct": -2.72
+            }
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 857774,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.524363,
+              "meanAbsoluteRgbDelta": 3.6588,
+              "beforeEdgeEnergy": 3.2005,
+              "afterEdgeEnergy": 3.2421,
+              "edgeEnergyDeltaPct": 1.3
+            }
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 708115,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.432875,
+              "meanAbsoluteRgbDelta": 2.3779,
+              "beforeEdgeEnergy": 1.9115,
+              "afterEdgeEnergy": 1.9405,
+              "edgeEnergyDeltaPct": 1.52
+            }
+          }
+        ]
+      },
+      "coast-island-04-wet-dry-transition": {
+        "label": "Isla 04 — Arena húmeda y seca",
+        "islandIndex": 3,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-04-wet-dry-transition/dawn-before.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-04-wet-dry-transition/noon-before.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-04-wet-dry-transition/dusk-before.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-04-wet-dry-transition/midnight-before.jpg"
+        },
+        "after": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-04-wet-dry-transition/dawn-after.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-04-wet-dry-transition/noon-after.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-04-wet-dry-transition/dusk-after.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-04-wet-dry-transition/midnight-after.jpg"
+        },
+        "difference": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-04-wet-dry-transition/dawn-difference.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-04-wet-dry-transition/noon-difference.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-04-wet-dry-transition/dusk-difference.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-04-wet-dry-transition/midnight-difference.jpg"
+        },
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 666018,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.407141,
+              "meanAbsoluteRgbDelta": 2.2681,
+              "beforeEdgeEnergy": 3.0762,
+              "afterEdgeEnergy": 3.1186,
+              "edgeEnergyDeltaPct": 1.38
+            }
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 797641,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.487603,
+              "meanAbsoluteRgbDelta": 13.7049,
+              "beforeEdgeEnergy": 6.8214,
+              "afterEdgeEnergy": 6.722,
+              "edgeEnergyDeltaPct": -1.46
+            }
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 695614,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.425234,
+              "meanAbsoluteRgbDelta": 2.8215,
+              "beforeEdgeEnergy": 3.1754,
+              "afterEdgeEnergy": 3.2035,
+              "edgeEnergyDeltaPct": 0.89
+            }
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 574881,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.351429,
+              "meanAbsoluteRgbDelta": 1.8841,
+              "beforeEdgeEnergy": 1.9107,
+              "afterEdgeEnergy": 1.9261,
+              "edgeEnergyDeltaPct": 0.81
+            }
+          }
+        ]
+      },
+      "coast-island-05-surf-foam": {
+        "label": "Isla 05 — Espuma y rompiente",
+        "islandIndex": 4,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-05-surf-foam/dawn-before.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-05-surf-foam/noon-before.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-05-surf-foam/dusk-before.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-05-surf-foam/midnight-before.jpg"
+        },
+        "after": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-05-surf-foam/dawn-after.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-05-surf-foam/noon-after.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-05-surf-foam/dusk-after.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-05-surf-foam/midnight-after.jpg"
+        },
+        "difference": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-05-surf-foam/dawn-difference.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-05-surf-foam/noon-difference.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-05-surf-foam/dusk-difference.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-05-surf-foam/midnight-difference.jpg"
+        },
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 794967,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.485969,
+              "meanAbsoluteRgbDelta": 3.7079,
+              "beforeEdgeEnergy": 3.7365,
+              "afterEdgeEnergy": 3.9009,
+              "edgeEnergyDeltaPct": 4.4
+            }
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 591285,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.361456,
+              "meanAbsoluteRgbDelta": 11.7769,
+              "beforeEdgeEnergy": 10.0133,
+              "afterEdgeEnergy": 10.0093,
+              "edgeEnergyDeltaPct": -0.04
+            }
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 824451,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.503992,
+              "meanAbsoluteRgbDelta": 3.1176,
+              "beforeEdgeEnergy": 3.7328,
+              "afterEdgeEnergy": 3.8717,
+              "edgeEnergyDeltaPct": 3.72
+            }
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 828189,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.506278,
+              "meanAbsoluteRgbDelta": 3.1115,
+              "beforeEdgeEnergy": 2.2459,
+              "afterEdgeEnergy": 2.3145,
+              "edgeEnergyDeltaPct": 3.05
+            }
+          }
+        ]
+      },
+      "coast-island-05-wet-dry-transition": {
+        "label": "Isla 05 — Arena húmeda y seca",
+        "islandIndex": 4,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-05-wet-dry-transition/dawn-before.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-05-wet-dry-transition/noon-before.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-05-wet-dry-transition/dusk-before.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-05-wet-dry-transition/midnight-before.jpg"
+        },
+        "after": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-05-wet-dry-transition/dawn-after.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-05-wet-dry-transition/noon-after.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-05-wet-dry-transition/dusk-after.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-05-wet-dry-transition/midnight-after.jpg"
+        },
+        "difference": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-05-wet-dry-transition/dawn-difference.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-05-wet-dry-transition/noon-difference.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-05-wet-dry-transition/dusk-difference.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-05-wet-dry-transition/midnight-difference.jpg"
+        },
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 618099,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.377848,
+              "meanAbsoluteRgbDelta": 2.3899,
+              "beforeEdgeEnergy": 3.7311,
+              "afterEdgeEnergy": 3.8862,
+              "edgeEnergyDeltaPct": 4.16
+            }
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 461400,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.282057,
+              "meanAbsoluteRgbDelta": 8.8664,
+              "beforeEdgeEnergy": 9.6195,
+              "afterEdgeEnergy": 9.7074,
+              "edgeEnergyDeltaPct": 0.91
+            }
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 633791,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.387441,
+              "meanAbsoluteRgbDelta": 2.3745,
+              "beforeEdgeEnergy": 3.6715,
+              "afterEdgeEnergy": 3.8284,
+              "edgeEnergyDeltaPct": 4.27
+            }
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 636540,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.389121,
+              "meanAbsoluteRgbDelta": 2.2923,
+              "beforeEdgeEnergy": 2.239,
+              "afterEdgeEnergy": 2.3134,
+              "edgeEnergyDeltaPct": 3.32
+            }
+          }
+        ]
+      },
+      "coast-island-06-surf-foam": {
+        "label": "Isla 06 — Espuma y rompiente",
+        "islandIndex": 5,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-06-surf-foam/dawn-before.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-06-surf-foam/noon-before.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-06-surf-foam/dusk-before.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-06-surf-foam/midnight-before.jpg"
+        },
+        "after": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-06-surf-foam/dawn-after.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-06-surf-foam/noon-after.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-06-surf-foam/dusk-after.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-06-surf-foam/midnight-after.jpg"
+        },
+        "difference": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-06-surf-foam/dawn-difference.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-06-surf-foam/noon-difference.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-06-surf-foam/dusk-difference.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-06-surf-foam/midnight-difference.jpg"
+        },
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 904265,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.552783,
+              "meanAbsoluteRgbDelta": 3.7191,
+              "beforeEdgeEnergy": 2.938,
+              "afterEdgeEnergy": 3.0453,
+              "edgeEnergyDeltaPct": 3.65
+            }
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 904292,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.5528,
+              "meanAbsoluteRgbDelta": 18.2409,
+              "beforeEdgeEnergy": 7.2817,
+              "afterEdgeEnergy": 7.2725,
+              "edgeEnergyDeltaPct": -0.13
+            }
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 656465,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.401301,
+              "meanAbsoluteRgbDelta": 2.3977,
+              "beforeEdgeEnergy": 3.4896,
+              "afterEdgeEnergy": 3.5615,
+              "edgeEnergyDeltaPct": 2.06
+            }
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 878135,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.53681,
+              "meanAbsoluteRgbDelta": 3.6827,
+              "beforeEdgeEnergy": 1.8407,
+              "afterEdgeEnergy": 1.9432,
+              "edgeEnergyDeltaPct": 5.57
+            }
+          }
+        ]
+      },
+      "coast-island-06-wet-dry-transition": {
+        "label": "Isla 06 — Arena húmeda y seca",
+        "islandIndex": 5,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-06-wet-dry-transition/dawn-before.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-06-wet-dry-transition/noon-before.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-06-wet-dry-transition/dusk-before.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-06-wet-dry-transition/midnight-before.jpg"
+        },
+        "after": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-06-wet-dry-transition/dawn-after.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-06-wet-dry-transition/noon-after.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-06-wet-dry-transition/dusk-after.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-06-wet-dry-transition/midnight-after.jpg"
+        },
+        "difference": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-06-wet-dry-transition/dawn-difference.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-06-wet-dry-transition/noon-difference.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-06-wet-dry-transition/dusk-difference.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-06-wet-dry-transition/midnight-difference.jpg"
+        },
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 722679,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.441779,
+              "meanAbsoluteRgbDelta": 2.913,
+              "beforeEdgeEnergy": 3.0423,
+              "afterEdgeEnergy": 3.1164,
+              "edgeEnergyDeltaPct": 2.43
+            }
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 726538,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.444138,
+              "meanAbsoluteRgbDelta": 14.4435,
+              "beforeEdgeEnergy": 7.4553,
+              "afterEdgeEnergy": 7.437,
+              "edgeEnergyDeltaPct": -0.25
+            }
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 529062,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.323419,
+              "meanAbsoluteRgbDelta": 2.0946,
+              "beforeEdgeEnergy": 3.4125,
+              "afterEdgeEnergy": 3.4803,
+              "edgeEnergyDeltaPct": 1.99
+            }
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 701534,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.428852,
+              "meanAbsoluteRgbDelta": 2.9523,
+              "beforeEdgeEnergy": 1.8722,
+              "afterEdgeEnergy": 1.998,
+              "edgeEnergyDeltaPct": 6.72
+            }
+          }
+        ]
+      },
+      "coast-island-07-surf-foam": {
+        "label": "Isla 07 — Espuma y rompiente",
+        "islandIndex": 6,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-07-surf-foam/dawn-before.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-07-surf-foam/noon-before.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-07-surf-foam/dusk-before.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-07-surf-foam/midnight-before.jpg"
+        },
+        "after": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-07-surf-foam/dawn-after.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-07-surf-foam/noon-after.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-07-surf-foam/dusk-after.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-07-surf-foam/midnight-after.jpg"
+        },
+        "difference": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-07-surf-foam/dawn-difference.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-07-surf-foam/noon-difference.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-07-surf-foam/dusk-difference.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-07-surf-foam/midnight-difference.jpg"
+        },
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 939952,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.574599,
+              "meanAbsoluteRgbDelta": 3.7039,
+              "beforeEdgeEnergy": 2.6551,
+              "afterEdgeEnergy": 2.7813,
+              "edgeEnergyDeltaPct": 4.75
+            }
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 877785,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.536596,
+              "meanAbsoluteRgbDelta": 10.9837,
+              "beforeEdgeEnergy": 6.8605,
+              "afterEdgeEnergy": 7.0285,
+              "edgeEnergyDeltaPct": 2.45
+            }
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 594350,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.36333,
+              "meanAbsoluteRgbDelta": 2.2348,
+              "beforeEdgeEnergy": 3.7206,
+              "afterEdgeEnergy": 3.871,
+              "edgeEnergyDeltaPct": 4.04
+            }
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 782806,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.478535,
+              "meanAbsoluteRgbDelta": 2.678,
+              "beforeEdgeEnergy": 1.9744,
+              "afterEdgeEnergy": 2.118,
+              "edgeEnergyDeltaPct": 7.27
+            }
+          }
+        ]
+      },
+      "coast-island-07-wet-dry-transition": {
+        "label": "Isla 07 — Arena húmeda y seca",
+        "islandIndex": 6,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-07-wet-dry-transition/dawn-before.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-07-wet-dry-transition/noon-before.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-07-wet-dry-transition/dusk-before.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-07-wet-dry-transition/midnight-before.jpg"
+        },
+        "after": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-07-wet-dry-transition/dawn-after.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-07-wet-dry-transition/noon-after.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-07-wet-dry-transition/dusk-after.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-07-wet-dry-transition/midnight-after.jpg"
+        },
+        "difference": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-07-wet-dry-transition/dawn-difference.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-07-wet-dry-transition/noon-difference.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-07-wet-dry-transition/dusk-difference.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-07-wet-dry-transition/midnight-difference.jpg"
+        },
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 771135,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.4714,
+              "meanAbsoluteRgbDelta": 2.9081,
+              "beforeEdgeEnergy": 2.7245,
+              "afterEdgeEnergy": 2.8878,
+              "edgeEnergyDeltaPct": 6
+            }
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 720112,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.440209,
+              "meanAbsoluteRgbDelta": 9.8269,
+              "beforeEdgeEnergy": 6.801,
+              "afterEdgeEnergy": 7.01,
+              "edgeEnergyDeltaPct": 3.07
+            }
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 501721,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.306705,
+              "meanAbsoluteRgbDelta": 1.8355,
+              "beforeEdgeEnergy": 3.538,
+              "afterEdgeEnergy": 3.6989,
+              "edgeEnergyDeltaPct": 4.55
+            }
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 645487,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.394591,
+              "meanAbsoluteRgbDelta": 2.1675,
+              "beforeEdgeEnergy": 1.9135,
+              "afterEdgeEnergy": 2.0506,
+              "edgeEnergyDeltaPct": 7.17
+            }
+          }
+        ]
+      },
+      "coast-island-08-surf-foam": {
+        "label": "Isla 08 — Espuma y rompiente",
+        "islandIndex": 7,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-08-surf-foam/dawn-before.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-08-surf-foam/noon-before.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-08-surf-foam/dusk-before.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-08-surf-foam/midnight-before.jpg"
+        },
+        "after": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-08-surf-foam/dawn-after.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-08-surf-foam/noon-after.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-08-surf-foam/dusk-after.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-08-surf-foam/midnight-after.jpg"
+        },
+        "difference": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-08-surf-foam/dawn-difference.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-08-surf-foam/noon-difference.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-08-surf-foam/dusk-difference.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-08-surf-foam/midnight-difference.jpg"
+        },
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 871423,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.532707,
+              "meanAbsoluteRgbDelta": 3.0135,
+              "beforeEdgeEnergy": 3.0349,
+              "afterEdgeEnergy": 3.1465,
+              "edgeEnergyDeltaPct": 3.68
+            }
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 720081,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.44019,
+              "meanAbsoluteRgbDelta": 12.1177,
+              "beforeEdgeEnergy": 8.1944,
+              "afterEdgeEnergy": 8.2077,
+              "edgeEnergyDeltaPct": 0.16
+            }
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 878913,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.537285,
+              "meanAbsoluteRgbDelta": 2.7857,
+              "beforeEdgeEnergy": 3.0476,
+              "afterEdgeEnergy": 3.162,
+              "edgeEnergyDeltaPct": 3.75
+            }
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 936034,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.572204,
+              "meanAbsoluteRgbDelta": 3.4578,
+              "beforeEdgeEnergy": 1.6584,
+              "afterEdgeEnergy": 1.7987,
+              "edgeEnergyDeltaPct": 8.46
+            }
+          }
+        ]
+      },
+      "coast-island-08-wet-dry-transition": {
+        "label": "Isla 08 — Arena húmeda y seca",
+        "islandIndex": 7,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-08-wet-dry-transition/dawn-before.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-08-wet-dry-transition/noon-before.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-08-wet-dry-transition/dusk-before.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-08-wet-dry-transition/midnight-before.jpg"
+        },
+        "after": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-08-wet-dry-transition/dawn-after.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-08-wet-dry-transition/noon-after.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-08-wet-dry-transition/dusk-after.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-08-wet-dry-transition/midnight-after.jpg"
+        },
+        "difference": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-08-wet-dry-transition/dawn-difference.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-08-wet-dry-transition/noon-difference.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-08-wet-dry-transition/dusk-difference.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-08-wet-dry-transition/midnight-difference.jpg"
+        },
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 714430,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.436736,
+              "meanAbsoluteRgbDelta": 2.5929,
+              "beforeEdgeEnergy": 3.1309,
+              "afterEdgeEnergy": 3.2498,
+              "edgeEnergyDeltaPct": 3.8
+            }
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 595576,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.36408,
+              "meanAbsoluteRgbDelta": 10.1265,
+              "beforeEdgeEnergy": 8.0619,
+              "afterEdgeEnergy": 8.0814,
+              "edgeEnergyDeltaPct": 0.24
+            }
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 718289,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.439095,
+              "meanAbsoluteRgbDelta": 2.3028,
+              "beforeEdgeEnergy": 3.1188,
+              "afterEdgeEnergy": 3.2354,
+              "edgeEnergyDeltaPct": 3.74
+            }
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 759712,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.464417,
+              "meanAbsoluteRgbDelta": 2.7583,
+              "beforeEdgeEnergy": 1.7892,
+              "afterEdgeEnergy": 1.889,
+              "edgeEnergyDeltaPct": 5.57
+            }
+          }
+        ]
+      },
+      "coast-island-09-surf-foam": {
+        "label": "Isla 09 — Espuma y rompiente",
+        "islandIndex": 8,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-09-surf-foam/dawn-before.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-09-surf-foam/noon-before.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-09-surf-foam/dusk-before.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-09-surf-foam/midnight-before.jpg"
+        },
+        "after": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-09-surf-foam/dawn-after.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-09-surf-foam/noon-after.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-09-surf-foam/dusk-after.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-09-surf-foam/midnight-after.jpg"
+        },
+        "difference": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-09-surf-foam/dawn-difference.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-09-surf-foam/noon-difference.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-09-surf-foam/dusk-difference.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-09-surf-foam/midnight-difference.jpg"
+        },
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 853657,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.521846,
+              "meanAbsoluteRgbDelta": 3.7119,
+              "beforeEdgeEnergy": 2.6666,
+              "afterEdgeEnergy": 2.8913,
+              "edgeEnergyDeltaPct": 8.42
+            }
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 927007,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.566686,
+              "meanAbsoluteRgbDelta": 18.4217,
+              "beforeEdgeEnergy": 5.4695,
+              "afterEdgeEnergy": 5.7829,
+              "edgeEnergyDeltaPct": 5.73
+            }
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 810059,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.495195,
+              "meanAbsoluteRgbDelta": 3.4076,
+              "beforeEdgeEnergy": 2.8931,
+              "afterEdgeEnergy": 3.1036,
+              "edgeEnergyDeltaPct": 7.28
+            }
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 719489,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.439828,
+              "meanAbsoluteRgbDelta": 3.0063,
+              "beforeEdgeEnergy": 1.7651,
+              "afterEdgeEnergy": 2.022,
+              "edgeEnergyDeltaPct": 14.55
+            }
+          }
+        ]
+      },
+      "coast-island-09-wet-dry-transition": {
+        "label": "Isla 09 — Arena húmeda y seca",
+        "islandIndex": 8,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-09-wet-dry-transition/dawn-before.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-09-wet-dry-transition/noon-before.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-09-wet-dry-transition/dusk-before.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-09-wet-dry-transition/midnight-before.jpg"
+        },
+        "after": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-09-wet-dry-transition/dawn-after.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-09-wet-dry-transition/noon-after.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-09-wet-dry-transition/dusk-after.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-09-wet-dry-transition/midnight-after.jpg"
+        },
+        "difference": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-09-wet-dry-transition/dawn-difference.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-09-wet-dry-transition/noon-difference.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-09-wet-dry-transition/dusk-difference.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-09-wet-dry-transition/midnight-difference.jpg"
+        },
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 706819,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.432083,
+              "meanAbsoluteRgbDelta": 3.0944,
+              "beforeEdgeEnergy": 2.6295,
+              "afterEdgeEnergy": 2.8352,
+              "edgeEnergyDeltaPct": 7.82
+            }
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 770487,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.471004,
+              "meanAbsoluteRgbDelta": 15.1162,
+              "beforeEdgeEnergy": 5.6547,
+              "afterEdgeEnergy": 5.9677,
+              "edgeEnergyDeltaPct": 5.53
+            }
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 677883,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.414394,
+              "meanAbsoluteRgbDelta": 2.9438,
+              "beforeEdgeEnergy": 2.8424,
+              "afterEdgeEnergy": 3.0486,
+              "edgeEnergyDeltaPct": 7.26
+            }
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 599204,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.366297,
+              "meanAbsoluteRgbDelta": 2.5683,
+              "beforeEdgeEnergy": 1.6899,
+              "afterEdgeEnergy": 1.9102,
+              "edgeEnergyDeltaPct": 13.03
+            }
+          }
+        ]
+      },
+      "coast-island-10-surf-foam": {
+        "label": "Isla 10 — Espuma y rompiente",
+        "islandIndex": 9,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-10-surf-foam/dawn-before.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-10-surf-foam/noon-before.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-10-surf-foam/dusk-before.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-10-surf-foam/midnight-before.jpg"
+        },
+        "after": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-10-surf-foam/dawn-after.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-10-surf-foam/noon-after.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-10-surf-foam/dusk-after.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-10-surf-foam/midnight-after.jpg"
+        },
+        "difference": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-10-surf-foam/dawn-difference.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-10-surf-foam/noon-difference.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-10-surf-foam/dusk-difference.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-10-surf-foam/midnight-difference.jpg"
+        },
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 759614,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.464357,
+              "meanAbsoluteRgbDelta": 3.9858,
+              "beforeEdgeEnergy": 3.2677,
+              "afterEdgeEnergy": 3.7664,
+              "edgeEnergyDeltaPct": 15.26
+            }
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 758920,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.463933,
+              "meanAbsoluteRgbDelta": 17.6773,
+              "beforeEdgeEnergy": 7.8157,
+              "afterEdgeEnergy": 8.7282,
+              "edgeEnergyDeltaPct": 11.68
+            }
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 950578,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.581095,
+              "meanAbsoluteRgbDelta": 5.3442,
+              "beforeEdgeEnergy": 2.7739,
+              "afterEdgeEnergy": 3.3167,
+              "edgeEnergyDeltaPct": 19.57
+            }
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 975920,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.596586,
+              "meanAbsoluteRgbDelta": 4.2006,
+              "beforeEdgeEnergy": 1.5533,
+              "afterEdgeEnergy": 1.7915,
+              "edgeEnergyDeltaPct": 15.34
+            }
+          }
+        ]
+      },
+      "coast-island-10-wet-dry-transition": {
+        "label": "Isla 10 — Arena húmeda y seca",
+        "islandIndex": 9,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-10-wet-dry-transition/dawn-before.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-10-wet-dry-transition/noon-before.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-10-wet-dry-transition/dusk-before.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-10-wet-dry-transition/midnight-before.jpg"
+        },
+        "after": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-10-wet-dry-transition/dawn-after.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-10-wet-dry-transition/noon-after.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-10-wet-dry-transition/dusk-after.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-10-wet-dry-transition/midnight-after.jpg"
+        },
+        "difference": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-10-wet-dry-transition/dawn-difference.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-10-wet-dry-transition/noon-difference.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-10-wet-dry-transition/dusk-difference.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-10-wet-dry-transition/midnight-difference.jpg"
+        },
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 627817,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.383789,
+              "meanAbsoluteRgbDelta": 3.6461,
+              "beforeEdgeEnergy": 3.1445,
+              "afterEdgeEnergy": 3.6852,
+              "edgeEnergyDeltaPct": 17.2
+            }
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 628470,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.384188,
+              "meanAbsoluteRgbDelta": 15.1552,
+              "beforeEdgeEnergy": 7.5183,
+              "afterEdgeEnergy": 8.5976,
+              "edgeEnergyDeltaPct": 14.36
+            }
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 783705,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.479084,
+              "meanAbsoluteRgbDelta": 4.6085,
+              "beforeEdgeEnergy": 2.8051,
+              "afterEdgeEnergy": 3.383,
+              "edgeEnergyDeltaPct": 20.6
+            }
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 804926,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.492057,
+              "meanAbsoluteRgbDelta": 3.421,
+              "beforeEdgeEnergy": 1.6134,
+              "afterEdgeEnergy": 1.8516,
+              "edgeEnergyDeltaPct": 14.77
+            }
+          }
+        ]
+      },
+      "coast-island-11-surf-foam": {
+        "label": "Isla 11 — Espuma y rompiente",
+        "islandIndex": 10,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-11-surf-foam/dawn-before.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-11-surf-foam/noon-before.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-11-surf-foam/dusk-before.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-11-surf-foam/midnight-before.jpg"
+        },
+        "after": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-11-surf-foam/dawn-after.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-11-surf-foam/noon-after.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-11-surf-foam/dusk-after.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-11-surf-foam/midnight-after.jpg"
+        },
+        "difference": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-11-surf-foam/dawn-difference.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-11-surf-foam/noon-difference.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-11-surf-foam/dusk-difference.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-11-surf-foam/midnight-difference.jpg"
+        },
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 938948,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.573985,
+              "meanAbsoluteRgbDelta": 4.2074,
+              "beforeEdgeEnergy": 2.6346,
+              "afterEdgeEnergy": 2.8783,
+              "edgeEnergyDeltaPct": 9.25
+            }
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 866524,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.529712,
+              "meanAbsoluteRgbDelta": 15.6538,
+              "beforeEdgeEnergy": 6.9524,
+              "afterEdgeEnergy": 7.1484,
+              "edgeEnergyDeltaPct": 2.82
+            }
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 621125,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.379698,
+              "meanAbsoluteRgbDelta": 2.6177,
+              "beforeEdgeEnergy": 3.5828,
+              "afterEdgeEnergy": 3.6765,
+              "edgeEnergyDeltaPct": 2.61
+            }
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 878987,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.537331,
+              "meanAbsoluteRgbDelta": 3.5929,
+              "beforeEdgeEnergy": 1.5366,
+              "afterEdgeEnergy": 1.7863,
+              "edgeEnergyDeltaPct": 16.25
+            }
+          }
+        ]
+      },
+      "coast-island-11-wet-dry-transition": {
+        "label": "Isla 11 — Arena húmeda y seca",
+        "islandIndex": 10,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-11-wet-dry-transition/dawn-before.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-11-wet-dry-transition/noon-before.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-11-wet-dry-transition/dusk-before.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-11-wet-dry-transition/midnight-before.jpg"
+        },
+        "after": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-11-wet-dry-transition/dawn-after.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-11-wet-dry-transition/noon-after.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-11-wet-dry-transition/dusk-after.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-11-wet-dry-transition/midnight-after.jpg"
+        },
+        "difference": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-11-wet-dry-transition/dawn-difference.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-11-wet-dry-transition/noon-difference.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-11-wet-dry-transition/dusk-difference.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-11-wet-dry-transition/midnight-difference.jpg"
+        },
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 778543,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.475929,
+              "meanAbsoluteRgbDelta": 3.1701,
+              "beforeEdgeEnergy": 2.8169,
+              "afterEdgeEnergy": 2.9756,
+              "edgeEnergyDeltaPct": 5.63
+            }
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 719841,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.440044,
+              "meanAbsoluteRgbDelta": 13.1123,
+              "beforeEdgeEnergy": 6.8666,
+              "afterEdgeEnergy": 7.0217,
+              "edgeEnergyDeltaPct": 2.26
+            }
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 523415,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.319967,
+              "meanAbsoluteRgbDelta": 2.0784,
+              "beforeEdgeEnergy": 3.3273,
+              "afterEdgeEnergy": 3.4198,
+              "edgeEnergyDeltaPct": 2.78
+            }
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 725691,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.44362,
+              "meanAbsoluteRgbDelta": 2.9222,
+              "beforeEdgeEnergy": 1.6162,
+              "afterEdgeEnergy": 1.7853,
+              "edgeEnergyDeltaPct": 10.46
+            }
+          }
+        ]
+      },
+      "coast-island-12-surf-foam": {
+        "label": "Isla 12 — Espuma y rompiente",
+        "islandIndex": 11,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-12-surf-foam/dawn-before.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-12-surf-foam/noon-before.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-12-surf-foam/dusk-before.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-12-surf-foam/midnight-before.jpg"
+        },
+        "after": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-12-surf-foam/dawn-after.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-12-surf-foam/noon-after.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-12-surf-foam/dusk-after.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-12-surf-foam/midnight-after.jpg"
+        },
+        "difference": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-12-surf-foam/dawn-difference.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-12-surf-foam/noon-difference.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-12-surf-foam/dusk-difference.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-12-surf-foam/midnight-difference.jpg"
+        },
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 866937,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.529964,
+              "meanAbsoluteRgbDelta": 3.992,
+              "beforeEdgeEnergy": 2.8276,
+              "afterEdgeEnergy": 3.0352,
+              "edgeEnergyDeltaPct": 7.34
+            }
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 934932,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.57153,
+              "meanAbsoluteRgbDelta": 21.7806,
+              "beforeEdgeEnergy": 6.4004,
+              "afterEdgeEnergy": 6.5335,
+              "edgeEnergyDeltaPct": 2.08
+            }
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 842412,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.514972,
+              "meanAbsoluteRgbDelta": 3.7358,
+              "beforeEdgeEnergy": 3.0981,
+              "afterEdgeEnergy": 3.2547,
+              "edgeEnergyDeltaPct": 5.05
+            }
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 835968,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.511033,
+              "meanAbsoluteRgbDelta": 3.5944,
+              "beforeEdgeEnergy": 1.7733,
+              "afterEdgeEnergy": 1.9856,
+              "edgeEnergyDeltaPct": 11.97
+            }
+          }
+        ]
+      },
+      "coast-island-12-wet-dry-transition": {
+        "label": "Isla 12 — Arena húmeda y seca",
+        "islandIndex": 11,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-12-wet-dry-transition/dawn-before.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-12-wet-dry-transition/noon-before.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-12-wet-dry-transition/dusk-before.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-12-wet-dry-transition/midnight-before.jpg"
+        },
+        "after": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-12-wet-dry-transition/dawn-after.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-12-wet-dry-transition/noon-after.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-12-wet-dry-transition/dusk-after.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-12-wet-dry-transition/midnight-after.jpg"
+        },
+        "difference": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-12-wet-dry-transition/dawn-difference.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-12-wet-dry-transition/noon-difference.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-12-wet-dry-transition/dusk-difference.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-12-wet-dry-transition/midnight-difference.jpg"
+        },
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 707072,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.432238,
+              "meanAbsoluteRgbDelta": 3.2398,
+              "beforeEdgeEnergy": 2.8204,
+              "afterEdgeEnergy": 3.0237,
+              "edgeEnergyDeltaPct": 7.21
+            }
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 765949,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.46823,
+              "meanAbsoluteRgbDelta": 17.7812,
+              "beforeEdgeEnergy": 6.4021,
+              "afterEdgeEnergy": 6.5723,
+              "edgeEnergyDeltaPct": 2.66
+            }
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 683763,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.417989,
+              "meanAbsoluteRgbDelta": 3.0318,
+              "beforeEdgeEnergy": 3.0479,
+              "afterEdgeEnergy": 3.2159,
+              "edgeEnergyDeltaPct": 5.51
+            }
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 676612,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.413617,
+              "meanAbsoluteRgbDelta": 2.9097,
+              "beforeEdgeEnergy": 1.7328,
+              "afterEdgeEnergy": 1.9383,
+              "edgeEnergyDeltaPct": 11.86
+            }
+          }
+        ]
+      },
+      "coast-island-13-surf-foam": {
+        "label": "Isla 13 — Espuma y rompiente",
+        "islandIndex": 12,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-13-surf-foam/dawn-before.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-13-surf-foam/noon-before.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-13-surf-foam/dusk-before.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-13-surf-foam/midnight-before.jpg"
+        },
+        "after": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-13-surf-foam/dawn-after.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-13-surf-foam/noon-after.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-13-surf-foam/dusk-after.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-13-surf-foam/midnight-after.jpg"
+        },
+        "difference": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-13-surf-foam/dawn-difference.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-13-surf-foam/noon-difference.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-13-surf-foam/dusk-difference.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-13-surf-foam/midnight-difference.jpg"
+        },
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 900152,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.550269,
+              "meanAbsoluteRgbDelta": 3.7817,
+              "beforeEdgeEnergy": 2.8468,
+              "afterEdgeEnergy": 2.9895,
+              "edgeEnergyDeltaPct": 5.01
+            }
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 917058,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.560604,
+              "meanAbsoluteRgbDelta": 17.1223,
+              "beforeEdgeEnergy": 6.3815,
+              "afterEdgeEnergy": 6.505,
+              "edgeEnergyDeltaPct": 1.93
+            }
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 714021,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.436486,
+              "meanAbsoluteRgbDelta": 2.5734,
+              "beforeEdgeEnergy": 3.2189,
+              "afterEdgeEnergy": 3.3496,
+              "edgeEnergyDeltaPct": 4.06
+            }
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 901745,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.551243,
+              "meanAbsoluteRgbDelta": 3.5981,
+              "beforeEdgeEnergy": 1.5609,
+              "afterEdgeEnergy": 1.6674,
+              "edgeEnergyDeltaPct": 6.82
+            }
+          }
+        ]
+      },
+      "coast-island-13-wet-dry-transition": {
+        "label": "Isla 13 — Arena húmeda y seca",
+        "islandIndex": 12,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-13-wet-dry-transition/dawn-before.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-13-wet-dry-transition/noon-before.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-13-wet-dry-transition/dusk-before.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-13-wet-dry-transition/midnight-before.jpg"
+        },
+        "after": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-13-wet-dry-transition/dawn-after.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-13-wet-dry-transition/noon-after.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-13-wet-dry-transition/dusk-after.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-13-wet-dry-transition/midnight-after.jpg"
+        },
+        "difference": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-13-wet-dry-transition/dawn-difference.jpg",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-13-wet-dry-transition/noon-difference.jpg",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-13-wet-dry-transition/dusk-difference.jpg",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50945759074/previews/coast-island-13-wet-dry-transition/midnight-difference.jpg"
+        },
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 734000,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.448699,
+              "meanAbsoluteRgbDelta": 2.9216,
+              "beforeEdgeEnergy": 2.9425,
+              "afterEdgeEnergy": 3.08,
+              "edgeEnergyDeltaPct": 4.67
+            }
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 751982,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.459692,
+              "meanAbsoluteRgbDelta": 13.6189,
+              "beforeEdgeEnergy": 6.62,
+              "afterEdgeEnergy": 6.7818,
+              "edgeEnergyDeltaPct": 2.44
+            }
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 589589,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.36042,
+              "meanAbsoluteRgbDelta": 2.066,
+              "beforeEdgeEnergy": 3.1584,
+              "afterEdgeEnergy": 3.2854,
+              "edgeEnergyDeltaPct": 4.02
+            }
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": {
+              "width": 1704,
+              "height": 960,
+              "changedPixels": 728976,
+              "totalPixels": 1635840,
+              "changedPixelRatio": 0.445628,
+              "meanAbsoluteRgbDelta": 2.8276,
+              "beforeEdgeEnergy": 1.6339,
+              "afterEdgeEnergy": 1.733,
+              "edgeEnergyDeltaPct": 6.07
+            }
+          }
+        ]
+      }
+    },
+    "error": null,
+    "complete": true,
+    "completeness": "complete",
+    "publishedAt": "2026-12-22T02:26:33.902Z",
+    "assetMode": "full-resolution-per-zone-per-hour"
+  },
+  "statusPublication": {
+    "status": "published",
+    "runId": "50945759074",
+    "branch": "inspector-status",
+    "publishedAt": "2026-12-22T02:26:35.419Z",
+    "comparisonCatalog": {
+      "status": "not-required",
+      "path": null
+    }
+  }
+}
