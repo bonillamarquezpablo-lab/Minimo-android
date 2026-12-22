@@ -352,7 +352,7 @@ def main() -> None:
         (closeup_root / "manifest.json").write_text(json.dumps(closeup_manifest, indent=2), encoding="utf-8")
         closeup_camera_result = run_report(closeup_root)
         assert closeup_camera_result.returncode != 0, "A close-up pair with a different replayed camera must fail."
-        assert "The before/after close-up camera was not replayed exactly" in closeup_camera_result.stdout
+        assert "The Babylon render camera moved away from its requested position" in closeup_camera_result.stdout
 
         # Close-up output must not require row.referenceCamera when the camera exists on both image records.
 
