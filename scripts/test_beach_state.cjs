@@ -1,6 +1,14 @@
 "use strict";
+const fs = require("node:fs");
 const assert = require("node:assert/strict");
 const { createCoastalGrid, createFootprintAtlas } = require("./nordic/beach-state.js");
+const gameHtml = fs.readFileSync("index.html", "utf8");
+
+// Keep the coastal update interval local; this protects the browser capture bridge from scope regressions.
+assert.match(gameHtml, /beachClock<\(1\/12\)/, "Beach simulation must use its local 12 Hz interval.");
+assert.match(gameHtml, /beachClock%=\(1\/12\)/, "Beach simulation must reset the same local interval.");
+assert.doesNotMatch(gameHtml, /\bBEACH_STATE_INTERVAL\b/, "A private interval identifier must never be referenced from the browser inspection bridge.");
+console.log("coastal interval scope regression: PASS");
 
 const radii = [60,31,33,33,25,27,33,31,36,31,34,34,32];
 for (const radius of radii) {
