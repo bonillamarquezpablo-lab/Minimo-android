@@ -259,6 +259,16 @@ assert.match(capture,/coastalPbrTextures:prepared\.coastalPbrTextures/,
 assert.match(capture,/coastalIntegration\.textureMapsReady!==true/,
   'The after-image gate must refuse a candidate that only uses procedural fallback maps.');
 
+const coastalPrepStart=game.indexOf('async function prepareCoastalBeachStateForInspection');
+const coastalPrepEnd=game.indexOf(' const isLand=(x,z)=>',coastalPrepStart);
+assert.ok(coastalPrepStart>=0&&coastalPrepEnd>coastalPrepStart,
+  'The coastal state preparation routine must have a bounded, inspectable scope.');
+const coastalPrepSource=game.slice(coastalPrepStart,coastalPrepEnd);
+assert.doesNotMatch(coastalPrepSource,/beachWorkLayer|processBeachWorkChunk|beachWorkCellCursor|beachWorkVertexCursor/,
+  'Inspection must not access the private GroundDynamics work queue outside its closure.');
+for(const method of ['coastalWorkState','resetCoastalWorkForInspection','processCoastalWorkChunkForInspection']){
+  assert.ok(game.includes(method),'GroundDynamics must expose a safe coastal-work bridge: '+method);
+}
 assert.match(game,/async function prepareCoastalBeachStateForInspection/);
 assert.match(game,/coastalGroundReady/);
 assert.match(game,/inspectionStatePrepared/);
