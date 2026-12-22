@@ -709,7 +709,7 @@ function saveManifest() {
 
  
 async function publishLiveProgress(){
-  const token=process.env.INSPECTOR_GITHUB_TOKEN||'';
+  const token=process.env.HRAFN_PROGRESS_GITHUB_TOKEN||'';
   const repository=process.env.GITHUB_REPOSITORY||'';
   const runId=String(process.env.GITHUB_RUN_ID||'');
   if(!token||!repository||!runId)return false;
@@ -732,7 +732,7 @@ async function publishLiveProgress(){
     },
     failure:manifest.failure?String(manifest.failure).slice(0,1200):null
   };
-  const payloadContent=Buffer.from(JSON.stringify(snapshot,null,2)+'\\n').toString('base64');
+  const payloadContent=Buffer.from(JSON.stringify(snapshot,null,2)+'\n').toString('base64');
   for(let attempt=1;attempt<=4;attempt++){
     try{
       const existing=await fetch(endpoint+'?ref='+encodeURIComponent(branch),{headers,cache:'no-store'});
