@@ -1,6 +1,13 @@
 "use strict";
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const { createCoastalGrid, createFootprintAtlas } = require("./nordic/beach-state.js");
+
+const html = fs.readFileSync('index.html', 'utf8');
+assert.match(html, /window\\.BEACH_STATE_INTERVAL=1\\/12;/);
+assert.match(html, /beachClock<window\\.BEACH_STATE_INTERVAL/);
+assert.match(html, /beachClock%=window\\.BEACH_STATE_INTERVAL/);
+assert.doesNotMatch(html, /(?<!\\.)\\bBEACH_STATE_INTERVAL\\b/);
 
 const radii = [60,31,33,33,25,27,33,31,36,31,34,34,32];
 for (const radius of radii) {
