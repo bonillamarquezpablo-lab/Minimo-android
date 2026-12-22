@@ -234,6 +234,19 @@ assert.match(capture,/if\(shots\.length!==expectedFramesPerBuild\)/,
 // A full A/B capture is not accepted until the actual beach-state grid, wet/dry band and foam are ready.
 assert.ok(game.includes('material.__norseCoastalTextureBindings=coastalTextureBindings'),'The A/B capture readiness gate must inspect the exact coastal sampler bindings instead of calling ShaderMaterial.getTexture().');
 assert.ok(game.includes('material.hasTexture(albedo)&&material.hasTexture(normal)&&material.hasTexture(roughness)'),'The A/B capture gate must verify all three actual V2 textures remain attached to the live shader material.');
+
+assert.match(game,/function loadCoastalPbrTexture\(url,name,gammaSpace\)/,
+  'The candidate runtime must load the three actual ambientCG PBR files.');
+assert.match(game,/coastalPbrTextureState\.status==='ready'/,
+  'The island readiness result must distinguish the shipped PBR maps from procedural fallback textures.');
+assert.match(game,/function applyCoastalPbrTexturesToScene\(\)/);
+assert.match(capture,/await api\.prepareCoastalPbrTextures\(\{timeoutMs:120000\}\)/,
+  'A/B capture must wait for the real maps before it activates and photographs Arena V2.');
+assert.match(capture,/coastalPbrTextures:prepared\.coastalPbrTextures/,
+  'The saved A/B evidence must record the exact three PBR source maps.');
+assert.match(capture,/coastalIntegration\.textureMapsReady!==true/,
+  'The after-image gate must refuse a candidate that only uses procedural fallback maps.');
+
 assert.match(game,/async function prepareCoastalBeachStateForInspection/);
 assert.match(game,/coastalGroundReady/);
 assert.match(game,/inspectionStatePrepared/);
