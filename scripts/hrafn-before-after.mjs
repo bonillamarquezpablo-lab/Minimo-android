@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // [camera-locked-capture] Verify the live Babylon render camera after every manual frame; never accept player-follow framing.
-// [coastal-smoke-4] Keep a four-frame close-up smoke path for validating capture recovery before the 24-pair batch.
+// [coastal-smoke-4] Route runner changes through the bounded Island 1 four-pair validation before the 24-pair batch.
 // The game-side inspection hold prevents its live simulation from re-queuing beach work during a still capture.
 import fs from 'node:fs';
 import path from 'node:path';
