@@ -50,7 +50,6 @@ for(const file of [
 }
 for(const file of [
   'scripts/run-unified-inspector.mjs',
-  'scripts/hrafn-before-after.mjs',
   'scripts/create_hrafn_ab_report.py',
   'scripts/test_capture_reliability_contract.cjs',
   'scripts/test_inspector_capture_skip_contract.cjs',
@@ -68,6 +67,7 @@ for(const file of [
 ]){
   assert.ok(!pushBlock.includes(file),'Capture-only implementation must not launch the full-world audit: '+file);
 }
+assert.ok(pushBlock.includes('scripts/hrafn-before-after.mjs')&&pushBlock.includes('.github/workflows/coastal-reference.yml')&&workflow.includes("contains(github.event.head_commit.message, '[coastal-smoke-4]')")&&workflow.includes("'island-coast-smoke-4'"),'The capture runner must use the dedicated four-pair smoke marker, not the full-world audit.');
 assert.ok(pushBlock.includes('scripts/test_hrafn_before_after_contract.cjs'),'The dedicated fast batch entry point must be the only A/B capture contract allowed to trigger this branch workflow.');
 assert.ok(pushBlock.includes('scripts/test_hrafn_capture_integrity.py'),'The recovered capture-integrity test must run for the explicit fast batch without treating the report generator as a game-world trigger.');
 assert.ok(workflow.includes("contains(github.event.head_commit.message, '[quick-16-captures]')")&&workflow.includes("&& 'capture-batch'"),'The A/B trigger must require the explicit quick-batch marker and route to capture-only mode.');
