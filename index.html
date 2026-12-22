@@ -4334,6 +4334,8 @@ void main(void){
  }
  function disposeActiveCoastalIslandSystems(index){
   if(!Number.isInteger(index)||index<0)return;
+  const previousIndex=index;
+  GroundDynamics.cancelBeachWorkForIsland(previousIndex);
   const layer=livingBeachLayers[index];
   if(layer){
    try{layer.mesh.dispose(false,false);}catch(_){}
@@ -4695,7 +4697,8 @@ void main(void){
    if(beachWorkLayer)processBeachWorkChunk();
    return coastalWorkState();
   }
-  return {update,reset,coastalWorkState,resetCoastalWorkForInspection,processCoastalWorkChunkForInspection,
+  return {update,reset,cancelBeachWorkForIsland:index=>{if(beachWorkLayer&&beachWorkLayer.index===index){beachWorkLayer=null;beachWorkCellCursor=0;beachWorkVertexCursor=0;beachWorkCellsProcessed=0;beachWorkScheduled=false;}return coastalWorkState();},
+   coastalWorkState,resetCoastalWorkForInspection,processCoastalWorkChunkForInspection,
    setFootprintStrength:value=>footprintMaterial.setFloat('footprintStrength',Math.max(0,Number(value)||0)),
    counts:()=>({imprints:footprintAtlas.activePixels(),footprintAtlas:footprintAtlas.dimensions(),particles:particles.reduce((count,item)=>count+(item.life>0?1:0),0),imprintDrawCalls:1,splashDrawCalls:1,footstepsEmitted,footstepAttempts,footstepOutsideLand,beachSteps,footstepsWaterSide,wetSteps,shorelineSolveMisses,waterParticlesEmitted,wetParticlesAlive:particles.reduce((count,item)=>count+(item.life>0&&item.wet?1:0),0),lastFootstepSegmentLength:Number(lastFootstepSegmentLength.toFixed(3)),pendingStepDistance:Number(stepDistance.toFixed(3)),beachWorkBudgetMs:BEACH_WORK_BUDGET_MS,beachWorkPending:!!beachWorkLayer,beachWorkLastSliceMs,beachWorkMaxSliceMs:Number(beachWorkMaxSliceMs.toFixed(3)),beachWorkCellsProcessed})};
  })(); const tidalFoamMeshes=[];
