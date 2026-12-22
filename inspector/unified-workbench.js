@@ -1704,6 +1704,7 @@
     latestInspectorLiveReport=report;
     const finding=report.sessionFinding||{},latest=report.latest||{},game=latest.game||{},measurements=game.measurements||{},timing=game.frameTiming||{};
     const summary=report.summary||{};
+    const rendererEvidence=report.rendererEvidence||{kind:"unknown",label:"GPU no identificada",renderer:null};
     const heading=node("div","wb-live-report-heading");
     heading.append(node("span","wb-card-eyebrow","INFORME GENERADO DESDE PARTIDA"));
     heading.append(node("h3","",report.gameBuild?"Build "+report.gameBuild:"Sesión de juego medida"));
@@ -1719,6 +1720,7 @@
     const excludedBackgroundMs=Number(visibility.excludedBackgroundDurationMs);
     const activeDuration=visibility.activeDurationSeconds??summary.durationSeconds??null;
     const metrics=[
+      ["GPU / renderizador",rendererEvidence.label||"GPU no identificada"],
       ["Muestras conservadas",String(retainedCount)],
       ["Lecturas capturadas",String(capturedCount)],
       ["Muestras válidas totales",validCount===null?"Sin dato":String(validCount)],
@@ -1736,6 +1738,10 @@
     for(const [label,value] of metrics){const item=node("div","wb-live-report-metric");item.append(node("span","",label),node("strong","",value));grid.append(item);}
     const coverage=node("p","wb-live-report-coverage");
     const coverageParts=[];
+    if(rendererEvidence.renderer)coverageParts.push("Adaptador comunicado por el navegador: "+rendererEvidence.renderer+".");
+    if(rendererEvidence.kind==="hardware")coverageParts.push("Se reconoce una familia de GPU; el modelo y el rendimiento deben confirmarse en el dispositivo donde se realizó esta sesión.");
+    else if(rendererEvidence.kind==="software")coverageParts.push("Esta sesión usa emulación o renderizado por software; no sirve para certificar los FPS de la GPU del móvil.");
+    else coverageParts.push("El navegador no ha identificado con claridad la GPU; no se atribuye esta sesión a un modelo físico.");
     if(droppedCount===null)coverageParts.push("Este informe no contiene el detalle de retención de lecturas.");
     else if(droppedCount>0)coverageParts.push("Se conservaron "+retainedCount+" de "+capturedCount+" lecturas capturadas; "+droppedCount+" lecturas antiguas quedaron fuera de la ventana limitada de memoria.");
     else coverageParts.push("Se conservaron todas las "+capturedCount+" lecturas capturadas de esta sesión.");
