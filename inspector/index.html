@@ -363,6 +363,7 @@
             <div class="capture-slider-heading"><strong>Comparación</strong><span>ANTES <b>↔</b> DESPUÉS</span></div>
             <input id="compareRange" type="range" min="0" max="100" value="50" aria-label="Deslizador de comparación antes y después">
             <div class="capture-slider-actions">
+              <div class="capture-presets" role="group" aria-label="Tipo de diferencias"><button type="button" data-difference-scope="scene" aria-pressed="true">Escena</button><button type="button" data-difference-scope="sand" aria-pressed="false" disabled>Solo arena</button></div>
               <div class="capture-presets" role="group" aria-label="Posición del barrido">
                 <button type="button" data-compare-preset="0">0%</button>
                 <button type="button" data-compare-preset="50" aria-pressed="true">50%</button>
@@ -563,7 +564,7 @@
     <button class="guide-finish" id="guideFinish" type="button">Terminar guía</button>
   </aside>
 </div>
-<script src="app.js?v=20261222.1" defer></script>
+<script src="app.js?v=20261222.2" defer></script>
 <script type="module" src="phase1-live.js?v=12"></script>
 <script src="explorer-patrol.js?v=2" defer></script>
 <script src="../scripts/diagnostic-triage-core.js?v=1" defer></script>
