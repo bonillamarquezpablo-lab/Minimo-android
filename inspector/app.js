@@ -19,7 +19,8 @@
   const niceDate=value=>value?new Date(value).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'}):'—';
   const number=(v,d=1)=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v).toLocaleString('es-ES',{maximumFractionDigits:d}):'—';
   const formatElapsed=ms=>{if(!Number.isFinite(ms)||ms<0)return '—';const s=Math.round(ms/1000);if(s<60)return s+' s';const m=Math.floor(s/60),r=s%60;return m+' min '+String(r).padStart(2,'0')+' s';};
-  let chosenLevel='quick',activeRun=null,progressData=null,jobsData=null,activePhase='dawn',activeCompareZone='',comparePosition=50,differenceVisible=false,comparisonMode='wipe',radarData=null,selectedIsland=null,selectedStructure=null;
+  let chosenLevel='quick',activeRun=null,progressData=null,jobsData=null,activePhase='dawn',activeCompareZone='',comparePosition=50,differenceVisible=false,comparisonMode='wipe',differenceScope='scene',radarData=null,selectedIsland=null,selectedStructure=null;
+  let activeDifferenceSceneUrl='',activeDifferenceSandUrl='',activeDifferencePhaseIndex=0,activeDifferenceStrip=false;
   let publishedComparisonData=null,publishedComparisonRun=null,lastPublishedComparisonLookupAt=0;
   let originalComparisonData=null,focusedComparisonData=null,recentComparisonData=null,comparisonCatalog=null,lastCatalogLookupAt=0;
   let importedComparison=null;
@@ -1462,6 +1463,13 @@
     }
     updateCaptureDownloadButtons();
   }
+  function syncDifferenceScopeButtons(){
+    document.querySelectorAll('[data-difference-scope]').forEach(button=>{
+      const mode=button.dataset.differenceScope==='sand'?'sand':'scene';
+      button.disabled=mode==='sand'&&!activeDifferenceSandUrl;
+      button.setAttribute('aria-pressed',String(mode===differenceScope));
+    });
+  }
   async function downloadCurrentCapture(kind){
     const ids={before:'beforeImage',after:'afterImage',difference:'differenceImage'};
     const image=$(ids[kind]);
@@ -1623,12 +1631,19 @@
       const phaseBeforeUrl=getPhaseCaptureUrl(selectedPreviews,'before',activePhase);
       const phaseAfterUrl=getPhaseCaptureUrl(selectedPreviews,'after',activePhase);
       const phaseDifferenceUrl=getPhaseCaptureUrl(selectedPreviews,'difference',activePhase);
+      const phaseSandDifferenceUrl=getPhaseCaptureUrl(selectedPreviews,'sandDifference',activePhase);
       const cameraVerified=phase=>!!(phase?.before?.cameraVerified&&phase?.after?.cameraVerified);
       const phaseHasImages=phaseId=>!!(getPhaseCaptureUrl(selectedPreviews,'before',phaseId)&&getPhaseCaptureUrl(selectedPreviews,'after',phaseId));
       const availablePhases=phaseRows.filter(phase=>cameraVerified(phase)&&phaseHasImages(phase.id)).length;
       const ready=!!cameraVerified(selectedPhase)&&!!phaseBeforeUrl&&!!phaseAfterUrl;
       const setCompareText=(id,value)=>{const target=$(id);if(target)target.textContent=value;};
       const phaseIndexForHeading=PHASES.findIndex(phase=>phase.id===activePhase);
+      activeDifferenceSceneUrl=phaseDifferenceUrl;
+      activeDifferenceSandUrl=phaseSandDifferenceUrl;
+      activeDifferencePhaseIndex=phaseIndexForHeading;
+      activeDifferenceStrip=legacyStripMode;
+      if(differenceScope==='sand'&&!activeDifferenceSandUrl)differenceScope='scene';
+      syncDifferenceScopeButtons();
       const phaseComparison=selectedPhase?.comparison||{};
       const measuredZoneRatios=phaseRows.map(row=>row?.comparison?.changedPixelRatio).filter(value=>value!==null&&value!==undefined&&Number.isFinite(Number(value))).map(Number);
       const zoneAverage=selectedZone.averageChangedPixelRatio!==null&&selectedZone.averageChangedPixelRatio!==undefined
@@ -1670,6 +1685,7 @@
         if(placeholder)placeholder.textContent=button.disabled?'Pendiente':'Imagen lista';
       });
       if(!ready){
+        activeDifferenceSceneUrl='';activeDifferenceSandUrl='';syncDifferenceScopeButtons();
         setCompareControlsEnabled(false);
         setCompareImageFrame($('beforeImage'),null,0,true);
         setCompareImageFrame($('afterImage'),null,0,true);
@@ -1703,7 +1719,8 @@
       const phaseIndex=PHASES.findIndex(phase=>phase.id===activePhase);
       setCompareImageFrame($('beforeImage'),phaseBeforeUrl,phaseIndex,legacyStripMode,forceRetry);
       setCompareImageFrame($('afterImage'),phaseAfterUrl,phaseIndex,legacyStripMode,forceRetry);
-      setCompareImageFrame($('differenceImage'),phaseDifferenceUrl,phaseIndex,legacyStripMode,forceRetry);
+      const visibleDifferenceUrl=differenceScope==='sand'&&phaseSandDifferenceUrl?phaseSandDifferenceUrl:phaseDifferenceUrl;
+      setCompareImageFrame($('differenceImage'),visibleDifferenceUrl,phaseIndex,legacyStripMode,forceRetry);
       const persistence=data?.previewPersistence||manifest?.capturePersistence;
       const sourceLabel=manifest?._isLastGood&&manifest?._sourceRun?' · informe #'+(manifest._sourceRun.run_number||'anterior'):'';
       if(persistence?.status==='published'){
@@ -1846,6 +1863,15 @@
     if(comparePointerId===event.pointerId){comparePointerId=null;compareStagePointer.classList.remove('is-dragging');}
   });
   $('differenceToggle').addEventListener('change',event=>{differenceVisible=event.target.checked;updateCompareOverlay();});
+  document.querySelectorAll('[data-difference-scope]').forEach(button=>button.addEventListener('click',()=>{
+    const requested=button.dataset.differenceScope==='sand'?'sand':'scene';
+    if(requested==='sand'&&!activeDifferenceSandUrl)return;
+    differenceScope=requested;
+    syncDifferenceScopeButtons();
+    const url=differenceScope==='sand'?activeDifferenceSandUrl:activeDifferenceSceneUrl;
+    setCompareImageFrame($('differenceImage'),url,activeDifferencePhaseIndex,activeDifferenceStrip,true);
+    updateCompareOverlay();
+  }));
   document.querySelectorAll('[data-compare-preset]').forEach(button=>button.addEventListener('click',()=>{
     comparePosition=Math.max(0,Math.min(100,Number(button.dataset.comparePreset)||0));
     document.querySelectorAll('[data-compare-preset]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
