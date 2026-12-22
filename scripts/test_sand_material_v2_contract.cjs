@@ -33,6 +33,11 @@ assert.match(game,/M\.sand\.bumpTexture=texCoastalSandNormalPbr;M\.sand\.bumpTex
 assert.match(game,/M\.sand\.roughness=\.985/);
 assert.match(game,/coastalSeabedMaterial\.albedoTexture=texCoastalSand/);
 assert.match(game,/coastalSeabedMaterial\.bumpTexture=texCoastalSandNormalPbr/);
+assert.match(game,/function setCoastalInspectionIsland\(index\)/,'Captures must explicitly activate the V2 beach layer on each requested island.');
+assert.match(game,/captureCoastalIslandOverride=index/,'The requested coastal island must remain active while the capture camera moves independently.');
+assert.match(game,/material\?\.getTexture\?\.\('sandSampler'\)/,'The live ShaderMaterial albedo binding must be read back.');
+assert.match(game,/albedo===texCoastalSand&&normal===texCoastalSandNormalPbr&&roughness===texCoastalSandRoughnessPbr/,'The beach shader must be bound to the exact V2 albedo, normal and roughness textures.');
+assert.match(game,/mesh\.metadata\?\.livingBeachSurface===true/,'The active beach mesh must be the real living beach surface.');
 assert.match(game,/sandRoughSampler[\s\S]*sandNormalSampler/);
 assert.doesNotMatch(game,/blendCc0CoastalSand|sand-color\.jpg|sand-normal-gl\.jpg|sand-roughness\.jpg/,
   'Runtime must use the generated v2 PBR maps, not the former unrelated AmbientCG material.');
