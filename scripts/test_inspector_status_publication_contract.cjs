@@ -91,6 +91,9 @@ assert.ok(publisher.includes("captureScope==='matched-original-16'") &&
 assert.ok(publisher.includes("latest={") && publisher.includes("captureScope,matchedCameras:false") &&
   publisher.includes("latestPairCount:catalog.latest.pairCount"),
   'Every complete coastal run must become the Inspector Center latest-capture entry without replacing the 24-pair archive.');
+const genericPublication=publisher.split("}else if(['full','single-view','single-coast-zone','capture-batch'].includes(captureScope)){")[1]||'';
+assert.ok(genericPublication.split("\n    }\n\n  }")[0]?.includes("Buffer.from(JSON.stringify(catalog,null,2)+'\\n')"),
+  'Generic capture catalogue writes must end with a valid JSON newline, not a literal backslash-n.');
 assert.ok(publisher.includes('existingCatalog?.recent') &&
   publisher.includes('pairCount:24,matchedCameras:false'),
   'Independent close-ups must be added without replacing the original 104-pair archive or the matched 16-pair set.');
