@@ -2873,12 +2873,124 @@ function makeCoastalSandRoughnessMap(source){
   tex.anisotropicFilteringLevel=maxAnisotropy;tex.wrapU=B.Texture.WRAP_ADDRESSMODE;tex.wrapV=B.Texture.WRAP_ADDRESSMODE;
   return tex;
 }
-const texCoastalSand=makeLivingCoastalSandTexture();
-const texCoastalSandNormalPbr=makeCoastalSandNormalMap(texCoastalSand);
-const texCoastalSandRoughnessPbr=makeCoastalSandRoughnessMap(texCoastalSand);
-[texCoastalSandNormalPbr,texCoastalSandRoughnessPbr].forEach(texture=>{
+const texCoastalSandFallback=makeLivingCoastalSandTexture();
+const texCoastalSandNormalFallback=makeCoastalSandNormalMap(texCoastalSandFallback);
+const texCoastalSandRoughnessFallback=makeCoastalSandRoughnessMap(texCoastalSandFallback);
+[texCoastalSandNormalFallback,texCoastalSandRoughnessFallback].forEach(texture=>{
  texture.wrapU=B.Texture.WRAP_ADDRESSMODE;texture.wrapV=B.Texture.WRAP_ADDRESSMODE;
  texture.anisotropicFilteringLevel=maxAnisotropy;
+});
+let texCoastalSand=texCoastalSandFallback;
+let texCoastalSandNormalPbr=texCoastalSandNormalFallback;
+let texCoastalSandRoughnessPbr=texCoastalSandRoughnessFallback;
+const coastalPbrTextureState={
+ status:'loading',
+ source:'ambientCG Ground 060 2K JPG',
+ files:{
+  albedo:'./assets/textures/sand-color.jpg',
+  normal:'./assets/textures/sand-normal-gl.jpg',
+  roughness:'./assets/textures/sand-roughness.jpg'
+ },
+ sizes:null,
+ loadedAtMs:null,
+ error:null
+};
+function loadCoastalPbrTexture(url,name,gammaSpace){
+ return new Promise((resolve,reject)=>{
+  let texture=null,settled=false;
+  const fail=(message,exception)=>{
+   if(settled)return;
+   settled=true;
+   reject(new Error('No se pudo cargar '+name+' ('+url+'): '+String(exception?.message||message||'error de textura')));
+  };
+  try{
+   texture=new B.Texture(url,scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE,()=>{
+    if(settled)return;
+    try{
+     if(!texture||typeof texture.isReady!=='function'||!texture.isReady()){
+      throw new Error('Babylon terminó la descarga pero la textura aún no está lista.');
+     }
+     texture.name=name;
+     texture.gammaSpace=gammaSpace;
+     texture.wrapU=B.Texture.WRAP_ADDRESSMODE;
+     texture.wrapV=B.Texture.WRAP_ADDRESSMODE;
+     texture.anisotropicFilteringLevel=maxAnisotropy;
+     const size=texture.getSize();
+     if(!size||size.width<1024||size.height<1024){
+      throw new Error('Resolución insuficiente: '+JSON.stringify(size));
+     }
+     settled=true;
+     resolve(texture);
+    }catch(error){fail(error?.message,error);}
+   },(message,exception)=>fail(message,exception));
+   texture.name=name;
+   texture.gammaSpace=gammaSpace;
+   texture.wrapU=B.Texture.WRAP_ADDRESSMODE;
+   texture.wrapV=B.Texture.WRAP_ADDRESSMODE;
+   texture.anisotropicFilteringLevel=maxAnisotropy;
+  }catch(error){fail(error?.message,error);}
+ });
+}
+async function prepareCoastalPbrTextures({timeoutMs=120000}={}){
+ const budget=Math.max(1000,Math.min(240000,Number(timeoutMs)||120000));
+ let timeoutHandle=null;
+ let settledState;
+ try{
+  settledState=await Promise.race([
+   coastalPbrTexturesPromise,
+   new Promise((_,reject)=>{
+    timeoutHandle=window.setTimeout(()=>reject(new Error('Las tres texturas PBR de Arena V2 no cargaron en '+budget+' ms.')),budget);
+   })
+  ]);
+ }finally{
+  if(timeoutHandle!==null)window.clearTimeout(timeoutHandle);
+ }
+ if(settledState?.status!=='ready'||coastalPbrTextureState.status!=='ready'){
+  throw new Error('Arena V2 no puede fotografiarse sin sus mapas PBR reales: '+String(coastalPbrTextureState.error||coastalPbrTextureState.status));
+ }
+ return {
+  ready:true,
+  source:coastalPbrTextureState.source,
+  files:{...coastalPbrTextureState.files},
+  sizes:coastalPbrTextureState.sizes,
+  loadedAtMs:coastalPbrTextureState.loadedAtMs
+ };
+}
+const coastalPbrTexturesPromise=Promise.allSettled([
+ loadCoastalPbrTexture(coastalPbrTextureState.files.albedo,'AmbientCG_Ground060_Color',true),
+ loadCoastalPbrTexture(coastalPbrTextureState.files.normal,'AmbientCG_Ground060_NormalGL',false),
+ loadCoastalPbrTexture(coastalPbrTextureState.files.roughness,'AmbientCG_Ground060_Roughness',false)
+]).then(results=>{
+ const failed=results.filter(item=>item.status==='rejected');
+ if(failed.length){
+  throw new Error(failed.map(item=>String(item.reason?.message||item.reason)).join(' | '));
+ }
+ const [albedo,normal,roughness]=results.map(item=>item.value);
+ texCoastalSand=albedo;
+ texCoastalSandNormalPbr=normal;
+ texCoastalSandRoughnessPbr=roughness;
+ texCoastalSand.uScale=7.5;texCoastalSand.vScale=7.5;
+ if(!applyCoastalPbrTexturesToScene()){
+  throw new Error('Los mapas PBR llegaron, pero no se pudieron conectar a los materiales de playa.');
+ }
+ coastalPbrTextureState.status='ready';
+ coastalPbrTextureState.sizes={
+  albedo:albedo.getSize(),normal:normal.getSize(),roughness:roughness.getSize()
+ };
+ coastalPbrTextureState.loadedAtMs=Number(performance.now().toFixed(1));
+ coastalPbrTextureState.error=null;
+ // The procedural textures were only a safe visual fallback while the shipped maps loaded.
+ [texCoastalSandFallback,texCoastalSandNormalFallback,texCoastalSandRoughnessFallback].forEach(texture=>{
+  try{texture.dispose();}catch(_){}
+ });
+ console.info('Coastal PBR maps ready',coastalPbrTextureState);
+ return coastalPbrTextureState;
+}).catch(error=>{
+ coastalPbrTextureState.status='error';
+ coastalPbrTextureState.error=String(error?.message||error);
+ coastalPbrTextureState.loadedAtMs=Number(performance.now().toFixed(1));
+ console.error('Coastal PBR maps failed; A/B capture is blocked instead of accepting procedural fallback.',coastalPbrTextureState.error);
+ return coastalPbrTextureState;
 });
 const texBark=makePatternTexture('Rough tree bark','#59402d',['#8b6540','#382a22','#a27b50'],'bark');
  const texWood=makePatternTexture('Weathered timber','#79563a',['#b18a5c','#4e3729','#d0a06b'],'grain');
@@ -4039,6 +4151,35 @@ M.water.diffuseTexture.uOffset=(oceanTime*.010)%1;M.water.diffuseTexture.vOffset
  // and a moisture/foam state per shoreline sample. It uses the same analytical terrain height,
  // so it never changes the walkable collision profile.
  const livingBeachLayers=new Array(land.length);
+function bindCoastalPbrShaderTextures(material){
+ const bindings=Object.freeze({
+  sandSampler:texCoastalSand,
+  sandRoughSampler:texCoastalSandRoughnessPbr,
+  sandNormalSampler:texCoastalSandNormalPbr
+ });
+ material.setTexture('sandSampler',bindings.sandSampler);
+ material.setTexture('sandRoughSampler',bindings.sandRoughSampler);
+ material.setTexture('sandNormalSampler',bindings.sandNormalSampler);
+ material.__norseCoastalTextureBindings=bindings;
+ return bindings;
+}
+function applyCoastalPbrTexturesToScene(){
+ if(!M.sand||!coastalSeabedMaterial||!Array.isArray(livingBeachLayers))return false;
+ texCoastalSand.uScale=7.5;texCoastalSand.vScale=7.5;
+ M.sand.diffuseTexture=texCoastalSand;
+ M.sand.diffuseColor=new B.Color3(1,1,1);
+ M.sand.bumpTexture=texCoastalSandNormalPbr;
+ M.sand.bumpTexture.level=.42;
+ M.sand.roughness=.985;
+ coastalSeabedMaterial.albedoTexture=texCoastalSand;
+ coastalSeabedMaterial.albedoColor=new B.Color3(1,1,1);
+ coastalSeabedMaterial.bumpTexture=texCoastalSandNormalPbr;
+ for(const layer of livingBeachLayers){
+  if(layer?.material)bindCoastalPbrShaderTextures(layer.material);
+ }
+ return true;
+}
+
  // Match the visible beach overlay to the exact triangulated heightfield where the island exists.
  // Beyond the circular heightfield edge, keep using the owning island's analytical seabed profile;
  // never fall back to terrainSurfaceAt's generic offshore sentinel.
@@ -4163,17 +4304,8 @@ void main(void){
 }`;
   }
   const material=new B.ShaderMaterial('LivingBeachSandMaterial_'+index,scene,'norseLivingBeach',{attributes:['position','normal','uv','color'],uniforms:['world','worldViewProjection','beachTime','shoreFoamStrength','drySandStrength','wetSandStrength','shorelineSmoothness','cameraPos'],samplers:['sandSampler','sandRoughSampler','sandNormalSampler','beachStateSampler']});
-  const coastalTextureBindings=Object.freeze({
-   sandSampler:texCoastalSand,
-   sandRoughSampler:texCoastalSandRoughnessPbr,
-   sandNormalSampler:texCoastalSandNormalPbr
-  });
-  material.setTexture('sandSampler',coastalTextureBindings.sandSampler);
-  material.setTexture('sandRoughSampler',coastalTextureBindings.sandRoughSampler);
-  material.setTexture('sandNormalSampler',coastalTextureBindings.sandNormalSampler);
+  bindCoastalPbrShaderTextures(material);
   material.setTexture('beachStateSampler',coastalStateTexture);
-  // Keep the exact sampler-to-texture mapping inspectable without relying on private Babylon fields.
-  material.__norseCoastalTextureBindings=coastalTextureBindings;
   material.setFloat('beachTime',0);material.setFloat('shoreFoamStrength',.82);material.setFloat('drySandStrength',1);material.setFloat('wetSandStrength',1);material.setFloat('shorelineSmoothness',1);
   material.setVector3('cameraPos',scene.activeCamera&&scene.activeCamera.position?scene.activeCamera.position:v(0,6,0));
   material.backFaceCulling=false;material.alpha=1;material.transparencyMode=B.Material.MATERIAL_ALPHABLEND;material.disableDepthWrite=false;
@@ -4849,8 +4981,11 @@ void main(void){
   const albedo=textureBindings?.sandSampler||null;
   const normal=textureBindings?.sandNormalSampler||null;
   const roughness=textureBindings?.sandRoughSampler||null;
+  const textureMapsReady=coastalPbrTextureState.status==='ready'&&
+   albedo?.name==='AmbientCG_Ground060_Color'&&normal?.name==='AmbientCG_Ground060_NormalGL'&&
+   roughness?.name==='AmbientCG_Ground060_Roughness';
   // ShaderMaterial has no getTexture(name); hasTexture() is Babylon's public live-binding check.
-  const bindingsValid=typeof material?.hasTexture==='function'&&
+  const bindingsValid=textureMapsReady&&typeof material?.hasTexture==='function'&&
    albedo===texCoastalSand&&normal===texCoastalSandNormalPbr&&roughness===texCoastalSandRoughnessPbr&&
    material.hasTexture(albedo)&&material.hasTexture(normal)&&material.hasTexture(roughness);
   const meshValid=!!mesh&&mesh.name==='LivingCoastalSand_'+index&&mesh.metadata?.livingBeachSurface===true&&mesh.getTotalVertices()>0&&mesh.material===material;
@@ -4858,12 +4993,15 @@ void main(void){
   const result={ready,islandIndex:index,meshName:mesh?.name||null,meshVisible:!!mesh?.isVisible,
    materialName:material?.name||null,albedoTextureName:albedo?.name||null,
    normalTextureName:normal?.name||null,roughnessTextureName:roughness?.name||null,
-   bindingsValid,vertexCount:mesh?.getTotalVertices?.()||0};
+   bindingsValid,textureMapsReady,textureMapSource:coastalPbrTextureState.source,
+   textureMapFiles:{...coastalPbrTextureState.files},textureMapSizes:coastalPbrTextureState.sizes,
+   vertexCount:mesh?.getTotalVertices?.()||0};
   if(!ready)throw new Error('La arena V2 no está activa en la isla '+(index+1)+': '+JSON.stringify(result));
   return result;
  }
  async function prepareCoastalBeachStateForInspection({islandIndex,timeoutMs=120000}={}){
   if(!testModeEnabled)throw new Error('La preparación costera de inspección solo está disponible en ?test=1.');
+  const textureMaps=await prepareCoastalPbrTextures({timeoutMs});
   const started=performance.now();
   const integration=setCoastalInspectionIsland(islandIndex);
   const island=land[islandIndex],layer=livingBeachLayers[islandIndex];
@@ -4927,8 +5065,8 @@ void main(void){
   const foamReady=!!foam&&!!foam.mesh&&foam.mesh.getTotalVertices()>0&&foam.mesh.isVisible&&
    (!foam.mesh.isEnabled||foam.mesh.isEnabled())&&validFoamSegments>0&&activeFoamSegments>0;
   const result={
-   ready:integration.ready&&stateComplete&&wetDryContrastVerified&&foamReady,
-   islandIndex,meshAndMaterialReady:integration.ready,
+   ready:integration.ready&&textureMaps.ready&&stateComplete&&wetDryContrastVerified&&foamReady,
+   islandIndex,meshAndMaterialReady:integration.ready,textureMaps,
    state:{complete:stateComplete,readyCells:readyCellCount,totalCells,textureUploads:beachStateTextureUploads,
     verticesUpdated:layer.baseY.length,workPending:!!beachWorkLayer,reused},
    wetDry:{contrastVerified:wetDryContrastVerified,wetSamples:wetSamples.length,drySamples:drySamples.length,
@@ -15529,6 +15667,7 @@ function update(dt){
    },
    prepareCaptureFrame:async({timeoutMs=20000,maxFrames=120,scanBudgetMs=15000}={})=>prepareCaptureFrameForCamera({timeoutMs,maxFrames,scanBudgetMs}),
    getTextureReadinessForCamera:async({scanBudgetMs=15000}={})=> (await captureTextureReadinessSnapshot({scanBudgetMs})).report,
+   prepareCoastalPbrTextures:(options)=>prepareCoastalPbrTextures(options),
    setCoastalInspectionIsland:(index)=>setCoastalInspectionIsland(index),
    prepareCoastalBeachState:(options)=>prepareCoastalBeachStateForInspection(options),
    setCamera:({x,y,z,targetX,targetY,targetZ})=>{if(!testModeEnabled)throw new Error('Camera override is available only in test mode.');captureCameraOverride={position:new B.Vector3(x,y,z),target:new B.Vector3(targetX,targetY,targetZ),setAtMs:Number(performance.now().toFixed(2))};scene.activeCamera=camera;camera.rotationQuaternion=null;camera.rotation.set(0,0,0);camera.position.copyFrom(captureCameraOverride.position);camera.setTarget(captureCameraOverride.target);camera.computeWorldMatrix?.(true);scene.updateTransformMatrix?.(true);if(skyDome)skyDome.position.copyFrom(camera.position);return {position:{x,y,z},target:{x:targetX,y:targetY,z:targetZ},locked:true};},
