@@ -373,7 +373,7 @@ assert.match(capture,/selectedIslands: \['capture-batch','matched-original-16','
 assert.match(capture,/selectedProfiles: \['capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'\]\.includes\(captureScope\) \? comparisonPlan\.selectedProfileIds : null/);
 assert.match(report,/expected_frames != 16 or expected_zones != 4/);
 assert.match(report,/expected_frames != 40 or expected_zones != 10/);
-assert.match(capture,/cameraOffsetsDegrees=captureScope==='island-coast-closeup-24'\?\[-22,0,22\]:captureScope==='island-coast-40'\?\[-18,-9,0,9,18\]:\[0\]/);
+assert.match(capture,/cameraOffsetsDegrees=captureScope==='island-coast-closeup-24'\?\[-22,0,22\]:captureScope==='island-coast-smoke-4'\?\[0\]:captureScope==='island-coast-40'\?\[-18,-9,0,9,18\]:\[0\]/);
 assert.ok(
   workflow.includes("capture_island_coast_40:") &&
   workflow.includes("[island-40-captures]") &&
