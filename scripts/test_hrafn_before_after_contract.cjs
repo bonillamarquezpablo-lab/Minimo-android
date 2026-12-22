@@ -310,3 +310,4 @@ assert.match(report,/The before\/after close-up camera was not replayed exactly/
 assert.match(report,/1704 × 960 image/);
 
 // The close-up batch verifies the live Babylon render camera in free mode after every frame.
+// [rerun-after-shebang-fix] Keep full A/B capture workflow on the candidate camera-lock revision.
