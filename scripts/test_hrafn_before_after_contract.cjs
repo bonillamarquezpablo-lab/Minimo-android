@@ -73,9 +73,15 @@ assert.match(capture,/captureSceneScreenshot/,'A/B capture must use Babylon rend
 assert.match(capture,/babylon-render-target-msaa/,'The capture manifest must identify the render-target method and MSAA path.');
 assert.match(capture,/Babylon render-target screenshot/,'Each still must be bounded by a named render-target capture timeout.');
 assert.match(capture,/captureErrors\.renderTarget/,'A failed render-target capture must be recorded explicitly and must not silently fall back to a different camera/frame.');
-assert.match(capture,/captureBackend',\['single-view','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24'\]\.includes\(captureScope\)\?'canvas':'render-target'/,'Matched captures use the presented canvas.');
-assert.match(capture,/usePresentedCanvas=\['single-view','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24'\]\.includes\(captureScope\)/,'Matched captures use the presented frame.');
+assert.match(capture,/captureBackend',\['single-view','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'\]\.includes\(captureScope\)\?'canvas':'render-target'/,'Matched captures use the presented canvas.');
+assert.match(capture,/usePresentedCanvas=\['single-view','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'\]\.includes\(captureScope\)/,'Matched captures use the presented frame.');
 assert.match(capture,/api\.renderStaticCaptureFrame\(\)/,'A quick screenshot must render one full-quality static frame after pausing Babylon.');
+assert.match(capture,/beachDeadline=Date\.now\(\)\+180000/,'The coastal capture must wait for pending beach work to settle after all cells are generated.');
+assert.match(capture,/HRAFN_CAPTURE_PROGRESS/,'The capture runner must publish per-image progress and the missing-pair count.');
+assert.match(capture,/verifyPersistedCapture\(target,result/,'Every saved PNG must be re-opened and checked against its hash and dimensions.');
+assert.match(capture,/browser-decode-and-sampled-pixel-audit/,'The browser must reject blank or nearly black capture frames before saving them.');
+assert.match(capture,/captureZoneFrameWithRetry/,'Transient capture failures must retry the affected frame instead of restarting the whole batch.');
+assert.match(capture,/island-coast-smoke-4/,'The runner must provide a four-frame close-up smoke mode for both coastal profiles.');
 assert.match(capture,/await api\.renderStaticCaptureFrame\(\)/,'A quick screenshot must await the asynchronous Babylon-ready frame.');
 assert.match(capture,/frameBarrier\?\.sceneReady!==true/,'A quick screenshot must reject a scene that is not ready.');
 assert.match(capture,/frameBarrier\?\.frameEndSignalled!==true/,'A quick screenshot must reject a manually rendered frame that never signalled frame end.');
