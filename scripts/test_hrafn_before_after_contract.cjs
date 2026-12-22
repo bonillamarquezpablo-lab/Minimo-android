@@ -240,7 +240,7 @@ const coastalGateEnd=game.indexOf('async function prepareCoastalBeachStateForIns
 assert.ok(coastalGateStart>=0&&coastalGateEnd>coastalGateStart,
   'The candidate must expose one bounded coastal readiness gate.');
 const coastalGate=game.slice(coastalGateStart,coastalGateEnd);
-assert.ok(!coastalGate.includes('getTexture('),
+assert.ok(!coastalGate.includes('.getTexture'),
   'The coastal readiness gate must never call getTexture() on Babylon ShaderMaterial.');
 assert.ok(coastalGate.includes('material.__norseCoastalTextureBindings')&&
   coastalGate.includes('material.hasTexture(albedo)')&&coastalGate.includes('textureMapsReady'),
