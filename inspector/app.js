@@ -1601,7 +1601,8 @@
     }
     const liveProgressForRun=liveCaptureProgress&&String(liveCaptureProgress.runId)===String(activeRun?.id)?liveCaptureProgress.progress:null;
     if(automaticStatus&&liveProgressForRun&&activeRun?.status==='in_progress'){
-      automaticStatus.textContent+=' · Nueva tanda en marcha: '+number(liveProgressForRun.percent,0)+'% · '+number(liveProgressForRun.verifiedPairs,0)+' parejas listas · '+formatElapsed(liveProgressForRun.estimatedRemainingMs)+' restantes.';
+      const liveSummary='Nueva tanda en marcha: '+number(liveProgressForRun.percent,0)+'% · '+number(liveProgressForRun.verifiedPairs,0)+' parejas listas · '+formatElapsed(liveProgressForRun.estimatedRemainingMs)+' restantes.';
+      automaticStatus.textContent=publishedReady?automaticStatus.textContent+' · '+liveSummary:liveSummary;
     }
     const persistence=data?.previewPersistence||manifest?.capturePersistence;
     const historyLink=$('compareHistoryLink');
@@ -1729,7 +1730,7 @@
           ?'Las capturas se generaron, pero no se confirmó su guardado: '+String(persistence.error||'error de almacenamiento')
           :manifest?._isLastGood
             ?'Se muestran las últimas capturas guardadas del informe anterior.'
-            :manifest?.level!=='deep'
+            :manifest?.level&&manifest.level!=='deep'
               ?'Esta ejecución no genera comparativas. Inicia una inspección en nivel Profundo para crear y guardar capturas.'
               :liveProgressMessage|| (activeRun?.status==='in_progress'
                 ?'La inspección sigue en curso. Las imágenes aparecerán cuando termine la captura y se guarden en el historial.'
