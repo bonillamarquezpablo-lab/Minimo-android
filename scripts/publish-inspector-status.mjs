@@ -20,6 +20,15 @@ function readJson(file){
   try{return JSON.parse(fs.readFileSync(file,'utf8'));}catch{return null;}
 }
 
+async function readPublishedJson(relativePath){
+  const response=await fetch(API+relativePath+'?ref='+encodeURIComponent(BRANCH),{headers:HEADERS,cache:'no-store'});
+  if(response.status===404)return null;
+  if(!response.ok)throw new Error('No se pudo leer '+relativePath+' desde el historial: HTTP '+response.status);
+  const payload=await response.json();
+  if(typeof payload.content!=='string')return null;
+  return JSON.parse(Buffer.from(payload.content.replace(/\s/g,''),'base64').toString('utf8'));
+}
+
 async function putFile(relativePath,bytes,message){
   const endpoint=API+relativePath;
   const content=Buffer.from(bytes).toString('base64');
@@ -284,21 +293,45 @@ async function main(){
         phase.before.cameraVerified&&phase.after.cameraVerified).length,0),
       assets:persistence.assets||0,indexPath
     }));
-    if(sourceComparison.capturePlan?.scope==='matched-original-16'){
-      const sourceOriginalRunId=String(sourceComparison.capturePlan.sourceOriginalRunId||'');
-      if(!/^\d+$/.test(sourceOriginalRunId))throw new Error('La comparación de primeros planos no declara un ID de archivo original válido.');
-      const catalog={
-        schema:1,updatedAt:new Date().toISOString(),
-        original:{runId:sourceOriginalRunId,indexPath:'runs/'+sourceOriginalRunId+'-comparison.json',pairCount:104,label:'Archivo original · 104 comparaciones'},
-        focused:{runId:RUN_ID,indexPath:indexPath,sourceOriginalRunId,pairCount:16,matchedCameras:true,
-          selectedIslands:sourceComparison.capturePlan.selectedIslands||[5,6],
-          selectedProfiles:sourceComparison.capturePlan.selectedProfiles||['surf-foam','wet-dry-transition']}
-      };
+    const captureScope=sourceComparison.capturePlan?.scope;
+    if(captureScope==='matched-original-16'||captureScope==='island-coast-closeup-24'){
+      const existingCatalog=await readPublishedJson('comparison-catalog.json');
+      let catalog=null;
+      if(captureScope==='matched-original-16'){
+        const sourceOriginalRunId=String(sourceComparison.capturePlan.sourceOriginalRunId||'');
+        if(!/^\d+$/.test(sourceOriginalRunId))throw new Error('La comparación de primeros planos no declara un ID de archivo original válido.');
+        catalog={
+          schema:1,updatedAt:new Date().toISOString(),
+          original:{runId:sourceOriginalRunId,indexPath:'runs/'+sourceOriginalRunId+'-comparison.json',pairCount:104,label:'Archivo original · 104 comparaciones'},
+          focused:{runId:RUN_ID,indexPath:indexPath,sourceOriginalRunId,pairCount:16,matchedCameras:true,
+            selectedIslands:sourceComparison.capturePlan.selectedIslands||[5,6],
+            selectedProfiles:sourceComparison.capturePlan.selectedProfiles||['surf-foam','wet-dry-transition']}
+        };
+        if(existingCatalog?.recent)catalog.recent=existingCatalog.recent;
+      }else{
+        const verifiedPairs=comparisonIndex.zones.reduce((sum,zone)=>sum+zone.phases.filter(phase=>
+          phase.before.cameraVerified&&phase.after.cameraVerified).length,0);
+        if(verifiedPairs!==24)throw new Error('Los primeros planos independientes no contienen las 24 parejas verificadas esperadas.');
+        if(!existingCatalog?.original||Number(existingCatalog.original.pairCount)!==104||
+           !existingCatalog?.focused||Number(existingCatalog.focused.pairCount)!==16||
+           existingCatalog.focused.matchedCameras!==true){
+          throw new Error('No se puede enlazar la nueva tanda sin conservar primero el archivo original de 104 y sus 16 cámaras emparejadas.');
+        }
+        catalog={
+          ...existingCatalog,schema:1,updatedAt:new Date().toISOString(),
+          recent:{runId:RUN_ID,indexPath:indexPath,pairCount:24,matchedCameras:false,
+            selectedIslands:sourceComparison.capturePlan.selectedIslands||[1],
+            selectedProfiles:sourceComparison.capturePlan.selectedProfiles||['surf-foam','wet-dry-transition'],
+            label:'Primeros planos recientes · 24 comparaciones independientes'}
+        };
+      }
       await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\n'),
-        'Link original 104-image archive with its 16 matched close-up comparisons');
-      comparisonCatalogStatus={status:'published',path:'comparison-catalog.json',originalRunId:sourceOriginalRunId,focusedRunId:RUN_ID};
+        'Preserve 104 original pairs, 16 matched close-ups and latest independent close-ups');
+      comparisonCatalogStatus={status:'published',path:'comparison-catalog.json',
+        originalRunId:catalog.original.runId,focusedRunId:catalog.focused.runId,recentRunId:catalog.recent?.runId||null};
       console.log('[INSPECTOR_COMPARISON_CATALOG_PUBLISHED] '+JSON.stringify(comparisonCatalogStatus));
     }
+
   }
 
   if(manifest.level==='deep'&&manifest.visualCapturesSkipped!==true){
