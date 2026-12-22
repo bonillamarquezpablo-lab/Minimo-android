@@ -151,6 +151,9 @@ assert.ok(app.includes("const latestId=String(catalog?.latest?.runId||'')") &&
  app.includes("latest.capturePlan?.scope!==String(catalog.latest.captureScope)") &&
  app.includes("ÚLTIMA TANDA PUBLICADA"),
  "The Inspector must automatically load the latest verified capture batch even when it contains fewer than 24 pairs.");
+assert.ok(app.includes("if(latestId&&latestId!==previousLatestId&&latest?.zones?.length)") &&
+ app.includes("activeCompareZone=prefix+latest.zones[0].id"),
+ "A newly published batch must open as the selected comparison instead of leaving the user on an older image set.");
 assert.ok(app.includes("PRIMEROS PLANOS RECIENTES · INDEPENDIENTES") &&
  app.includes("recentIndependent:!!recent") &&
  app.includes("encuadre independiente; no emparejado con las cámaras antiguas"),
