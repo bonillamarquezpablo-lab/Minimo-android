@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "runId": "50978352032",
-  "status": "running",
+  "status": "failed",
   "startedAt": "2026-12-22T05:10:32.483Z",
-  "updatedAt": "2026-12-22T05:12:44.219Z",
+  "updatedAt": "2026-12-22T05:14:34.281Z",
   "capturePlan": {
     "scope": "island-coast-smoke-4",
     "framesPerBuild": 4,
@@ -16,7 +16,7 @@
     ]
   },
   "progress": {
-    "updatedAt": "2026-12-22T05:12:44.213Z",
+    "updatedAt": "2026-12-22T05:14:34.275Z",
     "stage": "after",
     "beforeVerified": 4,
     "afterVerified": 0,
@@ -29,7 +29,7 @@
       "coast-island-01-wet-dry-transition/noon"
     ],
     "percent": 50,
-    "elapsedMs": 131730,
+    "elapsedMs": 241792,
     "averageCaptureMs": 7328,
     "remainingFrames": 4,
     "estimatedRemainingMs": 29312,
@@ -48,9 +48,9 @@
       "verified": 4
     },
     "after": {
-      "build": null,
+      "build": "0.6.409",
       "verified": 0
     }
   },
-  "failure": null
+  "failure": "page.evaluate: Error: La costa de la isla 1 no está lista para fotografiar: {\"ready\":false,\"islandIndex\":0,\"meshAndMaterialReady\":true,\"textureMaps\":{\"ready\":true,\"source\":\"ambientCG Ground 060 2K JPG\",\"files\":{\"albedo\":\"./assets/textures/sand-color.jpg\",\"normal\":\"./assets/textures/sand-normal-gl.jpg\",\"roughness\":\"./assets/textures/sand-roughness.jpg\"},\"sizes\":{\"albedo\":{\"width\":2048,\"height\":2048},\"normal\":{\"width\":2048,\"height\":2048},\"roughness\":{\"width\":2048,\"height\":2048}},\"loadedAtMs\":12037.6},\"state\":{\"complete\":false,\"readyCells\":73728,\"totalCells\":73728,\"textureUploads\":3,\"verticesUpdated\":36896,\"workPending\":true,\"reused\":false},\"wetDry\":{\"contrastVerified\":true,\"wetSamples\":105,\"drySamples\":183,\"wetPeak\":1,\"dryMinimum\":0},\"foam\":{\"ready\":true,\"visible\":true,\"validSegments\":1257,\"activeSegments\":1257},\"elapsedMs\":5938.9}\n    at prepareCoastalBeachStateForInspection (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.409.js:4756:26)\n    at async eval (eval at evaluate (:377:30), <anonymous>:48:30)\n    at async <anonymous>:388:23\n    at captureZoneFrame (/home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:166:43)\n    at captureZoneFrame"
 }
