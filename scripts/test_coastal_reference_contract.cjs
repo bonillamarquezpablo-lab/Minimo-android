@@ -243,8 +243,8 @@ assert.match(captureRunner, /setIslandShadowReceiving\(false\)/, 'The ridge A/B 
 assert.match(html, /setIslandShadowReceiving:\(enabled\)=>/, 'Shadow isolation must remain available only through the test-mode hook.');
 assert.doesNotMatch(workflow,/^concurrency:|^\s+concurrency:/m,
   'The Inspector must not wait behind a branch concurrency queue before it can clean up stale runs.');
-assert.match(workflow,/name: Cancel superseded push inspections on this branch[\s\S]*?gh run list --workflow coastal-reference\.yml[\s\S]*?gh run cancel/,
-  'A new candidate run must start immediately and cancel older queued or running pushes before expensive work begins.');
+assert.match(workflow,/name: Protect focused Island 1 capture from superseded general pushes[\s\S]*?CURRENT_RUN_IS_FOCUSED_CAPTURE:[\s\S]*?\[island-closeup-24-captures\][\s\S]*?\[coastal-smoke-4\][\s\S]*?gh run list --workflow coastal-reference\.yml[\s\S]*?gh run cancel/,
+  'A focused close-up or four-frame smoke run must cancel older queued or running pushes before expensive work begins.');
 
 // The coast solver and static foam profile caches are guarded by the assertions above.
 
