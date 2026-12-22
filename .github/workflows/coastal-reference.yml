@@ -1,5 +1,5 @@
 # Focused Island 1 close-up A/B capture is triggered with [island-closeup-24-captures].
-# Preserve five-angle legacy capture and add a separate three-angle close-up mode.
+# Focused Island 1 request: repeat all 24 BEFORE/AFTER pairs from matched camera positions; publish them to Inspector Center.
 name: Laboratorio nocturno y agentes especialistas — EL SIN NOMBRE
 # Full-world audit: run only when game rendering, assets or world simulation changes.
 # Inspector UI/capture-runner edits are covered by PR contracts and the manual capture-only path.
