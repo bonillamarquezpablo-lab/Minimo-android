@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "startedAt": "2026-12-22T01:05:12.437Z",
+  "level": "deep",
+  "phases": [
+    {
+      "name": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
+      "script": "scripts/hrafn-before-after.mjs",
+      "startedAt": "2026-12-22T01:05:12.438Z",
+      "status": "running",
+      "durationMs": null,
+      "exitCode": null,
+      "error": null
+    },
+    {
+      "name": "Guardar capturas automáticamente en el historial",
+      "script": "scripts/publish-inspector-status.mjs",
+      "startedAt": "2026-12-22T01:08:01.186Z",
+      "finishedAt": "2026-12-22T01:08:01.186Z",
+      "status": "passed",
+      "durationMs": 9378,
+      "exitCode": 0,
+      "error": null
+    }
+  ],
+  "finishedAt": null,
+  "capturePersistence": {
+    "status": "published",
+    "runId": "50941116739",
+    "branch": "inspector-status",
+    "historyPath": "runs/50941116739/previews/",
+    "historyUrl": "https://github.com/bonillamarquezpablo-lab/Minimo-android/tree/inspector-status/runs/50941116739/previews",
+    "historyMode": "automatic-trusted-branch-publication",
+    "zones": 1,
+    "assets": 4,
+    "previews": {
+      "coast-island-01-surf-foam": {
+        "label": "Isla 01 — Espuma y rompiente",
+        "islandIndex": 0,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50941116739/previews/coast-island-01-surf-foam/dawn-before.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50941116739/previews/coast-island-01-surf-foam/noon-before.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50941116739/previews/coast-island-01-surf-foam/dusk-before.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50941116739/previews/coast-island-01-surf-foam/midnight-before.png"
+        },
+        "after": {},
+        "difference": {},
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": null
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": null
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": null
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": null
+          }
+        ]
+      }
+    },
+    "partial": true,
+    "completeness": "partial",
+    "complete": false,
+    "error": null,
+    "publishedAt": "2026-12-22T01:08:01.185Z",
+    "assetMode": "verified-original-png-partial",
+    "incompleteReason": "La inspección A/B terminó antes de completar todas las fases."
+  },
+  "statusPublication": {
+    "status": "published",
+    "runId": "50941116739",
+    "branch": "inspector-status",
+    "publishedAt": "2026-12-22T01:08:01.186Z",
+    "comparisonCatalog": {
+      "status": "not-required",
+      "path": null
+    }
+  }
+}
