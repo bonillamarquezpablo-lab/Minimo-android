@@ -35,8 +35,13 @@ async function main() {
   const publisherSource=fs.readFileSync('scripts/publish-inspector-status.mjs','utf8');
   assert.match(publisherSource,/const maxAttempts=8/,'Concurrent status-branch updates must be recovered by bounded retries.');
   assert.match(publisherSource,/INSPECTOR_STATUS_WRITE_RETRY/,'The publisher must retry GitHub HTTP 409 branch-tip conflicts.');
-  assert.match(workflow,/name: Cancel superseded push inspections on this branch[\s\S]*?gh run list --workflow coastal-reference\.yml[\s\S]*?gh run cancel/,
-    'A new candidate run must start and cancel older queued/running runs before doing expensive work.');
+  const focusedCaptureGuard=workflow.split('      - name: Protect focused Island 1 capture from superseded general pushes')[1]?.split('      - name: Set up Python')[0]||'';
+  assert.ok(focusedCaptureGuard.includes('CURRENT_RUN_IS_FOCUSED_CAPTURE')&&
+    focusedCaptureGuard.includes('if [ "$CURRENT_RUN_IS_FOCUSED_CAPTURE" != "true" ]')&&
+    focusedCaptureGuard.includes('preserving any active focused Island 1 capture')&&
+    focusedCaptureGuard.includes('gh run list --workflow coastal-reference.yml')&&
+    focusedCaptureGuard.includes('gh run cancel'),
+    'General pushes must preserve the focused Island 1 capture, while a focused run can still clean up older runs.');
   assert.ok(!workflow.includes('group: scene-capture-s26-graphics-${{ github.event.pull_request.number || github.ref_name || github.ref }}-${{ github.sha }}'),'Inspector concurrency groups must not be unique per commit.');
   assert.match(workflow,/GITHUB_EVENT_NAME/);
   assert.match(workflow,/workflow_dispatch/);
