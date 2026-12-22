@@ -1,5 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
+// [coastal-smoke-4] Revalidate the focused smoke path and superseded-run protection.
 const fs = require('node:fs');
 const html = fs.readFileSync('index.html', 'utf8');
 const builder = fs.readFileSync('scripts/build_site.py', 'utf8');
