@@ -960,7 +960,7 @@ try {
     const target=path.join(output,relative);
     fs.mkdirSync(path.dirname(target),{recursive:true});
     fs.writeFileSync(target,result.buffer);
-    verifyPersistedCapture(target,result,label+' '+shot.zoneId+'/'+phase.id);
+    verifyPersistedCapture(target,result,'before '+shot.zoneId+'/'+phase.id);
     const capture={zoneId:shot.zoneId,zoneLabel:shot.zoneLabel,islandIndex:shot.islandIndex,phase:shot.phaseId,hour:phase.hour,
       file:relative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
@@ -996,7 +996,7 @@ try {
     const target=path.join(output,relative);
     fs.mkdirSync(path.dirname(target),{recursive:true});
     fs.writeFileSync(target,result.buffer);
-    verifyPersistedCapture(target,result,label+' '+shot.zoneId+'/'+phase.id);
+    verifyPersistedCapture(target,result,'after '+shot.zoneId+'/'+phase.id);
     const capture={zoneId:shot.zoneId,zoneLabel:shot.zoneLabel,islandIndex:shot.islandIndex,phase:shot.phaseId,hour:phase.hour,
       file:relative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
