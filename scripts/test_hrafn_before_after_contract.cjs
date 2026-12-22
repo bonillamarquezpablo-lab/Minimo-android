@@ -1,4 +1,5 @@
 'use strict';
+// Capture dispatch note: island 1 coastal close-up only (24 matched A/B views); preserve the 104-view archive.
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const capture=fs.readFileSync('scripts/hrafn-before-after.mjs','utf8');
