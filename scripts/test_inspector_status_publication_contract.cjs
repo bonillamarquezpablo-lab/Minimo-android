@@ -84,8 +84,12 @@ assert.match(publisher,/sourceOriginalRunId:originalRunId/,
   'The compact index must preserve the immutable original run ID.');
 assert.match(publisher,/referenceCameraVerified:phase\.before\?\.referenceCameraVerified===true/);
 assert.match(publisher,/referenceCameraVerified:phase\.after\?\.referenceCameraVerified===true/);
-assert.ok(publisher.includes("captureScope==='matched-original-16'||captureScope==='island-coast-closeup-24'"),
-  'Only verified matched-original or complete independent-closeup capture modes may update the shared comparison catalog.');
+assert.ok(publisher.includes("captureScope==='matched-original-16'") &&
+  publisher.includes("['island-coast-smoke-4','island-coast-closeup-24','island-coast-40'].includes(captureScope)"),
+  'Only verified matched-original or complete supported coastal capture modes may update the shared comparison catalog.');
+assert.ok(publisher.includes("latest={") && publisher.includes("captureScope,matchedCameras:false") &&
+  publisher.includes("latestPairCount:catalog.latest.pairCount"),
+  'Every complete coastal run must become the Inspector Center latest-capture entry without replacing the 24-pair archive.');
 assert.ok(publisher.includes('existingCatalog?.recent') &&
   publisher.includes('pairCount:24,matchedCameras:false'),
   'Independent close-ups must be added without replacing the original 104-pair archive or the matched 16-pair set.');
