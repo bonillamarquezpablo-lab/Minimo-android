@@ -84,7 +84,7 @@ assert.ok(beginGameLoadStart>=0&&beginGameLoadEnd>beginGameLoadStart&&
   liveDiagnostics.slice(beginGameLoadStart,beginGameLoadEnd).includes("setLiveControls('loading')"),
   "The report-finalization button must remain disabled during game loading.");
 assert.ok(inspectorHtml.includes('game-history.js?v=3') &&
-  inspectorHtml.includes('phase1-live.js?v=12') &&
+  inspectorHtml.includes('phase1-live.js?v=13') &&
   inspectorHtml.includes('app.js?v=20261222.3'),
   "All fixed Inspector modules must use fresh mobile-browser cache keys.");
 
