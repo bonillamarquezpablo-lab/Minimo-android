@@ -235,6 +235,17 @@ assert.match(capture,/if\(shots\.length!==expectedFramesPerBuild\)/,
 assert.ok(game.includes('material.__norseCoastalTextureBindings=bindings')&&game.includes("material.setTexture('sandSampler',bindings.sandSampler)"),'The A/B capture readiness gate must inspect the exact sampler-to-texture mapping recorded by the shared binding helper, without calling ShaderMaterial.getTexture().');
 assert.ok(game.includes('material.hasTexture(albedo)&&material.hasTexture(normal)&&material.hasTexture(roughness)'),'The A/B capture gate must verify all three actual V2 textures remain attached to the live shader material.');
 
+const coastalGateStart=game.indexOf('function setCoastalInspectionIsland(index)');
+const coastalGateEnd=game.indexOf('async function prepareCoastalBeachStateForInspection',coastalGateStart);
+assert.ok(coastalGateStart>=0&&coastalGateEnd>coastalGateStart,
+  'The candidate must expose one bounded coastal readiness gate.');
+const coastalGate=game.slice(coastalGateStart,coastalGateEnd);
+assert.ok(!/\\.getTexture\\s*\\(/.test(coastalGate),
+  'The coastal readiness gate must never call getTexture() on Babylon ShaderMaterial.');
+assert.ok(coastalGate.includes('material.__norseCoastalTextureBindings')&&
+  coastalGate.includes('material.hasTexture(albedo)')&&coastalGate.includes('textureMapsReady'),
+  'The coastal readiness gate must verify the exact sampler bindings and the loaded PBR maps.');
+
 assert.match(game,/function loadCoastalPbrTexture\(url,name,gammaSpace\)/,
   'The candidate runtime must load the three actual ambientCG PBR files.');
 assert.match(game,/coastalPbrTextureState\.status==='ready'/,
