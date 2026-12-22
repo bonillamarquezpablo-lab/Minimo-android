@@ -23,6 +23,10 @@ assert.ok(inspectorApp.includes("RAW+'/comparison-catalog.json?cache='+Date.now(
   "The published Inspector must auto-load the immutable 104-pair archive and 16 exact-camera close-ups without a manual ZIP import.");
 
 const expectedVersion=fs.readFileSync('VERSION','utf8').trim();
+assert.ok(!indexHtml.includes('Pebbled sand albedo')&&!indexHtml.includes('const texSand=makePatternTexture'),
+  'The release must not create the unused legacy pebble-sand texture alongside the V2 coastal PBR maps.');
+assert.ok(indexHtml.includes('M.sand.diffuseTexture=texCoastalSand'),
+  'The release must bind the active shoreline material to the new V2 sand albedo.');
 assert.ok(buildSite.includes("window.getGamePerformanceSnapshot=(options={})=>{") &&
   buildSite.includes("preWorldMaintenanceTimings:typeof getFrameMaintenanceTimingSnapshot") &&
   buildSite.includes("worldPhaseTimings:typeof getWorldPhaseTimingSnapshot") &&
