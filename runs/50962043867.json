@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "startedAt": "2026-12-22T03:20:28.217Z",
+  "level": "deep",
+  "phases": [
+    {
+      "name": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
+      "script": "scripts/hrafn-before-after.mjs",
+      "startedAt": "2026-12-22T03:20:28.218Z",
+      "status": "running",
+      "durationMs": null,
+      "exitCode": null,
+      "error": null
+    },
+    {
+      "name": "Guardar capturas automáticamente en el historial",
+      "script": "scripts/publish-inspector-status.mjs",
+      "startedAt": "2026-12-22T03:21:44.520Z",
+      "finishedAt": "2026-12-22T03:21:44.520Z",
+      "status": "failed",
+      "durationMs": 2,
+      "exitCode": 1,
+      "error": "No hay zonas registradas en el manifiesto A/B parcial."
+    }
+  ],
+  "finishedAt": null,
+  "capturePersistence": {
+    "status": "failed",
+    "runId": "50962043867",
+    "branch": "inspector-status",
+    "historyPath": "runs/50962043867/previews/",
+    "historyUrl": "https://github.com/bonillamarquezpablo-lab/Minimo-android/tree/inspector-status/runs/50962043867/previews",
+    "historyMode": "automatic-trusted-branch-publication",
+    "zones": 0,
+    "assets": 0,
+    "previews": {},
+    "partial": true,
+    "completeness": "partial",
+    "complete": false,
+    "error": "No hay zonas registradas en el manifiesto A/B parcial."
+  },
+  "statusPublication": {
+    "status": "published",
+    "runId": "50962043867",
+    "branch": "inspector-status",
+    "publishedAt": "2026-12-22T03:21:44.520Z",
+    "comparisonCatalog": {
+      "status": "not-required",
+      "path": null
+    }
+  }
+}
