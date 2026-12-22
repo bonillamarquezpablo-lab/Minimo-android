@@ -100,6 +100,26 @@ assert.match(html,/packedTrailMaterial\.emissiveColor=new B\.Color3\(\.22,\.15,\
 assert.match(html,/positions\.push\(x,renderedTerrainSurfaceAt\(x,z\)\+\.055,z\)/,"Packed earth trails must remain conformed to the rendered island surface.");
 assert.match(workflow,/^  unified-inspector:/m,'All inspection phases must run under the single unified inspector job.');
 assert.match(unifiedRunner,/scripts\/player-startup-smoke\.mjs/,'The unified inspector must retain the independent real Viking GLB startup regression.');
+
+assert.match(html,/function loadCoastalPbrTexture\(url,name,gammaSpace\)/,
+  'Arena V2 must load the shipped ambientCG colour, GL normal and roughness JPGs.');
+assert.match(html,/new B\.Texture\(url,scene,false,true,B\.Texture\.TRILINEAR_SAMPLINGMODE/,
+  'Coastal PBR files must be real mipmapped Babylon textures, not unused extracted assets.');
+for(const file of ['sand-color.jpg','sand-normal-gl.jpg','sand-roughness.jpg']){
+  assert.ok(html.includes('./assets/textures/'+file),'The live coastal material is missing its PBR map URL: '+file);
+}
+assert.match(html,/texture\.gammaSpace=gammaSpace/);
+assert.match(html,/applyCoastalPbrTexturesToScene\(\)/,
+  'The downloaded maps must replace fallback maps on the live scene materials.');
+assert.match(html,/M\.sand\.diffuseTexture=texCoastalSand/);
+assert.match(html,/coastalSeabedMaterial\.albedoTexture=texCoastalSand/);
+assert.match(html,/bindCoastalPbrShaderTextures\(layer\.material\)/,
+  'A map loaded after beach construction must update already-created shoreline shader materials.');
+assert.match(html,/textureMapsReady&&typeof material\?\.hasTexture==='function'/,
+  'The live island gate must reject procedural fallback textures and check all three live shader bindings.');
+assert.match(html,/prepareCoastalPbrTextures:\(options\)=>prepareCoastalPbrTextures\(options\)/,
+  'The capture runner must be able to await real PBR map readiness.');
+
 console.log('COASTAL REFERENCE CONTRACT OK');
 
 assert.ok(captureRunner.includes('api.captureCanvas()'),
