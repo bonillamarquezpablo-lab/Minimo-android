@@ -3,6 +3,7 @@ import {
   DIAGNOSTIC_SCHEMA_VERSION, DEFAULT_TARGET_FPS, analyzeFrameStability, normalizeGameTelemetry
 } from '../scripts/phase1-diagnostics-core.mjs';
 import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspection-core.mjs';
+import { classifyGpuRendererEvidence } from '../scripts/renderer-evidence.mjs';
 
 (() => {
   const $ = id => document.getElementById(id);
@@ -652,6 +653,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
       };
     });
     const finding=sessionAnalysis();
+    const rendererEvidence=classifyGpuRendererEvidence(latest?.game?.device?.gpuRenderer);
     const vals=key=>samples.map(item=>Number(item[key])).filter(Number.isFinite).sort((a,b)=>a-b);
     const median=values=>values.length?(values.length%2?values[(values.length-1)/2]:(values[values.length/2-1]+values[values.length/2])/2):null;
     const fpsValues=vals('fps');
@@ -672,6 +674,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
       finishedAt,generatedAt:finishedAt,status:totalValidSamples>0?'completed':(samples.length?'partial':'insufficient-data'),
       gameBuild:latest?.gameBuild||null,
       gameUrl:latest?.gameUrl||null,
+      rendererEvidence,
       sampleIntervalMs:SAMPLE_INTERVAL_MS,
       sampleCount:samples.length,
       totalCapturedSampleCount:totalCapturedSamples,
@@ -722,6 +725,7 @@ import { analyzeWorldInspectionSnapshot } from '../scripts/phase2-world-inspecti
         gpuTiming:'El tiempo GPU solo se presenta cuando el perfilador opcional publica una medición válida.',
         memory:'Solo heap JavaScript expuesto por Chromium; no es la RAM total ni la VRAM.',
         deviceIdentity:'La casilla del dispositivo es una declaración del usuario, no una autenticación física.',
+        rendererEvidence:'El tipo de GPU se clasifica solo a partir del nombre que comunica el navegador; un nombre oculto o genérico queda como desconocido.',
         temperature:'El navegador no expone temperatura del SoC/GPU.'
       },
       limitations:[
