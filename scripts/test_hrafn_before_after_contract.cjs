@@ -234,6 +234,8 @@ assert.match(capture,/if\(shots\.length!==expectedFramesPerBuild\)/,
 assert.match(game,/async function prepareCoastalBeachStateForInspection/);
 assert.match(game,/coastalGroundReady/);
 assert.match(game,/inspectionStatePrepared/);
+assert.match(game,/inspectionStateKey===inspectionStateKey/);
+assert.match(game,/debugForcedTideOffset===null\?'natural'/);
 assert.match(game,/wetDryContrastVerified/);
 assert.match(game,/foamReady/);
 assert.match(game,/prepareCoastalBeachState:\(options\)=>prepareCoastalBeachStateForInspection\(options\)/);
