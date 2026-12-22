@@ -179,7 +179,8 @@ async function publishComparisonPreviews(manifest){
     result.assets=published;
     result.previews=previews;
     result.publishedAt=new Date().toISOString();
-    result.assetMode='full-resolution-before-after-scene-difference-and-sand-only-per-zone-per-hour';
+    result.assetMode='full-resolution-per-zone-per-hour';
+    result.assetKinds=['before','after','difference','sandDifference','sandMask'];
     result.complete=true;
     console.log('[INSPECTOR_PREVIEWS_PUBLISHED] '+JSON.stringify({runId:RUN_ID,zones:result.zones,assets:published,status:result.status}));
   }catch(error){
