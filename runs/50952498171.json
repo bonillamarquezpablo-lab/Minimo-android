@@ -1,0 +1,960 @@
+{
+  "schema": 1,
+  "startedAt": "2026-12-22T02:18:19.579Z",
+  "level": "deep",
+  "phases": [
+    {
+      "name": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
+      "script": "scripts/hrafn-before-after.mjs",
+      "startedAt": "2026-12-22T02:18:19.580Z",
+      "status": "failed",
+      "durationMs": 454574,
+      "exitCode": 1,
+      "error": "exit=1 signal=none",
+      "finishedAt": "2026-12-22T02:25:54.155Z"
+    },
+    {
+      "name": "Informe visual ANTES/DESPUÉS y mapas de diferencias",
+      "script": "scripts/create_hrafn_ab_report.py",
+      "startedAt": "2026-12-22T02:25:54.156Z",
+      "status": "failed",
+      "durationMs": 176,
+      "exitCode": 1,
+      "error": "exit=1 signal=none",
+      "finishedAt": "2026-12-22T02:25:54.332Z"
+    },
+    {
+      "name": "Arranque del juego y modelo vikingo real",
+      "script": "scripts/player-startup-smoke.mjs",
+      "startedAt": "2026-12-22T02:25:54.333Z",
+      "status": "running",
+      "durationMs": null,
+      "exitCode": null,
+      "error": null
+    },
+    {
+      "name": "Guardar capturas automáticamente en el historial",
+      "script": "scripts/publish-inspector-status.mjs",
+      "startedAt": "2026-12-22T02:38:43.467Z",
+      "finishedAt": "2026-12-22T02:38:43.467Z",
+      "status": "passed",
+      "durationMs": 299702,
+      "exitCode": 0,
+      "error": null
+    }
+  ],
+  "finishedAt": null,
+  "capturePersistence": {
+    "status": "published",
+    "runId": "50952498171",
+    "branch": "inspector-status",
+    "historyPath": "runs/50952498171/previews/",
+    "historyUrl": "https://github.com/bonillamarquezpablo-lab/Minimo-android/tree/inspector-status/runs/50952498171/previews",
+    "historyMode": "automatic-trusted-branch-publication",
+    "zones": 26,
+    "assets": 104,
+    "previews": {
+      "coast-island-01-surf-foam": {
+        "label": "Isla 01 — Espuma y rompiente",
+        "islandIndex": 0,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-01-surf-foam/dawn-before.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-01-surf-foam/noon-before.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-01-surf-foam/dusk-before.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-01-surf-foam/midnight-before.png"
+        },
+        "after": {},
+        "difference": {},
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": null
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": null
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": null
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": null
+          }
+        ]
+      },
+      "coast-island-01-wet-dry-transition": {
+        "label": "Isla 01 — Arena húmeda y seca",
+        "islandIndex": 0,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-01-wet-dry-transition/dawn-before.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-01-wet-dry-transition/noon-before.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-01-wet-dry-transition/dusk-before.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-01-wet-dry-transition/midnight-before.png"
+        },
+        "after": {},
+        "difference": {},
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": null
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": null
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": null
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": null
+          }
+        ]
+      },
+      "coast-island-02-surf-foam": {
+        "label": "Isla 02 — Espuma y rompiente",
+        "islandIndex": 1,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-02-surf-foam/dawn-before.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-02-surf-foam/noon-before.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-02-surf-foam/dusk-before.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-02-surf-foam/midnight-before.png"
+        },
+        "after": {},
+        "difference": {},
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": null
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": null
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": null
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": null
+          }
+        ]
+      },
+      "coast-island-02-wet-dry-transition": {
+        "label": "Isla 02 — Arena húmeda y seca",
+        "islandIndex": 1,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-02-wet-dry-transition/dawn-before.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-02-wet-dry-transition/noon-before.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-02-wet-dry-transition/dusk-before.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-02-wet-dry-transition/midnight-before.png"
+        },
+        "after": {},
+        "difference": {},
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": null
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": null
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": null
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": null
+          }
+        ]
+      },
+      "coast-island-03-surf-foam": {
+        "label": "Isla 03 — Espuma y rompiente",
+        "islandIndex": 2,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-03-surf-foam/dawn-before.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-03-surf-foam/noon-before.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-03-surf-foam/dusk-before.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-03-surf-foam/midnight-before.png"
+        },
+        "after": {},
+        "difference": {},
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": null
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": null
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": null
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": null
+          }
+        ]
+      },
+      "coast-island-03-wet-dry-transition": {
+        "label": "Isla 03 — Arena húmeda y seca",
+        "islandIndex": 2,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-03-wet-dry-transition/dawn-before.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-03-wet-dry-transition/noon-before.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-03-wet-dry-transition/dusk-before.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-03-wet-dry-transition/midnight-before.png"
+        },
+        "after": {},
+        "difference": {},
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": null
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": null
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": null
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": null
+          }
+        ]
+      },
+      "coast-island-04-surf-foam": {
+        "label": "Isla 04 — Espuma y rompiente",
+        "islandIndex": 3,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-04-surf-foam/dawn-before.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-04-surf-foam/noon-before.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-04-surf-foam/dusk-before.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-04-surf-foam/midnight-before.png"
+        },
+        "after": {},
+        "difference": {},
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": null
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": null
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": null
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": null
+          }
+        ]
+      },
+      "coast-island-04-wet-dry-transition": {
+        "label": "Isla 04 — Arena húmeda y seca",
+        "islandIndex": 3,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-04-wet-dry-transition/dawn-before.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-04-wet-dry-transition/noon-before.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-04-wet-dry-transition/dusk-before.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-04-wet-dry-transition/midnight-before.png"
+        },
+        "after": {},
+        "difference": {},
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": null
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": null
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": null
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": null
+          }
+        ]
+      },
+      "coast-island-05-surf-foam": {
+        "label": "Isla 05 — Espuma y rompiente",
+        "islandIndex": 4,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-05-surf-foam/dawn-before.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-05-surf-foam/noon-before.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-05-surf-foam/dusk-before.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-05-surf-foam/midnight-before.png"
+        },
+        "after": {},
+        "difference": {},
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": null
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": null
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": null
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": null
+          }
+        ]
+      },
+      "coast-island-05-wet-dry-transition": {
+        "label": "Isla 05 — Arena húmeda y seca",
+        "islandIndex": 4,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-05-wet-dry-transition/dawn-before.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-05-wet-dry-transition/noon-before.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-05-wet-dry-transition/dusk-before.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-05-wet-dry-transition/midnight-before.png"
+        },
+        "after": {},
+        "difference": {},
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": null
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": null
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": null
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": null
+          }
+        ]
+      },
+      "coast-island-06-surf-foam": {
+        "label": "Isla 06 — Espuma y rompiente",
+        "islandIndex": 5,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-06-surf-foam/dawn-before.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-06-surf-foam/noon-before.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-06-surf-foam/dusk-before.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-06-surf-foam/midnight-before.png"
+        },
+        "after": {},
+        "difference": {},
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": null
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": null
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": null
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": null
+          }
+        ]
+      },
+      "coast-island-06-wet-dry-transition": {
+        "label": "Isla 06 — Arena húmeda y seca",
+        "islandIndex": 5,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-06-wet-dry-transition/dawn-before.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-06-wet-dry-transition/noon-before.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-06-wet-dry-transition/dusk-before.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-06-wet-dry-transition/midnight-before.png"
+        },
+        "after": {},
+        "difference": {},
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": null
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": null
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": null
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": null
+          }
+        ]
+      },
+      "coast-island-07-surf-foam": {
+        "label": "Isla 07 — Espuma y rompiente",
+        "islandIndex": 6,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-07-surf-foam/dawn-before.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-07-surf-foam/noon-before.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-07-surf-foam/dusk-before.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-07-surf-foam/midnight-before.png"
+        },
+        "after": {},
+        "difference": {},
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": null
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": null
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": null
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": null
+          }
+        ]
+      },
+      "coast-island-07-wet-dry-transition": {
+        "label": "Isla 07 — Arena húmeda y seca",
+        "islandIndex": 6,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-07-wet-dry-transition/dawn-before.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-07-wet-dry-transition/noon-before.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-07-wet-dry-transition/dusk-before.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-07-wet-dry-transition/midnight-before.png"
+        },
+        "after": {},
+        "difference": {},
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": null
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": null
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": null
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": null
+          }
+        ]
+      },
+      "coast-island-08-surf-foam": {
+        "label": "Isla 08 — Espuma y rompiente",
+        "islandIndex": 7,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-08-surf-foam/dawn-before.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-08-surf-foam/noon-before.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-08-surf-foam/dusk-before.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-08-surf-foam/midnight-before.png"
+        },
+        "after": {},
+        "difference": {},
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": null
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": null
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": null
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": null
+          }
+        ]
+      },
+      "coast-island-08-wet-dry-transition": {
+        "label": "Isla 08 — Arena húmeda y seca",
+        "islandIndex": 7,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-08-wet-dry-transition/dawn-before.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-08-wet-dry-transition/noon-before.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-08-wet-dry-transition/dusk-before.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-08-wet-dry-transition/midnight-before.png"
+        },
+        "after": {},
+        "difference": {},
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": null
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": null
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": null
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": null
+          }
+        ]
+      },
+      "coast-island-09-surf-foam": {
+        "label": "Isla 09 — Espuma y rompiente",
+        "islandIndex": 8,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-09-surf-foam/dawn-before.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-09-surf-foam/noon-before.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-09-surf-foam/dusk-before.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-09-surf-foam/midnight-before.png"
+        },
+        "after": {},
+        "difference": {},
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": null
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": null
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": null
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": null
+          }
+        ]
+      },
+      "coast-island-09-wet-dry-transition": {
+        "label": "Isla 09 — Arena húmeda y seca",
+        "islandIndex": 8,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-09-wet-dry-transition/dawn-before.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-09-wet-dry-transition/noon-before.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-09-wet-dry-transition/dusk-before.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-09-wet-dry-transition/midnight-before.png"
+        },
+        "after": {},
+        "difference": {},
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": null
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": null
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": null
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": null
+          }
+        ]
+      },
+      "coast-island-10-surf-foam": {
+        "label": "Isla 10 — Espuma y rompiente",
+        "islandIndex": 9,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-10-surf-foam/dawn-before.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-10-surf-foam/noon-before.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-10-surf-foam/dusk-before.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-10-surf-foam/midnight-before.png"
+        },
+        "after": {},
+        "difference": {},
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": null
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": null
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": null
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": null
+          }
+        ]
+      },
+      "coast-island-10-wet-dry-transition": {
+        "label": "Isla 10 — Arena húmeda y seca",
+        "islandIndex": 9,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-10-wet-dry-transition/dawn-before.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-10-wet-dry-transition/noon-before.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-10-wet-dry-transition/dusk-before.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-10-wet-dry-transition/midnight-before.png"
+        },
+        "after": {},
+        "difference": {},
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": null
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": null
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": null
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": null
+          }
+        ]
+      },
+      "coast-island-11-surf-foam": {
+        "label": "Isla 11 — Espuma y rompiente",
+        "islandIndex": 10,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-11-surf-foam/dawn-before.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-11-surf-foam/noon-before.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-11-surf-foam/dusk-before.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-11-surf-foam/midnight-before.png"
+        },
+        "after": {},
+        "difference": {},
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": null
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": null
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": null
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": null
+          }
+        ]
+      },
+      "coast-island-11-wet-dry-transition": {
+        "label": "Isla 11 — Arena húmeda y seca",
+        "islandIndex": 10,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-11-wet-dry-transition/dawn-before.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-11-wet-dry-transition/noon-before.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-11-wet-dry-transition/dusk-before.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-11-wet-dry-transition/midnight-before.png"
+        },
+        "after": {},
+        "difference": {},
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": null
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": null
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": null
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": null
+          }
+        ]
+      },
+      "coast-island-12-surf-foam": {
+        "label": "Isla 12 — Espuma y rompiente",
+        "islandIndex": 11,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-12-surf-foam/dawn-before.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-12-surf-foam/noon-before.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-12-surf-foam/dusk-before.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-12-surf-foam/midnight-before.png"
+        },
+        "after": {},
+        "difference": {},
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": null
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": null
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": null
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": null
+          }
+        ]
+      },
+      "coast-island-12-wet-dry-transition": {
+        "label": "Isla 12 — Arena húmeda y seca",
+        "islandIndex": 11,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-12-wet-dry-transition/dawn-before.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-12-wet-dry-transition/noon-before.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-12-wet-dry-transition/dusk-before.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-12-wet-dry-transition/midnight-before.png"
+        },
+        "after": {},
+        "difference": {},
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": null
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": null
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": null
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": null
+          }
+        ]
+      },
+      "coast-island-13-surf-foam": {
+        "label": "Isla 13 — Espuma y rompiente",
+        "islandIndex": 12,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-13-surf-foam/dawn-before.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-13-surf-foam/noon-before.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-13-surf-foam/dusk-before.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-13-surf-foam/midnight-before.png"
+        },
+        "after": {},
+        "difference": {},
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": null
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": null
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": null
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": null
+          }
+        ]
+      },
+      "coast-island-13-wet-dry-transition": {
+        "label": "Isla 13 — Arena húmeda y seca",
+        "islandIndex": 12,
+        "before": {
+          "dawn": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-13-wet-dry-transition/dawn-before.png",
+          "noon": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-13-wet-dry-transition/noon-before.png",
+          "dusk": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-13-wet-dry-transition/dusk-before.png",
+          "midnight": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/50952498171/previews/coast-island-13-wet-dry-transition/midnight-before.png"
+        },
+        "after": {},
+        "difference": {},
+        "phases": [
+          {
+            "id": "dawn",
+            "hour": 6,
+            "comparison": null
+          },
+          {
+            "id": "noon",
+            "hour": 12,
+            "comparison": null
+          },
+          {
+            "id": "dusk",
+            "hour": 18,
+            "comparison": null
+          },
+          {
+            "id": "midnight",
+            "hour": 0,
+            "comparison": null
+          }
+        ]
+      }
+    },
+    "partial": true,
+    "completeness": "partial",
+    "complete": false,
+    "error": null,
+    "publishedAt": "2026-12-22T02:38:43.466Z",
+    "assetMode": "verified-original-png-partial",
+    "incompleteReason": "page.evaluate: Error: La arena V2 no está activa en la isla 1: {\"ready\":false,\"islandIndex\":0,\"meshName\":\"LivingCoastalSand_0\",\"meshVisible\":true,\"materialName\":\"LivingBeachSandMaterial_0\",\"albedoTextureName\":null,\"normalTextureName\":null,\"roughnessTextureName\":null,\"bindingsValid\":false,\"vertexCount\":36896}\n    at setCoastalInspectionIsland (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.409.js:4496:19)\n    at Object.setCoastalInspectionIsland (http://127.0.0.1:4175/assets/runtime/el-sin-nombre-runtime-0.6.409.js:17889:40)\n    at eval (eval at evaluate (:377:30), <anonymous>:19:30)\n    at UtilityScript.evaluate (<anonymous>:379:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:47)\n    at captureZoneFrame (/home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:144:43)\n    at /home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:883:24"
+  },
+  "statusPublication": {
+    "status": "published",
+    "runId": "50952498171",
+    "branch": "inspector-status",
+    "publishedAt": "2026-12-22T02:38:43.467Z",
+    "comparisonCatalog": {
+      "status": "not-required",
+      "path": null
+    }
+  }
+}
