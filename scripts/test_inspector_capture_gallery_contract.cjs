@@ -144,7 +144,13 @@ assert.ok(app.includes("Number(catalog.recent.pairCount)!==24") &&
  app.includes("catalog.recent.matchedCameras!==false") &&
  app.includes("recent.capturePlan?.scope!=='island-coast-closeup-24'") &&
  app.includes("countVerifiedComparisonPairs(recent)!==24"),
- "The Inspector must validate the 24 recent independent close-ups without claiming they reuse the old reference cameras.");
+ "The Inspector must continue validating the 24-pair archive of independent close-ups.");
+assert.ok(app.includes("const latestId=String(catalog?.latest?.runId||'')") &&
+ app.includes("allowedLatestScopes=['island-coast-smoke-4','island-coast-closeup-24','island-coast-40']") &&
+ app.includes("countVerifiedComparisonPairs(latest)!==Number(catalog.latest.pairCount)") &&
+ app.includes("latest.capturePlan?.scope!==String(catalog.latest.captureScope)") &&
+ app.includes("ÚLTIMA TANDA PUBLICADA"),
+ "The Inspector must automatically load the latest verified capture batch even when it contains fewer than 24 pairs.");
 assert.ok(app.includes("PRIMEROS PLANOS RECIENTES · INDEPENDIENTES") &&
  app.includes("recentIndependent:!!recent") &&
  app.includes("encuadre independiente; no emparejado con las cámaras antiguas"),
