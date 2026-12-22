@@ -74,6 +74,16 @@ def frame_barrier(method: str) -> dict:
     }
 
 
+def coastal_state_prepared() -> dict:
+    """Complete deterministic coastal readiness evidence for accepted after-image fixtures."""
+    return {
+        "ready": True,
+        "state": {"complete": True, "readyCells": 100, "totalCells": 100, "textureUploads": 1},
+        "wetDry": {"contrastVerified": True, "wetSamples": 12, "drySamples": 36, "wetPeak": 0.72, "dryMinimum": 0.0},
+        "foam": {"ready": True, "activeSegments": 48, "validSegments": 48},
+    }
+
+
 def create_fixture(root: Path) -> dict:
     zone = {
         "id": "coast-test-zone",
@@ -99,6 +109,8 @@ def create_fixture(root: Path) -> dict:
                 ),
                 "method": "webgl-canvas-toBlob-png" if side == "before" else "babylon-render-target-msaa",
             })
+            if side == "after":
+                record["coastalStatePrepared"] = coastal_state_prepared()
         before_captures.append(before)
         after_captures.append(after)
         zone["phases"].append({
@@ -189,6 +201,8 @@ def create_closeup_fixture(root: Path) -> dict:
                         "method": "webgl-canvas-toBlob-png" if side == "before" else "babylon-render-target-msaa",
                         "cameraProfile": profile, "cameraAngleDegrees": angle_degrees,
                     })
+                    if side == "after":
+                        record["coastalStatePrepared"] = coastal_state_prepared()
                 before_captures.append(before)
                 after_captures.append(after)
                 zone["phases"].append({
@@ -239,6 +253,9 @@ def main() -> None:
         assert validation.get("verifiedImages") == 8
         assert validation.get("sha256VerifiedImages") == 8
         assert validation.get("renderFrameBarriersVerified") == 8
+        assert validation.get("coastalStatePreparedImages") == 4
+        assert validation.get("wetDryContrastVerifiedImages") == 4
+        assert validation.get("coastalFoamReadyImages") == 4
         methods = validation.get("renderFrameBarrierMethods") or {}
         assert methods.get("manual-static-scene-render") == 4
         assert methods.get("paused-loop-babylon-render-target-msaa") == 4
