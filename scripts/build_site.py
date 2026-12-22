@@ -1472,6 +1472,8 @@ def main() -> None:
  }
  function disposeActiveCoastalIslandSystems(index){
   if(!Number.isInteger(index)||index<0)return;
+  const previousIndex=index;
+  GroundDynamics.cancelBeachWorkForIsland(previousIndex);
   const layer=livingBeachLayers[index];
   if(layer){
    try{layer.mesh.dispose(false,false);}catch(_){}
@@ -1493,6 +1495,8 @@ def main() -> None:
  }
  function disposeActiveCoastalIslandSystems(index){
   if(!Number.isInteger(index)||index<0)return;
+  const previousIndex=index;
+  GroundDynamics.cancelBeachWorkForIsland(previousIndex);
   // Keep the prepared GPU buffers and materials resident. A later visit changes only
   // visibility; no geometry, texture or shader allocation is allowed during travel.
   setCoastalIslandSystemsVisible(index,false);
