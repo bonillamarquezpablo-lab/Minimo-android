@@ -367,7 +367,7 @@ async function captureZoneFrame(page, shot, phase, label) {
         const edgeEnergy=Number((gradientSum/Math.max(1,gradientSamples)).toFixed(3));
         const focusStatus=edgeEnergy>=2?'clear':edgeEnergy>=.9?'review':'soft';
         bitmap.close?.();
-        const imageAudit={method:'browser-decode-pixel-and-focus-audit',sampleWidth:96,sampleHeight:54,
+        const imageAudit={method:'browser-decode-and-sampled-pixel-audit',sampleWidth:96,sampleHeight:54,
           minLuma,maxLuma,meanLuma:Number((sumLuma/luminance.length).toFixed(2)),
           luminanceBuckets:buckets.size,nonFlatRatio:Number((nonFlat/luminance.length).toFixed(3)),
           edgeEnergy,focusStatus,decoded:true};
