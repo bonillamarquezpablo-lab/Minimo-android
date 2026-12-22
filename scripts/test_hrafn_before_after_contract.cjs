@@ -83,6 +83,18 @@ assert.match(capture,/HRAFN_CAPTURE_PROGRESS/,'The capture runner must publish p
 assert.match(capture,/verifyPersistedCapture\(target,result/,'Every saved PNG must be re-opened and checked against its hash and dimensions.');
 assert.match(capture,/browser-decode-and-sampled-pixel-audit/,'The browser must reject blank or nearly black capture frames before saving them.');
 assert.match(capture,/captureZoneFrameWithRetry/,'Transient capture failures must retry the affected frame instead of restarting the whole batch.');
+assert.match(capture,/estimatedRemainingMs/,'The live manifest must estimate the remaining capture time from verified frame timings.');
+assert.match(capture,/active-capture-progress\.json/,'The capture runner must publish a live progress snapshot for Inspector.');
+assert.match(capture,/publishLiveProgress\(\)/,'The capture runner must publish progress as each image is saved.');
+assert.match(app,/fetchLiveCaptureProgress/,'Inspector must read the live capture progress snapshot.');
+assert.match(app,/Capturas en curso:/,'Inspector must display the current capture percentage and remaining time.');
+assert.match(workflow,/HRAFN_PROGRESS_GITHUB_TOKEN: \$\{\{ github\.token \}\}/,'The capture runner must receive a dedicated scoped token for live progress.');
+
+assert.match(capture,/lastCapture/,'The live manifest must identify the most recently saved frame.');
+assert.match(capture,/focusStatus=edgeEnergy>=2\?'clear':edgeEnergy>=\.9\?'review':'soft'/,'Every decoded PNG must carry a sampled focus/sharpness assessment.');
+assert.match(capture,/focusReviewCount/,'The progress report must count captures that need a visual focus review.');
+assert.match(capture,/captureScope==='island-coast-smoke-4'\?\[0\]/,'The four-pair smoke mode must use one camera angle across both profiles and two lighting phases.');
+
 assert.match(capture,/island-coast-smoke-4/,'The runner must provide a four-frame close-up smoke mode for both coastal profiles.');
 assert.match(capture,/await api\.renderStaticCaptureFrame\(\)/,'A quick screenshot must await the asynchronous Babylon-ready frame.');
 assert.match(capture,/frameBarrier\?\.sceneReady!==true/,'A quick screenshot must reject a scene that is not ready.');

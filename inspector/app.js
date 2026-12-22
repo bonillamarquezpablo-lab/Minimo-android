@@ -19,7 +19,7 @@
   const niceDate=value=>value?new Date(value).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'}):'—';
   const number=(v,d=1)=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v).toLocaleString('es-ES',{maximumFractionDigits:d}):'—';
   const formatElapsed=ms=>{if(!Number.isFinite(ms)||ms<0)return '—';const s=Math.round(ms/1000);if(s<60)return s+' s';const m=Math.floor(s/60),r=s%60;return m+' min '+String(r).padStart(2,'0')+' s';};
-  let chosenLevel='quick',activeRun=null,progressData=null,jobsData=null,activePhase='dawn',activeCompareZone='',comparePosition=50,differenceVisible=false,comparisonMode='wipe',differenceScope='scene',radarData=null,selectedIsland=null,selectedStructure=null;
+  let chosenLevel='quick',activeRun=null,progressData=null,liveCaptureProgress=null,jobsData=null,activePhase='dawn',activeCompareZone='',comparePosition=50,differenceVisible=false,comparisonMode='wipe',differenceScope='scene',radarData=null,selectedIsland=null,selectedStructure=null;
   let activeDifferenceSceneUrl='',activeDifferenceSandUrl='',activeDifferencePhaseIndex=0,activeDifferenceStrip=false;
   let publishedComparisonData=null,publishedComparisonRun=null,lastPublishedComparisonLookupAt=0;
   let originalComparisonData=null,focusedComparisonData=null,recentComparisonData=null,comparisonCatalog=null,lastCatalogLookupAt=0;
@@ -299,6 +299,21 @@
     finally{window.clearTimeout(timeout);}
     return null;
   }
+  async function fetchLiveCaptureProgress(run){
+    if(!run?.id)return null;
+    const controller=new AbortController();
+    const timeout=window.setTimeout(()=>controller.abort(),6000);
+    try{
+      const response=await fetch(RAW+'/active-capture-progress.json?cache='+Date.now(),{
+        method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal
+      });
+      if(!response.ok)return null;
+      const snapshot=await response.json();
+      if(snapshot?.schema!==1||String(snapshot.runId)!==String(run.id))return null;
+      return snapshot;
+    }catch(_){return null;}
+    finally{window.clearTimeout(timeout);}
+  }
   async function fetchComparisonIndex(runId){
     const id=String(runId||'');
     if(!/^\d+$/.test(id))return null;
@@ -508,6 +523,7 @@
         progressData=manifest;
         progressRunId=run.id;
         progressRunStatus=run.status;
+        liveCaptureProgress=await fetchLiveCaptureProgress(run);
       }
       if(hasUsableReport(manifest)){lastGoodManifest=manifest;lastGoodRun=run;lastGoodLookupAt=Date.now();}
       else await loadLastGoodManifest(run.id,force&&!lastGoodManifest);
@@ -1583,6 +1599,11 @@
         automaticStatus.textContent='Comparación cargada automáticamente · '+zones.length+' zonas · '+verifiedPairs+' parejas verificadas · '+(publishedData.builds?.before?.build||'ANTES')+' → '+(publishedData.builds?.after?.build||'DESPUÉS')+'. No hace falta importar el ZIP.';
       }
     }
+    const liveProgressForRun=liveCaptureProgress&&String(liveCaptureProgress.runId)===String(activeRun?.id)?liveCaptureProgress.progress:null;
+    if(automaticStatus&&liveProgressForRun&&activeRun?.status==='in_progress'){
+      const liveSummary='Nueva tanda en marcha: '+number(liveProgressForRun.percent,0)+'% · '+number(liveProgressForRun.verifiedPairs,0)+' parejas listas · '+formatElapsed(liveProgressForRun.estimatedRemainingMs)+' restantes.';
+      automaticStatus.textContent=publishedReady?automaticStatus.textContent+' · '+liveSummary:liveSummary;
+    }
     const persistence=data?.previewPersistence||manifest?.capturePersistence;
     const historyLink=$('compareHistoryLink');
     if(historyLink){
@@ -1694,25 +1715,34 @@
         setCompareImageFrame($('afterImage'),null,0,true);
         setCompareImageFrame($('differenceImage'),null,0,true);
         const persistence=data?.previewPersistence||manifest?.capturePersistence;
+        const live=liveCaptureProgress&&String(liveCaptureProgress.runId)===String(activeRun?.id)?liveCaptureProgress:null;
+        const liveProgress=live?.progress||null;
+        const last=liveProgress?.lastCapture;
+        const liveProgressMessage=liveProgress&&activeRun?.status==='in_progress'
+          ?'Capturas en curso: '+number(liveProgress.percent,0)+'% · ANTES '+number(liveProgress.beforeVerified,0)+'/'+number(liveProgress.expected,0)+
+            ' · DESPUÉS '+number(liveProgress.afterVerified,0)+'/'+number(liveProgress.expected,0)+
+            ' · '+formatElapsed(liveProgress.estimatedRemainingMs)+' restantes.'+
+            (last?' Última: '+(last.build==='before'?'ANTES':'DESPUÉS')+' · '+last.zoneId+'/'+last.phase+'.':'')
+          :'';
         const message=persistence?.status==='published'&&persistence?.completeness==='partial'
           ?'Se han guardado las capturas válidas de esta ejecución, pero la comparación quedó incompleta. Revisa las fases disponibles.'
           :persistence?.status==='failed'
           ?'Las capturas se generaron, pero no se confirmó su guardado: '+String(persistence.error||'error de almacenamiento')
           :manifest?._isLastGood
             ?'Se muestran las últimas capturas guardadas del informe anterior.'
-            :manifest?.level!=='deep'
+            :manifest?.level&&manifest.level!=='deep'
               ?'Esta ejecución no genera comparativas. Inicia una inspección en nivel Profundo para crear y guardar capturas.'
-              :activeRun?.status==='in_progress'
+              :liveProgressMessage|| (activeRun?.status==='in_progress'
                 ?'La inspección sigue en curso. Las imágenes aparecerán cuando termine la captura y se guarden en el historial.'
                 :activeRun?.status==='queued'
                   ?'La inspección está en cola. Las capturas aparecerán cuando se ejecute el nivel Profundo.'
-                  :'La inspección terminó sin imágenes publicadas. Revisa los archivos de la ejecución.';
+                  :'La inspección terminó sin imágenes publicadas. Revisa los archivos de la ejecución.');
         const archiveUrl=manifest?._sourceRun?.html_url?manifest._sourceRun.html_url+'#artifacts':'';
         setCompareEmpty('Capturas pendientes',message,false,archiveUrl);
         $('phaseMeta').textContent=availablePhases+' / '+phaseRows.length+' horas disponibles';
-        setCompareText('compareCaptureState',persistence?.status==='failed'?'No guardadas':persistence?.completeness==='partial'?'Parciales':'Pendiente');
-        setCompareText('compareCaptureStatus','Esperando archivos');
-        setCaptureSaveStatus(persistence?.status==='failed'?'El último guardado falló: '+String(persistence.error||'error de almacenamiento'):persistence?.completeness==='partial'?'Capturas parciales guardadas · '+(persistence.assets||0)+' archivos.':'Las descargas se activan al cargar las imágenes.');
+        setCompareText('compareCaptureState',liveProgress?'En curso':persistence?.status==='failed'?'No guardadas':persistence?.completeness==='partial'?'Parciales':'Pendiente');
+        setCompareText('compareCaptureStatus',liveProgress?number(liveProgress.percent,0)+'% · '+number(liveProgress.verifiedPairs,0)+' parejas listas':'Esperando archivos');
+        setCaptureSaveStatus(liveProgress?'Guardando cada imagen automáticamente · Tiempo estimado: '+formatElapsed(liveProgress.estimatedRemainingMs)+'.':persistence?.status==='failed'?'El último guardado falló: '+String(persistence.error||'error de almacenamiento'):persistence?.completeness==='partial'?'Capturas parciales guardadas · '+(persistence.assets||0)+' archivos.':'Las descargas se activan al cargar las imágenes.');
         return;
       }
       setCompareControlsEnabled(false);
