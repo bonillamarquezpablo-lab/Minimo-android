@@ -79,5 +79,9 @@ assert.match(game,/prepareCoastalPbrTextures:\(options\)=>prepareCoastalPbrTextu
   'The capture runner must be able to await real PBR map readiness.');
 
 assert.match(builder,/Ground060_2K-JPG\.zip/,'Build-time legacy package extraction may remain for compatibility.');
+assert.doesNotMatch(builder,/sand albedo|\x27sand\x27,isPerformanceMode\?\(isConstrainedMobile\?256:512\):1024,true/,
+  'The build must not try to resize the deleted legacy texSand material.');
+assert.match(builder,/const size=isPerformanceMode\?\(isConstrainedMobile\?512:768\):1024;/,
+  'The build must retain the active V2 procedural fallback size rule.');
 // Focused post-fix capture marker: keep the exact Island 1 close-up A/B rerun at 24 matched views.
 console.log('COASTAL SAND V2 SHIPPED PBR + LIVE BINDING CONTRACT OK');
