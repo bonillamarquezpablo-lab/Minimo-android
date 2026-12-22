@@ -59,6 +59,13 @@ assert.ok(sw.includes('"./assets/textures/sand-color.jpg"') &&
   sw.includes('"./assets/environmentSpecular.env"'),
   'The terrain color, normal, roughness and environment textures must be precached for offline visual fidelity.');
 
+
+const requiredShellTextureBlock=sw.slice(sw.indexOf('const REQUIRED_SHELL_FILES'),sw.indexOf('const OPTIONAL_SHELL_FILES'));
+for(const file of ['sand-color.jpg','sand-normal-gl.jpg','sand-roughness.jpg']){
+  assert.ok(requiredShellTextureBlock.includes('./assets/textures/'+file),
+    'Every Arena V2 PBR map must be mandatory in the offline shell cache: '+file);
+}
+
 // The generated game runtime is installed in SHELL_CACHE; its fetch route must win before generic /assets/ requests.
 const runtimeCacheRoute = sw.indexOf('if (url.pathname.includes("/assets/runtime/"))');
 const genericAssetCacheRoute = sw.indexOf('if (url.pathname.includes("/assets/"))');
