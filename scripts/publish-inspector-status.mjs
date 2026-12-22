@@ -351,6 +351,32 @@ async function main(){
         originalRunId:catalog.original.runId,focusedRunId:catalog.focused.runId,recentRunId:catalog.recent?.runId||null,
         latestRunId:catalog.latest.runId,latestPairCount:catalog.latest.pairCount};
       console.log('[INSPECTOR_COMPARISON_CATALOG_PUBLISHED] '+JSON.stringify(comparisonCatalogStatus));
+    }else if(['full','single-view','single-coast-zone','capture-batch'].includes(captureScope)){
+      // Generic capture modes must also become visible in the Inspector's latest-comparison slot.
+      const existingCatalog=await readPublishedJson('comparison-catalog.json');
+      if(!existingCatalog?.original||Number(existingCatalog.original.pairCount)!==104||
+         !existingCatalog?.focused||Number(existingCatalog.focused.pairCount)!==16||
+         existingCatalog.focused.matchedCameras!==true){
+        throw new Error('No se puede publicar una captura nueva sin conservar el archivo original de 104 y sus 16 cámaras emparejadas.');
+      }
+      const verifiedPairs=comparisonIndex.zones.reduce((sum,zone)=>sum+zone.phases.filter(phase=>
+        phase.before.cameraVerified&&phase.after.cameraVerified).length,0);
+      if(!Number.isInteger(verifiedPairs)||verifiedPairs<1){
+        throw new Error('La captura nueva no contiene parejas ANTES/DESPUÉS con ambas cámaras verificadas.');
+      }
+      const latest={
+        runId:RUN_ID,indexPath:indexPath,pairCount:verifiedPairs,captureScope,matchedCameras:false,
+        selectedIslands:Array.isArray(sourceComparison.capturePlan?.selectedIslands)?sourceComparison.capturePlan.selectedIslands:null,
+        selectedProfiles:Array.isArray(sourceComparison.capturePlan?.selectedProfiles)?sourceComparison.capturePlan.selectedProfiles:[],
+        label:'Última captura publicada · '+verifiedPairs+' comparaciones verificadas'
+      };
+      const catalog={...existingCatalog,schema:1,updatedAt:new Date().toISOString(),latest};
+      await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\\n'),
+        'Automatically add the latest verified capture while preserving the original comparison archive');
+      comparisonCatalogStatus={status:'published',path:'comparison-catalog.json',
+        originalRunId:catalog.original.runId,focusedRunId:catalog.focused.runId,recentRunId:catalog.recent?.runId||null,
+        latestRunId:catalog.latest.runId,latestPairCount:catalog.latest.pairCount};
+      console.log('[INSPECTOR_COMPARISON_CATALOG_PUBLISHED] '+JSON.stringify(comparisonCatalogStatus));
     }
 
   }
