@@ -4848,6 +4848,70 @@ void main(void){
   if(!ready)throw new Error('La arena V2 no está activa en la isla '+(index+1)+': '+JSON.stringify(result));
   return result;
  }
+ async function prepareCoastalBeachStateForInspection({islandIndex,timeoutMs=120000}={}){
+  if(!testModeEnabled)throw new Error('La preparación costera de inspección solo está disponible en ?test=1.');
+  const started=performance.now();
+  const integration=setCoastalInspectionIsland(islandIndex);
+  const island=land[islandIndex],layer=livingBeachLayers[islandIndex];
+  if(!layer||!island)throw new Error('No existe la capa de arena de la isla '+(islandIndex+1)+'.');
+  const budget=Math.max(5000,Math.min(240000,Number(timeoutMs)||120000));
+  const deadline=started+budget;
+  const countReadyCells=()=>layer.coastalGroundReady.reduce((count,value)=>count+(value===1?1:0),0);
+  const cellsReadyBefore=countReadyCells();
+  const reused=layer.inspectionStatePrepared===true&&!beachWorkLayer&&cellsReadyBefore===layer.coastalState.size;
+  if(!reused){
+   if(beachWorkLayer&&beachWorkLayer.index!==islandIndex){
+    beachWorkLayer=null;beachWorkCellCursor=0;beachWorkVertexCursor=0;beachWorkCellsProcessed=0;beachWorkScheduled=false;
+   }
+   GroundDynamics.update(BEACH_STATE_INTERVAL+.001,island.x,island.z,0,0,false,true,false);
+   let slices=0;
+   while(beachWorkLayer&&beachWorkLayer.index===islandIndex&&performance.now()<deadline){
+    processBeachWorkChunk();slices++;
+    if((slices&3)===0)await new Promise(resolve=>setTimeout(resolve,0));
+   }
+   if(beachWorkLayer&&beachWorkLayer.index===islandIndex)throw new Error('La preparación de humedad y relieve costero agotó '+budget+' ms en la isla '+(islandIndex+1)+'.');
+   if(beachWorkLayer)throw new Error('El cálculo costero terminó en otra isla y no puede aceptarse.');
+   layer.inspectionStatePrepared=true;
+  }
+  if(performance.now()>=deadline)throw new Error('Se agotó el tiempo de preparación costera antes de completar la inspección.');
+  await syncActiveTidalFoamIsland();
+  for(let frame=0;frame<3;frame++)await new Promise(resolve=>requestAnimationFrame(resolve));
+  const readyCellCount=countReadyCells(),totalCells=layer.coastalState.size;
+  const stateComplete=readyCellCount===totalCells&&!beachWorkLayer&&layer.inspectionStatePrepared===true;
+  const wetSamples=[],drySamples=[];
+  for(let angleIndex=0;angleIndex<48;angleIndex++){
+   const angle=angleIndex/48*Math.PI*2;
+   const shoreline=shorelineFoamRadius(island,angle,oceanTime);
+   if(!Number.isFinite(shoreline))continue;
+   for(const offset of [-2.4,-1.6,-.8,0,.8,1.6]){
+    const radius=shoreline+offset;
+    const value=layer.coastalState.sampleWetnessBilinear(
+     island.x+Math.cos(angle)*radius,island.z+Math.sin(angle)*radius,island.x,island.z);
+    (value>=.045?wetSamples:drySamples).push(value);
+   }
+  }
+  const wetPeak=wetSamples.length?Math.max(...wetSamples):0;
+  const dryMinimum=drySamples.length?Math.min(...drySamples):1;
+  const wetDryContrastVerified=wetSamples.length>=4&&drySamples.length>=12&&wetPeak>=.045&&dryMinimum<.03;
+  const foam=tidalFoamMeshes.find(item=>item&&item.index===islandIndex);
+  const coast=getWaterCoastDiagnostics();
+  const validFoamSegments=Number(coast.foamValidIntersections)||0;
+  const activeFoamSegments=Number(coast.foamActiveSegments)||0;
+  const foamReady=!!foam&&!!foam.mesh&&foam.mesh.getTotalVertices()>0&&foam.mesh.isVisible&&
+   (!foam.mesh.isEnabled||foam.mesh.isEnabled())&&validFoamSegments>0&&activeFoamSegments>0;
+  const result={
+   ready:integration.ready&&stateComplete&&wetDryContrastVerified&&foamReady,
+   islandIndex,meshAndMaterialReady:integration.ready,
+   state:{complete:stateComplete,readyCells:readyCellCount,totalCells,textureUploads:beachStateTextureUploads,
+    verticesUpdated:layer.baseY.length,workPending:!!beachWorkLayer,reused},
+   wetDry:{contrastVerified:wetDryContrastVerified,wetSamples:wetSamples.length,drySamples:drySamples.length,
+    wetPeak:Number(wetPeak.toFixed(3)),dryMinimum:Number(dryMinimum.toFixed(3))},
+   foam:{ready:foamReady,visible:!!foam?.mesh?.isVisible,validSegments:validFoamSegments,activeSegments:activeFoamSegments},
+   elapsedMs:Number((performance.now()-started).toFixed(1))
+  };
+  if(!result.ready)throw new Error('La costa de la isla '+(islandIndex+1)+' no está lista para fotografiar: '+JSON.stringify(result));
+  return result;
+ }
  const isLand=(x,z)=>land.some(a=>{const dx=x-a.x,dz=z-a.z,r=a.r*.975;return dx*dx+dz*dz<r*r;});
  function landIslandIndex(x,z){for(let i=0;i<land.length;i++){const a=land[i],dx=x-a.x,dz=z-a.z,r=a.r*.975;if(dx*dx+dz*dz<r*r)return i;}return -1;}
  // Trails on the main island. Their centre lines also define vegetation-free corridors.
@@ -15439,6 +15503,7 @@ function update(dt){
    prepareCaptureFrame:async({timeoutMs=20000,maxFrames=120,scanBudgetMs=15000}={})=>prepareCaptureFrameForCamera({timeoutMs,maxFrames,scanBudgetMs}),
    getTextureReadinessForCamera:async({scanBudgetMs=15000}={})=> (await captureTextureReadinessSnapshot({scanBudgetMs})).report,
    setCoastalInspectionIsland:(index)=>setCoastalInspectionIsland(index),
+   prepareCoastalBeachState:(options)=>prepareCoastalBeachStateForInspection(options),
    setCamera:({x,y,z,targetX,targetY,targetZ})=>{if(!testModeEnabled)throw new Error('Camera override is available only in test mode.');captureCameraOverride={position:new B.Vector3(x,y,z),target:new B.Vector3(targetX,targetY,targetZ),setAtMs:Number(performance.now().toFixed(2))};scene.activeCamera=camera;camera.rotationQuaternion=null;camera.rotation.set(0,0,0);camera.position.copyFrom(captureCameraOverride.position);camera.setTarget(captureCameraOverride.target);camera.computeWorldMatrix?.(true);scene.updateTransformMatrix?.(true);if(skyDome)skyDome.position.copyFrom(camera.position);return {position:{x,y,z},target:{x:targetX,y:targetY,z:targetZ},locked:true};},
    setIslandShadowReceiving:(enabled)=>{const terrain=islandTerrainMeshes[0];if(!terrain)return false;terrain.receiveShadows=!!enabled;return terrain.receiveShadows===!!enabled;},
    setPackedTrailVisible:(enabled)=>{const trails=packedTrailMeshes;trails.forEach(mesh=>{mesh.isVisible=!!enabled;if(typeof mesh.setEnabled==='function')mesh.setEnabled(!!enabled);});return {count:trails.length,visible:trails.length>0&&trails.every(mesh=>mesh.isVisible===!!enabled),states:trails.map(mesh=>({name:mesh.name,isVisible:mesh.isVisible,isEnabled:typeof mesh.isEnabled==='function'?mesh.isEnabled():null,disposed:!!mesh.isDisposed?.()}))};},
