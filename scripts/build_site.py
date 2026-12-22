@@ -6097,7 +6097,7 @@ continueUnnamedButton.addEventListener('pointerup',startUnnamedIdentity,{once:tr
         raise SystemExit("La API de cancelación de trabajo costero está duplicada.")
     # Current runtime disposes coastal work through its owning GroundDynamics API.
     # Older source revisions need the call inserted at the island switch instead.
-    disposal_cancel_marker = "const previousIndex=index;\\n  GroundDynamics.cancelBeachWorkForIsland(previousIndex);"
+    disposal_cancel_marker = "GroundDynamics.cancelBeachWorkForIsland(previousIndex);"
     if disposal_cancel_marker not in html:
         beach_switch_marker = "if(previousIndex>=0&&previousIndex!==nextIndex)disposeActiveCoastalIslandSystems(previousIndex);"
         beach_switch_replacement = """if(previousIndex>=0&&previousIndex!==nextIndex){
