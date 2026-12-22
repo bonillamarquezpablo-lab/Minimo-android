@@ -19,7 +19,6 @@ on:
       - 'scripts/test_renderer_evidence.mjs'
       - 'scripts/test_beach_state.cjs'
       - 'scripts/test_mobile_runtime_stability.cjs'
-      - 'scripts/test_session_report_diagnostics.cjs'
       - 'scripts/run-unified-inspector.mjs'
       - 'scripts/publish-inspector-status.mjs'
       - 'scripts/test_hrafn_before_after_contract.cjs'
