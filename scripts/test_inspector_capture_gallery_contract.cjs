@@ -149,7 +149,7 @@ assert.ok(app.includes("PRIMEROS PLANOS RECIENTES · INDEPENDIENTES") &&
  app.includes("recentIndependent:!!recent") &&
  app.includes("encuadre independiente; no emparejado con las cámaras antiguas"),
  "Recent close-ups must appear as a distinct, clearly-labelled catalogue group.");
-assert.ok(publisher.includes("scope==='island-coast-closeup-24'") &&
+assert.ok(publisher.includes("captureScope==='island-coast-closeup-24'") &&
  publisher.includes("existingCatalog?.recent") &&
  publisher.includes("Number(existingCatalog.original.pairCount)!==104") &&
  publisher.includes("Number(existingCatalog.focused.pairCount)!==16"),
