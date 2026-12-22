@@ -137,6 +137,8 @@ assert.match(html,/coastalWorkState=\(\)=>\(\{pending:!!beachWorkLayer/,
 assert.match(html,/processCoastalWorkChunkForInspection\(\)/);
 assert.match(html,/GroundDynamics\.coastalWorkState\(\)\.pending/);
 assert.match(html,/GroundDynamics\.processCoastalWorkChunkForInspection\(\)/);
+assert.match(html,/return \{update,reset,cancelBeachWorkForIsland:index=>/);
+assert.match(html,/GroundDynamics\.cancelBeachWorkForIsland\(previousIndex\)/);
 console.log('COASTAL REFERENCE CONTRACT OK');
 
 assert.ok(captureRunner.includes('api.captureCanvas()'),
