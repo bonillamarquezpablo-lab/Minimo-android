@@ -1449,12 +1449,43 @@ def main() -> None:
         fail("El muestreo optimizado de hierba no conserva la pendiente del terreno deformable.")
     if "function updateHearthFlooding(dt)" not in index_html or "updateHearthFlooding(ambientDt)" not in index_html:
         fail("Las hogueras no reaccionan a la altura del oleaje.")
-    if ("const texCoastalSand=makeLivingCoastalSandTexture();" not in index_html or
-        "LivingCoastalSandAlbedoV2" not in index_html or "ctx.fillStyle='#a4927b'" not in index_html or
-        "repeatingWaveBands:false" not in index_html or "blendCc0CoastalSand" in index_html or
-        "M.sand.bumpTexture=texCoastalSandNormalPbr;" not in index_html or
-        "M.sand.bumpTexture.level=.42;" not in index_html or "sandRoughSampler" not in index_html):
-        fail("La arena debe usar el albedo mineral V2 sin bandas repetidas y sus mapas normal y rugosidad generados desde el mismo albedo.")
+    coastal_pbr_required_markers = (
+        "const texCoastalSandFallback=makeLivingCoastalSandTexture();",
+        "makeCoastalSandNormalMap(texCoastalSandFallback)",
+        "makeCoastalSandRoughnessMap(texCoastalSandFallback)",
+        "function loadCoastalPbrTexture(url,name,gammaSpace)",
+        "source:'ambientCG Ground 060 2K JPG'",
+        "new B.Texture(url,scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE",
+        "size.width<1024||size.height<1024",
+        "const coastalPbrTexturesPromise=Promise.allSettled",
+        "coastalPbrTextureState.status='ready'",
+        "coastalPbrTextureState.status='error'",
+        "function bindCoastalPbrShaderTextures(material)",
+        "function applyCoastalPbrTexturesToScene()",
+        "M.sand.diffuseTexture=texCoastalSand",
+        "M.sand.bumpTexture=texCoastalSandNormalPbr;",
+        "M.sand.bumpTexture.level=.42;",
+        "coastalSeabedMaterial.albedoTexture=texCoastalSand",
+        "coastalSeabedMaterial.bumpTexture=texCoastalSandNormalPbr",
+        "bindCoastalPbrShaderTextures(layer.material)",
+        "textureMapsReady&&typeof material?.hasTexture==='function'",
+        "prepareCoastalPbrTextures:(options)=>prepareCoastalPbrTextures(options)",
+        "sandRoughSampler",
+    )
+    coastal_pbr_required_files = (
+        "./assets/textures/sand-color.jpg",
+        "./assets/textures/sand-normal-gl.jpg",
+        "./assets/textures/sand-roughness.jpg",
+    )
+    if (
+        "LivingCoastalSandAlbedoV2" not in index_html
+        or "ctx.fillStyle='#a4927b'" not in index_html
+        or "repeatingWaveBands:false" not in index_html
+        or "blendCc0CoastalSand" in index_html
+        or any(marker not in index_html for marker in coastal_pbr_required_markers)
+        or any(asset not in index_html for asset in coastal_pbr_required_files)
+    ):
+        fail("La arena V2 debe conservar el albedo mineral sin bandas y cargar, conectar y verificar los tres mapas PBR oficiales en la playa y el fondo costero.")
     if "function buildLivingBeachLayer(island,index)" not in index_html or "function updateBeach(dt,focusX,focusZ)" not in index_html:
         fail("Falta la capa de playa con humedad y espuma residual dinámica.")
     if "redmi8aHardwareMatch" not in index_html or "M2006C3L" not in index_html:
