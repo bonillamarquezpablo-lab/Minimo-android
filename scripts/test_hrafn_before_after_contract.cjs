@@ -308,3 +308,5 @@ assert.match(report,/after_camera = after\.get\("camera"\) or \{\}/);
 assert.match(report,/camera = row\.get\("referenceCamera"\) or before_camera/);
 assert.match(report,/The before\/after close-up camera was not replayed exactly/);
 assert.match(report,/1704 × 960 image/);
+
+// The close-up batch verifies the live Babylon render camera in free mode after every frame.
