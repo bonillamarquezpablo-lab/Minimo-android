@@ -325,7 +325,7 @@ assert.match(game,/debugForcedTideOffset===null\?'natural'/);
 assert.match(game,/wetDryContrastVerified/);
 assert.match(game,/foamReady/);
 assert.match(game,/prepareCoastalBeachState:\(options\)=>prepareCoastalBeachStateForInspection\(options\)/);
-assert.match(capture,/api\.prepareCoastalBeachState\(\{islandIndex,timeoutMs:120000\}\)/);
+assert.match(capture,/api\.prepareCoastalBeachState\(\{islandIndex,timeoutMs:45000\}\)/);
 assert.match(capture,/coastalStatePrepared:result\.coastalStatePrepared\|\|null/);
 assert.match(capture,/after\?\.coastalStatePrepared\?\.ready!==true/);
 assert.match(capture,/const closeupMode=captureScope==='full'\|\|captureScope==='island-coast-closeup-24'\|\|captureScope==='island-coast-smoke-4'/);
