@@ -4357,6 +4357,7 @@ void main(void){
  const GroundDynamics=(()=>{
   const maxParticles=isPerformanceMode?22:48;
   let stepDistance=0,alternateFoot=0,beachClock=0,particleCursor=0,lastStepX=0,lastStepZ=0,hasLastStepPosition=false,footstepsEmitted=0,lastFootstepSegmentLength=0,groundRelaxAccumulator=0,footstepAttempts=0,footstepOutsideLand=0,beachSteps=0,footstepsWaterSide=0,wetSteps=0,shorelineSolveMisses=0,waterParticlesEmitted=0;
+  let coastalInspectionHold=false;
   let footprintAtlasDirty=false,footprintAtlasClock=0,lastAtlasFollowX=NaN,lastAtlasFollowZ=NaN;
   const GROUND_RELAX_INTERVAL=1/30;
   const FOOTPRINT_ATLAS_SIZE=512,FOOTPRINT_WORLD_SIZE=16;
@@ -4611,7 +4612,7 @@ void main(void){
   }
   function updateBeach(dt,focusX,focusZ){
    if(beachWorkLayer&&beachWorkLayer.index!==activeBeachIslandIndex){beachWorkLayer=null;beachWorkCellCursor=0;beachWorkVertexCursor=0;beachWorkCellsProcessed=0;}
-   beachClock+=dt;if(beachClock<(1/12)||beachWorkLayer)return;
+   beachClock+=dt;if(coastalInspectionHold||beachClock<(1/12)||beachWorkLayer)return;
    beachClock%=(1/12);const layer=livingBeachLayers[activeBeachIslandIndex]||null;if(!layer)return;
    beachWorkLayer=layer;beachWorkCellCursor=0;beachWorkVertexCursor=0;beachWorkCellsProcessed=0;beachWorkStartedAt=performance.now();
    if(layer.material){layer.material.setFloat('beachTime',beachWorkStartedAt*.001);const camera=scene.activeCamera;if(camera&&camera.position)layer.material.setVector3('cameraPos',camera.position);}scheduleBeachWorkChunk();
@@ -4685,6 +4686,7 @@ void main(void){
   }
   function reset(){stepDistance=0;alternateFoot=0;hasLastStepPosition=false;footstepsEmitted=0;lastFootstepSegmentLength=0;groundRelaxAccumulator=0;lastAtlasFollowX=NaN;lastAtlasFollowZ=NaN;}
   const coastalWorkState=()=>({pending:!!beachWorkLayer,islandIndex:beachWorkLayer?.index??null,cellsProcessed:beachWorkCellsProcessed});
+  const setCoastalInspectionHold=value=>{coastalInspectionHold=!!value;return {held:coastalInspectionHold,pending:!!beachWorkLayer};};
   function resetCoastalWorkForInspection(islandIndex){
    if(!Number.isInteger(islandIndex)||islandIndex<0||islandIndex>=livingBeachLayers.length||!livingBeachLayers[islandIndex]){
     throw new RangeError('Índice de isla costera no válido para inspección: '+islandIndex);
@@ -4702,7 +4704,7 @@ void main(void){
    return coastalWorkState();
   }
   return {update,reset,cancelBeachWorkForIsland:index=>{if(beachWorkLayer&&beachWorkLayer.index===index){beachWorkLayer=null;beachWorkCellCursor=0;beachWorkVertexCursor=0;beachWorkCellsProcessed=0;beachWorkScheduled=false;}return coastalWorkState();},
-   coastalWorkState,resetCoastalWorkForInspection,processCoastalWorkChunkForInspection,
+   coastalWorkState,resetCoastalWorkForInspection,processCoastalWorkChunkForInspection,setCoastalInspectionHold,
    setFootprintStrength:value=>footprintMaterial.setFloat('footprintStrength',Math.max(0,Number(value)||0)),
    counts:()=>({imprints:footprintAtlas.activePixels(),footprintAtlas:footprintAtlas.dimensions(),particles:particles.reduce((count,item)=>count+(item.life>0?1:0),0),imprintDrawCalls:1,splashDrawCalls:1,footstepsEmitted,footstepAttempts,footstepOutsideLand,beachSteps,footstepsWaterSide,wetSteps,shorelineSolveMisses,waterParticlesEmitted,wetParticlesAlive:particles.reduce((count,item)=>count+(item.life>0&&item.wet?1:0),0),lastFootstepSegmentLength:Number(lastFootstepSegmentLength.toFixed(3)),pendingStepDistance:Number(stepDistance.toFixed(3)),beachWorkBudgetMs:BEACH_WORK_BUDGET_MS,beachWorkPending:!!beachWorkLayer,beachWorkLastSliceMs,beachWorkMaxSliceMs:Number(beachWorkMaxSliceMs.toFixed(3)),beachWorkCellsProcessed})};
  })(); const tidalFoamMeshes=[];
@@ -5035,6 +5037,7 @@ void main(void){
  async function prepareCoastalBeachStateForInspection({islandIndex,timeoutMs=120000}={}){
   if(!testModeEnabled)throw new Error('La preparación costera de inspección solo está disponible en ?test=1.');
   const textureMaps=await prepareCoastalPbrTextures({timeoutMs});
+  // Hold automatic beach scheduling while the inspection owns this island's coastal state.
   const started=performance.now();
   const integration=setCoastalInspectionIsland(islandIndex);
   const island=land[islandIndex],layer=livingBeachLayers[islandIndex];
@@ -5050,7 +5053,10 @@ void main(void){
    !workState.pending&&cellsReadyBefore===layer.coastalState.size;
   if(!reused){
    workState=GroundDynamics.resetCoastalWorkForInspection(islandIndex);
-   const inspectionStepSeconds=1/12;GroundDynamics.update(inspectionStepSeconds+.001,island.x,island.z,0,0,false,true,false);
+   const inspectionStepSeconds=1/12;
+   GroundDynamics.setCoastalInspectionHold(false);
+   GroundDynamics.update(inspectionStepSeconds+.001,island.x,island.z,0,0,false,true,false);
+   GroundDynamics.setCoastalInspectionHold(true);
    let slices=0;
    workState=GroundDynamics.coastalWorkState();
    while(workState.pending&&workState.islandIndex===islandIndex&&performance.now()<deadline){
@@ -5062,6 +5068,7 @@ void main(void){
    layer.inspectionStatePrepared=true;
    layer.inspectionStateKey=inspectionStateKey;
   }
+  GroundDynamics.setCoastalInspectionHold(true);
   if(performance.now()>=deadline)throw new Error('Se agotó el tiempo de preparación costera antes de completar la inspección.');
   await syncActiveTidalFoamIsland();
   // The capture runner may stop Babylon's render loop after its first view.
