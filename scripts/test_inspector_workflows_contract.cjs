@@ -25,7 +25,7 @@ assert.ok(focusedCaptureGuard.includes('CURRENT_RUN_IS_FOCUSED_CAPTURE')&&
   focusedCaptureGuard.includes('gh run cancel'),
   'General pushes must preserve the dedicated Island 1 A/B capture, while that capture can still clean up older runs.');
 assert.ok(workflow.includes("timeout --signal=TERM --kill-after=20s 12m node scripts/explorer-patrol.mjs"),'The specialist patrol must have a hard runtime limit so a blocked browser evaluation cannot hold the branch inspection slot indefinitely.');
-assert.match(workflow,/permissions:\n\s+actions: write\n\s+contents: read/);
+assert.match(workflow,/permissions:\n\s+actions: write\n\s+contents: write/);
 assert.doesNotMatch(workflow,/group: scene-capture-s26-graphics-/,'The new-run cleanup is the only branch coordination mechanism; do not reintroduce a blocking concurrency queue.');
 assert.match(workflow,/workflow_dispatch:/);
 const mainTriggers=workflow.slice(workflow.indexOf('on:\n'),workflow.indexOf('\npermissions:'));
