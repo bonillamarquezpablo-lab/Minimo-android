@@ -4785,9 +4785,21 @@ void main(void){
  
 
  let activeBeachIslandIndex=-2;
+ let captureCoastalIslandOverride=null;
  let activeBeachIslandNearestIndex=-1,activeBeachIslandNearestRatioSquared=Infinity;
  let activeBeachIslandScanAt=-Infinity,activeBeachIslandScanX=NaN,activeBeachIslandScanZ=NaN,activeBeachIslandScanOnShip=null;
  function syncActiveBeachIsland(){
+  // Capture-only override: camera-based inspections must build the real coast for the photographed island.
+  if(testModeEnabled&&Number.isInteger(captureCoastalIslandOverride)){
+   const forcedIndex=captureCoastalIslandOverride;
+   if(forcedIndex!==activeBeachIslandIndex){
+    const previousIndex=activeBeachIslandIndex;
+    activeBeachIslandIndex=forcedIndex;
+    if(previousIndex>=0&&previousIndex!==forcedIndex)disposeActiveCoastalIslandSystems(previousIndex);
+    ensureActiveCoastalIslandSystems(forcedIndex);
+   }
+   return;
+  }
   const focus=getActorWorldFocusPosition();
   if(!focus||!Number.isFinite(focus.x)||!Number.isFinite(focus.z))return;
   const now=performance.now(),moveX=focus.x-activeBeachIslandScanX,moveZ=focus.z-activeBeachIslandScanZ;
@@ -4809,6 +4821,32 @@ void main(void){
   activeBeachIslandIndex=nextIndex;
   if(previousIndex>=0&&previousIndex!==nextIndex)disposeActiveCoastalIslandSystems(previousIndex);
   if(nextIndex>=0)ensureActiveCoastalIslandSystems(nextIndex);
+ }
+ function setCoastalInspectionIsland(index){
+  if(!testModeEnabled)throw new Error('La selección costera por isla solo está disponible en ?test=1.');
+  if(!Number.isInteger(index)||index<0||index>=land.length)throw new RangeError('Índice de isla costera no válido: '+index);
+  captureCoastalIslandOverride=index;
+  const previousIndex=activeBeachIslandIndex;
+  activeBeachIslandIndex=index;
+  activeBeachIslandNearestIndex=index;
+  activeBeachIslandNearestRatioSquared=0;
+  activeBeachIslandScanAt=performance.now();
+  activeBeachIslandScanX=land[index].x;activeBeachIslandScanZ=land[index].z;activeBeachIslandScanOnShip=onShip;
+  if(previousIndex>=0&&previousIndex!==index)disposeActiveCoastalIslandSystems(previousIndex);
+  ensureActiveCoastalIslandSystems(index);
+  const layer=livingBeachLayers[index],material=layer?.material,mesh=layer?.mesh;
+  const albedo=material?.getTexture?.('sandSampler')||null;
+  const normal=material?.getTexture?.('sandNormalSampler')||null;
+  const roughness=material?.getTexture?.('sandRoughSampler')||null;
+  const bindingsValid=albedo===texCoastalSand&&normal===texCoastalSandNormalPbr&&roughness===texCoastalSandRoughnessPbr;
+  const meshValid=!!mesh&&mesh.name==='LivingCoastalSand_'+index&&mesh.metadata?.livingBeachSurface===true&&mesh.getTotalVertices()>0&&mesh.material===material;
+  const ready=!!layer&&!!material&&meshValid&&bindingsValid&&!!mesh.isVisible&&(!mesh.isEnabled||mesh.isEnabled());
+  const result={ready,islandIndex:index,meshName:mesh?.name||null,meshVisible:!!mesh?.isVisible,
+   materialName:material?.name||null,albedoTextureName:albedo?.name||null,
+   normalTextureName:normal?.name||null,roughnessTextureName:roughness?.name||null,
+   bindingsValid,vertexCount:mesh?.getTotalVertices?.()||0};
+  if(!ready)throw new Error('La arena V2 no está activa en la isla '+(index+1)+': '+JSON.stringify(result));
+  return result;
  }
  const isLand=(x,z)=>land.some(a=>{const dx=x-a.x,dz=z-a.z,r=a.r*.975;return dx*dx+dz*dz<r*r;});
  function landIslandIndex(x,z){for(let i=0;i<land.length;i++){const a=land[i],dx=x-a.x,dz=z-a.z,r=a.r*.975;if(dx*dx+dz*dz<r*r)return i;}return -1;}
@@ -15400,6 +15438,7 @@ function update(dt){
    },
    prepareCaptureFrame:async({timeoutMs=20000,maxFrames=120,scanBudgetMs=15000}={})=>prepareCaptureFrameForCamera({timeoutMs,maxFrames,scanBudgetMs}),
    getTextureReadinessForCamera:async({scanBudgetMs=15000}={})=> (await captureTextureReadinessSnapshot({scanBudgetMs})).report,
+   setCoastalInspectionIsland:(index)=>setCoastalInspectionIsland(index),
    setCamera:({x,y,z,targetX,targetY,targetZ})=>{if(!testModeEnabled)throw new Error('Camera override is available only in test mode.');captureCameraOverride={position:new B.Vector3(x,y,z),target:new B.Vector3(targetX,targetY,targetZ),setAtMs:Number(performance.now().toFixed(2))};scene.activeCamera=camera;camera.rotationQuaternion=null;camera.rotation.set(0,0,0);camera.position.copyFrom(captureCameraOverride.position);camera.setTarget(captureCameraOverride.target);camera.computeWorldMatrix?.(true);scene.updateTransformMatrix?.(true);if(skyDome)skyDome.position.copyFrom(camera.position);return {position:{x,y,z},target:{x:targetX,y:targetY,z:targetZ},locked:true};},
    setIslandShadowReceiving:(enabled)=>{const terrain=islandTerrainMeshes[0];if(!terrain)return false;terrain.receiveShadows=!!enabled;return terrain.receiveShadows===!!enabled;},
    setPackedTrailVisible:(enabled)=>{const trails=packedTrailMeshes;trails.forEach(mesh=>{mesh.isVisible=!!enabled;if(typeof mesh.setEnabled==='function')mesh.setEnabled(!!enabled);});return {count:trails.length,visible:trails.length>0&&trails.every(mesh=>mesh.isVisible===!!enabled),states:trails.map(mesh=>({name:mesh.name,isVisible:mesh.isVisible,isEnabled:typeof mesh.isEnabled==='function'?mesh.isEnabled():null,disposed:!!mesh.isDisposed?.()}))};},
