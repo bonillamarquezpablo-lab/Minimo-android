@@ -1599,6 +1599,10 @@
         automaticStatus.textContent='Comparación cargada automáticamente · '+zones.length+' zonas · '+verifiedPairs+' parejas verificadas · '+(publishedData.builds?.before?.build||'ANTES')+' → '+(publishedData.builds?.after?.build||'DESPUÉS')+'. No hace falta importar el ZIP.';
       }
     }
+    const liveProgressForRun=liveCaptureProgress&&String(liveCaptureProgress.runId)===String(activeRun?.id)?liveCaptureProgress.progress:null;
+    if(automaticStatus&&liveProgressForRun&&activeRun?.status==='in_progress'){
+      automaticStatus.textContent+=' · Nueva tanda en marcha: '+number(liveProgressForRun.percent,0)+'% · '+number(liveProgressForRun.verifiedPairs,0)+' parejas listas · '+formatElapsed(liveProgressForRun.estimatedRemainingMs)+' restantes.';
+    }
     const persistence=data?.previewPersistence||manifest?.capturePersistence;
     const historyLink=$('compareHistoryLink');
     if(historyLink){
