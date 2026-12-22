@@ -707,6 +707,64 @@ function saveManifest() {
     focusReview:manifest.progress.focusReviewCount}));
 }
 
+ 
+async function publishLiveProgress(){
+  const token=process.env.INSPECTOR_GITHUB_TOKEN||'';
+  const repository=process.env.GITHUB_REPOSITORY||'';
+  const runId=String(process.env.GITHUB_RUN_ID||'');
+  if(!token||!repository||!runId)return false;
+  const branch=process.env.INSPECTOR_STATUS_BRANCH||'inspector-status';
+  const relative='active-capture-progress.json';
+  const endpoint='https://api.github.com/repos/'+repository+'/contents/'+relative;
+  const headers={Accept:'application/vnd.github+json',Authorization:'Bearer '+token,
+    'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};
+  const snapshot={
+    schema:1,runId,status:manifest.failure?'failed':manifest.finishedAt?'completed':'running',
+    startedAt:manifest.createdAt,updatedAt:new Date().toISOString(),
+    capturePlan:manifest.capturePlan?{
+      scope:manifest.capturePlan.scope,framesPerBuild:manifest.capturePlan.framesPerBuild,
+      selectedIslands:manifest.capturePlan.selectedIslands,selectedProfiles:manifest.capturePlan.selectedProfiles
+    }:null,
+    progress:manifest.progress||null,
+    builds:{
+      before:{build:manifest.builds?.before?.build||null,verified:(manifest.builds?.before?.captures||[]).filter(item=>item.cameraVerified===true).length},
+      after:{build:manifest.builds?.after?.build||null,verified:(manifest.builds?.after?.captures||[]).filter(item=>item.cameraVerified===true).length}
+    },
+    failure:manifest.failure?String(manifest.failure).slice(0,1200):null
+  };
+  const payloadContent=Buffer.from(JSON.stringify(snapshot,null,2)+'\\n').toString('base64');
+  for(let attempt=1;attempt<=4;attempt++){
+    try{
+      const existing=await fetch(endpoint+'?ref='+encodeURIComponent(branch),{headers,cache:'no-store'});
+      let sha=null;
+      if(existing.ok){const previous=await existing.json();sha=previous.sha||null;}
+      else if(existing.status!==404){
+        if([409,502,503,504].includes(existing.status)&&attempt<4){await new Promise(resolve=>setTimeout(resolve,attempt*500));continue;}
+        throw new Error('No se pudo leer el progreso anterior: HTTP '+existing.status);
+      }
+      const body={message:'Update live Inspector capture progress for run '+runId,content:payloadContent,branch};
+      if(sha)body.sha=sha;
+      const response=await fetch(endpoint,{method:'PUT',headers,body:JSON.stringify(body)});
+      if(response.ok){
+        const saved=await response.json();
+        if(!saved.content?.sha&&!saved.commit?.sha)throw new Error('GitHub no confirmó el progreso.');
+        console.log('[HRAFN_LIVE_PROGRESS_PUBLISHED] '+JSON.stringify({runId,status:snapshot.status,
+          percent:snapshot.progress?.percent??0,before:snapshot.progress?.beforeVerified??0,
+          after:snapshot.progress?.afterVerified??0}));
+        return true;
+      }
+      if([409,422,502,503,504].includes(response.status)&&attempt<4){
+        await new Promise(resolve=>setTimeout(resolve,attempt*500));continue;
+      }
+      throw new Error('No se pudo publicar el progreso: HTTP '+response.status+' '+(await response.text()).slice(0,300));
+    }catch(error){
+      if(attempt===4)console.warn('[HRAFN_LIVE_PROGRESS_UNAVAILABLE] '+String(error?.message||error));
+      else await new Promise(resolve=>setTimeout(resolve,attempt*500));
+    }
+  }
+  return false;
+}
+
 
 async function sampleGraphicsPerformance(page, label, startupHeapTrace = []) {
   const samples = (startupHeapTrace || []).map(sample => ({...sample, sampleLabel:'Carga / entrada'}));
@@ -980,6 +1038,7 @@ try {
   };
   manifest.builds.before.captures = [];
   saveManifest();
+  await publishLiveProgress();
 
   for (const shot of comparisonPlan.shots) {
     const phase=phases.find(item=>item.id===shot.phaseId);
@@ -1004,6 +1063,7 @@ try {
     const row=zone?.phases.find(item=>item.id===shot.phaseId);
     if(row)row.before=capture;
     saveManifest();
+    await publishLiveProgress();
     console.log('[HRAFN_ZONE_CAPTURE] before '+shot.zoneId+'/'+shot.phaseId+' '+result.byteLength+' bytes');
   }
   await safeClosePage(before.page);
@@ -1041,6 +1101,7 @@ try {
     if(row)row.after=capture;
     if(row?.before)inspectCameraPair(row.before,row.after,shot.zoneId+'/'+shot.phaseId);
     saveManifest();
+    await publishLiveProgress();
     console.log('[HRAFN_ZONE_CAPTURE] after '+shot.zoneId+'/'+shot.phaseId+' '+result.byteLength+' bytes');
   }
   await safeClosePage(after.page);
@@ -1061,6 +1122,7 @@ try {
   manifest.warnings.push('La comparación de esta ejecución usa Chromium + ANGLE SwiftShader. No equivale a una medición ni captura física de la GPU Adreno.');
   manifest.finishedAt=new Date().toISOString();
   saveManifest();
+  await publishLiveProgress();
   console.log('[HRAFN_AB_RESULT] '+JSON.stringify({
     zones:manifest.zones.length,phases:manifest.phases.length,
     framesPerBuild:expected,before:beforeCount,after:afterCount,
@@ -1070,6 +1132,7 @@ try {
   manifest.failure=String(error&&error.stack||error);
   manifest.finishedAt=new Date().toISOString();
   saveManifest();
+  await publishLiveProgress();
   console.error('[HRAFN_AB_FATAL]',manifest.failure);
   process.exitCode=1;
 }finally{
