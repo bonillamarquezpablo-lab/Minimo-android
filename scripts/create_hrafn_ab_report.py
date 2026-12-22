@@ -379,6 +379,7 @@ for zone in zones:
     phase_rows = {str(row.get("id")): row for row in (zone.get("phases") or [])}
     contact_before = []
     contact_after = []
+    contact_sand_items = []
     phase_stats = []
     sand_phase_stats = []
     sand_coverage_stats = []
@@ -456,6 +457,7 @@ for zone in zones:
         )
         contact_before.append(make_contact_preview(before))
         contact_after.append(make_contact_preview(after))
+        contact_sand_items.append(make_contact_preview(sand_result["difference"]))
 
         report_lines.append(
             "| " + zone_label + " · " + phase_id + " | " +
@@ -477,12 +479,9 @@ for zone in zones:
 
     # Third contact-sheet row isolates mineral sand changes; water, foam and sky
     # remain visible only in the two original comparison rows above.
-    contact_sand = Image.new("RGB", (contact_before[0].width * 4, contact_before[0].height), "#07101b")
-    for index, phase in enumerate(phases):
-        phase_id = str(phase["id"])
-        preview_path = root / phase_previews["sandDifference"][phase_id]
-        preview = load_rgb(str(preview_path.relative_to(root)))
-        contact_sand.paste(make_contact_preview(preview), (preview.width * index, 0))
+    contact_sand = Image.new("RGB", (contact_sand_items[0].width * len(contact_sand_items), contact_sand_items[0].height), "#07101b")
+    for index, preview in enumerate(contact_sand_items):
+        contact_sand.paste(preview, (preview.width * index, 0))
     sand_comparison_name = "sand-comparison-" + zone_id + ".jpg"
     contact_sand.save(root / sand_comparison_name, quality=90, optimize=True, progressive=True)
 
