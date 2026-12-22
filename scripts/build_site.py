@@ -3636,8 +3636,10 @@ function updateWildlife(dt){
      const metadataIndex=Number(mesh?.metadata?.islandIndex);
      if(Number.isInteger(metadataIndex)&&metadataIndex>=0&&metadataIndex<land.length)return metadataIndex;
      const name=String(mesh?.name||'');
-     const match=/^(?:NordicGroundCover|IslandHeightfield|LivingCoastalSand|NordicSubmergedSand|ContinuousOrganicShoreFoam|VolumetricShoreBreaker|ShoreBreakerWash)_(\d+)(?:_|$)/.exec(name);
-     return match?Number(match[1]):null;
+     const match=/^(?:NordicGroundCover|IslandHeightfield|LivingCoastalSand|NordicSubmergedSand|ContinuousOrganicShoreFoam|VolumetricShoreFoam|ShoreBreakerWash|VillageGuardIsland)_(\d+)/.exec(name);
+     if(match)return Number(match[1]);
+     const guardMatch=/^VillageGuard(\d+)_/.exec(name);
+     return guardMatch?Number(guardMatch[1]):null;
     };
     const meshVariantSignature=mesh=>{
      let kinds=[];try{if(typeof mesh.getVerticesDataKinds==='function')kinds=mesh.getVerticesDataKinds()||[];}catch(_){}
@@ -3645,21 +3647,22 @@ function updateWildlife(dt){
      const bones=mesh.skeleton&&Array.isArray(mesh.skeleton.bones)?mesh.skeleton.bones.length:0,morph=mesh.morphTargetManager&&Number(mesh.morphTargetManager.numTargets)||0;
      return JSON.stringify({className:typeof mesh.getClassName==='function'?mesh.getClassName():'mesh',vertexKinds:kinds.slice().sort(),bones,numBoneInfluencers:Number(mesh.numBoneInfluencers)||0,computeBonesUsingShaders:mesh.computeBonesUsingShaders!==false,morph,useVertexColors:mesh.useVertexColors===true,hasVertexAlpha:mesh.hasVertexAlpha===true,useInstances,thinInstances:!!mesh.hasThinInstances});
     };
-    const belongsToInitialView=mesh=>{
-     const islandIndexHint=knownMeshIslandIndex(mesh);
-     // Distant-island meshes are prewarmed as their islands enter the streaming radius.
-     // On the initial island, compile only geometry that can contribute to the first
-     // camera view. Treating every mesh on the island as mandatory caused thousands of
-     // off-screen bounds checks on SwiftShader before the campaign menu.
-     if(islandIndexHint!==null&&islandIndexHint!==activeIslandIndex)return false;
+    const deferMeshFromStartup=mesh=>{
+     deferredMeshes++;
+     const deferredRootMaterial=mesh.material;
+     const deferredMaterials=deferredRootMaterial?(Array.isArray(deferredRootMaterial.subMaterials)?deferredRootMaterial.subMaterials.filter(Boolean):[deferredRootMaterial]):[];
+     for(const material of deferredMaterials){if(material&&!material.isDisposed?.())deferredVariants.add(String(material.name||material.id||'material'));}
+    };
+    const belongsToInitialView=(mesh,islandIndexHint=knownMeshIslandIndex(mesh))=>{
+     // Island-tagged meshes are classified by island before any expensive Babylon
+     // ancestor/frustum calculation. The active island keeps its full-detail geometry;
+     // distant islands are deferred until streaming brings them into view.
+     if(islandIndexHint!==null)return islandIndexHint===activeIslandIndex;
      let inFrustum=false;
      try{
       if(frustumPlanes&&typeof mesh.isInFrustum==='function')inFrustum=!!mesh.isInFrustum(frustumPlanes);
      }catch(_){}
      if(inFrustum)return true;
-     // Keep the conservative proximity fallback only for untagged scene roots;
-     // explicitly island-tagged meshes outside the camera frustum stay deferred.
-     if(islandIndexHint!==null)return false;
      let center=null;
      try{center=mesh.getBoundingInfo?.().boundingBox?.centerWorld||mesh.getAbsolutePosition?.()||mesh.position;}catch(_){}
      return !!(activeIsland&&center&&Number.isFinite(center.x)&&Number.isFinite(center.z)&&
@@ -3678,15 +3681,14 @@ function updateWildlife(dt){
       await new Promise(resolve=>setTimeout(resolve,0));
      }
      if(!mesh||mesh.isDisposed&&mesh.isDisposed())continue;
-     let enabled=true;try{if(typeof mesh.isEnabled==='function')enabled=mesh.isEnabled(true)!==false;}catch(_){}
+     const islandIndexHint=knownMeshIslandIndex(mesh);
+     // Skip tagged remote-island geometry before touching recursive enabled state,
+     // world matrices or frustum bounds. This prevents a distant NPC part from
+     // blocking the first-island shader warm-up.
+     if(islandIndexHint!==null&&islandIndexHint!==activeIslandIndex){deferMeshFromStartup(mesh);continue;}
+     let enabled=true;try{if(typeof mesh.isEnabled==='function')enabled=mesh.isEnabled(false)!==false;}catch(_){}
      if(!enabled)continue;
-     if(!belongsToInitialView(mesh)){
-      deferredMeshes++;
-      const deferredRootMaterial=mesh.material;
-      const deferredMaterials=deferredRootMaterial?(Array.isArray(deferredRootMaterial.subMaterials)?deferredRootMaterial.subMaterials.filter(Boolean):[deferredRootMaterial]):[];
-      for(const material of deferredMaterials){if(material&&!material.isDisposed?.())deferredVariants.add(String(material.name||material.id||'material'));}
-      continue;
-     }
+     if(!belongsToInitialView(mesh,islandIndexHint)){deferMeshFromStartup(mesh);continue;}
      const totalVertices=typeof mesh.getTotalVertices==='function'?Number(mesh.getTotalVertices()):NaN;
      if(Number.isFinite(totalVertices)&&totalVertices<=0){meshesWithoutGeometry++;continue;}
      const rootMaterial=mesh.material,materials=rootMaterial?(Array.isArray(rootMaterial.subMaterials)?rootMaterial.subMaterials.filter(Boolean):[rootMaterial]):[];
