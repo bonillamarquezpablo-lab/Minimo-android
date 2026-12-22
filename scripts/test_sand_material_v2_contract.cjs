@@ -35,8 +35,15 @@ assert.match(game,/coastalSeabedMaterial\.albedoTexture=texCoastalSand/);
 assert.match(game,/coastalSeabedMaterial\.bumpTexture=texCoastalSandNormalPbr/);
 assert.match(game,/function setCoastalInspectionIsland\(index\)/,'Captures must explicitly activate the V2 beach layer on each requested island.');
 assert.match(game,/captureCoastalIslandOverride=index/,'The requested coastal island must remain active while the capture camera moves independently.');
-assert.match(game,/material\?\.getTexture\?\.\('sandSampler'\)/,'The live ShaderMaterial albedo binding must be read back.');
+assert.match(game,/const coastalTextureBindings=Object\.freeze\(\{/,'The beach shader must retain its exact sampler-to-texture mapping for inspection.');
+assert.match(game,/sandSampler:texCoastalSand/);
+assert.match(game,/sandRoughSampler:texCoastalSandRoughnessPbr/);
+assert.match(game,/sandNormalSampler:texCoastalSandNormalPbr/);
+assert.match(game,/material\.__norseCoastalTextureBindings=coastalTextureBindings/);
+assert.match(game,/typeof material\?\.hasTexture==='function'/,'Live ShaderMaterial bindings must be checked through Babylon public hasTexture().');
+assert.match(game,/material\.hasTexture\(albedo\)&&material\.hasTexture\(normal\)&&material\.hasTexture\(roughness\)/,'All three V2 PBR textures must still be attached to the live shader material.');
 assert.match(game,/albedo===texCoastalSand&&normal===texCoastalSandNormalPbr&&roughness===texCoastalSandRoughnessPbr/,'The beach shader must be bound to the exact V2 albedo, normal and roughness textures.');
+assert.doesNotMatch(game,/material\?\.getTexture\?\.\('sandSampler'\)/,'ShaderMaterial validation must not call the unavailable getTexture(name) method.');
 assert.match(game,/mesh\.metadata\?\.livingBeachSurface===true/,'The active beach mesh must be the real living beach surface.');
 assert.match(game,/sandRoughSampler[\s\S]*sandNormalSampler/);
 assert.doesNotMatch(game,/blendCc0CoastalSand|sand-color\.jpg|sand-normal-gl\.jpg|sand-roughness\.jpg/,
