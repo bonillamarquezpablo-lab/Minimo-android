@@ -50,4 +50,5 @@ assert.doesNotMatch(game,/blendCc0CoastalSand|sand-color\.jpg|sand-normal-gl\.jp
   'Runtime must use the generated v2 PBR maps, not the former unrelated AmbientCG material.');
 
 assert.match(builder,/Ground060_2K-JPG\.zip/,'Build-time legacy package extraction may remain for compatibility.');
+// Focused post-fix capture marker: keep the exact Island 1 close-up A/B rerun at 24 matched views.
 console.log('COASTAL SAND V2 ALBEDO + GENERATED PBR CONTRACT OK');
