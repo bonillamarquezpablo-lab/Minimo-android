@@ -229,6 +229,7 @@ assert.equal(13*coastalProfileIds.length*fullPhaseIds.length,104,
 assert.match(capture,/if\(shots\.length!==expectedFramesPerBuild\)/,
   'The runner must fail if the actual frame count differs from the planned capture budget.');
 
+// Keep the full-world run at 104 views/build across all 13 islands; close-up framing must not reduce coverage.
 // A full A/B capture is not accepted until the actual beach-state grid, wet/dry band and foam are ready.
 assert.match(game,/async function prepareCoastalBeachStateForInspection/);
 assert.match(game,/coastalGroundReady/);
