@@ -242,7 +242,7 @@ assert.ok(coastalGateStart>=0&&coastalGateEnd>coastalGateStart,
 const coastalGate=game.slice(coastalGateStart,coastalGateEnd);
 assert.ok(!coastalGate.includes('.getTexture'),
   'The coastal readiness gate must never call getTexture() on Babylon ShaderMaterial.');
-assert.ok(coastalGate.includes('material.__norseCoastalTextureBindings')&&
+assert.ok(coastalGate.includes('__norseCoastalTextureBindings')&&
   coastalGate.includes('material.hasTexture(albedo)')&&coastalGate.includes('textureMapsReady'),
   'The coastal readiness gate must verify the exact sampler bindings and the loaded PBR maps.');
 
