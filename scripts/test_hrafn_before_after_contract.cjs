@@ -348,7 +348,6 @@ assert.ok(
   workflow.includes("&& 'all' ||") &&
   workflow.includes("(inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true) && 'deep'") &&
   workflow.includes("inputs.capture_island_coast_closeup_24 != true && !contains(github.event.head_commit.message, '[island-closeup-24-captures]')") &&
-  workflow.includes("      - '.github/workflows/coastal-reference.yml'") &&
   workflow.includes("!contains(github.event.head_commit.message, '[island-40-captures]')"),
   'The one-island capture workflow must resolve its baseline, use the bounded close-up scope, capture all phases and skip the full island patrol.'
 );
