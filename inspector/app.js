@@ -367,13 +367,13 @@
       const focusedId=String(catalog?.focused?.runId||'');
       const recentId=String(catalog?.recent?.runId||'');
       const latestId=String(catalog?.latest?.runId||'');
-      if(catalog?.schema!==1||!/^\\d+$/.test(originalId)||!/^\\d+$/.test(focusedId)||
+      if(catalog?.schema!==1||!/^\d+$/.test(originalId)||!/^\d+$/.test(focusedId)||
          catalog?.focused?.matchedCameras!==true||String(catalog?.focused?.sourceOriginalRunId||'')!==originalId||
          Number(catalog?.original?.pairCount)!==104||Number(catalog?.focused?.pairCount)!==16)return false;
-      if(catalog?.recent&&(!/^\\d+$/.test(recentId)||Number(catalog.recent.pairCount)!==24||
+      if(catalog?.recent&&(!/^\d+$/.test(recentId)||Number(catalog.recent.pairCount)!==24||
          catalog.recent.matchedCameras!==false))return false;
       const allowedLatestScopes=['island-coast-smoke-4','island-coast-closeup-24','island-coast-40'];
-      if(catalog?.latest&&(!/^\\d+$/.test(latestId)||!Number.isInteger(Number(catalog.latest.pairCount))||
+      if(catalog?.latest&&(!/^\d+$/.test(latestId)||!Number.isInteger(Number(catalog.latest.pairCount))||
          Number(catalog.latest.pairCount)<1||!allowedLatestScopes.includes(String(catalog.latest.captureScope||''))||
          catalog.latest.matchedCameras!==false))return false;
       const [original,focused,recent,latest]=await Promise.all([
