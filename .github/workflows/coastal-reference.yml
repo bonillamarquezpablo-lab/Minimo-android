@@ -14,7 +14,6 @@ on:
       - 'scripts/create_fauna_contact_sheet.py'
       - 'scripts/publish-inspector-status.mjs'
       - 'scripts/hrafn-before-after.mjs'
-      - '.github/workflows/coastal-reference.yml'
       - 'scripts/explorer-patrol.mjs'
       - 'scripts/publish-explorer-patrol.mjs'
       - 'scripts/validate_explorer_patrol_report.mjs'
