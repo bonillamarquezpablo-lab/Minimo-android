@@ -151,7 +151,7 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-          CURRENT_RUN_IS_FOCUSED_CAPTURE: ${{ contains(github.event.head_commit.message, '[island-closeup-24-captures]') }}
+          CURRENT_RUN_IS_FOCUSED_CAPTURE: ${{ contains(github.event.head_commit.message, '[island-closeup-24-captures]') || contains(github.event.head_commit.message, '[coastal-smoke-4]') }}
         shell: bash
         run: |
           # A new general push must never kill the requested 24-pair Island 1 capture.
