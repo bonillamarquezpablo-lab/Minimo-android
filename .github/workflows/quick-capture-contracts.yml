@@ -13,6 +13,8 @@ on:
       - 'inspector/unified-workbench.css'
       - 'scripts/hrafn-before-after.mjs'
       - 'scripts/create_hrafn_ab_report.py'
+      - 'scripts/sand_region_comparison.py'
+      - 'scripts/test_sand_region_comparison.py'
       - 'scripts/run-unified-inspector.mjs'
       - 'scripts/publish-inspector-status.mjs'
       - 'scripts/test_hrafn_before_after_contract.cjs'
@@ -38,6 +40,8 @@ on:
       - 'inspector/unified-workbench.css'
       - 'scripts/hrafn-before-after.mjs'
       - 'scripts/create_hrafn_ab_report.py'
+      - 'scripts/sand_region_comparison.py'
+      - 'scripts/test_sand_region_comparison.py'
       - 'scripts/run-unified-inspector.mjs'
       - 'scripts/publish-inspector-status.mjs'
       - 'scripts/test_hrafn_before_after_contract.cjs'
@@ -90,6 +94,10 @@ jobs:
           node --check scripts/publish-inspector-status.mjs
           node --check inspector/app.js
           python -m py_compile scripts/create_hrafn_ab_report.py
+          python -m py_compile scripts/sand_region_comparison.py scripts/test_sand_region_comparison.py
+
+      - name: Test sand-only image comparison
+        run: python scripts/test_sand_region_comparison.py
 
       - name: Test fast single-view A/B capture
         run: node scripts/test_hrafn_before_after_contract.cjs
