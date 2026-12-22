@@ -1,5 +1,5 @@
-// [camera-locked-capture] Verify the live Babylon render camera after every manual frame; never accept player-follow framing.
 #!/usr/bin/env node
+// [camera-locked-capture] Verify the live Babylon render camera after every manual frame; never accept player-follow framing.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
