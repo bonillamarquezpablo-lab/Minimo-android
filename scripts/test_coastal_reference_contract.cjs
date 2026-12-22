@@ -109,6 +109,18 @@ for(const file of ['sand-color.jpg','sand-normal-gl.jpg','sand-roughness.jpg']){
   assert.ok(html.includes('./assets/textures/'+file),'The live coastal material is missing its PBR map URL: '+file);
 }
 assert.match(html,/texture\.gammaSpace=gammaSpace/);
+assert.match(html,/const coastalPbrRuntimeTargets=\{seabedMaterial:null,beachLayers:null\}/,
+  'PBR texture callbacks must use pre-initialized targets and avoid temporal-dead-zone access.');
+assert.match(html,/coastalPbrRuntimeTargets\.seabedMaterial=coastalSeabedMaterial/);
+assert.match(html,/coastalPbrRuntimeTargets\.beachLayers=livingBeachLayers/);
+const pbrApplyStart=html.indexOf('function applyCoastalPbrTexturesToScene()');
+const pbrApplyEnd=html.indexOf('\n}\n',pbrApplyStart)+3;
+const pbrApplySource=html.slice(pbrApplyStart,pbrApplyEnd);
+assert.ok(pbrApplyStart>=0&&pbrApplyEnd>pbrApplyStart);
+assert.ok(pbrApplySource.includes('coastalPbrRuntimeTargets.seabedMaterial')&&
+  pbrApplySource.includes('coastalPbrRuntimeTargets.beachLayers'));
+assert.doesNotMatch(pbrApplySource,/coastalSeabedMaterial|livingBeachLayers/,
+  'The async PBR load callback must never read later lexical declarations directly.');
 assert.match(html,/applyCoastalPbrTexturesToScene\(\)/,
   'The downloaded maps must replace fallback maps on the live scene materials.');
 assert.match(html,/M\.sand\.diffuseTexture=texCoastalSand/);
