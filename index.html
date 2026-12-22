@@ -4687,10 +4687,15 @@ void main(void){
   function reset(){stepDistance=0;alternateFoot=0;hasLastStepPosition=false;footstepsEmitted=0;lastFootstepSegmentLength=0;groundRelaxAccumulator=0;lastAtlasFollowX=NaN;lastAtlasFollowZ=NaN;}
   const coastalWorkState=()=>({pending:!!beachWorkLayer,islandIndex:beachWorkLayer?.index??null,cellsProcessed:beachWorkCellsProcessed});
   function resetCoastalWorkForInspection(islandIndex){
-   if(beachWorkLayer&&beachWorkLayer.index!==islandIndex){
-    beachWorkLayer=null;beachWorkCellCursor=0;beachWorkVertexCursor=0;
-    beachWorkCellsProcessed=0;beachWorkScheduled=false;
+   if(!Number.isInteger(islandIndex)||islandIndex<0||islandIndex>=livingBeachLayers.length||!livingBeachLayers[islandIndex]){
+    throw new RangeError('Índice de isla costera no válido para inspección: '+islandIndex);
    }
+   // Every clock/tide phase needs a fresh, internally consistent pass—even when the previous
+   // partial queue belongs to this same island. Never mix cells calculated at two water states.
+   beachWorkLayer=null;beachWorkCellCursor=0;beachWorkVertexCursor=0;
+   beachWorkCellsProcessed=0;beachWorkScheduled=false;beachClock=0;
+   const layer=livingBeachLayers[islandIndex];
+   layer.inspectionStatePrepared=false;layer.inspectionStateKey=null;
    return coastalWorkState();
   }
   function processCoastalWorkChunkForInspection(){
