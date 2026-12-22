@@ -10,6 +10,7 @@ on:
   push:
     branches: [main, feat/inspector-coastal-texture-ab-capture]
     paths:
+      - '.github/workflows/coastal-reference.yml'
       - 'scripts/fauna-visual-capture.mjs'
       - 'scripts/create_fauna_contact_sheet.py'
       - 'scripts/publish-inspector-status.mjs'
