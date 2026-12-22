@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-22T01:29:25.308Z",
+  "updatedAt": "2026-12-22T15:30:52.188Z",
   "original": {
     "runId": "50818288471",
     "indexPath": "runs/50818288471-comparison.json",
@@ -35,5 +35,20 @@
       "wet-dry-transition"
     ],
     "label": "Primeros planos recientes · 24 comparaciones independientes"
+  },
+  "latest": {
+    "runId": "51093051502",
+    "indexPath": "runs/51093051502-comparison.json",
+    "pairCount": 4,
+    "captureScope": "island-coast-smoke-4",
+    "matchedCameras": false,
+    "selectedIslands": [
+      1
+    ],
+    "selectedProfiles": [
+      "surf-foam",
+      "wet-dry-transition"
+    ],
+    "label": "Última tanda publicada · 4 comparaciones independientes"
   }
 }
