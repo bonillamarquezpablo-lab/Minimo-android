@@ -147,7 +147,7 @@ assert.ok(app.includes("Number(catalog.recent.pairCount)!==24") &&
  app.includes("countVerifiedComparisonPairs(recent)!==24"),
  "The Inspector must continue validating the 24-pair archive of independent close-ups.");
 assert.ok(app.includes("const latestId=String(catalog?.latest?.runId||'')") &&
- app.includes("allowedLatestScopes=['island-coast-smoke-4','island-coast-closeup-24','island-coast-40']") &&
+ app.includes("allowedLatestScopes=['island-coast-smoke-4','island-coast-closeup-24','island-coast-40','full','single-view','single-coast-zone','capture-batch']") &&
  app.includes("countVerifiedComparisonPairs(latest)!==Number(catalog.latest.pairCount)") &&
  app.includes("latest.capturePlan?.scope!==String(catalog.latest.captureScope)") &&
  app.includes("ÚLTIMA TANDA PUBLICADA"),
