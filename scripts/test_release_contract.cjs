@@ -252,6 +252,7 @@ assert.ok(buildSite.includes('game_version = version_match.group(1).strip()') &&
   buildSite.includes('VERSION_TOKEN, GAME_VERSION'),
   "After resolving the source build marker, the builder must verify and package the canonical release version.");
 assert.match(deployWorkflow,/group: github-pages-\$\{\{ github\.ref \}\}/,"Pages deployments must be serialized per branch.");
+assert.match(deployWorkflow,/cancel-in-progress: true/,"A newer production commit must cancel stale builds and pending Pages deployments so an old environment approval cannot block the latest release.");
 assert.match(deployWorkflow,/uses: actions\/deploy-pages@v5/,"The release must publish through native GitHub Pages.");
 assert.match(validator,/La defensa naval debe estar conectada al bucle/);
 assert.doesNotMatch(validator,/STARTUP_SCENE_WARMUP_TIMEOUT_MS=2200/,"The release validator must not retain the obsolete 2.2-second camera-only warm-up policy.");
