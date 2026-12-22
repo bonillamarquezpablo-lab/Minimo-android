@@ -1,5 +1,6 @@
 "use strict";
 const assert = require("node:assert/strict");
+const fs = require('node:fs');
 const { createCoastalGrid, createFootprintAtlas } = require("./nordic/beach-state.js");
 
 const html = fs.readFileSync('index.html', 'utf8');
