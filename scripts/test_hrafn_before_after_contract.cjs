@@ -2,6 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const capture=fs.readFileSync('scripts/hrafn-before-after.mjs','utf8');
+const buildSite=fs.readFileSync('scripts/build_site.py','utf8');
 const sceneCapture=fs.readFileSync('scripts/custom-scene-capture.mjs','utf8');
 const report=fs.readFileSync('scripts/create_hrafn_ab_report.py','utf8');
 const planner=fs.readFileSync('scripts/scene-capture-inspection.mjs','utf8');
@@ -244,6 +245,11 @@ assert.match(report,/Wet\/dry shoreline contrast was not verified/);
 assert.match(report,/Shore foam is not ready/);
 assert.match(report,/full comparison must use a close land-to-sea shoreline view/i);
 assert.match(report,/coastalStatePreparedImages/);
+assert.match(game,/while\(tidalFoamWorkPending\|\|tidalFoamAccumulator>=TIDAL_FOAM_UPDATE_STEP\)/);
+assert.match(buildSite,/VillageGuardIsland\)_(\\d\+\)/);
+assert.match(buildSite,/if\(islandIndexHint!==null\)return islandIndexHint===activeIslandIndex/);
+assert.match(buildSite,/mesh\.isEnabled\(false\)/);
+assert.match(buildSite,/deferMeshFromStartup\(mesh\)/);
 
 console.log('MULTI-ZONE A/B + COMPLETE COAST STATE + FOUR HOURS + CLOSE-UP FULL-RESOLUTION CONTRACT OK');
 
@@ -315,7 +321,7 @@ assert.ok(capture.includes("'matched-original-16'")&&capture.includes("reference
 // [quick-16-captures] Bounded close-up batch: two islands, two views, four phases.
 
 // The 24-pair replacement set is exclusively Island 1 and uses genuinely close camera positions.
-assert.match(capture,/const closeupMode=captureScope==='island-coast-closeup-24'/);
+assert.match(capture,/const closeupMode=captureScope==='full'\|\|captureScope==='island-coast-closeup-24'/);
 assert.match(capture,/cameraOffsetsDegrees=captureScope==='island-coast-closeup-24'\?\[-22,0,22\]/);
 assert.match(capture,/\['island-coast-40','island-coast-closeup-24'\]\.includes\(captureScope\)\?'-view-'/);
 assert.match(report,/capture_scope == "island-coast-closeup-24"/);
