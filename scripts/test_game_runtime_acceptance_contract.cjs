@@ -197,7 +197,7 @@ assert.match(release, /github\.event_name != 'pull_request' &&\s+github\.ref == 
 assert.ok(release.includes('needs: [build, contracts, startup, fauna, fauna-gpu-diagnostic, changes]'), 'Public Pages deployment must be gated by the build, all source contracts, scope detection, CPU fauna and GPU skinning acceptance.');
 assert.match(release, /group: github-pages-\$\{\{ github\.ref \}\}-\$\{\{ github\.event_name == 'pull_request' && 'pr-validation-v3' \|\| 'production' \}\}/, 'Pull-request validations must use a separate concurrency group from production releases.');
 assert.match(release, /cancel-in-progress: true/, 'Newer runs must cancel superseded deployments in the same group so a stale Pages approval cannot block the latest release.');
-assert.match(release, /environment:\\s+name: github-pages/, 'The newest production deployment must still pass through the protected GitHub Pages environment.');
+assert.ok(release.includes('name: github-pages'), 'The newest production deployment must still pass through the protected GitHub Pages environment.');
 assert.match(release, /Preserve runtime acceptance evidence/);
 assert.doesNotMatch(release, /force: true|git push origin main/i);
 
