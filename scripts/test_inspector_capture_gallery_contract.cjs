@@ -89,7 +89,7 @@ assert.ok(workbenchCss.includes(".capture-lab-hero") &&
  workbenchCss.includes(".capture-inspector-panel") && workbenchCss.includes("touch-action:pan-y"),
  "The comparison workspace must have a distinct responsive visual-lab layout.");
 
-assert.ok(/phase1-live\.js\?v=12/.test(html) &&
+assert.ok(/phase1-live\.js\?v=13/.test(html) &&
  /app\.js\?v=20261222\.3/.test(html),
  "The live report and zone comparison scripts must use fresh cache keys.");
 assert.ok(app.includes("function getPhaseCaptureUrl") && app.includes("evidence-zone-grid") && app.includes("evidence-card-state"),"The gallery must group full-resolution pairs by island and hour.");
