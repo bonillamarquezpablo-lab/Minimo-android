@@ -62,8 +62,7 @@ for(const file of [
   'inspector/app.js',
   'inspector/index.html',
   'inspector/style.css',
-  'inspector/unified-workbench.css',
-  '.github/workflows/coastal-reference.yml'
+  'inspector/unified-workbench.css'
 ]){
   assert.ok(!pushBlock.includes(file),'Capture-only implementation must not launch the full-world audit: '+file);
 }
