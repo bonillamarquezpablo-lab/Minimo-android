@@ -297,7 +297,7 @@ async function main(){
     const captureScope=sourceComparison.capturePlan?.scope;
     if(captureScope==='matched-original-16'){
       const sourceOriginalRunId=String(sourceComparison.capturePlan.sourceOriginalRunId||'');
-      if(!/^\\d+$/.test(sourceOriginalRunId))throw new Error('La comparación de primeros planos no declara un ID de archivo original válido.');
+      if(!/^\d+$/.test(sourceOriginalRunId))throw new Error('La comparación de primeros planos no declara un ID de archivo original válido.');
       const existingCatalog=await readPublishedJson('comparison-catalog.json');
       const catalog={
         schema:1,updatedAt:new Date().toISOString(),
@@ -308,7 +308,7 @@ async function main(){
       };
       if(existingCatalog?.recent)catalog.recent=existingCatalog.recent;
       if(existingCatalog?.latest)catalog.latest=existingCatalog.latest;
-      await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\\n'),
+      await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\n'),
         'Preserve original archive, matched close-ups and latest coastal capture');
       comparisonCatalogStatus={status:'published',path:'comparison-catalog.json',
         originalRunId:catalog.original.runId,focusedRunId:catalog.focused.runId,recentRunId:catalog.recent?.runId||null,
@@ -345,7 +345,7 @@ async function main(){
           selectedProfiles:sourceComparison.capturePlan.selectedProfiles||['surf-foam','wet-dry-transition'],
           label:'Primeros planos recientes · 24 comparaciones independientes'};
       }
-      await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\\n'),
+      await putFile('comparison-catalog.json',Buffer.from(JSON.stringify(catalog,null,2)+'\n'),
         'Preserve 104 original pairs, 16 matched close-ups and automatically add the latest verified coastal batch');
       comparisonCatalogStatus={status:'published',path:'comparison-catalog.json',
         originalRunId:catalog.original.runId,focusedRunId:catalog.focused.runId,recentRunId:catalog.recent?.runId||null,
