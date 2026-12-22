@@ -29,7 +29,14 @@ assert.ok(buildSite.includes("const size=isPerformanceMode?(isConstrainedMobile?
 assert.match(sandTextureBlock[0],/const size=isPerformanceMode\?\(isConstrainedMobile\?512:768\):1024;/,
   "The source must retain the canonical marker for the high-headroom 2K sand tier.");
 
-assert.ok(html.includes('const texCoastalSand=makeLivingCoastalSandTexture();'), 'The procedural coastal sand texture must be instantiated before the shore shader uses it.');
+assert.ok(html.includes('const texCoastalSandFallback=makeLivingCoastalSandTexture();') &&
+  html.includes('let texCoastalSand=texCoastalSandFallback;'),
+  'The seamless procedural texture must remain available as a safe fallback until the shipped 2K PBR maps load.');
+assert.match(html,/const texCoastalPbrTexturesPromise=Promise\.allSettled/);
+assert.match(html,/source:'ambientCG Ground 060 2K JPG'/);
+for(const file of ['sand-color.jpg','sand-normal-gl.jpg','sand-roughness.jpg']){
+  assert.ok(html.includes('./assets/textures/'+file),'The live beach must load the shipped PBR map '+file);
+}
 assert.match(html,/seaGradient\.addColorStop\(0,'#183b43'\)/,
   'Open water must use the deep blue-green tone from the supplied reference.');
 assert.match(html,/seaGradient\.addColorStop\(\.34,'#102e37'\)/,
@@ -46,12 +53,17 @@ assert.match(html,/vec3 wetColor=dryColor\*vec3\(\.84,\.82,\.76\)/,
   'The wet sand must remain naturally darker than dry sand.');
 assert.match(html,/function makeCoastalSandNormalMap\(source\)/,
   'V2 sand must generate a matching normal map from its own albedo.');
-assert.match(html,/const texCoastalSandNormalPbr=makeCoastalSandNormalMap\(texCoastalSand\)/,
-  'The generated V2 normal map must be bound to the coast material.');
+assert.match(html,/const texCoastalSandNormalFallback=makeCoastalSandNormalMap\(texCoastalSandFallback\)/,
+  'The procedural fallback must retain a matching generated normal map.');
+assert.match(html,/let texCoastalSandNormalPbr=texCoastalSandNormalFallback/);
 assert.match(html,/function makeCoastalSandRoughnessMap\(source\)/,
   'V2 sand must generate its own matte roughness map.');
-assert.match(html,/const texCoastalSandRoughnessPbr=makeCoastalSandRoughnessMap\(texCoastalSand\)/,
-  'The generated V2 roughness map must be bound to the coast shader.');
+assert.match(html,/const texCoastalSandRoughnessFallback=makeCoastalSandRoughnessMap\(texCoastalSandFallback\)/,
+  'The procedural fallback must retain a matching generated roughness map.');
+assert.match(html,/let texCoastalSandRoughnessPbr=texCoastalSandRoughnessFallback/);
+assert.match(html,/function applyCoastalPbrTexturesToScene\(\)/);
+assert.match(html,/bindCoastalPbrShaderTextures\(layer\.material\)/,
+  'The downloaded PBR maps must replace the fallback on existing beach shaders.');
 assert.match(html,/washMaterial\.bumpTexture=M\.water\.bumpTexture\|\|albedoNormalWater/,
   'The existing animated water-film normal detail must remain enabled.');
 assert.match(html,/updateOceanDepthGradient\(\)/);
