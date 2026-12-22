@@ -81,7 +81,7 @@ async function publishPartialComparisonPreviews(manifest,comparison){
       const zoneId=String(zone.id||'').replace(/[^a-zA-Z0-9_-]/g,'-').slice(0,48);
       if(!zoneId)continue;
       const rows=Array.isArray(zone.phases)?zone.phases:[];
-      const preview={label:zone.label||zoneId,islandIndex:zone.islandIndex??null,before:{},after:{},difference:{}};
+      const preview={label:zone.label||zoneId,islandIndex:zone.islandIndex??null,before:{},after:{},difference:{},sandDifference:{},sandMask:{}};
       for(const row of rows){
         const phaseId=String(row.id||'');
         if(!/^[a-zA-Z0-9_-]+$/.test(phaseId))continue;
@@ -153,13 +153,13 @@ async function publishComparisonPreviews(manifest){
       if(!zoneId)throw new Error('Se encontró una zona sin identificador.');
       const rows=Array.isArray(zone.phases)?zone.phases:[];
       const fullResolution=zone.phasePreviews||{};
-      previews[zoneId]={label:zone.label||zoneId,islandIndex:zone.islandIndex??null,before:{},after:{},difference:{}};
+      previews[zoneId]={label:zone.label||zoneId,islandIndex:zone.islandIndex??null,before:{},after:{},difference:{},sandDifference:{},sandMask:{}};
       for(const phase of phases){
         const phaseId=String(phase.id||'');
         if(!/^[a-zA-Z0-9_-]+$/.test(phaseId))throw new Error('Identificador de fase no válido.');
         const row=rows.find(item=>item.id===phaseId);
         if(!row?.before?.cameraVerified||!row?.after?.cameraVerified)throw new Error('Cámara no verificada en '+zoneId+'/'+phaseId+'.');
-        for(const kind of ['before','after','difference']){
+        for(const kind of ['before','after','difference','sandDifference','sandMask']){
           const filename=fullResolution[kind]?.[phaseId];
           if(typeof filename!=='string'||path.basename(filename)!==filename)throw new Error('Falta el nombre de la imagen de resolución completa: '+zoneId+'/'+phaseId+'/'+kind);
           const imagePath=path.join(root,filename);
@@ -179,7 +179,7 @@ async function publishComparisonPreviews(manifest){
     result.assets=published;
     result.previews=previews;
     result.publishedAt=new Date().toISOString();
-    result.assetMode='full-resolution-per-zone-per-hour';
+    result.assetMode='full-resolution-before-after-scene-difference-and-sand-only-per-zone-per-hour';
     result.complete=true;
     console.log('[INSPECTOR_PREVIEWS_PUBLISHED] '+JSON.stringify({runId:RUN_ID,zones:result.zones,assets:published,status:result.status}));
   }catch(error){
