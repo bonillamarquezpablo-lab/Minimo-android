@@ -16,13 +16,14 @@ const html=fs.readFileSync('inspector/index.html','utf8');
 const game=fs.readFileSync('index.html','utf8');
 const focusedPlan=JSON.parse(fs.readFileSync('scripts/hrafn-focused-original-16.json','utf8'));
 assert.equal(focusedPlan.schema,1,'The focused camera plan must use the supported schema.');
-const closeupDispatchTokens=[
-  "inputs.capture_island_coast_closeup_24 == true) && 'island-coast-closeup-24'",
-  "inputs.capture_island_coast_closeup_24 == true) && '1'",
-  "inputs.capture_island_coast_closeup_24 == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[island-40-captures]'))",
-  "inputs.capture_island_coast_closeup_24 == true))) && 'capture-only'"
-];
-assert.ok(closeupDispatchTokens.every(token=>workflow.includes(token)),
+const closeupScopeLine=workflow.split('\n').find(line=>line.includes('HRAFN_CAPTURE_SCOPE:'))||'';
+const closeupIslandLine=workflow.split('\n').find(line=>line.includes('HRAFN_CAPTURE_ISLAND_INDEX:'))||'';
+const closeupPhaseLine=workflow.split('\n').find(line=>line.includes('HRAFN_CAPTURE_PHASE:'))||'';
+const closeupOnlyLine=workflow.split('\n').find(line=>line.includes('INSPECTOR_CAPTURE_ONLY:'))||'';
+assert.ok(closeupScopeLine.includes('capture_island_coast_closeup_24')&&closeupScopeLine.includes("'island-coast-closeup-24'")&&
+  closeupIslandLine.includes('capture_island_coast_closeup_24')&&closeupIslandLine.includes("'1'")&&
+  closeupPhaseLine.includes('capture_island_coast_closeup_24')&&closeupPhaseLine.includes("'all'")&&
+  closeupOnlyLine.includes('capture_island_coast_closeup_24')&&closeupOnlyLine.includes("'capture-only''),
   'The dedicated capture must select only Island 1, all four hours and capture-only mode.');
 assert.ok(skipContract.includes('capture_island_coast_closeup_24') && skipContract.includes('[island-closeup-24-captures]'),'The patrol-skip contract must cover the dedicated island-1 24-pair mode.');
 const focusedCaptureProtection=workflow.split('      - name: Protect focused Island 1 capture from superseded general pushes')[1]?.split('      - name: Set up Python')[0]||'';
