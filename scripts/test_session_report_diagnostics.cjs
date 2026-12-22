@@ -7,6 +7,7 @@ const source = fs.readFileSync("scripts/game-session-recorder.js", "utf8");
 const workbench = fs.readFileSync("inspector/unified-workbench.js", "utf8");
 const inspectorHtml = fs.readFileSync("inspector/index.html", "utf8");
 const liveDiagnostics = fs.readFileSync("inspector/phase1-live.js", "utf8");
+const rendererEvidence = fs.readFileSync("scripts/renderer-evidence.mjs", "utf8");
 const gameHtml = fs.readFileSync("index.html", "utf8");
 const workbenchCss = fs.readFileSync("inspector/unified-workbench.css", "utf8");
 new vm.Script(source, { filename: "scripts/game-session-recorder.js" });
@@ -83,7 +84,7 @@ assert.ok(beginGameLoadStart>=0&&beginGameLoadEnd>beginGameLoadStart&&
   liveDiagnostics.slice(beginGameLoadStart,beginGameLoadEnd).includes("setLiveControls('loading')"),
   "The report-finalization button must remain disabled during game loading.");
 assert.ok(inspectorHtml.includes('game-history.js?v=3') &&
-  inspectorHtml.includes('phase1-live.js?v=12') &&
+  inspectorHtml.includes('phase1-live.js?v=13') &&
   inspectorHtml.includes('app.js?v=20261222.3'),
   "All fixed Inspector modules must use fresh mobile-browser cache keys.");
 
@@ -192,7 +193,7 @@ assert.ok(workbench.includes("Long Animation Frames") && workbench.includes("jsH
   "The Inspector must surface browser long-animation-frame attribution and the JavaScript heap growth trend.");
 assert.ok(workbench.includes("timeoutFallbackSamples") && workbench.includes("healthSnapshotReadP95Ms") && workbench.includes("subsystemSnapshotReadP95Ms"),
   "The Inspector must show timeout-fallback coverage and separate health-snapshot/subsystem read costs.");
-assert.ok(inspectorHtml.includes("unified-workbench.css?v=25") && inspectorHtml.includes("unified-workbench.js?v=28"),
+assert.ok(inspectorHtml.includes("unified-workbench.css?v=25") && inspectorHtml.includes("unified-workbench.js?v=29"),
   "Inspector cache versions must point to the new diagnostic layout.");
 const loadReportStart = workbench.indexOf("  async function loadReport() {");
 const loadReportEnd = workbench.indexOf("\n  async function persistImportedReport", loadReportStart);
@@ -361,5 +362,17 @@ assert.ok(inspectorHtml.includes('diagnostic-triage-core.js?v=1') &&
   inspectorHtml.indexOf('diagnostic-triage-core.js?v=1') < inspectorHtml.indexOf('../scripts/npc-agent-core.js') &&
   inspectorHtml.includes('npc-agents.js?v=4') &&
   inspectorHtml.includes('unified-workbench.css?v=25') &&
-  inspectorHtml.includes('unified-workbench.js?v=28'),
+  inspectorHtml.includes('unified-workbench.js?v=29'),
   "The live session report must use the shared triage module and current Inspector asset versions.");
+
+
+assert.ok(liveDiagnostics.includes("classifyGpuRendererEvidence") &&
+  liveDiagnostics.includes("rendererEvidence"),
+  "The live report must retain the browser-reported GPU identity and its evidence classification.");
+assert.ok(workbench.includes("GPU / renderizador") &&
+  workbench.includes("no sirve para certificar los FPS de la GPU del móvil") &&
+  workbench.includes("no se atribuye esta sesión a un modelo físico"),
+  "The Inspector must distinguish recognized hardware, software rendering and unknown adapters without overstating device verification.");
+
+assert.ok(rendererEvidence.includes("swiftshader") && rendererEvidence.includes("adreno") && rendererEvidence.includes("kind: \"unknown\""),
+  "The GPU classifier must identify software renderers, recognized mobile GPUs and keep masked renderer strings unknown.");
