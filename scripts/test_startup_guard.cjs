@@ -236,7 +236,9 @@ assert.ok(gateBlock.includes("id:'initial-coast'")&&gateBlock.includes("id:'init
   gateBlock.includes("startupResourceSnapshot.shaderWarmup.pendingMaterialVariants!==0")&&
   gateBlock.includes("startupResourceSnapshot.shaderWarmup.failedMaterialVariants!==0")&&
   builder.includes("scope:'active island and initial camera frustum material vertex-feature variants'")&&
-  builder.includes("if(islandIndexHint!==null&&islandIndexHint!==activeIslandIndex)return false;"),
+  builder.includes("if(islandIndexHint!==null)return islandIndexHint===activeIslandIndex;")&&
+  builder.includes("if(islandIndexHint!==null&&islandIndexHint!==activeIslandIndex){deferMeshFromStartup(mesh);continue;}")&&
+  builder.includes("if(typeof mesh.isEnabled==='function')enabled=mesh.isEnabled(false)!==false;"),
   'La barrera de arranque prepara campaña y shaders, permite 50 FPS estables como mínimo y conserva el objetivo de 60 FPS; el bypass sigue limitado a pruebas.');
 assert.ok(blockingGate.includes("const startupFpsGateMaxAttempts=4;")&&
   blockingGate.includes("startupFpsGateAttempts<startupFpsGateMaxAttempts")&&
