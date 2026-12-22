@@ -85,12 +85,15 @@ assert.ok(workflow.includes("inputs.capture_matched_original_16 == true)) && 'ma
 assert.ok(workflow.includes("inputs.capture_island_coast_40 == true)) && 'island-coast-40'") && workflow.includes("!contains(github.event.head_commit.message, '[island-40-captures]')"));
 assert.ok(workflow.includes("&& 'capture-only' || ''"));
 assert.ok(
-  workflow.includes("if: always() && inputs.capture_only != true && inputs.capture_matched_original_16 != true && inputs.capture_island_coast_40 != true && !contains(github.event.head_commit.message, '[quick-16-captures]') && !contains(github.event.head_commit.message, '[matched-original-16]') && !contains(github.event.head_commit.message, '[island-40-captures]') && !contains(github.event.head_commit.message, '[island-closeup-24-captures]') && steps.candidate_server.outcome == 'success' && steps.unified_inspector.outcome == 'success'"),
-  'The 13-island patrol must be skipped by single-view capture runs but preserved for full audits.'
+  workflow.includes("inputs.capture_island_coast_closeup_24 != true") &&
+  workflow.includes("if: always() && inputs.capture_only != true && inputs.capture_matched_original_16 != true && inputs.capture_island_coast_40 != true && inputs.capture_island_coast_closeup_24 != true && !contains(github.event.head_commit.message, '[quick-16-captures]')") &&
+  workflow.includes("!contains(github.event.head_commit.message, '[island-closeup-24-captures]')") &&
+  workflow.includes("steps.candidate_server.outcome == 'success' && steps.unified_inspector.outcome == 'success'"),
+  'The 13-island patrol must be skipped by single-view and island-1 24-pair captures but preserved for full audits.'
 );
 assert.match(
   workflow,
-  /id: physical_patrol[\s\S]*?if: always\(\) && inputs\.capture_only != true && inputs\.capture_matched_original_16 != true && inputs\.capture_island_coast_40 != true && !contains\(github\.event\.head_commit\.message, '\[quick-16-captures\]'\) && !contains\(github\.event\.head_commit\.message, '\[matched-original-16\]'\) && !contains\(github\.event\.head_commit\.message, '\[island-40-captures\]'\) && !contains\(github\.event\.head_commit\.message, '\[island-closeup-24-captures\]'\) && steps\.physical_patrol\.outcome == 'success'/,
+  /id: physical_patrol[\s\S]*?if: always\(\) && inputs\.capture_only != true && inputs\.capture_matched_original_16 != true && inputs\.capture_island_coast_40 != true && inputs\.capture_island_coast_closeup_24 != true && !contains\(github\.event\.head_commit\.message, '\[quick-16-captures\]'\) && !contains\(github\.event\.head_commit\.message, '\[matched-original-16\]'\) && !contains\(github\.event\.head_commit\.message, '\[island-40-captures\]'\) && !contains\(github\.event\.head_commit\.message, '\[island-closeup-24-captures\]'\) && steps\.physical_patrol\.outcome == 'success'/,
   'Patrol validation must remain success-gated and skipped for a manual single-view capture.'
 );
 assert.match(workflow,/Run the single unified inspector/);
