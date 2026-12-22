@@ -13,8 +13,10 @@ assert.ok(inspectorJob,'Missing unprotected Inspector diagnostic job.');
 assert.ok(publisherJob,'Missing automatic publication job.');
 assert.doesNotMatch(inspectorJob,/^\s*environment:/m,
   'The diagnostic job must not wait for the publication approval.');
-assert.match(inspectorJob,/permissions:\s*\n\s+actions: write\s*\n\s+contents: read/,
-  'The diagnostic job may cancel superseded Actions runs but must retain read-only repository contents permission.');
+assert.match(inspectorJob,/permissions:\s*\n\s+actions: write\s*\n\s+contents: write/,
+  'The capture job needs contents write only to publish its live progress snapshot to the Inspector status branch.');
+assert.match(inspectorJob,/HRAFN_PROGRESS_GITHUB_TOKEN: \$\{\{ github\.token \}\}/,
+  'Live progress publication must use its dedicated scoped token.');
 assert.match(inspectorJob,/INSPECTOR_GITHUB_TOKEN: ''/,
   'The diagnostic job must not publish to the persistent status branch.');
 assert.match(inspectorJob,/INSPECTOR_DEFER_STATUS_PUBLISH: '1'/,
