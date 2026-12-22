@@ -25,30 +25,57 @@ assert.doesNotMatch(albedo,/bezierCurveTo|createLinearGradient|wind-shaped|rippl
 
 assert.match(maps,/CoastalSandNormalV2/);
 assert.match(maps,/CoastalSandRoughnessV2/);
-assert.match(maps,/makeCoastalSandNormalMap\(texCoastalSand\)/);
-assert.match(maps,/makeCoastalSandRoughnessMap\(texCoastalSand\)/);
+assert.match(maps,/makeCoastalSandNormalMap\(texCoastalSandFallback\)/);
+assert.match(maps,/makeCoastalSandRoughnessMap\(texCoastalSandFallback\)/,
+  'Procedural maps must remain as a safe gameplay fallback while the shipped PBR files load.');
 assert.match(maps,/wrapU=B\.Texture\.WRAP_ADDRESSMODE/);
 assert.match(maps,/wrapV=B\.Texture\.WRAP_ADDRESSMODE/);
-assert.match(game,/M\.sand\.bumpTexture=texCoastalSandNormalPbr;M\.sand\.bumpTexture\.level=\.42/);
+assert.match(game,/M\.sand\.bumpTexture=texCoastalSandNormalPbr/);
+assert.match(game,/M\.sand\.bumpTexture\.level=\.42/);
 assert.match(game,/M\.sand\.roughness=\.985/);
 assert.match(game,/coastalSeabedMaterial\.albedoTexture=texCoastalSand/);
 assert.match(game,/coastalSeabedMaterial\.bumpTexture=texCoastalSandNormalPbr/);
 assert.match(game,/function setCoastalInspectionIsland\(index\)/,'Captures must explicitly activate the V2 beach layer on each requested island.');
 assert.match(game,/captureCoastalIslandOverride=index/,'The requested coastal island must remain active while the capture camera moves independently.');
-assert.match(game,/const coastalTextureBindings=Object\.freeze\(\{/,'The beach shader must retain its exact sampler-to-texture mapping for inspection.');
+assert.match(game,/function bindCoastalPbrShaderTextures\(material\)/,'Every shoreline shader must use the shared sampler binding helper.');
 assert.match(game,/sandSampler:texCoastalSand/);
 assert.match(game,/sandRoughSampler:texCoastalSandRoughnessPbr/);
 assert.match(game,/sandNormalSampler:texCoastalSandNormalPbr/);
-assert.match(game,/material\.__norseCoastalTextureBindings=coastalTextureBindings/);
+assert.match(game,/material\.__norseCoastalTextureBindings=bindings/);
+assert.match(game,/material\.setTexture\('sandSampler',bindings\.sandSampler\)/);
+assert.match(game,/material\.setTexture\('sandRoughSampler',bindings\.sandRoughSampler\)/);
+assert.match(game,/material\.setTexture\('sandNormalSampler',bindings\.sandNormalSampler\)/);
 assert.match(game,/typeof material\?\.hasTexture==='function'/,'Live ShaderMaterial bindings must be checked through Babylon public hasTexture().');
 assert.match(game,/material\.hasTexture\(albedo\)&&material\.hasTexture\(normal\)&&material\.hasTexture\(roughness\)/,'All three V2 PBR textures must still be attached to the live shader material.');
 assert.match(game,/albedo===texCoastalSand&&normal===texCoastalSandNormalPbr&&roughness===texCoastalSandRoughnessPbr/,'The beach shader must be bound to the exact V2 albedo, normal and roughness textures.');
 assert.doesNotMatch(game,/material\?\.getTexture\?\.\('sandSampler'\)/,'ShaderMaterial validation must not call the unavailable getTexture(name) method.');
 assert.match(game,/mesh\.metadata\?\.livingBeachSurface===true/,'The active beach mesh must be the real living beach surface.');
 assert.match(game,/sandRoughSampler[\s\S]*sandNormalSampler/);
-assert.doesNotMatch(game,/blendCc0CoastalSand|sand-color\.jpg|sand-normal-gl\.jpg|sand-roughness\.jpg/,
-  'Runtime must use the generated v2 PBR maps, not the former unrelated AmbientCG material.');
+assert.match(game,/function loadCoastalPbrTexture\(url,name,gammaSpace\)/,
+  'The candidate must load the shipped 2K PBR textures instead of relying on the procedural fallback.');
+assert.match(game,/source:'ambientCG Ground 060 2K JPG'/);
+for(const file of ['sand-color.jpg','sand-normal-gl.jpg','sand-roughness.jpg']){
+  assert.ok(game.includes('./assets/textures/'+file),'Arena V2 is missing a shipped PBR map: '+file);
+}
+assert.match(game,/new B\.Texture\(url,scene,false,true,B\.Texture\.TRILINEAR_SAMPLINGMODE/,
+  'The shipped PBR maps must be real mipmapped Babylon textures.');
+assert.match(game,/texture\.gammaSpace=gammaSpace/);
+assert.match(game,/size\.width<1024\|\|size\.height<1024/,
+  'Low-resolution or placeholder PBR files must not be accepted.');
+assert.match(game,/const coastalPbrTexturesPromise=Promise\.allSettled/);
+assert.match(game,/coastalPbrTextureState\.status='ready'/);
+assert.match(game,/coastalPbrTextureState\.status='error'/);
+assert.match(game,/function applyCoastalPbrTexturesToScene\(\)/);
+assert.match(game,/M\.sand\.diffuseTexture=texCoastalSand/);
+assert.match(game,/coastalSeabedMaterial\.albedoTexture=texCoastalSand/);
+assert.match(game,/bindCoastalPbrShaderTextures\(layer\.material\)/,
+  'PBR maps loaded after mesh creation must also rebind already-created shoreline shaders.');
+assert.match(game,/coastalPbrTextureState\.status==='ready'/);
+assert.match(game,/textureMapsReady&&typeof material\?\.hasTexture==='function'/,
+  'A/B capture readiness must reject fallback-only materials and verify all live PBR bindings.');
+assert.match(game,/prepareCoastalPbrTextures:\(options\)=>prepareCoastalPbrTextures\(options\)/,
+  'The capture runner must be able to await real PBR map readiness.');
 
 assert.match(builder,/Ground060_2K-JPG\.zip/,'Build-time legacy package extraction may remain for compatibility.');
 // Focused post-fix capture marker: keep the exact Island 1 close-up A/B rerun at 24 matched views.
-console.log('COASTAL SAND V2 ALBEDO + GENERATED PBR CONTRACT OK');
+console.log('COASTAL SAND V2 SHIPPED PBR + LIVE BINDING CONTRACT OK');
