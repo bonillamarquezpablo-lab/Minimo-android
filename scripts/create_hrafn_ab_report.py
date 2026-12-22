@@ -25,6 +25,11 @@ if capture_scope == "single-view":
         raise SystemExit("A manual single-view capture must contain one or four views for one selected island and retain the 13-island world index.")
     if len(phases) != expected_frames:
         raise SystemExit("The manual single-view phase list does not match its requested capture count.")
+elif capture_scope == "island-coast-smoke-4":
+    if expected_frames != 4 or expected_zones != 2 or len(phases) != 2 or capture_plan.get("selectedIslands") != [1] or capture_plan.get("selectedProfiles") != ["surf-foam", "wet-dry-transition"]:
+        raise SystemExit("The four-frame coastal smoke must cover both close-up profiles and dawn/noon on Island 1.")
+    if {str(phase.get("id")) for phase in phases} != {"dawn", "noon"}:
+        raise SystemExit("The four-frame coastal smoke must use dawn and noon.")
 elif len(phases) != 4:
     raise SystemExit("Expected four complete day/night comparison phases.")
 if capture_scope == "single-coast-zone":
