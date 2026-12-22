@@ -89,6 +89,12 @@ function inspectCameraPair(before, after, label) {
   if(after?.coastalIntegration?.ready!==true||after.coastalIntegration.islandIndex!==after.islandIndex){
     throw new Error(label+': la arena V2 no quedó confirmada en la isla fotografiada.');
   }
+  if(after?.coastalStatePrepared?.ready!==true||
+     after.coastalStatePrepared?.state?.complete!==true||
+     after.coastalStatePrepared?.wetDry?.contrastVerified!==true||
+     after.coastalStatePrepared?.foam?.ready!==true){
+    throw new Error(label+': se rechaza la captura porque la humedad, la transición seco/húmedo o la espuma no terminaron de prepararse.');
+  }
   if (!before?.cameraVerified || !after?.cameraVerified) {
     throw new Error(label + ': cámara sin verificar en uno de los dos builds.');
   }
@@ -168,6 +174,12 @@ async function captureZoneFrame(page, shot, phase, label) {
     }
     api.setCamera(camera);
     api.setWaterState({time:hour,tide,freeze:true});
+    let coastalStatePrepared=null;
+    if(requireCoastalIntegration){
+      if(typeof api.prepareCoastalBeachState!=='function')throw new Error('El candidato no ofrece preparación completa de humedad y espuma costera.');
+      coastalStatePrepared=await api.prepareCoastalBeachState({islandIndex,timeoutMs:120000});
+      if(coastalStatePrepared?.ready!==true)throw new Error('La playa sigue incompleta; no se guardará esta captura.');
+    }
     const readActiveRenderCamera=()=>{
       const BABYLON=window.BABYLON;
       const activeScene=BABYLON?.EngineStore?.LastCreatedScene||
@@ -259,7 +271,7 @@ async function captureZoneFrame(page, shot, phase, label) {
       throw new Error('La cámara real de renderizado cambió antes de guardar la imagen: '+JSON.stringify({expected:camera,actual:renderedCameraReadback}));
     }
     return {clockState:clockReadback||clockState,cameraReadback:renderedCameraReadback,cameraVerified,
-      cameraControlMode:cameraControl.getMode(),waterReadback,frameBarrier,coastalIntegration,
+      cameraControlMode:cameraControl.getMode(),waterReadback,frameBarrier,coastalIntegration,coastalStatePrepared,
       preparationMs:Number((performance.now()-renderStarted).toFixed(1))};
   }, {camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural',usePresentedCanvas,islandIndex:shot.islandIndex,requireCoastalIntegration:label==='after'}), 120000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara y fotograma');
 
@@ -338,7 +350,7 @@ async function captureZoneFrame(page, shot, phase, label) {
     frameBarrier:{...prepared.frameBarrier,screenshotElapsedMs:captureResult.elapsedMs,samples:captureResult.samples},
     cameraReadback:prepared.cameraReadback,cameraVerified:prepared.cameraVerified,
     cameraControlMode:prepared.cameraControlMode,clockState:prepared.clockState,
-    coastalIntegration:prepared.coastalIntegration
+    coastalIntegration:prepared.coastalIntegration,coastalStatePrepared:prepared.coastalStatePrepared
   };
 }
 
@@ -408,7 +420,7 @@ async function buildComparisonShots(page) {
   if(focusedCameraPlanFile)throw new Error('El plan de cámaras originales solo puede usarse con matched-original-16.');
   const shots=[];
   const zones=[];
-  const closeupMode=captureScope==='island-coast-closeup-24';
+  const closeupMode=captureScope==='full'||captureScope==='island-coast-closeup-24';
   const viewProfiles=[
     // Close, raised views: sand must fill enough of the frame to judge the material, not appear as a distant strip.
     {id:'surf-foam',label:'Espuma y rompiente',cameraHeight:4.2,targetHeight:.08,cameraOffsetMeters:7.5,targetOffsetMeters:-.6,closeupCameraOffsetMeters:-1.2,closeupTargetOffsetMeters:2.8,closeupCameraHeight:1.15},
@@ -856,7 +868,7 @@ try {
       file:relative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
       camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,cameraControlMode:result.cameraControlMode,
-      coastalIntegration:result.coastalIntegration||null,
+      coastalIntegration:result.coastalIntegration||null,coastalStatePrepared:result.coastalStatePrepared||null,
       referenceRunId:shot.sourceOriginalRunId||null,referenceZoneId:shot.sourceOriginalZoneId||null,
       referenceCamera:shot.referenceCamera||null,referenceCameraVerified,
       visualAudit:result.visualAudit,waterReadback:result.waterReadback,captureMs:result.captureMs,captureErrors:result.captureErrors,frameBarrier:result.frameBarrier,clock:result.clockState,tide:shot.tide||'natural'};
@@ -891,7 +903,7 @@ try {
       file:relative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
       camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,cameraControlMode:result.cameraControlMode,
-      coastalIntegration:result.coastalIntegration||null,
+      coastalIntegration:result.coastalIntegration||null,coastalStatePrepared:result.coastalStatePrepared||null,
       referenceRunId:shot.sourceOriginalRunId||null,referenceZoneId:shot.sourceOriginalZoneId||null,
       referenceCamera:shot.referenceCamera||null,referenceCameraVerified,
       visualAudit:result.visualAudit,waterReadback:result.waterReadback,captureMs:result.captureMs,captureErrors:result.captureErrors,frameBarrier:result.frameBarrier,clock:result.clockState,tide:shot.tide||'natural'};
