@@ -228,7 +228,24 @@ assert.equal(13*coastalProfileIds.length*fullPhaseIds.length,104,
 assert.match(capture,/if\(shots\.length!==expectedFramesPerBuild\)/,
   'The runner must fail if the actual frame count differs from the planned capture budget.');
 
-console.log('MULTI-ZONE A/B + FOUR HOURS + FULL-RESOLUTION CAPTURE CONTRACT OK');
+// A full A/B capture is not accepted until the actual beach-state grid, wet/dry band and foam are ready.
+assert.match(game,/async function prepareCoastalBeachStateForInspection/);
+assert.match(game,/coastalGroundReady/);
+assert.match(game,/inspectionStatePrepared/);
+assert.match(game,/wetDryContrastVerified/);
+assert.match(game,/foamReady/);
+assert.match(game,/prepareCoastalBeachState:\(options\)=>prepareCoastalBeachStateForInspection\(options\)/);
+assert.match(capture,/api\.prepareCoastalBeachState\(\{islandIndex,timeoutMs:120000\}\)/);
+assert.match(capture,/coastalStatePrepared:result\.coastalStatePrepared\|\|null/);
+assert.match(capture,/after\?\.coastalStatePrepared\?\.ready!==true/);
+assert.match(capture,/const closeupMode=captureScope==='full'\|\|captureScope==='island-coast-closeup-24'/);
+assert.match(report,/Coastal wetness\/height state is incomplete/);
+assert.match(report,/Wet\/dry shoreline contrast was not verified/);
+assert.match(report,/Shore foam is not ready/);
+assert.match(report,/full comparison must use a close land-to-sea shoreline view/i);
+assert.match(report,/coastalStatePreparedImages/);
+
+console.log('MULTI-ZONE A/B + COMPLETE COAST STATE + FOUR HOURS + CLOSE-UP FULL-RESOLUTION CONTRACT OK');
 
 // Canvas size is immutable at the fixed mobile viewport, so read and verify it once per page only.
 assert.match(capture,/const canvasDimensionsByPage = new WeakMap\(\)/);
