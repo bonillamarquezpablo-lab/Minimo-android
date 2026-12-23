@@ -2824,3 +2824,40 @@ body.wb-inspector-immersive .workbench-home-page{
     max-height:360px!important;
   }
 }
+
+
+/* Mobile overflow repair: intrinsic PNG widths must never expand the grid track. */
+#comparativa .capture-lab,
+.wb-capture-comparison-slot .capture-lab{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  min-width:0!important;
+  width:100%!important;
+  max-width:100%!important;
+}
+#comparativa .capture-visual-column,
+.wb-capture-comparison-slot .capture-visual-column{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  align-content:start!important;
+  min-width:0!important;
+  width:100%!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+}
+#comparativa #compareStage.capture-compare-stage,
+.wb-capture-comparison-slot #compareStage.capture-compare-stage{
+  min-width:0!important;
+  width:100%!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+}
+#comparativa .capture-viewer-toolbar,
+#comparativa .capture-zone-quick-row,
+.wb-capture-comparison-slot .capture-viewer-toolbar,
+.wb-capture-comparison-slot .capture-zone-quick-row{
+  min-width:0!important;
+  width:100%!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+}
