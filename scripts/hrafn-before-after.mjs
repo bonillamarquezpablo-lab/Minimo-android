@@ -212,7 +212,9 @@ async function captureZoneFrame(page, shot, phase, label) {
       const beachDeadline=Date.now()+180000;
       let beachAttempts=0;
       while(true){
-        coastalStatePrepared=await api.prepareCoastalBeachState({islandIndex,timeoutMs:45000});
+        const island=api.islands?.[islandIndex];
+        const cameraBearingRadians=island?Math.atan2(camera.z-Number(island.z),camera.x-Number(island.x)):null;
+        coastalStatePrepared=await api.prepareCoastalBeachState({islandIndex,timeoutMs:45000,cameraBearingRadians});
         if(coastalStatePrepared?.ready===true)break;
         const state=coastalStatePrepared?.state||{};
         const cellsComplete=Number(state.readyCells)>=Number(state.totalCells)&&Number(state.totalCells)>0;
