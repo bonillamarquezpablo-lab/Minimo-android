@@ -2739,7 +2739,8 @@ body.wb-inspector-immersive .workbench-home-page{
 
 
 
-/* Compact Inspector comparison — one authoritative responsive rule set. */
+
+/* Compact Inspector comparison — preserve the capture's own crop/strip geometry. */
 #compareStage.capture-compare-stage:not([hidden]):not(:fullscreen){
   display:block!important;
   position:relative!important;
@@ -2756,21 +2757,32 @@ body.wb-inspector-immersive .workbench-home-page{
 #compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #beforeImage,
 #compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #afterImage{
   position:absolute!important;
-  inset:0!important;
-  display:block!important;
-  width:100%!important;
+  top:0!important;
+  bottom:0!important;
   height:100%!important;
-  max-width:none!important;
   max-height:100%!important;
+  max-width:none!important;
+  display:block!important;
   visibility:visible!important;
   opacity:1!important;
-  object-fit:contain!important;
   object-position:center!important;
+}
+/* Four-phase PNG strips are 4x wide; keep the per-phase left offset set by JS. */
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #beforeImage[data-capture-strip="1"],
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #afterImage[data-capture-strip="1"]{
+  width:400%!important;
+  object-fit:fill!important;
+}
+/* A normal one-frame PNG keeps its natural 100% frame width and contain crop. */
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #beforeImage:not([data-capture-strip="1"]),
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #afterImage:not([data-capture-strip="1"]){
+  width:100%!important;
+  object-fit:contain!important;
 }
 #compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #beforeImage{z-index:1!important}
 #compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #afterImage{z-index:2!important}
 
-/* The optional difference PNG is hidden unless it has loaded and the user enables it. */
+/* Optional difference image stays hidden unless verified and explicitly enabled. */
 #compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #differenceImage{
   display:none!important;
   visibility:hidden!important;
@@ -2780,6 +2792,10 @@ body.wb-inspector-immersive .workbench-home-page{
 #compareStage.capture-compare-stage.show-difference:not([hidden]):not(:fullscreen) #differenceImage[data-capture-state="ready"]{
   display:block!important;
   visibility:visible!important;
+}
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #differenceImage[data-capture-strip="1"]{
+  width:400%!important;
+  object-fit:fill!important;
 }
 #compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #compareDivider{z-index:6!important}
 #compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) .compare-tag{
