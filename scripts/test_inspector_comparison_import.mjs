@@ -303,15 +303,39 @@ try{
   await remotePage.locator('#compareRange').evaluate(el=>{el.value='63';el.dispatchEvent(new Event('input',{bubbles:true}));});
   assert.match(await remotePage.locator('#afterImage').evaluate(el=>el.style.clipPath),/63%/,'Remote published images must drive the comparison slider.');
   const remoteBox=await remotePage.locator('#compareStage').boundingBox();
-  const remoteStyle=await remotePage.locator('#compareStage').evaluate(el=>({
-    aspectRatio:getComputedStyle(el).aspectRatio,
-    height:getComputedStyle(el).height,
-    minHeight:getComputedStyle(el).minHeight,
-    maxHeight:getComputedStyle(el).maxHeight,
-    parentDisplay:getComputedStyle(el.parentElement).display
-  }));
+  const remoteStyle=await remotePage.evaluate(()=>{
+    const stage=document.getElementById('compareStage');
+    const before=document.getElementById('beforeImage');
+    const compare=document.getElementById('comparativa');
+    const nav=compare?.querySelector('.capture-nav-tabs');
+    const gallery=document.getElementById('captureRecentGrid');
+    const options=compare?.querySelector('.capture-selection-details');
+    return {
+      aspectRatio:getComputedStyle(stage).aspectRatio,
+      height:getComputedStyle(stage).height,
+      minHeight:getComputedStyle(stage).minHeight,
+      maxHeight:getComputedStyle(stage).maxHeight,
+      beforeObjectFit:getComputedStyle(before).objectFit,
+      navPosition:nav?getComputedStyle(nav).position:null,
+      documentWidth:document.documentElement.scrollWidth,
+      viewportWidth:document.documentElement.clientWidth,
+      compareWidth:compare?.scrollWidth,
+      compareClientWidth:compare?.clientWidth,
+      galleryBeforeOptions:!!(gallery&&options&&gallery.compareDocumentPosition(options)&Node.DOCUMENT_POSITION_FOLLOWING),
+      optionsClosed:options?.open===false
+    };
+  });
   assert.ok(remoteBox&&Math.abs(remoteBox.width/remoteBox.height-16/9)<0.12,
     'Mobile comparison viewer must keep its 16:9 capture ratio without tall empty bands: '+JSON.stringify({remoteBox,remoteStyle}));
+  assert.equal(remoteStyle.beforeObjectFit,'contain',
+    'Mobile before/after images must show the entire 16:9 capture, not crop or zoom into it: '+JSON.stringify(remoteStyle));
+  assert.equal(remoteStyle.navPosition,'static',
+    'The Capturas section tabs must not stick over the back-to-center control or cover the content.');
+  assert.ok(remoteStyle.documentWidth<=remoteStyle.viewportWidth+2&&
+    remoteStyle.compareWidth<=remoteStyle.compareClientWidth+2,
+    'The Capturas page must not create horizontal scrolling on a phone: '+JSON.stringify(remoteStyle));
+  assert.ok(remoteStyle.galleryBeforeOptions&&remoteStyle.optionsClosed,
+    'The island carousel must follow the selected image and secondary controls must start collapsed: '+JSON.stringify(remoteStyle));
   await remoteContext.close();
 
   if(pageErrors.length)throw new Error('Inspector browser errors: '+pageErrors.join(' | '));
