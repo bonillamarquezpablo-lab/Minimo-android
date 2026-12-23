@@ -91,7 +91,7 @@ assert.ok(workbenchCss.includes(".capture-lab-hero") &&
  "The comparison workspace must have a distinct responsive visual-lab layout.");
 
 assert.ok(/phase1-live\.js\?v=12/.test(html) &&
- /app\.js\?v=20261223\.12/.test(html),
+ /app\.js\?v=20261223\.14/.test(html),
  "The live report and zone comparison scripts must use fresh cache keys.");
 assert.ok(app.includes("function getPhaseCaptureUrl") && app.includes("evidence-zone-grid") && app.includes("evidence-card-state"),"The gallery must group full-resolution pairs by island and hour.");
 
@@ -171,7 +171,7 @@ assert.ok(app.includes("document.querySelector('.capture-viewer-copy strong')") 
  app.includes("stage.style.setProperty('max-height',maxHeight+'px','important')") &&
  app.includes("zoneRow.style.setProperty('display','grid','important')"),
  "The runtime must preserve the viewer label, calculate a bounded height and keep the zone selector visible.");
-assert.ok(workbenchCss.includes("one authoritative responsive rule set") &&
+assert.ok(workbenchCss.includes("fixed stage, image geometry owned by app.js") &&
  workbenchCss.includes("height:230px!important") &&
  workbenchCss.includes("max-height:230px!important") &&
  app.includes("function fitCompareStage()") &&
@@ -179,7 +179,7 @@ assert.ok(workbenchCss.includes("one authoritative responsive rule set") &&
  app.includes("const maxHeight=mobile?230:360;") &&
  app.includes("scheduleCompareStageFit") &&
  app.includes("new MutationObserver"),
- "The comparison has one authoritative compact height rule and is refitted after the workbench moves it.");
+ "The comparison has one compact fixed frame rule; JavaScript owns the visible image layers.");
 assert.ok(app.includes("const currentIslandZones=zones.filter(zone=>zone.islandIndex===selectedZone.islandIndex)") &&
  app.includes("const uniqueByCamera=new Map()") &&
  app.includes("option.textContent=[islandLabel,view,frame?frame+'/3':''].filter(Boolean).join(' · ')"),
@@ -196,20 +196,18 @@ assert.ok(!app.includes("stage.querySelectorAll('img').forEach(image=>") &&
  workbenchCss.includes("#beforeImage{z-index:1!important}") &&
  workbenchCss.includes("#afterImage{z-index:2!important}"),
  "The controls must never force an unavailable difference image back onto the screen; the two required images retain their correct order.");
-assert.ok(workbenchCss.includes('#beforeImage[data-capture-strip="1"]') &&
-  workbenchCss.includes('#afterImage[data-capture-strip="1"]') &&
-  workbenchCss.includes('width:400%!important') &&
-  workbenchCss.includes('object-fit:fill!important') &&
-  !workbenchCss.includes('inset:0!important;') &&
-  app.includes("image.style.width='400%'") &&
-  app.includes("image.style.left=(-phaseIndex*100)+'%'"),
-  "The compact frame must preserve the native four-phase strip width and per-phase camera offset instead of stretching the full strip.");
-assert.ok(!app.includes("image.style.setProperty('object-fit','contain','important');") &&
-  !app.includes("stage.style.setProperty('height','auto','important');") &&
+assert.ok(app.includes("image.style.setProperty('width','400%','important')") &&
+  app.includes("image.style.setProperty('left',(-phaseIndex*100)+'%','important')") &&
+  app.includes("image.style.setProperty('object-fit','fill','important')") &&
+  app.includes("image.dataset.captureStrip=isStrip?'1':'0'") &&
+  app.includes("image.style.setProperty('clip-path',image.id==='afterImage'?'inset(0 0 0 '+comparePosition+'%)':'none','important')"),
+  "The four-phase strip keeps its native width and phase offset, while the normal capture stays a single full-size PNG.");
+assert.ok(!app.includes("stage.style.setProperty('height','auto','important');") &&
   !app.includes("stage.style.setProperty('aspect-ratio','16 / 9','important');") &&
-  app.includes("image.style.objectFit='fill'") &&
-  app.includes("image.style.objectFit='contain'"),
-  "Only the frame-fitting helper may own height; it must preserve the fill/contain mode and per-phase strip crop.");
+  app.includes("image.style.setProperty('position','absolute','important')") &&
+  app.includes("image.style.setProperty('z-index',image.id==='beforeImage'?'1':'2','important')") &&
+  app.includes("image.style.setProperty('clip-path',sideBySide||index===0?'none':'inset(0 0 0 '+comparePosition+'%)','important')"),
+  "The runtime positions both valid images explicitly, assigns their stacking order and applies the comparison wipe only to DESPUÉS.");
 assert.ok(app.includes("const height=Math.max(minHeight,Math.min(maxHeight,Math.round(width*9/16)));") &&
  app.includes("const minHeight=mobile?150:220;") &&
  app.includes("const maxHeight=mobile?230:360;"),
