@@ -2740,7 +2740,7 @@ body.wb-inspector-immersive .workbench-home-page{
 
 
 
-/* Compact Inspector comparison — preserve the capture's own crop/strip geometry. */
+/* Compact Inspector comparison — one authoritative responsive rule set; preserve each capture's own crop/strip geometry. */
 #compareStage.capture-compare-stage:not([hidden]):not(:fullscreen){
   display:block!important;
   position:relative!important;
