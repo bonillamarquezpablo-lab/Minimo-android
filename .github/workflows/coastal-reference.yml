@@ -44,6 +44,7 @@ on:
       - 'scripts/test_coastal_reference_contract.cjs'
       - 'scripts/test_coastal_structure_grounding_contract.cjs'
       - 'scripts/test_startup_guard.cjs'
+      - '.github/workflows/coastal-reference.yml'
   # Runs the complete cloud lab nightly and a deep A/B pass every Sunday.
   schedule:
     - cron: '17 2 * * *'

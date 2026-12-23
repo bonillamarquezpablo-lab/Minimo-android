@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { chromium } from 'playwright';
+// [coastal-closeup-24] Camera heights are lowered for ground-level sand/foam detail; baseline selection is pinned in the workflow.
 import { expandCapturePlan, createZoneInspectionShots } from './scene-capture-inspection.mjs';
 
 const beforeUrl = process.env.HRAFN_BEFORE_URL;
