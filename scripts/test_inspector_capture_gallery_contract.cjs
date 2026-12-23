@@ -236,6 +236,12 @@ assert.ok(app.includes("image.crossOrigin='anonymous'") &&
  "The source images must be canvas-readable and the generated difference overlay must sit above them.");
 assert.ok(css.includes(".capture-recent-grid.capture-island-carousel") && css.includes("scroll-snap-type: x mandatory") && css.includes("overflow-x: auto") && css.includes(".capture-island-card.is-selected"),
  "The island gallery must behave as a horizontal touch carousel with a visible selected island.");
+assert.ok(workbenchCss.includes("Mobile polish: readable title, compact metadata and lighter island cards.") &&
+ workbenchCss.includes("grid-template-columns:minmax(0,1fr)!important;") &&
+ workbenchCss.includes("text-wrap:balance!important") &&
+ workbenchCss.includes(".capture-recent-card-copy .capture-island-source") &&
+ workbenchCss.includes(".capture-recent-card-copy .capture-island-version"),
+ "The mobile comparison header must use the full row and the island cards must omit secondary metadata on small screens.");
 
 assert.ok(app.includes("Number(catalog.recent.pairCount)!==24") &&
  app.includes("catalog.recent.matchedCameras!==false") &&
