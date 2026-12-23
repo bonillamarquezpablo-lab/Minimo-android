@@ -7,7 +7,7 @@
 <meta name="description" content="Centro de inspección de EL SIN NOMBRE: informes, rendimiento, mundo, personajes y pruebas.">
 <title>Inspector Center · EL SIN NOMBRE</title>
 <link rel="stylesheet" href="style.css?v=phase1-live-9">
-<link rel="stylesheet" href="unified-workbench.css?v=23">
+<link rel="stylesheet" href="unified-workbench.css?v=24">
 </head>
 <body>
 <div class="app-shell">
@@ -330,8 +330,24 @@
               <p id="compareZoneMeta">Las zonas aparecerán al terminar una inspección profunda.</p>
             </div>
             <div class="capture-zone-control">
-              <label for="compareZone">SELECCIONAR ZONA</label>
-              <select id="compareZone" aria-label="Zona del mundo para comparar"><option value="">Esperando capturas…</option></select>
+              <label id="compareZonePickerLabel">ELEGIR COMPARACIÓN</label>
+              <div class="capture-zone-picker">
+                <button class="capture-zone-trigger" id="compareZoneTrigger" type="button" aria-expanded="false" aria-controls="compareZoneMenu" disabled>
+                  <span class="capture-zone-trigger-copy">
+                    <span class="capture-zone-trigger-badge" id="compareZoneBadge">CAPTURAS NUEVAS</span>
+                    <strong id="compareZoneCurrent">Preparando comparaciones…</strong>
+                  </span>
+                  <span class="capture-zone-trigger-chevron" aria-hidden="true">⌄</span>
+                </button>
+                <div class="capture-zone-menu" id="compareZoneMenu" hidden>
+                  <label class="capture-zone-search">
+                    <span aria-hidden="true">⌕</span>
+                    <input id="compareZoneSearch" type="search" placeholder="Buscar isla o tipo de vista" autocomplete="off">
+                  </label>
+                  <div class="capture-zone-options" id="compareZoneOptions" role="listbox" aria-label="Comparaciones disponibles"></div>
+                </div>
+                <select id="compareZone" class="capture-zone-native-select" aria-hidden="true" tabindex="-1" hidden><option value="">Esperando capturas…</option></select>
+              </div>
             </div>
           </div>
           <section class="capture-phase-section" aria-labelledby="capturePhaseTitle">
@@ -537,7 +553,7 @@
     <button class="guide-finish" id="guideFinish" type="button">Terminar guía</button>
   </aside>
 </div>
-<script src="app.js?v=20261222.3" defer></script>
+<script src="app.js?v=20261223.1" defer></script>
 <script type="module" src="phase1-live.js?v=12"></script>
 <script src="explorer-patrol.js?v=2" defer></script>
 <script src="../scripts/diagnostic-triage-core.js?v=1" defer></script>
