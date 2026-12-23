@@ -1519,6 +1519,60 @@
   }
 
   setCompareControlsEnabled(false);
+  function syncCustomZonePicker(zones,selectedId){
+    const trigger=$('compareZoneTrigger'),label=$('compareZoneCurrent'),list=$('compareZoneOptions');
+    if(!trigger||!label||!list)return;
+    const selected=zones.find(zone=>String(zone.id)===String(selectedId));
+    label.textContent=selected?.label||'Seleccionar zona';
+    list.replaceChildren();
+    const groups=[
+      {prefix:'ÚLTIMA TANDA PUBLICADA',title:'NUEVAS CAPTURAS · ISLA 1'},
+      {prefix:'PRIMEROS PLANOS RECIENTES',title:'PRIMEROS PLANOS RECIENTES'},
+      {prefix:'PRIMEROS PLANOS ENLAZADOS',title:'PRIMEROS PLANOS ENLAZADOS'},
+      {prefix:'ARCHIVO ORIGINAL',title:'ARCHIVO ORIGINAL'}
+    ];
+    let currentGroup='';
+    zones.forEach(zone=>{
+      const raw=String(zone.label||zone.id||'Zona');
+      const group=groups.find(item=>raw.toUpperCase().startsWith(item.prefix))||{prefix:'',title:'OTRAS COMPARACIONES'};
+      if(group.title!==currentGroup){
+        currentGroup=group.title;
+        const heading=document.createElement('div');heading.className='capture-zone-group-title';
+        heading.textContent=group.title;heading.dataset.zoneGroup=group.title;list.appendChild(heading);
+      }
+      const option=document.createElement('button');option.type='button';option.className='capture-zone-option';
+      option.dataset.zoneId=String(zone.id);
+      option.dataset.search=(raw+' '+(Number.isInteger(zone.islandIndex)?'isla '+(zone.islandIndex+1):'')).toLocaleLowerCase('es');
+      option.setAttribute('role','option');option.setAttribute('aria-selected',String(String(zone.id)===String(selectedId)));
+      let title=raw.replace(/^(ÚLTIMA TANDA PUBLICADA|PRIMEROS PLANOS RECIENTES · INDEPENDIENTES|PRIMEROS PLANOS ENLAZADOS|ARCHIVO ORIGINAL)\s*·\s*/i,'');
+      title=title.replace(/^Isla\s+(\d+)\s*[—-]\s*/i,'Isla $1 · ');
+      option.textContent=title;
+      option.addEventListener('click',()=>{const select=$('compareZone');if(select){select.value=String(zone.id);select.dispatchEvent(new Event('change',{bubbles:true}));}closeCustomZonePicker();});
+      list.appendChild(option);
+    });
+  }
+  function closeCustomZonePicker(){
+    const trigger=$('compareZoneTrigger'),picker=$('compareZonePicker');
+    if(trigger)trigger.setAttribute('aria-expanded','false');if(picker)picker.hidden=true;
+  }
+  function filterCustomZoneOptions(query){
+    const list=$('compareZoneOptions');if(!list)return;const term=String(query||'').trim().toLocaleLowerCase('es');
+    list.querySelectorAll('.capture-zone-option').forEach(option=>{option.hidden=!!term&&!option.dataset.search.includes(term);});
+    list.querySelectorAll('.capture-zone-group-title').forEach(heading=>{
+      let next=heading.nextElementSibling,visible=false;
+      while(next&&!next.classList.contains('capture-zone-group-title')){if(!next.hidden)visible=true;next=next.nextElementSibling;}
+      heading.hidden=!visible;
+    });
+  }
+  function initCustomZonePicker(){
+    const trigger=$('compareZoneTrigger'),picker=$('compareZonePicker'),search=$('compareZoneSearch');
+    if(!trigger||!picker||trigger.dataset.bound==='true')return;trigger.dataset.bound='true';
+    trigger.addEventListener('click',()=>{const open=trigger.getAttribute('aria-expanded')==='true';trigger.setAttribute('aria-expanded',String(!open));picker.hidden=open;if(!open&&search){search.value='';filterCustomZoneOptions('');search.focus();}});
+    if(search)search.addEventListener('input',()=>filterCustomZoneOptions(search.value));
+    picker.addEventListener('click',event=>event.stopPropagation());
+    document.addEventListener('click',event=>{if(!picker.contains(event.target)&&!trigger.contains(event.target))closeCustomZonePicker();});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape')closeCustomZonePicker();});
+  }
   function renderCompare(manifest,forceRetry=false){
     const reportComparison=manifest?.results?.beforeAfter;
     const publishedData=hasPublishedComparison(publishedComparisonData)?publishedComparisonData:reportComparison;
@@ -1574,6 +1628,7 @@
         zoneSelect.disabled=false;
         zoneSelect.value=selectedZone.id;
         if(current&&current!==selectedZone.id)zoneSelect.value=selectedZone.id;
+        syncCustomZonePicker(zones,selectedZone.id);
       }
       const island=Number.isInteger(selectedZone.islandIndex)?' · Isla '+(selectedZone.islandIndex+1):'';
       $('compareZoneMeta').textContent=(selectedZone.label||selectedZone.id)+island+' · cámara y hora sincronizadas en ambos builds';
@@ -1763,6 +1818,7 @@
     $('differenceToggle').checked=differenceVisible;
   }
   document.querySelectorAll('[data-phase]').forEach(button=>button.addEventListener('click',()=>{activePhase=button.dataset.phase;document.querySelectorAll('[data-phase]').forEach(x=>x.setAttribute('aria-pressed',String(x===button)));renderCompare(progressData);}));
+    initCustomZonePicker();
   $('compareZone')?.addEventListener('change',event=>{activeCompareZone=event.target.value;renderCompare(progressData);});
   $('compareDownloadBefore')?.addEventListener('click',()=>downloadCurrentCapture('before'));
   $('compareDownloadAfter')?.addEventListener('click',()=>downloadCurrentCapture('after'));
