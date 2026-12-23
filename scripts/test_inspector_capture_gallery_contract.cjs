@@ -197,10 +197,10 @@ assert.ok(app.includes("sourceRank=id=>id.startsWith('latest:')?5:id.startsWith(
  app.includes("renderIslandGallery(data)") &&
  app.includes("data-recent-zone"),
  "The carousel must prefer the latest Island 1 images, keep linked close-ups ahead of the old archive where available, and change the viewer when a card is tapped.");
-assert.ok(css.includes(".capture-recent-grid.capture-island-carousel") &&
- css.includes("scroll-snap-type:x mandatory") &&
- css.includes("overflow-x:auto") &&
- css.includes(".capture-island-card.is-selected"),
+assert.ok(workbenchCss.includes(".capture-recent-grid.capture-island-carousel") &&
+ workbenchCss.includes("scroll-snap-type: x mandatory") &&
+ workbenchCss.includes("overflow-x: auto") &&
+ workbenchCss.includes(".capture-island-card.is-selected"),
  "The island cards must be an actual horizontal touch carousel with a visible selected state.");
 assert.ok(html.indexOf('id="compareStage"')<html.indexOf('id="captureRecentGrid"') &&
  html.indexOf('id="captureRecentGrid"')<html.indexOf('class="capture-request-details"') &&
