@@ -72,7 +72,8 @@ assert.ok(css.includes("body.wb-inspector-immersive .app-shell") && css.includes
 assert.ok(!js.includes("wbCaptureGallerySlot") && !js.includes("wbCaptureEvidenceSlot") && !js.includes("data-wb-go-partida"),"Capturas must not contain the manual game gallery, automatic test evidence, or a button to open the game.");
 assert.ok(!js.includes("closest(\".capture-vault\")"),"Manual in-game screenshot storage must not be moved into the Capturas tab.");
 
-assert.ok(html.includes("unified-workbench.css?v=26") && html.includes("unified-workbench.js?v=28"),"The refreshed incident queue and live-report assets must not be hidden behind stale browser cache keys.");
+assert.ok(html.includes("unified-workbench.css?v=27") && html.includes("unified-workbench.js?v=28"),"The refreshed incident queue and live-report assets must not be hidden behind stale browser cache keys.");
+assert.ok(css.includes("aspect-ratio:16 / 9 !important") && css.includes("height:auto !important") && css.includes("#comparativa > .capture-request-details") && css.includes("order:4;"),"Mobile Capturas must use a compact landscape viewer and place optional quick capture after the main comparison.");
 assert.ok(js.includes("wb-live-report-coverage") && js.includes("Muestras descartadas"),"The live Inspector report must expose sample retention coverage and discarded readings.");
 
 
