@@ -145,6 +145,19 @@ assert.ok(app.includes("capture-island-card") && app.includes("data-island-index
  "The capture gallery must group the verified comparison sets into one selectable card per island, with a real thumbnail and version pair.");
 assert.ok(html.includes("capture-island-carousel") && html.includes("GALERÍA DEL ARCHIPIÉLAGO") && html.includes("Nueva captura rápida") && html.indexOf('id="compareStage"')<html.indexOf('id="captureRecentGrid"') && html.indexOf('id="captureRecentGrid"')<html.indexOf('class="capture-request-details"'),
  "The compact visual flow must show the selected comparison first, the horizontal island gallery beneath it, and optional capture tools collapsed.");
+
+const viewerToolbarStart=html.indexOf('<div class="capture-viewer-toolbar">');
+const viewerStageStart=html.indexOf('id="compareStage"');
+const quickZoneStart=html.indexOf('class="capture-zone-select capture-zone-quick-select"');
+assert.ok(viewerToolbarStart>=0&&quickZoneStart>viewerToolbarStart&&quickZoneStart<viewerStageStart,
+ "The zone selector must stay directly beside the comparison viewer, not inside the lower options panel.");
+assert.ok(!html.includes('class="capture-zone-select" aria-labelledby="captureZoneTitle"'),
+ "Only one live zone selector may exist; hidden duplicate controls are not allowed.");
+assert.ok(workbenchCss.includes("#compareStage.capture-compare-stage") &&
+ workbenchCss.includes("aspect-ratio:16/9!important") &&
+ workbenchCss.includes("#compareEmpty[hidden]") &&
+ workbenchCss.includes(".capture-zone-quick-select"),
+ "The mobile comparison must stay panoramic, collapse the hidden empty state and keep its zone selector compact.");
 assert.ok(css.includes(".capture-recent-grid.capture-island-carousel") && css.includes("scroll-snap-type: x mandatory") && css.includes("overflow-x: auto") && css.includes(".capture-island-card.is-selected"),
  "The island gallery must behave as a horizontal touch carousel with a visible selected island.");
 
