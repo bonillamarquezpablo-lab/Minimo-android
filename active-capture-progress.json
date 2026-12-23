@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "runId": "51258243026",
-  "status": "failed",
-  "startedAt": "2026-12-23T05:40:54.166Z",
-  "updatedAt": "2026-12-23T05:43:28.727Z",
+  "runId": "51259319866",
+  "status": "running",
+  "startedAt": "2026-12-23T05:47:30.923Z",
+  "updatedAt": "2026-12-23T05:49:43.501Z",
   "capturePlan": {
     "scope": "island-coast-smoke-4",
     "framesPerBuild": 4,
@@ -16,7 +16,7 @@
     ]
   },
   "progress": {
-    "updatedAt": "2026-12-23T05:43:28.727Z",
+    "updatedAt": "2026-12-23T05:49:43.501Z",
     "stage": "before",
     "beforeVerified": 0,
     "afterVerified": 0,
@@ -29,7 +29,7 @@
       "coast-island-01-wet-dry-transition/noon"
     ],
     "percent": 0,
-    "elapsedMs": 154561,
+    "elapsedMs": 132578,
     "averageCaptureMs": null,
     "remainingFrames": 8,
     "estimatedRemainingMs": null,
@@ -46,5 +46,5 @@
       "verified": 0
     }
   },
-  "failure": "Error: before coast-island-01-surf-foam dawn: screenshot capture failed. {\"renderTarget\":\"page.evaluate: Error: La imagen PNG se puede decodificar, pero parece vacía, plana o casi negra: {\\\"method\\\":\\\"browser-decode-and-sampled-pixel-audit\\\",\\\"sampleWidth\\\":96,\\\"sampleHeight\\\":54,\\\"minLuma\\\":152,\\\"maxLuma\\\":162,\\\"meanLuma\\\":157.41,\\\"luminanceBuckets\\\":2,\\\"nonFlatRatio\\\":1,\\\"edgeEnergy\\\":0.674,\\\"focusStatus\\\":\\\"soft\\\",\\\"decoded\\\":true}\\n    at eval (eval at evaluate (:377:30), <anonymous>:37:17)\\n    at async <anonymous>:388:23\"}\n    at captureZoneFrame (file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:421:11)\n    at async captureZoneFrameWithRetry (file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:448:16)\n    at async file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:1054:18"
+  "failure": null
 }
