@@ -1,3 +1,4 @@
+// Re-run workflow contracts after removing the contradictory self-watch expectation.
 'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
