@@ -324,7 +324,9 @@ try{
   assert.match(await remotePage.locator('#compareImportStatus').textContent(),/Primeros planos enlazados: 16 parejas/);
   assert.match(await remotePage.locator('#compareImportStatus').textContent(),/Primeros planos recientes: 24 parejas/);
   assert.match(await remotePage.locator('#compareImportStatus').textContent(),/encuadre independiente/);
-  assert.match(await remotePage.locator('#compareZone option').first().textContent(),/^NUEVAS · ISLA 01 ·/);
+  assert.equal(await remotePage.locator('#compareZone option').first().evaluate(el=>el.parentElement?.label||''),'NUEVAS · ISLA 01',
+    'The latest Island 1 capture must appear in its own clearly named selector group.');
+  assert.match(await remotePage.locator('#compareZone option').first().textContent(),/^Isla 1/);
   await remotePage.locator('#compareRange').evaluate(el=>{el.value='63';el.dispatchEvent(new Event('input',{bubbles:true}));});
   assert.match(await remotePage.locator('#afterImage').evaluate(el=>el.style.clipPath),/63%/,'Remote published images must drive the comparison slider.');
   const remoteBox=await remotePage.locator('#compareStage').boundingBox();
