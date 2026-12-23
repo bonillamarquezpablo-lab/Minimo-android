@@ -2904,3 +2904,17 @@ body.wb-inspector-immersive .workbench-home-page{
     max-height:360px!important;
   }
 }
+
+
+/* Final hard ceiling: the live script also caps its inline height at 230px. */
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen){
+  height:230px!important;
+  min-height:150px!important;
+  max-height:230px!important;
+  aspect-ratio:auto!important;
+}
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #differenceImage[hidden],
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #differenceImage[data-capture-state="failed"]{
+  display:none!important;
+  visibility:hidden!important;
+}
