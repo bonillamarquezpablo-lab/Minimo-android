@@ -1,51 +1,35 @@
 {
   "schema": 1,
-  "runId": "51396452357",
-  "status": "completed",
-  "startedAt": "2026-12-23T17:38:23.746Z",
-  "updatedAt": "2026-12-23T17:44:22.861Z",
-  "capturePlan": {
-    "scope": "island-coast-smoke-4",
-    "framesPerBuild": 4,
-    "selectedIslands": [
-      1
-    ],
-    "selectedProfiles": [
-      "surf-foam",
-      "wet-dry-transition"
-    ]
-  },
+  "runId": "51399757721",
+  "status": "failed",
+  "startedAt": "2026-12-23T17:54:17.441Z",
+  "updatedAt": "2026-12-23T17:55:34.525Z",
+  "capturePlan": null,
   "progress": {
-    "updatedAt": "2026-12-23T17:44:22.847Z",
+    "updatedAt": "2026-12-23T17:55:34.525Z",
     "stage": "validation",
-    "beforeVerified": 4,
-    "afterVerified": 4,
-    "expected": 4,
-    "verifiedPairs": 4,
+    "beforeVerified": 0,
+    "afterVerified": 0,
+    "expected": 0,
+    "verifiedPairs": 0,
     "missingPairs": [],
-    "percent": 100,
-    "elapsedMs": 359101,
-    "averageCaptureMs": 12965,
+    "percent": 0,
+    "elapsedMs": 77084,
+    "averageCaptureMs": null,
     "remainingFrames": 0,
-    "estimatedRemainingMs": 0,
-    "lastCapture": {
-      "build": "after",
-      "zoneId": "coast-island-01-wet-dry-transition",
-      "phase": "noon",
-      "file": "after/coast-island-01-wet-dry-transition/noon.png",
-      "captureMs": 5208
-    },
-    "focusReviewCount": 1
+    "estimatedRemainingMs": null,
+    "lastCapture": null,
+    "focusReviewCount": 0
   },
   "builds": {
     "before": {
       "build": "0.6.407",
-      "verified": 4
+      "verified": 0
     },
     "after": {
-      "build": "0.6.409",
-      "verified": 4
+      "build": null,
+      "verified": 0
     }
   },
-  "failure": null
+  "failure": "page.evaluate: Error: No se pudo fijar la marea natural al medir la costa: {\"build\":\"0.6.407\",\"groundDynamics\":{\"imprints\":0,\"footprintAtlas\":{\"size\":512,\"worldSize\":16,\"pixelSize\":0.03125,\"originX\":0,\"originZ\":0,\"ringOffsetX\":0,\"ringOffsetZ\":0},\"particles\":0,\"imprintDrawCalls\":1,\"splashDrawCalls\":1,\"footstepsEmitted\":0,\"footstepAttempts\":0,\"footstepOutsideLand\":0,\"beachSteps\":0,\"footstepsWaterSide\":0,\"wetSteps\":0,\"shorelineSolveMisses\":0,\"waterParticlesEmitted\":0,\"wetParticlesAlive\":0,\"lastFootstepSegmentLength\":0,\"pendingStepDistance\":0,\"beachWorkBudgetMs\":0.75,\"beachWorkPending\":false,\"beachWorkLastSliceMs\":0,\"beachWorkMaxSliceMs\":0,\"beachWorkCellsProcessed\":0,\"beachWorkProgress\":{\"active\":false,\"islandIndex\":null,\"cellCursor\":0,\"cellTotal\":0,\"vertexCursor\":0,\"vertexTotal\":0,\"elapsedMs\":0,\"sliceCpuMs\":0,\"totalSliceCpuMs\":0,\"lastSliceCpuMs\":0,\"maxSliceCpuMs\":0,\"progressPct\":100}},\"shoreline\":{\"maxShoreStepMeters\":0.463,\"samples\":36,\"peakSample\":{\"angleRadians\":5.76,\"x\":50.78,\"z\":-29.32,\"terrainY\":0.245,\"waterY\":-0.219},\"method\":\"maximum absolute vertical difference between rendered terrain and animated water at 36 shoreline samples\"},\"performance\":{\"renderResolution\":{\"profile\":\""
 }
