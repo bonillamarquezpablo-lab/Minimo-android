@@ -2736,3 +2736,28 @@ body.wb-inspector-immersive .workbench-home-page{
   #comparativa .capture-viewer-toolbar{grid-template-columns:minmax(0,1fr) minmax(112px,44%)}
   #comparativa .capture-zone-quick-select #compareZone{font-size:.56rem}
 }
+
+
+/* Final override: lock the comparison viewer to its real landscape frame.
+   This stylesheet loads after style.css, so the rule belongs at the very end. */
+#comparativa #compareStage.capture-compare-stage:not(:fullscreen){
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  aspect-ratio:16/9!important;
+  align-self:flex-start!important;
+  flex:0 0 auto!important;
+}
+#comparativa #compareStage.capture-compare-stage:not(:fullscreen) img{
+  object-fit:contain!important;
+  object-position:center!important;
+}
+@media(max-width:700px){
+  #comparativa #compareStage.capture-compare-stage:not(:fullscreen){
+    height:clamp(145px,calc(56.25vw - 15.75px),250px)!important;
+    min-height:145px!important;
+    max-height:250px!important;
+    aspect-ratio:auto!important;
+  }
+}
