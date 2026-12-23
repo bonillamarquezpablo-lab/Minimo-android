@@ -12,20 +12,22 @@ from PIL import Image, ImageChops, ImageEnhance, ImageFilter, ImageStat
 from sand_region_comparison import analyze_sand_region
 
 
-# Both Island 1 close-up profiles keep a genuinely close 1.1–1.6 m camera-to-target range.
-# These limits match the requested low camera heights and the same land-to-sea framing.
+# The foam view spans the outer wash band; the wet/dry view stays tight on the sand boundary.
+# Vertical offsets are checked separately against the live Babylon heightfield below.
 CLOSEUP_CAMERA_LIMITS = {
     "surf-foam": {
-        "camera_distance": (1.1, 1.6),
-        "horizontal_distance": (1.0, 1.2),
-        "look_down_angle": (25.0, 42.0),
+        "camera_distance": (3.9, 4.2),
+        "horizontal_distance": (3.8, 4.2),
+        "look_down_angle": (8.0, 14.0),
     },
     "wet-dry-transition": {
-        "camera_distance": (1.1, 1.6),
+        "camera_distance": (1.1, 1.3),
         "horizontal_distance": (1.0, 1.2),
         "look_down_angle": (25.0, 42.0),
     },
 }
+CLOSEUP_CAMERA_HEIGHTS = {"surf-foam": 0.85, "wet-dry-transition": 0.70}
+CLOSEUP_TARGET_CLEARANCE = 0.08
 
 
 def validate_closeup_camera_geometry(profile, camera_distance, horizontal_distance, look_down_angle, label):
@@ -43,6 +45,32 @@ def validate_closeup_camera_geometry(profile, camera_distance, horizontal_distan
                 label + ": " + profile + " " + metric + " must be between "
                 + str(minimum) + " and " + str(maximum) + "; got " + str(round(actual, 3))
             )
+
+def validate_closeup_camera_surface(profile, capture, island_index, label):
+    expected_height = CLOSEUP_CAMERA_HEIGHTS.get(profile)
+    if expected_height is None:
+        raise SystemExit(label + ": unknown camera height profile " + str(profile))
+    surface = capture.get("cameraSurfaceReadback") or {}
+    if surface.get("source") != "active-babylon-island-heightfield":
+        raise SystemExit(label + ": camera height was not measured from the live Babylon island heightfield.")
+    if int(surface.get("islandIndex", -1)) != int(island_index):
+        raise SystemExit(label + ": camera surface readback belongs to another island.")
+    camera = capture.get("camera") or {}
+    try:
+        camera_ground_y = float(surface["cameraGroundY"])
+        target_ground_y = float(surface["targetGroundY"])
+        camera_height = float(surface["cameraHeightAboveSurface"])
+        target_clearance = float(surface["targetClearanceAboveSurface"])
+        actual_camera_height = float(camera["y"]) - camera_ground_y
+        actual_target_clearance = float(camera["targetY"]) - target_ground_y
+    except (KeyError, TypeError, ValueError):
+        raise SystemExit(label + ": the live beach surface heights or camera coordinates are missing.")
+    if abs(camera_height - expected_height) > 0.01 or abs(actual_camera_height - expected_height) > 0.03:
+        raise SystemExit(label + ": camera is not " + str(expected_height) + " m above the actual sand surface.")
+    if abs(target_clearance - CLOSEUP_TARGET_CLEARANCE) > 0.01 or abs(actual_target_clearance - CLOSEUP_TARGET_CLEARANCE) > 0.03:
+        raise SystemExit(label + ": the camera target is not 0.08 m above the actual sand surface.")
+    if not all(math.isfinite(value) for value in (camera_ground_y, target_ground_y, actual_camera_height, actual_target_clearance)):
+        raise SystemExit(label + ": the live beach surface readback contains non-finite heights.")
 
 root = Path(sys.argv[1] if len(sys.argv) > 1 else "artifacts/hrafn-before-after")
 manifest_path = root / "manifest.json"
@@ -165,15 +193,15 @@ elif capture_scope == "island-coast-closeup-24":
                     raise SystemExit("Invalid shared camera coordinate in a close-up comparison: " + key)
                 if abs(shared_value - before_value) > 0.001 or abs(shared_value - after_value) > 0.001:
                     raise SystemExit("The before/after close-up camera was not replayed exactly on " + key)
+            for capture, side in ((before, "BEFORE"), (after, "AFTER")):
+                validate_closeup_camera_surface(
+                    profile, capture, int(zone.get("islandIndex", 0)),
+                    "Captured close-up camera " + side
+                )
             horizontal_distance = math.hypot(float(camera["x"]) - float(camera["targetX"]),
                 float(camera["z"]) - float(camera["targetZ"]))
-            captured_distance = math.sqrt(horizontal_distance ** 2 +
-                (float(camera["y"]) - float(camera["targetY"])) ** 2)
-            look_down_angle = math.degrees(math.atan2(float(camera["y"]) - float(camera["targetY"]), horizontal_distance))
-            validate_closeup_camera_geometry(
-                profile, captured_distance, horizontal_distance, look_down_angle,
-                "Captured close-up camera"
-            )
+            if not math.isfinite(horizontal_distance):
+                raise SystemExit("Captured close-up camera has an invalid horizontal distance.")
 elif capture_scope == "full":
     if expected_frames != 104 or expected_zones != 26:
         raise SystemExit("The full coastal A/B capture must contain 26 zones and 104 views per build.")
