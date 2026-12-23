@@ -343,10 +343,10 @@
       return {zones,previews};
     };
     const latestIsSeparate=!!(latest&&String(latest.runId)!==String(recent?.runId||''));
-    const latestSet=latestIsSeparate?namespace(latest,'latest','ÚLTIMA TANDA PUBLICADA'):{zones:[],previews:{}};
-    const recentSet=recent?namespace(recent,'recent','PRIMEROS PLANOS RECIENTES · INDEPENDIENTES'):{zones:[],previews:{}};
-    const detail=namespace(focused,'focus','PRIMEROS PLANOS ENLAZADOS');
-    const archive=namespace(original,'original','ARCHIVO ORIGINAL');
+    const latestSet=latestIsSeparate?namespace(latest,'latest','NUEVAS · ISLA 01'):{zones:[],previews:{}};
+    const recentSet=recent?namespace(recent,'recent','RECIENTES · ENCUADRES INDEPENDIENTES'):{zones:[],previews:{}};
+    const detail=namespace(focused,'focus','COMPARACIONES ENLAZADAS');
+    const archive=namespace(original,'original','ARCHIVO HISTÓRICO');
     const zones=[...latestSet.zones,...recentSet.zones,...detail.zones,...archive.zones];
     return {
       schema:1,runId:latest?.runId||recent?.runId||focused.runId,builds:latest?.builds||recent?.builds||focused.builds||original.builds,
@@ -1650,11 +1650,31 @@
         const signature=zones.map(zone=>zone.id+':'+zone.label).join('|');
         if(zoneSelect.dataset.signature!==signature){
           zoneSelect.replaceChildren();
-          zones.forEach(zone=>{
-            const option=document.createElement('option');
-            option.value=zone.id;option.textContent=zone.label||zone.id;
-            zoneSelect.appendChild(option);
+          const groups=[
+            {prefix:'latest:',label:'NUEVAS · ISLA 01'},
+            {prefix:'recent:',label:'RECIENTES · ENCUADRES INDEPENDIENTES'},
+            {prefix:'focus:',label:'COMPARACIONES ENLAZADAS'},
+            {prefix:'original:',label:'ARCHIVO HISTÓRICO'}
+          ];
+          groups.forEach(group=>{
+            const entries=zones.filter(zone=>String(zone.id).startsWith(group.prefix));
+            if(!entries.length)return;
+            const optgroup=document.createElement('optgroup');
+            optgroup.label=group.label;
+            entries.forEach(zone=>{
+              const option=document.createElement('option');
+              option.value=zone.id;
+              option.textContent=(zone.label||zone.id).replace(/^NUEVAS · ISLA 01 · /,'');
+              optgroup.appendChild(option);
+            });
+            zoneSelect.appendChild(optgroup);
           });
+          const ungrouped=zones.filter(zone=>!groups.some(group=>String(zone.id).startsWith(group.prefix)));
+          if(ungrouped.length){
+            const optgroup=document.createElement('optgroup');optgroup.label='OTRAS COMPARACIONES';
+            ungrouped.forEach(zone=>{const option=document.createElement('option');option.value=zone.id;option.textContent=zone.label||zone.id;optgroup.appendChild(option);});
+            zoneSelect.appendChild(optgroup);
+          }
           zoneSelect.dataset.signature=signature;
         }
         zoneSelect.disabled=false;
