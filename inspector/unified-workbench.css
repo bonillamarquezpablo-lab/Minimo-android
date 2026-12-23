@@ -2932,3 +2932,44 @@ body.wb-inspector-immersive .workbench-home-page{
     margin-bottom:6px;
   }
 }
+
+
+/* Mobile capture flow: zone selector sits directly above the image viewer. */
+#comparativa .capture-zone-select {
+  grid-template-columns:minmax(0,1fr);
+  gap:5px;
+  padding:7px 9px;
+  border-radius:10px;
+}
+#comparativa .capture-zone-select .capture-zone-copy { display:none; }
+#comparativa .capture-zone-select .capture-zone-control { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:8px; }
+#comparativa .capture-zone-select .capture-zone-control label {
+  margin:0;
+  white-space:nowrap;
+  font-size:.55rem;
+  letter-spacing:.08em;
+}
+#comparativa .capture-zone-select .capture-zone-trigger {
+  min-height:38px;
+  padding:6px 9px;
+  border-radius:8px;
+}
+#comparativa .capture-zone-select .capture-zone-trigger-badge { display:none; }
+#comparativa .capture-zone-select .capture-zone-trigger strong {
+  font-size:.68rem;
+  line-height:1.25;
+}
+#comparativa .capture-zone-select .capture-zone-trigger-chevron { font-size:.9rem; }
+#comparativa .capture-selection-details { margin-top:2px; }
+#comparativa .capture-selection-details > summary {
+  min-height:34px;
+  padding:7px 10px;
+}
+#comparativa .capture-selection-details .capture-compact-selectors { gap:8px; }
+#comparativa .capture-island-gallery { margin-top:7px; padding-top:8px; }
+#comparativa .capture-island-gallery-hint { margin-bottom:5px; }
+@media(max-width:620px) {
+  #comparativa .capture-zone-select { padding:6px 8px; }
+  #comparativa .capture-zone-select .capture-zone-control { gap:6px; }
+  #comparativa .capture-zone-select .capture-zone-trigger { min-height:36px; }
+}
