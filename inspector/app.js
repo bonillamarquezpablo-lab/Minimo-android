@@ -956,11 +956,16 @@
       const profile=String(zone.cameraProfile||zone.id||'');
       if(profile.includes('wet-dry-transition'))return 'Arena húmeda y seca';
       if(profile.includes('surf-foam'))return 'Espuma y rompiente';
-      const label=String(zone.label||zone.id||'Vista de costa')
-        .replace(/^(?:NUEVAS · ISLA \\d+|RECIENTES · ENCUADRES INDEPENDIENTES|ÚLTIMA TANDA PUBLICADA|PRIMEROS PLANOS RECIENTES · INDEPENDIENTES|PRIMEROS PLANOS ENLAZADOS|COMPARACIONES ENLAZADAS|ARCHIVO HISTÓRICO|ARCHIVO ORIGINAL) · /,'')
-        .replace(/^Isla\\s+\\d+\\s*[—-]\\s*/i,'')
-        .replace(/\\s*[—-]\\s*encuadre\\s+\\d+(?:\\/\\d+)?$/i,'').trim();
-      return label||'Vista de costa';
+      let label=String(zone.label||zone.id||'Vista de costa');
+      const prefixes=[
+        'NUEVAS · ISLA 01 · ','NUEVAS · ISLA 1 · ','RECIENTES · ENCUADRES INDEPENDIENTES · ',
+        'ÚLTIMA TANDA PUBLICADA · ','PRIMEROS PLANOS RECIENTES · INDEPENDIENTES · ',
+        'PRIMEROS PLANOS ENLAZADOS · ','COMPARACIONES ENLAZADAS · ','ARCHIVO HISTÓRICO · ','ARCHIVO ORIGINAL · '
+      ];
+      for(const prefix of prefixes){if(label.startsWith(prefix)){label=label.slice(prefix.length);break;}}
+      const islandPrefix=label.match(/^Isla [0-9]+ [—-] /i);
+      if(islandPrefix)label=label.slice(islandPrefix[0].length);
+      return label.trim()||'Vista de costa';
     };
     for(const zone of zones){
       if(!Number.isInteger(zone.islandIndex)||zone.islandIndex<0||zone.islandIndex>12)continue;
