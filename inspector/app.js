@@ -1670,23 +1670,14 @@
     const viewerHint=document.querySelector('.capture-viewer-copy strong');
     if(viewerHint)viewerHint.textContent=enabled?'Desliza la línea para comparar':'La vista se activará cuando haya capturas verificadas.';
     const stage=$('compareStage');
-    if(stage){
-      stage.style.setProperty('width','100%','important');
-      stage.style.setProperty('height','auto','important');
-      stage.style.setProperty('min-height','0','important');
-      stage.style.setProperty('max-height','none','important');
-      stage.style.setProperty('aspect-ratio','16 / 9','important');
-      [ $('beforeImage'), $('afterImage') ].filter(Boolean).forEach(image=>{
-        image.style.setProperty('object-fit','contain','important');
-        image.style.setProperty('object-position','center','important');
-      });
-      const differenceImage=$('differenceImage');
-      if(differenceImage?.dataset.captureState!=='ready'&&differenceImage){
-        differenceImage.hidden=true;
-        differenceImage.style.setProperty('display','none','important');
-        differenceImage.style.setProperty('visibility','hidden','important');
-      }
+    const differenceImage=$('differenceImage');
+    if(differenceImage?.dataset.captureState!=='ready'&&differenceImage){
+      differenceImage.hidden=true;
+      differenceImage.style.setProperty('display','none','important');
+      differenceImage.style.setProperty('visibility','hidden','important');
     }
+    // fitCompareStage owns the frame geometry; do not overwrite its fixed height here.
+
     const zoneRow=document.querySelector('.capture-zone-quick-row');
     if(zoneRow){
       zoneRow.hidden=false;
