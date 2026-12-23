@@ -962,33 +962,63 @@
     if(!grid)return;
     const zones=Array.isArray(data?.zones)?data.zones:[];
     const previews=data?.previews||{};
-    const entries=[];
+    const beforeBuild=String(data?.builds?.before?.build||'ANTES');
+    const afterBuild=String(data?.builds?.after?.build||'DESPUÉS');
+    const islands=new Map();
+    const sourceRank=id=>id.startsWith('latest:')?5:id.startsWith('recent:')?4:id.startsWith('focus:')?3:id.startsWith('original:')?1:2;
+    const viewLabel=zone=>{
+      const profile=String(zone.cameraProfile||zone.id||'');
+      if(profile.includes('wet-dry-transition'))return 'Arena húmeda y seca';
+      if(profile.includes('surf-foam'))return 'Espuma y rompiente';
+      const label=String(zone.label||zone.id||'Vista de costa')
+        .replace(/^(?:NUEVAS · ISLA 01|ÚLTIMA TANDA PUBLICADA|PRIMEROS PLANOS RECIENTES · INDEPENDIENTES|PRIMEROS PLANOS ENLAZADOS|COMPARACIONES ENLAZADAS|ARCHIVO HISTÓRICO|ARCHIVO ORIGINAL) · /,'')
+        .replace(/^Isla\s+\d+\s*[—-]\s*/i,'')
+        .replace(/\s*[—-]\s*encuadre\s+\d+(?:\/\d+)?$/i,'').trim();
+      return label||'Vista de costa';
+    };
     for(const zone of zones){
+      if(!Number.isInteger(zone.islandIndex)||zone.islandIndex<0||zone.islandIndex>12)continue;
       const zonePreviews=previews[zone.id]||zone.previews||{};
       const rows=Array.isArray(zone.phases)?zone.phases:[];
-      const row=rows.find(item=>
-        item?.before?.cameraVerified===true&&item?.after?.cameraVerified===true&&
-        getPhaseCaptureUrl(zonePreviews,'before',item.id)&&getPhaseCaptureUrl(zonePreviews,'after',item.id)
-      );
+      const row=rows.find(item=>item.id===activePhase&&item?.before?.cameraVerified===true&&item?.after?.cameraVerified===true&&
+        getPhaseCaptureUrl(zonePreviews,'before',item.id)&&getPhaseCaptureUrl(zonePreviews,'after',item.id))
+        ||rows.find(item=>item.id==='dawn'&&item?.before?.cameraVerified===true&&item?.after?.cameraVerified===true&&
+        getPhaseCaptureUrl(zonePreviews,'before',item.id)&&getPhaseCaptureUrl(zonePreviews,'after',item.id))
+        ||rows.find(item=>item?.before?.cameraVerified===true&&item?.after?.cameraVerified===true&&
+        getPhaseCaptureUrl(zonePreviews,'before',item.id)&&getPhaseCaptureUrl(zonePreviews,'after',item.id));
       if(!row)continue;
-      const phase=PHASES.find(item=>item.id===row.id);
-      if(!phase)continue;
-      const island=Number.isInteger(zone.islandIndex)?'Isla '+(zone.islandIndex+1):'Vista guardada';
-      const view=String(zone.label||zone.id||'Vista').replace(/^Isla\s+\d+\s*[—-]\s*/i,'').replace(/\s*[—-]\s*encuadre\s+\d+(?:\/\d+)?$/i,'').trim();
-      entries.push({zoneId:String(zone.id),phaseId:row.id,island,view:view||'Vista de costa',phase:phase.label,time:phase.time,src:getPhaseCaptureUrl(zonePreviews,'after',row.id)});
+      const index=zone.islandIndex;
+      const profile=String(zone.cameraProfile||zone.id||'');
+      const source=String(zone.id||'');
+      const candidate={
+        zoneId:String(zone.id),phaseId:row.id,islandIndex:index,
+        view:viewLabel(zone),profile,
+        before:getPhaseCaptureUrl(zonePreviews,'before',row.id),
+        after:getPhaseCaptureUrl(zonePreviews,'after',row.id),
+        source:source.startsWith('latest:')||source.startsWith('recent:')?'RECIENTE':
+          source.startsWith('focus:')?'PRIMER PLANO':'ARCHIVO',
+        score:sourceRank(source)*100+(profile.includes('wet-dry-transition')?8:0)+(activeCompareZone===zone.id?1000:0)
+      };
+      if(!islands.has(index))islands.set(index,{index,views:[],preferred:null});
+      const group=islands.get(index);
+      group.views.push(candidate);
+      if(!group.preferred||candidate.score>group.preferred.score)group.preferred=candidate;
     }
-    const selected=entries.slice(0,4);
-    if(meta)meta.textContent=selected.length?selected.length+' vistas verificadas':'Esperando capturas verificadas';
+    const selected=[...islands.values()].sort((a,b)=>a.index-b.index);
+    if(meta)meta.textContent=selected.length?selected.length+' islas · '+selected.reduce((sum,item)=>sum+item.views.length,0)+' vistas guardadas':'Esperando capturas verificadas';
     if(!selected.length){
-      grid.innerHTML='<div class="capture-recent-empty">Las vistas aparecerán aquí cuando se guarde una comparación verificada.</div>';
+      grid.innerHTML='<div class="capture-recent-empty">Las tarjetas de las islas aparecerán aquí cuando haya comparaciones verificadas.</div>';
       return;
     }
-    grid.innerHTML=selected.map(item=>
-      '<button class="capture-recent-card" type="button" data-recent-zone="'+esc(item.zoneId)+'" data-recent-phase="'+esc(item.phaseId)+'" aria-label="Abrir '+esc(item.island+' · '+item.view+' · '+item.phase)+'">'+
-        '<span class="capture-recent-image"><img src="'+esc(item.src)+'" alt="'+esc(item.island+' · '+item.view)+'" loading="lazy" decoding="async"><span>DESPUÉS</span></span>'+
-        '<span class="capture-recent-card-copy"><strong>'+esc(item.island)+'</strong><small>'+esc(item.view)+'</small><small>'+esc(item.phase)+' · '+esc(item.time)+'</small></span>'+
-      '</button>'
-    ).join('');
+    grid.innerHTML=selected.map(group=>{
+      const item=group.preferred;
+      const isSelected=group.views.some(view=>view.zoneId===activeCompareZone);
+      const viewCount=group.views.length;
+      return '<button class="capture-recent-card capture-island-card'+(isSelected?' is-selected':'')+'" type="button" data-recent-zone="'+esc(item.zoneId)+'" data-recent-phase="'+esc(item.phaseId)+'" data-island-index="'+group.index+'" aria-pressed="'+String(isSelected)+'" aria-label="Abrir Isla '+(group.index+1)+', '+esc(item.view)+'">'+
+        '<span class="capture-recent-image"><img src="'+esc(item.after)+'" alt="Miniatura de Isla '+(group.index+1)+' · '+esc(item.view)+'" loading="lazy" decoding="async"><span>DESPUÉS · v'+esc(afterBuild)+'</span></span>'+
+        '<span class="capture-recent-card-copy"><strong>Isla '+String(group.index+1).padStart(2,'0')+'</strong><small>'+esc(item.view)+'</small><small class="capture-island-source">'+esc(item.source)+' · '+viewCount+' '+(viewCount===1?'vista':'vistas')+'</small><small class="capture-island-version">v'+esc(beforeBuild)+' → v'+esc(afterBuild)+'</small></span>'+
+      '</button>';
+    }).join('');
     grid.querySelectorAll('[data-recent-zone]').forEach(button=>button.addEventListener('click',()=>{
       activeCompareZone=button.dataset.recentZone||'';
       activePhase=button.dataset.recentPhase||'dawn';
