@@ -36,3 +36,5 @@ jobs:
         run: node --check inspector/app.js
       - name: Test searchable mobile comparison picker
         run: node scripts/test_inspector_island1_picker.cjs
+      - name: Test Inspector dashboard integration
+        run: node scripts/test_inspector_dashboard_contract.cjs
