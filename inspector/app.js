@@ -2044,17 +2044,16 @@
   async function toggleCompareFullscreen(){
     const stage=$('compareStage');
     if(!stage||stage.hidden)return;
-    if(stage.classList.contains('is-zoomed')){
+    if(stage.classList.contains('is-zoomed')||document.fullscreenElement===stage){
+      if(document.fullscreenElement===stage){try{await document.exitFullscreen();}catch(_){}}
       stage.classList.remove('is-zoomed');
       document.body.classList.remove('capture-zoom-open');
       if(fullscreenButton){fullscreenButton.innerHTML='⛶ <span>Ampliar</span>';fullscreenButton.setAttribute('aria-label','Ampliar comparación');fullscreenButton.setAttribute('aria-pressed','false');}
       updateCompareOverlay();
       return;
     }
-    try{
-      if(stage.requestFullscreen){await stage.requestFullscreen();return;}
-    }catch(_){}
-    // Android in-app browsers may reject Fullscreen API; provide a real CSS zoom instead.
+    try{if(stage.requestFullscreen)await stage.requestFullscreen();}catch(_){}
+    // Keep a zoomed, full-screen crop even when the browser accepts Fullscreen API.
     stage.classList.add('is-zoomed');
     document.body.classList.add('capture-zoom-open');
     if(fullscreenButton){fullscreenButton.innerHTML='↙ <span>Salir</span>';fullscreenButton.setAttribute('aria-label','Salir de la ampliación');fullscreenButton.setAttribute('aria-pressed','true');}
@@ -2064,9 +2063,13 @@
   document.addEventListener('fullscreenchange',()=>{
     if(!fullscreenButton)return;
     const active=document.fullscreenElement===$('compareStage');
-    fullscreenButton.innerHTML=active?'↙ <span>Salir</span>':'⛶ <span>Ampliar</span>';
-    fullscreenButton.setAttribute('aria-label',active?'Salir de pantalla completa':'Ampliar comparación a pantalla completa');
-    fullscreenButton.setAttribute('aria-pressed',String(active));
+    const stage=$('compareStage');
+    if(!active&&stage&&!stage.classList.contains('is-zoomed')){
+      document.body.classList.remove('capture-zoom-open');
+    }
+    fullscreenButton.innerHTML=(active||stage?.classList.contains('is-zoomed'))?'↙ <span>Salir</span>':'⛶ <span>Ampliar</span>';
+    fullscreenButton.setAttribute('aria-label',(active||stage?.classList.contains('is-zoomed'))?'Salir de la ampliación':'Ampliar comparación');
+    fullscreenButton.setAttribute('aria-pressed',String(active||!!stage?.classList.contains('is-zoomed')));
   });
 
   function coordinate(item){const x=Number(item?.position?.x??item?.x),z=Number(item?.position?.z??item?.z);return Number.isFinite(x)&&Number.isFinite(z)?{x,z}:null;}
