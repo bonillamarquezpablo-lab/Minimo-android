@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-23T17:45:32.449Z",
+  "updatedAt": "2026-12-23T18:05:33.051Z",
   "original": {
     "runId": "50818288471",
     "indexPath": "runs/50818288471-comparison.json",
@@ -37,8 +37,8 @@
     "label": "Primeros planos anteriores · 24 comparaciones de la isla 1"
   },
   "latest": {
-    "runId": "51396452357",
-    "indexPath": "runs/51396452357-comparison.json",
+    "runId": "51400587736",
+    "indexPath": "runs/51400587736-comparison.json",
     "pairCount": 4,
     "captureScope": "island-coast-smoke-4",
     "matchedCameras": false,
