@@ -181,3 +181,28 @@ assert.ok(html.includes('unified-workbench.css?v=25') &&
   workbenchCss.includes('@media(max-width:760px)') &&
   workbenchCss.includes('#comparativa .capture-phase-tabs'),
   "The compact mobile-first capture layout must ship with a fresh CSS cache key.");
+
+
+assert.ok(html.includes('id="captureRecentGrid"') &&
+ html.includes('capture-island-carousel') &&
+ html.includes('GALERÍA DEL ARCHIPIÉLAGO'),
+ "Capturas must expose the horizontal island-first gallery directly beneath the selected comparison.");
+assert.ok(app.includes("function renderIslandGallery(data)") &&
+ app.includes("const groups=new Map()") &&
+ app.includes("data-island-index") &&
+ app.includes("capture-island-version") &&
+ app.includes("DESPUÉS · v"),
+ "The island gallery must group the verified archive into per-island cards with their own thumbnail and exact build pair.");
+assert.ok(app.includes("sourceRank=id=>id.startsWith('latest:')?5:id.startsWith('recent:')?4:id.startsWith('focus:')?3:1") &&
+ app.includes("renderIslandGallery(data)") &&
+ app.includes("data-recent-zone"),
+ "The carousel must prefer the latest Island 1 images, keep linked close-ups ahead of the old archive where available, and change the viewer when a card is tapped.");
+assert.ok(css.includes(".capture-recent-grid.capture-island-carousel") &&
+ css.includes("scroll-snap-type:x mandatory") &&
+ css.includes("overflow-x:auto") &&
+ css.includes(".capture-island-card.is-selected"),
+ "The island cards must be an actual horizontal touch carousel with a visible selected state.");
+assert.ok(html.indexOf('id="compareStage"')<html.indexOf('id="captureRecentGrid"') &&
+ html.indexOf('id="captureRecentGrid"')<html.indexOf('class="capture-request-details"') &&
+ html.includes("Nueva captura rápida"),
+ "The phone layout must show the selected comparison first, the island carousel beneath it, and keep the optional quick-capture form collapsed.");
