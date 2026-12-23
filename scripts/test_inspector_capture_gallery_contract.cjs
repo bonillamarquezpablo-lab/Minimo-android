@@ -141,9 +141,11 @@ assert.ok(app.includes("RAW+'/comparison-catalog.json?cache='+Date.now()") &&
  "The public Inspector must preserve the complete 104-pair original archive and the 16-pair matched close-up catalog.");
 assert.ok(app.includes("Number(catalog.recent.pairCount)!==24") &&
  app.includes("catalog.recent.matchedCameras!==false") &&
- app.includes("recent.capturePlan?.scope!=='island-coast-closeup-24'") &&
+ app.includes("recent.capturePlan?.scope==='island-coast-closeup-24'") &&
+ app.includes("const recentValid=!!(") &&
+ app.includes("const availableRecent=recentValid?recent:null") &&
  app.includes("countVerifiedComparisonPairs(recent)!==24"),
- "The Inspector must validate the 24 recent independent close-ups without claiming they reuse the old reference cameras.");
+ "The Inspector must validate the 24 recent independent close-ups without claiming they reuse the old reference cameras, while allowing the archive to load if a new index is temporarily unavailable.");
 assert.ok(app.includes("PRIMEROS PLANOS RECIENTES · INDEPENDIENTES") &&
  app.includes("recentIndependent:!!recent") &&
  app.includes("encuadre independiente; no emparejado con las cámaras antiguas"),
