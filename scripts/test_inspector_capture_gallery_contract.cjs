@@ -176,7 +176,7 @@ console.log("Compact history index and mobile 16:9 override contract: PASS");
 assert.ok(html.indexOf('<article class="panel compare-panel capture-lab">')>=0 &&
   html.indexOf('<article class="panel compare-panel capture-lab">')<html.indexOf('<article class="panel capture-request-panel"'),
   "The verified before/after comparator must be the first workspace panel; quick capture follows it.");
-assert.ok(html.includes('unified-workbench.css?v=26') &&
+assert.ok(html.includes('unified-workbench.css?v=27') &&
   workbenchCss.includes('#comparativa .capture-compact-selectors') &&
   workbenchCss.includes('@media(max-width:760px)') &&
   workbenchCss.includes('#comparativa .capture-phase-tabs'),
@@ -218,4 +218,15 @@ assert.ok(workbenchCss.includes("height:auto") &&
  workbenchCss.includes("position:static !important") &&
  workbenchCss.includes("overflow-x:clip"),
  "Mobile captures must show the full landscape image at a compact 16:9 height without sticky-tab overlap or horizontal page overflow.");
+
+assert.ok(workbenchCss.includes("details.capture-selection-details:not([open]) > :not(summary)") &&
+ workbenchCss.includes("details.capture-request-details:not([open]) > :not(summary)") &&
+ workbenchCss.includes("details.capture-metrics:not([open]) > :not(summary)") &&
+ workbenchCss.includes("display:none !important"),
+ "Closed mobile capture accordions must actually hide their controls and metrics instead of expanding the page.");
+assert.ok(workbenchCss.includes("height:auto !important") &&
+ workbenchCss.includes("aspect-ratio:16/9 !important") &&
+ workbenchCss.includes("min-height:0 !important") &&
+ workbenchCss.includes("max-height:none !important"),
+ "The mobile comparison must remain a compact landscape frame, never a tall portrait panel.");
 
