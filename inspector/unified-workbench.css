@@ -2932,3 +2932,101 @@ body.wb-inspector-immersive .workbench-home-page{
     margin-bottom:6px;
   }
 }
+
+
+/* Inspector mobile refinement: keep island/zone and time controls beside the image. */
+#comparativa .capture-zone-select-inline {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:0;
+  margin:0;
+  padding:6px 8px;
+  border-radius:11px;
+}
+#comparativa .capture-zone-select-inline .capture-zone-copy {display:none}
+#comparativa .capture-zone-select-inline .capture-zone-control {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+}
+#comparativa .capture-zone-select-inline .capture-zone-control > label {
+  flex:0 0 auto;
+  min-width:42px;
+  margin:0;
+  font-size:.55rem;
+}
+#comparativa .capture-zone-select-inline .capture-zone-picker {flex:1 1 auto;min-width:0}
+#comparativa .capture-zone-select-inline .capture-zone-trigger {
+  min-height:42px;
+  padding:6px 9px;
+  border-radius:9px;
+}
+#comparativa .capture-zone-select-inline .capture-zone-trigger-copy {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  min-width:0;
+}
+#comparativa .capture-zone-select-inline .capture-zone-trigger-badge {
+  flex:0 0 auto;
+  padding:3px 6px;
+  font-size:.46rem;
+}
+#comparativa .capture-zone-select-inline .capture-zone-trigger strong {
+  font-size:.67rem;
+  line-height:1.2;
+}
+#comparativa .capture-phase-section.capture-phase-compact {gap:4px;margin:0}
+#comparativa .capture-phase-compact .capture-section-heading {display:none}
+#comparativa .capture-phase-compact .capture-phase-tabs {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:5px;
+}
+#comparativa .capture-phase-compact .capture-phase-card {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:34px;
+  padding:5px 2px;
+  gap:0;
+  border-radius:8px;
+}
+#comparativa .capture-phase-compact .capture-phase-card .phase-thumb,
+#comparativa .capture-phase-compact .capture-phase-card .capture-phase-state {
+  display:none !important;
+}
+#comparativa .capture-phase-compact .capture-phase-card-copy {
+  display:block;
+  min-width:0;
+  text-align:center;
+}
+#comparativa .capture-phase-compact .capture-phase-card-copy strong {
+  font-size:.61rem;
+  line-height:1.15;
+}
+#comparativa .capture-phase-compact .capture-phase-card-copy small {display:none}
+#comparativa .capture-empty-state:not([hidden]) {
+  display:grid;
+  min-height:64px;
+  padding:10px;
+}
+#comparativa .capture-empty-state:not([hidden]) > div {max-width:34rem}
+#comparativa .capture-empty-state:not([hidden]) strong {font-size:.78rem}
+#comparativa .capture-empty-state:not([hidden]) p {margin:3px 0;font-size:.65rem;line-height:1.35}
+#comparativa .capture-empty-state[hidden],
+#comparativa .capture-compare-stage[hidden] {display:none !important}
+#comparativa .capture-archive-details > summary {
+  min-height:38px;
+  padding:7px 10px;
+  font-size:.68rem;
+}
+@media (max-width:760px) {
+  #comparativa .capture-zone-select-inline {padding:5px 6px}
+  #comparativa .capture-zone-select-inline .capture-zone-trigger {min-height:39px}
+  #comparativa .capture-active-heading {margin:0;padding:0}
+  #comparativa .capture-phase-compact .capture-phase-card {min-height:32px}
+  #comparativa .capture-island-gallery-hint {display:none}
+  #comparativa .capture-island-gallery {margin-top:0;padding-top:5px}
+}

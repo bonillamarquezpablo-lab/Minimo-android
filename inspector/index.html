@@ -7,7 +7,7 @@
 <meta name="description" content="Centro de inspección de EL SIN NOMBRE: informes, rendimiento, mundo, personajes y pruebas.">
 <title>Inspector Center · EL SIN NOMBRE</title>
 <link rel="stylesheet" href="style.css?v=phase1-live-9">
-<link rel="stylesheet" href="unified-workbench.css?v=27">
+<link rel="stylesheet" href="unified-workbench.css?v=28">
 </head>
 <body>
 <div class="app-shell">
@@ -322,10 +322,51 @@
           </div>
         </header>
 
+          <div class="capture-zone-select capture-zone-select-inline" aria-labelledby="captureZoneTitle">
+            <div class="capture-zone-copy">
+              <span class="capture-step-index">CAMBIAR ZONA</span>
+              <h4 id="captureZoneTitle">Área del mundo</h4>
+              <p id="compareZoneMeta">Las zonas aparecerán al terminar una inspección profunda.</p>
+            </div>
+            <div class="capture-zone-control">
+              <label id="compareZonePickerLabel">ISLA Y ENCUADRE</label>
+              <div class="capture-zone-picker">
+                <button class="capture-zone-trigger" id="compareZoneTrigger" type="button" aria-expanded="false" aria-controls="compareZoneMenu" disabled>
+                  <span class="capture-zone-trigger-copy">
+                    <span class="capture-zone-trigger-badge" id="compareZoneBadge">CAPTURAS NUEVAS</span>
+                    <strong id="compareZoneCurrent">Preparando comparaciones…</strong>
+                  </span>
+                  <span class="capture-zone-trigger-chevron" aria-hidden="true">⌄</span>
+                </button>
+                <div class="capture-zone-menu" id="compareZoneMenu" hidden>
+                  <label class="capture-zone-search">
+                    <span aria-hidden="true">⌕</span>
+                    <input id="compareZoneSearch" type="search" placeholder="Buscar isla o tipo de vista" autocomplete="off">
+                  </label>
+                  <div class="capture-zone-options" id="compareZoneOptions" role="listbox" aria-label="Comparaciones disponibles"></div>
+                </div>
+                <select id="compareZone" class="capture-zone-native-select" aria-hidden="true" tabindex="-1" hidden><option value="">Esperando capturas…</option></select>
+              </div>
+            </div>
+          </div>
+
         <div class="capture-active-heading">
           <div><h4><span id="phaseName">Amanecer</span> <small id="phaseTime">06:00</small></h4></div>
           <span class="capture-active-meta" id="phaseMeta">0 / 4 horas disponibles</span>
         </div>
+
+          <section class="capture-phase-section capture-phase-compact" aria-labelledby="capturePhaseTitle">
+            <div class="capture-section-heading">
+              <div><span class="capture-step-index">HORA</span><h4 id="capturePhaseTitle">Momento del día</h4></div>
+              <span class="capture-phase-hint">Misma cámara en ambas versiones</span>
+            </div>
+            <div class="phase-tabs capture-phase-tabs" role="group" aria-label="Fase horaria">
+              <button class="phase-tab capture-phase-card" data-phase="dawn" type="button" aria-pressed="true"><span class="phase-thumb"><img alt="" loading="lazy"><span class="phase-placeholder">Pendiente</span><svg class="sky-art dawn" viewBox="0 0 120 52" aria-hidden="true"><path d="M0 39 Q30 34 60 39 T120 39M0 46 Q30 41 60 46 T120 46" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="2"/><circle cx="60" cy="31" r="10" fill="#f3c27c"/></svg></span><span class="capture-phase-card-copy"><strong>Amanecer</strong><small>06:00</small></span><span class="capture-phase-state">01</span></button>
+              <button class="phase-tab capture-phase-card" data-phase="noon" type="button" aria-pressed="false"><span class="phase-thumb"><img alt="" loading="lazy"><span class="phase-placeholder">Pendiente</span><svg class="sky-art noon" viewBox="0 0 120 52" aria-hidden="true"><path d="M0 40 Q30 35 60 40 T120 40" fill="none" stroke="currentColor" stroke-opacity=".55" stroke-width="2"/><circle cx="60" cy="18" r="11" fill="#f7d47a"/></svg></span><span class="capture-phase-card-copy"><strong>Mediodía</strong><small>12:00</small></span><span class="capture-phase-state">02</span></button>
+              <button class="phase-tab capture-phase-card" data-phase="dusk" type="button" aria-pressed="false"><span class="phase-thumb"><img alt="" loading="lazy"><span class="phase-placeholder">Pendiente</span><svg class="sky-art dusk" viewBox="0 0 120 52" aria-hidden="true"><path d="M0 39 Q30 34 60 39 T120 39M0 46 Q30 41 60 46 T120 46" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="2"/><circle cx="60" cy="37" r="10" fill="#ee966e"/></svg></span><span class="capture-phase-card-copy"><strong>Atardecer</strong><small>18:00</small></span><span class="capture-phase-state">03</span></button>
+              <button class="phase-tab capture-phase-card" data-phase="midnight" type="button" aria-pressed="false"><span class="phase-thumb"><img alt="" loading="lazy"><span class="phase-placeholder">Pendiente</span><svg class="sky-art midnight" viewBox="0 0 120 52" aria-hidden="true"><path d="M0 40 Q30 35 60 40 T120 40" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="2"/><path d="M63 8a13 13 0 1 0 13 18A11 11 0 0 1 63 8Z" fill="#bed4f9"/></svg></span><span class="capture-phase-card-copy"><strong>Noche</strong><small>00:00</small></span><span class="capture-phase-state">04</span></button>
+            </div>
+          </section>
 
         <div class="capture-visual-column">
           <div class="capture-viewer-toolbar">
@@ -388,48 +429,7 @@
         </section>
 
         <details class="capture-selection-details">
-          <summary><strong>Elegir isla, vista y hora</strong><span>Opciones adicionales · archivo anterior</span></summary>
-          <div class="capture-compact-selectors">
-          <div class="capture-zone-select" aria-labelledby="captureZoneTitle">
-            <div class="capture-zone-copy">
-              <span class="capture-step-index">ZONA</span>
-              <h4 id="captureZoneTitle">Área del mundo</h4>
-              <p id="compareZoneMeta">Las zonas aparecerán al terminar una inspección profunda.</p>
-            </div>
-            <div class="capture-zone-control">
-              <label id="compareZonePickerLabel">ELEGIR COMPARACIÓN</label>
-              <div class="capture-zone-picker">
-                <button class="capture-zone-trigger" id="compareZoneTrigger" type="button" aria-expanded="false" aria-controls="compareZoneMenu" disabled>
-                  <span class="capture-zone-trigger-copy">
-                    <span class="capture-zone-trigger-badge" id="compareZoneBadge">CAPTURAS NUEVAS</span>
-                    <strong id="compareZoneCurrent">Preparando comparaciones…</strong>
-                  </span>
-                  <span class="capture-zone-trigger-chevron" aria-hidden="true">⌄</span>
-                </button>
-                <div class="capture-zone-menu" id="compareZoneMenu" hidden>
-                  <label class="capture-zone-search">
-                    <span aria-hidden="true">⌕</span>
-                    <input id="compareZoneSearch" type="search" placeholder="Buscar isla o tipo de vista" autocomplete="off">
-                  </label>
-                  <div class="capture-zone-options" id="compareZoneOptions" role="listbox" aria-label="Comparaciones disponibles"></div>
-                </div>
-                <select id="compareZone" class="capture-zone-native-select" aria-hidden="true" tabindex="-1" hidden><option value="">Esperando capturas…</option></select>
-              </div>
-            </div>
-          </div>
-          <section class="capture-phase-section" aria-labelledby="capturePhaseTitle">
-            <div class="capture-section-heading">
-              <div><span class="capture-step-index">HORA</span><h4 id="capturePhaseTitle">Momento del día</h4></div>
-              <span class="capture-phase-hint">Misma cámara en ambas versiones</span>
-            </div>
-            <div class="phase-tabs capture-phase-tabs" role="group" aria-label="Fase horaria">
-              <button class="phase-tab capture-phase-card" data-phase="dawn" type="button" aria-pressed="true"><span class="phase-thumb"><img alt="" loading="lazy"><span class="phase-placeholder">Pendiente</span><svg class="sky-art dawn" viewBox="0 0 120 52" aria-hidden="true"><path d="M0 39 Q30 34 60 39 T120 39M0 46 Q30 41 60 46 T120 46" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="2"/><circle cx="60" cy="31" r="10" fill="#f3c27c"/></svg></span><span class="capture-phase-card-copy"><strong>Amanecer</strong><small>06:00</small></span><span class="capture-phase-state">01</span></button>
-              <button class="phase-tab capture-phase-card" data-phase="noon" type="button" aria-pressed="false"><span class="phase-thumb"><img alt="" loading="lazy"><span class="phase-placeholder">Pendiente</span><svg class="sky-art noon" viewBox="0 0 120 52" aria-hidden="true"><path d="M0 40 Q30 35 60 40 T120 40" fill="none" stroke="currentColor" stroke-opacity=".55" stroke-width="2"/><circle cx="60" cy="18" r="11" fill="#f7d47a"/></svg></span><span class="capture-phase-card-copy"><strong>Mediodía</strong><small>12:00</small></span><span class="capture-phase-state">02</span></button>
-              <button class="phase-tab capture-phase-card" data-phase="dusk" type="button" aria-pressed="false"><span class="phase-thumb"><img alt="" loading="lazy"><span class="phase-placeholder">Pendiente</span><svg class="sky-art dusk" viewBox="0 0 120 52" aria-hidden="true"><path d="M0 39 Q30 34 60 39 T120 39M0 46 Q30 41 60 46 T120 46" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="2"/><circle cx="60" cy="37" r="10" fill="#ee966e"/></svg></span><span class="capture-phase-card-copy"><strong>Atardecer</strong><small>18:00</small></span><span class="capture-phase-state">03</span></button>
-              <button class="phase-tab capture-phase-card" data-phase="midnight" type="button" aria-pressed="false"><span class="phase-thumb"><img alt="" loading="lazy"><span class="phase-placeholder">Pendiente</span><svg class="sky-art midnight" viewBox="0 0 120 52" aria-hidden="true"><path d="M0 40 Q30 35 60 40 T120 40" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="2"/><path d="M63 8a13 13 0 1 0 13 18A11 11 0 0 1 63 8Z" fill="#bed4f9"/></svg></span><span class="capture-phase-card-copy"><strong>Noche</strong><small>00:00</small></span><span class="capture-phase-state">04</span></button>
-            </div>
-          </section>
-        </div>
+          <summary><strong>Archivo de capturas original</strong><span>Respaldo ZIP opcional</span></summary>
           <div class="capture-import-strip" role="group" aria-labelledby="compareImportTitle">
           <div class="capture-import-copy">
             <strong id="compareImportTitle">Comparación con tus capturas originales</strong>
