@@ -81,7 +81,7 @@ assert.ok(workbenchCss.includes(".capture-lab-hero") &&
  "The comparison workspace must have a distinct responsive visual-lab layout.");
 
 assert.ok(/phase1-live\.js\?v=12/.test(html) &&
- /app\.js\?v=20261222\.3/.test(html),
+ /app\.js\?v=20261223\.2/.test(html),
  "The live report and zone comparison scripts must use fresh cache keys.");
 assert.ok(app.includes("function getPhaseCaptureUrl") && app.includes("evidence-zone-grid") && app.includes("evidence-card-state"),"The gallery must group full-resolution pairs by island and hour.");
 
@@ -141,21 +141,25 @@ assert.ok(app.includes("RAW+'/comparison-catalog.json?cache='+Date.now()") &&
  "The public Inspector must preserve the complete 104-pair original archive and the 16-pair matched close-up catalog.");
 assert.ok(app.includes("Number(catalog.recent.pairCount)!==24") &&
  app.includes("catalog.recent.matchedCameras!==false") &&
- app.includes("recent.capturePlan?.scope!=='island-coast-closeup-24'") &&
- app.includes("countVerifiedComparisonPairs(recent)!==24"),
- "The Inspector must validate the 24 recent independent close-ups without claiming they reuse the old reference cameras.");
+ app.includes("recent.capturePlan?.scope==='island-coast-closeup-24'") &&
+ app.includes("const recentValid=!!(") &&
+ app.includes("const availableRecent=recentValid?recent:null") &&
+ app.includes("countVerifiedComparisonPairs(recent)===24"),
+ "The Inspector must validate the 24 recent independent close-ups without claiming they reuse the old reference cameras, while allowing the archive to load if a new index is temporarily unavailable.");
 assert.ok(app.includes("PRIMEROS PLANOS RECIENTES · INDEPENDIENTES") &&
  app.includes("recentIndependent:!!recent") &&
  app.includes("encuadre independiente; no emparejado con las cámaras antiguas"),
  "Recent close-ups must appear as a distinct, clearly-labelled catalogue group.");
 assert.ok(app.includes("const latestId=String(catalog?.latest?.runId||'')") &&
  app.includes("allowedLatestScopes=['island-coast-smoke-4','island-coast-closeup-24','island-coast-40']") &&
- app.includes("countVerifiedComparisonPairs(latest)!==Number(catalog.latest.pairCount)") &&
- app.includes("latest.capturePlan?.scope!==String(catalog.latest.captureScope)") &&
+ app.includes("countVerifiedComparisonPairs(latest)===Number(catalog.latest?.pairCount)") &&
+ app.includes("latest.capturePlan?.scope===String(catalog.latest?.captureScope||'')") &&
+ app.includes("const latestValid=!!(") &&
+ app.includes("const availableLatest=latestValid?latest:null") &&
  app.includes("ÚLTIMA TANDA PUBLICADA"),
  "The Inspector must load any latest complete verified coastal batch without replacing the 24-pair archive.");
-assert.ok(app.includes("if(latestId&&latestId!==previousLatestId&&latest?.zones?.length)") &&
- app.includes("activeCompareZone=prefix+latest.zones[0].id"),
+assert.ok(app.includes("if(newestAvailable?.zones?.length&&String(newestAvailable.runId)!==previousLatestId)") &&
+ app.includes("activeCompareZone=prefix+newestAvailable.zones[0].id"),
  "A newly published capture batch must become the selected gallery view automatically.");
 assert.ok(publisher.includes("async function readPublishedJson") &&
  publisher.includes("captureScope==='matched-original-16'") &&
@@ -172,8 +176,33 @@ console.log("Compact history index and mobile 16:9 override contract: PASS");
 assert.ok(html.indexOf('<article class="panel compare-panel capture-lab">')>=0 &&
   html.indexOf('<article class="panel compare-panel capture-lab">')<html.indexOf('<article class="panel capture-request-panel"'),
   "The verified before/after comparator must be the first workspace panel; quick capture follows it.");
-assert.ok(html.includes('unified-workbench.css?v=23') &&
+assert.ok(html.includes('unified-workbench.css?v=25') &&
   workbenchCss.includes('#comparativa .capture-compact-selectors') &&
   workbenchCss.includes('@media(max-width:760px)') &&
   workbenchCss.includes('#comparativa .capture-phase-tabs'),
   "The compact mobile-first capture layout must ship with a fresh CSS cache key.");
+
+
+assert.ok(html.includes('id="captureRecentGrid"') &&
+ html.includes('capture-island-carousel') &&
+ html.includes('GALERÍA DEL ARCHIPIÉLAGO'),
+ "Capturas must expose the horizontal island-first gallery directly beneath the selected comparison.");
+assert.ok(app.includes("function renderIslandGallery(data)") &&
+ app.includes("const groups=new Map()") &&
+ app.includes("data-island-index") &&
+ app.includes("capture-island-version") &&
+ app.includes("DESPUÉS · v"),
+ "The island gallery must group the verified archive into per-island cards with their own thumbnail and exact build pair.");
+assert.ok(app.includes("sourceRank=id=>id.startsWith('latest:')?5:id.startsWith('recent:')?4:id.startsWith('focus:')?3:1") &&
+ app.includes("renderIslandGallery(data)") &&
+ app.includes("data-recent-zone"),
+ "The carousel must prefer the latest Island 1 images, keep linked close-ups ahead of the old archive where available, and change the viewer when a card is tapped.");
+assert.ok(workbenchCss.includes(".capture-recent-grid.capture-island-carousel") &&
+ workbenchCss.includes("scroll-snap-type: x mandatory") &&
+ workbenchCss.includes("overflow-x: auto") &&
+ workbenchCss.includes(".capture-island-card.is-selected"),
+ "The island cards must be an actual horizontal touch carousel with a visible selected state.");
+assert.ok(html.indexOf('id="compareStage"')<html.indexOf('id="captureRecentGrid"') &&
+ html.indexOf('id="captureRecentGrid"')<html.indexOf('class="capture-request-details"') &&
+ html.includes("Nueva captura rápida"),
+ "The phone layout must show the selected comparison first, the island carousel beneath it, and keep the optional quick-capture form collapsed.");
