@@ -9,6 +9,7 @@ on:
       - 'inspector/index.html'
       - 'inspector/unified-workbench.css'
       - 'scripts/test_inspector_island1_picker.cjs'
+      - 'scripts/test_inspector_dashboard_contract.cjs'
   pull_request:
     branches: [main]
     paths:
@@ -17,6 +18,7 @@ on:
       - 'inspector/index.html'
       - 'inspector/unified-workbench.css'
       - 'scripts/test_inspector_island1_picker.cjs'
+      - 'scripts/test_inspector_dashboard_contract.cjs'
 
 permissions:
   contents: read
