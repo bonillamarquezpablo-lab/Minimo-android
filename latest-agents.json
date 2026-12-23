@@ -2,11 +2,11 @@
   "schema": 1,
   "project": "EL SIN NOMBRE",
   "kind": "autonomous-specialist-agent-report",
-  "generatedAt": "2026-12-22T08:14:19.275Z",
+  "generatedAt": "2026-12-23T07:58:19.235Z",
   "run": {
-    "id": "51001874729",
-    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/51001874729",
-    "commit": "a08c128bffb5961b00f71fd9ad6dd3d90e8d369f",
+    "id": "51274674011",
+    "url": "https://github.com/bonillamarquezpablo-lab/Minimo-android/actions/runs/51274674011",
+    "commit": "92cdd1d6498872a54ec870ea910fd0d2e9adb010",
     "ref": "refs/heads/main"
   },
   "summary": {
@@ -65,7 +65,7 @@
       "findings": [
         {
           "metric": "sceneCaptures",
-          "value": 38,
+          "value": 34,
           "unit": "captures"
         },
         {
@@ -172,21 +172,21 @@
           "status": "failed-phase",
           "phase": "Texturas, carga y preparación de cámara",
           "result": "failed",
-          "durationMs": 141653,
+          "durationMs": 150140,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Cimentación, estructuras y simulación de reparación en entorno desechable",
           "result": "failed",
-          "durationMs": 88127,
+          "durationMs": 101654,
           "error": "exit=2 signal=none"
         },
         {
           "status": "failed-phase",
           "phase": "Referencias costeras, agua, visibilidad y capturas de entorno",
           "result": "failed",
-          "durationMs": 93632,
+          "durationMs": 131978,
           "error": "exit=1 signal=none"
         },
         {
@@ -200,7 +200,7 @@
           "status": "failed-phase",
           "phase": "Lámina de referencias costeras",
           "result": "failed",
-          "durationMs": 50,
+          "durationMs": 48,
           "error": "exit=1 signal=none"
         },
         {
