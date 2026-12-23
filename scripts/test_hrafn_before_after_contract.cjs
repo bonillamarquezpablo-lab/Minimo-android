@@ -1,3 +1,4 @@
+// Re-run the four-pair smoke after both close-up report distance checks were aligned.
 // Re-run the four-pair camera-framing smoke after tightening the shoreline view.
 // Re-run after the final workflow-trigger assertions were aligned.
 'use strict';
