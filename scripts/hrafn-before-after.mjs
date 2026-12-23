@@ -166,7 +166,7 @@ function cameraReadbackMatchesReference(readback,reference,tolerance=.002){
 async function captureZoneFrame(page, shot, phase, label) {
   const captureStartedAt=Date.now();
   const usePresentedCanvas=['single-view','capture-batch','matched-original-16','island-coast-40','island-coast-closeup-24','island-coast-smoke-4'].includes(captureScope);
-  const prepared = await withTimeout(page.evaluate(async ({camera, hour, tide, usePresentedCanvas, islandIndex, requireCoastalIntegration}) => {
+  const prepared = await withTimeout(page.evaluate(async ({camera, hour, tide, usePresentedCanvas, islandIndex, requireCoastalIntegration, resolveCameraSurface}) => {
     const clock = window.__ELSN_ATMOSPHERE_CONTROLS;
     const api = window.__ELSN_TEST__;
     if (!clock || typeof clock.pause !== 'function' || typeof clock.setTime !== 'function' ||
@@ -205,7 +205,6 @@ async function captureZoneFrame(page, shot, phase, label) {
       coastalIntegration.textureMapsReady!==true)){
       throw new Error('La arena V2 no está integrada con sus tres mapas PBR reales en la isla '+(islandIndex+1)+'.');
     }
-    api.setCamera(camera);
     api.setWaterState({time:hour,tide,freeze:true});
     let coastalStatePrepared=null;
     if(requireCoastalIntegration){
@@ -226,6 +225,40 @@ async function captureZoneFrame(page, shot, phase, label) {
       }
       coastalStatePrepared={...coastalStatePrepared,settleRetries:beachAttempts};
     }
+    const resolvedCamera={...camera};
+    let cameraSurfaceReadback=null;
+    if(resolveCameraSurface){
+      const BABYLON=window.BABYLON;
+      const activeScene=BABYLON?.EngineStore?.LastCreatedScene||
+        (BABYLON?.Engine?.Instances||[]).flatMap(engine=>engine.scenes||[])
+          .find(candidate=>candidate&&!candidate.isDisposed&&candidate.activeCamera);
+      const terrain=activeScene?.getMeshByName?.('IslandHeightfield_'+islandIndex);
+      if(!terrain||typeof terrain.getHeightAtCoordinates!=='function'){
+        throw new Error('No se pudo leer la altura real del terreno para bajar la cámara hasta la playa.');
+      }
+      terrain.computeWorldMatrix?.(true);
+      const surfaceYAt=(x,z)=>{
+        const localOrWorldHeight=Number(terrain.getHeightAtCoordinates(Number(x),Number(z)));
+        if(!Number.isFinite(localOrWorldHeight)){
+          throw new Error('El terreno no devolvió una altura válida para el punto de cámara: '+JSON.stringify({x,z,mesh:terrain.name}));
+        }
+        return Number((localOrWorldHeight+Number(terrain.position?.y||0)).toFixed(4));
+      };
+      const cameraGroundY=surfaceYAt(camera.x,camera.z);
+      const targetGroundY=surfaceYAt(camera.targetX,camera.targetZ);
+      resolvedCamera.y=Number((cameraGroundY+Number(camera.y)).toFixed(4));
+      resolvedCamera.targetY=Number((targetGroundY+Number(camera.targetY)).toFixed(4));
+      cameraSurfaceReadback={
+        source:'active-babylon-island-heightfield',
+        meshName:String(terrain.name||('IslandHeightfield_'+islandIndex)),
+        islandIndex,
+        cameraGroundY,
+        targetGroundY,
+        cameraHeightAboveSurface:Number(camera.y),
+        targetClearanceAboveSurface:Number(camera.targetY)
+      };
+    }
+    api.setCamera(resolvedCamera);
     const readActiveRenderCamera=()=>{
       const BABYLON=window.BABYLON;
       const activeScene=BABYLON?.EngineStore?.LastCreatedScene||
@@ -238,7 +271,7 @@ async function captureZoneFrame(page, shot, phase, label) {
       try{targetVector=activeCamera.getTarget?.()||null;}catch(_){}
       if(!targetVector&&typeof activeCamera.getDirection==='function'){
         const direction=activeCamera.getDirection(BABYLON.Axis.Z);
-        const lookDistance=Math.hypot(camera.targetX-camera.x,camera.targetY-camera.y,camera.targetZ-camera.z);
+        const lookDistance=Math.hypot(resolvedCamera.targetX-resolvedCamera.x,resolvedCamera.targetY-resolvedCamera.y,resolvedCamera.targetZ-resolvedCamera.z);
         targetVector={x:position.x+direction.x*lookDistance,y:position.y+direction.y*lookDistance,z:position.z+direction.z*lookDistance};
       }
       if(!targetVector)throw new Error('La cámara Babylon activa no permite verificar su punto de mira.');
@@ -255,10 +288,10 @@ async function captureZoneFrame(page, shot, phase, label) {
     const initialPosition=initialCameraReadback.camera||{};
     const initialTarget=initialCameraReadback.target||{};
     const initialCameraVerified=initialCameraReadback.cameraMode==='free'&&
-      near(initialPosition.x,camera.x)&&near(initialPosition.y,camera.y)&&near(initialPosition.z,camera.z)&&
-      near(initialTarget.x,camera.targetX)&&near(initialTarget.y,camera.targetY)&&near(initialTarget.z,camera.targetZ);
+      near(initialPosition.x,resolvedCamera.x)&&near(initialPosition.y,resolvedCamera.y)&&near(initialPosition.z,resolvedCamera.z)&&
+      near(initialTarget.x,resolvedCamera.targetX)&&near(initialTarget.y,resolvedCamera.targetY)&&near(initialTarget.z,resolvedCamera.targetZ);
     if(!initialCameraVerified){
-      throw new Error('La cámara activa no alcanzó la posición solicitada: '+JSON.stringify({expected:camera,actual:initialCameraReadback}));
+      throw new Error('La cámara activa no alcanzó la posición solicitada: '+JSON.stringify({expected:resolvedCamera,actual:initialCameraReadback,cameraSurfaceReadback}));
     }
     const clockReadback = typeof clock.getState === 'function' ? clock.getState() : clockState;
     const actualHour = Number(clockReadback?.timeOfDay ?? clockReadback?.hour ?? clockReadback?.time ?? clockState?.timeOfDay ?? clockState?.hour ?? clockState?.time);
@@ -311,15 +344,15 @@ async function captureZoneFrame(page, shot, phase, label) {
     const renderedTarget=renderedCameraReadback.target||{};
     const cameraVerified=renderedCameraReadback.source==='active-babylon-render-camera'&&
       renderedCameraReadback.cameraMode==='free'&&
-      near(renderedPosition.x,camera.x)&&near(renderedPosition.y,camera.y)&&near(renderedPosition.z,camera.z)&&
-      near(renderedTarget.x,camera.targetX)&&near(renderedTarget.y,camera.targetY)&&near(renderedTarget.z,camera.targetZ);
+      near(renderedPosition.x,resolvedCamera.x)&&near(renderedPosition.y,resolvedCamera.y)&&near(renderedPosition.z,resolvedCamera.z)&&
+      near(renderedTarget.x,resolvedCamera.targetX)&&near(renderedTarget.y,resolvedCamera.targetY)&&near(renderedTarget.z,resolvedCamera.targetZ);
     if(!cameraVerified){
-      throw new Error('La cámara real de renderizado cambió antes de guardar la imagen: '+JSON.stringify({expected:camera,actual:renderedCameraReadback}));
+      throw new Error('La cámara real de renderizado cambió antes de guardar la imagen: '+JSON.stringify({expected:resolvedCamera,actual:renderedCameraReadback,cameraSurfaceReadback}));
     }
-    return {clockState:clockReadback||clockState,cameraReadback:renderedCameraReadback,cameraVerified,
+    return {clockState:clockReadback||clockState,camera:resolvedCamera,cameraReadback:renderedCameraReadback,cameraVerified,cameraSurfaceReadback,
       cameraControlMode:cameraControl.getMode(),waterReadback,frameBarrier,coastalIntegration,coastalPbrTextures,coastalStatePrepared,
       preparationMs:Number((performance.now()-renderStarted).toFixed(1))};
-  }, {camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural',usePresentedCanvas,islandIndex:shot.islandIndex,requireCoastalIntegration:label==='after'}), 240000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara y fotograma');
+  }, {camera:shot.camera,hour:phase.hour,tide:shot.tide||'natural',usePresentedCanvas,islandIndex:shot.islandIndex,requireCoastalIntegration:label==='after',resolveCameraSurface:!shot.cameraSurfaceResolved&&['surf-foam','wet-dry-transition'].includes(shot.inspectionPurpose)}), 240000, label+' '+shot.zoneId+' '+phase.id+' preparación de cámara y fotograma');
 
   let canvasInfo=canvasDimensionsByPage.get(page);
   if(!canvasInfo){
@@ -407,6 +440,7 @@ async function captureZoneFrame(page, shot, phase, label) {
           frameBarrier:prepared.frameBarrier,canvas:canvasInfo,
           png:{width:pngAudit.width,height:pngAudit.height,bytes:pngAudit.byteLength,sha256:pngAudit.sha256},
           visualAudit:blobPayload.imageAudit,
+          resolvedCamera:prepared.camera,cameraSurfaceReadback:prepared.cameraSurfaceReadback,
           coastalIntegration:prepared.coastalIntegration,
           coastalPbrTextures:prepared.coastalPbrTextures,
           coastalStatePrepared:prepared.coastalStatePrepared,
@@ -453,6 +487,7 @@ async function captureZoneFrame(page, shot, phase, label) {
   return {
     buffer:bytes,method,...pngAudit,
     visualAudit:captureResult.imageAudit||{method:'Pillow report audit',pending:true},
+    camera:prepared.camera,cameraSurfaceReadback:prepared.cameraSurfaceReadback,
     waterReadback:prepared.waterReadback,captureMs:Date.now()-captureStartedAt,captureErrors,
     frameBarrier:{...prepared.frameBarrier,screenshotElapsedMs:captureResult.elapsedMs,samples:captureResult.samples},
     cameraReadback:prepared.cameraReadback,cameraVerified:prepared.cameraVerified,
@@ -555,7 +590,7 @@ async function buildComparisonShots(page) {
   const closeupMode=captureScope==='full'||captureScope==='island-coast-closeup-24'||captureScope==='island-coast-smoke-4';
   const viewProfiles=[
     // Preserve the proven horizontal shoreline framing; lower only the camera to reveal the sand and foam detail.
-    {id:'surf-foam',label:'Espuma y rompiente',cameraHeight:4.2,targetHeight:.08,cameraOffsetMeters:7.5,targetOffsetMeters:-.6,closeupCameraOffsetMeters:-.55,closeupTargetOffsetMeters:.55,closeupCameraHeight:.85},
+    {id:'surf-foam',label:'Espuma y rompiente',cameraHeight:4.2,targetHeight:.08,cameraOffsetMeters:7.5,targetOffsetMeters:-.6,closeupCameraOffsetMeters:-1.2,closeupTargetOffsetMeters:2.8,closeupCameraHeight:.85},
     {id:'wet-dry-transition',label:'Arena húmeda y seca',cameraHeight:7.5,targetHeight:.08,cameraOffsetMeters:6.0,targetOffsetMeters:-5.0,closeupCameraOffsetMeters:-.55,closeupTargetOffsetMeters:.50,closeupCameraHeight:.70}
   ];
   const selectedIslandNumber=Number.parseInt(process.env.HRAFN_CAPTURE_ISLAND_INDEX||'1',10);
@@ -1081,6 +1116,7 @@ try {
   for (const shot of comparisonPlan.shots) {
     const phase=phases.find(item=>item.id===shot.phaseId);
     const result=await captureZoneFrameWithRetry(before.page,shot,phase,'before');
+    if(result.cameraSurfaceReadback){shot.camera=result.camera;shot.cameraSurfaceReadback=result.cameraSurfaceReadback;shot.cameraSurfaceResolved=true;}
     const referenceCameraVerified=shot.referenceCamera?cameraReadbackMatchesReference(result.cameraReadback,shot.referenceCamera):null;
     if(shot.referenceCamera&&!referenceCameraVerified)throw new Error(shot.zoneId+'/'+shot.phaseId+': la cámara ANTES no coincide con la posición guardada en la captura original.');
     const relative=path.join('before',shot.zoneId,shot.phaseId+'.png');
@@ -1091,7 +1127,8 @@ try {
     const capture={zoneId:shot.zoneId,zoneLabel:shot.zoneLabel,islandIndex:shot.islandIndex,phase:shot.phaseId,hour:phase.hour,
       file:relative.replaceAll(path.sep,'/'),bytes:result.byteLength,width:result.width,height:result.height,sha256:result.sha256,
       method:result.method,cameraProfile:shot.inspectionPurpose,cameraAngleDegrees:shot.cameraAngleDegrees,
-      camera:shot.camera,cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,cameraControlMode:result.cameraControlMode,
+      camera:shot.camera,cameraSurfaceReadback:result.cameraSurfaceReadback||shot.cameraSurfaceReadback||null,
+      cameraReadback:result.cameraReadback,cameraVerified:result.cameraVerified,cameraControlMode:result.cameraControlMode,
       coastalIntegration:result.coastalIntegration||null,coastalPbrTextures:result.coastalPbrTextures||null,coastalStatePrepared:result.coastalStatePrepared||null,
       referenceRunId:shot.sourceOriginalRunId||null,referenceZoneId:shot.sourceOriginalZoneId||null,
       referenceCamera:shot.referenceCamera||null,referenceCameraVerified,
