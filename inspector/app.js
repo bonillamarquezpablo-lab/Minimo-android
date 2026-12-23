@@ -1504,6 +1504,7 @@
     }
   }
   // Keep the new Island 1 batch discoverable before the linked and archived camera sets.
+  // The searchable mobile chooser is built from the same verified public comparison catalogue.
   function zonePickerGroup(zone){
     const id=String(zone?.id||'');
     if(id.startsWith('latest:')||id.startsWith('recent:'))return {key:'new',label:'NUEVAS CAPTURAS',badge:'NUEVA'};
