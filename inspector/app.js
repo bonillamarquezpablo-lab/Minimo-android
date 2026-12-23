@@ -974,7 +974,7 @@
       if(profile.includes('wet-dry-transition'))return 'Arena húmeda y seca';
       if(profile.includes('surf-foam'))return 'Espuma y rompiente';
       const label=String(zone.label||zone.id||'Vista de costa')
-        .replace(/^(?:NUEVAS · ISLA 01|ÚLTIMA TANDA PUBLICADA|PRIMEROS PLANOS RECIENTES · INDEPENDIENTES|PRIMEROS PLANOS ENLAZADOS|COMPARACIONES ENLAZADAS|ARCHIVO HISTÓRICO|ARCHIVO ORIGINAL) · /,'')
+        .replace(/^(?:NUEVAS · ISLA \\d+|RECIENTES · ENCUADRES INDEPENDIENTES|ÚLTIMA TANDA PUBLICADA|PRIMEROS PLANOS RECIENTES · INDEPENDIENTES|PRIMEROS PLANOS ENLAZADOS|COMPARACIONES ENLAZADAS|ARCHIVO HISTÓRICO|ARCHIVO ORIGINAL) · /,'')
         .replace(/^Isla\s+\d+\s*[—-]\s*/i,'')
         .replace(/\s*[—-]\s*encuadre\s+\d+(?:\/\d+)?$/i,'').trim();
       return label||'Vista de costa';
