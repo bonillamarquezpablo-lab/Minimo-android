@@ -64,8 +64,8 @@ assert.ok(js.includes("move(sections.get(\"comparativa\"),\"wbCaptureComparisonS
 const compareCardPosition=html.indexOf('<article class="panel compare-panel capture-lab">');
 const quickCapturePosition=html.indexOf('<article class="panel capture-request-panel"');
 const recentCapturePosition=html.indexOf('id="captureRecentGrid"');
-assert.ok(compareCardPosition>=0&&quickCapturePosition>compareCardPosition&&recentCapturePosition>quickCapturePosition,
-  "Capturas must follow the reference order: comparator, quick capture, then recent verified views.");
+assert.ok(compareCardPosition>=0&&recentCapturePosition>compareCardPosition&&quickCapturePosition>recentCapturePosition,
+  "Capturas must follow the compact gallery order: comparator, island carousel, then optional quick capture.");
 assert.ok(html.indexOf('id="evidenceGrid"')<html.indexOf('<section class="section" id="comparativa">'),
   "Automatic test evidence stays in Tests; Capturas gets its own verified comparison-view strip.");
 assert.ok(html.includes('data-capture-phase-choice="dawn"')&&html.includes('data-capture-phase-choice="noon"')&&html.includes('data-capture-phase-choice="dusk"')&&html.includes('data-capture-phase-choice="midnight"')&&html.includes('data-capture-phase-choice="all"'),
