@@ -5033,7 +5033,7 @@ void main(void){
   if(!ready)throw new Error('La arena V2 no está activa en la isla '+(index+1)+': '+JSON.stringify(result));
   return result;
  }
- async function prepareCoastalBeachStateForInspection({islandIndex,timeoutMs=120000}={}){
+ async function prepareCoastalBeachStateForInspection({islandIndex,timeoutMs=120000,cameraBearingRadians=null}={}){
   if(!testModeEnabled)throw new Error('La preparación costera de inspección solo está disponible en ?test=1.');
   const textureMaps=await prepareCoastalPbrTextures({timeoutMs});
   // Hold automatic beach scheduling while the inspection owns this island's coastal state.
@@ -5098,6 +5098,54 @@ void main(void){
   const wetPeak=wetSamples.length?Math.max(...wetSamples):0;
   const dryMinimum=drySamples.length?Math.min(...drySamples):1;
   const wetDryContrastVerified=wetSamples.length>=4&&drySamples.length>=12&&wetPeak>=.045&&dryMinimum<.03;
+  let cameraSector=null;
+  if(Number.isFinite(cameraBearingRadians)){
+   const bearing=((Number(cameraBearingRadians)%(Math.PI*2))+(Math.PI*2))%(Math.PI*2);
+   const shoreline=shorelineFoamRadius(island,bearing,oceanTime,islandIndex);
+   const offsets=Array.from({length:29},(_,sample)=>Number((-3.5+sample*.25).toFixed(2)));
+   const radialProfile=Number.isFinite(shoreline)?offsets.map(offset=>{
+    const radius=shoreline+offset,x=island.x+Math.cos(bearing)*radius,z=island.z+Math.sin(bearing)*radius;
+    const renderedY=renderedTerrainSurfaceAt(x,z);
+    const analyticY=terrainHeightOnIsland(island,x,z)+terrainDeformationAt(islandIndex,x,z);
+    const waterY=coastalWaterHeight(x,z,oceanTime);
+    const wetness=layer.coastalState.sampleWetnessBilinear(x,z,island.x,island.z);
+    return {offsetMeters:offset,radiusMeters:Number(radius.toFixed(3)),renderedTerrainY:Number(renderedY.toFixed(4)),
+     analyticTerrainY:Number(analyticY.toFixed(4)),waterY:Number(waterY.toFixed(4)),
+     waterDepthMeters:Number((waterY-renderedY).toFixed(4)),analyticWaterGapMeters:Number((waterY-analyticY).toFixed(4)),
+     wetness:Number(wetness.toFixed(4))};
+   }):[];
+   const foamSector=tidalFoamMeshes.find(item=>item&&item.index===islandIndex);
+   const segmentCount=Number(foamSector?.segments)||0;
+   const column=segmentCount?Math.round(bearing/(Math.PI*2)*segmentCount)%segmentCount:0;
+   const rowMaxAlpha=(colors,rowCount)=>{
+    if(!colors||!rowCount||!foamSector?.cols)return [];
+    return Array.from({length:rowCount},(_,row)=>{
+     let peak=0;
+     for(let delta=-8;delta<=8;delta++){
+      const col=(column+delta+segmentCount)%segmentCount;
+      peak=Math.max(peak,Number(colors[(row*foamSector.cols+col)*4+3])||0);
+     }
+     return Number(peak.toFixed(4));
+    });
+   };
+   const shorelineAtColumn=segmentCount?Number(foamSector.lastShoreline[column]):NaN;
+   const foamAlpha=rowMaxAlpha(foamSector?.colors,foamSector?.rows);
+   const waveBodyAlpha=rowMaxAlpha(foamSector?.waveBodyColors,foamSector?.waveBodyRows);
+   const washAlpha=rowMaxAlpha(foamSector?.washColors,foamSector?.washRows);
+   const sampleAtZero=radialProfile.find(item=>item.offsetMeters===0)||null;
+   cameraSector={
+    bearingRadians:Number(bearing.toFixed(5)),bearingDegrees:Number((bearing*180/Math.PI).toFixed(2)),
+    shorelineRadiusMeters:Number.isFinite(shoreline)?Number(shoreline.toFixed(3)):null,
+    foamColumn:column,foamColumnShorelineMeters:Number.isFinite(shorelineAtColumn)?Number(shorelineAtColumn.toFixed(3)):null,
+    shorelineSample:sampleAtZero,radialProfile,
+    foam:{peakAlpha:Math.max(0,...foamAlpha),visibleRows:foamAlpha.filter(value=>value>.025).length,alphaByRow:foamAlpha},
+    waveBody:{peakAlpha:Math.max(0,...waveBodyAlpha),visibleRows:waveBodyAlpha.filter(value=>value>.025).length,alphaByRow:waveBodyAlpha},
+    wash:{peakAlpha:Math.max(0,...washAlpha),visibleRows:washAlpha.filter(value=>value>.025).length,alphaByRow:washAlpha},
+    backwashVelocity:Number(foamSector?.backwashVelocity?.[column]||0),
+    retreatResidue:Number(foamSector?.retreatResidue?.[column]||0),
+    method:'camera-bearing-rendered-terrain-water-depth-wetness-and-live-foam-alpha'
+   };
+  }
   const foam=tidalFoamMeshes.find(item=>item&&item.index===islandIndex);
   const coast=getWaterCoastDiagnostics();
   const validFoamSegments=Number(coast.foamValidIntersections)||0;
@@ -5111,6 +5159,7 @@ void main(void){
     verticesUpdated:layer.baseY.length,workPending:workState.pending,reused},
    wetDry:{contrastVerified:wetDryContrastVerified,wetSamples:wetSamples.length,drySamples:drySamples.length,
     wetPeak:Number(wetPeak.toFixed(3)),dryMinimum:Number(dryMinimum.toFixed(3))},
+   cameraSector,
    foam:{ready:foamReady,visible:!!foam?.mesh?.isVisible,validSegments:validFoamSegments,activeSegments:activeFoamSegments},
    elapsedMs:Number((performance.now()-started).toFixed(1))
   };
