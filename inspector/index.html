@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#080d16">
 <meta name="description" content="Centro de inspección de EL SIN NOMBRE: informes, rendimiento, mundo, personajes y pruebas.">
 <title>Inspector Center · EL SIN NOMBRE</title>
-<link rel="stylesheet" href="style.css?v=phase1-live-11">
-<link rel="stylesheet" href="unified-workbench.css?v=25">
+<link rel="stylesheet" href="style.css?v=phase1-live-12">
+<link rel="stylesheet" href="unified-workbench.css?v=40">
 </head>
 <body>
 <div class="app-shell">
@@ -324,8 +324,12 @@
 
         <div class="capture-visual-column">
           <div class="capture-viewer-toolbar">
-            <div><span class="capture-viewer-label">VISOR</span><strong>Desliza para comparar las dos versiones</strong></div>
-
+            <div class="capture-viewer-copy"><span class="capture-viewer-label">VISOR</span><strong>Antes / después</strong></div>
+          </div>
+          <div class="capture-zone-quick-row" aria-label="Cambiar zona de la comparación">
+            <label for="compareZone">ZONA</label>
+            <select id="compareZone" aria-label="Cambiar zona de la comparación" aria-describedby="compareZoneMeta"><option value="">Esperando capturas…</option></select>
+            <span id="compareZoneMeta" class="capture-zone-meta-sr">Las zonas aparecerán al terminar una inspección profunda.</span>
           </div>
           <div class="compare-stage capture-compare-stage" id="compareStage" hidden>
             <img id="beforeImage" alt="Escena ANTES">
@@ -380,26 +384,15 @@
             <div><span class="capture-lab-kicker">GALERÍA DEL ARCHIPIÉLAGO</span><h3 id="captureRecentTitle">Elige una isla</h3></div>
             <span id="captureRecentMeta" aria-live="polite">Cargando islas…</span>
           </div>
-          <div class="capture-island-gallery-hint">Desliza las islas: cada tarjeta abre la comparación más reciente. En «Opciones» puedes elegir otras vistas y acceder al archivo anterior.</div>
+          <div class="capture-island-gallery-hint">Toca una isla para ver sus últimas capturas.</div>
           <div class="capture-recent-grid capture-island-carousel" id="captureRecentGrid" role="list" aria-label="Galería de islas">
             <div class="capture-recent-empty">Las tarjetas de las islas aparecerán aquí cuando haya comparaciones verificadas.</div>
           </div>
         </section>
 
         <details class="capture-comparison-options">
-          <summary>Zona, hora y archivos de comparación <span>Opciones</span></summary>
+          <summary>Horario y opciones avanzadas <span>Opcional</span></summary>
         <div class="capture-compact-selectors">
-          <div class="capture-zone-select" aria-labelledby="captureZoneTitle">
-            <div class="capture-zone-copy">
-              <span class="capture-step-index">ZONA</span>
-              <h4 id="captureZoneTitle">Área del mundo</h4>
-              <p id="compareZoneMeta">Las zonas aparecerán al terminar una inspección profunda.</p>
-            </div>
-            <div class="capture-zone-control">
-              <label for="compareZone">SELECCIONAR ZONA</label>
-              <select id="compareZone" aria-label="Zona del mundo para comparar"><option value="">Esperando capturas…</option></select>
-            </div>
-          </div>
           <section class="capture-phase-section" aria-labelledby="capturePhaseTitle">
             <div class="capture-section-heading">
               <div><span class="capture-step-index">HORA</span><h4 id="capturePhaseTitle">Momento del día</h4></div>
@@ -571,7 +564,7 @@
     <button class="guide-finish" id="guideFinish" type="button">Terminar guía</button>
   </aside>
 </div>
-<script src="app.js?v=20261223.2" defer></script>
+<script src="app.js?v=20261223.17" defer></script>
 <script type="module" src="phase1-live.js?v=12"></script>
 <script src="explorer-patrol.js?v=2" defer></script>
 <script src="../scripts/diagnostic-triage-core.js?v=1" defer></script>
