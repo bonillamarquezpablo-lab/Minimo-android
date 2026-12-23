@@ -21,7 +21,7 @@
   const formatElapsed=ms=>{if(!Number.isFinite(ms)||ms<0)return '—';const s=Math.round(ms/1000);if(s<60)return s+' s';const m=Math.floor(s/60),r=s%60;return m+' min '+String(r).padStart(2,'0')+' s';};
   let chosenLevel='quick',activeRun=null,progressData=null,jobsData=null,activePhase='dawn',activeCompareZone='',comparePosition=50,differenceVisible=false,comparisonMode='wipe',radarData=null,selectedIsland=null,selectedStructure=null;
   let publishedComparisonData=null,publishedComparisonRun=null,lastPublishedComparisonLookupAt=0;
-  let originalComparisonData=null,focusedComparisonData=null,recentComparisonData=null,latestComparisonData=null,comparisonCatalog=null,lastCatalogLookupAt=0;
+  let originalComparisonData=null,focusedComparisonData=null,recentComparisonData=null,latestComparisonData=null,comparisonCatalog=null,lastCatalogLookupAt=0,comparisonCatalogWarning='';
   let importedComparison=null;
   const importedComparisonObjectUrls=new Set();
   let currentToken='',refreshTimer=null,fetchBusy=false,refreshQueued=false,launching=false,latestRuns=[],activeRuns=[],selectedRunId=null,lastError=null,lastRunsFetchAt=0,lastJobsFetchAt=0,jobsRunId=null,lastProgressFetchAt=0,progressRunId=null,progressRunStatus=null,usedCachedApiResponse=false;
@@ -388,25 +388,33 @@
       const referencePairs=(focused.zones||[]).reduce((total,zone)=>total+
         (zone.phases||[]).filter(row=>row?.before?.referenceCameraVerified===true&&row?.after?.referenceCameraVerified===true).length,0);
       if(referencePairs!==16)return false;
-      if(recentId&&(!hasPublishedComparison(recent)||String(recent.runId)!==recentId||
-         recent.capturePlan?.scope!=='island-coast-closeup-24'||
-         recent.previewPersistence?.completeness!=='complete'||countVerifiedComparisonPairs(recent)!==24))return false;
-      if(latestId&&(!hasPublishedComparison(latest)||String(latest.runId)!==latestId||
-         latest.capturePlan?.scope!==String(catalog.latest.captureScope)||
-         latest.previewPersistence?.completeness!=='complete'||
-         countVerifiedComparisonPairs(latest)!==Number(catalog.latest.pairCount)))return false;
+      const recentValid=!!(recentId&&hasPublishedComparison(recent)&&String(recent.runId)===recentId&&
+         recent.capturePlan?.scope==='island-coast-closeup-24'&&
+         recent.previewPersistence?.completeness==='complete'&&countVerifiedComparisonPairs(recent)===24);
+      const latestValid=!!(latestId&&hasPublishedComparison(latest)&&String(latest.runId)===latestId&&
+         latest.capturePlan?.scope===String(catalog.latest?.captureScope||'')&&
+         latest.previewPersistence?.completeness==='complete'&&
+         countVerifiedComparisonPairs(latest)===Number(catalog.latest?.pairCount));
+      // A stale or briefly unavailable new index must not hide the original archive.
+      comparisonCatalogWarning=(recentId&&!recentValid)||(latestId&&!latestValid)
+        ?'La última tanda no se ha podido cargar por completo. El archivo y las comparaciones enlazadas siguen disponibles.'
+        :'';
       const previousLatestId=String(comparisonCatalog?.latest?.runId||'');
+      const availableRecent=recentValid?recent:null;
+      const availableLatest=latestValid?latest:null;
       comparisonCatalog=catalog;
       originalComparisonData=original;
       focusedComparisonData=focused;
-      recentComparisonData=recentId?recent:null;
-      latestComparisonData=latestId?latest:null;
-      publishedComparisonData=mergePublishedComparisonSets(original,focused,catalog,recentComparisonData,latestComparisonData);
-      if(latestId&&latestId!==previousLatestId&&latest?.zones?.length){
-        const prefix=recentId===latestId?'recent:':'latest:';
-        activeCompareZone=prefix+latest.zones[0].id;
+      recentComparisonData=availableRecent;
+      latestComparisonData=availableLatest;
+      publishedComparisonData=mergePublishedComparisonSets(original,focused,catalog,availableRecent,availableLatest);
+      const newestAvailable=availableLatest||availableRecent;
+      if(newestAvailable?.zones?.length&&String(newestAvailable.runId)!==previousLatestId){
+        const prefix=availableLatest&&String(availableLatest.runId)!==String(availableRecent?.runId||'')?'latest:':'recent:';
+        activeCompareZone=prefix+newestAvailable.zones[0].id;
       }
-      publishedComparisonRun={id:latestId||recentId||focusedId,status:'completed',name:latestId?'Última tanda y archivo de comparaciones':recentId?'Archivo original y primeros planos recientes':'Comparación cercana enlazada al archivo original'};
+      publishedComparisonRun={id:newestAvailable?.runId||focusedId,status:'completed',
+        name:newestAvailable?'Últimas capturas y archivo de comparaciones':'Archivo original y primeros planos enlazados'};
       lastPublishedComparisonLookupAt=Date.now();
       return true;
     }catch(_){return false;}
@@ -1495,6 +1503,93 @@
       updateCaptureDownloadButtons();
     }
   }
+  function zonePickerGroup(zone){
+    const id=String(zone?.id||'');
+    if(id.startsWith('latest:')||id.startsWith('recent:'))return {key:'new',label:'NUEVAS CAPTURAS',badge:'NUEVA'};
+    if(id.startsWith('focus:'))return {key:'linked',label:'PRIMEROS PLANOS ENLAZADOS',badge:'ENLAZADA'};
+    return {key:'archive',label:'ARCHIVO ORIGINAL',badge:'ARCHIVO'};
+  }
+  function zonePickerTitle(zone){
+    return String(zone?.label||zone?.id||'Comparación')
+      .replace(/^(?:ÚLTIMA TANDA PUBLICADA|PRIMEROS PLANOS RECIENTES · INDEPENDIENTES|PRIMEROS PLANOS ENLAZADOS|ARCHIVO ORIGINAL)\s*[·:]\s*/i,'')
+      .replace(/^PRIMER PLANO\s*[·:]\s*/i,'');
+  }
+  function zonePickerProfile(zone){
+    const profile=String(zone?.cameraProfile||zone?.capturePurpose||'');
+    if(profile==='surf-foam')return 'Espuma y rompiente';
+    if(profile==='wet-dry-transition')return 'Arena húmeda y seca';
+    const title=zonePickerTitle(zone).replace(/^Isla\s+0*\d+\s*[—–-]\s*/i,'');
+    return title.replace(/\s*[—–-]\s*encuadre\s+\d+\/\d+$/i,'').trim()||'Vista costera';
+  }
+  function setZonePickerOpen(open){
+    const menu=$('compareZoneMenu'),trigger=$('compareZoneTrigger');
+    if(!menu||!trigger)return;
+    menu.hidden=!open;
+    trigger.setAttribute('aria-expanded',String(!!open));
+    trigger.classList.toggle('is-open',!!open);
+    if(open){filterZonePickerOptions();$('compareZoneSearch')?.focus();}
+  }
+  function filterZonePickerOptions(){
+    const search=$('compareZoneSearch'),list=$('compareZoneOptions');
+    if(!search||!list)return;
+    const query=search.value.trim().toLocaleLowerCase('es');
+    list.querySelectorAll('[data-compare-zone-option]').forEach(button=>{
+      button.hidden=!!query&&!button.textContent.toLocaleLowerCase('es').includes(query);
+    });
+    list.querySelectorAll('[data-zone-picker-group]').forEach(group=>{
+      group.hidden=!group.querySelector('[data-compare-zone-option]:not([hidden])');
+    });
+  }
+  function renderZonePicker(zones,selectedZone){
+    const trigger=$('compareZoneTrigger'),menu=$('compareZoneMenu'),list=$('compareZoneOptions');
+    const native=$('compareZone'),title=$('compareZoneCurrent'),badge=$('compareZoneBadge');
+    if(!trigger||!menu||!list||!native)return;
+    if(!Array.isArray(zones)||!zones.length||!selectedZone){
+      trigger.disabled=true;
+      if(title)title.textContent='Esperando nuevas capturas…';
+      if(badge)badge.textContent='SIN CAPTURAS';
+      list.replaceChildren();native.disabled=true;return;
+    }
+    trigger.disabled=false;
+    const group=zonePickerGroup(selectedZone);
+    const island=Number.isInteger(selectedZone.islandIndex)?selectedZone.islandIndex+1:null;
+    if(badge)badge.textContent=group.key==='new'?(island?'NUEVA · ISLA '+String(island).padStart(2,'0'):'NUEVA TANDA'):group.badge;
+    const view=zonePickerTitle(selectedZone).match(/encuadre\s+\d+\/\d+/i);
+    if(title)title.textContent=zonePickerProfile(selectedZone)+(view?' · '+view[0]:'');
+    const signature=zones.map(zone=>String(zone.id)+':'+String(zone.label||'')).join('|');
+    if(native.dataset.signature!==signature){
+      native.replaceChildren();
+      zones.forEach(zone=>{const option=document.createElement('option');option.value=zone.id;option.textContent=zone.label||zone.id;native.appendChild(option);});
+      native.dataset.signature=signature;
+    }
+    native.disabled=false;native.value=selectedZone.id;
+    list.replaceChildren();
+    [
+      {key:'new',label:'NUEVAS CAPTURAS'},
+      {key:'linked',label:'PRIMEROS PLANOS ENLAZADOS'},
+      {key:'archive',label:'ARCHIVO ORIGINAL'}
+    ].forEach(definition=>{
+      const items=zones.filter(zone=>zonePickerGroup(zone).key===definition.key);
+      if(!items.length)return;
+      const section=document.createElement('section');
+      section.className='capture-zone-option-group';section.dataset.zonePickerGroup=definition.key;
+      const heading=document.createElement('h5');heading.className='capture-zone-option-heading';
+      heading.textContent=definition.label+(definition.key==='new'?' · '+items.length+' vistas':' · '+items.length+' zonas');
+      section.appendChild(heading);
+      items.forEach(zone=>{
+        const button=document.createElement('button');
+        button.type='button';button.className='capture-zone-option';button.dataset.compareZoneOption=zone.id;
+        button.setAttribute('role','option');button.setAttribute('aria-selected',String(zone.id===selectedZone.id));
+        const number=Number.isInteger(zone.islandIndex)?String(zone.islandIndex+1).padStart(2,'0'):'—';
+        const zoneView=zonePickerTitle(zone).match(/encuadre\s+(\d+\/\d+)/i);
+        button.innerHTML='<span class="capture-zone-option-copy"><small>ISLA '+number+(zoneView?' · VISTA '+esc(zoneView[1]):'')+'</small><strong>'+esc(zonePickerProfile(zone))+'</strong></span><span class="capture-zone-option-mark" aria-hidden="true">'+(zone.id===selectedZone.id?'✓':'›')+'</span>';
+        section.appendChild(button);
+      });
+      list.appendChild(section);
+    });
+    filterZonePickerOptions();
+  }
+
   function setCompareControlsEnabled(enabled,hasDifference=false){
     const range=$('compareRange'),reset=$('compareReset'),fullscreen=$('compareFullscreen'),difference=$('differenceToggle');
     if(range)range.disabled=!enabled||comparisonMode==='side-by-side';
@@ -1540,6 +1635,7 @@
         automaticStatus.textContent='Archivo original: '+publishedData.sourceSets.originalPairCount+' parejas · Primeros planos enlazados: '+publishedData.sourceSets.focusedPairCount+' parejas'+recentSummary+latestSummary+' · '+zones.length+' zonas cargadas · '+(publishedData.builds?.before?.build||'ANTES')+' → '+(publishedData.builds?.after?.build||'DESPUÉS')+'. Todo listo; no hace falta importar ningún ZIP.';
       }else{
         automaticStatus.textContent='Comparación cargada automáticamente · '+zones.length+' zonas · '+verifiedPairs+' parejas verificadas · '+(publishedData.builds?.before?.build||'ANTES')+' → '+(publishedData.builds?.after?.build||'DESPUÉS')+'. No hace falta importar el ZIP.';
+      if(comparisonCatalogWarning)automaticStatus.textContent+=' · '+comparisonCatalogWarning;
       }
     }
     const persistence=data?.previewPersistence||manifest?.capturePersistence;
@@ -1556,7 +1652,9 @@
     const zoneSelect=$('compareZone');
     let selectedZone=null,selectedPreviews=null,selectedPhase=null,stripMode=false;
     if(zones.length){
-      if(!activeCompareZone||!zones.some(zone=>zone.id===activeCompareZone))activeCompareZone=zones[0].id;
+      const preferredZone=zones.find(zone=>String(zone.id||'').startsWith('latest:'))||
+        zones.find(zone=>String(zone.id||'').startsWith('recent:'))||zones[0];
+      if(!activeCompareZone||!zones.some(zone=>zone.id===activeCompareZone))activeCompareZone=preferredZone.id;
       selectedZone=zones.find(zone=>zone.id===activeCompareZone)||zones[0];
       selectedPreviews=previews[selectedZone.id]||selectedZone.previews||null;
       if(zoneSelect){
@@ -1575,6 +1673,7 @@
         zoneSelect.value=selectedZone.id;
         if(current&&current!==selectedZone.id)zoneSelect.value=selectedZone.id;
       }
+      renderZonePicker(zones,selectedZone);
       const island=Number.isInteger(selectedZone.islandIndex)?' · Isla '+(selectedZone.islandIndex+1):'';
       $('compareZoneMeta').textContent=(selectedZone.label||selectedZone.id)+island+' · cámara y hora sincronizadas en ambos builds';
       const phaseRows=selectedZone.phases||selectedPreviews?.phases||[];
@@ -1764,6 +1863,24 @@
   }
   document.querySelectorAll('[data-phase]').forEach(button=>button.addEventListener('click',()=>{activePhase=button.dataset.phase;document.querySelectorAll('[data-phase]').forEach(x=>x.setAttribute('aria-pressed',String(x===button)));renderCompare(progressData);}));
   $('compareZone')?.addEventListener('change',event=>{activeCompareZone=event.target.value;renderCompare(progressData);});
+  $('compareZoneTrigger')?.addEventListener('click',()=>{
+    const menu=$('compareZoneMenu');
+    setZonePickerOpen(!!menu?.hidden);
+  });
+  $('compareZoneSearch')?.addEventListener('input',filterZonePickerOptions);
+  $('compareZoneOptions')?.addEventListener('click',event=>{
+    const option=event.target.closest('[data-compare-zone-option]');
+    if(!option)return;
+    activeCompareZone=option.dataset.compareZoneOption||'';
+    const native=$('compareZone');
+    if(native)native.value=activeCompareZone;
+    setZonePickerOpen(false);
+    renderCompare(progressData);
+  });
+  document.addEventListener('click',event=>{
+    if(!event.target.closest('.capture-zone-picker'))setZonePickerOpen(false);
+  });
+  document.addEventListener('keydown',event=>{if(event.key==='Escape')setZonePickerOpen(false);});
   $('compareDownloadBefore')?.addEventListener('click',()=>downloadCurrentCapture('before'));
   $('compareDownloadAfter')?.addEventListener('click',()=>downloadCurrentCapture('after'));
   $('compareDownloadDifference')?.addEventListener('click',()=>downloadCurrentCapture('difference'));
