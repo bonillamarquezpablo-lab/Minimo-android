@@ -660,7 +660,7 @@ async function buildComparisonShots(page) {
           const clock=window.__ELSN_ATMOSPHERE_CONTROLS;
           if(!api||typeof api.measureRenderedFootprint!=='function'||!Array.isArray(api.islands)||
              !clock||typeof clock.pause!=='function'||typeof clock.setTime!=='function'||
-             typeof api.setWaterState!=='function'||typeof api.snapshot!=='function'){
+             typeof api.setWaterState!=='function'||typeof api.diagnostics!=='function'){
             throw new Error('El juego no expone la medición de costa real necesaria para las cámaras de primer plano.');
           }
           const island=api.islands[islandIndex];
@@ -670,10 +670,14 @@ async function buildComparisonShots(page) {
           clock.pause();
           clock.setTime(referenceHour);
           api.setWaterState({time:referenceHour,tide:'natural',freeze:true});
-          const water=api.snapshot()||{};
-          if(!Number.isFinite(Number(water.oceanTime))||Math.abs(Number(water.oceanTime)-referenceHour)>.01||
-             water.tide?.mode!=='natural'){
-            throw new Error('No se pudo fijar la marea natural al medir la costa: '+JSON.stringify(water));
+          const water=api.diagnostics()||{};
+          const actualWaterTime=Number(water.waterTime);
+          const waterTideMode=water.forcedTideOffset===null||water.forcedTideOffset===undefined?'natural':'forced';
+          if(!Number.isFinite(actualWaterTime)||Math.abs(actualWaterTime-referenceHour)>.01||waterTideMode!=='natural'){
+            throw new Error('No se pudo fijar la marea natural al medir la costa: '+JSON.stringify({
+              waterTime:water.waterTime,forcedTideOffset:water.forcedTideOffset,tideMode:waterTideMode,
+              referenceHour,waterDebugSnapshot:water.waterDebugSnapshot
+            }));
           }
           const measurement=api.measureRenderedFootprint({
             islandIndex,
