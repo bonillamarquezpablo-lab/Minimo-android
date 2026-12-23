@@ -1797,9 +1797,9 @@
             const profile=String(zone.cameraProfile||zone.id||'');
             const view=profile.includes('wet-dry-transition')?'Arena':
               profile.includes('surf-foam')?'Espuma':'Vista';
-            const frame=sourceLabel.match(/encuadre\\s+(\\d+(?:\\/\\d+)?)/i)?.[1]||
-              String(zone.id||'').match(/view-(\\d+)$/i)?.[1]||'';
-            return [island,view,frame?frame.replace(/^(\\d+)$/,'$1/3'):''].filter(Boolean).join(' · ');
+            const frame=sourceLabel.match(/encuadre\s+(\d+(?:\/\d+)?)/i)?.[1]||
+              String(zone.id||'').match(/view-(\d+)$/i)?.[1]||'';
+            return [island,view,frame?frame.replace(/^(\d+)$/,'$1/3'):''].filter(Boolean).join(' · ');
           };
           groups.forEach(group=>{
             const entries=zones.filter(zone=>String(zone.id).startsWith(group.prefix));
