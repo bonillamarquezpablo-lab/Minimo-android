@@ -1674,10 +1674,9 @@
   function fitCompareStage(){
     const stage=$('compareStage');
     if(!stage||stage.hidden)return;
-    const parentWidth=stage.parentElement?.getBoundingClientRect().width||0;
-    const ownWidth=stage.getBoundingClientRect().width||0;
-    const viewportWidth=window.visualViewport?.width||window.innerWidth||0;
-    const width=Math.min(parentWidth||ownWidth||viewportWidth,viewportWidth||Infinity);
+    // Measure the actual image frame, not the wider card around it.
+    // The parent includes padding and was making the frame too tall on mobile.
+    const width=stage.getBoundingClientRect().width;
     if(!Number.isFinite(width)||width<80)return;
     const height=Math.round(width*9/16);
     stage.style.setProperty('display','block','important');
@@ -1690,6 +1689,9 @@
     stage.style.setProperty('flex','0 0 auto','important');
     stage.style.setProperty('align-self','flex-start','important');
     stage.querySelectorAll('img').forEach(image=>{
+      image.style.setProperty('display','block','important');
+      image.style.setProperty('visibility','visible','important');
+      image.style.setProperty('opacity','1','important');
       image.style.setProperty('height','100%','important');
       image.style.setProperty('max-height','100%','important');
       image.style.setProperty('object-position','center','important');
@@ -1784,11 +1786,21 @@
         if(zoneSelect.dataset.signature!==signature){
           zoneSelect.replaceChildren();
           const groups=[
-            {prefix:'latest:',label:'NUEVAS · ISLA 01'},
-            {prefix:'recent:',label:comparisonCatalog?.latest?.runId===comparisonCatalog?.recent?.runId?'NUEVAS · ISLA 01':'RECIENTES · ENCUADRES INDEPENDIENTES'},
-            {prefix:'focus:',label:'COMPARACIONES ENLAZADAS'},
-            {prefix:'original:',label:'ARCHIVO HISTÓRICO'}
+            {prefix:'latest:',label:'Última tanda'},
+            {prefix:'recent:',label:comparisonCatalog?.latest?.runId===comparisonCatalog?.recent?.runId?'Última tanda':'Primeros planos recientes'},
+            {prefix:'focus:',label:'Comparaciones enlazadas'},
+            {prefix:'original:',label:'Archivo original'}
           ];
+          const conciseZoneOptionLabel=zone=>{
+            const sourceLabel=String(zone.label||zone.id||'');
+            const island=Number.isInteger(zone.islandIndex)?'Isla '+(zone.islandIndex+1):'Costa';
+            const profile=String(zone.cameraProfile||zone.id||'');
+            const view=profile.includes('wet-dry-transition')?'Arena':
+              profile.includes('surf-foam')?'Espuma':'Vista';
+            const frame=sourceLabel.match(/encuadre\\s+(\\d+(?:\\/\\d+)?)/i)?.[1]||
+              String(zone.id||'').match(/view-(\\d+)$/i)?.[1]||'';
+            return [island,view,frame?frame.replace(/^(\\d+)$/,'$1/3'):''].filter(Boolean).join(' · ');
+          };
           groups.forEach(group=>{
             const entries=zones.filter(zone=>String(zone.id).startsWith(group.prefix));
             if(!entries.length)return;
@@ -1797,15 +1809,22 @@
             entries.forEach(zone=>{
               const option=document.createElement('option');
               option.value=zone.id;
-              option.textContent=(zone.label||zone.id).replace(/^NUEVAS · ISLA 01 · /,'');
+              option.textContent=conciseZoneOptionLabel(zone);
+              option.title=String(zone.label||zone.id||'');
               optgroup.appendChild(option);
             });
             zoneSelect.appendChild(optgroup);
           });
           const ungrouped=zones.filter(zone=>!groups.some(group=>String(zone.id).startsWith(group.prefix)));
           if(ungrouped.length){
-            const optgroup=document.createElement('optgroup');optgroup.label='OTRAS COMPARACIONES';
-            ungrouped.forEach(zone=>{const option=document.createElement('option');option.value=zone.id;option.textContent=zone.label||zone.id;optgroup.appendChild(option);});
+            const optgroup=document.createElement('optgroup');optgroup.label='Otras vistas';
+            ungrouped.forEach(zone=>{
+              const option=document.createElement('option');
+              option.value=zone.id;
+              option.textContent=conciseZoneOptionLabel(zone);
+              option.title=String(zone.label||zone.id||'');
+              optgroup.appendChild(option);
+            });
             zoneSelect.appendChild(optgroup);
           }
           zoneSelect.dataset.signature=signature;
