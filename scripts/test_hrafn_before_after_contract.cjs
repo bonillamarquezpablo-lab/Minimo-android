@@ -434,6 +434,8 @@ assert.match(report,/geometry\.get\("direction"\) != "land-to-sea"/);
 assert.match(report,/1\.1 <= camera_distance <= 1\.6/);
 assert.match(report,/1\.0 <= horizontal_distance <= 1\.2/);
 assert.match(report,/25\.0 <= look_down_angle <= 42\.0/);
+assert.match(report,/1\.1 <= captured_distance <= 1\.6/);
+assert.match(report,/not 1\.0 <= horizontal_distance <= 1\.2 or not 25\.0 <= look_down_angle <= 42\.0/);
 assert.match(capture,/lookDownAngleDegrees:Number\(\(Math\.atan2\(camera\.y-target\.y,Math\.hypot\(target\.x-camera\.x,target\.z-camera\.z\)\)\*180\/Math\.PI\)\.toFixed\(2\)\)/);
 assert.match(report,/targetRadialDistanceMeters.*cameraRadialDistanceMeters/);
 
