@@ -211,7 +211,7 @@ assert.ok(app.includes("image.style.setProperty('width','400%','important')") &&
 assert.ok(!app.includes("stage.style.setProperty('height','auto','important');") &&
   !app.includes("stage.style.setProperty('aspect-ratio','16 / 9','important');") &&
   app.includes("image.style.setProperty('position','absolute','important')") &&
-  app.includes("image.style.setProperty('z-index',image.id==='beforeImage'?'1':'2','important')") &&
+  app.includes("image.style.setProperty('z-index',image.id==='beforeImage'?'8':'9','important')") &&
   app.includes("image.style.setProperty('clip-path',sideBySide||index===0?'none':'inset(0 0 0 '+comparePosition+'%)','important')"),
   "The runtime positions both valid images explicitly, assigns their stacking order and applies the comparison wipe only to DESPUÉS.");
 assert.ok(app.includes("const height=Math.max(minHeight,Math.min(maxHeight,Math.round(width*9/16)));") &&
