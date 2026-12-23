@@ -167,9 +167,10 @@ assert.ok(css.includes("#comparativa #compareStage.capture-compare-stage") &&
  css.includes("object-fit:contain!important"),
  "The real mobile image frame must be forced to the landscape capture ratio without zoom cropping.");
 assert.ok(app.includes("document.querySelector('.capture-viewer-copy strong')") &&
- app.includes("stage.style.setProperty('aspect-ratio','16 / 9','important')") &&
+ app.includes("stage.style.setProperty('height',height+'px','important')") &&
+ app.includes("stage.style.setProperty('max-height',maxHeight+'px','important')") &&
  app.includes("zoneRow.style.setProperty('display','grid','important')"),
- "The runtime must preserve the viewer label, enforce the compact image size and keep the zone selector visible.");
+ "The runtime must preserve the viewer label, calculate a bounded height and keep the zone selector visible.");
 assert.ok(workbenchCss.includes("one authoritative responsive rule set") &&
  workbenchCss.includes("height:230px!important") &&
  workbenchCss.includes("max-height:230px!important") &&
