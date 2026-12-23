@@ -1017,10 +1017,21 @@
     grid.innerHTML=selected.map(group=>{
       const item=group.preferred;
       const isSelected=group.views.some(view=>view.zoneId===activeCompareZone);
-      const viewCount=group.views.length;
+      const counts={
+        fresh:group.views.filter(view=>view.source==='NUEVA').length,
+        recent:group.views.filter(view=>view.source==='RECIENTE').length,
+        linked:group.views.filter(view=>view.source==='PRIMER PLANO').length,
+        archive:group.views.filter(view=>view.source==='ARCHIVO').length
+      };
+      const viewSummary=[
+        counts.fresh?counts.fresh+' nuevas':null,
+        counts.recent?counts.recent+' recientes':null,
+        counts.linked?counts.linked+' primeros planos':null,
+        counts.archive?counts.archive+' archivo':null
+      ].filter(Boolean).join(' · ');
       return '<button class="capture-recent-card capture-island-card'+(isSelected?' is-selected':'')+'" type="button" data-recent-zone="'+esc(item.zoneId)+'" data-recent-phase="'+esc(item.phaseId)+'" data-island-index="'+group.index+'" aria-pressed="'+String(isSelected)+'" aria-label="Abrir Isla '+(group.index+1)+', '+esc(item.view)+'">'+
         '<span class="capture-recent-image"><img src="'+esc(item.after)+'" alt="Miniatura de Isla '+(group.index+1)+' · '+esc(item.view)+'" loading="lazy" decoding="async"><span>DESPUÉS · v'+esc(afterBuild)+'</span></span>'+
-        '<span class="capture-recent-card-copy"><strong>Isla '+String(group.index+1).padStart(2,'0')+'</strong><small>'+esc(item.view)+'</small><small class="capture-island-source">'+esc(item.source)+' · '+viewCount+' '+(viewCount===1?'vista':'vistas')+'</small><small class="capture-island-version">v'+esc(beforeBuild)+' → v'+esc(afterBuild)+'</small></span>'+
+        '<span class="capture-recent-card-copy"><strong>Isla '+String(group.index+1).padStart(2,'0')+'</strong><small>'+esc(item.view)+'</small><small class="capture-island-source">'+esc(item.source)+' · '+esc(viewSummary||'1 vista guardada')+'</small><small class="capture-island-version">v'+esc(beforeBuild)+' → v'+esc(afterBuild)+'</small></span>'+
       '</button>';
     }).join('');
     grid.querySelectorAll('[data-recent-zone]').forEach(button=>button.addEventListener('click',()=>{
