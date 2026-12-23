@@ -220,6 +220,20 @@ assert.ok(app.includes("const height=Math.max(minHeight,Math.min(maxHeight,Math.
  "The viewer height must be calculated from the rendered width and explicitly capped on phones.");
 assert.ok(app.includes("const frame=frameMatch?String(Number(frameMatch[1])):'';"),
  "Zone labels must remove leading zeros from camera frame numbers.");
+assert.ok(app.includes("async function generateDifferenceMap()") &&
+ app.includes("beforeContext.getImageData(0,0,outputWidth,outputHeight).data") &&
+ app.includes("afterContext.getImageData(0,0,outputWidth,outputHeight).data") &&
+ app.includes("mapContext.putImageData(mapPixels,0,0)") &&
+ app.includes("differenceImage.dataset.captureGenerated='true'"),
+ "The Map of Differences control must generate a transparent pixel-difference overlay from the verified before/after images when no stored diff PNG exists.");
+assert.ok(app.includes("difference.disabled=!enabled") &&
+ app.includes("const generated=image?.dataset.captureGenerated==='true'") &&
+ app.includes("if(generated){"),
+ "The difference map must be enabled once the pair is verified and its generated PNG must be downloadable.");
+assert.ok(app.includes("image.crossOrigin='anonymous'") &&
+ app.includes("differenceImage.style.setProperty('z-index','10','important')") &&
+ workbenchCss.includes("z-index:10!important"),
+ "The source images must be canvas-readable and the generated difference overlay must sit above them.");
 assert.ok(css.includes(".capture-recent-grid.capture-island-carousel") && css.includes("scroll-snap-type: x mandatory") && css.includes("overflow-x: auto") && css.includes(".capture-island-card.is-selected"),
  "The island gallery must behave as a horizontal touch carousel with a visible selected island.");
 
