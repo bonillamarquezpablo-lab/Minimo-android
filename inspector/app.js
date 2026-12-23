@@ -420,7 +420,8 @@
       publishedComparisonData=mergePublishedComparisonSets(original,focused,catalog,recentComparisonData,latestComparisonData);
       if(latestId&&latestId!==previousLatestId&&latest?.zones?.length){
         const prefix=recentId===latestId?'recent:':'latest:';
-        activeCompareZone=prefix+latest.zones[0].id;
+        const defaultLatestZone=latest.zones.find(zone=>/wet-dry-transition/.test(String(zone.id||'')))||latest.zones[0];
+        activeCompareZone=prefix+defaultLatestZone.id;
       }
       publishedComparisonRun={id:latestId||recentId||focusedId,status:'completed',name:latestId?'Última tanda y archivo de comparaciones':recentId?'Archivo original y primeros planos recientes':'Comparación cercana enlazada al archivo original'};
       lastPublishedComparisonLookupAt=Date.now();
