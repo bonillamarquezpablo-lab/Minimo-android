@@ -431,6 +431,17 @@
           </div>
         </div>
 
+        <section class="capture-recent-section capture-island-gallery" id="captureRecentViews" aria-labelledby="captureRecentTitle">
+          <div class="capture-recent-heading">
+            <div><span class="capture-lab-kicker">GALERÍA DEL ARCHIPIÉLAGO</span><h3 id="captureRecentTitle">Elige una isla</h3></div>
+            <span id="captureRecentMeta" aria-live="polite">Cargando islas…</span>
+          </div>
+          <div class="capture-island-gallery-hint">Desliza las tarjetas para recorrer las islas. Cada miniatura abre su comparación guardada.</div>
+          <div class="capture-recent-grid capture-island-carousel" id="captureRecentGrid" role="list" aria-label="Galería de islas">
+            <div class="capture-recent-empty">Las islas aparecerán aquí cuando haya comparaciones verificadas.</div>
+          </div>
+        </section>
+
         <details class="capture-metrics">
           <summary>Mediciones y resumen de capturas</summary>
           <div class="capture-overview-grid" aria-label="Resumen de la comparación">
@@ -458,6 +469,8 @@
           <p class="capture-method-note">Las dos versiones se capturan con la misma semilla, punto de cámara, zona y hora. Las diferencias de píxeles sirven como evidencia visual; no son una puntuación automática de calidad.</p>
         </details>
       </article>
+      <details class="capture-request-details">
+        <summary><strong>Nueva captura rápida</strong><span>Opcional · guardar una vista puntual</span></summary>
       <article class="panel capture-request-panel" aria-labelledby="captureRequestTitle">
         <div class="capture-request-heading">
           <div><span class="capture-lab-kicker">CAPTURA RÁPIDA</span><h3 id="captureRequestTitle">Nueva captura</h3><p>Elige isla, vista y hora. Solo se captura esa selección.</p></div>
@@ -494,6 +507,7 @@
         </div>
         <p class="capture-request-note">La primera vez tendrás que autorizar el inicio directo de GitHub en Ajustes avanzados. Las imágenes se guardarán en el historial del Centro.</p>
       </article>
+      </details>
     </section>
 
 
