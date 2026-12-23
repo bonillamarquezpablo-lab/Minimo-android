@@ -344,7 +344,9 @@
     };
     const latestIsSeparate=!!(latest&&String(latest.runId)!==String(recent?.runId||''));
     const latestSet=latestIsSeparate?namespace(latest,'latest','NUEVAS · ISLA 01'):{zones:[],previews:{}};
-    const recentSet=recent?namespace(recent,'recent','RECIENTES · ENCUADRES INDEPENDIENTES'):{zones:[],previews:{}};
+    const recentIsLatest=!!(recent&&latest&&String(recent.runId)===String(latest.runId));
+    const recentLabel=recentIsLatest?'NUEVAS · ISLA 01':'RECIENTES · ENCUADRES INDEPENDIENTES';
+    const recentSet=recent?namespace(recent,'recent',recentLabel):{zones:[],previews:{}};
     const detail=namespace(focused,'focus','COMPARACIONES ENLAZADAS');
     const archive=namespace(original,'original','ARCHIVO HISTÓRICO');
     const zones=[...latestSet.zones,...recentSet.zones,...detail.zones,...archive.zones];
@@ -996,7 +998,8 @@
         view:viewLabel(zone),profile,
         before:getPhaseCaptureUrl(zonePreviews,'before',row.id),
         after:getPhaseCaptureUrl(zonePreviews,'after',row.id),
-        source:source.startsWith('latest:')||source.startsWith('recent:')?'RECIENTE':
+        source:source.startsWith('latest:')?'NUEVA':
+          source.startsWith('recent:')?(index===0&&comparisonCatalog?.latest?.runId===comparisonCatalog?.recent?.runId?'NUEVA':'RECIENTE'):
           source.startsWith('focus:')?'PRIMER PLANO':'ARCHIVO',
         score:sourceRank(source)*100+(profile.includes('wet-dry-transition')?8:0)+(activeCompareZone===zone.id?1000:0)
       };
@@ -1683,7 +1686,7 @@
           zoneSelect.replaceChildren();
           const groups=[
             {prefix:'latest:',label:'NUEVAS · ISLA 01'},
-            {prefix:'recent:',label:'RECIENTES · ENCUADRES INDEPENDIENTES'},
+            {prefix:'recent:',label:comparisonCatalog?.latest?.runId===comparisonCatalog?.recent?.runId?'NUEVAS · ISLA 01':'RECIENTES · ENCUADRES INDEPENDIENTES'},
             {prefix:'focus:',label:'COMPARACIONES ENLAZADAS'},
             {prefix:'original:',label:'ARCHIVO HISTÓRICO'}
           ];
