@@ -91,7 +91,7 @@ assert.ok(workbenchCss.includes(".capture-lab-hero") &&
  "The comparison workspace must have a distinct responsive visual-lab layout.");
 
 assert.ok(/phase1-live\.js\?v=12/.test(html) &&
- /app\.js\?v=20261223\.5/.test(html),
+ /app\.js\?v=20261223\.6/.test(html),
  "The live report and zone comparison scripts must use fresh cache keys.");
 assert.ok(app.includes("function getPhaseCaptureUrl") && app.includes("evidence-zone-grid") && app.includes("evidence-card-state"),"The gallery must group full-resolution pairs by island and hour.");
 
@@ -177,6 +177,15 @@ assert.ok(workbenchCss.includes("#compareStage.capture-compare-stage:not([hidden
  app.includes("scheduleCompareStageFit") &&
  app.includes("new MutationObserver"),
  "The mobile comparison must stay compact when the workbench reparents it and after its images load.");
+assert.ok(app.includes("const width=stage.getBoundingClientRect().width;") &&
+ !app.includes("const parentWidth=stage.parentElement") &&
+ app.includes("const conciseZoneOptionLabel=zone=>") &&
+ app.includes("option.textContent=conciseZoneOptionLabel(zone)"),
+ "The comparison height must use its own visible width, and Android zone options must use concise labels.");
+assert.ok(workbenchCss.includes("#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #beforeImage{z-index:1!important}") &&
+ workbenchCss.includes("#afterImage{z-index:2!important}") &&
+ workbenchCss.includes("object-fit:cover!important"),
+ "Both verified capture images must be visible above the stage background in a deterministic layer order.");
 assert.ok(css.includes(".capture-recent-grid.capture-island-carousel") && css.includes("scroll-snap-type: x mandatory") && css.includes("overflow-x: auto") && css.includes(".capture-island-card.is-selected"),
  "The island gallery must behave as a horizontal touch carousel with a visible selected island.");
 
