@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#080d16">
 <meta name="description" content="Centro de inspección de EL SIN NOMBRE: informes, rendimiento, mundo, personajes y pruebas.">
 <title>Inspector Center · EL SIN NOMBRE</title>
-<link rel="stylesheet" href="style.css?v=phase1-live-11">
-<link rel="stylesheet" href="unified-workbench.css?v=26">
+<link rel="stylesheet" href="style.css?v=phase1-live-12">
+<link rel="stylesheet" href="unified-workbench.css?v=27">
 </head>
 <body>
 <div class="app-shell">
@@ -325,17 +325,11 @@
         <div class="capture-visual-column">
           <div class="capture-viewer-toolbar">
             <div class="capture-viewer-copy"><span class="capture-viewer-label">VISOR</span><strong>Antes / después</strong></div>
-            <div class="capture-zone-select capture-zone-quick-select" aria-labelledby="captureZoneTitle">
-              <div class="capture-zone-copy">
-                <span class="capture-step-index">ZONA</span>
-                <h4 id="captureZoneTitle">Área del mundo</h4>
-                <p id="compareZoneMeta" class="capture-zone-meta-sr">Las zonas aparecerán al terminar una inspección profunda.</p>
-              </div>
-              <div class="capture-zone-control">
-                <label for="compareZone">CAMBIAR ZONA</label>
-                <select id="compareZone" aria-label="Cambiar zona de la comparación" aria-describedby="compareZoneMeta"><option value="">Esperando capturas…</option></select>
-              </div>
-            </div>
+          </div>
+          <div class="capture-zone-quick-row" aria-label="Cambiar zona de la comparación">
+            <label for="compareZone">ZONA</label>
+            <select id="compareZone" aria-label="Cambiar zona de la comparación" aria-describedby="compareZoneMeta"><option value="">Esperando capturas…</option></select>
+            <span id="compareZoneMeta" class="capture-zone-meta-sr">Las zonas aparecerán al terminar una inspección profunda.</span>
           </div>
           <div class="compare-stage capture-compare-stage" id="compareStage" hidden>
             <img id="beforeImage" alt="Escena ANTES">
@@ -570,7 +564,7 @@
     <button class="guide-finish" id="guideFinish" type="button">Terminar guía</button>
   </aside>
 </div>
-<script src="app.js?v=20261223.2" defer></script>
+<script src="app.js?v=20261223.3" defer></script>
 <script type="module" src="phase1-live.js?v=12"></script>
 <script src="explorer-patrol.js?v=2" defer></script>
 <script src="../scripts/diagnostic-triage-core.js?v=1" defer></script>
