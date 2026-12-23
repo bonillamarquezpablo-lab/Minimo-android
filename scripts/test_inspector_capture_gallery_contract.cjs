@@ -176,7 +176,7 @@ console.log("Compact history index and mobile 16:9 override contract: PASS");
 assert.ok(html.indexOf('<article class="panel compare-panel capture-lab">')>=0 &&
   html.indexOf('<article class="panel compare-panel capture-lab">')<html.indexOf('<article class="panel capture-request-panel"'),
   "The verified before/after comparator must be the first workspace panel; quick capture follows it.");
-assert.ok(html.includes('unified-workbench.css?v=27') &&
+assert.ok(html.includes('unified-workbench.css?v=28') &&
   workbenchCss.includes('#comparativa .capture-compact-selectors') &&
   workbenchCss.includes('@media(max-width:760px)') &&
   workbenchCss.includes('#comparativa .capture-phase-tabs'),
@@ -207,10 +207,10 @@ assert.ok(html.indexOf('id="compareStage"')<html.indexOf('id="captureRecentGrid"
  html.includes("Nueva captura rápida"),
  "The phone layout must show the selected comparison first, the island carousel beneath it, and keep the optional quick-capture form collapsed.");
 
-assert.ok(html.indexOf('id="captureRecentGrid"')<html.indexOf('class="capture-selection-details"') &&
- html.indexOf('class="capture-selection-details"')<html.indexOf('id="compareZoneTrigger"') &&
- html.includes('Elegir isla, vista y hora'),
- "The viewer and island carousel must precede the collapsed selection and import controls.");
+assert.ok(html.indexOf('id="compareZoneTrigger"')<html.indexOf('id="compareStage"') &&
+ html.indexOf('id="compareStage"')<html.indexOf('id="captureRecentGrid"') &&
+ html.includes('CAMBIAR ZONA') && html.includes('Hora y opciones'),
+ "The zone switch must sit immediately above the comparison viewer, with secondary time and archive controls collapsed below the gallery.");
 assert.ok(workbenchCss.includes("height:auto") &&
  workbenchCss.includes("aspect-ratio:16/9") &&
  workbenchCss.includes("object-fit:contain !important") &&
@@ -219,7 +219,7 @@ assert.ok(workbenchCss.includes("height:auto") &&
  workbenchCss.includes("overflow-x:clip"),
  "Mobile captures must show the full landscape image at a compact 16:9 height without sticky-tab overlap or horizontal page overflow.");
 
-assert.ok(workbenchCss.includes("details.capture-selection-details:not([open]) > :not(summary)") &&
+assert.ok(workbenchCss.includes("#comparativa .capture-zone-select .capture-zone-copy { display:none; }") && workbenchCss.includes("grid-template-columns:auto minmax(0,1fr)") && workbenchCss.includes("min-height:36px") && workbenchCss.includes("details.capture-selection-details:not([open]) > :not(summary)") &&
  workbenchCss.includes("details.capture-request-details:not([open]) > :not(summary)") &&
  workbenchCss.includes("details.capture-metrics:not([open]) > :not(summary)") &&
  workbenchCss.includes("display:none !important"),
