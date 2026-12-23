@@ -1,0 +1,255 @@
+{
+  "schema": 1,
+  "mode": "tiered-single-entrypoint-inspection",
+  "level": "deep",
+  "readOnlyForMainCapture": true,
+  "visualCapturesSkipped": false,
+  "note": "Las comprobaciones de reparación se ejecutan en navegadores de prueba desechables; no modifican la partida ni los archivos publicados.",
+  "startedAt": "2026-12-23T17:54:17.137Z",
+  "finishedAt": "2026-12-23T17:55:46.205Z",
+  "durationMs": 89068,
+  "baseUrl": "http://127.0.0.1:4175/",
+  "phases": [
+    {
+      "name": "Comparación gráfica móvil S26 Ultra ANTES/DESPUÉS + FPS — cuatro fases horarias",
+      "script": "scripts/hrafn-before-after.mjs",
+      "startedAt": "2026-12-23T17:54:17.138Z",
+      "status": "failed",
+      "durationMs": 89023,
+      "exitCode": 1,
+      "error": "exit=1 signal=none",
+      "finishedAt": "2026-12-23T17:55:46.162Z"
+    },
+    {
+      "name": "Informe visual ANTES/DESPUÉS y mapas de diferencias",
+      "script": "scripts/create_hrafn_ab_report.py",
+      "startedAt": "2026-12-23T17:55:46.163Z",
+      "status": "failed",
+      "durationMs": 38,
+      "exitCode": 1,
+      "error": "exit=1 signal=none",
+      "finishedAt": "2026-12-23T17:55:46.201Z"
+    },
+    {
+      "name": "Arranque del juego y modelo vikingo real",
+      "script": "scripts/player-startup-smoke.mjs",
+      "startedAt": "2026-12-23T17:55:46.201Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Captura puntual: se omite la inspección general y el recorrido de islas.",
+      "finishedAt": "2026-12-23T17:55:46.201Z"
+    },
+    {
+      "name": "Texturas, carga y preparación de cámara",
+      "script": "scripts/texture-readiness-smoke.mjs",
+      "startedAt": "2026-12-23T17:55:46.201Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Captura puntual: se omite la inspección general y el recorrido de islas.",
+      "finishedAt": "2026-12-23T17:55:46.201Z"
+    },
+    {
+      "name": "Cimentación, estructuras y simulación de reparación en entorno desechable",
+      "script": "scripts/coastal-structure-grounding-smoke.mjs",
+      "startedAt": "2026-12-23T17:55:46.202Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Captura puntual: se omite la inspección general y el recorrido de islas.",
+      "finishedAt": "2026-12-23T17:55:46.202Z"
+    },
+    {
+      "name": "Referencias costeras, agua, visibilidad y capturas de entorno",
+      "script": "scripts/coastal-reference.mjs",
+      "startedAt": "2026-12-23T17:55:46.202Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Captura puntual: se omite la inspección general y el recorrido de islas.",
+      "finishedAt": "2026-12-23T17:55:46.202Z"
+    },
+    {
+      "name": "Inventario completo, identidades y cámaras desde el agua",
+      "script": "scripts/custom-scene-capture.mjs",
+      "startedAt": "2026-12-23T17:55:46.202Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Captura puntual: se omite la inspección general y el recorrido de islas.",
+      "finishedAt": "2026-12-23T17:55:46.202Z"
+    },
+    {
+      "name": "Capturas visuales y diagnóstico de fauna terrestre",
+      "script": "scripts/fauna-visual-capture.mjs",
+      "startedAt": "2026-12-23T17:55:46.202Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Captura puntual: se omite la inspección general y el recorrido de islas.",
+      "finishedAt": "2026-12-23T17:55:46.202Z"
+    },
+    {
+      "name": "Lámina e informe visual de fauna",
+      "script": "scripts/create_fauna_contact_sheet.py",
+      "startedAt": "2026-12-23T17:55:46.203Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Captura puntual: se omite la inspección general y el recorrido de islas.",
+      "finishedAt": "2026-12-23T17:55:46.203Z"
+    },
+    {
+      "name": "Informe visual unificado de estructuras",
+      "script": "scripts/create_scene_capture_contact_sheet.py",
+      "startedAt": "2026-12-23T17:55:46.203Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Captura puntual: se omite la inspección general y el recorrido de islas.",
+      "finishedAt": "2026-12-23T17:55:46.203Z"
+    },
+    {
+      "name": "Lámina de referencias costeras",
+      "script": "scripts/create_coastal_contact_sheet.py",
+      "startedAt": "2026-12-23T17:55:46.204Z",
+      "status": "skipped",
+      "durationMs": 0,
+      "exitCode": null,
+      "error": "Captura puntual: se omite la inspección general y el recorrido de islas.",
+      "finishedAt": "2026-12-23T17:55:46.204Z"
+    },
+    {
+      "name": "Guardar capturas automáticamente en el historial",
+      "script": "scripts/publish-inspector-status.mjs",
+      "startedAt": "2026-12-23T17:56:08.568Z",
+      "finishedAt": "2026-12-23T17:56:08.568Z",
+      "status": "failed",
+      "durationMs": 3,
+      "exitCode": 1,
+      "error": "No hay zonas registradas en el manifiesto A/B parcial."
+    }
+  ],
+  "capturePersistence": {
+    "status": "failed",
+    "runId": "51399757721",
+    "branch": "inspector-status",
+    "historyPath": "runs/51399757721/previews/",
+    "historyUrl": "https://github.com/bonillamarquezpablo-lab/Minimo-android/tree/inspector-status/runs/51399757721/previews",
+    "historyMode": "automatic-trusted-branch-publication",
+    "zones": 0,
+    "assets": 0,
+    "previews": {},
+    "partial": true,
+    "completeness": "partial",
+    "complete": false,
+    "error": "No hay zonas registradas en el manifiesto A/B parcial."
+  },
+  "results": {
+    "player": null,
+    "texture": null,
+    "grounding": null,
+    "coastal": null,
+    "custom": null,
+    "fauna": null,
+    "beforeAfter": {
+      "method": "coastal-material-ab-same-seed-same-browser-same-camera-per-island-same-tide-four-clock-phases-full-resolution-png-audit",
+      "seed": 20261110,
+      "deviceProfile": {
+        "name": "Samsung Galaxy S26 Ultra (emulado en horizontal)",
+        "model": "SM-S948B",
+        "orientation": "landscape",
+        "viewport": {
+          "width": 852,
+          "height": 480
+        },
+        "deviceScaleFactor": 2,
+        "deviceMemoryGB": 12,
+        "hardwareConcurrency": 8,
+        "touch": true,
+        "rendererLimit": "CI usa ANGLE SwiftShader, no la GPU Adreno física"
+      },
+      "renderer": "Chromium headless + ANGLE SwiftShader (software; no es benchmark físico del S26 Ultra)",
+      "capturePlan": null,
+      "builds": {
+        "before": {
+          "build": "0.6.407",
+          "performance": {
+            "label": "before",
+            "sampleCount": 0,
+            "skipped": true,
+            "skipReason": "La captura puntual guarda evidencia visual; no ejecuta mediciones FPS ni diagnósticos de rendimiento."
+          },
+          "captureCount": 0
+        },
+        "after": {
+          "build": null,
+          "performance": null,
+          "captureCount": 0
+        }
+      },
+      "phases": [],
+      "zones": [],
+      "previews": {},
+      "previewPersistence": {
+        "status": "failed",
+        "runId": "51399757721",
+        "branch": "inspector-status",
+        "historyPath": "runs/51399757721/previews/",
+        "historyUrl": "https://github.com/bonillamarquezpablo-lab/Minimo-android/tree/inspector-status/runs/51399757721/previews",
+        "historyMode": "automatic-trusted-branch-publication",
+        "zones": 0,
+        "assets": 0,
+        "previews": {},
+        "partial": true,
+        "completeness": "partial",
+        "complete": false,
+        "error": "No hay zonas registradas en el manifiesto A/B parcial."
+      },
+      "warnings": [
+        "Pixel differences identify changes; edge energy is an auxiliary sharpness indicator, not a subjective quality verdict.",
+        "Performance values use S26 Ultra capability emulation on SwiftShader; they are not physical Adreno measurements.",
+        "Both versions use the same deterministic random seed, menu flow, scene-readiness gate and frozen clock."
+      ],
+      "failure": "page.evaluate: Error: No se pudo fijar la marea natural al medir la costa: {\"build\":\"0.6.407\",\"groundDynamics\":{\"imprints\":0,\"footprintAtlas\":{\"size\":512,\"worldSize\":16,\"pixelSize\":0.03125,\"originX\":0,\"originZ\":0,\"ringOffsetX\":0,\"ringOffsetZ\":0},\"particles\":0,\"imprintDrawCalls\":1,\"splashDrawCalls\":1,\"footstepsEmitted\":0,\"footstepAttempts\":0,\"footstepOutsideLand\":0,\"beachSteps\":0,\"footstepsWaterSide\":0,\"wetSteps\":0,\"shorelineSolveMisses\":0,\"waterParticlesEmitted\":0,\"wetParticlesAlive\":0,\"lastFootstepSegmentLength\":0,\"pendingStepDistance\":0,\"beachWorkBudgetMs\":0.75,\"beachWorkPending\":false,\"beachWorkLastSliceMs\":0,\"beachWorkMaxSliceMs\":0,\"beachWorkCellsProcessed\":0,\"beachWorkProgress\":{\"active\":false,\"islandIndex\":null,\"cellCursor\":0,\"cellTotal\":0,\"vertexCursor\":0,\"vertexTotal\":0,\"elapsedMs\":0,\"sliceCpuMs\":0,\"totalSliceCpuMs\":0,\"lastSliceCpuMs\":0,\"maxSliceCpuMs\":0,\"progressPct\":100}},\"shoreline\":{\"maxShoreStepMeters\":0.463,\"samples\":36,\"peakSample\":{\"angleRadians\":5.76,\"x\":50.78,\"z\":-29.32,\"terrainY\":0.245,\"waterY\":-0.219},\"method\":\"maximum absolute vertical difference between rendered terrain and animated water at 36 shoreline samples\"},\"performance\":{\"renderResolution\":{\"profile\":\"quality\",\"devicePixelRatio\":2,\"engineDeviceDpr\":2,\"renderDpr\":2,\"qualityDprDefault\":2,\"highHeadroomQualityMobile\":true,\"constrainedHardware\":false,\"reportedMemory\":12,\"hardwareConcurrency\":8,\"gpuRenderer\":\"ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)\",\"gpuVendor\":\"Google Inc. (Google)\",\"webglVersion\":\"WebGL 2.0 (OpenGL ES 3.0 Chromium)\",\"drawingBufferAvailable\":true,\"contextLost\":false,\"cssWidth\":852,\"cssHeight\":480,\"renderWidth\":1704,\"renderHeight\":960,\"physicalPixelWidth\":1704,\"physicalPixelHeight\":960,\"renderPixels\":1635840,\"physicalPixels\":1635840,\"physicalPixelCoveragePct\":100,\"fullNativeResolution\":true,\"qualityScaleFixed\":false,\"qualityScaleAdaptive\":true,\"minimumRenderDpr\":1.44,\"adaptiveResolution\":{\"enabled\":true,\"reason\":\"native-quality\",\"gpuBoundInferred\":false,\"frameP95Ms\":null,\"cpuP95Ms\":null,\"renderP95Ms\":null,\"pressureRatio\":0,\"downscaleStep\":0,\"downscaleCooldownMs\":1200,\"minimumRenderDpr\":1.44,\"lastChangeAt\":0,\"scaleChanges\":0,\"longFrameCount\":17,\"currentRenderDpr\":2,\"baseRenderDpr\":2,\"targetFrameRate\":60}},\"qualityScaleFixed\":false,\"qualityScaleAdaptive\":true,\"physicalPixelCoveragePct\":100,\"renderDpr\":2,\"renderWidth\":1704,\"renderHeight\":960,\"startupMemoryEstimate\":{\"status\":\"queued-after-entry\",\"textureGpuEstimateBytes\":null,\"geometryGpuEstimateBytes\":null,\"knownCompressedGlbBytes\":null,\"estimatedWorkingSetBytes\":null,\"textureCount\":null,\"geometryCount\":null,\"wildlifeCompressedBytesReleased\":2099120,\"browserHeap\":{\"usedJSHeapSizeBytes\":662000000,\"totalJSHeapSizeBytes\":662000000,\"jsHeapLimitBytes\":3760000000},\"mobilePeakMemorySensitive\":true,\"sceneMeshCount\":4662,\"method\":\"deferred idle estimate: RGBA GPU textures with mip allowance + unique geometry buffers + known compressed GLB working copies + 32 MiB engine/runtime allowance; not a device RSS measurement\"},\"memoryPolicy\":{\"mobilePeakMemorySensitive\":true,\"ios\":false,\"deviceMemory\":12,\"retainedWildlifeSources\":0,\"retainedPlayerSourceBlob\":true},\"performanceAudit\":{\"current\":{\"schema\":\"elsn-performance-audit-v1\",\"scenario\":\"sin seleccionar\",\"capturedAt\":\"2026-12-23T17:55:34.519Z\",\"durationSeconds\":74.4,\"build\":\"0.6.407\",\"graphicsProfile\":\"quality\",\"device\":{\"userAgent\":\"Mozilla/5.0 (Linux; Android 17; SM-S948B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36\",\"deviceMemory\":12,\"hardwareConcurrency\":8,\"dpr\":2,\"renderDpr\":2,\"renderWidth\":1704,\"renderHeight\":960,\"webglVersion\":\"WebGL 2.0 (OpenGL ES 3.0 Chromium)\",\"gpuRenderer\":\"ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)\",\"gpuVendor\":\"Google Inc. (Google)\"},\"fps\":{\"average\":null,\"frameMs\":{\"samples\":0,\"mean\":null,\"p50\":null,\"p95\":null,\"p99\":null,\"max\":null},\"over16_67ms\":null},\"cpu\":{\"worldMs\":{\"samples\":0,\"mean\":null,\"p50\":null,\"p95\":null,\"p99\":null,\"max\":null},\"renderSubmissionMs\":{\"samples\":0,\"mean\":null,\"p50\":null,\"p95\":null,\"p99\":null,\"max\":null},\"combinedMeanMs\":null},\"drawCalls\":{\"source\":\"engine._drawCalls.current (Babylon internal per-frame counter; verify against inspector)\",\"stats\":{\"samples\":0,\"mean\":null,\"p50\":null,\"p95\":null,\"p99\":null,\"max\":null}},\"gpu\":{\"status\":\"unavailable\",\"disjointObserved\":false,\"samples\":{\"samples\":0,\"mean\":null,\"p50\":null,\"p95\":null,\"p99\":null,\"max\":null},\"measurement\":\"EXT_disjoint_timer_query; asynchronous sampled every 15 frames; unavailable is not zero\"},\"scene\":{\"meshCount\":4662,\"activeMeshes\":620,\"totalVertices\":1424695,\"activeIndices\":5066769,\"activeTriangles\":1688923,\"materialCount\":150,\"textureCount\":81,\"grassInstances\":67600,\"grassBatches\":9,\"waterVertices\":66049},\"subsystems\":{\"worldPhases\":{},\"playerGroundNormalSampling\":{\"requests\":0,\"refreshes\":0,\"reuseRequests\":0,\"refreshIntervalMs\":75,\"refreshDistanceMeters\":0.32},\"forestInstancing\":{\"templates\":3,\"treeInstances\":26,\"instanceMeshes\":40,\"sourceMeshes\":113,\"templateMeshes\":5,\"templateBuildMs\":246.1,\"perTreeGlbClones\":0,\"sharedGeometry\":true,\"sourceVisibilityStrategy\":\"offscreen-template-roots\"},\"rockInstancing\":{\"instances\":7,\"instanceMeshes\":14,\"sourceGeometryMeshes\":2,\"sharedGeometry\":true,\"sourceVisibilityStrategy\":\"offscreen-source-geometry\"},\"preWorldMaintenance\":{\"enemyVisualRecovery\":{\"samples\":171,\"lastMs\":0,\"meanMs\":0.007,\"p50Ms\":0,\"p95Ms\":0,\"p99Ms\":0.1,\"maxMs\":0.8},\"npcOverlayMaintenance\":{\"samples\":171,\"lastMs\":0,\"meanMs\":0.001,\"p50Ms\":0,\"p95Ms\":0,\"p99Ms\":0,\"maxMs\":0.1},\"total\":{\"samples\":171,\"lastMs\":0,\"meanMs\":0.012,\"p50Ms\":0,\"p95Ms\":0.1,\"p99Ms\":0.1,\"maxMs\":1},\"gullFlight\":{\"samples\":26,\"lastMs\":0.3,\"meanMs\":1.338,\"p50Ms\":0.1,\"p95Ms\":3.8,\"p99Ms\":5.3,\"maxMs\":18.1}},\"atmosphere\":{\"visualUpdate\":{\"samples\":2,\"lastMs\":8.3,\"p50Ms\":1.1,\"p95Ms\":1.1,\"p99Ms\":1.1,\"maxMs\":8.3},\"hearthSelection\":{\"samples\":2,\"lastMs\":2.8,\"p50Ms\":0.4,\"p95Ms\":0.4,\"p99Ms\":0.4,\"maxMs\":2.8},\"directLighting\":{\"samples\":2,\"lastMs\":0,\"p50Ms\":0,\"p95Ms\":0,\"p99Ms\":0,\"maxMs\":0.2},\"skyAndCloudUniforms\":{\"samples\":2,\"lastMs\":5.3,\"p50Ms\":0.2,\"p95Ms\":0.2,\"p99Ms\":0.2,\"maxMs\":5.3},\"waterMaterial\":{\"samples\":2,\"lastMs\":0,\"p50Ms\":0,\"p95Ms\":0,\"p99Ms\":0,\"maxMs\":0},\"postProcessing\":{\"samples\":2,\"lastMs\":0,\"p50Ms\":0,\"p95Ms\":0,\"p99Ms\":0,\"maxMs\":0},\"hearthMeshesLastRefresh\":1,\"hearthRefreshes\":1,\"hearthCachePendingJobs\":1,\"hearthCachePendingMeshes\":4661,\"hearthCacheLastSliceMs\":2.8,\"hearthCacheMaxSliceMs\":2.8,\"hearthCacheProcessedMeshes\":1,\"visualUpdateIntervalMs\":41.67},\"npcDialogue\":{\"bridgeReady\":true,\"lastTickAt\":1798048534346,\"bridgeActive\":false,\"bridgeReportedActive\":false,\"bridgeError\":\"\",\"snapshotFailures\":0,\"staleBubbleSlotsCleared\":0,\"worldPeopleCount\":0,\"resolvedPeopleCount\":0,\"missingRootCount\":0,\"missingIdentityCount\":0,\"invalidSceneRootCount\":0,\"disabledNearbyRootCount\":0,\"recoveredNearbyRootCount\":0,\"nearestNpcDistanceMeters\":null,\"nearbyCount\":0,\"bubblesStarted\":0,\"projectionAttempts\":0,\"projectionSuccesses\":0,\"projectionFailures\":{},\"projectionCandidateFailures\":{},\"lastProjectionCandidate\":null,\"lastError\":\"\",\"overlayAnchorCount\":0,\"lastAttachment\":null,\"liveAttachmentFrames\":0,\"liveAttachmentUpdates\":0,\"lastLiveAttachment\":null,\"lastClearReason\":\"world-inactive\",\"lastClearAt\":1798048534346,\"lastPositioningMs\":0,\"maxPositioningMs\":0,\"positioningSamples\":27,\"positioningP50Ms\":0,\"positioningP95Ms\":0,\"positioningP99Ms\":0,\"overlayAnchorDiagnostics\":{\"created\":27,\"repaired\":0,\"measurements\":33,\"measurementFallbacks\":1,\"invalid\":0,\"healthReattachments\":0,\"badgeReattachments\":0,\"lastSweepCount\":0,\"lastMeasuredHeight\":1.768,\"lastError\":\"\",\"zeroVisibleActors\":0,\"recoveredActors\":0,\"recoveredMeshes\":0,\"visualAuditRuns\":0,\"visualAuditCacheHits\":0,\"lastAnchorLocalHeight\":1.768,\"lastBoundsLocalHeight\":1.768,\"registeredActors\":27},\"active\":false,\"maxVisibleBubbles\":4,\"activeBubbleCount\":0,\"renderedBubbleCount\":0,\"activeBubbleTexts\":[],\"nearbyRangeMeters\":26,\"positionUpdateMs\":250,\"schedulerIntervalMs\":1200},\"wildlife\":{\"samples\":0,\"ticks\":0,\"lastMs\":0,\"p50Ms\":null,\"p95Ms\":null,\"p99Ms\":null,\"maxMs\":0,\"aiDecisionTicks\":0,\"groundChecks\":0,\"collisionChecks\":0,\"playerCollisionChecks\":0,\"playerCollisionBlocks\":0,\"decisionsPerSecond\":0,\"requested\":3,\"loaded\":3,\"byKind\":{\"deer\":1,\"stag\":1,\"wolf\":1},\"rigs\":[{\"id\":\"WildlifeActor_deer_0\",\"kind\":\"deer\",\"skinningMode\":\"cpu\",\"meshCount\":7,\"skinnedVertices\":4276,\"bones\":48,\"activeAnimation\":\"idle\",\"playingGroups\":1,\"position\":{\"x\":-36,\"y\":4.208,\"z\":8},\"bodyCenterOffset\":{\"x\":0.023,\"z\":0.183},\"collisionRadius\":1.28,\"velocity\":{\"x\":0,\"z\":0},\"movementAccepted\":false,\"blockedReason\":null},{\"id\":\"WildlifeActor_stag_1\",\"kind\":\"stag\",\"skinningMode\":\"cpu\",\"meshCount\":6,\"skinnedVertices\":7435,\"bones\":40,\"activeAnimation\":\"idle\",\"playingGroups\":1,\"position\":{\"x\":-30.598,\"y\":9.004,\"z\":-11.525},\"bodyCenterOffset\":{\"x\":0.014,\"z\":0.203},\"collisionRadius\":1.58,\"velocity\":{\"x\":0,\"z\":0},\"movementAccepted\":false,\"blockedReason\":null},{\"id\":\"WildlifeActor_wolf_2\",\"kind\":\"wolf\",\"skinningMode\":\"cpu\",\"meshCount\":4,\"skinnedVertices\":3994,\"bones\":53,\"activeAnimation\":\"idle\",\"playingGroups\":1,\"position\":{\"x\":-21.298,\"y\":4.068,\"z\":16.108},\"bodyCenterOffset\":{\"x\":0,\"z\":-0.024},\"collisionRadius\":0.92,\"velocity\":{\"x\":0,\"z\":0},\"movementAccepted\":false,\"blockedReason\":null}],\"readiness\":[{\"kind\":\"deer\",\"state\":\"ready\",\"island\":0,\"meshes\":7,\"skinnedVertices\":4276,\"skinningMode\":\"cpu\",\"skinRoots\":[{\"skin\":0,\"rootNode\":0,\"rootName\":\"RootNode\"}],\"bones\":48,\"textures\":0,\"textureWaitMs\":0.1},{\"kind\":\"stag\",\"state\":\"ready\",\"island\":0,\"meshes\":6,\"skinnedVertices\":7435,\"skinningMode\":\"cpu\",\"skinRoots\":[{\"skin\":0,\"rootNode\":0,\"rootName\":\"RootNode\"}],\"bones\":40,\"textures\":0,\"textureWaitMs\":0},{\"kind\":\"wolf\",\"state\":\"ready\",\"island\":0,\"meshes\":4,\"skinnedVertices\":3994,\"skinningMode\":\"cpu\",\"skinRoots\":[{\"skin\":0,\"rootNode\":0,\"rootName\":\"RootNode\"}],\"bones\":53,\"textures\":0,\"textureWaitMs\":0}],\"complete\":true}}},\"scenarios\":[]},\"performanceAssessment\":{\"targetFps\":60,\"frameBudget60Ms\":16.67,\"frameBudget90Ms\":11.11,\"frameBudget30Ms\":33.33,\"framesOver60Budget\":0,\"framesOver60BudgetPct\":null,\"framesOver90Budget\":0,\"framesOver90BudgetPct\":null,\"framesOver30Budget\":0,\"framesOver30BudgetPct\":null,\"worldUpdateCpuMs\":0,\"sceneRenderSubmissionCpuMs\":76.2,\"combinedMeasuredCpuMs\":76.2,\"bottleneckHint\":\"insufficient samples\",\"gpuTimerQuery\":\"not measured; scene.render duration is CPU wall-clock only\"},\"frameTimingMs\":{\"samples\":0,\"average\":null,\"p50\":null,\"p95\":null,\"p99\":null,\"max\":null},\"graphicsProfile\":\"quality\",\"ultraLowEndProfile\":false,\"galaxyA12PerformanceProfile\":false,\"galaxyA12NachoPerformanceProfile\":false,\"guestMode\":false,\"saveSlot\":\"el-sin-nombre-campaign-v1\",\"fps\":0,\"enemyAiTicks\":0,\"companionAiTicks\":0,\"elapsed\":0,\"meshCount\":4662,\"activeMeshes\":620,\"totalVertices\":1424695,\"activeIndices\":5066769,\"activeBones\":595,\"drawCalls\":null,\"drawCallsCumulativeRaw\":19854,\"drawCallsMeasurement\":\"per-rendered-frame delta; cumulative raw counter retained separately\",\"animationGroupCount\":80,\"worldUpdateMs\":0,\"renderCpuMs\":76.2,\"preWorldMaintenanceMs\":0,\"preWorldMaintenanceTimings\":{\"enemyVisualRecovery\":{\"samples\":171,\"lastMs\":0,\"meanMs\":0.007,\"p50Ms\":0,\"p95Ms\":0,\"p99Ms\":0.1,\"maxMs\":0.8},\"npcOverlayMaintenance\":{\"samples\":171,\"lastMs\":0,\"meanMs\":0.001,\"p50Ms\":0,\"p95Ms\":0,\"p99Ms\":0,\"maxMs\":0.1},\"total\":{\"samples\":171,\"lastMs\":0,\"meanMs\":0.012,\"p50Ms\":0,\"p95Ms\":0.1,\"p99Ms\":0.1,\"maxMs\":1},\"gullFlight\":{\"samples\":26,\"lastMs\":0.3,\"meanMs\":1.338,\"p50Ms\":0.1,\"p95Ms\":3.8,\"p99Ms\":5.3,\"maxMs\":18.1}},\"worldPhaseTimings\":{},\"mapDrawMs\":0,\"mapDrawMaxMs\":0,\"mapDrawSampleCount\":0,\"habitableAuditMs\":0,\"habitableAuditMaxMs\":0,\"habitableAuditCount\":0,\"habitableAuditLastCacheHits\":0,\"habitableAuditLastCacheMisses\":39,\"gpuRenderer\":\"ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)\",\"gpuVendor\":\"Google Inc. (Google)\",\"webglVersion\":\"WebGL 2.0 (OpenGL ES 3.0 Chromium)\",\"babylonEngineVersion\":\"9.35.0\",\"forestInstancing\":{\"templates\":3,\"treeInstances\":26,\"instanceMeshes\":40,\"sourceMeshes\":113,\"templateMeshes\":5,\"templateBuildMs\":246.1,\"perTreeGlbClones\":0,\"sharedGeometry\":true,\"sourceVisibilityStrategy\":\"offscreen-template-roots\"},\"rockInstancing\":{\"instances\":7,\"instanceMeshes\":14,\"sourceGeometryMeshes\":2,\"sharedGeometry\":true,\"sourceVisibilityStrategy\":\"offscreen-source-geometry\"},\"engineBackend\":\"WebGL2\",\"webGpuApiAvailable\":true,\"profileDiagnosticsEnabled\":false,\"meshSelectionOctreeEnabled\":true,\"meshSelectionDynamicOctreeExcludedMeshCount\":2853,\"meshSelectionDynamicOctreeExclusionComplete\":true,\"meshSelectionDynamicOctreeBlockedOverrideErrors\":0,\"meshSelectionDynamicOctreeRemovalErrors\":0,\"meshSelectionBabylonOctreeBuildMs\":154.8,\"meshSelectionDynamicClassificationMs\":198.7,\"meshSelectionSceneMeshCount\":4662,\"meshSelectionDynamicMeshCount\":2850,\"meshSelectionStaticIndexedMeshCount\":1812,\"meshSelectionStaticWorldMatricesFrozen\":1571,\"meshSelectionStaticWorldMatrixFreezeMs\":187.6,\"meshSelectionStaticWorldMatrixFreezeErrors\":0,\"meshSelectionStaticWorldMatrixFreezeSkipped\":3091,\"meshSelectionDynamicContentRatio\":0.6113,\"meshSelectionInitialDynamicCount\":0,\"meshSelectionDynamicReasons\":{\"water-or-coast\":2,\"particle-or-effect\":85,\"vegetation-motion\":40,\"actor-or-vehicle\":2615,\"billboard\":75,\"animated-rig\":33},\"meshSelectionDynamicSamplesByReason\":{\"water-or-coast\":[{\"name\":\"ocean\",\"parentChain\":[\"ocean\"]},{\"name\":\"ShoreBreakerWash_0\",\"parentChain\":[\"ShoreBreakerWash_0\"]}],\"particle-or-effect\":[{\"name\":\"NorseMovingFootprints\",\"parentChain\":[\"NorseMovingFootprints\"]},{\"name\":\"GroundSplashParticleBatch\",\"parentChain\":[\"GroundSplashParticleBatch\"]},{\"name\":\"DrakkarWake_-1\",\"parentChain\":[\"DrakkarWake_-1\",\"Drakkar\"]},{\"name\":\"DrakkarWake_1\",\"parentChain\":[\"DrakkarWake_1\",\"Drakkar\"]},{\"name\":\"VesselWaterSprayBatch\",\"parentChain\":[\"VesselWaterSprayBatch\"]},{\"name\":\"NordicSkyDome\",\"parentChain\":[\"NordicSkyDome\"]},{\"name\":\"SunHalo\",\"parentChain\":[\"SunHalo\",\"NordicSkyDome\"]},{\"name\":\"SunDisc\",\"parentChain\":[\"SunDisc\",\"NordicSkyDome\"]},{\"name\":\"HearthFlameOuter_0\",\"parentChain\":[\"HearthFlameOuter_0\",\"DetailedNorseHearth\"]},{\"name\":\"HearthFlameOuter_1\",\"parentChain\":[\"HearthFlameOuter_1\",\"DetailedNorseHearth\"]},{\"name\":\"HearthFlameOuter_2\",\"parentChain\":[\"HearthFlameOuter_2\",\"DetailedNorseHearth\"]},{\"name\":\"HearthFlameOuter_3\",\"parentChain\":[\"HearthFlameOuter_3\",\"DetailedNorseHearth\"]},{\"name\":\"HearthFlameAmber_0\",\"parentChain\":[\"HearthFlameAmber_0\",\"DetailedNorseHearth\"]},{\"name\":\"HearthFlameAmber_1\",\"parentChain\":[\"HearthFlameAmber_1\",\"DetailedNorseHearth\"]},{\"name\":\"HearthFlameAmber_2\",\"parentChain\":[\"HearthFlameAmber_2\",\"DetailedNorseHearth\"]},{\"name\":\"HearthFlameCore_A\",\"parentChain\":[\"HearthFlameCore_A\",\"DetailedNorseHearth\"]}],\"vegetation-motion\":[{\"name\":\"NorseForestTree_spruce_1_0\",\"parentChain\":[\"NorseForestTree_spruce_1_0\",\"TreeGLBVisual_spruce\",\"TreeCanopyWindPivot_spruce\",\"NorseForestTree_spruce\"]},{\"name\":\"NorseForestTree_spruce_1_1\",\"parentChain\":[\"NorseForestTree_spruce_1_1\",\"TreeGLBVisual_spruce\",\"TreeCanopyWindPivot_spruce\",\"NorseForestTree_spruce\"]},{\"name\":\"NorseForestTree_oak_2_0\",\"parentChain\":[\"NorseForestTree_oak_2_0\",\"TreeGLBVisual_oak\",\"TreeCanopyWindPivot_oak\",\"NorseForestTree_oak\"]},{\"name\":\"NorseForestTree_oak_3_0\",\"parentChain\":[\"NorseForestTree_oak_3_0\",\"TreeGLBVisual_oak\",\"TreeCanopyWindPivot_oak\",\"NorseForestTree_oak\"]},{\"name\":\"NorseForestTree_pine_4_0\",\"parentChain\":[\"NorseForestTree_pine_4_0\",\"TreeGLBVisual_pine\",\"TreeCanopyWindPivot_pine\",\"NorseForestTree_pine\"]},{\"name\":\"NorseForestTree_pine_4_1\",\"parentChain\":[\"NorseForestTree_pine_4_1\",\"TreeGLBVisual_pine\",\"TreeCanopyWindPivot_pine\",\"NorseForestTree_pine\"]},{\"name\":\"NorseForestTree_oak_5_0\",\"parentChain\":[\"NorseForestTree_oak_5_0\",\"TreeGLBVisual_oak\",\"TreeCanopyWindPivot_oak\",\"NorseForestTree_oak\"]},{\"name\":\"NorseForestTree_pine_6_0\",\"parentChain\":[\"NorseForestTree_pine_6_0\",\"TreeGLBVisual_pine\",\"TreeCanopyWindPivot_pine\",\"NorseForestTree_pine\"]},{\"name\":\"NorseForestTree_pine_6_1\",\"parentChain\":[\"NorseForestTree_pine_6_1\",\"TreeGLBVisual_pine\",\"TreeCanopyWindPivot_pine\",\"NorseForestTree_pine\"]},{\"name\":\"NorseForestTree_oak_7_0\",\"parentChain\":[\"NorseForestTree_oak_7_0\",\"TreeGLBVisual_oak\",\"TreeCanopyWindPivot_oak\",\"NorseForestTree_oak\"]},{\"name\":\"NorseForestTree_oak_8_0\",\"parentChain\":[\"NorseForestTree_oak_8_0\",\"TreeGLBVisual_oak\",\"TreeCanopyWindPivot_oak\",\"NorseForestTree_oak\"]},{\"name\":\"NorseForestTree_pine_9_0\",\"parentChain\":[\"NorseForestTree_pine_9_0\",\"TreeGLBVisual_pine\",\"TreeCanopyWindPivot_pine\",\"NorseForestTree_pine\"]},{\"name\":\"NorseForestTree_pine_9_1\",\"parentChain\":[\"NorseForestTree_pine_9_1\",\"TreeGLBVisual_pine\",\"TreeCanopyWindPivot_pine\",\"NorseForestTree_pine\"]},{\"name\":\"NorseForestTree_spruce_10_0\",\"parentChain\":[\"NorseForestTree_spruce_10_0\",\"TreeGLBVisual_spruce\",\"TreeCanopyWindPivot_spruce\",\"NorseForestTree_spruce\"]},{\"name\":\"NorseForestTree_spruce_10_1\",\"parentChain\":[\"NorseForestTree_spruce_10_1\",\"TreeGLBVisual_spruce\",\"TreeCanopyWindPivot_spruce\",\"NorseForestTree_spruce\"]},{\"name\":\"NorseForestTree_pine_11_0\",\"parentChain\":[\"NorseForestTree_pine_11_0\",\"TreeGLBVisual_pine\",\"TreeCanopyWindPivot_pine\",\"NorseForestTree_pine\"]}],\"actor-or-vehicle\":[{\"name\":\"clinkerLongshipHull\",\"parentChain\":[\"clinkerLongshipHull\",\"Drakkar\"]},{\"name\":\"clinkerLongshipHull\",\"parentChain\":[\"clinkerLongshipHull\",\"RaiderLongship_0\"]},{\"name\":\"RaiderDeck\",\"parentChain\":[\"RaiderDeck\",\"RaiderLongship_0\"]},{\"name\":\"RaiderGunwale\",\"parentChain\":[\"RaiderGunwale\",\"RaiderLongship_0\"]},{\"name\":\"RaiderShield\",\"parentChain\":[\"RaiderShield\",\"RaiderLongship_0\"]},{\"name\":\"RaiderShield\",\"parentChain\":[\"RaiderShield\",\"RaiderLongship_0\"]},{\"name\":\"RaiderShield\",\"parentChain\":[\"RaiderShield\",\"RaiderLongship_0\"]},{\"name\":\"RaiderShield\",\"parentChain\":[\"RaiderShield\",\"RaiderLongship_0\"]},{\"name\":\"RaiderShield\",\"parentChain\":[\"RaiderShield\",\"RaiderLongship_0\"]},{\"name\":\"RaiderShield\",\"parentChain\":[\"RaiderShield\",\"RaiderLongship_0\"]},{\"name\":\"RaiderShield\",\"parentChain\":[\"RaiderShield\",\"RaiderLongship_0\"]},{\"name\":\"RaiderOar\",\"parentChain\":[\"RaiderOar\",\"RaiderOarPivot_0_-1_0\",\"RaiderLongship_0\"]},{\"name\":\"RaiderOarBlade\",\"parentChain\":[\"RaiderOarBlade\",\"RaiderOarPivot_0_-1_0\",\"RaiderLongship_0\"]},{\"name\":\"RaiderOar\",\"parentChain\":[\"RaiderOar\",\"RaiderOarPivot_0_-1_1\",\"RaiderLongship_0\"]},{\"name\":\"RaiderOarBlade\",\"parentChain\":[\"RaiderOarBlade\",\"RaiderOarPivot_0_-1_1\",\"RaiderLongship_0\"]},{\"name\":\"RaiderOar\",\"parentChain\":[\"RaiderOar\",\"RaiderOarPivot_0_-1_2\",\"RaiderLongship_0\"]}],\"billboard\":[{\"name\":\"FactionBadge_enemy_RaiderCrew_0_0\",\"parentChain\":[\"FactionBadge_enemy_RaiderCrew_0_0\",\"NPCOverlayAnchor_RaiderCrew_0_0\",\"RaiderCrew_0_0\",\"RaiderCrewMount_0_0\",\"RaiderLongship_0\"]},{\"name\":\"FactionBadge_enemy_RaiderCrew_0_1\",\"parentChain\":[\"FactionBadge_enemy_RaiderCrew_0_1\",\"NPCOverlayAnchor_RaiderCrew_0_1\",\"RaiderCrew_0_1\",\"RaiderCrewMount_0_1\",\"RaiderLongship_0\"]},{\"name\":\"RaiderHealthBack\",\"parentChain\":[\"RaiderHealthBack\",\"RaiderLongship_0\"]},{\"name\":\"RaiderHealthBar\",\"parentChain\":[\"RaiderHealthBar\",\"RaiderLongship_0\"]},{\"name\":\"FactionBadge_enemy_RaiderCrew_1_0\",\"parentChain\":[\"FactionBadge_enemy_RaiderCrew_1_0\",\"NPCOverlayAnchor_RaiderCrew_1_0\",\"RaiderCrew_1_0\",\"RaiderCrewMount_1_0\",\"RaiderLongship_1\"]},{\"name\":\"FactionBadge_enemy_RaiderCrew_1_1\",\"parentChain\":[\"FactionBadge_enemy_RaiderCrew_1_1\",\"NPCOverlayAnchor_RaiderCrew_1_1\",\"RaiderCrew_1_1\",\"RaiderCrewMount_1_1\",\"RaiderLongship_1\"]},{\"name\":\"RaiderHealthBack\",\"parentChain\":[\"RaiderHealthBack\",\"RaiderLongship_1\"]},{\"name\":\"RaiderHealthBar\",\"parentChain\":[\"RaiderHealthBar\",\"RaiderLongship_1\"]},{\"name\":\"FactionBadge_enemy_RaiderCrew_2_0\",\"parentChain\":[\"FactionBadge_enemy_RaiderCrew_2_0\",\"NPCOverlayAnchor_RaiderCrew_2_0\",\"RaiderCrew_2_0\",\"RaiderCrewMount_2_0\",\"RaiderLongship_2\"]},{\"name\":\"FactionBadge_enemy_RaiderCrew_2_1\",\"parentChain\":[\"FactionBadge_enemy_RaiderCrew_2_1\",\"NPCOverlayAnchor_RaiderCrew_2_1\",\"RaiderCrew_2_1\",\"RaiderCrewMount_2_1\",\"RaiderLongship_2\"]},{\"name\":\"RaiderHealthBack\",\"parentChain\":[\"RaiderHealthBack\",\"RaiderLongship_2\"]},{\"name\":\"RaiderHealthBar\",\"parentChain\":[\"RaiderHealthBar\",\"RaiderLongship_2\"]},{\"name\":\"FactionBadge_enemy_VillageGuard0_0\",\"parentChain\":[\"FactionBadge_enemy_VillageGuard0_0\",\"NPCOverlayAnchor_VillageGuard0_0\",\"VillageGuard0_0\"]},{\"name\":\"guardHealthBack\",\"parentChain\":[\"guardHealthBack\",\"NPCOverlayAnchor_VillageGuard0_0\",\"VillageGuard0_0\"]},{\"name\":\"guardHealth\",\"parentChain\":[\"guardHealth\",\"NPCOverlayAnchor_VillageGuard0_0\",\"VillageGuard0_0\"]},{\"name\":\"FactionBadge_enemy_VillageGuard0_1\",\"parentChain\":[\"FactionBadge_enemy_VillageGuard0_1\",\"NPCOverlayAnchor_VillageGuard0_1\",\"VillageGuard0_1\"]}],\"animated-rig\":[{\"name\":\"char1\",\"parentChain\":[\"char1\",\"Armature\",\"RealHumanVikingRoot\",\"RealVikingVisualOrientationPivot\",\"PabloTheNameless\"]},{\"name\":\"char1_ArmoredKnight_0\",\"parentChain\":[\"char1_ArmoredKnight_0\",\"Armature_ArmoredKnight_0\",\"__root___ArmoredKnight_0\",\"EnemyHumanModelRoot_0\",\"EnemyHumanFallPivot_0\",\"VillageGuard0_0\"]},{\"name\":\"char1_Peasant_0\",\"parentChain\":[\"char1_Peasant_0\",\"Armature_Peasant_0\",\"__root___Peasant_0\",\"EnemyHumanModelRoot_0\",\"EnemyHumanFallPivot_0\",\"Villager_0_0\"]},{\"name\":\"char1_Nearby_7_0\",\"parentChain\":[\"char1_Nearby_7_0\",\"Armature_Nearby_7_0\",\"__root___Nearby_7_0\",\"EnemyHumanModelRoot_7\",\"EnemyHumanFallPivot_7\",\"VillageGuard0_1\"]},{\"name\":\"char1_Nearby_8_1\",\"parentChain\":[\"char1_Nearby_8_1\",\"Armature_Nearby_8_1\",\"__root___Nearby_8_1\",\"EnemyHumanModelRoot_8\",\"EnemyHumanFallPivot_8\",\"VillageGuard0_2\"]},{\"name\":\"char1_Nearby_1_2\",\"parentChain\":[\"char1_Nearby_1_2\",\"Armature_Nearby_1_2\",\"__root___Nearby_1_2\",\"EnemyHumanModelRoot_1\",\"EnemyHumanFallPivot_1\",\"Villager_0_1\"]},{\"name\":\"char1_Nearby_12_3\",\"parentChain\":[\"char1_Nearby_12_3\",\"Armature_Nearby_12_3\",\"__root___Nearby_12_3\",\"EnemyHumanModelRoot_12\",\"EnemyHumanFallPivot_12\",\"VillageGuard2_0\"]},{\"name\":\"char1_Nearby_5_4\",\"parentChain\":[\"char1_Nearby_5_4\",\"Armature_Nearby_5_4\",\"__root___Nearby_5_4\",\"EnemyHumanModelRoot_5\",\"EnemyHumanFallPivot_5\",\"Villager_2_1\"]},{\"name\":\"char1_Nearby_14_5\",\"parentChain\":[\"char1_Nearby_14_5\",\"Armature_Nearby_14_5\",\"__root___Nearby_14_5\",\"EnemyHumanModelRoot_14\",\"EnemyHumanFallPivot_14\",\"VillageGuard2_2\"]},{\"name\":\"char1_Nearby_4_6\",\"parentChain\":[\"char1_Nearby_4_6\",\"Armature_Nearby_4_6\",\"__root___Nearby_4_6\",\"EnemyHumanModelRoot_4\",\"EnemyHumanFallPivot_4\",\"Villager_2_0\"]},{\"name\":\"char1_Nearby_13_7\",\"parentChain\":[\"char1_Nearby_13_7\",\"Armature_Nearby_13_7\",\"__root___Nearby_13_7\",\"EnemyHumanModelRoot_13\",\"EnemyHumanFallPivot_13\",\"VillageGuard2_1\"]},{\"name\":\"body_Gull_0\",\"parentChain\":[\"body_Gull_0\",\"animal-herring-gull_Gull_0\",\"__root___Gull_0\",\"GullVisualCenter_0\",\"RealSeagullActor_0\"]},{\"name\":\"body_Gull_1\",\"parentChain\":[\"body_Gull_1\",\"animal-herring-gull_Gull_1\",\"__root___Gull_1\",\"GullVisualCenter_1\",\"RealSeagullActor_1\"]},{\"name\":\"body_Gull_2\",\"parentChain\":[\"body_Gull_2\",\"animal-herring-gull_Gull_2\",\"__root___Gull_2\",\"GullVisualCenter_2\",\"RealSeagullActor_2\"]},{\"name\":\"body_Gull_3\",\"parentChain\":[\"body_Gull_3\",\"animal-herring-gull_Gull_3\",\"__root___Gull_3\",\"GullVisualCenter_3\",\"RealSeagullActor_3\"]},{\"name\":\"body_Gull_4\",\"parentChain\":[\"body_Gull_4\",\"animal-herring-gull_Gull_4\",\"__root___Gull_4\",\"GullVisualCenter_4\",\"RealSeagullActor_4\"]}]},\"meshSelectionDynamicFrustumEnabled\":true,\"meshSelectionDynamicFilterPasses\":3,\"meshSelectionDynamicFilterCandidates\":2850,\"meshSelectionDynamicFilterSelected\":492,\"meshSelectionDynamicFilterCulled\":2358,\"meshSelectionDynamicFilterCulledPeak\":2358,\"meshSelectionDynamicFilterTotalCandidates\":8550,\"meshSelectionDynamicFilterTotalCulled\":6414,\"meshSelectionDynamicFilterTotalMs\":21.80000000000291,\"meshSelectionDynamicFilterAverageMs\":7.267,\"meshSelectionDynamicFilterCullRatio\":0.7502,\"meshSelectionDynamicFilterLastMs\":7.1,\"meshSelectionDynamicFilterMaxMs\":12.5,\"meshSelectionDynamicFilterErrors\":0,\"meshSelectionActorBoundsGroupCount\":27,\"meshSelectionActorBoundsGroupedMeshCount\":2021,\"meshSelectionVegetationBoundsGroupCount\":0,\"meshSelectionVegetationBoundsGroupedMeshCount\":0,\"meshSelectionVegetationBoundsGroupsChecked\":0,\"meshSelectionVegetationBoundsGroupsCulled\":0,\"meshSelectionDynamicRootBoundsGroupCount\":27,\"meshSelectionDynamicRootBoundsGroupedMeshCount\":2021,\"meshSelectionActorBoundsGroupBuildMs\":212.7,\"meshSelectionActorBoundsGroupBuildErrors\":0,\"meshSelectionActorBoundsGroupsChecked\":27,\"meshSelectionActorBoundsGroupsCulled\":24,\"meshSelectionActorBoundsGroupCheckErrors\":0,\"meshSelectionActorBoundsGroupingExcludedUnsafe\":585,\"meshSelectionActorBoundsDirectGroupedMeshes\":68,\"meshSelectionActorBoundsNestedGroupedMeshes\":1962,\"meshSelectionDynamicFilterMode\":\"static-octree-excluded-dynamics-plus-root-groups\",\"meshSelectionDynamicProviderSuppressed\":true,\"meshSelectionDynamicFilterStaticCandidates\":1799,\"meshSelectionDynamicFilterStaticDynamicDuplicates\":0,\"meshSelectionDynamicFilterGroupChecks\":27,\"meshSelectionDynamicFilterUngroupedChecks\":829,\"meshSelectionDynamicUngroupedMeshCount\":829,\"meshSelectionBuildMs\":853,\"engineGpuFrameMs\":null,\"gpuTimerQueryStatus\":\"disabled\",\"gpuTimerQueryExtension\":null,\"gpuDeviceTelemetry\":{\"profilingEnabled\":false,\"timerQueryExtension\":null,\"timerQuerySupported\":null,\"debugRendererInfoAvailable\":false},\"gpuContextLifecycle\":{\"state\":\"ready\",\"lossCount\":0,\"restoreCount\":0,\"creationErrorCount\":0,\"lastEvent\":null,\"lastLossAt\":null,\"lastRestoreAt\":null,\"lastCreationErrorAt\":null,\"restorePending\":false},\"renderPipelineDiagnostics\":{\"backend\":\"WebGL2\",\"resolution\":{\"profile\":\"quality\",\"devicePixelRatio\":2,\"engineDeviceDpr\":2,\"renderDpr\":2,\"qualityDprDefault\":2,\"highHeadroomQualityMobile\":true,\"constrainedHardware\":false,\"reportedMemory\":12,\"hardwareConcurrency\":8,\"gpuRenderer\":\"ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)\",\"gpuVendor\":\"Google Inc. (Google)\",\"webglVersion\":\"WebGL 2.0 (OpenGL ES 3.0 Chromium)\",\"drawingBufferAvailable\":true,\"contextLost\":false,\"cssWidth\":852,\"cssHeight\":480,\"renderWidth\":1704,\"renderHeight\":960,\"physicalPixelWidth\":1704,\"physicalPixelHeight\":960,\"renderPixels\":1635840,\"physicalPixels\":1635840,\"physicalPixelCoveragePct\":100,\"fullNativeResolution\":true,\"qualityScaleFixed\":false,\"qualityScaleAdaptive\":true,\"minimumRenderDpr\":1.44,\"adaptiveResolution\":{\"enabled\":true,\"reason\":\"native-quality\",\"gpuBoundInferred\":false,\"frameP95Ms\":null,\"cpuP95Ms\":null,\"renderP95Ms\":null,\"pressureRatio\":0,\"downscaleStep\":0,\"downscaleCooldownMs\":1200,\"minimumRenderDpr\":1.44,\"lastChangeAt\":0,\"scaleChanges\":0,\"longFrameCount\":17,\"currentRenderDpr\":2,\"baseRenderDpr\":2,\"targetFrameRate\":60}},\"msaaSamples\":2,\"fxaaEnabled\":false,\"bloomEnabled\":true,\"bloomWeight\":0.09,\"bloomKernel\":24,\"sharpenEnabled\":true,\"sharpenEdgeAmount\":0.34,\"imageProcessingEnabled\":true,\"toneMappingEnabled\":true,\"toneMappingType\":1,\"exposure\":1.035,\"contrast\":1.1,\"shadowGeneratorEnabled\":true,\"shadowMapWidth\":2048,\"shadowMapHeight\":2048,\"shadowMapRefreshRate\":10,\"shadowCasterCount\":309,\"managedShadowCasterCount\":350,\"meshCount\":4662,\"materialCount\":150,\"lightCount\":9,\"textureCount\":81,\"customRenderTargetCount\":0},\"shaderCompilationMs\":null,\"sceneFrameMs\":null,\"sceneRenderMs\":null,\"activeMeshesEvaluationMs\":null,\"renderTargetsMs\":null,\"cameraRenderMs\":null,\"sceneDrawCalls\":null,\"constrainedMobileProfile\":false,\"shadowCasterGroups\":59,\"activeWorldShadowCasters\":350,\"habitableColliderBackfillCount\":18,\"activeFoamIsland\":0,\"waterReflectionIsland\":0,\"waterReflectionMeshes\":1033,\"waterReflectionRefreshRate\":0,\"waterTotalVertices\":66049,\"waterPhaseCacheVertices\":0,\"waterGpuMode\":\"gpu-vertex-displacement\",\"waterAnimatedVertices\":0,\"waterUploadedVertices\":0,\"waterUploadKB\":0,\"waterUpdateMs\":1.4,\"waterNormalMs\":0,\"groundRecovery\":{\"searches\":0,\"candidateChecks\":0,\"lastCandidateChecks\":0,\"skippedRepeats\":0,\"failedSearches\":0,\"successfulRecoveries\":0,\"lastSearchMs\":0,\"maxSearchMs\":0,\"retryCooldownMs\":900},\"terrainHashCacheEntries\":65536,\"terrainHashCacheLimit\":65536,\"groundRelaxHz\":30,\"enemyAiRateCapHz\":30,\"companionAiRateCapHz\":30,\"grassInstances\":67600,\"grassBatches\":9,\"grassVisibleBatches\":0,\"grassTotalBatches\":9,\"grassLodDistribution\":{\"activeIslandIndex\":0,\"nearBatches\":1,\"midBatches\":8,\"farBatches\":0,\"nearInstances\":11577,\"midInstances\":56023,\"farInstances\":0},\"grassStream\":{\"activeIslandIndex\":0,\"pending\":false,\"builds\":0,\"sameIslandSkips\":0},\"grassLeavesPerClump\":12,\"grassDistribution\":[{\"islandIndex\":0,\"name\":\"Isla del Cuervo\",\"target\":67600,\"placed\":67600,\"unplaced\":0,\"attempts\":111315,\"maxAttempts\":540800,\"attemptBudgetExhausted\":false,\"centralSettlement\":false,\"safeLandRadius\":42,\"samplingRadius\":42,\"candidateGridFactor\":2.5,\"candidateGridSide\":412,\"candidateCellSize\":0.204,\"minSpacingMeters\":0.061,\"attemptsUsed\":111315,\"attemptLimit\":540800,\"attemptsExhausted\":false,\"rejectionReasons\":{\"terrainOrSlope\":625,\"occupiedGridCell\":0,\"minimumSpacing\":1012,\"treeClearance\":3168,\"rockClearance\":392,\"trailClearance\":8054,\"settlementClearance\":5271,\"worldColliderClearance\":1284},\"fillPct\":100,\"occupiedCells\":67600,\"totalGridCells\":133317,\"gridPct\":51}],\"deviceMemory\":12,\"hardwareConcurrency\":8,\"devicePixelRatio\":2,\"screen\":{\"width\":852,\"height\":480,\"innerWidth\":852,\"innerHeight\":480,\"visibilityState\":\"visible\"},\"isTouchDevice\":true,\"textureCount\":81,\"materialCount\":150,\"hardwareMaxTextureSize\":8192,\"hardwareMaxRenderbufferSize\":null,\"userAgent\":\"Mozilla/5.0 (Linux; Android 17; SM-S948B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36\"},\"playerFootDiagnostics\":{\"x\":-47,\"y\":1.99,\"z\":8,\"ground\":1.965,\"speed\":0,\"footY\":[2.121,2.126],\"modelReady\":true,\"manualLocomotion\":false,\"action\":\"idle\",\"actionTimer\":0,\"mode\":\"idle\",\"currentGroup\":null,\"currentGroupPlaying\":false,\"walkGroup\":\"walk\",\"walkPlaying\":false,\"runGroup\":\"run\",\"runPlaying\":false},\"fps\":0}\n    at eval (eval at evaluate (:377:30), <anonymous>:19:19)\n    at UtilityScript.evaluate (<anonymous>:379:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:47)\n    at buildComparisonShots (/home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:658:54)\n    at async file:///home/runner/work/Minimo-android/Minimo-android/scripts/hrafn-before-after.mjs:1125:26"
+    }
+  },
+  "files": [
+    "player-startup/manifest.json",
+    "texture-readiness-smoke/manifest.json",
+    "structure-grounding/manifest.json",
+    "fauna-visual-captures/manifest.json",
+    "fauna-visual-captures/fauna-visual-summary.json",
+    "fauna-visual-captures/fauna-inspection-report.md",
+    "fauna-visual-captures/fauna-contact-sheet.jpg",
+    "coastal-reference/manifest.json",
+    "custom-scene-captures/manifest.json",
+    "custom-scene-captures/inspection-report.md",
+    "custom-scene-captures/contact-sheet.png",
+    "custom-scene-captures/vision-review-index.json",
+    "hrafn-before-after/manifest.json",
+    "hrafn-before-after/report.md",
+    "hrafn-before-after/before/",
+    "hrafn-before-after/after/",
+    "hrafn-before-after/comparison-dawn.jpg",
+    "hrafn-before-after/comparison-noon.jpg",
+    "hrafn-before-after/comparison-dusk.jpg",
+    "hrafn-before-after/comparison-midnight.jpg",
+    "hrafn-before-after/difference-dawn.png",
+    "hrafn-before-after/difference-noon.png",
+    "hrafn-before-after/difference-dusk.png",
+    "hrafn-before-after/difference-midnight.png"
+  ],
+  "reportUrl": "https://raw.githubusercontent.com/bonillamarquezpablo-lab/Minimo-android/inspector-status/runs/51399757721/inspection-report.md",
+  "statusPublication": {
+    "status": "published",
+    "runId": "51399757721",
+    "branch": "inspector-status",
+    "publishedAt": "2026-12-23T17:56:10.801Z",
+    "comparisonCatalog": {
+      "status": "not-required",
+      "path": null
+    }
+  }
+}
