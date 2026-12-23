@@ -1,3 +1,4 @@
+// Re-run workflow contracts after removing the contradictory self-watch expectation.
 'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
@@ -62,7 +63,7 @@ assert.match(mainTriggers,/schedule:/,'The Inspector must run on its unattended 
 assert.match(workflow,/timezone: 'Europe\/Madrid'/,'Nightly runs must follow the Madrid time zone.');
 assert.ok(workflow.includes("INSPECTOR_LEVEL: ${{ (github.event_name == 'workflow_dispatch' && (inputs.capture_only == true || inputs.capture_matched_original_16 == true || inputs.capture_island_coast_40 == true || inputs.capture_island_coast_closeup_24 == true) && 'deep') || inputs.inspection_level || ((github.event_name == 'schedule' && github.event.schedule == '47 2 * * 0') && 'deep') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'deep') || (github.event_name == 'schedule' && 'complete') || (github.event_name == 'push' && 'complete') || 'quick' }}"),'Capture-only requests run the minimum Deep capture path, while normal manual runs stay Quick, candidate pushes and Sunday schedule run Deep, and ordinary pushes stay Complete.');
 assert.match(workflow,/git fetch --no-tags origin "\$BASE_REF"/);
-assert.ok(workflow.includes("      - '.github/workflows/coastal-reference.yml'"),'Changes to the coastal capture workflow itself must retrigger the candidate capture run.');
+assert.ok(!scopedPush.includes("      - '.github/workflows/coastal-reference.yml'"),'The coastal workflow must not trigger itself; the Quick Captures workflow watches changes to this file.');
 assert.match(workflow,/git rev-parse "\$GITHUB_SHA\^"/);
 assert.ok(workflow.includes('BASE_REF="32f64016d1fb00323c5a9208a4601baa72797411"') && workflow.includes('Pin the verified 0.6.407 pre-texture commit'), 'The Island 1 A/B capture must use the pinned, verified 0.6.407 pre-texture commit even after the release branch advances.');
 assert.ok(workflow.includes("github.event_name == 'push' && github.ref == 'refs/heads/feat/inspector-coastal-texture-ab-capture' && 'deep'"),'Every new texture-candidate push must run the Deep A/B capture.');
