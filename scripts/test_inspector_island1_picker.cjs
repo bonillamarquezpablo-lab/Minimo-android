@@ -1,0 +1,58 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const html=fs.readFileSync('inspector/index.html','utf8');
+const app=fs.readFileSync('inspector/app.js','utf8');
+const css=fs.readFileSync('inspector/unified-workbench.css','utf8');
+
+assert.ok(html.includes('id="compareZoneTrigger"')&&html.includes('id="compareZoneMenu"'),
+  'The comparison picker must use an in-page trigger and compact menu.');
+assert.ok(html.includes('id="compareZoneSearch"')&&html.includes('id="compareZoneOptions"'),
+  'The picker must have search and a grouped list of zones.');
+assert.ok(html.includes('id="compareZone" class="capture-zone-native-select"')&&html.includes('hidden'),
+  'The legacy select may remain only as a hidden compatibility control.');
+assert.ok(!html.includes('<select id="compareZone" aria-label="Zona del mundo para comparar">'),
+  'Do not expose Android’s full-screen native select dialog.');
+assert.ok(/app\.js\?v=20261223\.1/.test(html)&&/unified-workbench\.css\?v=24/.test(html),
+  'The mobile browser must fetch the new scripts and styles instead of cached copies.');
+
+for(const marker of [
+  'function zonePickerGroup(zone)',
+  "id.startsWith('recent:')",
+  "id.startsWith('latest:')",
+  "id.startsWith('focus:')",
+  "label:'NUEVAS CAPTURAS'",
+  "label:'PRIMEROS PLANOS ENLAZADOS'",
+  "label:'ARCHIVO ORIGINAL'",
+  "function renderZonePicker(zones,selectedZone)",
+  "renderZonePicker(zones,selectedZone)",
+  "function filterZonePickerOptions()",
+  "id.startsWith('latest:')",
+  "id.startsWith('recent:')",
+  "const preferredZone=",
+  "const newestAvailable=availableLatest||availableRecent",
+  "activeCompareZone=prefix+newestAvailable.zones[0].id",
+  "compareZoneTrigger",
+  "compareZoneSearch",
+  "compareZoneOptions",
+  "event.key==='Escape'"
+]) assert.ok(app.includes(marker),'Missing new comparison picker behavior: '+marker);
+
+assert.ok(app.indexOf("label:'NUEVAS CAPTURAS'")<app.indexOf("label:'PRIMEROS PLANOS ENLAZADOS'")&&
+ app.indexOf("label:'PRIMEROS PLANOS ENLAZADOS'")<app.indexOf("label:'ARCHIVO ORIGINAL'"),
+ 'Picker groups must show the newest captures first, then linked views, then the original archive.');
+assert.ok(app.includes("comparisonCatalogWarning=")&&
+ app.includes("const availableRecent=recentValid?recent:null")&&
+ app.includes("const availableLatest=latestValid?latest:null")&&
+ !app.includes("if(recentId&&(!hasPublishedComparison(recent)")&&
+ !app.includes("if(latestId&&(!hasPublishedComparison(latest)"),
+ 'An unavailable latest index must not hide the original and linked comparison archives.');
+assert.ok(css.includes('.capture-zone-menu{position:absolute')&&
+ css.includes('max-height:min(340px,42vh)')&&
+ css.includes('overflow:auto')&&
+ css.includes('.capture-zone-menu[hidden]{display:none}')&&
+ css.includes('.capture-zone-option-group[hidden]{display:none}'),
+ 'The picker must be a compact, scrollable panel inside the page, not a full-screen overlay.');
+assert.ok(!/\.capture-zone-menu\s*\{[^}]*position:\s*fixed/s.test(css),
+ 'The picker must never become a full-screen fixed dialog.');
+console.log('PASS: new Island 1 comparisons are prioritized and the mobile zone picker is compact, searchable and grouped.');
