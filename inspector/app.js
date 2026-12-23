@@ -1442,6 +1442,15 @@
   function showCompareImageFailure(imageId){
     updateCaptureDownloadButtons();
     if(imageId==='differenceImage'){
+      const image=$('differenceImage');
+      if(image){
+        image.hidden=true;
+        image.style.setProperty('display','none','important');
+        image.removeAttribute('src');
+        image.dataset.captureUrl='';
+        image.dataset.captureState='failed';
+      }
+      updateCaptureDownloadButtons();
       setCaptureSaveStatus('La imagen de diferencias no está disponible. Las capturas ANTES y DESPUÉS se mantienen.');
       return;
     }
@@ -1686,7 +1695,7 @@
     // The parent includes padding and was making the frame too tall on mobile.
     const width=stage.getBoundingClientRect().width;
     if(!Number.isFinite(width)||width<80)return;
-    const height=Math.round(width*9/16);
+    const height=Math.max(150,Math.min(230,Math.round(width*9/16)));
     stage.style.setProperty('display','block','important');
     stage.style.setProperty('width','100%','important');
     stage.style.setProperty('height',height+'px','important');
@@ -1811,7 +1820,7 @@
             const profile=String(zone.cameraProfile||zone.id||'');
             const view=profile.includes('wet-dry-transition')?'Arena':
               profile.includes('surf-foam')?'Espuma':'Vista';
-            const frame=String(zone.sourceOriginalZoneId||zone.id).match(/view-(\d+)$/i)?.[1]||'';
+            const frameMatch=String(zone.sourceOriginalZoneId||zone.id).match(/view-(\d+)$/i);\n            const frame=frameMatch?String(Number(frameMatch[1])):'';
             option.value=zone.id;
             option.textContent=[islandLabel,view,frame?frame+'/3':''].filter(Boolean).join(' · ');
             zoneSelect.appendChild(option);
