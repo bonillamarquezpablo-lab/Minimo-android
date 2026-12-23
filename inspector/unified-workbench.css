@@ -2861,3 +2861,39 @@ body.wb-inspector-immersive .workbench-home-page{
   max-width:100%!important;
   box-sizing:border-box!important;
 }
+
+
+/* Mobile final repair: show the actual PNG layers above every decorative stage layer. */
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #beforeImage,
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #afterImage{
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  z-index:8!important;
+  transform:translateZ(0)!important;
+  filter:none!important;
+  mix-blend-mode:normal!important;
+  pointer-events:none!important;
+}
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #afterImage{z-index:9!important}
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) .compare-tag,
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #compareDivider,
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) .capture-stage-corner{z-index:12!important}
+@media(max-width:700px){
+  #compareStage.capture-compare-stage:not([hidden]):not(:fullscreen){
+    height:190px!important;
+    min-height:130px!important;
+    max-height:190px!important;
+  }
+  #comparativa .capture-lab{gap:6px!important;padding:6px!important}
+  #comparativa .capture-visual-column{gap:6px!important}
+  #comparativa .capture-slider-panel{padding:6px!important;gap:4px!important}
+  #comparativa .capture-recent-section{padding:8px!important;margin-top:8px!important}
+  #comparativa .capture-recent-heading{margin-bottom:5px!important}
+  #comparativa .capture-island-gallery-hint{display:none!important}
+  #comparativa .capture-recent-card{min-height:0!important;padding:4px!important}
+  #comparativa .capture-recent-card img{height:58px!important}
+  #comparativa .capture-recent-grid{grid-auto-columns:minmax(118px,34vw)!important;gap:6px!important}
+  #comparativa .capture-viewer-tools-row{padding-top:4px!important}
+  #comparativa .capture-zone-quick-row{margin-bottom:4px!important}
+}
