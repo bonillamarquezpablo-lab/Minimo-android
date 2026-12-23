@@ -1505,6 +1505,7 @@
     if(!image)return;
     const safeUrl=safeComparisonUrl(url);
     if(!safeUrl){
+      if(image.id==='differenceImage')image.dataset.captureGenerated='false';
       image.onload=null;
       image.onerror=null;
       image.removeAttribute('src');
@@ -1518,6 +1519,7 @@
       return;
     }
     const isDifferenceImage=image.id==='differenceImage';
+    if(isDifferenceImage)image.dataset.captureGenerated='false';
     image.crossOrigin='anonymous';
     image.hidden=isDifferenceImage;
     image.style.setProperty('display',isDifferenceImage?'none':'block','important');
@@ -2348,6 +2350,10 @@
     differenceScope=requested;
     syncDifferenceScopeButtons();
     const url=differenceScope==='sand'?activeDifferenceSandUrl:activeDifferenceSceneUrl;
+    if(!url){
+      if(differenceVisible)generateDifferenceMap();
+      return;
+    }
     setCompareImageFrame($('differenceImage'),url,activeDifferencePhaseIndex,activeDifferenceStrip,true);
     updateCompareOverlay();
   }));
