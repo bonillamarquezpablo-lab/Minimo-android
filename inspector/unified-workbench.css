@@ -2865,3 +2865,42 @@ body.wb-inspector-immersive .workbench-home-page{
     max-height:none!important;
   }
 }
+
+
+/* Mobile final: hard cap the real viewer height; never inherit legacy portrait rules. */
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen){
+  width:100%!important;
+  height:clamp(150px,56.25vw,230px)!important;
+  min-height:150px!important;
+  max-height:230px!important;
+  aspect-ratio:auto!important;
+  overflow:hidden!important;
+  flex:0 0 auto!important;
+}
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #differenceImage[data-capture-state="empty"],
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen) #differenceImage[hidden]{
+  display:none!important;
+}
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen):not(.is-side-by-side) #beforeImage,
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen):not(.is-side-by-side) #afterImage{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  max-height:100%!important;
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  object-position:center!important;
+}
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen):not(.is-side-by-side) #beforeImage{z-index:1!important}
+#compareStage.capture-compare-stage:not([hidden]):not(:fullscreen):not(.is-side-by-side) #afterImage{z-index:2!important}
+#compareZone{max-width:100%!important;min-width:0!important;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+@media(min-width:701px){
+  #compareStage.capture-compare-stage:not([hidden]):not(:fullscreen){
+    height:clamp(220px,32vw,360px)!important;
+    min-height:220px!important;
+    max-height:360px!important;
+  }
+}
