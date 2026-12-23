@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  // Trigger the final mobile selector and command-center integration checks.
   const OWNER='bonillamarquezpablo-lab', REPO='Minimo-android', WORKFLOW='coastal-reference.yml';
   const CAPTURE_BRANCH='feat/inspector-coastal-texture-ab-capture';
   const CAPTURE_BASELINE='release/elsn-0.6.407-final';
