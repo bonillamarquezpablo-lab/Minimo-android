@@ -195,6 +195,14 @@ assert.ok(!app.includes("stage.querySelectorAll('img').forEach(image=>") &&
  workbenchCss.includes("#beforeImage{z-index:1!important}") &&
  workbenchCss.includes("#afterImage{z-index:2!important}"),
  "The controls must never force an unavailable difference image back onto the screen; the two required images retain their correct order.");
+assert.ok(workbenchCss.includes('#beforeImage[data-capture-strip="1"]') &&
+  workbenchCss.includes('#afterImage[data-capture-strip="1"]') &&
+  workbenchCss.includes('width:400%!important') &&
+  workbenchCss.includes('object-fit:fill!important') &&
+  !workbenchCss.includes('inset:0!important;') &&
+  app.includes("image.style.width='400%'") &&
+  app.includes("image.style.left=(-phaseIndex*100)+'%'"),
+  "The compact frame must preserve the native four-phase strip width and per-phase camera offset instead of stretching the full strip.");
 assert.ok(app.includes("const height=Math.max(minHeight,Math.min(maxHeight,Math.round(width*9/16)));") &&
  app.includes("const minHeight=mobile?150:220;") &&
  app.includes("const maxHeight=mobile?230:360;"),
