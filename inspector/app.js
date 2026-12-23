@@ -1735,7 +1735,6 @@
     [ $('beforeImage'), $('afterImage') ].filter(Boolean).forEach(image=>{
       image.style.setProperty('height','100%','important');
       image.style.setProperty('max-height','100%','important');
-      image.style.setProperty('object-fit','contain','important');
       image.style.setProperty('object-position','center','important');
     });
     const differenceImage=$('differenceImage');
