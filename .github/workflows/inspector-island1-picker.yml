@@ -10,6 +10,9 @@ on:
       - 'inspector/unified-workbench.css'
       - 'scripts/test_inspector_island1_picker.cjs'
       - 'scripts/test_inspector_dashboard_contract.cjs'
+      - 'scripts/test_inspector_capture_gallery_contract.cjs'
+      - 'scripts/test_release_contract.cjs'
+      - 'scripts/test_session_report_diagnostics.cjs'
   pull_request:
     branches: [main]
     paths:
@@ -19,6 +22,9 @@ on:
       - 'inspector/unified-workbench.css'
       - 'scripts/test_inspector_island1_picker.cjs'
       - 'scripts/test_inspector_dashboard_contract.cjs'
+      - 'scripts/test_inspector_capture_gallery_contract.cjs'
+      - 'scripts/test_release_contract.cjs'
+      - 'scripts/test_session_report_diagnostics.cjs'
 
 permissions:
   contents: read
@@ -40,3 +46,9 @@ jobs:
         run: node scripts/test_inspector_island1_picker.cjs
       - name: Test Inspector dashboard integration
         run: node scripts/test_inspector_dashboard_contract.cjs
+      - name: Test Inspector gallery integration
+        run: node scripts/test_inspector_capture_gallery_contract.cjs
+      - name: Test release and packaging contract
+        run: node scripts/test_release_contract.cjs
+      - name: Test session diagnostics cache contracts
+        run: node scripts/test_session_report_diagnostics.cjs
