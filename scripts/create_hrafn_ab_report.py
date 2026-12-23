@@ -12,18 +12,18 @@ from PIL import Image, ImageChops, ImageEnhance, ImageFilter, ImageStat
 from sand_region_comparison import analyze_sand_region
 
 
-# The two close-up profiles deliberately use different camera-to-target distances:
-# foam spans the outer wash band, while wet/dry frames stay tighter on the sand boundary.
+# Both Island 1 close-up profiles keep a genuinely close 1.1–1.6 m camera-to-target range.
+# These limits match the requested low camera heights and the same land-to-sea framing.
 CLOSEUP_CAMERA_LIMITS = {
     "surf-foam": {
-        "camera_distance": (3.9, 4.3),
-        "horizontal_distance": (3.8, 4.2),
-        "look_down_angle": (8.0, 14.0),
+        "camera_distance": (1.1, 1.6),
+        "horizontal_distance": (1.0, 1.2),
+        "look_down_angle": (25.0, 42.0),
     },
     "wet-dry-transition": {
-        "camera_distance": (2.5, 2.9),
-        "horizontal_distance": (2.4, 2.8),
-        "look_down_angle": (11.0, 16.0),
+        "camera_distance": (1.1, 1.6),
+        "horizontal_distance": (1.0, 1.2),
+        "look_down_angle": (25.0, 42.0),
     },
 }
 
