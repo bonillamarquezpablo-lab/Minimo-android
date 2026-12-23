@@ -20,7 +20,7 @@ assert.ok(js.includes("analyzeSessionIntelligence(report, memory, historicalRepo
 assert.ok(js.includes("automaticCodeChanges: false") || js.includes("No cambian el mundo"),"Specialist analysis must remain read-only.");
 for(const id of ["wbReportCopy","wbQuickRead","wbQuickReadTitle","wbQuickReadBody","wbReportMore","wbReportExportFull","wbReportMetrics","wbReportVerdict","wbReportIntegrity","wbReportActions","wbReportFindings","wbReportJson","wbReportImport","wbReportSpecialists","wbSpecialistSummary","wbSpecialistCards"])
   assert.ok(js.includes(id),"Unified report view missing: "+id);
-for(const marker of ["workbench-tabs","workbench-deck","scroll-snap-type:x mandatory","overflow-x:auto","wb-report-metrics"])
+for(const marker of ["workbench-tabs","workbench-deck","scroll-snap-type: x mandatory","overflow-x: auto","wb-report-metrics"])
   assert.ok(css.includes(marker),"Horizontal unified layout missing: "+marker);
 for(const marker of ["sampleCoverage","gpuProfilerEnabled","drawCallsCounterSemantics","finalWorldInspection","longTasks","grassInstances","activeWorldShadowCasters"])
   assert.ok(js.includes(marker),"Advanced report analysis missing: "+marker);
