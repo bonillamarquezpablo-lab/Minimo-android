@@ -2044,12 +2044,21 @@
   async function toggleCompareFullscreen(){
     const stage=$('compareStage');
     if(!stage||stage.hidden)return;
-    try{
-      if(document.fullscreenElement===stage)await document.exitFullscreen();
-      else if(stage.requestFullscreen)await stage.requestFullscreen();
-    }catch(_){
-      if(fullscreenButton)fullscreenButton.title='El navegador no ha permitido ampliar la comparación.';
+    if(stage.classList.contains('is-zoomed')){
+      stage.classList.remove('is-zoomed');
+      document.body.classList.remove('capture-zoom-open');
+      if(fullscreenButton){fullscreenButton.innerHTML='⛶ <span>Ampliar</span>';fullscreenButton.setAttribute('aria-label','Ampliar comparación');fullscreenButton.setAttribute('aria-pressed','false');}
+      updateCompareOverlay();
+      return;
     }
+    try{
+      if(stage.requestFullscreen){await stage.requestFullscreen();return;}
+    }catch(_){}
+    // Android in-app browsers may reject Fullscreen API; provide a real CSS zoom instead.
+    stage.classList.add('is-zoomed');
+    document.body.classList.add('capture-zoom-open');
+    if(fullscreenButton){fullscreenButton.innerHTML='↙ <span>Salir</span>';fullscreenButton.setAttribute('aria-label','Salir de la ampliación');fullscreenButton.setAttribute('aria-pressed','true');}
+    updateCompareOverlay();
   }
   fullscreenButton?.addEventListener('click',toggleCompareFullscreen);
   document.addEventListener('fullscreenchange',()=>{
