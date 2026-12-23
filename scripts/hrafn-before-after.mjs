@@ -526,8 +526,8 @@ async function buildComparisonShots(page) {
   const closeupMode=captureScope==='full'||captureScope==='island-coast-closeup-24'||captureScope==='island-coast-smoke-4';
   const viewProfiles=[
     // Low coastal close-ups: move the camera nearer to the sand so grain, wet/dry transition and foam detail are readable.
-    {id:'surf-foam',label:'Espuma y rompiente',cameraHeight:4.2,targetHeight:.08,cameraOffsetMeters:7.5,targetOffsetMeters:-.6,closeupCameraOffsetMeters:-1.2,closeupTargetOffsetMeters:2.8,closeupCameraHeight:.85},
-    {id:'wet-dry-transition',label:'Arena húmeda y seca',cameraHeight:7.5,targetHeight:.08,cameraOffsetMeters:6.0,targetOffsetMeters:-5.0,closeupCameraOffsetMeters:-1.2,closeupTargetOffsetMeters:1.4,closeupCameraHeight:.70}
+    {id:'surf-foam',label:'Espuma y rompiente',cameraHeight:4.2,targetHeight:.08,cameraOffsetMeters:7.5,targetOffsetMeters:-.6,closeupCameraOffsetMeters:-.55,closeupTargetOffsetMeters:.55,closeupCameraHeight:.85},
+    {id:'wet-dry-transition',label:'Arena húmeda y seca',cameraHeight:7.5,targetHeight:.08,cameraOffsetMeters:6.0,targetOffsetMeters:-5.0,closeupCameraOffsetMeters:-.55,closeupTargetOffsetMeters:.50,closeupCameraHeight:.70}
   ];
   const selectedIslandNumber=Number.parseInt(process.env.HRAFN_CAPTURE_ISLAND_INDEX||'1',10);
   if(closeupMode&&selectedIslandNumber!==1){
@@ -610,7 +610,9 @@ async function buildComparisonShots(page) {
             shoreRadiusMeters:Number(shoreRadius.toFixed(3)),
             cameraRadialDistanceMeters:Number(cameraRadialDistance.toFixed(3)),
             targetRadialDistanceMeters:Number(targetRadialDistance.toFixed(3)),
-            cameraDistanceMeters:Number(Math.hypot(target.x-camera.x,target.y-camera.y,target.z-camera.z).toFixed(3))
+            horizontalDistanceMeters:Number(Math.hypot(target.x-camera.x,target.z-camera.z).toFixed(3)),
+            cameraDistanceMeters:Number(Math.hypot(target.x-camera.x,target.y-camera.y,target.z-camera.z).toFixed(3)),
+            lookDownAngleDegrees:Number((Math.atan2(camera.y-target.y,Math.hypot(target.x-camera.x,target.z-camera.z))*180/Math.PI).toFixed(2))
           }}:{}),
           phases:[]};
         for(const phase of phases){
