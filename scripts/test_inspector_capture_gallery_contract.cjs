@@ -91,7 +91,7 @@ assert.ok(workbenchCss.includes(".capture-lab-hero") &&
  "The comparison workspace must have a distinct responsive visual-lab layout.");
 
 assert.ok(/phase1-live\.js\?v=12/.test(html) &&
- /app\.js\?v=20261223\.7/.test(html),
+ /app\.js\?v=20261223\.9/.test(html),
  "The live report and zone comparison scripts must use fresh cache keys.");
 assert.ok(app.includes("function getPhaseCaptureUrl") && app.includes("evidence-zone-grid") && app.includes("evidence-card-state"),"The gallery must group full-resolution pairs by island and hour.");
 
@@ -190,6 +190,14 @@ assert.ok(app.includes("image.hidden=true") &&
  workbenchCss.includes("#beforeImage{z-index:1!important}") &&
  workbenchCss.includes("#afterImage{z-index:2!important}"),
  "Unavailable difference files must be hidden; both verified comparison images must remain visible in the correct layer order.");
+assert.ok(app.includes("Math.max(150,Math.min(230,Math.round(width*9/16)))") &&
+  app.includes("imageId==='differenceImage'") &&
+  app.includes("image.dataset.captureState='failed'") &&
+  workbenchCss.includes("height:230px!important") &&
+  workbenchCss.includes("max-height:230px!important"),
+  "The comparison height must have a hard 230px ceiling and a failed difference image must be removed from view.");
+assert.ok(app.includes("const frame=frameMatch?String(Number(frameMatch[1])):'';"),
+ "Zone labels must remove leading zeros from camera frame numbers.");
 assert.ok(css.includes(".capture-recent-grid.capture-island-carousel") && css.includes("scroll-snap-type: x mandatory") && css.includes("overflow-x: auto") && css.includes(".capture-island-card.is-selected"),
  "The island gallery must behave as a horizontal touch carousel with a visible selected island.");
 
