@@ -83,8 +83,14 @@ elif capture_scope == "island-coast-closeup-24":
         if geometry.get("direction") != "land-to-sea":
             raise SystemExit("The close-up camera must face out from the beach toward the water.")
         camera_distance = float(geometry.get("cameraDistanceMeters", 0))
-        if not 2.5 <= camera_distance <= 5.0:
-            raise SystemExit("The shoreline-detail camera must stay between 2.5 and five metres from the foam or wet/dry boundary.")
+        horizontal_distance = float(geometry.get("horizontalDistanceMeters", 0))
+        look_down_angle = float(geometry.get("lookDownAngleDegrees", 0))
+        if not 1.1 <= camera_distance <= 1.6:
+            raise SystemExit("The shoreline-detail camera must stay between 1.1 and 1.6 metres from the foam or wet/dry boundary.")
+        if not 1.0 <= horizontal_distance <= 1.2:
+            raise SystemExit("The close-up camera must frame the shoreline within 1.0 to 1.2 metres horizontally.")
+        if not 25.0 <= look_down_angle <= 42.0:
+            raise SystemExit("The close-up camera must look down between 25 and 42 degrees so the sand and foam are visible.")
         if float(geometry.get("targetRadialDistanceMeters", 0)) <= float(geometry.get("cameraRadialDistanceMeters", 0)):
             raise SystemExit("The close-up camera is facing inland instead of out toward the beach and sea.")
         for row in zone.get("phases") or []:
