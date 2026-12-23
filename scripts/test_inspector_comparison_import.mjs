@@ -302,7 +302,7 @@ try{
   assert.equal(await remotePage.locator('#compareZone option').count(),30,'The original 104 set and the matched 16 close-ups must appear together without a ZIP.');
   assert.match(await remotePage.locator('#compareImportStatus').textContent(),/Archivo original: 104 parejas/);
   assert.match(await remotePage.locator('#compareImportStatus').textContent(),/Primeros planos enlazados: 16 parejas/);
-  assert.match(await remotePage.locator('#compareZone option').first().textContent(),/^PRIMER PLANO ·/);
+  assert.match(await remotePage.locator('#compareZone option').first().textContent(),/^PRIMEROS PLANOS ENLAZADOS ·/);
   await remotePage.locator('#compareRange').evaluate(el=>{el.value='63';el.dispatchEvent(new Event('input',{bubbles:true}));});
   assert.match(await remotePage.locator('#afterImage').evaluate(el=>el.style.clipPath),/63%/,'Remote published images must drive the comparison slider.');
   const remoteBox=await remotePage.locator('#compareStage').boundingBox();
