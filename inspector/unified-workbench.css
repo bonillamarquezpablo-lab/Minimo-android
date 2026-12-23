@@ -2973,3 +2973,22 @@ body.wb-inspector-immersive .workbench-home-page{
   #comparativa .capture-zone-select .capture-zone-control { gap:6px; }
   #comparativa .capture-zone-select .capture-zone-trigger { min-height:36px; }
 }
+
+
+/* Do not let the temporary image-verification message create a tall blank panel. */
+@media(max-width:760px) {
+  #comparativa .capture-empty-state {
+    min-height:82px !important;
+    padding:8px 10px !important;
+    border-radius:9px;
+  }
+  #comparativa .capture-empty-state strong {
+    font-size:.72rem;
+    line-height:1.25;
+  }
+  #comparativa .capture-empty-state p {
+    margin:3px 0 0;
+    font-size:.59rem;
+    line-height:1.35;
+  }
+}
