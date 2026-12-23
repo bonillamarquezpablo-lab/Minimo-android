@@ -1820,7 +1820,8 @@
             const profile=String(zone.cameraProfile||zone.id||'');
             const view=profile.includes('wet-dry-transition')?'Arena':
               profile.includes('surf-foam')?'Espuma':'Vista';
-            const frameMatch=String(zone.sourceOriginalZoneId||zone.id).match(/view-(\d+)$/i);\n            const frame=frameMatch?String(Number(frameMatch[1])):'';
+            const frameMatch=String(zone.sourceOriginalZoneId||zone.id).match(/view-(\d+)$/i);
+            const frame=frameMatch?String(Number(frameMatch[1])):'';
             option.value=zone.id;
             option.textContent=[islandLabel,view,frame?frame+'/3':''].filter(Boolean).join(' · ');
             zoneSelect.appendChild(option);
