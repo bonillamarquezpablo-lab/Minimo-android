@@ -2582,3 +2582,157 @@ body.wb-inspector-immersive .workbench-home-page{
 @media(max-width:700px){
   .capture-comparison-options>summary{padding:8px 9px}
 }
+
+
+/* 2026-12-23 · Mobile capture viewer repair.
+   The workbench relocates the capture section, so use the stable stage ID
+   and force the real 16:9 evidence ratio instead of the legacy phone portrait. */
+#compareStage.capture-compare-stage{
+  box-sizing:border-box!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  aspect-ratio:16/9!important;
+  overflow:hidden;
+}
+#compareStage.capture-compare-stage img{
+  object-fit:contain!important;
+  object-position:center!important;
+}
+#compareStage.capture-compare-stage.is-side-by-side{
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  aspect-ratio:16/9!important;
+}
+#compareEmpty[hidden]{
+  display:none!important;
+  min-height:0!important;
+  height:0!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+}
+#compareEmpty:not([hidden]){
+  min-height:0!important;
+  padding:10px!important;
+}
+#comparativa .capture-asset-status{
+  min-height:0!important;
+  height:auto!important;
+  max-height:1.4em;
+  margin:2px 0!important;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+#comparativa .capture-viewer-toolbar{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(160px,.72fr);
+  align-items:center;
+  gap:8px;
+  padding:0!important;
+  border:0!important;
+  background:transparent!important;
+}
+#comparativa .capture-viewer-copy{min-width:0}
+#comparativa .capture-viewer-copy strong{
+  display:block;
+  color:#eaf1f5;
+  font-size:.72rem;
+  line-height:1.2;
+}
+#comparativa .capture-zone-quick-select{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:0!important;
+  min-width:0;
+  padding:0!important;
+  border:0!important;
+  background:transparent!important;
+}
+#comparativa .capture-zone-quick-select .capture-zone-copy{
+  position:absolute!important;
+  width:1px!important;
+  height:1px!important;
+  padding:0!important;
+  margin:-1px!important;
+  overflow:hidden!important;
+  clip:rect(0,0,0,0)!important;
+  white-space:nowrap!important;
+  border:0!important;
+}
+#comparativa .capture-zone-quick-select .capture-zone-control{
+  display:grid;
+  min-width:0;
+  gap:3px;
+}
+#comparativa .capture-zone-quick-select .capture-zone-control label{
+  display:block;
+  margin:0 0 1px;
+  color:#d5b879;
+  font-size:.57rem;
+  line-height:1.1;
+}
+#comparativa .capture-zone-quick-select #compareZone{
+  width:100%;
+  min-width:0;
+  min-height:37px;
+  padding:0 8px;
+  font-size:.66rem;
+}
+#comparativa .capture-visual-column{gap:7px}
+#comparativa .capture-slider-panel{
+  margin-top:4px!important;
+  padding:7px!important;
+  gap:4px!important;
+}
+#comparativa .capture-slider-actions{gap:5px!important}
+#comparativa .capture-island-gallery{
+  margin-top:8px!important;
+  padding-top:7px!important;
+}
+#comparativa .capture-island-gallery-hint{display:none!important}
+#comparativa .capture-recent-grid{padding-bottom:4px!important;gap:6px!important}
+#comparativa .capture-recent-card{padding:5px!important;gap:4px!important}
+#comparativa .capture-comparison-options>summary{padding:7px 9px!important}
+
+@media(max-width:700px){
+  #comparativa .capture-lab{gap:8px!important;padding:8px!important}
+  #comparativa .capture-lab-hero{padding-bottom:6px!important}
+  #comparativa .capture-viewer-toolbar{
+    grid-template-columns:minmax(0,1fr) minmax(118px,42%);
+    gap:6px;
+  }
+  #comparativa .capture-viewer-copy strong{font-size:.64rem}
+  #compareStage.capture-compare-stage,
+  #compareStage.capture-compare-stage.is-side-by-side{
+    width:100%!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    aspect-ratio:16/9!important;
+  }
+  #compareStage.capture-compare-stage img{object-fit:contain!important}
+  #comparativa .capture-zone-quick-select #compareZone{
+    min-height:35px;
+    padding:0 5px;
+    font-size:.59rem;
+  }
+  #comparativa .capture-zone-quick-select .capture-zone-control label{font-size:.52rem}
+  #comparativa .capture-viewer-tools-row{padding-top:4px!important}
+  #comparativa .capture-tool-button,
+  #comparativa .capture-save-menu>summary{
+    min-height:28px!important;
+    padding:4px 6px!important;
+    font-size:.52rem!important;
+  }
+  #comparativa .capture-slider-panel{padding:6px!important}
+  #comparativa .capture-empty-state:not([hidden]){min-height:0!important;padding:10px!important}
+  #comparativa .capture-recent-grid{grid-auto-columns:minmax(126px,38vw)!important}
+}
+@media(max-width:390px){
+  #comparativa .capture-viewer-toolbar{grid-template-columns:minmax(0,1fr) minmax(112px,44%)}
+  #comparativa .capture-zone-quick-select #compareZone{font-size:.56rem}
+}
