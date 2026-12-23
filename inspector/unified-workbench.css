@@ -2897,3 +2897,117 @@ body.wb-inspector-immersive .workbench-home-page{
   #comparativa .capture-viewer-tools-row{padding-top:4px!important}
   #comparativa .capture-zone-quick-row{margin-bottom:4px!important}
 }
+
+
+/* Mobile polish: readable title, compact metadata and lighter island cards. */
+@media(max-width:700px){
+  #comparativa .capture-lab-hero{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    align-items:stretch!important;
+    justify-content:stretch!important;
+    gap:6px!important;
+    padding-bottom:7px!important;
+  }
+  #comparativa .capture-lab-heading{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    min-width:0!important;
+    width:100%!important;
+    gap:2px!important;
+  }
+  #comparativa .capture-lab-heading h3{
+    max-width:none!important;
+    width:100%!important;
+    margin:2px 0 0!important;
+    font-size:clamp(1rem,4.2vw,1.16rem)!important;
+    line-height:1.16!important;
+    text-wrap:balance!important;
+    overflow-wrap:normal!important;
+  }
+  #comparativa .capture-lab-identity{
+    display:flex!important;
+    width:100%!important;
+    min-width:0!important;
+    flex-wrap:wrap!important;
+    align-items:center!important;
+    justify-content:space-between!important;
+    justify-items:stretch!important;
+    gap:6px 9px!important;
+  }
+  #comparativa .capture-overall-status{
+    flex:0 1 auto!important;
+    font-size:.52rem!important;
+    line-height:1.2!important;
+  }
+  #comparativa .capture-build-pair{
+    display:flex!important;
+    align-items:center!important;
+    gap:7px!important;
+    margin-left:auto!important;
+  }
+  #comparativa .capture-build-pair>span{
+    display:grid!important;
+    gap:1px!important;
+    text-align:right!important;
+  }
+  #comparativa .capture-build-pair small{font-size:.45rem!important}
+  #comparativa .capture-build-pair strong{font-size:.56rem!important;white-space:nowrap!important}
+
+  #comparativa .capture-recent-heading{
+    display:flex!important;
+    align-items:flex-end!important;
+    justify-content:space-between!important;
+    gap:8px!important;
+  }
+  #comparativa .capture-recent-heading>div{
+    min-width:0!important;
+    flex:1 1 auto!important;
+  }
+  #comparativa .capture-recent-heading .capture-lab-kicker{
+    display:block!important;
+    width:auto!important;
+    max-width:100%!important;
+    font-size:.5rem!important;
+    line-height:1.15!important;
+    letter-spacing:.13em!important;
+    white-space:nowrap!important;
+  }
+  #comparativa .capture-recent-heading h3{
+    font-size:.9rem!important;
+    line-height:1.15!important;
+    margin-top:3px!important;
+  }
+  #comparativa .capture-recent-heading>span{
+    flex:0 0 auto!important;
+    white-space:nowrap!important;
+    font-size:.5rem!important;
+    text-align:right!important;
+  }
+  #comparativa .capture-recent-card-copy .capture-island-source,
+  #comparativa .capture-recent-card-copy .capture-island-version{
+    display:none!important;
+  }
+  #comparativa .capture-recent-card{
+    gap:4px!important;
+    padding:4px!important;
+  }
+  #comparativa .capture-recent-card-copy{
+    gap:2px!important;
+  }
+  #comparativa .capture-recent-card-copy strong{
+    font-size:.65rem!important;
+  }
+  #comparativa .capture-recent-card-copy small{
+    font-size:.52rem!important;
+  }
+  #comparativa .capture-recent-grid{
+    grid-auto-columns:minmax(118px,34vw)!important;
+    gap:6px!important;
+  }
+}
+@media(max-width:390px){
+  #comparativa .capture-build-pair{gap:5px!important}
+  #comparativa .capture-build-pair strong{font-size:.52rem!important}
+  #comparativa .capture-overall-status{font-size:.48rem!important}
+}
