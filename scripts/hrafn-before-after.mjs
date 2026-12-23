@@ -374,16 +374,16 @@ async function captureZoneFrame(page, shot, phase, label) {
           minLuma,maxLuma,meanLuma:Number((sumLuma/luminance.length).toFixed(2)),
           luminanceBuckets:buckets.size,nonFlatRatio:Number((nonFlat/luminance.length).toFixed(3)),
           edgeEnergy,focusStatus,decoded:true};
-        if(maxLuma-minLuma<12||buckets.size<8||imageAudit.nonFlatRatio<.05){
-          throw new Error('La imagen PNG se puede decodificar, pero parece vacía, plana o casi negra: '+JSON.stringify(imageAudit));
-        }
+        const qualityFailure=maxLuma-minLuma<12||buckets.size<8||imageAudit.nonFlatRatio<.05
+          ?'La imagen PNG se puede decodificar, pero parece vacía, plana o casi negra: '+JSON.stringify(imageAudit)
+          :null;
         const dataUrl=await new Promise((resolve,reject)=>{
           const reader=new FileReader();
           reader.onload=()=>resolve(reader.result);
           reader.onerror=()=>reject(reader.error||new Error('Could not read the WebGL canvas PNG Blob.'));
           reader.readAsDataURL(blob);
         });
-        return {dataUrl,blobBytes:blob.size,imageAudit};
+        return {dataUrl,blobBytes:blob.size,imageAudit,qualityFailure};
       }),60000,label+' '+shot.zoneId+' '+phase.id+' async WebGL canvas Blob PNG');
       const dataUrl=blobPayload?.dataUrl||'';
       const prefix='data:image/png;base64,';
@@ -392,6 +392,35 @@ async function captureZoneFrame(page, shot, phase, label) {
       if(bytes.length!==blobPayload.blobBytes)throw new Error('The WebGL canvas PNG Blob changed size during transfer.');
       const elapsedMs=Date.now()-blobCaptureStartedAt;
       pngAudit=inspectPng(bytes,label+' '+shot.zoneId+' '+phase.id+' webgl-canvas-toBlob-png');
+      if(blobPayload.qualityFailure){
+        const rejectedDirectory=path.join(output,'rejected-captures');
+        fs.mkdirSync(rejectedDirectory,{recursive:true});
+        const safeName=[label,shot.zoneId,phase.id].join('-').replace(/[^a-zA-Z0-9._-]+/g,'-');
+        const rejectedPngPath=path.join(rejectedDirectory,safeName+'.png');
+        const rejectedJsonPath=path.join(rejectedDirectory,safeName+'.json');
+        fs.writeFileSync(rejectedPngPath,bytes);
+        const diagnostic={
+          schema:1,accepted:false,reason:blobPayload.qualityFailure,
+          buildLabel:label,zoneId:shot.zoneId,phase:phase.id,hour:phase.hour,
+          requestedCamera:shot.camera,actualCamera:prepared.cameraReadback,
+          cameraVerified:prepared.cameraVerified,cameraControlMode:prepared.cameraControlMode,
+          frameBarrier:prepared.frameBarrier,canvas:canvasInfo,
+          png:{width:pngAudit.width,height:pngAudit.height,bytes:pngAudit.byteLength,sha256:pngAudit.sha256},
+          visualAudit:blobPayload.imageAudit,
+          coastalIntegration:prepared.coastalIntegration,
+          coastalPbrTextures:prepared.coastalPbrTextures,
+          coastalStatePrepared:prepared.coastalStatePrepared,
+          captureMs:Date.now()-captureStartedAt
+        };
+        fs.writeFileSync(rejectedJsonPath,JSON.stringify(diagnostic,null,2)+'\\n');
+        console.error('[HRAFN_REJECTED_CAPTURE_DIAGNOSTIC] '+JSON.stringify({
+          png:path.relative(process.cwd(),rejectedPngPath),
+          metadata:path.relative(process.cwd(),rejectedJsonPath),
+          visualAudit:blobPayload.imageAudit,
+          cameraVerified:prepared.cameraVerified
+        }));
+        throw new Error(blobPayload.qualityFailure+'; PNG diagnóstico conservado sin aceptarlo como evidencia: '+path.relative(process.cwd(),rejectedPngPath));
+      }
       captureResult={
         method:'webgl-canvas-toBlob-png',
         elapsedMs,
