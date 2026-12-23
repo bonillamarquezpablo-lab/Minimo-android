@@ -1540,7 +1540,10 @@
       image.style.setProperty('right','auto','important');
       image.style.setProperty('object-fit',isStrip?'fill':'contain','important');
       image.style.setProperty('object-position','center','important');
-      image.style.setProperty('z-index',image.id==='beforeImage'?'1':'2','important');
+      image.style.setProperty('z-index',image.id==='beforeImage'?'8':'9','important');
+      image.style.setProperty('transform','translateZ(0)','important');
+      image.style.setProperty('filter','none','important');
+      image.style.setProperty('mix-blend-mode','normal','important');
       image.style.setProperty('clip-path',image.id==='afterImage'?'inset(0 0 0 '+comparePosition+'%)':'none','important');
     }
     image.onload=()=>{
@@ -2106,7 +2109,10 @@
       image.style.setProperty('width',sideBySide?'100%':strip?'400%':'100%','important');
       image.style.setProperty('object-fit',sideBySide?'contain':strip?'fill':'contain','important');
       image.style.setProperty('object-position','center','important');
-      image.style.setProperty('z-index',sideBySide?'1':String(index+1),'important');
+      image.style.setProperty('z-index',sideBySide?String(8+index):String(8+index),'important');
+      image.style.setProperty('transform','translateZ(0)','important');
+      image.style.setProperty('filter','none','important');
+      image.style.setProperty('mix-blend-mode','normal','important');
       image.style.setProperty('clip-path',sideBySide||index===0?'none':'inset(0 0 0 '+comparePosition+'%)','important');
     });
     $('compareDivider').style.left=comparePosition+'%';
