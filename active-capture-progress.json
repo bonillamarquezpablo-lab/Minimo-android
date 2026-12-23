@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "runId": "51396452357",
-  "status": "running",
+  "status": "completed",
   "startedAt": "2026-12-23T17:38:23.746Z",
-  "updatedAt": "2026-12-23T17:44:21.004Z",
+  "updatedAt": "2026-12-23T17:44:22.861Z",
   "capturePlan": {
     "scope": "island-coast-smoke-4",
     "framesPerBuild": 4,
@@ -16,7 +16,7 @@
     ]
   },
   "progress": {
-    "updatedAt": "2026-12-23T17:44:20.994Z",
+    "updatedAt": "2026-12-23T17:44:22.847Z",
     "stage": "validation",
     "beforeVerified": 4,
     "afterVerified": 4,
@@ -24,7 +24,7 @@
     "verifiedPairs": 4,
     "missingPairs": [],
     "percent": 100,
-    "elapsedMs": 357248,
+    "elapsedMs": 359101,
     "averageCaptureMs": 12965,
     "remainingFrames": 0,
     "estimatedRemainingMs": 0,
