@@ -87,6 +87,7 @@ assert.match(capture,/beachDeadline=Date\.now\(\)\+180000/,'The coastal capture 
 assert.match(capture,/HRAFN_CAPTURE_PROGRESS/,'The capture runner must publish per-image progress and the missing-pair count.');
 assert.match(capture,/verifyPersistedCapture\(target,result/,'Every saved PNG must be re-opened and checked against its hash and dimensions.');
 assert.match(capture,/browser-decode-and-sampled-pixel-audit/,'The browser must reject blank or nearly black capture frames before saving them.');
+assert.ok(capture.includes("const rejectedDirectory=path.join(output,'rejected-captures')"),'A rejected PNG must be preserved only as diagnostic evidence, never accepted as a comparison image.');
 assert.match(capture,/captureZoneFrameWithRetry/,'Transient capture failures must retry the affected frame instead of restarting the whole batch.');
 assert.match(capture,/estimatedRemainingMs/,'The live manifest must estimate the remaining capture time from verified frame timings.');
 assert.match(capture,/active-capture-progress\.json/,'The capture runner must publish a live progress snapshot for Inspector.');
