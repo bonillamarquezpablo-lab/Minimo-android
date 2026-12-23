@@ -1490,14 +1490,22 @@
     if(!image)return;
     const safeUrl=safeComparisonUrl(url);
     if(!safeUrl){
+      image.onload=null;
+      image.onerror=null;
       image.removeAttribute('src');
+      image.hidden=true;
+      image.style.setProperty('display','none','important');
       image.dataset.captureUrl='';
       image.dataset.captureState='empty';
       image.dataset.captureStrip='0';
-      image.style.width='';image.style.left='';image.style.right='';image.style.objectFit='';
+      image.style.width='';image.style.height='';image.style.left='';image.style.right='';image.style.objectFit='';
       updateCaptureAssetStatus();
       return;
     }
+    image.hidden=false;
+    image.style.setProperty('display','block','important');
+    image.style.setProperty('visibility','visible','important');
+    image.style.setProperty('opacity','1','important');
     image.dataset.captureUrl=safeUrl;
     image.dataset.captureState='loading';
     image.dataset.captureStrip=isStrip?'1':'0';
@@ -1782,51 +1790,32 @@
       selectedPreviews=previews[selectedZone.id]||selectedZone.previews||null;
       if(zoneSelect){
         const current=zoneSelect.value;
-        const signature=zones.map(zone=>zone.id+':'+zone.label).join('|');
+        const sourceRank=id=>id.startsWith('latest:')?5:id.startsWith('recent:')?4:id.startsWith('focus:')?3:id.startsWith('original:')?1:2;
+        const currentIslandZones=zones.filter(zone=>zone.islandIndex===selectedZone.islandIndex);
+        const uniqueByCamera=new Map();
+        currentIslandZones.forEach(zone=>{
+          const identity=String(zone.sourceOriginalZoneId||zone.id).replace(/^(?:latest|recent|focus|original):/,'');
+          const existing=uniqueByCamera.get(identity);
+          if(!existing||sourceRank(String(zone.id))>sourceRank(String(existing.id)))uniqueByCamera.set(identity,zone);
+        });
+        const zoneChoices=[...uniqueByCamera.values()].sort((a,b)=>{
+          const profileRank=zone=>String(zone.cameraProfile||zone.id).includes('wet-dry-transition')?0:1;
+          return profileRank(a)-profileRank(b)||Number(a.cameraAngleDegrees||0)-Number(b.cameraAngleDegrees||0);
+        });
+        const signature=zoneChoices.map(zone=>zone.id).join('|');
         if(zoneSelect.dataset.signature!==signature){
           zoneSelect.replaceChildren();
-          const groups=[
-            {prefix:'latest:',label:'Última tanda'},
-            {prefix:'recent:',label:comparisonCatalog?.latest?.runId===comparisonCatalog?.recent?.runId?'Última tanda':'Primeros planos recientes'},
-            {prefix:'focus:',label:'Comparaciones enlazadas'},
-            {prefix:'original:',label:'Archivo original'}
-          ];
-          const conciseZoneOptionLabel=zone=>{
-            const sourceLabel=String(zone.label||zone.id||'');
-            const island=Number.isInteger(zone.islandIndex)?'Isla '+(zone.islandIndex+1):'Costa';
+          zoneChoices.forEach(zone=>{
+            const option=document.createElement('option');
+            const islandLabel='Isla '+(Number.isInteger(zone.islandIndex)?zone.islandIndex+1:'—');
             const profile=String(zone.cameraProfile||zone.id||'');
             const view=profile.includes('wet-dry-transition')?'Arena':
               profile.includes('surf-foam')?'Espuma':'Vista';
-            const frame=sourceLabel.match(/encuadre\s+(\d+(?:\/\d+)?)/i)?.[1]||
-              String(zone.id||'').match(/view-(\d+)$/i)?.[1]||'';
-            return [island,view,frame?frame.replace(/^(\d+)$/,'$1/3'):''].filter(Boolean).join(' · ');
-          };
-          groups.forEach(group=>{
-            const entries=zones.filter(zone=>String(zone.id).startsWith(group.prefix));
-            if(!entries.length)return;
-            const optgroup=document.createElement('optgroup');
-            optgroup.label=group.label;
-            entries.forEach(zone=>{
-              const option=document.createElement('option');
-              option.value=zone.id;
-              option.textContent=conciseZoneOptionLabel(zone);
-              option.title=String(zone.label||zone.id||'');
-              optgroup.appendChild(option);
-            });
-            zoneSelect.appendChild(optgroup);
+            const frame=String(zone.sourceOriginalZoneId||zone.id).match(/view-(\d+)$/i)?.[1]||'';
+            option.value=zone.id;
+            option.textContent=[islandLabel,view,frame?frame+'/3':''].filter(Boolean).join(' · ');
+            zoneSelect.appendChild(option);
           });
-          const ungrouped=zones.filter(zone=>!groups.some(group=>String(zone.id).startsWith(group.prefix)));
-          if(ungrouped.length){
-            const optgroup=document.createElement('optgroup');optgroup.label='Otras vistas';
-            ungrouped.forEach(zone=>{
-              const option=document.createElement('option');
-              option.value=zone.id;
-              option.textContent=conciseZoneOptionLabel(zone);
-              option.title=String(zone.label||zone.id||'');
-              optgroup.appendChild(option);
-            });
-            zoneSelect.appendChild(optgroup);
-          }
           zoneSelect.dataset.signature=signature;
         }
         zoneSelect.disabled=false;
@@ -1834,7 +1823,12 @@
         if(current&&current!==selectedZone.id)zoneSelect.value=selectedZone.id;
       }
       const island=Number.isInteger(selectedZone.islandIndex)?' · Isla '+(selectedZone.islandIndex+1):'';
-      $('compareZoneMeta').textContent=(selectedZone.label||selectedZone.id)+island+' · cámara y hora sincronizadas en ambos builds';
+      const selectedProfile=String(selectedZone.cameraProfile||'');
+      const selectedView=selectedProfile.includes('wet-dry-transition')?'Arena':
+        selectedProfile.includes('surf-foam')?'Espuma':'Vista';
+      const selectedFrame=String(selectedZone.sourceOriginalZoneId||selectedZone.id).match(/view-(\d+)$/i)?.[1]||'';
+      $('compareZoneMeta').textContent='Isla '+(Number.isInteger(selectedZone.islandIndex)?selectedZone.islandIndex+1:'—')+
+        ' · '+selectedView+(selectedFrame?' · encuadre '+selectedFrame+'/3':'')+' · cámara sincronizada';
       const phaseRows=selectedZone.phases||selectedPreviews?.phases||[];
       const usablePhase=row=>!!(row?.before?.cameraVerified&&row?.after?.cameraVerified&&
         getPhaseCaptureUrl(selectedPreviews,'before',row.id)&&getPhaseCaptureUrl(selectedPreviews,'after',row.id));
