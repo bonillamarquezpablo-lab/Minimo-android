@@ -1,4 +1,4 @@
-// Re-run after aligning the regression assertion with the no-self-trigger workflow.
+// Re-run after the final workflow-trigger assertions were aligned.
 'use strict';
 // [coastal-smoke-4] Run a bounded four-frame A/B smoke after the capture contract changes.
 // Capture dispatch note: island 1 coastal close-up only (24 matched A/B views); preserve the 104-view archive.
@@ -439,7 +439,7 @@ assert.match(report,/targetRadialDistanceMeters.*cameraRadialDistanceMeters/);
 // The dedicated workflow path is excluded from generic full-world scans but still runs marked smoke checks.
 const workflowTriggers=workflow.slice(workflow.indexOf('on:\n'),workflow.indexOf('\npermissions:'));
 assert.ok(workflowTriggers.includes("      - 'scripts/hrafn-before-after.mjs'")&&
-  workflowTriggers.includes("      - '.github/workflows/coastal-reference.yml'")&&
+  !workflowTriggers.includes("      - '.github/workflows/coastal-reference.yml'")&&
   !workflowTriggers.includes("      - 'scripts/create_hrafn_ab_report.py'")&&
   workflow.includes("contains(github.event.head_commit.message, '[coastal-smoke-4]')")&&
   workflow.includes("'island-coast-smoke-4'"),
