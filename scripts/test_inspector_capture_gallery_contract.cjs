@@ -207,10 +207,12 @@ assert.ok(html.indexOf('id="compareStage"')<html.indexOf('id="captureRecentGrid"
  html.includes("Nueva captura rápida"),
  "The phone layout must show the selected comparison first, the island carousel beneath it, and keep the optional quick-capture form collapsed.");
 
-assert.ok(html.indexOf('id="captureRecentGrid"')<html.indexOf('class="capture-selection-details"') &&
- html.indexOf('class="capture-selection-details"')<html.indexOf('id="compareZoneTrigger"') &&
- html.includes('Elegir isla, vista y hora'),
- "The viewer and island carousel must precede the collapsed selection and import controls.");
+assert.ok(html.indexOf('id="compareZoneTrigger"')<html.indexOf('id="compareStage"') &&
+ html.indexOf('id="compareStage"')<html.indexOf('id="captureRecentGrid"') &&
+ html.indexOf('id="captureRecentGrid"')<html.indexOf('class="capture-selection-details"') &&
+ html.includes('CAMBIAR ZONA') && html.includes('capture-phase-compact') &&
+ html.includes('Archivo de capturas original'),
+ "The zone and time controls must stay beside the selected comparison; the archive remains below the island gallery.");
 assert.ok(workbenchCss.includes("height:auto") &&
  workbenchCss.includes("aspect-ratio:16/9") &&
  workbenchCss.includes("object-fit:contain !important") &&
