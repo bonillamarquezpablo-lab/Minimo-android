@@ -461,7 +461,7 @@ assert.match(capture,/cameraOffsetsDegrees=captureScope==='island-coast-closeup-
 assert.match(capture,/\['island-coast-40','island-coast-closeup-24'\]\.includes\(captureScope\)\?'-view-'/);
 assert.match(report,/capture_scope == "island-coast-closeup-24"/);
 assert.match(report,/expected_frames != 24 or expected_zones != 6/);
-assert.match(report,/1\.1 <= captured_distance <= 1\.6/);
+assert.match(report,/validate_closeup_camera_geometry\(\s*profile,\s*captured_distance/);
 assert.match(report,/2\.5 <= camera_distance <= 5\.0/);
 assert.ok(workflow.includes("[island-closeup-24-captures]") &&
   workflow.includes("'island-coast-closeup-24'") &&
